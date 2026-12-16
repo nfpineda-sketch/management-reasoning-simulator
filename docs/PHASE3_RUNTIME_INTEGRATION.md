@@ -1,5 +1,7 @@
 # Fase 3 · Integración en tiempo de ejecución, en sombra
 
+> **Nota de estado (2026-12-16, FD-MANDATE-10).** Este documento describe la **primera etapa** de la Fase 3 y su texto es del 2026-11-11. Lo que dice más abajo sobre que no existe un modo de autoridad fue **superado** por FD-P3-203 (2026-11-12): hay una autoridad de desarrollo, acotada a la presión de la hemorragia digestiva, y desde FD-AUTHNE-01 también a la norepinefrina a tasa explícita, sólo en el entorno de desarrollo y detrás de la compuerta de diez condiciones. `COMMON_CORE_RUNTIME_AUTHORITY` **sigue en `False`**. La Fase 3 **no está cerrada**: lo cerrado es el hito del piloto de GI. El estado vigente lo fijan el Decision File y `CLAUDE.md`; la etapa en curso es la 3B (`docs/PHASE3_STAGE_3B_PLAN.md`).
+
 Rama `phase-3-runtime-integration`, desde la cabeza de cierre formal de la Fase 2
 `d2cca46626ed5d45a792ec9456d46fb75fe87731`, digesto `22b90a6f7f38929cc5c18aa2000579155b4d9109198e35e29ad3991e81d6ce6a`.
 

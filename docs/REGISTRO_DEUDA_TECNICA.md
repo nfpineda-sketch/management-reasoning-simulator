@@ -1079,3 +1079,46 @@ Decisión: `FD-P3-311` (pedido docente del 2026-11-26). Se reutiliza una fotogra
 3. **La complexión de V38** («severely obese») es la más cercana a la ficha (111 kg, 1,76 m) entre las personas compatibles con una fotografía aprobada del estado de llegada. Es la elección de la regla del banco, no un juicio nuevo.
 4. **El rótulo «Patient on arrival» está sólo en inglés**, a la espera de su español firmado (TD-46).
 5. **El registro sellado del alcance del piloto** (`GI_MANAGEMENT_TRACE_PILOT_SCOPE_V1`) sigue diciendo «patient photographs (the image bank is off)». No se reescribe (contrato de registros históricos); el agregado queda declarado en `FD-P3-311`. Si se quiere un alcance que lo nombre, corresponde un registro sucesor.
+
+## TD-168 · El primer piloto formativo congelado y la seguridad de las tasas de infusión (2026-12-16)
+
+Decisión: `FD-MANDATE-08`. Documento: `docs/PHASE3_PILOT_PRESERVATION.md`. **No se corrige en este ciclo**, por
+decisión expresa: no se dedica un ciclo completo a reparar una versión que probablemente será reemplazada.
+
+1. **El defecto.** En la rama `pilot-residents-v1` (cabeza `49ee226`, 2026-10-18) no existe la barrera
+   `INCOMPLETE_EXPLICIT_RATE` de `order_pipeline.py`: lo comprobé contando sus apariciones en esa rama (0) y en la
+   rama actual (6). Esa barrera se añadió el 2026-11-20 (`FD-NR`, `TD-160` a `TD-162`).
+2. **Qué permitía.** Con una infusión en curso, una orden que da un objetivo fisiológico y no una tasa —el caso
+   documentado es «titrate norepinephrine to MAP 65»— se leía como un ajuste sin unidades y el motor la
+   completaba heredando las unidades de la infusión activa: se ejecutaba como 65 mcg/min. La reproducción, con
+   sus diez textos y su cuantificación sobre 28, está en `docs/PHASE3_NOREPINEPHRINE_TARGET_ORDER_BOUNDARY.md`
+   §4. **Esa reproducción se hizo sobre la rama de la Fase 3, no sobre la del piloto**: para esta rama es una
+   inferencia por ausencia de la barrera, no una ejecución observada.
+3. **Qué se establece.** Esa compilación **no puede utilizarse con residentes** mientras el defecto no se
+   resuelva. Las dos salidas posibles —portar la barrera y recertificar, o declararla superada por el candidato
+   de la Fase 3— son decisiones docentes pendientes.
+4. **Alcance real.** Afecta a las cuatro infusiones vasoactivas que el motor completa por contexto. No afecta a
+   la rama `phase-3-runtime-integration`, donde la barrera existe desde el 2026-11-20 y además se reparó en la
+   fuente (`FD-TARGET-01`) y se endureció (`FD-ORDER-01`).
+
+## TD-169 · Documentos vigentes desactualizados tras la auditoría del 2026-12-16
+
+Decisión: `FD-MANDATE-10`. Se concilia lo que induce a error sobre el estado del sistema, **sin tocar ningún
+registro histórico sellado**, que por contrato son inmutables. Conciliado en este ciclo:
+`docs/PHASE3_RUNTIME_INTEGRATION.md` (nota de estado), el encabezado del Decision File y el puntero al runbook en
+`CLAUDE.md`. **Queda pendiente**, sin bloquear nada:
+
+1. **`README.md`** está encabezado como v0.24.6 y describe la generación con IA como la vía por omisión; la
+   versión del código es 0.24.13 y el piloto corre sin IA.
+2. **`docs/CURRICULUM_PILOT.md`** describe como asignables los tres desafíos heredados de PS001, que el código ya
+   excluye de la asignación automática, y dice que no hay desafíos de tercer año, cuando `R3-01` existe.
+3. **`docs/READINESS_PILOTO_FORMATIVO.md`** y `docs/revision/PRE_DEPLOYMENT_READINESS_2026_10_06.md` se
+   detuvieron el 2026-10-08, con B-5 bloqueado y sin despliegue; la promoción posterior quedó registrada en otro
+   documento. **No hay fila de GO** con fecha y SHA, que el runbook de promoción exige: si el primer piloto llegó
+   a usarse con residentes, el repositorio no lo muestra.
+4. **El conteo de casos**: 31 en los documentos de readiness contra 30 en el manifiesto de congelamiento, que
+   excluye `trauma_hemothorax_41m`.
+5. **`docs/EXPERIENCIA_POR_ROL.md`** dice que el portafolio contiene la traza de cada encuentro; el código la
+   incluye sólo si hay un análisis de IA guardado, que no existe en la configuración sin IA (`FD-MANDATE-06`).
+6. **`docs/DECISION_16_IDIOMA.md`** se contradice: su tabla marca la traza como hecha y su lista de pendientes la
+   mantiene en inglés.
