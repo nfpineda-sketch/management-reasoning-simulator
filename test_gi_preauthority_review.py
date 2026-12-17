@@ -315,7 +315,8 @@ def _row(kind, where, consequence, guard=None):
 #: ADAPTED in P3-283 (the controlled faculty review environment): ``runtime_faculty_bundle.py`` copies the rows of the common consciousness OVERLAY (its own word, labelled nonauthoritative) into a
 #: faculty-only review bundle as data, and ``runtime_faculty_review.py`` names the word only to say the review mode writes nothing into it. Neither reads the live observable's word, neither feeds it
 #: back, and nothing of either is resident visible.
-MECHANISM_MODULES = ("observable_view.py", "runtime_authority_pair.py", "runtime_authority.py", "runtime_pressure_grant.py", "runtime_faculty_bundle.py", "runtime_faculty_review.py", "runtime_ne_grant.py")      # P3-489 (declared adaptation): the norepinephrine grant names the word as an EXCLUDED domain, exactly like the pressure grant
+MECHANISM_MODULES = ("observable_view.py", "runtime_authority_pair.py", "runtime_authority.py", "runtime_pressure_grant.py", "runtime_faculty_bundle.py", "runtime_faculty_review.py", "runtime_ne_grant.py",
+                     "development_trajectory.py")      # P3-489 (declared adaptation): the norepinephrine grant names the word as an EXCLUDED domain, exactly like the pressure grant. P3-558 (declared adaptation): the stage-3B reading layer reads the two RECORDED readings of a finished encounter to report their difference, exactly as the faculty bundle copies the overlay's own rows as data
 
 #: The classification, by module and function. ``*`` is the module's default for a function not listed. A row says what the function does WITH the
 #: value and where it runs; ``guard`` is what a future pair authority needs, or None when nothing more than the existing rules is needed.
@@ -335,6 +336,11 @@ READER_TABLE = {
                                         "consequence": "the faculty review bundle (P3-283) copies the common overlay's own rows into a faculty-only record as data, labelled nonauthoritative: it never reads the live field, feeds nothing back and is never resident visible"}},
     "runtime_faculty_review.py": {"*": {"class": MECHANISM, "where": GI_TURN, "guard": None,
                                         "consequence": "the faculty review mode names the word only to state that it writes nothing into it (text)"}},
+    # P3-558 (stage 3B): the reading layer of the whole-picture review. It opens no authority record and imports no runtime module -- the caller hands it the replay primitive and the
+    # recorded neurologic rows -- and it reads the word only to REPORT the difference between the two readings a finished encounter already stored. It writes nothing, decides nothing,
+    # shows nothing to a resident and feeds no score: the same kind of site as the faculty bundle, which copies the overlay's own rows into a faculty-only record as data.
+    "development_trajectory.py": {"*": {"class": MECHANISM, "where": GI_AFTER, "guard": None,
+                                        "consequence": "the stage-3B reading layer names the legacy field in its variable table and reads the recorded neurologic reading of a finished encounter to measure the two engines' difference; it is a reader of a RECORD, never of a live encounter"}},
     "family_engine.py": {
         "_surface": _row(WRITER, GI_TURN, "the engine RE-WRITES mental_status at every surface from its own ladder (its family state and the authored baseline); "
                          "its reads here are of the baseline, never of the live observable (checked by AST: ``surface_reads``), so a value written by an "

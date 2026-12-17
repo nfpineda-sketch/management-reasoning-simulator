@@ -53,7 +53,10 @@ HALT_QUESTION = {"id": "Q5H", "topic": "STOPPING POINT", "text": "Did the experi
 #: P3-514 (FD-MTRACE-02): the ONE focused question a stored set may add to the five, by id and only from this registry. An item asks for it with ``extra_questions``; an item without that key (every earlier set)
 #: is asked exactly what it was asked before.
 EXTRA_QUESTIONS = {"Q6": {"id": "Q6", "topic": "MANAGEMENT MEANING", "text": "How would you classify the management shown?",
-                          "choices": ("Reasonable", "Temporizing", "Incomplete", "Clearly nonbeneficial")}}
+                          "choices": ("Reasonable", "Temporizing", "Incomplete", "Clearly nonbeneficial")},
+                   # Stage 3B (FD-MANDATE-02): the question of a review that shows every finding at once -- whether they read as ONE patient.
+                   "Q7": {"id": "Q7", "topic": "ONE PATIENT", "text": "Do the findings fit together as one patient?",
+                          "choices": ("They fit", "Partly", "They contradict each other")}}
 CHANGED = {"id": "R1", "text": "Did seeing the legacy comparator change your judgment?",
            "choices": ("No", "Yes — increases confidence in common-core trajectory", "Yes — increases concern about common-core trajectory")}
 OVERALL = ("ACCEPT", "ACCEPT_WITH_LIMITATION", "RECALIBRATE", "REJECT")

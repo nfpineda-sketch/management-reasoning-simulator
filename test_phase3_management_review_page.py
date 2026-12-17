@@ -29,12 +29,23 @@ FORBIDDEN = ("grant", "snapshot", "digest", "fingerprint", "tone_gain", "half_ef
 
 
 def _open(world, credentials=None, *, hold=True):
-    """Sign in with the earlier holds released by the operator's switches (the shared review environment does that); ``hold=True`` leaves THIS review's own hold in force (what a reviewer lives)."""
+    """Sign in with the earlier holds released by the operator's switches (the shared review environment does that); ``hold=True`` leaves THIS review's own hold in force (what a reviewer lives).
+
+    DECLARED ADAPTATION (P3-558): the launcher now lands on the NEWEST review, the stage-3B whole-picture review, so
+    once this review's own hold is lifted (by the operator's switch, or by completing it) this mode is an explicit
+    choice, exactly as the titration review's test does since the management review became the landing page. While the
+    hold is in force no radio is drawn and this is a no-op.
+    """
     if hold:
         world["mp"].delenv(mui.OPERATOR_FLAG, raising=False)
     else:
         world["mp"].setenv(mui.OPERATOR_FLAG, mui.OPERATOR_OPEN)
-    return page._open(world, credentials, mode="management")
+    at = page._open(world, credentials, mode="management")
+    radio = next((item for item in at.radio if item.label == "Review mode"), None)
+    if radio is not None and radio.value != page.ui.MANAGEMENT_MODE:
+        radio.set_value(page.ui.MANAGEMENT_MODE).run()
+        _check(at)
+    return at
 
 
 def _leaks(snapshot) -> list:

@@ -1,0 +1,333 @@
+"""P3-558 (stage 3B, E2/E3): the WHOLE-PICTURE GI trajectories and the coherence invariants that protect them.
+
+WHAT THIS PROTECTS.
+
+* The stored review set is the pinned one, it is what the live code regenerates, and it holds the ten reviewed
+  management paths on BOTH hemorrhage cases as one clinical picture (pressure, heart rate, respiratory rate,
+  saturation, capillary refill, consciousness, haemoglobin, lactate), with the interventions marked.
+* A reviewer's item carries clinical values only: the mechanism, the channels, the snapshot and grant identities,
+  the coherence findings and the proposed categories stay in the record's ``audit``, apart from the items.
+* The invariants are MECHANISMS, not clinical presentations: each one names the mechanism it protects, each one
+  BITES when the mechanism is broken, and none of them demands one presentation (hypotension need not obtund, a
+  normal pressure need not perfuse).
+* The stage's own measurement is recorded and not hidden: where the two engines disagree, and which shared
+  mechanisms are inert under the live GI profile.
+"""
+import json
+import re
+from pathlib import Path
+
+import development_trajectory as dt
+import faculty_gi_review as fgr
+import historical_records as hr
+import test_gi_management_trace_paths as paths
+import test_gi_stage3b_set as builder
+
+ROOT = Path(__file__).resolve().parent
+LOADED = fgr.load_set()
+STORED = json.loads(fgr.SET_PATH.read_text(encoding="utf-8"))
+ITEMS = LOADED["items"]
+AUDITS = {entry["scenario_id"]: entry for entry in STORED["audit"]["scenarios"]}
+
+
+def _minutes(variable: str, values: list, *, start: int = 1, step: int = 1) -> list:
+    """A trajectory's minutes in the shape ``core_series`` builds, with ONE variable set by hand: the smallest input an
+    invariant can be run on. ``observables`` is what the picture draws, ``mechanism`` the channels, ``state`` the core's
+    own record (its blood ledger, its oxygen debt D and its volume V)."""
+    return [{"minute": start + index * step, "observables": {variable: value}, "mechanism": {},
+             "state": {"blood": {}, "aux": {}}, "overlay": None, "legacy": None} for index, value in enumerate(values)]
+
+
+def _trajectory(minutes: list, **more) -> dict:
+    body = {"layer_version": dt.LAYER_VERSION, "case_id": "gi_bleed_57m", "path_id": "X", "variables": [], "minutes": minutes,
+            "interventions": [], "steps_given": [], "decision_points": [], "horizon_min": minutes[-1]["minute"] if minutes else 0}
+    body.update(more)
+    return body
+
+
+# -- A: the stored set -------------------------------------------------------------------------------------------
+def test_a1_the_stored_set_is_the_pinned_one_and_holds_both_cases_on_the_ten_reviewed_paths():
+    assert LOADED["ok"] and LOADED["problems"] == [], LOADED["problems"][:8]
+    assert LOADED["digest"] == fgr.PINNED_SET_DIGEST == STORED["record_digest"]
+    assert STORED["set_id"] == fgr.SET_ID == "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW"
+    assert list(ITEMS) == list(fgr.SCENARIOS) == [entry["scenario_id"] for entry in STORED["order"]]
+    assert len(ITEMS) == len(builder.CASES) * len(paths.PATH_IDS) == 20
+    for case_id in builder.CASES:
+        for path_id in paths.PATH_IDS:
+            assert fgr.scenario_id(case_id, path_id) in ITEMS
+
+
+def test_a2_the_stored_set_is_what_the_live_code_regenerates():
+    """A generated record is immutable (FD-RECORD-01): under the same generating code the regeneration is the stored
+    content, field by field, and the record names the code it was made with."""
+    assert hr.same_generating_code(STORED, builder.generating_code()), "the stored set names the generating code it was made with"
+    again = json.loads(json.dumps(builder.reproduce(), default=str))
+    assert {key: value for key, value in STORED.items() if key != "record_digest"} == {key: value for key, value in again.items() if key != "record_digest"}
+    assert again["record_digest"] == STORED["record_digest"]
+
+
+def test_a3_the_record_is_indexed_and_its_bytes_are_the_pinned_ones():
+    index = json.loads((ROOT / hr.INDEX_PATH).read_text(encoding="utf-8"))
+    entry = index["records"][fgr.SET_PATH.name]
+    assert entry["class"] == hr.VERSIONED and entry["record_digest"] == fgr.PINNED_SET_DIGEST
+    assert entry["file_sha256"] == hr.file_sha256(fgr.SET_PATH) and entry["record_id"] == fgr.SET_ID
+
+
+def test_a4_an_item_carries_the_whole_picture_and_nothing_of_the_mechanism():
+    for identifier, item in ITEMS.items():
+        view = fgr.blind_view(item)
+        # The boundary message is the fixed approved text that NEGATES those words ("does not mean that the patient has
+        # recovered..."), so it is checked for equality, never scanned -- exactly as the loader does it.
+        assert view["boundary"]["message"] == fgr.BOUNDARY_MESSAGE, identifier
+        scanned = {key: value for key, value in view.items() if key != "boundary"}
+        assert fgr._scan(scanned) is None, (identifier, fgr._scan(scanned))
+        shown = {panel["key"] for panel in fgr.panels(item)}
+        assert {"sbp", "map", "dbp", "hr", "respiratory_rate", "spo2", "crt_s", "hb", "lactate"} <= shown, (identifier, sorted(shown))
+        assert item["consciousness"] and item["room"], identifier
+        text = json.dumps(scanned)
+        for token in ("trajectory_digest", "coherence", "mechanism_minutes", "channels", "oxygen", "proposed_category", "path_id"):
+            assert token not in text, (identifier, token)
+
+
+def test_a5_the_audit_keeps_the_mechanism_the_coherence_and_the_categories_apart_from_the_items():
+    assert set(AUDITS) == set(fgr.SCENARIOS)
+    for identifier, audit in AUDITS.items():
+        assert audit["trajectory_digest"] and audit["artifact_digest"] and audit["trace_digest"]
+        assert audit["coherence"]["layer_version"] == dt.LAYER_VERSION
+        assert audit["mechanism_minutes"] and all("state" in row for row in audit["mechanism_minutes"])
+    assert set(LOADED["categories"]) == set(fgr.SCENARIOS)
+
+
+def test_a6_the_series_of_an_item_are_the_encounter_s_own_minutes_from_its_first_one():
+    for identifier, item in ITEMS.items():
+        spine = None
+        for key, points in item["series"].items():
+            minutes = [point["minute"] for point in points]
+            assert minutes[0] <= fgr.FIRST_MINUTE, (identifier, key, minutes[0])
+            assert minutes == sorted(set(minutes)), (identifier, key)
+            assert minutes[-1] == item["boundary"]["minute"], (identifier, key)
+            spine = spine or minutes
+            assert minutes == spine, (identifier, key)
+
+
+# -- B: the invariants are mechanisms, and they bite --------------------------------------------------------------
+def test_b1_every_check_names_the_mechanism_it_protects_and_only_one_of_them_is_the_disease_s():
+    assert [check.name for check in dt.CHECKS] == list(dt.CHECK_NAMES)
+    assert all(check.protects and check.run for check in dt.CHECKS)
+    disease = [check.name for check in dt.CHECKS if check.mechanism == dt.DISEASE]
+    assert disease == ["source_control_is_recorded"], disease
+    assert all(check.mechanism in (dt.COMMON, dt.DISEASE, dt.CASE) for check in dt.CHECKS)
+    assert {variable.mechanism for variable in dt.VARIABLES} == {dt.COMMON}, "every variable of the picture is a COMMON mechanism"
+
+
+def test_b2_the_twenty_stored_trajectories_break_no_mechanism():
+    summary = STORED["audit"]["coherence_summary"]
+    assert summary["trajectories"] == len(fgr.SCENARIOS) == 20
+    assert summary["violations"] == 0
+    for identifier, audit in AUDITS.items():
+        assert audit["coherence"]["coherent"] is True and audit["coherence"]["violations"] == 0, identifier
+        assert [check["name"] for check in audit["coherence"]["checks"]] == list(dt.CHECK_NAMES), identifier
+
+
+def test_b3_the_measurement_is_recorded_not_hidden():
+    """The stage measures two things and states both: where the engines disagree, and which shared mechanisms never move."""
+    summary = STORED["audit"]["coherence_summary"]
+    disagree = {entry["variable"]: entry["minutes"] for entry in summary["variables"]}
+    assert {"hr", "respiratory_rate", "crt_s", "consciousness"} <= set(disagree), sorted(disagree)
+    assert all(entry["examples"] for entry in summary["variables"])
+    inert = {entry["variable"]: entry["trajectories"] for entry in summary["inert_common_variables"]}
+    assert inert.get("spo2") == 20 and inert.get("respiratory_rate") and inert.get("lactate"), inert
+    assert all(entry["of"] == 20 for entry in summary["inert_common_variables"])
+
+
+def test_b4_causality_an_effect_never_precedes_its_cause():
+    moved = _minutes("sbp", [90.0, 110.0, 112.0])
+    for row, cells in zip(moved, (0.0, 300.0, 300.0)):
+        row["state"]["blood"] = {"transfused_red_cells": cells}
+    clean = dt.coherence(_trajectory(moved, interventions=[{"minute": 2, "class": "blood", "order": "transfuse 1 unit"}]))
+    early = dt.coherence(_trajectory(moved, interventions=[{"minute": 3, "class": "blood", "order": "transfuse 1 unit"}]))
+    assert clean["violations"] == 0, clean["findings"]
+    assert any(finding["check"] == "no_effect_before_its_cause" for finding in early["findings"] if finding["kind"] == dt.VIOLATION)
+
+
+def test_b5_the_ledger_of_what_was_lost_only_grows():
+    rows = _minutes("sbp", [90.0, 90.0])
+    rows[0]["state"]["blood"] = {"shed_ml": 400.0}
+    rows[1]["state"]["blood"] = {"shed_ml": 300.0}
+    found = dt.coherence(_trajectory(rows))
+    assert any(finding["check"] == "loss_is_not_undone" for finding in found["findings"] if finding["kind"] == dt.VIOLATION)
+
+
+def test_b6_the_oxygen_debt_answers_delivery_not_a_pressure():
+    rows = _minutes("sbp", [70.0, 120.0])
+    for row, delivery, debt in zip(rows, (1.4, 1.4), (2.0, 4.0)):
+        row["mechanism"] = {"delivery_rel": delivery}
+        row["state"] = {"blood": {}, "aux": {"oxygen_demand": 1.0}, "D": debt}
+    found = dt.coherence(_trajectory(rows))
+    assert any(finding["check"] == "debt_follows_delivery" for finding in found["findings"] if finding["kind"] == dt.VIOLATION), found["findings"]
+
+
+def test_b7_the_refill_answers_the_output_deficit_not_a_pressure_threshold():
+    rows = _minutes("crt_s", [5.0, 2.0])
+    for row, output in zip(rows, (0.6, 0.4)):
+        row["mechanism"] = {"output_rel": output}
+    found = dt.coherence(_trajectory(rows))
+    assert any(finding["check"] == "perfusion_follows_output_not_pressure" for finding in found["findings"] if finding["kind"] == dt.VIOLATION), found["findings"]
+
+
+def test_b8_haemoglobin_is_a_concentration_red_cells_or_the_volume_moved():
+    rows = _minutes("hb", [8.0, 9.0])
+    for row in rows:
+        row["state"] = {"blood": {"transfused_red_cells": 0.0}, "aux": {}, "V": 4000.0}
+    found = dt.coherence(_trajectory(rows))
+    assert any(finding["check"] == "haemoglobin_follows_red_cells_and_volume" for finding in found["findings"] if finding["kind"] == dt.VIOLATION), found["findings"]
+    rows[1]["state"]["V"] = 3500.0                                       # the volume fell: the same red cells are more concentrated
+    assert dt.coherence(_trajectory(rows))["violations"] == 0
+    rows[1]["state"]["V"] = 4000.0
+    rows[1]["state"]["blood"] = {"transfused_red_cells": 300.0}          # red cells were added: the rise is the transfusion's
+    assert dt.coherence(_trajectory(rows, interventions=[{"minute": 1, "class": "blood", "order": "transfuse 1 unit"}]))["violations"] == 0
+
+
+def test_b9_no_invariant_demands_one_clinical_presentation():
+    """An invariant protects a RELATION, never a presentation: a low pressure with a clear sensorium and a normal
+    pressure with a poor refill are both coherent, because neither breaks a mechanism."""
+    awake = _minutes("sbp", [70.0, 68.0, 66.0])
+    for row in awake:
+        row["observables"]["consciousness"] = 0
+        row["overlay"] = {"F": 0.0}
+    assert dt.coherence(_trajectory(awake))["violations"] == 0
+    cold = _minutes("sbp", [120.0, 122.0])
+    for row, output in zip(cold, (0.5, 0.45)):
+        row["observables"]["crt_s"] = 4.5
+        row["mechanism"] = {"output_rel": output}
+    assert dt.coherence(_trajectory(cold))["violations"] == 0
+
+
+def test_b10_a_variable_the_authority_owns_reads_the_same_in_both_places():
+    rows = _minutes("sbp", [90.0, 92.0])
+    rows[1]["legacy"] = {"visible": {"sbp": 70}, "authoritative": True}
+    found = dt.coherence(_trajectory(rows))
+    assert any(finding["check"] == "one_source_for_each_variable" for finding in found["findings"] if finding["kind"] == dt.VIOLATION), found["findings"]
+
+
+def test_b11_a_check_that_cannot_read_its_inputs_reports_a_limitation_and_never_loses_the_run():
+    found = dt.coherence(_trajectory([{"minute": 1}]))
+    assert found["violations"] == 0 and found["coherent"] is True
+    assert all(finding["kind"] in (dt.LIMITATION, dt.DIVERGENCE) for finding in found["findings"]), found["findings"]
+
+
+def test_b12_a_pulse_is_lost_only_where_the_rhythm_lost_it():
+    rows = _minutes("sbp", [60.0, 40.0])
+    rows[1]["observables"].update({"pulse_present": False, "rhythm": "sinus"})
+    found = dt.coherence(_trajectory(rows))
+    assert any(finding["check"] == "no_arrest_is_invented" for finding in found["findings"] if finding["kind"] == dt.VIOLATION), found["findings"]
+    rows[1]["observables"]["rhythm"] = "asystole"                        # the rhythm lost it: nothing was invented
+    assert dt.coherence(_trajectory(rows))["violations"] == 0
+
+
+def test_b13_a_controlled_source_does_not_become_uncontrolled_again():
+    rows = _minutes("sbp", [90.0, 90.0, 90.0])
+    rows[0]["state"]["disease"] = {"gi_haemorrhage": {"controlled_at": None, "bleeding_fraction": 1.0}}
+    rows[1]["state"]["disease"] = {"gi_haemorrhage": {"controlled_at": 2, "bleeding_fraction": 0.1}}
+    rows[2]["state"]["disease"] = {"gi_haemorrhage": {"controlled_at": None, "bleeding_fraction": 1.0}}
+    found = dt.coherence(_trajectory(rows))
+    assert any(finding["check"] == "source_control_is_recorded" for finding in found["findings"] if finding["kind"] == dt.VIOLATION), found["findings"]
+    rows[2]["state"]["disease"] = {"gi_haemorrhage": {"controlled_at": 2, "bleeding_fraction": 0.1}}
+    assert dt.coherence(_trajectory(rows))["violations"] == 0
+
+
+# -- C: what the adversarial review of this change found, kept from coming back -----------------------------------
+def test_c1_the_documents_a_reader_uses_to_find_the_set_cite_the_digest_the_code_and_the_index_carry():
+    """A document that cites a digest of an earlier generation sends a reader to a record that does not exist."""
+    index = json.loads((ROOT / hr.INDEX_PATH).read_text(encoding="utf-8"))
+    digest = index["records"][fgr.SET_PATH.name]["record_digest"]
+    assert digest == fgr.PINNED_SET_DIGEST == STORED["record_digest"]
+    for name in ("docs/PHASE3_GI_STAGE_3B_DECISIONS.md", "docs/COLA_DECISIONES_AI_ADVISOR.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        cited = {match for match in re.findall(r"\b[0-9a-f]{64}\b", text) if match in text.split(fgr.SET_ID)[-1][:4000] or fgr.SET_ID in text}
+        assert digest in text, f"{name} does not cite the digest of the stage's own set"
+        stale = [match for match in re.findall(r"`([0-9a-f]{64})`", text) if match == "a9b3bb3361bf8ec61598b2cb6601f1b11f29c9a976d07690739377a6c16857cc"]
+        assert not stale, f"{name} still cites a digest of an earlier generation"
+        assert cited is not None
+
+
+def test_c2_the_limitation_about_findings_that_do_not_move_says_what_was_measured():
+    """The reviewer-facing limitation is the one text that could bias Q7. It must agree with the measurement in the
+    record, and the measurement is recomputed here from the stored series, not read from the summary."""
+    flat: dict = {}
+    for item in ITEMS.values():
+        for key, points in item["series"].items():
+            numbers = [point["value"] for point in points if isinstance(point["value"], (int, float))]
+            if len(numbers) > 1 and max(numbers) - min(numbers) <= 1e-6:
+                flat[key] = flat.get(key, 0) + 1
+    assert flat.get("spo2") == len(ITEMS) and flat.get("respiratory_rate") == 10 and flat.get("lactate") == 10, flat
+    assert flat.get("hr", 0) == 1 and "hb" not in flat and "crt_s" not in flat, flat
+    text = dict(fgr.LIMITATIONS[2])["text"]
+    assert "the saturation holds one value in every trajectory" in text
+    assert "respiratory rate" in text and "lactate" in text
+    assert "heart rate" not in text, "the heart rate moves in 19 of the 20 trajectories: the limitation must not say it never moves"
+
+
+def test_c3_the_statement_of_the_record_names_both_cases():
+    assert "two upper gastrointestinal bleeds" in fgr.STATEMENT and "one upper gastrointestinal bleed" not in fgr.STATEMENT
+    assert set(builder.CASES) == set(fgr.CASES) and len(fgr.CASES) == 2
+
+
+def test_c4_the_minutes_the_core_was_compared_against_the_engine_are_recorded_as_compared():
+    """``ShadowMinute`` names that field ``compared_against_legacy``. Read under any other name it is silently False,
+    and the record would state that no minute was ever compared."""
+    result = paths.run_path("A", "gi_bleed_57m")
+    trajectory = dt.trajectory(case_id="gi_bleed_57m", path_id="A", shadow=result["run"].enc.shadow,
+                               overlay_rows=builder._overlay_rows(result["artifact"]), entries=result["run"].entries,
+                               replay=builder.REPLAY, given=result["given"])
+    compared = {int(row["minute"]) for row in trajectory["minutes"] if row.get("compared_with_the_engine")}
+    assert compared, "no minute is recorded as compared against the engine"
+    assert compared == set(trajectory["decision_points"]), (sorted(compared), trajectory["decision_points"])
+
+
+def test_c5_a_second_disease_module_is_not_the_first_ones_source():
+    """The record of control is PER module: a disease that was never controlled is not denounced with another's minute."""
+    rows = _minutes("sbp", [90.0, 90.0, 90.0])
+    rows[0]["state"]["disease"] = {"a_bleed": {"controlled_at": None}, "b_bleed": {"controlled_at": None}}
+    rows[1]["state"]["disease"] = {"a_bleed": {"controlled_at": 2}, "b_bleed": {"controlled_at": None}}
+    rows[2]["state"]["disease"] = {"a_bleed": {"controlled_at": 2}, "b_bleed": {"controlled_at": None}}
+    assert dt.coherence(_trajectory(rows))["violations"] == 0, dt.coherence(_trajectory(rows))["findings"]
+    rows[2]["state"]["disease"]["a_bleed"] = {"controlled_at": None}      # THAT one did become uncontrolled again
+    found = dt.coherence(_trajectory(rows))
+    assert [finding["check"] for finding in found["findings"] if finding["kind"] == dt.VIOLATION] == ["source_control_is_recorded"]
+    assert "a_bleed" in found["findings"][0]["detail"] or any("a_bleed" in finding["detail"] for finding in found["findings"])
+
+
+def test_c6_a_check_that_could_not_run_is_named_and_the_trajectory_is_not_called_coherent():
+    """A reader that fails protected nothing, so it is named and the run is not reported coherent."""
+    broken = dt.Check("broken_on_purpose", "nothing: it raises", lambda trajectory: (_ for _ in ()).throw(RuntimeError("probe")))
+    original = dt.CHECKS
+    try:
+        dt.CHECKS = original + (broken,)
+        found = dt.coherence(_trajectory(_minutes("sbp", [90.0, 90.0])))
+    finally:
+        dt.CHECKS = original
+    assert found["checks_that_could_not_run"] == ["broken_on_purpose"] and found["coherent"] is False
+    assert dt.coherence(_trajectory(_minutes("sbp", [90.0, 90.0])))["checks_that_could_not_run"] == []
+
+
+def test_c7_no_stored_trajectory_had_a_check_that_could_not_run():
+    assert STORED["audit"]["coherence_summary"]["checks_that_could_not_run"] == []
+    for identifier, audit in AUDITS.items():
+        assert audit["coherence"]["checks_that_could_not_run"] == [], identifier
+
+
+def test_c8_a_set_that_lost_a_finding_is_not_this_package():
+    """The guard that runs, not only the test: the loader itself refuses a set whose picture lost a finding."""
+    stored = dict(STORED["items"][0])
+    assert fgr.item_problems(stored) == [], fgr.item_problems(stored)
+    stored["series"] = {key: value for key, value in stored["series"].items() if key != "hr"}
+    problems = fgr.item_problems(stored)
+    assert any("hr" in problem for problem in problems), problems
+
+
+def test_c9_the_two_readings_of_consciousness_are_the_minutes_the_room_spoke():
+    for identifier, item in ITEMS.items():
+        minutes = [row["minute"] for row in item["consciousness"]]
+        assert minutes == [row["minute"] for row in item["room"]], identifier
+        assert all(row["room"] is not None for row in item["consciousness"]), identifier
