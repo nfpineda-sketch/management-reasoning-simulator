@@ -111,14 +111,19 @@ clínicas visibles y no sobre números sueltos (FD-MANDATE-04).
 | # | Entregable | Naturaleza |
 |---|---|---|
 | E1 | Este plan, el mandato registrado y los candidatos preservados | Documental (hecho en este ciclo) |
-| E2 | Trayectorias multivariable de GI sobre **los diez caminos ya revisados**, con todas las variables del §3 derivadas del núcleo | Técnico, sin autoridad |
-| E3 | Invariantes de coherencia: ninguna contradicción entre presión, FC, perfusión, estado mental, examen y apariencia | Técnico |
-| E4 | **Un** paquete de revisión docente en la *Faculty Trajectory Review*, con las trayectorias completas y las preguntas agrupadas | Revisión humana |
+| E2 | Trayectorias multivariable de GI sobre **los diez caminos ya revisados**, con todas las variables del §3 derivadas del núcleo | Técnico, sin autoridad (**hecho**: FD-3B-01, 20 trayectorias, los dos casos) |
+| E3 | Invariantes de coherencia: ninguna contradicción entre presión, FC, perfusión, estado mental, examen y apariencia | Técnico (**hecho**: FD-3B-02, once invariantes, 0 violaciones) |
+| E4 | **Un** paquete de revisión docente en la *Faculty Trajectory Review*, con las trayectorias completas y las preguntas agrupadas | Revisión humana (**construido y verificado**: FD-3B-06; la revisión humana **no se hizo**) |
 | E5 | Promoción a autoridad de desarrollo de las variables que la revisión acepte, con concesión nueva, artefacto y repetición | Técnico, **tras** E4 |
 | E6 | Retirada del ocultamiento por expresiones regulares del estado mental y del acoplamiento parcial heredado | Técnico, tras E5 |
 | E7 | Punto de control de la etapa y declaración explícita de las limitaciones que queden | Documental |
 
 El Management Trace determinista sin IA (FD-MANDATE-06) avanza **en paralelo** y no depende de E4.
+
+**Estado al 2026-12-16 (FD-3B-01 a FD-3B-06, FD-P3-313).** E2 y E3 están entregados y E4 está construido y
+verificado a la espera de la revisión humana. Las decisiones clínicas que la etapa necesita están agrupadas en
+`docs/PHASE3_GI_STAGE_3B_DECISIONS.md`, con su consecuencia clínica y sin pedir magnitudes aisladas. E5 no se
+inicia hasta que esa revisión ocurra.
 
 ## 7. El paquete de revisión docente (E4)
 

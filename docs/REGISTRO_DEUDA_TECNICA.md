@@ -1122,3 +1122,40 @@ registro histórico sellado**, que por contrato son inmutables. Conciliado en es
    incluye sólo si hay un análisis de IA guardado, que no existe en la configuración sin IA (`FD-MANDATE-06`).
 6. **`docs/DECISION_16_IDIOMA.md`** se contradice: su tabla marca la traza como hecha y su lista de pendientes la
    mantiene en inglés.
+
+## TD-170 · Lo que la etapa 3B deja declarado y no bloqueado (2026-12-16)
+
+Decisiones: `FD-3B-01` a `FD-3B-06`, `FD-P3-313`. Nada de esto impide revisar las veinte trayectorias; se declara
+para que no se descubra después (FD-MANDATE-11: documentar las limitaciones menores sin convertirlas
+automáticamente en bloqueos).
+
+1. **La saturación del núcleo es inerte en las 20 trayectorias** y la frecuencia respiratoria en 10. Es coherente
+   con el perfil (la hemorragia digestiva no mueve el agua pulmonar), y está **declarado** por el invariante
+   `common_variables_respond`, no escondido. Decidirlo es D2 y D3 de
+   `docs/PHASE3_GI_STAGE_3B_DECISIONS.md`.
+2. **La consciencia del núcleo no es un mecanismo bajo el perfil vivo**: es el máximo entre el nivel de llegada y
+   dos escaleras, de presión sistólica y de saturación. El invariante la reporta como **divergencia**, no como
+   violación, precisamente porque hoy no hay mecanismo que proteger. Es D4.
+3. **El relleno capilar del núcleo no responde a la reanimación** y corre 2,2–2,6 s por encima del de la sala en
+   los caminos que transfunden. El mecanismo es el correcto (déficit de gasto, no umbral de presión); lo que falta
+   es la respuesta al volumen y el coeficiente, hoy `CANDIDATE`. Es D5.
+4. **La lista de palabras prohibidas de esta revisión se estrechó en tres alternativas** (`\bHR\b`,
+   `consciousness`, `lactate`): son los signos que la revisión existe para mostrar. La retirada **exige** que cada
+   una estuviera en la lista heredada, de modo que un cambio de esa lista falla en voz alta en vez de ampliar en
+   silencio lo que puede llegar a una persona revisora. Siguen bloqueadas `heart rate`, `capillary` y
+   `mental status` en texto libre, porque ningún campo del conjunto las usa, salvo en los **textos fijos aprobados**
+   (`FIXED_TEXTS`: el mensaje de frontera y las ocho limitaciones), que nombran o niegan esas palabras a propósito y
+   se comprueban por igualdad, nunca escaneando, como ya hacía el paquete de manejo con su mensaje de frontera.
+5. **La figura se dibuja como nueve gráficos apilados, no como uno facetado.** Altair no permite facetar un
+   gráfico en capas con los datos por capa, y el camino que sí lo permite (los datos en la faceta) hace que
+   Streamlit los saque del `spec` y los mande aparte, donde las pruebas de página de este repositorio no los leen.
+   Nueve paneles sobre un reloj fijado al mismo dominio dan la misma lectura y conservan la vía ya probada.
+6. **El marcador de una intervención del minuto 0 queda fuera del dominio dibujado de las series**, que empiezan
+   en el minuto 1 (el núcleo deriva desde ahí). La línea se dibuja igual, en el borde izquierdo; la leyenda de
+   intervenciones dice el minuto exacto.
+7. **Ninguna persona docente ha revisado estas veinte trayectorias.** La pantalla está construida y verificada; la
+   revisión humana no se hizo.
+8. **En la pantalla final tres palabras de la lista están ahí por diseño**: «Written as (proposal)» y «category»
+   son las categorías propuestas, que este paquete muestra **sólo** ahí, y «titration» es el nombre de **otro** modo
+   de revisión en el selector, que vuelve cuando esta revisión termina. La prueba de esa pantalla las declara una a
+   una y sigue bloqueando todo lo del mecanismo.
