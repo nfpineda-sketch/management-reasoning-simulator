@@ -454,8 +454,18 @@ def render_suggestion_loader(context, record, objective_id, widget_prefix):
         st.session_state.pop(marker_key, None)
         marker = None
     report = report or None
+    # The brief on record covers the objectives of the prompt that WROTE it
+    # (``faculty_analysis.supported_objectives``: one that joined the list with a later prompt is left out of an
+    # earlier brief, and a brief written before the dynamic list covers only the six it knew). The screen offers
+    # every objective this encounter is eligible for, so the two lists legitimately differ: a brief with no entry
+    # for the objective in hand is not a failure and not a judgment -- it is simply nothing to load, and the
+    # objective is assessed by hand exactly as it would be with no brief at all.
+    suggestion = next((item for item in (report or {}).get("analysis", {}).get("objectives", ())
+                       if item.get("objective_id") == objective_id), None) if report else None
+    if report and suggestion is None:
+        st.caption(_t("AI draft: ") + _t("the brief on record does not cover this objective. Assess it yourself."))
+        report = None
     if report:
-        suggestion = next(item for item in report["analysis"]["objectives"] if item["objective_id"] == objective_id)
         limits = findings.encounter_limits(
             ((record.get("payload") or {}).get("session") or {}).get("management_trace") or [])
         held = findings.hold_for_review(suggestion, limits)

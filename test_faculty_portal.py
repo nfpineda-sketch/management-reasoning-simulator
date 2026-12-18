@@ -279,3 +279,25 @@ def test_progress_rejects_attribution_to_another_encounter(cohort):
             "ai_brief_id": report["brief_id"],
         })
     assert count(cohort) == 0
+
+
+def test_an_objective_the_brief_does_not_cover_is_assessed_by_hand_and_never_crashes(cohort):
+    """The brief covers the objectives of the prompt that WROTE it; the screen offers every objective this encounter
+    is eligible for. Choosing one the brief does not cover used to raise StopIteration and take the page down
+    (observed on the development app). It must simply say there is nothing to load."""
+    attempt_id, report = setup_brief(cohort)
+    covered = {row["objective_id"] for row in report["analysis"]["objectives"]}
+    app = page(cohort, attempt_id)
+    chooser = widget(app, "selectbox", "Objective observed in this encounter")
+    # The selector's options are the LABELS it shows; its value is the objective's own id.
+    offered = [str(label).split(" \u00b7 ")[0] for label in chooser.options]
+    uncovered = [item for item in offered if item not in covered]
+    assert uncovered, "this encounter offers only objectives the brief covers: the case under test cannot arise"
+    chooser.set_value(uncovered[0]).run()
+    assert widget(app, "selectbox", "Objective observed in this encounter").value == uncovered[0]
+    assert not app.exception, [str(item.value)[:300] for item in app.exception]
+    text = " ".join(item.value for item in app.caption)
+    assert "does not cover this objective" in text, text
+    # ...and nothing of an AI draft is offered or loaded for it.
+    assert not any(item.label == "Load AI suggestion into editable form" for item in app.button)
+    assert not any("AI draft loaded" in item.value for item in app.info)

@@ -2034,6 +2034,8 @@ ES = {
         'Informe de soporte: ',
     'AI draft: ':
         'Borrador de IA: ',
+    'the brief on record does not cover this objective. Assess it yourself.':
+        'el informe registrado no cubre este objetivo. Evalúalo tú.',
     'Declaration history ({v0})':
         'Historial de declaraciones ({v0})',
     'Discuss: ':
