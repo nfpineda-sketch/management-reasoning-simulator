@@ -401,6 +401,10 @@ def read(events: Sequence[Mapping], *, encounter: Mapping | None = None, arrival
             "declared": field(_plain(encounter) if encounter else None, AUTHORED if encounter else UNKNOWN, "caller"),
             "arrival": field(_plain(arrival) if arrival else None, AUTHORED if arrival else UNKNOWN, "case"),
             "turns": field(len(steps), OBSERVED, "management trace"),
+            # WHICH events this record was computed from. It is what binds the representation to the encounter's
+            # own evidence: a later reader can recompute it from the stored events and see that they are the same
+            # ones, and no change of this code can make a record claim other evidence than the one it read.
+            "events_digest": field(digest(_plain(turns)), OBSERVED, "management trace"),
             # Entries that are not records of a turn are not read -- and not swallowed: a record that says "two
             # turns" where the encounter stored three would be a lie of omission.
             "entries_that_are_not_turns": field(len(list(events or ())) - len(turns), OBSERVED, "management trace"),
@@ -515,6 +519,27 @@ def _problems(trace: Mapping) -> list:
         if step["expected_by_model"]["provenance"] not in (MODEL_DERIVED, UNKNOWN):
             found.append(f"step {step['n']}: the model's expectation is not read as the model's")
     return found
+
+
+def representation(trace: Mapping) -> dict:
+    """The identity of one representation of one encounter: WHAT it read, WHICH code read it, WHAT came out.
+
+    These four values are the contract between a stored encounter and a stored reading of it. ``events_digest``
+    names the evidence, ``version`` the code that read it, ``trace_digest`` the result. Two representations of the
+    same encounter under different code share the first and differ in the last two, which is what makes a newer
+    reading a SUCCESSOR of the older one instead of a correction of it.
+    """
+    encounter = dict(trace.get("encounter") or {})
+    return {"schema": trace.get("schema"), "version": trace.get("version"),
+            "events_digest": (encounter.get("events_digest") or {}).get("value"),
+            "trace_digest": trace.get("trace_digest")}
+
+
+def reads_the_same_events(trace: Mapping, events: Sequence[Mapping]) -> bool:
+    """Whether this record was computed from THESE events, whatever code computed it. The question a store asks
+    before showing a stored representation beside a stored encounter."""
+    turns = [item for item in (events or ()) if isinstance(item, Mapping)]
+    return (dict(trace.get("encounter") or {}).get("events_digest") or {}).get("value") == digest(_plain(turns))
 
 
 def reproduces(trace: Mapping, events: Sequence[Mapping], **kwargs) -> bool:

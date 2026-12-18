@@ -184,6 +184,10 @@ def render_my_encounters(context):
     # 1. The primary evidence first, never below a score (§154AC).
     st.markdown("**1 · " + _t("Management Trace") + "**")
     st.caption(_t("The primary record of what you decided and why. Read it before any score."))
+    # The record itself, read from this encounter's own stored events, with no AI call: in a configuration
+    # without AI the documents below may not exist, and the record is still here (FD-MANDATE-06, FD-CT-12).
+    import clinical_trace_view
+    clinical_trace_view.render(row["record"], audience="resident", key="mine", heading=False)
     portfolio.render_encounter_documents(context, row["record"], owner, "mine")
     # 2. What a faculty member wrote for you. Faculty private notes are never shown here (§154AD).
     st.markdown("**" + _t("2 · Faculty feedback") + "**")

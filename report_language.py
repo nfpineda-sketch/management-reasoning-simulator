@@ -2586,5 +2586,58 @@ ES = {
     'The completed prior trajectory remains separate and available for download.':
         'La trayectoria anterior completa se mantiene aparte y disponible para descargar.',
     'Previous PDF': 'PDF anterior', 'Previous Markdown': 'Markdown anterior', 'Previous JSON': 'JSON anterior',
+
+    # The deterministic Management Trace on the screen (FD-CT-12). What is STORED is shown as stored: the
+    # resident's own words are never translated here, only the words the screen itself writes.
+    'Recorded Management Trace': 'Management Trace registrado',
+    'Read the recorded Management Trace': 'Leer el Management Trace registrado',
+    'The record of this encounter, taken from what the simulator stored. It is not an AI analysis: nothing here is interpreted, scored or assessed, and an absence is not a shortcoming.':
+        'El registro de este encuentro, tomado de lo que el simulador guardó. No es un análisis de IA: aquí no se interpreta, no se puntúa y no se evalúa nada, y una ausencia no es una carencia.',
+    '"Not stated" means the encounter has no words of yours there. It does not mean you did not think it, and it is not a finding.':
+        '«No explicitado» significa que el encuentro no tiene palabras tuyas ahí. No significa que no lo hayas pensado, y no es un hallazgo.',
+    'The same record the resident sees. It adds nothing to the encounter and says of no decision that it was right or wrong: a reading of it against a curriculum is a separate, declared layer.':
+        'El mismo registro que ve el residente. No agrega nada al encuentro y no dice de ninguna decisión que estuviera bien o mal: leerlo contra un currículo es una capa aparte y declarada.',
+    'Where the simulator, not the resident, decided what happened. No conduct is read from these lines.':
+        'Donde decidió el simulador, no el residente, lo que ocurrió. De estas líneas no se lee ninguna conducta.',
+    'This encounter has no recorded decisions, so it has no deterministic record.':
+        'Este encuentro no tiene decisiones registradas, así que no tiene registro determinista.',
+    'The stored record of this encounter cannot be read as a Management Trace.':
+        'El registro guardado de este encuentro no se puede leer como un Management Trace.',
+    'What was ordered': 'Qué se indicó',
+    'What they said they expected': 'Qué dijo esperar',
+    'What the encounter showed': 'Qué mostró el encuentro',
+    'What they said they would reassess': 'Qué dijo que reevaluaría',
+    'Not stated': 'No explicitado',
+    'not carried out': 'no se ejecutó',
+    'Nothing measured moved.': 'Nada de lo medido se movió.',
+    'The encounter recorded no reading to compare.': 'El encuentro no registró una lectura para comparar.',
+    'Nothing was recorded for this decision.': 'No se registró nada para esta decisión.',
+    '(phrased by the application from your other words)':
+        '(frase compuesta por la aplicación a partir de tus otras palabras)',
+    '(said earlier in this encounter)': '(enunciado antes en este encuentro)',
+    'At the moment of deciding: ': 'En el momento de decidir: ',
+    'Said before acting': 'Dicho antes de actuar',
+    'Working model: ': 'Modelo de trabajo: ',
+    'Priority: ': 'Prioridad: ',
+    'Expected effect: ': 'Efecto esperado: ',
+    'Reassessment: ': 'Reevaluación: ',
+    'Decided': 'Decidido',
+    'Orders: ': 'Indicaciones: ',
+    'What followed': 'Qué siguió',
+    'Measured: ': 'Medido: ',
+    'Recorded by the simulator': 'Registrado por el simulador',
+    'What the declared model represents for these actions':
+        'Qué representa el modelo declarado para estas acciones',
+    'Decision {v0} · minute {v1}': 'Decisión {v0} · minuto {v1}',
+    'Where each line of this record comes from': 'De dónde viene cada línea de este registro',
+    'Record {v0}, version {v1}, {v2} decision(s). Same events, same record: its fingerprint is {v3}.':
+        'Registro {v0}, versión {v1}, {v2} decisión(es). Mismos eventos, mismo registro: su huella es {v3}.',
+    'Observed: produced by the runtime of this encounter.':
+        'Observado: lo produjo el motor de este encuentro.',
+    'Said: what the resident typed or answered, and how it reached the record.':
+        'Dicho: lo que el residente tecleó o respondió, y cómo llegó al registro.',
+    'Not recorded: the simulator stored nothing there.': 'No registrado: el simulador no guardó nada ahí.',
+    'This record names no competency, milestone or training stage, and says of no decision that it was right or wrong.':
+        'Este registro no nombra competencia, milestone ni nivel de formación, y no dice de ninguna decisión que estuviera bien o mal.',
 }
 TABLES = {"es": ES}

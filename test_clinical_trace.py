@@ -529,8 +529,13 @@ def test_d4_the_real_page_s_own_slot_provenance_is_what_the_record_repeats(page_
 def test_e1_the_published_example_is_reproduced_byte_for_byte_from_its_captured_events():
     """The worked example of the report is not a picture of a record: it is a sealed record (FD-RECORD-01..04)
     computed from the encounter's captured events, and rebuilding it HERE gives the same bytes -- no page run, no
-    model call, no edit in place."""
+    model call, no edit in place. The FIRST representation stays where it is and the one in force names it."""
+    first = json.loads(example.FIRST_RECORD_PATH.read_text(encoding="utf-8"))
+    assert hr.record_problems(first) == [] and first["provenance"]["record_id"] == example.FIRST_RECORD_ID
+    assert first["provenance"]["supersedes"] is None, "the first representation succeeds nothing"
     stored = json.loads(example.RECORD_PATH.read_text(encoding="utf-8"))
+    assert stored["provenance"]["supersedes"] == {"record": example.FIRST_RECORD_PATH.name,
+                                                  "file_sha256": hr.file_sha256(example.FIRST_RECORD_PATH)}
     rebuilt = example.reproduce()
     assert rebuilt == stored, "the published example is not what this code produces: publish a SUCCESSOR record"
     assert hr.record_problems(stored) == [] and hr.index_problems() == []
@@ -539,6 +544,12 @@ def test_e1_the_published_example_is_reproduced_byte_for_byte_from_its_captured_
     assert trace["trace_digest"] == ct.read(example.events(), encounter=example.ENCOUNTER,
                                             profile=example.profile())["trace_digest"]
     assert stored["events_capture"]["sha256"] == hr.file_sha256(example.EVENTS_PATH)
+    # the representation names WHAT it read, WHICH code read it and WHAT came out
+    assert stored["representation"] == ct.representation(trace) == {
+        "schema": ct.SCHEMA, "version": ct.VERSION,
+        "events_digest": ct.digest(example.events()), "trace_digest": trace["trace_digest"]}
+    assert ct.reads_the_same_events(trace, example.events())
+    assert not ct.reads_the_same_events(trace, example.events()[:1])
     assert {key: view["trace"]["trace_digest"] for key, view in stored["views"].items()} == \
            {key: trace["trace_digest"] for key in stored["views"]}
 
@@ -574,3 +585,32 @@ def test_e3_the_record_reads_as_text_with_no_model_call_and_keeps_every_absence(
         assert word not in steps_only, word
     # the resident's own words reach the text unchanged
     assert "A higher perfusion pressure while the source is controlled" in text
+
+
+# -- F: the three layers of the contract -------------------------------------------------------------------------
+def test_f1_the_same_evidence_under_newer_code_is_a_SUCCESSOR_representation_not_a_correction(monkeypatch):
+    """The guarantee the persistence contract rests on: the events are one thing, the reading of them another.
+    Newer code reading the SAME events keeps the evidence digest and changes the record's own digest, so the two
+    readings can sit side by side and the older encounter is never retroactively rewritten."""
+    first = ct.read(COMPLETE, encounter={"case_id": "x"})
+    monkeypatch.setattr(ct, "VERSION", "CT-TEST-NEXT")
+    later = ct.read(COMPLETE, encounter={"case_id": "x"})
+    assert ct.representation(first)["events_digest"] == ct.representation(later)["events_digest"]
+    assert ct.representation(first)["trace_digest"] != ct.representation(later)["trace_digest"]
+    assert ct.representation(later)["version"] == "CT-TEST-NEXT"
+    # and both say they read these events, which is what a store checks before showing one beside the other
+    assert ct.reads_the_same_events(first, COMPLETE) and ct.reads_the_same_events(later, COMPLETE)
+    assert ct.problems(first) == [] and ct.problems(later) == []
+
+
+def test_f2_a_curricular_reading_names_the_record_it_read_and_never_enters_it():
+    """The third layer: an interpretation is bound to the representation it read, and the representation does not
+    carry it. A curriculum that changes tomorrow cannot change what this encounter recorded."""
+    trace = ct.read(COMPLETE, encounter={"case_id": "x"})
+    before = ct.canonical(trace)
+    views = cv.readings(trace, cv.FRAMEWORKS)
+    for view in views.values():
+        assert view["trace"]["trace_digest"] == trace["trace_digest"]
+        assert view["framework"]["id"] in {item.id for item in cv.FRAMEWORKS}
+    assert ct.canonical(trace) == before
+    assert "criteria" not in trace and "framework" not in trace and "views" not in trace

@@ -1206,3 +1206,26 @@ Residuos que la revisión adversarial halló y que **no** se repararon (declarad
 14. **`problems()` no compara el registro con los eventos**: esa comprobación es `reproduces()`, y ni `problems()`
     ni la capa curricular la llaman. Un registro forjado y vuelto a sellar pasa la comprobación estructural; lo que
     lo delata es volver a leer los eventos.
+
+## TD-172 · Lo que la integración del Management Trace deja declarado y no bloqueado (2026-12-18)
+
+Decisiones: `FD-CT-12` a `FD-CT-16`, `FD-P3-315`. Nada de esto impide usar lo integrado.
+
+1. **Nada se persiste.** El registro se calcula al abrir la pantalla. El contrato está propuesto
+   (`docs/PHASE3_CLINICAL_TRACE_PERSISTENCE.md` §4) y **no** implementado: crear el almacenamiento es un cambio de
+   esquema no autorizado. Mientras tanto, un encuentro histórico se lee con el lector del día, que dice su versión
+   y el digesto de los eventos que leyó.
+2. **La verificación sobre la aplicación desplegada no se hizo**: esta sesión no dispone de credenciales de una
+   cuenta de prueba del entorno de desarrollo. Lo verificado son **las pantallas reales** con AppTest, que es el
+   método del repositorio, y que la aplicación desplegada responde.
+3. **Ninguna lectura curricular se muestra**, porque ningún marco está aprobado. La pantalla docente muestra el
+   registro, no una interpretación.
+4. **La rotación no existe como entidad del repositorio**: hoy es un campo declarado en el marco, no un catálogo.
+5. **El puente curricular liga por `evidence_field`, no por comportamiento observable individual.** Afinarlo
+   —qué campo del registro observa cada comportamiento— es una decisión docente.
+6. **Los once desafíos declaran el mismo hueco** (`reflection`): la reflexión posterior es otra capa del intento y
+   el registro del encuentro no la lleva. Decidir si una lectura curricular debe alcanzarla es una decisión.
+7. **La fila «Qué se indicó» de un encuentro histórico muestra el texto de la orden**, porque esos encuentros no
+   guardaron libro de órdenes. Es lo que se escribió, no una interpretación de lo que se ejecutó.
+8. **El idioma del expansor técnico** (sólo docente) y de las leyendas del registro sigue en inglés dentro del
+   propio registro; la pantalla dice lo mismo en español a través del catálogo, sin reescribir el registro.

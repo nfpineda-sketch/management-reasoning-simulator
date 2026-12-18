@@ -239,13 +239,47 @@ registro del ejemplo y mover un pin sin mover esa constante es imposible por dis
 
 ---
 
+## 4bis. La integración con la aplicación (2026-12-18, FD-CT-12)
+
+**Dónde está, y por qué ahí.**
+
+* **Residente** — «My encounters», sección **1 · Management Trace**, antes de cualquier puntaje (§154AC). Ahí el
+  residente ya leía sus documentos finalizados; ahora lee **el registro mismo**, y en la configuración **sin IA**,
+  donde esos documentos pueden no existir, el registro sigue estando (FD-MANDATE-06).
+* **Persona docente** — la pantalla del intento que está evaluando (`progress_portal.render_attempt_assessment`),
+  en un expansor propio, junto a la evidencia que ya leía. Leerlo **no registra nada**: ni crédito, ni evaluación,
+  ni cambio del intento.
+
+**Cómo se presenta** (`clinical_trace_view.py`): una línea por decisión —minuto, qué se indicó, qué dijo esperar,
+qué mostró el encuentro, qué dijo que reevaluaría— y, por decisión, un expansor con el estado al decidir, lo dicho
+antes de actuar, lo decidido, lo que siguió y lo que registró el **simulador**. Sin digestos, sin códigos de
+procedencia y sin campos internos: lo técnico vive detrás de **un** expansor y sólo para la persona docente.
+
+**Lo que la pantalla deja claro:** que es el registro y **no** un análisis de IA («aquí no se interpreta, no se
+puntúa y no se evalúa nada, y una ausencia no es una carencia»); la síntesis interpretativa conserva su propia
+sección y su propio rótulo. Una frase que compuso la aplicación se muestra como tal; una traída de un turno
+anterior, también.
+
+**Idioma:** cada palabra que escribe la pantalla pasa por el catálogo revisado (`screen_language` →
+`report_language`), con su español; **lo que está guardado se muestra como está guardado**, de modo que las
+palabras del residente no se traducen. El módulo entró en la lista de pantallas que el guardián del idioma exige.
+
+**Sin perfil:** la aplicación lee el registro con `NO_PROFILE`, así que **ningún** valor `MODEL_DERIVED` llega a una
+pantalla. Las frases de efecto esperado de un modelo pertenecen al entorno de desarrollo que las declara.
+
+**Lo que no se integró:** ninguna lectura curricular se muestra, porque ningún marco está aprobado
+(`docs/PHASE3_CURRICULAR_INFRASTRUCTURE.md`), y nada se persiste
+(`docs/PHASE3_CLINICAL_TRACE_PERSISTENCE.md`).
+
+---
+
 ## 5. Limitaciones
 
-1. **No está cableado a ninguna pantalla.** La capacidad está completa y probada, pero el residente y la persona
-   docente **todavía no la ven**: enchufarla cambia lo que ve el residente, y eso es una decisión docente y
-   arquitectónica que este encargo no concede. Dónde iría está identificado:
-   `management_trace_portal.render_management_trace_analysis()` es hoy el único camino del portafolio y depende de
-   una llamada al proveedor.
+1. ~~No está cableado a ninguna pantalla.~~ **Integrado el 2026-12-18** (§4bis, FD-CT-12): el residente lo lee en
+   «My encounters» y la persona docente en la pantalla del intento, sin IA. Lo que **sigue** pendiente: nada se
+   persiste (§2 de `docs/PHASE3_CLINICAL_TRACE_PERSISTENCE.md`), ninguna lectura curricular se muestra, y la
+   verificación **sobre la aplicación desplegada** con una cuenta de prueba no se pudo hacer desde esta sesión
+   (no se dispone de credenciales; la verificación se hizo sobre las pantallas reales con AppTest).
 2. **El texto del renderizado está en inglés**, como el resto de la capa de la Fase 3. Para una pantalla de
    residente rige TD-46 y lo aprobado por docentes: la traducción es parte de la decisión de cablearlo.
 3. **El perfil del ejemplo es de desarrollo.** Reutiliza las frases ya ratificadas de `development_management_trace`

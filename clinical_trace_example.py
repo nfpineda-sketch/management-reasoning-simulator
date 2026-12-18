@@ -25,8 +25,14 @@ import historical_records as hr
 
 ROOT = Path(__file__).resolve().parent
 EVENTS_PATH = ROOT / "test_data" / "clinical_trace_example_events.json"
-RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE.json"
-RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_V1"
+#: The FIRST representation of this example, published on 2026-12-18 (`fc48e2e`). It stays where it is, byte for
+#: byte: a generated record is not edited in place (FD-RECORD-01..04).
+FIRST_RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE.json"
+FIRST_RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_V1"
+#: The representation in force: a SUCCESSOR of the first, generated when the record gained the digest of the
+#: events it read (FD-CT-13). It names the record it succeeds and that file's digest.
+RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR.json"
+RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_1"
 GENERATED_ON = "2026-12-18"
 
 #: Everything whose content decides what this record says. ``reasoning_provenance`` is here because the record
@@ -97,16 +103,20 @@ def build() -> dict:
                     "forbidden_claims": list(FORBIDDEN_CLAIMS)},
         "events_capture": {"path": str(EVENTS_PATH.relative_to(ROOT)), "sha256": hr.file_sha256(EVENTS_PATH),
                            "turns": len(captured)},
+        "representation": ct.representation(trace),
         "trace": json.loads(ct.canonical(trace)),
         "views": json.loads(json.dumps(views, sort_keys=True)),
         "rendering": ct.render(trace),
         "layer_versions": {"clinical_trace": ct.VERSION, "curricular_view": cv.VERSION},
     }
+    supersedes = ({"record": FIRST_RECORD_PATH.name, "file_sha256": hr.file_sha256(FIRST_RECORD_PATH)}
+                  if FIRST_RECORD_PATH != RECORD_PATH and FIRST_RECORD_PATH.exists() else None)
     body["provenance"] = hr.provenance(record_id=RECORD_ID, generating_code=generating_code(),
                                        generated_on=GENERATED_ON,
                                        source_data={"events_sha256": hr.file_sha256(EVENTS_PATH),
                                                     "encounter": dict(ENCOUNTER), "profile": reading.id,
-                                                    "frameworks": [item.id for item in cv.FRAMEWORKS]})
+                                                    "frameworks": [item.id for item in cv.FRAMEWORKS]},
+                                       supersedes=supersedes)
     return hr.seal(body)
 
 

@@ -164,6 +164,11 @@ def render_attempt_assessment(context, record):
             return
         with st.expander(_t("Read the recorded evidence"), expanded=False):
             _present_evidence(items)
+        # The deterministic record of the same encounter, with no AI call and no assessment of its own
+        # (FD-CT-12). It is read, not written: nothing here changes the attempt or the objectives below.
+        with st.expander(_t("Read the recorded Management Trace"), expanded=False):
+            import clinical_trace_view
+            clinical_trace_view.render(record, audience="faculty", key="assessment", heading=False)
         # What the simulator cannot show or treat, read against every objective (D-3 and D-8, 2026-10-02).
         import encounter_limits
         from faculty_analysis import case_id_of

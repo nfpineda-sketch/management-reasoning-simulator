@@ -22,7 +22,7 @@ a specialty is adding one of these -- no change to the trace, to the encounter, 
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field as _frozen_field
 from typing import Any, Mapping, Sequence
 
 import clinical_trace as ct
@@ -89,13 +89,21 @@ class Criterion:
 
 @dataclass(frozen=True)
 class Framework:
-    """A curriculum's declaration. It owns its criteria; the trace owns the facts."""
+    """A curriculum's declaration. It owns its criteria; the trace owns the facts.
+
+    ``source`` is where the criteria come from -- the official document, its version, the training stage, the
+    rotation -- recorded as given and never inferred. ``not_yet_readable`` is what that curriculum asks for and
+    this record cannot carry: it is listed apart from the criteria on purpose, because a behavior nothing can
+    observe is NOT a behavior that was absent (FD-CT-14).
+    """
 
     id: str
     label: str
     criteria: Sequence[Criterion]
     specialty: str = "unspecified"
     note: str = ""
+    source: Mapping[str, Any] = _frozen_field(default_factory=dict)
+    not_yet_readable: Sequence[Mapping] = ()
 
 
 def _at(step: Mapping, path: str) -> Any:
@@ -200,7 +208,10 @@ def interpret(trace: Mapping, framework: Framework) -> dict:
     body = {
         "schema": SCHEMA, "version": VERSION,
         "framework": {"id": framework.id, "label": framework.label, "specialty": framework.specialty,
-                      "note": framework.note, "criteria": [item.id for item in framework.criteria]},
+                      "note": framework.note, "criteria": [item.id for item in framework.criteria],
+                      # where the criteria come from, and what this curriculum asks for that no record can carry
+                      "source": copy.deepcopy(dict(framework.source or {})),
+                      "not_yet_readable": [dict(item) for item in framework.not_yet_readable or ()]},
         "trace": {"schema": trace.get("schema"), "version": trace.get("version"),
                   "trace_digest": trace.get("trace_digest"), "turns": len(steps)},
         "criteria": criteria,
