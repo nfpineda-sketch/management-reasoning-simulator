@@ -1,0 +1,118 @@
+"""FD-MANDATE-06: the worked example of a clinical management trace, as a sealed record.
+
+WHAT IT IS. One REAL development encounter (the GI development encounter of ``gi_bleed_57m``, run on the real
+encounter page under the norepinephrine development grant), its deterministic record, the same record read from
+TWO independent curricular frameworks, and the record rendered as text a person can read without a model call.
+
+WHAT IT IS FOR. A reader who has never seen this layer can hold one file and check every claim made for it: that
+the record is a pure function of the encounter's own events, that it attributes nothing the resident did not
+express, that the two expectations are separate fields, and that two curricula read the SAME record.
+
+HOW IT IS BUILT. The encounter's events are an input capture (``test_data/clinical_trace_example_events.json``),
+kept verbatim and digested here; this module reads them, builds the record and seals it under the historical
+record contract (FD-RECORD-01..04), so a later representation is a SUCCESSOR record and nothing is edited in
+place. No language model takes part at any point, and no part of the encounter is re-run to rebuild it.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Mapping
+
+import clinical_trace as ct
+import curricular_view as cv
+import historical_records as hr
+
+ROOT = Path(__file__).resolve().parent
+EVENTS_PATH = ROOT / "test_data" / "clinical_trace_example_events.json"
+RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE.json"
+RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_V1"
+GENERATED_ON = "2026-12-18"
+
+#: Everything whose content decides what this record says. ``reasoning_provenance`` is here because the record
+#: carries its words and its legend; ``historical_records`` because it decides the shape of the seal; and
+#: ``trace_phase0`` because the record reads what a resident could see through ITS list of visible fields. Leaving
+#: one of them out would let the record change while its fingerprint stood still -- and the contract would then
+#: read the difference as an edited record instead of as different code.
+GENERATING_FILES = ("clinical_trace.py", "curricular_view.py", "clinical_trace_example.py",
+                    "development_management_trace.py", "reasoning_provenance.py", "historical_records.py",
+                    "trace_phase0.py")
+
+#: What the encounter declared about itself. Recorded as given: this layer identifies no case on its own.
+ENCOUNTER = {"case_id": "gi_bleed_57m", "setting": "development encounter, faculty review environment"}
+
+#: The sentences the GI development model already publishes, and no other. A profile is a READING, never a
+#: judgment, and these are the ratified ones (``development_management_trace.EXPECTED``).
+PROFILE_ID = "GI_DEVELOPMENT_MODEL_V1"
+#: Words a MODEL-DERIVED reading of this encounter may never contain (the development boundary of FD-MTRACE-05:
+#: it never means the patient is cured, the bleeding stopped, the management complete or discharge safe).
+FORBIDDEN_CLAIMS = ("bleeding stopped", "resuscitation complete", "patient cured", "safe for discharge",
+                    "management complete")
+
+
+def profile() -> ct.Profile:
+    """One specialty plugged into the generic record. ``key_of`` reads the LEDGER's own canonical form, because
+    this model represents starting and stopping an infusion differently; it never reads the resident."""
+    import development_management_trace as dmt
+
+    def key_of(order: Mapping) -> str | None:
+        if order.get("class") != "norepinephrine":
+            return None
+        parts = str(order.get("order") or "").split()
+        return ("NE_" + parts[1].upper()) if len(parts) > 1 else None
+
+    return ct.Profile(id=PROFILE_ID, expected_effects=dict(dmt.EXPECTED), key_of=key_of,
+                      forbidden_claims=FORBIDDEN_CLAIMS)
+
+
+def generating_code() -> dict:
+    return {name: hr.file_sha256(ROOT / name) for name in GENERATING_FILES}
+
+
+def events() -> list:
+    """The encounter's own events, as they were captured. Never regenerated: re-running the page would be another
+    encounter, with other submission identifiers, and this example would no longer be reproducible."""
+    return list(json.loads(EVENTS_PATH.read_text(encoding="utf-8"))["events"])
+
+
+def build() -> dict:
+    """The sealed record. A pure function of the captured events and of the code named in its provenance."""
+    captured = events()
+    reading = profile()
+    trace = ct.read(captured, encounter=ENCOUNTER, profile=reading)
+    problems = ct.problems(trace) + ct.claim_problems(trace, reading)
+    if problems:
+        raise ValueError(f"the example does not read: {problems}")
+    views = cv.readings(trace, cv.FRAMEWORKS)
+    body: dict[str, Any] = {
+        "record_id": RECORD_ID,
+        "what_it_is": ("One real development encounter, its deterministic record, the same record read from two "
+                       "independent curricular frameworks, and the record as readable text. Nothing here is an "
+                       "assessment: no competency is named, no conduct is judged and nothing is scored."),
+        "how_to_reproduce": ("clinical_trace_example.build(): read the captured events with clinical_trace.read("
+                             "events, encounter=ENCOUNTER, profile=profile()), then curricular_view.readings("
+                             "trace, curricular_view.FRAMEWORKS). No encounter is re-run and no model is called."),
+        "encounter": dict(ENCOUNTER),
+        "profile": {"id": reading.id, "expected_effects_from": "development_management_trace.EXPECTED",
+                    "forbidden_claims": list(FORBIDDEN_CLAIMS)},
+        "events_capture": {"path": str(EVENTS_PATH.relative_to(ROOT)), "sha256": hr.file_sha256(EVENTS_PATH),
+                           "turns": len(captured)},
+        "trace": json.loads(ct.canonical(trace)),
+        "views": json.loads(json.dumps(views, sort_keys=True)),
+        "rendering": ct.render(trace),
+        "layer_versions": {"clinical_trace": ct.VERSION, "curricular_view": cv.VERSION},
+    }
+    body["provenance"] = hr.provenance(record_id=RECORD_ID, generating_code=generating_code(),
+                                       generated_on=GENERATED_ON,
+                                       source_data={"events_sha256": hr.file_sha256(EVENTS_PATH),
+                                                    "encounter": dict(ENCOUNTER), "profile": reading.id,
+                                                    "frameworks": [item.id for item in cv.FRAMEWORKS]})
+    return hr.seal(body)
+
+
+def write_all() -> dict:
+    return {str(RECORD_PATH.relative_to(ROOT)): hr.write(RECORD_PATH, build())}
+
+
+def reproduce() -> dict:
+    return build()

@@ -1,0 +1,681 @@
+{
+  "captured_from": "the real encounter page, GI development encounter gi_bleed_57m under the norepinephrine development grant (test_phase3_management_trace_page)",
+  "captured_on": "2026-12-18",
+  "events": [
+    {
+      "action_summaries": [
+        {
+          "administration_duration_min": 15.0,
+          "delivery_due_at_min": 15.0,
+          "delivery_starts_at_min": 0,
+          "duration_min": 15,
+          "fluid_type": "normal saline",
+          "label": "normal saline 1000 mL started over 15 min",
+          "rate_basis": "declared",
+          "type": "fluid",
+          "volume_ml": 1000.0
+        },
+        {
+          "duration_min": 60,
+          "label": "Packed red cells 2 units started",
+          "type": "blood",
+          "units": 2.0
+        }
+      ],
+      "ai_fallback_reason": null,
+      "ai_interpretation": null,
+      "clarification": null,
+      "code_version": "a5d37020dafa",
+      "cue_recognition": null,
+      "decision_time_min": 0,
+      "elapsed_minutes": 15,
+      "events": [],
+      "execution_status": "executed",
+      "future_details": [],
+      "interpretation_mode": "deterministic",
+      "interpreted_action": [
+        {
+          "administration_duration_min": 15.0,
+          "fluid_type": "normal saline",
+          "type": "fluid",
+          "volume_ml": 1000.0
+        },
+        {
+          "type": "blood",
+          "units": 2.0
+        },
+        {
+          "delay_min": 15,
+          "focus": "perfusion",
+          "type": "reassessment"
+        }
+      ],
+      "interrupted": null,
+      "learner_input": "Give 1 litre of normal saline over 15 minutes. Transfuse 2 units of packed red cells. Reassess in 15 minutes. I expect the blood pressure and perfusion to improve.\n\nGuided reasoning completion: **Working model:** Haemorrhagic shock from an upper gastrointestinal bleed  \n**Management priority:** improve arterial pressure and tissue perfusion  \n**Expected effect:** A higher perfusion pressure while the source is controlled  \n**Reassessment:** Blood pressure, heart rate and capillary refill in 15 minutes in 15 minutes",
+      "limitations": [],
+      "observation_snapshot": {
+        "arrest": null,
+        "inconsistencies": [],
+        "minute": 15,
+        "static_results_reported": [],
+        "visible": {
+          "crt": 3.9,
+          "dbp": 58,
+          "glucose_mg_dl": 118,
+          "hr": 117,
+          "map": 70,
+          "mental_status": "Alert",
+          "pulse_present": true,
+          "respiratory_rate": 22,
+          "respiratory_support": "Room air",
+          "rhythm": "Sinus tachycardia",
+          "sbp": 94,
+          "spo2": 97,
+          "temperature_c": 36.5,
+          "work_of_breathing": "Normal"
+        }
+      },
+      "orders": [
+        {
+          "canonical": "fluid normal saline 1000 mL",
+          "class": "fluid",
+          "dose": 1000.0,
+          "executed_at_min": 0,
+          "fate": "EXECUTED",
+          "history": [
+            {
+              "fate": "HELD_REASONING",
+              "minute": 0,
+              "reason": "held until the reasoning the gate asks for is given"
+            },
+            {
+              "fate": "EXECUTED",
+              "minute": 0,
+              "reason": "normal saline 1000 mL started over 15 min"
+            }
+          ],
+          "modelled_effect": null,
+          "order_id": "4925e1b678a7459e:0",
+          "rate": null,
+          "reason": "normal saline 1000 mL started over 15 min",
+          "receipt": null,
+          "route": null,
+          "span": "Give 1 litre of normal saline over 15 minutes",
+          "submission_id": "4925e1b678a7459e",
+          "timing": null,
+          "written_at_min": 0
+        },
+        {
+          "canonical": "blood 2 units",
+          "class": "blood",
+          "dose": null,
+          "executed_at_min": 0,
+          "fate": "EXECUTED",
+          "history": [
+            {
+              "fate": "HELD_REASONING",
+              "minute": 0,
+              "reason": "held until the reasoning the gate asks for is given"
+            },
+            {
+              "fate": "EXECUTED",
+              "minute": 0,
+              "reason": "Packed red cells 2 units started"
+            }
+          ],
+          "modelled_effect": null,
+          "order_id": "4925e1b678a7459e:1",
+          "rate": null,
+          "reason": "Packed red cells 2 units started",
+          "receipt": null,
+          "route": null,
+          "span": "Transfuse 2 units of packed red cells",
+          "submission_id": "4925e1b678a7459e",
+          "timing": null,
+          "written_at_min": 0
+        },
+        {
+          "canonical": "reassessment 15 min",
+          "class": "reassessment",
+          "dose": null,
+          "executed_at_min": 0,
+          "fate": "EXECUTED",
+          "history": [
+            {
+              "fate": "EXECUTED",
+              "minute": 0,
+              "reason": "executed"
+            }
+          ],
+          "modelled_effect": null,
+          "order_id": "8c28aa6e68ec:2",
+          "rate": null,
+          "reason": "executed",
+          "receipt": null,
+          "route": null,
+          "span": "capillary refill in 15 minutes in 15 minutes",
+          "submission_id": "8c28aa6e68ec",
+          "timing": {
+            "delay_min": 15,
+            "observed_at_min": 15,
+            "wait": false
+          },
+          "written_at_min": 0
+        }
+      ],
+      "reasoning": {
+        "derived_slots": [
+          "management_priority"
+        ],
+        "expected_effect": "A higher perfusion pressure while the source is controlled",
+        "management_priority": "improve arterial pressure and tissue perfusion",
+        "problem_representation": "Haemorrhagic shock from an upper gastrointestinal bleed",
+        "reassessment_target": "Blood pressure, heart rate and capillary refill in 15 minutes",
+        "slot_provenance": {
+          "expected_effect": "completed",
+          "management_priority": "composed",
+          "problem_representation": "completed",
+          "reassessment_target": "completed"
+        }
+      },
+      "reasoning_gate": {
+        "answered_via": "form",
+        "asked_for": [
+          "working_model"
+        ],
+        "completed_after_results": false,
+        "missing": [],
+        "noted": [],
+        "prompts": [
+          {
+            "minute": 0,
+            "missing": [
+              "working_model"
+            ]
+          }
+        ],
+        "required": true,
+        "sealed_at_min": 0,
+        "status": "complete"
+      },
+      "reasoning_observations": [],
+      "reasoning_recognition": null,
+      "recognized_future_actions": [],
+      "response_time_min": 15,
+      "results_pending": [],
+      "state_after": {
+        "case_id": "CE-f13b12f41e",
+        "diagnostics": {},
+        "encounter_event_count": 4,
+        "encounter_variant": "0.17.0",
+        "observable": {
+          "crt": 3.9,
+          "dbp": 58,
+          "extremities": "Cool",
+          "hr": 117,
+          "mental_status": "Alert",
+          "pulse_present": true,
+          "respiratory_rate": 22,
+          "rhythm": "Sinus tachycardia",
+          "sbp": 94,
+          "spo2": 97,
+          "work_of_breathing": "Normal"
+        },
+        "physiology": {
+          "cardiac_output_index": 0.35,
+          "effective_map": 74,
+          "forward_flow_state": 0.0,
+          "low_flow_burden": 0.0,
+          "pressure_support_state": 0.0,
+          "pulmonary_congestion": 0,
+          "respiratory_failure_severity": 0.0,
+          "tissue_perfusion": 0.7573253154658821
+        },
+        "sim_time_min": 15,
+        "treatment_timeline": {},
+        "treatments": {
+          "airway_prepared": false,
+          "bag_mask": false,
+          "cardioversions": 0,
+          "cumulative_crystalloid_ml": 1000.0,
+          "disposition": null,
+          "dobutamine": false,
+          "dobutamine_rate": 0,
+          "dobutamine_units": null,
+          "etomidate_total_mg": 0,
+          "furosemide_total_mg": 0,
+          "invasive_ventilation": false,
+          "last_procedural_sedation": [],
+          "midazolam_total_mg": 0,
+          "nitroglycerin": false,
+          "nitroglycerin_rate_mcg_min": 0,
+          "niv": false,
+          "niv_epap_cmh2o": null,
+          "niv_fio2_percent": null,
+          "niv_ipap_cmh2o": null,
+          "niv_mode": null,
+          "niv_pressure_cmh2o": 0,
+          "norepinephrine": false,
+          "norepinephrine_rate": 0,
+          "norepinephrine_units": null,
+          "oxygen": false,
+          "oxygen_device": null,
+          "oxygen_flow_lpm": 0,
+          "packed_red_cells_units": 0.5,
+          "procedural_sedations": 0,
+          "total_crystalloid_ml": 1000.0,
+          "ventilator_fio2_percent": null,
+          "ventilator_mode": null,
+          "ventilator_peep_cmh2o": null
+        }
+      },
+      "state_before": {
+        "case_id": "CE-f13b12f41e",
+        "diagnostics": {},
+        "encounter_event_count": 3,
+        "encounter_variant": "0.17.0",
+        "observable": {
+          "crt": 5,
+          "dbp": 54,
+          "extremities": "Cool",
+          "hr": 124,
+          "mental_status": "Alert",
+          "pulse_present": true,
+          "respiratory_rate": 26,
+          "rhythm": "Sinus tachycardia",
+          "sbp": 88,
+          "spo2": 97,
+          "work_of_breathing": "Normal"
+        },
+        "physiology": {
+          "cardiac_output_index": 0.35,
+          "effective_map": 65.33333333333333,
+          "forward_flow_state": 0.0,
+          "low_flow_burden": 0.0,
+          "pressure_support_state": 0.0,
+          "pulmonary_congestion": 0,
+          "respiratory_failure_severity": 0.0,
+          "tissue_perfusion": 0.3
+        },
+        "sim_time_min": 0,
+        "treatment_timeline": {},
+        "treatments": {
+          "airway_prepared": false,
+          "bag_mask": false,
+          "cardioversions": 0,
+          "cumulative_crystalloid_ml": 0,
+          "disposition": null,
+          "dobutamine": false,
+          "dobutamine_rate": 0,
+          "dobutamine_units": null,
+          "etomidate_total_mg": 0,
+          "furosemide_total_mg": 0,
+          "invasive_ventilation": false,
+          "last_procedural_sedation": [],
+          "midazolam_total_mg": 0,
+          "nitroglycerin": false,
+          "nitroglycerin_rate_mcg_min": 0,
+          "niv": false,
+          "niv_epap_cmh2o": null,
+          "niv_fio2_percent": null,
+          "niv_ipap_cmh2o": null,
+          "niv_mode": null,
+          "niv_pressure_cmh2o": 0,
+          "norepinephrine": false,
+          "norepinephrine_rate": 0,
+          "norepinephrine_units": null,
+          "oxygen": false,
+          "oxygen_device": null,
+          "oxygen_flow_lpm": 0,
+          "packed_red_cells_units": 0,
+          "procedural_sedations": 0,
+          "total_crystalloid_ml": 0,
+          "ventilator_fio2_percent": null,
+          "ventilator_mode": null,
+          "ventilator_peep_cmh2o": null
+        }
+      },
+      "submission": {
+        "entry_point": "guided_form",
+        "id": "8c28aa6e68ec",
+        "raw_text": "**Working model:** Haemorrhagic shock from an upper gastrointestinal bleed  \n**Management priority:** improve arterial pressure and tissue perfusion  \n**Expected effect:** A higher perfusion pressure while the source is controlled  \n**Reassessment:** Blood pressure, heart rate and capillary refill in 15 minutes in 15 minutes",
+        "written_at_min": 0
+      },
+      "time_semantics": [],
+      "trace_extensions": [
+        "phase0_v1"
+      ],
+      "trace_schema": "management_trace_v1",
+      "versions": {
+        "case_bank_version": "1.0.0",
+        "case_id": "CE-f13b12f41e",
+        "code_version": "a5d37020dafa",
+        "engine_family": "gi_bleed",
+        "event_provenance_schema": "event_provenance_v1",
+        "ledger_schema": "order_ledger_v1",
+        "phase0_schema": "phase0_trace_v1",
+        "trace_schema": "management_trace_v1",
+        "variant_id": "gi_bleed_57m"
+      }
+    },
+    {
+      "action_summaries": [
+        {
+          "duration_min": 1,
+          "label": "Norepinephrine start at 5 mcg/min",
+          "operation": "start",
+          "rate": 5.0,
+          "type": "norepinephrine",
+          "units": "mcg/min"
+        }
+      ],
+      "ai_fallback_reason": null,
+      "ai_interpretation": null,
+      "clarification": null,
+      "code_version": "a5d37020dafa",
+      "cue_recognition": null,
+      "decision_time_min": 15,
+      "elapsed_minutes": 15,
+      "events": [],
+      "execution_status": "executed",
+      "future_details": [],
+      "interpretation_mode": "deterministic",
+      "interpreted_action": [
+        {
+          "operation": "start",
+          "rate": 5.0,
+          "type": "norepinephrine",
+          "units": "mcg/min"
+        },
+        {
+          "delay_min": 15,
+          "focus": "perfusion",
+          "type": "reassessment"
+        }
+      ],
+      "interrupted": null,
+      "learner_input": "Start norepinephrine at 5 mcg/min. Reassess in 15 minutes.\n\nGuided reasoning completion: **Working model:** Haemorrhagic shock from an upper gastrointestinal bleed  \n**Management priority:**   \n**Expected effect:** A higher perfusion pressure while the source is controlled  \n**Reassessment:** Blood pressure, heart rate and capillary refill in 15 minutes in 15 minutes",
+      "limitations": [],
+      "observation_snapshot": {
+        "arrest": null,
+        "inconsistencies": [],
+        "minute": 30,
+        "static_results_reported": [],
+        "visible": {
+          "crt": 3.5,
+          "dbp": 65,
+          "glucose_mg_dl": 118,
+          "hr": 115,
+          "map": 79,
+          "mental_status": "Alert",
+          "pulse_present": true,
+          "respiratory_rate": 20,
+          "respiratory_support": "Room air",
+          "rhythm": "Sinus tachycardia",
+          "sbp": 106,
+          "spo2": 97,
+          "temperature_c": 36.5,
+          "work_of_breathing": "Normal"
+        }
+      },
+      "orders": [
+        {
+          "canonical": "norepinephrine start 5 mcg/min",
+          "class": "norepinephrine",
+          "dose": null,
+          "executed_at_min": 15,
+          "fate": "EXECUTED",
+          "history": [
+            {
+              "fate": "HELD_REASONING",
+              "minute": 15,
+              "reason": "held until the reasoning the gate asks for is given"
+            },
+            {
+              "fate": "EXECUTED",
+              "minute": 15,
+              "reason": "Norepinephrine start at 5 mcg/min"
+            }
+          ],
+          "modelled_effect": null,
+          "order_id": "9702856f44064f51:0",
+          "rate": 5.0,
+          "reason": "Norepinephrine start at 5 mcg/min",
+          "receipt": null,
+          "route": null,
+          "span": "Start norepinephrine at 5 mcg/min",
+          "submission_id": "9702856f44064f51",
+          "timing": null,
+          "written_at_min": 15
+        },
+        {
+          "canonical": "reassessment 15 min",
+          "class": "reassessment",
+          "dose": null,
+          "executed_at_min": 15,
+          "fate": "EXECUTED",
+          "history": [
+            {
+              "fate": "EXECUTED",
+              "minute": 15,
+              "reason": "executed"
+            }
+          ],
+          "modelled_effect": null,
+          "order_id": "e817936db7e2:1",
+          "rate": null,
+          "reason": "executed",
+          "receipt": null,
+          "route": null,
+          "span": "capillary refill in 15 minutes in 15 minutes",
+          "submission_id": "e817936db7e2",
+          "timing": {
+            "delay_min": 15,
+            "observed_at_min": 30,
+            "wait": false
+          },
+          "written_at_min": 15
+        }
+      ],
+      "reasoning": {
+        "carried_from": {
+          "decision": 1,
+          "minute": 0,
+          "trace_index": 0
+        },
+        "expected_effect": "A higher perfusion pressure while the source is controlled",
+        "problem_representation": "Haemorrhagic shock from an upper gastrointestinal bleed",
+        "reassessment_target": "Blood pressure, heart rate and capillary refill in 15 minutes",
+        "slot_provenance": {
+          "expected_effect": "completed",
+          "problem_representation": "carried",
+          "reassessment_target": "completed"
+        }
+      },
+      "reasoning_gate": {
+        "answered_via": "form",
+        "asked_for": [
+          "expected_effect",
+          "reassessment_target"
+        ],
+        "completed_after_results": false,
+        "missing": [],
+        "noted": [
+          "management_priority"
+        ],
+        "prompts": [
+          {
+            "minute": 15,
+            "missing": [
+              "expected_effect",
+              "reassessment_target"
+            ]
+          }
+        ],
+        "required": true,
+        "sealed_at_min": 15,
+        "status": "complete"
+      },
+      "reasoning_observations": [],
+      "reasoning_recognition": null,
+      "recognized_future_actions": [],
+      "response_time_min": 30,
+      "results_pending": [],
+      "state_after": {
+        "case_id": "CE-f13b12f41e",
+        "diagnostics": {},
+        "encounter_event_count": 7,
+        "encounter_variant": "0.17.0",
+        "observable": {
+          "crt": 3.5,
+          "dbp": 65,
+          "extremities": "Cool",
+          "hr": 115,
+          "mental_status": "Alert",
+          "pulse_present": true,
+          "respiratory_rate": 20,
+          "rhythm": "Sinus tachycardia",
+          "sbp": 106,
+          "spo2": 97,
+          "work_of_breathing": "Normal"
+        },
+        "physiology": {
+          "cardiac_output_index": 0.35,
+          "effective_map": 83,
+          "forward_flow_state": 0.0,
+          "low_flow_burden": 0.0,
+          "pressure_support_state": 0.0,
+          "pulmonary_congestion": 0,
+          "respiratory_failure_severity": 0.0,
+          "tissue_perfusion": 0.8111226215642222
+        },
+        "sim_time_min": 30,
+        "treatment_timeline": {},
+        "treatments": {
+          "airway_prepared": false,
+          "bag_mask": false,
+          "cardioversions": 0,
+          "cumulative_crystalloid_ml": 1000.0,
+          "disposition": null,
+          "dobutamine": false,
+          "dobutamine_rate": 0,
+          "dobutamine_units": null,
+          "etomidate_total_mg": 0,
+          "furosemide_total_mg": 0,
+          "invasive_ventilation": false,
+          "last_procedural_sedation": [],
+          "midazolam_total_mg": 0,
+          "nitroglycerin": false,
+          "nitroglycerin_rate_mcg_min": 0,
+          "niv": false,
+          "niv_epap_cmh2o": null,
+          "niv_fio2_percent": null,
+          "niv_ipap_cmh2o": null,
+          "niv_mode": null,
+          "niv_pressure_cmh2o": 0,
+          "norepinephrine": true,
+          "norepinephrine_rate": 5.0,
+          "norepinephrine_units": "mcg/min",
+          "oxygen": false,
+          "oxygen_device": null,
+          "oxygen_flow_lpm": 0,
+          "packed_red_cells_units": 1.0,
+          "procedural_sedations": 0,
+          "total_crystalloid_ml": 1000.0,
+          "ventilator_fio2_percent": null,
+          "ventilator_mode": null,
+          "ventilator_peep_cmh2o": null
+        }
+      },
+      "state_before": {
+        "case_id": "CE-f13b12f41e",
+        "diagnostics": {},
+        "encounter_event_count": 6,
+        "encounter_variant": "0.17.0",
+        "observable": {
+          "crt": 3.9,
+          "dbp": 58,
+          "extremities": "Cool",
+          "hr": 117,
+          "mental_status": "Alert",
+          "pulse_present": true,
+          "respiratory_rate": 22,
+          "rhythm": "Sinus tachycardia",
+          "sbp": 94,
+          "spo2": 97,
+          "work_of_breathing": "Normal"
+        },
+        "physiology": {
+          "cardiac_output_index": 0.35,
+          "effective_map": 74,
+          "forward_flow_state": 0.0,
+          "low_flow_burden": 0.0,
+          "pressure_support_state": 0.0,
+          "pulmonary_congestion": 0,
+          "respiratory_failure_severity": 0.0,
+          "tissue_perfusion": 0.7573253154658821
+        },
+        "sim_time_min": 15,
+        "treatment_timeline": {},
+        "treatments": {
+          "airway_prepared": false,
+          "bag_mask": false,
+          "cardioversions": 0,
+          "cumulative_crystalloid_ml": 1000.0,
+          "disposition": null,
+          "dobutamine": false,
+          "dobutamine_rate": 0,
+          "dobutamine_units": null,
+          "etomidate_total_mg": 0,
+          "furosemide_total_mg": 0,
+          "invasive_ventilation": false,
+          "last_procedural_sedation": [],
+          "midazolam_total_mg": 0,
+          "nitroglycerin": false,
+          "nitroglycerin_rate_mcg_min": 0,
+          "niv": false,
+          "niv_epap_cmh2o": null,
+          "niv_fio2_percent": null,
+          "niv_ipap_cmh2o": null,
+          "niv_mode": null,
+          "niv_pressure_cmh2o": 0,
+          "norepinephrine": false,
+          "norepinephrine_rate": 0,
+          "norepinephrine_units": null,
+          "oxygen": false,
+          "oxygen_device": null,
+          "oxygen_flow_lpm": 0,
+          "packed_red_cells_units": 0.5,
+          "procedural_sedations": 0,
+          "total_crystalloid_ml": 1000.0,
+          "ventilator_fio2_percent": null,
+          "ventilator_mode": null,
+          "ventilator_peep_cmh2o": null
+        }
+      },
+      "submission": {
+        "entry_point": "guided_form",
+        "id": "e817936db7e2",
+        "raw_text": "**Working model:** Haemorrhagic shock from an upper gastrointestinal bleed  \n**Management priority:**   \n**Expected effect:** A higher perfusion pressure while the source is controlled  \n**Reassessment:** Blood pressure, heart rate and capillary refill in 15 minutes in 15 minutes",
+        "written_at_min": 15
+      },
+      "time_semantics": [],
+      "trace_extensions": [
+        "phase0_v1"
+      ],
+      "trace_schema": "management_trace_v1",
+      "versions": {
+        "case_bank_version": "1.0.0",
+        "case_id": "CE-f13b12f41e",
+        "code_version": "a5d37020dafa",
+        "engine_family": "gi_bleed",
+        "event_provenance_schema": "event_provenance_v1",
+        "ledger_schema": "order_ledger_v1",
+        "phase0_schema": "phase0_trace_v1",
+        "trace_schema": "management_trace_v1",
+        "variant_id": "gi_bleed_57m"
+      }
+    }
+  ],
+  "what_it_is": "The encounter's own Management Trace events, verbatim. An INPUT capture, not a record: the record computed from it is docs/revision/CLINICAL_MANAGEMENT_TRACE_EXAMPLE.json."
+}
