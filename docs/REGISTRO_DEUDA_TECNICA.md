@@ -1159,3 +1159,50 @@ automáticamente en bloqueos).
    son las categorías propuestas, que este paquete muestra **sólo** ahí, y «titration» es el nombre de **otro** modo
    de revisión en el selector, que vuelve cuando esta revisión termina. La prueba de esa pantalla las declara una a
    una y sigue bloqueando todo lo del mecanismo.
+
+## TD-171 · Lo que el Management Trace determinista deja declarado y no bloqueado (2026-12-18)
+
+Decisiones: `FD-CT-01` a `FD-CT-10`, `FD-P3-314`. Nada de esto impide usar la capa; se declara para que no se
+descubra después (FD-MANDATE-11: documentar las limitaciones menores sin convertirlas automáticamente en bloqueos).
+
+1. **No está cableada a ninguna pantalla.** La capacidad está completa y probada; el residente y la persona
+   docente todavía no la ven. Enchufarla cambia lo que ve el residente y es decisión docente y arquitectónica. El
+   único camino del portafolio hoy es `management_trace_portal.render_management_trace_analysis()`, que depende de
+   una llamada al proveedor: es exactamente el hueco que señala FD-MANDATE-06.
+2. **El renderizado está en inglés**, como el resto de la capa de la Fase 3. Para una pantalla de residente rige
+   TD-46 y lo aprobado por docentes; la traducción es parte de la decisión de cablearlo.
+3. **Nada se persiste.** El registro se calcula al leer los eventos del intento. Si se decide persistirlo junto al
+   intento, hace falta decidir bajo qué contrato de versionado.
+4. **Los dos marcos son ejemplos declarados**, no currículos aprobados, y los marcos reales no se tocaron.
+5. **Un criterio que lee varios campos informa cuál llevó la evidencia**, y nada más: «IM4 con evidencia» puede
+   significar que se observó la respuesta aunque no hubiera expectativa enunciada. La lectura lo muestra; quien la
+   interpreta debe mirarla.
+6. **El texto de la acción llega como lo escribió el encuentro.** En la página real eso incluye el bloque de
+   «Guided reasoning completion» que la aplicación concatena al `learner_input`; el registro no lo reescribe y
+   declara por dónde entró el envío (`action.submission.entry_point`). Separarlos exigiría cambiar la capa 0.
+7. **El perfil del ejemplo es de desarrollo**: reutiliza las frases ya ratificadas de
+   `development_management_trace` y no inventa ninguna. No es autoridad clínica ni validación.
+8. **El ejemplo publicado es un pin.** Si cambia cualquiera de los siete archivos que su provenance declara
+   —`clinical_trace.py`, `curricular_view.py`, `clinical_trace_example.py`, `development_management_trace.py`,
+   `reasoning_provenance.py`, `historical_records.py` o `trace_phase0.py`—, la prueba del ejemplo falla y lo que
+   corresponde es publicar un **sucesor**, nunca editarlo en el sitio.
+
+Residuos que la revisión adversarial halló y que **no** se repararon (declarados, no bloqueantes):
+
+9. **El vocabulario prohibido de una lectura `MODEL_DERIVED` está en inglés** y es una lista de palabras: detiene a
+   un perfil que puntúe o nombre una competencia en el idioma de esta capa, no en otro. Es una barrera, no una
+   garantía semántica.
+10. **El origen `completed` del turno 2 del ejemplo viene de la capa 0**: el formulario guiado reenvía la
+    expectativa y la reevaluación del turno anterior y las marca `completed`, aunque `reasoning_provenance` declare
+    que una expectativa pertenece a la decisión que la produjo. El registro lo repite con fidelidad; corregirlo es
+    una decisión sobre la capa 0.
+11. **Un objeto no serializable en un campo del evento** se escribiría con su `repr`, que cambia entre procesos.
+    Hoy ningún evento almacenado lo produce (los `set` ya se ordenan), y `problems()` no lo detectaría: la señal
+    sería que `reproduces()` devuelve falso.
+12. **`key_of` del perfil del ejemplo lee la forma canónica por posición** (`"norepinephrine start 5 mcg/min"` →
+    `NE_START`). Una forma canónica distinta no produce una frase equivocada: produce ninguna (falla cerrado).
+13. **`steps_where_the_simulator_decided` no depende del criterio**: lista los pasos limitados del encuentro, estén
+    o no entre los que llevaron evidencia de ese criterio. No afirma que la limitación explique la ausencia.
+14. **`problems()` no compara el registro con los eventos**: esa comprobación es `reproduces()`, y ni `problems()`
+    ni la capa curricular la llaman. Un registro forjado y vuelto a sellar pasa la comprobación estructural; lo que
+    lo delata es volver a leer los eventos.
