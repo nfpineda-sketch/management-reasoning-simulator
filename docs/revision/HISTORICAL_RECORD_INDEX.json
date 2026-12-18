@@ -471,6 +471,12 @@
       "record_digest": "929446bca5ea46661bc5b79e6560bdf3925a2bf7552f58e999df45a09d5368ae",
       "record_id": "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW"
     },
+    "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "cff87a33a9b5a89bccf17947599cb44c4e94be7d5bdb80572d6f3ce343758684",
+      "record_digest": "1ffeda1d0b3a7a03014129681f0210d5957c669c96b61d1b431ad8f5f36e7cdc",
+      "record_id": "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_1"
+    },
     "PHASE3_HUMAN_COMMON_TONE_MULTIFAMILY_REVIEW.json": {
       "class": "VERSIONED",
       "file_sha256": "0246cdcfbb8bc9f9140a9968cef8089e347f660ba20399d54f614202f17a2ca5",

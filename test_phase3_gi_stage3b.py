@@ -13,6 +13,7 @@ WHAT THIS PROTECTS.
 * The stage's own measurement is recorded and not hidden: where the two engines disagree, and which shared
   mechanisms are inert under the live GI profile.
 """
+import ast
 import json
 import re
 from pathlib import Path
@@ -49,7 +50,7 @@ def _trajectory(minutes: list, **more) -> dict:
 def test_a1_the_stored_set_is_the_pinned_one_and_holds_both_cases_on_the_ten_reviewed_paths():
     assert LOADED["ok"] and LOADED["problems"] == [], LOADED["problems"][:8]
     assert LOADED["digest"] == fgr.PINNED_SET_DIGEST == STORED["record_digest"]
-    assert STORED["set_id"] == fgr.SET_ID == "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW"
+    assert STORED["set_id"] == fgr.SET_ID == "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_1"
     assert list(ITEMS) == list(fgr.SCENARIOS) == [entry["scenario_id"] for entry in STORED["order"]]
     assert len(ITEMS) == len(builder.CASES) * len(paths.PATH_IDS) == 20
     for case_id in builder.CASES:
@@ -71,6 +72,21 @@ def test_a3_the_record_is_indexed_and_its_bytes_are_the_pinned_ones():
     entry = index["records"][fgr.SET_PATH.name]
     assert entry["class"] == hr.VERSIONED and entry["record_digest"] == fgr.PINNED_SET_DIGEST
     assert entry["file_sha256"] == hr.file_sha256(fgr.SET_PATH) and entry["record_id"] == fgr.SET_ID
+    assert hr.index_problems(str(ROOT)) == []
+
+
+def test_a3b_the_set_is_a_successor_and_the_record_it_succeeds_is_still_there_byte_for_byte():
+    """A generated record is never edited in place (FD-RECORD-01..04): the first representation of this set stays where
+    it is and this one NAMES it, with that file's digest, which the index's own succession check verifies."""
+    index = json.loads((ROOT / hr.INDEX_PATH).read_text(encoding="utf-8"))
+    first = index["records"][fgr.FIRST_SET_PATH.name]
+    assert first["class"] == hr.VERSIONED and first["record_id"] == fgr.FIRST_SET_ID
+    assert first["file_sha256"] == hr.file_sha256(fgr.FIRST_SET_PATH), "the record this one succeeds was edited"
+    succeeded = dict(STORED["provenance"]["supersedes"] or {})
+    assert succeeded == {"record": fgr.FIRST_SET_PATH.name, "file_sha256": first["file_sha256"]}
+    older = json.loads(fgr.FIRST_SET_PATH.read_text(encoding="utf-8"))
+    assert hr.record_problems(older) == [] and older["provenance"]["record_id"] == fgr.FIRST_SET_ID
+    assert [item["scenario_id"] for item in older["items"]] == [item["scenario_id"] for item in STORED["items"]]
 
 
 def test_a4_an_item_carries_the_whole_picture_and_nothing_of_the_mechanism():
@@ -331,3 +347,23 @@ def test_c9_the_two_readings_of_consciousness_are_the_minutes_the_room_spoke():
         minutes = [row["minute"] for row in item["consciousness"]]
         assert minutes == [row["minute"] for row in item["room"]], identifier
         assert all(row["room"] is not None for row in item["consciousness"]), identifier
+
+
+def test_c10_the_review_modules_import_nothing_of_the_engine_the_authority_the_shadow_the_core_or_a_tool():
+    """The page and its loader are reached from ``app.py``: whatever they import, the runtime imports. They must
+    therefore import no engine, no authority, no shadow, no common core -- and no TOOL that reaches them, which is how
+    the proposed category used to arrive and how the runtime came to reach the core outside its two declared
+    crossings. The category now travels in the record, where the reviewer's own copy of it belongs.
+    """
+    banned = ("family_engine", "family_parser", "clinical_core", "runtime_authority", "runtime_shadow", "runtime_ne",
+              "runtime_tone", "runtime_pressure", "pilot_acceptance", "order_pipeline", "development_trajectory")
+    for name in ("faculty_gi_review.py", "faculty_gi_review_ui.py"):
+        tree = ast.parse((ROOT / name).read_text(encoding="utf-8"))
+        imports = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
+        imports |= {str(node.module) for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
+        assert not any(item.startswith("test_") for item in imports), (name, sorted(imports))
+        assert not any(item.split(".")[0].startswith(bad) for item in imports for bad in banned), (name, sorted(imports))
+    # ...and the proposed category is in the record, one per scenario, each a word of the shared vocabulary.
+    proposed = {entry["scenario_id"]: entry["category_proposed"] for entry in STORED["audit"]["scenarios"]}
+    assert set(proposed) == set(fgr.SCENARIOS) and set(proposed.values()) <= set(fgr.CATEGORY_WORDS)
+    assert LOADED["categories"] == {identifier: fgr.CATEGORY_WORDS[name] for identifier, name in proposed.items()}

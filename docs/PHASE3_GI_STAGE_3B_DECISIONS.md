@@ -17,9 +17,9 @@ sigue pospuesto.
 
 | | |
 |---|---|
-| Conjunto de revisión | `docs/revision/PHASE3_GI_STAGE_3B_REVIEW_SET.json` |
-| Identidad del registro | `GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW` |
-| Digesto del registro (fijado en código) | `929446bca5ea46661bc5b79e6560bdf3925a2bf7552f58e999df45a09d5368ae` |
+| Conjunto de revisión | `docs/revision/PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json` |
+| Identidad del registro | `GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_1`, **sucesor** de `..._FACULTY_REVIEW` |
+| Digesto del registro (fijado en código) | `1ffeda1d0b3a7a03014129681f0210d5957c669c96b61d1b431ad8f5f36e7cdc` |
 | Índice | indexado como `VERSIONED` en `docs/revision/HISTORICAL_RECORD_INDEX.json` |
 | Qué se ejecutó | los **diez caminos ya revisados** (`GI_MANAGEMENT_TRACE_V1`) sobre los **dos** casos de GI, con la autoridad viva de desarrollo de presión y el control manual de norepinefrina **tal como están publicados** |
 | Qué se registró por minuto | presión (sistólica, media, diastólica), frecuencia cardíaca, frecuencia respiratoria, saturación, relleno capilar, hemoglobina, lactato, consciencia, más lo que mostró la sala en cada punto de decisión |
@@ -241,6 +241,15 @@ ejercidos por las veinte trayectorias reales.
 **Lo que no se probó.** Ninguna persona docente ha revisado todavía estas veinte trayectorias: la pantalla de
 revisión está construida y verificada, la **revisión humana no se hizo**. Tampoco hay validación clínica, ni
 aprobación de producción, ni despliegue a residentes.
+
+**Por qué el registro es un sucesor.** La primera representación del conjunto
+(`PHASE3_GI_STAGE_3B_REVIEW_SET.json`) se publicó y **sigue donde está, byte por byte**: un registro generado no se
+edita en el sitio (FD-RECORD-01 a 04). El sucesor se generó el mismo día, **antes de cualquier revisión humana**,
+porque en la primera el cargador de la revisión iba a buscar la categoría propuesta al constructor en el momento de
+dibujar la página, y por ahí la aplicación alcanzaba el núcleo común por un camino que **no** es ninguno de sus dos
+cruces declarados —lo detectó el guardia de aislamiento de la sombra—. El sucesor lleva la categoría en su propia
+auditoría y nombra al registro al que sucede con el digesto de ese archivo. De las veinte trayectorias no cambió nada
+más.
 
 **Revisión adversarial independiente de este cambio.** Una revisión de sólo lectura halló trece conductas. Se
 repararon, con una prueba cada una, las materiales: (1) la marca de «este minuto se comparó contra el motor

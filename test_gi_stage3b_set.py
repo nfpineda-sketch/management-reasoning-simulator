@@ -206,6 +206,9 @@ def build_item(case_id: str, path_id: str) -> dict:
     }
     audit = {
         "scenario_id": item["scenario_id"], "case_id": case_id, "path_id": path_id,
+        # The management meaning the path was WRITTEN with travels in the record, so the reviewer's loader never has to
+        # import this tool (which reaches the engine, the authority and the core) to know it.
+        "category_proposed": str(path["category"]),
         "trajectory_digest": hr.digest_of(trajectory), "coherence": coherence,
         "artifact_digest": hr.digest_of(dt.plain(result["artifact"])), "trace_digest": hr.digest_of(dt.plain(result["trace"])),
         "steps_given": trajectory["steps_given"], "variables": trajectory["variables"],
@@ -234,9 +237,14 @@ def build() -> dict:
                   "scenarios": audits, "coherence_summary": dt.divergence_summary(coherences),
                   "layer_version": dt.LAYER_VERSION},
     }
+    # A newer representation is a SUCCESSOR record: it names the one it succeeds and that file's digest, and the first
+    # one stays where it is, byte for byte (FD-RECORD-01..04). Nothing is edited in place.
+    first = fgr.FIRST_SET_PATH
+    supersedes = ({"record": first.name, "file_sha256": hr.file_sha256(first)} if first != SET_PATH and first.exists() else None)
     body["provenance"] = hr.provenance(record_id=SET_ID, generating_code=generating_code(), generated_on=GENERATED_ON,
                                        source_data={"paths": list(paths.PATH_IDS), "cases": list(CASES),
-                                                    "step_min": STEP_MIN, "shown": list(SHOWN)})
+                                                    "step_min": STEP_MIN, "shown": list(SHOWN)},
+                                       supersedes=supersedes)
     return hr.seal(body)
 
 

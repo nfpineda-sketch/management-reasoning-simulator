@@ -34,16 +34,26 @@ import faculty_tone_review as ftm
 import faculty_trajectory_review as ftr
 import faculty_trajectory_rereview as rr
 
-VERSION = "GI-WHOLE-PICTURE-REVIEW-1"
+VERSION = "GI-WHOLE-PICTURE-REVIEW-2"
 ROOT = Path(__file__).resolve().parent
-SET_PATH = ROOT / "docs" / "revision" / "PHASE3_GI_STAGE_3B_REVIEW_SET.json"
-SET_ID = "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW"
+#: The stored set this review runs on. The FIRST representation (``..._REVIEW_SET.json``,
+#: ``GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW``) stays where it is, byte for byte: a generated record is never edited in
+#: place (FD-RECORD-01..04). This is its SUCCESSOR, generated the same day and before any human review, because the
+#: first one made this loader fetch the proposed category from the builder at page time, and that made the runtime
+#: reach the common core by a path that is not one of its two declared crossings. The successor carries the category
+#: in its own audit; nothing else about the twenty trajectories changed.
+FIRST_SET_PATH = ROOT / "docs" / "revision" / "PHASE3_GI_STAGE_3B_REVIEW_SET.json"
+FIRST_SET_ID = "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW"
+#: Named SUCCESSOR, not "V2": in ``docs/revision`` a file whose name carries "V2" is what the bleed-rate and
+#: joint-feasibility guards forbid (a fabricated FR-G V2 candidate), and those guards keep their exact meaning.
+SET_PATH = ROOT / "docs" / "revision" / "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json"
+SET_ID = "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_1"
 SET_TYPE = "PHASE3_GI_STAGE_3B_REVIEW_SET"
 RECORD_TYPE = "PHASE3_GI_STAGE_3B_REVIEW_RECORD"
 SUMMARY_TYPE = "PHASE3_GI_STAGE_3B_REVIEW_SESSION_SUMMARY"
 SUBDIR, RECORDS_SUBDIR = "stage_3b_review", "stage_3b_reviews"
 #: The stored set, pinned IN CODE. Regenerating the set is a deliberate, reviewed act that changes this line.
-PINNED_SET_DIGEST = "929446bca5ea46661bc5b79e6560bdf3925a2bf7552f58e999df45a09d5368ae"
+PINNED_SET_DIGEST = "1ffeda1d0b3a7a03014129681f0210d5957c669c96b61d1b431ad8f5f36e7cdc"
 _PIN = object()
 STATEMENT = ("Synthetic development cases. A faculty judgment of stored development trajectories of two upper gastrointestinal bleeds, played through the development model: not a clinical "
              "validation, not a calibrated configuration, not a score, not a resident pilot.")
@@ -309,7 +319,10 @@ def load_set(path: Path | None = None, *, expected_digest: Any = _PIN) -> dict:
         return {**result, "problems": problems + ["the review set does not hold its audit as a record"]}
     problems += _limitation_problems(record.get("limitations"))
     try:
-        categories = {entry["scenario_id"]: CATEGORY_WORDS[_category_of(entry["path_id"])] for entry in audit.get("scenarios") or ()}
+        # The proposed category is READ FROM THE RECORD, never fetched from the builder at page time: the reviewer is
+        # shown the meaning the set was generated with, and this module imports nothing of the engine, the authority,
+        # the core or the tools that reach them (the runtime's only declared crossings into the core stay the two).
+        categories = {entry["scenario_id"]: CATEGORY_WORDS[entry["category_proposed"]] for entry in audit.get("scenarios") or ()}
     except Exception as error:
         return {**result, "problems": problems + [f"the proposed categories cannot be checked ({type(error).__name__})"]}
     if problems:
@@ -317,12 +330,6 @@ def load_set(path: Path | None = None, *, expected_digest: Any = _PIN) -> dict:
     items = {item["scenario_id"]: dict(item, extra_questions=list(EXTRA_QUESTIONS)) for item in listed}
     return {"ok": True, "problems": [], "digest": claimed, "items": items, "limitations": [dict(entry) for entry in record["limitations"]],
             "categories": categories, "audit": dict(audit)}
-
-
-def _category_of(path_id: str) -> str:
-    """The management meaning the path was written with (a proposal). Read from the paths the ten were reviewed with."""
-    import test_gi_management_trace_paths as paths
-    return str(paths.PATHS[path_id]["category"])
 
 
 # -- what the reviewer is shown --------------------------------------------------------------------------------------------------------------------------------------------------
