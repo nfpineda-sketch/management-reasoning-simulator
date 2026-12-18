@@ -308,8 +308,9 @@ def test_every_objective_of_every_assigned_challenge_opens_without_taking_the_pa
     OLD brief on record (the one a deployment carries, written before the dynamic objective list), and every
     objective the screen offers chosen in turn. Nothing may raise: the page going down is what a reviewer loses."""
     import curriculum
-    from test_faculty_analysis_store import brief as _brief
+    from test_faculty_analysis_store import add_resident, brief as _brief
     accounts, storage, users = cohort
+    add_resident(accounts, users, "third_year", 3)   # R3-01 belongs to the third year: without one it is never swept
     payload = {"schema_version": "mrs_attempt_v1",
                "session": {"review_completed": True, "management_trace": [
                    {"execution_status": "executed", "learner_input": "Reassess the patient in three minutes.",
@@ -320,7 +321,7 @@ def test_every_objective_of_every_assigned_challenge_opens_without_taking_the_pa
     swept, failures = [], []
     for challenge_id in list(curriculum.CHALLENGES):
         attempt_id = None
-        for who in ("resident", "other"):                       # the stages of this cohort: PGY-1 and PGY-2
+        for who in ("resident", "other", "third_year"):         # the three stages: PGY-1, PGY-2 and PGY-3
             try:
                 attempt_id = accounts.create_attempt(users[who]["token"], challenge_id, {"presentation": "Synthetic test encounter"})
             except AccountError:
@@ -339,4 +340,7 @@ def test_every_objective_of_every_assigned_challenge_opens_without_taking_the_pa
             if app.exception:
                 failures.append((challenge_id, objective_id, str(app.exception[0].value)[:200]))
     assert len(swept) >= 60, swept                               # the sweep really ran
+    assert {challenge for challenge, _ in swept} == set(curriculum.CHALLENGES), (
+        "every assigned challenge is reached, R3-01 included")
+    assert [objective for challenge, objective in swept if challenge == "R3-01"], "R3-01 was swept"
     assert failures == [], failures

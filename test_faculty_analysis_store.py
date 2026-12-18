@@ -30,6 +30,18 @@ def cohort(tmp_path):
     return accounts, FacultyBriefStore(accounts), users
 
 
+def add_resident(accounts, users, username, training_year):
+    """Enrol one more resident into the fixture's cohort, so a challenge assigned only to a later stage of
+    training can be reached. Same path as the fixture itself: no registration flow, no password in play."""
+    with accounts._transaction(write=True) as connection:
+        user_id = uuid.uuid4().hex
+        accounts._execute(connection, "INSERT INTO mrs_users VALUES (?, ?, ?, ?, ?, 1, ?)",
+                          (user_id, username, "unused-fixture-password-hash", "resident", training_year,
+                           int(time.time())))
+        users[username] = {"id": user_id, "token": accounts._new_session(connection, user_id)}
+    return users[username]
+
+
 def completed_attempt(accounts, token, *, status="completed", review_completed=True):
     attempt_id = accounts.create_attempt(token, "R1-03", {"presentation": "Synthetic test encounter"})
     payload = {
