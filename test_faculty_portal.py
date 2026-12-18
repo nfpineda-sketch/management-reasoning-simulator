@@ -301,3 +301,42 @@ def test_an_objective_the_brief_does_not_cover_is_assessed_by_hand_and_never_cra
     # ...and nothing of an AI draft is offered or loaded for it.
     assert not any(item.label == "Load AI suggestion into editable form" for item in app.button)
     assert not any("AI draft loaded" in item.value for item in app.info)
+
+
+def test_every_objective_of_every_assigned_challenge_opens_without_taking_the_page_down(cohort):
+    """The screen is swept as a reviewer uses it: each challenge a resident of this cohort can attempt, with an
+    OLD brief on record (the one a deployment carries, written before the dynamic objective list), and every
+    objective the screen offers chosen in turn. Nothing may raise: the page going down is what a reviewer loses."""
+    import curriculum
+    from test_faculty_analysis_store import brief as _brief
+    accounts, storage, users = cohort
+    payload = {"schema_version": "mrs_attempt_v1",
+               "session": {"review_completed": True, "management_trace": [
+                   {"execution_status": "executed", "learner_input": "Reassess the patient in three minutes.",
+                    "decision_time_min": 0, "response_time_min": 3,
+                    "reasoning": {"problem_representation": "A synthetic working model"},
+                    "state_before": {"observable": {"mental_status": "alert"}},
+                    "state_after": {"observable": {"mental_status": "alert"}}}]}}
+    swept, failures = [], []
+    for challenge_id in list(curriculum.CHALLENGES):
+        attempt_id = None
+        for who in ("resident", "other"):                       # the stages of this cohort: PGY-1 and PGY-2
+            try:
+                attempt_id = accounts.create_attempt(users[who]["token"], challenge_id, {"presentation": "Synthetic test encounter"})
+            except AccountError:
+                continue
+            accounts.save_attempt(users[who]["token"], attempt_id, payload, status="completed")
+            break
+        if attempt_id is None:
+            continue                                            # no resident of this cohort is assigned that challenge
+        record = accounts.get_attempt(users["faculty"]["token"], attempt_id)
+        storage.save(users["faculty"]["token"], attempt_id, _brief(record, "guided"))
+        app = page(cohort, attempt_id)
+        chooser = widget(app, "selectbox", "Objective observed in this encounter")
+        for objective_id in [str(label).split(" \u00b7 ")[0] for label in chooser.options]:
+            widget(app, "selectbox", "Objective observed in this encounter").set_value(objective_id).run()
+            swept.append((challenge_id, objective_id))
+            if app.exception:
+                failures.append((challenge_id, objective_id, str(app.exception[0].value)[:200]))
+    assert len(swept) >= 60, swept                               # the sweep really ran
+    assert failures == [], failures
