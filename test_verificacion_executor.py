@@ -41,6 +41,7 @@ def repo(tmp_path: Path) -> Path:
     arbol.mkdir()
     for nombre, texto in DOS.items():
         (arbol / nombre).write_text(texto, encoding="utf-8")
+    (arbol / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")  # como el repositorio real
     subprocess.run(["git", "init", "-q"], cwd=arbol, check=True)
     subprocess.run(["git", "add", "-A"], cwd=arbol, check=True)
     subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "base"], cwd=arbol, check=True)
@@ -204,3 +205,13 @@ def test_e4_un_fragmento_sin_resultado_se_dice_en_vez_de_contarse_como_cero(repo
     (tmp_path / "vacio").mkdir()
     consolidado = V.consolidar([tmp_path / "s0", tmp_path / "vacio"])
     assert consolidado["ok"] is False and consolidado["problema"] == "UN_FRAGMENTO_NO_DEJO_RESULTADO"
+
+
+def test_e5_una_corrida_no_ensucia_el_arbol_que_verifica(repo, tmp_path):
+    """La base de tiempos va a la salida. En el repositorio sólo se escribe si se pide explícitamente."""
+    antes = subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True).stdout
+    informe = _correr(repo, tmp_path / "s")
+    despues = subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True).stdout
+    assert despues == antes, despues
+    assert informe["candidato_inmutable"] is True
+    assert json.loads((tmp_path / "s" / "tiempos_medidos.json").read_text())["segundos"].keys() >= {"test_uno.py"}

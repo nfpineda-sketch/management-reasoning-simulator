@@ -200,7 +200,8 @@ def _hechos(salida: Path) -> dict:
 
 
 def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: int, nivel: str,
-           archivos: list | None = None, reiniciar: bool = False, fragmento: tuple | None = None) -> dict:
+           archivos: list | None = None, reiniciar: bool = False, fragmento: tuple | None = None,
+           guardar_tiempos: bool = False) -> dict:
     """Una corrida: manifiesto, reparto por tiempo, cola compartida, progreso incremental y veredicto."""
     import threading
     salida.mkdir(parents=True, exist_ok=True)
@@ -291,16 +292,23 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     informe["ok"] = bool(informe["candidato_inmutable"] and not sin_terminar and cifras["fallas"] == 0
                          and cifras["errores"] == 0 and not faltan and not duplicadas and not inesperadas)
     (salida / "informe.json").write_text(json.dumps(informe, indent=1, ensure_ascii=False), encoding="utf-8")
-    _guardar_tiempos(resultados)
+    _guardar_tiempos(resultados, salida / "tiempos_medidos.json")
+    if guardar_tiempos:
+        _guardar_tiempos(resultados, TIEMPOS)
     return informe
 
 
-def _guardar_tiempos(resultados: list) -> None:
-    """Los tiempos medidos, para que el próximo reparto no adivine. Se guarda el MÁXIMO visto: un reparto conservador."""
+def _guardar_tiempos(resultados: list, destino: Path) -> None:
+    """Los tiempos medidos, para que el próximo reparto no adivine. Guarda el MÁXIMO visto: un reparto conservador.
+
+    Se escribe SIEMPRE en la salida de la corrida y **sólo con `--guardar-tiempos`** en la base del repositorio:
+    una corrida no debe ensuciar el árbol que está verificando.
+    """
     try:
-        actual = json.loads(TIEMPOS.read_text(encoding="utf-8"))
+        actual = json.loads(destino.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        actual = {"segundos": {}, "nota": "tiempo por archivo de prueba, en segundos: el máximo medido. Lo usa el reparto."}
+        actual = {"nota": "tiempo por archivo de prueba, en segundos: el máximo medido. Lo usa el reparto.",
+                  "segundos": {}}
     segundos = dict(actual.get("segundos", {}))
     for fila in resultados:
         nombre, visto = fila.get("archivo"), float(fila.get("segundos", 0) or 0)
@@ -308,7 +316,8 @@ def _guardar_tiempos(resultados: list) -> None:
             segundos[nombre] = max(visto, float(segundos.get(nombre, 0)))
     actual["segundos"] = dict(sorted(segundos.items()))
     actual["actualizado"] = time.strftime("%Y-%m-%d")
-    TIEMPOS.write_text(json.dumps(actual, indent=1, ensure_ascii=False), encoding="utf-8")
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(json.dumps(actual, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
 def consolidar(salidas: list) -> dict:
@@ -376,6 +385,8 @@ def main(argv=None) -> int:
     ap.add_argument("--timeout", type=int, default=1800, help="por ARCHIVO, no por partición")
     ap.add_argument("--reiniciar", action="store_true", help="ignorar el progreso de esta salida y empezar de cero")
     ap.add_argument("--fragmento", help="i/N: ejecutar sólo la partición i de N del reparto por tiempo (para CI)")
+    ap.add_argument("--guardar-tiempos", action="store_true",
+                    help="además de la salida, actualizar la base de tiempos del repositorio (lo ensucia)")
     a = ap.parse_args(argv)
     if a.nivel == "consolidar":
         informe = consolidar(a.archivos)
@@ -398,7 +409,8 @@ def main(argv=None) -> int:
             return int(bool(print(f"--fragmento {a.fragmento}: el índice va de 0 a {cuantos - 1}")))
         fragmento = (indice, cuantos)
     informe = correr(repo, salida, patron=a.patron, particiones=a.particiones, timeout=a.timeout, nivel=a.nivel,
-                     archivos=archivos, reiniciar=a.reiniciar, fragmento=fragmento)
+                     archivos=archivos, reiniciar=a.reiniciar, fragmento=fragmento,
+                     guardar_tiempos=a.guardar_tiempos)
     print(json.dumps({k: v for k, v in informe.items() if k != "por_archivo"}, indent=1, ensure_ascii=False))
     print(f"\nsalida: {salida}")
     return 0 if informe.get("ok") else 1
