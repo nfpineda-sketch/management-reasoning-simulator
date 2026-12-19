@@ -346,3 +346,19 @@ def test_g6_un_log_de_ejecucion_sigue_mirandose_entero(tmp_path):
         destino.write_text("ghp_abcdefghijklmnopqrstuvwxyz0123456789\n", encoding="utf-8")
     assert {que for _d, que, _m in RV.revisar(tmp_path)} == {"token de GitHub"}
     assert len(RV.revisar(tmp_path)) == 3
+
+
+def test_f6_el_informe_nombra_cada_falla_y_cada_error(repo, tmp_path):
+    """Sin esto, una certificación externa dice «24 fallas» y no dice cuáles: los logs quedan en el artefacto y el
+    artefacto puede no ser alcanzable. El identificador de cada falla viaja en el informe y se imprime."""
+    (repo / "test_uno.py").write_text(
+        "def test_a():\n    assert False\n\n\ndef test_b():\n    raise RuntimeError('x')\n\n\ndef test_c():\n    assert True\n",
+        encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "rojo"], cwd=repo, check=True)
+    informe = _correr(repo, tmp_path / "s")
+    assert informe["ok"] is False
+    assert informe["rotas"] == ["test_uno.py::test_a", "test_uno.py::test_b"]
+    fila = next(f for f in informe["por_archivo"] if f["archivo"] == "test_uno.py")
+    assert fila["rotas"] == ["test_uno.py::test_a", "test_uno.py::test_b"]
+    assert next(f for f in informe["por_archivo"] if f["archivo"] == "test_dos.py")["rotas"] == []

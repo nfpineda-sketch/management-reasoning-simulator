@@ -128,10 +128,10 @@ def _contar(xml: Path, archivo: str = "") -> dict:
     try:
         raiz = ET.parse(xml).getroot()
     except (OSError, ET.ParseError):
-        return {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0, "ids": []}
+        return {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0, "ids": [], "rotas": []}
     suites = [raiz] if raiz.tag == "testsuite" else list(raiz)
     modulo = Path(archivo).stem if archivo else ""
-    ids, cifras = [], {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0}
+    ids, rotas, cifras = [], [], {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0}
     for suite in suites:
         cifras["pruebas"] += int(suite.get("tests", 0))
         cifras["fallas"] += int(suite.get("failures", 0))
@@ -145,8 +145,11 @@ def _contar(xml: Path, archivo: str = "") -> dict:
             clase = (caso.get("classname") or "").strip()
             resto = clase[len(modulo):].lstrip(".") if modulo and clase.startswith(modulo) else ""
             partes = [p for p in ([fichero] + resto.split(".") + [nombre]) if p]
-            ids.append("::".join(partes))
-    return {**cifras, "ids": ids}
+            identidad = "::".join(partes)
+            ids.append(identidad)
+            if caso.find("failure") is not None or caso.find("error") is not None:
+                rotas.append(identidad)      # el identificador de cada falla y de cada error, para que el informe las NOMBRE
+    return {**cifras, "ids": ids, "rotas": sorted(rotas)}
 
 
 def ejecutar_archivo(repo: Path, salida: Path, archivo: Path, timeout: int, extra: tuple = ()) -> dict:
@@ -276,6 +279,7 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     duplicadas = sorted(k for k, n in vistos.items() if n > 1)
     inesperadas = sorted(set(vistos) - esperados) if esperados else []
     cifras = {k: sum(int(f.get(k, 0)) for f in resultados) for k in ("pruebas", "fallas", "errores", "omitidas")}
+    rotas = sorted({identidad for fila in resultados for identidad in (fila.get("rotas") or [])})
     sin_terminar = [f["archivo"] for f in resultados if int(f.get("salida", 0)) not in (0, 5)]
     huella_fin = huella(repo)
     informe = {
@@ -287,6 +291,7 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
                        "duplicadas": len(duplicadas), "inesperadas": len(inesperadas),
                        "faltan_ejemplo": faltan[:10], "duplicadas_ejemplo": duplicadas[:10],
                        "inesperadas_ejemplo": inesperadas[:10]},
+        "rotas": rotas,
         "por_archivo": sorted(({k: v for k, v in f.items() if k != "ids"} for f in resultados),
                               key=lambda f: -float(f.get("segundos", 0))),
     }
@@ -465,6 +470,14 @@ def main(argv=None) -> int:
                      archivos=archivos, reiniciar=a.reiniciar, fragmento=fragmento,
                      guardar_tiempos=a.guardar_tiempos, extra=tuple(a.pytest_extra.split()))
     print(json.dumps({k: v for k, v in informe.items() if k != "por_archivo"}, indent=1, ensure_ascii=False))
+    rotos = [f for f in informe.get("por_archivo", []) if f.get("fallas") or f.get("errores") or int(f.get("salida", 0)) not in (0, 5)]
+    if rotos:
+        print("\nlo que no pasó, por archivo:")
+        for fila in sorted(rotos, key=lambda f: f["archivo"]):
+            print(f"  {fila['archivo']}: {fila.get('fallas', 0)} fallas, {fila.get('errores', 0)} errores, "
+                  f"codigo {fila.get('salida')}, {fila.get('segundos')} s")
+            for identidad in (fila.get("rotas") or [])[:40]:
+                print(f"      {identidad}")
     print(f"\nsalida: {salida}")
     return 0 if informe.get("ok") else 1
 
