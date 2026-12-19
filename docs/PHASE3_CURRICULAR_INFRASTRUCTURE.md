@@ -1,6 +1,8 @@
 # Infraestructura curricular transversal: arquitectura (FD-CT-14)
 
-**Fecha:** 2026-12-18 · **Rama:** `phase-3-runtime-integration` · **Decisiones:** FD-CT-14 · **Deuda:** `TD-172`.
+**Fecha:** 2026-12-18 · **ampliado el 2026-12-19** · **Rama:** `phase-3-runtime-integration` ·
+**Decisiones:** FD-CT-14 (el puente), FD-CT-18 (comportamiento por comportamiento) y FD-CT-19 (el flujo de una
+especialidad nueva) · **Deuda:** `TD-172`, `TD-173`.
 
 Qué autoriza este documento: nada. Ningún marco curricular queda aprobado, ningún documento oficial se convierte
 en criterio de puntuación, y nada de esto evalúa. La evaluación sigue siendo la rúbrica que confirma una persona
@@ -89,7 +91,77 @@ un campo legible, y los once declaran el mismo hueco (`reflection`).
 * **No se muestra en ninguna pantalla todavía.** La pantalla docente muestra el **registro**, no una lectura
   curricular: mostrar una lectura exige antes aprobar un marco.
 
+## 6. Comportamiento por comportamiento, y los cuatro estados (2026-12-19, FD-CT-18)
+
+La vinculación por `evidence_field` es gruesa: los tres comportamientos de un desafío comparten esos campos y
+compartían una sola respuesta. `curricular_behaviors.py` vincula **cada comportamiento** y dice, para cada uno,
+cuál de **cuatro** cosas sostiene la evidencia:
+
+| Estado | Qué significa, dicho siempre junto al estado |
+|---|---|
+| `OBSERVED` | el registro lleva evidencia **del residente** de ese comportamiento. **No** dice que estuviera bien hecho |
+| `NOT_OBSERVED_DESPITE_AN_OPPORTUNITY` | el encuentro ofreció la ocasión y el registro no lleva nada. **No** es un hallazgo sobre su capacidad |
+| `NOT_ASSESSABLE_IN_THIS_ENCOUNTER` | este encuentro no pudo mostrarlo: no hubo oportunidad, o decidió el simulador, o nada del registro está vinculado a ese comportamiento. **No** dice nada del residente |
+| `INSUFFICIENT_INFORMATION` | el runtime no registró nada donde estaría la evidencia (un encuentro antiguo, un campo que no existía). **No** es ausencia de conducta |
+
+**Ninguno de los cuatro es un puntaje, un nivel ni un juicio de competencia, y no suman.** Una prueba lo exige:
+ninguna palabra de puntaje aparece en la lectura, y los cuatro conteos suman exactamente el número de
+comportamientos, nada más.
+
+**Qué no se decide aquí.** Si el encuentro ofreció la oportunidad **no** lo decide esta capa: lo decide
+`observation_opportunities.resolve`, la compuerta del propio repositorio, desde la declaración congelada **con**
+el encuentro (DF-1), y su regla y su nota viajan con el estado.
+
+**El léxico, declarado y revisable.** `BEHAVIOR_LEXICON` mapea las **palabras del propio currículo** a los campos
+del registro; cada vínculo informa **qué frases** lo produjeron, y un comportamiento que ninguna frase alcanza
+queda **sin vincular** —nunca adivinado, nunca informado como ausente—. Hoy: **25 de 33** comportamientos
+vinculados, **8** declarados como huecos. Todo el conjunto es `PROPOSED_NOT_APPROVED`.
+
+**La conducta del residente y lo que hizo el motor, separados.** Un comportamiento como «compara la respuesta
+observada con su explicación» nombra dos cosas: lo que dijo (suyo) y lo que el encuentro mostró (del motor). El
+vínculo las separa (`reads` frente a `context`): **un cambio que produjo el motor nunca es evidencia de conducta
+del residente**, y un comportamiento al que sólo se le vincula contexto es `NOT_ASSESSABLE`, no `OBSERVED`. Lo
+encontró una prueba al escribirla, y es el defecto de diseño que esta separación repara.
+
+**La reflexión posterior, una fuente distinta.** `reflection_of(record)` lee la reflexión del intento —no del
+Management Trace— y la reporta bajo su propia fuente (`REFLECTION_AFTER_THE_ENCOUNTER`), **al lado** de los
+comportamientos y nunca mezclada con ellos. Es la misma regla que el repositorio ya tenía
+(`competency_mapping.objective_evidence_is_eligible`: una observación de razonamiento cita una decisión real, no
+la reflexión sola), hecha explícita: su presencia es evidencia de que **reflexionó**, nunca de que **actuó**.
+
+## 7. El flujo de una especialidad nueva (2026-12-19, FD-CT-19)
+
+`curricular_program.py` define las **seis etapas**, y ninguna se salta:
+
+1. **documento** — se declara: organización, título, versión, URL, **quién** lo verificó y **cuándo**, su
+   convención de páginas y la especialidad. Falta uno y se rechaza: un documento que nadie verificó no es fuente.
+2. **competencias** — código, etiqueta y **dónde** está cada una en el documento.
+3. **comportamientos** — los comportamientos observables de cada competencia, con su localizador. Una competencia
+   sin ninguno **no se puede observar**, y se dice así.
+4. **capacidades** — cada comportamiento contra lo que el simulador puede **registrar**, por el **mismo** léxico
+   que usa el currículo ya cargado (no hay un segundo léxico).
+5. **mecanismos** — lo que faltaría: un comportamiento que nada puede registrar es un **hueco de mecanismo**, con
+   su motivo; los contextos clínicos disponibles son las **doce familias** que este repositorio ya modela.
+6. **propuesta** — `proposal_inputs(competencia, nivel, contexto)` arma el encargo que una propuesta de caso
+   necesitaría —documento, competencia, nivel de formación, contexto, los comportamientos a observar con los
+   campos donde se registran, y los que **todavía no se pueden observar**— y **se detiene ahí**: generar un caso
+   usa un modelo de lenguaje, es un paso aparte y no está autorizado, y la validación clínica va antes de usar
+   cualquier caso con un residente. El propio encargo lo dice.
+
+`framework_of(program)` cierra el circuito: el programa declarado se vuelve un marco que **lee** un Management
+Trace por la capa curricular que ya existía, con los huecos viajando aparte como `not_yet_readable`.
+
+**Prueba de que no es un sistema paralelo:** ninguna familia clínica y ningún código de competencia puede
+escribirse en `curricular_program.py`; los contextos son exactamente `clinical_cases.FAMILIES` y el vínculo es
+`curricular_behaviors.match`, el mismo del currículo existente.
+
 ## 5. Verificación
+
+`test_curricular_behaviors.py` (6) y `test_curricular_program.py` (6) cubren las §6 y §7: los cuatro estados, cada
+uno desde una situación real; que ninguno es un puntaje ni suman; que la oportunidad la decide el repositorio;
+que la reflexión es otra fuente y nunca se mezcla; que un cambio del motor no es conducta; que un documento sin
+verificación se rechaza; que un hueco de mecanismo nunca es criterio; que el programa lee una traza real; que la
+etapa de propuesta **no genera**; y que este flujo no construye catálogo propio.
 
 `test_curricular_sources.py`, seis pruebas: el marco lleva los documentos del propio repositorio y no una copia;
 el hueco se reporta aparte y nunca como criterio; el marco del desafío lee un registro y no juzga nada; un programa

@@ -172,3 +172,29 @@ def test_f3_no_language_model_is_reached_by_either_screen():
     text = source.read_text(encoding="utf-8").lower()
     for word in ("api_key", "prompt_version", "gpt-", "openai"):
         assert word not in text, word
+
+
+# -- what is kept with the encounter, and what the code of the day reads ------------------------------------------
+def test_r6_the_page_shows_the_reading_kept_with_the_encounter_and_offers_a_newer_one_beside_it(program,
+                                                                                                monkeypatch):
+    """FD-CT-16's reading rule, on the real page: the record kept when the encounter closed is the one shown, and
+    a newer reading of the same evidence is offered BESIDE it, never in its place."""
+    from clinical_trace_store import ClinicalTraceStore
+    store, _, _, people, attempt_id = program
+    token = people["resident-one"]["token"]
+    kept = ClinicalTraceStore(store).record(token, attempt_id)
+    at = open_app(token)
+    navigate(at, "My encounters")
+    assert not at.exception, [str(item.value)[:300] for item in at.exception]
+    text = text_of(at)
+    assert "This is the record kept with the encounter when it closed." in text
+    assert "A newer reading of the same evidence exists" not in text        # same code, same reading
+    # now the code of the day reads it differently: both readings exist, and the kept one is still the one shown
+    monkeypatch.setattr(ct, "VERSION", "CT-TEST-NEXT")
+    later = open_app(token)
+    navigate(later, "My encounters")
+    assert not later.exception
+    said = text_of(later)
+    assert "This is the record kept with the encounter when it closed." in said
+    assert "A newer reading of the same evidence exists" in said
+    assert ClinicalTraceStore(store).for_this_encounter(token, attempt_id)["trace_digest"] == kept["trace_digest"]

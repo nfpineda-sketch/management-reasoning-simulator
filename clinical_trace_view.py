@@ -152,14 +152,32 @@ def _detail(step: Mapping, audience: str) -> None:
             st.caption("· " + str(item.get("effect") or ""))
 
 
+def _kept(record: Mapping | None, context: Mapping | None) -> dict:
+    """What is kept with this encounter, and what the code of the day reads. Never raises: a store that cannot
+    answer leaves the screen exactly as it was before this contract existed."""
+    if not context:
+        return {"stored": None, "live": trace_of(record), "successor": False}
+    try:
+        import clinical_trace_store as store_module
+        store = store_module.ClinicalTraceStore(context["store"])
+        return store_module.stored_or_live(store, context["token"], record)
+    except Exception:                                   # noqa: BLE001 -- a reading, never the evidence
+        return {"stored": None, "live": trace_of(record), "successor": False}
+
+
 def render(record: Mapping | None, *, audience: str = "resident", key: str = "trace",
-           heading: bool = True) -> dict | None:
-    """The deterministic record of one finalized encounter. Returns it, or None when there is none to show."""
+           heading: bool = True, context: Mapping | None = None) -> dict | None:
+    """The deterministic record of one finalized encounter. Returns it, or None when there is none to show.
+
+    With a ``context``, the reading KEPT with this encounter is the one shown, and a newer reading of the same
+    evidence is offered beside it, never in its place (FD-CT-16).
+    """
     events = events_of(record)
     if not events:
         st.caption(_t(EMPTY))
         return None
-    trace = trace_of(record)
+    found = _kept(record, context)
+    trace = (found["stored"] or {}).get("record") or found["live"]
     if trace is None:
         st.caption(_t(UNREADABLE))
         return None
@@ -167,6 +185,11 @@ def render(record: Mapping | None, *, audience: str = "resident", key: str = "tr
         st.markdown("**" + _t("Recorded Management Trace") + "**")
     st.caption(_t(NOTICE))
     st.caption(_t(FACULTY_NOTE) if audience == "faculty" else _t(ABSENCE_NOTE))
+    if found["stored"] is not None:
+        st.caption(_t("This is the record kept with the encounter when it closed."))
+    if found["successor"]:
+        st.caption(_t("A newer reading of the same evidence exists. It is offered beside this one, never in its "
+                      "place."))
     st.dataframe(_rows(summary_rows(trace)), hide_index=True)
     for step in trace.get("steps") or ():
         minute = step["decision_minute"]["value"]

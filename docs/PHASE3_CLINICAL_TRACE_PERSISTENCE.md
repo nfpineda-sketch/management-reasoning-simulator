@@ -1,10 +1,12 @@
-# Contrato de persistencia del Management Trace determinista (propuesta)
+# Contrato de persistencia del Management Trace determinista
 
-**Fecha:** 2026-12-18 · **Rama:** `phase-3-runtime-integration` · **Decisiones:** FD-CT-13 (implementado) y la
-**propuesta** de las §4–§6, que requiere decisión docente · **Deuda:** `TD-172`.
+**Fecha:** 2026-12-18 (propuesta) · **2026-12-19: IMPLEMENTADO** (FD-CT-17) · **Rama:**
+`phase-3-runtime-integration` · **Decisiones:** FD-CT-13, FD-CT-16 (la propuesta) y FD-CT-17 (la implementación) ·
+**Deuda:** `TD-172`, `TD-173`.
 
-Qué autoriza este documento: nada. Las §1–§3 describen lo implementado y probado; las §4–§6 son una **propuesta**
-que no se implementó. No se tocó fisiología, autoridad, parámetros, puntuación, el lector ni `clinical_core/`.
+Qué autoriza este documento: nada. Las §1–§3 describen la base; las §4–§6 eran la propuesta y **hoy están
+implementadas** tal como se describen, con la §4.4 nueva (qué se resolvió y qué sigue siendo política
+institucional). No se tocó fisiología, autoridad, parámetros, puntuación, el lector ni `clinical_core/`.
 
 ---
 
@@ -106,14 +108,38 @@ sigue siendo la rúbrica confirmada por una persona docente, que no cambia.
 * Si no hay representación almacenada (todo lo anterior a esta decisión), se calcula al vuelo y se dice que se
   calculó con el lector del día.
 
+## 4.4 Lo implementado (2026-12-19, FD-CT-17) y lo que sigue siendo política
+
+**Implementado** en `clinical_trace_store.py`, con las dos tablas de §4.1 y §4.2 creadas como las crea cada store
+de este repositorio (`schema_ready` / `mark_schema_ready`, `CREATE TABLE IF NOT EXISTS`):
+
+| Decisión | Resuelta así, y por qué se pudo resolver sin política |
+|---|---|
+| **Escritura única e idempotencia** | `UNIQUE (attempt_id, version)`. Volver a pedirla devuelve la guardada; una segunda escritura que diera **otros** bytes bajo la misma versión se **rechaza** como el defecto que sería. Es una propiedad del lector, no una política |
+| **Sucesión** | una versión nueva escribe una fila nueva que **nombra** la anterior (`supersedes`), y la anterior sigue legible byte por byte |
+| **Dónde se escribe** | al cerrar el encuentro, donde la evidencia queda final (`curriculum_runtime.write_session` con `status == "completed"`), **best effort**: una lectura nunca escribe, y un almacén que no puede escribir **no impide** que el encuentro cierre |
+| **Intentos incompletos** | un intento `active`, uno `abandoned` y uno con la reflexión sin bloquear **no** se representan, y el almacén dice por qué: su evidencia todavía no es final |
+| **Encuentros sin decisiones** | tampoco: no hay nada que representar, y se dice así |
+| **Registros históricos** | un intento anterior a este contrato no tiene representación; recibe la **primera** cuando alguien la pide, ligada a sus propios eventos, y **el intento no cambia** (misma revisión, mismo payload) |
+| **Ligadura con la evidencia** | `for_this_encounter` sólo devuelve la representación cuyo `events_digest` es el de estos eventos. Y no puede romperse desde arriba: el propio almacén de intentos **rechaza** cambiar un encuentro cerrado |
+| **Interpretaciones** | ligadas por `trace_digest` a una representación **almacenada**; sin ella no se guardan. Una versión distinta del mismo marco es otra fila, al lado |
+| **Qué ve el residente** | la lectura **guardada con su encuentro**; si el código del día lee distinto, la nueva se ofrece **al lado**, rotulada, nunca en lugar de la anterior (en pantalla, con su propio aviso) |
+
+**Sigue siendo política institucional, y no se implementó:**
+
+1. **Retención.** Nada borra ni caduca. Una prueba lo exige sobre el propio código: no hay `DELETE`, ni `purge`,
+   ni `prune`, ni `expire`. Cuánto tiempo se conservan las representaciones sucesoras y las interpretaciones es
+   una decisión de la institución, no del simulador.
+2. **Si las interpretaciones de marcos no aprobados deben guardarse**: el mecanismo existe y ninguna pantalla lo
+   usa, porque ningún marco está aprobado.
+3. **Exportación y portabilidad** de estas capas fuera de la aplicación.
+4. **Quién puede pedir una representación** de un encuentro ajeno: hoy, quien ya puede abrir ese intento
+   (residente dueño, docente, administración), igual que el resto de los artefactos del intento.
+
 ## 5. Qué requiere decisión docente
 
-1. **Crear el almacenamiento** (una tabla por capa, o dos columnas en el intento): es un cambio de esquema y de
-   migración, y no está autorizado.
-2. **Dónde se escribe la representación**: al cerrar el encuentro (propuesta) o al primer acceso.
-3. **Qué ve el residente** cuando hay dos lecturas: la de su encuentro, la del día, o ambas.
-4. **Retención**: si las representaciones sucesoras se conservan indefinidamente.
-5. **Si las interpretaciones se guardan**, dado que ningún marco curricular está aprobado todavía.
+Resueltas por FD-CT-17 las cuatro primeras de la lista original; **sigue abierta** la retención (§4.4), y con ella
+el resto de la política institucional de arriba.
 
 ## 6. Aclaración pedida: el ejemplo sellado
 
@@ -135,6 +161,18 @@ primer ejercicio real del contrato de sucesión sobre esta capa.
 ---
 
 ## 7. Verificación de esta parte
+
+`test_clinical_trace_store.py`, **12 pruebas**: escritura única e idempotente; una versión nueva escribe una
+sucesora y **no toca** la anterior; los mismos eventos bajo la misma versión deben dar los mismos bytes o se
+rechaza; un intento incompleto, uno abandonado y uno vacío no se representan y dicen por qué; una representación
+de otra evidencia no se muestra para este encuentro, y el almacén de intentos **rechaza** cambiar un encuentro
+cerrado; un encuentro histórico recibe su primera representación **sin cambiar el intento** (misma revisión); un
+residente no alcanza el registro de otro; una interpretación exige su representación, se liga por digesto y es
+idempotente; nunca entra en la representación; guardar cualquiera de las dos **no registra** evaluación ni
+crédito; y la retención no está implementada, comprobado sobre el propio código.
+
+Más: `test_clinical_trace_screens.py::test_r6` comprueba en la **pantalla real** que se muestra la lectura
+guardada con el encuentro y que, cuando el código del día lee distinto, la nueva se ofrece al lado.
 
 * `clinical_trace.representation` y `reads_the_same_events`, con sus pruebas (`test_e1`, `test_f1`, `test_f2`).
 * El primer registro intacto y el sucesor nombrándolo, comprobado contra el índice sellado del repositorio.

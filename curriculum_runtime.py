@@ -115,7 +115,23 @@ def write_session(context, status=None):
     st.session_state["_attempt_revision"] = revision
     st.session_state["_attempt_status"] = status
     st.session_state["_saved_digest"] = digest
+    if status == "completed":
+        _keep_representation(context)
     return None
+
+
+def _keep_representation(context):
+    """Keep the deterministic reading of this encounter the moment its evidence becomes final (FD-CT-17).
+
+    Best effort ON PURPOSE: a representation is a reading of the evidence and never the evidence itself, so a
+    store that cannot write it must not stop an encounter from closing. If it is not kept, the encounter is read
+    with the code of the day, exactly as before this contract existed.
+    """
+    try:
+        from clinical_trace_store import ClinicalTraceStore
+        ClinicalTraceStore(context["store"]).record(context["token"], st.session_state["_attempt_id"])
+    except Exception:                                   # noqa: BLE001 -- see the docstring: never the evidence
+        return
 
 
 def restore_attempt(context, record, reset_session):

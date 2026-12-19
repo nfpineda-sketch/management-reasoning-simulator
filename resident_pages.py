@@ -187,7 +187,7 @@ def render_my_encounters(context):
     # The record itself, read from this encounter's own stored events, with no AI call: in a configuration
     # without AI the documents below may not exist, and the record is still here (FD-MANDATE-06, FD-CT-12).
     import clinical_trace_view
-    clinical_trace_view.render(row["record"], audience="resident", key="mine", heading=False)
+    clinical_trace_view.render(row["record"], audience="resident", key="mine", heading=False, context=context)
     portfolio.render_encounter_documents(context, row["record"], owner, "mine")
     # 2. What a faculty member wrote for you. Faculty private notes are never shown here (§154AD).
     st.markdown("**" + _t("2 · Faculty feedback") + "**")

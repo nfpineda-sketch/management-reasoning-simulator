@@ -1,0 +1,184 @@
+"""FD-CT-19: the flow that brings an official curricular document into the simulator, stage by stage.
+
+THE FLOW, and nothing is skipped:
+
+    1 · document       the official document is DECLARED: organization, title, version, URL, the date someone
+                       verified it, its page convention and the specialty it belongs to.
+    2 · competencies   its competencies are structured: code, label and where in the document each one is.
+    3 · behaviors      the observable behaviors of each competency, each with its own locator.
+    4 · capabilities   each behavior is bound to what the simulator can RECORD, through the same lexicon the
+                       curriculum already in this repository uses (``curricular_behaviors``).
+    5 · mechanisms     what the simulator would still need: a behavior nothing can record is a MECHANISM GAP, and
+                       the clinical contexts that exist today are the families this repository already models.
+    6 · proposal       the inputs a case proposal needs -- a competency, a training stage and a clinical context.
+                       This module assembles those inputs and STOPS: generating a case is a separate step, it uses
+                       a language model, and it is not authorized here.
+
+WHAT IS REUSED. Everything: ``competency_mapping`` for the shape of a source document and for the curriculum this
+repository already verified, ``curricular_behaviors`` for the binding and the four states, ``curricular_sources``
+for turning a programme into a readable framework, ``clinical_cases.FAMILIES`` for the clinical contexts, and
+``observation_opportunities`` for whether an encounter offered a chance. This module builds no catalog of its own.
+
+WHAT IT NEVER DOES. It does not approve a document, does not turn a competency into a score, does not decide that
+a family serves a competency -- that is a faculty decision it records, not one it makes -- and it does not
+generate anything.
+"""
+from __future__ import annotations
+
+from typing import Any, Mapping, Sequence
+
+import curricular_behaviors as cb
+import curricular_sources as cs
+
+#: The stages, named so a reader can see where a programme stopped.
+STAGES = ("document", "competencies", "behaviors", "capabilities", "mechanisms", "proposal")
+
+#: What a document must say before anything is built from it. ``verified_on`` and ``verified_by`` are required
+#: because this repository's own source table carries them: a document nobody verified is not a source.
+DOCUMENT_FIELDS = ("organization", "document", "version", "url", "verified_on", "verified_by", "specialty",
+                   "page_convention")
+
+#: Until a faculty decision says otherwise. It travels with everything built here.
+NOT_APPROVED = cs.NOT_APPROVED
+
+
+class ProgramError(ValueError):
+    """A programme that cannot be declared as this flow requires."""
+
+
+def declare_document(**fields: Any) -> dict:
+    """Stage 1. The official document, as this repository already records one (``competency_mapping.SOURCES``)."""
+    missing = [name for name in DOCUMENT_FIELDS if not str(fields.get(name) or "").strip()]
+    if missing:
+        raise ProgramError(f"a curricular document needs {', '.join(missing)}")
+    return {name: str(fields[name]).strip() for name in DOCUMENT_FIELDS} | {
+        "stage": STAGES[0], "approval": NOT_APPROVED,
+        "what_it_is_not": ("A declared document. Declaring it does not approve its competencies as assessment "
+                           "criteria, and does not make this simulator able to observe them."),
+    }
+
+
+def declare_competency(code: str, label: str, locator: str, behaviors: Sequence[Mapping]) -> dict:
+    """Stages 2 and 3. One competency and its observable behaviors, each with where it is in the document."""
+    if not str(code or "").strip() or not str(label or "").strip():
+        raise ProgramError("a competency needs a code and a label")
+    found = []
+    for item in behaviors or ():
+        item = dict(item or {})
+        if not str(item.get("behavior") or "").strip():
+            raise ProgramError(f"{code}: a behavior needs its text, as the document words it")
+        found.append({"behavior": str(item["behavior"]).strip(),
+                      "locator": str(item.get("locator") or "").strip() or None})
+    if not found:
+        raise ProgramError(f"{code}: a competency with no observable behavior cannot be observed")
+    return {"code": str(code).strip(), "label": str(label).strip(), "locator": str(locator or "").strip() or None,
+            "behaviors": found}
+
+
+def _bind(competency: Mapping, index: int) -> list:
+    """Stage 4. Each behavior against what the simulator can record, through the shared lexicon."""
+    bound = []
+    for order, item in enumerate(competency["behaviors"], start=1):
+        paths, phrases = cb.match(item["behavior"])
+        evidence = [path for path in paths if not cb._is_context(path)]
+        context = [path for path in paths if cb._is_context(path)]
+        bound.append({"behavior_id": f"{competency['code']}·b{order}", "behavior": item["behavior"],
+                      "locator": item["locator"], "reads": evidence, "context": context,
+                      "matched_phrases": list(phrases), "bound": bool(evidence),
+                      "source": cb.DURING_THE_ENCOUNTER, "approval": cb.PROPOSED})
+    return bound
+
+
+def clinical_contexts() -> list:
+    """The clinical contexts this simulator models today. Which one serves a competency is a faculty decision."""
+    import clinical_cases
+    return [{"family": name, "label": str(family.get("label") or name),
+             "variants": len(family.get("variants") or {})}
+            for name, family in sorted(clinical_cases.FAMILIES.items())]
+
+
+def build(document: Mapping, competencies: Sequence[Mapping]) -> dict:
+    """Stages 1 to 5: a declared programme, with every behavior bound or named as a gap."""
+    if not competencies:
+        raise ProgramError("a programme needs at least one competency")
+    entries = []
+    for index, competency in enumerate(competencies):
+        competency = dict(competency)
+        entries.append({**competency, "bindings": _bind(competency, index)})
+    behaviors = [item for entry in entries for item in entry["bindings"]]
+    gaps = [{"behavior_id": item["behavior_id"], "behavior": item["behavior"],
+             "why": ("Only what the encounter produced is bound to it, which is never evidence of the resident's "
+                     "own conduct." if item["context"] else
+                     "Nothing this simulator records is bound to it yet.")}
+            for item in behaviors if not item["bound"]]
+    return {
+        "schema": "curricular_program_v1", "stage": STAGES[4],
+        "document": dict(document), "competencies": entries,
+        "behaviors": len(behaviors), "bound": len([item for item in behaviors if item["bound"]]),
+        # stage 5: what the simulator would have to be able to record or show for the rest
+        "mechanism_gaps": gaps,
+        "clinical_contexts": clinical_contexts(),
+        "approval": NOT_APPROVED,
+        "what_this_is_not": ("A declared programme. No competency here is an assessment criterion, no behavior is "
+                            "scored, and which clinical context serves which competency is a faculty decision "
+                            "this records rather than makes."),
+    }
+
+
+def framework_of(program: Mapping, *, training_stage: str = "", rotation: str = ""):
+    """The programme as a framework that can READ a Management Trace, through the existing curricular layer.
+
+    Only the bound behaviors become criteria; the gaps travel as ``not_yet_readable``, apart, as they must.
+    """
+    program = dict(program)
+    document = dict(program.get("document") or {})
+    criteria = [{"id": item["behavior_id"], "label": item["behavior"][:60],
+                 "question": item["behavior"], "reads": item["reads"]}
+                for entry in program.get("competencies") or () for item in entry["bindings"] if item["bound"]]
+    if not criteria:
+        raise ProgramError("no behavior of this programme can be read from a Management Trace yet")
+    return cs.framework_from_declaration({
+        "id": f"PROGRAM::{document.get('organization', 'unknown')}::{document.get('version', '0')}",
+        "label": f"{document.get('document', 'A curricular document')} · {document.get('specialty', '')}".strip(),
+        "specialty": document.get("specialty") or "unspecified",
+        "training_stage": training_stage or None, "rotation": rotation or None,
+        "source": {key: value for key, value in document.items() if key in DOCUMENT_FIELDS},
+        "note": "Declared from a curricular document. " + NOT_APPROVED,
+        "criteria": criteria,
+        "not_yet_readable": [{"evidence_field": item["behavior_id"], "why": item["why"]}
+                             for item in program.get("mechanism_gaps") or ()],
+    })
+
+
+def proposal_inputs(program: Mapping, competency_code: str, *, training_stage: str, family: str) -> dict:
+    """Stage 6. Everything a case proposal would need, assembled -- and the proposal itself NOT made.
+
+    Generating a case is a separate step that uses a language model and is not authorized here. What this returns
+    is the brief such a step would be given, so that the decision to take that step is made with it in hand.
+    """
+    program = dict(program)
+    entry = next((item for item in program.get("competencies") or ()
+                  if item["code"] == str(competency_code)), None)
+    if entry is None:
+        raise ProgramError(f"{competency_code!r} is not a competency of this programme")
+    contexts = {item["family"]: item for item in program.get("clinical_contexts") or ()}
+    if str(family) not in contexts:
+        raise ProgramError(f"{family!r} is not a clinical context this simulator models")
+    bound = [item for item in entry["bindings"] if item["bound"]]
+    return {
+        "schema": "case_proposal_inputs_v1", "stage": STAGES[5],
+        "document": {key: value for key, value in dict(program.get("document") or {}).items()
+                     if key in DOCUMENT_FIELDS},
+        "competency": {"code": entry["code"], "label": entry["label"], "locator": entry.get("locator")},
+        "training_stage": str(training_stage),
+        "clinical_context": contexts[str(family)],
+        "behaviors_to_observe": [{"behavior_id": item["behavior_id"], "behavior": item["behavior"],
+                                  "records_in": item["reads"]} for item in bound],
+        "behaviors_that_cannot_be_observed_yet": [
+            {"behavior_id": item["behavior_id"], "behavior": item["behavior"]}
+            for item in entry["bindings"] if not item["bound"]],
+        "approval": NOT_APPROVED,
+        "generation": ("NOT PERFORMED HERE. Generating a case proposal from these inputs uses a language model and "
+                       "is a separate, authorized step. Clinical validation of any proposed case comes before it "
+                       "can be used with a resident."),
+    }

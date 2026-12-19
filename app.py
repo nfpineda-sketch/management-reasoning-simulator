@@ -49,9 +49,18 @@ def require_shared_password():
     except Exception:
         configured_password = ""
 
+    def _build_line():
+        """Which build is deployed, before anyone signs in (FD-CT-20): the version and twelve hex characters."""
+        try:
+            import build_identity
+            st.caption(build_identity.label())
+        except Exception:                               # noqa: BLE001 -- a gate never fails over its own caption
+            return
+
     if not configured_password:
         st.title("Management Reasoning Simulator")
         st.error("Access is temporarily closed. The application password has not been configured.")
+        _build_line()
         st.stop()
 
     if st.session_state.get("_shared_access_granted", False):
@@ -59,6 +68,7 @@ def require_shared_password():
 
     st.title("Management Reasoning Simulator")
     st.caption("Restricted access")
+    _build_line()
     with st.form("shared_password_form"):
         entered_password = st.text_input("Password", type="password")
         submitted_password = st.form_submit_button("Enter", type="primary")

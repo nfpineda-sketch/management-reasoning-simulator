@@ -41,9 +41,20 @@ def _setting(name: str, default: str = "") -> str:
     return withhold(name, str(value).strip())
 
 
+def _build_line() -> None:
+    """Which build is deployed, readable before anyone signs in (FD-CT-20). The version and twelve hex characters:
+    a digest carries no file, no content and no commit, and cannot be turned back into any of them."""
+    try:
+        import build_identity
+        st.caption(build_identity.label())
+    except Exception:                                   # noqa: BLE001 -- a gate never fails over its own caption
+        return
+
+
 def _closed(message: str) -> None:
     st.title(_t("Management Reasoning Simulator"))
     st.error(message)
+    _build_line()
     st.stop()
 
 
@@ -168,6 +179,7 @@ def require_account_access() -> dict[str, Any]:
 
     st.title(_t("Management Reasoning Simulator"))
     st.caption(_t("Sign in to continue your training. New accounts require an invitation."))
+    _build_line()
     sign_in, register = st.tabs([_t("Sign in"), _t("Create account")])
     with sign_in:
         with st.form("account_login", clear_on_submit=True):

@@ -1,0 +1,173 @@
+"""FD-CT-18: each observable behavior read on its own, and the four things the evidence can support.
+
+What these tests protect.
+
+* The behaviors are the curriculum's own, with the phrases that bound them shown; a behavior nothing binds is
+  reported as unbound, never guessed and never reported as absent.
+* The four states each come from a real situation, and each carries its meaning: observed, not observed despite an
+  opportunity, not assessable in this encounter, insufficient information.
+* **None of them is a score** and they do not add up to one.
+* Whether the encounter offered an opportunity is NOT decided here: it is the repository's own gate, with its rule
+  and note carried through.
+* The reflection written after the encounter is a separate source and is never merged with conduct during it.
+"""
+import json
+import re
+import time
+import uuid
+
+import pytest
+
+import clinical_trace as ct
+import curricular_behaviors as cb
+import curricular_view as cv
+from account_store import AccountStore
+
+SAID = {"problem_representation": "Hypoperfusion with a tachycardia the findings explain.",
+        "management_priority": "Restore perfusion first.",
+        "expected_effect": "I expect the heart rate to fall and the refill to shorten.",
+        "reassessment_target": "Refill and heart rate in five minutes.",
+        "slot_provenance": {"problem_representation": "stated", "management_priority": "stated",
+                            "expected_effect": "stated", "reassessment_target": "stated"}}
+
+
+def _event(reasoning=None, *, phase0=True):
+    event = {"trace_schema": "management_trace_v1", "decision_time_min": 0, "response_time_min": 5,
+             "learner_input": "Give 250 mL of crystalloid and reassess perfusion in five minutes.",
+             "interpreted_action": ["fluid"], "execution_status": "executed",
+             "reasoning": dict(reasoning if reasoning is not None else SAID),
+             "state_before": {"observable": {"sbp": 88, "hr": 124, "crt": 4}},
+             "state_after": {"observable": {"sbp": 96, "hr": 112, "crt": 3}}}
+    if phase0:
+        event["trace_extensions"] = ["phase0_v1"]
+        event["orders"] = [{"order_id": "t0:0", "canonical": "fluid normal saline 250 mL", "class": "fluid",
+                            "fate": "EXECUTED", "written_at_min": 0, "executed_at_min": 0}]
+        event["events"] = []
+        event["observation_snapshot"] = {"minute": 5, "visible": {"sbp": 96, "hr": 112, "crt": 3},
+                                         "static_results_reported": [], "inconsistencies": []}
+        event["limitations"] = []
+        event["results_pending"] = []
+        event["time_semantics"] = [{"phrase": "in five minutes", "minutes": 5}]
+    return event
+
+
+OFFERED = {"state": "yes", "eligible": True, "rule": "generation_target", "note": "The encounter was generated "
+           "for this challenge."}
+NOT_OFFERED = {"state": "no", "eligible": False, "rule": "declared", "note": "The case declares no opportunity."}
+
+
+def test_b1_the_behaviors_are_the_curriculum_s_own_and_an_unbound_one_is_reported_not_guessed():
+    import competency_mapping
+    bindings = cb.bindings_of("R3-01")
+    said = competency_mapping.CHALLENGE_MAPPINGS["R3-01"]["observable_behaviors"]
+    assert [item["behavior"] for item in bindings] == list(said), "read as they are, not restated"
+    assert all(item["approval"] == cb.PROPOSED for item in bindings)
+    assert all(set(item["reads"]) <= cv.STEP_PATHS for item in bindings)
+    assert all(item["matched_phrases"] for item in bindings if item["bound"]), "every binding shows WHY"
+    # across the whole curriculum, what is bound and what is not is reported, and nothing is invented
+    import curriculum
+    every = [item for challenge in curriculum.CHALLENGES for item in cb.bindings_of(challenge)]
+    assert len(every) == sum(len(competency_mapping.CHALLENGE_MAPPINGS[c]["observable_behaviors"])
+                             for c in curriculum.CHALLENGES)
+    unbound = [item for item in every if not item["bound"]]
+    assert unbound, "the gaps are real and reported"
+    assert all(not item["reads"] and not item["matched_phrases"] for item in unbound)
+    with pytest.raises(cb.BehaviorBindingError):
+        cb.bindings_of("NOT-A-CHALLENGE")
+
+
+def test_b2_the_four_states_each_come_from_a_real_situation():
+    bound = next(item for item in cb.bindings_of("R1-03") if item["bound"])
+    # 1 · observed -- and observed because of the RESIDENT's own evidence, never because the encounter moved
+    spoke = ct.read([_event()])
+    observed = cb.classify(spoke, bound, opportunity=OFFERED)
+    assert observed["state"] == cb.OBSERVED and observed["evidence"]
+    assert all(not item["path"].startswith("observed.") for item in observed["evidence"])
+    comparison = next(item for item in cb.bindings_of("R1-03") if item["context"])
+    assert "observed.changes" in comparison["context"] and "observed.changes" not in comparison["reads"]
+    silent_but_moving = cb.classify(ct.read([_event({})]), comparison, opportunity=OFFERED)
+    assert silent_but_moving["state"] != cb.OBSERVED, "a change the engine produced is not the resident's conduct"
+    # 2 · not observed, and there WAS an opportunity
+    silent = ct.read([_event({})])
+    missing = cb.classify(silent, bound, opportunity=OFFERED)
+    assert missing["state"] == cb.NOT_OBSERVED_WITH_OPPORTUNITY and not missing["evidence"]
+    assert "offered the opportunity" in missing["why"]
+    # 3 · not assessable: this encounter offered no chance to show it
+    none = cb.classify(silent, bound, opportunity=NOT_OFFERED)
+    assert none["state"] == cb.NOT_ASSESSABLE and "no opportunity" in none["why"]
+    # 3b · and an unbound behavior is not assessable either, for a different reason
+    import curriculum
+    unbound = next(item for challenge in curriculum.CHALLENGES for item in cb.bindings_of(challenge)
+                   if not item["bound"])
+    assert cb.classify(spoke, unbound, opportunity=OFFERED)["state"] == cb.NOT_ASSESSABLE
+    # 4 · insufficient information: the runtime recorded nothing where the evidence would be
+    older = _event({}, phase0=False)
+    older.pop("reasoning")
+    blind = ct.read([older])
+    thin = cb.classify(blind, bound, opportunity=OFFERED)
+    assert thin["state"] == cb.INSUFFICIENT and "recorded nothing" in thin["why"]
+
+
+def test_b3_none_of_the_four_is_a_score_and_they_do_not_add_up():
+    reading = cb.read(ct.read([_event()]), "R1-03")
+    assert set(reading["states"]) == set(cb.STATES)
+    assert sum(reading["states"].values()) == len(reading["behaviors"])
+    said = json.dumps({key: value for key, value in reading.items() if key != "what_this_is_not"})
+    for word in ("level", "percentile", "rank", "grade", "pass", "fail", "satisfactory", "entrustab"):
+        assert not re.search(rf"\b{word}\w*\b", said, re.I), word
+    assert "none of these states is a score" in reading["what_this_is_not"].lower()
+    assert all(item["meaning"] for item in reading["behaviors"]), "the meaning travels with the state"
+    assert reading["approval"] == cb.PROPOSED
+
+
+def test_b4_whether_there_was_an_opportunity_is_the_repository_s_own_decision(tmp_path):
+    """Not decided here: taken from ``observation_opportunities.resolve``, with its rule and note, from the
+    declaration frozen WITH the encounter."""
+    import observation_opportunities
+    accounts = AccountStore(f"sqlite:///{tmp_path / 'accounts.sqlite3'}", allow_sqlite=True)
+    with accounts._transaction(write=True) as connection:
+        user_id = uuid.uuid4().hex
+        accounts._execute(connection, "INSERT INTO mrs_users VALUES (?, ?, ?, ?, ?, 1, ?)",
+                          (user_id, "resident", "unused-fixture-password-hash", "resident", 2, int(time.time())))
+        token = accounts._new_session(connection, user_id)
+    attempt_id = accounts.create_attempt(token, "R1-03", {"presentation": "Synthetic encounter"})
+    accounts.save_attempt(token, attempt_id, {"schema_version": "mrs_attempt_v1", "session": {
+        "review_completed": True, "management_trace": [_event()]}}, status="completed")
+    record = accounts.get_attempt(token, attempt_id)
+    reading = cb.read(ct.read([_event()]), "R1-03", record=record)
+    said = observation_opportunities.resolve("R1-03", record)
+    assert all(item["opportunity"]["rule"] == said["rule"] for item in reading["behaviors"])
+    assert all(item["opportunity"]["note"] == said["note"] for item in reading["behaviors"])
+    assert said["rule"] == "generation_target", "this encounter IS the challenge's own"
+
+
+def test_b5_the_reflection_is_a_separate_source_and_is_never_merged_with_conduct():
+    record = {"payload": {"session": {
+        "precomparison_decision_review": {"r1": {"working_model_update": "I would compare the response sooner."}},
+        "adaptation_plan": {"cue": "A refill that does not shorten."}}}}
+    said = cb.reflection_of(record)
+    assert said["source"] == cb.AFTER_THE_ENCOUNTER and said["present"] and said["answers"] == 1
+    assert "not conduct during the encounter" in said["what_it_is_not"]
+    reading = cb.read(ct.read([_event({})]), "R1-03", record=record)
+    # the reflection is reported BESIDE the behaviors, and no behavior is observed because of it
+    assert reading["reflection"]["source"] == cb.AFTER_THE_ENCOUNTER
+    assert all(item["source"] == cb.DURING_THE_ENCOUNTER for item in reading["behaviors"])
+    assert all(item["state"] != cb.OBSERVED for item in reading["behaviors"])
+    assert "working_model_update" not in json.dumps(reading["behaviors"])
+    # and an encounter with no reflection says so without calling it a shortcoming
+    empty = cb.reflection_of({"payload": {"session": {}}})
+    assert empty["present"] is False and "never merged" in empty["what_it_is_not"]
+
+
+def test_b6_reading_the_behaviors_never_writes_the_record():
+    trace = ct.read([_event()], encounter={"case_id": "synthetic"})
+    before = ct.canonical(trace)
+    reading = cb.read(trace, "R1-03")
+    assert reading["trace_digest"] == trace["trace_digest"]
+    assert ct.canonical(trace) == before
+    assert ct.problems(trace) == []
+    # the evidence it reports is a copy: editing it leaves the record alone
+    for item in reading["behaviors"]:
+        for found in item["evidence"]:
+            found["value"] = "tampered"
+    assert ct.canonical(trace) == before

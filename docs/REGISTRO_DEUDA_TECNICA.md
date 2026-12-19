@@ -1229,3 +1229,29 @@ Decisiones: `FD-CT-12` a `FD-CT-16`, `FD-P3-315`. Nada de esto impide usar lo in
    guardaron libro de órdenes. Es lo que se escribió, no una interpretación de lo que se ejecutó.
 8. **El idioma del expansor técnico** (sólo docente) y de las leyendas del registro sigue en inglés dentro del
    propio registro; la pantalla dice lo mismo en español a través del catálogo, sin reescribir el registro.
+
+## TD-173 · Lo que la persistencia y la infraestructura curricular dejan declarado (2026-12-19)
+
+Decisiones: `FD-CT-17` a `FD-CT-20`, `FD-P3-316`.
+
+1. **La retención es política institucional y no está implementada.** Nada borra ni caduca; una prueba lo exige
+   sobre el propio código. Con ella siguen abiertas: si se guardan interpretaciones de marcos no aprobados, la
+   exportación de estas capas y quién puede pedir la representación de un encuentro ajeno (hoy, quien ya puede
+   abrir ese intento).
+2. **La escritura al cerrar el encuentro es *best effort*.** Si el almacén no puede escribir, el encuentro cierra
+   igual y se lee con el código del día, como antes de este contrato. No hay reintento ni cola.
+3. **Los encuentros ya cerrados antes de este ciclo no tienen representación** hasta que alguien la pida. No se
+   hizo relleno retroactivo: hacerlo es una decisión, y cada encuentro histórico se leería con el lector de hoy.
+4. **8 de 33 comportamientos observables siguen sin vincular.** Son los que describen razonamiento que los campos
+   actuales del registro no aíslan; están declarados uno por uno y son la entrada del análisis de mecanismos.
+5. **El léxico de comportamientos está en inglés** y es una lista de frases, no comprensión semántica: liga las
+   palabras que el currículo usa, y una redacción distinta de la misma idea queda sin vincular en vez de mal
+   vinculada.
+6. **Ningún marco curricular está aprobado** y ninguna lectura curricular se muestra en pantalla: los estados de
+   comportamiento existen como capa de lectura, no como pantalla.
+7. **La etapa de propuesta de casos no genera nada.** Generar usa un modelo de lenguaje y es un paso aparte, no
+   autorizado; la validación clínica va antes de usar cualquier caso con un residente.
+8. **La huella de build cambia con cualquier fuente**, incluidos los tests y los documentos `.py`: identifica el
+   build, no la versión clínica. Dos despliegues de la misma versión con un test distinto dan huellas distintas.
+9. **La verificación manual de la aplicación desplegada sigue pendiente** (credenciales): lo verificado son las
+   pantallas reales con AppTest y que el despliegue responde.

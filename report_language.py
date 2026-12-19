@@ -2590,6 +2590,10 @@ ES = {
     # The deterministic Management Trace on the screen (FD-CT-12). What is STORED is shown as stored: the
     # resident's own words are never translated here, only the words the screen itself writes.
     'Recorded Management Trace': 'Management Trace registrado',
+    'This is the record kept with the encounter when it closed.':
+        'Este es el registro que se guardó con el encuentro al cerrarse.',
+    'A newer reading of the same evidence exists. It is offered beside this one, never in its place.':
+        'Existe una lectura más nueva de la misma evidencia. Se ofrece junto a ésta, nunca en su lugar.',
     'Read the recorded Management Trace': 'Leer el Management Trace registrado',
     'The record of this encounter, taken from what the simulator stored. It is not an AI analysis: nothing here is interpreted, scored or assessed, and an absence is not a shortcoming.':
         'El registro de este encuentro, tomado de lo que el simulador guardó. No es un análisis de IA: aquí no se interpreta, no se puntúa y no se evalúa nada, y una ausencia no es una carencia.',
