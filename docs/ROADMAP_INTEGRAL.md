@@ -1,0 +1,132 @@
+# Roadmap integral: línea clínica y línea curricular
+
+**Fecha:** 2026-12-19 · **Rama de desarrollo:** `phase-3-runtime-integration` (y `clinical-encounter-v0.13` para la
+app de desarrollo) · **Decisiones:** FD-MANDATE-01 a 13, FD-3B-01 a 07, FD-CT-01 a FD-CT-22 · **Deuda viva:**
+`TD-168` a `TD-174`.
+
+Qué es este documento: el mapa de **las dos líneas** y de lo que cada una espera de la otra. No autoriza nada; las
+autorizaciones vivas están en el Decision File y en `CLAUDE.md`.
+
+**Las dos reglas que gobiernan el mapa** (FD-MANDATE-12 y 13, reafirmadas por el encargo del 2026-12-19):
+
+1. Las dos líneas avanzan **en paralelo**. El desarrollo curricular **no desplaza** al clínico, y el clínico no
+   espera al curricular.
+2. Un punto de control es **trazabilidad y aceptación**, no un alto del desarrollo. Se detiene lo que depende de
+   una decisión docente concreta; lo demás sigue.
+
+---
+
+## 1. Estado de las dos líneas, de un vistazo
+
+| | Línea clínica (integración fisiológica) | Línea curricular (competencias y evidencia) |
+|---|---|---|
+| **Dónde está** | Etapa **3B**, hemorragia digestiva coherente: E1, E2 y E3 **entregados**; E4 **construido y verificado** | **Marco de referencia de Urgencia construido**; persistencia de las tres capas y comportamientos observables **entregados** |
+| **Qué la bloquea** | **La revisión docente humana de E4** (veinte trayectorias). E5 y E6 no se inician sin ella | Nada bloquea el desarrollo. Lo que espera decisión: aprobar un marco, la política de retención |
+| **Quién la desbloquea** | Personas docentes, en la *Faculty Trajectory Review* | Personas docentes, en el grupo de decisiones de la §4 |
+| **Qué avanza mientras tanto** | Nada que toque autoridad o fisiología: la etapa está, por diseño, esperando | El flujo de especialidades, el marco de adaptabilidad, las propuestas de casos |
+
+---
+
+## 2. Línea clínica: dónde está y qué sigue
+
+Fuente: `docs/PHASE3_STAGE_3B_PLAN.md` §6.
+
+| Entregable | Estado |
+|---|---|
+| E1 · plan, mandato y candidatos preservados | **Hecho** (FD-P3-312) |
+| E2 · trayectorias multivariable de los diez caminos sobre los dos casos | **Hecho** (FD-3B-01: 20 trayectorias) |
+| E3 · once invariantes de coherencia | **Hecho** (FD-3B-02: 0 violaciones) |
+| E4 · paquete único de revisión docente | **Construido y verificado** (FD-3B-06). **La revisión humana no se hizo** |
+| E5 · promoción a autoridad de desarrollo de lo que la revisión acepte | **No iniciado**: depende de E4 |
+| E6 · retirada del ocultamiento por expresiones regulares y del acoplamiento heredado | **No iniciado**: depende de E5 |
+| E7 · punto de control de la etapa | **No iniciado**: depende de E5 y E6 |
+
+**Hallazgo vivo de la etapa** (FD-3B-03): la divergencia entre motores **es una divergencia de transfusión**. Sin
+tratar, los dos motores casi coinciden; al transfundir se separan en FC, FR y relleno capilar. Las seis decisiones
+clínicas que la etapa necesita están agrupadas en `docs/PHASE3_GI_STAGE_3B_DECISIONS.md`, cada una con su
+consecuencia clínica.
+
+**Lo que esta línea no hace hoy:** no inicia el piloto, no despliega para residentes, no amplía autoridad fuera de
+la excepción acotada de GI, y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
+
+---
+
+## 3. Línea curricular: dónde está y qué sigue
+
+| Capa | Estado |
+|---|---|
+| Registro determinista del encuentro, sin IA (`clinical_trace.py`) | **Hecho** (FD-CT-01 a 11) |
+| Observable en el simulador: residente y docente, sin IA (`clinical_trace_view.py`) | **Hecho** (FD-CT-12) |
+| Persistencia de las tres capas, escritura única e idempotente (`clinical_trace_store.py`) | **Hecho** (FD-CT-17) |
+| Puente currículo ↔ registro, con sus huecos (`curricular_sources.py`) | **Hecho** (FD-CT-14) |
+| Comportamiento por comportamiento y los cuatro estados (`curricular_behaviors.py`) | **Hecho** (FD-CT-18) |
+| Flujo de seis etapas para un documento oficial (`curricular_program.py`) | **Hecho** (FD-CT-19) |
+| **Marco de referencia: Medicina de Urgencia** (`curricular_registry.py`) | **Hecho** (FD-CT-21): 11 competencias, 33 comportamientos, 25 vinculados, 8 huecos, niveles 1–3 |
+| **Prueba de adaptabilidad: Medicina Interna / Hospital Medicine** | **Hecha como prueba** (FD-CT-21): declarada **provisional**, su documento oficial **no se ha obtenido ni verificado**, y por eso **no puede leer la evidencia de ningún encuentro real** |
+| Propuesta de caso determinista, sin IA (`propose`) | **Hecho** (FD-CT-22): especificación, no caso |
+| Huella de build legible sin autenticación | **Hecho** (FD-CT-20) |
+| Generación de la narrativa del caso | **No iniciada**: usa un modelo de lenguaje y es un paso aparte, no autorizado |
+| Validación clínica de un caso propuesto | **No iniciada**: va antes de que cualquier caso llegue a un residente |
+
+### 3.1 Qué falta para «cualquier programa»
+
+El objetivo es incorporar el documento curricular oficial de **cualquier** programa, elegir competencias y niveles,
+y generar propuestas de casos. Lo que queda, en orden:
+
+1. **Obtener y verificar** el documento oficial de la segunda especialidad (hoy la de Interna / Hospital Medicine
+   es una muestra declarada, no un currículo). Verificarlo es trabajo humano: alguien lee el documento y registra
+   organización, versión, URL, fecha y convención de páginas.
+2. **Afinar la vinculación** de los 8 comportamientos de Urgencia que ningún campo del registro alcanza, y decidir
+   qué mecanismo clínico haría falta para cada uno.
+3. **Aprobar un marco** para que su lectura pueda mostrarse en pantalla (hoy no se muestra ninguna).
+4. **Autorizar el paso de generación** de casos, con su validación clínica previa al uso.
+
+---
+
+## 4. Dependencias entre las dos líneas
+
+| Dependencia | De qué depende | Consecuencia |
+|---|---|---|
+| **Mecanismos clínicos que faltan** para observar un comportamiento | de la línea clínica: la fisiología que el núcleo común modele | los 8 huecos de Urgencia son la **entrada** del análisis de mecanismos; no bloquean nada de lo demás |
+| **Propuestas de casos** en una familia | de la familia que la línea clínica ya modela (`clinical_cases.FAMILIES`) | hoy hay doce contextos clínicos; cada familia que 3B complete amplía el catálogo de contextos |
+| **Lectura curricular de un encuentro** | del registro determinista, que ya existe | **ninguna**: la línea curricular no espera a 3B para leer encuentros |
+| **E5 y E6 de la línea clínica** | de la revisión docente humana de E4 | la línea curricular **no** espera a E4 |
+| **Piloto con residentes** | de `TD-168`, de la decisión docente de iniciarlo y de la política de retención | pospuesto, no cancelado; sus dos candidatos están preservados por SHA |
+| **Mostrar una lectura curricular en pantalla** | de aprobar un marco | la pantalla docente muestra hoy el **registro**, no una interpretación |
+
+---
+
+## 5. Decisiones agrupadas que esperan aprobación docente
+
+**A · Currículo** (lo que desbloquea la línea curricular)
+
+1. **Aprobar el marco de Medicina de Urgencia** como marco de lectura, sabiendo que su lectura no puntúa ni evalúa.
+2. **Si la lectura curricular se muestra en pantalla**, a quién y en qué momento.
+3. **Quién verifica** el documento oficial de la segunda especialidad y lo registra como fuente.
+4. **Afinar la vinculación** comportamiento ↔ campo del registro para los 8 huecos de Urgencia.
+
+**B · Datos y registros**
+
+5. **Política definitiva de retención** de representaciones e interpretaciones (**pendiente por indicación
+   expresa**); con ella, si se guardan interpretaciones de marcos no aprobados y la exportación de estas capas.
+6. **Relleno retroactivo** de representaciones para encuentros cerrados antes del contrato.
+
+**C · Clínica**
+
+7. **La revisión humana de E4** (veinte trayectorias de GI): es lo único que desbloquea E5, E6 y E7.
+8. Las **seis decisiones clínicas** de `docs/PHASE3_GI_STAGE_3B_DECISIONS.md`, agrupadas con su consecuencia.
+
+**D · Piloto**
+
+9. **Iniciar el piloto con residentes** (**pendiente por indicación expresa**), que además exige `TD-168`.
+10. **Autorizar el paso de generación** de casos y su validación clínica previa.
+
+---
+
+## 6. Lo que no cambia mientras tanto
+
+- `COMMON_CORE_RUNTIME_AUTHORITY = False`; la autoridad viva sigue acotada a la presión de GI y al control manual
+  de norepinefrina en desarrollo.
+- El lector, `clinical_core/`, los baselines y los registros sellados no se tocan.
+- Ningún marco curricular está aprobado y ninguna lectura curricular se muestra.
+- El piloto con residentes sigue pospuesto y nada se despliega para residentes.

@@ -1255,3 +1255,25 @@ Decisiones: `FD-CT-17` a `FD-CT-20`, `FD-P3-316`.
    build, no la versión clínica. Dos despliegues de la misma versión con un test distinto dan huellas distintas.
 9. **La verificación manual de la aplicación desplegada sigue pendiente** (credenciales): lo verificado son las
    pantallas reales con AppTest y que el despliegue responde.
+
+## TD-174 · Lo que el marco curricular de Urgencia deja declarado (2026-12-19)
+
+Decisiones: `FD-CT-21` a `FD-CT-23`, `FD-P3-317`.
+
+1. **El documento oficial de la segunda especialidad no se ha obtenido ni verificado.** Lo declarado para
+   Interna / Hospital Medicine es una **muestra escrita para la prueba de adaptabilidad**, no un currículo, y el
+   programa es provisional: no puede leer la evidencia de ningún encuentro real. Verificar un documento es trabajo
+   humano (leerlo y registrar organización, versión, URL, fecha y convención de páginas).
+2. **8 de los 33 comportamientos de Urgencia siguen sin vincular.** Están declarados uno por uno y son la entrada
+   del análisis de mecanismos de la línea clínica.
+3. **Ningún marco está aprobado** y ninguna lectura curricular se muestra en pantalla.
+4. **Los niveles de formación son los años del currículo** (1–3). «Rotación» sigue siendo un campo declarado, no un
+   catálogo del repositorio.
+5. **La propuesta de caso no escribe el caso.** Entrega la especificación; la narrativa, los hallazgos y la
+   fisiología son el paso aparte no autorizado, y la validación clínica va antes de usarlo con un residente.
+6. **La especificación nombra las acciones definitivas que la familia modela**, leídas de los propios casos; no
+   afirma que esas acciones basten para observar el comportamiento.
+7. **El ejemplo sellado va por su tercera representación.** Cualquier cambio de los siete archivos que su
+   provenance declara obliga a publicar un sucesor; los anteriores no se editan.
+8. **La política de retención y el piloto con residentes siguen pendientes por indicación expresa** (no son deuda
+   técnica: son decisión).

@@ -155,6 +155,60 @@ Trace por la capa curricular que ya existía, con los huecos viajando aparte com
 escribirse en `curricular_program.py`; los contextos son exactamente `clinical_cases.FAMILIES` y el vínculo es
 `curricular_behaviors.match`, el mismo del currículo existente.
 
+## 8. Los programas declarados: Urgencia de referencia, Interna/Hospital de prueba (2026-12-19, FD-CT-21)
+
+`curricular_registry.py` **no escribe currículo**: declara qué programas existen y en qué estado está el documento
+de cada uno. Una prueba prohíbe que aparezca en ese archivo un comportamiento del mapeo existente o un código
+ACGME; lo único escrito ahí es la **muestra** de la prueba de adaptabilidad, rotulada como tal.
+
+### 8.1 Medicina de Urgencia: el marco de referencia
+
+Ensamblado de lo que **este repositorio ya verificó**: los tres documentos de `competency_mapping.SOURCES` —las
+*Emergency Medicine Milestones* de ACGME, la *Emergency Medicine EPA Guide* y la *Pathway to Competence* del Royal
+College, con su versión, su URL, su fecha de verificación y su convención de páginas—, los once desafíos con su
+**año de formación**, sus códigos, sus **comportamientos observables** y la limitación permanente, todo verbatim.
+
+| | |
+|---|---|
+| Competencias | **11** (los once desafíos del currículo) |
+| Comportamientos observables | **33**, de los cuales **25 vinculados** y **8 huecos declarados** |
+| Niveles de formación | **1, 2 y 3**; un nivel incluye los anteriores, como ya los asigna `curriculum` |
+| Estado del documento | `VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT` |
+| Aprobación | `NOT_APPROVED_FOR_ASSESSMENT` |
+
+`framework_for(programa, level=N)` entrega el marco de ese nivel, que **lee** un Management Trace por la capa que
+ya existía y no juzga nada.
+
+### 8.2 Interna / Hospital Medicine: la prueba de adaptabilidad
+
+Su documento oficial **no se ha obtenido ni verificado**. Por eso el programa se declara
+`PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM`, con una **muestra** de una competencia y tres comportamientos
+escritos **para esta prueba** y de ningún documento oficial. Su único propósito es responder a una pregunta:
+
+> ¿Qué costó agregar una segunda especialidad? **Una declaración.** Ningún módulo del simulador cambió, no hay un
+> segundo léxico, ni una segunda capa de lectura, ni un cambio del registro.
+
+**La línea que no se cruza:** un programa provisional **no puede leer la evidencia de ningún encuentro real**. Lo
+rechaza el registro (`framework_for`) **y** lo rechaza la propia capa de lectura (`curricular_view.interpret`),
+porque el estado del documento viaja **dentro** del marco: no hay otra ruta que lo compre. Una prueba lo exige por
+las dos vías.
+
+### 8.3 La propuesta de caso, determinista (FD-CT-22)
+
+`propose(programa, competencia, training_level, family)` entrega una **especificación**, no un caso y no prosa:
+
+- la competencia con **dónde está** en el documento, y el nivel de formación;
+- los comportamientos que el encuentro tendría que permitir mostrar, **y en qué campos del registro** aparecería
+  cada uno;
+- los que **no se podrían observar** ni así;
+- los **casos que ya existen** en esa familia y las **acciones definitivas que la familia ya modela**, leídas de
+  los propios casos;
+- **qué tendría que declarar el caso** para que la oportunidad cuente, en el vocabulario del propio repositorio
+  (`observation_opportunities`: `rationale`, `observable_component`, `expected_evidence`).
+
+Y se detiene ahí: escribir el caso usa un modelo de lenguaje, es un paso aparte **no autorizado**, y la validación
+clínica va antes de que cualquier caso llegue a un residente. El propio documento de salida lo dice.
+
 ## 5. Verificación
 
 `test_curricular_behaviors.py` (6) y `test_curricular_program.py` (6) cubren las §6 y §7: los cuatro estados, cada
@@ -162,6 +216,12 @@ uno desde una situación real; que ninguno es un puntaje ni suman; que la oportu
 que la reflexión es otra fuente y nunca se mezcla; que un cambio del motor no es conducta; que un documento sin
 verificación se rechaza; que un hueco de mecanismo nunca es criterio; que el programa lee una traza real; que la
 etapa de propuesta **no genera**; y que este flujo no construye catálogo propio.
+
+`test_curricular_registry.py` (6) cubre la §8: Urgencia se ensambla de lo verificado y no se escribe aquí; los
+niveles son los del currículo y un nivel incluye los anteriores; el marco lee una traza real y no juzga; un
+currículo **no verificado no puede leer evidencia por ninguna ruta**; agregar una especialidad costó una
+declaración, medido y no afirmado; y la propuesta de caso es una especificación que se detiene antes de escribir
+un caso.
 
 `test_curricular_sources.py`, seis pruebas: el marco lleva los documentos del propio repositorio y no una copia;
 el hueco se reporta aparte y nunca como criterio; el marco del desafío lee un registro y no juzga nada; un programa

@@ -142,12 +142,51 @@ def framework_of(program: Mapping, *, training_stage: str = "", rotation: str = 
         "label": f"{document.get('document', 'A curricular document')} · {document.get('specialty', '')}".strip(),
         "specialty": document.get("specialty") or "unspecified",
         "training_stage": training_stage or None, "rotation": rotation or None,
-        "source": {key: value for key, value in document.items() if key in DOCUMENT_FIELDS},
+        # The programme's own verification state travels INTO the framework, so the reading layer can refuse an
+        # unverified curriculum wherever the framework reaches it.
+        "source": {key: value for key, value in document.items() if key in DOCUMENT_FIELDS}
+                  | ({"may_read_evidence": False, "document_state": program["document_state"]}
+                     if program.get("document_state") and program["document_state"] != "VERIFIED_AGAINST_THE_"
+                                                                                       "OFFICIAL_DOCUMENT" else {}),
         "note": "Declared from a curricular document. " + NOT_APPROVED,
         "criteria": criteria,
         "not_yet_readable": [{"evidence_field": item["behavior_id"], "why": item["why"]}
                              for item in program.get("mechanism_gaps") or ()],
     })
+
+
+def propose(program: Mapping, competency_code: str, *, training_level: Any, family: str) -> dict:
+    """Stage 6, in full: a case proposal SPECIFICATION, built deterministically and with no model call.
+
+    It is not a case and not prose. It says, for one competency at one training level in one clinical context:
+    which behaviors the encounter would have to let a resident show and in which fields of the record each one
+    would appear; which cases of that family already exist and which definitive actions the family already models;
+    what the case would have to DECLARE for the opportunity to count, in the repository's own words
+    (``observation_opportunities``); and which behaviors could not be observed even so.
+
+    Writing the case itself -- its narrative, its findings, its physiology -- is the separate step this stops
+    before, and clinical validation comes before any case reaches a resident.
+    """
+    import clinical_cases
+    import observation_opportunities
+    brief = proposal_inputs(program, competency_code, training_stage=str(training_level), family=family)
+    variants = list((clinical_cases.FAMILIES.get(str(family)) or {}).get("variants") or ())
+    modelled = sorted({action for variant in variants
+                       for action in (dict(variant.get("engine") or {}).get("definitive_actions") or ())})
+    return {**brief, "schema": "case_proposal_specification_v1",
+            "training_level": training_level,
+            "existing_cases": [{"id": variant.get("id"),
+                                "family": dict(variant.get("engine") or {}).get("family")}
+                               for variant in variants],
+            # what this family already models, read from the cases themselves
+            "definitive_actions_modelled": modelled,
+            # and what a case must declare for the opportunity to count, in the repository's own vocabulary
+            "the_case_must_declare": {"opportunity": list(observation_opportunities.STATES),
+                                      "when_yes": list(observation_opportunities._NEEDS["yes"]),
+                                      "when_no": list(observation_opportunities._NEEDS["no"])},
+            "what_this_is_not": ("A specification, not a case. The narrative, the findings and the physiology are "
+                                "written in the separate step this stops before, and clinical validation comes "
+                                "before any case reaches a resident.")}
 
 
 def proposal_inputs(program: Mapping, competency_code: str, *, training_stage: str, family: str) -> dict:

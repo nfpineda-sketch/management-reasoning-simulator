@@ -177,7 +177,15 @@ def _limited(step: Mapping) -> list:
 
 
 def interpret(trace: Mapping, framework: Framework) -> dict:
-    """Read one trace from one framework. The trace is not modified, copied into the result, or judged."""
+    """Read one trace from one framework. The trace is not modified, copied into the result, or judged.
+
+    A framework whose own source says its document was never verified is REFUSED here, not only where it was
+    declared: a reading of a real encounter against an unverified curriculum is the one thing a declaration must
+    not be able to buy by taking another route (FD-CT-21).
+    """
+    if dict(framework.source or {}).get("may_read_evidence") is False:
+        raise CurricularViewError(
+            f"{framework.id}: its curricular document was not verified, so it may not read an encounter's evidence")
     problems = ct.problems(trace)
     if problems:
         raise CurricularViewError("; ".join(problems))

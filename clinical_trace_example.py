@@ -29,11 +29,15 @@ EVENTS_PATH = ROOT / "test_data" / "clinical_trace_example_events.json"
 #: byte: a generated record is not edited in place (FD-RECORD-01..04).
 FIRST_RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE.json"
 FIRST_RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_V1"
-#: The representation in force: a SUCCESSOR of the first, generated when the record gained the digest of the
-#: events it read (FD-CT-13). It names the record it succeeds and that file's digest.
-RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR.json"
-RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_1"
-GENERATED_ON = "2026-12-18"
+#: The second representation: a SUCCESSOR of the first, generated when the record gained the digest of the events
+#: it read (FD-CT-13). Published, and it stays where it is too.
+PREVIOUS_RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR.json"
+PREVIOUS_RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_1"
+#: The representation IN FORCE: the third, generated when the reading layer gained the guard that refuses an
+#: unverified curriculum (FD-CT-21). Each one names the record immediately before it: the chain is the history.
+RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2.json"
+RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2"
+GENERATED_ON = "2026-12-19"
 
 #: Everything whose content decides what this record says. ``reasoning_provenance`` is here because the record
 #: carries its words and its legend; ``historical_records`` because it decides the shape of the seal; and
@@ -109,8 +113,10 @@ def build() -> dict:
         "rendering": ct.render(trace),
         "layer_versions": {"clinical_trace": ct.VERSION, "curricular_view": cv.VERSION},
     }
-    supersedes = ({"record": FIRST_RECORD_PATH.name, "file_sha256": hr.file_sha256(FIRST_RECORD_PATH)}
-                  if FIRST_RECORD_PATH != RECORD_PATH and FIRST_RECORD_PATH.exists() else None)
+    # The record immediately before this one in the chain, with that file's digest.
+    before = PREVIOUS_RECORD_PATH if PREVIOUS_RECORD_PATH != RECORD_PATH else FIRST_RECORD_PATH
+    supersedes = ({"record": before.name, "file_sha256": hr.file_sha256(before)}
+                  if before != RECORD_PATH and before.exists() else None)
     body["provenance"] = hr.provenance(record_id=RECORD_ID, generating_code=generating_code(),
                                        generated_on=GENERATED_ON,
                                        source_data={"events_sha256": hr.file_sha256(EVENTS_PATH),

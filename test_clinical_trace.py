@@ -533,9 +533,13 @@ def test_e1_the_published_example_is_reproduced_byte_for_byte_from_its_captured_
     first = json.loads(example.FIRST_RECORD_PATH.read_text(encoding="utf-8"))
     assert hr.record_problems(first) == [] and first["provenance"]["record_id"] == example.FIRST_RECORD_ID
     assert first["provenance"]["supersedes"] is None, "the first representation succeeds nothing"
+    # the chain: each representation names the one immediately before it, and every earlier one stays put
+    previous = json.loads(example.PREVIOUS_RECORD_PATH.read_text(encoding="utf-8"))
+    assert previous["provenance"]["record_id"] == example.PREVIOUS_RECORD_ID
+    assert previous["provenance"]["supersedes"]["record"] == example.FIRST_RECORD_PATH.name
     stored = json.loads(example.RECORD_PATH.read_text(encoding="utf-8"))
-    assert stored["provenance"]["supersedes"] == {"record": example.FIRST_RECORD_PATH.name,
-                                                  "file_sha256": hr.file_sha256(example.FIRST_RECORD_PATH)}
+    assert stored["provenance"]["supersedes"] == {"record": example.PREVIOUS_RECORD_PATH.name,
+                                                  "file_sha256": hr.file_sha256(example.PREVIOUS_RECORD_PATH)}
     rebuilt = example.reproduce()
     assert rebuilt == stored, "the published example is not what this code produces: publish a SUCCESSOR record"
     assert hr.record_problems(stored) == [] and hr.index_problems() == []

@@ -1,0 +1,156 @@
+"""FD-CT-21: Emergency Medicine as the reference programme, Internal / Hospital Medicine as the adaptability test.
+
+What these tests protect.
+
+* The Emergency Medicine programme is **assembled** from what this repository already verified -- its documents,
+  codes, behaviors, training years and standing limitation -- and this module writes none of it.
+* Training levels come from the curriculum, and a level includes the levels before it.
+* The programme reads a real Management Trace at a chosen level, and judges nothing.
+* The Internal / Hospital Medicine programme is PROVISIONAL: its document was never verified, so it **cannot read
+  a real encounter's evidence** -- refused by the registry AND by the reading layer, so no other route buys it.
+* Adding a second specialty cost one declaration and no change to any module, and that is measured, not claimed.
+* A case proposal is a SPECIFICATION: it says what to observe, where it is recorded, what the family already
+  models and what the case must declare -- and it stops before writing a case.
+"""
+import ast
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+import clinical_trace as ct
+import curricular_behaviors as cb
+import curricular_program as cp
+import curricular_registry as cr
+import curricular_sources as cs
+import curricular_view as cv
+
+ROOT = Path(__file__).resolve().parent
+EVENT = {"trace_schema": "management_trace_v1", "decision_time_min": 0, "response_time_min": 5,
+         "learner_input": "Give 250 mL of crystalloid and reassess perfusion in five minutes.",
+         "execution_status": "executed",
+         "reasoning": {"problem_representation": "Hypoperfusion after blood loss.",
+                       "management_priority": "Restore circulating volume.",
+                       "expected_effect": "I expect the pressure to rise and the refill to shorten.",
+                       "reassessment_target": "Refill and heart rate in five minutes.",
+                       "slot_provenance": {"problem_representation": "stated", "management_priority": "stated",
+                                           "expected_effect": "stated", "reassessment_target": "stated"}},
+         "state_before": {"observable": {"sbp": 88, "hr": 124, "crt": 4}},
+         "state_after": {"observable": {"sbp": 96, "hr": 112, "crt": 3}}}
+
+
+def test_e1_emergency_medicine_is_assembled_from_what_this_repository_verified():
+    import competency_mapping
+    import curriculum
+    program = cr.emergency_medicine()
+    assert program["document_state"] == cr.VERIFIED and cr.may_read_evidence(program)
+    assert set(program["documents"]) == set(competency_mapping.SOURCES)
+    assert program["document"]["organization"] == competency_mapping.SOURCES["acgme_em_2021"]["organization"]
+    assert program["document"]["verified_on"] == competency_mapping.SOURCES["acgme_em_2021"]["verified_on"]
+    assert program["mapping_version"] == competency_mapping.MAPPING_VERSION
+    # every behavior is the one the mapping already holds, word for word
+    for entry in program["competencies"]:
+        said = competency_mapping.CHALLENGE_MAPPINGS[entry["code"]]["observable_behaviors"]
+        assert [item["behavior"] for item in entry["behaviors"]] == list(said)
+        assert entry["training_year"] == curriculum.CHALLENGES[entry["code"]]["year"]
+        assert entry["assessment_limitation"] == competency_mapping.ASSESSMENT_LIMITATION
+    assert len(program["competencies"]) == len(curriculum.CHALLENGES)
+    assert program["behaviors"] == 33 and program["bound"] == 25 and len(program["mechanism_gaps"]) == 8
+
+
+def test_e2_the_training_levels_are_the_curriculum_s_and_a_level_includes_the_ones_before_it():
+    program = cr.emergency_medicine()
+    levels = cr.levels(program)
+    assert sorted(levels) == [1, 2, 3] and program["training_levels"] == [1, 2, 3]
+    assert "R3-01" in levels[3] and "R3-01" not in levels[1] + levels[2]
+    first = {item["code"] for item in cr.select(program, level=1)}
+    second = {item["code"] for item in cr.select(program, level=2)}
+    third = {item["code"] for item in cr.select(program, level=3)}
+    assert first < second < third, (len(first), len(second), len(third))
+    assert len(third) == len(program["competencies"])
+    assert [item["code"] for item in cr.select(program, competency="R2-05")] == ["R2-05"]
+
+
+def test_e3_the_reference_programme_reads_a_real_trace_at_a_level_and_judges_nothing():
+    program = cr.emergency_medicine()
+    framework = cr.framework_for(program, level=1, rotation="emergency department")
+    trace = ct.read([EVENT], encounter={"case_id": "synthetic"})
+    view = cv.interpret(trace, framework)
+    assert view["trace"]["trace_digest"] == trace["trace_digest"]
+    assert view["framework"]["source"]["approval"] == cs.NOT_APPROVED
+    assert view["framework"]["source"]["training_stage"] == "year 1"
+    assert {item["criterion_id"].split("·")[0] for item in view["criteria"]} <= set(cr.levels(program)[1])
+    present = [item for item in view["criteria"] if item["status"] == cv.EVIDENCE_PRESENT]
+    assert present, "this encounter said enough for at least one behavior to have evidence"
+    said = json.dumps({key: value for key, value in view.items() if key != "what_this_is_not"})
+    for word in ("score", "grade", "satisfactory", "percentile", "rank"):
+        assert not re.search(rf"\b{word}\w*\b", said, re.I), word
+
+
+def test_e4_an_unverified_curriculum_cannot_read_a_real_encounter_by_any_route():
+    """The line that may not be crossed: the registry refuses it, and so does the reading layer itself."""
+    program = cr.internal_hospital_medicine()
+    assert program["document_state"] == cr.PROVISIONAL and not cr.may_read_evidence(program)
+    assert "may not be used to read any real encounter" in program["provisional_note"]
+    with pytest.raises(cp.ProgramError) as refused:
+        cr.framework_for(program)
+    assert "provisional" in str(refused.value)
+    # and going around the registry does not help: the framework carries its own state
+    framework = cp.framework_of(program)
+    assert framework.source["may_read_evidence"] is False
+    with pytest.raises(cv.CurricularViewError) as denied:
+        cv.interpret(ct.read([EVENT]), framework)
+    assert "was not verified" in str(denied.value)
+    # the sample says what it is, everywhere a reader would look
+    assert "sample" in program["document"]["document"].lower() or "NOT yet obtained" in program["document"]["document"]
+    assert program["document"]["verified_by"].startswith("nobody")
+
+
+def test_e5_a_second_specialty_cost_one_declaration_and_no_code():
+    report = cr.adaptability()
+    assert set(report["programs"]) == {cr.EMERGENCY_MEDICINE, cr.INTERNAL_HOSPITAL_MEDICINE}
+    assert report["programs"][cr.EMERGENCY_MEDICINE]["may_read_evidence"] is True
+    assert report["programs"][cr.INTERNAL_HOSPITAL_MEDICINE]["may_read_evidence"] is False
+    assert report["shared"]["binding"].endswith("BEHAVIOR_LEXICON")
+    assert "One declaration" in report["what_a_second_specialty_cost"]
+    assert report["approval"] == cs.NOT_APPROVED
+    # measured, not claimed: both programmes go through the same four things
+    for program in (cr.emergency_medicine(), cr.internal_hospital_medicine()):
+        assert program["schema"] == "curricular_program_v1"
+        for entry in program["competencies"]:
+            for item in entry["bindings"]:
+                assert item["matched_phrases"] or not item["bound"]
+                assert set(item["reads"]) <= cv.STEP_PATHS
+    # and this module writes no curriculum: no ACGME code, no behavior of its own outside the labelled sample
+    source = (ROOT / "curricular_registry.py").read_text(encoding="utf-8")
+    sample = {item["behavior"] for entry in cr._SAMPLE_COMPETENCIES for item in entry["behaviors"]}
+    import competency_mapping
+    for behaviors in competency_mapping.CHALLENGE_MAPPINGS.values():
+        for text in behaviors["observable_behaviors"]:
+            assert text not in source, text
+    labels = " ".join(entry["label"] for entry in cr._SAMPLE_COMPETENCIES).lower()
+    for text in sample:
+        assert text in source, "the sample is written here, and only the sample"
+    assert "sample" in labels, "and it says so in its own label"
+
+
+def test_e6_a_case_proposal_is_a_specification_and_stops_before_writing_a_case():
+    import clinical_cases
+    import observation_opportunities
+    program = cr.emergency_medicine()
+    spec = cp.propose(program, "R2-05", training_level=2, family="gi_bleed")
+    assert spec["schema"] == "case_proposal_specification_v1" and spec["training_level"] == 2
+    assert [item["id"] for item in spec["existing_cases"]] == \
+        [variant["id"] for variant in clinical_cases.FAMILIES["gi_bleed"]["variants"]]
+    assert spec["definitive_actions_modelled"] == ["blood", "consult", "ppi"]
+    assert spec["the_case_must_declare"]["when_yes"] == list(observation_opportunities._NEEDS["yes"])
+    assert spec["the_case_must_declare"]["opportunity"] == list(observation_opportunities.STATES)
+    assert spec["behaviors_to_observe"] and spec["behaviors_that_cannot_be_observed_yet"]
+    assert all(set(item["records_in"]) <= cv.STEP_PATHS for item in spec["behaviors_to_observe"])
+    assert "NOT PERFORMED HERE" in spec["generation"]
+    assert "not a case" in spec["what_this_is_not"]
+    assert spec["competency"]["locator"], "the competency carries where it is in the document"
+    # a level the competency does not belong to, and a context the simulator does not model, are refused
+    with pytest.raises(cp.ProgramError):
+        cp.propose(program, "R2-05", training_level=2, family="not_a_family")
