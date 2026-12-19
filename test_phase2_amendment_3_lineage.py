@@ -27,12 +27,22 @@ import runtime_shadow_evidence as ev
 from clinical_core import amendment_1 as a1
 from clinical_core import amendment_2 as a2
 from clinical_core import amendment_3 as a3
+from clinical_core import amendment_4 as a4
 
 pytestmark = pytest.mark.real_core_lineage
 ROOT = Path(__file__).resolve().parent
 RECORD = ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_3.json"
 CLOSURE, FIRST, SECOND, AMENDMENT = rs.CORE_LINEAGE[0], rs.CORE_LINEAGE[1], rs.CORE_LINEAGE[2], rs.CORE_LINEAGE[-1]
 
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _third_amendment_tree():
+    """PHASE2_AMENDMENT_4: this file tests what the THIRD amendment left, so it reads the tree as that amendment left it
+    (the fourth stage's insertions reversed and its anchor and files hidden). The live tree has its own tests."""
+    with pytest.MonkeyPatch.context() as patch:
+        a4.amendment_3_tree(patch)
+        yield
 
 
 @pytest.fixture(autouse=True)

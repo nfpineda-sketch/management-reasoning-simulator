@@ -180,7 +180,9 @@ _ANCHOR_FIELDS = _state.Anchors.__dataclass_fields__
 #: Files this stage changed that the THIRD amendment did not: none. Every file here was already one of that stage's,
 #: so its declared reversal needs no widening and this stage only redirects where that stage reads the live text.
 NEW_COMMON = tuple(name for name in REVERSAL if name not in a3.REVERSAL)
-_REAL_LIVE_CORE_SOURCES = a3.live_core_sources
+#: The real reader of the live package, captured at import: patching the third stage's attribute must not make this
+#: lambda read itself, which is the recursion the first attempt hit.
+_REAL_LIVE_CORE_SOURCES = a3._REAL_LIVE_CORE_SOURCES
 
 
 def _live_text(relative: str) -> str:
@@ -261,28 +263,105 @@ def _hide_the_anchor_field(patch) -> None:
 
 
 def _widen_a3_view(patch) -> None:
-    """Everything the third amendment's own view needs to read THROUGH this stage: its tree, and the listings of the
-    package and of the anchors without this stage's names too."""
+    """Everything the third amendment's own view needs to read THROUGH this stage.
+
+    That stage reverses its own insertions from whatever its readers return, so every reader it has must hand it the
+    THIRD amendment's text, not the live one: otherwise its anchors are the live lines, which this stage changed, and
+    its reversal finds nothing. The same for its source map and its listing of the package.
+    """
     patch.setattr(a3, "OWN", tuple(_A3_OWN) + OWN)
-    patch.setattr(a3, "_live", lambda relative: a3_text(relative))
+    patch.setattr(a3, "_live", a3_text)
+    patch.setattr(a3, "_live_text", a3_text)
+    patch.setattr(a3, "_REAL_LIVE_CORE_SOURCES", lambda: a3_sources(_REAL_LIVE_CORE_SOURCES()))
     _hide_the_anchor_field(patch)
+
+
+class _A3File:
+    """A file this stage changed, as the THIRD amendment left it, for a reader that reaches it by path."""
+
+    def __init__(self, relative):
+        self.relative = relative
+
+    def read_text(self, encoding="utf-8"):
+        return a3_text(self.relative)
+
+    def read_bytes(self):
+        return a3_bytes(self.relative)
+
+    def relative_to(self, other):
+        return (ROOT / self.relative).relative_to(other)
+
+    def __getattr__(self, name):
+        return getattr(ROOT / self.relative, name)
+
+    def __fspath__(self):
+        return str(ROOT / self.relative)
+
+
+class _A3Dir:
+    """The repository or package directory as the THIRD amendment left it: its text of the files this stage changed,
+    and its listings without this stage's own two files."""
+
+    def __init__(self, path=CORE_DIR):
+        self.path = path
+
+    def __truediv__(self, name):
+        target = self.path / name
+        relative = target.relative_to(ROOT).as_posix() if ROOT in target.parents or target == ROOT else None
+        if relative in REVERSAL:
+            return _A3File(relative)
+        return _A3Dir(target) if target.is_dir() else target
+
+    def _listing(self, paths):
+        return iter([p for p in paths if p.relative_to(ROOT).as_posix() not in OWN])
+
+    def glob(self, pattern):
+        return self._listing(sorted(self.path.glob(pattern)))
+
+    def rglob(self, pattern):
+        return self._listing(sorted(self.path.rglob(pattern)))
+
+    def __getattr__(self, name):
+        return getattr(self.path, name)
+
+    def __fspath__(self):
+        return str(self.path)
+
+    def __str__(self):
+        return str(self.path)
+
+
+def _install_a3_paths(patch) -> None:
+    """Every closed module's path attributes, so a reader that reaches the package BY PATH sees the third amendment's
+    tree: its text for the files this stage changed and its listing without this stage's own files."""
+    from . import amendment_1 as a1
+    from . import calibration as _calibration
+    for module in a1._imported_closed_modules() + [_calibration, a1.bf, a3]:
+        for attribute in a1._PATH_ATTRIBUTES:
+            value = getattr(module, attribute, None)
+            if isinstance(value, Path):
+                patch.setattr(module, attribute, _A3Dir(value))
 
 
 def chain(patch) -> None:
     """For the closed packages' test fixtures: the Phase-2 closure's view, read through this stage."""
     _widen_a3_view(patch)
+    _install_a3_paths(patch)
     a3.chain(patch)
 
 
 def tree(patch) -> None:
     """The whole closure tree for the closed packages' own analysis and tests, read through this stage."""
     _widen_a3_view(patch)
+    _install_a3_paths(patch)
     a3.tree(patch)
 
 
 def amendment_3_tree(patch) -> None:
-    """The tree as the THIRD amendment left it, for that amendment's own tests."""
+    """The tree as the THIRD amendment left it, for that amendment's own tests: its files by text and by path, its
+    digest by its own definition, its listings without this stage's files, and its shape (without this stage's anchor)."""
     _widen_a3_view(patch)
+    _install_a3_paths(patch)
 
 
 class closure_view:
