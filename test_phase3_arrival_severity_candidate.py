@@ -156,3 +156,54 @@ def test_e2_the_preliminary_review_says_it_is_not_a_faculty_review_and_registere
     # and it claims no verdict of the review's own vocabulary as its own
     for verdict in ("ACCEPT_WITH_LIMITATION", "RECALIBRATE 0", "REJECT 0"):
         assert f"\n| {verdict}" not in text and f"veredicto {verdict}" not in text
+
+
+# -- F: the band, not the gain, is what is out of date --------------------------------------------------------------
+def test_f1_the_declared_debt_band_no_longer_agrees_with_the_committed_kinetics():
+    """The band's upper bound was derived at a repayment time the committed profile no longer uses."""
+    _, _, gi_reference, _ = das._core()
+    body = das.profile()
+    assert (body.debt_clearance_tau_min, body.debt_per_delivery_deficit) == (120.0, 2.0)
+    assert das.kinetic_ceiling() == 240.0
+    for case_id in das.CASES:
+        band = gi_reference.case_bands(case_id)["arrival_oxygen_debt"]
+        assert (band.lower, band.upper) == (0.0, 60.0)
+        assert band.upper < das.kinetic_ceiling(), "the band would not be the binding limit"
+        assert "faculty decision" in band.rationale, "the band itself says its reachability limit is a faculty decision"
+
+
+def test_f2_the_authored_arrival_rates_are_reachable_inside_the_committed_kinetics():
+    reached = {}
+    for case_id in das.CASES:
+        found = das.reproducing_arrival(case_id)
+        read = das._course_under(case_id, "volume_and_blood", found["anchors"])[0]
+        difference = read["hr"] - das.AUTHORED_ARRIVAL_HR[case_id]
+        assert abs(difference) <= das.ARRIVAL_HR_TOLERANCE_BPM, (case_id, read["hr"], difference)
+        assert found["within_the_kinetic_ceiling"]
+        reached[case_id] = found["debt"]
+    # the severity ordering of clinical_core.arrival_severity: the man is at least as severe, strictly on one side
+    assert reached["gi_bleed_57m"] > reached["gi_bleed_72f"]
+    # and only the man's value leaves the family's declared band: the woman's is inside it
+    assert das.reproducing_arrival("gi_bleed_57m")["above_the_declared_band"] is True
+    assert das.reproducing_arrival("gi_bleed_72f")["above_the_declared_band"] is False
+
+
+def test_f3_with_that_declaration_every_finding_separates_treatment_from_no_treatment():
+    for case_id in das.CASES:
+        found = das.corroboration(case_id)["variables"]
+        for key in ("hr", "respiratory_rate", "lactate", "crt_s"):
+            assert found[key]["separation"] > 0, (case_id, key, found[key])
+            assert found[key]["treated_improves"], (case_id, key, found[key])
+        # the heart rate is the one the legacy engine can be compared on: it FALLS when treated and RISES when not
+        assert found["hr"]["treated_change"] < -8.0 and found["hr"]["untreated_change"] > 8.0, found["hr"]
+        # and the refill keeps the sign the review asked to protect
+        assert found["crt_s"]["treated_change"] < 0.0 < found["crt_s"]["untreated_change"]
+
+
+def test_f4_the_joint_region_has_three_witnesses_and_none_is_chosen():
+    assert sorted(das.JOINT_WITNESSES) == ["CENTER_REFERENCE", "HIGH", "LOW"]
+    assert das.CHOSEN is None and das.APPROVED is False
+    found = das.findings()
+    assert found["kinetic_ceiling"] == 240.0 and found["joint_witnesses_none_chosen"] == das.JOINT_WITNESSES
+    assert found["reproducing_debt_measured_not_chosen"] == dict(das.REPRODUCING_DEBT)
+    assert "choose an arrival pair" in found["what_it_does_not_do"]

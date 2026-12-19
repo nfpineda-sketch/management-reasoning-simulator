@@ -21,7 +21,7 @@ autorizaciones vivas están en el Decision File y en `CLAUDE.md`.
 | | Línea clínica (integración fisiológica) | Línea curricular (competencias y evidencia) |
 |---|---|---|
 | **Dónde está** | Etapa **3B**: E1, E2 y E3 **entregados**; **E4 ABIERTA el 2026-12-19** y esperando la revisión humana (`docs/PHASE3_GI_E4_REVIEW_RUNBOOK.md`) | Marco de Urgencia **con su paquete de revisión**; Interna/Hospital con sus **documentos recopilados sin verificar**; proceso de generación de casos **diseñado** |
-| **Qué la bloquea** | **La revisión docente humana de E4** (veinte trayectorias), ya abierta y a mano. E5 y E6 no se inician sin ella | Nada bloquea el desarrollo. Lo que espera decisión: las dos aprobaciones del marco, la verificación del documento de la segunda especialidad, la política de retención |
+| **Qué la bloquea** | **Elegir un vector de la región conjunta de llegada** (FD-E4-34) y, para D1, abrir la Enmienda 4 del núcleo. Las ocho decisiones D0–D7 están **aprobadas** (FD-E4-23 a 31); la revisión humana de las veinte trayectorias sigue en cero y E5/E6 no se cierran sin la regeneración | Nada bloquea el desarrollo. Lo que espera decisión: las dos aprobaciones del marco, la verificación del documento de la segunda especialidad, la política de retención |
 | **Quién la desbloquea** | Personas docentes, en la *Faculty Trajectory Review* | Personas docentes, en el grupo de decisiones de la §4 |
 | **Qué avanza mientras tanto** | La **revisión preliminar de IA** está hecha (`docs/PHASE3_GI_E4_AI_PRELIMINARY_REVIEW.md`, que **no** sustituye la humana), el conjunto quedó **reparado** antes de la revisión (FD-E4-05) y E5/E6/E7 están **preparados** sin adelantarse (`docs/PHASE3_STAGE_3B_E5_E6_E7_PREPARATION.md`) | El flujo de especialidades, el marco de adaptabilidad, las propuestas de casos |
 
@@ -37,6 +37,11 @@ Fuente: `docs/PHASE3_STAGE_3B_PLAN.md` §6.
 | E2 · trayectorias multivariable de los diez caminos sobre los dos casos | **Hecho** (FD-3B-01: 20 trayectorias) |
 | E3 · once invariantes de coherencia | **Hecho** (FD-3B-02: 0 violaciones) |
 | E4 · paquete único de revisión docente | **ABIERTA** (FD-E4-01 a 04): el lanzador aterriza en ella con las cuatro retenciones anteriores liberadas; la comparación entre motores pasó a **después** del bloqueo, y las seis decisiones van en un paquete único con las trayectorias que afecta cada una. **La revisión humana no se hizo** |
+| D0+D1+D2 · estado de llegada conjunto | **Hecho, nada elegido** (FD-E4-33 a 36): región no vacía y estrecha —6 y 12 vectores de 162—, el lactato **no** determina la deuda, y la reserva cronotrópica identificada como la palanca por paciente que falta |
+| D4 · fuente única y mecanística de consciencia | **En cola** (FD-E4-27): exige decidir cuál lectura, y la actual del mecanismo compartido **no se da por correcta** |
+| D5 · respuesta del gasto a precarga, poscarga, contractilidad y tono | **En cola** (FD-E4-28): sin establecer que el vasopresor baje el gasto, y sin usar el motor heredado como referencia |
+| D6 · control de la fuente: hemostasia exitosa, parcial, fallida, resangrado y recuperación | **En cola** (FD-E4-29): con literatura específica de hemorragia digestiva y separando logística de fisiopatología |
+| D7 · pérdida de sangre dependiente de la presión | **Pendiente, limitación declarada** (FD-E4-30) |
 | E5 · promoción a autoridad de desarrollo de lo que la revisión acepte | **No iniciado**: depende de E4. **Preparado** (FD-E4-19): las seis exigencias de una promoción y el orden por variable; medido que la **frecuencia cardíaca no es promovible por declaración** (FD-E4-17) |
 | E6 · retirada del ocultamiento por expresiones regulares y del acoplamiento heredado | **No iniciado**: depende de D4, no sólo de E5. **Preparado**: inventario exacto de las cinco superficies de `gi_pilot.py` y constatación de que `test_gi_pilot.py` ya las cubre en los dos estados |
 | E7 · punto de control de la etapa | **No iniciado**: depende de E5 y E6. **Preparado**: borrador de las trece limitaciones que quedarían, con su estado propuesto |

@@ -24,12 +24,24 @@ WHAT IT FOUND (reproduced by this module's own tests, on the core's own arithmet
    declare (``lactate_baseline``), its respiratory rate takes away at most the metabolic share of the arrival rate
    (never bradypnoea on its own), and its capillary refill already answers the output deficit in BOTH directions.
    What is missing is two numbers per case, not a mechanism.
-3. Declaring them is not free, and it is not small. This module runs every arrival pair that
-   ``clinical_core.arrival_severity`` already certifies as CLINICALLY ADMISSIBLE, at each of the intrinsic rates that
-   layer explores, and measures the arrival heart rate the core then reads. Under the COMMITTED profile the authored
-   arrival rate of the 57-year-old man (124/min) is out of reach of every one of them: the most the committed
-   chronotropic gain adds from an admissible arrival debt is about 12 bpm, and the intrinsic band stops at 100. So
-   closing the heart rate is not a declaration: it reopens the chronotropic gain, which is Phase-2 work.
+3. Declaring them is not free. This module runs every arrival pair that ``clinical_core.arrival_severity`` already
+   certifies as CLINICALLY ADMISSIBLE, at each of the intrinsic rates that layer explores, and measures the arrival
+   heart rate the core then reads. Inside the family's DECLARED arrival-debt band (0 to 60) the authored arrival rate
+   of the 57-year-old man (124/min) is out of reach of every one of them: the most the committed chronotropic gain
+   adds from a debt of 60 is 12.4 bpm, and the intrinsic band stops at 100.
+
+4. But the band, not the gain, is what is out of date. The arrival rate the core reads depends ONLY on the intrinsic
+   rate and the arrival debt -- the acute-deficit gain is zero in this profile, so the arrival delivery ratio adds
+   nothing at minute 0 -- and the committed kinetics repay the debt with tau 120 at a deficit gain of 2, whose
+   reachable ceiling is 240. The band's upper bound of 60 was derived at tau 60, and its own rationale says a
+   reachability limit is a faculty decision. Inside the committed kinetics the authored arrival rates ARE reachable:
+   the 57-year-old man at a debt of 120 (124.1/min, +0.1) and the 72-year-old woman at 60 (112.4/min, +0.4), with the
+   severity ordering of ``arrival_severity`` satisfied (120 >= 60, strictly). So closing the heart rate is a
+   DECLARATION against the committed kinetics, not a reopening of the chronotropic gain.
+
+5. And then every finding behaves. With that declaration the treated course separates from the untreated one on all
+   of them, and the heart rate lands within a couple of beats of what the legacy engine itself shows, with no gain
+   touched: see ``corroboration``.
 
 WHAT IT IS NOT. Nothing here is chosen, fitted, approved or promoted. ``CHOSEN`` is None and stays None: selecting an
 arrival pair for a case is a faculty decision, open since 2026-10-29 (``clinical_core.arrival_severity``, FACULTY). The
@@ -66,6 +78,18 @@ HORIZON_MIN = 120
 REPORTED_MINUTES = (0, 15, 30, 60, 90, 120)
 #: The arrival parameters this survey varies. Everything else stays exactly as the certified mapping builds it.
 VARIES = ("arrival_oxygen_debt", "arrival_delivery_ratio", "arrival_lactate_excess", "intrinsic_sinus_rate")
+#: The arrival debt that reproduces each case's authored arrival rate under the COMMITTED kinetics, with the intrinsic
+#: rate at the top of the family's band. MEASURED here, not chosen: choosing it is a faculty decision, and both values
+#: are above the family's declared band of 0 to 60, which was derived at a repayment time the profile no longer uses.
+REPRODUCING_DEBT = {"gi_bleed_57m": 120.0, "gi_bleed_72f": 60.0}
+REPRODUCING_INTRINSIC = 100.0
+#: The three witnesses of the joint arrival-severity region (debt x delivery ratio), on the severity axis. NONE is
+#: chosen: they exist so a reviewer can see the consequence of each end before deciding.
+JOINT_WITNESSES = {
+    "LOW": {"debt_scale": 0.5, "delivery": "upper"},
+    "CENTER_REFERENCE": {"debt_scale": 1.0, "delivery": "midpoint"},
+    "HIGH": {"debt_scale": 1.25, "delivery": "lower"},
+}
 
 
 class NotPartOfTheSurvey(Exception):
@@ -183,6 +207,58 @@ def arrival_rate_survey() -> list:
     return out
 
 
+def kinetic_ceiling() -> float:
+    """The largest arrival debt the COMMITTED kinetics can ever accrue: deficit gain x demand x repayment time.
+
+    The family's declared band stops at 60, which its own rationale derives from a repayment time of 60 minutes. The
+    committed profile repays with 120 at a deficit gain of 2, so the band and the profile no longer agree, and the
+    band's own text says whether to add a reachability limit is a faculty decision.
+    """
+    body = profile()
+    return float(body.debt_per_delivery_deficit) * 1.0 * float(body.debt_clearance_tau_min)
+
+
+def reproducing_arrival(case_id: str, *, delivery: str = "midpoint") -> dict:
+    """The arrival reading the core gives for the MEASURED debt that reproduces this case's authored rate."""
+    _, _, gi_reference, _ = _core()
+    _check_case(case_id)
+    bands = gi_reference.case_bands(case_id)
+    anchors = gi_reference.candidate_anchors(case_id, {
+        "arrival_oxygen_debt": REPRODUCING_DEBT[case_id], "intrinsic_sinus_rate": REPRODUCING_INTRINSIC,
+        "arrival_delivery_ratio": getattr(bands["arrival_delivery_ratio"], {"lower": "lower", "upper": "upper"}.get(delivery, "midpoint")),
+        "arrival_lactate_excess": bands["arrival_lactate_excess"].midpoint})
+    return {"case_id": case_id, "debt": REPRODUCING_DEBT[case_id], "intrinsic": REPRODUCING_INTRINSIC,
+            "above_the_declared_band": REPRODUCING_DEBT[case_id] > bands["arrival_oxygen_debt"].upper,
+            "within_the_kinetic_ceiling": REPRODUCING_DEBT[case_id] <= kinetic_ceiling(), "anchors": anchors}
+
+
+def _course_under(case_id: str, name: str, anchors) -> list:
+    cc, _, _, _ = _core()
+    return [{"minute": int(row.minute), "hr": round(float(row.monitor_rate_bpm), 2),
+             "respiratory_rate": round(float(row.respiratory_rate), 2), "lactate": round(float(row.lactate), 3),
+             "crt_s": round(float(row.crt_s), 3)}
+            for row in cc.run(anchors, course(case_id, name), HORIZON_MIN, profile()).derived()]
+
+
+def corroboration(case_id: str) -> dict:
+    """What the declaration does to the SEPARATION between the treated and the untreated course, beside the room's own.
+
+    The legacy engine is not the reference (it over-normalises a patient who is still bleeding), but its SEPARATION is
+    an independent check on direction and order of magnitude, and the heart rate is where the two can be compared.
+    """
+    anchors = reproducing_arrival(case_id)["anchors"]
+    treated = _course_under(case_id, "volume_and_blood", anchors)
+    untreated = _course_under(case_id, "untreated", anchors)
+    out = {}
+    for key in ("hr", "respiratory_rate", "lactate", "crt_s"):
+        first = treated[0][key]
+        out[key] = {"arrival": first, "treated_at_horizon": treated[-1][key], "untreated_at_horizon": untreated[-1][key],
+                    "treated_change": round(treated[-1][key] - first, 2), "untreated_change": round(untreated[-1][key] - first, 2),
+                    "separation": round(untreated[-1][key] - treated[-1][key], 2),
+                    "treated_improves": treated[-1][key] < untreated[-1][key] if key != "hr" else treated[-1][key] < first}
+    return {"case_id": case_id, "debt": REPRODUCING_DEBT[case_id], "variables": out}
+
+
 def findings() -> dict:
     """What the survey measured, in the terms the stage's decisions are written in. No recommendation, no choice."""
     survey = arrival_rate_survey()
@@ -200,6 +276,10 @@ def findings() -> dict:
         "arrival_rate_survey": survey,
         "combinations_within_the_arrival_rule": [row for row in survey if row["within_the_arrival_rule"]],
         "highest_arrival_hr_reachable": reach,
+        "kinetic_ceiling": kinetic_ceiling(),
+        "reproducing_debt_measured_not_chosen": dict(REPRODUCING_DEBT),
+        "corroboration": {case_id: corroboration(case_id) for case_id in CASES},
+        "joint_witnesses_none_chosen": dict(JOINT_WITNESSES),
         "what_it_does_not_do": ["choose an arrival pair", "choose an intrinsic rate", "change a profile parameter",
                                 "write a record", "hold any authority", "appear on any screen"],
     }
