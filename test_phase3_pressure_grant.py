@@ -175,8 +175,17 @@ def test_g6_what_is_not_a_grant_and_the_fixture_kind_are_never_loadable():
 
 @pytest.mark.strict_grant
 def test_g7_with_the_real_snapshot_the_flags_and_the_grant_the_gate_grants_and_only_then(gi_state):
-    decision = ra.gate(gi_state, environ=REAL, unsupported=())
+    """PHASE2_AMENDMENT_4 (FD-A4-03): quien concede es la version VIVA sobre la instantanea ratificada. La
+    reconstruccion declarada de la version 1 -- que es lo que ``REAL`` describe -- ya no abre: esa version esta ligada
+    a PHASE2_AMENDMENT_2, y el nucleo vivo solo ofrece su predecesor inmediato. La cadena es de un solo paso, y el
+    rechazo lo dice con su nombre en vez de callarlo."""
+    live = {**REAL, ra.SNAPSHOT_FLAG: grants.LIVE_GRANT["pressure_snapshot"]["id"]}
+    live.pop("MRS_PHASE3_HISTORICAL_RECONSTRUCTION")
+    decision = ra.gate(gi_state, environ=live, unsupported=())
     assert decision.granted and decision.conditions["explicit_development_grant"] is True and len(decision.conditions) == 10 == len(ra.GATE_CONDITIONS)
+    older = ra.gate(gi_state, environ=REAL, unsupported=())
+    assert not older.granted
+    assert any(grants.RECONSTRUCTION_NOT_POSSIBLE in reason for reason in older.reasons), older.reasons
 
 
 @pytest.mark.strict_grant

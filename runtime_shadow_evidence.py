@@ -275,7 +275,8 @@ def core_lineage_verdict() -> dict:
 
 #: How each successor stage names the recomputation of ITS OWN predecessor's digest from the live tree (the stage modules live in the core; this layer only asks).
 _PREDECESSOR_DIGEST_OF = {"clinical_core.amendment_1": "historical_closure_digest_now", "clinical_core.amendment_2": "amendment_1_digest_now",
-                          "clinical_core.amendment_3": "amendment_2_digest_now"}
+                          "clinical_core.amendment_3": "amendment_2_digest_now",
+                          "clinical_core.amendment_4": "amendment_3_digest_now"}
 
 
 def rebuilt_predecessors() -> tuple:

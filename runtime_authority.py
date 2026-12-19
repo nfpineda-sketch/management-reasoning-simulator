@@ -1975,7 +1975,7 @@ class AuthoritySite:
 
     def _carried(self) -> tuple:
         """The action classes the grant this site stands under adds to the supported ones: ``("norepinephrine",)`` under the norepinephrine grant, and nothing under any other."""
-        return ("norepinephrine",) if (self.tone_configuration is not None and dict(self.grant or {}).get("grant_id") == "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1") else ()
+        return ("norepinephrine",) if (self.tone_configuration is not None and _is_a_norepinephrine_grant(dict(self.grant or {}).get("grant_id"))) else ()
 
     def _norepinephrine_verdict(self, session, ran: Sequence | None = None) -> Any:
         import runtime_ne_authority as ne
@@ -3120,8 +3120,18 @@ def open_site(state: Mapping, *, environ: Mapping[str, str] | None = None,
     return site
 
 
+def _is_a_norepinephrine_grant(grant_id: Any) -> bool:
+    """Whether this grant id is one of the REGISTERED norepinephrine versions -- any of them, not one by name.
+
+    FD-A4-03: the grant gained a second version, a pure lineage rebind to PHASE2_AMENDMENT_4. Which version may OPEN
+    a session is the grant's own question (``live_grant``); this one is about what an id MEANS, so that an artifact
+    written under version 1 still reads as a norepinephrine run."""
+    import runtime_ne_grant as ne_grant
+    return ne_grant.registered_grant(grant_id) is not None
+
+
 def _open_norepinephrine_site(site: "AuthoritySite", decision: "AuthorityGate", live: Mapping[str, str], case_id: str, snapshot: Mapping) -> "AuthoritySite | None":
-    """The site of a run that stands under ``GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1`` (P3-489/492), or None (nothing opens, and the encounter stays the legacy one). The grant is the registered one,
+    """The site of a run that stands under the LIVE norepinephrine grant (P3-489/492; FD-A4-03), or None (nothing opens, and the encounter stays the legacy one). The grant is the registered one,
     judged against every dimension of the run; the tone configuration is re-bound from the records and must be the one the grant pins."""
     import runtime_ne_grant as ne_grant
     import runtime_tone_snapshot as tone_snapshot
@@ -3130,7 +3140,7 @@ def _open_norepinephrine_site(site: "AuthoritySite", decision: "AuthorityGate", 
         configuration = tone_snapshot.configuration_for(live)
     except tone_snapshot.ToneBindingError:
         return None
-    grant = ne_grant.registered_grant(ne_grant.GRANT_ID, ne_grant.GRANT_FINGERPRINT)
+    grant = ne_grant.live_grant()                     # FD-A4-03: the live version, never version 1 by name -- a superseded version opens no new session
     if grant is None or configuration is None or configuration.configuration_digest != ne_grant.TONE_CONFIGURATION_DIGEST or str(decision.snapshot_id or "") != ne_grant.PRESSURE_SNAPSHOT_ID:
         return None
     if ne_grant.grant_problems(grant, case_id=case_id, environment=str(live.get(ENVIRONMENT_FLAG, "") or "").strip().lower(), snapshot_id=str(decision.snapshot_id or ""),
@@ -3491,7 +3501,7 @@ def replay_site_artifact(artifact: Mapping) -> dict:
     """
     body = dict(artifact)
     recorded = [dict(item) for item in (body.get("minutes") or [])]
-    if dict(body.get("grant") or {}).get("grant_id") == "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1":
+    if _is_a_norepinephrine_grant(dict(body.get("grant") or {}).get("grant_id")):
         import runtime_tone_support as _tone_support
         _tone_support.ensure_registered()        # P3-494: the writers the scenario names are rebuildable in this process, in a registry that may have been swapped
     rows = []
@@ -3561,7 +3571,7 @@ def replay_site_artifact(artifact: Mapping) -> dict:
             carried_grant = dict(body.get("grant") or {})
             named_grant = _registered_grant(carried_grant.get("grant_id"), carried_grant.get("fingerprint"))
             bound_id = None if named_grant is None else dict(named_grant.get("pressure_snapshot") or {}).get("id")
-            if carried_grant.get("grant_id") == "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1" and named_grant is not None:
+            if _is_a_norepinephrine_grant(carried_grant.get("grant_id")) and named_grant is not None:
                 import runtime_ne_authority as _ne
                 overlay_replay = _ne.replay_overlay(body)
             else:
@@ -3653,7 +3663,7 @@ def halt_reason_replay(body: Mapping, overlay_replay: Mapping | None = None) -> 
     elif kind == WINDOW_CLOSED:
         out["reproduces"] = bool(minute > grants.WINDOW_MINUTES)
     elif kind == UNSUPPORTED_AUTHORITY_ACTION:
-        carried = ("norepinephrine",) if dict(body.get("grant") or {}).get("grant_id") == "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1" else ()
+        carried = ("norepinephrine",) if _is_a_norepinephrine_grant(dict(body.get("grant") or {}).get("grant_id")) else ()
         classes = bool(any(unsupported_among(list(item.get("action_kinds") or ()), carried) or unsupported_among(list(item.get("settled_action_classes") or ()), carried) for item in everywhere)
                        or any(item.get("unsupported_actions") for item in everywhere))
         undeclared = ("did not declare which actions ran" in reason or "clinical-time route carries no actions" in reason)
@@ -3933,7 +3943,8 @@ def _registered_grant(grant_id: Any, fingerprint: Any = None) -> Mapping | None:
 def _grant_summary(grant: Mapping) -> dict:
     import runtime_ne_grant as ne_grant
     import runtime_pressure_grant as grants
-    return ne_grant.summary(grant) if dict(grant).get("grant_id") == ne_grant.GRANT_ID else grants.summary(grant)
+    # FD-A4-03: any registered norepinephrine version is summarised by its own module, so a historical artifact written under version 1 still reads correctly.
+    return ne_grant.summary(grant) if ne_grant.registered_grant(dict(grant).get("grant_id")) is not None else grants.summary(grant)
 
 
 def real_artifact_problems(artifact: Mapping) -> list:
@@ -4007,10 +4018,10 @@ def real_artifact_problems(artifact: Mapping) -> list:
             problems.append(f"minute {at} was committed without a clear collapse boundary")
     # P3-494: what an artifact under the norepinephrine grant must carry (and what an artifact under any other grant must not): the tone configuration, the contract of every committed minute, the tone values of every
     # captured scenario, the open limitations. A renamed or mislabelled artifact fails here.
-    if dict(body.get("grant") or {}).get("grant_id") == "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1" or "norepinephrine_authority" in body:
+    if _is_a_norepinephrine_grant(dict(body.get("grant") or {}).get("grant_id")) or "norepinephrine_authority" in body:
         import runtime_ne_authority as ne          # imported only for an artifact that names the grant or carries the block: verifying an earlier artifact registers nothing new
         problems.extend(ne.artifact_problems(body))
-    if dict(body.get("grant") or {}).get("grant_id") != "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1":
+    if not _is_a_norepinephrine_grant(dict(body.get("grant") or {}).get("grant_id")):
         problems.extend(_tone_content_problems(body))
     problems.extend(clarification_noop_problems(body))
     return problems

@@ -26,6 +26,11 @@ import test_runtime_authority as base
 
 V1_POINT, V2_POINT = grants.PRESSURE_SNAPSHOT_ID, grants.PRESSURE_SNAPSHOT_ID_V2
 A2 = {"version_id": "PHASE2_AMENDMENT_2", "digest": "a0af7d08fec3aaf93606b5635cad9f26980428a5ab8d8f66afb1317bb4586ce2"}
+#: PHASE2_AMENDMENT_4 (FD-A4-03): el predecesor INMEDIATO del nucleo vivo. La cadena de reconstrucciones es de un solo
+#: paso: el nucleo vivo ofrece su predecesor inmediato y ninguno anterior, asi que una reconstruccion declarada de la
+#: version 1 o la 2 -- ligadas a PHASE2_AMENDMENT_2 -- ya no abre nada por configuracion ordinaria, y hay que pasarle
+#: su linaje reconstruido a mano. Es una consecuencia declarada de la cuarta enmienda, no un fallo.
+A3 = {"version_id": "PHASE2_AMENDMENT_3", "digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c"}
 FLAG = "MRS_PHASE3_HISTORICAL_RECONSTRUCTION"
 RUN = {"case_id": "gi_bleed_57m", "environment": "development", "family": "gi_bleed", "domain": grants.DOMAIN}
 
@@ -52,26 +57,35 @@ def _env(point: str, **more) -> dict:
 
 # -- the registry ----------------------------------------------------------------------------------------------------------------------
 
-def test_three_grants_are_registered_and_the_two_older_ones_are_what_they_were():
-    assert [item["grant_id"] for item in grants.REGISTERED_GRANTS] == [grants.GRANT_ID, grants.GRANT_ID_V2, grants.GRANT_ID_V3]
-    assert grants.GRANT_ID == "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V1" and grants.GRANT_ID_V2.endswith("_V2") and grants.GRANT_ID_V3.endswith("_V3") and FLAG == grants.HISTORICAL_RECONSTRUCTION_FLAG
+def test_four_grants_are_registered_and_the_three_older_ones_are_what_they_were():
+    """PHASE2_AMENDMENT_4 (FD-A4-03): la concesion gano su cuarta version, otro re-ligado puro de linaje. Las tres
+    anteriores siguen registradas, inmutables y validas, y ninguna abre una sesion nueva."""
+    assert [item["grant_id"] for item in grants.REGISTERED_GRANTS] == [grants.GRANT_ID, grants.GRANT_ID_V2, grants.GRANT_ID_V3, grants.GRANT_ID_V4]
+    assert grants.GRANT_ID == "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V1" and grants.GRANT_ID_V2.endswith("_V2")
+    assert grants.GRANT_ID_V3.endswith("_V3") and grants.GRANT_ID_V4.endswith("_V4") and FLAG == grants.HISTORICAL_RECONSTRUCTION_FLAG
     assert grants.GRANT["fingerprint"] == grants.GRANT_FINGERPRINT == "3c29c2b9eb070ea1728bea2b17fd4484ff42c5105070c9402b17e73b29c3c136"
     assert grants.GRANT_V2["fingerprint"] == grants.GRANT_FINGERPRINT_V2 == "8a91145dbfe899dffdc5de1ed28b116c61f4fa5b462a49979727ce8b05b3642f"
     assert grants.GRANT_V3["fingerprint"] == grants.GRANT_FINGERPRINT_V3 == grants.fingerprint_of(grants.GRANT_V3)
+    assert grants.GRANT_V4["fingerprint"] == grants.GRANT_FINGERPRINT_V4 == grants.fingerprint_of(grants.GRANT_V4)
     for grant in grants.REGISTERED_GRANTS:
         assert grants.grant_problems(grant) == [], grant["grant_id"]
         assert grants.lineage_of(grant)["version_id"] in {version.version_id for version in rs.CORE_LINEAGE}
         with pytest.raises(TypeError):
             grant["status"] = "REVOKED"
-    assert grants.lineage_of(grants.GRANT) == grants.lineage_of(grants.GRANT_V2) == A2 and grants.lineage_of(grants.GRANT_V3) == _live()
-    assert dict(grants.SUPERSEDED[grants.GRANT_ID])["by"] == grants.GRANT_ID_V2 and dict(grants.SUPERSEDED[grants.GRANT_ID_V2])["by"] == grants.GRANT_ID_V3
-    assert set(grants.SUPERSEDED) == {grants.GRANT_ID, grants.GRANT_ID_V2} and all("FD-TONE" in entry["decision_reference"] for entry in grants.SUPERSEDED.values())
-    assert grants.LIVE_GRANT_ID == grants.GRANT_ID_V3 and grants.LIVE_GRANT is grants.GRANT_V3
-    assert [item["grant_id"] for item in grants.REGISTERED_GRANTS if not grants.is_superseded(item["grant_id"])] == [grants.GRANT_ID_V3]
+    assert grants.lineage_of(grants.GRANT) == grants.lineage_of(grants.GRANT_V2) == A2
+    assert grants.lineage_of(grants.GRANT_V3)["version_id"] == "PHASE2_AMENDMENT_3"
+    assert grants.lineage_of(grants.GRANT_V4) == _live()
+    assert dict(grants.SUPERSEDED[grants.GRANT_ID])["by"] == grants.GRANT_ID_V2
+    assert dict(grants.SUPERSEDED[grants.GRANT_ID_V2])["by"] == grants.GRANT_ID_V3
+    assert dict(grants.SUPERSEDED[grants.GRANT_ID_V3])["by"] == grants.GRANT_ID_V4
+    assert set(grants.SUPERSEDED) == {grants.GRANT_ID, grants.GRANT_ID_V2, grants.GRANT_ID_V3}
+    assert all(("FD-TONE" in entry["decision_reference"]) or ("FD-A4" in entry["decision_reference"]) for entry in grants.SUPERSEDED.values())
+    assert grants.LIVE_GRANT_ID == grants.GRANT_ID_V4 and grants.LIVE_GRANT is grants.GRANT_V4
+    assert [item["grant_id"] for item in grants.REGISTERED_GRANTS if not grants.is_superseded(item["grant_id"])] == [grants.GRANT_ID_V4]
 
 
 def test_version_three_is_version_twos_scope_on_the_successor_core_and_nothing_more():
-    v2, v3 = dict(grants.GRANT_V2), dict(grants.GRANT_V3)
+    v2, v3 = dict(grants.GRANT_V2), dict(grants.LIVE_GRANT)
     declared = {"grant_id", "grant_version", "core_lineage", "promotion", "lineage_rebind", "decision_reference", "issued_on", "not_granted", "fingerprint"}
     assert {key for key in set(v2) | set(v3) if v2.get(key) != v3.get(key)} == declared
     for key in ("kind", "authority_mode", "status", "purpose", "domain", "excluded_domains", "family", "cases", "environments", "window", "pressure_snapshot",
@@ -79,8 +93,8 @@ def test_version_three_is_version_twos_scope_on_the_successor_core_and_nothing_m
         assert v2[key] == v3[key], key
     assert "promotion" not in v3 and "lineage_rebind" not in v2
     rebind = dict(v3["lineage_rebind"])
-    assert rebind["kind"] == "LINEAGE_REBIND_ONLY" and rebind["supersedes_grant_id"] == grants.GRANT_ID_V2
-    assert dict(rebind["from_core"]) == A2 and dict(rebind["to_core"]) == _live() == dict(v3["core_lineage"])
+    assert rebind["kind"] == "LINEAGE_REBIND_ONLY" and rebind["supersedes_grant_id"] == grants.GRANT_ID_V3
+    assert dict(rebind["from_core"]) == A3 and dict(rebind["to_core"]) == _live() == dict(v3["core_lineage"])
     assert (rebind["pressure_snapshot_unchanged"], rebind["scope_unchanged"], rebind["new_calibration"], rebind["new_authority"]) == (True, True, False, False)
     assert rebind["successor_reader_declared_by_this_authority"] is False and "OFF BY DEFAULT" in rebind["successor_physiology"]
     assert "GI_BLOOD_RESUSCITATION_LOW_END_RESPONSE" in rebind["monitored_limitation"]
@@ -88,11 +102,11 @@ def test_version_three_is_version_twos_scope_on_the_successor_core_and_nothing_m
     assert kept <= set(v3["not_granted"])
     assert {"norepinephrine", "any vasopressor or other vascular-tone intervention", "the Amendment 3 vasoconstrictor reader", "source control",
             "consciousness authority", "terminal semantics", "resident deployment", "clinical validation"} <= set(v3["not_granted"])
-    assert grants.summary(grants.GRANT_V3)["lineage_decision"] == "LINEAGE_REBIND_ONLY" and grants.summary(grants.GRANT_V3)["supersedes_grant_id"] == grants.GRANT_ID_V2
+    assert grants.summary(grants.LIVE_GRANT)["lineage_decision"] == "LINEAGE_REBIND_ONLY" and grants.summary(grants.LIVE_GRANT)["supersedes_grant_id"] == grants.GRANT_ID_V3
 
 
 def test_a_rebind_that_claims_more_than_a_rebind_is_refused_by_name():
-    body = _plain(grants.GRANT_V3)
+    body = _plain(grants.LIVE_GRANT)
     for change in ({"new_authority": True}, {"new_calibration": True}, {"scope_unchanged": False}, {"pressure_snapshot_unchanged": False},
                    {"successor_reader_declared_by_this_authority": True}, {"supersedes_grant_id": grants.GRANT_ID}, {"kind": "NEW_GRANT"},
                    {"to_core": A2}, {"from_core": _live()}, {"the_live_core_rebuilds_the_earlier_lineage_exactly": False}):
@@ -111,18 +125,18 @@ def test_a_rebind_that_claims_more_than_a_rebind_is_refused_by_name():
 # -- which grant a run stands under ------------------------------------------------------------------------------------------------------
 
 def test_an_unqualified_run_gets_the_one_live_version_and_a_declaration_gets_only_the_grant_it_names():
-    assert grants.grant_for_snapshot(V2_POINT) is grants.GRANT_V3
+    assert grants.grant_for_snapshot(V2_POINT) is grants.LIVE_GRANT
     assert grants.grant_for_snapshot(V1_POINT) is None                                        # only a superseded version binds the older point
     assert grants.grant_for_snapshot(V2_POINT, grants.GRANT_ID_V2) is grants.GRANT_V2
     assert grants.grant_for_snapshot(V1_POINT, grants.GRANT_ID) is grants.GRANT
-    assert grants.grant_for_snapshot(V2_POINT, grants.GRANT_ID) is grants.GRANT_V3            # a declaration that names ANOTHER snapshot's grant changes nothing
+    assert grants.grant_for_snapshot(V2_POINT, grants.GRANT_ID) is grants.LIVE_GRANT            # a declaration that names ANOTHER snapshot's grant changes nothing
     assert grants.grant_for_snapshot(V1_POINT, grants.GRANT_ID_V2) is None
-    assert grants.grant_for_snapshot(V2_POINT, grants.GRANT_ID_V3) is grants.GRANT_V3         # the live version is not a "reconstruction"
+    assert grants.grant_for_snapshot(V2_POINT, grants.LIVE_GRANT_ID) is grants.LIVE_GRANT         # the live version is not a "reconstruction"
     for junk in ("", "V1", "gi_pressure_committed", grants.GRANT_ID.lower(), 1, object()):
-        assert grants.grant_for_snapshot(V1_POINT, junk) is None and grants.grant_for_snapshot(V2_POINT, junk) is grants.GRANT_V3
+        assert grants.grant_for_snapshot(V1_POINT, junk) is None and grants.grant_for_snapshot(V2_POINT, junk) is grants.LIVE_GRANT
     assert grants.grant_for_snapshot("another_point") is None and grants.grant_for_snapshot(None, grants.GRANT_ID) is None
     assert grants.reconstruction_named({FLAG: grants.GRANT_ID}) == grants.GRANT_ID and grants.reconstruction_named({FLAG: f"  {grants.GRANT_ID_V2} "}) == grants.GRANT_ID_V2
-    for value in ("", "1", "true", grants.GRANT_ID_V3, "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9", grants.GRANT_ID.lower()):
+    for value in ("", "1", "true", grants.LIVE_GRANT_ID, "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9", grants.GRANT_ID.lower()):
         assert grants.reconstruction_named({FLAG: value}) is None, value
     assert grants.reconstruction_named({}) is None and grants.reconstruction_named(None) is None
 
@@ -166,12 +180,12 @@ def test_a_declared_reconstruction_needs_the_live_core_to_rebuild_the_grants_lin
 
 
 def test_the_live_core_offers_only_its_immediate_predecessor_and_only_while_the_lineage_holds(monkeypatch):
-    assert ev.rebuilt_predecessors() == (A2,)
+    assert ev.rebuilt_predecessors() == (A3,)
     monkeypatch.setattr(ev, "core_lineage_verdict", lambda: {"ok": False, "active_core": rs.CORE_LINEAGE[-1].version_id})
     assert ev.rebuilt_predecessors() == ()
     monkeypatch.undo()
-    from clinical_core import amendment_3 as a3
-    monkeypatch.setattr(a3, "amendment_2_digest_now", lambda: "f" * 64)
+    from clinical_core import amendment_4 as a4      # PHASE2_AMENDMENT_4: la etapa viva es quien recalcula a su predecesor
+    monkeypatch.setattr(a4, "amendment_3_digest_now", lambda: "f" * 64)
     assert ev.rebuilt_predecessors() == ()
     monkeypatch.undo()
 
@@ -201,21 +215,32 @@ def test_the_ratified_snapshot_opens_under_version_three_by_ordinary_configurati
     assert decision.granted, decision.to_dict()
     site = ra.open_site(gi_state, environ=env)
     assert site is not None and "historical_reconstruction" not in site.eligibility
-    assert site.grant is grants.GRANT_V3 and site.grant["fingerprint"] == grants.GRANT_FINGERPRINT_V3
+    assert site.grant is grants.LIVE_GRANT and site.grant["fingerprint"] == grants.GRANT_FINGERPRINT_V4
     assert grants.summary(site.grant)["pressure_snapshot_id"] == V2_POINT and grants.summary(site.grant)["core_version"] == rs.CORE_LINEAGE[-1].version_id
 
 
 @pytest.mark.ordinary_configuration
 def test_a_declared_reconstruction_opens_the_older_point_and_says_it_is_not_a_new_session(gi_state):
-    env = _env(V1_POINT, **{FLAG: grants.GRANT_ID})
-    assert ra.historical_reconstruction(env) == grants.GRANT_ID
+    """PHASE2_AMENDMENT_4 (FD-A4-03): la reconstruccion que abre es la de la version 3, ligada al predecesor INMEDIATO
+    del nucleo vivo. Las versiones 1 y 2 estan ligadas a PHASE2_AMENDMENT_2, que el nucleo vivo ya no ofrece: su
+    reconstruccion deja de abrir por configuracion ordinaria. Es una consecuencia declarada, no un fallo, y la razon
+    lo dice con su nombre."""
+    env = _env(V2_POINT, **{FLAG: grants.GRANT_ID_V3})
+    assert ra.historical_reconstruction(env) == grants.GRANT_ID_V3
     decision = ra.gate(gi_state, environ=env, unsupported=())
     assert decision.granted, decision.to_dict()
     site = ra.open_site(gi_state, environ=env)
-    assert site is not None and site.grant is grants.GRANT
+    assert site is not None and site.grant is grants.GRANT_V3
     said = site.eligibility["historical_reconstruction"]
-    assert said["grant_id"] == grants.GRANT_ID and said["superseded_by"] == grants.GRANT_ID_V2 and said["is_a_new_development_session"] is False
-    assert said["live_core"] == _live() and said["rebuilt_core"] == A2 and said["declared_by"] == FLAG
+    assert said["grant_id"] == grants.GRANT_ID_V3 and said["superseded_by"] == grants.GRANT_ID_V4 and said["is_a_new_development_session"] is False
+    assert said["live_core"] == _live() and said["rebuilt_core"] == A3 and said["declared_by"] == FLAG
+    # y la cadena es de un solo paso: lo anterior a ese predecesor ya no se reconstruye
+    for older in (grants.GRANT_ID, grants.GRANT_ID_V2):
+        older_env = _env(V1_POINT if older == grants.GRANT_ID else V2_POINT, **{FLAG: older})
+        refused = ra.gate(gi_state, environ=older_env, unsupported=())
+        assert not refused.granted
+        assert any(grants.RECONSTRUCTION_NOT_POSSIBLE in reason or grants.SUPERSEDED_FOR_NEW_SESSIONS in reason
+                   for reason in refused.reasons), refused.reasons
 
 
 @pytest.mark.ordinary_configuration
@@ -225,7 +250,7 @@ def test_a_declaration_is_never_honoured_from_a_secret_and_a_wrong_one_declares_
     assert ra.historical_reconstruction(env) is None
     assert not ra.gate(gi_state, environ=env, unsupported=()).granted and ra.open_site(gi_state, environ=env) is None
     monkeypatch.undo()
-    for value in (grants.GRANT_ID_V2, grants.GRANT_ID_V3, "1", "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9"):
+    for value in (grants.GRANT_ID_V2, grants.LIVE_GRANT_ID, "1", "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9"):
         wrong = _env(V1_POINT, **{FLAG: value})
         assert not ra.gate(gi_state, environ=wrong, unsupported=()).granted, value
         assert ra.open_site(gi_state, environ=wrong) is None, value

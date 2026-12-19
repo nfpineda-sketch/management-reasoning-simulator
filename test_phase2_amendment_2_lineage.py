@@ -24,6 +24,7 @@ import runtime_shadow_evidence as ev
 from clinical_core import amendment_1 as a1
 from clinical_core import amendment_2 as a2
 from clinical_core import amendment_3 as a3
+from clinical_core import amendment_4 as a4
 
 pytestmark = pytest.mark.real_core_lineage
 ROOT = Path(__file__).resolve().parent
@@ -36,7 +37,7 @@ def _second_amendment_tree():
     """PHASE2_AMENDMENT_3: this file tests what the SECOND amendment left, so it reads the tree as that amendment left it
     (the third stage's insertions reversed, its reader, memory, change and writer hidden). The live tree has its own tests."""
     with pytest.MonkeyPatch.context() as patch:
-        a3.amendment_2_tree(patch)
+        a4.amendment_2_tree(patch)   # PHASE2_AMENDMENT_4: la cadena es una mas larga, y el sucesor vivo es quien la compone
         succession.install(patch)
         yield
 
@@ -78,7 +79,7 @@ def _certified(monkeypatch):
 # El registro de linaje ---------------------------------------------------------------------------------
 
 def test_the_lineage_is_immutable_and_roots_at_the_historical_closure():
-    assert isinstance(rs.CORE_LINEAGE, tuple) and len(rs.CORE_LINEAGE) == 4
+    assert isinstance(rs.CORE_LINEAGE, tuple) and len(rs.CORE_LINEAGE) == 5   # PHASE2_AMENDMENT_4
     assert dataclasses.is_dataclass(CLOSURE) and CLOSURE.__dataclass_params__.frozen
     with pytest.raises(dataclasses.FrozenInstanceError):
         AMENDMENT.digest = "0" * 64

@@ -357,7 +357,9 @@ def _configuration_holds(claim: Mapping, live: Mapping[str, str]) -> bool:
     comparison the site is fed by. Without the shadow the site is never shown a turn of the clock route, so a configuration that lost it can no longer judge anything."""
     import runtime_ne_grant as ne_grant
     import runtime_tone_snapshot as tone_snapshot
-    wanted_tone = tone_snapshot.SNAPSHOT_ID if claim.get("grant_id") == ne_grant.GRANT_ID else ""       # P3-489: the tone selector is part of what the claim describes
+    # P3-489: the tone selector is part of what the claim describes. FD-A4-03: any REGISTERED norepinephrine version, so a claim written under version 1 still reads as
+    # a norepinephrine claim when the live version is its lineage rebind. Which version may OPEN a session is a different question, and the grant answers it.
+    wanted_tone = tone_snapshot.SNAPSHOT_ID if ne_grant.registered_grant(claim.get("grant_id")) is not None else ""
     return (_asked(live) and str(live.get(ra.SNAPSHOT_FLAG, "") or "").strip() == str(claim.get("snapshot_id") or "")
             and tone_snapshot.flag_value(live) == wanted_tone and ra.rs.mode(live) == ra.rs.MODE_SHADOW_COMPARE)
 

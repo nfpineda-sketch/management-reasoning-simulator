@@ -72,6 +72,14 @@ V1_CORE_DIGEST = "a0af7d08fec3aaf93606b5635cad9f26980428a5ab8d8f66afb1317bb4586c
 #: live bytes. Nothing else: a later successor needs its own entry here, by a faculty decision, and no other record's lineage is touched.
 REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_3"
 REBOUND_CORE_DIGEST = "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c"
+#: FD-A4-03, the SECOND re-ligation of this binding: the common core gained a further certified successor,
+#: ``PHASE2_AMENDMENT_4``, whose only physiology is an OPTIONAL patient anchor that no case declares and which is proven
+#: to leave every case byte for byte as it was. The rule does not change: the binding accepts the live core when it IS
+#: the member the record names, or when it is a REGISTERED successor AND the member the record names still recomputes
+#: from the live bytes -- now through the two stages, composed and never copied from a constant. A third successor
+#: needs its own entry here, by a faculty decision, and no record's lineage is touched.
+SECOND_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_4"
+SECOND_REBOUND_CORE_DIGEST = "75cb78087bb78f63285c094bd4148cb6922dcca6d72bf80bd03323912be68c56"
 PRESSURE_POINT = "gi_pressure_committed"
 #: P3-380: the digest of the ONE core profile the ten values of version 1 build on the ratified joint pressure point (its preload scale and arrival position): what a run under the
 #: promoted snapshot must be carrying. The consciousness values are version 1's, unchanged (FD-PROMOTE-03: no consciousness change).
@@ -132,8 +140,9 @@ def live_lineage() -> dict:
     member = rs.CORE_LINEAGE[-1]
     stage = importlib.import_module(member.reversal)                 # the live stage's own definition of its digest, as the lineage gate reads it
     reading = {"version_id": member.version_id, "digest": member.digest, "bytes_digest": stage.amended_core_digest_now(), "certified": bool(ev.core_lineage_ok())}
-    if member.version_id == REBOUND_CORE_VERSION:
-        # FD-TONE-11: the member the snapshot's record names, RECOMPUTED from the live bytes by the successor's declared reversal (never copied from a constant)
+    if member.version_id in (REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_VERSION):
+        # FD-TONE-11 and FD-A4-03: the member the snapshot's record names, RECOMPUTED from the live bytes by the successor's own declared reversal -- for the second
+        # successor that means composing its reversal with the third amendment's, which its stage module does itself. Never copied from a constant.
         reading["predecessor"] = {"version_id": V1_CORE_VERSION, "digest_recomputed": stage.amendment_2_digest_now()}
     return reading
 
@@ -146,19 +155,20 @@ def lineage_is_v1(lineage: Any) -> bool:
         named = (lineage.get("version_id"), lineage.get("digest"))
         if named == (V1_CORE_VERSION, V1_CORE_DIGEST):
             return lineage.get("bytes_digest") == V1_CORE_DIGEST
-        if named == (REBOUND_CORE_VERSION, REBOUND_CORE_DIGEST):
-            # FD-TONE-11: the one registered successor, and only while it still rebuilds the member the record names
-            predecessor = lineage.get("predecessor") if isinstance(lineage.get("predecessor"), Mapping) else {}
-            return (lineage.get("bytes_digest") == REBOUND_CORE_DIGEST and predecessor.get("version_id") == V1_CORE_VERSION
-                    and predecessor.get("digest_recomputed") == V1_CORE_DIGEST)
+        for version, digest in ((REBOUND_CORE_VERSION, REBOUND_CORE_DIGEST), (SECOND_REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_DIGEST)):
+            if named == (version, digest):
+                # FD-TONE-11 and FD-A4-03: a REGISTERED successor, and only while it still rebuilds the member the record names
+                predecessor = lineage.get("predecessor") if isinstance(lineage.get("predecessor"), Mapping) else {}
+                return (lineage.get("bytes_digest") == digest and predecessor.get("version_id") == V1_CORE_VERSION
+                        and predecessor.get("digest_recomputed") == V1_CORE_DIGEST)
         return False
     except Exception:
         return False
 
 
 def accepted_lineage_digests() -> tuple:
-    """The digests of the lineage members the snapshot may be used on: the one its record names and the one registered re-ligation (FD-TONE-11)."""
-    return (V1_CORE_DIGEST, REBOUND_CORE_DIGEST)
+    """The digests of the lineage members the snapshot may be used on: the one its record names and the registered re-ligations (FD-TONE-11, FD-A4-03)."""
+    return (V1_CORE_DIGEST, REBOUND_CORE_DIGEST, SECOND_REBOUND_CORE_DIGEST)
 
 
 def identity_of(record: Mapping) -> dict:

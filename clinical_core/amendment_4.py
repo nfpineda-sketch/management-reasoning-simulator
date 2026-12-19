@@ -251,6 +251,22 @@ def amendment_3_digest_now() -> str:
     return a1.core_digest(a3_sources(live_core_sources()))
 
 
+def amendment_2_digest_now() -> str:
+    """The SECOND amendment's digest recomputed from the live tree THROUGH this stage and the third one.
+
+    The dormant pair's snapshot record names the second amendment immutably, so a binding that stands on a later
+    core has to show that the member the record names still rebuilds from the live bytes. One stage can only undo
+    its own insertions, so this asks the third amendment for its own answer while it reads this stage's reversed
+    tree: the chain is composed, never copied from a constant.
+    """
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.amendment_2_digest_now()
+    finally:
+        patcher.restore()
+
+
 def amendment_3_verifies() -> dict:
     return {"digest_recomputes": amendment_3_digest_now() == AMENDMENT_3_DIGEST,
             "reversal_proven": all(proofs().values())}
@@ -343,6 +359,48 @@ def _install_a3_paths(patch) -> None:
                 patch.setattr(module, attribute, _A3Dir(value))
 
 
+def _install_a3_functions(patch) -> None:
+    """The third amendment's own functions reading the THIRD amendment's tree, by text and by path. Everything that
+    stage then does to the second amendment, to the first and to the closure composes on top of this, unchanged.
+
+    This stage needs no widening of that stage's reversal: the three files it changed are three the third amendment
+    also changed, so its reversal already names them, and ``NEW_COMMON`` is empty because this stage adds no common
+    source -- its two files are its own and are excluded from the closure's set.
+    """
+    _widen_a3_view(patch)
+    _install_a3_paths(patch)
+
+
+def historical_closure_verifies() -> dict:
+    """The four things that together mean the historical closure still stands under this stage. It answers, and never
+    raises, with the same keys the runtime's lineage gate reads from every successor."""
+    patcher = x1._Patcher()
+    try:
+        own = proofs()                       # read on the LIVE text, before the third amendment's view is installed
+        _install_a3_functions(patcher)
+        standing = a3.historical_closure_verifies()
+    except Exception:
+        return {"reversal_proven": False, "common_untouched": False, "touched": [], "closure_digest_recomputes": False,
+                "closure_record_states_it": False}
+    finally:
+        patcher.restore()
+    return {"reversal_proven": all(own.values()) and bool(standing["reversal_proven"]),
+            "common_untouched": bool(standing["common_untouched"]),
+            "touched": list(standing["touched"]),
+            "closure_digest_recomputes": bool(standing["closure_digest_recomputes"]),
+            "closure_record_states_it": bool(standing["closure_record_states_it"])}
+
+
+def historical_closure_digest_now() -> str:
+    """The closure digest RECOMPUTED from the live tree through the four reversals."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.historical_closure_digest_now()
+    finally:
+        patcher.restore()
+
+
 def chain(patch) -> None:
     """For the closed packages' test fixtures: the Phase-2 closure's view, read through this stage."""
     _widen_a3_view(patch)
@@ -362,6 +420,19 @@ def amendment_3_tree(patch) -> None:
     digest by its own definition, its listings without this stage's files, and its shape (without this stage's anchor)."""
     _widen_a3_view(patch)
     _install_a3_paths(patch)
+
+
+def amendment_2_tree(patch) -> None:
+    """The tree as the SECOND amendment left it, for that amendment's own tests, read THROUGH this stage: this stage's
+    view of the third amendment's tree first, and then that amendment's own view of the second."""
+    _install_a3_functions(patch)
+    a3.amendment_2_tree(patch)
+
+
+def amendment_1_tree(patch) -> None:
+    """The tree as the FIRST amendment left it, for that amendment's own tests, read THROUGH this stage and the third."""
+    _install_a3_functions(patch)
+    a3.amendment_1_tree(patch)
 
 
 class closure_view:

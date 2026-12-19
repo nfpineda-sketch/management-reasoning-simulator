@@ -470,7 +470,9 @@ def artifact_problems(body: Mapping) -> list:
     problems: list = []
     body = dict(body or {})
     named = dict(body.get("grant") or {})
-    is_ne = named.get("grant_id") == grant_module.GRANT_ID
+    # FD-A4-03: cualquier version REGISTRADA de la concesion -- un artefacto historico escrito bajo la version 1 se sigue
+    # leyendo como lo que es. Que version puede ABRIR una sesion lo decide la concesion, no esta lectura.
+    is_ne = grant_module.registered_grant(named.get("grant_id")) is not None
     block = dict(body.get("norepinephrine_authority") or {})
     if (not is_ne) and block:
         return ["the artifact carries a norepinephrine authority block and does not name the norepinephrine grant"]

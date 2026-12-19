@@ -61,6 +61,17 @@ ORDER_SAFETY_CHECKPOINT_DIGEST = "e5ccba3ca2c1dd5051ce0287cf4c1f1c963b2a2aa3e72c
 EARLIER_GRANT_ID = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V3"
 EARLIER_GRANT_FINGERPRINT = "see runtime_pressure_grant.GRANT_FINGERPRINT_V3 (the earlier grant is neither read nor modified here)"
 
+# -- version 2: a PURE LINEAGE REBIND to PHASE2_AMENDMENT_4 (FD-A4-03) -----------------------------------------------------------------------------------------------------------
+# The common core gained one successor, PHASE2_AMENDMENT_4, whose only physiology is an OPTIONAL patient anchor that no case declares, and which is proven to leave every case
+# byte for byte as it was. Nothing this grant authorizes changes: same snapshots, same cases, same domain, same window, same order contract, same reader, same writer, same
+# policies. Only the certified lineage member the grant names moves, and with it the pressure grant it extends, which was rebound the same way. A grant is never edited, so
+# this is a new version with its own fingerprint; version 1 stays registered, reproducible and unable to open a new session.
+GRANT_ID_V2 = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V2"
+GRANT_VERSION_V2 = 2
+CORE_VERSION_V2 = "PHASE2_AMENDMENT_4"
+CORE_DIGEST_V2 = "75cb78087bb78f63285c094bd4148cb6922dcca6d72bf80bd03323912be68c56"
+EARLIER_GRANT_ID_V2 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V4"
+
 #: What a grant of this kind may never claim, anywhere in its record.
 FORBIDDEN_CLAIMS = ("CLINICALLY_VALIDATED", "CLINICALLY_CALIBRATED", "PRODUCTION_APPROVED", "RESIDENT_APPROVED", "CLINICALLY_APPROVED", "CONSCIOUSNESS_AUTHORITY_GRANTED", "MENTAL_STATUS_AUTHORITY_GRANTED",
                     "TERMINAL_AUTHORITY_GRANTED", "VASOPRESSOR_DOSE_RESPONSE_VALIDATED")
@@ -99,6 +110,9 @@ ORDER_CONTRACT_WRONG = "NOREPINEPHRINE_GRANT_ORDER_CONTRACT_IS_NOT_THE_EXPLICIT_
 WRITER_WRONG = "NOREPINEPHRINE_GRANT_WRITER_IS_NOT_THE_PINNED_ONE"
 READER_WRONG = "NOREPINEPHRINE_GRANT_NAMES_ANOTHER_READER_SUCCESSOR"
 NOT_GRANTED_INCOMPLETE = "NOREPINEPHRINE_GRANT_DOES_NOT_LIST_EVERY_THING_IT_DOES_NOT_GRANT"
+GRANT_VERSION_WRONG = "NOREPINEPHRINE_GRANT_VERSION_IS_NOT_THE_ONE_THIS_ID_DECLARES"
+REBIND_NOT_PURE = "NOREPINEPHRINE_GRANT_REBIND_IS_NOT_A_PURE_LINEAGE_REBIND"
+SUPERSEDED_FOR_NEW_SESSIONS = "NOREPINEPHRINE_GRANT_IS_SUPERSEDED_AND_CANNOT_OPEN_A_NEW_SESSION"
 FINGERPRINT_MISMATCH = "NOREPINEPHRINE_GRANT_FINGERPRINT_DOES_NOT_MATCH_ITS_BODY"
 FINGERPRINT_NOT_PINNED = "NOREPINEPHRINE_GRANT_FINGERPRINT_IS_NOT_THE_PINNED_ONE"
 FORBIDDEN_CLAIM = "NOREPINEPHRINE_GRANT_CARRIES_A_CLAIM_NO_FACULTY_DECISION_GRANTED"
@@ -173,8 +187,49 @@ _BODY = {
 #: Pinned in this file, like the other grants' fingerprints: the body above may not drift without a new version and a new pin.
 GRANT_FINGERPRINT = "d79637c47343b82f0fbb4cb54cc89f5c3027d596d1e4fe086642e50580a45fb7"
 
+#: The second version: the SAME body with the lineage it names moved, and a block that says so in the grant itself.
+_BODY_V2 = {**_BODY, "grant_id": GRANT_ID_V2, "grant_version": GRANT_VERSION_V2,
+            "core_lineage": {"version_id": CORE_VERSION_V2, "digest": CORE_DIGEST_V2},
+            "extends": {"grant_id": EARLIER_GRANT_ID_V2, "pressure_scope_unchanged": True, "mutates_the_earlier_grant": False, "supersedes_the_earlier_grant": False},
+            "lineage_rebind": {"of": GRANT_ID, "kind": "PURE_LINEAGE_REBIND", "from_core": {"version_id": CORE_VERSION, "digest": CORE_DIGEST},
+                               "to_core": {"version_id": CORE_VERSION_V2, "digest": CORE_DIGEST_V2},
+                               "snapshots_unchanged": True, "cases_unchanged": True, "domain_unchanged": True, "window_unchanged": True,
+                               "order_contract_unchanged": True, "reader_unchanged": True, "writer_unchanged": True, "policies_unchanged": True,
+                               "mutates_the_earlier_version": False, "widens_what_is_granted": False,
+                               "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A4-03"},
+            "issued_on": "2026-12-19"}
+GRANT_FINGERPRINT_V2 = "68792eac5657ca75de30318046ff67b6099f170df9f69a218ad744c50f66cf90"
+
 GRANT = _freeze({**_BODY, "fingerprint": fingerprint_of(_BODY)})
-REGISTERED_NE_GRANTS: tuple = (GRANT,)
+GRANT_V2 = _freeze({**_BODY_V2, "fingerprint": fingerprint_of(_BODY_V2)})
+REGISTERED_NE_GRANTS: tuple = (GRANT, GRANT_V2)
+
+#: What each registered version pins, so a version is judged against ITS OWN declarations and not against the newest ones.
+_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
+    GRANT_ID: MappingProxyType({"grant_version": GRANT_VERSION, "core": (CORE_VERSION, CORE_DIGEST), "earlier": EARLIER_GRANT_ID,
+                                "fingerprint": GRANT_FINGERPRINT, "rebinds": None}),
+    GRANT_ID_V2: MappingProxyType({"grant_version": GRANT_VERSION_V2, "core": (CORE_VERSION_V2, CORE_DIGEST_V2), "earlier": EARLIER_GRANT_ID_V2,
+                                   "fingerprint": GRANT_FINGERPRINT_V2, "rebinds": (GRANT_ID, (CORE_VERSION, CORE_DIGEST))}),
+})
+
+#: A registered version is not thereby a version that may OPEN something: version 1 is superseded and answers only a declared historical reconstruction.
+SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
+    GRANT_ID: MappingProxyType({"by": GRANT_ID_V2, "why": "PURE_LINEAGE_REBIND_TO_PHASE2_AMENDMENT_4"}),
+})
+#: The one version an ordinary development run may open.
+LIVE_GRANT_ID = GRANT_ID_V2
+
+
+def live_grant() -> Mapping[str, Any]:
+    """The registered version an ordinary run opens. Read from this module, never from the environment or the caller."""
+    found = registered_grant(LIVE_GRANT_ID)
+    if found is None:
+        raise RuntimeError(f"the live norepinephrine grant {LIVE_GRANT_ID} is not registered")
+    return found
+
+
+def is_superseded(grant_id: Any) -> bool:
+    return grant_id in SUPERSEDED
 
 
 def registered_grant(grant_id: Any, fingerprint: Any = None) -> Mapping[str, Any] | None:
@@ -234,8 +289,9 @@ def grant_problems(grant: Any, *, case_id: str | None = None, environment: str |
                 TONE_SNAPSHOT_FLAG) or tone.get("witness") != "CENTER_REFERENCE" or tone.get("copied_not_recomputed") is not True or (
                 tone_snapshot_id is not None and tone_snapshot_id != tone.get("id")):
             problems.append(TONE_SNAPSHOT_MISMATCH)
+        spec = _SPECS.get(grant.get("grant_id")) or _SPECS[GRANT_ID]   # una versión desconocida se juzga contra la primera: sigue recibiendo todos los demás rechazos por su nombre
         core = dict(grant.get("core_lineage") or {})
-        if (core.get("version_id"), core.get("digest")) != (CORE_VERSION, CORE_DIGEST) or (
+        if (core.get("version_id"), core.get("digest")) != tuple(spec["core"]) or (
                 lineage is not None and (str(lineage.get("version_id")) != core.get("version_id") or str(lineage.get("digest")) != core.get("digest"))):
             problems.append(CORE_MISMATCH)
         if tuple(grant.get("cases") or ()) != CASES or (case_id is not None and case_id not in tuple(grant.get("cases") or ())):
@@ -277,15 +333,30 @@ def grant_problems(grant: Any, *, case_id: str | None = None, environment: str |
         if not set(NOT_GRANTED) <= set(grant.get("not_granted") or ()):
             problems.append(NOT_GRANTED_INCOMPLETE)
         extends = dict(grant.get("extends") or {})
-        if extends.get("mutates_the_earlier_grant") is not False or extends.get("supersedes_the_earlier_grant") is not False or extends.get("grant_id") != EARLIER_GRANT_ID:
+        if extends.get("mutates_the_earlier_grant") is not False or extends.get("supersedes_the_earlier_grant") is not False or extends.get("grant_id") != spec["earlier"]:
             problems.append(EARLIER_GRANT_MUTATED)
+        if grant.get("grant_version") != spec["grant_version"] or isinstance(grant.get("grant_version"), bool):
+            problems.append(GRANT_VERSION_WRONG)
+        if spec["rebinds"] is not None:
+            # Un re-ligado puro de linaje: declara de qué versión viene, de qué miembro a qué miembro, y que no amplía nada.
+            supersedes, from_core = spec["rebinds"]
+            rebind = dict(grant.get("lineage_rebind") or {})
+            if (rebind.get("of") != supersedes or rebind.get("kind") != "PURE_LINEAGE_REBIND"
+                    or (dict(rebind.get("from_core") or {}).get("version_id"), dict(rebind.get("from_core") or {}).get("digest")) != tuple(from_core)
+                    or (dict(rebind.get("to_core") or {}).get("version_id"), dict(rebind.get("to_core") or {}).get("digest")) != tuple(spec["core"])
+                    or rebind.get("widens_what_is_granted") is not False or rebind.get("mutates_the_earlier_version") is not False
+                    or not all(rebind.get(name) is True for name in ("snapshots_unchanged", "cases_unchanged", "domain_unchanged", "window_unchanged",
+                                                                     "order_contract_unchanged", "reader_unchanged", "writer_unchanged", "policies_unchanged"))):
+                problems.append(REBIND_NOT_PURE)
+        elif grant.get("lineage_rebind") is not None:
+            problems.append(REBIND_NOT_PURE)               # la primera versión no re-liga nada: si lo dijera, no sería la primera versión
         if _claims(grant):
             problems.append(FORBIDDEN_CLAIM)
         if not grant.get("decision_reference"):
             problems.append(NO_DECISION)
         if grant.get("fingerprint") != fingerprint_of(grant):
             problems.append(FINGERPRINT_MISMATCH)
-        if grant.get("fingerprint") != GRANT_FINGERPRINT:
+        if grant.get("fingerprint") != spec["fingerprint"]:
             problems.append(FINGERPRINT_NOT_PINNED)
     except Exception as error:
         problems.append(f"{NOT_A_GRANT}: {type(error).__name__}")
@@ -303,13 +374,16 @@ def permits(*, case_id: str | None, environment: str | None, snapshot_id: str | 
     for name, value in (("case_id", case_id), ("environment", environment), ("snapshot_id", snapshot_id), ("tone_snapshot_id", tone_snapshot_id), ("family", family), ("lineage", lineage)):
         if value is None or (isinstance(value, str) and not value.strip()):
             return False, [f"{RUN_DIMENSION_NOT_NAMED}: {name}"]
-    found = grant_problems(GRANT, case_id=case_id, environment=environment, snapshot_id=snapshot_id, tone_snapshot_id=tone_snapshot_id, family=family, lineage=lineage)
+    grant = live_grant()
+    if is_superseded(grant.get("grant_id")):
+        return False, [SUPERSEDED_FOR_NEW_SESSIONS]        # no puede pasar por construcción, y se comprueba igual: una versión viva superada no abre nada
+    found = grant_problems(grant, case_id=case_id, environment=environment, snapshot_id=snapshot_id, tone_snapshot_id=tone_snapshot_id, family=family, lineage=lineage)
     return (not found), found
 
 
 def summary(grant: Mapping | None = None) -> dict:
     """What an artifact says about the grant it ran under: identity and bindings, never the whole body."""
-    grant = GRANT if grant is None else grant
+    grant = live_grant() if grant is None else grant
     return {"grant_id": grant.get("grant_id"), "grant_version": grant.get("grant_version"), "kind": grant.get("kind"), "authority_mode": grant.get("authority_mode"),
             "fingerprint": grant.get("fingerprint"), "domain": list(grant.get("domain") or ()), "excluded_domains": list(grant.get("excluded_domains") or ()), "cases": list(grant.get("cases") or ()),
             "pressure_snapshot_id": dict(grant.get("pressure_snapshot") or {}).get("id"), "pressure_configuration_digest": dict(grant.get("pressure_snapshot") or {}).get("configuration_digest"),
@@ -319,12 +393,16 @@ def summary(grant: Mapping | None = None) -> dict:
 
 
 def _guard_the_grant() -> None:
-    """Refuse to import a grant that has drifted: its body must match the fingerprint pinned in this file, and be a grant ``grant_problems`` accepts."""
-    if fingerprint_of(_BODY) != GRANT_FINGERPRINT:
-        raise RuntimeError(f"the norepinephrine grant body changed (fingerprint {fingerprint_of(_BODY)}): a grant is never edited; issue a new version and pin it")
-    found = grant_problems(GRANT)
-    if found:
-        raise RuntimeError(f"the registered norepinephrine grant is not a valid grant: {found}")
+    """Refuse to import a grant that has drifted: EVERY registered version must match the fingerprint pinned in this file and be a grant ``grant_problems`` accepts."""
+    for body, pinned in ((_BODY, GRANT_FINGERPRINT), (_BODY_V2, GRANT_FINGERPRINT_V2)):
+        if fingerprint_of(body) != pinned:
+            raise RuntimeError(f"a norepinephrine grant body changed (fingerprint {fingerprint_of(body)}): a grant is never edited; issue a new version and pin it")
+    if set(SUPERSEDED) != {grant["grant_id"] for grant in REGISTERED_NE_GRANTS} - {LIVE_GRANT_ID}:
+        raise RuntimeError("every registered norepinephrine version except the live one must be declared superseded")
+    for grant in REGISTERED_NE_GRANTS:
+        found = grant_problems(grant)
+        if found:
+            raise RuntimeError(f"the registered norepinephrine grant {grant.get('grant_id')} is not a valid grant: {found}")
 
 
 _guard_the_grant()

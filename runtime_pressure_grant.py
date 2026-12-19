@@ -230,7 +230,7 @@ GRANT_V3: Mapping[str, Any] = _freeze({**_BODY_V3, "fingerprint": fingerprint_of
 GRANT_ID_V4 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V4"
 GRANT_VERSION_V4 = 4
 CORE_VERSION_V4 = "PHASE2_AMENDMENT_4"
-CORE_DIGEST_V4 = "f5d3c00850f021150d2a2248212ae24c3070139fbf0a260ca80c7a2d467066af"
+CORE_DIGEST_V4 = "75cb78087bb78f63285c094bd4148cb6922dcca6d72bf80bd03323912be68c56"
 _BODY_V4 = {
     **{key: value for key, value in _BODY_V3.items() if key not in ("grant_id", "grant_version", "core_lineage", "lineage_rebind", "decision_reference", "issued_on")},
     "grant_id": GRANT_ID_V4, "grant_version": GRANT_VERSION_V4,
@@ -247,7 +247,7 @@ _BODY_V4 = {
     "issued_on": "2026-12-19",
 }
 #: The pinned fingerprint of the body above (version 4). A grant is never edited: another body is another version.
-GRANT_FINGERPRINT_V4 = "a0ea585f756c31bea280f9976b11acccd6eb83ccce3369cd07d935f3b5d25901"
+GRANT_FINGERPRINT_V4 = "cc94a2f7e07b2c6ec1538399228dc78991bdb16cabf93d54e86c156b8be1a3fb"
 GRANT_V4: Mapping[str, Any] = _freeze({**_BODY_V4, "fingerprint": fingerprint_of(_BODY_V4)})
 
 #: What each registered version pins, by id. Read by ``grant_problems``: a grant is judged against ITS OWN version's pins and by no other version's.
@@ -275,7 +275,7 @@ SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
     GRANT_ID_V2: MappingProxyType({"by": GRANT_ID_V3, "since": "2026-11-17",
                                    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-TONE-11 (the lineage re-ligation: version 3 binds the same scope on the successor core)"}),
     GRANT_ID_V3: MappingProxyType({"by": GRANT_ID_V4, "since": "2026-12-19",
-                                   "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-E4-24 (the lineage re-ligation: version 4 binds the same scope on PHASE2_AMENDMENT_4)"}),
+                                   "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A4-03 and FD-E4-24 (the lineage re-ligation: version 4 binds the same scope on PHASE2_AMENDMENT_4)"}),
 })
 #: The ONE version an unqualified development session runs under.
 LIVE_GRANT_ID = GRANT_ID_V4

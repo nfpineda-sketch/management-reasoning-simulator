@@ -1,8 +1,10 @@
 """PHASE2_AMENDMENT_3: el linaje certificado del nucleo y la compuerta de digesto del runtime, sobre el nucleo VIVO.
 
 (Las pruebas de la compuerta sobre el nucleo vivo vivian en test_phase2_amendment_2_lineage.py; al llegar un tercer
-sucesor pasan aqui, como pasaron de la primera enmienda a la segunda. Aquel archivo conserva lo que es del segundo
-sucesor, leido sobre SU arbol.)
+sucesor pasaron aqui, como pasaron de la primera enmienda a la segunda. Aquel archivo conserva lo que es del segundo
+sucesor, leido sobre SU arbol. PHASE2_AMENDMENT_4: con un cuarto sucesor las pruebas del nucleo VIVO viven ahora en
+test_phase2_amendment_4_lineage.py, y este archivo conserva lo que es del tercero, leido sobre SU arbol por la
+fixture de modulo.)
 
 La compuerta dejo de comparar el arbol vivo con UNA constante. Ahora exige cuatro cosas a la vez:
 
@@ -32,8 +34,7 @@ from clinical_core import amendment_4 as a4
 pytestmark = pytest.mark.real_core_lineage
 ROOT = Path(__file__).resolve().parent
 RECORD = ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_3.json"
-CLOSURE, FIRST, SECOND, AMENDMENT = rs.CORE_LINEAGE[0], rs.CORE_LINEAGE[1], rs.CORE_LINEAGE[2], rs.CORE_LINEAGE[-1]
-
+CLOSURE, FIRST, SECOND, AMENDMENT = rs.CORE_LINEAGE[0], rs.CORE_LINEAGE[1], rs.CORE_LINEAGE[2], rs.CORE_LINEAGE[3]
 
 
 @pytest.fixture(autouse=True, scope="module")
@@ -82,7 +83,7 @@ def _certified(monkeypatch):
 # El registro de linaje ---------------------------------------------------------------------------------
 
 def test_the_lineage_is_immutable_and_roots_at_the_historical_closure():
-    assert isinstance(rs.CORE_LINEAGE, tuple) and len(rs.CORE_LINEAGE) == 4
+    assert isinstance(rs.CORE_LINEAGE, tuple) and len(rs.CORE_LINEAGE) == 5
     assert dataclasses.is_dataclass(CLOSURE) and CLOSURE.__dataclass_params__.frozen
     with pytest.raises(dataclasses.FrozenInstanceError):
         AMENDMENT.digest = "0" * 64
@@ -102,15 +103,18 @@ def test_the_lineage_is_immutable_and_roots_at_the_historical_closure():
 
 def test_the_amended_digest_is_new_and_is_what_the_files_recompute_to():
     assert AMENDMENT.digest not in (CLOSURE.digest, FIRST.digest, SECOND.digest)
-    assert AMENDMENT.digest == ev.phase2_digest_now() == a3.amended_core_digest_now()
+    assert AMENDMENT.digest == a3.amended_core_digest_now()   # el digesto del TERCER sucesor, por SU definicion
     record = _record()
     assert record["amended"]["core_digest"] == AMENDMENT.digest
     assert record["amended"]["changed_sources"] == sorted(a3.REVERSAL) == [
         "clinical_core/decision_pack.py", "clinical_core/derived.py", "clinical_core/integration.py",
         "clinical_core/provenance.py", "clinical_core/state.py"]
     assert record["amended"]["declared_insertions"] == {k: len(v) for k, v in a3.REVERSAL.items()}
-    assert record["amended"]["added_sources"] == sorted(a3.OWN) == [
-        "clinical_core/amendment_3.py", "clinical_core/vascular_support.py"]
+    # PHASE2_AMENDMENT_4: dentro de la vista del cuarto sucesor, ``a3.OWN`` esta ensanchado con los archivos de ESE
+    # sucesor (asi es como esa vista oculta sus archivos de los listados). Lo que esta prueba afirma es lo que el
+    # TERCER sucesor anadio, que es lo que dice su registro.
+    assert record["amended"]["added_sources"] == ["clinical_core/amendment_3.py", "clinical_core/vascular_support.py"]
+    assert set(record["amended"]["added_sources"]) <= set(a3.OWN)
     assert record["amended"]["removed_sources"] == []
     assert record["amended"]["clinical_core_modules"] == len(a3.live_core_sources()) == 146
     assert (record["amendment"], record["parent"]) == (AMENDMENT.version_id, AMENDMENT.parent)
@@ -135,11 +139,7 @@ def test_the_three_earlier_cores_still_recompute_from_the_live_tree():
 
 
 
-
 # El cierre historico, intacto ---------------------------------------------------------------------------
-
-
-
 
 
 
@@ -150,32 +150,13 @@ def test_the_three_earlier_cores_still_recompute_from_the_live_tree():
 
 # La compuerta real, tal como esta el registro -----------------------------------------------------------
 
-def test_the_real_gate_follows_the_recorded_status_and_nothing_else():
-    status = _record()["certification"]["status"]
-    assert status in (rs.CANDIDATE, rs.CERTIFIED)
-    verdict = ev.core_lineage_verdict()
-    assert verdict["active_core"] == "PHASE2_AMENDMENT_3" and verdict["status"] == status
-    assert verdict["historical_closure_verifies"] and verdict["active_core_in_lineage"]
-    assert verdict["active_core_recomputes"]
-    if status == rs.CANDIDATE:
-        assert verdict["ok"] is False and verdict["failed"] == ["active_core_certified"]
-        assert ev.core_lineage_ok() is False
-    else:
-        assert verdict["ok"] is True and verdict["failed"] == []
 
-
-def test_an_artifact_names_the_core_that_produced_it_beside_the_closure_it_roots_at():
-    versions = rs.versions()
-    assert versions["phase2_closure_head"] == rs.PHASE2_CLOSURE_HEAD and versions["phase2_digest"] == rs.PHASE2_DIGEST
-    assert versions["core_version"] == "PHASE2_AMENDMENT_3"
-    assert versions["core_digest"] == ev.phase2_digest_now() == AMENDMENT.digest != rs.PHASE2_DIGEST
 
 
 def test_an_unlisted_core_is_named_as_such_and_naming_it_authorizes_nothing(monkeypatch):
     monkeypatch.setattr(ev, "phase2_digest_now", lambda: "ab" * 32)
     assert rs.active_core() == {"core_version": "NOT_IN_THE_LINEAGE", "core_digest": "ab" * 32}
     assert ev.core_lineage_ok() is False
-
 
 
 
@@ -249,20 +230,6 @@ def test_nc1_a_digest_nobody_certified_is_refused(monkeypatch):
     assert "active_core_in_lineage" in verdict["failed"]
 
 
-def test_nc1b_writing_a_digest_into_the_lineage_does_not_authorize_it(monkeypatch):
-    """Una entrada nueva con el digesto vivo, sin registro que la certifique: miembro, y rechazada."""
-    rogue = rs.CoreVersion("ROGUE_VERSION", "PHASE2_CLOSURE", AMENDMENT.digest,
-                           "docs/revision/NO_SUCH_RECORD.json", reversal="clinical_core.amendment_3")
-    monkeypatch.setattr(rs, "CORE_LINEAGE", (CLOSURE, FIRST, SECOND, rogue))
-    verdict = ev.core_lineage_verdict()
-    assert verdict["active_core_in_lineage"] is True and verdict["status"] == "NO_RECORD"
-    assert verdict["ok"] is False and verdict["failed"] == ["active_core_certified"]
-    # y tampoco si apunta al registro de OTRA version: el registro no esta ligado a esta entrada
-    borrowed = dataclasses.replace(rogue, record=AMENDMENT.record)
-    monkeypatch.setattr(rs, "CORE_LINEAGE", (CLOSURE, FIRST, SECOND, borrowed))
-    assert ev.core_lineage_verdict()["status"] == "RECORD_NOT_BOUND_TO_THE_LINEAGE"
-    assert ev.core_lineage_ok() is False
-
 
 def test_nc2_an_uncertified_successor_is_refused_and_only_its_status_decides(monkeypatch):
     monkeypatch.setattr(ev, "successor_status", lambda entry: rs.CANDIDATE)
@@ -330,14 +297,6 @@ def test_nc3c_an_undeclared_change_to_the_core_breaks_the_reversal():
     assert a3.proved("clinical_core/derived.py", live.replace("_amendment_3.tone_factor(", "2.0 * _amendment_3.tone_factor(")) is False
 
 
-def test_nc4_the_successor_must_recompute_by_its_own_definition_too(monkeypatch):
-    _certified(monkeypatch)
-    assert ev.core_lineage_ok() is True
-    monkeypatch.setattr(a3, "amended_core_digest_now", lambda: "cd" * 32)
-    ev.core_lineage_cache_clear()        # los archivos no cambiaron: la definicion si, y la cache es por archivos
-    verdict = ev.core_lineage_verdict()
-    assert verdict["ok"] is False and verdict["failed"] == ["active_core_recomputes"]
-
 
 def test_nc4b_a_lineage_entry_that_does_not_match_the_files_is_not_the_active_core(monkeypatch):
     _certified(monkeypatch)
@@ -370,26 +329,6 @@ def test_nc2c_one_word_is_not_a_promotion(tmp_path):
         assert ev.successor_status(_record_at(tmp_path, "other.json", certification={"status": status})) == status
 
 
-@pytest.mark.parametrize("shape", [[], "CERTIFIED", 7, None, {"amended": "x"}, {"certification": "CERTIFIED"},
-                                   {"certification": ["CERTIFIED"]}, {"historical_closure": []},
-                                   {"certification": {"status": ["CERTIFIED"]}},
-                                   {"certification": {"status": True}}])
-def test_nc2d_a_record_of_the_wrong_shape_is_a_refusal_and_never_a_raise(tmp_path, monkeypatch, shape):
-    """JSON valido de otra forma: antes lanzaba dentro de la compuerta (revision adversarial). Ahora rechaza."""
-    if isinstance(shape, dict):
-        record = _record()
-        record.update(shape)
-    else:
-        record = shape
-    path = tmp_path / "shape.json"
-    path.write_text(json.dumps(record), encoding="utf-8")
-    entry = dataclasses.replace(AMENDMENT, record=str(path))
-    assert ev.successor_status(entry) in ("NO_RECORD", "RECORD_NOT_BOUND_TO_THE_LINEAGE", "NO_STATUS")
-    monkeypatch.setattr(rs, "CORE_LINEAGE", (CLOSURE, FIRST, SECOND, entry))
-    verdict = ev.core_lineage_verdict()
-    assert verdict["ok"] is False and verdict["failed"] == ["active_core_certified"]
-    assert ev.core_lineage_ok() is False
-
 
 def test_nc2e_the_gate_answers_no_when_the_verdict_cannot_be_computed(monkeypatch):
     def broken():
@@ -398,22 +337,6 @@ def test_nc2e_the_gate_answers_no_when_the_verdict_cannot_be_computed(monkeypatc
     assert ev.core_lineage_ok() is False
     assert ev.core_lineage_reason() == "the common core lineage could not be evaluated"
 
-
-def test_the_refusal_says_what_failed_and_not_that_the_closure_moved(monkeypatch):
-    """Con el sucesor sin certificar el cierre SI recalcula: el motivo no puede decir lo contrario."""
-    monkeypatch.setattr(ev, "successor_status", lambda entry: rs.CANDIDATE)
-    reason = ev.core_lineage_reason()
-    assert "PHASE2_AMENDMENT_3" in reason and "CANDIDATE" in reason and "active_core_certified" in reason
-    assert "does not recompute" not in reason
-    monkeypatch.setattr(ev, "successor_status", lambda entry: rs.CERTIFIED)
-    assert ev.core_lineage_reason() == ""
-    monkeypatch.setitem(a3.CORE_AT_AMENDMENT_2, "clinical_core/derived.py", "0" * 64)
-    ev.core_lineage_cache_clear()
-    assert ev.core_lineage_reason() == "the Phase-2 closure digest does not recompute"
-    monkeypatch.setattr(ev, "phase2_digest_now", lambda: "ab" * 32)
-    assert "not a member of the certified core lineage" in ev.core_lineage_reason()
-    source = (ROOT / "runtime_authority.py").read_text(encoding="utf-8")
-    assert "ev.core_lineage_reason()" in source and '"the Phase-2 closure digest does not recompute"' not in source
 
 
 def test_nc5_an_entry_is_not_the_root_because_it_names_no_parent(monkeypatch):
@@ -500,22 +423,6 @@ def test_nc3e_a_moved_declared_insertion_is_not_the_certified_successor(monkeypa
     monkeypatch.setattr(ev, "phase2_digest_now", lambda: tampered_digest)
     verdict = ev.core_lineage_verdict()
     assert verdict["ok"] is False and verdict["status"] == "NOT_IN_THE_LINEAGE"
-
-
-def test_no_runtime_module_enters_the_closure_view():
-    """La vista es de lectura y para paquetes cerrados: dentro de ella un perfil con fraccion declarada perderia
-    la fraccion al copiarse (limite declarado). Por eso nada fuera de las pruebas la abre: la compuerta usa
-    ``historical_closure_verifies``, que no instala ninguna vista."""
-    for path in sorted(ROOT.glob("*.py")) + sorted((ROOT / "clinical_core").rglob("*.py")):
-        if path.name.startswith("test_") or path.name in ("amendment_1.py", "amendment_2.py", "amendment_3.py", "conftest.py"):
-            continue
-        text = path.read_text(encoding="utf-8")
-        assert "closure_view" not in text and "amendment_1 as" not in text and "import amendment_1" not in text, path.name
-    from clinical_core import closure_guard as cg, derived as dv
-    before = (cg._live, dv.PARAMETERS, dv.CoreProfile.__dataclass_fields__, dv.CoreProfile.__repr__)
-    ev.core_lineage_cache_clear()
-    a3.historical_closure_verifies(), a3.non_regression(), ev.core_lineage_verdict(), rs.active_core()
-    assert (cg._live, dv.PARAMETERS, dv.CoreProfile.__dataclass_fields__, dv.CoreProfile.__repr__) == before
 
 
 

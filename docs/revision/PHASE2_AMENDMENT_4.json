@@ -10,7 +10,7 @@
    "clinical_core/state.py"
   ],
   "clinical_core_modules": 148,
-  "core_digest": "f5d3c00850f021150d2a2248212ae24c3070139fbf0a260ca80c7a2d467066af",
+  "core_digest": "75cb78087bb78f63285c094bd4148cb6922dcca6d72bf80bd03323912be68c56",
   "declared_insertions": {
    "clinical_core/decision_pack.py": 2,
    "clinical_core/derived.py": 6,
@@ -23,15 +23,43 @@
  "authorized": "2026-12-19 (faculty decision FD-E4-24: D1 approved FOR DEVELOPMENT, with the explicit condition that the chronotropic mechanism be reopened through a controlled, versioned amendment and that the heart rate NOT be tuned in isolation to reproduce the legacy engine)",
  "branch": "phase-2-amendment-4-chronotropic-reserve",
  "certification": {
+  "focused_evidence_so_far": {
+   "date": "2026-12-19",
+   "errors": 0,
+   "failures": 0,
+   "files": 11,
+   "manifest": "402 expected, 402 seen, 0 missing, 0 duplicated",
+   "preview": "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_4 with the explicit pytest plugin",
+   "skipped": 1,
+   "tests": 402,
+   "what_it_is_not": "This is the focused evidence of the eleven files the rebind touches, NOT the full suite. It does not certify anything."
+  },
   "note": "NOT CERTIFIED. The full suite over an immutable candidate and the active regressions are still to be run, and until they are written here with their figures this member is not one the runtime may stand on: the lineage gate refuses an uncertified successor, which is why the grant tests that pin a certified live core fail on this branch ON PURPOSE.",
   "status": "CANDIDATE",
   "what_certifying_will_require": [
    "the full suite on an immutable candidate, with tests > 0, failures 0, errors 0",
    "the active regressions, with passed > 0 and failed 0",
    "the candidate head, forty hexadecimal characters",
-   "certified_core_digest equal to this record's core_digest"
+   "certified_core_digest equal to this record's core_digest",
+   "the open declared limit EARLIER_TREE_VIEWS_DO_NOT_COMPOSE_FOR_THE_FREEZE_DIGESTS closed or accepted by a faculty decision"
   ]
  },
+ "declared_limits": [
+  {
+   "name": "EARLIER_TREE_VIEWS_DO_NOT_COMPOSE_FOR_THE_FREEZE_DIGESTS",
+   "state": "OPEN, and a condition for certifying this amendment",
+   "what": "Under the view of the FIRST amendment's tree composed through TWO stages, none of the five closure freeze digests recomputes.",
+   "what_still_holds": "Under the CLOSURE view, which does compose, the closure's own values recompute, and that is the view the lineage gate uses (test_every_closure_freeze_digest_recomputes_under_the_closure_view). The recorded values stay in the first amendment's record, byte for byte; nothing was rewritten.",
+   "why": "They are computed over the package LISTING, and the path wrappers of two stages do not compose: this stage's wrapper is not a Path, so the earlier stage's installer skips it and the listing ends up filtered by only one of the two."
+  },
+  {
+   "name": "THE_RECONSTRUCTION_CHAIN_IS_ONE_STEP_DEEP",
+   "state": "DECLARED, a consequence of the amendment and not a defect",
+   "what": "A declared historical reconstruction of pressure grant version 1 or 2 -- both bound to PHASE2_AMENDMENT_2 -- no longer opens anything by ordinary configuration.",
+   "what_still_holds": "The refusal says so by name (THE_LIVE_CORE_DOES_NOT_REBUILD_THE_LINEAGE_THE_SUPERSEDED_GRANT_NAMES), the reconstruction of version 3 does open, and nothing falls back silently.",
+   "why": "The live core offers only its IMMEDIATE predecessor, which is now PHASE2_AMENDMENT_3. Versions 1 and 2 name a member the live core no longer rebuilds for them."
+  }
+ ],
  "historical_closure": {
   "clinical_core_modules": 141,
   "head": "d2cca46626ed5d45a792ec9456d46fb75fe87731",
@@ -61,6 +89,35 @@
   "core_digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
   "reconstructed_from_the_live_files": true,
   "record": "docs/revision/PHASE2_AMENDMENT_3.json"
+ },
+ "rebound_bindings": {
+  "dormant_pair": {
+   "entry": "SECOND_REBOUND_CORE_VERSION",
+   "module": "runtime_authority_pair.py",
+   "note": "the snapshot's record still names PHASE2_AMENDMENT_2, immutably; the binding accepts the live core only while that member still recomputes from the live bytes, now through two composed stages"
+  },
+  "norepinephrine_grant": {
+   "earlier_versions_registered_and_superseded": 1,
+   "kind": "PURE_LINEAGE_REBIND",
+   "module": "runtime_ne_grant.py",
+   "new_version": "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V2",
+   "note": "the body is the same, field for field, except identity, lineage, the pressure grant it extends and the block that declares the rebind"
+  },
+  "pressure_grant": {
+   "earlier_versions_registered_and_superseded": 3,
+   "kind": "PURE_LINEAGE_REBIND",
+   "module": "runtime_pressure_grant.py",
+   "new_version": "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V4"
+  },
+  "runtime_sites": {
+   "module": "runtime_authority.py and runtime_ne_authority.py",
+   "note": "seven hardcoded comparisons against the version-1 grant id became one helper that asks the grant module whether an id is a REGISTERED version, so a historical artifact written under version 1 still reads as what it is"
+  },
+  "tone_snapshot": {
+   "module": "runtime_tone_snapshot.py",
+   "rebound": false,
+   "why_not": "its CORE_VERSION/CORE_DIGEST describe the SEALED record's binding source, not a live-core requirement. Rebinding them would break the match with the record, so they stay."
+  }
  },
  "what_it_adds": {
   "measured_behaviour": "Probed over ceilings 140/150/175/200 without writing anything: the reserve moves the DETERIORATION (untreated rate at two hours from 129.7 to 136.4 /min, and the treated/untreated separation from 21.3 to 27.9) and barely moves the ARRIVAL reading (2.3 /min across the whole range). It is a per-patient axis that is almost separable from the arrival vector.",
