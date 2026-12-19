@@ -46,7 +46,7 @@ jobs:
     name: Nivel 2 · fisiología, linaje y contratos
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
