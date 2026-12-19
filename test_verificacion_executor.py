@@ -204,7 +204,47 @@ def test_e4_un_fragmento_sin_resultado_se_dice_en_vez_de_contarse_como_cero(repo
     _correr(repo, tmp_path / "s0", fragmento=(0, 2))
     (tmp_path / "vacio").mkdir()
     consolidado = V.consolidar([tmp_path / "s0", tmp_path / "vacio"])
-    assert consolidado["ok"] is False and consolidado["problema"] == "UN_FRAGMENTO_NO_DEJO_RESULTADO"
+    assert consolidado["ok"] is False
+    assert "UN_FRAGMENTO_NO_DEJO_RESUMEN" in consolidado["problemas"]
+    assert consolidado["manifiesto"]["faltan"] > 0
+
+
+# -- F. consolidar aunque un fragmento falle o expire --------------------------------------------------------------
+def test_f1_un_fragmento_que_murio_a_medias_aporta_lo_que_alcanzo_a_dejar(repo, tmp_path):
+    """Lo que pidió el encargo: consolidar aunque una partición falle, sin declararla exitosa."""
+    _correr(repo, tmp_path / "s0", fragmento=(0, 2))
+    roto = tmp_path / "s1"
+    _correr(repo, roto, fragmento=(1, 2))
+    (roto / "informe.json").unlink()       # como si el trabajo hubiera muerto antes de resumir
+    (roto / "vistas.json").unlink()
+    consolidado = V.consolidar([tmp_path / "s0", roto], esperados=2)
+    assert consolidado["ok"] is False
+    assert "UN_FRAGMENTO_NO_DEJO_RESUMEN" in consolidado["problemas"]
+    # pero sus pruebas SÍ se cuentan, reconstruidas de los XML que dejó
+    assert consolidado["manifiesto"]["faltan"] == 0 and consolidado["cifras"]["pruebas"] == 5
+
+
+def test_f2_falta_un_fragmento_entero_y_se_dice(repo, tmp_path):
+    _correr(repo, tmp_path / "s0", fragmento=(0, 2))
+    consolidado = V.consolidar([tmp_path / "s0"], esperados=2)
+    assert consolidado["ok"] is False and "FALTAN_FRAGMENTOS" in consolidado["problemas"]
+
+
+def test_f3_un_fragmento_repartido_contra_otro_total_no_pasa(repo, tmp_path):
+    _correr(repo, tmp_path / "s0", fragmento=(0, 2))
+    _correr(repo, tmp_path / "s1", fragmento=(1, 3))
+    consolidado = V.consolidar([tmp_path / "s0", tmp_path / "s1"], esperados=2)
+    assert consolidado["ok"] is False and "UN_FRAGMENTO_SE_REPARTIO_CONTRA_OTRO_TOTAL" in consolidado["problemas"]
+
+
+def test_f4_una_prueba_fallida_en_un_fragmento_no_se_consolida_como_verde(repo, tmp_path):
+    (repo / "test_uno.py").write_text("def test_a():\n    assert False\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "rojo"], cwd=repo, check=True)
+    informes = [_correr(repo, tmp_path / f"s{i}", fragmento=(i, 2)) for i in range(2)]
+    consolidado = V.consolidar([tmp_path / "s0", tmp_path / "s1"], esperados=2)
+    assert consolidado["cifras"]["fallas"] == 1 and consolidado["ok"] is False
+    assert consolidado["manifiesto"]["faltan"] == 0, "una prueba que falla se ejecutó: no falta"
 
 
 def test_e5_una_corrida_no_ensucia_el_arbol_que_verifica(repo, tmp_path):
@@ -215,3 +255,52 @@ def test_e5_una_corrida_no_ensucia_el_arbol_que_verifica(repo, tmp_path):
     assert despues == antes, despues
     assert informe["candidato_inmutable"] is True
     assert json.loads((tmp_path / "s" / "tiempos_medidos.json").read_text())["segundos"].keys() >= {"test_uno.py"}
+
+
+# -- G. la revisión de privacidad de los artefactos ----------------------------------------------------------------
+R = _cargar.__globals__["importlib"].util  # noqa: F401  (se carga igual que el ejecutor, por ruta)
+
+
+def _cargar_revisor():
+    ruta = Path(__file__).resolve().parent / ".claude" / "skills" / "verificar-y-entregar" / "scripts" / "revisar_salida.py"
+    spec = importlib.util.spec_from_file_location("revisar_salida_bajo_prueba", ruta)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+RV = _cargar_revisor()
+
+SIEMBRAS = {
+    "clave privada PEM": "-----BEGIN RSA PRIVATE KEY-----\nMIIE...\n",
+    "token de GitHub": "fallo al clonar con ghp_abcdefghijklmnopqrstuvwxyz0123456789\n",
+    "clave de AWS": "env AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n",
+    "clave de OpenAI": "openai key sk-abcdefghijklmnopqrstuvwxyz012345\n",
+    "asignación de secreto con valor": 'config: {"password": "r3sidente-prueba"}\n',
+    "variable del proyecto con valor": "MRS_BATCH_STAFF_PASSWORD=algo-que-no-debe-estar\n",
+    "dirección de correo": "autor: alguien@ejemplo.cl\n",
+}
+
+
+@pytest.mark.parametrize("etiqueta", sorted(SIEMBRAS))
+def test_g1_el_revisor_encuentra_cada_cosa_que_dice_buscar(tmp_path, etiqueta):
+    (tmp_path / "particion-0.log").write_text(SIEMBRAS[etiqueta], encoding="utf-8")
+    hallazgos = RV.revisar(tmp_path)
+    assert etiqueta in {que for _donde, que, _muestra in hallazgos}, hallazgos
+    assert RV.main([str(tmp_path)]) == 1
+
+
+def test_g2_lo_que_el_ejecutor_deja_a_proposito_no_es_un_hallazgo(tmp_path):
+    """La cabecera guarda NOMBRES de variables, y el repositorio publica un correo de atribución."""
+    (tmp_path / "cabecera.json").write_text(json.dumps(
+        {"entorno": {"variables": ["MRS_BATCH_STAFF_PASSWORD", "MRS_BATCH_STAFF_USER"]},
+         "candidato": {"rama": "clinical-encounter-v0.13"}}, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "particion-0.log").write_text(
+        "Co-Authored-By: Claude <noreply@anthropic.com>\ntest_password_is_never_logged PASSED\n", encoding="utf-8")
+    assert RV.revisar(tmp_path) == []
+    assert RV.main([str(tmp_path)]) == 0
+
+
+def test_g3_una_corrida_real_pasa_la_revision(repo, tmp_path):
+    _correr(repo, tmp_path / "s")
+    assert RV.revisar(tmp_path / "s") == []

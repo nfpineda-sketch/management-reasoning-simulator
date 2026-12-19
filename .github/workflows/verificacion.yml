@@ -1,13 +1,17 @@
 # Verificación escalonada del simulador. La política está en docs/POLITICA_VERIFICACION_ESCALONADA.md.
 #
-# Dos trabajos, a propósito distintos:
+# Dos modos, a propósito distintos:
 #   · nivel 2 en cada push a las ramas de desarrollo: fisiología, linaje, concesiones, aislamiento y registros;
 #   · nivel 3 SÓLO a mano (workflow_dispatch), con el SHA del candidato como entrada: la certificación integral
 #     repartida en fragmentos paralelos sobre EL MISMO candidato inmutable, y conciliada al final contra el
 #     manifiesto completo.
 #
-# El nivel 3 no se dispara solo: consume minutos y debe correr sobre un candidato que alguien declaró estable.
-# Ninguna prueba llama a proveedores de IA ni lee datos de residentes; no se definen secretos aquí.
+# Recursos: sólo ejecutores estándar `ubuntu-latest`, gratuitos en este repositorio público. No se usan
+# ejecutores grandes, ni propios, ni servicios de pago. El número de fragmentos se valida y se limita.
+#
+# Privacidad: el flujo no define secretos y ninguna prueba llama a proveedores de IA ni lee datos de
+# residentes. Antes de publicar cualquier artefacto, `revisar_salida.py` comprueba que no haya credenciales
+# ni datos personales en los resultados, y falla el paso si los hay.
 name: Verificación
 
 on:
@@ -18,10 +22,10 @@ on:
   workflow_dispatch:
     inputs:
       candidato:
-        description: SHA completo del candidato a certificar (no una rama)
+        description: SHA completo (40 caracteres) del candidato a certificar, no una rama
         required: true
       fragmentos:
-        description: En cuántos fragmentos paralelos repartir la certificación
+        description: En cuántos fragmentos paralelos repartir la certificación (1 a 10)
         required: false
         default: "4"
 
@@ -29,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: verificacion-${{ github.workflow }}-${{ github.ref }}-${{ inputs.candidato || github.sha }}
+  group: verificacion-${{ github.workflow }}-${{ inputs.candidato || github.ref }}
   cancel-in-progress: false
 
 env:
@@ -37,11 +41,12 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
 
 jobs:
+  # --------------------------------------------------------------------------------------------------------
   nivel2:
     name: Nivel 2 · fisiología, linaje y contratos
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,12 +56,14 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Instalar dependencias
-        run: |
-          python -m pip install -r requirements-dev.txt
+        run: python -m pip install -r requirements-dev.txt
       - name: Nivel 2
         run: |
           python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel2 \
             --salida "${RUNNER_TEMP}/nivel2" --particiones 4 --timeout 1800
+      - name: Revisar que los resultados no expongan credenciales ni datos personales
+        if: always()
+        run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel2"
       - name: Guardar resultados
         if: always()
         uses: actions/upload-artifact@v4
@@ -65,52 +72,90 @@ jobs:
           path: ${{ runner.temp }}/nivel2
           retention-days: 14
 
-  nivel3:
-    name: Nivel 3 · fragmento ${{ matrix.fragmento }}
+  # --------------------------------------------------------------------------------------------------------
+  plan:
+    name: Nivel 3 · plan de fragmentos
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 5
+    outputs:
+      matriz: ${{ steps.calcular.outputs.matriz }}
+      cuantos: ${{ steps.calcular.outputs.cuantos }}
+    steps:
+      - name: Validar la entrada y derivar la matriz
+        id: calcular
+        env:
+          FRAGMENTOS: ${{ inputs.fragmentos }}
+          CANDIDATO: ${{ inputs.candidato }}
+        run: |
+          set -euo pipefail
+          case "$CANDIDATO" in
+            [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) : ;;
+            *) echo "El candidato debe ser un SHA completo de 40 caracteres hexadecimales, no una rama."; exit 1 ;;
+          esac
+          case "$FRAGMENTOS" in ''|*[!0-9]*) echo "fragmentos debe ser un entero."; exit 1 ;; esac
+          if [ "$FRAGMENTOS" -lt 1 ] || [ "$FRAGMENTOS" -gt 10 ]; then
+            echo "fragmentos va de 1 a 10: más no cabe en los ejecutores estándar gratuitos."; exit 1
+          fi
+          echo "cuantos=$FRAGMENTOS" >> "$GITHUB_OUTPUT"
+          echo "matriz=[$(seq 0 $((FRAGMENTOS - 1)) | paste -sd, -)]" >> "$GITHUB_OUTPUT"
+          echo "La matriz tendrá $FRAGMENTOS fragmento(s): [$(seq 0 $((FRAGMENTOS - 1)) | paste -sd, -)]"
+
+  # --------------------------------------------------------------------------------------------------------
+  nivel3:
+    name: Nivel 3 · fragmento ${{ matrix.fragmento }} de ${{ needs.plan.outputs.cuantos }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
-        fragmento: [0, 1, 2, 3]
+        fragmento: ${{ fromJSON(needs.plan.outputs.matriz) }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.candidato }}
           fetch-depth: 0
-      - name: Comprobar que el candidato es el pedido
+      - name: Comprobar que el árbol es el candidato pedido y está limpio
         run: |
-          test "$(git rev-parse HEAD)" = "${{ inputs.candidato }}" \
-            || { echo "El árbol no es el candidato pedido"; exit 1; }
-          test -z "$(git status --porcelain)" || { echo "El árbol no está limpio"; exit 1; }
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ inputs.candidato }}" || { echo "El árbol no es el candidato."; exit 1; }
+          test -z "$(git status --porcelain)" || { echo "El árbol no está limpio."; exit 1; }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
       - name: Instalar dependencias
-        run: |
-          python -m pip install -r requirements-dev.txt
-      - name: Certificación, fragmento ${{ matrix.fragmento }} de ${{ inputs.fragmentos }}
+        run: python -m pip install -r requirements-dev.txt
+      - name: Certificar el fragmento
+        # El tiempo de espera es POR ARCHIVO y queda holgadamente por debajo del del trabajo, para que el
+        # ejecutor alcance a escribir su informe aunque un archivo se cuelgue.
         run: |
           python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel3 \
             --salida "${RUNNER_TEMP}/nivel3" \
-            --fragmento "${{ matrix.fragmento }}/${{ inputs.fragmentos }}" \
-            --particiones 4 --timeout 3600
-      - name: Guardar el fragmento
+            --fragmento "${{ matrix.fragmento }}/${{ needs.plan.outputs.cuantos }}" \
+            --particiones 4 --timeout 2400
+      - name: Revisar que los resultados no expongan credenciales ni datos personales
+        if: always()
+        run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel3"
+      - name: Guardar el fragmento, haya terminado o no
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: nivel3-${{ inputs.candidato }}-fragmento-${{ matrix.fragmento }}
           path: ${{ runner.temp }}/nivel3
           retention-days: 90
+          if-no-files-found: warn
 
+  # --------------------------------------------------------------------------------------------------------
   consolidar:
     name: Nivel 3 · conciliación contra el manifiesto completo
-    if: github.event_name == 'workflow_dispatch'
-    needs: nivel3
+    # Corre SIEMPRE que haya habido plan, aunque un fragmento falle, expire o se cancele: de un fragmento sin
+    # resumen se leen los XML que alcanzó a dejar, y lo que no se ejecutó aparece como pruebas faltantes.
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && needs.plan.result == 'success' }}
+    needs: [plan, nivel3]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,23 +163,39 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Recoger los fragmentos
+      - name: Recoger los fragmentos que haya
+        id: recoger
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           pattern: nivel3-${{ inputs.candidato }}-fragmento-*
           path: fragmentos
       - name: Conciliar
+        id: conciliar
         run: |
+          set -o pipefail
           python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py consolidar \
-            fragmentos/* --salida "${RUNNER_TEMP}/consolidado"
+            fragmentos/* --fragmentos-esperados "${{ needs.plan.outputs.cuantos }}" \
+            --salida "${RUNNER_TEMP}/consolidado" | tail -40
       - name: Informe final
         if: always()
         run: |
-          echo '## Certificación de `${{ inputs.candidato }}`' >> "$GITHUB_STEP_SUMMARY"
-          echo '```json' >> "$GITHUB_STEP_SUMMARY"
-          python3 -c "import json,os,sys; d=json.load(open(os.environ['RUNNER_TEMP']+'/consolidado/consolidado.json')); d.pop('entorno',None); json.dump(d,sys.stdout,indent=1,ensure_ascii=False)" >> "$GITHUB_STEP_SUMMARY" || echo 'sin consolidado' >> "$GITHUB_STEP_SUMMARY"
-          echo '' >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Certificación de \`${{ inputs.candidato }}\`"
+            echo ""
+            echo "Fragmentos pedidos: ${{ needs.plan.outputs.cuantos }} · resultado de la matriz: ${{ needs.nivel3.result }}"
+            echo ""
+            echo '```json'
+            python3 - <<'PY' || echo 'sin consolidado: ningún fragmento dejó resultado'
+          import json, os
+          ruta = os.environ["RUNNER_TEMP"] + "/consolidado/consolidado.json"
+          d = json.load(open(ruta))
+          d.pop("entorno", None)
+          d["fragmentos"] = [{k: v for k, v in f.items() if k != "ruta"} for f in d.get("fragmentos", [])]
+          print(json.dumps(d, indent=1, ensure_ascii=False))
+          PY
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Guardar el consolidado
         if: always()
         uses: actions/upload-artifact@v4
@@ -142,3 +203,11 @@ jobs:
           name: nivel3-${{ inputs.candidato }}-consolidado
           path: ${{ runner.temp }}/consolidado
           retention-days: 365
+          if-no-files-found: warn
+      - name: Una certificación incompleta no es una certificación
+        if: always()
+        run: |
+          test "${{ steps.conciliar.outcome }}" = "success" \
+            || { echo "La conciliación no pasó: la certificación NO está completa."; exit 1; }
+          test "${{ needs.nivel3.result }}" = "success" \
+            || { echo "Un fragmento no terminó bien: la certificación NO está completa."; exit 1; }

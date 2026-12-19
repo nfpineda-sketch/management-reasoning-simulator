@@ -320,57 +320,103 @@ def _guardar_tiempos(resultados: list, destino: Path) -> None:
     destino.write_text(json.dumps(actual, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
-def consolidar(salidas: list) -> dict:
+def _pieza(ruta: Path) -> dict:
+    """Un fragmento, completo o no. Un fragmento que murió no se descarta: se lee lo que alcanzó a dejar."""
+    ruta = Path(ruta)
+    pieza = {"ruta": str(ruta), "informe": None, "vistas": None, "completo": None, "faltas": []}
+    for clave, nombre in (("informe", "informe.json"), ("vistas", "vistas.json"), ("completo", "manifiesto_completo.json")):
+        try:
+            pieza[clave] = json.loads((ruta / nombre).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pieza["faltas"].append(nombre)
+    if pieza["vistas"] is None:
+        # El fragmento no llegó a escribir su resumen: se reconstruye de los XML que sí dejó.
+        vistas, cifras = [], {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0}
+        for xml in sorted((ruta / "xml").glob("*.xml")):
+            contado = _contar(xml, xml.stem + ".py")
+            vistas += contado["ids"]
+            for k in cifras:
+                cifras[k] += contado[k]
+        pieza["vistas"] = sorted(set(vistas))
+        pieza["cifras_reconstruidas"] = cifras
+    return pieza
+
+
+def consolidar(salidas: list, esperados: int | None = None) -> dict:
     """Varios fragmentos de UN candidato, conciliados contra el manifiesto completo.
 
-    Cada fragmento trae su cabecera, su manifiesto completo y las pruebas que vio. Aquí se comprueba que todos
-    pertenecen al mismo candidato, manifiesto, entorno y patrón, y que la **unión** de lo visto es exactamente
-    el manifiesto completo. Un fragmento que no llegó no se puede disimular: sus pruebas aparecen como faltantes.
+    Consolida **aunque un fragmento haya fallado o expirado**: de un fragmento sin resumen se leen los XML que
+    alcanzó a dejar, y lo que no se ejecutó aparece como **pruebas faltantes**. Nunca declara verde una
+    certificación incompleta: basta una prueba que falte, sobre o se repita, o un fragmento sin resultado, para
+    que `ok` sea falso.
     """
-    piezas = []
-    for ruta in salidas:
-        ruta = Path(ruta)
-        try:
-            piezas.append({"ruta": str(ruta), "informe": json.loads((ruta / "informe.json").read_text(encoding="utf-8")),
-                           "vistas": json.loads((ruta / "vistas.json").read_text(encoding="utf-8")),
-                           "completo": json.loads((ruta / "manifiesto_completo.json").read_text(encoding="utf-8"))})
-        except (OSError, ValueError) as error:
-            return {"ok": False, "problema": "UN_FRAGMENTO_NO_DEJO_RESULTADO", "detalle": f"{ruta}: {error}"}
+    piezas = [_pieza(ruta) for ruta in salidas]
     if not piezas:
         return {"ok": False, "problema": "NO_HAY_FRAGMENTOS_QUE_CONSOLIDAR"}
-    primero = piezas[0]["informe"]["cabecera"]
-    for pieza in piezas[1:]:
-        otra = pieza["informe"]["cabecera"]
-        for clave in ("candidato", "entorno"):
-            if otra[clave] != primero[clave]:
-                return {"ok": False, "problema": "LOS_FRAGMENTOS_NO_SON_DEL_MISMO_CANDIDATO_O_ENTORNO",
-                        "detalle": {"clave": clave, "fragmentos": [piezas[0]["ruta"], pieza["ruta"]]}}
-        if otra["configuracion"]["patron"] != primero["configuracion"]["patron"]:
-            return {"ok": False, "problema": "LOS_FRAGMENTOS_NO_CUBREN_EL_MISMO_PATRON"}
-    digestos = {pieza["completo"]["digesto"] for pieza in piezas}
+    problemas = []
+    completos = [p for p in piezas if p["completo"]]
+    if not completos:
+        return {"ok": False, "problema": "NINGUN_FRAGMENTO_TRAE_EL_MANIFIESTO_COMPLETO",
+                "fragmentos": [{"ruta": p["ruta"], "faltas": p["faltas"]} for p in piezas]}
+    digestos = {p["completo"]["digesto"] for p in completos}
     if len(digestos) != 1:
         return {"ok": False, "problema": "LOS_FRAGMENTOS_VIERON_MANIFIESTOS_DISTINTOS", "detalle": sorted(digestos)}
-    esperadas = set(piezas[0]["completo"]["ids"])
+
+    con_informe = [p for p in piezas if p["informe"]]
+    cabeceras = [p["informe"]["cabecera"] for p in con_informe]
+    if cabeceras:
+        primera = cabeceras[0]
+        for otra in cabeceras[1:]:
+            for clave in ("candidato", "entorno"):
+                if otra[clave] != primera[clave]:
+                    return {"ok": False, "problema": "LOS_FRAGMENTOS_NO_SON_DEL_MISMO_CANDIDATO_O_ENTORNO",
+                            "detalle": clave}
+            if otra["configuracion"]["patron"] != primera["configuracion"]["patron"]:
+                return {"ok": False, "problema": "LOS_FRAGMENTOS_NO_CUBREN_EL_MISMO_PATRON"}
+    else:
+        primera = {"candidato": None, "entorno": None}
+
+    indices = sorted(p["informe"]["cabecera"]["configuracion"]["fragmento"][0] for p in con_informe
+                     if (p["informe"]["cabecera"]["configuracion"] or {}).get("fragmento"))
+    if esperados is not None:
+        declarados = {tuple(p["informe"]["cabecera"]["configuracion"]["fragmento"]) for p in con_informe
+                      if (p["informe"]["cabecera"]["configuracion"] or {}).get("fragmento")}
+        if any(cuantos != esperados for _i, cuantos in declarados):
+            problemas.append("UN_FRAGMENTO_SE_REPARTIO_CONTRA_OTRO_TOTAL")
+        if sorted(i for i, _c in declarados) != list(range(esperados)):
+            problemas.append("FALTAN_FRAGMENTOS")
+    sin_resultado = [p["ruta"] for p in piezas if p["informe"] is None]
+    if sin_resultado:
+        problemas.append("UN_FRAGMENTO_NO_DEJO_RESUMEN")
+
+    esperadas = set(completos[0]["completo"]["ids"])
     vistas: dict = {}
     for pieza in piezas:
         for item in pieza["vistas"]:
             vistas[item] = vistas.get(item, 0) + 1
     faltan, duplicadas = sorted(esperadas - set(vistas)), sorted(k for k, n in vistas.items() if n > 1)
     inesperadas = sorted(set(vistas) - esperadas)
-    cifras = {k: sum(int(pieza["informe"]["cifras"][k]) for pieza in piezas)
-              for k in ("pruebas", "fallas", "errores", "omitidas")}
-    fragmentos = [{"ruta": pieza["ruta"], "fragmento": pieza["informe"]["cabecera"]["configuracion"]["fragmento"],
-                   "segundos": pieza["informe"]["segundos"], "ok": pieza["informe"]["ok"],
-                   "inmutable": pieza["informe"]["candidato_inmutable"]} for pieza in piezas]
-    informe = {"nivel": "consolidar", "candidato": primero["candidato"], "entorno": primero["entorno"],
-               "manifiesto_completo": piezas[0]["completo"]["digesto"], "fragmentos": fragmentos,
-               "segundos_del_mas_lento": max(p["informe"]["segundos"] for p in piezas), "cifras": cifras,
+    cifras = {k: 0 for k in ("pruebas", "fallas", "errores", "omitidas")}
+    for pieza in piezas:
+        origen = pieza["informe"]["cifras"] if pieza["informe"] else pieza.get("cifras_reconstruidas", {})
+        for k in cifras:
+            cifras[k] += int(origen.get(k, 0))
+    fragmentos = [{"ruta": p["ruta"], "faltas": p["faltas"],
+                   "fragmento": (p["informe"]["cabecera"]["configuracion"].get("fragmento") if p["informe"] else None),
+                   "segundos": (p["informe"]["segundos"] if p["informe"] else None),
+                   "ok": (p["informe"]["ok"] if p["informe"] else False),
+                   "inmutable": (p["informe"]["candidato_inmutable"] if p["informe"] else None),
+                   "sin_terminar": (p["informe"]["archivos_sin_terminar"] if p["informe"] else None)} for p in piezas]
+    informe = {"nivel": "consolidar", "candidato": primera["candidato"], "entorno": primera["entorno"],
+               "manifiesto_completo": completos[0]["completo"]["digesto"], "fragmentos_esperados": esperados,
+               "fragmentos_con_resumen": len(con_informe), "fragmentos": fragmentos, "problemas": problemas,
+               "segundos_del_mas_lento": max([f["segundos"] or 0 for f in fragmentos], default=0), "cifras": cifras,
                "manifiesto": {"esperadas": len(esperadas), "vistas": len(vistas), "faltan": len(faltan),
                               "duplicadas": len(duplicadas), "inesperadas": len(inesperadas),
                               "faltan_ejemplo": faltan[:10], "duplicadas_ejemplo": duplicadas[:10],
                               "inesperadas_ejemplo": inesperadas[:10]}}
-    informe["ok"] = bool(all(f["ok"] for f in fragmentos) and not faltan and not duplicadas and not inesperadas
-                         and cifras["fallas"] == 0 and cifras["errores"] == 0)
+    informe["ok"] = bool(not problemas and all(f["ok"] for f in fragmentos) and not faltan and not duplicadas
+                         and not inesperadas and cifras["fallas"] == 0 and cifras["errores"] == 0)
     return informe
 
 
@@ -385,11 +431,13 @@ def main(argv=None) -> int:
     ap.add_argument("--timeout", type=int, default=1800, help="por ARCHIVO, no por partición")
     ap.add_argument("--reiniciar", action="store_true", help="ignorar el progreso de esta salida y empezar de cero")
     ap.add_argument("--fragmento", help="i/N: ejecutar sólo la partición i de N del reparto por tiempo (para CI)")
+    ap.add_argument("--fragmentos-esperados", type=int,
+                    help="al consolidar: cuántos fragmentos debe haber. Si falta uno, la certificación es roja")
     ap.add_argument("--guardar-tiempos", action="store_true",
                     help="además de la salida, actualizar la base de tiempos del repositorio (lo ensucia)")
     a = ap.parse_args(argv)
     if a.nivel == "consolidar":
-        informe = consolidar(a.archivos)
+        informe = consolidar(a.archivos, a.fragmentos_esperados)
         print(json.dumps(informe, indent=1, ensure_ascii=False))
         if a.salida:
             a.salida.mkdir(parents=True, exist_ok=True)
