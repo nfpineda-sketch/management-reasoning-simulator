@@ -47,6 +47,13 @@ Muestra estratificada, cada archivo cronometrado solo:
 | `test_clinical_core_primitives.py` | 26 | 1,1 | 43 |
 | `test_curricular_registry.py` | 7 | 0,8 | 115 |
 
+Y hay archivos enteros que cuestan lo que un subconjunto completo. Medidos en la certificación integral:
+`test_clinical_core_closure_guard.py` **1 515 s**, `test_clinical_core_acs_migration.py` 1 267 s,
+`test_clinical_core_collapse_audit.py` 1 177 s, `test_clinical_core_acid_base.py` 1 126 s,
+`test_clinical_core_collapse_architecture.py` 1 113 s. Son los guardias del núcleo común, y están **todos** en
+la lista fija del nivel 2: por eso el nivel 2 en un ejecutor estándar pasa de la hora, y su tiempo de espera en
+integración continua está en 120 minutos. No se recorta la lista: lo que protege sigue protegido.
+
 Hay pruebas de **16 ms** y pruebas de **3 452 ms**. Las caras son las que levantan la página real (`AppTest`) o
 recalculan digestos del núcleo; las baratas leen estructuras ya construidas. Ni el tamaño del archivo ni el
 número de pruebas predicen el costo.
