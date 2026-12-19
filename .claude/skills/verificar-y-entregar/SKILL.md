@@ -9,6 +9,19 @@ Esta skill dice cómo trabajar; no autoriza ninguna operación. Commit, push, PR
 los autoriza expresamente. Aplica la regla de eficiencia de `CLAUDE.md`.
 
 ## 0. Proporción al riesgo
+
+Los tres niveles y su política permanente están en `docs/POLITICA_VERIFICACION_ESCALONADA.md`. El ejecutor es
+`scripts/verificacion.py`:
+
+```bash
+V="$(git rev-parse --show-toplevel)/.claude/skills/verificar-y-entregar/scripts/verificacion.py"
+python3 "$V" nivel1 test_eso_que_toque.py                  # focalizado, en cada cambio
+python3 "$V" nivel2                                        # fisiología, linaje, concesiones, aislamiento
+python3 "$V" nivel3 --salida <dir nuevo fuera del repo>    # certificación integral, candidato inmutable
+```
+
+El nivel 3 es obligatorio antes de promover una enmienda y **no** se corre después de cada cambio intermedio.
+Ninguna corrida verde cuenta si el manifiesto no concilia: el informe lo dice y el código de salida es 1.
 - Cambio documental o de instrucciones: revisar el texto y sus referencias, sin suite.
 - Cambio de código acotado: pruebas focalizadas y las regresiones afectadas.
 - Cambio de comportamiento compartido (página del encuentro, motor, store, registro): pruebas focalizadas,
@@ -37,7 +50,9 @@ Usar el ejecutor vigente, `python3 run_regressions.py`. Informar activas aprobad
 retiradas con el motivo que declara el propio ejecutor.
 
 ## 5. Suite completa (cuando corresponda)
-Desde cualquier directorio del repositorio:
+
+Hoy se hace con `nivel3` del §0. El ejecutor anterior **no se retira**, y queda como segunda implementación
+independiente para contrastar un resultado. Desde cualquier directorio del repositorio:
 
 ```bash
 python3 "$(git rev-parse --show-toplevel)/.claude/skills/verificar-y-entregar/scripts/suite_particionada.py" \
