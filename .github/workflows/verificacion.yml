@@ -33,8 +33,11 @@ permissions:
   contents: read
 
 concurrency:
+  # En un push se cancela el nivel 2 anterior de la misma rama: en una rama de desarrollo con empujes
+  # seguidos, verificar un candidato ya superado no sirve de nada. Una certificación lanzada a mano NUNCA
+  # se cancela: es la que vale, y se reconoce por el SHA del candidato.
   group: verificacion-${{ github.workflow }}-${{ inputs.candidato || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
