@@ -50,7 +50,7 @@ def _trajectory(minutes: list, **more) -> dict:
 def test_a1_the_stored_set_is_the_pinned_one_and_holds_both_cases_on_the_ten_reviewed_paths():
     assert LOADED["ok"] and LOADED["problems"] == [], LOADED["problems"][:8]
     assert LOADED["digest"] == fgr.PINNED_SET_DIGEST == STORED["record_digest"]
-    assert STORED["set_id"] == fgr.SET_ID == "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_1"
+    assert STORED["set_id"] == fgr.SET_ID == "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_2"
     assert list(ITEMS) == list(fgr.SCENARIOS) == [entry["scenario_id"] for entry in STORED["order"]]
     assert len(ITEMS) == len(builder.CASES) * len(paths.PATH_IDS) == 20
     for case_id in builder.CASES:
@@ -79,14 +79,24 @@ def test_a3b_the_set_is_a_successor_and_the_record_it_succeeds_is_still_there_by
     """A generated record is never edited in place (FD-RECORD-01..04): the first representation of this set stays where
     it is and this one NAMES it, with that file's digest, which the index's own succession check verifies."""
     index = json.loads((ROOT / hr.INDEX_PATH).read_text(encoding="utf-8"))
-    first = index["records"][fgr.FIRST_SET_PATH.name]
-    assert first["class"] == hr.VERSIONED and first["record_id"] == fgr.FIRST_SET_ID
-    assert first["file_sha256"] == hr.file_sha256(fgr.FIRST_SET_PATH), "the record this one succeeds was edited"
-    succeeded = dict(STORED["provenance"]["supersedes"] or {})
-    assert succeeded == {"record": fgr.FIRST_SET_PATH.name, "file_sha256": first["file_sha256"]}
-    older = json.loads(fgr.FIRST_SET_PATH.read_text(encoding="utf-8"))
-    assert hr.record_problems(older) == [] and older["provenance"]["record_id"] == fgr.FIRST_SET_ID
-    assert [item["scenario_id"] for item in older["items"]] == [item["scenario_id"] for item in STORED["items"]]
+    chain = ((fgr.FIRST_SET_PATH, fgr.FIRST_SET_ID), (fgr.PREVIOUS_SET_PATH, fgr.PREVIOUS_SET_ID))
+    for path, record_id in chain:                                       # every earlier representation is still there, unedited
+        entry = index["records"][path.name]
+        assert entry["class"] == hr.VERSIONED and entry["record_id"] == record_id
+        assert entry["file_sha256"] == hr.file_sha256(path), f"{path.name} was edited"
+        older = json.loads(path.read_text(encoding="utf-8"))
+        assert hr.record_problems(older) == [] and older["provenance"]["record_id"] == record_id
+        assert [item["scenario_id"] for item in older["items"]] == [item["scenario_id"] for item in STORED["items"]]
+    # and this one names the NEWEST of them, not the first: first -> successor 1 -> successor 2
+    previous = index["records"][fgr.PREVIOUS_SET_PATH.name]
+    assert dict(STORED["provenance"]["supersedes"] or {}) == {"record": fgr.PREVIOUS_SET_PATH.name, "file_sha256": previous["file_sha256"]}
+    # the twenty trajectories are the SAME trajectories: what the successor adds is the plan block, nothing else
+    older = json.loads(fgr.PREVIOUS_SET_PATH.read_text(encoding="utf-8"))
+
+    def _without_the_plan_block(record):
+        return [{key: value for key, value in item.items() if key not in ("not_reached", "same_course_as")} for item in record["items"]]
+    assert _without_the_plan_block(older) == _without_the_plan_block(STORED)
+    assert older["audit"]["coherence_summary"] == STORED["audit"]["coherence_summary"]
 
 
 def test_a4_an_item_carries_the_whole_picture_and_nothing_of_the_mechanism():
@@ -399,3 +409,81 @@ def test_e4_the_decision_package_quotes_the_numbers_the_set_itself_measured():
     for decision in ("D1 ·", "D2 ·", "D3 ·", "D4 ·", "D5 ·", "D6 ·"):
         assert decision in package
     assert package.count("Lo que NO se pide") == 6
+
+
+# -- D: a title never promises an order the encounter did not give ------------------------------------------------
+#
+# What this protects. The ten management paths are CONDITIONAL: a step is given at the first decision point where its
+# condition holds. The paths were written against the 57-year-old man's pressures, so on the 72-year-old woman four of
+# them ("Then norepinephrine", "Rate increased", "Weaned and stopped", "Stopped too early") never reach their
+# vasopressor step at all: after volume and blood her pressure never falls to the plan's own hypotension reading at a
+# decision point (90 mmHg systolic / 65 mmHg mean). The runner has always recorded that; until P3-564 the reviewer's
+# item did not, so a reviewer answered seven questions about a vasopressor arc that never happened, on a course
+# identical to another screen's. These tests keep that from coming back.
+VASOPRESSOR = re.compile(r"norepinephrine|vasopressor", re.I)
+
+
+def test_d1_a_scenario_whose_plan_named_a_vasopressor_either_gave_it_or_says_it_never_happened():
+    promised = [sid for sid, item in ITEMS.items() if VASOPRESSOR.search(item["title"] + " " + item["purpose"] + " " + item["short"])]
+    assert len(promised) >= 8, promised
+    for sid in promised:
+        item = ITEMS[sid]
+        given = any(VASOPRESSOR.search(row["action"]) for row in item["timeline"])
+        never = any(VASOPRESSOR.search(row["order"]) for row in item["not_reached"])
+        assert given or never, f"{sid}: its title names a vasopressor, no turn gave one, and the item does not say it never happened"
+        if not given:
+            assert all(isinstance(row["why"], str) and "never" in row["why"] for row in item["not_reached"]), sid
+
+
+def test_d2_the_four_trajectories_of_the_woman_that_never_reached_the_vasopressor_say_so_and_name_the_course_they_repeat():
+    silent = {sid: item for sid, item in ITEMS.items() if not any(VASOPRESSOR.search(row["action"]) for row in item["timeline"])
+              and VASOPRESSOR.search(item["title"])}
+    assert sorted(silent) == ["3B-F-B", "3B-F-D", "3B-F-E", "3B-F-J"], sorted(silent)
+    for sid, item in silent.items():
+        assert item["not_reached"] and item["same_course_as"] == "3B-F-A", (sid, item["same_course_as"])
+        first = item["not_reached"][0]
+        assert "90 mmHg" in first["why"] and "65 mmHg" in first["why"] and "never given" in first["why"], first
+    # the one they repeat does not claim to repeat anything, and it did give volume and blood
+    assert ITEMS["3B-F-A"]["same_course_as"] is None and ITEMS["3B-F-A"]["not_reached"] == []
+
+
+def test_d3_every_repeated_course_is_named_as_such_and_no_distinct_course_claims_to_repeat_one():
+    key = {sid: builder._course_key(item) for sid, item in ITEMS.items()}
+    first_of: dict = {}
+    for sid in ITEMS:                                                   # the order of the set is the order of review
+        first_of.setdefault(key[sid], sid)
+    for sid, item in ITEMS.items():
+        expected = None if first_of[key[sid]] == sid else first_of[key[sid]]
+        assert item["same_course_as"] == expected, (sid, item["same_course_as"], expected)
+        if item["same_course_as"]:
+            assert key[sid] == key[item["same_course_as"]], sid
+    # the twenty screens cover seventeen distinct recorded courses: the four above, and no others, repeat one
+    assert len({value for value in key.values()}) == 16
+    assert sorted(sid for sid, item in ITEMS.items() if item["same_course_as"]) == ["3B-F-B", "3B-F-D", "3B-F-E", "3B-F-J"]
+
+
+def test_d4_the_screen_shows_what_never_happened_with_the_actions_and_before_the_lock():
+    source = (ROOT / "faculty_gi_review_ui.py").read_text(encoding="utf-8")
+    body = source.split("def _scenario(")[1].split("\ndef ")[0]
+    assert "_plan_block(st, view)" in body
+    # with the actions, and before the first impression is locked: both orderings matter
+    assert body.index("_timeline_table(st, view)") < body.index("_plan_block(st, view)") < body.index('if not state["locked"]')
+    assert body.index("_plan_block(st, view)") < body.index('"**Technical differences**')
+    # and the view the reviewer gets carries them: there is no other view
+    view = fgr.blind_view(ITEMS["3B-F-B"])
+    assert view["not_reached"] == ITEMS["3B-F-B"]["not_reached"] and view["same_course_as"] == "3B-F-A"
+
+
+def test_d5_a_malformed_or_dishonest_plan_block_is_a_problem_not_an_exception():
+    stored = {item["scenario_id"]: item for item in STORED["items"]}       # the item as the record carries it: the loader adds a reviewer's questions
+    good = stored["3B-F-B"]
+    assert fgr.item_problems(good) == []
+    assert fgr.item_problems(dict(good, not_reached=[{"n": 1, "order": "x"}]))                   # missing a key
+    assert fgr.item_problems(dict(good, not_reached=[{"n": 2, "order": "x", "why": "y"}]))       # not numbered in order
+    assert fgr.item_problems(dict(good, not_reached=[{"n": 1, "order": "x", "why": ""}]))        # a step with no reason
+    assert fgr.item_problems(dict(good, same_course_as="3B-F-B"))                                # itself
+    ran = good["timeline"][0]["action"]                                                          # a turn the encounter DID run
+    assert fgr.item_problems(dict(good, not_reached=[{"n": 1, "order": ran, "why": "it never happened"}]))
+    assert fgr.item_problems(dict(good, same_course_as="NOT-A-SCENARIO"))
+    # and an item that simply gave every step of its plan is not a problem
+    assert fgr.item_problems(stored["3B-M-B"]) == []

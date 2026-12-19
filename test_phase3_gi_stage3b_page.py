@@ -230,3 +230,29 @@ def test_p10_the_completion_screen_shows_the_limitations_and_nothing_of_the_mech
         assert entry["text"] in text, entry["id"]
     assert _leaks(journey["complete"], FORBIDDEN_AT_THE_END) == []
     assert set(FORBIDDEN) - set(FORBIDDEN_AT_THE_END) == set(BY_DESIGN_AT_THE_END), "the exclusions are exactly the three declared above"
+
+
+def test_p10_a_plan_whose_vasopressor_step_never_happened_says_so_on_the_real_page_before_the_lock(world):  # noqa: F811
+    """FD-E4-05/06: the ten paths are conditional, so on the 72-year-old woman four plans never reach their
+    vasopressor step and record a course identical to 3B-F-A's. A reviewer must read that WITH the actions and
+    BEFORE locking a first impression, or they answer seven questions about an order the patient never received."""
+    target = "3B-F-B"
+    credentials = page._faculty(world)
+    for scenario_id in SCENARIOS[:SCENARIOS.index(target)]:             # walk the sequence up to it, as a reviewer would
+        log = _log_of(world, credentials, scenario_id)
+        for question, value in ANSWERS.items():
+            assert log.answer(question, value)["ok"]
+        assert log.lock()["ok"] and log.set_overall("ACCEPT")["ok"] and log.submit()["ok"]
+    at = _open(world, credentials)
+    text = _everything(at)
+    assert target in text, "the review did not land on the trajectory under test"
+    item = ITEMS[target]
+    # the order it never gave is on the screen, in the words of the order, with the reason
+    assert "What the plan called for and never happened" in text
+    assert item["not_reached"][0]["order"] in text and item["not_reached"][0]["why"] in text
+    assert "3B-F-A" in text, "the screen does not name the course this one repeats"
+    # and it is there BEFORE the lock, not among the technical differences
+    assert "Technical differences" not in text
+    assert text.index("What the plan called for and never happened") < text.index("Your first impression")
+    # the trajectory that gave every step of its plan says nothing of the kind
+    assert ITEMS["3B-M-B"]["not_reached"] == [] and ITEMS["3B-M-B"]["same_course_as"] is None

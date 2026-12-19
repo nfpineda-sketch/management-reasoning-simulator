@@ -46,14 +46,22 @@ FIRST_SET_PATH = ROOT / "docs" / "revision" / "PHASE3_GI_STAGE_3B_REVIEW_SET.jso
 FIRST_SET_ID = "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW"
 #: Named SUCCESSOR, not "V2": in ``docs/revision`` a file whose name carries "V2" is what the bleed-rate and
 #: joint-feasibility guards forbid (a fabricated FR-G V2 candidate), and those guards keep their exact meaning.
-SET_PATH = ROOT / "docs" / "revision" / "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json"
-SET_ID = "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_1"
+PREVIOUS_SET_PATH = ROOT / "docs" / "revision" / "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json"
+PREVIOUS_SET_ID = "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_1"
+#: The SECOND successor, generated before any human review, because the first two representations carried a title and
+#: a purpose that promise a vasopressor for four trajectories of the 72-year-old woman whose plan never gave it: the
+#: plan's steps are conditional and the ten paths were written against the other case's pressures. The trajectories
+#: themselves did not change (same physiology, same engines, same twenty courses); what the record now also carries is
+#: which steps of each plan the encounter never took, and which course another scenario already recorded. The two
+#: earlier files stay where they are, byte for byte (FD-RECORD-01..04).
+SET_PATH = ROOT / "docs" / "revision" / "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json"
+SET_ID = "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_2"
 SET_TYPE = "PHASE3_GI_STAGE_3B_REVIEW_SET"
 RECORD_TYPE = "PHASE3_GI_STAGE_3B_REVIEW_RECORD"
 SUMMARY_TYPE = "PHASE3_GI_STAGE_3B_REVIEW_SESSION_SUMMARY"
 SUBDIR, RECORDS_SUBDIR = "stage_3b_review", "stage_3b_reviews"
 #: The stored set, pinned IN CODE. Regenerating the set is a deliberate, reviewed act that changes this line.
-PINNED_SET_DIGEST = "1ffeda1d0b3a7a03014129681f0210d5957c669c96b61d1b431ad8f5f36e7cdc"
+PINNED_SET_DIGEST = "16059cb1276e1d1acd0574ad57dde71fe26a3a48116543bffcae5f6f14826cb9"
 _PIN = object()
 STATEMENT = ("Synthetic development cases. A faculty judgment of stored development trajectories of two upper gastrointestinal bleeds, played through the development model: not a clinical "
              "validation, not a calibrated configuration, not a score, not a resident pilot.")
@@ -155,8 +163,14 @@ def _without(pattern: re.Pattern, drop: Sequence[str]) -> re.Pattern:
 #: review's), less the three vital signs above.
 _LEAK = _without(fmr._LEAK, SHOWN_BY_DESIGN)
 _LEAK_NAMES = fmr._LEAK_NAMES
-_SHOWN_KEYS = ("scenario_id", "short", "title", "kind", "banner", "note", "context", "baseline_facts", "purpose", "arrival", "timeline", "series", "room", "consciousness", "markers", "boundary")
+_SHOWN_KEYS = ("scenario_id", "short", "title", "kind", "banner", "note", "context", "baseline_facts", "purpose", "arrival", "timeline", "series", "room", "consciousness", "markers", "boundary",
+               "not_reached", "same_course_as")
 ITEM_KEYS = frozenset(_SHOWN_KEYS) | {"required"}
+#: Fields that are legitimately empty: a course with no marker, a plan every step of which was given, a course no
+#: other scenario repeats. Everything else missing is a malformed scenario.
+_MAY_BE_EMPTY = frozenset({"markers", "not_reached", "same_course_as"})
+#: A step of the plan the encounter never took: the order as written and why it never happened.
+NOT_REACHED_KEYS = frozenset({"n", "order", "why"})
 #: The arrival as the item carries it. The level of consciousness is named ``consciousness`` here, as every other
 #: field of this package names it (the series, the table, the words): the legacy engine's own field name belongs to
 #: the engine, not to a reviewer's screen.
@@ -214,13 +228,13 @@ def _item_problems(item: Any) -> list:
     if set(body) != ITEM_KEYS:
         return [f"{identifier}: it does not have exactly the stored keys of a scenario (extra: {sorted(set(body) - ITEM_KEYS)}, missing: {sorted(ITEM_KEYS - set(body))})"]
     for key in _SHOWN_KEYS:
-        if body[key] in (None, "", [], {}) and key != "markers":
+        if body[key] in (None, "", [], {}) and key not in _MAY_BE_EMPTY:
             problems.append(f"{identifier}: {key} is missing")
     if problems:
         return problems
     strings = ("short", "title", "kind", "banner", "note", "context", "purpose")
     if (not all(isinstance(body[key], str) for key in strings)
-            or not all(isinstance(body[key], list) for key in ("timeline", "room", "consciousness", "markers", "baseline_facts"))
+            or not all(isinstance(body[key], list) for key in ("timeline", "room", "consciousness", "markers", "baseline_facts", "not_reached"))
             or not isinstance(body["series"], dict)
             or any(not isinstance(fact, str) or not fact for fact in body["baseline_facts"])):
         return [f"{identifier}: a field has the wrong type"]
@@ -234,6 +248,7 @@ def _item_problems(item: Any) -> list:
         problems.append(f"{identifier}: every scenario of this package asks exactly its questions")
     if any(not isinstance(row.get("expected"), str) or not row["expected"] for row in body["timeline"]):
         problems.append(f"{identifier}: a turn does not say what the model expects of it")
+    problems += _plan_problems(identifier, body)
     problems += _series_problems(identifier, body)
     boundary = dict(body["boundary"])
     if boundary["message"] != BOUNDARY_MESSAGE or not isinstance(boundary["minute"], int):
@@ -247,6 +262,28 @@ def _item_problems(item: Any) -> list:
     found = _scan(shown)
     if found:
         problems.append(f"{identifier}: a reviewer-facing field carries '{found}'")
+    return problems
+
+
+def _plan_problems(identifier: Any, body: Mapping) -> list:
+    """A scenario must say which of its plan's steps the encounter never took, and whose course it repeats.
+
+    This is what keeps a title honest. The plan's steps are conditional, so a plan written for one case can leave its
+    order ungiven on the other, and a reviewer would then answer the questions about an action the patient never
+    received. The record carries it; the screen shows it before the first impression is locked.
+    """
+    problems, rows = [], body["not_reached"]
+    if any(not _exact(row, NOT_REACHED_KEYS) for row in rows):
+        return [f"{identifier}: a step the encounter never took does not have exactly the stored keys"]
+    if ([row["n"] for row in rows] != list(range(1, len(rows) + 1))
+            or any(not isinstance(row[key], str) or not row[key] for row in rows for key in ("order", "why"))):
+        problems.append(f"{identifier}: the steps the encounter never took are not numbered in order with an order and a reason")
+    given = {str(row.get("action")) for row in body["timeline"]}
+    if any(row["order"] in given for row in rows):
+        problems.append(f"{identifier}: a step it says the encounter never took is one of the turns the encounter ran")
+    other = body["same_course_as"]
+    if other is not None and (not isinstance(other, str) or other not in SCENARIOS or other == identifier):
+        problems.append(f"{identifier}: the scenario it says it repeats is not another scenario of this set")
     return problems
 
 
@@ -340,6 +377,7 @@ def blind_view(item: Mapping) -> dict:
             "timeline": [dict(row) for row in item["timeline"]], "series": {key: [dict(point) for point in points] for key, points in dict(item["series"]).items()},
             "room": [dict(row) for row in item["room"]], "consciousness": [dict(row) for row in item["consciousness"]],
             "markers": [dict(marker) for marker in item["markers"]], "boundary": dict(item["boundary"]), "halted": False, "stop_minute": None,
+            "not_reached": [dict(row) for row in item["not_reached"]], "same_course_as": item["same_course_as"],
             "questions": [dict(question, choices=list(question["choices"])) for question in ftr.required_questions(item)[0]]}
 
 

@@ -17,9 +17,11 @@ sigue pospuesto.
 
 | | |
 |---|---|
-| Conjunto de revisión | `docs/revision/PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json` |
-| Identidad del registro | `GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_1`, **sucesor** de `..._FACULTY_REVIEW` |
-| Digesto del registro (fijado en código) | `1ffeda1d0b3a7a03014129681f0210d5957c669c96b61d1b431ad8f5f36e7cdc` |
+| Conjunto de revisión | `docs/revision/PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json` |
+| Identidad del registro | `GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_2`, **sucesor** de `..._SUCCESSOR_1`, que a su vez sucede a `..._FACULTY_REVIEW` |
+| Digesto del registro (fijado en código) | `16059cb1276e1d1acd0574ad57dde71fe26a3a48116543bffcae5f6f14826cb9` |
+| Por qué hay un segundo sucesor | las veinte trayectorias **no cambiaron** (misma fisiología, mismos motores, mismos cursos byte por byte): el segundo sucesor agrega **qué pasos del plan no llegaron a ocurrir** y **qué curso repite** una pantalla, porque los diez caminos son condicionales y cuatro de los de la mujer de 72 años prometían en su título un vasopresor que el encuentro nunca dio (FD-E4-05) |
+| Representaciones anteriores | `..._SUCCESSOR.json` (digesto `1ffeda1d0b3a7a03014129681f0210d5957c669c96b61d1b431ad8f5f36e7cdc`) y `..._REVIEW_SET.json` siguen donde están, byte por byte |
 | Índice | indexado como `VERSIONED` en `docs/revision/HISTORICAL_RECORD_INDEX.json` |
 | Qué se ejecutó | los **diez caminos ya revisados** (`GI_MANAGEMENT_TRACE_V1`) sobre los **dos** casos de GI, con la autoridad viva de desarrollo de presión y el control manual de norepinefrina **tal como están publicados** |
 | Qué se registró por minuto | presión (sistólica, media, diastólica), frecuencia cardíaca, frecuencia respiratoria, saturación, relleno capilar, hemoglobina, lactato, consciencia, más lo que mostró la sala en cada punto de decisión |

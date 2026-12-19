@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 from typing import Any, Mapping
 
+import development_management_trace as mt
 import development_trajectory as dt
 import faculty_gi_review as fgr
 import historical_records as hr
@@ -30,7 +31,7 @@ import test_gi_management_trace_paths as paths
 ROOT = Path(__file__).resolve().parent
 SET_PATH = fgr.SET_PATH
 SET_ID = fgr.SET_ID
-GENERATED_ON = "2026-12-16"
+GENERATED_ON = "2026-12-19"
 DECISIONS = "FD-MANDATE-02 to FD-MANDATE-05"
 #: Both GI cases: the stage asks whether the mechanisms carry, so one case alone cannot answer it.
 CASES = ("gi_bleed_57m", "gi_bleed_72f")
@@ -115,6 +116,48 @@ def _consciousness(trajectory: Mapping) -> list:
     return rows
 
 
+#: Why a step of the plan never happened, in the words of its own condition. A step is given at the FIRST decision
+#: point where its condition holds; a condition that never holds leaves the order ungiven, and a step that follows an
+#: ungiven one is never reached either. The runner has always recorded this (``not_reached``); the reviewer-facing
+#: record has to carry it too, or a title promises an order the encounter never gave.
+WHY_NOT_REACHED = {
+    "hypotensive_from": ("The plan called for this order once the blood pressure was low again. From minute {value} on it was never low at a decision "
+                         "point by the plan's own reading (systolic below {sbp} mmHg or mean below {mean} mmHg), so the order was never given."),
+    "hypotensive_after": ("The plan called for this order {value} minutes after the step before it, once the blood pressure was low again. At no such "
+                          "decision point was it low by the plan's own reading (systolic below {sbp} mmHg or mean below {mean} mmHg), so the order was never given."),
+    "not_hypotensive_after": ("The plan called for this order {value} minutes after the step before it, once the blood pressure was no longer low. That "
+                              "point never came, so the order was never given."),
+    "after": "The plan called for this order {value} minutes after the step before it. That point never came, so the order was never given.",
+    "at": "The plan called for this order at minute {value}, and it was never given.",
+}
+def _not_reached(path_id: str, result: Mapping) -> list:
+    """Every step of the plan the encounter never took, with the order as written and why it never happened.
+
+    The runner gives the conditions that never held (``not_given``). It is the plan's own UNGIVEN TAIL: steps are given
+    in order, from the front, so what is left is always a suffix of ``PATHS[path_id]["steps"]`` and the order's text is
+    read from there. The runner itself is not touched: its file digest is named in the sealed management-trace record.
+    """
+    pending = list(result.get("not_given") or ())
+    if not pending:
+        return []
+    steps = list(paths.PATHS[path_id]["steps"])[-len(pending):]
+    if [list(step[0]) for step in steps] != [list(when) for when in pending]:
+        raise AssertionError(f"{path_id}: the steps the encounter never took are not the plan's own ungiven tail")
+    rows = []
+    for n, (when, text, _priority) in enumerate(steps, start=1):
+        why = (WHY_NOT_REACHED[when[0]].format(value=when[1], sbp=mt.HYPOTENSION_SBP, mean=mt.HYPOTENSION_MAP) if n == 1
+               else "The step before it was never given, so this one was never reached.")
+        rows.append({"n": n, "order": text, "why": why})
+    return rows
+
+
+def _course_key(item: Mapping) -> str:
+    """What a reviewer actually SEES of a course: the arrival, the actions and every series. Two scenarios with the
+    same key are one recorded encounter shown under two plans."""
+    return hr.digest_of({"arrival": item["arrival"], "timeline": item["timeline"], "series": item["series"],
+                         "room": item["room"], "consciousness": item["consciousness"]})
+
+
 def _markers(trajectory: Mapping) -> list:
     """Every intervention on the chart, by the minute it acted, in the words of the order."""
     by_minute: dict = {}
@@ -175,6 +218,7 @@ def build_item(case_id: str, path_id: str) -> dict:
     """One scenario: the whole clinical picture of one path on one case, with nothing of the mechanism in it."""
     path = paths.PATHS[path_id]
     result = paths.run_path(path_id, case_id)
+    never_reached = _not_reached(path_id, result)
     trajectory = dt.trajectory(case_id=case_id, path_id=path_id, shadow=result["run"].enc.shadow,
                                overlay_rows=_overlay_rows(result["artifact"]), entries=result["run"].entries,
                                replay=REPLAY, given=result["given"])
@@ -202,6 +246,9 @@ def build_item(case_id: str, path_id: str) -> dict:
         "consciousness": _consciousness(trajectory),
         "markers": _markers(trajectory),
         "boundary": {"minute": trajectory["horizon_min"], "message": fgr.BOUNDARY_MESSAGE},
+        "not_reached": never_reached,
+        # Filled in by ``build()``, which is the only place that sees every scenario at once.
+        "same_course_as": None,
         "required": list(fgr.REQUIRED_QUESTIONS),
     }
     audit = {
@@ -211,7 +258,7 @@ def build_item(case_id: str, path_id: str) -> dict:
         "category_proposed": str(path["category"]),
         "trajectory_digest": hr.digest_of(trajectory), "coherence": coherence,
         "artifact_digest": hr.digest_of(dt.plain(result["artifact"])), "trace_digest": hr.digest_of(dt.plain(result["trace"])),
-        "steps_given": trajectory["steps_given"], "variables": trajectory["variables"],
+        "steps_given": trajectory["steps_given"], "steps_not_reached": [dict(row) for row in never_reached], "variables": trajectory["variables"],
         "mechanism_minutes": [{"minute": row["minute"], "mechanism": row.get("mechanism"), "state": row.get("state")}
                               for row in trajectory["minutes"] if int(row["minute"]) % STEP_MIN == 0],
     }
@@ -223,9 +270,13 @@ def build() -> dict:
     built = [build_item(case_id, path_id) for case_id in CASES for path_id in paths.PATH_IDS]
     items = [entry["item"] for entry in built]
     audits = [entry["audit"] for entry in built]
+    first_of: dict = {}
+    for item in items:
+        first = first_of.setdefault(_course_key(item), item["scenario_id"])
+        item["same_course_as"] = None if first == item["scenario_id"] else first
     coherences = [entry["audit"]["coherence"] for entry in built]
     body = {
-        "record_type": fgr.SET_TYPE, "version": "P3-558", "set_id": SET_ID, "decision_reference": DECISIONS,
+        "record_type": fgr.SET_TYPE, "version": "P3-564", "set_id": SET_ID, "decision_reference": DECISIONS,
         "statement": ("The ten reviewed management paths of the upper GI bleed, on both cases, recorded as ONE clinical picture: pressure, heart rate, "
                       "respiratory rate, saturation, capillary refill, consciousness, haemoglobin and lactate together, with the interventions marked "
                       "and with what the room showed beside them. No new physiology, no parameter chosen, no authority widened."),
@@ -239,8 +290,10 @@ def build() -> dict:
     }
     # A newer representation is a SUCCESSOR record: it names the one it succeeds and that file's digest, and the first
     # one stays where it is, byte for byte (FD-RECORD-01..04). Nothing is edited in place.
-    first = fgr.FIRST_SET_PATH
-    supersedes = ({"record": first.name, "file_sha256": hr.file_sha256(first)} if first != SET_PATH and first.exists() else None)
+    # The record this one SUCCEEDS is the newest stored representation, not the first: the chain is first ->
+    # successor 1 -> successor 2, and each link names the one before it with that file's digest.
+    previous = fgr.PREVIOUS_SET_PATH if fgr.PREVIOUS_SET_PATH.exists() else fgr.FIRST_SET_PATH
+    supersedes = ({"record": previous.name, "file_sha256": hr.file_sha256(previous)} if previous != SET_PATH and previous.exists() else None)
     body["provenance"] = hr.provenance(record_id=SET_ID, generating_code=generating_code(), generated_on=GENERATED_ON,
                                        source_data={"paths": list(paths.PATH_IDS), "cases": list(CASES),
                                                     "step_min": STEP_MIN, "shown": list(SHOWN)},

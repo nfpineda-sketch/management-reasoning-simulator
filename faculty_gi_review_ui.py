@@ -139,6 +139,23 @@ def _timeline_table(st: Any, view: dict) -> None:
     st.dataframe(rows, hide_index=True, width="stretch")
 
 
+def _plan_block(st: Any, view: dict) -> None:
+    """What the plan called for and the encounter never did, and whose course this one repeats.
+
+    Shown WITH the actions and BEFORE the first impression is locked: a reviewer must never judge a trajectory whose
+    title promises an order the patient never received. It is not a technical difference between the engines; it is
+    part of what was done.
+    """
+    rows = view.get("not_reached") or ()
+    if rows:
+        st.markdown("**What the plan called for and never happened**")
+        st.markdown("\n".join(f"- *{row['order']}* \u2014 {row['why']}" for row in rows))
+    other = view.get("same_course_as")
+    if other:
+        st.info(f"What is recorded here is the same encounter as {other}: the same actions and the same findings, minute by minute. "
+                "It is shown again because the plan that led to it was a different one.")
+
+
 def _room_table(st: Any, view: dict) -> None:
     rows = []
     for row in view["room"]:
@@ -247,6 +264,7 @@ def _scenario(st: Any, item: dict, log: fgr.Stage3BReviewLog, last: bool) -> Non
     st.markdown("**What was done, and what the model expects of it** · every turn of the encounter, in order")
     _timeline_table(st, view)
     st.caption(EXPECTED_NOTE)
+    _plan_block(st, view)
     st.markdown("**The whole picture** · every finding on the same clock")
     picture(st, item, view["markers"])
     st.caption(CHART_NOTE)
