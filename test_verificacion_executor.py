@@ -94,8 +94,8 @@ def test_a4_una_prueba_fallida_vuelve_roja_la_corrida(repo, tmp_path):
 def test_b1_un_candidato_que_cambia_durante_la_corrida_invalida_el_resultado(repo, tmp_path, monkeypatch):
     original = V.ejecutar_archivo
 
-    def editando(repo_, salida, archivo, timeout):
-        fila = original(repo_, salida, archivo, timeout)
+    def editando(repo_, salida, archivo, timeout, extra=()):
+        fila = original(repo_, salida, archivo, timeout, extra)
         (repo_ / "nuevo_archivo.py").write_text("# editado mientras corría\n", encoding="utf-8")
         return fila
 
@@ -304,3 +304,13 @@ def test_g2_lo_que_el_ejecutor_deja_a_proposito_no_es_un_hallazgo(tmp_path):
 def test_g3_una_corrida_real_pasa_la_revision(repo, tmp_path):
     _correr(repo, tmp_path / "s")
     assert RV.revisar(tmp_path / "s") == []
+
+
+def test_f5_los_argumentos_extra_de_pytest_son_parte_de_la_configuracion(repo, tmp_path):
+    """La vista previa de certificación se enciende con un plugin: una salida con otros extras no se reanuda."""
+    primera = _correr(repo, tmp_path / "s", extra=("-p", "no:randomly"))
+    assert primera["cabecera"]["configuracion"]["pytest_extra"] == ["-p", "no:randomly"]
+    assert primera["ok"] is True
+    segunda = _correr(repo, tmp_path / "s", extra=())
+    assert segunda["ok"] is False
+    assert segunda["problema"] == "LA_SALIDA_PERTENECE_A_OTRO_CANDIDATO_MANIFIESTO_ENTORNO_O_CONFIGURACION"

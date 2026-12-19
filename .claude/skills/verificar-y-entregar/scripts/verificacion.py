@@ -149,13 +149,13 @@ def _contar(xml: Path, archivo: str = "") -> dict:
     return {**cifras, "ids": ids}
 
 
-def ejecutar_archivo(repo: Path, salida: Path, archivo: Path, timeout: int) -> dict:
+def ejecutar_archivo(repo: Path, salida: Path, archivo: Path, timeout: int, extra: tuple = ()) -> dict:
     """Un archivo, su XML, su log y su tiempo. Mata el GRUPO de procesos al expirar: nunca deja huérfanos."""
     xml = salida / "xml" / f"{archivo.stem}.xml"
     log = salida / "logs" / f"{archivo.stem}.log"
     xml.parent.mkdir(parents=True, exist_ok=True)
     log.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={xml}", archivo.name]
+    cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *extra, f"--junitxml={xml}", archivo.name]
     t0 = time.monotonic()
     with open(log, "w") as destino:
         proceso = subprocess.Popen(cmd, cwd=repo, stdout=destino, stderr=subprocess.STDOUT, start_new_session=True)
@@ -174,13 +174,14 @@ def ejecutar_archivo(repo: Path, salida: Path, archivo: Path, timeout: int) -> d
 
 # -- la orquestación: cola compartida, reanudación atada y manifiesto obligatorio -----------------------------------
 def _cabecera(repo: Path, manifest: dict, particiones: int, patron: str, timeout: int,
-              fragmento: tuple | None = None) -> dict:
+              fragmento: tuple | None = None, extra: tuple = ()) -> dict:
     """La identidad de la corrida. Reanudar exige que las cinco coincidan: candidato, manifiesto, entorno y configuración."""
     return {"candidato": {"rama": git(repo, "rev-parse", "--abbrev-ref", "HEAD"), "head": git(repo, "rev-parse", "HEAD"),
                           "huella": huella(repo), "cambios": git(repo, "status", "--short").splitlines()},
             "manifiesto_digesto": manifest["digesto"], "manifiesto_pruebas": manifest["pruebas"],
             "entorno": entorno(), "configuracion": {"particiones": particiones, "patron": patron,
-                                                    "timeout": timeout, "fragmento": list(fragmento) if fragmento else None},
+                                                    "timeout": timeout, "fragmento": list(fragmento) if fragmento else None,
+                              "pytest_extra": list(extra)},
             "ejecutor": "verificacion.py", "version_ejecutor": 1}
 
 
@@ -201,10 +202,11 @@ def _hechos(salida: Path) -> dict:
 
 def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: int, nivel: str,
            archivos: list | None = None, reiniciar: bool = False, fragmento: tuple | None = None,
-           guardar_tiempos: bool = False) -> dict:
+           guardar_tiempos: bool = False, extra: tuple = ()) -> dict:
     """Una corrida: manifiesto, reparto por tiempo, cola compartida, progreso incremental y veredicto."""
     import threading
     salida.mkdir(parents=True, exist_ok=True)
+    extra = tuple(extra)
     completo = manifiesto(repo, patron) if fragmento else None
     todos_los_archivos = sorted(repo.glob(patron)) if archivos is None else [
         Path(a) if Path(a).is_absolute() else repo / a for a in archivos]
@@ -213,7 +215,7 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
         plan_global = repartir(todos_los_archivos, cuantos, tiempos_conocidos())
         archivos = [f.name for f in plan_global[indice][0]]
     manifest = manifiesto(repo, patron, archivos)
-    cabecera = _cabecera(repo, manifest, particiones, patron, timeout, fragmento)
+    cabecera = _cabecera(repo, manifest, particiones, patron, timeout, fragmento, extra)
     if completo:
         cabecera["manifiesto_completo"] = {"digesto": completo["digesto"], "pruebas": completo["pruebas"]}
         (salida / "manifiesto_completo.json").write_text(
@@ -249,7 +251,7 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
                 if not cola:
                     return
                 archivo = cola.pop(0)
-            fila = ejecutar_archivo(repo, salida, archivo, timeout)
+            fila = ejecutar_archivo(repo, salida, archivo, timeout, extra)
             with candado:
                 resultados.append(fila)
                 progreso.write(json.dumps({k: v for k, v in fila.items() if k != "ids"}, ensure_ascii=False) + "\n")
@@ -433,6 +435,9 @@ def main(argv=None) -> int:
     ap.add_argument("--fragmento", help="i/N: ejecutar sólo la partición i de N del reparto por tiempo (para CI)")
     ap.add_argument("--fragmentos-esperados", type=int,
                     help="al consolidar: cuántos fragmentos debe haber. Si falta uno, la certificación es roja")
+    ap.add_argument("--pytest-extra", default="",
+                    help="argumentos extra para cada pytest, p. ej. '-p test_core_certification_preview'. "
+                         "Forman parte de la configuración: una salida con otros extras no se reanuda")
     ap.add_argument("--guardar-tiempos", action="store_true",
                     help="además de la salida, actualizar la base de tiempos del repositorio (lo ensucia)")
     a = ap.parse_args(argv)
@@ -458,7 +463,7 @@ def main(argv=None) -> int:
         fragmento = (indice, cuantos)
     informe = correr(repo, salida, patron=a.patron, particiones=a.particiones, timeout=a.timeout, nivel=a.nivel,
                      archivos=archivos, reiniciar=a.reiniciar, fragmento=fragmento,
-                     guardar_tiempos=a.guardar_tiempos)
+                     guardar_tiempos=a.guardar_tiempos, extra=tuple(a.pytest_extra.split()))
     print(json.dumps({k: v for k, v in informe.items() if k != "por_archivo"}, indent=1, ensure_ascii=False))
     print(f"\nsalida: {salida}")
     return 0 if informe.get("ok") else 1

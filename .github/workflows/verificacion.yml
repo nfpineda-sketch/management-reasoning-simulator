@@ -28,6 +28,13 @@ on:
         description: En cuántos fragmentos paralelos repartir la certificación (1 a 10)
         required: false
         default: "4"
+      vista_previa:
+        description: >-
+          Sólo para certificar un sucesor del núcleo que todavía es CANDIDATE: la versión que la vista previa
+          acepta (p. ej. PHASE2_AMENDMENT_4). Vacío para una certificación ordinaria. La vista previa vive
+          únicamente en el entorno de pruebas y nunca entra en la aplicación.
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -133,11 +140,20 @@ jobs:
       - name: Certificar el fragmento
         # El tiempo de espera es POR ARCHIVO y queda holgadamente por debajo del del trabajo, para que el
         # ejecutor alcance a escribir su informe aunque un archivo se cuelgue.
+        env:
+          MRS_CORE_CERTIFICATION_PREVIEW: ${{ inputs.vista_previa }}
         run: |
+          extra=""
+          if [ -n "${MRS_CORE_CERTIFICATION_PREVIEW}" ]; then
+            extra="-p test_core_certification_preview"
+            echo "Vista previa de certificación para ${MRS_CORE_CERTIFICATION_PREVIEW}"
+          else
+            unset MRS_CORE_CERTIFICATION_PREVIEW
+          fi
           python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel3 \
             --salida "${RUNNER_TEMP}/nivel3" \
             --fragmento "${{ matrix.fragmento }}/${{ needs.plan.outputs.cuantos }}" \
-            --particiones 4 --timeout 2400
+            --particiones 4 --timeout 2400 --pytest-extra "$extra"
       - name: Revisar que los resultados no expongan credenciales ni datos personales
         if: always()
         run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel3"
