@@ -221,17 +221,52 @@ _BODY_V3 = {
 GRANT_FINGERPRINT_V3 = "cf90210a5a7929f653bd5b0da6f2a68f5831209dad1e7d56b0986c4244920d90"
 GRANT_V3: Mapping[str, Any] = _freeze({**_BODY_V3, "fingerprint": fingerprint_of(_BODY_V3)})
 
+# -- version 4 (PHASE2_AMENDMENT_4): the lineage re-ligation of version 3 --------------------------------------------------------------------------------------------
+# The common core gained a successor again: the chronotropic reserve as an individual patient characteristic, OFF BY
+# DEFAULT and declared by no case, so nothing this grant binds moved. As with version 3, this is a LINEAGE REBIND and
+# nothing else: the same ratified pressure snapshot, the same two cases, the same pressure-only domain, the same
+# window and policies. It grants nothing new -- the reserve is not a domain this authority writes, and norepinephrine
+# keeps the scope its own grant gives it.
+GRANT_ID_V4 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V4"
+GRANT_VERSION_V4 = 4
+CORE_VERSION_V4 = "PHASE2_AMENDMENT_4"
+CORE_DIGEST_V4 = "f5d3c00850f021150d2a2248212ae24c3070139fbf0a260ca80c7a2d467066af"
+_BODY_V4 = {
+    **{key: value for key, value in _BODY_V3.items() if key not in ("grant_id", "grant_version", "core_lineage", "lineage_rebind", "decision_reference", "issued_on")},
+    "grant_id": GRANT_ID_V4, "grant_version": GRANT_VERSION_V4,
+    "core_lineage": {"version_id": CORE_VERSION_V4, "digest": CORE_DIGEST_V4},
+    "lineage_rebind": {"kind": "LINEAGE_REBIND_ONLY", "supersedes_grant_id": GRANT_ID_V3,
+                       "from_core": {"version_id": CORE_VERSION_V3, "digest": CORE_DIGEST_V3}, "to_core": {"version_id": CORE_VERSION_V4, "digest": CORE_DIGEST_V4},
+                       "pressure_snapshot_unchanged": True, "scope_unchanged": True, "new_calibration": False, "new_authority": False,
+                       "successor_physiology": "PHASE2_AMENDMENT_4, the chronotropic reserve as an individual patient characteristic: OFF BY DEFAULT, declared by no case, and never a domain this authority writes",
+                       "successor_reader_declared_by_this_authority": False,
+                       "the_live_core_rebuilds_the_earlier_lineage_exactly": True,
+                       "older_grants_remain_readable_and_their_artifacts_replayable": True,
+                       "monitored_limitation": "GI_BLOOD_RESUSCITATION_LOW_END_RESPONSE (kept, not fixed)"},
+    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-E4-24 (the controlled, versioned amendment of the chronotropic mechanism) on FD-TONE-11",
+    "issued_on": "2026-12-19",
+}
+#: The pinned fingerprint of the body above (version 4). A grant is never edited: another body is another version.
+GRANT_FINGERPRINT_V4 = "a0ea585f756c31bea280f9976b11acccd6eb83ccce3369cd07d935f3b5d25901"
+GRANT_V4: Mapping[str, Any] = _freeze({**_BODY_V4, "fingerprint": fingerprint_of(_BODY_V4)})
+
 #: What each registered version pins, by id. Read by ``grant_problems``: a grant is judged against ITS OWN version's pins and by no other version's.
 _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     GRANT_ID: MappingProxyType({"version": GRANT_VERSION, "snapshot_id": PRESSURE_SNAPSHOT_ID, "value_digest": PRESSURE_VALUE_DIGEST, "fingerprint": GRANT_FINGERPRINT,
-                                "configuration_digest": None, "core": (CORE_VERSION, CORE_DIGEST), "basis": None}),
+                                "configuration_digest": None, "core": (CORE_VERSION, CORE_DIGEST), "basis": None, "rebinds": None}),
     GRANT_ID_V2: MappingProxyType({"version": GRANT_VERSION_V2, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V2,
-                                   "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION, CORE_DIGEST), "basis": "promotion"}),
+                                   "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION, CORE_DIGEST), "basis": "promotion", "rebinds": None}),
     GRANT_ID_V3: MappingProxyType({"version": GRANT_VERSION_V3, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V3,
-                                   "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V3, CORE_DIGEST_V3), "basis": "lineage_rebind"}),
+                                   "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V3, CORE_DIGEST_V3), "basis": "lineage_rebind",
+                                   # The version this one re-ligates and the core it comes FROM: read from the spec, never from a literal, so a
+                                   # later re-ligation is judged as strictly as this one and cannot loosen the rule.
+                                   "rebinds": (GRANT_ID_V2, (CORE_VERSION, CORE_DIGEST))}),
+    GRANT_ID_V4: MappingProxyType({"version": GRANT_VERSION_V4, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V4,
+                                   "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V4, CORE_DIGEST_V4), "basis": "lineage_rebind",
+                                   "rebinds": (GRANT_ID_V3, (CORE_VERSION_V3, CORE_DIGEST_V3))}),
 })
 #: The registry: the registered grants, by faculty decision (version 1 of 2026-11-12, version 2 of 2026-11-16, version 3 of 2026-11-17). Read-only (a tuple of frozen mappings).
-REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3)
+REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4)
 #: FD-TONE-09 / FD-TONE-11: the versions a later one replaced, and by which. A superseded grant is never deleted and never edited: it stays registered and readable, and what it
 #: authorized still verifies and replays under it. It no longer OPENS anything by ordinary configuration; only an explicit historical reconstruction names it.
 SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
@@ -239,10 +274,12 @@ SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
                                 "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-PROMOTE-01 (superseded by version 2) and FD-TONE-09 (not selectable for new sessions)"}),
     GRANT_ID_V2: MappingProxyType({"by": GRANT_ID_V3, "since": "2026-11-17",
                                    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-TONE-11 (the lineage re-ligation: version 3 binds the same scope on the successor core)"}),
+    GRANT_ID_V3: MappingProxyType({"by": GRANT_ID_V4, "since": "2026-12-19",
+                                   "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-E4-24 (the lineage re-ligation: version 4 binds the same scope on PHASE2_AMENDMENT_4)"}),
 })
 #: The ONE version an unqualified development session runs under.
-LIVE_GRANT_ID = GRANT_ID_V3
-LIVE_GRANT: Mapping[str, Any] = GRANT_V3
+LIVE_GRANT_ID = GRANT_ID_V4
+LIVE_GRANT: Mapping[str, Any] = GRANT_V4
 
 
 def registered_grant(grant_id: Any, fingerprint: Any = None) -> Mapping[str, Any] | None:
@@ -337,9 +374,10 @@ def grant_problems(grant: Any, *, case_id: str | None = None, environment: str |
                     or promotion.get("amendment_3") != "CLOSED"):
                 problems.append(PROMOTION_POLICY_WRONG)
             rebind = dict(grant.get("lineage_rebind") or {})
+            supersedes, from_core = spec["rebinds"] if spec["rebinds"] else (None, (None, None))
             if spec["basis"] == "lineage_rebind" and (
-                    promotion or rebind.get("kind") != "LINEAGE_REBIND_ONLY" or rebind.get("supersedes_grant_id") != GRANT_ID_V2
-                    or dict(rebind.get("from_core") or {}) != {"version_id": CORE_VERSION, "digest": CORE_DIGEST}
+                    promotion or rebind.get("kind") != "LINEAGE_REBIND_ONLY" or rebind.get("supersedes_grant_id") != supersedes
+                    or dict(rebind.get("from_core") or {}) != {"version_id": from_core[0], "digest": from_core[1]}
                     or dict(rebind.get("to_core") or {}) != {"version_id": spec["core"][0], "digest": spec["core"][1]}
                     or rebind.get("pressure_snapshot_unchanged") is not True or rebind.get("scope_unchanged") is not True or rebind.get("new_calibration") is not False
                     or rebind.get("new_authority") is not False or rebind.get("successor_reader_declared_by_this_authority") is not False
@@ -455,8 +493,13 @@ def _guard_the_grant() -> None:
         raise RuntimeError(f"the pressure grant version 2 body changed (fingerprint {fingerprint_of(_BODY_V2)}): a grant is never edited; issue a new version and pin it")
     if fingerprint_of(_BODY_V3) != GRANT_FINGERPRINT_V3:
         raise RuntimeError(f"the pressure grant version 3 body changed (fingerprint {fingerprint_of(_BODY_V3)}): a grant is never edited; issue a new version and pin it")
-    if set(SUPERSEDED) != {GRANT_ID, GRANT_ID_V2} or LIVE_GRANT_ID in SUPERSEDED or any(item["by"] not in _SPECS for item in SUPERSEDED.values()):
-        raise RuntimeError("the supersession registry does not name exactly the two earlier versions, each replaced by a registered one")
+    if fingerprint_of(_BODY_V4) != GRANT_FINGERPRINT_V4:
+        raise RuntimeError(f"the pressure grant version 4 body changed (fingerprint {fingerprint_of(_BODY_V4)}): a grant is never edited; issue a new version and pin it")
+    # Every registered version but the live one is superseded, each by a registered one: the rule does not count to a
+    # fixed number of versions, so a later lineage re-ligation cannot loosen it.
+    if (set(SUPERSEDED) != {item["grant_id"] for item in REGISTERED_GRANTS} - {LIVE_GRANT_ID}
+            or LIVE_GRANT_ID in SUPERSEDED or any(item["by"] not in _SPECS for item in SUPERSEDED.values())):
+        raise RuntimeError("the supersession registry does not name every earlier version, each replaced by a registered one")
     for registered in REGISTERED_GRANTS:
         found = grant_problems(registered)
         if found:
