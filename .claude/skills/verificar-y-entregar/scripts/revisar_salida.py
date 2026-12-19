@@ -12,7 +12,12 @@ Qué busca, y por qué cada cosa:
     ejecutor ya cometió una vez y que su cabecera no vuelve a cometer.
 
 Lo que NO es un hallazgo: el nombre de una variable solo (la cabecera guarda nombres a propósito), la palabra
-«password» dentro del nombre de una prueba, y un correo de ejemplo que el propio repositorio ya publica.
+«password» dentro del nombre de una prueba, un correo de ejemplo que el propio repositorio ya publica, un correo
+en un dominio reservado para documentación y pruebas, y los dos archivos que son sólo la lista de identificadores
+de las pruebas del repositorio.
+
+Y lo que esto NO deja de mirar: los logs de ejecución, la cabecera de la corrida, los informes y el texto de los
+fallos dentro de los JUnit XML. Ahí es donde una credencial se escaparía de verdad.
 
 Uso: revisar_salida.py DIR [DIR...]   ·   código 0 si está limpio, 1 si hay algo que mirar.
 """
@@ -24,6 +29,13 @@ from pathlib import Path
 
 #: Correos que el repositorio ya publica a propósito y no son un hallazgo.
 CORREOS_PERMITIDOS = {"noreply@anthropic.com", "t@t"}
+#: Dominios que las normas reservan para documentación y pruebas: un correo ahí no es el dato de nadie.
+DOMINIOS_RESERVADOS = (".example", ".invalid", ".test", ".localhost", "example.com", "example.org", "example.net")
+#: Archivos que son la LISTA DE IDENTIFICADORES de las pruebas del propio repositorio, no salida de ejecución.
+#: Sus «hallazgos» son nombres de pruebas parametrizadas (``token=private``, ``password@example.org``), es decir
+#: código fuente ya público del repositorio, no una credencial que se escape a un artefacto. Medido: la primera
+#: certificación externa falló por esto, siete veces, con cero credenciales reales.
+SOLO_IDENTIFICADORES = {"manifiesto_completo.json", "vistas.json"}
 
 PATRONES = (
     ("clave privada PEM", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
@@ -42,7 +54,7 @@ SUFIJOS = {".json", ".jsonl", ".log", ".xml", ".txt", ".md", ".yml", ".yaml", ".
 def revisar(raiz: Path) -> list:
     hallazgos = []
     for ruta in sorted(raiz.rglob("*")):
-        if not ruta.is_file() or ruta.suffix.lower() not in SUFIJOS:
+        if not ruta.is_file() or ruta.suffix.lower() not in SUFIJOS or ruta.name in SOLO_IDENTIFICADORES:
             continue
         try:
             texto = ruta.read_text(encoding="utf-8", errors="replace")
@@ -54,7 +66,8 @@ def revisar(raiz: Path) -> list:
                 linea = texto.count("\n", 0, encontrado.start()) + 1
                 hallazgos.append((f"{ruta}:{linea}", nombre, encontrado.group(0)[:40] + "…"))
         for encontrado in CORREO.finditer(texto):
-            if encontrado.group(0).lower() not in CORREOS_PERMITIDOS:
+            correo = encontrado.group(0).lower()
+            if correo not in CORREOS_PERMITIDOS and not correo.endswith(DOMINIOS_RESERVADOS):
                 linea = texto.count("\n", 0, encontrado.start()) + 1
                 hallazgos.append((f"{ruta}:{linea}", "dirección de correo", encontrado.group(0)))
     return hallazgos

@@ -314,3 +314,35 @@ def test_f5_los_argumentos_extra_de_pytest_son_parte_de_la_configuracion(repo, t
     segunda = _correr(repo, tmp_path / "s", extra=())
     assert segunda["ok"] is False
     assert segunda["problema"] == "LA_SALIDA_PERTENECE_A_OTRO_CANDIDATO_MANIFIESTO_ENTORNO_O_CONFIGURACION"
+
+
+def test_g4_los_nombres_de_las_pruebas_del_repositorio_no_son_un_hallazgo(tmp_path):
+    """Medido en la primera certificación externa: siete hallazgos, cero credenciales. Eran nombres de pruebas
+    parametrizadas del propio repositorio (`token=private`, `password@example.org`), que es código fuente público."""
+    (tmp_path / "vistas.json").write_text(json.dumps(
+        ["test_faculty_portal.py::test_a[token=private]", "test_faculty_portal.py::test_b[password@example.org]"]),
+        encoding="utf-8")
+    (tmp_path / "manifiesto_completo.json").write_text(json.dumps(
+        {"ids": ["test_faculty_portal.py::test_c[secret@faculty.example]"]}), encoding="utf-8")
+    assert RV.revisar(tmp_path) == []
+
+
+def test_g5_un_correo_de_dominio_reservado_no_es_el_dato_de_nadie_y_uno_real_si(tmp_path):
+    (tmp_path / "particion-0.log").write_text(
+        "reservados: a@example.org b@example.com c@algo.example d@x.invalid\n", encoding="utf-8")
+    assert RV.revisar(tmp_path) == []
+    (tmp_path / "particion-1.log").write_text("real: alguien@gmail.com\n", encoding="utf-8")
+    hallazgos = RV.revisar(tmp_path)
+    assert [que for _donde, que, _m in hallazgos] == ["dirección de correo"]
+    assert hallazgos[0][2] == "alguien@gmail.com"
+
+
+def test_g6_un_log_de_ejecucion_sigue_mirandose_entero(tmp_path):
+    """Lo que se deja de mirar son DOS archivos que sólo llevan identificadores. Un log, la cabecera y el texto de
+    un fallo dentro del XML se siguen mirando: ahí es donde una credencial se escaparía de verdad."""
+    for nombre in ("particion-0.log", "cabecera.json", "xml/test_algo.xml"):
+        destino = tmp_path / nombre
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_text("ghp_abcdefghijklmnopqrstuvwxyz0123456789\n", encoding="utf-8")
+    assert {que for _d, que, _m in RV.revisar(tmp_path)} == {"token de GitHub"}
+    assert len(RV.revisar(tmp_path)) == 3
