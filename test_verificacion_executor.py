@@ -170,3 +170,37 @@ def test_d3_el_reparto_usa_el_tiempo_medido_y_no_el_tamano(tmp_path):
     grupos = [sorted(f.name for f in g) for g, _s in plan]
     assert ["test_0.py"] in grupos, grupos
     assert round(max(s for _g, s in plan) - min(s for _g, s in plan), 1) == 157.0
+
+
+# -- E. fragmentos y conciliación final ----------------------------------------------------------------------------
+def test_e1_los_fragmentos_cubren_el_conjunto_exactamente_una_vez(repo, tmp_path):
+    informes = [_correr(repo, tmp_path / f"s{i}", fragmento=(i, 2)) for i in range(2)]
+    archivos = [sorted(f["archivo"] for f in informe["por_archivo"]) for informe in informes]
+    assert sorted(sum(archivos, [])) == ["test_dos.py", "test_uno.py"], archivos
+    consolidado = V.consolidar([tmp_path / "s0", tmp_path / "s1"])
+    assert consolidado["manifiesto"]["faltan"] == 0 and consolidado["manifiesto"]["duplicadas"] == 0
+    assert consolidado["cifras"]["pruebas"] == 5 and consolidado["ok"] is True
+
+
+def test_e2_un_fragmento_que_no_llego_deja_la_certificacion_roja(repo, tmp_path):
+    """Lo que el ejecutor anterior disimulaba: faltan pruebas y el total, más chico, se declaraba válido."""
+    _correr(repo, tmp_path / "s0", fragmento=(0, 2))
+    consolidado = V.consolidar([tmp_path / "s0"])
+    assert consolidado["ok"] is False and consolidado["manifiesto"]["faltan"] > 0
+
+
+def test_e3_no_se_consolidan_fragmentos_de_candidatos_distintos(repo, tmp_path):
+    _correr(repo, tmp_path / "s0", fragmento=(0, 2))
+    (repo / "test_uno.py").write_text(DOS["test_uno.py"] + "\n\ndef test_e():\n    assert True\n", encoding="utf-8")
+    _correr(repo, tmp_path / "s1", fragmento=(1, 2))
+    consolidado = V.consolidar([tmp_path / "s0", tmp_path / "s1"])
+    assert consolidado["ok"] is False
+    assert consolidado["problema"] in ("LOS_FRAGMENTOS_NO_SON_DEL_MISMO_CANDIDATO_O_ENTORNO",
+                                       "LOS_FRAGMENTOS_VIERON_MANIFIESTOS_DISTINTOS")
+
+
+def test_e4_un_fragmento_sin_resultado_se_dice_en_vez_de_contarse_como_cero(repo, tmp_path):
+    _correr(repo, tmp_path / "s0", fragmento=(0, 2))
+    (tmp_path / "vacio").mkdir()
+    consolidado = V.consolidar([tmp_path / "s0", tmp_path / "vacio"])
+    assert consolidado["ok"] is False and consolidado["problema"] == "UN_FRAGMENTO_NO_DEJO_RESULTADO"

@@ -31,7 +31,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 TIEMPOS = AQUI / "tiempos.json"
-NIVELES = ("nivel1", "nivel2", "nivel3")
+NIVELES = ("nivel1", "nivel2", "nivel3", "consolidar")
 #: Lo que un nivel 2 ejecuta siempre, por lo que protege. Se amplía con las pruebas de lo tocado y de lo afectado.
 NIVEL2_FIJO = (
     "test_clinical_core_*.py",            # fisiología del núcleo común
@@ -173,12 +173,14 @@ def ejecutar_archivo(repo: Path, salida: Path, archivo: Path, timeout: int) -> d
 
 
 # -- la orquestación: cola compartida, reanudación atada y manifiesto obligatorio -----------------------------------
-def _cabecera(repo: Path, manifest: dict, particiones: int, patron: str, timeout: int) -> dict:
+def _cabecera(repo: Path, manifest: dict, particiones: int, patron: str, timeout: int,
+              fragmento: tuple | None = None) -> dict:
     """La identidad de la corrida. Reanudar exige que las cinco coincidan: candidato, manifiesto, entorno y configuración."""
     return {"candidato": {"rama": git(repo, "rev-parse", "--abbrev-ref", "HEAD"), "head": git(repo, "rev-parse", "HEAD"),
                           "huella": huella(repo), "cambios": git(repo, "status", "--short").splitlines()},
             "manifiesto_digesto": manifest["digesto"], "manifiesto_pruebas": manifest["pruebas"],
-            "entorno": entorno(), "configuracion": {"particiones": particiones, "patron": patron, "timeout": timeout},
+            "entorno": entorno(), "configuracion": {"particiones": particiones, "patron": patron,
+                                                    "timeout": timeout, "fragmento": list(fragmento) if fragmento else None},
             "ejecutor": "verificacion.py", "version_ejecutor": 1}
 
 
@@ -198,12 +200,23 @@ def _hechos(salida: Path) -> dict:
 
 
 def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: int, nivel: str,
-           archivos: list | None = None, reiniciar: bool = False) -> dict:
+           archivos: list | None = None, reiniciar: bool = False, fragmento: tuple | None = None) -> dict:
     """Una corrida: manifiesto, reparto por tiempo, cola compartida, progreso incremental y veredicto."""
     import threading
     salida.mkdir(parents=True, exist_ok=True)
+    completo = manifiesto(repo, patron) if fragmento else None
+    todos_los_archivos = sorted(repo.glob(patron)) if archivos is None else [
+        Path(a) if Path(a).is_absolute() else repo / a for a in archivos]
+    if fragmento:
+        indice, cuantos = fragmento
+        plan_global = repartir(todos_los_archivos, cuantos, tiempos_conocidos())
+        archivos = [f.name for f in plan_global[indice][0]]
     manifest = manifiesto(repo, patron, archivos)
-    cabecera = _cabecera(repo, manifest, particiones, patron, timeout)
+    cabecera = _cabecera(repo, manifest, particiones, patron, timeout, fragmento)
+    if completo:
+        cabecera["manifiesto_completo"] = {"digesto": completo["digesto"], "pruebas": completo["pruebas"]}
+        (salida / "manifiesto_completo.json").write_text(
+            json.dumps({"digesto": completo["digesto"], "ids": completo["ids"]}, indent=0), encoding="utf-8")
     ruta_cabecera = salida / "cabecera.json"
     hechos = {} if reiniciar else _hechos(salida)
     if ruta_cabecera.exists() and hechos:
@@ -217,7 +230,7 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
         hechos = {} if reiniciar else hechos
     ruta_cabecera.write_text(json.dumps(cabecera, indent=1, ensure_ascii=False), encoding="utf-8")
 
-    todos = sorted(repo.glob(patron)) if archivos is None else [Path(a) if Path(a).is_absolute() else repo / a for a in archivos]
+    todos = todos_los_archivos if archivos is None else [Path(a) if Path(a).is_absolute() else repo / a for a in archivos]
     segundos = tiempos_conocidos()
     plan = repartir(todos, max(1, particiones), segundos)
     (salida / "plan.json").write_text(json.dumps(
@@ -274,6 +287,7 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
         "por_archivo": sorted(({k: v for k, v in f.items() if k != "ids"} for f in resultados),
                               key=lambda f: -float(f.get("segundos", 0))),
     }
+    (salida / "vistas.json").write_text(json.dumps(sorted(vistos), indent=0), encoding="utf-8")
     informe["ok"] = bool(informe["candidato_inmutable"] and not sin_terminar and cifras["fallas"] == 0
                          and cifras["errores"] == 0 and not faltan and not duplicadas and not inesperadas)
     (salida / "informe.json").write_text(json.dumps(informe, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -297,6 +311,60 @@ def _guardar_tiempos(resultados: list) -> None:
     TIEMPOS.write_text(json.dumps(actual, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
+def consolidar(salidas: list) -> dict:
+    """Varios fragmentos de UN candidato, conciliados contra el manifiesto completo.
+
+    Cada fragmento trae su cabecera, su manifiesto completo y las pruebas que vio. Aquí se comprueba que todos
+    pertenecen al mismo candidato, manifiesto, entorno y patrón, y que la **unión** de lo visto es exactamente
+    el manifiesto completo. Un fragmento que no llegó no se puede disimular: sus pruebas aparecen como faltantes.
+    """
+    piezas = []
+    for ruta in salidas:
+        ruta = Path(ruta)
+        try:
+            piezas.append({"ruta": str(ruta), "informe": json.loads((ruta / "informe.json").read_text(encoding="utf-8")),
+                           "vistas": json.loads((ruta / "vistas.json").read_text(encoding="utf-8")),
+                           "completo": json.loads((ruta / "manifiesto_completo.json").read_text(encoding="utf-8"))})
+        except (OSError, ValueError) as error:
+            return {"ok": False, "problema": "UN_FRAGMENTO_NO_DEJO_RESULTADO", "detalle": f"{ruta}: {error}"}
+    if not piezas:
+        return {"ok": False, "problema": "NO_HAY_FRAGMENTOS_QUE_CONSOLIDAR"}
+    primero = piezas[0]["informe"]["cabecera"]
+    for pieza in piezas[1:]:
+        otra = pieza["informe"]["cabecera"]
+        for clave in ("candidato", "entorno"):
+            if otra[clave] != primero[clave]:
+                return {"ok": False, "problema": "LOS_FRAGMENTOS_NO_SON_DEL_MISMO_CANDIDATO_O_ENTORNO",
+                        "detalle": {"clave": clave, "fragmentos": [piezas[0]["ruta"], pieza["ruta"]]}}
+        if otra["configuracion"]["patron"] != primero["configuracion"]["patron"]:
+            return {"ok": False, "problema": "LOS_FRAGMENTOS_NO_CUBREN_EL_MISMO_PATRON"}
+    digestos = {pieza["completo"]["digesto"] for pieza in piezas}
+    if len(digestos) != 1:
+        return {"ok": False, "problema": "LOS_FRAGMENTOS_VIERON_MANIFIESTOS_DISTINTOS", "detalle": sorted(digestos)}
+    esperadas = set(piezas[0]["completo"]["ids"])
+    vistas: dict = {}
+    for pieza in piezas:
+        for item in pieza["vistas"]:
+            vistas[item] = vistas.get(item, 0) + 1
+    faltan, duplicadas = sorted(esperadas - set(vistas)), sorted(k for k, n in vistas.items() if n > 1)
+    inesperadas = sorted(set(vistas) - esperadas)
+    cifras = {k: sum(int(pieza["informe"]["cifras"][k]) for pieza in piezas)
+              for k in ("pruebas", "fallas", "errores", "omitidas")}
+    fragmentos = [{"ruta": pieza["ruta"], "fragmento": pieza["informe"]["cabecera"]["configuracion"]["fragmento"],
+                   "segundos": pieza["informe"]["segundos"], "ok": pieza["informe"]["ok"],
+                   "inmutable": pieza["informe"]["candidato_inmutable"]} for pieza in piezas]
+    informe = {"nivel": "consolidar", "candidato": primero["candidato"], "entorno": primero["entorno"],
+               "manifiesto_completo": piezas[0]["completo"]["digesto"], "fragmentos": fragmentos,
+               "segundos_del_mas_lento": max(p["informe"]["segundos"] for p in piezas), "cifras": cifras,
+               "manifiesto": {"esperadas": len(esperadas), "vistas": len(vistas), "faltan": len(faltan),
+                              "duplicadas": len(duplicadas), "inesperadas": len(inesperadas),
+                              "faltan_ejemplo": faltan[:10], "duplicadas_ejemplo": duplicadas[:10],
+                              "inesperadas_ejemplo": inesperadas[:10]}}
+    informe["ok"] = bool(all(f["ok"] for f in fragmentos) and not faltan and not duplicadas and not inesperadas
+                         and cifras["fallas"] == 0 and cifras["errores"] == 0)
+    return informe
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("nivel", choices=NIVELES)
@@ -307,7 +375,15 @@ def main(argv=None) -> int:
     ap.add_argument("--patron", default="test_*.py")
     ap.add_argument("--timeout", type=int, default=1800, help="por ARCHIVO, no por partición")
     ap.add_argument("--reiniciar", action="store_true", help="ignorar el progreso de esta salida y empezar de cero")
+    ap.add_argument("--fragmento", help="i/N: ejecutar sólo la partición i de N del reparto por tiempo (para CI)")
     a = ap.parse_args(argv)
+    if a.nivel == "consolidar":
+        informe = consolidar(a.archivos)
+        print(json.dumps(informe, indent=1, ensure_ascii=False))
+        if a.salida:
+            a.salida.mkdir(parents=True, exist_ok=True)
+            (a.salida / "consolidado.json").write_text(json.dumps(informe, indent=1, ensure_ascii=False), encoding="utf-8")
+        return 0 if informe.get("ok") else 1
     repo = a.repo.resolve()
     salida = (a.salida or (repo.parent / f"verificacion-{a.nivel}-{time.strftime('%Y%m%d-%H%M%S')}")).resolve()
     archivos = a.archivos or None
@@ -315,8 +391,14 @@ def main(argv=None) -> int:
         return int(bool(print("nivel1 necesita los archivos de prueba de lo que tocaste")))
     if a.nivel == "nivel2" and not archivos:
         archivos = sorted({p.name for patron in NIVEL2_FIJO for p in repo.glob(patron)})
+    fragmento = None
+    if a.fragmento:
+        indice, cuantos = (int(x) for x in a.fragmento.split("/"))
+        if not 0 <= indice < cuantos:
+            return int(bool(print(f"--fragmento {a.fragmento}: el índice va de 0 a {cuantos - 1}")))
+        fragmento = (indice, cuantos)
     informe = correr(repo, salida, patron=a.patron, particiones=a.particiones, timeout=a.timeout, nivel=a.nivel,
-                     archivos=archivos, reiniciar=a.reiniciar)
+                     archivos=archivos, reiniciar=a.reiniciar, fragmento=fragmento)
     print(json.dumps({k: v for k, v in informe.items() if k != "por_archivo"}, indent=1, ensure_ascii=False))
     print(f"\nsalida: {salida}")
     return 0 if informe.get("ok") else 1
