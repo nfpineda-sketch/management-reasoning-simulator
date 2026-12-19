@@ -1,0 +1,77 @@
+{
+ "amended": {
+  "added_sources": [
+   "clinical_core/amendment_4.py",
+   "clinical_core/chronotropic_reserve.py"
+  ],
+  "changed_sources": [
+   "clinical_core/decision_pack.py",
+   "clinical_core/derived.py",
+   "clinical_core/state.py"
+  ],
+  "clinical_core_modules": 148,
+  "core_digest": "f5d3c00850f021150d2a2248212ae24c3070139fbf0a260ca80c7a2d467066af",
+  "declared_insertions": {
+   "clinical_core/decision_pack.py": 2,
+   "clinical_core/derived.py": 6,
+   "clinical_core/state.py": 4
+  },
+  "removed_sources": [],
+  "stage_module": "clinical_core/amendment_4.py"
+ },
+ "amendment": "PHASE2_AMENDMENT_4",
+ "authorized": "2026-12-19 (faculty decision FD-E4-24: D1 approved FOR DEVELOPMENT, with the explicit condition that the chronotropic mechanism be reopened through a controlled, versioned amendment and that the heart rate NOT be tuned in isolation to reproduce the legacy engine)",
+ "branch": "phase-2-amendment-4-chronotropic-reserve",
+ "certification": {
+  "note": "NOT CERTIFIED. The full suite over an immutable candidate and the active regressions are still to be run, and until they are written here with their figures this member is not one the runtime may stand on: the lineage gate refuses an uncertified successor, which is why the grant tests that pin a certified live core fail on this branch ON PURPOSE.",
+  "status": "CANDIDATE",
+  "what_certifying_will_require": [
+   "the full suite on an immutable candidate, with tests > 0, failures 0, errors 0",
+   "the active regressions, with passed > 0 and failed 0",
+   "the candidate head, forty hexadecimal characters",
+   "certified_core_digest equal to this record's core_digest"
+  ]
+ },
+ "historical_closure": {
+  "clinical_core_modules": 141,
+  "head": "d2cca46626ed5d45a792ec9456d46fb75fe87731",
+  "note": "IMMUTABLE. Not rewritten. Verified from the live files by reversing this stage's declared insertions, then the third amendment's, then the second's, then the first's.",
+  "phase2_digest": "22b90a6f7f38929cc5c18aa2000579155b4d9109198e35e29ad3991e81d6ce6a",
+  "record": "docs/revision/P2X3_phase2_closure.json"
+ },
+ "invariance": {
+  "cases": 10,
+  "claim": "A patient that does NOT declare a chronotropic reserve behaves EXACTLY as before this amendment.",
+  "families": 7,
+  "global_digest_before_and_after": "da37e103384f9a1c906929c05be06d498f871acae4da95068774c0e30d5d136a",
+  "how_it_is_proven": "test_phase2_amendment_4_invariance.py pins the ten per-case digests measured BEFORE the amendment (at cc3dede) and the global digest over them, and recomputes both with the amendment in place.",
+  "tests": 14
+ },
+ "not_claimed": [
+  "No chronotropic reserve is chosen for any patient: the amendment creates the anchor, it does not fill it.",
+  "No arrival severity is declared for any case, and no parameter is calibrated or approved.",
+  "No runtime authority: COMMON_CORE_RUNTIME_AUTHORITY stays False and the live GI pressure authority keeps standing on PHASE2_AMENDMENT_3 until this record says CERTIFIED.",
+  "No resident-visible change, no scoring effect and no clinical validation.",
+  "No sealed record is rewritten and no frozen branch is touched; the reader was not touched."
+ ],
+ "parent": "PHASE2_AMENDMENT_3",
+ "predecessor_amendment": {
+  "amendment": "PHASE2_AMENDMENT_3",
+  "clinical_core_modules": 146,
+  "core_digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+  "reconstructed_from_the_live_files": true,
+  "record": "docs/revision/PHASE2_AMENDMENT_3.json"
+ },
+ "what_it_adds": {
+  "measured_behaviour": "Probed over ceilings 140/150/175/200 without writing anything: the reserve moves the DETERIORATION (untreated rate at two hours from 129.7 to 136.4 /min, and the treated/untreated separation from 21.3 to 27.9) and barely moves the ARRIVAL reading (2.3 /min across the whole range). It is a per-patient axis that is almost separable from the arrival vector.",
+  "one_anchor": "chronotropic_reserve_bpm, an OPTIONAL patient anchor in the physiological_reference layer: how many beats per minute of sinus acceleration this patient still has above their resting rate.",
+  "what_it_is_not": [
+   "not age",
+   "not pharmacological blockade (beta_blockade stays what it is)",
+   "not a disease mechanism",
+   "not an initial condition",
+   "not a family lever"
+  ],
+  "why_it_is_not_a_family_parameter": "Until now the reserve was CoreProfile.sinus_rate_ceiling_bpm minus the resting rate, committed at 175 for the whole family. The reduced reserve of an older patient -- the classical reason a bleeding elderly patient does not mount the tachycardia and looks deceptively stable -- had no representation except mislabelling it as beta blockade, which is a drug effect and a different thing."
+ }
+}

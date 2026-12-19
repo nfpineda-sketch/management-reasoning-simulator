@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parent
 LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251605b38789"
 #: The digest of EVERY entry of the repository's index (legacy, versioned and lineage). It is typed here on purpose: adding a record, or certifying the open lineage
 #: record, moves this constant in the same change, and nothing else can move a pin without moving it (adversarial review, finding 3).
-ALL_ENTRIES_DIGEST = "dff13ac9ee2943063f1d8c8098fb51584186e16b36b33a7ef140cbce73abae10"
+#: Moved once, on 2026-12-19, by ADDING PHASE2_AMENDMENT_4.json as an OPEN lineage record (its certification is still to be written). No pin was
+#: edited and no record was rewritten: the previous value, dff13ac9ee2943063f1d8c8098fb51584186e16b36b33a7ef140cbce73abae10, covered 137 entries and this one covers 138.
+ALL_ENTRIES_DIGEST = "34d4d181bf66ca5219cc726c6e9cbefdb3b10546a67f2be179bb67fc3195112d"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 
@@ -157,7 +159,12 @@ def test_v9_the_legacy_entries_are_the_ones_the_contract_found_and_their_pins_ca
     versioned = {name: entry for name, entry in index["records"].items() if entry["class"] == hr.VERSIONED}
     assert versioned and all(set(entry) == {"class", "file_sha256", "record_id", "record_digest"} for entry in versioned.values())
     lineage = {name for name, entry in index["records"].items() if entry["class"] in (hr.LINEAGE_RECORD_OPEN, hr.LINEAGE_RECORD)}
-    assert lineage == {"PHASE2_AMENDMENT_3.json"}
+    # Dos registros de linaje desde el 2026-12-19: el de la Enmienda 3, pinchado y certificado, y el de la Enmienda 4,
+    # ABIERTO mientras su certificación esté por escribir. Que el segundo esté abierto es lo que lo deja sin pin de bytes,
+    # y es también lo que impide que el núcleo activo se apoye en él: la compuerta de linaje rechaza un sucesor sin certificar.
+    assert lineage == {"PHASE2_AMENDMENT_3.json", "PHASE2_AMENDMENT_4.json"}
+    abiertos = {name for name, entry in index["records"].items() if entry["class"] == hr.LINEAGE_RECORD_OPEN}
+    assert abiertos == {"PHASE2_AMENDMENT_4.json"} and set(index["records"]["PHASE2_AMENDMENT_4.json"]) == {"class"}
 
 
 @pytest.fixture
