@@ -1330,14 +1330,31 @@ Decisiones: `FD-E4-05` a `FD-E4-20`, `FD-P3-319`.
 Decisiones: `FD-E4-23` a `FD-E4-31` (las aprobaciones de D0 a D7), `FD-A4-01` a `FD-A4-05`, `FD-BRANCH-01`,
 `FD-VERIF-01` a `FD-VERIF-07`.
 
-1. **La Enmienda 4 no está certificada.** Nace `CANDIDATE`, sin `docs/revision/PHASE2_AMENDMENT_4.json`. Hasta que
-   lo tenga y la certificación integral corra con la vista previa, la autoridad viva sigue sobre la Enmienda 3 y
-   **2 de 45** pruebas de la concesión fallan a propósito, porque la compuerta se niega ante un sucesor sin
-   certificar. Eso no es un fallo que ocultar: es la compuerta funcionando.
-2. **Tres re-ligados pendientes.** `runtime_ne_grant.py`, `runtime_tone_snapshot.py` y `runtime_authority_pair.py`
-   —que ya documenta que «un sucesor posterior necesita su propia entrada aquí»— siguen nombrando la Enmienda 3.
-3. **Las pruebas de linaje no se repartieron.** Las diecisiete del portal vivo deberían vivir en un
-   `test_phase2_amendment_4_lineage.py` propio; hoy el archivo de la Enmienda 3 las carga leídas sobre **su** árbol.
+1. **La Enmienda 4 no está certificada.** Su registro existe y dice `CANDIDATE`. Hasta que la certificación
+   integral corra con la vista previa y ese registro diga `CERTIFIED`, la autoridad viva sigue sobre la Enmienda 3
+   y la compuerta rechaza al sucesor sin certificar nombrando `active_core_certified` como la **única** condición
+   que falla. Eso no es un fallo que ocultar: es la compuerta funcionando.
+2. **Re-ligados: hechos, con una excepción razonada.** La concesión de presión (V4), la de norepinefrina (V2) y el
+   par dormido ya nombran la Enmienda 4; `runtime_tone_snapshot.py` **no se re-liga y el registro dice por qué**:
+   sus constantes describen la fuente de vinculación del registro **sellado**, no un requisito del núcleo vivo.
+3. **Las pruebas de linaje se repartieron.** El portal del núcleo vivo vive en
+   `test_phase2_amendment_4_lineage.py` (16 pruebas) y el archivo de la Enmienda 3 conserva lo suyo (33), leído
+   sobre su árbol. Verificación focalizada del conjunto afectado: **11 archivos, 402 pruebas, 0 fallas, 0 errores**,
+   manifiesto conciliado, con la vista previa. No es la suite completa y no certifica nada.
+3b. **Dos límites declarados de la Enmienda 4**, el primero condición para certificarla:
+   - bajo la vista del árbol de la **primera** enmienda compuesta a través de **dos** etapas, ninguno de los cinco
+     digestos de congelamiento recalcula: se calculan sobre el listado del paquete y los envoltorios de ruta de dos
+     etapas no se componen (el de la cuarta etapa no es un `Path`, así que el bucle de la anterior lo salta). Bajo
+     la vista del **cierre**, que sí se compone, los valores del cierre sí recalculan, y es la vista que usa la
+     compuerta;
+   - la **cadena de reconstrucciones es de un solo paso**: una reconstrucción declarada de las concesiones de
+     presión 1 y 2, ligadas a la Enmienda 2, ya no abre nada, y el rechazo lo dice con su nombre.
+3c. **Lo que la primera certificación externa encontró** (run sobre `bc8d984`, cuatro fragmentos, ~36–67 min cada
+   uno): **15 383 pruebas contadas, 24 fallas, 0 errores**, y **cinco guardias de `clinical_core` sin terminar** con
+   el tiempo de espera de 2 400 s por archivo, ya subido a 5 400 s. Las 24 fallas **no están diagnosticadas**: es lo
+   primero que hay que mirar de la certificación externa. El paso de privacidad falló por **siete falsos
+   positivos** —nombres de pruebas parametrizadas del propio repositorio— ya corregidos y con tres pruebas que lo
+   fijan.
 4. **Ninguna reserva cronotrópica está elegida.** La enmienda crea el ancla; qué reserva declara cada paciente, y
    si la declara, es decisión docente. Mientras no se declare, el comportamiento es idéntico al anterior (probado).
 5. **D4, D5 y D6 no están implementadas.** Aprobadas para desarrollo el 2026-12-19, sin candidato todavía.
