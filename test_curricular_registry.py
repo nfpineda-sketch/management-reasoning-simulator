@@ -154,3 +154,28 @@ def test_e6_a_case_proposal_is_a_specification_and_stops_before_writing_a_case()
     # a level the competency does not belong to, and a context the simulator does not model, are refused
     with pytest.raises(cp.ProgramError):
         cp.propose(program, "R2-05", training_level=2, family="not_a_family")
+
+
+def test_e7_the_emergency_medicine_package_quotes_the_registry_s_own_numbers():
+    """A review package is read by a person who then decides: its numbers must be the programme's, not prose."""
+    from pathlib import Path
+    import competency_mapping
+    package = (ROOT / "docs" / "PHASE3_EM_FRAMEWORK_REVIEW_PACKAGE.md").read_text(encoding="utf-8")
+    program = cr.emergency_medicine()
+    assert f"{program['behaviors']} comportamientos observables" in package
+    assert f"**{program['bound']} vinculados**" in package
+    assert f"**{len(program['mechanism_gaps'])} huecos**" in package
+    for gap in program["mechanism_gaps"]:
+        assert gap["behavior_id"] in package and gap["behavior"] in package
+    for entry in program["competencies"]:
+        assert f"{entry['code']} · {entry['label']}" in package
+    for source in competency_mapping.SOURCES.values():
+        assert source["document"] in package and source["verified_on"] in package
+    # and the two approvals are separated, in the package and in the code
+    assert "no se sigue de la primera" in package
+    assert cr.approval_of(program) == cr.NOT_APPROVED
+    assert not cr.may_be_read_formatively(program) and not cr.may_assess_competence(program)
+    formative = {**program, "approval": cr.APPROVED_FOR_FORMATIVE_READING}
+    assert cr.may_be_read_formatively(formative), "a formative approval is readable"
+    assert not cr.may_assess_competence(formative), "and is NEVER an assessment instrument"
+    assert cr.APPROVAL_MEANING[cr.APPROVED_AS_ASSESSMENT_INSTRUMENT].startswith("A SEPARATE faculty decision")

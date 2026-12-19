@@ -40,6 +40,27 @@ PROVISIONAL_NOTE = ("Declared for the adaptability test. Its official document h
                     "so it may not be used to read any real encounter's evidence, and nothing in it is an "
                     "assessment criterion.")
 
+#: The THREE states of approval, which are not one scale with degrees but three different things. A framework can
+#: be approved to be READ formatively without being approved as an instrument that assesses competence, and the
+#: second never follows from the first: it is a separate faculty decision about a different question (FD-EM-01).
+NOT_APPROVED = cs.NOT_APPROVED
+APPROVED_FOR_FORMATIVE_READING = "APPROVED_AS_A_FORMATIVE_READING_FRAMEWORK"
+APPROVED_AS_ASSESSMENT_INSTRUMENT = "APPROVED_AS_AN_INSTRUMENT_OF_COMPETENCE_ASSESSMENT"
+APPROVAL_LEVELS = (NOT_APPROVED, APPROVED_FOR_FORMATIVE_READING, APPROVED_AS_ASSESSMENT_INSTRUMENT)
+
+APPROVAL_MEANING = {
+    NOT_APPROVED: ("Declared, and nothing more. Its reading may be built and inspected; it is not offered to "
+                   "anyone as a reading of their encounter."),
+    APPROVED_FOR_FORMATIVE_READING: ("A faculty decision that this framework may be READ beside an encounter, as "
+                                     "evidence a person interprets. It still scores nothing, establishes no "
+                                     "level and settles no competence, and it says nothing about whether the "
+                                     "resident may be assessed with it."),
+    APPROVED_AS_ASSESSMENT_INSTRUMENT: ("A SEPARATE faculty decision, about a different question: whether this "
+                                        "framework may take part in deciding that a competence was or was not "
+                                        "demonstrated. It does not follow from formative approval and is not "
+                                        "granted by this module."),
+}
+
 EMERGENCY_MEDICINE = "EMERGENCY_MEDICINE_REFERENCE"
 INTERNAL_HOSPITAL_MEDICINE = "INTERNAL_HOSPITAL_MEDICINE_ADAPTABILITY_TEST"
 
@@ -116,6 +137,26 @@ def programs() -> dict:
     """Every declared programme, by id."""
     return {EMERGENCY_MEDICINE: emergency_medicine(),
             INTERNAL_HOSPITAL_MEDICINE: internal_hospital_medicine()}
+
+
+def approval_of(program: Mapping) -> str:
+    """The approval this programme carries today. Declared, never inferred, and never raised by this module."""
+    # The approval belongs to the PROGRAMME, which is what a faculty decision is about; the document carries the
+    # same default so that a declaration never looks approved on its own.
+    program = dict(program or {})
+    said = program.get("approval") or dict(program.get("document") or {}).get("approval")
+    return said if said in APPROVAL_LEVELS else NOT_APPROVED
+
+
+def may_be_read_formatively(program: Mapping) -> bool:
+    """Whether a faculty decision has said this framework may be read beside an encounter."""
+    return approval_of(program) in (APPROVED_FOR_FORMATIVE_READING, APPROVED_AS_ASSESSMENT_INSTRUMENT)
+
+
+def may_assess_competence(program: Mapping) -> bool:
+    """Whether it may take part in deciding that a competence was demonstrated. Formative approval is NOT this,
+    and no amount of formative approval becomes it: it is its own decision about its own question."""
+    return approval_of(program) == APPROVED_AS_ASSESSMENT_INSTRUMENT
 
 
 def may_read_evidence(program: Mapping) -> bool:

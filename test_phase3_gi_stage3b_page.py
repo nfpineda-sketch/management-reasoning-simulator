@@ -175,10 +175,27 @@ def test_p6_the_summary_after_the_twentieth_counts_tabulates_and_states_the_prop
     assert journey["modes_after"] == ["Review mode"], "the other review modes open once the twentieth is submitted"
 
 
-def test_p7_the_room_and_the_two_readings_of_consciousness_are_shown_beside_the_model(journey):
-    flat = {name for table in journey["landing"]["tables"] for row in table for name in row}
-    assert {"Minute", "Room", "Shared mechanism"} <= flat, sorted(flat)
-    assert any(name.endswith("· room") for name in flat) and any(name.endswith("· model") for name in flat), sorted(flat)
+def test_p7_the_engine_comparison_waits_for_the_lock_and_the_blind_pass_shows_the_whole_patient(journey, world):  # noqa: F811
+    """FD-E4-01: a blind first impression is of the PATIENT. The two engines side by side are a technical
+    difference, and reading it first would decide the impression instead of informing the judgment."""
+    blind = {name for table in journey["landing"]["tables"] for row in table for name in row}
+    # the whole patient, consciousness included, as ONE reading
+    assert "Consciousness" in blind and "Minute" in blind, sorted(blind)
+    # and nothing of the two engines before the lock
+    assert "Room" not in blind and "Shared mechanism" not in blind, sorted(blind)
+    assert not [name for name in blind if name.endswith("· room") or name.endswith("· model")], sorted(blind)
+    assert "Technical differences" not in journey["text_landing"]
+    # after the lock, on the same trajectory, the comparison is there in full
+    credentials = page._faculty(world)
+    at = _open(world, credentials)
+    _answer(at)
+    _button(at, gui.LOCK_LABEL).click().run()
+    _check(at)
+    after = {name for table in _snap(at)["tables"] for row in table for name in row}
+    assert {"Minute", "Room", "Shared mechanism"} <= after, sorted(after)
+    assert any(name.endswith("· room") for name in after) and any(name.endswith("· model") for name in after), \
+        sorted(after)
+    assert "Technical differences" in _everything(at)
 
 
 def test_p8_a_resident_account_cannot_reach_this_review(world):  # noqa: F811

@@ -1277,3 +1277,22 @@ Decisiones: `FD-CT-21` a `FD-CT-23`, `FD-P3-317`.
    provenance declara obliga a publicar un sucesor; los anteriores no se editan.
 8. **La política de retención y el piloto con residentes siguen pendientes por indicación expresa** (no son deuda
    técnica: son decisión).
+
+## TD-175 · Lo que la apertura de E4 y el paquete curricular dejan declarado (2026-12-19)
+
+Decisiones: `FD-E4-01` a `FD-E4-04`, `FD-EM-01` a `FD-EM-03`, `FD-IM-01` a `FD-IM-03`, `FD-CASE-01`, `FD-P3-318`.
+
+1. **La bitácora de la revisión docente sigue sin firma.** Se aceptó como limitación sólo para esta revisión de un
+   proceso (FD-FAC) y sigue igual con E4 abierta.
+2. **Las retenciones anteriores se liberan con interruptores del operador**, no porque sus revisiones consten
+   verificadas contra el almacén: los registros de esas revisiones siguen **reportados, no verificados**.
+3. **Ninguno de los cinco documentos de Interna / Hospital Medicine está verificado**, y por eso no hay
+   localización de competencias. Es trabajo humano con el PDF delante.
+4. **Dos competencias de Urgencia (R1-06 y R2-04) quedan con un solo comportamiento vinculado**: si el marco se
+   aprobara tal como está, su lectura sería estrecha ahí, y debe decirse al leerla.
+5. **No existe la tabla competencia × caso**: hoy la oportunidad la decide la declaración congelada con cada
+   encuentro. Construirla es una decisión.
+6. **El paso de generación de casos no está autorizado** y, con él, quedan abiertos qué entra en su prompt, dónde
+   se guarda el borrador y bajo qué contrato de versionado, y si la vía de **composición** del catálogo (que no usa
+   IA) se prefiere a un modelo.
+7. **El piloto con residentes y la política de retención siguen pendientes por indicación expresa.**

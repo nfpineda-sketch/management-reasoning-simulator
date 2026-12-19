@@ -367,3 +367,35 @@ def test_c10_the_review_modules_import_nothing_of_the_engine_the_authority_the_s
     proposed = {entry["scenario_id"]: entry["category_proposed"] for entry in STORED["audit"]["scenarios"]}
     assert set(proposed) == set(fgr.SCENARIOS) and set(proposed.values()) <= set(fgr.CATEGORY_WORDS)
     assert LOADED["categories"] == {identifier: fgr.CATEGORY_WORDS[name] for identifier, name in proposed.items()}
+
+
+# -- FD-E4-02: the decision package's numbers are the set's own, not prose ----------------------------------------
+def test_e4_the_decision_package_quotes_the_numbers_the_set_itself_measured():
+    """A package that asks for clinical decisions must quote measurements, and they must be the ones the certified
+    set carries. If the set is regenerated and a count moves, this fails instead of the document drifting."""
+    from pathlib import Path
+    import faculty_gi_review as review
+    package = (Path(__file__).resolve().parent / "docs" / "PHASE3_GI_E4_DECISION_PACKAGE.md").read_text(
+        encoding="utf-8")
+    summary = review.load_set()["audit"]["coherence_summary"]
+    inert = {item["variable"]: item for item in summary["inert_common_variables"]}
+    assert summary["violations"] == 0 and "0 violaciones" in package
+    assert summary["trajectories"] == 20
+    # saturation: inert in all of them; respiratory rate and lactate: in ten, the same five paths of both cases
+    assert inert["spo2"]["trajectories"] == 20 and "**20 de 20**, inerte" in package
+    assert inert["respiratory_rate"]["trajectories"] == 10 and "inerte en 10 de 20" in package
+    assert sorted({item.split()[-1] for item in inert["respiratory_rate"]["held"]}) == ["A", "B", "D", "E", "J"]
+    assert "`A, B, D, E, J` de **ambos** casos" in package
+    # heart rate: inert in exactly one, and the package names it
+    assert inert["hr"]["trajectories"] == 1 and inert["hr"]["held"] == ["gi_bleed_57m B"]
+    assert "**19 de 20**" in package and "`gi_bleed_57m B`" in package
+    # consciousness: the three examples of a level that moved with no mechanism behind it, by minute
+    mechanism = next(row for row in summary["mechanism_divergences"]
+                     if row["check"] == "consciousness_follows_a_mechanism")
+    assert len(mechanism["examples"]) == 3 and "**3 trayectorias**" in package
+    for example in mechanism["examples"]:
+        assert f"min {example['minute']}" in package, example
+    # and the six decisions are all there, grouped, with no isolated parameter asked for
+    for decision in ("D1 ·", "D2 ·", "D3 ·", "D4 ·", "D5 ·", "D6 ·"):
+        assert decision in package
+    assert package.count("Lo que NO se pide") == 6

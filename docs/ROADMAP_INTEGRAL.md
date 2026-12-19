@@ -20,8 +20,8 @@ autorizaciones vivas están en el Decision File y en `CLAUDE.md`.
 
 | | Línea clínica (integración fisiológica) | Línea curricular (competencias y evidencia) |
 |---|---|---|
-| **Dónde está** | Etapa **3B**, hemorragia digestiva coherente: E1, E2 y E3 **entregados**; E4 **construido y verificado** | **Marco de referencia de Urgencia construido**; persistencia de las tres capas y comportamientos observables **entregados** |
-| **Qué la bloquea** | **La revisión docente humana de E4** (veinte trayectorias). E5 y E6 no se inician sin ella | Nada bloquea el desarrollo. Lo que espera decisión: aprobar un marco, la política de retención |
+| **Dónde está** | Etapa **3B**: E1, E2 y E3 **entregados**; **E4 ABIERTA el 2026-12-19** y esperando la revisión humana (`docs/PHASE3_GI_E4_REVIEW_RUNBOOK.md`) | Marco de Urgencia **con su paquete de revisión**; Interna/Hospital con sus **documentos recopilados sin verificar**; proceso de generación de casos **diseñado** |
+| **Qué la bloquea** | **La revisión docente humana de E4** (veinte trayectorias), ya abierta y a mano. E5 y E6 no se inician sin ella | Nada bloquea el desarrollo. Lo que espera decisión: las dos aprobaciones del marco, la verificación del documento de la segunda especialidad, la política de retención |
 | **Quién la desbloquea** | Personas docentes, en la *Faculty Trajectory Review* | Personas docentes, en el grupo de decisiones de la §4 |
 | **Qué avanza mientras tanto** | Nada que toque autoridad o fisiología: la etapa está, por diseño, esperando | El flujo de especialidades, el marco de adaptabilidad, las propuestas de casos |
 
@@ -36,7 +36,7 @@ Fuente: `docs/PHASE3_STAGE_3B_PLAN.md` §6.
 | E1 · plan, mandato y candidatos preservados | **Hecho** (FD-P3-312) |
 | E2 · trayectorias multivariable de los diez caminos sobre los dos casos | **Hecho** (FD-3B-01: 20 trayectorias) |
 | E3 · once invariantes de coherencia | **Hecho** (FD-3B-02: 0 violaciones) |
-| E4 · paquete único de revisión docente | **Construido y verificado** (FD-3B-06). **La revisión humana no se hizo** |
+| E4 · paquete único de revisión docente | **ABIERTA** (FD-E4-01 a 04): el lanzador aterriza en ella con las cuatro retenciones anteriores liberadas; la comparación entre motores pasó a **después** del bloqueo, y las seis decisiones van en un paquete único con las trayectorias que afecta cada una. **La revisión humana no se hizo** |
 | E5 · promoción a autoridad de desarrollo de lo que la revisión acepte | **No iniciado**: depende de E4 |
 | E6 · retirada del ocultamiento por expresiones regulares y del acoplamiento heredado | **No iniciado**: depende de E5 |
 | E7 · punto de control de la etapa | **No iniciado**: depende de E5 y E6 |
@@ -64,6 +64,9 @@ la excepción acotada de GI, y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
 | **Marco de referencia: Medicina de Urgencia** (`curricular_registry.py`) | **Hecho** (FD-CT-21): 11 competencias, 33 comportamientos, 25 vinculados, 8 huecos, niveles 1–3 |
 | **Prueba de adaptabilidad: Medicina Interna / Hospital Medicine** | **Hecha como prueba** (FD-CT-21): declarada **provisional**, su documento oficial **no se ha obtenido ni verificado**, y por eso **no puede leer la evidencia de ningún encuentro real** |
 | Propuesta de caso determinista, sin IA (`propose`) | **Hecho** (FD-CT-22): especificación, no caso |
+| **Paquete de revisión del marco de Urgencia**, con las dos aprobaciones separadas | **Hecho** (FD-EM-01 a 03): `docs/PHASE3_EM_FRAMEWORK_REVIEW_PACKAGE.md` |
+| **Documentos de Interna / Hospital Medicine recopilados**, ninguno verificado | **Hecho** (FD-IM-01 a 03): cinco documentos con versión y enlace, **sin** localización de competencias; propuesta de mapeo con las columnas vacías a propósito |
+| **Proceso de generación de casos** como máquina de estados con sus validaciones | **Hecho** (FD-CASE-01): `case_pipeline.py`; la **generación** sigue sin autorizar |
 | Huella de build legible sin autenticación | **Hecho** (FD-CT-20) |
 | Generación de la narrativa del caso | **No iniciada**: usa un modelo de lenguaje y es un paso aparte, no autorizado |
 | Validación clínica de un caso propuesto | **No iniciada**: va antes de que cualquier caso llegue a un residente |

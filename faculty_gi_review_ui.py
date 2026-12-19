@@ -156,6 +156,17 @@ def _room_table(st: Any, view: dict) -> None:
     st.caption(ROOM_NOTE)
 
 
+def _consciousness_line(st: Any, view: dict) -> None:
+    """The patient's consciousness, minute by minute, as ONE reading: the same model as every other finding of the
+    figure above. The two readings side by side are a technical difference and wait for the lock (FD-E4-01)."""
+    rows = [{"Minute": row["minute"], "Consciousness": row.get("shared_mechanism") or row.get("room") or "—"}
+            for row in view["consciousness"]]
+    if not rows:
+        return
+    st.markdown("**Consciousness** · minute by minute")
+    st.dataframe(rows, hide_index=True, width="stretch")
+
+
 def _consciousness_table(st: Any, view: dict) -> None:
     rows = [{"Minute": row["minute"], "Room": row.get("room") or "—", "Shared mechanism": row.get("shared_mechanism") or "—"} for row in view["consciousness"]]
     if not rows:
@@ -240,8 +251,7 @@ def _scenario(st: Any, item: dict, log: fgr.Stage3BReviewLog, last: bool) -> Non
     picture(st, item, view["markers"])
     st.caption(CHART_NOTE)
     _marker_legend(st, view)
-    _consciousness_table(st, view)
-    _room_table(st, view)
+    _consciousness_line(st, view)
     st.warning(f"**Development model boundary · minute {view['boundary']['minute']}.** {view['boundary']['message']}")
 
     if not state["locked"]:
@@ -267,6 +277,11 @@ def _scenario(st: Any, item: dict, log: fgr.Stage3BReviewLog, last: bool) -> Non
         if state["locked_comment"]:
             st.write("Comment: " + state["locked_comment"])
         st.caption(f"Locked at {state['locked_at']}")
+    # Only now: the two engines side by side. A blind first impression is of the PATIENT; this is a difference
+    # between models, and reading it first would decide the impression instead of informing the judgment.
+    st.markdown("**Technical differences** · shown only now, after your first impression")
+    _consciousness_table(st, view)
+    _room_table(st, view)
     if state["submitted"]:
         st.success("This trajectory is submitted. It is shown read-only.")
         st.write(f"Overall: **{state['overall']}**")
