@@ -264,7 +264,9 @@ ARRIVAL_LAYERS: Mapping[str, tuple[str, ...]] = {
     "authored_observation": ("sbp", "dbp", "hr", "spo2", "respiratory_rate", "crt_s", "lactate", "hb", "glucose",
                              "k", "fio2", "rhythm", "consciousness_level"),
     "physiological_reference": ("intrinsic_sinus_rate", "metabolic_demand_baseline", "reference_preload_fraction",
-                                "beta_blockade", "pump_reserve", "intrinsic_respiratory_rate", "reversible_lung_water"),
+                                "beta_blockade", "pump_reserve", "intrinsic_respiratory_rate", "reversible_lung_water",
+                                # PHASE2_AMENDMENT_4: the patient's own chronotropic reserve, a candidate input.
+                                "chronotropic_reserve_bpm"),
     "arrival_dynamic_state": ("preload_fraction", "arrival_oxygen_debt", "arrival_lactate_excess",
                               "arrival_delivery_ratio", "arrival_bicarbonate", "arrival_paco2",
                               "arrival_mechanics_efficiency", "arrival_respiratory_distress",
@@ -347,6 +349,12 @@ class Anchors:
     arrival_oxygen_debt: float = 0.0
     arrival_delivery_ratio: float = 1.0
     reference_preload_fraction: float | None = None
+    # PHASE2_AMENDMENT_4 candidate input, outside the case-parameter / migration registry on the same terms as the
+    # ones below: ``chronotropic_reserve_bpm`` is how far a sympathetic drive can take THIS patient's sinus rate above
+    # their own resting rate (None: the family's ceiling stands, so every committed behaviour is unchanged). It is an
+    # individual patient characteristic: never computed from age, never a substitute for beta-blockade, never a
+    # disease mechanism and never an initial condition of one encounter.
+    chronotropic_reserve_bpm: float | None = None
     # P2K-2 candidate inputs, read only by the acid-base physiology (off by default) and outside the case-parameter /
     # migration registry until the faculty adopts that physiology: ``intrinsic_respiratory_rate`` (bpm) is the RR
     # without respiratory drive (None: the arrival RR is read as intrinsic); ``arrival_bicarbonate`` (mEq/L) and
@@ -397,7 +405,8 @@ class Anchors:
             object.__setattr__(self, "declared", FrozenRecord(self.declared))
         for item in fields(self):
             if item.name not in {"case_id", "rhythm", "consciousness_level", "declared", "intrinsic_respiratory_rate",
-                                 "arrival_bicarbonate", "arrival_paco2"} \
+                                 # PHASE2_AMENDMENT_4: undeclared (None) is this candidate's default, as above.
+                                 "arrival_bicarbonate", "arrival_paco2", "chronotropic_reserve_bpm"} \
                     and not (CASE_PARAMETERS.get(item.name, 0.0) is None and getattr(self, item.name) is None):
                 _finite(getattr(self, item.name), item.name)
         for name, source in self.declared.items():
@@ -427,6 +436,12 @@ class Anchors:
             if self.beta_blockade >= 1.0 and self.intrinsic_sinus_rate < self.hr:
                 raise CoreInvariantError("under complete beta-blockade no sympathetic contribution can raise the "
                                          "rate above its intrinsic value")
+        if self.chronotropic_reserve_bpm is not None:
+            # PHASE2_AMENDMENT_4: a patient with no reserve at all has no sympathetic increment available, which is a
+            # rhythm statement and not a reserve, so a declared reserve is strictly positive.
+            value = self.chronotropic_reserve_bpm
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0.0:
+                raise CoreInvariantError("a declared chronotropic reserve is a finite positive number of bpm")
         if not self.metabolic_demand_baseline > 0.0:
             raise CoreInvariantError("the arrival metabolic demand is positive")
         if not 0.0 <= self.arrival_lactate_excess <= self.lactate:

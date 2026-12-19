@@ -143,7 +143,8 @@ def _record(state, item, anchors: Anchors, profile) -> dict:
     beta_factor = 1.0 - anchors.beta_blockade
     intrinsic = state.R.rate_bpm
     # P2I-2AF: the sympathetic HR is the saturated increment the core adds, not 25 (1 - beta) drive.
-    sympathetic = (sympathetic_increment(state.aux.sympathetic_drive, intrinsic, anchors.beta_blockade, profile)
+    sympathetic = (sympathetic_increment(state.aux.sympathetic_drive, intrinsic, anchors.beta_blockade, profile,
+                                        anchors.chronotropic_reserve_bpm)
                    if item.rhythm is RhythmCode.SINUS else 0.0)
     ventilatory, metabolic = rr_parts(state, anchors, profile, item.lactate)
     if abs(min(profile.rr_max, ventilatory + metabolic) - item.respiratory_rate) > 1e-9:
@@ -821,7 +822,7 @@ PACK_DIGEST_EXCLUDED = ("clinical_core/decision_pack_markdown.py", "clinical_cor
                         "clinical_core/tone_domain.py", "clinical_core/tone_domain_report.py",
                         "clinical_core/closure_guard.py", "clinical_core/closure_guard_report.py",
                         "clinical_core/amendment_1.py", "clinical_core/amendment_2.py",
-                        "clinical_core/amendment_3.py")
+                        "clinical_core/amendment_3.py", "clinical_core/amendment_4.py")
 
 
 def pack_sources() -> dict[str, str]:

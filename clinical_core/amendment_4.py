@@ -1,0 +1,317 @@
+"""PHASE2_AMENDMENT_4: the formal successor stage of PHASE2_AMENDMENT_3 (shadow only).
+
+The historical Phase-2 closure (d2cca46, digest 22b90a6f...), PHASE2_AMENDMENT_1 (10b45ce2..., certified),
+PHASE2_AMENDMENT_2 (a0af7d08..., certified) and PHASE2_AMENDMENT_3 (867bac09..., certified) are NOT rewritten here.
+This stage follows the third the way that one followed the second: it DECLARES what it inserted into the three common
+files it changed (``state.py``, ``derived.py``, ``decision_pack.py``), so the third amendment's files are rebuilt from
+the live ones by reversing those insertions and proven by their SHA; the stages before it are rebuilt from those by
+their own declared reversals, so the closure and every stage in between keep reconstructing exactly and every digest
+recomputes to the value it was certified at.
+
+WHAT THIS STAGE ADDS TO THE PHYSIOLOGY. ``chronotropic_reserve.py`` (its own file): the CHRONOTROPIC RESERVE as an
+INDIVIDUAL PATIENT CHARACTERISTIC -- how far a sympathetic drive can take THIS patient's sinus rate above their own
+resting rate -- as the anchor ``chronotropic_reserve_bpm``, ``None`` by default. Undeclared, the family's
+``sinus_rate_ceiling_bpm`` stands exactly as before, so every committed behaviour of every family is unchanged bit for
+bit. That file states what the reserve is and, as explicitly, what it is NOT: not age, not pharmacological blockade,
+not a disease mechanism, not an initial condition of one encounter, and not a knob for one family.
+
+WHY IT IS NOT A CASE PARAMETER. It is a CANDIDATE INPUT, outside ``state.CASE_PARAMETERS`` and outside the migration
+registry, on the same terms as the seven candidates before it (acid-base, lung water, mechanics, distress, central
+availability, systemic stress, vasodilatory burden). So no case-parameter provenance, no golden record and no decision
+pack output changes because of it, and adopting it for a family stays a faculty decision.
+
+NOTHING IS CALIBRATED AND NOTHING IS ATTACHED. No reserve is declared for any case here, no band is approved and no
+authority is widened. This stage adds the lever only.
+
+The amended core's own digest lives OUTSIDE this package (the amendment record and the runtime's lineage), because it
+covers this file too.
+"""
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from . import amendment_3 as a3
+from . import chronotropic_reserve as x4
+from . import state as _state
+from . import tone_domain as x1
+
+ROOT = a3.ROOT
+CORE_DIR = a3.CORE_DIR
+REVISION = "PHASE2_AMENDMENT_4"
+PREDECESSOR = "PHASE2_AMENDMENT_3"
+DECIDED = "2026-12-19"
+OWN = ("clinical_core/amendment_4.py", "clinical_core/chronotropic_reserve.py")
+RECORD = ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_4.json"
+#: The certified digests this stage stands on: immutable, named here to be VERIFIED, never to be replaced.
+AMENDMENT_3_DIGEST = "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c"
+AMENDMENT_2_DIGEST = a3.AMENDMENT_2_DIGEST
+AMENDMENT_1_DIGEST = a3.AMENDMENT_1_DIGEST
+#: What the stage registers, as each stage did: its stage module is not a source of the decision pack.
+TUPLES_ADDED = {"PACK_DIGEST_EXCLUDED": ("clinical_core/amendment_4.py",)}
+#: The name this stage adds to the live Anchors, which every earlier tree's view leaves out.
+NEW_ANCHOR_FIELD = x4.NEW_ANCHOR
+
+#: What this stage inserted, as (live text, text before): reversing them in order gives the third amendment's file.
+REVERSAL = {'clinical_core/decision_pack.py': (('    sympathetic = (sympathetic_increment(state.aux.sympathetic_drive, '
+                                     'intrinsic, anchors.beta_blockade, profile,\n'
+                                     '                                        anchors.chronotropic_reserve_bpm)\n'
+                                     '                   if item.rhythm is RhythmCode.SINUS else 0.0)',
+                                     '    sympathetic = (sympathetic_increment(state.aux.sympathetic_drive, '
+                                     'intrinsic, anchors.beta_blockade, profile)\n'
+                                     '                   if item.rhythm is RhythmCode.SINUS else 0.0)'),
+                                    ('                        "clinical_core/amendment_1.py", '
+                                     '"clinical_core/amendment_2.py",\n'
+                                     '                        "clinical_core/amendment_3.py", '
+                                     '"clinical_core/amendment_4.py")',
+                                     '                        "clinical_core/amendment_1.py", '
+                                     '"clinical_core/amendment_2.py",\n'
+                                     '                        "clinical_core/amendment_3.py")')),
+ 'clinical_core/derived.py': (('def sinus_rate_reserve(base_rate: float, profile: CoreProfile, reserve_bpm: float | '
+                               'None = None) -> float:\n'
+                               '    """HR_RESERVE (P2I-2AF): how far the sympathetic increment can take a sinus base '
+                               'rate, ceiling - base rate.\n'
+                               '\n'
+                               "    PHASE2_AMENDMENT_4: ``reserve_bpm`` is the PATIENT's own reserve when the case "
+                               'declares one. Undeclared (None, the\n'
+                               "    default) the family's ceiling stands exactly as before, so no committed "
+                               'behaviour moves.\n'
+                               '    """\n'
+                               '    reserve = _chronotropic.reserve_bpm(base_rate, profile.sinus_rate_ceiling_bpm, '
+                               'reserve_bpm)\n'
+                               '    if not reserve > 0.0:\n'
+                               '        raise CoreInvariantError(f"the sinus base rate {base_rate!r} is not below '
+                               'the sinus-rate ceiling "\n'
+                               '                                 f"{profile.sinus_rate_ceiling_bpm!r}")\n'
+                               '    return reserve',
+                               'def sinus_rate_reserve(base_rate: float, profile: CoreProfile) -> float:\n'
+                               '    """HR_RESERVE (P2I-2AF): how far the sympathetic increment can take a sinus base '
+                               'rate, ceiling - base rate."""\n'
+                               '    reserve = profile.sinus_rate_ceiling_bpm - base_rate\n'
+                               '    if not reserve > 0.0:\n'
+                               '        raise CoreInvariantError(f"the sinus base rate {base_rate!r} is not below '
+                               'the sinus-rate ceiling "\n'
+                               '                                 f"{profile.sinus_rate_ceiling_bpm!r}")\n'
+                               '    return reserve'),
+                              ('def sympathetic_increment(drive: float, base_rate: float, beta_blockade: float, '
+                               'profile: CoreProfile,\n'
+                               '                         reserve_bpm: float | None = None) -> float:',
+                               'def sympathetic_increment(drive: float, base_rate: float, beta_blockade: float, '
+                               'profile: CoreProfile) -> float:'),
+                              ('    reserve = sinus_rate_reserve(base_rate, profile, reserve_bpm)\n'
+                               '    return reserve * math.tanh(unconstrained_increment(drive, beta_blockade, '
+                               'profile) / reserve)',
+                               '    reserve = sinus_rate_reserve(base_rate, profile)\n'
+                               '    return reserve * math.tanh(unconstrained_increment(drive, beta_blockade, '
+                               'profile) / reserve)'),
+                              ('        pulse_rate = rhythm.rate_bpm + '
+                               'sympathetic_increment(sympathetic_drive(state, anchors, profile),\n'
+                               '                                                             rhythm.rate_bpm, '
+                               'anchors.beta_blockade, profile,\n'
+                               '                                                             '
+                               'anchors.chronotropic_reserve_bpm)',
+                               '        pulse_rate = rhythm.rate_bpm + '
+                               'sympathetic_increment(sympathetic_drive(state, anchors, profile),\n'
+                               '                                                             rhythm.rate_bpm, '
+                               'anchors.beta_blockade, profile)'),
+                              ('        sinus_rate_reserve(state.R.rate_bpm, profile, '
+                               'anchors.chronotropic_reserve_bpm)',
+                               '        sinus_rate_reserve(state.R.rate_bpm, profile)'),
+                              ('from . import chronotropic_reserve as _chronotropic\n'
+                               'from .state import (CASE_PARAMETERS, UNMAPPED, Anchors, AuxiliaryState, BloodState, '
+                               'CoreInvariantError, CoreState,',
+                               'from .state import (CASE_PARAMETERS, UNMAPPED, Anchors, AuxiliaryState, BloodState, '
+                               'CoreInvariantError, CoreState,')),
+ 'clinical_core/state.py': (('    "physiological_reference": ("intrinsic_sinus_rate", "metabolic_demand_baseline", '
+                             '"reference_preload_fraction",\n'
+                             '                                "beta_blockade", "pump_reserve", '
+                             '"intrinsic_respiratory_rate", "reversible_lung_water",\n'
+                             "                                # PHASE2_AMENDMENT_4: the patient's own chronotropic "
+                             'reserve, a candidate input.\n'
+                             '                                "chronotropic_reserve_bpm"),',
+                             '    "physiological_reference": ("intrinsic_sinus_rate", "metabolic_demand_baseline", '
+                             '"reference_preload_fraction",\n'
+                             '                                "beta_blockade", "pump_reserve", '
+                             '"intrinsic_respiratory_rate", "reversible_lung_water"),'),
+                            ('    reference_preload_fraction: float | None = None\n'
+                             '    # PHASE2_AMENDMENT_4 candidate input, outside the case-parameter / migration '
+                             'registry on the same terms as the\n'
+                             '    # ones below: ``chronotropic_reserve_bpm`` is how far a sympathetic drive can take '
+                             "THIS patient's sinus rate above\n"
+                             "    # their own resting rate (None: the family's ceiling stands, so every committed "
+                             'behaviour is unchanged). It is an\n'
+                             '    # individual patient characteristic: never computed from age, never a substitute '
+                             'for beta-blockade, never a\n'
+                             '    # disease mechanism and never an initial condition of one encounter.\n'
+                             '    chronotropic_reserve_bpm: float | None = None\n'
+                             '    # P2K-2 candidate inputs,',
+                             '    reference_preload_fraction: float | None = None\n    # P2K-2 candidate inputs,'),
+                            ('        if self.chronotropic_reserve_bpm is not None:\n'
+                             '            # PHASE2_AMENDMENT_4: a patient with no reserve at all has no sympathetic '
+                             'increment available, which is a\n'
+                             '            # rhythm statement and not a reserve, so a declared reserve is strictly '
+                             'positive.\n'
+                             '            value = self.chronotropic_reserve_bpm\n'
+                             '            if isinstance(value, bool) or not isinstance(value, (int, float)) or not '
+                             'math.isfinite(value) or value <= 0.0:\n'
+                             '                raise CoreInvariantError("a declared chronotropic reserve is a finite '
+                             'positive number of bpm")\n'
+                             '        if not self.metabolic_demand_baseline > 0.0:\n'
+                             '            raise CoreInvariantError("the arrival metabolic demand is positive")',
+                             '        if not self.metabolic_demand_baseline > 0.0:\n'
+                             '            raise CoreInvariantError("the arrival metabolic demand is positive")'),
+                            ('            if item.name not in {"case_id", "rhythm", "consciousness_level", '
+                             '"declared", "intrinsic_respiratory_rate",\n'
+                             '                                 # PHASE2_AMENDMENT_4: undeclared (None) is this '
+                             "candidate's default, as above.\n"
+                             '                                 "arrival_bicarbonate", "arrival_paco2", '
+                             '"chronotropic_reserve_bpm"} \\',
+                             '            if item.name not in {"case_id", "rhythm", "consciousness_level", '
+                             '"declared", "intrinsic_respiratory_rate",\n'
+                             '                                 "arrival_bicarbonate", "arrival_paco2"} \\'))}
+#: The third amendment's own files, by SHA, so the reversal is PROVEN and not asserted.
+CORE_AT_AMENDMENT_3 = {'clinical_core/decision_pack.py': '8c774f9b82cac7d8ae8afbb480c680560a05cbf477bd366c717a03c58d99d8e2',
+ 'clinical_core/derived.py': '459a7a939102888bd7f2acdb9da088f5a67367627b0d062849d75b7da0fb5051',
+ 'clinical_core/state.py': '9b11f2bbc15535e381a05110ad4a5a8dc9cdc37c52be8e23d6d9152a29b92254'}
+
+
+_A3_OWN = a3.OWN
+_ANCHOR_FIELDS = _state.Anchors.__dataclass_fields__
+#: Files this stage changed that the THIRD amendment did not: none. Every file here was already one of that stage's,
+#: so its declared reversal needs no widening and this stage only redirects where that stage reads the live text.
+NEW_COMMON = tuple(name for name in REVERSAL if name not in a3.REVERSAL)
+_REAL_LIVE_CORE_SOURCES = a3.live_core_sources
+
+
+def _live_text(relative: str) -> str:
+    return (ROOT / relative).read_text(encoding="utf-8")
+
+
+def _live(relative: str) -> str:
+    """Indirect on purpose, as in every stage: a probe replaces this to mutate a protected source."""
+    return _live_text(relative)
+
+
+def _reverse(relative: str, text: str) -> tuple[str, list]:
+    problems = []
+    for live, before in REVERSAL[relative]:
+        if text.count(live) != 1:
+            problems.append(f"{relative}: a declared replacement occurs {text.count(live)} times")
+            continue
+        text = text.replace(live, before)
+    return text, problems
+
+
+def proved(relative: str, text: str | None = None) -> bool:
+    back, problems = _reverse(relative, _live(relative) if text is None else text)
+    return not problems and hashlib.sha256(back.encode("utf-8")).hexdigest() == CORE_AT_AMENDMENT_3[relative]
+
+
+def proofs() -> dict:
+    return {relative: proved(relative) for relative in REVERSAL}
+
+
+def a3_text(relative: str) -> str:
+    """The third amendment's file: the live one with this stage's declared insertions reversed (proven)."""
+    if relative in REVERSAL:
+        if not proved(relative):
+            raise AssertionError(f"{relative} is not the third amendment's file plus PHASE2_AMENDMENT_4's insertions")
+        return _reverse(relative, _live(relative))[0]
+    return _live(relative)
+
+
+def a3_bytes(relative: str) -> bytes:
+    return a3_text(relative).encode("utf-8") if relative in REVERSAL else (ROOT / relative).read_bytes()
+
+
+def a3_sources(sources: dict) -> dict:
+    """A ``path -> sha256`` map of the live package, as the THIRD amendment's tree would hold it."""
+    out = {k: v for k, v in sources.items() if k not in OWN}
+    for relative, sha in CORE_AT_AMENDMENT_3.items():
+        if relative in out and proved(relative):
+            out[relative] = sha
+    return out
+
+
+def live_core_sources() -> dict:
+    return _REAL_LIVE_CORE_SOURCES()
+
+
+def amended_core_digest_now() -> str:
+    """The digest of the amended tree, this stage's files included. Its certified value is recorded outside the package."""
+    from . import amendment_1 as a1
+    return a1.core_digest(live_core_sources())
+
+
+def amendment_3_digest_now() -> str:
+    """The THIRD amendment's digest RECOMPUTED from the live tree by reversing this stage's declared insertions."""
+    from . import amendment_1 as a1
+    return a1.core_digest(a3_sources(live_core_sources()))
+
+
+def amendment_3_verifies() -> dict:
+    return {"digest_recomputes": amendment_3_digest_now() == AMENDMENT_3_DIGEST,
+            "reversal_proven": all(proofs().values())}
+
+
+def _hide_the_anchor_field(patch) -> None:
+    """The anchors as every earlier tree had them: without this stage's individual patient characteristic."""
+    patch.setattr(_state.Anchors, "__dataclass_fields__",
+                  {k: v for k, v in _ANCHOR_FIELDS.items() if k != NEW_ANCHOR_FIELD})
+
+
+def _widen_a3_view(patch) -> None:
+    """Everything the third amendment's own view needs to read THROUGH this stage: its tree, and the listings of the
+    package and of the anchors without this stage's names too."""
+    patch.setattr(a3, "OWN", tuple(_A3_OWN) + OWN)
+    patch.setattr(a3, "_live", lambda relative: a3_text(relative))
+    _hide_the_anchor_field(patch)
+
+
+def chain(patch) -> None:
+    """For the closed packages' test fixtures: the Phase-2 closure's view, read through this stage."""
+    _widen_a3_view(patch)
+    a3.chain(patch)
+
+
+def tree(patch) -> None:
+    """The whole closure tree for the closed packages' own analysis and tests, read through this stage."""
+    _widen_a3_view(patch)
+    a3.tree(patch)
+
+
+def amendment_3_tree(patch) -> None:
+    """The tree as the THIRD amendment left it, for that amendment's own tests."""
+    _widen_a3_view(patch)
+
+
+class closure_view:
+    """The whole closure tree while a historical verification runs, outside a test (no monkeypatch there)."""
+
+    def __enter__(self):
+        self.patch = x1._Patcher()
+        try:
+            tree(self.patch)
+        except BaseException:
+            self.patch.restore()
+            raise
+        return self
+
+    def __exit__(self, *exc):
+        self.patch.restore()
+        return False
+
+
+def statement() -> dict:
+    """What this stage is, for its record: read, never written from the record."""
+    return {"revision": REVISION, "predecessor": PREDECESSOR, "decided": DECIDED, "own": list(OWN),
+            "stands_on": {"PHASE2_AMENDMENT_3": AMENDMENT_3_DIGEST, "PHASE2_AMENDMENT_2": AMENDMENT_2_DIGEST,
+                          "PHASE2_AMENDMENT_1": AMENDMENT_1_DIGEST},
+            "adds": {"anchor": NEW_ANCHOR_FIELD, "layer": x4.LAYER, "default": None,
+                     "candidate_input_outside_case_parameters": NEW_ANCHOR_FIELD not in _state.CASE_PARAMETERS,
+                     "contract": x4.CONTRACT},
+            "changes_no_committed_behaviour": "undeclared (None) the family ceiling stands exactly as before",
+            "is_not": ["age", "pharmacological blockade", "a disease mechanism",
+                       "an initial condition of one encounter", "a parameter of one family"],
+            "reversal_proved": proofs(), "tuples_added": {k: list(v) for k, v in TUPLES_ADDED.items()},
+            "calibrated": False, "approved": False}

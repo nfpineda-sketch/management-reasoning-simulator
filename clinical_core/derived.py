@@ -18,6 +18,7 @@ from typing import Mapping
 from .provenance import Source, SourceKind
 from dataclasses import replace
 
+from . import chronotropic_reserve as _chronotropic
 from .state import (CASE_PARAMETERS, UNMAPPED, Anchors, AuxiliaryState, BloodState, CoreInvariantError, CoreState,
                     RhythmCode, RhythmState, UnresolvedBoundary, anchored_state)
 
@@ -1144,9 +1145,13 @@ def arrival_debt_drive(anchors: Anchors, profile: CoreProfile) -> float:
     return profile.debt_to_sympathetic_gain * anchors.arrival_oxygen_debt
 
 
-def sinus_rate_reserve(base_rate: float, profile: CoreProfile) -> float:
-    """HR_RESERVE (P2I-2AF): how far the sympathetic increment can take a sinus base rate, ceiling - base rate."""
-    reserve = profile.sinus_rate_ceiling_bpm - base_rate
+def sinus_rate_reserve(base_rate: float, profile: CoreProfile, reserve_bpm: float | None = None) -> float:
+    """HR_RESERVE (P2I-2AF): how far the sympathetic increment can take a sinus base rate, ceiling - base rate.
+
+    PHASE2_AMENDMENT_4: ``reserve_bpm`` is the PATIENT's own reserve when the case declares one. Undeclared (None, the
+    default) the family's ceiling stands exactly as before, so no committed behaviour moves.
+    """
+    reserve = _chronotropic.reserve_bpm(base_rate, profile.sinus_rate_ceiling_bpm, reserve_bpm)
     if not reserve > 0.0:
         raise CoreInvariantError(f"the sinus base rate {base_rate!r} is not below the sinus-rate ceiling "
                                  f"{profile.sinus_rate_ceiling_bpm!r}")
@@ -1158,13 +1163,14 @@ def unconstrained_increment(drive: float, beta_blockade: float, profile: CorePro
     return profile.hr_per_sympathetic_drive * (1.0 - beta_blockade) * drive
 
 
-def sympathetic_increment(drive: float, base_rate: float, beta_blockade: float, profile: CoreProfile) -> float:
+def sympathetic_increment(drive: float, base_rate: float, beta_blockade: float, profile: CoreProfile,
+                         reserve_bpm: float | None = None) -> float:
     """The sinus-rate increment of a drive (P2I-2AF): HR_RESERVE x tanh(unconstrained / HR_RESERVE).
 
     Linear near 0 (slope 1), monotone, continuous and differentiable, never negative for a non-negative drive and
     always below HR_RESERVE: the sinus rate approaches the ceiling smoothly and never reaches it. It acts on the
     increment only; the rhythm and its base rate are untouched."""
-    reserve = sinus_rate_reserve(base_rate, profile)
+    reserve = sinus_rate_reserve(base_rate, profile, reserve_bpm)
     return reserve * math.tanh(unconstrained_increment(drive, beta_blockade, profile) / reserve)
 
 
@@ -1446,7 +1452,7 @@ def arrival_state(anchors: Anchors, profile: CoreProfile = DEFAULT_PROFILE) -> C
     state = anchored_state(anchors).evolve(D=anchors.arrival_oxygen_debt)
     if state.R.code is RhythmCode.SINUS:
         state = state.evolve(R=replace(state.R, rate_bpm=intrinsic_sinus_rate(anchors)))
-        sinus_rate_reserve(state.R.rate_bpm, profile)
+        sinus_rate_reserve(state.R.rate_bpm, profile, anchors.chronotropic_reserve_bpm)
     state = state.evolve(aux=AuxiliaryState(lactate_excess_mmol_l=anchors.arrival_lactate_excess,
                                             sympathetic_drive=0.0, oxygen_demand=anchors.metabolic_demand_baseline,
                                             metabolic_acid_burden=arrival_acid_burden(anchors, profile),
@@ -1982,7 +1988,8 @@ def derive(state: CoreState, anchors: Anchors, profile: CoreProfile = DEFAULT_PR
         # blunted by beta-blockade (KD-S2) and saturating smoothly toward the sinus ceiling
         # (P2I-2AF); a block, an escape or a paced rhythm keeps the rate the rhythm state holds.
         pulse_rate = rhythm.rate_bpm + sympathetic_increment(sympathetic_drive(state, anchors, profile),
-                                                             rhythm.rate_bpm, anchors.beta_blockade, profile)
+                                                             rhythm.rate_bpm, anchors.beta_blockade, profile,
+                                                             anchors.chronotropic_reserve_bpm)
     else:
         pulse_rate = rhythm.rate_bpm
     crt = max(0.0, anchors.crt_s + profile.crt_per_output_deficit_s * (1.0 - output_rel))
