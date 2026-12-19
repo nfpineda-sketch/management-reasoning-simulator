@@ -23,7 +23,7 @@ autorizaciones vivas están en el Decision File y en `CLAUDE.md`.
 | **Dónde está** | Etapa **3B**: E1, E2 y E3 **entregados**; **E4 ABIERTA el 2026-12-19** y esperando la revisión humana (`docs/PHASE3_GI_E4_REVIEW_RUNBOOK.md`) | Marco de Urgencia **con su paquete de revisión**; Interna/Hospital con sus **documentos recopilados sin verificar**; proceso de generación de casos **diseñado** |
 | **Qué la bloquea** | **La revisión docente humana de E4** (veinte trayectorias), ya abierta y a mano. E5 y E6 no se inician sin ella | Nada bloquea el desarrollo. Lo que espera decisión: las dos aprobaciones del marco, la verificación del documento de la segunda especialidad, la política de retención |
 | **Quién la desbloquea** | Personas docentes, en la *Faculty Trajectory Review* | Personas docentes, en el grupo de decisiones de la §4 |
-| **Qué avanza mientras tanto** | Nada que toque autoridad o fisiología: la etapa está, por diseño, esperando | El flujo de especialidades, el marco de adaptabilidad, las propuestas de casos |
+| **Qué avanza mientras tanto** | La **revisión preliminar de IA** está hecha (`docs/PHASE3_GI_E4_AI_PRELIMINARY_REVIEW.md`, que **no** sustituye la humana), el conjunto quedó **reparado** antes de la revisión (FD-E4-05) y E5/E6/E7 están **preparados** sin adelantarse (`docs/PHASE3_STAGE_3B_E5_E6_E7_PREPARATION.md`) | El flujo de especialidades, el marco de adaptabilidad, las propuestas de casos |
 
 ---
 
@@ -37,9 +37,15 @@ Fuente: `docs/PHASE3_STAGE_3B_PLAN.md` §6.
 | E2 · trayectorias multivariable de los diez caminos sobre los dos casos | **Hecho** (FD-3B-01: 20 trayectorias) |
 | E3 · once invariantes de coherencia | **Hecho** (FD-3B-02: 0 violaciones) |
 | E4 · paquete único de revisión docente | **ABIERTA** (FD-E4-01 a 04): el lanzador aterriza en ella con las cuatro retenciones anteriores liberadas; la comparación entre motores pasó a **después** del bloqueo, y las seis decisiones van en un paquete único con las trayectorias que afecta cada una. **La revisión humana no se hizo** |
-| E5 · promoción a autoridad de desarrollo de lo que la revisión acepte | **No iniciado**: depende de E4 |
-| E6 · retirada del ocultamiento por expresiones regulares y del acoplamiento heredado | **No iniciado**: depende de E5 |
-| E7 · punto de control de la etapa | **No iniciado**: depende de E5 y E6 |
+| E5 · promoción a autoridad de desarrollo de lo que la revisión acepte | **No iniciado**: depende de E4. **Preparado** (FD-E4-19): las seis exigencias de una promoción y el orden por variable; medido que la **frecuencia cardíaca no es promovible por declaración** (FD-E4-17) |
+| E6 · retirada del ocultamiento por expresiones regulares y del acoplamiento heredado | **No iniciado**: depende de D4, no sólo de E5. **Preparado**: inventario exacto de las cinco superficies de `gi_pilot.py` y constatación de que `test_gi_pilot.py` ya las cubre en los dos estados |
+| E7 · punto de control de la etapa | **No iniciado**: depende de E5 y E6. **Preparado**: borrador de las trece limitaciones que quedarían, con su estado propuesto |
+
+**Hallazgo que reordena la etapa** (FD-E4-11 a FD-E4-17, de la revisión preliminar): la divergencia de transfusión
+tiene **una sola causa aguas arriba** —los dos casos no declaran severidad de llegada, así que la deuda de oxígeno
+compartida vale cero y cuatro hallazgos quedan clavados en su valor de llegada— y **la sala no es la referencia**: el
+motor heredado muestra FR 17 y relleno 2,5 s con el sangrado no controlado. Se propone una decisión **D0** aguas
+arriba de D1, D2 y el lactato, y una **D7** por la pérdida de sangre independiente de la presión.
 
 **Hallazgo vivo de la etapa** (FD-3B-03): la divergencia entre motores **es una divergencia de transfusión**. Sin
 tratar, los dos motores casi coinciden; al transfundir se separan en FC, FR y relleno capilar. Las seis decisiones

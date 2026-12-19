@@ -1296,3 +1296,31 @@ Decisiones: `FD-E4-01` a `FD-E4-04`, `FD-EM-01` a `FD-EM-03`, `FD-IM-01` a `FD-I
    se guarda el borrador y bajo qué contrato de versionado, y si la vía de **composición** del catálogo (que no usa
    IA) se prefiere a un modelo.
 7. **El piloto con residentes y la política de retención siguen pendientes por indicación expresa.**
+
+## TD-176 · Lo que la revisión preliminar de E4 deja declarado (2026-12-19)
+
+Decisiones: `FD-E4-05` a `FD-E4-20`, `FD-P3-319`.
+
+1. **La revisión humana de E4 sigue en cero trayectorias.** El análisis de IA no la sustituye, no se registró en el
+   almacén de la revisión y no cuenta para la retención del vigésimo envío. E5, E6 y E7 siguen bloqueadas por ella.
+2. **Los diez caminos de manejo no son independientes del caso.** Se escribieron contra las presiones del varón de
+   57 años; en la mujer de 72, cuatro nunca llegan a su paso de vasopresor y registran el mismo curso que `3B-F-A`.
+   Las veinte pantallas cubren **16** cursos distintos. Reescribir los caminos por caso, o revisar una sola vez las
+   cuatro degeneradas, es decisión docente (FD-E4-08).
+3. **La severidad de llegada de los dos casos sigue sin declarar** y con ella quedan clavadas la frecuencia cardíaca,
+   la frecuencia respiratoria y el lactato. La selección de una pareja admisible por caso es una decisión docente
+   abierta desde 2026-10-29 que nadie ha tomado.
+4. **La frecuencia cardíaca de llegada del varón es inalcanzable** con el perfil comprometido desde cualquier
+   severidad admisible (máximo 112,4 /min frente a 124). Cerrar D1 exige reabrir la ganancia cronotrópica en Fase 2.
+5. **La fracción de la taquipnea de llegada atribuible a la acidosis no está decidida**, y con el punto medio del
+   exceso de lactato la mujer tratada cae al piso ventilatorio (14,9 /min), que es inverosímil.
+6. **El peso relativo del volumen y del vasopresor sobre la perfusión no está calibrado**, y la ganancia del relleno
+   no puede corregirlo: lo desbalanceado es la respuesta del gasto a precarga frente a poscarga, dentro del núcleo.
+7. **Conviven tres lecturas de consciencia** y el residente ve la menos defendible; el canal neurológico compartido
+   vale cero en las veinte trayectorias y la sala no puede representar obnubilación.
+8. **La pérdida de sangre no depende de la presión**, de modo que el modelo no puede representar por qué existe la
+   hipotensión permisiva; la magnitud de un acoplamiento no está publicada.
+9. **La solicitud de control definitivo es alcanzable en la página viva** por la interconsulta de gastroenterología y
+   nunca fue revisada; hoy el piloto la acota terminando el encuentro en la frontera.
+10. **El estudio de la severidad de llegada no elige nada.** `test_gi_arrival_severity_survey.py` mide y declara; elegir
+    una pareja, una frecuencia intrínseca o una fracción atribuible sigue siendo decisión docente.
