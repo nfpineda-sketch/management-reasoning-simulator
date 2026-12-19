@@ -139,7 +139,9 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: Certificar el fragmento
         # El tiempo de espera es POR ARCHIVO y queda holgadamente por debajo del del trabajo, para que el
-        # ejecutor alcance a escribir su informe aunque un archivo se cuelgue.
+        # ejecutor alcance a escribir su informe aunque un archivo se cuelgue. 5 400 s porque está medido: los
+        # guardias de `clinical_core` cuestan entre 1 100 y 1 500 s en el contenedor de desarrollo, y en la
+        # primera certificación externa cinco de ellos se quedaron sin terminar con 2 400 s.
         env:
           MRS_CORE_CERTIFICATION_PREVIEW: ${{ inputs.vista_previa }}
         run: |
@@ -153,7 +155,7 @@ jobs:
           python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel3 \
             --salida "${RUNNER_TEMP}/nivel3" \
             --fragmento "${{ matrix.fragmento }}/${{ needs.plan.outputs.cuantos }}" \
-            --particiones 4 --timeout 2400 --pytest-extra "$extra"
+            --particiones 4 --timeout 5400 --pytest-extra "$extra"
       - name: Revisar que los resultados no expongan credenciales ni datos personales
         if: always()
         run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel3"
