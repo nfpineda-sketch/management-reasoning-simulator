@@ -1324,3 +1324,28 @@ Decisiones: `FD-E4-05` a `FD-E4-20`, `FD-P3-319`.
    nunca fue revisada; hoy el piloto la acota terminando el encuentro en la frontera.
 10. **El estudio de la severidad de llegada no elige nada.** `test_gi_arrival_severity_survey.py` mide y declara; elegir
     una pareja, una frecuencia intrínseca o una fracción atribuible sigue siendo decisión docente.
+
+## TD-177 · La Enmienda 4 y la verificación escalonada dejan abierto (2026-12-19)
+
+Decisiones: `FD-E4-23` a `FD-E4-31` (las aprobaciones de D0 a D7), `FD-A4-01` a `FD-A4-05`, `FD-BRANCH-01`,
+`FD-VERIF-01` a `FD-VERIF-07`.
+
+1. **La Enmienda 4 no está certificada.** Nace `CANDIDATE`, sin `docs/revision/PHASE2_AMENDMENT_4.json`. Hasta que
+   lo tenga y la certificación integral corra con la vista previa, la autoridad viva sigue sobre la Enmienda 3 y
+   **2 de 45** pruebas de la concesión fallan a propósito, porque la compuerta se niega ante un sucesor sin
+   certificar. Eso no es un fallo que ocultar: es la compuerta funcionando.
+2. **Tres re-ligados pendientes.** `runtime_ne_grant.py`, `runtime_tone_snapshot.py` y `runtime_authority_pair.py`
+   —que ya documenta que «un sucesor posterior necesita su propia entrada aquí»— siguen nombrando la Enmienda 3.
+3. **Las pruebas de linaje no se repartieron.** Las diecisiete del portal vivo deberían vivir en un
+   `test_phase2_amendment_4_lineage.py` propio; hoy el archivo de la Enmienda 3 las carga leídas sobre **su** árbol.
+4. **Ninguna reserva cronotrópica está elegida.** La enmienda crea el ancla; qué reserva declara cada paciente, y
+   si la declara, es decisión docente. Mientras no se declare, el comportamiento es idéntico al anterior (probado).
+5. **D4, D5 y D6 no están implementadas.** Aprobadas para desarrollo el 2026-12-19, sin candidato todavía.
+   D7 queda explícitamente como limitación declarada, sin implementación.
+6. **El flujo de integración continua no se ha ejecutado nunca.** Está escrito en
+   `.github/workflows/verificacion.yml`; el proxy de este entorno bloquea la ruta de permisos de Actions, así que
+   no se pudo comprobar si Actions está habilitado. La lista de flujos responde y devuelve cero.
+7. **El ejecutor anterior no se retira.** `suite_particionada.py` queda como referencia histórica y como segunda
+   implementación independiente. Mientras los dos existan, hay dos formas de contar y conviene que digan lo mismo.
+8. **La base de tiempos nace de una sola máquina.** `tiempos.json` guarda el máximo medido en este contenedor
+   (4 núcleos). En otra máquina el reparto será peor hasta que se vuelva a medir allí.
