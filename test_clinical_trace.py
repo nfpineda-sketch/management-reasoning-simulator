@@ -533,13 +533,25 @@ def test_e1_the_published_example_is_reproduced_byte_for_byte_from_its_captured_
     first = json.loads(example.FIRST_RECORD_PATH.read_text(encoding="utf-8"))
     assert hr.record_problems(first) == [] and first["provenance"]["record_id"] == example.FIRST_RECORD_ID
     assert first["provenance"]["supersedes"] is None, "the first representation succeeds nothing"
-    # the chain: each representation names the one immediately before it, and every earlier one stays put
+    # The chain, walked whole: each representation names the one immediately before it by name AND by the sha256 of
+    # the file as it stands, so an earlier one that was edited breaks the link instead of passing quietly. Walking it
+    # (instead of naming two links by hand) is what keeps this test true of a chain of any length: the next successor
+    # adds a link and changes nothing here.
     previous = json.loads(example.PREVIOUS_RECORD_PATH.read_text(encoding="utf-8"))
     assert previous["provenance"]["record_id"] == example.PREVIOUS_RECORD_ID
-    assert previous["provenance"]["supersedes"]["record"] == example.FIRST_RECORD_PATH.name
     stored = json.loads(example.RECORD_PATH.read_text(encoding="utf-8"))
     assert stored["provenance"]["supersedes"] == {"record": example.PREVIOUS_RECORD_PATH.name,
                                                   "file_sha256": hr.file_sha256(example.PREVIOUS_RECORD_PATH)}
+    walked, seen = stored, [example.RECORD_PATH.name]
+    while walked["provenance"]["supersedes"] is not None:
+        named = walked["provenance"]["supersedes"]
+        earlier = example.RECORD_PATH.parent / named["record"]
+        assert earlier.exists(), f"a representation names {named['record']}, which is not published"
+        assert hr.file_sha256(earlier) == named["file_sha256"], f"{named['record']} is not the file it was named by"
+        walked, _ = json.loads(earlier.read_text(encoding="utf-8")), seen.append(named["record"])
+        assert hr.record_problems(walked) == []
+    assert walked["provenance"]["record_id"] == example.FIRST_RECORD_ID, "the chain ends at the first representation"
+    assert len(seen) == len(set(seen)) and example.FIRST_RECORD_PATH.name in seen
     rebuilt = example.reproduce()
     assert rebuilt == stored, "the published example is not what this code produces: publish a SUCCESSOR record"
     assert hr.record_problems(stored) == [] and hr.index_problems() == []

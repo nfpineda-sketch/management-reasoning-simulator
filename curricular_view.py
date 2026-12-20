@@ -37,7 +37,7 @@ NO_EVIDENCE = "NO_EVIDENCE_IN_THIS_RECORD"
 UNREADABLE = "THE_SIMULATOR_DECIDED_THIS_STEP"
 
 #: The step fields a criterion may name. A path is read with dots; a list is read through.
-READABLE = ("state_before", "state_after", "available_information", "priority", "reasoning", "action",
+READABLE = ("state_before", "state_after", "available_information", "context", "priority", "reasoning", "action",
             "expected_by_resident", "expected_by_model", "observed", "reassessment", "links")
 
 

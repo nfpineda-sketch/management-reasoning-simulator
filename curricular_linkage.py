@@ -35,6 +35,13 @@ CAPABILITY_FIELDS = MappingProxyType({
     caps.HANDOVER: "curricular_capabilities.Handover: interpretation y observations, en campos distintos",
     caps.RECENT_CASES: "curricular_capabilities.RecentCaseContext: los casos que la persona vio antes",
 })
+#: **El cableado funcional, del 2026-12-20.** Antes, un comportamiento ligado por capacidad quedaba ligado y sin
+#: camino: la capacidad existía como declaración y no llegaba al registro, así que no había dónde leer su evidencia.
+#: Desde el cableado, `clinical_trace` conserva el contexto que el encuentro trajo y cada capacidad nombra los
+#: caminos exactos donde esa evidencia vive (`curricular_capabilities.TRACE_PATHS`). Sigue siendo vinculación
+#: **técnica**: que el camino exista y el registro lo lleve. Ni aprueba un marco ni valida nada educativamente.
+CAPABILITY_TRACE_PATHS = MappingProxyType({name: tuple(paths) for name, paths in caps.TRACE_PATHS.items()})
+WIRED_ON = caps.MODULE_VERSION and "2026-12-20"
 
 
 class LinkageError(ValueError):
@@ -82,6 +89,10 @@ def link(program: Mapping) -> dict:
                 # qué capacidad hace falta, si hace falta alguna
                 "needs_capability": capability,
                 "capability_field": CAPABILITY_FIELDS.get(capability) if capability else None,
+                # dónde vive esa evidencia en el registro, ahora que la capacidad está cableada. Una capacidad sin
+                # caminos sería una capacidad declarada y no cableada: ligada, y sin nada que leer.
+                "capability_trace_fields": list(CAPABILITY_TRACE_PATHS.get(capability) or ()) if capability else [],
+                "reaches_the_record": bool(CAPABILITY_TRACE_PATHS.get(capability)) if capability else bool(evidence),
                 # en qué contextos clínicos PODRÍA observarse: existencia, no idoneidad
                 "clinical_contexts_available": contexts,
                 "linked": bool(evidence) or capability is not None,
@@ -95,6 +106,9 @@ def link(program: Mapping) -> dict:
         "behaviors": len(rows), "linked": len(linked), "unlinked": len(rows) - len(linked),
         "through_the_record": len([row for row in rows if row["record_fields"]]),
         "through_a_capability": len([row for row in rows if row["needs_capability"]]),
+        # cuántos de los ligados tienen de verdad dónde leerse: el cableado es esto, medido
+        "reaching_the_record": len([row for row in rows if row["reaches_the_record"]]),
+        "linked_without_a_path": [row["behavior_id"] for row in rows if row["linked"] and not row["reaches_the_record"]],
         "by_capability": by_capability, "rows": rows,
         "what_this_is_not": ("that a clinical context exists does not mean it serves this competency: deciding "
                              "which family shows which behaviour is a faculty decision, recorded and never made "
@@ -115,9 +129,11 @@ def end_to_end(program: Mapping, behavior_id: str) -> dict:
         "3_observable_behavior": row["behavior"],
         "4_where_in_the_document": row["locator"],
         "5_clinical_context": row["clinical_contexts_available"],
-        "6_record_fields": row["record_fields"] or None,
-        "7_management_trace": row["trace_fields"] or None,
+        "6_record_fields": row["record_fields"] or row["capability_trace_fields"] or None,
+        "7_management_trace": (row["trace_fields"]
+                              or [f"clinical_trace: {path}" for path in row["capability_trace_fields"]] or None),
         "8_capability_needed": row["needs_capability"],
         "9_capability_field": row["capability_field"],
+        "10_reaches_the_record": row["reaches_the_record"],
         "linked": row["linked"], "approval": APPROVAL,
     }

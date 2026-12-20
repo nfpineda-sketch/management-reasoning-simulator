@@ -264,7 +264,45 @@ def _changes(before: Mapping, after: Mapping) -> list:
     return found
 
 
-def _step(event: Mapping, number: int, profile: Profile, previous: Mapping | None = None) -> dict:
+def _context(context: Mapping | None) -> dict:
+    """The clinical CONTEXT the encounter brought to every decision, read as given and never merged.
+
+    Two things live here, and they are here because the encounter CARRIED them, not because a curriculum asked for
+    them: the handover another clinician gave at arrival, and what this person saw before (the recent-case context).
+    The trace stays independent of specialty and curriculum (FD-MANDATE-06): it records the context, and a curricular
+    layer may read it as evidence of a behaviour without this record naming any behaviour.
+
+    THE HANDOVER TRAVELS IN TWO FIELDS AND IS NEVER JOINED. ``interpretation`` is what the other clinician CONCLUDED;
+    ``observations`` are the findings it rests on. Joining them is exactly the defect a handover behaviour looks for,
+    so this reader takes each from its own key and has no path that merges them: a caller that hands a single blob
+    gets an interpretation with no observations, which is what it gave.
+    """
+    data = dict(context or {})
+    handover = dict(data.get("handover") or {})
+    recent = data.get("recent_cases")
+    return {
+        "handover": {
+            "interpretation": field(_plain(handover.get("interpretation")) if handover.get("interpretation") is not None else None,
+                                    AUTHORED if handover.get("interpretation") is not None else UNKNOWN,
+                                    "handover at arrival" if handover.get("interpretation") is not None else None),
+            "observations": field(_plain(handover.get("observations")) if handover.get("observations") is not None else None,
+                                  AUTHORED if handover.get("observations") is not None else UNKNOWN,
+                                  "handover at arrival" if handover.get("observations") is not None else None),
+            "from_whom": field(_plain(handover.get("from_whom")) if handover.get("from_whom") is not None else None,
+                               AUTHORED if handover.get("from_whom") is not None else UNKNOWN,
+                               "handover at arrival" if handover.get("from_whom") is not None else None),
+            "minutes_before_arrival": field(_int(handover.get("minutes_before_arrival"), None) if handover.get("minutes_before_arrival") is not None else None,
+                                            AUTHORED if handover.get("minutes_before_arrival") is not None else UNKNOWN,
+                                            "handover at arrival" if handover.get("minutes_before_arrival") is not None else None),
+        },
+        "recent_cases": field(_plain(recent) if recent is not None else None,
+                              AUTHORED if recent is not None else UNKNOWN,
+                              "recent-case context" if recent is not None else None),
+    }
+
+
+def _step(event: Mapping, number: int, profile: Profile, previous: Mapping | None = None,
+          context: Mapping | None = None) -> dict:
     before, after = _before(event), _visible(event)
     before_source = "state_before.observable, through the encounter's own list of visible fields"
     # The reading the resident actually had when this turn opened is the previous turn's own closing reading, when
@@ -331,6 +369,9 @@ def _step(event: Mapping, number: int, profile: Profile, previous: Mapping | Non
             "inconsistencies": field(_plain(snapshot.get("inconsistencies")) if snapshot else None,
                                      OBSERVED if snapshot else UNKNOWN, "observation_snapshot"),
         },
+        # 2b. the context the encounter BROUGHT to this decision: the handover and what this person saw before. It is
+        # beside the screen, never inside it: another clinician's interpretation is not an observation of this patient.
+        "context": _context(context),
         # 3. the priority the resident expressed, and every other slot beside it
         "priority": resident[PRIORITY_SLOT],
         "reasoning": {name: resident[name] for name in RESIDENT_SLOTS if name != PRIORITY_SLOT},
@@ -383,16 +424,18 @@ def _step(event: Mapping, number: int, profile: Profile, previous: Mapping | Non
 
 # -- the record ----------------------------------------------------------------------------------------------------
 def read(events: Sequence[Mapping], *, encounter: Mapping | None = None, arrival: Mapping | None = None,
-         profile: Profile | None = None) -> dict:
+         profile: Profile | None = None, context: Mapping | None = None) -> dict:
     """The deterministic trace of one encounter, from its recorded events and nothing else.
 
     ``events`` are the encounter's own Management Trace turns (``management_trace_v1``, with or without its Phase-0
     extensions: an older encounter simply yields ``UNKNOWN`` where the extensions would be). ``encounter`` and
-    ``arrival`` are whatever identifiers the caller already holds, recorded as given and never invented.
+    ``arrival`` are whatever identifiers the caller already holds, recorded as given and never invented. ``context``
+    is the clinical context the encounter BROUGHT -- a handover (interpretation and observations in separate fields)
+    and the recent-case context -- read as given; an encounter that carried none yields ``UNKNOWN`` there.
     """
     profile = profile or NO_PROFILE
     turns = [item for item in (events or ()) if isinstance(item, Mapping)]
-    steps = [_step(event, number, profile, turns[number - 2] if number > 1 else None)
+    steps = [_step(event, number, profile, turns[number - 2] if number > 1 else None, context)
              for number, event in enumerate(turns, start=1)]
     minutes = [step["response_minute"]["value"] for step in steps if step["response_minute"]["value"] is not None]
     body = {

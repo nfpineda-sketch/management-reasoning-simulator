@@ -29,15 +29,17 @@ EVENTS_PATH = ROOT / "test_data" / "clinical_trace_example_events.json"
 #: byte: a generated record is not edited in place (FD-RECORD-01..04).
 FIRST_RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE.json"
 FIRST_RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_V1"
-#: The second representation: a SUCCESSOR of the first, generated when the record gained the digest of the events
-#: it read (FD-CT-13). Published, and it stays where it is too.
-PREVIOUS_RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR.json"
-PREVIOUS_RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_1"
-#: The representation IN FORCE: the third, generated when the reading layer gained the guard that refuses an
-#: unverified curriculum (FD-CT-21). Each one names the record immediately before it: the chain is the history.
-RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2.json"
-RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2"
-GENERATED_ON = "2026-12-19"
+#: The representation immediately BEFORE the one in force: the third, generated when the reading layer gained the
+#: guard that refuses an unverified curriculum (FD-CT-21). Published, and it stays where it is too, as do the two
+#: before it (``CLINICAL_MANAGEMENT_TRACE_EXAMPLE.json`` and ``..._SUCCESSOR.json``).
+PREVIOUS_RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2.json"
+PREVIOUS_RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2"
+#: The representation IN FORCE: the fourth, generated when the record gained the CONTEXT the encounter brought --
+#: the handover and the recent-case context (the two capabilities wired on 2026-12-20). Each one names the record
+#: immediately before it: the chain is the history, and no earlier representation is edited to match a later one.
+RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3.json"
+RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3"
+GENERATED_ON = "2026-12-20"
 
 #: Everything whose content decides what this record says. ``reasoning_provenance`` is here because the record
 #: carries its words and its legend; ``historical_records`` because it decides the shape of the seal; and

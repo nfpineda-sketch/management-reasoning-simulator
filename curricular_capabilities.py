@@ -147,6 +147,43 @@ def declared(*, handover: Handover | None = None, recent_cases: RecentCaseContex
             "approval": APPROVAL}
 
 
+def for_the_trace(*, handover: Handover | None = None, recent_cases: RecentCaseContext | None = None) -> dict:
+    """Las dos capacidades en la forma que el Management Trace consume, y el **cableado funcional** entre las capas.
+
+    POR QUÉ EXISTE ESTA FUNCIÓN. El registro determinista es independiente de especialidad y de currículo
+    (FD-MANDATE-06): no puede conocer el nombre de una capacidad curricular. Y estas dos capacidades son, antes que
+    nada, **hechos clínicos del encuentro** —alguien entregó el turno; esta persona vio otros casos antes—, así que
+    el registro las conserva como contexto y la capa curricular las lee como evidencia. La traducción vive aquí, del
+    lado de la capacidad, y no al revés.
+
+    LA SEPARACIÓN SE CONSERVA. La interpretación y las observaciones viajan en claves distintas hasta el registro, y
+    `clinical_trace._context` no tiene ningún camino que las junte.
+
+    Un encuentro que no declara una capacidad deja su clave fuera, y el registro la marca `UNKNOWN`: no declarada
+    **no** es conducta ausente.
+    """
+    out: dict = {}
+    if handover is not None:
+        if not isinstance(handover, Handover):
+            raise CapabilityError("the handover is a Handover")
+        out["handover"] = {"interpretation": handover.interpretation, "observations": list(handover.observations),
+                           "from_whom": handover.from_whom,
+                           "minutes_before_arrival": handover.minutes_before_arrival}
+    if recent_cases is not None:
+        if not isinstance(recent_cases, RecentCaseContext):
+            raise CapabilityError("the recent-case context is a RecentCaseContext")
+        out["recent_cases"] = [dataclasses.asdict(item) for item in recent_cases.cases]
+    return out
+
+
+#: El camino del registro que sostiene cada capacidad, una vez cableada. Es la vinculación TÉCNICA: que el campo
+#: exista y lo lleve el registro. No es aprobación curricular ni validación educativa, que son otras dos decisiones.
+TRACE_PATHS = MappingProxyType({
+    HANDOVER: ("context.handover.interpretation", "context.handover.observations"),
+    RECENT_CASES: ("context.recent_cases",),
+})
+
+
 def opportunity(encounter_capabilities: Mapping, capability: str) -> dict:
     """Si un encuentro ofreció la oportunidad de mostrar el comportamiento que esta capacidad abre.
 

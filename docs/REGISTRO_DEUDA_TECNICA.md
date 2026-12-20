@@ -1545,3 +1545,23 @@ Informe comparativo: `docs/INFORME_COMPARATIVO_2026_12_20.md`. Ramas `phase-3-de
 11. **Las dos capacidades nuevas no están cableadas a ninguna pantalla.** La entrega de turno y el contexto de casos
     recientes existen como declaraciones y como vinculación; ningún encuentro las declara todavía, así que los dos
     comportamientos que las necesitan siguen `NOT_ASSESSABLE` en cualquier encuentro real.
+
+## TD-183 · El contexto del encuentro se repite en cada paso del registro
+
+El bloque `context` del Management Trace lleva la entrega de turno y los casos recientes **en cada paso**, porque esa
+información estaba disponible en cada decisión y el registro se lee paso a paso. Es la representación honesta y es la
+que la capa de lectura ya sabe recorrer sin cambiar su maquinaria (`_paths_of_a_step`), pero **duplica** datos
+idénticos tantas veces como turnos tenga el encuentro. Una representación a nivel de encuentro, con los pasos
+apuntando a ella, sería más compacta y exigiría que `curricular_view._at` supiera leer fuera del paso. No se hizo:
+cambiar la forma del registro es generar una **sucesora** de cada representación publicada, y la compacidad no es
+razón suficiente. Queda anotado para cuando otra razón lo pida.
+
+## TD-184 · Una versión de concesión escrita por su nombre fuera de su módulo
+
+`runtime_faculty_review` fijaba `GRANT_ID_V3` y `runtime_faculty_bundle` resolvía a `GRANT_V3` por una cadena de
+`elif`. Al re-ligar el linaje a la Enmienda 4 eso apagó el entorno de revisión docente entero y dejó a un artefacto
+sin concesión nombrada resolviendo a una versión superada. Reparado, y las dos vías son ahora agnósticas de la
+versión. **Lo que queda de deuda** es que la frontera que impide a esos módulos decidir —sólo leen constantes de
+sólo lectura— se comprueba por una lista escrita a mano en `test_g13`: una constante nueva hay que añadirla ahí, y
+olvidarlo es un fallo ruidoso pero por la razón equivocada. Un invariante que derivara la lista del módulo de
+concesiones sería mejor.

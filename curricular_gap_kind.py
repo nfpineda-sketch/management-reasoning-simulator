@@ -39,6 +39,30 @@ MISSING_CAPABILITIES: Mapping[str, str] = MappingProxyType({
                    "presentation against",
     "simulated recent": "the simulator produces no recent-case context",
 })
+#: **Las dos capacidades se cablearon el 2026-12-20** (encargo del ciclo de consolidación, frente 4). Lo de arriba
+#: queda como el registro de por qué cada hueco era de MECANISMO y no de vocabulario; ya no describe el estado. Lo
+#: que el cableado cambió, y lo que NO cambió, se dice aquí en vez de dejarlo implícito:
+CAPABILITY_WIRED_ON = "2026-12-20"
+CAPABILITIES_NOW_WIRED: Mapping[str, Mapping[str, Any]] = MappingProxyType({
+    "handover": MappingProxyType({
+        "capability": "curricular_capabilities.Handover",
+        "trace_paths": ("context.handover.interpretation", "context.handover.observations"),
+        "closed": "la capacidad existe, el registro la conserva en dos campos que nunca se juntan y un marco puede "
+                  "nombrar esos caminos: el comportamiento deja de ser un hueco de mecanismo",
+        "still_open": ("ningún caso del banco declara todavía una entrega de turno",
+                       "la aprobación curricular del marco que la nombre",
+                       "la validación educativa de que leerla mide lo que dice medir"),
+    }),
+    "recent-case": MappingProxyType({
+        "capability": "curricular_capabilities.RecentCaseContext",
+        "trace_paths": ("context.recent_cases",),
+        "closed": "la capacidad existe, el registro conserva los casos previos como contexto declarado y un marco "
+                  "puede nombrar ese camino",
+        "still_open": ("ningún caso del banco declara todavía un contexto de casos recientes",
+                       "la aprobación curricular del marco que lo nombre",
+                       "la validación educativa"),
+    }),
+})
 
 #: Para un hueco de VOCABULARIO: la palabra del currículo y el campo del registro donde esa evidencia podría estar.
 #: **Las seis se aplicaron al léxico el 2026-12-20** (encargo del mandato de desarrollo continuo, línea 3): esta
@@ -86,9 +110,19 @@ def classify(behavior: str) -> dict:
     missing = [(key, why) for key, why in MISSING_CAPABILITIES.items() if _found(behavior, (key,))]
     if missing:
         key, why = missing[0]
+        wired = dict(CAPABILITIES_NOW_WIRED.get(key) or {})
         return {"behavior": behavior, "kind": MECHANISM, "matched": key, "why": why,
                 "what_would_close_it": "new simulator capability, not a dictionary entry",
-                "candidate_fields": [], "approval": PROPOSED}
+                "candidate_fields": [],
+                # El 2026-12-20 la capacidad se construyó Y se cableó: existe, el registro la conserva y un marco
+                # puede nombrar sus caminos. Por eso el hueco sigue siendo de MECANISMO (no lo cierra una palabra de
+                # diccionario) y a la vez ya no es «el simulador no produce nada de ese tipo». Lo que falta se dice
+                # entero: ningún caso la declara todavía, y la aprobación curricular y la validación educativa son
+                # otras dos decisiones, que no se siguen de ésta.
+                "capability_wired": bool(wired), "capability_wired_on": CAPABILITY_WIRED_ON if wired else None,
+                "capability": wired.get("capability"), "trace_paths": list(wired.get("trace_paths") or ()),
+                "still_open": list(wired.get("still_open") or ()),
+                "approval": PROPOSED}
     for words, fields, why in VOCABULARY_CANDIDATES:
         hit = _found(behavior, words)
         if hit:
