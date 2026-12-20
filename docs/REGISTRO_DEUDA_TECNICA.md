@@ -1407,3 +1407,44 @@ Decisiones: `FD-VERIF-08`, `FD-A4-06`, `FD-A4-07`, `FD-ARRIVAL-01` a `FD-ARRIVAL
    precarga, poscarga, contractilidad y tono siguen sin candidato.
 8. **El documento oficial de Interna / Hospital Medicine sigue sin obtener ni verificar.** Es el único paso que
    separa a ese programa de poder leer evidencia y de poder proponer casos, y no se puede resolver desde aquí.
+
+## TD-179 · Lo que D0, D1, D2 y la regeneración integral dejan declarado (2026-12-20)
+
+Rama `phase-3-gi-arrival-development-snapshot`, commit `50acc96`. Nada de esto está aprobado, calibrado ni
+validado clínicamente; nada está cableado a una pantalla.
+
+1. **El déficit de volumen no está declarado en absoluto.** `preload_fraction` y `reference_preload_fraction`
+   existen en el núcleo y los dos casos de hemorragia digestiva las dejan vacías: «cuánta sangre falta» entra hoy
+   sólo por la razón de entrega de oxígeno. Declararlas exige un ancla docente y es la primera decisión de D0.
+2. **La llegada es frágil de forma asimétrica en la razón de entrega.** Hacia el extremo bajo de su banda la
+   frecuencia cardíaca se mueve +20,86 /min y el lactato +3,278 mmol/L; hacia el alto, ≤3 /min. Si alguna vez se
+   calibra esta llegada, es la variable a acotar primero.
+3. **El relleno capilar no responde al estado de llegada.** Las diez perturbaciones de severidad lo mueven 0,000 s.
+   Sólo responde a lo que pasa después del arribo. No es un defecto demostrado: es una propiedad del modelo que
+   nadie ha revisado.
+4. **Adoptar los dos fenotipos de D1 obliga a decidir sobre la frecuencia escrita.** El fenotipo de respuesta
+   apagada llega 19,05 /min por debajo de los 123,8 /min que el caso tiene escritos, porque un paciente con la
+   respuesta apagada no puede llegar a esa frecuencia. O se cambia la frecuencia escrita, o se acepta la
+   diferencia como parte del fenotipo. No se puede pedir las dos cosas a la vez.
+5. **La vía respiratoria ácido-base sigue apagada y su encendido arrastra una cadena.** El cociente respiratorio
+   exige la mecánica respiratoria (P2T-5) y la mecánica exige la física ácido-base y la eficiencia de ventilación.
+   Mientras tanto el impulso respiratorio es función del lactato y no de la acidemia, y dos pacientes con lactatos
+   muy distintos respiran casi igual (≤2,4 /min de diferencia por 2,7 mmol/L).
+6. **El techo metabólico respiratorio comprime la diferencia entre pacientes.** Es la palanca real del nivel de la
+   FR (10 → 27,01; 30 → 36,47) y hoy satura al 96 % en el curso no tratado. Cambiarlo es recalibrar.
+7. **La ganancia respiratoria no es monótona y el umbral se comporta al revés.** No es un error de medición: lo
+   produce el reparto entre el término ventilatorio y el metabólico cuando el piso lo topa. Cualquier calibración
+   futura de estos tres parámetros tiene que tratarlos juntos, nunca de a uno.
+8. **El vasopresor le resta a la transfusión.** En la clase combinada la deuda final es 12,1 puntos peor que con
+   transfusión sola, y el relleno capilar 0,44 s peor. Dirección plausible —el vasopresor cambia perfusión por
+   presión—, magnitud sin revisar.
+9. **Un litro de cristaloide no cambia casi nada a las dos horas.** PAM +1,0 mmHg y −0,8 de 165 puntos de deuda.
+   La dirección es correcta y la magnitud, prácticamente nula; clínicamente se esperaría más mejoría transitoria.
+10. **La consciencia vale 0 bajo intervención.** Las 84 filas de la regeneración, en las seis clases y en los dos
+    pacientes, dan 0. El hallazgo de E4 sobre el canal neurológico compartido queda confirmado y agravado: la
+    consciencia no distingue ninguna clase de intervención.
+11. **Las veinte pantallas de revisión no se regeneraron.** Salen de la autoridad viva, que no toma su llegada de
+    esta instantánea. Regenerarlas exige una decisión docente sobre cablear el estado de llegada.
+12. **Todo corre bajo la vista previa de certificación.** La Enmienda 4 sigue `CANDIDATE`; estos 62 resultados no
+    son evidencia de que el linaje real la acepte. Certificarla exige el nivel 3 completo sobre un candidato
+    inmutable.
