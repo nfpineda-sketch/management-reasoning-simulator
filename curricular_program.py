@@ -208,6 +208,11 @@ def proposal_inputs(program: Mapping, competency_code: str, *, training_stage: s
         "schema": "case_proposal_inputs_v1", "stage": STAGES[5],
         "document": {key: value for key, value in dict(program.get("document") or {}).items()
                      if key in DOCUMENT_FIELDS},
+        # El estado del documento VIAJA DENTRO de la propuesta, por la misma razon que viaja dentro del marco de
+        # lectura (FD-IM-03): quien reciba esta especificacion tiene que poder negarse sin volver a buscar el
+        # programa. Sin este campo, una propuesta de un curriculo provisional es indistinguible de una verificada.
+        "document_state": program.get("document_state"),
+        "program_id": program.get("program_id"),
         "competency": {"code": entry["code"], "label": entry["label"], "locator": entry.get("locator")},
         "training_stage": str(training_stage),
         "clinical_context": contexts[str(family)],
