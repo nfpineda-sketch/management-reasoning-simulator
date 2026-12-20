@@ -133,10 +133,40 @@ def internal_hospital_medicine() -> dict:
             "provisional_note": PROVISIONAL_NOTE}
 
 
+#: The programmes this module declares in code. An intake file NEVER replaces one of these: the reference
+#: curriculum of this repository is not something a file in a directory can overwrite.
+IN_CODE = (EMERGENCY_MEDICINE, INTERNAL_HOSPITAL_MEDICINE)
+
+
 def programs() -> dict:
-    """Every declared programme, by id."""
-    return {EMERGENCY_MEDICINE: emergency_medicine(),
-            INTERNAL_HOSPITAL_MEDICINE: internal_hospital_medicine()}
+    """Every declared programme, by id: the two declared in code, plus whatever intake files declare.
+
+    An intake is a declaration a PERSON filled in after verifying an official document (``curricular_intake``).
+    It goes through the same gate, the same flow and the same reading layer; what it cannot do is replace a
+    programme declared here, and an intake that does not pass the gate is not loaded at all.
+    """
+    found = {EMERGENCY_MEDICINE: emergency_medicine(),
+             INTERNAL_HOSPITAL_MEDICINE: internal_hospital_medicine()}
+    import curricular_intake as ci
+    for program_id, program in ci.declared()["programs"].items():
+        if program_id in IN_CODE:
+            continue
+        found[program_id] = program
+    return found
+
+
+def intake() -> dict:
+    """What the intake directory holds today: what it declares, and every refusal with its reason.
+
+    An intake whose id is one this module declares in code is reported here as IGNORED, with the reason: it was
+    read, it may even pass the gate, and it still does not replace the programme declared in code.
+    """
+    import curricular_intake as ci
+    found = ci.declared()
+    ignored = {program_id: "declared in code by this module: an intake does not replace it"
+               for program_id in found["programs"] if program_id in IN_CODE}
+    return {**found, "programs": {key: value for key, value in found["programs"].items() if key not in IN_CODE},
+            "ignored": ignored}
 
 
 def approval_of(program: Mapping) -> str:
