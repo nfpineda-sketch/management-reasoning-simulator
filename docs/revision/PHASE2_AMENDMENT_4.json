@@ -23,7 +23,39 @@
  "authorized": "2026-12-19 (faculty decision FD-E4-24: D1 approved FOR DEVELOPMENT, with the explicit condition that the chronotropic mechanism be reopened through a controlled, versioned amendment and that the heart rate NOT be tuned in isolation to reproduce the legacy engine)",
  "branch": "phase-2-amendment-4-chronotropic-reserve",
  "certification": {
-  "focused_evidence_so_far": {
+  "candidate_fingerprint": "985ceb539c09f587c205444bda4800a1d77a757d0824f2a3a9785ab3bdbc098c",
+  "candidate_head": "38090a2aa0c82079d0e94da888081e670ce6dadd",
+  "candidate_tree": "b2929d16a3e6c364089b2de499bb10750bc12e0f",
+  "certified_core_digest": "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0",
+  "certified_on": "2026-12-20",
+  "earlier_runs": [
+   {
+    "candidate_head": "eb1611e3975200338a50f75fd7bc3229890153f1",
+    "outcome": "ABANDONED",
+    "why": "stopped at 114 of 627 files with 12 failures and 0 errors: the defects it was already showing were worth repairing before spending a whole run, not after"
+   },
+   {
+    "candidate_head": "ec4a88e680a787c929c0404f6152820f7c242318",
+    "errors": 157,
+    "failures": 167,
+    "files": 627,
+    "outcome": "COMPLETE_AND_RED",
+    "tests": 15558,
+    "unfinished_files": 42,
+    "why": "the diagnosis run: its 42 files sorted into three mechanical classes (stage repointing, grant rebinding, tree views), all of them repaired on the next candidate"
+   },
+   {
+    "candidate_head": "3b8308fe143c8648d1999311737fbd867896b7bb",
+    "errors": 0,
+    "failures": 2,
+    "files": 627,
+    "outcome": "COMPLETE_AND_RED",
+    "tests": 15558,
+    "unfinished_files": 2,
+    "why": "the three mechanical classes were closed; what remained were the two tests that assert the LIVE core is certified, which no successor can satisfy while it is being certified. Repaired the way Amendment 3 repaired the same shape: declared adaptations of those two tests, not a loosened gate"
+   }
+  ],
+  "focused_evidence_before_the_suite": {
    "date": "2026-12-20",
    "errors": 0,
    "failures": 0,
@@ -33,14 +65,34 @@
    "tests": 430,
    "what_it_is_not": "the focused evidence of the twelve files the amendment touches, NOT the full suite: it certifies nothing"
   },
-  "note": "NOT CERTIFIED. The full suite over an immutable candidate and the active regressions are still to be run, and until they are written here with their figures this member is not one the runtime may stand on: the lineage gate refuses an uncertified successor, which is why the grant tests that pin a certified live core fail on this branch ON PURPOSE.",
-  "status": "CANDIDATE",
-  "what_certifying_will_require": [
-   "the full suite on an immutable candidate, with tests > 0, failures 0, errors 0",
-   "the active regressions, with passed > 0 and failed 0",
-   "the candidate head, forty hexadecimal characters",
-   "certified_core_digest equal to this record's core_digest"
-  ]
+  "full_suite": {
+   "candidate_unchanged": true,
+   "errors": 0,
+   "failures": 0,
+   "files": 627,
+   "manifest": {
+    "duplicated": 0,
+    "expected": 15283,
+    "missing": 0,
+    "seen": 15283,
+    "unexpected": 0
+   },
+   "partitions": 4,
+   "ran_with": "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_4 with the explicit pytest plugin (the lineage entry was CANDIDATE throughout; tests marked real_core_lineage read the real status)",
+   "seconds": 12475,
+   "skipped": 102,
+   "tests": 15558,
+   "timeout_per_partition_s": 5400,
+   "valid": true
+  },
+  "ran_through_a_container_restart": "the certifying run outlived a platform restart of the container about three hours in; the candidate fingerprint at the end equals the one at the start, which is what makes the run valid, and the restart is recorded here because it happened, not because it changed anything",
+  "regressions": {
+   "active": 56,
+   "failed": 0,
+   "passed": 56,
+   "retired": 10
+  },
+  "status": "CERTIFIED"
  },
  "declared_limits": [
   {
