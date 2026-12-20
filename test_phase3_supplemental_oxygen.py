@@ -1,0 +1,108 @@
+"""W2: el oxígeno suplementario, la distinción entre oxigenación y ventilación, y el límite de la saturación.
+
+Lo que protege: que el oxígeno suplementario se represente y suba la saturación; que **no toque la ventilación**;
+que la trampa clásica —una saturación que mejora mientras la PaCO₂ empeora— quede medible; y que el extremo de la
+saturación salga de la relación de disociación y no de un recorte.
+
+Lo que no protege: ninguna fracción inspirada está aprobada y no se cambió ninguna constante del núcleo.
+"""
+from __future__ import annotations
+
+import os
+
+import pytest
+
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("MRS_CORE_CERTIFICATION_PREVIEW", "").strip(),
+    reason="needs MRS_CORE_CERTIFICATION_PREVIEW: the Amendment-4 lineage is still a CANDIDATE and the gate "
+           "refuses it, which is the declared state of the amendment and not a defect")
+
+import test_core_supplemental_oxygen as ox
+import test_opioid_family_candidate as op
+
+
+def _run(*extra, trajectory: str = "presentation_and_deterioration", horizon: int = 120):
+    from clinical_core import opioid_migration as om
+    anchors, profile = op.anchors_for("opioid_35m"), op.profile()
+    states, _ = om.course(op.contributors(trajectory) + tuple(extra), anchors, profile, horizon)
+    return ox.oxygenation_against_ventilation(states, anchors, profile)
+
+
+# -- A. la corrección del informe anterior -----------------------------------------------------------------------
+def test_a1_el_nucleo_siempre_tuvo_el_canal_y_la_sonda_anterior_estaba_mal():
+    """La FiO₂ entra como BENEFICIO SOBRE LA DE LLEGADA, así que cambiar las dos a la vez da cero por construcción:
+    eso es lo que midió el informe anterior, y por eso concluyó mal."""
+    from clinical_core.provenance import SETTINGS
+    assert "fio2" in SETTINGS
+    from clinical_core.derived import DEFAULT_PROFILE
+    assert DEFAULT_PROFILE.spo2_per_fio2 > 0
+    assert "the probe's error, not the core's" in ox.statement()["the_correction"]
+
+
+def test_a2_un_dispositivo_que_no_existe_o_un_minuto_imposible_fallan_cerrado():
+    with pytest.raises(ox.NotPartOfThisCandidate):
+        ox.contributor("venturi_60")
+    with pytest.raises(ox.NotPartOfThisCandidate):
+        ox.contributor(from_minute=-1)
+
+
+# -- B. oxigenación y ventilación son dos cosas --------------------------------------------------------------------
+def test_b1_el_oxigeno_sube_la_saturacion():
+    aire = _run()
+    oxigeno = _run(ox.contributor(from_minute=10))
+    assert aire[0] == oxigeno[0], "la llegada es la misma: el oxígeno empieza después"
+    assert oxigeno[1]["fio2"] > aire[1]["fio2"]
+    assert oxigeno[1]["spo2"] > aire[1]["spo2"] + 30
+
+
+def test_b2_el_oxigeno_no_toca_la_ventilacion_por_construccion():
+    """El contribuidor emite UN cambio de ajuste y nada más: ni mecánica, ni distrés, ni disponibilidad central."""
+    made = ox.contributor()
+    from clinical_core.integration import Contribution
+    said = made.contribute(None, 50, {}, None, None)
+    assert said.settings and said.settings[0].setting == "fio2"
+    assert said.mechanics == () and said.distress == () and said.availability == ()
+    assert said.deltas == () and said.demand == () and said.blood == ()
+    assert "nothing else" in ox.statement()["oxygen_writes_only_the_setting"]
+
+
+def test_b3_la_trampa_clasica_queda_medible():
+    """Lo que el informe anterior declaró como hueco y no lo era: con el no-reinhalación la saturación se queda
+    casi normal (94 %) mientras la PaCO₂ sube a 125,9 —treinta y dos milímetros MÁS que en aire ambiente— y la
+    respiración se enlentece todavía más."""
+    aire = _run()[-1]
+    oxigeno = _run(ox.contributor(from_minute=10))[-1]
+    assert oxigeno["spo2"] > 90 > aire["spo2"]                       # la saturación engaña
+    assert oxigeno["paco2"] > aire["paco2"] + 25                     # y la PaCO₂ empeora de verdad
+    assert oxigeno["respiratory_rate"] < aire["respiratory_rate"]    # y la ventilación va a peor
+    assert oxigeno["ventilation"] < aire["ventilation"]
+
+
+def test_b4_la_entrega_mejora_aunque_la_ventilacion_empeore():
+    """Las dos cosas a la vez, que es lo que hace la trampa peligrosa: el transporte de oxígeno sí mejora."""
+    aire = _run()[-1]
+    oxigeno = _run(ox.contributor(from_minute=10))[-1]
+    assert oxigeno["delivery_rel"] > 1.0 > aire["delivery_rel"]
+
+
+# -- C. el límite de la saturación ---------------------------------------------------------------------------------
+def test_c1_la_saturacion_no_tiene_piso_impuesto():
+    said = ox.the_saturation_has_no_imposed_floor()
+    assert said["zero_only_at_zero"] is True
+    assert said["strictly_increasing"] is True
+    assert said["never_exactly_100_for_a_finite_pao2"] is True
+    assert "not because" in said["says"]
+
+
+def test_c2_la_hipoxemia_extrema_llega_a_valores_bajos_de_verdad():
+    """Sin oxígeno, la saturación baja a 16 % en dos horas. No se recorta para que parezca normal."""
+    aire = _run()
+    saturaciones = [row["spo2"] for row in aire]
+    assert saturaciones == sorted(saturaciones, reverse=True)
+    assert saturaciones[-1] < 20
+    assert all(0.0 <= value <= 100.0 for value in saturaciones)
+
+
+def test_c3_el_oxigeno_no_puede_llevar_la_saturacion_por_encima_de_cien():
+    oxigeno = _run(ox.contributor("non_rebreather_15l", from_minute=0))
+    assert all(row["spo2"] <= 100.0 for row in oxigeno)
