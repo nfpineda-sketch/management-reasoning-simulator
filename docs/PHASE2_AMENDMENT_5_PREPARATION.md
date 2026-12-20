@@ -53,6 +53,36 @@ intervención que la suba, sobre `Channel.GLUCOSE` —que existe, con banda adop
 de enfermedad del núcleo escribe hoy—. En X6 corren como sondas (`GlucoseFallProbe`, `DextroseProbe`) y reproducen
 exactamente la glucemia declarada; promoverlas es escribir el módulo de la familia, trabajo de la migración.
 
+## 1.2 · La pieza, implementada como candidato y medida (2026-12-20)
+
+`test_core_amendment_5_candidate.py` · `test_phase3_amendment_5_candidate.py` (8 pruebas). La pieza entra por donde
+§1.1 dice y por ningún otro sitio: el compuesto se calcula con las piezas reales del núcleo
+(`systemic_consciousness.delivery_failure`, `encephalopathy.burden_after`, `systemic_consciousness.category_index`,
+las constantes de la Enmienda 2) y lo único que se añade es **una fuente más para la misma coordenada**. No se tocó
+`clinical_core/`.
+
+**La decisión de §1.1, ahora con números.** El paciente que la obliga: una hemorragia digestiva con rescate tardío al
+minuto 120 **y** una hipoglucemia concurrente hasta 38 mg/dL —un diabético en tratamiento que sangra, que no es una
+rareza—. Las tres reglas sobre **el mismo** paciente, 301 minutos:
+
+| regla | qué dice | peor nivel | carga máxima |
+|---|---|---|---|
+| `OXYGEN_PRIORITY` | la entrega manda mientras haya déficit; la glucosa sólo cuenta cuando no lo hay | **1** | 0,452 |
+| `MAXIMUM` | la coordenada tiene un valor y lo fija quien más la empuja; no se suman insultos | **2** | 0,623 |
+| `BOUNDED_SUM` | los dos insultos se acumulan, acotados en 1 | **3** | 0,968 |
+| *(el núcleo de hoy)* | *sólo mira la entrega: de las dos cosas que tiene el paciente, ve una* | *1* | — |
+
+**Elegir la regla mueve el nivel observable dos categorías, de 1 a 3.** Por eso es una decisión clínica y no una
+preferencia de implementación, y por eso se mide antes de pedirla. Con las tres el paciente **recupera** al nivel 0
+tras el rescate: la pieza no toca la reversibilidad, que sigue siendo la del núcleo.
+
+**Y lo que la pieza cambia en la tercera familia**, que es la razón de ser de la enmienda: hoy el motor lleva una
+glucemia de 118 a 26 mg/dL sin mover la consciencia en ninguna de las 181 filas —el paciente llega **despierto**—.
+Con la pieza puesta, el mismo paciente recorre 0 → 0 → 2 → 3. La mitad adrenérgica no cambia: sigue dando 80 → 91 lpm.
+
+**Lo que sigue sin decidirse:** ninguna regla elegida (`CHOSEN_RULE is None`), ninguna ganancia aprobada
+(`APPROVED_GAIN is None`), ningún punto del mapeo calibrado, la enmienda sin abrir y nada de esto en ninguna pantalla.
+
 ## 2. El orden que el riesgo sugiere, no una decisión tomada
 
 1. **W6 primero.** Es la pieza más pequeña (una entrada, apagada por omisión), ejercita el núcleo con una familia
@@ -74,8 +104,14 @@ despliegue a residentes. El piloto sigue pospuesto. `COMMON_CORE_RUNTIME_AUTHORI
 
 ## 4. Deuda que arrastra
 
-El repunte de etapa es manual y crece con cada enmienda (`TD-185`): abrir la Enmienda 5 obligará a repuntar de nuevo
-todos los guardias que hoy nombran a la Enmienda 4. Es trabajo mecánico, no clínico, y conviene cerrarlo antes de
+**`TD-185` quedó cerrada el 2026-12-20, antes de abrir la etapa, que era el orden que este documento pedía.** La
+indirección vive fuera del núcleo (`test_core_stage.NEWEST`, resuelto desde `CORE_LINEAGE[-1].reversal`): 65 archivos
+y 70 importaciones pasaron a pedir «la más nueva» en vez de «la cuarta», seis siguen nombrándola con motivo escrito, y
+una guarda sobre el árbol de sintaxis impide que vuelvan a nombrarla sin él. Ninguna fuente de `clinical_core/` se
+tocó. Lo que sigue es el diagnóstico que llevó a eso, y queda por su valor de registro.
+
+El repunte de etapa era manual y crecía con cada enmienda (`TD-185`): abrir la Enmienda 5 obligaba a repuntar de nuevo
+todos los guardias que nombraban a la Enmienda 4. Es trabajo mecánico, no clínico, y conviene cerrarlo antes de
 abrir la etapa, no después. **Medido sobre el candidato certificado:** 105 archivos de prueba nombran una etapa por su
 nombre —**53** sólo leen la vista del árbol (repunte mecánico) y **48** usan una constante de la etapa—, más 8 módulos
 que no son pruebas y que ya resuelven la etapa desde `CORE_LINEAGE[-1].reversal` y no necesitan nada. Los que nombran

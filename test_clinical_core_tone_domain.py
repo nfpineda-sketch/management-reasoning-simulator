@@ -21,7 +21,7 @@ from clinical_core import decision_pack, lactate_slice
 from clinical_core import derived as dv
 from clinical_core import distributive_tone as dt
 from clinical_core import closure_guard as cg
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 from clinical_core import tone_domain as x1
 from clinical_core.integration import CHANNEL_BOUNDS, step, tone_domain
 from clinical_core.state import Channel, CoreInvariantError

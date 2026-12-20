@@ -74,7 +74,8 @@ def behavior() -> list:
 
 def freeze_state() -> dict:
     """The calibration freeze in the three states and the five closure freeze digests, recomputed."""
-    from clinical_core import amendment_4 as newest, calibration, closure_guard as cg, decision_pack, lactate_slice, tone_domain
+    from clinical_core import calibration, closure_guard as cg, decision_pack, lactate_slice, tone_domain
+    from test_core_stage import NEWEST as newest
     from clinical_core import amendment_1 as a1, blood_anchors as ba, blood_probes as bp
     components_now, digest_now = calibration.digest_components(), calibration.frozen_digest()
     generated_now = {"decision_pack": decision_pack.pack_digest(), "lactate_slice": lactate_slice.slice_digest(), "blood_anchors": ba.anchors_digest(), "blood_probes": bp.probes_digest()}
@@ -98,13 +99,13 @@ def freeze_state() -> dict:
 
 
 def generating_code() -> dict:
-    from clinical_core import amendment_4 as newest
+    from test_core_stage import NEWEST as newest
     return {"clinical_core": newest.amended_core_digest_now(), "test_reader_succession_order_safety_analysis.py": _sha(Path(__file__).resolve()), "reader_succession.py": _sha(ROOT / "reader_succession.py"),
             "family_parser.py": _sha(ROOT / "family_parser.py"), "order_pipeline.py": _sha(ROOT / "order_pipeline.py"), "time_semantics.py": _sha(ROOT / "time_semantics.py"), "pending_family_orders.py": _sha(ROOT / "pending_family_orders.py"), "app.py": _sha(ROOT / "app.py")}
 
 
 def build() -> dict:
-    from clinical_core import amendment_4 as newest
+    from test_core_stage import NEWEST as newest
     freeze = freeze_state()
     if not freeze["closure_freeze_digests"]["equal"]:
         raise ValueError("a closure freeze digest does not recompute under the closure reader")

@@ -1,0 +1,255 @@
+"""La etapa más nueva del núcleo, resuelta desde el linaje y no escrita por su nombre (TD-185).
+
+EL PROBLEMA QUE CIERRA. Cada enmienda del núcleo trae un módulo de etapa —`clinical_core.amendment_1`, `_2`, `_3`,
+`_4`— y las pruebas que leen «la etapa más nueva» lo nombraban por su nombre. Al certificar la Enmienda 4 hubo que
+editar setenta importaciones una a una, y la Enmienda 5 obligaría a repetirlo entero. El alias que usaban casi todas
+ya decía lo que querían decir: `as newest`. Les importa que sea **la más nueva**, no que sea la cuarta.
+
+QUÉ ES. Una indirección: `NEWEST` es el módulo de etapa que el linaje certificado declara como reversión de su
+miembro activo (`runtime_shadow.CORE_LINEAGE[-1]`). Una prueba que escribía
+
+    from clinical_core import amendment_4 as newest
+
+escribe ahora
+
+    from test_core_stage import NEWEST as newest
+
+y sigue sirviendo igual para las dos cosas que se le piden: la vista del árbol (`chain`, `tree`, `closure_view`,
+`*_verifies`, `*_digest_now`) y las constantes propias de la etapa más nueva (`OWN`, `REVERSAL`, `REVISION`,
+`TUPLES_ADDED`).
+
+CÓMO QUEDA VINCULADA AL LINAJE, Y CÓMO FALLA. La resolución no se conforma con importar lo que el linaje nombra:
+comprueba que el módulo importado **sea** el de ese miembro y nada más, por tres vínculos que el propio módulo de
+etapa declara, y **falla explícitamente** —`StageResolutionError`, al importar, nombrando lo que no cuadra— en vez de
+entregar una etapa que no sea la del candidato:
+
+    1. el módulo se nombra a sí mismo entre sus fuentes (`OWN` contiene su propio archivo);
+    2. su `PREDECESSOR` es el miembro anterior del linaje (`CORE_LINEAGE[-2].version_id`), es decir ocupa la posición
+       exacta que el linaje le da;
+    3. su `RECORD` es el registro que el linaje le atribuye a ese miembro.
+
+Lo que **no** comprueba, a propósito: que la compuerta de linaje esté en verde. El digesto del núcleo activo lo
+verifica `runtime_shadow_evidence.core_lineage_verdict()`, y exigirlo aquí dejaría sin correr, durante la
+certificación de un sucesor, las mismas pruebas que esa certificación necesita. La indirección responde «cuál es la
+etapa del candidato»; la compuerta responde «si ese candidato está certificado». Son dos preguntas y siguen separadas.
+
+QUÉ NO ES, y la trampa que no repite. **No renombra ninguna constante.** `OWN`, `REVERSAL`, `REVISION` y
+`TUPLES_ADDED` son constantes DE una etapa, no vistas del árbol: repuntarlas con una sustitución ancha cambia lo que
+la prueba afirma, y en este mismo ciclo hubo que revertir cuatro archivos por eso. Esto sólo cambia **de qué módulo
+sale** el mismo objeto.
+
+QUIÉN NO LA USA, a propósito. Una prueba que afirma algo sobre una etapa **concreta** —su digesto, su estado de
+certificación, su posición en el linaje, o que un mecanismo existe sólo en los archivos de su propia etapa— tiene
+que seguir nombrándola: con la indirección esa afirmación se volvería una tautología. La guarda de
+`test_phase2_amendment_3_lineage.py` lleva la lista, con el motivo de cada una.
+
+Vive en la capa de pruebas (prefijo `test_`) porque es la que el aislamiento de la Fase 3 admite para leer la
+sombra: ningún módulo del runtime importa esto, y esto no importa ningún módulo del runtime salvo el puente
+declarado.
+"""
+from __future__ import annotations
+
+import importlib
+import pathlib
+
+import runtime_shadow as _shadow
+
+
+class StageResolutionError(RuntimeError):
+    """El linaje y el módulo de etapa no cuadran. Falla cerrado: nadie recibe una etapa que no sea la del candidato."""
+
+
+def _repository_root() -> pathlib.Path:
+    return pathlib.Path(__file__).resolve().parent
+
+
+def _resolve(lineage=None):
+    """El miembro activo del linaje y su módulo de etapa, comprobando que sean el mismo (ver la cabecera)."""
+    members = tuple(_shadow.CORE_LINEAGE if lineage is None else lineage)
+    if not members:
+        raise StageResolutionError("the certified lineage is empty: there is no active core to read a stage from")
+    active = members[-1]
+    if not getattr(active, "reversal", None):
+        raise StageResolutionError(
+            f"the active lineage member {active.version_id!r} declares no stage module (reversal): the closure is "
+            f"not an amendment, and a member without one cannot answer 'which stage is the newest'")
+    try:
+        module = importlib.import_module(active.reversal)
+    except ImportError as error:                                      # pragma: no cover - sólo si el árbol se rompe
+        raise StageResolutionError(
+            f"the lineage names {active.reversal!r} as the stage of {active.version_id!r} and it cannot be "
+            f"imported: {error}") from error
+    own = getattr(module, "OWN", None)
+    if not own:
+        raise StageResolutionError(
+            f"{active.reversal!r} declares no OWN: a stage module names its own sources, and without that there is "
+            f"nothing tying it to the lineage member {active.version_id!r}")
+    expected_file = active.reversal.replace(".", "/") + ".py"
+    if expected_file not in tuple(own):
+        raise StageResolutionError(
+            f"{active.reversal!r} does not name itself among its own sources ({expected_file!r} missing from OWN): "
+            f"it is not the stage of {active.version_id!r}")
+    predecessor = getattr(module, "PREDECESSOR", None)
+    expected_parent = members[-2].version_id if len(members) >= 2 else None
+    known = {member.version_id for member in members}
+    if expected_parent is not None and predecessor in known and predecessor != expected_parent:
+        # Nombra a OTRO miembro del linaje: eso es una posición equivocada y se dice así.
+        raise StageResolutionError(
+            f"{active.reversal!r} declares PREDECESSOR {predecessor!r} but the lineage puts {active.version_id!r} "
+            f"after {expected_parent!r}: the stage module does not occupy the position the lineage gives it")
+    # Medido el 2026-12-20: `clinical_core.amendment_1` nombra a su predecesor `P2X-1A`, el identificador de decisión
+    # del cierre, y no `PHASE2_CLOSURE`. Una etapa puede, por tanto, escribir a su predecesor en su propia
+    # nomenclatura, y entonces esta comprobación no puede compararlo: lo que sí detecta —y es lo que importa— es que
+    # no esté nombrando a un miembro DISTINTO del que el linaje le pone delante. El límite se declara en vez de
+    # convertirse en una regla que obligaría a reescribir módulos sellados.
+    record = getattr(module, "RECORD", None)
+    if record is not None and getattr(active, "record", None):
+        relative = pathlib.Path(record)
+        try:
+            relative = relative.resolve().relative_to(_repository_root())
+        except ValueError:                                            # pragma: no cover - rutas fuera del árbol
+            pass
+        if relative.as_posix() != active.record:
+            raise StageResolutionError(
+                f"{active.reversal!r} points at the record {relative.as_posix()!r} and the lineage attributes "
+                f"{active.record!r} to {active.version_id!r}: the stage module and the lineage name different records")
+    return active, module
+
+
+ACTIVE, NEWEST = _resolve()
+#: El nombre del módulo de etapa del miembro activo, p. ej. "clinical_core.amendment_4".
+NEWEST_NAME = ACTIVE.reversal
+#: El identificador de versión del miembro activo, para quien necesite nombrarlo sin escribirlo.
+NEWEST_VERSION = ACTIVE.version_id
+
+
+def stage(version_id: str):
+    """El módulo de etapa de un miembro del linaje nombrado por su versión, para una prueba que compare etapas.
+
+    El cierre histórico no declara reversión —no es una enmienda, es el punto de partida—, así que pedir su módulo
+    de etapa falla cerrado en vez de devolver nada.
+    """
+    for index, entry in enumerate(_shadow.CORE_LINEAGE):
+        if entry.version_id == version_id:
+            if not entry.reversal:
+                raise LookupError(f"{version_id!r} declares no stage module: it is the closure, not an amendment")
+            return _resolve(_shadow.CORE_LINEAGE[:index + 1])[1]
+    raise LookupError(f"{version_id!r} is not a member of the certified lineage")
+
+
+# -- la indirección verifica su propia promesa ------------------------------------------------------------------
+import sys          # noqa: E402  (el módulo es primero una indirección y después sus pruebas)
+import types        # noqa: E402
+
+import pytest       # noqa: E402
+
+
+def test_la_etapa_mas_nueva_sale_del_linaje_y_no_de_una_constante_escrita():
+    """Lo que TD-185 cierra: que nadie tenga que editar esto cuando se certifique la enmienda siguiente."""
+    import ast
+    import importlib
+    import runtime_shadow as shadow
+    activo = shadow.CORE_LINEAGE[-1]
+    assert NEWEST is importlib.import_module(activo.reversal)
+    assert NEWEST_NAME == activo.reversal and NEWEST_VERSION == activo.version_id and ACTIVE is activo
+    # y lo que lo hace una indirección: ningún import de este módulo nombra una etapa (la prosa la nombra como
+    # ejemplo de lo que sustituye, el código no; por eso se lee el árbol de sintaxis y no el texto)
+    arbol = ast.parse(pathlib.Path(__file__).read_text(encoding="utf-8"))
+    importados = [node.module or "" for node in ast.walk(arbol) if isinstance(node, ast.ImportFrom)]
+    importados += [alias.name for node in ast.walk(arbol) if isinstance(node, ast.Import) for alias in node.names]
+    assert not any("amendment" in name for name in importados), importados
+
+
+def test_la_indireccion_no_renombra_ninguna_constante():
+    """La trampa que no repite: `OWN`, `REVERSAL` y `REVISION` son constantes DE la etapa y salen intactas, con su
+    tipo y su contenido. Esto sólo cambia de qué módulo salen."""
+    for nombre in ("OWN", "REVERSAL", "REVISION", "TUPLES_ADDED", "CORE_DIR", "RECORD", "PREDECESSOR"):
+        assert hasattr(NEWEST, nombre), nombre
+    propio = NEWEST_NAME.replace(".", "/") + ".py"
+    assert propio in NEWEST.OWN, (propio, NEWEST.OWN)      # la etapa se nombra a sí misma entre sus fuentes
+    assert isinstance(NEWEST.REVERSAL, dict) and NEWEST.REVERSAL, "la reversión es el mapa de vuelta, no un nombre"
+
+
+def test_una_etapa_anterior_se_pide_por_su_version_y_lo_que_no_es_miembro_falla_cerrado():
+    import runtime_shadow as shadow
+    con_etapa = [entry for entry in shadow.CORE_LINEAGE if entry.reversal]
+    assert len(con_etapa) >= 2 and len(con_etapa) < len(shadow.CORE_LINEAGE), "el cierre no declara etapa"
+    for entry in con_etapa:
+        assert stage(entry.version_id).__name__ == entry.reversal
+    for entry in [item for item in shadow.CORE_LINEAGE if not item.reversal]:
+        with pytest.raises(LookupError):
+            stage(entry.version_id)
+    for malo in ("PHASE2_AMENDMENT_9", "", NEWEST_NAME):
+        with pytest.raises(LookupError):
+            stage(malo)
+
+
+# -- el vínculo con el linaje del candidato, y cómo falla cuando no cuadra --------------------------------------
+def _miembro(version_id, reversal, record=None, parent=None):
+    return types.SimpleNamespace(version_id=version_id, reversal=reversal, record=record, parent=parent,
+                                 digest="0" * 64, head=None)
+
+
+def _etapa_falsa(nombre, **cambios):
+    """Un módulo de etapa sintético en `sys.modules`, con los tres vínculos que la resolución comprueba."""
+    datos = {"OWN": (nombre.replace(".", "/") + ".py",), "PREDECESSOR": "PHASE2_ANCESTOR", "RECORD": None}
+    datos.update(cambios)
+    sys.modules[nombre] = types.SimpleNamespace(**datos)
+    return nombre
+
+
+def test_un_linaje_vacio_o_un_miembro_sin_etapa_fallan_con_su_propio_mensaje():
+    with pytest.raises(StageResolutionError, match="lineage is empty"):
+        _resolve([])
+    with pytest.raises(StageResolutionError, match="declares no stage module"):
+        _resolve([_miembro("PHASE2_CLOSURE", None)])
+
+
+def test_una_etapa_que_no_se_nombra_entre_sus_fuentes_no_es_la_del_candidato():
+    nombre = _etapa_falsa("fake_stage_without_itself", OWN=("clinical_core/otra_cosa.py",))
+    try:
+        with pytest.raises(StageResolutionError, match="does not name itself"):
+            _resolve([_miembro("PHASE2_ANCESTOR", "fake_stage_ancestor"), _miembro("PHASE2_FAKE", nombre)])
+        sin_own = _etapa_falsa("fake_stage_without_own", OWN=())
+        with pytest.raises(StageResolutionError, match="declares no OWN"):
+            _resolve([_miembro("PHASE2_FAKE", sin_own)])
+    finally:
+        sys.modules.pop(nombre, None)
+        sys.modules.pop("fake_stage_without_own", None)
+
+
+def test_una_etapa_que_nombra_a_otro_miembro_del_linaje_como_predecesor_falla_nombrando_los_dos():
+    """Lo que esta comprobación detecta: que la etapa apunte a un miembro DISTINTO del que el linaje le pone
+    delante. Un predecesor escrito en otra nomenclatura —`clinical_core.amendment_1` llama `P2X-1A` al cierre— no se
+    puede comparar, y ese límite está declarado en la resolución en vez de obligar a reescribir módulos sellados."""
+    nombre = _etapa_falsa("fake_stage_wrong_parent", PREDECESSOR="PHASE2_FAKE")
+    try:
+        with pytest.raises(StageResolutionError, match="does not occupy the position"):
+            _resolve([_miembro("PHASE2_ANCESTOR", "fake_stage_ancestor"), _miembro("PHASE2_FAKE", nombre)])
+        # y el caso real que lo obligó a ser así: la Enmienda 1 nombra `P2X-1A` y la resolución no se rompe
+        import runtime_shadow as shadow
+        assert stage("PHASE2_AMENDMENT_1").PREDECESSOR == "P2X-1A"
+        assert shadow.CORE_LINEAGE[0].version_id == "PHASE2_CLOSURE"
+    finally:
+        sys.modules.pop(nombre, None)
+
+
+def test_una_etapa_que_apunta_a_otro_registro_falla_nombrando_los_dos():
+    nombre = _etapa_falsa("fake_stage_wrong_record", RECORD="docs/revision/OTRO.json")
+    try:
+        with pytest.raises(StageResolutionError, match="different records"):
+            _resolve([_miembro("PHASE2_ANCESTOR", "fake_stage_ancestor"),
+                      _miembro("PHASE2_FAKE", nombre, record="docs/revision/EL_SUYO.json")])
+    finally:
+        sys.modules.pop(nombre, None)
+
+
+def test_el_vinculo_real_cuadra_en_los_tres_puntos_a_la_vez():
+    """Lo que las cuatro pruebas de arriba comprueban al revés: el módulo de la etapa viva se nombra a sí mismo,
+    ocupa la posición que el linaje le da y apunta al registro que el linaje le atribuye."""
+    import runtime_shadow as shadow
+    activo, modulo = _resolve()
+    assert modulo is NEWEST
+    assert NEWEST_NAME.replace(".", "/") + ".py" in NEWEST.OWN
+    assert NEWEST.PREDECESSOR == shadow.CORE_LINEAGE[-2].version_id == activo.parent
+    assert pathlib.Path(NEWEST.RECORD).name == pathlib.Path(activo.record).name

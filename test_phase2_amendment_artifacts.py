@@ -18,7 +18,7 @@ import pytest
 
 import reader_succession as succession
 from clinical_core import amendment_1 as a1
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 from clinical_core import blood_anchors as ba
 from clinical_core import blood_probes as bp
 from clinical_core import calibration, decision_pack, lactate_slice

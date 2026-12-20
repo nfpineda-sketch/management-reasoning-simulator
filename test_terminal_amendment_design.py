@@ -21,7 +21,7 @@ import runtime_shadow_store as store
 import shadow_resolution_record as previous
 import terminal_amendment_record as rec
 # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): the design package reads the first amendment's tree through the stage that knows the WHOLE chain of declared reversals (the live one).
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 from clinical_core import calibration, collapse, derived as dv, encephalopathy, opioid_migration as om
 from test_shadow_observability import GI, NALOXONE, OPIOID, _latest, _play, traces  # noqa: F401
 

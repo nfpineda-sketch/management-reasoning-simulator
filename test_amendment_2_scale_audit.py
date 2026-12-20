@@ -46,7 +46,7 @@ def test_a2_011_the_scales_of_the_committed_profile():
     assert dv.PARAMETERS["pressure_levels"][0] == dv.ADOPTED and "family_engine" in dv.PARAMETERS["pressure_levels"][1]
     # PHASE2_AMENDMENT_2: this audit documents the tree BEFORE the amendment (the first amendment's), so it reads that text
     # (PHASE2_AMENDMENT_3: through the newest stage, which reverses its own insertions first).
-    from clinical_core import amendment_4 as newest
+    from test_core_stage import NEWEST as newest
     source = newest.a1_text("clinical_core/derived.py")
     assert ("level = max(anchors.consciousness_level, _level(sbp, profile.pressure_levels), "
             "_level(spo2, profile.oxygen_levels))") in source

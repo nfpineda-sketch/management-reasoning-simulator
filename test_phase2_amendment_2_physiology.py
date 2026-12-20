@@ -14,7 +14,7 @@ import pytest
 import reader_succession as succession
 
 from clinical_core import amendment_2 as a2
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 from clinical_core import blood_anchors as ba
 from clinical_core import derived as dv
 from clinical_core import encephalopathy as en

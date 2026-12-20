@@ -14,7 +14,7 @@ import reader_succession as succession
 
 from clinical_core import blood_anchors as ba, blood_probes, calibration, migration_authority
 from clinical_core.derived import DEFAULT_PROFILE
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 
 ROOT = Path(__file__).resolve().parent
 DOCUMENT = ROOT / "docs" / "revision" / "P2I2U_ANCLAS_HEMORRAGIA_COMPARTIDA.md"

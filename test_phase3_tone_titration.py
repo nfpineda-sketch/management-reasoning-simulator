@@ -353,7 +353,7 @@ def test_m5_every_order_is_reported_built_or_declared_never_dropped(family):
 
 
 def test_m6_nothing_else_moved_no_registered_adapter_no_authority_no_constant_and_the_core_is_the_certified_one():
-    from clinical_core import amendment_4 as newest
+    from test_core_stage import NEWEST as newest
     # FD-A4-05: la pregunta que esta línea hace es «¿el núcleo que generó esto sigue en pie?», y con un sucesor vivo
     # la respuesta ya no es «el digesto vivo es el suyo» sino «el miembro que el registro nombra SIGUE
     # RECOMPUTÁNDOSE desde los bytes vivos», que es lo que la compuerta de linaje exige. Lo que protege es lo mismo;

@@ -217,7 +217,8 @@ def test_g2_the_gate_is_not_vacuous_an_empty_intersection_would_return_C_and_a_f
 def test_h1_the_core_the_closed_region_the_human_review_and_every_earlier_record_are_untouched():
     import runtime_pressure_grant as grants
     import volume_behaviour_record as vbr
-    from clinical_core import amendment_3 as third_stage, amendment_4 as newest, legacy_adapter
+    from clinical_core import amendment_3 as third_stage, legacy_adapter
+    from test_core_stage import NEWEST as newest
     # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): the core this analysis stood on is untouched = the second amendment's digest still recomputes from the live tree through the successor's reversal.
     assert newest.amendment_2_digest_now() == grants.CORE_DIGEST == "a0af7d08fec3aaf93606b5635cad9f26980428a5ab8d8f66afb1317bb4586ce2"
     assert vbr.EFFECTIVE_REGION == {"peak": (0.15, 0.27072), 30: (0.15, 0.25), 60: (0.10, 0.20), 120: (0.05, 0.15)} and vbr.STATUS == "FACULTY_DEFINED_BEHAVIORAL_REGION"

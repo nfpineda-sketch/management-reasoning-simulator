@@ -1358,10 +1358,35 @@ obliga, por tanto, a repuntar a mano todos los archivos que nombraban la anterio
 guardia más 7 de concesión**— y cada uno que se olvida falla con un mensaje que parece un defecto de reconstrucción y
 no lo es.
 
-**Por qué no se resolvió aquí.** La indirección obvia (un `clinical_core.newest` que reexporte la etapa viva) no se
-puede introducir sin que los archivos de los ancestros la nombren, y esos archivos están **sellados**: su digesto
+**Por qué no se resolvió al abrirla.** La indirección obvia (un `clinical_core.newest` que reexporte la etapa viva) no
+se puede introducir sin que los archivos de los ancestros la nombren, y esos archivos están **sellados**: su digesto
 recomputado los cubre y de ellos depende la reconstrucción del cierre. Cambiarlos para ahorrar trabajo futuro rompería
 la garantía que el trabajo futuro existe para proteger.
+
+**CERRADA el 2026-12-20**, por el camino que esa objeción deja abierto: la indirección **no vive en el núcleo**.
+`test_core_stage.py` —capa de pruebas, que es la que el aislamiento de la Fase 3 admite para leer la sombra— expone
+`NEWEST`, el módulo de etapa que el linaje certificado declara como reversión de su miembro activo
+(`runtime_shadow.CORE_LINEAGE[-1].reversal`). Ninguna fuente de `clinical_core/` se tocó, así que ningún digesto se
+mueve y la compuerta sigue en verde con el núcleo intacto.
+
+Lo aplicado, medido: **65 archivos y 70 importaciones** pasaron de `from clinical_core import amendment_4 as newest` a
+`from test_core_stage import NEWEST as newest`. El alias ya decía lo que querían decir —`newest`, no «la cuarta»—, y
+por eso el cambio es de **dónde sale el objeto** y no de qué afirma la prueba: **no se renombró ninguna constante**
+(`OWN`, `REVERSAL`, `REVISION`, `TUPLES_ADDED` son constantes DE la etapa, y repuntarlas con una sustitución ancha
+cambia lo que la prueba afirma, cosa que ya hubo que revertir en este mismo ciclo).
+
+**Seis archivos siguen nombrando la etapa por su nombre, con motivo escrito** en
+`test_phase2_amendment_3_lineage.NOMBRAN_LA_ETAPA_CON_MOTIVO`: los cuatro de linaje, el de sucesión de concesiones y
+el de sucesión del lector. Afirman algo de una etapa **concreta** —su digesto, su estado de certificación, su posición,
+qué archivos son suyos—, y con la indirección esas afirmaciones se volverían tautologías. Una guarda nueva recorre el
+árbol de sintaxis de cada prueba y falla si alguien más la nombra sin motivo, de modo que la Enmienda 5 no vuelve a
+costar setenta ediciones y, si alguien las reintroduce, la guarda lo dice.
+
+**Lo verificado y lo que falta.** Recolección de los 65 sin error de importación (2 131 pruebas), y ejecución del lote
+de 35 —los 25 con la importación dentro de una función, que la recolección no cubre, más los baratos—. Los otros 32,
+que son los guardias caros del núcleo (unas 8 h secuenciales), quedan para la primera suite completa de nivel 3 sobre
+esta rama: el cambio es de importación y la recolección cubre su riesgo principal, pero **la suite completa todavía no
+se corrió sobre este candidato**.
 
 **Qué costaría cerrarla.** Un módulo nuevo en la capa de la Fase 3 —fuera de `clinical_core/`— que los archivos de
 prueba importen en lugar de nombrar la etapa, más una prueba que falle si algún guardia vuelve a nombrar una etapa

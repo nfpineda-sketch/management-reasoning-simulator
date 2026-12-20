@@ -45,7 +45,7 @@ def test_h1_the_phase2_closure_digest_is_unchanged():
     # PHASE2_AMENDMENT_1: the live tree is the closure's successor. What must be unchanged is the closure itself:
     # it is rebuilt from these same live sources by reversing the successor's declared insertions.
     from clinical_core import amendment_1 as a1
-    from clinical_core import amendment_4 as newest
+    from test_core_stage import NEWEST as newest
     assert hashlib.sha256(json.dumps(newest.closure_sources_of(sources), sort_keys=True).encode()).hexdigest() == rs.PHASE2_DIGEST
     assert hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest() == rs.CORE_LINEAGE[-1].digest
 

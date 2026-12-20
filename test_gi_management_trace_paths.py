@@ -342,7 +342,7 @@ def _sha(path: Path) -> str:
 
 def generating_code() -> dict:
     """What generated the set, by content: the live common core, the live authority modules, the trace module and this builder. The review modules are left out (the loader holds the pin)."""
-    from clinical_core import amendment_4 as newest
+    from test_core_stage import NEWEST as newest
     modules = ("development_management_trace.py", "runtime_authority.py", "runtime_ne_authority.py", "runtime_ne_grant.py", "runtime_tone_snapshot.py", "runtime_pressure_snapshot.py", "runtime_shadow.py",
                "runtime_shadow_families.py", "family_engine.py", "family_parser.py", "pilot_acceptance.py")
     return {"clinical_core": newest.amended_core_digest_now(), **{name: _sha(ROOT / name) for name in modules}, "test_gi_management_trace_paths.py": _sha(Path(__file__).resolve()),

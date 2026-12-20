@@ -104,7 +104,7 @@ def test_n6_the_closure_carries_the_seven_decisions_the_operations_the_domains_a
 
 
 def test_n7_the_closure_is_bound_to_the_ratified_snapshot_and_changes_nothing_executable():
-    from clinical_core import amendment_4 as newest
+    from test_core_stage import NEWEST as newest
     bound = CLOSURE["bound_to"]
     assert bound["common_tone_snapshot"] == "COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1" and bound["snapshot_record_digest"] == SNAPSHOT["record_digest"] and bound["selected_witness"] == "CENTER_REFERENCE"
     assert bound["binding_unchanged"] == SNAPSHOT["binding"] and bound["lineage"] == "PHASE2_AMENDMENT_3" and bound["core_digest"] == newest.amendment_3_digest_now()

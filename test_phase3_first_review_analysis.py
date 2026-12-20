@@ -97,7 +97,8 @@ def test_h5_the_six_faculty_decisions_are_recorded_and_norepinephrine_is_a_roadm
     assert "TD-147" in debt and "norepinefrina" in debt.lower() and "tono vascular" in debt.lower()
     # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): when the human review was recorded, norepinephrine was a roadmap item and nothing implemented it; that record still says so (above). FD-TONE-02 later
     # authorized it as the FIRST writer of the common vasoconstrictor support: it lives only in the two files PHASE2_AMENDMENT_3 owns, and the core that review ran on has none and still recomputes.
-    from clinical_core import amendment_3 as third_stage, amendment_4 as newest
+    from clinical_core import amendment_3 as third_stage
+    from test_core_stage import NEWEST as newest
     named = sorted(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "clinical_core").rglob("*.py")) if "norepinephrine" in path.read_text(encoding="utf-8").lower())
     assert named == sorted(third_stage.OWN), "norepinephrine exists only in the files of PHASE2_AMENDMENT_3"
     assert newest.amendment_2_digest_now() == "a0af7d08fec3aaf93606b5635cad9f26980428a5ab8d8f66afb1317bb4586ce2"

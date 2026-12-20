@@ -15,7 +15,7 @@ from clinical_core.derived import DEFAULT_PROFILE, CoreProfile
 from clinical_core.migration import MigrationBlocked, check_migration_gate, gate_dry_run, migration_gate
 from clinical_core.shadow import GOLDEN
 from clinical_core.state import CASE_PARAMETERS
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 
 MIDDLE = decision_pack.MIDDLE
 

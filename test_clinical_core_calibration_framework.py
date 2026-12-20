@@ -245,7 +245,8 @@ AMENDMENT_4_FROZEN_DIGEST = "6df376926f504d92d58ff0109083d5cdca0275dd727fcd97833
 @contextlib.contextmanager
 def amendment_4_anchors_as_before():
     """Las anclas como las tenía todo árbol anterior a la Enmienda 4: sin el campo que la etapa añadió."""
-    from clinical_core import amendment_4 as newest, tone_domain as x1
+    from clinical_core import tone_domain as x1
+    from test_core_stage import NEWEST as newest
     patcher = x1._Patcher()
     try:
         newest._hide_the_anchor_field(patcher)

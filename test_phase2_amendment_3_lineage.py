@@ -184,6 +184,51 @@ def test_the_certification_preview_is_an_explicit_test_plugin_and_nothing_loads_
     assert getattr(ev.successor_status, "real", None) is None        # esta prueba lee el estado real
 
 
+#: TD-185: quien puede nombrar la etapa mas nueva por su nombre, y por que. Una prueba que afirma algo de una etapa
+#: CONCRETA —su digesto, su estado de certificacion, su posicion en el linaje, que un mecanismo existe solo en sus
+#: archivos— tiene que nombrarla: con la indireccion esa afirmacion se volveria una tautologia. Las demas la piden
+#: por `test_core_stage.NEWEST`, y por eso la enmienda siguiente no vuelve a costar setenta ediciones.
+NOMBRAN_LA_ETAPA_CON_MOTIVO = {
+    "test_phase2_amendment_lineage.py": "afirma el linaje entero por sus miembros, con el digesto de cada uno",
+    "test_phase2_amendment_2_lineage.py": "reconstruye la Enmienda 2 DESDE la mas nueva: nombra las dos a proposito",
+    "test_phase2_amendment_3_lineage.py": "lo mismo para la Enmienda 3, y lleva esta guarda",
+    "test_phase2_amendment_4_lineage.py": "es el registro de esa etapa: su estado de certificacion y su digesto",
+    "test_phase3_grant_supersession.py": "liga cada concesion a la etapa concreta a la que esta atada",
+    "test_phase3_reader_succession.py": "reconstruye los lectores por etapa y nombra la que sello cada uno",
+}
+
+
+def test_la_etapa_mas_nueva_se_pide_por_la_indireccion_salvo_motivo_declarado():
+    """TD-185, cerrado: al certificar la Enmienda 4 hubo que editar setenta importaciones a mano, una por una, y la
+    Enmienda 5 habria obligado a repetirlo entero. Ahora la etapa mas nueva sale de `test_core_stage.NEWEST`, que la
+    resuelve desde `CORE_LINEAGE[-1].reversal`; quien la nombra por su nombre lo hace con motivo escrito aqui.
+
+    Se lee el arbol de sintaxis y no el texto: la indireccion nombra la etapa en su propia prosa, como ejemplo de lo
+    que sustituye, y eso no es importarla.
+    """
+    import ast
+    from test_core_stage import NEWEST_NAME
+    culpables = []
+    for path in sorted(ROOT.glob("test_*.py")):
+        arbol = ast.parse(path.read_text(encoding="utf-8"))
+        nombres = set()
+        for node in ast.walk(arbol):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                nombres.add(node.module)
+                nombres.update(f"{node.module}.{alias.name}" for alias in node.names)
+            elif isinstance(node, ast.Import):
+                nombres.update(alias.name for alias in node.names)
+        if NEWEST_NAME in nombres and path.name not in NOMBRAN_LA_ETAPA_CON_MOTIVO:
+            culpables.append(path.name)
+    assert culpables == [], (
+        f"piden la etapa mas nueva por su nombre sin motivo declarado: {culpables}. Usa "
+        f"`from test_core_stage import NEWEST as newest`, o anota el motivo en NOMBRAN_LA_ETAPA_CON_MOTIVO")
+    # y la lista no se queda con nombres de archivos que ya no existen ni con exenciones que sobran
+    for name, motivo in NOMBRAN_LA_ETAPA_CON_MOTIVO.items():
+        assert (ROOT / name).exists(), name
+        assert motivo and len(motivo) > 20, name
+
+
 def test_no_test_saltea_por_la_bandera_en_vez_de_por_el_estado_del_linaje():
     """La trampa que el ciclo de consolidacion pago: diecisiete archivos se saltaban con `skipif` sobre la BANDERA,
     con la razon «el linaje de la Enmienda 4 todavia es un CANDIDATE». Certificada la enmienda la razon dejo de ser

@@ -100,7 +100,8 @@ def test_b1_the_old_scale_band_is_a_pure_candidate_analysis_band_and_is_marked_s
     assert supersession["mark"] == "SUPERSEDED_BY_JOINT_FEASIBILITY_ANALYSIS" and supersession["registry_edited"] is False and supersession["rewrites_historical_evidence"] is False
     assert supersession["registry_still_says"] == "CANDIDATE [600, 1500]"
     # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): the registry of the core this audit read is the second amendment's, whose digest still recomputes from the live tree through the successor's reversal.
-    from clinical_core import amendment_3 as third_stage, amendment_4 as newest
+    from clinical_core import amendment_3 as third_stage
+    from test_core_stage import NEWEST as newest
     assert newest.amendment_2_digest_now() == CORE_DIGEST, "the registry lives in the certified core and was not edited"
     cola = (ROOT / "docs" / "COLA_DECISIONES_AI_ADVISOR.md").read_text(encoding="utf-8")
     assert all(f"| {row} |" in cola for row in band["decision_file_rows_that_named_the_scale_before_this_audit"])
@@ -377,7 +378,8 @@ def test_j1_the_verdict_is_A_and_each_other_verdict_is_reachable(built, record):
 def test_i1_the_core_the_closed_region_and_every_earlier_record_are_untouched():
     import runtime_pressure_grant as grants
     import volume_behaviour_record as vbr
-    from clinical_core import amendment_3 as third_stage, amendment_4 as newest, legacy_adapter
+    from clinical_core import amendment_3 as third_stage, legacy_adapter
+    from test_core_stage import NEWEST as newest
     # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): read through the successor's declared reversal (see test_b1).
     assert newest.amendment_2_digest_now() == grants.CORE_DIGEST == CORE_DIGEST
     assert vbr.EFFECTIVE_REGION == {"peak": (0.15, 0.27072), 30: (0.15, 0.25), 60: (0.10, 0.20), 120: (0.05, 0.15)} and vbr.STATUS == "FACULTY_DEFINED_BEHAVIORAL_REGION"

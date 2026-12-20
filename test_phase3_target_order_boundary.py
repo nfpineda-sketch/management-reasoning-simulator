@@ -371,7 +371,7 @@ def test_t20_the_legacy_ps001_path_of_the_page_never_read_a_pressure_as_a_rate()
 
 
 def test_t21_the_repair_touches_no_other_frozen_file_no_physiology_and_no_authority():
-    from clinical_core import amendment_4 as newest
+    from test_core_stage import NEWEST as newest
     import runtime_authority as ra
     assert reader_freeze.test_prephase1_reader_freeze_is_exact() is None, "the five reader files are the ones the successor freeze accepts"
     assert {name: reader_freeze._git_blob_sha(name) for name in reader_freeze.EXPECTED_BLOBS if name != "family_parser.py"} == {

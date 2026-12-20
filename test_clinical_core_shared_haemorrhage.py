@@ -28,7 +28,7 @@ from clinical_core.logistics import EndoscopicHemostasis
 from clinical_core.modules import GIHaemorrhage
 from clinical_core.provenance import BloodChange, BloodFlow, BloodProcess, Source, blood_attribution
 from clinical_core.state import BLOOD_FIELDS, CHANNEL_DEFINITIONS, BloodState, UnresolvedBoundary
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 
 ROOT = Path(__file__).resolve().parent
 DOCUMENT = ROOT / "docs" / "revision" / "P2I2T_ESTADO_HEMORRAGICO_COMPARTIDO.md"

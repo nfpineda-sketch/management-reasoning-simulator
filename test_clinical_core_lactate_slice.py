@@ -15,7 +15,7 @@ from clinical_core import calibration, decision_pack, gi_reference, lactate_slic
 from clinical_core import migration_authority as authority
 from clinical_core.decision_pack import MIDDLE
 from clinical_core.migration import gate_dry_run
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 
 ROOT = Path(__file__).resolve().parent
 DOCUMENT = ROOT / "docs" / "revision" / "P2I_DECISION_LACTATO_GI.md"

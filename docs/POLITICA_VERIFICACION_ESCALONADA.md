@@ -169,6 +169,31 @@ flujos responde y devuelve cero. La primera ejecución real es una decisión doc
 
 ---
 
+## 5.1 Cobertura omitida, conciliada (2026-12-20)
+
+Una suite verde con omisiones silenciosas no es una suite verde: dice que lo que corrió pasó, no que corriera lo que
+debía. **Medido sobre la corrida de confirmación de la Enmienda 4** (626 de 627 archivos, 15 510 pruebas, 0 fallas,
+0 errores), las **262 omisiones** se reparten así, leídas de los JUnit XML y agrupadas por su propio mensaje:
+
+| nº | motivo declarado por la prueba | clase | estado |
+|---|---|---|---|
+| 160 | «needs MRS_CORE_CERTIFICATION_PREVIEW: the Amendment-4 lineage is still a CANDIDATE» | **configuración** | **defecto, reparado**: la condición pasó a ser el estado real del linaje; 219 pruebas vuelven a correr y una guarda impide que la bandera vuelva a la condición de un salto |
+| 30 | «this case does not describe a patient who is free of pain» | condición del caso | correcta: la prueba no aplica a ese caso, y el caso lo declara |
+| 25 | «this case inherits the family's arrival pain» | condición del caso | correcta, lo mismo |
+| 20 | «MRS_TEST_POSTGRES_URL is not set» | **configuración** | **hueco cerrado y demostrado**: PostgreSQL 16 y `psycopg` 3 están en la imagen, así que se levanta uno desechable y las pruebas corren — **24 pasan en 57 s** contra una base real, en cinco archivos. Ninguna corrida de nivel 3 las había ejercitado nunca |
+| 18 | «the saved demonstration encounter is not present in this checkout» | dato ausente | **declarado**: `local-data/demo_2026-09-22/...` es un encuentro guardado que no se commitea, porque no se commitean datos reales. Cerrarlo exigiría violar esa regla, así que no se cierra |
+| 8 | registros generados por otro código (P3-388), guiones de órdenes retenidas, un hueco conocido del lector, un caso que no existe | declarados | correctos: cada uno nombra su motivo y su decisión |
+
+**Lo que esto cambia en la política.** Una omisión por **configuración** es un defecto de la verificación, no un
+estado del código: se repara o se cierra. Las dos que había están resueltas —la bandera, reparada; Postgres,
+cerrable con `scripts/postgres_desechable.sh`, que arranca el servidor, exporta la URL y lo borra al terminar—. Las
+omisiones por **condición del caso** son correctas y no se tocan. La única que queda abierta es la del encuentro
+guardado, y queda abierta **a propósito**: la regla de no commitear datos reales pesa más que dieciocho pruebas.
+
+**Lo que falta, dicho como lo que es:** el ejecutor de nivel 3 **no** levanta el Postgres por su cuenta. Hacerlo
+—o declarar esas cinco pruebas como un nivel aparte— es una decisión de política que no se tomó aquí; hoy se corre a
+mano y la cifra de omitidas de una corrida de nivel 3 sigue incluyendo esas 20 mientras nadie lo haga.
+
 ## 6. La demostración
 
 La comparación medida entre el ejecutor anterior y el nuevo, sobre el mismo commit y el mismo subconjunto, está en

@@ -294,7 +294,7 @@ def test_t17_the_scenario_limitations_do_not_widen_the_blocked_set_and_nothing_i
 # ------------------------------------------------------------------------------------------------------------------------------------ P3-422 · nothing executable changed, no authority expanded
 def test_t18_the_ratification_changes_nothing_executable_and_expands_no_authority():
     import runtime_tone_support as rts
-    from clinical_core import amendment_4 as newest
+    from test_core_stage import NEWEST as newest
     assert RATIFICATION["executable_change"] is False and RATIFICATION["physiology_change"] is False and RATIFICATION["tone_recalibrated"] is False and RATIFICATION["pump_coupling_modified"] is False
     authority = RATIFICATION["authority"]
     assert authority["common_core_runtime_authority"] is False and authority["expanded"] is False and authority["norepinephrine_authority_granted"] is False and authority["live_configuration_bound_to_the_snapshot"] is False

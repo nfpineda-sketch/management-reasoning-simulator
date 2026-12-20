@@ -480,7 +480,8 @@ def test_u28_the_phase2_closure_digest_is_unchanged():
     # and it is rebuilt from these same live sources by reversing the successor's declared insertions.
     from clinical_core import amendment_1 as a1
     from clinical_core import amendment_3 as a3
-    from clinical_core import amendment_4 as newest, tone_domain as _x1
+    from clinical_core import tone_domain as _x1
+    from test_core_stage import NEWEST as newest
     # FD-A4-05 (adaptación declarada): rebuilding the closure from the live sources means reading each ancestor's text,
     # and an ancestor asked directly reads the LIVE bytes -- which the newest stage changed. So the stage's view is
     # installed first and the chain composes down from it, which is the same thing the digests do. Lo que esta prueba

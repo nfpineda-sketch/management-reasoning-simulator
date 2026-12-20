@@ -27,7 +27,7 @@ import runtime_shadow_evidence as ev
 from clinical_core import acs_migration as an, acs_reference as ar, amendment_1 as a1, amendment_2 as a2, amendment_3 as a3
 # FD-A4-05: la etapa MÁS NUEVA, que es a quien se le pregunta por la reconstrucción de un ancestro. La
 # convención del repositorio es ésa desde la Enmienda 3, y cada etapa nueva la vuelve a exigir aquí.
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 from clinical_core import asthma_migration as sm, asthma_reference as sr, blood_anchors as ba
 from clinical_core import blood_fluid_calibration as bf, closure_guard as cg, derived as dv, edema_migration as pe
 from clinical_core import edema_reference as er, embolism_migration as em, embolism_reference as mr

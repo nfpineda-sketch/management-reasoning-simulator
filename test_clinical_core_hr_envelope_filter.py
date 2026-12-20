@@ -31,7 +31,7 @@ from clinical_core import opioid_migration as un
 from clinical_core import systemic_stress as ss
 from clinical_core import distributive_tone as dt
 from clinical_core import closure_guard as cg
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 from clinical_core import tone_domain as x1
 from clinical_core import vascular_tone as vt
 from clinical_core import decision_pack, lactate_slice

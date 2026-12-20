@@ -18,7 +18,7 @@ from pathlib import Path
 
 from clinical_core import calibration, closure_guard as cg, decision_pack, lactate_slice, state, tone_domain
 from clinical_core import amendment_1 as a1
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest
 import reader_succession as succession
 
 ROOT = Path(__file__).resolve().parent
