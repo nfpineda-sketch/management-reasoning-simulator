@@ -1372,10 +1372,26 @@ Decisiones: `FD-E4-23` a `FD-E4-31` (las aprobaciones de D0 a D7), `FD-A4-01` a 
 Decisiones: `FD-VERIF-08`, `FD-A4-06`, `FD-A4-07`, `FD-ARRIVAL-01` a `FD-ARRIVAL-05`, `FD-D6-01` a `FD-D6-04`,
 `FD-CURR-01` a `FD-CURR-03`, `FD-P3-320`.
 
-1. **Las 24 fallas de la certificación externa no están todas diagnosticadas.** La primera corrida real sobre
-   `bc8d984` las contó sin nombrarlas, porque el informe de entonces no las nombraba. Ya las nombra, y la corrida
-   sobre el candidato que las nombra estaba en curso al cerrar este ciclo. Lo que sí se sabe: están repartidas en
-   los cuatro fragmentos (1, 4, 6 y 13) y cinco guardias de `clinical_core` no terminaron con 2 400 s por archivo.
+1. **Las fallas de la certificación externa están clasificadas, y la causa raíz es una propiedad que el proyecto
+   nunca estableció: la reproducibilidad ENTRE MÁQUINAS.** Las fallas nombradas por la segunda corrida son, todas,
+   de la misma clase: `test_the_record_comes_from_the_frozen_package_and_is_reproduced_live`,
+   `test_the_predecessor_record_reproduces_on_its_own_tree`, `test_the_p2u1_record_is_reproduced_on_its_tree`,
+   `test_the_predecessor_and_every_prior_family_are_exact` y los dos que dependen del mismo registro
+   (`test_the_readiness`, `test_the_non_regression`), en `test_clinical_core_closure_guard.py`,
+   `test_clinical_core_systemic_stress.py`, `test_clinical_core_tone_domain.py` y
+   `test_clinical_core_oxygenation_link.py`. **Todas pasan localmente sobre el mismo commit** —medido: los cuatro
+   archivos sospechosos corridos aquí dieron 0 fallas en 528, 625, 685 y 783 s—. La evidencia de la causa: esos
+   registros congelados guardan **flotantes de doble precisión completa** (36 valores con 12 o más decimales, del
+   tipo `17.121471164029693`) y la prueba exige que la recomputación viva sea **igual byte a byte**. Una diferencia
+   de un ULP en cualquier llamada de la biblioteca matemática de otra máquina rompe la comparación. Clasificación:
+   **diferencia ambiental, no regresión**. Lo que falta para cerrarla del todo es el mensaje exacto de la
+   aserción, que la corrida en curso ya imprime (se añadieron las últimas 60 líneas del log de cada archivo roto).
+   **Qué decidir, y es decisión docente y arquitectónica:** o los registros guardan valores redondeados, o la
+   comparación admite una tolerancia, o la certificación declara su máquina. Ninguna se toca desde aquí: esos
+   digestos son parte de la evidencia del cierre de la Fase 2.
+1b. **Los cinco guardias que no terminaban eran configuración, y está corregida.** Con 2 400 s por archivo cinco
+   guardias de `clinical_core` morían a medio camino; con 5 400 s el fragmento 3 de 4 de la segunda corrida quedó
+   **verde**. Terminar y pasar se informaban mezclados —pytest sale 1 cuando terminó y hubo fallas— y ya no.
 2. **La Enmienda 4 sigue `CANDIDATE`.** Sus dos límites declarados están cerrados y su conjunto afectado está en
    verde (430 pruebas), pero certificarla exige la suite completa con la vista previa, que es la corrida externa.
 3. **La instantánea de llegada no está cableada.** Nada registrado la lee, y las veinte pantallas de revisión no se
