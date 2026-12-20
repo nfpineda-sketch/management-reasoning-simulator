@@ -2,9 +2,15 @@
 
 **Estado: preparación. La Enmienda 5 NO está abierta.** Este documento ordena lo que ya está medido en la rama
 `phase-2-amendment-5-common-mechanisms` y dice en qué orden podría integrarse, qué costaría cada pieza y qué queda
-fuera. No elige ningún parámetro, no toca `clinical_core/` y no concede ninguna autoridad. Abrir la etapa exige que la
-**Enmienda 4 esté certificada**: mientras sea `CANDIDATE`, una etapa encima rompería la reconstrucción del linaje,
-porque cada etapa reconstruye a su predecesora y una predecesora no certificada no es un punto de partida válido.
+fuera. No elige ningún parámetro, no toca `clinical_core/` y no concede ninguna autoridad.
+
+**La condición de apertura ya se cumple (2026-12-20).** Abrir la etapa exigía que la **Enmienda 4 estuviera
+certificada** —mientras fuera `CANDIDATE`, una etapa encima rompería la reconstrucción del linaje, porque cada etapa
+reconstruye a su predecesora y una predecesora no certificada no es un punto de partida válido—. La Enmienda 4 quedó
+`CERTIFIED` el 2026-12-20 (FD-A4-17) y esta rama ya parte de ese núcleo: `core_lineage_verdict()` da `ok: true`,
+`status: CERTIFIED`, `failed: []` sobre `PHASE2_AMENDMENT_4`. Que la condición se cumpla **no abre la etapa**: abrirla
+sigue siendo una decisión de etapa, y la secuencia de la §2 sigue siendo el orden que el riesgo sugiere, no uno
+aprobado.
 
 ## 1. Lo que hay medido, y lo que cada pieza exige
 
@@ -38,4 +44,15 @@ despliegue a residentes. El piloto sigue pospuesto. `COMMON_CORE_RUNTIME_AUTHORI
 
 El repunte de etapa es manual y crece con cada enmienda (`TD-185`): abrir la Enmienda 5 obligará a repuntar de nuevo
 todos los guardias que hoy nombran a la Enmienda 4. Es trabajo mecánico, no clínico, y conviene cerrarlo antes de
-abrir la etapa, no después.
+abrir la etapa, no después. **Medido sobre el candidato certificado:** 105 archivos de prueba nombran una etapa por su
+nombre —**53** sólo leen la vista del árbol (repunte mecánico) y **48** usan una constante de la etapa—, más 8 módulos
+que no son pruebas y que ya resuelven la etapa desde `CORE_LINEAGE[-1].reversal` y no necesitan nada. Los que nombran
+una etapa **anterior** a propósito fijan un hecho histórico y **no** son deuda. El diseño medido es un módulo que
+exponga la etapa más nueva resuelta desde el linaje, más una guarda que impida nombrarla por su nombre; **no** renombra
+constantes, para no repetir la trampa que ya se pagó en este ciclo (un repunte demasiado ancho rompió la prueba de que
+la norepinefrina existe sólo en los archivos de su propia etapa).
+
+`TD-186` añade la otra: cada certificación de enmienda vuelve a chocar con la afirmación «el núcleo vivo está
+certificado», y queda abierto si el repositorio quiere una forma explícita de decir «estoy certificando» en vez de
+deducirlo de la palabra del registro. La adaptación que cerró el caso en la Enmienda 4 ya es genérica, así que esto
+**no** bloquea abrir la Enmienda 5.
