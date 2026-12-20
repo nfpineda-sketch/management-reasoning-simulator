@@ -10,7 +10,7 @@
    "clinical_core/state.py"
   ],
   "clinical_core_modules": 148,
-  "core_digest": "75cb78087bb78f63285c094bd4148cb6922dcca6d72bf80bd03323912be68c56",
+  "core_digest": "830a71863db649b3c91377d0a6ec87c5860bdca1fe8053e8dd4e8a65d3146060",
   "declared_insertions": {
    "clinical_core/decision_pack.py": 2,
    "clinical_core/derived.py": 6,
@@ -24,15 +24,14 @@
  "branch": "phase-2-amendment-4-chronotropic-reserve",
  "certification": {
   "focused_evidence_so_far": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "errors": 0,
    "failures": 0,
-   "files": 11,
-   "manifest": "402 expected, 402 seen, 0 missing, 0 duplicated",
+   "files": 12,
+   "manifest": "430 expected, 430 seen, 0 missing, 0 duplicated, 0 unexpected",
    "preview": "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_4 with the explicit pytest plugin",
-   "skipped": 1,
-   "tests": 402,
-   "what_it_is_not": "This is the focused evidence of the eleven files the rebind touches, NOT the full suite. It does not certify anything."
+   "tests": 430,
+   "what_it_is_not": "the focused evidence of the twelve files the amendment touches, NOT the full suite: it certifies nothing"
   },
   "note": "NOT CERTIFIED. The full suite over an immutable candidate and the active regressions are still to be run, and until they are written here with their figures this member is not one the runtime may stand on: the lineage gate refuses an uncertified successor, which is why the grant tests that pin a certified live core fail on this branch ON PURPOSE.",
   "status": "CANDIDATE",
@@ -40,24 +39,23 @@
    "the full suite on an immutable candidate, with tests > 0, failures 0, errors 0",
    "the active regressions, with passed > 0 and failed 0",
    "the candidate head, forty hexadecimal characters",
-   "certified_core_digest equal to this record's core_digest",
-   "the open declared limit EARLIER_TREE_VIEWS_DO_NOT_COMPOSE_FOR_THE_FREEZE_DIGESTS closed or accepted by a faculty decision"
+   "certified_core_digest equal to this record's core_digest"
   ]
  },
  "declared_limits": [
   {
+   "cause": "They are computed over the package LISTING, and this stage's path wrapper was not a Path instance, so the earlier stage's installer skipped it and the listing ended up filtered by only one of the two views.",
+   "how_it_was_closed": "The wrapper is now a subclass of the concrete Path class, so the earlier stage wraps THIS object and its own filter composes on top of ours; each stage hides exactly its own files. test_phase2_amendment_lineage.py recomputes the three recomputable digests on the first amendment's tree again, and the recorded values were not touched.",
    "name": "EARLIER_TREE_VIEWS_DO_NOT_COMPOSE_FOR_THE_FREEZE_DIGESTS",
-   "state": "OPEN, and a condition for certifying this amendment",
-   "what": "Under the view of the FIRST amendment's tree composed through TWO stages, none of the five closure freeze digests recomputes.",
-   "what_still_holds": "Under the CLOSURE view, which does compose, the closure's own values recompute, and that is the view the lineage gate uses (test_every_closure_freeze_digest_recomputes_under_the_closure_view). The recorded values stay in the first amendment's record, byte for byte; nothing was rewritten.",
-   "why": "They are computed over the package LISTING, and the path wrappers of two stages do not compose: this stage's wrapper is not a Path, so the earlier stage's installer skips it and the listing ends up filtered by only one of the two."
+   "state": "CLOSED on 2026-12-20",
+   "what_it_was": "Under the view of the FIRST amendment's tree composed through TWO stages, none of the five closure freeze digests recomputed."
   },
   {
+   "cause": "runtime_shadow_evidence offered exactly one ancestor, by a table with one function per stage.",
+   "how_it_was_closed": "The table now names EVERY ancestor a stage can rebuild, closest first, and the layer offers each one whose recomputation equals its certified digest. Nothing is assumed: the whole lineage verdict must hold, the ancestor must be a lineage member, and the live stage's own reversal must recompute it. The live core offers PHASE2_AMENDMENT_3, PHASE2_AMENDMENT_2 and the closure, and both the version-1 and the version-3 reconstructions open again.",
    "name": "THE_RECONSTRUCTION_CHAIN_IS_ONE_STEP_DEEP",
-   "state": "DECLARED, a consequence of the amendment and not a defect",
-   "what": "A declared historical reconstruction of pressure grant version 1 or 2 -- both bound to PHASE2_AMENDMENT_2 -- no longer opens anything by ordinary configuration.",
-   "what_still_holds": "The refusal says so by name (THE_LIVE_CORE_DOES_NOT_REBUILD_THE_LINEAGE_THE_SUPERSEDED_GRANT_NAMES), the reconstruction of version 3 does open, and nothing falls back silently.",
-   "why": "The live core offers only its IMMEDIATE predecessor, which is now PHASE2_AMENDMENT_3. Versions 1 and 2 name a member the live core no longer rebuilds for them."
+   "state": "CLOSED on 2026-12-20",
+   "what_it_was": "A declared historical reconstruction of pressure grant version 1 or 2 -- both bound to PHASE2_AMENDMENT_2 -- stopped opening, because the live core offered only its IMMEDIATE predecessor."
   }
  ],
  "historical_closure": {

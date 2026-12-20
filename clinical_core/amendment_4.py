@@ -314,37 +314,44 @@ class _A3File:
         return str(ROOT / self.relative)
 
 
-class _A3Dir:
+class _A3Dir(type(CORE_DIR)):
     """The repository or package directory as the THIRD amendment left it: its text of the files this stage changed,
-    and its listings without this stage's own two files."""
+    and its listings without this stage's own two files.
 
-    def __init__(self, path=CORE_DIR):
-        self.path = path
+    It IS a ``Path`` on purpose. The earlier stages install their own views by replacing attributes whose value is a
+    ``Path`` instance; a wrapper that is not one is silently skipped, and then the two views do NOT compose -- the
+    listing ends up filtered by only one of them and the freeze digests of the earlier trees stop recomputing. That
+    was a declared limit of this amendment until this class became a ``Path`` subclass: now the earlier stage wraps
+    THIS object, its own filter composes on top of ours, and each stage hides exactly its own files.
+    """
 
-    def __truediv__(self, name):
-        target = self.path / name
-        relative = target.relative_to(ROOT).as_posix() if ROOT in target.parents or target == ROOT else None
-        if relative in REVERSAL:
-            return _A3File(relative)
-        return _A3Dir(target) if target.is_dir() else target
-
-    def _listing(self, paths):
-        return iter([p for p in paths if p.relative_to(ROOT).as_posix() not in OWN])
+    def _own_hidden(self, paths):
+        kept = []
+        for item in paths:
+            try:
+                relative = item.relative_to(ROOT).as_posix()
+            except ValueError:
+                relative = None
+            if relative not in OWN:
+                kept.append(item)
+        return iter(kept)
 
     def glob(self, pattern):
-        return self._listing(sorted(self.path.glob(pattern)))
+        return self._own_hidden(sorted(super().glob(pattern)))
 
     def rglob(self, pattern):
-        return self._listing(sorted(self.path.rglob(pattern)))
+        return self._own_hidden(sorted(super().rglob(pattern)))
 
-    def __getattr__(self, name):
-        return getattr(self.path, name)
+    def iterdir(self):
+        return self._own_hidden(sorted(super().iterdir()))
 
-    def __fspath__(self):
-        return str(self.path)
-
-    def __str__(self):
-        return str(self.path)
+    def __truediv__(self, name):
+        target = super().__truediv__(name)
+        try:
+            relative = target.relative_to(ROOT).as_posix()
+        except ValueError:
+            relative = None
+        return _A3File(relative) if relative in REVERSAL else target
 
 
 def _install_a3_paths(patch) -> None:

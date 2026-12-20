@@ -230,7 +230,7 @@ GRANT_V3: Mapping[str, Any] = _freeze({**_BODY_V3, "fingerprint": fingerprint_of
 GRANT_ID_V4 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V4"
 GRANT_VERSION_V4 = 4
 CORE_VERSION_V4 = "PHASE2_AMENDMENT_4"
-CORE_DIGEST_V4 = "75cb78087bb78f63285c094bd4148cb6922dcca6d72bf80bd03323912be68c56"
+CORE_DIGEST_V4 = "830a71863db649b3c91377d0a6ec87c5860bdca1fe8053e8dd4e8a65d3146060"
 _BODY_V4 = {
     **{key: value for key, value in _BODY_V3.items() if key not in ("grant_id", "grant_version", "core_lineage", "lineage_rebind", "decision_reference", "issued_on")},
     "grant_id": GRANT_ID_V4, "grant_version": GRANT_VERSION_V4,
@@ -247,7 +247,7 @@ _BODY_V4 = {
     "issued_on": "2026-12-19",
 }
 #: The pinned fingerprint of the body above (version 4). A grant is never edited: another body is another version.
-GRANT_FINGERPRINT_V4 = "cc94a2f7e07b2c6ec1538399228dc78991bdb16cabf93d54e86c156b8be1a3fb"
+GRANT_FINGERPRINT_V4 = "6a1ff6db21b6ec557f1b07aca55340886ef1200b270c8f5e1bb0d43289b8d5ff"
 GRANT_V4: Mapping[str, Any] = _freeze({**_BODY_V4, "fingerprint": fingerprint_of(_BODY_V4)})
 
 #: What each registered version pins, by id. Read by ``grant_problems``: a grant is judged against ITS OWN version's pins and by no other version's.

@@ -441,15 +441,12 @@ def test_the_closure_freeze_digests_have_recorded_successor_values():
     # (closure_guard_P2X1A, tone_domain_on_the_live_tree) are NOT recomputed on that tree by this stage's view (declared
     # limit); their recorded values stay in the first amendment's record, and the closure's own values are recomputed
     # under the closure view by test_every_closure_freeze_digest_recomputes_under_the_closure_view.
-    # PHASE2_AMENDMENT_4, LIMITE DECLARADO Y ABIERTO: bajo la vista de la PRIMERA enmienda compuesta a traves de DOS
-    # etapas, ninguno de los cinco digestos de congelamiento se recalcula. La causa esta identificada: se calculan sobre el
-    # LISTADO del paquete, y los envoltorios de ruta de dos etapas no se componen -- el de esta etapa no es un ``Path``, asi
-    # que el bucle de la etapa anterior lo salta y el listado queda filtrado por una sola de las dos (los dos archivos de
-    # esta etapa se cuelan). Lo que esta prueba sigue afirmando es lo que el REGISTRO dice, byte a byte, sin reescribir nada.
-    # Bajo la VISTA DEL CIERRE, que si se compone, los valores del cierre SI se recalculan, y eso lo prueba
-    # test_every_closure_freeze_digest_recomputes_under_the_closure_view, que es la vista que usa la compuerta de linaje.
-    # Componer las dos vistas es trabajo abierto y es condicion para certificar esta enmienda.
-    recomputed = ()        # ninguno: el limite declarado de arriba vale para los cinco bajo la vista de la PRIMERA enmienda
+    # PHASE2_AMENDMENT_4: esta prueba recalcula los tres digestos recomputables sobre el arbol de la PRIMERA enmienda a
+    # traves de DOS etapas. Compone porque el envoltorio de ruta de la cuarta etapa ES un ``Path``: los instaladores de las
+    # etapas anteriores solo reemplazan atributos cuyo valor es un ``Path``, de modo que un envoltorio que no lo fuera se
+    # saltaria en silencio y el listado quedaria filtrado por una sola de las dos vistas. Lo fue durante el desarrollo de
+    # esta enmienda, fue un limite declarado, y se cerro haciendo del envoltorio una subclase de ``Path``.
+    recomputed = ("calibration", "lactate_slice", "decision_pack")
     for name, row in stated.items():
         assert row["PHASE2_CLOSURE"] == recorded[name]
         if name in recomputed:

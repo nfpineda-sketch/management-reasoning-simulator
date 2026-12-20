@@ -273,17 +273,31 @@ def core_lineage_verdict() -> dict:
             "failed": sorted(name for name, held in conditions.items() if not held)}
 
 
-#: How each successor stage names the recomputation of ITS OWN predecessor's digest from the live tree (the stage modules live in the core; this layer only asks).
-_PREDECESSOR_DIGEST_OF = {"clinical_core.amendment_1": "historical_closure_digest_now", "clinical_core.amendment_2": "amendment_1_digest_now",
-                          "clinical_core.amendment_3": "amendment_2_digest_now",
-                          "clinical_core.amendment_4": "amendment_3_digest_now"}
+#: How each successor stage names the recomputation of EVERY ancestor it can rebuild from the live tree, closest
+#: first (the stage modules live in the core; this layer only asks). A stage that cannot name an ancestor does not
+#: offer it: the chain is as deep as the live stage's own functions reach, never deeper, and never by assumption.
+_REBUILDS = {
+    "clinical_core.amendment_1": (("PHASE2_CLOSURE", "historical_closure_digest_now"),),
+    "clinical_core.amendment_2": (("PHASE2_AMENDMENT_1", "amendment_1_digest_now"),
+                                  ("PHASE2_CLOSURE", "historical_closure_digest_now")),
+    "clinical_core.amendment_3": (("PHASE2_AMENDMENT_2", "amendment_2_digest_now"),
+                                  ("PHASE2_CLOSURE", "historical_closure_digest_now")),
+    "clinical_core.amendment_4": (("PHASE2_AMENDMENT_3", "amendment_3_digest_now"),
+                                  ("PHASE2_AMENDMENT_2", "amendment_2_digest_now"),
+                                  ("PHASE2_CLOSURE", "historical_closure_digest_now")),
+}
 
 
 def rebuilt_predecessors() -> tuple:
-    """P3-387 (FD-TONE-09): the earlier lineage member the LIVE certified core rebuilds byte for byte, as ``({"version_id", "digest"},)``, or ``()``.
+    """P3-387 (FD-TONE-09), ampliado por FD-A4-03: los miembros anteriores del linaje que el nucleo vivo CERTIFICADO
+    reconstruye byte a byte, como ``({"version_id", "digest"}, ...)``, del mas cercano al mas lejano, o ``()``.
 
-    Only the IMMEDIATE predecessor is offered, and only while the whole lineage verdict holds and the live stage's own declared reversal recomputes that predecessor's certified digest.
-    It is what an explicit historical reconstruction of a superseded grant is checked against: a grant's own word about its lineage is never enough. Never raises."""
+    Se ofrece cada ancestro que la etapa viva sepa nombrar, no solo el inmediato: una reconstruccion historica
+    declarada de una concesion ligada a un miembro MAS ANTIGUO tambien tiene que poder comprobarse, y una cadena de
+    un solo paso dejaba esas concesiones sin poder abrirse en cuanto llegaba un segundo sucesor. Lo que se ofrece
+    sigue ganandose, nunca suponiendose: el veredicto del linaje entero debe valer, el ancestro debe ser miembro del
+    linaje, y la reversion declarada de la propia etapa viva debe recalcular el digesto certificado de ese miembro.
+    La palabra de una concesion sobre su linaje nunca basta. No lanza nunca."""
     try:
         verdict = core_lineage_verdict()
         if verdict["ok"] is not True:
@@ -291,10 +305,15 @@ def rebuilt_predecessors() -> tuple:
         entry = next(version for version in rs.CORE_LINEAGE if version.version_id == verdict["active_core"])
         if entry.parent is None or not entry.reversal:
             return ()
-        parent = next(version for version in rs.CORE_LINEAGE if version.version_id == entry.parent)
         import importlib
-        recomputed = getattr(importlib.import_module(entry.reversal), _PREDECESSOR_DIGEST_OF[entry.reversal])()
-        return ({"version_id": parent.version_id, "digest": parent.digest},) if recomputed == parent.digest else ()
+        stage = importlib.import_module(entry.reversal)
+        by_id = {version.version_id: version for version in rs.CORE_LINEAGE}
+        offered = []
+        for version_id, function_name in _REBUILDS.get(entry.reversal, ()):
+            ancestor, recompute = by_id.get(version_id), getattr(stage, function_name, None)
+            if ancestor is not None and callable(recompute) and recompute() == ancestor.digest:
+                offered.append({"version_id": ancestor.version_id, "digest": ancestor.digest})
+        return tuple(offered)
     except Exception:
         return ()
 

@@ -179,14 +179,16 @@ def test_a_declared_reconstruction_needs_the_live_core_to_rebuild_the_grants_lin
     assert grants.permits(**{**RUN, "environment": "production"}, snapshot_id=V1_POINT, lineage=_live(), **declared, rebuilt_lineages=(A2,))[0] is False
 
 
-def test_the_live_core_offers_only_its_immediate_predecessor_and_only_while_the_lineage_holds(monkeypatch):
-    assert ev.rebuilt_predecessors() == (A3,)
+def test_the_live_core_offers_every_ancestor_it_rebuilds_and_only_while_the_lineage_holds(monkeypatch):
+    """PHASE2_AMENDMENT_4 (FD-A4-03): cada ancestro que la etapa viva sabe reconstruir, del mas cercano al mas lejano.
+    Una cadena de un solo paso dejaba sin poder abrirse las concesiones ligadas a miembros mas antiguos."""
+    assert ev.rebuilt_predecessors() == (A3, A2, {"version_id": "PHASE2_CLOSURE", "digest": rs.PHASE2_DIGEST})
     monkeypatch.setattr(ev, "core_lineage_verdict", lambda: {"ok": False, "active_core": rs.CORE_LINEAGE[-1].version_id})
     assert ev.rebuilt_predecessors() == ()
     monkeypatch.undo()
-    from clinical_core import amendment_4 as a4      # PHASE2_AMENDMENT_4: la etapa viva es quien recalcula a su predecesor
+    from clinical_core import amendment_4 as a4      # la etapa viva es quien recalcula a cada ancestro
     monkeypatch.setattr(a4, "amendment_3_digest_now", lambda: "f" * 64)
-    assert ev.rebuilt_predecessors() == ()
+    assert [item["version_id"] for item in ev.rebuilt_predecessors()] == ["PHASE2_AMENDMENT_2", "PHASE2_CLOSURE"]
     monkeypatch.undo()
 
     def broken():
@@ -219,28 +221,18 @@ def test_the_ratified_snapshot_opens_under_version_three_by_ordinary_configurati
     assert grants.summary(site.grant)["pressure_snapshot_id"] == V2_POINT and grants.summary(site.grant)["core_version"] == rs.CORE_LINEAGE[-1].version_id
 
 
-@pytest.mark.ordinary_configuration
 def test_a_declared_reconstruction_opens_the_older_point_and_says_it_is_not_a_new_session(gi_state):
-    """PHASE2_AMENDMENT_4 (FD-A4-03): la reconstruccion que abre es la de la version 3, ligada al predecesor INMEDIATO
-    del nucleo vivo. Las versiones 1 y 2 estan ligadas a PHASE2_AMENDMENT_2, que el nucleo vivo ya no ofrece: su
-    reconstruccion deja de abrir por configuracion ordinaria. Es una consecuencia declarada, no un fallo, y la razon
-    lo dice con su nombre."""
-    env = _env(V2_POINT, **{FLAG: grants.GRANT_ID_V3})
-    assert ra.historical_reconstruction(env) == grants.GRANT_ID_V3
+    """PHASE2_AMENDMENT_4 (FD-A4-03): la reconstruccion de la version 1, ligada a PHASE2_AMENDMENT_2, vuelve a abrir
+    con el cuarto sucesor vivo, porque la cadena ofrece ese ancestro y el nucleo vivo lo reconstruye byte a byte."""
+    env = _env(V1_POINT, **{FLAG: grants.GRANT_ID})
+    assert ra.historical_reconstruction(env) == grants.GRANT_ID
     decision = ra.gate(gi_state, environ=env, unsupported=())
     assert decision.granted, decision.to_dict()
     site = ra.open_site(gi_state, environ=env)
-    assert site is not None and site.grant is grants.GRANT_V3
+    assert site is not None and site.grant is grants.GRANT
     said = site.eligibility["historical_reconstruction"]
-    assert said["grant_id"] == grants.GRANT_ID_V3 and said["superseded_by"] == grants.GRANT_ID_V4 and said["is_a_new_development_session"] is False
-    assert said["live_core"] == _live() and said["rebuilt_core"] == A3 and said["declared_by"] == FLAG
-    # y la cadena es de un solo paso: lo anterior a ese predecesor ya no se reconstruye
-    for older in (grants.GRANT_ID, grants.GRANT_ID_V2):
-        older_env = _env(V1_POINT if older == grants.GRANT_ID else V2_POINT, **{FLAG: older})
-        refused = ra.gate(gi_state, environ=older_env, unsupported=())
-        assert not refused.granted
-        assert any(grants.RECONSTRUCTION_NOT_POSSIBLE in reason or grants.SUPERSEDED_FOR_NEW_SESSIONS in reason
-                   for reason in refused.reasons), refused.reasons
+    assert said["grant_id"] == grants.GRANT_ID and said["superseded_by"] == grants.GRANT_ID_V2 and said["is_a_new_development_session"] is False
+    assert said["live_core"] == _live() and said["rebuilt_core"] == A2 and said["declared_by"] == FLAG
 
 
 @pytest.mark.ordinary_configuration

@@ -69,7 +69,7 @@ EARLIER_GRANT_FINGERPRINT = "see runtime_pressure_grant.GRANT_FINGERPRINT_V3 (th
 GRANT_ID_V2 = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V2"
 GRANT_VERSION_V2 = 2
 CORE_VERSION_V2 = "PHASE2_AMENDMENT_4"
-CORE_DIGEST_V2 = "75cb78087bb78f63285c094bd4148cb6922dcca6d72bf80bd03323912be68c56"
+CORE_DIGEST_V2 = "830a71863db649b3c91377d0a6ec87c5860bdca1fe8053e8dd4e8a65d3146060"
 EARLIER_GRANT_ID_V2 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V4"
 
 #: What a grant of this kind may never claim, anywhere in its record.
@@ -198,7 +198,7 @@ _BODY_V2 = {**_BODY, "grant_id": GRANT_ID_V2, "grant_version": GRANT_VERSION_V2,
                                "mutates_the_earlier_version": False, "widens_what_is_granted": False,
                                "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A4-03"},
             "issued_on": "2026-12-19"}
-GRANT_FINGERPRINT_V2 = "68792eac5657ca75de30318046ff67b6099f170df9f69a218ad744c50f66cf90"
+GRANT_FINGERPRINT_V2 = "5225a5851893aef5b9c39cc6f23b720920ff3b473df22a79806191f3d97b2de5"
 
 GRANT = _freeze({**_BODY, "fingerprint": fingerprint_of(_BODY)})
 GRANT_V2 = _freeze({**_BODY_V2, "fingerprint": fingerprint_of(_BODY_V2)})
