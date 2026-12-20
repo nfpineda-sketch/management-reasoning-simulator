@@ -10,14 +10,18 @@ testigo está calibrado ni aprobado.
 """
 from __future__ import annotations
 
-import os
-
+# La condición es el ESTADO REAL del linaje, no una variable de entorno. Mientras lo fue, estas pruebas se
+# saltaban en toda corrida que no declarara la vista previa, también con la enmienda ya certificada, sin que
+# nada lo dijera. Certificada la Enmienda 4 (2026-12-20) corren en cualquier corrida, con o sin el complemento
+# de vista previa, y vuelven a saltarse solas en la certificación del sucesor siguiente.
 import pytest
 
+import runtime_shadow_evidence as _lineage
+
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("MRS_CORE_CERTIFICATION_PREVIEW", "").strip(),
-    reason="needs MRS_CORE_CERTIFICATION_PREVIEW: the Amendment-4 lineage is still a CANDIDATE and the gate "
-           "refuses it, which is the declared state of the amendment and not a defect")
+    not _lineage.core_lineage_ok(),
+    reason="the lineage gate refuses the active core, which is the declared state of an amendment under "
+           "certification and not a defect: run with MRS_CORE_CERTIFICATION_PREVIEW and the preview plugin")
 
 import test_core_bidirectional_consciousness as bc
 import test_opioid_family_candidate as op

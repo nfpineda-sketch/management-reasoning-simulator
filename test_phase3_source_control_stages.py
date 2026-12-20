@@ -10,18 +10,23 @@ no sus números, y `family_engine` no se modificó.
 """
 from __future__ import annotations
 
-# Esta familia de pruebas sólo tiene sentido con el linaje de la Enmienda 4 aceptado: sin la vista previa de
-# certificación el núcleo activo es un CANDIDATE, la compuerta lo rechaza —y hace bien— y nada de esto puede
-# correr. Se SALTAN en vez de fallar, para no ensuciar una certificación de nivel 3 con un fallo que no es un
-# defecto sino el estado declarado de la enmienda.
-import os
-
+# Esta familia de pruebas sólo tiene sentido con el núcleo activo aceptado por la compuerta de linaje: mientras
+# un sucesor está en certificación el núcleo activo es un CANDIDATE, la compuerta lo rechaza —y hace bien— y
+# nada de esto puede correr. Se SALTAN en vez de fallar, para no ensuciar una certificación de nivel 3 con un
+# fallo que no es un defecto sino el estado declarado de la enmienda.
+#
+# La condición es el ESTADO REAL del linaje, no una variable de entorno. Mientras lo fue, estas pruebas se
+# saltaban en toda corrida que no declarara la vista previa, también con la enmienda ya certificada: 219
+# pruebas que no corrían sin que nada lo dijera. Certificada la Enmienda 4 (2026-12-20) corren en cualquier
+# corrida, con o sin el complemento de vista previa, y vuelven a saltarse solas en la certificación siguiente.
 import pytest
 
+import runtime_shadow_evidence as _lineage
+
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("MRS_CORE_CERTIFICATION_PREVIEW", "").strip(),
-    reason="needs MRS_CORE_CERTIFICATION_PREVIEW: the Amendment-4 lineage is still a CANDIDATE and the gate "
-           "refuses it, which is the declared state of the amendment and not a defect")
+    not _lineage.core_lineage_ok(),
+    reason="the lineage gate refuses the active core, which is the declared state of an amendment under "
+           "certification and not a defect: run with MRS_CORE_CERTIFICATION_PREVIEW and the preview plugin")
 
 import pytest
 
