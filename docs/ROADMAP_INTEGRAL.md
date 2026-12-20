@@ -144,3 +144,30 @@ y generar propuestas de casos. Lo que queda, en orden:
 - El lector, `clinical_core/`, los baselines y los registros sellados no se tocan.
 - Ningún marco curricular está aprobado y ninguna lectura curricular se muestra.
 - El piloto con residentes sigue pospuesto y nada se despliega para residentes.
+
+## Ciclo de consolidación — 2026-12-20
+
+**Lo que cambió de estado.** La Enmienda 4 pasó de «candidata con 409 problemas sin diagnosticar» a «candidata
+reparada, con las dos causas identificadas y la certificación integral corriendo»: 281 de 409 eran la reconstrucción
+del linaje y 76 eran una versión de concesión escrita por su nombre fuera de su módulo, que apagaba el entorno de
+revisión docente entero. Las dos reparadas, con concesiones **nuevas** (presión V5, norepinefrina V3) y sin tocar
+ningún registro sellado. Detalle: `docs/INFORME_CONSOLIDACION_2026_12_20.md`.
+
+**Las dos líneas, al cierre de este ciclo.**
+
+- **Clínica.** Sigue esperando la revisión humana de E4, y ahora también la certificación de la Enmienda 4, que es la
+  compuerta de todo lo demás del núcleo. Tres candidatos nuevos medidos y **ninguno promovido** (oxígeno suplementario,
+  consciencia bidireccional, fracción nutritiva), más una tercera familia (hipoglucemia) que **no está migrada**.
+- **Curricular.** No espera a E4 y avanzó: el cableado funcional está hecho y medido (**33/33 comportamientos con
+  camino en el registro**), con las tres separaciones intactas. Lo que la frena es externo: el documento oficial de
+  Interna / Hospital Medicine, que no se puede obtener desde aquí.
+
+**Lo que este ciclo NO movió:** la autoridad clínica, el piloto con residentes (pospuesto), lo que ve el residente, la
+puntuación, los baselines, la validación externa y la política de retención.
+
+**Lo siguiente, por orden de dependencia.** (1) Cerrar la certificación de la Enmienda 4. (2) Con ella cerrada, abrir
+la Enmienda 5 con los candidatos ya medidos — y **no antes**: dos enmiendas abiertas a la vez rompen la reconstrucción
+del linaje. (3) La decisión que W4 dejó sobre la mesa, que no es «¿se aprueba la fracción nutritiva?» sino **«¿la
+respuesta vasoconstrictora debe depender del llenado?»**. (4) El lector cerebral de la glucosa, que es un mapeo.
+(5) Las aprobaciones agrupadas en `docs/PAQUETE_APROBACIONES_2026_12_20.md`.
+
