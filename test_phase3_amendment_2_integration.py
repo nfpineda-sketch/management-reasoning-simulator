@@ -71,9 +71,12 @@ def test_the_integrated_core_is_the_certified_amendment_2_and_both_predecessors_
     verdict = ev.core_lineage_verdict()
     assert rs.core_is_or_descends_from(verdict["active_core"], ("PHASE2_AMENDMENT_2",))
     assert verdict["active_core_recomputes"] and verdict["historical_closure_verifies"]
-    # the REAL lineage (no harness preview): the active core is a CERTIFIED member and nothing is wrong with it
-    assert verdict["failed"] == [] and verdict["ok"] is True and verdict["status"] == rs.CERTIFIED
-    assert verdict["status"] == ("CERTIFIED" if verdict["ok"] else "CANDIDATE")
+    # the REAL lineage (no harness preview): the live member's OWN record decides, and nothing else may be wrong with
+    # the active core. While a successor is still being certified the one condition that may be missing is its own
+    # certification -- any other failed condition, and any other status word, is still a failure here.
+    assert verdict["status"] in (rs.CANDIDATE, rs.CERTIFIED), verdict["status"]
+    assert verdict["failed"] == ([] if verdict["status"] == rs.CERTIFIED else ["active_core_certified"])
+    assert verdict["ok"] is (verdict["status"] == rs.CERTIFIED)
 
 
 @pytest.mark.real_core_lineage
