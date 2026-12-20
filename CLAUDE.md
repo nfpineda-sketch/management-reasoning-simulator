@@ -88,7 +88,12 @@ de alcance, rige la fuente, no este resumen.
     integrado en `phase-3-runtime-integration` el 2026-11-11. Es lo que hay hoy en `clinical_core/` de esa rama
     *[2026-11-17, FD-TONE-10: lo que hay hoy en `clinical_core/` es su sucesor `PHASE2_AMENDMENT_3` —soporte vasoconstrictor común y primer escritor, **apagado por omisión**—,
     digesto `867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c` sobre 146 fuentes; la Enmienda 2 se **reconstruye** desde él en cada verificación, igual que la Enmienda 1 y el cierre; su estado de certificación es el de
-    `docs/revision/PHASE2_AMENDMENT_3.json`; registro `docs/revision/PHASE2_AMENDMENT_3.md` y `docs/PHASE3_COMMON_VASCULAR_TONE.md`]*:
+    `docs/revision/PHASE2_AMENDMENT_3.json`; registro `docs/revision/PHASE2_AMENDMENT_3.md` y `docs/PHASE3_COMMON_VASCULAR_TONE.md`]* *[2026-12-20, FD-A4-17: en la rama `phase-3-defect-closure` lo que hay en `clinical_core/` es el sucesor
+    `PHASE2_AMENDMENT_4` —reserva cronotrópica per-paciente, aprobada **sólo para desarrollo** por FD-E4-24—, digesto
+    `a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0` sobre 148 fuentes, **CERTIFIED** desde el 2026-12-20 sobre el candidato
+    inmutable `38090a2` (627 archivos, 15 558 pruebas, 0 fallas, 0 errores, manifiesto cerrado, 56/56 regresiones); la Enmienda 3 y todas las
+    anteriores se **reconstruyen** desde él en cada verificación; registro `docs/revision/PHASE2_AMENDMENT_4.json`. Certificar **no** valida la
+    fisiología, **no** elige parámetros y **no** amplía ninguna autoridad: `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`]*:
     - el cierre histórico y `PHASE2_AMENDMENT_1` (digesto `10b45ce2967ea55afccb35291afb5bb1f7f1b01eb4a253e6a0736c02a5878635`,
       142 fuentes, integrado el 2026-11-10) se **reconstruyen** desde él en cada verificación;
     - la compuerta de linaje exige que el núcleo activo sea un miembro **certificado**;

@@ -1370,3 +1370,22 @@ autorizado dentro de este ciclo.
 
 **Consecuencia mientras siga abierta.** La certificación de cada enmienda incluye un ciclo de repunte mecánico cuyo
 tamaño crece con el número de guardias. No afecta a la fisiología, a la autoridad ni a ningún registro sellado.
+
+## TD-186 · Cada certificación de enmienda vuelve a chocar con «el núcleo vivo está certificado»
+
+**Qué pasa.** Dos pruebas afirman que el miembro activo del linaje está `CERTIFIED`. Mientras un sucesor se está
+certificando eso es falso por construcción, así que la corrida certificadora las ve rojas; y como la compuerta sólo
+acepta un `CERTIFIED` cuyo bloque traiga `failures == 0` y `errors == 0`, sin ellas en verde **no existe ninguna
+corrida que autorice escribir la palabra**. La Enmienda 3 lo resolvió con adaptaciones declaradas y la Enmienda 4 tuvo
+que resolverlo otra vez (FD-A4-16). Son dos archivos por enmienda, y el patrón se repetirá en la quinta.
+
+**Por qué no se cerró ahora.** La adaptación de la Enmienda 4 ya es genérica —acepta que la única condición que puede
+faltar sea la propia certificación, y sigue rechazando cualquier otra— así que **no** habrá que volver a escribirla:
+lo que queda abierto es si el repositorio quiere además una forma explícita de decir «estoy certificando», en vez de
+que cada archivo lo deduzca de la palabra del registro. Eso es una decisión de diseño sobre la compuerta, no un
+defecto, y hacerla durante una certificación habría cambiado el candidato.
+
+**Qué no debe perderse al cerrarla.** Que una prueba marcada `real_core_lineage` nunca acepte la vista previa; que la
+vista previa viva sólo en el entorno de pruebas; que una sub-sesión que hereda la variable **cargue también el plugin**,
+porque si no, un mutante aparece cazado por la compuerta y no por el mutante; y que ninguna adaptación afloje las seis
+condiciones que `_carries_its_evidence` exige de un `CERTIFIED`.
