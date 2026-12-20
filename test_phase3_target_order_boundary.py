@@ -371,12 +371,16 @@ def test_t20_the_legacy_ps001_path_of_the_page_never_read_a_pressure_as_a_rate()
 
 
 def test_t21_the_repair_touches_no_other_frozen_file_no_physiology_and_no_authority():
-    from clinical_core import amendment_3 as a3
+    from clinical_core import amendment_4 as newest
     import runtime_authority as ra
     assert reader_freeze.test_prephase1_reader_freeze_is_exact() is None, "the five reader files are the ones the successor freeze accepts"
     assert {name: reader_freeze._git_blob_sha(name) for name in reader_freeze.EXPECTED_BLOBS if name != "family_parser.py"} == {
         "shared_order_language.py": "5ed6a8a14aa2f7cf077ffaf2a202ee9cf0bd8047", "shared_order_quantities.py": "65e3606a2fd80bc6fb1f988e48460e6b2f6f100c",
         "active_order_context.py": "3c0432f5711cfbd3a919649e1bbe52cce3afbaeb", "weight_based_doses.py": "cdf79e0e654e11f908a90eb91139c9812a2416e8"}, "only the reader itself changed: the other four reader files are the V3 ones"
-    assert a3.amended_core_digest_now() == "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c"
+    # FD-A4-05: la pregunta que esta línea hace es «¿el núcleo que generó esto sigue en pie?», y con un sucesor vivo
+    # la respuesta ya no es «el digesto vivo es el suyo» sino «el miembro que el registro nombra SIGUE
+    # RECOMPUTÁNDOSE desde los bytes vivos», que es lo que la compuerta de linaje exige. Lo que protege es lo mismo;
+    # lo que deja de hacer es romperse cada vez que el linaje gana una etapa.
+    assert newest.amendment_3_digest_now() == "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c"
     assert ts.MAPPED_UNITS == "mcg/min" and ts.MAPPED_OPERATIONS == ("start", "adjust", "continue", "stop")
     assert getattr(ra, "COMMON_CORE_RUNTIME_AUTHORITY", False) is False

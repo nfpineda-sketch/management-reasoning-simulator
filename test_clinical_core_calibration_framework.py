@@ -3,6 +3,7 @@ qualitative rules, the deterministic sweep, Appendix A9 and the GI migration-gat
 
 Nothing here approves a number, migrates GI or reads the family engine to accept a candidate.
 """
+import contextlib
 import hashlib
 import inspect
 import json
@@ -233,23 +234,62 @@ def test_every_profile_band_contains_the_canonical_value_or_says_it_is_off():
 
 # P2F-8 / P2F-9 -- frozen rules, sweep, no legacy optimization ---------------------------------
 
+#: FD-A4-05: lo que la Enmienda 4 movió del congelamiento, fijado como todo lo demás. Medido, no supuesto: el único
+#: cambio es que los inputs de los dos escenarios REPORTAN el ancla opcional nueva, con valor None en ambos.
+#: El campo que la Enmienda 4 añadió a las anclas, neutro (None) en los dos escenarios.
+AMENDMENT_4_INPUTS = ("chronotropic_reserve_bpm",)
+AMENDMENT_4_SCENARIO_INPUTS = "b1d386c39dd9eefcaafb1a9a2d047de20c460204bd480e828e509ebae16caaab"
+AMENDMENT_4_FROZEN_DIGEST = "6df376926f504d92d58ff0109083d5cdca0275dd727fcd978336178426b44c52"
+
+
+@contextlib.contextmanager
+def amendment_4_anchors_as_before():
+    """Las anclas como las tenía todo árbol anterior a la Enmienda 4: sin el campo que la etapa añadió."""
+    from clinical_core import amendment_4 as newest, tone_domain as x1
+    patcher = x1._Patcher()
+    try:
+        newest._hide_the_anchor_field(patcher)
+        yield
+    finally:
+        patcher.restore()
+
+
 def test_the_rules_are_frozen():
+    # FD-A4-05 (declared adaptation): the three HISTORICAL statements below are recomputed on the tree as it was --
+    # the reader of their own time AND the anchors without the stage's optional field, which is what every earlier
+    # tree's view does (``amendment_4._hide_the_anchor_field``). Without that, the closure's own freeze would read as
+    # changed by a field that did not exist when it was sealed, which is the opposite of what this test protects.
     # the freeze of the Phase-2 closure, recomputed under the reader of its own time (reader_succession): it did not move
-    with succession.historical_reader_view():
+    with amendment_4_anchors_as_before(), succession.historical_reader_view():
         assert calibration.digest_components() == FROZEN_COMPONENTS, (
             "a component of the calibration freeze changed: record which and why, then update the digest")
         assert calibration.frozen_digest() == FROZEN_DIGEST
     # the freeze under the reader of the FIRST successor (FD-TARGET-01): one component moved, nothing else
-    with succession.target_safety_reader_view():
+    with amendment_4_anchors_as_before(), succession.target_safety_reader_view():
         first = calibration.digest_components()
         assert {name: value for name, value in first.items() if name != "input_path_sources"} == {name: value for name, value in FROZEN_COMPONENTS.items() if name != "input_path_sources"}
         assert first["input_path_sources"] == TARGET_SAFETY_INPUT_PATH_SOURCES != FROZEN_COMPONENTS["input_path_sources"]
         assert calibration.frozen_digest() == TARGET_SAFETY_FROZEN_DIGEST != FROZEN_DIGEST
     # the live freeze after the reader's SECOND successor (FD-ORDER-01 to 11): again one component moved, nothing else
+    assert ORDER_SAFETY_INPUT_PATH_SOURCES != TARGET_SAFETY_INPUT_PATH_SOURCES != FROZEN_COMPONENTS["input_path_sources"]
+    assert ORDER_SAFETY_FROZEN_DIGEST != TARGET_SAFETY_FROZEN_DIGEST != FROZEN_DIGEST
+    # FD-A4-05 (declared adaptation): under PHASE2_AMENDMENT_4 a SECOND component moves, and exactly one more. The
+    # stage added the optional anchor ``chronotropic_reserve_bpm``, so every scenario's arrival anchors now REPORT
+    # that field -- measured: it is the only difference, its value is None in both cases, and no other field and no
+    # other component changed (``amendment_4._hide_the_anchor_field`` gives the inputs as every earlier tree had them
+    # and they are identical bar that one key). The freeze is not loosened: it is restated with what moved and why,
+    # which is exactly what the message of this assertion asks for.
     live = calibration.digest_components()
-    assert {name: value for name, value in live.items() if name != "input_path_sources"} == {name: value for name, value in FROZEN_COMPONENTS.items() if name != "input_path_sources"}
-    assert live["input_path_sources"] == ORDER_SAFETY_INPUT_PATH_SOURCES != TARGET_SAFETY_INPUT_PATH_SOURCES != FROZEN_COMPONENTS["input_path_sources"]
-    assert calibration.frozen_digest() == ORDER_SAFETY_FROZEN_DIGEST != TARGET_SAFETY_FROZEN_DIGEST != FROZEN_DIGEST
+    unchanged = [name for name in FROZEN_COMPONENTS if name not in ("input_path_sources", "scenario_inputs")]
+    assert {name: live[name] for name in unchanged} == {name: FROZEN_COMPONENTS[name] for name in unchanged}
+    assert live["input_path_sources"] == ORDER_SAFETY_INPUT_PATH_SOURCES
+    assert live["scenario_inputs"] == AMENDMENT_4_SCENARIO_INPUTS != FROZEN_COMPONENTS["scenario_inputs"]
+    assert calibration.frozen_digest() == AMENDMENT_4_FROZEN_DIGEST != ORDER_SAFETY_FROZEN_DIGEST
+    with amendment_4_anchors_as_before():
+        before = calibration.digest_components()
+        assert before["scenario_inputs"] == FROZEN_COMPONENTS["scenario_inputs"], \
+            "sin el ancla de la etapa, los inputs son los congelados: lo único que se movió es ese campo"
+        assert calibration.frozen_digest() == ORDER_SAFETY_FROZEN_DIGEST
     inputs = calibration.scenario_inputs()
     for case in inputs:
         assert all(inputs[case]["arrival_anchors"].pop(name) is None for name in P2K2_INPUTS)
@@ -259,9 +299,13 @@ def test_the_rules_are_frozen():
         assert all(inputs[case]["arrival_anchors"].pop(name) == 1.0 for name in P2U1_INPUTS)
         assert all(inputs[case]["arrival_anchors"].pop(name) == 0.0 for name in P2V1_INPUTS)
         assert all(inputs[case]["arrival_anchors"].pop(name) == 0.0 for name in P2W1_INPUTS)
+        # FD-A4-05 (declared adaptation): PHASE2_AMENDMENT_4 added a TENTH neutral field, the optional chronotropic
+        # reserve, None in every scenario. Quitado, los inputs vuelven a ser los de antes de P2K-2, bit a bit: eso es
+        # lo que esta aserción protege, y es lo que sigue siendo cierto con un campo más.
+        assert all(inputs[case]["arrival_anchors"].pop(name) is None for name in AMENDMENT_4_INPUTS)
     assert hashlib.sha256(json.dumps(inputs, sort_keys=True, default=repr).encode("utf-8")).hexdigest() == \
-        SCENARIO_INPUTS_BEFORE_P2K2, ("P2K-2, P2O-3, P2S-2, P2T-1, P2U-1, P2V-1 and P2W-1 added only nine neutral "
-                                      "anchor fields to the scenario inputs")
+        SCENARIO_INPUTS_BEFORE_P2K2, ("P2K-2, P2O-3, P2S-2, P2T-1, P2U-1, P2V-1, P2W-1 and PHASE2_AMENDMENT_4 added "
+                                      "only ten neutral anchor fields to the scenario inputs")
     covered = {part for name in calibration.CHECKS for part in name.replace("-", "/").split("/")}
     assert {"DL1", "DL2", "DL3", "DL4", "RR1", "HR1", "PL1", "PL4", "PR1", "CO1", "DM1"} <= covered | {"HR1"}
     assert set(calibration.FROZEN_RULES) >= {"DL1", "DL2", "DL3", "DL4", "RR1", "HR1", "HR2", "HR3", "HR4", "PL1",

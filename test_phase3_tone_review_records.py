@@ -56,11 +56,18 @@ def test_c2_the_generating_code_names_the_certified_core_and_leaves_out_only_the
              "clinical_trace.py", "curricular_view.py", "clinical_trace_example.py",
              "clinical_trace_view.py", "curricular_sources.py",
              "clinical_trace_store.py", "curricular_behaviors.py", "curricular_program.py", "build_identity.py",
-             "curricular_registry.py", "case_pipeline.py")   # FD-MANDATE-06 (declared adaptation): the three root modules of the later specialty-independent management trace and its curricular layer; they did not exist when this set was generated           # P3-558 (declared adaptation): the three root modules of the later stage-3B whole-picture review; they did not exist when this set was generated           # P3-532 (declared adaptation): the two modules of the later controlled development pilot (FD-PILOT-01..08); they did not exist when this set was generated           # P3-505/P3-514 (declared adaptation): the three root modules of the later management-trace package           # (declared adaptations: P3-440, the two modules of the later titration review; P3-473/FD-TARGET-01, the reader-succession tool; none of them existed when this set was generated)
+             "curricular_registry.py", "case_pipeline.py",
+             # FD-E4-23/24 y FD-DEFECT-01 (adaptación declarada): los tres módulos raíz del estado de llegada y del
+             # fenotipo compensatorio, que no existían cuando este conjunto se generó.
+             "runtime_arrival_snapshot.py", "runtime_arrival_state.py", "runtime_compensatory_phenotype.py")   # FD-MANDATE-06 (declared adaptation): the three root modules of the later specialty-independent management trace and its curricular layer; they did not exist when this set was generated           # P3-558 (declared adaptation): the three root modules of the later stage-3B whole-picture review; they did not exist when this set was generated           # P3-532 (declared adaptation): the two modules of the later controlled development pilot (FD-PILOT-01..08); they did not exist when this set was generated           # P3-505/P3-514 (declared adaptation): the three root modules of the later management-trace package           # (declared adaptations: P3-440, the two modules of the later titration review; P3-473/FD-TARGET-01, the reader-succession tool; none of them existed when this set was generated)
     modules = {name for name in ta.application_modules() if name not in build.REVIEW_MODULES and name not in newer}
     assert parts["application_module_count"] == len(modules)
-    from clinical_core import amendment_3 as a3
-    assert a3.amended_core_digest_now() == CORE_DIGEST, "the core that generated the set is the certified Amendment-3 core, unchanged"
+    from clinical_core import amendment_4 as newest
+    # FD-A4-05: la pregunta que esta línea hace es «¿el núcleo que generó esto sigue en pie?», y con un sucesor vivo
+    # la respuesta ya no es «el digesto vivo es el suyo» sino «el miembro que el registro nombra SIGUE
+    # RECOMPUTÁNDOSE desde los bytes vivos», que es lo que la compuerta de linaje exige. Lo que protege es lo mismo;
+    # lo que deja de hacer es romperse cada vez que el linaje gana una etapa.
+    assert newest.amendment_3_digest_now() == CORE_DIGEST, "the core that generated the set is the certified Amendment-3 core, unchanged"
 
 
 def test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_content_whatever_code_generated_its_provenance():

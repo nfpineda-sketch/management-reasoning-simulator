@@ -50,8 +50,12 @@ def test_c2_the_generating_code_names_the_certified_core_and_the_certified_harne
     parts = RECORD["provenance"]["generating_code"]
     assert parts["clinical_core"] == CORE_DIGEST and parts["excluded_review_modules"] == list(build.REVIEW_MODULES) == ["faculty_titration_review.py", "faculty_titration_review_ui.py"]
     assert set(parts) == {"clinical_core", "test_tone_titration_analysis.py", "test_titration_review_analysis.py", "test_tone_review_analysis.py", "excluded_review_modules"}
-    from clinical_core import amendment_3 as a3
-    assert a3.amended_core_digest_now() == CORE_DIGEST, "the core that generated the set is the certified Amendment-3 core, unchanged"
+    from clinical_core import amendment_4 as newest
+    # FD-A4-05: la pregunta que esta línea hace es «¿el núcleo que generó esto sigue en pie?», y con un sucesor vivo
+    # la respuesta ya no es «el digesto vivo es el suyo» sino «el miembro que el registro nombra SIGUE
+    # RECOMPUTÁNDOSE desde los bytes vivos», que es lo que la compuerta de linaje exige. Lo que protege es lo mismo;
+    # lo que deja de hacer es romperse cada vez que el linaje gana una etapa.
+    assert newest.amendment_3_digest_now() == CORE_DIGEST, "the core that generated the set is the certified Amendment-3 core, unchanged"
 
 
 def test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_content_whatever_code_generated_its_provenance():
