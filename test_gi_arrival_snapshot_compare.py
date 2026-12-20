@@ -156,12 +156,64 @@ def reserve_sweep(case_id: str) -> list:
     return out
 
 
+#: Variaciones RAZONABLES de cada valor de severidad, para medir la robustez del candidato elegido. La deuda se
+#: mueve un 20 % arriba y abajo; las posiciones de banda, a la posición vecina.
+ROBUSTNESS = {
+    "arrival_oxygen_debt": ("-20%", "+20%"),
+    "arrival_lactate_excess": ("lower", "upper"),
+    "arrival_delivery_ratio": ("lower", "upper"),
+    "intrinsic_sinus_rate": ("-10", "+10"),
+}
+
+
+def _perturbed(case_id: str, name: str, how: str) -> dict:
+    valores = dict(snapshot.severity_of(case_id))
+    base = valores[name]
+    if how.endswith("%"):
+        valores[name] = float(_point(case_id, name, base)) * (1.0 + float(how[:-1]) / 100.0)
+    elif how.startswith(("-", "+")) and how[1:].isdigit():
+        valores[name] = float(_point(case_id, name, base)) + float(how)
+    else:
+        valores[name] = how
+    return valores
+
+
+def robustness(case_id: str, course: str = "volume_and_blood") -> dict:
+    """Cuánto se mueven las cuatro variables cuando cada valor de severidad se mueve lo razonable, de a uno.
+
+    Es la pregunta de D0 sobre robustez: un candidato robusto es aquel cuyas salidas NO se desarman cuando un
+    parámetro se mueve dentro de lo que su propia banda admite. Mide; no elige.
+    """
+    import dataclasses
+    cc, _, gi_reference, _ = survey._core()
+    base = series(case_id, course, declared=True)[-1]
+    out: dict = {"case_id": case_id, "course": course, "base": {name: base[name] for name in VARIABLES}, "varied": {}}
+    for name, hows in ROBUSTNESS.items():
+        filas = []
+        for how in hows:
+            valores = {k: _point(case_id, k, v) for k, v in _perturbed(case_id, name, how).items()}
+            anchors = gi_reference.candidate_anchors(case_id, valores)
+            anchors = dataclasses.replace(anchors, chronotropic_reserve_bpm=snapshot.reserve_of(case_id))
+            trayectoria = cc.run(anchors, survey.course(case_id, course), survey.HORIZON_MIN, survey.profile())
+            fila = [r for r in trayectoria.derived() if int(r.minute) == survey.HORIZON_MIN][0]
+            valores_finales = {"hr": round(float(fila.monitor_rate_bpm), 2),
+                               "respiratory_rate": round(float(fila.respiratory_rate), 2),
+                               "lactate": round(float(fila.lactate), 3), "crt_s": round(float(fila.crt_s), 3)}
+            filas.append({"how": how, **valores_finales,
+                          "change": {k: round(valores_finales[k] - base[k], 3) for k in VARIABLES}})
+        out["varied"][name] = filas
+    peor = {k: max(abs(f["change"][k]) for filas in out["varied"].values() for f in filas) for k in VARIABLES}
+    out["largest_absolute_change"] = peor
+    return out
+
+
 def findings() -> dict:
     """Everything this comparison measured, in one object, with what it does not claim beside it."""
     comparisons = {case: comparison(case) for case in CASES}
     return {"experiment": "GI_ARRIVAL_DEVELOPMENT_SNAPSHOT_V1_COMPARISON", "snapshot": snapshot.statement(),
             "comparison": comparisons, "reserve_effect": {case: reserve_effect(case) for case in CASES},
             "reserve_sweep": {case: reserve_sweep(case) for case in CASES},
+            "robustness": {case: robustness(case) for case in CASES},
             "regenerated": "the two canonical courses of each case, in the core's own integrator",
             "not_regenerated": "the twenty review screens: they come from the live development authority, which "
                                "takes no arrival from this snapshot",
