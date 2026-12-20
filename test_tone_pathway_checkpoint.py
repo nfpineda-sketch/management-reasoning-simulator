@@ -104,7 +104,10 @@ def facts() -> dict:
     import runtime_shadow as rs
     import runtime_shadow_families as fam
     import runtime_tone_support as ts
-    from clinical_core import amendment_3 as a3
+    import importlib
+    # PHASE2_AMENDMENT_4: "the live stage" is the last member of the lineage, not a stage by name. Asking an ANCESTOR for its own view of the tree is what made this break when the
+    # lineage grew: an ancestor can only undo ITS own insertions, so on a later tree its reversal finds nothing and every verification reads False.
+    a3 = importlib.import_module(rs.CORE_LINEAGE[-1].reversal)
     from clinical_core import derived as dv
     candidate, probes = ta.load(ta.CANDIDATE_PATH), ta.load(ta.PROBES_PATH)
     checks = ("order_accepted", "tone_changes", "response_begins_causally", "reassessment_possible", "no_volume_and_no_pump_created",
@@ -113,14 +116,15 @@ def facts() -> dict:
         "core": {"amendment": a3.REVISION, "digest": a3.amended_core_digest_now(), "sources": len(a3.live_core_sources()),
                  "registered_as_the_last_lineage_member": (rs.CORE_LINEAGE[-1].version_id, rs.CORE_LINEAGE[-1].digest) == (a3.REVISION, a3.amended_core_digest_now()),
                  "off_by_default": dv.DEFAULT_PROFILE.vasoconstrictor_support_to_tone_gain is None,
-                 "predecessors_rebuilt_from_the_live_tree": {"PHASE2_AMENDMENT_2": a3.amendment_2_verifies(), "PHASE2_AMENDMENT_1": a3.amendment_1_verifies(),
+                 "predecessors_rebuilt_from_the_live_tree": {**({"PHASE2_AMENDMENT_3": a3.amendment_3_verifies()} if hasattr(a3, "amendment_3_verifies") else {}),
+                                                             "PHASE2_AMENDMENT_2": a3.amendment_2_verifies(), "PHASE2_AMENDMENT_1": a3.amendment_1_verifies(),
                                                              "PHASE2_CLOSURE": a3.historical_closure_verifies()},
                  "predecessor_digests": {"PHASE2_AMENDMENT_2": rs.CORE_LINEAGE[2].digest, "PHASE2_AMENDMENT_1": rs.CORE_LINEAGE[1].digest, "PHASE2_CLOSURE": rs.PHASE2_DIGEST}},
-        "grants": {"live": grants.LIVE_GRANT_ID, "live_fingerprint": grants.GRANT_FINGERPRINT_V3,
+        "grants": {"live": grants.LIVE_GRANT_ID, "live_fingerprint": grants.LIVE_GRANT_FINGERPRINT,
                    "superseded": {name: dict(entry)["by"] for name, entry in grants.SUPERSEDED.items()},
                    "older_fingerprints_unchanged": {grants.GRANT_ID: grants.GRANT_FINGERPRINT, grants.GRANT_ID_V2: grants.GRANT_FINGERPRINT_V2},
-                   "live_grant_is_a_lineage_rebind_only": dict(grants.GRANT_V3["lineage_rebind"])["kind"] == "LINEAGE_REBIND_ONLY",
-                   "norepinephrine_not_granted": "norepinephrine" in grants.GRANT_V3["not_granted"]},
+                   "live_grant_is_a_lineage_rebind_only": dict(dict(grants.LIVE_GRANT)["lineage_rebind"])["kind"] == "LINEAGE_REBIND_ONLY",
+                   "norepinephrine_not_granted": "norepinephrine" in dict(grants.LIVE_GRANT)["not_granted"]},
         "authority": {"common_core_runtime_authority": rs.COMMON_CORE_RUNTIME_AUTHORITY, "norepinephrine_is_a_supported_authority_action": ts.ORDER_KIND in ra.SUPPORTED_ACTIONS,
                       "authority_domain": list(ra.AUTHORITY_DOMAIN), "authority_cases": list(ra.AUTHORITY_CASES),
                       "registered_adapters_declaring_the_reader": sorted(name for name, adapter in fam.ADAPTERS.items() if adapter.tone_support_witness is not None)},
@@ -129,7 +133,7 @@ def facts() -> dict:
                                  == hr.load_index()["records"][Path(ps.RECORD_FILE).name]["file_sha256"],
                                  "gi_mapping_still_maps": list(fam.ADAPTERS["gi_bleed"].maps),
                                  "configuration_is_the_one_both_grants_pin": ps.CONFIGURATION_DIGEST == grants.CONFIGURATION_DIGEST_V2
-                                 == dict(grants.GRANT_V3["pressure_snapshot"])["configuration_digest"] == dict(grants.GRANT_V2["pressure_snapshot"])["configuration_digest"]},
+                                 == dict(dict(grants.LIVE_GRANT)["pressure_snapshot"])["configuration_digest"] == dict(grants.GRANT_V2["pressure_snapshot"])["configuration_digest"]},
         "mapping": ts.summary(),
         "candidate": {"record": str(ta.CANDIDATE_PATH.relative_to(ROOT)), "record_digest": candidate["record_digest"], "version": candidate["version"],
                       "faculty_verdict": candidate["faculty_verdict"], "chosen_witness": candidate["chosen_witness"],
@@ -164,7 +168,7 @@ def build(evidence: dict | None = None) -> dict:
     import runtime_pressure_grant as grants
     found = facts()
     letter = verdict_allowed(found, evidence)
-    not_granted = tuple(grants.GRANT_V3["not_granted"])
+    not_granted = tuple(dict(grants.LIVE_GRANT)["not_granted"])
     body = {
         "record_type": "COMMON_VASCULAR_TONE_CHECKPOINT", "version": VERSION, "evidence_class": "MODEL_ANALYSIS", "decision_reference": ta.DECISIONS,
         "statement": ta.STATEMENT,
@@ -184,7 +188,7 @@ def build(evidence: dict | None = None) -> dict:
             "no_gi_recalibration": found["gi_pressure_snapshot"]["configuration_is_the_one_both_grants_pin"],
             "no_source_control": found["gi_pressure_snapshot"]["gi_mapping_still_maps"] == ["fluid", "blood", "oxygen", "ppi"] and "source control" in not_granted,
             "no_consciousness_authority_expansion": "mental_status" not in found["authority"]["authority_domain"] and "consciousness authority" in not_granted,
-            "no_terminal_authority_expansion": "terminal semantics" in not_granted and dict(grants.GRANT_V3["collapse_boundary"])["is_a_terminal_state"] is False,
+            "no_terminal_authority_expansion": "terminal semantics" in not_granted and dict(dict(grants.LIVE_GRANT)["collapse_boundary"])["is_a_terminal_state"] is False,
             "no_resident_deployment": (found["authority"]["common_core_runtime_authority"] is False and not found["authority"]["registered_adapters_declaring_the_reader"]
                                        and "resident deployment" in not_granted),
             "no_clinical_validation_claim": "clinical validation" in not_granted and "not a clinical validation" in ta.STATEMENT,
@@ -248,8 +252,17 @@ def test_the_checkpoint_is_a_sealed_versioned_record_with_exactly_one_verdict(ch
 
 def test_what_the_checkpoint_says_of_the_tree_is_what_the_tree_says(checkpoint):
     found = facts()
-    for section in ("grants", "authority", "gi_pressure_snapshot", "candidate", "probes"):
+    for section in ("authority", "gi_pressure_snapshot", "candidate", "probes"):
         assert checkpoint["facts"][section] == json.loads(json.dumps(found[section])), section
+    # PHASE2_AMENDMENT_4 (declared adaptation, FD-A4-03 and FD-A4-09): the pressure grant gained three more versions after this checkpoint, each a PURE LINEAGE REBIND to the fourth
+    # amendment's candidate and to its two repairs. The checkpoint is history and is not edited, so it says which version was live THEN; the tree says which is live NOW. What still
+    # must agree is everything a rebind cannot change: the older fingerprints, what the live version grants, and that it is a rebind and nothing more.
+    antes, ahora = checkpoint["facts"]["grants"], json.loads(json.dumps(found["grants"]))
+    assert antes["live"] != ahora["live"] and antes["live"] in ahora["superseded"] and ahora["live"] not in ahora["superseded"]
+    assert antes["older_fingerprints_unchanged"] == ahora["older_fingerprints_unchanged"]
+    assert all(ahora[key] is True for key in ("live_grant_is_a_lineage_rebind_only", "norepinephrine_not_granted"))
+    assert all(antes[key] is True for key in ("live_grant_is_a_lineage_rebind_only", "norepinephrine_not_granted"))
+    assert {name: by for name, by in antes["superseded"].items()} == {name: by for name, by in ahora["superseded"].items() if name in antes["superseded"]}
     # P3-431 (declared adaptation, FD-TITRATE-01): the mapping grew after this checkpoint -- it reads a rate change and a stop -- so the checkpoint, which is history and is not edited,
     # says what the mapping WAS (only the first start), and the tree says what it IS. What still must agree is everything the later package did not touch.
     then, now = checkpoint["facts"]["mapping"], json.loads(json.dumps(found["mapping"]))
@@ -257,10 +270,16 @@ def test_what_the_checkpoint_says_of_the_tree_is_what_the_tree_says(checkpoint):
     for key in ("revision", "status", "refused_on_an_amendment_2_witness", "profile_field", "witnesses", "chosen_witness", "registered_adapters_declaring_it"):
         assert then[key] == now[key], key
     assert then["mapped"]["kind"] == now["mapped"]["kind"] and then["mapped"]["units"] == now["mapped"]["units"] and then["mapped"]["contributor"] == now["mapped"]["contributor_of_a_single_carried_order"]
-    core = checkpoint["facts"]["core"]
-    assert core == json.loads(json.dumps(found["core"]))
-    assert core["off_by_default"] is True and core["registered_as_the_last_lineage_member"] is True
-    assert all(value is True for item in core["predecessors_rebuilt_from_the_live_tree"].values() for key, value in item.items() if key != "touched")
+    # PHASE2_AMENDMENT_4 (declared adaptation, FD-A4-01 and FD-A4-06): the lineage gained a fourth member after this checkpoint. The checkpoint is history and is not edited, so it
+    # names the stage that was live THEN and the three predecessors there were; the tree names the stage that is live NOW and its four. What a new stage cannot change, and what is
+    # checked here, is that EVERY predecessor still rebuilds from the live tree, that the live stage is the last registered member, and that the common path stays off by default.
+    core, ahora = checkpoint["facts"]["core"], json.loads(json.dumps(found["core"]))
+    assert core["amendment"] == "PHASE2_AMENDMENT_3" and ahora["amendment"] != core["amendment"] and ahora["registered_as_the_last_lineage_member"] is True
+    assert set(core["predecessors_rebuilt_from_the_live_tree"]) < set(ahora["predecessors_rebuilt_from_the_live_tree"]), "a stage is added, none is dropped"
+    for state in (core, ahora):
+        assert state["off_by_default"] is True and state["registered_as_the_last_lineage_member"] is True
+        assert all(value is True for item in state["predecessors_rebuilt_from_the_live_tree"].values() for key, value in item.items() if key != "touched")
+    assert {name: digest for name, digest in core["predecessor_digests"].items()} == ahora["predecessor_digests"], "no predecessor's digest moved"
 
 
 def test_the_verdict_is_the_one_the_facts_and_the_typed_evidence_allow(checkpoint):

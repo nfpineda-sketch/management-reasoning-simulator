@@ -21,7 +21,7 @@ import runtime_shadow_store as store
 import shadow_resolution_record as previous
 import terminal_amendment_record as rec
 # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): the design package reads the first amendment's tree through the stage that knows the WHOLE chain of declared reversals (the live one).
-from clinical_core import amendment_3 as a2
+from clinical_core import amendment_4 as newest
 from clinical_core import calibration, collapse, derived as dv, encephalopathy, opioid_migration as om
 from test_shadow_observability import GI, NALOXONE, OPIOID, _latest, _play, traces  # noqa: F401
 
@@ -33,7 +33,7 @@ def _source(name):
     """P3-173: este paquete es de DISENO (el nucleo era la Enmienda 1 y no cambio en aquel ciclo). El nucleo vivo es hoy
     su sucesor certificado, que declara sus inserciones: lo que el diseno describe se lee en el arbol de la Enmienda 1,
     reconstruido por esa reversion declarada y probada."""
-    return a2.a1_text(f"clinical_core/{name}")
+    return newest.a1_text(f"clinical_core/{name}")
 
 
 # -- A2-001: linaje -----------------------------------------------------------------------------------------------------
@@ -45,7 +45,7 @@ def test_a2_001_the_lineage_is_the_certified_one_and_the_core_did_not_change():
     parent = rs.CORE_LINEAGE[1]
     assert parent.version_id == lineage["parent"]["name"] == lineage["active_core_on_the_phase3_branch"]
     assert parent.digest == lineage["parent"]["digest"]
-    assert a2.amendment_1_verifies()["digest_recomputes"] is True
+    assert newest.amendment_1_verifies()["digest_recomputes"] is True
     active = rs.active_core()
     assert active["core_version"] == rs.CORE_LINEAGE[-1].version_id and active["core_digest"] == rs.CORE_LINEAGE[-1].digest
     assert rs.core_is_or_descends_from(active["core_version"], ("PHASE2_AMENDMENT_2",))
@@ -258,8 +258,8 @@ def test_a2_007_no_threshold_is_identifiable_and_none_was_invented():
     assert found["development_regions"] == () and len(found["faculty_questions"]) == 6
     assert all(question.count("?") >= 1 for question in found["faculty_questions"])
     # el nucleo de ENTONCES es byte a byte el certificado (la Enmienda 1, reconstruida desde el arbol vivo)
-    assert a2.amended_core_digest_now() == rs.CORE_LINEAGE[-1].digest
-    assert a2.amendment_1_verifies()["digest_recomputes"] and rs.CORE_LINEAGE[1].digest == rec.LINEAGE["parent"]["digest"]
+    assert newest.amended_core_digest_now() == rs.CORE_LINEAGE[-1].digest
+    assert newest.amendment_1_verifies()["digest_recomputes"] and rs.CORE_LINEAGE[1].digest == rec.LINEAGE["parent"]["digest"]
     # y la capa de sombra no trae ningun umbral clinico nuevo para la frontera
     for name in ("TERMINAL", "PREDICATE", "CONSCIOUSNESS", "ARREST", "APNOEA"):
         for attribute in dir(fam):

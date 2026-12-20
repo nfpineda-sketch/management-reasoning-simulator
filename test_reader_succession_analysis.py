@@ -71,7 +71,7 @@ def behavior() -> list:
 
 def freeze_state() -> dict:
     """The calibration freeze before (the reader of the closure) and after (the successor), and the five closure freeze digests, recomputed."""
-    from clinical_core import amendment_3 as a3, calibration, closure_guard as cg, decision_pack, lactate_slice, tone_domain
+    from clinical_core import amendment_4 as newest, calibration, closure_guard as cg, decision_pack, lactate_slice, tone_domain
     from clinical_core import amendment_1 as a1, blood_anchors as ba, blood_probes as bp
     with rsu.target_safety_reader_view():
         components_now, digest_now = calibration.digest_components(), calibration.frozen_digest()
@@ -80,7 +80,7 @@ def freeze_state() -> dict:
         components_before, digest_before = calibration.digest_components(), calibration.frozen_digest()
         generated_before = {"decision_pack": decision_pack.pack_digest(), "lactate_slice": lactate_slice.slice_digest(), "blood_anchors": ba.anchors_digest(), "blood_probes": bp.probes_digest()}
     recorded = json.loads(a1.CLOSURE_RECORD.read_text(encoding="utf-8"))["freeze_digests"]
-    with a3.closure_view():
+    with newest.closure_view():
         with rsu.historical_reader_view():
             closure_recomputed = {"calibration": calibration.frozen_digest(), "closure_guard_P2X1A": cg.freeze_digest(), "tone_domain_on_the_live_tree": tone_domain.freeze_digest(),
                                   "lactate_slice": lactate_slice.slice_digest(), "decision_pack": decision_pack.pack_digest()}
@@ -93,13 +93,13 @@ def freeze_state() -> dict:
 
 
 def generating_code() -> dict:
-    from clinical_core import amendment_3 as a3
-    return {"clinical_core": a3.amended_core_digest_now(), "test_reader_succession_analysis.py": _sha(Path(__file__).resolve()), "reader_succession.py": _sha(ROOT / "reader_succession.py"),
+    from clinical_core import amendment_4 as newest
+    return {"clinical_core": newest.amended_core_digest_now(), "test_reader_succession_analysis.py": _sha(Path(__file__).resolve()), "reader_succession.py": _sha(ROOT / "reader_succession.py"),
             "family_parser.py": _sha(ROOT / "family_parser.py")}
 
 
 def build() -> dict:
-    from clinical_core import amendment_3 as a3
+    from clinical_core import amendment_4 as newest
     freeze = freeze_state()
     if not freeze["closure_freeze_digests"]["equal"]:
         raise ValueError("a closure freeze digest does not recompute under the historical reader")
@@ -121,7 +121,7 @@ def build() -> dict:
             "what_did_not_change": list(CONFIRMED_NOT_CHANGED),
             "defense_in_depth": "order_pipeline.incomplete_explicit_rate stays: it holds a structured infusion that carries a rate with no units or an adjustment with no rate, whatever produced it; for nitroglycerin only the adjustment "
                                 "with no rate (its unit is in the field name)",
-            "core_digest": a3.amended_core_digest_now(), "authority": {"common_core_runtime_authority": False, "expanded": False},
+            "core_digest": newest.amendment_3_digest_now(), "authority": {"common_core_runtime_authority": False, "expanded": False},
             "executable_change": True, "executable_files_changed": ["family_parser.py", "order_pipeline.py", "order_ledger.py", "pending_family_orders.py", "app.py", "language.py", "reader_succession.py"], "physiology_change": False, "tone_recalibrated": False,
             "is_not": ["a clinical validation", "an approval of any medication order", "a recovery semantic for a malformed order", "a change of the shadow boundary"]}
     body["provenance"] = hr.provenance(record_id=RECORD_ID, generating_code=generating_code(), generated_on=GENERATED_ON, source_data={"hunks": [list(pair) for pair in rsu.REVERSAL], "freeze": freeze,

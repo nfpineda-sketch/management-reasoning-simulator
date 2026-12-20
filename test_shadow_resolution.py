@@ -502,8 +502,8 @@ def test_p3r_160a_the_audit_table_is_what_the_code_holds():
     # P3-173: la auditoria describe derived.py como lo dejo la Enmienda 1 (la Enmienda 2 declara su insercion sobre la
     # escalera directa); se lee ese arbol por la reversion declarada y probada, no el texto vivo.
     # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): the same tree, read through the stage that knows the whole chain.
-    from clinical_core import amendment_3 as a3
-    derived = a3.a1_text("clinical_core/derived.py")
+    from clinical_core import amendment_4 as newest
+    derived = newest.a1_text("clinical_core/derived.py")
     assert "APNOEA_BOUNDARY_UNRESOLVED" in derived
     assert "max(anchors.consciousness_level, _level(sbp, profile.pressure_levels), _level(spo2, " in derived
     for name in ("runtime_shadow.py", "runtime_shadow_store.py", "runtime_shadow_observer.py", "app.py",

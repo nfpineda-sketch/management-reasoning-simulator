@@ -361,7 +361,7 @@ def test_m6_nothing_else_moved_no_registered_adapter_no_authority_no_constant_an
     assert newest.amendment_3_digest_now() == CORE_DIGEST and rs.COMMON_CORE_RUNTIME_AUTHORITY is False
     assert vs.witness("CENTER_REFERENCE") == CENTER and vs.WITNESSES["LOW"]["tone_gain"] == 0.3 and vs.WITNESSES["HIGH"]["tone_gain"] == 0.9
     assert ts.ORDER_KIND not in ra.SUPPORTED_ACTIONS and "norepinephrine" in grants.LIVE_GRANT["not_granted"] and "titration" not in " ".join(ra.SUPPORTED_ACTIONS)
-    assert grants.LIVE_GRANT["grant_id"] == "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V3"
+    assert dict(grants.LIVE_GRANT)["grant_id"] == grants.LIVE_GRANT_ID and dict(grants.LIVE_GRANT)["pressure_snapshot"] == dict(grants.GRANT_V3)["pressure_snapshot"]
     for family, adapter in fam.ADAPTERS.items():
         assert adapter.tone_support_witness is None and ts.ORDER_KIND not in adapter.maps, family
         built, gaps = adapter.interventions([_event(5, "a"), _event(9, "b", "adjust", 20.0)], None)

@@ -30,6 +30,39 @@ STORED = json.loads(fgr.SET_PATH.read_text(encoding="utf-8"))
 ITEMS = LOADED["items"]
 AUDITS = {entry["scenario_id"]: entry for entry in STORED["audit"]["scenarios"]}
 
+#: The generating code's fingerprints WHEN THE SET WAS GENERATED (published at 1ee0fde). Its code fingerprint is the one the
+#: record names, which the test below checks: this pin is verifiable, not asserted. What changed afterwards, and why: the
+#: common core (the fourth amendment, PHASE2_AMENDMENT_4), the three authority and norepinephrine modules that rebound their
+#: grants to it, and this builder, repointed to read the newest stage. No clinical value of the twenty trajectories moved.
+GENERATING_CODE_AT_GENERATION = {
+    "clinical_core": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+    "development_management_trace.py": "287943dd8d13d3c7341ad0d05b21dbb0a2b6da16166622bcf841f2ce659ef5c9",
+    "development_trajectory.py": "8105976005be5a7db04a69d3db3664e3bca1ab31da79e76c3d74be431963f5a1",
+    "excluded_review_modules": ["faculty_gi_review.py", "faculty_gi_review_ui.py", "faculty_management_review.py",
+                               "faculty_management_review_ui.py"],
+    "family_engine.py": "60b24ec7191845daa26b20c4a163af0bec39a42f9d6ce98eacb57f2170404ed1",
+    "family_parser.py": "39308bfd456f3b8443d9050bf9917ed3d7c47cd2a0086484dae113417b50d1c5",
+    "pilot_acceptance.py": "e682d0906c916c4b928e5448a62b70c6efe943203f8756beceaf1b1e76a04ae8",
+    "runtime_authority.py": "b83964f9f4a823f18efb440a6b21541d9f9f7633d8852ff350e0f4fca46daa5d",
+    "runtime_ne_authority.py": "8d131b6909064b0493fd4dcf3e6597fdbb5c752d86e8b0b1afbdfe6ea8592b41",
+    "runtime_ne_grant.py": "4d07aad8dec9cc40c072a2afebc246c582a362a646d9f491993adb0d9809a181",
+    "runtime_pressure_snapshot.py": "ed1e2801275a162a54bd480b48c9827c2fb7d537193dffea36f209afcb0a1a0f",
+    "runtime_shadow.py": "83b8a0fe191f9bec04472b3563645ba46693ab5805ee18bbd65e80ceb72d6f80",
+    "runtime_shadow_families.py": "62e02c80c96ea1ad5f06d737df9d65b58670db699f57b4c149f1edafffafd8d0",
+    "runtime_tone_snapshot.py": "346fa925464d45a7d3831c9e5abf808e86fedf1c53e22614e99078314de812e3",
+    "test_gi_management_trace_paths.py": "98f6a9a839e29d6f8c3ee4de530613552ae91e400f01c9d98d3dc3fdfd047780",
+    "test_gi_stage3b_set.py": "c28c003bf81aef3445ec759d4a22bc88746f9fc178033f0e4c1e088cff9a35d8",
+}
+#: The two per-scenario digests that bind the authority LAYER (the artifact's seal names the layer digest, and the trace
+#: carries the artifact digest): they move with any layer source and carry no clinical value.
+LAYER_BOUND_DIGESTS = frozenset({"artifact_digest", "trace_digest"})
+
+
+def _without_layer_bound_digests(audit: dict) -> dict:
+    """The audit without the two digests that bind the layer, which is everything of it that a clinical reader reads."""
+    return {**audit, "scenarios": [{key: value for key, value in entry.items() if key not in LAYER_BOUND_DIGESTS}
+                                   for entry in audit["scenarios"]]}
+
 
 def _minutes(variable: str, values: list, *, start: int = 1, step: int = 1) -> list:
     """A trajectory's minutes in the shape ``core_series`` builds, with ONE variable set by hand: the smallest input an
@@ -59,12 +92,20 @@ def test_a1_the_stored_set_is_the_pinned_one_and_holds_both_cases_on_the_ten_rev
 
 
 def test_a2_the_stored_set_is_what_the_live_code_regenerates():
-    """A generated record is immutable (FD-RECORD-01): under the same generating code the regeneration is the stored
-    content, field by field, and the record names the code it was made with."""
-    assert hr.same_generating_code(STORED, builder.generating_code()), "the stored set names the generating code it was made with"
+    """A generated record is immutable (FD-RECORD-01): the record names the code it was made with, that code regenerates
+    the twenty trajectories UNCHANGED under the live core, and under the SAME generating code the regeneration is the
+    stored content field by field. The fourth amendment moved the core digest and three authority modules; what it did
+    NOT move is any clinical value of any trajectory, which is what this holds."""
+    assert hr.code_fingerprint(GENERATING_CODE_AT_GENERATION) == (STORED["provenance"] or {})["generating_code_fingerprint"], \
+        "the pin above is the generating code the record names"
+    assert hr.same_generating_code(STORED, GENERATING_CODE_AT_GENERATION), "the stored set names the generating code it was made with"
     again = json.loads(json.dumps(builder.reproduce(), default=str))
-    assert {key: value for key, value in STORED.items() if key != "record_digest"} == {key: value for key, value in again.items() if key != "record_digest"}
-    assert again["record_digest"] == STORED["record_digest"]
+    assert again["items"] == STORED["items"], "the twenty trajectories regenerate identically: no clinical value moved"
+    assert _without_layer_bound_digests(again["audit"]) == _without_layer_bound_digests(STORED["audit"]), \
+        "the audit regenerates identically but for the two digests that bind the layer"
+    if hr.same_generating_code(STORED, builder.generating_code()):
+        assert {key: value for key, value in STORED.items() if key != "record_digest"} == {key: value for key, value in again.items() if key != "record_digest"}
+        assert again["record_digest"] == STORED["record_digest"]
 
 
 def test_a3_the_record_is_indexed_and_its_bytes_are_the_pinned_ones():

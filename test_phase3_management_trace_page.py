@@ -10,6 +10,7 @@ import pytest
 
 import development_management_trace as mt
 import runtime_authority as ra
+import runtime_ne_grant as ng
 import runtime_pressure_snapshot as ps
 import runtime_tone_snapshot as tn
 import test_gi_management_trace_paths as tp
@@ -94,7 +95,7 @@ def test_m1_the_trace_extracted_from_the_page_keeps_the_resident_s_reasoning_exa
 def test_m2_every_pressure_of_the_page_trace_is_a_committed_live_authority_minute_under_the_norepinephrine_grant(page_run):
     turns = [mt.turn_from_page_event(event) for event in page_run["events"]]
     trace = mt.extract(turns, page_run["artifact"], {"sbp": 88, "dbp": 54, "map": 65})
-    assert trace["authority"]["grant_id"] == "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1" and trace["authority"]["tone_snapshot_id"] == tn.SNAPSHOT_ID
+    assert trace["authority"]["grant_id"] == ng.LIVE_GRANT_ID and trace["authority"]["tone_snapshot_id"] == tn.SNAPSHOT_ID
     committed = mt.authority_points(page_run["artifact"])
     for point in mt.trajectory(trace)[1:]:
         assert committed[point["minute"]]["pressure"] == {key: point[key] for key in ("sbp", "dbp", "map")}

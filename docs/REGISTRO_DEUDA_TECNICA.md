@@ -1349,3 +1349,24 @@ Decisiones: `FD-E4-23` a `FD-E4-31` (las aprobaciones de D0 a D7), `FD-A4-01` a 
    implementación independiente. Mientras los dos existan, hay dos formas de contar y conviene que digan lo mismo.
 8. **La base de tiempos nace de una sola máquina.** `tiempos.json` guarda el máximo medido en este contenedor
    (4 núcleos). En otra máquina el reparto será peor hasta que se vuelva a medir allí.
+
+## TD-185 · El repunte de etapa es manual y crece con cada enmienda
+
+**Qué pasa.** Cada guardia de un paquete cerrado de `clinical_core/` pide la vista del cierre a *la etapa más nueva*:
+hoy `amendment_4.chain(patch)`. El nombre de la etapa está escrito en el archivo de prueba. Abrir una enmienda nueva
+obliga, por tanto, a repuntar a mano todos los archivos que nombraban la anterior —en este ciclo, **24 archivos de
+guardia más 7 de concesión**— y cada uno que se olvida falla con un mensaje que parece un defecto de reconstrucción y
+no lo es.
+
+**Por qué no se resolvió aquí.** La indirección obvia (un `clinical_core.newest` que reexporte la etapa viva) no se
+puede introducir sin que los archivos de los ancestros la nombren, y esos archivos están **sellados**: su digesto
+recomputado los cubre y de ellos depende la reconstrucción del cierre. Cambiarlos para ahorrar trabajo futuro rompería
+la garantía que el trabajo futuro existe para proteger.
+
+**Qué costaría cerrarla.** Un módulo nuevo en la capa de la Fase 3 —fuera de `clinical_core/`— que los archivos de
+prueba importen en lugar de nombrar la etapa, más una prueba que falle si algún guardia vuelve a nombrar una etapa
+por su nombre. No cambia ninguna fisiología ni ningún digesto. Es trabajo de infraestructura de pruebas, y no está
+autorizado dentro de este ciclo.
+
+**Consecuencia mientras siga abierta.** La certificación de cada enmienda incluye un ciclo de repunte mecánico cuyo
+tamaño crece con el número de guardias. No afecta a la fisiología, a la autoridad ni a ningún registro sellado.
