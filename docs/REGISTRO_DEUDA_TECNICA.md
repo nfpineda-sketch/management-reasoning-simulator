@@ -1448,3 +1448,20 @@ validado clínicamente; nada está cableado a una pantalla.
 12. **Todo corre bajo la vista previa de certificación.** La Enmienda 4 sigue `CANDIDATE`; estos 62 resultados no
     son evidencia de que el linaje real la acepte. Certificarla exige el nivel 3 completo sobre un candidato
     inmutable.
+
+## TD-180 · Un módulo raíz nuevo rompe el conteo del registro sellado del tono (2026-12-20)
+
+`test_phase3_tone_review_records.py::test_c2_…` compara el **número** de módulos de aplicación con el que el
+registro sellado `PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json` guardó en su procedencia (316). Cada módulo
+raíz añadido después de sellarlo tiene que declararse en la tupla `newer` del propio archivo de prueba, con su
+motivo, o la prueba falla.
+
+1. **Falló sin que nadie lo notara.** `curricular_case_draft.py` entró en `f1713df` (ciclo del 2026-12-19) y no se
+   declaró: la prueba quedó roja desde entonces. Está **reproducido en un árbol separado sobre ese commit**, así que
+   es un fallo **previo**, no de la entrada curricular del 2026-12-20. Hoy quedan declarados los dos —el borrador
+   determinista de caso y la puerta de entrada— y la prueba vuelve a pasar.
+2. **El mecanismo invita a repetirlo.** La declaración vive en una tupla dentro del archivo de prueba, con los
+   motivos apilados en comentarios al final de líneas muy largas. Cada módulo raíz nuevo volverá a romperlo, y nada
+   avisa al añadirlo salvo correr esa prueba. Dos salidas posibles, ninguna tomada: que el nivel 2 de la verificación
+   escalonada incluya siempre esta prueba —que es lo barato—, o que la lista de adaptaciones declaradas viva en el
+   registro histórico y no en la prueba. **Decisión pendiente.**
