@@ -311,15 +311,64 @@ def a1_text(relative: str) -> str:
         patcher.restore()
 
 
+def amendment_2_verifies() -> dict:
+    """The SECOND amendment's own verdict, recomputed THROUGH this stage. Composed, never copied."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.amendment_2_verifies()
+    finally:
+        patcher.restore()
+
+
+def amendment_1_verifies() -> dict:
+    """The FIRST amendment's own verdict, recomputed through this stage and the third."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.amendment_1_verifies()
+    finally:
+        patcher.restore()
+
+
+def closure_sources_of(sources: dict) -> dict:
+    """The closure's source map rebuilt from the LIVE hashes, through this stage and every reversal below it."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.closure_sources_of(sources)
+    finally:
+        patcher.restore()
+
+
 def amendment_3_verifies() -> dict:
     return {"digest_recomputes": amendment_3_digest_now() == AMENDMENT_3_DIGEST,
             "reversal_proven": all(proofs().values())}
 
 
+def _earlier_repr(self) -> str:
+    """The anchors' ``repr`` as every earlier tree's dataclass generated it: the same text, without this stage's field.
+
+    Why this is not optional, and why hiding the field from ``__dataclass_fields__`` is not enough. A dataclass's
+    generated ``__repr__`` is a FUNCTION BUILT AT CLASS CREATION from the fields it had then: it does not consult
+    ``__dataclass_fields__`` at call time, so patching that mapping hides the field from ``fields()`` and leaves the
+    repr naming it. And a closed probe (P2X-1's X12) hashes the courses with ``default=str``, so the representation is
+    part of what the closure froze -- which is exactly what PHASE2_AMENDMENT_1 said when it installed the same thing
+    for ``CoreProfile``. Without this, the nine reference course digests move under a stage whose physiology is inert,
+    and the closure's own record stops reproducing on its tree.
+    """
+    shown = ", ".join(f"{name}={getattr(self, name)!r}" for name, field in _ANCHOR_FIELDS.items()
+                      if name != NEW_ANCHOR_FIELD and field.repr)
+    return f"{type(self).__qualname__}({shown})"
+
+
 def _hide_the_anchor_field(patch) -> None:
-    """The anchors as every earlier tree had them: without this stage's individual patient characteristic."""
+    """The anchors as every earlier tree had them: without this stage's individual patient characteristic, in the
+    field list AND in the representation (see ``_earlier_repr``: the two are separate, and a frozen digest reads the
+    second)."""
     patch.setattr(_state.Anchors, "__dataclass_fields__",
                   {k: v for k, v in _ANCHOR_FIELDS.items() if k != NEW_ANCHOR_FIELD})
+    patch.setattr(_state.Anchors, "__repr__", _earlier_repr)
 
 
 def _widen_a3_view(patch) -> None:
@@ -517,3 +566,4 @@ def statement() -> dict:
             "reversal_proved": proofs(), "tuples_added": {k: list(v) for k, v in TUPLES_ADDED.items()},
             "executable_additions": list(EXECUTABLE_ADDITIONS),
             "calibrated": False, "approved": False}
+

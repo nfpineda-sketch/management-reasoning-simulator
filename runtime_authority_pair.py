@@ -83,7 +83,7 @@ SECOND_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_4"
 #: linaje (`amendment_4` ganó los accesores de texto compuestos hacia abajo). `PHASE2_AMENDMENT_4` sigue siendo
 #: el mismo miembro y sigue sin certificar, así que su digesto se re-liga en el sitio: lo que no se edita nunca
 #: son los cuerpos de las concesiones, que por eso reciben una versión nueva. La regla de arriba no cambia.
-SECOND_REBOUND_CORE_DIGEST = "16ce73a3fcdbf7a32ad4f0ab8aa9ecb2174f0c496f9b241df8459199091c3b70"
+SECOND_REBOUND_CORE_DIGEST = "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0"
 PRESSURE_POINT = "gi_pressure_committed"
 #: P3-380: the digest of the ONE core profile the ten values of version 1 build on the ratified joint pressure point (its preload scale and arrival position): what a run under the
 #: promoted snapshot must be carrying. The consciousness values are version 1's, unchanged (FD-PROMOTE-03: no consciousness change).

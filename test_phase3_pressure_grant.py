@@ -65,9 +65,16 @@ def test_g1_the_grant_has_the_declared_identity_and_the_pinned_fingerprint():
     # stage module's reconstruction hole was fixed in its own file, which moved the candidate's digest, and a grant is never
     # edited. Versions 1 to 4 stay registered, unchanged, byte for byte. What this still protects is the same: an exact
     # tuple and a pinned fingerprint, so a body that drifts without a new version fails here.
-    assert grants.REGISTERED_GRANTS == (grant, grants.GRANT_V2, grants.GRANT_V3, grants.GRANT_V4, grants.GRANT_V5) \
-        and grants.GRANT_FINGERPRINT == PINNED_FINGERPRINT, "exactly the five registered grants"
-    assert grants.LIVE_GRANT is grants.GRANT_V5 and grants.LIVE_GRANT_FINGERPRINT == grants.GRANT_FINGERPRINT_V5
+    # FD-A4-12 (declared adaptation): a SIXTH version, the re-ligation of the fifth onto the candidate repaired a
+    # second time. Written as the chain of versions this module declares, so a further re-ligation extends the chain
+    # instead of rewriting this line; what it protects is unchanged -- an exact tuple, in order, with pinned
+    # fingerprints, and the live one being the newest and nothing else.
+    chain = (grant, grants.GRANT_V2, grants.GRANT_V3, grants.GRANT_V4, grants.GRANT_V5, grants.GRANT_V6)
+    assert grants.REGISTERED_GRANTS == chain and grants.GRANT_FINGERPRINT == PINNED_FINGERPRINT, \
+        "exactly the six registered grants, in order"
+    assert grants.LIVE_GRANT is chain[-1] and grants.LIVE_GRANT_ID == chain[-1]["grant_id"]
+    assert grants.LIVE_GRANT_FINGERPRINT == chain[-1]["fingerprint"]
+    assert [item["grant_version"] for item in chain] == list(range(1, len(chain) + 1))
     assert grant["issued_by_role"] == "faculty" and "FD-P3-203" in grant["decision_reference"] and grant["issued_on"] == "2026-11-12"
     assert _problems(grant) == []
 
@@ -282,7 +289,9 @@ def test_g13_only_the_grant_module_and_the_gate_name_the_registry_and_the_page_d
                  # constants computed inside the grant module, so the rule this test protects is untouched: the review
                  # modules still read only read-only constants, and the gate is still the only module that decides.
                  "GRANT_V5", "GRANT_FINGERPRINT_V5", "GRANT_ID_V5", "GRANT_VERSION_V5",
-                 "LIVE_GRANT", "LIVE_GRANT_FINGERPRINT", "SUPERSEDED_ON_THE_LIVE_POINT"}
+                 "LIVE_GRANT", "LIVE_GRANT_FINGERPRINT", "SUPERSEDED_ON_THE_LIVE_POINT",
+                 # FD-A4-12: los gemelos de la versión 6.
+                 "GRANT_V6", "GRANT_FINGERPRINT_V6", "GRANT_ID_V6", "GRANT_VERSION_V6"}
     for name in ("runtime_faculty_review.py", "runtime_faculty_bundle.py"):
         tree = ast.parse((ROOT / name).read_text(encoding="utf-8"))
         used = {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "grants"}

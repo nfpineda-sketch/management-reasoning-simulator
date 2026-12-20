@@ -89,7 +89,7 @@ def from_session(store: Any) -> dict:
 #: that is issued and not added here fails loudly instead of resolving to an older one.
 _GRANT_CONSTANTS = {grants.GRANT_ID: grants.GRANT, grants.GRANT_ID_V2: grants.GRANT_V2,
                     grants.GRANT_ID_V3: grants.GRANT_V3, grants.GRANT_ID_V4: grants.GRANT_V4,
-                    grants.GRANT_ID_V5: grants.GRANT_V5}
+                    grants.GRANT_ID_V5: grants.GRANT_V5, grants.GRANT_ID_V6: grants.GRANT_V6}
 
 
 def _core_lineage(grant: Mapping) -> dict:

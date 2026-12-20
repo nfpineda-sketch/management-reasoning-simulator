@@ -289,6 +289,49 @@ _BODY_V5 = {
 GRANT_FINGERPRINT_V5 = "4155981ea35636cf1f1df388c1c0ff4cbebd2045ae14a30b2bbd1ce2682eb5f0"
 GRANT_V5: Mapping[str, Any] = _freeze({**_BODY_V5, "fingerprint": fingerprint_of(_BODY_V5)})
 
+# -- version 6 (PHASE2_AMENDMENT_4, candidate repaired a second time): the lineage re-ligation of version 5 ------
+# WHY THERE IS A SIXTH. The certification found a SECOND hole in the same stage module, of the same family as the
+# first: the stage hid its new anchor from ``fields()`` but not from the dataclass's generated ``__repr__`` -- which is
+# built at class creation and never consults ``__dataclass_fields__`` again -- and a closed probe (P2X-1's X12) hashes
+# the reference courses with ``default=str``. So nine course digests moved under a stage whose physiology is inert, and
+# the Phase-2 closure's own record stopped reproducing on its tree. PHASE2_AMENDMENT_1 had said exactly this when it
+# installed the same thing for ``CoreProfile``; this stage had to do it for ``Anchors``. Repairing it, again inside the
+# stage's own file, moved the candidate's digest again, and a grant is NEVER edited.
+# AND WHAT WAS TRIED AND REVERTED, because it belongs in the record. Sweeping for the first hole's siblings found
+# about twenty more direct callers of an ancestor's accessors, in files the two partial certification runs never
+# reached. Installing the composition PERMANENTLY in this stage -- making the third amendment read through it from
+# import -- would have closed the whole class in one line. Measured, it did the opposite: one failure became about
+# thirty-five, because a stage that always reads through its successor is not the stage that several guards and
+# mutation audits are written against. It was reverted, and the class is closed the way the repository's convention
+# already says: each reader asks THE NEWEST STAGE, one call site at a time, and the certification is what finds the
+# ones that were not told. What this stage keeps from the attempt are the composed accessors, which are additive.
+# WHAT IT GRANTS. Nothing new. Same snapshot, same two cases, same pressure-only domain, same window and policies: a
+# LINEAGE REBIND and nothing else. With it, the nine course digests reproduce exactly and every ancestor's verdict,
+# digest and source map recomputes for a direct caller.
+GRANT_ID_V6 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V6"
+GRANT_VERSION_V6 = 6
+CORE_VERSION_V6 = "PHASE2_AMENDMENT_4"
+CORE_DIGEST_V6 = "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0"
+_BODY_V6 = {
+    **{key: value for key, value in _BODY_V5.items() if key not in ("grant_id", "grant_version", "core_lineage", "lineage_rebind", "decision_reference", "issued_on")},
+    "grant_id": GRANT_ID_V6, "grant_version": GRANT_VERSION_V6,
+    "core_lineage": {"version_id": CORE_VERSION_V6, "digest": CORE_DIGEST_V6},
+    "lineage_rebind": {"kind": "LINEAGE_REBIND_ONLY", "supersedes_grant_id": GRANT_ID_V5,
+                       "from_core": {"version_id": CORE_VERSION_V5, "digest": CORE_DIGEST_V5}, "to_core": {"version_id": CORE_VERSION_V6, "digest": CORE_DIGEST_V6},
+                       "pressure_snapshot_unchanged": True, "scope_unchanged": True, "new_calibration": False, "new_authority": False,
+                       "successor_physiology": "none: the same PHASE2_AMENDMENT_4 physiology, with the stage module's second hiding hole repaired in its own file (the anchors' repr) and the downward accessors completed",
+                       "successor_reader_declared_by_this_authority": False,
+                       "the_live_core_rebuilds_the_earlier_lineage_exactly": True,
+                       "older_grants_remain_readable_and_their_artifacts_replayable": True,
+                       "the_superseded_version_names_a_core_the_live_tree_no_longer_builds": GRANT_ID_V5,
+                       "monitored_limitation": "GI_BLOOD_RESUSCITATION_LOW_END_RESPONSE (kept, not fixed)"},
+    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A4-12 (the second repair of the stage's hiding, re-ligated) on FD-A4-05",
+    "issued_on": "2026-12-20",
+}
+#: The pinned fingerprint of the body above (version 6). A grant is never edited: another body is another version.
+GRANT_FINGERPRINT_V6 = "ce11683474635874fbd55453a7c9630164f6b10db83d6c938e711f88e92dfe32"
+GRANT_V6: Mapping[str, Any] = _freeze({**_BODY_V6, "fingerprint": fingerprint_of(_BODY_V6)})
+
 #: What each registered version pins, by id. Read by ``grant_problems``: a grant is judged against ITS OWN version's pins and by no other version's.
 _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     GRANT_ID: MappingProxyType({"version": GRANT_VERSION, "snapshot_id": PRESSURE_SNAPSHOT_ID, "value_digest": PRESSURE_VALUE_DIGEST, "fingerprint": GRANT_FINGERPRINT,
@@ -306,9 +349,12 @@ _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     GRANT_ID_V5: MappingProxyType({"version": GRANT_VERSION_V5, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V5,
                                    "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V5, CORE_DIGEST_V5), "basis": "lineage_rebind",
                                    "rebinds": (GRANT_ID_V4, (CORE_VERSION_V4, CORE_DIGEST_V4))}),
+    GRANT_ID_V6: MappingProxyType({"version": GRANT_VERSION_V6, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V6,
+                                   "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V6, CORE_DIGEST_V6), "basis": "lineage_rebind",
+                                   "rebinds": (GRANT_ID_V5, (CORE_VERSION_V5, CORE_DIGEST_V5))}),
 })
 #: The registry: the registered grants, by faculty decision (version 1 of 2026-11-12, version 2 of 2026-11-16, version 3 of 2026-11-17). Read-only (a tuple of frozen mappings).
-REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5)
+REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5, GRANT_V6)
 #: FD-TONE-09 / FD-TONE-11: the versions a later one replaced, and by which. A superseded grant is never deleted and never edited: it stays registered and readable, and what it
 #: authorized still verifies and replays under it. It no longer OPENS anything by ordinary configuration; only an explicit historical reconstruction names it.
 SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
@@ -320,13 +366,15 @@ SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
                                    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A4-03 and FD-E4-24 (the lineage re-ligation: version 4 binds the same scope on PHASE2_AMENDMENT_4)"}),
     GRANT_ID_V4: MappingProxyType({"by": GRANT_ID_V5, "since": "2026-12-20",
                                    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A4-05 (the lineage reconstruction of the candidate was repaired, so version 5 binds the same scope on the repaired candidate)"}),
+    GRANT_ID_V5: MappingProxyType({"by": GRANT_ID_V6, "since": "2026-12-20",
+                                   "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A4-12 (the stage's second hiding hole was repaired, so version 6 binds the same scope on the repaired candidate)"}),
 })
 #: The ONE version an unqualified development session runs under.
-LIVE_GRANT_ID = GRANT_ID_V5
-LIVE_GRANT: Mapping[str, Any] = GRANT_V5
+LIVE_GRANT_ID = GRANT_ID_V6
+LIVE_GRANT: Mapping[str, Any] = GRANT_V6
 #: The pinned fingerprint of the live version, as a constant: a reader outside this module checks the live grant
 #: against it WITHOUT naming a version and without reaching the registry or any decision function of this module.
-LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT_V5
+LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT_V6
 #: The superseded versions that name the SAME pressure point as the live one -- the pure lineage rebinds. A process
 #: declaring the historical reconstruction of one of these is indistinguishable from a live session by its snapshot
 #: alone, so a configuration gate must refuse it BY NAME. It is computed here, once, from this module's own registry,
