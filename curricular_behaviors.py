@@ -75,6 +75,16 @@ BEHAVIOR_LEXICON: tuple = (
       "observed change"), ("observed.changes", "observed.events")),
     (("orders", "action with", "intervention", "treatment given", "action directed at",
       "independent assessment", "corroboration"), ("action.orders",)),
+    # Las seis entradas que cierran los HUECOS DE VOCABULARIO que `curricular_gap_kind` había separado de los de
+    # mecanismo (encargo del 2026-12-20, línea 3). Cada una liga palabras del currículo de Urgencia a un campo del
+    # registro que YA existe: no abren ninguna capacidad nueva, y por eso eran de vocabulario y no de mecanismo.
+    (("leaves unresolved", "what it leaves", "unresolved"), ("reasoning.problem_representation",)),
+    (("alternatives", "consequential alternatives"), ("reasoning.problem_representation",)),
+    (("integrates several", "rather than the pressure alone", "circulatory observations"),
+     ("reasoning.problem_representation",)),
+    (("remaining abnormalities", "could recur"), ("reassessment.resident", "reassessment.timing")),
+    (("immediate response", "resolution of the patient"), ("reassessment.resident", "observed.changes")),
+    (("protects immediate patient needs", "working through uncertainty"), ("priority", "action.orders")),
 )
 
 

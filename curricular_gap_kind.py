@@ -41,7 +41,10 @@ MISSING_CAPABILITIES: Mapping[str, str] = MappingProxyType({
 })
 
 #: Para un hueco de VOCABULARIO: la palabra del currículo y el campo del registro donde esa evidencia podría estar.
-#: Es una **propuesta**, no una entrada del léxico, y cada una dice contra qué se verificaría.
+#: **Las seis se aplicaron al léxico el 2026-12-20** (encargo del mandato de desarrollo continuo, línea 3): esta
+#: tabla queda como el registro de por qué cada una se aplicó y contra qué se verificaría, no como una propuesta
+#: pendiente. Aplicadas, los comportamientos que las llevan dejan de ser huecos, que es lo que se comprueba.
+APPLIED_TO_THE_LEXICON_ON = "2026-12-20"
 VOCABULARY_CANDIDATES: tuple = (
     (("leaves unresolved", "what it leaves", "unresolved"), ("reasoning.problem_representation",),
      "the record already carries the resident's problem representation; the lexicon knows 'unexplained' and not "

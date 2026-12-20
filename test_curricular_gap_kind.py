@@ -22,11 +22,13 @@ def _program():
 
 
 def test_a1_los_dos_huecos_reales_son_la_entrega_de_turno_y_el_contexto_de_casos_recientes():
-    """El resultado material: de los ocho, sólo dos son del simulador. A los otros seis les falta una palabra."""
+    """El resultado material: de los ocho, sólo dos eran del simulador. A los otros seis les faltaba una palabra, y
+    el 2026-12-20 esa palabra se aplicó al léxico, así que ya no son huecos: quedan los dos de mecanismo."""
     said = gk.classify_program(_program())
-    assert said["gaps"] == 8 and said["mechanism"] == 2 and said["vocabulary"] == 6
+    assert said["gaps"] == 2 and said["mechanism"] == 2 and said["vocabulary"] == 0
     mecanismo = [row for row in said["classified"] if row["kind"] == gk.MECHANISM]
     assert sorted(row["matched"] for row in mecanismo) == ["handover", "recent-case"]
+    assert gk.APPLIED_TO_THE_LEXICON_ON == "2026-12-20"
 
 
 def test_a2_un_hueco_de_mecanismo_no_propone_ningun_campo():
@@ -47,8 +49,9 @@ def test_a3_un_hueco_de_vocabulario_nombra_el_campo_del_registro_donde_estaria_l
 def test_b1_el_mecanismo_gana_sobre_el_vocabulario():
     """Un comportamiento que nombra una capacidad ausente se clasifica como mecanismo aunque también traiga
     palabras que el diccionario podría reconocer."""
-    said = gk.classify("Separates the handover interpretation from the underlying alternatives and what it "
-                       "leaves unresolved.")
+    # Tras aplicar el vocabulario, una frase así YA está ligada por el léxico, así que para comprobar la
+    # precedencia se usa una que nombra la capacidad y nada que el registro reconozca.
+    said = gk.classify("Separates the handover from what the monitor showed.")
     assert said["kind"] == gk.MECHANISM and said["matched"] == "handover"
 
 

@@ -56,7 +56,10 @@ def test_e1_emergency_medicine_is_assembled_from_what_this_repository_verified()
         assert entry["training_year"] == curriculum.CHALLENGES[entry["code"]]["year"]
         assert entry["assessment_limitation"] == competency_mapping.ASSESSMENT_LIMITATION
     assert len(program["competencies"]) == len(curriculum.CHALLENGES)
-    assert program["behaviors"] == 33 and program["bound"] == 25 and len(program["mechanism_gaps"]) == 8
+    # 2026-12-20 (adaptación declarada, línea 3 del mandato de desarrollo continuo): los SEIS huecos de vocabulario
+    # se aplicaron al léxico, así que los ligados pasaron de 25 a 31 y los huecos de 8 a 2. Los dos que quedan son
+    # los de MECANISMO —la entrega de turno y el contexto de casos recientes—, que `curricular_capabilities` cubre.
+    assert program["behaviors"] == 33 and program["bound"] == 31 and len(program["mechanism_gaps"]) == 2
 
 
 def test_e2_the_training_levels_are_the_curriculum_s_and_a_level_includes_the_ones_before_it():
@@ -146,7 +149,12 @@ def test_e6_a_case_proposal_is_a_specification_and_stops_before_writing_a_case()
     assert spec["definitive_actions_modelled"] == ["blood", "consult", "ppi"]
     assert spec["the_case_must_declare"]["when_yes"] == list(observation_opportunities._NEEDS["yes"])
     assert spec["the_case_must_declare"]["opportunity"] == list(observation_opportunities.STATES)
-    assert spec["behaviors_to_observe"] and spec["behaviors_that_cannot_be_observed_yet"]
+    # 2026-12-20 (adaptación declarada): tras aplicar los seis huecos de vocabulario, R2-05 ya no tiene ningún
+    # comportamiento inobservable, que es la mejora. Para que la otra mitad de la aserción siga diciendo algo se
+    # comprueba sobre R1-07, cuyo hueco es de MECANISMO y sigue abierto hasta que la capacidad se cablee.
+    assert spec["behaviors_to_observe"] and spec["behaviors_that_cannot_be_observed_yet"] == []
+    con_hueco = cp.propose(program, "R1-07", training_level=1, family="gi_bleed")
+    assert con_hueco["behaviors_that_cannot_be_observed_yet"]
     assert all(set(item["records_in"]) <= cv.STEP_PATHS for item in spec["behaviors_to_observe"])
     assert "NOT PERFORMED HERE" in spec["generation"]
     assert "not a case" in spec["what_this_is_not"]

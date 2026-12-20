@@ -118,15 +118,26 @@ def emergency_medicine() -> dict:
 
 
 def internal_hospital_medicine() -> dict:
-    """The adaptability test. A declaration, and a sample that says what it is on every line."""
+    """El marco CANDIDATO de Interna / Hospital Medicine.
+
+    Desde el 2026-12-20 sus competencias son las de `curricular_internal_medicine`, que las estructura con lo que
+    el simulador aporta y deja explícito el hueco del código y la localización oficiales. Sigue siendo
+    `PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM` —su documento no se pudo obtener— y por tanto **no puede leer
+    la evidencia de ningún encuentro real**. La muestra anterior queda sustituida, no borrada: era una muestra y
+    esto es un marco candidato, que es un paso distinto.
+    """
     document = cp.declare_document(
         organization="(to be supplied by the programme)",
         document="Internal / Hospital Medicine competencies — official document NOT yet obtained",
         version="none", url="(to be supplied)", verified_on="not verified",
         verified_by="nobody: this is the adaptability test, not a source",
         specialty="internal_hospital_medicine", page_convention="(to be supplied)")
-    competencies = [cp.declare_competency(item["code"], item["label"], item["locator"], item["behaviors"])
-                    for item in _SAMPLE_COMPETENCIES]
+    import curricular_internal_medicine as candidate
+    competencies = [cp.declare_competency(
+        row["official_code"] or f"IM-CANDIDATE-{index + 1}", row["our_wording"],
+        row["locator"] or "(to be supplied by whoever verifies the document)",
+        [{"behavior": item["behavior"], "locator": "(to be supplied)"} for item in row["behaviors"]])
+        for index, row in enumerate(candidate.framework()["competencies"])]
     program = cp.build(document, [{**item, "training_year": None} for item in competencies])
     return {**program, "program_id": INTERNAL_HOSPITAL_MEDICINE, "document_state": PROVISIONAL,
             "documents": {}, "training_levels": [], "role": "adaptability_test",

@@ -44,8 +44,8 @@ origen no es el año de formación de la persona**.
 
 ## 3. Las competencias y sus comportamientos observables
 
-Once competencias (los once desafíos del currículo), 33 comportamientos observables, **25 vinculados** a campos del
-registro del encuentro y **8 huecos** (§5). Un nivel incluye los anteriores.
+Once competencias (los once desafíos del currículo), 33 comportamientos observables, **31 vinculados** a campos del
+registro del encuentro y **2 huecos** (§5). Un nivel incluye los anteriores.
 
 | Nivel | Competencia | Comportamientos | Vinculados | Códigos de origen |
 |---|---|---|---|---|
