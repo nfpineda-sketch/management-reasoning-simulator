@@ -50,6 +50,19 @@ CORREO = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 #: Sólo se mira texto: un XML o un log, no un binario.
 SUFIJOS = {".json", ".jsonl", ".log", ".xml", ".txt", ".md", ".yml", ".yaml", ".csv"}
 
+#: En un JUnit XML, ``name`` y ``classname`` son los IDENTIFICADORES de las pruebas: el nombre de una prueba
+#: parametrizada lleva su parámetro dentro (``test_x[token=private]``, ``[password@example.org]``), que es código
+#: fuente ya público del repositorio y no una credencial que se escape. Se vacían ANTES de mirar, conservando la
+#: longitud para que el número de línea siga siendo el del archivo. Todo lo demás del XML —y en particular el texto
+#: de un fallo, que sí puede traer valores— se mira igual. Medido: la certificación de un fragmento falló por
+#: ``token=private`` en el nombre de una prueba de `test_faculty_portal.py`, con cero credenciales reales.
+IDENTIFICADOR_XML = re.compile(r'(?<=\b)(name|classname)="([^"]*)"')
+
+
+def _sin_identificadores(texto: str) -> str:
+    """El XML con los nombres de prueba en blanco y la misma longitud, para no mover los números de línea."""
+    return IDENTIFICADOR_XML.sub(lambda m: f'{m.group(1)}="{" " * len(m.group(2))}"', texto)
+
 
 def revisar(raiz: Path) -> list:
     hallazgos = []
@@ -61,6 +74,8 @@ def revisar(raiz: Path) -> list:
         except OSError as error:
             hallazgos.append((str(ruta), "no se pudo leer", str(error)))
             continue
+        if ruta.suffix.lower() == ".xml":
+            texto = _sin_identificadores(texto)
         for nombre, patron in PATRONES:
             for encontrado in patron.finditer(texto):
                 linea = texto.count("\n", 0, encontrado.start()) + 1

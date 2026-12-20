@@ -374,3 +374,26 @@ def test_f7_terminar_y_pasar_son_cosas_distintas(repo, tmp_path):
     assert informe["cifras"]["fallas"] == 1 and informe["ok"] is False
     assert informe["archivos_sin_terminar"] == [], "un archivo con fallas TERMINÓ"
     assert informe["rotas"] == ["test_uno.py::test_a"]
+
+
+def test_g7_el_nombre_de_una_prueba_parametrizada_en_el_junit_xml_no_es_un_hallazgo(tmp_path):
+    """Lo que hizo fallar un fragmento de la certificación externa: `test_faculty_portal.py` tiene una prueba
+    parametrizada cuyo nombre lleva `token=private` dentro, y el JUnit XML lo escribe en `name`. Es código fuente
+    ya público del repositorio, no una credencial que se escape a un artefacto."""
+    (tmp_path / "x.xml").write_text(
+        '<testsuite>\n<testcase classname="test_faculty_portal" name="test_x[token=private]"/>\n'
+        '<testcase classname="test_batch" name="test_y[password@example.org]"/>\n</testsuite>', encoding="utf-8")
+    assert RV.revisar(tmp_path) == []
+
+
+def test_g8_un_valor_real_dentro_del_mismo_xml_si_es_un_hallazgo_y_con_su_linea(tmp_path):
+    """Y la contrapartida, que es lo que protege: vaciar los nombres de prueba no ciega el resto del XML. El texto
+    de un fallo puede traer valores de verdad, se sigue mirando entero, y la línea sigue siendo la del archivo."""
+    (tmp_path / "x.xml").write_text(
+        '<testsuite>\n<testcase classname="c" name="test_x[token=private]"/>\n'
+        '<testcase classname="c" name="test_y"><failure>password=supersecreto123</failure></testcase>\n'
+        '</testsuite>', encoding="utf-8")
+    hallazgos = RV.revisar(tmp_path)
+    assert len(hallazgos) == 1
+    donde, que, _ = hallazgos[0]
+    assert donde.endswith("x.xml:3") and que == "asignación de secreto con valor"
