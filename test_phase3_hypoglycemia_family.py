@@ -211,3 +211,31 @@ def test_d5_la_familia_trae_sus_dos_escritores_porque_el_nucleo_no_escribe_la_gl
     assert escriben == [], f"si algún día uno la escribe, esta prueba lo dice: {escriben}"
     assert len(hg.statement()["brings_its_own"]) == 2
     assert len(hg.statement()["requires"]) == 1, "la capacidad del núcleo sigue siendo UNA"
+
+
+# -- E. el motor, de extremo a extremo --------------------------------------------------------------------------
+def test_e1_el_motor_reproduce_la_glucemia_declarada_con_escritores_y_procedencia():
+    """Los escritores son sondas que el núcleo reconoce como tales por el módulo que las define, y el canal de la
+    glucosa existe con su banda: la trayectoria declarada se reproduce minuto a minuto sin tocar `clinical_core/`."""
+    for name in ("untreated", "dextrose_appropriate", "sulfonylurea_recurrence"):
+        said = hg.engine_course(name)
+        assert said["engine_glucose"] == said["declared_glucose"], (name, said["engine_glucose"])
+        assert said["reading"] == "THE_ENGINE"
+    from clinical_core.integration import _is_a_probe
+    escritores = hg.engine_writers("sulfonylurea_recurrence")
+    assert len(escritores) == 3 and all(_is_a_probe(item) for item in escritores)
+    assert len({item.id for item in escritores}) == 3, "dos contribuidores con la misma procedencia los rechaza el núcleo"
+
+
+def test_e2_el_motor_lleva_una_hipoglucemia_grave_con_el_paciente_despierto():
+    """EL ARGUMENTO CENTRAL DE ESTA FAMILIA, medido en el motor y no inferido: la glucemia cae de 118 a 26 mg/dL en
+    tres horas y el paciente termina **despierto**, con el relleno capilar, el lactato y la entrega intactos y once
+    latidos más. Falta exactamente una cosa, y aquí se ve faltar."""
+    said = hg.engine_course("untreated")
+    assert set(said["consciousness_levels"]) == {0}, "ninguna de las 181 filas mueve la consciencia"
+    assert said["heart_rate"] == [80.0, 91.0]
+    final = said["rows"][-1]
+    assert final["glucose_mg_dl"] == 26.0 and final["sympathetic_drive"] == 0.44
+    assert final["crt_s"] == 2.0 and final["lactate"] == 1.0 and final["delivery_rel"] == 1.0
+    # y la dextrosa suficiente ni siquiera deja taquicardia al final
+    assert hg.engine_course("dextrose_appropriate")["heart_rate"] == [80.0, 80.0]

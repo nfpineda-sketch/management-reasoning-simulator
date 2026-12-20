@@ -112,7 +112,7 @@ misma dimensión que W3 dejó abierta para el opioide.
 
 ## X6 · La tercera familia, corrida por el núcleo de verdad (ciclo de consolidación)
 
-`test_core_hypoglycemia_family.py` · `test_phase3_hypoglycemia_family.py` (18 pruebas, antes 13). Lo que W6 dejó
+`test_core_hypoglycemia_family.py` · `test_phase3_hypoglycemia_family.py` (20 pruebas, antes 13). Lo que W6 dejó
 escrito arriba era un candidato **medido sobre sí mismo**: calculaba la carga con su propio mapeo y le ponía nivel
 con cortes propios, sin pasar por el mecanismo común. Este ciclo lo pasó por el núcleo, y aparecieron tres cosas.
 
@@ -162,6 +162,23 @@ verdadera y completa a la vez.
 cuadro como hipovolemia. La glucemia es la misma que sin tratar y el curso es **idéntico byte a byte**, lo que se
 **declara** (`repeats_the_course_of: untreated`) en vez de prometer un curso propio, como el conjunto de la etapa 3B
 tuvo que aprender a hacer. Esa identidad es la medición: una intervención que no toca el sustrato no cambia nada.
+
+**4 · El motor, de extremo a extremo, y el hueco visible.** Lo anterior mide piezas; esto corre el paciente. Dos
+escritores de canal declarados como **sondas** —el núcleo las reconoce solo, porque `_is_a_probe` mira el módulo que
+las define y éste empieza por `test_`— bajan y suben la glucemia sobre `Channel.GLUCOSE`, y `integration.step`
+integra 180 minutos con su procedencia. La glucemia del motor reproduce **exactamente** la declarada en las tres
+trayectorias probadas, y el resultado es el argumento central de esta familia:
+
+| minuto | glucemia | impulso simpático | FC | relleno | lactato | entrega | consciencia |
+|---|---|---|---|---|---|---|---|
+| 0 | 118,0 | 0,000 | 80,0 | 2,00 s | 1,00 | 1,000 | 0 |
+| 60 | 87,3 | 0,000 | 80,0 | 2,00 s | 1,00 | 1,000 | 0 |
+| 120 | 56,7 | 0,133 | 83,3 | 2,00 s | 1,00 | 1,000 | 0 |
+| 180 | 26,0 | 0,440 | 91,0 | 2,00 s | 1,00 | 1,000 | 0 |
+
+**El paciente llega a 26 mg/dL despierto**, con once latidos más y todo lo demás quieto. Ninguna de las 181 filas
+mueve la consciencia. No es un defecto del motor: es el hueco, visto faltar de extremo a extremo. Falta exactamente
+una cosa —el lector cerebral— y mientras no esté, el motor común lleva una hipoglucemia grave como si no pasara nada.
 
 **Y 219 pruebas que no corrían.** Diecisiete archivos de la Fase 3 se saltaban con `skipif` sobre la variable
 `MRS_CORE_CERTIFICATION_PREVIEW`, cuya razón declaraba que «el linaje de la Enmienda 4 todavía es un CANDIDATE».

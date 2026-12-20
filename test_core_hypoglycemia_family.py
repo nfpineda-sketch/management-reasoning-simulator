@@ -40,7 +40,11 @@ aprobado y la familia no está migrada.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from types import MappingProxyType
+
+from clinical_core import Channel, ChannelDelta, SourceKind
+from clinical_core.integration import Contribution, Contributor
 
 FAMILY_ID = "HYPOGLYCEMIA_DEVELOPMENT_FAMILY_V1"
 CLINICALLY_APPROVED = False
@@ -271,6 +275,101 @@ def the_oxygen_path_is_untouched(*, witness: str = "CENTER_REFERENCE") -> dict:
             "lactate_from_the_oxygen_deficit": 0.0,
             "says": ("the patient is unresponsive with oxygen delivery intact: no haemorrhage and no "
                      "hypoventilation can produce this picture, which is why the family is worth migrating")}
+
+
+@dataclass(frozen=True)
+class GlucoseFallProbe(Contributor):
+    """La enfermedad que baja la glucemia, como SONDA y no como módulo clínico.
+
+    El núcleo reconoce por sí mismo que es una sonda —`_is_a_probe` lee el módulo que la define y éste empieza por
+    `test_`—, así que corre por el motor sin pasar por clínica ninguna. Su forma es la de cualquier escritor de
+    canal: una tasa, un minuto de inicio y uno de fin. Promoverla sería escribir el módulo de la familia, que es
+    trabajo de la migración y no de este candidato.
+    """
+
+    kind = SourceKind.DISEASE_MODULE
+    type_name = "hypoglycemia_glucose_fall_probe"
+
+    id: str
+    mg_dl_per_min: float
+    start_minute: int = 0
+    stop_minute: int | None = None
+
+    def contribute(self, state, minute, signals, anchors, profile):
+        if minute < self.start_minute or (self.stop_minute is not None and minute > self.stop_minute):
+            return Contribution()
+        return Contribution(deltas=(ChannelDelta(Channel.GLUCOSE, -self.mg_dl_per_min, self.source, minute,
+                                                 "synthetic hypoglycaemia probe: glucose falls"),))
+
+
+@dataclass(frozen=True)
+class DextroseProbe(Contributor):
+    """La dextrosa, como sonda: la misma forma, con el signo al revés."""
+
+    kind = SourceKind.INTERVENTION
+    type_name = "hypoglycemia_dextrose_probe"
+
+    id: str
+    mg_dl_per_min: float
+    start_minute: int = 0
+    stop_minute: int | None = None
+
+    def contribute(self, state, minute, signals, anchors, profile):
+        if minute < self.start_minute or (self.stop_minute is not None and minute > self.stop_minute):
+            return Contribution()
+        return Contribution(deltas=(ChannelDelta(Channel.GLUCOSE, self.mg_dl_per_min, self.source, minute,
+                                                 "synthetic dextrose probe: glucose rises"),))
+
+
+def engine_writers(name: str) -> tuple:
+    """Los escritores de una trayectoria: un tramo, una tasa. Cada uno con su identificador, porque el núcleo
+    rechaza dos contribuidores con la misma procedencia —y hace bien."""
+    if name not in TRAJECTORIES:
+        raise NotPartOfThisFamily(f"{name!r} is not one of this family's trajectories")
+    values = TRAJECTORIES[name]["glucose"]
+    writers = []
+    for index, ((start, first), (end, following)) in enumerate(zip(zip(MINUTES, values),
+                                                                  list(zip(MINUTES, values))[1:])):
+        rate = (following - first) / (end - start)
+        if rate == 0.0:
+            continue
+        kind = GlucoseFallProbe if rate < 0.0 else DextroseProbe
+        writers.append(kind(f"{name}-{index}", abs(rate), start + 1, end))
+    return tuple(writers)
+
+
+def engine_course(name: str) -> dict:
+    """La familia corrida por el MOTOR: `integration.step` minuto a minuto, con escritores y procedencia.
+
+    Es la medición de extremo a extremo del hueco, y el resultado es el argumento central de esta familia: un
+    paciente cuya glucemia cae a 26 mg/dL llega al final **despierto**, con el relleno capilar, el lactato y la
+    entrega intactos y sólo once latidos más. La mitad adrenérgica corre; la cerebral no existe, y se ve.
+    """
+    from clinical_core import Anchors
+    from clinical_core import derived as dv
+    from clinical_core.bands import ARRIVAL
+    from clinical_core.integration import step
+    values = TRAJECTORIES[name]["glucose"]
+    anchors = Anchors(**{**ARRIVAL, "glucose": float(values[0]), "declared": {}})
+    state, rows = dv.arrival_state(anchors), []
+    for minute in range(MINUTES[-1] + 1):
+        row = dv.derive(state, anchors, dv.DEFAULT_PROFILE)
+        rows.append({"minute": minute, "glucose_mg_dl": round(float(state.glucose), 2),
+                     "sympathetic_drive": round(float(state.aux.sympathetic_drive), 4),
+                     "heart_rate": round(float(row.pulse_rate_bpm), 1), "crt_s": round(float(row.crt_s), 2),
+                     "lactate": round(float(row.lactate), 2),
+                     "delivery_rel": round(float(row.delivery_rel), 3),
+                     "consciousness_level": int(row.consciousness_level)})
+        if minute < MINUTES[-1]:
+            state, _record = step(state, engine_writers(name), anchors, dv.DEFAULT_PROFILE)
+    at = [rows[minute] for minute in MINUTES]
+    return {"family": FAMILY_ID, "trajectory": name, "reading": "THE_ENGINE", "rows": rows,
+            "at_declared_minutes": at, "declared_glucose": [float(value) for value in values],
+            "engine_glucose": [item["glucose_mg_dl"] for item in at],
+            "consciousness_levels": [item["consciousness_level"] for item in rows],
+            "heart_rate": [rows[0]["heart_rate"], rows[-1]["heart_rate"]],
+            "says": ("the engine carries a severe hypoglycaemia with the perfusion readouts still and the "
+                     "consciousness untouched: the cerebral half is what is missing, and here it is missing")}
 
 
 def the_adrenergic_half_measured(*, glucose: float = 26.0) -> dict:
