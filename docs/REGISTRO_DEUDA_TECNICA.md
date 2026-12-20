@@ -1366,3 +1366,28 @@ Decisiones: `FD-E4-23` a `FD-E4-31` (las aprobaciones de D0 a D7), `FD-A4-01` a 
    implementación independiente. Mientras los dos existan, hay dos formas de contar y conviene que digan lo mismo.
 8. **La base de tiempos nace de una sola máquina.** `tiempos.json` guarda el máximo medido en este contenedor
    (4 núcleos). En otra máquina el reparto será peor hasta que se vuelva a medir allí.
+
+## TD-178 · Lo que este ciclo deja abierto (2026-12-20)
+
+Decisiones: `FD-VERIF-08`, `FD-A4-06`, `FD-A4-07`, `FD-ARRIVAL-01` a `FD-ARRIVAL-05`, `FD-D6-01` a `FD-D6-04`,
+`FD-CURR-01` a `FD-CURR-03`, `FD-P3-320`.
+
+1. **Las 24 fallas de la certificación externa no están todas diagnosticadas.** La primera corrida real sobre
+   `bc8d984` las contó sin nombrarlas, porque el informe de entonces no las nombraba. Ya las nombra, y la corrida
+   sobre el candidato que las nombra estaba en curso al cerrar este ciclo. Lo que sí se sabe: están repartidas en
+   los cuatro fragmentos (1, 4, 6 y 13) y cinco guardias de `clinical_core` no terminaron con 2 400 s por archivo.
+2. **La Enmienda 4 sigue `CANDIDATE`.** Sus dos límites declarados están cerrados y su conjunto afectado está en
+   verde (430 pruebas), pero certificarla exige la suite completa con la vista previa, que es la corrida externa.
+3. **La instantánea de llegada no está cableada.** Nada registrado la lee, y las veinte pantallas de revisión no se
+   regeneraron. Cablearla a la autoridad viva es un paso aparte y una decisión docente aparte.
+4. **La frecuencia respiratoria del paciente de GI con severidad declarada llega a 33–40 /min** contra los 17 de la
+   sala. Es D2 con número: la magnitud del acoplamiento lactato → ventilación. No se tocó ningún coeficiente.
+5. **La reserva cronotrópica individual no resuelve D1 como se esperaba.** Mueve 1,08 y 1,24 /min a las dos horas.
+   Un techo por edad no representa al paciente añoso que no monta la taquicardia; o la reserva baja mucho más
+   —y con ella la lectura de llegada— o lo que falta es una **ganancia** reducida. Decisión docente.
+6. **D6 no está cableado.** La serie de multiplicadores es lo que el núcleo ya consume como `bleed`, y conectarla
+   es un paso aparte. La fracción de la hemostasia parcial y el minuto del resangrado son candidatos.
+7. **D4 y D5 no se abrieron.** La fuente única y mecanística de consciencia y la respuesta del gasto cardíaco a
+   precarga, poscarga, contractilidad y tono siguen sin candidato.
+8. **El documento oficial de Interna / Hospital Medicine sigue sin obtener ni verificar.** Es el único paso que
+   separa a ese programa de poder leer evidencia y de poder proponer casos, y no se puede resolver desde aquí.
