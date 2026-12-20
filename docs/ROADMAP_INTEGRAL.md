@@ -1,8 +1,19 @@
 # Roadmap integral: línea clínica y línea curricular
 
-**Fecha:** 2026-12-19 · **Rama de desarrollo:** `phase-3-runtime-integration` (y `clinical-encounter-v0.13` para la
-app de desarrollo) · **Decisiones:** FD-MANDATE-01 a 13, FD-3B-01 a 07, FD-CT-01 a FD-CT-22 · **Deuda viva:**
-`TD-168` a `TD-174`.
+**Fecha:** 2026-12-20 · **Rama de desarrollo:** `phase-3-runtime-integration` (y `clinical-encounter-v0.13` para la
+app de desarrollo; `phase-3-defect-closure` para el cierre de defectos D0–D7) · **Decisiones:** FD-MANDATE-01 a 13,
+FD-3B-01 a 07, FD-CT-01 a FD-CT-23, FD-ARRCOMP-01 a 09, FD-DEFECT-01 a 09 · **Deuda viva:** `TD-168` a `TD-181`.
+
+> **Enfoque vigente desde el 2026-12-20 (encargo docente).** La prioridad es **identificar, resolver y cerrar
+> problemas** mientras se amplían las capacidades del simulador. Cada problema lleva los seis campos del encargo —
+> defecto, solución, criterio de aceptación, evidencia, limitaciones residuales y estado— y vive en
+> `docs/REGISTRO_DEFECTOS_D0_D7.md`. Dos reglas nuevas que se suman a las dos de abajo:
+>
+> 3. **Un análisis de sensibilidad tiene que conducir a una decisión concreta.** Un estudio que no cambia ninguna
+>    decisión no se repite. (Ejemplo ya aplicado: el techo metabólico respiratorio quedó **cerrado** —no hay nada
+>    que calibrar— en vez de volver a medirse.)
+> 4. **Las certificaciones son obligatorias para promover un candidato, y corren de forma asíncrona:** no detienen
+>    las tareas independientes.
 
 Qué es este documento: el mapa de **las dos líneas** y de lo que cada una espera de la otra. No autoriza nada; las
 autorizaciones vivas están en el Decision File y en `CLAUDE.md`.
@@ -20,10 +31,10 @@ autorizaciones vivas están en el Decision File y en `CLAUDE.md`.
 
 | | Línea clínica (integración fisiológica) | Línea curricular (competencias y evidencia) |
 |---|---|---|
-| **Dónde está** | Etapa **3B**: E1, E2 y E3 **entregados**; **E4 ABIERTA el 2026-12-19** y esperando la revisión humana (`docs/PHASE3_GI_E4_REVIEW_RUNBOOK.md`) | Marco de Urgencia **con su paquete de revisión**; Interna/Hospital con sus **documentos recopilados sin verificar**; proceso de generación de casos **diseñado** |
-| **Qué la bloquea** | **Elegir un vector de la región conjunta de llegada** (FD-E4-34) y, para D1, abrir la Enmienda 4 del núcleo. Las ocho decisiones D0–D7 están **aprobadas** (FD-E4-23 a 31); la revisión humana de las veinte trayectorias sigue en cero y E5/E6 no se cierran sin la regeneración | Nada bloquea el desarrollo. Lo que espera decisión: las dos aprobaciones del marco, la verificación del documento de la segunda especialidad, la política de retención |
+| **Dónde está** | Etapa **3B**: E1, E2 y E3 **entregados**; **E4 ABIERTA el 2026-12-19** y esperando la revisión humana (`docs/PHASE3_GI_E4_REVIEW_RUNBOOK.md`). Desde el 2026-12-20, **siete de los ocho defectos D0–D7 resueltos experimentalmente** en `phase-3-defect-closure` (118 pruebas focalizadas, 0 fallas) | Marco de Urgencia **con su paquete de revisión**; Interna/Hospital con sus documentos recopilados sin verificar y, desde el 2026-12-20, **la entrada de verificación como datos** (`curricular_intake.py`), que desbloquea la forma de entrega; proceso de generación de casos **diseñado** |
+| **Qué la bloquea** | La revisión humana de las veinte trayectorias sigue en cero. De los defectos: la **maldistribución regional** (D5) y la **regla logística heredada de la endoscopia** (D6) son lo único que queda abierto por falta de decisión, no de trabajo | Nada bloquea el desarrollo. Lo que espera decisión: las dos aprobaciones del marco, **cuál** de los cinco documentos de la segunda especialidad se verifica y quién, la política de retención |
 | **Quién la desbloquea** | Personas docentes, en la *Faculty Trajectory Review* | Personas docentes, en el grupo de decisiones de la §4 |
-| **Qué avanza mientras tanto** | La **revisión preliminar de IA** está hecha (`docs/PHASE3_GI_E4_AI_PRELIMINARY_REVIEW.md`, que **no** sustituye la humana), el conjunto quedó **reparado** antes de la revisión (FD-E4-05) y E5/E6/E7 están **preparados** sin adelantarse (`docs/PHASE3_STAGE_3B_E5_E6_E7_PREPARATION.md`) | El flujo de especialidades, el marco de adaptabilidad, las propuestas de casos |
+| **Qué avanza mientras tanto** | El **cierre de defectos** (`docs/REGISTRO_DEFECTOS_D0_D7.md`): déficit de volumen declarado, vía ácido-base encendida, consciencia común respondiendo, control de la fuente demostrado y fenotipos con variante explícita. La **revisión preliminar de IA** está hecha (`docs/PHASE3_GI_E4_AI_PRELIMINARY_REVIEW.md`, que **no** sustituye la humana), el conjunto quedó **reparado** antes de la revisión (FD-E4-05) y E5/E6/E7 están **preparados** sin adelantarse (`docs/PHASE3_STAGE_3B_E5_E6_E7_PREPARATION.md`) | El flujo de especialidades, el marco de adaptabilidad, las propuestas de casos |
 
 ---
 
@@ -37,6 +48,7 @@ Fuente: `docs/PHASE3_STAGE_3B_PLAN.md` §6.
 | E2 · trayectorias multivariable de los diez caminos sobre los dos casos | **Hecho** (FD-3B-01: 20 trayectorias) |
 | E3 · once invariantes de coherencia | **Hecho** (FD-3B-02: 0 violaciones) |
 | E4 · paquete único de revisión docente | **ABIERTA** (FD-E4-01 a 04): el lanzador aterriza en ella con las cuatro retenciones anteriores liberadas; la comparación entre motores pasó a **después** del bloqueo, y las seis decisiones van en un paquete único con las trayectorias que afecta cada una. **La revisión humana no se hizo** |
+| **D0–D7 · cierre de defectos** | **2026-12-20:** D0, D1, D2, D4 y la parte de volumen de D5 **resueltos experimentalmente**; D2 bis (techo metabólico) y D3 (intercambio gaseoso) **cerrados**; D6 demostrado con su regla heredada **abierta**; D7 **conservado a propósito**. 118 pruebas focalizadas, 0 fallas, sin tocar `clinical_core/`, el lector ni la autoridad. Registro: `docs/REGISTRO_DEFECTOS_D0_D7.md` |
 | D0+D1+D2 · estado de llegada conjunto | **Hecho, nada elegido** (FD-E4-33 a 36): región no vacía y estrecha —6 y 12 vectores de 162—, el lactato **no** determina la deuda, y la reserva cronotrópica identificada como la palanca por paciente que falta |
 | D4 · fuente única y mecanística de consciencia | **En cola** (FD-E4-27): exige decidir cuál lectura, y la actual del mecanismo compartido **no se da por correcta** |
 | D5 · respuesta del gasto a precarga, poscarga, contractilidad y tono | **En cola** (FD-E4-28): sin establecer que el vasopresor baje el gasto, y sin usar el motor heredado como referencia |
