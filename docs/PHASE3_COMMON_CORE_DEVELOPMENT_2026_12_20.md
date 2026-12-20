@@ -79,7 +79,38 @@ capa existe para impedir. Ahora acepta las dos formas y, ante cualquier otra, la
 generador del ejemplo sellado, así que el ejemplo ganó su **quinta** representación (`..._SUCCESSOR_4`), y las cuatro
 anteriores siguen donde están, byte por byte.
 
-## Lo que ninguno de los cinco hace
+## W6 · La tercera familia: hipoglucemia, y el hueco medido
+
+`test_core_hypoglycemia_family.py` · `test_phase3_hypoglycemia_family.py` (13 pruebas).
+
+**Por qué ésta.** Las dos familias de este ciclo deterioran por la **entrega de oxígeno** y terminan en el mismo sitio
+del núcleo. La hipoglucemia es la primera cuya dimensión **no es el oxígeno**: el cerebro se queda sin sustrato con
+presión, saturación, hemoglobina y lactato normales. Es la prueba más dura que el mecanismo común de consciencia
+puede recibir, porque lo obliga a responder a algo que no es perfusión. **Medido:** con 26 mg/dL el paciente queda
+arreactivo con entrega de oxígeno relativa 1,0 — un cuadro que ni la hemorragia ni el opioide pueden producir.
+
+**Qué capacidad exige de verdad, medida en el núcleo y no supuesta.** Resulta que **el núcleo ya lee la glucosa**:
+el impulso simpático tiene `sympathetic_per_hypoglycaemia_mg_dl` con umbral `hypoglycaemia_threshold_mg_dl = 70,0`
+(PROVISIONAL), leído de `state.glucose` relativo al de llegada, y `aux.systemic_stress` nombra la contrarregulación
+hipoglucémica. **La mitad adrenérgica de esta familia ya está construida.** Lo que falta es exactamente la otra
+mitad: el lector **cerebral**, un mapeo de glucosa a carga sistémica reversible con la misma forma que
+`hypoxaemic_drive_mapping` tiene para la saturación. **Un mapeo.** Que el hueco sea tan pequeño es el argumento para
+migrar ésta y no otra. Y el primer punto del mapeo candidato (70 mg/dL) **coincide con el umbral que el núcleo ya
+usa**: el lector cerebral empezaría donde el adrenérgico ya empieza.
+
+**Qué no hay que construir, dicho para que no se construya:** ni un mecanismo de consciencia propio, ni una vía
+adrenérgica propia, ni una curva de recuperación de la dextrosa, ni un valor de glucemia visible nuevo (la pantalla
+ya muestra `glucose_mg_dl`), ni contrarregulación hormonal, ni un segundo motor.
+
+**Cinco trayectorias, y dos limitaciones declaradas en vez de ajustadas.** Sin dextrosa: 0 → 3 (el testigo BAJO llega
+sólo a 2, y la diferencia entre testigos es lo que un testigo es para). Dextrosa suficiente: recupera. Recurrencia por
+sulfonilurea: corrige y vuelve a caer a 2, **sin mecanismo nuevo** — es otra duración, como la resedación del opioide.
+Abiertas: (a) con dextrosa corta la glucemia queda en 58 mg/dL y el nivel vuelve a 0, así que se lee **recuperada**,
+y clínicamente no lo es — el corte más bajo de la escala común es más grueso que la hipoglucemia leve, y afinarlo es
+**elegir** un mapeo; (b) la dextrosa tardía recupera igual que la precoz: **no hay secuela neuroglucopénica**, la
+misma dimensión que W3 dejó abierta para el opioide.
+
+## Lo que ninguno de los seis hace
 
 No editan `clinical_core/`. No cambian la deuda, el lactato, la consciencia que ve el residente, el relleno capilar,
 la puntuación ni ninguna pantalla. No amplían ninguna autoridad. `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
