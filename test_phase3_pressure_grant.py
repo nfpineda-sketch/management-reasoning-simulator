@@ -61,8 +61,13 @@ def test_g1_the_grant_has_the_declared_identity_and_the_pinned_fingerprint():
     # FD-PROMOTE-04 (declared adaptation): the registry holds exactly TWO grants now -- version 1 (this one, unchanged) and version 2 (the ratified snapshot); an exact tuple, nothing else.
     # FD-TONE-10 (declared adaptation, 2026-11-17): and version 3, the lineage rebind of version 2 on the successor core. Versions 1 and 2 are unchanged and stay registered.
     # PHASE2_AMENDMENT_4: a fourth version, the lineage re-ligation of the third. Every earlier one stays registered.
-    assert grants.REGISTERED_GRANTS == (grant, grants.GRANT_V2, grants.GRANT_V3, grants.GRANT_V4) and grants.GRANT_FINGERPRINT == PINNED_FINGERPRINT, \
-        "exactly the four registered grants"
+    # FD-A4-05 (declared adaptation, 2026-12-20): a FIFTH, the re-ligation of the fourth onto the repaired candidate -- the
+    # stage module's reconstruction hole was fixed in its own file, which moved the candidate's digest, and a grant is never
+    # edited. Versions 1 to 4 stay registered, unchanged, byte for byte. What this still protects is the same: an exact
+    # tuple and a pinned fingerprint, so a body that drifts without a new version fails here.
+    assert grants.REGISTERED_GRANTS == (grant, grants.GRANT_V2, grants.GRANT_V3, grants.GRANT_V4, grants.GRANT_V5) \
+        and grants.GRANT_FINGERPRINT == PINNED_FINGERPRINT, "exactly the five registered grants"
+    assert grants.LIVE_GRANT is grants.GRANT_V5 and grants.LIVE_GRANT_FINGERPRINT == grants.GRANT_FINGERPRINT_V5
     assert grant["issued_by_role"] == "faculty" and "FD-P3-203" in grant["decision_reference"] and grant["issued_on"] == "2026-11-12"
     assert _problems(grant) == []
 
@@ -270,7 +275,14 @@ def test_g13_only_the_grant_module_and_the_gate_name_the_registry_and_the_page_d
     read_only = {"AUTHORITY_MODE", "CASES", "FAMILY", "GRANT", "GRANT_FINGERPRINT", "GRANT_ID", "GRANT_VERSION", "PRESSURE_SNAPSHOT_ID",
                  "GRANT_V2", "GRANT_FINGERPRINT_V2", "GRANT_ID_V2", "GRANT_VERSION_V2", "PRESSURE_SNAPSHOT_ID_V2",
                  "GRANT_V3", "GRANT_FINGERPRINT_V3", "GRANT_ID_V3", "GRANT_VERSION_V3", "LIVE_GRANT_ID",
-                 "GRANT_V4", "GRANT_FINGERPRINT_V4", "GRANT_ID_V4", "GRANT_VERSION_V4"}
+                 "GRANT_V4", "GRANT_FINGERPRINT_V4", "GRANT_ID_V4", "GRANT_VERSION_V4",
+                 # FD-A4-05 (declared adaptation): the version-5 twins, and the three constants that let the review
+                 # environment check the LIVE grant WITHOUT naming a version -- which is what pinning version 3 by name
+                 # here cost: the whole review environment failed closed the moment version 4 became live. They are
+                 # constants computed inside the grant module, so the rule this test protects is untouched: the review
+                 # modules still read only read-only constants, and the gate is still the only module that decides.
+                 "GRANT_V5", "GRANT_FINGERPRINT_V5", "GRANT_ID_V5", "GRANT_VERSION_V5",
+                 "LIVE_GRANT", "LIVE_GRANT_FINGERPRINT", "SUPERSEDED_ON_THE_LIVE_POINT"}
     for name in ("runtime_faculty_review.py", "runtime_faculty_bundle.py"):
         tree = ast.parse((ROOT / name).read_text(encoding="utf-8"))
         used = {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "grants"}

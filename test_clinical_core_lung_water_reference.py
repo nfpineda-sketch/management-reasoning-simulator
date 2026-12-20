@@ -33,7 +33,7 @@ from clinical_core import opioid_migration as un
 from clinical_core import systemic_stress as ss
 from clinical_core import distributive_tone as dt
 from clinical_core import closure_guard as cg
-from clinical_core import amendment_3 as a3
+from clinical_core import amendment_4 as newest
 from clinical_core import tone_domain as x1
 from clinical_core.bands import ARRIVAL
 from clinical_core.integration import Contributor, from_spec, step
@@ -165,7 +165,7 @@ def _p2o3_tree():
         dt.chain(patch)
         x1.chain(patch)
         cg.chain(patch)
-        a3.chain(patch)
+        newest.chain(patch)
         succession.install(patch)
         patch.setattr(bf, "freeze_sources", lambda: pe.p2o3_sources(_LIVE_SOURCES_P2P1()))
         yield

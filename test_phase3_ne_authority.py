@@ -899,7 +899,10 @@ def test_h11_the_first_reviews_scenarios_without_norepinephrine_are_the_same_und
             d.order(text) if kind == "order" else d.ask(2)
         return d
     under_ne, under_v3 = run(NE_ENV), run(V3_ENV)
-    assert under_ne.site.grant["grant_id"] == ng.GRANT_ID_V2 and under_v3.site.grant["grant_id"] == pg.GRANT_ID_V4
+    # FD-A4-05: las dos concesiones vivas, leídas por su nombre vivo y no por el número de versión que tenían el día
+    # en que se escribió esto: un re-ligado de linaje no cambia lo que esta prueba protege (que los dos escenarios sin
+    # norepinefrina corren igual bajo las dos autoridades).
+    assert under_ne.site.grant["grant_id"] == ng.LIVE_GRANT_ID and under_v3.site.grant["grant_id"] == pg.LIVE_GRANT_ID
     assert under_ne.committed() == under_v3.committed() and under_ne.committed(), scenario
     assert (under_ne.site.halted, under_ne.site.halt_reason) == (under_v3.site.halted, under_v3.site.halt_reason), "the same stop, for the same reason, at the same time"
     assert [r.get("outcome") for r in under_ne.site.records] == [r.get("outcome") for r in under_v3.site.records]

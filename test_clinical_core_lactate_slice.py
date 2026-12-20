@@ -15,7 +15,7 @@ from clinical_core import calibration, decision_pack, gi_reference, lactate_slic
 from clinical_core import migration_authority as authority
 from clinical_core.decision_pack import MIDDLE
 from clinical_core.migration import gate_dry_run
-from clinical_core import amendment_3 as a3
+from clinical_core import amendment_4 as newest
 
 ROOT = Path(__file__).resolve().parent
 DOCUMENT = ROOT / "docs" / "revision" / "P2I_DECISION_LACTATO_GI.md"
@@ -28,7 +28,7 @@ def _closure_tree():
     left it (amendment_2.tree, which composes the first amendment's view). The amended tree has its own tests (test_phase2_amendment*.py); what is asserted
     here is historical and its expected values are not rewritten."""
     with pytest.MonkeyPatch.context() as patch:
-        a3.tree(patch)
+        newest.tree(patch)
         succession.install(patch)
         yield
 

@@ -47,6 +47,13 @@ RECORD = ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_4.json"
 AMENDMENT_3_DIGEST = "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c"
 AMENDMENT_2_DIGEST = a3.AMENDMENT_2_DIGEST
 AMENDMENT_1_DIGEST = a3.AMENDMENT_1_DIGEST
+#: What this stage adds to the EXECUTABLE core -- the modules ``clinical_core.integration`` actually loads. The Phase-2
+#: closure's record names five and is sealed: it is never rewritten, so the growth is declared HERE instead. This is the
+#: first stage whose own file is reached by the integration step, because ``derived.py`` imports the reserve to read it;
+#: the stages before it added analysis modules that nothing executable imports. A guard that checks the executable set
+#: reads the closure's five plus every stage's declared additions, so the record stays exact and the growth stays
+#: provenanced.
+EXECUTABLE_ADDITIONS = ("clinical_core/chronotropic_reserve.py",)
 #: What the stage registers, as each stage did: its stage module is not a source of the decision pack.
 TUPLES_ADDED = {"PACK_DIGEST_EXCLUDED": ("clinical_core/amendment_4.py",)}
 #: The name this stage adds to the live Anchors, which every earlier tree's view leaves out.
@@ -267,6 +274,43 @@ def amendment_2_digest_now() -> str:
         patcher.restore()
 
 
+def a2_text(relative: str) -> str:
+    """The SECOND amendment's file, read THROUGH this stage and the third.
+
+    The hole this closes. A stage can only undo its own insertions, so an ancestor asked for its text directly reads
+    the live bytes -- which this stage changed -- and its reversal finds the third amendment's lines where its own
+    should be. Every reader that reaches an ancestor by a FIXTURE already composes (``chain``, ``tree``, the per-stage
+    trees); a reader that asks for one FILE did not, because this stage had no text accessor below its own. It has one
+    now, and it composes the same way the digests do: this stage's view installed, then that stage's own answer.
+    """
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.a2_text(relative)
+    finally:
+        patcher.restore()
+
+
+def a2_bytes(relative: str) -> bytes:
+    """The SECOND amendment's file as bytes, read through this stage and the third."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.a2_bytes(relative)
+    finally:
+        patcher.restore()
+
+
+def a1_text(relative: str) -> str:
+    """The FIRST amendment's file, read through this stage, the third and the second."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.a1_text(relative)
+    finally:
+        patcher.restore()
+
+
 def amendment_3_verifies() -> dict:
     return {"digest_recomputes": amendment_3_digest_now() == AMENDMENT_3_DIGEST,
             "reversal_proven": all(proofs().values())}
@@ -471,4 +515,5 @@ def statement() -> dict:
             "is_not": ["age", "pharmacological blockade", "a disease mechanism",
                        "an initial condition of one encounter", "a parameter of one family"],
             "reversal_proved": proofs(), "tuples_added": {k: list(v) for k, v in TUPLES_ADDED.items()},
+            "executable_additions": list(EXECUTABLE_ADDITIONS),
             "calibrated": False, "approved": False}

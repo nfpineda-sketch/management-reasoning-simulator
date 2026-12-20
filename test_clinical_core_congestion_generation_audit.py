@@ -36,7 +36,7 @@ from clinical_core import opioid_migration as un
 from clinical_core import systemic_stress as ss
 from clinical_core import distributive_tone as dt
 from clinical_core import closure_guard as cg
-from clinical_core import amendment_3 as a3
+from clinical_core import amendment_4 as newest
 from clinical_core import tone_domain as x1
 from clinical_core.bands import ARRIVAL
 from clinical_core.integration import CHANNEL_BOUNDS
@@ -65,7 +65,7 @@ def _p2o1_core_through_the_chain():
         dt.chain(patch)
         x1.chain(patch)
         cg.chain(patch)
-        a3.chain(patch)
+        newest.chain(patch)
         succession.install(patch)
         yield
 

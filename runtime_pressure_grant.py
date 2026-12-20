@@ -250,6 +250,45 @@ _BODY_V4 = {
 GRANT_FINGERPRINT_V4 = "6a1ff6db21b6ec557f1b07aca55340886ef1200b270c8f5e1bb0d43289b8d5ff"
 GRANT_V4: Mapping[str, Any] = _freeze({**_BODY_V4, "fingerprint": fingerprint_of(_BODY_V4)})
 
+# -- version 5 (PHASE2_AMENDMENT_4, repaired candidate): the lineage re-ligation of version 4 ------------------------------------------------------------------------------
+# WHY THERE IS A FIFTH. Version 4 was issued on the candidate ``PHASE2_AMENDMENT_4`` while its stage module still had a
+# HOLE: a reader that asked an ancestor for ONE FILE read the live bytes instead of that ancestor's, so 281 guard checks
+# of the certification could not rebuild the second amendment's files. Repairing it (the composed downward accessors
+# ``a2_text``/``a2_bytes``/``a1_text``, in the stage's OWN file) changed the candidate's digest, and a grant is NEVER
+# edited: the repair therefore arrives as a new version, not as a correction of version 4's body. Version 4 stays
+# registered and readable exactly as it was issued.
+# WHAT IT GRANTS. Nothing new. Same ratified pressure snapshot, same two cases, same pressure-only domain, same window
+# and policies, same everything version 4 bound: this is a LINEAGE REBIND and nothing else. No physiology moved -- the
+# repair is a reconstruction accessor and changes no value of any case.
+# THE LIMITATION IT CARRIES, SAID PLAINLY. The core digest version 4 names can no longer be produced from the live tree,
+# because the candidate it named was repaired before being certified. Version 4 therefore reads and replays as the
+# record of what it authorized, and its lineage check against the LIVE tree now fails by construction. That is the
+# honest consequence of repairing a candidate, and it is written here rather than hidden: no artifact of any store names
+# version 4 (the only file that does is the amendment's own record, which is open until the amendment is certified).
+GRANT_ID_V5 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V5"
+GRANT_VERSION_V5 = 5
+CORE_VERSION_V5 = "PHASE2_AMENDMENT_4"
+CORE_DIGEST_V5 = "16ce73a3fcdbf7a32ad4f0ab8aa9ecb2174f0c496f9b241df8459199091c3b70"
+_BODY_V5 = {
+    **{key: value for key, value in _BODY_V4.items() if key not in ("grant_id", "grant_version", "core_lineage", "lineage_rebind", "decision_reference", "issued_on")},
+    "grant_id": GRANT_ID_V5, "grant_version": GRANT_VERSION_V5,
+    "core_lineage": {"version_id": CORE_VERSION_V5, "digest": CORE_DIGEST_V5},
+    "lineage_rebind": {"kind": "LINEAGE_REBIND_ONLY", "supersedes_grant_id": GRANT_ID_V4,
+                       "from_core": {"version_id": CORE_VERSION_V4, "digest": CORE_DIGEST_V4}, "to_core": {"version_id": CORE_VERSION_V5, "digest": CORE_DIGEST_V5},
+                       "pressure_snapshot_unchanged": True, "scope_unchanged": True, "new_calibration": False, "new_authority": False,
+                       "successor_physiology": "none: the same PHASE2_AMENDMENT_4 physiology, with the stage module's lineage-reconstruction hole repaired in its own file",
+                       "successor_reader_declared_by_this_authority": False,
+                       "the_live_core_rebuilds_the_earlier_lineage_exactly": True,
+                       "older_grants_remain_readable_and_their_artifacts_replayable": True,
+                       "the_superseded_version_names_a_core_the_live_tree_no_longer_builds": GRANT_ID_V4,
+                       "monitored_limitation": "GI_BLOOD_RESUSCITATION_LOW_END_RESPONSE (kept, not fixed)"},
+    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A4-05 (the repair of the lineage reconstruction, re-ligated) on FD-A4-03",
+    "issued_on": "2026-12-20",
+}
+#: The pinned fingerprint of the body above (version 5). A grant is never edited: another body is another version.
+GRANT_FINGERPRINT_V5 = "4155981ea35636cf1f1df388c1c0ff4cbebd2045ae14a30b2bbd1ce2682eb5f0"
+GRANT_V5: Mapping[str, Any] = _freeze({**_BODY_V5, "fingerprint": fingerprint_of(_BODY_V5)})
+
 #: What each registered version pins, by id. Read by ``grant_problems``: a grant is judged against ITS OWN version's pins and by no other version's.
 _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     GRANT_ID: MappingProxyType({"version": GRANT_VERSION, "snapshot_id": PRESSURE_SNAPSHOT_ID, "value_digest": PRESSURE_VALUE_DIGEST, "fingerprint": GRANT_FINGERPRINT,
@@ -264,9 +303,12 @@ _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     GRANT_ID_V4: MappingProxyType({"version": GRANT_VERSION_V4, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V4,
                                    "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V4, CORE_DIGEST_V4), "basis": "lineage_rebind",
                                    "rebinds": (GRANT_ID_V3, (CORE_VERSION_V3, CORE_DIGEST_V3))}),
+    GRANT_ID_V5: MappingProxyType({"version": GRANT_VERSION_V5, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V5,
+                                   "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V5, CORE_DIGEST_V5), "basis": "lineage_rebind",
+                                   "rebinds": (GRANT_ID_V4, (CORE_VERSION_V4, CORE_DIGEST_V4))}),
 })
 #: The registry: the registered grants, by faculty decision (version 1 of 2026-11-12, version 2 of 2026-11-16, version 3 of 2026-11-17). Read-only (a tuple of frozen mappings).
-REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4)
+REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5)
 #: FD-TONE-09 / FD-TONE-11: the versions a later one replaced, and by which. A superseded grant is never deleted and never edited: it stays registered and readable, and what it
 #: authorized still verifies and replays under it. It no longer OPENS anything by ordinary configuration; only an explicit historical reconstruction names it.
 SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
@@ -276,10 +318,25 @@ SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
                                    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-TONE-11 (the lineage re-ligation: version 3 binds the same scope on the successor core)"}),
     GRANT_ID_V3: MappingProxyType({"by": GRANT_ID_V4, "since": "2026-12-19",
                                    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A4-03 and FD-E4-24 (the lineage re-ligation: version 4 binds the same scope on PHASE2_AMENDMENT_4)"}),
+    GRANT_ID_V4: MappingProxyType({"by": GRANT_ID_V5, "since": "2026-12-20",
+                                   "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A4-05 (the lineage reconstruction of the candidate was repaired, so version 5 binds the same scope on the repaired candidate)"}),
 })
 #: The ONE version an unqualified development session runs under.
-LIVE_GRANT_ID = GRANT_ID_V4
-LIVE_GRANT: Mapping[str, Any] = GRANT_V4
+LIVE_GRANT_ID = GRANT_ID_V5
+LIVE_GRANT: Mapping[str, Any] = GRANT_V5
+#: The pinned fingerprint of the live version, as a constant: a reader outside this module checks the live grant
+#: against it WITHOUT naming a version and without reaching the registry or any decision function of this module.
+LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT_V5
+#: The superseded versions that name the SAME pressure point as the live one -- the pure lineage rebinds. A process
+#: declaring the historical reconstruction of one of these is indistinguishable from a live session by its snapshot
+#: alone, so a configuration gate must refuse it BY NAME. It is computed here, once, from this module's own registry,
+#: and published as a READ-ONLY constant: the gate reads the constant, never the registry, and a future re-ligation
+#: adds its predecessor by itself instead of a version being written into another module and forgotten there.
+SUPERSEDED_ON_THE_LIVE_POINT: frozenset = frozenset(
+    str(dict(item).get("grant_id")) for item in REGISTERED_GRANTS
+    if str(dict(item).get("grant_id")) in SUPERSEDED
+    and dict(dict(item).get("pressure_snapshot") or {}).get("id")
+    == dict(dict(LIVE_GRANT).get("pressure_snapshot") or {}).get("id"))
 
 
 def registered_grant(grant_id: Any, fingerprint: Any = None) -> Mapping[str, Any] | None:
