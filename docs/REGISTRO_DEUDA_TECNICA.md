@@ -1478,3 +1478,35 @@ motivo, o la prueba falla.
    avisa al añadirlo salvo correr esa prueba. Dos salidas posibles, ninguna tomada: que el nivel 2 de la verificación
    escalonada incluya siempre esta prueba —que es lo barato—, o que la lista de adaptaciones declaradas viva en el
    registro histórico y no en la prueba. **Decisión pendiente.**
+
+## TD-181 · Lo que el cierre de defectos D0–D7 deja abierto (2026-12-20)
+
+Rama `phase-3-defect-closure`. Registro completo con los seis campos por defecto:
+`docs/REGISTRO_DEFECTOS_D0_D7.md`. Nada está `CERTIFICADO`: la Enmienda 4 sigue `CANDIDATE`.
+
+1. **La maldistribución regional es lo que falta para que el daño del vasopresor tenga el signo correcto.** Medido:
+   el vasopresor solo cuesta 11,31 puntos de deuda en el punto bajo de precarga y 16,35 en el alto, es decir
+   **menos cuanto más hipovolémico está el paciente**, al revés de la enseñanza clínica. El mecanismo del modelo es
+   defendible —con poca precarga el tono casi no se traduce en presión— pero el daño real viene de la isquemia
+   regional, que este modelo no tiene. Ya está declarada como `FUTURE_RESEARCH_DEBT` en FD-P2X-6.
+2. **La regla logística de la endoscopia se traba a sí misma.** La mujer de 72 años queda 0,04 g/dL por debajo del
+   umbral de hemoglobina justo cuando la sangre termina de pasar, y como el sangrado sigue nunca vuelve a cumplir.
+   Tres salidas posibles, **ninguna autorizada**: bajar el umbral, darle histéresis, o contar la sangre ordenada
+   como reanimación durante una ventana. `family_engine` es la autoridad viva y esto es un parámetro clínico.
+3. **La carga ácida y el lactato están desacoplados.** Con la vía ácido-base encendida un paciente puede mostrar una
+   acidosis metabólica que se aclara mientras su lactato sigue subiendo. Son dos pozos independientes: la carga se
+   produce desde el déficit efectivo y el lactato tiene su propia cinética.
+4. **La paciente de 72 años no mueve la consciencia en ninguna condición.** Su deuda de llegada declarada es la
+   mitad de la del varón y su curso de 120 minutos nunca llega a la gravedad que el mecanismo necesita. Si se quiere
+   que el mecanismo se vea en los dos casos, lo que hay que revisar es la deuda de llegada, no el mecanismo.
+5. **Las variantes de fenotipo no son casos del banco.** `gi_bleed_57m_blunted_development_variant` y su par existen
+   sólo en la capa de desarrollo. Promover una a caso del banco cambiaría lo que ve el residente y es decisión
+   docente; adoptarla sobre el caso original exigiría cambiar su frecuencia escrita.
+6. **Los cinco desenlaces de `clinical_source_control.py` siguen sin cablear.** `GIHaemorrhage` lleva una tasa
+   constante y una fracción post-hemostasia, sin calendario por minuto: el control parcial, el fallido y el
+   resangrado no tienen dónde expresarse, y cablearlos es una **enmienda del núcleo**, no un parámetro.
+7. **Seis huecos curriculares esperan una entrada de diccionario que nadie ha verificado.** La clasificación los
+   separa de los dos de mecanismo, pero no los cierra: aplicar una entrada sin que alguien la verifique contra el
+   documento cambiaría los conteos de comportamientos ligados sin evidencia.
+8. **Las dos capacidades que al simulador le faltan de verdad** son la entrega de turno y el contexto de casos
+   recientes. No las cierra ninguna palabra.

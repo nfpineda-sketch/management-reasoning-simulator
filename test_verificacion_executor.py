@@ -397,3 +397,9 @@ def test_g8_un_valor_real_dentro_del_mismo_xml_si_es_un_hallazgo_y_con_su_linea(
     assert len(hallazgos) == 1
     donde, que, _ = hallazgos[0]
     assert donde.endswith("x.xml:3") and que == "asignación de secreto con valor"
+
+
+def test_a9_el_nivel_2_mira_el_conteo_de_modulos_del_registro_sellado(repo, tmp_path):
+    """TD-180: cada módulo raíz nuevo rompe `test_phase3_tone_review_records.py` hasta que se declara, y nada avisa
+    salvo esa prueba. Entra al nivel 2 fijo para que un empuje lo cace en vez de una certificación de una hora."""
+    assert "test_phase3_tone_review_records.py" in V.NIVEL2_FIJO

@@ -44,6 +44,9 @@ NIVEL2_FIJO = (
     "test_phase3_pressure_grant.py",      # concesiones y compuertas de autoridad
     "test_phase3_ne_authority.py",
     "test_phase3_historical_record_versioning.py",   # registros sellados e índice
+    "test_phase3_tone_review_records.py",  # TD-180: el conteo de módulos del registro sellado del tono. Cada módulo
+                                           # raíz nuevo lo rompe hasta que se declara, y nada avisa salvo esta
+                                           # prueba: por eso entra al nivel 2, que corre en cada empuje.
     "test_gi_reader_guards.py",
 )
 

@@ -1,0 +1,115 @@
+"""Un hueco de VOCABULARIO no es un hueco de MECANISMO, y confundirlos cuesta trabajo del tipo equivocado.
+
+EL DEFECTO. El marco de Medicina de Urgencia reporta 8 comportamientos «no ligados» y los llama a todos
+**mechanism gap**, con el mismo motivo: «Nothing this simulator records is bound to it yet». Pero no son la misma
+cosa:
+
+  * en varios, el simulador **sí registra** dónde estaría esa evidencia y lo que falta es que el léxico reconozca
+    las palabras del currículo. Eso es un **hueco de vocabulario**: lo cierra una entrada de diccionario que una
+    persona verifica contra el documento;
+  * en otros, el simulador **no produce nada de ese tipo** —no hay entrega de turno, no hay contexto de casos
+    recientes—. Eso es un **hueco de mecanismo**: lo cierra capacidad nueva del simulador.
+
+Llamar a los primeros «mecanismo» exagera lo que al simulador le falta y esconde lo que al léxico le falta.
+
+QUÉ HACE ESTE MÓDULO. Clasifica, y **no liga nada**. Para un hueco de vocabulario nombra el campo del registro
+donde esa evidencia podría estar y deja la entrada como **propuesta que una persona debe verificar**; no la aplica,
+porque aplicarla cambiaría los conteos de comportamientos ligados sin que nadie haya leído el documento.
+
+LO QUE NO HACE. No modifica `curricular_behaviors.BEHAVIOR_LEXICON`, no cambia ningún conteo, no aprueba ninguna
+competencia como criterio de evaluación y no decide por nadie.
+"""
+from __future__ import annotations
+
+from types import MappingProxyType
+from typing import Any, Mapping
+
+import curricular_behaviors as cb
+
+VOCABULARY = "VOCABULARY_GAP_THE_RECORD_HAS_A_FIELD_FOR_IT"
+MECHANISM = "MECHANISM_GAP_THE_SIMULATOR_PRODUCES_NOTHING_OF_THE_KIND"
+PROPOSED = cb.PROPOSED
+
+#: Lo que el simulador NO produce. Cada uno con la capacidad que haría falta, no con una palabra que falte.
+#: Se compara por frase contenida, igual que el léxico, y se declara antes de mirar ningún conteo.
+MISSING_CAPABILITIES: Mapping[str, str] = MappingProxyType({
+    "handover": "the simulator produces no handover: there is no prior clinician's interpretation to separate from "
+                "the underlying observations",
+    "recent-case": "the simulator produces no recent-case context: there is nothing to compare the current "
+                   "presentation against",
+    "simulated recent": "the simulator produces no recent-case context",
+})
+
+#: Para un hueco de VOCABULARIO: la palabra del currículo y el campo del registro donde esa evidencia podría estar.
+#: Es una **propuesta**, no una entrada del léxico, y cada una dice contra qué se verificaría.
+VOCABULARY_CANDIDATES: tuple = (
+    (("leaves unresolved", "what it leaves", "unresolved"), ("reasoning.problem_representation",),
+     "the record already carries the resident's problem representation; the lexicon knows 'unexplained' and not "
+     "'unresolved'"),
+    (("alternatives", "consequential alternatives"), ("reasoning.problem_representation",),
+     "the lexicon knows 'second explanation'; the curriculum says 'alternatives'"),
+    (("integrates several", "rather than the pressure alone", "circulatory observations"),
+     ("reasoning.problem_representation",),
+     "the record carries the reasoning and, beside it, the circulatory observations the encounter produced"),
+    (("remaining abnormalities", "could recur"), ("reassessment.resident", "reassessment.timing"),
+     "the lexicon knows 'further observation'; the curriculum says 'remaining abnormalities' and 'could recur'"),
+    (("immediate response", "resolution of the patient"), ("reassessment.resident", "observed.changes"),
+     "distinguishing an immediate response from resolution is a statement about what was reassessed and when"),
+    (("protects immediate patient needs", "working through uncertainty"), ("priority", "action.orders"),
+     "protecting immediate needs while uncertain is a priority and the actions taken under it"),
+)
+
+
+class GapClassificationError(ValueError):
+    """Un hueco que esta clasificación no puede leer. Falla cerrado; nunca lo clasifica por descarte."""
+
+
+def _found(text: str, words) -> list:
+    said = str(text or "").lower()
+    return [word for word in words if word in said]
+
+
+def classify(behavior: str) -> dict:
+    """Qué clase de hueco es este comportamiento, y con qué evidencia se dice.
+
+    Un hueco de mecanismo gana sobre uno de vocabulario: si al simulador le falta la capacidad, ninguna palabra
+    del diccionario la suple.
+    """
+    if not str(behavior or "").strip():
+        raise GapClassificationError("a gap is classified from the behavior's own sentence")
+    paths, phrases = cb.match(behavior)
+    if paths:
+        raise GapClassificationError(f"this behavior is already bound to {list(paths)}: it is not a gap")
+    missing = [(key, why) for key, why in MISSING_CAPABILITIES.items() if _found(behavior, (key,))]
+    if missing:
+        key, why = missing[0]
+        return {"behavior": behavior, "kind": MECHANISM, "matched": key, "why": why,
+                "what_would_close_it": "new simulator capability, not a dictionary entry",
+                "candidate_fields": [], "approval": PROPOSED}
+    for words, fields, why in VOCABULARY_CANDIDATES:
+        hit = _found(behavior, words)
+        if hit:
+            return {"behavior": behavior, "kind": VOCABULARY, "matched": sorted(hit), "why": why,
+                    "what_would_close_it": ("a lexicon entry a person verifies against the official document; it is "
+                                            "NOT applied here and no count changes"),
+                    "candidate_fields": list(fields), "approval": PROPOSED}
+    return {"behavior": behavior, "kind": MECHANISM, "matched": None,
+            "why": "no declared missing capability matches it and no vocabulary candidate reads it either",
+            "what_would_close_it": "a faculty reading: it is not classified by elimination here",
+            "candidate_fields": [], "approval": PROPOSED}
+
+
+def classify_program(program: Mapping) -> dict:
+    """Los huecos de un programa, clasificados. No cambia el programa ni sus conteos."""
+    gaps = list(dict(program or {}).get("mechanism_gaps") or ())
+    rows = []
+    for gap in gaps:
+        said = classify(gap["behavior"])
+        rows.append({"behavior_id": gap["behavior_id"], **said})
+    return {"program_id": dict(program).get("program_id"), "gaps": len(rows), "classified": rows,
+            "vocabulary": len([row for row in rows if row["kind"] == VOCABULARY]),
+            "mechanism": len([row for row in rows if row["kind"] == MECHANISM]),
+            "nothing_was_bound": True,
+            "says": ("a vocabulary gap is closed by a dictionary entry a person verifies; a mechanism gap is closed "
+                     "by new simulator capability. This module classifies and binds nothing."),
+            "approval": PROPOSED}
