@@ -8,14 +8,18 @@ Lo que NO protege: ningún umbral está aprobado, la familia no está migrada y 
 """
 from __future__ import annotations
 
-import os
-
+# La condición es el ESTADO REAL del linaje, no una variable de entorno. Mientras lo fue, estas pruebas se
+# saltaban en toda corrida que no declarara la vista previa, también con la enmienda ya certificada, sin que
+# nada lo dijera. Certificada la Enmienda 4 (2026-12-20) corren en cualquier corrida, con o sin el complemento
+# de vista previa, y vuelven a saltarse solas en la certificación del sucesor siguiente.
 import pytest
 
+import runtime_shadow_evidence as _lineage
+
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("MRS_CORE_CERTIFICATION_PREVIEW", "").strip(),
-    reason="needs MRS_CORE_CERTIFICATION_PREVIEW: the Amendment-4 lineage is still a CANDIDATE and the gate "
-           "refuses it, which is the declared state of the amendment and not a defect")
+    not _lineage.core_lineage_ok(),
+    reason="the lineage gate refuses the active core, which is the declared state of an amendment under "
+           "certification and not a defect: run with MRS_CORE_CERTIFICATION_PREVIEW and the preview plugin")
 
 import test_core_hypoglycemia_family as hg
 
@@ -128,6 +132,9 @@ def test_c4_las_dos_limitaciones_se_declaran_en_vez_de_ajustarse():
     tardia = hg.trajectory("dextrose_late")
     assert tardia["final_level"] == 0, "la tardía recupera igual que la precoz: no hay secuela representada"
     assert "NO_NEUROGLYCOPENIC_SEQUELAE" in hg.LIMITATIONS
+    # La tercera, medida en el ciclo de consolidación al correr la familia por el mecanismo común de verdad.
+    assert "COMMON_DYNAMICS_ATTENUATES_THE_PEAK" in hg.LIMITATIONS
+    assert "decisión docente" in hg.LIMITATIONS["COMMON_DYNAMICS_ATTENUATES_THE_PEAK"]
 
 
 def test_c5_lo_que_la_migracion_pondria_a_prueba_esta_escrito_antes_de_migrarla():
@@ -135,3 +142,72 @@ def test_c5_lo_que_la_migracion_pondria_a_prueba_esta_escrito_antes_de_migrarla(
     assert "no viene del oxígeno" in said["the_common_consciousness_takes_a_fourth_input"]
     assert "un solo dueño" in said["the_sympathetic_channel_gets_a_second_writer"]
     assert "al revés" in said["what_would_break_first"]
+
+
+# -- D. la familia corriendo por el núcleo DE VERDAD (ciclo de consolidación, 2026-12-20) -----------------------
+def test_d1_la_escala_de_consciencia_se_lee_del_nucleo_y_no_es_una_copia():
+    """El defecto que este ciclo encontró: `_level` tenía cortes propios (0,20 / 0,50 / 0,75) mientras su docstring
+    afirmaba que eran los del mecanismo común. Los del núcleo son otros. Ahora se leen de ahí, así que mover los
+    cortes del núcleo mueve a esta familia, que es lo que «la misma escala» tiene que significar."""
+    from clinical_core import systemic_consciousness as sc
+    assert sc.CATEGORY_CUTS == (0.25, 0.5, 0.8), "si el núcleo los cambia, esta prueba lo dice"
+    for burden in (0.0, 0.19, 0.2, 0.249, 0.25, 0.49, 0.5, 0.74, 0.75, 0.799, 0.8, 1.0):
+        assert hg._level(burden) == sc.category_index(burden)
+    # las dos franjas en las que la copia difería del núcleo, nombradas para que no vuelvan
+    assert hg._level(0.20) == 0 and hg._level(0.75) == 2
+
+
+def test_d2_el_curso_comun_va_por_detras_de_la_glucemia_y_atenua_el_pico():
+    """Medido, no contado: con la carga integrada por `burden_after` —tau_rise y tau_clear del perfil ratificado— el
+    deterioro llega más tarde que en la lectura estacionaria y el pico se atenúa. Son dos lecturas de la misma
+    trayectoria y la que manda es la común; la estacionaria queda declarada como límite superior."""
+    sin_tratar = hg.course_vs_steady("untreated")
+    assert sin_tratar["steady_levels"] == [0, 1, 2, 3]
+    assert sin_tratar["common_levels"] == [0, 0, 2, 3], "al minuto 60 la carga es 0,2473, bajo el corte 0,25"
+    assert sin_tratar["common_burden"] == [0.0, 0.2473, 0.6297, 0.8712]
+    assert sin_tratar["common_worst"] == sin_tratar["steady_worst"] == 3
+    recaida = hg.course_vs_steady("sulfonylurea_recurrence")
+    assert recaida["steady_levels"] == [0, 1, 0, 2] and recaida["common_levels"] == [0, 1, 0, 1]
+    # la carga de la recaída es MAYOR que la de la primera caída y aun así el nivel observable es el mismo
+    assert recaida["common_burden"][3] > recaida["common_burden"][1]
+    assert hg.course("untreated")["reading"] == "COMMON_MECHANISM"
+    assert hg.trajectory("untreated")["reading"] == "STEADY_UPPER_BOUND"
+
+
+def test_d3_la_mitad_adrenergica_corre_en_el_nucleo_y_la_perfusion_no_se_mueve():
+    """El hallazgo positivo: el núcleo responde a la glucemia por el canal simpático que ya tiene, y **no** mueve el
+    relleno capilar ni el lactato. `what_would_break_first` temía lo contrario y no pasa."""
+    said = hg.the_adrenergic_half_measured()
+    assert said["drive_target"] == 0.44 and said["heart_rate"] == [80.0, 91.0]
+    assert said["crt_s"] == [2.0, 2.0] and said["lactate"] == [1.0, 1.0]
+    assert said["delivery_rel"] == [1.0, 1.0]
+    assert "PROVISIONAL" in said["parameter_status"], "la ganancia no está elegida: +11 lpm a 26 mg/dL es lo que hay"
+    # y la consciencia NO se mueve por esta vía: la mitad cerebral es justo lo que falta
+    assert said["consciousness_level"] == [0, 0]
+
+
+def test_d4_la_intervencion_que_no_toca_el_sustrato_no_cambia_nada():
+    """La cuarta categoría que el encargo pide junto a las tratadas y las no tratadas: claramente no beneficiosa."""
+    assert hg.TRAJECTORIES["crystalloid_without_dextrose"]["category"] == "NOT_BENEFICIAL"
+    assert hg.TRAJECTORIES["crystalloid_without_dextrose"]["repeats_the_course_of"] == "untreated"
+    fluido, sin_tratar = hg.course("crystalloid_without_dextrose"), hg.course("untreated")
+    assert fluido["rows"] == sin_tratar["rows"], "no toca el sustrato: el curso es el mismo, y se declara"
+    assert {item["category"] for item in hg.TRAJECTORIES.values()} == {
+        "UNTREATED", "APPROPRIATE", "INSUFFICIENT", "LATE", "RECURRENCE", "NOT_BENEFICIAL"}
+
+
+def test_d5_la_familia_trae_sus_dos_escritores_porque_el_nucleo_no_escribe_la_glucosa():
+    """La cuenta de «una sola capacidad» sigue siendo verdadera, y ahora completa: la capacidad que falta en el
+    NÚCLEO es una (el mapeo cerebral), y los dos escritores son lo que toda familia aporta. Medido: el canal existe
+    y ningún módulo de enfermedad lo escribe."""
+    import pathlib
+    from clinical_core import Channel, modules
+    from clinical_core.integration import CHANNEL_BOUNDS
+    assert CHANNEL_BOUNDS[Channel.GLUCOSE][:3] == (15.0, 350.0, "adopted"), "el canal existe, con su banda adoptada"
+    carpeta = pathlib.Path(modules.__file__).parent
+    archivos = sorted(path for path in carpeta.glob("*.py") if path.name != "__init__.py")
+    assert len(archivos) >= 7, [path.name for path in archivos]
+    escriben = [path.name for path in archivos if "Channel.GLUCOSE" in path.read_text(encoding="utf-8")]
+    assert escriben == [], f"si algún día uno la escribe, esta prueba lo dice: {escriben}"
+    assert len(hg.statement()["brings_its_own"]) == 2
+    assert len(hg.statement()["requires"]) == 1, "la capacidad del núcleo sigue siendo UNA"

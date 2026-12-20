@@ -1,6 +1,6 @@
 # Desarrollo del núcleo común — 2026-12-20
 
-Rama `phase-2-amendment-5-common-mechanisms`. Cinco candidatos de desarrollo, **ninguno edita `clinical_core/`** y
+Rama `phase-2-amendment-5-common-mechanisms`. Seis candidatos de desarrollo, **ninguno edita `clinical_core/`** y
 ninguno está elegido, calibrado ni aprobado. Las filas del Decision File van aparte, en el ciclo que las autorice:
 este documento es el registro de lo medido, para que la decisión se tome sobre números y no sobre prosa.
 
@@ -109,6 +109,67 @@ Abiertas: (a) con dextrosa corta la glucemia queda en 58 mg/dL y el nivel vuelve
 y clínicamente no lo es — el corte más bajo de la escala común es más grueso que la hipoglucemia leve, y afinarlo es
 **elegir** un mapeo; (b) la dextrosa tardía recupera igual que la precoz: **no hay secuela neuroglucopénica**, la
 misma dimensión que W3 dejó abierta para el opioide.
+
+## X6 · La tercera familia, corrida por el núcleo de verdad (ciclo de consolidación)
+
+`test_core_hypoglycemia_family.py` · `test_phase3_hypoglycemia_family.py` (18 pruebas, antes 13). Lo que W6 dejó
+escrito arriba era un candidato **medido sobre sí mismo**: calculaba la carga con su propio mapeo y le ponía nivel
+con cortes propios, sin pasar por el mecanismo común. Este ciclo lo pasó por el núcleo, y aparecieron tres cosas.
+
+**1 · La escala no era la del núcleo.** `_level` usaba los cortes 0,20 / 0,50 / 0,75 mientras su propia docstring
+afirmaba que eran «los mismos cortes que el mecanismo común usa». Los del núcleo son
+`systemic_consciousness.CATEGORY_CUTS = (0,25 / 0,50 / 0,80)`. Ahora se leen de ahí, de modo que una decisión docente
+que mueva los cortes mueve también a esta familia. En las trayectorias declaradas **no cambió ningún nivel medido**:
+la diferencia vive en las franjas [0,20; 0,25) y [0,75; 0,80), por las que ninguna pasa en los minutos observados.
+
+**2 · La dinámica común atenúa el pico y retrasa el deterioro.** El mecanismo común integra la carga con
+`encephalopathy.burden_after` (tau_rise 1,65 min, tau_clear 8,5 min del perfil de consciencia ya ratificado); el
+candidato la aplicaba entera en el mismo minuto. Corrida por el mecanismo común, con la glucemia interpolada minuto
+a minuto entre los puntos declarados:
+
+| trayectoria | estacionario (lo que W6 publicó) | mecanismo común | carga común en los minutos declarados |
+|---|---|---|---|
+| sin dextrosa | 0 → 1 → 2 → 3 | 0 → **0** → 2 → 3 | 0 · 0,2473 · 0,6297 · 0,8712 |
+| dextrosa suficiente | 0 → 1 → 0 → 0 | 0 → **0** → 0 → 0 | 0 · 0,2473 · 0,0015 · 0 |
+| dextrosa corta | 0 → 1 → 0 → 0 | 0 → **0** → 0 → 0 | 0 · 0,2473 · 0,1485 · 0,1852 |
+| dextrosa tardía | 0 → 2 → 2 → 0 | 0 → 2 → 2 → 0 | 0 · 0,5752 · 0,7171 · 0,0073 |
+| recurrencia por sulfonilurea | 0 → 1 → 0 → 2 | 0 → 1 → 0 → **1** | 0 · 0,2905 · 0,0018 · 0,4505 |
+
+Los dos cambios materiales: al minuto 60 el deterioro **todavía no se ve** (0,2473 contra el corte 0,25), y la
+recaída por sulfonilurea queda en nivel 1 y no en 2 (0,4505 contra 0,50) **aunque su carga sea mayor que la de la
+primera caída** (0,2905). Si una recaída debe verse peor que la caída inicial es **decisión docente**: no se tocaron
+el mapeo, ni los cortes, ni las constantes. Queda como la tercera limitación declarada,
+`COMMON_DYNAMICS_ATTENUATES_THE_PEAK`. Las dos lecturas conviven y se declaran por lo que son: `trajectory()` es un
+**límite superior** (`STEADY_UPPER_BOUND`) y `course()` es la que manda (`COMMON_MECHANISM`).
+
+**3 · La mitad adrenérgica corre, y la perfusión no se mueve.** Medido con la función del núcleo que lee la glucosa
+(`derived.sympathetic_target`, relativa a la glucemia de llegada): a 26 mg/dL el impulso sube **+0,44** y la
+frecuencia pasa de **80 a 91 lpm**, mientras el relleno capilar (2,00 s), el lactato (1,00) y la entrega relativa
+(1,000) **no se mueven**. Es la respuesta directa a lo que `what_would_break_first` temía: el núcleo **no** infiere
+perfusión desde la consciencia ni desde la glucemia. El impulso se integra al avanzar el minuto y no al derivar un
+estado, así que cambiar `state.glucose` y derivar no mueve nada: eso explica por qué la sonda directa no veía el
+efecto. La ganancia (`sympathetic_per_hypoglycaemia_mg_dl = 0,01`/mg/dL) es **PROVISIONAL (KD-S2)**: +11 lpm a
+26 mg/dL es modesto para una hipoglucemia grave, y elegir otra ganancia es decisión docente — **no se tocó**.
+
+**La cuenta de «una sola capacidad», ahora completa.** La capacidad que falta en el **núcleo** sigue siendo una (el
+mapeo cerebral). Pero `Channel.GLUCOSE` existe con banda adoptada [15; 350] y **ningún módulo de enfermedad del
+núcleo la escribe**: los siete que hay (ACS, asma, hemorragia digestiva, opioide, edema pulmonar, embolia pulmonar y
+los eventos de ritmo) no la tocan. La familia trae por tanto sus **dos escritores propios** —uno que baja la glucemia
+y una dextrosa que la sube—, como el opioide trajo los suyos. Se declara en `BRINGS_ITS_OWN` para que la cuenta sea
+verdadera y completa a la vez.
+
+**Una cuarta categoría de trayectoria.** `crystalloid_without_dextrose` (`NOT_BENEFICIAL`): el error de leer el
+cuadro como hipovolemia. La glucemia es la misma que sin tratar y el curso es **idéntico byte a byte**, lo que se
+**declara** (`repeats_the_course_of: untreated`) en vez de prometer un curso propio, como el conjunto de la etapa 3B
+tuvo que aprender a hacer. Esa identidad es la medición: una intervención que no toca el sustrato no cambia nada.
+
+**Y 219 pruebas que no corrían.** Diecisiete archivos de la Fase 3 se saltaban con `skipif` sobre la variable
+`MRS_CORE_CERTIFICATION_PREVIEW`, cuya razón declaraba que «el linaje de la Enmienda 4 todavía es un CANDIDATE».
+Certificada la enmienda, la razón dejó de ser cierta pero el `skipif` seguía: en toda corrida que no declarara la
+vista previa —la de confirmación incluida— **219 pruebas se omitían sin que nada lo dijera**. Ahora la condición es
+el estado real (`runtime_shadow_evidence.core_lineage_ok()`): corren con o sin el complemento y vuelven a saltarse
+solas durante la certificación del sucesor siguiente. Medido tras el cambio: **219 pasan en 181 s**, ninguna falla,
+así que el salto no ocultaba ningún defecto.
 
 ## Lo que ninguno de los seis hace
 
