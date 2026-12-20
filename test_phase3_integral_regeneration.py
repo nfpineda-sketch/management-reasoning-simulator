@@ -14,9 +14,9 @@ import pytest
 import test_gi_integral_regeneration as regen
 
 
-def test_the_six_classes_are_the_ones_the_decision_asked_for():
+def test_the_classes_are_the_ones_the_decision_asked_for():
     assert tuple(regen.CLASSES) == ("untreated", "crystalloid", "transfusion", "vasopressor", "combined",
-                                    "uncontrolled_source")
+                                    "uncontrolled_source", "resuscitated_only", "source_controlled")
     # Cada una dice qué significa, al lado de sus números y no en otro documento.
     assert set(regen.MEANS) == set(regen.CLASSES)
     assert all(regen.MEANS[name].strip() for name in regen.CLASSES)
@@ -149,12 +149,12 @@ def test_adding_the_vasopressor_to_the_transfusion_gives_more_pressure_and_a_wor
 
 
 def test_consciousness_separates_none_of_the_six_classes_in_either_patient():
-    """El hallazgo negativo: en las 84 filas de la regeneración la consciencia vale 0. Ninguna intervención, ni la
+    """El hallazgo negativo: en las 112 filas de la regeneración la consciencia vale 0. Ninguna intervención, ni la
     combinación, ni el deterioro sin control de la fuente la mueven. Es el canal neurológico de E4, ahora medido
     también BAJO intervención."""
     filas = [row for case in regen.CASES for name in regen.CLASSES
              for row in regen.timeline(case, name)]
-    assert len(filas) == len(regen.CASES) * len(regen.CLASSES) * len(regen.MINUTES) == 84
+    assert len(filas) == len(regen.CASES) * len(regen.CLASSES) * len(regen.MINUTES) == 112
     assert {row["consciousness_level"] for row in filas} == {0}
 
 
@@ -166,3 +166,43 @@ def test_the_respiratory_rate_separates_the_classes_far_less_than_the_debt_does(
         rango = lambda v: (max(effect[n][v]["at_120"] for n in effect) - min(effect[n][v]["at_120"] for n in effect))
         assert rango("respiratory_rate") < 8
         assert rango("debt") > 90
+
+
+# -- La recuperación posterior al control de la fuente, y lo que D6 llenaría -------------------------------------
+def _what_the_endoscopy_changes(case_id: str) -> dict:
+    """La diferencia entre reanimar con y sin la interconsulta: todo lo demás es idéntico, así que lo que cambia es
+    la endoscopia y nada más."""
+    sin = {row["minute"]: row for row in regen.timeline(case_id, "resuscitated_only")}
+    con = {row["minute"]: row for row in regen.timeline(case_id, "source_controlled")}
+    final = regen.MINUTES[-1]
+    return {variable: round(con[final][variable] - sin[final][variable], 4) for variable in regen.VARIABLES}
+
+
+def test_the_endoscopy_happens_for_the_man_and_moves_almost_nothing():
+    """Hallazgo material. El control DEFINITIVO de la fuente ocurre al minuto 60 y a los 120 deja la deuda, la
+    hemoglobina, la frecuencia respiratoria y el lactato EXACTAMENTE iguales."""
+    assert any(type(c).__name__ == "EndoscopicHemostasis"
+               for c in regen.course("gi_bleed_57m", "source_controlled"))
+    cambio = _what_the_endoscopy_changes("gi_bleed_57m")
+    assert cambio["map"] == pytest.approx(1.9, abs=0.2)             # lo poco que sí mueve
+    assert cambio["hr"] == pytest.approx(-1.11, abs=0.2)
+    assert cambio["crt_s"] == pytest.approx(-0.148, abs=0.02)
+    for variable in ("debt", "hb", "respiratory_rate", "lactate", "consciousness_level"):
+        assert cambio[variable] == 0.0, variable                     # y lo que no mueve en absoluto
+
+
+def test_the_endoscopy_never_happens_for_the_woman_with_the_same_orders():
+    """Hallazgo material, y es del motor heredado, no del núcleo: con las MISMAS órdenes la mujer de 72 años no
+    recibe contribuidor de hemostasia ninguno, porque la condición del motor no se cumple en el horizonte. Por eso
+    sus diferencias son cero exactas en las doce variables."""
+    assert not any(type(c).__name__ == "EndoscopicHemostasis"
+                   for c in regen.course("gi_bleed_72f", "source_controlled"))
+    assert set(_what_the_endoscopy_changes("gi_bleed_72f").values()) == {0.0}
+
+
+def test_the_module_says_what_d6_would_add_and_why_it_is_not_wired():
+    said = regen.what_d6_would_add()
+    assert "partial control" in said["what_has_no_expression"]
+    assert "rebleeding" in said["what_has_no_expression"]
+    assert "clinical_core" in said["what_wiring_d6_would_take"]      # es una enmienda del núcleo, no un parámetro
+    assert "clinical_source_control.py" in said["d6_candidate"]

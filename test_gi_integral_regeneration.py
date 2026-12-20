@@ -11,6 +11,8 @@ LAS SEIS CLASES que la decisión docente pidió comparar, cada una como un conju
     vasopressor          norepinefrina a 5 mcg/min
     combined             las tres
     uncontrolled_source  nada, leído como la referencia del DETERIORO PERSISTENTE sin control de la fuente
+    resuscitated_only    reanimación sin interconsulta: el control de la clase de abajo
+    source_controlled    reanimación + interconsulta, que lleva a la endoscopia: la RECUPERACIÓN POSTERIOR
 
 Las diez variables, en la MISMA línea temporal: presión (sistólica, diastólica y media), gasto cardíaco relativo,
 entrega de oxígeno relativa, deuda acumulada, hemoglobina, frecuencia cardíaca, frecuencia respiratoria, lactato,
@@ -47,6 +49,9 @@ CLASSES: Mapping[str, Mapping[int, str]] = {
     "vasopressor": {},
     "combined": {0: "Give 1 litre of normal saline over 15 minutes. Transfuse 2 units of packed red cells."},
     "uncontrolled_source": {},
+    "resuscitated_only": {0: "Give 1 litre of normal saline over 15 minutes. Transfuse 2 units of packed red cells."},
+    "source_controlled": {0: "Give 1 litre of normal saline over 15 minutes. Transfuse 2 units of packed red cells. "
+                             "Consult gastroenterology for urgent endoscopy."},
 }
 #: La norepinefrina de cada clase: ``(minuto, tasa en mcg/min)``, una tasa absoluta explícita y nada más, que es
 #: lo único que la semántica ratificada (FD-NR-01) representa. Ninguna clase la titula ni la suspende: esta
@@ -64,6 +69,14 @@ MEANS = {
     "combined": "all three at once",
     "uncontrolled_source": "the same as untreated, read as the reference of persistent deterioration while the "
                            "source is not controlled: D6 is the candidate that would change it, and it is not wired",
+    "resuscitated_only": "volume and carrying capacity, WITHOUT the consult: the control of the class with source "
+                         "control, so that what the endoscopy changes is the difference between the two and nothing "
+                         "else",
+    "source_controlled": "the recovery after the source IS controlled, as the PUBLISHED physiology gives it: the "
+                         "consult leads to the endoscopy the engine performs, which maps to EndoscopicHemostasis "
+                         "and drops the bleeding to its post-hemostasis fraction. It is NOT D6: this contributor "
+                         "carries one constant rate and one post-hemostasis fraction, with no per-minute schedule, "
+                         "so partial control, failed control and rebleeding have no expression here",
 }
 #: Las diez variables, con de dónde sale cada una. Ninguna se calcula aquí.
 VARIABLES = ("sbp", "dbp", "map", "output_rel", "delivery_rel", "debt", "hb", "hr", "respiratory_rate",
@@ -197,9 +210,29 @@ def comparison(case_id: str, *, declared: bool = True) -> dict:
     return out
 
 
+def what_d6_would_add() -> dict:
+    """Qué de D6 NO cabe en la clase con control de la fuente, dicho con el contribuidor delante.
+
+    La clase `source_controlled` da la recuperación que la fisiología **publicada** produce, y es real. Lo que no
+    da son los otros cuatro desenlaces de D6 (`clinical_source_control.py`, rama `phase-3-gi-source-control`):
+    `GIHaemorrhage` lleva UNA tasa constante y UNA fracción post-hemostasia, sin calendario por minuto, de modo que
+    un control parcial, uno fallido y un resangrado **no tienen dónde expresarse**. Es exactamente el hueco que D6
+    llenaría, y por eso D6 **no está cableado**: cablearlo no es ajustar un número, es darle al contribuidor una
+    serie por minuto.
+    """
+    return {"the_class_that_exists": "source_controlled: the published hemostasis, reachable from the live page",
+            "the_contributor": "GIHaemorrhage(blood_loss_ml_per_min, fraction_with_ppi, fraction_after_hemostasis)",
+            "what_has_no_expression": ("partial control, failed control and rebleeding: the contributor carries one "
+                                       "constant rate and one post-hemostasis fraction, with no per-minute series"),
+            "what_wiring_d6_would_take": ("a per-minute multiplier on the haemorrhage contributor, which is a change "
+                                         "to clinical_core/ and therefore a core amendment, not a parameter"),
+            "d6_candidate": "clinical_source_control.py, branch phase-3-gi-source-control, five declared outcomes"}
+
+
 def findings() -> dict:
     return {"experiment": "GI_INTEGRAL_REGENERATION_V1", "snapshot": snapshot.SNAPSHOT_ID,
             "classes": {name: MEANS[name] for name in CLASSES}, "variables": list(VARIABLES),
             "comparison": {case: comparison(case) for case in CASES},
+            "what_d6_would_add": what_d6_would_add(),
             "not_regenerated": ("the twenty review screens: they come from the live development authority, which "
                                 "takes no arrival from this snapshot")}

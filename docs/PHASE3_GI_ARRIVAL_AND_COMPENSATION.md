@@ -1,7 +1,7 @@
 # Estado de llegada, respuesta cardíaca y respuesta respiratoria de la hemorragia digestiva (D0, D1, D2)
 
 Encargo docente del 2026-12-20. Resuelve las tres decisiones como **un solo problema** —el estado del paciente al
-llegar y su capacidad de responder— y regenera las seis clases de intervención sobre los dos casos en una misma
+llegar y su capacidad de responder— y regenera las clases de intervención sobre los dos casos en una misma
 línea temporal.
 
 **Qué es y qué no es.** Es un experimento de **desarrollo**: mide lo que la fisiología publicada hace y lo que no
@@ -152,9 +152,10 @@ para que reproduzca el motor heredado.
 
 ---
 
-## 4. Regeneración integral: seis clases, una línea temporal
+## 4. Regeneración integral: ocho clases, una línea temporal
 
-`test_gi_integral_regeneration.py` corre los dos casos bajo las **seis clases** que el encargo pidió comparar, con
+`test_gi_integral_regeneration.py` corre los dos casos bajo las **ocho clases** —las seis que el encargo pidió
+comparar, más la recuperación tras el control de la fuente y su propio control— con
 el mismo estado de llegada, el mismo perfil y las mismas doce columnas: presión (sistólica, diastólica, media),
 gasto cardíaco relativo, entrega de oxígeno relativa, deuda, hemoglobina, FC, FR, lactato, relleno capilar y
 consciencia. Las órdenes de volumen las mapea el adaptador heredado certificado; la norepinefrina no —el mapeo no
@@ -172,7 +173,7 @@ nada (varón de 57 años; la mujer de 72 da la misma estructura con la mitad de 
 | combinada | **+17,3** | +0,067 | +0,327 | −96,4 | +1,77 | −27,74 | −1,47 | −2,01 | −0,334 | **0** |
 | *(sin tratar @120)* | *60,4* | *0,924* | *0,911* | *164,9* | *6,6* | *134,1* | *38,8* | *10,56* | *5,38* | *0* |
 
-Cinco hallazgos, los cinco de magnitud y no sólo de dirección:
+Siete hallazgos, todos de magnitud y no sólo de dirección:
 
 1. **El vasopresor solo compra presión y pierde perfusión en todo lo demás.** +5,4 mmHg de PAM, y al mismo tiempo
    el gasto cae 8,4 puntos, la entrega 8,3, la deuda empeora 17,3 y el relleno capilar **empeora 0,42 s respecto de
@@ -188,15 +189,51 @@ Cinco hallazgos, los cinco de magnitud y no sólo de dirección:
 4. **Agregarle el vasopresor a la transfusión da más presión y peor deuda.** La combinación es la mejor en presión
    (+17,3) y la **segunda** en deuda (−96,4 contra −108,5) y en relleno capilar (−0,33 contra −0,77). La
    comparación conjunta deja ver lo que ninguna clase sola muestra: el vasopresor **le resta** a la transfusión.
-5. **La consciencia vale 0 en las 84 filas de la regeneración.** Ninguna clase, ni la combinación, ni el deterioro
+5. **La consciencia vale 0 en las 112 filas de la regeneración.** Ninguna clase, ni la combinación, ni el deterioro
    sin control de la fuente la mueve en ninguno de los dos pacientes. Es el canal neurológico que E4 encontró en
-   cero, ahora medido también **bajo intervención**: la consciencia no distingue ninguna de las seis clases.
+   cero, ahora medido también **bajo intervención**: la consciencia no distingue ninguna de las clases.
 
-Y, confirmando D2 desde otro ángulo: a los 120 minutos la **FR separa a las seis clases por 2,6 /min** (varón)
+Y, confirmando D2 desde otro ángulo: a los 120 minutos la **FR separa a las clases por 2,6 /min** (varón)
 mientras la **deuda las separa por 125,8**. La respiración casi no informa sobre cuál intervención se eligió.
 
 **Invariancia verificada.** El curso sin tratar es **idéntico** con y sin el lector del tono declarado, en los dos
 pacientes: declarar la vía del tono no mueve a quien no la escribe.
+
+### La recuperación posterior al control de la fuente
+
+El encargo pidió también «recuperación posterior, conforme avance D6». D6 **no está cableado**, pero la
+recuperación **sí es alcanzable con la fisiología publicada**: la interconsulta de gastroenterología lleva a la
+endoscopia que el motor heredado realiza, y el mapeo certificado la entrega como `EndoscopicHemostasis`. Para medir
+qué cambia la endoscopia y **nada más**, la clase `source_controlled` (reanimación + interconsulta) corre junto a su
+control exacto `resuscitated_only` (la misma reanimación, sin interconsulta).
+
+**Lo que el control definitivo de la fuente cambia, a los 120 minutos:**
+
+| | PAM | FC | relleno | **deuda** | **Hb** | **FR** | **lactato** | consciencia |
+|---|---|---|---|---|---|---|---|---|
+| varón 57 a (endoscopia al min 60) | +1,9 | −1,11 | −0,148 | **0,000** | **0,000** | **0,000** | **0,000** | 0 |
+| mujer 72 a (**la endoscopia no ocurre**) | 0,000 | 0,000 | 0,000 | **0,000** | **0,000** | **0,000** | **0,000** | 0 |
+
+Dos hallazgos materiales, y los dos son nuevos:
+
+6. **Controlar la fuente es casi invisible.** En el varón la endoscopia ocurre al minuto 60 y a los 120 deja la
+   deuda, la hemoglobina, la frecuencia respiratoria y el lactato **exactamente iguales**; lo único que mueve es
+   +1,9 mmHg de presión, −1,1 /min de frecuencia y −0,15 s de relleno capilar. Es coherente con lo que ya se sabía
+   —la pérdida de sangre apenas mueve la hemoglobina (−0,1 g/dL en 120 minutos sin tratar)— y lo lleva a su
+   conclusión: **en esta fisiología detener el sangrado no cambia el curso**. Es el límite de la escala de la tasa
+   (`TD-148`) visto desde la intervención que más debería importar.
+7. **Con las mismas órdenes, en la mujer de 72 años la endoscopia no ocurre.** El motor heredado no produce
+   contribuidor de hemostasia ninguno: su condición —el paciente reanimado— no se cumple en el horizonte, y por eso
+   sus doce diferencias son **cero exactas**. Es un hallazgo del **motor heredado**, no del núcleo, y es la primera
+   vez que se mide: concuerda con lo que E4 dejó abierto —el control de la fuente es alcanzable en la página viva
+   por la interconsulta y **nunca fue revisado**—.
+
+**Qué de D6 no cabe aquí.** La clase `source_controlled` da la recuperación que la fisiología publicada produce, y
+es real. Lo que no da son los otros cuatro desenlaces de D6 (`clinical_source_control.py`, rama
+`phase-3-gi-source-control`): `GIHaemorrhage` lleva **una** tasa constante y **una** fracción post-hemostasia, sin
+calendario por minuto, de modo que el control parcial, el fallido y el resangrado **no tienen dónde expresarse**.
+Cablear D6 no es ajustar un número: es darle al contribuidor una serie por minuto, lo que es una **enmienda del
+núcleo**.
 
 **Qué no se regeneró.** Las **veinte pantallas** de revisión de la etapa 3B. Ésas salen de la autoridad viva, que
 no toma su llegada de esta instantánea; regenerarlas exige una decisión docente sobre cablear el estado de llegada,
@@ -214,8 +251,8 @@ cableado**.
 | `test_phase3_arrival_snapshot.py` (D0, instantánea y robustez) | 14 | pasan |
 | `test_phase3_chronotropic_capacity.py` (D1) | 11 | pasan |
 | `test_phase3_respiratory_decomposition.py` (D2) | 10 | pasan |
-| `test_phase3_integral_regeneration.py` (regeneración) | 17 | pasan |
-| **total** | **62** | **62 pasan, 0 fallas** |
+| `test_phase3_integral_regeneration.py` (regeneración) | 20 | pasan |
+| **total** | **65** | **65 pasan, 0 fallas** |
 
 Todas bajo `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_4`, que **no es evidencia de que el linaje real acepte
 la Enmienda 4**: sigue `CANDIDATE`.
@@ -245,6 +282,9 @@ la Enmienda 4**: sigue `CANDIDATE`.
    a la frecuencia escrita del caso: o se cambia la frecuencia escrita, o se acepta la diferencia como parte del
    fenotipo.
 5. **La consciencia en cero.** Medida ahora también bajo intervención. Sigue abierta desde E4 y la regeneración
-   la agrava: ninguna de las seis clases la mueve.
-6. **El vasopresor que le resta a la transfusión.** Dirección plausible, magnitud por revisar.
-7. **El litro de cristaloide que no hace nada.** Magnitud por revisar.
+   la agrava: ninguna de las ocho clases la mueve.
+6. **Controlar la fuente no cambia el curso, y en un paciente ni siquiera ocurre.** Las dos cosas son decisiones
+   de alcance: la primera es la escala de la tasa de sangrado (`TD-148`); la segunda es la condición del motor
+   heredado para la endoscopia, que nunca fue revisada.
+7. **El vasopresor que le resta a la transfusión.** Dirección plausible, magnitud por revisar.
+8. **El litro de cristaloide que no hace nada.** Magnitud por revisar.
