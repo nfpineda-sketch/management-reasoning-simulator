@@ -188,6 +188,24 @@ el estado real (`runtime_shadow_evidence.core_lineage_ok()`): corren con o sin e
 solas durante la certificación del sucesor siguiente. Medido tras el cambio: **219 pasan en 181 s**, ninguna falla,
 así que el salto no ocultaba ningún defecto.
 
+## Decisiones que este ciclo deja abiertas, agrupadas
+
+Ninguna se tomó aquí, y ninguna es técnica: las cuatro son clínicas o metodológicas. Van juntas para que el paquete
+periódico las recoja de una vez y no una a una.
+
+1. **Cómo se combinan dos señales sobre la coordenada reversible** cuando el paciente tiene hipoglucemia *e*
+   hipoperfusión: máximo, suma acotada o prioridad. Es el problema de «un solo dueño» que el canal T resolvió en la
+   Enmienda 3. Lo obliga la inserción de la pieza de W6 y **no** lo plantean los experimentos de X6, que corrieron
+   con la entrega intacta.
+2. **Si una recaída debe verse peor que la caída inicial.** Con la dinámica común, la recaída por sulfonilurea tiene
+   más carga que la primera caída (0,4505 contra 0,2905) y el **mismo** nivel observable, porque el corte de la
+   categoría 2 queda justo por encima. Afinarlo es mover un corte del núcleo, que afecta a todas las familias.
+3. **La ganancia del canal simpático de la glucosa** (`sympathetic_per_hypoglycaemia_mg_dl = 0,01`/mg/dL,
+   **PROVISIONAL**, KD-S2): a 26 mg/dL da +11 lpm, modesto para una hipoglucemia grave. Elegir otra es calibración
+   clínica y **no se tocó**; tampoco se ajustó para parecerse al motor heredado, que no representa esta familia.
+4. **El corte más bajo de la escala común frente a la hipoglucemia leve** (abierta desde W6): con 58 mg/dL la
+   trayectoria se lee recuperada y clínicamente no lo es.
+
 ## Lo que ninguno de los seis hace
 
 No editan `clinical_core/`. No cambian la deuda, el lactato, la consciencia que ve el residente, el relleno capilar,

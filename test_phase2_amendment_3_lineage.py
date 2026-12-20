@@ -184,6 +184,33 @@ def test_the_certification_preview_is_an_explicit_test_plugin_and_nothing_loads_
     assert getattr(ev.successor_status, "real", None) is None        # esta prueba lee el estado real
 
 
+def test_no_test_saltea_por_la_bandera_en_vez_de_por_el_estado_del_linaje():
+    """La trampa que el ciclo de consolidacion pago: diecisiete archivos se saltaban con `skipif` sobre la BANDERA,
+    con la razon «el linaje de la Enmienda 4 todavia es un CANDIDATE». Certificada la enmienda la razon dejo de ser
+    cierta y el salto siguio: 219 pruebas se omitian en toda corrida que no declarara la vista previa, la de
+    confirmacion incluida, sin que nada lo dijera.
+
+    La condicion de un salto asi es el ESTADO del linaje (`core_lineage_ok()`), que la vista previa ya mueve cuando
+    esta activa. La bandera puede nombrarse en la RAZON, para decir como correrlas, y nunca en la condicion.
+    """
+    flag = "MRS_CORE_CERTIFICATION_PREVIEW"
+    culpables = []
+    for path in sorted(ROOT.glob("test_*.py")):
+        text = path.read_text(encoding="utf-8")
+        start = 0
+        while True:
+            start = text.find("skipif(", start)
+            if start < 0:
+                break
+            end = text.find("reason=", start)
+            condition = text[start:end if end > start else start + 400]
+            if flag in condition:
+                culpables.append(path.name)
+            start += 7
+    assert culpables == [], (
+        f"la condicion del salto mira la bandera en vez del estado del linaje: {sorted(set(culpables))}")
+
+
 def test_the_preview_upgrades_one_named_candidate_and_nothing_else(monkeypatch):
     """La vista previa, ejercitada a mano: solo CANDIDATE -> CERTIFIED y solo para la version nombrada."""
     import test_core_certification_preview as preview
