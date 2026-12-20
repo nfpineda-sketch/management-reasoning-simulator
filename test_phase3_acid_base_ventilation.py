@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-import runtime_acid_base as acid
+import test_gi_acid_base_candidate as acid
 import test_gi_acid_base_ventilation as d2
 
 

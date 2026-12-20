@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from typing import Mapping
 
-import runtime_acid_base as acid
-import runtime_consciousness as cons
+import test_gi_acid_base_candidate as acid
+import test_gi_consciousness_candidate as cons
 import test_gi_arrival_severity_survey as survey
 import test_gi_integral_regeneration as regen
 import test_gi_volume_deficit as d0
@@ -43,7 +43,7 @@ def profile(*, consciousness: bool = True, tone: bool = True, acid_base: bool = 
     """El perfil del estudio: el comprometido de la familia más lo que se le declare, en ese orden.
 
     Se parte del perfil comprometido y no de la copia con soporte de tono, porque esa copia la construye un
-    adaptador que rechaza a propósito la Enmienda 2 (``runtime_consciousness.OPENS``). El campo del tono se declara
+    adaptador que rechaza a propósito la Enmienda 2 (``test_gi_consciousness_candidate.OPENS``). El campo del tono se declara
     aquí, con el valor de la instantánea ratificada.
     """
     import runtime_shadow_families as rsf

@@ -19,7 +19,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Mapping
 
-import runtime_acid_base as acid
+import test_gi_acid_base_candidate as acid
 import test_gi_arrival_severity_survey as survey
 import test_gi_integral_regeneration as regen
 import test_gi_volume_deficit as d0

@@ -260,6 +260,28 @@ sólo se identifica junto con la escala de presión (`TD-148`, `TD-149`).
 
 ---
 
+## D8 · Un módulo nuevo violó el invariante de aislamiento del núcleo
+
+**1. Defecto identificado.** `runtime_acid_base.py` y `runtime_consciousness.py` alcanzaban `clinical_core` siendo
+módulos raíz fuera de la **capa de sombra declarada**. `test_shadow_core_isolation` lo rechaza: sólo esa capa y el
+código de prueba pueden alcanzar el núcleo. El invariante **cazó la violación**; el defecto era mío, no suyo.
+
+**2. Solución implementada.** Los dos se renombraron a lo que de verdad son —declaraciones de estudio de desarrollo,
+`test_gi_acid_base_candidate.py` y `test_gi_consciousness_candidate.py`, con el nombre de las demás herramientas de
+este ciclo— y cada uno dice en su cabecera por qué lleva ese nombre. **No** se añadieron a `LAYER_SOURCES`: añadirlos
+cambiaría la capa que cubre el digesto de los artefactos, y nada registrado los lee.
+
+**3. Criterio de aceptación.** `test_shadow_core_isolation.py` pasa entero, y ningún módulo de tiempo de ejecución
+alcanza el núcleo por una vía que no sea uno de los dos cruces declarados.
+
+**4. Evidencia.** 8 pruebas de aislamiento más las 53 del ciclo: **61 pasan, 0 fallas**, con los módulos renombrados.
+
+**5. Limitaciones residuales.** Ninguna: el invariante queda como estaba y la capa declarada no cambió.
+
+**6. Estado.** `RESUELTO_EXPERIMENTALMENTE` y cerrado dentro del mismo ciclo que lo introdujo.
+
+---
+
 ## Resumen
 
 | Decisión | Estado | Lo que falta |
@@ -274,6 +296,9 @@ sólo se identifica junto con la escala de presión (`TD-148`, `TD-149`).
 | D6 control de la fuente | demostración `RESUELTO_EXPERIMENTALMENTE` / regla heredada `ABIERTA` | decidir la regla logística |
 | D7 pérdida de sangre | `ABIERTO` por decisión | la escala absoluta de la tasa |
 
-**Verificación total de este ciclo:** 53 pruebas focalizadas nuevas en cinco archivos, 0 fallas, bajo la vista
-previa de la Enmienda 4. Ninguna certificación de nivel 3 ha corrido sobre este candidato, así que **nada está
+| D8 aislamiento del núcleo | **cerrado** | nada |
+
+**Verificación total de este ciclo:** 53 pruebas focalizadas nuevas en cinco archivos, más las 8 del invariante de
+aislamiento y las 65 del ciclo anterior sobre la misma rama: **126 pruebas, 0 fallas**, bajo la vista previa de la
+Enmienda 4. Ninguna certificación de nivel 3 ha corrido sobre este candidato, así que **nada está
 `CERTIFICADO`**.

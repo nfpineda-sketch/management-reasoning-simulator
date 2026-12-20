@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-import runtime_consciousness as cons
+import test_gi_consciousness_candidate as cons
 import test_gi_consciousness_response as d4
 
 

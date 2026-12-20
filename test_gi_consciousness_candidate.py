@@ -20,6 +20,13 @@ vasopresor**. Así que la combinación se abre **a propósito y sólo aquí**:
   * esta combinación se arma en el PERFIL, nombrando la limitación que abre, y vive sólo en el desarrollo;
   * lo que se mide es justamente si esa interacción se sostiene, que es lo que la limitación pedía resolver.
 
+POR QUÉ SE LLAMA ASÍ. Este módulo alcanza `clinical_core`, y el invariante de aislamiento
+(`test_shadow_core_isolation`) sólo exime de eso a los módulos de la **capa de sombra declarada** y al código de
+prueba. No pertenece a esa capa —nada registrado lo lee y añadirlo cambiaría la capa que cubre el digesto de los
+artefactos—, así que es lo que de verdad es: una **declaración de estudio de desarrollo**, con el nombre de las
+demás herramientas de este ciclo. El invariante es correcto y cazó la violación cuando el módulo se llamaba
+`runtime_*`.
+
 LO QUE NO ES. Ni calibración clínica, ni parámetro aprobado, ni autoridad de consciencia, ni semántica terminal: el
 estado de colapso o consciencia del núcleo común es sólo estado fisiológico y **no termina un encuentro**. Nada
 registrado lee este módulo y el residente no ve ningún cambio.

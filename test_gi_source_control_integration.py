@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from typing import Mapping
 
-import runtime_acid_base as acid
-import runtime_consciousness as cons
+import test_gi_acid_base_candidate as acid
+import test_gi_consciousness_candidate as cons
 import test_gi_arrival_severity_survey as survey
 import test_gi_consciousness_response as d4
 import test_gi_integral_regeneration as regen

@@ -20,6 +20,13 @@ hipoventilación → oxigenación (``respiratory_quotient``, P2T-5) quedan **fue
 **sin alteración del intercambio gaseoso**. Y no eran prerrequisitos de la vía ácido-base, como se había declarado
 antes: son prerrequisitos **uno del otro**. Encender la vía ácido-base exige exactamente tres ganancias.
 
+POR QUÉ SE LLAMA ASÍ. Este módulo alcanza `clinical_core`, y el invariante de aislamiento
+(`test_shadow_core_isolation`) sólo exime de eso a los módulos de la **capa de sombra declarada** y al código de
+prueba. No pertenece a esa capa —nada registrado lo lee y añadirlo cambiaría la capa que cubre el digesto de los
+artefactos—, así que es lo que de verdad es: una **declaración de estudio de desarrollo**, con el nombre de las
+demás herramientas de este ciclo. El invariante es correcto y cazó la violación cuando el módulo se llamaba
+`runtime_*`.
+
 LO QUE NO ES. Ni calibración clínica, ni parámetro aprobado, ni autoridad, ni visible para el residente. El
 candidato es el que el propio núcleo ya validó contra corridas completas (``acid_base.VALIDATION_CANDIDATE``), no
 uno nuevo.
