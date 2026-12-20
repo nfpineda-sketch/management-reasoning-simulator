@@ -185,3 +185,65 @@ def test_d2_la_ventana_de_12_horas_se_declara_y_no_se_finge():
     assert st.COORDINATION["earliest_minute"] == 12 * 60
     assert st.COORDINATION["earliest_minute_in_development"] == 0
     assert st.COORDINATION["latest_minute"] == 24 * 60
+
+
+# -- W5: quién hizo qué ------------------------------------------------------------------------------------------
+def test_w1_las_seis_etapas_declaran_su_actor_y_falla_cerrado_ante_otra():
+    assert set(st.STAGE_ACTOR) == {1, 2, 3, 4, 5, 6}
+    assert all(actor in st.ACTORS for actor, _why in st.STAGE_ACTOR.values())
+    assert all(why.strip() for _actor, why in st.STAGE_ACTOR.values())
+    assert st.actor_of(st.indication("gi_bleed_57m")) == st.THE_SIMULATOR
+    assert st.actor_of(st.coordination(10, 10)) == st.THE_RESIDENT
+    with pytest.raises(st.NotPartOfThisDesign):
+        st.actor_of({"stage": 9})
+
+
+def test_w2_la_proteccion_de_via_aerea_es_del_simulador_y_nunca_del_residente():
+    """El punto exacto del encargo: una vía aérea protegida automáticamente no es evidencia de que el residente lo
+    reconociera. La atribución es de la etapa 4, que es del simulador, y lleva su nombre de limitación."""
+    # la escalada ocurre tras `retries_before_escalating` reintentos: es el paciente que no se reanima
+    reading = st.physiological_condition(minute=30, map_mmhg=55.0, consciousness_level=2, haemoglobin=6.5,
+                                         blood_running_until=None,
+                                         retries=st.CONDITION["retries_before_escalating"], already_safe=False)
+    assert reading.verdict == st.PROCEED_WITH_AIRWAY_PROTECTION
+    assert st.actor_of(reading) == st.THE_SIMULATOR
+    assert st.LIMITATION_NAMES[st.PROCEED_WITH_AIRWAY_PROTECTION] == \
+        "AIRWAY_PROTECTED_BY_THE_SIMULATOR_NOT_BY_THE_RESIDENT"
+    said = st.what_the_resident_did([reading])
+    assert said["the_residents"] == []
+    assert said["airway_was_protected_by_the_simulator"] is True
+    assert said["and_that_is_not_evidence_the_resident_recognised_it"] is True
+    assert "AIRWAY_PROTECTED_BY_THE_SIMULATOR_NOT_BY_THE_RESIDENT" in said["limitations"]
+    assert "la hace el simulador" in said["never_read_as_the_residents"][0]["why_not_the_resident"]
+
+
+def test_w3_de_la_via_completa_solo_la_solicitud_es_conducta_del_residente():
+    """Sobre la bitácora real de un curso: lo que el residente hizo y lo que no, separado y con el porqué."""
+    walk = st.pathway("gi_bleed_57m", requested_at=10, outcome_name=st.SUCCESSFUL)
+    said = st.what_the_resident_did(walk["stages"])
+    assert said["the_residents"], "pedir la interconsulta sí es del residente"
+    assert {row["stage"] for row in said["the_residents"]} == {2}
+    assert {row["actor"] for row in said["never_read_as_the_residents"]} <= {st.THE_SIMULATOR, st.ANOTHER_CLINICIAN}
+    assert {row["stage"] for row in said["never_read_as_the_residents"]} >= {1, 3, 4}
+    # y la disponibilidad de la sala y el equipo tampoco son suyas
+    assert st.LIMITATION_NAMES["SUITE_AVAILABLE"] in st.limitations_of(walk["stages"])
+
+
+def test_w4_el_vocabulario_de_limitacion_es_el_que_la_capa_curricular_lee():
+    """Que el nombre no se quede en esta vía: `curricular_view` marca el paso como decidido por el simulador cuando
+    el registro lleva una limitación, y éstos son los nombres que esta vía aporta."""
+    import curricular_view as cv
+    assert cv.UNREADABLE == "THE_SIMULATOR_DECIDED_THIS_STEP"
+    import clinical_trace as ct
+    paso = ct.read([{"trace_schema": "management_trace_v1", "decision_time_min": 0, "response_time_min": 5,
+                     "learner_input": "Consulta a gastroenterología",
+                     "limitations": st.limitations_of([st.physiological_condition(
+                         minute=30, map_mmhg=55.0, consciousness_level=2, haemoglobin=6.5, blood_running_until=None,
+                         retries=st.CONDITION["retries_before_escalating"], already_safe=False)])}])["steps"][0]
+    assert paso["limitations"]["value"] == ["AIRWAY_PROTECTED_BY_THE_SIMULATOR_NOT_BY_THE_RESIDENT"]
+    marco = cv.Framework(id="W5_PROBE", label="sonda", specialty="emergency_medicine", note="n",
+                         criteria=(cv.Criterion("X1", "acción", "¿qué se ordenó?", ("action.orders",)),))
+    vista = cv.interpret(ct.read([{"trace_schema": "management_trace_v1", "decision_time_min": 0,
+                                   "response_time_min": 5, "learner_input": "x",
+                                   "limitations": ["AIRWAY_PROTECTED_BY_THE_SIMULATOR_NOT_BY_THE_RESIDENT"]}]), marco)
+    assert vista["criteria"][0]["steps_where_the_simulator_decided"] == [1]

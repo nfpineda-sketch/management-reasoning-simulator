@@ -158,6 +158,73 @@ class NotPartOfThisDesign(Exception):
     """Algo que este diseño no representa. Falla cerrado; nunca inventa una etapa ni un resultado."""
 
 
+# -- W5: QUIÉN hace cada cosa ----------------------------------------------------------------------------------
+#: La distinción que el encargo del 2026-12-20 pidió en su punto 5: *«distingue las decisiones tomadas por el
+#: residente de las acciones de otros profesionales o procesos automáticos del simulador. No conviertas una
+#: protección de vía aérea automática en evidencia de que el residente reconoció o manejó ese problema»*.
+#:
+#: La vía del control de la fuente tiene las tres clases de actor a la vez, y hasta ahora la bitácora no las
+#: distinguía: todas las etapas se leían igual. Una bitácora así deja que una lectura curricular cuente la
+#: **protección de vía aérea que el simulador decidió** como si el residente la hubiera reconocido.
+THE_RESIDENT = "THE_RESIDENT"
+ANOTHER_CLINICIAN = "ANOTHER_CLINICIAN"
+THE_SIMULATOR = "THE_SIMULATOR"
+ACTORS = (THE_RESIDENT, ANOTHER_CLINICIAN, THE_SIMULATOR)
+#: Quién decide cada etapa, con el porqué de la atribución. La etapa 2 se parte: **pedir** la interconsulta es del
+#: residente, que el equipo esté listo no lo es.
+STAGE_ACTOR = MappingProxyType({
+    1: (THE_SIMULATOR, "la indicación es una propiedad del caso que el modelo lee; lo del residente es PEDIRLA"),
+    2: (THE_RESIDENT, "la solicitud y su momento son del residente; la disponibilidad del equipo no"),
+    3: (THE_SIMULATOR, "que haya sala es configuración del escenario"),
+    4: (THE_SIMULATOR, "la condición fisiológica la calcula el modelo, y la protección de vía aérea a la que escala "
+                       "la hace el simulador: el residente no la pidió"),
+    5: (ANOTHER_CLINICIAN, "la preparación y el momento los ejecuta el equipo de endoscopia"),
+    6: (ANOTHER_CLINICIAN, "el resultado del procedimiento es de quien lo hace"),
+})
+#: Los nombres que el campo `limitations` del Management Trace debe llevar cuando la vía hizo algo que no es del
+#: residente. Es el vocabulario que `curricular_view` lee para marcar `THE_SIMULATOR_DECIDED_THIS_STEP`.
+LIMITATION_NAMES = MappingProxyType({
+    PROCEED_WITH_AIRWAY_PROTECTION: "AIRWAY_PROTECTED_BY_THE_SIMULATOR_NOT_BY_THE_RESIDENT",
+    "SUITE_AVAILABLE": "ENDOSCOPY_SUITE_AVAILABILITY_IS_SCENARIO_CONFIGURATION",
+    "TEAM_READY": "TEAM_READINESS_IS_NOT_THE_RESIDENTS_DOING",
+})
+
+
+def actor_of(reading) -> str:
+    """Quién decidió esta lectura de etapa. Falla cerrado ante una etapa que esta vía no declara."""
+    stage = int(getattr(reading, "stage", reading.get("stage") if isinstance(reading, Mapping) else -1))
+    if stage not in STAGE_ACTOR:
+        raise NotPartOfThisDesign(f"stage {stage} is not one of the six this pathway declares")
+    return STAGE_ACTOR[stage][0]
+
+
+def what_the_resident_did(log) -> dict:
+    """Lo que de esta vía es **conducta del residente**, y lo que explícitamente no lo es.
+
+    Lo segundo importa tanto como lo primero: una lectura curricular que viera sólo la lista de etapas podría contar
+    la protección de vía aérea del simulador, o la disponibilidad de la sala, como si fueran decisiones suyas.
+    """
+    rows = [dict(item) if isinstance(item, Mapping) else dataclasses.asdict(item) for item in log]
+    mine = [row for row in rows if STAGE_ACTOR[int(row["stage"])][0] == THE_RESIDENT]
+    others = [{"stage": int(row["stage"]), "name": row["name"], "verdict": row["verdict"],
+               "actor": STAGE_ACTOR[int(row["stage"])][0], "why_not_the_resident": STAGE_ACTOR[int(row["stage"])][1]}
+              for row in rows if STAGE_ACTOR[int(row["stage"])][0] != THE_RESIDENT]
+    return {"the_residents": [{"stage": int(row["stage"]), "name": row["name"], "verdict": row["verdict"]}
+                              for row in mine],
+            "never_read_as_the_residents": others,
+            "airway_was_protected_by_the_simulator":
+                any(row["verdict"] == PROCEED_WITH_AIRWAY_PROTECTION for row in rows),
+            "and_that_is_not_evidence_the_resident_recognised_it": True,
+            "limitations": limitations_of(log)}
+
+
+def limitations_of(log) -> list:
+    """Los nombres de limitación que esta vía aporta al registro, ordenados y sin repetir."""
+    rows = [dict(item) if isinstance(item, Mapping) else dataclasses.asdict(item) for item in log]
+    found = {LIMITATION_NAMES[row["verdict"]] for row in rows if row["verdict"] in LIMITATION_NAMES}
+    return sorted(found)
+
+
 @dataclasses.dataclass(frozen=True)
 class StageReading:
     """Lo que una etapa decidió en un minuto, con el porqué. Sellado: una etapa no se reescribe."""

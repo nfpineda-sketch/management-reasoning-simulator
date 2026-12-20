@@ -172,8 +172,28 @@ def _evidence(step: Mapping, path: str) -> tuple:
 
 
 def _limited(step: Mapping) -> list:
+    """Dónde decidió el SIMULADOR, en este paso. Nada se descarta en silencio.
+
+    Antes esto leía sólo los elementos con forma de registro y su clave ``kind``, de modo que una limitación anotada
+    como texto —que es como la vía del control de la fuente las nombra— quedaba **invisible**: el paso se leía como
+    si nada automático hubiera pasado en él, que es justo la confusión que esta capa existe para impedir. Ahora
+    acepta las dos formas y, ante cualquier otra, la conserva tal cual: una limitación que no se entiende se muestra,
+    nunca se traga.
+    """
     value = (step.get("limitations") or {}).get("value")
-    return [item.get("kind") for item in value if isinstance(item, Mapping)] if isinstance(value, list) else []
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    found = []
+    for item in value:
+        if isinstance(item, Mapping):
+            found.append(item.get("kind") if item.get("kind") is not None else str(dict(item)))
+        elif isinstance(item, str):
+            found.append(item)
+        else:
+            found.append(repr(item))
+    return found
 
 
 def interpret(trace: Mapping, framework: Framework) -> dict:
