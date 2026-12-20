@@ -19,7 +19,39 @@ aprobado.
 | **W1 · consciencia bidireccional** | un solo mecanismo para todas las familias, medido fuera del núcleo | un estado común que suba y baje con la causa, con su reversión declarada | toca el canal neurológico compartido, que hoy vale cero en las veinte trayectorias de 3B |
 | **W2 · oxígeno suplementario** | la atribución respiratoria verificada (D9): el efecto en el opioide **no** es un artefacto, porque el impulso hipóxico está **estructuralmente no disponible** y el efecto que queda es el de la saturación | nada nuevo en el núcleo: lo verificado es que el mecanismo existente basta | ninguno: es una verificación, no una física nueva |
 | **W4 · fracción nutritiva** | `REGIONAL_PERFUSION_CANDIDATE_V1`, con la medición de que **no** cierra la inversión de D5 | la fracción en el núcleo, la integración leyendo entrega **regional** y no global, dos parámetros `PROVISIONAL`, y el relleno capilar leyendo esa perfusión | el relleno capilar es un valor **ADOPTADO** del motor heredado: cambiar lo que lee lo toca |
-| **W6 · familia de hipoglucemia** | `HYPOGLYCEMIA_DEVELOPMENT_FAMILY_V1`, con el hueco **medido**: falta sólo el lector cerebral de glucosa | **una** capacidad: un mapeo glucosa → carga sistémica reversible, `UNSET` por omisión, con la misma forma que el mapeo hipoxémico ya tiene | el menor de los cuatro: una entrada apagada por omisión |
+| **W6 · familia de hipoglucemia** | `HYPOGLYCEMIA_DEVELOPMENT_FAMILY_V1`, ya **corrida por el motor** (X6): la glucemia cae a 26 mg/dL en tres horas y el paciente termina despierto, con el relleno capilar, el lactato y la entrega quietos y once latidos más | **una** capacidad del núcleo: un mapeo glucosa → carga sistémica reversible, `UNSET` por omisión, con la misma forma que el mapeo hipoxémico ya tiene. Más los **dos escritores propios** de la familia, que no son del núcleo | el menor de los cuatro: una entrada apagada por omisión |
+
+## 1.1 · La pieza de W6, con su forma exacta (medida el 2026-12-20, ciclo de consolidación)
+
+Es la pieza que el orden pone primero, así que su contrato de inserción se escribe antes y no durante.
+
+**Lo que entraría en `CoreProfile`,** con la misma forma que el par hipoxémico ya tiene y `UNSET` por omisión:
+
+| campo | forma | por omisión |
+|---|---|---|
+| `hypoglycaemic_cerebral_mapping` | puntos (mg/dL → señal 0..1), lineal entre ellos y sostenido fuera | `None` |
+| `hypoglycaemic_to_burden_gain` | la ganancia sobre esa señal | `None` |
+
+**Dónde se lee.** En la señal que alimenta `encephalopathy.burden_after`, al lado de `delivery_failure`. Nada más:
+ni el canal simpático (que **ya** lee la glucosa, con `sympathetic_per_hypoglycaemia_mg_dl`), ni la escala de
+categorías, ni las constantes de tiempo, ni el relleno capilar, ni el lactato, ni ninguna pantalla.
+
+**La decisión que la inserción obliga a tomar, y que esta preparación NO toma:** cómo se combinan dos señales sobre
+la misma coordenada reversible cuando un paciente tiene las dos cosas —hipoglucemia e hipoperfusión—. El máximo, la
+suma acotada o una con prioridad son tres respuestas distintas y clínicamente distintas. Es el mismo problema de «un
+solo dueño» que el canal T resolvió en la Enmienda 3, y aquí está **abierto**: los experimentos de X6 corrieron un
+paciente con la entrega intacta, que no lo plantea.
+
+**Un aviso para quien elija los puntos del mapeo.** Elegirlos mirando la lectura estacionaria **sobreestima** el
+deterioro: el mecanismo común integra la carga con tau_rise 1,65 min y tau_clear 8,5 min, de modo que la carga va por
+detrás de la glucemia. En la trayectoria sin dextrosa el minuto 60 cae del nivel 1 al nivel 0 al pasar del
+estacionario al curso integrado, y la recaída por sulfonilurea del 2 al 1. La elección debe hacerse **sobre el curso
+integrado** (`course`), no sobre el límite superior (`trajectory`).
+
+**Lo que la familia trae ella misma, y no es de la enmienda:** un módulo de enfermedad que baje la glucemia y una
+intervención que la suba, sobre `Channel.GLUCOSE` —que existe, con banda adoptada [15; 350], y que **ningún** módulo
+de enfermedad del núcleo escribe hoy—. En X6 corren como sondas (`GlucoseFallProbe`, `DextroseProbe`) y reproducen
+exactamente la glucemia declarada; promoverlas es escribir el módulo de la familia, trabajo de la migración.
 
 ## 2. El orden que el riesgo sugiere, no una decisión tomada
 
