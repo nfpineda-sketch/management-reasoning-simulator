@@ -1510,3 +1510,38 @@ Rama `phase-3-defect-closure`. Registro completo con los seis campos por defecto
    documento cambiaría los conteos de comportamientos ligados sin evidencia.
 8. **Las dos capacidades que al simulador le faltan de verdad** son la entrega de turno y el contexto de casos
    recientes. No las cierra ninguna palabra.
+
+## TD-182 · Lo que el mandato de desarrollo continuo deja abierto (2026-12-20)
+
+Informe comparativo: `docs/INFORME_COMPARATIVO_2026_12_20.md`. Ramas `phase-3-defect-closure` (líneas 1 y 2) y
+`clinical-encounter-v0.13` (línea 3).
+
+1. **Certificar la Enmienda 4 es lo único que bloquea la promoción del candidato clínico.** La certificación de
+   nivel 3 falla por una sola condición de la compuerta, `active_core_certified`, porque la enmienda sigue
+   `CANDIDATE`. Las otras tres condiciones pasan. No hay nada que arreglar en el código: hay una decisión que tomar.
+2. **La consciencia común no se recupera.** Lo encontró la segunda familia: un paciente con la ventilación y la
+   saturación restauradas del todo sigue en el nivel con el que llegó. Para un opioide revertido con naloxona eso es
+   incorrecto, y revisar el compuesto de la Enmienda 2 es una decisión de modelado y clínica.
+3. **La tardanza de un antídoto no cuesta nada.** Naloxona cuarenta minutos más tarde llega al mismo punto final: la
+   deuda se acumula demasiado despacio a esta escala para que el retraso tenga consecuencia.
+4. **La saturación no tiene piso.** El enlace alveolar relativo la lleva a 0,0 sin que nada en el núcleo decida qué
+   pasa ahí.
+5. **El oxígeno suplementario no tiene representación.** La trampa clásica de la intoxicación por opioides —una
+   saturación que mejora mientras la ventilación falla— no se puede mostrar: cambiar la FiO₂ no mueve la saturación.
+6. **La regla logística de la endoscopia sigue sin resolverse en la autoridad viva.** El rediseño de seis etapas
+   corre **al lado** de `family_engine`, que no se modificó. Cuál de las tres salidas se adopta —umbral, histéresis o
+   ventana de la sangre ordenada— es decisión docente.
+7. **La deuda y el lactato no distinguen los resultados del procedimiento.** En un paciente ya reanimado la entrega
+   queda por encima de la demanda en los cuatro desenlaces, así que la deuda se aclara a su propia constante. La
+   presión y el relleno capilar sí los distinguen. Es una propiedad declarada, no un fallo.
+8. **Ocho de las veinte trayectorias perdieron su paso de vasopresor.** Sobre el candidato común el paciente sí se
+   reanima y la hipotensión no vuelve, así que los caminos condicionales que la esperaban no se alcanzan. Queda
+   declarado por trayectoria; si la revisión docente quiere esos caminos, hay que reescribir sus disparadores.
+9. **El documento de Interna no se pudo obtener desde esta sesión.** `connect_rejected`, HTTP 403 del proxy, en los
+   dos sitios oficiales. Hace falta permitir los hosts o que una persona entregue el PDF; la vía de entrega ya existe
+   (`curricular_intake`).
+10. **Seis competencias de Interna no tienen código ni página oficiales.** Están a propósito vacías: inventarlas
+    sería peor que no tener marco. Las rellena quien verifique.
+11. **Las dos capacidades nuevas no están cableadas a ninguna pantalla.** La entrega de turno y el contexto de casos
+    recientes existen como declaraciones y como vinculación; ningún encuentro las declara todavía, así que los dos
+    comportamientos que las necesitan siguen `NOT_ASSESSABLE` en cualquier encuentro real.
