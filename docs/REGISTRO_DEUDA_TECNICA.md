@@ -1443,9 +1443,22 @@ validado clínicamente; nada está cableado a una pantalla.
 10. **La consciencia vale 0 bajo intervención.** Las 84 filas de la regeneración, en las seis clases y en los dos
     pacientes, dan 0. El hallazgo de E4 sobre el canal neurológico compartido queda confirmado y agravado: la
     consciencia no distingue ninguna clase de intervención.
-11. **Las veinte pantallas de revisión no se regeneraron.** Salen de la autoridad viva, que no toma su llegada de
+11. **Controlar la fuente no cambia el curso.** En el varón la endoscopia del minuto 60 deja la deuda, la
+    hemoglobina, la frecuencia respiratoria y el lactato exactamente iguales a los 120 minutos, y mueve sólo
+    +1,9 mmHg, −1,11 /min y −0,148 s de relleno. Es `TD-148` —la escala absoluta de la tasa de sangrado— visto
+    desde la intervención que más debería importar.
+12. **Con las mismas órdenes, en la mujer de 72 años la endoscopia no ocurre.** El motor heredado no produce
+    contribuidor de hemostasia: su condición (el paciente reanimado) no se cumple en el horizonte, y nada en la
+    regeneración lo decía hasta ahora. Es del **motor heredado**, no del núcleo, y es la primera vez que se mide.
+    Revisar esa condición es una decisión docente: concuerda con lo que E4 dejó abierto, que el control de la
+    fuente es alcanzable en la página viva y nunca fue revisado.
+13. **D6 no se puede cablear con un parámetro.** `GIHaemorrhage` lleva una tasa constante y una fracción
+    post-hemostasia, sin calendario por minuto, de modo que el control parcial, el fallido y el resangrado de
+    `clinical_source_control.py` **no tienen dónde expresarse**. Cablearlos exige darle al contribuidor una serie
+    por minuto, lo que es una **enmienda del núcleo**.
+14. **Las veinte pantallas de revisión no se regeneraron.** Salen de la autoridad viva, que no toma su llegada de
     esta instantánea. Regenerarlas exige una decisión docente sobre cablear el estado de llegada.
-12. **Todo corre bajo la vista previa de certificación.** La Enmienda 4 sigue `CANDIDATE`; estos 62 resultados no
+15. **Todo corre bajo la vista previa de certificación.** La Enmienda 4 sigue `CANDIDATE`; estos 62 resultados no
     son evidencia de que el linaje real la acepte. Certificarla exige el nivel 3 completo sobre un candidato
     inmutable.
 
