@@ -282,6 +282,62 @@ alcanza el núcleo por una vía que no sea uno de los dos cruces declarados.
 
 ---
 
+## D9 · El oxígeno baja la frecuencia respiratoria por la vía equivocada
+
+**1. Defecto identificado.** El encargo del 2026-12-20 pidió comprobar que *«el efecto respiratorio atribuido al
+oxígeno suplementario en la intoxicación por opioides tenga un fundamento fisiológico adecuado y no sea un artefacto
+del modelo»*. Medido: con mascarilla de no-reinhalación desde el minuto 10, la FR del varón de 35 años pasa de
+**4,42 a 3,29 /min** y la PaCO₂ de **93,6 a 125,9 mmHg**. La dirección es la trampa clásica y coincide con la
+literatura. **La etiología del modelo no.** La descomposición término a término del propio núcleo
+(`test_core_supplemental_oxygen.respiratory_attribution`) muestra que:
+
+- la **disponibilidad central** es idéntica bit a bit en los dos brazos, minuto a minuto (0,3750 → 0,2055): el oxígeno
+  **no** despierta al paciente, que habría sido el artefacto grave;
+- el **impulso hipoxémico vale 0,000 en los dos brazos**, así que el retiro del estímulo hipóxico —la explicación que
+  da la literatura— **no es** lo que el modelo hace;
+- todo el descenso es el **impulso ácido metabólico** que deja de producirse: con aire sube a 6,251 al minuto 120 y
+  lleva la FR excitatoria de 16 a 21,53; con oxígeno se queda en 0,000 y la FR es exactamente
+  disponibilidad × FR intrínseca (0,2055 × 16 = 3,2879);
+- la **PaCO₂ no es un término aparte**: la del brazo con oxígeno es la del brazo con aire por el cociente de las
+  ventilaciones, con error < 1e-6 (93,5711 × 1,345667 = 125,9156). Sigue a la ventilación y a nada más.
+
+Y hay un segundo hallazgo, más de fondo: una PaCO₂ de 125,9 mmHg ejerce **cero** impulso ventilatorio. El núcleo lo
+declara —`respiratory_drive` dice ser *«the only driver in P2K-2»* y que *«a hypoxaemic term is deferred»*—, pero el
+control químico de la respiración queda representado **sólo** por el ácido metabólico, cuando el CO₂ es el estímulo
+dominante y el opioide lo embota sin abolirlo.
+
+**2. Solución implementada.** Ninguna sobre la fisiología, a propósito. Lo que se implementó es la **medición**:
+`respiratory_attribution` descompone los dos brazos y `the_hypoxic_drive_is_structurally_unavailable` ejecuta el
+intento de declarar el impulso hipoxémico en esta familia. El núcleo lo **rechaza por nombre**:
+`HYPOXEMIC_FEEDBACK_LOOP_DEFERRED` —el lazo SpO₂ → impulso → FR → PaCO₂ → SpO₂ no lo ha examinado ninguna auditoría y
+el invariante lo prohíbe mientras el enlace hipoventilación → oxigenación esté encendido, que es justo lo que esta
+familia necesita—. La etiología correcta no está **omitida**: está **postergada y con nombre**.
+
+**3. Criterio de aceptación.** Escrito antes de medir: (a) el oxígeno no toca la disponibilidad central; (b) el
+descenso de la FR se atribuye por completo a un término identificable del núcleo; (c) la PaCO₂ se deriva de la
+ventilación y no de un parámetro propio; (d) si la etiología no es la de la literatura, el núcleo lo dice por sí
+mismo en vez de callarlo; (e) la magnitud se reporta con el estado de calibración de cada parámetro que la sostiene.
+
+**4. Evidencia.** `test_phase3_supplemental_oxygen.py` **14 pruebas, 0 fallas** (nueve de W2 más las cinco de D9).
+Los cinco criterios se cumplen. La magnitud descansa en: `spo2_per_fio2` **ADOPTADO** del motor heredado
+(`oxygen_gain = (FiO2 − 0,21) × 30`) y `deficit_to_acid_gain`, `acid_to_drive_gain`, `acid_clearance_tau_min`,
+`rr_drive_saturation`, `hypoxaemic_drive_mapping` y `hypoxaemic_to_drive_gain` **todos PROVISIONALES**.
+
+**5. Limitaciones residuales.** Dos, abiertas y declaradas:
+
+- `OPIOID_RESPIRATORY_EFFECT_OF_OXYGEN_HAS_THE_WRONG_AETIOLOGY`: la dirección coincide con lo publicado por una vía
+  que no es la publicada. Cerrarla exige el impulso hipoxémico, que el núcleo posterga.
+- `NO_HYPERCAPNIC_VENTILATORY_DRIVE_IN_THE_COMMON_CORE`: una PaCO₂ de 126 mmHg no mueve la ventilación. Es una
+  limitación del control químico común, no de esta familia, y tocarla es **decisión docente**: abre el lazo que
+  `HYPOXEMIC_FEEDBACK_LOOP_DEFERRED` cierra.
+
+**6. Estado.** `ABIERTO_CON_CAUSA_MEDIDA_Y_COMPUERTA_DECLARADA`. No es un artefacto accidental —cada paso es un
+mecanismo declarado y la aritmética compone exacta— y no es correcto como fisiología de esta situación clínica. No
+se ajustó ningún parámetro: hacerlo habría sido ajustar para reproducir la literatura por una vía que el modelo no
+tiene, que es lo que el encargo prohíbe.
+
+---
+
 ## Resumen
 
 | Decisión | Estado | Lo que falta |
@@ -297,6 +353,7 @@ alcanza el núcleo por una vía que no sea uno de los dos cruces declarados.
 | D7 pérdida de sangre | `ABIERTO` por decisión | la escala absoluta de la tasa |
 
 | D8 aislamiento del núcleo | **cerrado** | nada |
+| D9 etiología del efecto del oxígeno | **abierto, con causa medida** | la dirección es la publicada por una vía que no es la publicada; el CO₂ no mueve la ventilación en el núcleo común |
 
 **Verificación total de este ciclo:** 53 pruebas focalizadas nuevas en cinco archivos, más las 8 del invariante de
 aislamiento y las 65 del ciclo anterior sobre la misma rama: **126 pruebas, 0 fallas**, bajo la vista previa de la

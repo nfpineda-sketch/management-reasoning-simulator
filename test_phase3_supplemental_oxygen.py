@@ -106,3 +106,54 @@ def test_c2_la_hipoxemia_extrema_llega_a_valores_bajos_de_verdad():
 def test_c3_el_oxigeno_no_puede_llevar_la_saturacion_por_encima_de_cien():
     oxigeno = _run(ox.contributor("non_rebreather_15l", from_minute=0))
     assert all(row["spo2"] <= 100.0 for row in oxigeno)
+
+
+# -- D9: de dónde sale el efecto respiratorio, término a término -------------------------------------------------
+def test_d1_el_oxigeno_no_toca_la_disponibilidad_central():
+    """El artefacto más grave posible aquí sería que el oxígeno «despertara» al paciente. No ocurre: la depresión
+    central del opioide es idéntica bit a bit en los dos brazos, minuto a minuto."""
+    a = ox.respiratory_attribution()
+    assert a["availability_is_identical"]
+    for minute, air in a["air"].items():
+        assert air["availability"] == a["oxygen"][minute]["availability"]
+
+
+def test_d2_todo_el_descenso_de_la_fr_es_el_impulso_acido_metabolico():
+    """Con oxígeno no queda NINGÚN término excitatorio: la FR es exactamente disponibilidad x FR intrínseca. El
+    descenso de 4,42 a 3,29 /min es el impulso ácido metabólico que deja de producirse, y nada más."""
+    a = ox.respiratory_attribution()
+    assert a["the_fall_is_the_acid_drive"]
+    air, oxygen = a["air"][120], a["oxygen"][120]
+    assert air["acid_drive"] > 6.0 and oxygen["acid_drive"] == 0.0
+    assert oxygen["respiratory_rate"] == pytest.approx(oxygen["availability"] * oxygen["intrinsic_rr"], abs=1e-9)
+    assert air["respiratory_rate"] > oxygen["respiratory_rate"]
+
+
+def test_d3_la_paco2_sigue_a_la_ventilacion_y_a_nada_mas():
+    """La PaCO₂ no es un término aparte que el oxígeno mueva: la del brazo con oxígeno es exactamente la del brazo
+    con aire por el cociente de las ventilaciones. Es consecuencia, no parámetro."""
+    a = ox.respiratory_attribution()
+    assert a["paco2_follows_ventilation"]
+    air, oxygen = a["air"][120], a["oxygen"][120]
+    assert oxygen["paco2"] == pytest.approx(air["paco2"] * air["ventilation"] / oxygen["ventilation"], abs=1e-6)
+    assert oxygen["paco2"] > air["paco2"] and oxygen["spo2"] > air["spo2"]
+
+
+def test_d4_la_etiologia_clasica_no_es_la_del_modelo_y_el_nucleo_lo_declara():
+    """El impulso hipoxémico vale 0 en los dos brazos: el modelo NO reproduce el retiro del estímulo hipóxico. Y la
+    razón no es un olvido: el núcleo rechaza por nombre el lazo que haría falta."""
+    a = ox.respiratory_attribution()
+    assert a["hypoxaemic_drive_is_zero_in_both"]
+    gate = ox.the_hypoxic_drive_is_structurally_unavailable()
+    assert gate["declared_in_the_family"] is False and gate["the_core_refuses_it_here"] is True
+    assert gate["gate"] == "HYPOXEMIC_FEEDBACK_LOOP_DEFERRED" and gate["gate"] in gate["refusal"]
+
+
+def test_d5_la_magnitud_descansa_en_parametros_provisionales():
+    """La dirección coincide con la literatura, pero la magnitud no está aprobada: la ganancia de oxigenación es la
+    ADOPTADA del motor heredado y toda la cadena del ácido es PROVISIONAL. Eso es lo que se puede afirmar."""
+    from clinical_core import derived as dv
+    assert dv.PARAMETERS["spo2_per_fio2"][0] == dv.ADOPTED
+    for name in ("deficit_to_acid_gain", "acid_to_drive_gain", "acid_clearance_tau_min", "rr_drive_saturation",
+                 "hypoxaemic_drive_mapping", "hypoxaemic_to_drive_gain"):
+        assert dv.PARAMETERS[name][0] == dv.PROVISIONAL, name

@@ -120,6 +120,95 @@ def the_saturation_has_no_imposed_floor() -> dict:
                      "a clamp leaves them there")}
 
 
+def respiratory_attribution(case_id: str = "opioid_35m", trajectory: str = "presentation_and_deterioration",
+                           device: str = "non_rebreather_15l", from_minute: int = 10,
+                           minutes: tuple = (0, 60, 120)) -> dict:
+    """D9: DE DONDE sale, término a término, el descenso de la FR que el oxígeno produce en el opioide.
+
+    El encargo del 2026-12-20 pidió comprobar que el efecto respiratorio atribuido al oxígeno suplementario en la
+    intoxicación por opioides tenga fundamento fisiológico y no sea un artefacto del modelo. Esto lo mide en vez de
+    declararlo: corre la MISMA trayectoria con aire y con el dispositivo, y descompone cada minuto en los términos
+    del propio núcleo (FR intrínseca, impulso ácido, impulso hipoxémico, distrés, disponibilidad central).
+
+    Lo que hay que poder leer en el resultado, y que las pruebas comprueban:
+
+    1. ``availability_is_identical``  el oxígeno NO toca la disponibilidad central: la depresión del opioide es la
+       misma en los dos brazos, minuto a minuto y bit a bit. Si esto fuese falso, el oxígeno estaría «despertando»
+       al paciente, que es el artefacto más grave posible aquí.
+    2. ``the_fall_is_the_acid_drive``  todo el descenso de la FR es el impulso ÁCIDO METABÓLICO que desaparece: con
+       oxígeno la FR es exactamente disponibilidad x FR intrínseca, porque no queda ningún término excitatorio.
+    3. ``paco2_follows_ventilation``  la PaCO₂ no es un término aparte: la del brazo con oxígeno es exactamente la
+       del brazo con aire por el cociente de las ventilaciones. El CO₂ sigue a la ventilación y a nada más.
+    4. ``hypoxaemic_drive_is_zero_in_both``  el impulso hipoxémico vale 0 en los dos brazos, así que la etiología
+       clásica (el oxígeno retira el estímulo hipóxico) NO es la que el modelo usa.
+    """
+    import test_opioid_family_candidate as family
+    from clinical_core import derived as dv, opioid_migration as migration
+    anchors, profile = family.anchors_for(case_id), family.profile()
+    plain = family.contributors(trajectory)
+    on_oxygen = tuple(plain) + (contributor(device, from_minute=from_minute),)
+
+    def course(contributors_):
+        states, _records = migration.course(contributors_, anchors, profile, family.HORIZON)
+        rows = {}
+        for minute in minutes:
+            state = states[minute]
+            c = dv.respiratory_drive_composition(state, anchors, profile)
+            breath, row = dv.respiration(state, anchors, profile), dv.derive(state, anchors, profile)
+            rows[minute] = {"fio2": float(state.fio2), "spo2": float(row.spo2),
+                            "respiratory_rate": float(breath.respiratory_rate), "paco2": float(breath.paco2),
+                            "ventilation": float(breath.ventilation), "intrinsic_rr": float(c.baseline_rr),
+                            "acid_drive": float(c.acid_drive), "hypoxaemic_drive": float(c.hypoxaemic_drive),
+                            "distress_drive": float(c.distress_drive), "availability": float(c.availability)}
+        return rows
+
+    air, oxygen = course(plain), course(on_oxygen)
+    after = tuple(m for m in minutes if m > from_minute)
+    return {
+        "case_id": case_id, "trajectory": trajectory, "device": device, "fio2": DEVICES[device],
+        "air": air, "oxygen": oxygen,
+        "availability_is_identical": all(air[m]["availability"] == oxygen[m]["availability"] for m in minutes),
+        "hypoxaemic_drive_is_zero_in_both":
+            all(air[m]["hypoxaemic_drive"] == 0.0 and oxygen[m]["hypoxaemic_drive"] == 0.0 for m in minutes),
+        "the_fall_is_the_acid_drive":
+            all(air[m]["acid_drive"] > 0.0 and oxygen[m]["acid_drive"] == 0.0
+                and abs(oxygen[m]["respiratory_rate"] - oxygen[m]["availability"] * oxygen[m]["intrinsic_rr"]) < 1e-9
+                for m in after),
+        "paco2_follows_ventilation":
+            all(abs(air[m]["paco2"] * air[m]["ventilation"] / oxygen[m]["ventilation"] - oxygen[m]["paco2"]) < 1e-6
+                for m in after),
+    }
+
+
+def the_hypoxic_drive_is_structurally_unavailable(case_id: str = "opioid_35m") -> dict:
+    """Por qué la etiología correcta NO está disponible en esta familia: el núcleo la rechaza, y lo dice.
+
+    En la literatura el descenso de la FR con oxígeno a alto flujo en una intoxicación por opioides se atribuye al
+    retiro del IMPULSO HIPÓXICO. El núcleo tiene el término (`hypoxaemic_drive_mapping`, P2P-2) y lo deja UNSET, y
+    además **rechaza** declararlo junto al enlace hipoventilación → oxigenación que esta familia necesita: el lazo
+    SpO₂ → impulso → FR → PaCO₂ → SpO₂ no lo ha examinado ninguna auditoría (`HYPOXEMIC_FEEDBACK_LOOP_DEFERRED`).
+
+    Esto no es una omisión silenciosa: es una postergación declarada, con nombre, que esto comprueba ejecutándola.
+    """
+    import dataclasses
+    import test_opioid_family_candidate as family
+    from clinical_core import state as core_state
+    profile = family.profile()
+    refusal = None
+    try:
+        dataclasses.replace(profile, hypoxaemic_drive_mapping=((94.0, 0.0), (60.0, 1.0)),
+                            hypoxaemic_to_drive_gain=8.0)
+    except core_state.CoreInvariantError as error:
+        refusal = str(error)
+    return {"declared_in_the_family": profile.hypoxaemic_drive_mapping is not None,
+            "the_core_refuses_it_here": refusal is not None,
+            "refusal": refusal,
+            "gate": "HYPOXEMIC_FEEDBACK_LOOP_DEFERRED",
+            "says": ("the aetiology the literature gives for this effect -- the withdrawal of the hypoxic drive -- is "
+                     "not available in this family: the core defers the loop it would close, by name, and refuses the "
+                     "mapping while the hypoventilation -> oxygenation link is on")}
+
+
 def statement() -> dict:
     return {"candidate": CANDIDATE_ID, "clinically_approved": CLINICALLY_APPROVED,
             "edits_the_core": EDITS_THE_CORE, "decision_reference": DECISION_REFERENCE,
