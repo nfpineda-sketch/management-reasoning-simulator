@@ -32,6 +32,9 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 TIEMPOS = AQUI / "tiempos.json"
 NIVELES = ("nivel1", "nivel2", "nivel3", "consolidar")
+#: Cuántas líneas del log de un archivo roto se imprimen. En integración continua el log de la corrida es lo único
+#: que queda a mano: el artefacto no siempre se puede descargar, y una falla sin su mensaje no se diagnostica.
+COLA_DEL_LOG = 60
 #: Lo que un nivel 2 ejecuta siempre, por lo que protege. Se amplía con las pruebas de lo tocado y de lo afectado.
 NIVEL2_FIJO = (
     "test_clinical_core_*.py",            # fisiología del núcleo común
@@ -280,7 +283,9 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     inesperadas = sorted(set(vistos) - esperados) if esperados else []
     cifras = {k: sum(int(f.get(k, 0)) for f in resultados) for k in ("pruebas", "fallas", "errores", "omitidas")}
     rotas = sorted({identidad for fila in resultados for identidad in (fila.get("rotas") or [])})
-    sin_terminar = [f["archivo"] for f in resultados if int(f.get("salida", 0)) not in (0, 5)]
+    # Terminar y pasar son cosas distintas: pytest sale 1 cuando TERMINO y hubo fallas, y 2, 3, 4 o 124 cuando no
+    # llego al final. Confundirlas hacia que un archivo con fallas se informara ademas como "sin terminar".
+    sin_terminar = [f["archivo"] for f in resultados if int(f.get("salida", 0)) not in (0, 1, 5)]
     huella_fin = huella(repo)
     informe = {
         "nivel": nivel, "ok": False, "cabecera": cabecera, "huella_fin": huella_fin,
@@ -478,6 +483,15 @@ def main(argv=None) -> int:
                   f"codigo {fila.get('salida')}, {fila.get('segundos')} s")
             for identidad in (fila.get("rotas") or [])[:40]:
                 print(f"      {identidad}")
+            registro = salida / "logs" / f"{Path(fila['archivo']).stem}.log"
+            try:
+                lineas = registro.read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError:
+                lineas = []
+            if lineas:
+                print(f"      --- final de {registro.name} ---")
+                for linea in lineas[-COLA_DEL_LOG:]:
+                    print(f"      | {linea}")
     print(f"\nsalida: {salida}")
     return 0 if informe.get("ok") else 1
 

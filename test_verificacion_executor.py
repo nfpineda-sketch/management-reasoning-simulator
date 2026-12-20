@@ -362,3 +362,15 @@ def test_f6_el_informe_nombra_cada_falla_y_cada_error(repo, tmp_path):
     fila = next(f for f in informe["por_archivo"] if f["archivo"] == "test_uno.py")
     assert fila["rotas"] == ["test_uno.py::test_a", "test_uno.py::test_b"]
     assert next(f for f in informe["por_archivo"] if f["archivo"] == "test_dos.py")["rotas"] == []
+
+
+def test_f7_terminar_y_pasar_son_cosas_distintas(repo, tmp_path):
+    """pytest sale 1 cuando TERMINÓ y hubo fallas. Informarlo además como «sin terminar» confunde un archivo roto
+    con uno que no llegó al final, que es justo la diferencia que importa al diagnosticar una certificación."""
+    (repo / "test_uno.py").write_text("def test_a():\n    assert False\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "rojo"], cwd=repo, check=True)
+    informe = _correr(repo, tmp_path / "s")
+    assert informe["cifras"]["fallas"] == 1 and informe["ok"] is False
+    assert informe["archivos_sin_terminar"] == [], "un archivo con fallas TERMINÓ"
+    assert informe["rotas"] == ["test_uno.py::test_a"]
