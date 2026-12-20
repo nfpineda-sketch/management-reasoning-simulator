@@ -83,22 +83,25 @@ def from_session(store: Any) -> dict:
     return {"artifact": artifact, "record": record, "trace": trace, "decision": decision}
 
 
+#: Every version of the pressure grant, by id, as READ-ONLY CONSTANTS: this is the whole chain a stored artifact can
+#: name, and the live one is read from ``grants.LIVE_GRANT_ID`` instead of being written here by name. A re-binding adds
+#: its version to this map; ``test_phase3_faculty_bundle`` checks the map covers every registered version, so a version
+#: that is issued and not added here fails loudly instead of resolving to an older one.
+_GRANT_CONSTANTS = {grants.GRANT_ID: grants.GRANT, grants.GRANT_ID_V2: grants.GRANT_V2,
+                    grants.GRANT_ID_V3: grants.GRANT_V3, grants.GRANT_ID_V4: grants.GRANT_V4,
+                    grants.GRANT_ID_V5: grants.GRANT_V5, grants.GRANT_ID_V6: grants.GRANT_V6}
+
+
 def _core_lineage(grant: Mapping) -> dict:
     """The active core member the grant is bound to: the artifact's own grant when it carries it, else the registered grant it names (only when it IS that grant)."""
     own = dict(dict(grant).get("core_lineage") or {})
     if own:
         return own
-    # P3-380, P3-387: the grant the artifact NAMES (version 1, 2 or 3), read through the read-only constants only (never the registry): an artifact that names none is read against
-    # the review environment's grant (the live one, version 3); an id that is no registered version resolves to nothing, as before.
+    # P3-380, P3-387, FD-A4-03: the grant the artifact NAMES, read through the read-only constants only (never the registry): an artifact that names none is read against the review
+    # environment's grant -- THE LIVE ONE, whichever version that is, not a version written here by name. Pinning the live version by name is what broke when the lineage was rebound to
+    # PHASE2_AMENDMENT_4: an artifact naming none kept resolving to the superseded version 3. An id that is no registered version resolves to nothing, as before.
     named = dict(grant).get("grant_id")
-    if named == grants.GRANT_ID:
-        registered = dict(grants.GRANT)
-    elif named == grants.GRANT_ID_V2:
-        registered = dict(grants.GRANT_V2)
-    elif named in (None, grants.GRANT_ID_V3):
-        registered = dict(grants.GRANT_V3)
-    else:
-        registered = {}
+    registered = dict(_GRANT_CONSTANTS.get(grants.LIVE_GRANT_ID if named is None else named) or {})
     return dict(registered.get("core_lineage") or {})
 
 

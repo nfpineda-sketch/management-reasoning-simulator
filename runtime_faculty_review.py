@@ -241,7 +241,7 @@ def evaluate(environ: Mapping[str, str] | None = None, *, accounts: bool = False
     ``enabled`` is True only when EVERY condition holds. Anything less is "the authority is unavailable": the page draws no review launcher and ``authority_available`` says no."""
     live = os.environ if environ is None else environ
     record = {"record_type": RECORD_TYPE, "version": VERSION, "requested": False, "enabled": False, "configuration_complete": False, "conditions": {}, "problems": [],
-              "authority_mode": AUTHORITY_MODE, "grant_id": grants.LIVE_GRANT_ID, "grant_version": grants.GRANT_VERSION_V3, "environment": ENVIRONMENT, "allowlist": list(ALLOWLIST),
+              "authority_mode": AUTHORITY_MODE, "grant_id": grants.LIVE_GRANT_ID, "grant_version": dict(grants.LIVE_GRANT).get("grant_version"), "environment": ENVIRONMENT, "allowlist": list(ALLOWLIST),
               "role": role, "access": "NOT_REQUESTED", "single_process": {"held": False}}
     try:
         raw = str(live.get(FLAG, "") or "").strip()
@@ -259,10 +259,13 @@ def evaluate(environ: Mapping[str, str] | None = None, *, accounts: bool = False
             "faculty_role": str(role or "") in FACULTY_ROLES,
             "no_pilot": not is_pilot,
             "not_streamlit_cloud": not on_cloud,
-            # P3-387 (FD-TONE-09/11): the review runs the LIVE grant and nothing else: the version the ratified snapshot resolves to must be version 3 by its pinned fingerprint, and a
-            # process that declares the historical reconstruction of the superseded version 2 is not a review session.
-            "registered_grant": (dict(grants.GRANT_V3).get("fingerprint") == grants.GRANT_FINGERPRINT_V3 and grants.LIVE_GRANT_ID == grants.GRANT_ID_V3
-                                 and ra.historical_reconstruction(live) != grants.GRANT_ID_V2),
+            # P3-387 (FD-TONE-09/11), FD-A4-05: the review runs the LIVE grant and nothing else -- WHICHEVER VERSION THAT IS. Read through the grant module's read-only constants, as every
+            # other grant attribute here is (this module describes and checks; the gate is the only one that decides): the live grant is its own pinned fingerprint, and the process must not
+            # declare the reconstruction of a superseded version the ``snapshot`` condition cannot tell apart (the pure lineage rebinds, which name the same pressure point).
+            # Pinning version 3 HERE by name is what shut the whole faculty review environment the moment version 4 became live: the condition is version-agnostic now, so it cannot happen again.
+            "registered_grant": (dict(grants.LIVE_GRANT).get("grant_id") == grants.LIVE_GRANT_ID
+                                 and dict(grants.LIVE_GRANT).get("fingerprint") == grants.LIVE_GRANT_FINGERPRINT
+                                 and ra.historical_reconstruction(live) not in grants.SUPERSEDED_ON_THE_LIVE_POINT),
             "single_process": False,
         }
         # The disk is touched only by a configuration that holds in everything else: a refused configuration (a pilot, the cloud, a shared password, a missing flag) writes nothing.

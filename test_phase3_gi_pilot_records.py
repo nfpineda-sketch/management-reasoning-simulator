@@ -20,17 +20,26 @@ def _stored(key: str) -> dict:
     return json.loads(records.PATHS[key].read_text(encoding="utf-8"))
 
 
-#: The sha256 of gi_pilot.py when the three records were generated (published at cc1d3af, unchanged at e2f05c2).
-GI_PILOT_AT_GENERATION = "d8fc5ec976e3e08d1817143bcc07e18bd55cef18658f4d6668a2fca919a4e0fe"
+#: The generating code WHEN THE THREE RECORDS WERE GENERATED (published at df0497c). Its code fingerprint is the one the
+#: records name, which test_r1 checks: this pin is verifiable, not asserted. What changed afterwards: gi_pilot.py (the final
+#: pre-pilot cycle: clarification no-op wording and the structural boundary), this builder (repointed to the newest stage)
+#: and the common core (the fourth amendment). The records are NOT regenerated: a generated record is immutable.
+GENERATING_CODE_AT_GENERATION = {
+    "clinical_core": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+    "faculty_management_review.py": "9dcfec79016af98b42c7cc07573862b221e7a80d05e855b4626c8fdb0e86ce8b",
+    "gi_pilot.py": "d8fc5ec976e3e08d1817143bcc07e18bd55cef18658f4d6668a2fca919a4e0fe",
+    "test_gi_pilot_records.py": "3ed1e0145411e05a334964e75b574ce18e6f8438f7b391fd7fa5450421af120c",
+}
+#: Kept by name: the one source whose change this adaptation first declared.
+GI_PILOT_AT_GENERATION = GENERATING_CODE_AT_GENERATION["gi_pilot.py"]
 
 
 @pytest.fixture(scope="module")
 def regenerated():
     # DECLARED ADAPTATION (P3-534 to P3-555): the records are chained (each names the digest of the one before), and a digest covers its provenance, so they reproduce
     # byte for byte only with the generating code they were made with: today's tree with gi_pilot.py as it was at their generation.
-    today = records.generating_code
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(records, "generating_code", lambda: {**today(), "gi_pilot.py": GI_PILOT_AT_GENERATION})
+        mp.setattr(records, "generating_code", lambda: dict(GENERATING_CODE_AT_GENERATION))
         return records.reproduce()
 
 
@@ -41,7 +50,9 @@ def test_r1_each_record_is_sealed_indexed_and_regenerated_by_the_code_it_names(k
     # DECLARED ADAPTATION (P3-534 to P3-555, FD-FINALPILOT-01 to 10): the three records were generated with gi_pilot.py as published at cc1d3af (sha256 pinned below). The final
     # pre-pilot cycle changed gi_pilot.py (clarification no-op wording, the structural boundary); the records are NOT regenerated (FD-RECORD: a generated record is immutable),
     # their content still reproduces from today's SCOPE (asserted next), and the rest of their generating code is the code in the tree.
-    assert hr.same_generating_code(stored, {**records.generating_code(), "gi_pilot.py": GI_PILOT_AT_GENERATION}), f"{key}: the stored record names the generating code it was made with"
+    assert hr.code_fingerprint(GENERATING_CODE_AT_GENERATION) == (stored["provenance"] or {})["generating_code_fingerprint"], \
+        f"{key}: the pin above is the generating code the record names"
+    assert hr.same_generating_code(stored, GENERATING_CODE_AT_GENERATION), f"{key}: the stored record names the generating code it was made with"
     assert {name: value for name, value in stored.items() if name not in ("provenance", "record_digest")} == json.loads(json.dumps(regenerated[key]))
     entry = hr.load_index()["records"][records.PATHS[key].name]
     assert entry == hr.index_entry(records.PATHS[key], hr.VERSIONED)

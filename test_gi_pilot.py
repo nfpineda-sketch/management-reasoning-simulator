@@ -415,7 +415,12 @@ def test_u23_the_layer_carries_only_names_pure_checks_the_artifact_checks_and_th
     assert dict(LAYER.configuration) == {ra.AUTHORITY_FLAG: ra.MODE_LIMITED_COMMON_AUTHORITY, ra.SNAPSHOT_FLAG: ps.SNAPSHOT_ID, ra.TONE_FLAG: tn.SNAPSHOT_ID,
                                          ra.ENVIRONMENT_FLAG: "development", rs.FLAG: rs.MODE_SHADOW_COMPARE}
     import runtime_ne_grant as ne_grant
-    assert (gp.PRESSURE_SNAPSHOT_ID, gp.TONE_SNAPSHOT_ID, gp.NOREPINEPHRINE_GRANT_ID, gp.AUTHORITY_STORE_FLAG) == (ps.SNAPSHOT_ID, tn.SNAPSHOT_ID, ne_grant.GRANT_ID, ras.STORE_FLAG)
+    # FD-A4-05 (reparación de la aserción, 2026-12-20): el nombre que el piloto copia es el de la concesión VIVA
+    # (su propio comentario lo dice), no el de la versión 1. Comparar contra ``GRANT_ID`` dejó de ser cierto en cuanto
+    # la concesión de norepinefrina ganó su segunda versión (`298e541`), y esta prueba no llegó a correr en la
+    # certificación detenida, así que el fallo quedó sin ver. Lo que protege es lo mismo: que el piloto no deje de
+    # mirar lo que la capa publica.
+    assert (gp.PRESSURE_SNAPSHOT_ID, gp.TONE_SNAPSHOT_ID, gp.NOREPINEPHRINE_GRANT_ID, gp.AUTHORITY_STORE_FLAG) == (ps.SNAPSHOT_ID, tn.SNAPSHOT_ID, ne_grant.LIVE_GRANT_ID, ras.STORE_FLAG)
     # the page builds it in one place, from the modules it already imports, with its own site helper
     app = (ROOT / "app.py").read_text(encoding="utf-8")
     assert app.count("_gi_pilot.layer_from(") == 1 and "lambda: _runtime_authority_site()" in app

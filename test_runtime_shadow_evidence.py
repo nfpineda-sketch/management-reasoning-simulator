@@ -480,8 +480,19 @@ def test_u28_the_phase2_closure_digest_is_unchanged():
     # and it is rebuilt from these same live sources by reversing the successor's declared insertions.
     from clinical_core import amendment_1 as a1
     from clinical_core import amendment_3 as a3
-    closure = a3.closure_sources_of(sources)
-    assert len(closure) == 141 and len(sources) == 146           # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): the live package holds the third stage's two files as well
+    from clinical_core import amendment_4 as newest, tone_domain as _x1
+    # FD-A4-05 (adaptación declarada): rebuilding the closure from the live sources means reading each ancestor's text,
+    # and an ancestor asked directly reads the LIVE bytes -- which the newest stage changed. So the stage's view is
+    # installed first and the chain composes down from it, which is the same thing the digests do. Lo que esta prueba
+    # protege no cambia: el cierre son 141 fuentes y su digesto es el de siempre.
+    _patcher = _x1._Patcher()
+    try:
+        newest._install_a3_functions(_patcher)
+        closure = a3.closure_sources_of(sources)
+    finally:
+        _patcher.restore()
+    # PHASE2_AMENDMENT_4 (adaptación declarada, 2026-12-20): el paquete vivo lleva además los dos archivos de la cuarta etapa.
+    assert len(closure) == 141 and len(sources) == 148           # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): the live package holds the third stage's two files as well
     digest = hashlib.sha256(json.dumps(closure, sort_keys=True).encode("utf-8")).hexdigest()
     assert digest == rs.PHASE2_DIGEST
     live = hashlib.sha256(json.dumps(sources, sort_keys=True).encode("utf-8")).hexdigest()

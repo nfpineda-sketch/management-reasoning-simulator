@@ -145,7 +145,17 @@ def test_d1_the_chronotropic_reserve_is_not_a_per_patient_lever_today():
     assert survey.profile().sinus_rate_ceiling_bpm == 175.0
     # and the per-patient chronotropic levers are only the resting rate and a DRUG effect
     assert {"intrinsic_sinus_rate", "beta_blockade"} <= anchor_fields
-    assert not [name for name in anchor_fields if "ceiling" in name or "reserve" in name and "pump" not in name]
+    # FD-A4-05 (adaptación declarada): la Enmienda 4 **hizo** exactamente esto -- llevó la reserva a las anclas como
+    # `chronotropic_reserve_bpm` --, así que la frase «hoy no es una palanca por paciente» dejó de describir el
+    # árbol. Lo que sigue siendo cierto, y es lo que esta prueba pasa a proteger, es que la palanca existe y **no
+    # está en uso**: nace None, ningún caso la declara y por eso cada caso se comporta como antes (FD-A4-02).
+    assert not [name for name in anchor_fields if "ceiling" in name]
+    assert "chronotropic_reserve_bpm" in anchor_fields, "la etapa la añadió: eso es lo que la enmienda es"
+    import dataclasses as _dc
+    campo = next(f for f in _dc.fields(Anchors) if f.name == "chronotropic_reserve_bpm")
+    assert campo.default is None, "nace sin declarar"
+    for case_id in js.CASES:
+        assert survey.certified_arrival(case_id).chronotropic_reserve_bpm is None, "ningún caso la declara"
     for case_id in js.CASES:
         assert survey.certified_arrival(case_id).beta_blockade == 0.0, "neither case is beta blocked"
 

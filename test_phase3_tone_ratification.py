@@ -294,11 +294,15 @@ def test_t17_the_scenario_limitations_do_not_widen_the_blocked_set_and_nothing_i
 # ------------------------------------------------------------------------------------------------------------------------------------ P3-422 · nothing executable changed, no authority expanded
 def test_t18_the_ratification_changes_nothing_executable_and_expands_no_authority():
     import runtime_tone_support as rts
-    from clinical_core import amendment_3 as a3
+    from clinical_core import amendment_4 as newest
     assert RATIFICATION["executable_change"] is False and RATIFICATION["physiology_change"] is False and RATIFICATION["tone_recalibrated"] is False and RATIFICATION["pump_coupling_modified"] is False
     authority = RATIFICATION["authority"]
     assert authority["common_core_runtime_authority"] is False and authority["expanded"] is False and authority["norepinephrine_authority_granted"] is False and authority["live_configuration_bound_to_the_snapshot"] is False
-    assert a3.amended_core_digest_now() == CORE_DIGEST and rts.STATUS == "DEVELOPMENT_SHADOW_ONLY" and "titration" in authority["not_granted"]
+    # FD-A4-05: la pregunta que esta línea hace es «¿el núcleo que generó esto sigue en pie?», y con un sucesor vivo
+    # la respuesta ya no es «el digesto vivo es el suyo» sino «el miembro que el registro nombra SIGUE
+    # RECOMPUTÁNDOSE desde los bytes vivos», que es lo que la compuerta de linaje exige. Lo que protege es lo mismo;
+    # lo que deja de hacer es romperse cada vez que el linaje gana una etapa.
+    assert newest.amendment_3_digest_now() == CORE_DIGEST and rts.STATUS == "DEVELOPMENT_SHADOW_ONLY" and "titration" in authority["not_granted"]
     assert SNAPSHOT["live_configuration"]["bound"] is False and SNAPSHOT["live_configuration"]["executable_change"] is False
     import runtime_shadow
     assert runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY is False

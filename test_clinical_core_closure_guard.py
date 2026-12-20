@@ -18,7 +18,7 @@ import reader_succession as succession
 
 from clinical_core import blood_fluid_calibration as bf
 from clinical_core import closure_guard as cg
-from clinical_core import amendment_3 as a3
+from clinical_core import amendment_4 as newest
 from clinical_core import decision_pack, lactate_slice
 from clinical_core import derived as dv
 from clinical_core import distributive_tone as dt
@@ -43,7 +43,7 @@ def _closure_tree():
     left it (amendment_2.tree, which composes the first amendment's view). The amended tree has its own tests (test_phase2_amendment*.py); what is asserted
     here is historical and its expected values are not rewritten."""
     with pytest.MonkeyPatch.context() as patch:
-        a3.tree(patch)
+        newest.tree(patch)
         succession.install(patch)
         yield
 
@@ -145,7 +145,7 @@ def test_the_gi_profile_is_the_case_the_p2x1_review_demonstrated():
     # PHASE2_AMENDMENT_3 (declared adaptation): the line this package froze is read from the file as the stage's predecessor left it (the declared reversal), and it
     # is not rewritten. The live condition carries one more reader -- the vasoconstrictor support, UNSET in every committed profile -- so for this profile it is the
     # same condition, and the refusal below is still the live code's.
-    assert "if profile.deficit_to_tone_gain > 0.0 or profile.vasodilatory_burden_to_tone_gain is not None:" in a3.a2_text("clinical_core/integration.py")
+    assert "if profile.deficit_to_tone_gain > 0.0 or profile.vasodilatory_burden_to_tone_gain is not None:" in newest.a2_text("clinical_core/integration.py")
     live = inspect.getsource(ig.step)
     assert ("if profile.deficit_to_tone_gain > 0.0 or profile.vasodilatory_burden_to_tone_gain is not None \\\n"
             "            or profile.vasoconstrictor_support_to_tone_gain is not None:") in live

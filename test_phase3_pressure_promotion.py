@@ -241,9 +241,10 @@ def test_g2_version_1_is_untouched_both_are_registered_and_each_snapshot_belongs
     assert grants.GRANT_FINGERPRINT == v1_grant_tests.PINNED_FINGERPRINT and grants.GRANT["grant_id"] == "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V1" and grants.GRANT["pressure_snapshot"]["id"] == V1
     # FD-TONE-09 to FD-TONE-11 (declared adaptation, 2026-11-17): versions 1 and 2 are untouched and registered; version 3 is the live one. Each snapshot still belongs to exactly one
     # version of each generation: by ordinary configuration the ratified snapshot resolves to the live version and the older point to none; a declared reconstruction resolves each to its own.
-    assert grants.REGISTERED_GRANTS == (grants.GRANT, grants.GRANT_V2, grants.GRANT_V3) and grants.REAL_SNAPSHOT_IDS == (V1, V2)
+    # PHASE2_AMENDMENT_4 (FD-A4-03, FD-A4-09): the chain gained its fourth, fifth and sixth versions, each a pure lineage rebind. What stays protected is the shape, not which version is last.
+    assert grants.REGISTERED_GRANTS[:3] == (grants.GRANT, grants.GRANT_V2, grants.GRANT_V3) and grants.REAL_SNAPSHOT_IDS == (V1, V2)
     assert grants.grant_for_snapshot(V1, grants.GRANT_ID) is grants.GRANT and grants.grant_for_snapshot(V2, grants.GRANT_ID_V2) is grants.GRANT_V2 and grants.grant_for_snapshot("nothing") is None
-    assert grants.grant_for_snapshot(V1) is None and grants.grant_for_snapshot(V2) is grants.GRANT_V3
+    assert grants.grant_for_snapshot(V1) is None and grants.grant_for_snapshot(V2) is grants.LIVE_GRANT
     assert grants.registered_grant(grants.GRANT_ID_V2, grants.GRANT_FINGERPRINT_V2) is grants.GRANT_V2 and grants.registered_grant(grants.GRANT_ID_V2, grants.GRANT_FINGERPRINT) is None
 
 
@@ -364,9 +365,9 @@ def test_e2_no_run_was_compared_with_or_fell_back_to_the_older_authority(promote
     for scenario, run in promoted_runs.items():
         artifact = run["artifact"]
         # FD-TONE-10 (declared adaptation): a new run names the live grant (version 3) and nothing of the superseded ones
-        assert artifact["snapshot_id"] == V2 and artifact["grant"]["grant_id"] == grants.LIVE_GRANT_ID and artifact["grant"]["fingerprint"] == grants.GRANT_FINGERPRINT_V3, scenario
-        assert all(record["grant_id"] == grants.LIVE_GRANT_ID and record["grant_fingerprint"] == grants.GRANT_FINGERPRINT_V3 and record["snapshot_id"] == V2 for record in artifact["minutes"]), scenario
-        assert artifact["grant"].get("supersedes_grant_id") == grants.GRANT_ID_V2 and artifact["grant"]["lineage_decision"] == "LINEAGE_REBIND_ONLY", scenario
+        assert artifact["snapshot_id"] == V2 and artifact["grant"]["grant_id"] == grants.LIVE_GRANT_ID and artifact["grant"]["fingerprint"] == grants.LIVE_GRANT_FINGERPRINT, scenario
+        assert all(record["grant_id"] == grants.LIVE_GRANT_ID and record["grant_fingerprint"] == grants.LIVE_GRANT_FINGERPRINT and record["snapshot_id"] == V2 for record in artifact["minutes"]), scenario
+        assert artifact["grant"].get("supersedes_grant_id") == grants.summary(grants.LIVE_GRANT)["supersedes_grant_id"] and artifact["grant"]["lineage_decision"] == "LINEAGE_REBIND_ONLY", scenario
         assert artifact["phase3_versions"]["parameter_snapshot"] == ps.RUNTIME_SNAPSHOT_ID, (scenario, "the shadow layer reports the promoted point and nothing else")
         assert V1 not in ra.canonical(artifact), (scenario, "no trace of the older approved id in a promoted run's artifact")
         # adversarial review, finding 4: the provenance INSIDE the run names the promoted snapshot too -- the captured input of the artifact and of every minute that carries one (never the committed default

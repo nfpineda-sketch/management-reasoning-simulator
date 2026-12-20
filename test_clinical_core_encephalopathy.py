@@ -34,7 +34,7 @@ from clinical_core import opioid_migration as un
 from clinical_core import systemic_stress as ss
 from clinical_core import distributive_tone as dt
 from clinical_core import closure_guard as cg
-from clinical_core import amendment_3 as a3
+from clinical_core import amendment_4 as newest
 from clinical_core import tone_domain as x1
 from clinical_core import consciousness_audit as ca
 from clinical_core import decision_pack, lactate_slice
@@ -217,7 +217,7 @@ def _patch(patch) -> None:
     dt.chain(patch)
     x1.chain(patch)
     cg.chain(patch)
-    a3.chain(patch)
+    newest.chain(patch)
     succession.install(patch)
     patch.setattr(bf, "freeze_sources", _p2l2_view)
     patch.setattr(ca, "_python", _p2l2_python)

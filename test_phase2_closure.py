@@ -18,7 +18,7 @@ from pathlib import Path
 
 from clinical_core import calibration, closure_guard as cg, decision_pack, lactate_slice, state, tone_domain
 from clinical_core import amendment_1 as a1
-from clinical_core import amendment_3 as a3
+from clinical_core import amendment_4 as newest
 import reader_succession as succession
 
 ROOT = Path(__file__).resolve().parent
@@ -29,6 +29,13 @@ DECLARATIONS = ("PHASE 2 CLOSED", "SHADOW PHYSIOLOGY ONLY", "NO RESIDENT-VISIBLE
                 "PHASE 3 NOT STARTED")
 #: What P2X-3 is allowed to touch: its own record, the documents, and this test.
 CLOSURE_PATHS = ("docs/", "test_phase2_closure.py")
+
+
+def _stages() -> list:
+    """Every amendment stage the package holds, oldest first: the closure's record is sealed, so each stage declares
+    what it changed about the closure's own claims instead of the record being rewritten."""
+    from clinical_core import amendment_2 as a2, amendment_3 as a3
+    return [a1, a2, a3, newest]
 
 
 def _record() -> dict:
@@ -42,7 +49,7 @@ def _closure_tree():
     exactly as each closed stage's own tests read their own tree. The record, its digest and every expected
     value below are the closure's and are not rewritten."""
     with pytest.MonkeyPatch.context() as patch:
-        a3.tree(patch)
+        newest.tree(patch)
         succession.install(patch)           # FD-TARGET-01: the reader of that stage is the reader of the Phase-2 closure, rebuilt by reader_succession
         yield
 
@@ -272,7 +279,12 @@ def test_the_executable_core_is_what_the_integration_step_loads():
     loaded = subprocess.run((sys.executable, "-c", code), cwd=ROOT, capture_output=True, text=True, check=True)
     modules = {name.replace("clinical_core.", "").replace("clinical_core", "__init__") + ".py"
                for name in loaded.stdout.split()}
+    # The closure's five, plus what each later stage DECLARES it added to the executable set. The record is sealed and
+    # names the five it closed on; a stage whose own module the integration step loads says so itself (PHASE2_AMENDMENT_4
+    # and ``chronotropic_reserve.py``), so the growth is read from the stages and the record is never rewritten.
     recorded = {Path(path).name for path in _record()["common_physiology"]["executable_core"]}
+    for stage in _stages():
+        recorded |= {Path(path).name for path in getattr(stage, "EXECUTABLE_ADDITIONS", ())}
     assert modules == recorded, (modules, recorded)
 
 

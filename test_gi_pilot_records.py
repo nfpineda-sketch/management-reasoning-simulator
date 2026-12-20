@@ -70,8 +70,8 @@ def _sha(path: Path) -> str:
 
 
 def generating_code() -> dict:
-    from clinical_core import amendment_3 as a3
-    return {"clinical_core": a3.amended_core_digest_now(), "test_gi_pilot_records.py": _sha(Path(__file__).resolve()), "faculty_management_review.py": _sha(ROOT / "faculty_management_review.py"),
+    from clinical_core import amendment_4 as newest
+    return {"clinical_core": newest.amended_core_digest_now(), "test_gi_pilot_records.py": _sha(Path(__file__).resolve()), "faculty_management_review.py": _sha(ROOT / "faculty_management_review.py"),
             "gi_pilot.py": _sha(ROOT / "gi_pilot.py")}
 
 

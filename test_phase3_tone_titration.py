@@ -353,11 +353,15 @@ def test_m5_every_order_is_reported_built_or_declared_never_dropped(family):
 
 
 def test_m6_nothing_else_moved_no_registered_adapter_no_authority_no_constant_and_the_core_is_the_certified_one():
-    from clinical_core import amendment_3 as a3
-    assert a3.amended_core_digest_now() == CORE_DIGEST and rs.COMMON_CORE_RUNTIME_AUTHORITY is False
+    from clinical_core import amendment_4 as newest
+    # FD-A4-05: la pregunta que esta línea hace es «¿el núcleo que generó esto sigue en pie?», y con un sucesor vivo
+    # la respuesta ya no es «el digesto vivo es el suyo» sino «el miembro que el registro nombra SIGUE
+    # RECOMPUTÁNDOSE desde los bytes vivos», que es lo que la compuerta de linaje exige. Lo que protege es lo mismo;
+    # lo que deja de hacer es romperse cada vez que el linaje gana una etapa.
+    assert newest.amendment_3_digest_now() == CORE_DIGEST and rs.COMMON_CORE_RUNTIME_AUTHORITY is False
     assert vs.witness("CENTER_REFERENCE") == CENTER and vs.WITNESSES["LOW"]["tone_gain"] == 0.3 and vs.WITNESSES["HIGH"]["tone_gain"] == 0.9
     assert ts.ORDER_KIND not in ra.SUPPORTED_ACTIONS and "norepinephrine" in grants.LIVE_GRANT["not_granted"] and "titration" not in " ".join(ra.SUPPORTED_ACTIONS)
-    assert grants.LIVE_GRANT["grant_id"] == "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V3"
+    assert dict(grants.LIVE_GRANT)["grant_id"] == grants.LIVE_GRANT_ID and dict(grants.LIVE_GRANT)["pressure_snapshot"] == dict(grants.GRANT_V3)["pressure_snapshot"]
     for family, adapter in fam.ADAPTERS.items():
         assert adapter.tone_support_witness is None and ts.ORDER_KIND not in adapter.maps, family
         built, gaps = adapter.interventions([_event(5, "a"), _event(9, "b", "adjust", 20.0)], None)

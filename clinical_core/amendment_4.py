@@ -47,6 +47,13 @@ RECORD = ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_4.json"
 AMENDMENT_3_DIGEST = "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c"
 AMENDMENT_2_DIGEST = a3.AMENDMENT_2_DIGEST
 AMENDMENT_1_DIGEST = a3.AMENDMENT_1_DIGEST
+#: What this stage adds to the EXECUTABLE core -- the modules ``clinical_core.integration`` actually loads. The Phase-2
+#: closure's record names five and is sealed: it is never rewritten, so the growth is declared HERE instead. This is the
+#: first stage whose own file is reached by the integration step, because ``derived.py`` imports the reserve to read it;
+#: the stages before it added analysis modules that nothing executable imports. A guard that checks the executable set
+#: reads the closure's five plus every stage's declared additions, so the record stays exact and the growth stays
+#: provenanced.
+EXECUTABLE_ADDITIONS = ("clinical_core/chronotropic_reserve.py",)
 #: What the stage registers, as each stage did: its stage module is not a source of the decision pack.
 TUPLES_ADDED = {"PACK_DIGEST_EXCLUDED": ("clinical_core/amendment_4.py",)}
 #: The name this stage adds to the live Anchors, which every earlier tree's view leaves out.
@@ -267,15 +274,101 @@ def amendment_2_digest_now() -> str:
         patcher.restore()
 
 
+def a2_text(relative: str) -> str:
+    """The SECOND amendment's file, read THROUGH this stage and the third.
+
+    The hole this closes. A stage can only undo its own insertions, so an ancestor asked for its text directly reads
+    the live bytes -- which this stage changed -- and its reversal finds the third amendment's lines where its own
+    should be. Every reader that reaches an ancestor by a FIXTURE already composes (``chain``, ``tree``, the per-stage
+    trees); a reader that asks for one FILE did not, because this stage had no text accessor below its own. It has one
+    now, and it composes the same way the digests do: this stage's view installed, then that stage's own answer.
+    """
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.a2_text(relative)
+    finally:
+        patcher.restore()
+
+
+def a2_bytes(relative: str) -> bytes:
+    """The SECOND amendment's file as bytes, read through this stage and the third."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.a2_bytes(relative)
+    finally:
+        patcher.restore()
+
+
+def a1_text(relative: str) -> str:
+    """The FIRST amendment's file, read through this stage, the third and the second."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.a1_text(relative)
+    finally:
+        patcher.restore()
+
+
+def amendment_2_verifies() -> dict:
+    """The SECOND amendment's own verdict, recomputed THROUGH this stage. Composed, never copied."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.amendment_2_verifies()
+    finally:
+        patcher.restore()
+
+
+def amendment_1_verifies() -> dict:
+    """The FIRST amendment's own verdict, recomputed through this stage and the third."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.amendment_1_verifies()
+    finally:
+        patcher.restore()
+
+
+def closure_sources_of(sources: dict) -> dict:
+    """The closure's source map rebuilt from the LIVE hashes, through this stage and every reversal below it."""
+    patcher = x1._Patcher()
+    try:
+        _install_a3_functions(patcher)
+        return a3.closure_sources_of(sources)
+    finally:
+        patcher.restore()
+
+
 def amendment_3_verifies() -> dict:
     return {"digest_recomputes": amendment_3_digest_now() == AMENDMENT_3_DIGEST,
             "reversal_proven": all(proofs().values())}
 
 
+def _earlier_repr(self) -> str:
+    """The anchors' ``repr`` as every earlier tree's dataclass generated it: the same text, without this stage's field.
+
+    Why this is not optional, and why hiding the field from ``__dataclass_fields__`` is not enough. A dataclass's
+    generated ``__repr__`` is a FUNCTION BUILT AT CLASS CREATION from the fields it had then: it does not consult
+    ``__dataclass_fields__`` at call time, so patching that mapping hides the field from ``fields()`` and leaves the
+    repr naming it. And a closed probe (P2X-1's X12) hashes the courses with ``default=str``, so the representation is
+    part of what the closure froze -- which is exactly what PHASE2_AMENDMENT_1 said when it installed the same thing
+    for ``CoreProfile``. Without this, the nine reference course digests move under a stage whose physiology is inert,
+    and the closure's own record stops reproducing on its tree.
+    """
+    shown = ", ".join(f"{name}={getattr(self, name)!r}" for name, field in _ANCHOR_FIELDS.items()
+                      if name != NEW_ANCHOR_FIELD and field.repr)
+    return f"{type(self).__qualname__}({shown})"
+
+
 def _hide_the_anchor_field(patch) -> None:
-    """The anchors as every earlier tree had them: without this stage's individual patient characteristic."""
+    """The anchors as every earlier tree had them: without this stage's individual patient characteristic, in the
+    field list AND in the representation (see ``_earlier_repr``: the two are separate, and a frozen digest reads the
+    second)."""
     patch.setattr(_state.Anchors, "__dataclass_fields__",
                   {k: v for k, v in _ANCHOR_FIELDS.items() if k != NEW_ANCHOR_FIELD})
+    patch.setattr(_state.Anchors, "__repr__", _earlier_repr)
 
 
 def _widen_a3_view(patch) -> None:
@@ -471,4 +564,6 @@ def statement() -> dict:
             "is_not": ["age", "pharmacological blockade", "a disease mechanism",
                        "an initial condition of one encounter", "a parameter of one family"],
             "reversal_proved": proofs(), "tuples_added": {k: list(v) for k, v in TUPLES_ADDED.items()},
+            "executable_additions": list(EXECUTABLE_ADDITIONS),
             "calibrated": False, "approved": False}
+

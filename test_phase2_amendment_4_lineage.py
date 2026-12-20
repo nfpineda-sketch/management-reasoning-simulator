@@ -4,10 +4,10 @@
 tercera y ahora aqui. Cada archivo anterior conserva lo que es de SU sucesor, leido sobre SU arbol por una fixture
 de modulo.)
 
-Hoy el cuarto sucesor esta CANDIDATE, no certificado, y estas pruebas afirman exactamente eso: el cierre historico
-verifica a traves de el, los archivos recalculan a su digesto por su propia definicion, es miembro del linaje, y la
-compuerta lo RECHAZA porque su registro todavia no dice CERTIFIED. Cuando ese registro se promueva, la unica
-condicion que falta pasara a cumplirse y la prueba del estado seguira leyendo el registro, no una constante.
+El cuarto sucesor esta CERTIFIED desde el 2026-12-20: el cierre historico verifica a traves de el, los archivos
+recalculan a su digesto por su propia definicion, es miembro del linaje, y la compuerta lo ACEPTA porque su registro
+dice CERTIFIED y ese registro carga su propia evidencia. La prueba del estado sigue leyendo el registro, no una
+constante, y por eso sirvio sin cambios mientras estuvo CANDIDATE y sigue sirviendo ahora.
 
 La compuerta dejo de comparar el arbol vivo con UNA constante. Ahora exige cuatro cosas a la vez:
 

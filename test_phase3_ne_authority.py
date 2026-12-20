@@ -161,42 +161,46 @@ def test_a1_the_grant_is_registered_pinned_and_valid():
     with pytest.raises(TypeError):
         ng.GRANT["status"] = "REVOKED"
     assert ng.lineage_of(ng.GRANT) == {"version_id": "PHASE2_AMENDMENT_3", "digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c"}
-    # la version viva
-    assert ng.GRANT_ID_V2 == "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V2" and ng.GRANT_VERSION_V2 == 2
-    assert ng.LIVE_GRANT_ID == ng.GRANT_ID_V2 and ng.live_grant() is ng.GRANT_V2
-    assert ng.GRANT_V2["fingerprint"] == ng.GRANT_FINGERPRINT_V2 == ng.fingerprint_of(ng.GRANT_V2) != ng.GRANT_FINGERPRINT
-    assert ng.grant_problems(ng.GRANT_V2) == []
-    assert ng.lineage_of(ng.GRANT_V2) == {"version_id": "PHASE2_AMENDMENT_4", "digest": ng.CORE_DIGEST_V2}
-    assert ng.is_superseded(ng.GRANT_ID) and not ng.is_superseded(ng.GRANT_ID_V2)
-    assert dict(ng.SUPERSEDED[ng.GRANT_ID]) == {"by": ng.GRANT_ID_V2, "why": "PURE_LINEAGE_REBIND_TO_PHASE2_AMENDMENT_4"}
-    # y es un re-ligado PURO: lo unico que cambia entre los dos cuerpos es la identidad, el linaje, la concesion que extiende y el bloque que lo declara
-    uno, dos = ng._plain(ng.GRANT), ng._plain(ng.GRANT_V2)
-    distintos = {clave for clave in set(uno) | set(dos) if uno.get(clave) != dos.get(clave)}
-    assert distintos == {"grant_id", "grant_version", "core_lineage", "extends", "lineage_rebind", "issued_on", "fingerprint"}
-    rebind = dos["lineage_rebind"]
-    assert rebind["kind"] == "PURE_LINEAGE_REBIND" and rebind["of"] == ng.GRANT_ID
-    assert rebind["from_core"]["digest"] == ng.CORE_DIGEST and rebind["to_core"]["digest"] == ng.CORE_DIGEST_V2
-    assert rebind["widens_what_is_granted"] is False and rebind["mutates_the_earlier_version"] is False
+    # la version viva, sin nombrarla: la cadena crecio con cada reparacion del candidato de la cuarta enmienda y nombrar una version hacia
+    # que esta prueba se rompiera en cada re-ligado. Lo que se fija es la FORMA de la cadena, que es lo que protege.
+    assert ng.LIVE_GRANT_ID == ng.REGISTERED_NE_GRANTS[-1]["grant_id"] and ng.live_grant() is ng.REGISTERED_NE_GRANTS[-1]
+    viva = ng.live_grant()
+    assert viva["fingerprint"] == ng.fingerprint_of(viva) != ng.GRANT_FINGERPRINT and ng.grant_problems(viva) == []
+    assert ng.lineage_of(viva) == {"version_id": "PHASE2_AMENDMENT_4", "digest": ng._plain(viva)["core_lineage"]["digest"]}
+    assert not ng.is_superseded(ng.LIVE_GRANT_ID) and all(ng.is_superseded(g["grant_id"]) for g in ng.REGISTERED_NE_GRANTS[:-1])
+    assert dict(ng.SUPERSEDED[ng.GRANT_ID])["by"] == ng.GRANT_ID_V2 and "PURE_LINEAGE_REBIND" in dict(ng.SUPERSEDED[ng.GRANT_ID])["why"]
+    # cada paso de la cadena es un re-ligado PURO: lo unico que cambia entre dos cuerpos consecutivos es la identidad, el linaje, la
+    # concesion que extiende y el bloque que lo declara. Ninguno ensancha lo concedido y ninguno muta al anterior.
+    for antes, despues in zip(ng.REGISTERED_NE_GRANTS, ng.REGISTERED_NE_GRANTS[1:]):
+        uno, dos = ng._plain(antes), ng._plain(despues)
+        distintos = {clave for clave in set(uno) | set(dos) if uno.get(clave) != dos.get(clave)}
+        # ``issued_on`` solo aparece cuando los dos cuerpos se emitieron en fechas distintas: dos reparaciones del mismo dia comparten la suya.
+        assert distintos <= {"grant_id", "grant_version", "core_lineage", "extends", "lineage_rebind", "issued_on", "fingerprint"}, despues["grant_id"]
+        assert {"grant_id", "grant_version", "core_lineage", "lineage_rebind", "fingerprint"} <= distintos, despues["grant_id"]
+        rebind = dos["lineage_rebind"]
+        assert rebind["kind"] == "PURE_LINEAGE_REBIND" and rebind["of"] == uno["grant_id"]
+        assert rebind["from_core"]["digest"] == uno["core_lineage"]["digest"] and rebind["to_core"]["digest"] == dos["core_lineage"]["digest"]
+        assert rebind["widens_what_is_granted"] is False and rebind["mutates_the_earlier_version"] is False
 
 
 def test_a2_the_earlier_grants_are_what_they_were_and_the_new_one_replaces_none_of_them():
     assert pg.GRANT["fingerprint"] == "3c29c2b9eb070ea1728bea2b17fd4484ff42c5105070c9402b17e73b29c3c136"
     assert pg.GRANT_V2["fingerprint"] == "8a91145dbfe899dffdc5de1ed28b116c61f4fa5b462a49979727ce8b05b3642f"
     assert pg.GRANT_V3["fingerprint"] == pg.GRANT_FINGERPRINT_V3 == pg.fingerprint_of(pg.GRANT_V3)
-    # PHASE2_AMENDMENT_4 (FD-A4-03): la concesion de presion gano su cuarta version, tambien un re-ligado puro de linaje
+    # PHASE2_AMENDMENT_4 (FD-A4-03, FD-A4-09): la concesion de presion gano su cuarta version y, con cada reparacion del candidato, la quinta y la sexta: todas re-ligados puros de linaje
     assert pg.GRANT_V4["fingerprint"] == pg.GRANT_FINGERPRINT_V4 == pg.fingerprint_of(pg.GRANT_V4)
-    assert [item["grant_id"] for item in pg.REGISTERED_GRANTS] == [pg.GRANT_ID, pg.GRANT_ID_V2, pg.GRANT_ID_V3, pg.GRANT_ID_V4]
-    assert pg.LIVE_GRANT_ID == pg.GRANT_ID_V4
-    assert "norepinephrine" in pg.GRANT_V4["not_granted"], "la version viva de presion sigue diciendo que la norepinefrina no esta concedida: es la concesion de toda corrida que no nombra instantanea de tono"
-    assert ng.GRANT_V2["extends"]["mutates_the_earlier_grant"] is False and ng.GRANT_V2["extends"]["supersedes_the_earlier_grant"] is False
-    assert ng.GRANT_V2["extends"]["grant_id"] == pg.GRANT_ID_V4
+    assert pg.LIVE_GRANT_ID == pg.REGISTERED_GRANTS[-1]["grant_id"] and [item["grant_id"] for item in pg.REGISTERED_GRANTS][:4] == [pg.GRANT_ID, pg.GRANT_ID_V2, pg.GRANT_ID_V3, pg.GRANT_ID_V4]
+    assert "norepinephrine" in pg.LIVE_GRANT["not_granted"], "la version viva de presion sigue diciendo que la norepinefrina no esta concedida: es la concesion de toda corrida que no nombra instantanea de tono"
+    viva = ng.live_grant()
+    assert viva["extends"]["mutates_the_earlier_grant"] is False and viva["extends"]["supersedes_the_earlier_grant"] is False
+    assert viva["extends"]["grant_id"] == pg.LIVE_GRANT_ID, "la concesion viva de norepinefrina nombra la concesion viva de presion"
     assert ng.GRANT["extends"]["grant_id"] == pg.GRANT_ID_V3, "la version 1 sigue nombrando la concesion de presion que nombraba"
-    for identidad in (ng.GRANT_ID, ng.GRANT_ID_V2):
+    for identidad in [item["grant_id"] for item in ng.REGISTERED_NE_GRANTS]:
         assert identidad not in {item["grant_id"] for item in pg.REGISTERED_GRANTS} and pg.registered_grant(identidad) is None
 
 
 def test_a3_the_grant_binds_every_dimension_by_literals_typed_again():
-    body = ng.GRANT_V2
+    body = ng.live_grant()
     assert (body["pressure_snapshot"]["id"], body["pressure_snapshot"]["configuration_digest"], body["pressure_snapshot"]["value_digest"]) == (
         "GI_JOINT_PRESSURE_DEVELOPMENT_SNAPSHOT_V1", ps.CONFIGURATION_DIGEST, pg.PRESSURE_VALUE_DIGEST_V2)
     assert (body["tone_snapshot"]["id"], body["tone_snapshot"]["configuration_digest"], body["tone_snapshot"]["values_digest"], body["tone_snapshot"]["record_digest"],
@@ -225,7 +229,7 @@ def test_a3_the_grant_binds_every_dimension_by_literals_typed_again():
     (("consciousness_overlay", "authority"), True), (("consciousness_overlay", "resident_visible"), True), (("collapse_boundary", "fails_closed"), False),
     (("extends", "mutates_the_earlier_grant"), True), (("kind",), "FACULTY_GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT")])
 def test_a4_a_grant_that_drifted_in_any_dimension_is_refused(path, value):
-    body = ng._plain(ng.GRANT_V2)
+    body = ng._plain(ng.live_grant())
     node = body
     for key in path[:-1]:
         node = node[key]
@@ -236,10 +240,10 @@ def test_a4_a_grant_that_drifted_in_any_dimension_is_refused(path, value):
 
 
 def test_a5_a_claim_no_faculty_decision_made_is_refused_and_a_dimension_the_run_does_not_name_is_a_refusal():
-    body = ng._plain(ng.GRANT_V2)
+    body = ng._plain(ng.live_grant())
     body["purpose_note"] = "CLINICALLY_VALIDATED"
     assert ng.FORBIDDEN_CLAIM in ng.grant_problems(body)
-    full = dict(case_id=CASE, environment="development", snapshot_id=ng.PRESSURE_SNAPSHOT_ID, tone_snapshot_id=ng.TONE_SNAPSHOT_ID, family="gi_bleed", domain=ng.DOMAIN, lineage=ng.lineage_of(ng.GRANT_V2))
+    full = dict(case_id=CASE, environment="development", snapshot_id=ng.PRESSURE_SNAPSHOT_ID, tone_snapshot_id=ng.TONE_SNAPSHOT_ID, family="gi_bleed", domain=ng.DOMAIN, lineage=ng.lineage_of(ng.live_grant()))
     assert ng.permits(**full) == (True, [])
     for name in ("case_id", "environment", "snapshot_id", "tone_snapshot_id", "family", "lineage"):
         ok, why = ng.permits(**{**full, name: None})
@@ -354,7 +358,7 @@ def test_b5_a_configuration_built_by_hand_or_edited_afterwards_is_not_trusted():
 
 def test_c1_the_ratified_pressure_and_tone_snapshots_open_a_site_under_the_norepinephrine_grant():
     d = Driver()
-    assert d.site is not None and d.site.grant["grant_id"] == ng.GRANT_ID_V2 and d.site.grant["fingerprint"] == ng.GRANT_FINGERPRINT_V2
+    assert d.site is not None and d.site.grant["grant_id"] == ng.LIVE_GRANT_ID and d.site.grant["fingerprint"] == ng.live_grant()["fingerprint"]
     assert d.site.tone_configuration == tn.bind() and d.site._carried() == ("norepinephrine",) and d.site.snapshot_id == ps.SNAPSHOT_ID
     gate = ra.gate(deepcopy(d.arrival), environ=NE_ENV, unsupported=())
     assert gate.granted and gate.conditions["explicit_development_grant"] and len(gate.conditions) == 10
@@ -362,7 +366,7 @@ def test_c1_the_ratified_pressure_and_tone_snapshots_open_a_site_under_the_norep
 
 def test_c2_without_the_tone_selector_the_earlier_grant_runs_and_norepinephrine_still_halts_it():
     d = Driver(env=V3_ENV)
-    assert d.site is not None and d.site.grant["grant_id"] == pg.GRANT_ID_V4 and d.site.tone_configuration is None and d.site._carried() == ()
+    assert d.site is not None and d.site.grant["grant_id"] == pg.LIVE_GRANT_ID and d.site.tone_configuration is None and d.site._carried() == ()
     d.ask(2)
     d.order(START10)
     assert d.site.halted and d.site.halt_reason.startswith("UNSUPPORTED_AUTHORITY_ACTION") and "norepinephrine" in d.site.halt_reason
@@ -393,7 +397,7 @@ def test_c4_a_tone_selector_named_in_a_secret_is_not_honoured(monkeypatch):
 
 def test_c5_the_live_reader_must_be_the_order_safety_successor_or_the_grant_opens_nothing(monkeypatch):
     monkeypatch.setattr(ng, "READER_GIT_BLOB", "0" * 40)
-    ok, why = ra._norepinephrine_permission(NE_ENV, case_id=CASE, snapshot_id=ps.SNAPSHOT_ID, family="gi_bleed", domain=ng.DOMAIN, lineage=ng.lineage_of(ng.GRANT_V2), reconstruction=None)
+    ok, why = ra._norepinephrine_permission(NE_ENV, case_id=CASE, snapshot_id=ps.SNAPSHOT_ID, family="gi_bleed", domain=ng.DOMAIN, lineage=ng.lineage_of(ng.live_grant()), reconstruction=None)
     assert not ok and any("reader" in reason.lower() for reason in why)
 
 
@@ -525,7 +529,7 @@ def test_e1_the_live_titration_equals_the_certified_trajectory_minute_by_minute(
     want = {row["minute"]: (row["sbp"], row["dbp"], row["map"]) for row in tit_items[scenario]["common"]}
     assert sorted(got) == list(range(1, 33))
     assert [m for m in range(1, 33) if (got[m]["sbp"], got[m]["dbp"], got[m]["map"]) != want[m]] == [], scenario
-    assert d.site.grant["grant_id"] == ng.GRANT_ID_V2 and d.site.ne_verdict.ok
+    assert d.site.grant["grant_id"] == ng.LIVE_GRANT_ID and d.site.ne_verdict.ok
 
 
 def test_e2_the_live_start_equals_the_human_reviewed_frf_center_reference():
@@ -560,7 +564,7 @@ def test_e4_both_gi_cases_satisfy_the_same_contract():
     for case in ("gi_bleed_57m", "gi_bleed_72f"):
         d = Driver(case).run_plan({2: START5, 10: _order_text("INCREASE", 10.0), 18: STOP}, until=30)
         assert not d.site.halted, (case, d.site.halt_reason)
-        assert d.site.grant["grant_id"] == ng.GRANT_ID_V2 and sorted(d.committed()) == list(range(1, 31)) and d.site.ne_verdict.history == ((2, 5.0), (10, 10.0), (18, 0.0))
+        assert d.site.grant["grant_id"] == ng.LIVE_GRANT_ID and sorted(d.committed()) == list(range(1, 31)) and d.site.ne_verdict.history == ((2, 5.0), (10, 10.0), (18, 0.0))
 
 
 def test_e5_norepinephrine_raises_the_pressure_only_through_the_common_path_and_stopping_decays_it():
@@ -695,11 +699,11 @@ def sequence_artifact():
 
 def test_g1_the_artifact_names_its_grant_verifies_and_replays_from_itself_alone(sequence_artifact):
     art = sequence_artifact
-    assert art["grant"] == ng.summary(ng.GRANT_V2) and art["authority_label"] == ra.REAL_PRESSURE_LABEL and art["authority_mode"] == "PRESSURE_ONLY"
+    assert art["grant"] == ng.summary(ng.live_grant()) and art["authority_label"] == ra.REAL_PRESSURE_LABEL and art["authority_mode"] == "PRESSURE_ONLY"
     block = art["norepinephrine_authority"]
     assert block["tone_configuration"] == tn.bind().summary() and block["resident_visible"] is False and block["scoring"] is False and block["authority_scope"] == ["sbp", "dbp", "map"]
     assert block["consciousness_under_tone"] == ne.UNDER_TONE and block["pump_dependence"] == "COMMON_TONE_PUMP_DEPENDENCE_NOT_YET_VALIDATED" and block["writer_version"] == ts.WRITER_VERSION
-    assert all(record["norepinephrine_contract"]["ok"] and record["grant_id"] == ng.GRANT_ID_V2 and record["grant_fingerprint"] == ng.GRANT_FINGERPRINT_V2 for record in art["minutes"] if record.get("committed"))
+    assert all(record["norepinephrine_contract"]["ok"] and record["grant_id"] == ng.LIVE_GRANT_ID and record["grant_fingerprint"] == ng.live_grant()["fingerprint"] for record in art["minutes"] if record.get("committed"))
     verdict = ra.verify_artifact(art)
     assert verdict["complete"] and verdict["grant_is_the_registered_one"] and verdict["real_claims_problems"] == [] and verdict["claims_are_honest"]
     replay = ra.replay_site_artifact(art)
@@ -752,7 +756,7 @@ def test_g2_a_renamed_forged_or_mislabelled_artifact_fails_even_when_its_digest_
 def test_g3_the_earlier_artifacts_verify_and_replay_exactly_as_before_and_cannot_wear_the_new_block(sequence_artifact):
     d = Driver(env=V3_ENV).run_plan({}, until=6)
     art = json.loads(ra.canonical(d.site.artifact()))
-    assert art["grant"]["grant_id"] == pg.GRANT_ID_V4 and "norepinephrine_authority" not in art and "tone_configuration" not in json.dumps(art["consciousness_overlay"])
+    assert art["grant"]["grant_id"] == pg.LIVE_GRANT_ID and "norepinephrine_authority" not in art and "tone_configuration" not in json.dumps(art["consciousness_overlay"])
     assert ra.verify_artifact(art)["complete"] and ra.replay_site_artifact(art)["reproduces"]
     wearing = _mutate(art, lambda a: a.update(norepinephrine_authority=copy.deepcopy(sequence_artifact["norepinephrine_authority"])))
     assert not ra.verify_artifact(wearing)["complete"]
@@ -838,7 +842,7 @@ def test_h6_the_families_that_are_not_granted_open_no_site_and_the_tone_flag_cha
 def test_h7_the_pulmonary_edema_negative_control_and_the_pe_probe_remain_development_probes_only():
     record = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "revision", "NEGATIVE_CONTROL_HYPERTENSIVE_PULMONARY_EDEMA_NOREPI_V1.json")))
     assert "NEGATIVE_CONTROL" in json.dumps(record)
-    assert "pulmonary edema authority" in ng.GRANT_V2["not_granted"] and "pump-limited families" in ng.GRANT_V2["not_granted"]
+    assert "pulmonary edema authority" in ng.live_grant()["not_granted"] and "pump-limited families" in ng.live_grant()["not_granted"]
     assert ts.summary()["registered_adapters_declaring_it"] == [], "no registered adapter declares the reader: the shadow's development copy stays a development copy"
     assert [name for name, adapter in __import__("runtime_shadow_families").ADAPTERS.items() if adapter.tone_support_witness is not None] == []
 
@@ -867,11 +871,11 @@ def test_h9_the_tone_selector_is_part_of_the_configuration_an_experiment_opened_
 def test_h10_a_stored_session_claim_holds_only_while_the_tone_selector_is_what_it_was():
     d = Driver().run_plan({2: START5}, until=6)
     record = se.session_record_of(d.site.artifact())
-    assert record["grant_id"] == ng.GRANT_ID_V2 and se._configuration_holds(record, NE_ENV)
+    assert record["grant_id"] == ng.LIVE_GRANT_ID and se._configuration_holds(record, NE_ENV)
     assert not se._configuration_holds(record, V3_ENV) and not se._configuration_holds(record, {**NE_ENV, ra.TONE_FLAG: "x"})
     earlier = Driver(env=V3_ENV).run_plan({}, until=4)
     record3 = se.session_record_of(earlier.site.artifact())
-    assert record3["grant_id"] == pg.GRANT_ID_V4 and se._configuration_holds(record3, V3_ENV) and not se._configuration_holds(record3, NE_ENV)
+    assert record3["grant_id"] == pg.LIVE_GRANT_ID and se._configuration_holds(record3, V3_ENV) and not se._configuration_holds(record3, NE_ENV)
 
 
 def test_g5_a_fresh_process_verifies_and_replays_the_artifact_from_the_file_alone(sequence_artifact, tmp_path):
@@ -899,7 +903,10 @@ def test_h11_the_first_reviews_scenarios_without_norepinephrine_are_the_same_und
             d.order(text) if kind == "order" else d.ask(2)
         return d
     under_ne, under_v3 = run(NE_ENV), run(V3_ENV)
-    assert under_ne.site.grant["grant_id"] == ng.GRANT_ID_V2 and under_v3.site.grant["grant_id"] == pg.GRANT_ID_V4
+    # FD-A4-05: las dos concesiones vivas, leídas por su nombre vivo y no por el número de versión que tenían el día
+    # en que se escribió esto: un re-ligado de linaje no cambia lo que esta prueba protege (que los dos escenarios sin
+    # norepinefrina corren igual bajo las dos autoridades).
+    assert under_ne.site.grant["grant_id"] == ng.LIVE_GRANT_ID and under_v3.site.grant["grant_id"] == pg.LIVE_GRANT_ID
     assert under_ne.committed() == under_v3.committed() and under_ne.committed(), scenario
     assert (under_ne.site.halted, under_ne.site.halt_reason) == (under_v3.site.halted, under_v3.site.halt_reason), "the same stop, for the same reason, at the same time"
     assert [r.get("outcome") for r in under_ne.site.records] == [r.get("outcome") for r in under_v3.site.records]
@@ -924,7 +931,7 @@ def test_c5b_a_live_reader_that_is_not_the_successor_the_grant_pins_opens_nothin
     assert ne.reader_problems() == []
     monkeypatch.setattr(ne, "ROOT", tmp_path)
     assert ne.reader_problems() != [], "the grant is intact; it is the LIVE reader that is not the pinned successor"
-    ok, why = ra._norepinephrine_permission(NE_ENV, case_id=CASE, snapshot_id=ps.SNAPSHOT_ID, family="gi_bleed", domain=ng.DOMAIN, lineage=ng.lineage_of(ng.GRANT_V2), reconstruction=None)
+    ok, why = ra._norepinephrine_permission(NE_ENV, case_id=CASE, snapshot_id=ps.SNAPSHOT_ID, family="gi_bleed", domain=ng.DOMAIN, lineage=ng.lineage_of(ng.live_grant()), reconstruction=None)
     assert not ok and any(ng.READER_WRONG in reason for reason in why)
     import pilot_acceptance
     assert ra.open_site(deepcopy(pilot_acceptance.Encounter(CASE).state), environ={**NE_ENV, store.STORE_FLAG: tempfile.mkdtemp()}) is None
@@ -1099,7 +1106,7 @@ def test_g11_verifying_an_earlier_artifact_registers_nothing_new_in_the_core_rev
 
 
 def test_g12_the_artifact_carries_the_label_the_grant_names_review_a6(sequence_artifact):
-    assert sequence_artifact["authority_label"] == ng.ARTIFACT_LABEL == ng.GRANT_V2["replay_identity"]["artifact_label"] == ra.REAL_PRESSURE_LABEL
+    assert sequence_artifact["authority_label"] == ng.ARTIFACT_LABEL == ng.live_grant()["replay_identity"]["artifact_label"] == ra.REAL_PRESSURE_LABEL
     art = _mutate(sequence_artifact, lambda a: a.update(authority_label="SOMETHING_ELSE"))
     assert not ra.verify_artifact(art)["complete"]
     # the grant's own re-derivation says so by itself (the generic label handling is not what protects this)

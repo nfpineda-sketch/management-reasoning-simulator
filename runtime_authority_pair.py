@@ -79,7 +79,11 @@ REBOUND_CORE_DIGEST = "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba910
 #: from the live bytes -- now through the two stages, composed and never copied from a constant. A third successor
 #: needs its own entry here, by a faculty decision, and no record's lineage is touched.
 SECOND_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_4"
-SECOND_REBOUND_CORE_DIGEST = "830a71863db649b3c91377d0a6ec87c5860bdca1fe8053e8dd4e8a65d3146060"
+#: *[2026-12-20, ciclo de consolidación]* El digesto del CANDIDATO cambió al repararse la reconstrucción del
+#: linaje (`amendment_4` ganó los accesores de texto compuestos hacia abajo). `PHASE2_AMENDMENT_4` sigue siendo
+#: el mismo miembro y sigue sin certificar, así que su digesto se re-liga en el sitio: lo que no se edita nunca
+#: son los cuerpos de las concesiones, que por eso reciben una versión nueva. La regla de arriba no cambia.
+SECOND_REBOUND_CORE_DIGEST = "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0"
 PRESSURE_POINT = "gi_pressure_committed"
 #: P3-380: the digest of the ONE core profile the ten values of version 1 build on the ratified joint pressure point (its preload scale and arrival position): what a run under the
 #: promoted snapshot must be carrying. The consciousness values are version 1's, unchanged (FD-PROMOTE-03: no consciousness change).

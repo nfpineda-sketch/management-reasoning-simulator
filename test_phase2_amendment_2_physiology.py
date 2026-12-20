@@ -14,7 +14,7 @@ import pytest
 import reader_succession as succession
 
 from clinical_core import amendment_2 as a2
-from clinical_core import amendment_3 as a3
+from clinical_core import amendment_4 as newest
 from clinical_core import blood_anchors as ba
 from clinical_core import derived as dv
 from clinical_core import encephalopathy as en
@@ -306,7 +306,7 @@ def second_amendment_tree():
     """PHASE2_AMENDMENT_3: what the SECOND amendment left, for the tests that state the shape of ITS tree (a later stage
     added a memory and a reader of its own, which that tree does not have)."""
     with pytest.MonkeyPatch.context() as patch:
-        a3.amendment_2_tree(patch)
+        newest.amendment_2_tree(patch)
         succession.install(patch)
         yield
 

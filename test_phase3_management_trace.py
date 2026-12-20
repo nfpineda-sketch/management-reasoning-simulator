@@ -17,6 +17,7 @@ import pytest
 
 import development_management_trace as mt
 import faculty_management_review as fmr
+import runtime_ne_grant as ng
 import faculty_management_review_ui as fmu
 import faculty_review_ui as launcher
 import faculty_trajectory_review as ftr
@@ -24,7 +25,8 @@ import test_gi_management_trace_paths as tp
 
 pytestmark = pytest.mark.ordinary_configuration
 ROOT = Path(__file__).resolve().parent
-NE_GRANT = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1"
+#: The LIVE norepinephrine grant, not a version by name: every rebind since V1 is pure lineage (same snapshot, same cases, same contract).
+NE_GRANT = ng.LIVE_GRANT_ID
 PRESSURE_SNAPSHOT = "GI_JOINT_PRESSURE_DEVELOPMENT_SNAPSHOT_V1"
 TONE_SNAPSHOT = "COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1"
 
@@ -524,10 +526,57 @@ def test_d1_the_stored_set_is_pinned_verified_and_holds_the_ten_paths_in_order()
     assert set(LOADED["categories"]) == set(fmr.SCENARIOS)
 
 
-#: The sha256 of runtime_authority.py when the reviewed set was generated (published at 352d5fe, unchanged up to e2f05c2).
-RUNTIME_AUTHORITY_AT_GENERATION = "f8a0814c0320f4139f5cda7f7b1c206379362a745cfefe52c70433dc81f8187b"
+#: The generating code WHEN THE REVIEWED SET WAS GENERATED (published at b23010b). Its code fingerprint is the one the set
+#: names, which test_d2 checks: this pin is verifiable, not asserted. What changed afterwards: runtime_authority.py and
+#: runtime_ne_authority.py, runtime_ne_grant.py and runtime_shadow.py (the fourth amendment's grant rebind), this builder
+#: (repointed to the newest stage) and the common core itself. No clinical value of the ten paths moved.
+GENERATING_CODE_AT_GENERATION = {
+    "clinical_core": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+    "development_management_trace.py": "287943dd8d13d3c7341ad0d05b21dbb0a2b6da16166622bcf841f2ce659ef5c9",
+    "excluded_review_modules": ["faculty_management_review.py", "faculty_management_review_ui.py"],
+    "family_engine.py": "60b24ec7191845daa26b20c4a163af0bec39a42f9d6ce98eacb57f2170404ed1",
+    "family_parser.py": "39308bfd456f3b8443d9050bf9917ed3d7c47cd2a0086484dae113417b50d1c5",
+    "pilot_acceptance.py": "e682d0906c916c4b928e5448a62b70c6efe943203f8756beceaf1b1e76a04ae8",
+    "runtime_authority.py": "f8a0814c0320f4139f5cda7f7b1c206379362a745cfefe52c70433dc81f8187b",
+    "runtime_ne_authority.py": "8d131b6909064b0493fd4dcf3e6597fdbb5c752d86e8b0b1afbdfe6ea8592b41",
+    "runtime_ne_grant.py": "4d07aad8dec9cc40c072a2afebc246c582a362a646d9f491993adb0d9809a181",
+    "runtime_pressure_snapshot.py": "ed1e2801275a162a54bd480b48c9827c2fb7d537193dffea36f209afcb0a1a0f",
+    "runtime_shadow.py": "83b8a0fe191f9bec04472b3563645ba46693ab5805ee18bbd65e80ceb72d6f80",
+    "runtime_shadow_families.py": "62e02c80c96ea1ad5f06d737df9d65b58670db699f57b4c149f1edafffafd8d0",
+    "runtime_tone_snapshot.py": "346fa925464d45a7d3831c9e5abf808e86fedf1c53e22614e99078314de812e3",
+    "test_gi_management_trace_paths.py": "98f6a9a839e29d6f8c3ee4de530613552ae91e400f01c9d98d3dc3fdfd047780",
+}
+#: Kept by name: the one source whose change this adaptation first declared.
+RUNTIME_AUTHORITY_AT_GENERATION = GENERATING_CODE_AT_GENERATION["runtime_authority.py"]
 #: The digests that bind the authority LAYER (the artifact's seal names the layer digest, and the trace carries the artifact digest): they move with any layer source.
 LAYER_BOUND_DIGESTS = frozenset({"artifact_digest", "trace_digest"})
+#: FD-A4-03 and FD-A4-09 (declared adaptation): the norepinephrine grant was rebound to the fourth amendment and to its two repairs, each a PURE LINEAGE REBIND. The rebind changes the
+#: grant's identity and nothing else, so a replay of the ten paths names a different grant and the same clinical content. These are the identity fields it moves; they are compared
+#: apart, below, against the LIVE grant -- never dropped.
+GRANT_IDENTITY_FIELDS = frozenset({"grant_id", "grant_fingerprint", "fingerprint"})
+
+
+def _without_the_grant_identity(value):
+    """``value`` with every grant-identity field removed, at any depth: what a pure lineage rebind cannot change."""
+    if isinstance(value, dict):
+        return {key: _without_the_grant_identity(item) for key, item in value.items() if key not in GRANT_IDENTITY_FIELDS}
+    if isinstance(value, list):
+        return [_without_the_grant_identity(item) for item in value]
+    return value
+
+
+def _every_grant_named_is_the_live_one(value, found=None) -> set:
+    """Every grant id a replayed structure names, so the replay can be checked to name ONE grant and that grant to be the live one."""
+    found = set() if found is None else found
+    if isinstance(value, dict):
+        if isinstance(value.get("grant_id"), str):
+            found.add(value["grant_id"])
+        for item in value.values():
+            _every_grant_named_is_the_live_one(item, found)
+    elif isinstance(value, list):
+        for item in value:
+            _every_grant_named_is_the_live_one(item, found)
+    return found
 
 
 def _without_layer_bound_digests(value):
@@ -547,8 +596,14 @@ def test_d2_the_stored_set_is_what_the_live_authority_regenerates(played):
     # regenerated (FD-RECORD: a generated record is immutable; the human review was made on it). What stays protected: (1) the set names the generating code it was made with, which is
     # the tree's code with runtime_authority.py as pinned above; (2) the live authority of the tree replays the ten paths to the SAME content, every value, step, pressure, fate and
     # boundary, field by field; only the two digests that bind the layer move with it; (3) every stored trace still re-extracts to its stored digest from the record alone (test_d2b).
-    assert hr.same_generating_code(stored, {**tp.generating_code(), "runtime_authority.py": RUNTIME_AUTHORITY_AT_GENERATION}), "the stored set names the generating code it was made with"
-    assert _without_layer_bound_digests(content) == _without_layer_bound_digests(regenerated), "the ten paths replay to the same content under the tree's authority"
+    assert hr.code_fingerprint(GENERATING_CODE_AT_GENERATION) == (stored["provenance"] or {})["generating_code_fingerprint"], \
+        "the pin above is the generating code the set names"
+    assert hr.same_generating_code(stored, GENERATING_CODE_AT_GENERATION), "the stored set names the generating code it was made with"
+    assert _without_the_grant_identity(_without_layer_bound_digests(content)) == _without_the_grant_identity(_without_layer_bound_digests(regenerated)), \
+        "the ten paths replay to the same content under the tree's authority: every value, step, pressure, fate and boundary"
+    # and the identity the rebind DID move is checked, not dropped: the stored set names the grant of its generation, the replay names the live one, and each names exactly one.
+    assert _every_grant_named_is_the_live_one(regenerated) == {ng.LIVE_GRANT_ID}, "a replay names the live grant and no other"
+    assert _every_grant_named_is_the_live_one(content) == {"GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1"}, "the stored set names the grant it was generated under, forever"
     if hr.same_generating_code(stored, tp.generating_code()):
         assert content == regenerated, "under the same generating code the regeneration is the stored content, byte for byte"
 

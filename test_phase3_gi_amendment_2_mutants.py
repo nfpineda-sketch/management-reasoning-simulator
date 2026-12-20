@@ -14,6 +14,9 @@ from pathlib import Path
 import pytest
 
 import test_amendment_2_mutants_plugin as plugin
+from test_core_certification_preview import CORE_CERTIFICATION_PREVIEW_FLAG as PREVIEW_FLAG
+
+PREVIEW_PLUGIN = "test_core_certification_preview"
 
 ROOT = Path(__file__).resolve().parent
 SELECTED = ("f_is_inert", "f_is_the_instantaneous_signal", "direct_pressure_ladder_in_the_level",
@@ -25,9 +28,13 @@ LAYER = ("test_phase3_gi_amendment_2_shadow.py::test_a_live_series_reproduces_wh
 
 def _run(mutant: str):
     env = {**os.environ, plugin.FLAG: mutant, "PYTHONPATH": str(ROOT)}
+    # The harness's certification preview is a PLUGIN, not only a variable: a sub-session that inherits the variable
+    # without loading the plugin runs against the real lineage gate. During a certifying run that makes the control
+    # run red, and would make a mutant look caught by the gate instead of by the mutant. Carry the plugin too.
+    preview = ["-p", PREVIEW_PLUGIN] if env.get(PREVIEW_FLAG) else []
     return subprocess.run([sys.executable, "-m", "pytest", "-x", "--tb=no", "-p", "no:cacheprovider", "-p",
-                           "test_amendment_2_mutants_plugin", *LAYER], cwd=ROOT, env=env, capture_output=True, text=True,
-                          timeout=1200)
+                           "test_amendment_2_mutants_plugin", *preview, *LAYER], cwd=ROOT, env=env, capture_output=True,
+                          text=True, timeout=1200)
 
 
 def test_the_selected_mutants_are_all_known_to_the_plugin():
