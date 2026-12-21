@@ -102,9 +102,14 @@ def start(specification: Mapping) -> dict:
                             ", ".join(item["field"] for item in complete["missing"]))
     return {"schema": "case_pipeline_v1", "state": SPECIFIED,
             "specification_digest": case_specification.digest(specification)["digest"],
+            # The document travels WITH the pipeline (2026-12-21, FD-CURR-03). The curricular review is required
+            # to see it -- that is the justification ``case_specification.REQUIRED_FIELDS`` gives for requiring it
+            # at all -- and until today the pipeline kept five keys and dropped it, so the reviewer at
+            # CURRICULAR_REVIEWED was asked to confirm a competency with no document in front of them.
             "specification": {key: specification[key] for key in
-                              ("competency", "training_level", "clinical_context", "behaviors_to_observe",
-                               "behaviors_that_cannot_be_observed_yet") if key in specification},
+                              ("competency", "document", "training_level", "clinical_context",
+                               "behaviors_to_observe", "behaviors_that_cannot_be_observed_yet")
+                              if key in specification},
             "history": [{"state": SPECIFIED, "evidence": {}}],
             "meaning": STATE_MEANING[SPECIFIED],
             "usable_with_residents": False,
@@ -113,11 +118,46 @@ def start(specification: Mapping) -> dict:
             }
 
 
-def advance(pipeline: Mapping, to: str, evidence: Mapping | None = None) -> dict:
-    """Record that a step happened. The NEXT one only, with its evidence, or it does not happen."""
+def verify(pipeline: Mapping, specification: Mapping) -> dict:
+    """Is this pipeline still the pipeline OF this specification? Measured over the digest it recorded.
+
+    WHY IT EXISTS. ``start`` records the specification's digest and then nothing ever looked at it again, so a
+    pipeline could be carried from one specification to another between two steps: the curricular review would
+    have confirmed one set of behaviors and the clinical validation would have validated another family's
+    medicine, with the record showing a single unbroken history. Measured on this module's own code, not supposed.
+
+    It answers and does not act: a caller that wants the refusal passes the specification to ``advance``.
+    """
+    import case_specification
     pipeline = dict(pipeline or {})
     if pipeline.get("schema") != "case_pipeline_v1":
         raise PipelineError("not a case pipeline")
+    recorded = str(pipeline.get("specification_digest") or "")
+    given = case_specification.digest(specification)["digest"]
+    return {"schema": "case_pipeline_verification_v1", "matches": bool(recorded) and recorded == given,
+            "recorded_digest": recorded, "digest_of_the_specification_given": given,
+            "what_it_is_not": ("A check of identity, not of quality. Two specifications that differ in any input "
+                              "digest differently, and a matching digest says nothing about whether the case is "
+                              "clinically sound.")}
+
+
+def advance(pipeline: Mapping, to: str, evidence: Mapping | None = None,
+            *, specification: Mapping | None = None) -> dict:
+    """Record that a step happened. The NEXT one only, with its evidence, or it does not happen.
+
+    When ``specification`` is given it is re-verified against the digest this pipeline recorded at ``start``, and
+    a step on the wrong specification does not happen (2026-12-21, FD-CURR-03).
+    """
+    pipeline = dict(pipeline or {})
+    if pipeline.get("schema") != "case_pipeline_v1":
+        raise PipelineError("not a case pipeline")
+    if specification is not None:
+        checked = verify(pipeline, specification)
+        if not checked["matches"]:
+            raise PipelineError(
+                "this pipeline was started from another specification: it recorded "
+                f"{checked['recorded_digest'][:12]}… and the one given digests to "
+                f"{checked['digest_of_the_specification_given'][:12]}…")
     if to not in STATES:
         raise PipelineError(f"{to!r} is not a step of this pipeline")
     here, there = STATES.index(pipeline["state"]), STATES.index(to)

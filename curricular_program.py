@@ -327,10 +327,21 @@ def proposal_inputs(program: Mapping, competency_code: str, *, training_stage: s
     if str(family) not in contexts:
         raise ProgramError(f"{family!r} is not a clinical context this simulator models")
     bound = [item for item in entry["bindings"] if item["bound"]]
+    # The document travels with its VERIFICATION, not only with its identity (2026-12-21, FD-CURR-02).
+    #
+    # WHY. ``case_specification.REQUIRED_FIELDS`` already justifies requiring ``document`` like this: "the
+    # curricular review ... cannot confirm a competency whose document nobody verified". And until today the
+    # specification carried exactly the eight DOCUMENT_FIELDS and dropped the state: ``verified_on`` could read
+    # "not verified" and ``verified_by`` "nobody: this is the adaptability test, not a source", both non-empty
+    # strings, so completeness saw a field that was filled in. Measured: the provisional programme of the
+    # adaptability test produced a COMPLETE specification and started a case pipeline. The state is machine
+    # readable from here on, and the requirement this repository had already written down can be enforced.
+    document = dict(program.get("document") or {})
+    state = str(program.get("document_state") or document.get("document_state") or NOT_VERIFIED)
     return {
         "schema": "case_proposal_inputs_v1", "stage": STAGES[5],
-        "document": {key: value for key, value in dict(program.get("document") or {}).items()
-                     if key in DOCUMENT_FIELDS},
+        "document": {key: value for key, value in document.items() if key in DOCUMENT_FIELDS}
+                    | {"document_state": state, "may_read_evidence": may_read_evidence(state)},
         "competency": {"code": entry["code"], "label": entry["label"], "locator": entry.get("locator")},
         "training_stage": str(training_stage),
         "clinical_context": contexts[str(family)],

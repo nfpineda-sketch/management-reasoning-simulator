@@ -64,6 +64,9 @@ REQUIRED_FIELDS: tuple = (
     ("document",
      "the official document behind the competency, with its verification",
      "the curricular review, which cannot confirm a competency whose document nobody verified"),
+    ("document.document_state",
+     "whether that document was VERIFIED against the official text, machine readable and not as prose",
+     "this module, which refuses to let an unverified curriculum start a pipeline at all"),
     ("training_level",
      "the training level the case is for",
      "the curricular review: the same behavior is read differently at different levels"),
@@ -170,12 +173,37 @@ def completeness(specification: Mapping) -> dict:
         raise SpecificationError("completeness is measured on a case proposal specification")
     missing, present = [], []
     for name, what, consumed_by in REQUIRED_FIELDS:
+        if "." in name:                 # a nested requirement, measured below with the reason it exists
+            continue
         value = specification.get(name)
         absent = name not in specification or (name in MUST_NOT_BE_EMPTY and not value)
         (missing if absent else present).append(
             {"field": name, "what_it_is": what, "consumed_by": consumed_by,
              **({"why_missing": ("the specification does not carry it" if name not in specification
                                  else "the specification carries it and it is empty")} if absent else {})})
+    # THE DOCUMENT'S VERIFICATION, enforced where this repository had already written down the reason for it
+    # (the ``document`` row above: "the curricular review ... cannot confirm a competency whose document nobody
+    # verified"). Until 2026-12-21 the row required only that the field be non-empty, and the provisional
+    # programme of the adaptability test satisfied it with "not verified" and "nobody": measured, it reached
+    # COMPLETE and started a pipeline. Fail closed -- a specification that does not AFFIRM the verification is
+    # incomplete, whichever of the two reasons applies.
+    import curricular_program as cp
+    document = dict(specification.get("document") or {})
+    document_state = str(document.get("document_state") or "")
+    if not cp.may_read_evidence(document_state):
+        missing.append({
+            "field": "document.document_state",
+            "what_it_is": cp.VERIFIED,
+            "consumed_by": "case_specification.completeness, before any step of case_pipeline",
+            "why_missing": (f"the document is {document_state or cp.NOT_VERIFIED}: a case may not be specified "
+                            f"from a curriculum nobody verified against its official text"
+                            if document_state != cp.PROVISIONAL else
+                            "the programme is a provisional sample, not an official curriculum: its competencies "
+                            "are not criteria and a case may not be built from them"),
+        })
+    else:
+        present.append({"field": "document.document_state", "what_it_is": cp.VERIFIED,
+                        "consumed_by": "case_specification.completeness, before any step of case_pipeline"})
     # The opportunity declaration vocabulary must be the repository's own, not a rewrite of it.
     declared = dict(specification.get("the_case_must_declare") or {})
     wanted = list(observation_opportunities._NEEDS["yes"])
@@ -188,6 +216,11 @@ def completeness(specification: Mapping) -> dict:
         "schema": SCHEMA, "state": state, "meaning": STATE_MEANING[state],
         "required": [{"field": name, "what_it_is": what, "consumed_by": consumed_by}
                      for name, what, consumed_by in REQUIRED_FIELDS],
+        "document_verification": {"document_state": document_state or cp.NOT_VERIFIED,
+                                  "may_specify_a_case_from_it": cp.may_read_evidence(document_state),
+                                  "why": ("Only a document verified against its official text may be the source "
+                                          "of a case specification. The other states are two different reasons "
+                                          "not to, and neither is a degree of the first.")},
         "present": present, "missing": missing,
         # the two validations, read from where they are defined and never restated here
         "curricular_validation": {"step": pipe.CURRICULAR_REVIEWED,
