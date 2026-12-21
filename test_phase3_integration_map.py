@@ -200,8 +200,12 @@ def test_m7_the_summary_counts_what_the_map_contains():
     assert counts["variables_by_state"][im.NOT_WIRED] == 0
     assert counts["capabilities_by_state"][im.BUILT_BUT_UNREAD] == len(UNREAD)
     assert counts["capabilities_by_state"][im.DORMANT_NOT_ACTIVABLE] == (2 if certified else 4)
-    assert counts["missing_by_kind"][im.FACULTY_DECISION_REQUIRED] >= 6
-    assert counts["capabilities_blocked_by_a_decision"] >= 5
+    # Las cifras exactas del documento. La vista previa de certificación satisface las dos condiciones de linaje,
+    # y ésa es la única diferencia entre las dos corridas.
+    assert counts["missing_conditions"] == (15 if certified else 17), counts
+    assert counts["missing_by_kind"] == {im.FACULTY_DECISION_REQUIRED: 8, im.CERTIFICATION_REQUIRED: 0 if certified else 2,
+                                         im.PHASE2_AMENDMENT_REQUIRED: 1, im.ENGINEERING_REQUIRED: 6}, counts
+    assert counts["capabilities_blocked_by_a_decision"] == 7, counts
     # El puente de la sombra: las dos mitades de la regla de llegada se reportan MEDIDAS, no por omisión.
     bridge = {condition.name: condition.satisfied
               for condition in next(row for row in rows if row.capability_id == "shadow_bridge").conditions}
