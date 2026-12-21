@@ -63,6 +63,12 @@ APPROVAL_MEANING = {
                                         "granted by this module."),
 }
 
+#: What a programme's competency, behavior and bound counts are counts OF. A provisional programme's numbers are a
+#: sample's; the reference programme's come from documents somebody verified. They are not comparable and the
+#: measurement says which is which where the numbers are, not only in the document state (FD-IM2-04).
+COUNTS_OF_A_DOCUMENT = "COUNTS_OF_A_VERIFIED_OFFICIAL_DOCUMENT"
+COUNTS_OF_A_SAMPLE = "COUNTS_OF_A_SAMPLE_WRITTEN_FOR_THE_ADAPTABILITY_TEST_NOT_OF_A_CURRICULUM"
+
 EMERGENCY_MEDICINE = "EMERGENCY_MEDICINE_REFERENCE"
 INTERNAL_HOSPITAL_MEDICINE = "INTERNAL_HOSPITAL_MEDICINE_ADAPTABILITY_TEST"
 
@@ -224,6 +230,12 @@ def adaptability() -> dict:
                            "competencies": len(item["competencies"]), "behaviors": item["behaviors"],
                            "bound": item["bound"], "gaps": len(item["mechanism_gaps"]),
                            "may_read_evidence": may_read_evidence(item),
+                           # WHAT THE THREE COUNTS ABOVE ARE COUNTS OF (2026-12-21, FD-IM2-04). Side by side, the
+                           # reference's 11/33/29 and the adaptability test's 1/3/3 read as two curricula, and one
+                           # of them is a sample written for this test. The document state says so, in a string a
+                           # reader has to decode; this says it where the numbers are.
+                           "counts_are_of": (COUNTS_OF_A_DOCUMENT if may_read_evidence(item)
+                                             else COUNTS_OF_A_SAMPLE),
                            "training_levels": item["training_levels"]}
                      for key, item in found.items()},
         "shared": {"declaration": "curricular_program.declare_document / declare_competency",

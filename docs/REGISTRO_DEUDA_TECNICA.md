@@ -1841,3 +1841,75 @@ Esta entrada se propuso con `TD-198` y `TD-199`. El merge encontró que la líne
 la entrada del asma se renumeró a **`TD-200`** y ésta conservó `TD-199`, según la regla que la propia entrada fijó:
 renumerar la de este ciclo y no la otra. Las filas `FD-MECH-01` a `FD-MECH-06` quedaron registradas en el Decision
 File el 2026-12-21.
+
+
+## TD-210 · La declaración de un documento no distingue una portada de una página web
+
+**Qué se midió** (2026-12-21, `test_curricular_internal_medicine.py::test_a4`, rama
+`phase-3-internal-medicine-2`). `curricular_program.declare_document` sólo exige que `version` sea una cadena no
+vacía. «implementación 1 de julio de 2021», copiado de la página pública de ACGME, lo es; y la política del Royal
+College dice que el **código de versión y la fecha están en la portada**, mientras que la edición internacional de
+ACGME lleva otra fecha (segunda revisión de marzo de 2023). El validador no puede ver ninguna de las dos trampas:
+para él, una versión leída del documento y una copiada de la web son la misma cadena.
+
+Es la **misma clase** de defecto que halló `FD-CURR-02` —un campo no vacío pasando por completo— y lo único que hoy
+separa las dos cosas son `verified_by` y `verified_on`, que sí se exigen y que nadie puede firmar sin tener el
+documento delante.
+
+**Qué se hizo.** Nada en el validador. La condición «la portada fue leída» se mide sobre un campo **declarado**
+(`curricular_internal_medicine.candidates()[...]["version_from_the_cover_page"]`, hoy `None` en los cinco
+candidatos), de modo que la medición no finge que el validador la comprueba.
+
+**Lo que haría falta para cerrarla:** o bien que `declare_document` exija decir **de dónde** se leyó la versión —un
+campo más, que es un cambio de contrato de las ocho `DOCUMENT_FIELDS` y afecta a los tres documentos de Urgencia ya
+declarados—, o bien aceptar que la firma y la fecha son la única garantía y dejarlo declarado. Es una decisión
+docente y de contrato, y **no se toma**.
+
+
+## TD-211 · La tabla de mapeo publicada de Interna nombra 7 campos del registro y el léxico vincula 11
+
+**Qué se midió** (2026-12-21, `test_curricular_internal_medicine.py::test_b4`). La propuesta de mapeo al revés de
+`FD-IM-02` (`docs/PHASE3_IM_HM_DOCUMENT_COLLECTION.md` §3) parte de lo que el simulador sabe registrar y deja la
+columna de competencia vacía para la revisión humana. Esa columna de la izquierda nombra **7** campos; el léxico
+compartido (`curricular_behaviors.BEHAVIOR_LEXICON`) vincula **11**. Faltan en la tabla:
+
+- `reasoning.rationale` — la justificación del propio residente, registrada en cada decisión y mostrada en la
+  pantalla como «Rationale»;
+- `reasoning.preservation_goal` — la restricción que el residente declara aparte de la mejoría que busca;
+- `available_information.visible_at_the_decision` — contexto, nunca conducta;
+- `observed.events` — contexto, nunca conducta.
+
+**Tres** de las cuatro entraron al léxico el 2026-12-21 con el cierre de huecos de Urgencia, **después** de
+escribirse la tabla: antes de ese cambio el léxico nombraba 8 campos (comprobado sobre el commit anterior de
+`curricular_behaviors.py`). La cuarta, `observed.events`, ya estaba y la tabla la omitió igual.
+
+**Consecuencia.** Rellenar la tabla tal como está publicada **declararía de menos** lo que el simulador ya sabe
+registrar: dos campos de conducta del residente quedarían sin competencia enfrente aunque el registro los lleve.
+
+**Qué se hizo.** La tabla **no se tocó**. La diferencia se mide (`curricular_internal_medicine.slot_delta`) y una
+prueba comprueba, además, que las columnas de competencia siguen vacías mientras el documento no esté verificado: si
+alguien las rellena antes, la prueba falla.
+
+**Lo que haría falta para cerrarla:** una decisión docente —`IM2-D3`— sobre si la tabla se amplía a los once campos
+antes de la revisión humana o se rellena como está y se amplía después.
+
+
+## TD-212 · El roadmap integral dice 8 huecos de Urgencia en una sección y 4 en otra
+
+**Qué se midió** (2026-12-21, `test_curricular_internal_medicine.py::test_c5`). `docs/ROADMAP_INTEGRAL.md` §3.1 pide
+«afinar la vinculación de los **8** comportamientos de Urgencia que ningún campo del registro alcanza» y su §4 dice
+«los **4** huecos que quedan en Urgencia». Medido sobre la rama: **11** competencias, **33** comportamientos, **29**
+vinculados y **4** huecos. El número de §3.1 es el anterior al cierre de huecos del 2026-12-21.
+
+**Qué se hizo.** Se **señala y no se reescribe**, como pide el propio `CLAUDE.md` ante dos afirmaciones que se
+contradicen: la corrección es de una línea y pertenece a quien mantenga el roadmap, y varias ramas hermanas lo
+estaban editando en paralelo. El número vivo queda fijado por una prueba, de modo que si vuelve a cambiar se verá.
+
+**Lo que haría falta para cerrarla:** actualizar §3.1 de `docs/ROADMAP_INTEGRAL.md` a 4, o decir por qué esos 8 no
+son los mismos 4.
+
+### Numeración de este ciclo
+
+Estas tres entradas tomaron `TD-210` a `TD-212` y las filas `FD-IM2-01` a `FD-IM2-09`, dejando libre el tramo
+`TD-203` a `TD-209` que otras ramas hermanas pudieran estar usando. Si el merge encuentra otro uso de esos números,
+hay que renumerar **estas** entradas, no las otras.
