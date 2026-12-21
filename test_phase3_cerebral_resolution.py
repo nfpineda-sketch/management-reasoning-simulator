@@ -251,8 +251,8 @@ def test_d1_la_lectura_de_v1_mezcla_dos_referencias_y_eso_se_ve_al_llegar():
     """El defecto que la medición cross-familia encontró, reproducido con sus ocho números.
 
     V1 toma el límite normal de la SpO2 del ARRIBO y la extracción del índice BASAL. Con
-    `arrival_delivery_ratio` 0,34 eso da 1,0 ya al minuto 0 —en los cuatro pacientes que llegan en el nivel 0— y con 1,0 da 0,0 incluso
-    en los que llegan con SpO2 80 y 81, dos de ellos ya en el nivel 2 de consciencia.
+    `arrival_delivery_ratio` 0,34 eso da 1,0 ya al minuto 0, en los cuatro pacientes que llegan en el nivel 0; y con
+    1,0 da 0,0 incluso en los que llegan con SpO2 80 y 81, dos de ellos ya en el nivel 2 de consciencia.
     """
     saturated, silent = [], []
     for name in res.COMMITTED_CASES:
@@ -296,9 +296,21 @@ def test_d3_la_variante_priorizada_se_declara_como_aproximacion_tisular_y_no_com
     assert "NIRS" in said["tissue_availability_approximation"]
     state, anchors, profile = room_air()
     assert res.end_capillary(state, anchors, profile)["is_not_cerebral_oximetry"] == "NO_CEREBRAL_OXIMETRY_IS_MODELLED"
-    # Priorizar una variante no mueve ningún corte: las ocho regiones de V1, comparadas una a una.
+    # Priorizar una variante no mueve ningún corte: las ocho regiones de V1, con sus valores escritos aquí para que
+    # un cambio en V1 rompa ESTA prueba y no pase por una comparación consigo misma.
     cuts = res.cuts_unmoved()
     assert cuts["any_moved"] is False and cuts["moved"] == {}
+    assert res.V1_REGION_VALUES == {
+        "AUTOREGULATION_LOWER_LIMIT_WITNESSES": {"LOW": 50.0, "CENTER_REFERENCE": 60.0, "HIGH": 70.0},
+        "HYPOXIC_VASODILATION_WITNESSES": {"LOW": 1.3, "CENTER_REFERENCE": 1.7, "HIGH": 2.1},
+        "DIFFUSIVE_PAO2_NORMAL_WITNESSES": {"LOW": 50.0, "CENTER_REFERENCE": 60.0, "HIGH": 70.0},
+        "DIFFUSIVE_PAO2_SEVERE_WITNESSES": {"LOW": 20.0, "CENTER_REFERENCE": 25.0, "HIGH": 30.0},
+        "NORMAL_AV_SATURATION_DIFFERENCE_WITNESSES": {"LOW": 20.0, "CENTER_REFERENCE": 25.0, "HIGH": 30.0},
+        "CRITICAL_CAPILLARY_PO2_WITNESSES": {"LOW": 15.0, "CENTER_REFERENCE": 20.0, "HIGH": 25.0},
+        "MEASUREMENT_BIAS_WITNESSES": {"LOW": 0.0, "CENTER_REFERENCE": 3.0, "HIGH": 6.0},
+        "ARRIVAL_PAO2_WITNESSES": {"CORE_LATENT": None, "CLINICAL_LOW": 300.0,
+                                   "CLINICAL_CENTER_REFERENCE": 500.0, "CLINICAL_HIGH": 600.0},
+    }
     assert cuts["amendment_2_delivery_bounds"] == {"LOW": (0.7, 0.45), "CENTER_REFERENCE": (0.75, 0.5),
                                                    "HIGH": (0.8, 0.55)}
 

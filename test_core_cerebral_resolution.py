@@ -291,8 +291,11 @@ def composed_burden(state, anchors, profile, *, rule: str = cerebral.WORST_OF_BO
     if saturation is None:
         availability = cerebral.cerebral_availability(state, anchors, profile, **options)["cerebral_availability"]
     else:
-        availability = cerebral.cerebral_availability_at_saturation(state, anchors, profile, float(saturation),
-                                                                    **options)
+        # La sonda de saturación de V1 no lee los testigos regionales: pasárselos sería un TypeError, así que se
+        # filtran aquí y la lectura dice cuáles aceptó.
+        availability = cerebral.cerebral_availability_at_saturation(
+            state, anchors, profile, float(saturation),
+            **{k: v for k, v in options.items() if k in ("autoregulation", "vasodilation", "reserve_rule")})
     convective = float(sc.delivery_failure(float(availability), amendment))
     diffusive = end_capillary(state, anchors, profile, reference=reference, baseline_sao2=baseline_sao2,
                               saturation=saturation)["diffusive_shortfall"]
