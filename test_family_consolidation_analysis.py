@@ -332,6 +332,26 @@ def coupling_matrix(minutes: int = HORIZON_MIN) -> dict:
 SHARED_PATHWAY_CEILING = "NO_COMMON_PATHWAY_IS_EXERCISED_BY_MORE_THAN_TWO_FAMILIES"
 
 
+def per_family_pathways(minutes: int = HORIZON_MIN) -> dict:
+    """La vista inversa de ``coupling_matrix``: por familia, qué vía común comparte y cuál ejerce ella sola.
+
+    Contesta directamente la pregunta del encargo —qué mecanismos comparten de verdad y cuáles siguen siendo
+    propios de una—. «Propia» aquí es una medición, no un diseño: la vía es común y está en el núcleo; lo que es
+    de una sola familia es que alguien la ejerza.
+    """
+    matrix = coupling_matrix(minutes)
+    out = {}
+    for family in sorted(rsf.ADAPTERS):
+        exercised = [name for name, row in matrix.items() if family in row["exercised_by"]]
+        out[family] = {
+            "shared": tuple(sorted(name for name in exercised if len(matrix[name]["exercised_by"]) > 1)),
+            "alone": tuple(sorted(name for name in exercised if len(matrix[name]["exercised_by"]) == 1)),
+            "arrival_only": tuple(sorted(name for name, row in matrix.items()
+                                         if family in row["arrival_only_in"])),
+        }
+    return out
+
+
 # -- 2c · La capa de intervención: qué orden mapea cada familia y qué escritor común no mapea ninguna ----------
 
 MAPPED = "MAPPED"
@@ -775,6 +795,11 @@ MEASURED = {
     "lung_water_generated_is_zero": ("asthma", "gi_bleed", "opioid", "pulmonary_embolism"),
     #: Las once vías comunes que llegan a disparar, y CUÁNTAS de las seis familias las ejercen causalmente.
     #: El techo es 2: ninguna vía común la ejercen tres familias o más.
+    #: Por familia: cuántas vías comunes comparte con otra familia, y cuántas ejerce ella sola.
+    "per_family_shared_alone": {
+        "acs": (2, 0), "asthma": (0, 1), "gi_bleed": (1, 4),
+        "opioid": (0, 1), "pulmonary_edema": (2, 1), "pulmonary_embolism": (1, 0),
+    },
     "pathways": 11,
     "exercise_ceiling": 2,
     "exercised_by_count": {
@@ -818,6 +843,12 @@ def report(minutes: int = HORIZON_MIN) -> str:
     for family, entry in surface.items():
         lines.append(f"  {family:20} enfermedad={entry['disease_writes'] or '()'} "
                      f"rutas={entry['routes'] or '()'} núcleo={entry['core_writes'] or '()'}")
+    lines += ["", "POR FAMILIA: vía común compartida / ejercida ella sola"]
+    for family, row in per_family_pathways(minutes).items():
+        lines.append(f"  {family:20} compartidas={len(row['shared'])} sola={len(row['alone'])} "
+                     f"sólo-llegada={len(row['arrival_only'])}")
+        for name in row["alone"]:
+            lines.append(f"      sola: {name}")
     lines += ["", "CAPA DE INTERVENCIÓN (mapeada / hueco declarado)"]
     for kind, row in intervention_matrix().items():
         lines.append(f"  {kind:26} mapeada={list(row['mapped_in'])} hueco={list(row['gap_in'])}")

@@ -151,6 +151,16 @@ def test_no_common_pathway_is_exercised_by_more_than_two_families(couplings):
                              "aux.sympathetic_drive <- sympathetic_drive"], shared_by_two
 
 
+def test_the_per_family_inverse_view_recomputes():
+    """Qué comparte cada familia y qué ejerce ella sola. Asma y opioide no comparten NINGUNA vía común:
+    cada una ejerce exactamente una, y ninguna otra familia la ejerce."""
+    rows = fc.per_family_pathways()
+    assert {family: (len(row["shared"]), len(row["alone"])) for family, row in rows.items()} == \
+        M["per_family_shared_alone"]
+    assert rows["asthma"]["shared"] == () and rows["opioid"]["shared"] == ()
+    assert rows["gi_bleed"]["arrival_only"] == (), "GI no trae nada declarado en la llegada que decaiga"
+
+
 def test_the_acid_base_pathway_fires_in_four_families_and_is_exercised_by_none(couplings):
     """La trampa que el control negativo desarma: sin la resta, la vía ácido-base parecería la más compartida."""
     row = couplings["aux.metabolic_acid_burden <- acid_base"]

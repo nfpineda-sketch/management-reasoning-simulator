@@ -95,6 +95,25 @@ parecería la vía más compartida del núcleo.
 Lo que **sí** está consolidado, y también está medido: **cada una de las seis familias ejerce al menos una vía
 común**. Ninguna corre su fisiología por fuera del núcleo.
 
+La vista inversa, que es la pregunta del encargo —qué mecanismos comparten de verdad y cuáles siguen siendo
+propios de una—. «Propia» es aquí una **medición, no un diseño**: la vía es común y vive en el núcleo; lo que es
+de una sola familia es que alguien la ejerza.
+
+| familia | vías que comparte con otra familia | vías que ejerce ella sola | vías que sólo se le mueven por la llegada |
+|---|---|---|---|
+| `acs` | `L ← lung_water_clearance`, `T ← vascular_tone` | — | 4 |
+| `asthma` | **ninguna** | `aux.mechanics_efficiency` | 2 |
+| `gi_bleed` | `aux.sympathetic_drive` | `V ← plasma_refill`, `hb ← blood_composition`, `D ← oxygen_debt`, `aux.lactate_excess_mmol_l` | **0** |
+| `opioid` | **ninguna** | `aux.central_availability` | 1 |
+| `pulmonary_edema` | `L ← lung_water_clearance`, `aux.sympathetic_drive` | `G ← lung_water_gas_exchange` | 2 |
+| `pulmonary_embolism` | `T ← vascular_tone` | — | 4 |
+
+**Asma y opioide no comparten ninguna vía común con nadie**: cada una ejerce exactamente una, y ninguna otra
+familia la ejerce. Son, medidas, las dos familias más aisladas del conjunto, y son precisamente las dos que la
+§5.4 muestra sin ninguna consecuencia oxigenatoria. **GI es la única familia que no trae nada declarado en la
+llegada que después decaiga**, y por eso es también la única en la que la dirección del lactato es la del
+mecanismo y no la de la llegada.
+
 ## 4 · El punto de perfil: compartido no implica el mismo número
 
 De los **76** campos del perfil común: **44 idénticos** en las seis, **16 en `None`** en las seis, **16 partidos**
