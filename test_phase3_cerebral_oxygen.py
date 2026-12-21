@@ -14,15 +14,23 @@ import dataclasses
 import pytest
 
 import runtime_shadow_evidence as _lineage
+import test_core_bidirectional_consciousness as bidirectional
+import test_core_cerebral_oxygen as cerebral
+import test_gi_consciousness_candidate as consciousness
 
-pytestmark = pytest.mark.skipif(
-    not _lineage.core_lineage_ok(),
-    reason="the lineage gate refuses the active core, which is the declared state of an amendment under "
-           "certification and not a defect: run with MRS_CORE_CERTIFICATION_PREVIEW and the preview plugin")
 
-import test_core_bidirectional_consciousness as bidirectional   # noqa: E402
-import test_core_cerebral_oxygen as cerebral                    # noqa: E402
-import test_gi_consciousness_candidate as consciousness         # noqa: E402
+@pytest.fixture(autouse=True)
+def _lineage_gate():
+    """El portón del linaje, como FIXTURE y no como `pytestmark`.
+
+    Las marcas de salto se evalúan ANTES de que la vista previa de certificación instale su parche de sesión, así que
+    un `skipif` de módulo se salta incluso con la vista previa puesta y estas veinte mediciones no se comprobaban.
+    Con fixture CORREN con `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5 ... -p
+    test_core_certification_preview` y se SALTAN sin ella, que es la garantía que la marca quería dar.
+    """
+    if not _lineage.core_lineage_ok():
+        pytest.skip("the lineage gate refuses the active core, which is the declared state of an amendment under "
+                    "certification and not a defect: run with MRS_CORE_CERTIFICATION_PREVIEW and the preview plugin")
 
 _TRAJECTORY = None
 
