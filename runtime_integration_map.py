@@ -384,7 +384,10 @@ def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
         return where.get(capability_id, "")
 
     audit = dict(live_audit or {})
-    offline = sorted(set(adapters) - set(_names(live_audit and audit.get("declared_live") or live_families)))
+    # Las familias que NO corren en sombra viva: todas las que tienen adaptador menos las declaradas vivas. La lista
+    # de la auditoría manda cuando el llamador la midió; si no, la declaración del puente.
+    declared = _names(audit.get("declared_live")) or _names(live_families)
+    offline = sorted(set(adapters) - set(declared))
     audited = dict(audit.get("families") or {})
     with_a_mechanism = sorted(name for name in offline
                               if dict(audited.get(name) or {}).get("arrival_mechanism")
