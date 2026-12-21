@@ -117,6 +117,19 @@ def _vitals(**values: Any) -> dict:
     return dict(values)
 
 
+def _time_words(text: str) -> list:
+    """What this repository's own reader makes of the time words in that text. Read, never authored.
+
+    Deterministic and a pure function of the text: the frozen reader parses the turn and ``time_semantics``
+    annotates it, exactly as the encounter does.
+    """
+    import time_semantics
+    from family_parser import parse_family_actions
+    parsed = parse_family_actions(str(text))
+    time_semantics.apply(str(text), parsed)
+    return [dict(item) for item in parsed.get("time_semantics") or ()]
+
+
 def _turn(*, minute: int, advance: int, text: str, before: Mapping, after: Mapping,
           slots: Mapping[str, str] | None = None, how: Mapping[str, str] | None = None,
           orders: Sequence[Mapping] = (), events: Sequence[Mapping] = (),
@@ -141,7 +154,12 @@ def _turn(*, minute: int, advance: int, text: str, before: Mapping, after: Mappi
         "orders": [dict(item) for item in orders],
         "events": [dict(item) for item in events],
         "limitations": list(limitations),
-        "results_pending": [], "time_semantics": [],
+        "results_pending": [],
+        # The time words the ENCOUNTER applied to this turn -- and read with the encounter's own reader, not
+        # written here. ``reassessment.timing`` of the record carries this, and it is the one half of a
+        # reassessment that is OBSERVED rather than the resident's: writing it by hand would have made the fixture
+        # claim the encounter read something it did not.
+        "time_semantics": _time_words(text),
     }
     if not no_reasoning:
         import reasoning_provenance as rp
@@ -784,6 +802,73 @@ CONTRAST_CANDIDATE = CC_R2_01_GI.id
 HISTORICAL_CANDIDATE = CC_R2_04_PE.id
 
 
+def still_missing(candidate: Candidate | None = None) -> dict:
+    """What is STILL between a candidate of this set and a resident. Measured, named, and never assumed away.
+
+    Six different things, answered by six different people or decisions. None of them follows from another, and no
+    state of any machine in this repository grants any of them.
+    """
+    import case_pipeline as pipe
+    import case_specification as csp
+    import curricular_registry as cr
+    candidate = candidate or CANDIDATES[0]
+    programme = program()
+    found = csp.bridge(programme, candidate.competency,
+                       training_level=behaviors_of(candidate, programme)["training_year"],
+                       family=candidate.family)
+    gap = found["executable_case_gap"]
+    proposed = declaration_problems(proposed_declaration(candidate, programme), case_id=candidate.id)
+    return {
+        "schema": "competency_case_readiness_v1", "candidate": candidate.id,
+        "missing": [
+            {"what": "THE_FACULTY_SIGNATURE_OF_THE_OPPORTUNITY", "who": "a faculty member, case by case",
+             "measured": proposed,
+             "why": ("observation_opportunities.verify_block refuses a declaration that does not say who reviewed "
+                     "it and when. This module proposes the three fields of a 'yes' and signs nothing.")},
+            {"what": "THE_CLINICAL_AUTHORSHIP_OF_THE_CASE", "who": "a clinician, or the separate generation step",
+             "measured": {"fields": gap["counts"][csp.NEEDS_AUTHORSHIP],
+                          "arguments": [item["argument"] for item in gap["fields"]
+                                        if item["class"] == csp.NEEDS_AUTHORSHIP],
+                          "constructor": gap["constructor"]},
+             "why": ("A candidate is a specification. The narrative, the history, the examination, the arrival "
+                     "vitals, the investigations and the faculty's own fields are clinical content that nothing "
+                     "deterministic produces.")},
+            {"what": pipe.CURRICULAR_REVIEWED, "who": "a person, with the document in front of them",
+             "measured": list(pipe.requirements_for(pipe.CURRICULAR_REVIEWED)),
+             "why": pipe.STATE_MEANING[pipe.CURRICULAR_REVIEWED]},
+            {"what": pipe.CLINICALLY_VALIDATED, "who": "a clinician, through the catalogue's own review",
+             "measured": list(pipe.requirements_for(pipe.CLINICALLY_VALIDATED)),
+             "why": pipe.STATE_MEANING[pipe.CLINICALLY_VALIDATED]},
+            {"what": "THE_TWO_FRAMEWORK_APPROVALS", "who": "two separate faculty decisions",
+             "measured": {"approval_today": cr.approval_of(programme),
+                          "may_be_read_formatively": cr.may_be_read_formatively(programme),
+                          "may_assess_competence": cr.may_assess_competence(programme)},
+             "why": ("Reading a framework beside an encounter and using it to decide that a competence was "
+                     "demonstrated are two different questions. Neither is granted, and the second never follows "
+                     "from the first.")},
+            {"what": pipe.PILOT_DECISION, "who": "a faculty decision that is postponed",
+             "measured": pipe.usable_with_residents({"state": pipe.APPROVED_FOR_DEVELOPMENT}),
+             "why": ("Not a state of the pipeline. Reaching its last state means development use; using a case "
+                     "with a resident needs the pilot decision, and no machine here grants it.")},
+        ],
+        "limitations_of_this_module": [
+            {"limitation": "THE_FIXTURE_ENCOUNTERS_ARE_NOT_ENCOUNTERS",
+             "why": ("The turns are authored: no engine produced them and no resident typed them. They measure "
+                     "the READING, not an encounter, and the record reads them as the encounter's own because "
+                     "that is what makes the measurement a measurement of the reading.")},
+            {"limitation": "NO_CURRICULAR_READING_REACHES_ANY_SCREEN",
+             "why": ("Nothing of this module is imported by any runtime module, and no reading built here is "
+                     "shown to anyone. Wiring one to a screen is a separate faculty and architectural decision.")},
+            {"limitation": "THE_CANDIDATES_ARE_NOT_IN_THE_BANK",
+             "why": ("A candidate is registered where a catalogue candidate lives only for the length of one "
+                     "measurement, and removed afterwards. The bank is unchanged, and the measurement of "
+                     "FD-CURR-04 -- 31 cases, no shared code -- still holds.")},
+        ],
+        "usable_with_residents": False, "approval": NOT_APPROVED, "state": PROPOSED,
+        "what_this_is_not": WHAT_THIS_IS_NOT,
+    }
+
+
 def set_report(*, signature: Mapping = FLOW_FIXTURE_SIGNATURE) -> dict:
     """The whole set, measured in one call. Deterministic: two runs give the same bytes."""
     import clinical_cases
@@ -821,6 +906,7 @@ def set_report(*, signature: Mapping = FLOW_FIXTURE_SIGNATURE) -> dict:
         "every_record_reads_its_own_events": all(item["record"]["reads_the_same_events"] for item in flows),
         "no_record_carries_a_model_claim": not any(item["record"]["model_claims"] for item in flows),
         "not_in_the_set": dict(NOT_IN_THE_SET),
+        "still_missing": still_missing(),
         "flows": flows,
         "usable_with_residents": False,
         "approval": NOT_APPROVED, "state": PROPOSED,
