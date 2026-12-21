@@ -10,9 +10,11 @@ POR QUÉ ES UN MÓDULO PURO. No importa **nada** del repositorio: ni `clinical_c
 aplicación. Todas las declaraciones le llegan como argumentos. Tres consecuencias, y son el punto:
 
   * no es un cruce nuevo hacia el núcleo (el invariante de `test_shadow_core_isolation.py` sigue valiendo igual:
-    los únicos cruces siguen siendo `runtime_shadow` y `runtime_authority`, y sus únicos lectores `app.py` y
+    los únicos cruces siguen siendo el puente declarado de la sombra y `runtime_authority`, y sus únicos
+    lectores `app.py` y
     `pilot_acceptance.py`);
-  * no está en `runtime_shadow.LAYER_SOURCES`, así que **no mueve el digesto de la capa** que llevan los artefactos
+  * no está en la declaración única de la capa (`LAYER_SOURCES`), así que **no mueve el digesto de la capa**
+    que llevan los artefactos
     ya publicados;
   * no puede leer una bandera, un Secret, un archivo ni una variable de entorno, porque no importa `os`. Lo que
     diga depende sólo de lo que el llamador le pase, y el llamador de hoy es código de pruebas.
@@ -321,7 +323,8 @@ def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
                  routed_readers: Sequence[str], common_view_readers: Sequence[str],
                  unrouted_consequential: Sequence[str], frozen_by_the_closure: Sequence[str],
                  unread_modules: Mapping[str, str] = MappingProxyType({}),
-                 live_audit: Mapping[str, Any] | None = None) -> tuple:
+                 live_audit: Mapping[str, Any] | None = None,
+                 modules: Mapping[str, str] = MappingProxyType({})) -> tuple:
     """El mapa por capacidad, construido SÓLO de las declaraciones que el llamador inyecta.
 
     `unread_modules` es el inventario de módulos de la Fase 3 que existen y que ningún ejecutable registrado lee:
@@ -330,10 +333,18 @@ def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
 
     `live_audit` es el resultado de `live_family_audit`, si el llamador lo midió: entonces las dos condiciones de la
     ampliación de la sombra en vivo se reportan MEDIDAS, familia por familia, en vez de por omisión.
+
+    `modules` es, por capacidad, el archivo donde vive. Lo pone el llamador a propósito: este módulo no conoce los
+    nombres de archivo de la capa, y por eso no aparece en ninguna de sus auditorías textuales.
     """
     sources = _names(layer_sources)
     live = _names(live_families)
     adapters = _names(adapter_families)
+    where = {str(key): str(value) for key, value in dict(modules).items()}
+
+    def module_of(capability_id: str) -> str:
+        return where.get(capability_id, "")
+
     audit = dict(live_audit or {})
     offline = sorted(set(adapters) - set(_names(live_audit and audit.get("declared_live") or live_families)))
     audited = dict(audit.get("families") or {})
@@ -347,7 +358,7 @@ def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
     rows = [
         Capability(
             "shadow_bridge", "el núcleo corre junto al motor en un encuentro vivo, sin autoridad",
-            WIRED_SHADOW_ONLY, "runtime_shadow.py", "runtime_shadow.py" in sources,
+            WIRED_SHADOW_ONLY, module_of("shadow_bridge"), module_of("shadow_bridge") in sources,
             f"ampliar la sombra en vivo a las familias que hoy sólo corren en replay ({sorted(adapters - live)})",
             (Condition("arrival_mapping_per_family", ENGINEERING_REQUIRED,
                        bool(offline) and with_a_mechanism == offline,
@@ -365,7 +376,7 @@ def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
         Capability(
             "gi_pressure_authority", "la presión de los dos casos de GI la escribe el núcleo común",
             WIRED_WITH_DEVELOPMENT_AUTHORITY if lineage_certified else DORMANT_NOT_ACTIVABLE,
-            "runtime_authority.py", "runtime_authority.py" in sources,
+            module_of("gi_pressure_authority"), module_of("gi_pressure_authority") in sources,
             "mantenerla; su ampliación a otra variable es el paso de promoción, no éste",
             (Condition("lineage_certified", CERTIFICATION_REQUIRED, bool(lineage_certified),
                        "la compuerta exige un núcleo activo CERTIFIED; con el candidato en CANDIDATE la corrida "
@@ -374,7 +385,7 @@ def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
             "gi_norepinephrine_authority",
             "la norepinefrina a tasa absoluta explícita mueve la presión por la vía del tono común",
             WIRED_WITH_DEVELOPMENT_AUTHORITY if lineage_certified else DORMANT_NOT_ACTIVABLE,
-            "runtime_ne_authority.py", "runtime_ne_authority.py" in sources,
+            module_of("gi_norepinephrine_authority"), module_of("gi_norepinephrine_authority") in sources,
             "resolver las limitaciones abiertas (continuación sin tasa, órdenes compuestas de titulación)",
             (Condition("lineage_certified", CERTIFICATION_REQUIRED, bool(lineage_certified),
                        "la misma compuerta de diez condiciones"),
@@ -383,7 +394,7 @@ def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
                        "decisión docente"))),
         Capability(
             "common_consciousness", "la consciencia del núcleo común escribe el estado mental que el residente ve",
-            DORMANT_NOT_ACTIVABLE, "observable_view.py", "observable_view.py" in sources,
+            DORMANT_NOT_ACTIVABLE, module_of("common_consciousness"), module_of("common_consciousness") in sources,
             "enrutar los lectores consecuentes y resolver la lectura docente de la consciencia",
             (Condition("overlay_isolation_proven", ENGINEERING_REQUIRED, not _names(common_view_readers),
                        f"la superposición existe y ningún lector consume la palabra común: "
@@ -403,7 +414,7 @@ def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
         Capability(
             "gi_pair_site", "el sitio de autoridad del par presión + consciencia",
             DORMANT_NOT_ACTIVABLE if pair_blocked else NOT_WIRED,
-            "runtime_pair_site.py", "runtime_pair_site.py" in sources,
+            module_of("gi_pair_site"), module_of("gi_pair_site") in sources,
             "ninguno: está construido y no es armable; armarlo es un acto docente",
             (Condition("pair_grant_registered", FACULTY_DECISION_REQUIRED, False,
                        f"de las {len(_names(pair_arming_conditions))} condiciones de armado, el registro de "

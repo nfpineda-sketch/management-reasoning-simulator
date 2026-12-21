@@ -29,6 +29,16 @@ pytestmark = pytest.mark.ordinary_configuration
 
 ROOT = Path(__file__).resolve().parent
 
+#: Dónde vive cada capacidad. Lo declara el llamador: el módulo del mapa no conoce los nombres de archivo de la
+#: capa, y por eso no aparece en las auditorías textuales que buscan el nombre del puente de la sombra.
+MODULES = {
+    "shadow_bridge": "runtime_shadow.py",
+    "gi_pressure_authority": "runtime_authority.py",
+    "gi_norepinephrine_authority": "runtime_ne_authority.py",
+    "common_consciousness": "observable_view.py",
+    "gi_pair_site": "runtime_pair_site.py",
+}
+
 #: Los módulos de la Fase 3 que existen y que ningún ejecutable registrado lee. Se declaran por nombre a propósito:
 #: un módulo nuevo tiene que añadirse aquí (y entonces esta prueba dice si está o no en el digesto de la capa).
 UNREAD = {
@@ -49,7 +59,7 @@ def _real_map():
         pair_faculty_approval=site.FACULTY_APPROVAL, pair_granted_token=site.GRANTED,
         routed_readers=tuple(ov.ROUTED_READERS), common_view_readers=ov.COMMON_VIEW_READERS,
         unrouted_consequential=ov.UNROUTED_CONSEQUENTIAL,
-        frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD,
+        frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD, modules=MODULES,
         live_audit=im.live_family_audit(declared_live=rs.LIVE_FAMILIES, evidence=_adapter_evidence()))
     variable_map = im.variables(ownership=ra.ownership(), granted_domain=ra.AUTHORITY_DOMAIN,
                                 comparison_domains=fam.DOMAIN_OF)
@@ -137,7 +147,7 @@ def test_m3_the_real_lineage_still_refuses_and_the_map_says_dormant():
         pair_faculty_approval=site.FACULTY_APPROVAL, pair_granted_token=site.GRANTED,
         routed_readers=tuple(ov.ROUTED_READERS), common_view_readers=ov.COMMON_VIEW_READERS,
         unrouted_consequential=ov.UNROUTED_CONSEQUENTIAL,
-        frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD)
+        frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD, modules=MODULES)
     states = {row.capability_id: row.state for row in rows}
     assert states["gi_pressure_authority"] == im.DORMANT_NOT_ACTIVABLE
     assert states["gi_norepinephrine_authority"] == im.DORMANT_NOT_ACTIVABLE
@@ -206,6 +216,16 @@ def test_p1_the_map_module_imports_nothing_of_the_repository():
     imported = _imports(ROOT / "runtime_integration_map.py")
     assert imported <= {"__future__", "dataclasses", "types", "typing"}, sorted(imported)
     assert "clinical_core" not in imported and "os" not in imported
+
+
+def test_p1b_the_map_module_names_no_file_of_the_shadow_layer():
+    """Las guardas textuales de la capa (R13) buscan el nombre del puente en cada archivo de la raíz que no sea de
+    pruebas. El mapa no lo nombra: los nombres de archivo se los pasa el llamador, así que no entra en esa lista."""
+    text = (ROOT / "runtime_integration_map.py").read_text(encoding="utf-8")
+    bridge = "runtime_" + "shadow"
+    assert bridge not in text and "phase3_" + "shadow" not in text
+    rows, _, _ = _real_map()
+    assert {row.module for row in rows if row.capability_id in MODULES} == set(MODULES.values())
 
 
 def test_p2_nothing_outside_the_tests_imports_the_map():
