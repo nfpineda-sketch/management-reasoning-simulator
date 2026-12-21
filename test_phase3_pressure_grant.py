@@ -69,12 +69,22 @@ def test_g1_the_grant_has_the_declared_identity_and_the_pinned_fingerprint():
     # second time. Written as the chain of versions this module declares, so a further re-ligation extends the chain
     # instead of rewriting this line; what it protects is unchanged -- an exact tuple, in order, with pinned
     # fingerprints, and the live one being the newest and nothing else.
-    chain = (grant, grants.GRANT_V2, grants.GRANT_V3, grants.GRANT_V4, grants.GRANT_V5, grants.GRANT_V6)
+    # PHASE2_AMENDMENT_5 (FD-A5-12): la cadena se RECORRE por los vínculos de sucesión del propio módulo en vez de
+    # escribirse versión por versión. Lo que protege es lo mismo y queda más fuerte: el registro ES la cadena, en
+    # orden, con una sola raíz, sin huérfanas ni bucles, terminando en la vigente, y cada una con su huella fijada. Una
+    # re-ligación nueva ya no cuesta una edición aquí; una versión insertada, reordenada o sin declarar a quién
+    # reemplaza rompe el recorrido en vez de pasar desapercibida.
+    import test_grant_version as gv
+    walk = gv.chain(grants)
+    chain = tuple(item for name in walk for item in grants.REGISTERED_GRANTS if item["grant_id"] == name)
     assert grants.REGISTERED_GRANTS == chain and grants.GRANT_FINGERPRINT == PINNED_FINGERPRINT, \
-        "exactly the six registered grants, in order"
+        "exactly the registered grants the succession reaches, in order"
+    assert len(chain) >= 6 and chain[0] is grant, "la raíz de la cadena es la versión 1, sin tocar"
     assert grants.LIVE_GRANT is chain[-1] and grants.LIVE_GRANT_ID == chain[-1]["grant_id"]
     assert grants.LIVE_GRANT_FINGERPRINT == chain[-1]["fingerprint"]
     assert [item["grant_version"] for item in chain] == list(range(1, len(chain) + 1))
+    assert all(item["fingerprint"] == grants.fingerprint_of({k: v for k, v in dict(item).items() if k != "fingerprint"})
+               for item in chain), "cada versión lleva la huella de su propio cuerpo"
     assert grant["issued_by_role"] == "faculty" and "FD-P3-203" in grant["decision_reference"] and grant["issued_on"] == "2026-11-12"
     assert _problems(grant) == []
 

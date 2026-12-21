@@ -368,7 +368,26 @@ def test_a_profile_that_declares_the_reader_is_not_the_ratified_one_for_the_snap
     bound = pair.bind()
     assert pair.bound_is_v1(bound) and bound.profile.vasoconstrictor_support_to_tone_gain is None
     assert pair.profile_digest(bound.profile) == bound.profile_digest == pair.V1_PROFILE_DIGEST
-    assert pair.SUCCESSOR_PROFILE_FIELDS == (ts.PROFILE_FIELD,)
+    # PHASE2_AMENDMENT_5 (FD-A5-12, adaptacion declarada): la tupla ya no es solo este campo -- la quinta enmienda
+    # aniadio tres mas, tambien UNSET por omision. Lo que esta prueba protege es lo mismo y queda mas fuerte: ESTE
+    # campo tiene que estar, y cada miembro de la tupla tiene que ser un campo que una etapa POSTERIOR al nucleo que la
+    # instantanea nombra declara suyo. Nada se exime por aparecer en una lista.
+    import importlib
+    import runtime_shadow as _rs
+    declared, seen = set(), False
+    for member in _rs.CORE_LINEAGE:
+        if member.version_id == pair.V1_CORE_VERSION:
+            seen = True
+            continue
+        if not seen or not member.reversal:
+            continue
+        stage = importlib.import_module(member.reversal)
+        own = getattr(stage, "NEW_PROFILE_FIELDS", None) or getattr(stage, "NEW_PROFILE_FIELD", None)
+        declared.update((own,) if isinstance(own, str) else tuple(own or ()))
+    assert ts.PROFILE_FIELD in pair.SUCCESSOR_PROFILE_FIELDS
+    assert set(pair.SUCCESSOR_PROFILE_FIELDS) == declared, sorted(set(pair.SUCCESSOR_PROFILE_FIELDS) ^ declared)
+    from clinical_core import derived as dv
+    assert all(name in dv.CoreProfile.__dataclass_fields__ for name in pair.SUCCESSOR_PROFILE_FIELDS)
     for witness in vs.WITNESS_NAMES:
         declared = dataclasses.replace(bound.profile, **{ts.PROFILE_FIELD: vs.witness(witness)["tone_gain"]})
         assert pair.profile_digest(declared) != pair.V1_PROFILE_DIGEST and pair.profile_digest(declared) != pair.V2_PROFILE_DIGEST

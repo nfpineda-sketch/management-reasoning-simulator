@@ -166,7 +166,12 @@ def test_a1_the_grant_is_registered_pinned_and_valid():
     assert ng.LIVE_GRANT_ID == ng.REGISTERED_NE_GRANTS[-1]["grant_id"] and ng.live_grant() is ng.REGISTERED_NE_GRANTS[-1]
     viva = ng.live_grant()
     assert viva["fingerprint"] == ng.fingerprint_of(viva) != ng.GRANT_FINGERPRINT and ng.grant_problems(viva) == []
-    assert ng.lineage_of(viva) == {"version_id": "PHASE2_AMENDMENT_4", "digest": ng._plain(viva)["core_lineage"]["digest"]}
+    # PHASE2_AMENDMENT_5 (FD-A5-12): la viva liga el nucleo VIVO, leido del linaje y no escrito aqui -- igual que la
+    # forma de la cadena, para que una re-ligacion nueva no vuelva a romper esta linea.
+    import runtime_shadow as _rs
+    assert ng.lineage_of(viva) == {"version_id": _rs.CORE_LINEAGE[-1].version_id,
+                                   "digest": ng._plain(viva)["core_lineage"]["digest"]}
+    assert ng._plain(viva)["core_lineage"]["digest"] == _rs.CORE_LINEAGE[-1].digest
     assert not ng.is_superseded(ng.LIVE_GRANT_ID) and all(ng.is_superseded(g["grant_id"]) for g in ng.REGISTERED_NE_GRANTS[:-1])
     assert dict(ng.SUPERSEDED[ng.GRANT_ID])["by"] == ng.GRANT_ID_V2 and "PURE_LINEAGE_REBIND" in dict(ng.SUPERSEDED[ng.GRANT_ID])["why"]
     # cada paso de la cadena es un re-ligado PURO: lo unico que cambia entre dos cuerpos consecutivos es la identidad, el linaje, la

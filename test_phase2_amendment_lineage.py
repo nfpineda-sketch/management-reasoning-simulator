@@ -137,6 +137,21 @@ def test_every_closure_freeze_digest_recomputes_under_the_closure_view():
     assert now == recorded
 
 
+#: Los modulos de etapa que el linaje declara, por nombre de archivo. Derivado, nunca escrito a mano.
+_ETAPAS_DEL_LINAJE = {f"{member.reversal.rsplit('.', 1)[-1]}.py" for member in rs.CORE_LINEAGE if member.reversal}
+
+
+def test_the_stage_exemption_is_tied_to_the_lineage_and_not_to_a_name():
+    """CONTROL NEGATIVO de la exencion por forma: exime a las etapas que el linaje declara, y a nada mas."""
+    assert len(_ETAPAS_DEL_LINAJE) >= 4
+    assert all(re.fullmatch(r"amendment_\d+\.py", name) for name in _ETAPAS_DEL_LINAJE), sorted(_ETAPAS_DEL_LINAJE)
+    assert all((ROOT / "clinical_core" / name).exists() for name in _ETAPAS_DEL_LINAJE), sorted(_ETAPAS_DEL_LINAJE)
+    # un archivo que encaja en la forma pero que ningun miembro declara NO queda exento
+    assert "amendment_99.py" not in _ETAPAS_DEL_LINAJE
+    # y ningun archivo comun del nucleo entra en el conjunto exento
+    assert not (_ETAPAS_DEL_LINAJE & {"derived.py", "state.py", "integration.py", "decision_pack.py"})
+
+
 def test_no_historical_file_or_digest_constant_was_rewritten():
     """Las 139 fuentes restantes del cierre son las del cierre, byte a byte: con ellas, las 67 constantes de
     digesto de etapa y las tablas de reversion de las 15 etapas, que viven dentro de esos archivos."""
@@ -146,8 +161,10 @@ def test_no_historical_file_or_digest_constant_was_rewritten():
     constants = 0
     for path in sorted((ROOT / "clinical_core").glob("*.py")):
         # PHASE2_AMENDMENT_5: toda etapa sucesora repite el digesto de su predecesora, asi que se excluyen POR
-        # FORMA y no por una lista de generaciones que haya que rehacer en cada enmienda.
-        if re.fullmatch(r"amendment_\d+\.py", path.name):   # the successor stages restate the earlier digests
+        # FORMA y no por una lista de generaciones que haya que rehacer en cada enmienda. Y la exencion no se gana por
+        # el nombre: el archivo tiene que ser el MODULO DE ETAPA de un miembro del linaje, derivado de `CORE_LINEAGE`.
+        # Un `amendment_99.py` que nadie declaro no queda exento -- sus constantes cuentan y la cifra falla.
+        if path.name in _ETAPAS_DEL_LINAJE:               # the successor stages restate the earlier digests
             continue
         constants += len(re.findall(r'^[A-Z0-9_]*(?:DIGEST|SHA)[A-Z0-9_]* = "[0-9a-f]{64}"',
                                     path.read_text(encoding="utf-8"), re.M))

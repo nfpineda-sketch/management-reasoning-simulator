@@ -84,6 +84,17 @@ SECOND_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_4"
 #: el mismo miembro y sigue sin certificar, así que su digesto se re-liga en el sitio: lo que no se edita nunca
 #: son los cuerpos de las concesiones, que por eso reciben una versión nueva. La regla de arriba no cambia.
 SECOND_REBOUND_CORE_DIGEST = "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0"
+#: FD-A5-12, the THIRD re-ligation of this binding: the common core gained a further successor,
+#: ``PHASE2_AMENDMENT_5``, whose only physiology is three profile fields UNSET by default and a physics module that no
+#: module of the package imports -- measured identical to the certified fourth amendment, family by family and case by
+#: case, against that tree rebuilt byte for byte from the live one. The rule does not change: the binding accepts the
+#: live core when it IS the member the record names, or when it is a REGISTERED successor AND the member the record
+#: names still recomputes from the live bytes -- now through three stages, composed and never copied from a constant.
+#: A fourth successor needs its own entry here, by a faculty decision, and no record's lineage is touched. The
+#: ``certified`` condition below is untouched, so while the fifth amendment's record says CANDIDATE this binding opens
+#: nothing in an ordinary development run.
+THIRD_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_5"
+THIRD_REBOUND_CORE_DIGEST = "224d621d8a42adb11390b3bf0fecd8fd36dc1ad94f41d0142582dfd965f288e7"
 PRESSURE_POINT = "gi_pressure_committed"
 #: P3-380: the digest of the ONE core profile the ten values of version 1 build on the ratified joint pressure point (its preload scale and arrival position): what a run under the
 #: promoted snapshot must be carrying. The consciousness values are version 1's, unchanged (FD-PROMOTE-03: no consciousness change).
@@ -144,7 +155,7 @@ def live_lineage() -> dict:
     member = rs.CORE_LINEAGE[-1]
     stage = importlib.import_module(member.reversal)                 # the live stage's own definition of its digest, as the lineage gate reads it
     reading = {"version_id": member.version_id, "digest": member.digest, "bytes_digest": stage.amended_core_digest_now(), "certified": bool(ev.core_lineage_ok())}
-    if member.version_id in (REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_VERSION):
+    if member.version_id in (REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_VERSION, THIRD_REBOUND_CORE_VERSION):
         # FD-TONE-11 and FD-A4-03: the member the snapshot's record names, RECOMPUTED from the live bytes by the successor's own declared reversal -- for the second
         # successor that means composing its reversal with the third amendment's, which its stage module does itself. Never copied from a constant.
         reading["predecessor"] = {"version_id": V1_CORE_VERSION, "digest_recomputed": stage.amendment_2_digest_now()}
@@ -159,7 +170,8 @@ def lineage_is_v1(lineage: Any) -> bool:
         named = (lineage.get("version_id"), lineage.get("digest"))
         if named == (V1_CORE_VERSION, V1_CORE_DIGEST):
             return lineage.get("bytes_digest") == V1_CORE_DIGEST
-        for version, digest in ((REBOUND_CORE_VERSION, REBOUND_CORE_DIGEST), (SECOND_REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_DIGEST)):
+        for version, digest in ((REBOUND_CORE_VERSION, REBOUND_CORE_DIGEST), (SECOND_REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_DIGEST),
+                                (THIRD_REBOUND_CORE_VERSION, THIRD_REBOUND_CORE_DIGEST)):
             if named == (version, digest):
                 # FD-TONE-11 and FD-A4-03: a REGISTERED successor, and only while it still rebuilds the member the record names
                 predecessor = lineage.get("predecessor") if isinstance(lineage.get("predecessor"), Mapping) else {}
@@ -172,7 +184,7 @@ def lineage_is_v1(lineage: Any) -> bool:
 
 def accepted_lineage_digests() -> tuple:
     """The digests of the lineage members the snapshot may be used on: the one its record names and the registered re-ligations (FD-TONE-11, FD-A4-03)."""
-    return (V1_CORE_DIGEST, REBOUND_CORE_DIGEST, SECOND_REBOUND_CORE_DIGEST)
+    return (V1_CORE_DIGEST, REBOUND_CORE_DIGEST, SECOND_REBOUND_CORE_DIGEST, THIRD_REBOUND_CORE_DIGEST)
 
 
 def identity_of(record: Mapping) -> dict:
@@ -266,7 +278,37 @@ def pressure_point_matches(profile: Any, point: str = PRESSURE_POINT) -> bool:
 
 #: Profile fields a certified SUCCESSOR of the snapshot's core added (P3-387). UNSET, such a field is not part of the profile the snapshot's core
 #: knew, so the pinned digests still describe the profile; SET, the key stays in the digest and the profile is no longer the ratified one.
-SUCCESSOR_PROFILE_FIELDS = ("vasoconstrictor_support_to_tone_gain",)
+#:
+#: PHASE2_AMENDMENT_5 (FD-A5-12): se DERIVA del linaje en vez de escribirse a mano. Cada etapa declara los campos de
+#: perfil que ella añadió, y aquí entran los de los miembros POSTERIORES al núcleo que la instantánea nombra: los
+#: anteriores son parte del perfil que ese núcleo ya conocía y tienen que seguir pesando en el digesto. Así una
+#: enmienda nueva no cuesta una edición aquí -- que es cómo se descubrió: los tres campos de la quinta movían el
+#: digesto del perfil y el par rechazaba la instantánea con ``MODIFIED_PARAMETER`` en 37 mediciones, diciendo que un
+#: parámetro ratificado había cambiado cuando lo único que había cambiado era la REPRESENTACIÓN.
+#:
+#: La garantía no se afloja: un campo sólo se ignora **si vale None**, y sólo si un miembro del linaje lo declara
+#: suyo. Declararle un valor lo devuelve al digesto y el perfil deja de ser el ratificado, exactamente como antes.
+def _successor_profile_fields() -> tuple:
+    import importlib
+    names, seen = [], False
+    for member in rs.CORE_LINEAGE:
+        if member.version_id == V1_CORE_VERSION:
+            seen = True                                  # el núcleo que la instantánea nombra: lo suyo y lo anterior cuenta
+            continue
+        if not seen or not member.reversal:
+            continue
+        try:
+            stage = importlib.import_module(member.reversal)
+        except Exception:                                 # una etapa que no importa no puede eximir un campo
+            continue
+        declared = getattr(stage, "NEW_PROFILE_FIELDS", None) or getattr(stage, "NEW_PROFILE_FIELD", None)
+        for name in ((declared,) if isinstance(declared, str) else tuple(declared or ())):
+            if name and name not in names:
+                names.append(str(name))
+    return tuple(names)
+
+
+SUCCESSOR_PROFILE_FIELDS = _successor_profile_fields()
 
 
 def profile_digest(profile: Any) -> str:

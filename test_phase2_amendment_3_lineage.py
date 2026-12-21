@@ -200,6 +200,20 @@ def test_the_certification_preview_is_an_explicit_test_plugin_and_nothing_loads_
 #: modo que nombrarla es exactamente lo que hacen; con la indireccion no podrian afirmar nada. Asi la enmienda
 #: siguiente tampoco cuesta una edicion de esta lista.
 REGISTRO_DE_ETAPA = r"test_phase2_amendment(_\d+)?_lineage\.py"
+#: PHASE2_AMENDMENT_5: y la exencion no se gana sólo por el NOMBRE. El conjunto exento se deriva de los miembros del
+#: linaje -- el archivo de linaje de la enmienda N -- y se comprueba que los archivos que encajan en la forma son
+#: exactamente esos. Un archivo nuevo bautizado con la forma para esquivar la guarda no queda exento: queda señalado.
+
+
+def archivos_de_linaje_por_miembro() -> set:
+    """Los nombres que los archivos de linaje de las enmiendas tienen que tener, uno por miembro, derivado del linaje."""
+    nombres = set()
+    for indice, member in enumerate(rs.CORE_LINEAGE):
+        if indice == 0:
+            continue                                   # el cierre no es una enmienda y no tiene archivo de linaje propio
+        sufijo = "" if indice == 1 else f"_{indice}"
+        nombres.add(f"test_phase2_amendment{sufijo}_lineage.py")
+    return nombres
 MOTIVO_POR_FORMA = ("es el archivo de linaje de una enmienda: afirma su digesto, su estado de certificacion y su "
                     "posicion, o la reconstruye desde la mas nueva")
 NOMBRAN_LA_ETAPA_CON_MOTIVO = {
@@ -230,8 +244,9 @@ def test_la_etapa_mas_nueva_se_pide_por_la_indireccion_salvo_motivo_declarado():
                 nombres.update(f"{node.module}.{alias.name}" for alias in node.names)
             elif isinstance(node, ast.Import):
                 nombres.update(alias.name for alias in node.names)
-        if (NEWEST_NAME in nombres and path.name not in NOMBRAN_LA_ETAPA_CON_MOTIVO
-                and not re.fullmatch(REGISTRO_DE_ETAPA, path.name)):
+        exento_por_forma = (re.fullmatch(REGISTRO_DE_ETAPA, path.name) is not None
+                            and path.name in archivos_de_linaje_por_miembro())
+        if NEWEST_NAME in nombres and path.name not in NOMBRAN_LA_ETAPA_CON_MOTIVO and not exento_por_forma:
             culpables.append(path.name)
     assert culpables == [], (
         f"piden la etapa mas nueva por su nombre sin motivo declarado: {culpables}. Usa "
@@ -242,8 +257,18 @@ def test_la_etapa_mas_nueva_se_pide_por_la_indireccion_salvo_motivo_declarado():
         assert motivo and len(motivo) > 20, name
         assert not re.fullmatch(REGISTRO_DE_ETAPA, name), f"{name} ya esta exento por forma: sobra en la lista"
     # y la exencion por forma alcanza a archivos que existen de verdad, no a un patron que ya no corresponde a ninguno
-    por_forma = [path.name for path in sorted(ROOT.glob("test_*.py")) if re.fullmatch(REGISTRO_DE_ETAPA, path.name)]
-    assert len(por_forma) >= 4 and len(MOTIVO_POR_FORMA) > 20, por_forma
+    por_forma = {path.name for path in sorted(ROOT.glob("test_*.py")) if re.fullmatch(REGISTRO_DE_ETAPA, path.name)}
+    esperados = archivos_de_linaje_por_miembro()
+    assert por_forma == esperados, sorted(por_forma ^ esperados)
+    assert len(esperados) >= 4 and len(MOTIVO_POR_FORMA) > 20, sorted(esperados)
+    # CONTROL NEGATIVO de la exencion: un nombre que NO es el archivo de linaje de ningun miembro no queda exento,
+    # aunque encaje en la forma. Asi la forma no sirve de disfraz para esquivar la guarda.
+    assert re.fullmatch(REGISTRO_DE_ETAPA, "test_phase2_amendment_99_lineage.py")
+    assert "test_phase2_amendment_99_lineage.py" not in esperados
+    # y un nombre parecido que NO encaja en la forma tampoco se exime por casualidad
+    for impostor in ("test_phase2_amendment_lineageX.py", "test_phase2_amendment_2_lineage_extra.py",
+                     "test_phase3_amendment_2_lineage.py"):
+        assert re.fullmatch(REGISTRO_DE_ETAPA, impostor) is None, impostor
 
 
 def test_no_test_saltea_por_la_bandera_en_vez_de_por_el_estado_del_linaje():

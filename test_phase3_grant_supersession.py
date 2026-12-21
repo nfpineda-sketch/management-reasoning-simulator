@@ -65,16 +65,24 @@ def test_six_grants_are_registered_and_the_five_older_ones_are_what_they_were():
     -- el agujero de reconstruccion del modulo de etapa se corrigio en su propio archivo y eso movio el digesto del
     candidato; una concesion no se edita nunca. Lo que esta prueba protege no cambia: la lista exacta, la huella
     fijada de cada version anterior, su inmutabilidad y que ninguna superada abre una sesion nueva."""
-    assert [item["grant_id"] for item in grants.REGISTERED_GRANTS] == [grants.GRANT_ID, grants.GRANT_ID_V2, grants.GRANT_ID_V3, grants.GRANT_ID_V4, grants.GRANT_ID_V5, grants.GRANT_ID_V6]
-    assert grants.GRANT_ID == "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V1" and grants.GRANT_ID_V2.endswith("_V2")
-    assert grants.GRANT_ID_V3.endswith("_V3") and grants.GRANT_ID_V4.endswith("_V4") and grants.GRANT_ID_V5.endswith("_V5") and grants.GRANT_ID_V6.endswith("_V6")
+    # PHASE2_AMENDMENT_5 (FD-A5-12, adaptacion declarada): la lista se RECORRE por los vinculos de sucesion del propio
+    # modulo en vez de escribirse version por version -- lo que la vuelve mas fuerte, porque ademas exige una sola
+    # raiz, ninguna huerfana, ningun bucle y que el orden del registro sea el de la sucesion. Las DOS huellas
+    # historicas que esta prueba fija por literal se quedan como estan: son el pin de inmutabilidad de la version 1 y
+    # de la 2, y escribirlas aqui es justo lo que impide que un cuerpo publicado se reescriba en silencio.
+    import test_grant_version as gv
+    walk = gv.chain(grants)
+    assert [item["grant_id"] for item in grants.REGISTERED_GRANTS] == list(walk)
+    assert len(walk) >= 6 and walk[0] == grants.GRANT_ID == "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V1"
+    assert [item["grant_version"] for item in grants.REGISTERED_GRANTS] == list(range(1, len(walk) + 1))
+    assert all(name.endswith(f"_V{index}") for index, name in enumerate(walk, start=1))
     assert FLAG == grants.HISTORICAL_RECONSTRUCTION_FLAG
     assert grants.GRANT["fingerprint"] == grants.GRANT_FINGERPRINT == "3c29c2b9eb070ea1728bea2b17fd4484ff42c5105070c9402b17e73b29c3c136"
     assert grants.GRANT_V2["fingerprint"] == grants.GRANT_FINGERPRINT_V2 == "8a91145dbfe899dffdc5de1ed28b116c61f4fa5b462a49979727ce8b05b3642f"
-    assert grants.GRANT_V3["fingerprint"] == grants.GRANT_FINGERPRINT_V3 == grants.fingerprint_of(grants.GRANT_V3)
-    assert grants.GRANT_V4["fingerprint"] == grants.GRANT_FINGERPRINT_V4 == grants.fingerprint_of(grants.GRANT_V4)
-    assert grants.GRANT_V5["fingerprint"] == grants.GRANT_FINGERPRINT_V5 == grants.fingerprint_of(grants.GRANT_V5)
-    assert grants.GRANT_V6["fingerprint"] == grants.GRANT_FINGERPRINT_V6 == grants.fingerprint_of(grants.GRANT_V6)
+    # y cada version registrada lleva la huella de SU PROPIO cuerpo, calculada aqui y no copiada del modulo
+    for item in grants.REGISTERED_GRANTS:
+        body = {key: value for key, value in dict(item).items() if key != "fingerprint"}
+        assert item["fingerprint"] == grants.fingerprint_of(body), item["grant_id"]
     for grant in grants.REGISTERED_GRANTS:
         assert grants.grant_problems(grant) == [], grant["grant_id"]
         assert grants.lineage_of(grant)["version_id"] in {version.version_id for version in rs.CORE_LINEAGE}
@@ -82,25 +90,39 @@ def test_six_grants_are_registered_and_the_five_older_ones_are_what_they_were():
             grant["status"] = "REVOKED"
     assert grants.lineage_of(grants.GRANT) == grants.lineage_of(grants.GRANT_V2) == A2
     assert grants.lineage_of(grants.GRANT_V3)["version_id"] == "PHASE2_AMENDMENT_3"
-    assert grants.lineage_of(grants.GRANT_V6) == _live()
-    # La cuarta nombra el MISMO miembro del linaje que la viva y un digesto que el arbol vivo ya no produce: es la
-    # consecuencia declarada de reparar un candidato antes de certificarlo, y se afirma en vez de ocultarse.
-    for superada in (grants.GRANT_V4, grants.GRANT_V5):
-        assert grants.lineage_of(superada)["version_id"] == _live()["version_id"]
-        assert grants.lineage_of(superada)["digest"] != _live()["digest"]
-    assert dict(grants.SUPERSEDED[grants.GRANT_ID])["by"] == grants.GRANT_ID_V2
-    assert dict(grants.SUPERSEDED[grants.GRANT_ID_V2])["by"] == grants.GRANT_ID_V3
-    assert dict(grants.SUPERSEDED[grants.GRANT_ID_V3])["by"] == grants.GRANT_ID_V4
-    assert dict(grants.SUPERSEDED[grants.GRANT_ID_V4])["by"] == grants.GRANT_ID_V5
-    assert dict(grants.SUPERSEDED[grants.GRANT_ID_V5])["by"] == grants.GRANT_ID_V6
-    assert set(grants.SUPERSEDED) == {grants.GRANT_ID, grants.GRANT_ID_V2, grants.GRANT_ID_V3, grants.GRANT_ID_V4, grants.GRANT_ID_V5}
-    assert all(("FD-TONE" in entry["decision_reference"]) or ("FD-A4" in entry["decision_reference"]) for entry in grants.SUPERSEDED.values())
-    assert grants.LIVE_GRANT_ID == grants.GRANT_ID_V6 and grants.LIVE_GRANT is grants.GRANT_V6
-    assert grants.LIVE_GRANT_FINGERPRINT == grants.GRANT_FINGERPRINT_V6
-    assert [item["grant_id"] for item in grants.REGISTERED_GRANTS if not grants.is_superseded(item["grant_id"])] == [grants.GRANT_ID_V6]
+    # PHASE2_AMENDMENT_5 (FD-A5-12): la que liga el nucleo VIVO es la vigente, resuelta por la cadena.
+    assert grants.lineage_of(grants.LIVE_GRANT) == _live()
+    # PHASE2_AMENDMENT_5 (FD-A5-12, adaptacion declarada): NINGUNA version superada liga el nucleo vivo, y eso se
+    # afirma de TODAS, no de dos. Puede nombrar otro miembro del linaje -- una re-ligacion que cruza de miembro -- o el
+    # mismo miembro con otro digesto -- una reparacion del candidato antes de certificarlo --, y en los dos casos el
+    # arbol vivo ya no produce su digesto. Es la consecuencia declarada de la inmutabilidad de una concesion emitida, y
+    # se afirma en vez de ocultarse. Antes se escribia para las dos versiones que existian; derivarla de `SUPERSEDED`
+    # la cubre entera y no vuelve a costar una edicion por re-ligacion.
+    assert set(grants.SUPERSEDED) == set(gv.chain(grants)[:-1]), "las superadas son exactamente la cadena menos la viva"
+    for name in grants.SUPERSEDED:
+        superada = next(item for item in grants.REGISTERED_GRANTS if item["grant_id"] == name)
+        assert grants.lineage_of(superada)["digest"] != _live()["digest"], name
+        assert grants.lineage_of(superada)["version_id"] in {version.version_id for version in rs.CORE_LINEAGE}, name
+    # PHASE2_AMENDMENT_5 (FD-A5-12, adaptacion declarada): los eslabones se afirman RECORRIENDO la cadena, uno a uno,
+    # en vez de escribir cada par. Es la misma afirmacion para todos los eslabones que haya y no vuelve a costar una
+    # edicion por re-ligacion.
+    for earlier, later in zip(walk, walk[1:]):
+        assert dict(grants.SUPERSEDED[earlier])["by"] == later, (earlier, later)
+    assert set(grants.SUPERSEDED) == set(walk[:-1])
+    assert all(any(tag in entry["decision_reference"] for tag in ("FD-TONE", "FD-A4", "FD-A5"))
+               for entry in grants.SUPERSEDED.values())
+    assert grants.LIVE_GRANT_ID == walk[-1] and grants.LIVE_GRANT["grant_id"] == walk[-1]
+    assert grants.LIVE_GRANT_FINGERPRINT == grants.LIVE_GRANT["fingerprint"]
+    assert [item["grant_id"] for item in grants.REGISTERED_GRANTS if not grants.is_superseded(item["grant_id"])] == [walk[-1]]
     # Las superadas que nombran el MISMO punto de presion que la viva son los re-ligados puros: las que ninguna otra
-    # condicion de configuracion sabe distinguir de una sesion viva, y por eso el entorno de revision las rechaza por nombre.
-    assert grants.SUPERSEDED_ON_THE_LIVE_POINT == {grants.GRANT_ID_V2, grants.GRANT_ID_V3, grants.GRANT_ID_V4, grants.GRANT_ID_V5}
+    # condicion de configuracion sabe distinguir de una sesion viva, y por eso el entorno de revision las rechaza por
+    # nombre. Lo que se afirma aqui, y no es una tautologia: que la PRIMERA version NO esta entre ellas -- nombra el
+    # punto anterior a la promocion -- y que todas las de la promocion en adelante si.
+    point_of = {item["grant_id"]: dict(item["pressure_snapshot"])["id"] for item in grants.REGISTERED_GRANTS}
+    on_the_live_point = [name for name in walk if point_of[name] == point_of[walk[-1]]]
+    assert walk[0] not in on_the_live_point, "la version 1 nombra el punto anterior a la promocion"
+    assert len(on_the_live_point) >= 5 and on_the_live_point == list(walk[len(walk) - len(on_the_live_point):])
+    assert grants.SUPERSEDED_ON_THE_LIVE_POINT == set(on_the_live_point) - {walk[-1]}
 
 
 def test_version_three_is_version_twos_scope_on_the_successor_core_and_nothing_more():
@@ -115,19 +137,35 @@ def test_version_three_is_version_twos_scope_on_the_successor_core_and_nothing_m
     # FD-A4-05 (adaptacion declarada): la viva es ahora la quinta, que re-liga la cuarta sobre el candidato reparado.
     # Lo que la prueba protege es lo mismo: que un re-ligado sea SOLO un re-ligado, y que el alcance de la version 2
     # llegue intacto hasta la viva, sea cual sea la distancia en versiones.
-    assert rebind["kind"] == "LINEAGE_REBIND_ONLY" and rebind["supersedes_grant_id"] == grants.GRANT_ID_V5
-    assert dict(rebind["from_core"]) == grants.lineage_of(grants.GRANT_V5)
+    # PHASE2_AMENDMENT_5 (FD-A5-12, adaptacion declarada): a QUIEN supera la viva sale de la cadena de sucesion, no de
+    # un literal, asi que una re-ligacion nueva no vuelve a romper esta linea. Lo que protege es lo mismo.
+    import test_grant_version as gv
+    walk = gv.chain(grants)
+    previous = next(item for item in grants.REGISTERED_GRANTS if item["grant_id"] == walk[-2])
+    assert rebind["kind"] == "LINEAGE_REBIND_ONLY" and rebind["supersedes_grant_id"] == walk[-2]
+    assert dict(rebind["from_core"]) == grants.lineage_of(previous)
     assert dict(rebind["to_core"]) == _live() == dict(v3["core_lineage"])
     assert (rebind["pressure_snapshot_unchanged"], rebind["scope_unchanged"], rebind["new_calibration"], rebind["new_authority"]) == (True, True, False, False)
     assert rebind["successor_reader_declared_by_this_authority"] is False
-    assert rebind["successor_physiology"].startswith("none:"), "un re-ligado por reparacion no trae fisiologia nueva"
+    # Un re-ligado que NO cruza de miembro es una reparacion del mismo candidato y no puede traer fisiologia: tiene que
+    # decirlo con "none:". Uno que SI cruza de miembro nombra lo que ese sucesor anade, y por eso se exige que lo
+    # declare -- lo que no puede es callarlo ni decir que no anade nada cuando el miembro cambio.
+    crossed = dict(rebind["from_core"])["version_id"] != dict(rebind["to_core"])["version_id"]
+    assert isinstance(rebind["successor_physiology"], str) and len(rebind["successor_physiology"]) > 20
+    if not crossed:
+        assert rebind["successor_physiology"].startswith("none:"), "un re-ligado por reparacion no trae fisiologia nueva"
+    else:
+        assert not rebind["successor_physiology"].startswith("none:"), \
+            "un re-ligado que cambia de miembro del linaje no puede declarar que no hay fisiologia nueva"
     assert A3 == grants.lineage_of(grants.GRANT_V3), "la tercera sigue nombrando PHASE2_AMENDMENT_3"
     assert "GI_BLOOD_RESUSCITATION_LOW_END_RESPONSE" in rebind["monitored_limitation"]
     kept = set(v2["not_granted"]) - {"Amendment 3 physiology"}
     assert kept <= set(v3["not_granted"])
     assert {"norepinephrine", "any vasopressor or other vascular-tone intervention", "the Amendment 3 vasoconstrictor reader", "source control",
             "consciousness authority", "terminal semantics", "resident deployment", "clinical validation"} <= set(v3["not_granted"])
-    assert grants.summary(grants.LIVE_GRANT)["lineage_decision"] == "LINEAGE_REBIND_ONLY" and grants.summary(grants.LIVE_GRANT)["supersedes_grant_id"] == grants.GRANT_ID_V5
+    # PHASE2_AMENDMENT_5 (FD-A5-12): a quien supera sale de la cadena de sucesion.
+    assert grants.summary(grants.LIVE_GRANT)["lineage_decision"] == "LINEAGE_REBIND_ONLY" \
+        and grants.summary(grants.LIVE_GRANT)["supersedes_grant_id"] == gv.chain(grants)[-2]
 
 
 def test_a_rebind_that_claims_more_than_a_rebind_is_refused_by_name():
@@ -207,13 +245,36 @@ def test_a_declared_reconstruction_needs_the_live_core_to_rebuild_the_grants_lin
 def test_the_live_core_offers_every_ancestor_it_rebuilds_and_only_while_the_lineage_holds(monkeypatch):
     """PHASE2_AMENDMENT_4 (FD-A4-03): cada ancestro que la etapa viva sabe reconstruir, del mas cercano al mas lejano.
     Una cadena de un solo paso dejaba sin poder abrirse las concesiones ligadas a miembros mas antiguos."""
-    assert ev.rebuilt_predecessors() == (A3, A2, {"version_id": "PHASE2_CLOSURE", "digest": rs.PHASE2_DIGEST})
+    # PHASE2_AMENDMENT_5 (FD-A5-12, adaptacion declarada): lo esperado se DERIVA del linaje -- TODOS los miembros por
+    # debajo del activo, del mas cercano al mas lejano, cada uno con su digesto certificado -- en vez de nombrar tres.
+    # Es una afirmacion mas fuerte que la terna literal: si la etapa viva dejara de poder reconstruir uno cualquiera,
+    # aqui falla. Y los controles negativos siguen intactos, ahora sobre la etapa que el linaje nombre.
+    import importlib
+    from test_core_stage import NEWEST as live_stage
+    names = [version.version_id for version in rs.CORE_LINEAGE]
+    active = rs.CORE_LINEAGE[-1].version_id
+    ancestors = [{"version_id": version.version_id, "digest": version.digest}
+                 for version in reversed(rs.CORE_LINEAGE[:names.index(active)])]
+    offered = list(ev.rebuilt_predecessors())
+    # Lo ofrecido es un SUBCONJUNTO ordenado de los ancestros, nunca algo que no sea miembro ni un digesto que no sea
+    # el certificado, y la etapa viva tiene que poder nombrar cada uno: la cadena es tan honda como alcancen sus
+    # funciones, nunca mas. El hueco se DECLARA en vez de taparse -- hoy la etapa viva no nombra la recomputacion de
+    # PHASE2_AMENDMENT_1, igual que no la nombraba la cuarta, asi que ese miembro no se ofrece.
+    assert offered == [item for item in ancestors if hasattr(live_stage, ev._recomputation_name(item["version_id"]) or "")]
+    assert all(item in ancestors for item in offered) and offered[-1] == {"version_id": "PHASE2_CLOSURE", "digest": rs.PHASE2_DIGEST}
+    assert len(offered) >= 3 and A3 in offered and A2 in offered, \
+        "los dos ancestros que las concesiones superadas nombran siguen ofreciendose"
+    assert [item["version_id"] for item in ancestors if item not in offered] == ["PHASE2_AMENDMENT_1"], \
+        "el unico ancestro que la etapa viva no sabe recomputar hoy es el primero, y queda declarado"
     monkeypatch.setattr(ev, "core_lineage_verdict", lambda: {"ok": False, "active_core": rs.CORE_LINEAGE[-1].version_id})
     assert ev.rebuilt_predecessors() == ()
     monkeypatch.undo()
-    from clinical_core import amendment_4 as a4      # la etapa viva es quien recalcula a cada ancestro
-    monkeypatch.setattr(a4, "amendment_3_digest_now", lambda: "f" * 64)
-    assert [item["version_id"] for item in ev.rebuilt_predecessors()] == ["PHASE2_AMENDMENT_2", "PHASE2_CLOSURE"]
+    # la etapa VIVA es quien recalcula a cada ancestro: se rompe el recomputo del mas cercano y deja de ofrecerse
+    nearest = offered[0]["version_id"]
+    accessor = ev._recomputation_name(nearest)
+    assert accessor and hasattr(live_stage, accessor), (nearest, accessor)
+    monkeypatch.setattr(live_stage, accessor, lambda: "f" * 64)
+    assert [item["version_id"] for item in ev.rebuilt_predecessors()] == [item["version_id"] for item in offered[1:]]
     monkeypatch.undo()
 
     def broken():

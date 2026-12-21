@@ -306,6 +306,38 @@ _REBUILDS = {
                                   ("PHASE2_CLOSURE", "historical_closure_digest_now")),
 }
 
+#: Como se LLAMA la recomputacion de un miembro, por su propio nombre. Es la unica convencion que el nucleo sigue
+#: desde la primera etapa, y escribirla una vez es lo que evita que cada enmienda cueste una fila mas en la tabla de
+#: arriba -- que es exactamente como se descubrio: con la quinta abierta la tabla no tenia su fila, la cadena de
+#: reconstruccion quedaba vacia y una concesion superada ligada a un miembro mas antiguo dejaba de poder abrirse en
+#: una reconstruccion declarada.
+def _recomputation_name(version_id: str) -> str | None:
+    if version_id == "PHASE2_CLOSURE":
+        return "historical_closure_digest_now"
+    if version_id.startswith("PHASE2_AMENDMENT_"):
+        return f"amendment_{version_id.rsplit('_', 1)[-1]}_digest_now"
+    return None
+
+
+def rebuilds_of(stage_name: str, active_version_id: str) -> tuple:
+    """Los ancestros que la etapa ACTIVA puede nombrar, del mas cercano al mas lejano.
+
+    La tabla de arriba se conserva para las etapas historicas y manda sobre ellas: su contenido es el que las corridas
+    de certificacion anteriores ejercitaron, y no se toca. Para cualquier otra se DERIVA de los miembros del linaje
+    por la convencion de nombre. Derivar no afloja nada: `rebuilt_predecessors` sigue exigiendo que la funcion exista
+    en la etapa viva y que su resultado RECALCULE el digesto certificado del ancestro, asi que un nombre derivado que
+    la etapa no implemente, o que devuelva otra cosa, simplemente no se ofrece.
+    """
+    declared = _REBUILDS.get(stage_name)
+    if declared is not None:
+        return declared
+    names = [version.version_id for version in rs.CORE_LINEAGE]
+    if active_version_id not in names:
+        return ()
+    ancestors = list(reversed(names[:names.index(active_version_id)]))      # del mas cercano al mas lejano
+    return tuple((version_id, _recomputation_name(version_id)) for version_id in ancestors
+                 if _recomputation_name(version_id))
+
 
 def rebuilt_predecessors() -> tuple:
     """P3-387 (FD-TONE-09), ampliado por FD-A4-03: los miembros anteriores del linaje que el nucleo vivo CERTIFICADO
@@ -328,7 +360,7 @@ def rebuilt_predecessors() -> tuple:
         stage = importlib.import_module(entry.reversal)
         by_id = {version.version_id: version for version in rs.CORE_LINEAGE}
         offered = []
-        for version_id, function_name in _REBUILDS.get(entry.reversal, ()):
+        for version_id, function_name in rebuilds_of(entry.reversal, entry.version_id):
             ancestor, recompute = by_id.get(version_id), getattr(stage, function_name, None)
             if ancestor is not None and callable(recompute) and recompute() == ancestor.digest:
                 offered.append({"version_id": ancestor.version_id, "digest": ancestor.digest})
