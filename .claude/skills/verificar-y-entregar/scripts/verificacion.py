@@ -410,6 +410,11 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     cifras = {k: sum(int(f.get(k, 0)) for f in resultados)
               for k in ("pruebas", "fallas", "errores", "omitidas", "omitidas_por_configuracion")}
     motivos_de_configuracion = sorted({m for f in resultados for m in (f.get("motivos_de_configuracion") or [])})
+    # CUIDADO con el nombre: esto NO es «no terminó». Es «pytest salió con un código distinto de 0 y de 5», y el
+    # código 1 significa «hubo fallas». Un archivo que termina perfectamente con una falla cae aquí. El 2026-12-21
+    # eso me llevó a clasificar 35 fallas reales como artefactos del tiempo de espera: los cinco archivos rojos
+    # aparecían en esta lista y lo leí como que los había matado el límite. El campo se conserva —lo leen el
+    # consolidado y el flujo— y el informe lo etiqueta por lo que es.
     sin_terminar = [f["archivo"] for f in resultados if int(f.get("salida", 0)) not in (0, 5)]
     huella_fin = huella(repo)
     informe = {

@@ -187,9 +187,26 @@ jobs:
           malos = [f for f in d.get("por_archivo", []) if f.get("fallas") or f.get("errores")]
           for f in malos:
               print(f"  ROJO  {f['archivo']}: fallas {f.get('fallas')} errores {f.get('errores')}")
-          for nombre in ("archivos_sin_terminar", ):
-              if d.get(nombre):
-                  print(f"  {nombre}: {d[nombre]}")
+          if d.get("archivos_sin_terminar"):
+              # No es «no terminó»: es salida != 0 y != 5, y el 1 significa «hubo fallas».
+              print(f"  SALIDA DISTINTA DE CERO (fallas o interrupcion): {d['archivos_sin_terminar']}")
+          import xml.etree.ElementTree as ET
+          cuantas = 0
+          for x in sorted((ruta.parent / "xml").glob("*.xml")):
+              try:
+                  arbol = ET.parse(x)
+              except Exception:
+                  continue
+              for caso in arbol.iter("testcase"):
+                  for clase in ("failure", "error"):
+                      for fallo in caso.findall(clase):
+                          cuantas += 1
+                          mensaje = (fallo.get("message") or "").strip().splitlines()
+                          print(f"  [{clase}] {x.stem}::{caso.get('name')}")
+                          if mensaje:
+                              print(f"        {mensaje[0][:200]}")
+          if not cuantas:
+              print("  ninguna prueba roja en los XML")
           caidas = (d.get("obreros_caidos") or {}).get("casos") or []
           for caso in caidas:
               print(f"  OBRERO CAIDO  {caso}")
@@ -286,7 +303,28 @@ jobs:
               print(f"  {marca} {f['archivo']}: pruebas {f.get('pruebas')} fallas {f.get('fallas')} "
                     f"errores {f.get('errores')} en {f.get('segundos')} s")
           if d.get("archivos_sin_terminar"):
-              print(f"  NO TERMINARON: {d['archivos_sin_terminar']}")
+              # No es «no terminó»: es salida != 0 y != 5, y el 1 significa «hubo fallas».
+              print(f"  SALIDA DISTINTA DE CERO (fallas o interrupcion): {d['archivos_sin_terminar']}")
+          # Y lo que de verdad hacía falta: QUÉ pruebas fallaron, leído del JUnit XML que el ejecutor deja al lado.
+          import xml.etree.ElementTree as ET
+          xmls = sorted((ruta.parent / "xml").glob("*.xml"))
+          print(f"  --- pruebas rojas, de {len(xmls)} XML ---")
+          cuantas = 0
+          for x in xmls:
+              try:
+                  arbol = ET.parse(x)
+              except Exception as error:
+                  print(f"  (no se pudo leer {x.name}: {error})"); continue
+              for caso in arbol.iter("testcase"):
+                  for clase in ("failure", "error"):
+                      for fallo in caso.findall(clase):
+                          cuantas += 1
+                          mensaje = (fallo.get("message") or "").strip().splitlines()
+                          print(f"  [{clase}] {x.stem}::{caso.get('name')}")
+                          if mensaje:
+                              print(f"        {mensaje[0][:200]}")
+          if not cuantas:
+              print("  ninguna prueba roja en los XML")
           for caso in (d.get("obreros_caidos") or {}).get("casos") or []:
               print(f"  OBRERO CAIDO  {caso}")
           for m in (d.get("omisiones_por_configuracion") or {}).get("motivos") or []:

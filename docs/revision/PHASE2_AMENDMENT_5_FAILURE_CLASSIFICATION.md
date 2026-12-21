@@ -1,5 +1,41 @@
 # Las 35 fallas de la certificación, clasificadas
 
+> ## CORRECCIÓN (2026-12-21, el mismo día): la clase 1 de este documento estaba MAL
+>
+> Lo que sigue decía que los cinco archivos rojos «no habían terminado» y que el tiempo de espera fabricaba el
+> rojo. **Es falso, y el error es mío.** `archivos_sin_terminar` **no** significa «no terminó»: el ejecutor lo
+> define como «pytest salió con un código distinto de 0 y de 5», y **el código 1 significa «hubo fallas»**. Un
+> archivo que termina perfectamente con una falla cae en esa lista. Leí el nombre del campo en vez de su
+> definición.
+>
+> **La corrida focalizada lo zanjó.** Con 20 000 s por archivo, los cinco **terminaron sus pruebas** —65, 80,
+> 72, 65 y 53 pruebas en 2354, 1809, 1446, 1112 y 893 segundos, todos holgadamente dentro del límite— y aun así
+> dieron **21 fallas**. Son **fallas reales**, no artefactos del tiempo de espera:
+>
+> | Archivo | Pruebas | Fallas | Segundos |
+> |---|---|---|---|
+> | `test_clinical_core_tone_domain.py` | 65 | **8** | 2354 |
+> | `test_clinical_core_systemic_stress.py` | 80 | **4** | 1809 |
+> | `test_clinical_core_distributive_tone.py` | 72 | **3** | 1446 |
+> | `test_clinical_core_opioid_migration.py` | 65 | **3** | 1112 |
+> | `test_clinical_core_oxygenation_link.py` | 53 | **3** | 893 |
+>
+> **Lo que sí sigue en pie** de la clase 1: el fragmento 0 corrió cero pruebas y salió fallido, y el límite de
+> 2400 s **sí** era insuficiente —subirlo era necesario—. Lo que no sigue en pie es la conclusión: subirlo **no**
+> explica las 21 fallas.
+>
+> **Y lo que mi propia medición local no demostraba:** las seis pruebas de reconstrucción de `oxygenation_link`
+> y `opioid_migration` pasan (6/6 en 2182 s), pero esos dos archivos tienen **3 fallas cada uno en OTRAS
+> pruebas**. Medir seis pruebas de un archivo de 53 y 65 no dice nada del resto. Ése fue el segundo error.
+>
+> Es exactamente contra lo que advertía el encargo: **no dar por cerrada una clase por haber corregido una causa
+> probable**. Queda como aviso y no se borra.
+>
+> Reparado además lo que lo hizo posible: el campo está documentado donde vive, el informe lo etiqueta como
+> «salida distinta de cero (fallas o interrupción)» y ahora imprime **los nombres de las pruebas rojas** desde el
+> JUnit XML, que es lo que faltaba desde el principio.
+
+
 **2026-12-21.** El usuario pidió distinguir explícitamente **regresión real**, **prueba incompleta por tiempo de
 espera** y **defecto del ejecutor**. Esto es esa clasificación, con la evidencia de cada clase y **sin cerrar
 ninguna clase por haber corregido una causa probable**.
