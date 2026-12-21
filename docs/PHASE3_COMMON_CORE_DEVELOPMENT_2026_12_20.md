@@ -188,6 +188,47 @@ el estado real (`runtime_shadow_evidence.core_lineage_ok()`): corren con o sin e
 solas durante la certificación del sucesor siguiente. Medido tras el cambio: **219 pasan en 181 s**, ninguna falla,
 así que el salto no ocultaba ningún defecto.
 
+## Y1 · W4, resuelto: no es el tono, es la interacción
+
+`test_core_filling_dependent_shunt.py` · `test_phase3_filling_dependent_shunt.py` (8 pruebas). W4 cerró con una
+pregunta —«¿la respuesta vasoconstrictora debe depender del llenado?»— y este ciclo la contesta con tres hipótesis
+medidas sobre el mismo caso, el mismo gradiente de volumen y el mismo curso con vasopresor.
+
+**La respuesta corta: el tono no, el desvío sí.** Un agonista α actúa sobre el receptor del músculo liso vascular;
+su efecto sobre el tono es farmacología, no volumen, y hacerlo función del llenado sería inventar una farmacología
+para tapar un agujero que está en otro sitio. Lo que depende del llenado es el **costo de distribución** de ese tono:
+vasoconstreñir un lecho vacío desvía más flujo del compartimento nutritivo que vasoconstreñir uno lleno. Y el núcleo
+ya tiene dónde ponerlo: el cortocircuito es la segunda entrada de la fracción nutritiva de W4, hoy constante.
+
+**Las tres reglas, medidas** (pérdida del lecho nutritivo que el vasopresor **solo** causa, en las tres posiciones de
+volumen; `gain` 0,35, testigo central):
+
+| regla de cortocircuito | pérdida absoluta (vacío / medio / lleno) | pérdida relativa | ¿reordena? |
+|---|---|---|---|
+| constante (la de W4) | 8,29 · 10,96 · 12,02 | 17,79 · 17,79 · 17,79 | **no** |
+| `base + k · déficit` (suma) | 4,69 · 8,23 · 11,37 | 17,79 · 17,79 · 17,79 | **no** |
+| `base + k · déficit · (T−1)` (**interacción**) | 12,36 · 14,04 · 12,77 | **26,84 · 22,88 · 18,92** | **sí** |
+
+**Por qué fallan las dos primeras, que es lo que más enseña.** La suma baja la entrega regional en las tres
+posiciones, pero lo hace **igual en el curso tratado y en el no tratado**, así que se cancela en la comparación. Y la
+pérdida **relativa** sale idéntica —17,79 en las tres— con las dos reglas: eso no es un defecto de la lectura, es que
+**el efecto del vasopresor sobre la entrega es proporcional y no distingue llenados**. Ninguna forma de leer un
+número puede inventar una diferencia que la física no tiene. La interacción sí la tiene, porque sólo carga al curso
+que vasoconstriñe.
+
+**Y hacen falta las dos piezas.** La interacción leída en **absoluto** todavía no ordena (12,36 · 14,04 · 12,77: el
+punto medio sale el mayor, porque el suelo limita lo que a un lecho casi vacío se le puede quitar). Leída contra lo
+que el lecho **tenía** —0,268 abajo contra 0,642 arriba— sí ordena. La interacción explica el mecanismo; la lectura
+relativa lo hace visible.
+
+**Lo que no toca:** el tono que el vasopresor escribe, la forma de la fracción nutritiva (que es la del núcleo), el
+relleno capilar —valor **ADOPTADO** y acierto del núcleo— y la deuda del núcleo, que sigue integrando la entrega
+global. Con el lecho lleno ninguna regla mueve el caso que W4 ya midió: la base es su testigo central.
+
+**Lo que promoverlo exigiría, sin adornos:** dos parámetros nuevos (la base del cortocircuito y la pendiente por
+déficit), elegir un testigo de los tres, y que algo del núcleo lea la entrega **regional** en vez de la global —que
+es lo que tocaría un valor comprometido—. Nada de eso se hizo aquí y ninguna magnitud está elegida.
+
 ## Decisiones que este ciclo deja abiertas, agrupadas
 
 Ninguna se tomó aquí, y ninguna es técnica: las cuatro son clínicas o metodológicas. Van juntas para que el paquete
@@ -205,6 +246,9 @@ periódico las recoja de una vez y no una a una.
    clínica y **no se tocó**; tampoco se ajustó para parecerse al motor heredado, que no representa esta familia.
 4. **El corte más bajo de la escala común frente a la hipoglucemia leve** (abierta desde W6): con 58 mg/dL la
    trayectoria se lee recuperada y clínicamente no lo es.
+5. **Si el costo de distribución de la vasoconstricción entra en el núcleo** (Y1): la interacción tono × llenado es
+   la única de las tres reglas que reordena el costo del vasopresor, y promoverla exige dos parámetros nuevos, elegir
+   un testigo y que algo del núcleo lea la entrega regional en vez de la global.
 
 ## Lo que ninguno de los seis hace
 
