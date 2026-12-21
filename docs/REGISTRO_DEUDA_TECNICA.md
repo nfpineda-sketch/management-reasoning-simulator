@@ -1580,6 +1580,37 @@ por una ruta, no por el código. Es la clase **«defecto del ejecutor»**, no un
 ruta que mirar, y la omisión sigue impidiendo el verde: no se relajó la garantía, se reparó la resolución.
 **Pruebas que la fijan.** `test_verificacion_executor.py::test_e1`, `::test_e2`, `::test_e3`.
 
+### TD-201 · El PostgreSQL desechable lo decidía el nivel y no los archivos — **CERRADA (2026-12-21)**
+**Qué pasaba.** El ejecutor levantaba su PostgreSQL desechable sólo en `nivel3`: estaba escrito
+`postgres_desechable(todos) if nivel == "nivel3" else (..., {"estado": "NO_APLICA"})`. En cualquier otro nivel el
+informe declaraba `postgres: NO_APLICA` **aunque los archivos pedidos fueran justamente los de PostgreSQL**, y sus
+pruebas se omitían **por configuración** con los binarios instalados y disponibles en la máquina. Medido el
+2026-12-21 sobre los dos archivos reales, con `nivel1`:
+
+| | antes | después |
+|---|---|---|
+| `postgres.estado` | `NO_APLICA` | `LEVANTADO`, puerto 55433, 2 bases |
+| pruebas ejecutadas | 0 | **15** |
+| omisiones por configuración | **15** (`MRS_TEST_POSTGRES_URL is not set`) | 0 |
+
+El `nivel2` tenía el mismo agujero en cuanto las pruebas de lo tocado arrastraran un archivo de PostgreSQL, que es
+exactamente lo que hace: `NIVEL2_FIJO` no los nombra, pero el nivel se amplía con lo tocado y lo afectado. Es la
+clase **«defecto del ejecutor»**, no una regresión ni un tiempo de espera, y es hermana de `TD-197`: las dos
+omitían las mismas pruebas, una por una ruta y otra por una condición de nivel. Por eso cerrar `TD-197` no cerró
+la clase — y es el caso que el encargo nombra: no dar por cerrada una clase de defectos porque se corrigió una
+causa probable.
+
+**Cómo se cerró.** No hace falta ninguna condición de nivel: `postgres_desechable` ya devuelve `NO_HACE_FALTA` sin
+levantar nada cuando ningún archivo menciona la variable, así que la decisión la toman **los archivos**. La
+garantía no se tocó: si los binarios faltan, el estado sigue siendo `SIN_BINARIOS` y la omisión sigue impidiendo
+el verde.
+
+**Pruebas que la fijan.** `test_verificacion_executor.py::test_h1` (los tres niveles consultan al ayudante, con un
+espía que devuelve un estado centinela para que la aserción no pueda pasar por un atajo), `::test_h2` (control
+negativo con el ayudante real: decidir por archivo no levanta un servidor de más) y `::test_h3` (la pertenencia la
+decide el texto del archivo). Comprobado que no son tautologías: reintroducido el defecto a propósito, fallan
+exactamente las cuatro variantes de `nivel1` y `nivel2` y pasan las tres de `nivel3`.
+
 ### TD-192 · El revisor de salida marcaba el nombre de una prueba como una credencial — **CERRADA (2026-12-21)**
 **Qué pasaba.** El paso «Revisar que los resultados no expongan credenciales ni datos personales» falló en cuatro de
 los diez fragmentos de la certificación de `281098f` con tres hallazgos, y los tres eran IDENTIFICADORES de prueba del

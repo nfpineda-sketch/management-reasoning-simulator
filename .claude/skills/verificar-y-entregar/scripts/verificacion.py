@@ -360,10 +360,18 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     progreso = open(salida / "progreso.jsonl", "a", encoding="utf-8")
     candado, resultados = threading.Lock(), list(hechos.values())
     cola = list(pendientes)
-    # Nivel 3 levanta su propio PostgreSQL desechable, con una base por archivo que lo pida: sin él, esas pruebas se
-    # omitirían POR CONFIGURACIÓN y la corrida no sería satisfactoria. Se destruye en `finally`, pase lo que pase.
-    parar_postgres, urls_postgres, estado_postgres = (
-        postgres_desechable(todos) if nivel == "nivel3" else ((lambda: None), {}, {"estado": "NO_APLICA"}))
+    # CUALQUIER nivel levanta su propio PostgreSQL desechable si alguno de los archivos que va a correr lo pide, con
+    # una base por archivo: sin él, esas pruebas se omiten POR CONFIGURACIÓN y la corrida no es satisfactoria. Se
+    # destruye en `finally`, pase lo que pase.
+    #
+    # 2026-12-21 (defecto del ejecutor, TD-201): esto decía `if nivel == "nivel3"`, y en cualquier otro nivel el
+    # estado salía `NO_APLICA` aunque los archivos pedidos fueran justamente los de PostgreSQL. Medido: un nivel 1
+    # sobre `test_store_integrity_on_postgres.py` y `test_phase0_submission_guard_on_postgres.py` informaba
+    # `postgres: NO_APLICA` y **15 omisiones por configuración** con los binarios instalados y disponibles en la
+    # máquina. El nivel 2 tiene el mismo agujero en cuanto las pruebas de lo tocado arrastran un archivo de
+    # PostgreSQL. No hace falta una condición de nivel: `postgres_desechable` ya devuelve `NO_HACE_FALTA` sin
+    # levantar nada cuando ningún archivo lo menciona, así que la decisión la toman los archivos y no el nivel.
+    parar_postgres, urls_postgres, estado_postgres = postgres_desechable(todos)
 
     # Un obrero que muere deja archivos sin ejecutar. El manifiesto lo acaba detectando como pruebas que faltan, pero
     # sin decir POR QUÉ: medido el 2026-12-21, un doble de prueba con una firma vieja mató al obrero y la corrida

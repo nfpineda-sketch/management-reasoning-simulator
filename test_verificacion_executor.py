@@ -375,3 +375,52 @@ def test_e3_un_archivo_que_no_lo_pide_no_levanta_nada(tmp_path):
     parar, urls, estado = V.postgres_desechable([archivo])
     parar()
     assert estado == {"pedido_por": [], "estado": "NO_HACE_FALTA"} and urls == {}
+
+
+# -- H. PostgreSQL lo deciden los archivos, no el nivel (TD-201) ---------------------------------------------------
+# Antes decía `if nivel == "nivel3"`: en cualquier otro nivel el estado salía `NO_APLICA` aunque los archivos
+# pedidos fueran justamente los de PostgreSQL, y sus pruebas se omitían POR CONFIGURACIÓN con los binarios
+# instalados. Medido el 2026-12-21 sobre los dos archivos reales: 15 omisiones antes, 15 pruebas ejecutadas después.
+@pytest.fixture()
+def repo_con_postgres(repo: Path) -> Path:
+    (repo / "test_pide_postgres.py").write_text(
+        "import os\n\n\ndef test_necesita():\n    assert os.environ.get('MRS_TEST_POSTGRES_URL')\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "pg"], cwd=repo, check=True)
+    return repo
+
+
+@pytest.mark.parametrize("nivel", ["nivel1", "nivel2", "nivel3"])
+def test_h1_cualquier_nivel_consulta_a_postgres_cuando_un_archivo_lo_pide(repo_con_postgres, tmp_path, monkeypatch,
+                                                                         nivel):
+    """En los TRES niveles el ejecutor consulta al ayudante en vez de resolver `NO_APLICA` por el nivel.
+
+    El espía devuelve un estado centinela, así que la aserción no puede pasar por un atajo: si el ejecutor
+    cortocircuitara por nivel, el informe traería `NO_APLICA` y no el centinela.
+    """
+    visto = {}
+
+    def espia(archivos):
+        visto["archivos"] = sorted(a.name for a in archivos)
+        return (lambda: None), {}, {"estado": "ESPIADO", "pedido_por": visto["archivos"]}
+
+    monkeypatch.setattr(V, "postgres_desechable", espia)
+    informe = _correr(repo_con_postgres, tmp_path / "s", nivel=nivel)
+    assert informe["postgres"]["estado"] == "ESPIADO", informe["postgres"]
+    assert "test_pide_postgres.py" in visto["archivos"]
+
+
+@pytest.mark.parametrize("nivel", ["nivel1", "nivel2", "nivel3"])
+def test_h2_sin_archivos_que_lo_pidan_no_se_levanta_nada_en_ningun_nivel(repo, tmp_path, nivel):
+    """Control negativo con el ayudante REAL: decidir por archivo no significa levantar un servidor de más."""
+    informe = _correr(repo, tmp_path / "s", nivel=nivel)
+    assert informe["postgres"] == {"pedido_por": [], "estado": "NO_HACE_FALTA"}, informe["postgres"]
+    assert informe["cifras"]["omitidas_por_configuracion"] == 0
+
+
+def test_h3_el_ayudante_real_nombra_a_quien_lo_pide_y_solo_a_quien_lo_pide(repo_con_postgres):
+    """Y la pertenencia la decide el texto del archivo, no una lista escrita a mano."""
+    todos = sorted(repo_con_postgres.glob("test_*.py"))
+    parar, urls, estado = V.postgres_desechable([a for a in todos if a.name != "test_pide_postgres.py"])
+    parar()
+    assert estado == {"pedido_por": [], "estado": "NO_HACE_FALTA"} and urls == {}
