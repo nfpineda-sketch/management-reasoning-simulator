@@ -262,9 +262,12 @@ jobs:
           else
             unset MRS_CORE_CERTIFICATION_PREVIEW
           fi
-          python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel3 \
+          # Los archivos van JUSTO DESPUÉS del subcomando: medido el 2026-12-21, con ellos al final argparse los
+          # rechaza con «unrecognized arguments» y la corrida muere antes de escribir nada. El separador `--`
+          # tampoco sirve. Es una rareza del propio ejecutor, declarada aquí para que nadie reordene esta línea.
+          python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel3 $ARCHIVOS \
             --salida "${RUNNER_TEMP}/focalizada" --particiones 4 --timeout 20000 \
-            --pytest-extra "$extra" $ARCHIVOS
+            --pytest-extra "$extra"
       - name: Qué archivos fallaron
         if: always()
         continue-on-error: true
