@@ -1443,3 +1443,47 @@ defecto, y hacerla durante una certificación habría cambiado el candidato.
 vista previa viva sólo en el entorno de pruebas; que una sub-sesión que hereda la variable **cargue también el plugin**,
 porque si no, un mutante aparece cazado por la compuerta y no por el mutante; y que ninguna adaptación afloje las seis
 condiciones que `_carries_its_evidence` exige de un `CERTIFIED`.
+
+## TD-188 · Las concesiones de GI y el par siguen ligados a la Enmienda 4
+
+**Qué pasa.** `runtime_pressure_grant.py` (`GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V6`), `runtime_ne_grant.py`
+(`GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V4`) y `runtime_authority_pair.py` nombran `PHASE2_AMENDMENT_4` y su
+digesto `a7bdd4ad…`. Con la Enmienda 5 abierta el núcleo vivo es otro, así que la **autoridad viva de desarrollo de
+presión de GI se detiene en el minuto 0 con `CORE_MISMATCH`**. Eso es la compuerta funcionando, no un defecto, y está
+medido en los dos sentidos: las 63 mediciones de `test_phase3_management_trace.py` y `_page.py` se saltan hoy por el
+portón del linaje, y **las mismas pasan sobre el árbol de la Enmienda 4 certificada (`b7f4f98`)**, así que no son una
+regresión de esta enmienda.
+
+**Qué se intentó y se revirtió, con su medición.** La re-ligación completa se construyó: concesión de presión **V7**,
+norepinefrina **V5** y un **tercer** re-ligado del par, cada una como versión nueva (una concesión nunca se edita),
+con sus huellas calculadas (`bf1fb0d9…`, `3ff1fcef…`) y el cuerpo copiado de la anterior salvo el linaje. Medido, deja
+**decenas de fallas y errores** en los archivos de concesión y de autoridad, que fijan la versión viva por literal:
+`test_phase3_grant_supersession.py`, `test_phase3_ne_authority.py` y los del par. Hacerlo a mitad de una certificación
+convierte un candidato verificable en uno que nadie ha medido, así que se revirtió entero.
+
+**Qué la cierra.** La re-ligación pertenece al **ciclo de certificación de la Enmienda 5**: emitir las tres versiones
+nuevas, mover los anclajes de versión viva que los archivos de prueba fijan, y verificar el conjunto. Hasta entonces la
+autoridad viva sigue sobre la Enmienda 4, que es lo correcto: está ligada por concesión a un miembro **certificado**.
+
+**Qué no debe perderse al cerrarla.** Que una concesión emitida no se edita nunca; que el re-ligado es **puro** y no
+amplía nada (misma instantánea, mismos dos casos, sólo presión); que la condición `certified` de la compuerta no se
+toca, así que una corrida de desarrollo ordinaria sigue sin abrir nada mientras el registro diga `CANDIDATE`; y que
+ninguna de las 63 mediciones se relaje para que pase.
+
+## TD-189 · El portón del linaje no puede vivir en `conftest.py`
+
+**Qué pasó.** La primera reparación del portón (TD-187, FD-A5-08) lo puso en `conftest.py` como marca `lineage_gated`
+con su fixture. Funciona, pero rompe una garantía real que el repositorio ya comprueba: `conftest.py` lo carga **toda**
+prueba y el aislamiento de la Fase 3 (R13, H20) sólo admite que lean la capa sombra los dos puntos de cableado y el
+**código de pruebas**; `test_shadow_core_isolation.py` y
+`test_phase2_amendment_3_lineage.py::test_the_certification_preview_is_an_explicit_test_plugin_and_nothing_loads_it`
+lo verifican por nombre de archivo, y el segundo además prohíbe que `conftest.py` nombre la bandera de la vista previa.
+
+**Cómo quedó.** El portón vive en `test_lineage_gate.py` —un archivo que empieza por `test_` a propósito, igual que el
+plugin de la vista previa— como una **fixture autouse** que cada archivo importa en una línea. Veintisiete archivos lo
+usan.
+
+**Qué queda abierto.** Que la fixture se importe «por costumbre» en un archivo que no la necesita, o que se olvide en
+uno nuevo que sí. Hoy no hay guarda que lo compruebe: la que existe (`test_phase2_amendment_3_lineage.py`) comprueba
+que nadie se salte **por la bandera**, no que quien deba saltar por el estado lo haga. Una guarda que mida eso tendría
+que saber qué archivo necesita la autoridad viva, y eso hoy sólo se sabe corriéndolo.
