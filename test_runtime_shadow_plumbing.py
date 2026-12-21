@@ -369,6 +369,66 @@ def test_r11_a_boundary_is_classified_as_a_boundary_not_as_a_fault(monkeypatch):
                                                               for name in ("LOW", "CENTER_REFERENCE", "HIGH")]
 
 
+def _reaches_the_layer(source: str) -> bool:
+    """Whether ``source`` actually REACHES the shadow layer, by import rather than by mention.
+
+    Three ways in, all of them an import: ``import runtime_shadow...``, ``from runtime_shadow... import ...`` and a
+    dynamic import whose module name is a literal (``importlib.import_module("runtime_shadow")``, ``__import__(...)``).
+    A name inside any other string -- a registry entry, a message, a test identifier -- is not a reach. Unparsable
+    source fails CLOSED: it counts as a reach, so a file this cannot read never slips past the guard.
+    """
+    import ast
+
+    def is_the_layer(name) -> bool:
+        head = str(name or "").split(".")[0]
+        return head.startswith("runtime_shadow") or head.startswith("phase3_shadow")
+
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return True
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            if any(is_the_layer(alias.name) for alias in node.names):
+                return True
+        elif isinstance(node, ast.ImportFrom):
+            if is_the_layer(node.module):
+                return True
+        elif isinstance(node, ast.Call):
+            target = node.func
+            name = getattr(target, "attr", None) or getattr(target, "id", None)
+            if name in ("import_module", "__import__", "find_spec", "module_from_spec"):
+                for argument in list(node.args) + [keyword.value for keyword in node.keywords]:
+                    if isinstance(argument, ast.Constant) and is_the_layer(argument.value):
+                        return True
+    return False
+
+
+def test_nc_r13_a_mention_is_not_a_reach_and_an_import_always_is():
+    """El control de la precision de R13, en las dos direcciones: lo que no importa no es lector, y lo que importa
+    lo es por cualquiera de las tres vias. Sin este par, hacer la regla precisa podria dejarla ciega."""
+    # no alcanza: nombrar el modulo en datos, en un mensaje o en un identificador de prueba
+    assert _reaches_the_layer('AFFECTS = {"modules": ["runtime_shadow_evidence"]}\n') is False
+    assert _reaches_the_layer('MSG = "runtime_shadow_evidence refused the lineage"\n') is False
+    assert _reaches_the_layer('IDS = ("test_runtime_shadow_evidence.py::test_u4",)\n') is False
+    assert _reaches_the_layer('# runtime_shadow is the shadow layer\n') is False
+    # alcanza: las tres vias
+    assert _reaches_the_layer("import runtime_shadow\n") is True
+    assert _reaches_the_layer("import runtime_shadow_evidence as ev\n") is True
+    assert _reaches_the_layer("from runtime_shadow import CORE_LINEAGE\n") is True
+    assert _reaches_the_layer("from runtime_shadow.sub import x\n") is True
+    assert _reaches_the_layer('import importlib\nm = importlib.import_module("runtime_shadow_evidence")\n') is True
+    assert _reaches_the_layer('m = __import__("phase3_shadow_thing")\n') is True
+    # y lo que no se puede leer cuenta como alcance: falla cerrado
+    assert _reaches_the_layer("def (:\n") is True
+    # los dos puntos de cableado declarados SI alcanzan, medido sobre el arbol real
+    for name in ("app.py", "pilot_acceptance.py"):
+        assert _reaches_the_layer((ROOT / name).read_text(encoding="utf-8")) is True, name
+    # y el registro de correcciones NO, aunque nombre el modulo
+    registry = (ROOT / "corrections_registry.py").read_text(encoding="utf-8")
+    assert "runtime_shadow_evidence" in registry and _reaches_the_layer(registry) is False
+
+
 def test_r13_nothing_authoritative_reads_the_shadow_result():
     """Only the two wiring points touch it, and neither renders it or feeds it to the record."""
     # The exemption below is the declared layer, and the declaration is pinned HERE as a literal: adding
@@ -388,13 +448,15 @@ def test_r13_nothing_authoritative_reads_the_shadow_result():
                                             "runtime_minute_validation.py", "runtime_pair_site.py", "runtime_pressure_grant.py", "runtime_authority_session.py", "runtime_authority_turn.py", "runtime_faculty_review.py", "runtime_faculty_bundle.py",
                                             "runtime_pressure_snapshot.py", "runtime_tone_support.py", "runtime_tone_snapshot.py", "runtime_ne_grant.py", "runtime_ne_authority.py")   # P3-489/491/492 (declared adaptation): the tone binding, the norepinephrine grant and the norepinephrine authority joined the layer. P3-396 (declared adaptation): the development mapping of the common vasoconstrictor support joined the layer; only test code imports it. P3-378 (declared adaptation): the binding module joined the layer; nothing outside the layer imports it (the readers list below is unchanged)
     #    # P3-271 (declared adaptation): runtime_authority_turn, the authority-controlled turn (copy, judge, apply or discard). P3-251 (declared adaptation): the authority-session lifecycle and stop guard. P3-239 (declared adaptation): the pressure grant
-    readers = []
-    for path in sorted(ROOT.glob("*.py")):
-        if path.name in runtime_shadow.LAYER_SOURCES or path.name.startswith("test_"):
-            continue  # the declared shadow layer itself; everything else must not touch it
-        text = path.read_text(encoding="utf-8")
-        if "runtime_shadow" in text or "phase3_shadow" in text:
-            readers.append(path.name)
+    # 2026-12-21 (declared adaptation, TD-190): this guard asks who READS the layer, and a MENTION is not a read.
+    # `corrections_registry.py` names `runtime_shadow_evidence` in the `affects.modules` of a correction entry and in
+    # three test identifiers -- that is the registry doing its job, and it imports nothing. Measured: the textual rule
+    # flagged it and the registry has no import of the layer at all. So the rule is made PRECISE, not looser: an actual
+    # reach is an `import`, a `from ... import`, or a dynamic import whose module name is written as a literal. A string
+    # that merely names a module is not a reach, and `_reaches_the_layer` below proves BOTH directions in `nc_r13`.
+    readers = [path.name for path in sorted(ROOT.glob("*.py"))
+               if path.name not in runtime_shadow.LAYER_SOURCES and not path.name.startswith("test_")
+               and _reaches_the_layer(path.read_text(encoding="utf-8"))]
     assert readers == ["app.py", "pilot_acceptance.py"], readers
     app = (ROOT / "app.py").read_text(encoding="utf-8")
     # The session is observed and never read back: no render, no trace, no score, no persistence.
