@@ -1643,6 +1643,49 @@ archivo sin pruebas no es ni lo uno ni lo otro) y `::test_i4`, que es la que imp
 una sola corrida, que es el caso que el informe de certificación no sabía contar; cada una comprueba además que el
 campo viejo sigue mezclándolas, que es por lo que hacía falta el nuevo.
 
+### TD-203 · La etapa ocultaba la forma del perfil a todos y el registro sólo a los de dentro — **CERRADA (2026-12-21)**
+**Qué pasaba.** La quinta enmienda oculta sus tres nombres a la vista de un árbol anterior por **dos** caminos
+distintos, y sólo uno llegaba a todos los lectores:
+
+| qué se oculta | cómo | a quién llega |
+|---|---|---|
+| la **forma** del perfil | `patch.setattr(CoreProfile, "__dataclass_fields__", recortado)` — sobre la **clase** | a cualquiera que tenga una referencia a `CoreProfile`, la haya tomado cuando la haya tomado |
+| las **entradas** del registro | reapuntando el atributo `PARAMETERS` en cada módulo del paquete | sólo a quien lo pida **por el módulo** |
+
+Medido el 2026-12-21: `clinical_core.oxygenation_link.chain` **reapunta** `derived.PARAMETERS` a un diccionario
+nuevo, de modo que desde ese eslabón en adelante el registro del módulo y el que tiene en la mano quien hizo
+`from clinical_core.derived import PARAMETERS` al importarse **no son el mismo objeto**. Resultado: la misma vista
+decía dos cosas —el perfil con tres campos menos y el registro con los tres todavía dentro—, y una etapa anterior
+que compara las dos fallaba.
+
+**Dónde se vio.** `test_clinical_core_acid_base.py::test_the_acid_base_physiology_is_off_by_default_and_declared_whole`,
+que compara `set(PARAMETERS) == {f.name for f in fields(CoreProfile)}` con las dos referencias tomadas al
+importarse. **Clasificación**, hecha como el encargo pide y no supuesta: reproducida idéntica en `966d50a`, el
+commit **anterior** a la reparación de `FD-A5-14`, así que la falla es **previa** y aquella reparación fue
+necesaria pero **a medias** — es otra vez el caso de no dar por cerrada una clase por haber corregido una causa
+probable.
+
+**Cómo se cerró.** El recorte se hace **en su sitio** sobre todas las vistas vivas del registro, buscadas por
+nombre de atributo (`PARAMETERS`, `_PARAMETERS`) **y** por contenido, y deduplicadas por identidad. Las dos
+acotaciones hacen falta: buscar sólo por contenido toca diccionarios que no son registros y **rompió 34 guardias
+de linaje** antes de acotarlo; buscar sólo por nombre deja fuera los alias. Medido al final de la cadena, las
+vistas vivas son **cinco** y las que llevan los tres nombres son **tres**: el registro original de 76 entradas que
+`clinical_core.amendment_1._PARAMETERS` conserva —el mismo objeto que importó el archivo de prueba— y dos vistas de
+73.
+
+**Por qué el retorno de las claves va por un testigo y no por `delitem`.** El parcheador de dentro del paquete
+(`_Patcher`) sólo sabe reponer atributos, y **no se le puede añadir** `delitem`: vive en una fuente del cierre que
+debe reconstruirse byte a byte. El retorno se cuelga del único camino que los dos parcheadores comparten —guardan
+el valor anterior de un atributo y lo vuelven a asignar al salir—, con un testigo que nace entero, se marca
+recortado y devuelve las claves cuando lo reponen.
+
+**Lo que costó.** Dos movimientos del digesto de las mismas 150 fuentes y, con ellos, la **versión 9** de la
+concesión de presión y la **7** de la de norepinefrina, re-ligados puros: una concesión nunca se edita.
+
+**Pruebas que la fijan.** Las 163 de etapa, linaje, invariancia y artefactos con la vista previa activa, incluida
+la que estaba roja. Comprobado que no es una tautología: la misma prueba falla en `966d50a` y con cualquiera de
+las dos versiones a medias del recorte.
+
 ### TD-192 · El revisor de salida marcaba el nombre de una prueba como una credencial — **CERRADA (2026-12-21)**
 **Qué pasaba.** El paso «Revisar que los resultados no expongan credenciales ni datos personales» falló en cuatro de
 los diez fragmentos de la certificación de `281098f` con tres hallazgos, y los tres eran IDENTIFICADORES de prueba del

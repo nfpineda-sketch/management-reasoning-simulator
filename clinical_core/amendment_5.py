@@ -274,6 +274,25 @@ def closure_sources_of(sources: dict) -> dict:
     return _through(a4.closure_sources_of, sources)
 
 
+class _KeysBack:
+    """Devuelve a su sitio las claves que esta etapa quita de un registro vivo, por el camino que todo parcheador
+    comparte: reasignar un atributo al valor que tenia antes.
+
+    Nace con ``estado = "entero"``. El parcheador anota ese valor y pone ``"recortado"``; al restaurar reasigna
+    ``"entero"``, y es ahi donde las claves vuelven. No hace falta que el parcheador sepa nada de diccionarios.
+    """
+
+    def __init__(self, mapping, removed):
+        object.__setattr__(self, "mapping", mapping)
+        object.__setattr__(self, "removed", removed)
+        object.__setattr__(self, "estado", "entero")
+
+    def __setattr__(self, name, value):
+        object.__setattr__(self, name, value)
+        if name == "estado" and value == "entero":
+            self.mapping.update(self.removed)
+
+
 def _hide_the_profile_fields(patch) -> None:
     """The three fields this stage adds to ``CoreProfile``, hidden from an earlier tree's view.
 
@@ -298,18 +317,59 @@ def _hide_the_profile_fields(patch) -> None:
     # cualquier etapa anterior la cuenta. La tercera enmienda es la unica otra que agrego campos de perfil y hace las
     # dos cosas (`_without_the_third_names`); esta hace lo mismo con sus tres nombres, sobre cada registro vivo del
     # paquete y sobre cada instantanea cerrada de ese registro.
-    # Se recorta el registro vivo UNA vez y se reapunta por IDENTIDAD cada alias que lo referencia: `PARAMETERS` en
-    # varios modulos del paquete y `_PARAMETERS` en el de la primera enmienda son el MISMO objeto. Buscarlo por el
-    # NOMBRE del atributo deja fuera los alias y entonces el listado dice dos cosas segun por donde se lo pida -- que
-    # es exactamente lo que la guarda `test_every_import_time_copy_of_a_live_listing_is_declared_by_the_stage`
-    # detecta, y lo que el bloque de arriba ya tuvo que resolver para `_PROFILE_FIELDS`.
-    live_registry = _derived.PARAMETERS
-    trimmed = {name: item for name, item in live_registry.items() if name not in NEW_PROFILE_FIELDS}
+    # El registro vivo se recorta EN SU SITIO, no se reapunta. La forma del perfil de arriba se oculta poniendo
+    # `__dataclass_fields__` en la CLASE, asi que la ve cualquiera que tenga una referencia a `CoreProfile`, la haya
+    # tomado cuando la haya tomado. Reapuntar el registro, en cambio, solo lo ve quien lo pida por el modulo: un
+    # archivo que hizo `from clinical_core.derived import PARAMETERS` al importarse se queda con el diccionario de
+    # antes. Entonces la misma vista dice dos cosas -- el perfil con tres campos menos y el registro con los tres
+    # todavia dentro -- y una etapa anterior que compare las dos cosas falla.
+    #
+    # Medido el 2026-12-21, y es por donde se encontro: `test_clinical_core_acid_base.py` compara
+    # `set(PARAMETERS) == {f.name for f in fields(CoreProfile)}` con las dos referencias tomadas al importarse, bajo
+    # la fixture de modulo que encadena esta etapa, y daba los tres nombres de esta enmienda de sobra en el registro.
+    #
+    # Lo que la medicion mostro, y que no se ve leyendo el codigo: `clinical_core.oxygenation_link.chain` REAPUNTA
+    # `derived.PARAMETERS` a un diccionario nuevo, asi que desde ese eslabon en adelante el registro del modulo y el
+    # que tiene en la mano quien lo importo al arrancar YA NO SON EL MISMO OBJETO. Esta etapa corre despues, de modo
+    # que recortar `_derived.PARAMETERS` -- reapuntandolo o borrandole las claves -- toca la copia del final de la
+    # cadena y no la que el archivo de prueba compara. Por eso no basta con el registro vivo.
+    #
+    # Se recortan EN SU SITIO todas las vistas del registro que el paquete tenga en pie, buscadas por NOMBRE DEL
+    # ATRIBUTO mas CONTENIDO y deduplicadas por identidad. Medido al final de la cadena el 2026-12-21, las vistas
+    # vivas son cinco y las que llevan estos tres nombres son tres: el registro original de 76 entradas, que
+    # `clinical_core.amendment_1._PARAMETERS` conserva y que es EL MISMO OBJETO que importo el archivo de prueba, y
+    # dos vistas de 73 en `clinical_core.PARAMETERS` y `clinical_core.shadow.PARAMETERS`. Las otras dos no se tocan
+    # y no hace falta excluirlas a mano: la del final de la cadena ya no los lleva, y la de
+    # `collapse_architecture` es otro registro, de ocho entradas. `MonkeyPatch.delitem` las repone al salir del contexto, igual que repone el atributo de
+    # la clase, que es lo que hace que la forma del perfil si llegue a todos los lectores. Buscar por el NOMBRE del
+    # atributo dejaria fuera los alias (`_PARAMETERS` en el modulo de la primera enmienda es el mismo objeto), y
+    # buscar solo el vivo deja fuera al lector de fuera del paquete: las dos cosas se han medido hoy.
+    #
+    # Una copia de verdad -- alguien que hiciera `dict(PARAMETERS)` y la guardara -- sigue siendo otra cosa, y para
+    # eso esta la guarda `test_every_import_time_copy_of_a_live_listing_is_declared_by_the_stage`.
+    vistas, vistos = [], set()
     for module in [m for m in list(a1.sys.modules.values())
                    if str(getattr(m, "__name__", "")).startswith("clinical_core")]:
-        for attribute, value in list(vars(module).items()):
-            if value is live_registry:
-                patch.setattr(module, attribute, trimmed)
+        for attribute in ("PARAMETERS", "_PARAMETERS"):
+            valor = getattr(module, attribute, None)
+            # El nombre acota QUE es un registro de parametros y el contenido acota CUAL: `collapse_architecture`
+            # tiene su propio `PARAMETERS`, de ocho entradas y de otra cosa, y no lleva ninguno de estos tres.
+            # Buscar sólo por contenido, sin el nombre, toca diccionarios que no son registros y rompe 34 guardias
+            # de linaje: medido el 2026-12-21, antes de acotarlo así.
+            if (isinstance(valor, dict) and id(valor) not in vistos
+                    and any(n in valor for n in NEW_PROFILE_FIELDS)):
+                vistos.add(id(valor))
+                vistas.append(valor)
+    for vista in vistas:
+        quitadas = {name: vista.pop(name) for name in NEW_PROFILE_FIELDS if name in vista}
+        if quitadas:
+            # El parcheador de dentro del paquete (`_Patcher`) sólo sabe reponer ATRIBUTOS: no tiene `delitem`, y
+            # tampoco se le puede añadir, porque vive en una fuente del cierre que debe reconstruirse byte a byte.
+            # Asi que el retorno de las claves se cuelga del unico camino que los dos parcheadores comparten:
+            # guardan el valor anterior de un atributo y lo vuelven a asignar al salir. El testigo nace entero,
+            # se le pone `recortado` por el parcheador -- que anota `entero` como valor anterior -- y la reposicion
+            # vuelve a asignarle `entero`, que es cuando devuelve las claves a su diccionario.
+            patch.setattr(_KeysBack(vista, quitadas), "estado", "recortado")
     for module_name, attribute in a1.CLOSED_SNAPSHOTS:
         closed = __import__(f"clinical_core.{module_name}", fromlist=[attribute])
         held = getattr(closed, attribute)

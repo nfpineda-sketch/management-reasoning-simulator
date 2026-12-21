@@ -1273,7 +1273,7 @@ CORE_LINEAGE = (
     # rule, all three profile fields UNSET by default. Its record is OPEN until the certification is written, so this
     # entry authorizes nothing: the gate reads the record's status, not this tuple.
     CoreVersion("PHASE2_AMENDMENT_5", "PHASE2_AMENDMENT_4",
-                "af804c5ed0557a0a56102af272b9375a725a507c6ef388b20e3da63100465af5",
+                "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
                 "docs/revision/PHASE2_AMENDMENT_5.json", reversal="clinical_core.amendment_5"),
 )
 
