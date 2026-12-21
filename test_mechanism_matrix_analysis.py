@@ -848,6 +848,53 @@ def superadditivity(delivery: float, second: float, rule: str) -> dict:
             "the_event_is_still_decided_by_both": combined != float(delivery)}
 
 
+# -- 6b · Las decisiones que la matriz abre, NOMBRADAS y no tomadas ----------------------------------------------
+
+#: Cada una con sus opciones y lo que cuesta cada opción, medido. Ninguna se decide aquí: las cuatro exigen juicio
+#: clínico o un cambio de alcance, y este arnés mide.
+OPEN_DECISIONS = MappingProxyType({
+    "MECH-D1": dict(OWNER_DECISION),
+    "MECH-D2": {
+        "question": "El módulo de enfermedad del asma no cambia NADA observable en el núcleo común, en sus dos casos "
+                    "certificados. ¿Su mecánica transmite, o la eficiencia mecánica es allí una observación "
+                    "declarada?",
+        "options": ("A declarar el enlace hipoventilación -> oxigenación (son DOS campos, no uno: el cociente "
+                    "respiratorio, que es la compuerta maestra, y la fracción de transmisión, que la escala; los dos "
+                    "están en None en los seis perfiles)",
+                    "B declarar que en el asma la eficiencia mecánica es una observación y no una vía",
+                    "C exponer la PaCO2 en la capa derivada, que hoy no tiene campo para ella"),
+        "measured_cost": ("A son dos magnitudes clínicas y ninguna evidencia del repositorio las identifica; además "
+                          "enciende la misma cadena en el opioide, que ya la recorre entera. B no cuesta nada "
+                          "ejecutable y deja una familia migrada sin ninguna consecuencia. C cambia el contrato de "
+                          "lectura del núcleo y mueve su digesto"),
+        "chosen": None,
+    },
+    "MECH-D3": {
+        "question": "Seis de los diecisiete acoplamientos comunes que el núcleo declara no disparan en ninguna de las "
+                    "diez corridas certificadas. ¿Se conservan declarados sin ejercicio, o se retiran de la "
+                    "superficie declarada?",
+        "options": ("A conservarlos y declararlo", "B retirarlos de la superficie declarada del núcleo"),
+        "measured_cost": ("A no cuesta nada ejecutable y deja seis mecanismos comunes que ninguna familia prueba. B "
+                          "edita `clinical_core/` y mueve su digesto, lo que obliga a re-certificar el linaje y a "
+                          "re-sincronizar las concesiones vivas"),
+        "chosen": None,
+    },
+    "MECH-D4": {
+        "question": "Dos familias ejercen una vía común que NINGUNA de las órdenes que sus adaptadores mapean puede "
+                    "mover. ¿Es un mecanismo de sólo observación, o un hueco de entrega que certificar?",
+        "options": ("A declarar que esas vías son de observación y no de manejo",
+                    "B certificar el mapeo de entrega de broncodilatador / esteroide (asma) y de diurético / nitrato "
+                    "/ VNI (edema)"),
+        "measured_cost": ("A no cuesta nada ejecutable y deja al residente observando un mecanismo sobre el que no "
+                          "puede actuar. B es trabajo de ingeniería sobre fisiología común que en parte ya existe "
+                          "(el edema tiene su `DecongestiveTreatment` certificado y una región de desarrollo con tres "
+                          "testigos, ninguno elegido), pero amplía lo que la sombra de esas familias ejerce y, en el "
+                          "asma, no hay escritor de la obstrucción al que la orden pueda llegar"),
+        "chosen": None,
+    },
+})
+
+
 # -- 7 · Lo medido, para que una prueba lo recalcule -------------------------------------------------------------
 
 MEASURED = {
@@ -922,7 +969,9 @@ def report(minutes: int = HORIZON_MIN) -> str:
     lines.append(f"  veredicto: {gate['verdict']}")
     for family, row in gate["per_family"].items():
         lines.append(f"      {family:20} caminos={row['paths']} límite={row['limit']}")
-    lines.append(f"  decisión {OWNER_DECISION['id']} (NO tomada): {OWNER_DECISION['question']}")
+    lines += ["", "DECISIONES QUE LA MATRIZ ABRE (ninguna tomada aquí)"]
+    for key, item in sorted(OPEN_DECISIONS.items()):
+        lines.append(f"  {key}: {item['question']}")
     return "\n".join(lines)
 
 

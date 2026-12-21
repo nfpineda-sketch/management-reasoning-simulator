@@ -1652,3 +1652,51 @@ caso por caso**, y ninguna línea la toma por su cuenta. Lo que queda escrito es
 Esta entrada tomó `TD-195` y `TD-196`, y las filas `FD-CURR-01` a `FD-CURR-06`, dejando un hueco tras `TD-191`
 porque tres ramas hermanas avanzaban en paralelo sobre los mismos registros. Si el merge encuentra otro uso de
 esos números, hay que renumerar **esta** entrada, no la otra.
+
+
+## TD-198 · El módulo de enfermedad del asma es inerte en el núcleo común
+
+**Qué se midió** (2026-12-21, `test_mechanism_matrix.py::test_d3`, rama `phase-3-mechanism-matrix`). Retirando
+`disease_module:p3-asthma-obstruction` —el único escritor de la familia— de la corrida certificada, con la misma
+llegada y el mismo perfil, la trayectoria **observable** y los **índices internos** quedan idénticos bit a bit, en los
+**dos** casos certificados (`asthma_49m`, `asthma_24f`). Lo único que cambia es la coordenada que escribe,
+`aux.mechanics_efficiency`. Y en la corrida completa de 60 minutos de `asthma_49m`, con todos sus escritores, el
+**único** valor derivado que se mueve es el lactato (2,6 → 1,968), porque el exceso de la llegada se aclara.
+
+**Por qué, medido.** Su cadena es mecánica → `W` → PaCO₂. La PaCO₂ se calcula cada minuto, pero `DerivedReading` no
+tiene campo para ella y su único lector en el núcleo es el enlace hipoventilación → oxigenación, cuya compuerta
+maestra `respiratory_quotient` vale `None` en los **seis** perfiles comprometidos, igual que la fracción de
+transmisión que lo escala. **Son dos campos, no uno**, lo que corrige el coste que `docs/PHASE3_FAMILY_CONSOLIDATION.md`
+§5.4 atribuía a la fracción sola.
+
+**Control.** La misma ablación en el opioide —la otra familia que escribe una sola coordenada auxiliar— **sí** mueve la
+trayectoria observable. No es un defecto de la medida.
+
+**Lo que NO es.** No es un defecto del asma ni de su migración: puede ser correcto que una familia observe sin
+transmitir. Qué hacer es la decisión `MECH-D2` de `docs/PHASE3_MECHANISM_MATRIX.md` §7, y **ninguna línea la toma**.
+
+## TD-199 · Dos familias ejercen una vía común que ninguna orden suya puede mover
+
+**Qué se midió** (2026-12-21, `test_mechanism_matrix.py::test_e4`). Cruzando la columna de ejercicio con la de
+intervención, sobre los contribuidores que los adaptadores **registrados construyen de verdad**:
+
+- el **asma** ejerce `aux.mechanics_efficiency ← respiratory_mechanics` y ninguna de las siete clases de orden que su
+  adaptador nombra la mueve (`bronchodilator`, `continuous_bronchodilator`, `steroid`, `bag_mask`, `niv`,
+  `intubation` son huecos declarados de su propio adaptador);
+- el **edema pulmonar** ejerce `G ← lung_water_gas_exchange` y `L ← lung_water_clearance`, y ninguna de las suyas las
+  mueve (`diuretic`, `nitroglycerin`, `nitroglycerin_bolus`, `niv`, `bag_mask`, `intubation`, igual).
+
+Y la lectura inversa, de la misma medición: **la reperfusión del ACS es la única orden de las seis familias que mueve
+una vía del agua pulmonar**, y la mueve justo en la familia donde esa agua no alcanza nada (`TD-190` y
+`docs/PHASE3_MECHANISM_MATRIX.md` §3.1).
+
+**Lo que NO es.** No es fisiología que falte del todo: el edema tiene su `DecongestiveTreatment` certificado y una
+región de desarrollo con tres testigos, **ninguno elegido**, y el adaptador registrado se construye sin tasa de
+descongestión a propósito. En el asma el hueco es distinto: no hay escritor de la obstrucción al que una orden pueda
+llegar. Qué hacer es la decisión `MECH-D4`, y **no se toma**.
+
+### Numeración de este ciclo
+
+Esta entrada tomó `TD-198` y `TD-199`, y propone las filas `FD-MECH-01` a `FD-MECH-06` para el Decision File. Varias
+ramas hermanas avanzaban en paralelo sobre los mismos registros; si el merge encuentra otro uso de esos números, hay
+que renumerar **esta** entrada, no la otra.

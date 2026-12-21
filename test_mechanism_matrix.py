@@ -260,7 +260,11 @@ def test_d8_the_tau_rule_is_only_applied_to_tau_fields():
 def test_d9_a_field_the_core_refuses_is_recorded_as_refused_and_never_as_no_effect():
     """Falla cerrado: un neutro que el núcleo rechaza no se lee como «la ablación no hizo nada»."""
     sweep = mm.ablation_sweep("acs", "acs_70f_left_main")
-    assert sweep["refused"], "ningún campo rechazado: la escalera de neutros estaría pasando todo"
+    ablatable = [field.name for field in dataclasses.fields(rsf.ADAPTERS["acs"].profile(rsf.COMMITTED))
+                 if mm._is_ablatable(getattr(rsf.ADAPTERS["acs"].profile(rsf.COMMITTED), field.name))]
+    assert len(ablatable) == 52
+    assert len(sweep["fields"]) == 35 and len(sweep["refused"]) == 17
+    assert len(sweep["fields"]) + len(sweep["refused"]) == len(ablatable)
     assert set(sweep["refused"]).isdisjoint(set(sweep["fields"]))
     for name, errors in sweep["refused"].items():
         assert errors, name
@@ -482,3 +486,25 @@ def test_h2_the_whole_measurement_runs_and_reports():
     text = mm.report()
     assert "MECH-D1" in text
     assert mm.NO_EXECUTABLE_DOUBLE_COUNTING in text
+
+
+def test_h3_the_four_decisions_are_named_with_their_cost_and_none_is_taken():
+    """Donde la matriz exige decidir, nombra la decisión. Las cuatro llevan opciones y coste medido, y ninguna dueño."""
+    assert tuple(sorted(mm.OPEN_DECISIONS)) == ("MECH-D1", "MECH-D2", "MECH-D3", "MECH-D4")
+    for key, item in mm.OPEN_DECISIONS.items():
+        assert item["question"], key
+        assert len(item["options"]) >= 2, key
+        assert item["chosen"] is None, key
+        assert item.get("measured_cost") or item.get("why_it_is_not_taken_here"), key
+
+
+def test_e6_the_only_order_that_moves_a_lung_water_pathway_is_the_acs_reperfusion(reach):
+    """Y la mueve en la familia donde esa agua no alcanza nada (§3.1): el residente modifica una vía sin consecuencia."""
+    movers = [(family, kind) for family, entry in reach.items() for kind, row in entry["orders"].items()
+              if any("lung_water" in moved for moved in row["moves"])]
+    assert movers == [("acs", "(reperfusion_at)")]
+    assert contribution_of("L <- lung_water_clearance", "acs") == mm.ACTIVATED_NOT_DEMONSTRATED
+
+
+def contribution_of(pathway: str, family: str) -> str:
+    return mm.contribution()[pathway]["per_family"][family]["verdict"]
