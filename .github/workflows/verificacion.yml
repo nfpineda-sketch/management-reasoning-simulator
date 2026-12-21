@@ -92,8 +92,11 @@ jobs:
 
   # --------------------------------------------------------------------------------------------------------
   plan:
-    name: Nivel 3 · plan de fragmentos
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos == '' }}
+    name: Plan de fragmentos
+    # Sirve a los DOS modos: sólo valida el SHA del candidato y emite la lista de índices de fragmento, que es
+    # igual de válida para la certificación integral y para la focalizada. Quien decide el modo es el `if` de
+    # cada trabajo que lo consume, no éste.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -122,6 +125,8 @@ jobs:
   # --------------------------------------------------------------------------------------------------------
   nivel3:
     name: Nivel 3 · fragmento ${{ matrix.fragmento }} de ${{ needs.plan.outputs.cuantos }}
+    # Antes el modo lo heredaba de `plan`. Desde que `plan` sirve a los dos, cada trabajo declara el suyo.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos == '' }}
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 300
@@ -235,10 +240,17 @@ jobs:
   # prueba que no termina no es una prueba que falle: distinguir las dos cosas exige poder correrlas donde sí
   # terminan. No certifica el candidato: concilia contra el manifiesto de esos archivos y lo dice.
   focalizada:
-    name: Focalizada · los archivos que la entrada nombra
+    name: Focalizada · fragmento ${{ matrix.parte }} de ${{ needs.plan.outputs.cuantos }}
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos != '' }}
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    strategy:
+      # Sin fail-fast: un fragmento rojo no debe impedir que los demás midan lo suyo. Es la misma razón que en
+      # la integral, y aquí importa más: el modo focalizado existe precisamente para medir archivos que fallan.
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.plan.outputs.matriz) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -255,22 +267,42 @@ jobs:
           cache: pip
       - name: Instalar dependencias
         run: python -m pip install -r requirements-dev.txt
-      - name: Validar la lista de archivos
+      - name: Validar la lista de archivos y quedarse con los de este fragmento
+        id: reparto
         env:
           ARCHIVOS: ${{ inputs.archivos }}
+          PARTE: ${{ matrix.parte }}
+          CUANTOS: ${{ needs.plan.outputs.cuantos }}
         run: |
           set -euo pipefail
+          # La validación es de la lista ENTERA en todos los fragmentos: un archivo mal escrito debe hacer
+          # fallar la corrida completa, no sólo al fragmento al que le tocó.
           for f in $ARCHIVOS; do
             case "$f" in
               test_*.py) test -f "$f" || { echo "no existe: $f"; exit 1; } ;;
               *) echo "sólo archivos de prueba de la raíz (test_*.py): $f"; exit 1 ;;
             esac
           done
-          echo "archivos validados: $ARCHIVOS"
+          # Reparto round-robin, no por bloques: los archivos caros del núcleo llegan ordenados por nombre y en
+          # bloques caerían todos en el mismo fragmento. Cada archivo cae en exactamente uno.
+          mios=""
+          i=0
+          for f in $ARCHIVOS; do
+            if [ "$((i % CUANTOS))" -eq "$PARTE" ]; then mios="$mios $f"; fi
+            i=$((i + 1))
+          done
+          mios="${mios# }"
+          echo "mios=$mios" >> "$GITHUB_OUTPUT"
+          if [ -z "$mios" ]; then
+            echo "Este fragmento no tiene archivos: se pidieron más fragmentos que archivos. No es un error."
+          else
+            echo "fragmento $PARTE de $CUANTOS, archivos: $mios"
+          fi
       - name: Correr los archivos
+        if: ${{ steps.reparto.outputs.mios != '' }}
         env:
           MRS_CORE_CERTIFICATION_PREVIEW: ${{ inputs.vista_previa }}
-          ARCHIVOS: ${{ inputs.archivos }}
+          ARCHIVOS: ${{ steps.reparto.outputs.mios }}
         run: |
           extra=""
           if [ -n "${MRS_CORE_CERTIFICATION_PREVIEW}" ]; then
@@ -337,7 +369,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: focalizada-${{ inputs.candidato }}-${{ github.run_id }}
+          name: focalizada-${{ inputs.candidato }}-parte-${{ matrix.parte }}-${{ github.run_id }}
           path: ${{ runner.temp }}/focalizada
           retention-days: 90
           if-no-files-found: warn
