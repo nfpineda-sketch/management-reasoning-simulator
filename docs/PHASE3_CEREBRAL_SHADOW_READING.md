@@ -1,8 +1,8 @@
 # Enmienda 5 · los mecanismos cerebrales, corriendo sobre la sombra publicada de las seis familias migradas
 
 **Estado: candidato de desarrollo medido. Ninguna magnitud elegida, ninguna regla adoptada, ningún corte del núcleo
-movido.** `development_cerebral.py` · `test_phase3_cerebral_shadow.py` (20 pruebas, 20 en verde con la vista previa de
-certificación, 20 omitidas sin ella). No se editó `clinical_core/`, ni el lector, ni los baselines, ni
+movido.** `development_cerebral.py` · `test_phase3_cerebral_shadow.py` (23 pruebas, 23 en verde con la vista previa de
+certificación, 23 omitidas sin ella). No se editó `clinical_core/`, ni el lector, ni los baselines, ni
 `validation/`, ni ningún registro sellado de `docs/revision/`. El digesto del núcleo **no se movió** y por eso no hubo
 que re-sincronizar los cinco sitios ni las concesiones vivas V8 y V6. `COMMON_CORE_RUNTIME_AUTHORITY` sigue en
 `False`. Sin validación clínica y sin despliegue a residentes.
@@ -92,6 +92,24 @@ publicada **sólo la difusiva es distinta de cero**, y es exactamente la que com
 extracción del núcleo. O sea: **hoy, lo único que separa a la sombra publicada de una lectura cerebral idénticamente
 nula es precisamente la coordenada cuyo dueño está sin decidir.** La decisión 6 no es académica.
 
+### 3.1.1 Y lo que costaría componerla, medido sobre la sombra publicada
+
+La decisión 2 de FD-A5-04 —si la lectura difusiva entra, y con qué regla— se midió antes sobre el minuto 60 de las
+parametrizaciones del banco de auditoría. Sobre **estas** corridas, con la variante de extremo capilar y la
+integración del propio núcleo:
+
+| regla | resultado sobre las diez corridas |
+|---|---|
+| `WORST_OF_BOTH` | **dos** llegadas saturan en 1,0 y llegarían a la **categoría 3** dentro del horizonte de aceptación: `acs_70f_left_main` y `pulmonary_embolism_61m`, las dos de índice de entrega 0,34, **que llegan alerta**. Las dos hemorragias apenas pasan de 0,084; el edema 0,032; `pulmonary_embolism_33f` 0,115 |
+| `BOTH_REQUIRED` | 0,000000 en las diez |
+| `CONVECTIVE_ONLY` | 0,000000 en las diez |
+
+Es la misma forma del resultado que el barrido de familias ya había obtenido sobre el perfil ácido-base, apareciendo
+ahora en la corrida publicada y con la misma causa aguas arriba. **Adoptar `WORST_OF_BOTH` sobre lo que hay hoy no es
+una decisión de composición**: depende de que el índice de entrega signifique **una** cosa, que es la decisión de
+arriba y sigue abierta. Ninguna regla ni variante se elige aquí: `CHOSEN_COMPOSITION_RULE` y
+`CHOSEN_DIFFUSIVE_VARIANT` siguen en `None`.
+
 ### 3.2 El horizonte es un parámetro de la medición, no un umbral
 
 Callarlo sería presentar «no se mueve» como una propiedad del mecanismo. La **misma** corrida publicada, no tratada y
@@ -107,8 +125,7 @@ avanzada más lejos:
 
 **Tres familias enteras —asma, opioide y edema pulmonar— no mueven la coordenada en ningún horizonte**, y en cuatro de
 esas cinco llegadas la entrega relativa se queda en **1 exacto** durante las 240 minutos: la saturación con la que
-llegan no se mueve durante el curso. (La medición de las 120 está en las pruebas; la de las 240 se corrió como sonda
-y se informa como sonda.)
+llegan no se mueve durante el curso. Las tres mediciones están en las pruebas.
 
 ### 3.3 Dos pacientes distintos, una sola coordenada
 
@@ -213,9 +230,12 @@ Ninguna se toma aquí.
    registrado, así que la corrida publicada no escribe F y cualquier lectura de la consciencia tiene que traer su
    propio testigo. Declararlo en la sombra haría comparables las corridas entre sí; no declararlo mantiene la
    consciencia común fuera de la corrida publicada, que es la situación que la Enmienda 2 dejó.
-5. **La severidad de llegada (D0).** Ocho de los diez arribos publicados no declaran ninguna (§3.4). Mientras no se
+5. **Si la lectura difusiva entra en la composición, y con qué regla** (la decisión 2 de FD-A5-04). Medido en
+   §3.1.1: `WORST_OF_BOTH` llevaría dos llegadas que están alerta a la categoría 3 dentro del horizonte de
+   aceptación, y las otras dos reglas dejan la lectura en cero. La decisión no es separable de la anterior.
+6. **La severidad de llegada (D0).** Ocho de los diez arribos publicados no declaran ninguna (§3.4). Mientras no se
    declare, la coordenada vale 1 al llegar por construcción y ningún mecanismo puede ver un déficit previo.
-6. **El horizonte con el que se juzga una familia.** No es una magnitud clínica, pero el resultado depende de él
+7. **El horizonte con el que se juzga una familia.** No es una magnitud clínica, pero el resultado depende de él
    (§3.2) y conviene que quien lea la evidencia sepa cuál se usó.
 
 ## 7. Lo que esto NO hace

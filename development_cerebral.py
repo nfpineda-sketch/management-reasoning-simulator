@@ -243,6 +243,33 @@ def core_delivery_series(states: Sequence[Any], anchors: Any, profile: Any, *,
     return rows
 
 
+def integrate(states: Sequence[Any], anchors: Any, profile: Any, signal: Callable[[Any, Any, Any], float], *,
+              witness: str = READING_WITNESS) -> dict:
+    """Integra CUALQUIER señal en [0, 1] con la memoria del núcleo y devuelve su pico y la peor categoría.
+
+    Existe para que una pregunta del tipo «¿qué pasaría si esta coordenada se compusiera así?» se conteste con la
+    MISMA integración y la MISMA escala que el núcleo usa, y no con una aritmética inventada para la ocasión. No
+    elige ninguna composición: la composición es la función que el llamador entrega.
+    """
+    sc, en, _, _ = _core()
+    amendment = _witness(witness)
+    memory = en.EncephalopathyProfile(burden_rise_tau=amendment.burden_rise_tau,
+                                      burden_clear_tau=amendment.burden_clear_tau)
+    carried, peak, worst, rows = 0.0, 0.0, 0, []
+    for index, state in enumerate(states):
+        value = float(signal(state, anchors, profile))
+        if not 0.0 <= value <= 1.0:
+            raise NotPartOfThisReading(f"an integrated signal is a share in [0, 1], not {value!r}")
+        carried = float(en.burden_after(carried, value, 1.0, memory))
+        peak = max(peak, carried)
+        floor = float(sc.primary_neurologic(state, anchors))
+        level = int(sc.category_index(max(floor, carried)))
+        worst = max(worst, level)
+        rows.append({"minute": int(index), "signal": round(value, 10), "burden_after": round(carried, 10),
+                     "level": level})
+    return {"witness": witness, "minutes": rows, "peak_burden": round(peak, 10), "worst_level": worst}
+
+
 # -- el alcance del lector de sustrato en las familias migradas ---------------------------------------------------
 
 def substrate_reach(states: Sequence[Any], anchors: Any, profile: Any) -> dict:

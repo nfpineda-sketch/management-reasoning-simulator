@@ -38,6 +38,9 @@ ACCEPTANCE_MINUTES = 30
 #: El curso no tratado, extendido. Mismo adaptador, mismas anclas, mismo perfil y ninguna acción espejada: es la misma
 #: corrida publicada avanzada más lejos, no un escenario nuevo.
 EXTENDED_MINUTES = 120
+#: El mismo curso no tratado, aún más lejos. Está aquí sólo para que «no se mueve» quede medido como propiedad del
+#: horizonte y no se lea como propiedad del mecanismo: tres familias no lo mueven en NINGUNO de los tres.
+DEEP_MINUTES = 240
 
 #: Las diez llegadas comprometidas de los seis adaptadores registrados, resueltas del registro y no escritas a mano.
 COMMITTED_CASES = tuple((adapter.family, case) for _, adapter in sorted(fam.ADAPTERS.items())
@@ -74,6 +77,11 @@ def runs():
 @pytest.fixture(scope="module")
 def extended():
     return _runs(EXTENDED_MINUTES)
+
+
+@pytest.fixture(scope="module")
+def deep():
+    return _runs(DEEP_MINUTES)
 
 
 def _availability(state, anchors, profile) -> float:
@@ -286,6 +294,27 @@ def test_c4_el_horizonte_es_un_parametro_de_la_medicion_y_no_un_umbral(extended)
     assert moved["gi_bleed_57m"] > 0.3 and moved["pulmonary_embolism_33f"] < 0.1, moved
 
 
+def test_c4b_tres_familias_no_mueven_la_coordenada_en_NINGUNO_de_los_tres_horizontes(deep):
+    """A 240 minutos del mismo curso no tratado, seis de diez llegadas mueven la carga y cuatro la saturan en 1,0.
+
+    Las que no la mueven son las mismas que a 30 y a 120: asma, opioide y edema pulmonar. No es que tarden más: su
+    coordenada relativa al arribo no cae, porque la hipoxemia con la que llegan es la del arribo y el enlace
+    hipoventilación -> oxigenación está apagado por omisión. Decirlo con el número evita presentar «no se mueve» como
+    una propiedad del mecanismo cuando es una propiedad del horizonte y de la familia.
+    """
+    moved = {}
+    for case, (_runner, trajectory, anchors, profile) in deep.items():
+        rows = dc.series(trajectory.states, anchors, profile)
+        assert len(rows) == DEEP_MINUTES + 1, case
+        moved[case] = round(max(row["burden_after"] for row in rows), 6)
+    quiet = sorted(case for case, value in moved.items() if value == 0.0)
+    assert quiet == ["asthma_24f", "asthma_49m", "opioid_35m", "opioid_67f", "pulmonary_edema_58m"], moved
+    assert sorted(case for case, value in moved.items() if value >= 0.99) == [
+        "gi_bleed_57m", "gi_bleed_72f", "pulmonary_embolism_33f", "pulmonary_embolism_61m"], moved
+    assert moved["gi_bleed_57m"] == moved["gi_bleed_72f"] == 1.0, moved
+    assert 0.7 < moved["acs_70f_left_main"] < 0.99, moved                 # la única que queda a media subida
+
+
 def test_c5_los_dos_casos_de_GI_dan_la_MISMA_serie_aunque_lleguen_con_distinta_hemoglobina(runs):
     """La normalización al arribo cancela la anemia de llegada: dos pacientes distintos, una sola coordenada.
 
@@ -326,6 +355,65 @@ def test_c6_la_sombra_publicada_no_declara_deficit_de_llegada_en_ocho_de_las_die
     # el producto que el núcleo identifica, por caso
     products = {case: round(row[0] * row[1], 6) for case, row in measured.items()}
     assert sorted(set(products.values())) == [0.85, 1.0, 2.5], products
+
+
+def test_c7_lo_que_costaria_componer_la_difusiva_en_la_sombra_publicada(runs):
+    """La decisión 2 de FD-A5-04 —si la lectura difusiva entra, y con qué regla— medida sobre la sombra PUBLICADA.
+
+    Es población nueva: la medición anterior de esta línea corrió sobre el minuto 60 de las parametrizaciones del
+    banco de auditoría, no sobre estas corridas. El resultado se informa sin suavizarlo: con `WORST_OF_BOTH` y la
+    variante de extremo capilar, DOS de las diez llegadas —las dos de índice de entrega 0,34— saturan en 1,0 y
+    llegarían a la categoría 3 dentro del horizonte de aceptación, en pacientes que llegan alerta; las dos
+    hemorragias apenas pasan de 0,08. `BOTH_REQUIRED` y `CONVECTIVE_ONLY` dejan a las diez en su piso.
+
+    No se elige ninguna regla ni ninguna variante. Lo que el número dice es que adoptar `WORST_OF_BOTH` sobre lo que
+    hay hoy no es una decisión de composición: depende de que el índice de entrega signifique **una** cosa, que es la
+    decisión aguas arriba y sigue abierta.
+    """
+    measured = {}
+    for case, (_runner, trajectory, anchors, profile) in runs.items():
+        row = {}
+        for rule in cerebral.CEREBRAL_COMPOSITION_RULES:
+            def composed(state, a, p, _rule=rule):
+                return float(cerebral.cerebral_burden(state, a, p, rule=_rule,
+                                                      variant=cerebral.END_CAPILLARY_PO2)["cerebral_burden"])
+            said = dc.integrate(trajectory.states, anchors, profile, composed)
+            row[rule] = (round(said["peak_burden"], 4), said["worst_level"])
+        measured[case] = row
+    saturated = sorted(case for case, row in measured.items()
+                       if row[cerebral.WORST_OF_BOTH][0] >= 1.0)
+    assert saturated == ["acs_70f_left_main", "pulmonary_embolism_61m"], measured
+    for case in saturated:
+        assert measured[case][cerebral.WORST_OF_BOTH][1] == 3, (case, measured[case])
+        assert float(runs[case][2].arrival_delivery_ratio) == pytest.approx(0.34), case
+        assert int(runs[case][2].consciousness_level) == 0, case          # llegan alerta
+    # las dos hemorragias, con el mismo testigo y la misma variante, apenas se mueven
+    for case in ("gi_bleed_57m", "gi_bleed_72f"):
+        assert 0.08 < measured[case][cerebral.WORST_OF_BOTH][0] < 0.09, measured[case]
+        assert measured[case][cerebral.WORST_OF_BOTH][1] == 0, measured[case]
+    # y las otras dos reglas no mueven la carga en ninguna de las diez: lo que cambia el resultado es qué se lee
+    for case, row in measured.items():
+        assert row[cerebral.BOTH_REQUIRED][0] == row[cerebral.CONVECTIVE_ONLY][0] == 0.0, (case, row)
+    assert cerebral.CHOSEN_COMPOSITION_RULE is None and cerebral.CHOSEN_DIFFUSIVE_VARIANT is None
+
+
+def test_c8_la_integracion_usa_la_memoria_del_nucleo_y_rechaza_lo_que_no_es_una_cuota(runs):
+    """El control negativo de la primitiva con la que se contesta C7: integra con el núcleo y falla cerrado.
+
+    Una señal constante tiene que converger hacia ella misma con la constante de subida del propio testigo, y una
+    señal fuera de [0, 1] no se integra: si la primitiva aceptara cualquier número, las respuestas de C7 no
+    significarían nada.
+    """
+    _runner, trajectory, anchors, profile = runs["gi_bleed_57m"]
+    flat = dc.integrate(trajectory.states, anchors, profile, lambda *_a: 0.5)
+    rows = flat["minutes"]
+    assert rows[0]["burden_after"] > 0.0 and rows[-1]["burden_after"] < 0.5, rows[-1]
+    assert all(b["burden_after"] >= a["burden_after"] for a, b in zip(rows, rows[1:]))
+    assert flat["peak_burden"] == rows[-1]["burden_after"]
+    assert dc.integrate(trajectory.states, anchors, profile, lambda *_a: 0.0)["peak_burden"] == 0.0
+    for bad in (-0.1, 1.5):
+        with pytest.raises(dc.NotPartOfThisReading):
+            dc.integrate(trajectory.states, anchors, profile, lambda *_a, _v=bad: _v)
 
 
 # -- D. la decisión que la Enmienda 5 obliga, y qué pueden separar estas corridas ------------------------------------
