@@ -73,11 +73,47 @@ def analysis_for(payload, *, truncate=False):
     }
 
 
+def synthetic_payload():
+    """A reproducible stand-in for the saved demonstration encounter, built from the analysis module's own sample.
+
+    Why it exists: these tests check the REPORT CONTRACT -- structure, truncation, page breaks, provenance -- and
+    that contract does not depend on a particular encounter. Pinning them to `local-data/...`, which is a real saved
+    encounter and is never committed, meant they were skipped in every checkout and in every level-3 run. The
+    fixture is synthetic, carries no real data, and is built the same way every time, so the contract is actually
+    exercised. A checkout that does have the saved encounter still uses it, so nothing that was covered is lost.
+    """
+    import test_management_trace_analysis as analysis
+    payload = deepcopy(analysis.sample_payload())
+    base = deepcopy(payload["trace"][0])
+    answers = deepcopy(next(iter((payload.get("reflections") or {}).values()), {}))
+    trace, reflections, prompts = [], {}, []
+    for index in range(1, 7):
+        row = deepcopy(base)
+        row["learner_input"] = f"Synthetic management decision {index}: reassess and act."
+        row["reasoning"] = {key: f"{value} (synthetic decision {index})"
+                            for key, value in (base.get("reasoning") or {}).items()}
+        row["decision_time_min"] = (index - 1) * 5
+        row["response_time_min"] = (index - 1) * 5 + 5
+        trace.append(row)
+        reflections[f"decision-{index}"] = deepcopy(answers)
+        prompts.append({"review_id": f"decision-{index}", "kind": "decision", "decision": index})
+    # El identificador del caso vive en el estado de cada evento, como en un encuentro real: las correcciones
+    # docentes se guardan por caso y dos pruebas del contrato lo leen de ahí.
+    for row in trace:
+        for lado in ("state_before", "state_after"):
+            if isinstance(row.get(lado), dict):
+                row[lado] = {**row[lado], "case_id": "synthetic_report_contract_case"}
+    payload["trace"] = trace
+    payload["reflections"] = reflections
+    payload["reflection_prompts"] = prompts
+    return payload
+
+
 def saved_payload():
     path = Path("local-data/demo_2026-09-22/management_trace_payload.json")
-    if not path.exists():
-        pytest.skip("the saved demonstration encounter is not present in this checkout")
-    return json.loads(path.read_text())
+    if path.exists():
+        return json.loads(path.read_text())
+    return synthetic_payload()
 
 
 def short_payload():
