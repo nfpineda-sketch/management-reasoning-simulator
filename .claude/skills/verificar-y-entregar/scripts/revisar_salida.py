@@ -57,8 +57,12 @@ def _dentro_de_un_identificador_de_prueba(texto: str, inicio: int, fin: int) -> 
     palabra con `::` y un segmento que empieza por `test_`. Así un secreto suelto en la misma línea que un
     identificador sigue siendo un hallazgo: la exención es de la palabra, no de la línea.
     """
-    izquierda = max((texto.rfind(c, 0, inicio) for c in ' \t\n"\',[]{}'), default=-1)
-    derecha = min((d for d in (texto.find(c, fin) for c in ' \t\n"\',[]{}') if d != -1), default=len(texto))
+    # Los corchetes del parámetro son PARTE del identificador (`archivo.py::test_x[caso]`), no un separador: medido el
+    # 2026-12-21, incluirlos partía `[token=private]` en una palabra sin `::` y la exención no alcanzaba al caso que la
+    # motivó. Se delimita sólo por espacio, comilla, coma y llave.
+    separadores = ' \t\n"\',{}'
+    izquierda = max((texto.rfind(c, 0, inicio) for c in separadores), default=-1)
+    derecha = min((d for d in (texto.find(c, fin) for c in separadores) if d != -1), default=len(texto))
     palabra = texto[izquierda + 1:derecha]
     return "::" in palabra and any(parte.startswith("test_") for parte in palabra.replace("::", "/").split("/"))
 

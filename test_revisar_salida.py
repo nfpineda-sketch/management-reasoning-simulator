@@ -25,10 +25,10 @@ def _revisar(tmp_path, nombre, texto):
 
 # -- lo que NO es un hallazgo ---------------------------------------------------------------------------------
 @pytest.mark.parametrize("identificador", [
-    "test_tools_pilot_preflight.py::test_with_secrets_the_local_environment_cannot_hide_the_token=private",
-    "test_account_store.py::test_a_password@example.org_is_not_a_person",
-    "test_faculty_portal.py::test_secret@faculty.example_is_reserved",
-])
+    "test_tools_pilot_preflight.py::test_with_secrets_cannot_hide_the_setting[token=private]",
+    "test_account_store.py::test_a_password_is_not_a_person[password@example.org]",
+    "test_faculty_portal.py::test_a_reserved_domain[secret@faculty.example]",
+], ids=["token_en_corchetes", "correo_de_ejemplo", "dominio_reservado"])
 def test_un_identificador_de_prueba_con_forma_de_secreto_no_es_un_hallazgo(tmp_path, identificador):
     """Los tres que hicieron fallar el paso el 2026-12-21, con su forma real: nombres de prueba, no valores."""
     assert _revisar(tmp_path, "manifiesto_completo.json", f'["{identificador}"]\n') == []
@@ -50,6 +50,10 @@ def test_un_archivo_binario_no_se_mira(tmp_path):
 
 
 # -- lo que SÍ es un hallazgo ---------------------------------------------------------------------------------
+# Los `ids` son EXPLÍCITOS a propósito: pytest pone el valor del parámetro en el identificador de la prueba, y el
+# manifiesto de la certificación recoge identificadores. Sin ids, estas siete cargas con forma de credencial entrarían
+# en el manifiesto y el propio revisor las marcaría -- que es lo correcto, y por eso el nombre no las reproduce. Medido
+# el 2026-12-21: sin ids, la certificación informó 34 hallazgos que eran los nombres de estas pruebas.
 @pytest.mark.parametrize("texto,esperado", [
     ('{"password": "supersecreto123"}', "asignación de secreto con valor"),
     ("MRS_OPENAI_KEY=abcdef123456", "variable del proyecto con valor"),
@@ -58,7 +62,7 @@ def test_un_archivo_binario_no_se_mira(tmp_path):
     ("AKIA" + "A" * 16, "clave de AWS"),
     ("sk-" + "a" * 24, "clave de OpenAI"),
     ('{"correo": "medico.real@hospital.cl"}', "dirección de correo"),
-])
+], ids=["asignacion", "variable_del_proyecto", "pem", "github", "aws", "openai", "correo_real"])
 def test_una_credencial_o_un_correo_real_si_es_un_hallazgo(tmp_path, texto, esperado):
     hallazgos = _revisar(tmp_path, "informe.json", texto + "\n")
     assert [h[1] for h in hallazgos] == [esperado], hallazgos
@@ -66,7 +70,8 @@ def test_una_credencial_o_un_correo_real_si_es_un_hallazgo(tmp_path, texto, espe
 
 # -- el control de la exención: alcance acotado ----------------------------------------------------------------
 @pytest.mark.parametrize("credencial", ["-----BEGIN RSA PRIVATE KEY-----", "ghp_" + "b" * 20,
-                                        "AKIA" + "B" * 16, "sk-" + "b" * 24, "MRS_X=valor123"])
+                                        "AKIA" + "B" * 16, "sk-" + "b" * 24, "MRS_X=valor123"],
+                         ids=["pem", "github", "aws", "openai", "variable_del_proyecto"])
 def test_una_credencial_inequivoca_no_la_exime_un_identificador_de_prueba(tmp_path, credencial):
     """La exención es de los dos heurísticos. Una forma inequívoca de credencial real sigue siendo un hallazgo
     aunque esté dentro de un identificador, porque ahí ya no hay ambigüedad sobre qué es.

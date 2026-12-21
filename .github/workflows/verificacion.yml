@@ -154,6 +154,37 @@ jobs:
             --salida "${RUNNER_TEMP}/nivel3" \
             --fragmento "${{ matrix.fragmento }}/${{ needs.plan.outputs.cuantos }}" \
             --particiones 4 --timeout 2400 --pytest-extra "$extra"
+      # Sin esto, un fragmento en rojo dice CUÁNTAS pruebas fallaron y no CUÁLES: el desglose por archivo vive
+      # en el artefacto, y descargarlo exige un host que no toda sesión alcanza. Medido el 2026-12-21: aislar
+      # tres causas distintas costó leer registros y reproducir en local. Corre siempre y nunca falla el paso.
+      - name: Qué archivos fallaron en este fragmento
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          ruta = pathlib.Path(os.environ["RUNNER_TEMP"]) / "nivel3" / "informe.json"
+          if not ruta.exists():
+              print("sin informe: el fragmento no alcanzó a escribirlo"); raise SystemExit
+          d = json.loads(ruta.read_text(encoding="utf-8"))
+          c = d.get("cifras", {})
+          print(f"pruebas {c.get('pruebas')} | fallas {c.get('fallas')} | errores {c.get('errores')} | "
+                f"omitidas {c.get('omitidas')} (por configuracion {c.get('omitidas_por_configuracion')})")
+          malos = [f for f in d.get("por_archivo", []) if f.get("fallas") or f.get("errores")]
+          for f in malos:
+              print(f"  ROJO  {f['archivo']}: fallas {f.get('fallas')} errores {f.get('errores')}")
+          for nombre in ("archivos_sin_terminar", ):
+              if d.get(nombre):
+                  print(f"  {nombre}: {d[nombre]}")
+          caidas = (d.get("obreros_caidos") or {}).get("casos") or []
+          for caso in caidas:
+              print(f"  OBRERO CAIDO  {caso}")
+          motivos = (d.get("omisiones_por_configuracion") or {}).get("motivos") or []
+          for m in motivos:
+              print(f"  OMITIDA POR CONFIGURACION  {m}")
+          if not malos and not caidas and not motivos:
+              print("ningun archivo rojo en este fragmento")
+          PY
       - name: Revisar que los resultados no expongan credenciales ni datos personales
         if: always()
         run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel3"
