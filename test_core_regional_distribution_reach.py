@@ -288,6 +288,73 @@ REGIONAL_DERIVED_NAMES = ("nutritive_fraction", "nutritive", "regional_delivery"
 PERIPHERAL_FIELD_NAMES = ("peripheral_perfusion", "regional_delivery", "nutritive_fraction")
 
 
+def y1_under_both_references(case_id: str = "gi_bleed_57m", *, gain: float = 0.35,
+                              witness: str = "CENTER_REFERENCE", base: float = y1.BASE_SHUNT) -> dict:
+    """El resultado de Y1 —el experimento de GI con vasopresor— leído con las DOS referencias euvolémicas.
+
+    Hace falta para no confundir dos cosas distintas: que el **alcance** sobre las familias migradas dependa de la
+    referencia (depende: la embolia entra o no entra) no implica que el resultado de Y1 dependa de ella. Aquí se mide,
+    sobre el mismo caso, el mismo gradiente y los mismos dos cursos que Y1 usó, variando **sólo** dónde está lleno.
+
+    A diferencia del resto de este estudio, esto corre los cursos de GI, que pasan por la capa de soporte de tono de
+    la Fase 3: exige el linaje activo certificado, y por eso su prueba lleva la compuerta del linaje.
+    """
+    from clinical_core import derived as dv
+    positions = ("lower", "midpoint", "upper")
+    out = {}
+    for reference in EUVOLEMIC_REFERENCES:
+        relative, absolute, arrival = {}, {}, {}
+        for position in positions:
+            courses = {}
+            for course in ("untreated", "vasopressor"):
+                trajectory, anchors, profile = y1._course_rows(case_id, position, course)
+                full = (y1.FULL_ENOUGH if reference == CORE_ARRIVAL
+                        else dv.preload_position(trajectory.states[0], anchors, profile))
+                arrival[position] = round(float(dv.preload_position(trajectory.states[0], anchors, profile)), 4)
+                values = []
+                for row in trajectory.derived():
+                    state = trajectory.states[int(row.minute)]
+                    deficit = max(0.0, (float(full) - float(dv.preload_position(state, anchors, profile))) / float(full))
+                    shunt = min(0.95, float(base) + y1.DEFICIT_WITNESSES[witness] * deficit
+                                * max(0.0, float(state.T) - 1.0))
+                    values.append(float(row.delivery_rel) * w4.fraction(float(state.T), gain=gain, shunt=shunt))
+                courses[course] = values
+            before, after = courses["untreated"], courses["vasopressor"]
+            relative[position] = round(sum(max(0.0, (b - a) / b) for b, a in zip(before, after) if b > 0.0), 2)
+            absolute[position] = round(sum(max(0.0, b - a) for b, a in zip(before, after)), 2)
+        out[reference] = {"arrival_preload": arrival, "relative_loss": relative, "absolute_loss": absolute,
+                          "the_relative_reading_reorders":
+                              relative["lower"] > relative["midpoint"] > relative["upper"]}
+    return {"case_id": case_id, "gain": gain, "witness": witness, "base": base, "by_reference": out,
+            "the_order_holds_under_both": all(item["the_relative_reading_reorders"] for item in out.values()),
+            "says": ("Y1's result is robust to the euvolemic reference -- the order holds under both, compressed under "
+                     "the relative one -- while the REACH over the migrated families is not"),
+            "chosen": CHOSEN, "clinically_approved": CLINICALLY_APPROVED}
+
+
+def the_floor_is_never_reached(*, rule: str = y1.INTERACTION, reference: str = CORE_ARRIVAL, gain: float = 0.35,
+                               witness: str = "CENTER_REFERENCE", base: float = y1.BASE_SHUNT) -> dict:
+    """El suelo de la fracción (0,20), medido: en las familias migradas no se alcanza nunca, ni se acerca.
+
+    Y1 explicó el desorden de la lectura absoluta por el suelo —«el suelo limita lo que a un lecho casi vacío se le
+    puede quitar»—, y eso es cierto de la privación acumulada, que está acotada por abajo por la entrega. El SUELO DE
+    LA FRACCIÓN es otra cosa y conviene no confundirlos: mide la fracción mínima en los nueve cursos y dice a qué
+    distancia quedó. Si nunca se acerca, es una guarda declarada que ninguna medición de este ciclo ejercita, y
+    elegirla sigue sin apoyo empírico.
+    """
+    minima = {}
+    for name in course_names():
+        rows = series(name, rule=rule, reference=reference, gain=gain, witness=witness, base=base)
+        minima[name] = round(min(w4.fraction(tone, gain=gain, shunt=shunt)
+                                 for tone, shunt in zip(rows["tone"], rows["shunt"])), 4)
+    lowest = min(minima.values())
+    return {"floor": w4.NUTRITIVE_FLOOR, "minimum_fraction_by_course": minima, "lowest": lowest,
+            "the_floor_is_reached": lowest <= w4.NUTRITIVE_FLOOR,
+            "distance_to_the_floor": round(lowest - w4.NUTRITIVE_FLOOR, 4),
+            "says": ("the fraction's floor is a declared guard that no migrated course exercises: it is not the "
+                     "reason the absolute reading fails to order, which is the deprivation's own bound")}
+
+
 def _maldistribution_debt() -> dict:
     """Lo que el núcleo DICE de la maldistribución, leído de su propia compuerta de cierre y no de un informe.
 

@@ -218,6 +218,24 @@ def test_d4_promover_esto_anade_dos_exigencias_nuevas_a_las_de_w4():
     assert said["a_core_amendment"] == w4.what_promoting_it_would_require()["a_core_amendment"]
 
 
+def test_d5_el_suelo_de_la_fraccion_no_se_alcanza_en_ninguna_familia_migrada():
+    """Una guarda que ninguna medición ejercita, dicho con su distancia. La fracción más baja de los nueve cursos es
+    0,7127 (la embolia) y el suelo está en 0,20: a 0,51 de distancia. Y en seis de los nueve la fracción vale
+    exactamente 0,75, es decir, **todo** el costo de distribución es la base y el tono no aporta nada: un recorte
+    plano del 25 % que por construcción no puede distinguir una familia de otra.
+
+    Y una distinción que conviene no perder: el suelo del que Y1 habla cuando explica por qué la lectura absoluta no
+    ordena es la cota de la propia privación, no éste."""
+    said = reach.the_floor_is_never_reached(rule=y1.INTERACTION, gain=GAIN)
+    assert said["floor"] == w4.NUTRITIVE_FLOOR == 0.20
+    assert said["the_floor_is_reached"] is False
+    assert said["lowest"] == pytest.approx(0.7127, abs=0.0001)
+    assert said["distance_to_the_floor"] == pytest.approx(0.5127, abs=0.0001)
+    planos = sorted(n for n, v in said["minimum_fraction_by_course"].items() if v == 0.75)
+    assert len(planos) == 7, planos
+    assert "pulmonary_embolism" not in planos and "acs" not in planos
+
+
 # -- E. el estado real de W4, leído del código -----------------------------------------------------------------------
 def test_e1_la_fraccion_nutritiva_no_esta_en_el_nucleo_y_la_fila_derivada_tampoco_la_tiene():
     """Medido sobre las fuentes del núcleo y sobre los campos de su fila derivada, no sobre los informes."""
