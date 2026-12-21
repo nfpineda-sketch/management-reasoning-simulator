@@ -1269,6 +1269,12 @@ CORE_LINEAGE = (
     CoreVersion("PHASE2_AMENDMENT_4", "PHASE2_AMENDMENT_3",
                 "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0",
                 "docs/revision/PHASE2_AMENDMENT_4.json", reversal="clinical_core.amendment_4"),
+    # PHASE2_AMENDMENT_5 (2026-12-21, faculty mandate FD-A5-01): the cerebral substrate reader and the reversible-load
+    # rule, all three profile fields UNSET by default. Its record is OPEN until the certification is written, so this
+    # entry authorizes nothing: the gate reads the record's status, not this tuple.
+    CoreVersion("PHASE2_AMENDMENT_5", "PHASE2_AMENDMENT_4",
+                "0dbf3e6ea5775e58162c5e2bca4ac9f7cb3e6a2a3693fb5ff1dd7a4deafb0aa5",
+                "docs/revision/PHASE2_AMENDMENT_5.json", reversal="clinical_core.amendment_5"),
 )
 
 

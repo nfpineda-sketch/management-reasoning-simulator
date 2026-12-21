@@ -21,6 +21,7 @@ import reader_succession as succession
 
 import runtime_shadow as rs
 import runtime_shadow_evidence as ev
+from test_core_stage import NEWEST as newest
 from clinical_core import amendment_1 as a1
 from clinical_core import amendment_2 as a2
 from clinical_core import amendment_3 as a3
@@ -37,7 +38,8 @@ def _second_amendment_tree():
     """PHASE2_AMENDMENT_3: this file tests what the SECOND amendment left, so it reads the tree as that amendment left it
     (the third stage's insertions reversed, its reader, memory, change and writer hidden). The live tree has its own tests."""
     with pytest.MonkeyPatch.context() as patch:
-        a4.amendment_2_tree(patch)   # PHASE2_AMENDMENT_4: la cadena es una mas larga, y el sucesor vivo es quien la compone
+        # PHASE2_AMENDMENT_5: el arbol se le pide a la etapa MAS NUEVA, resuelta desde el linaje (ver TD-185).
+        newest.amendment_2_tree(patch)
         succession.install(patch)
         yield
 

@@ -38,7 +38,39 @@ pytestmark = pytest.mark.real_core_lineage
 ROOT = Path(__file__).resolve().parent
 RECORD = ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_4.json"
 CLOSURE, FIRST, SECOND, THIRD = rs.CORE_LINEAGE[0], rs.CORE_LINEAGE[1], rs.CORE_LINEAGE[2], rs.CORE_LINEAGE[3]
-AMENDMENT = rs.CORE_LINEAGE[-1]
+# PHASE2_AMENDMENT_5 (adaptación declarada, 2026-12-21): esta enmienda deja de ser el último miembro del linaje al
+# abrirse la quinta, así que se nombra por su POSICIÓN y no por «el último». Lo que el archivo protege no cambia: lo
+# que la CUARTA enmienda dejó, leído sobre SU árbol por la fixture de abajo, igual que el archivo de la tercera lo
+# hace desde que ésta se abrió.
+AMENDMENT = rs.CORE_LINEAGE[4]
+# PHASE2_AMENDMENT_5 (adaptación declarada, 2026-12-21): las pruebas del MECANISMO de la compuerta —qué rechaza, qué
+# dice el motivo, qué hace con un registro de forma equivocada— hablan del núcleo VIVO, que desde la apertura de la
+# quinta ya no es esta enmienda. Se nombra por el linaje y no por una constante, así que la enmienda siguiente no
+# vuelve a romperlas. Lo que protegen no cambia: el mecanismo, no la etapa.
+LIVE = rs.CORE_LINEAGE[-1]
+EARLIER_THAN_LIVE = rs.CORE_LINEAGE[:-1]
+
+
+def _live_record() -> dict:
+    """El registro del núcleo VIVO, que es de quien hablan las pruebas del mecanismo de la compuerta."""
+    return json.loads((ROOT / LIVE.record).read_text(encoding="utf-8"))
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _fourth_amendment_tree():
+    """PHASE2_AMENDMENT_5: este archivo prueba lo que la CUARTA enmienda dejó, así que lee el árbol tal como ella lo
+    dejó —las inserciones de la quinta etapa revertidas y sus campos de perfil y sus archivos ocultos—. El árbol vivo
+    tiene sus propias pruebas, en el archivo de la quinta."""
+    from clinical_core import amendment_5 as a5
+    with pytest.MonkeyPatch.context() as patch:
+        a5.amendment_4_tree(patch)
+        # MEDIDO y descartado: recortar aquí el linaje a sus cuatro miembros parecía «el árbol como lo dejó la
+        # cuarta», y rompe más de lo que arregla — el núcleo VIVO deja de ser miembro y el motivo del rechazo pasa a
+        # decir NOT_IN_THE_LINEAGE, que es otra cosa. El linaje vive fuera del núcleo y no entra en la reversión: lo
+        # que se recorta es el ÁRBOL DE FUENTES, y las pruebas del mecanismo de la compuerta nombran el núcleo vivo.
+        ev.core_lineage_cache_clear()
+        yield
+        ev.core_lineage_cache_clear()
 EARLIER = (CLOSURE, FIRST, SECOND, THIRD)
 
 
@@ -82,10 +114,10 @@ def _certified(monkeypatch):
 
 
 def test_the_real_gate_follows_the_recorded_status_and_nothing_else():
-    status = _record()["certification"]["status"]
+    status = _live_record()["certification"]["status"]
     assert status in (rs.CANDIDATE, rs.CERTIFIED)
     verdict = ev.core_lineage_verdict()
-    assert verdict["active_core"] == "PHASE2_AMENDMENT_4" and verdict["status"] == status
+    assert verdict["active_core"] == LIVE.version_id and verdict["status"] == status
     assert verdict["historical_closure_verifies"] and verdict["active_core_in_lineage"]
     assert verdict["active_core_recomputes"]
     if status == rs.CANDIDATE:
@@ -98,21 +130,21 @@ def test_the_real_gate_follows_the_recorded_status_and_nothing_else():
 def test_an_artifact_names_the_core_that_produced_it_beside_the_closure_it_roots_at():
     versions = rs.versions()
     assert versions["phase2_closure_head"] == rs.PHASE2_CLOSURE_HEAD and versions["phase2_digest"] == rs.PHASE2_DIGEST
-    assert versions["core_version"] == "PHASE2_AMENDMENT_4"
-    assert versions["core_digest"] == ev.phase2_digest_now() == AMENDMENT.digest != rs.PHASE2_DIGEST
+    assert versions["core_version"] == LIVE.version_id
+    assert versions["core_digest"] == ev.phase2_digest_now() == LIVE.digest != rs.PHASE2_DIGEST
 
 
 def test_nc1b_writing_a_digest_into_the_lineage_does_not_authorize_it(monkeypatch):
     """Una entrada nueva con el digesto vivo, sin registro que la certifique: miembro, y rechazada."""
-    rogue = rs.CoreVersion("ROGUE_VERSION", "PHASE2_CLOSURE", AMENDMENT.digest,
-                           "docs/revision/NO_SUCH_RECORD.json", reversal="clinical_core.amendment_4")
-    monkeypatch.setattr(rs, "CORE_LINEAGE", (*EARLIER, rogue))
+    rogue = rs.CoreVersion("ROGUE_VERSION", "PHASE2_CLOSURE", LIVE.digest,
+                           "docs/revision/NO_SUCH_RECORD.json", reversal=LIVE.reversal)
+    monkeypatch.setattr(rs, "CORE_LINEAGE", (*EARLIER_THAN_LIVE, rogue))
     verdict = ev.core_lineage_verdict()
     assert verdict["active_core_in_lineage"] is True and verdict["status"] == "NO_RECORD"
     assert verdict["ok"] is False and verdict["failed"] == ["active_core_certified"]
     # y tampoco si apunta al registro de OTRA version: el registro no esta ligado a esta entrada
-    borrowed = dataclasses.replace(rogue, record=AMENDMENT.record)
-    monkeypatch.setattr(rs, "CORE_LINEAGE", (*EARLIER, borrowed))
+    borrowed = dataclasses.replace(rogue, record=LIVE.record)
+    monkeypatch.setattr(rs, "CORE_LINEAGE", (*EARLIER_THAN_LIVE, borrowed))
     assert ev.core_lineage_verdict()["status"] == "RECORD_NOT_BOUND_TO_THE_LINEAGE"
     assert ev.core_lineage_ok() is False
 
@@ -120,7 +152,8 @@ def test_nc1b_writing_a_digest_into_the_lineage_does_not_authorize_it(monkeypatc
 def test_nc4_the_successor_must_recompute_by_its_own_definition_too(monkeypatch):
     _certified(monkeypatch)
     assert ev.core_lineage_ok() is True
-    monkeypatch.setattr(a4, "amended_core_digest_now", lambda: "cd" * 32)
+    from clinical_core import amendment_5 as _live_stage
+    monkeypatch.setattr(_live_stage, "amended_core_digest_now", lambda: "cd" * 32)
     ev.core_lineage_cache_clear()        # los archivos no cambiaron: la definicion si, y la cache es por archivos
     verdict = ev.core_lineage_verdict()
     assert verdict["ok"] is False and verdict["failed"] == ["active_core_recomputes"]
@@ -133,15 +166,15 @@ def test_nc4_the_successor_must_recompute_by_its_own_definition_too(monkeypatch)
 def test_nc2d_a_record_of_the_wrong_shape_is_a_refusal_and_never_a_raise(tmp_path, monkeypatch, shape):
     """JSON valido de otra forma: antes lanzaba dentro de la compuerta (revision adversarial). Ahora rechaza."""
     if isinstance(shape, dict):
-        record = _record()
+        record = _live_record()
         record.update(shape)
     else:
         record = shape
     path = tmp_path / "shape.json"
     path.write_text(json.dumps(record), encoding="utf-8")
-    entry = dataclasses.replace(AMENDMENT, record=str(path))
+    entry = dataclasses.replace(LIVE, record=str(path))
     assert ev.successor_status(entry) in ("NO_RECORD", "RECORD_NOT_BOUND_TO_THE_LINEAGE", "NO_STATUS")
-    monkeypatch.setattr(rs, "CORE_LINEAGE", (*EARLIER, entry))
+    monkeypatch.setattr(rs, "CORE_LINEAGE", (*EARLIER_THAN_LIVE, entry))
     verdict = ev.core_lineage_verdict()
     assert verdict["ok"] is False and verdict["failed"] == ["active_core_certified"]
     assert ev.core_lineage_ok() is False
@@ -151,7 +184,7 @@ def test_the_refusal_says_what_failed_and_not_that_the_closure_moved(monkeypatch
     """Con el sucesor sin certificar el cierre SI recalcula: el motivo no puede decir lo contrario."""
     monkeypatch.setattr(ev, "successor_status", lambda entry: rs.CANDIDATE)
     reason = ev.core_lineage_reason()
-    assert "PHASE2_AMENDMENT_4" in reason and "CANDIDATE" in reason and "active_core_certified" in reason
+    assert LIVE.version_id in reason and "CANDIDATE" in reason and "active_core_certified" in reason
     assert "does not recompute" not in reason
     monkeypatch.setattr(ev, "successor_status", lambda entry: rs.CERTIFIED)
     assert ev.core_lineage_reason() == ""
@@ -169,7 +202,8 @@ def test_no_runtime_module_enters_the_closure_view():
     la fraccion al copiarse (limite declarado). Por eso nada fuera de las pruebas la abre: la compuerta usa
     ``historical_closure_verifies``, que no instala ninguna vista."""
     for path in sorted(ROOT.glob("*.py")) + sorted((ROOT / "clinical_core").rglob("*.py")):
-        if path.name.startswith("test_") or path.name in ("amendment_1.py", "amendment_2.py", "amendment_3.py", "amendment_4.py", "conftest.py"):
+        if path.name.startswith("test_") or path.name in ("amendment_1.py", "amendment_2.py", "amendment_3.py", "amendment_4.py",
+                              "amendment_5.py", "conftest.py"):
             continue
         text = path.read_text(encoding="utf-8")
         assert "closure_view" not in text and "amendment_1 as" not in text and "import amendment_1" not in text, path.name

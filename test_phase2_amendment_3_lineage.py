@@ -26,6 +26,7 @@ import reader_succession as succession
 
 import runtime_shadow as rs
 import runtime_shadow_evidence as ev
+from test_core_stage import NEWEST as newest
 from clinical_core import amendment_1 as a1
 from clinical_core import amendment_2 as a2
 from clinical_core import amendment_3 as a3
@@ -42,6 +43,10 @@ def _third_amendment_tree():
     """PHASE2_AMENDMENT_4: this file tests what the THIRD amendment left, so it reads the tree as that amendment left it
     (the fourth stage's insertions reversed and its anchor and files hidden). The live tree has its own tests."""
     with pytest.MonkeyPatch.context() as patch:
+        # MEDIDO el 2026-12-21 y declarado: pedirle el árbol a la etapa MÁS NUEVA (`newest.amendment_3_tree`) parecía
+        # lo correcto —una etapa sólo deshace lo suyo— y empeora este archivo de 2 fallas a 19, porque la vista
+        # compuesta oculta también las fuentes de la cuarta, que este archivo sí espera ver. Se mantiene la vista de
+        # la cuarta y las dos pruebas que leen el texto vivo se adaptan por su cuenta.
         a4.amendment_3_tree(patch)
         yield
 

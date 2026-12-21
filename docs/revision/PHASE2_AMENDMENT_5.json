@@ -1,0 +1,81 @@
+{
+ "amended": {
+  "added_sources": [
+   "clinical_core/amendment_5.py",
+   "clinical_core/cerebral_substrate.py"
+  ],
+  "changed_sources": [
+   "clinical_core/decision_pack.py",
+   "clinical_core/derived.py"
+  ],
+  "clinical_core_modules": 150,
+  "core_digest": "0dbf3e6ea5775e58162c5e2bca4ac9f7cb3e6a2a3693fb5ff1dd7a4deafb0aa5"
+ },
+ "amendment": "PHASE2_AMENDMENT_5",
+ "authorized": "2026-12-21 (faculty mandate FD-A5-01: the Amendment-4 results are accepted and the opening of Amendment 5 is formally authorized, with multifactor consciousness as its first mechanism and MAXIMUM as the initial candidate rule, FD-A5-02)",
+ "branch": "phase-2-amendment-5-common-mechanisms",
+ "certification": {
+  "candidate_core_digest": "0dbf3e6ea5775e58162c5e2bca4ac9f7cb3e6a2a3693fb5ff1dd7a4deafb0aa5",
+  "note": "OPEN until the certification is written. The lineage gate refuses a CANDIDATE, which is the declared state of this amendment and not a defect: tests that need the gate green skip themselves while this says CANDIDATE, by reading the real lineage state and not an environment variable.",
+  "status": "CANDIDATE",
+  "what_certifying_will_require": [
+   "a level-3 run over an immutable candidate with 0 failures and 0 errors and the manifest closed",
+   "the active regression scripts passing",
+   "the historical closure and amendments 1 to 4 recomputing from the live tree through this stage",
+   "no omission by configuration: PostgreSQL raised by the runner and every required test executed"
+  ]
+ },
+ "declared_limits": [
+  "nothing executable reads the substrate reader: the Phase-3 development layer does, in the shadow, and EXECUTABLE_ADDITIONS is empty on purpose",
+  "no mapping, gain or rule is calibrated or approved; MAXIMUM is a candidate for comparison and the other two stay available for the comparative analysis",
+  "the stage adds the lever and the rule; where the delivery-failure ramp should begin is a separate clinical decision, open as FD-A5-04"
+ ],
+ "historical_closure": {
+  "amendment_1_recomputes": true,
+  "amendment_2_recomputes": true,
+  "amendment_3_recomputes": true,
+  "amendment_4_recomputes": true,
+  "clinical_core_modules": 141,
+  "head": "d2cca46626ed5d45a792ec9456d46fb75fe87731",
+  "note": "IMMUTABLE. Not rewritten. Verified from the live files by reversing this stage's declared insertions, then the fourth amendment's, then the third's, the second's and the first's.",
+  "phase2_digest": "22b90a6f7f38929cc5c18aa2000579155b4d9109198e35e29ad3991e81d6ce6a",
+  "verifies_through_this_stage": true
+ },
+ "invariance": {
+  "executable_additions": [],
+  "read_by_the_integration_step": false,
+  "statement": "with the three fields unset there is no substrate reader and no combination rule, so the reversible coordinate is fed by the delivery pathway alone, exactly as before this stage",
+  "unset_by_default": true
+ },
+ "not_claimed": [
+  "no clinical validation, no production authority and no deployment to residents",
+  "no relation between a value of SpO2, glucose or any other number and a clinical category",
+  "COMMON_CORE_RUNTIME_AUTHORITY stays False and the resident pilot stays postponed",
+  "the live development authority of GI pressure keeps standing on PHASE2_AMENDMENT_4 until this record says CERTIFIED"
+ ],
+ "parent": "PHASE2_AMENDMENT_4",
+ "predecessor_amendment": {
+  "amendment": "PHASE2_AMENDMENT_4",
+  "clinical_core_modules": 148,
+  "core_digest": "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0",
+  "note": "the fourth amendment is preserved whole: its record is not rewritten, its digest recomputes from the live tree by reversing this stage's declared insertions, and the closure and every stage between keep reconstructing underneath it",
+  "reconstructed_from_the_live_files": true,
+  "record": "docs/revision/PHASE2_AMENDMENT_4.json"
+ },
+ "what_it_adds": {
+  "default": null,
+  "initial_candidate_rule": "MAXIMUM",
+  "physics": "glucose to a reversible systemic burden, with the shape the hypoxaemic drive mapping already has (linear between its points, held outside them), and the rule that combines two burdens on the SAME reversible coordinate",
+  "profile_fields": [
+   "cerebral_glucose_mapping",
+   "cerebral_glucose_gain",
+   "reversible_load_rule"
+  ],
+  "rules": [
+   "MAXIMUM",
+   "BOUNDED_SUM",
+   "OXYGEN_PRIORITY"
+  ],
+  "why_a_rule": "taking the worst insult, adding both bounded at 1, or giving the delivery priority are three different clinical claims and are two observable categories apart on the same patient, so a profile names one or none"
+ }
+}

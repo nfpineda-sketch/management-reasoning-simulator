@@ -235,6 +235,14 @@ class CoreProfile:
     # bounded by 1 + k. A third independent factor beside the compensation and the distributive one: never a volume,
     # never a pump term, never a pressure gain of its own. The core stays T's only writer. No value is chosen here.
     vasoconstrictor_support_to_tone_gain: float | None = None
+    # PHASE2_AMENDMENT_5: the CEREBRAL SUBSTRATE reader and the rule that combines two burdens on the SAME reversible
+    # coordinate, all three UNSET (None) by default. Unset there is no substrate reader and no rule, so the reversible
+    # coordinate is fed by the delivery pathway alone and every committed behaviour of every family is unchanged. The
+    # mapping has the shape the hypoxaemic one already has (linear between its points, held outside them) and the
+    # physics lives in ``cerebral_substrate.py``; nothing here relates a number to a clinical category.
+    cerebral_glucose_mapping: tuple[tuple[float, float], ...] | None = None
+    cerebral_glucose_gain: float | None = None
+    reversible_load_rule: str | None = None
     pressure_levels: tuple[tuple[float, int], ...] = ((80.0, 1), (65.0, 2))
     oxygen_levels: tuple[tuple[float, int], ...] = ((87.0, 1), (80.0, 2))
     # P2E-3: the collapse rule is off (None) unless a profile declares it. No clinical threshold,
@@ -643,6 +651,22 @@ PARAMETERS: Mapping[str, tuple[str, str]] = {
                                                           "a DEVELOPMENT behavioural region (LOW / CENTER_REFERENCE "
                                                           "/ HIGH witnesses), never a clinical dose-response; not "
                                                           "approved"),
+    "cerebral_glucose_mapping": (PROVISIONAL, "UNSET (PHASE2_AMENDMENT_5): glucose (mg/dL) to a reversible systemic "
+                                              "burden, as points read downwards and held outside them, the same shape "
+                                              "the hypoxaemic drive mapping has for saturation; None by default (no "
+                                              "substrate reader at all). No point is chosen and none is approved: it "
+                                              "is the lever, not a calibration, and it never maps a number to a "
+                                              "clinical category"),
+    "cerebral_glucose_gain": (PROVISIONAL, "UNSET (PHASE2_AMENDMENT_5): the weight on that mapping's signal; None by "
+                                           "default. A mapping without a gain, or a gain without a mapping, is a "
+                                           "declaration half made and reads as no reader"),
+    "reversible_load_rule": (PROVISIONAL, "UNSET (PHASE2_AMENDMENT_5): how two burdens on the SAME reversible "
+                                          "coordinate combine -- MAXIMUM, BOUNDED_SUM or OXYGEN_PRIORITY -- when a "
+                                          "patient has both a delivery deficit and a substrate deficit. None by "
+                                          "default, which is the delivery pathway alone, exactly as before this "
+                                          "stage. The three are measurably different (two observable categories apart "
+                                          "on the same patient), so the rule is declared by a faculty decision and "
+                                          "never assumed; MAXIMUM is the initial candidate and none is approved"),
     "systemic_stress_to_sympathetic_gain": (PROVISIONAL, "UNSET (P2V-1): sympathetic drive per unit of the common "
                                                          "systemic stress (non-respiratory adrenergic activation), "
                                                          "added to the HR target upstream of the common saturation and "
