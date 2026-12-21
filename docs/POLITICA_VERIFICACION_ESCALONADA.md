@@ -182,7 +182,18 @@ debía. **Medido sobre la corrida de confirmación de la Enmienda 4** (626 de 62
 | 25 | «this case inherits the family's arrival pain» | condición del caso | correcta, lo mismo |
 | 20 | «MRS_TEST_POSTGRES_URL is not set» | **configuración** | **hueco cerrado y demostrado**: PostgreSQL 16 y `psycopg` 3 están en la imagen, así que se levanta uno desechable y las pruebas corren — **24 pasan en 57 s** contra una base real, en cinco archivos. Ninguna corrida de nivel 3 las había ejercitado nunca |
 | 18 | «the saved demonstration encounter is not present in this checkout» | dato ausente | **declarado**: `local-data/demo_2026-09-22/...` es un encuentro guardado que no se commitea, porque no se commitean datos reales. Cerrarlo exigiría violar esa regla, así que no se cierra |
-| 8 | registros generados por otro código (P3-388), guiones de órdenes retenidas, un hueco conocido del lector, un caso que no existe | declarados | correctos: cada uno nombra su motivo y su decisión |
+| 9 | registros generados por otro código (P3-388, tres motivos distintos: 2+2+1), guiones de órdenes retenidas (2), un hueco conocido del lector (1), un caso que no existe (1) | declarados | correctos: cada uno nombra su motivo y su decisión |
+
+**La suma, comprobada:** 160 + 30 + 25 + 20 + 18 + 9 = **262**. Una versión anterior de esta tabla escribió 8 en la
+última fila y sumaba 261: el recuento por mensaje da **seis** motivos con menos de diez casos cada uno —2, 2, 2, 1, 1,
+1— y no cinco. El error era de esta tabla, no de la corrida.
+
+**Las 20 omitidas y las 24 que pasan, aclarado.** No son la misma cuenta y conviene decirlo: los cinco archivos
+que nombran `MRS_TEST_POSTGRES_URL` contienen **24** pruebas en total. **20** exigen la base y son exactamente las que
+la corrida omitía; las otras **4** corren siempre, porque usan SQLite o no tocan la base. Con el servidor levantado
+pasan las 24, de las cuales las 20 antes omitidas son las que ganaron cobertura. Por archivo: el guardia de envío
+10/10 (72 s), la integridad del almacén 5/5, el banco de imágenes 4/4, la llegada neutra 1 de 4, y el guardia del
+archivo de secretos 0 de 1.
 
 **Lo que esto cambia en la política.** Una omisión por **configuración** es un defecto de la verificación, no un
 estado del código: se repara o se cierra. Las dos que había están resueltas —la bandera, reparada; Postgres,
@@ -190,9 +201,19 @@ cerrable con `scripts/postgres_desechable.sh`, que arranca el servidor, exporta 
 omisiones por **condición del caso** son correctas y no se tocan. La única que queda abierta es la del encuentro
 guardado, y queda abierta **a propósito**: la regla de no commitear datos reales pesa más que dieciocho pruebas.
 
-**Lo que falta, dicho como lo que es:** el ejecutor de nivel 3 **no** levanta el Postgres por su cuenta. Hacerlo
-—o declarar esas cinco pruebas como un nivel aparte— es una decisión de política que no se tomó aquí; hoy se corre a
-mano y la cifra de omitidas de una corrida de nivel 3 sigue incluyendo esas 20 mientras nadie lo haga.
+**Resuelto el 2026-12-21: el nivel 3 levanta su propio PostgreSQL.** `verificacion.py` arranca un cluster
+desechable antes de repartir el trabajo, crea **una base por archivo** que lo pida —aislamiento, porque varios de
+esos archivos borran y recrean sus tablas y pueden caer en particiones distintas—, pasa a cada uno su propia
+`MRS_TEST_POSTGRES_URL` y **destruye el cluster al terminar**, pase lo que pase. Medido sobre los tres archivos de
+Postgres: antes 19 omitidas, ahora **19 pasan en 88 s**, `postgres: LEVANTADO`, tres bases, y el directorio del
+cluster ya no existe al acabar.
+
+**Y una corrida con omisiones por configuración ya no es satisfactoria.** El informe cuenta aparte las omisiones cuyo
+motivo nombra una variable de entorno (`omitidas_por_configuracion`) y **`ok` exige que sean cero**. Comprobado en los
+dos sentidos: con el servidor, 19 pruebas y 0 omisiones de esa clase, `ok: true`; apuntando el ejecutor a unos
+binarios que no existen, las mismas 19 se omiten, `postgres: SIN_BINARIOS` y **`ok: false`**, aunque no haya ni una
+falla ni un error y el manifiesto cierre. Una prueba obligatoria que no corrió es un defecto de la verificación, no un
+verde.
 
 ## 6. La demostración
 

@@ -22,6 +22,8 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -118,6 +120,74 @@ def repartir(archivos: list, particiones: int, segundos: dict) -> list:
 
 
 # -- la ejecución: un archivo a la vez, resultado al terminar cada uno ----------------------------------------------
+#: Una omisión por CONFIGURACIÓN es un defecto de la verificación, no un estado del código: la prueba existe, es
+#: obligatoria y no corrió porque al entorno le faltaba algo. Se cuentan aparte y una corrida con alguna **no** es
+#: satisfactoria, por verdes que estén las demás. Las omisiones por condición del caso no están aquí y son correctas.
+OMISION_POR_CONFIGURACION = ("MRS_TEST_POSTGRES_URL", "MRS_CORE_CERTIFICATION_PREVIEW")
+
+PG_BIN = Path(os.environ.get("MRS_PG_BIN", "/usr/lib/postgresql/16/bin"))
+#: Fuera del directorio de salida a propósito: PostgreSQL rehúsa correr como root y el usuario `postgres` no puede
+#: entrar en los temporales de la sesión. Se borra entero al terminar.
+PG_HOME = Path(os.environ.get("MRS_PG_HOME", "/var/tmp/mrs-pg-nivel3"))
+PG_PORT = int(os.environ.get("MRS_PG_PORT", "55433"))
+
+
+def _pg(*args: str, usuario: str = "postgres") -> subprocess.CompletedProcess:
+    return subprocess.run(["su", usuario, "-s", "/bin/bash", "-c", " ".join(args)], capture_output=True, text=True)
+
+
+def postgres_desechable(archivos: list) -> tuple:
+    """Un PostgreSQL desechable para los archivos que lo piden, con una base por archivo.
+
+    Aislamiento: cada archivo recibe su propia base, así que dos que se repartan a particiones distintas no se pisan
+    —varios de ellos borran y recrean sus tablas—. Inicialización y borrado automáticos: el cluster se crea aquí y se
+    destruye en `finally`, pase lo que pase. Si no se puede levantar, se devuelve el motivo y las pruebas que lo
+    piden se omitirán: esa omisión es POR CONFIGURACIÓN y hará que la corrida no sea satisfactoria.
+    """
+    piden = []
+    for archivo in archivos:
+        try:
+            if "MRS_TEST_POSTGRES_URL" in archivo.read_text(encoding="utf-8"):
+                piden.append(archivo.name)
+        except OSError:
+            continue
+    if not piden:
+        return (lambda: None), {}, {"pedido_por": [], "estado": "NO_HACE_FALTA"}
+    if not (PG_BIN / "initdb").exists():
+        return (lambda: None), {}, {"pedido_por": piden, "estado": "SIN_BINARIOS", "ruta": str(PG_BIN)}
+
+    def parar():
+        _pg(str(PG_BIN / "pg_ctl"), "-D", str(PG_HOME / "data"), "-w", "stop")
+        shutil.rmtree(PG_HOME, ignore_errors=True)
+
+    parar()
+    (PG_HOME / "data").mkdir(parents=True, exist_ok=True)
+    (PG_HOME / "sock").mkdir(parents=True, exist_ok=True)
+    shutil.chown(PG_HOME, "postgres", "postgres")
+    for hijo in (PG_HOME / "data", PG_HOME / "sock"):
+        shutil.chown(hijo, "postgres", "postgres")
+    hecho = _pg(str(PG_BIN / "initdb"), "-D", str(PG_HOME / "data"), "-U", "mrs", "--auth=trust", "-E", "UTF8")
+    if hecho.returncode != 0:
+        parar()
+        return (lambda: None), {}, {"pedido_por": piden, "estado": "INITDB_FALLO", "detalle": hecho.stderr[-300:]}
+    arranque = _pg(str(PG_BIN / "pg_ctl"), "-D", str(PG_HOME / "data"), "-o",
+                   f"'-p {PG_PORT} -k {PG_HOME / 'sock'} -c listen_addresses=127.0.0.1'",
+                   "-l", str(PG_HOME / "server.log"), "-w", "start")
+    if arranque.returncode != 0:
+        parar()
+        return (lambda: None), {}, {"pedido_por": piden, "estado": "ARRANQUE_FALLO", "detalle": arranque.stderr[-300:]}
+    urls = {}
+    for nombre in piden:
+        base = "mrs_" + re.sub(r"[^a-z0-9_]", "_", Path(nombre).stem.lower())[:50]
+        creada = subprocess.run(["psql", "-h", "127.0.0.1", "-p", str(PG_PORT), "-U", "mrs", "-d", "postgres",
+                                 "-c", f"create database {base};"], capture_output=True, text=True)
+        if creada.returncode != 0:
+            parar()
+            return (lambda: None), {}, {"pedido_por": piden, "estado": "BASE_FALLO", "detalle": creada.stderr[-300:]}
+        urls[nombre] = f"postgresql://mrs@127.0.0.1:{PG_PORT}/{base}"
+    return parar, urls, {"pedido_por": piden, "estado": "LEVANTADO", "puerto": PG_PORT, "bases": len(urls)}
+
+
 def _contar(xml: Path, archivo: str = "") -> dict:
     """Las cifras y los IDENTIFICADORES de un XML de JUnit, en la misma forma que los da `--collect-only`.
 
@@ -128,15 +198,23 @@ def _contar(xml: Path, archivo: str = "") -> dict:
     try:
         raiz = ET.parse(xml).getroot()
     except (OSError, ET.ParseError):
-        return {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0, "ids": []}
+        return {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0, "omitidas_por_configuracion": 0,
+                "motivos_de_configuracion": [], "ids": []}
     suites = [raiz] if raiz.tag == "testsuite" else list(raiz)
     modulo = Path(archivo).stem if archivo else ""
-    ids, cifras = [], {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0}
+    ids, cifras = [], {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0, "omitidas_por_configuracion": 0}
+    motivos = []
     for suite in suites:
         cifras["pruebas"] += int(suite.get("tests", 0))
         cifras["fallas"] += int(suite.get("failures", 0))
         cifras["errores"] += int(suite.get("errors", 0))
         cifras["omitidas"] += int(suite.get("skipped", 0))
+        for caso in suite.iter("testcase"):
+            for salto in caso.findall("skipped"):
+                mensaje = (salto.get("message") or "")
+                if any(marca in mensaje for marca in OMISION_POR_CONFIGURACION):
+                    cifras["omitidas_por_configuracion"] += 1
+                    motivos.append(mensaje.strip()[:120])
         for caso in suite.iter("testcase"):
             nombre = caso.get("name")
             if not nombre:
@@ -146,10 +224,11 @@ def _contar(xml: Path, archivo: str = "") -> dict:
             resto = clase[len(modulo):].lstrip(".") if modulo and clase.startswith(modulo) else ""
             partes = [p for p in ([fichero] + resto.split(".") + [nombre]) if p]
             ids.append("::".join(partes))
-    return {**cifras, "ids": ids}
+    return {**cifras, "motivos_de_configuracion": sorted(set(motivos)), "ids": ids}
 
 
-def ejecutar_archivo(repo: Path, salida: Path, archivo: Path, timeout: int, extra: tuple = ()) -> dict:
+def ejecutar_archivo(repo: Path, salida: Path, archivo: Path, timeout: int, extra: tuple = (),
+                     url_postgres: str | None = None) -> dict:
     """Un archivo, su XML, su log y su tiempo. Mata el GRUPO de procesos al expirar: nunca deja huérfanos."""
     xml = salida / "xml" / f"{archivo.stem}.xml"
     log = salida / "logs" / f"{archivo.stem}.log"
@@ -157,8 +236,12 @@ def ejecutar_archivo(repo: Path, salida: Path, archivo: Path, timeout: int, extr
     log.parent.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *extra, f"--junitxml={xml}", archivo.name]
     t0 = time.monotonic()
+    entorno_hijo = None
+    if url_postgres:
+        entorno_hijo = {**os.environ, "MRS_TEST_POSTGRES_URL": url_postgres}
     with open(log, "w") as destino:
-        proceso = subprocess.Popen(cmd, cwd=repo, stdout=destino, stderr=subprocess.STDOUT, start_new_session=True)
+        proceso = subprocess.Popen(cmd, cwd=repo, stdout=destino, stderr=subprocess.STDOUT, start_new_session=True,
+                                   env=entorno_hijo)
         try:
             codigo = proceso.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -244,6 +327,10 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     progreso = open(salida / "progreso.jsonl", "a", encoding="utf-8")
     candado, resultados = threading.Lock(), list(hechos.values())
     cola = list(pendientes)
+    # Nivel 3 levanta su propio PostgreSQL desechable, con una base por archivo que lo pida: sin él, esas pruebas se
+    # omitirían POR CONFIGURACIÓN y la corrida no sería satisfactoria. Se destruye en `finally`, pase lo que pase.
+    parar_postgres, urls_postgres, estado_postgres = (
+        postgres_desechable(todos) if nivel == "nivel3" else ((lambda: None), {}, {"estado": "NO_APLICA"}))
 
     def obrero():
         while True:
@@ -251,7 +338,8 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
                 if not cola:
                     return
                 archivo = cola.pop(0)
-            fila = ejecutar_archivo(repo, salida, archivo, timeout, extra)
+            fila = ejecutar_archivo(repo, salida, archivo, timeout, extra,
+                                    url_postgres=urls_postgres.get(archivo.name))
             with candado:
                 resultados.append(fila)
                 progreso.write(json.dumps({k: v for k, v in fila.items() if k != "ids"}, ensure_ascii=False) + "\n")
@@ -264,6 +352,7 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
         hilo.start()
     for hilo in hilos:
         hilo.join()
+    parar_postgres()
     progreso.close()
     transcurrido = round(time.monotonic() - t0, 1)
 
@@ -275,7 +364,9 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     faltan = sorted(esperados - set(vistos)) if esperados else []
     duplicadas = sorted(k for k, n in vistos.items() if n > 1)
     inesperadas = sorted(set(vistos) - esperados) if esperados else []
-    cifras = {k: sum(int(f.get(k, 0)) for f in resultados) for k in ("pruebas", "fallas", "errores", "omitidas")}
+    cifras = {k: sum(int(f.get(k, 0)) for f in resultados)
+              for k in ("pruebas", "fallas", "errores", "omitidas", "omitidas_por_configuracion")}
+    motivos_de_configuracion = sorted({m for f in resultados for m in (f.get("motivos_de_configuracion") or [])})
     sin_terminar = [f["archivo"] for f in resultados if int(f.get("salida", 0)) not in (0, 5)]
     huella_fin = huella(repo)
     informe = {
@@ -283,6 +374,11 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
         "candidato_inmutable": huella_fin == cabecera["candidato"]["huella"],
         "segundos": transcurrido, "archivos": len(todos), "reanudados": len(hechos),
         "cifras": cifras, "archivos_sin_terminar": sin_terminar,
+        "postgres": estado_postgres,
+        "omisiones_por_configuracion": {"cuantas": cifras["omitidas_por_configuracion"],
+                                        "motivos": motivos_de_configuracion,
+                                        "significa": ("una prueba obligatoria que no corrió porque al entorno le "
+                                                      "faltaba algo: mientras haya una, la corrida NO es satisfactoria")},
         "manifiesto": {"esperadas": manifest["pruebas"], "vistas": len(vistos), "faltan": len(faltan),
                        "duplicadas": len(duplicadas), "inesperadas": len(inesperadas),
                        "faltan_ejemplo": faltan[:10], "duplicadas_ejemplo": duplicadas[:10],
@@ -292,7 +388,8 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     }
     (salida / "vistas.json").write_text(json.dumps(sorted(vistos), indent=0), encoding="utf-8")
     informe["ok"] = bool(informe["candidato_inmutable"] and not sin_terminar and cifras["fallas"] == 0
-                         and cifras["errores"] == 0 and not faltan and not duplicadas and not inesperadas)
+                         and cifras["errores"] == 0 and not faltan and not duplicadas and not inesperadas
+                         and cifras["omitidas_por_configuracion"] == 0)
     (salida / "informe.json").write_text(json.dumps(informe, indent=1, ensure_ascii=False), encoding="utf-8")
     _guardar_tiempos(resultados, salida / "tiempos_medidos.json")
     if guardar_tiempos:
