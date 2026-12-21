@@ -139,7 +139,6 @@ CORE_AT_AMENDMENT_4 = {
 }
 
 _A4_OWN = a4.OWN
-_PROFILE_FIELDS = _derived.CoreProfile.__dataclass_fields__
 #: Files this stage changed that the FOURTH amendment did not: none. Both were already that stage's, so its declared
 #: reversal already names them and this stage only redirects where that stage reads the live text.
 NEW_COMMON = tuple(name for name in REVERSAL if name not in a4.REVERSAL)
@@ -281,16 +280,18 @@ def _hide_the_profile_fields(patch) -> None:
     An earlier stage inspecting the profile's shape must not see fields that did not exist in its tree. The same
     problem the fourth amendment had with the anchor it added, and the same answer: hide exactly this stage's names.
     """
-    kept = {name: item for name, item in _PROFILE_FIELDS.items() if name not in NEW_PROFILE_FIELDS}
+    live = _derived.CoreProfile.__dataclass_fields__
+    kept = {name: item for name, item in live.items() if name not in NEW_PROFILE_FIELDS}
     patch.setattr(_derived.CoreProfile, "__dataclass_fields__", kept)
     # Las etapas no COPIAN ese listado: lo REFERENCIAN (`_PROFILE_FIELDS = CoreProfile.__dataclass_fields__`). Si solo
     # se cambia el atributo de la clase, cada alias sigue apuntando al diccionario vivo y la vista queda incoherente:
     # el mismo listado dice dos cosas segun por donde se lo pida. Se reapunta cada alias al MISMO objeto, con lo que la
     # identidad se conserva y una etapa anterior que componga encima calcula su propio recorte sobre este.
-    import sys
+    # Esta etapa no guarda alias propio a proposito: lo lee cuando lo necesita, que es un alias menos que
+    # reapuntar -- y el aislamiento del paquete no admite `sys` aqui.
     from . import amendment_1 as a1
     from . import amendment_3 as a3
-    for module in (a1, a3, sys.modules[__name__]):
+    for module in (a1, a3):
         if getattr(module, "_PROFILE_FIELDS", None) is not None:
             patch.setattr(module, "_PROFILE_FIELDS", kept)
 

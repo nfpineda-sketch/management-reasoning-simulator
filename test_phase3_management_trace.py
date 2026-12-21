@@ -38,7 +38,7 @@ pytestmark = pytest.mark.ordinary_configuration
 # los anclajes de versión viva que varios archivos de concesión y de autoridad fijan por literal, y hacerlo a mitad de
 # una certificación convierte un candidato verificable en uno que nadie ha medido. La re-ligación pertenece al ciclo
 # de certificación de la Enmienda 5, con su propia verificación.
-pytestmark = pytest.mark.lineage_gated
+from test_lineage_gate import lineage_gate  # noqa: F401  (PHASE2_AMENDMENT_5: el porton del linaje, evaluado en la corrida)
 
 ROOT = Path(__file__).resolve().parent
 #: The LIVE norepinephrine grant, not a version by name: every rebind since V1 is pure lineage (same snapshot, same cases, same contract).

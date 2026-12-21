@@ -9,13 +9,13 @@
    "clinical_core/derived.py"
   ],
   "clinical_core_modules": 150,
-  "core_digest": "42013e7b24280c361e9a28a2eac2e1d5fc866af3d65138043129719ea5bb15d7"
+  "core_digest": "224d621d8a42adb11390b3bf0fecd8fd36dc1ad94f41d0142582dfd965f288e7"
  },
  "amendment": "PHASE2_AMENDMENT_5",
  "authorized": "2026-12-21 (faculty mandate FD-A5-01: the Amendment-4 results are accepted and the opening of Amendment 5 is formally authorized, with multifactor consciousness as its first mechanism and MAXIMUM as the initial candidate rule, FD-A5-02)",
  "branch": "phase-2-amendment-5-common-mechanisms",
  "certification": {
-  "candidate_core_digest": "42013e7b24280c361e9a28a2eac2e1d5fc866af3d65138043129719ea5bb15d7",
+  "candidate_core_digest": "224d621d8a42adb11390b3bf0fecd8fd36dc1ad94f41d0142582dfd965f288e7",
   "note": "OPEN until the certification is written. The lineage gate refuses a CANDIDATE, which is the declared state of this amendment and not a defect. MEASURED on 2026-12-21 and corrected: the shadow does NOT stop running in this window. The whole GI battery produces the same physiology -- the same 30 minutes, the same frozen BASELINE digests, the same 5 mirrored actions and no gaps -- and the only thing the window adds is that the ENSEMBLE refuses to open for lack of certification and says so at ensemble:lineage. So no test is skipped or relaxed for the status: they keep asserting the frozen digests and only that one expected failure is declared, and test_u37 asserts positively that the window adds nothing else.",
   "status": "CANDIDATE",
   "what_certifying_will_require": [

@@ -17,12 +17,7 @@ import test_core_bidirectional_consciousness as bidirectional
 import test_core_cerebral_oxygen as cerebral
 import test_gi_consciousness_candidate as consciousness
 
-# PHASE2_AMENDMENT_5: el portón va por MARCA y no por `skipif`, porque un `skipif` se evalúa al importar el módulo y la
-# vista previa de certificación instala su parche después: así estas mediciones se saltaban también con la vista previa
-# puesta. La línea cerebral llegó a la misma conclusión por su cuenta y lo reparó con una fixture propia en este
-# archivo; al integrarlo se unifica en la marca, que hace exactamente lo mismo una sola vez para los veinticuatro
-# archivos. La garantía no cambia; la comprobación vive en `conftest._lineage_gated_marker`.
-pytestmark = pytest.mark.lineage_gated
+from test_lineage_gate import lineage_gate  # noqa: F401  (PHASE2_AMENDMENT_5: el porton del linaje, evaluado en la corrida)
 
 _TRAJECTORY = None
 

@@ -14,6 +14,11 @@ from pathlib import Path
 
 import pytest
 
+# PHASE2_AMENDMENT_5: el porton del linaje se importa de `test_lineage_gate` -una fixture autouse evaluada EN LA
+# CORRIDA- y no se declara con `skipif`, que se evalua al importar el modulo y por eso saltaba estas mediciones
+# tambien con la vista previa de certificacion puesta. La garantia no cambia; el motivo esta en ese archivo.
+from test_lineage_gate import lineage_gate  # noqa: F401  (PHASE2_AMENDMENT_5: el porton del linaje, evaluado en la corrida)
+
 import faculty_tone_review as ftm
 import historical_records as hr
 import test_tone_pathway_analysis as ta
@@ -76,7 +81,6 @@ def test_c2_the_generating_code_names_the_certified_core_and_leaves_out_only_the
 # PHASE2_AMENDMENT_5: por MARCA y no por `skipif`. Esta prueba REGENERA el contenido corriendo la sombra; mientras
 # una enmienda esté abierta y sin certificar se salta sola, por el ESTADO REAL del linaje y no por una variable,
 # y con la vista previa de certificación CORRE, que es donde tiene que comprobarse.
-@pytest.mark.lineage_gated
 def test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_content_whatever_code_generated_its_provenance():
     stored = {key: value for key, value in RECORD.items() if key not in ("provenance", "record_digest")}
     assert build.reproduce() == stored
@@ -87,7 +91,6 @@ def test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_c
 # PHASE2_AMENDMENT_5: por MARCA y no por `skipif`. Esta prueba REGENERA el contenido corriendo la sombra; mientras
 # una enmienda esté abierta y sin certificar se salta sola, por el ESTADO REAL del linaje y no por una variable,
 # y con la vista previa de certificación CORRE, que es donde tiene que comprobarse.
-@pytest.mark.lineage_gated
 def test_c3b_a_regeneration_is_refused_in_place_a_new_representation_is_a_successor(tmp_path):
     other = tmp_path / "set.json"
     other.write_text(json.dumps({"x": 1}), encoding="utf-8")

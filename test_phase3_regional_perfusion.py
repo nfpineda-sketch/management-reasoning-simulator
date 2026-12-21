@@ -16,10 +16,7 @@ from __future__ import annotations
 import pytest
 
 
-# PHASE2_AMENDMENT_5: el porton va por MARCA y no por `skipif`, porque un `skipif` se evalua al importar el modulo y
-# la vista previa de certificacion instala su parche despues: asi estas mediciones se saltaban tambien con la vista
-# previa puesta. La garantia no cambia; la comprobacion vive en `conftest._lineage_gated_marker`.
-pytestmark = pytest.mark.lineage_gated
+from test_lineage_gate import lineage_gate  # noqa: F401  (PHASE2_AMENDMENT_5: el porton del linaje, evaluado en la corrida)
 
 import test_core_regional_perfusion as rp
 

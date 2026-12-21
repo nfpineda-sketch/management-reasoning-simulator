@@ -28,13 +28,7 @@ import test_core_disease_stage as stage
 import test_core_prior_state_reach as audit
 
 
-@pytest.fixture(autouse=True)
-def _requires_the_certified_lineage():
-    """Salta si la compuerta rechaza el núcleo activo. En una fixture a propósito: ver el encabezado."""
-    if not _lineage.core_lineage_ok():
-        pytest.skip("the lineage gate refuses the active core, which is the declared state of an amendment under "
-                    "certification and not a defect: run with MRS_CORE_CERTIFICATION_PREVIEW and the preview plugin")
-    yield
+from test_lineage_gate import lineage_gate  # noqa: F401  (PHASE2_AMENDMENT_5: el porton del linaje, evaluado en la corrida)
 
 
 @pytest.fixture(scope="module")
