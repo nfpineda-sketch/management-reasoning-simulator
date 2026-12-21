@@ -1,0 +1,114 @@
+"""El revisor de salida: qué es un hallazgo y qué no, en las dos direcciones (TD-192).
+
+Este revisor decide si una salida de verificación puede publicarse como artefacto. Si marca de más, una
+certificación en verde queda informada como incompleta —pasó el 2026-12-21, con tres identificadores de prueba
+que tienen forma de secreto—; si marca de menos, una credencial real se publica. Las dos mitades se prueban
+aquí, y la exención por forma tiene su control negativo: alcanza SÓLO a los dos patrones heurísticos y SÓLO a
+la palabra, nunca a la línea entera.
+"""
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location(
+    "revisar_salida", ROOT / ".claude" / "skills" / "verificar-y-entregar" / "scripts" / "revisar_salida.py")
+rs = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(rs)
+
+
+def _revisar(tmp_path, nombre, texto):
+    (tmp_path / nombre).write_text(texto, encoding="utf-8")
+    return rs.revisar(tmp_path)
+
+
+# -- lo que NO es un hallazgo ---------------------------------------------------------------------------------
+@pytest.mark.parametrize("identificador", [
+    "test_tools_pilot_preflight.py::test_with_secrets_the_local_environment_cannot_hide_the_token=private",
+    "test_account_store.py::test_a_password@example.org_is_not_a_person",
+    "test_faculty_portal.py::test_secret@faculty.example_is_reserved",
+])
+def test_un_identificador_de_prueba_con_forma_de_secreto_no_es_un_hallazgo(tmp_path, identificador):
+    """Los tres que hicieron fallar el paso el 2026-12-21, con su forma real: nombres de prueba, no valores."""
+    assert _revisar(tmp_path, "manifiesto_completo.json", f'["{identificador}"]\n') == []
+
+
+@pytest.mark.parametrize("correo", ["alguien@example.com", "a@example.net", "b@example.org",
+                                    "c@cualquiera.example", "d@host.test", "e@algo.invalid", "f@x.localhost"])
+def test_un_correo_de_un_dominio_reservado_no_es_un_dato_personal(tmp_path, correo):
+    assert _revisar(tmp_path, "informe.json", f'{{"contacto": "{correo}"}}\n') == []
+
+
+def test_el_nombre_de_una_variable_sin_valor_no_es_un_hallazgo(tmp_path):
+    assert _revisar(tmp_path, "cabecera.json", '{"variables": ["MRS_CORE_CERTIFICATION_PREVIEW"]}\n') == []
+
+
+def test_un_archivo_binario_no_se_mira(tmp_path):
+    (tmp_path / "x.bin").write_bytes(b"password=supersecreto123")
+    assert rs.revisar(tmp_path) == []
+
+
+# -- lo que SÍ es un hallazgo ---------------------------------------------------------------------------------
+@pytest.mark.parametrize("texto,esperado", [
+    ('{"password": "supersecreto123"}', "asignación de secreto con valor"),
+    ("MRS_OPENAI_KEY=abcdef123456", "variable del proyecto con valor"),
+    ("-----BEGIN RSA PRIVATE KEY-----", "clave privada PEM"),
+    ("ghp_" + "a" * 20, "token de GitHub"),
+    ("AKIA" + "A" * 16, "clave de AWS"),
+    ("sk-" + "a" * 24, "clave de OpenAI"),
+    ('{"correo": "medico.real@hospital.cl"}', "dirección de correo"),
+])
+def test_una_credencial_o_un_correo_real_si_es_un_hallazgo(tmp_path, texto, esperado):
+    hallazgos = _revisar(tmp_path, "informe.json", texto + "\n")
+    assert [h[1] for h in hallazgos] == [esperado], hallazgos
+
+
+# -- el control de la exención: alcance acotado ----------------------------------------------------------------
+@pytest.mark.parametrize("credencial", ["-----BEGIN RSA PRIVATE KEY-----", "ghp_" + "b" * 20,
+                                        "AKIA" + "B" * 16, "sk-" + "b" * 24, "MRS_X=valor123"])
+def test_una_credencial_inequivoca_no_la_exime_un_identificador_de_prueba(tmp_path, credencial):
+    """La exención es de los dos heurísticos. Una forma inequívoca de credencial real sigue siendo un hallazgo
+    aunque esté dentro de un identificador, porque ahí ya no hay ambigüedad sobre qué es.
+
+    Medido el 2026-12-21: los patrones piden un límite de palabra, así que se escribe la credencial donde lo
+    hay (un corchete de parámetro) y no pegada con guion bajo, que es donde NINGÚN patrón la vería -- y eso es
+    una propiedad previa de los patrones, no de esta exención.
+    """
+    identificador = f"test_x.py::test_algo[{credencial}]"
+    assert _revisar(tmp_path, "manifiesto_completo.json", f'["{identificador}"]\n') != [], identificador
+
+
+def test_la_exencion_es_de_la_palabra_y_no_de_la_linea(tmp_path):
+    """Un secreto suelto en la MISMA línea que un identificador de prueba sigue siendo un hallazgo."""
+    linea = '["test_x.py::test_token=private", "password=secretazo123"]\n'
+    hallazgos = _revisar(tmp_path, "manifiesto_completo.json", linea)
+    assert [h[1] for h in hallazgos] == ["asignación de secreto con valor"], hallazgos
+    assert "secretazo123" in hallazgos[0][2]
+
+
+def test_una_palabra_con_dos_puntos_que_no_es_una_prueba_no_exime(tmp_path):
+    """`::` solo no basta: hace falta un segmento que empiece por `test_`."""
+    assert _revisar(tmp_path, "informe.json", '["modulo.py::password=secretazo123"]\n') != []
+
+
+def test_un_identificador_sin_dos_puntos_tampoco_exime(tmp_path):
+    """Sin `::` no es un identificador y no hay exención (con el separador que los patrones sí ven)."""
+    assert _revisar(tmp_path, "informe.json", '["test_algo-password=secretazo123"]\n') != []
+
+
+def test_el_revisor_es_determinista_y_no_llama_a_nadie(tmp_path):
+    """Sin red, sin IA, sin reloj: dos pasadas sobre lo mismo dan lo mismo."""
+    texto = '["test_x.py::test_token=private", "otro@example.org", "real@hospital.cl"]\n'
+    assert _revisar(tmp_path, "a.json", texto) == _revisar(tmp_path, "a.json", texto)
+    # Por IMPORT real y no por subcadena: la palabra «localhost» aparece a propósito en los dominios reservados,
+    # y una subcadena no distingue una mención de una dependencia (la misma lección que TD-190).
+    import ast
+    fuente = (ROOT / ".claude" / "skills" / "verificar-y-entregar" / "scripts" / "revisar_salida.py").read_text(encoding="utf-8")
+    importados = set()
+    for node in ast.walk(ast.parse(fuente)):
+        if isinstance(node, ast.Import):
+            importados.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            importados.add(node.module.split(".")[0])
+    assert importados <= {"__future__", "re", "sys", "pathlib"}, importados

@@ -14,6 +14,19 @@ Qué busca, y por qué cada cosa:
 Lo que NO es un hallazgo: el nombre de una variable solo (la cabecera guarda nombres a propósito), la palabra
 «password» dentro del nombre de una prueba, y un correo de ejemplo que el propio repositorio ya publica.
 
+2026-12-21 (adaptación declarada, TD-192): eso lo decía el contrato y el código no lo cumplía. El manifiesto
+que el ejecutor escribe es una lista de IDENTIFICADORES de prueba, y tres de ellos —de pruebas que verifican
+precisamente el manejo de credenciales— tienen forma de secreto (`…token=private…`, `password@example.org`,
+`secret@faculty.example`). El revisor los marcaba y hacía fallar el paso, y con él el trabajo entero: una
+certificación en verde quedaba informada como incompleta. Ahora:
+  · los dominios que la RFC 2606 reserva para ejemplos (`example.com/net/org` y los dominios de primer nivel
+    `.example`, `.test`, `.invalid`, `.localhost`) **no** son datos personales: no hay persona detrás;
+  · una coincidencia DENTRO de un identificador de prueba (`archivo.py::test_…`) no es una filtración: viene
+    del nombre que el repositorio le puso a una prueba, que es código revisado, no un valor de ejecución.
+La exención es ACOTADA y sólo alcanza a los dos patrones heurísticos —la asignación genérica de secreto y el
+correo—. Las formas inequívocas de credencial real (PEM, GitHub, AWS, OpenAI) y la variable del proyecto con
+valor siguen siendo un hallazgo **esté donde esté**, también dentro de un identificador de prueba.
+
 Uso: revisar_salida.py DIR [DIR...]   ·   código 0 si está limpio, 1 si hay algo que mirar.
 """
 from __future__ import annotations
@@ -24,6 +37,30 @@ from pathlib import Path
 
 #: Correos que el repositorio ya publica a propósito y no son un hallazgo.
 CORREOS_PERMITIDOS = {"noreply@anthropic.com", "t@t"}
+#: Dominios que la RFC 2606 reserva para ejemplos y pruebas: no hay persona detrás de una dirección así.
+DOMINIOS_DE_EJEMPLO = ("example.com", "example.net", "example.org")
+TLD_DE_EJEMPLO = (".example", ".test", ".invalid", ".localhost")
+#: Los dos patrones heurísticos, que son los únicos que un identificador de prueba puede eximir.
+HEURISTICOS = ("asignación de secreto con valor",)
+
+
+def _de_ejemplo(correo: str) -> bool:
+    """Una dirección en un dominio reservado para ejemplos. No es un dato personal."""
+    dominio = correo.rsplit("@", 1)[-1].lower()
+    return dominio in DOMINIOS_DE_EJEMPLO or dominio.endswith(TLD_DE_EJEMPLO)
+
+
+def _dentro_de_un_identificador_de_prueba(texto: str, inicio: int, fin: int) -> bool:
+    """Si lo encontrado cae dentro de un identificador de prueba de pytest (`archivo.py::test_…`).
+
+    Se mira la PALABRA que lo contiene, delimitada por espacios y comillas: un identificador es una sola
+    palabra con `::` y un segmento que empieza por `test_`. Así un secreto suelto en la misma línea que un
+    identificador sigue siendo un hallazgo: la exención es de la palabra, no de la línea.
+    """
+    izquierda = max((texto.rfind(c, 0, inicio) for c in ' \t\n"\',[]{}'), default=-1)
+    derecha = min((d for d in (texto.find(c, fin) for c in ' \t\n"\',[]{}') if d != -1), default=len(texto))
+    palabra = texto[izquierda + 1:derecha]
+    return "::" in palabra and any(parte.startswith("test_") for parte in palabra.replace("::", "/").split("/"))
 
 PATRONES = (
     ("clave privada PEM", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
@@ -51,12 +88,19 @@ def revisar(raiz: Path) -> list:
             continue
         for nombre, patron in PATRONES:
             for encontrado in patron.finditer(texto):
+                if nombre in HEURISTICOS and _dentro_de_un_identificador_de_prueba(
+                        texto, encontrado.start(), encontrado.end()):
+                    continue   # el nombre de una prueba, no un valor de ejecución
                 linea = texto.count("\n", 0, encontrado.start()) + 1
                 hallazgos.append((f"{ruta}:{linea}", nombre, encontrado.group(0)[:40] + "…"))
         for encontrado in CORREO.finditer(texto):
-            if encontrado.group(0).lower() not in CORREOS_PERMITIDOS:
-                linea = texto.count("\n", 0, encontrado.start()) + 1
-                hallazgos.append((f"{ruta}:{linea}", "dirección de correo", encontrado.group(0)))
+            correo = encontrado.group(0)
+            if correo.lower() in CORREOS_PERMITIDOS or _de_ejemplo(correo):
+                continue
+            if _dentro_de_un_identificador_de_prueba(texto, encontrado.start(), encontrado.end()):
+                continue
+            linea = texto.count("\n", 0, encontrado.start()) + 1
+            hallazgos.append((f"{ruta}:{linea}", "dirección de correo", correo))
     return hallazgos
 
 
