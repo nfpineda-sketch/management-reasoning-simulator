@@ -83,6 +83,38 @@ Con la pieza puesta, el mismo paciente recorre 0 → 0 → 2 → 3. La mitad adr
 **Lo que sigue sin decidirse:** ninguna regla elegida (`CHOSEN_RULE is None`), ninguna ganancia aprobada
 (`APPROVED_GAIN is None`), ningún punto del mapeo calibrado, la enmienda sin abrir y nada de esto en ninguna pantalla.
 
+## 1.3 · El agregador multifactorial, construido y medido (2026-12-21)
+
+`test_core_multifactor_consciousness.py` · `test_phase3_multifactor_consciousness.py` (15 pruebas). El mandato que
+autoriza la enmienda pide una arquitectura que combine las **cargas** antes de traducirlas a categorías, y nombra
+cuatro cosas que hay que evitar. Están atadas por construcción, no por disciplina:
+
+| hay que evitar | cómo queda atado | comprobado |
+|---|---|---|
+| doble contabilización | la entrega es una **vía final común** y un producto exacto: aporta **una** carga, repartida entre flujo, transportador y saturación por su parte del déficit logarítmico | el producto de los factores reproduce la entrega del núcleo; las tres partes suman 1; la carga de la vía es la suma de sus tres partes y no el triple |
+| enmascaramiento | se devuelve la carga de **cada** causa activa y cuál mandó | hemorragia + hipoglucemia: las dos activas, `set_by` dice cuál, y la carga es la de la que más empuja |
+| aritmética de ordinales | las cargas van en [0, 1] y la categoría se deriva **una vez**, al final | el nivel del compuesto es `category_index` de la carga total, y nunca la suma de las categorías por separado, que exagera |
+| irreversibilidad por omisión | sólo la lesión neurológica es piso; el resto limpia | una glucemia corregida devuelve la carga a 0 y el nivel a 0; una lesión estructural sostiene el nivel aunque todo lo demás esté corregido |
+
+**Seis causas, por su mecanismo y no por el órgano que lo sufre:** flujo (`Q/Q_a`), transportador (`Hb/Hb_a`),
+saturación (`SpO₂/SpO₂_a`), sustrato (glucemia), depresor central (`aux.central_availability`) y lesión estructural
+(`state.N`). Las tres primeras **comparten la vía de la entrega** y por eso no suman tres cargas: suman una.
+
+**Lo que la atribución enseña sobre un paciente real** (hemorragia con rescate tardío): al minuto 120 el déficit de
+entrega es **97 % del flujo y 3 % del transportador**, que es exactamente lo que una hemorragia reanimada con
+cristaloide hace —falta volumen, la hemoglobina apenas ha caído—; tras la transfusión los dos factores pasan **por
+encima** del de llegada (1,318 y 1,244) y se declaran como compensadores, no como culpables.
+
+**Un hallazgo que no se tapó.** La causa respiratoria sola —retirar el oxígeno a quien llegó con FiO₂ 1,0— baja la
+saturación de 97 a 73 % y la entrega a 0,756, y **la carga de consciencia se queda en cero**: la rampa de fallo de
+entrega del núcleo no empieza a pesar hasta más abajo. El agregador atribuye el déficit entero al factor
+respiratorio; quien no lo cuenta es la rampa. Dónde debe empezar esa rampa es una **decisión clínica** (FD-A5-04), y
+no se movió ningún corte para que el número saliera distinto.
+
+**Qué falta para que esto sea la Enmienda 5 de verdad:** su módulo de etapa en `clinical_core/`, los dos campos de
+perfil `UNSET` por omisión, el registro abierto hasta certificar, su entrada en el índice y su miembro en el linaje.
+Eso es la **apertura formal**, y se hace sobre contenido ya medido: el de arriba.
+
 ## 2. El orden que el riesgo sugiere, no una decisión tomada
 
 1. **W6 primero.** Es la pieza más pequeña (una entrada, apagada por omisión), ejercita el núcleo con una familia
