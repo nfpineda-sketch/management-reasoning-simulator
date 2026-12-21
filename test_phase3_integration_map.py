@@ -1,0 +1,277 @@
+"""El mapa de integración progresiva, medido contra el código, y los controles negativos que lo mantienen dormido.
+
+Qué fija este archivo, en tres partes:
+
+  1. **Medición.** Construye el mapa con las declaraciones REALES de la capa (no con copias) y fija lo que mide:
+     cuántas variables tiene cada estado, cuántas capacidades están dormidas y no activables, y cuál es la única
+     condición de la compuerta de diez que hoy no se cumple.
+  2. **Pureza.** `runtime_integration_map.py` no importa nada del repositorio, no está en `LAYER_SOURCES`, ningún
+     módulo del tiempo de ejecución lo importa, y no lee el entorno. Las cuatro se comprueban por AST y por import.
+  3. **Controles negativos.** El mapa no puede conceder nada: una condición docente nunca se reporta satisfecha, una
+     variable no concedida nunca se reporta con autoridad aunque se mienta en las entradas, una capacidad desconocida
+     no devuelve «nada falta», y llamar a todo el mapa no mueve el dominio, no abre la compuerta ni toca el entorno.
+"""
+import ast
+import os
+from pathlib import Path
+
+import pytest
+
+import observable_view as ov
+import runtime_authority as ra
+import runtime_integration_map as im
+import runtime_pair_site as site
+import runtime_shadow as rs
+import runtime_shadow_evidence as ev
+import runtime_shadow_families as fam
+
+pytestmark = pytest.mark.ordinary_configuration
+
+ROOT = Path(__file__).resolve().parent
+
+#: Los módulos de la Fase 3 que existen y que ningún ejecutable registrado lee. Se declaran por nombre a propósito:
+#: un módulo nuevo tiene que añadirse aquí (y entonces esta prueba dice si está o no en el digesto de la capa).
+UNREAD = {
+    "runtime_arrival_state.py": "D0: el estado de llegada repartido en sus siete capas, como lectura",
+    "runtime_arrival_snapshot.py": "D0/D1: la instantánea de severidad de llegada elegida para desarrollo",
+    "runtime_compensatory_phenotype.py": "D1: los fenotipos PRESERVED y BLUNTED, con variante explícita",
+}
+
+
+def _real_map():
+    """El mapa construido con las declaraciones reales de la capa, tal como están hoy."""
+    certified = ev.core_lineage_ok()
+    rows = im.capabilities(
+        granted_domain=ra.AUTHORITY_DOMAIN, ownership=ra.ownership(),
+        live_families=rs.LIVE_FAMILIES, adapter_families=tuple(fam.ADAPTERS),
+        layer_sources=rs.LAYER_SOURCES, lineage_certified=certified,
+        pair_arming_conditions=site.ARMING_CONDITIONS, pair_grant_registry=site.GRANT_REGISTRY,
+        pair_faculty_approval=site.FACULTY_APPROVAL, pair_granted_token=site.GRANTED,
+        routed_readers=tuple(ov.ROUTED_READERS), common_view_readers=ov.COMMON_VIEW_READERS,
+        unrouted_consequential=ov.UNROUTED_CONSEQUENTIAL,
+        frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD)
+    variable_map = im.variables(ownership=ra.ownership(), granted_domain=ra.AUTHORITY_DOMAIN,
+                                comparison_domains=fam.DOMAIN_OF)
+    return rows, variable_map, certified
+
+
+def _imports(path: Path) -> set:
+    names = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            names.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            names.add((node.module or "").split(".")[0])
+    return names
+
+
+# -- 1 · medición ------------------------------------------------------------------------------------------------
+
+def test_m1_the_variable_map_is_what_the_runtime_declares():
+    """Las 22 variables de comparación, repartidas exactamente como `ownership` y la concesión viva las reparten."""
+    _, variable_map, _ = _real_map()
+    assert len(variable_map) == 22, sorted(variable_map)
+    granted = sorted(name for name, entry in variable_map.items() if entry["granted"])
+    assert granted == ["dbp", "map", "sbp"], granted
+    # Sólo esas tres tienen un dueño que no sea el motor heredado o la comparación.
+    owners = {name: entry["owner"] for name, entry in variable_map.items()}
+    assert sorted(name for name, owner in owners.items() if owner == im.OWNER_COMMON) == ["dbp", "sbp"]
+    assert [name for name, owner in owners.items() if owner == im.OWNER_DERIVED] == ["map"]
+    assert sum(1 for owner in owners.values() if owner == im.OWNER_LEGACY) == 15, owners
+    assert sum(1 for owner in owners.values() if owner == im.OWNER_COMPARISON) == 4, owners
+
+
+def test_m2_the_only_gate_condition_that_fails_is_the_lineage():
+    """Con la configuración de desarrollo publicada, nueve de las diez condiciones se cumplen y la décima es el linaje.
+
+    Es la medición central del encargo: la Enmienda 5 sigue CANDIDATE, así que una corrida ordinaria no abre nada, y
+    eso no es un defecto sino la compuerta funcionando. La prueba no fija cuál de los dos estados tiene el linaje
+    (una corrida con la vista previa de certificación lo ve CERTIFIED): fija que ÉSA es la única diferencia.
+    """
+    import pilot_acceptance
+    import runtime_pressure_snapshot as ps
+    environ = {ra.AUTHORITY_FLAG: ra.MODE_LIMITED_COMMON_AUTHORITY, ra.ENVIRONMENT_FLAG: "development",
+               rs.FLAG: rs.MODE_SHADOW_COMPARE, ra.SNAPSHOT_FLAG: ps.SNAPSHOT_ID}
+    state = dict(pilot_acceptance.Encounter("gi_bleed_57m").state)
+    decision = ra.gate(state, environ=environ, unsupported=())
+    failing = sorted(name for name, ok in decision.conditions.items() if not ok)
+    assert failing in ([], ["phase2_digest"]), (failing, decision.reasons)
+    assert len(ra.GATE_CONDITIONS) == 10
+    assert decision.conditions["phase2_digest"] == ev.core_lineage_ok()
+
+
+@pytest.mark.real_core_lineage
+def test_m3_the_real_lineage_still_refuses_and_the_map_says_dormant():
+    """Sin la vista previa, el núcleo activo es el candidato de la Enmienda 5 y la autoridad queda dormida."""
+    assert ev.core_lineage_ok() is False
+    assert "PHASE2_AMENDMENT_5" in (ev.core_lineage_reason() or "")
+    assert rs.active_core()["core_version"] == "PHASE2_AMENDMENT_5"
+    rows = im.capabilities(
+        granted_domain=ra.AUTHORITY_DOMAIN, ownership=ra.ownership(), live_families=rs.LIVE_FAMILIES,
+        adapter_families=tuple(fam.ADAPTERS), layer_sources=rs.LAYER_SOURCES, lineage_certified=False,
+        pair_arming_conditions=site.ARMING_CONDITIONS, pair_grant_registry=site.GRANT_REGISTRY,
+        pair_faculty_approval=site.FACULTY_APPROVAL, pair_granted_token=site.GRANTED,
+        routed_readers=tuple(ov.ROUTED_READERS), common_view_readers=ov.COMMON_VIEW_READERS,
+        unrouted_consequential=ov.UNROUTED_CONSEQUENTIAL,
+        frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD)
+    states = {row.capability_id: row.state for row in rows}
+    assert states["gi_pressure_authority"] == im.DORMANT_NOT_ACTIVABLE
+    assert states["gi_norepinephrine_authority"] == im.DORMANT_NOT_ACTIVABLE
+
+
+def test_m4_the_consciousness_blockers_are_the_seven_the_audit_counted():
+    """Cinco lectores enrutados, ninguno con vista común, siete consecuentes sin enrutar, tres congelados por el cierre."""
+    rows, _, _ = _real_map()
+    assert len(ov.ROUTED_READERS) == 5 and not ov.COMMON_VIEW_READERS
+    assert len(ov.UNROUTED_CONSEQUENTIAL) == 7 and len(ov.FROZEN_BY_THE_PHASE2_CLOSURE) == 3
+    assert len(ov.live_field_mapping_blockers()) == 7
+    missing = {condition.name: condition.kind for condition in im.blockers_for("common_consciousness", rows)}
+    assert missing == {"image_readers_routed": im.ENGINEERING_REQUIRED,
+                       "engine_readers_amended": im.PHASE2_AMENDMENT_REQUIRED,
+                       "consciousness_reading_decided": im.FACULTY_DECISION_REQUIRED}, missing
+
+
+def test_m5_the_pair_site_is_dormant_because_two_source_constants_say_so():
+    rows, _, _ = _real_map()
+    assert dict(site.GRANT_REGISTRY) == {} and dict(site.FACULTY_APPROVAL) == {site.PAIR_DOMAIN: "NOT_GRANTED"}
+    assert len(site.ARMING_CONDITIONS) == 9
+    row = next(row for row in rows if row.capability_id == "gi_pair_site")
+    assert row.state == im.DORMANT_NOT_ACTIVABLE and row.blocked_by_a_decision
+    assert all(condition.kind == im.FACULTY_DECISION_REQUIRED for condition in row.missing)
+
+
+def test_m6_the_three_amendment_5_modules_are_built_and_unread():
+    """Existen, ningún ejecutable registrado los lee, y NO están en el digesto de la capa: cablear uno exige declararlo."""
+    rows, _, _ = _real_map()
+    unread = {row.module: row for row in rows if row.state == im.BUILT_BUT_UNREAD}
+    assert sorted(unread) == sorted(UNREAD), sorted(unread)
+    for name, row in unread.items():
+        assert (ROOT / name).exists(), name
+        assert row.in_the_layer_digest is False, name
+        assert name not in rs.LAYER_SOURCES
+        # Ningún módulo que no sea de pruebas los importa.
+        readers = sorted(path.name for path in ROOT.rglob("*.py")
+                         if path.relative_to(ROOT).parts[0] not in {".venv", ".claude", "clinical_core"}
+                         and not path.name.startswith("test_") and Path(name).stem in _imports(path))
+        assert readers == [], (name, readers)
+
+
+def test_m7_the_summary_counts_what_the_map_contains():
+    rows, variable_map, certified = _real_map()
+    counts = im.summary(rows, variable_map)
+    assert counts["capabilities"] == 5 + len(UNREAD)
+    assert counts["variables"] == 22
+    assert counts["variables_by_state"][im.WIRED_WITH_DEVELOPMENT_AUTHORITY] == 3
+    assert counts["variables_by_state"][im.WIRED_SHADOW_ONLY] == 19
+    assert counts["variables_by_state"][im.NOT_WIRED] == 0
+    assert counts["capabilities_by_state"][im.BUILT_BUT_UNREAD] == len(UNREAD)
+    assert counts["capabilities_by_state"][im.DORMANT_NOT_ACTIVABLE] == (2 if certified else 4)
+    assert counts["missing_by_kind"][im.FACULTY_DECISION_REQUIRED] >= 5
+    assert counts["capabilities_blocked_by_a_decision"] >= 4
+
+
+# -- 2 · pureza --------------------------------------------------------------------------------------------------
+
+def test_p1_the_map_module_imports_nothing_of_the_repository():
+    """Ni el núcleo, ni la capa, ni la aplicación, ni `os`: todo le llega por argumento."""
+    imported = _imports(ROOT / "runtime_integration_map.py")
+    assert imported <= {"__future__", "dataclasses", "types", "typing"}, sorted(imported)
+    assert "clinical_core" not in imported and "os" not in imported
+
+
+def test_p2_nothing_outside_the_tests_imports_the_map():
+    readers = sorted(path.relative_to(ROOT).as_posix() for path in ROOT.rglob("*.py")
+                     if path.relative_to(ROOT).parts[0] not in {".venv", ".claude"}
+                     and not path.name.startswith("test_")
+                     and "runtime_integration_map" in _imports(path))
+    assert readers == [], readers
+
+
+def test_p3_the_map_is_not_a_new_crossing_and_does_not_move_the_layer_digest():
+    """No está en `LAYER_SOURCES`, así que los artefactos ya publicados siguen con el mismo digesto de capa."""
+    assert "runtime_integration_map.py" not in rs.LAYER_SOURCES
+    assert len(rs.LAYER_SOURCES) == 20
+    digest = rs.layer_digest()
+    _real_map()
+    assert rs.layer_digest() == digest
+
+
+# -- 3 · controles negativos -------------------------------------------------------------------------------------
+
+def test_n1_a_faculty_condition_can_never_be_reported_satisfied():
+    """El control negativo central: por mucho que se le insista, una decisión docente no se deduce."""
+    forced = im.Condition("whatever", im.FACULTY_DECISION_REQUIRED, True, "se pidió satisfecha")
+    assert forced.satisfied is False
+    for kind in im.CONDITION_KINDS:
+        assert im.Condition("x", kind, True).satisfied is (kind != im.FACULTY_DECISION_REQUIRED)
+    with pytest.raises(ValueError):
+        im.Condition("x", "INVENTED_KIND", False)
+
+
+def test_n2_the_grant_alone_never_promotes_a_variable():
+    """Una concesión que nombra una variable que el tiempo de ejecución sigue dando por heredada no es autoridad."""
+    lying = {name: im.OWNER_LEGACY for name in ra.ownership()}
+    for name in ("hr", "crt_s", "respiratory_rate", "consciousness_level"):
+        # Con la propiedad heredada, la concesión mentida degrada a sombra (si la sombra la compara) o a no
+        # cableada (si no): nunca a autoridad.
+        assert im.variable_state(name, ownership=lying, granted_domain=("sbp", "dbp", "map", name),
+                                 compared_live=tuple(fam.DOMAIN_OF)) == im.WIRED_SHADOW_ONLY
+        assert im.variable_state(name, ownership=lying,
+                                 granted_domain=("sbp", "dbp", "map", name)) == im.NOT_WIRED
+    # Y al revés: una propiedad que dice «común» sin concesión tampoco es autoridad.
+    assert im.variable_state("hr", ownership={"hr": im.OWNER_COMMON}, granted_domain=()) == im.WIRED_SHADOW_ONLY
+    # Sólo las dos cosas a la vez.
+    assert im.variable_state("hr", ownership={"hr": im.OWNER_COMMON}, granted_domain=("hr",)) \
+        == im.WIRED_WITH_DEVELOPMENT_AUTHORITY
+
+
+def test_n3_promotion_always_keeps_at_least_the_three_faculty_conditions():
+    """Para cualquier variable, y con cualquier evidencia inyectada, quedan las condiciones que nadie aquí cierra."""
+    for name in sorted(ra.ownership()):
+        conditions = im.promotion_conditions(
+            name, ownership={name: im.OWNER_COMMON}, granted_domain=(name,), lineage_certified=True,
+            gate_conditions={key: True for key in ra.GATE_CONDITIONS},
+            consequential_readers=(), frozen_readers=())
+        faculty = [condition for condition in conditions if condition.kind == im.FACULTY_DECISION_REQUIRED]
+        assert len(faculty) == 3, [condition.name for condition in faculty]
+        assert all(condition.satisfied is False for condition in faculty), name
+        assert any(not condition.satisfied for condition in conditions), name
+
+
+def test_n4_an_unknown_capability_does_not_read_as_nothing_missing():
+    rows, _, _ = _real_map()
+    missing = im.blockers_for("gi_source_control_authority", rows)
+    assert len(missing) == 1 and missing[0].name == "capability_is_not_in_the_map"
+    assert missing[0].satisfied is False
+
+
+def test_n5_building_the_map_changes_nothing_of_the_runtime():
+    """Ni el dominio, ni la compuerta, ni el entorno, ni las constantes del sitio del par."""
+    before = (tuple(ra.AUTHORITY_DOMAIN), dict(ra.ownership()), dict(os.environ),
+              dict(site.GRANT_REGISTRY), dict(site.FACULTY_APPROVAL),
+              tuple(ov.ROUTED_READERS), frozenset(ov.COMMON_VIEW_READERS))
+    rows, variable_map, _ = _real_map()
+    for row in rows:
+        im.blockers_for(row.capability_id, rows)
+        row.to_dict()
+    im.summary(rows, variable_map)
+    for name in sorted(ra.ownership()):
+        im.promotion_conditions(name, ownership=ra.ownership(), granted_domain=ra.AUTHORITY_DOMAIN,
+                                lineage_certified=False, gate_conditions=None,
+                                consequential_readers=ov.UNROUTED_CONSEQUENTIAL,
+                                frozen_readers=ov.FROZEN_BY_THE_PHASE2_CLOSURE)
+    after = (tuple(ra.AUTHORITY_DOMAIN), dict(ra.ownership()), dict(os.environ),
+             dict(site.GRANT_REGISTRY), dict(site.FACULTY_APPROVAL),
+             tuple(ov.ROUTED_READERS), frozenset(ov.COMMON_VIEW_READERS))
+    assert after == before
+    assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
+    assert ra.site_for({}, {}) is None
+
+
+def test_n6_the_rows_are_frozen_and_the_states_are_a_closed_set():
+    rows, _, _ = _real_map()
+    with pytest.raises(Exception):
+        rows[0].state = im.WIRED_WITH_DEVELOPMENT_AUTHORITY
+    with pytest.raises(ValueError):
+        im.Capability("x", "y", "INVENTED_STATE", "m.py", False, "n")
+    assert set(row.state for row in rows) <= set(im.STATES)
