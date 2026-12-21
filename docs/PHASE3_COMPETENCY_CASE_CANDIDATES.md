@@ -126,6 +126,9 @@ declaran en lugar de dejarse descubrir:
 - **los encuentros de prueba no son encuentros** (§1);
 - **ninguna lectura de esta línea llega a una pantalla**: ningún módulo que la aplicación ejecuta importa estos dos
   archivos, y una prueba lo mide sobre el repositorio entero;
+- **nada de esta línea se persiste**: `clinical_trace_store` escribe una representación y una interpretación junto
+  a un **intento finalizado** de la base de cuentas, y un encuentro de prueba no es un intento; la evidencia se mide
+  en memoria y no se toca ninguna fila de ningún encuentro;
 - **los candidatos no están en el banco**: la declaración de un candidato se registra donde vive la de un candidato
   del catálogo sólo durante una medición, y se quita después.
 

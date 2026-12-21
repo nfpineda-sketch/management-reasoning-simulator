@@ -859,6 +859,11 @@ def still_missing(candidate: Candidate | None = None) -> dict:
             {"limitation": "NO_CURRICULAR_READING_REACHES_ANY_SCREEN",
              "why": ("Nothing of this module is imported by any runtime module, and no reading built here is "
                      "shown to anyone. Wiring one to a screen is a separate faculty and architectural decision.")},
+            {"limitation": "NOTHING_OF_THIS_LINE_IS_PERSISTED",
+             "why": ("``clinical_trace_store`` is where a representation and an interpretation are written beside "
+                     "a real attempt, and it writes only for a FINALIZED attempt of the account store. A fixture "
+                     "record is not an attempt: the evidence here is measured in memory and nothing is stored, so "
+                     "no row of any encounter is touched.")},
             {"limitation": "THE_CANDIDATES_ARE_NOT_IN_THE_BANK",
              "why": ("A candidate is registered where a catalogue candidate lives only for the length of one "
                      "measurement, and removed afterwards. The bank is unchanged, and the measurement of "

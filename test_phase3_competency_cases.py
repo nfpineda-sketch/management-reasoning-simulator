@@ -412,7 +412,8 @@ def test_k11_what_is_still_missing_is_named_and_measured_and_nothing_here_grants
     # and the three limitations of this module itself are declared, not left to be discovered
     assert {item["limitation"] for item in found["limitations_of_this_module"]} == {
         "THE_FIXTURE_ENCOUNTERS_ARE_NOT_ENCOUNTERS", "NO_CURRICULAR_READING_REACHES_ANY_SCREEN",
-        "THE_CANDIDATES_ARE_NOT_IN_THE_BANK"}
+        "NOTHING_OF_THIS_LINE_IS_PERSISTED", "THE_CANDIDATES_ARE_NOT_IN_THE_BANK"}
+    assert all(item["why"].strip() for item in found["limitations_of_this_module"])
 
 
 def test_k12_no_runtime_module_imports_this_line_and_no_screen_shows_it():
