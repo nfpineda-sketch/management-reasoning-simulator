@@ -1611,6 +1611,38 @@ negativo con el ayudante real: decidir por archivo no levanta un servidor de má
 decide el texto del archivo). Comprobado que no son tautologías: reintroducido el defecto a propósito, fallan
 exactamente las cuatro variantes de `nivel1` y `nivel2` y pasan las tres de `nivel3`.
 
+### TD-202 · El informe no distinguía una regresión real de un tiempo de espera, y el 124 casi nunca se ponía — **CERRADA (2026-12-21)**
+**Qué pasaba, en dos capas.**
+
+*Capa 1, el informe.* El único campo que hablaba de archivos problemáticos era `archivos_sin_terminar`, cuyo nombre
+dice «no terminó» y cuya definición es «pytest salió con un código distinto de 0 y de 5». El código 1 significa
+«hubo fallas», así que un archivo que termina impecablemente con una falla cae en esa lista. El 2026-12-21 eso me
+llevó a clasificar **35 fallas reales como artefactos del tiempo de espera**: los cinco archivos rojos aparecían
+ahí y leí el nombre del campo en vez de su definición. Es exactamente la distinción que el encargo pide por su
+nombre —regresiones reales, pruebas incompletas por tiempo de espera, defectos del ejecutor— y el informe no la
+daba.
+
+*Capa 2, y es peor: la marca del tiempo de espera casi nunca se ponía.* `ejecutar_archivo` terminaba su rama de
+expiración con `codigo = 124 if codigo == 0 else codigo`. Un proceso al que se mata con `SIGTERM` **no sale 0**:
+sale `-15`. Así que el 124 —la marca de «lo mató el límite»— sólo se ponía en el caso imposible de un proceso que
+muere y aun así sale 0, y el archivo quedaba con un código negativo, dentro de `archivos_sin_terminar`, sin nada
+que lo distinguiera de un archivo con fallas. **Aunque hubiera leído bien el campo, el dato para desmentirme no
+estaba.** Lo encontró una prueba nueva de este mismo cierre, que esperaba `expiro_el_tiempo_de_espera` y recibió
+`salida_-15_el_proceso_murio`.
+
+**Cómo se cerró.** El informe lleva `clasificacion_de_salida`: cada archivo bajo el código con que salió pytest
+—`verde`, `hubo_fallas`, `interrumpido`, `error_interno_de_pytest`, `mal_uso_de_pytest`,
+`ninguna_prueba_recogida`, `expiro_el_tiempo_de_espera`, y `salida_N_el_proceso_murio` para lo demás—, con el campo
+`significa` diciendo que `archivos_sin_terminar`, que se conserva porque lo leen el consolidado y el flujo, **no**
+distingue esas tres cosas. Y el 124 se pone **siempre** que expira, con la señal real guardada aparte
+(`senal_al_matarlo`) para diagnosticar. Los dos informes del flujo imprimen las clases en vez de la lista mezclada.
+
+**Pruebas que la fijan.** `test_verificacion_executor.py::test_i1` (una falla es `hubo_fallas` y no un tiempo de
+espera), `::test_i2` (un archivo que expira es `expiro_el_tiempo_de_espera` y no una falla), `::test_i3` (un
+archivo sin pruebas no es ni lo uno ni lo otro) y `::test_i4`, que es la que importa: las cuatro clases a la vez en
+una sola corrida, que es el caso que el informe de certificación no sabía contar; cada una comprueba además que el
+campo viejo sigue mezclándolas, que es por lo que hacía falta el nuevo.
+
 ### TD-192 · El revisor de salida marcaba el nombre de una prueba como una credencial — **CERRADA (2026-12-21)**
 **Qué pasaba.** El paso «Revisar que los resultados no expongan credenciales ni datos personales» falló en cuatro de
 los diez fragmentos de la certificación de `281098f` con tres hallazgos, y los tres eran IDENTIFICADORES de prueba del

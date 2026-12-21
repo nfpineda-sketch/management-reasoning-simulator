@@ -424,3 +424,59 @@ def test_h3_el_ayudante_real_nombra_a_quien_lo_pide_y_solo_a_quien_lo_pide(repo_
     parar, urls, estado = V.postgres_desechable([a for a in todos if a.name != "test_pide_postgres.py"])
     parar()
     assert estado == {"pedido_por": [], "estado": "NO_HACE_FALTA"} and urls == {}
+
+
+# -- I. una regresión real, un tiempo de espera y un defecto del ejecutor son TRES cosas (TD-202) -------------------
+# El 2026-12-21 los tres caían en la misma lista, `archivos_sin_terminar`, cuyo nombre dice «no terminó» y cuya
+# definición es «salida != 0 y != 5». Eso llevó a clasificar fallas reales como artefactos del tiempo de espera.
+# `clasificacion_de_salida` las separa por el código con que salió pytest, que ya lo decía.
+def _commit(repo: Path, mensaje: str) -> None:
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", mensaje], cwd=repo, check=True)
+
+
+def test_i1_una_prueba_que_falla_se_clasifica_como_fallas_y_no_como_no_termino(repo, tmp_path):
+    (repo / "test_uno.py").write_text("def test_a():\n    assert False\n", encoding="utf-8")
+    _commit(repo, "rojo")
+    informe = _correr(repo, tmp_path / "s")
+    clase = informe["clasificacion_de_salida"]
+    assert clase["hubo_fallas"] == ["test_uno.py"], clase
+    assert "expiro_el_tiempo_de_espera" not in clase, "una falla real no es un tiempo de espera"
+    # Y el campo viejo sigue mezclándolas, que es justo por lo que hacía falta el nuevo.
+    assert informe["archivos_sin_terminar"] == ["test_uno.py"]
+
+
+def test_i2_un_archivo_que_expira_se_clasifica_como_tiempo_de_espera_y_no_como_fallas(repo, tmp_path):
+    (repo / "test_lento.py").write_text("import time\n\n\ndef test_eterno():\n    time.sleep(90)\n", encoding="utf-8")
+    _commit(repo, "lento")
+    informe = _correr(repo, tmp_path / "s", timeout=3)
+    clase = informe["clasificacion_de_salida"]
+    assert clase.get("expiro_el_tiempo_de_espera") == ["test_lento.py"], clase
+    assert "test_lento.py" not in clase.get("hubo_fallas", []), "un tiempo de espera no es una falla real"
+
+
+def test_i3_un_archivo_sin_pruebas_no_es_ni_lo_uno_ni_lo_otro(repo, tmp_path):
+    (repo / "test_uno.py").write_text("# sin ninguna prueba\n", encoding="utf-8")
+    _commit(repo, "vacio")
+    informe = _correr(repo, tmp_path / "s")
+    clase = informe["clasificacion_de_salida"]
+    assert clase.get("ninguna_prueba_recogida") == ["test_uno.py"], clase
+    for otra in ("hubo_fallas", "expiro_el_tiempo_de_espera"):
+        assert "test_uno.py" not in clase.get(otra, [])
+
+
+def test_i4_las_tres_clases_conviven_en_una_sola_corrida_sin_mezclarse(repo, tmp_path):
+    """La prueba que importa: las tres a la vez. Es el caso que el informe de certificación no sabía contar."""
+    (repo / "test_uno.py").write_text("def test_a():\n    assert False\n", encoding="utf-8")
+    (repo / "test_dos.py").write_text("def test_b():\n    assert True\n", encoding="utf-8")
+    (repo / "test_lento.py").write_text("import time\n\n\ndef test_eterno():\n    time.sleep(90)\n", encoding="utf-8")
+    (repo / "test_vacio.py").write_text("# sin ninguna prueba\n", encoding="utf-8")
+    _commit(repo, "las cuatro")
+    informe = _correr(repo, tmp_path / "s", timeout=5, particiones=4)
+    clase = informe["clasificacion_de_salida"]
+    assert clase.get("hubo_fallas") == ["test_uno.py"], clase
+    assert clase.get("expiro_el_tiempo_de_espera") == ["test_lento.py"], clase
+    assert clase.get("ninguna_prueba_recogida") == ["test_vacio.py"], clase
+    assert clase.get("verde") == ["test_dos.py"], clase
+    # Y el campo viejo mete a tres de los cuatro en el mismo saco, sin decir cuál es cuál.
+    assert sorted(informe["archivos_sin_terminar"]) == ["test_lento.py", "test_uno.py"]

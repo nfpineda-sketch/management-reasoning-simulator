@@ -276,20 +276,33 @@ def ejecutar_archivo(repo: Path, salida: Path, archivo: Path, timeout: int, extr
     entorno_hijo = None
     if url_postgres:
         entorno_hijo = {**os.environ, "MRS_TEST_POSTGRES_URL": url_postgres}
+    expiro, senal = False, None
     with open(log, "w") as destino:
         proceso = subprocess.Popen(cmd, cwd=repo, stdout=destino, stderr=subprocess.STDOUT, start_new_session=True,
                                    env=entorno_hijo)
         try:
             codigo = proceso.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
+            # 2026-12-21 (defecto del ejecutor, TD-202): esto terminaba en `codigo = 124 if codigo == 0 else codigo`,
+            # y un proceso al que se mata con SIGTERM NO sale 0: sale -15. Así que el 124 —la marca de «lo mató el
+            # tiempo de espera»— no se ponía casi nunca, y el archivo quedaba con un código negativo, dentro de
+            # `archivos_sin_terminar` y sin nada que lo distinguiera de un archivo con fallas reales. Es el defecto
+            # que hizo posible leer 35 fallas reales como artefactos del límite. Ahora el 124 se pone SIEMPRE que
+            # expira, y la señal real se conserva aparte, para diagnosticar.
+            expiro = True
             os.killpg(proceso.pid, signal.SIGTERM)
             try:
                 codigo = proceso.wait(timeout=30)
             except subprocess.TimeoutExpired:
                 os.killpg(proceso.pid, signal.SIGKILL)
                 codigo = proceso.wait()
-            codigo = 124 if codigo == 0 else codigo
-    return {"archivo": archivo.name, "segundos": round(time.monotonic() - t0, 2), "salida": codigo, **_contar(xml, archivo.name)}
+            senal, codigo = codigo, 124
+    fila = {"archivo": archivo.name, "segundos": round(time.monotonic() - t0, 2), "salida": codigo,
+            **_contar(xml, archivo.name)}
+    if expiro:
+        fila["expiro"] = True
+        fila["senal_al_matarlo"] = senal
+    return fila
 
 
 # -- la orquestación: cola compartida, reanudación atada y manifiesto obligatorio -----------------------------------
@@ -428,12 +441,31 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     # aparecían en esta lista y lo leí como que los había matado el límite. El campo se conserva —lo leen el
     # consolidado y el flujo— y el informe lo etiqueta por lo que es.
     sin_terminar = [f["archivo"] for f in resultados if int(f.get("salida", 0)) not in (0, 5)]
+    # Y lo que de verdad hacía falta, que el encargo del 2026-12-21 pide por su nombre: distinguir las regresiones
+    # reales de las pruebas incompletas por tiempo de espera y de los defectos del ejecutor. No se infiere, se lee
+    # del código de salida de pytest, que ya lo dice:
+    #   0 = verde · 1 = hubo fallas · 2 = interrumpido · 3 = error interno · 4 = mal uso · 5 = no recogió ninguna
+    #   124 = lo mató el tiempo de espera DE ESTE ejecutor (lo pone `ejecutar_archivo`, no pytest)
+    # Un archivo con fallas y uno que expiró son cosas distintas y hasta hoy caían en la misma lista.
+    clases = {0: "verde", 1: "hubo_fallas", 2: "interrumpido", 3: "error_interno_de_pytest",
+              4: "mal_uso_de_pytest", 5: "ninguna_prueba_recogida", 124: "expiro_el_tiempo_de_espera"}
+    clasificacion: dict = {}
+    for f in resultados:
+        codigo = int(f.get("salida", 0))
+        clasificacion.setdefault(clases.get(codigo, f"salida_{codigo}_el_proceso_murio"), []).append(f["archivo"])
     huella_fin = huella(repo)
     informe = {
         "nivel": nivel, "ok": False, "cabecera": cabecera, "huella_fin": huella_fin,
         "candidato_inmutable": huella_fin == cabecera["candidato"]["huella"],
         "segundos": transcurrido, "archivos": len(todos), "reanudados": len(hechos),
         "cifras": cifras, "archivos_sin_terminar": sin_terminar,
+        "clasificacion_de_salida": {
+            **{k: sorted(v) for k, v in sorted(clasificacion.items())},
+            "significa": ("cada archivo bajo el código con que salió pytest, para no confundir una regresión real "
+                          "('hubo_fallas') con una prueba incompleta por tiempo de espera "
+                          "('expiro_el_tiempo_de_espera') ni con un defecto del ejecutor (el resto). "
+                          "`archivos_sin_terminar`, que se conserva, NO distingue entre esas tres cosas"),
+        },
         "obreros_caidos": {"cuantos": len(caidas), "casos": caidas[:10],
                            "significa": ("un obrero murió con una excepción y dejó archivos sin ejecutar: la corrida "
                                          "NO es satisfactoria y el motivo se nombra aquí, no sólo como pruebas que faltan")},

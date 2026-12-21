@@ -197,9 +197,11 @@ jobs:
           malos = [f for f in d.get("por_archivo", []) if f.get("fallas") or f.get("errores")]
           for f in malos:
               print(f"  ROJO  {f['archivo']}: fallas {f.get('fallas')} errores {f.get('errores')}")
-          if d.get("archivos_sin_terminar"):
-              # No es «no terminó»: es salida != 0 y != 5, y el 1 significa «hubo fallas».
-              print(f"  SALIDA DISTINTA DE CERO (fallas o interrupcion): {d['archivos_sin_terminar']}")
+          # La clasificacion por codigo de salida separa lo que `archivos_sin_terminar` mezcla: una regresion
+          # real, una prueba incompleta por tiempo de espera y un defecto del ejecutor son TRES cosas.
+          for clase, cuales in sorted((d.get("clasificacion_de_salida") or {}).items()):
+              if clase != "significa" and clase != "verde":
+                  print(f"  {clase.upper()}: {cuales}")
           import xml.etree.ElementTree as ET
           cuantas = 0
           for x in sorted((ruta.parent / "xml").glob("*.xml")):
@@ -339,9 +341,11 @@ jobs:
               marca = "ROJO " if (f.get("fallas") or f.get("errores")) else "verde"
               print(f"  {marca} {f['archivo']}: pruebas {f.get('pruebas')} fallas {f.get('fallas')} "
                     f"errores {f.get('errores')} en {f.get('segundos')} s")
-          if d.get("archivos_sin_terminar"):
-              # No es «no terminó»: es salida != 0 y != 5, y el 1 significa «hubo fallas».
-              print(f"  SALIDA DISTINTA DE CERO (fallas o interrupcion): {d['archivos_sin_terminar']}")
+          # La clasificacion por codigo de salida separa lo que `archivos_sin_terminar` mezcla: una regresion
+          # real, una prueba incompleta por tiempo de espera y un defecto del ejecutor son TRES cosas.
+          for clase, cuales in sorted((d.get("clasificacion_de_salida") or {}).items()):
+              if clase != "significa" and clase != "verde":
+                  print(f"  {clase.upper()}: {cuales}")
           # Y lo que de verdad hacía falta: QUÉ pruebas fallaron, leído del JUnit XML que el ejecutor deja al lado.
           import xml.etree.ElementTree as ET
           xmls = sorted((ruta.parent / "xml").glob("*.xml"))
