@@ -12,12 +12,11 @@ from __future__ import annotations
 # corrida, con o sin el complemento de vista previa, y vuelven a saltarse solas en la certificación siguiente.
 import pytest
 
-import runtime_shadow_evidence as _lineage
 
-pytestmark = pytest.mark.skipif(
-    not _lineage.core_lineage_ok(),
-    reason="the lineage gate refuses the active core, which is the declared state of an amendment under "
-           "certification and not a defect: run with MRS_CORE_CERTIFICATION_PREVIEW and the preview plugin")
+# PHASE2_AMENDMENT_5: el porton va por MARCA y no por `skipif`, porque un `skipif` se evalua al importar el modulo y
+# la vista previa de certificacion instala su parche despues: asi estas mediciones se saltaban tambien con la vista
+# previa puesta. La garantia no cambia; la comprobacion vive en `conftest._lineage_gated_marker`.
+pytestmark = pytest.mark.lineage_gated
 
 import pytest
 

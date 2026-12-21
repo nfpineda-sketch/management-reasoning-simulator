@@ -230,6 +230,34 @@ def _ordinary_configuration_marker(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _lineage_gated_marker(request):
+    """PHASE2_AMENDMENT_5: el porton del linaje, evaluado EN LA CORRIDA y no al recolectar.
+
+    Veintidos archivos de la Fase 3 lo declaraban como `pytestmark = pytest.mark.skipif(not core_lineage_ok(), ...)`.
+    Una marca de salto se evalua al IMPORTAR el modulo de prueba, y la vista previa de certificacion es una fixture
+    de sesion que instala su parche DESPUES: con el resultado de que esas pruebas se saltaban **tambien con la vista
+    previa puesta**, justo en la corrida que existe para ejercitarlas. Medido el 2026-12-21: 118 mediciones de ocho
+    archivos no se comprobaban en ninguna corrida.
+
+    Como marca evaluada aqui, la garantia que el `skipif` queria dar queda intacta -sin un nucleo aceptado no corren-
+    y ademas corren donde deben: en la corrida de certificacion.
+
+    Nada de la capa de Fase 3 se importa hasta que la marca aparece: este archivo lo carga toda prueba del
+    repositorio.
+    """
+    if request.node.get_closest_marker("lineage_gated") is not None:
+        import runtime_shadow_evidence as _lineage
+
+        if not _lineage.core_lineage_ok():
+            verdict = _lineage.core_lineage_verdict()
+            pytest.skip("the lineage gate refuses the active core "
+                        f"({verdict['active_core']}: {verdict['status']}, failed {verdict['failed']}), which is the "
+                        "declared state of an amendment under certification and not a defect: run with "
+                        "MRS_CORE_CERTIFICATION_PREVIEW and the preview plugin")
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _pressure_grant_strict_marker(request):
     _GRANT_SEAM["strict"] = bool(request.node.get_closest_marker("strict_grant"))
     yield
@@ -264,3 +292,6 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "ordinary_configuration: P3-387 (FD-TONE-09), the process declares NO historical reconstruction: a superseded grant opens nothing")
     config.addinivalue_line("markers", "real_core_lineage: the test reads the real certified-core lineage, never "
                                        "the certification preview")
+    config.addinivalue_line("markers", "lineage_gated: PHASE2_AMENDMENT_5, the test needs the lineage gate to accept "
+                                       "the active core; the check runs at RUN time so a certification preview is "
+                                       "honoured (a `skipif` mark is evaluated before the preview is installed)")

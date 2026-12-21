@@ -181,6 +181,44 @@ la Enmienda 4 desde el árbol vivo**, lo importa como un paquete aparte y hace c
 - la inercia es una **lectura** y no código muerto: con los campos apagados la carga es `0.0` y la composición
   devuelve la carga de entrega sin tocarla; declarando un mapeo candidato ambas respuestas cambian.
 
+## 1.6 · El portón del linaje: 279 mediciones que la certificación no ejercitaba (2026-12-21)
+
+Hallazgo material, descubierto al comprobar la tercera familia sobre el candidato y confirmado de forma
+independiente por la línea cerebral.
+
+Veintidós archivos `test_phase3_*.py` declaraban el portón así:
+
+```python
+pytestmark = pytest.mark.skipif(not _lineage.core_lineage_ok(), reason="… run with MRS_CORE_CERTIFICATION_PREVIEW …")
+```
+
+El motivo del `skipif` era correcto —saltar por el **estado real** del linaje y no por una variable de entorno, que
+es la trampa que pagó el ciclo de consolidación—, pero el **mecanismo** no: una marca de salto se evalúa al
+**importar** el módulo de prueba, y la vista previa de certificación es una *fixture de sesión* que instala su parche
+**después**. Resultado: esas pruebas se saltaban **también con la vista previa puesta**, es decir **justo en la
+corrida que existe para ejercitarlas**, y la razón del salto decía literalmente «corre con la vista previa».
+
+Medido sobre el candidato `344be56`, los mismos 22 archivos, la misma línea de órdenes con
+`MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5 -p test_core_certification_preview`:
+
+| | pasan | se saltan |
+|---|---|---|
+| **antes** (portón como `skipif`) | 15 | **279** |
+| **después** (portón como marca) | **294** | 0 |
+
+La reparación no cambia **ninguna** afirmación: el portón pasó a `pytestmark = pytest.mark.lineage_gated` y la
+comprobación vive una sola vez, en `conftest._lineage_gated_marker`, evaluada **en la corrida**. Sin un núcleo que
+la compuerta acepte las pruebas se siguen saltando —la garantía que el `skipif` quería dar queda intacta, medido:
+55 omitidas en tres archivos sin la vista previa— y con la vista previa **corren**. La razón del salto nombra ahora
+el veredicto concreto (`PHASE2_AMENDMENT_5: CANDIDATE, failed ['active_core_certified']`) en vez de una frase
+genérica.
+
+Esto es lo que el mandato pedía al decir «no declares una certificación integral satisfactoria si existen pruebas
+obligatorias que no fueron ejecutadas»: el contador de omisiones por configuración del ejecutor sólo reconoce las
+omisiones que **nombran** `MRS_TEST_POSTGRES_URL` o `MRS_CORE_CERTIFICATION_PREVIEW`, y éstas hablaban del linaje,
+así que pasaban en silencio. La certificación de la Enmienda 5 se relanzó desde cero sobre un candidato que ya lleva
+la reparación.
+
 ## 2. El orden que el riesgo sugiere, no una decisión tomada
 
 1. **W6 primero.** Es la pieza más pequeña (una entrada, apagada por omisión), ejercita el núcleo con una familia
