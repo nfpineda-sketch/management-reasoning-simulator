@@ -38,21 +38,55 @@ STAGES = ("document", "competencies", "behaviors", "capabilities", "mechanisms",
 DOCUMENT_FIELDS = ("organization", "document", "version", "url", "verified_on", "verified_by", "specialty",
                    "page_convention")
 
+#: Whether the document behind a programme was verified against the official text. Declared with the DOCUMENT, not
+#: by whoever happens to build the programme (2026-12-21).
+#:
+#: WHY IT LIVES HERE. ``verified_by`` and ``verified_on`` are required strings, and a declaration can satisfy both
+#: with "nobody" and "never" -- which is exactly what an honest provisional sample says. Until today the refusal to
+#: read a real encounter's evidence depended on ``document_state``, and only ``curricular_registry`` set it: a
+#: programme declared straight through this module carried no state, ``framework_of`` emitted no
+#: ``may_read_evidence``, and ``curricular_view.interpret`` -- which refuses only an explicit ``False`` -- read a
+#: real encounter against a curriculum nobody had verified. Measured, not supposed. So the state is part of the
+#: DOCUMENT, it defaults to NOT_VERIFIED, and ``framework_of`` now always emits the answer: the negative travels
+#: inside the framework, never in the caller.
+VERIFIED = "VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT"
+NOT_VERIFIED = "NOT_VERIFIED_AGAINST_AN_OFFICIAL_DOCUMENT"
+PROVISIONAL = "PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM"
+DOCUMENT_STATES = (VERIFIED, NOT_VERIFIED, PROVISIONAL)
+
+#: Only this one lets a framework read a real encounter's evidence. The other two are two different reasons not to,
+#: and neither is a degree of the first.
+MAY_READ_EVIDENCE = (VERIFIED,)
+
 #: Until a faculty decision says otherwise. It travels with everything built here.
 NOT_APPROVED = cs.NOT_APPROVED
+
+
+def may_read_evidence(document_state: Any) -> bool:
+    """Whether a document in this state may be used to read a real encounter's evidence. Fail closed: anything
+    that is not an affirmative verification is a no, including nothing at all."""
+    return str(document_state or "") in MAY_READ_EVIDENCE
 
 
 class ProgramError(ValueError):
     """A programme that cannot be declared as this flow requires."""
 
 
-def declare_document(**fields: Any) -> dict:
-    """Stage 1. The official document, as this repository already records one (``competency_mapping.SOURCES``)."""
+def declare_document(*, document_state: str = NOT_VERIFIED, **fields: Any) -> dict:
+    """Stage 1. The official document, as this repository already records one (``competency_mapping.SOURCES``).
+
+    ``document_state`` is declared HERE, with the document, and defaults to ``NOT_VERIFIED``: a declaration that
+    does not claim an affirmative verification does not get one by omission, and from that default nothing can
+    read a real encounter's evidence by any route.
+    """
     missing = [name for name in DOCUMENT_FIELDS if not str(fields.get(name) or "").strip()]
     if missing:
         raise ProgramError(f"a curricular document needs {', '.join(missing)}")
+    if str(document_state) not in DOCUMENT_STATES:
+        raise ProgramError(f"{document_state!r} is not a document state: {', '.join(DOCUMENT_STATES)}")
     return {name: str(fields[name]).strip() for name in DOCUMENT_FIELDS} | {
-        "stage": STAGES[0], "approval": NOT_APPROVED,
+        "stage": STAGES[0], "approval": NOT_APPROVED, "document_state": str(document_state),
+        "may_read_evidence": may_read_evidence(document_state),
         "what_it_is_not": ("A declared document. Declaring it does not approve its competencies as assessment "
                            "criteria, and does not make this simulator able to observe them."),
     }
@@ -118,9 +152,13 @@ def build(document: Mapping, competencies: Sequence[Mapping]) -> dict:
         entries.append({**competency, "bindings": _bind(competency, index)})
     behaviors = [item for entry in entries for item in entry["bindings"]]
     gaps = [_gap(item) for item in behaviors if not item["bound"]]
+    document = dict(document)
     return {
         "schema": "curricular_program_v1", "stage": STAGES[4],
-        "document": dict(document), "competencies": entries,
+        # the document's own verification state becomes the programme's, so that no builder has to remember to
+        # set it and no programme can reach the reading layer without one
+        "document_state": document.get("document_state") or NOT_VERIFIED,
+        "document": document, "competencies": entries,
         "behaviors": len(behaviors), "bound": len([item for item in behaviors if item["bound"]]),
         # stage 5: what the simulator would have to be able to record or show for the rest
         "mechanism_gaps": gaps,
@@ -139,6 +177,8 @@ def framework_of(program: Mapping, *, training_stage: str = "", rotation: str = 
     """
     program = dict(program)
     document = dict(program.get("document") or {})
+    # fail closed: a programme that declares no state is NOT verified, whoever built it
+    state = str(program.get("document_state") or document.get("document_state") or NOT_VERIFIED)
     criteria = [{"id": item["behavior_id"], "label": item["behavior"][:60],
                  "question": item["behavior"], "reads": item["reads"]}
                 for entry in program.get("competencies") or () for item in entry["bindings"] if item["bound"]]
@@ -149,12 +189,11 @@ def framework_of(program: Mapping, *, training_stage: str = "", rotation: str = 
         "label": f"{document.get('document', 'A curricular document')} · {document.get('specialty', '')}".strip(),
         "specialty": document.get("specialty") or "unspecified",
         "training_stage": training_stage or None, "rotation": rotation or None,
-        # The programme's own verification state travels INTO the framework, so the reading layer can refuse an
-        # unverified curriculum wherever the framework reaches it.
+        # The programme's own verification state travels INTO the framework -- ALWAYS, and not only when a caller
+        # remembered to declare one. ``may_read_evidence`` is computed from the state here, so the reading layer
+        # refuses an unverified curriculum wherever the framework reaches it and there is no route around it.
         "source": {key: value for key, value in document.items() if key in DOCUMENT_FIELDS}
-                  | ({"may_read_evidence": False, "document_state": program["document_state"]}
-                     if program.get("document_state") and program["document_state"] != "VERIFIED_AGAINST_THE_"
-                                                                                       "OFFICIAL_DOCUMENT" else {}),
+                  | {"document_state": state, "may_read_evidence": may_read_evidence(state)},
         "note": "Declared from a curricular document. " + NOT_APPROVED,
         "criteria": criteria,
         "not_yet_readable": [{"evidence_field": item["behavior_id"], "why": item["why"]}

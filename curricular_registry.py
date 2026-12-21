@@ -31,9 +31,11 @@ from typing import Any, Mapping, Sequence
 import curricular_program as cp
 import curricular_sources as cs
 
-#: Whether the document behind a programme was verified against the official text.
-VERIFIED = "VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT"
-PROVISIONAL = "PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM"
+#: Whether the document behind a programme was verified against the official text. The canonical strings live
+#: with the DOCUMENT (``curricular_program``), because that is where a declaration states it and where the default
+#: has to be fail-closed; these names stay as the registry's own vocabulary.
+VERIFIED = cp.VERIFIED
+PROVISIONAL = cp.PROVISIONAL
 
 #: What a provisional programme may be used for, said in one line wherever it appears.
 PROVISIONAL_NOTE = ("Declared for the adaptability test. Its official document has not been obtained or verified, "
@@ -104,6 +106,7 @@ def emergency_medicine() -> dict:
     import curriculum
     primary = dict(competency_mapping.SOURCES["acgme_em_2021"])
     document = cp.declare_document(specialty="emergency_medicine", verified_by="competency_mapping.SOURCES",
+                                   document_state=VERIFIED,
                                    **{key: primary[key] for key in
                                       ("organization", "document", "version", "url", "verified_on",
                                        "page_convention")})
@@ -124,7 +127,8 @@ def internal_hospital_medicine() -> dict:
         document="Internal / Hospital Medicine competencies — official document NOT yet obtained",
         version="none", url="(to be supplied)", verified_on="not verified",
         verified_by="nobody: this is the adaptability test, not a source",
-        specialty="internal_hospital_medicine", page_convention="(to be supplied)")
+        specialty="internal_hospital_medicine", page_convention="(to be supplied)",
+        document_state=PROVISIONAL)
     competencies = [cp.declare_competency(item["code"], item["label"], item["locator"], item["behaviors"])
                     for item in _SAMPLE_COMPETENCIES]
     program = cp.build(document, [{**item, "training_year": None} for item in competencies])
