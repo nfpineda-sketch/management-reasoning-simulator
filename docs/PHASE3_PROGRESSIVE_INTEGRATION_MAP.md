@@ -16,7 +16,8 @@
 
 `runtime_integration_map.py`, un módulo **puro** (sólo stdlib: no importa el núcleo, ni la capa de la Fase 3, ni la
 aplicación, ni `os`) que clasifica las capacidades y nombra lo que falta; y `test_phase3_integration_map.py`
-(**21 pruebas**: 7 de medición, 4 de pureza, 6 controles negativos y 4 de la regla de llegada por familia).
+(**23 pruebas**: 7 de medición, 4 de pureza, 6 controles negativos, 4 de la regla de llegada por familia
+y 2 del radio de alcance).
 
 ## 1 · El mapa por variable: 22 variables, 3 con autoridad
 
@@ -116,6 +117,37 @@ archivo y ningún valor de `COMMON_CORE_RUNTIME_AUTHORITY` llega hasta ellas.
 | vista común para cualquier lector | `COMMON_VIEW_READERS` vacío: cada lector enrutado recibe la palabra heredada | **5** enrutados, **0** con vista común |
 | autoridad fuera de presión | `AUTHORITY_DOMAIN` es la tupla exacta `("sbp","dbp","map")` y la compuerta la exige | condición `authority_domain` |
 | los tres módulos de la Enmienda 5 | ningún ejecutable registrado los importa (comprobado por AST sobre toda la raíz) | **0** lectores no de pruebas |
+
+## 5 bis · El radio de alcance de una promoción
+
+Una promoción no es gratis: hace que **todo** módulo que lea la clave del observable empiece a leer un valor
+derivado del núcleo común. Medido el 2026-12-21 sobre los módulos de la raíz que no son de pruebas — número de
+módulos con al menos un uso sintáctico de la clave, y número de usos:
+
+| Variable | Clave del observable | Módulos | Sitios |
+|---|---|---|---|
+| `sbp` | `sbp` | 84 | 379 |
+| `spo2` | `spo2` | 61 | 285 |
+| `dbp` | `dbp` | 71 | 279 |
+| `consciousness_level` | `mental_status` | 58 | 206 |
+| `respiratory_rate` | `respiratory_rate` | 41 | 197 |
+| `crt_s` | `crt` | 48 | 194 |
+| `hr` | `hr` | 57 | 172 |
+| `rhythm` | `rhythm` | 43 | 128 |
+| `pulse_present` | `pulse_present` | 36 | 117 |
+| `glucose_mg_dl` | `glucose_mg_dl` | 17 | 54 |
+
+Dos avisos, y van en la lectura, no en una nota al pie:
+
+- **No es la métrica del inventario P3-210** (54 módulos, 119 sitios, **32** lectores ejecutables de
+  `mental_status`). Aquél clasificaba cada sitio por función y contaba a mano los lectores ejecutables; éste cuenta
+  usos sintácticos de la clave. Sirve para una sola cosa: el **orden de magnitud** del radio de una promoción.
+- Los conteos **no se fijan** en la prueba. Cinco líneas trabajan en paralelo sobre la raíz y un conteo exacto
+  sería una prueba frágil sin ser más segura. Lo que la prueba fija es que cada variable visible tiene clave
+  declarada, que su radio se pudo medir, y que **ninguno es cero**: un radio de cero sería una medición rota, no
+  una promoción inocua (control negativo `x2`: lo no medido se reporta `unknown`, nunca cero).
+
+`map` no aparece porque la pantalla la deriva de `sbp` y `dbp`, no la lee del observable.
 
 ## 6 · Inventario de lo que requiere decisión docente
 

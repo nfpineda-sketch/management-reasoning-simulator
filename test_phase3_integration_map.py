@@ -89,6 +89,49 @@ def _adapter_evidence():
     return evidence
 
 
+#: La clave del observable que mueve cada variable que el residente ve. `map` no está: la pantalla la deriva.
+OBSERVABLE_KEY = {"sbp": "sbp", "dbp": "dbp", "hr": "hr", "spo2": "spo2", "rhythm": "rhythm",
+                  "respiratory_rate": "respiratory_rate", "crt_s": "crt", "pulse_present": "pulse_present",
+                  "consciousness_level": "mental_status", "glucose_mg_dl": "glucose_mg_dl"}
+
+
+def _footprint(keys):
+    """Cuántos módulos de la raíz (no de pruebas) nombran cada clave, y cuántas veces. Medido por AST.
+
+    NO es la métrica del inventario P3-210 (54 módulos, 119 sitios, 32 lectores ejecutables de `mental_status`):
+    aquél clasificaba cada sitio por función y contaba a mano los lectores ejecutables. Éste cuenta usos
+    sintácticos de la clave y sirve para una sola cosa: el orden de magnitud del radio de una promoción.
+    """
+    found = {key: {"modules": 0, "sites": 0} for key in keys}
+    for path in sorted(ROOT.glob("*.py")):
+        if path.name.startswith("test_"):
+            continue
+        source = path.read_text(encoding="utf-8")
+        present = [key for key in keys if key in source]
+        if not present:
+            continue
+        try:
+            tree = ast.parse(source)
+        except SyntaxError:
+            continue
+        hits = {key: 0 for key in present}
+        for node in ast.walk(tree):
+            name = None
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                name = node.value
+            elif isinstance(node, ast.keyword):
+                name = node.arg
+            elif isinstance(node, ast.Attribute):
+                name = node.attr
+            if name in hits:
+                hits[name] += 1
+        for key, count in hits.items():
+            if count:
+                found[key]["modules"] += 1
+                found[key]["sites"] += count
+    return found
+
+
 def _imports(path: Path) -> set:
     names = set()
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -378,3 +421,35 @@ def test_l4_the_rule_is_conjunctive_and_negative_by_default():
     # Una familia declarada viva sin ninguna evidencia aparece en la lista que tiene que estar vacía.
     broken = im.live_family_audit(declared_live=("acs",), evidence={"acs": {"maps": ("oxygen",)}})
     assert broken["declared_but_not_eligible"] == ["acs"]
+
+
+# -- 5 · el radio de alcance de una promoción --------------------------------------------------------------------
+
+def test_x1_no_promotion_is_free_and_none_of_the_reaches_is_unknown():
+    """Promover una variable hace que todo módulo que lea su clave empiece a leer un valor del núcleo común.
+
+    No se fijan los conteos: cinco líneas trabajan en paralelo sobre la raíz y un conteo exacto sería una prueba
+    frágil sin serlo más segura. Se fija lo que importa: cada variable que el residente ve tiene una clave
+    declarada, su radio se pudo medir, y ninguno es cero (un radio de cero sería una medición rota, no una
+    promoción inocua).
+    """
+    footprint = _footprint(sorted(set(OBSERVABLE_KEY.values())))
+    reaches = [im.promotion_reach(name, observable_key=OBSERVABLE_KEY, footprint=footprint)
+               for name in sorted(OBSERVABLE_KEY)]
+    assert im.reach_problems(reaches) == [], im.reach_problems(reaches)
+    assert all(reach["modules"] >= 1 and reach["sites"] >= 1 for reach in reaches), reaches
+    # Las tres ya concedidas también tienen radio: la autoridad de presión YA escribe lo que esos módulos leen.
+    granted = [reach for reach in reaches if reach["variable"] in ("sbp", "dbp")]
+    assert len(granted) == 2 and all(reach["modules"] > 1 for reach in granted), granted
+
+
+def test_x2_an_unmeasured_variable_reads_as_unknown_not_as_zero():
+    """El control negativo del radio: lo no medido nunca se lee como «no afecta a nadie»."""
+    reach = im.promotion_reach("V_ml_eq", observable_key=OBSERVABLE_KEY, footprint={})
+    assert reach["unknown"] is True and reach["modules"] is None and reach["free"] is False
+    assert im.reach_problems([reach]) == ["reach_unknown:V_ml_eq"]
+    half = im.promotion_reach("hr", observable_key=OBSERVABLE_KEY, footprint={"hr": {"modules": 3}})
+    assert half["unknown"] is True, half
+    zero = im.promotion_reach("hr", observable_key=OBSERVABLE_KEY,
+                              footprint={"hr": {"modules": 0, "sites": 0}})
+    assert zero["free"] is True and im.reach_problems([zero]) == ["reach_measured_as_zero_modules:hr"]

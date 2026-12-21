@@ -313,6 +313,44 @@ def live_family_audit(*, declared_live: Sequence[str], evidence: Mapping[str, Ma
             "eligible_but_not_declared": sorted(set(eligible) - declared)}
 
 
+# -- el radio de alcance de una promoción ------------------------------------------------------------------------
+
+#: Lo que una promoción NO es: gratis. Promover una variable hace que todo módulo que lea su clave del observable
+#: empiece a leer un valor derivado del núcleo común. Esto mide ese radio; no juzga si es aceptable.
+REACH_FIELDS = ("modules", "sites")
+
+
+def promotion_reach(variable: str, *, observable_key: Mapping[str, str],
+                    footprint: Mapping[str, Mapping[str, int]]) -> dict:
+    """El radio de alcance de promover UNA variable: la clave del observable que mueve, y cuántos módulos y sitios
+    de la raíz la nombran. Los conteos los mide el llamador (este módulo no lee archivos).
+
+    `unknown` es verdadero cuando la variable no tiene clave declarada o no se midió su huella: entonces el radio
+    **no** es cero, es desconocido, y eso es lo que se reporta. Un radio desconocido nunca se lee como «no afecta a
+    nadie».
+    """
+    key = str(dict(observable_key).get(str(variable), "")) or None
+    measured = dict(dict(footprint).get(key or "", {})) if key else {}
+    known = bool(key) and all(name in measured for name in REACH_FIELDS)
+    return {"variable": str(variable), "observable_key": key, "unknown": not known,
+            "modules": int(measured["modules"]) if known else None,
+            "sites": int(measured["sites"]) if known else None,
+            "free": bool(known and int(measured["modules"]) == 0)}
+
+
+def reach_problems(reaches: Sequence[Mapping[str, Any]]) -> list:
+    """Por qué un conjunto de radios no sirve para decidir: un radio desconocido, o un radio de cero módulos (que
+    para una variable que el residente ve significa que la medición está mal, no que la promoción sea inocua)."""
+    problems = []
+    for reach in reaches:
+        found = dict(reach)
+        if found.get("unknown"):
+            problems.append(f"reach_unknown:{found.get('variable')}")
+        elif found.get("free"):
+            problems.append(f"reach_measured_as_zero_modules:{found.get('variable')}")
+    return problems
+
+
 # -- el mapa por capacidad ---------------------------------------------------------------------------------------
 
 def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
