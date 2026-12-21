@@ -1540,3 +1540,32 @@ resuelve desde su registro de sucesión, y las dos exenciones por forma quedan a
 negativos. Lo que sigue sin guarda, y queda dicho: que la fixture del portón se importe «por costumbre» en un archivo
 que no la necesita, o que falte en uno nuevo que sí. Medirlo exigiría saber de antemano qué archivo necesita la
 autoridad viva, y eso hoy sólo se sabe corriéndolo.
+
+## TD-190 · Un nombre de punto que la capa de sombra no conoce se lee como la esquina superior de la región — **ABIERTA (2026-12-21, FD-CONS-05)**
+
+**Qué pasa.** `runtime_shadow_families._bundle_profile` acepta cuatro nombres de punto declarados
+(`runtime_shadow_families.POINTS` más `COMMITTED = "committed_default"`) y resuelve **cualquier otro** como
+`edge = "upper"`, es decir la esquina superior de la región de parámetros; `_point_index` hace lo mismo y devuelve el
+último punto de cada tramo comprometido. Una errata en el nombre del punto, o un nombre nuevo que nadie registró, **no
+es rechazada**: selecciona en silencio el testigo **ALTO** de todas las magnitudes.
+
+**Cómo se encontró.** Bitando a la propia medición de la consolidación de familias: una primera pasada de
+`test_family_consolidation_analysis.py` pasó la cadena `"committed"` —que parece el nombre del punto comprometido y no
+lo es— y midió, sin avisar, la esquina superior del perfil de la hemorragia digestiva, con 25 campos distintos de los
+reales. Las cifras publicadas están tomadas después de corregirlo.
+
+**Por qué importa y por qué no es grave hoy.** El repositorio falla cerrado en todo lo demás de esta clase: unidades,
+tasas, órdenes incompletas, linaje, concesiones. Aquí no. Lo que lo contiene es que ninguna ruta registrada pasa un
+nombre no declarado —`ShadowPhysiologyRunner.open` tiene `point=COMMITTED` por omisión, y una prueba de
+`test_family_consolidation.py` comprueba que ninguna de las diez corridas de la medición usa otro—, así que **no hay
+ninguna evidencia publicada contaminada** por esto. Es un riesgo de uso futuro, no un defecto en producción.
+
+**Qué lo cerraría.** Que los dos resolvedores rechacen un nombre que no esté en el conjunto declarado, con su control
+negativo de que los cuatro nombres declarados siguen leyéndose igual. Es un cambio en la capa de la Fase 3, **fuera**
+de `clinical_core/`, así que no mueve el digesto del núcleo ni ninguna concesión. No se hizo en este ciclo porque el
+encargo era medir la consolidación y no reparar la capa, y porque tocar el resolvedor de puntos cambia el
+comportamiento de todos los arneses que lo usan: pide su propia verificación.
+
+**Pruebas que lo fijan.** `test_family_consolidation.py::test_an_unknown_point_name_reads_as_the_upper_corner_instead_of_failing`,
+`::test_negative_control_the_declared_points_still_read_as_themselves` y
+`::test_no_certified_run_is_affected_by_the_defect`.

@@ -488,6 +488,25 @@ def test_the_respiratory_writers_move_their_coordinate_and_never_the_oxygenation
     assert "read.spo2" not in run.moved, f"{family}/{case}: la SpO2 se movió"
 
 
+@pytest.mark.parametrize("key,coordinate,arrival,final", [
+    ("asthma/asthma_49m", "aux.mechanics_efficiency", 0.4183, 0.3785),
+    ("opioid/opioid_35m", "aux.central_availability", 0.3750, 0.2776),
+    ("acs/acs_70f_left_main", "L", 0.0, 0.1363),
+])
+def test_the_magnitudes_the_report_quotes(key, coordinate, arrival, final, per_case):
+    """Las cifras que cita `docs/PHASE3_FAMILY_CONSOLIDATION.md`, fijadas para que el documento no quede viejo."""
+    before, after = per_case[key].moved[coordinate]
+    assert round(before, 4) == arrival, (key, coordinate, before)
+    assert round(after, 4) == final, (key, coordinate, after)
+
+
+def test_the_acs_lung_water_rate_the_report_quotes(per_case):
+    """0,1475 por minuto generados por el módulo de ACS, y 0,136 al final tras el aclaramiento común."""
+    direct = per_case["acs/acs_70f_left_main"].direct["L"]
+    assert round(direct["disease_module:acs-congestion"], 4) == 0.1475
+    assert direct["core_coupling:lung_water_clearance"] < 0.0
+
+
 def test_the_transmission_link_is_unset_in_every_committed_profile(matrix):
     values = matrix["hypoventilation_oxygenation_transmission_fraction"]["values"]
     assert set(values.values()) == {None}
