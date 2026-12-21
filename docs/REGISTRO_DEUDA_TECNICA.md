@@ -1731,6 +1731,7 @@ llegar. Qué hacer es la decisión `MECH-D4`, y **no se toma**.
 
 ### Numeración de este ciclo
 
-Esta entrada tomó `TD-198` y `TD-199`, y propone las filas `FD-MECH-01` a `FD-MECH-06` para el Decision File. Varias
-ramas hermanas avanzaban en paralelo sobre los mismos registros; si el merge encuentra otro uso de esos números, hay
-que renumerar **esta** entrada, no la otra.
+Esta entrada se propuso con `TD-198` y `TD-199`. El merge encontró que la línea curricular ya usaba `TD-198`, así que
+la entrada del asma se renumeró a **`TD-200`** y ésta conservó `TD-199`, según la regla que la propia entrada fijó:
+renumerar la de este ciclo y no la otra. Las filas `FD-MECH-01` a `FD-MECH-06` quedaron registradas en el Decision
+File el 2026-12-21.
