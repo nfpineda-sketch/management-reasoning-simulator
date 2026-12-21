@@ -332,14 +332,24 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     parar_postgres, urls_postgres, estado_postgres = (
         postgres_desechable(todos) if nivel == "nivel3" else ((lambda: None), {}, {"estado": "NO_APLICA"}))
 
+    # Un obrero que muere deja archivos sin ejecutar. El manifiesto lo acaba detectando como pruebas que faltan, pero
+    # sin decir POR QUÉ: medido el 2026-12-21, un doble de prueba con una firma vieja mató al obrero y la corrida
+    # informó "faltan pruebas" sin nombrar la excepción. Se registra aquí y el informe la nombra.
+    caidas: list = []
+
     def obrero():
         while True:
             with candado:
                 if not cola:
                     return
                 archivo = cola.pop(0)
-            fila = ejecutar_archivo(repo, salida, archivo, timeout, extra,
-                                    url_postgres=urls_postgres.get(archivo.name))
+            try:
+                fila = ejecutar_archivo(repo, salida, archivo, timeout, extra,
+                                        url_postgres=urls_postgres.get(archivo.name))
+            except BaseException as error:                 # noqa: BLE001 - se registra y se sigue con los demás
+                with candado:
+                    caidas.append({"archivo": archivo.name, "excepcion": type(error).__name__, "detalle": str(error)[:300]})
+                continue
             with candado:
                 resultados.append(fila)
                 progreso.write(json.dumps({k: v for k, v in fila.items() if k != "ids"}, ensure_ascii=False) + "\n")
@@ -374,6 +384,9 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
         "candidato_inmutable": huella_fin == cabecera["candidato"]["huella"],
         "segundos": transcurrido, "archivos": len(todos), "reanudados": len(hechos),
         "cifras": cifras, "archivos_sin_terminar": sin_terminar,
+        "obreros_caidos": {"cuantos": len(caidas), "casos": caidas[:10],
+                           "significa": ("un obrero murió con una excepción y dejó archivos sin ejecutar: la corrida "
+                                         "NO es satisfactoria y el motivo se nombra aquí, no sólo como pruebas que faltan")},
         "postgres": estado_postgres,
         "omisiones_por_configuracion": {"cuantas": cifras["omitidas_por_configuracion"],
                                         "motivos": motivos_de_configuracion,
@@ -389,7 +402,7 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     (salida / "vistas.json").write_text(json.dumps(sorted(vistos), indent=0), encoding="utf-8")
     informe["ok"] = bool(informe["candidato_inmutable"] and not sin_terminar and cifras["fallas"] == 0
                          and cifras["errores"] == 0 and not faltan and not duplicadas and not inesperadas
-                         and cifras["omitidas_por_configuracion"] == 0)
+                         and cifras["omitidas_por_configuracion"] == 0 and not caidas)
     (salida / "informe.json").write_text(json.dumps(informe, indent=1, ensure_ascii=False), encoding="utf-8")
     _guardar_tiempos(resultados, salida / "tiempos_medidos.json")
     if guardar_tiempos:

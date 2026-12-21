@@ -94,11 +94,20 @@ def test_a4_una_prueba_fallida_vuelve_roja_la_corrida(repo, tmp_path):
 def test_b1_un_candidato_que_cambia_durante_la_corrida_invalida_el_resultado(repo, tmp_path, monkeypatch):
     original = V.ejecutar_archivo
 
-    def editando(repo_, salida, archivo, timeout, extra=()):
-        fila = original(repo_, salida, archivo, timeout, extra)
+    def editando(repo_, salida, archivo, timeout, extra=(), **resto):
+        fila = original(repo_, salida, archivo, timeout, extra, **resto)
         (repo_ / "nuevo_archivo.py").write_text("# editado mientras corría\n", encoding="utf-8")
         return fila
 
+    # El doble tiene que ACEPTAR lo que el ejecutor pasa. Medido el 2026-12-21: sin `**resto` el obrero moría con
+    # TypeError al llegar `url_postgres`, no se ejecutaba ningún archivo, el archivo nuevo no se escribía y la prueba
+    # informaba el candidato como inmutable: la garantía quedaba anulada sin que nada lo dijera. Se comprueba que el
+    # doble cubre la firma real, para que un cambio de firma falle AQUÍ y no en silencio.
+    import inspect
+    reales = inspect.signature(original).parameters
+    doble = inspect.signature(editando).parameters
+    assert any(p.kind is inspect.Parameter.VAR_KEYWORD for p in doble.values()) or set(reales) <= set(doble), \
+        (sorted(reales), sorted(doble))
     monkeypatch.setattr(V, "ejecutar_archivo", editando)
     informe = _correr(repo, tmp_path / "s")
     assert informe["candidato_inmutable"] is False and informe["ok"] is False
