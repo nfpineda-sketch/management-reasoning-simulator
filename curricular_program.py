@@ -97,6 +97,17 @@ def clinical_contexts() -> list:
             for name, family in sorted(clinical_cases.FAMILIES.items())]
 
 
+def _gap(item: Mapping) -> dict:
+    """One behavior nothing binds, with WHY. A gap this repository has already examined carries its own declared
+    reason, its class and what would close it; one nobody has examined says exactly that, and never more."""
+    declared = cb.declared_gap(item["behavior_id"])
+    return {"behavior_id": item["behavior_id"], "behavior": item["behavior"], "declared_gap": declared,
+            "why": declared["why"] if declared else
+                   ("Only what the encounter produced is bound to it, which is never evidence of the resident's "
+                    "own conduct." if item["context"] else
+                    "Nothing this simulator records is bound to it yet.")}
+
+
 def build(document: Mapping, competencies: Sequence[Mapping]) -> dict:
     """Stages 1 to 5: a declared programme, with every behavior bound or named as a gap."""
     if not competencies:
@@ -106,11 +117,7 @@ def build(document: Mapping, competencies: Sequence[Mapping]) -> dict:
         competency = dict(competency)
         entries.append({**competency, "bindings": _bind(competency, index)})
     behaviors = [item for entry in entries for item in entry["bindings"]]
-    gaps = [{"behavior_id": item["behavior_id"], "behavior": item["behavior"],
-             "why": ("Only what the encounter produced is bound to it, which is never evidence of the resident's "
-                     "own conduct." if item["context"] else
-                     "Nothing this simulator records is bound to it yet.")}
-            for item in behaviors if not item["bound"]]
+    gaps = [_gap(item) for item in behaviors if not item["bound"]]
     return {
         "schema": "curricular_program_v1", "stage": STAGES[4],
         "document": dict(document), "competencies": entries,
@@ -155,6 +162,80 @@ def framework_of(program: Mapping, *, training_stage: str = "", rotation: str = 
     })
 
 
+#: What a case says about an objective's opportunity, when it says nothing at all. The three states that ARE said
+#: are the repository's own (``observation_opportunities.STATES``) and are never rewritten here.
+NOT_DECLARED = "the case declares nothing for this competency"
+
+
+def observation_requirements(program: Mapping, competency_code: str, *, family: str) -> dict:
+    """The missing step between a behavior and a case: WHAT AN ENCOUNTER WOULD NEED for this competency to have a
+    real opportunity, measured against the cases that already exist.
+
+    Three things, none of them decided here:
+
+    * by which rule an encounter can get the opportunity at all (``observation_opportunities``: the encounter
+      generated for the challenge, a declaration frozen with the encounter, or the transition);
+    * what each existing case of that context declares for this competency today -- which for a decision challenge
+      is, so far, nothing;
+    * which part of the encounter's authored FRAMING the competency's own opportunity sentence names, and which of
+      those cases supply it (``encounter_framing``).
+
+    It declares no opportunity: that is a faculty decision, case by case, and this hands over the evidence for it.
+    """
+    import case_assessment_bank
+    import clinical_cases
+    import competency_mapping
+    import encounter_framing
+    import observation_opportunities
+    program = dict(program)
+    entry = next((item for item in program.get("competencies") or ()
+                  if item["code"] == str(competency_code)), None)
+    if entry is None:
+        raise ProgramError(f"{competency_code!r} is not a competency of this programme")
+    if str(family) not in {item["family"] for item in program.get("clinical_contexts") or ()}:
+        raise ProgramError(f"{family!r} is not a clinical context this simulator models")
+    variants = list((clinical_cases.FAMILIES.get(str(family)) or {}).get("variants") or ())
+    mapping = dict(competency_mapping.CHALLENGE_MAPPINGS.get(str(competency_code)) or {})
+    opportunity_text = str(mapping.get("opportunity") or "")
+    element = encounter_framing.element_named_in(opportunity_text) if opportunity_text else None
+    declared = []
+    for variant in variants:
+        case_id = str(variant.get("id"))
+        said = dict((case_assessment_bank.CASES.get(case_id) or {}).get("objectives") or {})
+        found = dict(said.get(str(competency_code)) or {})
+        state = {"encounter_spec": {"clinical_case": clinical_cases.variant_by_id(case_id)}}
+        framing = encounter_framing.framing_of(state)
+        declared.append({
+            "id": case_id,
+            "declares": found.get("opportunity") or NOT_DECLARED,
+            # and, when the competency's own words name a piece of the framing, whether this case supplies it
+            "supplies_the_framing": (None if element is None else
+                                     element in list(framing.get("supplied") or ())),
+        })
+    return {
+        "schema": "observation_requirements_v1",
+        "competency": {"code": entry["code"], "label": entry["label"]},
+        "opportunity_as_the_curriculum_states_it": opportunity_text or None,
+        "the_case_must_declare": {"opportunity": list(observation_opportunities.STATES),
+                                  "when_yes": list(observation_opportunities._NEEDS["yes"]),
+                                  "when_no": list(observation_opportunities._NEEDS["no"])},
+        "how_an_encounter_can_get_it": [
+            {"rule": "generation_target",
+             "means": "the encounter was generated for this challenge, so it offers it by construction"},
+            {"rule": "declared",
+             "means": "the case declared it, and that declaration was frozen WITH the encounter"},
+            {"rule": "transition_fallback",
+             "means": "nobody declared it; the rule that applied before declarations existed still holds, and it "
+                      "opens nothing that was not open before"},
+        ],
+        "framing_the_opportunity_names": element,
+        "existing_cases": declared,
+        "approval": NOT_APPROVED,
+        "what_this_is_not": ("The evidence for deciding whether these cases offer this competency. It declares no "
+                            "opportunity: a declaration is a faculty decision, case by case, and this takes none."),
+    }
+
+
 def propose(program: Mapping, competency_code: str, *, training_level: Any, family: str) -> dict:
     """Stage 6, in full: a case proposal SPECIFICATION, built deterministically and with no model call.
 
@@ -184,6 +265,9 @@ def propose(program: Mapping, competency_code: str, *, training_level: Any, fami
             "the_case_must_declare": {"opportunity": list(observation_opportunities.STATES),
                                       "when_yes": list(observation_opportunities._NEEDS["yes"]),
                                       "when_no": list(observation_opportunities._NEEDS["no"])},
+            # the step between a behavior and a case: by which rule an encounter can get this opportunity, what
+            # the existing cases declare for it today, and which part of the authored framing it names
+            "observation_opportunity": observation_requirements(program, competency_code, family=family),
             "what_this_is_not": ("A specification, not a case. The narrative, the findings and the physiology are "
                                 "written in the separate step this stops before, and clinical validation comes "
                                 "before any case reaches a resident.")}
@@ -214,7 +298,9 @@ def proposal_inputs(program: Mapping, competency_code: str, *, training_stage: s
         "behaviors_to_observe": [{"behavior_id": item["behavior_id"], "behavior": item["behavior"],
                                   "records_in": item["reads"]} for item in bound],
         "behaviors_that_cannot_be_observed_yet": [
-            {"behavior_id": item["behavior_id"], "behavior": item["behavior"]}
+            {"behavior_id": item["behavior_id"], "behavior": item["behavior"],
+             # whoever reads this brief has to know WHY, not only that something is missing
+             "declared_gap": cb.declared_gap(item["behavior_id"])}
             for item in entry["bindings"] if not item["bound"]],
         "approval": NOT_APPROVED,
         "generation": ("NOT PERFORMED HERE. Generating a case proposal from these inputs uses a language model and "

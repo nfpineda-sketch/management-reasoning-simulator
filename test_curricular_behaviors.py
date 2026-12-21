@@ -171,3 +171,75 @@ def test_b6_reading_the_behaviors_never_writes_the_record():
         for found in item["evidence"]:
             found["value"] = "tampered"
     assert ct.canonical(trace) == before
+
+
+#: Los cuatro huecos cerrados el 2026-12-21, con la ranura del registro que cada uno lee. La ranura tenía que
+#: existir ya: ninguno de los cuatro se cerró inventando un campo ni ensanchando las palabras de otro.
+CLOSED_ON_2026_12_21 = {"R2-01·b1": "reasoning.problem_representation",
+                        "R2-04·b2": "reasoning.rationale",
+                        "R2-04·b3": "reasoning.preservation_goal",
+                        "R2-05·b1": "reasoning.problem_representation"}
+
+#: Las frases que se añadieron al léxico ese día. Cada una tiene que alcanzar **exactamente un** comportamiento de
+#: los 33: así es como se comprueba que un hueco se cerró nombrando una ranura y no ensanchando las palabras.
+ADDED_ON_2026_12_21 = ("justif", "using clinical evidence", "in consideration", "protect", "unresolved",
+                       "finding explains", "integrat")
+
+
+def test_b7_the_consolidated_binding_closed_four_gaps_without_widening_any_phrase():
+    """2026-12-21. Cerrar un hueco sólo puede hacerse nombrando una ranura que YA existe, y la prueba de que no se
+    aflojó nada es que cada frase que cerró uno alcanza **exactamente un** comportamiento de los 33."""
+    import competency_mapping
+    import curriculum
+    every = {item["behavior_id"]: item for challenge in curriculum.CHALLENGES
+             for item in cb.bindings_of(challenge)}
+    assert len(every) == 33
+    assert len([item for item in every.values() if item["bound"]]) == 29
+    unbound = {key for key, item in every.items() if not item["bound"]}
+    assert unbound == set(cb.DECLARED_GAPS) and len(unbound) == 4
+    texts = {key: str(item["behavior"]).lower() for key, item in every.items()}
+    for behavior_id, slot in CLOSED_ON_2026_12_21.items():
+        item = every[behavior_id]
+        assert item["bound"] and slot in item["reads"], item
+        assert slot in cv.STEP_PATHS, "la ranura ya era un campo del registro"
+        # al menos una de las frases que lo vincularon no alcanza a ningún otro comportamiento del currículo
+        alone = [phrase for phrase in item["matched_phrases"]
+                 if [key for key, text in texts.items() if phrase in text] == [behavior_id]]
+        assert alone, (behavior_id, item["matched_phrases"])
+    # la afirmación exacta, frase por frase: cada frase añadida alcanza un comportamiento y sólo uno
+    for phrase in ADDED_ON_2026_12_21:
+        reached = [key for key, text in texts.items() if phrase in text]
+        assert len(reached) == 1, (phrase, reached)
+        assert any(phrase in words for words, _ in cb.BEHAVIOR_LEXICON), phrase
+    # y la ranura de la justificación, que ninguna entrada leía antes, ahora la leen sólo los que la nombran
+    justifying = {key for key, item in every.items() if "reasoning.rationale" in item["reads"]}
+    assert justifying == {"R2-03·b3", "R2-04·b2"}, justifying
+    for key in justifying:
+        assert "justif" in texts[key] or "using clinical evidence" in texts[key] or "in consideration" in texts[key]
+
+
+def test_b8_every_remaining_gap_says_which_problem_it_is_and_what_would_close_it():
+    import curriculum
+    every = [item for challenge in curriculum.CHALLENGES for item in cb.bindings_of(challenge)]
+    for item in every:
+        gap = item.get("declared_gap")
+        if item["bound"]:
+            assert gap is None, item["behavior_id"]
+            continue
+        assert gap is not None, item["behavior_id"]
+        assert gap["class"] in cb.GAP_CLASSES and gap["behavior_id"] == item["behavior_id"]
+        assert gap["source"] and gap["what_would_close_it"] and gap["why"]
+        assert gap["approval"] == cb.PROPOSED
+    # las dos clases que hoy se usan son distintas y dicen cosas distintas: no son grados de una escala
+    classes = {cb.DECLARED_GAPS[key]["class"] for key in cb.DECLARED_GAPS}
+    assert classes == {cb.GAP_REFLECTION, cb.GAP_AUTHORED_FRAMING}
+    # un comportamiento con hueco sigue sin poder leerse, y el estado lo dice con su clase al lado
+    said = cb.classify(ct.read([_event()]), next(item for item in every if not item["bound"]),
+                       opportunity=OFFERED)
+    assert said["state"] == cb.NOT_ASSESSABLE and said["gap_class"] in cb.GAP_CLASSES
+    assert said["binding_note"], "la frase genérica se conserva al lado, nunca en lugar del motivo"
+    # y un comportamiento ajeno al currículo, sin motivo declarado, lo dice como lo que es
+    stranger = {"behavior_id": "X-1·b1", "behavior": "Hands over the plan.", "reads": [], "context": [],
+                "bound": False}
+    orphan = cb.classify(ct.read([_event()]), stranger, opportunity=OFFERED)
+    assert orphan["declared_gap"] is None and orphan["gap_class"] == cb.GAP_NOT_DECLARED

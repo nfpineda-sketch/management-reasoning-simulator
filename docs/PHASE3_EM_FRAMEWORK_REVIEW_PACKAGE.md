@@ -44,8 +44,13 @@ origen no es el año de formación de la persona**.
 
 ## 3. Las competencias y sus comportamientos observables
 
-Once competencias (los once desafíos del currículo), 33 comportamientos observables, **25 vinculados** a campos del
-registro del encuentro y **8 huecos** (§5). Un nivel incluye los anteriores.
+Once competencias (los once desafíos del currículo), 33 comportamientos observables, **29 vinculados** a campos del
+registro del encuentro y **4 huecos** (§5). Un nivel incluye los anteriores.
+
+*Actualizado el 2026-12-21:* cuatro de los ocho huecos que este paquete enumeraba se cerraron contra campos del
+registro que **ya existían** y que el léxico nunca leía (`reasoning.rationale`, `reasoning.preservation_goal` y el
+modelo de trabajo); ninguna frase se amplió para lograrlo —cada frase **añadida** alcanza **exactamente un**
+comportamiento de los 33, y una prueba lo mide frase por frase—. Los cuatro que quedan llevan ahora su **motivo declarado**.
 
 | Nivel | Competencia | Comportamientos | Vinculados | Códigos de origen |
 |---|---|---|---|---|
@@ -54,11 +59,11 @@ registro del encuentro y **8 huecos** (§5). Un nivel incluye los anteriores.
 | 1 | R1-05 · Revisit the first explanation | 3 | 3 | PC4, MK2, PC6 · ME 1.6, ME 2.4, ME 4.1 |
 | 1 | R1-06 · Check whether the problem is fully addressed | 3 | **1** | PC6, PC4, MK2 · ME 2.4, ME 4.1 |
 | 1 | R1-07 · Assess the patient beyond the handover | 3 | 2 | PC2, PC4, MK2 · ME 2.2, COM 2.3 |
-| 2 | R2-01 · Distinguish pressure, flow, and perfusion | 3 | 2 | PC1, PC4, MK1, MK2 · ME 1.6 |
+| 2 | R2-01 · Distinguish pressure, flow, and perfusion | 3 | 3 | PC1, PC4, MK1, MK2 · ME 1.6 |
 | 2 | R2-02 · Seek evidence that challenges the working explanation | 3 | 3 | PC3, PC4, MK2 · ME 1.6, ME 2.2 |
 | 2 | R2-03 · Distinguish the current patient from recent cases | 3 | 2 | PC4, MK2 · ME 1.6, ME 2.2 |
-| 2 | R2-04 · Recognize illness outside the usual pattern | 3 | **1** | PC1, PC4, MK2 · ME 1.6, ME 2.2 |
-| 2 | R2-05 · Explain what remains after the first finding | 3 | 2 | PC4, PC6, MK2 · ME 2.4, ME 4.1 |
+| 2 | R2-04 · Recognize illness outside the usual pattern | 3 | 3 | PC1, PC4, MK2 · ME 1.6, ME 2.2 |
+| 2 | R2-05 · Explain what remains after the first finding | 3 | 3 | PC4, PC6, MK2 · ME 2.4, ME 4.1 |
 | 3 | R3-01 · Choose the next action from the observed response | 3 | 3 | PC5, PC6, MK2 · ME 2.1, ME 3.3, ME 4.1 |
 
 Cada comportamiento vinculado informa **qué frases** del propio currículo lo ligaron a qué campo del registro, de
@@ -75,34 +80,68 @@ con su regla y su nota. Construir una tabla estática competencia × caso es una
 y hasta que exista, la respuesta honesta a «¿qué casos sirven para esta competencia?» es: los que declaren la
 oportunidad, caso por caso.
 
-## 5. Los ocho huecos
+## 5. Los cuatro huecos que quedan, cada uno con su motivo declarado
 
 Comportamientos que el currículo pide y que **ningún campo del registro alcanza hoy**. No son conducta ausente: son
 donde el puente no llega, y son la entrada del análisis de mecanismos de la línea clínica.
 
-| Hueco | Comportamiento |
-|---|---|
-| R1-06·b1 | Distinguishes an immediate response from resolution of the patient's needs. |
-| R1-06·b2 | Checks remaining abnormalities and states what could recur. |
-| R1-07·b1 | Separates the handover interpretation from the underlying observations. |
-| R2-01·b1 | Integrates several circulatory observations rather than the pressure alone. |
-| R2-03·b2 | Compares the current presentation with the simulated recent-case context. |
-| R2-04·b2 | Keeps consequential alternatives in consideration using clinical evidence. |
-| R2-04·b3 | Protects immediate patient needs while working through uncertainty. |
-| R2-05·b1 | States what the first positive finding explains and what it leaves unresolved. |
+Desde el 2026-12-21 cada hueco dice **de cuál de tres problemas distintos** se trata —no son grados de una misma
+escala—, **de dónde** se leyó esa respuesta en este repositorio y **qué lo cerraría**. La tabla vive en
+`curricular_behaviors.DECLARED_GAPS` y viaja con cada lectura; una prueba exige que cada hueco tenga su motivo y
+que cada motivo nombre un comportamiento que de verdad no se vincula.
 
-Dos competencias quedan con **un solo** comportamiento vinculado (R1-06 y R2-04): si el marco se aprobara para
-lectura formativa tal como está, su lectura sería estrecha en esas dos, y eso debe decirse al leerla.
+| Hueco | Comportamiento | Clase del problema |
+|---|---|---|
+| R1-06·b1 | Distinguishes an immediate response from resolution of the patient's needs. | la evidencia estaría en la **reflexión posterior** |
+| R1-06·b2 | Checks remaining abnormalities and states what could recur. | la evidencia estaría en la **reflexión posterior** |
+| R1-07·b1 | Separates the handover interpretation from the underlying observations. | el encuentro **sí** lo entrega y el registro **no tiene campo** para él |
+| R2-03·b2 | Compares the current presentation with the simulated recent-case context. | el encuentro **sí** lo entrega y el registro **no tiene campo** para él |
+
+**Los dos de R1-06.** El registro lleva lo que el residente dijo de la decisión que estaba tomando: sus seis
+ranuras. Ninguna es una afirmación de que las necesidades del paciente quedaron, o no, resueltas, ni de qué podría
+recurrir —eso es un tiempo posterior a la decisión—. Las preguntas de debriefing de R1-06 piden exactamente esas
+dos cosas **después** de cerrar el encuentro, y la reflexión posterior **nunca** se lee como conducta
+(`competency_mapping.objective_evidence_is_eligible`). Vincular R1-06·b2 a la reevaluación que el residente ya
+nombra lo volvería indistinguible del tercer comportamiento del mismo desafío: esa es la lectura gruesa que esta
+capa existe para reemplazar.
+
+**Los dos del encuadre entregado.** Aquí el material **existe** y lo que falta es el cableado hasta el registro:
+
+* la **impresión de entrega** la traen seis casos catalogados, añadida a la presentación que el residente lee
+  (`encounter_framing`, §5.1);
+* el **contexto de casos recientes** es una frase de un turno explícitamente simulado, antepuesta a la presentación
+  de un encuentro generado para R2-03.
+
+Ninguno de los dos llega al registro: ni como campo de un paso, ni rellenando el `arrival` que el propio registro
+reserva y que **nadie llena** (`clinical_trace.read(arrival=...)`). Y un criterio sólo puede nombrar campos de un
+paso, así que no hay ruta de lectura. Cerrarlos exige una **versión nueva del registro**
+(`clinical_trace.VERSION`, hoy `CT-1`) y un **registro sucesor** del ejemplo publicado: decisión docente y
+arquitectónica, que este paquete no toma. §6.5.
+
+### 5.1 Qué encuadre entrega cada caso, medido
+
+`encounter_framing.survey()` recorre el banco congelado y dice, caso por caso, qué encuadre entrega: es el
+inventario que la clase A de DF-25 pedía («declarar R1-07 por caso en los 6 casos con impresión de entrega
+redactada»), producido como **evidencia** y no como afirmación. Declarar la oportunidad sigue siendo la decisión
+docente, y este módulo no la toma.
+
+Una competencia queda con **un solo** comportamiento vinculado (R1-06): si el marco se aprobara para lectura
+formativa tal como está, su lectura sería estrecha en esa una, y eso debe decirse al leerla.
 
 ## 6. Qué se te pide decidir
 
 1. **Lectura formativa, sí o no**, y si sí: ¿se muestra en pantalla, a quién (residente, docencia o ambas) y en qué
    momento del ciclo del encuentro?
 2. **Instrumento de evaluación: pregunta aparte.** Hoy la respuesta registrada es no.
-3. **Los ocho huecos**: para cada uno, si se afina la vinculación con un campo existente del registro, si se
-   declara que este simulador no puede observarlo, o si espera un mecanismo clínico de la línea 3B.
+3. **Los cuatro huecos que quedan** (los otros cuatro se cerraron el 2026-12-21 contra campos que ya existían):
+   para cada uno, si se afina la vinculación con un campo existente del registro, si se declara que este simulador
+   no puede observarlo, o si espera un mecanismo clínico de la línea 3B.
 4. **La tabla competencia × caso**: si se construye como declaración estática revisable, o si se sigue decidiendo
-   por encuentro con la declaración congelada.
+   por encuentro con la declaración congelada. El inventario del encuadre entregado (§5.1) es la evidencia con la
+   que decidirlo para R1-07 y R2-03; ningún caso del banco declara hoy una oportunidad de desafío R.
+5. **El encuadre entregado en el registro**: si la impresión de entrega y el contexto de casos recientes pasan a
+   ser campos del registro del encuentro. Eso es una **versión nueva** del registro y un **registro sucesor** del
+   ejemplo publicado; mientras no se decida, R1-07·b1 y R2-03·b2 seguirán sin poder leerse.
 
 ## 7. Lo que este paquete no hace
 

@@ -56,7 +56,19 @@ def test_e1_emergency_medicine_is_assembled_from_what_this_repository_verified()
         assert entry["training_year"] == curriculum.CHALLENGES[entry["code"]]["year"]
         assert entry["assessment_limitation"] == competency_mapping.ASSESSMENT_LIMITATION
     assert len(program["competencies"]) == len(curriculum.CHALLENGES)
-    assert program["behaviors"] == 33 and program["bound"] == 25 and len(program["mechanism_gaps"]) == 8
+    # 2026-12-21: four of the eight gaps closed against slots of the record that already existed; the four that
+    # remain each carry their DECLARED reason, its class and what would close it -- never a blanket sentence.
+    assert program["behaviors"] == 33 and program["bound"] == 29 and len(program["mechanism_gaps"]) == 4
+    gaps = {item["behavior_id"]: item for item in program["mechanism_gaps"]}
+    assert set(gaps) == set(cb.DECLARED_GAPS), gaps
+    for behavior_id, gap in gaps.items():
+        assert gap["declared_gap"]["class"] in cb.GAP_CLASSES
+        assert gap["declared_gap"]["source"] and gap["declared_gap"]["what_would_close_it"]
+        assert gap["why"] == cb.DECLARED_GAPS[behavior_id]["why"], "the reason is the declared one"
+    # and every declared gap is a behavior that really is unbound, so the table cannot rot in either direction
+    bound = {item["behavior_id"] for entry in program["competencies"] for item in entry["bindings"]
+             if item["bound"]}
+    assert not (bound & set(cb.DECLARED_GAPS)), "a behavior that binds has no gap to declare"
 
 
 def test_e2_the_training_levels_are_the_curriculum_s_and_a_level_includes_the_ones_before_it():
@@ -146,8 +158,14 @@ def test_e6_a_case_proposal_is_a_specification_and_stops_before_writing_a_case()
     assert spec["definitive_actions_modelled"] == ["blood", "consult", "ppi"]
     assert spec["the_case_must_declare"]["when_yes"] == list(observation_opportunities._NEEDS["yes"])
     assert spec["the_case_must_declare"]["opportunity"] == list(observation_opportunities.STATES)
-    assert spec["behaviors_to_observe"] and spec["behaviors_that_cannot_be_observed_yet"]
+    # R2-05's three behaviors all bind since 2026-12-21, so this competency asks for nothing unobservable
+    assert len(spec["behaviors_to_observe"]) == 3 and spec["behaviors_that_cannot_be_observed_yet"] == []
     assert all(set(item["records_in"]) <= cv.STEP_PATHS for item in spec["behaviors_to_observe"])
+    # and a competency that still has a gap carries it into the specification, with its declared reason
+    handover = cp.propose(program, "R1-07", training_level=1, family="acs")
+    assert [item["behavior_id"] for item in handover["behaviors_that_cannot_be_observed_yet"]] == ["R1-07·b1"]
+    assert handover["behaviors_that_cannot_be_observed_yet"][0]["declared_gap"]["class"] == \
+        cb.GAP_AUTHORED_FRAMING
     assert "NOT PERFORMED HERE" in spec["generation"]
     assert "not a case" in spec["what_this_is_not"]
     assert spec["competency"]["locator"], "the competency carries where it is in the document"
