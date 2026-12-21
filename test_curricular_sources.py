@@ -102,8 +102,24 @@ def test_g4_a_programme_declares_a_framework_as_data_and_a_bad_path_fails_at_dec
     framework = cs.framework_from_declaration(declared)
     assert framework.source["training_stage"] == "PGY-2" and framework.source["rotation"].endswith("ward")
     assert framework.source["approval"] == cs.NOT_APPROVED          # a document is not a criterion until approved
-    view = cv.interpret(ct.read(EVENTS), framework)
+    # ... and the declaration says nothing about anybody verifying that document, so it may NOT read a real
+    # encounter's evidence. Until 2026-12-21 it did: the reading layer refused only an explicit no, and this
+    # declaration simply did not mention the question (FD-CURR-01).
+    assert framework.source["document_state"] == "NOT_VERIFIED_AGAINST_AN_OFFICIAL_DOCUMENT"
+    assert framework.source["may_read_evidence"] is False and not cs.may_read_evidence(framework)
+    with pytest.raises(cs.CurricularSourceError) as refused:
+        cs.read(ct.read(EVENTS), framework)
+    assert "not verified" in str(refused.value)
+    # the route that IS open: the declaration says the document was verified, and says who verified it and when
+    verified = cs.framework_from_declaration({**declared, "document_state": cs.VERIFIED,
+                                              "source": {**declared["source"], "verified_on": "2026-09-13",
+                                                         "verified_by": "the programme's own curriculum office"}})
+    assert verified.source["may_read_evidence"] is True
+    view = cs.read(ct.read(EVENTS), verified)
     assert view["criteria"][0]["status"] == cv.EVIDENCE_PRESENT
+    # and a verification nobody signed or dated is not one
+    with pytest.raises(cs.CurricularSourceError):
+        cs.framework_from_declaration({**declared, "document_state": cs.VERIFIED})
     with pytest.raises(cv.CurricularViewError):                      # a field no record has: caught HERE
         cs.framework_from_declaration({**declared, "criteria": [
             {"id": "P2", "label": "x", "question": "x?", "reads": ["reasoning.empathy_expressed"]}]})
