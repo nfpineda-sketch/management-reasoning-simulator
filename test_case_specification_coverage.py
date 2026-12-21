@@ -138,3 +138,40 @@ def test_v7_the_matrix_approves_nothing_and_reaches_no_resident(measured):
 
     walk(measured)
     assert found == []
+
+
+# -- the document says what the code measured ----------------------------------------------------------------------
+DOCUMENT = "docs/PHASE3_CURRICULAR_CASE_HARDENING.md"
+
+
+def test_v8_the_document_quotes_the_numbers_this_code_measures(measured):
+    """A document that states a measurement is bound to it: the numbers come from here, not from memory."""
+    import pathlib
+    text = " ".join(pathlib.Path(DOCUMENT).read_text(encoding="utf-8").split())
+    totals = measured["totals"]
+    opportunities = measured["declared_opportunities"]
+    for quoted in (f"**{totals['specifications_built']}**",
+                   f"**{totals['combinations_an_existing_case_could_satisfy']}**",
+                   f"**{totals['contexts_whose_physiology_exists']} de 12**",
+                   f"**{totals['behaviors_declared']} · {totals['behaviors_bound']} · "
+                   f"{totals['behaviors_that_are_gaps']}**",
+                   f"**{totals['distinct_specification_digests']}**",
+                   f"({opportunities['cases_in_the_bank']} casos)"):
+        assert quoted in text, f"the document does not quote {quoted}"
+    # the six objective codes of the bank, exactly as measured
+    for code in opportunities["objective_codes_the_bank_declares"]:
+        assert f"`{code}`" in text
+    # the constructor's own numbers
+    contract = csp.executable_case_requirements()
+    assert f"{len(contract['required'])} argumentos obligatorios" in text
+    # and the digest of the sealed-record measurement that decided where the gate went
+    import clinical_trace_example as example
+    assert example.reproduce()["record_digest"][:8] in text
+
+
+def test_v9_the_document_states_what_this_line_did_not_do():
+    import pathlib
+    text = pathlib.Path(DOCUMENT).read_text(encoding="utf-8")
+    for claim in ("sin aprobar ningún\nmarco", "sin promover", "sin generar ningún caso",
+                  "COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`", "piloto con residentes sigue pospuesto"):
+        assert claim.replace("\n", " ") in " ".join(text.split()), f"the document does not state: {claim}"

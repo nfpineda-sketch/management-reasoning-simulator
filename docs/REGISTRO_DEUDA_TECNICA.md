@@ -1540,3 +1540,47 @@ resuelve desde su registro de sucesión, y las dos exenciones por forma quedan a
 negativos. Lo que sigue sin guarda, y queda dicho: que la fixture del portón se importe «por costumbre» en un archivo
 que no la necesita, o que falte en uno nuevo que sí. Medirlo exigiría saber de antemano qué archivo necesita la
 autoridad viva, y eso hoy sólo se sabe corriéndolo.
+
+### TD-195 · El residuo de la compuerta curricular, que exige un registro sucesor (2026-12-21)
+
+**Qué queda abierto.** `curricular_view.interpret` rechaza **sólo** un `may_read_evidence: False` explícito. Un
+marco construido a mano con un `source` que nombra un documento y no lo verifica, **y** leído llamando a esa
+función directamente, sigue bajo esa regla vieja y lee una traza real.
+
+**Por qué no se cerró ahí.** Los bytes de `curricular_view.py` están dentro de la huella del registro publicado del
+ejemplo (`clinical_trace_example.generating_code`). Medido: con la comprobación dentro, el `record_digest` del
+ejemplo pasa de `c7a69e65a28727f169674c1413f1c15d867c224be504df3fbb3384eb5bfab0db` a
+`e5e2e43f8523af60e22aa547edb5923808ca9da48ce9cd195cc573e15f6ab09a`. Un registro sellado no se reescribe
+(FD-RECORD-01): cerrarlo ahí exige un **registro sucesor** del ejemplo, que es una decisión docente y
+arquitectónica, no una reparación.
+
+**Qué mitiga el riesgo hoy.** La compuerta `curricular_sources.may_read_evidence` / `read`, por la que pasa toda
+ruta de esta capa que toca un encuentro real, incluido `clinical_trace_store.interpret`, que levanta la negativa
+antes de abrir la transacción que escribiría la fila. **Ninguna ruta del repositorio** toma la ruta residual, y
+`test_curricular_provisional_refusal.py::test_n7` la mide en vez de declararla, con el control negativo de que la
+compuerta sí la rechaza.
+
+**Lo que haría falta para cerrarla:** una decisión sobre generar el sucesor del ejemplo, y entonces mover la
+comprobación a la capa de lectura. No es urgente y no se resuelve ensanchando nada.
+
+### TD-196 · Los dos vocabularios de oportunidad no se tocan (2026-12-21)
+
+**Medido.** Ningún caso del banco declara una oportunidad para ninguna de las once competencias de decisión. El
+banco (31 casos) declara bajo sus propios códigos de objetivo —`C1`, `C3`, `C4`, `C14`, `F1`, `TD1`— y las
+competencias del programa son los ids de reto del currículo (`R1-03` … `R3-01`); la intersección es **vacía**
+(`case_specification.coverage(...)["declared_opportunities"]`,
+`test_case_specification_coverage.py::test_v3`).
+
+**Consecuencia medida.** Como sólo una oportunidad **declarada** es lo que lee
+`observation_opportunities.resolve`, ninguna de las 132 combinaciones competencia × contexto se satisface con lo
+que ya existe: las 132 necesitan un caso que nadie ha escrito.
+
+**Lo que NO es.** Un defecto de ningún caso. Un caso que no declara nada para una competencia de decisión puede ser
+un caso excelente para otra cosa. Y no se repara con código: declarar una oportunidad es una **decisión docente,
+caso por caso**, y ninguna línea la toma por su cuenta. Lo que queda escrito es la evidencia para tomarla.
+
+### Numeración de este ciclo
+
+Esta entrada tomó `TD-195` y `TD-196`, y las filas `FD-CURR-01` a `FD-CURR-06`, dejando un hueco tras `TD-191`
+porque tres ramas hermanas avanzaban en paralelo sobre los mismos registros. Si el merge encuentra otro uso de
+esos números, hay que renumerar **esta** entrada, no la otra.
