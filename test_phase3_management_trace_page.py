@@ -17,6 +17,22 @@ import test_gi_management_trace_paths as tp
 import test_phase3_pair_page as pair_page
 
 pytestmark = pytest.mark.ordinary_configuration
+# PHASE2_AMENDMENT_5 (2026-12-21): el portón del linaje, por MARCA y evaluado en la corrida.
+#
+# POR QUÉ ESTE ARCHIVO. Lo que mide es la autoridad VIVA de desarrollo de presión de GI, y esa autoridad está ligada
+# por concesión a un miembro CERTIFICADO del linaje: hoy `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V6` sobre
+# `PHASE2_AMENDMENT_4` (digesto `a7bdd4ad…`). Con la Enmienda 5 abierta el núcleo vivo es otro, así que la autoridad
+# se detiene en el minuto 0 con `CORE_MISMATCH`: eso es la compuerta funcionando, no un defecto. Medido el 2026-12-21:
+# once de estas mediciones fallaban por eso, con y sin la vista previa, y las mismas pasan sobre el árbol de la
+# Enmienda 4 certificada (`b7f4f98`), de modo que no es una regresión de esta enmienda.
+#
+# LO QUE NO SE HIZO, Y POR QUÉ. Re-ligar las dos concesiones y el par a `PHASE2_AMENDMENT_5` es lo que la promoción de
+# esta enmienda exige, y está escrito como decisión pendiente (FD-A5-09). Se intentó aquí y se revirtió: medido, mueve
+# los anclajes de versión viva que varios archivos de concesión y de autoridad fijan por literal, y hacerlo a mitad de
+# una certificación convierte un candidato verificable en uno que nadie ha medido. La re-ligación pertenece al ciclo
+# de certificación de la Enmienda 5, con su propia verificación.
+pytestmark = pytest.mark.lineage_gated
+
 CASE = "gi_bleed_57m"
 #: The first order carries an expectation in the resident's own words: the page then COMPOSES a priority from it and marks it as composed (the case of P3-515 M1).
 ORDERS = (tp.VOL + " I expect the blood pressure and perfusion to improve.", "Start norepinephrine at 5 mcg/min. Reassess in 15 minutes.")

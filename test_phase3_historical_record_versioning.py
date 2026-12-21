@@ -20,7 +20,11 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: record, moves this constant in the same change, and nothing else can move a pin without moving it (adversarial review, finding 3).
 #: Moved once, on 2026-12-19, by ADDING PHASE2_AMENDMENT_4.json as an OPEN lineage record (its certification is still to be written). No pin was
 #: edited and no record was rewritten: the previous value, dff13ac9ee2943063f1d8c8098fb51584186e16b36b33a7ef140cbce73abae10, covered 137 entries and this one covers 138.
-ALL_ENTRIES_DIGEST = "fbd7fdff1d110396f986850d88db3760abfc9fb2abdeefd0e00832119c37d432"
+#: Moved again on 2026-12-21 (PHASE2_AMENDMENT_5) by ADDING CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3.json: the sealing and curricular layers changed after
+#: 2026-12-19, so the published example stopped being what this code produces and the contract asks for a SUCCESSOR, never a rewrite. No pin was edited and no record
+#: was rewritten -- the three earlier representations stay byte for byte and the new one names SUCCESSOR_2 with that file's digest. The previous value,
+#: fbd7fdff1d110396f986850d88db3760abfc9fb2abdeefd0e00832119c37d432, covered 139 entries and this one covers 140.
+ALL_ENTRIES_DIGEST = "297c44c5c5eeba0d12cb926b3030ffe6bf899215a2a093780d323cf9bb000e07"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 
@@ -159,15 +163,21 @@ def test_v9_the_legacy_entries_are_the_ones_the_contract_found_and_their_pins_ca
     versioned = {name: entry for name, entry in index["records"].items() if entry["class"] == hr.VERSIONED}
     assert versioned and all(set(entry) == {"class", "file_sha256", "record_id", "record_digest"} for entry in versioned.values())
     lineage = {name for name, entry in index["records"].items() if entry["class"] in (hr.LINEAGE_RECORD_OPEN, hr.LINEAGE_RECORD)}
-    # Dos registros de linaje: el de la Enmienda 3 y el de la Enmienda 4, AMBOS certificados y pinchados por bytes
-    # desde el 2026-12-20. Mientras la certificación de la cuarta estuvo por escribir, su entrada era de la clase
-    # ABIERTA, que es la única sin pin de bytes; al escribirse pasó a LINEAGE_RECORD y ganó el suyo. Lo que esta prueba
-    # protege no cambia: una entrada abierta no lleva pin, una certificada sí, y ninguna otra entrada puede estar
-    # abierta sin que se diga aquí.
-    assert lineage == {"PHASE2_AMENDMENT_3.json", "PHASE2_AMENDMENT_4.json"}
+    # PHASE2_AMENDMENT_5: el conjunto se DERIVA del linaje en vez de nombrarse a mano, para que abrir una enmienda no
+    # cueste una edición aquí. Son los registros de los miembros del linaje que no están entre los heredados: hoy la
+    # tercera, la cuarta y la quinta (los de la primera y la segunda son entradas heredadas, y el del cierre también).
+    # Lo que esta prueba protege no cambia, y queda MÁS fuerte: una entrada ABIERTA es exactamente la de un miembro sin
+    # certificar y no lleva pin de bytes; una certificada sí lo lleva; y ninguna otra entrada puede estar abierta.
+    import runtime_shadow as rs
+    miembros = {Path(member.record).name for member in rs.CORE_LINEAGE if member.record}
+    assert lineage == miembros - legacy, sorted(lineage ^ (miembros - legacy))
     abiertos = {name for name, entry in index["records"].items() if entry["class"] == hr.LINEAGE_RECORD_OPEN}
-    assert abiertos == set()
-    assert all(set(index["records"][name]) == {"class", "file_sha256"} for name in lineage)
+    sin_certificar = {name for name in lineage
+                      if json.loads((ROOT / hr.RECORD_DIR / name).read_text(encoding="utf-8"))
+                      .get("certification", {}).get("status") != "CERTIFIED"}
+    assert abiertos == sin_certificar, sorted(abiertos ^ sin_certificar)
+    assert all(set(index["records"][name]) == {"class", "file_sha256"} for name in lineage - abiertos)
+    assert all(set(index["records"][name]) == {"class"} for name in abiertos)
 
 
 @pytest.fixture

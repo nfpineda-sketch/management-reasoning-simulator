@@ -27,17 +27,30 @@ ROOT = Path(__file__).resolve().parent
 EVENTS_PATH = ROOT / "test_data" / "clinical_trace_example_events.json"
 #: The FIRST representation of this example, published on 2026-12-18 (`fc48e2e`). It stays where it is, byte for
 #: byte: a generated record is not edited in place (FD-RECORD-01..04).
-FIRST_RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE.json"
-FIRST_RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_V1"
-#: The second representation: a SUCCESSOR of the first, generated when the record gained the digest of the events
-#: it read (FD-CT-13). Published, and it stays where it is too.
-PREVIOUS_RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR.json"
-PREVIOUS_RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_1"
-#: The representation IN FORCE: the third, generated when the reading layer gained the guard that refuses an
-#: unverified curriculum (FD-CT-21). Each one names the record immediately before it: the chain is the history.
-RECORD_PATH = ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2.json"
-RECORD_ID = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2"
-GENERATED_ON = "2026-12-19"
+#: PHASE2_AMENDMENT_5 (2026-12-21): la CADENA entera, de la primera representacion a la vigente. Cada una nombra la
+#: inmediatamente anterior y ninguna se edita; el contrato de versionado (FD-RECORD-01..04) dice que una
+#: representacion nueva es un registro SUCESOR, no una correccion. Publicar otra representacion es anadir UNA linea
+#: aqui: ni el constructor ni las pruebas nombran un numero de sucesor, asi que no vuelve a costar una edicion por
+#: archivo. Cada fila es `(archivo, record_id, fecha, por que nacio)`.
+CHAIN = (
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_V1", "2026-12-18",
+     "la primera representacion, publicada en fc48e2e: no sucede a ninguna"),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_1", "2026-12-19",
+     "el registro gano el digesto de los eventos que leyo (FD-CT-13)"),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2", "2026-12-19",
+     "la capa de lectura gano la guarda que rehusa un curriculo sin verificar (FD-CT-21)"),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3", "2026-12-21",
+     "el sellador y la capa curricular cambiaron despues del 2026-12-19 y la representacion dejo de ser la que este "
+     "codigo produce: el contrato pide un sucesor, no una reescritura"),
+)
+#: La cadena resuelta a rutas, en el mismo orden.
+RECORDS = tuple((ROOT / "docs" / "revision" / name, record_id) for name, record_id, _, _ in CHAIN)
+FIRST_RECORD_PATH, FIRST_RECORD_ID = RECORDS[0]
+#: La representacion inmediatamente anterior a la vigente.
+PREVIOUS_RECORD_PATH, PREVIOUS_RECORD_ID = RECORDS[-2]
+#: La representacion EN VIGOR.
+RECORD_PATH, RECORD_ID = RECORDS[-1]
+GENERATED_ON = CHAIN[-1][2]
 
 #: Everything whose content decides what this record says. ``reasoning_provenance`` is here because the record
 #: carries its words and its legend; ``historical_records`` because it decides the shape of the seal; and

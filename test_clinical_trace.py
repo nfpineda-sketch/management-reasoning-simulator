@@ -530,16 +530,24 @@ def test_e1_the_published_example_is_reproduced_byte_for_byte_from_its_captured_
     """The worked example of the report is not a picture of a record: it is a sealed record (FD-RECORD-01..04)
     computed from the encounter's captured events, and rebuilding it HERE gives the same bytes -- no page run, no
     model call, no edit in place. The FIRST representation stays where it is and the one in force names it."""
+    # PHASE2_AMENDMENT_5: la cadena se RECORRE desde `example.CHAIN` en vez de nombrar tres eslabones a mano, para que
+    # publicar otra representacion no cueste una edicion aqui. Lo que se afirma es lo mismo, eslabon por eslabon: cada
+    # uno nombra al inmediatamente anterior, con el digesto de ESE archivo, y la primera no sucede a ninguna.
+    assert len(example.RECORDS) >= 3 and example.RECORDS[-1] == (example.RECORD_PATH, example.RECORD_ID)
+    anterior = None
+    for path, record_id in example.RECORDS:
+        eslabon = json.loads(path.read_text(encoding="utf-8"))
+        assert hr.record_problems(eslabon) == [], path.name
+        assert eslabon["provenance"]["record_id"] == record_id, path.name
+        if anterior is None:
+            assert eslabon["provenance"]["supersedes"] is None, "the first representation succeeds nothing"
+        else:
+            assert eslabon["provenance"]["supersedes"] == {"record": anterior.name,
+                                                           "file_sha256": hr.file_sha256(anterior)}, path.name
+        anterior = path
     first = json.loads(example.FIRST_RECORD_PATH.read_text(encoding="utf-8"))
-    assert hr.record_problems(first) == [] and first["provenance"]["record_id"] == example.FIRST_RECORD_ID
-    assert first["provenance"]["supersedes"] is None, "the first representation succeeds nothing"
-    # the chain: each representation names the one immediately before it, and every earlier one stays put
-    previous = json.loads(example.PREVIOUS_RECORD_PATH.read_text(encoding="utf-8"))
-    assert previous["provenance"]["record_id"] == example.PREVIOUS_RECORD_ID
-    assert previous["provenance"]["supersedes"]["record"] == example.FIRST_RECORD_PATH.name
+    assert first["provenance"]["record_id"] == example.FIRST_RECORD_ID
     stored = json.loads(example.RECORD_PATH.read_text(encoding="utf-8"))
-    assert stored["provenance"]["supersedes"] == {"record": example.PREVIOUS_RECORD_PATH.name,
-                                                  "file_sha256": hr.file_sha256(example.PREVIOUS_RECORD_PATH)}
     rebuilt = example.reproduce()
     assert rebuilt == stored, "the published example is not what this code produces: publish a SUCCESSOR record"
     assert hr.record_problems(stored) == [] and hr.index_problems() == []
