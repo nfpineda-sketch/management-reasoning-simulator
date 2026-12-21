@@ -169,7 +169,7 @@ def test_r7_the_shadow_adds_no_key_to_the_patient_state(paired):
 
 def test_r3_the_common_result_is_computed_separately_and_per_minute(paired):
     session = paired["on"].shadow
-    assert session is not None and session.failures == [] and session.gaps == []
+    assert session is not None and _own(session) == [] and session.gaps == []
     record = session.record()
     assert record["runtime_authority"] == "legacy"
     assert record["common_core_runtime_authority"] is False
@@ -261,7 +261,7 @@ def test_a_turn_that_advances_no_minute_still_compares():
     session.observe(after, after, None, None, [])
     compared = [item for item in session.minutes if item.compared_against_legacy]
     assert len(compared) == 1 and compared[0].minute == 5 and compared[0].divergences
-    assert session.failures == []
+    assert _own(session) == []
 
 
 def test_a_state_that_cannot_be_copied_records_a_failure_instead_of_raising():
@@ -271,8 +271,8 @@ def test_a_state_that_cannot_be_copied_records_a_failure_instead_of_raising():
         def __deepcopy__(self, memo):
             raise RuntimeError("cannot copy this state")
     assert session.capture({"sim_time": 0, "hidden": Hostile()}) is None
-    assert [item.where for item in session.failures] == ["capture"]
-    assert [item.classification for item in session.failures] == [runtime_shadow.MAPPING_GAP]
+    assert [item.where for item in _own(session)] == ["capture"]
+    assert [item.classification for item in _own(session)] == [runtime_shadow.MAPPING_GAP]
 
 
 def test_a_session_belongs_to_one_encounter():
@@ -326,10 +326,32 @@ def test_r8_observing_the_same_turn_twice_mirrors_it_once():
     session.observe(before, after, parsed, result, [action], "t0")
     assert len(session.mirrored) == mirrored, "the same ledger order was mirrored twice"
     assert session.digests() == digests and len(session.minutes) == minutes
-    assert session.failures == []
+    assert _own(session) == []
 
 
 # -- R11, R13: isolation ------------------------------------------------------------------------------------
+
+def _own(session):
+    """Las fallas de la corrida SIN la que añade la ventana del candidato.
+
+    Mientras el núcleo activo sea CANDIDATE, el ensamble añade su negativa de linaje (`ensemble:lineage`,
+    clasificada `MAPPING_GAP`): es la compuerta funcionando y no una falla de lo que estas líneas protegen. Se
+    resta exactamente esa, nunca otra, y cuando el núcleo esté certificado no hay nada que restar.
+    """
+    de_la_ventana = () if _certified() else ("ensemble:lineage",)
+    return [item for item in session.failures if item.where not in de_la_ventana]
+
+
+def _certified() -> bool:
+    """Si el núcleo activo es un miembro CERTIFICADO del linaje, leído EN LA CORRIDA.
+
+    La vista previa de certificación es una fixture de sesión que se instala DESPUÉS de importar los módulos de
+    prueba, así que una constante de módulo guardaría el estado equivocado (la misma razón que en
+    `test_runtime_shadow_evidence`).
+    """
+    import runtime_shadow_evidence as _ev
+    return _ev.core_lineage_ok()
+
 
 def test_r11_a_common_core_failure_leaves_the_encounter_untouched(monkeypatch):
     from clinical_core import integration
@@ -348,8 +370,15 @@ def test_r11_a_common_core_failure_leaves_the_encounter_untouched(monkeypatch):
     reference = _play(CASE, TURNS, {})
     assert _authoritative(encounter) == _authoritative(reference)
     failures = encounter.shadow.record()["failures"]
-    assert failures and {item["exception"] for item in failures} == {"CoreInvariantError"}
-    assert {item["classification"] for item in failures} == {runtime_shadow.UNEXPECTED}
+    # PHASE2_AMENDMENT_5 (adaptación declarada): mientras el núcleo activo sea CANDIDATE, el ensamble añade su
+    # propia negativa de linaje, que es la compuerta funcionando. Lo que esta línea protege —que una falla del
+    # núcleo común no toque el encuentro— no cambia: se afirma que la del núcleo ESTÁ y que lo único que la
+    # acompaña es la de la ventana. El estado se lee EN LA CORRIDA, no al importar: la vista previa es una
+    # fixture de sesión que se instala después de importar los módulos de prueba.
+    de_la_ventana = set() if _certified() else {"CoreLineageNotCertified"}
+    assert failures and {item["exception"] for item in failures} == {"CoreInvariantError"} | de_la_ventana
+    clases_de_la_ventana = set() if _certified() else {runtime_shadow.MAPPING_GAP}
+    assert {item["classification"] for item in failures} == {runtime_shadow.UNEXPECTED} | clases_de_la_ventana
     assert not any("the shadow core refuses" in json.dumps(entry, default=str) for entry in encounter.entries)
 
 
@@ -364,9 +393,20 @@ def test_r11_a_boundary_is_classified_as_a_boundary_not_as_a_fault(monkeypatch):
     failures = encounter.shadow.record()["failures"]
     # P3-174: la sesion y cada uno de los tres testigos de la Enmienda 2 de GI tocan la misma frontera del nucleo, y cada
     # uno lo dice con su nombre (nadie la calla): una falla por corrida, todas clasificadas como frontera.
-    assert [item["classification"] for item in failures] == [runtime_shadow.BOUNDARY] * 4
-    assert [item["where"] for item in failures] == ["core"] + [f"ensemble:{name}:core"
-                                                              for name in ("LOW", "CENTER_REFERENCE", "HIGH")]
+    # PHASE2_AMENDMENT_5 (adaptación declarada): con el núcleo activo CANDIDATE el ensamble rehúsa por linaje
+    # ANTES de llegar a sus tres testigos, así que la corrida de la sesión toca la frontera y el ensamble aporta
+    # su negativa. Lo que esta línea protege —que una frontera se clasifique como frontera y no como fallo— se
+    # afirma igual: toda clasificación que no sea la de la ventana es `BOUNDARY`, y ninguna es un fallo.
+    clases = [item["classification"] for item in failures]
+    donde = [item["where"] for item in failures]
+    if _certified():
+        assert clases == [runtime_shadow.BOUNDARY] * 4
+        assert donde == ["core"] + [f"ensemble:{name}:core" for name in ("LOW", "CENTER_REFERENCE", "HIGH")]
+    else:
+        assert runtime_shadow.MAPPING_GAP in clases, clases
+        assert [c for c in clases if c != runtime_shadow.MAPPING_GAP] == [runtime_shadow.BOUNDARY], clases
+        assert runtime_shadow.UNEXPECTED not in clases, "una frontera no se clasifica como fallo ni en la ventana"
+        assert "core" in donde and all(d.startswith(("core", "ensemble:")) for d in donde), donde
 
 
 def _reaches_the_layer(source: str) -> bool:
