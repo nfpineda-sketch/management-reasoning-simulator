@@ -848,6 +848,52 @@ def superadditivity(delivery: float, second: float, rule: str) -> dict:
             "the_event_is_still_decided_by_both": combined != float(delivery)}
 
 
+#: El nombre de la función del núcleo que ES la coordenada compartida, y el del campo que la expone.
+SHARED_COORDINATE_FUNCTION = "effective_oxygen_deficit"
+SHARED_COORDINATE_FIELD = "required_extraction"
+
+
+def single_source_of_truth() -> dict:
+    """¿La coordenada compartida se calcula en UN solo sitio del núcleo? Censado por AST, no por subcadenas.
+
+    Es la otra mitad de «una única fuente fisiológica de verdad»: la compuerta de §6.4 mide los **caminos de salida**
+    (cuántas veces llega al residente); esto mide la **entrada** (cuántas veces se calcula). Que haya una sola
+    definición y muchos llamadores es exactamente lo que debe ocurrir: los llamadores no son fuentes.
+
+    ``computed_by_the_diffusive_candidate`` queda nombrado aparte, porque la rampa difusiva **sí** reconstruye la
+    razón en sus propias unidades: eso es la identidad que la investigación previa midió, y es la razón por la que la
+    decisión de dueño existe.
+    """
+    import ast
+    import pathlib
+
+    root = pathlib.Path(__file__).resolve().parent / "clinical_core"
+    definitions, callers = [], []
+    for path in sorted(root.rglob("*.py")):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except SyntaxError:   # pragma: no cover - el núcleo compila; queda por si un archivo nuevo no lo hiciera
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == SHARED_COORDINATE_FUNCTION:
+                definitions.append(f"{path.relative_to(root.parent)}:{node.lineno}")
+            if isinstance(node, ast.Call):
+                name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+                if name == SHARED_COORDINATE_FUNCTION:
+                    callers.append(str(path.relative_to(root.parent)))
+    return {
+        "function": SHARED_COORDINATE_FUNCTION,
+        "definitions": tuple(definitions),
+        "definition_count": len(definitions),
+        "modules_that_call_it": tuple(sorted(set(callers))),
+        "computed_by_the_diffusive_candidate": ("la rampa difusiva de extremo capilar reconstruye la razón en puntos "
+                                                "de saturación (la identidad de SHARED_COORDINATE), que es por qué "
+                                                "MECH-D1 existe"),
+        "says": ("una sola definición y muchos llamadores es lo correcto: un llamador no es una fuente. Dos "
+                 "definiciones serían dos fuentes de verdad y esta lectura lo vería"),
+    }
+
+
 # -- 6b · Las decisiones que la matriz abre, NOMBRADAS y no tomadas ----------------------------------------------
 
 #: Cada una con sus opciones y lo que cuesta cada opción, medido. Ninguna se decide aquí: las cuatro exigen juicio

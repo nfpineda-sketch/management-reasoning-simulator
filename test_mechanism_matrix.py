@@ -508,3 +508,16 @@ def test_e6_the_only_order_that_moves_a_lung_water_pathway_is_the_acs_reperfusio
 
 def contribution_of(pathway: str, family: str) -> str:
     return mm.contribution()[pathway]["per_family"][family]["verdict"]
+
+
+def test_g9_the_shared_coordinate_has_exactly_one_definition_in_the_core():
+    """La otra mitad de «una única fuente de verdad»: la ENTRADA, censada por AST.
+
+    Una sola definición de ``effective_oxygen_deficit`` y dieciséis módulos que la llaman. Un llamador no es una
+    fuente; **dos definiciones sí serían dos fuentes**, y esta lectura lo vería.
+    """
+    row = mm.single_source_of_truth()
+    assert row["definition_count"] == 1
+    assert row["definitions"] == ("clinical_core/derived.py:1400",)
+    assert len(row["modules_that_call_it"]) == 16
+    assert "clinical_core/integration.py" in row["modules_that_call_it"]

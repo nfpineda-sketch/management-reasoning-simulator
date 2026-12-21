@@ -2,8 +2,8 @@
 
 **Estado: medición. Ninguna magnitud elegida, ningún dueño de coordenada escogido, ningún registro sellado tocado.**
 Rama `phase-3-mechanism-matrix`, desde `3046e22` (`phase-2-amendment-5-common-mechanisms`).
-Arnés: `test_mechanism_matrix_analysis.py`. Pruebas: `test_mechanism_matrix.py` (**36**, todas en verde con la vista
-previa de certificación; **36 saltadas** sin ella, por el portón de linaje).
+Arnés: `test_mechanism_matrix_analysis.py`. Pruebas: `test_mechanism_matrix.py` (**37**, todas en verde con la vista
+previa de certificación; **37 saltadas** sin ella, por el portón de linaje).
 
 Encargo: una matriz que distinga **cinco** cosas y no cuatro —mecanismos disponibles, activados, con participación
 causal **demostrada**, las intervenciones que los modifican, y las familias que todavía no ejercen cada vía—, con la
@@ -238,6 +238,20 @@ arnés declara `re_measured_here = False`, para que nadie lea estas cifras como 
 Lo que se añade es una **compuerta ejecutable**, y la diferencia con el mapa de coordenadas que ya existe es que ésta
 **mide** en vez de declarar.
 
+### 6.1b La entrada: una sola definición, dieciséis llamadores
+
+La compuerta de §6.4 mide los **caminos de salida** —cuántas veces la coordenada llega al residente—. La otra mitad de
+«una única fuente de verdad» es la **entrada**: cuántas veces se calcula. Censado por AST sobre `clinical_core/`:
+
+| qué | medido |
+|---|---|
+| definiciones de `effective_oxygen_deficit` en el núcleo | **1** (`clinical_core/derived.py:1400`) |
+| módulos del núcleo que la llaman | **16**, `integration.py` entre ellos |
+
+Una sola definición y muchos llamadores es exactamente lo correcto: **un llamador no es una fuente**. Dos definiciones
+serían dos fuentes de verdad, y esta lectura lo vería. La excepción, y es la razón de que `MECH-D1` exista: la rampa
+difusiva de extremo capilar **reconstruye** la razón en puntos de saturación, que es la identidad citada en §6.1.
+
 ### 6.2 La prueba de si un lector lleva la coordenada compartida
 
 Se mueve **sólo la demanda** —el numerador— y se mira. Es lo que separa un lector de `demanda / entrega` de un lector
@@ -337,9 +351,10 @@ modo que los tiempos de pared no son los de un equipo en reposo.
 
 | qué | resultado |
 |---|---|
-| `test_mechanism_matrix.py` **con** la vista previa de certificación | **36 pasan** (18,8 s) |
-| el mismo archivo **sin** la vista previa | **36 se saltan** (el portón de linaje, evaluado en la corrida) |
+| `test_mechanism_matrix.py` **con** la vista previa de certificación | **37 pasan** (18,5 s) |
+| el mismo archivo **sin** la vista previa | **37 se saltan** (el portón de linaje, evaluado en la corrida) |
 | `test_shadow_core_isolation.py` + el guardia de módulos raíz de `test_phase3_tone_review_records.py` | **9 pasan** — los dos archivos nuevos empiezan por `test_` y esos guardias los excluyen; **no** se declaró ningún módulo raíz nuevo |
+| `python3 run_regressions.py` | **PASS: 56 / 56 activas**; 10 retiradas (conservadas, no corridas) |
 | coste de la medición completa | ~350 corridas de 60 minutos del núcleo; **19 s** con la memorización de las lecturas puras (**146 s** sin ella, el mismo resultado) |
 
 Línea de órdenes:
