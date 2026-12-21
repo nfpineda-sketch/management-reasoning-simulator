@@ -148,3 +148,54 @@ resultado anterior es robusto a la referencia; **el alcance sobre las familias n
 
 Verificado: 23 pruebas sin vista previa, 3 con ella (y 3 que se saltan sin ella, que es el portón del linaje
 funcionando), 50 con los cuatro archivos juntos. `clinical_core/` no se tocó y el digesto no se movió.
+
+## 10. Lo que la certificación en CI enseñó, y que una corrida local no habría enseñado
+
+La primera certificación integral de `281098f` en GitHub Actions dejó **ocho de diez fragmentos en rojo**, y al
+abrirlos uno por uno resultó que **el rojo tenía tres causas distintas y sólo una era de las pruebas**:
+
+1. **Uno de los ocho falló SÓLO por el revisor de salida**, con la certificación en verde. Los tres hallazgos
+   eran identificadores de pruebas que verifican el manejo de credenciales. Un paso que falla hace fallar el
+   trabajo, y un trabajo fallido hace que la conciliación informe la certificación como incompleta: **una
+   certificación en verde quedaba informada como fallida por el nombre de tres pruebas**. `TD-192`, cerrada.
+2. **Dos guardas de aislamiento confundían una mención con una lectura.** Tres líneas de desarrollo lo
+   encontraron por separado. `TD-193`, cerrada.
+3. **Seis pruebas de plomería y dos de aislamiento del sitio sólo fallan SIN la vista previa**, que es
+   exactamente la confirmación final del candidato certificado: con el núcleo CANDIDATE el ensamble añade su
+   negativa de linaje y esas pruebas afirmaban un conjunto exacto de fallas. Resueltas como las 17 anteriores
+   —el estado se lee en la corrida, no al importar— y medidas en **los dos** modos.
+
+Y una lección de método: **el rojo de un fragmento no dice qué falló**. El desglose por archivo vive en el
+artefacto, cuyo host de descarga no está en la lista de esta sesión, así que las tres causas se aislaron
+leyendo los registros de los trabajos y reproduciendo en local. Conviene que el informe del flujo imprima el
+desglose por archivo, no sólo las cifras.
+
+## 11. Las cinco líneas, integradas
+
+| Línea | Rama | Qué dejó |
+|---|---|---|
+| Mecanismos cerebrales | `phase-3-cerebral-mechanisms-2` | La lectura corre sobre la sombra **publicada** y no sobre cursos reconstruidos en pruebas: la carga de entrega vale **0,000000 en las diez llegadas**, la coordenada convectiva no lee déficit (y en 7 de 10 queda **por encima de 1**), y **la difusiva es la única distinta de cero** — justo la coordenada cuyo dueño está sin decidir. Las tres reglas reversibles son **indistinguibles** en las diez por aritmética. Dos pacientes de GI dan series **idénticas**: la normalización al arribo cancela la anemia de llegada |
+| Integración progresiva | `phase-3-progressive-integration` | Mapa medido: **22 variables, 3 con autoridad**; la compuerta cumple **nueve de diez condiciones** y la décima es el linaje, idéntico para la V8 y la V6; **8 capacidades, 4 dormidas y no activables**, con 17 condiciones pendientes de las que **8 son decisión docente**. Y el radio de alcance de una promoción, medido por clave: `sbp` toca 84 módulos y 379 sitios |
+| Consolidación de familias | `phase-3-family-consolidation` | **No son tres familias, son seis** con adaptador y diez casos. De las 11 vías comunes que llegan a disparar, **ninguna la ejercen más de 2 de las 6**; la vía ácido-base dispara en cuatro y **no la ejerce causalmente ninguna** —sin el control negativo se habría leído como la más compartida—. **Asma y opioide no comparten ninguna vía con nadie**, y el punto común de referencia **no lo lleva la familia de la que salió** |
+| Currículo y casos | `phase-3-curriculum-cases-2` | Tres rutas más por las que un currículo **no verificado** llegaba a leer evidencia real, cerradas: el estado viaja afirmativamente y `may_read_evidence` se **computa**. El programa provisional producía una especificación `COMPLETE`: ahora falla cerrado. **Hallazgo material:** ningún caso del banco declara una oportunidad para ninguna de las once competencias de decisión, así que las 132 combinaciones exigen un caso que nadie ha escrito |
+| Perfusión regional | `phase-3-regional-perfusion` | Ver §9 |
+
+**Verificación del conjunto integrado:** 27 archivos, **536 pasan, 1 omitida, 0 fallas**, con la vista previa.
+Ninguna de las cinco tocó `clinical_core/`: el digesto sigue siendo `af804c5e…465af5` sobre 150 fuentes y las
+concesiones vivas V8 y V6 no se re-emitieron.
+
+## 12. Lo que sigue pendiendo de una decisión docente
+
+Ninguna se tomó. Las que más desbloquean, en orden:
+
+1. **Quién es el dueño de la coordenada compartida** entre la rampa difusiva y la reserva de extracción. Si la
+   posee la reserva, la lectura cerebral de la sombra publicada queda **idénticamente nula** en las diez
+   llegadas y en los tres horizontes. No es académica: es lo único que hoy separa a esa lectura de cero.
+2. **Promover la Enmienda 5 de CANDIDATE a CERTIFIED** tras su certificación: es **la única** condición que le
+   falta a la compuerta de la autoridad de presión de GI.
+3. **El perfil común de GI** (`FAM-D1`): declarar que corre el del cierre a propósito no cuesta nada
+   ejecutable; moverlo al punto común obliga a retirar el término con el que hoy se compone su FC y arrastra la
+   instantánea ratificada, las concesiones y los registros sellados de la 3B.
+4. **La referencia euvolémica** del costo de distribución, **la severidad de llegada** (8 de 10 arribos no la
+   declaran), **cuál de las tres lecturas de consciencia rige**, y **aprobar un marco curricular**, que siguen
+   siendo dos decisiones distintas y ninguna concedida.
