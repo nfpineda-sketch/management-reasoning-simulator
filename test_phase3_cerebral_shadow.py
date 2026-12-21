@@ -25,6 +25,13 @@ from pathlib import Path
 import pytest
 
 import development_cerebral as dc
+from clinical_core import cerebral_substrate as _substrate, derived as _derived
+from clinical_core import encephalopathy as _enceph, systemic_consciousness as _sysc
+
+# El módulo de lectura NO importa `clinical_core`: el aislamiento de la Fase 3 reserva ese derecho a la capa sombra
+# declarada, y declararlo en la capa movería su digesto, que llevan los artefactos ya publicados (TD-194). Las cuatro
+# piezas se las entrega este archivo de prueba, que sí puede importarlas, y sin ellas la lectura falla cerrado.
+dc.use_core((_sysc, _enceph, _derived, _substrate))
 import runtime_shadow_families as fam
 import test_core_cerebral_oxygen as cerebral
 

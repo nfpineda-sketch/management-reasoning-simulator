@@ -98,9 +98,27 @@ class NotPartOfThisReading(Exception):
     """Una coordenada, un testigo o un canal que esta lectura no representa. Falla cerrado: nada se supone."""
 
 
+#: Las cuatro piezas certificadas del núcleo que esta lectura compone. Las entrega el LLAMADOR: este módulo **no**
+#: importa `clinical_core`. El aislamiento de la Fase 3 reserva ese derecho a la capa sombra declarada, y los dos
+#: módulos hermanos de desarrollo (`development_trajectory`, `development_management_trace`) ya siguen la regla sin
+#: importar nada del paquete. Declarar este módulo en la capa sería la otra salida, pero mueve el digesto de la capa
+#: que llevan los artefactos ya publicados (TD-194), así que la dependencia se inyecta y, sin ella, falla cerrado.
+_PIECES = None
+
+
+def use_core(pieces) -> None:
+    """El llamador entrega `(systemic_consciousness, encephalopathy, derived, cerebral_substrate)`."""
+    global _PIECES
+    if len(tuple(pieces)) != 4:
+        raise NotPartOfThisReading("esta lectura compone exactamente cuatro piezas del núcleo")
+    _PIECES = tuple(pieces)
+
+
 def _core():
-    from clinical_core import cerebral_substrate, derived, encephalopathy, systemic_consciousness
-    return systemic_consciousness, encephalopathy, derived, cerebral_substrate
+    if _PIECES is None:
+        raise NotPartOfThisReading(
+            "esta lectura no importa `clinical_core`: el llamador entrega las cuatro piezas con `use_core(...)`")
+    return _PIECES
 
 
 def _number(value: Any) -> Any:
