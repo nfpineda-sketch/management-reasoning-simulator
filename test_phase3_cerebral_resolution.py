@@ -183,8 +183,15 @@ def test_b4_en_el_segundo_caso_de_gi_la_coordenada_del_arribo_no_se_dispara_nunc
     assert res.deficit_magnitude(states[120], anchors, profile)["deficit_fraction_of_demand"] == 0.343949
 
 
-def test_b5_el_mismo_paciente_tiene_dos_basales_declarados_que_difieren_por_un_factor_2_5():
-    """Las dos parametrizaciones del mismo caso, las dos `synthetic_probe`, y la magnitud que de ellas depende."""
+def test_b5_el_producto_esta_identificado_y_el_reparto_no_que_es_otra_cosa():
+    """Las dos parametrizaciones del mismo caso, y qué de ellas es físico y qué es sólo un reparto.
+
+    Parecían dos basales distintos (0,34 contra 0,85). No lo son: `blood_anchors.setup` divide la razón de llegada
+    por la reserva y el núcleo escribe el motivo —«sólo reserva x arrival_delivery_ratio llega a D y al déficit»—,
+    así que el producto es 0,85 en las dos y el déficit al llegar es 0,15 en las dos. Lo que NO coincide es el
+    múltiplo de extracción que el tejido necesita (2,94 contra 1,18 veces la normal), y la PO2 del extremo capilar
+    depende de ese múltiplo. Una lectura de gradiente capilar lee, por tanto, algo que el núcleo no identifica.
+    """
     _, family_anchors, family_profile = case("gi_bleed_57m")
     _, candidate_anchors, candidate_profile = rescue("gi_bleed_57m")
     assert round(float(family_anchors.arrival_delivery_ratio), 2) == 0.34
@@ -195,6 +202,17 @@ def test_b5_el_mismo_paciente_tiene_dos_basales_declarados_que_difieren_por_un_f
     # Y los perfiles tampoco coinciden en la reserva de extracción, que es el techo de extracción de D3.
     assert float(family_profile.oxygen_extraction_reserve) == 2.5
     assert float(candidate_profile.oxygen_extraction_reserve) == 1.0
+    # Pero el PRODUCTO sí coincide, y con él el déficit: es el mismo paciente con otro reparto.
+    family_states, _, _ = case("gi_bleed_57m")
+    candidate_states, _, _ = rescue("gi_bleed_57m")
+    family = res.extraction_multiple(family_states[0], family_anchors, family_profile)
+    candidate = res.extraction_multiple(candidate_states[0], candidate_anchors, candidate_profile)
+    assert family["product_reserve_times_index"] == candidate["product_reserve_times_index"] == 0.85
+    assert family["unmet_demand"] == candidate["unmet_demand"] == 0.15
+    # Lo que NO coincide es el múltiplo de extracción, del que depende la PO2 del extremo capilar.
+    assert family["multiple_needed"] == 2.941176 and candidate["multiple_needed"] == 1.176471
+    assert family["fits_in_the_declared_reserve"] is False and candidate["fits_in_the_declared_reserve"] is False
+    assert "NO identifica" in res.PRODUCT_IS_IDENTIFIED_THE_SPLIT_IS_NOT
     # Las dos se declaran como lo que son, y ninguna como dato del caso.
     for anchors in (family_anchors, candidate_anchors):
         assert res.baseline_declaration(anchors)["declared_by_the_case"] == []

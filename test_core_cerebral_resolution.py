@@ -813,13 +813,42 @@ BANK_CASE = MappingProxyType({"acs": "acs_70f_left_main", "asthma": "asthma_49m"
                               "gi_bleed_72f": "gi_bleed_72f", "opioid_35m": "opioid_35m", "opioid_67f": "opioid_67f",
                               "pulmonary_edema": "pulmonary_edema_58m",
                               "pulmonary_embolism": "pulmonary_embolism_61m"})
-#: Las DOS parametrizaciones declaradas del mismo paciente de GI. Las dos dicen `synthetic_probe`, y difieren.
+#: Las DOS parametrizaciones declaradas del mismo paciente de GI. Las dos dicen `synthetic_probe`.
 GI_PARAMETERISATIONS = MappingProxyType({
     "CORE_FAMILY_SETUP": "clinical_core.blood_anchors.setup a través de gas_exchange_architecture: "
                          "arrival_delivery_ratio 0,34, deuda 20, reserva 2,5",
     "GI_DEVELOPMENT_CANDIDATE": "test_gi_common_candidate.anchors_for (D0 instantánea V2, punto medio): "
                                 "arrival_delivery_ratio 0,85, deuda 120 / 60, precarga de referencia 0,7, reserva 1,0",
 })
+#: Y POR QUÉ NO SON DOS BASALES DISTINTOS, que es lo que parecía. `blood_anchors.setup` divide la razón de entrega
+#: de llegada por la reserva (`case_values["arrival_delivery_ratio"] /= values["reserve"]`) y el propio núcleo escribe
+#: el motivo: «con la banda de entrega de llegada re-anclada, sólo reserva x arrival_delivery_ratio llega a D y al
+#: déficit». Medido: 2,5 x 0,34 = 0,85 = 1,0 x 0,85, y el déficit al llegar es 0,15 en las dos. El PRODUCTO está
+#: identificado; el REPARTO no.
+PRODUCT_IS_IDENTIFIED_THE_SPLIT_IS_NOT = (
+    "el núcleo identifica `oxygen_extraction_reserve x effective_delivery`, no cada factor por su lado: las dos "
+    "parametrizaciones de GI dan el MISMO déficit (0,15) con índices de entrega de 0,34 y 0,85. Pero la extracción "
+    "que el tejido necesita es demanda / índice —2,94 veces la normal con una, 1,18 con la otra— y la PO2 del extremo "
+    "capilar depende de ESE múltiplo, no del producto. Es decir: una lectura de gradiente capilar lee algo que el "
+    "núcleo NO identifica, y haría falta declarar la extracción normal y la máxima por separado para identificarlo")
+
+
+def extraction_multiple(state, anchors, profile) -> dict:
+    """El múltiplo de extracción que el tejido necesita, y si cabe en la reserva declarada.
+
+    Es la parte del reparto que el producto del núcleo no identifica: `demanda / índice de entrega` contra
+    `oxygen_extraction_reserve`. Dos parametrizaciones con el mismo déficit pueden pedir múltiplos muy distintos.
+    """
+    _, _, dv = _core()
+    index = float(dv.effective_delivery(dv._perfusion(state, anchors, profile)[3], anchors))
+    demand = float(state.aux.oxygen_demand)
+    reserve = float(profile.oxygen_extraction_reserve)
+    needed = demand / index if index > 0.0 else float("inf")
+    return {"delivery_index": round(index, 6), "demand_index": round(demand, 6), "extraction_reserve": reserve,
+            "multiple_needed": round(needed, 6), "fits_in_the_declared_reserve": needed <= reserve,
+            "product_reserve_times_index": round(reserve * index, 6),
+            "unmet_demand": round(float(dv.effective_oxygen_deficit(demand, index, reserve)), 6),
+            "why": PRODUCT_IS_IDENTIFIED_THE_SPLIT_IS_NOT}
 
 
 def committed_case(name: str):
@@ -880,6 +909,7 @@ def statement() -> dict:
                                   "cannot_answer": REFERENCE_QUESTION[name][1]} for name in REFERENCE_QUESTION},
             "baseline_decomposition": {k: {"status": v[0], "why": v[1]} for k, v in BASELINE_DECOMPOSITION.items()},
             "chronic_disease_is_not_a_healthy_baseline": CHRONIC_DISEASE_IS_NOT_A_HEALTHY_BASELINE,
+            "product_is_identified_the_split_is_not": PRODUCT_IS_IDENTIFIED_THE_SPLIT_IS_NOT,
             "no_case_declares_a_baseline_saturation": NO_CASE_DECLARES_A_BASELINE_SATURATION,
             "why_not_a_sum": WHY_NOT_A_SUM,
             "tissue_availability_approximation": TISSUE_AVAILABILITY_APPROXIMATION,

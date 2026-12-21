@@ -78,17 +78,28 @@ Consecuencia operativa, implementada como **fallo cerrado** y no como suposició
 basal **no se calcula** sin una saturación habitual declarada. Con un testigo (95 / 97 / 98) se calcula y queda
 marcada `ASSUMED_FOR_SENSITIVITY_ONLY`.
 
-### 2.1 El mismo paciente tiene dos basales declarados, y difieren por un factor 2,5
+### 2.1 Dos parametrizaciones del mismo paciente: el producto está identificado, el reparto no
 
 | | montaje del núcleo (`blood_anchors.setup`) | candidato integrado de GI (`test_gi_common_candidate`) |
 |---|---|---|
 | `arrival_delivery_ratio` | **0,34** | **0,85** |
+| `oxygen_extraction_reserve` del perfil | **2,5** | **1,0** |
+| **producto reserva × índice** | **0,85** | **0,85** |
+| **demanda no cubierta al llegar** | **0,15** | **0,15** |
+| **múltiplo de extracción que el tejido necesita** | **2,94 ×** | **1,18 ×** |
 | `arrival_oxygen_debt` | 20 | 120 (57m) / 60 (72f) |
 | `reference_preload_fraction` | `None` | 0,7 |
-| `oxygen_extraction_reserve` del perfil | **2,5** | **1,0** |
 
-Las dos se declaran `synthetic_probe` y ninguna viene del caso. La magnitud del déficit depende de cuál se lea, y el
-§3 del documento anterior midió la de la derecha.
+Parecían dos basales distintos. **No lo son**: `blood_anchors.setup` divide la razón de llegada por la reserva
+(`case_values["arrival_delivery_ratio"] /= values["reserve"]`) y el propio núcleo escribe el motivo: «con la banda de
+entrega de llegada re-anclada, **sólo reserva × `arrival_delivery_ratio` llega a D y al déficit**». Medido: 2,5 × 0,34
+= 0,85 = 1,0 × 0,85, y el déficit al llegar es 0,15 en las dos.
+
+**Lo que no coincide es el reparto**, y de él depende lo nuevo: la extracción que el tejido necesita es
+demanda / índice —2,94 veces la normal con una parametrización, 1,18 con la otra— y la PO2 del extremo capilar
+depende de **ese múltiplo**, no del producto. Es decir: **una lectura de gradiente capilar lee algo que el núcleo no
+identifica**, y para identificarlo habría que declarar la extracción normal y la máxima por separado. Las dos
+parametrizaciones se declaran `synthetic_probe` y ninguna viene del caso.
 
 ### 2.2 Magnitud, evolución y respuesta, sobre el rescate tardío de `gi_bleed_57m`
 
@@ -198,6 +209,11 @@ diferencia AV normal **por** su reserva. Medido al minuto 120 del rescate tardí
 Con el techo puesto la lectura difusiva se apaga del todo y el déficit queda íntegro en la capa de la demanda. Las
 cinco familias que declaran reserva 2,5 tienen techo 62,5. **Es una tensión real entre la capa L3b y la L4, no un
 error de cálculo**, y toca la decisión 6, que este encargo no resuelve: queda agrupada abajo.
+
+Y se junta con el §2.1: como el núcleo identifica sólo el **producto** reserva × índice, el múltiplo de extracción
+—2,94 × o 1,18 × para el mismo déficit— no está identificado, y la PO2 del extremo capilar depende de él. **La
+lectura difusiva de extremo capilar no es identificable con lo que el núcleo declara hoy**, por mucho que sea la
+variante que mejor distingue a dos pacientes con la misma SpO2.
 
 ## 5. Decisión 4 · el oxígeno disuelto, con la gasometría escrita y no con la FiO2
 
@@ -319,25 +335,28 @@ con `COMMON_CORE_RUNTIME_AUTHORITY = False`. Las decisiones **6** y **8** del do
 
 ## 9. Lo que queda para validación clínica, agrupado
 
-1. **El basal del paciente, por caso.** Hoy ningún caso declara el suyo desde el caso, y dos parametrizaciones del
-   mismo paciente de GI difieren por un factor 2,5. Hace falta decidir, por caso: entrega basal, saturación habitual,
-   hemoglobina habitual, PAM habitual y reserva de extracción. Sin eso, **la magnitud del déficit no es
-   interpretable** y la lectura difusiva anclada al basal no se calcula.
+1. **El basal del paciente, por caso.** Hoy ningún caso declara el suyo desde el caso. Hace falta decidir, por caso:
+   entrega basal, saturación habitual, hemoglobina habitual y PAM habitual. Sin eso, la lectura difusiva anclada al
+   basal **no se calcula** y la del convectivo no se puede descomponer.
 2. **La frontera entre el gradiente difusivo y la demanda no cubierta** (toca la decisión 6). Con el techo de
    extracción que el núcleo declara, la lectura difusiva se apaga en los perfiles con reserva 1,0; sin el techo,
    representa una extracción que el paciente no tiene. Hay que decidir cuál de las dos capas carga el déficit, y con
    qué reserva.
-3. **Qué referencia lee la consciencia observable**, sabiendo ya que en `gi_bleed_72f` la del arribo no se dispara
+3. **La extracción normal y la máxima, por separado.** El núcleo identifica sólo su producto (reserva × índice), y la
+   PO2 del extremo capilar depende del reparto: el mismo déficit de 0,15 sale de pedirle al tejido 2,94 × o 1,18 ×
+   su extracción normal. Mientras el reparto no se declare, **la lectura difusiva de extremo capilar no es
+   identificable**.
+4. **Qué referencia lee la consciencia observable**, sabiendo ya que en `gi_bleed_72f` la del arribo no se dispara
    nunca y la del basal se dispara al minuto 60.
-4. **Si la lectura difusiva entra en la composición**, con `WORST_OF_BOTH` como candidato inicial comprobado:
+5. **Si la lectura difusiva entra en la composición**, con `WORST_OF_BOTH` como candidato inicial comprobado:
    comparable en escala, cero y consumidor, y sin doble cuenta frente a la suma (+0,169096 de inflación medida).
-5. **Qué sesgo de medición se representa**, si alguno, sabiendo que con 3 puntos la carga se subestima hasta
+6. **Qué sesgo de medición se representa**, si alguno, sabiendo que con 3 puntos la carga se subestima hasta
    0,142 sin cruzar ninguna categoría en los ocho casos.
-6. **Cómo se reparte la reserva vasodilatadora**, sabiendo que las tres reglas son indistinguibles por encima del
+7. **Cómo se reparte la reserva vasodilatadora**, sabiendo que las tres reglas son indistinguibles por encima del
    límite y que por debajo `PRODUCT` deja la hipoxemia casi sin costo (0,005 en `acs`).
-7. **Si la reactividad cerebral al CO2 entra**, que sería fisiología nueva y el tercer pretendiente de la misma
+8. **Si la reactividad cerebral al CO2 entra**, que sería fisiología nueva y el tercer pretendiente de la misma
    reserva.
-8. **Las dos limitaciones no acotables**: PIC y límite de autorregulación individual.
+9. **Las dos limitaciones no acotables**: PIC y límite de autorregulación individual.
 
 ## 10. Lo que NO se midió
 
