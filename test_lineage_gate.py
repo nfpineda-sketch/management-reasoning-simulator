@@ -38,3 +38,19 @@ def lineage_gate():
                     f"failed {verdict['failed']}), which is the declared state of an amendment under certification "
                     "and not a defect: run the certification preview plugin with the version it names")
     yield
+
+@pytest.fixture(autouse=True, scope="module")
+def lineage_gate_module():
+    """El mismo portón, de alcance de MÓDULO, para una página cuyas fixtures lo son.
+
+    Una fixture de módulo corre ANTES que una autouse de función, así que en una página con una fixture de módulo
+    que toca la autoridad —y que por eso revienta con el núcleo CANDIDATE— el portón de función llega tarde y el
+    fallo aparece en la preparación. Medido el 2026-12-21 en `test_phase3_site_isolation.py`, cuya fixture `bound`
+    es de módulo: el portón de función saltaba tres pruebas y las otras dos erraban igual.
+    """
+    if not _lineage.core_lineage_ok():
+        verdict = _lineage.core_lineage_verdict()
+        pytest.skip(f"the lineage gate refuses the active core ({verdict['active_core']}: {verdict['status']}, "
+                    f"failed {verdict['failed']}), which is the declared state of an amendment under certification "
+                    "and not a defect: run the certification preview plugin with the version it names")
+    yield

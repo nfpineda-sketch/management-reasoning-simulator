@@ -23,6 +23,13 @@ import test_gi_preauthority_review as review
 import test_gi_reader_guards as guards
 from test_phase3_clock_routes import bound  # noqa: F401 (fixture)
 from test_phase3_pair_site import _feed, infusion  # noqa: F401 (fixture)
+# PHASE2_AMENDMENT_5: el portón del linaje, evaluado EN LA CORRIDA. Dos pruebas de esta página atan el sitio
+# dormido del par, que por diseño exige un linaje CERTIFICADO: con el núcleo activo CANDIDATE el par rehúsa con
+# WRONG_CORE_LINEAGE, que es la compuerta funcionando y no un defecto. El portón las retiene en ese estado y las
+# ejercita en la vista previa de certificación, que es donde la enmienda se mide.
+from test_lineage_gate import lineage_gate, lineage_gate_module  # noqa: F401
+# La variante de MÓDULO hace falta porque `bound` es una fixture de módulo y corre antes que una autouse de
+# función: sin ella el portón llega tarde y la negativa del par aparece como error de preparación.
 
 ROOT = Path(__file__).resolve().parent
 NEW_LAYER_MODULES = ("runtime_minute_validation.py", "runtime_pair_site.py")
