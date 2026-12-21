@@ -140,6 +140,12 @@ jobs:
       - name: Certificar el fragmento
         # El tiempo de espera es POR ARCHIVO y queda holgadamente por debajo del del trabajo, para que el
         # ejecutor alcance a escribir su informe aunque un archivo se cuelgue.
+        # 2026-12-21 (adaptación declarada): 2400 s no alcanzaban. Medido en la corrida de `7f5063c`: DIEZ archivos
+        # del núcleo no terminaron —`closure_guard`, `collapse_audit`, `acid_base`, `collapse_architecture`,
+        # `consciousness_audit`, `systemic_stress`, `oxygenation_link`, `ventilation_surface`,
+        # `shadow_core_contracts_golden` y `shadow_core_comparison`—, y un archivo matado a mitad informa fallas
+        # parciales, así que el tiempo de espera fabricaba rojo. En local `closure_guard` tarda ~3900 s. Se sube a
+        # 5400 s, que sigue holgadamente por debajo de los 300 min del trabajo.
         env:
           MRS_CORE_CERTIFICATION_PREVIEW: ${{ inputs.vista_previa }}
         run: |
@@ -153,7 +159,7 @@ jobs:
           python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel3 \
             --salida "${RUNNER_TEMP}/nivel3" \
             --fragmento "${{ matrix.fragmento }}/${{ needs.plan.outputs.cuantos }}" \
-            --particiones 4 --timeout 2400 --pytest-extra "$extra"
+            --particiones 4 --timeout 5400 --pytest-extra "$extra"
       # Sin esto, un fragmento en rojo dice CUÁNTAS pruebas fallaron y no CUÁLES: el desglose por archivo vive
       # en el artefacto, y descargarlo exige un host que no toda sesión alcanza. Medido el 2026-12-21: aislar
       # tres causas distintas costó leer registros y reproducir en local. Corre siempre y nunca falla el paso.
