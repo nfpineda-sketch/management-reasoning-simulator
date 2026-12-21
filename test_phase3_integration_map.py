@@ -49,10 +49,34 @@ def _real_map():
         pair_faculty_approval=site.FACULTY_APPROVAL, pair_granted_token=site.GRANTED,
         routed_readers=tuple(ov.ROUTED_READERS), common_view_readers=ov.COMMON_VIEW_READERS,
         unrouted_consequential=ov.UNROUTED_CONSEQUENTIAL,
-        frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD)
+        frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD,
+        live_audit=im.live_family_audit(declared_live=rs.LIVE_FAMILIES, evidence=_adapter_evidence()))
     variable_map = im.variables(ownership=ra.ownership(), granted_domain=ra.AUTHORITY_DOMAIN,
                                 comparison_domains=fam.DOMAIN_OF)
     return rows, variable_map, certified
+
+
+def _adapter_evidence():
+    """La evidencia por familia, MEDIDA del código: AST para si `anchors` lee el estado vivo, comparación de
+    atributos para si el adaptador sobrescribe `arrival_identity`, y las acciones que el adaptador declara mapear."""
+    tree = ast.parse((ROOT / "runtime_shadow_families.py").read_text(encoding="utf-8"))
+    reads = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef):
+            for method in node.body:
+                if isinstance(method, ast.FunctionDef) and method.name == "anchors":
+                    reads[node.name] = any(isinstance(inner, ast.Name) and inner.id == "state"
+                                           and isinstance(inner.ctx, ast.Load)
+                                           for inner in ast.walk(method))
+    base = fam.RuntimeFamilyAdapter
+    evidence = {}
+    for family, adapter in fam.ADAPTERS.items():
+        cls = type(adapter)
+        evidence[family] = {
+            "anchors_reads_the_live_state": bool(reads.get(cls.__name__)),
+            "declares_arrival_identity": cls.arrival_identity is not base.arrival_identity,
+            "maps": tuple(adapter.maps)}
+    return evidence
 
 
 def _imports(path: Path) -> set:
@@ -166,8 +190,13 @@ def test_m7_the_summary_counts_what_the_map_contains():
     assert counts["variables_by_state"][im.NOT_WIRED] == 0
     assert counts["capabilities_by_state"][im.BUILT_BUT_UNREAD] == len(UNREAD)
     assert counts["capabilities_by_state"][im.DORMANT_NOT_ACTIVABLE] == (2 if certified else 4)
-    assert counts["missing_by_kind"][im.FACULTY_DECISION_REQUIRED] >= 5
-    assert counts["capabilities_blocked_by_a_decision"] >= 4
+    assert counts["missing_by_kind"][im.FACULTY_DECISION_REQUIRED] >= 6
+    assert counts["capabilities_blocked_by_a_decision"] >= 5
+    # El puente de la sombra: las dos mitades de la regla de llegada se reportan MEDIDAS, no por omisión.
+    bridge = {condition.name: condition.satisfied
+              for condition in next(row for row in rows if row.capability_id == "shadow_bridge").conditions}
+    assert bridge == {"arrival_mapping_per_family": False, "treatment_writers_per_family": False,
+                      "faculty_decision_to_widen_the_live_shadow": False}, bridge
 
 
 # -- 2 · pureza --------------------------------------------------------------------------------------------------
@@ -275,3 +304,53 @@ def test_n6_the_rows_are_frozen_and_the_states_are_a_closed_set():
     with pytest.raises(ValueError):
         im.Capability("x", "y", "INVENTED_STATE", "m.py", False, "n")
     assert set(row.state for row in rows) <= set(im.STATES)
+
+
+# -- 4 · la sombra en vivo, familia por familia ------------------------------------------------------------------
+
+def test_l1_the_live_family_list_is_exactly_what_the_arrival_rule_allows():
+    """El control negativo de la ampliación en vivo: no se puede ampliar `LIVE_FAMILIES` por declaración.
+
+    Una familia corre en sombra viva sólo si su llegada es honesta (deriva las anclas del estado vivo, como GI, o
+    rechaza visiblemente otra llegada, como el opioide) y además mapea algún tratamiento propio. Medido del código,
+    las dos listas coinciden con `LIVE_FAMILIES` exactamente, y `declared_but_not_eligible` está vacía.
+    """
+    audit = im.live_family_audit(declared_live=rs.LIVE_FAMILIES, evidence=_adapter_evidence())
+    assert audit["declared_but_not_eligible"] == [], audit["declared_but_not_eligible"]
+    assert audit["eligible"] == sorted(rs.LIVE_FAMILIES) == ["gi_bleed", "opioid"], audit["eligible"]
+    assert audit["eligible_but_not_declared"] == [], audit["eligible_but_not_declared"]
+
+
+def test_l2_each_live_family_uses_a_different_one_of_the_two_mechanisms():
+    audit = im.live_family_audit(declared_live=rs.LIVE_FAMILIES, evidence=_adapter_evidence())
+    rows = audit["families"]
+    assert rows["gi_bleed"]["arrival_mechanism"] == im.ARRIVAL_DERIVED_FROM_THE_LIVE_STATE
+    assert rows["opioid"]["arrival_mechanism"] == im.ARRIVAL_IDENTITY_REFUSES_ANOTHER_PATIENT
+    assert len(rows) == 6
+
+
+def test_l3_the_four_families_that_are_not_live_fail_both_halves_of_the_rule():
+    """No es un detalle de cableado: les falta el mecanismo de llegada Y el escritor del tratamiento propio."""
+    audit = im.live_family_audit(declared_live=rs.LIVE_FAMILIES, evidence=_adapter_evidence())
+    offline = {name: row for name, row in audit["families"].items() if not row["declared_live"]}
+    assert sorted(offline) == ["acs", "asthma", "pulmonary_edema", "pulmonary_embolism"], sorted(offline)
+    for name, row in offline.items():
+        assert row["arrival_mechanism"] == im.NO_HONEST_ARRIVAL_MECHANISM, name
+        assert row["maps_beyond_the_universal_treatment"] is False, name
+        assert row["maps"] == [im.UNIVERSAL_TREATMENT], (name, row["maps"])
+        assert row["eligible"] is False, name
+
+
+def test_l4_the_rule_is_conjunctive_and_negative_by_default():
+    """Ninguna de las dos mitades basta sola, y una familia sin evidencia nunca es elegible."""
+    assert im.live_shadow_eligible(anchors_reads_the_live_state=True, declares_arrival_identity=False,
+                                  maps_beyond_the_universal_treatment=False) is False
+    assert im.live_shadow_eligible(anchors_reads_the_live_state=False, declares_arrival_identity=False,
+                                  maps_beyond_the_universal_treatment=True) is False
+    assert im.live_shadow_eligible(anchors_reads_the_live_state=False, declares_arrival_identity=False,
+                                  maps_beyond_the_universal_treatment=False) is False
+    assert im.live_shadow_eligible(anchors_reads_the_live_state=True, declares_arrival_identity=False,
+                                  maps_beyond_the_universal_treatment=True) is True
+    # Una familia declarada viva sin ninguna evidencia aparece en la lista que tiene que estar vacía.
+    broken = im.live_family_audit(declared_live=("acs",), evidence={"acs": {"maps": ("oxygen",)}})
+    assert broken["declared_but_not_eligible"] == ["acs"]

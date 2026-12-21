@@ -233,6 +233,84 @@ def promotion_conditions(name: str, *, ownership: Mapping[str, str], granted_dom
     return tuple(conditions)
 
 
+# -- la elegibilidad de la sombra en vivo, por familia -----------------------------------------------------------
+
+#: Las dos maneras, y las únicas dos, en que la llegada de una familia puede ser honesta en un encuentro vivo.
+#: La primera es la de la hemorragia digestiva: el mapeo deriva las anclas DEL estado vivo. La segunda es la del
+#: opioide: el mapeo usa la llegada redactada y `arrival_identity` **rechaza visiblemente** una corrida cuya llegada
+#: viva no sea esa. Una familia que no tiene ninguna de las dos correría la trayectoria de un paciente de
+#: referencia y la rotularía como la de este paciente.
+ARRIVAL_DERIVED_FROM_THE_LIVE_STATE = "ARRIVAL_DERIVED_FROM_THE_LIVE_STATE"
+ARRIVAL_IDENTITY_REFUSES_ANOTHER_PATIENT = "ARRIVAL_IDENTITY_REFUSES_ANOTHER_PATIENT"
+NO_HONEST_ARRIVAL_MECHANISM = "NO_HONEST_ARRIVAL_MECHANISM"
+ARRIVAL_MECHANISMS = (ARRIVAL_DERIVED_FROM_THE_LIVE_STATE, ARRIVAL_IDENTITY_REFUSES_ANOTHER_PATIENT,
+                      NO_HONEST_ARRIVAL_MECHANISM)
+
+#: La acción que todas las familias mapean. Mapear sólo ésta es la señal medible de que el tratamiento que define
+#: el manejo correcto de la familia no tiene escritor común. Es un INDICADOR, no un juicio clínico.
+UNIVERSAL_TREATMENT = "oxygen"
+
+
+def arrival_mechanism(*, anchors_reads_the_live_state: bool, declares_arrival_identity: bool) -> str:
+    """Cuál de los dos mecanismos de llegada honesta tiene una familia, o ninguno.
+
+    El orden importa: una familia que deriva las anclas del estado vivo no necesita además la comprobación de
+    identidad (es la de GI), y una que no las deriva la necesita (es la del opioide).
+    """
+    if bool(anchors_reads_the_live_state) and not bool(declares_arrival_identity):
+        return ARRIVAL_DERIVED_FROM_THE_LIVE_STATE
+    if bool(declares_arrival_identity):
+        return ARRIVAL_IDENTITY_REFUSES_ANOTHER_PATIENT
+    return NO_HONEST_ARRIVAL_MECHANISM
+
+
+def live_shadow_eligible(*, anchors_reads_the_live_state: bool, declares_arrival_identity: bool,
+                         maps_beyond_the_universal_treatment: bool) -> bool:
+    """Si una familia PUEDE correr en sombra viva de forma honesta. Conjuntiva y por omisión negativa.
+
+    Hacen falta las dos cosas: un mecanismo de llegada (cualquiera de los dos) y al menos un escritor del
+    tratamiento propio de la familia. Una familia que sólo mapea oxígeno produciría divergencias que parecen un
+    error del núcleo y son un escritor ausente.
+    """
+    mechanism = arrival_mechanism(anchors_reads_the_live_state=anchors_reads_the_live_state,
+                                  declares_arrival_identity=declares_arrival_identity)
+    return mechanism != NO_HONEST_ARRIVAL_MECHANISM and bool(maps_beyond_the_universal_treatment)
+
+
+def live_family_audit(*, declared_live: Sequence[str], evidence: Mapping[str, Mapping[str, Any]]) -> dict:
+    """La auditoría de la sombra en vivo: qué familias la declaran, cuáles la merecen por evidencia, y la diferencia.
+
+    `evidence` es, por familia, `{"anchors_reads_the_live_state": bool, "declares_arrival_identity": bool,
+    "maps": (...)}`, medido del código por el llamador. Las dos listas de la diferencia son el control negativo:
+    `declared_but_not_eligible` tiene que estar vacía siempre, porque una familia que la tiene correría un paciente
+    de referencia bajo el nombre de otro; `eligible_but_not_declared` es trabajo autorizable, no un defecto.
+    """
+    rows, eligible = {}, []
+    for family in sorted(dict(evidence)):
+        found = dict(dict(evidence)[family])
+        maps = _names(found.get("maps") or ())
+        beyond = bool(maps - {UNIVERSAL_TREATMENT})
+        ok = live_shadow_eligible(
+            anchors_reads_the_live_state=bool(found.get("anchors_reads_the_live_state")),
+            declares_arrival_identity=bool(found.get("declares_arrival_identity")),
+            maps_beyond_the_universal_treatment=beyond)
+        rows[family] = {
+            "arrival_mechanism": arrival_mechanism(
+                anchors_reads_the_live_state=bool(found.get("anchors_reads_the_live_state")),
+                declares_arrival_identity=bool(found.get("declares_arrival_identity"))),
+            "maps_beyond_the_universal_treatment": beyond,
+            "maps": sorted(maps),
+            "eligible": ok,
+            "declared_live": family in _names(declared_live)}
+        if ok:
+            eligible.append(family)
+    declared = _names(declared_live)
+    return {"families": rows, "eligible": sorted(eligible),
+            "declared_live": sorted(declared),
+            "declared_but_not_eligible": sorted(declared - set(eligible)),
+            "eligible_but_not_declared": sorted(set(eligible) - declared)}
+
+
 # -- el mapa por capacidad ---------------------------------------------------------------------------------------
 
 def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
@@ -242,16 +320,28 @@ def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
                  pair_faculty_approval: Mapping[str, str], pair_granted_token: str,
                  routed_readers: Sequence[str], common_view_readers: Sequence[str],
                  unrouted_consequential: Sequence[str], frozen_by_the_closure: Sequence[str],
-                 unread_modules: Mapping[str, str] = MappingProxyType({})) -> tuple:
+                 unread_modules: Mapping[str, str] = MappingProxyType({}),
+                 live_audit: Mapping[str, Any] | None = None) -> tuple:
     """El mapa por capacidad, construido SÓLO de las declaraciones que el llamador inyecta.
 
     `unread_modules` es el inventario de módulos de la Fase 3 que existen y que ningún ejecutable registrado lee:
     cada uno con la frase de qué es. Se pasan por nombre para que un módulo nuevo tenga que declararse, en vez de
     aparecer (o desaparecer) por una expresión regular.
+
+    `live_audit` es el resultado de `live_family_audit`, si el llamador lo midió: entonces las dos condiciones de la
+    ampliación de la sombra en vivo se reportan MEDIDAS, familia por familia, en vez de por omisión.
     """
     sources = _names(layer_sources)
     live = _names(live_families)
     adapters = _names(adapter_families)
+    audit = dict(live_audit or {})
+    offline = sorted(set(adapters) - set(_names(live_audit and audit.get("declared_live") or live_families)))
+    audited = dict(audit.get("families") or {})
+    with_a_mechanism = sorted(name for name in offline
+                              if dict(audited.get(name) or {}).get("arrival_mechanism")
+                              not in (None, NO_HONEST_ARRIVAL_MECHANISM))
+    with_a_writer = sorted(name for name in offline
+                           if dict(audited.get(name) or {}).get("maps_beyond_the_universal_treatment") is True)
     pair_blocked = (not dict(pair_grant_registry)) or (
         str(pair_granted_token) not in {str(value) for value in dict(pair_faculty_approval).values()})
     rows = [
@@ -259,13 +349,19 @@ def capabilities(*, granted_domain: Sequence[str], ownership: Mapping[str, str],
             "shadow_bridge", "el núcleo corre junto al motor en un encuentro vivo, sin autoridad",
             WIRED_SHADOW_ONLY, "runtime_shadow.py", "runtime_shadow.py" in sources,
             f"ampliar la sombra en vivo a las familias que hoy sólo corren en replay ({sorted(adapters - live)})",
-            (Condition("arrival_mapping_per_family", ENGINEERING_REQUIRED, False,
-                       "cada familia no viva necesita un mapeo de llegada certificado que lea el estado del "
-                       "encuentro; hoy su `anchors()` devuelve una llegada de referencia fija"),
-             Condition("treatment_writers_per_family", ENGINEERING_REQUIRED, False,
+            (Condition("arrival_mapping_per_family", ENGINEERING_REQUIRED,
+                       bool(offline) and with_a_mechanism == offline,
+                       "cada familia no viva necesita uno de los dos mecanismos de llegada honesta (derivar las "
+                       "anclas del estado vivo, o rechazar visiblemente otra llegada); con mecanismo hoy: "
+                       f"{with_a_mechanism} de {offline}"),
+             Condition("treatment_writers_per_family", ENGINEERING_REQUIRED,
+                       bool(offline) and with_a_writer == offline,
                        "el tratamiento que define el manejo correcto de cada familia no tiene escritor común: "
                        "una sombra donde el residente trata y el paciente en sombra no responde parece un error "
-                       "del núcleo y es un escritor ausente"))),
+                       f"del núcleo y es un escritor ausente; con escritor propio hoy: {with_a_writer} de {offline}"),
+             Condition("faculty_decision_to_widen_the_live_shadow", FACULTY_DECISION_REQUIRED, False,
+                       "un mapeo de llegada certificado para otra familia es una decisión metodológica, no un "
+                       "cambio de cableado"))),
         Capability(
             "gi_pressure_authority", "la presión de los dos casos de GI la escribe el núcleo común",
             WIRED_WITH_DEVELOPMENT_AUTHORITY if lineage_certified else DORMANT_NOT_ACTIVABLE,
