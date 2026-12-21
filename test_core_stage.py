@@ -123,6 +123,48 @@ NEWEST_NAME = ACTIVE.reversal
 NEWEST_VERSION = ACTIVE.version_id
 
 
+def stages() -> tuple:
+    """Todas las etapas de enmienda del linaje certificado, de la más antigua a la más nueva.
+
+    El cierre histórico no declara reversión —no es una enmienda, es el punto de partida— y queda fuera. Resolver la
+    lista desde el linaje es justamente el punto: una lista escrita como ``[a1, a2, a3, newest]`` PIERDE una etapa en
+    silencio en cuanto llega una más nueva. Medido el 2026-12-21: al pasar PHASE2_AMENDMENT_5 a ser la más nueva, la
+    adición ejecutable que declara la cuarta enmienda (``chronotropic_reserve.py``) desapareció de la cuenta de
+    `test_phase2_closure`, que la daba por incluida porque la cuarta ERA `newest`. Es el defecto que nombra TD-185.
+    """
+    resolved = []
+    for index, entry in enumerate(_shadow.CORE_LINEAGE):
+        if not entry.reversal:
+            continue
+        resolved.append(_resolve(_shadow.CORE_LINEAGE[:index + 1])[1])
+    return tuple(resolved)
+
+
+def anchor_fields_as_before(patch) -> None:
+    """Las anclas como las tenía todo árbol anterior a la etapa que añadió un campo de anclas.
+
+    El ocultamiento pertenece a la etapa que AÑADIÓ el campo, no a la que resulte ser la más nueva: escrito como
+    ``newest._hide_the_anchor_field`` la llamada se rompe en cuanto la etapa más nueva añade campos de otra clase
+    (medido el 2026-12-21 con PHASE2_AMENDMENT_5, que añade campos de perfil y ningún ancla). Se resuelve por el
+    linaje, y el alcance es explícito: SÓLO las etapas que declaran ``NEW_ANCHOR_FIELD``, cada una con su propia
+    función, y exactamente una por etapa. Una etapa de anclas sin esa función falla cerrado, para que el campo no
+    quede a la vista por no encontrar quien lo oculte.
+    """
+    anchor_stages = tuple(item for item in stages() if getattr(item, "NEW_ANCHOR_FIELD", None))
+    if not anchor_stages:
+        raise StageResolutionError(
+            "no stage of the certified lineage declares NEW_ANCHOR_FIELD: there is no anchor to hide, and a caller "
+            "asking for 'the anchors as they were' would silently get the live ones")
+    for item in anchor_stages:
+        found = tuple(sorted(name for name, value in vars(item).items()
+                             if name.startswith("_hide_the_") and name.endswith("_field") and callable(value)))
+        if len(found) != 1:
+            raise StageResolutionError(
+                f"{item.REVISION} declares the anchor field {item.NEW_ANCHOR_FIELD!r} and {len(found)} functions that "
+                f"could hide it ({found}): a stage hides its own additions with exactly one")
+        getattr(item, found[0])(patch)
+
+
 def stage(version_id: str):
     """El módulo de etapa de un miembro del linaje nombrado por su versión, para una prueba que compare etapas.
 
@@ -168,6 +210,77 @@ def test_la_indireccion_no_renombra_ninguna_constante():
     propio = NEWEST_NAME.replace(".", "/") + ".py"
     assert propio in NEWEST.OWN, (propio, NEWEST.OWN)      # la etapa se nombra a sí misma entre sus fuentes
     assert isinstance(NEWEST.REVERSAL, dict) and NEWEST.REVERSAL, "la reversión es el mapa de vuelta, no un nombre"
+
+
+def test_la_lista_de_etapas_sale_del_linaje_y_no_pierde_ninguna():
+    """El control del defecto que motivó `stages()`: una etapa del linaje no puede quedar fuera de la cuenta."""
+    resolved = stages()
+    con_etapa = tuple(member for member in _shadow.CORE_LINEAGE if member.reversal)
+    assert len(resolved) == len(con_etapa) >= 5, (len(resolved), len(con_etapa))
+    assert tuple(item.REVISION for item in resolved) == tuple(member.version_id for member in con_etapa)
+    assert resolved[-1] is NEWEST
+    # y el cierre histórico, que no es una enmienda, no aparece como etapa
+    assert all(item.REVISION != "PHASE2_CLOSURE" for item in resolved)
+
+
+def test_la_lista_de_etapas_sigue_al_linaje_cuando_este_crece():
+    """Control negativo: con un miembro más, la lista lo incluye sin tocar este módulo. Una lista escrita no lo haría."""
+    con_etapa = [member for member in _shadow.CORE_LINEAGE if member.reversal]
+    assert [item.REVISION for item in stages()] == [m.version_id for m in con_etapa]
+    # el miembro que el linaje pone al final es el que `NEWEST` resuelve, y ningún literal lo decide
+    assert NEWEST_VERSION == _shadow.CORE_LINEAGE[-1].version_id
+
+
+def test_las_anclas_de_antes_solo_las_oculta_la_etapa_que_las_anadio():
+    """El alcance de la exención por forma: SÓLO las etapas que declaran un campo de anclas, y una función cada una."""
+    anchor_stages = [item for item in stages() if getattr(item, "NEW_ANCHOR_FIELD", None)]
+    assert anchor_stages, "ninguna etapa declara un ancla: la ayuda ya no mediría lo que dice"
+    for item in anchor_stages:
+        found = [name for name, value in vars(item).items()
+                 if name.startswith("_hide_the_") and name.endswith("_field") and callable(value)]
+        assert len(found) == 1, (item.REVISION, found)
+    # y oculta exactamente ese campo: ni más campos de anclas ni ninguno del perfil
+    from clinical_core import state as _state, tone_domain as x1
+    from clinical_core import derived as _dv
+    before_anchors = set(_state.Anchors.__dataclass_fields__)
+    before_profile = set(_dv.CoreProfile.__dataclass_fields__)
+    patcher = x1._Patcher()
+    try:
+        anchor_fields_as_before(patcher)
+        assert before_anchors - set(_state.Anchors.__dataclass_fields__) == {
+            item.NEW_ANCHOR_FIELD for item in anchor_stages}
+        assert set(_dv.CoreProfile.__dataclass_fields__) == before_profile, \
+            "ocultar un ancla no puede ocultar de paso un campo del perfil"
+    finally:
+        patcher.restore()
+    assert set(_state.Anchors.__dataclass_fields__) == before_anchors
+
+
+def test_una_etapa_de_anclas_sin_su_ocultador_falla_cerrado():
+    """Control negativo: la ayuda no puede devolver las anclas vivas en silencio."""
+    impostor = types.ModuleType("etapa_sin_ocultador")
+    impostor.REVISION = "PHASE2_AMENDMENT_99"
+    impostor.NEW_ANCHOR_FIELD = "un_ancla_inventada"
+    real = stages
+    try:
+        # sólo el impostor: así ninguna etapa real se toca y lo que se mide es la negativa, no un efecto colateral
+        globals()["stages"] = lambda: (impostor,)
+        with pytest.raises(StageResolutionError) as error:
+            anchor_fields_as_before(object())
+        assert "PHASE2_AMENDMENT_99" in str(error.value) and "0 functions" in str(error.value)
+        # y dos ocultadores tampoco valen: una etapa oculta lo suyo con exactamente una función
+        impostor._hide_the_first_field = lambda patch: None
+        impostor._hide_the_second_field = lambda patch: None
+        with pytest.raises(StageResolutionError) as error:
+            anchor_fields_as_before(object())
+        assert "2 functions" in str(error.value)
+        # sin ninguna etapa de anclas, tampoco devuelve las vivas en silencio
+        globals()["stages"] = lambda: ()
+        with pytest.raises(StageResolutionError) as error:
+            anchor_fields_as_before(object())
+        assert "NEW_ANCHOR_FIELD" in str(error.value)
+    finally:
+        globals()["stages"] = real
 
 
 def test_una_etapa_anterior_se_pide_por_su_version_y_lo_que_no_es_miembro_falla_cerrado():

@@ -34,8 +34,11 @@ CLOSURE_PATHS = ("docs/", "test_phase2_closure.py")
 def _stages() -> list:
     """Every amendment stage the package holds, oldest first: the closure's record is sealed, so each stage declares
     what it changed about the closure's own claims instead of the record being rewritten."""
-    from clinical_core import amendment_2 as a2, amendment_3 as a3
-    return [a1, a2, a3, newest]
+    # TD-185: resuelta desde el linaje, no escrita. La lista `[a1, a2, a3, newest]` que había aquí perdía una etapa
+    # en silencio en cuanto llegaba una más nueva: medido el 2026-12-21, con PHASE2_AMENDMENT_5 como la más nueva, la
+    # cuarta enmienda salía de la cuenta y con ella su adición ejecutable declarada.
+    from test_core_stage import stages
+    return list(stages())
 
 
 def _record() -> dict:

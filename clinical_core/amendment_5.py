@@ -274,6 +274,13 @@ def closure_sources_of(sources: dict) -> dict:
     return _through(a4.closure_sources_of, sources)
 
 
+def _lists_a_fifth_name(module) -> bool:
+    """A live parameter registry of this package that holds one of this stage's names."""
+    held = getattr(module, "PARAMETERS", None)
+    return (isinstance(held, dict) and any(name in held for name in NEW_PROFILE_FIELDS)
+            and str(getattr(module, "__name__", "")).startswith("clinical_core"))
+
+
 def _hide_the_profile_fields(patch) -> None:
     """The three fields this stage adds to ``CoreProfile``, hidden from an earlier tree's view.
 
@@ -294,6 +301,17 @@ def _hide_the_profile_fields(patch) -> None:
     for module in (a1, a3):
         if getattr(module, "_PROFILE_FIELDS", None) is not None:
             patch.setattr(module, "_PROFILE_FIELDS", kept)
+    # Un campo del perfil no es solo una forma: tambien es una ENTRADA del registro de parametros, y el golden de
+    # cualquier etapa anterior la cuenta. La tercera enmienda es la unica otra que agrego campos de perfil y hace las
+    # dos cosas (`_without_the_third_names`); esta hace lo mismo con sus tres nombres, sobre cada registro vivo del
+    # paquete y sobre cada instantanea cerrada de ese registro.
+    for module in [m for m in list(a1.sys.modules.values()) if _lists_a_fifth_name(m)]:
+        patch.setattr(module, "PARAMETERS",
+                      {k: v for k, v in module.PARAMETERS.items() if k not in NEW_PROFILE_FIELDS})
+    for module_name, attribute in a1.CLOSED_SNAPSHOTS:
+        closed = __import__(f"clinical_core.{module_name}", fromlist=[attribute])
+        held = getattr(closed, attribute)
+        patch.setattr(closed, attribute, {k: v for k, v in held.items() if k not in NEW_PROFILE_FIELDS})
 
 
 def _widen_a4_view(patch) -> None:

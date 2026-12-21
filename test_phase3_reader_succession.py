@@ -20,7 +20,10 @@ import test_prephase1_reader_freeze as freeze
 import test_reader_succession_analysis as analysis
 import test_reader_succession_order_safety_analysis as analysis2
 from clinical_core import amendment_1 as a1
-from clinical_core import amendment_4 as newest
+from test_core_stage import NEWEST as newest   # TD-185: la etapa más nueva sale del linaje. Escrita aquí como
+# `amendment_4 as newest`, el nombre seguía diciendo "la más nueva" y el módulo era uno fijo: al llegar
+# PHASE2_AMENDMENT_5, `newest.closure_view()` abría la vista de la CUARTA y la reversión de la quinta quedaba
+# sin componer, de modo que cuatro pruebas de esta página leían el árbol vivo creyendo leer el del cierre.
 from clinical_core import calibration
 
 ROOT = Path(__file__).resolve().parent
@@ -38,10 +41,11 @@ def _anchors_as_before_the_fourth_amendment():
     anchor field that the calibration freeze covers. A sealed record is never regenerated, so what it says is recomputed on the
     tree AS IT WAS: the reader of its own time (``succession``) and the anchors without the field that did not exist then. Without
     this the records would read as changed by a field they could not have named, which is the opposite of what they protect."""
+    import test_core_stage as core_stage
     from clinical_core import tone_domain as x1
     patcher = x1._Patcher()
     try:
-        newest._hide_the_anchor_field(patcher)
+        core_stage.anchor_fields_as_before(patcher)   # TD-185: la etapa que AÑADIÓ el ancla, resuelta por el linaje
         yield
     finally:
         patcher.restore()
