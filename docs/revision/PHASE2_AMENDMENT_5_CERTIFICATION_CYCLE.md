@@ -104,3 +104,47 @@ El contenedor se reinició **dos veces** en esta jornada. Lo que se aprendió, y
 Ninguna autoridad se amplió. El lector (`family_parser.py`, `active_order_context.py`) no se tocó. Los
 baselines, el corpus de validación y los registros sellados no se tocaron. No hay fisiología nueva ni
 parámetro elegido. Lo que ve el residente no cambió. El piloto con residentes sigue pospuesto.
+
+## 8. Un defecto previo que la certificación habría encontrado
+
+La línea de perfusión regional halló, y esta sesión reprodujo, un fallo **previo** en `281098f`:
+`test_phase3_tone_review_records::test_c2` daba `316 == 317` porque `case_specification.py` —módulo raíz que
+la línea curricular añadió el mismo día— no estaba nombrado en la tupla `newer` de esa prueba.
+
+Ese conteo mide el código que generó un registro **sellado** del 2026-11-18, así que un módulo raíz posterior
+se **declara** ahí y el registro nunca se cambia. Es el patrón que `TD-180` ya registró. Declarado con su
+motivo en `0a18aa5`; medido: 17/17 en ese archivo y las tres guardas que recorren `application_modules()` en
+verde.
+
+Importaba repararlo ahora: la certificación integral de `281098f` lo habría encontrado, y queda como un
+fallo **conocido y ya reparado** de esa corrida.
+
+## 9. Líneas de desarrollo en paralelo
+
+Cinco, cada una en su rama desde `281098f`, con la certificación integral corriendo en CI y sin tocar
+`clinical_core/` salvo donde se declara.
+
+### Perfusión regional y W4 — cerrada e integrada (`4746bc9`)
+
+Medido sobre el código, no sobre los documentos: la fracción nutritiva **no está** en `clinical_core/` (0
+apariciones; `peripheral_perfusion` sí aparece, pero siempre como el observable que el caso escribe, no como
+cantidad derivada), y la maldistribución sigue clasificada `FUTURE_RESEARCH_DEBT` por la decisión 6 del cierre
+de la Fase 2, de modo que **promover W4 reabre una clasificación docente**, no añade un parámetro.
+
+El candidato nuevo `REGIONAL_DISTRIBUTION_REACH_SURVEY_V1` recorre los **nueve cursos de referencia** que el
+núcleo publica y clasifica cada uno por la condición que le falta. Tres hallazgos materiales:
+
+1. **La hemorragia digestiva queda fuera en su propio curso**, y no por falta de llenado —su déficit es el
+   **mayor** de los nueve— sino porque nada vasoconstriñe. Lo que se midió antes es una propiedad **de la
+   orden**, no de la familia.
+2. **La única familia migrada que el término alcanza es la embolia pulmonar**, por **+1,20 %**.
+3. **El suelo de la fracción no se acerca en ninguna**: en siete de los nueve vale exactamente 0,75, es decir
+   un recorte plano del 25 % que por construcción no distingue familias.
+
+Los ocho ceros son **igualdad exacta minuto a minuto**, no aproximación. Y aparece una pregunta que nadie
+había formulado: **¿el llenado leído contra qué referencia?** Con lectura absoluta el término alcanza a la
+embolia; con lectura relativa a la llegada del propio caso queda **inerte en las nueve, bit a bit**. El
+resultado anterior es robusto a la referencia; **el alcance sobre las familias no lo es**.
+
+Verificado: 23 pruebas sin vista previa, 3 con ella (y 3 que se saltan sin ella, que es el portón del linaje
+funcionando), 50 con los cuatro archivos juntos. `clinical_core/` no se tocó y el digesto no se movió.
