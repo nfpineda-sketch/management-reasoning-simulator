@@ -1444,7 +1444,7 @@ vista previa viva sólo en el entorno de pruebas; que una sub-sesión que hereda
 porque si no, un mutante aparece cazado por la compuerta y no por el mutante; y que ninguna adaptación afloje las seis
 condiciones que `_carries_its_evidence` exige de un `CERTIFIED`.
 
-## TD-188 · Las concesiones de GI y el par siguen ligados a la Enmienda 4
+## TD-188 · Las concesiones de GI y el par siguen ligados a la Enmienda 4 — **CERRADA el 2026-12-21 (FD-A5-12)**
 
 **Qué pasa.** `runtime_pressure_grant.py` (`GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V6`), `runtime_ne_grant.py`
 (`GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V4`) y `runtime_authority_pair.py` nombran `PHASE2_AMENDMENT_4` y su
@@ -1470,7 +1470,7 @@ amplía nada (misma instantánea, mismos dos casos, sólo presión); que la cond
 toca, así que una corrida de desarrollo ordinaria sigue sin abrir nada mientras el registro diga `CANDIDATE`; y que
 ninguna de las 63 mediciones se relaje para que pase.
 
-## TD-189 · El portón del linaje no puede vivir en `conftest.py`
+## TD-189 · El portón del linaje no puede vivir en `conftest.py` — **CERRADA el 2026-12-21 (FD-A5-13)**
 
 **Qué pasó.** La primera reparación del portón (TD-187, FD-A5-08) lo puso en `conftest.py` como marca `lineage_gated`
 con su fixture. Funciona, pero rompe una garantía real que el repositorio ya comprueba: `conftest.py` lo carga **toda**
@@ -1524,3 +1524,19 @@ Decisiones: `FD-SPEC-01` a `FD-SPEC-07`, `FD-GAP-01` a `FD-GAP-06`, `FD-INT-01` 
 9. **Numeración a reconciliar en el merge.** Esta entrada tomó `TD-191` y la fila de publicación `FD-P3-320`
    porque varias ramas hermanas avanzaban en paralelo sobre los mismos registros; si el merge encuentra otro uso de
    esos números, hay que renumerar esta entrada, no la otra.
+
+### Cierre de TD-188 y TD-189 (2026-12-21)
+
+**TD-188** se cerró con FD-A5-12: presión **V7**, norepinefrina **V5** y el tercer re-ligado del par, las tres sobre
+`PHASE2_AMENDMENT_5`, cada una como **versión nueva** y sin editar ninguna anterior. Lo que la medición corrigió del
+diagnóstico anterior: **la causa de las 86 fallas no era el identificador de la concesión** sino el digesto del perfil
+del par, que se movió al ganar `CoreProfile` tres campos; el mecanismo que lo resuelve ya existía y lo único que
+faltaba era declarar los tres, y ahora se **derivan del linaje**. Lo que queda abierto, y es lo que vale decir: la
+cadena de reconstrucción no alcanza `PHASE2_AMENDMENT_1`, porque **ninguna** etapa viva —ni la cuarta ni la quinta—
+nombra su recomputación; ese hueco está **declarado por prueba** en vez de tapado.
+
+**TD-189** se cerró con FD-A5-13: el portón vive en `test_lineage_gate.py`, la versión vigente de cada concesión se
+resuelve desde su registro de sucesión, y las dos exenciones por forma quedan atadas al linaje con controles
+negativos. Lo que sigue sin guarda, y queda dicho: que la fixture del portón se importe «por costumbre» en un archivo
+que no la necesita, o que falte en uno nuevo que sí. Medirlo exigiría saber de antemano qué archivo necesita la
+autoridad viva, y eso hoy sólo se sabe corriéndolo.
