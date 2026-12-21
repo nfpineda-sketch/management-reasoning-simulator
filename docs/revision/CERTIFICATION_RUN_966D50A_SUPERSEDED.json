@@ -1,0 +1,126 @@
+{
+  "candidate": {
+    "branch": "HEAD",
+    "fingerprint": "267a9e7a427f82d64e463480a59aeb45b276c15d20c33627369a8d2ed8f7ca5a",
+    "head": "966d50af7f9e98481da31d11dcaf8a9ac2fe5d72"
+  },
+  "causes": [
+    "la quinta enmienda ocultaba sus campos de perfil pero no sus entradas del registro de parametros",
+    "una lista literal de etapas perdio la cuarta enmienda en silencio al llegar la quinta",
+    "un llamador nombraba la funcion de ocultamiento de la etapa mas nueva y no la de la que anadio el ancla",
+    "una prueba importaba la cuarta enmienda bajo el nombre newest",
+    "un doble de prueba con la firma vieja mataba al obrero y anulaba la garantia del candidato inmutable",
+    "las concesiones vivas ligaban la cuarta enmienda mientras el nucleo activo era la quinta"
+  ],
+  "certification_preview": "PHASE2_AMENDMENT_5",
+  "comparison": "Los 15 archivos rojos estaban en VERDE con 0 fallas en la certificacion de la Enmienda 4 (627 archivos, 15 558 pruebas, 0 fallas, 102 omitidas): son regresiones de ese ciclo, no fallos previos.",
+  "contains_no_sensitive_data": "solo nombres de archivos de prueba y conteos: ni credenciales, ni respuestas externas, ni nombres de personas, ni datos de residentes",
+  "counts": {
+    "errors": 15,
+    "failures": 81,
+    "files_finished": 151,
+    "files_planned": 658,
+    "skipped": 4,
+    "skipped_by_configuration": 0,
+    "tests": 6136
+  },
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-21",
+    "generating_code": {
+      "verificacion.py": "bb6768fd31c97d3fea9b5185214f6717b6c7d0f843af670f5ec3a78f13f60e08"
+    },
+    "generating_code_fingerprint": "c8f9565f0e05a79daf10c319ec969a4910f0edef70b2d00ffd48c10c87cbae64",
+    "grant_id": null,
+    "record_id": "CERTIFICATION_RUN_966D50A_SUPERSEDED_V1",
+    "record_schema_version": 1,
+    "source_data_digest": "c03d102e676dc6f591c14e62c3e0b5fcaea5e3fc0344acfc75ccfe8022171159",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "c334411473a01951fee64f2b1d526c3c32230fcd4d187da03a5e29a2642fe990",
+  "record_id": "CERTIFICATION_RUN_966D50A_SUPERSEDED_V1",
+  "red_files": {
+    "test_clinical_core_acid_base.py": {
+      "errores": 0,
+      "fallas": 1,
+      "pruebas": 25
+    },
+    "test_clinical_core_asthma_distress_migration.py": {
+      "errores": 0,
+      "fallas": 3,
+      "pruebas": 34
+    },
+    "test_clinical_core_calibration_framework.py": {
+      "errores": 0,
+      "fallas": 1,
+      "pruebas": 23
+    },
+    "test_clinical_core_closure_guard.py": {
+      "errores": 0,
+      "fallas": 2,
+      "pruebas": 86
+    },
+    "test_clinical_core_distress_closure.py": {
+      "errores": 0,
+      "fallas": 5,
+      "pruebas": 42
+    },
+    "test_clinical_core_distributive_tone.py": {
+      "errores": 0,
+      "fallas": 3,
+      "pruebas": 72
+    },
+    "test_clinical_core_opioid_migration.py": {
+      "errores": 0,
+      "fallas": 3,
+      "pruebas": 65
+    },
+    "test_clinical_core_oxygenation_link.py": {
+      "errores": 0,
+      "fallas": 3,
+      "pruebas": 53
+    },
+    "test_clinical_core_systemic_stress.py": {
+      "errores": 0,
+      "fallas": 4,
+      "pruebas": 80
+    },
+    "test_phase2_amendment_artifacts.py": {
+      "errores": 0,
+      "fallas": 9,
+      "pruebas": 27
+    },
+    "test_phase2_closure.py": {
+      "errores": 0,
+      "fallas": 1,
+      "pruebas": 5
+    },
+    "test_phase3_tone_support.py": {
+      "errores": 0,
+      "fallas": 1,
+      "pruebas": 47
+    },
+    "test_phase3_turn_page.py": {
+      "errores": 15,
+      "fallas": 34,
+      "pruebas": 52
+    },
+    "test_phase3_turn_review.py": {
+      "errores": 0,
+      "fallas": 10,
+      "pruebas": 12
+    },
+    "test_verificacion_executor.py": {
+      "errores": 0,
+      "fallas": 1,
+      "pruebas": 34
+    }
+  },
+  "repaired_in": [
+    "acf088d",
+    "094ed14",
+    "281098f"
+  ],
+  "what_it_is": "La corrida de certificacion de nivel 3 del candidato 966d50a, DETENIDA por el reinicio del contenedor y SUPERADA por el candidato reparado 281098f. Se conserva como evidencia de ESE candidato, no como una certificacion: quedo incompleta a proposito y no se relanza."
+}

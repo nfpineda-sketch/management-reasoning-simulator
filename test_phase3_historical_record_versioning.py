@@ -24,7 +24,12 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: 2026-12-19, so the published example stopped being what this code produces and the contract asks for a SUCCESSOR, never a rewrite. No pin was edited and no record
 #: was rewritten -- the three earlier representations stay byte for byte and the new one names SUCCESSOR_2 with that file's digest. The previous value,
 #: fbd7fdff1d110396f986850d88db3760abfc9fb2abdeefd0e00832119c37d432, covered 139 entries and this one covers 140.
-ALL_ENTRIES_DIGEST = "297c44c5c5eeba0d12cb926b3030ffe6bf899215a2a093780d323cf9bb000e07"
+#: Moved again on 2026-12-21 by ADDING CERTIFICATION_RUN_966D50A_SUPERSEDED.json: la corrida de certificacion de 966d50a quedo incompleta por un
+#: reinicio del contenedor y la SUPERO el candidato reparado 281098f, asi que sus cifras se sellan como registro VERSIONED -- evidencia de ESE
+#: candidato y no una certificacion-- para que no vivan solo en un directorio temporal que ya se perdio dos veces. No lleva datos sensibles: nombres
+#: de archivos de prueba y conteos. Ningun pin se edito y ningun registro se reescribio. El valor anterior,
+#: 297c44c5c5eeba0d12cb926b3030ffe6bf899215a2a093780d323cf9bb000e07, cubria 140 entradas y este cubre 141.
+ALL_ENTRIES_DIGEST = "3a7ad856dab3ed953471949957f3689cb7db68bce231dd469eae1675726fe7f8"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

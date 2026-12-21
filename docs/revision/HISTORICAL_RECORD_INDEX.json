@@ -5,6 +5,12 @@
   "legacy_adopted_at": "caa0b0fd2e1f7026ca01c57b70ad85cf92bc945d",
   "legacy_entries_digest": "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251605b38789",
   "records": {
+    "CERTIFICATION_RUN_966D50A_SUPERSEDED.json": {
+      "class": "VERSIONED",
+      "file_sha256": "d279cff1c35e2cbe1fd31c3716e80428a45ece4ce34482501c844c2576402809",
+      "record_digest": "c334411473a01951fee64f2b1d526c3c32230fcd4d187da03a5e29a2642fe990",
+      "record_id": "CERTIFICATION_RUN_966D50A_SUPERSEDED_V1"
+    },
     "CLINICAL_MANAGEMENT_TRACE_EXAMPLE.json": {
       "class": "VERSIONED",
       "file_sha256": "5403e2f16b75d654e8c448cdd795be5e3b6312d68ed381cd2822bafa59c54580",
