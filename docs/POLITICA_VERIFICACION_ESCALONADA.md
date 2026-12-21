@@ -89,9 +89,18 @@ Reglas de uso:
   modificación intermedia: para eso están los niveles 1 y 2;
 - un nivel no sustituye al anterior: el 3 no exime de haber corrido el 1 sobre lo tocado;
 - **una suite anterior más pruebas parciales no es una certificación**, y se informa así;
-- el nivel 2 tiene una lista fija (`NIVEL2_FIJO` en el ejecutor) más las pruebas de lo tocado. La lista fija
-  cubre: `test_clinical_core_*`, `test_phase2_amendment_*`, `test_phase3_*lineage*`, `*_isolation*`,
-  `*grant*`, `*records*`, `*reader*`, `test_shadow_core_isolation.py` y `run_regressions.py`.
+- el nivel 2 tiene una lista fija (`NIVEL2_FIJO` en el ejecutor) más las pruebas de lo tocado. La lista fija es,
+  literalmente: `test_clinical_core_*.py`, `test_phase2_amendment_*.py`, `test_phase3_*lineage*.py`,
+  `test_shadow_core_isolation.py`, `test_phase3_pressure_grant.py`, `test_phase3_ne_authority.py`,
+  `test_phase3_historical_record_versioning.py`, `test_gi_reader_guards.py`, `test_mechanism_matrix.py` y
+  `test_runtime_shadow_plumbing.py`.
+
+  *Corregido el 2026-12-21.* Este párrafo describía la lista por patrones aproximados —`*_isolation*`, `*grant*`,
+  `*records*`, `*reader*`— que **no** son los del ejecutor, y nombraba `run_regressions.py`, que **nada** corría:
+  ni el ejecutor ni el flujo lo mencionaban. Las regresiones son ahora un paso propio del trabajo de nivel 2 en
+  GitHub Actions (54 s, 56/56 activas medidas ese día), y la lista queda transcrita en vez de parafraseada. Las
+  dos últimas entradas son compuertas ejecutables que existían y no guardaban nada porque ningún nivel las
+  corría.
 
 ### Cómo se invoca
 

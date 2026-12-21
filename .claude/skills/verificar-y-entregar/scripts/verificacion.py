@@ -44,6 +44,10 @@ NIVEL2_FIJO = (
     "test_phase3_ne_authority.py",
     "test_phase3_historical_record_versioning.py",   # registros sellados e índice
     "test_gi_reader_guards.py",
+    # 2026-12-21: las dos compuertas ejecutables que existían y no guardaban nada, porque ningún nivel las corría.
+    # Una compuerta que sólo se ejecuta cuando alguien se acuerda de ejecutarla no es una compuerta.
+    "test_mechanism_matrix.py",            # la coordenada compartida llega a lo observable por UN camino, no dos
+    "test_runtime_shadow_plumbing.py",     # el núcleo se alcanza sólo por los cruces declarados: mención != lectura
 )
 
 

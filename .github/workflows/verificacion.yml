@@ -79,6 +79,11 @@ jobs:
         run: |
           python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel2 \
             --salida "${RUNNER_TEMP}/nivel2" --particiones 4 --timeout 1800
+      - name: Regresiones activas
+        # La política decía desde siempre que la lista fija del nivel 2 cubre `run_regressions.py`, y NADA lo
+        # corría: ni el ejecutor ni este flujo lo mencionaban. Medido el 2026-12-21: 54 s, PASS 56/56 activas, 10
+        # retiradas conservadas sin correr. Cuesta menos de un minuto y era una promesa sin cumplir.
+        run: python3 run_regressions.py
       - name: Revisar que los resultados no expongan credenciales ni datos personales
         if: always()
         run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel2"
