@@ -9,14 +9,14 @@
    "clinical_core/derived.py"
   ],
   "clinical_core_modules": 150,
-  "core_digest": "0dbf3e6ea5775e58162c5e2bca4ac9f7cb3e6a2a3693fb5ff1dd7a4deafb0aa5"
+  "core_digest": "42013e7b24280c361e9a28a2eac2e1d5fc866af3d65138043129719ea5bb15d7"
  },
  "amendment": "PHASE2_AMENDMENT_5",
  "authorized": "2026-12-21 (faculty mandate FD-A5-01: the Amendment-4 results are accepted and the opening of Amendment 5 is formally authorized, with multifactor consciousness as its first mechanism and MAXIMUM as the initial candidate rule, FD-A5-02)",
  "branch": "phase-2-amendment-5-common-mechanisms",
  "certification": {
-  "candidate_core_digest": "0dbf3e6ea5775e58162c5e2bca4ac9f7cb3e6a2a3693fb5ff1dd7a4deafb0aa5",
-  "note": "OPEN until the certification is written. The lineage gate refuses a CANDIDATE, which is the declared state of this amendment and not a defect: tests that need the gate green skip themselves while this says CANDIDATE, by reading the real lineage state and not an environment variable.",
+  "candidate_core_digest": "42013e7b24280c361e9a28a2eac2e1d5fc866af3d65138043129719ea5bb15d7",
+  "note": "OPEN until the certification is written. The lineage gate refuses a CANDIDATE, which is the declared state of this amendment and not a defect. MEASURED on 2026-12-21 and corrected: the shadow does NOT stop running in this window. The whole GI battery produces the same physiology -- the same 30 minutes, the same frozen BASELINE digests, the same 5 mirrored actions and no gaps -- and the only thing the window adds is that the ENSEMBLE refuses to open for lack of certification and says so at ensemble:lineage. So no test is skipped or relaxed for the status: they keep asserting the frozen digests and only that one expected failure is declared, and test_u37 asserts positively that the window adds nothing else.",
   "status": "CANDIDATE",
   "what_certifying_will_require": [
    "a level-3 run over an immutable candidate with 0 failures and 0 errors and the manifest closed",
@@ -43,9 +43,24 @@
  },
  "invariance": {
   "executable_additions": [],
+  "families_compared": [
+   "acs",
+   "asthma",
+   "gi_bleed",
+   "opioid",
+   "pulmonary_edema",
+   "pulmonary_embolism"
+  ],
+  "how": "the Amendment-4 tree is rebuilt BYTE FOR BYTE from the live tree by reversing this stage's declared insertions, imported as a separate package, and the same values are run through BOTH implementations: test_phase2_amendment_5_unset_invariance.py (12 tests)",
+  "inertness_is_a_reading": "with the fields unset the burden is 0.0 and the combination returns the delivery load unchanged; declaring a candidate mapping changes both answers, so the inertness is a reading of the state and not dead code",
   "read_by_the_integration_step": false,
+  "rebuilt_amendment_4_digest": "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0",
   "statement": "with the three fields unset there is no substrate reader and no combination rule, so the reversible coordinate is fed by the delivery pathway alone, exactly as before this stage",
-  "unset_by_default": true
+  "the_new_physics_is_unreachable": "no module of clinical_core/ imports cerebral_substrate and no module reads the three field names outside derived.py's declaration and the stage itself (AST over the package)",
+  "the_only_difference": "the SERIALIZED profile carries three more names, all null, so the trajectory's own digest -- a digest of the representation, not of the physiology -- changes; dropping those three names makes the two representations byte-identical, and that is asserted, not assumed",
+  "unset_by_default": true,
+  "verified_on": "2026-12-21",
+  "what_matched": "every family and every case of every registered adapter: the arrival state digest, every derived value at arrival, the 31 state digests of a thirty-minute trajectory and every observable of those minutes -- identical in the two implementations"
  },
  "not_claimed": [
   "no clinical validation, no production authority and no deployment to residents",

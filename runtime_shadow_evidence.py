@@ -47,9 +47,28 @@ PARTIALLY_COMPARABLE = "PARTIALLY_COMPARABLE"
 NOT_COMPARABLE = "NOT_COMPARABLE"
 
 #: The safety-critical conditions of P3-11-8. A scenario fails if any of them is true.
+#:
+#: PHASE2_AMENDMENT_5 (2026-12-21), defecto material reparado: ``phase2_digest_changed`` se calculaba como
+#: ``not core_lineage_ok()``, que es la compuerta ENTERA y no el digesto del cierre. Con un nucleo activo CANDIDATO
+#: -el estado normal y autorizado de una enmienda abierta- la condicion se encendia en los 34 escenarios diciendo que
+#: el digesto de la Fase 2 habia cambiado, cuando el veredicto de la misma corrida dice que NO cambio
+#: (``historical_closure_verifies`` verdadero, digesto ``22b90a6f...``). Una condicion critica de seguridad que
+#: informa una causa demostrablemente falsa es peor que ninguna: manda a buscar una corrupcion del cierre que no
+#: ocurrio y tapa el estado real. Ahora cada una de las cuatro condiciones de la compuerta se informa por separado:
+#: tres siguen siendo criticas de seguridad -el cierre no verifica, el nucleo activo no es miembro del linaje, el
+#: arbol vivo no recomputa al digesto que el linaje declara- y la cuarta, que el miembro activo todavia no esté
+#: certificado, es un ESTADO declarado de la corrida y no una violacion: que la sombra se niegue a correr sobre un
+#: nucleo sin certificar es la compuerta funcionando. Ninguna garantia se pierde: lo que antes encendia la condicion
+#: por cualquiera de las cuatro causas hoy la enciende por las tres que son violaciones, y la cuarta queda visible en
+#: ``scenario["lineage"]``.
 SAFETY_CONDITIONS = ("authoritative_record_differs", "order_fates_differ", "persistence_differs",
                      "minute_alignment_differs", "action_duplicated", "replay_differs_from_live",
-                     "shadow_failure_reached_the_encounter", "phase2_digest_changed")
+                     "shadow_failure_reached_the_encounter", "phase2_digest_changed",
+                     "active_core_is_not_a_lineage_member", "active_core_does_not_recompute")
+
+#: El estado del linaje que la corrida declara y que NO es una violacion: la ventana autorizada de una enmienda
+#: abierta. Se informa en cada escenario para que la negativa de la sombra nunca sea silenciosa.
+RUN_STATE_CONDITIONS = ("active_core_not_certified",)
 
 
 def gi_variants() -> tuple:
@@ -627,6 +646,7 @@ def scenario_evidence(label: str, variant: str, turns: Sequence, off, on) -> dic
                   if item["status"] in (rs.UNEXPECTED, rs.SAFETY_CRITICAL)]
     off_authority, on_authority = authoritative(off), authoritative(on)
     mirrored_ids = [event.order_id for event in (session.mirrored if session is not None else [])]
+    _gate = core_lineage_verdict()
     checks = {
         "authoritative_record_differs": _digest(off_authority) != _digest(on_authority),
         "order_fates_differ": fates(off) != fates(on),
@@ -640,11 +660,17 @@ def scenario_evidence(label: str, variant: str, turns: Sequence, off, on) -> dic
         "replay_differs_from_live": bool(live) and live != replayed,
         "shadow_failure_reached_the_encounter": _digest(off_authority) != _digest(on_authority)
                                                 and bool(session is not None and session.failures),
-        "phase2_digest_changed": not core_lineage_ok(),
+        "phase2_digest_changed": not _gate["historical_closure_verifies"],
+        "active_core_is_not_a_lineage_member": not _gate["active_core_in_lineage"],
+        "active_core_does_not_recompute": not _gate["active_core_recomputes"],
     }
     return {
         "scenario": label,
         "case": variant,
+        # PHASE2_AMENDMENT_5: el estado del linaje de ESTA corrida, declarado y no critico de seguridad.
+        "lineage": {"active_core": _gate["active_core"], "status": _gate["status"],
+                    "ok": _gate["ok"], "failed": list(_gate["failed"]),
+                    "active_core_not_certified": not _gate["active_core_certified"]},
         "shadow_case_id": None if session is None else session.case_id,
         "turns": list(turns),
         "arrival_digest": _digest(on.arrival),

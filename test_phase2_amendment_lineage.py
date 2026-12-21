@@ -81,7 +81,11 @@ def _certified(monkeypatch):
 # El registro de linaje ---------------------------------------------------------------------------------
 
 def test_the_lineage_is_immutable_and_roots_at_the_historical_closure():
-    assert isinstance(rs.CORE_LINEAGE, tuple) and len(rs.CORE_LINEAGE) == 5   # PHASE2_AMENDMENT_4
+    # PHASE2_AMENDMENT_5: el linaje CRECE por el final. Lo que esta prueba protege no es cuantos miembros hay
+    # -eso cambia con cada enmienda- sino que los ANTERIORES no cambien y que la raiz siga siendo el cierre. Se
+    # comprueba el PREFIJO, con lo que la garantia queda mas fuerte y no vuelve a romperse al abrir la siguiente.
+    assert isinstance(rs.CORE_LINEAGE, tuple) and len(rs.CORE_LINEAGE) >= 2
+    assert rs.CORE_LINEAGE[:2] == (CLOSURE, AMENDMENT)
     assert dataclasses.is_dataclass(CLOSURE) and CLOSURE.__dataclass_params__.frozen
     with pytest.raises(dataclasses.FrozenInstanceError):
         AMENDMENT.digest = "0" * 64
@@ -141,7 +145,9 @@ def test_no_historical_file_or_digest_constant_was_rewritten():
     assert set(untouched) == set(a1.closure_sources()) - set(a1.REVERSAL)
     constants = 0
     for path in sorted((ROOT / "clinical_core").glob("*.py")):
-        if path.name in ("amendment_1.py", "amendment_2.py", "amendment_3.py", "amendment_4.py"):   # the successor stages restate the earlier digests
+        # PHASE2_AMENDMENT_5: toda etapa sucesora repite el digesto de su predecesora, asi que se excluyen POR
+        # FORMA y no por una lista de generaciones que haya que rehacer en cada enmienda.
+        if re.fullmatch(r"amendment_\d+\.py", path.name):   # the successor stages restate the earlier digests
             continue
         constants += len(re.findall(r'^[A-Z0-9_]*(?:DIGEST|SHA)[A-Z0-9_]* = "[0-9a-f]{64}"',
                                     path.read_text(encoding="utf-8"), re.M))

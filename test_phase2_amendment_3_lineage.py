@@ -47,7 +47,7 @@ def _third_amendment_tree():
         # lo correcto —una etapa sólo deshace lo suyo— y empeora este archivo de 2 fallas a 19, porque la vista
         # compuesta oculta también las fuentes de la cuarta, que este archivo sí espera ver. Se mantiene la vista de
         # la cuarta y las dos pruebas que leen el texto vivo se adaptan por su cuenta.
-        a4.amendment_3_tree(patch)
+        newest.amendment_3_tree(patch)
         yield
 
 
@@ -88,7 +88,9 @@ def _certified(monkeypatch):
 # El registro de linaje ---------------------------------------------------------------------------------
 
 def test_the_lineage_is_immutable_and_roots_at_the_historical_closure():
-    assert isinstance(rs.CORE_LINEAGE, tuple) and len(rs.CORE_LINEAGE) == 5
+    # PHASE2_AMENDMENT_5: se comprueba el PREFIJO y no el numero de miembros (ver el archivo de la primera).
+    assert isinstance(rs.CORE_LINEAGE, tuple) and len(rs.CORE_LINEAGE) >= 4
+    assert rs.CORE_LINEAGE[:4] == (CLOSURE, FIRST, SECOND, AMENDMENT)
     assert dataclasses.is_dataclass(CLOSURE) and CLOSURE.__dataclass_params__.frozen
     with pytest.raises(dataclasses.FrozenInstanceError):
         AMENDMENT.digest = "0" * 64
@@ -193,11 +195,16 @@ def test_the_certification_preview_is_an_explicit_test_plugin_and_nothing_loads_
 #: CONCRETA —su digesto, su estado de certificacion, su posicion en el linaje, que un mecanismo existe solo en sus
 #: archivos— tiene que nombrarla: con la indireccion esa afirmacion se volveria una tautologia. Las demas la piden
 #: por `test_core_stage.NEWEST`, y por eso la enmienda siguiente no vuelve a costar setenta ediciones.
+#: PHASE2_AMENDMENT_5: los archivos de linaje de las enmiendas se eximen POR FORMA y no uno por uno. Cada uno es el
+#: registro de SU etapa -su digesto, su estado de certificacion, su posicion- o la reconstruye desde la mas nueva, de
+#: modo que nombrarla es exactamente lo que hacen; con la indireccion no podrian afirmar nada. Asi la enmienda
+#: siguiente tampoco cuesta una edicion de esta lista.
+REGISTRO_DE_ETAPA = r"test_phase2_amendment(_\d+)?_lineage\.py"
+MOTIVO_POR_FORMA = ("es el archivo de linaje de una enmienda: afirma su digesto, su estado de certificacion y su "
+                    "posicion, o la reconstruye desde la mas nueva")
 NOMBRAN_LA_ETAPA_CON_MOTIVO = {
-    "test_phase2_amendment_lineage.py": "afirma el linaje entero por sus miembros, con el digesto de cada uno",
-    "test_phase2_amendment_2_lineage.py": "reconstruye la Enmienda 2 DESDE la mas nueva: nombra las dos a proposito",
-    "test_phase2_amendment_3_lineage.py": "lo mismo para la Enmienda 3, y lleva esta guarda",
-    "test_phase2_amendment_4_lineage.py": "es el registro de esa etapa: su estado de certificacion y su digesto",
+    "test_phase2_amendment_5_unset_invariance.py": ("reconstruye el arbol de la etapa ANTERIOR desde el vivo y compara "
+                                                    "las dos implementaciones: nombrar la etapa es exactamente lo que hace"),
     "test_phase3_grant_supersession.py": "liga cada concesion a la etapa concreta a la que esta atada",
     "test_phase3_reader_succession.py": "reconstruye los lectores por etapa y nombra la que sello cada uno",
 }
@@ -223,7 +230,8 @@ def test_la_etapa_mas_nueva_se_pide_por_la_indireccion_salvo_motivo_declarado():
                 nombres.update(f"{node.module}.{alias.name}" for alias in node.names)
             elif isinstance(node, ast.Import):
                 nombres.update(alias.name for alias in node.names)
-        if NEWEST_NAME in nombres and path.name not in NOMBRAN_LA_ETAPA_CON_MOTIVO:
+        if (NEWEST_NAME in nombres and path.name not in NOMBRAN_LA_ETAPA_CON_MOTIVO
+                and not re.fullmatch(REGISTRO_DE_ETAPA, path.name)):
             culpables.append(path.name)
     assert culpables == [], (
         f"piden la etapa mas nueva por su nombre sin motivo declarado: {culpables}. Usa "
@@ -232,6 +240,10 @@ def test_la_etapa_mas_nueva_se_pide_por_la_indireccion_salvo_motivo_declarado():
     for name, motivo in NOMBRAN_LA_ETAPA_CON_MOTIVO.items():
         assert (ROOT / name).exists(), name
         assert motivo and len(motivo) > 20, name
+        assert not re.fullmatch(REGISTRO_DE_ETAPA, name), f"{name} ya esta exento por forma: sobra en la lista"
+    # y la exencion por forma alcanza a archivos que existen de verdad, no a un patron que ya no corresponde a ninguno
+    por_forma = [path.name for path in sorted(ROOT.glob("test_*.py")) if re.fullmatch(REGISTRO_DE_ETAPA, path.name)]
+    assert len(por_forma) >= 4 and len(MOTIVO_POR_FORMA) > 20, por_forma
 
 
 def test_no_test_saltea_por_la_bandera_en_vez_de_por_el_estado_del_linaje():

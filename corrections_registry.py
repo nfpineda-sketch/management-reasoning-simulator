@@ -126,6 +126,9 @@ INSTRUCTION_2026_11_21_ORDER_SAFETY = ("Instrucción docente del 2026-11-21 (FD-
                                        "suspensión por fármaco, «/min» que no es duración, «restart»/«continue» sin tasa, la barrera posterior que lee rate_mcg_min y la respuesta numérica—, "
                                        "con el levantamiento acotado del congelamiento del lector por segunda vez)")
 
+INSTRUCTION_2026_12_21_AMENDMENT_5 = ("Instrucción docente del 2026-12-21 (mandato de la Enmienda 5: resolver una a una las pruebas de linaje y evidencia histórica, "
+                                      "sin asumirlas mecánicas, preservando sus garantías, y ejecutar pruebas de invariancia sobre perfiles UNSET)")
+
 CORRECTIONS = (
     {
         "id": "C-2026-09-25-01",
@@ -3906,6 +3909,31 @@ CORRECTIONS = (
             "test_phase3_order_safety_hardening.py::test_p3_482_and_against_the_reader_of_the_phase_two_closure_for_every_order_it_read",
         ],
         "preservation": None,
+    },
+    {
+        "id": "C-2026-12-21-01",
+        "date": "2026-12-21",
+        "title": "La condición crítica «el digesto de la Fase 2 cambió» informaba la compuerta entera y no el digesto del cierre",
+        "scope": {"level": "general"},
+        "kind": "technical_defect",
+        "reason": ("La batería de evidencia de la sombra calculaba la condición crítica de seguridad `phase2_digest_changed` como `not core_lineage_ok()`, que es la compuerta de linaje "
+                   "ENTERA: sus cuatro condiciones juntas. Con el núcleo activo en CANDIDATO —el estado normal y autorizado de una enmienda abierta— la condición se encendía en los 34 "
+                   "escenarios afirmando que el digesto del cierre de la Fase 2 había cambiado, mientras el veredicto de la MISMA corrida decía que no había cambiado: "
+                   "`historical_closure_verifies` verdadero y el digesto en 22b90a6f…, con `active_core_certified` como única condición fallida. Una condición crítica de seguridad que "
+                   "informa una causa demostrablemente falsa es peor que ninguna: manda a buscar una corrupción del cierre histórico que no ocurrió y tapa el estado real. Las cuatro "
+                   "condiciones de la compuerta se informan ahora por separado: tres siguen siendo críticas de seguridad —el cierre no verifica, el núcleo activo no es miembro del linaje, "
+                   "el árbol vivo no recomputa al digesto que el linaje declara—, y la cuarta, que el miembro activo todavía no esté certificado, pasa a ser un ESTADO declarado de la "
+                   "corrida y no una violación: que la sombra se niegue a abrir el ensamble sobre un núcleo sin certificar es la compuerta funcionando. Ninguna garantía se pierde —lo que "
+                   "antes encendía la condición por cualquiera de las cuatro causas hoy la enciende por las tres que son violaciones, y cada una se prueba por separado con su control "
+                   "negativo— y la negativa del ensamble queda visible en cada escenario en vez de disfrazada. Sin cambio de fisiología, de autoridad, de puntuación ni de clinical_core/."),
+        "authorised_by": INSTRUCTION_2026_12_21_AMENDMENT_5,
+        "affects": {"modules": ["runtime_shadow_evidence"], "versions": {}},
+        "clinical_relevance": "none",
+        "tests": [
+            "test_runtime_shadow_evidence.py::test_u4_no_safety_critical_condition_is_tripped_in_any_scenario",
+            "test_runtime_shadow_evidence.py::test_u36_each_safety_check_can_actually_fail",
+            "test_runtime_shadow_evidence.py::test_u37_in_the_candidate_window_only_the_ensemble_refuses_and_the_physiology_does_not_move",
+        ],
     },
 )
 

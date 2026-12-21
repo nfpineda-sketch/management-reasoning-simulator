@@ -33,6 +33,35 @@ BASELINE = {
 #: The GI actions whose correct use defines management of a haemorrhage in this battery.
 MANAGEMENT_DEFINING = ("fluid", "blood", "ppi", "procedure")
 
+#: PHASE2_AMENDMENT_5 (2026-12-21). MEDIDO, y no es lo que parecia: con el miembro activo del linaje en CANDIDATO -la
+#: ventana autorizada de una enmienda abierta- la sombra NO deja de correr. La bateria entera produce la MISMA
+#: fisiologia: los mismos 30 minutos, el mismo digesto congelado de `BASELINE`, las mismas 5 acciones espejadas y cero
+#: huecos. Lo UNICO que la ventana agrega es que el ENSAMBLE se niega a abrirse por falta de certificacion, y lo dice:
+#: una falla declarada, con su clasificacion, en `ensemble:lineage`. Por eso estas pruebas NO se saltan ni se relajan:
+#: siguen afirmando el digesto congelado, los minutos y las acciones, y lo unico que se declara es esa falla esperada.
+#: Que la fisiologia no se haya movido es ademas la invariancia que la enmienda tiene que demostrar: los tres campos
+#: nuevos del perfil estan UNSET y el nucleo reproduce el baseline de la Enmienda 4 certificada, digesto por digesto.
+#: El estado se lee EN LA CORRIDA y no al importar: la vista previa de certificacion es una fixture de sesion, que
+#: corre DESPUES de importar los modulos de prueba, asi que una constante de modulo guardaria el estado equivocado.
+
+
+def certified() -> bool:
+    return ev.core_lineage_ok()
+
+
+def expected_session_failures():
+    """La falla que la ventana agrega, y ninguna otra: `(excepcion, donde)`."""
+    return [] if certified() else [("CoreLineageNotCertified", "ensemble:lineage")]
+
+
+def expected_failure_classes():
+    """La misma, como la clasifica la matriz."""
+    return [] if certified() else ["MAPPING_GAP"]
+
+
+def _failures(session):
+    return [(failure.exception, failure.where) for failure in session.failures]
+
 
 def _play(variant, turns, mode=rs.MODE_SHADOW_COMPARE):
     import pilot_acceptance
@@ -102,7 +131,7 @@ def test_u2_the_unification_did_not_move_the_gi_shadow(variant):
     digests = list(session.digests())
     assert len(digests) == expected_minutes and digests[-1] == expected_digest
     assert len(session.mirrored) == expected_actions
-    assert session.failures == [] and session.gaps == []
+    assert _failures(session) == expected_session_failures() and session.gaps == []
     assert [item["state_digest"] for item in session.replay()["minutes"]] == digests
 
 
@@ -159,7 +188,7 @@ def test_u7_an_oxygen_order_is_mirrored_too_even_though_the_battery_never_gives_
     # The reassessment is mirrored as an event and dropped by the mapping: Phase 2 declares it
     # non-physiological, so it builds no contributor and is not a gap either.
     assert [kind for kind in kinds if kind != "reassessment"] == ["oxygen"], kinds
-    assert session.gaps == [] and session.failures == []
+    assert session.gaps == [] and _failures(session) == expected_session_failures()
     assert [item["state_digest"] for item in session.replay()["minutes"]] == list(session.digests())
 
 
@@ -463,7 +492,7 @@ def test_u27_the_scenario_matrix_says_everything_the_decision_needs(evidence):
                             "authority_unchanged", "comparable_domains", "partially_comparable",
                             "divergence_classes", "boundaries", "shadow_failures", "gaps",
                             "unexpected", "replay_artifact_valid"}
-        assert row["shadow_failures"] == [], row["shadow_failures"]
+        assert row["shadow_failures"] == expected_failure_classes(), row["shadow_failures"]
         assert row["live_equals_replay"] and row["authority_unchanged"] and row["replay_artifact_valid"]
         assert row["unexpected"] == 0
         assert row["snapshots"] == ["gi_committed_default"], row["snapshots"]
@@ -486,14 +515,21 @@ def test_u28_the_phase2_closure_digest_is_unchanged():
     # and an ancestor asked directly reads the LIVE bytes -- which the newest stage changed. So the stage's view is
     # installed first and the chain composes down from it, which is the same thing the digests do. Lo que esta prueba
     # protege no cambia: el cierre son 141 fuentes y su digesto es el de siempre.
+    # PHASE2_AMENDMENT_5 (adaptación declarada, 2026-12-21): la vista se pide por el accesor UNIFORME que toda etapa
+    # define -- `amendment_3_tree` compone la vista de la tercera a través de todas las etapas que haya encima-- y no
+    # por `_install_a3_functions`, que nombra una generación y sólo existe mientras la cuarta sea la más nueva. En la
+    # cuarta ambas eran la misma función, byte a byte (`_widen_a3_view` + `_install_a3_paths`).
     _patcher = _x1._Patcher()
     try:
-        newest._install_a3_functions(_patcher)
+        newest.amendment_3_tree(_patcher)
         closure = a3.closure_sources_of(sources)
     finally:
         _patcher.restore()
-    # PHASE2_AMENDMENT_4 (adaptación declarada, 2026-12-20): el paquete vivo lleva además los dos archivos de la cuarta etapa.
-    assert len(closure) == 141 and len(sources) == 148           # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): the live package holds the third stage's two files as well
+    # PHASE2_AMENDMENT_5: el tamaño del paquete vivo se DERIVA de lo que cada etapa declara suyo, en vez de rehacerse a
+    # mano en cada enmienda. Lo que la prueba protege no cambia: el cierre son 141 fuentes y su digesto es el de siempre.
+    from test_core_stage import stage as _stage
+    propias = sum(len(_stage(member.version_id).OWN) for member in rs.CORE_LINEAGE[1:])
+    assert len(closure) == 141 and len(sources) == 141 + propias and propias > 0
     digest = hashlib.sha256(json.dumps(closure, sort_keys=True).encode("utf-8")).hexdigest()
     assert digest == rs.PHASE2_DIGEST
     live = hashlib.sha256(json.dumps(sources, sort_keys=True).encode("utf-8")).hexdigest()
@@ -612,7 +648,7 @@ def test_u35_the_region_changes_what_the_comparison_means(evidence):
 
 # -- the negative control: every safety check must be able to fail ----------------------------------------
 
-def test_u36_each_safety_check_can_actually_fail():
+def test_u36_each_safety_check_can_actually_fail(monkeypatch):
     """A check that cannot fail certifies nothing. Each one is tripped on purpose here.
 
     The scenarios of the real battery report every check as False; this test shows that False is a reading
@@ -655,6 +691,56 @@ def test_u36_each_safety_check_can_actually_fail():
     refated.entries[-1]["orders"] = [{**order, "fate": "SOMETHING_ELSE"}
                                      for order in refated.entries[-1]["orders"]]
     assert ev.scenario_evidence("control", CASE, TURNS[:1], off, refated)["safety"]["order_fates_differ"]
+
+    # 7, 8 y 9 (PHASE2_AMENDMENT_5): las tres condiciones del linaje que SI son violaciones. Se fuerzan sobre el
+    # veredicto -de donde el escenario las lee- y cada una enciende la suya y solo la suya, con lo que queda probado
+    # que separarlas no dejo ninguna sin poder fallar.
+    real = ev.core_lineage_verdict()
+    assert not real["ok"] or all(real[key] for key in ("historical_closure_verifies", "active_core_in_lineage",
+                                                       "active_core_recomputes", "active_core_certified"))
+    for key, condition in (("historical_closure_verifies", "phase2_digest_changed"),
+                           ("active_core_in_lineage", "active_core_is_not_a_lineage_member"),
+                           ("active_core_recomputes", "active_core_does_not_recompute")):
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(ev, "core_lineage_verdict",
+                          lambda k=key: {**real, k: False, "ok": False, "failed": [k]})
+            forced = ev.scenario_evidence("control", CASE, TURNS[:1], off, on)
+        assert forced["safety"][condition], condition
+        assert {name for name, value in forced["safety"].items() if value} == {condition}, forced["safety"]
+    # y el estado que NO es una violacion no esta entre las condiciones criticas de seguridad
+    assert set(ev.RUN_STATE_CONDITIONS).isdisjoint(ev.SAFETY_CONDITIONS)
+    assert "active_core_not_certified" in clean["lineage"]
+
+
+def test_u37_in_the_candidate_window_only_the_ensemble_refuses_and_the_physiology_does_not_move(evidence, scenarios):
+    """PHASE2_AMENDMENT_5: que la ventana de una enmienda abierta agregue UNA cosa y ninguna otra.
+
+    No es un salto ni una relajacion: es la afirmacion positiva de lo que la ventana cambia. El ensamble se niega a
+    abrirse por falta de certificacion y lo declara en `ensemble:lineage`; la autoridad heredada no se movio en ningun
+    escenario, el camino vivo sigue siendo el mismo que la repeticion, ninguna condicion critica de seguridad se
+    encendio -el digesto del cierre historico incluido, que esta prueba comprueba que NO cambio- y la fisiologia de
+    cada escenario sigue siendo la de siempre, con sus minutos y sus acciones espejadas.
+    """
+    if certified():
+        pytest.skip("el miembro activo del linaje esta CERTIFICADO: la ventana del candidato no esta abierta")
+    verdict = ev.core_lineage_verdict()
+    assert verdict["failed"] == ["active_core_certified"] and verdict["status"] == "CANDIDATE"
+    assert verdict["historical_closure_digest"] == rs.PHASE2_DIGEST, "el cierre historico NO cambio"
+    assert verdict["active_core_in_lineage"] and verdict["active_core_recomputes"]
+    assert len(scenarios) == 34 and len(evidence["matrix"]) == 34
+    for scenario in scenarios:
+        donde = (scenario["case"], scenario["scenario"])
+        assert not {name for name, value in scenario["safety"].items() if value}, donde
+        assert scenario["lineage"]["active_core_not_certified"] and not scenario["lineage"]["ok"], donde
+        assert scenario["lineage"]["failed"] == ["active_core_certified"], donde
+        assert scenario["live_equals_replay"] and scenario["unexpected"] == [], donde
+        assert scenario["live_digests"], donde                       # la sombra SI corrio: hay minutos
+        assert [(item["exception"], item["where"]) for item in scenario["failures"]] == [
+            ("CoreLineageNotCertified", "ensemble:lineage")], donde
+    for row in evidence["matrix"]:
+        assert row["shadow_failures"] == ["MAPPING_GAP"], row["shadow_failures"]
+        assert row["authority_unchanged"] and row["live_equals_replay"] and row["replay_artifact_valid"]
+        assert row["unexpected"] == 0
 
 
 # -- what the adversarial review of P3-11 found, and what now holds ---------------------------------------

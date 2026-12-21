@@ -81,7 +81,9 @@ def _certified(monkeypatch):
 # El registro de linaje ---------------------------------------------------------------------------------
 
 def test_the_lineage_is_immutable_and_roots_at_the_historical_closure():
-    assert isinstance(rs.CORE_LINEAGE, tuple) and len(rs.CORE_LINEAGE) == 5   # PHASE2_AMENDMENT_4
+    # PHASE2_AMENDMENT_5: se comprueba el PREFIJO y no el numero de miembros (ver el archivo de la primera).
+    assert isinstance(rs.CORE_LINEAGE, tuple) and len(rs.CORE_LINEAGE) >= 3
+    assert rs.CORE_LINEAGE[:3] == (CLOSURE, FIRST, AMENDMENT)
     assert dataclasses.is_dataclass(CLOSURE) and CLOSURE.__dataclass_params__.frozen
     with pytest.raises(dataclasses.FrozenInstanceError):
         AMENDMENT.digest = "0" * 64

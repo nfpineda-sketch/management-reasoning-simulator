@@ -283,6 +283,16 @@ def _hide_the_profile_fields(patch) -> None:
     """
     kept = {name: item for name, item in _PROFILE_FIELDS.items() if name not in NEW_PROFILE_FIELDS}
     patch.setattr(_derived.CoreProfile, "__dataclass_fields__", kept)
+    # Las etapas no COPIAN ese listado: lo REFERENCIAN (`_PROFILE_FIELDS = CoreProfile.__dataclass_fields__`). Si solo
+    # se cambia el atributo de la clase, cada alias sigue apuntando al diccionario vivo y la vista queda incoherente:
+    # el mismo listado dice dos cosas segun por donde se lo pida. Se reapunta cada alias al MISMO objeto, con lo que la
+    # identidad se conserva y una etapa anterior que componga encima calcula su propio recorte sobre este.
+    import sys
+    from . import amendment_1 as a1
+    from . import amendment_3 as a3
+    for module in (a1, a3, sys.modules[__name__]):
+        if getattr(module, "_PROFILE_FIELDS", None) is not None:
+            patch.setattr(module, "_PROFILE_FIELDS", kept)
 
 
 def _widen_a4_view(patch) -> None:

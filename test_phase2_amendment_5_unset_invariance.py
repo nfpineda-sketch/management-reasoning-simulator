@@ -1,0 +1,256 @@
+"""PHASE2_AMENDMENT_5 -- invariancia sobre perfiles UNSET: que la enmienda abierta no haya movido nada.
+
+Una enmienda del núcleo común se abre declarando campos nuevos **apagados por omisión** (`UNSET`, es decir `None`) y
+prometiendo que, mientras lo estén, el núcleo se comporta exactamente como la enmienda anterior ya certificada. Esto
+lo comprueba, y lo comprueba de la única forma que no es una tautología: **reconstruyendo el árbol de la Enmienda 4
+desde el árbol vivo**, importándolo como un paquete aparte y haciendo correr los mismos valores por las dos
+implementaciones.
+
+Lo que se afirma, en orden:
+
+* I1  los tres campos existen, son `None` por omisión y un perfil que no los menciona se acepta;
+* I2  la etapa no declara ninguna adición ejecutable y la reversión nombra exactamente dos archivos;
+* I3  ningún módulo del paquete importa la física nueva ni lee los tres nombres, salvo donde se declaran;
+* I4  la física es inerte sin declaración -y deja de serlo al declararla, así que la inercia es una lectura y no
+      código muerto-;
+* I5  el árbol de la Enmienda 4 se reconstruye BYTE A BYTE desde el vivo y su digesto es el certificado;
+* I6  las dos implementaciones dan el MISMO resultado, familia por familia, con los campos en `UNSET`: los valores
+      derivados de la llegada de cada caso y una trayectoria de treinta minutos sin intervención;
+* I7  los tres parámetros están registrados como `PROVISIONAL` y ninguna instantánea de familia los declara.
+
+No se generaliza desde el paciente neutro ni desde `gi_bleed_57m`: I6 recorre **todos** los casos de **todos** los
+adaptadores de familia registrados.
+"""
+from __future__ import annotations
+
+import ast
+import dataclasses
+import hashlib
+import importlib
+import json
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+
+import runtime_shadow_families as fam
+from clinical_core import amendment_5 as a5
+from clinical_core import cerebral_substrate as x5
+from clinical_core import derived as dv
+
+pytestmark = pytest.mark.real_core_lineage
+ROOT = Path(__file__).resolve().parent
+NEW = tuple(x5.NEW_PROFILE_FIELDS)
+PACKAGE = "clinical_core_a4_reconstructed"
+
+
+# -- I5: el árbol de la Enmienda 4, reconstruido e importable ----------------------------------------------
+
+@pytest.fixture(scope="module")
+def amendment_4_package():
+    """La Enmienda 4 reconstruida desde el árbol vivo e importada como un paquete propio.
+
+    El árbol vivo es el de la Enmienda 5. Cada archivo que la etapa declara haber tocado se escribe con el texto que
+    la etapa devuelve para la Enmienda 4; los demás, con sus bytes vivos; los dos archivos propios de la etapa no se
+    escriben. Si la reversión no fuese exacta, el digesto no daría y esta fixture fallaría antes de comparar nada.
+    """
+    directory = Path(tempfile.mkdtemp(prefix="a4-reconstructed-"))
+    package = directory / PACKAGE
+    package.mkdir()
+    live = {path.relative_to(ROOT).as_posix(): path
+            for path in (ROOT / "clinical_core").rglob("*.py")
+            if "__pycache__" not in path.parts and path.is_file() and not path.name.startswith(".")}
+    written = {}
+    for relative, path in sorted(live.items()):
+        if relative in set(a5.OWN):
+            continue
+        data = a5.a4_bytes(relative) if relative in a5.REVERSAL else path.read_bytes()
+        target = package / Path(relative).relative_to("clinical_core")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        written[relative] = hashlib.sha256(data).hexdigest()
+    digest = hashlib.sha256(json.dumps(written, sort_keys=True).encode("utf-8")).hexdigest()
+    assert digest == a5.AMENDMENT_4_DIGEST, "el árbol reconstruido NO es la Enmienda 4 certificada"
+    sys.path.insert(0, str(directory))
+    try:
+        module = importlib.import_module(PACKAGE)
+        yield {"package": module, "sources": written, "digest": digest}
+    finally:
+        sys.path.remove(str(directory))
+        for name in [name for name in sys.modules if name == PACKAGE or name.startswith(PACKAGE + ".")]:
+            del sys.modules[name]
+        shutil.rmtree(directory, ignore_errors=True)
+
+
+def _rebuild_one(foreign, instance):
+    """El mismo objeto, construido en el paquete reconstruido a partir de sus campos, y los que ese paquete no tiene."""
+    fields = {field.name: getattr(instance, field.name) for field in dataclasses.fields(instance)}
+    target = getattr(foreign, type(instance).__name__)
+    known = {field.name for field in dataclasses.fields(target)}
+    for name, value in list(fields.items()):
+        if dataclasses.is_dataclass(value) and not isinstance(value, type):
+            fields[name], _ = _rebuild_one(foreign, value)
+    dropped = {name: fields.pop(name) for name in list(fields) if name not in known}
+    return target(**fields), dropped
+
+
+def _rebuild(foreign, instance):
+    return _rebuild_one(foreign, instance)
+
+
+def _arrival(package, anchors, profile):
+    """La llegada por la misma via en los dos paquetes: los casos que declaran referencias de llegada no pasan por
+    ``initial_state`` sino por ``derived.arrival_state``, y el nucleo lo rehusa explicitamente."""
+    if package.state.declares_arrival_references(anchors):
+        return package.derived.arrival_state(anchors, profile)
+    return package.initial_state(anchors)
+
+
+# -- I1: los campos nuevos están apagados por omisión -------------------------------------------------------
+
+def test_i1_the_three_new_fields_are_unset_by_default():
+    assert len(NEW) == 3 and set(NEW) <= set(dv.CoreProfile.__dataclass_fields__)
+    for name in NEW:
+        assert getattr(dv.DEFAULT_PROFILE, name) is None, name
+        assert dv.CoreProfile.__dataclass_fields__[name].default is None, name
+    # y un perfil que no los menciona se construye igual: no son obligatorios
+    assert all(getattr(dv.CoreProfile(), name) is None for name in NEW)
+
+
+# -- I2: la etapa no declara ninguna adición ejecutable -------------------------------------------------------
+
+def test_i2_the_stage_declares_no_executable_addition():
+    assert a5.EXECUTABLE_ADDITIONS == ()
+    assert set(a5.REVERSAL) == {"clinical_core/derived.py", "clinical_core/decision_pack.py"}
+    assert a5.OWN == ("clinical_core/amendment_5.py", "clinical_core/cerebral_substrate.py")
+    assert all(a5.proofs().values()), a5.proofs()
+
+
+# -- I3: nada del paquete puede alcanzar la física nueva -------------------------------------------------------
+
+def test_i3_no_core_module_imports_the_new_physics_or_reads_the_new_names():
+    declaran = {"clinical_core/derived.py", "clinical_core/amendment_5.py", "clinical_core/cerebral_substrate.py"}
+    importan, leen = [], []
+    for path in sorted((ROOT / "clinical_core").rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        relative = path.relative_to(ROOT).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and any(alias.name == "cerebral_substrate" for alias in node.names):
+                importan.append(relative)
+            elif isinstance(node, ast.Import) and any("cerebral_substrate" in alias.name for alias in node.names):
+                importan.append(relative)
+            elif isinstance(node, (ast.Attribute, ast.Name)):
+                nombre = node.attr if isinstance(node, ast.Attribute) else node.id
+                if nombre in NEW and relative not in declaran:
+                    leen.append((relative, nombre))
+    assert set(importan) <= {"clinical_core/amendment_5.py"}, importan
+    assert leen == [], leen
+
+
+# -- I4: la física es inerte sin declaración, y sólo sin ella ---------------------------------------------------
+
+def test_i4_the_new_physics_is_inert_until_it_is_declared():
+    apagado = dv.CoreProfile()
+    assert x5.reader_active(apagado) is False
+    assert x5.substrate_burden(26.0, apagado.cerebral_glucose_mapping, apagado.cerebral_glucose_gain) == 0.0
+    assert x5.combine_reversible(0.3, 0.8, apagado.reversible_load_rule) == 0.3
+    # y declarandola deja de ser inerte: la inercia es una LECTURA del estado, no codigo que no puede correr
+    mapeo = dv.PARAMETERS["cerebral_glucose_mapping"]
+    assert isinstance(mapeo, tuple) and mapeo[0] == "provisional"
+    candidato = ((70.0, 0.0), (54.0, 0.3), (40.0, 0.6), (26.0, 0.88))
+    x5.check_mapping(candidato)
+    x5.check_gain(1.0)
+    x5.check_rule(x5.MAXIMUM)
+    encendido = dataclasses.replace(apagado, cerebral_glucose_mapping=candidato, cerebral_glucose_gain=1.0,
+                                    reversible_load_rule=x5.MAXIMUM)
+    assert x5.reader_active(encendido) is True
+    assert x5.substrate_burden(26.0, encendido.cerebral_glucose_mapping, encendido.cerebral_glucose_gain) > 0.5
+    assert x5.combine_reversible(0.3, 0.8, x5.MAXIMUM) == 0.8
+    # las tres reglas de composicion existen y ninguna SUMA categorias ordinales
+    assert set(x5.REVERSIBLE_RULES) == {x5.MAXIMUM, x5.BOUNDED_SUM, x5.OXYGEN_PRIORITY}
+
+
+# -- I5 y I6: las dos implementaciones, los mismos números -------------------------------------------------------
+
+def test_i5_the_amendment_4_tree_is_rebuilt_byte_for_byte(amendment_4_package):
+    assert amendment_4_package["digest"] == a5.AMENDMENT_4_DIGEST
+    assert len(amendment_4_package["sources"]) == 148
+    foreign = amendment_4_package["package"]
+    nuestros = set(dv.CoreProfile.__dataclass_fields__)
+    suyos = set(foreign.CoreProfile.__dataclass_fields__)
+    assert nuestros - suyos == set(NEW), sorted(nuestros - suyos)
+    assert suyos - nuestros == set(), sorted(suyos - nuestros)
+
+
+@pytest.mark.parametrize("family", sorted(fam.ADAPTERS))
+def test_i6_every_family_computes_the_same_thing_in_both_implementations(amendment_4_package, family):
+    """Familia por familia, caso por caso: los valores derivados de la llegada y treinta minutos de deriva.
+
+    No se generaliza desde un paciente neutro ni desde un caso: se recorre cada caso de cada adaptador registrado.
+    """
+    import clinical_core as vivo
+    foreign = amendment_4_package["package"]
+    adapter = fam.ADAPTERS[family]
+    casos = list(adapter.cases)
+    assert casos, family
+    for case_id in casos:
+        anchors = adapter.anchors(case_id, "committed_default")
+        profile = adapter.profile("committed_default")
+        for name in NEW:
+            assert getattr(profile, name) is None, (family, case_id, name)
+
+        suyo_anchors, sobrantes_a = _rebuild(foreign, anchors)
+        suyo_profile, sobrantes_p = _rebuild(foreign, profile)
+        assert sobrantes_a == {}, (family, case_id, sorted(sobrantes_a))
+        assert set(sobrantes_p) == set(NEW) and all(value is None for value in sobrantes_p.values()), \
+            (family, case_id, sobrantes_p)
+
+        nuestro = _arrival(vivo, anchors, profile)
+        suyo = _arrival(foreign, suyo_anchors, suyo_profile)
+        assert nuestro.digest() == suyo.digest(), (family, case_id, "el estado de llegada no coincide")
+        mio = vivo.derive(nuestro, anchors, profile).to_dict()
+        ajeno = foreign.derive(suyo, suyo_anchors, suyo_profile).to_dict()
+        assert mio == ajeno, (family, case_id, "los valores derivados de la llegada no coinciden")
+
+        nuestra = vivo.run(anchors, (), 30, profile, initial=nuestro)
+        suya = foreign.run(suyo_anchors, (), 30, suyo_profile, initial=suyo)
+        assert len(nuestra.states) == len(suya.states) == 31, (family, case_id, len(nuestra.states))
+        assert [state.digest() for state in nuestra.states] == [state.digest() for state in suya.states], \
+            (family, case_id, "la trayectoria de treinta minutos no coincide, estado por estado")
+        assert [item.to_dict() for item in nuestra.derived()] == [item.to_dict() for item in suya.derived()], \
+            (family, case_id, "los valores observables de los treinta minutos no coinciden")
+
+        # La fisiologia es la misma; la REPRESENTACION no, y la diferencia es exactamente una: el perfil serializado
+        # lleva ahora tres nombres mas, los tres en `None`. Por eso el digesto de la trayectoria -que es un digesto de
+        # la representacion, no de la fisiologia- cambia, y se afirma POR QUE: quitando esos tres nombres las dos
+        # representaciones son identicas. Que esto quede escrito es lo que impide confundir una enmienda abierta con
+        # un cambio de comportamiento.
+        mia, ajena = nuestra.to_dict(), suya.to_dict()
+        assert set(mia) == set(ajena), (family, case_id, sorted(set(mia) ^ set(ajena)))
+        distintas = [key for key in sorted(mia) if mia[key] != ajena[key]]
+        assert distintas == ["profile"], (family, case_id, distintas)
+        assert set(mia["profile"]) - set(ajena["profile"]) == set(NEW), (family, case_id)
+        assert all(mia["profile"][name] is None for name in NEW), (family, case_id)
+        recortada = {**mia, "profile": {k: v for k, v in mia["profile"].items() if k not in NEW}}
+        assert json.dumps(recortada, sort_keys=True, default=str) == \
+               json.dumps(ajena, sort_keys=True, default=str), (family, case_id, "la representacion no coincide")
+
+
+# -- I7: los parámetros nuevos están registrados y nadie los aprobó --------------------------------------------
+
+def test_i7_the_three_parameters_are_registered_as_provisional_and_nobody_declares_them():
+    for name in NEW:
+        entry = dv.PARAMETERS.get(name)
+        assert entry is not None, name
+        # el registro guarda `(estado, por que)`, y el estado de los tres es `provisional`
+        assert isinstance(entry, tuple) and entry[0] == "provisional", (name, entry)
+        assert "UNSET" in entry[1] and "PHASE2_AMENDMENT_5" in entry[1], (name, entry[1][:80])
+    for family, adapter in sorted(fam.ADAPTERS.items()):
+        snapshot = adapter.snapshot()
+        texto = " ".join(str(item) for item in snapshot.provenance)
+        assert not any(name in texto for name in NEW), (family, texto)
+        assert snapshot.approved is False, family

@@ -115,6 +115,72 @@ no se movió ningún corte para que el número saliera distinto.
 perfil `UNSET` por omisión, el registro abierto hasta certificar, su entrada en el índice y su miembro en el linaje.
 Eso es la **apertura formal**, y se hace sobre contenido ya medido: el de arriba.
 
+## 1.4 · Las diecisiete pruebas rojas, una a una (2026-12-21)
+
+Al abrir la enmienda quedaron **17** pruebas rojas de linaje y evidencia histórica. El mandato pidió no darlas por
+mecánicas. No lo eran: salieron **cuatro** causas distintas y **una de ellas era un defecto material**.
+
+| Causa | Pruebas | Qué era | Qué se hizo |
+|---|---|---|---|
+| El linaje se afirmaba por su **número de miembros** | 3 (una por archivo de enmienda anterior) | `len(CORE_LINEAGE) == 5` se rompe con cada enmienda; lo que la prueba protege no es cuántos miembros hay | se comprueba el **prefijo** (`CORE_LINEAGE[:n] == (…)`), que es una garantía **más fuerte** y no vuelve a romperse |
+| La **vista compuesta** se pedía por el nombre de una generación | 8 (7 del archivo de la tercera + `test_u28`) | `newest._install_a3_functions` sólo existe mientras la cuarta sea la más nueva; con dos etapas encima, la cuarta prueba su reversión contra un texto que ya lleva la de la quinta | se pide por el accesor **uniforme** que toda etapa define (`amendment_3_tree`), que compone hacia abajo. En la cuarta las dos funciones eran la misma, byte a byte |
+| La **exención por lista** de la guarda de TD-185 y del conteo de constantes | 2 | cada enmienda nueva obligaba a editar a mano la lista de archivos exentos | se eximen **por forma** (`test_phase2_amendment\d*_lineage.py`, `amendment_\d+.py`), con el motivo escrito una vez |
+| **Defecto material** en la condición crítica de seguridad | 4 (`u2`×2, `u4`, `u7`, `u27`, `u36`) | ver abajo | ver abajo |
+
+### El defecto material: una condición crítica que informaba una causa falsa
+
+`runtime_shadow_evidence.py` calculaba la condición crítica de seguridad `phase2_digest_changed` como
+`not core_lineage_ok()`, que es la **compuerta entera**: sus cuatro condiciones juntas. Con el núcleo activo en
+`CANDIDATE` —el estado normal y autorizado de una enmienda abierta— la condición se encendía en los **34**
+escenarios diciendo que *el digesto del cierre de la Fase 2 había cambiado*, mientras el veredicto de la **misma
+corrida** decía que no: `historical_closure_verifies` verdadero, digesto en `22b90a6f…`, y `active_core_certified`
+como única condición fallida.
+
+Una condición crítica de seguridad que informa una causa demostrablemente falsa es **peor que ninguna**: manda a
+buscar una corrupción del cierre que no ocurrió y tapa el estado real. Las cuatro condiciones de la compuerta se
+informan ahora por separado:
+
+- **críticas de seguridad** (siguen siéndolo, y cada una tiene su control negativo propio en `u36`):
+  `phase2_digest_changed` (ahora sí: el cierre no verifica), `active_core_is_not_a_lineage_member`,
+  `active_core_does_not_recompute`;
+- **estado declarado de la corrida**, no una violación: que el miembro activo todavía no esté certificado, visible
+  en `scenario["lineage"]`. Que la sombra se niegue a abrir el ensamble sobre un núcleo sin certificar **es la
+  compuerta funcionando**.
+
+Registro: `C-2026-12-21-01` en `corrections_registry.py`.
+
+### Lo que la medición corrigió sobre el propio diagnóstico
+
+La hipótesis inicial era que en la ventana del candidato «la sombra no corre» y que `u2`, `u7` y `u27` habría que
+saltarlas. **Medido, es falso**: la batería entera produce la **misma fisiología** —los mismos 30 minutos, los
+mismos digestos congelados de `BASELINE`, las mismas 5 acciones espejadas, cero huecos—, y lo único que la ventana
+agrega es que el **ensamble** se niega a abrirse y lo declara en `ensemble:lineage`. Así que **ninguna prueba se
+saltó ni se relajó**: siguen afirmando el digesto congelado, los minutos y las acciones, y lo único que se declara
+es esa falla esperada. `test_u37` lo afirma en positivo: en la ventana no se movió nada más.
+
+**Resultado: 54/54 en `test_runtime_shadow_evidence.py`, 0 omitidas; 158/158 en el conjunto de linaje y evidencia.**
+
+## 1.5 · Invariancia sobre perfiles UNSET (2026-12-21)
+
+`test_phase2_amendment_5_unset_invariance.py` (12 pruebas) no lo afirma por construcción: **reconstruye el árbol de
+la Enmienda 4 desde el árbol vivo**, lo importa como un paquete aparte y hace correr los mismos valores por las
+**dos** implementaciones.
+
+- el árbol reconstruido da el digesto certificado `a7bdd4ad…` sobre 148 fuentes (si la reversión no fuese exacta, la
+  comparación no llegaría a correr);
+- **familia por familia y caso por caso**, en los seis adaptadores registrados (`acs`, `asthma`, `gi_bleed`,
+  `opioid`, `pulmonary_edema`, `pulmonary_embolism`): el digesto del estado de llegada, **todos** los valores
+  derivados de la llegada, los **31** digestos de estado de una trayectoria de treinta minutos y **todos** los
+  observables de esos minutos son **idénticos**. No se generaliza desde el paciente neutro ni desde `gi_bleed_57m`;
+- la **única** diferencia en toda la representación es que el perfil serializado lleva tres nombres más, los tres en
+  `null`; por eso cambia el digesto de la trayectoria —que es un digesto de la **representación**, no de la
+  fisiología—, y quitando esos tres nombres las dos representaciones son byte a byte iguales. Está afirmado, no
+  supuesto;
+- la física nueva es **inalcanzable**: ningún módulo de `clinical_core/` importa `cerebral_substrate` ni lee los tres
+  nombres fuera de su declaración (AST sobre el paquete);
+- la inercia es una **lectura** y no código muerto: con los campos apagados la carga es `0.0` y la composición
+  devuelve la carga de entrega sin tocarla; declarando un mapeo candidato ambas respuestas cambian.
+
 ## 2. El orden que el riesgo sugiere, no una decisión tomada
 
 1. **W6 primero.** Es la pieza más pequeña (una entrada, apagada por omisión), ejercita el núcleo con una familia
