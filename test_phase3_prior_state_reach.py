@@ -322,3 +322,47 @@ def test_e5_la_entrega_relativa_al_arribo_borra_al_paciente_y_solo_el_llenado_lo
     assert same["identical"] is True and same["worst_delivery_difference"] == 0.0
     assert measured["haemoglobin"] == {"gi_bleed_57m": 6.7, "gi_bleed_72f": 6.4}
     assert measured["arrival_saturation"] == {"gi_bleed_57m": 97.0, "gi_bleed_72f": 96.0}
+
+
+def test_e6_las_etapas_separan_a_las_OCHO_familias_y_no_solo_a_la_hemorragia(table):
+    """Transversal de la decisión 8: la etapa se aplica a las ocho, con sólo lo que cada caso puede llevar.
+
+    Las cinco familias que no declaran `preload_fraction` no lo reciben: la etapa **no lo inventa**, y lo dice. Lo que
+    sí separa a las ocho es la coordenada de deuda, que todas tienen.
+
+    Y la limitación, medida: el producto de oferta de las etapas está en la escala de la hemorragia (0,85), así que a
+    las cuatro familias que llegan con producto 2,5 incluso E1 les BAJA la oferta. Eso no es un paciente temprano: es
+    otro paciente. Una escala de oferta por familia es una decisión clínica y no está tomada.
+    """
+    rows = {stage_id: stage.across_families(stage_id, table=table) for stage_id in stage.STAGES}
+    cannot = {family for family, row in rows[stage.COMPENSATING]["families"].items()
+              if row["coordinates_this_case_cannot_carry"]}
+    assert cannot == {"acs", "asthma", "pulmonary_edema", "opioid_35m", "opioid_67f"}
+    for family in cannot:
+        assert "preload_fraction" in rows[stage.COMPENSATING]["families"][family][
+            "coordinates_this_case_cannot_carry"][0], family
+    # La deuda al arribo separa las cuatro etapas en las ocho familias, por igual.
+    for stage_id, expected in ((stage.EARLY_COMPENSATED, 0.0), (stage.COMPENSATING, 120.0),
+                               (stage.RESERVE_SPENT, 300.0)):
+        for family, row in rows[stage_id]["families"].items():
+            assert row["debt_at_arrival"] == expected, (stage_id, family)
+    # Y el lactato al final crece de E2 a E3 en las ocho: la consecuencia acumulada se ve en todas.
+    for family in sorted(table):
+        assert (rows[stage.COMPENSATING]["families"][family]["lactate_at_the_end"]
+                < rows[stage.RESERVE_SPENT]["families"][family]["lactate_at_the_end"]), family
+    # La limitación: cuatro familias llegan con producto 2,5 y las etapas se lo bajan a 1,0 o 0,85.
+    authored = {family: row["supply_product"] for family, row in rows[stage.AS_AUTHORED]["families"].items()}
+    assert {family for family, value in authored.items() if value == 2.5} == {
+        "asthma", "pulmonary_edema", "opioid_35m", "opioid_67f"}
+    for family in ("asthma", "pulmonary_edema", "opioid_35m", "opioid_67f"):
+        assert rows[stage.AS_AUTHORED]["families"][family]["debt_at_the_end"] == 0.0, family
+        assert rows[stage.EARLY_COMPENSATED]["families"][family]["supply_product"] == pytest.approx(1.0), family
+    # Y las cinco que no declaran llenado siguen sin recibirlo: la etapa no sustituye un campo por otro.
+    for family in cannot:
+        run, anchors, profile, skipped = stage.at_stage_anywhere(family, stage.RESERVE_SPENT, table=table)
+        assert anchors.preload_fraction is None, family
+        assert len(skipped) == 1, family
+    with pytest.raises(stage.NotPartOfThisCandidate):
+        stage.at_stage_anywhere("sepsis", stage.COMPENSATING, table=table)
+    with pytest.raises(stage.NotPartOfThisCandidate):
+        stage.at_stage_anywhere("asthma", "E9_TERMINAL", table=table)

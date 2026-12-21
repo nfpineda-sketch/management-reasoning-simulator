@@ -1,7 +1,7 @@
 # Enmienda 5 · decisiones 6 y 8 — la reserva de extracción, la demanda metabólica y el estado previo al encuentro
 
 **Estado: candidatos de desarrollo medidos. Ninguna magnitud elegida, ningún modelo adoptado, ninguna etapa aprobada,
-ningún corte del núcleo movido.** 38 pruebas de Fase 3, 38 en verde con la vista previa de certificación.
+ningún corte del núcleo movido.** 41 pruebas de Fase 3, 41 en verde con la vista previa de certificación.
 No se editó `clinical_core/`, ni el lector, ni `runtime_shadow*.py`, ni ningún registro sellado.
 `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
 
@@ -17,8 +17,8 @@ Módulos nuevos, todos **fuera** de `clinical_core/`:
 | `test_core_extraction_reserve.py` | los candidatos de reserva (R0–R3) y de demanda (M0–M2), con sus regiones |
 | `test_core_disease_stage.py` | las cuatro etapas de enfermedad, con la regla de no doble contabilidad atada |
 | `test_core_cerebral_family_sweep.py` | los mecanismos cerebrales de FD-A5-04, llevados a las ocho familias |
-| `test_phase3_prior_state_reach.py` | 19 pruebas: la auditoría y las etapas |
-| `test_phase3_extraction_reserve.py` | 19 pruebas: reserva, demanda, barrido cerebral y W4 en el segundo caso |
+| `test_phase3_prior_state_reach.py` | 20 pruebas: la auditoría y las etapas |
+| `test_phase3_extraction_reserve.py` | 21 pruebas: reserva, demanda, barrido cerebral y W4 en el segundo caso |
 
 ---
 
@@ -42,7 +42,7 @@ pruebas sin la marca que sí corren). `test_phase3_cerebral_oxygen.py` solo da *
 puesta, que es exactamente lo contrario de lo que la vista previa existe para hacer.
 
 Los dos archivos nuevos ponen el salto en una **fixture autouse**, que se decide tarde: saltan sin la vista previa y
-**se ejecutan** con ella (38 passed / 38 skipped según se ponga o no). Repararlo en los otros 22 es trabajo de otra
+**se ejecutan** con ella (41 passed / 41 skipped según se ponga o no). Repararlo en los otros 22 es trabajo de otra
 línea y no se tocó; aquí sólo queda medido y declarado, con una prueba (`test_a2`) que deja constancia de que en este
 archivo la medición es real.
 
@@ -317,7 +317,34 @@ mismo déficit dos veces, y por eso el campo de la etapa es el producto.
 hemoglobina y su saturación no alcanzan esa coordenada. Es la misma normalización que FD-A5-04 encontró, medida ahora
 sobre el **segundo** caso, que su §13 declaró no recorrido.
 
-### 4.3 El núcleo impide que una etapa de desarrollo se disfrace de dato del caso
+### 4.3 Las etapas en las OCHO familias, y la limitación de su escala
+
+`across_families(...)` aplica a cada familia **sólo** lo que su caso puede llevar: el producto de oferta y la deuda de
+llegada siempre, el lactato aclarable como fracción del escrito, y el llenado **únicamente** donde el caso lo declara.
+Las cinco familias que no declaran `preload_fraction` (`acs`, `asthma`, `pulmonary_edema` y los dos opioides) **no lo
+reciben**: la etapa no lo inventa y lo dice.
+
+Lactato al final de las dos horas, por familia y etapa:
+
+| familia | E0 | E2 | E3 |
+|---|---|---|---|
+| `gi_bleed_57m` | 4,11 | 8,81 | **16,14** |
+| `gi_bleed_72f` | 3,55 | 8,19 | **15,62** |
+| `pulmonary_embolism` | 3,08 | 5,53 | 8,43 |
+| `acs` | 2,42 | 4,44 | 7,50 |
+| `pulmonary_edema` | 1,66 | 4,18 | 7,27 |
+| `asthma` | 1,59 | 4,04 | 7,15 |
+| `opioid_35m` | 1,97 | 3,43 | 5,37 |
+| `opioid_67f` | 1,73 | 3,13 | 5,09 |
+
+**Limitación medida, que hay que leer con la tabla:** el producto de oferta de las cuatro etapas está en la escala de la
+hemorragia, cuyo producto escrito es 0,85. Cuatro familias —asma, edema y los dos opioides— llegan con producto **2,5**
+y deuda final **0**, así que incluso E1, la etapa «temprana», les baja la oferta a 1,0 y les produce un déficit que su
+caso escrito no tiene. **Eso no es un paciente temprano: es otro paciente.** La tabla sirve para ver que las etapas
+separan a las ocho en la coordenada de deuda, no para decir que E1 es «temprano» en todas. Una escala de oferta **por
+familia** es una decisión clínica y no está tomada.
+
+### 4.4 El núcleo impide que una etapa de desarrollo se disfrace de dato del caso
 
 `state.DECLARED_SOURCES` admite tres fuentes y ninguna dice «etapa». Una etapa declara sus campos como
 `synthetic_probe`, que es la etiqueta honesta; el intento de usar `disease_stage_witness` lo rechaza el propio núcleo.
@@ -348,6 +375,28 @@ variante se comportaba bien.
 **Consecuencia para la decisión 3 del mandato (cuál variante difusiva):** la variante de extremo capilar **no se puede
 evaluar** hasta que el índice de entrega tenga un solo significado. Eso es la decisión 6 y la decisión 8 a la vez, no
 una decisión sobre la variante.
+
+### 5.1b Y en su propio perfil, la rampa difusiva pide una extracción que la RESERVA del núcleo prohíbe
+
+La convergencia entre la decisión 3 (qué variante difusiva) y la decisión 6 (la reserva). El techo que el propio
+núcleo declara es `extracción normal × reserva`; con la reserva neutra de **1,0** —la del perfil GI-común, que es donde
+FD-A5-04 midió la variante— la extracción máxima **es** la normal, 25,0 puntos. Sobre la trayectoria real (rescate
+tardío al minuto 120):
+
+| minuto | extracción implícita (pt) | techo declarado (pt) | por encima |
+|---|---|---|---|
+| 0 | **29,41** | 25,0 | **+4,41** |
+| 60 | 35,75 (57m) | 25,0 | +10,75 |
+| 120 | **44,52** (57m) / **38,11** (72f) | 25,0 | **+19,52 / +13,11** |
+| 180 (tras el rescate) | 17,94 (57m) | 25,0 | — |
+
+Pasa el techo **ya en el minuto 0**, y vuelve por debajo tras el rescate: la lectura no está rota, está midiendo otra
+cosa. Concretamente, está representando la **capacidad compensatoria** que la capa L4 ya representa y que la reserva
+neutra de 1 declara inexistente.
+
+**Componer la rampa difusiva de extremo capilar y la reserva de extracción sin decidir cuál manda contaría la
+compensación dos veces.** Es la misma clase de error que la §2: dos coordenadas para un solo mecanismo. Y los dos casos
+GI tampoco dan lo mismo aquí (44,52 contra 38,11), porque sobre este perfil conservan sus llenados escritos.
 
 ### 5.2 La variante arterial tiene el defecto contrario, y los dos casos GI no se parecen
 
@@ -430,35 +479,39 @@ Agrupado, porque son decisiones y no parámetros:
 2. ¿Dónde está la saturación venosa mínima compatible con un paciente despierto (20 / 30 / 40 puntos)? De ella depende
    si los arribos de cuatro familias son representables.
 3. Mientras eso no se resuelva, la **variante difusiva de extremo capilar no es evaluable**.
+4. Y, aparte del re-anclaje: la rampa difusiva de extremo capilar y la reserva de extracción representan **la misma
+   compensación** (§5.1b). ¿Cuál de las dos manda, o se compone cómo? Sin esa decisión, declarar las dos es contar la
+   compensación dos veces.
 
 **Bloque B — la reserva de extracción.**
-4. ¿Los dos cocientes de extracción (normal 0,25 y crítico 0,60) son los que el simulador adopta, y con qué anchura?
-5. ¿Entra R1 (pérdida distributiva), sabiendo que **ninguna familia declara carga vasodilatadora** y que habría que
+5. ¿Los dos cocientes de extracción (normal 0,25 y crítico 0,60) son los que el simulador adopta, y con qué anchura?
+6. ¿Entra R1 (pérdida distributiva), sabiendo que **ninguna familia declara carga vasodilatadora** y que habría que
    declararla en alguna para que el mecanismo tenga entrada?
-6. ¿Entra R3 (agotamiento), sabiendo que su forma es una **decisión de modelado** y que en la hemorragia no adelanta la
+7. ¿Entra R3 (agotamiento), sabiendo que su forma es una **decisión de modelado** y que en la hemorragia no adelanta la
    frontera, sólo profundiza la deuda (+18 a +37 índice-minutos en dos horas)?
-7. ¿Cómo se componen varias limitaciones de la misma capacidad (`WORST_OF_ALL` / `PRODUCT_OF_LOSSES`)?
+8. ¿Cómo se componen varias limitaciones de la misma capacidad (`WORST_OF_ALL` / `PRODUCT_OF_LOSSES`)?
 
 **Bloque C — la demanda metabólica.**
-8. ¿Entra M1 (trabajo respiratorio), sabiendo que la frecuencia **derivada** vuelve a la intrínseca en asma y edema, y
+9. ¿Entra M1 (trabajo respiratorio), sabiendo que la frecuencia **derivada** vuelve a la intrínseca en asma y edema, y
    que los dos casos GI no declaran frecuencia intrínseca?
-9. ¿Entra M2 (trabajo simpático), sabiendo que en GI el impulso simpático **no** responde al déficit de oxígeno sino a
+10. ¿Entra M2 (trabajo simpático), sabiendo que en GI el impulso simpático **no** responde al déficit de oxígeno sino a
    la presión, de modo que el lazo no es el mismo que en las otras seis familias?
-10. ¿Se le da temperatura al núcleo, o la fiebre sigue sin representarse?
+11. ¿Se le da temperatura al núcleo, o la fiebre sigue sin representarse?
 
 **Bloque D — el estado previo al encuentro.**
-11. ¿`reference_preload_fraction` debe llegar a algún mecanismo, o se queda como campo diagnóstico declarado?
-12. ¿Las cuatro etapas son las etapas, y con qué deuda de llegada cada una? Hoy son testigos (0 / 20 / 120 / 300
-    índice-minutos) y ninguna está elegida.
-13. ¿Qué se hace con el hecho de que los dos pacientes de hemorragia sólo se distingan por `preload_fraction` en la
+12. ¿`reference_preload_fraction` debe llegar a algún mecanismo, o se queda como campo diagnóstico declarado?
+13. ¿Las cuatro etapas son las etapas, y con qué deuda de llegada cada una? Hoy son testigos (0 / 20 / 120 / 300
+    índice-minutos) y ninguna está elegida. ¿Y la escala de oferta es por familia o común (§4.3)?
+14. ¿Qué se hace con el hecho de que los dos pacientes de hemorragia sólo se distingan por `preload_fraction` en la
     coordenada de entrega? Es la misma decisión 1 de FD-A5-04 (arribo contra basal), medida en el segundo caso.
 
 ---
 
 ## 9. Lo que NO se midió
 
-- **Las otras cinco familias en las etapas de enfermedad**: las etapas se aplicaron sólo a los dos casos GI, porque son
-  los únicos que declaran `preload_fraction`. El audit y el barrido cerebral sí cubren las ocho.
+- **Una escala de oferta por familia** (§4.3): las etapas corren en las ocho familias, pero su producto de oferta está
+  en la escala de la hemorragia, y en las cuatro familias que llegan con producto 2,5 incluso E1 les baja la oferta.
+  Medido y declarado, no resuelto.
 - **El lazo cerrado del agotamiento**: la reintegración de D es abierta (§3.7).
 - **R2 sobre trayectorias de desaturación reales**: la monotonía de la reserva difusiva se midió sobre la sonda de
   saturación del modelo, no recorriendo una familia que desature progresivamente.

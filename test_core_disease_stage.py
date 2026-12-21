@@ -316,6 +316,76 @@ def spending_the_reserve_alone(case_id: str, *, stage_id: str = COMPENSATING, sp
                      "twice")}
 
 
+def at_stage_anywhere(family: str, stage_id: str, *, table: dict | None = None):
+    """La etapa aplicada a CUALQUIERA de las ocho familias, con sólo las coordenadas que ese caso puede llevar.
+
+    POR QUÉ ES DISTINTA DE `at_stage`. Las etapas se diseñaron sobre la hemorragia, que es la única familia que
+    declara `preload_fraction`. Aplicarlas tal cual a la embolia o al opioide sería declararles un déficit de volumen
+    que su caso no tiene. Aquí se aplica sólo lo que cada caso puede llevar: el producto de oferta y la deuda de
+    llegada siempre —los dos campos existen en todas—, el lactato aclarable como fracción del lactato escrito, y el
+    llenado **únicamente** donde el caso ya lo declara. Lo que no se puede declarar, no se declara: no se sustituye
+    por otro campo.
+    """
+    import test_core_prior_state_reach as reach
+    table = reach.families() if table is None else table
+    if family not in table:
+        raise NotPartOfThisCandidate(f"{family!r} is not one of the committed families: {sorted(table)}")
+    run, anchors, profile = table[family]
+    if stage_id == AS_AUTHORED:
+        return run, anchors, profile, ()
+    if stage_id not in STAGE_WITNESSES:
+        raise NotPartOfThisCandidate(f"{stage_id!r} is not one of the stage witnesses: {list(STAGES)}")
+    stage = STAGE_WITNESSES[stage_id]
+    check(stage_id)
+    split = split_supply(stage)
+    moved = {"arrival_delivery_ratio": split["arrival_delivery_ratio"],
+             "arrival_oxygen_debt": float(stage.arrival_oxygen_debt),
+             "arrival_lactate_excess": round(float(anchors.lactate) * float(stage.clearable_lactate_share), 6)}
+    skipped = ()
+    if anchors.preload_fraction is None:
+        skipped = ("preload_fraction: the case leaves it unset and the stage does not invent it",)
+    else:
+        moved["preload_fraction"] = float(stage.preload_fraction)
+    declared = {**dict(anchors.declared), **{name: STAGE_DECLARATION_SOURCE for name in moved}}
+    return (run, dataclasses.replace(anchors, **moved, declared=declared),
+            dataclasses.replace(profile, oxygen_extraction_reserve=split["effective_reserve"]), skipped)
+
+
+def across_families(stage_id: str, *, table: dict | None = None) -> dict:
+    """La etapa en las OCHO familias, para no generalizar la hemorragia al simulador entero.
+
+    Lo que se reporta por familia es la deuda al arribo y al final, el lactato y la PAM del final, y qué coordenadas
+    de la etapa **no** se pudieron declarar en ese caso.
+
+    UNA LIMITACIÓN QUE HAY QUE LEER CON LA TABLA. El producto de oferta de las cuatro etapas está en la escala de la
+    hemorragia, cuyo producto escrito es 0,85. Cuatro familias —asma, edema y los dos opioides— llegan con producto
+    **2,5**, así que incluso E1, la etapa «temprana», les BAJA la oferta y les produce un déficit que su caso escrito
+    no tiene. Eso no es un paciente temprano: es otro paciente. La tabla sirve para ver que las etapas separan a las
+    ocho familias en la coordenada de deuda, no para decir que E1 es «temprano» en todas. Una escala de oferta por
+    familia es una decisión clínica y no está tomada.
+    """
+    from clinical_core import derived as dv
+    import test_core_prior_state_reach as reach
+    table = reach.families() if table is None else table
+    out = {}
+    for family in sorted(table):
+        run, anchors, profile, skipped = at_stage_anywhere(family, stage_id, table=table)
+        states = run(anchors, profile)
+        rows = [dv.derive(state, anchors, profile) for state in states]
+        out[family] = {"arrival_delivery_ratio": round(float(anchors.arrival_delivery_ratio), 10),
+                       "extraction_reserve": round(float(profile.oxygen_extraction_reserve), 6),
+                       "supply_product": round(float(anchors.arrival_delivery_ratio)
+                                               * float(profile.oxygen_extraction_reserve), 10),
+                       "debt_at_arrival": round(float(states[0].D), 6),
+                       "debt_at_the_end": round(float(states[-1].D), 6),
+                       "lactate_at_the_end": round(float(rows[-1].lactate), 4),
+                       "map_at_the_end": round(float(rows[-1].map), 4),
+                       "consciousness_at_the_end": int(rows[-1].consciousness_level),
+                       "coordinates_this_case_cannot_carry": list(skipped)}
+    return {"stage_id": stage_id, "families": out, "chosen": CHOSEN_STAGE,
+            "clinically_approved": CLINICALLY_APPROVED}
+
+
 def preload_is_the_only_differentiator(*, minutes: int = 120) -> dict:
     """UN HALLAZGO QUE LA ETAPA DESTAPA, y que hay que decir: la entrega relativa BORRA al paciente.
 

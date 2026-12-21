@@ -111,6 +111,45 @@ def where_the_end_capillary_variant_saturates(*, minute: int = SWEEP_MINUTE, tab
             "chosen_variant": CHOSEN_VARIANT}
 
 
+#: Los minutos de la trayectoria real sobre los que se lee el techo de extracción. No son umbrales: son puntos.
+CEILING_PROBE_MINUTES = (0, 60, 120, 180)
+
+
+def extraction_above_the_declared_ceiling(case_id: str = "gi_bleed_57m", *,
+                                          minutes: tuple = CEILING_PROBE_MINUTES) -> dict:
+    """LA CONVERGENCIA CON LA DECISIÓN 6: la rampa difusiva pide una extracción que la RESERVA del núcleo prohíbe.
+
+    El techo que el propio núcleo declara es `extracción normal x reserva`: con reserva 1,0 —la omisión neutra— la
+    extracción máxima **es** la normal, así que cualquier lectura por encima de 25,0 puntos está representando una
+    capacidad compensatoria que el núcleo dice que no existe. Y eso es exactamente lo que la capa L4 representa.
+
+    Medido sobre la trayectoria real del perfil GI-común (reserva 1,0), que es donde FD-A5-04 midió la variante: la
+    extracción implícita pasa el techo **ya en el minuto 0** (29,41 contra 25,0) y llega a 44,52 al minuto 120. No es
+    un caso límite: la rampa difusiva de extremo capilar y la reserva de extracción están representando **lo mismo**,
+    y componerlas sin decidir cuál manda sería contar la compensación dos veces.
+    """
+    import test_core_bidirectional_consciousness as bidirectional
+    import test_core_cerebral_oxygen as cerebral
+    states, anchors, profile = bidirectional.late_rescue_states(case_id)
+    reserve = float(profile.oxygen_extraction_reserve)
+    rows = {}
+    for minute in minutes:
+        index = min(int(minute), len(states) - 1)
+        reading = cerebral.end_capillary_saturation(states[index], anchors, profile)
+        normal = float(reading["baseline_extraction_points"])
+        ceiling = normal * reserve
+        points = float(reading["extraction_points"])
+        rows[index] = {"extraction_points": round(points, 4), "normal_extraction_points": normal,
+                       "declared_ceiling_points": round(ceiling, 4),
+                       "above_the_ceiling_by": round(max(0.0, points - ceiling), 4),
+                       "above_the_ceiling": points > ceiling}
+    return {"case_id": case_id, "profile_reserve": reserve, "minutes": rows,
+            "above_from_the_first_minute": rows[min(rows)]["above_the_ceiling"],
+            "says": ("with the neutral reserve of 1 the maximum extraction IS the normal one, so a diffusive ramp "
+                     "that reads more than that is modelling the compensation the reserve layer (L4) already "
+                     "models. Composing the two without deciding which one rules counts compensation twice")}
+
+
 def the_two_gi_cases(*, minute: int = SWEEP_MINUTE) -> dict:
     """Los dos casos de hemorragia, uno al lado del otro, que es lo que la §13 de FD-A5-04 dejó sin recorrer."""
     import test_core_prior_state_reach as audit

@@ -418,3 +418,31 @@ def test_e3_la_demanda_variable_es_la_pieza_que_W4_pedia_del_lado_del_tejido():
         # Y el aumento es del orden del factor de demanda, no un salto: la demanda no sustituye a la distribución.
         assert 1.0 < variable / fixed < 1.35, (case, variable / fixed)
     # Las cifras exactas: +29,4 % en el varón de 57 y +19,7 % en la mujer de 72. Los dos casos NO dan lo mismo.
+
+
+@pytest.mark.parametrize("case_id", stage.GI_CASES)
+def test_d4_la_rampa_difusiva_pide_una_extraccion_que_la_RESERVA_del_nucleo_prohibe(case_id):
+    """La convergencia entre la decisión 3 (qué variante difusiva) y la decisión 6 (la reserva), medida.
+
+    El techo que el propio núcleo declara es `extracción normal × reserva`. Con la reserva neutra de 1,0 —la del
+    perfil GI-común, que es donde FD-A5-04 midió la variante— la extracción máxima **es** la normal, 25,0 puntos. La
+    lectura de extremo capilar pide **29,41 puntos ya en el minuto 0** y **44,52 al minuto 120**: está representando
+    una capacidad compensatoria que la capa L4 dice que no existe, y que la capa L4 ya representa.
+
+    Componer las dos sin decidir cuál manda **contaría la compensación dos veces**. Es la misma clase de error que la
+    §2 de la auditoría: dos coordenadas para un solo mecanismo.
+    """
+    measured = sweep.extraction_above_the_declared_ceiling(case_id)
+    assert measured["profile_reserve"] == 1.0
+    assert measured["above_from_the_first_minute"] is True
+    rows = measured["minutes"]
+    assert rows[0]["normal_extraction_points"] == 25.0 and rows[0]["declared_ceiling_points"] == 25.0
+    assert rows[0]["extraction_points"] == pytest.approx(29.4118, abs=1e-3)
+    # Y los dos casos NO dan lo mismo aquí: sobre el perfil GI-común conservan sus llenados escritos (0,35 y 0,45),
+    # que es lo único que los separa en la coordenada de entrega (§E5).
+    al_minuto_120 = {"gi_bleed_57m": 44.5184, "gi_bleed_72f": 38.1068}[case_id]
+    assert rows[120]["extraction_points"] == pytest.approx(al_minuto_120, abs=1e-3)
+    assert rows[120]["above_the_ceiling_by"] == pytest.approx(al_minuto_120 - 25.0, abs=1e-3)
+    # Y tras el rescate la extracción vuelve por debajo del techo: la lectura no está rota, está midiendo otra cosa.
+    assert rows[180]["above_the_ceiling"] is False
+    assert rows[180]["extraction_points"] < 25.0
