@@ -272,6 +272,107 @@ def the_term_is_off_when_both_inputs_are_zero(name: str, *, reference: str = COR
                      "still adds on a deficit")}
 
 
+#: Los nombres con los que la maldistribución regional existiría si estuviera en el núcleo. Si ninguno aparece en sus
+#: fuentes, el término no está ahí: es la comprobación más directa que hay y no depende de ningún documento.
+#:
+#: `peripheral_perfusion` queda DELIBERADAMENTE fuera de esta lista, y conviene decir por qué: el nombre **sí** está
+#: en ocho fuentes del núcleo, y medirlo sin mirar daría un falso positivo. Está como el **observable de llegada que el
+#: caso escribe** («impaired»), mapeado a `arrival_delivery_ratio`: una entrada del escenario, no una cantidad que el
+#: núcleo derive minuto a minuto. Lo que se comprueba de él es eso, y por el otro lado: que la fila derivada no tiene
+#: ningún campo de perfusión periférica.
+#: `maldistribution` tampoco está: el núcleo la NOMBRA, en dos sitios, y lo que dice de ella es que es deuda. Eso se
+#: mide aparte, porque «declarada como deuda» y «no implementada» son dos hechos distintos y los dos importan.
+REGIONAL_DERIVED_NAMES = ("nutritive_fraction", "nutritive", "regional_delivery", "shunt_fraction",
+                          "distribution_cost")
+#: Los campos que la fila derivada del núcleo publica hoy. Ninguno es regional: las cuatro cantidades de W4 son dos.
+PERIPHERAL_FIELD_NAMES = ("peripheral_perfusion", "regional_delivery", "nutritive_fraction")
+
+
+def _maldistribution_debt() -> dict:
+    """Lo que el núcleo DICE de la maldistribución, leído de su propia compuerta de cierre y no de un informe.
+
+    No está implementada, y además está **clasificada**: la decisión docente 6 del cierre de la Fase 2 la deja como
+    `FUTURE_RESEARCH_DEBT`, fuera del alcance de ese cierre, junto con el relleno capilar distributivo, la
+    heterogeneidad de extracción, el lactato distributivo y la fuga de plasma. Promover W4 no es sólo añadir un
+    término: es reabrir esa clasificación, que es una decisión docente y no un paso técnico.
+    """
+    from clinical_core import closure_guard as cg
+    key = "6_maldistribution"
+    return {"decision": key, "classification": cg.DECISION_FILE_MARKS[key],
+            "is_future_research_debt": cg.DECISION_FILE_MARKS[key] == "FUTURE_RESEARCH_DEBT",
+            "what_it_covers": cg.DECISIONS[key],
+            "says": ("the core names regional maldistribution only as scope it decided to leave out: promoting W4 "
+                     "reopens a faculty classification, not just a parameter")}
+
+
+def the_state_of_w4_in_the_code() -> dict:
+    """EL ESTADO REAL DE W4, LEÍDO DEL CÓDIGO y no de los informes: qué hay, qué está sólo declarado y qué falta.
+
+    Las seis comprobaciones son de fuente o de valor, nunca de prosa:
+
+    1. la fracción nutritiva NO está en `clinical_core/`: ninguno de sus nombres aparece en sus fuentes, y la fila
+       derivada no publica ningún campo de perfusión periférica ni de entrega regional;
+    2. la deuda D sigue integrando la entrega GLOBAL: la línea que la integra lee `delivery_rel`, sin factor;
+    3. el relleno capilar sigue leyendo el déficit de GASTO (`1 - output_rel`), que es su valor ADOPTADO;
+    4. ningún módulo de aplicación importa los candidatos: existen sólo como código de pruebas;
+    5. los tres candidatos se declaran no promovidos, no elegidos y sin editar el núcleo;
+    6. la única entrada «distributiva» que el núcleo tiene (la carga vasodilatadora de P2W-1) escribe el TONO, no la
+       distribución, y su lector está UNSET en todos los perfiles comprometidos.
+    """
+    from dataclasses import fields
+    from pathlib import Path
+
+    from clinical_core.derived import Derived
+    root = Path(__file__).resolve().parent
+    core_text = {path.name: path.read_text(encoding="utf-8") for path in sorted((root / "clinical_core").glob("*.py"))}
+    hits = {name: sorted(f for f, text in core_text.items() if name in text) for name in REGIONAL_DERIVED_NAMES}
+    derived_fields = tuple(f.name for f in fields(Derived))
+    integration = (root / "clinical_core" / "integration.py").read_text(encoding="utf-8")
+    derived_text = (root / "clinical_core" / "derived.py").read_text(encoding="utf-8")
+    candidates = (f"{w4.__name__}", f"{y1.__name__}", f"{__name__}")
+    importers = sorted(path.name for path in root.glob("*.py")
+                       if not path.name.startswith("test_") and path.name != "conftest.py"
+                       and any(name in path.read_text(encoding="utf-8") for name in candidates))
+    unexercised = the_shunt_input_is_unexercised()
+    return {
+        "implemented_in_the_core": {name: files for name, files in hits.items() if files},
+        "the_nutritive_fraction_is_not_in_the_core": all(not files for files in hits.values()),
+        "derived_fields": derived_fields,
+        "the_derived_row_has_no_peripheral_or_regional_field":
+            not any(name in derived_fields for name in PERIPHERAL_FIELD_NAMES),
+        "peripheral_perfusion_in_the_core_is_an_authored_arrival_observable": {
+            "files": sorted(f for f, text in core_text.items() if "peripheral_perfusion" in text),
+            "what_it_is": ("the observable the case authors ('impaired'), mapped to arrival_delivery_ratio: a "
+                           "scenario input, never a quantity the core derives minute by minute"),
+            "it_is_not_a_derived_field": "peripheral_perfusion" not in derived_fields},
+        "the_debt_still_integrates_global_delivery":
+            "delivery = effective_delivery(before.delivery_rel, anchors)" in integration,
+        "the_capillary_refill_still_reads_the_output_deficit":
+            "crt = max(0.0, anchors.crt_s + profile.crt_per_output_deficit_s * (1.0 - output_rel))" in derived_text,
+        "application_modules_importing_the_candidates": importers,
+        "the_candidates_are_test_code_only": importers == [],
+        "candidate_declarations": {
+            w4.CANDIDATE_ID: {"edits_the_core": w4.EDITS_THE_CORE, "chosen": w4.CHOSEN,
+                              "clinically_approved": w4.CLINICALLY_APPROVED},
+            y1.CANDIDATE_ID: {"edits_the_core": y1.EDITS_THE_CORE, "chosen": y1.CHOSEN,
+                              "clinically_approved": y1.CLINICALLY_APPROVED},
+            CANDIDATE_ID: {"edits_the_core": EDITS_THE_CORE, "chosen": CHOSEN,
+                           "clinically_approved": CLINICALLY_APPROVED}},
+        "the_only_distributive_input_writes_the_tone": {
+            "auxiliary_state_field": "vasodilatory_burden",
+            "what_it_writes": "the common tone target T (P2W-1), not the distribution of the flow",
+            "every_committed_reader_is_unset": unexercised["every_committed_reader_is_unset"],
+            "every_reference_course_has_zero_burden": unexercised["every_course_has_zero_burden"]},
+        "the_core_declares_maldistribution_as_debt": _maldistribution_debt(),
+        "what_is_only_declared": ("la maldistribución regional, el cortocircuito y la perfusión periférica como "
+                                  "cantidad propia: existen como candidato medido fuera del núcleo y como texto en "
+                                  "los informes, no como fisiología del núcleo"),
+        "what_is_missing": ("que algo del núcleo lea la entrega REGIONAL (hoy D lee la global), una familia "
+                            "distributiva que ejercite la segunda entrada, y la referencia euvolémica que decide el "
+                            "alcance del término"),
+    }
+
+
 def what_promoting_it_would_require() -> dict:
     """Qué haría falta para que esto dejara de ser una medición, dicho sin adornos — y qué es NUEVO frente a W4."""
     inherited = w4.what_promoting_it_would_require()

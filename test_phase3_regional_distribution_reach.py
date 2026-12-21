@@ -216,3 +216,63 @@ def test_d4_promover_esto_anade_dos_exigencias_nuevas_a_las_de_w4():
     assert "NUEVO" in said["an_euvolemic_reference_the_cases_do_not_carry"]
     assert "NUEVO" in said["a_family_whose_tone_rises_on_an_empty_bed"]
     assert said["a_core_amendment"] == w4.what_promoting_it_would_require()["a_core_amendment"]
+
+
+# -- E. el estado real de W4, leído del código -----------------------------------------------------------------------
+def test_e1_la_fraccion_nutritiva_no_esta_en_el_nucleo_y_la_fila_derivada_tampoco_la_tiene():
+    """Medido sobre las fuentes del núcleo y sobre los campos de su fila derivada, no sobre los informes."""
+    said = reach.the_state_of_w4_in_the_code()
+    assert said["implemented_in_the_core"] == {}
+    assert said["the_nutritive_fraction_is_not_in_the_core"] is True
+    assert said["the_derived_row_has_no_peripheral_or_regional_field"] is True
+    assert "delivery_rel" in said["derived_fields"] and "output_rel" in said["derived_fields"]
+
+
+def test_e2_el_nombre_perfusion_periferica_SI_esta_y_es_otra_cosa():
+    """Honestidad de la medición anterior: `peripheral_perfusion` aparece en ocho fuentes del núcleo, y medirlo sin
+    mirar daría un falso positivo. Es el observable que el caso escribe, mapeado a `arrival_delivery_ratio`: una
+    entrada del escenario, nunca una cantidad que el núcleo derive."""
+    said = reach.the_state_of_w4_in_the_code()["peripheral_perfusion_in_the_core_is_an_authored_arrival_observable"]
+    assert len(said["files"]) == 8, said["files"]
+    assert "gi_reference.py" in said["files"] and "acs_reference.py" in said["files"]
+    assert said["it_is_not_a_derived_field"] is True
+
+
+def test_e3_lo_que_esta_SOLO_declarado_es_la_deuda_y_la_clasifico_una_decision_docente():
+    """La diferencia que este paso tiene que dejar clara: la maldistribución no está implementada **y** está
+    clasificada. La decisión 6 del cierre de la Fase 2 la deja en `FUTURE_RESEARCH_DEBT`, fuera de ese alcance, así
+    que promover W4 reabre una clasificación docente y no sólo añade un parámetro."""
+    said = reach.the_state_of_w4_in_the_code()["the_core_declares_maldistribution_as_debt"]
+    assert said["classification"] == "FUTURE_RESEARCH_DEBT"
+    assert said["is_future_research_debt"] is True
+    assert "maldistribution" in said["what_it_covers"]
+    assert "FUTURE_RESEARCH_DEBT" in said["what_it_covers"]
+
+
+def test_e4_lo_que_el_nucleo_SI_tiene_sigue_leyendo_lo_global():
+    """Las dos lecturas que W4 nombró y que no cambiaron: D integra la entrega global y el relleno capilar lee el
+    déficit de GASTO. Comprobado sobre las líneas de la fuente, que es lo que tocaría una promoción."""
+    said = reach.the_state_of_w4_in_the_code()
+    assert said["the_debt_still_integrates_global_delivery"] is True
+    assert said["the_capillary_refill_still_reads_the_output_deficit"] is True
+
+
+def test_e5_los_tres_candidatos_son_codigo_de_pruebas_y_ninguno_esta_elegido():
+    """Control negativo de alcance: ningún módulo de aplicación del repositorio importa ninguno de los tres."""
+    said = reach.the_state_of_w4_in_the_code()
+    assert said["application_modules_importing_the_candidates"] == []
+    assert said["the_candidates_are_test_code_only"] is True
+    for candidate, declared in said["candidate_declarations"].items():
+        assert declared == {"edits_the_core": False, "chosen": None, "clinically_approved": False}, candidate
+    assert len(said["candidate_declarations"]) == 3
+
+
+def test_e6_la_unica_entrada_distributiva_del_nucleo_escribe_el_TONO_no_la_distribucion():
+    """Y por eso W4 no es redundante con P2W-1: la carga vasodilatadora multiplica el objetivo de tono, que es `T`, y
+    `T` entra en la presión. Ninguna de las dos cosas reparte el flujo entre lechos."""
+    said = reach.the_state_of_w4_in_the_code()["the_only_distributive_input_writes_the_tone"]
+    assert said["auxiliary_state_field"] == "vasodilatory_burden"
+    assert "not the distribution of the flow" in said["what_it_writes"]
+    assert said["every_committed_reader_is_unset"] is True
+    assert said["every_reference_course_has_zero_burden"] is True
+
