@@ -84,7 +84,7 @@ la excepción acotada de GI, y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
 | Puente currículo ↔ registro, con sus huecos (`curricular_sources.py`) | **Hecho** (FD-CT-14) |
 | Comportamiento por comportamiento y los cuatro estados (`curricular_behaviors.py`) | **Hecho** (FD-CT-18) |
 | Flujo de seis etapas para un documento oficial (`curricular_program.py`) | **Hecho** (FD-CT-19) |
-| **Marco de referencia: Medicina de Urgencia** (`curricular_registry.py`) | **Hecho** (FD-CT-21): 11 competencias, 33 comportamientos, 25 vinculados, 8 huecos, niveles 1–3 |
+| **Marco de referencia: Medicina de Urgencia** (`curricular_registry.py`) | **Hecho** (FD-CT-21): 11 competencias, 33 comportamientos, niveles 1–3. Consolidado el 2026-12-21: **29 vinculados y 4 huecos**, cada hueco con su motivo declarado |
 | **Prueba de adaptabilidad: Medicina Interna / Hospital Medicine** | **Hecha como prueba** (FD-CT-21): declarada **provisional**, su documento oficial **no se ha obtenido ni verificado**, y por eso **no puede leer la evidencia de ningún encuentro real** |
 | Propuesta de caso determinista, sin IA (`propose`) | **Hecho** (FD-CT-22): especificación, no caso |
 | **Paquete de revisión del marco de Urgencia**, con las dos aprobaciones separadas | **Hecho** (FD-EM-01 a 03): `docs/PHASE3_EM_FRAMEWORK_REVIEW_PACKAGE.md` |
@@ -113,7 +113,7 @@ y generar propuestas de casos. Lo que queda, en orden:
 
 | Dependencia | De qué depende | Consecuencia |
 |---|---|---|
-| **Mecanismos clínicos que faltan** para observar un comportamiento | de la línea clínica: la fisiología que el núcleo común modele | los 8 huecos de Urgencia son la **entrada** del análisis de mecanismos; no bloquean nada de lo demás |
+| **Mecanismos clínicos que faltan** para observar un comportamiento | de la línea clínica: la fisiología que el núcleo común modele | los **4** huecos que quedan en Urgencia son la **entrada** del análisis de mecanismos, y ninguno de los cuatro espera fisiología: dos esperan una decisión sobre la reflexión posterior y dos, que el encuadre entregado llegue al registro; no bloquean nada de lo demás |
 | **Propuestas de casos** en una familia | de la familia que la línea clínica ya modela (`clinical_cases.FAMILIES`) | hoy hay doce contextos clínicos; cada familia que 3B complete amplía el catálogo de contextos |
 | **Lectura curricular de un encuentro** | del registro determinista, que ya existe | **ninguna**: la línea curricular no espera a 3B para leer encuentros |
 | **E5 y E6 de la línea clínica** | de la revisión docente humana de E4 | la línea curricular **no** espera a E4 |
@@ -129,7 +129,7 @@ y generar propuestas de casos. Lo que queda, en orden:
 1. **Aprobar el marco de Medicina de Urgencia** como marco de lectura, sabiendo que su lectura no puntúa ni evalúa.
 2. **Si la lectura curricular se muestra en pantalla**, a quién y en qué momento.
 3. **Quién verifica** el documento oficial de la segunda especialidad y lo registra como fuente.
-4. **Afinar la vinculación** comportamiento ↔ campo del registro para los 8 huecos de Urgencia.
+4. **Afinar la vinculación** comportamiento ↔ campo del registro: hecho para cuatro de los ocho huecos el 2026-12-21; los **4** restantes necesitan una decisión, no una frase (`docs/PHASE3_CURRICULAR_INFRASTRUCTURE.md` §6).
 
 **B · Datos y registros**
 

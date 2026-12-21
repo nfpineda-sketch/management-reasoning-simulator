@@ -29,6 +29,13 @@ WHAT THIS MODULE DECLARES, and is open to review: the lexicon that maps the curr
 of the record (``BEHAVIOR_LEXICON``). It is deterministic and inspectable -- every binding reports which phrases
 matched -- and a behavior no phrase matches is reported as **not bound**, never guessed. The whole table is
 ``PROPOSED_NOT_APPROVED`` until a faculty decision says otherwise.
+
+AND, since 2026-12-21, WHY each remaining gap is a gap (``DECLARED_GAPS``). A gap used to answer "no field is bound
+to it yet", which tells the person who has to decide nothing at all. Each one now says which of three different
+problems it is -- its evidence would be in the post-encounter reflection, or the encounter supplies the material
+and the record carries no field for it, or nothing is declared yet -- where that answer was read from in this
+repository, and what would close it. **Closing a gap is still never done by widening a phrase**: every phrase
+ADDED to close one matches exactly one behavior of the curriculum, and a test measures that phrase by phrase.
 """
 from __future__ import annotations
 
@@ -75,7 +82,86 @@ BEHAVIOR_LEXICON: tuple = (
       "observed change"), ("observed.changes", "observed.events")),
     (("orders", "action with", "intervention", "treatment given", "action directed at",
       "independent assessment", "corroboration"), ("action.orders",)),
+    # 2026-12-21: the four entries below close four of the eight gaps of the Emergency Medicine framework, and
+    # each one closes it the only way this layer may -- by naming a slot of the record that ALREADY exists and
+    # that the lexicon had never read. Nothing was loosened: every phrase added here matches exactly ONE behavior
+    # of the whole curriculum (a test measures it), so no behavior became bound by widening another's words.
+    #
+    # ``reasoning.rationale`` is the resident's own justification, recorded for every decision since the record
+    # existed and shown on the page as "Rationale" -- and no entry of this lexicon read it. A behavior whose own
+    # words ask for a JUSTIFICATION ("justifies ...", "... using clinical evidence") belongs to that slot.
+    (("justif", "using clinical evidence", "in consideration"), ("reasoning.rationale",)),
+    # ``reasoning.preservation_goal`` is the constraint the resident states explicitly and the application keeps
+    # apart from the improvement they want ("while preserving X", "without compromising X"). A behavior about
+    # PROTECTING something while doing the rest is that slot, and only that slot.
+    (("protect",), ("reasoning.preservation_goal",)),
+    # What a finding explains and what it leaves UNRESOLVED is the working model, exactly as "the explanation does
+    # not cover" already is.
+    (("unresolved", "finding explains"), ("reasoning.problem_representation",)),
+    # INTEGRATING several observations is the resident's own explanation; the observations themselves are what the
+    # encounter put in front of them, so they travel as CONTEXT and are never evidence of the resident's conduct.
+    (("integrat",), ("reasoning.problem_representation", "available_information.visible_at_the_decision")),
 )
+
+#: Why a behavior that NOTHING of the record binds is unbound. Declared one by one, with where the answer is read
+#: from and what would close it -- never a blanket "no field is bound to it", which says nothing to the person who
+#: has to decide. The three classes are NOT degrees of one scale: they are three different problems.
+GAP_REFLECTION = "ITS_EVIDENCE_WOULD_BE_IN_THE_POST_ENCOUNTER_REFLECTION"
+GAP_AUTHORED_FRAMING = "THE_ENCOUNTER_SUPPLIES_IT_AND_THE_RECORD_CARRIES_NO_FIELD_FOR_IT"
+GAP_NOT_DECLARED = "NOTHING_IS_DECLARED_FOR_IT_YET"
+GAP_CLASSES = (GAP_REFLECTION, GAP_AUTHORED_FRAMING, GAP_NOT_DECLARED)
+
+DECLARED_GAPS: dict = {
+    "R1-06·b1": {
+        "class": GAP_REFLECTION,
+        "why": ("The record carries what the resident said about the decision they were taking: the six slots of "
+                "the encounter. None of them is a statement that the patient's needs are, or are not, resolved. "
+                "This encounter asks for that distinction AFTER it closes."),
+        "source": ("cognitive_catalog.BIAS_CHALLENGES['R1-06']['debrief_questions'][0]: 'What did the initial "
+                   "response explain, and what remained uncertain?'"),
+        "what_would_close_it": ("Either a slot of the encounter where the resident states what the response "
+                               "settled and what it did not, or a faculty decision that the reflection may be "
+                               "read for this behavior -- which it may not be today, because reflection is never "
+                               "read as conduct."),
+    },
+    "R1-06·b2": {
+        "class": GAP_REFLECTION,
+        "why": ("The re-check itself can reach the record as an order, but what the resident says COULD RECUR has "
+                "no slot in it: a recurrence is about a time after the decision, and every slot of the record "
+                "belongs to the decision being taken."),
+        "source": ("cognitive_catalog.BIAS_CHALLENGES['R1-06']['debrief_questions'][2]: 'What findings would "
+                   "prompt further treatment or observation?'"),
+        "what_would_close_it": ("A slot where the resident names what could recur, or the same faculty decision "
+                               "about reading the reflection. Binding it to the reassessment the resident already "
+                               "names would make it indistinguishable from R1-06's third behavior, which is the "
+                               "coarse reading this layer exists to replace."),
+    },
+    "R1-07·b1": {
+        "class": GAP_AUTHORED_FRAMING,
+        "why": ("The encounter DOES supply a handover impression -- six catalogued cases append one to the "
+                "presentation the resident reads -- and the record carries no field for it: the handover reaches "
+                "the record neither as a step field nor filled into the arrival the record reserves for it. A "
+                "criterion may only name a field of a step, so nothing can read it."),
+        "source": "encounter_framing.HANDOVER_IMPRESSION, read from the case bank itself; clinical_trace.read(arrival=...)",
+        "what_would_close_it": ("The encounter's authored framing reaching the record, which is a NEW VERSION of "
+                               "the record (clinical_trace.VERSION) and a successor of the published example: "
+                               "both are faculty and architecture decisions, and neither is taken here."),
+    },
+    "R2-03·b2": {
+        "class": GAP_AUTHORED_FRAMING,
+        "why": ("The recent-case context exists -- one sentence of an explicitly simulated shift, prefixed to the "
+                "presentation of an encounter generated for this challenge -- and no field of the record carries "
+                "it, so what the resident compares with cannot be seen beside what they said."),
+        "source": "encounter_framing.RECENT_CASE_CONTEXT, read from cognitive_catalog.BIAS_CONTEXTS",
+        "what_would_close_it": "The same record version as R1-07·b1, and nothing less.",
+    },
+}
+
+
+def declared_gap(behavior_id: str) -> dict | None:
+    """Why this behavior is unbound, as declared above -- or None when nothing is declared for it."""
+    found = DECLARED_GAPS.get(str(behavior_id))
+    return {**found, "behavior_id": str(behavior_id), "approval": PROPOSED} if found else None
 
 
 #: Fields the ENCOUNTER produced, not the resident: the patient's response, the state, what was on the screen.
@@ -128,10 +214,15 @@ def bindings_of(challenge_id: str) -> list:
                 raise BehaviorBindingError(f"{challenge_id}: {path!r} is not a field of a trace step")
         evidence = [path for path in paths if not _is_context(path)]
         context = [path for path in paths if _is_context(path)]
-        found.append({"behavior_id": f"{challenge_id}·b{index + 1}", "behavior": str(text),
-                      # what can carry the RESIDENT's own evidence, and what the encounter produced around it
-                      "reads": evidence, "context": context, "matched_phrases": list(phrases),
-                      "bound": bool(evidence), "source": DURING_THE_ENCOUNTER, "approval": PROPOSED})
+        behavior_id = f"{challenge_id}·b{index + 1}"
+        item = {"behavior_id": behavior_id, "behavior": str(text),
+                # what can carry the RESIDENT's own evidence, and what the encounter produced around it
+                "reads": evidence, "context": context, "matched_phrases": list(phrases),
+                "bound": bool(evidence), "source": DURING_THE_ENCOUNTER, "approval": PROPOSED}
+        if not evidence:
+            # a gap travels with its own declared reason, so a reader never has to go looking for it
+            item["declared_gap"] = declared_gap(behavior_id)
+        found.append(item)
     return found
 
 
@@ -169,7 +260,8 @@ def _evidence_for(trace: Mapping, paths: Sequence[str]) -> tuple:
     return evidence, absences, limited
 
 
-def classify(trace: Mapping, binding: Mapping, *, opportunity: Mapping | None = None) -> dict:
+def classify(trace: Mapping, binding: Mapping, *, opportunity: Mapping | None = None,
+             framing: Mapping | None = None) -> dict:
     """What the record supports for ONE behavior. One of four states, with why, and never a judgment.
 
     ``opportunity`` is ``observation_opportunities.resolve(...)`` for this challenge in this encounter, when the
@@ -187,8 +279,21 @@ def classify(trace: Mapping, binding: Mapping, *, opportunity: Mapping | None = 
         why = ("No field of a Management Trace is bound to it yet." if not binding.get("context") else
                "Only what the encounter produced is bound to it, which is never evidence of the resident's own "
                "conduct.")
-        return {**answer, "state": NOT_ASSESSABLE, "why": why,
-                "meaning": STATE_MEANING[NOT_ASSESSABLE], "evidence": []}
+        # When the gap is DECLARED, that declaration is the answer: it says which of the three problems this is,
+        # where that was read from and what would close it. The generic sentence is kept beside it, never instead.
+        gap = binding.get("declared_gap") or declared_gap(binding.get("behavior_id"))
+        found = {**answer, "state": NOT_ASSESSABLE, "why": (gap["why"] if gap else why),
+                 "declared_gap": gap, "gap_class": gap["class"] if gap else GAP_NOT_DECLARED,
+                 "binding_note": why,
+                 "meaning": STATE_MEANING[NOT_ASSESSABLE], "evidence": []}
+        # For a gap whose material the ENCOUNTER supplies, say whether this encounter supplied it. It changes no
+        # state -- the behavior is unobservable either way -- and it separates two different facts that looked the
+        # same: "the record has no field for it" and "this encounter did not even put it in front of them".
+        if gap and gap["class"] == GAP_AUTHORED_FRAMING and framing is not None:
+            import encounter_framing
+            found["encounter_framing"] = encounter_framing.supplied_for(
+                framing, encounter_framing.element_named_in(binding.get("behavior") or ""))
+        return found
     evidence, absences, limited = _evidence_for(trace, binding["reads"])
     if evidence:
         context, _, _ = _evidence_for(trace, binding.get("context") or ())
@@ -217,21 +322,31 @@ def classify(trace: Mapping, binding: Mapping, *, opportunity: Mapping | None = 
             "meaning": STATE_MEANING[NOT_OBSERVED_WITH_OPPORTUNITY], "evidence": [], "absences": absences}
 
 
-def read(trace: Mapping, challenge_id: str, *, record: Mapping | None = None) -> dict:
+def read(trace: Mapping, challenge_id: str, *, record: Mapping | None = None,
+         framing: Mapping | None = None) -> dict:
     """Every observable behavior of one challenge, read against one record. A reading, never an assessment.
 
     When ``record`` is given, the opportunity of each behavior is the repository's own
     (``observation_opportunities.resolve``) and the reflection is reported as the separate source it is.
+
+    When ``framing`` is given (``encounter_framing.framing_of(state)``), a behavior whose gap is about material
+    the ENCOUNTER supplies also says whether this encounter supplied it. That changes no state and judges nothing.
     """
     opportunity = None
     if record is not None:
         import observation_opportunities
         opportunity = observation_opportunities.resolve(str(challenge_id), record)
-    behaviors = [classify(trace, binding, opportunity=opportunity) for binding in bindings_of(challenge_id)]
+    behaviors = [classify(trace, binding, opportunity=opportunity, framing=framing)
+                 for binding in bindings_of(challenge_id)]
     body = {
         "schema": "curricular_behavior_reading_v1", "challenge_id": str(challenge_id),
         "trace_digest": trace.get("trace_digest"), "behaviors": behaviors,
         "reflection": reflection_of(record) if record is not None else None,
+        "encounter_framing": (None if framing is None else
+                              {"supplied": list(dict(framing).get("supplied") or ()),
+                               "case_id": dict(framing).get("case_id"),
+                               "what_it_is_not": ("What the encounter put in front of them before they decided. It "
+                                                  "is not the resident's conduct and declares no opportunity.")}),
         "states": {state: len([item for item in behaviors if item["state"] == state]) for state in STATES},
         "approval": PROPOSED,
         "what_this_is_not": ("None of these states is a score, a level or a judgment of competence, and they do "

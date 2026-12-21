@@ -1,8 +1,14 @@
 # Infraestructura curricular transversal: arquitectura (FD-CT-14)
 
-**Fecha:** 2026-12-18 · **ampliado el 2026-12-19** · **Rama:** `phase-3-runtime-integration` ·
+**Fecha:** 2026-12-18 · **ampliado el 2026-12-19 y el 2026-12-21** · **Rama:** `phase-3-curriculum-wiring` ·
 **Decisiones:** FD-CT-14 (el puente), FD-CT-18 (comportamiento por comportamiento) y FD-CT-19 (el flujo de una
 especialidad nueva) · **Deuda:** `TD-172`, `TD-173`.
+
+**Lo del 2026-12-21** (§6, §9, §10 y `docs/PHASE3_CASE_GENERATION_PROCESS.md` §1.1): consolidación de los 33
+comportamientos —**29 vinculados, 4 huecos con su motivo declarado**—, el **encuadre que el encuentro entrega**
+leído y medido sobre el banco, la separación de las tres clases de actor **verificada con las tres en el mismo
+encuentro**, y el eslabón de **oportunidad de observación** dentro de la especificación de caso. Nada de esto
+aprueba un marco, nada se muestra en ninguna pantalla y nada convierte un conteo en un puntaje.
 
 Qué autoriza este documento: nada. Ningún marco curricular queda aprobado, ningún documento oficial se convierte
 en criterio de puntuación, y nada de esto evalúa. La evaluación sigue siendo la rúbrica que confirma una persona
@@ -114,8 +120,33 @@ el encuentro (DF-1), y su regla y su nota viajan con el estado.
 
 **El léxico, declarado y revisable.** `BEHAVIOR_LEXICON` mapea las **palabras del propio currículo** a los campos
 del registro; cada vínculo informa **qué frases** lo produjeron, y un comportamiento que ninguna frase alcanza
-queda **sin vincular** —nunca adivinado, nunca informado como ausente—. Hoy: **25 de 33** comportamientos
-vinculados, **8** declarados como huecos. Todo el conjunto es `PROPOSED_NOT_APPROVED`.
+queda **sin vincular** —nunca adivinado, nunca informado como ausente—. Todo el conjunto es
+`PROPOSED_NOT_APPROVED`.
+
+**Consolidación del 2026-12-21: 29 de 33 vinculados, 4 huecos declarados** (antes 25 y 8). Los cuatro se cerraron
+contra ranuras del registro que **ya existían** y que el léxico nunca leía:
+
+| Comportamiento | Ranura del registro | Por qué es esa y no otra |
+|---|---|---|
+| R2-04·b2 «Keeps consequential alternatives in consideration **using clinical evidence**» | `reasoning.rationale` | la justificación del residente se registra en cada decisión y la pantalla la muestra como «Rationale»; **ninguna** entrada del léxico la leía |
+| R2-03·b3 «**Justifies** priorities using patient-specific evidence» *(ya vinculado a `priority`; se afina)* | `priority` + `reasoning.rationale` | un comportamiento que dice «justifica» debe leer la ranura donde vive la justificación |
+| R2-04·b3 «**Protects** immediate patient needs while working through uncertainty» | `reasoning.preservation_goal` | es exactamente la restricción que el residente enuncia y que la aplicación separa de la mejoría que busca («while preserving X», «without compromising X») |
+| R2-05·b1 «States what the first positive finding explains and what it leaves **unresolved**» | `reasoning.problem_representation` | lo que un hallazgo explica y lo que deja sin explicar es el modelo de trabajo, igual que «the explanation does not cover», ya vinculado |
+| R2-01·b1 «**Integrates** several circulatory observations rather than the pressure alone» | `reasoning.problem_representation` + contexto `available_information.visible_at_the_decision` | la integración es suya; las observaciones son lo que el encuentro le puso delante, y viajan como **contexto** |
+
+**Nada se aflojó para conseguirlo.** Cada frase añadida alcanza **exactamente un** comportamiento de los 33, y una
+prueba lo mide frase por frase: ningún comportamiento quedó vinculado por ensanchar las palabras de otro.
+
+**Los cuatro huecos que quedan llevan su motivo declarado** (`DECLARED_GAPS`), que dice de cuál de **tres problemas
+distintos** se trata —no son grados de una escala—, de dónde se leyó esa respuesta y qué lo cerraría:
+
+| Hueco | Clase | Motivo, en una línea |
+|---|---|---|
+| R1-06·b1, R1-06·b2 | `ITS_EVIDENCE_WOULD_BE_IN_THE_POST_ENCOUNTER_REFLECTION` | ninguna de las seis ranuras afirma que el problema quedó resuelto ni qué podría recurrir: las preguntas de debriefing de R1-06 piden esas dos cosas **después** de cerrar el encuentro, y la reflexión nunca se lee como conducta |
+| R1-07·b1, R2-03·b2 | `THE_ENCOUNTER_SUPPLIES_IT_AND_THE_RECORD_CARRIES_NO_FIELD_FOR_IT` | el material **existe** en el encuentro (§9) y no llega al registro: ni como campo de un paso, ni rellenando el `arrival` que el registro reserva y nadie llena |
+
+Dos pruebas lo sostienen en las dos direcciones: cada hueco tiene su motivo, y cada motivo nombra un comportamiento
+que de verdad no se vincula.
 
 **La conducta del residente y lo que hizo el motor, separados.** Un comportamiento como «compara la respuesta
 observada con su explicación» nombra dos cosas: lo que dijo (suyo) y lo que el encuentro mostró (del motor). El
@@ -171,7 +202,7 @@ College, con su versión, su URL, su fecha de verificación y su convención de 
 | | |
 |---|---|
 | Competencias | **11** (los once desafíos del currículo) |
-| Comportamientos observables | **33**, de los cuales **25 vinculados** y **8 huecos declarados** |
+| Comportamientos observables | **33**, de los cuales **29 vinculados** y **4 huecos declarados** (2026-12-21; antes 25 y 8: §6) |
 | Niveles de formación | **1, 2 y 3**; un nivel incluye los anteriores, como ya los asigna `curriculum` |
 | Estado del documento | `VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT` |
 | Aprobación | `NOT_APPROVED_FOR_ASSESSMENT` |
@@ -227,3 +258,103 @@ un caso.
 el hueco se reporta aparte y nunca como criterio; el marco del desafío lee un registro y no juzga nada; un programa
 declara un marco como datos y una ruta inexistente falla al declararse; **este módulo no guarda currículo propio**
 (chequeo estático de códigos y vínculos); y una lectura construida así sigue sin poder escribir el registro.
+
+**Añadido el 2026-12-21.** `test_curricular_behaviors.py` sube de 6 a **8**: la consolidación (cuatro huecos
+cerrados contra ranuras que ya existían, y **cada frase que cerró uno alcanza exactamente un comportamiento** de los
+33) y los motivos declarados en las dos direcciones, incluido un comportamiento ajeno al currículo que queda como
+`NOTHING_IS_DECLARED_FOR_IT_YET`. `test_encounter_framing.py` (5) cubre la §9: los tres elementos se distinguen y cada uno
+se **comprueba** contra lo que el residente leyó; este módulo no copia ninguna frase del banco ni del catálogo
+cognitivo; el vínculo desafío → elemento sale de las palabras del propio currículo; el inventario es medido y
+reproduce lo que DF-25 ya había auditado para R1-07; no declara oportunidad y no puntúa; y leerlo no toca el banco
+ni el registro. `test_curricular_trace_separation.py` (5) cubre la §10. `test_case_specification_flow.py` (5) cubre
+la cadena completa hasta la especificación (`docs/PHASE3_CASE_GENERATION_PROCESS.md` §1.1 y §4.1). Los conteos de
+vinculados y huecos los exige `test_curricular_registry.py` en las dos direcciones, y el paquete de revisión cita
+los números del propio programa.
+
+**Medido en esta corrida:** 69 pruebas enfocadas pasaron (los ocho archivos curriculares más
+`test_curriculum_app.py` y `test_curriculum_assignment.py`), 0 fallos. Fuera de esta línea queda **una** falla
+preexistente: `test_clinical_trace.py::test_e1` pide publicar un **registro sucesor** del ejemplo porque
+`curricular_view.py` cambió el 2026-12-20 (reparación de `_limited`); ningún archivo de los que sellan ese registro
+se tocó aquí.
+
+---
+
+## 9. El encuadre que el encuentro entrega (2026-12-21)
+
+**El problema.** Dos comportamientos del currículo hablan de material que el encuentro **sí** entrega y que nadie
+podía señalar:
+
+* R1-07·b1, «Separates the handover interpretation from the underlying observations» — la **impresión de entrega**;
+* R2-03·b2, «Compares the current presentation with the simulated recent-case context» — el **contexto de casos
+  recientes**.
+
+Las dos existían como **texto concatenado en la presentación**: la impresión se añade al final de la presentación
+de seis casos catalogados, y la frase del turno simulado se antepone a la de un encuentro generado. Nadie podía
+decir qué parte de lo que el residente leyó era la interpretación de otra persona y qué parte era una observación.
+
+**Lo implementado.** `encounter_framing.py` lo dice, de forma determinista y sin IA, leyendo de donde ya vive y
+**sin copiar una sola frase** (una prueba estática lo exige):
+
+| Elemento | De dónde se lee | Qué añade |
+|---|---|---|
+| `HANDOVER_AT_THE_DOOR` | `arrival_brief.brief` | la queja, el comienzo, **quién lo cuenta** y lo que el caso **retiene** hasta que pregunten (`withheld_until_asked`), que es justo lo que hay que ir a buscar |
+| `HANDOVER_IMPRESSION` | la tabla del propio banco de casos | la interpretación no confirmada que llega con el paciente |
+| `RECENT_CASE_CONTEXT` | `encounter_spec.teaching_context.prime_text` (`cognitive_catalog.BIAS_CONTEXTS`) | la frase del turno explícitamente simulado |
+
+Cada elemento lleva su procedencia (`AUTHORED`: lo escribió alguien antes del encuentro, **nunca** el residente) y
+la **comprobación** de que la frase estaba en lo que el residente leyó —presentación más el bloque de entrega que
+la aplicación le añade—, en vez de afirmarlo. Lo que no se entrega se declara como no entregado, nunca como
+omisión de nadie.
+
+**El vínculo desafío → elemento se deriva**, no se escribe: son las palabras del propio currículo en su
+declaración de oportunidad («a supplied **handover impression**…», «an explicit **recent-case context**…») y en el
+propio comportamiento («handover **interpretation**»).
+
+**Lo medido** (`survey()` y `coverage()`, sobre el banco congelado):
+
+| | |
+|---|---|
+| Casos del banco | **31** |
+| Con impresión de entrega | **6** (`acs_54m_inferior`, `anaphylaxis_63m_betablocked`, `asthma_49m`, `bradycardia_ccb_68m`, `pneumonia_83m`, `pulmonary_embolism_33f`) |
+| Con contexto de casos recientes | **0** — llega sólo a un encuentro **generado** para el desafío |
+| R1-07: casos de sus familias declaradas (`acs`, `hypoglycemia`) | **9**, de los cuales **1** entrega la impresión |
+| R2-03: casos de sus familias declaradas (`pulmonary_embolism`, `pneumonia`) | **4**, de los cuales **0** entregan el contexto de turno |
+
+El 1 de 9 de R1-07 **reproduce**, medido, lo que la auditoría DF-25 ya había encontrado («R1-07 trae su elemento
+explícito en 1 de sus 9 casos»). Es la evidencia que la clase A de esa auditoría pedía para declarar R1-07 por
+caso; **declarar la oportunidad sigue siendo la decisión docente**, y este módulo no la toma.
+
+**Lo que esto NO cierra, y por qué.** El encuadre **no llega al registro**. Hoy el Management Trace no lleva
+ningún campo de encuadre: ni como campo de un paso, ni rellenando el `arrival` que `clinical_trace.read` reserva y
+que **ningún llamador llena**. Y un criterio sólo puede nombrar campos de un paso, así que no hay ruta de lectura.
+Cablearlo exige:
+
+1. una **versión nueva del registro** (`clinical_trace.VERSION`, hoy `CT-1`): el almacén rechaza por diseño una
+   representación distinta bajo la misma versión (`clinical_trace_store.record` → `CONFLICT`), que es la regla de
+   que una versión nueva no sobrescribe;
+2. un **registro sucesor** del ejemplo publicado, porque `clinical_trace.py` y `curricular_view.py` están entre los
+   archivos cuyo contenido sella ese registro.
+
+Las dos son decisiones docentes y arquitectónicas, y **no se toman aquí**. Mientras tanto, el encuadre es una
+lectura que se pone **al lado** del registro —`curricular_behaviors.read(..., framing=...)` dice, para esos dos
+huecos, si **este** encuentro entregó el material— y que **no cambia ningún estado**: el comportamiento sigue sin
+poder leerse, y la lectura lo dice. Lo que gana el lector es la diferencia entre dos hechos que se veían iguales:
+«el registro no tiene campo para esto» y «este encuentro ni siquiera se lo puso delante».
+
+## 10. Las tres clases de actor, verificadas juntas (2026-12-21)
+
+La separación entre **lo que decidió el residente**, **lo que hizo el simulador por su cuenta** y **un fenómeno
+fisiológico** ya existía en el registro. Lo que faltaba era medirla con las tres en el **mismo** encuentro, que es
+donde se confunden. `test_curricular_trace_separation.py` (5 pruebas) lo hace sobre un encuentro sintético de tres
+turnos —una decisión del residente con su orden ejecutada, un evento guionado más una orden que el motor registra
+y no modela, y un deterioro sin orden ni palabras— y mide:
+
+* que la orden del residente lleva la suerte que le dio el registro de órdenes, y que el evento de ese turno
+  **sigue a su orden** (`links.events_follow_orders == ["t0:0"]`), mientras que el resangrado **no sigue a
+  ninguna** (`[]`);
+* que lo automático queda bajo `limitations` con su clase (`scripted_event`, `recorded_not_modelled`) y que la
+  capa de lectura **marca ese paso** (`steps_where_the_simulator_decided == [1]`) sin convertirlo en ausencia de
+  conducta: la ausencia que reporta es `THE_RESIDENT_DID_NOT_EXPRESS_IT`, no «el runtime no lo registró»;
+* que un deterioro fisiológico sin orden ni palabras **no** vuelve observado ningún comportamiento;
+* y, sobre los **33** comportamientos y no sobre un ejemplo, que ninguna ruta de `reads` empieza por un prefijo de
+  contexto, que toda ruta de `context` sí, y que los dos conjuntos son disjuntos.
