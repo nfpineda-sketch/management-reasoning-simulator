@@ -137,7 +137,7 @@ def test_g4_the_specification_stops_before_a_case_and_before_a_resident():
     assert pipe.usable_with_residents(pipeline) is False
     for state in pipe.STATES:
         assert pipe.usable_with_residents({**pipeline, "state": state}) is False
-    assert [item["state"] for item in pipe.blocked_by(pipeline)] == list(pipe.STATES[1:])
+    assert [item["state"] for item in pipe.blocked_by(pipeline)] == list(pipe.STATES[1:]) + [pipe.PILOT_DECISION]
 
 
 def test_g5_nothing_in_the_chain_scores():

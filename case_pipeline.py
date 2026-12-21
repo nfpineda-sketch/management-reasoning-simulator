@@ -192,8 +192,22 @@ def usable_with_residents(pipeline: Mapping) -> bool:
     return False
 
 
+#: The step that is NOT a state of this machine, and never becomes one by finishing the machine.
+PILOT_DECISION = "THE_PILOT_DECISION_WITH_RESIDENTS"
+
+
 def blocked_by(pipeline: Mapping) -> list:
-    """Everything still between this case and development use, in order, with who answers each."""
+    """Everything still between this case and a resident, in order, with who answers each.
+
+    The last entry is never a state of this machine. Until 2026-12-21 this returned an EMPTY LIST once the final
+    state was reached, beside a ``usable_with_residents`` that was still false -- so the two halves of the answer
+    sat in different places and "nothing blocking" could be read as "ready". The pilot decision is the blocker
+    that outlives the machine, and it is postponed.
+    """
     here = STATES.index(dict(pipeline or {}).get("state") or SPECIFIED)
-    return [{"state": state, "needs": list(requirements_for(state)), "meaning": STATE_MEANING[state]}
-            for state in STATES[here + 1:]]
+    found = [{"state": state, "needs": list(requirements_for(state)), "meaning": STATE_MEANING[state]}
+             for state in STATES[here + 1:]]
+    return found + [{"state": PILOT_DECISION, "needs": ["a faculty decision to start the pilot"],
+                     "meaning": ("Not a state of this pipeline. Reaching the last state means the case may be "
+                                 "used in DEVELOPMENT; using it with a resident needs the pilot decision, which "
+                                 "is postponed, and no state of this machine grants it.")}]

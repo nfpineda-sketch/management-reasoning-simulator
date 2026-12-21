@@ -142,8 +142,15 @@ def test_q7_no_state_of_this_machine_is_usable_with_residents():
         assert found["usable_with_residents"] is False
         assert pipe.usable_with_residents(found) is False
     assert seen == list(pipe.STATES)
-    assert pipe.blocked_by(found) == []                       # nothing left in the machine ...
-    assert pipe.usable_with_residents(found) is False         # ... and still not usable with a resident
+    # nothing left in the machine -- and the blocker that outlives it is named in the same answer
+    remaining = pipe.blocked_by(found)
+    assert [item["state"] for item in remaining] == [pipe.PILOT_DECISION]
+    assert "postponed" in remaining[0]["meaning"]
+    assert pipe.usable_with_residents(found) is False
+    # and at the very first state the pilot decision is already the last thing in the list, never one of the states
+    first = pipe.blocked_by(pipe.start(specification))
+    assert [item["state"] for item in first] == list(pipe.STATES[1:]) + [pipe.PILOT_DECISION]
+    assert pipe.PILOT_DECISION not in pipe.STATES
 
 
 def test_q8_a_step_cannot_be_skipped_repeated_or_passed_without_its_review():
