@@ -17,7 +17,7 @@ from dataclasses import fields, replace
 
 import pytest
 
-import family_consolidation as fc
+import test_family_consolidation_analysis as fc
 import runtime_shadow as rs
 import runtime_shadow_families as rsf
 from clinical_core import integration

@@ -31,6 +31,14 @@ LO QUE ESTE MÓDULO NO HACE. No escribe nada, no persiste nada, no llama a ningu
 pantalla lo importa y no elige ni calibra ningún parámetro. Donde la consolidación exige decidir una magnitud o un
 significado clínico, este módulo **nombra la decisión** en ``OPEN_DECISIONS`` y no la toma.
 
+POR QUÉ SE LLAMA ASÍ. Este módulo alcanza ``clinical_core`` y ``runtime_shadow_families``, y el invariante de
+aislamiento de la Fase 3 (``test_shadow_core_isolation``) sólo exime de eso a los módulos de la **capa de sombra
+declarada** (``runtime_shadow.LAYER_SOURCES``) y al código de prueba. No pertenece a esa capa —nada registrado lo
+lee, y añadirlo a ``LAYER_SOURCES`` cambiaría la capa que cubre el digesto de los artefactos—, así que es lo que de
+verdad es: un **arnés de medición al lado de las pruebas**, con el nombre que ya llevan los demás arneses de este
+tipo (``test_tone_pathway_analysis.py``). El invariante es correcto y cazó la violación cuando el módulo se llamaba
+``family_consolidation.py``. No define ninguna función ``test_*``: pytest no recoge nada de aquí.
+
 CADA CIFRA DE ``MEASURED`` SE RECALCULA EN ``test_family_consolidation.py``: el registro no puede quedar viejo.
 """
 from __future__ import annotations
