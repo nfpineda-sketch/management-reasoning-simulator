@@ -212,7 +212,7 @@ def test_h19_the_layer_introduces_no_randomness():
 
 
 def test_h20_h23_no_authoritative_surface_reads_the_shadow_and_the_pilot_keeps_it_off():
-    # 2026-12-21 (adaptación declarada, TD-190): la misma precisión que R13. Esta guarda pregunta quién LEE la capa,
+    # 2026-12-21 (adaptación declarada, TD-193): la misma precisión que R13. Esta guarda pregunta quién LEE la capa,
     # y una MENCIÓN no es una lectura: `corrections_registry.py` nombra `runtime_shadow_evidence` en el `affects` de
     # una corrección y no importa nada de la capa. Se reusa la regla de `test_runtime_shadow_plumbing`, que la fija en
     # un solo sitio y la prueba en las dos direcciones, en vez de repetir aquí una copia de la regla textual.

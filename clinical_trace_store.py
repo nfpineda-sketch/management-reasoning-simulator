@@ -215,7 +215,12 @@ class ClinicalTraceStore:
         Bound to that representation by its own digest: an interpretation of a reading that is not stored is not
         stored either, because it could not be shown beside anything afterwards. Idempotent in the same way.
         """
-        import curricular_view as cv
+        import curricular_sources as cs
+        # Fail closed BEFORE anything is written: a framework whose curricular document nobody verified -- or that
+        # claims a document and does not say -- may not read a real encounter's evidence, and this is where a real
+        # encounter's reading becomes persisted evidence beside the attempt (FD-CT-21, hardened 2026-12-21).
+        if not cs.may_read_evidence(framework):
+            raise TraceStoreError(cs.why_it_may_not_read(framework))
         version = str(framework_version or (dict(getattr(framework, "source", {}) or {}).get("version") or "0"))
         with self.accounts._transaction(write=True) as connection:
             actor = self.accounts._actor(connection, token, READERS)
@@ -226,7 +231,7 @@ class ClinicalTraceStore:
                 (attempt_id, trace["trace_digest"])).fetchone()
             if stored is None:
                 raise TraceStoreError("Store the representation of this encounter before interpreting it.")
-            view = cv.interpret(trace, framework)
+            view = cs.read(trace, framework)
             found = self._execute(connection, """SELECT * FROM mrs_trace_interpretations
                 WHERE attempt_id = ? AND framework_id = ? AND framework_version = ? AND trace_digest = ?""",
                 (attempt_id, framework.id, version, trace["trace_digest"])).fetchone()

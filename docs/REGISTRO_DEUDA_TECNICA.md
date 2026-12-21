@@ -1569,3 +1569,76 @@ comportamiento de todos los arneses que lo usan: pide su propia verificación.
 **Pruebas que lo fijan.** `test_family_consolidation.py::test_an_unknown_point_name_reads_as_the_upper_corner_instead_of_failing`,
 `::test_negative_control_the_declared_points_still_read_as_themselves` y
 `::test_no_certified_run_is_affected_by_the_defect`.
+
+### TD-192 · El revisor de salida marcaba el nombre de una prueba como una credencial — **CERRADA (2026-12-21)**
+**Qué pasaba.** El paso «Revisar que los resultados no expongan credenciales ni datos personales» falló en cuatro de
+los diez fragmentos de la certificación de `281098f` con tres hallazgos, y los tres eran IDENTIFICADORES de prueba del
+manifiesto —de pruebas que verifican precisamente el manejo de credenciales—. El paso falla el trabajo y el trabajo
+hace que la conciliación informe la certificación como incompleta: **una certificación en verde quedaba informada como
+fallida por el nombre de tres pruebas**. El propio docstring del revisor ya decía que eso no era un hallazgo.
+**Cómo se cerró.** Los dominios que la RFC 2606 reserva para ejemplos no son datos personales, y una coincidencia
+dentro de un identificador de prueba no es una filtración. La exención es acotada —sólo los dos patrones heurísticos y
+sólo la palabra, nunca la línea— y 28 pruebas nuevas la fijan en las dos direcciones.
+**Pruebas que la fijan.** `test_revisar_salida.py` (28).
+
+### TD-193 · Dos guardas de aislamiento confundían una mención con una lectura — **CERRADA (2026-12-21)**
+**Qué pasaba.** `test_r13_nothing_authoritative_reads_the_shadow_result` y
+`test_h20_h23_no_authoritative_surface_reads_the_shadow_and_the_pilot_keeps_it_off` buscaban la subcadena
+`runtime_shadow` en los módulos raíz, y `corrections_registry.py` la contiene porque una corrección **nombra** el
+módulo que corrigió. No era una brecha de aislamiento —el registro no importa nada—, pero dejaba dos pruebas en rojo
+sobre el candidato publicado. Tres líneas de desarrollo la encontraron por separado.
+**Cómo se cerró.** `_reaches_the_layer` decide por el AST y cuenta tres vías, las tres un import; la fuente que no se
+puede parsear cuenta como alcance (falla cerrado). La regla vive en un solo sitio y la segunda guarda la importa.
+**Pruebas que la fijan.** `test_runtime_shadow_plumbing.py::test_nc_r13`, en las dos direcciones.
+
+### TD-194 · Los tres módulos de lectura de la Enmienda 5 están fuera de `LAYER_SOURCES` — **ABIERTA (2026-12-21)**
+**Qué pasa.** `runtime_arrival_state.py`, `runtime_arrival_snapshot.py` y `runtime_compensatory_phenotype.py` no están
+en `runtime_shadow.LAYER_SOURCES`, así que el digesto de la capa que llevan los artefactos publicados **no los cubre**.
+**Por qué no es grave hoy.** Ningún ejecutable los lee. El día que una autoridad lea uno, el artefacto no lo fijaría.
+**Qué lo cerraría.** Declararlos en la capa, lo que mueve el digesto de la capa y pide regenerar los artefactos que lo
+llevan: por eso no se hizo dentro de un ciclo de certificación abierto.
+**Origen.** Medido por la línea de integración progresiva (lo nombró `TD-191`, que ya estaba en uso en la base).
+
+### TD-195 · El residuo de la compuerta curricular, que exige un registro sucesor (2026-12-21)
+
+**Qué queda abierto.** `curricular_view.interpret` rechaza **sólo** un `may_read_evidence: False` explícito. Un
+marco construido a mano con un `source` que nombra un documento y no lo verifica, **y** leído llamando a esa
+función directamente, sigue bajo esa regla vieja y lee una traza real.
+
+**Por qué no se cerró ahí.** Los bytes de `curricular_view.py` están dentro de la huella del registro publicado del
+ejemplo (`clinical_trace_example.generating_code`). Medido: con la comprobación dentro, el `record_digest` del
+ejemplo pasa de `c7a69e65a28727f169674c1413f1c15d867c224be504df3fbb3384eb5bfab0db` a
+`e5e2e43f8523af60e22aa547edb5923808ca9da48ce9cd195cc573e15f6ab09a`. Un registro sellado no se reescribe
+(FD-RECORD-01): cerrarlo ahí exige un **registro sucesor** del ejemplo, que es una decisión docente y
+arquitectónica, no una reparación.
+
+**Qué mitiga el riesgo hoy.** La compuerta `curricular_sources.may_read_evidence` / `read`, por la que pasa toda
+ruta de esta capa que toca un encuentro real, incluido `clinical_trace_store.interpret`, que levanta la negativa
+antes de abrir la transacción que escribiría la fila. **Ninguna ruta del repositorio** toma la ruta residual, y
+`test_curricular_provisional_refusal.py::test_n7` la mide en vez de declararla, con el control negativo de que la
+compuerta sí la rechaza.
+
+**Lo que haría falta para cerrarla:** una decisión sobre generar el sucesor del ejemplo, y entonces mover la
+comprobación a la capa de lectura. No es urgente y no se resuelve ensanchando nada.
+
+### TD-196 · Los dos vocabularios de oportunidad no se tocan (2026-12-21)
+
+**Medido.** Ningún caso del banco declara una oportunidad para ninguna de las once competencias de decisión. El
+banco (31 casos) declara bajo sus propios códigos de objetivo —`C1`, `C3`, `C4`, `C14`, `F1`, `TD1`— y las
+competencias del programa son los ids de reto del currículo (`R1-03` … `R3-01`); la intersección es **vacía**
+(`case_specification.coverage(...)["declared_opportunities"]`,
+`test_case_specification_coverage.py::test_v3`).
+
+**Consecuencia medida.** Como sólo una oportunidad **declarada** es lo que lee
+`observation_opportunities.resolve`, ninguna de las 132 combinaciones competencia × contexto se satisface con lo
+que ya existe: las 132 necesitan un caso que nadie ha escrito.
+
+**Lo que NO es.** Un defecto de ningún caso. Un caso que no declara nada para una competencia de decisión puede ser
+un caso excelente para otra cosa. Y no se repara con código: declarar una oportunidad es una **decisión docente,
+caso por caso**, y ninguna línea la toma por su cuenta. Lo que queda escrito es la evidencia para tomarla.
+
+### Numeración de este ciclo
+
+Esta entrada tomó `TD-195` y `TD-196`, y las filas `FD-CURR-01` a `FD-CURR-06`, dejando un hueco tras `TD-191`
+porque tres ramas hermanas avanzaban en paralelo sobre los mismos registros. Si el merge encuentra otro uso de
+esos números, hay que renumerar **esta** entrada, no la otra.

@@ -68,10 +68,12 @@ def test_c2_the_generating_code_names_the_certified_core_and_leaves_out_only_the
              # 2026-12-21 (adaptación declarada): el lector del encuadre que el encuentro entrega, de la línea
              # curricular. No existía cuando este conjunto se generó y no toca fisiología, autoridad ni registro.
              "encounter_framing.py",
-             # 2026-12-21 (adaptación declarada): la especificación determinista de un caso, de la misma línea
-             # curricular. Tampoco existía cuando este conjunto se generó, se detiene antes de escribir el caso y no
-             # toca fisiología, autoridad ni registro. Es el patrón que TD-180 registró: un módulo raíz nuevo tiene
-             # que DECLARARSE aquí, porque este conteo mide el código que generó un registro sellado del 2026-11-18.
+             # 2026-12-21, FD-CURR-01 (adaptación declarada): la especificación determinista de un caso, de la línea
+             # curricular. Llegó con FD-SPEC-01 a 07 y nadie la declaró entonces, así que esta prueba contaba 317
+             # módulos donde el registro sellado dice 316 y fallaba con la vista previa de certificación. Se detiene
+             # antes de escribir el caso y no toca fisiología, autoridad ni registro. Es el patrón que TD-180 registró:
+             # un módulo raíz nuevo se DECLARA aquí, porque este conteo mide el código que generó un registro sellado
+             # del 2026-11-18, y ese registro no se cambia.
              "case_specification.py")   # FD-MANDATE-06 (declared adaptation): the three root modules of the later specialty-independent management trace and its curricular layer; they did not exist when this set was generated           # P3-558 (declared adaptation): the three root modules of the later stage-3B whole-picture review; they did not exist when this set was generated           # P3-532 (declared adaptation): the two modules of the later controlled development pilot (FD-PILOT-01..08); they did not exist when this set was generated           # P3-505/P3-514 (declared adaptation): the three root modules of the later management-trace package           # (declared adaptations: P3-440, the two modules of the later titration review; P3-473/FD-TARGET-01, the reader-succession tool; none of them existed when this set was generated)
     modules = {name for name in ta.application_modules() if name not in build.REVIEW_MODULES and name not in newer}
     assert parts["application_module_count"] == len(modules)

@@ -35,6 +35,11 @@ import curricular_view as cv
 #: otherwise. It travels with every framework and every reading built here.
 NOT_APPROVED = "NOT_APPROVED_FOR_ASSESSMENT"
 
+#: The document states, re-exported from where they are declared (``curricular_program``) so that a declaration
+#: written against this module does not have to spell the strings itself. They are NOT redefined here.
+VERIFIED = "VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT"
+NOT_VERIFIED = "NOT_VERIFIED_AGAINST_AN_OFFICIAL_DOCUMENT"
+
 #: The BRIDGE, and the only thing declared here: which field of a Management Trace can carry the evidence of each
 #: of the curriculum's own evidence fields (``curriculum.CHALLENGES[...]["evidence_fields"]``). It is a reading
 #: declaration, not a judgment, and a field that is not here is reported as a gap rather than guessed.
@@ -58,6 +63,35 @@ class CurricularSourceError(ValueError):
     """A declaration that cannot be turned into a framework."""
 
 
+def _document_state(said: Mapping) -> tuple:
+    """(state, may_read_evidence) for a declaration, FAIL CLOSED.
+
+    The canonical state strings belong to the DOCUMENT (``curricular_program``) and are imported here at call
+    time, because that module imports this one. A declaration that says nothing gets ``NOT_VERIFIED``: before
+    2026-12-21 it got nothing at all, and ``curricular_view.interpret`` -- which then refused only an explicit
+    ``False`` -- read a real encounter's evidence from a curriculum nobody had verified. Measured on the code of
+    this repository, not supposed: a four-line declaration with a document title and a version reached a real
+    trace and every criterion of it reported evidence.
+    """
+    import curricular_program as cp
+    said = dict(said or {})
+    state = str(said.get("document_state") or "").strip()
+    if state and state not in cp.DOCUMENT_STATES:
+        raise CurricularSourceError(f"{state!r} is not a document state: {', '.join(cp.DOCUMENT_STATES)}")
+    state = state or cp.NOT_VERIFIED
+    if state == cp.VERIFIED:
+        # A declaration that CLAIMS a verification must say who made it and when, exactly as this repository's own
+        # source table does (``competency_mapping.SOURCES``) and as ``curricular_program.declare_document`` already
+        # requires of a document. Without that, "VERIFIED" is a word a declaration gave itself, and the one thing
+        # this flag buys is reading a real encounter's evidence.
+        missing = [name for name in ("verified_on", "verified_by") if not str(said.get(name) or "").strip()]
+        if missing:
+            raise CurricularSourceError(
+                f"a framework that declares {cp.VERIFIED} must say {' and '.join(missing)}: a verification nobody "
+                f"signed and dated is not a verification")
+    return state, cp.may_read_evidence(state)
+
+
 def _paths_for(field: str) -> tuple:
     return tuple(EVIDENCE_FIELD_PATHS.get(str(field)) or ())
 
@@ -71,6 +105,31 @@ def gaps_of(fields: Sequence[str]) -> list:
         found.append({"evidence_field": str(field),
                       "why": KNOWN_GAPS.get(str(field), "No field of a Management Trace is declared for it.")})
     return found
+
+
+def _measured_verification(mapping: Mapping) -> dict:
+    """Whether this repository's own curriculum may read evidence, read from its source table and its mapping.
+
+    Two things have to hold, and both are read, never declared here: every document of
+    ``competency_mapping.SOURCES`` carries the date somebody verified it, and this challenge's mapping actually
+    cites at least one competency of those documents. A framework built from a mapping that cites nothing is a
+    framework with no document behind it, whatever the table says.
+    """
+    import competency_mapping
+    import curricular_program as cp
+    dated = [name for name, source in competency_mapping.SOURCES.items()
+             if str(dict(source).get("verified_on") or "").strip()]
+    cites = [item for item in dict(mapping or {}).get("competency_mapping") or () if dict(item).get("code")]
+    verified = len(dated) == len(competency_mapping.SOURCES) and bool(cites)
+    state = cp.VERIFIED if verified else cp.NOT_VERIFIED
+    return {"document_state": state, "may_read_evidence": cp.may_read_evidence(state),
+            # who verified it and when, carried so that this framework says it as plainly as a declaration must
+            "verified_by": "competency_mapping.SOURCES" if verified else "nobody",
+            "verified_on": (max(str(dict(competency_mapping.SOURCES[name]).get("verified_on")) for name in dated)
+                            if verified else "never"),
+            "verification_measured_from": {"sources_with_a_verification_date": sorted(dated),
+                                           "sources_declared": sorted(competency_mapping.SOURCES),
+                                           "codes_this_challenge_cites": [dict(item).get("code") for item in cites]}}
 
 
 def framework_from_challenge(challenge_id: str, *, label: str | None = None) -> cv.Framework:
@@ -110,7 +169,12 @@ def framework_from_challenge(challenge_id: str, *, label: str | None = None) -> 
                 "competency_mapping": list(mapping.get("competency_mapping") or ()),
                 "observable_behaviors": behaviors,
                 "assessment_limitation": mapping.get("assessment_limitation"),
-                "approval": NOT_APPROVED},
+                "approval": NOT_APPROVED,
+                # The verification state of THIS repository's own curriculum, MEASURED rather than asserted: the
+                # documents of ``competency_mapping.SOURCES`` each carry the date somebody verified them, and this
+                # challenge's mapping cites them. If either ever stops being true the state falls back to
+                # NOT_VERIFIED by itself and this framework stops reading evidence -- it does not keep a stale yes.
+                **_measured_verification(mapping)},
         not_yet_readable=tuple(gaps_of(fields)))
 
 
@@ -139,10 +203,81 @@ def framework_from_declaration(declaration: Mapping) -> cv.Framework:
         if declaration.get(key) is not None:
             source[key] = declaration[key]
     source.setdefault("approval", NOT_APPROVED)
+    # The verification state travels INTO every declared framework, always, and the answer is computed from the
+    # state rather than taken from whoever wrote the declaration: a declaration cannot assert ``may_read_evidence``
+    # while declaring a document nobody verified. Omitting the state is NOT_VERIFIED, and NOT_VERIFIED may not read
+    # a real encounter's evidence by any route (FD-CT-21).
+    if declaration.get("document_state") is not None:
+        source["document_state"] = declaration["document_state"]
+    state, permitted = _document_state(source)
+    source["document_state"], source["may_read_evidence"] = state, permitted
     return cv.Framework(id=str(declaration["id"]), label=str(declaration["label"]), criteria=tuple(criteria),
                         specialty=str(declaration.get("specialty") or "unspecified"),
                         note=str(declaration.get("note") or NOT_APPROVED), source=source,
                         not_yet_readable=tuple(declaration.get("not_yet_readable") or ()))
+
+
+#: The fields by which a framework CLAIMS to come from a curricular document. A framework that names any of them
+#: is saying "my criteria are a programme's, read from its document" -- and from that moment it must also say
+#: whether anybody verified that document. A framework that names NONE of them claims no document: the two example
+#: declarations of ``curricular_view`` are of that kind, they are that module's own illustrations and cite no
+#: programme, and they are what the published example record reads with.
+DOCUMENT_CLAIM_FIELDS = ("organization", "document", "url", "verified_on", "verified_by", "document_state")
+
+
+def claims_a_curricular_document(framework) -> bool:
+    """Whether this framework says its criteria come from a programme's curricular document."""
+    said = dict(getattr(framework, "source", None) or {})
+    return any(str(said.get(name) or "").strip() for name in DOCUMENT_CLAIM_FIELDS)
+
+
+def may_read_evidence(framework) -> bool:
+    """Whether this framework may read a REAL encounter's evidence. Fail closed, in three steps:
+
+    * an affirmative ``may_read_evidence: True`` in its own source is a yes -- and every builder of this module
+      computes that flag from the document's state, never from whoever wrote the declaration;
+    * an explicit ``False`` is a no, as it has been since FD-CT-21;
+    * **nothing at all** is a no as well, for any framework that claims a curricular document. That third case is
+      the one that was open: ``curricular_view.interpret`` refuses only an explicit ``False``, so until
+      2026-12-21 a declaration carrying a document title and a version -- and no verification -- reached a real
+      trace through ``framework_from_declaration`` and reported evidence on every criterion. Measured on this
+      repository's own code, not supposed.
+
+    A framework that claims NO document is left to the reading layer's own rule: it is not a programme's
+    curriculum, so there is no document for anyone to have verified, and refusing it would refuse the examples
+    the published record is built from.
+    """
+    said = dict(getattr(framework, "source", None) or {})
+    if said.get("may_read_evidence") is True:
+        return True
+    if said.get("may_read_evidence") is False:
+        return False
+    return not claims_a_curricular_document(framework)
+
+
+def why_it_may_not_read(framework) -> str:
+    """The refusal, in the words the person who has to fix it needs."""
+    said = dict(getattr(framework, "source", None) or {})
+    if said.get("may_read_evidence") is False:
+        return (f"{getattr(framework, 'id', '?')}: its curricular document was not verified "
+                f"({said.get('document_state')}), so it may not read a real encounter's evidence.")
+    return (f"{getattr(framework, 'id', '?')}: it names a curricular document and does not say whether that "
+            f"document was verified. An unanswered question is not a verification, so it may not read a real "
+            f"encounter's evidence.")
+
+
+def read(trace: Mapping, framework):
+    """THE gate: read a real encounter's record from a declared framework, or refuse.
+
+    This is ``curricular_view.interpret`` with the verification enforced in front of it, and it is what every
+    route of this layer that touches a real encounter goes through -- including the store that persists an
+    interpretation beside an attempt (``clinical_trace_store.interpret``). The reading layer itself is NOT
+    changed: its bytes are fingerprinted inside the published example record, and a record already sealed is not
+    rewritten to add a check (FD-RECORD-01).
+    """
+    if not may_read_evidence(framework):
+        raise CurricularSourceError(why_it_may_not_read(framework))
+    return cv.interpret(trace, framework)
 
 
 def catalogue() -> dict:

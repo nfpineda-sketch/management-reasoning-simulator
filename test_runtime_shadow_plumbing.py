@@ -488,7 +488,7 @@ def test_r13_nothing_authoritative_reads_the_shadow_result():
                                             "runtime_minute_validation.py", "runtime_pair_site.py", "runtime_pressure_grant.py", "runtime_authority_session.py", "runtime_authority_turn.py", "runtime_faculty_review.py", "runtime_faculty_bundle.py",
                                             "runtime_pressure_snapshot.py", "runtime_tone_support.py", "runtime_tone_snapshot.py", "runtime_ne_grant.py", "runtime_ne_authority.py")   # P3-489/491/492 (declared adaptation): the tone binding, the norepinephrine grant and the norepinephrine authority joined the layer. P3-396 (declared adaptation): the development mapping of the common vasoconstrictor support joined the layer; only test code imports it. P3-378 (declared adaptation): the binding module joined the layer; nothing outside the layer imports it (the readers list below is unchanged)
     #    # P3-271 (declared adaptation): runtime_authority_turn, the authority-controlled turn (copy, judge, apply or discard). P3-251 (declared adaptation): the authority-session lifecycle and stop guard. P3-239 (declared adaptation): the pressure grant
-    # 2026-12-21 (declared adaptation, TD-190): this guard asks who READS the layer, and a MENTION is not a read.
+    # 2026-12-21 (declared adaptation, TD-193): this guard asks who READS the layer, and a MENTION is not a read.
     # `corrections_registry.py` names `runtime_shadow_evidence` in the `affects.modules` of a correction entry and in
     # three test identifiers -- that is the registry doing its job, and it imports nothing. Measured: the textual rule
     # flagged it and the registry has no import of the layer at all. So the rule is made PRECISE, not looser: an actual

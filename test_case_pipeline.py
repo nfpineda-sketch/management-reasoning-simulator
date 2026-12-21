@@ -91,16 +91,18 @@ def test_c4_a_review_that_does_not_pass_leaves_the_case_where_it_is():
 
 def test_c5_the_whole_road_and_what_is_still_missing_at_each_point():
     pipeline = pipe.start(_specification())
-    assert [item["state"] for item in pipe.blocked_by(pipeline)] == list(pipe.STATES[1:])
+    assert [item["state"] for item in pipe.blocked_by(pipeline)] == list(pipe.STATES[1:]) + [pipe.PILOT_DECISION]
     pipeline = pipe.advance(pipeline, pipe.DRAFTED, {"origin": "ai_proposal", "draft_id": "draft-3"})
     pipeline = pipe.advance(pipeline, pipe.CURRICULAR_REVIEWED, _curricular_evidence(pipeline))
     assert [item["state"] for item in pipe.blocked_by(pipeline)] == [pipe.CLINICALLY_VALIDATED,
-                                                                    pipe.APPROVED_FOR_DEVELOPMENT]
+                                                                    pipe.APPROVED_FOR_DEVELOPMENT,
+                                                                    pipe.PILOT_DECISION]
     pipeline = pipe.advance(pipeline, pipe.CLINICALLY_VALIDATED,
                             {"reviewer": "clinician-one", "decision": "approved", "configuration_id": "cfg-1"})
     pipeline = pipe.advance(pipeline, pipe.APPROVED_FOR_DEVELOPMENT, {"approved_by": "faculty-one"})
     assert pipeline["state"] == pipe.APPROVED_FOR_DEVELOPMENT
-    assert pipe.blocked_by(pipeline) == []
+    # the machine is finished and the blocker that outlives it is named in the same answer (2026-12-21)
+    assert [item["state"] for item in pipe.blocked_by(pipeline)] == [pipe.PILOT_DECISION]
     assert "DEVELOPMENT" in pipeline["meaning"]
     assert [item["state"] for item in pipeline["history"]] == list(pipe.STATES)
 

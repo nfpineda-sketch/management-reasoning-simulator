@@ -42,6 +42,10 @@ from typing import Any, Mapping
 #: The schema of what this module returns, so a stored report says which code wrote it.
 SCHEMA = "case_specification_completeness_v1"
 
+#: Carried by every report this module builds, because none of them approves anything. Taken from where it is
+#: declared (``curricular_sources``) and not restated.
+NOT_APPROVED_FOR_ASSESSMENT = "NOT_APPROVED_FOR_ASSESSMENT"
+
 #: The two states a SPECIFICATION can be in. Neither is a case and neither reaches a resident.
 INCOMPLETE = "INCOMPLETE_SPECIFICATION"
 COMPLETE = "COMPLETE_SPECIFICATION_NOT_A_CASE"
@@ -64,6 +68,9 @@ REQUIRED_FIELDS: tuple = (
     ("document",
      "the official document behind the competency, with its verification",
      "the curricular review, which cannot confirm a competency whose document nobody verified"),
+    ("document.document_state",
+     "whether that document was VERIFIED against the official text, machine readable and not as prose",
+     "this module, which refuses to let an unverified curriculum start a pipeline at all"),
     ("training_level",
      "the training level the case is for",
      "the curricular review: the same behavior is read differently at different levels"),
@@ -170,12 +177,37 @@ def completeness(specification: Mapping) -> dict:
         raise SpecificationError("completeness is measured on a case proposal specification")
     missing, present = [], []
     for name, what, consumed_by in REQUIRED_FIELDS:
+        if "." in name:                 # a nested requirement, measured below with the reason it exists
+            continue
         value = specification.get(name)
         absent = name not in specification or (name in MUST_NOT_BE_EMPTY and not value)
         (missing if absent else present).append(
             {"field": name, "what_it_is": what, "consumed_by": consumed_by,
              **({"why_missing": ("the specification does not carry it" if name not in specification
                                  else "the specification carries it and it is empty")} if absent else {})})
+    # THE DOCUMENT'S VERIFICATION, enforced where this repository had already written down the reason for it
+    # (the ``document`` row above: "the curricular review ... cannot confirm a competency whose document nobody
+    # verified"). Until 2026-12-21 the row required only that the field be non-empty, and the provisional
+    # programme of the adaptability test satisfied it with "not verified" and "nobody": measured, it reached
+    # COMPLETE and started a pipeline. Fail closed -- a specification that does not AFFIRM the verification is
+    # incomplete, whichever of the two reasons applies.
+    import curricular_program as cp
+    document = dict(specification.get("document") or {})
+    document_state = str(document.get("document_state") or "")
+    if not cp.may_read_evidence(document_state):
+        missing.append({
+            "field": "document.document_state",
+            "what_it_is": cp.VERIFIED,
+            "consumed_by": "case_specification.completeness, before any step of case_pipeline",
+            "why_missing": (f"the document is {document_state or cp.NOT_VERIFIED}: a case may not be specified "
+                            f"from a curriculum nobody verified against its official text"
+                            if document_state != cp.PROVISIONAL else
+                            "the programme is a provisional sample, not an official curriculum: its competencies "
+                            "are not criteria and a case may not be built from them"),
+        })
+    else:
+        present.append({"field": "document.document_state", "what_it_is": cp.VERIFIED,
+                        "consumed_by": "case_specification.completeness, before any step of case_pipeline"})
     # The opportunity declaration vocabulary must be the repository's own, not a rewrite of it.
     declared = dict(specification.get("the_case_must_declare") or {})
     wanted = list(observation_opportunities._NEEDS["yes"])
@@ -188,6 +220,11 @@ def completeness(specification: Mapping) -> dict:
         "schema": SCHEMA, "state": state, "meaning": STATE_MEANING[state],
         "required": [{"field": name, "what_it_is": what, "consumed_by": consumed_by}
                      for name, what, consumed_by in REQUIRED_FIELDS],
+        "document_verification": {"document_state": document_state or cp.NOT_VERIFIED,
+                                  "may_specify_a_case_from_it": cp.may_read_evidence(document_state),
+                                  "why": ("Only a document verified against its official text may be the source "
+                                          "of a case specification. The other states are two different reasons "
+                                          "not to, and neither is a degree of the first.")},
         "present": present, "missing": missing,
         # the two validations, read from where they are defined and never restated here
         "curricular_validation": {"step": pipe.CURRICULAR_REVIEWED,
@@ -335,6 +372,134 @@ def catalogue_satisfaction(specification: Mapping) -> dict:
                              "does not say a case is good or bad: a case that satisfies nothing here may be an "
                              "excellent case for another competency."),
     }
+
+
+def coverage(program: Mapping) -> dict:
+    """The WHOLE deterministic road, measured over every competency of a programme in every clinical context.
+
+    WHY A MATRIX. Up to here the road from a competency to a case could be walked one combination at a time, so
+    the questions a person actually has to answer -- which competencies can be specified at all, which contexts
+    could already satisfy one, how much clinical authorship each case still needs -- were answered by walking it
+    by hand and remembering. This walks all of it and reports the numbers.
+
+    Each cell is one competency at ITS OWN training year, as the curriculum assigns it, in one clinical context.
+    A cell carries what the two validations would be given: for the CURRICULAR one, how many behaviors the
+    encounter must let the resident show, how many are declared gaps, and whether any existing case of that
+    context already declares the opportunity; for the CLINICAL one, whether the physiology of that context exists
+    at all and how many fields of an executable case still need clinical authorship.
+
+    NO MODEL, NO RANDOMNESS, NO CLOCK. Two runs give the same bytes, and a test compares them. It generates
+    nothing, reviews nothing, validates nothing and approves nothing.
+    """
+    import clinical_cases
+    import curricular_program as cp
+    program = dict(program)
+    families = sorted(clinical_cases.FAMILIES)
+    cells, failures = [], []
+    for entry in program.get("competencies") or ():
+        code = entry["code"]
+        level = entry.get("training_year")
+        for family in families:
+            try:
+                found = bridge(program, code, training_level=level, family=family)
+            except (cp.ProgramError, SpecificationError) as refused:
+                failures.append({"competency": code, "family": family, "refused": str(refused)})
+                continue
+            specification = found["specification"]
+            satisfaction = found["catalogue_satisfaction"]
+            gap = found["executable_case_gap"]
+            cells.append({
+                "competency": code, "training_level": level, "family": family,
+                "specification_state": found["completeness"]["state"],
+                "specification_digest": found["digest"]["digest"],
+                # what the CURRICULAR review would be given
+                "behaviors_to_observe": len(specification["behaviors_to_observe"]),
+                "behaviors_that_cannot_be_observed_yet": len(
+                    specification["behaviors_that_cannot_be_observed_yet"]),
+                "existing_cases": len(specification["existing_cases"]),
+                "an_existing_case_could_satisfy_it": bool(satisfaction["satisfied_by"]),
+                "cases_supplying_the_framing": len(satisfaction["supplying_the_framing"]),
+                # what the CLINICAL validation would be given
+                "physiology_exists": gap["physiology"]["modelled_by_this_engine"],
+                "fields_needing_clinical_authorship": gap["counts"][NEEDS_AUTHORSHIP],
+                "fields_the_specification_supplies": gap["counts"][SUPPLIED],
+                "fields_the_specification_constrains": gap["counts"][CONSTRAINED],
+            })
+    complete = [item for item in cells if item["specification_state"] == COMPLETE]
+    satisfied = [item for item in complete if item["an_existing_case_could_satisfy_it"]]
+    behaviors = sum(len(entry["behaviors"]) for entry in program.get("competencies") or ())
+    return {
+        "schema": "case_specification_coverage_v1",
+        "program_id": program.get("program_id"), "document_state": program.get("document_state"),
+        "competencies": len(program.get("competencies") or ()), "clinical_contexts": len(families),
+        "combinations": len(cells) + len(failures),
+        "cells": cells, "refused": failures,
+        "totals": {
+            "specifications_built": len(cells),
+            "specifications_complete": len(complete),
+            "specifications_incomplete": len(cells) - len(complete),
+            "combinations_an_existing_case_could_satisfy": len(satisfied),
+            "combinations_needing_a_new_case": len(complete) - len(satisfied),
+            "contexts_whose_physiology_exists": len({item["family"] for item in cells
+                                                     if item["physiology_exists"]}),
+            "behaviors_declared": behaviors,
+            "behaviors_bound": program.get("bound"),
+            "behaviors_that_are_gaps": len(program.get("mechanism_gaps") or ()),
+            "distinct_specification_digests": len({item["specification_digest"] for item in cells}),
+        },
+        "clinical_authorship": _authorship_spread(cells),
+        "declared_opportunities": _declared_opportunities(program),
+        "deterministic": {"model_calls": 0, "random": False, "clock": False},
+        "usable_with_residents": False,
+        "approval": NOT_APPROVED_FOR_ASSESSMENT,
+        "what_this_is_not": ("A map of the ground, not a plan and not a judgment. No case is specified for use, no "
+                            "competency is assessed, no context is chosen, and a combination that no existing "
+                            "case satisfies is not a deficiency of anything: it is a case nobody has written."),
+    }
+
+
+def _declared_opportunities(program: Mapping) -> dict:
+    """WHY no existing case satisfies a specification, measured rather than guessed.
+
+    ``observation_opportunities.resolve`` reads the opportunity a case DECLARED and froze with the encounter. The
+    case bank declares opportunities under its own objective codes, and a programme's competencies are the
+    curriculum's challenge ids. This measures whether those two vocabularies meet at all -- and on 2026-12-21 they
+    do not meet anywhere.
+
+    It is not a finding about the cases. A case that declares nothing for a decision competency may be an
+    excellent case: declaring an opportunity is a faculty decision, case by case, and nothing here takes one.
+    """
+    import case_assessment_bank
+    declared: dict = {}
+    for case_id, case in case_assessment_bank.CASES.items():
+        for code in dict(case.get("objectives") or {}):
+            declared.setdefault(str(code), []).append(str(case_id))
+    codes = {str(entry["code"]) for entry in program.get("competencies") or ()}
+    shared = sorted(codes & set(declared))
+    return {
+        "cases_in_the_bank": len(case_assessment_bank.CASES),
+        "objective_codes_the_bank_declares": sorted(declared),
+        "competency_codes_of_this_programme": sorted(codes),
+        "codes_both_vocabularies_share": shared,
+        "verdict": ("SOME_CASES_DECLARE_AN_OPPORTUNITY_FOR_THIS_PROGRAMME" if shared else
+                    "NO_CASE_OF_THE_BANK_DECLARES_AN_OPPORTUNITY_FOR_ANY_COMPETENCY_OF_THIS_PROGRAMME"),
+        "what_it_means": ("Only a declared opportunity is what observation_opportunities.resolve reads. Where the "
+                          "two vocabularies do not meet, no existing case satisfies a specification by "
+                          "declaration -- which is a decision nobody has taken, not a defect of any case."),
+        "read_from": "case_assessment_bank.CASES[*]['objectives'], curriculum.CHALLENGES",
+    }
+
+
+def _authorship_spread(cells: list) -> dict:
+    """How much clinical authorship a case still needs, over the cells that were built. Measured, not estimated."""
+    counts = sorted({item["fields_needing_clinical_authorship"] for item in cells})
+    return {"fields_needing_clinical_authorship": counts,
+            "same_for_every_combination": len(counts) == 1,
+            "why": ("The specification supplies the family and constrains the identifier and the definitive "
+                    "actions; everything else of an executable case is clinical content, and no competency or "
+                    "context changes that. The number is a property of the case CONSTRUCTOR, read from its "
+                    "signature, and not of the competency."),
+            "read_from": "clinical_cases._case, through executable_case_requirements()"}
 
 
 def bridge(program: Mapping, competency_code: str, *, training_level: Any, family: str) -> dict:

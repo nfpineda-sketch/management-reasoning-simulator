@@ -102,7 +102,7 @@ def test_el_revisor_es_determinista_y_no_llama_a_nadie(tmp_path):
     texto = '["test_x.py::test_token=private", "otro@example.org", "real@hospital.cl"]\n'
     assert _revisar(tmp_path, "a.json", texto) == _revisar(tmp_path, "a.json", texto)
     # Por IMPORT real y no por subcadena: la palabra «localhost» aparece a propósito en los dominios reservados,
-    # y una subcadena no distingue una mención de una dependencia (la misma lección que TD-190).
+    # y una subcadena no distingue una mención de una dependencia (la misma lección que TD-193).
     import ast
     fuente = (ROOT / ".claude" / "skills" / "verificar-y-entregar" / "scripts" / "revisar_salida.py").read_text(encoding="utf-8")
     importados = set()
