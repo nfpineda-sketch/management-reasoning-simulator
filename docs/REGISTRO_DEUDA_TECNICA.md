@@ -1652,3 +1652,35 @@ caso por caso**, y ninguna línea la toma por su cuenta. Lo que queda escrito es
 Esta entrada tomó `TD-195` y `TD-196`, y las filas `FD-CURR-01` a `FD-CURR-06`, dejando un hueco tras `TD-191`
 porque tres ramas hermanas avanzaban en paralelo sobre los mismos registros. Si el merge encuentra otro uso de
 esos números, hay que renumerar **esta** entrada, no la otra.
+
+### TD-198 · La mitad del tiempo de la reevaluación la lee el encuentro, no el residente (2026-12-21)
+
+**Medido.** `reassessment.timing` del Management Trace es la lectura que el **encuentro** hace de las palabras de
+tiempo de la orden (`time_semantics`), no lo que dijo el residente, que vive en `reassessment.resident`. El léxico
+curricular liga los dos a la vez (`curricular_behaviors.BEHAVIOR_LEXICON`, la entrada de la reevaluación), así que
+una declaración de oportunidad construida desde esas ligaduras nombra `reassessment.timing` como evidencia
+esperada. Sobre los seis candidatos de `test_competency_case_candidates.py`, dos de esas rutas quedan **vacías**
+con el lector congelado: el lector no convierte en palabra de tiempo ni un **intervalo recurrente** («cada treinta
+minutos durante seis horas», `CC-R1-06-HYPOGLYCEMIA`) ni una **condición** («si la frecuencia vuelve a bajar de
+40», `CC-R3-01-BRADYCARDIA`). Medido en
+`test_phase3_competency_cases.py::test_k5b_every_declared_path_that_carries_nothing_is_measured_and_its_reason_is_named`.
+
+**Consecuencia.** El comportamiento igualmente se lee **observado**, porque la mitad del residente sí está —que es
+exactamente por qué las dos mitades son campos separados—, de modo que esto **no** pierde evidencia de conducta.
+Lo que sí hace es que una declaración pueda nombrar una evidencia esperada que el registro no lleva, por una razón
+que no tiene nada que ver con lo que hizo la persona.
+
+**Por qué no se cerró.** Ampliar lo que el lector reconoce como palabra de tiempo es tocar el lector, cuyo
+congelamiento se levantó dos veces y cuyo estado aceptado es su **segundo sucesor**: exige una **sucesión nueva** y
+una decisión docente (`reader_succession.py`, `docs/PHASE3_ORDER_SAFETY_HARDENING.md`). Esta línea no la toma.
+
+**Lo que haría falta para cerrarla:** una decisión docente sobre si un intervalo recurrente y una condición de
+escalada son palabras de tiempo del encuentro; y, si lo son, una sucesión declarada del lector. Alternativa sin
+tocar el lector: que la evidencia esperada de una declaración distinga la mitad del residente de la del encuentro,
+que es una decisión del léxico y también docente.
+
+### Numeración de este ciclo
+
+Esta entrada tomó `TD-198` y las filas `FD-CURR-07` a `FD-CURR-13`, continuando la línea curricular de `TD-195` y
+`TD-196`. Varias ramas hermanas avanzaban en paralelo sobre los mismos registros: si el merge encuentra otro uso de
+esos números, hay que renumerar **esta** entrada, no la otra.

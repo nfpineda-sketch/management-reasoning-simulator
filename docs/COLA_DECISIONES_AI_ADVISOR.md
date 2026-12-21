@@ -3993,3 +3993,25 @@ cambió. El addendum A1 (§102–§109) se agregó después de la §101.
   corpus, V3 ni baselines de validación.
 - **Validación externa:** sigue en espera; no se abrió, leyó ni procesó ninguna respuesta externa.
 - **STOP:** WP1 no está autorizado por esta decisión. Requiere el siguiente encargo explícito.
+
+---
+
+## Casos candidatos orientados a las competencias de decisión (2026-12-21) — `phase-3-competency-cases`
+
+Continúa FD-CURR-01 a 06. Registro: `docs/PHASE3_COMPETENCY_CASE_CANDIDATES.md`. Deuda: `TD-198`.
+
+| Fila | Decisión / hallazgo | Estado |
+|---|---|---|
+| **FD-CURR-07** | Seis **candidatos** —no casos— orientados a las competencias de decisión: `CC-R1-04-PULMONARY-EDEMA`, `CC-R2-01-GI-BLEED`, `CC-R1-06-HYPOGLYCEMIA`, `CC-R3-01-BRADYCARDIA`, `CC-R2-04-PULMONARY-EMBOLISM`, `CC-R2-03-ACS`. 6 de 11 competencias, 6 de 12 contextos, los tres años de formación. Cada uno es el único miembro que demuestra su pieza del flujo; las cinco competencias fuera del conjunto se nombran con su razón. | `PROPOSED_CANDIDATE_NOT_REVIEWED_BY_FACULTY` |
+| **FD-CURR-08** | **El flujo cierra**, medido eslabón por eslabón con los módulos que ya los poseen: comportamientos → declaración → congelado → oportunidad → registro → lectura. 46 pruebas deterministas; 14 · 1 · 3 · 3 en los cuatro estados; dos reglas de oportunidad y las dos clases de hueco alcanzadas. | Verificado |
+| **FD-CURR-09** | Los comportamientos y la **evidencia esperada** se **derivan** del programa y del léxico ya declarados; un candidato no escribe currículo, y cada ruta se comprueba contra un paso real del registro. | Implementado |
+| **FD-CURR-10** | La declaración propuesta **no lleva firma de revisión**, y el verificador del repositorio la rechaza por eso y sólo por eso. Declarar una oportunidad sigue siendo una **decisión docente, caso por caso**, que esta línea **no toma**. | Decisión docente pendiente |
+| **FD-CURR-11** | **Declarar no vuelve observable un hueco**, y se mide en los dos sentidos: los dos huecos de reflexión de R1-06 siguen no evaluables con la oportunidad declarada sólo para el componente observable; y en R2-03 el encuentro **sí** entrega el contexto de casos recientes y el comportamiento **sigue** no evaluable, porque el registro no tiene campo para la comparación. | Hallazgo |
+| **FD-CURR-12** | **Hallazgo material:** `reassessment.timing` es la lectura del **encuentro**, no del residente, y el lector congelado no convierte en palabra de tiempo un intervalo recurrente ni una condición de escalada. El comportamiento igualmente se lee observado. Medido y declarado; **el lector no se tocó**. | `TD-198`, abierto a decisión docente |
+| **FD-CURR-13** | Lo que falta para usar un caso así con residentes queda **nombrado y medido**, no supuesto: la firma docente, los **12** campos de autoría clínica del constructor real, la revisión curricular, la validación clínica, las **dos** aprobaciones del marco (lectura formativa ≠ instrumento de evaluación, ninguna concedida) y la decisión del piloto, que **no es un estado de la máquina**. | Ningún estado habilita el uso con residentes |
+
+**Sin:** fisiología nueva, parámetro elegido o calibrado, cambios en `clinical_core/`, el lector, los baselines,
+`validation/` ni ningún registro sellado de `docs/revision/`; sin ampliar ninguna autoridad; **sin aprobar ningún
+marco**; **sin promover** Interna / Hospital Medicine; sin generar ningún caso ni llamar a ningún modelo; **sin
+añadir ningún caso al banco** (la medición de FD-CURR-04 sigue intacta: 31 casos, intersección vacía); sin lectura
+curricular en pantalla; sin cambiar la puntuación; sin iniciar el piloto; sin PR, merge ni despliegue.
