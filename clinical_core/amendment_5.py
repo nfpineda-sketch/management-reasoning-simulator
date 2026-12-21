@@ -274,13 +274,6 @@ def closure_sources_of(sources: dict) -> dict:
     return _through(a4.closure_sources_of, sources)
 
 
-def _lists_a_fifth_name(module) -> bool:
-    """A live parameter registry of this package that holds one of this stage's names."""
-    held = getattr(module, "PARAMETERS", None)
-    return (isinstance(held, dict) and any(name in held for name in NEW_PROFILE_FIELDS)
-            and str(getattr(module, "__name__", "")).startswith("clinical_core"))
-
-
 def _hide_the_profile_fields(patch) -> None:
     """The three fields this stage adds to ``CoreProfile``, hidden from an earlier tree's view.
 
@@ -305,9 +298,18 @@ def _hide_the_profile_fields(patch) -> None:
     # cualquier etapa anterior la cuenta. La tercera enmienda es la unica otra que agrego campos de perfil y hace las
     # dos cosas (`_without_the_third_names`); esta hace lo mismo con sus tres nombres, sobre cada registro vivo del
     # paquete y sobre cada instantanea cerrada de ese registro.
-    for module in [m for m in list(a1.sys.modules.values()) if _lists_a_fifth_name(m)]:
-        patch.setattr(module, "PARAMETERS",
-                      {k: v for k, v in module.PARAMETERS.items() if k not in NEW_PROFILE_FIELDS})
+    # Se recorta el registro vivo UNA vez y se reapunta por IDENTIDAD cada alias que lo referencia: `PARAMETERS` en
+    # varios modulos del paquete y `_PARAMETERS` en el de la primera enmienda son el MISMO objeto. Buscarlo por el
+    # NOMBRE del atributo deja fuera los alias y entonces el listado dice dos cosas segun por donde se lo pida -- que
+    # es exactamente lo que la guarda `test_every_import_time_copy_of_a_live_listing_is_declared_by_the_stage`
+    # detecta, y lo que el bloque de arriba ya tuvo que resolver para `_PROFILE_FIELDS`.
+    live_registry = _derived.PARAMETERS
+    trimmed = {name: item for name, item in live_registry.items() if name not in NEW_PROFILE_FIELDS}
+    for module in [m for m in list(a1.sys.modules.values())
+                   if str(getattr(m, "__name__", "")).startswith("clinical_core")]:
+        for attribute, value in list(vars(module).items()):
+            if value is live_registry:
+                patch.setattr(module, attribute, trimmed)
     for module_name, attribute in a1.CLOSED_SNAPSHOTS:
         closed = __import__(f"clinical_core.{module_name}", fromlist=[attribute])
         held = getattr(closed, attribute)

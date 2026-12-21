@@ -94,7 +94,7 @@ SECOND_REBOUND_CORE_DIGEST = "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c6
 #: ``certified`` condition below is untouched, so while the fifth amendment's record says CANDIDATE this binding opens
 #: nothing in an ordinary development run.
 THIRD_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_5"
-THIRD_REBOUND_CORE_DIGEST = "224d621d8a42adb11390b3bf0fecd8fd36dc1ad94f41d0142582dfd965f288e7"
+THIRD_REBOUND_CORE_DIGEST = "af804c5ed0557a0a56102af272b9375a725a507c6ef388b20e3da63100465af5"
 PRESSURE_POINT = "gi_pressure_committed"
 #: P3-380: the digest of the ONE core profile the ten values of version 1 build on the ratified joint pressure point (its preload scale and arrival position): what a run under the
 #: promoted snapshot must be carrying. The consciousness values are version 1's, unchanged (FD-PROMOTE-03: no consciousness change).
