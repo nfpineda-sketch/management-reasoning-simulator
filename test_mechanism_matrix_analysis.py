@@ -57,6 +57,7 @@ CADA CIFRA DE ``MEASURED`` SE RECALCULA EN ``test_mechanism_matrix.py``.
 from __future__ import annotations
 
 import dataclasses
+import functools
 import math
 from types import MappingProxyType
 from typing import Any, Callable, Mapping, Sequence
@@ -91,6 +92,7 @@ class NotPartOfThisMatrix(Exception):
 
 # -- 1 · DISPONIBLE: lo que el núcleo declara, leído del propio paquete -----------------------------------------
 
+@functools.lru_cache(maxsize=None)
 def declared_mechanisms() -> dict:
     """Todo mecanismo común que el núcleo declara, por introspección y no por una lista escrita a mano.
 
@@ -127,6 +129,7 @@ ARRIVAL = fca.ARRIVAL
 UNTOUCHED = fca.UNTOUCHED
 
 
+@functools.lru_cache(maxsize=None)
 def activation(minutes: int = HORIZON_MIN) -> dict:
     """``coupling_matrix`` tal cual: qué vía dispara en qué familia y quién la dispara.
 
@@ -143,6 +146,7 @@ def _source_of(pathway: str) -> str:
     return pathway.split(" <- ", 1)[1]
 
 
+@functools.lru_cache(maxsize=None)
 def availability_versus_activation(minutes: int = HORIZON_MIN) -> dict:
     """La primera lectura de la matriz: cuántos mecanismos DISPONIBLES llega a disparar alguna familia.
 
@@ -242,6 +246,7 @@ def _open(family: str, case_id: str):
     return runner
 
 
+@functools.lru_cache(maxsize=None)
 def ablation_sweep(family: str, case_id: str, minutes: int = HORIZON_MIN) -> dict | None:
     """Campo por campo del perfil común: qué vía cambia lo que escribe, y si la trayectoria observable se mueve.
 
@@ -311,6 +316,7 @@ def ablation_sweep(family: str, case_id: str, minutes: int = HORIZON_MIN) -> dic
                                      for name in (field.name for field in dataclasses.fields(runner.profile)))}
 
 
+@functools.lru_cache(maxsize=None)
 def contribution(minutes: int = HORIZON_MIN) -> dict:
     """Vía -> familia -> si su contribución a la trayectoria observable está DEMOSTRADA, y con qué compuerta.
 
@@ -400,6 +406,7 @@ def _strongest(verdicts: Sequence[Mapping]) -> dict:
 ACTIVATION_IS_NOT_DEMONSTRATION = "ACTIVATED_PATHWAYS_WHOSE_PHYSIOLOGICAL_CONTRIBUTION_IS_NOT_DEMONSTRATED"
 
 
+@functools.lru_cache(maxsize=None)
 def activation_versus_contribution(minutes: int = HORIZON_MIN) -> dict:
     """El cruce que el encargo pedía: dónde activación y contribución NO coinciden.
 
@@ -457,6 +464,7 @@ def _probe_event(kind: str):
                              dict(probe.get("action", {})), {}, float(probe.get("fio2_after", 0.21)))
 
 
+@functools.lru_cache(maxsize=None)
 def intervention_reach(minutes: int = HORIZON_MIN) -> dict:
     """Familia -> clase de orden -> qué vía común mueve el contribuidor que el adaptador construye de verdad.
 
@@ -520,6 +528,7 @@ EXERCISED_WITH_NO_ORDER_THAT_MOVES_IT = "A_FAMILY_EXERCISES_A_PATHWAY_NO_ORDER_I
 ORDER_REACHES_THE_SCREEN_THROUGH_NO_COMMON_PATHWAY = "AN_ORDER_MOVES_THE_OBSERVABLE_THROUGH_NO_COMMON_PATHWAY"
 
 
+@functools.lru_cache(maxsize=None)
 def intervention_versus_exercise(minutes: int = HORIZON_MIN) -> dict:
     """El cruce de las columnas 3 y 4: ¿puede el residente actuar sobre el mecanismo que la familia ejerce?
 
@@ -557,6 +566,7 @@ def intervention_versus_exercise(minutes: int = HORIZON_MIN) -> dict:
 
 # -- 5 · LA MATRIZ, las cinco columnas juntas -------------------------------------------------------------------
 
+@functools.lru_cache(maxsize=None)
 def matrix(minutes: int = HORIZON_MIN) -> dict:
     """Vía -> las cinco columnas, por familia. Es el entregable: la matriz medida, no escrita."""
     declared = declared_mechanisms()
@@ -678,6 +688,7 @@ def _demand_perturbed(state, factor: float = DEMAND_PROBE_FACTOR):
     return dataclasses.replace(state, aux=aux)
 
 
+@functools.lru_cache(maxsize=None)
 def demand_sensitivity(family: str, case_id: str, minutes: int = HORIZON_MIN) -> dict | None:
     """Qué lector candidato se mueve cuando se mueve SÓLO la demanda, medido sobre los estados de la corrida publicada.
 
@@ -720,8 +731,19 @@ def demand_sensitivity(family: str, case_id: str, minutes: int = HORIZON_MIN) ->
             if not math.isclose(before, after, rel_tol=0.0, abs_tol=1e-12):
                 changed += 1
         moved[name] = changed
+    # Por qué un lector NO se mueve: las dos razones son distintas y se miden, no se suponen. O el déficit de L4 está
+    # pegado a 0 (el paciente compensa: ``max(0, ...)`` no sube al perturbar la demanda), o la rampa está pegada a su
+    # techo de 1,0 (saturada: ya descuenta todo lo que puede).
+    deficits = [l4_deficit(state) for state in trajectory.states]
+    try:
+        ramps = [l3b(state) for state in trajectory.states]
+    except Exception:
+        ramps = []
     return {"family": family, "case_id": case_id, "minutes_measured": len(trajectory.states),
             "minutes_the_reader_moves_with_the_demand": moved,
+            "l4_deficit_is_zero_in_every_minute": bool(deficits) and all(value == 0.0 for value in deficits),
+            "l3b_is_at_its_ceiling_in_every_minute": bool(ramps) and all(value >= 1.0 for value in ramps),
+            "l3b_is_zero_in_every_minute": bool(ramps) and all(value == 0.0 for value in ramps),
             "carries_the_shared_coordinate": tuple(sorted(name for name, count in moved.items() if count > 0))}
 
 
@@ -732,30 +754,31 @@ EXECUTABLE_DOUBLE_COUNTING = "THE_SHARED_COORDINATE_REACHES_THE_OBSERVABLE_THROU
 MAX_PATHS_TO_THE_OBSERVABLE = 1
 
 
-def executable_paths_to_the_observable(profile: Any, *, reversible_readers: Sequence[str] = ()) -> dict:
+def executable_paths_to_the_observable(profile: Any, *, reversible_readers: Sequence[str] = (),
+                                       carriers: Sequence[str] = ()) -> dict:
     """Cuántos caminos INDEPENDIENTES llevan la coordenada compartida hasta algo que el residente puede ver.
 
     Dos clases de camino, y la compuerta las suma:
 
     * la **cadena de la deuda** (L4 -> D -> lactato / carga ácida / FR / FC): cuenta 1 siempre que el perfil declare
       la producción de deuda, que es todo perfil comprometido. Es la fuente de verdad de hoy;
-    * cada **lector de la coordenada reversible** que ``reversible_readers`` declare y que lleve la coordenada
-      compartida. Hoy ningún perfil comprometido declara ninguno (``systemic_encephalopathy_burden`` es ``None`` en
-      los seis), así que la suma vale 1.
+    * cada **lector de la coordenada reversible** que el perfil o el llamador declare Y que ``carriers`` -- el
+      conjunto **medido** por ``demand_sensitivity`` -- diga que lleva la coordenada compartida.
 
-    La compuerta **discrimina**, que es lo que la hace útil: un segundo lector genuinamente independiente -- el
-    sustrato de glucosa de la Enmienda 5 -- no suma, porque no lleva la coordenada; la rampa difusiva sí suma, porque
-    la lleva. La diferencia se mide con ``demand_sensitivity``, no se declara.
+    La compuerta **discrimina**, que es lo que la hace útil, y lo hace con una medición y no con una lista: un
+    segundo lector genuinamente independiente -- el sustrato de glucosa de la Enmienda 5 -- no suma, porque mover
+    sólo la demanda no lo mueve; la rampa difusiva sí suma, porque la mueve en todos los minutos medidos.
     """
     debt_chain = bool(getattr(profile, "debt_per_delivery_deficit", 0.0))
     reversible_declared = getattr(profile, "systemic_encephalopathy_burden", None) is not None or bool(
         getattr(profile, "cerebral_glucose_mapping", None))
-    carrying = tuple(name for name in reversible_readers if name in (DIFFUSIVE_READER, L4_DEBT_CHAIN))
+    carrying = tuple(name for name in reversible_readers if name in tuple(carriers))
     paths = (1 if debt_chain else 0) + len(carrying)
     return {
         "debt_chain_declared": debt_chain,
         "reversible_reader_declared_by_the_profile": reversible_declared,
         "reversible_readers_offered": tuple(reversible_readers),
+        "measured_carriers_of_the_shared_coordinate": tuple(carriers),
         "reversible_readers_that_carry_the_shared_coordinate": carrying,
         "paths": paths,
         "limit": MAX_PATHS_TO_THE_OBSERVABLE,
@@ -764,20 +787,46 @@ def executable_paths_to_the_observable(profile: Any, *, reversible_readers: Sequ
     }
 
 
+def declared_reversible_readers(profile: Any) -> tuple:
+    """Los lectores de la coordenada reversible que ESTE perfil declara. Hoy, en los seis, ninguno.
+
+    ``systemic_encephalopathy_burden`` es ``None`` en los seis perfiles comprometidos (la Enmienda 2 está apagada por
+    omisión) y los tres campos del sustrato de la Enmienda 5 también. Por eso el conteo de hoy vale 1 y no 2: el
+    único camino es la cadena de la deuda.
+    """
+    readers = []
+    if getattr(profile, "systemic_encephalopathy_burden", None) is not None:
+        readers.append(DELIVERY_READER)
+    if getattr(profile, "cerebral_glucose_mapping", None) and getattr(profile, "cerebral_glucose_gain", None):
+        readers.append(SUBSTRATE_READER)
+    return tuple(readers)
+
+
+@functools.lru_cache(maxsize=None)
 def no_executable_double_counting(minutes: int = HORIZON_MIN) -> dict:
     """La compuerta, corrida sobre los seis perfiles comprometidos tal como están publicados.
 
-    Falla cerrado y **falla el día que haya doble conteo**: si un perfil declara un segundo lector de la coordenada
-    reversible que lleve ``demanda / entrega``, la suma pasa a 2 y el veredicto cambia.
+    Falla cerrado y **falla el día que haya doble conteo**: si un perfil (o una capa de desarrollo) declara un segundo
+    lector de la coordenada reversible que la medición de sensibilidad a la demanda señale como portador de
+    ``demanda / entrega``, la suma pasa a 2 y el veredicto cambia.
     """
     rows = {}
     for family, adapter in sorted(rsf.ADAPTERS.items()):
         profile = adapter.profile(rsf.COMMITTED)
-        rows[family] = executable_paths_to_the_observable(profile)
+        sensitivity = demand_sensitivity(family, adapter.cases[0], minutes)
+        carriers = () if sensitivity is None else sensitivity["carries_the_shared_coordinate"]
+        rows[family] = executable_paths_to_the_observable(
+            profile, reversible_readers=declared_reversible_readers(profile), carriers=carriers)
+        rows[family]["minutes_each_reader_moves_with_the_demand"] = (
+            {} if sensitivity is None else sensitivity["minutes_the_reader_moves_with_the_demand"])
+    both_live = tuple(sorted(family for family, row in rows.items()
+                             if {DIFFUSIVE_READER, L4_DEBT_CHAIN}.issubset(
+                                 set(row["measured_carriers_of_the_shared_coordinate"]))))
     return {"per_family": rows,
             "verdict": (NO_EXECUTABLE_DOUBLE_COUNTING
                         if all(row["paths"] <= MAX_PATHS_TO_THE_OBSERVABLE for row in rows.values())
                         else EXECUTABLE_DOUBLE_COUNTING),
+            "families_where_both_layers_carry_it_at_once": both_live,
             "shared_coordinate": dict(SHARED_COORDINATE),
             "owner_decision": dict(OWNER_DECISION)}
 
