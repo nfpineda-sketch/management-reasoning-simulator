@@ -20,6 +20,9 @@ WHAT IT REUSES. The repository's own vocabulary: the review decisions of the cas
 (``case_catalog.REVIEW_DECISIONS``: approved / changes_requested / rejected), the origin of a case
 (``ORIGINS``, including ``ai_proposal``: "proposed by a model outside any resident's session, not accepted yet"),
 and what a case must declare for an opportunity to count (``observation_opportunities``).
+
+AND, since 2026-12-21, ``case_specification.completeness``: a specification that does not carry what the later
+steps consume does not start a pipeline at all, and the refusal names the fields.
 """
 from __future__ import annotations
 
@@ -79,13 +82,26 @@ def _opportunity_fields() -> tuple:
 
 
 def start(specification: Mapping) -> dict:
-    """The pipeline of one specification. It begins where ``curricular_program.propose`` left it."""
+    """The pipeline of one specification. It begins where ``curricular_program.propose`` left it.
+
+    A specification that is not COMPLETE does not start a pipeline (2026-12-21). Until then this checked only the
+    schema and that at least one behavior was named, so a dict carrying those two things and nothing else could
+    enter here and travel to the last state: a curricular review would have been asked to confirm behaviors
+    without the competency, the document or the opportunity in front of it. ``case_specification.completeness``
+    says which fields each later step consumes, and the refusal names exactly what is missing.
+    """
+    import case_specification
     specification = dict(specification or {})
     if specification.get("schema") != "case_proposal_specification_v1":
         raise PipelineError("a case pipeline starts from a case proposal specification")
     if not specification.get("behaviors_to_observe"):
         raise PipelineError("a specification with no observable behavior cannot become a case")
+    complete = case_specification.completeness(specification)
+    if complete["state"] != case_specification.COMPLETE:
+        raise PipelineError("an incomplete specification does not start a pipeline, it needs " +
+                            ", ".join(item["field"] for item in complete["missing"]))
     return {"schema": "case_pipeline_v1", "state": SPECIFIED,
+            "specification_digest": case_specification.digest(specification)["digest"],
             "specification": {key: specification[key] for key in
                               ("competency", "training_level", "clinical_context", "behaviors_to_observe",
                                "behaviors_that_cannot_be_observed_yet") if key in specification},

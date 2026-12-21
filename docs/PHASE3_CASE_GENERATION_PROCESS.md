@@ -100,3 +100,89 @@ antes del caso y antes del residente; y que nada de la cadena puntúa.
   saltarse uno.
 - No toca la fisiología, el catálogo de casos, la puntuación ni ninguna autoridad.
 - No habilita ningún caso para residentes.
+
+---
+
+## 6. Cuándo una especificación está COMPLETA (2026-12-21)
+
+El camino tenía estados y no tenía una respuesta a la pregunta más simple: **¿esta especificación está
+terminada?** `case_pipeline.start` exigía el esquema y al menos un comportamiento, así que un diccionario con esas
+dos claves —sin competencia, sin documento, sin nivel y sin oportunidad— entraba al oleoducto y viajaba hasta el
+último estado. La revisión curricular habría tenido que confirmar comportamientos sin ver qué competencia, de qué
+documento, a qué nivel: una revisión que no ve lo que revisa no es una revisión.
+
+`case_specification.completeness` lo define, y lo define **por quién consume cada campo**, no por gusto:
+
+| Campo exigido | Qué paso posterior lo consume |
+|---|---|
+| `competency` | la revisión curricular, que responde si el caso deja mostrar **esa** competencia |
+| `document` | la revisión curricular, que no puede confirmar una competencia cuyo documento nadie verificó |
+| `training_level` | la revisión curricular: el mismo comportamiento se lee distinto en niveles distintos |
+| `clinical_context` | la validación clínica, que valida la medicina de esa familia |
+| `behaviors_to_observe` | `case_pipeline.advance(CURRICULAR_REVIEWED)`, que confirma **exactamente** éstos |
+| `behaviors_that_cannot_be_observed_yet` | la revisión curricular, para que un hueco no se confirme como observable |
+| `observation_opportunity` | la revisión curricular, que comprueba que el caso declara su propia oportunidad |
+| `the_case_must_declare` | `case_pipeline.advance(CURRICULAR_REVIEWED)`, que rechaza una declaración sin los tres campos |
+
+Un campo **presente y vacío** se distingue de un campo **ausente**, y los dos faltan. La lista de
+`when_yes` tiene que ser la de `observation_opportunities`: una reescritura no pasaría la compuerta después, así
+que no completa la especificación ahora.
+
+**Los dos estados, y lo que alcanza.** `INCOMPLETE_SPECIFICATION` no inicia un oleoducto y la negativa **nombra los
+campos**. `COMPLETE_SPECIFICATION_NOT_A_CASE` alcanza exactamente `SPECIFIED_FROM_A_COMPETENCY`, el **primero** del
+oleoducto y ni un paso más. `usable_with_residents` sigue siendo falso en los cinco estados y en el propio informe
+de completitud, y una prueba lo mide en todos.
+
+## 7. Qué falta de verdad para escribir un caso ejecutable, medido
+
+`case_specification.executable_case_gap` no responde en abstracto: lee la **firma real** del constructor con el que
+están hechos los 31 casos del banco (`clinical_cases._case`) por introspección, de modo que el informe no puede
+quedar desfasado del código —un argumento nuevo aparece aquí solo—. Son **15 argumentos obligatorios**, en tres
+clases que no son grados de una escala:
+
+| Clase | Cuántos | Cuáles |
+|---|---|---|
+| `SUPPLIED_BY_THE_SPECIFICATION` | **1** | `family` |
+| `CONSTRAINED_BY_THE_SPECIFICATION_BUT_NOT_SUPPLIED` | **2** | `identifier` (la convención de nombres de la familia) y `actions` (el conjunto `definitive_actions_modelled`, leído de los propios casos) |
+| `NEEDS_CLINICAL_AUTHORSHIP_THE_SPECIFICATION_CANNOT_DERIVE` | **12** | `age`, `sex`, `comorbidities`, `presentation`, `history`, `examination`, `observable`, `investigations`, `diagnosis`, `findings`, `focus`, `questions` |
+
+Cada uno dice **dónde viviría su valor**, con módulo y ruta —`clinical_cases.<caso>['patient']['age_years']`,
+`clinical_cases.<caso>['faculty']['discriminating_findings']`, `clinical_cases._observable(...)`—, y una prueba
+resuelve cada una de esas rutas contra un caso real del banco: **ningún nombre de campo está inventado**.
+
+**Y la fisiología, dicha así.** Para las **doce** familias que `clinical_cases.FAMILIES` declara, la fisiología
+existe: `family_engine` ya la corre, y un caso nuevo de una de ellas **no necesita fisiología nueva**, sólo el
+contenido clínico de arriba. Para cualquier otra, el informe dice que **la fisiología no existe en este simulador**
+y que el caso no se puede escribir hasta que `family_engine` la modele, que es trabajo de fisiología y otra
+autorización. El propio puente rechaza antes un contexto fuera de las doce.
+
+## 8. Qué del catálogo existente puede satisfacer una especificación
+
+`case_specification.catalogue_satisfaction` lo mide caso por caso y no mezcla dos cosas distintas: si el caso
+**declara** la oportunidad que esa competencia necesita (`case_assessment_bank`, que es lo que
+`observation_opportunities.resolve` lee) y si **entrega** el encuadre que la propia frase de la oportunidad nombra
+(`encounter_framing`). Medido sobre R1-07 en la familia `acs`: de los **6** casos, **0** declaran la oportunidad y
+**1** (`acs_54m_inferior`) entrega la impresión de entrega. Veredicto
+`NO_EXISTING_CASE_SATISFIES_IT_TODAY`: entregar el encuadre es **evidencia para una decisión docente**, no una
+declaración, y el informe lo dice en el motivo de ese caso.
+
+## 9. El puente completo, determinista y con digesto
+
+`case_specification.bridge(programa, competencia, training_level=…, family=…)` entrega en una llamada la
+especificación, su **digesto** (`sha256` sobre sus bytes canónicos), su completitud, el hueco hasta un caso
+ejecutable y la satisfacción del catálogo. **Sin IA, sin azar y sin reloj**: dos corridas dan los mismos bytes y el
+mismo digesto, y cambiar el nivel de formación cambia el digesto. Lo de «sin IA» se **mide** en un proceso aparte
+—qué módulos carga de verdad una corrida—, no se afirma; `random` sí queda cargado porque `curriculum.py` lo
+importa al nivel del módulo, así que lo que sostiene el determinismo es la igualdad de bytes y una comprobación
+estática de lo que estos dos módulos importan, no la ausencia del módulo.
+
+**Lo que nada de esto hace:** no escribe un caso, no declara una oportunidad, no aprueba un marco, no puntúa y no
+llega a ningún residente. `usable_with_residents` es falso en todo estado, por código y no sólo por prosa.
+
+### Verificación
+
+`test_case_specification_completeness.py`, seis pruebas: la completitud y quién consume cada campo; que la
+incompleta no inicia un oleoducto y que ningún estado habilita el uso con residentes; el determinismo, el digesto y
+lo que la corrida carga; el hueco medido contra la firma real y cada ruta resuelta contra un caso del banco; qué
+puede satisfacer el catálogo, caso por caso; y que nada puntúa, nada escribe un caso y una familia no modelada se
+declara como tal.

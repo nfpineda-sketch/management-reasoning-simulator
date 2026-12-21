@@ -1487,3 +1487,40 @@ usan.
 uno nuevo que sí. Hoy no hay guarda que lo compruebe: la que existe (`test_phase2_amendment_3_lineage.py`) comprueba
 que nadie se salte **por la bandera**, no que quien deba saltar por el estado lo haga. Una guarda que mida eso tendría
 que saber qué archivo necesita la autoridad viva, y eso hoy sólo se sabe corriéndolo.
+## TD-191 · Lo que la especificación completa y el mapa de integración dejan declarado (2026-12-21)
+
+Decisiones: `FD-SPEC-01` a `FD-SPEC-07`, `FD-GAP-01` a `FD-GAP-06`, `FD-INT-01` a `FD-INT-03`, `FD-P3-320`.
+
+1. **Nada se generó, y generar sigue sin autorización.** El camino llega hasta
+   `COMPLETE_SPECIFICATION_NOT_A_CASE`, que es exactamente `SPECIFIED_FROM_A_COMPETENCY`. El paso siguiente usa un
+   modelo de lenguaje y no está autorizado; qué entra en su prompt, dónde se guarda el borrador y bajo qué contrato
+   de versionado siguen sin decidir.
+2. **Doce de los quince argumentos de un caso ejecutable son autoría clínica**, y ninguna derivación los produce.
+   Lo que la especificación aporta es uno (la familia) y acota dos. Decir que «falta poco» para generar un caso
+   sería falso: falta el caso entero menos su contexto.
+3. **El vínculo comportamiento → campo del registro sigue `PROPOSED_NOT_APPROVED`.** El léxico de
+   `curricular_behaviors.BEHAVIOR_LEXICON` es revisable y nadie lo ha revisado; la completitud de una especificación
+   no lo valida.
+4. **Los cuatro huecos de Urgencia siguen abiertos, y su cierre no es trabajo de esta capa.** Los dos de encuadre
+   esperan una versión nueva del registro (`clinical_trace.VERSION`, hoy `CT-1`) y un registro sucesor del ejemplo
+   publicado. Los dos de reflexión esperan una ranura nueva del encuentro o una decisión docente sobre leer la
+   reflexión, que hoy no está concedida. **Ninguna de las cuatro se cierra ensanchando una frase del léxico**, y
+   hacerlo sería exactamente la lectura gruesa que esta capa existe para reemplazar.
+5. **El estado del documento se cerró por omisión; lo que no se revisó es quién verifica.** `NOT_VERIFIED` por
+   defecto cierra la ruta, pero **quién** verifica un documento oficial nuevo y lo registra en
+   `competency_mapping.SOURCES` sigue sin decidir, y ninguna especialidad fuera de Urgencia está verificada.
+   Interna / Hospital Medicine sigue provisional y sin documento oficial obtenido.
+6. **Ningún marco está aprobado, y la aprobación son dos decisiones.** `APPROVED_AS_A_FORMATIVE_READING_FRAMEWORK`
+   y `APPROVED_AS_AN_INSTRUMENT_OF_COMPETENCE_ASSESSMENT` responden preguntas distintas, y la segunda no se sigue de
+   la primera. Mientras tanto **ninguna lectura curricular aparece en ninguna pantalla**, y por eso la capa C del
+   almacén (la interpretación persistida) no tiene llamador fuera del propio almacén.
+7. **La «certificación técnica» de esta línea no está medida.** El registro de regresiones
+   (`run_regressions.py`) no incluye ninguna prueba de estas capas: son otra familia de archivos. Lo que hay es
+   cobertura de pytest enfocada. Afirmar que estas capas están certificadas porque la corrida de certificación del
+   candidato pasó diría más de lo que esa corrida comprueba.
+8. **El mapa de integración es un mapa.** `docs/PHASE3_INTEGRACION_PROGRESIVA.md` mide qué está enchufado y nombra
+   la decisión que falta en cada capa; el orden de su §5 es una lectura del riesgo y **no una decisión tomada**.
+   Ninguna capa está validada educativamente, y eso exige el piloto, que sigue pospuesto.
+9. **Numeración a reconciliar en el merge.** Esta entrada tomó `TD-191` y la fila de publicación `FD-P3-320`
+   porque varias ramas hermanas avanzaban en paralelo sobre los mismos registros; si el merge encuentra otro uso de
+   esos números, hay que renumerar esta entrada, no la otra.

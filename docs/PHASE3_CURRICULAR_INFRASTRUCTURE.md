@@ -358,3 +358,73 @@ y no modela, y un deterioro sin orden ni palabras— y mide:
 * que un deterioro fisiológico sin orden ni palabras **no** vuelve observado ningún comportamiento;
 * y, sobre los **33** comportamientos y no sobre un ejemplo, que ninguna ruta de `reads` empieza por un prefijo de
   contexto, que toda ruta de `context` sí, y que los dos conjuntos son disjuntos.
+
+---
+
+## 11. El estado del documento, declarado con el documento y cerrado por omisión (2026-12-21)
+
+**El agujero, medido antes de repararlo.** La §8.2 decía que un programa provisional no puede leer la evidencia de
+ningún encuentro real, y que lo rechazan el registro **y** la capa de lectura porque el estado del documento viaja
+dentro del marco. Era verdad **del programa del registro** y no del mecanismo: `curricular_registry` ponía
+`document_state`, y `framework_of` emitía `may_read_evidence: False` sólo si ese campo estaba y no era
+`VERIFIED`. Un programa declarado derecho por `curricular_program` —`declare_document` exige `verified_by` y
+`verified_on` como cadenas no vacías, y «nobody has verified this» / «never» las satisfacen— **no llevaba estado**,
+el marco no emitía la clave, y `curricular_view.interpret`, que rechaza sólo un `False` explícito, **leyó un
+encuentro real contra un currículo que nadie verificó**. Comprobado ejecutándolo, no deducido.
+
+**La reparación, en una línea:** el estado es parte del **documento**.
+
+| | Antes | Ahora |
+|---|---|---|
+| Dónde se declara | en el programa, por quien lo construyera | en `declare_document`, con el documento |
+| Valor por omisión | ninguno | `NOT_VERIFIED` — **cerrado por omisión** |
+| Quién lo hereda | sólo `curricular_registry` lo ponía | `build` lo toma del documento, sin que nadie se acuerde |
+| Qué emite el marco | `may_read_evidence` **sólo** si había estado y no era verificado | **siempre**, calculado del estado con `may_read_evidence()` |
+
+Las tres cadenas son `VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT`, `NOT_VERIFIED_AGAINST_AN_OFFICIAL_DOCUMENT` y
+`PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM`, y **sólo la primera** deja leer evidencia: las otras dos son dos
+razones distintas de no hacerlo, no grados de la primera. `curricular_registry.VERIFIED` y `.PROVISIONAL` siguen
+siendo los nombres del registro y ahora apuntan a las de `curricular_program`, así que nada que las use cambió.
+
+**Un efecto que vale decir:** `test_curricular_program.py::test_p3` leía una traza real desde un documento cuyo
+`verified_by` decía «declared for this flow, not yet reviewed». Esa prueba es sobre el **flujo**, no sobre estados
+de verificación, así que su documento ahora declara su verificación y la prueba sigue midiendo lo mismo. Que
+hiciera falta tocarla **es** la medida de que el agujero era real.
+
+## 12. Los cuatro huecos que quedan, y qué costaría cerrarlos (2026-12-21)
+
+Son **cuatro**, medidos sobre el programa (`behaviors == 33`, `bound == 29`), y cada uno lleva su clase, su motivo,
+de dónde se leyó y qué lo cerraría. **Ninguno se cierra con la evidencia que existe hoy**, y el motivo es distinto
+en los dos pares.
+
+**Los dos de reflexión** (`R1-06·b1`, `R1-06·b2`, clase `ITS_EVIDENCE_WOULD_BE_IN_THE_POST_ENCOUNTER_REFLECTION`).
+Lo que piden —que el problema quedó resuelto, qué podría recurrir— se expresa **después** de cerrar el encuentro, y
+la reflexión nunca se lee como conducta (`competency_mapping.objective_evidence_is_eligible`). Medido: con una
+reflexión real presente, `reflection_of` la reporta bajo `REFLECTION_AFTER_THE_ENCOUNTER`, los dos comportamientos
+siguen `NOT_ASSESSABLE_IN_THIS_ENCOUNTER` con evidencia vacía, y los **33** llevan `CONDUCT_DURING_THE_ENCOUNTER`
+como fuente. Cerrarlos exige **una ranura nueva del encuentro** o una decisión docente que permita leer la
+reflexión para esos dos, que hoy no está concedida.
+
+**Los dos de encuadre** (`R1-07·b1`, `R2-03·b2`, clase
+`THE_ENCOUNTER_SUPPLIES_IT_AND_THE_RECORD_CARRIES_NO_FIELD_FOR_IT`). Aquí el material **existe en el encuentro** y
+no llega al registro. El costo está medido en **tres patas independientes**, y ninguna se salta con un vínculo más:
+
+1. la aplicación **nunca llena** el `arrival` que el registro reserva: su única lectura real,
+   `clinical_trace_view.trace_of`, llama a `ct.read(...)` sin `arrival`, y en un encuentro real ese campo queda
+   `None` con procedencia `UNKNOWN`;
+2. **ninguno** de los 32 campos de paso (`curricular_view.STEP_PATHS`) es una ruta de encuadre —ni arribo, ni
+   entrega, ni contexto de turno—, y un criterio sólo puede nombrar campos de un paso;
+3. declarar un criterio que nombre `arrival.*` **se rechaza al declararse**, no al leerse.
+
+Por eso lo que los cierra es una **versión nueva del registro** (`clinical_trace.VERSION`, hoy `CT-1`) y un
+**registro sucesor** del ejemplo publicado, con el almacén negándose por diseño a guardar otra representación bajo
+la misma versión. Las dos son decisiones docentes y arquitectónicas, y **no se toman aquí**. Mientras tanto el
+encuadre se lee **al lado** y no cambia ningún estado: con el caso que sí entrega la impresión, `R1-07·b1` sigue
+`NOT_ASSESSABLE` y la lectura dice que **este** encuentro sí puso el material delante.
+
+### Verificación
+
+`test_curricular_gap_closure.py`, cuatro pruebas: los cuatro huecos y su clase, exigidos en las dos direcciones;
+las tres patas del costo de los de encuadre; que leer la reflexión no cierra los de reflexión; y que un documento
+sin verificación no lee evidencia **por ninguna ruta**, con la negativa dentro del marco, mientras Urgencia —que sí
+declara su verificación— sigue leyendo.

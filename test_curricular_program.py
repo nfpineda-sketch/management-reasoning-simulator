@@ -28,7 +28,7 @@ import curricular_view as cv
 ROOT = Path(__file__).resolve().parent
 DOCUMENT = {"organization": "A College of Physicians", "document": "Internal Medicine Competencies",
             "version": "2024 v1.0", "url": "https://example.org/competencies.pdf", "verified_on": "2026-12-18",
-            "verified_by": "declared for this flow, not yet reviewed", "specialty": "internal_medicine",
+            "verified_by": "declared and verified for this flow", "specialty": "internal_medicine",
             "page_convention": "1-based PDF page, including the cover"}
 BEHAVIORS = [{"behavior": "States the working model before acting.", "locator": "p. 12, bullet 1"},
              {"behavior": "Names the management priority and what they expect of it.", "locator": "p. 12, b2"},
@@ -44,8 +44,11 @@ EVENT = {"trace_schema": "management_trace_v1", "decision_time_min": 0, "respons
          "state_after": {"observable": {"sbp": 96, "hr": 112}}}
 
 
-def _program():
-    document = cp.declare_document(**DOCUMENT)
+def _program(document_state=None):
+    # The verification state is declared WITH the document since 2026-12-21, and it defaults to NOT_VERIFIED: a
+    # programme that is to READ a real encounter has to claim an affirmative verification, here as anywhere.
+    document = cp.declare_document(**DOCUMENT,
+                                   **({} if document_state is None else {"document_state": document_state}))
     competency = cp.declare_competency("IM-PC1", "Management of the unstable patient", "p. 12", BEHAVIORS)
     return cp.build(document, [competency])
 
@@ -85,7 +88,7 @@ def test_p2_a_behavior_nothing_can_record_is_a_mechanism_gap_and_never_a_criteri
 
 
 def test_p3_the_programme_reads_a_management_trace_through_the_existing_curricular_layer():
-    program = _program()
+    program = _program(cp.VERIFIED)
     framework = cp.framework_of(program, training_stage="PGY-2", rotation="general medicine ward")
     assert framework.source["training_stage"] == "PGY-2" and framework.source["rotation"].endswith("ward")
     assert framework.source["approval"] == cs.NOT_APPROVED
@@ -98,7 +101,7 @@ def test_p3_the_programme_reads_a_management_trace_through_the_existing_curricul
     assert view["framework"]["not_yet_readable"][0]["evidence_field"] == "IM-PC1·b3"
     assert view["trace"]["trace_digest"] == trace["trace_digest"]
     # a programme whose behaviors none of the record's fields can carry is refused, not read as empty
-    only_gaps = cp.build(cp.declare_document(**DOCUMENT),
+    only_gaps = cp.build(cp.declare_document(**DOCUMENT, document_state=cp.VERIFIED),
                          [cp.declare_competency("IM-PC9", "Handover", "p. 30", [BEHAVIORS[2]])])
     with pytest.raises(cp.ProgramError):
         cp.framework_of(only_gaps)
