@@ -1350,6 +1350,35 @@ Decisiones: `FD-E4-23` a `FD-E4-31` (las aprobaciones de D0 a D7), `FD-A4-01` a 
 8. **La base de tiempos nace de una sola máquina.** `tiempos.json` guarda el máximo medido en este contenedor
    (4 núcleos). En otra máquina el reparto será peor hasta que se vuelva a medir allí.
 
+## TD-187 · Abrir una enmienda deja rojas las pruebas que afirman cuántas hay
+
+**Qué pasa.** Al abrir `PHASE2_AMENDMENT_5` quedaron **17** pruebas en rojo, medidas archivo por archivo: 7 en
+`test_phase2_amendment_3_lineage.py` (28 pasan), 2 en `test_phase2_amendment_lineage.py` (19 pasan), 1 en
+`test_phase2_amendment_2_lineage.py` (12 pasan) y 7 en `test_runtime_shadow_evidence.py`. Las diecisiete son de **una
+sola clase**: afirman que el linaje tiene cuatro enmiendas, o leen el texto vivo sin componer la vista de la etapa
+nueva. **Ninguna es una falla de física**, y el archivo de la cuarta enmienda ya quedó verde (16/16) con sus
+adaptaciones declaradas.
+
+**Lo que ya se hizo y sirve de plantilla.** En el archivo de la cuarta: nombrarla por su POSICIÓN en el linaje y no
+por «el último», leer su árbol con la fixture `amendment_4_tree` de la quinta, y hacer que las seis pruebas del
+MECANISMO de la compuerta nombren el núcleo **vivo**, porque de él hablan. Lo que protegen no cambió.
+
+**Dos caminos medidos y descartados, para que nadie los repita.** (1) Recortar el linaje dentro de la vista de la
+cuarta rompe más de lo que arregla: el núcleo vivo deja de ser miembro y el motivo del rechazo pasa a decir
+`NOT_IN_THE_LINEAGE`, que es otra cosa. (2) Pedirle el árbol de la tercera a la etapa **más nueva** la lleva de 2
+fallas a 19, porque la vista compuesta oculta también las fuentes de la cuarta, que ese archivo sí espera ver.
+
+**Y una reparación que sí entra en el patrón bueno:** `test_phase3_tone_review_records.py` tenía dos pruebas que
+REGENERAN contenido corriendo la sombra, y la sombra no se abre con un núcleo que la compuerta rechaza
+—`ShadowPhysiologyRunner.open` devuelve un runner sin anclas y la regeneración reventaba con un `AttributeError` en
+vez de rechazarse—. Ahora se saltan por el **estado real** del linaje, como las 219 que TD-185 dejó bien, y el archivo
+queda 15 pasadas + 2 omitidas.
+
+**Por qué no se cerró del todo aquí.** Es trabajo mecánico de adaptación, del mismo tipo que la cuarta enmienda pagó
+al abrirse (tres ciclos), y conviene hacerlo con la medición delante y no a ciegas. Queda como lo siguiente del
+frente del núcleo, antes de certificar la quinta: **una certificación no puede declararse satisfactoria con pruebas
+obligatorias en rojo**, igual que no puede con pruebas obligatorias omitidas.
+
 ## TD-185 · El repunte de etapa es manual y crece con cada enmienda
 
 **Qué pasa.** Cada guardia de un paquete cerrado de `clinical_core/` pide la vista del cierre a *la etapa más nueva*:
