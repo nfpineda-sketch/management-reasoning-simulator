@@ -28,6 +28,14 @@ on:
         description: En cuántos fragmentos paralelos repartir la certificación (1 a 10)
         required: false
         default: "4"
+      archivos:
+        description: >-
+          Modo FOCALIZADO: lista de archivos de prueba separados por espacios. Con esto el flujo NO certifica
+          el candidato entero: corre SÓLO esos archivos, en un trabajo único y sin fragmentos, y concilia
+          contra el manifiesto de esos archivos. Es para los archivos caros que un entorno local no completa
+          de forma fiable. Vacío para la certificación integral.
+        required: false
+        default: ""
       vista_previa:
         description: >-
           Sólo para certificar un sucesor del núcleo que todavía es CANDIDATE: la versión que la vista previa
@@ -85,7 +93,7 @@ jobs:
   # --------------------------------------------------------------------------------------------------------
   plan:
     name: Nivel 3 · plan de fragmentos
-    if: github.event_name == 'workflow_dispatch'
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -203,12 +211,102 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
 
+
+  # --------------------------------------------------------------------------------------------------------
+  # Modo FOCALIZADO (2026-12-21): corre SÓLO los archivos que la entrada nombra, en un trabajo único. Existe
+  # porque los archivos pesados del núcleo no terminan de forma fiable en un contenedor compartido, y una
+  # prueba que no termina no es una prueba que falle: distinguir las dos cosas exige poder correrlas donde sí
+  # terminan. No certifica el candidato: concilia contra el manifiesto de esos archivos y lo dice.
+  focalizada:
+    name: Focalizada · los archivos que la entrada nombra
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidato }}
+          fetch-depth: 0
+      - name: Comprobar que el árbol es el candidato pedido y está limpio
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ inputs.candidato }}" || { echo "El árbol no es el candidato."; exit 1; }
+          test -z "$(git status --porcelain)" || { echo "El árbol no está limpio."; exit 1; }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements-dev.txt
+      - name: Validar la lista de archivos
+        env:
+          ARCHIVOS: ${{ inputs.archivos }}
+        run: |
+          set -euo pipefail
+          for f in $ARCHIVOS; do
+            case "$f" in
+              test_*.py) test -f "$f" || { echo "no existe: $f"; exit 1; } ;;
+              *) echo "sólo archivos de prueba de la raíz (test_*.py): $f"; exit 1 ;;
+            esac
+          done
+          echo "archivos validados: $ARCHIVOS"
+      - name: Correr los archivos
+        env:
+          MRS_CORE_CERTIFICATION_PREVIEW: ${{ inputs.vista_previa }}
+          ARCHIVOS: ${{ inputs.archivos }}
+        run: |
+          extra=""
+          if [ -n "${MRS_CORE_CERTIFICATION_PREVIEW}" ]; then
+            extra="-p test_core_certification_preview"
+            echo "Vista previa de certificación para ${MRS_CORE_CERTIFICATION_PREVIEW}"
+          else
+            unset MRS_CORE_CERTIFICATION_PREVIEW
+          fi
+          python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel3 \
+            --salida "${RUNNER_TEMP}/focalizada" --particiones 4 --timeout 20000 \
+            --pytest-extra "$extra" $ARCHIVOS
+      - name: Qué archivos fallaron
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          ruta = pathlib.Path(os.environ["RUNNER_TEMP"]) / "focalizada" / "informe.json"
+          if not ruta.exists():
+              print("sin informe: la corrida no alcanzó a escribirlo"); raise SystemExit
+          d = json.loads(ruta.read_text(encoding="utf-8"))
+          c = d.get("cifras", {})
+          print(f"pruebas {c.get('pruebas')} | fallas {c.get('fallas')} | errores {c.get('errores')} | "
+                f"omitidas {c.get('omitidas')} (por configuracion {c.get('omitidas_por_configuracion')})")
+          for f in d.get("por_archivo", []):
+              marca = "ROJO " if (f.get("fallas") or f.get("errores")) else "verde"
+              print(f"  {marca} {f['archivo']}: pruebas {f.get('pruebas')} fallas {f.get('fallas')} "
+                    f"errores {f.get('errores')} en {f.get('segundos')} s")
+          if d.get("archivos_sin_terminar"):
+              print(f"  NO TERMINARON: {d['archivos_sin_terminar']}")
+          for caso in (d.get("obreros_caidos") or {}).get("casos") or []:
+              print(f"  OBRERO CAIDO  {caso}")
+          for m in (d.get("omisiones_por_configuracion") or {}).get("motivos") or []:
+              print(f"  OMITIDA POR CONFIGURACION  {m}")
+          PY
+      - name: Revisar que los resultados no expongan credenciales ni datos personales
+        if: always()
+        run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/focalizada"
+      - name: Guardar el resultado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focalizada-${{ inputs.candidato }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/focalizada
+          retention-days: 90
+          if-no-files-found: warn
+
   # --------------------------------------------------------------------------------------------------------
   consolidar:
     name: Nivel 3 · conciliación contra el manifiesto completo
     # Corre SIEMPRE que haya habido plan, aunque un fragmento falle, expire o se cancele: de un fragmento sin
     # resumen se leen los XML que alcanzó a dejar, y lo que no se ejecutó aparece como pruebas faltantes.
-    if: ${{ always() && github.event_name == 'workflow_dispatch' && needs.plan.result == 'success' }}
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.archivos == '' && needs.plan.result == 'success' }}
     needs: [plan, nivel3]
     runs-on: ubuntu-latest
     timeout-minutes: 30
