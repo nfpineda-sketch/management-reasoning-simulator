@@ -183,6 +183,57 @@ def test_every_family_exercises_at_least_one_common_pathway(couplings):
         assert exercised, f"{family} no ejerce ninguna vía común"
 
 
+# -- 2c · La capa de intervención -------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def interventions():
+    return fc.intervention_matrix()
+
+
+def test_the_intervention_matrix_recomputes(interventions):
+    assert len(interventions) == M["order_kinds"] == 20
+    everywhere = tuple(kind for kind, row in interventions.items()
+                       if len(row["mapped_in"]) == len(rsf.ADAPTERS))
+    assert everywhere == M["mapped_in_every_family"] == ("oxygen",)
+    nowhere = sum(1 for row in interventions.values() if not row["mapped_in"])
+    assert nowhere == M["never_mapped_anywhere"] == 15
+
+
+def test_fluid_is_mapped_in_gi_and_a_declared_gap_in_two_other_families(interventions):
+    split = tuple(kind for kind, item in interventions.items() if item["mapped_in"] and item["gap_in"])
+    assert split == M["mapped_in_one_and_a_gap_in_others"] == ("fluid",)
+    row = interventions["fluid"]
+    assert row["mapped_in"] == ("gi_bleed",)
+    assert row["gap_in"] == ("acs", "pulmonary_embolism")
+    for reason in row["reasons"].values():
+        assert "no certified" in reason and "adapter" in reason
+
+
+def test_the_fluid_physiology_itself_is_common_and_the_delivery_gate_is_one_family():
+    """Lo que falta no es fisiología: el cristaloide y los glóbulos son escritores comunes y agnósticos de
+    familia; la compuerta que los deja fuera es el mapeo de entrega, medido en una sola familia."""
+    from clinical_core import legacy_adapter
+    from clinical_core.interventions.fluids import Crystalloid, PackedRedCells
+    from clinical_core.integration import Contributor
+    assert issubclass(Crystalloid, Contributor) and issubclass(PackedRedCells, Contributor)
+    for writer in (Crystalloid, PackedRedCells):
+        assert "family" not in {field.name for field in __import__("dataclasses").fields(writer)}
+    assert tuple(sorted(legacy_adapter.SUPPORTED_FAMILIES)) == M["delivery_gate"] == ("gi_bleed",)
+
+
+def test_three_common_intervention_writers_no_family_adapter_builds():
+    assert tuple(sorted(fc.unmapped_common_writers())) == M["unmapped_common_writers"]
+
+
+def test_negative_control_the_writers_that_are_mapped_do_appear_in_the_adapter_layer():
+    """Control negativo del hallazgo anterior: los tres escritores que SÍ se mapean aparecen donde se construyen.
+    Si la comprobación mirara el sitio equivocado, también los daría por huérfanos."""
+    unmapped = fc.unmapped_common_writers()
+    for name in ("Oxygen", "ProtonPumpInhibitor", "EndoscopicHemostasis"):
+        assert name not in unmapped, name
+        assert name in fc.COMMON_INTERVENTION_WRITERS
+
+
 # -- 3 · Incoherencia 1: agua pulmonar escrita sin lector (ACS) --------------------------------------------------
 
 def test_acs_generates_lung_water_that_reaches_nothing(surface, matrix, per_case):
@@ -534,7 +585,7 @@ def test_lactate_falls_in_five_families_and_rises_in_gi_for_an_arrival_reason(pe
 
 def test_every_finding_is_produced(measured):
     assert measured["findings"] == M["findings"]
-    assert len(set(M["findings"])) == 10
+    assert len(set(M["findings"])) == 12
 
 
 def test_every_finding_carries_its_families_and_its_measurement():

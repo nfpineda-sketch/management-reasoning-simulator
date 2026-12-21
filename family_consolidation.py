@@ -324,6 +324,64 @@ def coupling_matrix(minutes: int = HORIZON_MIN) -> dict:
 SHARED_PATHWAY_CEILING = "NO_COMMON_PATHWAY_IS_EXERCISED_BY_MORE_THAN_TWO_FAMILIES"
 
 
+# -- 2c · La capa de intervención: qué orden mapea cada familia y qué escritor común no mapea ninguna ----------
+
+MAPPED = "MAPPED"
+DECLARED_GAP = "DECLARED_GAP"
+NOT_NAMED = "NOT_NAMED_BY_THIS_FAMILY"
+
+#: Los contribuidores de intervención que el núcleo común ya tiene, con el módulo donde viven. Un escritor común
+#: existente que ningún adaptador construye es fisiología de tratamiento compartida sin entrada: se nombra.
+COMMON_INTERVENTION_WRITERS = {
+    "Crystalloid": "clinical_core.interventions.fluids",
+    "PackedRedCells": "clinical_core.interventions.fluids",
+    "ProtonPumpInhibitor": "clinical_core.interventions.modifiers",
+    "Oxygen": "clinical_core.interventions.oxygen",
+    "EndoscopicHemostasis": "clinical_core.logistics",
+    "Norepinephrine": "clinical_core.vascular_support",
+}
+
+
+def intervention_matrix() -> dict:
+    """Tipo de orden -> familia -> mapeada, hueco declarado, o no nombrada por esa familia.
+
+    Se lee de los propios adaptadores (``maps`` y ``gaps_declared``), que es lo que la sombra ejerce, y no de la
+    documentación de cada migración.
+    """
+    families = tuple(sorted(rsf.ADAPTERS))
+    maps = {family: frozenset(rsf.ADAPTERS[family].maps) for family in families}
+    gaps = {family: frozenset(rsf.ADAPTERS[family].gaps_declared) for family in families}
+    kinds = sorted(set().union(*maps.values(), *gaps.values()))
+    matrix = {}
+    for kind in kinds:
+        row = {family: (MAPPED if kind in maps[family]
+                        else DECLARED_GAP if kind in gaps[family] else NOT_NAMED) for family in families}
+        matrix[kind] = {
+            "per_family": row,
+            "mapped_in": tuple(sorted(f for f, v in row.items() if v == MAPPED)),
+            "gap_in": tuple(sorted(f for f, v in row.items() if v == DECLARED_GAP)),
+            "reasons": {f: rsf.ADAPTERS[f].gaps_declared[kind] for f, v in row.items() if v == DECLARED_GAP},
+        }
+    return matrix
+
+
+def unmapped_common_writers() -> dict:
+    """Escritores de intervención que el núcleo común tiene y que ningún adaptador registrado construye.
+
+    Se comprueba sobre el código del módulo de adaptadores, que es el único sitio donde un adaptador puede
+    construir uno: el contrato de ``RuntimeFamilyAdapter.interventions`` prohíbe inventar un contribuidor en otro
+    sitio. Un escritor que sólo nombra la capa de desarrollo (la norepinefrina, por la autoridad viva) cuenta
+    como no mapeado por ninguna familia, porque eso es exactamente lo que es.
+    """
+    import inspect
+    source = inspect.getsource(rsf)
+    return {name: where for name, where in sorted(COMMON_INTERVENTION_WRITERS.items()) if name not in source}
+
+
+INTERVENTION_MAPPED_IN_ONE_AND_A_GAP_IN_OTHERS = "COMMON_INTERVENTION_MAPPED_IN_ONE_FAMILY_AND_A_GAP_IN_OTHERS"
+COMMON_WRITERS_NO_FAMILY_MAPS = "COMMON_INTERVENTION_WRITERS_NO_FAMILY_ADAPTER_BUILDS"
+
+
 # -- 3 · Las incoherencias entre familias, cada una calculada --------------------------------------------------
 
 #: Un hallazgo: qué se midió, en qué familias, y qué decisión abre. Ninguno elige una magnitud clínica.
@@ -387,6 +445,36 @@ def findings(minutes: int = HORIZON_MIN) -> tuple:
                           if row["arrival_only_in"]}},
         "No abre una decisión por sí misma: es la medida de cuánto le falta a la consolidación. Lo que la "
         "aumentaría son exactamente las cuatro decisiones de ``OPEN_DECISIONS``."))
+
+    # (0b) la capa de intervención: la misma orden mapeada en una familia y hueco en otra.
+    interventions = intervention_matrix()
+    both = {kind: row for kind, row in interventions.items() if row["mapped_in"] and row["gap_in"]}
+    if both:
+        from clinical_core import legacy_adapter
+        out.append(Finding(
+            INTERVENTION_MAPPED_IN_ONE_AND_A_GAP_IN_OTHERS,
+            tuple(sorted({family for row in both.values() for family in row["mapped_in"] + row["gap_in"]})),
+            "la misma clase de orden está MAPEADA en una familia y declarada como hueco en otras, y el escritor "
+            "que la ejecuta es común y agnóstico de familia. Lo que falta no es fisiología: es el mapeo de "
+            "entrega del adaptador. La compuerta está medida y es explícita: "
+            f"``legacy_adapter.SUPPORTED_FAMILIES`` vale {sorted(legacy_adapter.SUPPORTED_FAMILIES)}",
+            {kind: {"mapped_in": row["mapped_in"], "gap_in": row["gap_in"], "reasons": row["reasons"]}
+             for kind, row in both.items()},
+            "No es una decisión clínica: certificar el mapeo de fluidos de otra familia es trabajo de ingeniería "
+            "sobre una fisiología común que ya existe. Sí es una decisión de ALCANCE, porque amplía lo que la "
+            "sombra de esas familias ejerce."))
+    orphans = unmapped_common_writers()
+    if orphans:
+        out.append(Finding(
+            COMMON_WRITERS_NO_FAMILY_MAPS, tuple(sorted(rsf.ADAPTERS)),
+            "escritores de intervención que el núcleo común ya tiene y que ningún adaptador de familia construye: "
+            "fisiología de tratamiento compartida, certificada, y sin entrada desde ninguna familia. La "
+            "norepinefrina está entre ellos y no es un olvido: la ejerce la autoridad viva de desarrollo de GI "
+            "por su propio camino, no el mapeo de un adaptador",
+            {"writers": orphans,
+             "only_order_mapped_in_every_family": tuple(kind for kind, row in interventions.items()
+                                                        if len(row["mapped_in"]) == len(rsf.ADAPTERS))},
+            None))
 
     # (1) y (2): el canal L tiene generadores en un conjunto de familias y lector en OTRO.
     writers_of_l = tuple(family for family in surface if _generates_lung_water(surface, family))
@@ -694,7 +782,16 @@ MEASURED = {
         "V <- plasma_refill": 1,
         "hb <- blood_composition": 1,
     },
-    "findings": (SHARED_PATHWAY_CEILING, L_WRITTEN_WITHOUT_READER, L_READER_WITHOUT_WRITER,
+    #: La capa de intervención: 20 clases de orden nombradas, 1 mapeada en las seis, 1 mapeada en una y hueco en
+    #: otras dos, 15 huecos en toda familia que la nombra, y 3 escritores comunes que ningún adaptador construye.
+    "order_kinds": 20,
+    "mapped_in_every_family": ("oxygen",),
+    "mapped_in_one_and_a_gap_in_others": ("fluid",),
+    "never_mapped_anywhere": 15,
+    "unmapped_common_writers": ("Crystalloid", "Norepinephrine", "PackedRedCells"),
+    "delivery_gate": ("gi_bleed",),
+    "findings": (SHARED_PATHWAY_CEILING, INTERVENTION_MAPPED_IN_ONE_AND_A_GAP_IN_OTHERS,
+                 COMMON_WRITERS_NO_FAMILY_MAPS, L_WRITTEN_WITHOUT_READER, L_READER_WITHOUT_WRITER,
                  COMMON_POINT_NOT_CARRIED_BY_ITS_OWN_FAMILY, ACID_BASE_ABSENT_IN_ONE_FAMILY,
                  BAROREFLEX_ABSENT_IN_THE_BLEEDING_FAMILY, W_HAS_NO_WRITER,
                  OXYGENATION_NOT_REACHED_BY_VENTILATION, UNKNOWN_POINT_READS_AS_UPPER,
@@ -713,6 +810,11 @@ def report(minutes: int = HORIZON_MIN) -> str:
     for family, entry in surface.items():
         lines.append(f"  {family:20} enfermedad={entry['disease_writes'] or '()'} "
                      f"rutas={entry['routes'] or '()'} núcleo={entry['core_writes'] or '()'}")
+    lines += ["", "CAPA DE INTERVENCIÓN (mapeada / hueco declarado)"]
+    for kind, row in intervention_matrix().items():
+        lines.append(f"  {kind:26} mapeada={list(row['mapped_in'])} hueco={list(row['gap_in'])}")
+    orphans = unmapped_common_writers()
+    lines.append(f"  escritores comunes que ningún adaptador construye: {sorted(orphans)}")
     lines += ["", "VÍAS COMUNES: quién las EJERCE y dónde sólo se mueven por la llegada"]
     for name, row in coupling_matrix(minutes).items():
         lines.append(f"  {name:52} ejercen={list(row['exercised_by'])} "
