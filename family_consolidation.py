@@ -259,6 +259,71 @@ def write_surface(minutes: int = HORIZON_MIN) -> dict:
             for family, entry in sorted(surface.items())}
 
 
+# -- 2b · Qué vía común EJERCE cada familia, con la resta del control negativo ---------------------------------
+
+#: Una vía común se ejerce por la familia, se mueve sólo por la llegada del caso, o no se toca.
+CAUSAL = "EXERCISED_BY_THE_FAMILY"
+ARRIVAL = "MOVES_FROM_THE_ARRIVAL_ALONE"
+UNTOUCHED = "NOT_TOUCHED"
+
+
+def _couplings_fired(anchors, contributors, profile, minutes: int) -> set:
+    """Las vías del PROPIO núcleo que escribieron algo distinto de cero en una corrida.
+
+    Sólo fuentes ``core_coupling``: un acoplamiento común es del núcleo, no del módulo de enfermedad. Un delta de
+    cero y un cambio auxiliar que no cambia nada no cuentan como disparo.
+    """
+    from clinical_core import integration
+    trajectory = integration.run(anchors, contributors, minutes, profile)
+    fired = set()
+    for record in trajectory.records:
+        for delta in record.deltas:
+            if delta.amount != 0.0 and delta.source.kind.value == "core_coupling":
+                fired.add(f"{delta.channel.value} <- {delta.source.id}")
+        for change in record.auxiliary:
+            if change.before != change.after:
+                fired.add(f"aux.{change.quantity} <- {change.source.id}")
+    return fired
+
+
+def coupling_matrix(minutes: int = HORIZON_MIN) -> dict:
+    """Vía común -> familia -> si la EJERCE la familia, si se mueve sola desde la llegada, o si no se toca.
+
+    Es la lectura que contesta de verdad «¿comparten los mecanismos comunes?». Que las seis corran el mismo
+    código es cierto por construcción y no demuestra nada; lo que se mide aquí es cuáles de las vías comunes
+    **disparan**, y de ésas cuáles disparan **por el mecanismo de la familia** y no porque la llegada del caso
+    traiga una deuda, un exceso de lactato o una carga ácida que luego decae.
+    """
+    with_writers, without_writers = {}, {}
+    for family, adapter in sorted(rsf.ADAPTERS.items()):
+        fired, baseline = set(), set()
+        for case_id in adapter.cases:
+            runner = rsf.ShadowPhysiologyRunner.open(family, case_id)
+            if runner is None or runner.anchors is None:
+                continue
+            fired |= _couplings_fired(runner.anchors, runner.contributors(), runner.profile, minutes)
+            baseline |= _couplings_fired(runner.anchors, (), runner.profile, minutes)
+        with_writers[family], without_writers[family] = fired, baseline
+    names = sorted(set().union(*with_writers.values(), *without_writers.values()))
+    matrix = {}
+    for name in names:
+        row = {}
+        for family in with_writers:
+            if name in with_writers[family] and name not in without_writers[family]:
+                row[family] = CAUSAL
+            elif name in without_writers[family]:
+                row[family] = ARRIVAL
+            else:
+                row[family] = UNTOUCHED
+        matrix[name] = {"per_family": row,
+                        "exercised_by": tuple(sorted(f for f, v in row.items() if v == CAUSAL)),
+                        "arrival_only_in": tuple(sorted(f for f, v in row.items() if v == ARRIVAL))}
+    return matrix
+
+
+SHARED_PATHWAY_CEILING = "NO_COMMON_PATHWAY_IS_EXERCISED_BY_MORE_THAN_TWO_FAMILIES"
+
+
 # -- 3 · Las incoherencias entre familias, cada una calculada --------------------------------------------------
 
 #: Un hallazgo: qué se midió, en qué familias, y qué decisión abre. Ninguno elige una magnitud clínica.
@@ -305,6 +370,23 @@ def findings(minutes: int = HORIZON_MIN) -> tuple:
     surface = write_surface(minutes)
     per_case = runs(minutes)
     out = []
+
+    # (0) el hallazgo central: el techo de familias que EJERCEN una misma vía común.
+    couplings = coupling_matrix(minutes)
+    ceiling = max((len(row["exercised_by"]) for row in couplings.values()), default=0)
+    out.append(Finding(
+        SHARED_PATHWAY_CEILING, tuple(sorted(rsf.ADAPTERS)),
+        "las seis familias corren el MISMO código común, así que «comparten los mecanismos» es cierto por "
+        f"construcción. Medido con la resta del control negativo, ninguna de las {len(couplings)} vías comunes "
+        f"que llegan a disparar la ejercen más de {ceiling} de las seis familias, y la vía ácido-base, que dispara "
+        "en cuatro, no la ejerce causalmente ninguna: en las cuatro se mueve sólo porque la llegada del caso trae "
+        "una carga que decae. La cinética del lactato dispara en las seis y la ejerce una",
+        {"pathways": len(couplings), "ceiling": ceiling,
+         "exercised_by_count": {name: len(row["exercised_by"]) for name, row in couplings.items()},
+         "arrival_only": {name: row["arrival_only_in"] for name, row in couplings.items()
+                          if row["arrival_only_in"]}},
+        "No abre una decisión por sí misma: es la medida de cuánto le falta a la consolidación. Lo que la "
+        "aumentaría son exactamente las cuatro decisiones de ``OPEN_DECISIONS``."))
 
     # (1) y (2): el canal L tiene generadores en un conjunto de familias y lector en OTRO.
     writers_of_l = tuple(family for family in surface if _generates_lung_water(surface, family))
@@ -541,6 +623,9 @@ def measure(minutes: int = HORIZON_MIN) -> dict:
         "profile_classes": classes,
         "profile_splits": profile_splits(),
         "write_surface": surface,
+        "coupling_matrix": {name: {"exercised_by": row["exercised_by"],
+                                   "arrival_only_in": row["arrival_only_in"]}
+                            for name, row in coupling_matrix(minutes).items()},
         "findings": tuple(finding.code for finding in findings(minutes)),
         "open_decisions": tuple(sorted(OPEN_DECISIONS)),
     }
@@ -592,7 +677,24 @@ MEASURED = {
     },
     #: Genera agua pulmonar: ACS y edema. La embolia declara la autoridad y escribe 0.
     "lung_water_generated_is_zero": ("asthma", "gi_bleed", "opioid", "pulmonary_embolism"),
-    "findings": (L_WRITTEN_WITHOUT_READER, L_READER_WITHOUT_WRITER,
+    #: Las once vías comunes que llegan a disparar, y CUÁNTAS de las seis familias las ejercen causalmente.
+    #: El techo es 2: ninguna vía común la ejercen tres familias o más.
+    "pathways": 11,
+    "exercise_ceiling": 2,
+    "exercised_by_count": {
+        "aux.central_availability <- central_availability": 1,
+        "aux.lactate_excess_mmol_l <- lactate_kinetics": 1,
+        "aux.mechanics_efficiency <- respiratory_mechanics": 1,
+        "aux.metabolic_acid_burden <- acid_base": 0,
+        "aux.sympathetic_drive <- sympathetic_drive": 2,
+        "D <- oxygen_debt": 1,
+        "G <- lung_water_gas_exchange": 1,
+        "L <- lung_water_clearance": 2,
+        "T <- vascular_tone": 2,
+        "V <- plasma_refill": 1,
+        "hb <- blood_composition": 1,
+    },
+    "findings": (SHARED_PATHWAY_CEILING, L_WRITTEN_WITHOUT_READER, L_READER_WITHOUT_WRITER,
                  COMMON_POINT_NOT_CARRIED_BY_ITS_OWN_FAMILY, ACID_BASE_ABSENT_IN_ONE_FAMILY,
                  BAROREFLEX_ABSENT_IN_THE_BLEEDING_FAMILY, W_HAS_NO_WRITER,
                  OXYGENATION_NOT_REACHED_BY_VENTILATION, UNKNOWN_POINT_READS_AS_UPPER,
@@ -611,6 +713,10 @@ def report(minutes: int = HORIZON_MIN) -> str:
     for family, entry in surface.items():
         lines.append(f"  {family:20} enfermedad={entry['disease_writes'] or '()'} "
                      f"rutas={entry['routes'] or '()'} núcleo={entry['core_writes'] or '()'}")
+    lines += ["", "VÍAS COMUNES: quién las EJERCE y dónde sólo se mueven por la llegada"]
+    for name, row in coupling_matrix(minutes).items():
+        lines.append(f"  {name:52} ejercen={list(row['exercised_by'])} "
+                     f"llegada={list(row['arrival_only_in'])}")
     lines += ["", "PERFIL COMÚN"]
     counts: dict = {}
     for row in matrix.values():

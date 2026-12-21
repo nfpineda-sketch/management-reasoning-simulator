@@ -130,6 +130,59 @@ def test_no_family_writes_volume_or_haemoglobin_directly(per_case):
                 assert "blood" in run.routes, f"{key}: atribución en {channel} sin ruta de sangre"
 
 
+# -- 2b · El hallazgo central: cuántas familias EJERCEN cada vía común -------------------------------------------
+
+@pytest.fixture(scope="module")
+def couplings():
+    return fc.coupling_matrix()
+
+
+def test_the_coupling_matrix_recomputes(couplings):
+    assert len(couplings) == M["pathways"] == 11
+    assert {name: len(row["exercised_by"]) for name, row in couplings.items()} == M["exercised_by_count"]
+
+
+def test_no_common_pathway_is_exercised_by_more_than_two_families(couplings):
+    """El techo medido de la consolidación: 2 de 6, con la resta del control negativo aplicada."""
+    ceiling = max(len(row["exercised_by"]) for row in couplings.values())
+    assert ceiling == M["exercise_ceiling"] == 2
+    shared_by_two = sorted(name for name, row in couplings.items() if len(row["exercised_by"]) == 2)
+    assert shared_by_two == ["L <- lung_water_clearance", "T <- vascular_tone",
+                             "aux.sympathetic_drive <- sympathetic_drive"], shared_by_two
+
+
+def test_the_acid_base_pathway_fires_in_four_families_and_is_exercised_by_none(couplings):
+    """La trampa que el control negativo desarma: sin la resta, la vía ácido-base parecería la más compartida."""
+    row = couplings["aux.metabolic_acid_burden <- acid_base"]
+    assert row["exercised_by"] == ()
+    assert len(row["arrival_only_in"]) == 4
+
+
+def test_the_lactate_pathway_fires_in_six_and_is_exercised_by_one(couplings):
+    row = couplings["aux.lactate_excess_mmol_l <- lactate_kinetics"]
+    assert row["exercised_by"] == ("gi_bleed",)
+    assert len(row["arrival_only_in"]) == 5
+
+
+def test_negative_control_a_pathway_marked_exercised_really_stops_without_the_writers():
+    """Control negativo de la propia matriz: una vía marcada EXERCISED no dispara sin los escritores, y una
+    marcada ARRIVAL dispara igual sin ellos. Si la clasificación estuviera al revés, esto cae."""
+    runner = rsf.ShadowPhysiologyRunner.open("gi_bleed", "gi_bleed_57m")
+    with_writers = fc._couplings_fired(runner.anchors, runner.contributors(), runner.profile, fc.HORIZON_MIN)
+    without = fc._couplings_fired(runner.anchors, (), runner.profile, fc.HORIZON_MIN)
+    assert "V <- plasma_refill" in with_writers and "V <- plasma_refill" not in without
+    acs = rsf.ShadowPhysiologyRunner.open("acs", "acs_70f_left_main")
+    acs_without = fc._couplings_fired(acs.anchors, (), acs.profile, fc.HORIZON_MIN)
+    assert "D <- oxygen_debt" in acs_without
+
+
+def test_every_family_exercises_at_least_one_common_pathway(couplings):
+    """Lo que SÍ está consolidado: ninguna familia corre su fisiología por fuera del núcleo común."""
+    for family in rsf.ADAPTERS:
+        exercised = [name for name, row in couplings.items() if family in row["exercised_by"]]
+        assert exercised, f"{family} no ejerce ninguna vía común"
+
+
 # -- 3 · Incoherencia 1: agua pulmonar escrita sin lector (ACS) --------------------------------------------------
 
 def test_acs_generates_lung_water_that_reaches_nothing(surface, matrix, per_case):
@@ -481,7 +534,7 @@ def test_lactate_falls_in_five_families_and_rises_in_gi_for_an_arrival_reason(pe
 
 def test_every_finding_is_produced(measured):
     assert measured["findings"] == M["findings"]
-    assert len(set(M["findings"])) == 9
+    assert len(set(M["findings"])) == 10
 
 
 def test_every_finding_carries_its_families_and_its_measurement():
