@@ -1570,6 +1570,16 @@ comportamiento de todos los arneses que lo usan: pide su propia verificación.
 `::test_negative_control_the_declared_points_still_read_as_themselves` y
 `::test_no_certified_run_is_affected_by_the_defect`.
 
+### TD-197 · Los binarios de PostgreSQL estaban fijados a una versión — **CERRADA (2026-12-21)**
+**Qué pasaba.** `PG_BIN` estaba escrito como `/usr/lib/postgresql/16/bin`. Este contenedor tiene la 16 y el ejecutor
+de GitHub trae otra versión, así que allí `initdb` no existía: el PostgreSQL desechable no se levantaba, las pruebas
+que lo piden se omitían **por configuración** y, por la regla del propio ejecutor, la corrida no era satisfactoria —
+por una ruta, no por el código. Es la clase **«defecto del ejecutor»**, no una regresión ni un tiempo de espera.
+**Cómo se cerró.** Los binarios se BUSCAN: `MRS_PG_BIN` si está, después la versión más alta instalada que tenga
+`initdb`, después `pg_config --bindir`, después el PATH. Sin ninguno, el motivo sigue siendo `SIN_BINARIOS` con una
+ruta que mirar, y la omisión sigue impidiendo el verde: no se relajó la garantía, se reparó la resolución.
+**Pruebas que la fijan.** `test_verificacion_executor.py::test_e1`, `::test_e2`, `::test_e3`.
+
 ### TD-192 · El revisor de salida marcaba el nombre de una prueba como una credencial — **CERRADA (2026-12-21)**
 **Qué pasaba.** El paso «Revisar que los resultados no expongan credenciales ni datos personales» falló en cuatro de
 los diez fragmentos de la certificación de `281098f` con tres hallazgos, y los tres eran IDENTIFICADORES de prueba del

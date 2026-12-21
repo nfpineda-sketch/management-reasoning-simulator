@@ -125,7 +125,40 @@ def repartir(archivos: list, particiones: int, segundos: dict) -> list:
 #: satisfactoria, por verdes que estén las demás. Las omisiones por condición del caso no están aquí y son correctas.
 OMISION_POR_CONFIGURACION = ("MRS_TEST_POSTGRES_URL", "MRS_CORE_CERTIFICATION_PREVIEW")
 
-PG_BIN = Path(os.environ.get("MRS_PG_BIN", "/usr/lib/postgresql/16/bin"))
+def _pg_bin() -> Path:
+    """El directorio de binarios de PostgreSQL, BUSCADO y no fijado a una versión.
+
+    2026-12-21 (defecto del ejecutor, TD-197): estaba escrito `/usr/lib/postgresql/16/bin`. Este contenedor tiene la
+    16; el ejecutor de GitHub trae otra versión, así que allí `initdb` no existía, las pruebas que piden PostgreSQL se
+    omitían POR CONFIGURACIÓN y la corrida no era satisfactoria — por una ruta, no por el código. Es exactamente la
+    clase «defecto del ejecutor» y no una regresión.
+
+    Orden: lo que diga `MRS_PG_BIN`, después la versión MÁS ALTA instalada bajo `/usr/lib/postgresql`, después lo que
+    diga `pg_config --bindir`, y por último el `initdb` que haya en el PATH. Si no hay ninguno se devuelve la ruta
+    escrita, para que el motivo siga siendo `SIN_BINARIOS` con una ruta que mirar y no un fallo opaco.
+    """
+    escrito = os.environ.get("MRS_PG_BIN")
+    if escrito:
+        return Path(escrito)
+    candidatos = sorted(Path("/usr/lib/postgresql").glob("*/bin"),
+                        key=lambda ruta: int(ruta.parent.name) if ruta.parent.name.isdigit() else -1,
+                        reverse=True)
+    for ruta in candidatos:
+        if (ruta / "initdb").exists():
+            return ruta
+    try:
+        hallado = subprocess.run(["pg_config", "--bindir"], capture_output=True, text=True, timeout=30)
+        if hallado.returncode == 0 and (Path(hallado.stdout.strip()) / "initdb").exists():
+            return Path(hallado.stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        pass
+    en_ruta = shutil.which("initdb")
+    if en_ruta:
+        return Path(en_ruta).parent
+    return Path("/usr/lib/postgresql/16/bin")
+
+
+PG_BIN = _pg_bin()
 #: Fuera del directorio de salida a propósito: PostgreSQL rehúsa correr como root y el usuario `postgres` no puede
 #: entrar en los temporales de la sesión. Se borra entero al terminar.
 PG_HOME = Path(os.environ.get("MRS_PG_HOME", "/var/tmp/mrs-pg-nivel3"))

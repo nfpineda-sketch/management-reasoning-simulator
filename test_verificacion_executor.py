@@ -323,3 +323,55 @@ def test_f5_los_argumentos_extra_de_pytest_son_parte_de_la_configuracion(repo, t
     segunda = _correr(repo, tmp_path / "s", extra=())
     assert segunda["ok"] is False
     assert segunda["problema"] == "LA_SALIDA_PERTENECE_A_OTRO_CANDIDATO_MANIFIESTO_ENTORNO_O_CONFIGURACION"
+
+# -- E. los binarios de PostgreSQL se BUSCAN, no se fijan a una versión (TD-197) -------------------------------------
+def test_e1_los_binarios_de_postgres_se_resuelven_y_no_se_fijan_a_una_version(tmp_path, monkeypatch):
+    """El defecto del ejecutor que omitía por configuración en CI: la ruta estaba escrita con la versión 16.
+
+    Este contenedor tiene la 16 y el ejecutor de GitHub trae otra, así que allí `initdb` no existía y las pruebas
+    que piden PostgreSQL se omitían POR CONFIGURACIÓN — por una ruta, no por el código.
+    """
+    # 1. lo que diga el entorno manda, aunque no exista: así una máquina rara se puede apuntar a mano
+    monkeypatch.setenv("MRS_PG_BIN", str(tmp_path / "inventada"))
+    assert V._pg_bin() == tmp_path / "inventada"
+    monkeypatch.delenv("MRS_PG_BIN")
+    # 2. sin entorno, se elige la versión MÁS ALTA que tenga `initdb`, no una escrita
+    raiz = tmp_path / "usr-lib-postgresql"
+    for version in ("9", "14", "17"):
+        (raiz / version / "bin").mkdir(parents=True)
+        (raiz / version / "bin" / "initdb").write_text("#!/bin/sh\n", encoding="utf-8")
+    monkeypatch.setattr(V, "Path", V.Path)
+    import pathlib
+    real_glob = pathlib.Path.glob
+
+    def glob_falso(self, patron):
+        if str(self) == "/usr/lib/postgresql":
+            return iter(sorted(raiz.glob(patron)))
+        return real_glob(self, patron)
+
+    monkeypatch.setattr(pathlib.Path, "glob", glob_falso)
+    assert V._pg_bin() == raiz / "17" / "bin", "la versión más alta con initdb"
+    # 3. y una versión sin `initdb` no se elige aunque sea la más alta
+    (raiz / "18" / "bin").mkdir(parents=True)
+    assert V._pg_bin() == raiz / "17" / "bin", "una versión sin initdb no cuenta"
+
+
+def test_e2_sin_binarios_el_motivo_sigue_siendo_una_ruta_que_mirar(tmp_path, monkeypatch):
+    """Si de verdad no hay PostgreSQL, el ejecutor lo dice con `SIN_BINARIOS` y una ruta, no con un fallo opaco:
+    la omisión por configuración sigue haciendo que la corrida no sea satisfactoria, que es lo correcto."""
+    monkeypatch.setenv("MRS_PG_BIN", str(tmp_path / "no-hay"))
+    archivo = tmp_path / "test_pide_postgres.py"
+    archivo.write_text("import os\nMRS_TEST_POSTGRES_URL = os.environ.get('MRS_TEST_POSTGRES_URL')\n", encoding="utf-8")
+    monkeypatch.setattr(V, "PG_BIN", V.Path(str(tmp_path / "no-hay")))
+    parar, urls, estado = V.postgres_desechable([archivo])
+    parar()
+    assert estado["estado"] == "SIN_BINARIOS" and estado["pedido_por"] == ["test_pide_postgres.py"]
+    assert "no-hay" in estado["ruta"] and urls == {}
+
+
+def test_e3_un_archivo_que_no_lo_pide_no_levanta_nada(tmp_path):
+    archivo = tmp_path / "test_no_pide.py"
+    archivo.write_text("def test_x():\n    assert True\n", encoding="utf-8")
+    parar, urls, estado = V.postgres_desechable([archivo])
+    parar()
+    assert estado == {"pedido_por": [], "estado": "NO_HACE_FALTA"} and urls == {}
