@@ -87,6 +87,23 @@ exactamente lo que el apartado 4 del mandato pide; el censo de constructores se 
 eran el módulo del núcleo y su sonda. El patrón de las cuatro rondas es el mismo y ya no sorprende: **el candidato
 integrado mueve censos, no fisiología**.
 
+### 2q. El primer barrido de censos sobre el candidato, con lo que no salió
+
+Sobre `1f1d13e`, con la vista previa, cuatro particiones y cuatro núcleos: **36 archivos, 948 pruebas, 0 fallas, 0
+errores**, candidato inmutable de principio a fin. Y **la corrida no es satisfactoria**: faltan **127** de las 1 075
+esperadas, porque tres archivos —la auditoría de colapso, el estrés sistémico y el tono vascular— **expiraron a los
+1 800 s exactos** y murieron antes de dejar su XML, de modo que aportan **cero** pruebas y no un rojo.
+
+Lo digo así a propósito: **33 de 36 en verde y 3 sin terminar no es «verde»**, y contar 948 como si fueran las 1 075
+sería exactamente la clase de cuenta que este repositorio no admite. Los tres se repiten solos, con el tiempo de
+espera ampliado y sin competencia por los núcleos. En la certificación de CI no se da esa carrera: cada fragmento
+tiene su propio ejecutor.
+
+**Lo que sí quedó medido, y es lo que el barrido buscaba:** de los 33 que terminaron, **ninguno** dio una sola falla
+de censo. Y los 26 rojos que un barrido anterior había mostrado en `test_phase3_tone_support.py` **desaparecen con la
+vista previa**: eran la compuerta del linaje refusando un núcleo `CANDIDATE`, no un defecto. Esa confusión es
+justamente el motivo de que el barrido deba correr con la vista previa, como la certificación.
+
 ### 2p. Qué cambia en la aplicación al promover la Enmienda 5, **medido** y no razonado
 
 El mandato autoriza la promoción técnica, y la pregunta que importa antes de ejecutarla es si promover **amplía la

@@ -5518,6 +5518,16 @@ candidato y la misma conciliación.
 imprimía qué faltaba y **salía con éxito sin haber corrido nada**. En CI eso es un paso verde que no verificó nada.
 Reparado en los tres sitios y fijado por `test_o5`.
 
+**Lo que el primer barrido real midió, incluido lo que no salió.** Sobre el candidato `1f1d13e`, con la vista
+previa y cuatro particiones en una máquina de cuatro núcleos: **36 archivos, 948 pruebas, 0 fallas, 0 errores**, el
+candidato inmutable de principio a fin (`fe8c21da…` al inicio y al final) —y la corrida **no es satisfactoria**:
+faltan **127** de las 1 075 pruebas esperadas, porque **tres** archivos expiraron a los 1 800 s exactos
+(`test_clinical_core_collapse_audit.py`, `test_clinical_core_systemic_stress.py`,
+`test_clinical_core_vascular_tone.py`), murieron antes de dejar XML y por eso aportan **cero** pruebas, no un rojo.
+**Treinta y tres de treinta y seis en verde y tres sin terminar no es «verde»**, y el propio informe lo dice así en
+vez de contar 948 como si fueran todas. Los tres se repiten solos, con `--timeout` ampliado y sin competencia; en la
+certificación de CI cada fragmento tiene su propio ejecutor y no se dan esa carrera.
+
 **Lo que no hace, y el límite de la derivación.** No sustituye al nivel 3 ni certifica nada: un censo verde no dice
 nada de la fisiología. No entra en el nivel 2, que ya tarda más de dos horas: es un paso explícito antes de pedir una
 certificación. Y la derivación reconoce **cuatro formas literales** del recorrido (`rglob` y `glob` recursivo, con
