@@ -44,9 +44,15 @@ SOURCE = (ROOT / "test_physiology_provenance.py").read_text(encoding="utf-8")
 #: fisiología, ni el inventario, ni la secuencia, ni la separación, ni las concesiones cambiaron. El lote acabó
 #: teniendo CINCO lectores —cuatro del orden publicado y uno que un encuentro real ejecuta—, así que las lecturas
 #: textuales quedaron en 431 y los enrutados en 5.
-PINNED_FINGERPRINT_ANTERIOR_2 = "e76defc30464e4296f6e16621bde6e0f3730ea95384703385176a576d7925924"
-PINNED_FINGERPRINT_ANTERIOR = "198c835828fd606ebe6c6feac41b75124ae58cd334ebe27219393526132b8367"
-PINNED_FINGERPRINT = "ab1d35e13e9df77f2a6de096d23b407dd51ad3e43f439b9d61b45bb63e5c0a64"
+#: FD-ROUTE2-02: se movió una TERCERA vez, el mismo 2026-12-22, al abrirse el **segundo** lote —los seis sitios que
+#: un encuentro completo ejecuta fuera de la persistencia y del sello, elegidos cruzando las cinco columnas del
+#: mandato—. Otra vez es el censo y nada más: las lecturas textuales bajaron de 431 a 409 y los enrutados subieron
+#: de 5 a 11. Ni la fisiología, ni el inventario, ni la secuencia, ni la separación, ni las concesiones cambiaron.
+#: Las huellas anteriores quedan nombradas aquí y cada una describe el censo de su día.
+PINNED_FINGERPRINT_ANTERIOR_3 = "e76defc30464e4296f6e16621bde6e0f3730ea95384703385176a576d7925924"
+PINNED_FINGERPRINT_ANTERIOR_2 = "198c835828fd606ebe6c6feac41b75124ae58cd334ebe27219393526132b8367"
+PINNED_FINGERPRINT_ANTERIOR = "ab1d35e13e9df77f2a6de096d23b407dd51ad3e43f439b9d61b45bb63e5c0a64"
+PINNED_FINGERPRINT = "19bac5106f77e1439d11b46348a4437de8b39ce69aad947e145168ba0e400c26"
 
 
 # == A · la capa: un valor heredado no se puede vestir de certificado ===========================================
@@ -269,8 +275,10 @@ def test_e3_no_authority_is_opened_and_none_is_claimed():
     # línea protege —que ningún lector quede enrutado sin estar DECLARADO, y que ninguna lectura de la aplicación pase
     # todavía por la compuerta de este módulo— se sigue comprobando, ahora contra la vista que los declara.
     import physiology_view as view
-    assert MEASURED["reader_census"]["pressure_domain_routed_readers"] == len(view.ROUTED_READERS) == 5
-    assert tuple(sorted(view.ROUTED_READERS)) == view.FIRST_BATCH
+    # FD-ROUTE2-02 (adaptación declarada): el segundo lote llevó los enrutados de 5 a 11; lo que la línea protege
+    # —que ninguno quede enrutado sin estar declarado en un lote— se sigue comprobando contra los dos lotes.
+    assert MEASURED["reader_census"]["pressure_domain_routed_readers"] == len(view.ROUTED_READERS) == 11
+    assert tuple(sorted(view.ROUTED_READERS)) == tuple(sorted(view.FIRST_BATCH + view.SECOND_BATCH))
     assert view.COMMON_VIEW_READERS == frozenset()
 
 

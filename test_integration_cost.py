@@ -362,11 +362,13 @@ def test_j3_los_lectores_enrutados_son_exactamente_el_primer_lote_declarado(foun
     enrutado que no esté **declarado** en la vista explícita, y que la compuerta de `test_physiology_provenance`
     sigue sin recibir ninguna lectura de la aplicación."""
     import physiology_view as view
-    assert found["census"]["routed_readers"] == len(view.ROUTED_READERS) == 5
-    assert tuple(sorted(view.ROUTED_READERS)) == view.FIRST_BATCH
+    assert found["census"]["routed_readers"] == len(view.ROUTED_READERS) == 11
+    # FD-ROUTE2-02 (adaptación declarada): el enrutado tiene ya DOS lotes, así que los enrutados son el primero más
+    # el segundo. Lo que la prueba protege no cambia: ninguno está enrutado sin estar declarado en un lote.
+    assert tuple(sorted(view.ROUTED_READERS)) == tuple(sorted(view.FIRST_BATCH + view.SECOND_BATCH))
     import test_physiology_provenance as provenance
     censo = provenance.reader_census()
-    assert censo["pressure_domain_routed_readers"] == 5
+    assert censo["pressure_domain_routed_readers"] == 11
     assert censo["what_passes_through_this_gate_today"] == 0
 
 

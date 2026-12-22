@@ -14,18 +14,18 @@ Medido por AST, atribuyendo cada lectura a la función que la contiene:
 |---|---|---|
 | módulos raíz de la aplicación | 351 | 350 + `conftest.py` = 351 |
 | módulos que leen el dominio | 56 | 54 |
-| lecturas | 445 | 428 |
-| **sitios** (`módulo.py::función`) | no medido | **118** |
-| enrutados por una vista explícita | 0 | **5** |
+| lecturas | 445 | 406 |
+| **sitios** (`módulo.py::función`) | no medido | **112** |
+| enrutados por una vista explícita | 0 | **11** |
 
-La diferencia es de **2 módulos y 17 lecturas**, y tiene dos causas que conviene no mezclar:
+La diferencia es de **2 módulos y 39 lecturas**, y tiene dos causas que conviene no mezclar:
 
 - `regression_v06019_neuro_hypotension.py` no lee el dominio: **fija el texto** de quien lo lee
   (`'current_map < 45 or o["sbp"] < 70' in src`), y el censo textual contaba ese literal como una
   lectura. Es el mismo mecanismo que aquí se mide como bloqueo de nivel 2, visto desde el otro lado;
-- los **5** lectores que el primer lote de enrutado (FD-ROUTE-01) pasó por la
-  vista explícita ya no leen el campo con un subíndice, así que este censo deja de contarlos. Dos de
-  ellos siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta
+- los **11** lectores que los lotes de enrutado del dominio de presión (FD-ROUTE-01, el primer lote de 5 y el segundo de 6) pasaron por la
+  vista explícita ya no leen el campo con un subíndice, así que este censo deja de contarlos. Algunos
+  siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta
   medida cuenta nodos y no contextos de lectura.
 
 El grafo de llamadas tiene **2698 nodos** y **7434 aristas** resueltas, y no
@@ -86,8 +86,8 @@ nivel; ordenan dentro de uno.
 |---|---|---|---|
 | `N4_SELLADO` | `sello` | **16** | sus bytes entran en un digesto que una prueba viva exige reproducir: enrutarlo exige una sucesión declarada y una decisión docente, como la que el lector de órdenes ya tuvo dos veces |
 | `N3_PERSISTENCIA` | `persistencia` | **4** | el valor llega a lo que se almacena: cambiarlo cambia la evidencia de la que cuelgan la traza determinista, las revisiones y los registros ya escritos |
-| `N2_BYTES_FIJADOS` | `bytes_fijados` | **16** | una prueba que abre este módulo fija un literal dentro de esta función: enrutarlo rompe esa prueba y hay que decidir si el literal se mueve |
-| `N1_PANTALLA` | `pantalla` | **66** | el módulo está en el cierre de imports de una pantalla: hay que comprobar el comportamiento real y no sólo las pruebas |
+| `N2_BYTES_FIJADOS` | `bytes_fijados` | **11** | una prueba que abre este módulo fija un literal dentro de esta función: enrutarlo rompe esa prueba y hay que decidir si el literal se mueve |
+| `N1_PANTALLA` | `pantalla` | **65** | el módulo está en el cierre de imports de una pantalla: hay que comprobar el comportamiento real y no sólo las pruebas |
 | `N0_SIN_BLOQUEO_MEDIDO` | — | **16** | ninguno de los cuatro bloqueos: se podría enrutar sin tocar la persistencia, sin cambiar ninguna pantalla y sin mover ningún byte que una prueba exija |
 
 ### El orden de menor coste empieza por los 20 primeros
@@ -132,7 +132,7 @@ Fase 2 y con el mayor número de dependientes medido. El de la persistencia que 
 
 ## 4 · Qué se podría enrutar sin tocar la persistencia, la pantalla ni un byte sellado
 
-**16 sitios de 118** no tienen ningún bloqueo medido. Y el número que de verdad contesta la pregunta es otro:
+**16 sitios de 112** no tienen ningún bloqueo medido. Y el número que de verdad contesta la pregunta es otro:
 
 - de esos 16, **14** están en módulos que **nadie importa** —arneses de regresión y herramientas de línea de comandos— y que la
   aplicación no ejecuta: enrutarlos no acerca nada a ninguna pantalla;
@@ -140,7 +140,7 @@ Fase 2 y con el mayor número de dependientes medido. El de la persistencia que 
 
 Y ese cero **no es un hallazgo**: `pantalla` es uno de los cuatro bloqueos, así que ningún lector alcanzado por una pantalla puede quedar sin bloqueo. Se dice para que el cero no se lea como una medición que no es.
 
-La respuesta que sí decide algo es el nivel siguiente: **66 sitios** cuyo único
+La respuesta que sí decide algo es el nivel siguiente: **65 sitios** cuyo único
 bloqueo medido es estar en una pantalla. No tocan la persistencia, ninguna prueba fija su texto y ningún digesto vivo cubre sus bytes. Enrutarlos exige comprobar el comportamiento real, no mover un byte sellado ni tocar un almacén.
 
 Los diez primeros de ese nivel, en el orden derivado:
@@ -236,7 +236,7 @@ cuántas condiciones se evalúan, no cuáles fallan: cuáles de las diez condici
 ## Apéndice · cómo se reproduce
 
 Arnés `test_integration_cost_analysis.py`; pruebas `test_integration_cost.py`. Esquema `integration_cost_v1`. Llamadas de IA:
-**0**. Huella de la medición: `fdf8620ff49e980d058d8313ca93f1c9731ff60ddfdc911a6ea3a428bed231c7`.
+**0**. Huella de la medición: `6f4d442ce208e9477dd2d439cdf06b9e09c7d2c43404b36f01b57944eff093ed`.
 
 La huella cubre lo que este documento enseña —el censo, los niveles, el orden, las compuertas y el alcance de las
 ocho piezas— y **no** la versión del código: cambia cuando cambia una medición, no cuando cambia el commit.
