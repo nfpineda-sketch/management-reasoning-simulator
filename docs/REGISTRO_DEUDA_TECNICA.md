@@ -4339,3 +4339,104 @@ sin que nada lo lea.
 Estas ocho entradas tomaron `TD-380` a `TD-387`, dentro del rango `TD-380` a `TD-389` que el encargo reservó. Si el
 merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
 `TD-199`. Las filas `FD-MECH3-01` a `FD-MECH3-15` quedan propuestas en el Decision File.
+
+## Ciclo `phase-5-e2e` · un encuentro completo por las pantallas reales (2026-12-22)
+
+Fuente: `docs/PHASE5_E2E_ENCOUNTER_THROUGH_THE_SCREENS.md`. Arnés `test_e2e_encounter_through_the_screens.py`
+(9 pruebas, 17 ejecuciones con los dos motores). Filas `FD-E2E5-01` a `FD-E2E5-10` en el Decision File.
+
+### TD-440 · La segunda barrera del intento activo no la alcanza la página — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La reparación del 2026-12-22 dejó dos barreras para «un residente, un encuentro abierto»: el
+índice único parcial `mrs_active_resident_attempt` y la negativa de `AccountStore.create_attempt` a elegir cuando
+hay dos activos. La segunda existe y la tienda la ejerce —`test_attempt_selection.py::test_c2` la protege—, pero
+**la página no pasa por ella**: `curriculum_runtime.render_dashboard` (y de nuevo `start_encounter`) elige el activo
+con `next((a for a in own if a["status"] == "active"), None)` sobre `list_attempts`, que ordena por
+`updated_at DESC, a.id`, y lo reanuda con `restore_attempt` sin llamar a `create_attempt`.
+
+Medido con mutaciones del código de producción: quitar la rama de reanudación de `create_attempt` **no hace fallar
+ninguna** de las 9 pruebas del arnés; quitar la comprobación de la página (sus **dos** apariciones) hace fallar dos.
+Con dos activos —el estado que sólo alcanza una base a la que `store_integrity.enforce` dejó sin el índice— la
+página reanuda **el más recientemente actualizado**, en silencio y sin decir nada del invariante roto, mientras la
+tienda, llamada en el mismo momento, rehúsa con «Your account has more than one open encounter, which should not be
+possible». Los dos criterios de desempate son además distintos: `updated_at DESC, id` en la página y
+`created_at, id` en la tienda.
+
+**Qué significa.** La rama de `create_attempt` sigue siendo una barrera real de **concurrencia** —la ventana entre
+la lectura de `list_attempts` de `start_encounter` y la escritura incluye la generación del encuentro—, pero no es
+el camino de la reanudación de todos los días, que es el que un residente recorre. Hoy, un invariante roto se
+resuelve en pantalla **eligiendo** uno de los dos, que es justo lo que el mandato de la reparación prohibía hacer
+en la tienda.
+
+**Qué se hizo aquí.** Medirlo y fijarlo en `test_e4_the_first_barrier_holds_and_the_page_never_reaches_the_second`,
+que afirma la conducta de hoy y dice en su docstring que es una medición y no una aprobación. **No se reparó**:
+cambiarlo altera lo que ve el residente en un estado que no debería existir, y este encargo era de verificación.
+
+### TD-441 · El censo de pruebas del arnés depende de un reto curricular fijado a mano — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Para que dos corridas den el mismo encuentro, el arnés sustituye `curriculum_runtime.assign_challenge`
+por una función que devuelve siempre `R2-05` —el mismo patrón que `test_encounter_screen.py`—, mientras el caso lo
+fija `MRS_DEFAULT_VARIANT`. Sin esa sustitución el reto lo elige el currículo con una semilla aleatoria
+(`secrets.randbelow`), de modo que el reto que queda grabado en el intento cambia en cada corrida aunque el caso no.
+
+**Qué significa.** La elección curricular del reto es lo **único** del camino que este arnés no ejercita de verdad.
+Todo lo demás —apertura, reanudación, lector, motor, cierre, revisión, persistencia y las dos pantallas— es la
+aplicación tal como está publicada. Un encuentro completo con la elección curricular real (la que un residente
+recibiría) sigue sin medirse de punta a punta.
+
+**Qué se hizo aquí.** Declararlo en el encabezado del módulo en vez de dejarlo implícito, y acotarlo: ninguna
+aserción del arnés depende del valor `R2-05`, sólo de que no cambie entre corridas.
+
+### TD-442 · El registro aparece después de la reflexión, no después del encuentro — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `clinical_trace_store._finalized` exige `status == "completed"` **y** `review_completed is True`,
+y el estado `completed` sólo lo escribe `curriculum_runtime.write_session` cuando `review_completed` es cierto. Para
+llegar ahí hay que completar, en pantalla, **18** campos en cuatro pasos: dos puntos de revisión × cuatro casillas,
+dos comparaciones × dos casillas y seis campos del plan de adaptación.
+
+**Qué significa.** Un encuentro jugado y cerrado cuya reflexión queda a medias —o que termina por «End this attempt
+without completing review»— **no deja registro en «My encounters»**: esa página sólo lista los completados, y el
+almacén del Trace rehúsa representar lo que no es final. Es coherente con FD-CT-17 (una representación es una
+lectura de evidencia **final**), pero quiere decir que «el Trace aparece después del encuentro» es, hoy, «después de
+la reflexión completa». Para un piloto conviene saberlo antes, no descubrirlo con un residente que cerró y no ve
+nada.
+
+**Qué se hizo aquí.** Medir los 18 campos y conducirlos todos, para que el arnés demuestre el camino entero y no un
+atajo; y dejar escrito el requisito. No se tocó ni el umbral ni la página.
+
+### TD-443 · Si la representación no se guarda al cerrar, la pantalla no lo dice — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `curriculum_runtime._keep_representation` es *best effort* a propósito (FD-CT-17): una lectura
+nunca es la evidencia, así que una tienda que no puede escribirla no detiene el cierre. Con esa función convertida
+en un `return`, la pantalla del residente **sigue mostrando el registro** —leído en vivo con el código del día— y la
+prueba de esa pantalla pasa; fallan sólo las tres que miran el almacén.
+
+**Qué significa.** La única señal en pantalla de que no se guardó nada es la **ausencia** de la frase «This is the
+record kept with the encounter when it closed», y nada dice que debería estar. Quien lea esa pantalla dentro de un
+mes no puede distinguir «el registro que se guardó al cerrar» de «una lectura de hoy porque aquel día la escritura
+falló», que es precisamente la distinción que el contrato de las tres capas existe para preservar.
+
+**Qué se hizo aquí.** Medirlo. No se cambió la pantalla ni se hizo bloqueante la escritura: las dos cosas son
+decisión docente.
+
+### TD-444 · Buscar `MODEL_DERIVED` en la pantalla no es una guarda — **CERRADA (2026-12-22)**
+
+**Qué se midió.** La primera versión de la prueba de la pantalla afirmaba que la cadena `MODEL_DERIVED` no aparece
+en el texto. No aparece **nunca**: `clinical_trace_view` no escribe esa palabra en ningún caso, ni con perfil ni sin
+él, así que la aserción pasaba por construcción. Con la aplicación leyendo con el perfil de
+`clinical_trace_example` —tres de sus clases de orden (`fluid`, `blood`, `ppi`) son exactamente las tres decisiones
+del encuentro— la cadena sigue sin aparecer.
+
+**Qué significa.** La guarda real son tres cosas que sí cambian: `clinical_trace_view.PROFILE is ct.NO_PROFILE`,
+`expected_by_model` en `None` para cada decisión, y la sección docente «What the declared model represents for these
+actions», que un perfil declarado sí dibuja.
+
+**Qué se hizo aquí.** Añadir las tres aserciones a las dos pruebas de pantalla y conservar la de la cadena como
+cinturón, no como guarda. Medido: con el perfil declarado fallan las dos pruebas de pantalla; con la cadena sola no
+habría fallado ninguna.
+
+### Numeración de este ciclo
+
+Estas cinco entradas tomaron `TD-440` a `TD-444`, dentro del rango `TD-440` a `TD-449` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
+fijó `TD-199`.

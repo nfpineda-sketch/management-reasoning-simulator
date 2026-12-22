@@ -416,6 +416,9 @@ def test_e5_several_decisions_with_their_reasoning_close_the_encounter_and_keep_
     record = store.get_attempt(token, attempt_id)
     assert record["status"] == "completed"
     assert (record["payload"]["session"]["review_completed"]) is True
+    # Y la página de la revisión, ya completa, tampoco dice nada que un puntaje diría.
+    for word in SCORE_WORDS:
+        assert word not in text_of(at), word
 
     # La representación quedó guardada al cerrar, y está LIGADA a la evidencia de este encuentro.
     kept = ClinicalTraceStore(store).for_this_encounter(token, attempt_id)
@@ -461,6 +464,8 @@ def test_e6_the_resident_reads_the_record_in_my_encounters_before_any_score(prog
     assert trace["encounter"]["profile"]["value"] == "NONE"
     assert all(step["expected_by_model"]["value"] is None for step in trace["steps"])
     assert ct.MODEL_DERIVED not in page, "ninguna procedencia del modelo llega a la pantalla"
+    assert "What the declared model represents" not in page, \
+        "sin perfil declarado no hay nada del modelo que mostrar"
 
 
 def test_e7_the_faculty_reads_the_same_record_on_the_attempt_and_reading_records_nothing(program):
@@ -481,6 +486,9 @@ def test_e7_the_faculty_reads_the_same_record_on_the_attempt_and_reading_records
     assert "Where each line of this record comes from" in labels
     assert [label for label in labels if label.startswith("Decision ")] == \
         ["Decision 1 · minute 0", "Decision 2 · minute 5", "Decision 3 · minute 15"], labels
+    # Tampoco la pantalla docente, que es la que mostraría un perfil declarado, muestra nada del modelo.
+    assert "What the declared model represents" not in page, (view.PROFILE, "la aplicación lee con NO_PROFILE")
+    assert ct.MODEL_DERIVED not in page
 
     after = store.get_attempt(resident["token"], attempt_id)
     assert after == before, "leer no cambia el intento: ni estado, ni revisión, ni carga"
@@ -488,6 +496,8 @@ def test_e7_the_faculty_reads_the_same_record_on_the_attempt_and_reading_records
                       sort_keys=True) == json.dumps(goals_before, sort_keys=True)
     assert len(ClinicalTraceStore(store).representations(resident["token"], attempt_id)) == rows_before
     assert rows_before == 1
+    # Y ninguna lectura curricular: la capa C no se escribe desde una pantalla (FD-CT-21, FD-E4).
+    assert ClinicalTraceStore(store).interpretations(resident["token"], attempt_id) == []
 
 
 def test_e8_the_same_record_is_read_twice_and_no_second_row_is_written(program):
@@ -510,6 +520,24 @@ def test_e8_the_same_record_is_read_twice_and_no_second_row_is_written(program):
     assert again["trace_digest"] == kept["trace_digest"]
     assert again["created_at"] == kept["created_at"]
     assert len(trace_store.representations(token, attempt_id)) == 1
+
+    # Y el enlace con la evidencia no es decorativo: si los eventos del intento ya no son los que esa lectura
+    # leyó, la guardada deja de ofrecerse como la de ESTE encuentro, y la pantalla deja de decir que la hay.
+    record = store.get_attempt(token, attempt_id)
+    payload = deepcopy(record["payload"])
+    payload["session"]["management_trace"][0]["learner_input"] += " (otra cosa)"
+    with store._transaction(write=True) as connection:
+        store._execute(connection, "UPDATE mrs_attempts SET payload_json = ? WHERE id = ?",
+                       (json.dumps(payload), attempt_id))
+    assert trace_store.for_this_encounter(token, attempt_id) is None, \
+        "una lectura de otra evidencia no es la de este encuentro"
+    assert len(trace_store.representations(token, attempt_id)) == 1, "y nada se reescribió"
+    tampered = open_app(token)
+    widget(tampered.sidebar.radio, "Navigation").set_value("My encounters").run()
+    assert not tampered.exception, [str(item.value)[:400] for item in tampered.exception]
+    page = text_of(tampered)
+    assert view.NOTICE[:60] in page, "el registro se sigue leyendo en vivo"
+    assert "This is the record kept with the encounter when it closed." not in page
 
 
 def test_e9_control_the_language_model_guard_of_this_module_actually_fires(no_language_model):
