@@ -392,9 +392,11 @@ reparación no consistió en aflojar el invariante.
 | `test_phase3_historical_record_versioning.py`, `test_phase3_gi_stage3b.py` | 64 pruebas (el índice y la fijación del conjunto de la etapa 3B) |
 | `test_phase3_source_control_stages.py`, `…_integration.py`, `test_shadow_core_isolation.py` | sin regresión |
 
-El ejecutor escalonado, nivel 1, sobre los diez módulos: **112 pruebas, 0 fallas, 0 errores, 0 omitidas**, con el
-manifiesto completo (112 esperadas, 112 vistas, 0 que faltan, 0 duplicadas, 0 inesperadas) y 0 obreros caídos.
-`run_regressions.py`: **56/56** guiones activos.
+El ejecutor escalonado, nivel 1, sobre los veintidós módulos del cierre y su vecindad: **308 pruebas, 0 fallas, 0
+errores, 0 omitidas**, con el manifiesto completo (308 esperadas, 308 vistas, 0 que faltan, 0 duplicadas, 0
+inesperadas) y 0 obreros caídos. `run_regressions.py` sobre el candidato final: **56/56** guiones activos.
+`test_clinical_core_*.py` y el nivel 3 **no** se corrieron aquí, por indicación expresa: la certificación integral
+corre aparte en el entorno de referencia.
 
 Todas con la vista previa pedida **dos veces**: `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5` **y** el plugin
 `-p test_core_certification_preview`.
