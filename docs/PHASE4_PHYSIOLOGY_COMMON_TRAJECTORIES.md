@@ -203,9 +203,18 @@ pida**. Su ganancia de déficit a tono vale **0,0**, así que sin tratar el tono
 minutos. Todo el costo de distribución que se ve arriba es **costo de una intervención**, nunca de una compensación
 espontánea.
 
+**Y una cosa más que conviene saber antes de decidir.** Las cuatro cantidades llevan información independiente
+**mientras el tono se mueve**. En los **90** minutos en que el tono ya está asentado en 1,200, tres de las cuatro son
+el mismo número escalado por tres constantes —`presión/flujo = 78,4`, `presión/regional = 83,888`,
+`flujo/regional = 1,07`— y en los cursos **sin tratar**, donde el tono no se mueve nunca, lo son durante todo el
+curso. La única que se mantiene independiente es la **entrega de oxígeno**, porque lleva hemoglobina y saturación, que
+no pasan por el tono. El costo de distribución existe y se paga **mientras** el tono cambia; después, no añade una
+cantidad nueva.
+
 **Qué se revisa aquí.** Si el relleno capilar de 6,26 s con norepinefrina frente a los 5,89 s sin ella es lo que la
-clínica espera; y si la afirmación «el mismo vasopresor, en el mismo paciente, cuesta más entrega regional cuanto más
-vacío está el tanque» es la que quieres que el simulador haga.
+clínica espera; si la afirmación «el mismo vasopresor, en el mismo paciente, cuesta más entrega regional cuanto más
+vacío está el tanque» es la que quieres que el simulador haga; y si una perfusión regional que, con el tono quieto, es
+el flujo sistémico por una constante merece ser una cantidad aparte en la pantalla o en la traza.
 
 ---
 

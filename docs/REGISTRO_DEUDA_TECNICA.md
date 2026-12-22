@@ -4100,9 +4100,9 @@ fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el 
 
 ## Ciclo `phase-5-mech` · los siete mecanismos comunes, `F-1` y `F-2` (2026-12-22)
 
-Las seis entradas de abajo salen de `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` (`FD-MECH3-01` a `FD-MECH3-14`).
+Las siete entradas de abajo salen de `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` (`FD-MECH3-01` a `FD-MECH3-15`).
 Este ciclo además deja **nota fechada** en `TD-340` —cuya pregunta queda contestada y reemplazada— y estrecha
-`TD-341`, que sigue abierta pero ya sólo sobre los minutos con déficit positivo. Ninguna de las seis se puede cerrar
+`TD-341`, que sigue abierta pero ya sólo sobre los minutos con déficit positivo. Ninguna de las siete se puede cerrar
 sin una decisión docente o sin material que hoy no existe.
 
 ### TD-380 · «Extracción requerida» nombra dos cantidades distintas, con dos números — **ABIERTA (2026-12-22)**
@@ -4213,8 +4213,29 @@ separación sobre los cursos publicados —donde sí hay vasopresor y sí se ve�
 recalculan con la vista previa de certificación puesta, porque el soporte de tono exige un núcleo activo certificado y
 el activo de este árbol sigue `CANDIDATE`.
 
+### TD-386 · La separación de las cuatro cantidades de la distribución es condicional al movimiento del tono — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_separation_only_exists_while_the_tone_moves`). Aplicando al propio `W4` la prohibición del
+encargo —«no dupliques una misma carga o coordenada»— sobre los cursos publicados: en los **tres** cursos **sin
+tratar**, donde el tono no se mueve en ningún minuto, **3** de las 6 parejas tienen cociente **fijo** durante todo el
+curso (`presión/flujo = 65,333`, `presión/regional = 65,333`, `flujo/regional = 1,0`); en los **tres** cursos con
+vasopresor, **0** en el curso entero pero **3** en los **90** minutos en que el tono ya está asentado
+(`presión/flujo = 78,4`, `presión/regional = 83,888`, `flujo/regional = 1,07`).
+
+**Qué significa.** `presión = flujo × tono` y `perfusión regional = flujo × f(tono)`, así que con el tono **quieto**
+tres de las cuatro cantidades son el mismo número escalado por tres constantes y no llevan información independiente.
+La única que se mantiene independiente es la **entrega de oxígeno**, porque lleva hemoglobina y saturación, que no
+pasan por el tono. No invalida `W4` —el costo de distribución existe y se paga **mientras** el tono cambia—, pero sí
+significa que la comprobación de «las cuatro siguen siendo cuatro» sobre las diez corridas se sostiene **porque el
+tono se mueve en dos de ellas**, y que presentar la perfusión regional como una cantidad aparte en una pantalla o en
+una traza sería, en régimen estacionario, presentar el flujo sistémico por una constante.
+
+**Qué se hizo aquí.** Medirlo, reescribir `J7` para que diga lo que de verdad comprueba —«mientras el tono se
+mueva»—, añadir `J9` para la condicionalidad, y declararlo en el documento y en el paquete de revisión al lado de los
+números de `W4`, en vez de taparlo con un veredicto de las diez corridas.
+
 ### Numeración de este ciclo
 
-Estas seis entradas tomaron `TD-380` a `TD-385`, dentro del rango `TD-380` a `TD-389` que el encargo reservó. Si el
+Estas siete entradas tomaron `TD-380` a `TD-386`, dentro del rango `TD-380` a `TD-389` que el encargo reservó. Si el
 merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
-`TD-199`. Las filas `FD-MECH3-01` a `FD-MECH3-14` quedan propuestas en el Decision File.
+`TD-199`. Las filas `FD-MECH3-01` a `FD-MECH3-15` quedan propuestas en el Decision File.

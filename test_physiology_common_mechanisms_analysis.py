@@ -1122,6 +1122,76 @@ def the_four_on_the_published_courses() -> dict:
     }
 
 
+THE_SEPARATION_IS_CONDITIONAL = ("THREE_OF_THE_FOUR_ARE_ONE_NUMBER_SCALED_WHENEVER_THE_TONE_IS_CONSTANT: "
+                                 "presión = flujo x tono y perfusión regional = flujo x f(tono), así que con el tono "
+                                 "quieto las tres llevan la misma información")
+THE_SEPARATION_IS_UNCONDITIONAL = "THE_FOUR_CARRY_INDEPENDENT_INFORMATION_EVEN_WITH_A_CONSTANT_TONE"
+
+
+@functools.lru_cache(maxsize=None)
+def the_separation_only_exists_while_the_tone_moves() -> dict:
+    """Aplicar la prohibición del encargo a `W4` mismo: ¿las cuatro llevan información independiente de verdad?
+
+    La comprobación de §7 —ninguna pareja con cociente constante— se sostiene en las diez corridas porque el tono se
+    mueve en dos de ellas. Aquí se pregunta lo contrario y sobre los cursos publicados: **en el tramo en que el tono
+    ya es constante**, ¿cuántas parejas pasan a ser un múltiplo fijo? Si la respuesta no es cero, la separación es
+    **condicional** y hay que decirlo donde se usa, porque es exactamente la duplicación que el mandato prohíbe.
+    """
+    from clinical_core import derived as dv
+    import test_core_regional_perfusion as rp
+    import test_gi_integral_regeneration as regen
+    import test_gi_volume_deficit as volume
+    import test_gi_arrival_severity_survey as survey
+
+    core, _, _, _ = survey._core()
+    gain = float(rp.REDISTRIBUTION_WITNESSES["CENTER_REFERENCE"])
+    profile = regen.profile()
+    rows = {}
+    for position in W4_POSITIONS:
+        for course in W4_COURSES:
+            anchors = volume.anchors_for("gi_bleed_57m", position)
+            trajectory = core.run(anchors, regen.course("gi_bleed_57m", course), volume.HORIZON, profile)
+            derived = {int(row.minute): row for row in trajectory.derived()}
+            series = {name: [] for name in THE_FOUR}
+            tones = []
+            for state in trajectory.states:
+                reading = derived[int(state.minute)]
+                share = float(rp.fraction(float(state.T), gain=gain))
+                tones.append(round(float(state.T), 9))
+                series["pressure"].append(round(float(reading.map), 9))
+                series["systemic_flow"].append(round(float(reading.output_rel), 9))
+                series["regional_perfusion"].append(round(float(reading.output_rel) * share, 9))
+                series["oxygen_delivery"].append(round(float(reading.delivery_rel), 9))
+
+            def constant_pairs(indices):
+                out = {}
+                for first, second in itertools.combinations(THE_FOUR, 2):
+                    ratios = {round(series[first][i] / series[second][i], 6)
+                              for i in indices if series[second][i] != 0.0}
+                    if len(ratios) == 1:
+                        out[f"{first}|{second}"] = ratios.pop()
+                return out
+
+            settled_tone = max(tones)
+            settled = [i for i, tone in enumerate(tones) if tone == settled_tone]
+            rows[f"{position}|{course}"] = {
+                "distinct_tones": len(set(tones)),
+                "tone_is_constant_throughout": len(set(tones)) == 1,
+                "constant_pairs_over_the_whole_course": constant_pairs(range(len(tones))),
+                "minutes_with_the_tone_settled": len(settled),
+                "constant_pairs_once_the_tone_settles": constant_pairs(settled) if len(settled) > 2 else {},
+            }
+    worst = max(len(row["constant_pairs_once_the_tone_settles"]) for row in rows.values())
+    return {
+        "courses": rows,
+        "largest_number_of_constant_pairs_once_the_tone_settles": worst,
+        "the_only_quantity_that_stays_independent": "oxygen_delivery",
+        "why": ("la entrega de oxígeno lleva hemoglobina y saturación, que no pasan por el tono; las otras tres "
+                "salen del mismo flujo multiplicado por una función del tono"),
+        "verdict": THE_SEPARATION_IS_CONDITIONAL if worst > 0 else THE_SEPARATION_IS_UNCONDITIONAL,
+    }
+
+
 # == 8 · LAS INVARIANTES, con su clase y su control ==================================================================
 
 COMMON_MECHANISM = mc.COMMON_MECHANISM
@@ -1144,7 +1214,11 @@ INVARIANTS = MappingProxyType({
     "J6": {"class": COMMON_MECHANISM,
            "says": "el veredicto de la invariante de compensación no depende del testigo de la rampa"},
     "J7": {"class": COMMON_MECHANISM,
-           "says": "las cuatro cantidades de la distribución no se deducen unas de otras"},
+           "says": ("las cuatro cantidades de la distribución no se deducen unas de otras **mientras el tono se "
+                    "mueva**; con el tono quieto tres de las cuatro son un número escalado, y `J9` lo mide")},
+    "J9": {"class": COMMON_MECHANISM,
+           "says": ("la separación de la distribución es CONDICIONAL y se declara: con el tono constante hay "
+                    "parejas con cociente fijo, y la única que se mantiene independiente es la entrega de oxígeno")},
     "J8": {"class": COMMON_MECHANISM,
            "says": "una coordenada declarada y sin ejercitar no recibe una magnitud"},
     "E1": {"class": DISEASE_SPECIFIC,
@@ -1165,6 +1239,7 @@ def invariants(minutes: int = HORIZON_MIN) -> dict:
     discrimination = f1_discrimination(minutes)
     distribution = the_four_stay_four(minutes)
     slot = the_second_entry_is_still_unexercised(minutes)
+    conditional = the_separation_only_exists_while_the_tone_moves()
     pair_exhaustion = census["pair_verdicts"][f"{USED}|{EXHAUSTION}"]
     pair_debt = census["pair_verdicts"][f"{DEFICIT}|{REVERSIBLE_LOAD}"]
     gi = the_gi_reserve_and_the_tone_gain(minutes)
@@ -1178,6 +1253,7 @@ def invariants(minutes: int = HORIZON_MIN) -> dict:
         "J6": sensitivity["verdict_is_the_same_in_every_cross"],
         "J7": distribution["verdict"] == THE_SEPARATION_HOLDS,
         "J8": slot["still_unexercised"],
+        "J9": conditional["verdict"] == THE_SEPARATION_IS_CONDITIONAL,
         "E1": gi["verdict"] == THE_TWO_CHANNELS_ARE_EXCLUSIVE,
         "E2": bool(five["families"]["hipoglucemia"]["oxygen_path_untouched"]["oxygen_delivery_relative"] == 1.0),
     }
@@ -1263,6 +1339,9 @@ MEASURED = MappingProxyType({
                                                "embolia pulmonar": 61, "intoxicación por opioides": 122},
     "w4": {"runs_with_tone_above_arrival": 2, "minutes_with_tone_above_arrival": 118,
            "lowest_nutritive_fraction": 0.979522543, "regional_deficit_only": 0, "both_deficits": 242},
+    "conditional_separation": {"constant_pairs_once_the_tone_settles": 3,
+                               "constant_pairs_in_every_untreated_course": 3,
+                               "the_only_independent_quantity": "oxygen_delivery"},
     "vasodilatory_burden_values": (0.0,),
 })
 
@@ -1283,6 +1362,7 @@ def measure(minutes: int = HORIZON_MIN) -> dict:
         "five_families": the_five_families(minutes),
         "distribution": the_four_stay_four(minutes),
         "published_courses": the_four_on_the_published_courses(),
+        "conditional_separation": the_separation_only_exists_while_the_tone_moves(),
         "second_entry": the_second_entry_is_still_unexercised(minutes),
         "invariants": invariants(minutes),
     }

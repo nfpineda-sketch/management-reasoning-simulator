@@ -7,7 +7,7 @@ ninguna autoridad ampliada, ninguna concesión ni instantánea tocada, ningún r
 
 Arneses nuevos, los tres `test_*` y los tres **sólo lectura**: `test_physiology_common_mechanisms_analysis.py` (las
 siete cantidades y las mediciones), `test_physiology_common_mechanisms_trajectories.py` (los pacientes) y
-`test_physiology_common_mechanisms.py` (**58** pruebas; verdes con la vista previa de certificación, **58 saltadas**
+`test_physiology_common_mechanisms.py` (**59** pruebas; verdes con la vista previa de certificación, **59 saltadas**
 sin ella, por el portón de linaje). `clinical_core/` **no se tocó**: todo vive fuera, por los adaptadores certificados.
 
 Lo que el ciclo anterior midió **no se repite**: la elección de `MECH-D1`, la partición en la reserva, la consciencia
@@ -16,7 +16,7 @@ aparte, en `docs/PHASE4_PHYSIOLOGY_COMMON_TRAJECTORIES.md`.
 
 ---
 
-## 0 · La respuesta, en seis frases
+## 0 · La respuesta, en siete frases
 
 **Las siete cantidades del encargo se separan y se cuentan, y seis de las siete ya tenían dueño.** La que no lo tiene
 en ninguna parte es el **agotamiento de la compensación**, y este ciclo la construye **declarándola lo que es**: una
@@ -52,6 +52,13 @@ término regional **no añade un solo minuto de déficit**. Sobre los cursos pub
 llenado alto el vasopresor sube la PAM de 53,73 a 58,61 mientras la perfusión regional cae de 0,8224 a 0,6987—, y allí
 el tono sube **porque un fármaco lo escribe**, no porque la fisiología lo pida: la ganancia de déficit a tono de esa
 familia vale **0,0**.
+
+**Y aplicándole a `W4` la prohibición del propio encargo, la separación resulta CONDICIONAL.** Con el tono **quieto**
+—los tres cursos sin tratar enteros, y los **90** minutos en que el vasopresor ya está asentado— **tres de las cuatro
+cantidades son el mismo número escalado por tres constantes**, porque `presión = flujo × tono` y
+`perfusión regional = flujo × f(tono)`. La única que se mantiene independiente es la **entrega de oxígeno**. El costo
+de distribución existe y se paga **mientras** el tono cambia; después no añade una cantidad nueva. Se declara donde se
+usa en vez de taparse con un veredicto de las diez corridas.
 
 ---
 
@@ -358,7 +365,27 @@ norepinefrina llega a 1,200. Eso significa que todo el costo de distribución qu
 de una intervención**, nunca de una compensación espontánea — y que un paciente con el mismo shock y sin vasopresor no
 paga ninguno. `IN_THIS_FAMILY_THE_TONE_ONLY_RISES_BECAUSE_A_DRUG_WRITES_IT`.
 
-### 7.4 La segunda entrada, otra vez sin valor
+### 7.4 Y la separación, aplicándole al propio `W4` la prohibición del encargo
+
+La comprobación de la §7.1 —ninguna pareja con cociente constante— se sostiene en las diez corridas **porque el tono se
+mueve en dos de ellas**. Aplicando la misma regla al revés, sobre los cursos publicados y **en el tramo en que el tono
+ya es constante**:
+
+| curso | tonos distintos | parejas con cociente fijo |
+|---|---|---|
+| los **tres** sin tratar | **1** (el tono nunca se mueve) | **3**, en todo el curso: `presión/flujo = 65,333`, `presión/regional = 65,333`, `flujo/regional = 1,0` |
+| los **tres** con vasopresor | 30 | 0 en todo el curso; **3** en los **90** minutos en que el tono ya está asentado: `presión/flujo = 78,4`, `presión/regional = 83,888`, `flujo/regional = 1,07` |
+
+**La separación es CONDICIONAL, y hay que decirlo donde se usa.** `presión = flujo × tono` y
+`perfusión regional = flujo × f(tono)`: con el tono quieto, **tres de las cuatro cantidades son el mismo número
+escalado por tres constantes**. La única que se mantiene independiente es la **entrega de oxígeno**, porque lleva
+hemoglobina y saturación, que no pasan por el tono.
+
+Esto no invalida `W4` —el costo de distribución existe y se paga **mientras** el tono cambia—, pero sí significa que
+las cuatro cantidades sólo llevan información independiente **mientras el tono se mueve**, y que en esta familia el
+tono sólo se mueve porque un fármaco lo escribe (§7.3). `THE_SEPARATION_IS_CONDITIONAL`, `TD-386`.
+
+### 7.5 La segunda entrada, otra vez sin valor
 
 `AuxiliaryState.vasodilatory_burden` vale **0,0** en los 610 minutos y `vasodilatory_burden_to_tone_gain` es `None` en
 **los seis** perfiles publicados. No se le elige ninguna magnitud: sería fisiología que ninguna familia migrada
@@ -369,10 +396,10 @@ este lado y **sin duplicar la medición**.
 
 ## 8 · Las invariantes
 
-**Diez invariantes, 0 violaciones**, separadas por clase, porque una de mecanismo común tiene que valer en toda familia
+**Once invariantes, 0 violaciones**, separadas por clase, porque una de mecanismo común tiene que valer en toda familia
 que corra el núcleo y una de enfermedad habla de una sola y **no** se cuenta como aprobada donde no tiene nada que leer.
 
-### 8.1 De mecanismo común (8)
+### 8.1 De mecanismo común (9)
 
 | | qué afirma | con qué se comprueba que puede fallar |
 |---|---|---|
@@ -382,7 +409,8 @@ que corra el núcleo y una de enfermedad habla de una sola y **no** se cuenta co
 | **J4** | el déficit efectivo y la carga reversible **no** son el mismo suceso | 2 desacuerdos medidos |
 | **J5** | una cantidad que ningún candidato lee no mueve ningún candidato | la glucemia, −40 mg/dL, 0 cambios en 610 minutos |
 | **J6** | el veredicto de `J1` no depende del testigo de la rampa | un solo conjunto en los nueve cruces |
-| **J7** | las cuatro cantidades de la distribución no se deducen unas de otras | 0 parejas con cociente constante |
+| **J7** | las cuatro cantidades de la distribución no se deducen unas de otras **mientras el tono se mueva** | 0 parejas con cociente constante en las diez corridas |
+| **J9** | la separación de la distribución es **condicional**, y se declara | 3 parejas con cociente fijo con el tono asentado; la única independiente es la entrega de oxígeno |
 | **J8** | una coordenada declarada y sin ejercitar no recibe una magnitud | `vasodilatory_burden` = {0,0} |
 
 ### 8.2 De la enfermedad (2)
@@ -414,8 +442,8 @@ la redistribución, y la magnitud de la segunda entrada del cortocircuito.
 
 | corrida | resultado |
 |---|---|
-| `test_physiology_common_mechanisms.py` con `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5` y `-p test_core_certification_preview` | **58 pasan** |
-| la misma **sin** la vista previa | **58 se saltan**, que es lo correcto: el portón de linaje las retiene mientras la enmienda esté abierta |
+| `test_physiology_common_mechanisms.py` con `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5` y `-p test_core_certification_preview` | **59 pasan** |
+| la misma **sin** la vista previa | **59 se saltan**, que es lo correcto: el portón de linaje las retiene mientras la enmienda esté abierta |
 | nivel 1 del ejecutor sobre los tres módulos nuevos | en el informe del encargo |
 | `run_regressions.py` | en el informe del encargo |
 
@@ -443,4 +471,4 @@ señales de consciencia sin ancla; la severidad de llegada como declaración de 
 la **consecuencia** y se demuestra que es la palanca; y la promoción de cualquiera de estos candidatos, que sería una
 enmienda del núcleo con su reversión, su digesto y su certificación.
 
-**Deuda nueva:** `TD-380` a `TD-385`. **Filas propuestas para el Decision File:** `FD-MECH3-01` a `FD-MECH3-14`.
+**Deuda nueva:** `TD-380` a `TD-386`. **Filas propuestas para el Decision File:** `FD-MECH3-01` a `FD-MECH3-15`.

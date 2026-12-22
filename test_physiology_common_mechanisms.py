@@ -380,6 +380,24 @@ def test_g7_en_esta_familia_el_tono_no_lo_pide_la_fisiologia_sino_el_farmaco():
     assert data["courses"]["midpoint|vasopressor"]["minutes"][120]["tone"] > 1.0
 
 
+def test_g8_la_separacion_de_la_distribucion_es_condicional_y_se_declara():
+    """La prohibición del encargo, aplicada a `W4` mismo: con el tono quieto tres de las cuatro son un número
+    escalado, y eso se dice donde se usa en vez de taparse con un veredicto de las diez corridas."""
+    data = cm.the_separation_only_exists_while_the_tone_moves()
+    assert data["verdict"] == cm.THE_SEPARATION_IS_CONDITIONAL
+    assert data["largest_number_of_constant_pairs_once_the_tone_settles"] == 3
+    assert data["the_only_quantity_that_stays_independent"] == "oxygen_delivery"
+    # Sin tratar el tono no se mueve en ningún minuto, y allí las tres parejas son constantes en todo el curso.
+    for course, row in data["courses"].items():
+        if course.endswith("untreated"):
+            assert row["tone_is_constant_throughout"] is True, course
+            assert len(row["constant_pairs_over_the_whole_course"]) == 3, course
+        else:
+            assert row["tone_is_constant_throughout"] is False, course
+            assert row["constant_pairs_over_the_whole_course"] == {}, course
+            assert len(row["constant_pairs_once_the_tone_settles"]) == 3, course
+
+
 def test_g5_la_segunda_entrada_del_cortocircuito_sigue_sin_ejercitarse():
     data = cm.the_second_entry_is_still_unexercised()
     assert data["distinct_values"] == cm.MEASURED["vasodilatory_burden_values"] == (0.0,)
@@ -393,8 +411,8 @@ def test_g5_la_segunda_entrada_del_cortocircuito_sigue_sin_ejercitarse():
 def test_h1_las_diez_invariantes_se_sostienen_y_van_clasificadas():
     data = cm.invariants()
     assert data["violations"] == ()
-    assert len(data["results"]) == 10
-    assert len(data["common_mechanism"]) == 8
+    assert len(data["results"]) == 11
+    assert len(data["common_mechanism"]) == 9
     assert len(data["disease_specific"]) == 2
     assert all(data["results"].values())
 
