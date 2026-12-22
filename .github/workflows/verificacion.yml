@@ -371,6 +371,24 @@ jobs:
           for m in (d.get("omisiones_por_configuracion") or {}).get("motivos") or []:
               print(f"  OMITIDA POR CONFIGURACION  {m}")
           PY
+      - name: Huella del entorno, para poder comparar con otra corrida
+        # Sin esto, una diferencia entre esta corrida y la de otra máquina sólo se puede ATRIBUIR al entorno, no
+        # demostrar. La huella es la misma que calcula `comparar_falla.py`: commit, árbol limpio, vista previa,
+        # Python, plataforma, núcleos y un digesto de `pip freeze` con su cuenta. Nombres, nunca valores.
+        if: always()
+        continue-on-error: true
+        env:
+          MRS_CORE_CERTIFICATION_PREVIEW: ${{ inputs.vista_previa }}
+        run: |
+          python3 - <<'PY'
+          import importlib.util, json, os, pathlib
+          ruta = pathlib.Path(".claude/skills/verificar-y-entregar/scripts/comparar_falla.py")
+          spec = importlib.util.spec_from_file_location("comparar", ruta)
+          modulo = importlib.util.module_from_spec(spec); spec.loader.exec_module(modulo)
+          print(json.dumps(modulo.huella_del_entorno(pathlib.Path("."),
+                                                     os.environ.get("MRS_CORE_CERTIFICATION_PREVIEW") or None),
+                           indent=1, ensure_ascii=False))
+          PY
       - name: Revisar que los resultados no expongan credenciales ni datos personales
         if: always()
         run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/focalizada"
