@@ -232,13 +232,41 @@ def reflection_of(record: Mapping | None) -> dict:
     It is read from the attempt, never from the Management Trace, and it is reported under its own source so that
     nothing can read it as conduct during the encounter. Its presence is evidence that they reflected; it is never
     evidence that they acted.
+
+    ``answers`` counts the review PROMPTS that carry something, which is what it has always counted and what the
+    attempt groups them by. Since 2026-12-22 the reading also says WHICH QUESTION each answer answers
+    (``answers_by_question``, by the field the attempt stored it under), because the attempt marks the whole block
+    ``retrospective: True`` and the block's four questions do not all ask about what already happened: two of them
+    ask what would be done next. An undifferentiated count is therefore never, on its own, evidence that a
+    retrospective comparison took place -- and a reading that needs the direction of each question takes it from
+    the application's own declaration of them (``app.REVIEW_RESPONSE_FIELDS``), which is where the questions live.
     """
     session = dict((dict(record or {}).get("payload") or {}).get("session") or {})
     answers = dict(session.get("precomparison_decision_review") or {})
     plan = dict(session.get("adaptation_plan") or {})
     said = {key: value for key, value in answers.items() if value}
+    by_question: dict = {}
+    unnamed = 0
+    for value in said.values():
+        # The store does not always keep the answers by field: an attempt may carry a single string under the
+        # identifier. Saying which question THAT one answers would be guessing it, so it is counted apart.
+        if not isinstance(value, Mapping):
+            unnamed += 1
+            continue
+        for field in value:
+            if str(value.get(field) or "").strip():
+                by_question[str(field)] = by_question.get(str(field), 0) + 1
     return {"source": AFTER_THE_ENCOUNTER, "present": bool(said or plan),
             "answers": len(said), "adaptation_plan": bool(plan),
+            # which question each answer answers. The field is the link the attempt itself stored; this layer adds
+            # no question of its own and classifies nothing about what the resident wrote under it.
+            "answers_by_question": {field: by_question[field] for field in sorted(by_question)},
+            "answers_the_attempt_stored_without_naming_a_question": unnamed,
+            "the_block_flag_is_not_the_evidence": (
+                "The attempt marks the whole decision_review block retrospective. That mark is of the BLOCK, not "
+                "of each question: an answer to a question that asks what would be done next is a prospective "
+                "statement, and counting it as evidence of a retrospective comparison would confuse two different "
+                "moments. Which question each answer answers is above, field by field."),
             "what_it_is_not": ("Written after the encounter closed. It is not conduct during the encounter and is "
                                "never merged with it (competency_mapping.objective_evidence_is_eligible: a "
                                "reasoning observation cites a real decision, not reflection alone)."),
