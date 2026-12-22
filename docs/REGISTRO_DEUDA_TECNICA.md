@@ -4166,3 +4166,31 @@ está parcialmente cubierto por otro lado: `record_findings._NO_URINE` tiene que
 Estas cinco entradas tomaron `TD-430` a `TD-434`, el rango que el encargo reservó. Si el merge encuentra otro uso de
 esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
 `FD-REP5-01` a `FD-REP5-05` quedan propuestas en el Decision File.
+
+---
+
+## Deuda del cierre de la certificación integral (2026-12-22) — `phase-5-certfix`
+
+### TD-433 · La exención del revisor de salida no alcanzaba al JUnit XML — **CERRADA (2026-12-22)**
+
+**Qué se midió.** El fragmento 8 de la certificación `51084603984` corrió **2 367 pruebas con 0 fallas, 0 errores y
+0 omisiones** y el trabajo quedó en **rojo**. La falla no era de ninguna prueba: el paso que revisa que los
+resultados no expongan credenciales informó un hallazgo en `test_faculty_portal.xml`, `token=private…`, que es el
+**nombre** de una prueba que verifica precisamente que ese URL se **rechace**
+(`test_public_pdf_url_rejects_credentials_and_private_query_parameters[https://example.org/?token=private]`).
+
+**Por qué la exención de `TD-192` no bastaba.** Se escribió sobre el **manifiesto**, donde una prueba se nombra
+`archivo.py::test_x[caso]`, y exige `::` en la palabra. En un JUnit XML la misma prueba se nombra en **dos
+atributos** y **ninguno lleva `::`**: `classname="test_faculty_portal"` y `name="test_…[…]"`. El comentario del
+propio revisor ya decía, del 2026-12-21, que incluir los corchetes «partía `[token=private]` en una palabra sin
+`::`»; lo que no se vio es que en el XML no hay `::` **en ningún caso**.
+
+**Qué se hizo.** La exención se extiende a **ese sitio y a ninguno más**: el atributo tiene que llamarse `name` o
+`classname` y su valor tiene que empezar por `test_`. Serie P de `test_revisar_salida.py`, con el XML real del
+fragmento 8 y **cuatro contrapruebas** que siguen siendo hallazgo —otro atributo del mismo caso, un nombre que no
+empieza por `test_`, el contenido del elemento y el atributo del archivo— más la comprobación de que una credencial
+inequívoca (PEM, GitHub, AWS, OpenAI) **no la exime** ningún nombre de prueba. 34 pruebas del revisor y 120 con el
+ejecutor y el portal.
+
+**Lo que no se tocó.** Ni los patrones, ni el umbral, ni la lista de dominios reservados, ni el comportamiento del
+revisor en ningún otro archivo. El paso sigue fallando cerrado ante una credencial real esté donde esté.

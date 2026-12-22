@@ -64,7 +64,26 @@ def _dentro_de_un_identificador_de_prueba(texto: str, inicio: int, fin: int) -> 
     izquierda = max((texto.rfind(c, 0, inicio) for c in separadores), default=-1)
     derecha = min((d for d in (texto.find(c, fin) for c in separadores) if d != -1), default=len(texto))
     palabra = texto[izquierda + 1:derecha]
-    return "::" in palabra and any(parte.startswith("test_") for parte in palabra.replace("::", "/").split("/"))
+    if "::" in palabra and any(parte.startswith("test_") for parte in palabra.replace("::", "/").split("/")):
+        return True
+    # 2026-12-22 (adaptación declarada, TD-192 continúa): la exención del 2026-12-21 se escribió sobre el
+    # MANIFIESTO, donde una prueba se nombra `archivo.py::test_x[caso]`. En un JUnit XML la misma prueba se
+    # nombra en DOS atributos y ninguno lleva `::`: `classname="test_faculty_portal"` y
+    # `name="test_public_pdf_url_rejects_credentials_and_private_query_parameters[https://example.org/?token=private]"`.
+    # Medido: el fragmento 8 de la certificación 51084603984 pasó con 2367 pruebas, 0 fallas y 0 errores, y el
+    # trabajo quedó en rojo por este paso, que informó como hallazgo el nombre de una prueba que verifica
+    # precisamente que ese URL se RECHACE. La exención se extiende a ese sitio y a ninguno más: el atributo tiene
+    # que llamarse `name` o `classname` y su valor tiene que empezar por `test_`, de modo que un secreto suelto en
+    # el mismo XML -o en cualquier otro atributo- sigue siendo un hallazgo.
+    return palabra.startswith("test_") and _es_el_valor_de_un_atributo_de_caso(texto, izquierda)
+
+
+def _es_el_valor_de_un_atributo_de_caso(texto: str, izquierda: int) -> bool:
+    """Si el delimitador de la izquierda abre el valor de `name=` o `classname=` de un caso de JUnit."""
+    if izquierda < 0 or texto[izquierda] not in "\"'":
+        return False
+    antes = texto[:izquierda].rstrip()
+    return antes.endswith("name=") and not antes.endswith("filename=")
 
 PATRONES = (
     ("clave privada PEM", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
