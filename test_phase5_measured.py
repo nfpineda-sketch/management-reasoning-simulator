@@ -37,3 +37,55 @@ def test_p5_m03_esta_etapa_no_anade_ningun_registro_sellado():
 def test_p5_m04_una_medicion_que_no_existe_se_rechaza_por_nombre():
     with pytest.raises(KeyError):
         me.measured("something_else")
+
+
+# -- Lo que esta etapa afirma DEL NÚCLEO se lee del núcleo, no se declara aquí -------------------------------------
+
+def test_p5_m05_ningun_modulo_del_nucleo_escribe_el_canal_de_glucosa():
+    """La premisa de la línea de la hipoglucemia: el canal existe y nadie en el núcleo lo escribe."""
+    import pathlib
+    import re
+    hits = []
+    for path in sorted(pathlib.Path("clinical_core").rglob("*.py")):
+        if path.name.endswith("_report.py"):
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"ChannelDelta\(\s*Channel\.GLUCOSE", line):
+                hits.append(f"{path}:{number}")
+    assert hits == []
+    from clinical_core.integration import CHANNEL_BOUNDS
+    from clinical_core.state import Channel
+    assert CHANNEL_BOUNDS[Channel.GLUCOSE][:2] == (15.0, 350.0)       # el canal existe, con sus límites
+
+
+def test_p5_m06_el_nucleo_dice_de_si_mismo_que_ningun_escritor_de_familia_toca_la_mecanica():
+    """La premisa de la línea del edema, citada del propio núcleo y no de este documento."""
+    from clinical_core import respiratory_mechanics as mc
+    assert "no family writer exists" in mc.INTERFACE["families"]
+    assert "oedema mechanics" in mc.INTERFACE["families"]
+    assert "aux.mechanics_efficiency" in mc.INTERFACE["target"]
+
+
+def test_p5_m07_el_nucleo_declara_la_ranura_de_la_magnitud_distributiva_como_UNSET():
+    """La premisa de la línea distributiva, leída de `distributive_tone` y no afirmada aquí."""
+    from clinical_core import distributive_tone as dt
+    assert "UNSET and not approved" in dt.UNSET_MAGNITUDES["anaphylaxis_tone_loss"]
+    assert "no family writer exists" in dt.UNSET_MAGNITUDES["anaphylaxis_tone_loss"]
+    assert set(dt.AUTHORED) == {"anaphylaxis_29f", "anaphylaxis_63m_betablocked"}
+    assert dt.NEW_PROFILE_FIELD == "vasodilatory_burden_to_tone_gain"
+
+
+def test_p5_m08_el_paquete_no_mueve_el_censo_sellado_de_modulos_raiz():
+    import test_physiology_provenance as pp
+    assert pp.reader_census()["application_root_modules"] == 351
+
+
+def test_p5_m09_el_nucleo_activo_sigue_siendo_el_que_el_linaje_declara_y_se_recalcula():
+    import runtime_shadow as rs
+    import runtime_shadow_evidence as ev
+    verdict = ev.core_lineage_verdict()
+    assert verdict["active_core"] == "PHASE2_AMENDMENT_5"
+    assert verdict["active_core_recomputes"] is True            # las fuentes del núcleo dan su digesto declarado
+    assert verdict["historical_closure_verifies"] is True
+    assert rs.LIVE_FAMILIES == ("gi_bleed", "opioid")
+    assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
