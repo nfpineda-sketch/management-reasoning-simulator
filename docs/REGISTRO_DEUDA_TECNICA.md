@@ -2217,3 +2217,103 @@ Estas tres entradas se propusieron con `TD-225` a `TD-227`, por indicación del 
 `TD-210`–`TD-217` estaban ocupadas y otra línea toma desde `TD-220`. Si el merge encuentra una colisión, **se
 renumera ésta** y no la otra, según la regla que fijó `TD-199`. Las filas `FD-PACK-01` a `FD-PACK-10` quedan
 propuestas en el Decision File.
+
+### TD-230 · El momento de la reevaluación está registrado y la capa curricular no lo lee — **ABIERTA (2026-12-22)**
+
+Refina `TD-204` (FD-E2E-01, §5.3), que registró que `reassessment.timing` se queda vacío salvo cuando el lector
+congelado **no** entiende la cláusula de tiempo. Medido ahora por ciclo sobre los dos encuentros reales de la
+cadena E2E, el mecanismo es más preciso y la consecuencia es otra.
+
+**Lo medido.** El momento que el residente nombró **sí llega al registro**, y llega como una **orden suya**:
+`action.orders[class=reassessment].timing`, con `delay_min` **10,0** en el edema y **15,0** en la hemorragia,
+`fate: EXECUTED`, `observed_at_min` igual al minuto de respuesta del paso y el avance del reloj coincidiendo
+exactamente con lo pedido en los dos casos. En los mismos pasos, `reassessment.timing` está **vacío**.
+
+**El problema.** `curricular_behaviors.BEHAVIOR_LEXICON` liga la reevaluación a `reassessment.resident` y
+`reassessment.timing`, y **nunca** a la orden de reevaluación del libro. De las dos mitades del plan —qué variables
+y en qué momento— la segunda está registrada y es **invisible** para la capa que la busca, mientras el campo que sí
+mira se queda vacío por una razón que no tiene nada que ver con la conducta.
+
+**Qué se hizo.** `test_reasoning_evidence._moment_of` lee las tres fuentes posibles, dice **cuál** de ellas lleva el
+momento y si esa fuente es el residente, y cuando no hay ninguna dice que el avance del reloj **no es el plan de
+nadie** en vez de llenar el hueco con él. **Qué no:** tocar el léxico de los comportamientos ni el lector.
+
+**Qué haría falta.** Una decisión docente sobre si el léxico de los comportamientos debe leer la orden de
+reevaluación, que es evidencia de la conducta del residente tanto como sus palabras.
+
+### TD-231 · El registro no tiene casilla para la interpretación posterior — **ABIERTA (2026-12-22)**
+
+**Lo medido.** Lo que el residente dice sobre lo que ya pasó cae en las casillas **prospectivas** de su decisión
+siguiente. En el edema, la frase «What I expected is what I observed: the saturation rose and the respiratory rate
+fell inside the ten minutes I said I would look at…» está guardada en `expected_effect`, la casilla que el
+encuentro pide **antes** de actuar. Y la misma casilla admite, con el origen `retrospective` (decisión docente 12
+del 2026-09-25), una explicación escrita **después** de que la orden corriera: dos momentos, una casilla, y sólo el
+origen los distingue.
+
+**Por qué importa.** La riqueza educativa del encargo está en la relación temporal, y el acto que la cierra —mirar
+lo que pasó y decir qué significa— es justamente el que no tiene dónde quedar. La lectura de esta línea lo sitúa
+por el reloj y cita las palabras, pero **no** puede decir que sean una interpretación de esa respuesta, porque la
+casilla en que cayeron pide otra cosa.
+
+**Qué se hizo.** Situar esas palabras en el tiempo, decir en qué casilla cayeron, y acompañar **siempre** esa
+lectura con la frase que dice lo que no dice. La clase de la limitación es el **mecanismo de captura**.
+
+**Qué haría falta.** Un campo donde quepa, que es una **versión nueva** del registro (`clinical_trace.VERSION`) y
+una **sucesora** de la representación publicada: decisión docente y arquitectónica, y ninguna se toma aquí. Añadir
+una pregunta al encuentro queda expresamente fuera del encargo del 2026-12-22, que pide no construir un sistema
+educativo paralelo ni cuestionarios redundantes.
+
+### TD-232 · El léxico de variables y los textos en español de esta lectura no están aprobados — **ABIERTA (2026-12-22)**
+
+`test_reasoning_evidence.VARIABLE_LEXICON` liga las palabras con que un residente nombra una variable a los **14**
+campos que el encuentro muestra, y es la única pieza declarativa de esta capa. Una prueba comprueba que **cada
+frase liga exactamente una** variable y que una frase ausente no liga nada —se devuelve sin ligar, nunca
+adivinada—, pero la tabla entera queda `PROPOSED_NOT_APPROVED`, igual que el léxico de los comportamientos.
+
+Los textos en español de la lectura formativa tampoco están aprobados por docentes y **no llegan a ninguna
+pantalla**. Rige TD-46 para cualquiera que algún día llegue a una, igual que `TD-205` y `TD-225`.
+
+### TD-233 · Un criterio de «diseño del caso» que ningún encuentro medido alcanza — **ABIERTA (2026-12-22)**
+
+El criterio «el residente nombró una variable que este caso no muestra» está implementado y **ninguno** de los
+encuentros medidos lo alcanza: `pulmonary_edema_58m` y `gi_bleed_57m` muestran los **14** campos de
+`trace_phase0._VISIBLE`, así que al léxico no le falta ninguno. Tampoco aparecen en ellos las limitaciones
+`observable_static` ni `scripted_event`, que son las de diseño que más importarían a `R1-04` (`TD-226`: la acción
+dirigida a la causa no muestra nada en el horizonte del encuentro).
+
+Se declara en vez de dejarse descubrir: ese criterio está probado **sobre el clasificador**, con una entrada
+medida, y **no** sobre un encuentro. Cerrarlo pide un caso cuyo observable sea más pequeño, o un tramo autorado en
+los que ya hay, y las dos cosas son decisiones del diseño del caso.
+
+### TD-234 · El origen de una casilla decide el momento, y hoy sólo lo lee esta capa — **ABIERTA (2026-12-22)**
+
+**Lo hallado, en la propia lectura de esta línea.** Su primera versión contaba como «palabras escritas con la
+respuesta delante» **cualquier** casilla llena de un paso posterior. En `pulmonary_edema_58m` eso era falso: el
+residente **arrastra** su interpretación al segundo turno (origen `carried`, que `reasoning_provenance` define como
+«stated earlier in this encounter»), de modo que la aplicación vuelve a adjuntar ahí palabras de **antes** de la
+respuesta. Contarlas era la misma confusión de momentos que la capa existe para impedir, cometida por dentro.
+
+**Lo corregido.** La casilla arrastrada se conserva en el lado posterior —esconderla sería esconder lo que el
+registro lleva— marcada con `words_are_new_at_this_minute: false`, y la lectura de la interpretación **no la cita**:
+viaja al lado, con su frase. Medido: en el edema la evidencia pasa de 4 a **3** piezas con **1** arrastrada; en
+`gi_bleed_57m`, que reenuncia su modelo (`stated`), son **3** y **0**. La guarda temporal lo comprueba y quitar el
+filtro hace fallar **4** pruebas. La misma regla cerró el agujero gemelo de la expectativa: `BEFORE_THE_RESULT` es
+ahora la lista declarada de orígenes con los que una expectativa precede al resultado, y un origen que el encuentro
+**no registró** deja la lectura en `INSUFFICIENT_INFORMATION` en vez de afirmar que precedió a nada.
+
+**Lo que sigue abierto.** Que el **momento** de unas palabras dependa del **origen** de su casilla, y no sólo del
+paso en que aparecen, es una propiedad del registro que hoy **sólo esta capa lee**. Las seis casillas del encuentro
+se arrastran o no según `reasoning_provenance.CARRYABLE`, y ni `curricular_view` ni `curricular_behaviors`
+distinguen una palabra arrastrada de una escrita en ese minuto: las dos llegan como evidencia del paso. No es un
+defecto de esas capas —leen campo por campo, y para un campo las dos son lo mismo—, pero sí un sitio donde la misma
+confusión puede volver a entrar por otra puerta.
+
+**Qué haría falta.** Una decisión docente sobre si la lectura curricular debe distinguir las dos, que es una
+pregunta sobre qué cuenta como evidencia de la conducta y no sobre el código.
+
+### Numeración de este ciclo
+
+Estas cinco entradas se propusieron con `TD-230` a `TD-234`, por indicación del encargo del 2026-12-22:
+`TD-201`–`TD-207`, `TD-210`–`TD-212`, `TD-215`–`TD-217`, `TD-220`–`TD-222` y `TD-225`–`TD-227` estaban ocupadas. Si
+el merge encuentra una colisión, **se renumera ésta**, según la regla que fijó `TD-199`. Las filas `FD-REASON-01` a
+`FD-REASON-11` quedan propuestas en el Decision File.
