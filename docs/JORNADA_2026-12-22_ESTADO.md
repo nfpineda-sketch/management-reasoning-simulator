@@ -51,7 +51,7 @@ que sólo pasaban con los datos privados de una demostración.
 | Proceso | Dónde | Qué falta |
 |---|---|---|
 | **Certificación integral** `51058552169` | CI, 10 fragmentos, entorno de referencia, con vista previa | fragmentos 6 y 9 en curso; los otros ocho leídos |
-| Ocho líneas en paralelo | `phase-5-gi`, `phase-5-routing`, `phase-5-reasoning`, `phase-5-curriculum`, `phase-5-e2e` siguen; **integradas**: `phase-5-mech` (66 pruebas), `phase-5-families` (131) y `phase-5-report` (20) | `phase-5-integration` lleva las integradas; 286 pruebas verdes sobre el árbol fusionado |
+| Ocho líneas en paralelo | siguen `phase-5-routing`, `phase-5-reasoning`, `phase-5-curriculum`, `phase-5-e2e`; **integradas y verificadas**: `phase-5-report` (20 pruebas), `phase-5-mech` (66), `phase-5-families` (131) y `phase-5-gi` (308) | `phase-5-integration` las lleva; 286 y 166 pruebas verdes sobre el árbol fusionado en las dos últimas verificaciones |
 
 ## 3. Lo siguiente, por orden de impacto
 
