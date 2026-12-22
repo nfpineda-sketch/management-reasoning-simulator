@@ -2741,3 +2741,86 @@ Estas cuatro entradas tomaron `TD-260` a `TD-263`, por encargo expreso (`TD-201`
 `TD-215`–`TD-217`, `TD-220`–`TD-222` y `TD-225`–`TD-227` estaban ocupadas). Si el merge encuentra otro uso de esos
 números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas `FD-PHYS-01`
 a `FD-PHYS-12` quedan propuestas en el Decision File.
+
+### TD-300 · Un invariante heredado llama violación a lo que fuera de la hemorragia digestiva no lo es — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_next_family_opportunity.py::test_f3`, rama `phase-3-cases`).
+`development_trajectory.check_one_source_for_each_variable` compara la presión del núcleo con la de la sala y
+clasifica la diferencia como `MECHANISM_VIOLATION` «en un minuto que la autoridad posee». En la intoxicación por
+opioides **ninguna autoridad posee ninguna variable** —se lee de `runtime_pressure_grant` y `runtime_ne_grant`, no se
+afirma—, de modo que su premisa no se sostiene: sobre las 18 trayectorias nuevas produce **8** violaciones, **0** de
+ellas un defecto del mecanismo. Dos causas distintas: en 6, la sala llegó a un estado terminal y dejó de mostrar
+presión mientras el núcleo sigue calculando la suya; en 2, los dos motores calculan la presión y no coinciden —la
+dosis alta de naloxona sube la presión en la sala y no en el núcleo—.
+
+**Qué se hizo aquí.** Requalificar el hallazgo en la capa de esta línea, con la concesión **leída**, publicando el
+hallazgo entero y la razón al lado (`requalified_findings`). No se tocó `development_trajectory.py`.
+
+**Por qué no se arregló en su archivo.** El digesto de ese archivo está **nombrado** en el registro sellado de la
+etapa 3B (`GENERATING_CODE_AT_GENERATION` de `test_phase3_gi_stage3b.py`), y el encargo prohíbe tocar registros
+sellados. Corregir la premisa allí es una decisión docente: `FD-CASES-08`.
+
+### TD-301 · El mensaje de un invariante heredado nombra el perfil de GI en cualquier familia — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, mismas pruebas). `development_trajectory.check_common_variables_respond` publica, para
+una variable que no se movió nunca, el texto «the shared mechanism is inert under the live GI profile». En las 18
+trayectorias de la intoxicación por opioides ese mensaje aparece **52** veces y el perfil vivo **no** es el de la
+hemorragia digestiva. El invariante acierta —esas variables no se mueven—; lo que no corresponde es el nombre del
+perfil.
+
+**Qué queda.** Es un texto, no una medición, y corregirlo mueve el mismo digesto que `TD-300` nombra. Queda abierta
+con la misma razón y la misma decisión.
+
+### TD-302 · El alcance medible de la intoxicación por opioides es de 20 minutos, no de 60 — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_next_family_opportunity.py::test_d4`). El horizonte de una intervención se mide
+contra el mismo arribo **sin intervenir**, y en esta familia el curso sin tratar llega al minuto **20** y ahí el motor
+deja de ejecutar turnos (`TERMINAL_NOT_EXECUTABLE`, con la limitación `resuscitation_not_modelled`). Las dos
+intervenciones definitivas de la familia se siguen leyendo hasta el minuto **60**, y los minutos **25 a 60 no tienen
+control con qué compararse**. Consecuencia concreta: el desvanecimiento de la reversión —que es la razón educativa
+más fuerte de esta familia— se ve en las trayectorias y **no** es medible contra esperar.
+
+**Lo que no es.** No es un defecto que se arregle alargando el curso sin tratar: el encargo prohíbe modificar la
+fisiología para producir oportunidades. Qué control usar para medir más allá de ese minuto —si alguno— es una
+decisión docente.
+
+### TD-303 · La sombra de estas trayectorias se abrió con un linaje CANDIDATO — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `set_summary(...)['shadow_failures']`). Las 18 sesiones de sombra registran el mismo
+fallo declarado al abrirse: `CoreLineageNotCertified`, «the live common core PHASE2_AMENDMENT_5 is not a certified
+member of the core lineage: CANDIDATE», clasificado `MAPPING_GAP`. La sesión abre igual y entrega sus minutos. Es
+**anterior** a esta línea —aparece con la vista previa y sin ella— y se publica porque un lector tiene que saber con
+qué núcleo se midió.
+
+**Qué queda.** Nada que esta línea pueda cerrar: depende de la certificación de la Enmienda 5.
+
+### TD-304 · El ACS declara definitiva una clase que el lector congelado nunca emite — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_next_family_opportunity.py::test_d1`, `READS_AS_ANOTHER_CLASS`). Los seis casos
+de ACS declaran `reperfusion_referral` entre sus acciones definitivas y el motor nombra esa clase, pero **ninguna**
+regla de `family_parser.py` la emite: «Activate the cath lab for primary PCI.» se lee como un `consult` al servicio de
+hemodinamia, y el motor trata las dos clases igual. La fila del horizonte lo dice en vez de llamar a la lectura por un
+nombre que no tiene.
+
+**Lo que no es.** No es un hueco de ejecución: la orden se ejecuta. Es una diferencia entre lo que la familia declara
+y lo que el lector produce. Tocar el lector exige una sucesión declarada y una decisión docente, y esta línea no lo
+toca.
+
+### TD-305 · La capa de los planos no puede ver las trayectorias de otras familias — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_next_family_opportunity.py::test_b4`). `alternative_trajectories_already_run`
+mide que hay **tres** familias con trayectorias corridas: la hemorragia digestiva (10 caminos, corridos **y
+revisados**) y el edema pulmonar y la bradicardia (6 y 2 caminos, **corridos y no revisados**, de
+`test_case_trajectories.TRAJECTORIES`). `test_case_opportunity_blueprint_analysis.declared_trajectories` devuelve
+cero para toda familia que no sea `gi_bleed` por una condición escrita en el código, de modo que no vería esas
+trayectorias aunque estuvieran revisadas.
+
+**Qué se hizo aquí.** Nada sobre esa capa: el estado que su compuerta exige es «corridas **y** revisadas», y unas
+trayectorias corridas y no revisadas no lo cumplen. Nombrar el estado intermedio cambiaría el significado de una
+compuerta publicada: `FD-CASES-02`.
+
+### Numeración de este ciclo
+
+Estas seis entradas tomaron `TD-300` a `TD-305`, por indicación expresa del encargo. Si el merge encuentra otro uso de
+esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
+`FD-CASES-01` a `FD-CASES-08` quedan propuestas en el Decision File.
