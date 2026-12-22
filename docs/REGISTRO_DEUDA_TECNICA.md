@@ -3491,3 +3491,56 @@ añadir un nombre que es palabra castellana, hay que anclarlo con su prefijo de 
 Estas cuatro entradas tomaron `TD-310` a `TD-313`, dentro del rango `TD-310` a `TD-319` que el encargo reservó. Si
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-INTEG-01` a `FD-INTEG-09` quedan propuestas en el Decision File.
+
+### TD-320 · El orden de coste y el orden de ejecución no son el mismo orden — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Corriendo la aplicación con un perfilador sobre dos encuentros completos, de los 67 sitios de
+`N1_PANTALLA` sólo **dos** se ejecutan: `resuscitation_room.py::monitor_html` (25 y 29 llamadas) y
+`encounter_generator.py::generate_encounter` (una). Los cuatro primeros del orden publicado —el grupo A de este
+lote— no se ejecutan ninguno. De los 119 sitios de cualquier nivel, un encuentro de hemorragia digestiva ejecuta
+**20**, concentrados en `family_engine.py` (sellado), los dos lectores de la persistencia y el sitio más caro del
+árbol.
+
+**Qué se hizo aquí.** Añadir el grupo B al lote para que la comprobación de pantalla no fuera vacía, y decirlo. **No**
+se añadió la ejecución como criterio de la medición de coste: hacerlo es cambiar aquella capa, y de qué sale el
+segundo lote es `FD-ROUTE-10`, una decisión docente.
+
+### TD-321 · Un lector que recibe el observable no puede conocer su procedencia — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `resuscitation_room.py::monitor_html(o, ...)` recibe el **observable** y no el estado, así que la
+vista no puede leer el ancla de procedencia durable y responde siempre el motor heredado. Enrutarlo da la vista
+—quién pide el valor, y con qué nombre— pero no la procedencia.
+
+**Qué se hizo aquí.** Declararlo en `physiology_view.READERS_WITHOUT_THE_STATE`, con una prueba que comprueba las dos
+caras: con el estado la vista sí reconoce el minuto comprometido de la autoridad; con el observable responde
+heredado. Cambiar la firma de un lector de la pantalla es una decisión arquitectónica (`FD-ROUTE-09`).
+
+### TD-322 · Dos censos publicados se movieron porque el árbol se movió — **CERRADA (2026-12-22)**
+
+**Qué se midió.** Enrutar un lector le quita el subíndice con el que leía el campo, así que los censos de
+`docs/PHASE3_INTEGRATION_COST.md` y `docs/PHASE3_PHYSIOLOGY_PROVENANCE.md` dejan de contarlo: los sitios bajaron de
+121 a **118** —tres desaparecieron y dos de los cinco enrutados siguen contando, porque la **escritura** en el campo
+vivo también es un subíndice y esa medida cuenta nodos, no contextos de lectura— y las lecturas textuales, de 445 a
+431.
+
+**Qué se hizo aquí.** Regenerar los dos documentos **con sus propios arneses**, que es el mecanismo que esas capas
+tienen para que un cambio de medición no pase inadvertido, y fijar las huellas nuevas dejando nombradas las
+anteriores. Tres cifras escritas a mano que el enrutado volvió falsas se **derivaron**: los dos ceros de lectores
+enrutados y la frase que comparaba los dos censos («un módulo y tres lecturas»). Lo que esas pruebas protegían
+—que ningún lector quede enrutado sin estar declarado— se sigue comprobando, ahora contra la vista que los declara.
+
+### TD-323 · La auditoría de lectores empareja por texto, también en prosa — **CERRADA (2026-12-22)**
+
+**Qué se midió.** La auditoría de los lectores de la palabra de la consciencia escanea el árbol por coincidencia
+textual, así que una **mención en prosa** del nombre de ese campo en la cabecera de `physiology_view` apareció en su
+inventario como un sitio sin clasificar y rompió dos guardas. Es el mismo límite que `TD-313` registró para la lista
+de nombres prohibidos: una lista de palabras sueltas no distingue el código de la prosa.
+
+**Qué se hizo aquí.** No clasificar el paquete como un mecanismo de aquel campo —no lo es, no lo lee—, sino nombrar
+`observable_view.FIELD` en vez del literal, y **decir en la propia cabecera por qué**. Ninguna guarda se tocó.
+
+### Numeración de este ciclo
+
+Estas cuatro entradas tomaron `TD-320` a `TD-323`, dentro del rango `TD-320` a `TD-329` que el encargo reservó. Si
+el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
+fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el Decision File.
