@@ -113,6 +113,17 @@ if os.environ.get("MRS_PHASE3_GI_PILOT", "").strip():
     import runtime_shadow as _shadow_for_pilot
     _GI_PILOT = _gi_pilot_ui.gate(st, _gi_pilot.layer_from(_authority_for_pilot, _shadow_for_pilot, lambda: _runtime_authority_site()), ACCOUNT_CONTEXT, accounts_enabled())
 
+# FD-CURR5 (TD-365): the FACULTY-ONLY curricular candidate review. Off unless an operator names it, and with the flag absent -- every ordinary deployment, the first pilot, every test that does not
+# name it -- this is one environment lookup: nothing is imported and the visible text of this application is unchanged. Named, it replaces the dashboard for a faculty account and FAILS CLOSED on a
+# shared password, a resident account, a flag that came from Secrets, Streamlit Community Cloud, or another faculty environment named in the same process. It draws stored and derived material only:
+# it runs no encounter, opens no authority, registers no case, creates no attempt, touches no scoring and persists nothing. Like the other review pages, it imports nothing of the Phase-3 layer.
+if os.environ.get("MRS_CURRICULUM_CANDIDATE_REVIEW", "").strip():
+    import curricular_chain.ui as _candidate_review_ui
+    _CANDIDATE_REVIEW = _candidate_review_ui.gate(st, ACCOUNT_CONTEXT, accounts_enabled())
+    if _CANDIDATE_REVIEW.get("enabled"):
+        _candidate_review_ui.page(st, _CANDIDATE_REVIEW)
+        st.stop()
+
 
 def _gi_pilot_encounter():
     """True while this session runs (or has just closed) a pilot encounter."""
@@ -12130,6 +12141,48 @@ def _clinical_encounter_workspace():
                                         if ACCOUNT_CONTEXT:
                                             save_session(ACCOUNT_CONTEXT)
                                         rerun_app()
+
+                    # Where the resident says WHAT THEY SAW after an order whose response has already
+                    # arrived, and how it sits against what they had said would happen. It is the one
+                    # question this adds, it is asked only where there is a response to look at, and it
+                    # is off unless MRS_RETROSPECTIVE_COMPARISON=on: with the gate closed nothing is
+                    # drawn and nothing is written. The shape is the one the urgent retrospective
+                    # already proved (faculty decision 12 of 2026-09-25): words written later, about an
+                    # earlier decision, with the minute they were written, never as reasoning shown when
+                    # the decision was taken. Nothing here is scored and nothing here holds an order.
+                    import retrospective_capture as _capture
+                    if _capture.enabled() and not st.session_state.get("pending_reasoning"):
+                        _capture_index = _capture.pending_for(
+                            st.session_state.get("management_trace") or [],
+                            st.session_state.state.get("sim_time"))
+                        if _capture_index is not None:
+                            with st.expander(_record_words(
+                                    "Say what you saw after your last order (optional, recorded as written now)")):
+                                st.caption(_record_words(
+                                    "What you write here is recorded as written now, with the response already in "
+                                    "front of you, and never as reasoning shown when the decision was taken. There "
+                                    "is no right answer and nothing here goes into any count."))
+                                with st.form(f"retrospective_comparison_{_capture_index}"):
+                                    _capture_text = st.text_area(
+                                        _lang.say(_capture.QUESTION), height=78,
+                                        help=_lang.say(_capture.HELP),
+                                        key=f"retrospective_comparison_{_capture_index}_text")
+                                    # No name of its own in the authority registry: the whole region already
+                                    # sits inside `not _authority_stopped`, so a stopped session never draws
+                                    # it. That is the strictest of the three classes and adds no route.
+                                    if st.form_submit_button(_record_words("Save what you saw")):
+                                        try:
+                                            _capture.record(st.session_state.management_trace, _capture_index,
+                                                            _capture_text,
+                                                            minute=st.session_state.state.get("sim_time"))
+                                        except _capture.CaptureRefused:
+                                            # Nothing written is nothing recorded, and the record says
+                                            # nothing about it: an empty box is not an omission.
+                                            pass
+                                        else:
+                                            if ACCOUNT_CONTEXT:
+                                                save_session(ACCOUNT_CONTEXT)
+                                            rerun_app()
 
                     if not submitted:
                         # Phase 0 (0D): the text is written down by the Send callback before

@@ -616,6 +616,10 @@ def test_t3_every_operation_the_page_gates_by_name_is_classified_and_the_buttons
     known = {
         "_record_words('Ask')": gated_regions, "_record_words('Ask about this topic')": gated_regions, "_record_words('Examine patient')": gated_regions,
         "_record_words('Complete reasoning & execute held order')": gated_regions, "_record_words('Save retrospective explanation')": gated_regions,
+        # FD-REAS3: la casilla donde el residente dice QUÉ VIO tras una orden cuya respuesta ya llegó. Vive dentro
+        # de la misma región gated y además sólo se dibuja con `MRS_RETROSPECTIVE_COMPARISON=on`, apagada por
+        # omisión: una sesión detenida no la dibuja nunca, y sin la compuerta no existe para nadie.
+        "_record_words('Save what you saw')": gated_regions,
         "_send_words('Send')": gated_regions, "_record_words('Cancel pending orders')": gated_regions,
         "_record_words('Complete Encounter & Begin Review')": "disabled while stopped", "_close_lang.say('Finish now')": "disabled while stopped",
         "_close_lang.say('Continue the encounter')": "harmless: only clears the pending close",

@@ -24,6 +24,13 @@ on:
       candidato:
         description: SHA completo (40 caracteres) del candidato a certificar, no una rama
         required: true
+      nivel2:
+        description: >-
+          Poner "si" para correr SÓLO el nivel 2 y el proceso independiente de equivalencia multiplataforma, en
+          lugar de la certificación. El nivel 2 corre sobre `ubuntu-latest`, que NO es el entorno de referencia:
+          por eso es donde la equivalencia tiene algo que medir, y por eso no certifica nada.
+        required: false
+        default: ""
       fragmentos:
         description: En cuántos fragmentos paralelos repartir la certificación (1 a 10)
         required: false
@@ -62,13 +69,19 @@ jobs:
   # --------------------------------------------------------------------------------------------------------
   nivel2:
     name: Nivel 2 · fisiología, linaje y contratos
-    if: github.event_name == 'push'
+    # En un `push` corre siempre; a mano, sólo si se pide por su nombre. Lo segundo existe porque el proceso
+    # independiente de equivalencia multiplataforma vive en este trabajo y hacía falta poder correrlo sin empujar
+    # a una rama compartida.
+    if: github.event_name == 'push' || inputs.nivel2 == 'si'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # En un `push`, la cabeza empujada. A mano, el candidato que se nombró: el contrato del candidato
+          # inmutable vale igual aquí, aunque este trabajo no certifique nada.
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidato || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -84,6 +97,58 @@ jobs:
         # corría: ni el ejecutor ni este flujo lo mencionaban. Medido el 2026-12-21: 54 s, PASS 56/56 activas, 10
         # retiradas conservadas sin correr. Cuesta menos de un minuto y era una promesa sin cumplir.
         run: python3 run_regressions.py
+      - name: Equivalencia multiplataforma (proceso independiente, nunca una compuerta)
+        # El mandato del 2026-12-22 pide mantener la certificación EXACTA en el entorno de referencia y la
+        # equivalencia multiplataforma como DOS procesos independientes. La certificación exacta vive en los
+        # trabajos `nivel3` y `focalizada`, que corren sobre `ubuntu-24.04` y se DETIENEN si la máquina no es la
+        # referencia. Este paso es el otro proceso, y corre aquí precisamente porque este trabajo usa
+        # `ubuntu-latest`, que ya no es esa imagen: mide, hoja por hoja, en qué se diferencia esta plataforma de
+        # los valores de referencia fijados, y emite el veredicto TERNARIO del mecanismo.
+        #
+        # NO concede ninguna tolerancia y NO aprueba nada: `SOLO_MAGNITUDES_DIFIEREN` dice que la diferencia está
+        # en el último bit de una función trascendente, no que sea aceptable; decidir eso es otra cosa y no se hace
+        # aquí. Por eso `continue-on-error`: un veredicto no verde de este proceso no puede volver roja la
+        # verificación de este trabajo, igual que un verde suyo no certifica nada.
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import importlib.util, json, pathlib
+          def cargar(nombre, archivo):
+              ruta = pathlib.Path(archivo)
+              if not ruta.exists():
+                  return None
+              spec = importlib.util.spec_from_file_location(nombre, ruta)
+              m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+              return m
+          nr = cargar("nr", "test_numeric_reference_analysis.py")
+          eq = cargar("eq", "test_platform_equivalence_analysis.py")
+          if nr is None or eq is None:
+              print("el candidato es anterior a uno de los dos mecanismos: nada que comparar"); raise SystemExit
+          aqui = nr.huella()["valores"]
+          alla = dict(nr.REFERENCIA_VALORES)
+          # Los valores se fijan como hexadecimales exactos justamente para que no pierdan un dígito al
+          # serializarse; se vuelven flotantes sólo para contar el ULP entre los dos.
+          def flotantes(d):
+              salida = {}
+              for clave, valor in d.items():
+                  try:
+                      salida[clave] = float.fromhex(valor)
+                  except (TypeError, ValueError):
+                      salida[clave] = valor
+              return salida
+          informe = eq.comparar(eq.instantanea(flotantes(alla), nombre="referencia"),
+                                eq.instantanea(flotantes(aqui), nombre="esta plataforma"))
+          resumen = {k: informe[k] for k in informe if k not in ("magnitudes",)}
+          print(json.dumps(resumen, indent=1, ensure_ascii=False)[:4000])
+          print(json.dumps({"plataforma_de_referencia": nr.REFERENCIA_PLATAFORMA,
+                            "plataforma_aqui": eq.plataforma()}, indent=1, ensure_ascii=False))
+          import os
+          destino = pathlib.Path(os.environ["RUNNER_TEMP"], "nivel2", "equivalencia_multiplataforma.json")
+          destino.parent.mkdir(parents=True, exist_ok=True)
+          destino.write_text(json.dumps(informe, indent=1, ensure_ascii=False), encoding="utf-8")
+          print(f"\nguardado: {destino}")
+          PY
       - name: Revisar que los resultados no expongan credenciales ni datos personales
         if: always()
         run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel2"
@@ -101,7 +166,7 @@ jobs:
     # Sirve a los DOS modos: sólo valida el SHA del candidato y emite la lista de índices de fragmento, que es
     # igual de válida para la certificación integral y para la focalizada. Quien decide el modo es el `if` de
     # cada trabajo que lo consume, no éste.
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.nivel2 != 'si' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -131,7 +196,7 @@ jobs:
   nivel3:
     name: Nivel 3 · fragmento ${{ matrix.fragmento }} de ${{ needs.plan.outputs.cuantos }}
     # Antes el modo lo heredaba de `plan`. Desde que `plan` sirve a los dos, cada trabajo declara el suyo.
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos == '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos == '' && inputs.nivel2 != 'si' }}
     needs: plan
     # EL ENTORNO DE REFERENCIA, por la misma razón que el trabajo focalizado y medida el 2026-12-22 en la corrida
     # 51040774320: los siete archivos de física que en una imagen más nueva daban 24 pruebas rojas dan aquí
@@ -294,7 +359,7 @@ jobs:
   # terminan. No certifica el candidato: concilia contra el manifiesto de esos archivos y lo dice.
   focalizada:
     name: Focalizada · fragmento ${{ matrix.parte }} de ${{ needs.plan.outputs.cuantos }}
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos != '' && inputs.nivel2 != 'si' }}
     needs: plan
     # EL ENTORNO DE REFERENCIA, no «una máquina de CI». Los registros congelados de `clinical_core/` se generaron en
     # Ubuntu 24.04.5 con glibc 2.39, CPython 3.11.18 y x86_64, y sólo se reproducen byte a byte ahí. Medido el
@@ -580,7 +645,7 @@ jobs:
     name: Nivel 3 · conciliación contra el manifiesto completo
     # Corre SIEMPRE que haya habido plan, aunque un fragmento falle, expire o se cancele: de un fragmento sin
     # resumen se leen los XML que alcanzó a dejar, y lo que no se ejecutó aparece como pruebas faltantes.
-    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.archivos == '' && needs.plan.result == 'success' }}
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.archivos == '' && inputs.nivel2 != 'si' && needs.plan.result == 'success' }}
     needs: [plan, nivel3]
     runs-on: ubuntu-latest
     timeout-minutes: 30

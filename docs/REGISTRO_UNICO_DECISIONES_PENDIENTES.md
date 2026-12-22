@@ -45,6 +45,16 @@ Fuente común de las ocho: `docs/PHASE3_GI_E4_AI_PRELIMINARY_REVIEW.md` §3, que
 magnitudes medidas, la literatura y la incertidumbre. **Esa revisión es de IA y no es una revisión docente**: la
 lectura humana de las veinte trayectorias sigue en cero.
 
+**Reconciliación del 2026-12-22 (apartado 8 del mandato).** Las ocho filas se escribieron **antes** del ciclo
+`phase-5-gi`, que las midió una por una. Cada fila lleva ahora al final una línea de reconciliación con su estado
+real —**implementación** pendiente o **aprobación** pendiente, que no son lo mismo— y una referencia a
+`docs/PHASE5_GI_CLOSURE.md`, donde está la medición: no se repite aquí. **Una de las filas cambió de recomendación
+porque su premisa resultó falsa al medirla** (C-D1). La reconciliación añade además una **novena** fila, `C-D8`:
+un invariante heredado que compara dos unidades y que la propia resolución de C-D0 destapó. Donde el texto de una
+fila dice «de las ocho», habla de las ocho de su momento y se deja como está: el registro no se reescribe hacia
+atrás. El cuadro de estados vive en código
+(`test_gi_full_regeneration.STATUS`) y una prueba comprueba que sólo una fila está en `RESUELTO_EFECTIVAMENTE`.
+
 ### C-D0 · La severidad de llegada de los dos casos
 
 | Campo | |
@@ -55,6 +65,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Afecta a **20/20** trayectorias. Con la pareja del punto medio e intrínseca 80, camino A del varón: FC 84 → 80, FR 26,0 → 24,0, lactato 4,40 → 3,97, relleno 5,0 → 4,55; sin reanimar, las tres empeoran. **[MEDIDO]** |
 | **Sin resolverla** | Todo lo demás: la presión es coherente y no se reabre, el enrutado, el Trace, el currículo y las familias siguen. Lo único que bloquea es que cuatro variables del cuadro clínico de GI dejen de estar inertes. |
 | **Requisito** | Tu elección de la pareja, con dos límites duros ya medidos: ninguna de las 42 combinaciones admisibles reproduce los 124 /min de llegada del varón (máximo 112,4), y con el exceso de lactato en el punto medio la mujer tratada cae a 14,9 /min de FR. Los dos acotan la región desde lados opuestos. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (`phase-5-gi`, `docs/PHASE5_GI_CLOSURE.md` §2). La **implementación** está hecha y probada: la llegada se declara por paciente contra la cinética comprometida. Lo que queda es **tu aprobación de la posición**, porque toda la región es banda candidata. Hallazgo nuevo: resolverla **invirtió el signo** del desajuste —en 108 de 117 minutos el mecanismo se queda **corto**, no largo—, de modo que la dirección del ajuste que faltaba no era la que esta fila suponía. |
 
 ### C-D1 · Frecuencia cardíaca
 
@@ -66,6 +77,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | **20/20** mueven la FC hoy; **19/20** sólo hacia arriba. Con (b), reanimar bien la bajaría. |
 | **Sin resolverla** | Todo menos el realismo de la FC. La familia sigue coherente en presión, perfusión y hemoglobina. |
 | **Requisito** | Es la única de las ocho que exige tocar una ganancia certificada del núcleo: Enmienda con su certificación integral, no un parámetro de la capa de Fase 3. |
+| **Reconciliación 2026-12-22** | **Premisa falsa, medida (`docs/PHASE5_GI_CLOSURE.md` §2.1): la recomendación cambia de (b) a (a).** El techo de 112,4 /min se derivó dentro de la banda de deuda de llegada que usaba una constante de repago de 60 minutos que el perfil comprometido **ya no usa** (`TD-378`); con la cinética comprometida el techo es **240** y la llegada escrita se reproduce con **−0,23 /min** (varón) y **+0,22** (mujer), dentro de la regla de ±5 del propio repositorio y **sin tocar ninguna ganancia certificada**. Por lo tanto **no exige una Enmienda** ni una variante del caso, y deja de ser la fila más cara de las ocho. Estado `RESUELTO_EXPERIMENTALMENTE`; falta **tu aprobación de la deuda de llegada**, por encima de la banda declarada de la familia. La variante sí hace falta donde ya existe: el fenotipo apagado llega a 104,95 /min y corre sobre una variante de desarrollo declarada, con el caso del banco intacto. |
 
 ### C-D2 · Frecuencia respiratoria
 
@@ -77,6 +89,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Con C-D0 en el punto medio, varón tratado 26,0 → 24,0. **[MEDIDO]** |
 | **Sin resolverla** | Todo; es dependiente de C-D0. |
 | **Requisito** | **Tu decisión de la fracción de la taquipnea de llegada atribuible a la acidemia**: parte de ese 24 es dolor, anemia y ansiedad. Es lo que acota la región por arriba. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (§2). Se confirma lo que esta fila recomendaba: el mecanismo no se tocó y la FR se mueve en los dos sentidos al declarar la llegada. Falta **tu aprobación** del candidato y de la fracción de la taquipnea atribuible a la acidemia. |
 
 ### C-D3 · Saturación
 
@@ -88,6 +101,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Ninguno sobre la fisiología: nada cambia en 20/20. Lo único que cambia es que la pantalla de revisión lo diga. |
 | **Sin resolverla** | Todo. |
 | **Requisito** | Sólo tu confirmación. **Es la decisión más barata y más clara de las ocho.** |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EFECTIVAMENTE`** (§1): la **única** de las ocho que no depende de ninguna magnitud provisional ni de ninguna aprobación. Las tres cantidades están separadas y medidas —saturación 0,00 %, contenido −1,42 %, entrega −33,93 %, con 95,9 % del efecto por flujo y 4,1 % por contenido—, la SpO₂ **no se tocó** y un invariante lo comprueba en cada trayectoria. Ya no requiere decisión: queda como confirmación. |
 
 ### C-D4 · Consciencia
 
@@ -99,6 +113,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Unificar afecta a las **8** trayectorias que llegan a hipotensión grave y a **25 de 160** puntos de decisión; en 4 la sala dice «Alerta» donde el mecanismo dice «Arreactivo». Las otras 12 no cambian. **[MEDIDO]** |
 | **Sin resolverla** | Todo menos la coherencia de lo que el residente lee del estado mental. El piloto ya la acota: tras la norepinefrina omite el estado mental del modelo anterior. |
 | **Requisito** | (a) es capa de lectura y basta tu decisión. (b) exige fisiología nueva **y** resolver `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED`, que sigue abierta: bajo soporte vasoconstrictor nadie ha decidido qué debe pasar. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (§3): la unificación experimental de la lectura está implementada y probada. Falta **tu elección** de qué lectura lee el encuentro, y `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue abierta. Limitación medida y nueva: **la paciente de 72 años no mueve la consciencia en ninguna condición** —su deuda de llegada declarada es la mitad y su curso de 120 minutos nunca alcanza la gravedad que el mecanismo necesita—, así que la unificación no se puede juzgar sobre ese caso. |
 
 ### C-D5 · Perfusión (relleno capilar)
 
@@ -110,6 +125,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Afecta a las que transfunden y a todas las que usan vasopresor. El relleno es la única variable que hoy diverge de la sala **en el sentido correcto**. |
 | **Sin resolverla** | Todo; la dirección ya es correcta y sólo la magnitud está en duda. |
 | **Requisito** | No hay ancla publicada por litro: la magnitud sería una decisión de modelado tuya, y la ganancia sigue `CANDIDATE`. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (§5). Sin cambio de recomendación: el signo se protegió y la magnitud sigue sin ancla publicada por litro, de modo que es **modelado tuyo**, no implementación pendiente. |
 
 ### C-D6 · Control definitivo de la fuente
 
@@ -121,6 +137,18 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Hoy 20/20 terminan igual. Con (c), aparecería la reevaluación tras el control, que es donde vive la mitad del razonamiento de manejo. |
 | **Sin resolverla** | Todo lo demás, con la frontera de desarrollo declarada en su sitio. |
 | **Requisito** | **Advertencia material:** la solicitud de control definitivo **es alcanzable hoy en la página viva** por la interconsulta de gastroenterología y **nunca fue revisada**. Si se implementa (c), esa puerta deja de ser frontera y pasa a ser fisiología: hay que revisarla antes. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (§4), y es la fila que más se movió: la alternativa (c) está **implementada y probada** —cinco desenlaces desde **un** calendario por minuto, fallido 0,0 < resangrado 101,25 < parcial 309,0 < repetición 418,5 < exitoso 463,5 mL— **sin ajustar ningún número**, y las cuatro series ya publicadas salen idénticas al mililitro. El resangrado **dejó de ser terminal**. La logística se resolvió **sin tocar un umbral**: la regla heredada se traba sola en la mujer de 72 años y la vía de seis etapas realiza el procedimiento en los dos pacientes. Todo ello detrás de `MRS_PHASE5_GI_SOURCE_CONTROL`, **apagada por omisión**. Lo que queda es **tu aprobación**, y antes de cablearlo, la **revisión de la puerta de gastroenterología** que esta misma fila advertía: sigue alcanzable en la página viva y sigue sin revisar (`TD-377`). Cablear el rediseño en la autoridad viva es decisión docente: hoy la autoridad viva sigue con la regla heredada. |
+
+### C-D8 · El invariante heredado que compara dos unidades distintas (`TD-371`)
+
+| Campo | |
+|---|---|
+| **Problema** | El invariante heredado `debt_follows_delivery` compara `delivery_rel` —la entrega **respecto de la de llegada**— con la demanda, que está **respecto de la normal en reposo**: son dos unidades. Con la llegada declarada del varón, `delivery_rel` 1,005 **es** un índice de entrega de 0,854, por debajo de la demanda 1,000, así que la deuda crece correctamente y el invariante igual reporta violación: **10 en 10 de las 16 trayectorias**, todas en el minuto 2 de los cursos que reaniman. **La física no las cometió. [MEDIDO]** |
+| **Alternativas** | (a) dejarlo, con el invariante propio que protege la misma relación en la misma unidad corriendo al lado; (b) corregir el lector heredado en su sitio, lo que exige una **sucesión declarada** del conjunto de la etapa 3B. |
+| **Recomendada** | **(a) por ahora.** El defecto es **previo y estaba latente**: la llegada certificada de los dos casos declara la razón de entrega neutra (1,0), y con ella las dos unidades coinciden numéricamente, así que nunca había aparecido en ningún registro generado. **C-D0 lo destapó, no lo causó.** Corregirlo en el sitio tocaría `development_trajectory.py`, cuyo digesto fija el conjunto de revisión de la etapa 3B, e invalidaría la procedencia de un registro sellado. |
+| **Efecto** | Hoy, ninguno sobre la fisiología: el invariante nuevo `debt_follows_the_delivery_index` da **0 violaciones en las dieciséis**, y el registro reporta **las dos cuentas**, la correcta y la que el lector heredado contaría tal como cuenta él. |
+| **Sin resolverla** | Todo. La relación causal está protegida, en la unidad correcta, por el invariante nuevo. |
+| **Requisito** | Si eliges (b): una sucesión declarada del conjunto de la etapa 3B, **no** una edición en el sitio. Eso es lo caro, y por eso (a) no es una concesión sino el camino que el propio contrato prevé. |
 
 ### C-D7 · La pérdida de sangre no depende de la presión
 
@@ -132,6 +160,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Afecta al significado de las **8** trayectorias con vasopresor y volumen insuficiente. |
 | **Sin resolverla** | Todo. |
 | **Requisito** | No tiene magnitud publicada; depende de C-D6. |
+| **Reconciliación 2026-12-22** | **`ABIERTO` a propósito** (§7), sin cambio: depende de la escala absoluta de la tasa, que sólo se identifica junto con la de presión. La recomendación (a) ahora y (b) con C-D6 se mantiene. |
 
 ### C-L1 · Las tres limitaciones clínicas abiertas
 
@@ -251,6 +280,21 @@ cosa que su propia acción.
 | `F-3` · abrir una familia distributiva (anafilaxia, sepsis) | la segunda entrada del cortocircuito **no tiene dónde ejercitarse** (`TD-344`): vale 0,0 en las diez corridas | abrirla, dejarla declarada sin valor | la familia **antes** que la magnitud | ninguno hoy | todo | decisión docente de abrir familia |
 | `F-4` · mapear las tres señales agudas sin ancla (`TD-342`) | cinco de las seis señales de consciencia no se pueden mapear; tres no tienen ancla clínica | mapearlas, declararlas | ninguna: cada una es calibración clínica | la de hipoperfusión tocaría de lado la región del límite inferior de autorregulación | la señal que sí se mapeó ya mide | ancla clínica por señal |
 
+### Fisiología · lo que el ciclo `phase-5-mech` del mismo día midió sobre esas cuatro filas (`docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md`)
+
+`F-1` y `F-2` se resolvieron **juntas**, como el encargo pidió, y lo que queda de cada una **cambió de forma**: las
+filas de arriba **no se reescriben**, y estas cinco dicen en qué estado quedan hoy. El detalle vive en el documento
+que cada fila cita; los pacientes, en `docs/PHASE4_PHYSIOLOGY_COMMON_TRAJECTORIES.md`.
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `F-1a` · ¿compensar es deteriorarse? **RESUELTA en su dirección** (`FD-MECH3-04`) | la lectura publicada pone carga cerebral en **120** de los **366** minutos en que el paciente cubre su demanda y le sobra reserva | `H0` la publicada, `H1` suelo compensado, `H2` agrava-nunca-inicia, `H3` control negativo | **`H2`**, provisional: la difusiva agrava y nunca inicia; `H1` **no es representable** en 488 de 610 minutos | los 120 minutos pasan a 0 sin inventar ninguna magnitud, y el número publicado se re-enruta al margen difusivo gastado | nada: es una elección de dirección y está hecha | confirmarla sobre la embolia de 33 años, §1 de las trayectorias |
+| `F-1b` · la **magnitud** del tramo saturado (`TD-341`, estrechada) | con el consumo **no** cubierto la lectura sigue en 1,000000 desde el minuto 1 mientras el núcleo lee 0 y 1 | mover el límite severo, dejarlo, declarar el tramo no representado | ninguna: es calibración clínica | alcanza **sólo** a los 122 minutos del ACS de tronco y la embolia de 61 años, ya no a quien compensa | el resto de `F-1`, que está resuelto | contra qué PO2 de extremo capilar se mide una extracción máxima |
+| `F-1c` · la regla de composición depende de la de reserva (`TD-383`, **reemplaza a `TD-340`**) | la extremidad convectiva habla en **29** de **2700** puntos, todos bajo una sola de las tres reglas de reserva vasodilatadora | elegir primero la reserva, elegir primero la composición | **primero la reserva vasodilatadora**: elegir la composición antes sería elegirla sobre una extremidad que la otra regla apaga | fija el orden de dos decisiones clínicas, no su contenido | ninguna de las dos se puede tomar | cuánta reserva vasodilatadora queda cuando la presión ya se la ha gastado |
+| `F-2` · la reserva de GI, **reformulada** (`TD-384`) | las dos salidas son **excluyentes**: ninguna reserva deja vivos los dos canales de compensación | reserva 1,0 + ganancia 0,5 (tono vivo, extracción muerta, PAM +3,64 mmHg y déficit **peor**) · reserva ≥ 1,25 (extracción viva, **déficit, deuda y señal a cero en los 61 minutos**) | **ninguna de las dos**: la palanca es la **entrega de llegada** (`D0`), porque un déficit residual con reserva 2,5 exigiría entrega < 0,40 y el curso no baja de 0,821859 | con el perfil publicado, dar a esta familia la reserva de las otras cinco dejaría a una persona con PAM 54, lactato 4,4 y relleno 5,7 s sin un solo déficit de oxígeno | la familia con autoridad viva sigue con dos de cuatro canales inertes | resolver `D0` **antes**, no la reserva. Mientras tanto hay un par de desarrollo que **sí** se puede encender sin apagar nada y sin inventar un número: `F-2b` |
+| `F-2b` · el par de desarrollo del canal del tono (`TD-387`) | el canal del tono de GI está muerto por su **ganancia** (0,0), no por su señal: con la reserva neutra la señal aguda sí es positiva | dejar la reserva en 1,0 y poner la ganancia en **0,5** —el valor que las otras cinco familias ya llevan— · dejarlo todo como está | **encenderlo**, marcado provisional, en copias locales de prueba y sin que nada lo lea: no cambia ningún perfil y no resuelve `F-2` | al minuto 60: PAM **+3,64/+4,12** mmHg, relleno **+0,10 s**, lactato **+0,007**, déficit **+0,023788**, deuda **+0,756659** (un 14 %), consciencia sin cambio — y la **FC BAJA 1,22 lpm** | la familia con autoridad viva sigue sin mover un solo punto de tono | leer el costo entero, y tomar esta decisión **junto** con `C-D1`: mejor presión es menos empuje barorreflejo, así que el par mueve la FC en la dirección contraria |
+| `F-5` · ¿el costo de distribución es un costo que el simulador afirme? (`TD-385`, `TD-386`) | en esta familia el tono **sólo** sube porque un fármaco lo escribe (`deficit_to_tone_gain = 0,0`), así que todo el costo de `W4` es costo de una intervención; y con el tono quieto **tres de las cuatro** cantidades son el mismo número escalado | afirmarlo, declararlo sin afirmarlo | ninguna hasta leer §6 de las trayectorias | al llenado alto el vasopresor sube la PAM de 53,73 a 58,61 y baja la entrega regional de 0,8107 a 0,6888; en los 90 minutos de tono asentado `flujo/regional = 1,07` constante | `W4` sigue siendo una medición y no fisiología | tu lectura de ese paciente con y sin vasopresor, y si la perfusión regional merece ser una cantidad aparte en régimen estacionario |
+
 ### Familias (`docs/PHASE4_R2_01_OPPORTUNITY.md`, `…_OPIOID_CONSOLIDATION.md`, `…_EDEMA_R1_04.md`, `…_FAMILY_PRIORITIES.md`)
 
 | Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
@@ -291,6 +335,39 @@ cosa que su propia acción.
 | `E-2` · ¿un lector de pantalla debe recibir el **estado** y no el observable? (`FD-ROUTE-09`, `TD-321`) | `monitor_html` recibe el observable, así que la vista **no puede decirle** qué motor escribió el valor y responde heredado | cambiar la firma, dejarlo declarado en `READERS_WITHOUT_THE_STATE` | ninguna: es arquitectónica y no se toma enrutando | la procedencia no llegaría al lector más visible del encuentro | el enrutado funciona igual y está declarado | cambio de firma en el encuentro |
 | `E-3` · qué hacer con el **código muerto** que el orden pone primero | `app.py::_perfusion_response_direction` no lo llama nadie: enrutarlo fue barato y correcto según el criterio, y **no acerca nada a ninguna pantalla** | retirarlo, dejarlo enrutado, dejarlo sin enrutar | ninguna | ninguno | todo | decisión de mantenimiento |
 | `E-4` · cuándo deja de ser cierto `UNROUTED_DOMAIN_READERS_REMAIN` | es la condición **estructural** por la que hoy ningún lector puede ver el valor del núcleo común | — | no tomarla todavía: quedan **116** sitios sin enrutar | es la última barrera antes de que un lector vea el valor del núcleo | todo el enrutado experimental | que el enrutado esté completo, que es lejos |
+
+## 4c. Lo que el ciclo curricular del 2026-12-22 añadió
+
+### Currículo, candidatos e interfaz docente (`docs/PHASE5_CURRICULAR_CHAIN.md`)
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `U-7` · la retroalimentación formativa existe y **no se le puede mostrar a nadie** (`TD-420`, `FD-CURR5-04`) | la cadena sale completa, la retroalimentación se compone y pasa su guarda de 31 términos prohibidos, y `may_be_shown` es **falso** para los tres programas porque ninguno está aprobado | es `E-C1`, más la decisión separada de **a quién** y **en qué momento** | resolver `E-C1` y, por separado, la audiencia y el momento | educativo: es lo único que separa la cadena de ser útil | todo lo demás funciona y sólo se puede inspeccionar | tu aprobación; no hace falta dato nuevo |
+| `U-8` · el **nivel que describe el documento** sólo está donde ningún residente llega (`TD-422`, `FD-CURR5-10`) | sólo **3** de **11** competencias lo registran, y son exactamente las tres que la asignación automática retira; las otras **8**, ninguna | registrarlo para las ocho, dejarlo como está, retirar el eje | ninguna: antes hay que decidir si ese eje sirve para algo que el año de formación no sirva ya | educativo: una lectura por nivel del documento hoy no se podría construir para ninguna competencia alcanzable | el eje del año de formación funciona y es el que se usa | trabajo de mapeo con el PDF delante, no una inferencia |
+| `U-9` · la **compuerta de antecedentes** rechaza la lista del propio caso del que se copia (`TD-421`, `FD-CURR5-14`) | compara cadenas literales, y en esta familia la historia son las palabras del paciente («a stomach ulcer years ago») y no la etiqueta codificada («previous peptic ulcer») | vocabulario de sinónimos declarado por la familia, heredar la lista del caso del que se copia toda la narrativa, dejarlo | heredar la lista cuando la narrativa viene **entera** de un solo caso: es el caso de una variante | decide si un candidato puede declarar los antecedentes que su propia familia declara | los dos candidatos nuevos los declaran vacíos **y lo dicen** en lo que requiere revisión | juicio clínico sobre qué cuenta como «nombrar» un antecedente |
+| `U-10` · hacer **alcanzable** una de las tres competencias sin contexto (`TD-424`, `FD-CURR5-13`) | el candidato está escrito; un caso no cierra la necesidad | declarar esa familia contexto clínico de la competencia y decidir qué pasa con el motor heredado, o dejar las tres como están | ninguna: son dos decisiones docentes, y la segunda toca el motor que `curriculum.py` conserva «para la migración» | educativo: tres competencias que ningún residente puede recibir | las otras ocho se asignan igual | tu decisión sobre el contexto y sobre el motor heredado |
+| `U-11` · la **revisión docente de un candidato** no deja rastro (`TD-425`, `FD-CURR5-18`) | la página no persiste nada: las notas viven en la sesión y el acta se copia | persistir y firmar, dejarlo | va con `U-2` y `R-1`, **pendientes por indicación expresa** | institucional | la revisión se puede hacer y lo que quede es lo que esa persona copie | la política de retención |
+| `U-12` · la página **encendida** no se comprobó en un navegador (`TD-426`, `FD-CURR5-19`) | apagada, el texto visible es idéntico carácter por carácter a `86ba95f`; encendida, se midió dibujándola entera (100 elementos) y no se vio | añadir un parámetro de entorno a los servidores de la skill, capturar de otro modo, dejarlo | decisión de mantenimiento, no clínica | de la página encendida se sabe qué dice y no cómo se ve | nada bloquea: la compuerta está apagada | tocar los scripts de la skill, que este encargo no autorizaba |
+
+## 4d. Lo que el ciclo del razonamiento de manejo del 2026-12-22 añadió
+
+### La comparación retrospectiva (`docs/PHASE3_RETROSPECTIVE_CAPTURE.md`)
+
+Contexto medido, para no volver a discutirlo: de las **cinco** preguntas que el encuentro pone en pantalla,
+**ninguna** pregunta por lo que ya pasó; de las **diez** frases del material real escritas en una entrada posterior,
+**dos** enuncian lo observado, **dos** se refieren a haberlo visto y **una** compara, y las cinco cayeron en casillas
+que pedían otra cosa. Por eso la captura es **una** pregunta que **sustituye** una lectura ajena, y no un
+cuestionario nuevo. Está detrás de `MRS_RETROSPECTIVE_COMPARISON`, apagada por omisión.
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `Q-1` · la captura de la **última** decisión no tiene tramo (`TD-412`) | un tramo necesita una decisión posterior para su paso 8, así que lo capturado tras la última orden queda reportado al lado en vez de dentro de un tramo | darle un «tramo abierto» cuyo paso 8 sea la celda `THE_ENCOUNTER_OFFERED_NO_LATER_DECISION` que ya existe, dejarlo reportado aparte | **el tramo abierto**: los pasos 6 y 7 no necesitan un paso 8 para ser lo que son, y hoy la evidencia más tardía del encuentro es la que peor se lee | afecta a la última decisión de **todo** encuentro | la captura se registra igual y se reporta entera y citada | sólo tu decisión: es capa de lectura |
+| `Q-2` · si una decisión intermedia sin contestar vuelve a ofrecerse (`TD-413`) | hoy la casilla se ofrece una a la vez y la ocasión se pierde | volver a ofrecerla, no volver a ofrecerla | **no volver a ofrecerla**, y es una decisión de significado, no de comodidad: volver a ofrecerla cambia «lo que vio justo después» por «lo que recuerda haber visto», y entonces deja de ser evidencia de reevaluación | cambia qué significa cada captura registrada | se pierden ocasiones, y eso queda dicho | sólo tu decisión |
+| `Q-3` · abrir la compuerta en desarrollo y conceder la lectura formativa (`TD-418`) | `formative_sequence(offer=True)` **falla cerrado** mientras ningún marco tenga la decisión docente | abrir la compuerta sin lectura formativa, abrir las dos, ninguna | **abrir la compuerta en desarrollo y dejar la lectura formativa para después**: son dos decisiones y la segunda no se sigue de la primera | sin abrirla, nadie ha usado nunca la casilla y todo lo que se afirma de su contenido descansa en sondas declaradas | la secuencia de ocho pasos existe y está probada, y no se le ofrece a nadie | va con `E-C1`: **el mismo** tipo de concesión |
+| `Q-4` · si la lectura de los ocho pasos es una capa del almacén o una vista (`TD-419`) | la captura **no** se persiste como representación ligada a su evidencia | tercera capa del almacén, vista de la primera | ninguna hoy | decide si una lectura posterior puede reconstruirse | nada se persiste, que es el estado declarado | va con **R-1**, pendiente por indicación expresa |
+| `Q-5` · ampliar el marcador del clasificador y el léxico del movimiento (`TD-411`, `TD-416`) | la pregunta **evita** un marcador ciego al tiempo verbal en vez de arreglarlo, y el léxico del movimiento es corto: 42 declaradas, **3** ejercitadas, sólo en inglés | ampliarlos, dejarlos | ninguna hoy: ampliarlos **reabre mediciones ya reportadas**, y eso se decide midiendo frase por frase, no de una vez | cambiaría cifras ya publicadas de este mismo ciclo | la captura funciona porque **no** depende del léxico: con casilla propia el léxico dejó de sostener nada | decisión de mantenimiento, con la remedición al lado |
+
+---
 
 ## 5. Paquete **técnico**: lo que ya no requiere tu decisión
 

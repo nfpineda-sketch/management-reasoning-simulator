@@ -3051,7 +3051,9 @@ a `FD-PHYS-12` quedan propuestas en el Decision File.
 Las cuatro entradas de abajo salen de `docs/PHASE3_REASONING_TEMPORAL_ADAPTATION.md` (`FD-ADAPT-01` a
 `FD-ADAPT-11`). Ninguna se repara aquí: todas requieren una decisión docente o arquitectónica.
 
-### TD-280 · El cruce «cambio de decisión × cita de la respuesta» no se puede cerrar dentro del encuentro — **ABIERTA (2026-12-22) · vínculo de la reflexión hecho, casilla pendiente**
+### TD-280 · El cruce «cambio de decisión × cita de la respuesta» no se puede cerrar dentro del encuentro — **ABIERTA (2026-12-22) · vínculo de la reflexión hecho; la casilla existe, apagada por omisión y sin usar**
+
+> **Nota del 2026-12-22 (ciclo `phase-5-reasoning`, `FD-REAS3-08` a `FD-REAS3-13`).** La casilla que esta deuda pedía **existe**: `retrospective_capture`, una pregunta, detrás de `MRS_RETROSPECTIVE_COMPARISON` y apagada por omisión, ofrecida sólo tras una decisión cuya respuesta ya llegó y ligada a esa decisión por el número que la revisión usa. Lo que sigue abierto es lo que no depende del mecanismo: **nadie la ha usado** —el material real no lleva una sola captura (`TD-414`)— y la lectura no se le ofrece a nadie mientras el marco no tenga la decisión docente (`TD-418`).
 
 Refina `TD-231` (FD-REASON-06, §6.2), que registró que el registro no tiene **campo** para la interpretación
 posterior. Lo que se añade es la consecuencia al **contar**, y dónde está hoy el único mecanismo que pregunta.
@@ -3113,7 +3115,9 @@ contando los prompts que llevan algo. Y la admisión no se deja a la redacción:
 **Sigue abierta la marca del bloque en los intentos ya guardados**, que es lo que exige la decisión docente: no se
 tocó ni un registro. Ver `docs/PHASE3_REASONING_CONSOLIDATION.md` §3.
 
-### TD-282 · La regla de dirección de casilla deja sin contar una comparación escrita en una casilla prospectiva — **ABIERTA (2026-12-22) · captura mejorada por el texto, casilla pendiente**
+### TD-282 · La regla de dirección de casilla deja sin contar una comparación escrita en una casilla prospectiva — **ABIERTA (2026-12-22) · captura mejorada por el texto; con casilla propia el léxico deja de sostenerla**
+
+> **Nota del 2026-12-22 (ciclo `phase-5-reasoning`, `FD-REAS3-10` y `FD-REAS3-16`).** Con una casilla que pregunta exactamente esto, la distinción que el léxico tenía que hacer **por el texto** ya la hace la pregunta: una captura cuyas frases ninguna tabla liga sigue siendo la respuesta a la pregunta que la pidió, y la sonda lo muestra sobre la redacción que la propia pregunta invita. Donde hay captura, la lectura de los pasos 6 y 7 **sustituye** a la de la casilla ajena y ésta viaja marcada como sustituida. Sigue abierto todo lo que depende de que alguien la use.
 
 **Lo medido.** En `E2E-R1-04-PULMONARY-EDEMA` el residente escribió *«What I expected is what I observed: the
 saturation rose and the respiratory rate fell inside the ten minutes I said I would look at…»* **dentro** de
@@ -3656,6 +3660,12 @@ desde otro lado («el canal neurológico compartido vale cero en las veinte»), 
 **Qué se hizo aquí.** Declararlo donde se usa y probarlo (`test_e2`), y **no** elegir la regla de composición por una
 comparación que el material no sostiene.
 
+*[2026-12-22, ciclo `phase-5-mech`: **la pregunta queda contestada y esta entrada reemplazada por `TD-383`.** La mudez
+es de la **regla de reserva vasodilatadora**, no del material: sobre 2700 puntos de sonda declarados la extremidad
+convectiva es positiva en **29**, todos bajo `EXHAUSTED_BELOW_LIMIT` —la única de las tres que el núcleo declara
+monótona en shock— y todos en `gi_bleed_57m`. Lo que se midió aquí sigue siendo cierto tal como está escrito: con la
+regla de reserva por omisión la convectiva vale 0,000000 en las 610.]*
+
 ### TD-341 · La rampa difusiva satura con el uso completo de la reserva, y ese tramo no tiene ancla clínica — **ABIERTA (2026-12-22)**
 
 **Qué se midió.** Con la lectura elegida de `MECH-D1`, un tejido que extrae al límite de su reserva (2,5 veces lo
@@ -3672,6 +3682,13 @@ corridas llegan con un déficit declarado, así que el techo viene de su arribo.
 **Qué se hizo aquí.** Medirlo, declararlo (`THE_DIRECTION_IS_DECIDABLE_BY_PHYSIOLOGY_AND_THE_RAMP_MAGNITUDE_IS_NOT`),
 probarlo (`test_e3`) y **no** mover ningún corte ni recalibrar la rampa. Las dos trayectorias van en el paquete de
 revisión para que la pregunta se conteste sobre pacientes.
+
+*[2026-12-22, ciclo `phase-5-mech`: **sigue abierta y queda estrechada.** Con el enrutado elegido allí —la extremidad
+difusiva **agrava y nunca inicia**— el tramo saturado ya no alcanza a ningún paciente que compense con margen: la
+lectura candidata vale 1,000000 **sólo** donde el déficit funcional efectivo es positivo, que son el ACS de tronco y
+la embolia de 61 años. Lo que sigue sin ancla es exactamente lo mismo que decía esta entrada —contra qué PO2 de
+extremo capilar se mide la gravedad de una extracción máxima—, pero ya no sobre 120 minutos de compensación sino sólo
+sobre los 122 de esas dos corridas.]*
 
 ### TD-342 · Cinco de las seis señales agudas del núcleo no se pueden mapear hoy — **ABIERTA (2026-12-22)**
 
@@ -3749,7 +3766,9 @@ docente o sin encuentros reales. Este ciclo además dejó nota fechada en `TD-28
 tres deudas que el encargo autorizó resolver: de cada una se cerró la parte que no exige decisión docente y se dice
 cuál sigue abierta.
 
-### TD-330 · El identificador de la revisión cuenta decisiones ejecutadas, y en el material real eso no se nota — **ABIERTA (2026-12-22)**
+### TD-330 · El identificador de la revisión cuenta decisiones ejecutadas, y en el material real eso no se nota — **ABIERTA (2026-12-22) · la regla ya vive en una hoja; la aplicación sigue siendo un tercer sitio**
+
+> **Nota del 2026-12-22 (ciclo `phase-5-reasoning`, `FD-REAS3-14`).** El obstáculo que esta deuda nombraba —«ligarlas exige que la aplicación declare esa lista en un sitio que una lectura pueda leer sin importar `app`»— está resuelto a medias: `retrospective_capture.EXECUTED_STATUSES` y `decision_number` son esa hoja sin dependencias, y una prueba las confronta con la línea literal de `app.py`. Lo que falta es que la **aplicación** la lea en vez de reescribirla, que es la decisión de arquitectura. Ver `TD-410`.
 
 **Lo medido.** `decision-{n}` y `decisions-{a}-{b}` los compone `app._review_prompt_records` enumerando los eventos
 con `execution_status` en `{executed, terminal_locked}`: el número es el de la **decisión ejecutada**, no el del paso
@@ -3782,7 +3801,9 @@ limitación (mecanismo de captura) y contada aparte
 **Lo que no se hizo.** No se uniformó el almacén: un intento ya guardado sigue como está, y uniformarlo tocaría
 registros de intentos.
 
-### TD-332 · La única comparación escrita del material real está en la casilla que pide otra cosa — **ABIERTA (2026-12-22)**
+### TD-332 · La única comparación escrita del material real está en la casilla que pide otra cosa — **ABIERTA (2026-12-22) · ya hay otra casilla; sigue sin usarse**
+
+> **Nota del 2026-12-22 (ciclo `phase-5-reasoning`, `FD-REAS3-03` a `FD-REAS3-07`).** Medido campo por campo y frase por frase: de las **cinco** preguntas que el encuentro pone en pantalla mientras corre, **ninguna** pregunta por lo que ya pasó, y de las **10** frases escritas en una entrada posterior **2** enuncian lo observado, **2** se refieren a haberlo visto y **1** compara, todas en casillas que pedían otra cosa. Esa es la razón medida por la que hacía falta una casilla, y por la que hace falta **una**. Sigue abierta mientras no haya una comparación escrita **en** ella.
 
 **Lo medido.** De los **3** tramos con palabras de alguien, **1** lleva una comparación escrita y está dentro de
 `expected_effect` del paso posterior —la casilla que el encuentro pide **antes** de actuar—, no en ninguna casilla
@@ -4093,7 +4114,7 @@ Estas cuatro entradas tomaron `TD-320` a `TD-323`, dentro del rango `TD-320` a `
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el Decision File.
 
-### TD-430 · Nada impide que una prueba nueva vuelva a anclarse a `local-data/` — **ABIERTA (2026-12-22)**
+### TD-430 · Nada impide que una prueba nueva vuelva a anclarse a `local-data/` — **CERRADA (2026-12-22)**
 
 **Qué se midió.** Cinco regresiones del informe (`test_report_regressions.py`) sólo pasaban en una máquina que
 tuviera `local-data/demo_2026-09-22/management_trace_payload.json`, que es un encuentro real y por metodología no se
@@ -4107,6 +4128,18 @@ las ejercitó sin los datos.
 necesita, y pasan con los datos presentes y ausentes. Lo que **no** se hizo es impedir que vuelva a ocurrir: no hay
 ninguna guarda que prohíba a un módulo de pruebas nuevo leer `local-data/` y degradar en silencio cuando no está.
 Una prueba así se ve verde en todas partes y no protege nada en ninguna; el censo de hoy es el de `TD-432`.
+
+**Cerrada el mismo día, con `test_local_data_anchoring.py` (4 pruebas).** Dos barreras, y cada una protege sola:
+el **censo** de módulos de prueba que nombran la carpeta tiene que ser exactamente el declarado —con el motivo de
+cada uno, y con «depende del CONTENIDO» reservado a uno solo—, y el módulo que sí depende del contenido tiene que
+traer su **reemplazo sintético**, con la lectura del encuentro real guardada tras una comprobación de existencia.
+Se añade una tercera comprobación barata: que la carpeta siga ignorada y que no haya ni un archivo suyo en el árbol
+de git, porque si llegara a commitearse la guarda no serviría de nada y además sería una fuga de datos reales.
+**Dos mutaciones** lo comprueban, revertidas una a una: un módulo de prueba nuevo que nombra la carpeta sin
+declararse → `test_a1`; quitar la caída al sintético → `test_b1`. **No prohíbe leer la carpeta**, que para tres
+módulos es legítimo —usan la ruta como cadena—: prohíbe hacerlo **en silencio**. `TD-431` y `TD-432` siguen
+abiertas: son sobre lo que el payload sintético representa y sobre que la rama de los datos reales no se puede
+verificar en CI, no sobre el anclaje.
 
 ### TD-431 · El payload sintético no representa un encuentro, sólo su estructura — **ABIERTA (2026-12-22)**
 
@@ -4171,7 +4204,9 @@ esos números, hay que renumerar **estas** entradas, no las otras, según la reg
 
 ## Deuda del cierre de la certificación integral (2026-12-22) — `phase-5-certfix`
 
-### TD-433 · La exención del revisor de salida no alcanzaba al JUnit XML — **CERRADA (2026-12-22)**
+### TD-445 · La exención del revisor de salida no alcanzaba al JUnit XML — **CERRADA (2026-12-22)**
+
+*Renumerada de `TD-433` a `TD-445` al integrar: el ciclo del informe ya había tomado `TD-433` el mismo día, en otra rama. El commit que la escribió (`c4a1eb0`, rama `phase-5-certfix`) la nombra `TD-433`; no se reescribe la historia de git y queda dicho aquí, que es donde se busca.*
 
 **Qué se midió.** El fragmento 8 de la certificación `51084603984` corrió **2 367 pruebas con 0 fallas, 0 errores y
 0 omisiones** y el trabajo quedó en **rojo**. La falla no era de ninguna prueba: el paso que revisa que los
@@ -4200,3 +4235,753 @@ del nombre de una prueba tampoco es un hallazgo —exactamente como ya ocurría 
 propio revisor declara: el nombre viene de código revisado—. Un correo **suelto** en el XML sí lo es. Queda fijado
 en `test_p4` para que, si alguna vez se decide que un nombre de prueba tampoco puede llevar un correo real, se
 cambie en los dos sitios a la vez y no en uno solo.
+
+---
+
+## Ciclo `phase-5-mech` · los siete mecanismos comunes, `F-1` y `F-2` (2026-12-22)
+
+Las ocho entradas de abajo salen de `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` (`FD-MECH3-01` a `FD-MECH3-17`).
+Este ciclo además deja **nota fechada** en `TD-340` —cuya pregunta queda contestada y reemplazada— y estrecha
+`TD-341`, que sigue abierta pero ya sólo sobre los minutos con déficit positivo. Ninguna de las ocho se puede cerrar
+sin una decisión docente o sin material que hoy no existe.
+
+### TD-380 · «Extracción requerida» nombra dos cantidades distintas, con dos números — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_required_extraction_has_two_readers`). El balance de oxígeno del núcleo
+(`derived.oxygen_balance`) calcula la extracción requerida como `demanda / entrega efectiva`, y la rampa difusiva
+(`test_core_cerebral_oxygen.end_capillary_saturation`) como `demanda / capacidad convectiva`, donde la capacidad tiene
+la saturación **dividida fuera** para volver a ponerla en el eje arterial. Sobre las 610 filas: **difieren en 360
+minutos**, la de la rampa es mayor en 87 y la del balance en 273, con una brecha máxima de **0,148062**
+(`pulmonary_embolism_61m`). **Desacuerdos al cruzar la reserva: 0.**
+
+**Qué significa.** Las dos lecturas son defendibles y la diferencia es **deliberada**; lo que no es defendible es que
+se llamen igual. Que los 0 desacuerdos en el umbral sostengan el veredicto de la partición del ciclo anterior es
+suerte del material, no una identidad: en cuanto una familia migrada tenga una saturación de arribo distinta o un
+régimen de flujo distinto, las dos pueden cruzar la reserva en minutos distintos y la partición dejaría de ser exacta
+sin que nada lo avise. Cualquier lectura futura que cruce las dos estaría comparando dos cantidades bajo una etiqueta.
+
+**Qué se hizo aquí.** Medirlo, declararlo en el documento y en la cabecera del arnés, nombrar las dos por separado en
+el código del ciclo (`required_extraction` del canal contra `ramp_required_extraction`) y **no** unificarlas:
+unificarlas exige decidir si la saturación entra en la capacidad o en la entrega, que es fisiología del núcleo.
+
+### TD-381 · La demanda metabólica no se mueve en ningún minuto de ninguna corrida — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_seven_are_seven`). La primera de las siete cantidades del encargo difiere de la basal de su
+caso en **0 de los 610 minutos**: ninguna de las diez corridas declara un factor de demanda.
+
+**Qué significa.** El numerador de todas las demás es constante, así que **toda** la variación de las otras seis viene
+del denominador. Tres consecuencias: la fiebre, el trabajo respiratorio y la agitación —que son demanda y no
+entrega— son fisiología que ninguna familia migrada ejercita; cualquier mecanismo que se valide sobre este material no
+queda validado para una demanda que sube; y tres parejas de la matriz de sucesos coinciden **por vacío**
+(`demanda · entrega`, `demanda · reserva disponible`, `entrega · reserva disponible`), porque ninguna de las dos es
+nunca positiva.
+
+**Qué se hizo aquí.** Contar las coincidencias por vacío **aparte** y no como hallazgo —que es el defecto que un ciclo
+anterior encontró en los once invariantes de la etapa 3B—, y declarar la demanda como una cantidad **sin nada que
+leer** en vez de como una cantidad estable.
+
+### TD-382 · El agotamiento de la compensación no tiene dueño en el núcleo, y no se le puede dar uno desde fuera — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** De las siete cantidades del encargo, **seis** tienen dueño en `clinical_core/` y **una** no lo tiene
+en ninguna parte: el agotamiento de la compensación. Este ciclo la construye fuera, como
+`(utilizada − 1) / (reserva − 1)`, y mide que **no es una coordenada nueva**: comparte suceso con la extracción
+utilizada en los **488** minutos en que está definida, con **0** desacuerdos.
+
+**Qué significa.** Lo que aporta sobre la extracción utilizada es la **normalización** —1,1594 de extracción es el
+10,6 % de una reserva de 2,5 y el 64 % de una de 1,25—, y eso es exactamente lo que hace falta para distinguir «está
+compensando» de «está al límite». Pero mientras viva fuera del núcleo, ninguna capa puede leerla: ni la señal aguda,
+ni el tono, ni la consciencia. Darle dueño es **editar `clinical_core/`**, con su enmienda, su digesto, su reversión y
+su certificación, y por eso no cabe en el carril de «candidato fuera del núcleo».
+
+**Qué se hizo aquí.** Construirla fuera, declararla **escala y no coordenada**, probar que no se le suma nada y dejar
+los **122** minutos en que no está definida como `None` y no como 0 —porque un paciente sin margen no ha gastado el
+0 % de su margen—.
+
+### TD-383 · La regla de composición no se puede elegir antes que la regla de reserva vasodilatadora — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`when_the_convective_limb_speaks`). Recorriendo las **tres** reglas de reserva vasodilatadora × los
+**tres** testigos de la Enmienda 2 × las **diez** corridas × **tres** estados declarados × los **diez** puntos de la
+sonda de desaturación publicada —**2700** puntos—, la extremidad convectiva es positiva en **29**, **todos** en
+`gi_bleed_57m` y **sólo** bajo `EXHAUSTED_BELOW_LIMIT`, con la disponibilidad cerebral bajando hasta **0,545937**. En
+**28** de esos 29 la que manda en `WORST_OF_BOTH` sigue siendo la difusiva; en 1 empatan; `BOTH_REQUIRED` es positiva
+en los 29.
+
+**Qué significa.** La mudez que `TD-340` registró es de la **regla**, no del material: `EXHAUSTED_BELOW_LIMIT` es la
+única de las tres que el propio núcleo declara monótona en el paciente en shock, y bajo las otras dos desaturar
+**sube** la disponibilidad cerebral. Por tanto la regla de composición tiene una **dependencia** aguas arriba, y
+elegirla antes sería elegirla sobre una extremidad que la regla de reserva apaga.
+
+**Qué se hizo aquí.** Contestar la pregunta de `TD-340` —que queda **reemplazada** por ésta—, dejar
+`CHOSEN_COMPOSITION_RULE` y `CHOSEN_RESERVE_RULE` en `None`, y escribir el orden de la decisión docente: primero la
+reserva vasodilatadora, después la composición.
+
+### TD-384 · Las dos salidas de la reserva de extracción de GI son excluyentes, y la palanca está en otro sitio — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_gi_reserve_and_the_tone_gain`, `what_the_arrival_delivery_would_have_to_be`). Cuatro reservas ×
+dos ganancias de tono, sobre copias locales de prueba de las dos corridas: **ninguna celda deja vivos los dos canales**
+de compensación. Con la reserva neutra de 1,0 y la ganancia de las otras cinco familias, el tono sube la PAM al minuto
+60 de **53,91** a **57,55** y empeora el déficit de **0,178141** a **0,201929** y la deuda de **5,2787** a **6,0353**.
+Con cualquier reserva por encima de **1,216754** el déficit, la deuda y la señal aguda valen **0 en los 61 minutos** y
+el canal del tono queda muerto. Un déficit residual con reserva 2,5 exigiría una entrega por debajo de **0,40** y el
+curso no baja de **0,821859**.
+
+**Qué significa.** `F-2` no es «declarar la reserva o dejarla neutra»: es elegir **cuál de los dos canales** queda
+vivo, y ninguna de las dos opciones da el cuadro que las otras cinco familias sí tienen. La palanca que lo daría es la
+**entrega de llegada** —la severidad de llegada, `D0`—, no la reserva. Con el perfil publicado, dar a esta familia la
+reserva de las otras cinco dejaría a una persona con PAM 54, lactato 4,4 y relleno 5,7 s **sin un solo déficit de
+oxígeno** para el núcleo común.
+
+**Qué se hizo aquí.** Medir el par completo en vez de la reserva sola, dejar `CHOSEN_GI_RESERVE` y
+`CHOSEN_GI_TONE_GAIN` en `None`, y someter a decisión docente el **orden** (`D0` antes que la reserva) en vez de un
+valor. El intercambio presión-contra-déficit del canal del tono queda medido por primera vez en esta familia.
+
+### TD-385 · En la familia con autoridad viva el tono sólo sube porque un fármaco lo escribe — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_four_on_the_published_courses`, `the_four_stay_four`). El perfil con el que se corren los cursos
+publicados de `W4` lleva `deficit_to_tone_gain = 0.0`: sin tratar, el tono se queda en **1,000** durante los 120
+minutos de los tres llenados; con norepinefrina llega a **1,200**. En el material certificado el tono sólo pasa del de
+llegada en **2 de las 10 corridas** (118 minutos), la fracción nutritiva no baja de **0,979523** y el término regional
+**no añade un solo minuto de déficit** que la lectura global no tenga ya.
+
+**Qué significa.** Todo el costo de distribución que `W4` mide en esta familia es **costo de una intervención**, nunca
+de una compensación espontánea: un paciente con el mismo shock y sin vasopresor no paga ninguno. Y en las ocho
+corridas en que el tono no se mueve, la comprobación de que las cuatro cantidades siguen separadas **no tiene nada que
+leer**: se sostiene trivialmente porque la fracción vale 1.
+
+**Qué se hizo aquí.** Declararlo junto a los números de `W4` para que no se lea como más de lo que es, medir la
+separación sobre los cursos publicados —donde sí hay vasopresor y sí se ve— y comprobar que los cursos **sólo** se
+recalculan con la vista previa de certificación puesta, porque el soporte de tono exige un núcleo activo certificado y
+el activo de este árbol sigue `CANDIDATE`.
+
+### TD-386 · La separación de las cuatro cantidades de la distribución es condicional al movimiento del tono — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_separation_only_exists_while_the_tone_moves`). Aplicando al propio `W4` la prohibición del
+encargo —«no dupliques una misma carga o coordenada»— sobre los cursos publicados: en los **tres** cursos **sin
+tratar**, donde el tono no se mueve en ningún minuto, **3** de las 6 parejas tienen cociente **fijo** durante todo el
+curso (`presión/flujo = 65,333`, `presión/regional = 65,333`, `flujo/regional = 1,0`); en los **tres** cursos con
+vasopresor, **0** en el curso entero pero **3** en los **90** minutos en que el tono ya está asentado
+(`presión/flujo = 78,4`, `presión/regional = 83,888`, `flujo/regional = 1,07`).
+
+**Qué significa.** `presión = flujo × tono` y `perfusión regional = flujo × f(tono)`, así que con el tono **quieto**
+tres de las cuatro cantidades son el mismo número escalado por tres constantes y no llevan información independiente.
+La única que se mantiene independiente es la **entrega de oxígeno**, porque lleva hemoglobina y saturación, que no
+pasan por el tono. No invalida `W4` —el costo de distribución existe y se paga **mientras** el tono cambia—, pero sí
+significa que la comprobación de «las cuatro siguen siendo cuatro» sobre las diez corridas se sostiene **porque el
+tono se mueve en dos de ellas**, y que presentar la perfusión regional como una cantidad aparte en una pantalla o en
+una traza sería, en régimen estacionario, presentar el flujo sistémico por una constante.
+
+**Qué se hizo aquí.** Medirlo, reescribir `J7` para que diga lo que de verdad comprueba —«mientras el tono se
+mueva»—, añadir `J9` para la condicionalidad, y declararlo en el documento y en el paquete de revisión al lado de los
+números de `W4`, en vez de taparlo con un veredicto de las diez corridas.
+
+### TD-387 · Encender el canal del tono en la hemorragia digestiva BAJA la frecuencia cardíaca — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_tone_pairing_consequence`). Con la reserva de extracción donde está (1,0) y la ganancia de
+déficit a tono de las otras cinco familias (0,5), al minuto 60: la PAM sube **+3,64 mmHg** en el varón de 57 años y
+**+4,12** en la mujer de 72, el relleno capilar sube **+0,10 s**, el lactato **+0,007**, el déficit funcional efectivo
+**+0,023788**, la carga reversible **+0,756659** — y la frecuencia cardíaca **BAJA 1,22 lpm** en los dos casos. El
+nivel de consciencia no cambia y el agotamiento de la compensación sigue indefinido.
+
+**Qué significa.** Mejor presión es **menos empuje barorreflejo**, así que la única palanca disponible hoy para
+encender el canal del tono en esta familia mueve la frecuencia cardíaca en la dirección **contraria** a la que `C-D1`
+pide. La decisión clínica de GI sobre la frecuencia cardíaca y la de encender el canal del tono **no son
+independientes**: tomarlas por separado puede dejar un cuadro peor que el de hoy. Y la mejora de presión tiene su
+precio en la deuda, un **14 %** más al minuto 60, que es el costo declarado de la poscarga haciendo su trabajo.
+
+**Qué se hizo aquí.** Medir la consecuencia **entera** —presión, frecuencia, relleno, lactato, déficit, deuda y
+consciencia— en vez de informar sólo la presión, que habría sido pedir la magnitud aislada que el encargo prohíbe; y
+declarar el par como **selección provisional de desarrollo**, en copias locales de prueba, sin cambiar ningún perfil y
+sin que nada lo lea.
+
+### Numeración de este ciclo
+
+Estas ocho entradas tomaron `TD-380` a `TD-387`, dentro del rango `TD-380` a `TD-389` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
+`TD-199`. Las filas `FD-MECH3-01` a `FD-MECH3-15` quedan propuestas en el Decision File.
+### TD-390 · La resedación del opioide es representable y ninguna orden la alcanza — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.opioid_prolonged`). La resedación se compone con escritores
+**certificados** del núcleo y **sin una sola magnitud nueva**: es `OpioidCentralDepression` declarado dos veces con las
+ventanas que el propio núcleo ya declara (`RECURRENCE`) más el antagonista con su `stop`. Y ninguna orden la alcanza:
+el mapeo certificado construye **una** reversión con **una** tasa comprometida, **no lee** la dosis ni la vía
+(`OpioidAdapter.NOT_READ`), declara la segunda dosis y la infusión como huecos, y **no existe** una orden que detenga
+la reversión.
+
+**Por qué importa.** Lo que falta no es fisiología sino un mapeo, y la diferencia decide qué hay que resolver: mapear
+una suspensión o una duración de la naloxona exige decidir qué parte de su farmacología entra en el modelo —la dosis,
+la vía, la vida media—, que es una decisión docente, no una pieza que escribir.
+
+**Qué haría falta.** Esa decisión. Mientras tanto, la resedación se puede medir en el núcleo fuera de línea y **no** se
+puede provocar desde la pantalla.
+
+### TD-391 · El piso neurológico del arribo impide que una recuperación reversible se vea — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.hypoglycaemia.floor_blocks_recovery`). En los tres casos de la
+hipoglucemia, con la glucemia corregida y la carga del sustrato de vuelta en **cero**, la tabla aprobada de la sala lee
+«alerta» en **55** de los 61 minutos y el núcleo en **0**. La causa es el término estático del máximo con que el núcleo
+compone la consciencia: `primary_neurologic` incluye `ARRIVAL_FLOOR[nivel de consciencia del arribo]` —0,25 para los dos
+somnolientos y 0,50 para la obnubilada—, y ese piso no baja en el encuentro.
+
+**Lo que no es.** No es un defecto de la capa que lo midió, que no toca ningún corte, ni una afirmación de que el piso
+esté mal: para una **lesión neurológica primaria**, que es para lo que se escribió, es exactamente lo que debe hacer.
+
+**Lo que sí es.** Que el núcleo no distingue hoy un nivel de consciencia de arribo que es una **lesión** de uno que es
+un **síntoma reversible**, y que en la familia cuyo sentido educativo es la reversibilidad eso vuelve la recuperación
+inobservable en la lectura del núcleo, aunque el mecanismo se corrija del todo.
+
+**Y la sensibilidad lo confirma por el otro lado.** Entre la mitad y el doble de la magnitud reutilizada hay de **96** a
+**143** mg/dL de diferencia en la glucemia final, con **tres** lecturas distintas en la pantalla, y **una sola** lectura
+de consciencia: la misma categoría en los tres testigos y en los tres casos. Hoy, el nivel de consciencia que el núcleo
+lee en esta familia no depende de cómo se calibre.
+
+**Qué haría falta.** Una decisión docente sobre si el piso del arribo es un piso de toda causa o sólo de una causa
+primaria, y, si es lo segundo, de dónde sale la distinción. Ninguna se toma aquí.
+
+### TD-392 · La regla de carga reversible de la Enmienda 5 no tiene ningún paciente del banco que la discrimine — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.hypoglycaemia.rule_separation` y `rules_as_functions`). La Enmienda 5
+declara tres reglas para componer dos cargas sobre la **misma** coordenada reversible y dice que son medidamente
+distintas «en el mismo paciente». Sobre un par declarado **sintético** lo son: `MAXIMUM` 0,8, `BOUNDED_SUM` 1,0,
+`OXYGEN_PRIORITY` 0,4. Sobre los tres casos de la hipoglucemia dan **una** lectura, porque sólo pueden diferir donde
+**las dos** cargas son positivas y la de **entrega** vale **0 en los 61 minutos** de los tres.
+
+**Por qué importa.** La familia que aporta la carga del sustrato deja la de entrega en cero, y las familias con déficit
+de entrega dejan el sustrato en cero: ningún caso del banco produce las dos a la vez. La decisión que la enmienda
+reserva a docencia no tiene hoy material que la discrimine.
+
+**Qué haría falta.** O un caso que produzca las dos cargas —que es contenido clínico nuevo— o una decisión tomada sobre
+el fundamento fisiológico de cada regla sin un paciente que las separe. Ninguna se toma aquí.
+
+### TD-393 · La frecuencia respiratoria del núcleo en el edema no es la autorizada del caso — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.edema_support.the_respiratory_rate`). `pulmonary_edema_58m` declara
+**38** respiraciones por minuto y el impulso respiratorio común expresa **18,29** en el arribo: una diferencia de
+**19,71** por minuto.
+
+**Por qué importa.** **Diez** de las veinticuatro expectativas comprobables del ciclo de `R1-04` nombran la frecuencia
+respiratoria, y la lectura que el núcleo les daría no empieza donde la sala empieza. Cualquier comparación de esa
+variable entre los dos motores parte de casi veinte respiraciones de diferencia.
+
+**Lo que no es.** No lo abre la capa que lo midió, que no toca el impulso respiratorio, y no es una limitación de la
+VNI: es una propiedad del impulso común sobre este arribo, visible en cuanto una lectura del edema se publica en
+respiratorio.
+
+**Qué haría falta.** Decidir si el arribo respiratorio de esta familia entra en el núcleo como el resto de su arribo
+autorizado, y con qué mecanismo. No se propone ninguno.
+
+### TD-394 · El trabajo respiratorio sigue sin canal, y la eficiencia mecánica no es su sinónimo — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.edema_support`). `FD-FAM2-04` midió que 4 de las 24 expectativas del
+ciclo nombran el trabajo respiratorio y que el núcleo no lo lee en ningún canal. Sigue sin leerlo. Lo que hay ahora es
+una **eficiencia de la mecánica** que la orden de VNI mueve —la primera coordenada común de esta familia que una orden
+escribe— y que **no es** lo mismo.
+
+**Por qué importa.** Es tentador leer la una como la otra, porque las dos suben cuando la ventilación mejora. Si el
+trabajo respiratorio que la sala muestra es una **observación** de la eficiencia mecánica del núcleo es una decisión
+docente, y afirmarlo sin tomarla convertiría una conveniencia en una equivalencia clínica.
+
+**Qué haría falta.** Esa decisión. La capa que midió esto la **declara** y no la toma
+(`edema_support.NOT_READ_BY_THE_CORE["work_of_breathing"]`).
+
+### TD-395 · La guarda del tono del núcleo acota la región distributiva, y el testigo alto no es ejecutable — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.distributive.guard_feasibility`). De los **6** cruces de testigo y vía
+del fármaco, el núcleo ejecuta **3**. Los otros tres los **refusa antes de ejecutar** su propia guarda del canal T
+(`integration._vascular_tone`, P2X-1, «strict and unconditional»): el objetivo de tono alcanzable llega a **4,08**,
+**4,5** y **7,2** contra la guarda de **3,0**. En particular el testigo **alto** de la región declarada **no es
+ejecutable** con ninguna de las dos vías.
+
+**Lo que no es.** No es un fallo de la región ni una elección de esta capa: las cotas de la región son las **dos sondas
+que el propio núcleo declara** (0,4 y 1,0) y la identidad, y lo que las acota es el núcleo.
+
+**Lo que sí es.** Que la región declarada y la región **ejecutable** no son la misma, y que un punto de esta familia no
+se puede proponer sin la segunda. La parte ejecutable se publica al lado de las cotas y ningún punto se elige.
+
+**Qué haría falta.** Si la región se estrecha a lo ejecutable, o si la guarda del canal T se revisa, es una decisión
+docente y del núcleo. Ninguna se toma aquí.
+
+### TD-396 · El caso beta-bloqueado de la anafilaxia no se puede anclar — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.distributive` y `phase5_families.arrival`). De los dos casos
+autorizados de la familia distributiva, **uno** se ancla. El otro, `anaphylaxis_63m_betablocked`, lo refusa la regla
+certificada del anclaje por nombre: «only a sinus arrival is anchored: the case declares rhythm 'AF'». Su **mecanismo**
+sí está mapeado —la respuesta del receptor es la aprobada de la sala, 0,35— y lo que falta es el arribo.
+
+**Por qué importa.** Es precisamente el caso cuyo sentido docente es la **respuesta embotada**: shock con periferias
+calientes y sin taquicardia compensadora, con el bloqueo beta en la lista de medicación. La familia entra con un caso
+de dos y pierde su contraste.
+
+**Qué haría falta.** Anclar un arribo no sinusal, que es una decisión de arquitectura del anclaje del núcleo —afecta a
+toda familia, no sólo a ésta— y no se toma aquí.
+
+### TD-397 · Las dos vías del fármaco distributivo sólo son comparables en un rincón de la región — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.distributive.drug_path_comparison`). La adrenalina intramuscular se
+implementó por las **dos** vías que el núcleo admite —aliviar la carga vasodilatadora, que es lo que hace el modelo
+aprobado de la sala, y añadir soporte vasoconstrictor, que es la vía de la Enmienda 3— y la comparación sólo es posible
+en el testigo **bajo**: en el central y en el alto la guarda del tono refusa la segunda. Donde se puede comparar, las
+dos difieren materialmente: el soporte llega antes y más alto (mejor PAM **66,08** en el minuto **11**) y luego cae
+**por debajo** del arribo (**50,58** contra **58,67**); el alivio llega más tarde y más bajo (**61,19** en el minuto
+**33**) y no cae por debajo.
+
+**Por qué importa.** No es una preferencia de implementación: es una diferencia clínica que una persona docente
+reconocería, y la revisión que la decida sólo dispone hoy de un rincón de la región para verla.
+
+**Qué haría falta.** Decidir la vía, o decidir que el fármaco escribe las **dos** coordenadas —que es lo que no se
+implementó, porque la regla vigente dice que son una coordenada con dos consecuencias y **nunca se suman**—. Ninguna
+se toma aquí.
+
+### TD-398 · Las cuatro familias de esta etapa corren fuera de línea y su cableado es una decisión pendiente — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** `phase5_families` abre la hipoglucemia y la anafilaxia **para investigación y desarrollo**, y extiende el
+edema y el opioide, sin registrar nada: `runtime_shadow_families.ADAPTERS` sigue con sus seis adaptadores y
+`runtime_shadow.LIVE_FAMILIES` sigue siendo `("gi_bleed", "opioid")`. Ninguna trayectoria de esta etapa está cableada a
+ninguna pantalla y ninguna retención del lanzador cambió.
+
+**Por qué está así.** El encargo distingue expresamente abrir una familia «para investigación o desarrollo» de
+integrar su autoridad fisiológica, y registrar un adaptador o abrir una familia viva es una decisión docente y de
+arquitectura. El coste de cablear un paquete ya está medido en `docs/PHASE4_OPIOID_CONSOLIDATION.md` §5 y no se vuelve
+a medir.
+
+**Qué haría falta.** Esa decisión, familia por familia. Mientras tanto, lo que esta etapa produce es medible y no
+visible.
+
+### TD-399 · La hipoglucemia tampoco pasa la compuerta de la secuencia única — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_next_family_analysis.arrivals_of`). Los tres arribos de la hipoglucemia ofrecen
+**1** curso que la sala distingue de esperar sin intervenir —la dextrosa—, contra el mínimo de **2**. En el caso de la
+tiamina, la segunda orden **no** se distingue de esperar. La familia que mejor ejercita el mecanismo que la Enmienda 5
+existe para leer es, a la vez, una de las que la compuerta rechaza.
+
+**Por qué importa.** Es `TD-353` con una familia más, y desde el otro lado: no es que las familias con muchas vías
+comunes no ofrezcan cursos distinguibles, es que tampoco lo hace la que mejor ejercita una coordenada nueva. La
+anafilaxia, en cambio, pasa las dos medidas, y eso es lo que `TD-353` decía que ninguna candidata hacía.
+
+**Qué haría falta.** Las mismas dos decisiones que `TD-353` ya nombraba —`FD-CASES-05` y `FD-CASES-06`—, que siguen sin
+tomarse.
+
+### Numeración de este ciclo
+
+Estas diez entradas tomaron `TD-390` a `TD-399`, dentro del rango `TD-390` a `TD-399` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
+`TD-199`. Las filas `FD-FAM3-01` a `FD-FAM3-20` quedan propuestas en el Decision File.
+## Cierre progresivo de la hemorragia digestiva (2026-12-22) — `phase-5-gi`
+
+### TD-370 · El contenido arterial de oxígeno es un canal distinto y casi inerte — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** En el varón de 57 años sin tratar, a los 120 minutos de hemorragia no controlada, el contenido
+arterial relativo cae **1,42 %** mientras la entrega cae **33,93 %**: el **95,9 %** de la caída de la entrega es
+flujo y el **4,1 %** contenido. La separación de C-D3 funciona —las tres cantidades dicen cosas distintas— pero el
+canal del contenido casi no se ejercita, porque la pérdida de sangre apenas mueve la hemoglobina.
+
+**Por qué es deuda y no un defecto.** Es la consecuencia aguas abajo de `C-D7` / `TD-148`: a la tasa de sangrado
+actual la hemoglobina cae 0,1 g/dL en dos horas. Mientras la escala absoluta de la tasa no se identifique, el
+contenido seguirá siendo un canal correcto y poco informativo.
+
+**Qué la cierra.** `C-D7` con la escala de tasa, que sólo se identifica junto con la de presión. Nada de este ciclo
+la desbloquea.
+
+### TD-371 · Un invariante heredado compara la entrega relativa con el índice de demanda — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `development_trajectory.check_debt_follows_delivery` compara `delivery_rel` —entrega **respecto de
+la de llegada**— con `oxygen_demand`, que está **respecto de la normal en reposo**. Son dos unidades y coinciden
+numéricamente sólo mientras el caso declare la razón de entrega de llegada neutra (1,0). Con la llegada declarada de
+C-D0 (0,85) reporta **10 violaciones en 10 de las 16 trayectorias**, todas en el minuto 2 de los cursos que
+reaniman, que la física no cometió: `delivery_rel` 1,005 es un índice de entrega de **0,854**, por debajo de la
+demanda 1,000.
+
+**Por qué no se corrigió aquí.** El digesto de `development_trajectory.py` está **fijado** por el conjunto de
+revisión de la etapa 3B (`test_phase3_gi_stage3b.GENERATING_CODE_AT_GENERATION`). Editarlo invalidaría la
+procedencia de un registro sellado, y rehacer esa procedencia exige una **sucesión declarada** y una decisión
+docente. Una prueba de este ciclo comprueba que el digesto sigue siendo el fijado.
+
+**Lo que se hizo en su lugar.** El defecto se clasifica hallazgo por hallazgo, con la cuenta rehecha en el minuto
+exacto (los 10 explicados, **ninguno** sin explicar), y se añade un invariante propio que protege la misma relación
+causal en la misma unidad: `test_gi_full_regeneration.check_debt_follows_the_delivery_index`, **0 violaciones en
+las dieciséis**.
+
+**Qué la cierra.** Una sucesión declarada del conjunto de la etapa 3B que permita corregir el lector en su sitio, o
+una decisión docente de dejar el heredado como está con el corregido al lado.
+
+### TD-372 · El lactato se produce desde la deuda acumulada y la carga ácida desde el déficit del minuto — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** En el curso reanimado del varón, a las dos horas, la carga ácida metabólica cae **−62,0 %** y el
+lactato sube **+69,6 %**: dos lecturas del mismo agotamiento en direcciones opuestas. La causa es estructural —una
+lee un flujo (`deficit_to_acid_gain × déficit del minuto`) y la otra un stock (`debt_to_lactate_gain × D`)—, no una
+constante mal puesta: **ninguna** de las tres posiciones declaradas de `lactate_clearance_tau_min` (45 / 120 / 240)
+cumple a la vez el descenso publicado del tratado y el ascenso publicado del no tratado.
+
+**La alternativa, medida y no adoptada.** Produciendo el lactato desde el déficit del minuto, con la misma forma de
+recurrencia del núcleo y la ganancia que deja el minuto 0 intacto: **−14,6 %** el tratado y **+9,0 %** el no tratado
+a los 60 minutos, los dos anclajes cumplidos.
+
+**Qué la cierra.** Una enmienda del núcleo que cambie de qué se produce el lactato, con su certificación integral.
+No se puede cerrar desde la capa de la Fase 3: `lactate_after_minute` vive en `clinical_core/derived.py`.
+
+### TD-373 · La reserva de extracción de la familia de GI es el neutro, y el estado compensado no existe — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `oxygen_extraction_reserve` vale **1,0** en el perfil comprometido, de modo que la entrega crítica
+iguala a la demanda, el estado `COMPENSATED` **no es alcanzable en ningún minuto de ningún curso** y el paciente
+entra `CRITICAL` en el minuto 0 con una razón de suministro de 0,85.
+
+**Por qué no se resolvió aquí.** Es `F-2` del registro único de decisiones pendientes, que la decisión docente
+manda resolver **junto con** `F-1` y en otra línea de trabajo. Duplicarla habría sido declarar dos veces la misma
+coordenada fisiológica.
+
+**Qué la cierra.** `F-1` y `F-2` resueltas como un problema conjunto.
+
+### TD-374 · El intervalo hasta la repetición endoscópica es una decisión de modelado sin dato — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** El quinto desenlace necesita dos números: cuándo resangra (publicado: la tasa) y **cuánto tarda la
+repetición**. La literatura describe la conducta —repetir la endoscopia ante un resangrado— y no un intervalo, así
+que los 20 minutos del calendario son una decisión de modelado declarada como tal en `EVIDENCE`, con su clase
+`MODELLING_DECISION`.
+
+**Qué la cierra.** Un ancla clínica del intervalo, o la decisión docente de aceptarlo como modelado declarado.
+
+### TD-375 · El acoplamiento fracción residual → pérdida por minuto no está publicado — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Los cinco desenlaces se expresan como fracciones de la tasa no tratada (1,00 / 0,40 / 0,10), que
+es el acoplamiento que el propio contribuidor del núcleo ya usa, aplicado ahora por minuto. **Cómo una hemostasia
+parcial real se traduce a una pérdida por minuto no está publicado.**
+
+**Qué la cierra.** Una decisión de modelado explícita, o un dato. Depende además de `TD-148`, porque la fracción
+multiplica una tasa cuya escala absoluta no está identificada.
+
+### TD-376 · El rediseño de la logística no está cableado, y la autoridad viva sigue con la regla que se traba — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La regla heredada no realiza nunca la endoscopia en `gi_bleed_72f` (margen **−0,04 g/dL** en el
+primer control, y el sangrado la empeora en cada reintento de 15 minutos) y la vía de seis etapas la realiza en los
+**dos** pacientes al minuto 35, sin tocar ningún umbral.
+
+**Por qué sigue abierta.** `family_engine.py` es la autoridad viva y sus umbrales son parámetros clínicos que el
+mandato no autoriza a cambiar. Cablear el rediseño cambia qué ocurre en un encuentro real y exige, antes, la
+revisión de la puerta de gastroenterología (`TD-377`).
+
+**Consecuencia medida en el conjunto regenerado.** En `gi_bleed_72f` la clase `source_controlled` —la que lleva el
+nombre de la recuperación **tras** el control de la fuente— produce **exactamente el mismo curso** que
+`resuscitated_only`, porque la endoscopia no ocurre nunca: `controlled_at` es nulo en los 121 minutos. Es el mismo
+defecto de integridad que la revisión preliminar de E4 halló en el conjunto de la etapa 3B (cuatro trayectorias
+prometían un vasopresor que nunca se dio). Aquí se **declara** —`test_gi_full_regeneration.DECLARED_DUPLICATES`, con
+su motivo, y una prueba exige que toda duplicación esté declarada— en vez de arreglarlo, porque arreglarlo sería
+tocar la regla heredada o inventar una hemostasia.
+
+**Qué la cierra.** Una decisión docente sobre cuál de las dos reglas corre en la autoridad viva.
+
+### TD-377 · La puerta de gastroenterología de la página viva sigue sin revisar — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La solicitud de control definitivo **es alcanzable hoy en la página viva** y nunca fue revisada; el
+piloto lo acota terminando el encuentro en la frontera de desarrollo. Con los cinco desenlaces implementados, esa
+puerta dejaría de ser una frontera y pasaría a ser el primer paso de un mecanismo sin revisar.
+
+**Lo que la protege hoy.** Compuerta propia apagada por omisión (`MRS_PHASE5_GI_SOURCE_CONTROL`, sólo `on`
+enciende, falla cerrado), ningún adaptador registrado la lee, ninguna pantalla la importa —comprobado recorriendo
+los módulos raíz que no son de prueba— y la salida del piloto por la frontera comprobada intacta en cada corrida.
+
+**Qué la cierra.** La revisión docente de esa puerta, **previa** a cablear cualquier parte del control de la fuente.
+
+### TD-378 · La banda de deuda de llegada de la familia se derivó con una constante de repago que el perfil ya no usa — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La banda declarada de `arrival_oxygen_debt` de la familia llega hasta **60**, derivada con una
+constante de repago de 60 minutos; el perfil comprometido repaga con **120** a una ganancia de déficit de 2, cuyo
+techo alcanzable es **240**. Dentro de esa cinética la llegada escrita de los dos casos se reproduce con **−0,23** y
+**+0,22 /min** (deudas 120 y 60), **sin tocar ninguna ganancia certificada**.
+
+**Por qué importa.** Es lo único que separa a C-D1 de quedar cerrada, y el propio texto de la banda dice que añadir
+un límite de alcanzabilidad es decisión docente. No es una enmienda de la ganancia cronotrópica, como se había
+supuesto: es una **declaración contra la cinética comprometida**.
+
+**Qué la cierra.** La decisión docente sobre la banda, o una banda sucesora derivada de la cinética vigente.
+
+### TD-379 · La prueba del registro del cierre reconstruye el cuerpo entero dos veces — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `test_phase5_gi_closure_record.py` tarda **~72 s** porque la comprobación de reproducibilidad
+construye el cuerpo del registro —los cuatro estudios completos— además de leerlo.
+
+**Por qué se dejó así.** La comprobación de que el registro almacenado es exactamente lo que el código produce es la
+garantía entera del registro; cachearla entre pruebas la debilitaría. El costo es de un solo archivo.
+
+**Qué la cierra.** Una caché de alcance de módulo que no comprometa la garantía, o aceptar el costo.
+
+### Numeración de este ciclo
+
+Estas diez entradas tomaron `TD-370` a `TD-379`, que es el rango que el encargo reservó. Si el merge encuentra otro
+uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
+`FD-GI5-01` a `FD-GI5-20` quedan propuestas en el Decision File.
+---
+
+## Deuda del ciclo curricular 5 (2026-12-22) — `phase-5-curriculum`
+
+Origen: `docs/PHASE5_CURRICULAR_CHAIN.md`, paquete `curricular_chain/`, arnés
+`test_curricular_chain_analysis.py`, pruebas `test_curricular_chain.py` (**40**). Filas propuestas en el Decision
+File: `FD-CURR5-01` a `FD-CURR5-20`.
+
+### TD-420 · El sexto eslabón existe y no se lo puede mostrar a nadie — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La retroalimentación formativa se compone entera y pasa su guarda de afirmaciones prohibidas (31
+términos, 0 encontrados), y `may_be_shown` es `False` para los **tres** programas declarados, porque ninguno tiene
+la aprobación de marco de lectura formativa. La cadena sale completa y su último eslabón no llega a ninguna
+pantalla.
+
+**Lo que esto no es.** No es un defecto de la cadena ni una compuerta que se pueda abrir desde aquí: es exactamente
+la decisión `E-C1` del registro único de pendientes, y el estado correcto mientras no se tome.
+
+**Lo que sí es.** Que esta línea produjo una capacidad cuyo valor sólo se ve cuando alguien decide **a quién** y **en
+qué momento** se muestra, y que mientras tanto sólo se puede inspeccionar — igual que pasó con la lectura curricular
+del ciclo de infraestructura.
+
+**Qué haría falta.** `E-C1`, y con ella la decisión separada de audiencia y momento. No hace falta dato nuevo.
+
+### TD-421 · La compuerta de antecedentes rechaza la lista del propio caso del que se copia — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La compuerta de coherencia acepta un antecedente declarado sólo cuando alguna frase reusada lo
+nombra **literalmente**. Los dos casos de la hemorragia digestiva declaran «previous peptic ulcer» y
+«osteoarthritis», y sus historias dicen «I had a stomach ulcer years ago and have arthritis»: las palabras del
+paciente, no la etiqueta codificada. Con la lista del caso del que la variante copia **todo**, la composición se
+rechaza; con la lista vacía, la misma composición pasa. Las dos direcciones medidas.
+
+**Lo que esto no es.** No es un fallo de la compuerta en su propósito: impedir que la narrativa nombre una
+enfermedad que el paciente no declara sigue funcionando, y en la familia de neumonía la compuerta acierta porque
+allí el antecedente sí aparece literal.
+
+**Lo que sí es.** Que en una familia cuyas historias están escritas en primera persona ningún candidato puede
+declarar los antecedentes que sus propios casos declaran, de modo que los dos candidatos nuevos los declaran
+**vacíos** mientras su historia sigue hablando de una úlcera antigua y de antiinflamatorios. Eso está en lo que cada
+uno requiere revisión, no escondido.
+
+**Qué haría falta.** Una decisión sobre si la compuerta debe comparar el antecedente con un vocabulario de
+sinónimos declarado por la familia, o si un candidato debe poder heredar la lista del caso del que copia toda su
+narrativa. Esta línea **no tocó** el arnés del ciclo anterior ni sus conteos publicados.
+
+### TD-422 · El eje del nivel del documento sólo existe donde ningún residente llega — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** De las **11** competencias del marco de referencia, sólo **3** —`R1-03`, `R1-04` y `R2-01`—
+registran el nivel o la etapa que el documento oficial describe (`level_described`, `stage`), y son **exactamente**
+las tres que `curriculum.assignable_challenges` retira de la asignación automática por correr en el motor heredado.
+Las otras **8** no registran ninguno.
+
+**Lo que esto no es.** No es que falte información en el documento oficial: es que el mapeo de las ocho restantes
+cita el elemento sin decir qué nivel del hito lo describe, que es una decisión de alcance del propio mapeo.
+
+**Lo que sí es.** Que la «vinculación por nivel de formación» que el encargo pide tiene dos ejes, que el segundo
+está poblado sólo en la parte del catálogo que no se usa, y que por eso una lectura por nivel del documento hoy no
+se podría construir para ninguna competencia alcanzable.
+
+**Qué haría falta.** Decidir si el nivel descrito se registra también para las ocho, lo que es trabajo de mapeo con
+el PDF delante y no una inferencia; y, antes, si ese eje sirve para algo que el año de formación no sirva ya.
+
+### TD-423 · El candidato sintético no pasa su propia fuente de historia al constructor — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La configuración de un candidato declara `history_source`, y la compuerta de la voz lo usa para
+rechazar una mezcla de narradores; pero `build_case` **no** se lo pasa a `clinical_cases._case`, que lo deja en su
+valor por omisión `"Patient"`. Hoy no cambia nada, porque los tres candidatos y los casos de los que copian narran
+en la voz del paciente.
+
+**Lo que esto no es.** No es un defecto activo ni un caso incoherente: es una coincidencia que lo tapa.
+
+**Lo que sí es.** Que el primer candidato que se componga de un caso cuya historia cuente un tercero —`pneumonia_83m`
+la cuenta su hija— quedaría construido como si la contara el paciente, con la compuerta de la voz conforme porque
+mira la configuración y no el caso construido.
+
+**Qué haría falta.** Pasarlo, que es una línea en el arnés del ciclo anterior. No se hizo aquí para no mover sus
+conteos publicados sin decisión.
+
+### TD-424 · Una necesidad curricular medida que un caso no cierra — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Tres de las once competencias no declaran contexto clínico y ninguna asignación automática las
+entrega; **0** casos del banco declaran una oportunidad de observación para ninguna de las once, sobre **31** casos.
+La propuesta original de esta línea escribe un candidato para `R2-01` en la hemorragia digestiva.
+
+**Lo que esto no es.** No es el cierre de la necesidad, y la propuesta lo dice de sí misma.
+
+**Lo que sí es.** Que hacer alcanzable esa competencia exige además dos decisiones docentes que un caso no toma:
+declarar esa familia contexto clínico de la competencia y decidir qué pasa con el motor heredado que
+`curriculum.py` conserva «para la migración».
+
+**Qué haría falta.** Esas dos decisiones. El candidato queda construido y a la espera.
+
+### TD-425 · La página docente no guarda nada, y por eso una revisión no deja rastro — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La página mantiene las notas de quien revisa en la sesión del navegador y compone un acta que se
+copia; no escribe en ningún almacén, no crea ningún intento y ninguno de los módulos del paquete importa un
+`*_store`.
+
+**Lo que esto no es.** No es un olvido: persistir y firmar las decisiones curriculares es la fila `U-2` del registro
+único, que va con la política de retención `R-1`, **pendiente por indicación expresa**.
+
+**Lo que sí es.** Que la primera revisión docente de un candidato existirá sólo en lo que esa persona copie, y que
+dos sesiones del mismo navegador no comparten nada.
+
+**Qué haría falta.** `R-1` y `U-2`. Mientras no se tomen, el acta copiada es la forma correcta: no inventa un
+almacén que luego habría que migrar.
+
+### TD-426 · La interfaz docente se midió dibujándola, no en un navegador — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Con la compuerta **apagada**, el texto visible de los 16 pasos del perfil del encuentro clínico es
+idéntico carácter por carácter al de `86ba95f`, con el mismo sha256, por la ruta de AppTest de la skill
+`ux-antes-despues`. Con la compuerta **encendida**, la página se midió dos veces: dibujándola entera sobre
+un Streamlit anotador —100 elementos, 18 129 caracteres, cada uno anotado— y **renderizándola en el Streamlit real**
+con `AppTest`, sin excepción. La segunda medición encontró un defecto que la primera no podía encontrar: pyarrow
+rechaza una columna de tabla que mezcle un número con una palabra o que lleve una lista.
+
+**Lo que esto no es.** No es una comparación visual que falte por un descuido: los servidores de esa skill arman su
+entorno desde una lista permitida y no admiten nombrar una variable nueva, así que no hay forma de levantar el lado
+«después» con la compuerta encendida sin tocar los scripts de la skill, que este encargo no autoriza.
+
+**Lo que sí es.** Que de la página encendida se sabe exactamente **qué dice**, **qué no dice** y que el Streamlit
+real la dibuja sin levantar, y no se sabe cómo se **ve**: recortes, superposiciones y scroll quedan sin comprobar.
+
+**Qué haría falta.** Un parámetro de entorno adicional en `entorno.py iniciar`, o una decisión de mantenimiento
+sobre cómo se capturan las pantallas que viven detrás de una compuerta del operador, que ya son varias
+(`MRS_FACULTY_DEVELOPMENT_REVIEW`, `MRS_PHASE3_GI_PILOT` y ésta, entre otras).
+
+### TD-427 · `TD-367` no mordió, y eso depende de dónde se ponga el código — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Los dos módulos raíz nuevos de esta línea llevan prefijo `test_`, que `application_modules`
+excluye, y el resto va en un paquete, que no se recorre: `docs/PHASE3_INTEGRATION_COST.md` **no** se invalidó y
+`test_integration_cost.py` pasa (**46**) sin regenerar nada.
+
+**Lo que esto no es.** No es que `TD-367` esté resuelta: sigue siendo cierto que cualquier módulo raíz **de
+aplicación** nuevo mueve ese documento.
+
+**Lo que sí es.** Que evitar el problema depende hoy de recordar dónde poner el código, y que la regla no está
+escrita en ninguna guarda: nada impide que el próximo ciclo añada un módulo raíz y mueva cifras publicadas sin que
+el coste de integración haya cambiado de verdad.
+
+**Qué haría falta.** La decisión que `TD-367` ya pide (`U-6`), o una guarda que diga por qué un módulo nuevo tiene
+que ser un paquete o una prueba.
+
+### Numeración de este ciclo
+
+Estas ocho entradas tomaron `TD-420` a `TD-427`, dentro del rango `TD-420` a `TD-429` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
+fijó `TD-199`. Las filas `FD-CURR5-01` a `FD-CURR5-20` quedan propuestas en el Decision File.
+---
+
+## Ciclo `phase-5-reasoning` · los ocho pasos y la captura de lo observado (2026-12-22)
+
+Las diez entradas de abajo salen de `docs/PHASE3_RETROSPECTIVE_CAPTURE.md` (`FD-REAS3-01` a `FD-REAS3-20`).
+`TD-410` se **cerró a medias** en este ciclo y se dice qué mitad sigue abierta; las demás quedan abiertas y ninguna
+se puede cerrar sin una decisión docente o sin encuentros reales. Este ciclo además deja nota fechada en `TD-280`,
+`TD-282`, `TD-330` y `TD-332`.
+
+### TD-410 · La regla del identificador de la revisión vive ahora en una hoja, y la aplicación sigue siendo un tercer sitio — **PARCIALMENTE CERRADA (2026-12-22)**
+
+**Lo que se hizo.** `retrospective_capture.decision_number` aloja la regla —enumerar desde 1 los eventos con
+`execution_status` en `{executed, terminal_locked}`— en un módulo hoja **sin dependencias**, que una lectura puede
+importar sin arrastrar Streamlit. Era exactamente el obstáculo que `TD-330` nombraba. La prueba confronta la regla
+con la línea literal de `app.py`, así que si la aplicación cambia el conjunto de estados, la prueba falla.
+
+**Por qué sigue siendo deuda.** La aplicación sigue escribiendo la regla en su propio código
+(`app._reflect_compare_items`) en vez de leerla de la hoja. Que la lea exige tocar el cuerpo de esa función, que es
+parte de la revisión posterior de un intento, y eso es una decisión de arquitectura. Continúa `TD-330`.
+
+### TD-411 · La pregunta de la captura evita un marcador del clasificador en vez de arreglarlo — **ABIERTA (2026-12-22)**
+
+**Lo medido.** `mra.PAST_MARKERS` / `FUTURE_MARKERS` clasifica «What did you observe after your last order, and how
+does it compare with what you **expected**?» como `ASKS_FOR_A_PAST_FINDING_AND_A_NEXT_STEP_IN_ONE_QUESTION`, porque
+el marcador `expect` es **ciego al tiempo verbal** y coincide igual con «expected». La redacción elegida apunta al
+registro («what you had said would happen») y el clasificador la lee como `ASKS_ABOUT_WHAT_ALREADY_HAPPENED`.
+
+**Por qué se declara y no se arregla.** Partir `expect` en `expect` y `expected` cambiaría la clasificación de
+`expected_response_reassessment`, que es una de las cuatro preguntas de la revisión ya medidas y reportadas en
+`FD-REAS2-xx`. Tocarlo reabre esa medición. Es la misma clase de problema que `TD-333`: un léxico se amplía
+midiendo, no añadiendo una línea.
+
+### TD-412 · La captura de la última decisión no tiene tramo donde vivir — **ABIERTA (2026-12-22)**
+
+**Lo medido.** La unidad de la secuencia es el **tramo**, y un tramo necesita una decisión POSTERIOR para su paso 8.
+La captura se ofrece tras la decisión más reciente cuya respuesta ya llegó, que en un encuentro típico es la
+**última**. En la sonda de página, la única captura del encuentro queda fuera de todos los tramos y la lectura la
+reporta aparte, con la razón `THE_ENCOUNTER_OFFERED_NO_LATER_DECISION_SO_NO_STRETCH_COVERS_THIS_CAPTURE`.
+
+**Lo que esto significa.** Los pasos 6 y 7 no necesitan un paso 8 para ser lo que son; lo que falta es el tramo, no
+la evidencia. Darles un sitio propio en la secuencia —un «tramo abierto» cuyo paso 8 es la celda
+`THE_ENCOUNTER_OFFERED_NO_LATER_DECISION` que `mra` ya declara— es una decisión docente sobre la forma de la
+lectura, no un defecto. Mientras tanto la captura se conserva entera y citada.
+
+### TD-413 · La casilla se ofrece una a la vez, y una decisión intermedia sin contestar queda sin ocasión — **ABIERTA (2026-12-22)**
+
+**Lo medido.** `pending_for` devuelve **la última** decisión ejecutada cuya respuesta llegó y que no lleva captura,
+y la pantalla dibuja **una** casilla. Si el residente deja pasar dos decisiones sin escribir nada, la primera ya no
+se le vuelve a ofrecer: la ocasión fue y no vuelve.
+
+**Por qué es así y qué decidiría otra cosa.** Ofrecer todas las pendientes a la vez convertiría el encuentro en un
+cuestionario, que es lo que el encargo prohíbe. La alternativa —volver a ofrecer la más antigua sin contestar—
+cambia el significado de lo que se registra: ya no sería «lo que vio justo después», sino «lo que recuerda haber
+visto». Cuál de las dos corresponde es docente. La lectura lo dice: la ausencia cae en la clase **mecanismo de
+captura** y nunca en un hallazgo sobre la persona.
+
+### TD-414 · Nadie ha usado esta casilla, y no hay una sola palabra real dentro de ella — **ABIERTA (2026-12-22)**
+
+**Lo medido.** El material real son **3** tramos con palabras de alguien y **1** escrito por una persona en la
+página; **ninguno** lleva una captura, porque la casilla se abre en este ciclo. Todo lo que se afirma del contenido
+de una captura descansa en **sondas declaradas**, nombradas como sondas, que miden la capa de lectura y nunca se
+presentan como evidencia de que alguien razonara. Continúa `TD-284`.
+
+**Qué la cerraría.** Encuentros reales con la compuerta abierta. El piloto está pospuesto.
+
+### TD-415 · Las capturas de navegador del estado con la compuerta abierta no se tomaron — **ABIERTA (2026-12-22)**
+
+**Los dos límites.** Primero, `playwright` **no está instalado** en este entorno, así que `capturas.py` no corre y
+no hay captura de navegador de **ningún** lado: los dos servidores sintéticos se levantaron y se detuvieron bien
+(autoprueba bloqueada, 0 intentos de red fuera de ella), y la corrida murió con
+`ModuleNotFoundError: No module named 'playwright'`. Segundo, el arnés de aislamiento de `ux-antes-despues`
+construye el entorno de los servidores desde una lista permitida (`aislamiento.PERMITIDAS`) y descarta
+`MRS_RETROSPECTIVE_COMPARISON`, así que un servidor de esa corrida no dibujaría la casilla aunque hubiera
+navegador. La evidencia del estado abierto es el inventario de elementos de `AppTest` y el texto
+visible comparado por sha256; el estado **cerrado**, que es el vigente, sí quedó cubierto por los 16 pasos
+idénticos.
+
+**Qué lo cerraría.** Instalar `playwright` en el entorno de desarrollo, y un paso de la skill que permita pasar al
+servidor una variable `MRS_*` declarada en el manifiesto de la corrida. Lo segundo es una decisión sobre la
+herramienta, no sobre la aplicación, y tocarla afecta a todas las líneas que la usan.
+
+### TD-416 · El léxico del movimiento es cerrado, corto y sólo lo ejercita el inglés — **ABIERTA (2026-12-22)**
+
+**Lo medido.** **42** frases declaradas en las dos tablas nuevas y **3** ejercitadas por el material real (`rose`,
+`fell`, `moved`), con **4** coincidencias. Las **16** entradas en español no las puede ejercitar ningún encuentro de
+hoy, porque los tres están en inglés. Un residente que escriba «la presión mejoró» no coincide con nada: `improved`
+y `empeoró` se dejaron **fuera** a propósito, porque son juicios de valor y no movimientos.
+
+**Por qué se declara y no se recorta ni se amplía.** Es la misma razón de `TD-333`: recortar el español dejaría la
+lectura sin cubrir el idioma del repositorio, y rellenarlo con sondas presentaría una frase construida como material
+real. Ampliarlo se decide midiendo frase por frase.
+
+### TD-417 · La captura no dice de qué variable habla, y a propósito — **ABIERTA (2026-12-22)**
+
+**Lo medido.** La lectura reporta, en dos listas separadas, las variables que la frase nombra y las palabras de
+movimiento que lleva, y **nunca** las empareja: decir cuál de las variables de una cláusula con varias subió es la
+heurística del número más cercano que `FD-ORDER-01` rechazó. Tampoco dice si lo que escribió coincide con lo que el
+registro muestra: eso sería un juicio.
+
+**Qué decidiría otra cosa.** Una lectura por variable exigiría o bien una casilla por variable —un cuestionario— o
+bien una atribución heurística dentro de la frase. Las dos son decisiones docentes, y la segunda está expresamente
+rechazada para las órdenes.
+
+### TD-418 · La aplicación no ofrece nada de esto a nadie, y la lectura formativa no está concedida — **ABIERTA (2026-12-22)**
+
+**El estado.** La captura se **escribe** en el encuentro y la lectura de los ocho pasos se **construye**, pero no
+llega a ninguna pantalla del residente ni de la persona docente: `formative_sequence(offer=True)` falla cerrado
+mientras el marco no tenga la decisión docente de lectura formativa, que no está concedida. La casilla sí está en
+la pantalla del encuentro, y sólo con la compuerta abierta.
+
+**Qué la cerraría.** La decisión docente sobre el marco (la misma que `TD-174` y la fila `FD-EM-0x` esperan) y una
+decisión de arquitectura sobre dónde se presenta.
+
+### TD-419 · La captura no se persiste como representación ligada a su evidencia — **ABIERTA (2026-12-22)**
+
+**Lo medido.** La captura viaja dentro del evento, así que la persiste el mismo almacén que guarda el intento, y el
+digesto de los eventos cambia cuando se escribe —lo cual es correcto: liga la lectura a su evidencia—. Lo que **no**
+existe es una representación almacenada de los ocho pasos: `clinical_trace_store` guarda la representación del
+registro determinista y la interpretación curricular, y esta lectura no entra en ninguna de las dos.
+
+**Por qué no se hizo.** Meterla exigiría decidir si es una tercera capa del almacén o una vista de la primera, y una
+versión nueva del lector produciría una **sucesora**, no una corrección (`FD-CT-17` a `FD-CT-20`). Es una decisión
+de arquitectura y de política de retención, y la retención sigue pendiente por indicación expresa.
+
+### Numeración de este ciclo
+
+Estas diez entradas tomaron `TD-410` a `TD-419`, el rango que el encargo reservó. Si el merge encuentra otro uso de
+esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
+`FD-REAS3-01` a `FD-REAS3-20` quedan propuestas en el Decision File.
