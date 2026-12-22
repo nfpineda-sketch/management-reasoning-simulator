@@ -744,3 +744,68 @@ def test_m3_el_directorio_y_el_puerto_se_derivan_de_la_salida_y_son_estables(tmp
     assert V.pg_home(a) == V.pg_home(a) and V.pg_port(a) == V.pg_port(a)
     assert len(str(V.pg_home(a) / "sock")) < 100, str(V.pg_home(a) / "sock")
     assert not str(V.pg_home(a)).startswith(str(a)), "el cluster no vive dentro de la salida, a propósito"
+
+
+# -- N. el fichero de dependencias fijadas, que la certificación de referencia instala ------------------------------
+#
+# `requirements-lock.txt` se congeló en el entorno de referencia para que dos corridas de la misma certificación
+# instalen lo mismo. Congelarlo no es gratis: el entorno tenía DOS directorios `dist-info` de pillow —12.3.0 y
+# 13.0.0, resto de una actualización— y el congelado listó los dos, así que pip se negó a resolver y la corrida
+# 51040053782 murió con «Cannot install pillow==12.3.0 and pillow==13.0.0». La compuerta de huella ya había dicho
+# `es_la_referencia: true`: el entorno estaba bien y el fichero no.
+RUTA_LOCK = Path(__file__).resolve().parent / "requirements-lock.txt"
+
+
+def _fijadas() -> dict:
+    """Nombre normalizado -> lista de versiones pedidas. La lista, no la versión, para poder ver un duplicado."""
+    pedidas: dict = {}
+    for linea in RUTA_LOCK.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "==" not in linea:
+            continue
+        nombre, version = linea.split("==", 1)
+        pedidas.setdefault(nombre.strip().lower().replace("_", "-"), []).append(version.strip())
+    return pedidas
+
+
+def test_n1_ningun_paquete_aparece_dos_veces():
+    """Lo que rompió la corrida: dos versiones del mismo paquete son irresolubles, y pip no elige."""
+    repetidos = {nombre: versiones for nombre, versiones in _fijadas().items() if len(versiones) > 1}
+    assert repetidos == {}, repetidos
+
+
+def test_n2_toda_linea_esta_fijada_con_una_version_exacta():
+    """Un rango en este fichero lo convertiría en `requirements-dev.txt` con otro nombre."""
+    sueltas = []
+    for linea in RUTA_LOCK.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#"):
+            continue
+        if "==" not in linea or any(op in linea for op in (">=", "<=", "~=", ">", "<", "!=", ",")):
+            sueltas.append(linea)
+    assert sueltas == [], sueltas
+
+
+def test_n3_el_fichero_no_esta_vacio_ni_es_un_resto():
+    """Control: `test_n1` y `test_n2` pasarían con un fichero vacío."""
+    fijadas = _fijadas()
+    assert len(fijadas) > 40, len(fijadas)
+    for imprescindible in ("streamlit", "pytest", "pillow", "pandas"):
+        assert imprescindible in fijadas, imprescindible
+
+
+@pytest.mark.skipif(os.environ.get("MRS_NUMERIC_REFERENCE_ENVIRONMENT") == "no",
+                    reason="sólo tiene sentido donde el fichero se congeló")
+def test_n4_cada_version_fijada_es_la_que_este_interprete_declara():
+    """Sólo donde el fichero se congeló: si una versión fijada no es la que el intérprete resuelve, el congelado
+    leyó un `dist-info` que no es el que se importa, que es exactamente el defecto de pillow."""
+    import importlib.metadata as md
+    desajustes = []
+    for nombre, versiones in sorted(_fijadas().items()):
+        try:
+            instalada = md.version(nombre)
+        except md.PackageNotFoundError:
+            continue   # en otra máquina puede no estar, y eso no es un desajuste del fichero
+        if instalada not in versiones:
+            desajustes.append({"paquete": nombre, "fijada": versiones, "declara": instalada})
+    assert desajustes == [], desajustes

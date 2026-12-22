@@ -40,7 +40,10 @@ numpy==2.4.6
 openai==2.54.0
 pandas==3.1.1
 pillow==12.3.0
-pillow==13.0.0
+# pillow quedó DOS veces al congelar este fichero: el entorno de referencia tiene dos
+# directorios `dist-info` de pillow (12.3.0 y 13.0.0), resto de una actualización, y el
+# congelado los listó los dos. El intérprete resuelve 12.3.0, que es la que queda. Lo detectó
+# la corrida 51040053782 con «Cannot install pillow==12.3.0 and pillow==13.0.0».
 pluggy==1.7.0
 protobuf==7.36.2
 psycopg-binary==3.3.9
