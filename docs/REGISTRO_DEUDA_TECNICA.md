@@ -2463,7 +2463,7 @@ Estas cinco entradas se propusieron con `TD-230` a `TD-234`, por indicación del
 `TD-201`–`TD-207`, `TD-210`–`TD-212`, `TD-215`–`TD-217`, `TD-220`–`TD-222` y `TD-225`–`TD-227` estaban ocupadas. Si
 el merge encuentra una colisión, **se renumera ésta**, según la regla que fijó `TD-199`. Las filas `FD-REASON-01` a
 `FD-REASON-11` quedan propuestas en el Decision File.
-### TD-250 · Un vínculo con varios campos lee la acción como si fuera el razonamiento del residente
+## TD-250 · Un vínculo con varios campos lee la acción como si fuera el razonamiento del residente
 
 **Abierta (2026-12-22).** Origen: `FD-CURR3-05`. Arnés: `test_curricular_strategy_space_analysis.py`
 (`disjunctive_attribution`, `strict_reading`); prueba: `test_curricular_strategy_space.py`.
@@ -2495,7 +2495,7 @@ documentos ya emitidos.
 campos exige evidencia en todos; si un comportamiento puede quedar vinculado **sólo** al libro de órdenes; y, si se
 cambia, cómo se emiten los conteos sucesores sin reescribir los publicados.
 
-### TD-251 · La escalera de etapas rechaza una declaración falsificada y el campo `approval` del registro no
+## TD-251 · La escalera de etapas rechaza una declaración falsificada y el campo `approval` del registro no
 
 **Abierta (2026-12-22).** Origen: `FD-CURR3-09`. Arnés: `test_curriculum_stage_ladder_analysis.py`
 (`a_declaration_cannot_buy_a_stage`); prueba: `test_curriculum_stage_ladder.py`.
@@ -2516,7 +2516,7 @@ ese campo. Un módulo que pregunte por el campo obtiene una respuesta que nadie 
 **Qué haría falta.** Una decisión docente sobre si `approval_of` debe exigir la decisión en vez del campo, y, en tal
 caso, qué pasa con los llamadores que hoy sólo pasan un diccionario. Esta línea no cambia `curricular_registry`.
 
-### TD-252 · Medicina Interna y Hospital Medicine comparten una declaración, y sus documentos no
+## TD-252 · Medicina Interna y Hospital Medicine comparten una declaración, y sus documentos no
 
 **Abierta (2026-12-22).** Origen: `FD-CURR3-17`. Arnés: `test_curriculum_specialty_scaling_analysis.py`
 (`document_partition`); prueba: `test_curriculum_specialty_scaling.py`.
@@ -2538,7 +2538,7 @@ aplicaría a las dos especialidades a la vez.
 programa, y escribirla es escribir currículo— o declarar expresamente que la verificación de uno de los cinco vale
 sólo para su especialidad y que el programa compartido se divide en ese momento. Esta línea no separa nada.
 
-### TD-253 · La pluralidad de manejos sólo está demostrada en una de las doce familias
+## TD-253 · La pluralidad de manejos sólo está demostrada en una de las doce familias
 
 **Abierta (2026-12-22).** Origen: `FD-CURR3-15`. Arnés: `test_case_opportunity_blueprint_analysis.py`
 (`coverage`, `alternative_trajectories`); prueba: `test_case_opportunity_blueprint.py`.
