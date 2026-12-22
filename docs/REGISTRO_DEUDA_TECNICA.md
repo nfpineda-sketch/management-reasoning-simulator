@@ -5509,7 +5509,7 @@ de CI por ronda, y la reparación de cada uno cuesta minutos.
 
 **Qué se añadió.** Un nivel `censos` del ejecutor escalonado que corre exactamente esos archivos. La lista **no se
 escribe a mano**: se deriva del texto de las propias pruebas —las que recorren el árbol con `rglob("*.py")` o
-`glob("**/*.py")`—, de modo que un censo nuevo entra solo y uno retirado sale solo. Hoy son **36** archivos de 215.
+`glob("**/*.py")`—, de modo que un censo nuevo entra solo y uno retirado sale solo. Hoy son **36** archivos de los **779** de prueba del repositorio.
 El nivel elige **qué** correr, no cómo: por dentro es un nivel 1, con el mismo manifiesto, la misma huella del
 candidato y la misma conciliación.
 
