@@ -544,7 +544,9 @@ def render_pins(found) -> str:
             for literal in row["literales_fijados"]["comparte_linea_con_una_lectura"]:
                 lines.append(f"| `{row['site']}` | `{literal}` |")
         lines.append("")
-    lines += [f"**{pinned[0]['literales_fijados']['por_que'] if pinned else ''}**", ""]
+    if pinned:
+        why = pinned[0]["literales_fijados"]["por_que"]
+        lines += [f"**{why[:1].upper()}{why[1:]}**", ""]
     return "\n".join(lines) + "\n"
 
 
@@ -596,3 +598,34 @@ class PriorityShape(unittest.TestCase):
 
 if __name__ == "__main__":
     print(write_document())
+
+
+# == 7 · los dos registros de medición, sellados y bajo el contrato de versionado ================================
+#: FD-ROUTE2-15. Los dos JSON que este ciclo publica viven bajo `docs/revision/`, así que los gobierna el contrato
+#: de versionado de registros históricos (`historical_records`): todo `*.json` de esa carpeta está **indexado,
+#: sellado y con su procedencia**, y una representación nueva es un registro **sucesor**, nunca una regeneración en
+#: el sitio. Son registros del contrato y no artefactos sueltos porque uno de los dos lo **lee código ejecutable**
+#: —`execution_record()`, que es de donde sale la columna de frecuencia del criterio— y el otro es la evidencia que
+#: el expediente cita; dejarlos fuera del índice sería dejar sin sellar la medición de la que cuelga el lote.
+EXECUTION_RECORD_ID = "PHASE5_ROUTING_EXECUTION_FREQUENCY_V1"
+REACH_RECORD_ID = "PHASE5_ROUTED_READER_REACH_V1"
+REACH = "docs/revision/PHASE5_ROUTED_READER_REACH.json"
+GENERATED_ON = "2026-12-22"
+
+
+def reach_record(root: pathlib.Path | None = None) -> dict:
+    """El registro de alcance: cuántas veces cada lector enrutado llega de verdad a la vista en un encuentro."""
+    return json.loads((pathlib.Path(root or ROOT) / REACH).read_text(encoding="utf-8"))
+
+
+def generating_code(root: pathlib.Path | None = None) -> dict:
+    """Las partes que nombran al código que generó estos dos registros, para que su huella se pueda recomputar.
+
+    No es la versión del commit: son los archivos que miden y los que enrutan. Si cambia uno, la huella cambia y
+    `historical_records.same_generating_code()` deja de aceptar una comparación con el registro almacenado.
+    """
+    import historical_records as hr
+
+    base = pathlib.Path(root or ROOT)
+    return {name: hr.file_sha256(base / name) for name in
+            ("test_routing_priority.py", "test_integration_cost_analysis.py", "physiology_view/__init__.py")}

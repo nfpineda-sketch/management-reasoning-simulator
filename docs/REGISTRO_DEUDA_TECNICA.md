@@ -4163,8 +4163,30 @@ verificable sin ejecutar nada como el literal en la llamada, y reconoce la entra
 ayudante anidado se deshizo: las tres lecturas son locales de `_vitals_cells`, de modo que el nombre del sitio sigue
 coincidiendo con el del censo.
 
+### TD-406 · Un JSON nuevo bajo `docs/revision/` entra en el contrato de versionado, se quiera o no — **CERRADA (2026-12-22)**
+
+**Qué pasó.** Este ciclo publicó sus dos mediciones como JSON sueltos bajo `docs/revision/`, y
+`historical_records.index_problems()` las nombró por su nombre: `RECORD_IS_NOT_IN_THE_INDEX`. El invariante exige
+que **todo** `*.json` de esa carpeta esté indexado, sellado y con su bloque de procedencia; una medición que se
+publica ahí no es «un archivo al lado del expediente», es un registro histórico. Es el mismo defecto que el ciclo de
+GI tuvo por el mismo nombre (`docs/PHASE5_GI_CLOSURE.md` §7b).
+
+**Qué se hizo.** Se trataron como lo que son: registros del contrato. Uno de los dos lo **lee código ejecutable**
+—`test_routing_priority.execution_record()`, de donde sale la cuarta columna del criterio—, así que dejarlo fuera
+del índice sería dejar sin sellar la medición de la que cuelga el lote. Los dos se sellaron con su procedencia
+(`historical_records.provenance` + `seal`), se escribieron con `historical_records.write` y se añadieron al índice
+como `VERSIONED`. Se **reemplazaron**, no se corrigieron en el sitio, porque todavía no habían entrado a ningún
+índice ni los había leído nada: ése es el único momento en que reemplazar una representación es correcto, y a partir
+de ahora una representación nueva es un registro **sucesor**. El digesto fijado de las entradas del índice se movió
+de 142 a 144 con su motivo escrito al lado, en `test_phase3_historical_record_versioning.py`; el digesto de las
+entradas **legacy** no se tocó y ningún pin anterior se editó.
+
+**Lo que esto deja dicho para el próximo ciclo.** Publicar una medición bajo `docs/revision/` cuesta un sello, una
+entrada de índice y mover un digesto fijado con su motivo. Si la medición no es evidencia de la que cuelgue algo,
+sale más barato publicarla fuera de esa carpeta; si lo es —como aquí—, el contrato es el camino correcto.
+
 ### Numeración de este ciclo
 
-Estas seis entradas tomaron `TD-400` a `TD-405`, dentro del rango `TD-400` a `TD-409` que el encargo reservó. Si el
+Estas siete entradas tomaron `TD-400` a `TD-406`, dentro del rango `TD-400` a `TD-409` que el encargo reservó. Si el
 merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
-fijó `TD-199`. Las filas `FD-ROUTE2-01` a `FD-ROUTE2-14` quedan propuestas en el Decision File.
+fijó `TD-199`. Las filas `FD-ROUTE2-01` a `FD-ROUTE2-15` quedan propuestas en el Decision File.

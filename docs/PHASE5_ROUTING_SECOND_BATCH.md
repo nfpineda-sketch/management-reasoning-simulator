@@ -188,7 +188,7 @@ decirlo entero:** en estos dos perfiles ningún minuto lo comprometió la autori
 los valores son del motor heredado y el heredado no lleva marca. Lo que el adaptador hace con un valor de otro motor
 está probado en `test_phase5_provenance_adapter.py` y en la tabla del apartado 5, **no** en la página real.
 
-### 6.3 · Y la vista se ejecuta de verdad, 725 veces
+### 6.3 · Y la vista se ejecuta de verdad, 825 veces
 
 Para que la igualdad no sea igualdad de vacíos, las mismas dos corridas con las dos compuertas encendidas y un
 perfilador (`docs/revision/PHASE5_ROUTED_READER_REACH.json`):
@@ -199,9 +199,9 @@ perfilador (`docs/revision/PHASE5_ROUTED_READER_REACH.json`):
 | `resuscitation_room.py::monitor_html` | 100 | 116 |
 | `app.py::_trace_observable_delta` | 48 | 144 |
 | `app.py::_trace_state_text` | 24 | 72 |
-| **total** | **183** | **542** |
+| **total** | **283** | **542** |
 
-Frente a las 50 y 58 llamadas del primer lote. El valor viaja envuelto en las 725.
+Frente a las 50 y 58 llamadas del primer lote. El valor viaja envuelto en las 825.
 
 ## 7 · Hallazgo material: la frecuencia de la función es una cota superior, y se midió cuánto
 
@@ -267,6 +267,32 @@ puesto arriba por impacto en la experiencia.
 5. **Qué hacer con los tres lectores enrutados que ejecutan la función y no la lectura.** Enrutarlos fue correcto
    según el criterio y no acerca nada a ninguna pantalla por esas rutas; dejarlos enrutados cuesta nada y retirarlos
    tampoco. Es mantenimiento, como `E-3`.
+
+## 11 · Los dos registros de medición están bajo el contrato de versionado
+
+Los dos JSON que este ciclo publica viven bajo `docs/revision/`, así que los gobierna el contrato de versionado de
+registros históricos: **todo** `*.json` de esa carpeta está indexado, sellado y con su procedencia, y una
+representación nueva es un registro **sucesor**, nunca una regeneración en el sitio. La primera versión de este
+ciclo los publicó como JSON sueltos y `historical_records.index_problems()` los nombró por su nombre
+(`RECORD_IS_NOT_IN_THE_INDEX`), que es el mismo defecto que el ciclo de GI tuvo.
+
+**Son registros del contrato y no artefactos de análisis**, y la razón es concreta: a
+`PHASE5_ROUTING_EXECUTION_FREQUENCY.json` lo **lee código ejecutable** —`test_routing_priority.execution_record()`,
+de donde sale la cuarta columna del criterio—, así que dejarlo fuera del índice sería dejar sin sellar la medición
+de la que cuelga el lote; y `PHASE5_ROUTED_READER_REACH.json` es la evidencia que el apartado 7 cita.
+
+| | |
+|---|---|
+| clase en el índice | `VERSIONED`, los dos |
+| `historical_records.index_problems()` | **vacía** |
+| procedencia | contrato `P3-388`, huella del código generador recomputable de sus partes (`test_routing_priority.py`, `test_integration_cost_analysis.py`, `physiology_view/__init__.py`) |
+| `supersedes` | `None`: son primeras representaciones |
+| digesto fijado de las entradas del índice | movido de **142** a **144** entradas, con su motivo escrito al lado en `test_phase3_historical_record_versioning.py` |
+| digesto de las entradas *legacy* | **sin tocar**, y ningún pin anterior se editó |
+
+Se **reemplazaron** en vez de corregirse en el sitio porque todavía no habían entrado a ningún índice ni los había
+leído nada: ése es el único momento en que reemplazar una representación es correcto. A partir de ahora, una
+representación nueva de cualquiera de los dos es un registro **sucesor** con su propio nombre.
 
 ## Apéndice · cómo se reproduce
 

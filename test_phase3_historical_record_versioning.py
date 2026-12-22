@@ -33,7 +33,14 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: intoxicacion por opioides, sellado como registro VERSIONED para que una persona docente pueda revisarlas por lotes. No lleva datos
 #: sensibles: casos sinteticos de desarrollo, lecturas del motor y las limitaciones declaradas. Ningun pin se edito y ningun registro se
 #: reescribio. El valor anterior, 3a7ad856dab3ed953471949957f3689cb7db68bce231dd469eae1675726fe7f8, cubria 141 entradas y este cubre 142.
-ALL_ENTRIES_DIGEST = "866f194e8e200e2b9f9523469411875dabe3ad1a396abf691bd0ef3147208acc"
+#: Moved again on 2026-12-22 (FD-ROUTE2-15) by ADDING the two measurement records of the second routing batch:
+#: PHASE5_ROUTING_EXECUTION_FREQUENCY.json, la frecuencia de ejecucion real de cada sitio del censo del dominio de presion -- que es la cuarta
+#: columna del criterio de priorizacion y la LEE codigo ejecutable--, y PHASE5_ROUTED_READER_REACH.json, cuantas veces cada lector enrutado
+#: llega de verdad a la vista. Los dos son mediciones de desarrollo sin datos sensibles: conteos de llamadas por funcion en dos encuentros
+#: sinteticos. Se sellaron como registros VERSIONED y se indexaron ANTES de que ningun indice ni ninguna lectura los tocara, que es el unico
+#: momento en que reemplazar la representacion es correcto. Ningun pin se edito y ningun registro se reescribio. El valor anterior,
+#: 866f194e8e200e2b9f9523469411875dabe3ad1a396abf691bd0ef3147208acc, cubria 142 entradas y este cubre 144.
+ALL_ENTRIES_DIGEST = "f2933a401f4184b8b3e7ae7f9a33644fa504c8542c9428e6ef547fbbb981b490"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

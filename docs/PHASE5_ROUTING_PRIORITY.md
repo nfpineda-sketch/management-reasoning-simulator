@@ -87,7 +87,7 @@ Es el mecanismo que la capa de coste ya había nombrado del otro lado: una prueb
 | `app.py::format_clinical_update` | `HR is {o["hr"]}/min,` |
 | `tools_review_sheets.py::_state` | `presentation` |
 
-**un literal que no contiene ninguno de los tres canales no cambia porque la lectura de al lado pase por la vista: el texto fijado sigue byte por byte donde estaba. Que comparta LÍNEA con una lectura es señal de que hay que comprobarlo después de enrutar, no de que se rompa; y eso se comprueba volviendo a medir, no prometiéndolo**
+**Un literal que no contiene ninguno de los tres canales no cambia porque la lectura de al lado pase por la vista: el texto fijado sigue byte por byte donde estaba. Que comparta LÍNEA con una lectura es señal de que hay que comprobarlo después de enrutar, no de que se rompa; y eso se comprueba volviendo a medir, no prometiéndolo**
 
 
 ## 5 · El lote que el cruce elige

@@ -193,3 +193,59 @@ def test_e1_ninguna_compuerta_se_movio():
     gate = runtime_authority.gate()
     assert gate.granted is False and len(gate.conditions) == 10
     assert pv.COMMON_VIEW_READERS == frozenset() and pv.UNROUTED_DOMAIN_READERS_REMAIN is True
+
+
+# == F · los dos registros de medición, bajo el contrato de versionado ==========================================
+RECORDS = {"PHASE5_ROUTING_EXECUTION_FREQUENCY.json": priority.EXECUTION_RECORD_ID,
+           "PHASE5_ROUTED_READER_REACH.json": priority.REACH_RECORD_ID}
+
+
+def test_f1_los_dos_registros_estan_sellados_indexados_y_con_su_procedencia():
+    """FD-ROUTE2-15: todo `*.json` bajo `docs/revision/` lo gobierna el contrato, y estos dos no son una excepción."""
+    import historical_records as hr
+    assert hr.index_problems(ROOT) == []
+    index = hr.load_index(ROOT)
+    for name, record_id in RECORDS.items():
+        path = ROOT / hr.RECORD_DIR / name
+        stored = json.loads(path.read_text(encoding="utf-8"))
+        assert hr.record_problems(stored) == [], name
+        entry = index["records"][name]
+        assert entry["class"] == hr.VERSIONED and entry["record_id"] == record_id
+        assert entry["record_digest"] == stored["record_digest"]
+        assert entry["file_sha256"] == hr.file_sha256(path)
+        assert stored["provenance"]["record_id"] == record_id
+        assert stored["provenance"]["supersedes"] is None, "son primeras representaciones, no sucesoras"
+        assert stored["statement"] and stored["version"] == record_id
+
+
+def test_f2_la_huella_del_codigo_generador_se_puede_recomputar_de_sus_partes():
+    """Y nombra los archivos que determinan la medición, no la versión del commit."""
+    import historical_records as hr
+    code = priority.generating_code(ROOT)
+    assert sorted(code) == ["physiology_view/__init__.py", "test_integration_cost_analysis.py",
+                            "test_routing_priority.py"]
+    for name in RECORDS:
+        stored = json.loads((ROOT / hr.RECORD_DIR / name).read_text(encoding="utf-8"))
+        assert stored["provenance"]["generating_code_fingerprint"] == hr.code_fingerprint(
+            stored["provenance"]["generating_code"])
+        assert hr.same_generating_code(stored, code), name
+
+
+def test_f3_el_registro_de_frecuencia_es_el_que_la_tabla_lee(table):
+    """No es documentación al lado: es la fuente de una de las cinco columnas, y se comprueba que es la misma."""
+    import historical_records as hr
+    stored = json.loads((ROOT / hr.RECORD_DIR / "PHASE5_ROUTING_EXECUTION_FREQUENCY.json").read_text(encoding="utf-8"))
+    assert priority.execution_record(ROOT)["record_digest"] == stored["record_digest"]
+    assert priority.execution_calls(stored) == priority.execution_calls(priority.execution_record(ROOT))
+    assert table["record"]["measured_on"] == stored["measured_on"]
+
+
+def test_f4_el_registro_de_alcance_dice_lo_que_la_columna_de_frecuencia_no_puede_decir():
+    found = priority.reach_record(ROOT)
+    assert sorted(found["reach"]) == ["alcanzan_la_vista", "ejecutan_la_funcion_pero_no_la_lectura", "no_se_ejecutan"]
+    assert len(found["reach"]["alcanzan_la_vista"]) == 4
+    assert len(found["reach"]["ejecutan_la_funcion_pero_no_la_lectura"]) == 3
+    assert len(found["reach"]["no_se_ejecutan"]) == 4
+    assert sum(len(value) for value in found["reach"].values()) == len(pv.ROUTED_READERS) == 11
+    total = sum(entry["llamadas_a_la_vista"] for per in found["readers"].values() for entry in per.values())
+    assert total == 825, total
