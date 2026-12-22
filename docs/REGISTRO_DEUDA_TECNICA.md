@@ -3051,7 +3051,9 @@ a `FD-PHYS-12` quedan propuestas en el Decision File.
 Las cuatro entradas de abajo salen de `docs/PHASE3_REASONING_TEMPORAL_ADAPTATION.md` (`FD-ADAPT-01` a
 `FD-ADAPT-11`). Ninguna se repara aquí: todas requieren una decisión docente o arquitectónica.
 
-### TD-280 · El cruce «cambio de decisión × cita de la respuesta» no se puede cerrar dentro del encuentro — **ABIERTA (2026-12-22) · vínculo de la reflexión hecho, casilla pendiente**
+### TD-280 · El cruce «cambio de decisión × cita de la respuesta» no se puede cerrar dentro del encuentro — **ABIERTA (2026-12-22) · vínculo de la reflexión hecho; la casilla existe, apagada por omisión y sin usar**
+
+> **Nota del 2026-12-22 (ciclo `phase-5-reasoning`, `FD-REAS3-08` a `FD-REAS3-13`).** La casilla que esta deuda pedía **existe**: `retrospective_capture`, una pregunta, detrás de `MRS_RETROSPECTIVE_COMPARISON` y apagada por omisión, ofrecida sólo tras una decisión cuya respuesta ya llegó y ligada a esa decisión por el número que la revisión usa. Lo que sigue abierto es lo que no depende del mecanismo: **nadie la ha usado** —el material real no lleva una sola captura (`TD-414`)— y la lectura no se le ofrece a nadie mientras el marco no tenga la decisión docente (`TD-418`).
 
 Refina `TD-231` (FD-REASON-06, §6.2), que registró que el registro no tiene **campo** para la interpretación
 posterior. Lo que se añade es la consecuencia al **contar**, y dónde está hoy el único mecanismo que pregunta.
@@ -3113,7 +3115,9 @@ contando los prompts que llevan algo. Y la admisión no se deja a la redacción:
 **Sigue abierta la marca del bloque en los intentos ya guardados**, que es lo que exige la decisión docente: no se
 tocó ni un registro. Ver `docs/PHASE3_REASONING_CONSOLIDATION.md` §3.
 
-### TD-282 · La regla de dirección de casilla deja sin contar una comparación escrita en una casilla prospectiva — **ABIERTA (2026-12-22) · captura mejorada por el texto, casilla pendiente**
+### TD-282 · La regla de dirección de casilla deja sin contar una comparación escrita en una casilla prospectiva — **ABIERTA (2026-12-22) · captura mejorada por el texto; con casilla propia el léxico deja de sostenerla**
+
+> **Nota del 2026-12-22 (ciclo `phase-5-reasoning`, `FD-REAS3-10` y `FD-REAS3-16`).** Con una casilla que pregunta exactamente esto, la distinción que el léxico tenía que hacer **por el texto** ya la hace la pregunta: una captura cuyas frases ninguna tabla liga sigue siendo la respuesta a la pregunta que la pidió, y la sonda lo muestra sobre la redacción que la propia pregunta invita. Donde hay captura, la lectura de los pasos 6 y 7 **sustituye** a la de la casilla ajena y ésta viaja marcada como sustituida. Sigue abierto todo lo que depende de que alguien la use.
 
 **Lo medido.** En `E2E-R1-04-PULMONARY-EDEMA` el residente escribió *«What I expected is what I observed: the
 saturation rose and the respiratory rate fell inside the ten minutes I said I would look at…»* **dentro** de
@@ -3762,7 +3766,9 @@ docente o sin encuentros reales. Este ciclo además dejó nota fechada en `TD-28
 tres deudas que el encargo autorizó resolver: de cada una se cerró la parte que no exige decisión docente y se dice
 cuál sigue abierta.
 
-### TD-330 · El identificador de la revisión cuenta decisiones ejecutadas, y en el material real eso no se nota — **ABIERTA (2026-12-22)**
+### TD-330 · El identificador de la revisión cuenta decisiones ejecutadas, y en el material real eso no se nota — **ABIERTA (2026-12-22) · la regla ya vive en una hoja; la aplicación sigue siendo un tercer sitio**
+
+> **Nota del 2026-12-22 (ciclo `phase-5-reasoning`, `FD-REAS3-14`).** El obstáculo que esta deuda nombraba —«ligarlas exige que la aplicación declare esa lista en un sitio que una lectura pueda leer sin importar `app`»— está resuelto a medias: `retrospective_capture.EXECUTED_STATUSES` y `decision_number` son esa hoja sin dependencias, y una prueba las confronta con la línea literal de `app.py`. Lo que falta es que la **aplicación** la lea en vez de reescribirla, que es la decisión de arquitectura. Ver `TD-410`.
 
 **Lo medido.** `decision-{n}` y `decisions-{a}-{b}` los compone `app._review_prompt_records` enumerando los eventos
 con `execution_status` en `{executed, terminal_locked}`: el número es el de la **decisión ejecutada**, no el del paso
@@ -3795,7 +3801,9 @@ limitación (mecanismo de captura) y contada aparte
 **Lo que no se hizo.** No se uniformó el almacén: un intento ya guardado sigue como está, y uniformarlo tocaría
 registros de intentos.
 
-### TD-332 · La única comparación escrita del material real está en la casilla que pide otra cosa — **ABIERTA (2026-12-22)**
+### TD-332 · La única comparación escrita del material real está en la casilla que pide otra cosa — **ABIERTA (2026-12-22) · ya hay otra casilla; sigue sin usarse**
+
+> **Nota del 2026-12-22 (ciclo `phase-5-reasoning`, `FD-REAS3-03` a `FD-REAS3-07`).** Medido campo por campo y frase por frase: de las **cinco** preguntas que el encuentro pone en pantalla mientras corre, **ninguna** pregunta por lo que ya pasó, y de las **10** frases escritas en una entrada posterior **2** enuncian lo observado, **2** se refieren a haberlo visto y **1** compara, todas en casillas que pedían otra cosa. Esa es la razón medida por la que hacía falta una casilla, y por la que hace falta **una**. Sigue abierta mientras no haya una comparación escrita **en** ella.
 
 **Lo medido.** De los **3** tramos con palabras de alguien, **1** lleva una comparación escrita y está dentro de
 `expected_effect` del paso posterior —la casilla que el encuentro pide **antes** de actuar—, no en ninguna casilla
@@ -4797,3 +4805,132 @@ que ser un paquete o una prueba.
 Estas ocho entradas tomaron `TD-420` a `TD-427`, dentro del rango `TD-420` a `TD-429` que el encargo reservó. Si el
 merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-CURR5-01` a `FD-CURR5-20` quedan propuestas en el Decision File.
+---
+
+## Ciclo `phase-5-reasoning` · los ocho pasos y la captura de lo observado (2026-12-22)
+
+Las diez entradas de abajo salen de `docs/PHASE3_RETROSPECTIVE_CAPTURE.md` (`FD-REAS3-01` a `FD-REAS3-20`).
+`TD-410` se **cerró a medias** en este ciclo y se dice qué mitad sigue abierta; las demás quedan abiertas y ninguna
+se puede cerrar sin una decisión docente o sin encuentros reales. Este ciclo además deja nota fechada en `TD-280`,
+`TD-282`, `TD-330` y `TD-332`.
+
+### TD-410 · La regla del identificador de la revisión vive ahora en una hoja, y la aplicación sigue siendo un tercer sitio — **PARCIALMENTE CERRADA (2026-12-22)**
+
+**Lo que se hizo.** `retrospective_capture.decision_number` aloja la regla —enumerar desde 1 los eventos con
+`execution_status` en `{executed, terminal_locked}`— en un módulo hoja **sin dependencias**, que una lectura puede
+importar sin arrastrar Streamlit. Era exactamente el obstáculo que `TD-330` nombraba. La prueba confronta la regla
+con la línea literal de `app.py`, así que si la aplicación cambia el conjunto de estados, la prueba falla.
+
+**Por qué sigue siendo deuda.** La aplicación sigue escribiendo la regla en su propio código
+(`app._reflect_compare_items`) en vez de leerla de la hoja. Que la lea exige tocar el cuerpo de esa función, que es
+parte de la revisión posterior de un intento, y eso es una decisión de arquitectura. Continúa `TD-330`.
+
+### TD-411 · La pregunta de la captura evita un marcador del clasificador en vez de arreglarlo — **ABIERTA (2026-12-22)**
+
+**Lo medido.** `mra.PAST_MARKERS` / `FUTURE_MARKERS` clasifica «What did you observe after your last order, and how
+does it compare with what you **expected**?» como `ASKS_FOR_A_PAST_FINDING_AND_A_NEXT_STEP_IN_ONE_QUESTION`, porque
+el marcador `expect` es **ciego al tiempo verbal** y coincide igual con «expected». La redacción elegida apunta al
+registro («what you had said would happen») y el clasificador la lee como `ASKS_ABOUT_WHAT_ALREADY_HAPPENED`.
+
+**Por qué se declara y no se arregla.** Partir `expect` en `expect` y `expected` cambiaría la clasificación de
+`expected_response_reassessment`, que es una de las cuatro preguntas de la revisión ya medidas y reportadas en
+`FD-REAS2-xx`. Tocarlo reabre esa medición. Es la misma clase de problema que `TD-333`: un léxico se amplía
+midiendo, no añadiendo una línea.
+
+### TD-412 · La captura de la última decisión no tiene tramo donde vivir — **ABIERTA (2026-12-22)**
+
+**Lo medido.** La unidad de la secuencia es el **tramo**, y un tramo necesita una decisión POSTERIOR para su paso 8.
+La captura se ofrece tras la decisión más reciente cuya respuesta ya llegó, que en un encuentro típico es la
+**última**. En la sonda de página, la única captura del encuentro queda fuera de todos los tramos y la lectura la
+reporta aparte, con la razón `THE_ENCOUNTER_OFFERED_NO_LATER_DECISION_SO_NO_STRETCH_COVERS_THIS_CAPTURE`.
+
+**Lo que esto significa.** Los pasos 6 y 7 no necesitan un paso 8 para ser lo que son; lo que falta es el tramo, no
+la evidencia. Darles un sitio propio en la secuencia —un «tramo abierto» cuyo paso 8 es la celda
+`THE_ENCOUNTER_OFFERED_NO_LATER_DECISION` que `mra` ya declara— es una decisión docente sobre la forma de la
+lectura, no un defecto. Mientras tanto la captura se conserva entera y citada.
+
+### TD-413 · La casilla se ofrece una a la vez, y una decisión intermedia sin contestar queda sin ocasión — **ABIERTA (2026-12-22)**
+
+**Lo medido.** `pending_for` devuelve **la última** decisión ejecutada cuya respuesta llegó y que no lleva captura,
+y la pantalla dibuja **una** casilla. Si el residente deja pasar dos decisiones sin escribir nada, la primera ya no
+se le vuelve a ofrecer: la ocasión fue y no vuelve.
+
+**Por qué es así y qué decidiría otra cosa.** Ofrecer todas las pendientes a la vez convertiría el encuentro en un
+cuestionario, que es lo que el encargo prohíbe. La alternativa —volver a ofrecer la más antigua sin contestar—
+cambia el significado de lo que se registra: ya no sería «lo que vio justo después», sino «lo que recuerda haber
+visto». Cuál de las dos corresponde es docente. La lectura lo dice: la ausencia cae en la clase **mecanismo de
+captura** y nunca en un hallazgo sobre la persona.
+
+### TD-414 · Nadie ha usado esta casilla, y no hay una sola palabra real dentro de ella — **ABIERTA (2026-12-22)**
+
+**Lo medido.** El material real son **3** tramos con palabras de alguien y **1** escrito por una persona en la
+página; **ninguno** lleva una captura, porque la casilla se abre en este ciclo. Todo lo que se afirma del contenido
+de una captura descansa en **sondas declaradas**, nombradas como sondas, que miden la capa de lectura y nunca se
+presentan como evidencia de que alguien razonara. Continúa `TD-284`.
+
+**Qué la cerraría.** Encuentros reales con la compuerta abierta. El piloto está pospuesto.
+
+### TD-415 · Las capturas de navegador del estado con la compuerta abierta no se tomaron — **ABIERTA (2026-12-22)**
+
+**Los dos límites.** Primero, `playwright` **no está instalado** en este entorno, así que `capturas.py` no corre y
+no hay captura de navegador de **ningún** lado: los dos servidores sintéticos se levantaron y se detuvieron bien
+(autoprueba bloqueada, 0 intentos de red fuera de ella), y la corrida murió con
+`ModuleNotFoundError: No module named 'playwright'`. Segundo, el arnés de aislamiento de `ux-antes-despues`
+construye el entorno de los servidores desde una lista permitida (`aislamiento.PERMITIDAS`) y descarta
+`MRS_RETROSPECTIVE_COMPARISON`, así que un servidor de esa corrida no dibujaría la casilla aunque hubiera
+navegador. La evidencia del estado abierto es el inventario de elementos de `AppTest` y el texto
+visible comparado por sha256; el estado **cerrado**, que es el vigente, sí quedó cubierto por los 16 pasos
+idénticos.
+
+**Qué lo cerraría.** Instalar `playwright` en el entorno de desarrollo, y un paso de la skill que permita pasar al
+servidor una variable `MRS_*` declarada en el manifiesto de la corrida. Lo segundo es una decisión sobre la
+herramienta, no sobre la aplicación, y tocarla afecta a todas las líneas que la usan.
+
+### TD-416 · El léxico del movimiento es cerrado, corto y sólo lo ejercita el inglés — **ABIERTA (2026-12-22)**
+
+**Lo medido.** **42** frases declaradas en las dos tablas nuevas y **3** ejercitadas por el material real (`rose`,
+`fell`, `moved`), con **4** coincidencias. Las **16** entradas en español no las puede ejercitar ningún encuentro de
+hoy, porque los tres están en inglés. Un residente que escriba «la presión mejoró» no coincide con nada: `improved`
+y `empeoró` se dejaron **fuera** a propósito, porque son juicios de valor y no movimientos.
+
+**Por qué se declara y no se recorta ni se amplía.** Es la misma razón de `TD-333`: recortar el español dejaría la
+lectura sin cubrir el idioma del repositorio, y rellenarlo con sondas presentaría una frase construida como material
+real. Ampliarlo se decide midiendo frase por frase.
+
+### TD-417 · La captura no dice de qué variable habla, y a propósito — **ABIERTA (2026-12-22)**
+
+**Lo medido.** La lectura reporta, en dos listas separadas, las variables que la frase nombra y las palabras de
+movimiento que lleva, y **nunca** las empareja: decir cuál de las variables de una cláusula con varias subió es la
+heurística del número más cercano que `FD-ORDER-01` rechazó. Tampoco dice si lo que escribió coincide con lo que el
+registro muestra: eso sería un juicio.
+
+**Qué decidiría otra cosa.** Una lectura por variable exigiría o bien una casilla por variable —un cuestionario— o
+bien una atribución heurística dentro de la frase. Las dos son decisiones docentes, y la segunda está expresamente
+rechazada para las órdenes.
+
+### TD-418 · La aplicación no ofrece nada de esto a nadie, y la lectura formativa no está concedida — **ABIERTA (2026-12-22)**
+
+**El estado.** La captura se **escribe** en el encuentro y la lectura de los ocho pasos se **construye**, pero no
+llega a ninguna pantalla del residente ni de la persona docente: `formative_sequence(offer=True)` falla cerrado
+mientras el marco no tenga la decisión docente de lectura formativa, que no está concedida. La casilla sí está en
+la pantalla del encuentro, y sólo con la compuerta abierta.
+
+**Qué la cerraría.** La decisión docente sobre el marco (la misma que `TD-174` y la fila `FD-EM-0x` esperan) y una
+decisión de arquitectura sobre dónde se presenta.
+
+### TD-419 · La captura no se persiste como representación ligada a su evidencia — **ABIERTA (2026-12-22)**
+
+**Lo medido.** La captura viaja dentro del evento, así que la persiste el mismo almacén que guarda el intento, y el
+digesto de los eventos cambia cuando se escribe —lo cual es correcto: liga la lectura a su evidencia—. Lo que **no**
+existe es una representación almacenada de los ocho pasos: `clinical_trace_store` guarda la representación del
+registro determinista y la interpretación curricular, y esta lectura no entra en ninguna de las dos.
+
+**Por qué no se hizo.** Meterla exigiría decidir si es una tercera capa del almacén o una vista de la primera, y una
+versión nueva del lector produciría una **sucesora**, no una corrección (`FD-CT-17` a `FD-CT-20`). Es una decisión
+de arquitectura y de política de retención, y la retención sigue pendiente por indicación expresa.
+
+### Numeración de este ciclo
+
+Estas diez entradas tomaron `TD-410` a `TD-419`, el rango que el encargo reservó. Si el merge encuentra otro uso de
+esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
+`FD-REAS3-01` a `FD-REAS3-20` quedan propuestas en el Decision File.
