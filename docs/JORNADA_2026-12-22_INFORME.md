@@ -14,7 +14,7 @@ en `docs/JORNADA_2026-12-22_ESTADO.md`; las decisiones abiertas, en
 
 ## 1. Implementado y verificado experimentalmente
 
-Ocho líneas corrieron en paralelo, cada una en su rama y su worktree, con commits incrementales y ramas publicadas.
+Nueve líneas corrieron en paralelo, cada una en su rama y su worktree, con commits incrementales y ramas publicadas.
 Seis han informado e **integrado** en `phase-5-integration`; dos siguen corriendo.
 
 | Línea | Rama | Qué quedó implementado | Pruebas propias | Pruebas sobre el árbol fusionado |
@@ -25,11 +25,12 @@ Seis han informado e **integrado** en `phase-5-integration`; dos siguen corriend
 | Hemorragia digestiva | `phase-5-gi` | C-D3 **efectivamente resuelta**; C-D0, C-D1, C-D2, C-D4, C-D5 y C-D6 resueltas **experimentalmente**; control de la fuente con cinco desenlaces desde un calendario por minuto | 308 | 166 |
 | Currículo y casos | `phase-5-curriculum` | `curricular_chain/`: cadena completa documento → competencia → comportamiento → oportunidad → evidencia → retroalimentación, con interfaz **exclusivamente docente** | 207 | 112 (cinco archivos: la cadena, su análisis, el costo de integración y las dos guardas del registro) |
 | Razonamiento de manejo | `phase-5-reasoning` | los ocho pasos leídos seguidos y **una** pregunta de comparación retrospectiva que **sustituye** una lectura ajena, no la suma | 57 | en curso |
-| Enrutado y procedencia | `phase-5-routing` | **en curso** | — | — |
+| Enrutado y procedencia | `phase-5-routing` | el **segundo lote** del enrutado N1, elegido por el **cruce** de coste, relevancia clínica, dependencias, **frecuencia de ejecución real** e impacto; y el adaptador que comunica el valor **y su motor** sin presentarlos como equivalentes | 75 (25 + 22 + 28) | 201 |
 | Encuentros de principio a fin | `phase-5-e2e` | el recorrido completo por las **pantallas reales** con `AppTest`, sobre SQLite y PostgreSQL: entrada, apertura, **reanudación**, tres decisiones con su razonamiento, cierre con la revisión completa y el Management Trace leído en las dos pantallas. **Ni una línea de código de producción**: el único archivo nuevo lleva prefijo `test_` | 9 (+ 8 sobre PostgreSQL) | en curso |
 
-**Regresiones sobre el árbol fusionado con las seis líneas: 56/56 activas aprobadas, 10 retiradas conservadas sin
-correr.**
+| Sexta familia clínica | `phase-5-family6` | la sexta **elegida midiendo**: la infección con compromiso respiratorio, con **tres** acoplamientos comunes estrenados frente a uno de las otras candidatas | 57 | — |
+
+**Regresiones sobre el árbol fusionado: 56/56 activas aprobadas, 10 retiradas conservadas sin correr.**
 
 ### Lo que cada línea midió antes de construir
 

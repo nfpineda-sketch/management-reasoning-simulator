@@ -407,6 +407,30 @@ abrir.
 
 ---
 
+## 4f. Lo que el ciclo de la sexta familia del 2026-12-22 añadió
+
+### La infección con compromiso respiratorio (`docs/PHASE5_SIXTH_FAMILY.md`)
+
+La sexta familia se **eligió midiendo**, no por juicio clínico: el censo cruza, por familia, lo que el banco tiene,
+lo que la sala distingue y **qué acoplamiento común estrenaría**. Gana la **infección con compromiso respiratorio**
+con **tres** estrenos (`systemic_stress`, `oxygen_demand`, `respiratory_distress`) frente a **uno** de las otras dos
+candidatas admisibles. Corre sobre el **mismo** núcleo, con el par escritor-más-señal ya certificado, y llama a la
+función de antipiréticos de la sala en vez de copiarla. De las cinco coordenadas de su región **sólo una es nueva**.
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `S-1` · la **reserva de extracción** decide si una fiebre cuesta algo, y los perfiles comprometidos no están de acuerdo (`TD-452`) | con reserva **2,5** —cinco de los seis perfiles— la misma fiebre deja la deuda en 0,0 y las cinco variables observables en **0**: el núcleo firma la coordenada y el residente no vería nada. Con **1,0** —el de la hemorragia digestiva— la deuda llega a 26,64 y la FC sube **12,16 /min**. **[MEDIDO]** | elegir una, dejar las dos y declarar que el estreno depende del perfil | ninguna: es una decisión **del núcleo**, no de la familia, y por eso no la tomó la línea que la midió | decide si el estreno de la demanda alcanza algo observable en cualquier familia, no sólo en ésta | la familia corre y mide igual; lo que queda sin decidir es qué significa su resultado | tu decisión, y afecta a más de una familia a la vez |
+| `S-2` · si la **compuerta de la secuencia única** aplica a una familia que se abre sólo para desarrollo en sombra (`TD-454`) | `renal_colic` estrena **dos** acoplamientos, es la otra familia con fiebre (38,9 °C) y la **única** que declara antipirético y analgesia opioide entre sus acciones definitivas —órdenes sobre dos de las tres entradas candidatas del estrés—, y la compuerta la rechaza con **1** curso | mantener la compuerta para todas, eximir a las familias de sólo desarrollo | ninguna hoy; se resolvió **por la compuerta** y no por preferencia, que es lo correcto mientras no decidas | si no aplica, `renal_colic` es la séptima y su primer estreno ya está medido | la sexta familia está elegida y migrada igual | tu decisión |
+| `S-3` · el **escritor de la evolución del distrés** respiratorio (`TD-453`) | hoy el distrés se estrena **sólo en la llegada**: no hay escritor de su evolución | escribirlo con su magnitud y su región, dejarlo declarado | ninguna: exige una magnitud que nadie ha escrito y su revisión | el tercer estreno de la familia es de llegada y no evoluciona | los otros dos estrenos funcionan y están medidos | magnitud nueva, con región y revisión |
+| `S-4` · `collapse` y `preload_congestion` | de los cinco acoplamientos sin estreno, estos dos **no tienen entrada que ninguna familia pueda alimentar**: el primero es una consecuencia terminal, el segundo el cruce de un volumen con una bomba sin reserva | — | ninguna, y conviene que conste: **si han de dispararse alguna vez, no será migrando una familia** | ninguno hoy | todo | decisión de diseño del núcleo |
+
+**Dos hallazgos que no son decisiones, y conviene que consten.** El **antibiótico**, acción definitiva de la
+familia, **no hace nada dentro del encuentro en ninguno de los dos motores** —su latencia es de 60 minutos—; y de las
+tres entradas candidatas del estrés que el núcleo nombra, el banco escribe un número para dos (glucosa y
+temperatura) y para el **dolor ninguno**: no hay dolor numerado en ningún caso.
+
+---
+
 ## 5. Paquete **técnico**: lo que ya no requiere tu decisión
 
 El apartado 8 del mandato da autorización permanente para resolver defectos técnicos, reparar la persistencia,
