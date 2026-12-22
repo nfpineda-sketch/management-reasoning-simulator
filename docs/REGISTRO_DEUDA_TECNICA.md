@@ -3566,3 +3566,30 @@ corrida siguiente, cuando `test_numeric_reference.py::test_c1` **pase** en vez d
 contenedor está construido y no validado.
 
 ---
+
+### TD-286 · El intérprete del contenedor arrancaba sin `ssl`, y pip culpaba al paquete — **CERRADA (2026-12-22)**
+**Qué pasaba.** El CPython prefabricado que `actions/setup-python` deja en la caché de herramientas enlaza contra
+bibliotecas del sistema que la imagen `ubuntu:24.04` mínima no trae. El intérprete arrancaba —y la huella numérica
+pasaba: `es_la_referencia: true`, glibc 2.39—, pero **sin módulo `ssl`**. Pip no alcanzaba el índice y respondía
+
+    ERROR: Could not find a version that satisfies the requirement altair==6.3.0 (from versions: none)
+
+que **parece** un problema del paquete. No lo era: altair 6.3.0 existe en PyPI y está instalado en el entorno de
+referencia. Dos líneas más arriba, el propio pip lo había dicho —«the ssl module in Python is not available»—, y esa
+línea es la que importaba. Corrida `51038284905`.
+
+**Por qué merece entrada.** Es el tercer defecto del mismo linaje en un día: una imagen mínima no es «la misma
+distribución menos cosas que no importan». El intérprete por omisión se resolvió a `sh` (`TD-285`), `setup-python`
+buscó `lsb_release` y después el binario `pip` de la caché de herramientas, y ahora la biblioteca de TLS. Los tres
+dan síntomas que señalan a otra parte.
+
+**Cómo se cerró.** Las bibliotecas se instalan con lo demás (`libssl3t64`, con `libssl3` de reserva, más `libffi8`,
+`zlib1g`, `libbz2-1.0`, `liblzma5`, `libsqlite3-0`, `libncursesw6`, `libreadline8`), y el paso del intérprete pasa a
+**fallar cerrado**: importa `ssl`, `sqlite3`, `zlib`, `lzma`, `bz2` y `ctypes`, imprime la versión de OpenSSL y
+exige que `pip` responda. Un intérprete al que le falta un módulo de la biblioteca estándar **no es el entorno de
+referencia**, y decirlo ahí evita que el síntoma mande a investigar al sitio equivocado.
+
+**Lo que no cierra.** Que los siete archivos corran en la referencia sigue sin medirse: es lo que mide la corrida
+siguiente.
+
+---

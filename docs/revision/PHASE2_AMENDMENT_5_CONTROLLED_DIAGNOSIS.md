@@ -609,3 +609,53 @@ pide:
 - No afirma que la diferencia entre esta máquina y GitHub Actions sea ambiental, ni que no lo sea.
 - No afirma que el candidato esté certificado: la Enmienda 5 sigue `CANDIDATE` y la compuerta de linaje lo refleja.
 - No sustituye ninguna revisión docente, y ninguna de estas mediciones es clínica.
+
+## §4k · El mecanismo de equivalencia multiplataforma, separado de la certificación exacta
+
+El mandato del 2026-12-22 pide «mantener separadas la certificación exacta y la equivalencia numérica
+multiplataforma», sin modificar registros sellados ni introducir tolerancias globales. La primera mitad ya tiene su
+sitio: el contenedor `ubuntu:24.04` **es** el entorno de referencia, medido el 2026-12-22 con la huella numérica
+idéntica (digesto `aaab6cdfdcf860041dc451cf620d0b887f009eee67d9b956536e2c99f2e294c8`, 0 de 160 evaluaciones
+distintas, glibc 2.39, CPython 3.11.18, x86_64). La segunda mitad no tenía con qué medirse, y ahora sí.
+
+**Lo que había y lo que faltaba.** `test_numeric_equivalence_analysis.py` dice **de qué está hecho** un registro:
+clasifica cada hoja y fija que cinco clases más la ausencia exigen igualdad exacta. Lo que no hacía —ni debía— es
+comparar dos plataformas. `test_platform_equivalence_analysis.py` es ese mecanismo, y reutiliza la taxonomía en vez
+de escribir otra.
+
+**Qué hace.** `instantanea(objeto)` deja la huella de un registro tal como lo ve esta máquina, con su plataforma al
+lado y **el patrón de bits** de cada flotante —sin él, `-0.0 == 0.0` daría por idénticas dos máquinas que no lo
+son—. `desde_json(ruta)` hace lo mismo con un registro ya almacenado, **en sólo lectura**. `comparar(a, b)` las
+enfrenta hoja por hoja y devuelve un veredicto **ternario**:
+
+| Veredicto | Qué significa |
+|---|---|
+| `IDENTICOS` | ninguna hoja difiere |
+| `VIOLACION_DE_EXACTITUD` | al menos una hoja de una clase que exige exactitud difiere, **y eso no lo afloja ningún límite** |
+| `SOLO_MAGNITUDES_DIFIEREN` | ninguna clase exacta difiere y las magnitudes que sí difieren quedan **medidas y sin límite** |
+
+El tercero **no es un aprobado**, y el propio informe lo dice en su campo `significa`. Aprobar exigiría un límite por
+tipo de magnitud, que es una decisión docente; el mecanismo no la toma ni la propone, y el campo `limites` va
+vacío.
+
+**La diferencia se mide en ULP y en términos relativos, agrupada por el nombre de la hoja.** El reparto por tipo no
+se agrega nunca: un número único para todas las magnitudes **sería** la tolerancia global que el mandato prohíbe por
+su nombre.
+
+**Tres cosas que el mecanismo trata como estructura y no como magnitud,** porque confundirlas sería la vía por la
+que una tolerancia entraría de lado: una hoja que existe en una plataforma y no en la otra; una hoja que **cambia de
+clase** entre plataformas; y una lista que cambia de longitud.
+
+**Pruebas.** `test_platform_equivalence.py`, 26 pruebas: la diferencia más pequeña posible de una clase exacta —un
+entero que cambia en 1, un booleano que se invierte, un valor que pasa a ausente— es una violación; una magnitud que
+difiere da el tercer veredicto y queda medida; ningún tipo trae límite propuesto; el reparto no se agrega; la
+aritmética del ULP cruza el cero sin romperse y devuelve `None` para lo que no es un flotante finito; un registro
+real sellado es idéntico a sí mismo sobre sus cientos de hojas; el informe dice si las dos instantáneas vienen de la
+misma máquina —comparar una máquina consigo misma no mide equivalencia multiplataforma—; y **dos pruebas cuyo único
+trabajo es comprobar, por lectura del código, que el módulo no contiene ninguna comparación contra un umbral y que
+no escribe nada**.
+
+**Lo que esto NO hace.** No declara ningún límite, no aprueba ninguna equivalencia, no toca ningún registro sellado,
+no cambia la certificación exacta y no sustituye la decisión docente de `T-1` en
+`docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`. Es el instrumento con el que esa decisión podrá tomarse sobre datos
+medidos en vez de sobre una impresión.
