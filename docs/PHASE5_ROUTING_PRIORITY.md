@@ -67,13 +67,20 @@ De los **118** sitios del censo, un encuentro completo ejecuta **19**. Los otros
 | 18 | `family_engine.py::_arrival_anchors` | `N4_SELLADO` | **2** (1 + 1) | `SOLO_DECIDE`, 1 canales | `bytes_sellados`, `no_recibe_el_estado`; 48 dependientes | no |
 | 19 | `clinical_cases.py::_from_catalog` | `N4_SELLADO` | **6** (3 + 3) | `SOLO_COPIA_EL_VALOR`, 2 canales | `bytes_sellados`, `no_recibe_el_estado`; 168 dependientes | no |
 
-## 4 · `N2_BYTES_FIJADOS` es una cota superior, y medido literal por literal está **vacío**
+## 4 · `N2_BYTES_FIJADOS` es también una cota superior, y medido literal por literal casi no muerde
 
-La capa de coste pone **21** sitios del censo en el nivel de los bytes fijados porque una prueba que abre su módulo fija un literal dentro de esa función. Medido literal por literal, ninguno de esos literales **es** una lectura del dominio:
+La capa de coste pone **21** sitios del censo en el nivel de los bytes fijados porque una prueba que abre su módulo fija un literal dentro de esa función. Enrutar mueve el texto de las LECTURAS del dominio y nada más, así que la pregunta se puede medir literal por literal en vez de suponerse:
 
 - sitios del censo con algún literal fijado: **21**;
 - sitios cuyo literal fijado **lee un canal** del dominio, de modo que enrutar lo movería: **1**;
 - sitios cuyo literal fijado **comparte línea** con una lectura, de modo que hay que comprobarlo después de enrutar: **2**;
+- y de los que enrutar movería, los que un encuentro completo **ejecuta**: **0**.
+
+| sitio que enrutar movería | literal que ES una lectura | llamadas |
+|---|---|---|
+| `clinical_physiology.py::recompute_coupled_physiology` | `current_map < 32 or o["sbp"] < 55` | 0 |
+
+Es el mecanismo que la capa de coste ya había nombrado del otro lado: una prueba de regresión que **fija el texto** de quien lee el dominio. Queda **fuera** del lote por esa misma razón, y mover ese literal es una decisión que no se toma enrutando.
 
 | sitio | literal que comparte línea con una lectura |
 |---|---|

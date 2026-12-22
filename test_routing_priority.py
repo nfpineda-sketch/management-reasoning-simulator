@@ -282,6 +282,47 @@ def pinned_literals(root: pathlib.Path | None = None) -> dict:
     return {key: sorted(value) for key, value in out.items()}
 
 
+# == 4b · el árbol del COMMIT BASE, que es sobre el que se midió la frecuencia ==================================
+#: El commit sobre el que se midió la frecuencia de ejecución y sobre el que, por lo tanto, se cruza la tabla:
+#: enrutar un lector lo saca del censo, así que cruzar sobre el árbol de hoy mediría un censo y una frecuencia de
+#: dos árboles distintos. El del registro de medición, leído de él y no escrito aquí.
+def base_commit(root: pathlib.Path | None = None) -> str:
+    return str(execution_record(pathlib.Path(root or ROOT))["measured_on"])
+
+
+def base_sources(root: pathlib.Path | None = None) -> dict:
+    """Las fuentes de los módulos raíz de la aplicación en el commit base. Sin red: `git ls-tree` y `git show`."""
+    import subprocess
+
+    base = pathlib.Path(root or ROOT)
+    commit = base_commit(base)
+    listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", commit], cwd=str(base),
+                            capture_output=True, text=True)
+    assert listed.returncode == 0, listed.stderr
+    names = [name for name in listed.stdout.split()
+             if name.endswith(".py") and "/" not in name and not name.startswith("test_") and name != "conftest.py"]
+    # Un `git show` por módulo serían 350 procesos; `git cat-file --batch` los lee todos en uno.
+    batch = subprocess.run(["git", "cat-file", "--batch"], cwd=str(base), input="".join(
+        f"{commit}:{name}\n" for name in names).encode(), stdout=subprocess.PIPE)
+    assert batch.returncode == 0
+    out, raw, at = {}, batch.stdout, 0
+    for name in names:
+        end = raw.index(b"\n", at)
+        size = int(raw[at:end].split()[2])
+        out[name] = raw[end + 1:end + 1 + size].decode("utf-8")
+        at = end + 1 + size + 1
+    return out
+
+
+def base_world(root: pathlib.Path | None = None) -> dict:
+    """El mundo del commit base, clasificado con el MISMO código que clasifica el árbol de hoy."""
+    base = pathlib.Path(root or ROOT)
+    sources = base_sources(base)
+    sealed = [name for group in cost.sealed_modules().values() for name in group]
+    return cost.synthetic_world(sources, sealed=sealed, screens=cost.screens_reach(sources),
+                                pins=cost.text_pins(sources, base))
+
+
 # == 5 · la tabla: las cinco columnas cruzadas ==================================================================
 def crossing(root: pathlib.Path | None = None, state=None, record=None) -> list:
     """Cada sitio del censo con sus cinco columnas y el orden derivado que sale de cruzarlas."""
@@ -365,17 +406,25 @@ def second_batch(rows, routed=()) -> tuple:
     return tuple(row["site"] for row in eligible(rows, routed))
 
 
-def measured(root: pathlib.Path | None = None) -> dict:
-    record = execution_record(pathlib.Path(root or cost.ROOT))
-    rows = crossing(root, record=record)
+def measured(root: pathlib.Path | None = None, *, on_the_base: bool = True) -> dict:
+    """La tabla entera. Por omisión sobre el COMMIT BASE, que es el árbol sobre el que se midió la frecuencia."""
+    base = pathlib.Path(root or cost.ROOT)
+    record = execution_record(base)
+    rows = crossing(base, state=base_world(base) if on_the_base else None, record=record)
     import physiology_view
     return {
+        "measured_over": "el commit base" if on_the_base else "el árbol de hoy",
+        "base_commit": record["measured_on"],
         "schema": SCHEMA, "columns": [name for name, _ in COLUMNS], "not_a_priority": NOT_A_PRIORITY,
         "record": {key: record[key] for key in ("measured_on", "date", "how", "limit", "view",
                                                 "census_sites", "executed_census_sites")},
         "encounters": record["encounters"],
         "sites": len(rows), "executed": len(executed(rows)),
-        "eligible": list(second_batch(rows, physiology_view.ROUTED_READERS)),
+        # Sobre el commit base, lo ya enrutado es el PRIMER lote: es lo que había enrutado ese día. Sobre el árbol
+        # de hoy, lo ya enrutado son todos los lectores de la vista, y entonces la lista dice qué queda por enrutar.
+        "already_routed": list(physiology_view.FIRST_BATCH if on_the_base else physiology_view.ROUTED_READERS),
+        "eligible": list(second_batch(rows, physiology_view.FIRST_BATCH if on_the_base
+                                      else physiology_view.ROUTED_READERS)),
         "rows": rows,
     }
 
@@ -467,15 +516,28 @@ def render_pins(found) -> str:
     pinned = [row for row in found["rows"] if row["literales_fijados"]["fijados"]]
     moves = [row for row in pinned if row["literales_fijados"]["enrutar_mueve_un_literal_fijado"]]
     shares = [row for row in pinned if row["literales_fijados"]["comparte_linea_con_una_lectura"]]
-    lines = ["## 4 · `N2_BYTES_FIJADOS` es una cota superior, y medido literal por literal está **vacío**", "",
+    executed_moves = [row for row in moves if row["frecuencia_de_ejecucion"]["llamadas"] > 0]
+    lines = ["## 4 · `N2_BYTES_FIJADOS` es también una cota superior, y medido literal por literal casi no muerde",
+             "",
              f"La capa de coste pone **{len(pinned)}** sitios del censo en el nivel de los bytes fijados porque una "
-             "prueba que abre su módulo fija un literal dentro de esa función. Medido literal por literal, ninguno "
-             "de esos literales **es** una lectura del dominio:", "",
+             "prueba que abre su módulo fija un literal dentro de esa función. Enrutar mueve el texto de las "
+             "LECTURAS del dominio y nada más, así que la pregunta se puede medir literal por literal en vez de "
+             "suponerse:", "",
              f"- sitios del censo con algún literal fijado: **{len(pinned)}**;",
              f"- sitios cuyo literal fijado **lee un canal** del dominio, de modo que enrutar lo movería: "
              f"**{len(moves)}**;",
              f"- sitios cuyo literal fijado **comparte línea** con una lectura, de modo que hay que comprobarlo "
-             f"después de enrutar: **{len(shares)}**;", ""]
+             f"después de enrutar: **{len(shares)}**;",
+             f"- y de los que enrutar movería, los que un encuentro completo **ejecuta**: "
+             f"**{len(executed_moves)}**.", ""]
+    if moves:
+        lines += ["| sitio que enrutar movería | literal que ES una lectura | llamadas |", "|---|---|---|"]
+        for row in moves:
+            lines.append(f"| `{row['site']}` | `{row['literales_fijados']['el_literal_lee_un_canal'][0]}` | "
+                         f"{row['frecuencia_de_ejecucion']['llamadas']} |")
+        lines += ["", "Es el mecanismo que la capa de coste ya había nombrado del otro lado: una prueba de "
+                      "regresión que **fija el texto** de quien lee el dominio. Queda **fuera** del lote por esa "
+                      "misma razón, y mover ese literal es una decisión que no se toma enrutando.", ""]
     if shares:
         lines += ["| sitio | literal que comparte línea con una lectura |", "|---|---|"]
         for row in shares:

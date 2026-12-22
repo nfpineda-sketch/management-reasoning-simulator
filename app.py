@@ -1110,7 +1110,13 @@ def _trace_state_text(snapshot, language="en"):
         parts.append(f"{rhythm}, HR {hr}/min")
     elif hr is not None:
         parts.append(f"HR {hr}/min")
-    sbp, dbp = o.get("sbp"), o.get("dbp")
+    # FD-ROUTE2-04: la presión que la línea de estado de la traza escribe pasa por la vista fisiológica explícita,
+    # que la pide POR EL NOMBRE DE ESTE LECTOR. Recibe el estado (`snapshot["observable"]`), así que la vista puede
+    # decirle de qué motor viene; apagada, devuelve el mismo objeto que el estado guarda.
+    import physiology_view as _physiology_view
+    _reader = "app.py::_trace_state_text"
+    sbp = _physiology_view.pressure_for(snapshot, "sbp", _reader)
+    dbp = _physiology_view.pressure_for(snapshot, "dbp", _reader)
     if sbp is not None and dbp is not None:
         parts.append(f"BP {sbp}/{dbp}")
     crt = o.get("crt")
@@ -1584,10 +1590,19 @@ def _trace_observable_delta(before, after, reasoning=None):
     """Compact response showing changes plus explicitly targeted stable findings."""
     b = (before or {}).get("observable", {})
     a = (after or {}).get("observable", {})
+    # FD-ROUTE2-04: las dos presiones que la traza compara pasan por la vista fisiológica explícita, que las pide
+    # POR EL NOMBRE DE ESTE LECTOR. Este lector recibe DOS estados —el de antes y el de después—, así que la vista
+    # puede decirle de qué motor viene cada valor. Apagada, devuelve el mismo objeto que cada estado guarda.
+    import physiology_view as _physiology_view
+    _reader = "app.py::_trace_observable_delta"
+    _b_sbp = _physiology_view.pressure_for(before, "sbp", _reader)
+    _b_dbp = _physiology_view.pressure_for(before, "dbp", _reader)
+    _a_sbp = _physiology_view.pressure_for(after, "sbp", _reader)
+    _a_dbp = _physiology_view.pressure_for(after, "dbp", _reader)
     values = [
         ("Rhythm", b.get("rhythm"), a.get("rhythm"), lambda v: str(v)),
         ("HR", b.get("hr"), a.get("hr"), lambda v: f"{v}/min"),
-        ("BP", f'{b.get("sbp")}/{b.get("dbp")}' if b.get("sbp") is not None and b.get("dbp") is not None else None, f'{a.get("sbp")}/{a.get("dbp")}' if a.get("sbp") is not None and a.get("dbp") is not None else None, lambda v: v),
+        ("BP", f'{_b_sbp}/{_b_dbp}' if _b_sbp is not None and _b_dbp is not None else None, f'{_a_sbp}/{_a_dbp}' if _a_sbp is not None and _a_dbp is not None else None, lambda v: v),
         ("CRT", b.get("crt"), a.get("crt"), lambda v: f"{v} s"),
         ("Extremities", b.get("extremities"), a.get("extremities"), lambda v: str(v).lower()),
         ("Mental status", b.get("mental_status"), a.get("mental_status"), lambda v: str(v).lower()),
@@ -2557,7 +2572,13 @@ def _trajectory_expert_model(prompt, event):
     delta_text = "; ".join(
         f"{label} changed from {old} to {new}" for label, old, new in deltas
     ) or "no material observable change was recorded"
-    sbp, dbp = observable.get("sbp"), observable.get("dbp")
+    # FD-ROUTE2-04: la presión del estado congelado con el que el modelo de comparación se arma pasa por la vista
+    # fisiológica explícita, que la pide POR EL NOMBRE DE ESTE LECTOR. Recibe el estado de antes del evento, así
+    # que la vista puede decirle de qué motor viene; apagada, devuelve el mismo objeto que ese estado guarda.
+    import physiology_view as _physiology_view
+    _reader = "app.py::_trajectory_expert_model"
+    sbp = _physiology_view.pressure_for(before, "sbp", _reader)
+    dbp = _physiology_view.pressure_for(before, "dbp", _reader)
     map_value = (float(sbp) + 2 * float(dbp)) / 3 if sbp is not None and dbp is not None else None
     # SSC 2026 favors an initial MAP near 65 over higher targets. Adequate
     # pressure does not exclude hypoperfusion or prove existing support is
@@ -9942,15 +9963,27 @@ def execute_bundle(parsed):
         "elapsed_min": elapsed,
     }
 
-def _vitals_cells(snapshot, language="en"):
+def _vitals_cells(snapshot, language="en", *, state=None):
+    # FD-ROUTE2-04 y FD-ROUTE2-09: las tres presiones de las celdas de constantes pasan por la vista fisiológica
+    # explícita, que las pide POR EL NOMBRE DE ESTE LECTOR. El valor sigue saliendo de la instantánea, sin tocarlo;
+    # `state` es de sólo palabra clave y por omisión `None`, y sólo sirve para que la vista pueda decir de qué motor
+    # viene el valor cuando el de la instantánea es el del estado de ahora. Sin él, el comportamiento es el de antes.
+    import physiology_view as _physiology_view
+    _reader = "app.py::_vitals_cells"
+    _sbp = _physiology_view.pressure_from(snapshot, "sbp", _reader, state=state)
+    _dbp = _physiology_view.pressure_from(snapshot, "dbp", _reader, state=state)
+    _map = _physiology_view.pressure_from(snapshot, "map", _reader, state=state)
+    # Y la marca de procedencia del adaptador, vacía salvo que su propio interruptor esté encendido y el valor lo
+    # haya escrito un motor que no es el heredado (FD-ROUTE2-03).
+    _bp_mark = _physiology_view.mark_of(_sbp, language=language)
     # I-2 (X-1): in Spanish each label and value is said whole, as the monitor's own words are.
     if language == "es":
         import language as _lang
-        cells = _vitals_cells(snapshot)
+        cells = _vitals_cells(snapshot, state=state)
         values = dict(cells)
         pulse_present = bool(snapshot.get("pulse_present", True))
         said = _lang.observed_value
-        bp = (f'{snapshot.get("sbp")}/{snapshot.get("dbp")} · PAM {snapshot.get("map")}' if pulse_present
+        bp = (f'{_sbp}/{_dbp} · PAM {_map}{_bp_mark}' if pulse_present
               else _lang.say("No measurable BP", "es"))
         spo2 = (f'{snapshot.get("spo2")}% · {_lang.say(str(snapshot.get("respiratory_support")), "es")}'
                 if pulse_present else _lang.say("No reliable reading", "es"))
@@ -9965,7 +9998,7 @@ def _vitals_cells(snapshot, language="en"):
         return tuple((_lang.say(label, "es"), spanish.get(label, values[label])) for label, _ in cells)
     pulse_present = bool(snapshot.get("pulse_present", True))
     if pulse_present:
-        bp = f'{snapshot.get("sbp")}/{snapshot.get("dbp")} · MAP {snapshot.get("map")}'
+        bp = f'{_sbp}/{_dbp} · MAP {_map}{_bp_mark}'
         spo2 = f'{snapshot.get("spo2")}% · {snapshot.get("respiratory_support")}'
         crt = "Not measured" if snapshot.get("crt") is None else f'{snapshot.get("crt")} s'
     else:
@@ -10112,9 +10145,12 @@ def _ecg_strip_svg(observable, duration_seconds=5.0):
     """
 
 
-def _vitals_grid_html(snapshot, variant="live"):
+def _vitals_grid_html(snapshot, variant="live", *, state=None):
+    # FD-ROUTE2-09: `state` es de sólo palabra clave y por omisión `None`. El panel VIVO lo pasa, porque lo tiene;
+    # el panel de la RESPUESTA dibuja una instantánea guardada dentro de un evento y no tiene ninguno que pasar
+    # (`physiology_view.PRESENTATIONS_WITHOUT_A_STATE`). Sin él, el comportamiento es exactamente el de antes.
     import language
-    vitals = _vitals_cells(snapshot, language.current())
+    vitals = _vitals_cells(snapshot, language.current(), state=state)
     if (globals().get("_GI_PILOT") or {}).get("enabled"):
         # Phase 3 (P3-522, FD-PILOT-05): in a pilot encounter mental status is the earlier model's, and is withheld once norepinephrine has been given (display only, by the cell's
         # label). Read through ``globals()`` so this function stays self-contained when it runs on its own (regression_v082_persistent_vitals executes it alone).
@@ -10132,6 +10168,7 @@ def _vitals_grid_html(snapshot, variant="live"):
 def current_status():
     """Render the current learner-visible state as an always-visible monitor."""
     snapshot = learner_vitals_snapshot(st.session_state.state)
+    _state = st.session_state.state
     st.markdown(
         """
         <style>
@@ -10217,7 +10254,7 @@ def current_status():
         + '<span class="mrs-monitor-title">Live patient state</span>'
         + '<span class="mrs-monitor-note">Updates after each executed intervention</span>'
         + "</div>"
-        + _vitals_grid_html(snapshot, variant="live")
+        + _vitals_grid_html(snapshot, variant="live", state=_state)
         + "</div>",
         unsafe_allow_html=True,
     )
@@ -10264,8 +10301,16 @@ def format_clinical_update():
             "There are no spontaneous respirations."
         )
 
+    # FD-ROUTE2-04: la presión de la frase de la respuesta del paciente pasa por la vista fisiológica explícita,
+    # que la pide POR EL NOMBRE DE ESTE LECTOR y levanta el mismo `KeyError` que levantaba el subíndice. El estado
+    # entero está aquí (`st.session_state.state`), así que la vista puede decirle de qué motor viene el valor.
+    import physiology_view as _physiology_view
+    _reader = "app.py::format_clinical_update"
+    _state = st.session_state.state
+    _sbp = _physiology_view.required_pressure_for(_state, "sbp", _reader)
+    _dbp = _physiology_view.required_pressure_for(_state, "dbp", _reader)
     text = (
-        f'BP is {o["sbp"]}/{o["dbp"]} mmHg, HR is {o["hr"]}/min, '
+        f'BP is {_sbp}/{_dbp} mmHg, HR is {o["hr"]}/min, '
         f'capillary refill is approximately {o["crt"]} seconds, and the extremities are {o["extremities"].lower()}.'
     )
 
