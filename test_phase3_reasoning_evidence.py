@@ -612,7 +612,15 @@ def test_j4_the_reading_is_not_offered_while_the_framework_is_not_approved():
     assert cr.approval_of(programme) in str(raised.value)
     # El control en la otra dirección, para que la compuerta no sea decorativa: la aprobación se construye AQUÍ,
     # en memoria, como ya hace el control del eslabón 7 de la cadena. No se aprueba ningún marco: nada se guarda.
-    hypothetical = {**programme, "approval": cr.APPROVED_FOR_FORMATIVE_READING}
+    # 2026-12-22 (FD-CURR4-05, cierra `TD-251`): una aprobación se honra sólo CON la decisión que la concede, así
+    # que el programa hipotético la lleva. El campo solo ya no basta, y eso se mide dos líneas más abajo.
+    claim = {**programme, "approval": cr.APPROVED_FOR_FORMATIVE_READING}
+    assert cr.approval_of(claim) == cr.NOT_APPROVED, "un campo no es una decisión"
+    hypothetical = {**claim, "approval_decision": {
+        "decision_id": "HYPOTHETICAL", "decided_on": "2026-12-22", "decided_by": "esta prueba",
+        "scope": programme["program_id"], "grants": cr.APPROVED_FOR_FORMATIVE_READING,
+        "evidence": {"program_id": programme["program_id"], "audience": "nadie: es una medición",
+                     "when_it_is_shown": "nunca"}}}
     assert cr.may_be_read_formatively(hypothetical) is True
     offered = mre.formative_reading(READINGS[e2e.EDEMA.id], programme=hypothetical, offer=True)
     assert offered["offered_to_anyone"] is True

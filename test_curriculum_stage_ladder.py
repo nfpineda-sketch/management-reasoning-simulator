@@ -41,9 +41,41 @@ def test_a_forged_declaration_opens_nothing_in_the_ladder():
     found = sl.a_declaration_cannot_buy_a_stage()
     assert found["ladder_opens_nothing"]
     assert set(found["ladder_stages"].values()) == {sl.NOT_GRANTED}
-    # control en la otra dirección, que es el hallazgo: el campo del registro sí se lo cree
-    assert found["registry_may_assess_competence"] is True
-    assert found["finding"] == "LADDER_REFUSES_A_FORGED_DECLARATION_AND_THE_REGISTRY_FIELD_DOES_NOT"
+    # 2026-12-22 (FD-CURR4-05, cierra `TD-251`): el registro tampoco se lo cree, y es la misma exigencia
+    assert found["registry_may_assess_competence"] is False
+    assert found["registry_approval_of_the_forged_dict"] == cr.NOT_APPROVED
+    assert "not a field of a dictionary" in found["registry_refusal"]
+    assert found["finding"] == "BOTH_ROUTES_AGREE"
+    # control en la otra dirección: con la decisión COMPLETA el registro sí concede, y la escalera sigue cerrada.
+    # Sin esta mitad, «las dos rutas coinciden» podría querer decir que el registro no concede nunca nada.
+    control = found["with_a_well_formed_decision"]
+    assert control["registry_approval"] == cr.APPROVED_AS_ASSESSMENT_INSTRUMENT
+    assert control["registry_may_assess_competence"] is True
+    assert control["ladder_opens_nothing"] is True
+
+
+def test_the_development_use_decision_opens_no_stage_and_refuses_the_sixth():
+    """La autorización del 2026-12-22 es un alcance de uso, no una etapa: ninguna de las seis se abre."""
+    found = sl.the_development_scope_is_not_a_stage()
+    assert found["use_scope"] == cr.DEVELOPMENT_FORMATIVE_USE
+    assert found["use_decision"]["decision_id"] == "FD-CURR4-01"
+    assert found["stages_granted"] == []
+    assert set(found["stages"].values()) == {sl.NOT_GRANTED}
+    assert found["what_stage_four_would_still_need"]["stages_missing_before_it"] == list(sl.STAGES[:3])
+    assert found["assessment_instrument"]["may_assess_competence"] is False
+    assert "no constituye aprobación como instrumento de evaluación sumativa" in (
+        found["assessment_instrument"]["refused_in_the_decisions_own_words"])
+    assert found["granted_by_this_module"] == []
+
+
+def test_the_two_vocabularies_ask_for_the_same_evidence_where_they_correspond():
+    found = sl.registry_evidence_matches_the_ladder()
+    assert found["every_correspondence_agrees"] is True
+    assert sorted(found["stages"]) == sorted([sl.FORMATIVE_USE, sl.ASSESSMENT_INSTRUMENT])
+    # control negativo: las listas no son iguales palabra por palabra, se corresponden quitando los campos que en
+    # el registro ya son campos de la decisión
+    for item in found["stages"].values():
+        assert item["ladder_evidence"] != item["registry_evidence"]
 
 
 def test_a_decision_without_its_own_evidence_is_refused():

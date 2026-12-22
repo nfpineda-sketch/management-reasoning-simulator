@@ -306,20 +306,29 @@ def skipping_is_refused() -> dict:
 
 
 def a_declaration_cannot_buy_a_stage() -> dict:
-    """La regla 2, medida en el sitio donde más duele: un diccionario de programa con la aprobación puesta a mano.
+    """La regla 2, medida en el sitio donde más dolía: un diccionario de programa con la aprobación puesta a mano.
 
-    Dos respuestas, a propósito, porque son dos cosas distintas y la diferencia es un hallazgo:
+    **Reconciliado el 2026-12-22 (FD-CURR4-05, cierra `TD-251`).** Hasta entonces había dos respuestas a una sola
+    pregunta: la ESCALERA dejaba las seis etapas en `NOT_GRANTED` -- no se lee del programa -- y
+    ``curricular_registry.approval_of`` leía el campo ``approval`` del propio diccionario y **sí** devolvía la
+    aprobación. Hoy el registro exige la DECISIÓN que concede el nivel, con los mismos cinco campos que esta
+    escalera exige de una y la evidencia que su etapa pide, de modo que el mismo diccionario falsificado obtiene
+    `NOT_APPROVED_FOR_ASSESSMENT` por las dos rutas.
 
-    * en la ESCALERA, el diccionario falsificado no abre nada: una etapa sólo se abre con una decisión que la
-      nombre, y la escalera no se lee del programa;
-    * en ``curricular_registry.approval_of``, que lee el campo ``approval`` del propio diccionario, el mismo
-      diccionario **sí** devuelve la aprobación. Esa ruta es anterior a este módulo y se nombra en vez de
-      repararse en silencio: mientras exista, «el código lo hace imposible» vale donde se consulta la escalera y
-      no donde se consulta ese campo.
+    Se miden las dos mitades, porque sin la segunda «las dos rutas coinciden» podría querer decir que el registro
+    no concede nunca nada: con una decisión **bien formada** para ese mismo programa, el registro sí la honra, y la
+    escalera sigue sin abrir ninguna etapa, que es su propio punto.
     """
     forged = {"program_id": "FORGED", "document_state": cp.VERIFIED,
               "approval": cr.APPROVED_AS_ASSESSMENT_INSTRUMENT, "competencies": [], "behaviors": 0, "bound": 0}
     ladder = ladder_for(forged)
+    # El control en la otra dirección: la misma reclamación, con su decisión completa.
+    decided = {**forged, "approval_decision": {
+        "decision_id": "PROBE-REGISTRY", "decided_on": "2026-12-22", "decided_by": "probe", "scope": "FORGED",
+        "grants": cr.APPROVED_AS_ASSESSMENT_INSTRUMENT,
+        "evidence": {name: f"probe::{name}" if name != "program_id" else "FORGED"
+                     for name in cr.APPROVAL_DECISION_EVIDENCE[cr.APPROVED_AS_ASSESSMENT_INSTRUMENT]}}}
+    decided_ladder = ladder_for(decided)
     return {
         "schema": "curriculum_stage_forgery_v1",
         "forged_program": {key: forged[key] for key in ("program_id", "document_state", "approval")},
@@ -327,13 +336,84 @@ def a_declaration_cannot_buy_a_stage() -> dict:
         "ladder_opens_nothing": not ladder.granted(),
         "registry_approval_of_the_forged_dict": cr.approval_of(forged),
         "registry_may_assess_competence": cr.may_assess_competence(forged),
+        "registry_refusal": cr.why_not_approved(forged),
+        "with_a_well_formed_decision": {
+            "registry_approval": cr.approval_of(decided),
+            "registry_may_assess_competence": cr.may_assess_competence(decided),
+            "ladder_opens_nothing": not decided_ladder.granted(),
+            "what_it_proves": ("Que la coincidencia no es que el registro no conceda nunca: con la decisión "
+                                "completa la honra, y la escalera sigue exigiendo la suya."),
+        },
         "finding": ("LADDER_REFUSES_A_FORGED_DECLARATION_AND_THE_REGISTRY_FIELD_DOES_NOT"
                     if not ladder.granted() and cr.may_assess_competence(forged)
                     else "BOTH_ROUTES_AGREE"),
-        "what_it_means": ("La escalera exige una decisión que nombre la etapa. El campo ``approval`` del "
-                           "diccionario de programa, que es anterior, se cree lo que le pongan: reconciliarlos es "
-                           "una decisión docente, y hasta entonces la garantía vale donde se consulta la escalera."),
+        "what_it_means": ("Las dos rutas exigen hoy lo mismo: una decisión que nombre lo que concede, con fecha, "
+                           "quién, alcance y la evidencia propia. Un diccionario con un campo puesto no compra ni "
+                           "una etapa ni un nivel."),
     }
+
+
+def the_development_scope_is_not_a_stage() -> dict:
+    """La autorización de uso formativo de desarrollo del 2026-12-22, medida contra las seis etapas.
+
+    Es la pregunta que el encargo obliga a contestar sin inflar nada: la decisión docente autoriza el marco de
+    Urgencia para **desarrollo formativo, casos sintéticos y demostraciones docentes**, y dice de sí misma que no
+    es aprobación como instrumento de evaluación sumativa. Eso **no** es la etapa 4 de esta escalera, que pregunta
+    si una lectura puede mostrarse junto a un encuentro, y por eso no abre ninguna: las seis siguen `NOT_GRANTED`.
+
+    Se dice además qué le faltaría a la etapa 4 si alguien quisiera concederla, leído de la escalera y no inventado.
+    """
+    program = cr.emergency_medicine()
+    ladder = ladder_for(program)
+    index = STAGES.index(FORMATIVE_USE)
+    return {
+        "schema": "curriculum_development_scope_v1",
+        "program_id": program["program_id"],
+        "use_scope": cr.use_scope_of(program),
+        "use_decision": cr.use_decision_of(program),
+        "stages": {stage: ladder.state(stage) for stage in STAGES},
+        "stages_granted": list(ladder.granted()),
+        "it_is_not_stage_four_because": (
+            "La etapa 4 pregunta si esta lectura puede mostrarse junto a un encuentro como evidencia que una "
+            "persona interpreta. La decisión de hoy autoriza trabajo de desarrollo con el marco -- derivar casos "
+            "sintéticos y demostrarlos a personas docentes -- y su público excluye a los residentes. Son dos "
+            "preguntas, y conceder la segunda con la primera sería justamente lo que la regla 4 prohíbe."),
+        "what_stage_four_would_still_need": {
+            "stages_missing_before_it": list(STAGES[:index]),
+            "its_own_evidence": list(STAGE_MEANING[FORMATIVE_USE]["evidence_required"]),
+            "today": {stage: {"state": ladder.state(stage),
+                              "already_done_by": STAGE_MEANING[stage]["already_done_by"]}
+                      for stage in STAGES[:index + 1]},
+        },
+        "assessment_instrument": {"state": ladder.state(ASSESSMENT_INSTRUMENT),
+                                  "refused_in_the_decisions_own_words": (
+                                      dict(cr.use_decision_of(program) or {}).get("as_worded")),
+                                  "registry_level": cr.approval_of(program),
+                                  "may_assess_competence": cr.may_assess_competence(program)},
+        "granted_by_this_module": [],
+    }
+
+
+def registry_evidence_matches_the_ladder() -> dict:
+    """Que los dos vocabularios piden la MISMA evidencia donde se corresponden, medido y no afirmado.
+
+    El registro exige, para cada uno de sus dos niveles, la evidencia de la etapa correspondiente menos los campos
+    que allí ya son campos de la decisión (``decided_on``, ``decided_by``). Si una de las dos listas cambiara sin la
+    otra, esto deja de cuadrar y una prueba lo dice.
+    """
+    rows = {}
+    for stage, level in REGISTRY_CORRESPONDENCE.items():
+        expected = tuple(name for name in STAGE_MEANING[stage]["evidence_required"]
+                         if name not in DECISION_FIELDS)
+        rows[stage] = {"registry_level": level,
+                       "ladder_evidence": list(STAGE_MEANING[stage]["evidence_required"]),
+                       "registry_evidence": list(cr.APPROVAL_DECISION_EVIDENCE[level]),
+                       "expected_from_the_ladder": list(expected),
+                       "agree": tuple(cr.APPROVAL_DECISION_EVIDENCE[level]) == expected}
+    return {"schema": "curriculum_stage_registry_evidence_v1", "stages": rows,
+            "every_correspondence_agrees": all(item["agree"] for item in rows.values()),
+            "decision_fields": {"ladder": list(DECISION_FIELDS),
+                                "registry": list(cr.APPROVAL_DECISION_FIELDS)}}
 
 
 def stage_two_today() -> dict:
@@ -358,6 +438,9 @@ def report() -> dict:
         "rule_3_no_skipping": skipping_is_refused(),
         "rule_4_no_stage_follows_from_the_previous": no_stage_follows_from_the_previous(),
         "stage_two_today": stage_two_today(),
+        # 2026-12-22: la autorización de uso de desarrollo, y los dos vocabularios reconciliados
+        "development_scope": the_development_scope_is_not_a_stage(),
+        "registry_evidence": registry_evidence_matches_the_ladder(),
         "registry_correspondence": {
             "mapping": REGISTRY_CORRESPONDENCE,
             "stages_the_registry_has_no_level_for": [stage for stage in STAGES

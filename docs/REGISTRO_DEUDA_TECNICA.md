@@ -3878,3 +3878,157 @@ que la compuerta medida rechaza (`FD-CASES-06`, `TD-226`) y cuál de las dos com
 Estas cuatro entradas tomaron `TD-350` a `TD-353`, dentro del rango `TD-350` a `TD-359` que el encargo reservó. Si el
 merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
 `TD-199`. Las filas `FD-FAM2-01` a `FD-FAM2-05` quedan propuestas en el Decision File.
+### TD-360 · La recopilación publicada de Interna / Hospital Medicine es anterior a la separación — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** `docs/PHASE3_IM_HM_DOCUMENT_COLLECTION.md` reúne los cinco documentos candidatos y propone **una** tabla
+de mapeo para las dos especialidades, con una sola columna de competencia. Desde `FD-CURR4-02` son **dos**
+declaraciones, con dos documentos y dos estados, y la atribución de cada candidato a su especialidad la calcula el
+arnés (`specialty_of_candidate`) leyendo esa misma tabla. El documento publicado no se editó: es el registro de lo
+que se recopiló el 2026-12-19 y el contrato de versionado de registros dice que una representación nueva es un
+registro **sucesor**, no una corrección.
+
+**Lo que esto no es.** No es un error de la recopilación ni de la separación: las dos dicen lo que midieron el día que
+lo midieron. Y no bloquea nada, porque el arnés lee la tabla y reparte los candidatos sin tocarla.
+
+**Lo que sí es.** Que quien lea sólo el documento de diciembre verá una especialidad donde el registro declara dos, y
+que la tabla de mapeo inversa de su §3 sigue siendo de las dos a la vez.
+
+**Qué haría falta.** Una decisión docente sobre si se emite un registro sucesor de la recopilación, con los candidatos
+repartidos y una tabla de mapeo por especialidad, o si basta con que el arnés y
+`docs/PHASE4_CURRICULUM_SPECIALTY_SEPARATION.md` lo digan. Esta línea no emitió ningún sucesor.
+
+### TD-361 · Una decisión de aprobación sigue viajando dentro del diccionario del programa — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** `FD-CURR4-05` cerró `TD-251`: `curricular_registry.approval_of` ya no se cree un campo `approval`
+suelto y exige la decisión que lo concede, con sus cinco campos, su fecha con forma, la evidencia que su nivel pide y
+el alcance nombrando a **ese** programa. Pero esa decisión sigue siendo un **diccionario que el llamador trae**: no hay
+almacén de decisiones docentes, ni firma, ni nada que diga que la decisión existió fuera del proceso. Quien construya
+un diccionario con una decisión bien formada obtiene el nivel.
+
+**Lo que esto no es.** No es la ruta que `TD-251` nombraba: aquella se abría con **un campo**, y ésta exige el mismo
+registro que la escalera de seis etapas exige de una decisión suya. Las dos rutas piden hoy lo mismo, que era el punto.
+
+**Lo que sí es.** Que la garantía es «una decisión con la forma de una decisión», no «una decisión que alguien firmó».
+La escalera tiene el mismo límite: `Decision` también se construye en memoria.
+
+**Qué haría falta.** Una decisión docente sobre si las decisiones curriculares se persisten —dónde, con qué firma y con
+qué política institucional— antes de que cualquier lectura curricular se muestre en una pantalla. La política de
+retención y de datos sigue pendiente por indicación expresa, y esta entrada va con ella.
+
+### TD-362 · El alcance de uso de desarrollo no corresponde a ninguna de las seis etapas — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** La decisión docente del 2026-12-22 autoriza el marco de Urgencia para «desarrollo formativo, casos
+sintéticos y demostraciones docentes» y dice de sí misma que no es aprobación como instrumento de evaluación sumativa.
+Eso se registró como un **alcance de uso** (`DEVELOPMENT_FORMATIVE_USE`), no como una etapa: la etapa 4 pregunta si una
+lectura curricular puede mostrarse **junto a un encuentro**, su público aquí excluye a los residentes, y concederla
+exigiría además la 2 —ningún caso del banco declara una oportunidad para ninguna competencia de este programa— y la 3
+—la revisión curricular está preparada y nadie la ha hecho—. Las seis siguen `NOT_GRANTED`.
+
+**Lo que esto no es.** No es una etapa concedida en silencio ni una séptima etapa inventada: la escalera sigue con seis
+y con ninguna abierta, y una prueba lo mide.
+
+**Lo que sí es.** Que el repositorio tiene ahora tres vocabularios de permiso —el estado del documento, los tres
+niveles de aprobación y las seis etapas— más este alcance, y que la correspondencia entre ellos cubre **2 de 6**.
+
+**Qué haría falta.** Una decisión docente: si este alcance **es** la etapa 4 restringida a un público de desarrollo
+—y entonces qué evidencia se escribe para la 2 y la 3—, o si es lo que es, un permiso de trabajo previo a la escalera.
+Esta línea no la toma.
+
+### TD-363 · La composición de un caso sintético está acotada por el material revisado de su familia — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_synthetic_case_generation.py`). Las cinco compuertas de coherencia
+(`voz`, `antecedentes`, `pronombre`, `consciencia`, `lateralidad`) rechazan composiciones construidas a propósito, una
+por compuerta. Sobre la familia de la neumonía, que tiene **dos** casos revisados, la consecuencia es concreta: la
+historia del varón de 83 años la cuenta su hija y la de la mujer de 46 la cuenta la paciente, así que **la historia del
+candidato sale casi entera de un solo caso**; su examen respiratorio es del lado contrario al de los estudios del
+candidato y su examen neurológico describe a un paciente somnoliento. Lo único que cruza es el examen abdominal, porque
+el examen es la voz de quien explora.
+
+**Lo que esto no es.** No es un defecto de las compuertas: cada rechazo evita un paciente que no podría existir. Y no es
+un defecto de los casos del banco.
+
+**Lo que sí es.** Que un candidato sintético puede diferir en el **paciente** y en la **llegada**, y no en la historia,
+mientras la familia tenga dos casos con voces de narración distintas. Ampliar la variedad exige más material revisado o
+escribir frases nuevas, que es **autoría clínica** y no composición.
+
+**Qué haría falta.** Una decisión docente: autorizar la redacción de frases nuevas para una familia —con su revisión
+clínica—, o aceptar que los candidatos de una familia varían en paciente y fisiología de llegada. Esta línea no escribió
+ninguna frase clínica nueva.
+
+### TD-364 · La coherencia comprueba un solo par hallazgo-llegada — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** La capa de coherencia comprueba que el examen neurológico reusado venga de un caso con el **mismo**
+estado mental declarado, porque el material de la familia demostró que ese par hace falta. No comprueba los demás: que
+un hallazgo respiratorio reusado concuerde con la frecuencia respiratoria o el trabajo respiratorio declarados, que un
+hallazgo cardíaco concuerde con la frecuencia, o que la apariencia concuerde con la perfusión.
+
+**Lo que esto no es.** No es una afirmación de que el candidato generado sea incoherente en esos pares: su llegada está
+dentro de la envolvente de la familia y su material viene de casos de esa familia.
+
+**Lo que sí es.** Que la coherencia **general** entre hallazgos y valores de llegada es lo que mira una revisión
+clínica, y esta capa no la sustituye. El propio resultado lo dice en el campo `what_it_cannot_check`.
+
+**Qué haría falta.** Decidir si se declara un par por cada dimensión observable —lo que exige, para cada una, saber qué
+frase del examen la describe— o si la revisión clínica del caso candidato es la que lo cubre. Lo segundo es lo que el
+flujo de seis etapas ya prevé.
+
+### TD-365 · El caso candidato no llega a ninguna pantalla, y no hay ruta para que una persona docente lo revise — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** El caso generado no está en `clinical_cases.FAMILIES`, no es un candidato de revisión, no está en el
+banco de evaluación y `variant_by_id` **levanta** al pedírselo: ninguna pantalla puede abrirlo. Eso es lo que el encargo
+pide —«no autorices automáticamente casos para residentes»— y a la vez significa que **ninguna persona docente puede
+verlo en el simulador**.
+
+**Lo que esto no es.** No es un bloqueo del arnés: el caso, su narrativa, su fisiología con procedencia y sus tres
+trayectorias corridas se pueden leer enteros desde el informe del módulo.
+
+**Lo que sí es.** Que la ruta que el repositorio ya tiene para «composiciones a la espera de revisión docente»
+—`clinical_cases.review_candidates`, que el entorno de revisión abre con `allow_review_candidates`— exigiría **editar
+`clinical_cases.py`** y haría aparecer un caso sin validación clínica en una lista que una persona docente ve. Eso es un
+cambio de pantalla y una decisión docente, y esta línea no lo hizo.
+
+**Qué haría falta.** Una decisión docente sobre si los candidatos sintéticos entran por esa ruta —con su rótulo, su
+estado y su aislamiento— o si la revisión se hace fuera del simulador, sobre el informe.
+
+### TD-366 · Trayectorias corridas y no revisadas, otra vez, y la compuerta de los planos sigue exigiendo las dos cosas — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** Las tres trayectorias del candidato se corrieron por la ruta real y **ninguna persona docente las ha
+mirado**, así que su estado es `RUN_ON_THIS_CANDIDATE_AND_NOT_REVIEWED_BY_FACULTY`. La capa de los planos exige
+«corridas **y** revisadas» para llegar a `COMPLETE_BLUEPRINT_NOT_A_CASE`, y además su función de trayectorias declaradas
+devuelve cero para toda familia que no sea `gi_bleed` (`TD-305`). Doble consecuencia: estas corridas **no** completan
+ningún plano, y tampoco lo harían si se revisaran, porque fueron sobre un caso **sintético** y no sobre los casos del
+banco de la familia.
+
+**Lo que esto no es.** No es una contradicción con `FD-CASES-02` ni con `TD-253`: es el mismo estado que aquéllas
+nombraron, ahora con una familia más y con un caso que no está en el banco.
+
+**Lo que sí es.** Que «ofrece oportunidades auténticas» sigue demostrado sólo donde la etapa 3B corrió y revisó caminos,
+y que esta línea añade material para una revisión docente de la neumonía sin convertirlo en un estado del catálogo.
+
+**Qué haría falta.** Una decisión docente sobre si una revisión de estas tres trayectorias cuenta para algo, y sobre si
+la capa de los planos debe distinguir «corridas y no revisadas» como estado propio. Esta línea no tocó esa capa.
+
+### TD-367 · Un documento generado que cualquier módulo raíz nuevo invalida — **ABIERTA (2026-12-22)**
+
+**Qué pasó.** `test_integration_cost.py::test_k1` exige que `docs/PHASE3_INTEGRATION_COST.md` sea **byte por byte** lo
+que produce `render_all()`. Los cuatro módulos raíz nuevos de esta línea —los dos arneses y sus dos archivos de
+prueba— movieron el grafo de llamadas de **2691 nodos y 7418 aristas** a **2698 y 7434**, y la tabla de las nueve
+compuertas pasó de dos programas a tres. El documento se **regeneró** con la misma función que lo produjo, y las
+nueve compuertas siguen cerradas.
+
+**Lo que esto no es.** No es un registro sellado: los sellados viven en `docs/revision/` y ninguno se tocó. Y no es
+un cambio de medición: es la misma medición sobre un árbol que tiene cuatro archivos más.
+
+**Lo que sí es.** Que ese documento se invalida con **cualquier** módulo raíz nuevo, incluso un arnés de prueba que
+la aplicación no ejecuta, y que quien lo regenere mueve números publicados el día anterior sin que nada del coste de
+integración haya cambiado de verdad.
+
+**Qué haría falta.** Decidir si el documento se regenera en cada cambio —como se hizo hoy—, si los conteos del grafo
+salen del cuerpo del documento a un anexo, o si la prueba compara sólo las partes que no dependen del tamaño del
+árbol. Esta línea regeneró y no cambió la prueba.
+
+### Numeración de este ciclo
+
+Estas ocho entradas tomaron `TD-360` a `TD-367`, dentro del rango `TD-360` a `TD-369` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
+`TD-199`. Las filas `FD-CURR4-01` a `FD-CURR4-15` quedan propuestas en el Decision File.

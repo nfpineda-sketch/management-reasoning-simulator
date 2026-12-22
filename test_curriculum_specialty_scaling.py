@@ -15,7 +15,13 @@ def test_the_candidate_documents_belong_to_two_different_specialties():
     assert sorted(found["specialties_among_the_candidates"]) == [sp.HOSPITAL, sp.INTERNAL]
     assert found["by_specialty"][sp.INTERNAL] == [1, 2, 3, 4]
     assert found["by_specialty"][sp.HOSPITAL] == [5]
-    assert found["two_specialties_share_one_declaration"] is True
+    # 2026-12-22 (FD-CURR4-02, cierra `TD-252`): ya NO comparten declaración, y cada una tiene su estado
+    assert found["two_specialties_share_one_declaration"] is False
+    assert found["separated_on"] == cr.SPLIT_ON
+    assert sorted(found["candidates_per_declaration"].values()) == [[1, 2], [5]]
+    assert found["superseded_declaration"]["superseded_by"] == list(cr.SUPERSEDED_BY_THE_SPLIT)
+    for item in found["declaration_per_specialty"].values():
+        assert item["may_read_evidence"] is False
     # control negativo: la atribución sale de la organización y el título, no de abrir el documento
     assert all(row["nobody_opened_it"] for row in found["candidates"])
     assert all(row["document_state"] != "VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT" for row in found["candidates"])
@@ -31,8 +37,9 @@ def test_nothing_is_verified_or_promoted_here():
 
 def test_the_three_specialties_of_the_commission_and_what_each_one_has_today():
     found = sp.specialty_states()
-    assert found["specialties_with_their_own_program"] == [sp.EMERGENCY]
-    assert found["specialties_sharing_a_program"] == sorted([sp.HOSPITAL, sp.INTERNAL])
+    # las tres tienen hoy programa propio: Urgencia desde siempre, las otras dos desde el 2026-12-22
+    assert found["specialties_with_their_own_program"] == sorted([sp.EMERGENCY, sp.HOSPITAL, sp.INTERNAL])
+    assert found["specialties_sharing_a_program"] == []
     assert found["specialties"][sp.EMERGENCY]["competencies"] == 11
     assert found["specialties"][sp.EMERGENCY]["may_read_evidence"] is True
     for key in (sp.INTERNAL, sp.HOSPITAL):
