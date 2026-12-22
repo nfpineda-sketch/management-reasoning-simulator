@@ -640,10 +640,28 @@ class AccountStore:
                     raise AccountError("Faculty sandbox access requires a faculty account.")
                 if int(challenge_id[1]) > actor["training_year"]:
                     raise AccountError("This challenge has not been assigned to your training stage.")
-                existing = self._execute(connection, """SELECT id FROM mrs_attempts
-                    WHERE user_id = ? AND status = 'active' AND is_sandbox = 0""", (actor["id"],)).fetchone()
-                if existing:
-                    return existing["id"]
+                # El intento activo se elige de forma DETERMINISTA y la unicidad no se tapa eligiendo uno.
+                #
+                # Hasta el 2026-12-22 esta consulta no declaraba orden ni límite y tomaba la primera fila que el
+                # motor devolviera: con una sola fila daba igual, pero con dos el resultado quedaba sin especificar y
+                # dos versiones del motor podían devolver intentos distintos. Lo halló la investigación de `TD-277`
+                # —no era su causa— y el mandato del 2026-12-22 autorizó repararlo con tres exigencias: selección
+                # determinista, semántica preservada y criterios de desempate explícitos, sin **ocultar** una
+                # violación del invariante de unicidad mediante una selección arbitraria.
+                #
+                # Por eso se leen TODAS las filas y no una: el orden es `created_at` y, a igualdad de segundo, `id`
+                # —el reloj de esta tabla son segundos enteros, así que el empate es posible y el desempate tiene que
+                # estar escrito—. Con exactamente una, la conducta es la de siempre. Con más de una, el invariante
+                # está roto y se dice: devolver la más antigua en silencio sería esconder que hay dos.
+                activos = self._execute(connection, """SELECT id FROM mrs_attempts
+                    WHERE user_id = ? AND status = 'active' AND is_sandbox = 0
+                    ORDER BY created_at, id""", (actor["id"],)).fetchall()
+                if len(activos) > 1:
+                    raise AccountError(
+                        "Your account has more than one open encounter, which should not be possible. "
+                        "Ask a faculty member to close the extra one before continuing.")
+                if activos:
+                    return activos[0]["id"]
             else:
                 is_sandbox = True
             attempt_id, now = uuid.uuid4().hex, int(time.time())

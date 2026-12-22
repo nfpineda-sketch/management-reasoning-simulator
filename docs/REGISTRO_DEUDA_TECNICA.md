@@ -3491,3 +3491,78 @@ añadir un nombre que es palabra castellana, hay que anclarlo con su prefijo de 
 Estas cuatro entradas tomaron `TD-310` a `TD-313`, dentro del rango `TD-310` a `TD-319` que el encargo reservó. Si
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-INTEG-01` a `FD-INTEG-09` quedan propuestas en el Decision File.
+
+### TD-279 · La elección del intento activo no estaba especificada, y la unicidad tiene dos barreras, no una — **CERRADA (2026-12-22)**
+**Qué pasaba.** `AccountStore.create_attempt` resolvía el encuentro abierto de un residente con
+
+    SELECT id FROM mrs_attempts WHERE user_id = ? AND status = 'active' AND is_sandbox = 0
+
+y `fetchone()`. **Sin `ORDER BY` y sin `LIMIT`.** Con una fila daba igual; con dos, el resultado quedaba al criterio
+del motor y dos versiones podían devolver intentos distintos para la misma cuenta. Lo halló la investigación de
+`TD-277` —no era su causa, que resultó ser `TD-278`— y el mandato del 2026-12-22 autorizó repararlo con tres
+exigencias: selección determinista, semántica preservada y criterios de desempate explícitos, «sin ocultar una
+violación del invariante de unicidad mediante la selección arbitraria de un intento».
+
+**Lo que la reparación descubrió, y que cambia su sentido.** La unicidad **ya estaba en el esquema**:
+`store_integrity.UNIQUE_KEYS` declara `mrs_active_resident_attempt`, un índice único parcial sobre
+`mrs_attempts(user_id)` con `status = 'active' AND is_sandbox = 0`. En una base nueva, dos intentos activos de un
+residente **no se pueden escribir**. La primera versión de `test_attempt_selection.py::test_c1` intentaba construir
+ese estado con dos `INSERT` y moría con `IntegrityError`: **el defecto era de la prueba**, no de la tienda.
+
+Pero el estado **sí es alcanzable**, por una puerta documentada y sólo por ella: `store_integrity.enforce` **no**
+crea el índice sobre una base que ya repetía la clave, para que una base anterior al ciclo 10 siga abriendo; deja el
+aviso en el log y `check_database.py --integrity` lista los repetidos. Esa base —y nada más que ésa— llega a
+`create_attempt` con dos filas activas. Es exactamente el caso del mandato, y es el que la prueba reproduce quitando
+el índice.
+
+De modo que la unicidad tiene **dos barreras y cada una protege sola**: el índice, que impide escribir el estado, y
+`create_attempt`, que al encontrarlo **lo dice** en vez de elegir.
+
+**Cómo se cerró.** La consulta lee **todas** las filas activas con `ORDER BY created_at, id` y `fetchall()`. Con
+exactamente una, la conducta es la de siempre. Con más de una se levanta `AccountError` con un mensaje que nombra el
+estado —«more than one open encounter, which should not be possible»—, sin identificadores, y **no se escribe un
+intento más**.
+
+**Lo que no se afirma.** Con la regla «una o se avisa», el `ORDER BY` **no decide ningún resultado**: con una fila es
+esa fila, y con dos se levanta el error. Lo que hace determinista la selección es la negativa a elegir, no el orden.
+El orden queda igualmente escrito porque hace determinista *la lectura* y porque deja el criterio de desempate en la
+consulta y no en el motor —el reloj de esta tabla son segundos enteros, así que el empate es posible—, que es lo que
+el mandato pedía; pero decir que es lo que sostiene la garantía sería ir un paso más lejos de lo que el código hace.
+
+**Pruebas que la fijan.** `test_attempt_selection.py` (17 pruebas: semántica preservada, orden y desempate escritos,
+las dos barreras por separado, el control de que la puerta de `enforce` sigue abierta —si se cerrara, la rama de
+`create_attempt` estaría protegiendo un estado inalcanzable y habría que decirlo—, y lo que la reparación no cambia)
+y `test_attempt_selection_on_postgres.py` (creación, reanudación, persistencia entre instancias e integridad del
+Management Trace sobre el motor de un piloto desplegado, que es donde el camino de escritura usa
+`pg_advisory_xact_lock` y el índice parcial puede no haber llegado igual).
+
+**Medido:** 136 pruebas, 0 fallas sobre los trece archivos del almacén de cuentas, el portal, la persistencia del
+Trace y los permisos de rol.
+
+**Dos supuestos míos que esta entrada corrige.** `status = "submitted"` no existe —`ATTEMPT_STATUSES` y el `CHECK`
+de la tabla admiten `active`, `completed` y `abandoned`—; y la condición de etapa es
+`int(challenge_id[1]) > training_year`, así que un residente de año 3 **sí** puede abrir `R3-01`: el límite está un
+escalón más arriba de donde la prueba lo buscaba.
+
+### TD-285 · El contenedor de referencia resolvía su intérprete a `sh`, y el primer paso moría en 40 ms — **CERRADA (2026-12-22)**
+**Qué pasaba.** El trabajo `focalizada` pasó a correr dentro de `container: ubuntu:24.04` para ser el entorno de
+referencia (glibc 2.39, CPython 3.11.18, PostgreSQL 16). En un trabajo con contenedor el ejecutor de GitHub resuelve
+el intérprete por omisión **dentro de la imagen**, y en la corrida `51034061554` lo resolvió a `sh -e`. El primer
+paso —el que instala git, PostgreSQL y las locales— empieza con `set -euo pipefail`, y `dash` no conoce
+`-o pipefail`: murió con código 2 en 40 ms, antes de instalar nada. Como `actions/setup-python` quedó saltado, los
+pasos de `if: always()` cayeron después con `python3: not found`, cinco veces seguidas, que es el ruido con el que
+el fallo se presentaba.
+
+**Cómo se cerró.** El intérprete se **declara** en vez de dejarlo a la imagen: `defaults.run.shell: bash` en el
+trabajo. El primer paso es el único que corre antes de que ese intérprete exista con certeza, así que pide `shell: sh`
+y su cuerpo es POSIX (`set -eu`, sin `pipefail`, sin tuberías), e instala `bash` explícitamente junto a lo demás.
+
+**Lo que esta corrida midió de paso.** La imagen de `ubuntu-latest` es ya **ubuntu-26.04**. Es la segunda vez en el
+ciclo que esa imagen se mueve bajo los pies de la certificación, y es la razón por la que el entorno de referencia se
+fija con una imagen y una versión exacta de CPython en lugar de con el nombre `latest`.
+
+**Lo que no se cerró con esto.** Que el contenedor **sea** el entorno de referencia sigue sin medirse: lo dirá la
+corrida siguiente, cuando `test_numeric_reference.py::test_c1` **pase** en vez de omitirse. Hasta entonces el
+contenedor está construido y no validado.
+
+---
