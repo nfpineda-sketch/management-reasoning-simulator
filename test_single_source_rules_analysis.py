@@ -923,8 +923,8 @@ MEASURED = {
     "gi_derived_fields_that_the_transplant_changes": 1,
     "largest_respiratory_rate_change_57m": 1.2543,
     "largest_respiratory_rate_change_72f": 1.1966,
-    "sealed_records_that_name_gi_bleed": 92,
-    "sealed_records_that_also_carry_a_respiratory_rate": 22,
+    "sealed_records_that_name_gi_bleed": 95,      # TD-459: +3, los tres registros PHASE5 que la jornada del 2026-12-22 selló
+    "sealed_records_that_also_carry_a_respiratory_rate": 23,   # TD-459: +1, `PHASE5_GI_CLOSURE.json`
     "sealed_records_that_store_the_cores_respiratory_rate": 3,
     "stored_core_rate_values_at_risk": 480,
     "compensation_bands_that_occur": 4,

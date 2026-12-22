@@ -5403,3 +5403,34 @@ igual: la conciliación encontró **8 inesperadas**, las ocho parametrizaciones 
 ejecutor la cuenta como **omisión por configuración**, de modo que una corrida local sin PostgreSQL sigue **sin ser
 satisfactoria** y la certificación, que sí lo levanta, las ejecuta. Medido: la recolección pasa de 9 a **17**
 pruebas, que es lo que la corrida ejecuta.
+
+### TD-458 · El estudio de la familia distributiva construye la carga, y la guarda no lo sabía — **DECLARADA (2026-12-22)**
+
+**Qué se midió.** `test_clinical_core_distributive_tone::test_nothing_anywhere_in_the_repository_writes_the_burden`
+exige que sólo el dueño de la carga y sus pruebas la construyan, con una lista cerrada. `phase5_families/distributive.py`
+—la quinta familia, anafilaxia— la construye **para medirla**, que es de lo que trata migrar una familia al núcleo
+común. La falla estaba latente desde esa fusión y la destapó la certificación, no una corrida local.
+
+**Qué se hizo.** Se declara en la lista, con su motivo. **Lo que la hace segura no es la declaración**, sino la
+barrera de `TD-447`: nada registrado importa `phase5_families` y no es alcanzable desde las raíces del tiempo de
+ejecución, y hay una prueba aparte que lo exige. Lo que esta guarda protege —que no exista un escritor **vivo** fuera
+del dueño— queda protegido: la lista sigue cerrada y un escritor nuevo en cualquier otro sitio, o en
+`clinical_core/interventions`, la pone en rojo igual.
+
+### TD-459 · Cuántos registros sellados MENCIONAN la familia, y cuántos la ponen en riesgo — **CERRADA (2026-12-22)**
+
+**Qué se midió.** `test_coord_d1::test_e4` fija cuatro cifras sobre los registros sellados de la hemorragia
+digestiva. Dos se movieron y dos no:
+
+| Cifra | Antes | Ahora | Qué significa |
+|---|---|---|---|
+| registros que **nombran** la familia | 92 | **95** | los tres `PHASE5*` que la jornada selló |
+| registros que **además** llevan una frecuencia respiratoria | 22 | **23** | `PHASE5_GI_CLOSURE.json` |
+| registros que **guardan** la frecuencia del núcleo | 3 | **3** | los mismos tres `PHASE3_GI_STAGE_3B_REVIEW_SET*` |
+| valores en riesgo | 480 | **480** | sin mover |
+
+**Las dos que importan no se movieron.** Lo que crece es cuántos registros sellados **mencionan** la familia, que
+crece con cada registro nuevo sobre ella y no pone nada en riesgo; lo que estaría en riesgo —los que de verdad
+guardan la frecuencia que el núcleo produciría— sigue siendo exactamente el mismo conjunto, comprobado por nombre en
+la última aserción de la misma prueba. Las dos cifras se movieron **en los dos sitios** donde estaban fijadas, con
+los tres registros nombrados al lado.

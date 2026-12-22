@@ -458,7 +458,15 @@ def test_nothing_anywhere_in_the_repository_writes_the_burden():
                # P2X-1's closure package names the record in the scan that enforces its writer contract, and
                # P2X-1A's carries the bypass patterns the scan must reject, as source strings.
                "clinical_core/tone_domain.py", "test_clinical_core_tone_domain.py",
-               "clinical_core/closure_guard.py", "test_clinical_core_closure_guard.py"}
+               "clinical_core/closure_guard.py", "test_clinical_core_closure_guard.py",
+               # TD-458 (declared adaptation, 2026-12-22): el estudio de la familia distributiva de la Fase 3
+               # construye la carga para medirla, que es de lo que trata migrar una familia al núcleo común. Es
+               # **sólo desarrollo**: nada registrado lo importa y no es alcanzable desde las raíces del tiempo de
+               # ejecución, lo que `test_shadow_core_isolation.test_the_development_only_packages_are_reachable_only_from_test_code`
+               # exige por separado (TD-447). Lo que esta prueba protege -que ningún escritor VIVO exista fuera del
+               # dueño de la carga- queda protegido: la lista sigue cerrada y un escritor nuevo en cualquier otro
+               # sitio, o en `clinical_core/interventions`, la pone en rojo igual.
+               "phase5_families/distributive.py"}
     found = set()
     for path in sorted(dt.ROOT.rglob("*.py")):
         relative = path.relative_to(dt.ROOT).as_posix()
