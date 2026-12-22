@@ -208,6 +208,93 @@ hoja que **aquí** coincide. Sin esta fila, un informe con diferencias no distin
 
 ---
 
+## 4e · Cerrado: los campos exactos, el origen y la cadena causal (2026-12-22)
+
+La sonda en GitHub Actions, sobre el mismo candidato y con el entorno de referencia dando cero diferencias como
+control. **Los dos registros cuentan cosas distintas, y ésa es la respuesta.**
+
+### El origen: 88 magnitudes derivadas, de 1 a 32 ULP
+
+| | `P2T3_asthma_distress_migration.json` |
+|---|---|
+| hojas comparadas | 2691 |
+| hojas que difieren | **88** |
+| en clases que **exigen exactitud** | **0** |
+| hojas presentes en un registro y no en el otro | 0 |
+| distancia mínima / máxima | **1 / 32 ULP** |
+| a exactamente un ULP | **39** |
+
+Las rutas son todas cálculos derivados: `effective_rho[0]`, `residual_target_at_intrinsic_80`, `chosen_x_at_mid`,
+`y[0]`, `share_of_residual_at_least_distress`, bajo `cross_family` y `region.points`. Ejemplo literal, con sus dos
+hexadecimales, que es la forma exacta de decirlo:
+
+```
+cross_family.1.acs_70f_left_main.residual_target_at_intrinsic_80
+  almacenado 0.8560735582014851   0x1.b64f45fee436ep-1
+  vivo       0.8560735582014853   0x1.b64f45fee4370p-1   → 2 ULP
+```
+
+**Es aritmética de punto flotante, y queda demostrado y no supuesto.** Ninguna de las 88 cae en una clase que exija
+exactitud; ninguna hoja falta ni sobra; 39 están a un solo ULP, que es la firma de un último bit, y el máximo de 32
+dice que en algunas se **acumula** a través de las iteraciones.
+
+**Y refina el descarte de §4c sin contradecirlo.** La huella de 144 evaluaciones da el mismo digesto en las dos
+máquinas: en esos argumentos las dos bibliotecas coinciden bit a bit. La fisiología llega a argumentos **fuera de
+esa rejilla**, y allí no coinciden. La afirmación amplia seguía siendo falsa; la puntual, que §4c dejó
+explícitamente abierta, es la verdadera.
+
+### La consecuencia: cinco diferencias categóricas que NO son independientes
+
+| | `P2T5_oxygenation_link.json` |
+|---|---|
+| hojas comparadas | 860 |
+| hojas que difieren | **5** |
+| en clases que **exigen exactitud** | **5** |
+| distancia en ULP | **ninguna es un número** |
+
+Las cinco, enteras:
+
+| ruta | clase | almacenado | vivo |
+|---|---|---|---|
+| `non_regression.p2t3_record_reproduced_on_its_tree` | invariante | `true` | **`false`** |
+| `non_regression.pass` | invariante | `true` | **`false`** |
+| `readiness.criteria[10].holds` | invariante | `true` | **`false`** |
+| `readiness.blocker` | ausencia | `null` | «non-regression: P2T-3's record on its tree, every other file proven» |
+| `readiness.verdict` | estado categórico | `…_READY` | **`…_NOT_READY - non-regression: …`** |
+
+**Las cinco hablan de lo mismo: de si el registro del asma se reproduce.** No son cinco fallas: son el veredicto
+sobre la primera, repetido en los cuatro sitios donde ese veredicto vive. El resto del registro de
+`oxygenation_link` —sus 855 hojas restantes, magnitudes incluidas— coincide **exacto**.
+
+### La cadena causal, completa
+
+1. En una máquina que no es la referencia, **88 magnitudes derivadas** del registro del asma difieren en 1 a 32 ULP.
+2. `p2t3_record_reproduced_on_its_tree` se define como **igualdad exacta del registro entero**, así que basta una de
+   esas 88 para que valga `false`.
+3. Ese `false` es el criterio 10 de la preparación de `oxygenation_link`, de modo que su veredicto pasa a
+   `NOT_READY` y aparece un `blocker` donde había `null`.
+4. Los otros cinco archivos del núcleo que **anidan** esa misma reconstrucción heredan el mismo `false`, y por eso
+   la firma era común: una sola diferencia numérica aguas arriba, siete archivos rojos aguas abajo.
+
+**El hallazgo arquitectónico, que es lo que de verdad hay que decidir:** el invariante de reproducción está
+definido como igualdad exacta de **todo** el registro, así que **convierte una diferencia numérica en una
+diferencia categórica**. No es un defecto de la fisiología ni de las pruebas: es dónde está puesta la frontera.
+
+### Lo que esto NO autoriza
+
+Nada. Que las 88 estén entre 1 y 32 ULP **no las vuelve aceptables**: quedan descritas. Que las 5 categóricas sean
+consecuencia y no causa **no las vuelve tolerables**: una diferencia en una clase que exige exactitud sigue sin
+serlo, y lo que cambia es que ahora se sabe que no hay **ninguna** diferencia categórica independiente. Y nada de
+esto dice que dos trayectorias que difieran en 32 ULP sean clínicamente equivalentes: eso no lo decide la magnitud
+de una diferencia.
+
+Lo que queda abierto, y es decisión docente: **qué límite tiene cada tipo de magnitud**, con los 107 y 95 tipos ya
+repartidos por §del documento de la taxonomía, y **dónde debe estar la frontera del invariante de reproducción**
+—igualdad exacta de todo el registro, como hoy, o exactitud en las clases que la exigen más un límite por tipo en
+las magnitudes—. Esta medición no toma ninguna de las dos.
+
+---
+
 ## 5 · Los dos defectos del ejecutor que este diagnóstico encontró de paso
 
 Ninguno de los dos es la causa de las rojas. Los dos hacían **imposible clasificarlas**, que es lo que el encargo
