@@ -42,6 +42,18 @@ deuda.
 5. Reconciliar `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md` contra el estado real (apartado 8 del mandato).
 6. Encuentros completos de principio a fin (punto 8 de la jornada), que todavía no tiene dueño.
 
+## 3b. Una lección medida: no cargar la máquina y verificar a la vez
+
+El nivel 2 local se detuvo a propósito tras **tres archivos del núcleo expirados a 1 800,02 s con 0 pruebas
+contadas**. La causa **no** es que el tiempo por archivo sea pequeño: en CI, con la misma configuración, el nivel 2
+corrió 3 205 pruebas sin un solo tiempo de espera. Es **contención**, medida mientras ocurría: **4 núcleos**, carga
+media **6,23 · 7,93 · 7,54** y **6** procesos de pytest a la vez, es decir la máquina sobresuscrita al doble por mis
+propios agentes. Un archivo del núcleo que tarda entre 1 800 y 4 000 s en una máquina libre no cabe en 1 800 s así.
+
+**Lo que NO se hizo, y es lo importante:** no se subió el tiempo de espera del nivel 2 en el flujo de CI. Habría
+sido cambiar una garantía a partir de una medición tomada en un entorno que no la puede satisfacer. La certificación
+pesada vive en CI, sobre ejecutores dedicados; la máquina local es de los agentes.
+
 ## 4. Cómo retomar tras un reinicio
 
 - Todo lo publicado está en `origin`. Las ramas de la jornada llevan el prefijo `phase-5-`.
