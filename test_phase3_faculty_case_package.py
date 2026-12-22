@@ -74,6 +74,7 @@ def judgment_mentions(text: str) -> list:
 
 
 # == el paquete es derivado ========================================================================================
+@pytest.mark.real_core_lineage
 def test_d1_the_published_document_is_exactly_what_the_code_generates():
     assert DOCUMENT == pk.render_all(), (
         "el documento publicado no es el que genera el código: regenéralo con "

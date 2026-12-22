@@ -246,6 +246,7 @@ def test_l5_control_two_identical_readings_produce_no_change():
         {"field": "sbp", "from": 100, "to": 110, "direction": "rose"}]
 
 
+@pytest.mark.real_core_lineage
 def test_l5_the_live_development_gi_authority_does_not_open_on_this_branch(monkeypatch):
     """Medido, no supuesto: la fisiología de esta cadena la produce el motor heredado.
 

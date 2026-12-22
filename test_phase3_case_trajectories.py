@@ -50,6 +50,7 @@ def _body() -> str:
 
 
 # == D · el documento es derivado ==============================================================================
+@pytest.mark.real_core_lineage
 def test_d1_the_published_document_is_exactly_what_the_code_generates():
     assert DOCUMENT == tr.render_all(), (
         "el documento publicado no es el que genera el código: regenéralo con "
