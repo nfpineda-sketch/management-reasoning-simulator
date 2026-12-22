@@ -369,6 +369,31 @@ cuestionario nuevo. Está detrás de `MRS_RETROSPECTIVE_COMPARISON`, apagada por
 
 ---
 
+## 4e. Lo que el ciclo del encuentro completo del 2026-12-22 añadió
+
+### El recorrido de punta a punta por las pantallas reales (`docs/PHASE5_E2E_ENCOUNTER_THROUGH_THE_SCREENS.md`)
+
+Este ciclo **no añadió una línea de código de producción**: su único archivo nuevo es un arnés de pruebas que
+conduce `app.py` con `AppTest` de principio a fin —entrada, apertura, reanudación, tres decisiones con su
+razonamiento, cierre con la revisión completa y el Management Trace leído en las dos pantallas—, sobre SQLite y
+PostgreSQL, sin red, sin credenciales y sin IA. Lo que trae son **tres hallazgos medidos** y una **corrección**.
+
+**Corrección de un informe anterior de hoy.** Dije que la reparación de `create_attempt` era la segunda barrera de
+la elección del intento activo. **Medido, es más estrecho que eso:** la página reanuda por
+`render_dashboard`/`start_encounter` → `restore_attempt` y **no llama a `create_attempt`**, de modo que quitar esa
+rama **no hace fallar ninguna** de las nueve pruebas del recorrido. Sigue siendo barrera real de **concurrencia** —la
+ventana que incluye la generación del encuentro—, no del camino de reanudación diaria. La primera barrera, el índice
+único parcial, resultó **no ser opcional**: quitarla no es siquiera una mutación aplicable, porque la tienda deja de
+abrir.
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `X-1` · con dos encuentros abiertos, la página reanuda uno en silencio (`TD-440`) | la página elige por `updated_at DESC, id` y la tienda, llamada en el mismo momento, **rehúsa** por `created_at, id`: dos criterios de desempate distintos para el mismo estado | alinear el criterio de la página con el de la tienda y dejar que la negativa llegue a la pantalla, dejarlo como está | **alinearlo**, pero es **tu** decisión porque cambia lo que ve el residente en un estado que no debería existir | sólo alcanza a un estado que las dos barreras hacen muy improbable; medido, la página reanuda el más reciente | el recorrido funciona y la concurrencia sigue protegida | decisión docente: toca la pantalla del residente |
+| `X-2` · el registro aparece tras la **reflexión**, no tras el encuentro (`TD-442`) | `_finalized` exige `completed` **y** `review_completed`, que son 18 campos en cuatro pasos: un encuentro jugado y cerrado con la reflexión a medias **no deja registro** en «My encounters» | aceptarlo para el piloto, dejar el registro de todo encuentro cerrado | ninguna: es decisión docente sobre qué significa «encuentro cerrado» | afecta a todo encuentro que se termine sin completar la revisión | el recorrido completo sí deja su registro | decisión docente |
+| `X-3` · una representación que no se guardó al cerrar no se anuncia (`TD-443`) | si la escritura falla, la pantalla **sigue mostrando** el registro —leído en vivo— y la única señal es la **ausencia** de la frase «This is the record kept with the encounter when it closed» | distinguirlo en pantalla, volver bloqueante la escritura, dejarlo | ninguna hoy; la segunda cambia el cierre del encuentro y la primera, la pantalla | medido con la escritura anulada: la pantalla del residente pasa igual y fallan sólo las tres pruebas del almacén | nada se pierde: el registro se puede releer | va con **R-1**, pendiente por indicación expresa |
+
+---
+
 ## 5. Paquete **técnico**: lo que ya no requiere tu decisión
 
 El apartado 8 del mandato da autorización permanente para resolver defectos técnicos, reparar la persistencia,

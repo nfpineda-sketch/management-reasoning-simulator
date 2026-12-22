@@ -26,7 +26,7 @@ Seis han informado e **integrado** en `phase-5-integration`; dos siguen corriend
 | Currículo y casos | `phase-5-curriculum` | `curricular_chain/`: cadena completa documento → competencia → comportamiento → oportunidad → evidencia → retroalimentación, con interfaz **exclusivamente docente** | 207 | 112 (cinco archivos: la cadena, su análisis, el costo de integración y las dos guardas del registro) |
 | Razonamiento de manejo | `phase-5-reasoning` | los ocho pasos leídos seguidos y **una** pregunta de comparación retrospectiva que **sustituye** una lectura ajena, no la suma | 57 | en curso |
 | Enrutado y procedencia | `phase-5-routing` | **en curso** | — | — |
-| Encuentros de principio a fin | `phase-5-e2e` | **en curso** | — | — |
+| Encuentros de principio a fin | `phase-5-e2e` | el recorrido completo por las **pantallas reales** con `AppTest`, sobre SQLite y PostgreSQL: entrada, apertura, **reanudación**, tres decisiones con su razonamiento, cierre con la revisión completa y el Management Trace leído en las dos pantallas. **Ni una línea de código de producción**: el único archivo nuevo lleva prefijo `test_` | 9 (+ 8 sobre PostgreSQL) | en curso |
 
 **Regresiones sobre el árbol fusionado con las seis líneas: 56/56 activas aprobadas, 10 retiradas conservadas sin
 correr.**
@@ -187,7 +187,20 @@ Lo que sí está esperando una decisión que sólo tú puedes tomar, por orden d
 
 ---
 
-## 9. Dos errores propios de la jornada, y qué enseñaron
+## 8b. Una corrección de un informe anterior de hoy
+
+Dije que la reparación de `create_attempt` era la **segunda barrera** de la elección del intento activo. El ciclo del
+encuentro completo lo midió y es **más estrecho que eso**: la página reanuda por
+`render_dashboard`/`start_encounter` → `restore_attempt` y **no llama a `create_attempt`**, de modo que quitar esa
+rama **no hace fallar ninguna** de las nueve pruebas del recorrido. Sigue siendo barrera real de **concurrencia** —la
+ventana que incluye la generación del encuentro—, pero **no** del camino de reanudación diaria, y los dos criterios de
+desempate difieren: la página ordena por `updated_at DESC, id` y la tienda por `created_at, id`. La **primera**
+barrera, en cambio, resultó más fuerte de lo que dije: quitar el índice único parcial no es siquiera una mutación
+aplicable, porque la tienda deja de abrir. Queda abierto como `X-1` en el registro único.
+
+---
+
+## 9. Tres errores propios de la jornada, y qué enseñaron
 
 Van escritos porque la clase de error importa más que el error.
 
@@ -196,7 +209,10 @@ Van escritos porque la clase de error importa más que el error.
    primera reparación fue derivarlo **del registro** — y eso rompió otra garantía, la de que sólo la compuerta lee
    el registro. La reparación buena calcula el mapa **dentro** del módulo de la concesión. Lo cazó la certificación,
    no yo.
-2. **Un invariante que funciona no se afloja.** Dos representaciones de un registro se escribieron fuera del índice
+2. **Medir la mordida es lo que distingue una barrera de una creencia.** Lo de arriba: dos barreras declaradas, una
+   más fuerte de lo que dije y otra más estrecha. Ninguna de las dos se descubrió leyendo el código, sino quitándola
+   y viendo qué prueba caía.
+3. **Un invariante que funciona no se afloja.** Dos representaciones de un registro se escribieron fuera del índice
    de registros históricos y el invariante las rechazó por nombre. Tenía razón: no eran registros del contrato. No
    se corrigieron en el sitio ni se declararon sucesoras entre sí —habría sido una ficción—: se reemplazaron por un
    registro del contrato, sellado e indexado, antes de que nadie las leyera.
