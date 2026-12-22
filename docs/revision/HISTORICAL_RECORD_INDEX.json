@@ -647,6 +647,12 @@
       "file_sha256": "a1cefce0e4ec4ee480042653a43a5d5ae2f5a1d5e7673f896251fdff17a2e57c",
       "record_digest": "95925054b1ad930bc48b28e6845a26cc98ee15341bb77e70f0e457479fd6e3b0",
       "record_id": "OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_V1"
+    },
+    "PHASE5_GI_CLOSURE.json": {
+      "class": "VERSIONED",
+      "file_sha256": "674c68c0b09dd37a2b968e5e8257f1d5dd03f51eb30c4231df9ace0401579152",
+      "record_digest": "2b5a2b901bfe56c69c4e49fac600fe0825010ffb3c7e694a88627df87cce76ec",
+      "record_id": "GI_CLOSURE_V1"
     }
   },
   "rule": "A record listed here is immutable: its bytes are the pinned ones. It is never regenerated under new code; a newer representation is a successor record that names the one it supersedes."

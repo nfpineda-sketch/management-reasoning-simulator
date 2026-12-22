@@ -33,7 +33,12 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: intoxicacion por opioides, sellado como registro VERSIONED para que una persona docente pueda revisarlas por lotes. No lleva datos
 #: sensibles: casos sinteticos de desarrollo, lecturas del motor y las limitaciones declaradas. Ningun pin se edito y ningun registro se
 #: reescribio. El valor anterior, 3a7ad856dab3ed953471949957f3689cb7db68bce231dd469eae1675726fe7f8, cubria 141 entradas y este cubre 142.
-ALL_ENTRIES_DIGEST = "866f194e8e200e2b9f9523469411875dabe3ad1a396abf691bd0ef3147208acc"
+#: Moved again on 2026-12-22 by ADDING PHASE5_GI_CLOSURE.json: el registro del cierre progresivo de la hemorragia
+#: digestiva, sellado como registro VERSIONED, con las cifras agregadas de los cuatro estudios del ciclo. No lleva
+#: datos sensibles: casos sinteticos de desarrollo, lecturas del nucleo y del motor, y las limitaciones declaradas.
+#: Ningun pin se edito y ningun registro se reescribio. El valor anterior,
+#: 866f194e8e200e2b9f9523469411875dabe3ad1a396abf691bd0ef3147208acc, cubria 142 entradas y este cubre 143.
+ALL_ENTRIES_DIGEST = "cd745dfbabd2cff6ea5fcca5c11d7f3b00bc8e65c417aca7180bb45788ecff38"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 
