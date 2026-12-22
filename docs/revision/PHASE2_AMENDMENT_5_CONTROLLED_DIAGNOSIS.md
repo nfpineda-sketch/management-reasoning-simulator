@@ -512,6 +512,57 @@ la corrida corta de confirmación) y no en los diez, y `TD-277` —una prueba de
 allá— sigue **sin explicación**. Mientras una prueba obligatoria se comporte distinto según la máquina y no se sepa
 por qué, una certificación integral verde no significaría lo que dice.
 
+## 4j · El nivel 2 relanzado sobre el candidato con las dos reparaciones (2026-12-22)
+
+La §4i cerró la pregunta del rojo nuevo pero dejó dos cosas sin medir a escala: que las pruebas obligatorias de
+PostgreSQL corrieran de verdad en los diez fragmentos, y que la huella numérica **omitiera** en vez de fallar.
+Corrida `50971605232`, candidato `4a27e2e`, con `TD-274` y `TD-275` dentro.
+
+| fragmento | pruebas | fallas | archivos rojos | omisiones por configuración | condiciones |
+|---:|---:|---:|---|---:|---:|
+| 0 | 409 | 0 | — | 0 | 9 / 10 |
+| 1 | 314 | 3 | `opioid_migration` 3 | 0 | 8 / 10 |
+| 2 | 238 | 0 | — | 0 | 9 / 10 |
+| 3 | 225 | 0 | — | **0** | 9 / 10 |
+| 4 | 207 | 3 | `oxygenation_link` 3 | **0** | 9 / 10 |
+| 5 | 259 | 1 | `asthma_distress_migration` 1 | 1 | 8 / 10 |
+| 6 | 333 | 4 | `systemic_stress` 4 | 0 | 9 / 10 |
+| 7 | 281 | 8 | `tone_domain` 8 | 0 | 9 / 10 |
+| 8 | 328 | 5 | `closure_guard` 2 · `distributive_tone` 3 | 0 | 9 / 10 |
+| 9 | 471 | 0 | — | 0 | 9 / 10 |
+| **total** | **3065** | **24** | **7 archivos** | **1** | — |
+
+*(«de 10» es lo que esa corrida midió; la compuerta tiene **once** condiciones desde `TD-314`, cerrado después. Los
+números históricos se dejan como se midieron.)*
+
+**Contra la §4i, lo que cambió:**
+
+| | §4i (`60280f9`) | aquí (`4a27e2e`) |
+|---|---:|---:|
+| fallas | 28 | **24** |
+| de las que son los siete archivos conocidos | 24 | **24** |
+| de las que son `test_numeric_reference` | 4 | **0** |
+| omisiones por configuración | 20 | **1** |
+| fragmentos que fallan con 0 pruebas rojas | 1 | **0** |
+
+- **`TD-274` confirmado a escala.** Los archivos de PostgreSQL cayeron en los fragmentos 3 y 4, y los dos informan
+  **0 omisiones por configuración**: corrieron. En la §4i el fragmento 4 traía **14** omisiones y el 3 fallaba con
+  **cero pruebas rojas** por culpa de otras 6.
+- **`TD-275` confirmado.** Las 4 fallas de `test_numeric_reference` son ahora **1 omisión**, con el motivo
+  `MRS_NUMERIC_REFERENCE_ENVIRONMENT` y las dos evaluaciones que difieren nombradas. La compuerta sigue contándola
+  como **no cumplida**: la garantía es la misma y el rojo que no era un defecto desapareció.
+- **Las 24 fallas restantes son exactamente los siete archivos de siempre**, con el mismo reparto.
+- **La condición del entorno de referencia falla en los diez**, y seguirá fallando: GitHub Actions no es la
+  referencia, y la §4h midió por qué.
+
+### Lo que esta corrida NO mide
+
+**No ejercita la reparación de `TD-278`.** `test_verificacion_executor.py` no estaba en su lista de archivos, así que
+el ejecutor no corrió dentro del ejecutor y la colisión del cluster no podía aparecer. Esa reparación está medida
+**aquí**, en el contenedor, donde el fallo sí se reproduce. Una corrida de diez fragmentos libre de los **tres**
+defectos del verificador —`TD-270`, `TD-274`/`TD-275` y `TD-278`— todavía no existe, y es lo que falta antes de
+plantear una certificación integral.
+
 ## 5 · Los dos defectos del ejecutor que este diagnóstico encontró de paso
 
 Ninguno de los dos es la causa de las rojas. Los dos hacían **imposible clasificarlas**, que es lo que el encargo

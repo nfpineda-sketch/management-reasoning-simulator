@@ -69,8 +69,12 @@ def test_a1_el_informe_limpio_cumple_las_seis_condiciones_de_la_corrida(tmp_path
     ({"clasificacion_de_salida": {"interrumpido": ["test_x.py"]}}, "sin_interrupciones_ni_tiempos_de_espera"),
     ({"clasificacion_de_salida": {"salida_-9_el_proceso_murio": ["test_x.py"]}},
      "sin_interrupciones_ni_tiempos_de_espera"),
-    ({"clasificacion_de_salida": {"ninguna_prueba_recogida": ["test_vacio.py"]}},
-     "sin_interrupciones_ni_tiempos_de_espera"),
+    # `TD-314`: un archivo sin pruebas no es una interrupción. Rompe su propia condición, y sólo cuando el
+    # manifiesto esperaba alguna de ese archivo.
+    ({"clasificacion_de_salida": {"ninguna_prueba_recogida": ["test_vacio.py"]},
+      "manifiesto": {"esperadas": 10, "vistas": 10, "faltan": 0, "duplicadas": 0, "inesperadas": 0,
+                     "por_archivo": {"test_vacio.py": 3}}},
+     "sin_archivos_cuyas_pruebas_faltan"),
     ({"omisiones_por_configuracion": {"cuantas": 15, "motivos": ["MRS_TEST_POSTGRES_URL is not set"]},
       "cifras": {**LIMPIO["cifras"], "omitidas_por_configuracion": 15}}, "sin_omisiones_por_configuracion"),
     ({"postgres": {"estado": "NO_APLICA"}}, "pruebas_obligatorias_de_postgresql"),
@@ -81,7 +85,7 @@ def test_a1_el_informe_limpio_cumple_las_seis_condiciones_de_la_corrida(tmp_path
 def test_b1_cada_defecto_rompe_su_condicion(tmp_path, cambios, condicion):
     cumplen = _condiciones(_con(cambios, tmp_path))
     assert cumplen[condicion] is False, f"{condicion} debería no cumplirse con {cambios}"
-    otras = [n for n in C.CONDICIONES[:6] if n != condicion]
+    otras = [n for n in C.CONDICIONES[:7] if n != condicion]
     assert all(cumplen[n] for n in otras), {n: cumplen[n] for n in otras}
 
 
@@ -185,3 +189,45 @@ def test_e4_el_modulo_no_cuenta_como_modulo_de_aplicacion():
     spec = importlib.util.spec_from_file_location("tp", RAIZ / "test_tone_pathway_analysis.py")
     tp = importlib.util.module_from_spec(spec); spec.loader.exec_module(tp)
     assert RUTA.name not in tp.application_modules() and Path(__file__).name not in tp.application_modules()
+
+
+# -- F. un archivo sin pruebas no es una interrupción (TD-314) -----------------------------------------------------
+def test_f1_un_archivo_sin_pruebas_coherente_con_el_manifiesto_no_bloquea(tmp_path):
+    """Un generador o un módulo de ayudas con prefijo `test_` no declara pruebas, y el manifiesto tampoco espera
+    ninguna de él: las dos cosas coinciden y eso no es un agujero. Medido en el fragmento 1 de la corrida
+    `50971605232`: `test_gi_reader_guards.py` incumplía «sin interrupciones ni tiempos de espera» sin haberse
+    interrumpido ni expirado."""
+    cumplen = _condiciones(_con({"clasificacion_de_salida": {"verde": ["test_a.py"],
+                                                             "ninguna_prueba_recogida": ["test_ayudas.py"]},
+                                 "manifiesto": {"esperadas": 10, "vistas": 10, "faltan": 0, "duplicadas": 0,
+                                                "inesperadas": 0, "por_archivo": {"test_a.py": 10}}}, tmp_path))
+    assert cumplen["sin_archivos_cuyas_pruebas_faltan"] is True
+    assert cumplen["sin_interrupciones_ni_tiempos_de_espera"] is True, "no se interrumpió nada"
+
+
+def test_f2_control_un_archivo_cuyas_pruebas_desaparecieron_si_bloquea(tmp_path):
+    """Control: si el manifiesto esperaba pruebas de ese archivo y no recogió ninguna, falta algo y sí bloquea."""
+    cumplen = _condiciones(_con({"clasificacion_de_salida": {"verde": ["test_a.py"],
+                                                             "ninguna_prueba_recogida": ["test_b.py"]},
+                                 "manifiesto": {"esperadas": 10, "vistas": 10, "faltan": 0, "duplicadas": 0,
+                                                "inesperadas": 0, "por_archivo": {"test_a.py": 7, "test_b.py": 3}}},
+                                tmp_path))
+    assert cumplen["sin_archivos_cuyas_pruebas_faltan"] is False
+    assert cumplen["sin_interrupciones_ni_tiempos_de_espera"] is True, "sigue sin ser una interrupción"
+
+
+def test_f3_un_tiempo_de_espera_sigue_rompiendo_la_suya_y_no_la_nueva(tmp_path):
+    """Y al revés: separar las dos no afloja la primera."""
+    cumplen = _condiciones(_con({"clasificacion_de_salida": {"expiro_el_tiempo_de_espera": ["test_lento.py"]}},
+                                tmp_path))
+    assert cumplen["sin_interrupciones_ni_tiempos_de_espera"] is False
+    assert cumplen["sin_archivos_cuyas_pruebas_faltan"] is True
+
+
+def test_f4_la_distincion_se_deriva_del_manifiesto_y_no_de_una_lista():
+    """Lo que hace que esto no sea una excepción escrita a mano: no hay ninguna lista de archivos permitidos."""
+    import inspect
+    fuente = inspect.getsource(C._archivos_sin_pruebas_que_faltan)
+    assert "por_archivo" in fuente
+    for sospechoso in ("test_gi_reader_guards", "test_case_trajectories", "PERMITIDOS", "EXENTOS"):
+        assert sospechoso not in fuente, sospechoso

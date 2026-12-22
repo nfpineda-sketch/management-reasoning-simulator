@@ -2046,6 +2046,35 @@ derivación es estable, dos corridas difieren, y el socket cabe en el límite).
 sigue ahí: la halló esta investigación y **no** era la causa, pero es un defecto de determinismo por su cuenta.
 Repararla toca la capa de persistencia: **decisión pendiente**.
 
+---
+
+### TD-314 · La compuerta llamaba «interrupción» a un archivo que simplemente no declara pruebas — **CERRADA (2026-12-22)**
+**Qué pasaba.** La condición `sin_interrupciones_ni_tiempos_de_espera` reunía, en una sola tupla, todos los códigos
+de salida que no son «verde» ni «hubo fallas» —tiempo de espera, interrupción, error interno de pytest, mal uso—
+**y también** el código 5, «ninguna prueba recogida». Medido el 2026-12-22 en el fragmento 1 de la corrida
+`50971605232`: la condición la incumplía `test_gi_reader_guards.py`, que **no se interrumpió ni expiró**. Pytest
+corrió entero y dijo, con razón, que ese archivo no declara ninguna prueba.
+
+Es la misma distinción que `TD-202` tuvo que hacer **dentro** del ejecutor —una regresión real, un tiempo de espera y
+un defecto son tres cosas—, y que esta compuerta, escrita después, no había heredado.
+
+**Por qué no bastaba con sacarla de la tupla.** Un archivo sin pruebas puede ser legítimo —un generador, un módulo de
+ayudas con prefijo `test_`— o puede ser un agujero: un archivo cuyas pruebas desaparecieron. Tratarlos igual en
+cualquiera de los dos sentidos es falso. Y el repositorio tiene **tres** de los legítimos
+(`test_case_trajectories.py`, `test_reasoning_evidence.py`, `test_gi_reader_guards.py`), así que dejarlo como
+bloqueo habría impedido que la compuerta llegara nunca a cumplirlas todas.
+
+**Cómo se cerró.** El código 5 pasa a su **propia** condición, `sin_archivos_cuyas_pruebas_faltan`, y la diferencia
+entre legítimo y agujero **se deriva del manifiesto**, no de una lista: si el manifiesto esperaba **cero** pruebas de
+ese archivo, lo que pytest dice coincide con lo que el candidato declara; si esperaba alguna, falta. La compuerta
+pasa de **diez** condiciones a **once**.
+
+**Pruebas que la fijan.** `test_certification_readiness.py::test_f1` (archivo sin pruebas coherente con el
+manifiesto: no bloquea, y tampoco cuenta como interrupción), `::test_f2`, el control en el otro sentido (si el
+manifiesto esperaba alguna, **sí** bloquea), `::test_f3` (separar las dos no afloja la primera: un tiempo de espera
+sigue rompiendo la suya) y `::test_f4`, que comprueba por lectura del código que la distinción **no** se hace con una
+lista de archivos permitidos.
+
 
 **Lo que esta entrada no hace.** No relaja la prueba, no la salta y no la marca inestable. Una falla de persistencia
 al reanudar una sesión es exactamente lo que esa prueba existe para detectar, y mientras no se explique, la corrida

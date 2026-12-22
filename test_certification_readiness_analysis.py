@@ -26,6 +26,7 @@ CONDICIONES: tuple = (
     "conciliacion_completa_de_manifiestos",
     "sin_trabajadores_caidos",
     "sin_interrupciones_ni_tiempos_de_espera",
+    "sin_archivos_cuyas_pruebas_faltan",
     "sin_omisiones_por_configuracion",
     "pruebas_obligatorias_de_postgresql",
     "candidato_inmutable_durante_la_corrida",
@@ -38,8 +39,31 @@ CONDICIONES: tuple = (
 #: completa. `hubo_fallas` sí se puede: dice que terminó y que algo falló, que es otra cosa.
 CLASES_QUE_IMPIDEN_LEER_LA_CORRIDA: tuple = (
     "expiro_el_tiempo_de_espera", "interrumpido", "error_interno_de_pytest", "mal_uso_de_pytest",
-    "ninguna_prueba_recogida",
 )
+
+#: `ninguna_prueba_recogida` (código 5) va aparte, y no en la tupla de arriba, por `TD-314`. Medido el 2026-12-22 en
+#: el fragmento 1 de la corrida `50971605232`: la condición se llamaba «sin interrupciones ni tiempos de espera» y la
+#: incumplía `test_gi_reader_guards.py`, que **no se interrumpió ni expiró**: pytest corrió entero y dijo, con razón,
+#: que ese archivo no declara ninguna prueba. Es la misma distinción que `TD-202` tuvo que hacer dentro del ejecutor
+#: —una regresión real, un tiempo de espera y un defecto son TRES cosas—, que esta compuerta no había heredado.
+#:
+#: Y no basta con sacarla de la tupla: un archivo sin pruebas puede ser legítimo (un generador, un módulo de ayudas
+#: con prefijo `test_`) o puede ser un agujero (un archivo cuyas pruebas desaparecieron). La diferencia **se deriva**
+#: del manifiesto y no de una lista escrita a mano: si el manifiesto esperaba cero pruebas de ese archivo, lo que
+#: pytest dice coincide con lo que el candidato declara; si esperaba alguna, falta.
+CLASE_SIN_PRUEBAS = "ninguna_prueba_recogida"
+
+
+def _archivos_sin_pruebas_que_faltan(informe: dict) -> dict:
+    """Los archivos que no recogieron ninguna prueba Y de los que el manifiesto esperaba alguna."""
+    clases = informe.get("clasificacion_de_salida") or {}
+    sin_pruebas = list(clases.get(CLASE_SIN_PRUEBAS) or [])
+    esperadas = ((informe.get("manifiesto") or {}).get("por_archivo") or {})
+    faltan = {nombre: esperadas.get(nombre) for nombre in sin_pruebas if (esperadas.get(nombre) or 0) > 0}
+    return {"sin_pruebas": sin_pruebas, "el_manifiesto_esperaba_alguna": faltan,
+            "coinciden_con_el_manifiesto": [n for n in sin_pruebas if n not in faltan],
+            "significa": ("un archivo sin pruebas del que el manifiesto tampoco esperaba ninguna es coherente "
+                          "—un generador, un módulo de ayudas—; uno del que esperaba alguna es un agujero")}
 
 
 def _de_la_corrida(informe: dict) -> dict:
@@ -63,6 +87,9 @@ def _de_la_corrida(informe: dict) -> dict:
         "sin_interrupciones_ni_tiempos_de_espera": {
             "cumple": bool(clases) and not impiden,
             "evidencia": {"clases": clases, "las_que_impiden_leer_la_corrida": impiden}},
+        "sin_archivos_cuyas_pruebas_faltan": {
+            "cumple": bool(clases) and not _archivos_sin_pruebas_que_faltan(informe)["el_manifiesto_esperaba_alguna"],
+            "evidencia": _archivos_sin_pruebas_que_faltan(informe)},
         "sin_omisiones_por_configuracion": {
             "cumple": omisiones.get("cuantas") == 0 and cifras.get("omitidas_por_configuracion") == 0,
             "evidencia": {"cuantas": omisiones.get("cuantas"), "motivos": omisiones.get("motivos")}},
