@@ -406,15 +406,20 @@ def level_axis(program: Mapping) -> dict:
     program = dict(program or {})
     years: dict = {}
     described: dict = {}
+    with_a_level: list = []
     for item in program.get("competencies") or ():
         years.setdefault(item.get("training_year"), []).append(item["code"])
         if cr.may_read_evidence(program):
             import competency_mapping
             mapping = competency_mapping.mapping_for_challenge(str(item["code"]))
+            found = False
             for cited in mapping.get("competency_mapping") or ():
                 level = cited.get("level_described") or cited.get("stage")
                 if level is not None:
                     described.setdefault(str(level), []).append(f"{item['code']}·{cited.get('code')}")
+                    found = True
+            if found:
+                with_a_level.append(str(item["code"]))
     return {
         "schema": "curricular_level_axes_v1", "program_id": program.get("program_id"),
         "axes": list(LEVEL_AXES), "meaning": dict(LEVEL_AXIS_MEANING),
@@ -425,6 +430,13 @@ def level_axis(program: Mapping) -> dict:
                         "selects_with": "curricular_registry.select(program, level=...)"},
         DOCUMENT_LEVEL: {"levels": sorted(described),
                          "by_level": {key: sorted(value) for key, value in sorted(described.items())},
+                         # WHICH competencies record one, which is not the same as how many levels appear: a
+                         # mapping may cite an element without saying which level of the milestone describes it,
+                         # and then this axis has nothing for that competency.
+                         "competencies_with_a_level": sorted(with_a_level),
+                         "competencies_without_a_level": sorted(
+                             str(item["code"]) for item in program.get("competencies") or ()
+                             if str(item["code"]) not in with_a_level),
                          "read_from": ("competency_mapping.CHALLENGE_MAPPINGS[*].level_described / .stage, which "
                                        "exists only for a document somebody verified"),
                          "assigned_to_anybody": False},
