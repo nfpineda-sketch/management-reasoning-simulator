@@ -62,6 +62,19 @@ entradas del índice de registros con **0** problemas, **154** deudas sin repeti
 | **Nivel 2 + equivalencia multiplataforma** `51097656789` | CI, `ubuntu-latest` (glibc 2.43) | nada que certifique: mide en qué difiere una plataforma que **no** es la de referencia |
 | **Sexta familia clínica** | agente, rama `phase-5-family6` | cuál es la sexta, **medida**, y su migración en sombra |
 
+### 2z. El candidato corregido, y por qué hizo falta otro
+
+La verificación en árbol **estable** del candidato `4e9a350` encontró un defecto **real**, no un artefacto: con los
+dos cruces declarados cortados, la aplicación **sí** alcanzaba `clinical_core`, por
+`app.py` → `curricular_chain` → tres módulos de **análisis de prueba** → el núcleo. Se cortó el camino retirando las
+once líneas de `app.py` que cableaban la página curricular (`TD-446`) y se declaró `phase5_families` como paquete de
+sólo desarrollo con una **barrera nueva** (`TD-447`). Candidato corregido: **`20758cf`**, en certificación
+`51116568346`; la corrida `51111548949` se **canceló** porque iba a ser roja por esto.
+
+La verificación de 63 archivos que invalidé se está repitiendo sobre un worktree **separado y fijado** en
+`20758cf`, en estado *detached*, para que nada de lo que yo haga después pueda moverlo. Es la forma de hacerlo que
+debí usar la primera vez.
+
 ### 2a. Una corrida propia que tuve que **invalidar**
 
 La verificación de 63 archivos del radio de la reparación de la concesión terminó con **1 583 verdes, 4 rojos y 2
