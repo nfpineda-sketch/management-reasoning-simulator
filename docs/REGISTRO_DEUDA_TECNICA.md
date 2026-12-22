@@ -5369,3 +5369,37 @@ que los `PHASE5*` del índice y del disco sean **exactamente** ese conjunto; ade
 el nombre. Lo que protegía queda protegido y, además, pasa a ser **comprobable** en vez de cierto por accidente.
 **Dos mutaciones**, revertidas: un `PHASE5_*.json` nuevo bajo `docs/revision/` → rojo; esta capa nombrando un
 registro → rojo.
+
+### TD-456 · Los censos de lectores que la jornada movió — **CERRADA (2026-12-22)**
+
+**Qué se midió.** La certificación integral `51116568346` dejó **tres** fragmentos rojos por una sola clase: los
+censos del grafo de lectores. Las ocho líneas del día añadieron **cuatro** sitios que el escáner encuentra y que la
+tabla de clasificación no tenía: `phase5_families/arrival.py` (`<module>`, `anchors`, `refusals`) y
+`curricular_chain/candidates.py` (`<module>`).
+
+**Qué son esos cuatro sitios.** Los cuatro leen o escriben la **llegada autorizada del banco**, nunca el observable
+vivo de un encuentro. `anchors` es, palabra por palabra, el mismo caso que
+`clinical_core/legacy_adapter.py::anchors_from_legacy`, que ya estaba clasificado así desde antes.
+
+**Qué se hizo, en tres sitios y sin aflojar nada.** (1) Los cuatro se **clasifican** en `READER_TABLE`, con su clase,
+su dónde y su consecuencia, como el contrato de esa tabla pide: una lectura del código a mano. (2) Los conteos fijados
+de `test_phase3_dormant_guards` pasan de 54 a **56** módulos y de 119 a **123** filas, con el motivo al lado.
+(3) `test_phase3_gi_preauthority_review` nombra los cuatro **uno por uno** en el inventario almacenado, en vez de
+relajar la comparación, y `test_phase3_dormant_record` recibe su **cuarta delta declarada** (+4 módulos, +7 sitios).
+
+**El número que importa no se movió:** los **lectores vivos siguen en 32**, idénticos, y eso es lo que estas pruebas
+existen para proteger. Un sitio que aparezca o desaparezca, o cuya clase, consecuencia o condición de lector cambie,
+sigue poniéndolas en rojo.
+
+### TD-457 · El manifiesto y la corrida no coincidían por una parametrización decidida al importar — **CERRADA (2026-12-22)**
+
+**Qué se midió.** El fragmento 9 de `51116568346` corrió **2 939 pruebas con 0 fallas y 0 errores** y quedó **rojo**
+igual: la conciliación encontró **8 inesperadas**, las ocho parametrizaciones `[postgres]` de
+`test_e2e_encounter_through_the_screens.py`. La causa: la lista de motores se decidía **al importar**, leyendo
+`MRS_TEST_POSTGRES_URL`, y la recolección del manifiesto es un **subproceso aparte** que no la veía.
+
+**Qué se hizo.** Los dos motores se parametrizan **siempre** (`ENGINES = ("sqlite", "postgres")`) y el de PostgreSQL
+**se omite en tiempo de ejecución** si el entorno no lo trae. La omisión **nombra la variable** a propósito: el
+ejecutor la cuenta como **omisión por configuración**, de modo que una corrida local sin PostgreSQL sigue **sin ser
+satisfactoria** y la certificación, que sí lo levanta, las ejecuta. Medido: la recolección pasa de 9 a **17**
+pruebas, que es lo que la corrida ejecuta.

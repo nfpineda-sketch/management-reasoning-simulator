@@ -65,8 +65,14 @@ def test_the_reader_graph_is_reproduced_from_the_source():
     audit = review.reader_audit(str(ROOT))
     rows = [row for row in audit["rows"] if row["module"] not in review.MECHANISM_MODULES]      # mechanisms, not readers of an encounter (P3-248: the two modules of the real pressure authority join the view and the pair)
     assert audit["unclassified"] == []
-    assert (len({row["module"] for row in rows} - set(audit["modules_text_only"])), len([name for name in audit["modules_text_only"] if name not in review.MECHANISM_MODULES])) == (54, 7)
-    assert len(rows) == 119
+    # ADAPTED on 2026-12-22 (TD-456): 54 -> 56 modules and 119 -> 123 rows. The four new sites are
+    # ``phase5_families/arrival.py`` (its authored-arrival field list, its anchor and its refusal) and
+    # ``curricular_chain/candidates.py`` (a synthetic candidate's authored arrival, in a dict literal). All four read
+    # or write the AUTHORED ARRIVAL of the bank, never the live observable of an encounter, and the number that
+    # matters says so: THE LIVE READERS STAY AT 32, unchanged, which the next assertion pins and which is the
+    # guarantee this test exists for. A site that appears or disappears still fails here.
+    assert (len({row["module"] for row in rows} - set(audit["modules_text_only"])), len([name for name in audit["modules_text_only"] if name not in review.MECHANISM_MODULES])) == (56, 7)
+    assert len(rows) == 123
     live = sorted(f"{row['module']}::{row['function']}" for row in rows if row["where"] in review.LIVE and row["executable_read"])
     assert len(live) == 32 and live == guards.live_reader_ids(str(ROOT)) == sorted(guards.READER_GUARDS)
     # the mechanism module itself is the only new site, and it is told apart from a reader

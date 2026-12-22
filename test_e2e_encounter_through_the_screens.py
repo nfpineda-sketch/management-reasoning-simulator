@@ -124,17 +124,22 @@ def no_language_model(monkeypatch):
     return refuse
 
 
-def _engines():
-    names = ["sqlite"]
-    if str(os.environ.get("MRS_TEST_POSTGRES_URL", "")).startswith("postgres"):
-        names.append("postgres")
-    return names
+#: TD-457 (2026-12-22): los dos motores se parametrizan SIEMPRE, y el de PostgreSQL se omite en tiempo de
+#: ejecución si el entorno no lo trae. Antes la lista se decidía al importar, leyendo `MRS_TEST_POSTGRES_URL`, y eso
+#: hacía que el manifiesto y la corrida no coincidieran: la certificación integral 51116568346 corrió el fragmento 9
+#: con **2 939 pruebas, 0 fallas y 0 errores** y quedó en rojo igual, con **8 inesperadas** -- las ocho
+#: parametrizaciones `[postgres]` que la recolección del manifiesto, un subproceso aparte, no había visto. La
+#: omisión nombra la variable a propósito: el ejecutor la cuenta como OMISIÓN POR CONFIGURACIÓN, de modo que una
+#: corrida local sin PostgreSQL sigue sin ser satisfactoria y la certificación, que sí lo levanta, las ejecuta.
+ENGINES = ("sqlite", "postgres")
 
 
-@pytest.fixture(params=_engines())
+@pytest.fixture(params=ENGINES)
 def program(request, tmp_path, monkeypatch):
     """Un programa real: una cuenta de residente y una docente, el caso del banco, sin red y sin credenciales."""
     if request.param == "postgres":
+        if not str(os.environ.get("MRS_TEST_POSTGRES_URL", "")).startswith("postgres"):
+            pytest.skip("MRS_TEST_POSTGRES_URL no está en el entorno: PostgreSQL lo levanta el ejecutor, no la prueba")
         url = os.environ["MRS_TEST_POSTGRES_URL"]
         import psycopg
         with psycopg.connect(url, autocommit=True) as connection:
