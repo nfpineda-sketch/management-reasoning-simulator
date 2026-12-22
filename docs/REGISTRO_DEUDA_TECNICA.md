@@ -2078,3 +2078,76 @@ Estas entradas tomaron `TD-215`, `TD-216` y `TD-217`, por encargo expreso, dejan
 para las líneas hermanas que avanzaban en paralelo sobre los mismos registros. Si el merge encuentra otro uso de esos
 números, hay que renumerar **estas** entradas, no las otras. Las filas `FD-COORD-01` a `FD-COORD-10` quedaron
 registradas en el Decision File el 2026-12-22.
+
+---
+
+### TD-225 · El paquete docente cita en inglés dentro de un documento en español — **ABIERTA (2026-12-22)**
+
+`docs/PHASE3_FACULTY_CASE_PACKAGE.md` está escrito en español, y dentro cita **tal como está guardado**: el relato
+del caso, el motivo del paciente, los comportamientos del currículo, la fundamentación de la oportunidad y las
+palabras del residente, todos en inglés. Es la regla que ya sigue la pantalla del registro determinista —lo
+almacenado se muestra como está almacenado, y las palabras del residente no se traducen—, y el documento la declara
+en su cabecera.
+
+**Por qué es deuda igualmente.** El paquete es hoy **un documento y no una pantalla**, así que TD-46 no lo alcanza.
+Si algún día se muestra dentro de la aplicación, hacen falta dos cosas que nadie ha decidido: la aprobación docente
+del texto en español que este módulo escribe, y una decisión sobre qué hacer con las citas —mostrarlas como están,
+mostrarlas con una traducción al lado, o pedir el caso y el currículo en español—. Traducir lo que el residente
+dijo no es una opción: sería cambiar su evidencia.
+
+---
+
+### TD-226 · La acción dirigida a la causa no muestra nada en el horizonte del encuentro — **ABIERTA (2026-12-22)**
+
+Medido sobre el motor real en las **dos** familias del paquete, con la misma semilla y el mismo arribo:
+
+| Familia | Curso | Lectura de la sala al final | Igual a… |
+|---|---|---|---|
+| Edema pulmonar | diurético solo, 10 min | saturación 81 → 80 %, FR 38 → 39 /min, consciencia alerta → somnoliento | **esperar sin intervenir** |
+| Edema pulmonar | diurético a doble dosis, 10 min | la misma | **esperar sin intervenir** |
+| Hemorragia digestiva | inhibidor de la bomba de protones solo, 15 min | relleno 5 → 5,1 s, sistólica 88 → 86 mmHg, FC 124 → 125 /min | **esperar sin intervenir** |
+
+**Qué NO es.** No es una afirmación clínica sobre esos fármacos, y no dice que no sirvan: es una propiedad de lo que
+este simulador modela **a ese horizonte**. El diurético y el inhibidor de la bomba de protones son acciones
+definitivas que las dos familias **declaran** modelar, y el motor las ejecuta sin limitación alguna.
+
+**Por qué importa, y a quién.** A la competencia `R1-04`, «anticipar y comprobar el efecto de una intervención». Un
+residente que enuncie una expectativa sobre el efecto del diurético a diez minutos **no podrá compararla con nada**,
+y comparar es justo lo que esa competencia pide observar. Un lector docente que decida si el caso puede mostrarla
+necesita saberlo antes, no después. La oportunidad declarada de `CC-R1-04-PULMONARY-EDEMA` nombra la ventilación no
+invasiva y la nitroglicerina —que sí mueven la sala— y nombra también el diurético.
+
+**Qué haría falta.** Una decisión docente: acotar la oportunidad declarada a las intervenciones cuyo efecto el
+simulador muestra en el horizonte del encuentro, o ampliar el horizonte, o declarar que la comparación con un efecto
+que no llega también es observable. Esta línea no toma ninguna y no tocó la fisiología.
+
+---
+
+### TD-227 · La misma orden de vasopresor tiene dos proveedores, y sólo uno está certificado — **ABIERTA (2026-12-22)**
+
+El curso F de la hemorragia digestiva del paquete da noradrenalina a tasa absoluta, y **el motor de familias
+heredado la ejecuta** —sin concesión, sin instantánea y sin pasar por ninguna compuerta de linaje—, aunque la
+noradrenalina **no** esté entre las acciones definitivas que esa familia declara (`blood`, `ppi`, `consult`). La
+misma orden, bajo la configuración de desarrollo publicada, la gobernaría la autoridad viva de presión de GI con la
+concesión `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1` y dos instantáneas, y hoy esa vía está cerrada por el
+linaje (`TD-206`).
+
+**Lo que esto no es.** No es algo que esta línea habilitara: es la conducta del motor heredado, que es la única
+autoridad en tiempo de ejecución y lo ha sido siempre. `play()` no pone ninguna bandera en el proceso, y una prueba
+de la línea anterior lo comprueba. Tampoco es una incoherencia de la autoridad: la autoridad exige lo que exige.
+
+**Lo que sí es.** Que un mismo texto de orden produce hoy una respuesta de presión por **dos** caminos distintos
+según la configuración, y que sólo uno de los dos está certificado y auditado. Para un paquete de revisión docente
+eso importa, porque la trayectoria que el revisor lee es la del camino **no** certificado. El paquete lo nombra
+donde la muestra.
+
+**Qué haría falta.** Una decisión docente sobre si el motor heredado debe seguir ejecutando un vasopresor en esta
+familia sin pasar por la concesión, o si la frontera entre los dos caminos debe declararse donde hoy no está
+declarada. Esta línea no toma ninguna, no toca el motor y no amplía nada.
+
+### Numeración de este ciclo
+
+Estas tres entradas se propusieron con `TD-225` a `TD-227`, por indicación del encargo: `TD-201`–`TD-207` y
+`TD-210`–`TD-217` estaban ocupadas y otra línea toma desde `TD-220`. Si el merge encuentra una colisión, **se
+renumera ésta** y no la otra, según la regla que fijó `TD-199`. Las filas `FD-PACK-01` a `FD-PACK-10` quedan
+propuestas en el Decision File.
