@@ -4084,3 +4084,150 @@ de nombres prohibidos: una lista de palabras sueltas no distingue el código de 
 Estas cuatro entradas tomaron `TD-320` a `TD-323`, dentro del rango `TD-320` a `TD-329` que el encargo reservó. Si
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el Decision File.
+
+---
+
+## Deuda del ciclo curricular 5 (2026-12-22) — `phase-5-curriculum`
+
+Origen: `docs/PHASE5_CURRICULAR_CHAIN.md`, paquete `curricular_chain/`, arnés
+`test_curricular_chain_analysis.py`, pruebas `test_curricular_chain.py` (**37**). Filas propuestas en el Decision
+File: `FD-CURR5-01` a `FD-CURR5-20`.
+
+### TD-420 · El sexto eslabón existe y no se lo puede mostrar a nadie — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La retroalimentación formativa se compone entera y pasa su guarda de afirmaciones prohibidas (31
+términos, 0 encontrados), y `may_be_shown` es `False` para los **tres** programas declarados, porque ninguno tiene
+la aprobación de marco de lectura formativa. La cadena sale completa y su último eslabón no llega a ninguna
+pantalla.
+
+**Lo que esto no es.** No es un defecto de la cadena ni una compuerta que se pueda abrir desde aquí: es exactamente
+la decisión `E-C1` del registro único de pendientes, y el estado correcto mientras no se tome.
+
+**Lo que sí es.** Que esta línea produjo una capacidad cuyo valor sólo se ve cuando alguien decide **a quién** y **en
+qué momento** se muestra, y que mientras tanto sólo se puede inspeccionar — igual que pasó con la lectura curricular
+del ciclo de infraestructura.
+
+**Qué haría falta.** `E-C1`, y con ella la decisión separada de audiencia y momento. No hace falta dato nuevo.
+
+### TD-421 · La compuerta de antecedentes rechaza la lista del propio caso del que se copia — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La compuerta de coherencia acepta un antecedente declarado sólo cuando alguna frase reusada lo
+nombra **literalmente**. Los dos casos de la hemorragia digestiva declaran «previous peptic ulcer» y
+«osteoarthritis», y sus historias dicen «I had a stomach ulcer years ago and have arthritis»: las palabras del
+paciente, no la etiqueta codificada. Con la lista del caso del que la variante copia **todo**, la composición se
+rechaza; con la lista vacía, la misma composición pasa. Las dos direcciones medidas.
+
+**Lo que esto no es.** No es un fallo de la compuerta en su propósito: impedir que la narrativa nombre una
+enfermedad que el paciente no declara sigue funcionando, y en la familia de neumonía la compuerta acierta porque
+allí el antecedente sí aparece literal.
+
+**Lo que sí es.** Que en una familia cuyas historias están escritas en primera persona ningún candidato puede
+declarar los antecedentes que sus propios casos declaran, de modo que los dos candidatos nuevos los declaran
+**vacíos** mientras su historia sigue hablando de una úlcera antigua y de antiinflamatorios. Eso está en lo que cada
+uno requiere revisión, no escondido.
+
+**Qué haría falta.** Una decisión sobre si la compuerta debe comparar el antecedente con un vocabulario de
+sinónimos declarado por la familia, o si un candidato debe poder heredar la lista del caso del que copia toda su
+narrativa. Esta línea **no tocó** el arnés del ciclo anterior ni sus conteos publicados.
+
+### TD-422 · El eje del nivel del documento sólo existe donde ningún residente llega — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** De las **11** competencias del marco de referencia, sólo **3** —`R1-03`, `R1-04` y `R2-01`—
+registran el nivel o la etapa que el documento oficial describe (`level_described`, `stage`), y son **exactamente**
+las tres que `curriculum.assignable_challenges` retira de la asignación automática por correr en el motor heredado.
+Las otras **8** no registran ninguno.
+
+**Lo que esto no es.** No es que falte información en el documento oficial: es que el mapeo de las ocho restantes
+cita el elemento sin decir qué nivel del hito lo describe, que es una decisión de alcance del propio mapeo.
+
+**Lo que sí es.** Que la «vinculación por nivel de formación» que el encargo pide tiene dos ejes, que el segundo
+está poblado sólo en la parte del catálogo que no se usa, y que por eso una lectura por nivel del documento hoy no
+se podría construir para ninguna competencia alcanzable.
+
+**Qué haría falta.** Decidir si el nivel descrito se registra también para las ocho, lo que es trabajo de mapeo con
+el PDF delante y no una inferencia; y, antes, si ese eje sirve para algo que el año de formación no sirva ya.
+
+### TD-423 · El candidato sintético no pasa su propia fuente de historia al constructor — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La configuración de un candidato declara `history_source`, y la compuerta de la voz lo usa para
+rechazar una mezcla de narradores; pero `build_case` **no** se lo pasa a `clinical_cases._case`, que lo deja en su
+valor por omisión `"Patient"`. Hoy no cambia nada, porque los tres candidatos y los casos de los que copian narran
+en la voz del paciente.
+
+**Lo que esto no es.** No es un defecto activo ni un caso incoherente: es una coincidencia que lo tapa.
+
+**Lo que sí es.** Que el primer candidato que se componga de un caso cuya historia cuente un tercero —`pneumonia_83m`
+la cuenta su hija— quedaría construido como si la contara el paciente, con la compuerta de la voz conforme porque
+mira la configuración y no el caso construido.
+
+**Qué haría falta.** Pasarlo, que es una línea en el arnés del ciclo anterior. No se hizo aquí para no mover sus
+conteos publicados sin decisión.
+
+### TD-424 · Una necesidad curricular medida que un caso no cierra — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Tres de las once competencias no declaran contexto clínico y ninguna asignación automática las
+entrega; **0** casos del banco declaran una oportunidad de observación para ninguna de las once, sobre **31** casos.
+La propuesta original de esta línea escribe un candidato para `R2-01` en la hemorragia digestiva.
+
+**Lo que esto no es.** No es el cierre de la necesidad, y la propuesta lo dice de sí misma.
+
+**Lo que sí es.** Que hacer alcanzable esa competencia exige además dos decisiones docentes que un caso no toma:
+declarar esa familia contexto clínico de la competencia y decidir qué pasa con el motor heredado que
+`curriculum.py` conserva «para la migración».
+
+**Qué haría falta.** Esas dos decisiones. El candidato queda construido y a la espera.
+
+### TD-425 · La página docente no guarda nada, y por eso una revisión no deja rastro — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La página mantiene las notas de quien revisa en la sesión del navegador y compone un acta que se
+copia; no escribe en ningún almacén, no crea ningún intento y ninguno de los módulos del paquete importa un
+`*_store`.
+
+**Lo que esto no es.** No es un olvido: persistir y firmar las decisiones curriculares es la fila `U-2` del registro
+único, que va con la política de retención `R-1`, **pendiente por indicación expresa**.
+
+**Lo que sí es.** Que la primera revisión docente de un candidato existirá sólo en lo que esa persona copie, y que
+dos sesiones del mismo navegador no comparten nada.
+
+**Qué haría falta.** `R-1` y `U-2`. Mientras no se tomen, el acta copiada es la forma correcta: no inventa un
+almacén que luego habría que migrar.
+
+### TD-426 · La interfaz docente se midió dibujándola, no en un navegador — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Con la compuerta **apagada**, el texto visible de los 16 pasos del perfil del encuentro clínico es
+idéntico carácter por carácter al de `86ba95f`, con el mismo sha256, por la ruta de AppTest de la skill
+`ux-antes-despues`. Con la compuerta **encendida**, la página se midió dibujándola entera sobre un Streamlit falso:
+100 elementos, 18 129 caracteres, cada uno anotado.
+
+**Lo que esto no es.** No es una comparación visual que falte por un descuido: los servidores de esa skill arman su
+entorno desde una lista permitida y no admiten nombrar una variable nueva, así que no hay forma de levantar el lado
+«después» con la compuerta encendida sin tocar los scripts de la skill, que este encargo no autoriza.
+
+**Lo que sí es.** Que de la página encendida se sabe exactamente **qué dice** y **qué no dice**, y no se sabe cómo se
+ve: recortes, superposiciones y scroll quedan sin comprobar.
+
+**Qué haría falta.** Un parámetro de entorno adicional en `entorno.py iniciar`, o una decisión de mantenimiento
+sobre cómo se capturan las pantallas que viven detrás de una compuerta del operador, que ya son varias
+(`MRS_FACULTY_DEVELOPMENT_REVIEW`, `MRS_PHASE3_GI_PILOT` y ésta, entre otras).
+
+### TD-427 · `TD-367` no mordió, y eso depende de dónde se ponga el código — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Los dos módulos raíz nuevos de esta línea llevan prefijo `test_`, que `application_modules`
+excluye, y el resto va en un paquete, que no se recorre: `docs/PHASE3_INTEGRATION_COST.md` **no** se invalidó y
+`test_integration_cost.py` pasa (**46**) sin regenerar nada.
+
+**Lo que esto no es.** No es que `TD-367` esté resuelta: sigue siendo cierto que cualquier módulo raíz **de
+aplicación** nuevo mueve ese documento.
+
+**Lo que sí es.** Que evitar el problema depende hoy de recordar dónde poner el código, y que la regla no está
+escrita en ninguna guarda: nada impide que el próximo ciclo añada un módulo raíz y mueva cifras publicadas sin que
+el coste de integración haya cambiado de verdad.
+
+**Qué haría falta.** La decisión que `TD-367` ya pide (`U-6`), o una guarda que diga por qué un módulo nuevo tiene
+que ser un paquete o una prueba.
+
+### Numeración de este ciclo
+
+Estas ocho entradas tomaron `TD-420` a `TD-427`, dentro del rango `TD-420` a `TD-429` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
+fijó `TD-199`. Las filas `FD-CURR5-01` a `FD-CURR5-20` quedan propuestas en el Decision File.
