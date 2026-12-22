@@ -48,32 +48,31 @@ que sólo pasaban con los datos privados de una demostración.
 
 ## 2. Activo ahora mismo
 
-*Actualizado a las 16:45 UTC del 2026-12-22.*
+*Actualizado a las 19:40 UTC del 2026-12-22.*
 
-**Las ocho líneas están integradas.** `phase-5-integration` va por `4655774`; el **candidato final de certificación**
-es `phase-5-certfix` en **`4e9a350`** (árbol `0a7fdc0`), publicado, y lleva además las dos reparaciones que la
-certificación anterior destapó. Invariantes del candidato: **351** módulos raíz, **150** fuentes del núcleo, **145**
-entradas del índice de registros con **0** problemas, **154** deudas sin repetidas.
+**Las nueve líneas están integradas** —las ocho de la jornada más la sexta familia clínica—, `phase-5-integration` va
+por `7c5be5b` y el **candidato de certificación** es `phase-5-certfix` en **`ac5ecb53`**, publicado. Invariantes:
+**351** módulos raíz, **150** fuentes del núcleo, **145** entradas del índice con **0** problemas, **168** deudas sin
+repetidas.
 
-| Proceso | Dónde | Qué decide |
+| Proceso | Identificador | Qué decide |
 |---|---|---|
-| **Certificación integral** `51111548949` sobre `4e9a350` | CI, 10 fragmentos, entorno de referencia, con vista previa | las condiciones 1 y 4 de la promoción |
-| Verificación del candidato en árbol **estable** | aquí: los cuatro archivos de la corrida invalidada, las regresiones y la reconstrucción del linaje | condiciones 2 y 3 sobre la cabeza final |
-| **Nivel 2 + equivalencia multiplataforma** `51097656789` | CI, `ubuntu-latest` (glibc 2.43) | nada que certifique: mide en qué difiere una plataforma que **no** es la de referencia |
-| **Sexta familia clínica** | agente, rama `phase-5-family6` | cuál es la sexta, **medida**, y su migración en sombra |
+| **Certificación integral** sobre `ac5ecb53` | `51145569254` | las condiciones 1 y 4 de la promoción |
+| **Nivel 2 + equivalencia** sobre el mismo candidato | `51146712521` | las cifras del nivel 2, que la corrida anterior no alcanzó a dar |
 
-### 2z. El candidato corregido, y por qué hizo falta otro
+### 2n. Las tres rondas de certificación, y qué encontró cada una
 
-La verificación en árbol **estable** del candidato `4e9a350` encontró un defecto **real**, no un artefacto: con los
-dos cruces declarados cortados, la aplicación **sí** alcanzaba `clinical_core`, por
-`app.py` → `curricular_chain` → tres módulos de **análisis de prueba** → el núcleo. Se cortó el camino retirando las
-once líneas de `app.py` que cableaban la página curricular (`TD-446`) y se declaró `phase5_families` como paquete de
-sólo desarrollo con una **barrera nueva** (`TD-447`). Candidato corregido: **`20758cf`**, en certificación
-`51116568346`; la corrida `51111548949` se **canceló** porque iba a ser roja por esto.
+| Ronda | Candidato | Pruebas | Fallas | Qué eran |
+|---|---|---|---|---|
+| `51058552169` | `86ba95f` | — | **15** | 3 guardas de privacidad por el texto del propio registro, **4 censos escritos a mano** que se quedaron atrás, 2 documentos generados desfasados, 2 registros congelados con sólo declaraciones nuevas, 5 regresiones dependientes de datos privados |
+| `51084603984` | `bc852e9` | **17 173** | **1** | el mapa de concesiones leído del registro en vez de calcularse dentro del módulo que puede leerlo; más un fragmento con 2 367 pruebas verdes que quedó rojo por el revisor de salida |
+| `51116568346` | `20758cf` | **17 695** | **7** | **todas censos, inventarios y listas declaradas** que el código nuevo del día movió |
 
-La verificación de 63 archivos que invalidé se está repitiendo sobre un worktree **separado y fijado** en
-`20758cf`, en estado *detached*, para que nada de lo que yo haga después pueda moverlo. Es la forma de hacerlo que
-debí usar la primera vez.
+**El número de fallas subió porque el candidato creció**, no porque algo empeorara: entre la segunda ronda y la
+tercera entraron el currículo, el razonamiento, el encuentro de punta a punta, el enrutado y la sexta familia. Cada
+reparación va con su motivo escrito, y **en las cuatro cifras protegidas no se movió nada**: lectores vivos **32**,
+registros que guardan la frecuencia del núcleo **3**, valores en riesgo **480** y el digesto fijado del índice
+intacto. **Ninguna de las 23 fallas de las tres rondas fue un defecto de fisiología.**
 
 ### 2a. Una corrida propia que tuve que **invalidar**
 
