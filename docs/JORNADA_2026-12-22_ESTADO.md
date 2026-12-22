@@ -23,12 +23,35 @@ deuda.
 | Las **cinco ramas del ciclo anterior**, integradas | 327 pruebas sobre el árbol fusionado + 56/56 regresiones; 351 módulos raíz; ids únicos | integrado en la rama, **no** en la aplicación |
 | **Seis de las doce fallas** de la primera certificación integral | tres guardas de privacidad (texto del propio registro), dos pines que no se movieron con sus enmiendas, un documento generado desfasado | cerrado con causa medida |
 
+## 1b. Las cuatro condiciones de la promoción de la Enmienda 5
+
+El propio registro `docs/revision/PHASE2_AMENDMENT_5.json` declara qué exige certificarse. Dos están cumplidas:
+
+| # | Condición | Estado |
+|---|---|---|
+| 1 | un nivel 3 sobre un candidato inmutable con 0 fallas y 0 errores y el manifiesto cerrado | **en curso**: corrida `51084603984` sobre `bc852e9` |
+| 2 | las regresiones activas pasando | **cumplida: 56/56** sobre `bc852e9` |
+| 3 | el cierre histórico y las enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida: 97 pruebas** |
+| 4 | ninguna omisión por configuración, con PostgreSQL levantado por el ejecutor | se lee del informe de la 1 |
+
+La plantilla del registro CERTIFIED es la de la Enmienda 4: `candidate_fingerprint`, `candidate_head`,
+`candidate_tree`, `certified_core_digest`, `certified_on`, `earlier_runs`, `focused_evidence_before_the_suite`,
+`full_suite`, `ran_through_a_container_restart`, `regressions`, `status`.
+
+## 1c. Las quince fallas de la primera certificación integral, cerradas
+
+Tres clases, y ninguna era de la física: tres guardas de privacidad que un texto del propio registro de deuda
+disparaba; **cuatro censos escritos a mano** que se quedaron atrás (dos pines de enmienda, dos cadenas de versiones
+de concesión); dos documentos generados desfasados; dos registros congelados cuya única deriva eran declaraciones de
+parámetro nuevas —y que **no** se regeneraron, porque lo que afirman es histórico—; y cinco regresiones del informe
+que sólo pasaban con los datos privados de una demostración.
+
 ## 2. Activo ahora mismo
 
 | Proceso | Dónde | Qué falta |
 |---|---|---|
 | **Certificación integral** `51058552169` | CI, 10 fragmentos, entorno de referencia, con vista previa | fragmentos 6 y 9 en curso; los otros ocho leídos |
-| Siete líneas en paralelo | ramas `phase-5-gi`, `phase-5-mech`, `phase-5-families`, `phase-5-routing`, `phase-5-reasoning`, `phase-5-curriculum`, `phase-5-report` | cada una publica en su rama; la integración es mía |
+| Ocho líneas en paralelo | `phase-5-gi`, `phase-5-routing`, `phase-5-reasoning`, `phase-5-curriculum`, `phase-5-e2e` siguen; **integradas**: `phase-5-mech` (66 pruebas), `phase-5-families` (131) y `phase-5-report` (20) | `phase-5-integration` lleva las integradas; 286 pruebas verdes sobre el árbol fusionado |
 
 ## 3. Lo siguiente, por orden de impacto
 
