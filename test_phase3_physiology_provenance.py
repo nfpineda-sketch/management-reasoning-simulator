@@ -34,7 +34,12 @@ DOCUMENT = (ROOT / pp.DOCUMENT).read_text(encoding="utf-8")
 SOURCE = (ROOT / "test_physiology_provenance.py").read_text(encoding="utf-8")
 
 #: La huella de lo medido, fijada. Si cambia, cambió una medición: hay que mirar cuál antes de volver a fijarla.
-PINNED_FINGERPRINT = "e76defc30464e4296f6e16621bde6e0f3730ea95384703385176a576d7925924"
+#: La huella de la medición. Se movió una vez, el mismo día y antes de cualquier revisión humana, al cerrar
+#: `TD-295`: `certified_domain()` dejó de escribir la concesión como constante y pasó a resolver la vigente,
+#: así que el documento cita ahora la V9 y la V7 en vez de la V3 y la V1. El alcance medido no cambió —mismos
+#: canales, mismos casos, mismo entorno—: cambió el nombre citado. La anterior queda nombrada aquí.
+PINNED_FINGERPRINT_ANTERIOR = "e76defc30464e4296f6e16621bde6e0f3730ea95384703385176a576d7925924"
+PINNED_FINGERPRINT = "198c835828fd606ebe6c6feac41b75124ae58cd334ebe27219393526132b8367"
 
 
 # == A · la capa: un valor heredado no se puede vestir de certificado ===========================================

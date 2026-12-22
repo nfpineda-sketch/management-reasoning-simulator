@@ -46,7 +46,7 @@ Las procedencias de la lectura heredada **no se reescriben**: son literalmente l
 
 Jugado sobre el encuentro real, no leído de una lista: el mismo arribo dos veces —con la intervención y sólo esperando— cada 5 minutos hasta el minuto 60. Un campo «se mueve» bajo una intervención cuando las dos lecturas difieren en algún minuto; no hay umbral.
 
-**Qué concesión gobierna, resuelta y no escrita.** Las vigentes son `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9` (versión 9) para los canales de presión y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7` (versión 7) para la orden de vasopresor, con 14 versiones sustituidas entre las dos. Se resuelven por la indirección del repositorio (`test_grant_version.live`), no por una constante: la medición de `TD-227` nombra todavía las versiones **sustituidas** `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V3` y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1`, y eso es lo que `TD-295` registra.
+**Qué concesión gobierna, resuelta y no escrita.** Las vigentes son `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9` (versión 9) para los canales de presión y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7` (versión 7) para la orden de vasopresor, con 14 versiones sustituidas entre las dos. Se resuelven por la indirección del repositorio (`test_grant_version.live`), no por una constante. La medición de `TD-227` nombraba dos versiones **sustituidas**, escritas como constantes; desde el cierre de `TD-295` resuelve también por la indirección y nombra `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9` y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7`, que son las vigentes. El alcance no cambió —mismos canales, mismos casos, mismo entorno—: cambió el nombre que se cita.
 
 ### `gi_bleed_57m`
 
@@ -224,7 +224,7 @@ La capa existe y está probada; **no está enchufada**. Decir eso con un número
   de una orden), `TD-242` (la frontera por canal), y las que esta línea abre: `TD-290` a `TD-295`.
 - **Huella de lo medido**, para que un cambio de medición no pase inadvertido:
 
-  - `physiology_provenance_v1` → `e76defc30464e4296f6e16621bde6e0f3730ea95384703385176a576d7925924`
+  - `physiology_provenance_v1` → `198c835828fd606ebe6c6feac41b75124ae58cd334ebe27219393526132b8367`
 
 **Sin:** fisiología nueva, parámetro elegido o calibrado, cambios en `clinical_core/`, el lector, los baselines,
 `validation/` ni ningún registro sellado de `docs/revision/`; sin ampliar ninguna autoridad; sin tocar ninguna

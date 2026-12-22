@@ -3134,7 +3134,7 @@ listas —la prohibida y la obligatoria— y decidir si hace falta una guarda de
 pendiente**, y los `0` hallazgos de las dos fuentes de verdad (registro de deuda y Decision File) se midieron con la
 lista completa.
 
-### TD-295 · La medición de `TD-227` nombra como vigentes dos concesiones **sustituidas** — **ABIERTA (2026-12-22)**
+### TD-295 · La medición de `TD-227` nombra como vigentes dos concesiones **sustituidas** — **CERRADA (2026-12-22)**
 
 Hallado al construir esta capa. `test_case_trajectories.certified_domain()` —la función con la que `TD-227` y
 `TD-242` declaran «qué canales y qué órdenes nombra hoy una concesión certificada y publicada»— devuelve
@@ -3164,6 +3164,27 @@ Estas seis entradas tomaron `TD-290` a `TD-295`, por encargo expreso (los rangos
 estaban ocupados y el encargo reserva `TD-290`–`TD-299` para esta línea). Si el merge encuentra otro uso de esos
 números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
 `FD-PROV-01` a `FD-PROV-10` quedan propuestas en el Decision File.
+
+**Cómo se cerró, al integrar esta línea (2026-12-22).** `certified_domain()` resuelve ahora la concesión vigente por
+la indirección del propio repositorio (`test_grant_version.live`) en lugar de escribirla como constante, de modo que
+nombra la versión 9 de presión y la 7 del vasopresor en vez de la 3 y la 1. `live()` falla cerrado si alguna vez
+hubiera más de una versión sin sustituir, así que el nombre no puede volver a quedarse atrás en silencio.
+
+**Lo que cambió y lo que no.** El alcance medido **no** cambió —mismos canales (`sbp`, `dbp`, `map`), mismos dos
+casos, mismo entorno—: cambió el nombre que se cita. El documento publicado de `TD-227`
+(`docs/PHASE3_CASE_TRAJECTORIES.md`) **no nombra ninguna concesión**, así que sus bytes no se movieron, comprobado
+con su propia prueba de igualdad. Sí se movió la huella de la medición de esta línea
+(`docs/PHASE3_PHYSIOLOGY_PROVENANCE.md`), que sí la cita: se regeneró con su generador, el mismo día y **antes de
+cualquier revisión humana**, y la huella anterior queda nombrada al lado de la vigente en vez de reescribirse en
+silencio. La prosa del generador decía «`TD-227` nombra todavía las versiones sustituidas»; regenerar sin tocarla
+habría producido una frase que se contradecía a sí misma, así que la prosa también se corrigió.
+
+**Pruebas que la fijan.** `test_phase3_case_trajectories.py::test_p4` (lo que se cita coincide con lo que la
+indirección resuelve como vivo, y esa versión no está entre las sustituidas: **no** se exige «la versión 9», que
+volvería a ser una constante), su control de que el módulo declara al menos dos versiones sustituidas —si no, el
+control no mediría nada— y el control de que fuera de la concesión no se nombra ninguna. Y `::test_p2`, que ya
+existía para exigir que el dominio se **lea** de las concesiones publicadas, pasa a compararse contra la vigente en
+vez de contra la constante de la versión 1: era la propia prueba la que fijaba el nombre equivocado.
 ### TD-300 · Un invariante heredado llama violación a lo que fuera de la hemorragia digestiva no lo es — **ABIERTA (2026-12-22)**
 
 **Qué se midió** (2026-12-22, `test_next_family_opportunity.py::test_f3`, rama `phase-3-cases`).

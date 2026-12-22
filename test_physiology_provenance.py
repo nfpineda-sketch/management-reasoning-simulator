@@ -871,9 +871,11 @@ def render_inventory(found: Mapping) -> str:
                f"`{pressure_grant}` (versión {live[pressure_grant]['version']}) para los canales de presión y "
                f"`{order_grant}` (versión {live[order_grant]['version']}) para la orden de vasopresor, con "
                f"{len(found['superseded_grants'])} versiones sustituidas entre las dos. Se resuelven por la "
-               "indirección del repositorio (`test_grant_version.live`), no por una constante: la medición de "
-               "`TD-227` nombra todavía las versiones **sustituidas** `"
-               + "` y `".join(found["certified_domain_names"]) + "`, y eso es lo que `TD-295` registra."), ""]
+               "indirección del repositorio (`test_grant_version.live`), no por una constante. La medición de "
+               "`TD-227` nombraba dos versiones **sustituidas**, escritas como constantes; desde el cierre de "
+               "`TD-295` resuelve también por la indirección y nombra `"
+               + "` y `".join(found["certified_domain_names"]) + "`, que son las vigentes. El alcance no cambió "
+               "—mismos canales, mismos casos, mismo entorno—: cambió el nombre que se cita."), ""]
     for item in found["inventory"]:
         grant = item["certified_domain"]
         lines += [f"### `{item['case_id']}`", "",

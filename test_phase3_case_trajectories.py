@@ -285,7 +285,11 @@ def test_p2_the_certified_domain_is_read_from_the_published_grants_and_not_writt
     gi = tr.certified_domain("gi_bleed_57m")
     assert gi["case_is_in_the_grant"] is True
     assert gi["fields"] == tuple(pg.DOMAIN) == ("sbp", "dbp", "map")
-    assert gi["norepinephrine_grant"] == neg.GRANT_ID
+    # Contra la concesión VIGENTE que resuelve la indirección, no contra `neg.GRANT_ID`, que es la constante de la
+    # V1 y está sustituida (`TD-295`). El propósito de esta prueba —que el dominio se LEA de las concesiones
+    # publicadas y no se escriba aquí— es justamente lo que esto refuerza: antes lo comparaba contra una constante.
+    import test_grant_version as gv
+    assert gi["norepinephrine_grant"] == gv.live(neg).id
     assert set(ra.AUTHORITY_CASES) == {"gi_bleed_57m", "gi_bleed_72f"}
 
 
@@ -505,3 +509,32 @@ def test_t3_the_other_variant_of_the_family_is_measured_and_not_assumed():
     assert other["atropine"]["fate"] == ["EXECUTED"]
     assert other["pacing"]["fate"] == ["RECORDED_NOT_MODELLED"]
     assert other["pacing"]["shows_nothing_within_the_horizon"] is True
+
+
+# -- P4 · la concesión que se cita es la VIGENTE, no una constante escrita -----------------------------------------
+def test_p4_certified_domain_nombra_la_concesion_viva_y_no_una_sustituida():
+    """`TD-295`: escritas como constantes, estas dos líneas nombraban la V3 y la V1, sustituidas 14 versiones atrás.
+    Lo que se exige aquí no es «la V9» —eso volvería a ser una constante— sino que coincida con lo que la indirección
+    del repositorio resuelve como viva, y que esa versión no esté entre las sustituidas."""
+    import runtime_ne_grant as neg
+    import runtime_pressure_grant as pg
+    import test_grant_version as gv
+    d = tr.certified_domain("gi_bleed_57m")
+    assert d["pressure_grant"] == gv.live(pg).id
+    assert d["norepinephrine_grant"] == gv.live(neg).id
+    assert d["pressure_grant"] not in set(getattr(pg, "SUPERSEDED", {}))
+    assert d["norepinephrine_grant"] not in set(getattr(neg, "SUPERSEDED", {}))
+
+
+def test_p4_control_una_concesion_sustituida_no_se_cita(monkeypatch):
+    """Control: si la resolución devolviera una versión que el módulo declara sustituida, tiene que notarse."""
+    import runtime_pressure_grant as pg
+    sustituidas = set(getattr(pg, "SUPERSEDED", {}))
+    assert sustituidas, "el módulo tiene que declarar al menos una versión sustituida, o este control no mide nada"
+    assert tr.certified_domain("gi_bleed_57m")["pressure_grant"] not in sustituidas
+    assert len(sustituidas) >= 2, f"versiones sustituidas: {len(sustituidas)}"
+
+
+def test_p4_control_fuera_de_la_concesion_no_se_nombra_ninguna():
+    assert tr.certified_domain("pulmonary_edema_58m")["pressure_grant"] is None
+    assert tr.certified_domain("pulmonary_edema_58m")["norepinephrine_grant"] is None

@@ -386,13 +386,20 @@ def certified_domain(case_id: str) -> dict:
     import runtime_authority as ra
     import runtime_ne_grant as neg
     import runtime_pressure_grant as pg
+    import test_grant_version as gv
     inside = str(case_id) in set(ra.AUTHORITY_CASES)
+    # La concesión VIGENTE se resuelve por la indirección del propio repositorio, no se escribe como constante.
+    # Medido el 2026-12-22 (`TD-295`): escritas como `pg.GRANT_ID_V3` y `neg.GRANT_ID`, estas dos líneas nombraban
+    # la V3 y la V1, que están SUSTITUIDAS —14 versiones después—, de modo que la medición publicada de `TD-227`
+    # citaba un nombre que ya no era el vigente. El alcance no cambia (mismos canales, casos y entorno): cambia el
+    # nombre que se cita, y `live()` falla cerrado si alguna vez hubiera más de una versión sin sustituir.
     return {
         "case_is_in_the_grant": inside,
         "fields": tuple(pg.DOMAIN) if inside else (),
-        "pressure_grant": pg.GRANT_ID_V3 if inside else None,
+        "pressure_grant": gv.live(pg).id if inside else None,
         "order_classes": ("norepinephrine",) if inside and str(case_id) in set(neg.CASES) else (),
-        "norepinephrine_grant": neg.GRANT_ID if inside and str(case_id) in set(neg.CASES) else None,
+        "norepinephrine_grant": (gv.live(neg).id
+                                 if inside and str(case_id) in set(neg.CASES) else None),
         "what_it_is_not": ("Nombrar el canal no lo abre. Lo que hay en estas trayectorias lo calculó el motor "
                            "heredado, y la compuerta dice por qué la vía certificada no abre."),
     }
