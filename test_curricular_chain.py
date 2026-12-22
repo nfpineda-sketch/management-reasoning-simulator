@@ -408,6 +408,43 @@ def test_the_page_draws_each_of_the_three_candidates_and_each_one_is_marked_synt
         assert candidates_module.SYNTHETIC_CANDIDATE in found["text"]
 
 
+def test_the_page_renders_in_a_REAL_streamlit_without_an_exception():
+    """Un Streamlit de mentira no encuentra esto, y por eso hace falta el de verdad.
+
+    Streamlit dibuja una tabla a través de pyarrow, que **rechaza** una columna que mezcle un número con una
+    palabra o que lleve una lista. Esta página muestra una llegada cuyos valores son las dos cosas y una fila de la
+    lista de verificación cuyos campos que faltan son una lista: dibujada sobre un Streamlit anotador pasaba, y en
+    el real levantaba `ArrowInvalid`. Por eso cada celda se convierte a texto antes de entregarla (``ui._cell``), y
+    por eso esta prueba existe.
+    """
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_string(
+        "import streamlit as st\n"
+        "import curricular_chain.ui as ui\n"
+        "ui.page(st, ui.decide({ui.FLAG: ui.MODE_ON}, accounts=True, role='faculty'))\n",
+        default_timeout=300)
+    at.run()
+    assert not list(at.exception), [str(item.value) for item in at.exception]
+    assert len(at.radio) == 1 and len(at.button) == 1 and len(at.text_area) >= 6
+    assert list(at.radio[0].options) == [item["identifier"]
+                                         for item in candidates_module.catalogue()["candidates"]]
+    text = " ".join(str(getattr(item, "value", "")) for kind in
+                    ("title", "subheader", "markdown", "caption", "warning", "error")
+                    for item in getattr(at, kind))
+    assert candidate_ui.BANNER in text
+    assert candidates_module.SYNTHETIC_CANDIDATE in text
+    # y nada de lo que dibuja es una lectura del encuentro de nadie
+    assert "RESIDENT_EXPRESSED" not in text and "trace_digest" not in text
+
+
+def test_every_cell_of_every_table_is_text_and_the_converter_handles_each_kind():
+    assert candidate_ui._cell(94) == "94"
+    assert candidate_ui._cell("Cool") == "Cool"
+    assert candidate_ui._cell([88, 98]) == "88, 98"
+    assert candidate_ui._cell(None) == "—" and candidate_ui._cell(()) == "—"
+    assert candidate_ui._cell(True) == "yes" and candidate_ui._cell(False) == "no"
+
+
 # == 9 · sin modelo, sin red, sin gasto, y sin aprobación ==========================================================
 def test_no_module_of_this_line_imports_a_model_a_network_client_or_a_store():
     found = h.deterministic_and_free()

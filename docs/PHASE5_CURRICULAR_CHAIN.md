@@ -3,7 +3,7 @@
 **Estado: implementado y verificado experimentalmente. Ningún marco aprobado, ningún documento verificado, ningún
 caso autorizado, ninguna validación educativa.** Rama `phase-5-curriculum`. Decisiones propuestas: `FD-CURR5-01` a
 `FD-CURR5-20`. Paquete `curricular_chain/`; arnés `test_curricular_chain_analysis.py`; pruebas
-`test_curricular_chain.py` (**38**, verdes con la vista previa de certificación, pedida dos veces). Deuda: `TD-420`
+`test_curricular_chain.py` (**40**, verdes con la vista previa de certificación, pedida dos veces). Deuda: `TD-420`
 a `TD-427`.
 
 Encargo docente del 2026-12-22, literal:
@@ -242,6 +242,13 @@ eslabones de la cadena para su competencia, la lista de verificación y dónde *
 **Qué no hace nunca.** Registrar un candidato, crear un intento, tocar la puntuación, mostrar una lectura del
 encuentro de nadie, nombrar un nivel, ni guardar las palabras de quien revisa. Las notas viven en la sesión del
 navegador y el acta se copia; la página lo dice donde se escriben.
+
+**Hallazgo material: un Streamlit de mentira no encuentra todo.** Dibujada sobre el Streamlit anotador, la página
+pasaba. Dibujada sobre el **real** (`AppTest`), levantaba `ArrowInvalid`: Streamlit dibuja una tabla a través de
+pyarrow, que rechaza una columna que mezcle un número con una palabra —la llegada tiene `94` y `Cool`— o que lleve
+una lista —los campos que faltan de una fila de la lista de verificación—. Cada celda se convierte a texto antes de
+entregarla, y una prueba **renderiza la página en el Streamlit real**: sin excepción, 1 selector con los tres
+candidatos, 6 campos de nota, 1 botón y 7 746 caracteres de texto además de las tablas.
 
 **La pantalla vigente, preservada, medido.** Con la compuerta apagada, los **16** pasos del perfil del encuentro
 clínico dan **1 030 214** caracteres de texto visible **idénticos carácter por carácter** a los de `86ba95f`

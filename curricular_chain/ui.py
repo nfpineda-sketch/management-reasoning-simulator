@@ -135,6 +135,19 @@ def gate(st: Any, account_context: Any, accounts: bool, environ: Mapping[str, st
 
 
 # == the page ======================================================================================================
+#: Every cell of every table this page draws is a STRING. Streamlit renders a table through pyarrow, which refuses
+#: a column that mixes a number with a word ("Could not convert 'Cool' with type str: tried to convert to double")
+#: or that carries a list: this page shows an arrival whose values are both, and a worksheet row whose missing
+#: fields are a list, so each cell is rendered here and never handed over raw. Measured by rendering the page in a
+#: real Streamlit (``test_curricular_chain.py``): a fake Streamlit cannot find this.
+def _cell(value: Any) -> str:
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(part) for part in value) or "—"
+    return "—" if value is None else str(value)
+
+
 def _provenance_rows(narrative: Mapping) -> list:
     rows = []
     for item in dict(narrative).get("elements") or ():
@@ -144,10 +157,10 @@ def _provenance_rows(narrative: Mapping) -> list:
             where = f"{where} · {source.get('section')}.{source.get('key')}[{source.get('index')}]"
         elif source.get("section"):
             where = f"{where} · {source.get('section')}"
-        rows.append({"slot": item.get("slot"), "from": where,
+        rows.append({"slot": _cell(item.get("slot")), "from": _cell(where),
                      "provenance": "verbatim" if "REUSED_VERBATIM" in str(item.get("provenance"))
                                    else "recomposed (age, sex, pronoun)",
-                     "text": item.get("text")})
+                     "text": _cell(item.get("text"))})
     return rows
 
 
@@ -156,9 +169,9 @@ def _physiology_rows(physiology: Mapping) -> list:
     rows = []
     for name, item in sorted(dict(dict(physiology).get("values") or {}).items()):
         placed = dict(item)
-        rows.append({"value": name, "declared": placed.get("value"),
-                     "the family shows": ", ".join(str(part) for part in (placed.get("range") or ())),
-                     "provenance": ("copied from " + ", ".join(placed.get("copied_from") or ())
+        rows.append({"value": _cell(name), "declared": _cell(placed.get("value")),
+                     "the family shows": _cell(placed.get("range")),
+                     "provenance": ("copied from " + _cell(placed.get("copied_from"))
                                     if placed.get("copied_from")
                                     else "inside the range this family already shows")})
     return rows
@@ -285,11 +298,16 @@ def page(st: Any, decision: Mapping) -> None:
 
     with st.expander("Human documentary verification worksheet", expanded=False):
         sheet = vv.summary()
-        st.table(sheet["rows"])
+        st.table([{"candidate": _cell(row["candidate"]), "specialty": _cell(row["specialty"]),
+                   "pdf": _cell(row["pdf"]), "version to confirm": _cell(row["version_to_confirm"]),
+                   "page to record": _cell(row["page_to_record"]),
+                   "competency to locate": _cell(row["competency_to_locate"]),
+                   "fields still missing": _cell(row["fields_still_missing"])}
+                  for row in sheet["rows"]])
         st.caption(f"Candidates declarable today: {sheet['candidates_declarable_today']}. "
                    f"Fields a machine can supply: {sheet['fields_a_machine_can_supply']}.")
 
     with st.expander("Where this candidate is not", expanded=False):
-        st.table([{"question": key, "answer": value}
+        st.table([{"question": _cell(key), "answer": _cell(value)}
                   for key, value in sorted(dict(candidate["registration"]).items())
                   if isinstance(value, bool)])

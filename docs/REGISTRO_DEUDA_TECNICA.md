@@ -4090,7 +4090,7 @@ fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el 
 ## Deuda del ciclo curricular 5 (2026-12-22) — `phase-5-curriculum`
 
 Origen: `docs/PHASE5_CURRICULAR_CHAIN.md`, paquete `curricular_chain/`, arnés
-`test_curricular_chain_analysis.py`, pruebas `test_curricular_chain.py` (**38**). Filas propuestas en el Decision
+`test_curricular_chain_analysis.py`, pruebas `test_curricular_chain.py` (**40**). Filas propuestas en el Decision
 File: `FD-CURR5-01` a `FD-CURR5-20`.
 
 ### TD-420 · El sexto eslabón existe y no se lo puede mostrar a nadie — **ABIERTA (2026-12-22)**
@@ -4196,15 +4196,17 @@ almacén que luego habría que migrar.
 
 **Qué se midió.** Con la compuerta **apagada**, el texto visible de los 16 pasos del perfil del encuentro clínico es
 idéntico carácter por carácter al de `86ba95f`, con el mismo sha256, por la ruta de AppTest de la skill
-`ux-antes-despues`. Con la compuerta **encendida**, la página se midió dibujándola entera sobre un Streamlit falso:
-100 elementos, 18 129 caracteres, cada uno anotado.
+`ux-antes-despues`. Con la compuerta **encendida**, la página se midió dos veces: dibujándola entera sobre
+un Streamlit anotador —100 elementos, 18 129 caracteres, cada uno anotado— y **renderizándola en el Streamlit real**
+con `AppTest`, sin excepción. La segunda medición encontró un defecto que la primera no podía encontrar: pyarrow
+rechaza una columna de tabla que mezcle un número con una palabra o que lleve una lista.
 
 **Lo que esto no es.** No es una comparación visual que falte por un descuido: los servidores de esa skill arman su
 entorno desde una lista permitida y no admiten nombrar una variable nueva, así que no hay forma de levantar el lado
 «después» con la compuerta encendida sin tocar los scripts de la skill, que este encargo no autoriza.
 
-**Lo que sí es.** Que de la página encendida se sabe exactamente **qué dice** y **qué no dice**, y no se sabe cómo se
-ve: recortes, superposiciones y scroll quedan sin comprobar.
+**Lo que sí es.** Que de la página encendida se sabe exactamente **qué dice**, **qué no dice** y que el Streamlit
+real la dibuja sin levantar, y no se sabe cómo se **ve**: recortes, superposiciones y scroll quedan sin comprobar.
 
 **Qué haría falta.** Un parámetro de entorno adicional en `entorno.py iniciar`, o una decisión de mantenimiento
 sobre cómo se capturan las pantallas que viven detrás de una compuerta del operador, que ya son varias
