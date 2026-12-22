@@ -297,6 +297,14 @@ jobs:
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends \
             ca-certificates curl git bash lsb-release postgresql-16 postgresql-client-16 locales
+          # Las bibliotecas contra las que el CPython prefabricado de `setup-python` enlaza. La imagen mínima no
+          # las trae, y sin `libssl` el intérprete arranca pero se queda SIN módulo `ssl`: pip no alcanza el
+          # índice y responde «Could not find a version that satisfies the requirement ... (from versions: none)»,
+          # que parece un problema del paquete y es un problema de red. Pasó en la corrida 51038284905.
+          apt-get install -y -qq --no-install-recommends libssl3t64 \
+            || apt-get install -y -qq --no-install-recommends libssl3
+          apt-get install -y -qq --no-install-recommends \
+            libffi8 zlib1g libbz2-1.0 liblzma5 libsqlite3-0 libncursesw6 libreadline8
           git --version
           /usr/lib/postgresql/16/bin/initdb --version
           bash --version | head -1
@@ -319,8 +327,15 @@ jobs:
           # `pip` del CPython de la caché de herramientas, que no está ahí: la corrida 51037450678 murió con
           # `spawn /__t/Python/3.11.18/x64/bin/pip ENOENT`. Las dependencias vienen de un fichero congelado y se
           # instalan con `python -m pip`, así que la caché ahorra segundos y cuesta el trabajo entero.
-      - name: Que pip exista en este intérprete
-        run: python -m ensurepip --upgrade || true
+      - name: Que el intérprete esté completo, y pip exista
+        # FALLA CERRADO si falta `ssl`, `sqlite3` o `zlib`: un intérprete al que le falta un módulo de la biblioteca
+        # estándar no es el entorno de referencia, y el síntoma que da aguas abajo —pip diciendo que un paquete no
+        # existe— manda a investigar al sitio equivocado.
+        run: |
+          set -euo pipefail
+          python -c 'import ssl, sqlite3, zlib, ctypes, lzma, bz2; print("ssl:", ssl.OPENSSL_VERSION)'
+          python -m ensurepip --upgrade || true
+          python -m pip --version
       - name: Instalar dependencias fijadas
         # Desde el fichero congelado en el entorno de referencia, no desde los rangos de desarrollo: dos corridas de
         # la misma certificación tienen que instalar lo mismo. Si el fichero no existe (candidato anterior a él), se
