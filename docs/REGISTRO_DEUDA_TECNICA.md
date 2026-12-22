@@ -3491,3 +3491,80 @@ añadir un nombre que es palabra castellana, hay que anclarlo con su prefijo de 
 Estas cuatro entradas tomaron `TD-310` a `TD-313`, dentro del rango `TD-310` a `TD-319` que el encargo reservó. Si
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-INTEG-01` a `FD-INTEG-09` quedan propuestas en el Decision File.
+
+### TD-350 · La consciencia de la sala sí acompaña a la presión, tarde y en un solo caso — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_r2_01_opportunity_analysis.vasopressor_against_waiting`, sobre el registro
+sellado `GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_2`). Con el vasopresor como única intervención, en las
+dieciséis lecturas de los dos casos, el relleno capilar, la frecuencia cardíaca y la respiratoria son **idénticos** a
+no intervenir, y la presión sistólica gana entre 10 y 18 mmHg. La consciencia **no** se comporta igual: en el varón
+de 57 años la sala muestra al paciente del vasopresor despierto y al de no intervenir somnoliento desde el minuto
+**75**, y en la mujer de 72 años en **ningún** minuto.
+
+**Por qué importa, y a quién.** A la redacción de la oportunidad de `R2-01`. La medición ya publicada en
+`docs/PHASE3_PHYSIOLOGY_PROVENANCE.md` §3 llega al minuto 60 y dice —correctamente a ese alcance— que los cuatro
+indicadores quedan idénticos; el registro almacenado llega al 120 y ahí la consciencia se separa. No hay
+contradicción entre las dos: hay dos alcances. Declarar la oportunidad «sobre las dos horas» sin decirlo sería
+afirmar de los 120 minutos lo que sólo vale de los 60.
+
+**Qué haría falta.** Una decisión docente sobre la redacción: acotar la oportunidad a la primera hora, declararla
+sobre las dos con la diferencia dicha, o declararla por caso. Esta línea no la toma y no recalibra nada.
+
+### TD-351 · El fallo de linaje de la sombra depende de la vista previa, y la deuda anterior lo decía a medias — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, al construir `docs/revision/PHASE4_OPIOID_REVIEW_SET.json`, sobre las cuatro
+combinaciones de la vista previa de certificación). El fallo `CoreLineageNotCertified` que la sesión de sombra de
+esta familia registra al abrirse aparece **sin nada**, **con la variable sola** y **con el plugin solo**, y **no**
+aparece con las dos. `TD-303` lo describe como que aparece «con la vista previa y sin ella», que es cierto de la
+variable sola y **no** lo es cuando el plugin de pytest también está cargado. No es un error de la vista previa:
+pedirla dos veces es exactamente su contrato. Es la descripción la que estaba incompleta.
+
+**Consecuencia concreta, y cómo se resolvió aquí.** Un registro generado bajo una condición y regenerado bajo la
+otra difiere, y la diferencia no es un defecto de ninguno de los dos. El registro de las dieciocho trayectorias
+**declara** la condición bajo la que se midió (`generated_under`) y una prueba comprueba que una regeneración bajo
+la otra difiere **exactamente** en cinco rutas —el fallo de linaje, los dos campos de la condición, el digesto de
+los datos de origen y el sello— y en ninguna otra. Si la diferencia tocara una serie, un arribo o un título, esa
+prueba lo diría.
+
+**Qué queda.** Corregir el texto de `TD-303` mueve una entrada ya publicada de este mismo registro y no se hace
+aquí; queda dicho dónde está la imprecisión y con qué medición.
+
+### TD-352 · La región de descongestión del edema no es observable dentro del encuentro — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_edema_r1_04_analysis.witnesses_at`). Con la terapia descongestiva en el minuto
+0 —que es lo que hacen las trayectorias de `R1-04`— los tres testigos de la región (`LOW` 0,0025, `CENTER_REFERENCE`
+0,005, `HIGH` 0,01 por minuto) dan **una** lectura distinta de **tres**: son indistinguibles, porque la terapia nunca
+baja el agua pulmonar por debajo de la congestión de llegada y al minuto 0 no hay nada por encima de ella. Con la
+terapia en el minuto 30 son **dos** de **tres**: sólo `LOW` se separa. La ordenación por dosis que el núcleo sí
+demuestra está medida a **180** minutos (`management_generalization_record.MEASURED['edema']`) y el encuentro tiene
+**60**.
+
+**Lo que no es.** No es algo que se arregle alargando el encuentro ni eligiendo un testigo: el mandato prohíbe
+expresamente mover la fisiología para producir oportunidades educativas, y elegir un testigo es una decisión
+docente que nadie ha tomado. Tampoco dice que la región esté mal: dice a qué horizonte no se ve.
+
+**Qué haría falta.** Una decisión docente sobre si el ciclo de `R1-04` debe poder distinguir la dosis dentro del
+encuentro, y si para eso se elige un punto de la región o se cambia el alcance. Ninguna de las dos se toma aquí.
+
+### TD-353 · Ninguna familia candidata pasa a la vez las dos medidas publicadas — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_family_priorities_analysis.priority`). Ordenadas por las vías comunes que mueven
+sus propias órdenes —el criterio que esta etapa puede aprovechar—, las dos familias que quedan en la cola son el
+síndrome coronario agudo (6 vías) y la embolia pulmonar (5). Son **exactamente** las dos que la compuerta medida de
+la secuencia única ya rechazaba: 0 y 1 cursos del mismo arribo que la sala distingue, contra el mínimo de 2
+(`docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md` §3). Las otras seis familias con vías comunes citadas o no tienen
+adaptador de sombra, o su matriz las midió sin ninguna vía, o ya se consolidaron en este ciclo.
+
+**Por qué importa.** Mover muchas vías del núcleo y ofrecer dos cursos distinguibles en la pantalla no es lo mismo, y
+hoy ninguna familia candidata hace las dos cosas. Una familia que no ofrece dos cursos distinguibles no tiene qué
+comparar en la lectura del cuadro completo que esta etapa pide, por muchas vías comunes que mueva.
+
+**Qué haría falta.** Las dos decisiones que ya estaban nombradas y siguen sin tomarse: qué se hace con las familias
+que la compuerta medida rechaza (`FD-CASES-06`, `TD-226`) y cuál de las dos compuertas es la de registro
+(`FD-CASES-05`). Esta línea no elige ninguna familia y no abre ninguna a la sombra.
+
+### Numeración de este ciclo
+
+Estas cuatro entradas tomaron `TD-350` a `TD-353`, dentro del rango `TD-350` a `TD-359` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
+`TD-199`. Las filas `FD-FAM2-01` a `FD-FAM2-05` quedan propuestas en el Decision File.
