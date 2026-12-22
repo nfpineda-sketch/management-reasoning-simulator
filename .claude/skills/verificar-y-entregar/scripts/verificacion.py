@@ -171,8 +171,45 @@ def _pg_bin() -> Path:
 PG_BIN = _pg_bin()
 #: Fuera del directorio de salida a propósito: PostgreSQL rehúsa correr como root y el usuario `postgres` no puede
 #: entrar en los temporales de la sesión. Se borra entero al terminar.
-PG_HOME = Path(os.environ.get("MRS_PG_HOME", "/var/tmp/mrs-pg-nivel3"))
-PG_PORT = int(os.environ.get("MRS_PG_PORT", "55433"))
+#:
+#: Y, desde `TD-278`, **por corrida y no global**. El directorio y el puerto eran constantes del módulo
+#: (`/var/tmp/mrs-pg-nivel3`, `55433`), y `test_verificacion_executor.py` corre el ejecutor DENTRO del ejecutor: la
+#: preparación del cluster de dentro empieza por `parar()`, que hace `pg_ctl stop` y `rmtree(PG_HOME)` sobre esa ruta
+#: fija y **destruía el cluster del de fuera** mientras los demás archivos de la misma corrida lo estaban usando. El
+#: síntoma, reproducido el 2026-12-22: `FATAL: database "mrs_test_phase0_submission_guard_on_postgres" does not
+#: exist` a mitad de corrida, y antes de eso un registro que se guardaba y luego no se podía releer (`TD-277`).
+#:
+#: La ruta se deriva del directorio de SALIDA, que es único por corrida, pero **no vive dentro de él**: el socket de
+#: dominio unix tiene un límite de 107 caracteres y los directorios de salida de esta sesión ya pasan de cien. Un
+#: resumen corto bajo `/var/tmp` da unicidad sin pasarse de largo, y cada corrida borra sólo lo suyo.
+PG_PORT_BASE = 55433
+
+
+def _pg_marca(salida) -> str:
+    """Un resumen corto y estable del directorio de salida: la misma corrida siempre da el mismo, dos corridas no."""
+    return hashlib.sha256(str(Path(salida).resolve()).encode()).hexdigest()[:10]
+
+
+def pg_home(salida) -> Path:
+    forzado = os.environ.get("MRS_PG_HOME")
+    return Path(forzado) if forzado else Path(f"/var/tmp/mrs-pg-{_pg_marca(salida)}")
+
+
+def pg_port(salida) -> int:
+    """Un puerto propio por corrida, derivado del mismo resumen y comprobado libre."""
+    forzado = os.environ.get("MRS_PG_PORT")
+    if forzado:
+        return int(forzado)
+    import socket
+    inicio = PG_PORT_BASE + int(_pg_marca(salida), 16) % 2000
+    for puerto in range(inicio, inicio + 50):
+        with socket.socket() as sonda:
+            try:
+                sonda.bind(("127.0.0.1", puerto))
+            except OSError:
+                continue
+            return puerto
+    raise RuntimeError(f"no hay ningún puerto libre entre {inicio} y {inicio + 50}")
 
 
 #: PostgreSQL se niega a correr como root, así que en este contenedor —donde la corrida SÍ es root— hay que bajar al
@@ -192,7 +229,7 @@ def _pg(*args: str, usuario: str = "postgres") -> subprocess.CompletedProcess:
     return subprocess.run(["/bin/bash", "-c", orden], capture_output=True, text=True)
 
 
-def postgres_desechable(archivos: list) -> tuple:
+def postgres_desechable(archivos: list, salida) -> tuple:
     """Un PostgreSQL desechable para los archivos que lo piden, con una base por archivo.
 
     Aislamiento: cada archivo recibe su propia base, así que dos que se repartan a particiones distintas no se pisan
@@ -211,10 +248,11 @@ def postgres_desechable(archivos: list) -> tuple:
         return (lambda: None), {}, {"pedido_por": [], "estado": "NO_HACE_FALTA"}
     if not (PG_BIN / "initdb").exists():
         return (lambda: None), {}, {"pedido_por": piden, "estado": "SIN_BINARIOS", "ruta": str(PG_BIN)}
+    casa, puerto = pg_home(salida), pg_port(salida)
 
     def parar():
-        _pg(str(PG_BIN / "pg_ctl"), "-D", str(PG_HOME / "data"), "-w", "stop")
-        shutil.rmtree(PG_HOME, ignore_errors=True)
+        _pg(str(PG_BIN / "pg_ctl"), "-D", str(casa / "data"), "-w", "stop")
+        shutil.rmtree(casa, ignore_errors=True)
 
     parar()
     # 2026-12-22 (defecto del ejecutor, TD-204bis -> ver TD-270): este bloque levantaba una excepción y MATABA al
@@ -228,13 +266,13 @@ def postgres_desechable(archivos: list) -> tuple:
     # garantía se conserva entera —una omisión sigue impidiendo el verde— y el informe se escribe igual, que es lo
     # único que este cambio añade.
     try:
-        (PG_HOME / "data").mkdir(parents=True, exist_ok=True)
-        (PG_HOME / "sock").mkdir(parents=True, exist_ok=True)
+        (casa / "data").mkdir(parents=True, exist_ok=True)
+        (casa / "sock").mkdir(parents=True, exist_ok=True)
         if _como_root():
             # Sólo cuando hace falta: si la corrida no es root, el cluster corre como el usuario actual, que ya es
             # dueño de lo que acaba de crear, y dárselo a `postgres` sería pedir un permiso que no se tiene.
-            shutil.chown(PG_HOME, "postgres", "postgres")
-            for hijo in (PG_HOME / "data", PG_HOME / "sock"):
+            shutil.chown(casa, "postgres", "postgres")
+            for hijo in (casa / "data", casa / "sock"):
                 shutil.chown(hijo, "postgres", "postgres")
     except (OSError, LookupError) as error:
         parar()
@@ -245,13 +283,13 @@ def postgres_desechable(archivos: list) -> tuple:
                                                   "corrida no es root). Las pruebas que lo piden se omiten POR "
                                                   "CONFIGURACIÓN y la corrida NO es satisfactoria: la garantía no "
                                                   "se afloja, sólo se deja de matar al ejecutor")}
-    hecho = _pg(str(PG_BIN / "initdb"), "-D", str(PG_HOME / "data"), "-U", "mrs", "--auth=trust", "-E", "UTF8")
+    hecho = _pg(str(PG_BIN / "initdb"), "-D", str(casa / "data"), "-U", "mrs", "--auth=trust", "-E", "UTF8")
     if hecho.returncode != 0:
         parar()
         return (lambda: None), {}, {"pedido_por": piden, "estado": "INITDB_FALLO", "detalle": hecho.stderr[-300:]}
-    arranque = _pg(str(PG_BIN / "pg_ctl"), "-D", str(PG_HOME / "data"), "-o",
-                   f"'-p {PG_PORT} -k {PG_HOME / 'sock'} -c listen_addresses=127.0.0.1'",
-                   "-l", str(PG_HOME / "server.log"), "-w", "start")
+    arranque = _pg(str(PG_BIN / "pg_ctl"), "-D", str(casa / "data"), "-o",
+                   f"'-p {puerto} -k {casa / 'sock'} -c listen_addresses=127.0.0.1'",
+                   "-l", str(casa / "server.log"), "-w", "start")
     if arranque.returncode != 0:
         parar()
         return (lambda: None), {}, {"pedido_por": piden, "estado": "ARRANQUE_FALLO", "detalle": arranque.stderr[-300:]}
@@ -262,15 +300,15 @@ def postgres_desechable(archivos: list) -> tuple:
     urls = {}
     for nombre in piden:
         base = "mrs_" + re.sub(r"[^a-z0-9_]", "_", Path(nombre).stem.lower())[:50]
-        creada = subprocess.run(["psql", "-h", "127.0.0.1", "-p", str(PG_PORT), "-U", "mrs", "-d", "postgres",
+        creada = subprocess.run(["psql", "-h", "127.0.0.1", "-p", str(puerto), "-U", "mrs", "-d", "postgres",
                                  "-c", f"create database {base};"], capture_output=True, text=True)
         if creada.returncode != 0:
             parar()
             return (lambda: None), {}, {"pedido_por": piden, "estado": "BASE_FALLO", "detalle": creada.stderr[-300:]}
-        urls[nombre] = f"postgresql://mrs@127.0.0.1:{PG_PORT}/{base}"
-    return parar, urls, {"pedido_por": piden, "estado": "LEVANTADO", "puerto": PG_PORT, "bases": len(urls),
+        urls[nombre] = f"postgresql://mrs@127.0.0.1:{puerto}/{base}"
+    return parar, urls, {"pedido_por": piden, "estado": "LEVANTADO", "puerto": puerto, "bases": len(urls),
                          "version": (version.stdout or version.stderr).strip()[:120],
-                         "binarios": str(PG_BIN)}
+                         "binarios": str(PG_BIN), "cluster": str(casa)}
 
 
 def _contar(xml: Path, archivo: str = "") -> dict:
@@ -448,7 +486,7 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     # máquina. El nivel 2 tiene el mismo agujero en cuanto las pruebas de lo tocado arrastran un archivo de
     # PostgreSQL. No hace falta una condición de nivel: `postgres_desechable` ya devuelve `NO_HACE_FALTA` sin
     # levantar nada cuando ningún archivo lo menciona, así que la decisión la toman los archivos y no el nivel.
-    parar_postgres, urls_postgres, estado_postgres = postgres_desechable(todos)
+    parar_postgres, urls_postgres, estado_postgres = postgres_desechable(todos, salida)
 
     # Un obrero que muere deja archivos sin ejecutar. El manifiesto lo acaba detectando como pruebas que faltan, pero
     # sin decir POR QUÉ: medido el 2026-12-21, un doble de prueba con una firma vieja mató al obrero y la corrida

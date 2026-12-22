@@ -375,7 +375,7 @@ def test_e2_sin_binarios_el_motivo_sigue_siendo_una_ruta_que_mirar(tmp_path, mon
     archivo = tmp_path / "test_pide_postgres.py"
     archivo.write_text("import os\nMRS_TEST_POSTGRES_URL = os.environ.get('MRS_TEST_POSTGRES_URL')\n", encoding="utf-8")
     monkeypatch.setattr(V, "PG_BIN", V.Path(str(tmp_path / "no-hay")))
-    parar, urls, estado = V.postgres_desechable([archivo])
+    parar, urls, estado = V.postgres_desechable([archivo], tmp_path / 'pg')
     parar()
     assert estado["estado"] == "SIN_BINARIOS" and estado["pedido_por"] == ["test_pide_postgres.py"]
     assert "no-hay" in estado["ruta"] and urls == {}
@@ -384,7 +384,7 @@ def test_e2_sin_binarios_el_motivo_sigue_siendo_una_ruta_que_mirar(tmp_path, mon
 def test_e3_un_archivo_que_no_lo_pide_no_levanta_nada(tmp_path):
     archivo = tmp_path / "test_no_pide.py"
     archivo.write_text("def test_x():\n    assert True\n", encoding="utf-8")
-    parar, urls, estado = V.postgres_desechable([archivo])
+    parar, urls, estado = V.postgres_desechable([archivo], tmp_path / 'pg')
     parar()
     assert estado == {"pedido_por": [], "estado": "NO_HACE_FALTA"} and urls == {}
 
@@ -423,8 +423,9 @@ def test_h1_cualquier_nivel_consulta_a_postgres_cuando_un_archivo_lo_pide(repo_c
     """
     visto = {}
 
-    def espia(archivos):
+    def espia(archivos, salida):
         visto["archivos"] = sorted(a.name for a in archivos)
+        visto["salida"] = str(salida)      # desde `TD-278` el cluster es de la corrida, no global
         return (lambda: None), {}, {"estado": "ESPIADO", "pedido_por": visto["archivos"]}
 
     monkeypatch.setattr(V, "postgres_desechable", espia)
@@ -441,10 +442,10 @@ def test_h2_sin_archivos_que_lo_pidan_no_se_levanta_nada_en_ningun_nivel(repo, t
     assert informe["cifras"]["omitidas_por_configuracion"] == 0
 
 
-def test_h3_el_ayudante_real_nombra_a_quien_lo_pide_y_solo_a_quien_lo_pide(repo_con_postgres):
+def test_h3_el_ayudante_real_nombra_a_quien_lo_pide_y_solo_a_quien_lo_pide(repo_con_postgres, tmp_path):
     """Y la pertenencia la decide el texto del archivo, no una lista escrita a mano."""
     todos = sorted(repo_con_postgres.glob("test_*.py"))
-    parar, urls, estado = V.postgres_desechable([a for a in todos if a.name != "test_pide_postgres.py"])
+    parar, urls, estado = V.postgres_desechable([a for a in todos if a.name != "test_pide_postgres.py"], tmp_path / 'pg')
     parar()
     assert estado == {"pedido_por": [], "estado": "NO_HACE_FALTA"} and urls == {}
 
@@ -665,3 +666,81 @@ def test_l4_el_informe_dice_con_que_version_de_postgresql_se_levanto(repo_con_po
     assert pg["estado"] == "LEVANTADO", pg
     assert "PostgreSQL" in pg["version"], pg["version"]
     assert pg["binarios"].endswith("bin"), pg["binarios"]
+
+
+# -- M. dos ejecutores a la vez no se destruyen el cluster (TD-278) ------------------------------------------------
+# El defecto que esta serie cierra, reproducido el 2026-12-22: el directorio y el puerto del cluster eran constantes
+# del módulo, y este mismo archivo corre el ejecutor DENTRO del ejecutor. La preparación del de dentro empieza por
+# `parar()`, que hace `pg_ctl stop` y `rmtree` sobre esa ruta fija, así que **destruía el cluster del de fuera**
+# mientras los demás archivos de la misma corrida lo usaban: `FATAL: database "mrs_test_phase0_submission_guard_
+# on_postgres" does not exist` a mitad de corrida. Era la causa de `TD-277`, que parecía de la aplicación.
+def _conecta(url: str) -> bool:
+    import psycopg
+    try:
+        with psycopg.connect(url, connect_timeout=5) as conexion:
+            conexion.execute("SELECT 1")
+        return True
+    except Exception:
+        return False
+
+
+def _pide_postgres(directorio: Path, nombre: str) -> Path:
+    archivo = directorio / nombre
+    archivo.parent.mkdir(parents=True, exist_ok=True)
+    archivo.write_text("import os\nMRS_TEST_POSTGRES_URL = os.environ.get('MRS_TEST_POSTGRES_URL')\n",
+                       encoding="utf-8")
+    return archivo
+
+
+def test_m1_dos_corridas_tienen_cada_una_su_cluster_y_la_de_dentro_no_mata_a_la_de_fuera(tmp_path):
+    """La de fuera levanta el suyo, la de dentro levanta el suyo y lo para: la base de la de fuera SIGUE ahí."""
+    fuera = V.postgres_desechable([_pide_postgres(tmp_path / "a", "test_pide_postgres.py")], tmp_path / "salida-a")
+    parar_fuera, urls_fuera, estado_fuera = fuera
+    try:
+        assert estado_fuera["estado"] == "LEVANTADO", estado_fuera
+        url = urls_fuera["test_pide_postgres.py"]
+        assert _conecta(url), "la base de la corrida de fuera tiene que existir antes de nada"
+
+        dentro = V.postgres_desechable([_pide_postgres(tmp_path / "b", "test_pide_postgres.py")], tmp_path / "salida-b")
+        parar_dentro, urls_dentro, estado_dentro = dentro
+        assert estado_dentro["estado"] == "LEVANTADO", estado_dentro
+        assert estado_dentro["cluster"] != estado_fuera["cluster"], (estado_fuera["cluster"], estado_dentro["cluster"])
+        assert estado_dentro["puerto"] != estado_fuera["puerto"], (estado_fuera["puerto"], estado_dentro["puerto"])
+        parar_dentro()
+        assert not _conecta(urls_dentro["test_pide_postgres.py"]), "la de dentro tiene que haberse parado de verdad"
+
+        assert _conecta(url), (
+            "la corrida de dentro destruyó el cluster de la de fuera: es el defecto de `TD-278` y la causa de "
+            f"`TD-277`. fuera={estado_fuera} dentro={estado_dentro}")
+    finally:
+        parar_fuera()
+
+
+def test_m2_control_con_el_mismo_directorio_forzado_la_colision_reaparece(tmp_path, monkeypatch):
+    """Control: si las dos corridas comparten directorio y puerto —como antes—, la de dentro se lleva a la de fuera
+    por delante. Sin este control, `test_m1` podría pasar por no medir nada."""
+    monkeypatch.setenv("MRS_PG_HOME", str(Path("/var/tmp") / f"mrs-pg-control-{os.getpid()}"))
+    monkeypatch.setenv("MRS_PG_PORT", "55999")
+    fuera = V.postgres_desechable([_pide_postgres(tmp_path / "a", "test_pide_postgres.py")], tmp_path / "salida-a")
+    parar_fuera, urls_fuera, estado_fuera = fuera
+    try:
+        assert estado_fuera["estado"] == "LEVANTADO", estado_fuera
+        url = urls_fuera["test_pide_postgres.py"]
+        assert _conecta(url)
+        dentro = V.postgres_desechable([_pide_postgres(tmp_path / "b", "test_pide_postgres.py")], tmp_path / "salida-b")
+        parar_dentro, _urls, estado_dentro = dentro
+        assert estado_dentro["cluster"] == estado_fuera["cluster"], "el control exige que compartan directorio"
+        parar_dentro()
+        assert not _conecta(url), "con el directorio compartido, la base de la de fuera TIENE que haber desaparecido"
+    finally:
+        parar_fuera()
+
+
+def test_m3_el_directorio_y_el_puerto_se_derivan_de_la_salida_y_son_estables(tmp_path):
+    """Dos corridas distintas, dos clusters; la misma corrida, el mismo cluster. Y el socket cabe en 107 caracteres,
+    que es el límite de un socket de dominio unix: por eso el cluster NO vive dentro del directorio de salida."""
+    a, b = tmp_path / "salida-a", tmp_path / "salida-b"
+    assert V.pg_home(a) != V.pg_home(b) and V.pg_port(a) != V.pg_port(b)
+    assert V.pg_home(a) == V.pg_home(a) and V.pg_port(a) == V.pg_port(a)
+    assert len(str(V.pg_home(a) / "sock")) < 100, str(V.pg_home(a) / "sock")
+    assert not str(V.pg_home(a)).startswith(str(a)), "el cluster no vive dentro de la salida, a propósito"

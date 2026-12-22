@@ -1912,7 +1912,7 @@ desaparecido.
 
 ---
 
-### TD-277 · Una prueba de PostgreSQL pasa aquí y falla en GitHub Actions, y la causa no está establecida — **ABIERTA (2026-12-22)**
+### TD-277 · Una prueba de PostgreSQL pasa aquí y falla en GitHub Actions, y la causa no está establecida — **CERRADA (2026-12-22)**
 **Qué pasa.** `test_phase0_submission_guard_on_postgres.py::test_an_order_written_after_an_answer_is_saved_with_it_and_runs_once`
 —F0-12 sobre PostgreSQL: la orden escrita después de la respuesta se guarda con ella y se ejecuta una sola vez—
 falla en GitHub Actions al reanudar la sesión:
@@ -1972,6 +1972,80 @@ defecto de determinismo con o sin `TD-277`, y repararla toca la capa de persiste
 **El paso siguiente, propuesto y no hecho:** medir **allí** en qué punto se pierde el registro —si el intento que la
 pantalla reanuda es el mismo que el almacén guardó, y si su `payload` llega entero—, porque allí es donde falla. No
 exige tocar la aplicación ni el entorno.
+
+---
+
+**CERRADA: la causa no era la aplicación ni la versión del motor. Era el verificador (2026-12-22).**
+
+La sonda se escribió, se publicó y **no reprodujo el fallo**: en GitHub Actions, sobre `5d964a0`, el archivo entero
+dio **10 pruebas, 0 fallas**, con el mismo PostgreSQL 18.7. Un fallo que no se reproduce en el mismo entorno no es
+una diferencia de entorno, así que lo que cambiaba tenía que ser **otra cosa de la corrida**. Y lo era: en la corrida
+que falló, el fragmento contenía **también** `test_verificacion_executor.py`.
+
+**El mecanismo, reproducido aquí.** Los tres archivos juntos —`test_phase0_submission_guard_on_postgres.py`,
+`test_verificacion_executor.py` y la sonda— dan en este contenedor:
+
+```
+psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 55433 failed:
+FATAL:  database "mrs_test_phase0_submission_guard_on_postgres" does not exist
+```
+
+La base **desaparece a mitad de corrida**. `test_verificacion_executor.py` corre el ejecutor **dentro** del
+ejecutor, y la preparación del cluster del de dentro empieza por `parar()`, que hace `pg_ctl stop` y
+`rmtree(PG_HOME)` sobre una ruta **fija del módulo** (`/var/tmp/mrs-pg-nivel3`, puerto `55433`). El de dentro
+destruía el cluster del de fuera mientras los demás archivos de la misma corrida lo estaban usando. El detalle es
+`TD-278`.
+
+**Lo que explica, uno por uno:** por qué la escritura sí estaba en el almacén y la lectura posterior no encontraba
+nada; por qué no se reproducía cuando el archivo corría solo; por qué pasaba aquí, donde yo los corría casi siempre
+por separado; y por qué la comparación de versiones no llevaba a ninguna parte.
+
+**Y lo que corrige de lo escrito más arriba.** La medición de PostgreSQL **16.15 contra 18.7** es correcta y se
+conserva, pero **no es el eje de esto**: era una diferencia real entre dos entornos que no tenía nada que ver con la
+causa. Llamarla «eje identificado» fue ir un paso más lejos de lo que los datos sostenían, aunque entonces dijera
+expresamente que no era una causa demostrada. La hipótesis del orden de la lista, que ya quedó refutada, y ésta, que
+quedó desmentida por una corrida que no reprodujo nada, son **las dos** del mismo tipo: explicaciones plausibles que
+los datos no pedían.
+
+**Medido tras la reparación:** los mismos tres archivos juntos dan **75 pruebas, 0 fallas**, con el cluster en
+`/var/tmp/mrs-pg-3e7ac490f0` y el puerto 56297, propios de esa corrida.
+
+**La sonda se conserva**, aunque ya no reproduzca nada: mide invariantes que tienen que seguir valiendo —el intento
+reanudado es el guardado, el registro llega entero— y fue lo que, al **no** fallar, señaló dónde mirar.
+
+---
+
+### TD-278 · El cluster desechable tenía nombre global, y un ejecutor dentro de otro destruía el de fuera — **CERRADA (2026-12-22)**
+**Qué pasaba.** `PG_HOME` y `PG_PORT` eran **constantes del módulo**: `/var/tmp/mrs-pg-nivel3` y `55433`. Toda
+corrida del ejecutor usaba el mismo directorio y el mismo puerto. Y `postgres_desechable` empieza por `parar()`
+—`pg_ctl stop` y `rmtree`— para limpiar restos de una corrida anterior, que es razonable cuando sólo hay una.
+
+Pero `test_verificacion_executor.py` corre el ejecutor **dentro** del ejecutor, y además **en el mismo proceso**. Así
+que la corrida de dentro borraba el cluster de la de fuera, con sus bases y todo, mientras los demás archivos de esa
+corrida seguían conectados. El resultado no era un error del ejecutor: era una **prueba ajena en rojo**, con un
+mensaje que apuntaba a la aplicación.
+
+**Por qué importa más que los dos defectos anteriores de esta familia.** `TD-270` mataba al ejecutor —ruidoso y
+evidente—. `TD-272` falseaba una medición de la propia fixture —acotado—. Éste **corrompe en silencio los resultados
+de archivos que no tienen nada que ver**, y el rojo aparece lejos de la causa. Fue la causa de `TD-277`, que costó
+dos hipótesis equivocadas y tres corridas de CI antes de que una corrida que **no** falló enseñara dónde mirar.
+
+**Cómo se cerró.** La identidad del cluster pasa a ser **de la corrida**: `pg_home(salida)` y `pg_port(salida)` se
+derivan de un resumen corto del directorio de salida, que es único por corrida, y el puerto se comprueba libre antes
+de usarlo. El cluster **no vive dentro** del directorio de salida a propósito: el socket de dominio unix tiene un
+límite de 107 caracteres y los directorios de salida de esta sesión ya pasan de cien, así que vive en un
+`/var/tmp/mrs-pg-<resumen>` corto. Cada corrida borra sólo lo suyo. El informe dice ahora también `cluster`, la ruta,
+que es lo que permitía verlo.
+
+**Pruebas que la fijan.** `test_verificacion_executor.py::test_m1` (dos corridas, cada una su cluster y su puerto, y
+al parar la de dentro **la base de la de fuera sigue ahí**), `::test_m2`, el control que da sentido a la anterior
+—forzando el mismo directorio, la colisión **reaparece** y la base de la de fuera desaparece—, y `::test_m3` (la
+derivación es estable, dos corridas difieren, y el socket cabe en el límite).
+
+**Lo que queda abierto.** La consulta de `create_attempt` que elige el intento activo **sin `ORDER BY` ni `LIMIT`**
+sigue ahí: la halló esta investigación y **no** era la causa, pero es un defecto de determinismo por su cuenta.
+Repararla toca la capa de persistencia: **decisión pendiente**.
+
 
 **Lo que esta entrada no hace.** No relaja la prueba, no la salta y no la marca inestable. Una falla de persistencia
 al reanudar una sesión es exactamente lo que esa prueba existe para detectar, y mientras no se explique, la corrida
