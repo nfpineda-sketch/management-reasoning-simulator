@@ -187,8 +187,11 @@ def test_c5_fuera_de_la_referencia_la_afirmacion_se_omite_y_nombra_lo_que_difier
     """Control del mecanismo: en una máquina que no es la referencia, la afirmación sobre ESTA máquina se omite con
     el motivo declarado, y el motivo dice cuántas evaluaciones difieren y cuáles. No es un verde: es una omisión."""
     valores = dict(N.REFERENCIA_VALORES)
-    clave = "atanh(0.5)"
-    assert clave in valores, "la rejilla debe cubrir `atanh`"
+    # Se mueve una evaluación en la que TODAS las plataformas medidas coinciden. La primera versión movía
+    # `atanh(0.5)`, que es justamente una de las dos que glibc 2.43 ya da distinta: moverla la hacía COINCIDIR con
+    # la de allí, así que desaparecía de la lista de diferencias y el control fallaba en GitHub Actions.
+    clave = "exp(-0.5)"
+    assert clave in valores, "la rejilla debe cubrir este argumento"
     original = float.fromhex(valores[clave])
     movido = struct.unpack("<d", struct.pack("<Q", struct.unpack("<Q", struct.pack("<d", original))[0] + 1))[0]
     valores[clave] = movido.hex()
@@ -199,6 +202,8 @@ def test_c5_fuera_de_la_referencia_la_afirmacion_se_omite_y_nombra_lo_que_difier
     motivo = str(omitida.value)
     assert MOTIVO_FUERA_DE_LA_REFERENCIA.split(":")[0] in motivo
     assert clave in motivo, "la omisión tiene que nombrar qué evaluación difiere, no sólo que algo difiere"
+    # Y el delta, no el total: en una máquina que ya difiere por su cuenta, el total no es 1.
+    assert N.es_la_referencia()["cuantas_difieren"] >= 1
 
 
 def test_c6_esa_omision_sigue_impidiendo_el_verde_en_el_ejecutor():

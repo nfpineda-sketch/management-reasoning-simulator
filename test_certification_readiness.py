@@ -137,10 +137,29 @@ def test_d2_una_concesion_viva_superada_no_cumple(monkeypatch):
     assert C._del_repositorio()["concesiones_versionadas"]["cumple"] is False
 
 
-def test_d3_las_cuatro_del_repositorio_se_cumplen_hoy_en_este_contenedor():
-    """Es una afirmación sobre este árbol y este entorno, y se quiere que falle en voz alta si deja de ser cierta."""
-    estado = C._del_repositorio()
+#: La condición del entorno de referencia habla de ESTA máquina, no del árbol: fuera de la referencia no se cumple
+#: y eso es correcto. Separarla de las otras tres es lo que distingue «el repositorio está mal» de «esta máquina no
+#: es la referencia». Mismo problema y mismo remedio que `TD-275`, aquí por otra puerta.
+DEL_ENTORNO = "entorno_de_referencia_para_la_reproduccion_exacta"
+MOTIVO_FUERA_DE_LA_REFERENCIA = (
+    "MRS_NUMERIC_REFERENCE_ENVIRONMENT: esta máquina no es el entorno de referencia para la verificación exacta")
+
+
+def test_d3_las_del_repositorio_se_cumplen_hoy_en_este_arbol():
+    """Las que dependen del ÁRBOL —sellados, linaje y concesiones— se cumplen en cualquier máquina, y se quiere que
+    fallen en voz alta si dejan de cumplirse."""
+    estado = {k: v for k, v in C._del_repositorio().items() if k != DEL_ENTORNO}
+    assert len(estado) == 3, sorted(estado)
     assert all(dato["cumple"] for dato in estado.values()), json.dumps(estado, ensure_ascii=False, default=str)[:1500]
+
+
+def test_d3b_la_del_entorno_se_cumple_solo_en_el_entorno_de_referencia():
+    """La cuarta. Fuera de la referencia se OMITE por configuración, que sigue impidiendo el verde, en vez de leerse
+    como un defecto del árbol."""
+    dato = C._del_repositorio()[DEL_ENTORNO]
+    if not dato["cumple"]:
+        pytest.skip(f"{MOTIVO_FUERA_DE_LA_REFERENCIA} — {json.dumps(dato['evidencia'], ensure_ascii=False, default=str)[:300]}")
+    assert dato["cumple"]
 
 
 # -- E. lo que la compuerta NO hace ----------------------------------------------------------------------------

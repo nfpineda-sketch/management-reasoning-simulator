@@ -1884,6 +1884,54 @@ código. `test_c3` y `test_d4` comprueban lo suyo y nada más; `test_c2` mide el
 `::test_c6`, que es lo que impide que esto sea una puerta de atrás: lee por AST el `OMISION_POR_CONFIGURACION` del
 ejecutor y falla si alguien quita el token de allí.
 
+**Y tres instancias más del mismo defecto, que la corrida de confirmación destapó el mismo día.** Reparar `TD-274`
+hizo que el cluster se levantara en GitHub Actions, y entonces corrieron por primera vez allí pruebas que llevaban
+meses corriendo sólo aquí. Cuatro fallaron, y **tres eran del mismo linaje que ésta**: una afirmación sobre **este
+contenedor** escrita como si fuera universal.
+
+| prueba | qué suponía | cómo se reparó |
+|---|---|---|
+| `test_numeric_reference::test_c5` | que mover `atanh(0.5)` un ULP lo haría **diferir**; en glibc 2.43 ya difiere, así que moverlo lo hacía **coincidir** y desaparecía de la lista | mueve `exp(-0.5)`, que las dos plataformas dan igual, y comprueba el **delta** |
+| `test_verificacion_executor::test_j1` y `::test_j2` | que inyectar un fallo en `shutil.chown` llega al código; desde `TD-274` el `chown` sólo se llama **si la corrida es root** | fuerzan la rama de root, para que lo que miden sea igual en cualquier entorno |
+| `test_verificacion_executor::test_l2` | que forzar la rama de root hace que el cluster **se levante**; en una máquina que no es root, `su postgres` falla | mide la **forma** de la orden siempre, y el estado sólo donde la corrida es root de verdad |
+| `test_certification_readiness::test_d3` | que «las cuatro condiciones del repositorio» dependen del árbol; la cuarta es el **entorno de referencia** y depende de la máquina | se parte en dos: tres del árbol, que se exigen siempre, y la del entorno, que se omite por configuración |
+
+La lección, por tercera vez en este ciclo: **una prueba que afirma algo sobre la máquina en la que corre tiene que
+decirlo en su nombre y omitirse donde no aplique**, no fallar. Fallar mezcla «el código está roto» con «esta máquina
+es otra», que es la distinción que todo este ciclo ha estado persiguiendo.
+
+---
+
+### TD-277 · Una prueba de PostgreSQL pasa aquí y falla en GitHub Actions, y la causa no está establecida — **ABIERTA (2026-12-22)**
+**Qué pasa.** `test_phase0_submission_guard_on_postgres.py::test_an_order_written_after_an_answer_is_saved_with_it_and_runs_once`
+—F0-12 sobre PostgreSQL: la orden escrita después de la respuesta se guarda con ella y se ejecuta una sola vez—
+falla en GitHub Actions al reanudar la sesión:
+
+```
+assert [entry["status"] for entry in guard.log(again.session_state)] == ["processed"] * len(saved["submission_log"])
+AssertionError: assert [] == ['processed', 'processed', 'processed']
+```
+
+El registro guardado tiene sus tres entradas; el **reanudado** llega vacío.
+
+**Lo medido, y nada más.** Aquí, con el cluster desechable real (PostgreSQL **16.15**, Ubuntu 24.04), el archivo da
+**10 pruebas, 0 fallas**. Allí, con el cluster que ahora también se levanta, da **1 falla de 10**. Es la **primera
+vez** que este archivo corre en GitHub Actions: antes se omitía por configuración, así que la falla no es una
+regresión de nada, es información nueva.
+
+**Lo que NO se sabe.** Por qué. El informe del ejecutor decía `LEVANTADO`, el puerto y cuántas bases, pero **no con
+qué versión**, así que ni siquiera se podía preguntar si la versión de PostgreSQL es el eje. Eso se repara en el
+mismo cambio: el informe lleva ahora `version` y `binarios`, y la próxima corrida permitirá compararlas. Hasta
+entonces no se atribuye la diferencia a la versión, ni al entorno, ni a la persistencia de la aplicación: se deja
+nombrada.
+
+**Lo que esta entrada no hace.** No relaja la prueba, no la salta y no la marca inestable. Una falla de persistencia
+al reanudar una sesión es exactamente lo que esa prueba existe para detectar, y mientras no se explique, la corrida
+de GitHub Actions **no es satisfactoria**.
+
+**Prueba que fija la medición nueva.** `test_verificacion_executor.py::test_l4` (el informe dice con qué versión de
+PostgreSQL se levantó y desde qué binarios).
+
 ---
 
 ### TD-276 · La comprobación de identificadores duplicados era ciega a 127 filas de 819 — **CERRADA (2026-12-22)**

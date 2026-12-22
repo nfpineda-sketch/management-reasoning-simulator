@@ -513,6 +513,11 @@ def test_j1_un_fallo_al_preparar_el_cluster_no_mata_al_ejecutor(repo_con_postgre
     def negar(*_a, **_k):
         raise PermissionError(1, "Operation not permitted")
 
+    # Desde `TD-274` el `chown` sólo se llama si la corrida es root, así que en una máquina que no lo es la
+    # inyección no tocaba nada y el cluster se levantaba: medido en GitHub Actions el 2026-12-22. Se fuerza la rama
+    # de root para que lo que se mide —que un fallo de preparación no mata al ejecutor— sea igual en cualquier
+    # entorno.
+    monkeypatch.setattr(V, "_como_root", lambda: True)
     monkeypatch.setattr(V.shutil, "chown", negar)
     informe = _correr(repo_con_postgres, tmp_path / "s", nivel="nivel3")
     assert informe["postgres"]["estado"] == "NO_SE_PUDO_PREPARAR", informe["postgres"]
@@ -526,6 +531,7 @@ def test_j1_un_fallo_al_preparar_el_cluster_no_mata_al_ejecutor(repo_con_postgre
 def test_j2_el_informe_se_escribe_igual_cuando_el_cluster_no_se_pudo_preparar(repo_con_postgres, tmp_path,
                                                                               monkeypatch):
     """Lo que de verdad se perdió en CI: el informe. Sin él no hay cifras, ni manifiesto, ni clasificación."""
+    monkeypatch.setattr(V, "_como_root", lambda: True)   # para que la inyección llegue al `chown`, como en `test_j1`
     monkeypatch.setattr(V.shutil, "chown", lambda *_a, **_k: (_ for _ in ()).throw(PermissionError(1, "nope")))
     salida = tmp_path / "s"
     informe = _correr(repo_con_postgres, salida, nivel="nivel3")
@@ -623,6 +629,7 @@ def test_l1_sin_root_no_se_baja_a_postgres_ni_se_cambia_el_dueno(repo_con_postgr
 
 def test_l2_control_como_root_si_se_baja_a_postgres(repo_con_postgres, tmp_path, monkeypatch):
     """Control positivo: con root, la conducta de este contenedor no cambia —PostgreSQL se niega a correr como root—."""
+    de_verdad_root = V._como_root()
     monkeypatch.setattr(V, "_como_root", lambda: True)
     ordenes = []
     real = V.subprocess.run
@@ -634,8 +641,12 @@ def test_l2_control_como_root_si_se_baja_a_postgres(repo_con_postgres, tmp_path,
 
     monkeypatch.setattr(V.subprocess, "run", espiar)
     informe = _correr(repo_con_postgres, tmp_path / "s", nivel="nivel3")
-    assert informe["postgres"]["estado"] == "LEVANTADO", informe["postgres"]
+    # Lo que este control mide es la FORMA de la orden, que es lo que cambia con la rama: con root se baja a
+    # `postgres`. Que el cluster además se levante sólo se puede exigir donde la corrida es root de verdad; forzar
+    # la rama en una máquina que no lo es hace que `su` falle, y eso no es un defecto del ejecutor.
     assert [c for c in ordenes if c and c[0] == "su"], "con root hay que bajar a `postgres`"
+    if de_verdad_root:
+        assert informe["postgres"]["estado"] == "LEVANTADO", informe["postgres"]
 
 
 def test_l3_como_root_lo_decide_el_euid_y_no_una_constante():
@@ -644,3 +655,13 @@ def test_l3_como_root_lo_decide_el_euid_y_no_una_constante():
     fuente = inspect.getsource(V._como_root)
     assert "geteuid" in fuente
     assert "environ" not in fuente, "no lo decide ninguna variable de entorno"
+
+
+def test_l4_el_informe_dice_con_que_version_de_postgresql_se_levanto(repo_con_postgres, tmp_path):
+    """Decía `LEVANTADO`, el puerto y cuántas bases, pero no con QUÉ. El 2026-12-22 una prueba de PostgreSQL pasó
+    aquí y falló en GitHub Actions, y el informe de allá no permitía ni preguntar si la versión era el eje."""
+    informe = _correr(repo_con_postgres, tmp_path / "s", nivel="nivel3")
+    pg = informe["postgres"]
+    assert pg["estado"] == "LEVANTADO", pg
+    assert "PostgreSQL" in pg["version"], pg["version"]
+    assert pg["binarios"].endswith("bin"), pg["binarios"]

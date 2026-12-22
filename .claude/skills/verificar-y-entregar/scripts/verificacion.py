@@ -255,6 +255,10 @@ def postgres_desechable(archivos: list) -> tuple:
     if arranque.returncode != 0:
         parar()
         return (lambda: None), {}, {"pedido_por": piden, "estado": "ARRANQUE_FALLO", "detalle": arranque.stderr[-300:]}
+    # Qué binario levantó el cluster. El informe decía `LEVANTADO`, el puerto y cuántas bases, pero no con QUÉ
+    # versión: medido el 2026-12-22, una prueba de PostgreSQL pasa aquí y falla en GitHub Actions, y sin esta línea
+    # no se puede siquiera preguntar si la versión es el eje (`TD-277`).
+    version = _pg(str(PG_BIN / "initdb"), "--version")
     urls = {}
     for nombre in piden:
         base = "mrs_" + re.sub(r"[^a-z0-9_]", "_", Path(nombre).stem.lower())[:50]
@@ -264,7 +268,9 @@ def postgres_desechable(archivos: list) -> tuple:
             parar()
             return (lambda: None), {}, {"pedido_por": piden, "estado": "BASE_FALLO", "detalle": creada.stderr[-300:]}
         urls[nombre] = f"postgresql://mrs@127.0.0.1:{PG_PORT}/{base}"
-    return parar, urls, {"pedido_por": piden, "estado": "LEVANTADO", "puerto": PG_PORT, "bases": len(urls)}
+    return parar, urls, {"pedido_por": piden, "estado": "LEVANTADO", "puerto": PG_PORT, "bases": len(urls),
+                         "version": (version.stdout or version.stderr).strip()[:120],
+                         "binarios": str(PG_BIN)}
 
 
 def _contar(xml: Path, archivo: str = "") -> dict:
