@@ -131,6 +131,17 @@ def test_p2_la_exencion_del_junit_no_alcanza_a_nada_mas(tmp_path, xml, porque):
     assert _revisar(tmp_path, "a.xml", xml + "\n") != [], porque
 
 
+def test_p4_el_correo_dentro_del_nombre_de_un_caso_se_exime_igual_que_en_el_manifiesto(tmp_path):
+    """Queda FIJADO, no descubierto: la exención del correo vale dentro de un nombre de prueba, en el manifiesto y
+    ahora en el XML, por la misma razón declarada -el nombre viene de código revisado-. Lo que NO se exime es un
+    correo suelto en el XML, que sí sería un valor de ejecución. Si alguna vez se decide que un nombre de prueba
+    tampoco puede llevar un correo real, se cambia aquí y en el manifiesto a la vez, no en uno solo."""
+    dentro = '<testcase classname="test_x" name="test_y[real@hospital.cl]" />\n'
+    suelto = '<testcase classname="test_x" name="test_y">real@hospital.cl</testcase>\n'
+    assert _revisar(tmp_path, "a.xml", dentro) == []
+    assert [h[1] for h in _revisar(tmp_path, "b.xml", suelto)] == ["dirección de correo"]
+
+
 def test_p3_una_credencial_inequivoca_no_la_exime_el_nombre_de_un_caso(tmp_path):
     """PEM, GitHub, AWS y OpenAI siguen siendo un hallazgo esté donde estén, también en un nombre de prueba."""
     xml = '<testcase classname="test_x" name="test_y[ghp_abcdefghijklmnopqrstuvwxyz0123]" />\n'

@@ -4194,3 +4194,9 @@ ejecutor y el portal.
 
 **Lo que no se tocó.** Ni los patrones, ni el umbral, ni la lista de dominios reservados, ni el comportamiento del
 revisor en ningún otro archivo. El paso sigue fallando cerrado ante una credencial real esté donde esté.
+
+**Declarado, no descubierto.** La exención del **correo** usa el mismo auxiliar, así que una dirección real dentro
+del nombre de una prueba tampoco es un hallazgo —exactamente como ya ocurría en el manifiesto, y por la razón que el
+propio revisor declara: el nombre viene de código revisado—. Un correo **suelto** en el XML sí lo es. Queda fijado
+en `test_p4` para que, si alguna vez se decide que un nombre de prueba tampoco puede llevar un correo real, se
+cambie en los dos sitios a la vez y no en uno solo.
