@@ -469,6 +469,12 @@ _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
 })
 #: The registry: the registered grants, by faculty decision (version 1 of 2026-11-12, version 2 of 2026-11-16, version 3 of 2026-11-17). Read-only (a tuple of frozen mappings).
 REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5, GRANT_V6, GRANT_V7, GRANT_V8, GRANT_V9)
+#: FD-A5-27: every registered grant BY ITS ID, as a read-only mapping of frozen mappings. It exists because the faculty-review modules need to resolve the grant an artifact names without
+#: enumerating the versions by hand: that census was written out in ``runtime_faculty_bundle`` and stopped at version 6 while three later versions were already registered, so an artifact
+#: naming one of the three resolved to NOTHING and the faculty panel showed the lineage as empty. The map is computed HERE, inside the one module that may read the registry, so the rule
+#: that only the gate decides is untouched: the review modules keep reading a read-only constant and never the registry, ``permits`` or ``grant_problems``. An id that is no registered
+#: version resolves to nothing, as before -- that is what the map is for.
+GRANTS_BY_ID: Mapping[str, Mapping[str, Any]] = MappingProxyType({grant["grant_id"]: grant for grant in REGISTERED_GRANTS})
 #: FD-TONE-09 / FD-TONE-11: the versions a later one replaced, and by which. A superseded grant is never deleted and never edited: it stays registered and readable, and what it
 #: authorized still verifies and replays under it. It no longer OPENS anything by ordinary configuration; only an explicit historical reconstruction names it.
 SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({

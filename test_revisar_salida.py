@@ -102,6 +102,52 @@ def test_un_identificador_sin_dos_puntos_tampoco_exime(tmp_path):
     assert _revisar(tmp_path, "informe.json", '["test_algo-password=secretazo123"]\n') != []
 
 
+# -- serie P: el nombre de una prueba dentro de un JUnit XML (TD-192 continúa, 2026-12-22) ------------------
+#: El XML real que dejó en rojo el fragmento 8 de la certificación 51084603984, con 2367 pruebas y 0 fallas.
+JUNIT_DEL_FRAGMENTO_8 = (
+    '<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="0" '
+    'tests="1"><testcase classname="test_faculty_portal" '
+    'name="test_public_pdf_url_rejects_credentials_and_private_query_parameters[https://example.org/?token=private]" '
+    'time="0.01" /></testsuite></testsuites>\n')
+
+
+def test_p1_el_nombre_de_un_caso_de_junit_con_forma_de_secreto_no_es_un_hallazgo(tmp_path):
+    """La prueba verifica que ese URL se RECHACE; su nombre no es un valor de ejecución."""
+    assert _revisar(tmp_path, "test_faculty_portal.xml", JUNIT_DEL_FRAGMENTO_8) == []
+
+
+@pytest.mark.parametrize("xml, porque", [
+    ('<testcase classname="test_x" name="test_y" message="password=secretazo123" />',
+     "otro atributo del mismo caso"),
+    ('<testcase classname="test_x" name="password=secretazo123" />',
+     "un nombre que no empieza por test_"),
+    ('<testcase classname="test_x" name="test_y">token=secretazo123</testcase>',
+     "el contenido del elemento, no un atributo"),
+    ('<testcase classname="test_x" name="test_y" file="test_x.py?token=secretazo123" />',
+     "el atributo del archivo no es el del nombre"),
+], ids=["otro_atributo", "nombre_que_no_es_prueba", "contenido_del_elemento", "atributo_del_archivo"])
+def test_p2_la_exencion_del_junit_no_alcanza_a_nada_mas(tmp_path, xml, porque):
+    """La exención es del valor de `name`/`classname` de un caso, y de ningún otro sitio."""
+    assert _revisar(tmp_path, "a.xml", xml + "\n") != [], porque
+
+
+def test_p4_el_correo_dentro_del_nombre_de_un_caso_se_exime_igual_que_en_el_manifiesto(tmp_path):
+    """Queda FIJADO, no descubierto: la exención del correo vale dentro de un nombre de prueba, en el manifiesto y
+    ahora en el XML, por la misma razón declarada -el nombre viene de código revisado-. Lo que NO se exime es un
+    correo suelto en el XML, que sí sería un valor de ejecución. Si alguna vez se decide que un nombre de prueba
+    tampoco puede llevar un correo real, se cambia aquí y en el manifiesto a la vez, no en uno solo."""
+    dentro = '<testcase classname="test_x" name="test_y[real@hospital.cl]" />\n'
+    suelto = '<testcase classname="test_x" name="test_y">real@hospital.cl</testcase>\n'
+    assert _revisar(tmp_path, "a.xml", dentro) == []
+    assert [h[1] for h in _revisar(tmp_path, "b.xml", suelto)] == ["dirección de correo"]
+
+
+def test_p3_una_credencial_inequivoca_no_la_exime_el_nombre_de_un_caso(tmp_path):
+    """PEM, GitHub, AWS y OpenAI siguen siendo un hallazgo esté donde estén, también en un nombre de prueba."""
+    xml = '<testcase classname="test_x" name="test_y[ghp_abcdefghijklmnopqrstuvwxyz0123]" />\n'
+    assert [h[1] for h in _revisar(tmp_path, "a.xml", xml)] == ["token de GitHub"]
+
+
 def test_el_revisor_es_determinista_y_no_llama_a_nadie(tmp_path):
     """Sin red, sin IA, sin reloj: dos pasadas sobre lo mismo dan lo mismo."""
     texto = '["test_x.py::test_token=private", "otro@example.org", "real@hospital.cl"]\n'

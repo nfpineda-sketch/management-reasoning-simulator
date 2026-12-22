@@ -517,11 +517,17 @@ def test_the_reported_gap_is_what_the_model_leaves_at_the_best_admissible_intrin
     assert ss.AUTHORED[case]["hr"] - ss.at_arrival(ss._authored_anchors(case), ss.base_profile())["hr"] >= expected
 
 
-def test_no_module_outside_the_core_and_this_package_names_the_stress_writer():
+def test_only_the_declared_modules_build_the_stress_change():
     """R-F5: the module's family-writer guard globs clinical_core/modules only; contributors live elsewhere too."""
     # Who actually builds the record (a call), not who names the type: the core declares and collects it, this package
     # writes it in its own probe, and a newer package quotes the core's lines inside its reversal hunks.
-    allowed = {"clinical_core/systemic_stress.py", "test_clinical_core_systemic_stress.py"}
+    #: FD-A5-28: the sixth family (febrile infection) writes the stress through the common path, which is what the
+    #: family mandate asks for; it is a contributor outside clinical_core/modules, in the development-only package
+    #: whose unreachability from production code test_shadow_core_isolation.py proves. The literal census stays
+    #: closed: a seventh writer, in that package or anywhere else, still fails here until it is declared.
+    allowed = {"clinical_core/systemic_stress.py", "test_clinical_core_systemic_stress.py",
+               "phase5_families/febrile_infection.py"}
+    development_only = "phase5_families/"
     found, mentions = set(), set()
     for path in sorted(ss.ROOT.rglob("*.py")):
         relative = path.relative_to(ss.ROOT).as_posix()
@@ -534,6 +540,9 @@ def test_no_module_outside_the_core_and_this_package_names_the_stress_writer():
             mentions.add(relative)
     assert found == allowed, found - allowed
     assert not [m for m in mentions if m.startswith("clinical_core/modules/")]
+    # And every declared writer outside the core is either this probe or lives in the development-only package.
+    assert not [a for a in allowed if not a.startswith("clinical_core/")
+                and a != "test_clinical_core_systemic_stress.py" and not a.startswith(development_only)]
 
 
 def test_the_hypoglycaemia_term_itself_is_negative_on_recovery():

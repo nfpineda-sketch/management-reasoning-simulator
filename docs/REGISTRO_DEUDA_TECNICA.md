@@ -4199,6 +4199,45 @@ está parcialmente cubierto por otro lado: `record_findings._NO_URINE` tiene que
 Estas cinco entradas tomaron `TD-430` a `TD-434`, el rango que el encargo reservó. Si el merge encuentra otro uso de
 esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
 `FD-REP5-01` a `FD-REP5-05` quedan propuestas en el Decision File.
+
+---
+
+## Deuda del cierre de la certificación integral (2026-12-22) — `phase-5-certfix`
+
+### TD-445 · La exención del revisor de salida no alcanzaba al JUnit XML — **CERRADA (2026-12-22)**
+
+*Renumerada de `TD-433` a `TD-445` al integrar: el ciclo del informe ya había tomado `TD-433` el mismo día, en otra rama. El commit que la escribió (`c4a1eb0`, rama `phase-5-certfix`) la nombra `TD-433`; no se reescribe la historia de git y queda dicho aquí, que es donde se busca.*
+
+**Qué se midió.** El fragmento 8 de la certificación `51084603984` corrió **2 367 pruebas con 0 fallas, 0 errores y
+0 omisiones** y el trabajo quedó en **rojo**. La falla no era de ninguna prueba: el paso que revisa que los
+resultados no expongan credenciales informó un hallazgo en `test_faculty_portal.xml`, `token=private…`, que es el
+**nombre** de una prueba que verifica precisamente que ese URL se **rechace**
+(`test_public_pdf_url_rejects_credentials_and_private_query_parameters[https://example.org/?token=private]`).
+
+**Por qué la exención de `TD-192` no bastaba.** Se escribió sobre el **manifiesto**, donde una prueba se nombra
+`archivo.py::test_x[caso]`, y exige `::` en la palabra. En un JUnit XML la misma prueba se nombra en **dos
+atributos** y **ninguno lleva `::`**: `classname="test_faculty_portal"` y `name="test_…[…]"`. El comentario del
+propio revisor ya decía, del 2026-12-21, que incluir los corchetes «partía `[token=private]` en una palabra sin
+`::`»; lo que no se vio es que en el XML no hay `::` **en ningún caso**.
+
+**Qué se hizo.** La exención se extiende a **ese sitio y a ninguno más**: el atributo tiene que llamarse `name` o
+`classname` y su valor tiene que empezar por `test_`. Serie P de `test_revisar_salida.py`, con el XML real del
+fragmento 8 y **cuatro contrapruebas** que siguen siendo hallazgo —otro atributo del mismo caso, un nombre que no
+empieza por `test_`, el contenido del elemento y el atributo del archivo— más la comprobación de que una credencial
+inequívoca (PEM, GitHub, AWS, OpenAI) **no la exime** ningún nombre de prueba. 34 pruebas del revisor y 120 con el
+ejecutor y el portal.
+
+**Lo que no se tocó.** Ni los patrones, ni el umbral, ni la lista de dominios reservados, ni el comportamiento del
+revisor en ningún otro archivo. El paso sigue fallando cerrado ante una credencial real esté donde esté.
+
+**Declarado, no descubierto.** La exención del **correo** usa el mismo auxiliar, así que una dirección real dentro
+del nombre de una prueba tampoco es un hallazgo —exactamente como ya ocurría en el manifiesto, y por la razón que el
+propio revisor declara: el nombre viene de código revisado—. Un correo **suelto** en el XML sí lo es. Queda fijado
+en `test_p4` para que, si alguna vez se decide que un nombre de prueba tampoco puede llevar un correo real, se
+cambie en los dos sitios a la vez y no en uno solo.
+
+---
+
 ## Ciclo `phase-5-mech` · los siete mecanismos comunes, `F-1` y `F-2` (2026-12-22)
 
 Las ocho entradas de abajo salen de `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` (`FD-MECH3-01` a `FD-MECH3-17`).
@@ -5434,3 +5473,25 @@ crece con cada registro nuevo sobre ella y no pone nada en riesgo; lo que estar�
 guardan la frecuencia que el núcleo produciría— sigue siendo exactamente el mismo conjunto, comprobado por nombre en
 la última aserción de la misma prueba. Las dos cifras se movieron **en los dos sitios** donde estaban fijadas, con
 los tres registros nombrados al lado.
+
+### TD-460 · El sexto escritor del estrés sistémico, y por qué el censo no lo conocía — **CERRADA (2026-12-22)**
+
+**Qué falló.** La cuarta ronda de certificación integral del candidato `ac5ecb53` cerró el manifiesto
+(17 481 esperadas = 17 481 vistas, 0 faltan, 0 duplicadas, 0 inesperadas) con **una sola** falla en 17 756 pruebas:
+`test_clinical_core_systemic_stress::test_no_module_outside_the_core_and_this_package_names_the_stress_writer`
+encontró `phase5_families/febrile_infection.py` entre los constructores de `SystemicStressChange(`.
+
+**Por qué.** La sexta familia (infección febril) escribe la activación simpática no respiratoria de la fiebre
+**por la vía común del estrés**, que es exactamente lo que pide el apartado 4 del mandato («cada familia debe
+utilizar el mismo núcleo fisiológico»). El censo se escribió cuando los únicos constructores fuera del núcleo eran
+el propio módulo y su sonda, y la familia se desarrolló en una rama paralela.
+
+**Qué se cambió.** El censo literal se amplía con el tercer constructor **declarado por nombre**, con su motivo, y
+la prueba se renombra a `test_only_the_declared_modules_build_the_stress_change`, que es lo que de verdad
+comprueba. Se añade una aserción: todo constructor declarado fuera del núcleo es o la sonda de este archivo o vive
+en el paquete de sólo desarrollo `phase5_families/`, cuya inalcanzabilidad desde código de producción prueba
+`test_shadow_core_isolation.py`.
+
+**Lo que sigue protegido.** El censo **sigue cerrado**: un séptimo constructor, en ese paquete o en cualquier otro
+sitio, falla aquí hasta que se declare. Y la segunda aserción —que ningún módulo de `clinical_core/modules/`
+siquiera nombra el tipo— no se tocó. Decisión: `FD-A5-28`.
