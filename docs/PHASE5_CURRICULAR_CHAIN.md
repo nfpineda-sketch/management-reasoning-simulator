@@ -257,7 +257,23 @@ y los eventos de cada paso iguales y **0** hechos clínicos visibles nuevos. Las
 identificadores aleatorios y relojes de pared, y el conjunto es **exactamente el mismo** cuando se compara el base
 consigo mismo: 23 familias de ruta en los dos informes, ninguna propia del candidato.
 
-## 7 · Lo que esta línea no hizo
+## 7 · La verificación
+
+| qué | resultado |
+|---|---|
+| nivel 1 del ejecutor, con la vista previa pedida **dos veces** (variable `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5` **y** plugin `-p test_core_certification_preview`), sobre nueve archivos de prueba | **207** pruebas, **0** fallas, **0** errores, **0** omitidas, `ok: true`, huella `963fa34f…` |
+| `test_curricular_chain.py` sola | **40** pruebas verdes |
+| `python3 run_regressions.py` sobre el candidato final | **56/56** guiones de regresión activos (10 retirados, no corridos) |
+| `test_integration_cost.py` | **46** verdes, sin regenerar el documento |
+| censo de módulos raíz de la aplicación | **351**, sin cambio |
+| equivalencia ANTES/DESPUÉS con la compuerta apagada | **16** pasos, **1 030 214** caracteres de texto visible idénticos, mismo sha256, estado clínico y eventos iguales, **0** hechos clínicos visibles nuevos; las **776** diferencias son exactamente las del control contra sí mismo (23 familias de ruta, ninguna propia del candidato) |
+| aislamiento de la corrida | autoprueba de red bloqueada en los tres destinos, **0** intentos bloqueados (ninguno se hizo) |
+| coste | **0** llamadas de modelo, **0** de red, **0** de gasto, sobre el AST de los cinco módulos |
+
+**Lo que no se verificó:** la apariencia de la página encendida en un navegador (`TD-426`), y nada de esta línea se
+validó clínica ni educativamente, porque no es lo que esta línea hace.
+
+## 8 · Lo que esta línea no hizo
 
 Sin aprobar ningún marco, sin verificar ningún documento, sin promover ningún estado, sin declarar ninguna
 oportunidad, sin registrar ningún caso, sin ninguna lectura curricular que puntúe, sin ninguna evaluación sumativa y
