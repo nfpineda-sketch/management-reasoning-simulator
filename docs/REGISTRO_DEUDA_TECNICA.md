@@ -1686,6 +1686,38 @@ concesión de presión y la **7** de la de norepinefrina, re-ligados puros: una 
 la que estaba roja. Comprobado que no es una tautología: la misma prueba falla en `966d50a` y con cualquiera de
 las dos versiones a medias del recorte.
 
+### TD-270 · La reparación de `TD-201` mataba al ejecutor en GitHub Actions — **CERRADA (2026-12-22)**
+**Qué pasaba.** `TD-201` hizo que el PostgreSQL desechable lo decidieran los archivos y no el nivel, que era lo
+correcto. La consecuencia no prevista: desde entonces **cualquier** nivel intenta levantarlo, y la preparación del
+cluster hace `shutil.chown(PG_HOME, "postgres", "postgres")`. En este contenedor la corrida es root y funciona; en
+**GitHub Actions no lo es**, así que lanza `PermissionError: [Errno 1] Operation not permitted:
+'/var/tmp/mrs-pg-nivel3'` y **mata al ejecutor antes de que escriba su informe**.
+
+**Medido** en la corrida de nivel 2 del 2026-12-22 (95 archivos, 10 fragmentos, candidato `efc7e65`): **tres
+fragmentos de diez murieron sin dejar ni una cifra** —ni manifiesto, ni clasificación de salida, ni nombres de
+pruebas rojas—. El paso del informe lo dijo con las palabras que tenía: «sin informe: la corrida no alcanzó a
+escribirlo». Los cinco archivos de PostgreSQL se reparten round-robin, y cayó uno en cada uno de esos tres.
+
+**Lo que esto enseña, y no es menor.** La reparación de `TD-201` convirtió «quince pruebas omitidas en silencio» en
+«el ejecutor muere en CI». En el contenedor era mejor y en GitHub Actions era peor, y ninguna prueba lo habría
+detectado porque **aquí la corrida es root**: la diferencia de entorno que el ciclo entero estuvo persiguiendo
+también afecta al propio verificador.
+
+**Cómo se cerró.** Falla **cerrado**: cualquier fallo de preparación se devuelve como estado `NO_SE_PUDO_PREPARAR`
+con su motivo, las pruebas que lo piden se omiten **por configuración** y, por la regla del propio ejecutor, la
+corrida **no es satisfactoria**. La garantía no se afloja —una omisión sigue impidiendo el verde—; lo único que
+cambia es que el informe se escribe. Y la compuerta de condiciones (`test_certification_readiness_analysis.py`)
+rechaza ese estado igual que rechaza `NO_APLICA`, así que tampoco cuenta como cumplida.
+
+**Pruebas que la fijan.** `test_verificacion_executor.py::test_j1` (un fallo al preparar no mata al ejecutor y la
+omisión sigue impidiendo el verde), `::test_j2` (el informe se escribe igual, con su manifiesto y su clasificación)
+y `::test_j3`, el control que impide que las dos anteriores pasen por estar rotas: sin la mutación, el cluster se
+levanta de verdad y no hay ninguna omisión.
+
+**Un defecto de la propia prueba, corregido antes de publicar.** La fixture afirmaba sobre la variable de entorno en
+vez de saltarse con el motivo del repositorio, así que medía una falla donde tenía que medir una **omisión**, y
+`test_j1` daba cero. Una prueba que mide otra cosa de la que dice no sirve de control.
+
 ### TD-192 · El revisor de salida marcaba el nombre de una prueba como una credencial — **CERRADA (2026-12-21)**
 **Qué pasaba.** El paso «Revisar que los resultados no expongan credenciales ni datos personales» falló en cuatro de
 los diez fragmentos de la certificación de `281098f` con tres hallazgos, y los tres eran IDENTIFICADORES de prueba del

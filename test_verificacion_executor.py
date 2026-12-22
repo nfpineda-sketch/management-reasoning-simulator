@@ -383,8 +383,14 @@ def test_e3_un_archivo_que_no_lo_pide_no_levanta_nada(tmp_path):
 # instalados. Medido el 2026-12-21 sobre los dos archivos reales: 15 omisiones antes, 15 pruebas ejecutadas después.
 @pytest.fixture()
 def repo_con_postgres(repo: Path) -> Path:
+    # Se SALTA con el mismo motivo que usan las pruebas reales del repositorio, en vez de fallar: lo que se mide
+    # con ella es la OMISIÓN POR CONFIGURACIÓN, y una prueba que falla no es una omisión. La primera versión de
+    # esta fixture afirmaba sobre la variable y por eso `test_j1` medía cero omisiones y una falla.
     (repo / "test_pide_postgres.py").write_text(
-        "import os\n\n\ndef test_necesita():\n    assert os.environ.get('MRS_TEST_POSTGRES_URL')\n", encoding="utf-8")
+        "import os\n\nimport pytest\n\n\ndef test_necesita():\n"
+        "    if not os.environ.get('MRS_TEST_POSTGRES_URL'):\n"
+        "        pytest.skip('MRS_TEST_POSTGRES_URL is not set')\n"
+        "    assert os.environ['MRS_TEST_POSTGRES_URL'].startswith('postgresql://')\n", encoding="utf-8")
     subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
     subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "pg"], cwd=repo, check=True)
     return repo
@@ -480,3 +486,39 @@ def test_i4_las_tres_clases_conviven_en_una_sola_corrida_sin_mezclarse(repo, tmp
     assert clase.get("verde") == ["test_dos.py"], clase
     # Y el campo viejo mete a tres de los cuatro en el mismo saco, sin decir cuál es cuál.
     assert sorted(informe["archivos_sin_terminar"]) == ["test_lento.py", "test_uno.py"]
+
+
+# -- J. preparar PostgreSQL puede fallar, y entonces falla CERRADO (TD-270) ------------------------------------
+# La reparación de TD-201 hizo que el cluster se levantara en cualquier nivel. En GitHub Actions el usuario no es
+# root, `shutil.chown` lanza `PermissionError` y TRES fragmentos de diez murieron sin escribir ni una cifra. El
+# ejecutor no puede morir por esto: la omisión por configuración ya impide el verde por sí sola.
+def test_j1_un_fallo_al_preparar_el_cluster_no_mata_al_ejecutor(repo_con_postgres, tmp_path, monkeypatch):
+    def negar(*_a, **_k):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(V.shutil, "chown", negar)
+    informe = _correr(repo_con_postgres, tmp_path / "s", nivel="nivel3")
+    assert informe["postgres"]["estado"] == "NO_SE_PUDO_PREPARAR", informe["postgres"]
+    assert "PermissionError" in informe["postgres"]["detalle"]
+    # Y la garantía sigue entera: la prueba que lo pide se omite por configuración y la corrida no es satisfactoria.
+    assert informe["cifras"]["omitidas_por_configuracion"] >= 1
+    assert informe["omisiones_por_configuracion"]["cuantas"] >= 1
+    assert informe["ok"] is False
+
+
+def test_j2_el_informe_se_escribe_igual_cuando_el_cluster_no_se_pudo_preparar(repo_con_postgres, tmp_path,
+                                                                              monkeypatch):
+    """Lo que de verdad se perdió en CI: el informe. Sin él no hay cifras, ni manifiesto, ni clasificación."""
+    monkeypatch.setattr(V.shutil, "chown", lambda *_a, **_k: (_ for _ in ()).throw(PermissionError(1, "nope")))
+    salida = tmp_path / "s"
+    informe = _correr(repo_con_postgres, salida, nivel="nivel3")
+    assert (salida / "informe.json").exists()
+    assert json.loads((salida / "informe.json").read_text(encoding="utf-8"))["manifiesto"]["faltan"] == 0
+    assert informe["clasificacion_de_salida"], "la clasificación por código de salida tiene que estar"
+
+
+def test_j3_el_control_negativo_sin_mutacion_sigue_levantando_el_cluster(repo_con_postgres, tmp_path):
+    """Para que la de arriba no pase por estar rota: sin la mutación, el cluster se levanta de verdad."""
+    informe = _correr(repo_con_postgres, tmp_path / "s", nivel="nivel3")
+    assert informe["postgres"]["estado"] == "LEVANTADO", informe["postgres"]
+    assert informe["cifras"]["omitidas_por_configuracion"] == 0

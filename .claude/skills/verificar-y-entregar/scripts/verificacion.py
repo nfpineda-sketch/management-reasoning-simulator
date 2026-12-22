@@ -198,11 +198,31 @@ def postgres_desechable(archivos: list) -> tuple:
         shutil.rmtree(PG_HOME, ignore_errors=True)
 
     parar()
-    (PG_HOME / "data").mkdir(parents=True, exist_ok=True)
-    (PG_HOME / "sock").mkdir(parents=True, exist_ok=True)
-    shutil.chown(PG_HOME, "postgres", "postgres")
-    for hijo in (PG_HOME / "data", PG_HOME / "sock"):
-        shutil.chown(hijo, "postgres", "postgres")
+    # 2026-12-22 (defecto del ejecutor, TD-204bis -> ver TD-270): este bloque levantaba una excepción y MATABA al
+    # ejecutor antes de que escribiera su informe. Medido en GitHub Actions: `PermissionError: [Errno 1] Operation
+    # not permitted: '/var/tmp/mrs-pg-nivel3'`, porque allí el usuario no es root y `chown` no está permitido, y
+    # tres fragmentos de diez murieron sin dejar ni una cifra. Lo introdujo la reparación de TD-201, que hizo que
+    # PostgreSQL se levantara en CUALQUIER nivel: antes sólo lo intentaba el nivel 3.
+    #
+    # Ahora falla CERRADO: cualquier fallo de preparación se devuelve como estado con su motivo, las pruebas que lo
+    # piden se omiten POR CONFIGURACIÓN y, por la regla del propio ejecutor, la corrida NO es satisfactoria. La
+    # garantía se conserva entera —una omisión sigue impidiendo el verde— y el informe se escribe igual, que es lo
+    # único que este cambio añade.
+    try:
+        (PG_HOME / "data").mkdir(parents=True, exist_ok=True)
+        (PG_HOME / "sock").mkdir(parents=True, exist_ok=True)
+        shutil.chown(PG_HOME, "postgres", "postgres")
+        for hijo in (PG_HOME / "data", PG_HOME / "sock"):
+            shutil.chown(hijo, "postgres", "postgres")
+    except (OSError, LookupError) as error:
+        parar()
+        return (lambda: None), {}, {"pedido_por": piden, "estado": "NO_SE_PUDO_PREPARAR",
+                                    "detalle": f"{type(error).__name__}: {error}",
+                                    "significa": ("el entorno no permite preparar el cluster desechable (p. ej. no "
+                                                  "se puede dar su directorio al usuario `postgres` porque la "
+                                                  "corrida no es root). Las pruebas que lo piden se omiten POR "
+                                                  "CONFIGURACIÓN y la corrida NO es satisfactoria: la garantía no "
+                                                  "se afloja, sólo se deja de matar al ejecutor")}
     hecho = _pg(str(PG_BIN / "initdb"), "-D", str(PG_HOME / "data"), "-U", "mrs", "--auth=trust", "-E", "UTF8")
     if hecho.returncode != 0:
         parar()
