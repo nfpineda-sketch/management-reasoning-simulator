@@ -2042,6 +2042,20 @@ al parar la de dentro **la base de la de fuera sigue ahí**), `::test_m2`, el co
 —forzando el mismo directorio, la colisión **reaparece** y la base de la de fuera desaparece—, y `::test_m3` (la
 derivación es estable, dos corridas difieren, y el socket cabe en el límite).
 
+**Confirmado en GitHub Actions (2026-12-22, corrida `50994080932`).** No se quedó en la reproducción local. Dos
+corridas de diez fragmentos **no** sirvieron para probarlo —el reparto por tiempos puso el ejecutor en un fragmento
+sin ningún archivo de PostgreSQL, primero el 8 y después el 0—, así que se lanzó una corrida que los pone juntos a
+propósito: `test_verificacion_executor.py` y los cuatro archivos que dependen de PostgreSQL, en **un solo
+fragmento**, que es el escenario exacto que destruía la base.
+
+Resultado: **84 pruebas, 0 fallas, 0 omisiones por configuración**, cluster `LEVANTADO`, **0 ocurrencias** de
+«database does not exist», y **10 de 11** condiciones, el techo en CI. Los cinco archivos en verde, el ejecutor
+incluido con sus 62 pruebas.
+
+Con esto los **tres** defectos del verificador quedan confirmados donde aparecieron y no sólo donde se reprodujeron:
+`TD-270` —todos los fragmentos escriben su informe—, `TD-274`/`TD-275` —PostgreSQL corre y la afirmación sobre la
+máquina se omite— y `TD-278` —el cluster de dentro ya no se lleva por delante al de fuera—.
+
 **Lo que queda abierto.** La consulta de `create_attempt` que elige el intento activo **sin `ORDER BY` ni `LIMIT`**
 sigue ahí: la halló esta investigación y **no** era la causa, pero es un defecto de determinismo por su cuenta.
 Repararla toca la capa de persistencia: **decisión pendiente**.
