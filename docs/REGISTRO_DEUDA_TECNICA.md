@@ -5473,3 +5473,25 @@ crece con cada registro nuevo sobre ella y no pone nada en riesgo; lo que estar�
 guardan la frecuencia que el núcleo produciría— sigue siendo exactamente el mismo conjunto, comprobado por nombre en
 la última aserción de la misma prueba. Las dos cifras se movieron **en los dos sitios** donde estaban fijadas, con
 los tres registros nombrados al lado.
+
+### TD-460 · El sexto escritor del estrés sistémico, y por qué el censo no lo conocía — **CERRADA (2026-12-22)**
+
+**Qué falló.** La cuarta ronda de certificación integral del candidato `ac5ecb53` cerró el manifiesto
+(17 481 esperadas = 17 481 vistas, 0 faltan, 0 duplicadas, 0 inesperadas) con **una sola** falla en 17 756 pruebas:
+`test_clinical_core_systemic_stress::test_no_module_outside_the_core_and_this_package_names_the_stress_writer`
+encontró `phase5_families/febrile_infection.py` entre los constructores de `SystemicStressChange(`.
+
+**Por qué.** La sexta familia (infección febril) escribe la activación simpática no respiratoria de la fiebre
+**por la vía común del estrés**, que es exactamente lo que pide el apartado 4 del mandato («cada familia debe
+utilizar el mismo núcleo fisiológico»). El censo se escribió cuando los únicos constructores fuera del núcleo eran
+el propio módulo y su sonda, y la familia se desarrolló en una rama paralela.
+
+**Qué se cambió.** El censo literal se amplía con el tercer constructor **declarado por nombre**, con su motivo, y
+la prueba se renombra a `test_only_the_declared_modules_build_the_stress_change`, que es lo que de verdad
+comprueba. Se añade una aserción: todo constructor declarado fuera del núcleo es o la sonda de este archivo o vive
+en el paquete de sólo desarrollo `phase5_families/`, cuya inalcanzabilidad desde código de producción prueba
+`test_shadow_core_isolation.py`.
+
+**Lo que sigue protegido.** El censo **sigue cerrado**: un séptimo constructor, en ese paquete o en cualquier otro
+sitio, falla aquí hasta que se declare. Y la segunda aserción —que ningún módulo de `clinical_core/modules/`
+siquiera nombra el tipo— no se tocó. Decisión: `FD-A5-28`.
