@@ -89,6 +89,25 @@ mismas diferencias exactas que produce comparar el árbol contra sí mismo.
 **Lo que el residente ve no cambió.** Ninguna compuerta está encendida en ningún despliegue, ninguna lectura
 curricular aparece en pantalla y ninguna de las tres toca la puntuación.
 
+### La composición de las tres compuertas, medida sobre el árbol fusionado
+
+Cada línea midió su propia compuerta en su propia rama, y **dos mediciones independientes de «idéntico con la
+compuerta apagada» no se componen solas**: un `import` en el sitio equivocado, un nombre repetido o un anidamiento de
+`expander` bastan para romperlo. Así que se midió la composición, con el mismo arnés, sobre el árbol fusionado:
+
+| Corrida | Diferencias |
+|---|---|
+| **Control** — el árbol base `86ba95f` contra **sí mismo**, dos corridas | **776** (identificadores de orden y de envío, marcas de tiempo) |
+| **Comparación** — el árbol base contra el árbol fusionado `bc24753`, las tres compuertas apagadas | **914** |
+| **Diferencia** | **138**, y las 138 son `code_version` |
+
+Las 138 son literalmente el identificador del commit que el Management Trace registra de sí mismo
+(`86ba95f0f84e` → `bc2475322e0e`): es lo que **debe** cambiar, porque el registro dice honestamente qué código lo
+produjo. **Ninguna ruta de texto visible difiere en ningún paso**, ninguna ruta difiere que no sea identificador,
+marca de tiempo o versión del código, **0** hechos clínicos visibles nuevos, y **0** rutas difieren en el control que
+no difieran también en la comparación. Las dos corridas: 16 pasos, 25 eventos, 9 entradas de traza, red saliente
+bloqueada con autoprueba y **0** intentos bloqueados en cada lado.
+
 ---
 
 ## 4. Validado clínicamente
