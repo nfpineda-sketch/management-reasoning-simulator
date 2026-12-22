@@ -5535,3 +5535,23 @@ comilla simple o doble): un censo escrito de otra forma —una ruta en una varia
 entra**, y eso es una limitación declarada, no una garantía. `test_o4` la acota por los dos lados sobre el
 repositorio real: la lista no está vacía ni es el repositorio entero, y contiene los dos censos que las rondas 3 y 4
 encontraron rojos.
+
+### TD-462 · Las tres pruebas que afirmaban la ventana abierta de la Enmienda 5 — **CERRADA (2026-12-22)**
+
+**Qué pasó.** Al escribir la certificación, tres pruebas de la serie D de `test_phase2_amendment_5_lineage.py`
+quedaron rojas: afirmaban que el registro decía `CANDIDATE`, que el índice llevaba la entrada **sin** pin de bytes, y
+que el registro enumeraba lo que certificar **exigiría**. Eran correctas mientras la ventana estaba abierta, y
+dejaron de serlo al cerrarla. Es la misma forma que la Enmienda 4 tuvo que adaptar al certificarse.
+
+**Qué se cambió, y por qué no es aflojar una garantía.** Las tres se adaptan al estado nuevo y **lo que protegen se
+endurece**:
+
+| Prueba | Antes | Ahora |
+|---|---|---|
+| `d1` | el registro dice la palabra `CANDIDATE` | `successor_status` devuelve `CERTIFIED`, que **sólo ocurre con la evidencia**: el digesto de la entrada, una cabeza de 40 hex, la suite sin fallas ni errores y las regresiones sin fallidas. La aserción pasó de comprobar una palabra a comprobar una corrida |
+| `d2` | la entrada es de la clase abierta y **no** lleva pin de bytes | la entrada es `LINEAGE_RECORD`, lleva `file_sha256`, el pin es el de **esos** bytes recalculado en la propia prueba, y `index_problems()` vuelve a estar vacío |
+| `d3` | el registro enumera lo que certificar exigirá | el registro conserva esa enumeración —`what_certifying_required`— y además se **contrasta** con lo que la corrida dio; y la ventana `CANDIDATE` sigue escrita en `the_candidate_window`, con su aserción |
+
+**Lo que no se tocó.** El digesto del núcleo, las 150 fuentes, las concesiones, las instantáneas, el lector y
+`clinical_core/`. La entrada del índice **no es nueva**: siguen siendo 145, y el digesto de las entradas se recomputó
+con `hr.entries_digest` sobre el índice resuelto, no a mano, con el valor anterior escrito al lado.

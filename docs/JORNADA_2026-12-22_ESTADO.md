@@ -30,10 +30,15 @@ El propio registro `docs/revision/PHASE2_AMENDMENT_5.json` declara qué exige ce
 
 | # | Condición | Estado sobre `1f1d13e` |
 |---|---|---|
-| 1 | un nivel 3 sobre un candidato inmutable con 0 fallas y 0 errores y el manifiesto cerrado | **en curso**: corrida `51166027810`, 10 fragmentos, con la vista previa |
-| 2 | las regresiones activas pasando | **cumplida: 56/56**, 0 fallas, 10 retiradas |
-| 3 | el cierre histórico y las enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida: 141 pruebas de linaje**, 0 fallas |
-| 4 | ninguna omisión por configuración, con PostgreSQL levantado por el ejecutor | se lee del informe de la 1 |
+| 1 | un nivel 3 sobre un candidato inmutable con 0 fallas y 0 errores y el manifiesto cerrado | **CUMPLIDA**: `51166027810`, 17 756 pruebas, **0 fallas, 0 errores**, 65 omitidas, manifiesto 17 481 = 17 481 (0 faltan, 0 duplicadas, 0 inesperadas), `problemas: []` |
+| 2 | las regresiones activas pasando | **CUMPLIDA: 56/56**, 0 fallas, 10 retiradas |
+| 3 | el cierre histórico y las enmiendas 1 a 4 recomputando desde el árbol vivo | **CUMPLIDA: 141 pruebas de linaje**, 0 fallas |
+| 4 | ninguna omisión por configuración, con PostgreSQL levantado por el ejecutor | **CUMPLIDA**: 0 en cada uno de los diez fragmentos, PostgreSQL **levantado** en los seis que lo pedían |
+
+**Las cuatro están cumplidas y la promoción técnica está ejecutada**, que es lo que el apartado 1 del mandato
+autoriza sin pedir permiso otra vez. El registro quedó en `CERTIFIED` y la promoción se **confirmó después y sin
+vista previa**: `successor_status` devuelve `CERTIFIED` leyendo la evidencia real, y **200** pruebas de linaje,
+índice, candidato común y regeneración integral pasan sin ella.
 
 La ronda anterior (`51145569254`, candidato `ac5ecb53`) cerró el manifiesto con **una** falla, que es `TD-460`; las
 condiciones 2 y 3 se habían verificado sobre candidatos anteriores y **se repitieron sobre éste**, porque la fusión

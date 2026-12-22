@@ -55,10 +55,18 @@ construyó**:
 
 ## 2. Certificado técnicamente
 
-**Nada nuevo todavía.** El núcleo activo `PHASE2_AMENDMENT_5` sigue en estado **`CANDIDATE`**, con digesto
-`4cf26c7d…` sobre 150 fuentes. Toda la medición de la jornada corre bajo la **vista previa de certificación**, que
-hace leer ese `CANDIDATE` como certificado en las pruebas que no lo marcan: **no es evidencia de que el linaje real
-lo acepte**, y así lo dice cada corrida en su propia salida.
+**La Enmienda 5 queda certificada técnicamente.** El núcleo activo `PHASE2_AMENDMENT_5`, digesto `4cf26c7d…`
+sobre 150 fuentes, pasó a **`CERTIFIED`** el 2026-12-22 sobre el candidato inmutable `1f1d13e`, en la quinta ronda
+de certificación integral. Toda la medición de la jornada corrió bajo la **vista previa de certificación**, que hace
+leer un `CANDIDATE` como certificado en las pruebas que no lo marcan y **no es evidencia de que el linaje real lo
+acepte** —así lo dice cada corrida en su salida—; por eso la promoción se **confirmó después y sin vista previa**:
+`successor_status` devuelve `CERTIFIED` sobre la evidencia real, y 200 pruebas de linaje, índice, candidato común y
+regeneración integral pasan sin ella.
+
+**Qué cambió en la aplicación, medido:** el soporte vasoconstrictor común deja de refusar, y **ninguno de los 6
+adaptadores registrados lo lee**. La concesión de la autoridad de desarrollo de presión de GI, las **cinco** barreras
+que la mantienen fuera de producción y `COMMON_CORE_RUNTIME_AUTHORITY = False` **no se movieron**. La certificación
+es **técnica**: no es validación clínica, ni autoridad de producción, ni aprobación para residentes.
 
 De las cuatro condiciones que el propio registro declara para promover:
 
@@ -68,10 +76,10 @@ panel docente y el revisor de salida.
 
 | Condición | Estado sobre `1f1d13e` |
 |---|---|
-| 1 · nivel 3 sobre candidato inmutable, 0 fallas, 0 errores, manifiesto cerrado | **en curso** (`51166027810`, 10 fragmentos, con la vista previa) |
+| 1 · nivel 3 sobre candidato inmutable, 0 fallas, 0 errores, manifiesto cerrado | **cumplida** (`51166027810`): 17 756 pruebas, **0 fallas, 0 errores**, 65 omitidas, manifiesto 17 481 = 17 481 con 0 faltan, 0 duplicadas y 0 inesperadas, `problemas: []` |
 | 2 · regresiones activas pasando | **cumplida**: 56/56, 0 fallas, 10 retiradas |
 | 3 · el cierre histórico y las Enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida**: 141 pruebas de linaje, 0 fallas |
-| 4 · ninguna omisión por configuración, con PostgreSQL levantado por el ejecutor | **en curso**, sale de la misma corrida |
+| 4 · ninguna omisión por configuración, con PostgreSQL levantado por el ejecutor | **cumplida**: 0 en cada uno de los diez fragmentos, con PostgreSQL **levantado** en los seis que lo pedían |
 
 **Cuatro rondas cerradas, y el patrón es el mismo en las cuatro.** 15 fallas, luego 1, luego 7, luego 1: **24 en
 total y ninguna de fisiología**. Todas fueron censos, inventarios y listas declaradas que el código nuevo del día
