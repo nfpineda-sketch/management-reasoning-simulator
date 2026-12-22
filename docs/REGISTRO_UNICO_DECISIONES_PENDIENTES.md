@@ -235,6 +235,54 @@ lectura humana de las veinte trayectorias sigue en cero.
 
 ---
 
+## 4b. Lo que el ciclo del 2026-12-22 añadió
+
+Cuatro líneas de desarrollo cerraron ese día y dejaron decisiones nuevas. Van aquí, en la misma estructura y con
+los seis campos condensados en columnas, porque el detalle —alternativas medidas, magnitudes, literatura— vive en
+el documento que cada fila cita y repetirlo aquí sería duplicar el análisis. Ninguna de estas filas bloquea otra
+cosa que su propia acción.
+
+### Fisiología (`docs/PHASE4_PHYSIOLOGY_MECHANISM_CHOICES.md`)
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `F-1` · regla de composición de la carga cerebral (`TD-341`) | la extremidad difusiva **satura** con el uso completo de la reserva y pondría al ACS de tronco y a una embolia en la categoría más profunda desde el minuto 1 | `WORST_OF_BOTH`, `BOTH_REQUIRED`, `CONVECTIVE_ONLY` | ninguna hasta leer las trayectorias de `pulmonary_embolism_61m` y del ACS | decide si un paciente que compensa al límite se ve como deteriorado | todo lo demás del ciclo | tu lectura de esas dos trayectorias; «extraer al límite es compensación, no fallo» es la pregunta |
+| `F-2` · reserva de extracción del perfil de GI | hoy hereda el neutro de 1,0, del que el propio núcleo dice que «no es un valor fisiológico», y deja inertes dos de los cuatro canales de compensación **en la familia con autoridad viva** | declararla, dejarla neutra | resolverla **junto con** `F-1`, no por separado | es previa a `MECH-D1` | `MECH-D1` ya está elegida y medida | lo decide un perfil de familia, no una rampa |
+| `F-3` · abrir una familia distributiva (anafilaxia, sepsis) | la segunda entrada del cortocircuito **no tiene dónde ejercitarse** (`TD-344`): vale 0,0 en las diez corridas | abrirla, dejarla declarada sin valor | la familia **antes** que la magnitud | ninguno hoy | todo | decisión docente de abrir familia |
+| `F-4` · mapear las tres señales agudas sin ancla (`TD-342`) | cinco de las seis señales de consciencia no se pueden mapear; tres no tienen ancla clínica | mapearlas, declararlas | ninguna: cada una es calibración clínica | la de hipoperfusión tocaría de lado la región del límite inferior de autorregulación | la señal que sí se mapeó ya mide | ancla clínica por señal |
+
+### Familias (`docs/PHASE4_R2_01_OPPORTUNITY.md`, `…_OPIOID_CONSOLIDATION.md`, `…_EDEMA_R1_04.md`, `…_FAMILY_PRIORITIES.md`)
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `M-1` · declarar `R2-01` en el banco (`FD-FAM2-01`) | la declaración lleva los tres campos que el repositorio exige y el verificador real deja **exactamente 1** problema: el campo `reviewed` | firmar, cambiar, no declarar | ninguna: es firma docente | educativo: hay o no oportunidad declarada de observación | la medición ya está hecha y publicada | tu firma; es lo único que le falta |
+| `M-2` · alcance de esa oportunidad (`TD-350`) | la consciencia de la sala acompaña a la presión **desde el minuto 75 y sólo en el varón de 57** (0/8 en la mujer) | primera hora, las dos con la diferencia dicha, por caso | declararla con la diferencia dicha | educativo | `M-1` puede esperar a esto | la misma firma |
+| `M-3` · qué motor acierta en el relleno bajo transfusión (`TD-291`) | la secuencia «presión sube, relleno no mejora» aparece en **un solo grupo** (24 pasos con cristaloide + glóbulos + vasopresor); con vasopresor solo, 0 en ambos motores | núcleo, heredado, no decidir | ninguna: es juicio clínico | la oportunidad **con transfusión** sigue condicionada | la oportunidad **con vasopresor solo** ya está medida y no depende de esto | juicio clínico; `TD-292` (presión, flujo y perfusión son dos cantidades con tres nombres) está debajo |
+| `M-4` · revisar las 18 trayectorias del opioide y cablear el paquete (`FD-FAM2-04`, `FD-FAM2-06`) | están **listas, no revisadas**: registro sellado, lector propio, 0 violaciones tras requalificar | revisar por lotes, revisar fuera del simulador, no revisar | por lotes, como pide el mandato | cablearlo cambia lo que se ve al iniciar sesión | todo | coste medido: 503 + 406 líneas y 3 puntos de contacto en `app.py` |
+| `M-5` · control más allá del minuto 20 del opioide (`TD-302`) | el desvanecimiento de la reversión **no es medible** contra esperar: minutos 25–60 sin con qué compararse | alargar el curso sin tratar, otro control, ninguno | ninguna | la limitación está declarada dentro del registro | las 18 trayectorias se revisan igual | decisión de modelado |
+| `M-6` · blancos en el núcleo para VNI y descongestión (`FD-FAM2-07`, `FD-FAM2-08`) | **la intersección entre lo que la sala muestra y lo que el núcleo mapea es vacía**: la VNI es hueco en los dos adaptadores | encender el reclutamiento, elegir una tasa de descongestión, dejarlo | ninguna: las dos son fisiología nueva | `R1-04` no puede migrar al núcleo sin esto | `R1-04` está medida como está | encender reclutamiento; elegir tasa; además el núcleo no lee el trabajo respiratorio ni mueve la sistólica en esta familia |
+| `M-7` · cuál compuerta es la de registro (`TD-353`) | **ninguna familia candidata pasa a la vez las dos medidas**: ACS y embolia encabezan la cola por vías comunes y son justo las que la compuerta de secuencia única rechaza | la de vías comunes, la de secuencia única, las dos | ninguna | decide si se abre una tercera familia a la sombra | las dos familias vivas siguen | decisión metodológica |
+
+### Razonamiento (`docs/PHASE3_REASONING_CONSOLIDATION.md`)
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `N-1` · la casilla que mire hacia atrás (`TD-280`) | el encuentro **no tiene dónde** decir qué vio: toda captura de la comparación se lee dentro de una casilla ajena (`TD-332`) | abrirla en el formulario, dejarlo como está | **dejarlo por ahora**: abrir una casilla toca la pantalla del encuentro | con la casilla, la comparación quedaría registrada donde se pide en vez de deducirse | la captura por texto ya mide lo que había | cambio de pantalla del encuentro |
+| `N-2` · la marca `retrospective` del bloque (`TD-281`) | el intento marca el bloque entero retrospectivo y **dos de sus cuatro preguntas miran adelante** | corregir sólo lo nuevo, leer campo por campo, reescribir intentos | **no tocar los intentos**; leer campo por campo, que es lo que ya se hace | ninguno hoy | nada ejecutable depende de ella | ninguno |
+| `N-3` · si el conteo estructural decide la celda (`TD-282`) | hoy decide él y la lectura por texto viaja al lado sin corregirlo | que decida el conteo, que decida el lenguaje | ninguna: es metodológica | cambiaría qué cuenta como adaptación demostrada | la lectura por texto ya acompaña | decisión metodológica |
+| `N-4` · ampliar el material (`TD-284`) | **un solo par** lo escribió una persona; 52 frases declaradas y 7 ejercitadas | esperar encuentros reales, aceptar la cota | esperar, con la cota dicha | ninguna afirmación general se sostiene sobre un par | toda la capa de lectura ya está | encuentros reales, y el piloto sigue pospuesto |
+
+### Currículo y casos (`docs/PHASE4_CURRICULUM_SPECIALTY_SEPARATION.md`, `…_SYNTHETIC_CASE_GENERATION.md`)
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `U-1` · ¿el alcance de uso de hoy **es** la etapa 4? (`TD-362`) | Urgencia tiene un alcance de uso formativo de desarrollo, y **las seis etapas siguen `NOT_GRANTED`** | concederla como etapa 4, dejarlo como alcance | **dejarlo como alcance** y abrir la 2 y la 3 por separado | educativo | los casos sintéticos y las demostraciones ya están permitidos | la etapa 2 no tiene evidencia (ningún caso del banco declara oportunidad para ese programa) y la 3 no se ha hecho |
+| `U-2` · persistir y firmar las decisiones curriculares (`TD-361`) | una decisión de aprobación viaja **dentro de un diccionario**: la garantía es «una decisión con la forma de una decisión» | persistirlas y firmarlas, dejarlas | condición razonable **antes** de que una lectura curricular llegue a pantalla | institucional | todo lo demás | va con **R-1**, pendiente por indicación expresa |
+| `U-3` · verificación de las fuentes (`V1`–`V5`) | **0 campos suministrables por máquina y 0 candidatos declarables hoy**; Interna y Hospital Medicine no pueden leer evidencia de ningún encuentro real | verificar, dejar provisional | verificar, empezando por `V1`: qué documento es **el** documento | educativo | la prueba de adaptabilidad ya está hecha | `V1` es decisión docente; `V2`–`V5` exigen que una persona abra el PDF |
+| `U-4` · escribir frases clínicas nuevas para una familia (`TD-363`) | la composición del caso está acotada por el material ya revisado: el candidato difiere en paciente y llegada, **no en historia** | autorizar frases nuevas con su revisión, variar sólo paciente y llegada | ninguna: es juicio clínico | decide cuánto puede variar un caso generado | la infraestructura genera igual | revisión clínica de lo escrito |
+| `U-5` · por dónde entra el candidato sintético (`TD-365`) | el caso no llega a ninguna pantalla, así que **ninguna persona docente puede verlo en el simulador** | la ruta de «composiciones a la espera de revisión» (cambio de pantalla), revisar fuera sobre el informe | **fuera del simulador** para la primera revisión | educativo | el caso ya está generado y marcado como no autorizado | la primera opción toca `clinical_cases.py` y la pantalla |
+| `U-6` · el documento generado de coste de integración (`TD-367`) | cualquier módulo raíz nuevo lo invalida | regenerarlo siempre, fijarlo, dejar de publicarlo | regenerarlo con su propia función, que es lo que se hizo | ninguno | todo | decisión de mantenimiento |
+
 ## 5. Paquete **técnico**: lo que ya no requiere tu decisión
 
 El apartado 8 del mandato da autorización permanente para resolver defectos técnicos, reparar la persistencia,
