@@ -1,0 +1,160 @@
+{
+ "date": "2026-12-22",
+ "entry_points": {
+  "acs_61m_posterior": {
+   "carry": 166,
+   "engine_of_state": 166,
+   "mark_of": 99,
+   "pressure_for": 108,
+   "pressure_from": 268
+  },
+  "gi_bleed_57m": {
+   "carry": 86,
+   "engine_of_state": 86,
+   "mark_of": 62,
+   "pressure_for": 36,
+   "pressure_from": 161
+  }
+ },
+ "fingerprint": "30a8b07670878b6fcb73a445b1723b86990993c323e0f85539fcd21b2adc1451",
+ "how": "los mismos dos encuentros completos de AppTest, en entornos sintéticos aislados sin red ni credenciales, con MRS_PHASE4_PRESSURE_VIEW=routed y MRS_PHASE5_PROVENANCE_MARK=shown, contando por separado las llamadas a la FUNCIÓN y las llamadas que esa función hace a una entrada de la vista.",
+ "measured_on": "7e76330f40970213dc8207f39c0f61bb8f5df9fb+árbol de trabajo",
+ "reach": {
+  "alcanzan_la_vista": [
+   "app.py::_trace_observable_delta",
+   "app.py::_trace_state_text",
+   "app.py::_vitals_cells",
+   "resuscitation_room.py::monitor_html"
+  ],
+  "ejecutan_la_funcion_pero_no_la_lectura": [
+   "app.py::_trajectory_expert_model",
+   "app.py::format_clinical_update",
+   "encounter_generator.py::generate_encounter"
+  ],
+  "no_se_ejecutan": [
+   "app.py::_perfusion_response_direction",
+   "clinical_physiology.py::amiodarone_transition",
+   "clinical_physiology.py::apply_natural_disease",
+   "clinical_physiology.py::cardioversion_transition"
+  ]
+ },
+ "readers": {
+  "app.py::_perfusion_response_direction": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 0,
+    "llamadas_a_la_vista": 0
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 0,
+    "llamadas_a_la_vista": 0
+   }
+  },
+  "app.py::_trace_observable_delta": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 18,
+    "llamadas_a_la_vista": 144
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 6,
+    "llamadas_a_la_vista": 48
+   }
+  },
+  "app.py::_trace_state_text": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 18,
+    "llamadas_a_la_vista": 72
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 6,
+    "llamadas_a_la_vista": 24
+   }
+  },
+  "app.py::_trajectory_expert_model": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 6,
+    "llamadas_a_la_vista": 0
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 4,
+    "llamadas_a_la_vista": 0
+   }
+  },
+  "app.py::_vitals_cells": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 70,
+    "llamadas_a_la_vista": 210
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 37,
+    "llamadas_a_la_vista": 111
+   }
+  },
+  "app.py::format_clinical_update": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 5,
+    "llamadas_a_la_vista": 0
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 2,
+    "llamadas_a_la_vista": 0
+   }
+  },
+  "clinical_physiology.py::amiodarone_transition": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 0,
+    "llamadas_a_la_vista": 0
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 0,
+    "llamadas_a_la_vista": 0
+   }
+  },
+  "clinical_physiology.py::apply_natural_disease": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 0,
+    "llamadas_a_la_vista": 0
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 0,
+    "llamadas_a_la_vista": 0
+   }
+  },
+  "clinical_physiology.py::cardioversion_transition": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 0,
+    "llamadas_a_la_vista": 0
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 0,
+    "llamadas_a_la_vista": 0
+   }
+  },
+  "encounter_generator.py::generate_encounter": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 1,
+    "llamadas_a_la_vista": 0
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 1,
+    "llamadas_a_la_vista": 0
+   }
+  },
+  "resuscitation_room.py::monitor_html": {
+   "acs_61m_posterior": {
+    "llamadas_a_la_funcion": 29,
+    "llamadas_a_la_vista": 116
+   },
+   "gi_bleed_57m": {
+    "llamadas_a_la_funcion": 25,
+    "llamadas_a_la_vista": 100
+   }
+  }
+ },
+ "record_type": "phase5_routed_reader_reach",
+ "schema": "routed_reader_reach_v1",
+ "switches": {
+  "MRS_PHASE4_PRESSURE_VIEW": "routed",
+  "MRS_PHASE5_PROVENANCE_MARK": "shown"
+ },
+ "what_it_settles": "la columna de frecuencia del criterio mide llamadas a la FUNCIÓN y se declaró cota superior de las lecturas del dominio que de verdad se ejecutan. Esto lo mide: de los 11 lectores enrutados, 4 alcanzan la vista en un encuentro real y 3 ejecutan la función pero toman una rama que se salta la lectura. Esa distinción SÓLO se puede medir después de enrutar."
+}
