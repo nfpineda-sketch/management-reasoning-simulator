@@ -164,7 +164,7 @@ familia más en la lista.
 ## Apéndice técnico
 
 - **Dónde vive.** `phase5_families/hypoglycaemia.py` y `phase5_families/arrival.py`, fuera de `clinical_core/`.
-  Pruebas: `test_phase5_hypoglycaemia.py`, **35**.
+  Pruebas: `test_phase5_hypoglycaemia.py`, **41**.
 - **Qué se reutiliza y no se reimplementa.** La lectura cerebral, de `development_cerebral`; el anclaje del arribo, con
   las reglas que el núcleo publica; la causa de cada caso, de la regla del motor; las magnitudes, de la tabla aprobada.
 - **Determinismo.** 0 llamadas de IA, sin aleatoriedad y sin reloj; dos corridas dan lo mismo.

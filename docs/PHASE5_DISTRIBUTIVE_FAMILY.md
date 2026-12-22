@@ -185,7 +185,7 @@ hemorragia digestiva, y se usa su implementación y no una copia.
 ## Apéndice técnico
 
 - **Dónde vive.** `phase5_families/distributive.py` y `phase5_families/arrival.py`, fuera de `clinical_core/`.
-  Pruebas: `test_phase5_distributive.py`, **22**.
+  Pruebas: `test_phase5_distributive.py`, **23**.
 - **Qué se reutiliza y no se reimplementa.** El par escritor + señal, del edema; el cristaloide, de
   `legacy_adapter.delivery_contributors` con el núcleo común; las anclas autorizadas y la ranura de la magnitud, de
   `clinical_core/distributive_tone.py`; las cinéticas y la respuesta beta-bloqueada, de `anaphylaxis_reaction.py`; los

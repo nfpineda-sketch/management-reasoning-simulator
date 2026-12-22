@@ -119,7 +119,7 @@ respiratoria y la lectura que el núcleo les daría no empieza donde la sala emp
 - **Dónde vive.** `phase5_families/edema_support.py`, fuera de `clinical_core/`. El adaptador de desarrollo es una
   **subclase** del registrado a propósito: el arribo, el perfil base, el escritor de familia y el mapeo de la
   descongestión son los mismos, y lo único que añade es la VNI y los dos campos que la hacen legible. Pruebas:
-  `test_phase5_edema_support.py`, **25**.
+  `test_phase5_edema_support.py`, **26**.
 - **La región de la VNI.** Tres magnitudes, cada una con cotas, unidad, fundamento, supuesto, incertidumbre,
   confianza (todas por debajo de 0,80: ninguna región estrecha se adopta) y falsador. **Ninguno de los dos extremos es
   un límite de detección, y eso se mide en vez de suponerse**: con sondas por debajo de la cota inferior —1,02, 1,04,
