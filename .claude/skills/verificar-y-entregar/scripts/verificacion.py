@@ -33,7 +33,25 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 TIEMPOS = AQUI / "tiempos.json"
-NIVELES = ("nivel1", "nivel2", "nivel3", "consolidar")
+NIVELES = ("nivel1", "nivel2", "nivel3", "censos", "consolidar")
+#: Lo que hace de un archivo de prueba un CENSO DEL ÁRBOL: recorre los módulos del repositorio y fija un inventario
+#: (cuántos, cuáles, quién nombra qué). Esos inventarios se mueven con cada módulo nuevo, y son la clase de falla que
+#: la certificación integral descubre tarde y cara: cinco rondas de la Enmienda 5 se gastaron en ellos, una ronda por
+#: capa. La lista NO se escribe a mano -- se deriva del propio código, de modo que un censo nuevo entra solo.
+PATRONES_DE_CENSO = ('rglob("*.py")', "rglob('*.py')", 'glob("**/*.py")', "glob('**/*.py')")
+
+
+def archivos_de_censo(repo: Path) -> list:
+    """Los archivos de prueba que recorren el árbol de módulos, derivados de su propio texto."""
+    out = []
+    for ruta in sorted(repo.glob("test_*.py")):
+        try:
+            texto = ruta.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if any(patron in texto for patron in PATRONES_DE_CENSO):
+            out.append(ruta.name)
+    return out
 #: Lo que un nivel 2 ejecuta siempre, por lo que protege. Se amplía con las pruebas de lo tocado y de lo afectado.
 NIVEL2_FIJO = (
     "test_clinical_core_*.py",            # fisiología del núcleo común
@@ -742,16 +760,25 @@ def main(argv=None) -> int:
     salida = (a.salida or (repo.parent / f"verificacion-{a.nivel}-{time.strftime('%Y%m%d-%H%M%S')}")).resolve()
     archivos = a.archivos or None
     if a.nivel == "nivel1" and not archivos:
-        return int(bool(print("nivel1 necesita los archivos de prueba de lo que tocaste")))
+        print("nivel1 necesita los archivos de prueba de lo que tocaste")
+        return 1
     if a.nivel == "nivel2" and not archivos:
         archivos = sorted({p.name for patron in NIVEL2_FIJO for p in repo.glob(patron)})
+    if a.nivel == "censos":
+        # Los censos se corren como un nivel 1 sobre la lista derivada: el nivel sólo elige QUÉ, no cómo.
+        archivos = archivos or archivos_de_censo(repo)
+        if not archivos:
+            print("ningún archivo de prueba recorre el árbol: no hay censos que correr")
+            return 1
     fragmento = None
     if a.fragmento:
         indice, cuantos = (int(x) for x in a.fragmento.split("/"))
         if not 0 <= indice < cuantos:
-            return int(bool(print(f"--fragmento {a.fragmento}: el índice va de 0 a {cuantos - 1}")))
+            print(f"--fragmento {a.fragmento}: el índice va de 0 a {cuantos - 1}")
+            return 1
         fragmento = (indice, cuantos)
-    informe = correr(repo, salida, patron=a.patron, particiones=a.particiones, timeout=a.timeout, nivel=a.nivel,
+    informe = correr(repo, salida, patron=a.patron, particiones=a.particiones, timeout=a.timeout,
+                     nivel="nivel1" if a.nivel == "censos" else a.nivel,
                      archivos=archivos, reiniciar=a.reiniciar, fragmento=fragmento,
                      guardar_tiempos=a.guardar_tiempos, extra=tuple(a.pytest_extra.split()))
     print(json.dumps({k: v for k, v in informe.items() if k != "por_archivo"}, indent=1, ensure_ascii=False))

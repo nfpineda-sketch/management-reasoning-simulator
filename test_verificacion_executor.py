@@ -809,3 +809,65 @@ def test_n4_cada_version_fijada_es_la_que_este_interprete_declara():
         if instalada not in versiones:
             desajustes.append({"paquete": nombre, "fijada": versiones, "declara": instalada})
     assert desajustes == [], desajustes
+
+
+# -- O. el barrido de censos: QUÉ corre, derivado del propio código -------------------------------------------------
+# TD-461: cinco rondas de certificación integral de la Enmienda 5 se gastaron una por una en inventarios del árbol
+# -- cuántos módulos hay, cuáles nombran qué, quién construye qué -- que cada capa de código nuevo mueve. El nivel 3
+# los encuentra tarde y caro (una hora y media de CI por ronda). Este nivel los corre antes, y la lista de QUÉ correr
+# se deriva del texto de las propias pruebas para que un censo nuevo entre solo.
+def _repo_con_censo(raiz: Path) -> Path:
+    (raiz / "test_censa.py").write_text(
+        "from pathlib import Path\n\n\ndef test_cuantos():\n"
+        "    assert len(list(Path('.').rglob(\"*.py\"))) >= 1\n", encoding="utf-8")
+    (raiz / "test_no_censa.py").write_text("def test_nada():\n    assert True\n", encoding="utf-8")
+    return raiz
+
+
+def test_o1_la_lista_se_deriva_del_codigo_y_no_de_una_lista_a_mano(repo):
+    """Un archivo que recorre el árbol entra; uno que no, no. Nadie lo declara: se lee del propio texto."""
+    _repo_con_censo(repo)
+    derivada = V.archivos_de_censo(repo)
+    assert "test_censa.py" in derivada
+    assert "test_no_censa.py" not in derivada
+    assert "test_uno.py" not in derivada and "test_dos.py" not in derivada
+
+
+def test_o2_el_nivel_censos_corre_solo_esos_archivos_y_concilia(repo, tmp_path, capsys):
+    """El nivel elige QUÉ, no cómo: corre como un nivel 1 y sobre esos archivos, no sobre el repositorio."""
+    _repo_con_censo(repo)
+    salida = tmp_path / "censos"
+    codigo = V.main(["censos", "--repo", str(repo), "--salida", str(salida)])
+    informe = json.loads(capsys.readouterr().out.split("\n\nsalida:")[0])
+    plan = json.loads((salida / "plan.json").read_text(encoding="utf-8"))
+    corridos = sorted(a for parte in plan["particiones"] for a in parte["archivos"])
+    assert codigo == 0
+    assert informe["nivel"] == "nivel1"
+    assert corridos == ["test_censa.py"], corridos
+    assert informe["manifiesto"]["faltan"] == 0 and informe["manifiesto"]["inesperadas"] == 0
+
+
+def test_o3_sin_ningun_censo_lo_dice_en_vez_de_correr_el_repositorio_entero(repo, tmp_path):
+    """La falla que importa: una lista derivada vacía NO puede degradar a «corre todo»."""
+    assert V.archivos_de_censo(repo) == []
+    codigo = V.main(["censos", "--repo", str(repo), "--salida", str(tmp_path / "vacio")])
+    assert codigo == 1, "una lista derivada vacía no puede salir con éxito ni degradar a «corre todo»"
+    assert not (tmp_path / "vacio").exists()
+
+
+def test_o5_un_nivel1_sin_archivos_tampoco_sale_con_exito(repo, tmp_path):
+    """`TD-461`, defecto PREVIO que este nivel destapó: los tres avisos del ejecutor estaban escritos como
+    `int(bool(print(...)))`, que vale 0 siempre. Un nivel 1 sin archivos decía qué faltaba y salía con éxito."""
+    assert V.main(["nivel1", "--repo", str(repo), "--salida", str(tmp_path / "n1")]) == 1
+    assert V.main(["nivel3", "--repo", str(repo), "--salida", str(tmp_path / "n3"), "--fragmento", "9/4"]) == 1
+
+
+def test_o4_los_censos_del_repositorio_real_son_los_que_el_dia_midio():
+    """Sobre el repositorio de verdad, no sobre un árbol sintético: la lista no está vacía ni es el repositorio
+    entero, y contiene los dos censos que las rondas 3 y 4 de la Enmienda 5 encontraron rojos."""
+    real = Path(__file__).resolve().parent
+    derivada = V.archivos_de_censo(real)
+    todas = [p.name for p in real.glob("test_*.py")]
+    assert 10 < len(derivada) < len(todas) / 3, (len(derivada), len(todas))
+    for encontrado_rojo in ("test_clinical_core_systemic_stress.py", "test_clinical_core_distributive_tone.py"):
+        assert encontrado_rojo in derivada, encontrado_rojo

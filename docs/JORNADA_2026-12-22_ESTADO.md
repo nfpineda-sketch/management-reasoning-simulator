@@ -60,19 +60,42 @@ repetidas.
 | **Certificación integral** sobre `ac5ecb53` | `51145569254` | las condiciones 1 y 4 de la promoción |
 | **Nivel 2 + equivalencia** sobre el mismo candidato | `51146712521` | las cifras del nivel 2, que la corrida anterior no alcanzó a dar |
 
-### 2n. Las tres rondas de certificación, y qué encontró cada una
+### 2n. Las rondas de certificación, y qué encontró cada una
 
 | Ronda | Candidato | Pruebas | Fallas | Qué eran |
 |---|---|---|---|---|
 | `51058552169` | `86ba95f` | — | **15** | 3 guardas de privacidad por el texto del propio registro, **4 censos escritos a mano** que se quedaron atrás, 2 documentos generados desfasados, 2 registros congelados con sólo declaraciones nuevas, 5 regresiones dependientes de datos privados |
 | `51084603984` | `bc852e9` | **17 173** | **1** | el mapa de concesiones leído del registro en vez de calcularse dentro del módulo que puede leerlo; más un fragmento con 2 367 pruebas verdes que quedó rojo por el revisor de salida |
 | `51116568346` | `20758cf` | **17 695** | **7** | **todas censos, inventarios y listas declaradas** que el código nuevo del día movió |
+| `51145569254` | `ac5ecb53` | **17 756** | **1** | el censo de constructores del cambio de estrés sistémico, que no conocía a la sexta familia (`TD-460`). **Manifiesto cerrado**: 17 481 esperadas = 17 481 vistas, 0 faltan, 0 duplicadas, 0 inesperadas, `problemas: []` |
+| `51165626401` | `1f1d13e` | *en curso* | — | la ronda con esa reparación y con `phase-5-certfix` ya fusionada en la rama de integración |
 
 **El número de fallas subió porque el candidato creció**, no porque algo empeorara: entre la segunda ronda y la
 tercera entraron el currículo, el razonamiento, el encuentro de punta a punta, el enrutado y la sexta familia. Cada
 reparación va con su motivo escrito, y **en las cuatro cifras protegidas no se movió nada**: lectores vivos **32**,
 registros que guardan la frecuencia del núcleo **3**, valores en riesgo **480** y el digesto fijado del índice
-intacto. **Ninguna de las 23 fallas de las tres rondas fue un defecto de fisiología.**
+intacto. **Ninguna de las 24 fallas de las cuatro rondas cerradas fue un defecto de fisiología.**
+
+**La cuarta ronda es la primera que cierra el manifiesto con una sola falla**, y esa falla dice algo que vale la
+pena: la sexta familia escribe la activación simpática de la fiebre **por la vía común del estrés**, que es
+exactamente lo que el apartado 4 del mandato pide; el censo de constructores se había escrito cuando los únicos
+eran el módulo del núcleo y su sonda. El patrón de las cuatro rondas es el mismo y ya no sorprende: **el candidato
+integrado mueve censos, no fisiología**.
+
+### 2o. El instrumento que faltaba: un nivel que corre los censos del árbol (`TD-461`)
+
+Cinco rondas de certificación integral encontraron **la misma clase de falla**, una por ronda: inventarios del árbol
+de módulos que cada capa de código nuevo mueve. `TD-456`, `TD-458`, `TD-459` y `TD-460` son la misma forma. El nivel
+3 los encuentra **tarde y caro** —hora y media de CI por ronda— y repararlos cuesta minutos.
+
+Se añadió un nivel `censos` al ejecutor escalonado. La lista **no se escribe a mano**: se deriva del texto de las
+propias pruebas, las que recorren el árbol con `rglob("*.py")`. Hoy son **36 archivos de 215**. El nivel elige
+**qué** correr, no cómo: por dentro es un nivel 1, con el mismo manifiesto y la misma huella del candidato.
+
+**Un defecto previo que esto destapó, y que importa más que el nivel nuevo.** Los tres avisos de argumentos del
+ejecutor estaban escritos como `int(bool(print(...)))`, que **vale 0 siempre**: un `nivel1` sin archivos, o un
+`--fragmento` fuera de rango, imprimía qué faltaba y **salía con éxito sin haber corrido nada**. En CI eso es un
+paso verde que no verificó nada. Reparado en los tres sitios, con la prueba que lo fija.
 
 ### 2a. Una corrida propia que tuve que **invalidar**
 
