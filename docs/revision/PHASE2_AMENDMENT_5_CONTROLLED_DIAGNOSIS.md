@@ -659,3 +659,53 @@ no escribe nada**.
 no cambia la certificación exacta y no sustituye la decisión docente de `T-1` en
 `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`. Es el instrumento con el que esa decisión podrá tomarse sobre datos
 medidos en vez de sobre una impresión.
+
+## §4l · El factor de amplificación de `atanh`, medido
+
+Faltaba el puente entre las dos cifras que §4h dejó: `atanh` difiere entre glibc 2.39 y 2.43 en **2 de 160**
+evaluaciones, 1 ULP cada una, y la magnitud `y` del registro del asma difería **hasta 32 ULP**. Decir «se amplifica»
+sin la cifra era precisamente lo que este repositorio no acepta de sí mismo.
+
+**Cómo se midió.** Perturbando `math.atanh` en **exactamente 1 ULP** (`nextafter`) y volviendo a derivar las filas
+reales con `rows_at`, sobre los 25 casos de la evidencia, en el entorno de referencia. No se tocó `clinical_core/`:
+la perturbación vive en el proceso de la medición y se deshace en un `finally`, y una prueba comprueba que no deja
+rastro.
+
+**El resultado, y no es uniforme:**
+
+| | casos | ULP de `y` por 1 ULP de `atanh` |
+|---|---:|---|
+| Amplificación ~1 | **23 de 25** | 0, 1 o 2 |
+| Amplificación alta | **1** (`acs_70f_left_main`) | **64** |
+| Sin nada que mover (`y` = 0) | 1 (`acs_54m_inferior`) | 0 |
+
+**El amplificador no es la multiplicación: es la resta.** `target_needed` devuelve
+`reserve / hr_gain * atanh(share)`, y multiplicar por una constante **conserva** el error relativo: de ahí el 1 ULP
+de los 23. Lo que amplifica es la línea de `rows_at`
+
+    ylo = max(0.0, target_needed(hr, min(I_HR[1], hr), c) - p)
+
+cuando los dos operandos casi coinciden. En `acs_70f_left_main`, con HR 112 y la banda intrínseca (60, 100):
+
+| | valor |
+|---|---|
+| `target_needed(112, 100)` | 0,48416008839457658 |
+| `existing_target` | 0,47592592592592603 |
+| `y_lo` | **0,0082341624686505521** |
+| el resultado es **58,8 veces menor** que el operando | |
+
+58,8 es el factor, y 58,8 × 1 ULP ≈ 64 ULP es exactamente lo que se mide. Es **cancelación catastrófica**, un
+mecanismo conocido y no una rareza del compilador: la diferencia de 1 ULP que `atanh` introduce sobrevive entera a
+la resta mientras el resultado encoge dos órdenes de magnitud, y el cociente entre operando y resultado es la
+amplificación.
+
+**Qué cierra y qué no.** Cierra la limitación «el factor de amplificación no está medido», que este diagnóstico
+arrastraba desde §4h, y da el mecanismo con su número. **No** afirma que explique las 24 pruebas rojas de los siete
+archivos: eso lo dice la corrida de esos archivos en el entorno de referencia, que es otra medición. Y **no** cambia
+ninguna tolerancia, ningún registro sellado ni ningún criterio: la cancelación es una propiedad de la aritmética de
+`rows_at`, no un defecto que esta sección repare.
+
+**Pruebas que la fijan.** `test_numeric_reference.py`, serie E: la amplificación medida y su falta de uniformidad
+(`test_e1`), que el amplificador es la resta y su razón es del mismo orden que los ULP (`test_e2`), el control de que
+donde el `existing_target` vale cero no hay amplificación —más de quince casos— (`test_e3`) y que la perturbación no
+deja rastro en `math.atanh` (`test_e4`).

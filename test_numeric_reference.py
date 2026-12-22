@@ -279,3 +279,89 @@ def test_d4_la_huella_se_calcula_igual_en_un_proceso_nuevo():
     # Contra el digesto de ESTE proceso, no contra el de la referencia: lo que se mide es el determinismo entre dos
     # procesos de la misma máquina, y eso vale en cualquiera. La identidad con la referencia la afirma `test_c1`.
     assert salida.stdout.strip() == N.huella()["digesto"]
+
+
+# -- E. la amplificación de `atanh`, medida en vez de supuesta ------------------------------------------------------
+#
+# El diagnóstico controlado medía dos cosas y dejaba una tercera sin medir: que `atanh` difiere entre glibc 2.39 y
+# 2.43 en 2 de 160 evaluaciones (1 ULP cada una), y que la magnitud `y` del registro del asma difería hasta 32 ULP.
+# Lo que faltaba era el puente: **por qué 1 ULP de entrada se convierte en decenas de ULP de salida**. Decir «se
+# amplifica» sin la cifra es exactamente el tipo de afirmación que este repositorio no acepta.
+#
+# Medido el 2026-12-22 perturbando `math.atanh` en **exactamente 1 ULP** y volviendo a derivar las filas reales:
+# en **23 de 25** casos `y` se mueve 0, 1 o 2 ULP —amplificación ~1, como corresponde a multiplicar por una
+# constante—, y en **uno**, `acs_70f_left_main`, se mueve **64 ULP**. El amplificador no es la multiplicación: es
+# la **resta** `target_needed(...) - existing_target` de `rows_at`, cuando los dos operandos casi coinciden. Ahí
+# `target(lo) = 0,484160…` y `p = 0,475926…` dan `y_lo = 0,008234…`: el resultado es **58,8 veces menor** que el
+# operando, y 58,8 es el factor que convierte 1 ULP en ~64.
+CASO_QUE_AMPLIFICA = "acs_70f_left_main"
+AMPLIFICACION_MEDIDA = 64
+
+
+def _ulps_entre(a: float, b: float) -> int:
+    import struct
+    bits = lambda x: struct.unpack("<q", struct.pack("<d", x))[0]          # noqa: E731
+    orden = lambda v: v if v >= 0 else -(v & 0x7FFFFFFFFFFFFFFF) - 1       # noqa: E731
+    return abs(orden(bits(a)) - orden(bits(b)))
+
+
+def _filas_con_y_sin_perturbar():
+    """Las filas reales derivadas dos veces: con `atanh` y con `atanh` movido 1 ULP. No toca `clinical_core/`."""
+    import math as _math
+    from clinical_core import asthma_distress_migration as am
+    c, ev, existing = am._constants(), am.evidence(), am.existing_targets()
+    k = am.K_POINTS[0]
+    real = _math.atanh
+    buenas = am.rows_at(k, ev, existing, c)
+    _math.atanh = lambda x: _math.nextafter(real(x), _math.inf)
+    try:
+        malas = am.rows_at(k, ev, existing, c)
+    finally:
+        _math.atanh = real
+    assert _math.atanh is real, "la perturbación tiene que deshacerse pase lo que pase"
+    return buenas, malas
+
+
+def test_e1_un_ulp_de_atanh_mueve_y_y_la_amplificacion_no_es_uniforme():
+    buenas, malas = _filas_con_y_sin_perturbar()
+    movidos = {caso: max(_ulps_entre(buenas[caso]["y"][i], malas[caso]["y"][i]) for i in (0, 1))
+               for caso in buenas}
+    assert max(movidos.values()) >= AMPLIFICACION_MEDIDA, movidos
+    assert movidos[CASO_QUE_AMPLIFICA] >= AMPLIFICACION_MEDIDA, movidos[CASO_QUE_AMPLIFICA]
+    pequenos = [caso for caso, n in movidos.items() if n <= 2]
+    assert len(pequenos) >= 20, f"la amplificación grande es la excepción, no la regla: {movidos}"
+
+
+def test_e2_el_amplificador_es_la_resta_y_no_la_multiplicacion():
+    """La cifra que explica el 64: el resultado es decenas de veces menor que el operando del que se resta."""
+    from clinical_core import asthma_distress_migration as am
+    c, ev, existing = am._constants(), am.evidence(), am.existing_targets()
+    filas = am.rows_at(am.K_POINTS[0], ev, existing, c)
+    caso = ev["cases"][CASO_QUE_AMPLIFICA]
+    operando = am.target_needed(caso["hr"], min(am.I_HR[1], caso["hr"]), c)
+    resultado = filas[CASO_QUE_AMPLIFICA]["y"][0]
+    assert resultado > 0.0, "sin resultado positivo no hay cancelación que medir"
+    razon = operando / resultado
+    assert 50.0 < razon < 70.0, razon
+    # y la amplificación medida tiene que ser del mismo orden que esa razón, no de otro
+    assert abs(razon - AMPLIFICACION_MEDIDA) < 20.0, (razon, AMPLIFICACION_MEDIDA)
+
+
+def test_e3_control_donde_no_hay_resta_no_hay_amplificacion():
+    """Control: en los casos cuyo `existing_target` es cero no hay nada que restar, y `y` se mueve 1 ULP o menos."""
+    from clinical_core import asthma_distress_migration as am
+    buenas, malas = _filas_con_y_sin_perturbar()
+    sin_resta = [caso for caso, r in buenas.items() if r["existing_target"] == 0.0]
+    assert len(sin_resta) >= 15, len(sin_resta)
+    for caso in sin_resta:
+        peor = max(_ulps_entre(buenas[caso]["y"][i], malas[caso]["y"][i]) for i in (0, 1))
+        assert peor <= 2, (caso, peor)
+
+
+def test_e4_la_perturbacion_no_deja_rastro():
+    """Lo que esta serie no puede permitirse: dejar `math.atanh` parcheado para el resto de la corrida."""
+    import math as _math
+    antes = _math.atanh
+    _filas_con_y_sin_perturbar()
+    assert _math.atanh is antes
+    assert _math.atanh(0.5) == antes(0.5)
