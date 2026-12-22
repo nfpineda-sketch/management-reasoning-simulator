@@ -2249,3 +2249,118 @@ Estas tres entradas se propusieron con `TD-225` a `TD-227`, por indicación del 
 `TD-210`–`TD-217` estaban ocupadas y otra línea toma desde `TD-220`. Si el merge encuentra una colisión, **se
 renumera ésta** y no la otra, según la regla que fijó `TD-199`. Las filas `FD-PACK-01` a `FD-PACK-10` quedan
 propuestas en el Decision File.
+
+---
+
+### TD-240 · Hay acciones definitivas **declaradas** que no se separan de esperar sin intervenir en sesenta minutos — **ABIERTA (2026-12-22)**
+
+`TD-226` midió esto a diez y a quince minutos en dos familias. Medido ahora cada 5 minutos **hasta el minuto 60**,
+jugando el mismo arribo dos veces —con la intervención y sólo esperando— sobre cuatro casos reales del banco:
+
+| Caso | Acción | ¿la familia la declara definitiva? | Primera diferencia con esperar sin intervenir |
+|---|---|---|---|
+| `pulmonary_edema_58m` | diurético intravenoso | **sí** | **ninguna**, en ninguna variable, hasta el minuto 60 |
+| `gi_bleed_57m` | interconsulta | **sí** | **ninguna**, en ninguna variable, hasta el minuto 60 |
+| `bradycardia_ccb_68m` | interconsulta | **sí** | **ninguna**, en ninguna variable, hasta el minuto 60 |
+| `bradycardia_ccb_68m` | atropina | no, y el motor la ejecuta igualmente | **ninguna**, en ninguna variable, hasta el minuto 60 |
+| `bradycardia_avb3_78f` | atropina | **sí** | **ninguna**, en ninguna variable, hasta el minuto 60 |
+| `bradycardia_avb3_78f` | marcapasos transcutáneo | **sí** | la orden vuelve como `RECORDED_NOT_MODELLED` |
+
+Las cinco primeras se **ejecutan** (`EXECUTED`): no es una orden que el lector no leyera, y una prueba lo comprueba.
+En `bradycardia_avb3_78f` eso deja **dos de las tres** acciones definitivas que esa variante declara sin efecto
+medible dentro del encuentro.
+
+**Qué NO es.** No es una afirmación clínica sobre ninguno de esos tratamientos, y no dice que no sirvan: es una
+propiedad de lo que este simulador modela a ese horizonte. La fisiología **no se tocó** para medirlo, y el encargo
+pide expresamente que no se toque.
+
+**Por qué importa, y a quién.** A `R1-04` —«anticipar y comprobar el efecto de una intervención»— y a `R3-01`. Un
+residente que enuncie una expectativa sobre el efecto de una de esas acciones no podrá compararla con nada, y
+comparar es lo que esas competencias piden observar. Y a la lectura del propio horizonte: cuando una acción no
+muestra nada, el encuentro **no permite distinguir** si la ausencia es del horizonte o del mecanismo. La única
+excepción medida es `bradycardia_ccb_68m`, donde un fármaco dirigido a otro mecanismo no muestra nada **y** el
+dirigido al mecanismo muestra mucho en el mismo caso y en los mismos minutos: ahí, y sólo ahí, la ausencia se puede
+atribuir al mecanismo.
+
+**Qué haría falta.** La misma decisión docente que `TD-226` ya pedía y que sigue sin tomarse, ahora con el alcance
+medido a sesenta minutos y sobre cuatro casos: acotar la oportunidad declarada a las intervenciones cuyo efecto el
+simulador muestra, ampliar el horizonte, o declarar que la comparación con un efecto que no llega también es
+observable. Esta línea no toma ninguna.
+
+---
+
+### TD-241 · La fundamentación de `CC-R3-01-BRADYCARDIA` describe una respuesta que su variante no produce — **ABIERTA (2026-12-22)**
+
+El candidato registrado `CC-R3-01-BRADYCARDIA` lleva escrito que «la respuesta a la atropina se produce dentro del
+encuentro y después se desvanece», y su decisión declarada habla del bloqueo auriculoventricular de alto grado.
+Medido sobre el encuentro real de `bradycardia_avb3_78f`, la atropina se ejecuta y **no se separa de esperar sin
+intervenir en ninguna variable** hasta el minuto 60, y el marcapasos transcutáneo —que esa variante también declara
+definitivo— vuelve como `RECORDED_NOT_MODELLED` (`TD-240`).
+
+La variante de la **misma familia** que sí produce ese patrón es `bradycardia_ccb_68m`: el calcio lleva la
+frecuencia de 38 a 76 /min y la sistólica de 74 a 142 mmHg al minuto 5, el ritmo vuelve a sinusal, y a los veinte
+minutos el efecto se ha ido y el ritmo vuelve a bradicardia sinusal.
+
+**Qué NO es.** No dice nada de la medicina ni de quien escribió la fundamentación: es una medición de lo que el
+simulador modela en cada variante. El candidato nunca se jugó sobre un encuentro real —sus turnos son fixtures
+autorados, y el propio módulo lo declara—, así que la diferencia no se podía ver antes.
+
+**Qué haría falta.** Una decisión docente sobre la fundamentación: dejarla como está y nombrar la variante que la
+cumple, reescribirla, o decidir que la oportunidad de `R3-01` se declara sobre la otra variante. Esta línea no toma
+ninguna y no tocó el candidato.
+
+---
+
+### TD-242 · La frontera de los dos proveedores es más ancha que una orden — **ABIERTA (2026-12-22)**
+
+`TD-227` describe que una misma orden de vasopresor tiene hoy dos proveedores y que sólo uno está certificado. Lo
+que esta línea deja **declarado y visible** es la procedencia de cada lectura donde se muestra la trayectoria: 185
+lecturas, 0 declaradas certificadas, y una prueba con su control. Pero al medirlo aparecen dos cosas que `TD-227` no
+nombraba:
+
+- las concesiones publicadas (`runtime_pressure_grant`, `runtime_ne_grant`) declaran su dominio por **canal**
+  (`sbp`, `dbp`, `map`) y no por orden, así que en los dos casos de hemorragia digestiva **toda** lectura de presión
+  —venga del vasopresor, del volumen, de la transfusión o del propio curso del encuentro— cae en un canal que, bajo
+  la configuración de desarrollo publicada, gobernaría una autoridad certificada. Medido en este conjunto: 40 de 185;
+- el motor heredado ejecuta órdenes que la familia **no** declara entre sus acciones definitivas en las **tres**
+  familias medidas, no sólo en la hemorragia digestiva: cristaloide en el edema pulmonar hipertensivo —que ahí mueve
+  la saturación de 81 a 76 % y la consciencia de alerta a obnubilado en diez minutos, peor que no hacer nada— y
+  atropina en la bradicardia.
+
+**Qué NO es.** Nada de esto lo habilitó esta línea: es la conducta del motor heredado, que es y ha sido la única
+autoridad en tiempo de ejecución. `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`, la compuerta de la autoridad
+viva de desarrollo de presión de GI sigue cerrada (9 de 10, falla el linaje: `TD-206`), y medirla no la abre ni pone
+ninguna bandera en el proceso.
+
+**Qué haría falta.** La decisión docente que `TD-227` ya pedía, con el alcance que ahora se ve: si el motor heredado
+debe seguir ejecutando órdenes que una familia no declara, y si la frontera entre el camino certificado y el que
+corre debe declararse por **canal** y no sólo por orden. Esta línea no toma ninguna, no toca el motor y no amplía
+nada.
+
+---
+
+### TD-243 · La expectativa comprobable de un curso la declara el curso, y nada la lee de un residente real — **ABIERTA (2026-12-22)**
+
+Para poder comparar lo anticipado con lo ocurrido, cada trayectoria de desarrollo declara su expectativa en forma
+estructurada —variable, dirección, minuto— **junto** al texto que el residente escribió, y una comprobación de
+cobertura exige que la estructura no nombre una variable que las palabras no nombran. Esa estructura es **autoría
+del curso**, no una lectura del registro: nada en el repositorio extrae una expectativa comprobable de lo que un
+residente escribe, y el registro determinista guarda la expectativa sólo como texto.
+
+**Por qué es deuda.** Mientras esto sea un documento de desarrollo, basta. Si algún día la comparación entre lo
+anticipado y lo observado se mostrara a alguien dentro de la aplicación, harían falta dos decisiones que nadie ha
+tomado: de dónde sale la expectativa comprobable de un residente real —de un campo que se le pida, de una lectura
+del texto, o de ninguna parte— y qué se hace cuando el residente enuncia una expectativa que no es comprobable.
+Leerla con IA no es una opción abierta: la IA no hace de estándar de referencia.
+
+**Lo que esta línea sí distingue.** Una expectativa enunciada **antes** de conocer el resultado nunca se usa como
+evidencia de que después hubo una comparación. La comparación posterior sólo aparece donde un turno posterior la
+dice, en la casilla que la lleva; hay una trayectoria de control (`TRAJ-R1-04-F`) que enuncia la expectativa y no
+compara nada, y una prueba comprueba que su registro no lleva ahí ninguna comparación.
+
+### Numeración de este ciclo
+
+Estas cuatro entradas se propusieron con `TD-240` a `TD-243`, por indicación del encargo (`TD-201`–`TD-207`,
+`TD-210`–`TD-212`, `TD-215`–`TD-217`, `TD-220`–`TD-222` y `TD-225`–`TD-227` estaban ocupadas). Si el merge encuentra
+otro uso de esos números, se renumeran **éstas**, según la regla que fijó `TD-199`. Las filas `FD-TRAJ-01` a
+`FD-TRAJ-10` quedan propuestas en el Decision File.
