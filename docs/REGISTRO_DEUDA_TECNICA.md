@@ -3648,6 +3648,12 @@ desde otro lado («el canal neurológico compartido vale cero en las veinte»), 
 **Qué se hizo aquí.** Declararlo donde se usa y probarlo (`test_e2`), y **no** elegir la regla de composición por una
 comparación que el material no sostiene.
 
+*[2026-12-22, ciclo `phase-5-mech`: **la pregunta queda contestada y esta entrada reemplazada por `TD-383`.** La mudez
+es de la **regla de reserva vasodilatadora**, no del material: sobre 2700 puntos de sonda declarados la extremidad
+convectiva es positiva en **29**, todos bajo `EXHAUSTED_BELOW_LIMIT` —la única de las tres que el núcleo declara
+monótona en shock— y todos en `gi_bleed_57m`. Lo que se midió aquí sigue siendo cierto tal como está escrito: con la
+regla de reserva por omisión la convectiva vale 0,000000 en las 610.]*
+
 ### TD-341 · La rampa difusiva satura con el uso completo de la reserva, y ese tramo no tiene ancla clínica — **ABIERTA (2026-12-22)**
 
 **Qué se midió.** Con la lectura elegida de `MECH-D1`, un tejido que extrae al límite de su reserva (2,5 veces lo
@@ -3664,6 +3670,13 @@ corridas llegan con un déficit declarado, así que el techo viene de su arribo.
 **Qué se hizo aquí.** Medirlo, declararlo (`THE_DIRECTION_IS_DECIDABLE_BY_PHYSIOLOGY_AND_THE_RAMP_MAGNITUDE_IS_NOT`),
 probarlo (`test_e3`) y **no** mover ningún corte ni recalibrar la rampa. Las dos trayectorias van en el paquete de
 revisión para que la pregunta se conteste sobre pacientes.
+
+*[2026-12-22, ciclo `phase-5-mech`: **sigue abierta y queda estrechada.** Con el enrutado elegido allí —la extremidad
+difusiva **agrava y nunca inicia**— el tramo saturado ya no alcanza a ningún paciente que compense con margen: la
+lectura candidata vale 1,000000 **sólo** donde el déficit funcional efectivo es positivo, que son el ACS de tronco y
+la embolia de 61 años. Lo que sigue sin ancla es exactamente lo mismo que decía esta entrada —contra qué PO2 de
+extremo capilar se mide la gravedad de una extracción máxima—, pero ya no sobre 120 minutos de compensación sino sólo
+sobre los 122 de esas dos corridas.]*
 
 ### TD-342 · Cinco de las seis señales agudas del núcleo no se pueden mapear hoy — **ABIERTA (2026-12-22)**
 
@@ -4084,3 +4097,124 @@ de nombres prohibidos: una lista de palabras sueltas no distingue el código de 
 Estas cuatro entradas tomaron `TD-320` a `TD-323`, dentro del rango `TD-320` a `TD-329` que el encargo reservó. Si
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el Decision File.
+
+## Ciclo `phase-5-mech` · los siete mecanismos comunes, `F-1` y `F-2` (2026-12-22)
+
+Las seis entradas de abajo salen de `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` (`FD-MECH3-01` a `FD-MECH3-14`).
+Este ciclo además deja **nota fechada** en `TD-340` —cuya pregunta queda contestada y reemplazada— y estrecha
+`TD-341`, que sigue abierta pero ya sólo sobre los minutos con déficit positivo. Ninguna de las seis se puede cerrar
+sin una decisión docente o sin material que hoy no existe.
+
+### TD-380 · «Extracción requerida» nombra dos cantidades distintas, con dos números — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_required_extraction_has_two_readers`). El balance de oxígeno del núcleo
+(`derived.oxygen_balance`) calcula la extracción requerida como `demanda / entrega efectiva`, y la rampa difusiva
+(`test_core_cerebral_oxygen.end_capillary_saturation`) como `demanda / capacidad convectiva`, donde la capacidad tiene
+la saturación **dividida fuera** para volver a ponerla en el eje arterial. Sobre las 610 filas: **difieren en 360
+minutos**, la de la rampa es mayor en 87 y la del balance en 273, con una brecha máxima de **0,148062**
+(`pulmonary_embolism_61m`). **Desacuerdos al cruzar la reserva: 0.**
+
+**Qué significa.** Las dos lecturas son defendibles y la diferencia es **deliberada**; lo que no es defendible es que
+se llamen igual. Que los 0 desacuerdos en el umbral sostengan el veredicto de la partición del ciclo anterior es
+suerte del material, no una identidad: en cuanto una familia migrada tenga una saturación de arribo distinta o un
+régimen de flujo distinto, las dos pueden cruzar la reserva en minutos distintos y la partición dejaría de ser exacta
+sin que nada lo avise. Cualquier lectura futura que cruce las dos estaría comparando dos cantidades bajo una etiqueta.
+
+**Qué se hizo aquí.** Medirlo, declararlo en el documento y en la cabecera del arnés, nombrar las dos por separado en
+el código del ciclo (`required_extraction` del canal contra `ramp_required_extraction`) y **no** unificarlas:
+unificarlas exige decidir si la saturación entra en la capacidad o en la entrega, que es fisiología del núcleo.
+
+### TD-381 · La demanda metabólica no se mueve en ningún minuto de ninguna corrida — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_seven_are_seven`). La primera de las siete cantidades del encargo difiere de la basal de su
+caso en **0 de los 610 minutos**: ninguna de las diez corridas declara un factor de demanda.
+
+**Qué significa.** El numerador de todas las demás es constante, así que **toda** la variación de las otras seis viene
+del denominador. Tres consecuencias: la fiebre, el trabajo respiratorio y la agitación —que son demanda y no
+entrega— son fisiología que ninguna familia migrada ejercita; cualquier mecanismo que se valide sobre este material no
+queda validado para una demanda que sube; y tres parejas de la matriz de sucesos coinciden **por vacío**
+(`demanda · entrega`, `demanda · reserva disponible`, `entrega · reserva disponible`), porque ninguna de las dos es
+nunca positiva.
+
+**Qué se hizo aquí.** Contar las coincidencias por vacío **aparte** y no como hallazgo —que es el defecto que un ciclo
+anterior encontró en los once invariantes de la etapa 3B—, y declarar la demanda como una cantidad **sin nada que
+leer** en vez de como una cantidad estable.
+
+### TD-382 · El agotamiento de la compensación no tiene dueño en el núcleo, y no se le puede dar uno desde fuera — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** De las siete cantidades del encargo, **seis** tienen dueño en `clinical_core/` y **una** no lo tiene
+en ninguna parte: el agotamiento de la compensación. Este ciclo la construye fuera, como
+`(utilizada − 1) / (reserva − 1)`, y mide que **no es una coordenada nueva**: comparte suceso con la extracción
+utilizada en los **488** minutos en que está definida, con **0** desacuerdos.
+
+**Qué significa.** Lo que aporta sobre la extracción utilizada es la **normalización** —1,1594 de extracción es el
+10,6 % de una reserva de 2,5 y el 64 % de una de 1,25—, y eso es exactamente lo que hace falta para distinguir «está
+compensando» de «está al límite». Pero mientras viva fuera del núcleo, ninguna capa puede leerla: ni la señal aguda,
+ni el tono, ni la consciencia. Darle dueño es **editar `clinical_core/`**, con su enmienda, su digesto, su reversión y
+su certificación, y por eso no cabe en el carril de «candidato fuera del núcleo».
+
+**Qué se hizo aquí.** Construirla fuera, declararla **escala y no coordenada**, probar que no se le suma nada y dejar
+los **122** minutos en que no está definida como `None` y no como 0 —porque un paciente sin margen no ha gastado el
+0 % de su margen—.
+
+### TD-383 · La regla de composición no se puede elegir antes que la regla de reserva vasodilatadora — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`when_the_convective_limb_speaks`). Recorriendo las **tres** reglas de reserva vasodilatadora × los
+**tres** testigos de la Enmienda 2 × las **diez** corridas × **tres** estados declarados × los **diez** puntos de la
+sonda de desaturación publicada —**2700** puntos—, la extremidad convectiva es positiva en **29**, **todos** en
+`gi_bleed_57m` y **sólo** bajo `EXHAUSTED_BELOW_LIMIT`, con la disponibilidad cerebral bajando hasta **0,545937**. En
+**28** de esos 29 la que manda en `WORST_OF_BOTH` sigue siendo la difusiva; en 1 empatan; `BOTH_REQUIRED` es positiva
+en los 29.
+
+**Qué significa.** La mudez que `TD-340` registró es de la **regla**, no del material: `EXHAUSTED_BELOW_LIMIT` es la
+única de las tres que el propio núcleo declara monótona en el paciente en shock, y bajo las otras dos desaturar
+**sube** la disponibilidad cerebral. Por tanto la regla de composición tiene una **dependencia** aguas arriba, y
+elegirla antes sería elegirla sobre una extremidad que la regla de reserva apaga.
+
+**Qué se hizo aquí.** Contestar la pregunta de `TD-340` —que queda **reemplazada** por ésta—, dejar
+`CHOSEN_COMPOSITION_RULE` y `CHOSEN_RESERVE_RULE` en `None`, y escribir el orden de la decisión docente: primero la
+reserva vasodilatadora, después la composición.
+
+### TD-384 · Las dos salidas de la reserva de extracción de GI son excluyentes, y la palanca está en otro sitio — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_gi_reserve_and_the_tone_gain`, `what_the_arrival_delivery_would_have_to_be`). Cuatro reservas ×
+dos ganancias de tono, sobre copias locales de prueba de las dos corridas: **ninguna celda deja vivos los dos canales**
+de compensación. Con la reserva neutra de 1,0 y la ganancia de las otras cinco familias, el tono sube la PAM al minuto
+60 de **53,91** a **57,55** y empeora el déficit de **0,178141** a **0,201929** y la deuda de **5,2787** a **6,0353**.
+Con cualquier reserva por encima de **1,216754** el déficit, la deuda y la señal aguda valen **0 en los 61 minutos** y
+el canal del tono queda muerto. Un déficit residual con reserva 2,5 exigiría una entrega por debajo de **0,40** y el
+curso no baja de **0,821859**.
+
+**Qué significa.** `F-2` no es «declarar la reserva o dejarla neutra»: es elegir **cuál de los dos canales** queda
+vivo, y ninguna de las dos opciones da el cuadro que las otras cinco familias sí tienen. La palanca que lo daría es la
+**entrega de llegada** —la severidad de llegada, `D0`—, no la reserva. Con el perfil publicado, dar a esta familia la
+reserva de las otras cinco dejaría a una persona con PAM 54, lactato 4,4 y relleno 5,7 s **sin un solo déficit de
+oxígeno** para el núcleo común.
+
+**Qué se hizo aquí.** Medir el par completo en vez de la reserva sola, dejar `CHOSEN_GI_RESERVE` y
+`CHOSEN_GI_TONE_GAIN` en `None`, y someter a decisión docente el **orden** (`D0` antes que la reserva) en vez de un
+valor. El intercambio presión-contra-déficit del canal del tono queda medido por primera vez en esta familia.
+
+### TD-385 · En la familia con autoridad viva el tono sólo sube porque un fármaco lo escribe — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_four_on_the_published_courses`, `the_four_stay_four`). El perfil con el que se corren los cursos
+publicados de `W4` lleva `deficit_to_tone_gain = 0.0`: sin tratar, el tono se queda en **1,000** durante los 120
+minutos de los tres llenados; con norepinefrina llega a **1,200**. En el material certificado el tono sólo pasa del de
+llegada en **2 de las 10 corridas** (118 minutos), la fracción nutritiva no baja de **0,979523** y el término regional
+**no añade un solo minuto de déficit** que la lectura global no tenga ya.
+
+**Qué significa.** Todo el costo de distribución que `W4` mide en esta familia es **costo de una intervención**, nunca
+de una compensación espontánea: un paciente con el mismo shock y sin vasopresor no paga ninguno. Y en las ocho
+corridas en que el tono no se mueve, la comprobación de que las cuatro cantidades siguen separadas **no tiene nada que
+leer**: se sostiene trivialmente porque la fracción vale 1.
+
+**Qué se hizo aquí.** Declararlo junto a los números de `W4` para que no se lea como más de lo que es, medir la
+separación sobre los cursos publicados —donde sí hay vasopresor y sí se ve— y comprobar que los cursos **sólo** se
+recalculan con la vista previa de certificación puesta, porque el soporte de tono exige un núcleo activo certificado y
+el activo de este árbol sigue `CANDIDATE`.
+
+### Numeración de este ciclo
+
+Estas seis entradas tomaron `TD-380` a `TD-385`, dentro del rango `TD-380` a `TD-389` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
+`TD-199`. Las filas `FD-MECH3-01` a `FD-MECH3-14` quedan propuestas en el Decision File.
