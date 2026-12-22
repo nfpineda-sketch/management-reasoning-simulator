@@ -3491,3 +3491,109 @@ añadir un nombre que es palabra castellana, hay que anclarlo con su prefijo de 
 Estas cuatro entradas tomaron `TD-310` a `TD-313`, dentro del rango `TD-310` a `TD-319` que el encargo reservó. Si
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-INTEG-01` a `FD-INTEG-09` quedan propuestas en el Decision File.
+
+## Ciclo `phase-4-physiology` · `MECH-D1` elegida y el costo de distribución con su referencia (2026-12-22)
+
+Expediente: `docs/PHASE4_PHYSIOLOGY_MECHANISM_CHOICES.md`. Trayectorias para revisión:
+`docs/PHASE4_PHYSIOLOGY_CANDIDATE_TRAJECTORIES.md`. Arneses: `test_physiology_mechanism_choices_analysis.py` y
+`test_physiology_candidate_trajectories_analysis.py`; pruebas, `test_physiology_mechanism_choices.py` (**50**, verdes
+con la vista previa de certificación). Las seis entradas de abajo son lo que esas mediciones dejaron **abierto**;
+ninguna es un defecto introducido por este ciclo.
+
+### TD-340 · La extremidad convectiva de la lectura cerebral está muda en las diez corridas — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`why_the_composition_rule_stays_open`). La disponibilidad cerebral candidata nunca baja del límite
+normal de la Enmienda 2 en **ningún** minuto de **ninguna** de las diez corridas certificadas: la carga convectiva vale
+**0,000000** en las 610. Toda la lectura cerebral candidata descansa, hoy, en la extremidad **difusiva**.
+
+**Qué significa.** Las tres reglas de composición publicadas —`WORST_OF_BOTH`, `BOTH_REQUIRED` y `CONVECTIVE_ONLY`— no
+se pueden comparar sobre material donde una de las dos extremidades es constante: `CONVECTIVE_ONLY` devuelve 0 en todas
+las corridas por construcción y `BOTH_REQUIRED` también. Es la misma observación que la revisión preliminar de E4 hizo
+desde otro lado («el canal neurológico compartido vale cero en las veinte»), medida aquí sobre la lectura candidata.
+
+**Qué se hizo aquí.** Declararlo donde se usa y probarlo (`test_e2`), y **no** elegir la regla de composición por una
+comparación que el material no sostiene.
+
+### TD-341 · La rampa difusiva satura con el uso completo de la reserva, y ese tramo no tiene ancla clínica — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Con la lectura elegida de `MECH-D1`, un tejido que extrae al límite de su reserva (2,5 veces lo
+normal) tiene una PO2 de extremo capilar en el límite crítico y la rampa la lee como fallo difusivo **total** (1,0).
+Compuesta por `WORST_OF_BOTH`, `acs_70f_left_main` y `pulmonary_embolism_61m` saldrían en la categoría **más profunda**
+desde el minuto 1, mientras el propio núcleo los lee en **0** y en **1**. La saturación arterial sola, en el segundo,
+sólo da 0,1442.
+
+**Qué significa.** Extraer al límite de la reserva es **compensación**, no fallo, y la rampa no distingue las dos
+cosas. La **dirección** de `MECH-D1` —que la extracción realizada cuenta— queda decidida por fisiología; la **magnitud**
+de este tramo necesita un ancla clínica que ninguna trayectoria da. Parte de la explicación es `TD-343`: las dos
+corridas llegan con un déficit declarado, así que el techo viene de su arribo.
+
+**Qué se hizo aquí.** Medirlo, declararlo (`THE_DIRECTION_IS_DECIDABLE_BY_PHYSIOLOGY_AND_THE_RAMP_MAGNITUDE_IS_NOT`),
+probarlo (`test_e3`) y **no** mover ningún corte ni recalibrar la rampa. Las dos trayectorias van en el paquete de
+revisión para que la pregunta se conteste sobre pacientes.
+
+### TD-342 · Cinco de las seis señales agudas del núcleo no se pueden mapear hoy — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`multifactor_consciousness`). El núcleo declara **seis** señales agudas de estrés cerebral y el
+perfil comprometido no mapea **ninguna**: el estrés agudo vale 0 en los 610 minutos. De las seis, **dos** (`acidemia`
+e `hypercapnia`) son `UNAVAILABLE` en los 610 minutos porque el pH y la PaCO2 vienen del cierre respiratorio, que estas
+trayectorias no pasan; **tres** (`cerebral_hypoperfusion`, `hypoxaemia`, `hypoglycaemia`) quedan `UNMAPPED` porque su
+mapeo exige una magnitud clínica que no se deriva de nada que el núcleo ya calcule.
+
+**Qué significa.** La vía multifactorial **existe y no está parametrizada**, y sólo **una** de las seis se puede mapear
+sin elegir nada (el déficit de oxígeno, que ya viene en la escala de deterioro). Mapear las otras tres es calibración
+clínica: la de la hipoperfusión tocaría de lado la región de testigos del límite inferior de autorregulación, que no
+tiene ninguno elegido, y la de la hipoglucemia es una decisión ya abierta en otro ciclo.
+
+**Qué se hizo aquí.** Mapear **una** y declarar las cinco restantes señal a señal, con la razón de cada una
+(`WHY_THE_OTHERS_ARE_NOT_MAPPED`) y probado (`test_d4`).
+
+### TD-343 · Dos de las diez corridas llegan ya por debajo de su propio basal y ningún caso lo declara — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_arrival_is_not_always_the_baseline`). Devolviéndole al estado de arribo la saturación de su
+propia ancla —de modo que lo único que puede quedar positivo es la capacidad convectiva—, `acs_70f_left_main` y
+`pulmonary_embolism_61m` leen **1,000000** en el arribo, con `arrival_delivery_ratio` **0,34** y `arrival_oxygen_debt`
+**20,0**. Las otras ocho leen **0,000000**, con la entrega en 1,00 y sin deuda.
+
+**Qué significa.** La rampa lee 0 en el basal **fisiológico** del paciente por construcción, pero el **arribo** de un
+caso no es necesariamente su basal, y eso no está dicho en ninguna parte del núcleo. Un caso que llega con la capacidad
+convectiva por debajo de su basal llega **ya** con lectura difusiva, y eso es estado previo al encuentro, no algo que
+el encuentro produjo. Es la propiedad que `D0` nombró desde el otro lado.
+
+**Qué se hizo aquí.** Medirlo sobre las diez corridas, separarlo de las invariantes —no es una violación de ninguna— y
+probarlo (`test_c3`, `test_g4`). No se declaró ninguna severidad de llegada: eso es una propiedad del caso.
+
+### TD-344 · La segunda entrada del cortocircuito existe y ninguna familia migrada la ejercita — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_vasodilatory_slot`). `AuxiliaryState.vasodilatory_burden` —la única coordenada distributiva que
+el núcleo declara, con su propia ancla de arribo— vale **0,0 en las diez corridas**, y su lector
+(`vasodilatory_burden_to_tone_gain`) está **UNSET en los seis** perfiles.
+
+**Qué significa.** La función publicada de `W4` dice que la vasodilatación empeora la distribución «por la otra
+entrada», y esa entrada no tiene dónde ejercitarse: elegirle una magnitud sería fisiología que ninguna familia migrada
+ejercita. La recomendación de la encuesta de alcance se sostiene desde este lado: **la familia distributiva (anafilaxia,
+sepsis) viene antes que su magnitud.**
+
+**Qué se hizo aquí.** Declararla como hueco con `chosen_value = None`, medir por qué no se llena y probarlo
+(`test_f6`). Y dejar dicho que no duplica la vía del tono: es **una** coordenada con **dos** consecuencias en unidades
+distintas, que nunca se suman.
+
+### TD-345 · La comprobación de «no impone una presentación» se apoya en una sola ancla en ocho de las diez corridas — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`no_invariant_fixes_a_field_value`). De los veinte arribos perturbados —dos anclas observables por
+corrida—, **12 se midieron** y **8 fueron rechazados** por el propio núcleo, los ocho con el mismo motivo: «an intrinsic
+sinus rate needs a sinus arrival at the observed HR». Sólo las dos corridas de la hemorragia digestiva aceptan la
+perturbación de la frecuencia cardíaca de arribo.
+
+**Qué significa.** El criterio operativo —una invariante que exigiera cierto valor fallaría al mover el arribo— queda
+probado con **dos** anclas en dos corridas y con **una** en las otras ocho. Es una cota: en esas ocho, lo que se
+comprueba es que las invariantes no dependen de la **saturación** de arribo, no que no dependan de ningún valor.
+Ampliarlo exige construir arribos sintéticos admisibles, que es otro arnés.
+
+**Qué se hizo aquí.** Registrar los rechazos **como rechazos**, con su motivo, en vez de contarlos como «sin efecto», y
+probarlo (`test_g3`).
+
+### Numeración de este ciclo
+
+Estas seis entradas tomaron `TD-340` a `TD-345`, dentro del rango `TD-340` a `TD-349` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
+`TD-199`. Las filas `FD-MECH2-01` a `FD-MECH2-10` quedan propuestas en el Decision File.
