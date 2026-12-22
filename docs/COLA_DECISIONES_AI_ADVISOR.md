@@ -4588,7 +4588,7 @@ calibrado, cambio de lo que ve el residente, persistencia tocada; sin tocar `cli
 
 Fuentes: `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` y `docs/PHASE4_PHYSIOLOGY_COMMON_TRAJECTORIES.md`. Arneses
 `test_physiology_common_mechanisms_analysis.py`, `test_physiology_common_mechanisms_trajectories.py` y
-`test_physiology_common_mechanisms.py` (59 pruebas). Deuda `TD-380` a `TD-386`.
+`test_physiology_common_mechanisms.py` (66 pruebas). Deuda `TD-380` a `TD-387`.
 
 | fila | qué se decidió o se midió | estado |
 |---|---|---|
@@ -4608,6 +4608,9 @@ Fuentes: `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` y `docs/PHASE4_PHYSIOLOGY
 | **FD-MECH3-14** | **Las cinco familias del encargo se comparan, y dos de ellas no tienen nada que leer.** Hemorragia digestiva ejercita **3** de las siete cantidades, el ACS **6**, la embolia **6** y la intoxicación por opioides **0**. La hipoglucemia **no tiene corrida certificada** —familia de desarrollo sin adaptador registrado— y va en el paquete **sin tabla**, como control: con la glucemia en 26 mg/dL y el paciente arreactivo la entrega de oxígeno vale **1,0** y el lactato del déficit **0,0**. Seis de las siete no tienen nada que leer allí, y ése es su aporte: **la consciencia no puede colgar sólo de las siete cantidades del oxígeno**. | medido |
 
 | **FD-MECH3-15** | **La separación de las cuatro cantidades de la distribución es CONDICIONAL al movimiento del tono, y se declara.** Aplicando al propio `W4` la prohibición del encargo: en los tres cursos **sin tratar**, donde el tono no se mueve, **3** de las 6 parejas tienen cociente fijo durante todo el curso; en los tres con vasopresor, **0** en el curso entero y **3** en los **90** minutos en que el tono ya está asentado. `presión = flujo × tono` y `perfusión regional = flujo × f(tono)`: con el tono quieto tres de las cuatro son el mismo número escalado, y la única que se mantiene independiente es la **entrega de oxígeno**. No invalida `W4` —el costo se paga **mientras** el tono cambia—, pero `J7` queda reescrita («mientras el tono se mueva») y `J9` recoge la condicionalidad. `TD-386`. | medido |
+
+| **FD-MECH3-16** | **La única selección provisional que este ciclo sí hace: encender el canal del tono de GI sin tocar la reserva y sin inventar un número.** `GI_TONE_CHANNEL_DEVELOPMENT_PAIRING_V1_CANDIDATE`: reserva de extracción **1,0** (donde está) + ganancia de déficit a tono **0,5**, que es el valor que los otros **cinco** perfiles publicados ya llevan —no se elige una magnitud, esta familia deja de ser la excepción en **uno** de sus dos campos neutros—. **No es un cambio de perfil**, vive en copias locales de prueba y **nada lo lee**. **No resuelve `F-2`**: el canal de extracción sigue sin capacidad y el agotamiento sigue indefinido en los 61 minutos. | candidato experimental declarado |
+| **FD-MECH3-17** | **Y su costo entero, medido, porque informar sólo la presión sería pedir la magnitud aislada que el encargo prohíbe.** Al minuto 60: PAM **+3,64** mmHg (57m) y **+4,12** (72f); relleno capilar **+0,10 s**; lactato **+0,007**; déficit funcional efectivo **+0,023788**; carga reversible **+0,756659** —un 14 % más de deuda—; nivel de consciencia **sin cambio**. Y la **frecuencia cardíaca BAJA 1,22 lpm** en los dos casos: mejor presión es menos empuje barorreflejo, así que el par mueve la FC en la dirección **contraria** a la que `C-D1` pide. La decisión de la FC de GI y la de encender el tono **no son independientes**. `TD-387`. | `OPEN_FOR_FACULTY_DECISION` |
 
 **Sin:** autoridad ampliada, Enmienda 6 abierta, Enmienda 5 modificada, concesión o instantánea tocada, fisiología
 nueva dentro del núcleo, regla de composición, regla de reserva, testigo, reserva de GI o ganancia de tono elegidos,

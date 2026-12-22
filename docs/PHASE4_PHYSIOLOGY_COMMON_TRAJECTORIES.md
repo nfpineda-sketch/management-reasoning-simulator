@@ -128,6 +128,26 @@ apagados en su perfil. Su frecuencia cardíaca sube de 124 a 129 —5 latidos en
 debajo de **0,40**, y este curso no baja de **0,8219**. Lo que hace falta es que el caso **declare su severidad de
 llegada** (`D0`), no que se le cambie la reserva. Esto es lo que este ciclo somete: **el orden**, no el valor.
 
+**Mientras tanto, lo único que sí se puede encender sin apagar nada.** Dejar la reserva donde está y darle a esta
+familia la ganancia de déficit a tono que **las otras cinco ya llevan** (0,5) — un valor que ya existe en el
+repositorio, no uno nuevo. Al minuto 60, en los dos casos y **entero**:
+
+| | `gi_bleed_57m` | `gi_bleed_72f` |
+|---|---|---|
+| **PAM** | 53,91 → **57,55** (**+3,64**) | 61,06 → **65,19** (**+4,12**) |
+| **frecuencia cardíaca** | 129,4 → **128,2** (**−1,22**) | 117,5 → **116,2** (**−1,23**) |
+| **relleno capilar** | 5,70 → 5,79 s | 4,70 → 4,79 s |
+| **lactato** | 4,452 → 4,458 | 3,452 → 3,458 |
+| **déficit funcional efectivo** | 0,1781 → **0,2019** | igual |
+| **carga reversible acumulada** | 5,279 → **6,035** | igual |
+| nivel de consciencia | sin cambio | sin cambio |
+| agotamiento de la compensación | **sigue indefinido** | **sigue indefinido** |
+
+**Mejor presión, peor déficit, y la frecuencia cardíaca BAJA.** Lo primero y lo segundo son la poscarga llevándose
+salida, que es el costo que el núcleo ya declara para el tono. Lo tercero es que mejor presión es menos empuje
+barorreflejo: si lo que se busca es un cuadro más taquicárdico (`C-D1`), **este par va en la dirección contraria**. Y
+no resuelve `F-2`: el canal de extracción sigue sin capacidad.
+
 ---
 
 ## 4 · La intoxicación por opioides: **cero** de las siete, y aun así Obnubilado

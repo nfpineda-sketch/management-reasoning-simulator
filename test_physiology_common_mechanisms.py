@@ -591,3 +591,69 @@ def test_j9_las_vitales_no_dependen_de_la_lectura_candidata():
         text = path.read_text(encoding="utf-8")
         hits += [(path.name, name) for name in names if name in text]
     assert hits == []
+
+
+# -- K · LA SELECCIÓN PROVISIONAL DE DESARROLLO QUE EL ENCARGO AUTORIZA ----------------------------------------------
+
+def test_k1_el_par_provisional_no_inventa_ningun_numero():
+    data = cm.the_tone_pairing_consequence()
+    assert cm.GI_TONE_PAIRING_GAIN == 0.5
+    assert data["no_new_number"] is True
+    # 0,5 es el valor que los otros cinco perfiles publicados ya llevan.
+    import test_mechanism_matrix_analysis as mm
+    others = {float(mm._open(family, case_id).profile.deficit_to_tone_gain)
+              for family, case_id in pd._runs() if family != cm.GI_FAMILY}
+    assert others == {cm.GI_TONE_PAIRING_GAIN}
+
+
+def test_k2_el_par_va_marcado_provisional_y_con_su_fundamento_y_su_costo():
+    data = cm.the_tone_pairing_consequence()
+    assert data["status"] == cm.PROVISIONAL
+    grounding = data["grounding"]
+    assert grounding["status"] == cm.PROVISIONAL
+    for key in ("what_it_is", "why_no_new_number", "what_it_turns_on", "what_it_does_not_resolve",
+                "what_it_costs", "what_nothing_reads_it"):
+        assert len(grounding[key]) > 40, key
+
+
+def test_k3_la_consecuencia_se_informa_entera_y_no_solo_la_presion():
+    data = cm.the_tone_pairing_consequence()
+    published = cm.MEASURED["gi_tone_pairing"]
+    for case_id, row in data["per_case"].items():
+        assert row["map_gain_mmhg"] == published["map_gain_mmhg"][case_id], case_id
+        assert row["heart_rate_change_bpm"] == published["heart_rate_change_bpm"][case_id], case_id
+        assert row["crt_change_s"] == published["crt_change_s"], case_id
+        assert row["lactate_change"] == published["lactate_change"], case_id
+        assert row["deficit_change"] == published["deficit_change"], case_id
+        assert row["reversible_load_change"] == published["reversible_load_change"], case_id
+
+
+def test_k4_mejora_la_presion_y_empeora_el_deficit_que_es_el_costo_de_la_poscarga():
+    data = cm.the_tone_pairing_consequence()
+    assert data["the_pressure_improves_in_both"] is True
+    assert data["the_deficit_worsens_in_both"] is True
+
+
+def test_k5_y_la_frecuencia_cardiaca_BAJA_que_es_lo_contrario_de_lo_que_se_esperaria():
+    """Mejor presión significa menos empuje barorreflejo: el par mueve la FC en la dirección contraria a `C-D1`."""
+    data = cm.the_tone_pairing_consequence()
+    assert data["the_heart_rate_falls_in_both"] is True
+    for row in data["per_case"].values():
+        assert row["heart_rate_change_bpm"] < 0.0
+
+
+def test_k6_el_par_no_resuelve_f2_y_lo_dice():
+    data = cm.the_tone_pairing_consequence()
+    assert data["the_extraction_channel_stays_dead"] is True
+    for row in data["per_case"].values():
+        assert row["exhaustion_still_undefined"] is True
+    assert "`F-2`" in data["grounding"]["what_it_does_not_resolve"]
+
+
+def test_k7_el_par_no_es_un_cambio_de_perfil_y_nada_lo_lee():
+    data = cm.the_tone_pairing_consequence()
+    assert data["nothing_reads_it"] is True
+    # El perfil publicado de la familia sigue con su ganancia en 0,0 después de medir el par.
+    import test_mechanism_matrix_analysis as mm
+    for case_id in ("gi_bleed_57m", "gi_bleed_72f"):
+        assert float(mm._open(cm.GI_FAMILY, case_id).profile.deficit_to_tone_gain) == 0.0

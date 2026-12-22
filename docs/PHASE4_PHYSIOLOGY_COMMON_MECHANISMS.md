@@ -7,7 +7,7 @@ ninguna autoridad ampliada, ninguna concesión ni instantánea tocada, ningún r
 
 Arneses nuevos, los tres `test_*` y los tres **sólo lectura**: `test_physiology_common_mechanisms_analysis.py` (las
 siete cantidades y las mediciones), `test_physiology_common_mechanisms_trajectories.py` (los pacientes) y
-`test_physiology_common_mechanisms.py` (**59** pruebas; verdes con la vista previa de certificación, **59 saltadas**
+`test_physiology_common_mechanisms.py` (**66** pruebas; verdes con la vista previa de certificación, **66 saltadas**
 sin ella, por el portón de linaje). `clinical_core/` **no se tocó**: todo vive fuera, por los adaptadores certificados.
 
 Lo que el ciclo anterior midió **no se repite**: la elección de `MECH-D1`, la partición en la reserva, la consciencia
@@ -293,6 +293,38 @@ la severidad de llegada que la revisión preliminar de E4 ya propuso desde el ot
 `CHOSEN_GI_RESERVE is None`, `CHOSEN_GI_TONE_GAIN is None`, y la elección de este ciclo es de **orden**:
 `THE_ARRIVAL_SEVERITY_COMES_BEFORE_THE_EXTRACTION_RESERVE`.
 
+### 5.4 Lo único que SÍ se puede seleccionar ahora, y su costo entero
+
+El encargo permite *«seleccionar mecanismos y magnitudes provisionales para seguir desarrollando»*. La rejilla dice que
+**elegir una reserva sería elegir qué lector apagar**, así que no se elige. Lo que sí se puede seleccionar sin apagar
+nada y **sin inventar un número** es la otra mitad del par: dejar la reserva donde está y darle a esta familia la
+ganancia de déficit a tono que **las otras cinco ya llevan**. `GI_TONE_CHANNEL_DEVELOPMENT_PAIRING_V1_CANDIDATE`,
+**provisional**, en copias locales de prueba, **sin cambiar ningún perfil** y sin que nada lo lea.
+
+La consecuencia, al minuto 60 y **entera** —informar sólo la presión sería pedir la magnitud aislada que el encargo
+prohíbe—:
+
+| | `gi_bleed_57m` | `gi_bleed_72f` |
+|---|---|---|
+| **PAM** | 53,91 → **57,55** (**+3,64**) | 61,06 → **65,19** (**+4,12**) |
+| **frecuencia cardíaca** | 129,4 → **128,2** (**−1,22**) | 117,5 → **116,2** (**−1,23**) |
+| **relleno capilar** | 5,70 → 5,79 s (**+0,10**) | 4,70 → 4,79 s (**+0,10**) |
+| **lactato** | 4,452 → 4,458 (**+0,007**) | 3,452 → 3,458 (**+0,007**) |
+| **déficit funcional efectivo** | 0,178141 → **0,201929** (**+0,023788**) | igual |
+| **carga reversible acumulada** | 5,2787 → **6,0353** (**+0,756659**) | igual |
+| nivel de consciencia | **sin cambio** | **sin cambio** |
+| agotamiento de la compensación | **sigue indefinido** | **sigue indefinido** |
+
+**Tres cosas que hay que leer juntas.**
+
+1. **Mejora la presión y empeora el déficit.** No es una contradicción: es la poscarga llevándose salida, que es el
+   costo que el núcleo ya declara para el tono. La deuda sube un 14 %.
+2. **La frecuencia cardíaca BAJA**, 1,2 latidos. Mejor presión es menos empuje barorreflejo, así que el par mueve la
+   FC en la dirección **contraria** a la que `C-D1` pide. Si lo que se busca es un cuadro más taquicárdico, este par
+   no es el camino. `TD-387`.
+3. **No resuelve `F-2`.** El canal de extracción sigue sin capacidad y el agotamiento sigue sin estar definido en los
+   61 minutos. Lo que hace es dejar de ser la excepción en **uno** de los dos campos neutros, no en los dos.
+
 ---
 
 ## 6 · Las cinco familias del encargo
@@ -424,12 +456,13 @@ que corra el núcleo y una de enfermedad habla de una sola y **no** se cuenta co
 
 ## 9 · Las magnitudes provisionales de este ciclo
 
-**Son dos, y las dos se declaran como lo que son.**
+**Son tres, y las tres se declaran como lo que son. Ninguna es una calibración clínica.**
 
 | qué | valor | carácter | fundamento | alternativas comparadas | sensibilidad |
 |---|---|---|---|---|---|
 | **el enrutado de `F-1`** | `H2` · la difusiva agrava y nunca inicia | **`PROVISIONAL`** · elección de **dirección**, no de magnitud | §2.2, seis frases, ninguna basada en una trayectoria | `H0`, `H1` y `H3`, las tres con su razón medida (§2.1, §2.3) | el mismo veredicto en los nueve cruces de testigo (§2.4) |
 | **el destino del número publicado** | el margen difusivo gastado | **`PROVISIONAL`** · re-enrutado, no descarte | el número es real; lo que cambia es de qué es consecuencia | tirarlo (pierde información útil) o dejarlo en el cerebro (`H0`) | idéntico a `H0` por construcción, comprobado minuto a minuto |
+| **el par de desarrollo de GI** | reserva **1,0** (sin tocar) + ganancia de tono **0,5** | **`PROVISIONAL`** · selección de desarrollo, no cambio de perfil | §5.4: enciende el canal del tono, que hoy está muerto por la ganancia y no por la señal | la reserva ≥ 1,25 (apaga tres lectores) y dejarlo todo como está (dos canales inertes) | su costo entero medido en los dos casos: PAM, FC, relleno, lactato, déficit y deuda |
 
 **Y las que este ciclo NO elige, con la razón:** la regla de composición (depende de la regla de reserva, §4), la
 regla de reserva vasodilatadora (es una calibración clínica), la reserva de extracción de GI y su ganancia de tono
@@ -442,8 +475,8 @@ la redistribución, y la magnitud de la segunda entrada del cortocircuito.
 
 | corrida | resultado |
 |---|---|
-| `test_physiology_common_mechanisms.py` con `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5` y `-p test_core_certification_preview` | **59 pasan** |
-| la misma **sin** la vista previa | **59 se saltan**, que es lo correcto: el portón de linaje las retiene mientras la enmienda esté abierta |
+| `test_physiology_common_mechanisms.py` con `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5` y `-p test_core_certification_preview` | **66 pasan** |
+| la misma **sin** la vista previa | **66 se saltan**, que es lo correcto: el portón de linaje las retiene mientras la enmienda esté abierta |
 | nivel 1 del ejecutor sobre los tres módulos nuevos | en el informe del encargo |
 | `run_regressions.py` | en el informe del encargo |
 
@@ -460,7 +493,8 @@ Sin fisiología nueva **dentro del núcleo**, sin aplicar ningún candidato, sin
 `clinical_core/`, el lector, `family_parser.py`, `active_order_context.py`, los baselines, `validation/` ni ningún
 registro sellado de `docs/revision/`; sin tocar ninguna concesión ni instantánea; sin ampliar ninguna autoridad
 (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`); sin abrir la Enmienda 6 ni modificar la 5, que sigue `CANDIDATE`;
-sin elegir la regla de composición, la regla de reserva, ningún testigo, la reserva de GI ni su ganancia de tono; sin
+sin elegir la regla de composición, la regla de reserva, ningún testigo ni la reserva de GI —y el par de
+desarrollo de la §5.4 **no cambia ningún perfil**, vive en copias locales de prueba y nada lo lee—; sin
 revisión docente, sin validación clínica, sin IA, sin persistir nada, sin llegar a ninguna pantalla, sin cambiar la
 puntuación, sin iniciar el piloto y sin despliegue a residentes.
 
@@ -471,4 +505,4 @@ señales de consciencia sin ancla; la severidad de llegada como declaración de 
 la **consecuencia** y se demuestra que es la palanca; y la promoción de cualquiera de estos candidatos, que sería una
 enmienda del núcleo con su reversión, su digesto y su certificación.
 
-**Deuda nueva:** `TD-380` a `TD-386`. **Filas propuestas para el Decision File:** `FD-MECH3-01` a `FD-MECH3-15`.
+**Deuda nueva:** `TD-380` a `TD-387`. **Filas propuestas para el Decision File:** `FD-MECH3-01` a `FD-MECH3-17`.

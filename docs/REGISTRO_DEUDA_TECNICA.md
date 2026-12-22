@@ -4100,9 +4100,9 @@ fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el 
 
 ## Ciclo `phase-5-mech` · los siete mecanismos comunes, `F-1` y `F-2` (2026-12-22)
 
-Las siete entradas de abajo salen de `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` (`FD-MECH3-01` a `FD-MECH3-15`).
+Las ocho entradas de abajo salen de `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` (`FD-MECH3-01` a `FD-MECH3-17`).
 Este ciclo además deja **nota fechada** en `TD-340` —cuya pregunta queda contestada y reemplazada— y estrecha
-`TD-341`, que sigue abierta pero ya sólo sobre los minutos con déficit positivo. Ninguna de las siete se puede cerrar
+`TD-341`, que sigue abierta pero ya sólo sobre los minutos con déficit positivo. Ninguna de las ocho se puede cerrar
 sin una decisión docente o sin material que hoy no existe.
 
 ### TD-380 · «Extracción requerida» nombra dos cantidades distintas, con dos números — **ABIERTA (2026-12-22)**
@@ -4234,8 +4234,27 @@ una traza sería, en régimen estacionario, presentar el flujo sistémico por un
 mueva»—, añadir `J9` para la condicionalidad, y declararlo en el documento y en el paquete de revisión al lado de los
 números de `W4`, en vez de taparlo con un veredicto de las diez corridas.
 
+### TD-387 · Encender el canal del tono en la hemorragia digestiva BAJA la frecuencia cardíaca — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (`the_tone_pairing_consequence`). Con la reserva de extracción donde está (1,0) y la ganancia de
+déficit a tono de las otras cinco familias (0,5), al minuto 60: la PAM sube **+3,64 mmHg** en el varón de 57 años y
+**+4,12** en la mujer de 72, el relleno capilar sube **+0,10 s**, el lactato **+0,007**, el déficit funcional efectivo
+**+0,023788**, la carga reversible **+0,756659** — y la frecuencia cardíaca **BAJA 1,22 lpm** en los dos casos. El
+nivel de consciencia no cambia y el agotamiento de la compensación sigue indefinido.
+
+**Qué significa.** Mejor presión es **menos empuje barorreflejo**, así que la única palanca disponible hoy para
+encender el canal del tono en esta familia mueve la frecuencia cardíaca en la dirección **contraria** a la que `C-D1`
+pide. La decisión clínica de GI sobre la frecuencia cardíaca y la de encender el canal del tono **no son
+independientes**: tomarlas por separado puede dejar un cuadro peor que el de hoy. Y la mejora de presión tiene su
+precio en la deuda, un **14 %** más al minuto 60, que es el costo declarado de la poscarga haciendo su trabajo.
+
+**Qué se hizo aquí.** Medir la consecuencia **entera** —presión, frecuencia, relleno, lactato, déficit, deuda y
+consciencia— en vez de informar sólo la presión, que habría sido pedir la magnitud aislada que el encargo prohíbe; y
+declarar el par como **selección provisional de desarrollo**, en copias locales de prueba, sin cambiar ningún perfil y
+sin que nada lo lea.
+
 ### Numeración de este ciclo
 
-Estas siete entradas tomaron `TD-380` a `TD-386`, dentro del rango `TD-380` a `TD-389` que el encargo reservó. Si el
+Estas ocho entradas tomaron `TD-380` a `TD-387`, dentro del rango `TD-380` a `TD-389` que el encargo reservó. Si el
 merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
 `TD-199`. Las filas `FD-MECH3-01` a `FD-MECH3-15` quedan propuestas en el Decision File.

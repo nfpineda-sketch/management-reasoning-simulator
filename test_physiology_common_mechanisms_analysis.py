@@ -814,6 +814,104 @@ def the_gi_reserve_and_the_tone_gain(minutes: int = HORIZON_MIN) -> dict:
     }
 
 
+#: **LA SELECCIÓN PROVISIONAL DE DESARROLLO QUE EL ENCARGO AUTORIZA**, y lo que no es. El encargo permite
+#: «seleccionar mecanismos y magnitudes provisionales para seguir desarrollando»; la rejilla de arriba dice que
+#: **ninguna reserva** deja vivos los dos canales, así que elegir una reserva sería elegir qué lector apagar. Lo que
+#: **sí** se puede seleccionar sin apagar nada y **sin inventar un número** es la otra mitad del par: dejar la reserva
+#: donde está y darle a esta familia la ganancia de déficit a tono que **las otras cinco ya llevan**. No resuelve
+#: `F-2` -- el canal de extracción sigue muerto y el agotamiento sigue indefinido -- y tiene un costo medido.
+#: No es un cambio de perfil, nada ejecutable lo lee y no está aprobado para nada.
+GI_TONE_PAIRING = "GI_TONE_CHANNEL_DEVELOPMENT_PAIRING_V1_CANDIDATE"
+GI_TONE_PAIRING_RESERVE = 1.0
+GI_TONE_PAIRING_GAIN = 0.5
+GI_TONE_PAIRING_GROUNDING = MappingProxyType({
+    "status": PROVISIONAL,
+    "what_it_is": ("dejar la reserva de extracción donde está (el neutro de 1,0) y darle a esta familia la ganancia "
+                   "de déficit a tono de las otras cinco (0,5)"),
+    "why_no_new_number": ("0,5 es el valor que los otros cinco perfiles publicados ya llevan: no se elige una "
+                          "magnitud, se deja de ser la excepción"),
+    "what_it_turns_on": ("el canal del tono, que hoy está muerto por la ganancia y no por la señal: con la reserva "
+                         "neutra la señal aguda SÍ es positiva, así que el tono tiene de qué tirar"),
+    "what_it_does_not_resolve": ("`F-2`. El canal de extracción sigue sin capacidad y el agotamiento de la "
+                                 "compensación sigue sin estar definido en los 61 minutos"),
+    "what_it_costs": ("el déficit y la deuda empeoran -- es la poscarga llevándose salida -- y el relleno capilar "
+                      "también. Son consecuencias del mecanismo, no efectos secundarios de la elección"),
+    "what_nothing_reads_it": "no es un cambio de perfil; vive en copias locales de prueba y ninguna capa lo lee",
+})
+#: Los minutos en que se informa la consecuencia, declarados de antemano.
+GI_PAIRING_MINUTES = (0, 30, 60)
+
+
+@functools.lru_cache(maxsize=None)
+def the_tone_pairing_consequence(minutes: int = HORIZON_MIN) -> dict:
+    """La consecuencia completa del par provisional, en los dos casos y sobre el paciente entero.
+
+    No se informa sólo la presión: proponer un par sin decir qué le hace a la frecuencia, al relleno, al lactato y a
+    la deuda sería pedir una magnitud aislada, que es lo que el encargo prohíbe.
+    """
+    from clinical_core import derived as dv, integration
+    import test_mechanism_matrix_analysis as mm
+
+    out = {}
+    for case_id in ("gi_bleed_57m", "gi_bleed_72f"):
+        runner = mm._open(GI_FAMILY, case_id)
+        if runner is None:
+            continue
+        anchors = runner.anchors
+        courses = {}
+        for label, gain in (("published", GI_TONE_PAIRING_RESERVE and float(runner.profile.deficit_to_tone_gain)),
+                            ("pairing", GI_TONE_PAIRING_GAIN)):
+            profile = dataclasses.replace(runner.profile, oxygen_extraction_reserve=GI_TONE_PAIRING_RESERVE,
+                                          deficit_to_tone_gain=gain)
+            trajectory = integration.run(anchors, runner.contributors(), minutes, profile)
+            derived = {int(row.minute): row for row in trajectory.derived()}
+            rows = {}
+            for minute in GI_PAIRING_MINUTES:
+                reading, state = derived[minute], trajectory.states[minute]
+                quantities = seven_quantities(state, anchors, profile)
+                rows[minute] = {
+                    "sbp": int(round(float(reading.sbp))), "dbp": int(round(float(reading.dbp))),
+                    "map": round(float(reading.map), 4),
+                    "heart_rate": round(float(reading.pulse_rate_bpm), 4),
+                    "respiratory_rate": round(float(reading.respiratory_rate), 4),
+                    "spo2": round(float(reading.spo2), 4), "crt_s": round(float(reading.crt_s), 4),
+                    "lactate": round(float(reading.lactate), 4),
+                    "consciousness_level": int(reading.consciousness_level),
+                    "tone": round(float(state.T), 9),
+                    "effective_functional_deficit": quantities[DEFICIT],
+                    "reversible_accumulated_load": quantities[REVERSIBLE_LOAD],
+                    "compensation_exhaustion": quantities[EXHAUSTION],
+                }
+            courses[label] = {"deficit_to_tone_gain": float(gain), "minutes": rows}
+        last = GI_PAIRING_MINUTES[-1]
+        published, pairing = courses["published"]["minutes"][last], courses["pairing"]["minutes"][last]
+        out[case_id] = {
+            "courses": courses,
+            "map_gain_mmhg": round(pairing["map"] - published["map"], 4),
+            "heart_rate_change_bpm": round(pairing["heart_rate"] - published["heart_rate"], 4),
+            "crt_change_s": round(pairing["crt_s"] - published["crt_s"], 4),
+            "lactate_change": round(pairing["lactate"] - published["lactate"], 4),
+            "deficit_change": round(pairing["effective_functional_deficit"]
+                                    - published["effective_functional_deficit"], 9),
+            "reversible_load_change": round(pairing["reversible_accumulated_load"]
+                                            - published["reversible_accumulated_load"], 9),
+            "consciousness_level_changes": pairing["consciousness_level"] != published["consciousness_level"],
+            "exhaustion_still_undefined": pairing["compensation_exhaustion"] is None,
+        }
+    return {
+        "pairing": GI_TONE_PAIRING,
+        "status": PROVISIONAL,
+        "grounding": GI_TONE_PAIRING_GROUNDING,
+        "per_case": out,
+        "the_pressure_improves_in_both": all(row["map_gain_mmhg"] > 0.0 for row in out.values()),
+        "the_deficit_worsens_in_both": all(row["deficit_change"] > 0.0 for row in out.values()),
+        "the_heart_rate_falls_in_both": all(row["heart_rate_change_bpm"] < 0.0 for row in out.values()),
+        "the_extraction_channel_stays_dead": all(row["exhaustion_still_undefined"] for row in out.values()),
+        "no_new_number": GI_TONE_PAIRING_GAIN == 0.5,
+        "nothing_reads_it": True,
+    }
+
+
 @functools.lru_cache(maxsize=None)
 def what_the_arrival_delivery_would_have_to_be(minutes: int = HORIZON_MIN) -> dict:
     """La palanca que `F-2` señala y no es la reserva: con una reserva `r`, el déficit exige una entrega bajo `1 / r`.
@@ -1343,6 +1441,10 @@ MEASURED = MappingProxyType({
                                "constant_pairs_in_every_untreated_course": 3,
                                "the_only_independent_quantity": "oxygen_delivery"},
     "vasodilatory_burden_values": (0.0,),
+    "gi_tone_pairing": {"map_gain_mmhg": {"gi_bleed_57m": 3.6409, "gi_bleed_72f": 4.1239},
+                        "heart_rate_change_bpm": {"gi_bleed_57m": -1.2244, "gi_bleed_72f": -1.2283},
+                        "crt_change_s": 0.0955, "lactate_change": 0.0067,
+                        "deficit_change": 0.023787519, "reversible_load_change": 0.756659048},
 })
 
 
@@ -1358,6 +1460,7 @@ def measure(minutes: int = HORIZON_MIN) -> dict:
         "f1_discrimination": f1_discrimination(minutes),
         "composition": when_the_convective_limb_speaks(minutes),
         "f2": the_gi_reserve_and_the_tone_gain(minutes),
+        "tone_pairing": the_tone_pairing_consequence(minutes),
         "arrival_delivery": what_the_arrival_delivery_would_have_to_be(minutes),
         "five_families": the_five_families(minutes),
         "distribution": the_four_stay_four(minutes),
