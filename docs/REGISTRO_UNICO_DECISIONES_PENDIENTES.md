@@ -335,6 +335,26 @@ que cada fila cita; los pacientes, en `docs/PHASE4_PHYSIOLOGY_COMMON_TRAJECTORIE
 | `U-11` · la **revisión docente de un candidato** no deja rastro (`TD-425`, `FD-CURR5-18`) | la página no persiste nada: las notas viven en la sesión y el acta se copia | persistir y firmar, dejarlo | va con `U-2` y `R-1`, **pendientes por indicación expresa** | institucional | la revisión se puede hacer y lo que quede es lo que esa persona copie | la política de retención |
 | `U-12` · la página **encendida** no se comprobó en un navegador (`TD-426`, `FD-CURR5-19`) | apagada, el texto visible es idéntico carácter por carácter a `86ba95f`; encendida, se midió dibujándola entera (100 elementos) y no se vio | añadir un parámetro de entorno a los servidores de la skill, capturar de otro modo, dejarlo | decisión de mantenimiento, no clínica | de la página encendida se sabe qué dice y no cómo se ve | nada bloquea: la compuerta está apagada | tocar los scripts de la skill, que este encargo no autorizaba |
 
+## 4d. Lo que el ciclo del razonamiento de manejo del 2026-12-22 añadió
+
+### La comparación retrospectiva (`docs/PHASE3_RETROSPECTIVE_CAPTURE.md`)
+
+Contexto medido, para no volver a discutirlo: de las **cinco** preguntas que el encuentro pone en pantalla,
+**ninguna** pregunta por lo que ya pasó; de las **diez** frases del material real escritas en una entrada posterior,
+**dos** enuncian lo observado, **dos** se refieren a haberlo visto y **una** compara, y las cinco cayeron en casillas
+que pedían otra cosa. Por eso la captura es **una** pregunta que **sustituye** una lectura ajena, y no un
+cuestionario nuevo. Está detrás de `MRS_RETROSPECTIVE_COMPARISON`, apagada por omisión.
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `Q-1` · la captura de la **última** decisión no tiene tramo (`TD-412`) | un tramo necesita una decisión posterior para su paso 8, así que lo capturado tras la última orden queda reportado al lado en vez de dentro de un tramo | darle un «tramo abierto» cuyo paso 8 sea la celda `THE_ENCOUNTER_OFFERED_NO_LATER_DECISION` que ya existe, dejarlo reportado aparte | **el tramo abierto**: los pasos 6 y 7 no necesitan un paso 8 para ser lo que son, y hoy la evidencia más tardía del encuentro es la que peor se lee | afecta a la última decisión de **todo** encuentro | la captura se registra igual y se reporta entera y citada | sólo tu decisión: es capa de lectura |
+| `Q-2` · si una decisión intermedia sin contestar vuelve a ofrecerse (`TD-413`) | hoy la casilla se ofrece una a la vez y la ocasión se pierde | volver a ofrecerla, no volver a ofrecerla | **no volver a ofrecerla**, y es una decisión de significado, no de comodidad: volver a ofrecerla cambia «lo que vio justo después» por «lo que recuerda haber visto», y entonces deja de ser evidencia de reevaluación | cambia qué significa cada captura registrada | se pierden ocasiones, y eso queda dicho | sólo tu decisión |
+| `Q-3` · abrir la compuerta en desarrollo y conceder la lectura formativa (`TD-418`) | `formative_sequence(offer=True)` **falla cerrado** mientras ningún marco tenga la decisión docente | abrir la compuerta sin lectura formativa, abrir las dos, ninguna | **abrir la compuerta en desarrollo y dejar la lectura formativa para después**: son dos decisiones y la segunda no se sigue de la primera | sin abrirla, nadie ha usado nunca la casilla y todo lo que se afirma de su contenido descansa en sondas declaradas | la secuencia de ocho pasos existe y está probada, y no se le ofrece a nadie | va con `E-C1`: **el mismo** tipo de concesión |
+| `Q-4` · si la lectura de los ocho pasos es una capa del almacén o una vista (`TD-419`) | la captura **no** se persiste como representación ligada a su evidencia | tercera capa del almacén, vista de la primera | ninguna hoy | decide si una lectura posterior puede reconstruirse | nada se persiste, que es el estado declarado | va con **R-1**, pendiente por indicación expresa |
+| `Q-5` · ampliar el marcador del clasificador y el léxico del movimiento (`TD-411`, `TD-416`) | la pregunta **evita** un marcador ciego al tiempo verbal en vez de arreglarlo, y el léxico del movimiento es corto: 42 declaradas, **3** ejercitadas, sólo en inglés | ampliarlos, dejarlos | ninguna hoy: ampliarlos **reabre mediciones ya reportadas**, y eso se decide midiendo frase por frase, no de una vez | cambiaría cifras ya publicadas de este mismo ciclo | la captura funciona porque **no** depende del léxico: con casilla propia el léxico dejó de sostener nada | decisión de mantenimiento, con la remedición al lado |
+
+---
+
 ## 5. Paquete **técnico**: lo que ya no requiere tu decisión
 
 El apartado 8 del mandato da autorización permanente para resolver defectos técnicos, reparar la persistencia,
