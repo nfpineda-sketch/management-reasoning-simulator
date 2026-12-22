@@ -2217,3 +2217,80 @@ Estas tres entradas se propusieron con `TD-225` a `TD-227`, por indicación del 
 `TD-210`–`TD-217` estaban ocupadas y otra línea toma desde `TD-220`. Si el merge encuentra una colisión, **se
 renumera ésta** y no la otra, según la regla que fijó `TD-199`. Las filas `FD-PACK-01` a `FD-PACK-10` quedan
 propuestas en el Decision File.
+
+---
+
+### TD-260 · El canal de la precarga no tiene esfuerzo en ninguna corrida certificada — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_physiology_decisions.py::test_b5`, rama `phase-3-physiology-decisions`). Con las
+tres definiciones operacionales aplicadas al canal de la precarga, el **esfuerzo compensatorio vale 0 en los 610
+minutos** de las diez corridas certificadas: `V` nunca sube por encima del llenado de arribo en ninguna de ellas. El
+canal **sí** tiene déficit funcional propio —**120** minutos, hasta **0,174826** de la salida de arribo perdida— y
+**sólo** en las dos hemorragias.
+
+**Por qué importa.** La reserva de precarga —el tramo de curva de Frank-Starling que al paciente le queda— es una
+capacidad compensatoria que el núcleo **sí** modela y que ninguna corrida certificada **ejerce**. Una lectura de
+«reserva remanente» que la incluya hoy devolvería la capacidad de arribo sin gastar, en toda familia, y eso no es una
+afirmación sobre el paciente: es la ausencia de una entrada. Lo que la ejercería es un volumen por encima del arribo
+—cristaloide o glóbulos que pasen de reponer—, y ninguna de las diez corridas lo tiene.
+
+**Lo que NO es.** No es un error de las definiciones ni del canal: el déficit del canal está medido y es el único
+déficit propio fuera de la extracción. Es alcance de ejercicio que falta, y afecta a `MECH-D1` sólo en la dirección de
+hacer su recomendación **más** conservadora, no menos.
+
+### TD-261 · La comprobación de coherencia del dominio acepta un dominio que nombra la FR — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_physiology_decisions.py::test_g4`). `runtime_authority.domain_is_coherent`
+devuelve `True` para el dominio `('sbp', 'dbp', 'map', 'respiratory_rate')`: sólo exige que las tres presiones vayan
+juntas y que todo campo pedido tenga fila de dueño, y `respiratory_rate` la tiene (`legacy_authority`). Quien rechaza
+ese dominio es `runtime_pressure_grant.permits`, con el motivo `GRANT_DOMAIN_IS_NOT_EXACTLY_SBP_DBP_MAP`.
+
+**Lo que NO es.** **No es un defecto y no se repara aquí.** Esa comprobación no es la barrera de alcance y no dice
+serlo: su trabajo es que las tres presiones no se escojan una a una. La barrera es la compuerta de la concesión, y
+protege sola, lo que la prueba comprueba. Queda registrado porque en este expediente «cada barrera protege sola» es
+una garantía que se verifica, y aquí **sólo una de las dos** barreras cubre este caso: si alguna vez se quisiera que
+la coherencia también lo cubriera, esa es una decisión y no una omisión.
+
+### TD-262 · El digesto de la trayectoria se mueve con un campo del perfil que nada lee — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_physiology_decisions.py::test_f4`, el control de discriminación de la compuerta
+del candidato de GI). Una copia de control del perfil con `low_output_pressure_knee` movido un factor de la escalera
+declarada **no cambia ningún campo derivado** en los 61 minutos de los dos casos de GI y **sí cambia el digesto de la
+trayectoria**. El propio núcleo declara ese campo **no leído** desde P2J-1 y lo conserva «para que los registros
+históricos sigan siendo legibles».
+
+**Por qué importa para `FAM-D1`.** El candidato de perfil específico de GI sale con el digesto **intacto** porque es
+el mismo perfil campo a campo. En cuanto cualquier hueco reciba un valor —aunque **nadie lo lea**— el digesto de la
+trayectoria se moverá, y con él lo que dependa de reproducirlo. Dicho de otro modo: la separación de perfil es gratis
+y el primer valor no lo es, y el coste no se mide por cuánto cambia la clínica.
+
+**Lo que NO es.** No es una afirmación de que el digesto esté mal construido: cubrir el perfil entero es una elección
+razonable de un digesto de reproducibilidad. Es el coste exacto, medido, de dar a una familia su primer perfil propio.
+
+### TD-263 · La premisa registrada en `TD-220` es falsa, medida — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_physiology_decisions.py::test_h1`). `TD-220` dice que para cerrar la contraprueba
+falta «un estado donde la cuenta del lactato sea la mayor de las dos» y que «ninguna de las diez corridas certificadas
+lo tiene». Medido minuto a minuto sobre los **488** minutos con fisiología ácido-base: la cuenta del **lactato** es la
+mayor en **439**, la del **ácido** en **47** —todos en `acs_70f_left_main`— y empatan en **2** —uno en cada corrida
+del opioide—. En **8 de las 8** corridas que declaran esa fisiología hay minutos donde la del lactato es la mayor.
+
+Precisión adicional sobre el texto de `TD-220`: los 48 minutos en que un máximo coincide con el reemplazo, en el
+conjunto de seis corridas, son **47 con el ácido mayor en ACS más un empate en el opioide**, no «todos en ACS y en el
+opioide, donde la del ácido resulta ser la mayor».
+
+**Qué queda.** `TD-220` puede cerrarse por medición: la identidad **ya** distingue reemplazo de máximo en los 439
+minutos donde el máximo devolvería la otra cuenta, y la sonda construida lo cierra además **dentro** del único minuto
+difícil (ACS, minuto 14, un paso de la escalera declarada). Cerrarla es una decisión del expediente, no de esta línea:
+aquí sólo se registra que su premisa no se sostiene.
+
+**Lo que NO es.** No es un error de la medición anterior: aquélla midió las **composiciones** y publicó correctamente
+que el máximo coincide en 48 de 366 minutos. Lo que no se midió entonces fue **cuál de las dos cuentas es la mayor**,
+y de ahí salió la premisa.
+
+### Numeración de este ciclo
+
+Estas cuatro entradas tomaron `TD-260` a `TD-263`, por encargo expreso (`TD-201`–`TD-207`, `TD-210`–`TD-212`,
+`TD-215`–`TD-217`, `TD-220`–`TD-222` y `TD-225`–`TD-227` estaban ocupadas). Si el merge encuentra otro uso de esos
+números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas `FD-PHYS-01`
+a `FD-PHYS-12` quedan propuestas en el Decision File.
