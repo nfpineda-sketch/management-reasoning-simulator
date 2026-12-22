@@ -5308,7 +5308,9 @@ tolerancias globales y declarar equivalencia clínica por la magnitud de una dif
 *Las cuatro entradas de este ciclo se **renumeraron** de `TD-446`–`TD-449` a `TD-451`–`TD-454` al integrar: la integración de las ocho líneas ya había tomado ese rango el mismo día. Los commits de la rama `phase-5-family6` las nombran con los números viejos; no se reescribe la historia de git y queda dicho aquí, que es donde se busca.*
 ## Ciclo `phase-5-family6` · la sexta familia clínica por el núcleo común (2026-12-22)
 
-### TD-451 · `test_phase5_measured.py::test_p5_m03` ya estaba en rojo en el árbol base — **ABIERTA (2026-12-22)**
+### TD-451 · `test_phase5_measured.py::test_p5_m03` ya estaba en rojo en el árbol base — **SUPERADA POR `TD-455` (2026-12-22)**
+
+*Reconciliación del mismo día: la contradicción que esta fila señaló se resolvió en `TD-455`, nombrando los tres registros `PHASE5` de las otras líneas en la propia aserción y dejando intacto `entries_digest`. Medido sobre el candidato `1f1d13e` con la vista previa: `test_phase5_measured.py` da **19 aprobadas, 0 fallas**. Lo que sigue abajo es el diagnóstico tal como se escribió, que no se reescribe.*
 
 **Qué se midió.** Sobre `4655774`, la cabeza integrada desde la que se abrió esta rama, y también sobre `da10a49`:
 `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5 python3 -m pytest -q -p test_core_certification_preview
