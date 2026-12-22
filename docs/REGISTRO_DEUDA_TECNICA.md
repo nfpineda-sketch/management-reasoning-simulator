@@ -4092,3 +4092,77 @@ de nombres prohibidos: una lista de palabras sueltas no distingue el código de 
 Estas cuatro entradas tomaron `TD-320` a `TD-323`, dentro del rango `TD-320` a `TD-329` que el encargo reservó. Si
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el Decision File.
+
+### TD-430 · Nada impide que una prueba nueva vuelva a anclarse a `local-data/` — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Cinco regresiones del informe (`test_report_regressions.py`) sólo pasaban en una máquina que
+tuviera `local-data/demo_2026-09-22/management_trace_payload.json`, que es un encuentro real y por metodología no se
+commitea. En un checkout limpio `test_report_contract.saved_payload()` caía al payload sintético, cuyo
+`record_findings.order_stages` devuelve `{"requested": [], "reported": [], "awaiting": [], "not_performed": []}`, y
+las cinco fallaban con listas vacías. Medido en `75c6d06` y en `d584aa9`: **5 de 8**, idénticas, así que no era una
+regresión de ningún cambio. La primera certificación integral en el entorno de referencia fue la primera corrida que
+las ejercitó sin los datos.
+
+**Qué se hizo aquí.** Las cinco construyen ahora, desde el payload compartido, la traza que su propio defecto
+necesita, y pasan con los datos presentes y ausentes. Lo que **no** se hizo es impedir que vuelva a ocurrir: no hay
+ninguna guarda que prohíba a un módulo de pruebas nuevo leer `local-data/` y degradar en silencio cuando no está.
+Una prueba así se ve verde en todas partes y no protege nada en ninguna; el censo de hoy es el de `TD-432`.
+
+### TD-431 · El payload sintético no representa un encuentro, sólo su estructura — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `synthetic_payload()` repite seis veces un mismo paso —`learner_input` genérico, una sola acción
+de fluido, sin `interpreted_action`, sin diagnósticos, sin soporte— porque se escribió para el **contrato** del
+informe (estructura, truncado, saltos de página, procedencia), que no depende del encuentro. Cuatro descriptores del
+stand-in son además constantes por construcción (presión diastólica, SpO₂, relleno capilar y alertness), de modo que
+`record_findings.inert_observables` ya los marcaba inertes antes de este cambio.
+
+**Qué se hizo aquí.** Dos constructores le dan exactamente la evidencia que los cinco defectos leen: estudios
+pedidos, un resultado que llega después con su propia toma de muestra, una orden de sonda cuya frase del motor no es
+una medición, y soporte ventilatorio seguido de un descriptor que no se mueve. Sigue sin representar un encuentro:
+no hay destino, ni interconsulta, ni medicamentos, ni resultados no modelados, así que cualquier defecto futuro
+sobre esos caminos volverá a necesitar su propio constructor. Los valores son **sintéticos de desarrollo** y están
+declarados como tales en el módulo: ni validados clínicamente, ni calibrados, ni aprobados.
+
+### TD-432 · Con los datos privados presentes, cinco regresiones prueban otro encuentro — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** El camino de los datos presentes y el del stand-in no ejercitan el mismo registro: las mismas cinco
+aserciones se evalúan sobre dos trazas distintas según la máquina. En el repositorio, **cuatro** módulos de pruebas
+nombran `local-data/` —`test_report_contract.py`, `test_batch_credentials.py`, `test_validation_readiness.py` y
+`test_validation_corpus.py`—; sólo el primero dependía de su **contenido**. Los otros tres usan la ruta como cadena
+en aserciones sobre lo que se ignora o se rechaza, y sus **38** pruebas pasan sin los datos (medido).
+
+**Qué se hizo aquí.** Se conservó el camino de los datos presentes —cuando el encuentro guardado existe se lee tal
+como se grabó y no se le escribe nada— y se comprobó por simulación, escribiendo bajo `local-data/` (ignorado, nunca
+commiteado) un encuentro guardado que no es el stand-in y volviendo a correr las 20 pruebas. Lo que queda abierto es
+que la rama de los datos reales **no se puede verificar en CI** y que, si ese encuentro dejara de registrar lo que
+las cinco leen, fallarían sólo en esa máquina.
+
+### TD-433 · La mordida de dos defectos del informe se solapa — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Las cinco pruebas muerden: cinco mutaciones que reintroducen cada defecto hacen fallar su prueba
+(medido, una por una). Pero la primera —no listar en «3 · WHAT YOU ORDERED» el estudio pedido aquí— hace fallar
+**dos**: la suya y la del resultado que llega después, que cuenta menciones de «Lactate requested» y pasa de 2 a 0.
+Las otras cuatro mutaciones fallan sólo en su prueba.
+
+**Qué se hizo aquí.** Nada: las aserciones no se tocaron, porque medir el conteo de menciones es exactamente lo que
+protege el defecto de la orden duplicada. Queda registrado que un diagnóstico por mordida no distingue esos dos
+defectos y que, si en el futuro se quiere distinguirlos, hay que separar la lectura del número de menciones de la
+lectura de que el estudio aparezca.
+
+### TD-434 · La frase del motor sobre la sonda vive copiada en dos pruebas — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `CATHETER_NARRATIVE` en `test_report_contract.py` y el mismo literal en `test_record_findings.py`
+son copias textuales de `family_engine._SUPPORT_ORDERS["urinary_catheter"]`. Es deliberado —la frase sobre la orina
+tiene que ser la que el motor realmente escribe, no una inventada— pero es una copia: si el motor la cambia, las dos
+fixtures quedan viejas sin que nada lo diga.
+
+**Qué se hizo aquí.** Se copió verbatim y se dijo en el módulo de dónde sale. No se importó el nombre privado del
+motor desde una prueba del informe, que acoplaría la fixture a un detalle interno de `family_engine.py`. El acople
+está parcialmente cubierto por otro lado: `record_findings._NO_URINE` tiene que seguir reconociendo esa frase, y
+`test_record_findings.py` falla si deja de hacerlo.
+
+### Numeración de este ciclo
+
+Estas cinco entradas tomaron `TD-430` a `TD-434`, el rango que el encargo reservó. Si el merge encuentra otro uso de
+esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
+`FD-REP5-01` a `FD-REP5-05` quedan propuestas en el Decision File.
