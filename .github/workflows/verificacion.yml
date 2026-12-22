@@ -74,7 +74,11 @@ jobs:
     # a una rama compartida.
     if: github.event_name == 'push' || inputs.nivel2 == 'si'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # 2026-12-22 (TD-449): 120 no alcanzan. La corrida 51097656789 se agoto a los 120 minutos EXACTOS y GitHub la
+    # informo como `cancelled`, de modo que el nivel 2 se quedo sin cifras; el paso de equivalencia alcanzo a correr
+    # solo porque es `if: always()`. La lista del nivel 2 creció con las ocho lineas del dia. Se sube el limite del
+    # TRABAJO, no el de ninguna prueba: el tiempo de espera por archivo del ejecutor no se toca.
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with:
@@ -137,8 +141,13 @@ jobs:
                   except (TypeError, ValueError):
                       salida[clave] = valor
               return salida
-          informe = eq.comparar(eq.instantanea(flotantes(alla), nombre="referencia"),
-                                eq.instantanea(flotantes(aqui), nombre="esta plataforma"))
+          lado_a = eq.instantanea(flotantes(alla), nombre="referencia")
+          # El lado A son los valores FIJADOS del entorno de referencia, no una medición de esta maquina:
+          # `instantanea` sella la plataforma actual, asi que aqui se sustituye por la de referencia. Sin esto,
+          # `misma_plataforma` sale True aunque se este comparando glibc 2.39 contra 2.43, que es lo que paso la
+          # primera vez que corrio (TD-448).
+          lado_a["plataforma"] = {**dict(lado_a["plataforma"]), **dict(nr.REFERENCIA_PLATAFORMA)}
+          informe = eq.comparar(lado_a, eq.instantanea(flotantes(aqui), nombre="esta plataforma"))
           resumen = {k: informe[k] for k in informe if k not in ("magnitudes",)}
           print(json.dumps(resumen, indent=1, ensure_ascii=False)[:4000])
           print(json.dumps({"plataforma_de_referencia": nr.REFERENCIA_PLATAFORMA,

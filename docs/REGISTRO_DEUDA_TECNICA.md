@@ -5215,3 +5215,50 @@ ya había escrito para un caso hermano.
 fuera del propio paquete, lo importe, y que no sea alcanzable desde las raíces del tiempo de ejecución. **La
 exención no se regala: lo que la hace segura es esa barrera**, y es la que cae si alguien lo cablea. **Mutación:**
 un `import phase5_families` en un módulo de producción pone en rojo tres pruebas, la nueva entre ellas.
+
+### TD-448 · La equivalencia rotulaba el lado de referencia con la plataforma de esta máquina — **CERRADA (2026-12-22)**
+
+**Qué se midió.** La primera corrida del proceso independiente de equivalencia informó `misma_plataforma: true`
+estando comparando **glibc 2.39 contra 2.43**. La causa: `instantanea()` sella la plataforma de la máquina que la
+llama, y el lado A no es una medición de esa máquina sino los **valores fijados** del entorno de referencia. La
+comparación hoja por hoja era correcta —los valores de referencia contra los calculados aquí—; lo falso era la
+etiqueta.
+
+**Qué se hizo.** El paso sustituye la plataforma del lado A por `REFERENCIA_PLATAFORMA`. No se toca el mecanismo,
+que no tiene por qué saber de dónde vienen los valores que le pasan.
+
+### TD-449 · El nivel 2 ya no cabe en 120 minutos — **CERRADA (2026-12-22)**
+
+**Qué se midió.** La corrida `51097656789` se agotó a los **120 minutos exactos** y GitHub la informó como
+`cancelled`, de modo que **el nivel 2 se quedó sin cifras**; el paso de equivalencia alcanzó a correr sólo porque es
+`if: always()`. La lista del nivel 2 creció con las ocho líneas del día.
+
+**Qué se hizo.** El límite del **trabajo** sube a 240 minutos. **No** se toca el tiempo de espera por archivo del
+ejecutor, que es lo que distingue una prueba colgada de un trabajo largo.
+
+### TD-450 · La divergencia entre glibc 2.39 y 2.43 son dos evaluaciones de `atanh` — **MEDIDA Y ABIERTA (2026-12-22)**
+
+**Qué se midió**, con el proceso independiente de equivalencia sobre `ubuntu-latest` (glibc 2.43) contra los valores
+fijados del entorno de referencia (glibc 2.39, CPython 3.11.18):
+
+| | |
+|---|---|
+| Hojas comparadas | **160** |
+| Violaciones de exactitud | **0** |
+| Magnitudes que difieren | **2**, las dos de `atanh`: `atanh(0.5)` y `atanh(0.9999)` |
+| Diferencia | **1 ULP** cada una; relativa 2,02e-16 y 1,79e-16 |
+| Límite propuesto | **ninguno**: `limite_propuesto: null`, `limites: {}` |
+
+Veredicto **`SOLO_MAGNITUDES_DIFIEREN`**, que **no aprueba nada**: dice que ninguna hoja de clase exacta difiere y
+que las magnitudes que sí difieren quedan medidas y **sin límite**.
+
+**Qué significa junto con lo ya medido.** Toda la divergencia multiplataforma del repositorio se reduce a **dos
+evaluaciones de `atanh`, de un último bit cada una**. El factor de amplificación ya estaba medido aparte: perturbar
+`math.atanh` en 1 ULP mueve la magnitud `y` de `acs_70f_left_main` **64** ULP, y el amplificador no es la
+multiplicación sino la **resta** `target_needed(...) - existing_target`, cuyo resultado es 58,8 veces menor que sus
+operandos. Es decir: **una función, dos puntos, un bit**, y una resta que lo multiplica por sesenta.
+
+**Lo que queda abierto, y es decisión docente.** Si la reproducción exacta debe seguir perteneciendo **sólo** al
+entorno de referencia —que es lo que rige hoy y lo que la compuerta de `nivel3` hace cumplir fallando cerrado—, o si
+se declara un límite para esas dos evaluaciones. **No se declara ninguno aquí**: el mandato prohíbe introducir
+tolerancias globales y declarar equivalencia clínica por la magnitud de una diferencia numérica.
