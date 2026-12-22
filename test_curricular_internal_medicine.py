@@ -1,6 +1,6 @@
 """FD-IM2: the Internal / Hospital Medicine framework, measured -- and the barrier measured in both directions.
 
-WHAT THIS FILE IS FOR. ``curricular_internal_medicine`` makes three measurements and declares no curriculum. Every
+WHAT THIS FILE IS FOR. ``test_curricular_internal_medicine_analysis`` makes three measurements and declares no curriculum. Every
 one of them is checked here against the live declarations, and every assertion that something is REFUSED carries
 its own control showing that the same thing, with the one missing piece supplied, is allowed. A refusal nobody can
 lift is not a barrier, it is a wall; a barrier is what refuses one thing and permits its twin.
@@ -25,7 +25,7 @@ import pytest
 
 import clinical_trace_example as example
 import curricular_behaviors as cb
-import curricular_internal_medicine as im
+import test_curricular_internal_medicine_analysis as im
 import curricular_program as cp
 import curricular_registry as cr
 import curricular_sources as cs
@@ -56,7 +56,7 @@ def test_a1_the_five_candidates_are_read_from_the_published_collection_and_none_
         assert item["version_from_the_cover_page"] is None
         assert item["specialty"] == im.SPECIALTY
     # and they are READ, not copied: no title, version or link of any candidate is a literal of this module
-    source = (ROOT / "curricular_internal_medicine.py").read_text(encoding="utf-8")
+    source = (ROOT / "test_curricular_internal_medicine_analysis.py").read_text(encoding="utf-8")
     for item in found:
         for field in ("document", "version_as_the_public_source_states_it", "url"):
             assert item[field] not in source, (item["n"], field)
@@ -380,7 +380,7 @@ def _imports_of(name):
 
 
 def test_f1_no_language_model_no_network_and_no_clinical_core_is_imported():
-    name = "curricular_internal_medicine.py"
+    name = "test_curricular_internal_medicine_analysis.py"
     imports = _imports_of(name)
     for banned in ("openai", "anthropic", "httpx", "requests", "urllib", "streamlit", "ai_interpreter",
                    "management_trace_analysis", "faculty_analysis", "app", "clinical_core", "family_engine",
@@ -396,7 +396,7 @@ def test_f2_a_fresh_process_builds_the_whole_report_and_loads_no_provider_client
     import sys
     program = """
 import json, sys
-import curricular_internal_medicine as im
+import test_curricular_internal_medicine_analysis as im
 report = im.report()
 assert report["structure"]["competencies_declared_by_this_line"] == 0
 print(json.dumps(sorted({name.split('.')[0] for name in sys.modules})))
@@ -436,5 +436,5 @@ def test_f4_no_sealed_record_of_this_repository_changed():
     """This line touches no record: the published example reproduces byte for byte, with its own digest."""
     assert example.reproduce()["record_digest"] == \
         "c7a69e65a28727f169674c1413f1c15d867c224be504df3fbb3384eb5bfab0db"
-    assert "curricular_internal_medicine.py" not in example.generating_code()
+    assert "test_curricular_internal_medicine_analysis.py" not in example.generating_code()
     assert "curricular_registry.py" not in example.generating_code()

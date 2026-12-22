@@ -1857,7 +1857,7 @@ separa las dos cosas son `verified_by` y `verified_on`, que sí se exigen y que 
 documento delante.
 
 **Qué se hizo.** Nada en el validador. La condición «la portada fue leída» se mide sobre un campo **declarado**
-(`curricular_internal_medicine.candidates()[...]["version_from_the_cover_page"]`, hoy `None` en los cinco
+(`test_curricular_internal_medicine_analysis.candidates()[...]["version_from_the_cover_page"]`, hoy `None` en los cinco
 candidatos), de modo que la medición no finge que el validador la comprueba.
 
 **Lo que haría falta para cerrarla:** o bien que `declare_document` exija decir **de dónde** se leyó la versión —un
@@ -1886,7 +1886,7 @@ escribirse la tabla: antes de ese cambio el léxico nombraba 8 campos (comprobad
 **Consecuencia.** Rellenar la tabla tal como está publicada **declararía de menos** lo que el simulador ya sabe
 registrar: dos campos de conducta del residente quedarían sin competencia enfrente aunque el registro los lleve.
 
-**Qué se hizo.** La tabla **no se tocó**. La diferencia se mide (`curricular_internal_medicine.slot_delta`) y una
+**Qué se hizo.** La tabla **no se tocó**. La diferencia se mide (`test_curricular_internal_medicine_analysis.slot_delta`) y una
 prueba comprueba, además, que las columnas de competencia siguen vacías mientras el documento no esté verificado: si
 alguien las rellena antes, la prueba falla.
 
@@ -2002,3 +2002,79 @@ Estas cuatro entradas se propusieron con `TD-204` a `TD-207`, tomadas después d
 cabeza publicada de `phase-2-amendment-5-common-mechanisms` (`f0519b0`). Si el merge encuentra una colisión,
 **se renumera ésta** y no la otra, según la regla que fijó `TD-199`. Las filas `FD-E2E-01` a `FD-E2E-13` quedan
 propuestas en el Decision File.
+## TD-215 · La §6.4 de la matriz describe la carga ácida dentro de la cadena de la deuda, y no cuelga de ella
+
+**Qué se midió** (2026-12-22, `test_shared_coordinates.py::test_c2` y `::test_f3`, rama
+`phase-3-shared-coordinates`). Moviendo **sólo** el débito `D` de un estado real y volviendo a integrar el mismo
+minuto, en las diez corridas certificadas:
+
+- el lactato se mueve en las **seis** familias;
+- la carga ácida metabólica (`aux.metabolic_acid_burden ← acid_base`) no se mueve en **ninguna**.
+
+La razón está en el núcleo y es estructural: `integration._oxygen_debt` y `integration._acid_burden` llaman **los dos**
+a `derived.effective_oxygen_deficit` con la demanda y la entrega del mismo minuto. La carga ácida no es una
+consecuencia de `D`: es un **segundo lector directo** de la coordenada compartida `demanda / entrega`.
+
+`docs/PHASE3_MECHANISM_MATRIX.md` §6.4 describe el camino como «la **cadena de la deuda** (L4 → `D` → lactato / carga
+ácida / FR / FC)». Ese eslabón es inexacto.
+
+**Lo que NO es.** No invalida el veredicto publicado de esa compuerta: sigue habiendo una sola fuente de verdad por
+coordenada, y lo demuestra la compuerta general (`FD-COORD-01`, 0 de 182 rutas con dos fuentes). Lo que cambia es
+**quién lo garantiza**: no la compuerta, que da `paths = 1` igual en las dos cuentas metabólicas, sino la regla de
+reemplazo de `derived.derive` que fija `FD-COORD-04`.
+
+**Por qué queda como deuda y no reparada aquí.** El registro de la matriz es la medición del 2026-12-21 y no se
+reescribe; corregir la §6.4 en su propio texto, o hacer que su compuerta mire la regla de reemplazo, toca
+`test_mechanism_matrix_analysis.py`, que pertenece a una línea en curso. Lo que esta línea hace es **nombrarlo** y
+dejar la regla fijada por una prueba, que es lo que faltaba.
+
+## TD-216 · Dos de las tres coordenadas con dos escritores no se pueden separar con esta sonda
+
+**Qué se midió** (2026-12-22, `test_shared_coordinates.py::test_d5`). Tres coordenadas tienen hoy **dos** escritores
+dentro de una misma corrida certificada, y la compuerta general no condena a ninguna:
+
+| coordenada | escritores | a qué cantidad responde cada uno |
+|---|---|---|
+| `acs` / `L` | `acs-congestion` · `lung_water_clearance` | **`P`** · **`L`** — discriminada por diferencia medida |
+| `pulmonary_edema` / `L` | `edema-congestion` · `lung_water_clearance` | ninguna perturbable · `L` |
+| `gi_bleed` / `V` | `gi_haemorrhage` · `plasma_refill` | ninguna perturbable · ninguna perturbable |
+
+En ACS la discriminación es una **medición**: los dos escritores de `L` llevan cantidades distintas, un término de
+generación desde la precarga y uno de aclaramiento desde la propia `L`. En las otras dos la compuerta dice «no hay
+ninguna cantidad que mueva a los dos» y eso es verdad, pero **no demuestra** que lleven cantidades distintas: ninguno
+de esos escritores responde a cantidad perturbable alguna, porque la hemorragia escribe por su propio calendario y el
+relleno de plasma por el libro de la sangre, al que la sonda no llega sin romper la identidad `V = κ·C + outside_v`.
+
+**Qué costaría cerrarlo.** Una sonda que perturbe el **libro de la sangre** de forma coherente (los campos de
+`BloodState`, no `V` ni `Hb`) y una que adelante o atrase el calendario del módulo de enfermedad. Las dos son
+mediciones nuevas y ninguna toca el núcleo; no se hicieron aquí porque el encargo pedía la compuerta general y sus
+controles, y el control publicado de ACS ya demuestra que la compuerta discrimina.
+
+**Lo que NO es.** No es una doble cuenta encontrada ni descartada: es una pareja que esta medición **no separa**.
+
+## TD-217 · Seis páginas de la Fase 3 pagan la medición entera antes de saltarse
+
+**Qué se midió** (2026-12-22, sobre esta misma rama). `test_lineage_gate` publica el portón en dos alcances —uno de
+función y uno de **módulo**— precisamente porque una fixture de módulo se prepara **antes** que una autouse de
+función. Seis páginas con fixtures de módulo importan sólo el de función:
+
+`test_mechanism_matrix.py`, `test_phase3_cerebral_shadow.py`, `test_phase3_extraction_reserve.py`,
+`test_phase3_management_trace.py`, `test_phase3_management_trace_page.py`, `test_phase3_prior_state_reach.py`.
+
+Resultado: **sin** la vista previa se saltan igual, pero **después** de pagar la medición entera. Medido en
+`test_mechanism_matrix.py`: **15,17 s para saltar 37 pruebas**. Y medido sobre esta página antes de repararla:
+**38,0 s para saltar 33**, frente a **1,5 s** importando además `lineage_gate_module`.
+
+**Lo que NO es.** No es un fallo de corrección: las pruebas se saltan cuando deben y pasan cuando deben. Es coste
+puro en la corrida sin vista previa, que es la que corre toda la suite.
+
+**Por qué queda sin reparar.** La reparación es una línea por archivo —añadir `lineage_gate_module` al import— pero
+tres de los seis archivos pertenecen a líneas en curso sobre la misma máquina, y tocarlos ahora colisionaría en el
+merge. Esta página ya la lleva reparada, y la entrada deja el inventario hecho.
+
+### Numeración de este ciclo
+
+Estas entradas tomaron `TD-215`, `TD-216` y `TD-217`, por encargo expreso, dejando libre el tramo `TD-203` a `TD-214`
+para las líneas hermanas que avanzaban en paralelo sobre los mismos registros. Si el merge encuentra otro uso de esos
+números, hay que renumerar **estas** entradas, no las otras. Las filas `FD-COORD-01` a `FD-COORD-10` quedaron
+registradas en el Decision File el 2026-12-22.

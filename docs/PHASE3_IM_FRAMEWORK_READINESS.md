@@ -198,7 +198,11 @@ simulador cambió** para la sonda, no hay segundo léxico, ni segunda capa de le
 
 ### 4.1 Lo que esta línea añadió, dicho sin adornos
 
-Un módulo (`curricular_internal_medicine.py`, 551 líneas) que **no declara currículo** y un archivo de pruebas (440
+Un módulo (`test_curricular_internal_medicine_analysis.py`, 551 líneas) que **no declara currículo**
+*(renombrado en el merge del 2026-12-22: se publicó como `curricular_internal_medicine.py` y, al ser un módulo
+raíz sin el prefijo `test_`, entró en el censo de módulos de la aplicación y movió un conteo que un registro
+sellado fija —medido: 316 contra 317—. Es un arnés de medición que sólo lee, así que toma el prefijo que ya
+usan los demás arneses y el registro sellado no se reescribe)* y un archivo de pruebas (440
 líneas). **Cero** competencias, **cero** comportamientos, **cero** entradas de léxico, **cero** marcos. Más un cambio
 aditivo de una clave en `curricular_registry.adaptability` (§4.2). La frase «una declaración y ningún módulo
 cambiado» **sigue siendo cierta para añadir una especialidad**; lo que costó un módulo fue **medir qué le falta** a
