@@ -52,9 +52,29 @@ ROOT = pathlib.Path(__file__).resolve().parent
 #: table's shape fails loudly in a test instead of silently producing a shorter list.
 COLLECTION_DOC = "docs/PHASE3_IM_HM_DOCUMENT_COLLECTION.md"
 
-#: The specialty key, as this repository already names it (``curricular_registry.internal_hospital_medicine``).
-#: It is the one field of a document declaration that is the repository's own and not the document's.
+#: The specialty key as this repository named it while the two specialties shared one declaration. SUPERSEDED on
+#: 2026-12-22 by the two keys below (FD-CURR4-02, ``TD-252``); kept because the superseded declaration still carries
+#: it. It is the one field of a document declaration that is the repository's own and not the document's.
 SPECIALTY = "internal_hospital_medicine"
+INTERNAL_MEDICINE_SPECIALTY = "internal_medicine"
+HOSPITAL_MEDICINE_SPECIALTY = "hospital_medicine"
+
+#: How a candidate document is attributed to one of the two specialties: by the ORGANIZATION and the TITLE the
+#: published collection already records, never by reading the document, which nobody has done. Declared here,
+#: beside the candidates, and reused by whoever needs the partition.
+HOSPITAL_MEDICINE_MARKERS = ("hospital medicine", "society of hospital medicine")
+INTERNAL_MEDICINE_MARKERS = ("internal medicine",)
+UNATTRIBUTED = "unattributed"
+
+
+def specialty_of_candidate(candidate) -> str:
+    """Which of the two specialties this candidate belongs to, from its organization and its title alone."""
+    said = f"{dict(candidate).get('organization') or ''} {dict(candidate).get('document') or ''}".lower()
+    if any(marker in said for marker in HOSPITAL_MEDICINE_MARKERS):
+        return HOSPITAL_MEDICINE_SPECIALTY
+    if any(marker in said for marker in INTERNAL_MEDICINE_MARKERS):
+        return INTERNAL_MEDICINE_SPECIALTY
+    return UNATTRIBUTED
 
 #: Until a faculty decision says otherwise. It travels with everything this module returns.
 NOT_APPROVED = cs.NOT_APPROVED
@@ -139,7 +159,11 @@ def candidates() -> list:
             # different date. Nobody has read a cover page, so this is None -- declared, not absent by omission.
             "version_from_the_cover_page": None,
             "url": _plain(cells[4]),
-            "specialty": SPECIALTY,
+            # 2026-12-22: the specialty of the candidate's OWN programme, attributed from its organization and
+            # title (FD-CURR4-02). Until the split every candidate carried the combined key, so the state of one
+            # verification would have applied to both specialties at once.
+            "specialty": specialty_of_candidate({"organization": _plain(cells[1]), "document": _plain(cells[2])}),
+            "specialty_key_before_the_split": SPECIALTY,
             "document_state": cp.NOT_VERIFIED,
             "may_read_evidence": cp.may_read_evidence(cp.NOT_VERIFIED),
             "nobody_opened_it": True,
@@ -164,7 +188,7 @@ def missing_fields(candidate: Mapping) -> list:
     candidate = dict(candidate or {})
     known = {"organization": candidate.get("organization"), "document": candidate.get("document"),
              "version": candidate.get("version_as_the_public_source_states_it"), "url": candidate.get("url"),
-             "specialty": candidate.get("specialty") or SPECIALTY}
+             "specialty": candidate.get("specialty") or specialty_of_candidate(candidate)}
     try:
         cp.declare_document(**known)
     except cp.ProgramError as refused:
@@ -309,14 +333,19 @@ def competencies_declarable_today() -> dict:
     }
 
 
-def structure() -> dict:
-    """The framework's structure as far as the verified sources allow: the record side, and gaps for the rest."""
+def structure(program: Mapping | None = None) -> dict:
+    """The framework's structure as far as the verified sources allow: the record side, and gaps for the rest.
+
+    2026-12-22 (FD-CURR4-02): the combined declaration was split in two, so the programme is a PARAMETER and
+    defaults to the Internal Medicine successor -- the specialty whose documents the faculty commission prioritizes.
+    Passing ``cr.hospital_medicine()`` measures the other one, by the same code and with no second structure.
+    """
     slots = record_slots()
     declarable = competencies_declarable_today()
-    program = cr.internal_hospital_medicine()
+    program = dict(program or cr.internal_medicine())
     return {
         "schema": "im_structure_v1",
-        "program_id": cr.INTERNAL_HOSPITAL_MEDICINE,
+        "program_id": program.get("program_id"),
         "document_state": program["document_state"],
         "may_read_evidence": cr.may_read_evidence(program),
         # the record side, complete and derived
@@ -377,7 +406,7 @@ FOLLOWS = "IT_IS_A_DECLARATION_THAT_FOLLOWS_FROM_THE_OTHERS_AND_IS_NOT_WORK_OF_I
 CONDITIONS: tuple = (
     {"id": "C1_A_DOCUMENT_IS_CHOSEN", "who": BY_A_FACULTY_DECISION,
      "what": "One document is chosen as THE official document of this specialty, out of the collected candidates.",
-     "measured_by": "curricular_registry.internal_hospital_medicine()['documents']"},
+     "measured_by": "curricular_registry.internal_medicine() / hospital_medicine() ['documents']"},
     {"id": "C2_THE_COVER_PAGE_IS_READ", "who": BY_A_PERSON_WITH_THE_DOCUMENT,
      "what": ("Organization, title and version are read from the document itself. The collection records that the "
               "Royal College puts the version code and the date on the cover page, and that ACGME's international "
@@ -411,9 +440,9 @@ CONDITIONS: tuple = (
 )
 
 
-def _satisfied(condition: Mapping) -> bool:
+def _satisfied(condition: Mapping, program: Mapping | None = None) -> bool:
     """Whether this condition holds TODAY, each one measured on the live declarations and never asserted."""
-    program = cr.internal_hospital_medicine()
+    program = dict(program or cr.internal_medicine())
     identifier = str(dict(condition).get("id"))
     if identifier == "C1_A_DOCUMENT_IS_CHOSEN":
         return bool(program.get("documents"))
@@ -440,14 +469,19 @@ def _satisfied(condition: Mapping) -> bool:
     raise InternalMedicineError(f"{identifier!r} has no measurement")
 
 
-def provisional_until() -> dict:
-    """Every condition, with whether it holds today and who can make it hold. Nothing here is satisfiable by code."""
-    found = [{**dict(condition), "satisfied_today": _satisfied(condition)} for condition in CONDITIONS]
+def provisional_until(program: Mapping | None = None) -> dict:
+    """Every condition, with whether it holds today and who can make it hold. Nothing here is satisfiable by code.
+
+    One programme at a time since the split (FD-CURR4-02): verifying one specialty's document says nothing about
+    the other's, and this is where that stops being a sentence and becomes two separate answers.
+    """
+    program = dict(program or cr.internal_medicine())
+    found = [{**dict(condition), "satisfied_today": _satisfied(condition, program)} for condition in CONDITIONS]
     blocking = [item for item in found if not item["satisfied_today"]]
     return {
         "schema": "im_provisional_until_v1",
-        "program_id": cr.INTERNAL_HOSPITAL_MEDICINE,
-        "document_state_today": cr.internal_hospital_medicine()["document_state"],
+        "program_id": program.get("program_id"),
+        "document_state_today": program["document_state"],
         "conditions": found,
         "blocking": [item["id"] for item in blocking],
         "blocking_that_a_machine_could_close": [item["id"] for item in blocking if item["who"] == BY_A_MACHINE],
@@ -539,11 +573,15 @@ def report() -> dict:
     """Everything this line measured, in one place. A measurement, and no part of it approves anything."""
     return {
         "schema": "im_framework_report_v1",
-        "program_id": cr.INTERNAL_HOSPITAL_MEDICINE,
+        # since the split, the report answers for EACH specialty and never for both at once (FD-CURR4-02)
+        "program_ids": [cr.INTERNAL_MEDICINE, cr.HOSPITAL_MEDICINE],
+        "superseded_program_id": cr.INTERNAL_HOSPITAL_MEDICINE,
         "document_readiness": document_readiness(),
         "structure": structure(),
+        "structure_hospital_medicine": structure(cr.hospital_medicine()),
         "slot_delta": slot_delta(),
         "provisional_until": provisional_until(),
+        "provisional_until_hospital_medicine": provisional_until(cr.hospital_medicine()),
         "adaptability_cost": adaptability_cost(),
         "approval": NOT_APPROVED,
         "what_this_is_not": ("A curriculum, a verification, an approval or a promotion. Internal / Hospital "

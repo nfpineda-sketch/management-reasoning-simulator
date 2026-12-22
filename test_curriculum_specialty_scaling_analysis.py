@@ -45,9 +45,9 @@ HOSPITAL = "hospital_medicine"
 SPECIALTIES = (EMERGENCY, INTERNAL, HOSPITAL)
 
 #: Cómo se reconoce de qué especialidad es un documento candidato: por la ORGANIZACIÓN y el TÍTULO que la
-#: recopilación publicada ya registra, no por una lectura del documento, que nadie ha hecho.
-HOSPITAL_MEDICINE_MARKERS = ("hospital medicine", "society of hospital medicine")
-INTERNAL_MEDICINE_MARKERS = ("internal medicine",)
+#: recopilación publicada ya registra, no por una lectura del documento, que nadie ha hecho. Desde el 2026-12-22 la
+#: atribución vive junto a los candidatos (``test_curricular_internal_medicine_analysis.specialty_of_candidate``) y
+#: aquí se **reutiliza**: una sola regla, en un solo sitio.
 
 #: Los módulos que participan en leer la evidencia de un encuentro desde un marco curricular. Es la cadena entera,
 #: nombrada, y es la misma para cualquier especialidad.
@@ -78,12 +78,8 @@ class SpecialtyError(ValueError):
 
 def _specialty_of(candidate: Mapping) -> str:
     """De qué especialidad es un documento candidato, por su organización y su título. Sin abrirlo."""
-    said = f"{candidate.get('organization') or ''} {candidate.get('document') or ''}".lower()
-    if any(marker in said for marker in HOSPITAL_MEDICINE_MARKERS):
-        return HOSPITAL
-    if any(marker in said for marker in INTERNAL_MEDICINE_MARKERS):
-        return INTERNAL
-    return "unattributed"
+    import test_curricular_internal_medicine_analysis as collection
+    return collection.specialty_of_candidate(candidate)
 
 
 def document_partition() -> dict:
@@ -104,19 +100,31 @@ def document_partition() -> dict:
     for row in rows:
         by_specialty.setdefault(row["specialty"], []).append(row["n"])
     declared = {dict(program["document"]).get("specialty") for program in cr.programs().values()}
+    states = {key: {"program_id": item["program_id"], "document_state": item["document_state"],
+                    "may_read_evidence": cr.may_read_evidence(item),
+                    "candidate_documents": item.get("candidate_documents")}
+              for key, item in cr.programs().items()
+              if dict(item["document"]).get("specialty") in (INTERNAL, HOSPITAL)}
     return {
         "schema": "curriculum_document_partition_v1", "source": collection.COLLECTION_DOC,
         "candidates": rows, "by_specialty": {key: sorted(value) for key, value in sorted(by_specialty.items())},
         "specialties_among_the_candidates": sorted(by_specialty),
         "specialty_keys_the_repository_declares": sorted(key for key in declared if key),
         "two_specialties_share_one_declaration": (len(by_specialty) > 1
-                                                  and "internal_hospital_medicine" in declared),
+                                                  and COMBINED_KEY in declared),
+        # 2026-12-22 (FD-CURR4-02, cierra `TD-252`): ya no la comparten. Cada especialidad tiene su declaración, su
+        # estado de documento y sus candidatos, y eso se mide aquí en vez de afirmarse.
+        "declaration_per_specialty": states,
+        "each_specialty_has_its_own_document_state": sorted(states) and all(
+            item["document_state"] for item in states.values()),
+        "candidates_per_declaration": {key: item["candidate_documents"] for key, item in states.items()},
         "consequence": ("Verificar uno de los cuatro documentos de Medicina Interna no verifica Hospital Medicine, "
-                        "y al revés. Mientras las dos compartan una declaración, su estado de documento no puede "
-                        "decir cuál quedó verificada: `document_state` es uno solo para las dos."),
-        "not_separated_here": ("Separarlas crearía un programa nuevo y, con la regla de este repositorio, exigiría "
-                               "al menos una competencia por programa; escribirla sería escribir currículo. Es una "
-                               "decisión docente."),
+                        "y al revés. Desde que cada especialidad tiene su propia declaración, su "
+                        "`document_state` contesta por ella sola y por ninguna otra."),
+        "separated_on": cr.SPLIT_ON,
+        "superseded_declaration": {"program_id": cr.INTERNAL_HOSPITAL_MEDICINE,
+                                   "superseded_by": list(cr.SUPERSEDED_BY_THE_SPLIT),
+                                   "why": cr.SPLIT_NOTE},
         "approval": NOT_APPROVED,
     }
 

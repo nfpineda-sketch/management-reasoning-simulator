@@ -54,7 +54,11 @@ def test_a1_the_five_candidates_are_read_from_the_published_collection_and_none_
         assert item["may_read_evidence"] is False
         assert item["nobody_opened_it"] is True
         assert item["version_from_the_cover_page"] is None
-        assert item["specialty"] == im.SPECIALTY
+        # 2026-12-22 (FD-CURR4-02): cada candidato lleva la especialidad de SU programa, no la clave combinada
+        assert item["specialty"] in (im.INTERNAL_MEDICINE_SPECIALTY, im.HOSPITAL_MEDICINE_SPECIALTY)
+        assert item["specialty_key_before_the_split"] == im.SPECIALTY
+    assert [item["specialty"] for item in found] == [im.INTERNAL_MEDICINE_SPECIALTY] * 4 + [
+        im.HOSPITAL_MEDICINE_SPECIALTY]
     # and they are READ, not copied: no title, version or link of any candidate is a literal of this module
     source = (ROOT / "test_curricular_internal_medicine_analysis.py").read_text(encoding="utf-8")
     for item in found:
@@ -308,8 +312,9 @@ def test_d2_the_cost_report_names_the_same_shared_pieces_and_the_qualifier_the_c
     assert "One declaration" in cost["what_a_third_specialty_cost"]
     counts = {key: item["counts_are_of"] for key, item in registry["programs"].items()}
     assert counts[cr.EMERGENCY_MEDICINE] == cr.COUNTS_OF_A_DOCUMENT
-    assert counts[cr.INTERNAL_HOSPITAL_MEDICINE] == cr.COUNTS_OF_A_SAMPLE
-    assert counts[cr.EMERGENCY_MEDICINE] != counts[cr.INTERNAL_HOSPITAL_MEDICINE]
+    for key in (cr.INTERNAL_MEDICINE, cr.HOSPITAL_MEDICINE):
+        assert counts[key] == cr.COUNTS_OF_A_SAMPLE
+        assert counts[cr.EMERGENCY_MEDICINE] != counts[key]
 
 
 def test_d3_the_probe_is_a_probe_and_leaves_nothing_behind():
@@ -317,7 +322,8 @@ def test_d3_the_probe_is_a_probe_and_leaves_nothing_behind():
     before = {key: dict(item) for key, item in cr.programs().items()}
     im.third_specialty_probe(verified=True)
     assert set(cr.programs()) == set(before)
-    assert cr.programs()[cr.INTERNAL_HOSPITAL_MEDICINE]["document_state"] == cr.PROVISIONAL
+    for key in (cr.INTERNAL_MEDICINE, cr.HOSPITAL_MEDICINE):
+        assert cr.programs()[key]["document_state"] == cr.PROVISIONAL
 
 
 # == E · what is missing before the provisional state lifts, and that this line lifts none of it ====================
@@ -340,19 +346,25 @@ def test_e1_seven_of_the_eight_conditions_block_and_none_of_them_is_machine_work
     assert satisfied == ["C7_THE_BEHAVIORS_BIND_OR_BECOME_DECLARED_GAPS"]
 
 
-def test_e2_control_the_conditions_read_live_data_and_are_not_hardwired_to_false(monkeypatch):
+def test_e2_control_the_conditions_read_live_data_and_are_not_hardwired_to_false():
     """If a verified programme ever is declared, these same checks flip. Measured on a stand-in, which is
     deliberately NOT a declaration of Internal Medicine: it is this test's own, and it never leaves this test."""
-    program = cr.internal_hospital_medicine()
+    program = cr.internal_medicine()
     stand_in = {**program, "document_state": cr.VERIFIED,
                 "documents": {"chosen": {"organization": "x"}},
                 "document": {**dict(program["document"]), "verified_on": "2026-12-21",
                              "verified_by": "a person who opened it", "document_state": cr.VERIFIED},
                 "competencies": [{**dict(entry), "locator": "page 14, section 3"}
                                  for entry in program["competencies"]],
-                "approval": cr.APPROVED_FOR_FORMATIVE_READING}
-    monkeypatch.setattr(cr, "internal_hospital_medicine", lambda: stand_in)
-    flipped = im.provisional_until()
+                # 2026-12-22 (FD-CURR4-05): una aprobación se honra sólo CON su decisión, así que el sustituto la
+                # lleva; sin ella, C8 seguiría bloqueando y la medición no diría lo que quiere decir
+                "approval": cr.APPROVED_FOR_FORMATIVE_READING,
+                "approval_decision": {
+                    "decision_id": "STAND-IN", "decided_on": "2026-12-21", "decided_by": "this test",
+                    "scope": program["program_id"], "grants": cr.APPROVED_FOR_FORMATIVE_READING,
+                    "evidence": {"program_id": program["program_id"], "audience": "nobody: a stand-in",
+                                 "when_it_is_shown": "never"}}}
+    flipped = im.provisional_until(stand_in)
     assert flipped["blocking"] == ["C2_THE_COVER_PAGE_IS_READ", "C3_THE_PAGE_CONVENTION_IS_RECORDED"]
     assert "C4_THE_VERIFICATION_IS_SIGNED_AND_DATED" not in flipped["blocking"]
     assert "C5_AT_LEAST_ONE_COMPETENCY_IS_LOCATED" not in flipped["blocking"]

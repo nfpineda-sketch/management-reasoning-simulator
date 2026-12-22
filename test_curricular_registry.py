@@ -121,11 +121,18 @@ def test_e4_an_unverified_curriculum_cannot_read_a_real_encounter_by_any_route()
 
 def test_e5_a_second_specialty_cost_one_declaration_and_no_code():
     report = cr.adaptability()
-    assert set(report["programs"]) == {cr.EMERGENCY_MEDICINE, cr.INTERNAL_HOSPITAL_MEDICINE}
+    # 2026-12-22: the combined declaration was split, so the live programmes are three (FD-CURR4-02, TD-252)
+    assert set(report["programs"]) == {cr.EMERGENCY_MEDICINE, cr.INTERNAL_MEDICINE, cr.HOSPITAL_MEDICINE}
     assert report["programs"][cr.EMERGENCY_MEDICINE]["may_read_evidence"] is True
-    assert report["programs"][cr.INTERNAL_HOSPITAL_MEDICINE]["may_read_evidence"] is False
+    for key in (cr.INTERNAL_MEDICINE, cr.HOSPITAL_MEDICINE):
+        assert report["programs"][key]["may_read_evidence"] is False
+    # and the superseded combined declaration is readable, out of the live set, and names its successors
+    assert set(report["superseded"]) == {cr.INTERNAL_HOSPITAL_MEDICINE}
+    assert report["superseded"][cr.INTERNAL_HOSPITAL_MEDICINE]["superseded_by"] == list(
+        cr.SUPERSEDED_BY_THE_SPLIT)
     assert report["shared"]["binding"].endswith("BEHAVIOR_LEXICON")
     assert "One declaration" in report["what_a_second_specialty_cost"]
+    assert "One more declaration" in report["what_the_split_cost"]
     assert report["approval"] == cs.NOT_APPROVED
     # measured, not claimed: both programmes go through the same four things
     for program in (cr.emergency_medicine(), cr.internal_hospital_medicine()):
@@ -136,12 +143,13 @@ def test_e5_a_second_specialty_cost_one_declaration_and_no_code():
                 assert set(item["reads"]) <= cv.STEP_PATHS
     # and this module writes no curriculum: no ACGME code, no behavior of its own outside the labelled sample
     source = (ROOT / "curricular_registry.py").read_text(encoding="utf-8")
-    sample = {item["behavior"] for entry in cr._SAMPLE_COMPETENCIES for item in entry["behaviors"]}
+    samples = (*cr._IM_SAMPLE, *cr._HM_SAMPLE)
+    sample = {item["behavior"] for entry in samples for item in entry["behaviors"]}
     import competency_mapping
     for behaviors in competency_mapping.CHALLENGE_MAPPINGS.values():
         for text in behaviors["observable_behaviors"]:
             assert text not in source, text
-    labels = " ".join(entry["label"] for entry in cr._SAMPLE_COMPETENCIES).lower()
+    labels = " ".join(entry["label"] for entry in samples).lower()
     for text in sample:
         assert text in source, "the sample is written here, and only the sample"
     assert "sample" in labels, "and it says so in its own label"
@@ -193,7 +201,15 @@ def test_e7_the_emergency_medicine_package_quotes_the_registry_s_own_numbers():
     assert "no se sigue de la primera" in package
     assert cr.approval_of(program) == cr.NOT_APPROVED
     assert not cr.may_be_read_formatively(program) and not cr.may_assess_competence(program)
-    formative = {**program, "approval": cr.APPROVED_FOR_FORMATIVE_READING}
+    # 2026-12-22 (FD-CURR4-05, TD-251): a level is honoured only WITH the decision that grants it, so the
+    # hypothetical carries one. The field alone grants nothing -- the next two lines measure both halves.
+    claim = {**program, "approval": cr.APPROVED_FOR_FORMATIVE_READING}
+    assert cr.approval_of(claim) == cr.NOT_APPROVED, "a field is not a decision"
+    formative = {**claim, "approval_decision": {
+        "decision_id": "HYPOTHETICAL", "decided_on": "2026-12-22", "decided_by": "nobody: a hypothetical",
+        "scope": program["program_id"], "grants": cr.APPROVED_FOR_FORMATIVE_READING,
+        "evidence": {"program_id": program["program_id"], "audience": "a hypothetical audience",
+                     "when_it_is_shown": "never: this is a measurement"}}}
     assert cr.may_be_read_formatively(formative), "a formative approval is readable"
     assert not cr.may_assess_competence(formative), "and is NEVER an assessment instrument"
     assert cr.APPROVAL_MEANING[cr.APPROVED_AS_ASSESSMENT_INSTRUMENT].startswith("A SEPARATE faculty decision")

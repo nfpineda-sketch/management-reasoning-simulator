@@ -1,4 +1,4 @@
-"""FD-CT-21: the declared programmes. Emergency Medicine as the reference, Internal / Hospital Medicine as the test.
+"""FD-CT-21: the declared programmes. Emergency Medicine as the reference, Internal and Hospital Medicine as tests.
 
 WHY A REGISTRY. A curricular framework is a declaration, and a declaration has to live somewhere a person can
 read: which document it came from, whether anyone verified that document, which training levels it covers, and
@@ -14,18 +14,34 @@ THE TWO PROGRAMMES, and why they are different on purpose:
   ``competency_mapping`` and ``curriculum``. Its document state is VERIFIED because those documents were verified,
   on the dates the source table records.
 
-* **Internal / Hospital Medicine** is the ADAPTABILITY TEST. Its official document has NOT been obtained or
-  verified, so the competencies declared for it here are a **sample written for this test** and are marked
-  ``PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM``. The sample exists to answer one question -- what does adding a
-  second specialty cost? -- and the answer is: one declaration and no change to any code. A provisional programme
-  **may not be used to read a real encounter's evidence for anyone**: ``may_read_evidence`` says no, and a test
-  holds that line.
+* **Internal Medicine** and **Hospital Medicine** are the ADAPTABILITY TESTS, and since 2026-12-22 they are TWO
+  declarations and not one (FD-CURR4-02, closing ``TD-252``). Neither official document has been obtained or
+  verified, so the competencies declared for each are a **sample written for this test**, marked
+  ``PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM``. A provisional programme **may not be used to read a real
+  encounter's evidence for anyone**: ``may_read_evidence`` says no, and a test holds that line.
+
+WHY THEY WERE SPLIT, and it is not tidiness. While the two shared one declaration they shared one
+``document_state``, so verifying one of the four Internal Medicine candidates would have marked Hospital Medicine
+verified as well, and the state could not say which specialty had been verified. The faculty commission of
+2026-12-22 asks for ACGME's Internal Medicine Milestones and its Supplemental Guide for the first and the Society
+of Hospital Medicine's Core Competencies as a **differentiated framework** for the second: two documents, two
+states, two verifications. ``internal_hospital_medicine()`` is kept as the **superseded** combined declaration --
+it is not in ``programs()`` any more, it names its two successors, and nothing reads it to decide anything.
 
 WHAT A PROGRAMME IS NEVER. Approved. Every programme here carries ``NOT_APPROVED_FOR_ASSESSMENT`` until a faculty
 decision says otherwise, and no reading built from one scores, ranks or judges anything.
+
+AND APPROVAL IS NEVER A FIELD OF A DICTIONARY (2026-12-22, FD-CURR4-05, closing ``TD-251``). ``approval_of`` used
+to read ``program["approval"]``, so a hand-made dict that set it to the assessment level made
+``may_assess_competence`` answer yes while the six-stage ladder left all six stages ``NOT_GRANTED`` -- two answers
+to one question. An approval is now honoured only when the programme carries the DECISION that grants it, with the
+same five fields the ladder requires of one and the evidence its stage requires. A claim with no decision, a
+decision for another programme, a decision with a malformed date or a claim that disagrees with its own decision
+all come back ``NOT_APPROVED_FOR_ASSESSMENT``.
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Mapping, Sequence
 
 import curricular_program as cp
@@ -63,6 +79,60 @@ APPROVAL_MEANING = {
                                         "granted by this module."),
 }
 
+#: What a faculty decision must carry for an approval to be honoured at all. The same five fields the six-stage
+#: ladder requires of a decision (``test_curriculum_stage_ladder_analysis.DECISION_FIELDS``), because it is the same
+#: kind of act: a person, on a date, deciding one thing about one programme.
+APPROVAL_DECISION_FIELDS = ("decision_id", "decided_on", "decided_by", "scope", "grants")
+
+#: And the evidence each level's decision must carry, beside those five. It is the evidence the corresponding stage
+#: of the ladder requires, minus the two fields that are already decision fields here (``decided_on``,
+#: ``decided_by``); a test measures that correspondence instead of trusting this comment.
+APPROVAL_DECISION_EVIDENCE: dict = {
+    APPROVED_FOR_FORMATIVE_READING: ("program_id", "audience", "when_it_is_shown"),
+    APPROVED_AS_ASSESSMENT_INSTRUMENT: ("program_id", "instrument_properties", "appeal_process"),
+}
+
+#: What a framework has been authorized to be USED FOR. This is NOT a fourth approval level and not a degree of the
+#: three: the levels answer "may this reading be shown beside an encounter / decide a competence?", and this answers
+#: "what work may be done with this framework at all?". A framework can be authorized for development work --
+#: writing synthetic cases, demonstrating the simulator to faculty -- while both levels stay ungranted, and that is
+#: exactly the state of Emergency Medicine today.
+NO_DECLARED_USE = "NO_DECLARED_USE_BEYOND_INSPECTION"
+DEVELOPMENT_FORMATIVE_USE = "AUTHORIZED_FOR_DEVELOPMENT_FORMATIVE_USE_SYNTHETIC_CASES_AND_FACULTY_DEMONSTRATIONS"
+USE_SCOPES = (NO_DECLARED_USE, DEVELOPMENT_FORMATIVE_USE)
+
+USE_SCOPE_MEANING = {
+    NO_DECLARED_USE: ("Nobody has said what this framework may be used for. It can be built and inspected, and "
+                      "nothing is made with it."),
+    DEVELOPMENT_FORMATIVE_USE: ("A faculty decision that this framework may be used for DEVELOPMENT formative "
+                                "work: deriving synthetic candidate cases from its competencies and demonstrating "
+                                "them to faculty. It is not an approval to read a resident's encounter with it, it "
+                                "is not an instrument of summative assessment, and it reaches no resident."),
+}
+
+#: The faculty decisions that declare a use scope, written as the decision was worded. A programme that is not here
+#: has ``NO_DECLARED_USE``: there is no default, and this module grants nothing by itself.
+FACULTY_USE_DECISIONS: dict = {
+    # The key is the reference programme's own ``program_id``, written out because the constant is declared further
+    # down this same file. A test checks that it matches ``EMERGENCY_MEDICINE``, so that renaming the constant
+    # cannot leave this decision pointing at a programme that no longer exists.
+    "EMERGENCY_MEDICINE_REFERENCE": {
+        "decision_id": "FD-CURR4-01",
+        "decided_on": "2026-12-22",
+        "decided_by": "faculty",
+        "scope": "EMERGENCY_MEDICINE_REFERENCE",
+        "grants": DEVELOPMENT_FORMATIVE_USE,
+        "as_worded": ("Autorizo continuar con el marco de Medicina de Urgencia para desarrollo formativo, casos "
+                      "sintéticos y demostraciones docentes. Esto no constituye aprobación como instrumento de "
+                      "evaluación sumativa."),
+        "audience": "development work and faculty demonstrations; never a resident",
+        "does_not_grant": (APPROVED_FOR_FORMATIVE_READING, APPROVED_AS_ASSESSMENT_INSTRUMENT),
+        "what_it_is_not": ("Not an instrument of summative assessment -- the decision says so in its own words -- "
+                           "and not a stage of the six-stage ladder: it opens none of them, and the ladder still "
+                           "answers NOT_GRANTED to all six."),
+    },
+}
+
 #: What a programme's competency, behavior and bound counts are counts OF. A provisional programme's numbers are a
 #: sample's; the reference programme's come from documents somebody verified. They are not comparable and the
 #: measurement says which is which where the numbers are, not only in the document state (FD-IM2-04).
@@ -70,17 +140,32 @@ COUNTS_OF_A_DOCUMENT = "COUNTS_OF_A_VERIFIED_OFFICIAL_DOCUMENT"
 COUNTS_OF_A_SAMPLE = "COUNTS_OF_A_SAMPLE_WRITTEN_FOR_THE_ADAPTABILITY_TEST_NOT_OF_A_CURRICULUM"
 
 EMERGENCY_MEDICINE = "EMERGENCY_MEDICINE_REFERENCE"
+#: The combined declaration, SUPERSEDED on 2026-12-22 by the two below. Kept readable, out of ``programs()``.
 INTERNAL_HOSPITAL_MEDICINE = "INTERNAL_HOSPITAL_MEDICINE_ADAPTABILITY_TEST"
+INTERNAL_MEDICINE = "INTERNAL_MEDICINE_ADAPTABILITY_TEST"
+HOSPITAL_MEDICINE = "HOSPITAL_MEDICINE_ADAPTABILITY_TEST"
 
-#: The sample of the adaptability test: three behaviors of one competency, in the words of this test and of no
-#: official document. Kept short on purpose -- its job is to prove the mechanism, not to stand in for a curriculum.
-_SAMPLE_COMPETENCIES = (
-    {"code": "SAMPLE-HM1", "label": "Management of the deteriorating ward patient (sample)",
-     "locator": "declared for the adaptability test",
-     "behaviors": ({"behavior": "States the working model that explains the deterioration."},
-                   {"behavior": "Names the management priority and what they expect of it."},
-                   {"behavior": "Specifies what they will reassess and when."})},
-)
+#: The date the combined declaration was split, and what replaced it.
+SPLIT_ON = "2026-12-22"
+SUPERSEDED_BY_THE_SPLIT = (INTERNAL_MEDICINE, HOSPITAL_MEDICINE)
+SPLIT_NOTE = ("Internal Medicine and Hospital Medicine were declared together until 2026-12-22, so they shared one "
+              "document state and verifying one document would have marked both verified. They are now two "
+              "declarations with two documents, two states and two verifications (FD-CURR4-02, TD-252). This "
+              "declaration is kept readable and is not used to decide anything.")
+
+#: The samples of the adaptability tests: three behaviors of one competency each, in the words of THIS TEST and of
+#: no official document. Kept short on purpose -- their job is to prove the mechanism, not to stand in for a
+#: curriculum. The three behavior texts are deliberately the SAME in both: what differentiates the two programmes is
+#: the document each one points at, its specialty key and the scope its own document declares -- not sample words
+#: this repository wrote, which say nothing about either specialty (FD-CURR4-03).
+_SAMPLE_BEHAVIORS = ({"behavior": "States the working model that explains the deterioration."},
+                     {"behavior": "Names the management priority and what they expect of it."},
+                     {"behavior": "Specifies what they will reassess and when."})
+
+_IM_SAMPLE = ({"code": "SAMPLE-IM1", "label": "Management of the deteriorating inpatient (sample)",
+               "locator": "declared for the adaptability test", "behaviors": _SAMPLE_BEHAVIORS},)
+_HM_SAMPLE = ({"code": "SAMPLE-HM1", "label": "Management of the deteriorating ward patient (sample)",
+               "locator": "declared for the adaptability test", "behaviors": _SAMPLE_BEHAVIORS},)
 
 
 def _em_competencies() -> list:
@@ -126,8 +211,68 @@ def emergency_medicine() -> dict:
             "role": "reference"}
 
 
+def _provisional_program(*, program_id: str, specialty: str, document: str, organization: str,
+                         candidates: Sequence[int], sample: Sequence[Mapping],
+                         scope_the_document_declares: str | None = None) -> dict:
+    """One provisional adaptability test: its own document, its own state, its own sample.
+
+    The organization and the title are what the published collection carries from the organizations' public pages;
+    **nobody has opened any of these documents for this project**, so the version is none, the page convention is
+    unread and the verification is explicitly nobody's. ``document_state`` is PROVISIONAL, which is what keeps this
+    programme away from any real encounter's evidence.
+    """
+    declared = cp.declare_document(
+        organization=organization, document=document,
+        version="none: the cover page decides it, and nobody has read one",
+        url=f"see docs/PHASE3_IM_HM_DOCUMENT_COLLECTION.md, candidate(s) "
+            f"{', '.join(str(item) for item in candidates)}",
+        verified_on="not verified",
+        verified_by="nobody: the verification procedure is prepared and has not been carried out",
+        specialty=specialty, page_convention="(to be read off the document)",
+        document_state=PROVISIONAL)
+    competencies = [cp.declare_competency(item["code"], item["label"], item["locator"], item["behaviors"])
+                    for item in sample]
+    program = cp.build(declared, [{**item, "training_year": None} for item in competencies])
+    return {**program, "program_id": program_id, "document_state": PROVISIONAL,
+            "documents": {}, "training_levels": [], "role": "adaptability_test",
+            "candidate_documents": list(candidates),
+            "provisional_note": PROVISIONAL_NOTE,
+            **({"scope_the_document_declares_of_itself": scope_the_document_declares}
+               if scope_the_document_declares else {})}
+
+
+def internal_medicine() -> dict:
+    """Internal Medicine, the first adaptability test. ACGME's Milestones and Supplemental Guide, neither opened."""
+    return _provisional_program(
+        program_id=INTERNAL_MEDICINE, specialty="internal_medicine",
+        organization="ACGME (as the published collection records it from the public page)",
+        document=("Internal Medicine Milestones (2.0) and Internal Medicine Supplemental Guide — official "
+                  "documents NOT yet obtained or verified"),
+        candidates=(1, 2), sample=_IM_SAMPLE)
+
+
+def hospital_medicine() -> dict:
+    """Hospital Medicine, the second adaptability test, as a DIFFERENTIATED framework.
+
+    Differentiated is not a word about its sample: it is the Society of Hospital Medicine's own document, which the
+    published collection records as saying of itself that it is not a practice guideline or a standard of care and
+    that its paediatric content is published separately. That statement travels with the declaration so that any
+    reading ever built from it carries it too.
+    """
+    return _provisional_program(
+        program_id=HOSPITAL_MEDICINE, specialty="hospital_medicine",
+        organization="Society of Hospital Medicine (as the published collection records it from the public page)",
+        document=("The Core Competencies in Hospital Medicine — 2017 Revision — official document NOT yet "
+                  "obtained or verified"),
+        candidates=(5,), sample=_HM_SAMPLE,
+        scope_the_document_declares=("The collection records that the Core Competencies say of themselves that "
+                                     "they are not practice guidelines or a standard of care, and that their "
+                                     "paediatric content is published separately. Unverified, like everything "
+                                     "else about this document, and it must accompany any reading built with it."))
+
+
 def internal_hospital_medicine() -> dict:
-    """The adaptability test. A declaration, and a sample that says what it is on every line."""
+    """The SUPERSEDED combined declaration. Readable, named by its two successors, and used to decide nothing."""
     document = cp.declare_document(
         organization="(to be supplied by the programme)",
         document="Internal / Hospital Medicine competencies — official document NOT yet obtained",
@@ -136,26 +281,117 @@ def internal_hospital_medicine() -> dict:
         specialty="internal_hospital_medicine", page_convention="(to be supplied)",
         document_state=PROVISIONAL)
     competencies = [cp.declare_competency(item["code"], item["label"], item["locator"], item["behaviors"])
-                    for item in _SAMPLE_COMPETENCIES]
+                    for item in _HM_SAMPLE]
     program = cp.build(document, [{**item, "training_year": None} for item in competencies])
     return {**program, "program_id": INTERNAL_HOSPITAL_MEDICINE, "document_state": PROVISIONAL,
             "documents": {}, "training_levels": [], "role": "adaptability_test",
-            "provisional_note": PROVISIONAL_NOTE}
+            "provisional_note": PROVISIONAL_NOTE,
+            "superseded_on": SPLIT_ON, "superseded_by": list(SUPERSEDED_BY_THE_SPLIT),
+            "why_it_was_superseded": SPLIT_NOTE}
 
 
 def programs() -> dict:
-    """Every declared programme, by id."""
+    """Every declared programme, by id. The superseded combined declaration is not one of them."""
     return {EMERGENCY_MEDICINE: emergency_medicine(),
-            INTERNAL_HOSPITAL_MEDICINE: internal_hospital_medicine()}
+            INTERNAL_MEDICINE: internal_medicine(),
+            HOSPITAL_MEDICINE: hospital_medicine()}
+
+
+def superseded_programs() -> dict:
+    """Declarations this registry keeps readable and no longer offers. Nothing is decided from one."""
+    return {INTERNAL_HOSPITAL_MEDICINE: internal_hospital_medicine()}
+
+
+def approval_decision_of(program: Mapping) -> dict | None:
+    """The faculty decision this programme carries, VALIDATED, or None. Fail closed in every direction.
+
+    A decision has to name itself, its date in ``AAAA-MM-DD``, who decided it, its scope and which level it grants,
+    and it has to carry the evidence that level's decision requires -- the same demand the six-stage ladder makes.
+    It also has to be about THIS programme: ``evidence['program_id']`` must be the programme's own id, so a
+    decision copied from elsewhere grants nothing here.
+    """
+    program = dict(program or {})
+    said = dict(program.get("approval_decision") or {})
+    if not said:
+        return None
+    if any(not str(said.get(name) or "").strip() for name in APPROVAL_DECISION_FIELDS):
+        return None
+    if said["grants"] not in APPROVAL_DECISION_EVIDENCE:
+        return None
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", str(said["decided_on"])):
+        return None
+    evidence = dict(said.get("evidence") or {})
+    if any(not str(evidence.get(name) or "").strip()
+           for name in APPROVAL_DECISION_EVIDENCE[said["grants"]]):
+        return None
+    if str(evidence.get("program_id")) != str(program.get("program_id") or ""):
+        return None
+    return {**said, "evidence": evidence}
 
 
 def approval_of(program: Mapping) -> str:
-    """The approval this programme carries today. Declared, never inferred, and never raised by this module."""
-    # The approval belongs to the PROGRAMME, which is what a faculty decision is about; the document carries the
-    # same default so that a declaration never looks approved on its own.
+    """The approval this programme carries today, from the DECISION that grants it and from nothing else.
+
+    Until 2026-12-22 this read the ``approval`` field of the programme dictionary, so a dictionary that set the
+    field answered yes while the six-stage ladder answered no to all six (``TD-251``). The field is now a CLAIM: it
+    is honoured only when the decision is there, and a claim that disagrees with its own decision grants nothing.
+    """
     program = dict(program or {})
-    said = program.get("approval") or dict(program.get("document") or {}).get("approval")
-    return said if said in APPROVAL_LEVELS else NOT_APPROVED
+    decision = approval_decision_of(program)
+    if decision is None:
+        return NOT_APPROVED
+    claimed = program.get("approval") or dict(program.get("document") or {}).get("approval")
+    if claimed in APPROVAL_LEVELS and claimed != decision["grants"]:
+        return NOT_APPROVED
+    return decision["grants"]
+
+
+def why_not_approved(program: Mapping) -> str:
+    """Why this programme carries no approval, in the words of whoever has to supply what is missing."""
+    program = dict(program or {})
+    said = dict(program.get("approval_decision") or {})
+    if not said:
+        claimed = program.get("approval")
+        return (f"{program.get('program_id')}: it claims {claimed!r} and carries no faculty decision. An approval "
+                f"is a decision with {', '.join(APPROVAL_DECISION_FIELDS)} and the evidence its level requires, "
+                f"not a field of a dictionary."
+                if claimed in (APPROVED_FOR_FORMATIVE_READING, APPROVED_AS_ASSESSMENT_INSTRUMENT) else
+                f"{program.get('program_id')}: nobody has decided anything about it. {APPROVAL_MEANING[NOT_APPROVED]}")
+    if approval_decision_of(program) is None:
+        return (f"{program.get('program_id')}: its decision is not one this registry can honour -- a missing field, "
+                f"a date that is not AAAA-MM-DD, a level that is not one of the two, missing evidence, or a "
+                f"decision whose scope names another programme.")
+    return (f"{program.get('program_id')}: its decision grants {approval_decision_of(program)['grants']} and the "
+            f"programme claims {program.get('approval')!r}. Two answers in one declaration are no approval.")
+
+
+def use_scope_of(program: Mapping | str) -> str:
+    """What this framework has been authorized to be used FOR. Declared, never inferred, never a default."""
+    program_id = program if isinstance(program, str) else str(dict(program or {}).get("program_id") or "")
+    said = dict(FACULTY_USE_DECISIONS.get(program_id) or {})
+    grants = said.get("grants")
+    return grants if grants in USE_SCOPES else NO_DECLARED_USE
+
+
+def use_decision_of(program: Mapping | str) -> dict | None:
+    """The decision behind that scope, as it was worded, or None."""
+    program_id = program if isinstance(program, str) else str(dict(program or {}).get("program_id") or "")
+    said = FACULTY_USE_DECISIONS.get(program_id)
+    return dict(said) if said else None
+
+
+def may_be_used_for_synthetic_cases(program: Mapping) -> bool:
+    """Whether synthetic candidate cases may be DERIVED from this framework's competencies.
+
+    Two things, and both are required: a faculty decision that authorized development formative use, and a document
+    somebody verified. A provisional sample stays out by the second, even if a decision ever named it.
+    """
+    return use_scope_of(program) == DEVELOPMENT_FORMATIVE_USE and may_read_evidence(program)
+
+
+def may_be_used_with_residents(program: Mapping) -> bool:
+    """Never, from this module. No scope and no approval here reaches a resident; that decision lives elsewhere."""
+    return False
 
 
 def may_be_read_formatively(program: Mapping) -> bool:
@@ -230,6 +466,10 @@ def adaptability() -> dict:
                            "competencies": len(item["competencies"]), "behaviors": item["behaviors"],
                            "bound": item["bound"], "gaps": len(item["mechanism_gaps"]),
                            "may_read_evidence": may_read_evidence(item),
+                           # the two questions that are NOT the same question (FD-CURR4-01, FD-CURR4-05)
+                           "use_scope": use_scope_of(item), "approval": approval_of(item),
+                           "may_be_used_for_synthetic_cases": may_be_used_for_synthetic_cases(item),
+                           "may_assess_competence": may_assess_competence(item),
                            # WHAT THE THREE COUNTS ABOVE ARE COUNTS OF (2026-12-21, FD-IM2-04). Side by side, the
                            # reference's 11/33/29 and the adaptability test's 1/3/3 read as two curricula, and one
                            # of them is a sample written for this test. The document state says so, in a string a
@@ -244,5 +484,13 @@ def adaptability() -> dict:
                    "record": "clinical_trace.read"},
         "what_a_second_specialty_cost": ("One declaration. No module of the simulator changed, no second lexicon, "
                                         "no second reading layer and no change to the record."),
+        # And what SPLITTING one declaration into two cost (2026-12-22, FD-CURR4-02): one more declaration, by the
+        # same route. The superseded combined declaration stays readable and decides nothing.
+        "superseded": {key: {"superseded_on": item.get("superseded_on"),
+                             "superseded_by": item.get("superseded_by"),
+                             "why": item.get("why_it_was_superseded")}
+                       for key, item in superseded_programs().items()},
+        "what_the_split_cost": ("One more declaration. The two specialties now carry two documents, two document "
+                               "states and two verifications, and no module of the simulator branched on either."),
         "approval": cs.NOT_APPROVED,
     }

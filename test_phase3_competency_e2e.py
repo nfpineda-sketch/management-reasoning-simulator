@@ -530,7 +530,15 @@ def test_c3_control_the_offer_gate_opens_only_with_a_faculty_approval():
     El programa aprobado se construye AQUÍ, en memoria, para medir que la compuerta es real y no decorativa. No se
     aprueba ningún marco: nada de esto se guarda y `curricular_registry` sigue devolviendo `NOT_APPROVED`.
     """
-    hypothetical = {**PROGRAMME, "approval": cr.APPROVED_FOR_FORMATIVE_READING}
+    # 2026-12-22 (FD-CURR4-05, cierra `TD-251`): una aprobación se honra sólo CON la decisión que la concede, así
+    # que el programa hipotético la lleva. El campo solo ya no basta, y eso se mide dos líneas más abajo.
+    claim = {**PROGRAMME, "approval": cr.APPROVED_FOR_FORMATIVE_READING}
+    assert cr.approval_of(claim) == cr.NOT_APPROVED, "un campo no es una decisión"
+    hypothetical = {**claim, "approval_decision": {
+        "decision_id": "HYPOTHETICAL", "decided_on": "2026-12-22", "decided_by": "esta prueba",
+        "scope": PROGRAMME["program_id"], "grants": cr.APPROVED_FOR_FORMATIVE_READING,
+        "evidence": {"program_id": PROGRAMME["program_id"], "audience": "nadie: es una medición",
+                     "when_it_is_shown": "nunca"}}}
     assert cr.may_be_read_formatively(hypothetical) is True
     offered = e2e.formative_feedback(EDEMA["reading"], EDEMA["trace"], programme=hypothetical, offer=True)
     assert offered["offered_to_anyone"] is True
