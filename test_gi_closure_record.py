@@ -20,9 +20,19 @@ import json
 import pathlib
 from typing import Any, Mapping
 
-RECORD_ID = "GI_CLOSURE_V1"
-RECORD_PATH = pathlib.Path("docs/revision/PHASE5_GI_CLOSURE.json")
-LAYER_VERSION = "C-CLOSURE-RECORD-1"
+#: La PRIMERA representación, que se queda donde está, byte por byte. No se corrige: se nombra.
+FIRST_ID = "GI_CLOSURE_V1"
+FIRST_PATH = pathlib.Path("docs/revision/PHASE5_GI_CLOSURE.json")
+#: La vigente. Es un registro SUCESOR y no una corrección: el contrato de versionado del repositorio dice que un
+#: registro generado es inmutable y que una representación nueva es un sucesor que nombra a la anterior
+#: (`docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md`). Se generó el mismo día y **antes de cualquier revisión humana**,
+#: porque la comprobación de integridad del conjunto —qué clases producen el mismo curso y si el paso que su nombre
+#: promete llegó a ocurrir— se añadió después de publicar la primera, y con ella cambió el digesto de su código
+#: generador. La primera sigue siendo exactamente lo que su código producía.
+RECORD_ID = "GI_CLOSURE_V1_SUCCESSOR_1"
+RECORD_PATH = pathlib.Path("docs/revision/PHASE5_GI_CLOSURE_SUCCESSOR_1.json")
+SUPERSEDES = FIRST_ID
+LAYER_VERSION = "C-CLOSURE-RECORD-2"
 CLINICALLY_APPROVED = False
 DECISION_REFERENCE = "mandato del 2026-12-22, cierre progresivo de la hemorragia digestiva"
 
@@ -56,6 +66,14 @@ def body() -> dict:
     return {
         "record_id": RECORD_ID, "layer_version": LAYER_VERSION, "clinically_approved": CLINICALLY_APPROVED,
         "decision_reference": DECISION_REFERENCE,
+        "supersedes": {
+            "record_id": SUPERSEDES, "path": str(FIRST_PATH),
+            "sha256": (hashlib.sha256(FIRST_PATH.read_bytes()).hexdigest() if FIRST_PATH.exists() else None),
+            "why": ("the first representation stays byte for byte: the integrity check of the set -- which classes "
+                    "produce the same course, and whether the step a class's name promises happened -- was added "
+                    "after it was published, which changed the digest of its generating code"),
+            "nothing_clinical_moved": ("no trajectory, no magnitude and no verdict changed between the two: the "
+                                       "successor adds the integrity section and the source-control coherence")},
         "C-D3_oxygen_cascade": {
             case: {"separation": ox.separation(case, "untreated"),
                    "extraction_chain": {key: value for key, value in ox.extraction_chain(case).items()
@@ -89,7 +107,11 @@ def body() -> dict:
             "separation": {case: {variable: regen.separation(case, variable)
                                   for variable in ("hr", "respiratory_rate", "lactate", "crt_s", "spo2")}
                            for case in regen.CASES},
-            "inherited_checks_that_said_nothing": regen.inherited_checks_that_said_nothing(rows)},
+            "inherited_checks_that_said_nothing": regen.inherited_checks_that_said_nothing(rows),
+            "integrity": regen.integrity(),
+            "source_control_coherence": {
+                "trajectories": len(regen.source_control_coherences()),
+                "violations": sum(int(row["violations"]) for row in regen.source_control_coherences())}},
         "status": {name: dict(row) for name, row in regen.STATUS.items()},
         "generating_files": dict(digests()),
         "not_claimed": ("no clinical calibration, no approved parameter, no authority, the twenty review screens are "

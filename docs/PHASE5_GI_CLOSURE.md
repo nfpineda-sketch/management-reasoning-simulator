@@ -1,7 +1,11 @@
 # Cierre progresivo de la hemorragia digestiva
 
 **Fecha:** 2026-12-22 · **Rama:** `phase-5-gi` (desde `86ba95f`) · **Decisiones:** `FD-GI5-01` a `FD-GI5-20` ·
-**Deuda:** `TD-370` a `TD-379` · **Registro:** `docs/revision/PHASE5_GI_CLOSURE.json` (`GI_CLOSURE_V1`).
+**Deuda:** `TD-370` a `TD-379` · **Registro:** `docs/revision/PHASE5_GI_CLOSURE_SUCCESSOR_1.json` (`GI_CLOSURE_V1_SUCCESSOR_1`), que nombra a la
+primera representación `docs/revision/PHASE5_GI_CLOSURE.json` (`GI_CLOSURE_V1`), **conservada byte por byte**: el
+sucesor se generó el mismo día y antes de cualquier revisión humana, porque la comprobación de integridad del
+conjunto se añadió después de publicar la primera y con ella cambió el digesto de su código generador. Ninguna
+trayectoria, magnitud ni veredicto cambió entre las dos.
 
 **Lo que este documento es.** El expediente del ciclo que la decisión docente del 2026-12-22 autorizó: C-D3, C-D0,
 C-D1 y C-D2 conjuntamente, la unificación experimental de la lectura de consciencia, el control definitivo de la
@@ -236,6 +240,28 @@ Nueve de los once no tuvieron nada que leer y **se nombran**: esta regeneración
 heredado, porque no hay autoridad viva en ella y fabricar una comparación sería comparar dos físicas distintas y
 llamarlo divergencia. La medición motor contra motor es del conjunto de revisión de la etapa 3B.
 
+**La integridad del conjunto, comprobada antes de publicarlo.** Es la misma clase de defecto que la revisión
+preliminar de E4 halló y reparó en la etapa 3B —cuatro trayectorias prometían un vasopresor que nunca se dio, bajo
+títulos que lo prometían—, así que se comprueba aquí antes de publicar nada: qué clases producen **exactamente** el
+mismo curso, y si el paso que el nombre de la clase promete llegó a ocurrir. Dos hallazgos:
+
+- `untreated` y `uncontrolled_source` son el mismo curso en los dos casos, **por construcción**, y la propia clase
+  lo declara;
+- **en `gi_bleed_72f`, `source_controlled` produce el mismo curso que `resuscitated_only`**, porque la regla
+  heredada no realiza nunca la endoscopia en esa paciente: `controlled_at` es nulo en los 121 minutos. La clase que
+  lleva el nombre de la recuperación **tras** el control de la fuente muestra un curso en el que la fuente **no se
+  controla nunca**. En el varón sí: `controlled_at` al minuto 60.
+
+Las dos quedan **declaradas** con su motivo (`DECLARED_DUPLICATES`), y una prueba exige que **toda** duplicación esté
+declarada. No se arregla cambiando la clase: arreglarlo sería tocar la regla heredada o inventar una hemostasia
+(`TD-376`).
+
+**Los cinco desenlaces del control de la fuente corren bajo los mismos invariantes**, y por una razón concreta: dos
+de ellos —el heredado del control de la fuente y el propio del resangrado— **no tienen nada que leer** en las
+dieciséis, porque ninguna de las ocho clases pierde y recupera la hemostasia. Sobre las diez trayectorias de los
+cinco desenlaces: **0 violaciones**, con el resangrado presente en los datos (fracción 0,1 al minuto 79, **1,0** al
+80 con el resangrado declarado desde ese minuto, y 0,1 otra vez al 100 con la repetición declarada).
+
 **Las veinte pantallas de revisión no se regeneran.** Salen de la autoridad viva de desarrollo de presión, que no
 toma su llegada de ninguna instantánea de desarrollo, y su registro es inmutable: una representación nueva sería un
 registro sucesor y una decisión docente, no un efecto colateral de este ciclo.
@@ -346,9 +372,13 @@ esté probado**, porque la magnitud sigue siendo una decisión clínica pendient
 | `test_phase5_gi_oxygen_cascade.py` | 30 pruebas |
 | `test_phase5_gi_source_control_closure.py` | 26 pruebas |
 | `test_phase5_gi_consciousness_unification.py` | 13 pruebas |
-| `test_phase5_gi_full_regeneration.py` | 29 pruebas |
-| `test_phase5_gi_closure_record.py` | 5 pruebas |
+| `test_phase5_gi_full_regeneration.py` | 35 pruebas |
+| `test_phase5_gi_closure_record.py` | 8 pruebas |
 | `test_phase3_source_control_stages.py`, `…_integration.py`, `test_shadow_core_isolation.py` | sin regresión |
+
+El ejecutor escalonado, nivel 1, sobre los diez módulos: **112 pruebas, 0 fallas, 0 errores, 0 omitidas**, con el
+manifiesto completo (112 esperadas, 112 vistas, 0 que faltan, 0 duplicadas, 0 inesperadas) y 0 obreros caídos.
+`run_regressions.py`: **56/56** guiones activos.
 
 Todas con la vista previa pedida **dos veces**: `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5` **y** el plugin
 `-p test_core_certification_preview`.

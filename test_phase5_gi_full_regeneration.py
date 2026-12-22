@@ -201,3 +201,76 @@ def test_f1_el_cuadro_distingue_lo_efectivo_de_lo_experimental():
 def test_f2_solo_lo_que_no_depende_de_una_magnitud_provisional_es_efectivo():
     effective = [name for name, row in fr.STATUS.items() if row["status"] == fr.EFFECTIVE]
     assert effective == ["C-D3 saturation"], effective
+
+
+# -- G. la integridad del conjunto, comprobada antes de publicarlo -------------------------------------------------
+def test_g1_toda_duplicacion_de_curso_esta_declarada_con_su_motivo():
+    """El defecto de integridad de E4, comprobado aquí antes de publicar nada: un nombre que promete un paso o lo
+    da o dice que no lo dio."""
+    said = fr.integrity()
+    assert said["every_duplicate_is_declared"] is True, said["per_case"]
+    for case_id, row in said["per_case"].items():
+        assert row["undeclared_duplicates"] == [], (case_id, row["undeclared_duplicates"])
+        for entry in row["duplicate_courses"]:
+            assert entry["declared"] is True and entry["why"], entry
+
+
+def test_g2_en_la_mujer_de_72_la_clase_de_la_interconsulta_NO_controla_la_fuente():
+    """Hallazgo material: la regla heredada no realiza nunca su endoscopia, así que la clase que lleva el nombre de
+    la recuperación tras el control muestra un curso en el que la fuente no se controla. Queda DICHO, no arreglado:
+    arreglarlo sería tocar la regla heredada o inventar una hemostasia."""
+    said = fr.integrity()["per_case"]
+    assert said["gi_bleed_57m"]["the_consult_class_controls_the_source"] is True
+    assert said["gi_bleed_57m"]["source_controlled_at"]["source_controlled"] == 60
+    assert said["gi_bleed_72f"]["the_consult_class_controls_the_source"] is False
+    assert said["gi_bleed_72f"]["source_controlled_at"]["source_controlled"] is None
+    pares = [entry["classes"] for entry in said["gi_bleed_72f"]["duplicate_courses"]
+             if entry["the_promised_step_did_not_happen"]]
+    assert pares == [["resuscitated_only", "source_controlled"]], pares
+
+
+def test_g3_la_clase_sin_tratar_y_la_del_deterioro_persistente_son_la_misma_por_construccion():
+    said = fr.integrity()["per_case"]
+    for case_id, row in said.items():
+        pares = [entry["classes"] for entry in row["duplicate_courses"]]
+        assert ["uncontrolled_source", "untreated"] in pares, (case_id, pares)
+
+
+# -- H. los cinco desenlaces del control de la fuente, bajo los mismos invariantes -----------------------------------
+@pytest.fixture(scope="module")
+def source_control_rows():
+    """Las cinco trayectorias del control definitivo, en la misma forma, para correrles los mismos invariantes."""
+    return fr.source_control_coherences()
+
+
+def test_h1_los_cinco_desenlaces_son_coherentes_bajo_los_mismos_invariantes(source_control_rows):
+    assert len(source_control_rows) == 5 * len(fr.CASES)
+    assert sum(int(item["violations"]) for item in source_control_rows) == 0, [
+        (item["path_id"], item["inherited"]["findings"]) for item in source_control_rows if item["violations"]]
+
+
+def test_h2_el_invariante_del_resangrado_habla_sobre_datos_reales_y_no_halla_nada(source_control_rows):
+    """El invariante propio deja de ser sólo un control positivo sintético: corre sobre un resangrado de verdad.
+
+    Y se comprueba que los datos **contienen** el resangrado, porque un invariante que no leyó nada no protegió
+    nada: la fracción vuelve a 1,0 al minuto 80, el registro declara el resangrado desde ese minuto y la
+    repetición lo devuelve a 0,1 al minuto 100.
+    """
+    item = fr.source_control_trajectory("gi_bleed_57m", "REBLEEDING_THEN_REPEAT_HAEMOSTASIS")
+    def record(minute):
+        row = next(entry for entry in item["minutes"] if entry["minute"] == minute)
+        return row["state"]["disease"]["gi_haemorrhage"]
+    assert record(79)["bleeding_fraction"] == 0.1 and record(79)["controlled_at"] is not None
+    assert record(80)["bleeding_fraction"] == 1.0 and record(80)["rebleeding_from_minute"] == 80
+    assert record(100)["bleeding_fraction"] == 0.1 and record(100)["repeat_haemostasis_at_minute"] == 100
+    found = [row for entry in source_control_rows for row in entry["added_here"]["findings"]
+             if row["check"] == "rebleeding_is_declared"]
+    assert found == [], found
+
+
+def test_h3_el_invariante_heredado_del_control_de_la_fuente_tambien_habla(source_control_rows):
+    """`source_control_is_recorded` tiene por fin entradas que leer: una fuente controlada no vuelve a figurar sin
+    controlar, ni siquiera en el resangrado."""
+    found = [row for item in source_control_rows for row in item["inherited"]["findings"]
+             if row["check"] == "source_control_is_recorded"]
+    assert found == [], found

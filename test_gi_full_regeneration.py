@@ -354,6 +354,41 @@ def coherences() -> list:
     return [coherence(item) for item in trajectories()]
 
 
+def source_control_trajectory(case_id: str, outcome_name: str) -> dict:
+    """Una trayectoria de los cinco desenlaces del control de la fuente, en la MISMA forma que las dieciséis.
+
+    Existe para una razón concreta: dos de los invariantes —el heredado del control de la fuente y el propio del
+    resangrado— **no tienen nada que leer** en las dieciséis, porque ninguna de las ocho clases pierde y recupera la
+    hemostasia. Corrérselos a los cinco desenlaces los convierte en protección de verdad en vez de invariantes que
+    pasaron sin mirar. La corrida la hace el estudio del control de la fuente; aquí sólo se le da la forma.
+    """
+    import test_gi_source_control_closure as source
+    said = source.series(case_id, outcome_name)
+    minutes = []
+    for row in said["minutes"]:
+        minutes.append({
+            "minute": int(row["minute"]),
+            "observables": {"crt_s": row["crt_s"], "lactate": row["lactate"], "hb": row["hb"],
+                            "consciousness": row["consciousness_level"], "map": row["map"], "spo2": None},
+            "mechanism": {}, "overlay": None, "legacy": None,
+            "state": {"blood": {"shed_ml": row["shed_ml"]}, "aux": {},
+                      "disease": {"gi_haemorrhage": {
+                          "bleeding_fraction": row["bleeding_fraction"], "controlled_at": row["controlled_at"],
+                          "rebleeding_from_minute": row["rebleeding_from_minute"],
+                          "repeat_haemostasis_at_minute": row["repeat_haemostasis_at_minute"]}}}})
+    return {"layer_version": LAYER_VERSION, "case_id": case_id, "path_id": outcome_name,
+            "configuration": "the joint configuration, with the per-minute source-control schedule",
+            "minutes": minutes, "interventions": [], "steps_given": [], "decision_points": [],
+            "horizon_min": minutes[-1]["minute"] if minutes else 0}
+
+
+def source_control_coherences() -> list:
+    """Los mismos invariantes sobre los cinco desenlaces, en los dos pacientes."""
+    import test_gi_source_control_closure as source
+    return [coherence(source_control_trajectory(case_id, name))
+            for case_id in CASES for name in source.OUTCOME_NAMES]
+
+
 def inherited_checks_that_said_nothing(rows: Sequence[Mapping]) -> dict:
     """Cuáles de los once no dijeron nada aquí, y por qué. Un invariante que no leyó nada no protegió nada.
 
@@ -396,6 +431,81 @@ def what_moved() -> dict:
             "the_e4_baseline": {"spo2": "20/20", "respiratory_rate": "10/20", "lactate": "10/20", "hr": "1/20"},
             "why_the_saturation_may_stay_inert": ("C-D3: in an upper GI bleed the gas exchange is intact, so a "
                                                  "saturation that moved would be a bent channel")}
+
+
+#: Las duplicaciones de curso que esta regeneración DECLARA, con su motivo. Una duplicación declarada no es un
+#: defecto; una sin declarar sí, y es exactamente el defecto de integridad que la revisión preliminar de E4 halló.
+#: La reparación de E4 fue decir «qué pasos del plan no ocurrieron y qué curso repite una pantalla», y eso es esto.
+DECLARED_DUPLICATES: Mapping[str, Mapping[str, str]] = MappingProxyType({
+    "uncontrolled_source|untreated": MappingProxyType({
+        "cases": "both",
+        "why": "son el mismo curso por construcción: la clase `uncontrolled_source` ES `untreated`, leída como la "
+               "referencia del deterioro persistente mientras la fuente no se controla, y su propia declaración lo "
+               "dice"}),
+    "resuscitated_only|source_controlled": MappingProxyType({
+        "cases": "gi_bleed_72f",
+        "why": "la regla heredada NO realiza nunca la endoscopia en esta paciente (su hemoglobina queda 0,04 g/dL "
+               "por debajo del umbral justo cuando la sangre termina de pasar, y el sangrado la empeora en cada "
+               "reintento), así que la clase que lleva el nombre de la recuperación TRAS el control de la fuente "
+               "muestra un curso en el que la fuente no se controla nunca. El paso que su nombre promete NO ocurre, "
+               "y se dice aquí en vez de dejar que el nombre lo prometa"}),
+})
+
+
+def integrity() -> dict:
+    """Qué clases producen EXACTAMENTE el mismo curso, y si el paso que su nombre promete llegó a ocurrir.
+
+    Es la misma clase de defecto que la revisión preliminar de E4 halló y reparó en el conjunto de la etapa 3B:
+    cuatro trayectorias prometían un vasopresor que nunca se dio, bajo títulos que lo prometían. Aquí se comprueba
+    antes de publicar nada, y hay dos casos:
+
+      * `untreated` y `uncontrolled_source` son el mismo curso **por construcción**, y la propia clase lo declara:
+        la segunda es la primera, leída como referencia del deterioro persistente. Es una duplicación **declarada**;
+      * en `gi_bleed_72f`, `resuscitated_only` y `source_controlled` **también** son el mismo curso, y eso **no**
+        está declarado: la regla heredada no realiza nunca la endoscopia en esa paciente, así que la clase que se
+        llama «la recuperación después de que la fuente SÍ se controla» muestra un curso en el que la fuente no se
+        controla nunca. Es el defecto de integridad de E4, otra vez, en otra familia de trayectorias.
+
+    La función no lo arregla cambiando la clase —cambiarla sería tocar la regla heredada o inventar una hemostasia—:
+    lo **declara**, caso por caso, con el minuto de control leído del registro de la enfermedad.
+    """
+    import hashlib
+    import json as _json
+    out = {}
+    for case_id in CASES:
+        signatures: dict = {}
+        controlled: dict = {}
+        for class_name in CLASSES:
+            rows = trajectory(case_id, class_name)["minutes"]
+            digest = hashlib.sha256(_json.dumps([row["observables"] for row in rows],
+                                                sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
+            signatures.setdefault(digest, []).append(class_name)
+            at = None
+            for row in rows:
+                for record in ((row.get("state") or {}).get("disease") or {}).values():
+                    if record.get("controlled_at") is not None and at is None:
+                        at = int(record["controlled_at"])
+            controlled[class_name] = at
+        duplicates = []
+        for names in signatures.values():
+            if len(names) <= 1:
+                continue
+            key = "|".join(sorted(names))
+            row = DECLARED_DUPLICATES.get(key)
+            declared = bool(row) and (row["cases"] == "both" or row["cases"] == case_id)
+            duplicates.append({"classes": sorted(names), "declared": declared,
+                               "why": row["why"] if declared else None,
+                               "the_promised_step_did_not_happen": declared and "NO ocurre" in (row["why"] or "")})
+        out[case_id] = {
+            "duplicate_courses": duplicates,
+            "source_controlled_at": controlled,
+            "the_consult_class_controls_the_source": controlled.get("source_controlled") is not None,
+            "undeclared_duplicates": [row["classes"] for row in duplicates if not row["declared"]]}
+    return {"per_case": out,
+            "every_duplicate_is_declared": all(not row["undeclared_duplicates"] for row in out.values()),
+            "says": ("a class whose name promises a step must either take it or say that it did not: in "
+                     "gi_bleed_72f the legacy rule never performs the endoscopy, so the class named after the "
+                     "recovery AFTER source control shows a course in which the source is never controlled")}
 
 
 def separation(case_id: str, variable: str) -> dict:
@@ -496,6 +606,7 @@ def findings() -> dict:
         "incoherent": [f"{row['case_id']} {row['path_id']}" for row in rows if not row["coherent"]],
         "inherited_checks_that_said_nothing": inherited_checks_that_said_nothing(rows),
         "what_moved": what_moved(),
+        "integrity": integrity(),
         "separation": {case: {variable: separation(case, variable)
                               for variable in ("hr", "respiratory_rate", "lactate", "crt_s", "spo2")}
                        for case in CASES},

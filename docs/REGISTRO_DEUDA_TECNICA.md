@@ -4178,6 +4178,14 @@ primer control, y el sangrado la empeora en cada reintento de 15 minutos) y la v
 mandato no autoriza a cambiar. Cablear el rediseño cambia qué ocurre en un encuentro real y exige, antes, la
 revisión de la puerta de gastroenterología (`TD-377`).
 
+**Consecuencia medida en el conjunto regenerado.** En `gi_bleed_72f` la clase `source_controlled` —la que lleva el
+nombre de la recuperación **tras** el control de la fuente— produce **exactamente el mismo curso** que
+`resuscitated_only`, porque la endoscopia no ocurre nunca: `controlled_at` es nulo en los 121 minutos. Es el mismo
+defecto de integridad que la revisión preliminar de E4 halló en el conjunto de la etapa 3B (cuatro trayectorias
+prometían un vasopresor que nunca se dio). Aquí se **declara** —`test_gi_full_regeneration.DECLARED_DUPLICATES`, con
+su motivo, y una prueba exige que toda duplicación esté declarada— en vez de arreglarlo, porque arreglarlo sería
+tocar la regla heredada o inventar una hemostasia.
+
 **Qué la cierra.** Una decisión docente sobre cuál de las dos reglas corre en la autoridad viva.
 
 ### TD-377 · La puerta de gastroenterología de la página viva sigue sin revisar — **ABIERTA (2026-12-22)**

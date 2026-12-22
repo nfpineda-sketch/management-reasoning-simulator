@@ -4622,3 +4622,11 @@ pantallas de revisión; sin tocar `clinical_core/`, el lector, `family_engine.py
 `active_order_context.py`, `validation/`, los baselines ni ningún registro sellado de `docs/revision/` (se **añadió**
 uno nuevo, no se reescribió ninguno); sin IA en ninguna ruta; sin puntaje; sin iniciar el piloto; sin validación
 clínica; sin PR, merge ni despliegue.
+
+**Añadido al cerrar el ciclo** (mismas restricciones, mismo día, antes de cualquier revisión humana):
+
+| Fila | Decisión | Estado |
+|---|---|---|
+| **FD-GI5-21** | **La integridad del conjunto se comprobó antes de publicarlo, y halló el defecto de E4 otra vez.** En `gi_bleed_72f` la clase `source_controlled` produce **exactamente el mismo curso** que `resuscitated_only`, porque la regla heredada no realiza nunca su endoscopia: `controlled_at` es nulo en los 121 minutos, de modo que la clase que lleva el nombre de la recuperación **tras** el control muestra un curso en el que la fuente no se controla nunca (en el varón sí, al minuto 60). Queda **declarada** con su motivo, y una prueba exige que **toda** duplicación esté declarada; arreglarla sería tocar la regla heredada o inventar una hemostasia. | Hallazgo material · declarado |
+| **FD-GI5-22** | **Los cinco desenlaces corren bajo los mismos invariantes, porque dos de ellos no tenían nada que leer en las dieciséis.** Ninguna de las ocho clases pierde y recupera la hemostasia, así que el invariante heredado del control de la fuente y el propio del resangrado pasaban sin mirar. Sobre las diez trayectorias de los cinco desenlaces: **0 violaciones**, con el resangrado presente en los datos (fracción 0,1 al minuto 79, 1,0 al 80 con el resangrado declarado, 0,1 al 100 con la repetición declarada). | Verificado |
+| **FD-GI5-23** | **El registro del cierre tiene un sucesor, y la primera representación se conserva byte por byte.** `GI_CLOSURE_V1_SUCCESSOR_1` nombra a `GI_CLOSURE_V1` con su digesto y dice por qué existe: la comprobación de integridad se añadió después de publicar la primera y con ella cambió el digesto de su código generador. **Ninguna trayectoria, magnitud ni veredicto cambió entre las dos.** Es el contrato de versionado de registros históricos funcionando, no una corrección. | Verificado |
