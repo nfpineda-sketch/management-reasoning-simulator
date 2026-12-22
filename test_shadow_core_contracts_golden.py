@@ -41,9 +41,33 @@ def results():
     return {f"{v}/{s}": run_contract_shadow(v, s) for v in VARIANTS for s in SCENARIOS}
 
 
+#: Las secciones que el registro congelado afirma del cierre: exactas. `parameters` no esta aqui, y la razon es la
+#: misma que en `test_shadow_core_comparison`: `contract_golden_report` compone lo que el cierre produjo junto con la
+#: TABLA DE DECLARACIONES de parametros, que se lee viva y que cada enmienda posterior amplia. La sustitucion del
+#: arbol cubre lo primero y no la segunda.
+SECCIONES_HISTORICAS = ("case_parameter_rules", "channel_bounds", "core_version", "decisions", "differences",
+                        "legacy", "legacy_literals", "scenarios")
+
+
 def test_the_golden_through_contracts_v2_is_the_committed_golden(results):
+    """Las secciones historicas, exactas; `parameters` como SUPERCONJUNTO con el mismo texto.
+
+    Medido el 2026-12-22: igual que por la via directa, lo unico que deriva son declaraciones de parametro NUEVAS,
+    cero quitadas y cero cambiadas. Lo hallo la primera certificacion integral en el entorno de referencia (corrida
+    51058552169); el nivel 2 no cubre este archivo. El registro **no** se regenera: lo que afirma es historico.
+
+    Lo que sigue fallando: una seccion historica que cambie, un parametro que desaparezca y uno cuyo texto cambie.
+    """
     produced = json.loads(json.dumps(contract_golden_report(list(results.values())), allow_nan=False))
-    assert produced == json.loads(GOLDEN.read_text(encoding="utf-8"))
+    committed = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    assert sorted(produced) == sorted(committed), (sorted(set(produced) ^ set(committed)),)
+    for section in SECCIONES_HISTORICAS:
+        assert produced[section] == committed[section], section
+    assert set(SECCIONES_HISTORICAS) | {"parameters"} == set(committed), sorted(set(committed))
+    declared, frozen = produced["parameters"], committed["parameters"]
+    assert set(frozen) <= set(declared), ("desaparecieron del vivo:", sorted(set(frozen) - set(declared)))
+    for name in sorted(frozen):
+        assert declared[name] == frozen[name], (name, frozen[name], declared[name])
 
 
 def test_the_known_differences_are_the_same_and_all_still_occur(results):

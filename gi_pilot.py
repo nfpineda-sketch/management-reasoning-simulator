@@ -65,7 +65,11 @@ HORIZON_MIN = mt.HORIZON_MIN
 
 PRESSURE_SNAPSHOT_ID = "GI_JOINT_PRESSURE_DEVELOPMENT_SNAPSHOT_V1"          # runtime_pressure_snapshot.SNAPSHOT_ID (FD-PROMOTE-01)
 TONE_SNAPSHOT_ID = "COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1"                    # runtime_tone_snapshot.SNAPSHOT_ID (FD-TONE-RATIFY)
-NOREPINEPHRINE_GRANT_ID = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V4"  # runtime_ne_grant.LIVE_GRANT_ID (FD-AUTHNE-01; rebound to PHASE2_AMENDMENT_4 by FD-A4-03 and to its repaired candidate by FD-A4-05)
+# The name below went STALE across three grant versions and the first integral certification in the reference
+# environment found it (run 51058552169, test_u23): the rebind to the fifth amendment issued V5, V6 and V7 and this
+# name stayed at V4. Naming it here is deliberate -- the pilot imports nothing of the authority layer -- so the name
+# is what moves, and `test_u23` is what keeps it honest. It only moves when the LIVE grant moves, never on its own.
+NOREPINEPHRINE_GRANT_ID = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7"  # runtime_ne_grant.LIVE_GRANT_ID (FD-AUTHNE-01; rebound to PHASE2_AMENDMENT_4 by FD-A4-03, to its repaired candidate by FD-A4-05 and to PHASE2_AMENDMENT_5 by FD-A5-10)
 AUTHORITY_STORE_FLAG = "MRS_PHASE3_AUTHORITY_STORE"                         # runtime_authority_store.STORE_FLAG
 DEVELOPMENT_ENVIRONMENT = "development"
 

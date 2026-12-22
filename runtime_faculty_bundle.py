@@ -84,12 +84,17 @@ def from_session(store: Any) -> dict:
 
 
 #: Every version of the pressure grant, by id, as READ-ONLY CONSTANTS: this is the whole chain a stored artifact can
-#: name, and the live one is read from ``grants.LIVE_GRANT_ID`` instead of being written here by name. A re-binding adds
-#: its version to this map; ``test_phase3_faculty_bundle`` checks the map covers every registered version, so a version
-#: that is issued and not added here fails loudly instead of resolving to an older one.
-_GRANT_CONSTANTS = {grants.GRANT_ID: grants.GRANT, grants.GRANT_ID_V2: grants.GRANT_V2,
-                    grants.GRANT_ID_V3: grants.GRANT_V3, grants.GRANT_ID_V4: grants.GRANT_V4,
-                    grants.GRANT_ID_V5: grants.GRANT_V5, grants.GRANT_ID_V6: grants.GRANT_V6}
+#: name, and the live one is read from ``grants.LIVE_GRANT_ID`` instead of being written here by name.
+#:
+#: DERIVED from ``grants.REGISTERED_GRANTS`` since 2026-12-22, and the reason is measured: this map was written by
+#: hand and stopped at V6 while V7, V8 and V9 were already registered, so a stored artifact naming one of the three
+#: resolved to NOTHING and the faculty panel showed the lineage as empty -- ``core_version`` and ``core_digest`` both
+#: None. The first integral certification in the reference environment found it
+#: (run 51058552169, ``test_phase3_faculty_review_page::test_e4``); the file's own comment had promised that a version
+#: issued and not added here "fails loudly", and what it did instead was resolve to nothing, quietly, on a page.
+#: The chain IS the registered chain, so it is read from there and cannot go stale again. An id that is no registered
+#: version still resolves to nothing, as before, which is the behaviour this map is for.
+_GRANT_CONSTANTS = {dict(grant)["grant_id"]: grant for grant in grants.REGISTERED_GRANTS}
 
 
 def _core_lineage(grant: Mapping) -> dict:
