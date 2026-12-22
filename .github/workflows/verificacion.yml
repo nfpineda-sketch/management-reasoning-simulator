@@ -279,6 +279,26 @@ jobs:
           cache: pip
       - name: Instalar dependencias
         run: python -m pip install -r requirements-dev.txt
+      - name: Huella numérica de la plataforma
+        # Si esta máquina no es el entorno de referencia, los registros congelados del núcleo no se reproducen en
+        # ella y las pruebas que los comparan se ponen rojas sin decir por qué. Esto lo dice en una línea, antes de
+        # correr nada. NO afloja ninguna comparación: sólo nombra la plataforma.
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import importlib.util, json, pathlib
+          ruta = pathlib.Path("test_numeric_reference_analysis.py")
+          if not ruta.exists():
+              print("sin huella numérica: el candidato es anterior a ella"); raise SystemExit
+          spec = importlib.util.spec_from_file_location("nr", ruta)
+          m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          veredicto = m.es_la_referencia()
+          print(json.dumps({k: veredicto[k] for k in ("es_la_referencia", "digesto_aqui", "digesto_de_referencia",
+                                                      "cuantas_difieren", "pruebas_que_difieren",
+                                                      "plataforma_que_difiere")}, indent=1, ensure_ascii=False))
+          print(json.dumps(m.plataforma(), indent=1, ensure_ascii=False))
+          PY
       - name: Validar la lista de archivos y quedarse con los de este fragmento
         id: reparto
         env:
