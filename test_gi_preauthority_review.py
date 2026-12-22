@@ -429,6 +429,19 @@ READER_TABLE = {
                          "under a pair authority the legacy counterfactual must be captured BEFORE the commit, as it is for the pressures"),
         "anchors_from_legacy": _row(BRANCHING, ARRIVAL, "the common core's arrival anchor of the consciousness level, read once when the shadow opens")},
     "clinical_core/comparison.py": {"*": _row(TEST_DOC, COMPARISON, "the certified comparison table")},
+    # 2026-12-22 (TD-456): los sitios que las lineas de la jornada anadieron. Los cuatro leen o escriben la LLEGADA
+    # AUTORIZADA del banco, no el observable vivo de un encuentro, y por eso ninguno entra en `live`. El escaneo los
+    # encontro en la certificacion integral 51116568346, y la clase la decide una lectura del codigo, como dice el
+    # contrato de esta tabla, no el papel que el escaneo les dio.
+    "phase5_families/arrival.py": {
+        # Mismo caso, palabra por palabra, que `clinical_core/legacy_adapter.py::anchors_from_legacy`, que ya estaba
+        # clasificado asi: el ancla de llegada del nivel de consciencia, leida una vez cuando la sombra abre.
+        "anchors": _row(BRANCHING, ARRIVAL, "the common core's arrival anchor of the consciousness level, for a family study in shadow"),
+        "refusals": _row(BRANCHING, ARRIVAL, "refuses an authored arrival whose level the core's scale does not have"),
+        "<module>": _row(MENTION, ARRIVAL, "the field list of the authored arrival")},
+    # La pagina curricular ya NO es alcanzable desde la aplicacion (TD-446): aqui el nombre es la clave de un
+    # diccionario literal, la llegada autorizada de un candidato sintetico que nadie registro.
+    "curricular_chain/candidates.py": {"<module>": _row(WRITER, OFFLINE, "a synthetic candidate's authored arrival, in a dict literal")},
 }
 #: Every other module under ``clinical_core/`` that names the key is a Phase-2 migration, reference, audit or report module: authored arrival
 #: values and committed records, read offline. None runs in a GI encounter turn.

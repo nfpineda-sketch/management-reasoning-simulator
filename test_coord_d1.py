@@ -213,9 +213,16 @@ def test_e3_the_transplant_changes_only_the_respiratory_rate_and_by_how_much(con
 
 def test_e4_what_would_stop_reproducing_is_counted_and_only_read():
     risk = ss.sealed_records_at_risk()
-    assert risk["records_that_name_the_family"] == M["sealed_records_that_name_gi_bleed"] == 92
+    # TD-459 (2026-12-22): 92 -> 95 y 22 -> 23. Los TRES registros que lo mueven son los que la jornada selló y
+    # están nombrados: `PHASE5_GI_CLOSURE.json` (que es además el que lleva una frecuencia respiratoria, de ahí el
+    # +1 de la segunda cifra), `PHASE5_ROUTED_READER_REACH.json` y `PHASE5_ROUTING_EXECUTION_FREQUENCY.json`.
+    # LAS DOS CIFRAS QUE IMPORTAN NO SE MOVIERON: los registros que de verdad GUARDAN la frecuencia del núcleo
+    # siguen siendo 3 -- los mismos tres `PHASE3_GI_STAGE_3B_REVIEW_SET*` que la última aserción de esta prueba
+    # comprueba por nombre-- y los valores en riesgo siguen siendo 480. Lo que crece es cuántos registros sellados
+    # MENCIONAN la familia, que crece con cada registro nuevo sobre la hemorragia digestiva y no pone nada en riesgo.
+    assert risk["records_that_name_the_family"] == M["sealed_records_that_name_gi_bleed"] == 95
     assert risk["records_that_also_carry_a_respiratory_rate"] == M[
-        "sealed_records_that_also_carry_a_respiratory_rate"] == 22
+        "sealed_records_that_also_carry_a_respiratory_rate"] == 23
     assert len(risk["records_that_store_the_cores_respiratory_rate"]) == M[
         "sealed_records_that_store_the_cores_respiratory_rate"] == 3
     assert risk["stored_core_rate_values"] == M["stored_core_rate_values_at_risk"] == 480

@@ -5254,3 +5254,222 @@ ya había escrito para un caso hermano.
 fuera del propio paquete, lo importe, y que no sea alcanzable desde las raíces del tiempo de ejecución. **La
 exención no se regala: lo que la hace segura es esa barrera**, y es la que cae si alguien lo cablea. **Mutación:**
 un `import phase5_families` en un módulo de producción pone en rojo tres pruebas, la nueva entre ellas.
+
+### TD-448 · La equivalencia rotulaba el lado de referencia con la plataforma de esta máquina — **CERRADA (2026-12-22)**
+
+**Qué se midió.** La primera corrida del proceso independiente de equivalencia informó `misma_plataforma: true`
+estando comparando **glibc 2.39 contra 2.43**. La causa: `instantanea()` sella la plataforma de la máquina que la
+llama, y el lado A no es una medición de esa máquina sino los **valores fijados** del entorno de referencia. La
+comparación hoja por hoja era correcta —los valores de referencia contra los calculados aquí—; lo falso era la
+etiqueta.
+
+**Qué se hizo.** El paso sustituye la plataforma del lado A por `REFERENCIA_PLATAFORMA`. No se toca el mecanismo,
+que no tiene por qué saber de dónde vienen los valores que le pasan.
+
+### TD-449 · El nivel 2 ya no cabe en 120 minutos — **CERRADA (2026-12-22)**
+
+**Qué se midió.** La corrida `51097656789` se agotó a los **120 minutos exactos** y GitHub la informó como
+`cancelled`, de modo que **el nivel 2 se quedó sin cifras**; el paso de equivalencia alcanzó a correr sólo porque es
+`if: always()`. La lista del nivel 2 creció con las ocho líneas del día.
+
+**Qué se hizo.** El límite del **trabajo** sube a 240 minutos. **No** se toca el tiempo de espera por archivo del
+ejecutor, que es lo que distingue una prueba colgada de un trabajo largo.
+
+### TD-450 · La divergencia entre glibc 2.39 y 2.43 son dos evaluaciones de `atanh` — **MEDIDA Y ABIERTA (2026-12-22)**
+
+**Qué se midió**, con el proceso independiente de equivalencia sobre `ubuntu-latest` (glibc 2.43) contra los valores
+fijados del entorno de referencia (glibc 2.39, CPython 3.11.18):
+
+| | |
+|---|---|
+| Hojas comparadas | **160** |
+| Violaciones de exactitud | **0** |
+| Magnitudes que difieren | **2**, las dos de `atanh`: `atanh(0.5)` y `atanh(0.9999)` |
+| Diferencia | **1 ULP** cada una; relativa 2,02e-16 y 1,79e-16 |
+| Límite propuesto | **ninguno**: `limite_propuesto: null`, `limites: {}` |
+
+Veredicto **`SOLO_MAGNITUDES_DIFIEREN`**, que **no aprueba nada**: dice que ninguna hoja de clase exacta difiere y
+que las magnitudes que sí difieren quedan medidas y **sin límite**.
+
+**Qué significa junto con lo ya medido.** Toda la divergencia multiplataforma del repositorio se reduce a **dos
+evaluaciones de `atanh`, de un último bit cada una**. El factor de amplificación ya estaba medido aparte: perturbar
+`math.atanh` en 1 ULP mueve la magnitud `y` de `acs_70f_left_main` **64** ULP, y el amplificador no es la
+multiplicación sino la **resta** `target_needed(...) - existing_target`, cuyo resultado es 58,8 veces menor que sus
+operandos. Es decir: **una función, dos puntos, un bit**, y una resta que lo multiplica por sesenta.
+
+**Lo que queda abierto, y es decisión docente.** Si la reproducción exacta debe seguir perteneciendo **sólo** al
+entorno de referencia —que es lo que rige hoy y lo que la compuerta de `nivel3` hace cumplir fallando cerrado—, o si
+se declara un límite para esas dos evaluaciones. **No se declara ninguno aquí**: el mandato prohíbe introducir
+tolerancias globales y declarar equivalencia clínica por la magnitud de una diferencia numérica.
+
+---
+
+
+*Las cuatro entradas de este ciclo se **renumeraron** de `TD-446`–`TD-449` a `TD-451`–`TD-454` al integrar: la integración de las ocho líneas ya había tomado ese rango el mismo día. Los commits de la rama `phase-5-family6` las nombran con los números viejos; no se reescribe la historia de git y queda dicho aquí, que es donde se busca.*
+## Ciclo `phase-5-family6` · la sexta familia clínica por el núcleo común (2026-12-22)
+
+### TD-451 · `test_phase5_measured.py::test_p5_m03` ya estaba en rojo en el árbol base — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Sobre `4655774`, la cabeza integrada desde la que se abrió esta rama, y también sobre `da10a49`:
+`MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5 python3 -m pytest -q -p test_core_certification_preview
+test_phase5_measured.py` da **1 fallo y 14 pasadas**, y el fallo es
+`test_p5_m03_esta_etapa_no_anade_ningun_registro_sellado`. No es de este ciclo: con los archivos de este ciclo
+añadidos la misma corrida da **1 fallo y 18 pasadas**, el mismo fallo y cuatro casos nuevos en verde.
+
+**Por qué.** `phase5_families/measured.py` declara de sí mismo que «esta etapa **no añadió ningún registro sellado**»
+y la prueba lo comprueba con `not any("PHASE5" in str(name) for name in index["records"])`. Eso era cierto de la línea
+que lo escribió y dejó de serlo al fusionar la jornada: otras dos líneas del mismo día sellaron
+`PHASE5_GI_CLOSURE.json`, `PHASE5_ROUTED_READER_REACH.json` y `PHASE5_ROUTING_EXECUTION_FREQUENCY.json`, y
+`FD-ROUTE2-15` lo asienta expresamente.
+
+**Qué NO se hizo aquí, y por qué.** No se tocó la aserción. Es una contradicción **entre dos fuentes** —la
+declaración de `measured.py` y los tres registros sellados que el Decision File ya acepta—, y la regla del proyecto
+dice señalarla y pedir decisión, no elegir en silencio ni crear una tercera versión. Las dos salidas razonables, con
+su coste: (a) acotar la aserción a los registros que la capa de familias añade, que es una afirmación sobre lo que
+otra línea quiso decir; (b) corregir la declaración de `measured.py`, que es reconocer que la etapa sí añadió
+registros sellados —y entonces `ADDS_A_SEALED_RECORD` y `MOVES_THE_HISTORICAL_INDEX` también mienten—.
+
+**Qué sí se hizo.** `test_phase5_sixth_family.py::test_c4` comprueba lo que sí es cierto y es lo que esta rama tiene
+que garantizar: `index_problems()` devuelve `[]` y el conjunto de `PHASE5*` bajo `docs/revision/` es **exactamente**
+el del árbol base, nombrado archivo por archivo.
+
+### TD-452 · El estreno de la demanda de oxígeno escribe una coordenada que, con cinco de los seis perfiles comprometidos, no alcanza nada — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** El déficit efectivo del núcleo es `max(0, demanda − entrega × reserva)`, y la reserva de extracción
+vale **2,5** en `acs`, `asthma`, `opioid`, `pulmonary_edema` y `pulmonary_embolism`, y **1,0** en `gi_bleed`. Con la
+misma fiebre de 39,1 °C y el mismo factor del testigo central: con reserva 2,5 la deuda al final es **0,0** y las
+cinco variables observables se mueven **0**; con reserva 1,0 la deuda llega a **26,64** y la frecuencia cardíaca sube
+12,16 /min, la respiratoria 4,63 /min, el lactato 0,165 mmol/L y el relleno 0,182 s.
+
+**Qué significa.** Es la misma asimetría que `docs/PHASE3_MECHANISM_MATRIX.md` §3.1 llamó «escribe y no se lee», pero
+ahora con el acoplamiento **estrenado**: el núcleo lo nombra en su procedencia y el residente no vería nada. No es un
+defecto de esta capa: la capa declara el factor y **no elige** la reserva, que es un lector del núcleo.
+
+**Qué falta.** Una decisión docente y de núcleo sobre si la reserva de extracción debe ser la misma para todas las
+familias, si debe ser per-paciente como lo es la reserva cronotrópica de la Enmienda 4, o si la demanda debe alcanzar
+algo que no sea el déficit de entrega. Nada de eso se hace aquí.
+
+### TD-453 · El distrés respiratorio se estrena sólo en la llegada, y su evolución no tiene escritor — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** La familia declara el distrés de llegada desde el trabajo respiratorio autorizado, por la región que el
+propio núcleo publica, y medido el acoplamiento **no se mueve en ningún minuto** de las dos corridas: no hay escritor
+de su evolución.
+
+**Por qué se dejó así.** El núcleo dice del trabajo respiratorio autorizado que es `ORDINAL_EVIDENCE_ONLY;
+WOB_NUMERIC_MAPPING_UNSET`, evidencia de orden y nada más. La única regla del repositorio que movería el distrés de
+esta familia es el índice de pulmón de la sala (`+0,002/min` en la rama `pneumonia` de `family_engine`), que es un
+literal del motor y no una magnitud aprobada, y convertirlo a unidades de distrés exige una segunda magnitud que
+nadie ha escrito. Rellenarlo habría sido inventar fisiología; declararlo es lo que el paquete pide.
+
+**Coste de cerrarla.** Una magnitud nueva («cuánto distrés común es un paso de trabajo respiratorio» o «por unidad de
+carga pulmonar») con su región y su revisión docente. No se abre aquí.
+
+### TD-454 · La compuerta de la secuencia única y la medida del estreno no ordenan igual, y `renal_colic` queda fuera por eso — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Por acoplamientos comunes estrenados, la segunda candidata del censo sería `renal_colic`: estrena
+**dos** (`systemic_stress` y `oxygen_demand`), es la otra familia del banco con una fiebre autorizada (38,9 °C) y la
+**única** que declara el antipirético y la analgesia opioide entre sus acciones definitivas, es decir, órdenes que
+actúan directamente sobre dos de las tres entradas candidatas que el núcleo nombra para el estrés. La compuerta de la
+secuencia única la rechaza: su mejor arribo ofrece **un** curso que la sala distingue de esperar y el mínimo es dos.
+
+**Qué significa.** La tensión que `docs/PHASE4_FAMILY_PRIORITIES.md` ya había nombrado, ahora con un caso en el que
+muerde de verdad: una familia puede estrenar mucho del núcleo y no ofrecer dos manejos distinguibles en la pantalla.
+Aquí se resolvió **por la compuerta**, porque es la prohibición literal del encargo, y no por preferencia.
+
+**Qué falta.** Decidir si esa compuerta aplica a una familia que se abre **sólo para desarrollo en sombra**, donde no
+hay residente que resuelva nada por una sola secuencia. Si no aplica, `renal_colic` es la séptima y su primer estreno
+ya está medido en `docs/PHASE5_SIXTH_FAMILY.md` §1.
+
+### Numeración de este ciclo
+
+El encargo decía que el máximo de la jornada había llegado a `TD-445`. Medido antes de numerar: el mayor encabezado
+real del registro es **`TD-444`** (`test_decision_file_ids_analysis.informe()["registro_de_deuda"]["mayor"] == 444`),
+y `TD-445` aparece **sólo** dentro del texto de una cláusula de `CLAUDE.md`, como extremo del rango `TD-430 a TD-445`
+que esa jornada reservó. Estas cuatro entradas toman por eso `TD-451` a `TD-454`: no se reutiliza `TD-445`, que otra
+cláusula reclama, y no se deja hueco por debajo. Si el merge encuentra otro uso de estos números, hay que renumerar
+**estas** entradas según la regla que fijó `TD-199`.
+
+### TD-455 · Una aserción probaba una propiedad del repositorio para sostener una de su etapa — **CERRADA (2026-12-22)**
+
+**Qué se midió.** `test_phase5_measured.py::test_p5_m03` estaba **en rojo sobre el árbol integrado**, y lo detectó la
+línea de la sexta familia midiéndolo sobre el árbol base, no sobre el suyo. La aserción era «ningún registro del
+índice se llama `PHASE5`», y era cierta cuando se escribió porque la capa de familias era la única etapa 5 que
+existía. Dejó de serlo el mismo día, **y con razón**: el cierre de la hemorragia digestiva y el segundo lote de
+enrutado sellaron los suyos, que `FD-GI5` y `FD-ROUTE2-15` aceptan.
+
+**Lo que era, exactamente.** Una contradicción **entre dos fuentes**: `phase5_families/measured.py` declara que su
+etapa no sella ningún registro —cierto— y lo demostraba exigiendo que **nadie** sellara uno. Probar una propiedad
+del repositorio entero para sostener una propiedad de **esta** etapa.
+
+**Qué se hizo.** Se nombra el conjunto: `REGISTROS_PHASE5_DE_OTRAS_LINEAS`, con de qué línea es cada uno, y se exige
+que los `PHASE5*` del índice y del disco sean **exactamente** ese conjunto; además, que ningún módulo de
+`phase5_families/` nombre ninguno de ellos. **No es un aflojamiento:** la aserción del digesto fijado del índice
+**no se tocó**, un registro nuevo de cualquier línea pone la prueba en rojo, y uno de esta capa la pone en rojo por
+el nombre. Lo que protegía queda protegido y, además, pasa a ser **comprobable** en vez de cierto por accidente.
+**Dos mutaciones**, revertidas: un `PHASE5_*.json` nuevo bajo `docs/revision/` → rojo; esta capa nombrando un
+registro → rojo.
+
+### TD-456 · Los censos de lectores que la jornada movió — **CERRADA (2026-12-22)**
+
+**Qué se midió.** La certificación integral `51116568346` dejó **tres** fragmentos rojos por una sola clase: los
+censos del grafo de lectores. Las ocho líneas del día añadieron **cuatro** sitios que el escáner encuentra y que la
+tabla de clasificación no tenía: `phase5_families/arrival.py` (`<module>`, `anchors`, `refusals`) y
+`curricular_chain/candidates.py` (`<module>`).
+
+**Qué son esos cuatro sitios.** Los cuatro leen o escriben la **llegada autorizada del banco**, nunca el observable
+vivo de un encuentro. `anchors` es, palabra por palabra, el mismo caso que
+`clinical_core/legacy_adapter.py::anchors_from_legacy`, que ya estaba clasificado así desde antes.
+
+**Qué se hizo, en tres sitios y sin aflojar nada.** (1) Los cuatro se **clasifican** en `READER_TABLE`, con su clase,
+su dónde y su consecuencia, como el contrato de esa tabla pide: una lectura del código a mano. (2) Los conteos fijados
+de `test_phase3_dormant_guards` pasan de 54 a **56** módulos y de 119 a **123** filas, con el motivo al lado.
+(3) `test_phase3_gi_preauthority_review` nombra los cuatro **uno por uno** en el inventario almacenado, en vez de
+relajar la comparación, y `test_phase3_dormant_record` recibe su **cuarta delta declarada** (+4 módulos, +7 sitios).
+
+**El número que importa no se movió:** los **lectores vivos siguen en 32**, idénticos, y eso es lo que estas pruebas
+existen para proteger. Un sitio que aparezca o desaparezca, o cuya clase, consecuencia o condición de lector cambie,
+sigue poniéndolas en rojo.
+
+### TD-457 · El manifiesto y la corrida no coincidían por una parametrización decidida al importar — **CERRADA (2026-12-22)**
+
+**Qué se midió.** El fragmento 9 de `51116568346` corrió **2 939 pruebas con 0 fallas y 0 errores** y quedó **rojo**
+igual: la conciliación encontró **8 inesperadas**, las ocho parametrizaciones `[postgres]` de
+`test_e2e_encounter_through_the_screens.py`. La causa: la lista de motores se decidía **al importar**, leyendo
+`MRS_TEST_POSTGRES_URL`, y la recolección del manifiesto es un **subproceso aparte** que no la veía.
+
+**Qué se hizo.** Los dos motores se parametrizan **siempre** (`ENGINES = ("sqlite", "postgres")`) y el de PostgreSQL
+**se omite en tiempo de ejecución** si el entorno no lo trae. La omisión **nombra la variable** a propósito: el
+ejecutor la cuenta como **omisión por configuración**, de modo que una corrida local sin PostgreSQL sigue **sin ser
+satisfactoria** y la certificación, que sí lo levanta, las ejecuta. Medido: la recolección pasa de 9 a **17**
+pruebas, que es lo que la corrida ejecuta.
+
+### TD-458 · El estudio de la familia distributiva construye la carga, y la guarda no lo sabía — **DECLARADA (2026-12-22)**
+
+**Qué se midió.** `test_clinical_core_distributive_tone::test_nothing_anywhere_in_the_repository_writes_the_burden`
+exige que sólo el dueño de la carga y sus pruebas la construyan, con una lista cerrada. `phase5_families/distributive.py`
+—la quinta familia, anafilaxia— la construye **para medirla**, que es de lo que trata migrar una familia al núcleo
+común. La falla estaba latente desde esa fusión y la destapó la certificación, no una corrida local.
+
+**Qué se hizo.** Se declara en la lista, con su motivo. **Lo que la hace segura no es la declaración**, sino la
+barrera de `TD-447`: nada registrado importa `phase5_families` y no es alcanzable desde las raíces del tiempo de
+ejecución, y hay una prueba aparte que lo exige. Lo que esta guarda protege —que no exista un escritor **vivo** fuera
+del dueño— queda protegido: la lista sigue cerrada y un escritor nuevo en cualquier otro sitio, o en
+`clinical_core/interventions`, la pone en rojo igual.
+
+### TD-459 · Cuántos registros sellados MENCIONAN la familia, y cuántos la ponen en riesgo — **CERRADA (2026-12-22)**
+
+**Qué se midió.** `test_coord_d1::test_e4` fija cuatro cifras sobre los registros sellados de la hemorragia
+digestiva. Dos se movieron y dos no:
+
+| Cifra | Antes | Ahora | Qué significa |
+|---|---|---|---|
+| registros que **nombran** la familia | 92 | **95** | los tres `PHASE5*` que la jornada selló |
+| registros que **además** llevan una frecuencia respiratoria | 22 | **23** | `PHASE5_GI_CLOSURE.json` |
+| registros que **guardan** la frecuencia del núcleo | 3 | **3** | los mismos tres `PHASE3_GI_STAGE_3B_REVIEW_SET*` |
+| valores en riesgo | 480 | **480** | sin mover |
+
+**Las dos que importan no se movieron.** Lo que crece es cuántos registros sellados **mencionan** la familia, que
+crece con cada registro nuevo sobre ella y no pone nada en riesgo; lo que estaría en riesgo —los que de verdad
+guardan la frecuencia que el núcleo produciría— sigue siendo exactamente el mismo conjunto, comprobado por nombre en
+la última aserción de la misma prueba. Las dos cifras se movieron **en los dos sitios** donde estaban fijadas, con
+los tres registros nombrados al lado.

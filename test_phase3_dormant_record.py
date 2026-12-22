@@ -151,7 +151,14 @@ def test_the_dormant_record_is_what_the_source_says_today():
     # field name, and in the check that measures the difference between the two RECORDED readings of a finished encounter. It is classified ``VIEW_MECHANISM_NOT_A_READER``, like the faculty bundle, so the count
     # of EXECUTABLE readers does not move; what moves is one more module and two more sites in the syntactic inventory. Everything else is still compared byte for byte.
     adjusted = json.loads(json.dumps(stored))
-    for counter, more in (("modules_with_a_syntactic_use", 2), ("sites", 3)):
+    # TD-456 (declared adaptation, the FOURTH declared delta, 2026-12-22): the eight lines of that day added TWO
+    # modules and FOUR sites to the syntactic inventory -- ``phase5_families/arrival.py`` (its authored-arrival field
+    # list, its anchor and its refusal) and ``curricular_chain/candidates.py`` (a synthetic candidate's authored
+    # arrival in a dict literal). None of them is a live reader: the number of EXECUTABLE readers of the live
+    # observable does not move and stays at 32, which ``test_phase3_dormant_guards`` pins. So the two counters go
+    # from +2/+3 to +4/+7 and every other field is still compared byte for byte: another inventory change -- a real
+    # new reader, a lost one -- still fails here.
+    for counter, more in (("modules_with_a_syntactic_use", 4), ("sites", 7)):
         adjusted["readers"]["inventory"][counter] += more
     adjusted["record_digest"] = ra.digest_of({key: value for key, value in adjusted.items() if key != "record_digest"})
     assert promotion.same_but_for_the_promotion(adjusted, live_plain, path=("authority", "approved_authority_snapshots")), promotion.delta_problems(adjusted, live_plain, path=("authority", "approved_authority_snapshots"))

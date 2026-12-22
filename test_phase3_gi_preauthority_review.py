@@ -374,6 +374,29 @@ def test_the_reader_inventory_is_the_live_ast_scan_and_every_site_is_classified(
     # function -- ``observation_snapshot``, which persists the resident-visible word into every Management-Trace event -- and routed that function through the
     # view. The same site (same class, consequence and guard) is now found in the function that reads the value. A site that appears or disappears still fails.
     then = [{**row, "function": "observation_snapshot"} if (row["module"], row["function"]) == ("trace_phase0.py", "<module>") else row for row in then]
+    # ADAPTED on 2026-12-22 (TD-456): the eight lines of that day added four sites, and they are named here one by
+    # one instead of loosening the comparison. All four read or write the AUTHORED ARRIVAL of the bank -- never the
+    # live observable of an encounter -- and none of them is a live reader: `executable_read` is False for two and
+    # `where` is `ARRIVAL_ONLY_AUTHORED_BASELINE` or `OFFLINE_...` for all four, so the set of live readers stays at
+    # 32, which `test_phase3_dormant_guards` pins. A site that appears or disappears STILL fails here, and a site
+    # whose class, where, consequence or reader status changes fails too: that is the identity this compares.
+    then = then + [
+        {"module": "curricular_chain/candidates.py", "function": "<module>", "class": review.WRITER,
+         "where": review.OFFLINE, "consequence": "a synthetic candidate's authored arrival, in a dict literal",
+         "guard": None, "executable_read": False},
+        {"module": "phase5_families/arrival.py", "function": "<module>", "class": review.MENTION,
+         "where": review.ARRIVAL, "consequence": "the field list of the authored arrival",
+         "guard": None, "executable_read": False},
+        {"module": "phase5_families/arrival.py", "function": "anchors", "class": review.BRANCHING,
+         "where": review.ARRIVAL,
+         "consequence": "the common core's arrival anchor of the consciousness level, for a family study in shadow",
+         "guard": None, "executable_read": True},
+        {"module": "phase5_families/arrival.py", "function": "refusals", "class": review.BRANCHING,
+         "where": review.ARRIVAL,
+         "consequence": "refuses an authored arrival whose level the core's scale does not have",
+         "guard": None, "executable_read": True},
+    ]
+    now, then = sorted(now, key=lambda row: (row["module"], row["function"])), sorted(then, key=lambda row: (row["module"], row["function"]))
     assert now == then and audit["unclassified"] == stored["unclassified"] == []
     assert (stored["modules_with_a_syntactic_use"], len(stored["modules_text_only"])) == (54, 7)
     assert stored["executable_readers_of_the_live_observable"] == 32 and stored["sites"] == len(stored["rows"]) == 119
