@@ -1854,8 +1854,12 @@ existiendo para los entornos donde de verdad no se pueda.
 forma de la orden), `::test_l2` (control positivo: con root la conducta de este contenedor no cambia y el cluster se
 levanta) y `::test_l3` (lo decide el euid, no una variable de entorno).
 
-**Lo que queda por confirmar.** Que el cluster se levante **de hecho** en GitHub Actions es una medición de la
-próxima corrida: aquí sólo se puede probar la rama de no-root simulándola, porque esta máquina es root.
+**Confirmado en el entorno real (2026-12-22).** No quedó en simulación. En la corrida `50965394429` el cluster se
+levantó en GitHub Actions —`LEVANTADO`, puerto 55433— y `test_the_image_bank_on_postgres.py` (4) y
+`test_store_integrity_on_postgres.py` (5) pasaron **enteras allí por primera vez**. En la corrida de diez fragmentos
+`50971605232`, el fragmento que antes fallaba con **6 omisiones por configuración** da ahora **225 pruebas, 0
+fallas, 0 omisiones** y sube a **9 de 10** condiciones. La versión que levanta allí es PostgreSQL **18.7**, dos
+mayores por encima de la **16.15** de este contenedor, y eso abre `TD-277`.
 
 ---
 
@@ -1900,6 +1904,12 @@ La lección, por tercera vez en este ciclo: **una prueba que afirma algo sobre l
 decirlo en su nombre y omitirse donde no aplique**, no fallar. Fallar mezcla «el código está roto» con «esta máquina
 es otra», que es la distinción que todo este ciclo ha estado persiguiendo.
 
+**Confirmado en el entorno real (2026-12-22, corrida `50971605232`).** El fragmento que llevaba
+`test_numeric_reference.py` daba **4 fallas**; ahora da **1 omisión por configuración**, con el motivo
+`MRS_NUMERIC_REFERENCE_ENVIRONMENT` y las dos evaluaciones que difieren nombradas, y la compuerta sigue contándola
+como **no cumplida**. Es exactamente lo que se buscaba: la garantía intacta y el rojo que no era un defecto,
+desaparecido.
+
 ---
 
 ### TD-277 · Una prueba de PostgreSQL pasa aquí y falla en GitHub Actions, y la causa no está establecida — **ABIERTA (2026-12-22)**
@@ -1919,11 +1929,25 @@ El registro guardado tiene sus tres entradas; el **reanudado** llega vacío.
 vez** que este archivo corre en GitHub Actions: antes se omitía por configuración, así que la falla no es una
 regresión de nada, es información nueva.
 
-**Lo que NO se sabe.** Por qué. El informe del ejecutor decía `LEVANTADO`, el puerto y cuántas bases, pero **no con
-qué versión**, así que ni siquiera se podía preguntar si la versión de PostgreSQL es el eje. Eso se repara en el
-mismo cambio: el informe lleva ahora `version` y `binarios`, y la próxima corrida permitirá compararlas. Hasta
-entonces no se atribuye la diferencia a la versión, ni al entorno, ni a la persistencia de la aplicación: se deja
-nombrada.
+**El eje, medido (2026-12-22, corrida `50971605232`).** El informe del ejecutor decía `LEVANTADO`, el puerto y
+cuántas bases, pero **no con qué versión**, así que ni siquiera se podía preguntar. Con `version` y `binarios` en el
+informe, la comparación es ésta:
+
+| | binarios | versión |
+|---|---|---|
+| este contenedor | `/usr/lib/postgresql/16/bin` | **16.15** (Ubuntu 16.15-0ubuntu0.24.04.1) |
+| GitHub Actions | `/usr/lib/postgresql/18/bin` | **18.7** (Ubuntu 18.7-1.pgdg26.04+5) |
+
+**Dos versiones mayores de diferencia.** Eso es un **eje identificado**, no una causa demostrada: que las dos
+plataformas corran PostgreSQL 16 y 18 explica por qué una prueba de persistencia podría comportarse distinto, pero
+no demuestra que ésa sea la razón de que el registro reanudado llegue vacío. Lo que cambia respecto a antes es que
+ahora hay una hipótesis **comprobable** en lugar de un hueco.
+
+**Lo que sigue sin saberse.** Si la pérdida ocurre al guardar, al leer o en el camino de la aplicación entre ambos;
+y si la versión es la causa o sólo una diferencia más entre dos entornos que difieren en varias cosas. No se
+reproduce aquí: este contenedor no tiene los binarios de la 18 y el registro de paquetes que los sirve no está en la
+lista de hosts permitidos, así que **comprobarlo aquí exigiría una decisión sobre el entorno**, que no se toma sola.
+La alternativa, más barata, es medir dónde se pierde el registro **allí**, que es donde falla.
 
 **Lo que esta entrada no hace.** No relaja la prueba, no la salta y no la marca inestable. Una falla de persistencia
 al reanudar una sesión es exactamente lo que esa prueba existe para detectar, y mientras no se explique, la corrida
