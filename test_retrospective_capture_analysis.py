@@ -669,6 +669,7 @@ def read(trace: Mapping, *, events: Sequence[Mapping] | None = None, record: Map
         },
         "captures_by_state": {state: sum(1 for row in rows if row["the_capture"]["state"] == state)
                               for state in CAPTURE_STATES},
+        "captures_no_stretch_covers": _uncovered(trace, rows, events=events, enabled=enabled),
         "stretches_whose_reading_of_six_and_seven_is_a_slot_that_asked_for_something_else": sum(
             1 for row in rows if row["the_capture"]["state"] != CAPTURED
             and row["what_the_existing_fields_yield"][
@@ -697,6 +698,51 @@ def read(trace: Mapping, *, events: Sequence[Mapping] | None = None, record: Map
     }
     body["reading_digest"] = ct.digest(body)
     return body
+
+
+#: HALLAZGO MATERIAL, declarado donde no se pueda saltar. La unidad de la secuencia es el TRAMO, y un tramo necesita
+#: una decisión POSTERIOR para su paso 8. La captura, en cambio, se ofrece tras la decisión más reciente cuya
+#: respuesta ya llegó, que normalmente es la ÚLTIMA del encuentro: esa captura existe, es suya y los pasos 6 y 7 no
+#: necesitan un paso 8 para ser lo que son, pero la lectura por tramos no tiene dónde ponerla. Se reporta al lado de
+#: la secuencia, entera y citada, en vez de desaparecer: esconderla sería esconder lo que el registro lleva.
+NO_LATER_DECISION_FOR_THIS_CAPTURE = "THE_ENCOUNTER_OFFERED_NO_LATER_DECISION_SO_NO_STRETCH_COVERS_THIS_CAPTURE"
+NOT_A_DECISION_OF_THIS_RECORD = "THIS_CAPTURE_NAMES_A_DECISION_THIS_RECORD_DOES_NOT_HAVE"
+
+
+def _uncovered(trace: Mapping, rows: Sequence[Mapping], *, events: Sequence[Mapping] | None,
+               enabled: bool | None) -> dict | None:
+    """Las capturas que ningún tramo cubre, con la razón medida. `None` cuando la compuerta está cerrada."""
+    on = rc.enabled() if enabled is None else bool(enabled)
+    if not on or events is None:
+        return None
+    rows_of = list(events or ())
+    covered = {item.get("about_decision") for row in rows
+               for item in row["the_capture"].get("captures") or ()}
+    steps = [step["n"] for step in trace.get("steps") or ()]
+    last_decision = rc.decision_number(rows_of, len(rows_of) - 1) if rows_of else None
+    anchors = {row["from_step"] for row in rows}
+    found = []
+    for item in rc.captures(rows_of):
+        number = item.get("about_decision")
+        if number in covered:
+            continue
+        step = item.get("step")
+        reason = (NO_LATER_DECISION_FOR_THIS_CAPTURE
+                  if step in steps and step not in anchors else NOT_A_DECISION_OF_THIS_RECORD)
+        found.append({**deepcopy(dict(item)), "no_stretch_covers_it": reason,
+                      "why": ("Un tramo necesita una decisión POSTERIOR para su paso 8, y esta captura habla de la "
+                              "decisión más reciente del encuentro. Las palabras son suyas, están escritas con la "
+                              "respuesta delante y los pasos 6 y 7 no necesitan un paso 8 para ser lo que son: lo "
+                              "que falta es el tramo, no la evidencia."
+                              if reason == NO_LATER_DECISION_FOR_THIS_CAPTURE else
+                              "El número que esta captura nombra no corresponde a ninguna decisión ejecutada de "
+                              "este registro, y ligarla a la más parecida sería adivinar.")})
+    return {"captures": found, "count": len(found), "the_last_executed_decision": last_decision,
+            "stretch_anchors": sorted(anchors),
+            "what_this_is_not": ("No es que la captura sobre: es que la lectura por tramos no la puede situar. Se "
+                                 "reporta entera y citada, y la decisión de darle su propio sitio en la secuencia "
+                                 "es docente."),
+            "approval": PROPOSED}
 
 
 def _eight(stretch: Mapping, anchor: Mapping, capture: Mapping, measurement: Mapping) -> list:
