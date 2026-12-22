@@ -110,6 +110,47 @@ deciden comparando las dos huellas, que es para lo que el flujo publica la suya.
 
 ---
 
+## 4b · La escalera de eliminación, cerrada hasta donde llega hoy (2026-12-22)
+
+Todo sobre el **mismo** archivo `test_clinical_core_oxygenation_link.py`, el mismo candidato y la misma vista
+previa. Cada fila cambia **una** cosa respecto de la anterior.
+
+| # | condición | dónde | resultado |
+|---|---|---|---|
+| 1 | el archivo entero, solo, con `pytest` a secas | aquí | **53/53**, 1094 s |
+| 2 | el archivo entero, por el **ejecutor**, con **cuatro particiones** y sus cuatro hermanos a la vez | aquí | **53/53**, 1261 s |
+| 3 | el archivo entero, solo, con las **versiones de dependencias exactas de GitHub Actions** | aquí | **53/53**, 1238 s |
+| 4 | el archivo entero, **solo en su propio fragmento** | GitHub Actions | **3 fallas**, 885 s |
+
+Y lo mismo, fila 2 contra fila 4, en los otros archivos pesados: `distributive_tone` **72/72** aquí con
+concurrencia contra **3 fallas** allá en solitario; `opioid_migration` **65/65** contra **3**;
+`systemic_stress` **80/80** contra **4**.
+
+**Lo que esto descarta, con su medición y no por descarte:**
+
+- **La concurrencia entre procesos del ejecutor.** Va en las dos direcciones: aquí pasan **compartiendo** la máquina
+  con sus hermanos, y allá fallan estando **solos**. Es el cruce, no una ausencia de evidencia.
+- **El propio ejecutor.** La fila 2 lo usa y pasa.
+- **Las versiones de dependencias.** La fila 3 instala las **mismas** que CI, leídas de su propio registro de
+  instalación —`altair` 6.4.0, `pandas` 3.1.2, `narwhals` 2.31.0, `packaging` 26.4, `httpx` 0.29.0,
+  `psycopg` 3.3.10 y las demás— y pasa. Las dos corridas comparten además versión de Python (3.11.18), de pytest
+  (9.2.0), plataforma x86_64 y número de núcleos (4).
+- **El tiempo de espera, las pruebas que faltan y la vista previa**, ya descartados en §4.
+
+**Lo que NO está descartado, y es lo único que queda en pie:** algo de la **máquina o de su imagen** —la biblioteca
+matemática del sistema es el candidato con nombre, porque una diferencia de último bit en una exponencial cambia un
+digesto sin cambiar nada clínico— o algo del **contenido del árbol de trabajo** que los dos sitios no comparten.
+Ninguna de las dos está medida todavía, y por eso aquí no hay una frase que diga cuál es.
+
+**Lo que el arreglo de `TD-203` sí resolvió, confirmado en CI:** `test_clinical_core_acid_base.py` pasa **25/25**
+allá, donde antes daba una falla. Una de veinticinco. **La hipótesis de causa común era mía y era falsa** para las
+otras veinticuatro: comparten firma y no comparten causa, o al menos no esta causa.
+
+**El paso siguiente, en marcha:** el informe de CI ya imprime el cuerpo entero del fallo, así que una corrida de un
+solo archivo devuelve **qué campo** difiere. Sin ese dato, cualquier cosa que se diga de la máquina es conjetura.
+
+---
+
 ## 5 · Los dos defectos del ejecutor que este diagnóstico encontró de paso
 
 Ninguno de los dos es la causa de las rojas. Los dos hacían **imposible clasificarlas**, que es lo que el encargo
