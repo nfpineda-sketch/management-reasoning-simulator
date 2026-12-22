@@ -283,6 +283,15 @@ cosa que su propia acción.
 | `U-5` · por dónde entra el candidato sintético (`TD-365`) | el caso no llega a ninguna pantalla, así que **ninguna persona docente puede verlo en el simulador** | la ruta de «composiciones a la espera de revisión» (cambio de pantalla), revisar fuera sobre el informe | **fuera del simulador** para la primera revisión | educativo | el caso ya está generado y marcado como no autorizado | la primera opción toca `clinical_cases.py` y la pantalla |
 | `U-6` · el documento generado de coste de integración (`TD-367`) | cualquier módulo raíz nuevo lo invalida | regenerarlo siempre, fijarlo, dejar de publicarlo | regenerarlo con su propia función, que es lo que se hizo | ninguno | todo | decisión de mantenimiento |
 
+### Enrutado (`docs/PHASE4_PRESSURE_ROUTING.md`)
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `E-1` · de qué sale el **segundo** lote (`FD-ROUTE-10`) | **hallazgo material**: de los 67 sitios de pantalla, un encuentro completo ejecuta **dos**; los primeros puestos del orden publicado por coste casi no se ejecutan, y uno de ellos es código que la aplicación no llama | seguir bajando por el orden de coste, cruzar coste × ejecución, otro orden | **cruzar los dos**: que la ejecución sea una columna más de la medición de coste | sin un lector ejecutado, comprobar que la pantalla no cambió no comprueba nada | se puede seguir enrutando por el orden actual: no bloquea | la medición de ejecución ya está hecha sobre dos encuentros completos |
+| `E-2` · ¿un lector de pantalla debe recibir el **estado** y no el observable? (`FD-ROUTE-09`, `TD-321`) | `monitor_html` recibe el observable, así que la vista **no puede decirle** qué motor escribió el valor y responde heredado | cambiar la firma, dejarlo declarado en `READERS_WITHOUT_THE_STATE` | ninguna: es arquitectónica y no se toma enrutando | la procedencia no llegaría al lector más visible del encuentro | el enrutado funciona igual y está declarado | cambio de firma en el encuentro |
+| `E-3` · qué hacer con el **código muerto** que el orden pone primero | `app.py::_perfusion_response_direction` no lo llama nadie: enrutarlo fue barato y correcto según el criterio, y **no acerca nada a ninguna pantalla** | retirarlo, dejarlo enrutado, dejarlo sin enrutar | ninguna | ninguno | todo | decisión de mantenimiento |
+| `E-4` · cuándo deja de ser cierto `UNROUTED_DOMAIN_READERS_REMAIN` | es la condición **estructural** por la que hoy ningún lector puede ver el valor del núcleo común | — | no tomarla todavía: quedan **116** sitios sin enrutar | es la última barrera antes de que un lector vea el valor del núcleo | todo el enrutado experimental | que el enrutado esté completo, que es lejos |
+
 ## 5. Paquete **técnico**: lo que ya no requiere tu decisión
 
 El apartado 8 del mandato da autorización permanente para resolver defectos técnicos, reparar la persistencia,
