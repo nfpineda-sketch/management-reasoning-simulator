@@ -1,0 +1,58 @@
+# Estado de la jornada de desarrollo autónomo del 2026-12-22
+
+**Para qué existe.** El mandato de la jornada extendida pide «dejar un registro persistente de tareas completadas,
+tareas activas y próximas tareas» y «conservar evidencia suficiente para retomar el trabajo ante un reinicio del
+entorno». Esto es ese registro. Se actualiza al cerrar cada bloque; no sustituye al Decision File ni al registro de
+deuda.
+
+**Rama autorizada de la jornada:** `phase-2-amendment-5-common-mechanisms`.
+**Cabeza al abrir este registro:** `d584aa9`.
+**Base de las ramas de la jornada:** `86ba95f`.
+
+---
+
+## 1. Cerrado y verificado
+
+| Bloque | Evidencia | Estado |
+|---|---|---|
+| Los **siete archivos de física** en el entorno de referencia | corrida `51040774320`: **455 pruebas, 0 fallas, 0 errores, 0 omitidas**; glibc 2.39, CPython 3.11.18, huella idéntica; compuerta **11 de 11** | **certificado técnicamente** para esos archivos, con vista previa |
+| El **entorno de certificación de referencia** en CI | `runs-on: ubuntu-24.04`, CPython 3.11.18 exacta, `requirements-lock.txt`, comprobación de intérprete completo y compuerta de huella que falla cerrado; extendida a `nivel3` | implementado y verificado |
+| El **factor de amplificación de `atanh`** | 23 de 25 casos mueven `y` 0–2 ULP; `acs_70f_left_main` la mueve **64**; el amplificador es la resta de `rows_at`, con razón **58,8** medida | verificado experimentalmente |
+| La reparación de **`create_attempt`** | 17 pruebas en SQLite, 9 en PostgreSQL 16.15, 136 sobre los trece archivos del almacén; dos barreras, cada una protege sola | verificado experimentalmente |
+| El **mecanismo de equivalencia multiplataforma** | 26 pruebas; veredicto ternario; **no declara ningún límite** y no escribe nada, comprobado por lectura del código | implementado y verificado |
+| Las **cinco ramas del ciclo anterior**, integradas | 327 pruebas sobre el árbol fusionado + 56/56 regresiones; 351 módulos raíz; ids únicos | integrado en la rama, **no** en la aplicación |
+| **Seis de las doce fallas** de la primera certificación integral | tres guardas de privacidad (texto del propio registro), dos pines que no se movieron con sus enmiendas, un documento generado desfasado | cerrado con causa medida |
+
+## 2. Activo ahora mismo
+
+| Proceso | Dónde | Qué falta |
+|---|---|---|
+| **Certificación integral** `51058552169` | CI, 10 fragmentos, entorno de referencia, con vista previa | fragmentos 6 y 9 en curso; los otros ocho leídos |
+| Siete líneas en paralelo | ramas `phase-5-gi`, `phase-5-mech`, `phase-5-families`, `phase-5-routing`, `phase-5-reasoning`, `phase-5-curriculum`, `phase-5-report` | cada una publica en su rama; la integración es mía |
+
+## 3. Lo siguiente, por orden de impacto
+
+1. Leer los fragmentos 6 y 9, reparar lo que quede y **relanzar la integral** sobre una cabeza con las doce cerradas.
+2. **Nivel 2** en el entorno de referencia (aquí mismo: glibc 2.39, CPython 3.11.18). *El primer intento murió al
+   lanzarse con `nohup &` desde una llamada de herramienta que terminó: hay que lanzarlo en segundo plano del
+   entorno, no con `nohup`.*
+3. **Promoción técnica de la Enmienda 5** cuando la integral y el nivel 2 pasen, y **confirmación sin vista previa**.
+4. Integrar las siete ramas de la jornada, cada una con su verificación, resolviendo los conflictos de los tres
+   registros conservando ambos lados.
+5. Reconciliar `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md` contra el estado real (apartado 8 del mandato).
+6. Encuentros completos de principio a fin (punto 8 de la jornada), que todavía no tiene dueño.
+
+## 4. Cómo retomar tras un reinicio
+
+- Todo lo publicado está en `origin`. Las ramas de la jornada llevan el prefijo `phase-5-`.
+- La certificación en curso se lee con `gh api repos/nfpineda-sketch/management-reasoning-simulator/actions/runs/51058552169/jobs`.
+- La vista previa de certificación se pide **dos veces**: la variable `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5`
+  **y** el plugin `-p test_core_certification_preview`. Con una sola, el ejecutor falla cerrado.
+- Los worktrees viven bajo el directorio de borradores de la sesión y **no sobreviven** a un reinicio del entorno:
+  lo que sobrevive son las ramas publicadas.
+
+## 5. Lo que no cambia
+
+`COMMON_CORE_RUNTIME_AUTHORITY = False`. El piloto con residentes sigue **pospuesto**. Ningún marco curricular
+aprobado y ninguna lectura curricular en pantalla. El lector, `clinical_core/`, los baselines, las concesiones, las
+instantáneas y los registros sellados no se tocan. La IA nunca asigna.
