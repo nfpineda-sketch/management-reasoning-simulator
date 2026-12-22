@@ -113,7 +113,8 @@ def mode(environ: Mapping[str, str] | None = None) -> str:
 # == 3 · los lectores enrutados: el primer lote =================================================================
 #: Lo que hoy le pasa a todo lector enrutado: lee el valor heredado, cualquiera que sea el estado de la vista.
 FREEZE = "FREEZE_TO_LEGACY_WHILE_THE_DOMAIN_IS_UNROUTED"
-#: El criterio del grupo A, derivado y no elegido a gusto. Se comprueba volviendo a medir sobre el commit base.
+#: El criterio del grupo A del PRIMER lote, derivado y no elegido a gusto. Se comprueba volviendo a medir sobre
+#: el commit base.
 BATCH_CRITERIA = (
     "Del orden de menor coste que `docs/PHASE3_INTEGRATION_COST.md` publica, los sitios de `N1_PANTALLA` que "
     "cumplen las dos condiciones de menor riesgo: `dependientes == 0`, de modo que ninguna función llama a ésta "
@@ -145,18 +146,57 @@ BATCH_A = (
 BATCH_B = ("resuscitation_room.py::monitor_html",)
 #: El primer lote entero.
 FIRST_BATCH = tuple(sorted(BATCH_A + BATCH_B))
+#: FD-ROUTE2-02: el criterio del SEGUNDO lote, que la decisión docente del 2026-12-22 fijó al resolver
+#: `FD-ROUTE-10`: «el segundo lote y los siguientes se prioricen cruzando coste de integración, relevancia clínica,
+#: dependencias arquitectónicas, frecuencia de ejecución real e impacto sobre la experiencia del encuentro», con el
+#: límite «no dediques esfuerzo prioritario a migrar código que ningún encuentro utiliza». El cruce está
+#: implementado en `test_routing_priority.py` y una prueba comprueba que ESTE lote es, exactamente, lo que esa
+#: tabla elige: el prefijo elegible de su orden derivado.
+SECOND_BATCH_CRITERIA = (
+    "El prefijo ELEGIBLE del orden que cruza las cinco columnas del mandato (`test_routing_priority.crossing`): "
+    "ejecutado por un encuentro real medido con un perfilador, de un nivel que este ciclo puede tocar —fuera "
+    "quedan `N3_PERSISTENCIA`, porque el valor llega a lo que se almacena, y `N4_SELLADO`, porque exige una "
+    "sucesión declarada—, sin ningún literal fijado que SEA una lectura del dominio, y todavía sin enrutar."
+)
+#: El segundo lote, en el orden que el cruce devuelve. Los seis son, exactamente, TODOS los sitios que un encuentro
+#: completo ejecuta fuera de la persistencia y del sello: no es una selección dentro de lo ejecutado.
+SECOND_BATCH = (
+    "encounter_generator.py::generate_encounter",
+    "app.py::format_clinical_update",
+    "app.py::_vitals_cells",
+    "app.py::_trace_observable_delta",
+    "app.py::_trajectory_expert_model",
+    "app.py::_trace_state_text",
+)
 #: Los lectores que piden el valor por esta vista, cada uno por su propio nombre (`módulo.py::función`).
 ROUTED_READERS = MappingProxyType({
     "app.py::_perfusion_response_direction": FREEZE,      # la dirección de la respuesta de perfusión en la revisión
+    "app.py::_trace_observable_delta": FREEZE,            # la respuesta observada que la traza compara, antes y después
+    "app.py::_trace_state_text": FREEZE,                  # el estado observable que la traza escribe en una línea
+    "app.py::_trajectory_expert_model": FREEZE,           # el modelo de comparación descriptivo de la trayectoria
+    "app.py::_vitals_cells": FREEZE,                      # las celdas de constantes: el sitio MÁS ejecutado del censo
+    "app.py::format_clinical_update": FREEZE,             # la frase de la respuesta del paciente
     "clinical_physiology.py::amiodarone_transition": FREEZE,     # la caída transitoria de la carga de amiodarona IV
     "clinical_physiology.py::apply_natural_disease": FREEZE,     # el reloj clínico del motor de casos generados
     "clinical_physiology.py::cardioversion_transition": FREEZE,  # la fracción atribuible a la FA tras convertir
+    "encounter_generator.py::generate_encounter": FREEZE,  # la PAM efectiva de arribo del motor de casos generados
     "resuscitation_room.py::monitor_html": FREEZE,        # la NIBP del monitor de cabecera: lo que el residente ve
 })
-#: Los lectores que reciben el OBSERVABLE y no el estado, y a los que esta vista, por eso, no les puede decir qué
-#: motor escribió el valor: siempre responden el heredado. Cambiar la firma de un lector del encuentro para que
-#: reciba el estado es una decisión arquitectónica, y no se toma enrutando.
-READERS_WITHOUT_THE_STATE = frozenset({"resuscitation_room.py::monitor_html"})
+#: FD-ROUTE2-09: los lectores que reciben el OBSERVABLE y no el estado, y a los que esta vista, por eso, no les
+#: puede decir qué motor escribió el valor: responden el heredado sin poder comprobarlo. El primer lote dejó aquí
+#: `monitor_html`; la decisión docente del 2026-12-22 autorizó cambiar interfaces de forma reversible, así que los
+#: dos lectores de la pantalla reciben ahora el estado **por un parámetro de sólo palabra clave que por omisión es
+#: `None`**: sin él se comportan exactamente como antes. Lo que queda aquí es el caso que NINGUNA firma arregla.
+READERS_WITHOUT_THE_STATE = frozenset()
+#: Y el caso que ninguna firma arregla, dicho donde se ve: el panel de la RESPUESTA del paciente dibuja una
+#: instantánea de constantes guardada DENTRO de un evento (`event["learner_vitals"]`). Ahí no hay estado del
+#: encuentro que consultar —el evento es la evidencia— y el ancla de procedencia tendría que viajar dentro del
+#: propio evento, que es tocar la persistencia: nivel `N3`, fuera del alcance de este ciclo.
+PRESENTATIONS_WITHOUT_A_STATE = MappingProxyType({
+    "app.py::_vitals_grid_html(variant='response')": (
+        "dibuja `event[\"learner_vitals\"]`, una instantánea almacenada: no hay estado del encuentro del que leer "
+        "el ancla, y escribir la procedencia dentro del evento es tocar la persistencia (`N3_PERSISTENCIA`)"),
+})
 #: Los lectores que una decisión docente POSTERIOR podría dejar ver el valor del núcleo común. **Vacío**: hoy
 #: ningún lector ve otra cosa que el valor heredado.
 COMMON_VIEW_READERS: frozenset = frozenset()
@@ -397,3 +437,191 @@ def compare(field: str, legacy: Any, common: Any, *, reader: str, declares=(LEGA
         "says": MIXED,
         "certified": False,
     }
+
+
+# == 8 · el adaptador: el valor Y su procedencia, sin presentarlos como equivalentes ============================
+#: FD-ROUTE2-03. El mandato del 2026-12-22 pide «adaptadores capaces de comunicar el valor fisiológico y su
+#: procedencia, evitando presentar como equivalente un valor heredado y uno calculado por el núcleo». Esto es ese
+#: adaptador, y el problema que resuelve ya existe hoy en la pantalla viva: en el experimento de desarrollo de
+#: presión de GI, el valor que la sala muestra puede haberlo escrito la AUTORIDAD VIVA DE DESARROLLO en un minuto
+#: que comprometió —`engine_of_state()` lo sabe leer del ancla— y la pantalla lo presenta **exactamente igual** que
+#: uno del motor heredado. El adaptador no le da a nadie el valor del núcleo común: dice de qué motor viene el que
+#: el lector ya recibe.
+#:
+#: EL INTERRUPTOR es propio y está apagado por omisión. Con él apagado, `text()` devuelve `str(value)` y nada más:
+#: el texto visible es el de hoy, carácter por carácter. Encendido, un valor que NO escribió el motor heredado sale
+#: con su marca; uno que sí, sale sin marca, porque sin marca es como se ve hoy y marcarlo sería decir algo nuevo
+#: de lo que no cambió.
+MARK_SWITCH = "MRS_PHASE5_PROVENANCE_MARK"
+MARK_OFF = "off"
+MARK_SHOWN = "shown"
+MARK_MODES = (MARK_OFF, MARK_SHOWN)
+
+
+def mark_mode(environ: Mapping | None = None) -> str:
+    """El modo del adaptador en este proceso. Sin valor, vacío o desconocido es OFF, y un Secret no lo enciende."""
+    value = str((environ if environ is not None else os.environ).get(MARK_SWITCH, "") or "").strip().lower()
+    if value != MARK_SHOWN:
+        return MARK_OFF
+    return MARK_OFF if _named_in_secrets(MARK_SWITCH) else MARK_SHOWN
+
+
+#: La marca visible por motor, en los dos idiomas del catálogo de la aplicación. La del motor heredado está
+#: **vacía** a propósito: es el estado de hoy y no hay nada nuevo que decir de él.
+MARKS = MappingProxyType({
+    LEGACY_ENGINE: MappingProxyType({"en": "", "es": ""}),
+    COMMON_CORE_SHADOW: MappingProxyType({
+        "en": " · common core, shadow, no authority",
+        "es": " · núcleo común, en sombra, sin autoridad"}),
+    CERTIFIED_AUTHORITY: MappingProxyType({
+        "en": " · development pressure authority",
+        "es": " · autoridad de presión de desarrollo"}),
+})
+#: Lo único que este adaptador afirma siempre, lo marque o no: dos motores no son lo mismo.
+NOT_EQUIVALENT = ("Un valor heredado y uno calculado por el núcleo común no son equivalentes y este adaptador no "
+                  "los presenta como tales: cada valor sale con el motor que lo escribió, y una presentación que "
+                  "junta dos motores tiene que declarar los dos o no sale.")
+
+
+class PressurePresentationError(PressureViewError):
+    """Una presentación que no puede salir: o no dice de qué motor viene un valor, o mezcla sin declararlo."""
+
+
+def presentation_problems(values: Any, reader: Any, declares: Any = ()) -> list:
+    """Toda razón por la que esta presentación no puede salir. Nunca lanza: la compuerta es `present_pressure()`.
+
+    Cada problema **nombra el campo**, igual que `comparison_problems()`.
+    """
+    problems = []
+    if str(reader) not in ROUTED_READERS:
+        problems.append(f"{reader!r} no es un lector enrutado, y una presentación la hace UN lector")
+    items = list(values.items()) if isinstance(values, Mapping) else list(values)
+    if not items:
+        problems.append("una presentación sin ningún valor no dice nada de ninguna procedencia")
+    engines = set()
+    for field, value in items:
+        name = str(field)
+        if name not in FIELDS:
+            problems.append(f"{name}: no es un canal del dominio de presión {list(FIELDS)}")
+        engine = engine_of(value)
+        if engine is None:
+            problems.append(f"{name}: el valor no lleva su motor dentro, así que esta capa no puede decir de "
+                            f"dónde viene ({value!r})")
+        else:
+            engines.add(engine)
+    declared = sorted({str(item) for item in declares})
+    unknown = [item for item in declared if item not in ENGINES]
+    if unknown:
+        problems.append(f"la presentación declara {unknown!r}, que no son motores de este repositorio")
+    for engine in sorted(engines):
+        if engine not in declared:
+            problems.append(f"la presentación trae un valor de {engine} y no lo declara")
+    extra = [item for item in declared if item not in engines]
+    if extra:
+        problems.append(f"la presentación declara {extra!r} y no trae ningún valor de ese motor")
+    return problems
+
+
+def mark_of(value: Any, *, language: str = "en", environ: Mapping | None = None) -> str:
+    """Sólo la marca de ESTE valor, para una pantalla que arma su propio texto. Vacía mientras no se sepa o no toque.
+
+    Vacía siempre que el adaptador esté apagado, el valor no lleve su motor dentro o el motor sea el heredado.
+    Nunca lanza: una pantalla que no puede saber la procedencia muestra lo que mostraba.
+    """
+    try:
+        if mark_mode(environ) != MARK_SHOWN:
+            return ""
+        engine = engine_of(value)
+        if engine is None:
+            return ""
+        return MARKS[engine].get(str(language), MARKS[engine]["en"])
+    except Exception:                        # una marca que no se puede derivar no se inventa
+        return ""
+
+
+def text(value: Any, *, language: str = "en", environ: Mapping | None = None) -> str:
+    """El texto de UN valor. Con el adaptador apagado es exactamente `str(value)`, que es lo que se ve hoy.
+
+    Encendido, un valor que no escribió el motor heredado lleva su marca; uno que sí, no lleva ninguna. Un valor
+    que no lleva su motor dentro —porque el lector no está enrutado, porque la vista está apagada o porque no es un
+    número— tampoco lleva marca: **sin procedencia no se afirma ninguna**.
+    """
+    return str(value) + mark_of(value, language=language, environ=environ)
+
+
+def present_pressure(values: Any, *, reader: str, language: str = "en",
+                     declares: Any = (LEGACY_ENGINE,), environ: Mapping | None = None) -> dict:
+    """La presentación de varios canales a la vez, o `PressurePresentationError`.
+
+    Es la compuerta que impide lo que el mandato prohíbe: que un valor heredado y uno del núcleo se presenten como
+    equivalentes. Si los valores vienen de más de un motor, los dos tienen que estar declarados; si un valor no
+    lleva su motor dentro, la presentación no sale y el problema nombra el campo.
+    """
+    problems = presentation_problems(values, reader, declares)
+    if problems:
+        raise PressurePresentationError("; ".join(problems))
+    items = list(values.items()) if isinstance(values, Mapping) else list(values)
+    engines = sorted({engine_of(value) for _, value in items})
+    return {
+        "reader": str(reader), "language": str(language),
+        "text": {str(field): text(value, language=language, environ=environ) for field, value in items},
+        "engines": engines,
+        "marked": mark_mode(environ) == MARK_SHOWN,
+        "mixed": len(engines) > 1,
+        "declares": sorted({str(item) for item in declares}),
+        "says": {engine: SAYS[engine] for engine in engines},
+        "equivalent": False,
+        "why_not_equivalent": NOT_EQUIVALENT,
+    }
+
+
+def mark_for_reader(state: Any, field: str, reader: str, *, language: str = "en",
+                    environ: Mapping | None = None) -> str:
+    """La marca que ESTE lector debe añadir detrás del valor de ESTE campo, o la cadena vacía.
+
+    Es la forma en que una pantalla usa el adaptador sin cambiar cómo arma su texto: pide la marca y la concatena.
+    Devuelve `""` —es decir, el comportamiento de hoy— siempre que el adaptador esté apagado, el lector no esté
+    enrutado, la vista esté apagada, el valor no lleve su motor dentro o el motor sea el heredado. **Nunca lanza**:
+    una pantalla que no puede saber la procedencia muestra lo que mostraba.
+    """
+    try:
+        if str(reader) not in ROUTED_READERS:
+            return ""
+        return mark_of(pressure_for(state, field, reader, None, environ), language=language, environ=environ)
+    except Exception:                        # una marca que no se puede derivar no se inventa
+        return ""
+
+
+# == 9 · el lector que recibe un mapa plano y, ahora, también el estado =========================================
+def pressure_from(mapping: Any, field: str, reader: str, *, state: Any = None, default: Any = None,
+                  environ: Mapping | None = None) -> Any:
+    """El valor que este lector ve de un MAPA PLANO —un observable o una instantánea de constantes—, con su motor.
+
+    FD-ROUTE2-09. El primer lote dejó declarado que `monitor_html` recibe el observable y no el estado, de modo que
+    la vista no podía decirle qué motor escribió el valor y respondía heredado sin poder comprobarlo. La decisión
+    docente del 2026-12-22 autorizó cambiar interfaces de forma reversible: el lector recibe ahora el estado por un
+    parámetro de sólo palabra clave que por omisión es `None`.
+
+    DOS COSAS DISTINTAS, Y NO SE MEZCLAN:
+
+      - **el valor** sale del mapa plano, sin tocarlo: `mapping.get(field, default)`, exactamente como antes. No se
+        sustituye por el del estado, porque una instantánea puede no ser el estado de ahora —la `map` que la
+        pantalla muestra, por ejemplo, la DERIVA la propia aplicación de la sistólica y la diastólica—;
+      - **el motor** se lee del estado, y sólo cuando se puede COMPROBAR: hace falta que haya estado y que su valor
+        vivo sea el mismo que el del mapa. Si no coinciden, o no hay estado, el valor sale TAL CUAL y sin
+        procedencia, y `engine_of()` dice que no la lleva. Sin poder comprobarlo no se afirma nada.
+    """
+    flat = mapping if isinstance(mapping, Mapping) else None
+    value = default if flat is None else flat.get(str(field), default)
+    if mode(environ) != MODE_ROUTED or str(reader) not in ROUTED_READERS:
+        return value
+    if state is None:
+        return value
+    live = _observable(state)
+    if live is None:
+        return value
+    here = live.get(str(field))
+    if isinstance(here, bool) or isinstance(value, bool) or not isinstance(here, (int, float)) \
+            or not isinstance(value, (int, float)) or float(here) != float(value):
+        return value                         # el mapa no es el estado de ahora: no se afirma ninguna procedencia
+    return carry(value, engine=engine_of_state(state, field), field=str(field), reader=str(reader))

@@ -653,6 +653,18 @@
       "file_sha256": "674c68c0b09dd37a2b968e5e8257f1d5dd03f51eb30c4231df9ace0401579152",
       "record_digest": "2b5a2b901bfe56c69c4e49fac600fe0825010ffb3c7e694a88627df87cce76ec",
       "record_id": "GI_CLOSURE_V1"
+    },
+    "PHASE5_ROUTED_READER_REACH.json": {
+      "class": "VERSIONED",
+      "file_sha256": "c6553a70f37bedd2908ab622bb93226449af9015f52829d4d55740202cdd640f",
+      "record_digest": "9152af023b0d25fc902345f1cd42205bb5d7cf50e38a25605a2bca5f3e4f7748",
+      "record_id": "PHASE5_ROUTED_READER_REACH_V1"
+    },
+    "PHASE5_ROUTING_EXECUTION_FREQUENCY.json": {
+      "class": "VERSIONED",
+      "file_sha256": "59cb5dd15283b9a94d14c0423e2c44d34b89c804da1038d29ef7c92a36135ee6",
+      "record_digest": "063b329d39900a11a5536383b342b56c8db63b32b94d5e85e949299821584b3a",
+      "record_id": "PHASE5_ROUTING_EXECUTION_FREQUENCY_V1"
     }
   },
   "rule": "A record listed here is immutable: its bytes are the pinned ones. It is never regenerated under new code; a newer representation is a successor record that names the one it supersedes."

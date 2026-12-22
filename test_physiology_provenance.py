@@ -1073,8 +1073,11 @@ def render_census(found: Mapping) -> str:
               f"{mental['routed_readers']} pasan por `observable_view.mental_status_for(state, reader_id)`, "
               f"{mental['readers_allowed_the_common_view']} tienen permitido ver el valor común, y un intento de "
               "dárselo a un lector congelado se rechaza. El dominio de presión, que es el **único** que una "
-              "autoridad certificada escribe hoy de verdad, no tiene nada de eso: la autoridad escribe `sbp`, `dbp` "
-              "y `map` en el campo vivo y cada lector los consume sin saber quién los puso."), "",
+              "autoridad certificada escribe hoy de verdad, tiene desde `FD-ROUTE-01` su propia vista explícita "
+              f"(`physiology_view`), por la que piden el valor los {census['pressure_domain_routed_readers']} "
+              "lectores de los dos lotes de enrutado; el resto del dominio lo consume del campo vivo **sin saber "
+              "quién lo puso**, y por eso `UNROUTED_DOMAIN_READERS_REMAIN` sigue siendo la condición estructural "
+              "que impide que ningún lector vea el valor del núcleo común."), "",
              ("**Por qué no se enchufó aquí.** Porque no es una línea de código sino una decisión: con "
               f"{pressure['reads']} lecturas, enrutarlas cambia la forma de lo que se congela en cada evento del "
               "encuentro —`app.py::learner_vitals_snapshot` y `app.py::management_state_snapshot`, que son la "

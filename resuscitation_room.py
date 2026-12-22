@@ -64,21 +64,26 @@ ROOM_RENDER_VERSION = 10
 MONITOR_WORDS_ES = {'BEDSIDE MONITOR': 'MONITOR DE CABECERA', 'HR': 'FC', 'NIBP': 'PANI', 'RR': 'FR', 'SpO₂': 'SpO₂'}
 
 
-def monitor_html(o, time_label, profile='baseline', seed=0, language='en'):
+def monitor_html(o, time_label, profile='baseline', seed=0, language='en', *, state=None):
     from ecg12 import monitor_wave_svg
     import physiology_view as _physiology_view
     pulse = o.get('pulse_present', True)
     words = MONITOR_WORDS_ES if language == 'es' else {}
     # FD-ROUTE-01: la NIBP del monitor pasa por la vista fisiológica explícita, que la pide POR EL NOMBRE DE ESTE
-    # LECTOR y responde el valor del motor heredado, con la misma omisión («—») que tenía. Este lector recibe el
-    # observable y no el estado, así que la vista no puede decirle qué motor lo escribió: responde heredado
-    # (`READERS_WITHOUT_THE_STATE`). Cambiar la firma es una decisión arquitectónica y no se toma enrutando.
-    _room = {'observable': o}
-    _sbp = _physiology_view.pressure_for(_room, 'sbp', 'resuscitation_room.py::monitor_html', '—')
-    _dbp = _physiology_view.pressure_for(_room, 'dbp', 'resuscitation_room.py::monitor_html', '—')
+    # LECTOR y responde el valor del motor heredado, con la misma omisión («—») que tenía.
+    # FD-ROUTE2-09: el primer lote dejó dicho que este lector recibe el observable y no el estado, así que la vista
+    # no podía decirle qué motor escribió el valor. `state` es ahora un parámetro de SÓLO PALABRA CLAVE que por
+    # omisión es `None`: sin él, el comportamiento es exactamente el de antes; con él, la vista puede comprobar la
+    # procedencia. El valor sigue saliendo del observable y no se sustituye por el del estado.
+    _reader = 'resuscitation_room.py::monitor_html'
+    _sbp = _physiology_view.pressure_from(o, 'sbp', _reader, state=state, default='—')
+    _dbp = _physiology_view.pressure_from(o, 'dbp', _reader, state=state, default='—')
+    # Y la marca de procedencia del adaptador (FD-ROUTE2-03): vacía salvo que su propio interruptor esté encendido
+    # y el valor lo haya escrito un motor que no es el heredado.
+    _mark = _physiology_view.mark_of(_sbp, language='es' if language == 'es' else 'en')
     values = [(words.get('HR', 'HR'), str(o.get('hr', '—')), '/min', '#72efa5'),
               ('SpO₂', str(o.get('spo2', '—')) if pulse else '—', '%', '#64dced'),
-              (words.get('NIBP', 'NIBP'), f"{_sbp}/{_dbp}" if pulse else '—', 'mmHg', '#f6c77a'),
+              (words.get('NIBP', 'NIBP'), f"{_sbp}/{_dbp}{_mark}" if pulse else '—', 'mmHg', '#f6c77a'),
               (words.get('RR', 'RR'), str(o.get('respiratory_rate', '—')), '/min', '#f1efff')]
     # A value is never split across lines: a pressure reads 132/80, whole (UX of the
     # clinical encounter, 2026-10-02); the size follows the monitor's width (BEDSPACE_CSS).
@@ -150,12 +155,13 @@ def _room(state, events, ecg_svg, render_event, time_label, context=None, *, act
     if photograph is not None:
         # P3-556: the pilot's photograph is of the patient ON ARRIVAL, never the current state; without it, the neutral view as before.
         from gi_pilot import ARRIVAL_PHOTOGRAPH_LABEL
-        st.markdown(scene_html(image, monitor_html(o, time_label, profile, state.get('seed', 0), reading),
+        st.markdown(scene_html(image, monitor_html(o, time_label, profile, state.get('seed', 0), reading,
+                                                   state=state),
                                current=image is not None, pending=False, observations=description,
                                image_status=None if image is not None else {'state': 'unavailable', 'code': 'NOT_ALLOWED'},
                                photo_apart=False, language=reading, arrival_label=ARRIVAL_PHOTOGRAPH_LABEL), unsafe_allow_html=True)
         return
-    st.markdown(scene_html(image, monitor_html(o, time_label, profile, state.get('seed', 0), reading),
+    st.markdown(scene_html(image, monitor_html(o, time_label, profile, state.get('seed', 0), reading, state=state),
                           current=st.session_state.get('_scene_current', False),
                           pending=st.session_state.get('_scene_pending', False),
                           observations=description,

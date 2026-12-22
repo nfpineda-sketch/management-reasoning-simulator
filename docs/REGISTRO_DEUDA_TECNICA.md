@@ -5050,3 +5050,111 @@ habría fallado ninguna.
 Estas cinco entradas tomaron `TD-440` a `TD-444`, dentro del rango `TD-440` a `TD-449` que el encargo reservó. Si el
 merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`.
+
+---
+
+## Ciclo `phase-5-routing` · el segundo lote de enrutado y el adaptador de procedencia (2026-12-22)
+
+### TD-400 · El tercer lote no tiene de dónde salir sin una decisión docente — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** El segundo lote agotó el prefijo elegible: medido sobre el árbol de hoy, no queda **ningún** sitio del
+censo que un encuentro completo ejecute, que esté fuera de `N3_PERSISTENCIA` y de `N4_SELLADO`, y que siga sin
+enrutar. De los 13 sitios ejecutados que quedan, 3 son de la persistencia y 10 del sello.
+
+**Por qué no se resolvió aquí.** Las dos opciones son decisiones distintas y ninguna es técnica. `N3` cambia la
+forma de lo que se congela en cada evento del encuentro, y de eso cuelgan la traza determinista, las revisiones
+docentes y los registros ya escritos. `N4` exige una sucesión declarada del digesto, como la que el lector de
+órdenes ya tuvo dos veces por decisiones docentes expresas.
+
+**Recomendación, no decisión.** `N3` antes que `N4`: la sucesión del sello es irreversible y la persistencia es una
+migración con versión. Fila `FD-ROUTE2-12`.
+
+### TD-401 · La columna de frecuencia cuenta funciones, no lecturas, y se midió la diferencia — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** La frecuencia de ejecución se mide contando llamadas a la **función**, y se declaró cota superior de
+las lecturas del dominio que de verdad se ejecutan, porque una rama puede saltarse la lectura. Enrutar permitió
+medirlo: de los 11 lectores enrutados, **4** alcanzan la vista en un encuentro real, **3** ejecutan la función pero
+toman una rama que se salta la lectura y **4** no se ejecutan.
+
+- `app.py::format_clinical_update`: en un encuentro de familia delega en `family_engine.clinical_update` antes de
+  llegar a la frase con la presión;
+- `app.py::_trajectory_expert_model`: un caso del banco cognitivo sale por `cognitive_review.trajectory_review`
+  antes de la presión;
+- `encounter_generator.py::generate_encounter`: un desafío de sesgo delega en `generate_cognitive_encounter` antes
+  de la rama de PS001.
+
+**Por qué no se resolvió aquí.** La columna honesta —«alcanza la vista»— **sólo** se puede medir después de enrutar,
+así que no puede ser la columna que decide a quién enrutar: sería circular. Lo que sí puede hacerse, y queda
+propuesto, es usarla para **ordenar dentro** de un lote ya elegido. Es método, no clínica. Fila `FD-ROUTE2-11`.
+
+### TD-402 · La procedencia no llega al panel de la respuesta del paciente — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** `FD-ROUTE-09` se cerró para los dos lectores de la pantalla con un parámetro de sólo palabra clave,
+pero queda una presentación que ninguna firma arregla: `_vitals_grid_html(snapshot, variant="response")` dibuja
+`event["learner_vitals"]`, una instantánea almacenada **dentro de un evento**. No hay estado del encuentro que
+consultar —el evento es la evidencia— y la procedencia tendría que viajar dentro del propio evento.
+
+**Por qué no se resolvió aquí.** Escribir la procedencia dentro del evento es tocar la persistencia
+(`N3_PERSISTENCIA`), que es exactamente lo que este ciclo no toca. Queda declarada en
+`physiology_view.PRESENTATIONS_WITHOUT_A_STATE`, con su razón dentro. Fila `FD-ROUTE2-10`.
+
+### TD-403 · El texto de la marca de procedencia no lo ha revisado nadie — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** El adaptador escribe «development pressure authority» y «autoridad de presión de desarrollo» detrás de
+una cifra cuando su interruptor está encendido. El texto lo escribió este ciclo y **ninguna persona docente lo ha
+revisado**; tampoco se ha decidido si un residente debe verlo alguna vez.
+
+**Por qué no bloquea.** El interruptor está apagado por omisión, sólo el literal `shown` lo enciende, un Secret del
+despliegue no lo enciende, y con él apagado el texto visible es el del commit base carácter por carácter. Fila
+`FD-ROUTE2-13`.
+
+### TD-404 · Los dos censos publicados se movieron otra vez — **CERRADA (2026-12-22)**
+
+**Qué pasó.** Enrutar seis lectores más los saca del censo del dominio, así que `docs/PHASE3_INTEGRATION_COST.md`
+pasó de 118 a 112 sitios y de 5 a 11 enrutados, y `docs/PHASE3_PHYSIOLOGY_PROVENANCE.md` de 431 a 409 lecturas.
+
+**Qué se hizo.** Los dos se **regeneraron con sus propias funciones**, nunca a mano, como `TD-322` y `U-6` ya
+habían fijado. Además se derivó la frase que atribuía todos los enrutados «al primer lote», que el segundo volvió
+falsa, y la frase del documento de procedencia que decía que «cada lector los consume sin saber quién los puso»,
+que ahora distingue los 11 enrutados del resto. La huella de la procedencia gana su tercera sucesora y las
+anteriores quedan nombradas en `test_phase3_physiology_provenance.py`, cada una describiendo el censo de su día.
+
+### TD-405 · Una guarda emparejaba el nombre del lector sólo como literal de la llamada — **CERRADA (2026-12-22)**
+
+**Qué pasó.** `test_b3` comprobaba que cada lector enrutado pide el valor **por su propio nombre** buscando el
+literal entre los argumentos de la llamada. El segundo lote guarda ese nombre una vez en un `_reader` local —tres
+lecturas en la misma función se nombrarían tres veces si no—, y la guarda dejó de encontrarlo. Un ayudante anidado
+dentro de `_vitals_cells` hacía además que el sitio se atribuyera a la función anidada y no al lector.
+
+**Qué se hizo.** La guarda resuelve ahora el `_reader = "..."` asignado **dentro de la misma función**, que es tan
+verificable sin ejecutar nada como el literal en la llamada, y reconoce la entrada nueva `pressure_from`. El
+ayudante anidado se deshizo: las tres lecturas son locales de `_vitals_cells`, de modo que el nombre del sitio sigue
+coincidiendo con el del censo.
+
+### TD-406 · Un JSON nuevo bajo `docs/revision/` entra en el contrato de versionado, se quiera o no — **CERRADA (2026-12-22)**
+
+**Qué pasó.** Este ciclo publicó sus dos mediciones como JSON sueltos bajo `docs/revision/`, y
+`historical_records.index_problems()` las nombró por su nombre: `RECORD_IS_NOT_IN_THE_INDEX`. El invariante exige
+que **todo** `*.json` de esa carpeta esté indexado, sellado y con su bloque de procedencia; una medición que se
+publica ahí no es «un archivo al lado del expediente», es un registro histórico. Es el mismo defecto que el ciclo de
+GI tuvo por el mismo nombre (`docs/PHASE5_GI_CLOSURE.md` §7b).
+
+**Qué se hizo.** Se trataron como lo que son: registros del contrato. Uno de los dos lo **lee código ejecutable**
+—`test_routing_priority.execution_record()`, de donde sale la cuarta columna del criterio—, así que dejarlo fuera
+del índice sería dejar sin sellar la medición de la que cuelga el lote. Los dos se sellaron con su procedencia
+(`historical_records.provenance` + `seal`), se escribieron con `historical_records.write` y se añadieron al índice
+como `VERSIONED`. Se **reemplazaron**, no se corrigieron en el sitio, porque todavía no habían entrado a ningún
+índice ni los había leído nada: ése es el único momento en que reemplazar una representación es correcto, y a partir
+de ahora una representación nueva es un registro **sucesor**. El digesto fijado de las entradas del índice se movió
+de 142 a 144 con su motivo escrito al lado, en `test_phase3_historical_record_versioning.py`; el digesto de las
+entradas **legacy** no se tocó y ningún pin anterior se editó.
+
+**Lo que esto deja dicho para el próximo ciclo.** Publicar una medición bajo `docs/revision/` cuesta un sello, una
+entrada de índice y mover un digesto fijado con su motivo. Si la medición no es evidencia de la que cuelgue algo,
+sale más barato publicarla fuera de esa carpeta; si lo es —como aquí—, el contrato es el camino correcto.
+
+### Numeración de este ciclo
+
+Estas siete entradas tomaron `TD-400` a `TD-406`, dentro del rango `TD-400` a `TD-409` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
+fijó `TD-199`. Las filas `FD-ROUTE2-01` a `FD-ROUTE2-15` quedan propuestas en el Decision File.

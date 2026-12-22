@@ -220,7 +220,11 @@ def test_b1_el_lote_es_el_subconjunto_de_menor_riesgo_del_orden_publicado(publis
     lowest = [row["site"] for row in n1
               if row["dependientes"] == 0 and row["module"] not in set(shadow.LAYER_SOURCES)]
     assert tuple(lowest) == pv.BATCH_A and len(pv.BATCH_A) == 4
-    assert pv.FIRST_BATCH == tuple(sorted(pv.BATCH_A + pv.BATCH_B)) == tuple(sorted(pv.ROUTED_READERS))
+    assert pv.FIRST_BATCH == tuple(sorted(pv.BATCH_A + pv.BATCH_B))
+    # FD-ROUTE2-02: el primer lote sigue entero dentro de los enrutados, y los enrutados son EXACTAMENTE el primer
+    # lote más el segundo. Un lector enrutado que no esté en ninguno de los dos lotes sería un enrutado sin criterio.
+    assert set(pv.FIRST_BATCH) <= set(pv.ROUTED_READERS)
+    assert tuple(sorted(pv.ROUTED_READERS)) == tuple(sorted(pv.FIRST_BATCH + pv.SECOND_BATCH))
     # el grupo B es UNO y sale de la otra medición: el sitio de N1 con menos dependientes que un encuentro EJECUTA
     assert pv.BATCH_B == ("resuscitation_room.py::monitor_html",)
     ejecutados = {"resuscitation_room.py::monitor_html": 4, "encounter_generator.py::generate_encounter": 27}
@@ -242,6 +246,35 @@ def test_b2_los_cuatro_sitios_no_tocan_persistencia_ni_sello_ni_un_byte_fijado(p
     assert set(pv.FIRST_BATCH) & {"app.py::learner_vitals_snapshot", "app.py::management_state_snapshot"} == set()
 
 
+#: Las tres entradas de la vista por las que un lector pide un valor para sí mismo. `pressure_from` es la del
+#: segundo lote (`FD-ROUTE2-09`): el valor sale de un mapa plano y el motor, del estado que llega por palabra clave.
+VIEW_ENTRY_POINTS = ("pressure_for", "required_pressure_for", "pressure_from")
+
+
+def _reader_literals(call, function):
+    """Los nombres de lector que esta llamada pasa, resolviendo el `_reader = "..."` de su propia función.
+
+    Un lector puede nombrarse con el literal en la llamada o guardándolo una vez en `_reader`, que es lo mismo
+    siempre que la asignación esté DENTRO de la función que hace la llamada: el nombre sigue siendo suyo y una
+    prueba lo sigue pudiendo leer sin ejecutar nada.
+    """
+    local = {}
+    if isinstance(function, ast.FunctionDef):
+        for node in ast.walk(function):
+            if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)
+                    and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
+                    and "::" in node.value.value):
+                local[node.targets[0].id] = node.value.value
+    out = []
+    for argument in list(call.args) + [keyword.value for keyword in call.keywords]:
+        if isinstance(argument, ast.Constant) and isinstance(argument.value, str) and "::" in argument.value:
+            out.append(argument.value)
+        elif isinstance(argument, ast.Name) and argument.id in local:
+            out.append(local[argument.id])
+    return out
+
+
 def test_b3_cada_lector_enrutado_pide_el_valor_por_su_propio_nombre():
     """La misma guarda que `observable_view` tiene: los lectores enrutados son EXACTAMENTE las llamadas del árbol."""
     found: dict = {}
@@ -252,14 +285,12 @@ def test_b3_cada_lector_enrutado_pide_el_valor_por_su_propio_nombre():
         parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
         for node in ast.walk(tree):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                    and node.func.attr in ("pressure_for", "required_pressure_for")):
+                    and node.func.attr in VIEW_ENTRY_POINTS):
                 owner = node
                 while owner in parents and not isinstance(owner, ast.FunctionDef):
                     owner = parents[owner]
                 name = f"{path.name}::{owner.name if isinstance(owner, ast.FunctionDef) else '<module>'}"
-                literals = [arg.value for arg in node.args
-                            if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and "::" in arg.value]
-                found.setdefault(name, []).append(literals)
+                found.setdefault(name, []).append(_reader_literals(node, owner))
     assert sorted(found) == sorted(pv.ROUTED_READERS), sorted(found)
     for reader, calls in found.items():
         assert all(literal == [reader] for literal in calls), (reader, calls)
@@ -429,7 +460,7 @@ def test_e4_la_vista_no_importa_nada_del_repositorio_y_no_llama_a_ninguna_ia():
 def test_e5_el_censo_de_la_capa_de_coste_ya_no_dice_cero_enrutados():
     import test_physiology_provenance as provenance
     census = provenance.reader_census()
-    assert census["pressure_domain_routed_readers"] == len(pv.ROUTED_READERS) == 5
+    assert census["pressure_domain_routed_readers"] == len(pv.ROUTED_READERS) == 11
     assert census["mental_status"]["routed_readers"] == 5, "el patrón que ya existía no se tocó"
 
 
@@ -461,8 +492,17 @@ def test_f1_el_monitor_dibuja_exactamente_el_mismo_html_que_en_el_base(monkeypat
 
 
 def test_f2_un_lector_que_recibe_el_observable_no_puede_saber_de_que_motor_viene():
-    """Y se dice: la vista responde heredado y la limitación está declarada, no escondida."""
-    assert pv.READERS_WITHOUT_THE_STATE == frozenset({"resuscitation_room.py::monitor_html"})
+    """La limitación del primer lote, y cómo `FD-ROUTE2-09` la cerró: el estado llega por palabra clave.
+
+    Lo que el primer lote declaraba sigue siendo cierto de un lector que recibe SÓLO el observable: con el
+    observable no se puede saber de qué motor viene el valor. Lo que cambió es que los lectores de la pantalla ya
+    no reciben sólo el observable: `monitor_html` y `_vitals_cells` aceptan el estado por un parámetro de sólo
+    palabra clave que por omisión es `None`, de modo que SIN él se comportan como antes y CON él la procedencia se
+    puede comprobar. Por eso `READERS_WITHOUT_THE_STATE` está vacío y lo que queda declarado es la presentación que
+    ninguna firma arregla: la instantánea guardada dentro de un evento.
+    """
+    assert pv.READERS_WITHOUT_THE_STATE == frozenset()
+    assert "app.py::_vitals_grid_html(variant='response')" in pv.PRESENTATIONS_WITHOUT_A_STATE
     anchor = {"record_type": pv.ANCHOR_TYPE, "authority_state": pv.STATE_AUTHORITY_OCCURRED, "grant_id": "G",
               "last_authority_minute": 20, "last_pressure": {"sbp": 96.0}}
     state = {"observable": {"sbp": 96}, "sim_time": 20, pv.PROVENANCE_ANCHOR_KEY: anchor}
@@ -471,3 +511,10 @@ def test_f2_un_lector_que_recibe_el_observable_no_puede_saber_de_que_motor_viene
     carried = pv.pressure_for({"observable": state["observable"]}, "sbp",
                               "resuscitation_room.py::monitor_html", environ={pv.SWITCH: "routed"})
     assert pv.engine_of(carried) == pv.LEGACY_ENGINE
+    # Y con el estado, el mismo lector sí lo sabe: es el cambio de firma de `FD-ROUTE2-09`, en los dos sentidos.
+    sin_estado = pv.pressure_from(state["observable"], "sbp", "resuscitation_room.py::monitor_html",
+                                  environ={pv.SWITCH: "routed"})
+    con_estado = pv.pressure_from(state["observable"], "sbp", "resuscitation_room.py::monitor_html",
+                                  state=state, environ={pv.SWITCH: "routed"})
+    assert pv.engine_of(sin_estado) is None and pv.engine_of(con_estado) == pv.CERTIFIED_AUTHORITY
+    assert int(sin_estado) == int(con_estado) == 96
