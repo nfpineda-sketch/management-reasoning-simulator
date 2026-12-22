@@ -2,6 +2,16 @@
 
 One test per defect, named for what went wrong, so that a future change that
 brings it back fails here rather than in a faculty's hands.
+
+Five of them read a record that has to hold a particular piece of evidence: a study asked for
+in one decision, a result that arrives in another, a catheter that measures nothing, support
+that a descriptor never answers. Until 2026-12-22 they read the saved demonstration encounter,
+which is never committed, so in a clean checkout they ran against a generic stand-in with no
+orders in it and failed -- a defect was protected only on a machine that had the private data.
+Each of those five now builds the trace its own defect needs from the shared payload
+(``test_report_contract.payload_with_recorded_orders`` and
+``payload_with_support_that_did_not_move``); where the saved encounter is present it is read
+exactly as it was recorded.
 """
 import json
 from copy import deepcopy
@@ -13,7 +23,8 @@ from pypdf import PdfReader
 import record_findings as findings
 import report_presentation as presentation
 from management_trace_report import render_management_trace_pdf
-from test_report_contract import analysis_for, pages, saved_payload
+from test_report_contract import (analysis_for, pages, payload_with_recorded_orders,
+                                  payload_with_support_that_did_not_move, saved_payload)
 
 
 def rendered(payload=None, analysis=None):
@@ -24,7 +35,7 @@ def rendered(payload=None, analysis=None):
 # --- an order that was given but never listed --------------------------------
 
 def test_a_study_ordered_here_appears_in_what_you_ordered():
-    payload = saved_payload()
+    payload = payload_with_recorded_orders()
     stages = findings.order_stages(payload["trace"])
     requested = stages["trace:0"]["requested"]
     assert {"lactate", "troponin"} <= set(requested), requested
@@ -38,7 +49,7 @@ def test_a_study_ordered_here_appears_in_what_you_ordered():
 # --- an order listed twice because its result arrived later ------------------
 
 def test_a_result_arriving_later_is_not_a_second_order():
-    payload = saved_payload()
+    payload = payload_with_recorded_orders()
     text = rendered(payload)
     # The lactate is ordered once, at the first decision.
     ordered_blocks = []
@@ -55,7 +66,7 @@ def test_a_result_arriving_later_is_not_a_second_order():
 # --- a time that belonged to another moment ---------------------------------
 
 def test_request_sample_and_report_keep_their_own_times():
-    payload = saved_payload()
+    payload = payload_with_recorded_orders()
     row = next(r for r in findings.order_stages(payload["trace"])["trace:1"]["reported"]
                if r["study"] == "lactate")
     assert row["requested_at_decision"] == 1
@@ -66,7 +77,7 @@ def test_request_sample_and_report_keep_their_own_times():
 # --- absence read as zero ----------------------------------------------------
 
 def test_an_absent_measurement_is_never_reported_as_zero():
-    payload = saved_payload()
+    payload = payload_with_recorded_orders()
     assert findings.urine_evidence(payload["trace"])["kind"] != "measured"
     text = rendered(payload)
     assert "no urine volume was recorded" in text
@@ -76,7 +87,7 @@ def test_an_absent_measurement_is_never_reported_as_zero():
 # --- a recommendation resting on something the record cannot settle ---------
 
 def test_a_negative_suggestion_on_unsettled_ground_is_held():
-    payload = saved_payload()
+    payload = payload_with_support_that_did_not_move()
     limits = findings.encounter_limits(payload["trace"])
     held = findings.hold_for_review(
         {"recommendation": "needs_improvement",

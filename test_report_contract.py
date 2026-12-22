@@ -73,6 +73,9 @@ def analysis_for(payload, *, truncate=False):
     }
 
 
+SYNTHETIC_CASE_ID = "synthetic_report_contract_case"
+
+
 def synthetic_payload():
     """A reproducible stand-in for the saved demonstration encounter, built from the analysis module's own sample.
 
@@ -102,7 +105,7 @@ def synthetic_payload():
     for row in trace:
         for lado in ("state_before", "state_after"):
             if isinstance(row.get(lado), dict):
-                row[lado] = {**row[lado], "case_id": "synthetic_report_contract_case"}
+                row[lado] = {**row[lado], "case_id": SYNTHETIC_CASE_ID}
     payload["trace"] = trace
     payload["reflections"] = reflections
     payload["reflection_prompts"] = prompts
@@ -116,6 +119,18 @@ def saved_payload():
     return synthetic_payload()
 
 
+def is_synthetic(payload):
+    """Whether this is the committed stand-in rather than the saved demonstration encounter.
+
+    The saved encounter is never committed, so a checkout normally reads the stand-in. The
+    builders below add evidence to the stand-in only: a real saved encounter is read exactly
+    as it was recorded and nothing is written into it.
+    """
+    state = (payload or {}).get("trace") or [{}]
+    state = state[0].get("state_before") if isinstance(state[0], dict) else {}
+    return (state or {}).get("case_id") == SYNTHETIC_CASE_ID
+
+
 def short_payload():
     """A two-decision encounter built from the saved one, to vary the length."""
     payload = deepcopy(saved_payload())
@@ -127,8 +142,125 @@ def short_payload():
     return payload
 
 
+# --- the evidence each report DEFECT is about, built from the shared payload --
+#
+# The regressions in `test_report_regressions.py` are not about the report contract: each one
+# protects one defect, and a defect about orders needs a record that actually records an order.
+# The saved demonstration encounter has all of it, and it is never committed, so without these
+# builders those five tests only passed on a machine that had the private data and failed in
+# every clean checkout -- which is the opposite of what a regression is for.
+#
+# So each test builds the trace its defect needs from the shared payload, rather than the shared
+# payload carrying everything. When the saved encounter is present it is returned untouched.
+#
+# Everything written below is a SYNTHETIC DEVELOPMENT VALUE and not a clinical finding: the
+# minutes, the lactate concentration and the work-of-breathing descriptor were chosen only so
+# that the record has the shape each defect is about, and nothing here is calibrated, approved
+# or read as clinical truth. The one sentence that is not invented is the engine's own line for
+# a urinary catheter, copied verbatim from `family_engine._SUPPORT_ORDERS` so that what the
+# record holds about urine is the narrative the engine really writes.
+
+# Decision and response minutes: the lactate drawn at minute 0 is reported at minute 20, which
+# is inside the second decision's interval and not inside the first one's.
+_ORDER_TIMES = ((0, 15), (15, 35), (35, 60), (60, 65), (65, 70), (70, 75))
+LACTATE_RESULT = {"collected_at_min": 0, "time_min": 20, "value_mmol_l": 3.1}
+CATHETER_NARRATIVE = "Urine is collected and measured from now on; the catheter does not make any."
+CATHETER_MINUTE = 35
+
+
+def _with_recorded_orders(payload):
+    """Studies asked for, one result arriving later, and a catheter that measures nothing."""
+    trace = payload["trace"]
+    for event, (start, end) in zip(trace, _ORDER_TIMES):
+        event["decision_time_min"], event["response_time_min"] = start, end
+        for side, minute in (("state_before", start), ("state_after", end)):
+            event[side] = {**event[side], "sim_time_min": minute}
+    # Decision 1 asks for two studies. Neither is drawn inside its own interval, which is why
+    # the order has to be listed where it was given and not where a result turns up.
+    trace[0]["interpreted_action"] = [{"type": "diagnostic", "diagnostic": "lactate"},
+                                      {"type": "diagnostic", "diagnostic": "troponin"},
+                                      {"type": "reassessment", "delay_min": 15}]
+    # Decision 2 is where the lactate comes back. The request, the sample and the report are
+    # three different minutes, and this is the one order they all belong to.
+    trace[1]["action_summaries"] = list(trace[1]["action_summaries"]) + [
+        {"type": "diagnostic", "diagnostic_type": "lactate", "duration_min": 0,
+         "result": dict(LACTATE_RESULT)}]
+    for event in trace[1:]:
+        event["state_after"] = {**event["state_after"], "diagnostics": {"lactate": dict(LACTATE_RESULT)}}
+    for event in trace[2:]:
+        event["state_before"] = {**event["state_before"], "diagnostics": {"lactate": dict(LACTATE_RESULT)}}
+    # Decision 3 asks for a control lactate, which this encounter never answers, and places the
+    # catheter. The catheter order is what the resident did; the sentence that follows it is the
+    # engine narrating that there is nothing to collect, which is not a measured volume of zero.
+    trace[2]["interpreted_action"] = [{"type": "diagnostic", "diagnostic": "lactate"}]
+    trace[2]["action_summaries"] = list(trace[2]["action_summaries"]) + [
+        {"type": "urinary_catheter", "label": "urinary catheter placed", "duration_min": 4},
+        {"type": "procedure", "label": CATHETER_NARRATIVE,
+         "time_min": CATHETER_MINUTE, "duration_min": 0}]
+    return payload
+
+
+def _breathing(event, before, after):
+    for side, value in (("state_before", before), ("state_after", after)):
+        state = event[side]
+        event[side] = {**state, "observable": {**state["observable"], "work_of_breathing": value}}
+
+
+def _with_support_that_did_not_move(payload):
+    """Ventilatory support given, and a respiratory descriptor that never moves after it."""
+    trace = payload["trace"]
+    # It moves once before the support, so the descriptor is not simply flat for the whole
+    # encounter: what the record cannot settle is whether it could have answered an adjustment.
+    _breathing(trace[0], "Severely increased", "Increased")
+    for event in trace[1:]:
+        _breathing(event, "Increased", "Increased")
+    trace[1]["action_summaries"] = list(trace[1]["action_summaries"]) + [
+        {"type": "oxygen", "label": "Oxygen started", "device": "nasal cannula",
+         "flow_lpm": 2, "duration_min": 1}]
+    for event in trace[1:]:
+        event["state_after"] = {**event["state_after"],
+                                "treatments": {**event["state_after"]["treatments"], "oxygen": True}}
+    for event in trace[2:]:
+        event["state_before"] = {**event["state_before"],
+                                 "treatments": {**event["state_before"]["treatments"], "oxygen": True}}
+    return payload
+
+
+def payload_with_recorded_orders():
+    """The shared payload, recording the orders the first four defects are about."""
+    payload = saved_payload()
+    return payload if not is_synthetic(payload) else _with_recorded_orders(payload)
+
+
+def payload_with_support_that_did_not_move():
+    """The shared payload, recording the support the held-suggestion defect is about."""
+    payload = saved_payload()
+    return payload if not is_synthetic(payload) else _with_support_that_did_not_move(payload)
+
+
 def pages(data):
     return [" ".join(page.extract_text().split()) for page in PdfReader(BytesIO(data)).pages]
+
+
+# --- the stand-in really carries what the defect regressions read -----------
+
+def test_the_stand_in_carries_the_evidence_the_report_defects_are_about():
+    """Without the saved demonstration, the five defect regressions must still have a record.
+
+    They read the stand-in through the two builders above. If a later change empties what those
+    write, the regressions would go green on an encounter that records nothing, so the fixture's
+    own contract is checked here rather than inferred from five passing reports.
+    """
+    stages = findings.order_stages(_with_recorded_orders(synthetic_payload())["trace"])
+    assert {"lactate", "troponin"} <= set(stages["trace:0"]["requested"])
+    reported = [row for row in stages["trace:1"]["reported"] if row["study"] == "lactate"]
+    assert [(row["requested_at_decision"], row["sampled_at_min"], row["reported_at_min"])
+            for row in reported] == [(1, 0, 20)]
+    assert stages["trace:2"]["requested"] == ["lactate"] and stages["trace:2"]["awaiting"] == ["lactate"]
+    urine = findings.urine_evidence(_with_recorded_orders(synthetic_payload())["trace"])
+    assert urine["kind"] == "narrative"
+    assert findings.unresponsive_to_support(
+        _with_support_that_did_not_move(synthetic_payload())["trace"]) == ["work of breathing"]
 
 
 # --- the structure holds for encounters other than the demonstration --------

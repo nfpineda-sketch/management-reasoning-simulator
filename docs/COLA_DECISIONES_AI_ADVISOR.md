@@ -4583,3 +4583,29 @@ subconjunto de bajo riesgo entre los 69 sitios identificados»). El expediente e
 calibrado, cambio de lo que ve el residente, persistencia tocada; sin tocar `clinical_core/`, el lector,
 `family_parser.py`, `active_order_context.py`, `validation/`, los baselines ni ningún registro sellado de
 `docs/revision/`; sin IA; sin puntaje; sin iniciar el piloto; sin PR, merge ni despliegue.
+
+---
+
+## Cinco regresiones del informe que sólo protegían su defecto con los datos privados (2026-12-22)
+
+La primera certificación integral en el entorno de referencia halló cinco fallas en
+`test_report_regressions.py`. No eran una regresión de ningún cambio: fallan igual en `75c6d06` y en `d584aa9`, **5
+de 8**, porque `test_report_contract.saved_payload()` lee el encuentro real de `local-data/` **si existe** y, si no,
+cae a un payload sintético sin órdenes. La certificación fue la primera corrida que las ejercitó en un entorno sin
+los datos privados. Cada una construye ahora, desde el payload compartido, la traza que su propio defecto necesita;
+`local-data/` sigue ignorado y no se tocó. Pruebas: `test_report_regressions.py` (**8**) y `test_report_contract.py`
+(**12**, una nueva). Deuda: `TD-430` a `TD-434`. **Sin aflojar, saltar ni marcar inestable ninguna prueba, sin
+tolerancias y sin tocar ningún registro histórico:** `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
+
+| Fila | Decisión / hallazgo | Estado |
+|---|---|---|
+| **FD-REP5-01** | **Las cinco corren y protegen su defecto sin los datos privados, porque cada una construye la traza que necesita.** No se marcó ninguna como omitida por configuración: el ejecutor las cuenta aparte y una corrida con alguna **no** es satisfactoria, y una prueba que nunca corre no cumple lo que el propio archivo dice de sí mismo. Dos constructores en `test_report_contract.py` —`payload_with_recorded_orders` (lactato y troponina pedidos en la decisión 1, el lactato informado en la 2 con toma de muestra al minuto 0 y resultado al 20, un lactato de control en la 3 que nadie responde, y la sonda urinaria con la frase del motor) y `payload_with_support_that_did_not_move` (oxígeno en la decisión 2 y un trabajo respiratorio que no se mueve después)— le dan al stand-in exactamente esa evidencia. El payload compartido **no** lleva de todo: sigue siendo el del contrato. | Verificado |
+| **FD-REP5-02** | **Es una corrección de la fixture, no de la verdad clínica, y no entró ningún dato real.** Los minutos, el lactato de 3,1 mmol/L y el descriptor «Increased» son **valores sintéticos de desarrollo**, declarados así en el módulo: ni hallazgos clínicos, ni calibración, ni nada aprobado. La única frase que no se inventó es la que el motor ya escribe para una sonda urinaria (`family_engine._SUPPORT_ORDERS`), copiada verbatim para que lo que el registro sostiene sobre la orina sea la narrativa real del motor y no una medición. Ninguna aserción cambió: las cinco afirman del informe exactamente lo mismo que antes. `local-data/` no se tocó y sigue ignorado (`.gitignore:15`); no se commiteó ningún dato ni nombre de persona. | Verificado |
+| **FD-REP5-03** | **Las cinco muerden, medido una por una.** Cinco mutaciones que reintroducen cada defecto en el código de producción —no listar el estudio pedido aquí; contar el resultado que llega como una segunda orden; darle a la toma de muestra el minuto del informe; leer la narrativa del motor como un volumen medido de cero; dejar de retener un juicio negativo sobre soporte que el registro no asienta— hacen fallar su propia prueba. Cuatro fallan **sólo** en su prueba; la primera hace fallar también la del resultado que llega después, que es el solapamiento de `TD-433`. Las mutaciones se revirtieron: `record_findings.py` y `management_trace_report.py` no se modificaron. | Verificado |
+| **FD-REP5-04** | **El camino de los datos presentes no se rompió, y se comprobó.** Cuando el encuentro guardado existe, los dos constructores lo devuelven **sin tocarlo** (`is_synthetic`, que lee el `case_id` del stand-in), de modo que un encuentro real se lee tal como se grabó. Comprobado por simulación: escrito bajo `local-data/` un encuentro guardado que no es el stand-in, las **20** pruebas pasan igual, git no lo ve, y se borró después. Lo que sigue sin poder verificarse en CI es esa rama con el encuentro real, que es `TD-432`. | Verificado |
+| **FD-REP5-05** | **Hallazgo material: cuatro módulos de pruebas nombran `local-data/` y sólo uno dependía de su contenido.** `test_report_contract.py` (el de aquí), `test_batch_credentials.py`, `test_validation_readiness.py` y `test_validation_corpus.py`; los tres últimos usan la ruta como cadena en aserciones sobre lo que se ignora o se rechaza y sus **38** pruebas pasan sin los datos (medido). Lo que queda abierto a decisión es que **nada impide** que un módulo nuevo vuelva a anclarse a `local-data/` y degrade en silencio: no hay guarda que lo prohíba (`TD-430`). Recomendación: que el ejecutor, o una prueba de inventario, trate la lectura de `local-data/` desde un módulo de pruebas como lo que es, una omisión por configuración encubierta. | Hallazgo · `OPEN_FOR_FACULTY_DECISION` |
+
+**Sin:** aflojar, saltar o declarar inestable ninguna prueba; tolerancias; cambios en registros históricos,
+baselines, concesiones o instantáneas; sin tocar `clinical_core/`, el lector, `family_parser.py`,
+`active_order_context.py` ni `validation/`; sin autoridad ampliada; sin IA; sin gastos; sin despliegue a residentes
+ni piloto; sin PR, merge ni despliegue.
