@@ -151,6 +151,31 @@ exacta se **detiene cerrada** si la máquina no es la referencia; la equivalenci
 verificación, porque `SOLO_MAGNITUDES_DIFIEREN` dice dónde está la diferencia, **no** que sea aceptable. No se
 introdujo ninguna tolerancia global.
 
+### La equivalencia multiplataforma, **con su resultado**
+
+Corrió sobre `ubuntu-latest` (glibc **2.43**) contra los valores fijados del entorno de referencia (glibc 2.39,
+CPython 3.11.18):
+
+| | |
+|---|---|
+| Hojas comparadas | **160** |
+| Violaciones de exactitud | **0** |
+| Magnitudes que difieren | **2**, las dos de `atanh`: `atanh(0.5)` y `atanh(0.9999)` |
+| Diferencia | **1 ULP** cada una (relativa 2,02e-16 y 1,79e-16) |
+| Límite propuesto | **ninguno** |
+
+Veredicto **`SOLO_MAGNITUDES_DIFIEREN`**, que no aprueba nada. Junto con la amplificación ya medida —perturbar
+`math.atanh` en 1 ULP mueve la magnitud `y` de `acs_70f_left_main` **64** ULP, y el amplificador es la **resta**
+cuyo resultado es 58,8 veces menor que sus operandos—, esto cierra el diagnóstico: **toda la divergencia
+multiplataforma del repositorio es una función, dos puntos y un bit**, más una resta que lo multiplica por sesenta.
+Si la reproducción exacta debe seguir perteneciendo **sólo** al entorno de referencia, o si se declara un límite para
+esas dos evaluaciones, es **decisión docente** (`TD-450`): aquí no se declara ninguna.
+
+**Dos defectos del propio proceso, cerrados el mismo día:** rotulaba el lado de referencia con la plataforma de la
+máquina que lo corría, de modo que decía «misma plataforma» comparando 2.39 contra 2.43 (`TD-448`); y el trabajo del
+nivel 2 **se agotó a los 120 minutos exactos** y se quedó sin cifras, así que **el nivel 2 de hoy no tiene números**
+—el paso de equivalencia alcanzó a correr sólo porque es `if: always()`— (`TD-449`).
+
 ---
 
 ## 7. Decisiones que requieren intervención humana
