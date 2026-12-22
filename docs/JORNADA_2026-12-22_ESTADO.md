@@ -48,22 +48,35 @@ que sólo pasaban con los datos privados de una demostración.
 
 ## 2. Activo ahora mismo
 
+*Actualizado a las 15:55 UTC del 2026-12-22.*
+
 | Proceso | Dónde | Qué falta |
 |---|---|---|
-| **Certificación integral** `51058552169` | CI, 10 fragmentos, entorno de referencia, con vista previa | fragmentos 6 y 9 en curso; los otros ocho leídos |
-| Ocho líneas en paralelo | siguen `phase-5-routing`, `phase-5-reasoning`, `phase-5-curriculum`, `phase-5-e2e`; **integradas y verificadas**: `phase-5-report` (20 pruebas), `phase-5-mech` (66), `phase-5-families` (131) y `phase-5-gi` (308) | `phase-5-integration` las lleva; 286 y 166 pruebas verdes sobre el árbol fusionado en las dos últimas verificaciones |
+| **Certificación integral** `51084603984` sobre el candidato inmutable `bc852e9` | CI, 10 fragmentos, entorno de referencia, con vista previa | 2 en verde, **1 en rojo** (fragmento 3, ya reparado abajo), 7 en curso |
+| **Nivel 2 + equivalencia multiplataforma** `51097656789` sobre `791155d` | CI, `ubuntu-latest` (glibc 2.43), **no** es el entorno de referencia, que es el sentido del proceso | en curso; es el **segundo** proceso del apartado 1 del mandato, y no certifica nada |
+| Radio completo de la reparación de la concesión | aquí, 63 archivos de prueba que nombran el bundle o la concesión | en curso |
+| Ocho líneas en paralelo | **integradas y verificadas**: `phase-5-report` (20), `phase-5-mech` (66), `phase-5-families` (131), `phase-5-gi` (308), `phase-5-curriculum` (112 sobre el árbol fusionado) y `phase-5-reasoning` (57 propias, 228 con las anteriores). Siguen: `phase-5-routing` y `phase-5-e2e` | `phase-5-integration` va por `791155d`, publicada |
+
+### 2b. Las dos fallas de esta certificación integral, y su reparación
+
+| Falla | Causa | Reparación |
+|---|---|---|
+| `test_phase3_pressure_grant::test_g13` (fragmento 3, la **única** falla de 1 342 pruebas) | la reparación anterior del censo de concesiones hizo que `runtime_faculty_bundle` leyera **el registro**, y esa prueba protege justamente que sólo la compuerta lo lea | el mapa `id → concesión` se calcula ahora **dentro** del módulo de la concesión (`GRANTS_BY_ID`), que es el único que puede leer el registro; la prueba declara la adaptación y su primera aserción sigue exigiendo que ningún otro módulo lo nombre. **45/45** en ese archivo y **184** en los cinco archivos de la vecindad |
+| `test_clinical_core_consciousness_audit.py` | expiró en la primera integral (`51058552169`) | pendiente de ver si vuelve a expirar en ésta |
+
+**Lección, por segunda vez en el día:** la primera reparación de un censo escrito a mano fue *derivarlo del
+registro*, y eso rompió una garantía distinta. Derivar está bien; **de dónde** se deriva es parte de la garantía.
 
 ## 3. Lo siguiente, por orden de impacto
 
-1. Leer los fragmentos 6 y 9, reparar lo que quede y **relanzar la integral** sobre una cabeza con las doce cerradas.
-2. **Nivel 2** en el entorno de referencia (aquí mismo: glibc 2.39, CPython 3.11.18). *El primer intento murió al
-   lanzarse con `nohup &` desde una llamada de herramienta que terminó: hay que lanzarlo en segundo plano del
-   entorno, no con `nohup`.*
-3. **Promoción técnica de la Enmienda 5** cuando la integral y el nivel 2 pasen, y **confirmación sin vista previa**.
-4. Integrar las siete ramas de la jornada, cada una con su verificación, resolviendo los conflictos de los tres
-   registros conservando ambos lados.
-5. Reconciliar `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md` contra el estado real (apartado 8 del mandato).
-6. Encuentros completos de principio a fin (punto 8 de la jornada), que todavía no tiene dueño.
+1. Leer los 7 fragmentos que faltan de `51084603984`, reparar lo que aparezca y **relanzar la integral** sobre una
+   cabeza nueva con `GRANTS_BY_ID` y lo que salga.
+2. **Promoción técnica de la Enmienda 5** cuando se cumplan las cuatro condiciones —la 2 (56/56 regresiones) y la 3
+   (97 pruebas de reconstrucción del linaje) ya están—, y **confirmación posterior sin vista previa**.
+3. Integrar `phase-5-routing` y `phase-5-e2e` cuando informen, y escribir **una sola vez** la cláusula consolidada
+   de `CLAUDE.md` con las frases que cada línea propuso.
+4. El **informe consolidado** del apartado 10, con las ocho categorías, y el **paquete único de decisiones** para el
+   regreso.
 
 ## 3b. Una lección medida: no cargar la máquina y verificar a la vez
 
