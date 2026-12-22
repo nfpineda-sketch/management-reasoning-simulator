@@ -4114,7 +4114,7 @@ Estas cuatro entradas tomaron `TD-320` a `TD-323`, dentro del rango `TD-320` a `
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el Decision File.
 
-### TD-430 · Nada impide que una prueba nueva vuelva a anclarse a `local-data/` — **ABIERTA (2026-12-22)**
+### TD-430 · Nada impide que una prueba nueva vuelva a anclarse a `local-data/` — **CERRADA (2026-12-22)**
 
 **Qué se midió.** Cinco regresiones del informe (`test_report_regressions.py`) sólo pasaban en una máquina que
 tuviera `local-data/demo_2026-09-22/management_trace_payload.json`, que es un encuentro real y por metodología no se
@@ -4128,6 +4128,18 @@ las ejercitó sin los datos.
 necesita, y pasan con los datos presentes y ausentes. Lo que **no** se hizo es impedir que vuelva a ocurrir: no hay
 ninguna guarda que prohíba a un módulo de pruebas nuevo leer `local-data/` y degradar en silencio cuando no está.
 Una prueba así se ve verde en todas partes y no protege nada en ninguna; el censo de hoy es el de `TD-432`.
+
+**Cerrada el mismo día, con `test_local_data_anchoring.py` (4 pruebas).** Dos barreras, y cada una protege sola:
+el **censo** de módulos de prueba que nombran la carpeta tiene que ser exactamente el declarado —con el motivo de
+cada uno, y con «depende del CONTENIDO» reservado a uno solo—, y el módulo que sí depende del contenido tiene que
+traer su **reemplazo sintético**, con la lectura del encuentro real guardada tras una comprobación de existencia.
+Se añade una tercera comprobación barata: que la carpeta siga ignorada y que no haya ni un archivo suyo en el árbol
+de git, porque si llegara a commitearse la guarda no serviría de nada y además sería una fuga de datos reales.
+**Dos mutaciones** lo comprueban, revertidas una a una: un módulo de prueba nuevo que nombra la carpeta sin
+declararse → `test_a1`; quitar la caída al sintético → `test_b1`. **No prohíbe leer la carpeta**, que para tres
+módulos es legítimo —usan la ruta como cadena—: prohíbe hacerlo **en silencio**. `TD-431` y `TD-432` siguen
+abiertas: son sobre lo que el payload sintético representa y sobre que la rama de los datos reales no se puede
+verificar en CI, no sobre el anclaje.
 
 ### TD-431 · El payload sintético no representa un encuentro, sólo su estructura — **ABIERTA (2026-12-22)**
 
