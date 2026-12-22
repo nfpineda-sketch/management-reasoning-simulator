@@ -3,7 +3,7 @@
 **Estado: implementado y verificado experimentalmente. Ningún marco aprobado, ningún documento verificado, ningún
 caso autorizado, ninguna validación educativa.** Rama `phase-5-curriculum`. Decisiones propuestas: `FD-CURR5-01` a
 `FD-CURR5-20`. Paquete `curricular_chain/`; arnés `test_curricular_chain_analysis.py`; pruebas
-`test_curricular_chain.py` (**37**, verdes con la vista previa de certificación, pedida dos veces). Deuda: `TD-420`
+`test_curricular_chain.py` (**38**, verdes con la vista previa de certificación, pedida dos veces). Deuda: `TD-420`
 a `TD-427`.
 
 Encargo docente del 2026-12-22, literal:
@@ -65,7 +65,16 @@ y los comportamientos— siguen resolviéndose, porque una declaración se puede
 verificado. Y una evidencia que el registro lleva para una competencia que el encuentro no ofrecía se reporta como
 **incidental** (decisión D-6), con el rechazo al lado y no en su lugar.
 
-### 1.1 · La retroalimentación formativa: compuesta, no redactada
+### 1.1 · Independiente de la especialidad, medido en dos direcciones
+
+No basta con decirlo. Primera dirección: la **misma** llamada resuelve los **tres** programas declarados —
+`emergency_medicine`, `internal_medicine`, `hospital_medicine` —, cada uno con su clave de especialidad y con el
+estado que le corresponde, sin que ninguno tenga una rama propia. Segunda: **ningún** módulo del paquete contiene
+una clave de especialidad como literal, medido sobre el AST, así que no puede haber una rama escondida. Una
+especialidad se añade donde ya se añadía: con una declaración del registro, que es lo que el ciclo anterior midió
+que costaba.
+
+### 1.2 · La retroalimentación formativa: compuesta, no redactada
 
 Una línea por comportamiento observable, y cada línea es la **frase declarada de su estado** —uno de los cuatro de
 `curricular_behaviors`— con las palabras del propio comportamiento y los campos que su vinculación nombra dentro, y

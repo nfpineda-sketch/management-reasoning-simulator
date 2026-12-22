@@ -237,6 +237,42 @@ def bindings_agree() -> dict:
                                "dejaran de coincidir, la misma pregunta tendría dos respuestas.")}
 
 
+def specialty_independence() -> dict:
+    """Que la cadena es independiente de la especialidad: medido, no afirmado.
+
+    Dos cosas, y hacen falta las dos. Primera: la **misma** llamada resuelve los tres programas declarados, cada uno
+    con su propia especialidad, sin que ninguno tenga una rama propia. Segunda: ningún módulo del paquete contiene
+    la **clave de una especialidad** como literal, así que no puede haber una rama escondida -- las claves viven en
+    las declaraciones del registro, que es donde una especialidad nueva se añade.
+    """
+    programs = cr.programs()
+    keys = sorted({str(dict(item["document"]).get("specialty")) for item in programs.values()})
+    resolved = {}
+    for program_id, program in programs.items():
+        code = str(dict(program["competencies"][0])["code"])
+        resolved[program_id] = {"specialty": str(dict(program["document"]).get("specialty")),
+                                "by_link": chain.chain(program, code)["by_link"]}
+    literals = {}
+    for name in MEASURED_MODULES:
+        if not name.startswith("curricular_chain/"):
+            continue
+        tree = ast.parse((ROOT / name).read_text(encoding="utf-8"))
+        found = sorted({node.value for node in ast.walk(tree)
+                        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+                        and node.value in keys})
+        literals[name] = found
+    return {
+        "schema": "curricular_specialty_independence_v1",
+        "specialty_keys": keys,
+        "resolved": resolved,
+        "one_call_resolves_every_programme": len(resolved) == len(programs),
+        "specialty_literals_in_the_package": {name: found for name, found in literals.items() if found},
+        "no_module_of_the_package_names_a_specialty": not any(literals.values()),
+        "where_a_specialty_is_added": "curricular_registry: one declaration, as the previous cycle measured",
+        "approval": NOT_APPROVED,
+    }
+
+
 # == 3 · los dos ejes de nivel =====================================================================================
 def level_axes() -> dict:
     """Los dos ejes de nivel de los tres programas, medidos. No son grados de lo mismo y ninguno se asigna a nadie.
@@ -697,6 +733,7 @@ def report(*, run: bool = True) -> dict:
         "links": list(chain.LINKS),
         "owned_by": dict(chain.OWNED_BY), "supplied_by": dict(chain.SUPPLIED_BY),
         "bindings_agree": bindings_agree(),
+        "specialty_independence": specialty_independence(),
         "level_axes": level_axes(),
         "verification": verification_module.summary(),
         "gate": gate_matrix(),

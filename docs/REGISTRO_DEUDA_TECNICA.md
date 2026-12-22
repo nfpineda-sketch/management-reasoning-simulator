@@ -4090,7 +4090,7 @@ fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el 
 ## Deuda del ciclo curricular 5 (2026-12-22) — `phase-5-curriculum`
 
 Origen: `docs/PHASE5_CURRICULAR_CHAIN.md`, paquete `curricular_chain/`, arnés
-`test_curricular_chain_analysis.py`, pruebas `test_curricular_chain.py` (**37**). Filas propuestas en el Decision
+`test_curricular_chain_analysis.py`, pruebas `test_curricular_chain.py` (**38**). Filas propuestas en el Decision
 File: `FD-CURR5-01` a `FD-CURR5-20`.
 
 ### TD-420 · El sexto eslabón existe y no se lo puede mostrar a nadie — **ABIERTA (2026-12-22)**

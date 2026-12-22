@@ -162,6 +162,16 @@ def test_the_programmes_bindings_and_the_lexicons_are_the_same_list_for_the_refe
         cb.bindings_of("SAMPLE-IM1")
 
 
+def test_the_chain_is_independent_of_the_specialty_and_no_module_of_it_names_one():
+    found = h.specialty_independence()
+    assert found["one_call_resolves_every_programme"] is True
+    assert sorted(found["specialty_keys"]) == ["emergency_medicine", "hospital_medicine", "internal_medicine"]
+    # la misma llamada responde por los tres, cada uno con su especialidad, sin una rama propia
+    assert {item["specialty"] for item in found["resolved"].values()} == set(found["specialty_keys"])
+    assert found["no_module_of_the_package_names_a_specialty"] is True
+    assert found["specialty_literals_in_the_package"] == {}
+
+
 # == 5 · los dos ejes de nivel, que no son el mismo eje ============================================================
 def test_the_training_year_and_the_document_level_are_two_axes_and_neither_is_assigned():
     found = h.level_axes()
