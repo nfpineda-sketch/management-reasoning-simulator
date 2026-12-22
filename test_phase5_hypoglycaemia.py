@@ -236,3 +236,22 @@ def test_p5_h20_el_perfil_comprometido_sigue_sin_los_tres_campos_de_la_enmienda_
 def test_p5_h21_dos_corridas_dan_lo_mismo():
     assert hy.course("hypoglycemia_76f", [hy.dextrose_order()]) == \
         hy.course("hypoglycemia_76f", [hy.dextrose_order()])
+
+
+@pytest.mark.parametrize("case_id", hy.CASES)
+def test_p5_h22_la_sensibilidad_a_los_testigos_esta_medida_y_no_prometida(case_id):
+    """La marca de provisional promete sensibilidad: aquí está, sobre lo que la sala muestra."""
+    found = hy.witness_separation(case_id)
+    assert found["the_centre_is_the_approved_table"] is True
+    assert found["scales"] == {"LOW": 0.5, "CENTER_REFERENCE": 1.0, "HIGH": 2.0}
+    assert found["distinct_glucose_readings_on_the_screen"] == 3
+    assert found["span_of_the_final_glucose"] > 90.0
+
+
+@pytest.mark.parametrize("case_id", hy.CASES)
+def test_p5_h23_y_esa_magnitud_no_cambia_NADA_de_lo_que_el_nucleo_lee_como_consciencia(case_id):
+    """La confirmación por el otro lado de `TD-391`: la glucemia es muy sensible al testigo y la lectura de la
+    consciencia es idéntica en los tres, porque el piso del arribo la fija."""
+    found = hy.witness_separation(case_id)
+    assert found["distinct_consciousness_readings"] == 1
+    assert found["distinct_glucose_readings_on_the_screen"] == 3

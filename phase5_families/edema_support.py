@@ -56,10 +56,13 @@ REGION: Mapping[str, Mapping[str, object]] = {
         "what": "the steady multiplier of the common alveolar-ventilation efficiency (VA / VA_ref) that non-invasive "
                 "ventilation reaches while it runs",
         "evidence": "NIV unloads the respiratory pump and holds alveoli open in acute cardiogenic pulmonary oedema; "
-                    "no source in this repository gives a magnitude, and the faculty supplied none. The lower bound "
-                    "is the smallest gain that is distinguishable inside the 60-minute encounter (measured, see the "
-                    "harness); the upper is where the efficiency alone brings the saturation above the authored "
-                    "arrival of the healthier of the two cases, which would make the order look curative",
+                    "no source in this repository gives a magnitude and the faculty supplied none. NEITHER end is a "
+                    "detection limit, and that is measured and not assumed: a multiplier of only 1.02 already "
+                    "separates at the resolution the room shows (`observability_is_not_the_bound`), so the lower "
+                    "bound of 1.10 is a judgement about what a clinically useful NIV does and NOT the smallest "
+                    "effect this layer can see. The upper bound of 1.60 is where the mask alone would be doing more "
+                    "for the effective alveolar ventilation than the patient's own 38 breaths a minute of effort, "
+                    "which is a claim this stage cannot defend",
         "assumption": "the gain saturates and composes multiplicatively with the efficiency the state already has, "
                       "which is how the core composes every mechanics change",
         "uncertainty": "wide: the real effect depends on the pressures set, the leak and the patient's effort, none "
@@ -494,3 +497,51 @@ def the_respiratory_rate(*, case_id: str = CASES[0], **options) -> dict:
             "says": "the authored arrival respiratory rate is not the rate the common respiratory drive expresses "
                     "for this arrival: the two readings start apart, and this stage neither closes the gap nor hides "
                     "it"}
+
+
+#: Los multiplicadores por debajo de la cota inferior de la región con los que se comprueba que la cota **no** es un
+#: límite de detección. Son sondas de la propia medición, no puntos de la región ni candidatos a nada.
+BELOW_THE_REGION = (1.02, 1.04, 1.06, 1.08)
+
+
+def observability_is_not_the_bound(*, case_id: str = CASES[0], field: str = "spo2",
+                                   minute: int = 5, minutes: int = COURSE_MINUTES,
+                                   probes: Sequence[float] = BELOW_THE_REGION) -> dict:
+    """Que la cota inferior de la región **no** es el límite de lo que se puede ver, medido con sondas por debajo.
+
+    Hace falta porque es fácil justificar una cota diciendo que por debajo no se vería nada, y aquí sí se ve: un
+    multiplicador de 1,02 ya separa a la resolución con que la sala muestra la saturación. La cota inferior es, por
+    tanto, un juicio sobre lo que una ventilación no invasiva útil hace, y así va escrito en la región.
+    """
+    from clinical_core import derived as dv
+    from clinical_core.integration import run as core_run
+    resolution = OBSERVABLE_RESOLUTION[field]
+    adapter = PulmonaryEdemaSupportAdapter.development()
+    anchors, profile = adapter.anchors(case_id, fam.COMMITTED), adapter.profile(fam.COMMITTED)
+    writers = tuple(adapter.writers(case_id, fam.COMMITTED))
+    values = witness("CENTER_REFERENCE")
+
+    def reading(extra: tuple) -> float:
+        trajectory = core_run(anchors, writers + extra, minutes, profile)
+        state = trajectory.states[minutes]
+        return float(getattr(dv.derive(state, anchors, profile), field))
+
+    base = reading(())
+    rows = {}
+    for multiplier in probes:
+        niv = NonInvasiveVentilation("p5-niv-probe", minute, float(multiplier), values["onset_tau_min"],
+                                     values["offset_tau_min"])
+        value = reading((niv,))
+        rows[str(multiplier)] = {"reading": round(value, 4), "difference": round(value - base, 4),
+                                 "separates_on_the_screen": round(value / resolution) != round(base / resolution)}
+    separating = [name for name, row in rows.items() if row["separates_on_the_screen"]]
+    return {"case_id": case_id, "field": field, "resolution": resolution,
+            "untreated_reading": round(base, 4), "region_lower_bound": REGION[
+                "efficiency_target_multiplier"]["bounds"][0],
+            "probes_below_the_region": rows,
+            "probes_that_separate": separating,
+            "the_lower_bound_is_a_detection_limit": not separating,
+            "says": ("every probe below the declared lower bound still separates on the screen, so the bound is a "
+                     "judgement about what a clinically useful NIV does and NOT the smallest effect this layer can "
+                     "see" if len(separating) == len(rows) else
+                     "some probes below the lower bound do not separate on the screen")}

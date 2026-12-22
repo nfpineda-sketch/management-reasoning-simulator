@@ -4116,6 +4116,11 @@ esté mal: para una **lesión neurológica primaria**, que es para lo que se esc
 un **síntoma reversible**, y que en la familia cuyo sentido educativo es la reversibilidad eso vuelve la recuperación
 inobservable en la lectura del núcleo, aunque el mecanismo se corrija del todo.
 
+**Y la sensibilidad lo confirma por el otro lado.** Entre la mitad y el doble de la magnitud reutilizada hay de **96** a
+**143** mg/dL de diferencia en la glucemia final, con **tres** lecturas distintas en la pantalla, y **una sola** lectura
+de consciencia: la misma categoría en los tres testigos y en los tres casos. Hoy, el nivel de consciencia que el núcleo
+lee en esta familia no depende de cómo se calibre.
+
 **Qué haría falta.** Una decisión docente sobre si el piso del arribo es un piso de toda causa o sólo de una causa
 primaria, y, si es lo segundo, de dónde sale la distinción. Ninguna se toma aquí.
 

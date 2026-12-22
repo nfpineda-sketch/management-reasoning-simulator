@@ -378,17 +378,25 @@ class DistributiveAdapter(fam.RuntimeFamilyAdapter):
     witness: str = "CENTER_REFERENCE"
     #: Si la adrenalina se mapea por la vía ALTERNATIVA (el soporte vasoconstrictor) en vez de por el alivio.
     drug_path: str = "RELIEVES_THE_BURDEN"
+    #: El caso con el que se construyó. La vía alternativa lo NECESITA —su escritor lleva la respuesta del receptor
+    #: en su construcción, y ésa es del caso—, así que un adaptador de esa vía sin caso falla cerrado en vez de
+    #: tomar el primero de la lista.
+    case_id: str | None = None
 
     @classmethod
     def development(cls, *, witness_name: str = "CENTER_REFERENCE",
-                    drug_path: str = "RELIEVES_THE_BURDEN") -> "DistributiveAdapter":
+                    drug_path: str = "RELIEVES_THE_BURDEN",
+                    case_id: str | None = None) -> "DistributiveAdapter":
         witness(witness_name)
         if drug_path not in ("RELIEVES_THE_BURDEN", "ADDS_VASOCONSTRICTOR_SUPPORT"):
             raise CoreInvariantError(f"las dos vías del fármaco son RELIEVES_THE_BURDEN y "
                                      f"ADDS_VASOCONSTRICTOR_SUPPORT, no {drug_path!r}")
+        if case_id is not None and case_id not in cls.cases:
+            raise CoreInvariantError(f"{case_id!r} no es un caso certificado de {cls.family}")
         adapter = cls()
         adapter.witness = witness_name
         adapter.drug_path = drug_path
+        adapter.case_id = case_id
         return adapter
 
     # -- el arribo, con su negativa declarada --------------------------------------------------------------------
@@ -486,9 +494,13 @@ class DistributiveAdapter(fam.RuntimeFamilyAdapter):
                     event.minute if begins is None else float(begins)))
             elif kind == "epinephrine_im":
                 if self.drug_path == "ADDS_VASOCONSTRICTOR_SUPPORT":
+                    if self.case_id is None:
+                        raise CoreInvariantError(
+                            "la vía del soporte vasoconstrictor lleva la respuesta del receptor en la construcción "
+                            "de su escritor, y ésa es del caso: este adaptador no declara ninguno")
                     built.append(AdrenalineVasoconstrictorSupport(
                         event.order_id, int(event.minute) + 1, ALTERNATIVE_PEAK_SUPPORT, room.IM_UPTAKE_PER_MIN,
-                        room.CLEARANCE_PER_MIN, self.responsiveness(getattr(self, "_case", CASES[0]))))
+                        room.CLEARANCE_PER_MIN, self.responsiveness(self.case_id)))
                 else:
                     built.append(IntramuscularAdrenaline(event.order_id, int(event.minute) + 1))
             elif kind in legacy_adapter.NOT_PHYSIOLOGICAL:
@@ -522,8 +534,7 @@ def course(case_id: str = CASES[0], events: Sequence = (), *, witness_name: str 
     """Una corrida de la familia distributiva por el núcleo común."""
     from clinical_core import derived as dv
     from clinical_core.integration import run as core_run
-    adapter = DistributiveAdapter.development(witness_name=witness_name, drug_path=drug_path)
-    adapter._case = case_id
+    adapter = DistributiveAdapter.development(witness_name=witness_name, drug_path=drug_path, case_id=case_id)
     anchors = adapter.anchors(case_id, fam.COMMITTED)
     profile = adapter.profile(fam.COMMITTED)
     built, gaps = adapter.interventions(list(events))

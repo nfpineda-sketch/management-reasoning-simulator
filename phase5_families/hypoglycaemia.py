@@ -537,3 +537,40 @@ NOT_READ_BY_THE_CORE = {
                 "patient; the core's primary neurologic channel is not written by a systemic cause",
     "line_failure": "the room holds the grams of a line that is not in the vein; the core reads no route",
 }
+
+
+# -- La sensibilidad a los testigos, que es lo que la marca de provisional promete ----------------------------------
+
+#: La resolución con la que la sala muestra una glucemia capilar: enteros de mg/dL.
+GLUCOSE_RESOLUTION = 1.0
+
+
+def witness_separation(case_id: str, *, events: Sequence | None = None,
+                       mapping: str = LINEAR_BETWEEN_THE_ROOM_THRESHOLDS, rule: str | None = None,
+                       minutes: int = COURSE_MINUTES) -> dict:
+    """Cuánto cambia el curso si la magnitud reutilizada fuera la mitad o el doble de la aprobada.
+
+    Es la sensibilidad que la marca de provisional promete, y se mide sobre lo que la sala muestra —la glucemia en
+    enteros y la categoría de consciencia— y no sobre un coma flotante. El testigo central **es** la tabla aprobada, de
+    modo que el testigo central reproduce exactamente el curso publicado y los otros dos dicen cuánto dependería de
+    esa magnitud lo que una persona ve.
+    """
+    given = list(events) if events is not None else [dextrose_order()]
+    glucose, levels, finals, firsts = {}, {}, {}, {}
+    for name in WITNESS_NAMES:
+        rows = course(case_id, given, witness=name, mapping=mapping, rule=rule, minutes=minutes)["rows"]
+        glucose[name] = tuple(round(row["glucose"] / GLUCOSE_RESOLUTION) for row in rows)
+        levels[name] = tuple(row["core_level"] for row in rows)
+        finals[name] = round(rows[-1]["glucose"], 3)
+        firsts[name] = next((row["minute"] for row in rows
+                             if row["glucose"] >= ROOM_APPROVED["room_alert_threshold_mg_dl"][0]), None)
+    return {"case_id": case_id, "witnesses": list(WITNESS_NAMES), "mapping": mapping, "rule": rule,
+            "scales": {name: witnesses(name)["fall_scale"] for name in WITNESS_NAMES},
+            "distinct_glucose_readings_on_the_screen": len(set(glucose.values())),
+            "distinct_consciousness_readings": len(set(levels.values())),
+            "final_glucose_by_witness": finals,
+            "first_minute_at_or_above_the_room_alert_threshold": firsts,
+            "span_of_the_final_glucose": round(max(finals.values()) - min(finals.values()), 3),
+            "the_centre_is_the_approved_table": witnesses("CENTER_REFERENCE")["fall_scale"] == 1.0,
+            "says": "the centre witness IS the approved table, so it reproduces the published course exactly; the "
+                    "other two say how much of what a person sees would depend on that magnitude"}

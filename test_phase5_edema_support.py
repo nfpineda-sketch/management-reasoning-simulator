@@ -215,3 +215,14 @@ def test_p5_e18_lo_que_la_vni_hace_y_el_nucleo_no_lee_va_declarado():
 
 def test_p5_e19_dos_corridas_dan_lo_mismo():
     assert es.course(events=[es.order_of("niv", 5)]) == es.course(events=[es.order_of("niv", 5)])
+
+
+def test_p5_e20_la_cota_inferior_de_la_region_NO_es_un_limite_de_deteccion():
+    """La justificación fácil que esta medición desmiente: por debajo de la cota también se ve."""
+    found = es.observability_is_not_the_bound()
+    assert found["region_lower_bound"] == 1.10
+    assert found["the_lower_bound_is_a_detection_limit"] is False
+    assert len(found["probes_that_separate"]) == len(found["probes_below_the_region"]) == 4
+    assert found["probes_below_the_region"]["1.02"]["difference"] == pytest.approx(1.051, abs=0.01)
+    assert "NOT the smallest effect this layer can see" in found["says"]
+    assert "NEITHER end is a detection" in es.REGION["efficiency_target_multiplier"]["evidence"]

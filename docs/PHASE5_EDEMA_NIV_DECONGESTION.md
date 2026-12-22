@@ -121,10 +121,13 @@ respiratoria y la lectura que el núcleo les daría no empieza donde la sala emp
   descongestión son los mismos, y lo único que añade es la VNI y los dos campos que la hacen legible. Pruebas:
   `test_phase5_edema_support.py`, **25**.
 - **La región de la VNI.** Tres magnitudes, cada una con cotas, unidad, fundamento, supuesto, incertidumbre,
-  confianza (todas por debajo de 0,80: ninguna región estrecha se adopta) y falsador. El límite inferior del
-  multiplicador es el 10 %, el menor que esta etapa distingue a la resolución de la pantalla; el superior es el 60 %,
-  donde la mascarilla sola estaría haciendo por la ventilación alveolar efectiva más que los 38 respiros por minuto
-  del propio paciente, que es una afirmación que esta etapa no puede defender.
+  confianza (todas por debajo de 0,80: ninguna región estrecha se adopta) y falsador. **Ninguno de los dos extremos es
+  un límite de detección, y eso se mide en vez de suponerse**: con sondas por debajo de la cota inferior —1,02, 1,04,
+  1,06 y 1,08— las cuatro **se separan igual** a la resolución con que la sala muestra la saturación (1,05 puntos ya
+  con 1,02, contra el curso sin tratar), así que el 10 % es un juicio sobre lo que una ventilación no invasiva útil
+  hace y **no** lo mínimo que esta capa puede ver. El 60 % es donde la mascarilla sola estaría haciendo por la
+  ventilación alveolar efectiva más que los 38 respiros por minuto del propio paciente, que es una afirmación que esta
+  etapa no puede defender.
 - **Determinismo.** 0 llamadas de IA, sin aleatoriedad y sin reloj; dos corridas dan lo mismo.
 - **Deuda que este documento toca.** `TD-352` (medida otra vez, no mejora), `FD-FAM2-02` (la intersección, resuelta
   por el lado del blanco), `FD-FAM2-03` y `FD-FAM2-04` (siguen abiertas, con el número). Abre `TD-393` y `TD-394`.

@@ -272,3 +272,19 @@ def test_p5_d20_un_testigo_o_una_via_que_no_existen_fallan_cerrado():
 
 def test_p5_d21_dos_corridas_dan_lo_mismo():
     assert di.course(events=[di.adrenaline()]) == di.course(events=[di.adrenaline()])
+
+
+def test_p5_d22_la_via_alternativa_sin_caso_falla_cerrada_en_vez_de_tomar_el_primero():
+    """El escritor de la vía alternativa lleva la respuesta del receptor en su construcción, y ésa es del caso."""
+    sin_caso = di.DistributiveAdapter.development(drug_path="ADDS_VASOCONSTRICTOR_SUPPORT")
+    assert sin_caso.case_id is None
+    with pytest.raises(CoreInvariantError) as error:
+        sin_caso.interventions([di.adrenaline()])
+    assert "no declara ninguno" in str(error.value)
+    con_caso = di.DistributiveAdapter.development(drug_path="ADDS_VASOCONSTRICTOR_SUPPORT",
+                                                  case_id="anaphylaxis_63m_betablocked")
+    built, _ = con_caso.interventions([di.adrenaline()])
+    writer = next(item for item in built if isinstance(item, di.AdrenalineVasoconstrictorSupport))
+    assert writer.responsiveness == 0.35          # la del caso, no la del primero de la lista
+    with pytest.raises(CoreInvariantError):
+        di.DistributiveAdapter.development(case_id="anaphylaxis_99z")

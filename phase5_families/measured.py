@@ -23,9 +23,15 @@ DISTRIBUTIVE = "distributive_family_v1"
 NAMES = (OPIOID, HYPOGLYCAEMIA, EDEMA, DISTRIBUTIVE)
 
 #: Las huellas publicadas. Cada una la recalcula `test_phase5_measured.py`.
+#:
+#: La de la hipoglucemia se movió **una** vez dentro de este mismo ciclo y antes de publicarse nada: el valor anterior
+#: era `585a1ada82ec0c841c57bca66eaf9e9b6d29105ee2bba806563494d798fd7fbd`, y el motivo es que la marca de provisional
+#: prometía una **sensibilidad a los testigos** que la medición no incluía. Se añadió `witness_separation`, de modo que
+#: la promesa y lo medido vuelven a ser lo mismo. Nada publicado se reescribió: el documento se escribió con la huella
+#: nueva.
 PUBLISHED = {
     OPIOID: "96181d07e6e1c31722419ae46a3108968fb529f28af26ff74038815f461cb5a7",
-    HYPOGLYCAEMIA: "585a1ada82ec0c841c57bca66eaf9e9b6d29105ee2bba806563494d798fd7fbd",
+    HYPOGLYCAEMIA: "ef02709be45e0f5ad496daf897963318efc218587952189aabb2286f919892ed",
     EDEMA: "5feaaaa786152e52afb27b51d655d89c07df8a1298d1a6ee565f7d9de3ee4fda",
     DISTRIBUTIVE: "d53c534e92bfe40df9ab259171c99ed6e68f8b97dc3907fa4db8613ca608b39a",
 }
@@ -42,6 +48,7 @@ def opioid_payload() -> dict:
 def hypoglycaemia_payload() -> dict:
     return {"floor": {case: hy.floor_blocks_recovery(case) for case in hy.CASES},
             "rules": {case: hy.rule_separation(case) for case in hy.CASES},
+            "sensitivity": {case: hy.witness_separation(case) for case in hy.CASES},
             "mappings": {name: {key: value
                                 for key, value in hy.mapping_against_the_room(name).items() if key != "rows"}
                          for name in hy.MAPPING_CANDIDATES}}

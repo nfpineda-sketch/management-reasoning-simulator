@@ -113,6 +113,24 @@ mal: para una lesión neurológica **primaria** —que es para lo que se escribi
 que la medición dice es que en una familia cuyo deterioro es **reversible** el mismo piso vuelve la recuperación
 inobservable, y que el núcleo no distingue hoy entre un nivel de arribo que es una lesión y uno que es un síntoma.
 
+## 4bis · La sensibilidad, medida y no prometida
+
+La marca de provisional promete sensibilidad, así que aquí está, sobre lo que la sala **muestra** —la glucemia en
+enteros y la categoría de consciencia— y no sobre un coma flotante. El testigo central **es** la tabla aprobada
+(factor 1,0), de modo que reproduce el curso publicado exactamente; los otros dos son la mitad y el doble.
+
+| caso | lecturas de glucemia distintas **en la pantalla** | glucemia final · bajo / central / alto | separación | lecturas de **consciencia** distintas |
+|---|---|---|---|---|
+| `hypoglycemia_28m` | **3** | 81,6 · 129,2 · 224,4 | **142,8** | **1** |
+| `hypoglycemia_76f` | **3** | 70,0 · 102,0 · 166,0 | **96,0** | **1** |
+| `hypoglycemia_54m_thiamine` | **3** | 79,6 · 127,2 · 222,4 | **142,8** | **1** |
+
+**Y eso confirma el hallazgo de la §4 por el otro lado.** La magnitud reutilizada es la que más cambia la glucemia
+—entre la mitad y el doble hay de 96 a 143 mg/dL de diferencia— y **no cambia nada** de lo que el núcleo lee como
+consciencia: la misma categoría en los tres testigos, en los tres casos, porque el piso del arribo la fija. Si lo
+único que importa clínicamente de esta familia es el nivel de consciencia, hoy el núcleo lo lee igual se calibre como
+se calibre.
+
 ## 5 · Lo que la sala muestra y el núcleo no lee, declarado
 
 Cinco cosas, cada una con la razón por la que no se le buscó un parecido: la **caída de 18 latidos** cuando la glucemia
@@ -154,7 +172,7 @@ familia más en la lista.
   material que la discrimine). `TD-353` queda tocada desde este lado.
 - **Huella de lo medido:**
 
-  - `hypoglycaemia_consolidation_v1` → `585a1ada82ec0c841c57bca66eaf9e9b6d29105ee2bba806563494d798fd7fbd`
+  - `hypoglycaemia_consolidation_v1` → `ef02709be45e0f5ad496daf897963318efc218587952189aabb2286f919892ed`
 
 **Sin:** fisiología nueva, mapeo o regla elegidos, familia registrada, autoridad ampliada, pantalla cambiada, registro
 sellado, revisión humana, IA, puntaje ni piloto.
