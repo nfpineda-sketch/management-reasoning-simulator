@@ -671,8 +671,21 @@ def answers_of(record: Mapping | None) -> dict:
     declared = {item["field"]: item for item in review_fields()["fields"]}
     rows = []
     for review_id in sorted(stored):
-        answers = dict(stored.get(review_id) or {})
+        raw = stored.get(review_id)
         step = _step_of_review_id(review_id)
+        if not isinstance(raw, Mapping):
+            # 2026-12-22: el almacén no siempre guarda las respuestas por campo. Un intento puede llevar una sola
+            # cadena bajo el identificador, y esta lectura la daba por un diccionario. Se conserva citada y SIN
+            # pregunta: decir a cuál de las cuatro contesta sería adivinarlo, y el tiempo verbal queda sin clasificar.
+            text = str(raw or "").strip()
+            if text:
+                rows.append({"review_id": review_id, "about_decision": step["decision"],
+                             "how_it_links": step["how"], "field": None, "the_question_it_answers": None,
+                             "the_question_asks_about": ASKS_UNCLASSIFIED, "quoted": text,
+                             "the_attempt_did_not_name_the_question": True,
+                             "provenance": ct.RESIDENT_EXPRESSED, "source": cb.AFTER_THE_ENCOUNTER})
+            continue
+        answers = dict(raw)
         for name in sorted(answers):
             text = str(answers.get(name) or "").strip()
             if not text:

@@ -3051,7 +3051,7 @@ a `FD-PHYS-12` quedan propuestas en el Decision File.
 Las cuatro entradas de abajo salen de `docs/PHASE3_REASONING_TEMPORAL_ADAPTATION.md` (`FD-ADAPT-01` a
 `FD-ADAPT-11`). Ninguna se repara aquí: todas requieren una decisión docente o arquitectónica.
 
-### TD-280 · El cruce «cambio de decisión × cita de la respuesta» no se puede cerrar dentro del encuentro — **ABIERTA (2026-12-22)**
+### TD-280 · El cruce «cambio de decisión × cita de la respuesta» no se puede cerrar dentro del encuentro — **ABIERTA (2026-12-22) · vínculo de la reflexión hecho, casilla pendiente**
 
 Refina `TD-231` (FD-REASON-06, §6.2), que registró que el registro no tiene **campo** para la interpretación
 posterior. Lo que se añade es la consecuencia al **contar**, y dónde está hoy el único mecanismo que pregunta.
@@ -3073,7 +3073,17 @@ paso del que habla —como fuente aparte, con su minuto y su advertencia— o si
 una casilla que mire hacia atrás. Lo primero es una decisión de arquitectura del registro; lo segundo cambia lo que
 ve el residente y es una decisión docente. Las dos están fuera del alcance de este encargo.
 
-### TD-281 · El intento marca `decision_review` entero como retrospectivo, y tres de sus cuatro preguntas no lo son — **ABIERTA (2026-12-22)**
+**[2026-12-22, ciclo `phase-4-reasoning`, `FD-REAS2-02`] La primera de las dos ya está hecha, por la vía de la
+arquitectura del registro y no por la de la pantalla.** `test_reasoning_consolidation_analysis.
+reflection_linked_to_its_decision` liga cada respuesta posterior al paso del que habla por el identificador que el
+intento guarda, con los dos minutos de esa decisión, bajo su propia fuente y con la advertencia de que el minuto es
+el de la decisión y **no** el de cuándo escribió esas palabras. Nunca entra en el tramo: `as_retrospective_conduct`
+la rechaza por lo que es y `the_reflection_is_never_in_a_pair` lo comprueba sobre la lectura construida. **Sigue
+abierta la segunda mitad**, que es la docente: si el encuentro debe ofrecer una casilla que mire hacia atrás. Nada
+de lo que ve el residente cambió, y la lectura no llega a ninguna pantalla. Ver
+`docs/PHASE3_REASONING_CONSOLIDATION.md` §2.
+
+### TD-281 · El intento marca `decision_review` entero como retrospectivo, y tres de sus cuatro preguntas no lo son — **ABIERTA (2026-12-22) · lectura reparada, marca del bloque pendiente**
 
 **Lo medido.** El intento guarda `"decision_review": {"retrospective": True, …}` y `"adaptation_plan":
 {"prospective": True, …}`. Leídos del propio módulo de la aplicación con `ast` y no copiados, los cuatro campos de
@@ -3092,7 +3102,18 @@ léxico declarado e inspeccionable, y no toca la aplicación: la marca del bloqu
 `reflection_of` sigue contando como contaba. Cambiar cualquiera de las dos es una decisión docente: la marca viaja
 en registros de intentos ya guardados.
 
-### TD-282 · La regla de dirección de casilla deja sin contar una comparación escrita en una casilla prospectiva — **ABIERTA (2026-12-22)**
+**[2026-12-22, ciclo `phase-4-reasoning`, `FD-REAS2-03`] La lectura ya distingue, y el código ya lo hace cumplir.**
+`curricular_behaviors.reflection_of` devuelve ahora, además de lo que siempre devolvió, **a qué pregunta contesta
+cada respuesta** (`answers_by_question`, por el campo bajo el que el intento la guardó, que es el único vínculo que
+el intento tiene) y dice que la marca es del BLOQUE y no de cada pregunta. `answers` **no cambió de número**: sigue
+contando los prompts que llevan algo. Y la admisión no se deja a la redacción: `as_a_reading_of_what_happened`
+**rechaza** la respuesta de una pregunta que mira adelante (`alternative_action`,
+`expected_response_reassessment`) y la de la que pide un hallazgo pasado y un paso siguiente en la misma pregunta
+(`priority_trigger`), que tampoco se parte en dos porque decidir qué mitad es cuál sería decidir por el residente.
+**Sigue abierta la marca del bloque en los intentos ya guardados**, que es lo que exige la decisión docente: no se
+tocó ni un registro. Ver `docs/PHASE3_REASONING_CONSOLIDATION.md` §3.
+
+### TD-282 · La regla de dirección de casilla deja sin contar una comparación escrita en una casilla prospectiva — **ABIERTA (2026-12-22) · captura mejorada por el texto, casilla pendiente**
 
 **Lo medido.** En `E2E-R1-04-PULMONARY-EDEMA` el residente escribió *«What I expected is what I observed: the
 saturation rose and the respiratory rate fell inside the ten minutes I said I would look at…»* **dentro** de
@@ -3110,6 +3131,18 @@ lectura más ancha de la capa anterior viaja en el mismo renglón
 **La decisión pendiente.** Si se abre una casilla que mire hacia atrás (ligada a `TD-280`), esta deuda se cierra
 sola. Si no, hay que decidir si el conteo sigue siendo estructural o si se acepta alguna lectura del lenguaje —y
 entonces, cuál, medida frase por frase y con control positivo, como el léxico de variables de `TD-232`.
+
+**[2026-12-22, ciclo `phase-4-reasoning`, `FD-REAS2-04`] La segunda alternativa está implementada y medida, y el
+conteo estructural no se tocó.** La comparación se cuenta **aparte**, por un léxico declarado de dos lados con regla
+conjuntiva —la misma frase tiene que nombrar algo que el residente ya había dicho **y** algo que el encuentro le
+mostró—, y el léxico corre **después** de la compuerta, de modo que una frase escrita en la entrada que decidió o
+arrastrada de antes no llega nunca a él (los dos controles positivos lo miden con la frase REAL del material). Medido
+frase por frase: **52** frases declaradas, **7** ejercitadas por el material real, **0** que coincidan con nada
+escrito al decidir y **0** ambiguas entre los dos lados. Sobre los tres tramos reales: **1** comparación escrita, en
+`expected_effect` del paso posterior del edema, con su clase de diferencia. Lo que la lectura deja fuera está
+declarado entero (`WHAT_IT_LEAVES_OUT`, 9 puntos). **Sigue abierta** la casilla que miraría hacia atrás, que es la
+decisión docente de `TD-280`, y con ella la pregunta de si el conteo estructural debe seguir siendo el que decide la
+celda —hoy lo es—. Ver `docs/PHASE3_REASONING_CONSOLIDATION.md` §4.
 
 ### TD-283 · Dos de las cuatro clases de limitación no las alcanza el material real — **ABIERTA (2026-12-22)**
 
@@ -3491,3 +3524,75 @@ añadir un nombre que es palabra castellana, hay que anclarlo con su prefijo de 
 Estas cuatro entradas tomaron `TD-310` a `TD-313`, dentro del rango `TD-310` a `TD-319` que el encargo reservó. Si
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-INTEG-01` a `FD-INTEG-09` quedan propuestas en el Decision File.
+
+---
+
+## Ciclo `phase-4-reasoning` · la secuencia consolidada (2026-12-22)
+
+Las cuatro entradas de abajo salen de `docs/PHASE3_REASONING_CONSOLIDATION.md` (`FD-REAS2-01` a `FD-REAS2-10`).
+`TD-331` se **reparó** en este ciclo; las otras tres quedan abiertas y ninguna se puede cerrar sin una decisión
+docente o sin encuentros reales. Este ciclo además dejó nota fechada en `TD-280`, `TD-281` y `TD-282`, que son las
+tres deudas que el encargo autorizó resolver: de cada una se cerró la parte que no exige decisión docente y se dice
+cuál sigue abierta.
+
+### TD-330 · El identificador de la revisión cuenta decisiones ejecutadas, y en el material real eso no se nota — **ABIERTA (2026-12-22)**
+
+**Lo medido.** `decision-{n}` y `decisions-{a}-{b}` los compone `app._review_prompt_records` enumerando los eventos
+con `execution_status` en `{executed, terminal_locked}`: el número es el de la **decisión ejecutada**, no el del paso
+del registro. En los **tres** encuentros con palabras de alguien todos los turnos se ejecutaron, así que los dos
+números coinciden y una lectura que los confundiera habría parecido correcta. Con el primer turno no ejecutado
+(sonda de `test_c2`), `decision-1` es el **paso 2**.
+
+**Lo que se hizo.** `reflection_linked_to_its_decision` resuelve contra los pasos ejecutados, nombra de dónde sale
+esa regla y **dice** si en ese registro los dos números coinciden.
+
+**Por qué sigue siendo deuda.** La regla vive en dos sitios que nadie liga: el que compone el identificador
+(`app`) y el que lo resuelve (esta lectura). Si alguna vez cambia el conjunto de estados que la revisión enumera,
+nada hace fallar a la segunda. Ligarlas exige que la aplicación declare esa lista en un sitio que una lectura pueda
+leer sin importar `app` —hoy `app` arrastra Streamlit—, y eso es una decisión de arquitectura.
+
+### TD-331 · La revisión posterior no siempre se guarda por campo, y la lectura reventaba — **CERRADA (2026-12-22)**
+
+**El defecto.** `test_reasoning_adaptation_analysis.answers_of` hacía `dict(stored.get(review_id) or {})` dando por
+hecho que cada identificador guarda un diccionario de campos. Un intento del propio repositorio guarda una **sola
+cadena** bajo el identificador (`test_curricular_gap_closure::test_h3`), y la lectura moría con
+`ValueError: dictionary update sequence element #0 has length 1; 2 is required`. `curricular_behaviors.reflection_of`
+heredó el mismo supuesto al distinguir las respuestas por pregunta.
+
+**La reparación.** En los dos sitios: una respuesta que no viene por campo se conserva **citada y sin pregunta**
+—decir a cuál de las cuatro contesta sería adivinarlo—, con el tiempo verbal sin clasificar, con su clase de
+limitación (mecanismo de captura) y contada aparte
+(`answers_the_attempt_stored_without_naming_a_question`). La compuerta la rechaza por
+`THE_APPLICATION_DECLARES_NO_REVIEW_QUESTION_FOR_THIS_FIELD`, que es la razón exacta y no una genérica.
+
+**Lo que no se hizo.** No se uniformó el almacén: un intento ya guardado sigue como está, y uniformarlo tocaría
+registros de intentos.
+
+### TD-332 · La única comparación escrita del material real está en la casilla que pide otra cosa — **ABIERTA (2026-12-22)**
+
+**Lo medido.** De los **3** tramos con palabras de alguien, **1** lleva una comparación escrita y está dentro de
+`expected_effect` del paso posterior —la casilla que el encuentro pide **antes** de actuar—, no en ninguna casilla
+que mire hacia atrás. Otro tramo lleva palabras que nombran lo que el encuentro mostró («…which is what the response
+just told me») dentro de la casilla de la **prioridad** de la decisión nueva.
+
+**Lo que esto significa.** La mejor captura posible hoy consiste en leer dentro de casillas que piden otra cosa, y
+por eso la lectura por texto se cuenta aparte y lo no contado se cita. Refina `TD-280` y `TD-282`: mientras el
+encuentro no tenga dónde decir qué vio, toda captura de la comparación es una lectura de una casilla ajena.
+
+### TD-333 · El léxico de la comparación es grande y el material real lo ejercita poco — **ABIERTA (2026-12-22)**
+
+**Lo medido.** **52** frases declaradas (18 + 15 de los dos lados y 7 + 12 de las dos tablas de diferencia) y
+**7** ejercitadas por el material real, todas en inglés. Las **26** entradas en español no las puede ejercitar
+ningún encuentro real de hoy, porque el único con palabras escritas en la página y los dos que el motor jugó están
+en inglés.
+
+**Por qué se declara y no se recorta.** Recortar las frases en español dejaría la lectura sin cubrir el idioma en
+que está el repositorio y en que escribirá un residente del piloto; rellenarlas con sondas presentaría una frase
+construida como si fuera material real. Se declara, con su cifra, y la decide quien amplíe el material. Continúa la
+misma observación de `TD-284`.
+
+### Numeración de este ciclo
+
+Estas cuatro entradas tomaron `TD-330` a `TD-333`, dentro del rango `TD-330` a `TD-339` que el encargo reservó. Si
+el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
+fijó `TD-199`. Las filas `FD-REAS2-01` a `FD-REAS2-10` quedan propuestas en el Decision File.
