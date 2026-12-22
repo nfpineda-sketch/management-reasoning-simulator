@@ -1949,6 +1949,30 @@ reproduce aquí: este contenedor no tiene los binarios de la 18 y el registro de
 lista de hosts permitidos, así que **comprobarlo aquí exigiría una decisión sobre el entorno**, que no se toma sola.
 La alternativa, más barata, es medir dónde se pierde el registro **allí**, que es donde falla.
 
+**Dónde NO está, acotado leyendo el código (2026-12-22).** Dos cosas quedan descartadas o dimensionadas sin
+necesidad de correr nada, y una de ellas era una hipótesis mía que la lectura refutó:
+
+1. **La escritura no se pierde.** `_saved_session` lee **directamente del almacén** y encuentra sus tres entradas; es
+   la sesión **reanudada**, que pasa por la aplicación, la que llega vacía. De modo que el dato está en PostgreSQL y
+   lo que falla es el camino de vuelta.
+2. **No es el orden de la lista de intentos, y eso era lo que yo sospechaba.** La pantalla elige con
+   `next((a for a in own if a["status"] == "active"), None)` —el **primer** intento activo— sobre lo que devuelve
+   `list_attempts`, y pensé que un `SELECT` sin orden podía devolver otro intento en otra versión del motor. Medido:
+   `list_attempts` **sí** ordena, por `updated_at DESC, id`. La hipótesis no se sostiene y queda registrada como
+   refutada en vez de borrada.
+
+**Lo que la lectura sí encontró de paso, y es real aunque probablemente no sea esto:** `create_attempt` elige el
+intento activo que ya existe con un `SELECT id FROM mrs_attempts WHERE user_id = ? AND status = 'active' AND
+is_sandbox = 0` **sin `ORDER BY` ni `LIMIT`**, y toma `fetchone()`. Una consulta que debe elegir **una** fila y no
+declara por cuál empieza es no determinista por definición, y dos versiones del motor pueden diferir legítimamente.
+Sólo importa cuando una misma cuenta tiene **más de un** intento activo no-sandbox —precisamente la situación que
+esa rama existe para evitar—, así que no se afirma que sea la causa de `TD-277`. Queda nombrada aquí porque es un
+defecto de determinismo con o sin `TD-277`, y repararla toca la capa de persistencia: **decisión pendiente**.
+
+**El paso siguiente, propuesto y no hecho:** medir **allí** en qué punto se pierde el registro —si el intento que la
+pantalla reanuda es el mismo que el almacén guardó, y si su `payload` llega entero—, porque allí es donde falla. No
+exige tocar la aplicación ni el entorno.
+
 **Lo que esta entrada no hace.** No relaja la prueba, no la salta y no la marca inestable. Una falla de persistencia
 al reanudar una sesión es exactamente lo que esa prueba existe para detectar, y mientras no se explique, la corrida
 de GitHub Actions **no es satisfactoria**.
