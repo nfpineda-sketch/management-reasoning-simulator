@@ -1718,6 +1718,107 @@ levanta de verdad y no hay ninguna omisión.
 vez de saltarse con el motivo del repositorio, así que medía una falla donde tenía que medir una **omisión**, y
 `test_j1` daba cero. Una prueba que mide otra cosa de la que dice no sirve de control.
 
+---
+
+### TD-271 · El ejecutor aceptaba la vista previa pedida a medias y entregaba sus fallas como si fueran del código — **CERRADA (2026-12-22)**
+**Qué pasaba.** La vista previa de certificación hay que pedirla **dos veces y de forma explícita**, como documenta
+el propio plugin: la variable `MRS_CORE_CERTIFICATION_PREVIEW` **y** `-p test_core_certification_preview` en la
+línea de órdenes. Con la variable sola el plugin no se carga, la vista previa **no se aplica** y el portón de linaje
+rechaza el candidato. El ejecutor conocía el nombre de la variable —está en `OMISION_POR_CONFIGURACION` desde el
+ciclo anterior— y aun así corría, contaba y entregaba las cifras **sin avisar de nada**.
+
+**Medido** el 2026-12-22, al integrar las cuatro líneas del mandato: una corrida de nivel 1 sobre 23 archivos con la
+variable puesta y sin `--pytest-extra` dio **34 fallas de 552**, de las que **33 eran de
+`test_runtime_authority_surface.py`**. El mismo archivo, en la misma cabeza, aprueba **40 de 40** con el plugin
+cargado y falla **33 de 40** sin él. Es decir: el informe decía «hay 33 pruebas rojas» cuando lo que había era una
+corrida mal pedida, y el operador —yo— pasó a buscar una regresión del merge que no existía.
+
+**Cómo se cerró.** `correr()` **falla cerrado** antes de ejecutar nada: si la variable está puesta con un valor no
+vacío y ningún argumento extra nombra el plugin, devuelve
+`LA_VISTA_PREVIA_ESTA_PEDIDA_POR_VARIABLE_Y_EL_PLUGIN_NO_SE_CARGA`, con el valor, los extras recibidos y qué hacer.
+No se añade el plugin por cuenta propia: pedirlo dos veces es justamente la garantía que el plugin declara, y
+añadirlo en silencio la rompería desde el verificador.
+
+**Pruebas que la fijan.** `test_verificacion_executor.py::test_k1` (la variable sola no corre nada: ni cifras, ni un
+solo XML), `::test_k2` (control positivo, con el plugin cargado la corrida sigue su curso y cuenta sus pruebas, para
+que `test_k1` no pase con una compuerta que bloquea siempre), `::test_k3` (control negativo, sin la variable no se
+exige nada) y `::test_k4` (una variable en blanco no es una vista previa pedida, igual que para el plugin).
+
+**Y un efecto de la propia compuerta, medido y reparado antes de publicar.** `test_verificacion_executor.py` corre
+el ejecutor **dentro** de una corrida del ejecutor, así que hereda su entorno: con la variable puesta fuera, la
+compuerta nueva se disparaba en **cada** corrida sintética, que no pide ninguna vista previa, y **33 de 55** pruebas
+fallaban por ella. Lo repara una fixture autouse que borra la variable heredada; las de la serie K la ponen en su
+propio cuerpo, que se ejecuta después de las fixtures. Medido en los dos regímenes: **55 aprobadas** con la variable
+puesta fuera y **55 aprobadas** sin ella. Es el mismo aislamiento que exigió `TD-272`, por otra variable, y confirma
+que una prueba del verificador que corre dentro del verificador tiene que aislarse variable por variable.
+
+---
+
+### TD-272 · La prueba del cluster heredaba la URL de la corrida de fuera y medía cero omisiones — **CERRADA (2026-12-22)**
+**Qué pasaba.** `test_j1` mide que, cuando el cluster desechable no se puede preparar, la prueba que lo pide se
+**omite por configuración** y la corrida no queda satisfactoria. La fixture escribe una prueba sintética que se
+salta cuando `MRS_TEST_POSTGRES_URL` no está puesta. Pero cuando el ejecutor **de fuera** levanta su propio cluster,
+exporta esa variable al proceso, el pytest de dentro la hereda, la prueba sintética **no se salta** y `test_j1`
+cuenta cero omisiones.
+
+**Medido** el 2026-12-22: la misma `test_j1` aprueba en una corrida de pytest a secas y falla con
+`assert 0 >= 1` dentro de una corrida del ejecutor que levantó el cluster en el puerto 55433. El resultado dependía
+de cómo se había invocado la corrida de fuera, que es exactamente lo que una prueba no puede permitirse.
+
+**Cómo se cerró.** La fixture borra `MRS_TEST_POSTGRES_URL` del entorno (`monkeypatch.delenv`, sin exigir que
+exista). El ejecutor nunca reutiliza una URL del ambiente —siempre levanta la suya y se la inyecta al hijo—, así que
+borrarla no quita ninguna conducta: quita la contaminación. Desde ahí, `test_h1`, `test_h3`, `test_j1`, `test_j2` y
+`test_j3` miden lo que hace el **ejecutor** y no cómo se lanzó la corrida que las contiene.
+
+**Lo que esto enseña.** Es el mismo defecto que ya corrigió `TD-270` en esta misma fixture, por el otro extremo:
+allí medía una falla donde tenía que medir una omisión; aquí medía la omisión de otra corrida. Una prueba del
+verificador que se ejecuta **dentro** del verificador tiene que aislarse de él de forma explícita.
+
+---
+
+### TD-273 · La huella numérica no cubría `atanh`, que es justo la función del campo que más se mueve — **CERRADA (2026-12-22)**
+**Qué pasaba.** La huella del entorno de referencia (`test_numeric_reference_analysis.py`) decía cubrir «toda función
+trascendente que el núcleo usa», y su prueba de cobertura lo comprobaba **intersecando contra una lista de
+trascendentes escrita a mano** —`exp`, `log`, `atan`, `asin`, `erf`…— pese a que el docstring afirmaba lo contrario.
+`atanh` no estaba en esa lista. El núcleo la llama en dos sitios: `target_needed`
+(`clinical_core/asthma_distress_migration.py:188`) y la cota de `clinical_core/hr_shock.py:204`. Como no estaba en la
+lista, la intersección la descartaba, `faltan` quedaba vacío y la prueba pasaba **en verde**.
+
+**Por qué importa aquí y no en abstracto.** El reparto por tipo de magnitud (§4f del diagnóstico controlado) dejó un
+solo tipo fuera del redondeo de la última cifra: **`y`, con 32 ULP y 6,74e-15**, treinta veces el épsilon del doble,
+y **30 de las 88** diferencias del registro del asma. `y` sale precisamente de `target_needed`, es decir, de
+`atanh`. De modo que la función **no cubierta** era la de la magnitud **más dispersa**.
+
+Y hay una consecuencia sobre una conclusión ya escrita: la §4c del diagnóstico descartó la biblioteca matemática
+porque glibc 2.39 y glibc 2.43 dan el **mismo** digesto, con **0** evaluaciones distintas. Eso sigue siendo cierto
+**para las ocho funciones que la huella cubría**, y `atanh` no era una de ellas. La §4c queda enmendada, no
+retirada: lo descartado es lo medido.
+
+**Cómo se cerró.** Tres cosas:
+
+1. **`atanh` entra en la huella**, con la rejilla de fracciones y con puntos pegados al 1 (`0,99`, `0,995`, `0,999`,
+   `0,9995`, `0,9999`), que es donde su derivada no está acotada y donde el núcleo la evalúa; el `1,0` va a
+   propósito y se registra como error de dominio, no se esconde.
+2. **La cobertura se exige desde el complemento**: se parte de todas las funciones de `math` que el núcleo llama
+   —por AST del árbol real— y se restan las **exentas**, cada una con su razón escrita (exactas por manipulación de
+   bits, predicados, aritmética exactamente redondeada de CPython como `fsum` y `prod`, y enteras). Lo que queda se
+   exige. Así una función nueva que nadie eximió **rompe** la prueba hasta que se cubra, en vez de desaparecer en
+   una intersección.
+3. **La huella se sucede, no se reescribe.** La primera representación —8 funciones, 144 evaluaciones, digesto
+   `475d87ebdc87d5ba9887fd111ac3316dfae4553b2f9ed57ef2c2a290838dac65`— queda nombrada como
+   `REFERENCIA_DIGESTO_ANTERIOR`. La vigente —9 funciones, 160 evaluaciones,
+   `aaab6cdfdcf860041dc451cf620d0b887f009eee67d9b956536e2c99f2e294c8`— la nombra. Comprobado hoja por hoja: las 144
+   evaluaciones anteriores dan **el mismo valor** en la vigente, así que la sucesión **amplía y no corrige**.
+
+**Pruebas que la fijan.** `test_numeric_reference.py::test_a1_cubre_toda_funcion_de_math_que_el_nucleo_usa_y_no_esta_exenta`,
+`::test_a1b_atanh_esta_cubierta_y_cerca_del_uno_donde_el_nucleo_la_evalua`, `::test_a2` (control negativo del
+mecanismo) y `::test_a2b_control_una_exencion_no_puede_tapar_una_trascendente`.
+
+**Lo que queda abierto, y es una medición, no una decisión.** Si glibc 2.39 y glibc 2.43 coinciden también en
+`atanh` está **por medir** en GitHub Actions con la huella sucesora. Mientras no se mida, la causa de los 32 ULP de
+`y` no está establecida: la cancelación al restar `existing_target` y la amplificación de `atanh` cerca del 1 son
+dos mecanismos distintos y el reparto por tipo no los separa.
+
 ### TD-192 · El revisor de salida marcaba el nombre de una prueba como una credencial — **CERRADA (2026-12-21)**
 **Qué pasaba.** El paso «Revisar que los resultados no expongan credenciales ni datos personales» falló en cuatro de
 los diez fragmentos de la certificación de `281098f` con tres hallazgos, y los tres eran IDENTIFICADORES de prueba del

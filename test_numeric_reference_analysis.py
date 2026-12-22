@@ -36,6 +36,9 @@ import sys
 _FRACCIONES = (0.0, 0.05, 0.1, 0.25, 1.0 / 3.0, 0.5, 0.6666666666666666, 0.75, 0.9, 0.95, 1.0)
 _MINUTOS = (1.0, 2.5, 7.0, 12.0, 20.0, 30.0, 45.0, 60.0, 90.0, 120.0)
 _PRESIONES = (24.0, 40.0, 60.0, 65.0, 80.0, 97.0, 104.66666666666667, 120.0, 140.0)
+#: `atanh` crece sin cota cuando su argumento se acerca a 1, que es justo donde el núcleo lo evalúa: la cuota de la
+#: reserva cronotrópica gastada. Por eso lleva, además de la rejilla de fracciones, puntos pegados al 1.
+_CERCA_DE_UNO = (0.99, 0.995, 0.999, 0.9995, 0.9999)
 
 def _sin_repetir(pares):
     """Sin repetidos y en orden: dos pares iguales colapsan en la misma clave y entonces el número de pruebas
@@ -57,11 +60,14 @@ PRUEBAS: tuple = _sin_repetir(
     + [("log10", p) for p in _PRESIONES]
     + [("sqrt", x) for x in _FRACCIONES] + [("sqrt", p) for p in _PRESIONES]
     + [("tanh", x) for x in _FRACCIONES] + [("tanh", m / 30.0) for m in _MINUTOS]
+    # `atanh`: lo llama `target_needed` (asthma_distress_migration) y la cota de `hr_shock`. El 1.0 va a propósito:
+    # es un error de dominio y la huella lo registra como tal, no lo esconde.
+    + [("atanh", x) for x in _FRACCIONES] + [("atanh", x) for x in _CERCA_DE_UNO]
 )
 
 #: Las funciones que el núcleo común usa de verdad. Si alguna vez usa otra, `test_numeric_reference.py` lo detecta:
 #: una huella que no cubre una función no dice nada de ella.
-FUNCIONES: tuple = ("exp", "expm1", "log", "log1p", "log2", "log10", "sqrt", "tanh")
+FUNCIONES: tuple = ("atanh", "exp", "expm1", "log", "log1p", "log2", "log10", "sqrt", "tanh")
 
 
 def valores() -> dict:
@@ -99,7 +105,12 @@ def huella() -> dict:
 #: generaron y en la que se reproducen. Se fija aquí, medido, y NO se actualiza para hacer pasar otra máquina: si
 #: otra máquina da otro digesto, lo que dice la huella es que esa máquina no es el entorno de referencia, no que la
 #: referencia esté mal.
-REFERENCIA_DIGESTO = "475d87ebdc87d5ba9887fd111ac3316dfae4553b2f9ed57ef2c2a290838dac65"
+#: Sucesión de la huella numérica. La primera representación cubría OCHO funciones y 144 evaluaciones, y
+#: queda nombrada aquí: no se reescribe, se sucede. La vigente añade `atanh`, que el núcleo llama en
+#: `target_needed` y en la cota de `hr_shock`, y que la primera NO cubría (`TD-273`). Las 144 evaluaciones
+#: anteriores dan el MISMO valor en la vigente, comprobado hoja por hoja: la sucesión amplía, no corrige.
+REFERENCIA_DIGESTO_ANTERIOR = "475d87ebdc87d5ba9887fd111ac3316dfae4553b2f9ed57ef2c2a290838dac65"      # 8 funciones, 144 evaluaciones, 2026-12-22
+REFERENCIA_DIGESTO = "aaab6cdfdcf860041dc451cf620d0b887f009eee67d9b956536e2c99f2e294c8"      # 9 funciones, 160 evaluaciones, 2026-12-22
 REFERENCIA_PLATAFORMA = {"python": "3.11.18", "implementacion": "CPython", "maquina": "x86_64", "sistema": "Linux",
                          "libc": "glibc", "libc_version": "2.39"}
 
@@ -129,6 +140,22 @@ def es_la_referencia() -> dict:
 #: Los valores de referencia, medidos en esa máquina y fijados aquí: lo que permite decir QUÉ prueba
 #: difiere, y no sólo que el digesto no cuadra.
 REFERENCIA_VALORES: dict = {
+    "atanh(0.0)": "0x0.0p+0",
+    "atanh(0.05)": "0x1.99f11cd5f7091p-5",
+    "atanh(0.1)": "0x1.9af93cd234412p-4",
+    "atanh(0.25)": "0x1.058aefa811452p-2",
+    "atanh(0.3333333333333333)": "0x1.62e42fefa39efp-2",
+    "atanh(0.5)": "0x1.193ea7aad030ap-1",
+    "atanh(0.6666666666666666)": "0x1.9c041f7ed8d33p-1",
+    "atanh(0.75)": "0x1.f2272ae325a57p-1",
+    "atanh(0.9)": "0x1.78e360604b32dp+0",
+    "atanh(0.95)": "0x1.d4ef968880dd4p+0",
+    "atanh(0.99)": "0x1.52c581997cd85p+1",
+    "atanh(0.995)": "0x1.7f4b24d3a30eep+1",
+    "atanh(0.999)": "0x1.e66cfde9c7c2dp+1",
+    "atanh(0.9995)": "0x1.0966ce6ff267ap+2",
+    "atanh(0.9999)": "0x1.3ce8f5de1814cp+2",
+    "atanh(1.0)": "ValueError: math domain error",
     "exp(-0.0)": "0x1.0000000000000p+0",
     "exp(-0.03333333333333333)": "0x1.ef36f2df78404p-1",
     "exp(-0.05)": "0x1.e7078b0a726a6p-1",
@@ -272,5 +299,5 @@ REFERENCIA_VALORES: dict = {
     "tanh(1.5)": "0x1.cf6f9786df577p-1",
     "tanh(2.0)": "0x1.ed9505e1bc3d4p-1",
     "tanh(3.0)": "0x1.fd77d111a0b00p-1",
-    "tanh(4.0)": "0x1.ffa81708a0b42p-1"
+    "tanh(4.0)": "0x1.ffa81708a0b42p-1",
 }

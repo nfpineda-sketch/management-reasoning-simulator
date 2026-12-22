@@ -188,6 +188,21 @@ sonda de diferencias, que nombra las hojas de verdad.
 
 ---
 
+### Enmienda a esta sección (2026-12-22, `TD-273`)
+
+Lo que esta sección descartó vale **para las ocho funciones que la huella cubría entonces**: `exp`, `expm1`, `log`,
+`log1p`, `log2`, `log10`, `sqrt` y `tanh`. No cubría **`atanh`**, que el núcleo llama en `target_needed`
+(`asthma_distress_migration.py:188`) y en la cota de `hr_shock.py:204`, porque la prueba de cobertura intersecaba
+contra una lista de trascendentes escrita a mano en la que `atanh` no figuraba. La §4f midió después que el único
+tipo de magnitud fuera del redondeo de la última cifra es **`y`**, con 32 ULP, y que `y` sale justamente de
+`target_needed`.
+
+Es decir: **la función no medida era la de la magnitud más dispersa**. La conclusión de esta sección no se retira
+—las ocho coinciden, con 0 evaluaciones distintas— pero **no alcanza** a `atanh`. La huella sucesora (9 funciones,
+160 evaluaciones, digesto `aaab6cdfdcf860041dc451cf620d0b887f009eee67d9b956536e2c99f2e294c8`) la incluye, y la
+comparación entre glibc 2.39 y glibc 2.43 sobre ella está **por medir**. Hasta que se mida, la biblioteca matemática
+**no está descartada** para `atanh`.
+
 ## 4d · El control de la sonda: el entorno de referencia reproduce exacto (2026-12-22)
 
 Antes de leer lo que la sonda diga en la otra máquina, hay que saber que la sonda funciona y que aquí no hay nada
@@ -294,6 +309,55 @@ repartidos por §del documento de la taxonomía, y **dónde debe estar la fronte
 las magnitudes—. Esta medición no toma ninguna de las dos.
 
 ---
+
+## 4f · El reparto por tipo de magnitud, medido en GitHub Actions (2026-12-22)
+
+La unidad de un límite de equivalencia numérica no es «el registro»: es el **tipo de magnitud**. Esta sección trae la
+medición, no el límite. Corrida `50952108562`, candidato `5db3203`, un solo fragmento, con la vista previa activa.
+
+**`oxygenation_link`: 5 diferencias de 860 hojas, las 5 en clases que exigen exactitud.** Y son las cinco que la
+§4e ya nombró: el veredicto sobre la reproducción del registro del asma, repetido en cuatro sitios
+(`non_regression.p2t3_record_reproduced_on_its_tree`, `non_regression.pass`, `readiness.criteria[10].holds`,
+`readiness.blocker`, `readiness.verdict`). Ninguna es una deriva categórica propia: **ULP máximo `null`**, porque no
+hay ningún par de flotantes que comparar. Son booleanos y cadenas.
+
+**`asthma_distress_migration`: 88 diferencias de 2691 hojas, 0 en clases que exigen exactitud**, repartidas en 18
+tipos de magnitud:
+
+| tipo | cuántas | ULP máximo | relativa máxima | ejemplo |
+|---|---:|---:|---:|---|
+| `y` | 30 | **32** | **6,742e-15** | `cross_family.1.41421.pulmonary_embolism_61m.y[0]` |
+| `g_hr_d49` | 11 | 2 | 3,017e-16 | `region.points.1.41421.at.lo.asthma.g_hr_d49[0]` |
+| `rho` | 10 | 2 | 3,000e-16 | `region.points.1.41421.at.lo.rho` |
+| `pulmonary_embolism_61m` | 4 | 2 | 2,967e-16 | `…at.mid.order.chosen.pulmonary_embolism_61m` |
+| `residual_target_at_intrinsic_80` | 3 | 2 | 2,594e-16 | `…acs_70f_left_main.residual_target_at_intrinsic_80` |
+| `effective_rho` | 3 | 2 | 3,000e-16 | `cross_family.1.41421.effective_rho[0]` |
+| `chosen_x_at_mid` | 3 | 2 | 2,967e-16 | `…pulmonary_embolism_61m.chosen_x_at_mid` |
+| `41421` | 3 | 2 | 2,994e-16 | `hypoxaemic_sensitivity.primary.1.41421[0]` |
+| `1` | 3 | 2 | 3,000e-16 | `hypoxaemic_sensitivity.primary.1[0]` |
+| `2` | 3 | 2 | 2,662e-16 | `hypoxaemic_sensitivity.primary.2[0]` |
+| `pulmonary_edema_58m` | 3 | 2 | 3,414e-16 | `…at.lo.order.chosen.pulmonary_edema_58m` |
+| `floors` | 3 | 2 | 3,414e-16 | `region.points.1.41421.at.lo.order.floors[4]` |
+| `effective` | 3 | 2 | 3,000e-16 | `region.points.1.41421.effective[0]` |
+| `hr_if_intrinsic_80` | 2 | 1 | 1,350e-16 | `heart_rate.rows.LOW.asthma_49m.hr_if_intrinsic_80` |
+| `share_of_residual_at_least_distress` | 1 | 3 | 3,414e-16 | `…acs_70f_left_main.share_of_residual_at_least_distress` |
+| `diagnostic_robust_intersection` | 1 | 2 | 2,662e-16 | `region.diagnostic_robust_intersection[0]` |
+| `x24` | 1 | 1 | 1,160e-16 | `region.points.1.at.hi.asthma.x24[1]` |
+| `g_hr` | 1 | 1 | 2,147e-16 | `witnesses.LOW.g_hr` |
+
+**Lo que el reparto enseña, y es lo que no se veía en el agregado.** Diecisiete de los dieciocho tipos están en
+**1 a 3 ULP** y por debajo de **3,5e-16**, es decir, en el redondeo de la última cifra de un doble. Uno solo se
+sale: **`y`, con 32 ULP y 6,74e-15**, treinta veces el épsilon del doble. `y` es el objetivo de tono compatible con
+la FC autorizada (`rows_at`: `y = target_needed(hr, …) − existing_target`), una **diferencia de dos cantidades
+cercanas** sobre bandas intrínsecas: la cancelación catastrófica explica por qué acumula más que sus vecinas, y por
+qué 30 de las 88 diferencias caen justo ahí.
+
+**Lo que esta sección NO hace.** No propone ningún límite, ni por tipo ni global. Medir la dispersión no autoriza a
+declarar equivalencia: un límite por tipo de magnitud es una decisión metodológica que necesita, para cada tipo, el
+significado clínico de la magnitud y la consecuencia de que dos plataformas difieran en ella; y las clases que
+exigen exactitud (estados categóricos, decisiones, eventos, transiciones, invariantes) **no admiten límite alguno**,
+por pequeño que sea. Lo único que esta sección cambia es que la pregunta ya no es «qué tolerancia ponemos», sino
+«qué pasa con `y`», que es **un** tipo de **una** familia.
 
 ## 5 · Los dos defectos del ejecutor que este diagnóstico encontró de paso
 

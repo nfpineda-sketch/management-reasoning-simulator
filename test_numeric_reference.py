@@ -43,24 +43,58 @@ def _funciones_que_el_nucleo_usa() -> set:
 
 
 # -- A. la huella cubre lo que hay que cubrir ----------------------------------------------------------------------
-def test_a1_cubre_toda_funcion_trascendente_que_el_nucleo_usa():
-    """Lo que se compara se deriva del núcleo, no de una lista: si mañana usa `atan`, esta prueba lo dice."""
-    trascendentes = {"exp", "log", "log1p", "log2", "log10", "pow", "sqrt", "tanh", "sinh", "cosh",
-                     "atan", "atan2", "asin", "acos", "sin", "cos", "tan", "erf", "expm1"}
-    usadas = _funciones_que_el_nucleo_usa() & trascendentes
-    assert usadas, "si el núcleo no usara ninguna, esta huella no haría falta"
-    faltan = usadas - set(N.FUNCIONES)
+#: Las funciones de `math` que NO dependen de la biblioteca matemática de la plataforma, cada una con su razón. Todo
+#: lo demás que el núcleo llame de `math` se exige en la huella. La primera versión de esta prueba hacía lo
+#: contrario —intersecaba contra una lista de trascendentes escrita a mano— y por eso dejó fuera `atanh`, que el
+#: núcleo llama en `target_needed` y en la cota de `hr_shock` (`TD-273`). Exigir desde el complemento es lo que
+#: convierte el olvido en una falla: una función nueva que no esté exenta rompe esta prueba hasta que se cubra.
+EXENTAS = {
+    # exactas por definición: manipulan el bit o el exponente, sin aproximar nada
+    "floor", "ceil", "trunc", "fabs", "copysign", "ldexp", "frexp", "modf", "ulp", "nextafter",
+    # predicados: devuelven un booleano, no un flotante
+    "isnan", "isinf", "isfinite", "isclose",
+    # aritmética exactamente redondeada de CPython, no de libm: suma compensada y producto de multiplicaciones
+    "fsum", "prod",
+    # enteras
+    "gcd", "lcm", "factorial", "comb", "perm", "isqrt",
+}
+
+
+def test_a1_cubre_toda_funcion_de_math_que_el_nucleo_usa_y_no_esta_exenta():
+    """Derivada del núcleo y del propio `math`: si mañana usa `asinh`, `erf` o `gamma`, esta prueba lo dice."""
+    usadas = _funciones_que_el_nucleo_usa()
+    assert usadas, "si el núcleo no llamara a `math`, esta huella no haría falta"
+    desconocidas = {n for n in usadas if not hasattr(math, n)}
+    assert not desconocidas, f"el AST encontró llamadas a math.* que no existen en math: {sorted(desconocidas)}"
+    exigidas = usadas - EXENTAS
+    assert exigidas, "alguna tiene que quedar: si no, la exención se tragó la prueba entera"
+    faltan = exigidas - set(N.FUNCIONES)
     assert not faltan, f"el núcleo usa funciones que la huella no cubre: {sorted(faltan)}"
     # Y el control: toda función declarada tiene al menos una prueba, porque declararla no es medirla.
     probadas = {nombre for nombre, _ in N.PRUEBAS}
     assert set(N.FUNCIONES) <= probadas
 
 
+def test_a1b_atanh_esta_cubierta_y_cerca_del_uno_donde_el_nucleo_la_evalua():
+    """La que faltaba, por su nombre: `atanh` y los puntos donde su derivada no está acotada."""
+    assert "atanh" in N.FUNCIONES
+    argumentos = {arg for nombre, arg in N.PRUEBAS if nombre == "atanh"}
+    assert argumentos & {0.99, 0.999, 0.9999}, "sin puntos pegados al 1 no se mide lo que amplifica"
+    assert 1.0 in argumentos, "el borde del dominio se registra, no se esconde"
+    assert N.valores()["atanh(1.0)"].startswith("ValueError"), "y se registra como error de dominio"
+
+
 def test_a2_una_funcion_que_el_nucleo_usara_y_la_huella_no_cubriera_se_detecta(monkeypatch):
     """Control negativo de la de arriba, sobre el mecanismo y no sobre el árbol real."""
     monkeypatch.setattr(N, "FUNCIONES", ("exp",))
-    usadas = _funciones_que_el_nucleo_usa() & {"exp", "log", "log10", "sqrt", "tanh"}
-    assert usadas - set(N.FUNCIONES), "con la huella recortada, debe quedar alguna función sin cubrir"
+    assert (_funciones_que_el_nucleo_usa() - EXENTAS) - set(N.FUNCIONES), \
+        "con la huella recortada, debe quedar alguna función sin cubrir"
+
+
+def test_a2b_control_una_exencion_no_puede_tapar_una_trascendente(monkeypatch):
+    """Si `atanh` se declarara exenta, la prueba de cobertura dejaría de exigirla: se comprueba el mecanismo."""
+    assert "atanh" in _funciones_que_el_nucleo_usa() - EXENTAS, \
+        "`atanh` tiene que estar entre las EXIGIDAS, no entre las exentas"
 
 
 # -- B. el hexadecimal es exacto, que es por lo que se compara así --------------------------------------------------

@@ -48,6 +48,18 @@ def repo(tmp_path: Path) -> Path:
     return arbol
 
 
+@pytest.fixture(autouse=True)
+def _sin_vista_previa_heredada(monkeypatch):
+    """Estas pruebas corren el ejecutor DENTRO de una corrida del ejecutor, y heredan su entorno.
+
+    `MRS_CORE_CERTIFICATION_PREVIEW` heredada dispara la compuerta de `TD-271` en cada corrida sintética, que no pide
+    ninguna vista previa: 33 de 55 fallaban por eso. Es el mismo aislamiento que `TD-272` tuvo que hacer con
+    `MRS_TEST_POSTGRES_URL`. Las pruebas de la serie K la ponen ellas mismas en su cuerpo, que se ejecuta después de
+    las fixtures, así que esta no les quita nada.
+    """
+    monkeypatch.delenv("MRS_CORE_CERTIFICATION_PREVIEW", raising=False)
+
+
 def _correr(repo: Path, salida: Path, **kw):
     opciones = {"patron": "test_*.py", "particiones": 2, "timeout": 120, "nivel": "nivel3"}
     opciones.update(kw)
@@ -382,10 +394,15 @@ def test_e3_un_archivo_que_no_lo_pide_no_levanta_nada(tmp_path):
 # pedidos fueran justamente los de PostgreSQL, y sus pruebas se omitían POR CONFIGURACIÓN con los binarios
 # instalados. Medido el 2026-12-21 sobre los dos archivos reales: 15 omisiones antes, 15 pruebas ejecutadas después.
 @pytest.fixture()
-def repo_con_postgres(repo: Path) -> Path:
+def repo_con_postgres(repo: Path, monkeypatch) -> Path:
     # Se SALTA con el mismo motivo que usan las pruebas reales del repositorio, en vez de fallar: lo que se mide
     # con ella es la OMISIÓN POR CONFIGURACIÓN, y una prueba que falla no es una omisión. La primera versión de
     # esta fixture afirmaba sobre la variable y por eso `test_j1` medía cero omisiones y una falla.
+    # Y sin heredar la URL de la corrida de FUERA: cuando el ejecutor de arriba levanta su propio cluster, exporta
+    # `MRS_TEST_POSTGRES_URL` al proceso, el pytest de dentro la hereda y la prueba sintetica deja de saltarse. Asi
+    # `test_j1` medía cero omisiones en una corrida con cluster y una omisión en una sin él: lo que se mide aquí es
+    # lo que hace el EJECUTOR, no cómo se invocó la corrida de fuera.
+    monkeypatch.delenv("MRS_TEST_POSTGRES_URL", raising=False)
     (repo / "test_pide_postgres.py").write_text(
         "import os\n\nimport pytest\n\n\ndef test_necesita():\n"
         "    if not os.environ.get('MRS_TEST_POSTGRES_URL'):\n"
@@ -522,3 +539,53 @@ def test_j3_el_control_negativo_sin_mutacion_sigue_levantando_el_cluster(repo_co
     informe = _correr(repo_con_postgres, tmp_path / "s", nivel="nivel3")
     assert informe["postgres"]["estado"] == "LEVANTADO", informe["postgres"]
     assert informe["cifras"]["omitidas_por_configuracion"] == 0
+
+
+# -- K. la vista previa de certificación se pide DOS veces, o no se pide -------------------------------------------
+# Medido el 2026-12-22 sobre la integración de las cuatro líneas del mandato: con `MRS_CORE_CERTIFICATION_PREVIEW`
+# puesta y sin `-p test_core_certification_preview`, el portón de linaje rechaza el candidato y
+# `test_runtime_authority_surface.py` da 33 fallas de 40 que con el plugin cargado aprueba enteras. El ejecutor
+# conocía el nombre de la variable (está en `OMISION_POR_CONFIGURACION`) y entregaba esas cifras sin avisar.
+def _plugin_de_mentira(repo: Path) -> None:
+    """Un plugin con el nombre real y sin conducta: lo que se mide aquí es la compuerta, no la vista previa."""
+    (repo / "test_core_certification_preview.py").write_text(
+        "# plugin de pruebas: existe para que `-p` lo encuentre. No cambia ningún estado de linaje.\n",
+        encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "plugin"], cwd=repo,
+                   check=True)
+
+
+def test_k1_la_variable_sola_no_corre_nada_y_dice_que_falta_el_plugin(repo, tmp_path, monkeypatch):
+    monkeypatch.setenv("MRS_CORE_CERTIFICATION_PREVIEW", "PHASE2_AMENDMENT_5")
+    informe = _correr(repo, tmp_path / "s")
+    assert informe["ok"] is False
+    assert informe["problema"] == "LA_VISTA_PREVIA_ESTA_PEDIDA_POR_VARIABLE_Y_EL_PLUGIN_NO_SE_CARGA"
+    assert informe["detalle"]["MRS_CORE_CERTIFICATION_PREVIEW"] == "PHASE2_AMENDMENT_5"
+    assert "cifras" not in informe, "no entrega cifras: no corrió nada"
+    assert not (tmp_path / "s" / "xml").exists(), "ni un solo XML: falla antes de ejecutar"
+
+
+def test_k2_control_con_el_plugin_cargado_la_corrida_sigue_su_curso(repo, tmp_path, monkeypatch):
+    """Control positivo: sin él, `test_k1` pasaría con una compuerta que bloquea siempre."""
+    _plugin_de_mentira(repo)
+    monkeypatch.setenv("MRS_CORE_CERTIFICATION_PREVIEW", "PHASE2_AMENDMENT_5")
+    informe = _correr(repo, tmp_path / "s", extra=("-p", "test_core_certification_preview"))
+    assert informe.get("problema") != "LA_VISTA_PREVIA_ESTA_PEDIDA_POR_VARIABLE_Y_EL_PLUGIN_NO_SE_CARGA"
+    assert "cifras" in informe and informe["cifras"]["pruebas"] >= 5
+
+
+def test_k3_control_sin_la_variable_no_se_exige_el_plugin(repo, tmp_path, monkeypatch):
+    """Control negativo: la compuerta no se dispara cuando nadie pidió la vista previa."""
+    monkeypatch.delenv("MRS_CORE_CERTIFICATION_PREVIEW", raising=False)
+    informe = _correr(repo, tmp_path / "s")
+    assert informe.get("problema") != "LA_VISTA_PREVIA_ESTA_PEDIDA_POR_VARIABLE_Y_EL_PLUGIN_NO_SE_CARGA"
+    assert informe["cifras"]["pruebas"] == 5
+
+
+def test_k4_una_variable_en_blanco_no_es_una_vista_previa_pedida(repo, tmp_path, monkeypatch):
+    """La compuerta mira el valor con los espacios quitados, igual que el propio plugin."""
+    monkeypatch.setenv("MRS_CORE_CERTIFICATION_PREVIEW", "   ")
+    informe = _correr(repo, tmp_path / "s")
+    assert informe.get("problema") != "LA_VISTA_PREVIA_ESTA_PEDIDA_POR_VARIABLE_Y_EL_PLUGIN_NO_SE_CARGA"
+    assert informe["cifras"]["pruebas"] == 5

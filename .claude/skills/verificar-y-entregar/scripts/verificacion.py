@@ -360,6 +360,18 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     import threading
     salida.mkdir(parents=True, exist_ok=True)
     extra = tuple(extra)
+    # La vista previa de certificacion hay que pedirla DOS veces: la variable y el plugin. Con la variable sola, el
+    # porton de linaje rechaza el candidato y decenas de pruebas fallan como si el codigo estuviera roto. Medido el
+    # 2026-12-22: 33 de 40 de `test_runtime_authority_surface.py` en una corrida con la variable puesta y sin `-p`.
+    # Falla CERRADO en vez de entregar esas cifras: no se anade el plugin por cuenta propia, porque pedirlo dos veces
+    # es justamente lo que el plugin documenta.
+    pedida = (os.environ.get("MRS_CORE_CERTIFICATION_PREVIEW") or "").strip()
+    if pedida and not any("test_core_certification_preview" in str(x) for x in extra):
+        return {"ok": False, "problema": "LA_VISTA_PREVIA_ESTA_PEDIDA_POR_VARIABLE_Y_EL_PLUGIN_NO_SE_CARGA",
+                "detalle": {"MRS_CORE_CERTIFICATION_PREVIEW": pedida, "pytest_extra": list(extra),
+                            "que_hacer": "anade --pytest-extra '-p test_core_certification_preview', o desactiva la "
+                                         "variable; con la variable sola la vista previa NO se aplica y el porton de "
+                                         "linaje rechaza el candidato"}}
     completo = manifiesto(repo, patron) if fragmento else None
     todos_los_archivos = sorted(repo.glob(patron)) if archivos is None else [
         Path(a) if Path(a).is_absolute() else repo / a for a in archivos]
