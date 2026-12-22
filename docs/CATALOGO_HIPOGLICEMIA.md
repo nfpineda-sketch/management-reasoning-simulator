@@ -279,6 +279,7 @@ Cada diferencia está declarada en el registro de correcciones; la prueba `test_
 | C-2026-11-20-01 | Órdenes de infusión: un número sin unidades nunca se ejecuta como tasa | general | technical_defect | clinical | — |
 | C-2026-11-20-02 | Órdenes de infusión: un objetivo o una tasa incompleta nunca es una tasa, y se repara en el lector | general | technical_defect | clinical | — |
 | C-2026-11-21-01 | Órdenes vasoactivas: una tasa y una suspensión pertenecen a un solo fármaco, la unidad se exige y la orden incompleta nunca se vuelve ejecutable | general | technical_defect | clinical | — |
+| C-2026-12-21-01 | La condición crítica «el digesto de la Fase 2 cambió» informaba la compuerta entera y no el digesto del cierre | general | technical_defect | none | — |
 
 ## La batería, configuración por configuración
 

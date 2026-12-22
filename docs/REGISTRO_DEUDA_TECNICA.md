@@ -3516,8 +3516,16 @@ de palabras sueltas.
 
 **Qué se hizo aquí.** No ampliar la lista: las pruebas de este ciclo usan `test_model_name_guard.LISTA` y
 `LISTA_LARGA` tal como están, en vez de inventar una sexta copia con nombres añadidos. Si alguna vez hace falta
-añadir un nombre que es palabra castellana, hay que anclarlo con su prefijo de identificador, como ya se hace con
-`claude-` y `gpt-`.
+añadir un nombre que es palabra castellana, hay que anclarlo con su prefijo de identificador, como ya se hace
+con los dos prefijos que `test_model_name_guard_analysis.PREFIJOS` declara.
+
+*[2026-12-22, enmienda de esta misma entrada: esta frase **citaba los dos prefijos literalmente** y por eso la propia
+guarda los encontraba aquí. Lo halló la primera certificación integral en el entorno de referencia (corrida
+`51058552169`), que es la única que ejercita las tres guardas que leen este registro: `test_phase3_nr_ratification_records::test_r7`,
+`test_phase3_tone_titration_records::test_r8` y `test_phase3_tone_ratification_records::test_r6`. Las tres
+comparan por **subcadena** para los prefijos, que es correcto —ahí la subcadena ES la forma buscada—, así que el
+defecto estaba en el texto, no en la guarda. La entrada queda nombrando la constante en vez de su contenido. No es
+una regresión de la integración de hoy: el texto entró con `911d1e6` y el nivel 2 no cubre estos archivos.]*
 
 ### Numeración de este ciclo
 

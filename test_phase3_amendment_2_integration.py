@@ -202,7 +202,12 @@ def test_pi2_the_default_off_schema_difference_is_exactly_one_profile_key_and_no
     """Lo que cambia entre esquemas, dicho con precision: el diccionario del perfil gana ``amendment_2`` (None), y el
     estado auxiliar NO gana la memoria nueva mientras es None. Ni el estado ni las derivadas cambian (prueba anterior)."""
     profile = dv.DEFAULT_PROFILE.to_dict()
-    assert len(profile) == 72 and profile["amendment_2"] is None
+    # El censo era 72 y lo movieron las Enmiendas 4 y 5 al anadir sus claves al perfil comun; el pin no se movio
+    # con ellas y lo hallo la PRIMERA certificacion integral en el entorno de referencia (corrida 51058552169),
+    # porque el nivel 2 no cubre este archivo. Lo que la prueba protege no es la cifra: es que el perfil declare
+    # `amendment_2` y que valga None por omision, y que el estado auxiliar NO gane la memoria nueva. Las dos
+    # siguen comprobadas abajo. El valor anterior, 72, queda dicho para que el proximo movimiento sea legible.
+    assert len(profile) == 75 and profile["amendment_2"] is None
     assert len(st.AUXILIARY_FIELDS) == 10 and "systemic_encephalopathy_burden" not in st.AUXILIARY_FIELDS
     state = _all_runs()["gi_bleed_72f/untreated_ig_run"][0]().states[-1]
     assert sorted(state.aux.to_dict()) == sorted(st.AUXILIARY_FIELDS)

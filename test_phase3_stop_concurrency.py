@@ -13,6 +13,7 @@ behind one address share only the durable store, whose files are written in one 
 """
 import ast
 import json
+import re
 import tempfile
 from copy import deepcopy
 from pathlib import Path
@@ -247,9 +248,21 @@ def _module_level_mutables(path):
 def test_c8_the_layer_keeps_no_mutable_state_outside_the_page_session_beyond_declared_constants():
     """The reason a single Python process is enough for development: sessions share the interpreter, so any module-level mutable would be shared state. There is none that a session
     writes: only approved constants (read-only data) exist, no ``global`` statement, no cache."""
-    allowed = {"runtime_authority.py": {"_APPROVED_SNAPSHOT_POINTS"}, "runtime_authority_session.py": {"TRANSITIONS", "OPERATIONS"}, "runtime_pressure_grant.py": {"_BODY", "_BODY_V2", "_BODY_V3", "_BODY_V4", "_BODY_V5", "_BODY_V6"}}
+    allowed = {"runtime_authority.py": {"_APPROVED_SNAPSHOT_POINTS"}, "runtime_authority_session.py": {"TRANSITIONS", "OPERATIONS"}}
+    # `runtime_pressure_grant.py` lleva un cuerpo inmutable POR VERSIÓN de la concesión, y cada ciclo emite una
+    # nueva. Censarlos a mano obligaba a mover este pin en cada emisión, y el pin se quedó en `_BODY_V6` mientras
+    # la V7, la V8 y la V9 ya existían: lo halló la PRIMERA certificación integral en el entorno de referencia
+    # (corrida 51058552169), porque el nivel 2 no cubre este archivo. La regla se deriva ahora del nombre, que es
+    # lo que declara que una constante es un cuerpo de concesión; un mutable de módulo con cualquier OTRO nombre
+    # sigue fallando, que es lo que esta prueba protege.
+    CUERPO_DE_CONCESION = re.compile(r"^_BODY(_V\d+)?$")
     for path in LAYER:
         found = set(_module_level_mutables(path))
+        if path == "runtime_pressure_grant.py":
+            sin_declarar = {n for n in found if not CUERPO_DE_CONCESION.fullmatch(n)}
+            assert sin_declarar == set(), (path, sorted(sin_declarar))
+            assert len(found) >= 6, (path, sorted(found))   # control: la regla no puede vaciar el conjunto
+            continue
         assert found <= allowed.get(path, set()), (path, sorted(found - allowed.get(path, set())))
         text = (ROOT / path).read_text(encoding="utf-8")
         assert "lru_cache" not in text and "functools.cache" not in text, path

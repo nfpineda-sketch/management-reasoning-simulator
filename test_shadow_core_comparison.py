@@ -56,10 +56,46 @@ def without_refill(results):
     return {key: _without_refill(result) for key, result in results.items()}
 
 
+#: Lo que el registro congelado afirma del cierre: cada una de estas secciones tiene que coincidir EXACTAMENTE.
+#: `parameters` no esta aqui y la razon esta escrita en la prueba de abajo.
+SECCIONES_HISTORICAS = ("case_parameter_rules", "channel_bounds", "core_version", "decisions", "differences",
+                        "legacy", "legacy_literals", "scenarios")
+
+
 def test_the_committed_golden_report_is_the_one_the_engines_produce(results):
+    """Las ocho secciones historicas, exactas; `parameters` como SUPERCONJUNTO con el mismo texto.
+
+    Por que la diferencia. `golden_report` compone dos cosas distintas: lo que el cierre produjo —escenarios,
+    decisiones, diferencias, el motor heredado y sus literales, las cotas de canal, las reglas de parametro por caso
+    y la version del nucleo— y la TABLA DE DECLARACIONES de parametros, que se lee viva y que cada enmienda
+    posterior amplia. La sustitucion del arbol (`a3.tree`) cubre lo primero y no la segunda, asi que una enmienda
+    que solo DECLARA un parametro nuevo movia esta comparacion sin que nada historico cambiara.
+
+    Medido el 2026-12-22 bajo el arbol de la Enmienda 3, que es el que este archivo afirma: las OCHO secciones
+    historicas son identicas y la unica deriva son TRES declaraciones nuevas —`cerebral_glucose_gain`,
+    `cerebral_glucose_mapping` y `reversible_load_rule`—, con **cero** quitadas y **cero** cambiadas. Lo hallo la
+    primera certificacion integral en el entorno de referencia (corrida 51058552169), porque el nivel 2 no cubre
+    este archivo.
+
+    Por que NO se regenera el registro. Este archivo dice de si mismo que lo que afirma es historico y que sus
+    valores esperados **no se reescriben**; regenerar el golden con el nucleo vivo seria reescribir un registro del
+    cierre para acomodar una enmienda posterior, que es exactamente lo que la metodologia prohibe. La prueba pasa a
+    decir lo que de verdad protege.
+
+    Lo que sigue fallando: una seccion historica que cambie, un parametro que DESAPAREZCA del golden y un parametro
+    cuyo texto o cuya procedencia cambie. Lo unico que se admite es una declaracion NUEVA, y la prueba la nombra.
+    """
     produced = json.loads(json.dumps(golden_report(list(results.values())), allow_nan=False))
-    assert produced == json.loads(GOLDEN.read_text(encoding="utf-8")), (
-        "regenerate with `python -m clinical_core.shadow --write-golden` only after reviewing every difference")
+    committed = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    assert sorted(produced) == sorted(committed), (sorted(set(produced) ^ set(committed)),)
+    for section in SECCIONES_HISTORICAS:
+        assert produced[section] == committed[section], section
+    # control: ninguna seccion historica puede quedar fuera de la lista sin que esta prueba lo diga
+    assert set(SECCIONES_HISTORICAS) | {"parameters"} == set(committed), sorted(set(committed))
+    declared, frozen = produced["parameters"], committed["parameters"]
+    assert set(frozen) <= set(declared), ("desaparecieron del vivo:", sorted(set(frozen) - set(declared)))
+    for name in sorted(frozen):
+        assert declared[name] == frozen[name], (name, frozen[name], declared[name])
 
 
 def test_every_difference_is_explained_and_every_explanation_still_applies(results):
