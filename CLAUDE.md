@@ -7,6 +7,9 @@ pedir decisión: no elegir en silencio ni crear una tercera versión.
 ## Fuentes de verdad
 - Marco y metodología: `docs/AI_ADVISOR_CHARTER.md` (§0–§101 y addenda A1–A3).
 - Decisiones y estado vigente de la etapa: `docs/COLA_DECISIONES_AI_ADVISOR.md` (el Decision File de la §3).
+- Decisiones **pendientes**, en un solo registro con los seis campos del mandato del 2026-12-22:
+  `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`. El Decision File asienta lo decidido; ese registro lista
+  lo que no lo está, agrupado en paquetes de revisión clínica, docente, de datos, de piloto y técnica.
 - Baselines congelados: `validation/BASELINES.md` (sólo lectura).
 - Correcciones: `corrections_registry.py`.
 - Deuda técnica: `docs/REGISTRO_DEUDA_TECNICA.md`.
