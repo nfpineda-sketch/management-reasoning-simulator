@@ -92,6 +92,23 @@ exactamente lo que el apartado 4 del mandato pide; el censo de constructores se 
 eran el módulo del núcleo y su sonda. El patrón de las cuatro rondas es el mismo y ya no sorprende: **el candidato
 integrado mueve censos, no fisiología**.
 
+### 2r. El tramo que el encuentro de punta a punta no ejercitaba, y lo que apareció al ejercitarlo (`TD-441`)
+
+El arnés de punta a punta sustituía la elección curricular del reto por una que devuelve siempre `R2-05`. Era el
+**único** tramo del camino que no corría de verdad. Al dejarlo correr aparecieron dos cosas que la deuda no suponía:
+
+1. **La semilla es irrelevante.** Con el desempate por situaciones no vistas, el primer encuentro de un residente de
+   tercer año recibe **siempre `R2-04`** —600 de 600 semillas probadas—, porque ofrece **13** situaciones no vistas,
+   el máximo de los ocho retos elegibles, y el desempate deja **un** candidato. No había nada que fijar.
+2. **El arnés fijaba un reto que el currículo no daría.** `R2-04` admite `acs`, `pulmonary_embolism`, `bradycardia`
+   y `trauma`, y **no** `gi_bleed`. Con la elección real y el caso que el arnés fija, la aplicación levanta. Las
+   nueve pruebas de punta a punta corrían con un reto **que ese residente no recibiría en su primer encuentro**.
+
+`test_e10` cierra el tramo: el currículo elige de verdad, el caso es uno de la familia que el reto elegido admite, y
+se comprueba el reto, su motivo, que el desempate es `unmet_situations` y no la semilla, la versión del currículo y
+que el reto queda **en la fila** del intento. El archivo entero: **10 aprobadas, 8 omitidas** (las de PostgreSQL, que
+levanta el ejecutor, no la prueba).
+
 ### 2q. El primer barrido de censos sobre el candidato, con lo que no salió
 
 Sobre `1f1d13e`, con la vista previa, cuatro particiones y cuatro núcleos: **36 archivos, 948 pruebas, 0 fallas, 0

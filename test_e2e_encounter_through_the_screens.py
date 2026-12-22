@@ -137,7 +137,37 @@ ENGINES = ("sqlite", "postgres")
 @pytest.fixture(params=ENGINES)
 def program(request, tmp_path, monkeypatch):
     """Un programa real: una cuenta de residente y una docente, el caso del banco, sin red y sin credenciales."""
-    if request.param == "postgres":
+    return _un_programa(request.param, tmp_path, monkeypatch, reto_fijo=True)
+
+
+#: `TD-441`, y lo que medir el tramo real destapó. La semilla que `curriculum_runtime` saca de `secrets.randbelow`
+#: resultó **irrelevante**: con el desempate por situaciones no vistas que `challenge_targeting.unmet` calcula, el
+#: primer encuentro de un residente de tercer año recibe **siempre `R2-04`** —600 de 600 semillas probadas—, porque
+#: ofrece 13 situaciones no vistas, el máximo de los ocho elegibles, y `_targeted` deja un solo candidato. Así que
+#: aquí no hay nada que fijar: el tramo curricular es determinista por sí mismo.
+#:
+#: Lo que sí hay que cambiar es el CASO. `R2-04` admite `acs`, `pulmonary_embolism`, `bradycardia` y `trauma`, y
+#: **no** `gi_bleed`: el caso que las nueve pruebas de arriba fijan no se puede abrir con el reto que el currículo
+#: de verdad asigna. Por eso esta fixture fija uno de la familia que ese reto sí admite. Es exactamente el agujero
+#: que `TD-441` describía: el arnés no sólo fijaba el reto, lo fijaba **a uno que el currículo no daría**.
+RETO_DEL_CURRICULO = "R2-04"
+CASO_DEL_RETO_DEL_CURRICULO = "acs_54m_inferior"
+
+
+@pytest.fixture()
+def programa_con_el_reto_real(tmp_path, monkeypatch):
+    """`TD-441`: lo mismo que `program`, pero **sin** sustituir la elección curricular del reto, y con un caso del
+    banco que el reto elegido admite. Sólo SQLite: lo que esta fixture añade es el tramo curricular, no el motor, y
+    los dos motores ya están cubiertos por `program`."""
+    programa = _un_programa("sqlite", tmp_path, monkeypatch, reto_fijo=False)
+    monkeypatch.setenv("MRS_DEFAULT_VARIANT", CASO_DEL_RETO_DEL_CURRICULO)
+    return programa
+
+
+def _un_programa(motor, tmp_path, monkeypatch, *, reto_fijo):
+    """El cuerpo de las dos fixtures. `reto_fijo` es la ÚNICA diferencia, y existe porque la elección curricular
+    real toma su semilla de `secrets.randbelow`: fijarla es lo que hace que dos corridas den el mismo encuentro."""
+    if motor == "postgres":
         if not str(os.environ.get("MRS_TEST_POSTGRES_URL", "")).startswith("postgres"):
             pytest.skip("MRS_TEST_POSTGRES_URL no está en el entorno: PostgreSQL lo levanta el ejecutor, no la prueba")
         url = os.environ["MRS_TEST_POSTGRES_URL"]
@@ -156,10 +186,11 @@ def program(request, tmp_path, monkeypatch):
                         ("MRS_OFFLINE_CASES", "1"), ("MRS_DEFAULT_VARIANT", CASE)):
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    import curriculum_runtime
-    monkeypatch.setattr(curriculum_runtime, "assign_challenge", lambda *a, **k: {
-        "challenge_id": CHALLENGE, "reason": "e2e_fixture", "assignment_seed": 17,
-        "competence_decision": "Not assessed automatically"})
+    if reto_fijo:
+        import curriculum_runtime
+        monkeypatch.setattr(curriculum_runtime, "assign_challenge", lambda *a, **k: {
+            "challenge_id": CHALLENGE, "reason": "e2e_fixture", "assignment_seed": 17,
+            "competence_decision": "Not assessed automatically"})
     from resident_profile import ProfileStore
     people = {}
     for role, year in (("resident", 3), ("faculty", None)):
@@ -170,7 +201,7 @@ def program(request, tmp_path, monkeypatch):
             token = store._new_session(connection, user_id)
         ProfileStore(store).decline(token)            # el acuerdo de fotografía, respondido como lo haría alguien
         people[role] = {"token": token, "id": user_id}
-    return store, people, request.param
+    return store, people, motor
 
 
 def open_app(token, timeout=180):
@@ -551,3 +582,40 @@ def test_e9_control_the_language_model_guard_of_this_module_actually_fires(no_la
     with pytest.raises(ReachedAModel):
         openai.OpenAI(api_key="not-a-key")
     assert openai.OpenAI is no_language_model
+
+
+# -- 10 · el único tramo que este arnés no ejercitaba: la elección curricular del reto (`TD-441`) ------------------
+def test_e10_the_curriculum_itself_assigns_the_challenge_and_the_attempt_records_it(programa_con_el_reto_real):
+    """`TD-441`. Las nueve pruebas de arriba sustituyen `assign_challenge` por una que devuelve siempre el mismo
+    reto, porque la real toma su semilla de `secrets.randbelow` y el reto grabado cambiaría en cada corrida. Esta lo
+    deja en su sitio: el currículo elige de verdad y la prueba comprueba **que el reto es uno de los elegibles y por
+    qué**, no cuál. Lo que se afirma es la FORMA de la asignación, nunca un valor: fijar el valor exigiría fijar la
+    semilla, que es justo lo que esta prueba existe para no hacer."""
+    import curriculum
+    store, people, _engine = programa_con_el_reto_real
+    token, user_id = people["resident"]["token"], people["resident"]["id"]
+    at = open_app(token)
+    widget(at.button, "Begin Encounter").click().run()
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    attempt_id = at.session_state["_attempt_id"]
+    assert attempt_rows(store, user_id) == [(attempt_id, "active", 0)]
+    assert at.session_state["state"]["encounter_spec"]["variant_id"] == CASO_DEL_RETO_DEL_CURRICULO
+
+    elegibles = curriculum.assignable_challenges(3)         # el residente de la fixture es de tercer año
+    assert len(elegibles) == 8 and RETO_DEL_CURRICULO in elegibles, sorted(elegibles)
+    # Lo que el currículo REAL elige, calculado aparte con su propio desempate y comparado con lo que se grabó.
+    import challenge_targeting
+    esperado = curriculum.assign_challenge(3, [], 0, challenge_targeting.unmet([], curriculum.CHALLENGES))
+    assert esperado["challenge_id"] == RETO_DEL_CURRICULO, esperado
+    assert esperado["reason"] == "initial_exposure", esperado      # primer intento: exposición inicial
+    assert esperado["targeting"] == "unmet_situations", esperado   # y el desempate es el que decide, no la semilla
+    assert esperado["curriculum_version"] == curriculum.CURRICULUM_VERSION
+    # El reto queda EN LA FILA del intento, que es de donde se lee después.
+    with store._transaction() as connection:
+        filas = store._execute(connection, "SELECT challenge_id FROM mrs_attempts WHERE id = ?",
+                               (attempt_id,)).fetchall()
+    grabado = [fila["challenge_id"] for fila in filas]
+    assert grabado == [RETO_DEL_CURRICULO], (grabado, RETO_DEL_CURRICULO)
+    # Control de que la sustitución del arnés está DE VERDAD fuera: el reto que fijaba a mano no es éste, y su
+    # motivo, `e2e_fixture`, no lo emite el currículo nunca.
+    assert CHALLENGE != RETO_DEL_CURRICULO and esperado["reason"] != "e2e_fixture"

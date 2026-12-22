@@ -5606,3 +5606,34 @@ de sus 90 archivos expiraron: la lista fija del nivel 2 son en su mayoría censo
 lentos del repositorio. Subido a **5 400 s**, el mismo valor medido del nivel `censos`. Sus 59 fallas y 26 errores
 son de un candidato (`ac5ecb53`) **anterior a la promoción** y corrieron **sin** vista previa con el núcleo todavía
 `CANDIDATE`, así que hay que volver a medirlas sobre el árbol promovido antes de atribuirles nada.
+
+### TD-441 · El encuentro con la elección curricular real — **CERRADA (2026-12-22), y lo que destapó al medirla**
+
+**Qué decía esta deuda.** El arnés de punta a punta sustituye `curriculum_runtime.assign_challenge` por una función
+que devuelve siempre `R2-05`, porque la elección real toma su semilla de `secrets.randbelow` y el reto grabado
+cambiaría en cada corrida. Era el **único** tramo del camino que el arnés no ejercitaba de verdad.
+
+**Lo que se encontró al dejarla correr, y no es lo que la deuda suponía.** Dos cosas, las dos medidas:
+
+1. **La semilla es irrelevante.** Con el desempate por situaciones no vistas que `challenge_targeting.unmet`
+   calcula, el primer encuentro de un residente de tercer año recibe **siempre `R2-04`**: 600 de 600 semillas
+   probadas. `R2-04` ofrece **13** situaciones no vistas, el máximo de los ocho retos elegibles, y `_targeted` deja
+   un solo candidato, así que `random.Random(seed).choice` elige sobre una lista de uno. **El tramo curricular es
+   determinista por sí mismo y no había nada que fijar.**
+2. **El arnés fijaba un reto que el currículo no daría.** `R2-04` admite `acs`, `pulmonary_embolism`, `bradycardia`
+   y `trauma`, y **no** `gi_bleed`. Con la elección real y el caso que el arnés fija, la aplicación levanta
+   `ValueError: This patient variant is not available for the selected challenge.` Es decir: las nueve pruebas de
+   punta a punta corrían con `R2-05`, un reto **que ese residente no recibiría en su primer encuentro**.
+
+**Qué se hizo.** El cuerpo del fixture se extrajo a `_un_programa(motor, …, reto_fijo)`, con la sustitución como
+**única** diferencia, y se añadió `test_e10`: el currículo elige de verdad, el caso fijado es uno de la familia que
+el reto elegido admite (`acs_54m_inferior`), y la prueba comprueba el reto, su motivo (`initial_exposure`), que el
+desempate es `unmet_situations` y no la semilla, la versión del currículo, y que el reto queda **en la fila** del
+intento. Con dos controles de que la sustitución está de verdad fuera: el reto que el arnés fijaba **no** es éste,
+y su motivo `e2e_fixture` el currículo no lo emite nunca.
+
+**Lo que queda declarado.** Por qué el arnés fija un caso del banco: el camino de producción genera el caso con IA
+y este módulo prohíbe llamar a un modelo —`openai.OpenAI` está sustituido por un constructor que levanta—, así que
+`MRS_OFFLINE_CASES=1` fuerza el modo del banco. Y que un **caso impuesto por variable de operador** con un reto
+elegido puede ser un par inválido no es un defecto de producción: `tools_pilot_preflight` ya declara
+`MRS_DEFAULT_VARIANT: no_pinned_case` y rechaza un despliegue que lo fije.
