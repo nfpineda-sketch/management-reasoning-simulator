@@ -359,6 +359,56 @@ exigen exactitud (estados categóricos, decisiones, eventos, transiciones, invar
 por pequeño que sea. Lo único que esta sección cambia es que la pregunta ya no es «qué tolerancia ponemos», sino
 «qué pasa con `y`», que es **un** tipo de **una** familia.
 
+## 4g · La cadena de `y`, comprobada contra la fuente, y la asimetría que la señala (2026-12-22)
+
+La §4f dejó una sola pregunta abierta: **qué pasa con `y`**. Esta sección la responde hasta donde la estructura
+alcanza, y dice explícitamente dónde deja de alcanzar.
+
+### La cadena, eslabón por eslabón
+
+No es una narración: `test_record_diff_analysis.cadena()` la comprueba contra el árbol real por AST, de modo que si
+el núcleo cambia, la cadena **falla nombrando el eslabón** en vez de quedarse escrita.
+
+| eslabón | escribe | lee del anterior | `math` que llama | dependen de la plataforma |
+|---|---|---|---|---|
+| `target_needed` | `y` | — | `atanh` | **`atanh`** |
+| `rows_at` | `y` | — | — | — |
+| `rho_bounds` | `rho` | `y` | — | — |
+| `order` | `floors` | `rho` | — | — |
+
+**La única función de biblioteca en toda la cadena es `atanh`.** Todo lo demás son sumas, restas, divisiones y
+multiplicaciones, que IEEE-754 exige exactamente redondeadas y que por tanto dan el mismo bit en cualquier
+plataforma conforme. Y las entradas son constantes del perfil —`sinus_rate_ceiling_bpm`,
+`hr_per_sympathetic_drive`, las bandas `I_HR`— y la FC autorizada del caso, no magnitudes derivadas.
+
+### La asimetría, que es lo que el agregado no dejaba ver
+
+`x` e `y` salen de la **misma** función (`rows_at`), de las **mismas** constantes y en las **mismas** dos
+plataformas. Se diferencian en una sola cosa:
+
+| hermana | función trascendente | campo | ¿difiere entre plataformas? |
+|---|---|---|---|
+| `drive_needed` | `log` — **cubierta** por la huella numérica | `x` | **no**, 0 hojas |
+| `target_needed` | `atanh` — **no cubierta** (`TD-273`) | `y` | **sí**, 30 hojas, hasta 32 ULP |
+
+Y los tres campos restantes de `rows_at` —`existing_target`, `burden`, `h`—, que son aritmética exacta sin ninguna
+trascendente, tampoco difieren. Medido en la corrida `50952108562`: de los 18 tipos de magnitud que difieren,
+ninguno es `x`, `existing_target`, `burden` ni `h`.
+
+Dicho de otro modo: **la función que la huella cubría no produjo ninguna diferencia, y la que no cubría produjo
+todas las que están fuera del redondeo de la última cifra.** Los otros 17 tipos que difieren están aguas abajo de
+`y` por esta misma cadena (`rho` y `effective_rho` se calculan como `ylo / xhi` y `yhi / xlo`; `floors`, `chosen` y
+`chosen_x_at_mid` salen de `order(rows, rho)`; los testigos y la región, de ahí).
+
+### Lo que esta sección NO establece
+
+Lo anterior es **estructural**: dice qué funciones de biblioteca *pueden* mover cada eslabón, no cuál lo movió. Que
+`atanh` difiera **de hecho** entre glibc 2.39 y glibc 2.43 es una medición aparte —la de la huella numérica sucesora,
+9 funciones y 160 evaluaciones— y **está en curso**. Hasta que esa medición exista, la causa de los 32 ULP de `y`
+**no está establecida**: la estructura señala a `atanh` y la §4c no lo descartó porque no lo midió, pero señalar no
+es medir. Esta es exactamente la distinción que este ciclo ya tuvo que hacer dos veces, con la causa común y con la
+biblioteca matemática: una hipótesis propia, por bien fundada que esté, no es un resultado.
+
 ## 5 · Los dos defectos del ejecutor que este diagnóstico encontró de paso
 
 Ninguno de los dos es la causa de las rojas. Los dos hacían **imposible clasificarlas**, que es lo que el encargo

@@ -133,3 +133,47 @@ def test_d3_la_distancia_relativa_se_calcula_sobre_la_escala_mayor_y_no_divide_p
     assert 0 < esperada < 1e-15
     assert D._ulps(almacenado, vivo) == 2
     assert D._ulps(0.0, 0.0) == 0
+
+
+# -- E. la cadena de `y`: de una función de biblioteca a cinco campos categóricos ----------------------------------
+def test_e1_la_unica_funcion_de_biblioteca_en_la_cadena_de_y_es_atanh():
+    """Lo estructural, comprobado contra la fuente: qué puede mover cada eslabón, no qué lo movió."""
+    c = D.cadena()
+    assert c["funciones_de_biblioteca_en_la_cadena"] == ["atanh"], c["funciones_de_biblioteca_en_la_cadena"]
+    assert all(e["lee_ese_campo"] for e in c["eslabones"]), \
+        "algún eslabón no lee el campo del anterior: la cadena está desfasada del núcleo"
+
+
+def test_e2_la_asimetria_entre_las_dos_hermanas_es_la_funcion_de_biblioteca():
+    """`x` e `y` salen de la misma función, de las mismas constantes y en las mismas plataformas. La diferencia es
+    cuál función trascendente entra: `log` en una, `atanh` en la otra."""
+    a = D.cadena()["asimetria"]
+    assert a["drive_needed"] == {"math": ["log"], "dependen_de_la_plataforma": ["log"], "campo": "x"}
+    assert a["target_needed"] == {"math": ["atanh"], "dependen_de_la_plataforma": ["atanh"], "campo": "y"}
+    assert a["drive_needed"]["dependen_de_la_plataforma"] != a["target_needed"]["dependen_de_la_plataforma"]
+
+
+def test_e3_control_una_funcion_exenta_no_cuenta_como_de_biblioteca(monkeypatch):
+    """Control del mecanismo: si `atanh` se declarara exacta, la cadena quedaría vacía, y eso sería falso."""
+    monkeypatch.setattr(D, "EXACTAS", D.EXACTAS | {"atanh"})
+    assert D.cadena()["funciones_de_biblioteca_en_la_cadena"] == [], \
+        "con `atanh` exenta la cadena tiene que quedar vacía: es lo que prueba que la clasificación decide"
+
+
+def test_e4_control_la_cadena_se_rompe_si_el_nucleo_cambia(monkeypatch):
+    """Control: la cadena no es una narración. Si un eslabón no existe en la fuente, falla nombrándolo."""
+    monkeypatch.setattr(D, "CADENA_DE_Y", ({"modulo": "asthma_distress_migration",
+                                            "funcion": "una_funcion_que_no_existe", "escribe": "y", "lee": None},))
+    try:
+        D.cadena()
+    except AssertionError as error:
+        assert "una_funcion_que_no_existe" in str(error)
+    else:
+        raise AssertionError("una función inexistente tenía que romper la cadena")
+
+
+def test_e5_la_cadena_no_afirma_la_causa_sino_lo_que_puede_moverla():
+    """El límite del reclamo, dentro del propio resultado: estructura no es medición."""
+    significa = D.cadena()["significa"]
+    assert "ESTRUCTURAL" in significa
+    assert "la causa no está establecida" in significa

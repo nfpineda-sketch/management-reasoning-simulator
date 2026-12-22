@@ -12,6 +12,7 @@ distinción la hace una persona docente con el dato delante, no este módulo.
 """
 from __future__ import annotations
 
+import ast
 import importlib
 import json
 import math
@@ -175,3 +176,88 @@ def informe() -> dict:
 
 if __name__ == "__main__":
     print(json.dumps(informe(), indent=1, ensure_ascii=False, default=str))
+
+
+# == La cadena de `y`: de una función de biblioteca a cinco campos categóricos ===================================
+# Medido el 2026-12-22 sobre el reparto por tipo de magnitud de GitHub Actions (corrida `50952108562`): de los 18
+# tipos que difieren, `y` es el único fuera del redondeo de la última cifra (32 ULP, 6,74e-15, 30 de las 88 hojas).
+# Y hay una asimetría que el agregado no dejaba ver: `x` y `y` se calculan en la MISMA función, desde las MISMAS
+# constantes del perfil y en las mismas dos plataformas. `x` NO difiere. `y` sí.
+
+#: Funciones de `math` cuyo resultado no depende de la biblioteca de la plataforma, cada una con su razón. La lista
+#: es el complemento: lo que no esté aquí se considera dependiente de la plataforma.
+EXACTAS = {
+    "floor", "ceil", "trunc", "fabs", "copysign", "ldexp", "frexp", "modf", "ulp", "nextafter",   # bits y exponente
+    "isnan", "isinf", "isfinite", "isclose",                                                      # predicados
+    "fsum", "prod",                                                                               # exactas en CPython
+    "gcd", "lcm", "factorial", "comb", "perm", "isqrt",                                           # enteras
+}
+
+#: Cada eslabón: la función que escribe, el campo que escribe y el campo que lee del eslabón anterior. No es una
+#: narración: cada uno se comprueba contra la fuente real por AST, así que si el núcleo cambia, la cadena falla.
+CADENA_DE_Y = (
+    {"modulo": "asthma_distress_migration", "funcion": "target_needed", "escribe": "y", "lee": None},
+    {"modulo": "asthma_distress_migration", "funcion": "rows_at", "escribe": "y", "lee": None},
+    {"modulo": "asthma_distress_migration", "funcion": "rho_bounds", "escribe": "rho", "lee": "y"},
+    {"modulo": "asthma_distress_migration", "funcion": "order", "escribe": "floors", "lee": "rho"},
+)
+
+#: El control de la asimetría: dos funciones hermanas del mismo módulo, una con la función cubierta por la huella
+#: numérica y otra con la que no lo estaba.
+HERMANAS = {"drive_needed": "x", "target_needed": "y"}
+
+
+def _definicion(modulo: str, funcion: str):
+    """El nodo AST de una función del núcleo, buscada por nombre en su módulo."""
+    ruta = AQUI / "clinical_core" / f"{modulo}.py"
+    arbol = ast.parse(ruta.read_text(encoding="utf-8"))
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.FunctionDef) and nodo.name == funcion:
+            return nodo
+    raise AssertionError(f"{modulo}.{funcion} no existe: la cadena está desfasada del núcleo")
+
+
+def math_que_llama(modulo: str, funcion: str) -> set:
+    """Las funciones de `math` que esa función llama, por AST y no por lectura."""
+    return {n.func.attr for n in ast.walk(_definicion(modulo, funcion))
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+            and isinstance(n.func.value, ast.Name) and n.func.value.id == "math"}
+
+
+def campos_que_lee(modulo: str, funcion: str) -> set:
+    """Con qué campo del eslabón anterior trabaja: las claves literales que indexa Y los nombres de sus parámetros.
+
+    Las dos cosas, porque un eslabón puede recibir el campo anterior indexando un diccionario (`r["y"]`) o
+    recibiéndolo como argumento (`order(rows, rho)`). Mirar sólo lo primero daba `lee_ese_campo` falso en `order`,
+    que es justamente el eslabón que recibe `rho` por parámetro."""
+    nodo = _definicion(modulo, funcion)
+    indexados = {n.slice.value for n in ast.walk(nodo)
+                 if isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Constant)
+                 and isinstance(n.slice.value, str)}
+    parametros = {a.arg for a in list(nodo.args.args) + list(nodo.args.kwonlyargs)}
+    return indexados | parametros
+
+
+def cadena() -> dict:
+    """La cadena entera, comprobada contra la fuente: qué `math` entra en cada eslabón y qué campo lee del anterior."""
+    eslabones = []
+    for paso in CADENA_DE_Y:
+        llamadas = math_que_llama(paso["modulo"], paso["funcion"])
+        eslabones.append({**paso, "math": sorted(llamadas),
+                          "dependen_de_la_plataforma": sorted(llamadas - EXACTAS),
+                          "lee_ese_campo": paso["lee"] is None or paso["lee"] in campos_que_lee(
+                              paso["modulo"], paso["funcion"])})
+    no_exactas = sorted({f for e in eslabones for f in e["dependen_de_la_plataforma"]})
+    return {
+        "eslabones": eslabones,
+        "funciones_de_biblioteca_en_la_cadena": no_exactas,
+        "asimetria": {nombre: {"math": sorted(math_que_llama("asthma_distress_migration", nombre)),
+                               "dependen_de_la_plataforma": sorted(
+                                   math_que_llama("asthma_distress_migration", nombre) - EXACTAS),
+                               "campo": campo}
+                      for nombre, campo in sorted(HERMANAS.items())},
+        "significa": ("la cadena se comprueba contra la fuente, no se narra. Lo que esto establece es ESTRUCTURAL: "
+                      "qué funciones de biblioteca pueden mover cada eslabón. Que `atanh` las mueva DE HECHO entre "
+                      "dos plataformas es una medición aparte, la de la huella numérica, y hasta que esa medición "
+                      "exista para `atanh` la causa no está establecida"),
+    }
