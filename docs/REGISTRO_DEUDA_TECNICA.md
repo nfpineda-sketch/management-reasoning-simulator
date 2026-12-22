@@ -2002,7 +2002,9 @@ Estas cuatro entradas se propusieron con `TD-204` a `TD-207`, tomadas después d
 cabeza publicada de `phase-2-amendment-5-common-mechanisms` (`f0519b0`). Si el merge encuentra una colisión,
 **se renumera ésta** y no la otra, según la regla que fijó `TD-199`. Las filas `FD-E2E-01` a `FD-E2E-13` quedan
 propuestas en el Decision File.
-## TD-215 · La §6.4 de la matriz describe la carga ácida dentro de la cadena de la deuda, y no cuelga de ella
+## TD-215 · La §6.4 de la matriz describe la carga ácida dentro de la cadena de la deuda, y no cuelga de ella — **CERRADA (2026-12-22)**
+
+*(Cerrada el 2026-12-22 por `FD-COORD-11`: el archivo quedó en la misma rama, así que la corrección se hizo **dentro del documento**, fechada y visible, sin borrar lo que decía. `docs/PHASE3_MECHANISM_MATRIX.md` §6.4 conserva su párrafo y lleva debajo la corrección con la medición, y la atribución de la garantía pasa a la regla de reemplazo de `derived.derive`, ahora documentada y verificada en `docs/PHASE3_SINGLE_SOURCE_RULES.md`. La compuerta de la §6.4 **no** se modificó.)*
 
 **Qué se midió** (2026-12-22, `test_shared_coordinates.py::test_c2` y `::test_f3`, rama
 `phase-3-shared-coordinates`). Moviendo **sólo** el débito `D` de un estado real y volviendo a integrar el mismo
@@ -2077,4 +2079,69 @@ merge. Esta página ya la lleva reparada, y la entrada deja el inventario hecho.
 Estas entradas tomaron `TD-215`, `TD-216` y `TD-217`, por encargo expreso, dejando libre el tramo `TD-203` a `TD-214`
 para las líneas hermanas que avanzaban en paralelo sobre los mismos registros. Si el merge encuentra otro uso de esos
 números, hay que renumerar **estas** entradas, no las otras. Las filas `FD-COORD-01` a `FD-COORD-10` quedaron
+registradas en el Decision File el 2026-12-22.
+
+
+## TD-220 · La identidad de la regla de la FR no distingue reemplazo de máximo en 48 de 366 minutos
+
+**Qué se midió** (2026-12-22, `test_coord_d1.py::test_c3`, rama `phase-3-coord-d1`). La regla de reemplazo de la
+frecuencia respiratoria se verifica por identidad: `derive` devuelve **exactamente** una de las dos cuentas
+metabólicas. La identidad falla ante cualquier composición **sólo donde las dos cuentas difieren**, y eso se midió
+composición por composición sobre los 366 minutos de las seis familias:
+
+| composición | distancia mínima a lo que `derive` devuelve | minutos en que coincide |
+|---|---|---|
+| suma | **6,0 /min** | **0 / 366** |
+| media | 0,0 | 1 / 366 |
+| **máximo** | **0,0** | **48 / 366** |
+
+Los 48 minutos están todos en `acs` y en el `opioid`, las dos familias donde las dos cuentas difieren por menos de
+1,6 /min y la del ácido resulta ser la **mayor**: allí un máximo devolvería el mismo número que el reemplazo.
+
+**Qué falta para cerrarlo.** Un estado donde la cuenta del **lactato** sea la mayor de las dos. Ninguna de las diez
+corridas certificadas lo tiene, así que no se puede construir sin inventar un estado, y eso sería una magnitud nueva.
+La vía limpia es estructural: leer en `derived.derive` que la asignación **no nombra** la variable que reemplaza
+—lo que `test_b1` ya comprueba por AST— y declararlo como la mitad estructural de la verificación.
+
+**Lo que NO es.** No es una regla sin verificar: está verificada como «no es una suma» en **todo** minuto y como «no
+es un máximo» en **318 de 366**. Es el alcance exacto de lo demostrado, escrito tal cual.
+
+## TD-221 · La concesión viva no nombra la frecuencia respiratoria ni en el dominio ni en las exclusiones
+
+**Qué se midió** (2026-12-22, `test_coord_d1.py::test_e5`). `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9`, modo
+`PRESSURE_ONLY`, concede el dominio `('sbp', 'dbp', 'map')` y excluye
+`('consciousness', 'mental_status', 'collapse', 'terminal', 'pulse', 'oxygenation', 'lactate', 'hb')`.
+**`respiratory_rate` no está en ninguna de las dos listas.**
+
+**Por qué importa ahora.** Si la fisiología ácido-base de GI se encendiera, lo único observable que cambiaría sería la
+frecuencia respiratoria (medido: hasta +1,2543 /min). Bajo la autoridad viva, la FR que ve el residente la pone el
+motor heredado, así que el cambio sería **invisible en la página** y visible en la sombra y en los registros sellados
+de desarrollo. Que el dominio sea una lista de **permiso** hace que la lectura segura sea «no concedido», pero el
+silencio no está escrito en ninguna parte.
+
+**Lo que NO es.** No es una autoridad ampliada ni un hueco demostrado: es una ausencia en el cuerpo de la concesión.
+Declararla «no concedida» expresamente, o nombrarla en las exclusiones, es una decisión docente, y una concesión
+**nunca se edita**: otro cuerpo es otra versión.
+
+## TD-222 · Las tres distinciones se midieron en dos canales, y el núcleo modela más de dos
+
+**Qué se midió** (2026-12-22, `test_coord_d1.py::test_f1` a `test_f5`). El esfuerzo compensatorio, la reserva
+remanente y el déficit funcional se definieron operacionalmente sobre dos canales —la **extracción** (índice) y el
+**cronotropismo** (lpm)—, y nunca se suman, porque sumar un índice de extracción con latidos por minuto sería la misma
+doble cuenta que este ciclo existe para evitar.
+
+Quedan **fuera** de la medición otras capacidades compensatorias que el núcleo sí modela: el **tono vascular** (la
+respuesta compensatoria de `T`, con su ganancia y su cota) y la **precarga** (el relleno de plasma y la curva de
+precarga). Si se midieran, la lectura de «reserva remanente» tendría más de dos canales y la dissociación entre
+canales —hoy 122 minutos con la extracción agotada y el cronotropismo casi intacto— podría ser mayor o menor.
+
+**Lo que NO es.** No es un error de la medición publicada: lo medido en los dos canales está medido, y la distinción
+docente se sostiene sobre ellos. Es alcance que falta, y afecta a `MECH-D1` sólo en la dirección de **reforzar** la
+recomendación: más canales significa más sitios donde la compensación puede estar gastada o intacta, no menos.
+
+### Numeración de este ciclo
+
+Estas entradas tomaron `TD-220`, `TD-221` y `TD-222`, por encargo expreso, dejando libre `TD-218` y `TD-219` para las
+líneas hermanas (en la rama ya estaban `TD-201` a `TD-207` y `TD-210` a `TD-217`). Si el merge encuentra otro uso de
+esos números, hay que renumerar **estas** entradas, no las otras. Las filas `FD-COORD-11` a `FD-COORD-18` quedaron
 registradas en el Decision File el 2026-12-22.

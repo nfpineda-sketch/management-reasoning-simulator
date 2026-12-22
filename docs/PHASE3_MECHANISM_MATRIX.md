@@ -285,6 +285,22 @@ La compuerta cuenta **cuántos caminos independientes llevan la coordenada compa
 ver**, y el límite es **uno, no cero**: la cadena de la deuda (L4 → `D` → lactato / carga ácida / FR / FC) ya la lleva
 hoy, y eso es correcto — es la fuente de verdad única. Dos es la doble cuenta.
 
+> **Corrección del 2026-12-22 (`FD-COORD-03`, `FD-COORD-11`, `TD-215`).** El párrafo de arriba se conserva tal como se
+> publicó y **ese eslabón es inexacto**: la carga ácida **no** cuelga de `D`. Medido moviendo **sólo** `D` de un estado
+> real y volviendo a integrar el mismo minuto, en las seis familias: el lactato se mueve en las **seis** y la carga
+> ácida en **ninguna**. `integration._oxygen_debt` y `integration._acid_burden` llaman **los dos** a
+> `derived.effective_oxygen_deficit` con la demanda y la entrega del mismo minuto, así que la carga ácida es un
+> **segundo lector directo** de la coordenada compartida y no una consecuencia del débito. La cadena correcta es
+> L4 → {`D` → lactato → FR/FC} **y** L4 → {carga ácida → impulso respiratorio → FR}, dos ramas del mismo déficit.
+>
+> El **veredicto** de esta compuerta no cambia: sigue habiendo una sola fuente de verdad por coordenada, y la compuerta
+> general lo comprueba sobre 182 rutas en las diez corridas (`docs/PHASE3_SHARED_COORDINATES.md`). Lo que cambia es
+> **quién lo garantiza**: no esta compuerta —que cuenta 1 igual en la familia cuya FR mueve el lactato y en las cinco
+> cuya FR mueve la carga ácida, porque sólo mira que el perfil declare la ganancia de deuda— sino una **regla de
+> reemplazo** dentro de `derived.derive`, documentada y verificada formalmente el 2026-12-22 en
+> `docs/PHASE3_SINGLE_SOURCE_RULES.md` y fijada por `test_coord_d1.py`. Esta compuerta **no** se modifica: la
+> corrección es de redacción y de atribución de la garantía.
+
 | corrida | caminos | veredicto |
 |---|---|---|
 | los **seis** perfiles comprometidos, tal como están publicados | **1** cada uno | `THE_SHARED_COORDINATE_REACHES_THE_OBSERVABLE_THROUGH_ONE_PATH` |
