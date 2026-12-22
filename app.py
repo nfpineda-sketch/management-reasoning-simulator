@@ -12131,6 +12131,48 @@ def _clinical_encounter_workspace():
                                             save_session(ACCOUNT_CONTEXT)
                                         rerun_app()
 
+                    # Where the resident says WHAT THEY SAW after an order whose response has already
+                    # arrived, and how it sits against what they had said would happen. It is the one
+                    # question this adds, it is asked only where there is a response to look at, and it
+                    # is off unless MRS_RETROSPECTIVE_COMPARISON=on: with the gate closed nothing is
+                    # drawn and nothing is written. The shape is the one the urgent retrospective
+                    # already proved (faculty decision 12 of 2026-09-25): words written later, about an
+                    # earlier decision, with the minute they were written, never as reasoning shown when
+                    # the decision was taken. Nothing here is scored and nothing here holds an order.
+                    import retrospective_capture as _capture
+                    if _capture.enabled() and not st.session_state.get("pending_reasoning"):
+                        _capture_index = _capture.pending_for(
+                            st.session_state.get("management_trace") or [],
+                            st.session_state.state.get("sim_time"))
+                        if _capture_index is not None:
+                            with st.expander(_record_words(
+                                    "Say what you saw after your last order (optional, recorded as written now)")):
+                                st.caption(_record_words(
+                                    "What you write here is recorded as written now, with the response already in "
+                                    "front of you, and never as reasoning shown when the decision was taken. There "
+                                    "is no right answer and nothing here goes into any count."))
+                                with st.form(f"retrospective_comparison_{_capture_index}"):
+                                    _capture_text = st.text_area(
+                                        _lang.say(_capture.QUESTION), height=78,
+                                        help=_lang.say(_capture.HELP),
+                                        key=f"retrospective_comparison_{_capture_index}_text")
+                                    # No name of its own in the authority registry: the whole region already
+                                    # sits inside `not _authority_stopped`, so a stopped session never draws
+                                    # it. That is the strictest of the three classes and adds no route.
+                                    if st.form_submit_button(_record_words("Save what you saw")):
+                                        try:
+                                            _capture.record(st.session_state.management_trace, _capture_index,
+                                                            _capture_text,
+                                                            minute=st.session_state.state.get("sim_time"))
+                                        except _capture.CaptureRefused:
+                                            # Nothing written is nothing recorded, and the record says
+                                            # nothing about it: an empty box is not an omission.
+                                            pass
+                                        else:
+                                            if ACCOUNT_CONTEXT:
+                                                save_session(ACCOUNT_CONTEXT)
+                                            rerun_app()
+
                     if not submitted:
                         # Phase 0 (0D): the text is written down by the Send callback before
                         # anything runs, runs once, and is never lost to a double click or a
