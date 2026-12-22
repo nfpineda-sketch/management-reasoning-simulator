@@ -1,11 +1,10 @@
 # Cierre progresivo de la hemorragia digestiva
 
 **Fecha:** 2026-12-22 · **Rama:** `phase-5-gi` (desde `86ba95f`) · **Decisiones:** `FD-GI5-01` a `FD-GI5-20` ·
-**Deuda:** `TD-370` a `TD-379` · **Registro:** `docs/revision/PHASE5_GI_CLOSURE_SUCCESSOR_1.json` (`GI_CLOSURE_V1_SUCCESSOR_1`), que nombra a la
-primera representación `docs/revision/PHASE5_GI_CLOSURE.json` (`GI_CLOSURE_V1`), **conservada byte por byte**: el
-sucesor se generó el mismo día y antes de cualquier revisión humana, porque la comprobación de integridad del
-conjunto se añadió después de publicar la primera y con ella cambió el digesto de su código generador. Ninguna
-trayectoria, magnitud ni veredicto cambió entre las dos.
+**Deuda:** `TD-370` a `TD-379` · **Registro:** `docs/revision/PHASE5_GI_CLOSURE.json` (`GI_CLOSURE_V1`), un registro **del contrato de registros
+históricos**: bloque de procedencia, huella del código generador, digesto de los datos de origen, sello y **entrada
+en el índice** (`HISTORICAL_RECORD_INDEX.json`, 143 entradas; el digesto fijado de las entradas se movió en el mismo
+cambio, donde un revisor lo ve). Ningún registro anterior se reescribió y ninguna fijación legada se movió.
 
 **Lo que este documento es.** El expediente del ciclo que la decisión docente del 2026-12-22 autorizó: C-D3, C-D0,
 C-D1 y C-D2 conjuntamente, la unificación experimental de la lectura de consciencia, el control definitivo de la
@@ -348,6 +347,22 @@ esté probado**, porque la magnitud sigue siendo una decisión clínica pendient
 
 ---
 
+## 7b. Un error propio que un invariante del repositorio cazó
+
+Las dos primeras representaciones del registro que escribí en este ciclo eran JSON corriente en `docs/revision/`:
+sin bloque de procedencia, sin sello y **fuera del índice de registros históricos**. `historical_records.index_problems`
+las rechazó por nombre (`RECORD_IS_NOT_IN_THE_INDEX`) a través de `test_phase3_gi_stage3b.py`, y tenía razón: **no
+eran registros del contrato**. No se corrigieron en el sitio ni se declararon sucesoras entre sí —una sucesión entre
+dos archivos que nunca fueron registros habría sido una ficción—: se reemplazaron, antes de que nadie las leyera y
+antes de que entraran a ningún índice, por **un** registro del contrato, sellado e indexado. El digesto fijado de las
+entradas del índice se movió en el mismo cambio, con su motivo escrito al lado, que es el camino que el contrato
+prevé para un registro nuevo.
+
+Queda dicho porque es la clase de cosa que conviene que esté escrita: el invariante funcionó, el error era mío, y la
+reparación no consistió en aflojar el invariante.
+
+---
+
 ## 8. Limitaciones de este ciclo
 
 1. **Nada está certificado.** Toda la medición corre bajo la vista previa de certificación de
@@ -374,6 +389,7 @@ esté probado**, porque la magnitud sigue siendo una decisión clínica pendient
 | `test_phase5_gi_consciousness_unification.py` | 13 pruebas |
 | `test_phase5_gi_full_regeneration.py` | 35 pruebas |
 | `test_phase5_gi_closure_record.py` | 8 pruebas |
+| `test_phase3_historical_record_versioning.py`, `test_phase3_gi_stage3b.py` | 64 pruebas (el índice y la fijación del conjunto de la etapa 3B) |
 | `test_phase3_source_control_stages.py`, `…_integration.py`, `test_shadow_core_isolation.py` | sin regresión |
 
 El ejecutor escalonado, nivel 1, sobre los diez módulos: **112 pruebas, 0 fallas, 0 errores, 0 omitidas**, con el

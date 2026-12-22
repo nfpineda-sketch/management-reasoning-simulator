@@ -2,9 +2,16 @@
 
 Herramienta, no archivo de pruebas. Sus aserciones viven en ``test_phase5_gi_closure_record.py``.
 
-QUÉ ES. Un registro **sucesor de nada**: es el primero de este cierre, y se añade a `docs/revision/` sin reescribir
-ninguno de los que ya están. Lleva las cifras que el informe cita y los digestos del código que las produjo, para
-que cualquiera pueda volver a derivarlas en vez de confiar en ellas.
+QUÉ ES. El primer registro de este cierre, añadido a `docs/revision/` **sin reescribir ninguno de los que ya
+están**, y escrito bajo el contrato de registros históricos: bloque de procedencia, digesto de los datos de origen,
+huella del código generador, sello, y **una entrada en el índice**. Lleva las cifras que el informe cita, para que
+cualquiera pueda volver a derivarlas en vez de confiar en ellas.
+
+CÓMO LLEGÓ A ESTA FORMA, porque importa. Las dos primeras representaciones que escribí en este ciclo eran JSON
+corriente, sin procedencia, sin sello y fuera del índice. El invariante del índice las rechazó —`RECORD_IS_NOT_IN_THE_INDEX`—
+y tenía razón: no eran registros del contrato. No se «corrigieron» ni se declararon sucesoras entre sí, porque una
+sucesión entre dos archivos que nunca fueron registros habría sido una ficción: se reemplazaron por éste, que sí lo
+es, antes de que ninguna persona las leyera y antes de que entraran a ningún índice.
 
 QUÉ NO LLEVA. Las series minuto a minuto: están en los módulos y volver a copiarlas aquí sería tener dos versiones
 de lo mismo. Lleva los agregados que una decisión necesita.
@@ -20,23 +27,15 @@ import json
 import pathlib
 from typing import Any, Mapping
 
-#: La PRIMERA representación, que se queda donde está, byte por byte. No se corrige: se nombra.
-FIRST_ID = "GI_CLOSURE_V1"
-FIRST_PATH = pathlib.Path("docs/revision/PHASE5_GI_CLOSURE.json")
-#: La vigente. Es un registro SUCESOR y no una corrección: el contrato de versionado del repositorio dice que un
-#: registro generado es inmutable y que una representación nueva es un sucesor que nombra a la anterior
-#: (`docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md`). Se generó el mismo día y **antes de cualquier revisión humana**,
-#: porque la comprobación de integridad del conjunto —qué clases producen el mismo curso y si el paso que su nombre
-#: promete llegó a ocurrir— se añadió después de publicar la primera, y con ella cambió el digesto de su código
-#: generador. La primera sigue siendo exactamente lo que su código producía.
-RECORD_ID = "GI_CLOSURE_V1_SUCCESSOR_1"
-RECORD_PATH = pathlib.Path("docs/revision/PHASE5_GI_CLOSURE_SUCCESSOR_1.json")
-SUPERSEDES = FIRST_ID
-LAYER_VERSION = "C-CLOSURE-RECORD-2"
+RECORD_ID = "GI_CLOSURE_V1"
+RECORD_PATH = pathlib.Path("docs/revision/PHASE5_GI_CLOSURE.json")
+LAYER_VERSION = "C-CLOSURE-RECORD-3"
+GENERATED_ON = "2026-12-22"
 CLINICALLY_APPROVED = False
 DECISION_REFERENCE = "mandato del 2026-12-22, cierre progresivo de la hemorragia digestiva"
 
-#: El código que produjo cada cifra. Su digesto viaja en el registro: si cambia, el registro deja de ser el de ese código.
+#: El código que produjo cada cifra. Su huella viaja dentro del registro, en el bloque de procedencia: si cambia,
+#: el registro deja de ser el de ese código y el contrato pide un **sucesor**, no una corrección.
 GENERATING_FILES = (
     "test_gi_oxygen_cascade.py",
     "test_gi_source_control_closure.py",
@@ -44,15 +43,6 @@ GENERATING_FILES = (
     "test_gi_full_regeneration.py",
     "test_gi_closure_record.py",
 )
-
-
-def digests() -> dict:
-    """El sha256 de cada fuente generadora, tal como está en el árbol."""
-    out = {}
-    for name in GENERATING_FILES:
-        path = pathlib.Path(name)
-        out[name] = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
-    return out
 
 
 def body() -> dict:
@@ -66,14 +56,7 @@ def body() -> dict:
     return {
         "record_id": RECORD_ID, "layer_version": LAYER_VERSION, "clinically_approved": CLINICALLY_APPROVED,
         "decision_reference": DECISION_REFERENCE,
-        "supersedes": {
-            "record_id": SUPERSEDES, "path": str(FIRST_PATH),
-            "sha256": (hashlib.sha256(FIRST_PATH.read_bytes()).hexdigest() if FIRST_PATH.exists() else None),
-            "why": ("the first representation stays byte for byte: the integrity check of the set -- which classes "
-                    "produce the same course, and whether the step a class's name promises happened -- was added "
-                    "after it was published, which changed the digest of its generating code"),
-            "nothing_clinical_moved": ("no trajectory, no magnitude and no verdict changed between the two: the "
-                                       "successor adds the integrity section and the source-control coherence")},
+
         "C-D3_oxygen_cascade": {
             case: {"separation": ox.separation(case, "untreated"),
                    "extraction_chain": {key: value for key, value in ox.extraction_chain(case).items()
@@ -113,21 +96,46 @@ def body() -> dict:
                 "trajectories": len(regen.source_control_coherences()),
                 "violations": sum(int(row["violations"]) for row in regen.source_control_coherences())}},
         "status": {name: dict(row) for name, row in regen.STATUS.items()},
-        "generating_files": dict(digests()),
+
         "not_claimed": ("no clinical calibration, no approved parameter, no authority, the twenty review screens are "
                         "not regenerated, no resident-visible change and no record of docs/revision/ is rewritten"),
     }
 
 
-def write(path: pathlib.Path | None = None) -> pathlib.Path:          # pragma: no cover - the tool's own writer
-    """Escribe el registro. **Nunca sobrescribe** uno existente con contenido distinto: un registro es inmutable."""
-    target = pathlib.Path(path) if path is not None else RECORD_PATH
-    content = json.dumps(body(), indent=1, sort_keys=True, default=str) + "\n"
-    if target.exists() and target.read_text(encoding="utf-8") != content:
-        raise RuntimeError(f"{target} already exists with different content: a record is immutable, write a successor")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(content, encoding="utf-8")
-    return target
+def generating_code() -> dict:
+    """Las partes que nombran al código generador, tal como el contrato las pide: viajan dentro del registro."""
+    return {name: _hr().file_sha256(name) for name in GENERATING_FILES}
+
+
+def _hr():
+    import historical_records
+    return historical_records
+
+
+def build() -> dict:
+    """El registro **sellado** del contrato: el cuerpo, su procedencia y su sello.
+
+    El contrato de registros históricos (`historical_records`) exige que todo `.json` de `docs/revision/` esté
+    indexado y, si es de este contrato, que lleve un bloque de procedencia y su sello. Las dos primeras
+    representaciones que escribí en este ciclo **no** lo cumplían —las escribí antes de leer esa exigencia, y el
+    invariante del índice las rechazó, con razón—, así que no eran registros del contrato y no entraron al índice.
+    Éste sí lo es.
+    """
+    hr = _hr()
+    content = body()
+    content["provenance"] = hr.provenance(record_id=RECORD_ID, generating_code=generating_code(),
+                                          source_data=content["full_regeneration"], generated_on=GENERATED_ON)
+    return hr.seal(content)
+
+
+def write(path: str | pathlib.Path | None = None) -> str:
+    """Escribe el registro sellado como el repositorio escribe los suyos. Nunca lo sobrescribe con otros bytes."""
+    return _hr().write(pathlib.Path(path) if path is not None else RECORD_PATH, build())
+
+
+def index_entry() -> dict:
+    """La entrada del índice de este registro, para que el invariante del índice pueda verla."""
+    return _hr().index_entry(RECORD_PATH, _hr().VERSIONED)
 
 
 def stored() -> dict:
