@@ -45,6 +45,13 @@ Fuente común de las ocho: `docs/PHASE3_GI_E4_AI_PRELIMINARY_REVIEW.md` §3, que
 magnitudes medidas, la literatura y la incertidumbre. **Esa revisión es de IA y no es una revisión docente**: la
 lectura humana de las veinte trayectorias sigue en cero.
 
+**Reconciliación del 2026-12-22 (apartado 8 del mandato).** Las ocho filas se escribieron **antes** del ciclo
+`phase-5-gi`, que las midió una por una. Cada fila lleva ahora al final una línea de reconciliación con su estado
+real —**implementación** pendiente o **aprobación** pendiente, que no son lo mismo— y una referencia a
+`docs/PHASE5_GI_CLOSURE.md`, donde está la medición: no se repite aquí. **Una de las filas cambió de recomendación
+porque su premisa resultó falsa al medirla** (C-D1). El cuadro de estados vive en código
+(`test_gi_full_regeneration.STATUS`) y una prueba comprueba que sólo una fila está en `RESUELTO_EFECTIVAMENTE`.
+
 ### C-D0 · La severidad de llegada de los dos casos
 
 | Campo | |
@@ -55,6 +62,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Afecta a **20/20** trayectorias. Con la pareja del punto medio e intrínseca 80, camino A del varón: FC 84 → 80, FR 26,0 → 24,0, lactato 4,40 → 3,97, relleno 5,0 → 4,55; sin reanimar, las tres empeoran. **[MEDIDO]** |
 | **Sin resolverla** | Todo lo demás: la presión es coherente y no se reabre, el enrutado, el Trace, el currículo y las familias siguen. Lo único que bloquea es que cuatro variables del cuadro clínico de GI dejen de estar inertes. |
 | **Requisito** | Tu elección de la pareja, con dos límites duros ya medidos: ninguna de las 42 combinaciones admisibles reproduce los 124 /min de llegada del varón (máximo 112,4), y con el exceso de lactato en el punto medio la mujer tratada cae a 14,9 /min de FR. Los dos acotan la región desde lados opuestos. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (`phase-5-gi`, `docs/PHASE5_GI_CLOSURE.md` §2). La **implementación** está hecha y probada: la llegada se declara por paciente contra la cinética comprometida. Lo que queda es **tu aprobación de la posición**, porque toda la región es banda candidata. Hallazgo nuevo: resolverla **invirtió el signo** del desajuste —en 108 de 117 minutos el mecanismo se queda **corto**, no largo—, de modo que la dirección del ajuste que faltaba no era la que esta fila suponía. |
 
 ### C-D1 · Frecuencia cardíaca
 
@@ -66,6 +74,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | **20/20** mueven la FC hoy; **19/20** sólo hacia arriba. Con (b), reanimar bien la bajaría. |
 | **Sin resolverla** | Todo menos el realismo de la FC. La familia sigue coherente en presión, perfusión y hemoglobina. |
 | **Requisito** | Es la única de las ocho que exige tocar una ganancia certificada del núcleo: Enmienda con su certificación integral, no un parámetro de la capa de Fase 3. |
+| **Reconciliación 2026-12-22** | **Premisa falsa, medida (`docs/PHASE5_GI_CLOSURE.md` §2.1): la recomendación cambia de (b) a (a).** El techo de 112,4 /min se derivó dentro de la banda de deuda de llegada que usaba una constante de repago de 60 minutos que el perfil comprometido **ya no usa**; con la cinética comprometida el techo es **240** y la llegada escrita se reproduce con **−0,23 /min** (varón) y **+0,22** (mujer), dentro de la regla de ±5 del propio repositorio y **sin tocar ninguna ganancia certificada**. Por lo tanto **no exige una Enmienda** ni una variante del caso, y deja de ser la fila más cara de las ocho. Estado `RESUELTO_EXPERIMENTALMENTE`; falta **tu aprobación de la deuda de llegada**, por encima de la banda declarada de la familia. La variante sí hace falta donde ya existe: el fenotipo apagado llega a 104,95 /min y corre sobre una variante de desarrollo declarada, con el caso del banco intacto. |
 
 ### C-D2 · Frecuencia respiratoria
 
@@ -77,6 +86,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Con C-D0 en el punto medio, varón tratado 26,0 → 24,0. **[MEDIDO]** |
 | **Sin resolverla** | Todo; es dependiente de C-D0. |
 | **Requisito** | **Tu decisión de la fracción de la taquipnea de llegada atribuible a la acidemia**: parte de ese 24 es dolor, anemia y ansiedad. Es lo que acota la región por arriba. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (§2). Se confirma lo que esta fila recomendaba: el mecanismo no se tocó y la FR se mueve en los dos sentidos al declarar la llegada. Falta **tu aprobación** del candidato y de la fracción de la taquipnea atribuible a la acidemia. |
 
 ### C-D3 · Saturación
 
@@ -88,6 +98,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Ninguno sobre la fisiología: nada cambia en 20/20. Lo único que cambia es que la pantalla de revisión lo diga. |
 | **Sin resolverla** | Todo. |
 | **Requisito** | Sólo tu confirmación. **Es la decisión más barata y más clara de las ocho.** |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EFECTIVAMENTE`** (§1): la **única** de las ocho que no depende de ninguna magnitud provisional ni de ninguna aprobación. Las tres cantidades están separadas y medidas —saturación 0,00 %, contenido −1,42 %, entrega −33,93 %, con 95,9 % del efecto por flujo y 4,1 % por contenido—, la SpO₂ **no se tocó** y un invariante lo comprueba en cada trayectoria. Ya no requiere decisión: queda como confirmación. |
 
 ### C-D4 · Consciencia
 
@@ -99,6 +110,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Unificar afecta a las **8** trayectorias que llegan a hipotensión grave y a **25 de 160** puntos de decisión; en 4 la sala dice «Alerta» donde el mecanismo dice «Arreactivo». Las otras 12 no cambian. **[MEDIDO]** |
 | **Sin resolverla** | Todo menos la coherencia de lo que el residente lee del estado mental. El piloto ya la acota: tras la norepinefrina omite el estado mental del modelo anterior. |
 | **Requisito** | (a) es capa de lectura y basta tu decisión. (b) exige fisiología nueva **y** resolver `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED`, que sigue abierta: bajo soporte vasoconstrictor nadie ha decidido qué debe pasar. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (§3): la unificación experimental de la lectura está implementada y probada. Falta **tu elección** de qué lectura lee el encuentro, y `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue abierta. Limitación medida y nueva: **la paciente de 72 años no mueve la consciencia en ninguna condición** —su deuda de llegada declarada es la mitad y su curso de 120 minutos nunca alcanza la gravedad que el mecanismo necesita—, así que la unificación no se puede juzgar sobre ese caso. |
 
 ### C-D5 · Perfusión (relleno capilar)
 
@@ -110,6 +122,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Afecta a las que transfunden y a todas las que usan vasopresor. El relleno es la única variable que hoy diverge de la sala **en el sentido correcto**. |
 | **Sin resolverla** | Todo; la dirección ya es correcta y sólo la magnitud está en duda. |
 | **Requisito** | No hay ancla publicada por litro: la magnitud sería una decisión de modelado tuya, y la ganancia sigue `CANDIDATE`. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (§5). Sin cambio de recomendación: el signo se protegió y la magnitud sigue sin ancla publicada por litro, de modo que es **modelado tuyo**, no implementación pendiente. |
 
 ### C-D6 · Control definitivo de la fuente
 
@@ -121,6 +134,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Hoy 20/20 terminan igual. Con (c), aparecería la reevaluación tras el control, que es donde vive la mitad del razonamiento de manejo. |
 | **Sin resolverla** | Todo lo demás, con la frontera de desarrollo declarada en su sitio. |
 | **Requisito** | **Advertencia material:** la solicitud de control definitivo **es alcanzable hoy en la página viva** por la interconsulta de gastroenterología y **nunca fue revisada**. Si se implementa (c), esa puerta deja de ser frontera y pasa a ser fisiología: hay que revisarla antes. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (§4), y es la fila que más se movió: la alternativa (c) está **implementada y probada** —cinco desenlaces desde **un** calendario por minuto, fallido 0,0 < resangrado 101,25 < parcial 309,0 < repetición 418,5 < exitoso 463,5 mL— **sin ajustar ningún número**, y las cuatro series ya publicadas salen idénticas al mililitro. El resangrado **dejó de ser terminal**. La logística se resolvió **sin tocar un umbral**: la regla heredada se traba sola en la mujer de 72 años y la vía de seis etapas realiza el procedimiento en los dos pacientes. Todo ello detrás de `MRS_PHASE5_GI_SOURCE_CONTROL`, **apagada por omisión**. Lo que queda es **tu aprobación**, y antes de cablearlo, la **revisión de la puerta de gastroenterología** que esta misma fila advertía: sigue alcanzable en la página viva y sigue sin revisar. Cablear el rediseño en la autoridad viva es decisión docente: hoy la autoridad viva sigue con la regla heredada. |
 
 ### C-D7 · La pérdida de sangre no depende de la presión
 
@@ -132,6 +146,7 @@ lectura humana de las veinte trayectorias sigue en cero.
 | **Efecto** | Afecta al significado de las **8** trayectorias con vasopresor y volumen insuficiente. |
 | **Sin resolverla** | Todo. |
 | **Requisito** | No tiene magnitud publicada; depende de C-D6. |
+| **Reconciliación 2026-12-22** | **`ABIERTO` a propósito** (§7), sin cambio: depende de la escala absoluta de la tasa, que sólo se identifica junto con la de presión. La recomendación (a) ahora y (b) con C-D6 se mantiene. |
 
 ### C-L1 · Las tres limitaciones clínicas abiertas
 
