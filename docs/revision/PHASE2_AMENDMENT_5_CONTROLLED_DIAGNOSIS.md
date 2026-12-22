@@ -188,6 +188,26 @@ sonda de diferencias, que nombra las hojas de verdad.
 
 ---
 
+## 4d · El control de la sonda: el entorno de referencia reproduce exacto (2026-12-22)
+
+Antes de leer lo que la sonda diga en la otra máquina, hay que saber que la sonda funciona y que aquí no hay nada
+que encontrar. Las dos cosas están medidas:
+
+| registro | hojas comparadas | difieren | sólo en uno | en clases que exigen exactitud | ULP máximo |
+|---|---|---|---|---|---|
+| `P2T5_oxygenation_link.json` | 860 | **0** | 0 | **0** | — |
+| `P2T3_asthma_distress_migration.json` | 2691 | **0** | 0 | **0** | — |
+
+**Cero diferencias, cero hojas que estén en un registro y no en el otro, cero en las clases que exigen exactitud.**
+Es lo que significa «entorno de referencia»: el registro congelado y su recálculo vivo son el mismo objeto, hoja por
+hoja, y no por aproximación sino por identidad.
+
+Y es el control que hace legible lo que venga de la otra máquina: cualquier hoja que la sonda nombre allá es una
+hoja que **aquí** coincide. Sin esta fila, un informe con diferencias no distinguiría «la otra máquina difiere» de
+«la sonda compara mal».
+
+---
+
 ## 5 · Los dos defectos del ejecutor que este diagnóstico encontró de paso
 
 Ninguno de los dos es la causa de las rojas. Los dos hacían **imposible clasificarlas**, que es lo que el encargo
