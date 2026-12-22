@@ -1,0 +1,124 @@
+{
+  "calls": {
+    "app.py::_trace_observable_delta": {
+      "acs_61m_posterior": 18,
+      "gi_bleed_57m": 6
+    },
+    "app.py::_trace_state_text": {
+      "acs_61m_posterior": 18,
+      "gi_bleed_57m": 6
+    },
+    "app.py::_trajectory_expert_model": {
+      "acs_61m_posterior": 6,
+      "gi_bleed_57m": 4
+    },
+    "app.py::_vitals_cells": {
+      "acs_61m_posterior": 70,
+      "gi_bleed_57m": 37
+    },
+    "app.py::format_clinical_update": {
+      "acs_61m_posterior": 5,
+      "gi_bleed_57m": 2
+    },
+    "app.py::learner_vitals_snapshot": {
+      "acs_61m_posterior": 5,
+      "gi_bleed_57m": 2
+    },
+    "app.py::management_state_snapshot": {
+      "acs_61m_posterior": 21,
+      "gi_bleed_57m": 16
+    },
+    "clinical_cases.py::_from_catalog": {
+      "acs_61m_posterior": 3,
+      "gi_bleed_57m": 3
+    },
+    "cognitive_generator.py::generate_cognitive_encounter": {
+      "acs_61m_posterior": 1,
+      "gi_bleed_57m": 1
+    },
+    "encounter_generator.py::generate_encounter": {
+      "acs_61m_posterior": 1,
+      "gi_bleed_57m": 1
+    },
+    "event_provenance.py::Watch.__init__": {
+      "acs_61m_posterior": 6,
+      "gi_bleed_57m": 2
+    },
+    "event_provenance.py::Watch.step": {
+      "acs_61m_posterior": 33,
+      "gi_bleed_57m": 15
+    },
+    "family_engine.py::_arrival_anchors": {
+      "acs_61m_posterior": 1,
+      "gi_bleed_57m": 1
+    },
+    "family_engine.py::_endoscopy_minute": {
+      "acs_61m_posterior": 0,
+      "gi_bleed_57m": 19
+    },
+    "family_engine.py::_minute": {
+      "acs_61m_posterior": 37,
+      "gi_bleed_57m": 19
+    },
+    "family_engine.py::_perfusion_is_recovered": {
+      "acs_61m_posterior": 37,
+      "gi_bleed_57m": 19
+    },
+    "family_engine.py::_surface": {
+      "acs_61m_posterior": 37,
+      "gi_bleed_57m": 19
+    },
+    "family_engine.py::clinical_update": {
+      "acs_61m_posterior": 5,
+      "gi_bleed_57m": 2
+    },
+    "observation_consistency.py::check": {
+      "acs_61m_posterior": 7,
+      "gi_bleed_57m": 2
+    }
+  },
+  "census_sites": 118,
+  "date": "2026-12-22",
+  "encounters": {
+    "acs_61m_posterior": {
+      "desafio": "R2-02",
+      "funciones_distintas": 1344,
+      "pasos": 16,
+      "perfil": "perfil_encuentro_clinico.json",
+      "semilla": 123456789
+    },
+    "gi_bleed_57m": {
+      "desafio": "R2-05",
+      "funciones_distintas": 1283,
+      "pasos": 13,
+      "perfil": "perfil_hemorragia_digestiva.json",
+      "semilla": 123456789
+    }
+  },
+  "executed_census_sites": 19,
+  "how": "sys.setprofile + threading.setprofile sobre dos encuentros completos de AppTest en entornos sintéticos aislados, sin red ni credenciales (skill ux-antes-despues), contando CADA LLAMADA a cada función de un módulo de la raíz del árbol. AppTest corre el guion en otro hilo: sin threading.setprofile no se cuenta nada.",
+  "limit": "una llamada a la función es una COTA SUPERIOR de las lecturas del dominio que de verdad se ejecutaron: una rama puede saltarse la lectura. No es una cota inferior de nada: cero llamadas significa que el encuentro no ejecutó la función.",
+  "measured_on": "86ba95f0f84ed50bedd1f0bcf2efe4af601664f8",
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-22",
+    "generating_code": {
+      "physiology_view/__init__.py": "a7594aa73b75b1a1a2a24d10ee4cb46a67a4fca0a8a8c4f16361be2ad228ba0d",
+      "test_integration_cost_analysis.py": "8c7698c61b3593beed63b69a5c38bd60e70b0666047e4d23bae57aecb50c6f29",
+      "test_routing_priority.py": "41ad872de3d9c27cb15f0f61652876fa06b20022035eb867b476e538418ab1c1"
+    },
+    "generating_code_fingerprint": "b59354d32bdbc51b1a91dd18de0077ee0263e3a14263d4d7afbb2e054edb6589",
+    "grant_id": null,
+    "record_id": "PHASE5_ROUTING_EXECUTION_FREQUENCY_V1",
+    "record_schema_version": 1,
+    "source_data_digest": "9dc96078431970a210975a92f03a260a8799bbacd6e7836abf9d7302e74716d4",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "063b329d39900a11a5536383b342b56c8db63b32b94d5e85e949299821584b3a",
+  "record_type": "phase5_routing_execution_frequency",
+  "schema": "routing_execution_frequency_v1",
+  "statement": "La frecuencia de ejecución real de cada sitio del censo del dominio de presión, medida corriendo la aplicación con un perfilador sobre dos encuentros completos en entornos sintéticos aislados. Es la cuarta columna del criterio de priorización del enrutado (FD-ROUTE2-01) y la LEE código ejecutable: `test_routing_priority.execution_record()`.",
+  "version": "PHASE5_ROUTING_EXECUTION_FREQUENCY_V1",
+  "view": "off"
+}

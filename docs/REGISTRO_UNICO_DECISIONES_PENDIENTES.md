@@ -334,7 +334,20 @@ que cada fila cita; los pacientes, en `docs/PHASE4_PHYSIOLOGY_COMMON_TRAJECTORIE
 | `E-1` · de qué sale el **segundo** lote (`FD-ROUTE-10`) | **hallazgo material**: de los 67 sitios de pantalla, un encuentro completo ejecuta **dos**; los primeros puestos del orden publicado por coste casi no se ejecutan, y uno de ellos es código que la aplicación no llama | seguir bajando por el orden de coste, cruzar coste × ejecución, otro orden | **cruzar los dos**: que la ejecución sea una columna más de la medición de coste | sin un lector ejecutado, comprobar que la pantalla no cambió no comprueba nada | se puede seguir enrutando por el orden actual: no bloquea | la medición de ejecución ya está hecha sobre dos encuentros completos |
 | `E-2` · ¿un lector de pantalla debe recibir el **estado** y no el observable? (`FD-ROUTE-09`, `TD-321`) | `monitor_html` recibe el observable, así que la vista **no puede decirle** qué motor escribió el valor y responde heredado | cambiar la firma, dejarlo declarado en `READERS_WITHOUT_THE_STATE` | ninguna: es arquitectónica y no se toma enrutando | la procedencia no llegaría al lector más visible del encuentro | el enrutado funciona igual y está declarado | cambio de firma en el encuentro |
 | `E-3` · qué hacer con el **código muerto** que el orden pone primero | `app.py::_perfusion_response_direction` no lo llama nadie: enrutarlo fue barato y correcto según el criterio, y **no acerca nada a ninguna pantalla** | retirarlo, dejarlo enrutado, dejarlo sin enrutar | ninguna | ninguno | todo | decisión de mantenimiento |
-| `E-4` · cuándo deja de ser cierto `UNROUTED_DOMAIN_READERS_REMAIN` | es la condición **estructural** por la que hoy ningún lector puede ver el valor del núcleo común | — | no tomarla todavía: quedan **116** sitios sin enrutar | es la última barrera antes de que un lector vea el valor del núcleo | todo el enrutado experimental | que el enrutado esté completo, que es lejos |
+| `E-4` · cuándo deja de ser cierto `UNROUTED_DOMAIN_READERS_REMAIN` | es la condición **estructural** por la que hoy ningún lector puede ver el valor del núcleo común | — | no tomarla todavía: quedan **110** sitios sin enrutar (eran 116 antes del segundo lote) | es la última barrera antes de que un lector vea el valor del núcleo | todo el enrutado experimental | que el enrutado esté completo, que es lejos |
+
+### Enrutado · segundo lote (`docs/PHASE5_ROUTING_SECOND_BATCH.md`)
+
+`E-1` y `E-2` quedaron **resueltas** por la decisión docente del 2026-12-22: el criterio es el cruce de las cinco
+columnas (`FD-ROUTE2-01`, implementado y medido) y la firma de los dos lectores de la pantalla cambió de forma
+reversible (`FD-ROUTE2-09`). Lo que ese ciclo deja nuevo:
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `E-5` · de dónde sale el **tercer** lote (`FD-ROUTE2-12`, `TD-400`) | el segundo lote **agotó** el prefijo elegible: no queda ningún sitio que un encuentro ejecute, fuera de la persistencia y del sello, sin enrutar | `N3_PERSISTENCIA`, `N4_SELLADO`, no seguir | **`N3` antes que `N4`**: la sucesión del sello es irreversible y la persistencia es una migración con versión | decide si el enrutado sigue o se detiene aquí | el enrutado se detiene: no hay nada elegible | decisión docente; `N4` exige además una sucesión declarada |
+| `E-6` · si la columna honesta es «alcanza la vista» (`FD-ROUTE2-11`, `TD-401`) | la frecuencia cuenta llamadas a la **función**: de los 11 enrutados, 4 alcanzan la vista, 3 ejecutan la función sin llegar a la lectura y 4 no se ejecutan | cambiar la columna, usarla sólo para ordenar dentro de un lote, dejarla | **ordenar dentro** de un lote ya elegido: como columna que decide sería circular, porque sólo se mide después de enrutar | método, no clínica | el cruce sigue sirviendo: lo ordena, no lo invalida | decisión de método |
+| `E-7` · si la marca de procedencia debe verse, y con qué texto (`FD-ROUTE2-13`, `TD-403`) | el adaptador escribe «autoridad de presión de desarrollo» detrás de la cifra, y **nadie lo ha revisado** | revisarlo y aprobarlo, dejarlo sólo para desarrollo, no mostrarlo nunca | ninguna: es educativa | educativo: es lo primero que distinguiría, en la sala, quién escribió una cifra | el interruptor está apagado por omisión y el texto visible es el del base | revisión docente del texto |
+| `E-8` · si la procedencia debe viajar **dentro** del evento almacenado (`FD-ROUTE2-10`, `TD-402`) | el panel de la **respuesta** del paciente dibuja una instantánea guardada dentro de un evento: ahí no hay estado y ninguna firma lo arregla | escribirla en el evento, dejarlo declarado | ninguna: es tocar la persistencia, que es `N3` | la procedencia no llega al panel más leído después del monitor | queda declarada en `PRESENTATIONS_WITHOUT_A_STATE` | va con `E-5`, si `N3` se abre |
 
 ## 4c. Lo que el ciclo curricular del 2026-12-22 añadió
 
@@ -366,6 +379,31 @@ cuestionario nuevo. Está detrás de `MRS_RETROSPECTIVE_COMPARISON`, apagada por
 | `Q-3` · abrir la compuerta en desarrollo y conceder la lectura formativa (`TD-418`) | `formative_sequence(offer=True)` **falla cerrado** mientras ningún marco tenga la decisión docente | abrir la compuerta sin lectura formativa, abrir las dos, ninguna | **abrir la compuerta en desarrollo y dejar la lectura formativa para después**: son dos decisiones y la segunda no se sigue de la primera | sin abrirla, nadie ha usado nunca la casilla y todo lo que se afirma de su contenido descansa en sondas declaradas | la secuencia de ocho pasos existe y está probada, y no se le ofrece a nadie | va con `E-C1`: **el mismo** tipo de concesión |
 | `Q-4` · si la lectura de los ocho pasos es una capa del almacén o una vista (`TD-419`) | la captura **no** se persiste como representación ligada a su evidencia | tercera capa del almacén, vista de la primera | ninguna hoy | decide si una lectura posterior puede reconstruirse | nada se persiste, que es el estado declarado | va con **R-1**, pendiente por indicación expresa |
 | `Q-5` · ampliar el marcador del clasificador y el léxico del movimiento (`TD-411`, `TD-416`) | la pregunta **evita** un marcador ciego al tiempo verbal en vez de arreglarlo, y el léxico del movimiento es corto: 42 declaradas, **3** ejercitadas, sólo en inglés | ampliarlos, dejarlos | ninguna hoy: ampliarlos **reabre mediciones ya reportadas**, y eso se decide midiendo frase por frase, no de una vez | cambiaría cifras ya publicadas de este mismo ciclo | la captura funciona porque **no** depende del léxico: con casilla propia el léxico dejó de sostener nada | decisión de mantenimiento, con la remedición al lado |
+
+---
+
+## 4e. Lo que el ciclo del encuentro completo del 2026-12-22 añadió
+
+### El recorrido de punta a punta por las pantallas reales (`docs/PHASE5_E2E_ENCOUNTER_THROUGH_THE_SCREENS.md`)
+
+Este ciclo **no añadió una línea de código de producción**: su único archivo nuevo es un arnés de pruebas que
+conduce `app.py` con `AppTest` de principio a fin —entrada, apertura, reanudación, tres decisiones con su
+razonamiento, cierre con la revisión completa y el Management Trace leído en las dos pantallas—, sobre SQLite y
+PostgreSQL, sin red, sin credenciales y sin IA. Lo que trae son **tres hallazgos medidos** y una **corrección**.
+
+**Corrección de un informe anterior de hoy.** Dije que la reparación de `create_attempt` era la segunda barrera de
+la elección del intento activo. **Medido, es más estrecho que eso:** la página reanuda por
+`render_dashboard`/`start_encounter` → `restore_attempt` y **no llama a `create_attempt`**, de modo que quitar esa
+rama **no hace fallar ninguna** de las nueve pruebas del recorrido. Sigue siendo barrera real de **concurrencia** —la
+ventana que incluye la generación del encuentro—, no del camino de reanudación diaria. La primera barrera, el índice
+único parcial, resultó **no ser opcional**: quitarla no es siquiera una mutación aplicable, porque la tienda deja de
+abrir.
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `X-1` · con dos encuentros abiertos, la página reanuda uno en silencio (`TD-440`) | la página elige por `updated_at DESC, id` y la tienda, llamada en el mismo momento, **rehúsa** por `created_at, id`: dos criterios de desempate distintos para el mismo estado | alinear el criterio de la página con el de la tienda y dejar que la negativa llegue a la pantalla, dejarlo como está | **alinearlo**, pero es **tu** decisión porque cambia lo que ve el residente en un estado que no debería existir | sólo alcanza a un estado que las dos barreras hacen muy improbable; medido, la página reanuda el más reciente | el recorrido funciona y la concurrencia sigue protegida | decisión docente: toca la pantalla del residente |
+| `X-2` · el registro aparece tras la **reflexión**, no tras el encuentro (`TD-442`) | `_finalized` exige `completed` **y** `review_completed`, que son 18 campos en cuatro pasos: un encuentro jugado y cerrado con la reflexión a medias **no deja registro** en «My encounters» | aceptarlo para el piloto, dejar el registro de todo encuentro cerrado | ninguna: es decisión docente sobre qué significa «encuentro cerrado» | afecta a todo encuentro que se termine sin completar la revisión | el recorrido completo sí deja su registro | decisión docente |
+| `X-3` · una representación que no se guardó al cerrar no se anuncia (`TD-443`) | si la escritura falla, la pantalla **sigue mostrando** el registro —leído en vivo— y la única señal es la **ausencia** de la frase «This is the record kept with the encounter when it closed» | distinguirlo en pantalla, volver bloqueante la escritura, dejarlo | ninguna hoy; la segunda cambia el cierre del encuentro y la primera, la pantalla | medido con la escritura anulada: la pantalla del residente pasa igual y fallan sólo las tres pruebas del almacén | nada se pierde: el registro se puede releer | va con **R-1**, pendiente por indicación expresa |
 
 ---
 

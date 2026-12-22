@@ -57,15 +57,35 @@ que sólo pasaban con los datos privados de una demostración.
 | Radio completo de la reparación de la concesión | aquí, 63 archivos de prueba que nombran el bundle o la concesión | en curso |
 | Ocho líneas en paralelo | **integradas y verificadas**: `phase-5-report` (20), `phase-5-mech` (66), `phase-5-families` (131), `phase-5-gi` (308), `phase-5-curriculum` (112 sobre el árbol fusionado) y `phase-5-reasoning` (57 propias, 228 con las anteriores). Siguen: `phase-5-routing` y `phase-5-e2e` | `phase-5-integration` va por `791155d`, publicada |
 
-### 2b. Las dos fallas de esta certificación integral, y su reparación
+### 2b. La certificación integral `51084603984` cerró: el consolidado
 
-| Falla | Causa | Reparación |
+| Cifra | Valor |
+|---|---|
+| Pruebas | **17 173** |
+| Fallas | **1** |
+| Errores | **0** |
+| Omitidas | 65 (ninguna por configuración; `problemas: []`) |
+| Manifiesto | **esperadas 16 898 · vistas 16 898 · faltan 0 · duplicadas 0 · inesperadas 0** → **cerrado** |
+| Fragmentos | 8 en verde, 2 en rojo; todos `inmutable`, ninguno `sin_terminar` |
+
+**Las dos fallas de fragmento, y su reparación**
+
+| Falla | Qué era | Reparación |
 |---|---|---|
-| `test_phase3_pressure_grant::test_g13` (fragmento 3, la **única** falla de 1 342 pruebas) | la reparación anterior del censo de concesiones hizo que `runtime_faculty_bundle` leyera **el registro**, y esa prueba protege justamente que sólo la compuerta lo lea | el mapa `id → concesión` se calcula ahora **dentro** del módulo de la concesión (`GRANTS_BY_ID`), que es el único que puede leer el registro; la prueba declara la adaptación y su primera aserción sigue exigiendo que ningún otro módulo lo nombre. **45/45** en ese archivo y **184** en los cinco archivos de la vecindad |
-| `test_clinical_core_consciousness_audit.py` | expiró en la primera integral (`51058552169`) | pendiente de ver si vuelve a expirar en ésta |
+| `test_phase3_pressure_grant::test_g13` (fragmento 3) | la reparación anterior del censo de concesiones hizo que `runtime_faculty_bundle` leyera **el registro**, y esa prueba protege que sólo la compuerta lo lea | el mapa `id → concesión` se calcula ahora **dentro** del módulo de la concesión (`GRANTS_BY_ID`). 45/45 en ese archivo, 184 en su vecindad, 177 en los consumidores del digesto de capa |
+| fragmento 8 | **ninguna prueba falló**: 2 367 en verde y el trabajo rojo por el paso que revisa que los resultados no expongan credenciales, que marcó el **nombre** de una prueba que verifica que un URL con `token=private` se **rechace** | la exención de `TD-192` se escribió sobre el manifiesto y exige `::`; en un JUnit XML la prueba se nombra en dos atributos y ninguno lo lleva. Extendida a **ese sitio y ninguno más**, con cuatro contrapruebas. `TD-445` |
 
 **Lección, por segunda vez en el día:** la primera reparación de un censo escrito a mano fue *derivarlo del
 registro*, y eso rompió una garantía distinta. Derivar está bien; **de dónde** se deriva es parte de la garantía.
+
+**Las cuatro condiciones de la promoción, al cierre de esa corrida**
+
+| Condición | Estado |
+|---|---|
+| 1 · nivel 3 sobre candidato inmutable, 0 fallas, 0 errores, manifiesto cerrado | **a una prueba**, y esa prueba está reparada; el manifiesto ya cerró |
+| 2 · regresiones activas pasando | **cumplida**: 56/56 |
+| 3 · cierre histórico y Enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida**: 107 pruebas sobre la cabeza de certificación |
+| 4 · ninguna omisión por configuración, PostgreSQL levantado | **cumplida**: `problemas: []`, 0 omisiones por configuración en los diez fragmentos |
 
 ## 3. Lo siguiente, por orden de impacto
 

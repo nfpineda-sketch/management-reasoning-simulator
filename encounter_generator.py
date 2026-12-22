@@ -347,7 +347,13 @@ def generate_encounter(
     # Authored entry state for all current pilot profiles; thereafter the
     # existing engine updates this category from peripheral flow, not BP alone.
     observable["peripheral_perfusion"] = "impaired"
-    state["hidden"]["effective_map"] = (observable["sbp"] + 2 * observable["dbp"]) / 3
+    # FD-ROUTE2-04: la PAM efectiva de arribo pasa por la vista fisiológica explícita, que la pide POR EL NOMBRE DE
+    # ESTE LECTOR. Esta función sí tiene el estado, así que la vista puede decirle de qué motor viene el valor; con
+    # el interruptor apagado devuelve el mismo objeto que el estado guarda y levanta el mismo `KeyError`.
+    import physiology_view as _physiology_view
+    _reader = "encounter_generator.py::generate_encounter"
+    state["hidden"]["effective_map"] = (_physiology_view.required_pressure_for(state, "sbp", _reader)
+                                       + 2 * _physiology_view.required_pressure_for(state, "dbp", _reader)) / 3
     # Synchronize derived entry descriptors without advancing the clinical clock.
     h = state["hidden"]
     h["preload_state"] = h["effective_volume"]

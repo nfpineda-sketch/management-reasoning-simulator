@@ -1,0 +1,29 @@
+{
+ "nombre": "hemorragia_digestiva",
+ "descripcion": "Perfil del encuentro de hemorragia digestiva (`gi_bleed_57m`), la familia con autoridad viva de desarrollo de presión. Mismos controles que el perfil del encuentro clínico; cambia el caso, la orden de transfusión y la de norepinefrina a tasa absoluta explícita.",
+ "variante": "gi_bleed_57m",
+ "desafio": "R2-05",
+ "semilla": 123456789,
+ "etiquetas": {"comenzar": ["Begin Encounter", "Comenzar encuentro"], "cuadro": "Enter your clinical reasoning and/or actions", "enviar": ["Send", "Enviar", "Submit"], "radio_modos": "Encounter", "preguntar_campo": "Ask the patient", "preguntar_boton": "Ask", "examinar_campo": "Examine", "examinar_boton": "Examine patient", "cerrar": ["Complete Encounter & Begin Review"], "terminar": ["Finish now"], "menu": ["\u2630 Menu", "\u2630 Men\u00fa"]},
+ "pasos": [
+  {"id": "llegada", "accion": "comenzar"},
+  {"id": "retenida", "accion": "enviar", "texto": "Give 1 L of normal saline now."},
+  {"id": "campos_completos", "accion": "campos", "boton": "Complete reasoning & execute held order",
+   "valores": {"What do you think is going on?": "Upper gastrointestinal bleeding with hypovolaemia.",
+               "What do you expect to happen, or what are you trying to clarify?": "Better perfusion while blood is prepared.",
+               "What will you check, and when?": "Blood pressure, heart rate and capillary refill in 10 minutes."}},
+  {"id": "pregunta", "accion": "preguntar", "texto": "Have you vomited blood?"},
+  {"id": "examen", "accion": "examinar", "region": "Abdomen"},
+  {"id": "transfusion", "accion": "enviar", "modo": "Treat", "texto": "Transfuse 1 unit of packed red blood cells now; I think this is upper GI bleeding; I expect a higher blood pressure; I will reassess blood pressure and heart rate in 10 minutes."},
+  {"id": "norepinefrina", "accion": "enviar", "modo": "Treat", "texto": "Start norepinephrine at 8 mcg/min."},
+  {"id": "estudios", "accion": "enviar", "modo": "Tests", "texto": "Haemoglobin, lactate and type and crossmatch now."},
+  {"id": "reevaluacion_1", "accion": "enviar", "texto": "Reassess in 5 minutes."},
+  {"id": "reevaluacion_2", "accion": "enviar", "texto": "Reassess in 5 minutes."},
+  {"id": "reevaluacion_3", "accion": "enviar", "texto": "Reassess in 5 minutes."},
+  {"id": "consulta", "accion": "enviar", "modo": "Treat", "texto": "Consult gastroenterology for urgent endoscopy now."},
+  {"id": "cierre", "accion": "cerrar"}
+ ],
+ "capturas": ["llegada", "retenida", "campos_completos", "pregunta", "transfusion", "norepinefrina", "estudios", "reevaluacion_3", "cierre"],
+ "comprobaciones_navegador": ["un_solo_modo"],
+ "selectores": {"modos": ".st-key-enc-modes", "escena": ".clinical-scene", "consola": ".st-key-encounter-console", "foto": [".scene-photo", ".clinical-scene"]}
+}

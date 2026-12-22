@@ -897,6 +897,13 @@ def _records_line(found: Mapping) -> str:
             f"({records['modules_in_the_tree_today']}).")
 
 
+def _batches() -> str:
+    """Los lotes de enrutado que hay, derivados de la vista y no escritos a mano."""
+    import physiology_view
+    return (f"el primer lote de {len(physiology_view.FIRST_BATCH)} y el segundo de "
+            f"{len(physiology_view.SECOND_BATCH)}")
+
+
 def render_census(found: Mapping) -> str:
     census, graph = found["census"], found["graph"]
     lines = ["## 1 · El censo, ahora por función y por AST", "",
@@ -917,9 +924,10 @@ def render_census(found: Mapping) -> str:
              "- `regression_v06019_neuro_hypotension.py` no lee el dominio: **fija el texto** de quien lo lee",
              "  (`'current_map < 45 or o[\"sbp\"] < 70' in src`), y el censo textual contaba ese literal como una",
              "  lectura. Es el mismo mecanismo que aquí se mide como bloqueo de nivel 2, visto desde el otro lado;",
-             f"- los **{census['routed_readers']}** lectores que el primer lote de enrutado (FD-ROUTE-01) pasó por la",
-             "  vista explícita ya no leen el campo con un subíndice, así que este censo deja de contarlos. Dos de",
-             "  ellos siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta",
+             f"- los **{census['routed_readers']}** lectores que los lotes de enrutado del dominio de presión "
+             f"(FD-ROUTE-01, {_batches()}) pasaron por la",
+             "  vista explícita ya no leen el campo con un subíndice, así que este censo deja de contarlos. Algunos",
+             "  siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta",
              "  medida cuenta nodos y no contextos de lectura.", "",
              f"El grafo de llamadas tiene **{graph['nodes']} nodos** y **{graph['edges']} aristas** resueltas, y no",
              "resuelve:", ""]
