@@ -1,0 +1,106 @@
+{
+ "calls": {
+  "app.py::_trace_observable_delta": {
+   "acs_61m_posterior": 18,
+   "gi_bleed_57m": 6
+  },
+  "app.py::_trace_state_text": {
+   "acs_61m_posterior": 18,
+   "gi_bleed_57m": 6
+  },
+  "app.py::_trajectory_expert_model": {
+   "acs_61m_posterior": 6,
+   "gi_bleed_57m": 4
+  },
+  "app.py::_vitals_cells": {
+   "acs_61m_posterior": 70,
+   "gi_bleed_57m": 37
+  },
+  "app.py::format_clinical_update": {
+   "acs_61m_posterior": 5,
+   "gi_bleed_57m": 2
+  },
+  "app.py::learner_vitals_snapshot": {
+   "acs_61m_posterior": 5,
+   "gi_bleed_57m": 2
+  },
+  "app.py::management_state_snapshot": {
+   "acs_61m_posterior": 21,
+   "gi_bleed_57m": 16
+  },
+  "clinical_cases.py::_from_catalog": {
+   "acs_61m_posterior": 3,
+   "gi_bleed_57m": 3
+  },
+  "cognitive_generator.py::generate_cognitive_encounter": {
+   "acs_61m_posterior": 1,
+   "gi_bleed_57m": 1
+  },
+  "encounter_generator.py::generate_encounter": {
+   "acs_61m_posterior": 1,
+   "gi_bleed_57m": 1
+  },
+  "event_provenance.py::Watch.__init__": {
+   "acs_61m_posterior": 6,
+   "gi_bleed_57m": 2
+  },
+  "event_provenance.py::Watch.step": {
+   "acs_61m_posterior": 33,
+   "gi_bleed_57m": 15
+  },
+  "family_engine.py::_arrival_anchors": {
+   "acs_61m_posterior": 1,
+   "gi_bleed_57m": 1
+  },
+  "family_engine.py::_endoscopy_minute": {
+   "acs_61m_posterior": 0,
+   "gi_bleed_57m": 19
+  },
+  "family_engine.py::_minute": {
+   "acs_61m_posterior": 37,
+   "gi_bleed_57m": 19
+  },
+  "family_engine.py::_perfusion_is_recovered": {
+   "acs_61m_posterior": 37,
+   "gi_bleed_57m": 19
+  },
+  "family_engine.py::_surface": {
+   "acs_61m_posterior": 37,
+   "gi_bleed_57m": 19
+  },
+  "family_engine.py::clinical_update": {
+   "acs_61m_posterior": 5,
+   "gi_bleed_57m": 2
+  },
+  "observation_consistency.py::check": {
+   "acs_61m_posterior": 7,
+   "gi_bleed_57m": 2
+  }
+ },
+ "census_sites": 118,
+ "date": "2026-12-22",
+ "encounters": {
+  "acs_61m_posterior": {
+   "desafio": "R2-02",
+   "funciones_distintas": 1344,
+   "pasos": 16,
+   "perfil": "perfil_encuentro_clinico.json",
+   "semilla": 123456789
+  },
+  "gi_bleed_57m": {
+   "desafio": "R2-05",
+   "funciones_distintas": 1283,
+   "pasos": 13,
+   "perfil": "perfil_hemorragia_digestiva.json",
+   "semilla": 123456789
+  }
+ },
+ "executed_census_sites": 19,
+ "fingerprint": "36867ac23c569e5e2d5fda08fad1a6c5be1ae8c6b3188e2d33b36936423b3372",
+ "how": "sys.setprofile + threading.setprofile sobre dos encuentros completos de AppTest en entornos sintéticos aislados, sin red ni credenciales (skill ux-antes-despues), contando CADA LLAMADA a cada función de un módulo de la raíz del árbol. AppTest corre el guion en otro hilo: sin threading.setprofile no se cuenta nada.",
+ "limit": "una llamada a la función es una COTA SUPERIOR de las lecturas del dominio que de verdad se ejecutaron: una rama puede saltarse la lectura. No es una cota inferior de nada: cero llamadas significa que el encuentro no ejecutó la función.",
+ "measured_on": "86ba95f0f84ed50bedd1f0bcf2efe4af601664f8",
+ "record_type": "phase5_routing_execution_frequency",
+ "schema": "routing_execution_frequency_v1",
+ "view": "off"
+}
