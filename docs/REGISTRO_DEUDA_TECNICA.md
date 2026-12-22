@@ -1913,3 +1913,92 @@ son los mismos 4.
 Estas tres entradas tomaron `TD-210` a `TD-212` y las filas `FD-IM2-01` a `FD-IM2-09`, dejando libre el tramo
 `TD-203` a `TD-209` que otras ramas hermanas pudieran estar usando. Si el merge encuentra otro uso de esos números,
 hay que renumerar **estas** entradas, no las otras.
+---
+
+### TD-204 · `reassessment.timing` sólo se llena junto con una orden que el lector no reconoce — **ABIERTA (2026-12-22)**
+
+> **Numeración.** Esta entrada y las tres siguientes se propusieron como `TD-203` a `TD-206` desde la línea
+> de la cadena de extremo a extremo. El merge del 2026-12-22 encontró `TD-203` ya en uso por la reparación del
+> ocultamiento del registro de parámetros, así que se renumeraron **éstas** y no la otra, según la regla que
+> fijó `TD-199`: renumera la del ciclo que llega, no la que ya estaba. `TD-208` y `TD-209` quedan libres.
+
+**Refina `TD-198`** (FD-CURR-12), que registró que ese campo es la lectura que hace el **encuentro** de las palabras
+de tiempo y que se queda vacío. Medido ahora sobre el motor real, el mecanismo es más preciso y peor.
+
+El campo lleva las **notas de la capa de semántica del tiempo** (`time_semantics`), y esa capa sólo anota cuando ha
+tenido que intervenir. Las dos mediciones, sobre `pulmonary_edema_58m` con la semilla fija
+(`test_competency_e2e_chain.timing_evidence_probe`):
+
+| Texto del residente | Nota de la capa | `reassessment.timing` | Minutos que avanzó | Limitaciones del paso |
+|---|---|---|---|---|
+| «Reassess in 20 minutes.» | ninguna | **vacío** (`UNKNOWN`) | **20** | ninguna |
+| «Recheck the vital signs in 20 minutes.» | `{"rule": "vital_signs", "minutes": 20}` | **lleno** (`OBSERVED`) | 20 | **`unrecognized_order`** |
+
+Es decir: **el único de los dos textos que llena el campo es el que el lector congelado no reconoce como orden**, y
+por eso el mismo paso queda marcado como un lugar donde decidió el simulador. La reevaluación bien formada —la que
+el lector sí entiende y el reloj respeta exactamente— no deja nada en ese campo.
+
+**Consecuencia.** Una declaración de oportunidad que nombre `reassessment.timing` como su evidencia esperada puede
+quedarse sin ella por una razón que no tiene nada que ver con la conducta. La otra mitad del comportamiento
+(`reassessment.resident`, las palabras del residente) sí está, por lo que el comportamiento igualmente se lee
+`OBSERVED`; eso es exactamente por qué las dos mitades son campos separados. La evidencia de que el encuentro
+**respetó** el tiempo está en `decision_minute`, `response_minute` y `advance_minutes`, que el léxico no lee.
+
+**Lo que NO se hizo.** Tocar el lector: está congelado y su estado aceptado es su **segundo sucesor**
+(`reader_succession.py`). Ampliar lo que reconoce exige una sucesión nueva y una decisión docente. Tampoco se añadió
+`advance_minutes` al léxico: eso cambiaría qué cuenta como evidencia de un comportamiento, que es decisión docente.
+
+---
+
+### TD-205 · Los textos en español de la retroalimentación formativa no están aprobados — **ABIERTA (2026-12-22)**
+
+`test_competency_e2e_chain.SAYS`, `HEADER`, `CLOSING` y `NOT_OFFERED` son textos en español escritos en el módulo de
+desarrollo, **no** en el catálogo revisado (`screen_language`) y **no** aprobados por docentes. Hoy no llegan a
+ninguna pantalla —ningún módulo de la aplicación importa ese archivo, y una prueba lo mide sobre el repositorio
+entero—, así que la deuda no es un defecto en producción: es lo que haría falta **antes** de que cualquiera de esas
+frases se le muestre a una persona.
+
+**Qué haría falta.** Que rija TD-46 y lo aprobado por docentes: las frases pasan por el catálogo revisado, con su
+traducción, y una decisión docente aprueba el texto. Y, por separado, la aprobación del marco: `offer=True` ya falla
+cerrado mientras `curricular_registry.may_be_read_formatively` sea `False`.
+
+---
+
+### TD-206 · El eslabón fisiológico no se ha medido contra el núcleo común — **ABIERTA (2026-12-22)**
+
+Toda la fisiología de los dos conjuntos de `docs/PHASE3_COMPETENCY_E2E_CHAIN.md` la produce el **motor de familias
+heredado**, que es la única autoridad en tiempo de ejecución. Medido y no supuesto: con la configuración de
+desarrollo publicada, **9 de las 10** condiciones de la compuerta de la autoridad viva de presión de GI se cumplen
+para `gi_bleed_57m` y falla **una sola**, `phase2_digest`, con la razón que la compuerta misma da — *«the live common
+core PHASE2_AMENDMENT_5 is not a certified member of the core lineage: CANDIDATE»*.
+
+Es la conducta que el charter describe (la compuerta de linaje exige un miembro **certificado**) y el estado
+declarado de una enmienda bajo certificación, no un defecto. La deuda es la **medición que falta**: volver a correr
+`E2E-R2-01-GI-BLEED` cuando el linaje vuelva a estar certificado, para ver si la respuesta del eslabón 5 cambia
+cuando la produce el núcleo común en lugar del motor heredado. La cadena ya está escrita para eso: `authority_gate`
+mide la compuerta sin abrirla y sin dejar ninguna bandera puesta en el proceso.
+
+---
+
+### TD-207 · La cadena se mide en dos configuraciones de la oportunidad porque ningún caso del banco declara una — **ABIERTA (2026-12-22)**
+
+El encuentro que la cadena juega es de un caso **real** del banco; la declaración que abre la compuerta de la
+oportunidad es la del **candidato**. No se forzó lo contrario a propósito: `observation_opportunities` lee la
+declaración congelada con el encuentro, y el repositorio **rechaza** registrar la de un candidato bajo el id de un
+caso que ya existe (`test_competency_case_candidates._registered`: «un candidato nunca ensombrece uno»).
+
+Por eso la cadena mide las dos configuraciones y deja la diferencia a la vista: con la declaración la oportunidad
+abre (`yes` · `declared` · elegible) y sin ella no (`not_reviewed` · `transition_fallback` · no elegible), **sin que
+cambie ni una línea de código ni un minuto del encuentro**. Lo único que falta entre una y otra es la firma docente
+de FD-CURR-10.
+
+**Qué cerraría esta deuda.** Que una decisión docente declare la oportunidad para un caso del banco, caso por caso.
+Entonces la cadena se mediría sobre **un solo artefacto** en vez de sobre dos configuraciones. Esta línea no toma
+esa decisión y no la simula: la única firma que aparece dice en sus propias palabras que no es una revisión.
+
+### Numeración de este ciclo
+
+Estas cuatro entradas se propusieron con `TD-204` a `TD-207`, tomadas después de `TD-202`, el último usado en la
+cabeza publicada de `phase-2-amendment-5-common-mechanisms` (`f0519b0`). Si el merge encuentra una colisión,
+**se renumera ésta** y no la otra, según la regla que fijó `TD-199`. Las filas `FD-E2E-01` a `FD-E2E-13` quedan
+propuestas en el Decision File.
