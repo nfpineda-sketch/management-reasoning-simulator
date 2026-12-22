@@ -255,29 +255,27 @@ jobs:
     name: Focalizada · fragmento ${{ matrix.parte }} de ${{ needs.plan.outputs.cuantos }}
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos != '' }}
     needs: plan
-    runs-on: ubuntu-latest
     # EL ENTORNO DE REFERENCIA, no «una máquina de CI». Los registros congelados de `clinical_core/` se generaron en
     # Ubuntu 24.04.5 con glibc 2.39, CPython 3.11.18 y x86_64, y sólo se reproducen byte a byte ahí. Medido el
-    # 2026-12-22 (§4h del diagnóstico controlado): `ubuntu-latest` trae ya glibc 2.43, y glibc 2.43 difiere de glibc
-    # 2.39 en `atanh` —2 de 160 evaluaciones de la huella numérica, 1 ULP cada una—, que es la función de la que sale
-    # la magnitud `y` del registro del asma. Por eso una certificación exacta en `ubuntu-latest` NO PUEDE cumplir la
-    # condición de reproducción histórica: gasta una hora para informar una diferencia que ya conocemos.
+    # 2026-12-22 (§4h del diagnóstico controlado): glibc 2.43 difiere de glibc 2.39 en `atanh` —2 de 160 evaluaciones
+    # de la huella numérica, 1 ULP cada una—, que es la función de la que sale la magnitud `y` del registro del asma.
+    # Por eso una certificación exacta sobre una imagen más nueva NO PUEDE cumplir la condición de reproducción
+    # histórica: gasta una hora para informar una diferencia que ya conocemos.
     #
-    # La imagen `ubuntu:24.04` es la misma distribución que el entorno de referencia, así que trae glibc 2.39; la
-    # versión de CPython se fija exacta; las dependencias se instalan desde `requirements-lock.txt`, congelado en el
-    # propio entorno de referencia; y PostgreSQL 16 de esa misma imagen es la versión 16 del entorno de referencia, no
-    # la 18 de `ubuntu-latest` (`TD-277`). Antes de correr ninguna prueba, la huella numérica se comprueba y la
-    # corrida FALLA CERRADO si la máquina no es la referencia.
-    container:
-      image: ubuntu:24.04
-    # En un trabajo con contenedor el ejecutor resuelve el intérprete por omisión DENTRO de la imagen, y en la
-    # corrida 51034061554 lo resolvió a `sh -e`: el primer paso murió con código 2 en 40 ms porque `set -o pipefail`
-    # no existe en `dash`, y los demás pasos cayeron con `python3: not found` porque nada llegó a instalarse. El
-    # intérprete se declara, entonces, en vez de dejarlo a la imagen. El primer paso es el único que corre ANTES de
-    # que ese intérprete exista con certeza, así que es POSIX y pide `sh`.
-    defaults:
-      run:
-        shell: bash
+    # La imagen se pide por su NOMBRE y no por `ubuntu-latest`, que el 2026-12-22 pasó a ser ubuntu-26.04 (glibc 2.43,
+    # PostgreSQL 18). `ubuntu-24.04` trae glibc 2.39 y PostgreSQL 16, que son los del entorno de referencia
+    # (`TD-277`). La versión de CPython se fija exacta y las dependencias vienen de `requirements-lock.txt`,
+    # congelado en el propio entorno de referencia. Antes de correr ninguna prueba, la huella numérica se comprueba y
+    # la corrida FALLA CERRADO si la máquina no es la referencia.
+    #
+    # Lo que NO funciona, medido y no supuesto: un contenedor `ubuntu:24.04` sobre el ejecutor nuevo. Se intentó en
+    # las corridas 51034061554 a 51039285071 y cayó tres veces por el mismo linaje —el intérprete por omisión era
+    # `sh`, faltaban `lsb_release` y el binario `pip`, faltaban bibliotecas del sistema—, hasta dar con el muro
+    # estructural: el CPython prefabricado de `setup-python` está compilado contra el OpenSSL del ejecutor
+    # (`OPENSSL_3.3.0`) y NO CARGA dentro de una imagen más antigua. La huella numérica llegó a medirse ahí y dio
+    # `es_la_referencia: true`, así que el contenedor SÍ era la referencia; lo que no era utilizable es su
+    # intérprete. Pedir el ejecutor de 24.04 da las dos cosas a la vez y con menos piezas. `TD-285` y `TD-286`.
+    runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
       # Sin fail-fast: un fragmento rojo no debe impedir que los demás midan lo suyo. Es la misma razón que en
@@ -286,28 +284,6 @@ jobs:
       matrix:
         parte: ${{ fromJSON(needs.plan.outputs.matriz) }}
     steps:
-      - name: Herramientas de la imagen de referencia
-        # La imagen es mínima: no trae git —que `actions/checkout` necesita—, ni los binarios de PostgreSQL que el
-        # ejecutor usa para su cluster desechable, ni el usuario `postgres` al que baja cuando la corrida es root.
-        # `postgresql-16` de esta imagen es la MISMA versión del entorno de referencia.
-        shell: sh
-        run: |
-          set -eu
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get update -qq
-          apt-get install -y -qq --no-install-recommends \
-            ca-certificates curl git bash lsb-release postgresql-16 postgresql-client-16 locales
-          # Las bibliotecas contra las que el CPython prefabricado de `setup-python` enlaza. La imagen mínima no
-          # las trae, y sin `libssl` el intérprete arranca pero se queda SIN módulo `ssl`: pip no alcanza el
-          # índice y responde «Could not find a version that satisfies the requirement ... (from versions: none)»,
-          # que parece un problema del paquete y es un problema de red. Pasó en la corrida 51038284905.
-          apt-get install -y -qq --no-install-recommends libssl3t64 \
-            || apt-get install -y -qq --no-install-recommends libssl3
-          apt-get install -y -qq --no-install-recommends \
-            libffi8 zlib1g libbz2-1.0 liblzma5 libsqlite3-0 libncursesw6 libreadline8
-          git --version
-          /usr/lib/postgresql/16/bin/initdb --version
-          bash --version | head -1
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.candidato }}
