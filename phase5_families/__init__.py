@@ -50,6 +50,8 @@ OPENED_FOR_DEVELOPMENT = {
     "pulmonary_edema": "ya tenía adaptador registrado: esta etapa le da blanco en el núcleo a la VNI y a la "
                        "descongestión, en una copia de desarrollo",
     "anaphylaxis": "abierta para desarrollo: la familia distributiva, elegida con la medición al lado",
+    "pneumonia": "abierta para desarrollo: la SEXTA familia, elegida midiendo qué mecanismo común estrena "
+                 "(`sixth_census.the_sixth()`); estrena tres acoplamientos comunes que ninguna familia disparaba",
 }
 
 
