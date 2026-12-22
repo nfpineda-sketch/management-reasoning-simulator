@@ -127,7 +127,13 @@ def repartir(archivos: list, particiones: int, segundos: dict) -> list:
 #: Una omisión por CONFIGURACIÓN es un defecto de la verificación, no un estado del código: la prueba existe, es
 #: obligatoria y no corrió porque al entorno le faltaba algo. Se cuentan aparte y una corrida con alguna **no** es
 #: satisfactoria, por verdes que estén las demás. Las omisiones por condición del caso no están aquí y son correctas.
-OMISION_POR_CONFIGURACION = ("MRS_TEST_POSTGRES_URL", "MRS_CORE_CERTIFICATION_PREVIEW")
+OMISION_POR_CONFIGURACION = ("MRS_TEST_POSTGRES_URL", "MRS_CORE_CERTIFICATION_PREVIEW",
+                             # Una afirmación sobre si ESTA máquina es el entorno de referencia para la
+                             # verificación exacta. Fuera de la referencia se omite, y la omisión SIGUE
+                             # impidiendo el verde: la garantía es la misma, pero deja de leerse como un
+                             # defecto del código. La condición 10 de la compuerta lo dice aparte.
+                             "MRS_NUMERIC_REFERENCE_ENVIRONMENT")
+
 
 def _pg_bin() -> Path:
     """El directorio de binarios de PostgreSQL, BUSCADO y no fijado a una versión.
@@ -169,8 +175,21 @@ PG_HOME = Path(os.environ.get("MRS_PG_HOME", "/var/tmp/mrs-pg-nivel3"))
 PG_PORT = int(os.environ.get("MRS_PG_PORT", "55433"))
 
 
+#: PostgreSQL se niega a correr como root, así que en este contenedor —donde la corrida SÍ es root— hay que bajar al
+#: usuario `postgres`. En GitHub Actions la corrida NO es root: allí no hay a quién bajar, `su` no está permitido y
+#: dar el directorio a `postgres` lanza `PermissionError`. Medido el 2026-12-22 (`TD-270`, `TD-274`): por eso los
+#: cinco archivos de PostgreSQL se omitían en CI y la compuerta de la integral nunca podía cumplir su condición.
+def _como_root() -> bool:
+    """Si la corrida es root. Es una función y no una constante para poder medir las dos ramas con `monkeypatch`."""
+    return os.geteuid() == 0
+
+
 def _pg(*args: str, usuario: str = "postgres") -> subprocess.CompletedProcess:
-    return subprocess.run(["su", usuario, "-s", "/bin/bash", "-c", " ".join(args)], capture_output=True, text=True)
+    """Una orden del cluster: bajando a `postgres` si somos root, y tal cual si no lo somos."""
+    orden = " ".join(args)
+    if _como_root():
+        return subprocess.run(["su", usuario, "-s", "/bin/bash", "-c", orden], capture_output=True, text=True)
+    return subprocess.run(["/bin/bash", "-c", orden], capture_output=True, text=True)
 
 
 def postgres_desechable(archivos: list) -> tuple:
@@ -211,9 +230,12 @@ def postgres_desechable(archivos: list) -> tuple:
     try:
         (PG_HOME / "data").mkdir(parents=True, exist_ok=True)
         (PG_HOME / "sock").mkdir(parents=True, exist_ok=True)
-        shutil.chown(PG_HOME, "postgres", "postgres")
-        for hijo in (PG_HOME / "data", PG_HOME / "sock"):
-            shutil.chown(hijo, "postgres", "postgres")
+        if _como_root():
+            # Sólo cuando hace falta: si la corrida no es root, el cluster corre como el usuario actual, que ya es
+            # dueño de lo que acaba de crear, y dárselo a `postgres` sería pedir un permiso que no se tiene.
+            shutil.chown(PG_HOME, "postgres", "postgres")
+            for hijo in (PG_HOME / "data", PG_HOME / "sock"):
+                shutil.chown(hijo, "postgres", "postgres")
     except (OSError, LookupError) as error:
         parar()
         return (lambda: None), {}, {"pedido_por": piden, "estado": "NO_SE_PUDO_PREPARAR",

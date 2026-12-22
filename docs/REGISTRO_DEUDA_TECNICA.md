@@ -1814,10 +1814,75 @@ retirada: lo descartado es lo medido.
 `::test_a1b_atanh_esta_cubierta_y_cerca_del_uno_donde_el_nucleo_la_evalua`, `::test_a2` (control negativo del
 mecanismo) y `::test_a2b_control_una_exencion_no_puede_tapar_una_trascendente`.
 
-**Lo que queda abierto, y es una medición, no una decisión.** Si glibc 2.39 y glibc 2.43 coinciden también en
-`atanh` está **por medir** en GitHub Actions con la huella sucesora. Mientras no se mida, la causa de los 32 ULP de
-`y` no está establecida: la cancelación al restar `existing_target` y la amplificación de `atanh` cerca del 1 son
-dos mecanismos distintos y el reparto por tipo no los separa.
+**Medido el 2026-12-22, y cierra la pregunta** (corrida `50958362084`, fragmento 5 de 10). De las **160**
+evaluaciones de la huella sucesora, glibc 2.39 y glibc 2.43 difieren en **2**, y las **dos** son `atanh`:
+
+| evaluación | glibc 2.39 (referencia) | glibc 2.43 (GitHub Actions) | distancia |
+|---|---|---|---|
+| `atanh(0.5)` | `0x1.193ea7aad030ap-1` | `0x1.193ea7aad030bp-1` | 1 ULP |
+| `atanh(0.9999)` | `0x1.3ce8f5de1814cp+2` | `0x1.3ce8f5de1814dp+2` | 1 ULP |
+
+Las **158** restantes —entre ellas las **144** de la huella anterior, es decir todo `exp`, `expm1`, `log`, `log1p`,
+`log2`, `log10`, `sqrt` y `tanh`— son idénticas bit a bit. Así que la causa de las diferencias de `y` **queda
+establecida**: es `math.atanh`, la única función de biblioteca de toda su cadena (§4g del diagnóstico controlado), y
+la única que difiere entre las dos plataformas. Lo que **no** queda establecido es el factor de amplificación: de 1
+ULP en `atanh` a 32 ULP en `y` hay una multiplicación por `reserve / hr_gain` y una resta de `existing_target`, y
+cuál de las dos pesa más no se midió.
+
+---
+
+### TD-274 · El cluster desechable exigía ser root, así que las pruebas obligatorias de PostgreSQL no podían correr en CI — **CERRADA (2026-12-22)**
+**Qué pasaba.** PostgreSQL se niega a correr como root. En este contenedor la corrida **sí** es root, así que el
+ejecutor bajaba al usuario `postgres` con `su` y le daba el directorio del cluster con
+`shutil.chown(..., "postgres", "postgres")`. En GitHub Actions la corrida **no** es root: no hay a quién bajar y el
+`chown` lanza `PermissionError`. `TD-270` hizo que eso **fallara cerrado** en vez de matar al ejecutor, que era lo
+urgente, pero dejó el fondo intacto: los cinco archivos de PostgreSQL seguían **sin correr nunca** fuera de este
+contenedor.
+
+**Medido** el 2026-12-22 en la corrida `50958362084`, sobre un candidato que ya llevaba la reparación de `TD-270`:
+el informe se escribió —esa parte funcionó— y dijo `"estado": "NO_SE_PUDO_PREPARAR"` con su `PermissionError`, con
+**14 omisiones por configuración** en un solo fragmento y con la compuerta de la integral en **7 de 10**, señalando
+por su nombre `pruebas_obligatorias_de_postgresql`. Dicho de otro modo: la condición que el encargo declara
+**obligatoria** no podía cumplirse en ningún entorno que no fuera esta máquina.
+
+**Cómo se cerró.** Bajar a `postgres` y cambiar el dueño se hacen **sólo si la corrida es root**, que es cuando hacen
+falta; si no lo es, el cluster corre como el usuario actual, que ya es dueño de lo que acaba de crear. No se afloja
+ninguna garantía: una omisión por configuración sigue impidiendo el verde, y el estado `NO_SE_PUDO_PREPARAR` sigue
+existiendo para los entornos donde de verdad no se pueda.
+
+**Pruebas que la fijan.** `test_verificacion_executor.py::test_l1` (sin root no hay `su` ni `chown`, medido sobre la
+forma de la orden), `::test_l2` (control positivo: con root la conducta de este contenedor no cambia y el cluster se
+levanta) y `::test_l3` (lo decide el euid, no una variable de entorno).
+
+**Lo que queda por confirmar.** Que el cluster se levante **de hecho** en GitHub Actions es una medición de la
+próxima corrida: aquí sólo se puede probar la rama de no-root simulándola, porque esta máquina es root.
+
+---
+
+### TD-275 · La huella numérica mezclaba afirmaciones sobre ESTA máquina con propiedades de la huella — **CERRADA (2026-12-22)**
+**Qué pasaba.** `test_numeric_reference.py` daba **4 fallas de 14** en GitHub Actions, y sólo una de las cuatro era
+una afirmación que allí deba fallar:
+
+- `test_c1` afirma que esta máquina **es** el entorno de referencia. Fuera de la referencia tiene que no cumplirse;
+  el problema es que se leía como un defecto del código y quedaba roja **para siempre** en CI.
+- `test_c3` comprobaba que el digesto **se deriva** de los valores —una propiedad de la huella, cierta en cualquier
+  máquina— y de paso exigía que fuera igual al de la referencia. La segunda afirmación no es suya.
+- `test_d4` comprobaba el **determinismo entre dos procesos** —también cierto en cualquier máquina— comparando
+  contra el digesto de la referencia en vez de contra el del propio proceso.
+- `test_c2`, el control que mueve un valor un ULP, exigía `cuantas_difieren == 1`: daba por supuesto que la base era
+  cero. En GitHub Actions la base era **2** (las dos de `atanh`), así que el total era 3 y el control fallaba
+  justamente donde más falta hacía.
+
+**Cómo se cerró.** La afirmación sobre la máquina se separa de las propiedades de la huella. `test_c1` pasa por
+`_solo_en_la_referencia()`, que fuera de la referencia **omite** con el motivo declarado
+`MRS_NUMERIC_REFERENCE_ENVIRONMENT`, nombrando cuántas evaluaciones difieren y cuáles. Y ese token está en
+`OMISION_POR_CONFIGURACION` del ejecutor, así que **la omisión sigue impidiendo el verde**, igual que una prueba de
+PostgreSQL que no pudo correr: la garantía es la misma, lo que cambia es que deja de leerse como un defecto del
+código. `test_c3` y `test_d4` comprueban lo suyo y nada más; `test_c2` mide el **delta** y no el total.
+
+**Pruebas que la fijan.** `::test_c5` (fuera de la referencia se omite, y el motivo nombra qué evaluación difiere) y
+`::test_c6`, que es lo que impide que esto sea una puerta de atrás: lee por AST el `OMISION_POR_CONFIGURACION` del
+ejecutor y falla si alguien quita el token de allí.
 
 ### TD-192 · El revisor de salida marcaba el nombre de una prueba como una credencial — **CERRADA (2026-12-21)**
 **Qué pasaba.** El paso «Revisar que los resultados no expongan credenciales ni datos personales» falló en cuatro de

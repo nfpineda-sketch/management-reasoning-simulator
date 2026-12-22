@@ -198,10 +198,13 @@ tipo de magnitud fuera del redondeo de la última cifra es **`y`**, con 32 ULP, 
 `target_needed`.
 
 Es decir: **la función no medida era la de la magnitud más dispersa**. La conclusión de esta sección no se retira
-—las ocho coinciden, con 0 evaluaciones distintas— pero **no alcanza** a `atanh`. La huella sucesora (9 funciones,
-160 evaluaciones, digesto `aaab6cdfdcf860041dc451cf620d0b887f009eee67d9b956536e2c99f2e294c8`) la incluye, y la
-comparación entre glibc 2.39 y glibc 2.43 sobre ella está **por medir**. Hasta que se mida, la biblioteca matemática
-**no está descartada** para `atanh`.
+—las ocho coinciden, con 0 evaluaciones distintas— pero **no alcanza** a `atanh`.
+
+**Y medido después (§4h): `atanh` sí difiere.** 2 de las 160 evaluaciones de la huella sucesora, las dos de `atanh`,
+a 1 ULP cada una. De modo que esta sección queda así: la biblioteca matemática está descartada **para las ocho
+funciones que se midieron** y es **la causa establecida** para la novena. No fue un error de razonamiento sino de
+cobertura, y la lección es la misma que el resto del ciclo: una conclusión vale exactamente sobre lo que se midió, y
+el alcance de la medición hay que escribirlo junto a la conclusión.
 
 ## 4d · El control de la sonda: el entorno de referencia reproduce exacto (2026-12-22)
 
@@ -408,6 +411,59 @@ Lo anterior es **estructural**: dice qué funciones de biblioteca *pueden* mover
 **no está establecida**: la estructura señala a `atanh` y la §4c no lo descartó porque no lo midió, pero señalar no
 es medir. Esta es exactamente la distinción que este ciclo ya tuvo que hacer dos veces, con la causa común y con la
 biblioteca matemática: una hipótesis propia, por bien fundada que esté, no es un resultado.
+
+## 4h · La medición que cierra la cadena: `atanh` difiere entre las dos plataformas (2026-12-22)
+
+La §4g señaló a `atanh` por estructura y dijo expresamente que señalar no es medir. Esta es la medición, y cierra la
+cadena.
+
+Corrida `50958362084`, fragmento 5 de 10, candidato `60280f9`, huella sucesora de 9 funciones y **160**
+evaluaciones. De las 160, glibc 2.39 (esta máquina, la referencia) y glibc 2.43 (GitHub Actions) difieren en
+**exactamente 2**, y las **dos** son `atanh`:
+
+| evaluación | glibc 2.39 | glibc 2.43 | distancia |
+|---|---|---|---|
+| `atanh(0.5)` | `0x1.193ea7aad030ap-1` | `0x1.193ea7aad030bp-1` | **1 ULP** |
+| `atanh(0.9999)` | `0x1.3ce8f5de1814cp+2` | `0x1.3ce8f5de1814dp+2` | **1 ULP** |
+
+Las **158** restantes son idénticas bit a bit, y entre ellas están las **144** de la huella anterior: todo `exp`,
+`expm1`, `log`, `log1p`, `log2`, `log10`, `sqrt` y `tanh`.
+
+### La cadena causal, cerrada
+
+```
+glibc: math.atanh difiere en 1 ULP
+  → target_needed (única función de biblioteca de la cadena, §4g)
+    → y                             30 hojas, hasta 32 ULP
+      → rho = ylo/xhi, yhi/xlo       rho, effective_rho
+        → order(rows, rho)           floors, chosen, chosen_x_at_mid
+          → región y testigos        g_hr, g_hr_d49, hr_if_intrinsic_80, …
+            → P2T3_asthma_distress_migration.json      88 hojas de 2691, 0 en clases que exigen exactitud
+              → invariante de reproducción, definido como igualdad EXACTA del registro entero
+                → 5 campos categóricos de P2T5_oxygenation_link.json, que son el mismo veredicto cuatro veces
+```
+
+Cada eslabón está medido o comprobado contra la fuente: el primero aquí, el segundo en la §4g por AST, los tres
+intermedios por el reparto por tipo de la §4f, y los dos últimos en la §4e.
+
+### Lo que sigue sin estar establecido
+
+El **factor de amplificación**. De 1 ULP en `atanh` a 32 ULP en `y` median una multiplicación por `reserve/hr_gain`
+—4,6 en la embolia, 3 en la banda alta— y una resta de `existing_target`, que puede cancelar cifras significativas.
+Cuál de las dos pesa más **no se midió**, y no hace falta para la causa: hace falta si alguna vez se quiere acotar
+la magnitud por tipo, que es decisión docente.
+
+### Lo que esta medición NO autoriza
+
+- **No autoriza ninguna tolerancia**, ni global ni por tipo. Saber que la causa es el último bit de una función de
+  biblioteca no dice qué diferencia es clínicamente indiferente: eso depende del significado de la magnitud, no de
+  su tamaño.
+- **No cambia el invariante de reproducción.** Que esté definido como igualdad exacta del registro entero sigue
+  siendo lo que convierte una diferencia numérica en categórica (§4e), y moverlo es una decisión que nadie ha
+  tomado.
+- **No declara que GitHub Actions sea un entorno de verificación equivalente.** Es, medidamente, **otra**
+  plataforma: la condición 10 de la compuerta de la integral lo dice con su evidencia, y las pruebas que afirman ser
+  la referencia se omiten allí **por configuración**, lo que sigue impidiendo el verde (`TD-275`).
 
 ## 5 · Los dos defectos del ejecutor que este diagnóstico encontró de paso
 

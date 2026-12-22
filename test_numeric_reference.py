@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from _pytest.outcomes import Skipped
 
 RAIZ = Path(__file__).resolve().parent
 RUTA = RAIZ / "test_numeric_reference_analysis.py"
@@ -40,6 +41,26 @@ def _funciones_que_el_nucleo_usa() -> set:
                     and isinstance(nodo.func.value, ast.Name) and nodo.func.value.id == "math"):
                 usadas.add(nodo.func.attr)
     return usadas
+
+
+#: El motivo con el que se omite una afirmación sobre ESTA máquina cuando no es el entorno de referencia. El token
+#: `MRS_NUMERIC_REFERENCE_ENVIRONMENT` está declarado en `OMISION_POR_CONFIGURACION` del ejecutor escalonado, así que
+#: una omisión con este motivo SIGUE impidiendo el verde: la garantía no se afloja, sólo deja de leerse como un
+#: defecto del código. La condición 10 de la compuerta de la integral lo dice aparte, con su evidencia.
+MOTIVO_FUERA_DE_LA_REFERENCIA = (
+    "MRS_NUMERIC_REFERENCE_ENVIRONMENT: esta máquina no es el entorno de referencia para la verificación exacta")
+
+
+def _solo_en_la_referencia():
+    """Para las aserciones que hablan de ESTA máquina, no de la huella. Fuera de la referencia se omiten, nombrando
+    cuántas evaluaciones difieren y cuáles: una línea clara en vez de un diff ilegible, y sin verde falso."""
+    veredicto = N.es_la_referencia()
+    if not veredicto["es_la_referencia"]:
+        pytest.skip(f"{MOTIVO_FUERA_DE_LA_REFERENCIA} — "
+                    f"{veredicto['cuantas_difieren']} evaluaciones difieren "
+                    f"({[d['prueba'] for d in veredicto['pruebas_que_difieren']]}), "
+                    f"plataforma: {veredicto['plataforma_que_difiere']}")
+    return veredicto
 
 
 # -- A. la huella cubre lo que hay que cubrir ----------------------------------------------------------------------
@@ -114,10 +135,11 @@ def test_b2_el_mismo_flotante_da_siempre_el_mismo_hexadecimal():
 def test_c1_esta_maquina_es_el_entorno_de_referencia():
     """Es una AFIRMACIÓN sobre este contenedor, y se quiere que falle en voz alta en una máquina que no lo sea: una
     línea clara en vez de veinticuatro diffs de diccionarios ilegibles."""
-    veredicto = N.es_la_referencia()
+    veredicto = _solo_en_la_referencia()
     assert veredicto["es_la_referencia"], json.dumps(
         {k: veredicto[k] for k in ("digesto_aqui", "digesto_de_referencia", "cuantas_difieren",
                                    "pruebas_que_difieren", "plataforma_que_difiere")}, indent=1, ensure_ascii=False)
+    assert veredicto["cuantas_difieren"] == 0 and not veredicto["plataforma_que_difiere"]
 
 
 def test_c2_un_solo_ultimo_bit_distinto_rompe_la_huella_y_queda_nombrado(monkeypatch):
@@ -128,19 +150,24 @@ def test_c2_un_solo_ultimo_bit_distinto_rompe_la_huella_y_queda_nombrado(monkeyp
     original = float.fromhex(valores[clave])
     movido = struct.unpack("<d", struct.pack("<Q", struct.unpack("<Q", struct.pack("<d", original))[0] + 1))[0]
     valores[clave] = movido.hex()
+    # El control mide el DELTA y no el total: en una máquina que no es la referencia ya hay diferencias propias, y
+    # exigir «exactamente 1» hacía fallar este control precisamente donde más falta hace. Medido el 2026-12-22 en
+    # GitHub Actions: 2 diferencias de base, las dos de `atanh`, así que el total era 3.
+    antes = N.es_la_referencia()["cuantas_difieren"]
     monkeypatch.setattr(N, "REFERENCIA_VALORES", valores)
     monkeypatch.setattr(N, "REFERENCIA_DIGESTO", "no-es-el-digesto-de-esta-maquina")
     veredicto = N.es_la_referencia()
     assert veredicto["es_la_referencia"] is False
-    assert veredicto["cuantas_difieren"] == 1
-    assert veredicto["pruebas_que_difieren"][0]["prueba"] == clave
+    assert veredicto["cuantas_difieren"] == antes + 1, (antes, veredicto["cuantas_difieren"])
+    assert clave in [d["prueba"] for d in veredicto["pruebas_que_difieren"]]
 
 
 def test_c3_el_digesto_se_deriva_de_los_valores_y_no_es_una_constante_suelta():
     import hashlib
     h = N.huella()
     assert h["digesto"] == hashlib.sha256(json.dumps(h["valores"], sort_keys=True).encode()).hexdigest()
-    assert h["digesto"] == N.REFERENCIA_DIGESTO
+    # Que el digesto de ESTA máquina sea el de la referencia es otra afirmación, y es la de `test_c1`: mezclarlas
+    # aquí hacía que una prueba sobre la DERIVACIÓN fallara en cualquier máquina que no fuera la referencia.
     assert h["cuantas_pruebas"] == len(N.PRUEBAS) > 50
     # Sin repetidos: dos pares iguales colapsarían en la misma clave y el número declarado dejaría de ser el medido.
     assert len(set(N.PRUEBAS)) == len(N.PRUEBAS)
@@ -154,6 +181,41 @@ def test_c4_la_plataforma_de_referencia_se_declara_entera_y_se_compara_campo_a_c
     veredicto = N.es_la_referencia()
     assert veredicto["plataforma_que_difiere"]["libc_version"] == {"referencia": "2.31", "aqui": actual["libc_version"]}
 
+
+
+def test_c5_fuera_de_la_referencia_la_afirmacion_se_omite_y_nombra_lo_que_difiere(monkeypatch):
+    """Control del mecanismo: en una máquina que no es la referencia, la afirmación sobre ESTA máquina se omite con
+    el motivo declarado, y el motivo dice cuántas evaluaciones difieren y cuáles. No es un verde: es una omisión."""
+    valores = dict(N.REFERENCIA_VALORES)
+    clave = "atanh(0.5)"
+    assert clave in valores, "la rejilla debe cubrir `atanh`"
+    original = float.fromhex(valores[clave])
+    movido = struct.unpack("<d", struct.pack("<Q", struct.unpack("<Q", struct.pack("<d", original))[0] + 1))[0]
+    valores[clave] = movido.hex()
+    monkeypatch.setattr(N, "REFERENCIA_VALORES", valores)
+    monkeypatch.setattr(N, "REFERENCIA_DIGESTO", "no-es-el-digesto-de-esta-maquina")
+    with pytest.raises(Skipped) as omitida:
+        _solo_en_la_referencia()
+    motivo = str(omitida.value)
+    assert MOTIVO_FUERA_DE_LA_REFERENCIA.split(":")[0] in motivo
+    assert clave in motivo, "la omisión tiene que nombrar qué evaluación difiere, no sólo que algo difiere"
+
+
+def test_c6_esa_omision_sigue_impidiendo_el_verde_en_el_ejecutor():
+    """Lo que hace que `test_c5` no sea una puerta de atrás: el token está en `OMISION_POR_CONFIGURACION` del
+    ejecutor escalonado, así que una omisión con ese motivo deja la corrida NO satisfactoria, igual que una prueba
+    de PostgreSQL que no pudo correr. Si alguien lo quitara de allí, esta prueba lo dice."""
+    ruta = RAIZ / ".claude" / "skills" / "verificar-y-entregar" / "scripts" / "verificacion.py"
+    arbol = ast.parse(ruta.read_text(encoding="utf-8"))
+    declarados = None
+    for nodo in ast.walk(arbol):
+        if (isinstance(nodo, ast.Assign) and len(nodo.targets) == 1
+                and isinstance(nodo.targets[0], ast.Name)
+                and nodo.targets[0].id == "OMISION_POR_CONFIGURACION"):
+            declarados = {e.value for e in nodo.value.elts if isinstance(e, ast.Constant)}
+    assert declarados is not None, "el ejecutor ya no declara `OMISION_POR_CONFIGURACION`"
+    token = MOTIVO_FUERA_DE_LA_REFERENCIA.split(":")[0]
+    assert token in declarados, f"{token} no está entre los motivos que impiden el verde: {sorted(declarados)}"
 
 # -- D. lo que la huella NO es ---------------------------------------------------------------------------------------
 def test_d1_no_lee_el_repositorio_ni_llama_a_nadie():
@@ -209,4 +271,6 @@ def test_d4_la_huella_se_calcula_igual_en_un_proceso_nuevo():
         "print(m.huella()['digesto'])")
     salida = subprocess.run([sys.executable, "-c", programa], capture_output=True, text=True, cwd=RAIZ)
     assert salida.returncode == 0, salida.stderr[-2000:]
-    assert salida.stdout.strip() == N.REFERENCIA_DIGESTO
+    # Contra el digesto de ESTE proceso, no contra el de la referencia: lo que se mide es el determinismo entre dos
+    # procesos de la misma máquina, y eso vale en cualquiera. La identidad con la referencia la afirma `test_c1`.
+    assert salida.stdout.strip() == N.huella()["digesto"]

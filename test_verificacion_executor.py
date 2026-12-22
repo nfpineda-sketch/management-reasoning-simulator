@@ -589,3 +589,58 @@ def test_k4_una_variable_en_blanco_no_es_una_vista_previa_pedida(repo, tmp_path,
     informe = _correr(repo, tmp_path / "s")
     assert informe.get("problema") != "LA_VISTA_PREVIA_ESTA_PEDIDA_POR_VARIABLE_Y_EL_PLUGIN_NO_SE_CARGA"
     assert informe["cifras"]["pruebas"] == 5
+
+
+# -- L. el cluster desechable no exige ser root --------------------------------------------------------------------
+# Medido el 2026-12-22 en GitHub Actions (`TD-274`): allí la corrida no es root, `shutil.chown(..., "postgres")`
+# lanzaba `PermissionError` y los cinco archivos de PostgreSQL se omitían POR CONFIGURACIÓN en todos los fragmentos.
+# La condición «pruebas obligatorias de PostgreSQL» de la compuerta de la integral no podía cumplirse NUNCA fuera de
+# este contenedor, que es exactamente lo contrario de lo que el encargo exige de esas pruebas.
+def test_l1_sin_root_no_se_baja_a_postgres_ni_se_cambia_el_dueno(repo_con_postgres, tmp_path, monkeypatch):
+    """La rama de no-root: ni `su`, ni `chown`. Se mide la forma de la orden, que es lo que cambia."""
+    monkeypatch.setattr(V, "_como_root", lambda: False)
+    ordenes = []
+    real = V.subprocess.run
+
+    def espiar(cmd, *a, **k):
+        if isinstance(cmd, list):
+            ordenes.append(list(cmd))
+        return real(cmd, *a, **k)
+
+    monkeypatch.setattr(V.subprocess, "run", espiar)
+
+    def no_deberia(*_a, **_k):
+        raise AssertionError("sin root no se puede cambiar el dueño, y no se debe intentar")
+
+    monkeypatch.setattr(V.shutil, "chown", no_deberia)
+    informe = _correr(repo_con_postgres, tmp_path / "s", nivel="nivel3")
+    del informe
+    del_cluster = [c for c in ordenes if c and c[0] in ("su", "/bin/bash")]
+    assert del_cluster, "ninguna orden del cluster: la sonda no midió nada"
+    assert not [c for c in del_cluster if c[0] == "su"], \
+        f"sin root no se baja a `postgres`: {[c[:3] for c in del_cluster if c[0] == 'su']}"
+
+
+def test_l2_control_como_root_si_se_baja_a_postgres(repo_con_postgres, tmp_path, monkeypatch):
+    """Control positivo: con root, la conducta de este contenedor no cambia —PostgreSQL se niega a correr como root—."""
+    monkeypatch.setattr(V, "_como_root", lambda: True)
+    ordenes = []
+    real = V.subprocess.run
+
+    def espiar(cmd, *a, **k):
+        if isinstance(cmd, list):
+            ordenes.append(list(cmd))
+        return real(cmd, *a, **k)
+
+    monkeypatch.setattr(V.subprocess, "run", espiar)
+    informe = _correr(repo_con_postgres, tmp_path / "s", nivel="nivel3")
+    assert informe["postgres"]["estado"] == "LEVANTADO", informe["postgres"]
+    assert [c for c in ordenes if c and c[0] == "su"], "con root hay que bajar a `postgres`"
+
+
+def test_l3_como_root_lo_decide_el_euid_y_no_una_constante():
+    """Que sea una función es lo que permite medir las dos ramas; y lo que decide es el euid, no una variable."""
+    import inspect
+    fuente = inspect.getsource(V._como_root)
+    assert "geteuid" in fuente
+    assert "environ" not in fuente, "no lo decide ninguna variable de entorno"
