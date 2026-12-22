@@ -256,6 +256,20 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos != '' }}
     needs: plan
     runs-on: ubuntu-latest
+    # EL ENTORNO DE REFERENCIA, no «una máquina de CI». Los registros congelados de `clinical_core/` se generaron en
+    # Ubuntu 24.04.5 con glibc 2.39, CPython 3.11.18 y x86_64, y sólo se reproducen byte a byte ahí. Medido el
+    # 2026-12-22 (§4h del diagnóstico controlado): `ubuntu-latest` trae ya glibc 2.43, y glibc 2.43 difiere de glibc
+    # 2.39 en `atanh` —2 de 160 evaluaciones de la huella numérica, 1 ULP cada una—, que es la función de la que sale
+    # la magnitud `y` del registro del asma. Por eso una certificación exacta en `ubuntu-latest` NO PUEDE cumplir la
+    # condición de reproducción histórica: gasta una hora para informar una diferencia que ya conocemos.
+    #
+    # La imagen `ubuntu:24.04` es la misma distribución que el entorno de referencia, así que trae glibc 2.39; la
+    # versión de CPython se fija exacta; las dependencias se instalan desde `requirements-lock.txt`, congelado en el
+    # propio entorno de referencia; y PostgreSQL 16 de esa misma imagen es la versión 16 del entorno de referencia, no
+    # la 18 de `ubuntu-latest` (`TD-277`). Antes de correr ninguna prueba, la huella numérica se comprueba y la
+    # corrida FALLA CERRADO si la máquina no es la referencia.
+    container:
+      image: ubuntu:24.04
     timeout-minutes: 350
     strategy:
       # Sin fail-fast: un fragmento rojo no debe impedir que los demás midan lo suyo. Es la misma razón que en
@@ -264,6 +278,17 @@ jobs:
       matrix:
         parte: ${{ fromJSON(needs.plan.outputs.matriz) }}
     steps:
+      - name: Herramientas de la imagen de referencia
+        # La imagen es mínima: no trae git —que `actions/checkout` necesita—, ni los binarios de PostgreSQL que el
+        # ejecutor usa para su cluster desechable, ni el usuario `postgres` al que baja cuando la corrida es root.
+        # `postgresql-16` de esta imagen es la MISMA versión del entorno de referencia.
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            ca-certificates curl git postgresql-16 postgresql-client-16 locales
+          git --version && /usr/lib/postgresql/16/bin/initdb --version
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.candidato }}
@@ -271,14 +296,51 @@ jobs:
       - name: Comprobar que el árbol es el candidato pedido y está limpio
         run: |
           set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           test "$(git rev-parse HEAD)" = "${{ inputs.candidato }}" || { echo "El árbol no es el candidato."; exit 1; }
           test -z "$(git status --porcelain)" || { echo "El árbol no está limpio."; exit 1; }
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          # EXACTA, no "3.11": la huella numérica del entorno de referencia se midió con CPython 3.11.18 y una
+          # versión distinta de la serie no es la referencia aunque la biblioteca matemática coincida.
+          python-version: "3.11.18"
           cache: pip
-      - name: Instalar dependencias
-        run: python -m pip install -r requirements-dev.txt
+      - name: Instalar dependencias fijadas
+        # Desde el fichero congelado en el entorno de referencia, no desde los rangos de desarrollo: dos corridas de
+        # la misma certificación tienen que instalar lo mismo. Si el fichero no existe (candidato anterior a él), se
+        # cae a los rangos y se dice.
+        run: |
+          set -euo pipefail
+          if [ -f requirements-lock.txt ]; then
+            python -m pip install -q -r requirements-lock.txt
+            echo "dependencias FIJADAS desde requirements-lock.txt"
+          else
+            python -m pip install -q -r requirements-dev.txt
+            echo "sin requirements-lock.txt en este candidato: instaladas por RANGO desde requirements-dev.txt"
+          fi
+      - name: La huella numérica tiene que ser la del entorno de referencia
+        # La compuerta que el mandato del 2026-12-22 pide: comprobar la huella ANTES de ejecutar las pruebas y no
+        # gastar una certificación extensa en un entorno que sabemos que no puede satisfacer la reproducción exacta.
+        # Falla CERRADO: si esta máquina no es la referencia, la corrida se detiene aquí diciendo qué difiere.
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import importlib.util, json, pathlib, sys
+          ruta = pathlib.Path("test_numeric_reference_analysis.py")
+          if not ruta.exists():
+              print("sin huella numérica: el candidato es anterior a ella, no se puede comprobar"); sys.exit(1)
+          spec = importlib.util.spec_from_file_location("nr", ruta)
+          m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          v = m.es_la_referencia()
+          print(json.dumps({k: v[k] for k in ("es_la_referencia", "digesto_aqui", "digesto_de_referencia",
+                                              "cuantas_difieren", "pruebas_que_difieren",
+                                              "plataforma_que_difiere")}, indent=1, ensure_ascii=False))
+          print(json.dumps(m.plataforma(), indent=1, ensure_ascii=False))
+          if not v["es_la_referencia"]:
+              print("\nESTA MÁQUINA NO ES EL ENTORNO DE REFERENCIA: la certificación exacta se detiene aquí.")
+              sys.exit(1)
+          print("\nes el entorno de referencia: los registros congelados se reproducen byte a byte aquí")
+          PY
       - name: Huella numérica de la plataforma
         # Si esta máquina no es el entorno de referencia, los registros congelados del núcleo no se reproducen en
         # ella y las pruebas que los comparan se ponen rojas sin decir por qué. Esto lo dice en una línea, antes de
