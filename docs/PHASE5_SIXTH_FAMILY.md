@@ -283,7 +283,9 @@ cardíaca), el cristaloide 6, el oxígeno 3 y el antibiótico **0**.
 - **Huella de lo medido** (`phase5_families/measured.py`, recalculada por `test_phase5_measured.py`):
 
   - `sixth_family_census_v1` → `652fa8431050b5439698b9a5403db3e196ba5ea9c9c7c43e93801a7a81b3cad0`
-  - `febrile_infection_family_v1` → `a79a25e71fb8598ee09dbc1a846a06eb84c67289a8c3f1ff07dd419f204b3b8b`
+  - `febrile_infection_family_v1` → `c03b2e197c67de58f8edff209c9df89fdab0314be61d7bc2721d8dc1f5900df2`
+    (se movió dos veces dentro de este mismo ciclo y antes de publicarse nada, con el motivo de cada
+    movimiento escrito al lado en `measured.py`)
 
 - **La vista previa de certificación.** Toda la medición corre con
   `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5` y el plugin `-p test_core_certification_preview`. Una corrida

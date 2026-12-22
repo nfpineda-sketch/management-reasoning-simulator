@@ -680,9 +680,8 @@ def the_premiere(case_id: str = CASES[0], *, minutes: int = COURSE_MINUTES, **op
             "arrival": {name: values[0] for name, values in series.items()},
             "above_zero_in_every_minute": {name: all(value > 0.0 for value in series[name])
                                            for name in ("systemic_stress", "respiratory_distress")},
-            "sources_named": sorted({record.auxiliary[index].source.id
-                                     for record in trajectory.records
-                                     for index in range(len(record.auxiliary))}),
+            "sources_named": sorted({change.source.id for record in trajectory.records
+                                     for change in record.auxiliary}),
         }
     # La procedencia del cambio auxiliar la firma el **acoplamiento** del núcleo, no el escritor de la familia: así
     # está certificado. El estreno se comprueba, por tanto, sobre los nombres de los acoplamientos.
@@ -919,15 +918,16 @@ def pathways_moved(case_id: str = CASES[0], *, minutes: int = COURSE_MINUTES, **
 def the_core_is_untouched() -> dict:
     """Que esta familia no está registrada ni tiene autoridad, leído del runtime y no afirmado aquí."""
     import runtime_shadow as rs
-    committed = {name: getattr(adapter.profile(fam.COMMITTED), field, None)
-                 for name, adapter in sorted(fam.ADAPTERS.items())
-                 for field in ("systemic_stress_to_sympathetic_gain",)}
+    #: Los dos lectores que esta familia declara, leídos en cada perfil comprometido por su nombre.
+    readers = ("systemic_stress_to_sympathetic_gain", "distress_to_respiratory_drive_gain")
+    committed = {name: {field: getattr(adapter.profile(fam.COMMITTED), field, None) for field in readers}
+                 for name, adapter in sorted(fam.ADAPTERS.items())}
     return {"family_is_registered": FAMILY in fam.ADAPTERS,
             "family_is_live": FAMILY in rs.LIVE_FAMILIES,
             "live_families": tuple(rs.LIVE_FAMILIES),
             "runtime_authority": rs.COMMON_CORE_RUNTIME_AUTHORITY,
+            "committed_readers": committed,
             "the_committed_profiles_still_leave_the_stress_reader_unset": all(
-                value is None for value in committed.values()),
+                row[readers[0]] is None for row in committed.values()),
             "the_committed_profiles_still_leave_the_distress_reader_unset": all(
-                getattr(adapter.profile(fam.COMMITTED), "distress_to_respiratory_drive_gain", None) is None
-                for adapter in fam.ADAPTERS.values())}
+                row[readers[1]] is None for row in committed.values())}
