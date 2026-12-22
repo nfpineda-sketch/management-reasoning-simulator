@@ -11,6 +11,11 @@ from copy import deepcopy
 from contextvars import ContextVar
 import math
 
+# FD-ROUTE-01: the explicit physiological view of the pressure domain. Three readers of this module ask it for the
+# systolic pressure BY THEIR OWN NAME; with the view off -- the default -- it hands back the very object the state
+# holds, so what runs here is what ran before.
+import physiology_view as _physiology_view
+
 _callbacks = globals().get("_callbacks") or ContextVar("physiology_callbacks", default=None)
 
 def clamp(x, lo=0.0, hi=1.0):
@@ -1323,14 +1328,14 @@ def apply_natural_disease(state, minutes):
         # adequate pressure; at low SBP the same vasodilatory action can worsen perfusion.
         nitro = h.get("nitroglycerin_effect", 0.0)
         if state["treatments"].get("nitroglycerin") and nitro > 0:
-            pressure_factor = clamp((state["observable"].get("sbp", 90) - 80.0) / 45.0, 0.0, 1.0)
+            pressure_factor = clamp((_physiology_view.pressure_for(state, "sbp", "clinical_physiology.py::apply_natural_disease", 90) - 80.0) / 45.0, 0.0, 1.0)
             h["pulmonary_congestion"] = max(
                 0.02,
                 h.get("pulmonary_congestion", 0.05) - 0.0045 * nitro * (0.55 + 0.45 * pressure_factor)
             )
             h["preload_state"] = max(0.05, h.get("preload_state", 0.35) - 0.0020 * nitro)
             h["vasomotor_tone"] = clamp(h.get("vasomotor_tone", 0.4) - 0.0017 * nitro)
-            if state["observable"].get("sbp", 90) < 90:
+            if _physiology_view.pressure_for(state, "sbp", "clinical_physiology.py::apply_natural_disease", 90) < 90:
                 h["tissue_perfusion"] = clamp(h["tissue_perfusion"] - 0.0025 * nitro)
 
         # NIV improves alveolar recruitment and work of breathing while modestly
@@ -1347,7 +1352,7 @@ def apply_natural_disease(state, minutes):
                 0.02,
                 h.get("pulmonary_congestion", 0.05) - 0.0025 * niv_strength
             )
-            if state["observable"].get("sbp", 90) < 90:
+            if _physiology_view.pressure_for(state, "sbp", "clinical_physiology.py::apply_natural_disease", 90) < 90:
                 h["effective_volume"] = clamp(h["effective_volume"] - 0.0015 * niv_strength)
 
         if state["treatments"].get("invasive_ventilation"):
@@ -1356,7 +1361,7 @@ def apply_natural_disease(state, minutes):
             h["respiratory_failure_severity"] = max(
                 0.0, h.get("respiratory_failure_severity", 0.0) - 0.024 * vent_strength
             )
-            if state["observable"].get("sbp", 90) < 90:
+            if _physiology_view.pressure_for(state, "sbp", "clinical_physiology.py::apply_natural_disease", 90) < 90:
                 h["effective_volume"] = clamp(h["effective_volume"] - 0.0018 * vent_strength)
 
         # Diuresis has delayed, progressive effects rather than an instantaneous reset.
@@ -1559,8 +1564,10 @@ def amiodarone_transition(state, dose_mg, route):
     # IV loading can transiently lower pressure, particularly in a poorly perfused patient.
     if route == "IV":
         vulnerability = clamp(1.0 - h["tissue_perfusion"])
-        state["observable"]["sbp"] = max(55, int(round(state["observable"]["sbp"] - 3.0 * strength * vulnerability)))
-        state["observable"]["dbp"] = max(30, int(round(state["observable"]["dbp"] - 1.5 * strength * vulnerability)))
+        sbp = _physiology_view.required_pressure_for(state, "sbp", "clinical_physiology.py::amiodarone_transition")
+        dbp = _physiology_view.required_pressure_for(state, "dbp", "clinical_physiology.py::amiodarone_transition")
+        state["observable"]["sbp"] = max(55, int(round(sbp - 3.0 * strength * vulnerability)))
+        state["observable"]["dbp"] = max(30, int(round(dbp - 1.5 * strength * vulnerability)))
 
     return {"duration_min": 10 if route == "IV" else 30, "agent": "amiodarone", "dose_mg": dose_mg, "route": route}
 
@@ -1885,8 +1892,10 @@ def cardioversion_transition(state, energy_j):
         o["hr"] = int(round(max(55, min(115, sinus_target + r.uniform(-4, 4)))))
         # Only the AF-attributable fraction of instability improves. In PS001 AF is mostly a marker/contributor.
         gain = h.get("af_causal_weight", 0.25)
-        o["sbp"] = int(round(o["sbp"] + 5 * gain + r.uniform(-1, 1)))
-        o["dbp"] = int(round(o["dbp"] + 3 * gain + r.uniform(-1, 1)))
+        sbp = _physiology_view.required_pressure_for(state, "sbp", "clinical_physiology.py::cardioversion_transition")
+        dbp = _physiology_view.required_pressure_for(state, "dbp", "clinical_physiology.py::cardioversion_transition")
+        o["sbp"] = int(round(sbp + 5 * gain + r.uniform(-1, 1)))
+        o["dbp"] = int(round(dbp + 3 * gain + r.uniform(-1, 1)))
         h["tissue_perfusion"] = clamp(h["tissue_perfusion"] + 0.05 * gain)
     duration = 3
     update_decompensation(state, added_fluid_ml=0, elapsed_min=duration)

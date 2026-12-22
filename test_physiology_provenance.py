@@ -706,7 +706,10 @@ def reader_census(root: pathlib.Path | None = None) -> dict:
         "mental_status": {"modules": len(mental), "reads": sum(mental.values()),
                           "routed_readers": len(ov.ROUTED_READERS),
                           "readers_allowed_the_common_view": len(ov.COMMON_VIEW_READERS)},
-        "pressure_domain_routed_readers": 0,
+        # FD-ROUTE-01 (adaptación declarada): el dominio de presión YA tiene su vista explícita
+        # (`physiology_view`, el primer lote experimental de enrutado), así que este número se lee de ella
+        # igual que el de `mental_status` se lee de `observable_view`. Era un cero escrito a mano.
+        "pressure_domain_routed_readers": len(__import__("physiology_view").ROUTED_READERS),
         "how_it_is_counted": ("Por coincidencia textual de una lectura del campo (`.get(\"sbp\")` o `[\"sbp\"]`) en "
                               "los módulos raíz de la aplicación. No es un grafo de llamadas: es una cota inferior "
                               "de lo que habría que enrutar."),

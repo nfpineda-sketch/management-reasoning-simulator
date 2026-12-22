@@ -66,11 +66,19 @@ MONITOR_WORDS_ES = {'BEDSIDE MONITOR': 'MONITOR DE CABECERA', 'HR': 'FC', 'NIBP'
 
 def monitor_html(o, time_label, profile='baseline', seed=0, language='en'):
     from ecg12 import monitor_wave_svg
+    import physiology_view as _physiology_view
     pulse = o.get('pulse_present', True)
     words = MONITOR_WORDS_ES if language == 'es' else {}
+    # FD-ROUTE-01: la NIBP del monitor pasa por la vista fisiológica explícita, que la pide POR EL NOMBRE DE ESTE
+    # LECTOR y responde el valor del motor heredado, con la misma omisión («—») que tenía. Este lector recibe el
+    # observable y no el estado, así que la vista no puede decirle qué motor lo escribió: responde heredado
+    # (`READERS_WITHOUT_THE_STATE`). Cambiar la firma es una decisión arquitectónica y no se toma enrutando.
+    _room = {'observable': o}
+    _sbp = _physiology_view.pressure_for(_room, 'sbp', 'resuscitation_room.py::monitor_html', '—')
+    _dbp = _physiology_view.pressure_for(_room, 'dbp', 'resuscitation_room.py::monitor_html', '—')
     values = [(words.get('HR', 'HR'), str(o.get('hr', '—')), '/min', '#72efa5'),
               ('SpO₂', str(o.get('spo2', '—')) if pulse else '—', '%', '#64dced'),
-              (words.get('NIBP', 'NIBP'), f"{o.get('sbp', '—')}/{o.get('dbp', '—')}" if pulse else '—', 'mmHg', '#f6c77a'),
+              (words.get('NIBP', 'NIBP'), f"{_sbp}/{_dbp}" if pulse else '—', 'mmHg', '#f6c77a'),
               (words.get('RR', 'RR'), str(o.get('respiratory_rate', '—')), '/min', '#f1efff')]
     # A value is never split across lines: a pressure reads 132/80, whole (UX of the
     # clinical encounter, 2026-10-02); the size follows the monitor's width (BEDSPACE_CSS).

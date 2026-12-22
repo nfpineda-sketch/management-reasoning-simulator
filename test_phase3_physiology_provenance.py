@@ -38,8 +38,15 @@ SOURCE = (ROOT / "test_physiology_provenance.py").read_text(encoding="utf-8")
 #: `TD-295`: `certified_domain()` dejó de escribir la concesión como constante y pasó a resolver la vigente,
 #: así que el documento cita ahora la V9 y la V7 en vez de la V3 y la V1. El alcance medido no cambió —mismos
 #: canales, mismos casos, mismo entorno—: cambió el nombre citado. La anterior queda nombrada aquí.
-PINNED_FINGERPRINT_ANTERIOR = "e76defc30464e4296f6e16621bde6e0f3730ea95384703385176a576d7925924"
-PINNED_FINGERPRINT = "198c835828fd606ebe6c6feac41b75124ae58cd334ebe27219393526132b8367"
+#: FD-ROUTE-01: se movió una SEGUNDA vez, el 2026-12-22, al abrirse el primer lote experimental de enrutado. Lo
+#: que cambió es el censo y nada más: cuatro lectores del dominio pasaron a pedir el valor por la vista explícita
+#: `physiology_view`, así que las lecturas textuales bajaron de 445 a 433 y los enrutados subieron de 0 a 4. Ni la
+#: fisiología, ni el inventario, ni la secuencia, ni la separación, ni las concesiones cambiaron. El lote acabó
+#: teniendo CINCO lectores —cuatro del orden publicado y uno que un encuentro real ejecuta—, así que las lecturas
+#: textuales quedaron en 431 y los enrutados en 5.
+PINNED_FINGERPRINT_ANTERIOR_2 = "e76defc30464e4296f6e16621bde6e0f3730ea95384703385176a576d7925924"
+PINNED_FINGERPRINT_ANTERIOR = "198c835828fd606ebe6c6feac41b75124ae58cd334ebe27219393526132b8367"
+PINNED_FINGERPRINT = "ab1d35e13e9df77f2a6de096d23b407dd51ad3e43f439b9d61b45bb63e5c0a64"
 
 
 # == A · la capa: un valor heredado no se puede vestir de certificado ===========================================
@@ -257,7 +264,14 @@ def test_e3_no_authority_is_opened_and_none_is_claimed():
     gate = MEASURED["certified_gate"]
     assert gate["opens"] is False and gate["conditions_that_hold"] < gate["conditions_in_all"]
     assert MEASURED["reader_census"]["what_passes_through_this_gate_today"] == 0
-    assert MEASURED["reader_census"]["pressure_domain_routed_readers"] == 0
+    # FD-ROUTE-01 (adaptación declarada): el cero de lectores enrutados era cierto el día que esta capa se escribió y
+    # dejó de serlo cuando la decisión docente del 2026-12-22 abrió el primer lote experimental de enrutado. Lo que la
+    # línea protege —que ningún lector quede enrutado sin estar DECLARADO, y que ninguna lectura de la aplicación pase
+    # todavía por la compuerta de este módulo— se sigue comprobando, ahora contra la vista que los declara.
+    import physiology_view as view
+    assert MEASURED["reader_census"]["pressure_domain_routed_readers"] == len(view.ROUTED_READERS) == 5
+    assert tuple(sorted(view.ROUTED_READERS)) == view.FIRST_BATCH
+    assert view.COMMON_VIEW_READERS == frozenset()
 
 
 def test_e4_the_module_calls_no_model_and_imports_no_core():

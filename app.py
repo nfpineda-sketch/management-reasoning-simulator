@@ -1674,13 +1674,21 @@ def _perfusion_response_direction(event):
     This deliberately uses only state_before -> state_after. It does not diagnose
     fluid responsiveness or judge the management decision.
     """
-    b = ((event.get("state_before") or {}).get("observable") or {})
-    a = ((event.get("state_after") or {}).get("observable") or {})
+    # FD-ROUTE-01: the systolic pressure comes through the explicit physiological view, which asks for it BY THIS
+    # READER'S NAME and answers with the legacy engine's own value. The state (not the observable) is what goes in,
+    # because the view is the one that says which engine wrote the value it hands back.
+    import physiology_view as _physiology_view
+    before_state = (event.get("state_before") or {})
+    after_state = (event.get("state_after") or {})
+    b = (before_state.get("observable") or {})
+    a = (after_state.get("observable") or {})
     good = bad = 0
 
     # BP: require a modest change to avoid over-reading tiny numeric noise.
-    if b.get("sbp") is not None and a.get("sbp") is not None:
-        d = a["sbp"] - b["sbp"]
+    sbp_before = _physiology_view.pressure_for(before_state, "sbp", "app.py::_perfusion_response_direction")
+    sbp_after = _physiology_view.pressure_for(after_state, "sbp", "app.py::_perfusion_response_direction")
+    if sbp_before is not None and sbp_after is not None:
+        d = sbp_after - sbp_before
         if d >= 5: good += 1
         elif d <= -5: bad += 1
     if b.get("crt") is not None and a.get("crt") is not None:

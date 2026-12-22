@@ -355,12 +355,18 @@ def test_j2_sin_ia_en_ninguna_ruta(found):
                                       "writes_to_any_store": False}
 
 
-def test_j3_ningun_lector_quedo_enrutado(found):
-    """El encargo es medición: los 0 enrutados de `TD-290` siguen en 0."""
-    assert found["census"]["routed_readers"] == 0
+def test_j3_los_lectores_enrutados_son_exactamente_el_primer_lote_declarado(found):
+    """FD-ROUTE-01 (adaptación declarada): esta capa era medición y los 0 enrutados de `TD-290` seguían en 0; la
+    decisión docente del 2026-12-22 abrió el **primer lote experimental** de enrutado, así que el cero sería hoy
+    falso. Lo que la prueba protege es lo mismo de antes dicho sobre el estado de hoy: que no hay ningún lector
+    enrutado que no esté **declarado** en la vista explícita, y que la compuerta de `test_physiology_provenance`
+    sigue sin recibir ninguna lectura de la aplicación."""
+    import physiology_view as view
+    assert found["census"]["routed_readers"] == len(view.ROUTED_READERS) == 5
+    assert tuple(sorted(view.ROUTED_READERS)) == view.FIRST_BATCH
     import test_physiology_provenance as provenance
     censo = provenance.reader_census()
-    assert censo["pressure_domain_routed_readers"] == 0
+    assert censo["pressure_domain_routed_readers"] == 5
     assert censo["what_passes_through_this_gate_today"] == 0
 
 
