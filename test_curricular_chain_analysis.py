@@ -34,7 +34,7 @@ import hashlib
 import json
 import pathlib
 from copy import deepcopy
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping
 
 import clinical_trace as ct
 import curricular_behaviors as cb

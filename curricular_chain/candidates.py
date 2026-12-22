@@ -28,7 +28,7 @@ recomposed by the generator's declared template over age, sex and pronoun. Measu
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Mapping
 
 import curricular_registry as cr
 import curricular_sources as cs

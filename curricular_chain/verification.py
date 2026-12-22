@@ -25,7 +25,7 @@ complete one, builds the declaration that WOULD result and does not register it.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Mapping
 
 import curricular_program as cp
 import curricular_sources as cs
