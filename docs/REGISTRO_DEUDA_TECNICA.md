@@ -4158,15 +4158,19 @@ presentan como evidencia de que alguien razonara. Continúa `TD-284`.
 
 ### TD-415 · Las capturas de navegador del estado con la compuerta abierta no se tomaron — **ABIERTA (2026-12-22)**
 
-**El límite.** El arnés de aislamiento de `ux-antes-despues` construye el entorno de los servidores desde una lista
-permitida (`aislamiento.PERMITIDAS`) y descarta `MRS_RETROSPECTIVE_COMPARISON`, así que un servidor de esa corrida
-no puede dibujar la casilla. La evidencia del estado abierto es el inventario de elementos de `AppTest` y el texto
+**Los dos límites.** Primero, `playwright` **no está instalado** en este entorno, así que `capturas.py` no corre y
+no hay captura de navegador de **ningún** lado: los dos servidores sintéticos se levantaron y se detuvieron bien
+(autoprueba bloqueada, 0 intentos de red fuera de ella), y la corrida murió con
+`ModuleNotFoundError: No module named 'playwright'`. Segundo, el arnés de aislamiento de `ux-antes-despues`
+construye el entorno de los servidores desde una lista permitida (`aislamiento.PERMITIDAS`) y descarta
+`MRS_RETROSPECTIVE_COMPARISON`, así que un servidor de esa corrida no dibujaría la casilla aunque hubiera
+navegador. La evidencia del estado abierto es el inventario de elementos de `AppTest` y el texto
 visible comparado por sha256; el estado **cerrado**, que es el vigente, sí quedó cubierto por los 16 pasos
 idénticos.
 
-**Qué lo cerraría.** Un paso de la skill que permita pasar al servidor una variable `MRS_*` declarada en el
-manifiesto de la corrida. Es una decisión sobre la herramienta, no sobre la aplicación, y tocarla afecta a todas las
-líneas que la usan.
+**Qué lo cerraría.** Instalar `playwright` en el entorno de desarrollo, y un paso de la skill que permita pasar al
+servidor una variable `MRS_*` declarada en el manifiesto de la corrida. Lo segundo es una decisión sobre la
+herramienta, no sobre la aplicación, y tocarla afecta a todas las líneas que la usan.
 
 ### TD-416 · El léxico del movimiento es cerrado, corto y sólo lo ejercita el inglés — **ABIERTA (2026-12-22)**
 

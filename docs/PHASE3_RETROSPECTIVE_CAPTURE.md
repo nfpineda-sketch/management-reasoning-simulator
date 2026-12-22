@@ -208,34 +208,55 @@ bloqueados) y sin credenciales:
   razonamiento. Una casilla vacía **no registra nada y no dice nada** —ni «falta», ni «requerido», ni
   «incompleto»—. La pantalla no lleva ninguna palabra de puntaje ni filtra nada del núcleo común.
 
-**Límite declarado.** Las capturas de navegador del estado con la compuerta **abierta** no se tomaron: el arnés de
-aislamiento de la skill construye el entorno de los servidores desde una lista permitida y descarta
-`MRS_RETROSPECTIVE_COMPARISON`, así que un servidor de esa corrida no puede dibujar la casilla. La evidencia del
-estado abierto es el inventario de elementos de `AppTest` y el texto visible comparado por sha256, no una captura.
-El estado **cerrado** —que es el vigente— sí quedó cubierto por los 16 pasos idénticos.
+**Dos límites declarados.**
+
+1. **No hay capturas de navegador, de ningún lado.** Los dos servidores sintéticos se levantaron y se detuvieron
+   correctamente (autoprueba de red bloqueada, **0** intentos de red bloqueados fuera de ella en cada lado), pero
+   `capturas.py` no puede correr en este entorno: `playwright` no está instalado
+   (`ModuleNotFoundError: No module named 'playwright'`). La evidencia visual es el inventario de elementos de
+   `AppTest` y el texto visible comparado por sha256, que es determinista y reproducible, no una imagen.
+2. **El estado con la compuerta abierta no se puede servir en esa corrida.** El arnés de aislamiento de la skill
+   construye el entorno de los servidores desde una lista permitida (`aislamiento.PERMITIDAS`) y descarta
+   `MRS_RETROSPECTIVE_COMPARISON`, así que un servidor de esa corrida no dibujaría la casilla aunque hubiera
+   navegador. El estado **cerrado** —que es el vigente— sí quedó cubierto por los 16 pasos idénticos, y el
+   **abierto** por las ocho pruebas de `AppTest`. `TD-415`.
 
 ## 9 · Verificación
 
-* `test_retrospective_capture.py`: **49 pruebas**; `test_retrospective_capture_page.py`: **8**. Con la vista previa
-  de certificación pedida **dos veces** (variable **y** `-p test_core_certification_preview`, `TD-271`).
+* `test_retrospective_capture.py`: **49 pruebas, verdes**; `test_retrospective_capture_page.py`: **8, verdes**. Con
+  la vista previa de certificación pedida **dos veces** en la misma corrida: variable
+  `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5` **y** `-p test_core_certification_preview` (`TD-271`).
 * Junto a las líneas anteriores —`test_reasoning_consolidation.py`, `test_reasoning_adaptation.py`,
-  `test_phase3_reasoning_evidence.py`, `test_curricular_behaviors.py`— y a la guarda de inventario de botones de la
-  página (`test_phase3_stop_page.py`), todas verdes.
-* `python3 run_regressions.py`: ver el informe del ciclo.
-* **Cinco mutaciones del código** hicieron fallar las pruebas que debían fallar; ver §10.
+  `test_phase3_reasoning_evidence.py`, `test_curricular_behaviors.py`—: **228 pruebas, verdes**.
+* Por el ejecutor, `verificacion.py nivel1` con esos seis archivos y `--pytest-extra "-p
+  test_core_certification_preview"`: **236 esperadas, 236 vistas, 0 faltan, 0 duplicadas, 0 inesperadas**, 0
+  fallas, 0 errores, 0 omisiones por configuración, **candidato inmutable** (huella
+  `9d1c5e6d…` al inicio y al final, sobre `381513d`).
+* Vecindad de la pantalla y censo de módulos: `test_prephase1_workspace_fragment.py`,
+  `test_encounter_workspace.py`, `test_an_urgent_intervention_is_never_held.py`,
+  `test_the_four_belong_to_the_plan.py`, `test_held_order_is_not_a_trap.py`, `test_build_identity.py`,
+  `test_physiology_provenance.py` y `test_integration_cost.py`: **86 pruebas, verdes**.
+* Guarda de inventario de botones de la página (`test_phase3_stop_page.py::test_t3` y `::test_t4`): verdes con el
+  botón nuevo **clasificado** en su región.
+* `python3 run_regressions.py`: **56/56** activas, 10 retiradas (conservadas, no corridas).
+* **Seis mutaciones del código** hicieron fallar las pruebas que debían fallar; ver §10.
 * Los dos módulos de análisis llevan prefijo `test_`, **ningún** módulo de la aplicación los importa, ninguno
   importa `clinical_core` y ninguno importa ni llama a un modelo. El mecanismo es un paquete, así que el censo de
   **351** módulos raíz no se mueve.
 
-## 10 · Las cinco mutaciones
+## 10 · Las seis mutaciones
 
-| Mutación | Qué tenía que fallar |
-|---|---|
-| la compuerta temporal de la escritura devuelve `None` siempre | la captura escrita antes de la respuesta |
-| la captura se liga al número de PASO en vez de al de la decisión ejecutada | la sonda del turno no ejecutado |
-| el contexto del motor se declara `RESIDENT_EXPRESSED` | la separación de las tres fuentes |
-| con la compuerta cerrada la captura se lee igual | el comportamiento vigente preservado |
-| la observación enunciada no exige una variable del encuentro | las dos frases medidas pasan a tres |
+Aplicadas sobre el árbol limpio en `381513d` y revertidas una por una; cada una hizo fallar exactamente la prueba
+que debía fallar, y el árbol quedó en **0** cambios al terminar.
+
+| | Mutación | La prueba que falló |
+|---|---|---|
+| M1 | la compuerta temporal de la **escritura** nunca se cumple | `test_d5` (la captura escrita antes de la respuesta, en las dos barreras) |
+| M2 | la captura se liga al número de **paso** en vez de al de la decisión ejecutada | `test_d4` (la sonda del turno no ejecutado) |
+| M3 | el contexto del motor se declara `RESIDENT_EXPRESSED` | `test_g2` (las tres fuentes nunca mezcladas) |
+| M4 | con la compuerta **cerrada** la captura se lee igual | `test_d2` (el comportamiento vigente preservado) |
+| M5 | la observación enunciada no exige una **variable** del encuentro | `test_b6` (los cuatro estados de la observación) |
+| M6 | el léxico del movimiento coincide por **subcadena** | `test_b7` (`remove` no es `moved`, `arose` no es `rose`) |
 
 ## 11 · Lo que esta línea no hizo
 
