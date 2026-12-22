@@ -5579,3 +5579,30 @@ Es el valor **medido**, no estimado: por encima del censo más caro con margen. 
 el suyo, y `test_o6` fija las dos mitades. La razón de fondo está escrita al lado del código: **un tiempo de espera
 que mata al censo más caro no protege de nada; sólo deja la corrida incompleta con aspecto de verde.** Los demás
 niveles no se tocan: en la certificación de CI cada fragmento tiene su propio ejecutor y 12 000 s por archivo.
+
+### TD-464 · El tercer falso positivo del revisor de salida, de la misma forma que los dos anteriores — **CERRADA (2026-12-22)**
+
+**Qué pasó.** El nivel 2 `51146712521` dejó el paso del revisor en rojo **sin que hubiera un solo secreto**: una traza
+de pytest imprimió el entorno sintético de una prueba y el patrón «variable del proyecto con valor» marcó quince
+apariciones de la **configuración** del propio proyecto —`MRS_PHASE3_AUTHORITY': 'limited_common_authority'`,
+`MRS_PHASE3_AUTHORITY_STORE': '/tmp/phase3-…'`, `MRS_PHASE3_AUTHORITY_ENVIRONMENT': 'development'`—.
+
+**Es el tercero de la jornada y los tres tienen la misma forma.** `TD-192` eximió los identificadores de prueba con
+`::`; el fragmento 8 de la segunda ronda quedó rojo porque el JUnit XML no lleva `::` y hubo que extender la exención
+a `name=`; y ahora esto. Las tres veces **la regla cogía la forma en vez de lo que la cosa significa**.
+
+**Qué se cambió.** El patrón se restringe a las variables del proyecto que **pueden llevar un secreto, por lo que su
+nombre significa**: contraseña, clave, testigo, secreto, credencial, o una URL/DSN que admite `usuario:contraseña@`.
+`MRS_BATCH_STAFF_PASSWORD`, `MRS_TEST_POSTGRES_URL` y `MRS_SOME_API_KEY` **siguen marcándose**; la configuración
+declarada no. La regla que mira la **palabra** —«asignación de secreto con valor»— no se tocó, y es la que cubre el
+caso general: `test_q3` lo fija. Serie Q nueva, con las cinco líneas del log real copiadas y sus contrapruebas.
+
+**Lo que queda declarado, porque estrechar una regla deja un hueco:** una variable nueva que lleve un secreto y **no**
+se llame como ninguna de esas cosas ya no se marca por el prefijo. Si se llama `password`, `secret`, `token`,
+`api_key` o `credential` la coge la otra regla; si no se llama de ninguna de las dos formas, no la coge ninguna.
+
+**Y la misma medición, aplicada al nivel 2 (`TD-463`).** Su paso corría con `--timeout 1800` por archivo y **catorce**
+de sus 90 archivos expiraron: la lista fija del nivel 2 son en su mayoría censos y auditorías del núcleo, los más
+lentos del repositorio. Subido a **5 400 s**, el mismo valor medido del nivel `censos`. Sus 59 fallas y 26 errores
+son de un candidato (`ac5ecb53`) **anterior a la promoción** y corrieron **sin** vista previa con el núcleo todavía
+`CANDIDATE`, así que hay que volver a medirlas sobre el árbol promovido antes de atribuirles nada.

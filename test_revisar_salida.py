@@ -56,7 +56,7 @@ def test_un_archivo_binario_no_se_mira(tmp_path):
 # el 2026-12-21: sin ids, la certificación informó 34 hallazgos que eran los nombres de estas pruebas.
 @pytest.mark.parametrize("texto,esperado", [
     ('{"password": "supersecreto123"}', "asignación de secreto con valor"),
-    ("MRS_OPENAI_KEY=abcdef123456", "variable del proyecto con valor"),
+    ("MRS_OPENAI_KEY=abcdef123456", "variable del proyecto que puede llevar un secreto, con valor"),
     ("-----BEGIN RSA PRIVATE KEY-----", "clave privada PEM"),
     ("ghp_" + "a" * 20, "token de GitHub"),
     ("AKIA" + "A" * 16, "clave de AWS"),
@@ -70,7 +70,7 @@ def test_una_credencial_o_un_correo_real_si_es_un_hallazgo(tmp_path, texto, espe
 
 # -- el control de la exención: alcance acotado ----------------------------------------------------------------
 @pytest.mark.parametrize("credencial", ["-----BEGIN RSA PRIVATE KEY-----", "ghp_" + "b" * 20,
-                                        "AKIA" + "B" * 16, "sk-" + "b" * 24, "MRS_X=valor123"],
+                                        "AKIA" + "B" * 16, "sk-" + "b" * 24, "MRS_X_TOKEN=valor123"],
                          ids=["pem", "github", "aws", "openai", "variable_del_proyecto"])
 def test_una_credencial_inequivoca_no_la_exime_un_identificador_de_prueba(tmp_path, credencial):
     """La exención es de los dos heurísticos. Una forma inequívoca de credencial real sigue siendo un hallazgo
@@ -163,3 +163,41 @@ def test_el_revisor_es_determinista_y_no_llama_a_nadie(tmp_path):
         elif isinstance(node, ast.ImportFrom) and node.module:
             importados.add(node.module.split(".")[0])
     assert importados <= {"__future__", "re", "sys", "pathlib"}, importados
+
+
+# -- Q. la configuración del proyecto no es un secreto (TD-464) ----------------------------------------------------
+#: El nivel 2 del 2026-12-22 (`51146712521`) quedó rojo en el paso del revisor sin que hubiera un solo secreto: una
+#: traza de pytest imprimió el entorno sintético de una prueba y el patrón marcaba cualquier `MRS_*` con valor. El
+#: tercer falso positivo del revisor en la misma jornada, y el tercero de la misma forma: la regla cogía el prefijo
+#: en vez de lo que el nombre significa.
+CONFIGURACION_REAL = (
+    "E                 'MRS_PHASE3_AUTHORITY': 'limited_common_authority',\n"
+    "E                 'MRS_PHASE3_AUTHORITY_ENVIRONMENT': 'development',\n"
+    "E                 'MRS_PHASE3_SHADOW': 'shadow_compare',\n"
+    "E                 'MRS_PHASE3_AUTHORITY_STORE': '/tmp/phase3-authority-7f3a',\n"
+    "E                 'MRS_OFFLINE_CASES': '1',\n"
+)
+
+
+def test_q1_la_configuracion_del_proyecto_no_es_un_hallazgo(tmp_path):
+    """Las cinco líneas son las del log real, copiadas: rutas temporales y valores declarados del propio proyecto."""
+    (tmp_path / "test_phase3_ne_authority.log").write_text(CONFIGURACION_REAL, encoding="utf-8")
+    assert rs.revisar(tmp_path) == []
+
+
+def test_q2_una_variable_del_proyecto_que_puede_llevar_un_secreto_si_lo_es(tmp_path):
+    """Contraprueba: lo que el patrón sigue cogiendo, por lo que su nombre significa."""
+    for nombre, linea in (("pw", "MRS_BATCH_STAFF_PASSWORD=hunter2hunter3"),
+                          ("url", "MRS_TEST_POSTGRES_URL=postgres://u:p@host/db"),
+                          ("key", "MRS_SOME_API_KEY: abc123def456ghi")):
+        destino = tmp_path / nombre
+        destino.mkdir()
+        (destino / "x.log").write_text(linea + "\n", encoding="utf-8")
+        assert rs.revisar(destino) != [], (nombre, linea)
+
+
+def test_q3_una_contrasena_generica_sigue_cubierta_por_la_otra_regla(tmp_path):
+    """La regla por prefijo se estrechó; la que mira la PALABRA no se tocó, y es la que cubre el caso general."""
+    (tmp_path / "x.log").write_text("password = correcthorsebattery\n", encoding="utf-8")
+    hallazgos = rs.revisar(tmp_path)
+    assert hallazgos and any("secreto" in h[1] for h in hallazgos), hallazgos

@@ -92,7 +92,17 @@ PATRONES = (
     ("clave de OpenAI", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b")),
     ("asignación de secreto con valor", re.compile(
         r"(?i)\b(password|passwd|secret|token|api[_-]?key|credential)s?\b[\"']?\s*[:=]\s*[\"']?[^\s\"',}\])]{6,}")),
-    ("variable del proyecto con valor", re.compile(r"\bMRS_[A-Z0-9_]+[\"']?\s*[:=]\s*[\"']?[^\s\"',}\])]{3,}")),
+    # TD-464: antes este patrón era `MRS_[A-Z0-9_]+` con cualquier valor, y marcaba la CONFIGURACIÓN del proyecto:
+    # una traza de pytest que imprime el entorno sintético de una prueba (`MRS_PHASE3_AUTHORITY': 'limited_common_…`,
+    # `MRS_PHASE3_AUTHORITY_STORE': '/tmp/…`) dejaba el paso rojo sin que hubiera un solo secreto. Ahora se restringe
+    # a las variables del proyecto que PUEDEN llevar uno, por lo que su nombre significa -- contraseña, clave,
+    # testigo, secreto, credencial, o una URL/DSN que admite `usuario:contraseña@`. Las de configuración, que el
+    # propio proyecto declara como no secretas, dejan de marcarse. Lo que esto NO cubre y queda declarado: una
+    # variable nueva que lleve un secreto y no se llame como ninguna de esas cosas. Las contraseñas y claves
+    # genéricas siguen cubiertas aparte por «asignación de secreto con valor», que mira la palabra, no el prefijo.
+    ("variable del proyecto que puede llevar un secreto, con valor", re.compile(
+        r"\bMRS_[A-Z0-9_]*(PASSWORD|PASSWD|SECRET|TOKEN|KEY|CREDENTIAL|URL|DSN)[A-Z0-9_]*"
+        r"[\"']?\s*[:=]\s*[\"']?[^\s\"',}\])]{3,}")),
 )
 CORREO = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 #: Sólo se mira texto: un XML o un log, no un binario.

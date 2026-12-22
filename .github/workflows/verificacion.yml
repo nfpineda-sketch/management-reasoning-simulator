@@ -93,9 +93,13 @@ jobs:
       - name: Instalar dependencias
         run: python -m pip install -r requirements-dev.txt
       - name: Nivel 2
+        # TD-463: 1 800 s por archivo mataba a CATORCE de los 90 del nivel 2 -- la lista fija son en su mayoría
+        # censos y auditorías del núcleo, los archivos más lentos del repositorio-- y la corrida quedaba sin sus
+        # pruebas, no con un rojo. Medidos solos: 2 941, 1 998 y 1 592 s los tres más caros. 5 400 es el mismo valor
+        # que el nivel `censos` usa, por la misma razón y con la misma medición detrás.
         run: |
           python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel2 \
-            --salida "${RUNNER_TEMP}/nivel2" --particiones 4 --timeout 1800
+            --salida "${RUNNER_TEMP}/nivel2" --particiones 4 --timeout 5400
       - name: Regresiones activas
         # La política decía desde siempre que la lista fija del nivel 2 cubre `run_regressions.py`, y NADA lo
         # corría: ni el ejecutor ni este flujo lo mencionaban. Medido el 2026-12-21: 54 s, PASS 56/56 activas, 10
