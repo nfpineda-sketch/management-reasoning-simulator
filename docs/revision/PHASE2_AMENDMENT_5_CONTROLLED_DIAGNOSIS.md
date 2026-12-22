@@ -465,6 +465,53 @@ la magnitud por tipo, que es decisión docente.
   plataforma: la condición 10 de la compuerta de la integral lo dice con su evidencia, y las pruebas que afirman ser
   la referencia se omiten allí **por configuración**, lo que sigue impidiendo el verde (`TD-275`).
 
+## 4i · El nivel 2 completo sobre el candidato reparado: ningún rojo nuevo (2026-12-22)
+
+La pregunta que quedaba del ciclo de estabilización era si, además de los siete archivos ya explicados, había algún
+**rojo nuevo**. Corrida `50958362084`, candidato `60280f9` —el primero que lleva dentro la reparación de `TD-270`—,
+98 archivos en 10 fragmentos, con la vista previa activa. Los diez fragmentos informaron: ninguno murió sin dejar
+cifras, que es lo que esa reparación venía a garantizar.
+
+| fragmento | pruebas | fallas | archivos rojos | omisiones por configuración | condiciones |
+|---:|---:|---:|---|---:|---:|
+| 0 | 409 | 0 | — | 0 | 8 / 10 |
+| 1 | 314 | 3 | `opioid_migration` 3 | 0 | 8 / 10 |
+| 2 | 238 | 0 | — | 0 | 9 / 10 |
+| 3 | 225 | **0** | — | **6** | 7 / 10 |
+| 4 | 207 | 3 | `oxygenation_link` 3 | **14** | 7 / 10 |
+| 5 | 257 | 5 | `asthma_distress_migration` 1 · `test_numeric_reference` 4 | 0 | 9 / 10 |
+| 6 | 333 | 4 | `systemic_stress` 4 | 0 | 9 / 10 |
+| 7 | 276 | 8 | `tone_domain` 8 | 0 | 9 / 10 |
+| 8 | 306 | 5 | `closure_guard` 2 · `distributive_tone` 3 | 0 | 9 / 10 |
+| 9 | 456 | 0 | — | 0 | 9 / 10 |
+| **total** | **3021** | **28** | **8 archivos** | **20** | — |
+
+**De las 28 fallas, 24 son los siete archivos ya explicados** —`tone_domain` 8, `systemic_stress` 4,
+`opioid_migration` 3, `oxygenation_link` 3, `distributive_tone` 3, `closure_guard` 2,
+`asthma_distress_migration` 1—, y las otras **4 son `test_numeric_reference`**, que es de este ciclo y ya está
+reparado (`TD-275`): eran afirmaciones sobre si **esta** máquina es el entorno de referencia, escritas como si
+fueran universales. **Ningún rojo nuevo en ningún archivo del núcleo común.**
+
+Tres cosas más que la tabla deja ver y que no se veían antes:
+
+- **El fragmento 3 falla con 0 pruebas rojas.** Sus 6 omisiones por configuración bastan para que la corrida no sea
+  satisfactoria, que es exactamente la regla del ejecutor. Un fragmento rojo sin ninguna prueba roja es la forma que
+  tiene esa regla de verse.
+- **Las 14 omisiones del fragmento 4 son las de PostgreSQL**, que en esa corrida todavía no podía levantarse
+  (`TD-274`, reparado después y confirmado en la corrida `50965394429`). Ésa es la razón de que sólo dos fragmentos
+  bajen de 9 condiciones.
+- **Ningún fragmento llega a 10 de 10, y ninguno puede.** La décima es el entorno de referencia para la
+  reproducción exacta, y GitHub Actions no lo es: la §4h midió por qué (glibc 2.43 difiere de glibc 2.39 en
+  `atanh`). La compuerta lo dice con su evidencia en vez de dejar pasar el candidato.
+
+### Lo que esto habilita y lo que no
+
+Habilita cerrar la pregunta: **la clase de defectos no creció**. No habilita lanzar la certificación integral, por
+dos razones medidas y no supuestas: la condición de PostgreSQL sólo se ha ejercitado en **dos** fragmentos (los de
+la corrida corta de confirmación) y no en los diez, y `TD-277` —una prueba de persistencia que pasa aquí y falla
+allá— sigue **sin explicación**. Mientras una prueba obligatoria se comporte distinto según la máquina y no se sepa
+por qué, una certificación integral verde no significaría lo que dice.
+
 ## 5 · Los dos defectos del ejecutor que este diagnóstico encontró de paso
 
 Ninguno de los dos es la causa de las rojas. Los dos hacían **imposible clasificarlas**, que es lo que el encargo
