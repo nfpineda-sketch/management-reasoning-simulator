@@ -49,7 +49,10 @@ lectura humana de las veinte trayectorias sigue en cero.
 `phase-5-gi`, que las midió una por una. Cada fila lleva ahora al final una línea de reconciliación con su estado
 real —**implementación** pendiente o **aprobación** pendiente, que no son lo mismo— y una referencia a
 `docs/PHASE5_GI_CLOSURE.md`, donde está la medición: no se repite aquí. **Una de las filas cambió de recomendación
-porque su premisa resultó falsa al medirla** (C-D1). El cuadro de estados vive en código
+porque su premisa resultó falsa al medirla** (C-D1). La reconciliación añade además una **novena** fila, `C-D8`:
+un invariante heredado que compara dos unidades y que la propia resolución de C-D0 destapó. Donde el texto de una
+fila dice «de las ocho», habla de las ocho de su momento y se deja como está: el registro no se reescribe hacia
+atrás. El cuadro de estados vive en código
 (`test_gi_full_regeneration.STATUS`) y una prueba comprueba que sólo una fila está en `RESUELTO_EFECTIVAMENTE`.
 
 ### C-D0 · La severidad de llegada de los dos casos
@@ -74,7 +77,7 @@ porque su premisa resultó falsa al medirla** (C-D1). El cuadro de estados vive 
 | **Efecto** | **20/20** mueven la FC hoy; **19/20** sólo hacia arriba. Con (b), reanimar bien la bajaría. |
 | **Sin resolverla** | Todo menos el realismo de la FC. La familia sigue coherente en presión, perfusión y hemoglobina. |
 | **Requisito** | Es la única de las ocho que exige tocar una ganancia certificada del núcleo: Enmienda con su certificación integral, no un parámetro de la capa de Fase 3. |
-| **Reconciliación 2026-12-22** | **Premisa falsa, medida (`docs/PHASE5_GI_CLOSURE.md` §2.1): la recomendación cambia de (b) a (a).** El techo de 112,4 /min se derivó dentro de la banda de deuda de llegada que usaba una constante de repago de 60 minutos que el perfil comprometido **ya no usa**; con la cinética comprometida el techo es **240** y la llegada escrita se reproduce con **−0,23 /min** (varón) y **+0,22** (mujer), dentro de la regla de ±5 del propio repositorio y **sin tocar ninguna ganancia certificada**. Por lo tanto **no exige una Enmienda** ni una variante del caso, y deja de ser la fila más cara de las ocho. Estado `RESUELTO_EXPERIMENTALMENTE`; falta **tu aprobación de la deuda de llegada**, por encima de la banda declarada de la familia. La variante sí hace falta donde ya existe: el fenotipo apagado llega a 104,95 /min y corre sobre una variante de desarrollo declarada, con el caso del banco intacto. |
+| **Reconciliación 2026-12-22** | **Premisa falsa, medida (`docs/PHASE5_GI_CLOSURE.md` §2.1): la recomendación cambia de (b) a (a).** El techo de 112,4 /min se derivó dentro de la banda de deuda de llegada que usaba una constante de repago de 60 minutos que el perfil comprometido **ya no usa** (`TD-378`); con la cinética comprometida el techo es **240** y la llegada escrita se reproduce con **−0,23 /min** (varón) y **+0,22** (mujer), dentro de la regla de ±5 del propio repositorio y **sin tocar ninguna ganancia certificada**. Por lo tanto **no exige una Enmienda** ni una variante del caso, y deja de ser la fila más cara de las ocho. Estado `RESUELTO_EXPERIMENTALMENTE`; falta **tu aprobación de la deuda de llegada**, por encima de la banda declarada de la familia. La variante sí hace falta donde ya existe: el fenotipo apagado llega a 104,95 /min y corre sobre una variante de desarrollo declarada, con el caso del banco intacto. |
 
 ### C-D2 · Frecuencia respiratoria
 
@@ -134,7 +137,18 @@ porque su premisa resultó falsa al medirla** (C-D1). El cuadro de estados vive 
 | **Efecto** | Hoy 20/20 terminan igual. Con (c), aparecería la reevaluación tras el control, que es donde vive la mitad del razonamiento de manejo. |
 | **Sin resolverla** | Todo lo demás, con la frontera de desarrollo declarada en su sitio. |
 | **Requisito** | **Advertencia material:** la solicitud de control definitivo **es alcanzable hoy en la página viva** por la interconsulta de gastroenterología y **nunca fue revisada**. Si se implementa (c), esa puerta deja de ser frontera y pasa a ser fisiología: hay que revisarla antes. |
-| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (§4), y es la fila que más se movió: la alternativa (c) está **implementada y probada** —cinco desenlaces desde **un** calendario por minuto, fallido 0,0 < resangrado 101,25 < parcial 309,0 < repetición 418,5 < exitoso 463,5 mL— **sin ajustar ningún número**, y las cuatro series ya publicadas salen idénticas al mililitro. El resangrado **dejó de ser terminal**. La logística se resolvió **sin tocar un umbral**: la regla heredada se traba sola en la mujer de 72 años y la vía de seis etapas realiza el procedimiento en los dos pacientes. Todo ello detrás de `MRS_PHASE5_GI_SOURCE_CONTROL`, **apagada por omisión**. Lo que queda es **tu aprobación**, y antes de cablearlo, la **revisión de la puerta de gastroenterología** que esta misma fila advertía: sigue alcanzable en la página viva y sigue sin revisar. Cablear el rediseño en la autoridad viva es decisión docente: hoy la autoridad viva sigue con la regla heredada. |
+| **Reconciliación 2026-12-22** | **`RESUELTO_EXPERIMENTALMENTE`** (§4), y es la fila que más se movió: la alternativa (c) está **implementada y probada** —cinco desenlaces desde **un** calendario por minuto, fallido 0,0 < resangrado 101,25 < parcial 309,0 < repetición 418,5 < exitoso 463,5 mL— **sin ajustar ningún número**, y las cuatro series ya publicadas salen idénticas al mililitro. El resangrado **dejó de ser terminal**. La logística se resolvió **sin tocar un umbral**: la regla heredada se traba sola en la mujer de 72 años y la vía de seis etapas realiza el procedimiento en los dos pacientes. Todo ello detrás de `MRS_PHASE5_GI_SOURCE_CONTROL`, **apagada por omisión**. Lo que queda es **tu aprobación**, y antes de cablearlo, la **revisión de la puerta de gastroenterología** que esta misma fila advertía: sigue alcanzable en la página viva y sigue sin revisar (`TD-377`). Cablear el rediseño en la autoridad viva es decisión docente: hoy la autoridad viva sigue con la regla heredada. |
+
+### C-D8 · El invariante heredado que compara dos unidades distintas (`TD-371`)
+
+| Campo | |
+|---|---|
+| **Problema** | El invariante heredado `debt_follows_delivery` compara `delivery_rel` —la entrega **respecto de la de llegada**— con la demanda, que está **respecto de la normal en reposo**: son dos unidades. Con la llegada declarada del varón, `delivery_rel` 1,005 **es** un índice de entrega de 0,854, por debajo de la demanda 1,000, así que la deuda crece correctamente y el invariante igual reporta violación: **10 en 10 de las 16 trayectorias**, todas en el minuto 2 de los cursos que reaniman. **La física no las cometió. [MEDIDO]** |
+| **Alternativas** | (a) dejarlo, con el invariante propio que protege la misma relación en la misma unidad corriendo al lado; (b) corregir el lector heredado en su sitio, lo que exige una **sucesión declarada** del conjunto de la etapa 3B. |
+| **Recomendada** | **(a) por ahora.** El defecto es **previo y estaba latente**: la llegada certificada de los dos casos declara la razón de entrega neutra (1,0), y con ella las dos unidades coinciden numéricamente, así que nunca había aparecido en ningún registro generado. **C-D0 lo destapó, no lo causó.** Corregirlo en el sitio tocaría `development_trajectory.py`, cuyo digesto fija el conjunto de revisión de la etapa 3B, e invalidaría la procedencia de un registro sellado. |
+| **Efecto** | Hoy, ninguno sobre la fisiología: el invariante nuevo `debt_follows_the_delivery_index` da **0 violaciones en las dieciséis**, y el registro reporta **las dos cuentas**, la correcta y la que el lector heredado contaría tal como cuenta él. |
+| **Sin resolverla** | Todo. La relación causal está protegida, en la unidad correcta, por el invariante nuevo. |
+| **Requisito** | Si eliges (b): una sucesión declarada del conjunto de la etapa 3B, **no** una edición en el sitio. Eso es lo caro, y por eso (a) no es una concesión sino el camino que el propio contrato prevé. |
 
 ### C-D7 · La pérdida de sangre no depende de la presión
 
