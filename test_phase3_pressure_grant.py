@@ -301,7 +301,15 @@ def test_g13_only_the_grant_module_and_the_gate_name_the_registry_and_the_page_d
                  "GRANT_V5", "GRANT_FINGERPRINT_V5", "GRANT_ID_V5", "GRANT_VERSION_V5",
                  "LIVE_GRANT", "LIVE_GRANT_FINGERPRINT", "SUPERSEDED_ON_THE_LIVE_POINT",
                  # FD-A4-12: los gemelos de la versión 6.
-                 "GRANT_V6", "GRANT_FINGERPRINT_V6", "GRANT_ID_V6", "GRANT_VERSION_V6"}
+                 "GRANT_V6", "GRANT_FINGERPRINT_V6", "GRANT_ID_V6", "GRANT_VERSION_V6",
+                 # FD-A5-27 (adaptación declarada, 2026-12-22): el mapa de id -> concesión, calculado DENTRO del módulo de la concesión. Lo que esta
+                 # prueba protege sigue protegido, y dos veces: (a) el mapa es una constante de sólo lectura de cuerpos ya congelados -- los mismos que
+                 # estas dos líneas ya permitían leer uno por uno--, no el registro, no ``permits``, no ``grant_problems`` y ningún constructor, de modo
+                 # que la compuerta sigue siendo el único módulo que DECIDE; y (b) la primera aserción de esta misma prueba sigue exigiendo que ningún
+                 # otro módulo nombre el registro, que es como se cazó el intento anterior de resolver esto desde ``runtime_faculty_bundle``. Lo que el
+                 # censo escrito a mano costaba está medido: se quedó en la versión 6 con tres versiones ya registradas y el panel docente mostraba el
+                 # linaje vacío (certificación 51058552169).
+                 "GRANTS_BY_ID"}
     for name in ("runtime_faculty_review.py", "runtime_faculty_bundle.py"):
         tree = ast.parse((ROOT / name).read_text(encoding="utf-8"))
         used = {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "grants"}
