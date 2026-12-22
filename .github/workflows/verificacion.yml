@@ -133,8 +133,14 @@ jobs:
     # Antes el modo lo heredaba de `plan`. Desde que `plan` sirve a los dos, cada trabajo declara el suyo.
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos == '' }}
     needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 300
+    # EL ENTORNO DE REFERENCIA, por la misma razón que el trabajo focalizado y medida el 2026-12-22 en la corrida
+    # 51040774320: los siete archivos de física que en una imagen más nueva daban 24 pruebas rojas dan aquí
+    # **455 pruebas, 0 fallas, 0 errores, 0 omitidas**, y la compuerta pasa de 10 de 11 a **11 de 11**. Una
+    # certificación integral sobre `ubuntu-latest` —hoy ubuntu-26.04, glibc 2.43— no puede cumplir la condición de
+    # reproducción histórica y gastaría horas para informar una diferencia que ya está explicada (`atanh`, §4h y
+    # §4l del diagnóstico controlado).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
@@ -151,10 +157,45 @@ jobs:
           test -z "$(git status --porcelain)" || { echo "El árbol no está limpio."; exit 1; }
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-          cache: pip
-      - name: Instalar dependencias
-        run: python -m pip install -r requirements-dev.txt
+          # EXACTA: la huella numérica del entorno de referencia se midió con CPython 3.11.18.
+          python-version: "3.11.18"
+      - name: Que el intérprete esté completo, y pip exista
+        run: |
+          set -euo pipefail
+          python -c 'import ssl, sqlite3, zlib, ctypes, lzma, bz2; print("ssl:", ssl.OPENSSL_VERSION)'
+          python -m ensurepip --upgrade || true
+          python -m pip --version
+      - name: Instalar dependencias fijadas
+        # Desde el fichero congelado en el entorno de referencia, con los rangos de desarrollo como reserva para un
+        # candidato anterior a él.
+        run: |
+          set -euo pipefail
+          if [ -f requirements-lock.txt ]; then
+            python -m pip install -q -r requirements-lock.txt
+            echo "dependencias FIJADAS desde requirements-lock.txt"
+          else
+            python -m pip install -q -r requirements-dev.txt
+            echo "sin requirements-lock.txt en este candidato: instaladas por RANGO desde requirements-dev.txt"
+          fi
+      - name: La huella numérica tiene que ser la del entorno de referencia
+        # FALLA CERRADO. Una certificación integral que no corra en la referencia no puede cumplir la condición de
+        # reproducción histórica, y vale más decirlo en el primer minuto que en la tercera hora.
+        run: |
+          python3 - <<'PY'
+          import importlib.util, json, pathlib, sys
+          ruta = pathlib.Path("test_numeric_reference_analysis.py")
+          if not ruta.exists():
+              print("sin huella numérica: el candidato es anterior a ella"); raise SystemExit
+          spec = importlib.util.spec_from_file_location("nr", ruta)
+          m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          v = m.es_la_referencia()
+          print(json.dumps({k: v[k] for k in ("es_la_referencia", "digesto_aqui", "digesto_de_referencia",
+                                              "cuantas_difieren", "pruebas_que_difieren",
+                                              "plataforma_que_difiere")}, indent=1, ensure_ascii=False))
+          if not v["es_la_referencia"]:
+              print("Esta máquina NO es el entorno de referencia: la certificación integral no se lanza.")
+              sys.exit(1)
+          PY
       - name: Certificar el fragmento
         # El tiempo de espera es POR ARCHIVO y queda holgadamente por debajo del del trabajo, para que el
         # ejecutor alcance a escribir su informe aunque un archivo se cuelgue.
