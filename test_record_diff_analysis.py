@@ -122,6 +122,27 @@ def diferencias(nombre_modulo: str) -> dict:
         })
     exigen_exactitud = [d for d in distintas if d["clase"] in taxonomia.EXIGEN_EXACTITUD]
     ulps = [d["ulps"] for d in distintas if d["ulps"] is not None]
+    # Por TIPO de magnitud, que es la unidad en la que un límite tendría que justificarse. No propone ninguno: dice
+    # cuál haría falta para aceptar lo observado, que es otra cosa y es la que sirve para decidir. Se publica el
+    # reparto ENTERO, no una muestra, porque un límite por tipo no se puede justificar sobre las primeras veinte.
+    por_tipo: dict = {}
+    for d in distintas:
+        if d["clase"] in taxonomia.EXIGEN_EXACTITUD:
+            continue
+        clave = d["ruta"].rsplit(".", 1)[-1].split("[")[0]
+        grupo = por_tipo.setdefault(clave, {"cuantas": 0, "ulp_maximo": 0, "relativa_maxima": 0.0,
+                                            "ejemplo": {"ruta": d["ruta"], "almacenado": d["almacenado"],
+                                                        "vivo": d["vivo"]}})
+        grupo["cuantas"] += 1
+        if d["ulps"] is not None:
+            grupo["ulp_maximo"] = max(grupo["ulp_maximo"], d["ulps"])
+        try:
+            escala = max(abs(float(d["almacenado"])), abs(float(d["vivo"])))
+            if escala:
+                grupo["relativa_maxima"] = max(grupo["relativa_maxima"],
+                                               abs(float(d["almacenado"]) - float(d["vivo"])) / escala)
+        except (TypeError, ValueError):
+            pass
     return {
         "registro": Path(modulo.RECORD).name, "modulo": nombre_modulo,
         "hojas_comparadas": len(set(izquierda) & set(derecha)),
@@ -134,6 +155,8 @@ def diferencias(nombre_modulo: str) -> dict:
         "ulp_maximo": max(ulps) if ulps else None,
         "ulp_minimo": min(ulps) if ulps else None,
         "cuantas_a_un_solo_ulp": sum(1 for u in ulps if u == 1),
+        "por_tipo_de_magnitud": dict(sorted(por_tipo.items(), key=lambda par: -par[1]["cuantas"])),
+        "cuantos_tipos_difieren": len(por_tipo),
         "significa": ("una diferencia en una clase que exige exactitud NO es aceptable por pequeña que sea; una "
                       "diferencia de magnitud continua queda DESCRITA y no aprobada, y lo que se haga con ella es "
                       "una decisión docente por tipo de magnitud"),

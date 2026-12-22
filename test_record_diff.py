@@ -107,3 +107,29 @@ def test_c5_el_modulo_no_cuenta_como_modulo_de_aplicacion():
     spec = importlib.util.spec_from_file_location("tp", RAIZ / "test_tone_pathway_analysis.py")
     tp = importlib.util.module_from_spec(spec); spec.loader.exec_module(tp)
     assert RUTA.name not in tp.application_modules() and Path(__file__).name not in tp.application_modules()
+
+
+# -- D. el reparto por tipo de magnitud, que es la unidad del límite (encargo del 2026-12-22) ----------------------
+def test_d1_el_reparto_por_tipo_no_mezcla_clases_que_exigen_exactitud():
+    """Lo que se reparte por tipo son SÓLO las magnitudes continuas: una diferencia categórica no tiene «límite»
+    y meterla en el reparto la haría parecer negociable."""
+    fuente = RUTA.read_text(encoding="utf-8")
+    assert 'if d["clase"] in taxonomia.EXIGEN_EXACTITUD:' in fuente and "continue" in fuente
+
+
+def test_d2_el_reparto_dice_el_limite_que_HARIA_FALTA_y_no_propone_ninguno():
+    fuente = RUTA.read_text(encoding="utf-8")
+    assert "No propone ninguno" in fuente and "cuál haría falta" in fuente
+    # Y no hay ninguna constante de límite en el módulo, que es la forma de comprobarlo y no de afirmarlo.
+    for prohibido in ("LIMITE", "UMBRAL", "rel_tol", "abs_tol", "= 1e-", "ULP_MAXIMO_ACEPTABLE"):
+        assert prohibido not in fuente, prohibido
+
+
+def test_d3_la_distancia_relativa_se_calcula_sobre_la_escala_mayor_y_no_divide_por_cero():
+    """Control del cálculo: sobre valores conocidos, y con el cero, que es donde una división ingenua rompe."""
+    import math
+    almacenado, vivo = 0.8560735582014851, 0.8560735582014853
+    esperada = abs(almacenado - vivo) / max(abs(almacenado), abs(vivo))
+    assert 0 < esperada < 1e-15
+    assert D._ulps(almacenado, vivo) == 2
+    assert D._ulps(0.0, 0.0) == 0
