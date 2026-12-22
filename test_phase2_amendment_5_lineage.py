@@ -112,33 +112,55 @@ def test_c3_el_linaje_la_lleva_como_quinto_miembro_con_su_registro():
     assert cuarta.version_id == "PHASE2_AMENDMENT_4" and cuarta.digest == a5.AMENDMENT_4_DIGEST
 
 
-# -- D. abierta hasta certificar, y la compuerta lo dice ---------------------------------------------------------
+# -- D. certificada, y la compuerta lo dice ---------------------------------------------------------------------
+#: 2026-12-22, promoción técnica (`TD-462`). Las tres pruebas de esta serie afirmaban el estado **abierto**: que el
+#: registro decía `CANDIDATE`, que el índice la llevaba sin pin de bytes y que el registro enumeraba lo que
+#: certificar **exigiría**. Las tres se adaptan al estado nuevo y **lo que protegen no se afloja, se endurece**:
+#: donde antes bastaba leer la palabra `CANDIDATE`, ahora `successor_status` sólo devuelve `CERTIFIED` si el bloque
+#: trae su evidencia —el digesto de la entrada, una cabeza de 40 hex, la suite sin fallas ni errores y las
+#: regresiones sin fallidas—, de modo que la aserción pasó de comprobar una palabra a comprobar una corrida. El
+#: estado anterior no se borra del registro: vive en `the_candidate_window` y `what_certifying_required`, y `d3` lo
+#: comprueba. Es la misma forma en que la Enmienda 4 adaptó sus dos pruebas al certificarse.
 @pytest.mark.real_core_lineage
-def test_d1_el_estado_sale_del_registro_y_hoy_es_candidate():
+def test_d1_el_estado_sale_del_registro_y_hoy_es_certificado_con_su_evidencia():
     """Esta prueba lee el estado REAL, nunca la vista previa: el registro manda y la compuerta lo obedece."""
-    assert record()["certification"]["status"] == "CANDIDATE"
-    assert ev.successor_status(rs.CORE_LINEAGE[-1]) == "CANDIDATE"
+    assert record()["certification"]["status"] == "CERTIFIED"
+    # CERTIFIED aquí no es la palabra: `successor_status` devuelve CERTIFIED_WITHOUT_EVIDENCE si el bloque no trae
+    # la corrida que dice tener, así que esta sola aserción cubre el digesto, la cabeza, la suite y las regresiones.
+    assert ev.successor_status(rs.CORE_LINEAGE[-1]) == "CERTIFIED"
     veredicto = ev.core_lineage_verdict()
-    assert veredicto["ok"] is False
-    assert veredicto["failed"] == ["active_core_certified"], "la ÚNICA condición que puede faltar al abrir"
+    assert veredicto["ok"] is True
+    assert veredicto["failed"] == [], "ya no falta ninguna condición del linaje"
     assert veredicto["historical_closure_verifies"] and veredicto["active_core_in_lineage"]
     assert veredicto["active_core_recomputes"]
 
 
-def test_d2_el_indice_la_lleva_como_registro_abierto_sin_pin_de_bytes():
+def test_d2_el_indice_la_lleva_como_registro_de_linaje_con_su_pin_de_bytes():
+    import hashlib
+
     import historical_records as hr
     indice = json.loads((ROOT / "docs" / "revision" / "HISTORICAL_RECORD_INDEX.json").read_text(encoding="utf-8"))
     entrada = indice["records"]["PHASE2_AMENDMENT_5.json"]
-    assert entrada["class"] == hr.LINEAGE_RECORD_OPEN
-    assert set(entrada) == {"class"}, "la clase abierta es la única sin pin de bytes, porque el registro va a crecer"
+    assert entrada["class"] == hr.LINEAGE_RECORD, "certificada, deja de ser la clase abierta"
+    assert set(entrada) == {"class", "file_sha256"}, "y por eso ya lleva el pin de bytes que la abierta no llevaba"
+    bytes_del_registro = (ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_5.json").read_bytes()
+    assert entrada["file_sha256"] == hashlib.sha256(bytes_del_registro).hexdigest(), "el pin es de ESTOS bytes"
+    assert hr.index_problems() == [], "y el índice vuelve a no tener ningún problema"
 
 
-def test_d3_el_registro_dice_lo_que_certificar_exigira_y_lo_que_no_afirma():
+def test_d3_el_registro_dice_lo_que_certificar_exigio_y_lo_que_sigue_sin_afirmar():
     dicho = record()
-    assert dicho["certification"]["candidate_core_digest"] == rs.CORE_LINEAGE[-1].digest
-    exige = dicho["certification"]["what_certifying_will_require"]
+    certificacion = dicho["certification"]
+    assert certificacion["certified_core_digest"] == rs.CORE_LINEAGE[-1].digest
+    # Lo que el registro exigía sigue escrito, con su texto, y ahora se puede contrastar con lo que la corrida dio.
+    exige = certificacion["what_certifying_required"]
     assert any("0 failures and 0 errors" in text for text in exige)
     assert any("omission by configuration" in text for text in exige)
+    assert certificacion["full_suite"]["failures"] == 0 and certificacion["full_suite"]["errors"] == 0
+    assert certificacion["full_suite"]["manifest"]["missing"] == 0
+    assert certificacion["regressions"]["failed"] == 0 and certificacion["regressions"]["passed"] > 0
+    assert "CANDIDATE" in certificacion["the_candidate_window"], "la ventana abierta no se borra del registro"
+    # Y lo que la certificación TÉCNICA sigue sin afirmar es exactamente lo de antes: no cambió al certificarse.
     assert any("COMMON_CORE_RUNTIME_AUTHORITY stays False" in text for text in dicho["not_claimed"])
     assert any("no clinical validation" in text for text in dicho["not_claimed"])
     assert dicho["invariance"]["read_by_the_integration_step"] is False

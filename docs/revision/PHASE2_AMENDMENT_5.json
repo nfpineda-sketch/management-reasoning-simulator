@@ -15,10 +15,91 @@
  "authorized": "2026-12-21 (faculty mandate FD-A5-01: the Amendment-4 results are accepted and the opening of Amendment 5 is formally authorized, with multifactor consciousness as its first mechanism and MAXIMUM as the initial candidate rule, FD-A5-02)",
  "branch": "phase-2-amendment-5-common-mechanisms",
  "certification": {
-  "candidate_core_digest": "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
-  "note": "OPEN until the certification is written. The lineage gate refuses a CANDIDATE, which is the declared state of this amendment and not a defect. MEASURED on 2026-12-21 and corrected: the shadow does NOT stop running in this window. The whole GI battery produces the same physiology -- the same 30 minutes, the same frozen BASELINE digests, the same 5 mirrored actions and no gaps -- and the only thing the window adds is that the ENSEMBLE refuses to open for lack of certification and says so at ensemble:lineage. So no test is skipped or relaxed for the status: they keep asserting the frozen digests and only that one expected failure is declared, and test_u37 asserts positively that the window adds nothing else.",
-  "status": "CANDIDATE",
-  "what_certifying_will_require": [
+  "candidate_fingerprint": "fe8c21dadbfdda4deb560df92a22fda0b58749279c019fd958a46f179ca9d3a0",
+  "candidate_head": "1f1d13e4b7653128bfb9cd6c41ed99516bab3a9f",
+  "candidate_tree": "b90b00d57575f5b3e94b6316d8e715459a4335b2",
+  "certified_core_digest": "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
+  "certified_on": "2026-12-22",
+  "earlier_runs": [
+   {
+    "candidate_head": "86ba95f0f84ed50bedd1f0bcf2efe4af601664f8",
+    "ci_run": "51058552169",
+    "failures": 15,
+    "outcome": "COMPLETE_AND_RED",
+    "why": "three privacy guards tripped by the register's own text, FOUR hand-written censuses left behind by the merged lines, two stale generated documents, two frozen records carrying only new declarations, five regressions depending on private data"
+   },
+   {
+    "candidate_head": "bc852e9eeb47206e2035563d46afc2229c399baf",
+    "ci_run": "51084603984",
+    "failures": 1,
+    "manifest": "closed: 16 898 expected = 16 898 seen",
+    "outcome": "COMPLETE_AND_RED",
+    "tests": 17173,
+    "why": "the grant map read from the record instead of being computed inside the module allowed to read it; plus a fragment of 2 367 green tests left red by the output reviewer's false positive on a test NAME"
+   },
+   {
+    "candidate_head": "20758cf378b6cb80441762aa31945ab1d9c8bc59",
+    "ci_run": "51116568346",
+    "failures": 7,
+    "outcome": "COMPLETE_AND_RED",
+    "tests": 17695,
+    "why": "all seven were censuses, inventories and declared lists that the day's new code moved: no physiology defect among them"
+   },
+   {
+    "candidate_head": "ac5ecb537618739300134663761f5b8c9004f54d",
+    "ci_run": "51145569254",
+    "failures": 1,
+    "manifest": "closed: 17 481 expected = 17 481 seen, 0 missing, 0 duplicated, 0 unexpected",
+    "outcome": "COMPLETE_AND_RED",
+    "tests": 17756,
+    "why": "ONE failure: the census of SystemicStressChange builders did not know the sixth family, which writes the fever's sympathetic activation through the COMMON path -- which is what the family mandate asks for (TD-460)"
+   }
+  ],
+  "focused_evidence_before_the_suite": {
+   "date": "2026-12-22",
+   "errors": 0,
+   "failures": 0,
+   "files": 10,
+   "manifest": "213 expected, 213 seen, 0 missing, 0 duplicated, 0 unexpected",
+   "preview": "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5 with the explicit pytest plugin",
+   "skipped": 0,
+   "tests": 213,
+   "what_it_is_not": "the focused evidence of the ten files that exercise what this amendment adds, NOT the full suite: it certifies nothing. One of them, test_core_multifactor_consciousness.py, carries no test of its own -- it is an analysis module with a test_ name -- so the fifteen tests that actually exercise the multifactor consciousness live in test_phase3_multifactor_consciousness.py and were added to this list once that was measured"
+  },
+  "full_suite": {
+   "candidate_unchanged": true,
+   "ci_run": "51166027810",
+   "errors": 0,
+   "failures": 0,
+   "files": 779,
+   "fragments": 10,
+   "manifest": {
+    "duplicated": 0,
+    "expected": 17481,
+    "missing": 0,
+    "seen": 17481,
+    "unexpected": 0
+   },
+   "no_configuration_omission": "0 in each of the ten fragments, and PostgreSQL raised by the runner in the six that asked for it (the other four declared NO_HACE_FALTA)",
+   "partitions_per_fragment": 4,
+   "problems": [],
+   "ran_with": "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5 with the explicit pytest plugin, on GitHub Actions ubuntu-latest, 10 parallel fragments of the SAME immutable candidate reconciled at the end against the full manifest (the lineage entry was CANDIDATE throughout; tests marked real_core_lineage read the real status)",
+   "seconds_of_the_slowest_fragment": 6042.9,
+   "skipped": 65,
+   "tests": 17756,
+   "timeout_per_file_s": 12000,
+   "valid": true
+  },
+  "ran_through_a_container_restart": "no: the certifying run was a GitHub Actions level-3 dispatch over 10 parallel fragments of the same immutable candidate, reconciled at the end against the full manifest; no restart happened and none was needed",
+  "regressions": {
+   "active": 56,
+   "failed": 0,
+   "passed": 56,
+   "retired": 10
+  },
+  "status": "CERTIFIED",
+  "the_candidate_window": "OPEN until the certification is written. The lineage gate refuses a CANDIDATE, which is the declared state of this amendment and not a defect. MEASURED on 2026-12-21 and corrected: the shadow does NOT stop running in this window. The whole GI battery produces the same physiology -- the same 30 minutes, the same frozen BASELINE digests, the same 5 mirrored actions and no gaps -- and the only thing the window adds is that the ENSEMBLE refuses to open for lack of certification and says so at ensemble:lineage. So no test is skipped or relaxed for the status: they keep asserting the frozen digests and only that one expected failure is declared, and test_u37 asserts positively that the window adds nothing else.",
+  "what_certifying_required": [
    "a level-3 run over an immutable candidate with 0 failures and 0 errors and the manifest closed",
    "the active regression scripts passing",
    "the historical closure and amendments 1 to 4 recomputing from the live tree through this stage",

@@ -52,7 +52,14 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: enrutado, f2933a401f4184b8b3e7ae7f9a33644fa504c8542c9428e6ef547fbbb981b490, cubria 144 contando desde 142: los dos
 #: partieron del mismo valor de 142 entradas. Este cubre las 145 del arbol integrado, y se recomputo con
 #: hr.entries_digest sobre el indice resuelto, no a mano.
-ALL_ENTRIES_DIGEST = "1724bf3dcc197084c53fdb591e650274bcb18ce54ce3211c07ce9b27d1deb2fa"
+#: 2026-12-22, promocion tecnica de la Enmienda 5: su entrada paso de LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED,
+#: que no lleva sha porque el registro todavia cambia, a LINEAGE_RECORD con el sha256 del archivo ya
+#: certificado (c9faa671...). Es el mismo movimiento que hizo la Enmienda 4 al certificarse: NO entra una
+#: entrada nueva -- siguen siendo 145 -- y ningun pin anterior se edito. El indice vuelve a dar 0 problemas y
+#: el digesto se recomputo con hr.entries_digest sobre el indice resuelto, no a mano. El valor anterior,
+#: 1724bf3dcc197084c53fdb591e650274bcb18ce54ce3211c07ce9b27d1deb2fa, es el de esas mismas 145 entradas con la
+#: de la Enmienda 5 todavia abierta.
+ALL_ENTRIES_DIGEST = "fb2659032b74fed5e3a98bdd11cddaed50d36fe929cb6b37fa7f0f8be11533f7"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 
