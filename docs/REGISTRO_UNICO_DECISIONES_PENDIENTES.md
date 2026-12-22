@@ -26,6 +26,35 @@ de estas decisiones detiene el desarrollo entero, y el registro dice de cada una
 
 ---
 
+## 0a. El filtro: qué de todo esto es **tuyo**
+
+El apartado 9 del mandato del 2026-12-22 nombra **seis** clases de decisión que requieren intervención humana, y
+dice además: «no vuelvas a plantearme decisiones de implementación, arquitectura reversible o selección experimental
+que ya están autorizadas». Este registro contiene las dos cosas, porque se fue escribiendo antes de ese filtro. Esta
+sección lo aplica, sobre las filas con identificador propio; las secciones temáticas de más abajo quedan ordenadas
+por el mismo criterio dentro de cada una.
+
+| Clase del apartado 9 | Filas | Qué se te pide exactamente |
+|---|---|---|
+| 1 · **validación clínica definitiva** | `C-D0`, `C-D1`, `C-D2`, `C-D3`, `C-D4`, `C-D5`, `C-D7`, `C-L1`, `F-1b`, `F-1c`, `F-2`, `F-4`, `F-5`, `S-1` | la **posición** dentro de una región ya medida, o el **ancla clínica** de una señal que hoy no tiene ninguna. En casi todas la implementación está hecha y probada |
+| 2 · **ampliación efectiva de la autoridad fisiológica** | `C-D6` (cablear el control de la fuente), la unificación de consciencia de `C-D4` si ha de escribir el `mental_status` vivo, el enrutado `N1` con autoridad | que un valor del núcleo común **sustituya** al del motor heredado en lo que el residente ve |
+| 3 · **aprobación educativa formal** | `E-C1`, `E-C2` | que el marco de Urgencia pase a ser un **marco de lectura**; y, por separado, el **instrumento de evaluación de competencia**, que no se sigue de lo anterior |
+| 4 · **políticas institucionales de datos** | `R-1`, `R-2` | cuánto se conserva una representación y una interpretación, y si un encuentro histórico recibe la suya |
+| 5 · **uso con residentes** | `P-1` | iniciar el piloto, hoy pospuesto |
+| 6 · **garantías históricas o gasto** | `T-1`, `P-2` | sólo si decides tocar un baseline congelado o autorizar el paso de generación de casos |
+
+**Lo que NO está aquí, a propósito.** `S-2`, `S-3`, `S-4`, `Q-1` a `Q-5`, `X-1` a `X-3`, `F-3` y las filas de
+implementación de las secciones temáticas son **implementación, arquitectura reversible o selección experimental**:
+el mandato ya las autoriza y no te las vuelvo a plantear. Siguen escritas en su sección porque el registro no se
+reescribe hacia atrás, y porque cuando una de ellas se ejecute, su fila dirá con qué resultado.
+
+**La asimetría que conviene ver.** De las seis clases, la **1** concentra casi todo, y en casi todas sus filas lo
+pendiente **no es trabajo**: la implementación está hecha, probada y medida, y lo que falta es tu posición dentro de
+una región que ya está acotada por los dos lados. Las clases 2 a 6 son, en cambio, autorizaciones que **nada de lo
+construido puede sustituir**.
+
+---
+
 ## 0. Lo primero, si vas a resolver una sola cosa
 
 **C-D0, la severidad de llegada de los dos casos de hemorragia digestiva.** Cuatro de las ocho decisiones clínicas

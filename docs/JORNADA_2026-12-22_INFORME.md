@@ -62,16 +62,26 @@ lo acepte**, y así lo dice cada corrida en su propia salida.
 
 De las cuatro condiciones que el propio registro declara para promover:
 
-| Condición | Estado |
+Las cifras son **del candidato vigente `1f1d13e`**: una cifra de otro candidato no cuenta para éste, y las
+condiciones 2 y 3 se repitieron sobre él porque la fusión de `phase-5-certfix` movió el mapa de concesiones, el
+panel docente y el revisor de salida.
+
+| Condición | Estado sobre `1f1d13e` |
 |---|---|
-| 1 · nivel 3 sobre candidato inmutable, 0 fallas, 0 errores, manifiesto cerrado | **en curso** (`51084603984` sobre `bc852e9`) |
-| 2 · regresiones activas pasando | **cumplida**: 56/56 |
-| 3 · el cierre histórico y las Enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida**: 97 pruebas |
+| 1 · nivel 3 sobre candidato inmutable, 0 fallas, 0 errores, manifiesto cerrado | **en curso** (`51166027810`, 10 fragmentos, con la vista previa) |
+| 2 · regresiones activas pasando | **cumplida**: 56/56, 0 fallas, 10 retiradas |
+| 3 · el cierre histórico y las Enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida**: 141 pruebas de linaje, 0 fallas |
 | 4 · ninguna omisión por configuración, con PostgreSQL levantado por el ejecutor | **en curso**, sale de la misma corrida |
 
-La primera certificación integral de la jornada (`51058552169`) halló **15 fallas en 8 archivos**, **ninguna en los
-siete archivos de física**, y las quince están cerradas con su causa. La segunda (`51084603984`) lleva una sola
-falla en 1 342 pruebas del fragmento afectado, **ya reparada** y verificada en 184 pruebas de su vecindad.
+**Cuatro rondas cerradas, y el patrón es el mismo en las cuatro.** 15 fallas, luego 1, luego 7, luego 1: **24 en
+total y ninguna de fisiología**. Todas fueron censos, inventarios y listas declaradas que el código nuevo del día
+movió. La cuarta (`51145569254`, candidato `ac5ecb53`) es la primera que **cierra el manifiesto** —17 481 esperadas
+= 17 481 vistas, 0 faltan, 0 duplicadas, 0 inesperadas— con una sola falla, `TD-460`.
+
+Ese patrón, repetido cuatro veces, dejó un instrumento: un nivel `censos` del ejecutor que corre exactamente esos
+archivos —**36 de los 779 archivos de prueba**, derivados del texto de las propias pruebas, no de una lista a mano— antes de pedir una
+certificación de hora y media. `TD-461`, que además destapó tres salidas del ejecutor escritas como
+`int(bool(print(...)))`, es decir, **verdes sin haber corrido nada**.
 
 ---
 

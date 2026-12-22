@@ -5308,7 +5308,9 @@ tolerancias globales y declarar equivalencia clínica por la magnitud de una dif
 *Las cuatro entradas de este ciclo se **renumeraron** de `TD-446`–`TD-449` a `TD-451`–`TD-454` al integrar: la integración de las ocho líneas ya había tomado ese rango el mismo día. Los commits de la rama `phase-5-family6` las nombran con los números viejos; no se reescribe la historia de git y queda dicho aquí, que es donde se busca.*
 ## Ciclo `phase-5-family6` · la sexta familia clínica por el núcleo común (2026-12-22)
 
-### TD-451 · `test_phase5_measured.py::test_p5_m03` ya estaba en rojo en el árbol base — **ABIERTA (2026-12-22)**
+### TD-451 · `test_phase5_measured.py::test_p5_m03` ya estaba en rojo en el árbol base — **SUPERADA POR `TD-455` (2026-12-22)**
+
+*Reconciliación del mismo día: la contradicción que esta fila señaló se resolvió en `TD-455`, nombrando los tres registros `PHASE5` de las otras líneas en la propia aserción y dejando intacto `entries_digest`. Medido sobre el candidato `1f1d13e` con la vista previa: `test_phase5_measured.py` da **19 aprobadas, 0 fallas**. Lo que sigue abajo es el diagnóstico tal como se escribió, que no se reescribe.*
 
 **Qué se midió.** Sobre `4655774`, la cabeza integrada desde la que se abrió esta rama, y también sobre `da10a49`:
 `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5 python3 -m pytest -q -p test_core_certification_preview
@@ -5495,3 +5497,41 @@ en el paquete de sólo desarrollo `phase5_families/`, cuya inalcanzabilidad desd
 **Lo que sigue protegido.** El censo **sigue cerrado**: un séptimo constructor, en ese paquete o en cualquier otro
 sitio, falla aquí hasta que se declare. Y la segunda aserción —que ningún módulo de `clinical_core/modules/`
 siquiera nombra el tipo— no se tocó. Decisión: `FD-A5-28`.
+
+### TD-461 · Un nivel que corre los censos del árbol antes de gastar una ronda de certificación — **CERRADA (2026-12-22)**
+
+**El patrón que costó cinco rondas.** Las cinco certificaciones integrales de la Enmienda 5 encontraron, una por
+ronda, la **misma clase** de falla: inventarios del árbol de módulos —cuántos hay, cuáles nombran qué, quién
+construye qué— que cada capa de código nuevo mueve. `TD-456` (cuatro sitios nuevos en el censo de lectores),
+`TD-458` (la familia distributiva en el censo del tono), `TD-459` (los registros sellados que nombran la familia) y
+`TD-460` (el sexto escritor del estrés) son la misma forma. El nivel 3 los encuentra **tarde y caro**: hora y media
+de CI por ronda, y la reparación de cada uno cuesta minutos.
+
+**Qué se añadió.** Un nivel `censos` del ejecutor escalonado que corre exactamente esos archivos. La lista **no se
+escribe a mano**: se deriva del texto de las propias pruebas —las que recorren el árbol con `rglob("*.py")` o
+`glob("**/*.py")`—, de modo que un censo nuevo entra solo y uno retirado sale solo. Hoy son **36** archivos de los **779** de prueba del repositorio.
+El nivel elige **qué** correr, no cómo: por dentro es un nivel 1, con el mismo manifiesto, la misma huella del
+candidato y la misma conciliación.
+
+**Un defecto previo que destapó.** Los tres avisos de argumentos del ejecutor estaban escritos como
+`int(bool(print(...)))`, que **vale 0 siempre**: un `nivel1` sin archivos, o un `--fragmento` fuera de rango,
+imprimía qué faltaba y **salía con éxito sin haber corrido nada**. En CI eso es un paso verde que no verificó nada.
+Reparado en los tres sitios y fijado por `test_o5`.
+
+**Lo que el primer barrido real midió, incluido lo que no salió.** Sobre el candidato `1f1d13e`, con la vista
+previa y cuatro particiones en una máquina de cuatro núcleos: **36 archivos, 948 pruebas, 0 fallas, 0 errores**, el
+candidato inmutable de principio a fin (`fe8c21da…` al inicio y al final) —y la corrida **no es satisfactoria**:
+faltan **127** de las 1 075 pruebas esperadas, porque **tres** archivos expiraron a los 1 800 s exactos
+(`test_clinical_core_collapse_audit.py`, `test_clinical_core_systemic_stress.py`,
+`test_clinical_core_vascular_tone.py`), murieron antes de dejar XML y por eso aportan **cero** pruebas, no un rojo.
+**Treinta y tres de treinta y seis en verde y tres sin terminar no es «verde»**, y el propio informe lo dice así en
+vez de contar 948 como si fueran todas. Los tres se repiten solos, con `--timeout` ampliado y sin competencia; en la
+certificación de CI cada fragmento tiene su propio ejecutor y no se dan esa carrera.
+
+**Lo que no hace, y el límite de la derivación.** No sustituye al nivel 3 ni certifica nada: un censo verde no dice
+nada de la fisiología. No entra en el nivel 2, que ya tarda más de dos horas: es un paso explícito antes de pedir una
+certificación. Y la derivación reconoce **cuatro formas literales** del recorrido (`rglob` y `glob` recursivo, con
+comilla simple o doble): un censo escrito de otra forma —una ruta en una variable, un patrón interpolado— **no
+entra**, y eso es una limitación declarada, no una garantía. `test_o4` la acota por los dos lados sobre el
+repositorio real: la lista no está vacía ni es el repositorio entero, y contiene los dos censos que las rondas 3 y 4
+encontraron rojos.

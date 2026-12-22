@@ -25,14 +25,19 @@ deuda.
 
 ## 1b. Las cuatro condiciones de la promoción de la Enmienda 5
 
-El propio registro `docs/revision/PHASE2_AMENDMENT_5.json` declara qué exige certificarse. Dos están cumplidas:
+El propio registro `docs/revision/PHASE2_AMENDMENT_5.json` declara qué exige certificarse. Las cifras de abajo son
+**del candidato vigente `1f1d13e`**, no de uno anterior: una cifra de otro candidato no cuenta para éste.
 
-| # | Condición | Estado |
+| # | Condición | Estado sobre `1f1d13e` |
 |---|---|---|
-| 1 | un nivel 3 sobre un candidato inmutable con 0 fallas y 0 errores y el manifiesto cerrado | **en curso**: corrida `51084603984` sobre `bc852e9` |
-| 2 | las regresiones activas pasando | **cumplida: 56/56** sobre `bc852e9` |
-| 3 | el cierre histórico y las enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida: 97 pruebas** |
+| 1 | un nivel 3 sobre un candidato inmutable con 0 fallas y 0 errores y el manifiesto cerrado | **en curso**: corrida `51166027810`, 10 fragmentos, con la vista previa |
+| 2 | las regresiones activas pasando | **cumplida: 56/56**, 0 fallas, 10 retiradas |
+| 3 | el cierre histórico y las enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida: 141 pruebas de linaje**, 0 fallas |
 | 4 | ninguna omisión por configuración, con PostgreSQL levantado por el ejecutor | se lee del informe de la 1 |
+
+La ronda anterior (`51145569254`, candidato `ac5ecb53`) cerró el manifiesto con **una** falla, que es `TD-460`; las
+condiciones 2 y 3 se habían verificado sobre candidatos anteriores y **se repitieron sobre éste**, porque la fusión
+de `phase-5-certfix` movió el mapa de concesiones, el panel docente y el revisor de salida.
 
 La plantilla del registro CERTIFIED es la de la Enmienda 4: `candidate_fingerprint`, `candidate_head`,
 `candidate_tree`, `certified_core_digest`, `certified_on`, `earlier_runs`, `focused_evidence_before_the_suite`,
@@ -60,19 +65,87 @@ repetidas.
 | **Certificación integral** sobre `ac5ecb53` | `51145569254` | las condiciones 1 y 4 de la promoción |
 | **Nivel 2 + equivalencia** sobre el mismo candidato | `51146712521` | las cifras del nivel 2, que la corrida anterior no alcanzó a dar |
 
-### 2n. Las tres rondas de certificación, y qué encontró cada una
+### 2n. Las rondas de certificación, y qué encontró cada una
 
 | Ronda | Candidato | Pruebas | Fallas | Qué eran |
 |---|---|---|---|---|
 | `51058552169` | `86ba95f` | — | **15** | 3 guardas de privacidad por el texto del propio registro, **4 censos escritos a mano** que se quedaron atrás, 2 documentos generados desfasados, 2 registros congelados con sólo declaraciones nuevas, 5 regresiones dependientes de datos privados |
 | `51084603984` | `bc852e9` | **17 173** | **1** | el mapa de concesiones leído del registro en vez de calcularse dentro del módulo que puede leerlo; más un fragmento con 2 367 pruebas verdes que quedó rojo por el revisor de salida |
 | `51116568346` | `20758cf` | **17 695** | **7** | **todas censos, inventarios y listas declaradas** que el código nuevo del día movió |
+| `51145569254` | `ac5ecb53` | **17 756** | **1** | el censo de constructores del cambio de estrés sistémico, que no conocía a la sexta familia (`TD-460`). **Manifiesto cerrado**: 17 481 esperadas = 17 481 vistas, 0 faltan, 0 duplicadas, 0 inesperadas, `problemas: []` |
+| `51165626401` | `1f1d13e` | *en curso* | — | la ronda con esa reparación y con `phase-5-certfix` ya fusionada en la rama de integración |
 
 **El número de fallas subió porque el candidato creció**, no porque algo empeorara: entre la segunda ronda y la
 tercera entraron el currículo, el razonamiento, el encuentro de punta a punta, el enrutado y la sexta familia. Cada
 reparación va con su motivo escrito, y **en las cuatro cifras protegidas no se movió nada**: lectores vivos **32**,
 registros que guardan la frecuencia del núcleo **3**, valores en riesgo **480** y el digesto fijado del índice
-intacto. **Ninguna de las 23 fallas de las tres rondas fue un defecto de fisiología.**
+intacto. **Ninguna de las 24 fallas de las cuatro rondas cerradas fue un defecto de fisiología.**
+
+**La cuarta ronda es la primera que cierra el manifiesto con una sola falla**, y esa falla dice algo que vale la
+pena: la sexta familia escribe la activación simpática de la fiebre **por la vía común del estrés**, que es
+exactamente lo que el apartado 4 del mandato pide; el censo de constructores se había escrito cuando los únicos
+eran el módulo del núcleo y su sonda. El patrón de las cuatro rondas es el mismo y ya no sorprende: **el candidato
+integrado mueve censos, no fisiología**.
+
+### 2q. El primer barrido de censos sobre el candidato, con lo que no salió
+
+Sobre `1f1d13e`, con la vista previa, cuatro particiones y cuatro núcleos: **36 archivos, 948 pruebas, 0 fallas, 0
+errores**, candidato inmutable de principio a fin. Y **la corrida no es satisfactoria**: faltan **127** de las 1 075
+esperadas, porque tres archivos —la auditoría de colapso, el estrés sistémico y el tono vascular— **expiraron a los
+1 800 s exactos** y murieron antes de dejar su XML, de modo que aportan **cero** pruebas y no un rojo.
+
+Lo digo así a propósito: **33 de 36 en verde y 3 sin terminar no es «verde»**, y contar 948 como si fueran las 1 075
+sería exactamente la clase de cuenta que este repositorio no admite. Los tres se repiten solos, con el tiempo de
+espera ampliado y sin competencia por los núcleos. En la certificación de CI no se da esa carrera: cada fragmento
+tiene su propio ejecutor.
+
+**Lo que sí quedó medido, y es lo que el barrido buscaba:** de los 33 que terminaron, **ninguno** dio una sola falla
+de censo. Y los 26 rojos que un barrido anterior había mostrado en `test_phase3_tone_support.py` **desaparecen con la
+vista previa**: eran la compuerta del linaje refusando un núcleo `CANDIDATE`, no un defecto. Esa confusión es
+justamente el motivo de que el barrido deba correr con la vista previa, como la certificación.
+
+### 2p. Qué cambia en la aplicación al promover la Enmienda 5, **medido** y no razonado
+
+El mandato autoriza la promoción técnica, y la pregunta que importa antes de ejecutarla es si promover **amplía la
+autoridad fisiológica efectiva**, que el mandato prohíbe. No se contesta leyendo la compuerta: se contesta
+poniéndola en los tres estados y preguntándole. Sobre el mismo candidato `1f1d13e`, en un árbol efímero que se
+borró después, con el registro de la Enmienda 5 en cada estado:
+
+| Registro | `successor_status` | Concesión de desarrollo | Barreras de producción | `COMMON_CORE_RUNTIME_AUTHORITY` | Soporte vasoconstrictor común |
+|---|---|---|---|---|---|
+| `CANDIDATE` (hoy) | `CANDIDATE` | `DEVELOPMENT_AUTHORITY_EXPERIMENT_ONLY` | **5** | `False` | **refusa** |
+| `CERTIFIED` **sin** su evidencia | **`CERTIFIED_WITHOUT_EVIDENCE`** | la misma | **5** | `False` | **refusa igual** |
+| `CERTIFIED` **con** su evidencia | `CERTIFIED` | la misma | **5** | `False` | **disponible** |
+
+**Lo único que la promoción cambia es que el soporte vasoconstrictor común deja de refusar.** La concesión de la
+autoridad de desarrollo de presión de GI, las **cinco** barreras que mantienen esa autoridad fuera de producción
+—el ámbito de las dos aprobaciones registradas, `MRS_PHASE3_AUTHORITY_ENVIRONMENT`, las banderas del primer piloto,
+los secretos de Streamlit— y `COMMON_CORE_RUNTIME_AUTHORITY = False` **no se mueven en ninguno de los tres
+estados**.
+
+Y el soporte que queda disponible **no lo lee nadie**: de los **6** adaptadores registrados de familia, **0**
+declaran el lector de tono. Promover no cambia una sola lectura del encuentro.
+
+**Una garantía comprobada en positivo, no supuesta.** Escribir `CERTIFIED` **sin** el bloque de evidencia no abre
+nada: el portón lo nombra `CERTIFIED_WITHOUT_EVIDENCE` y refusa exactamente igual que a un `CANDIDATE`. La
+evidencia que exige está escrita en `runtime_shadow_evidence._carries_its_evidence`: el digesto certificado tiene
+que ser el de la entrada del linaje, la cabeza del candidato un commit de 40 hex, la suite con pruebas y sin
+fallas ni errores, y las regresiones con alguna aprobada y ninguna fallida. **Una palabra no es una promoción.**
+
+### 2o. El instrumento que faltaba: un nivel que corre los censos del árbol (`TD-461`)
+
+Cinco rondas de certificación integral encontraron **la misma clase de falla**, una por ronda: inventarios del árbol
+de módulos que cada capa de código nuevo mueve. `TD-456`, `TD-458`, `TD-459` y `TD-460` son la misma forma. El nivel
+3 los encuentra **tarde y caro** —hora y media de CI por ronda— y repararlos cuesta minutos.
+
+Se añadió un nivel `censos` al ejecutor escalonado. La lista **no se escribe a mano**: se deriva del texto de las
+propias pruebas, las que recorren el árbol con `rglob("*.py")`. Hoy son **36 archivos de los 779 de prueba**. El nivel elige
+**qué** correr, no cómo: por dentro es un nivel 1, con el mismo manifiesto y la misma huella del candidato.
+
+**Un defecto previo que esto destapó, y que importa más que el nivel nuevo.** Los tres avisos de argumentos del
+ejecutor estaban escritos como `int(bool(print(...)))`, que **vale 0 siempre**: un `nivel1` sin archivos, o un
+`--fragmento` fuera de rango, imprimía qué faltaba y **salía con éxito sin haber corrido nada**. En CI eso es un
+paso verde que no verificó nada. Reparado en los tres sitios, con la prueba que lo fija.
 
 ### 2a. Una corrida propia que tuve que **invalidar**
 
