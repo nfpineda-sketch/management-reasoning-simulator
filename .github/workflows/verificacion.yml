@@ -24,6 +24,13 @@ on:
       candidato:
         description: SHA completo (40 caracteres) del candidato a certificar, no una rama
         required: true
+      nivel2:
+        description: >-
+          Poner "si" para correr SÓLO el nivel 2 y el proceso independiente de equivalencia multiplataforma, en
+          lugar de la certificación. El nivel 2 corre sobre `ubuntu-latest`, que NO es el entorno de referencia:
+          por eso es donde la equivalencia tiene algo que medir, y por eso no certifica nada.
+        required: false
+        default: ""
       fragmentos:
         description: En cuántos fragmentos paralelos repartir la certificación (1 a 10)
         required: false
@@ -62,13 +69,19 @@ jobs:
   # --------------------------------------------------------------------------------------------------------
   nivel2:
     name: Nivel 2 · fisiología, linaje y contratos
-    if: github.event_name == 'push'
+    # En un `push` corre siempre; a mano, sólo si se pide por su nombre. Lo segundo existe porque el proceso
+    # independiente de equivalencia multiplataforma vive en este trabajo y hacía falta poder correrlo sin empujar
+    # a una rama compartida.
+    if: github.event_name == 'push' || inputs.nivel2 == 'si'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # En un `push`, la cabeza empujada. A mano, el candidato que se nombró: el contrato del candidato
+          # inmutable vale igual aquí, aunque este trabajo no certifique nada.
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidato || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -153,7 +166,7 @@ jobs:
     # Sirve a los DOS modos: sólo valida el SHA del candidato y emite la lista de índices de fragmento, que es
     # igual de válida para la certificación integral y para la focalizada. Quien decide el modo es el `if` de
     # cada trabajo que lo consume, no éste.
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.nivel2 != 'si' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -183,7 +196,7 @@ jobs:
   nivel3:
     name: Nivel 3 · fragmento ${{ matrix.fragmento }} de ${{ needs.plan.outputs.cuantos }}
     # Antes el modo lo heredaba de `plan`. Desde que `plan` sirve a los dos, cada trabajo declara el suyo.
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos == '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos == '' && inputs.nivel2 != 'si' }}
     needs: plan
     # EL ENTORNO DE REFERENCIA, por la misma razón que el trabajo focalizado y medida el 2026-12-22 en la corrida
     # 51040774320: los siete archivos de física que en una imagen más nueva daban 24 pruebas rojas dan aquí
@@ -346,7 +359,7 @@ jobs:
   # terminan. No certifica el candidato: concilia contra el manifiesto de esos archivos y lo dice.
   focalizada:
     name: Focalizada · fragmento ${{ matrix.parte }} de ${{ needs.plan.outputs.cuantos }}
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.archivos != '' && inputs.nivel2 != 'si' }}
     needs: plan
     # EL ENTORNO DE REFERENCIA, no «una máquina de CI». Los registros congelados de `clinical_core/` se generaron en
     # Ubuntu 24.04.5 con glibc 2.39, CPython 3.11.18 y x86_64, y sólo se reproducen byte a byte ahí. Medido el
@@ -632,7 +645,7 @@ jobs:
     name: Nivel 3 · conciliación contra el manifiesto completo
     # Corre SIEMPRE que haya habido plan, aunque un fragmento falle, expire o se cancele: de un fragmento sin
     # resumen se leen los XML que alcanzó a dejar, y lo que no se ejecutó aparece como pruebas faltantes.
-    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.archivos == '' && needs.plan.result == 'success' }}
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.archivos == '' && inputs.nivel2 != 'si' && needs.plan.result == 'success' }}
     needs: [plan, nivel3]
     runs-on: ubuntu-latest
     timeout-minutes: 30
