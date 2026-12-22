@@ -21,6 +21,20 @@ def test_p5_m02_dos_corridas_de_la_misma_medicion_dan_la_misma_huella(name):
     assert me.fingerprint(me.measured(name)) == me.fingerprint(me.measured(name))
 
 
+#: TD-455 (adaptación declarada, 2026-12-22): los registros `PHASE5*` que existen, y de qué línea es cada uno.
+#: La aserción original de `test_p5_m03` era «ningún registro del índice se llama PHASE5», y era cierta cuando se
+#: escribió porque esta capa era la única etapa 5 que existía. Dejó de serlo el mismo día, y **con razón**: el cierre
+#: de la hemorragia digestiva y el segundo lote de enrutado sellaron los suyos, que `FD-GI5` y `FD-ROUTE2-15`
+#: aceptan. La aserción probaba una propiedad del repositorio entero para sostener una propiedad de ESTA etapa.
+#: Ahora se nombra el conjunto: si aparece uno nuevo, esta prueba cae, y si el nuevo es de esta capa, cae por el
+#: nombre. Lo que protege —que la capa de familias no sella nada— queda protegido, y además pasa a ser comprobable.
+REGISTROS_PHASE5_DE_OTRAS_LINEAS = frozenset({
+    "PHASE5_GI_CLOSURE.json",                     # cierre progresivo de la hemorragia digestiva
+    "PHASE5_ROUTED_READER_REACH.json",            # cuántas veces cada lector enrutado llega a la vista
+    "PHASE5_ROUTING_EXECUTION_FREQUENCY.json",    # frecuencia de ejecución real de cada sitio del censo
+})
+
+
 def test_p5_m03_esta_etapa_no_anade_ningun_registro_sellado():
     """Y por tanto no mueve el índice de registros históricos ni el digesto de todas sus entradas."""
     import json
@@ -29,9 +43,19 @@ def test_p5_m03_esta_etapa_no_anade_ningun_registro_sellado():
     import historical_records as hr
     import test_phase3_historical_record_versioning as hv
     index = json.loads(pathlib.Path("docs/revision/HISTORICAL_RECORD_INDEX.json").read_text(encoding="utf-8"))
-    assert not any("PHASE5" in str(name) for name in index["records"])
+    # El digesto fijado sigue cubriendo el índice: nadie lo movió sin actualizarlo. Esta aserción NO se toca.
     assert hr.entries_digest(index) == hv.ALL_ENTRIES_DIGEST
-    assert not list(pathlib.Path("docs/revision").glob("PHASE5*"))
+    # Los `PHASE5*` que existen son EXACTAMENTE los de las otras líneas, en el índice y en el disco. Uno nuevo
+    # -de esta capa o de cualquier otra- pone esta prueba en rojo, que es lo que hace que la lista valga algo.
+    en_el_indice = {str(name) for name in index["records"] if "PHASE5" in str(name)}
+    assert en_el_indice == set(REGISTROS_PHASE5_DE_OTRAS_LINEAS), sorted(en_el_indice)
+    en_el_disco = {path.name for path in pathlib.Path("docs/revision").glob("PHASE5*")}
+    assert en_el_disco == set(REGISTROS_PHASE5_DE_OTRAS_LINEAS), sorted(en_el_disco)
+    # Y ninguno de ellos lo nombra esta capa: lo que la etapa declara de sí misma sigue siendo lo que se comprueba.
+    for fuente in sorted(pathlib.Path("phase5_families").glob("*.py")):
+        texto = fuente.read_text(encoding="utf-8")
+        for registro in sorted(REGISTROS_PHASE5_DE_OTRAS_LINEAS):
+            assert registro not in texto, (fuente.name, registro)
 
 
 def test_p5_m04_una_medicion_que_no_existe_se_rechaza_por_nombre():
