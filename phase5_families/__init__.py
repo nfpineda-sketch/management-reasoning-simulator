@@ -60,3 +60,15 @@ def statement() -> dict:
             "writes_any_screen": WRITES_ANY_SCREEN, "chosen_magnitude": CHOSEN_MAGNITUDE,
             "clinically_approved": CLINICALLY_APPROVED, "not_granted": list(NOT_GRANTED),
             "opened_for_development": dict(OPENED_FOR_DEVELOPMENT)}
+
+
+def fingerprint(payload) -> str:
+    """La huella de una medición: su contenido canónico, para que un documento no repita una cifra a mano.
+
+    Dos corridas de la misma medición dan la misma huella; una cifra que cambie la cambia. No es un registro sellado
+    ni se indexa: es el control de que lo publicado y lo medido son lo mismo.
+    """
+    import hashlib
+    import json
+    body = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()

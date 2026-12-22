@@ -4084,3 +4084,166 @@ de nombres prohibidos: una lista de palabras sueltas no distingue el código de 
 Estas cuatro entradas tomaron `TD-320` a `TD-323`, dentro del rango `TD-320` a `TD-329` que el encargo reservó. Si
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el Decision File.
+
+### TD-390 · La resedación del opioide es representable y ninguna orden la alcanza — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.opioid_prolonged`). La resedación se compone con escritores
+**certificados** del núcleo y **sin una sola magnitud nueva**: es `OpioidCentralDepression` declarado dos veces con las
+ventanas que el propio núcleo ya declara (`RECURRENCE`) más el antagonista con su `stop`. Y ninguna orden la alcanza:
+el mapeo certificado construye **una** reversión con **una** tasa comprometida, **no lee** la dosis ni la vía
+(`OpioidAdapter.NOT_READ`), declara la segunda dosis y la infusión como huecos, y **no existe** una orden que detenga
+la reversión.
+
+**Por qué importa.** Lo que falta no es fisiología sino un mapeo, y la diferencia decide qué hay que resolver: mapear
+una suspensión o una duración de la naloxona exige decidir qué parte de su farmacología entra en el modelo —la dosis,
+la vía, la vida media—, que es una decisión docente, no una pieza que escribir.
+
+**Qué haría falta.** Esa decisión. Mientras tanto, la resedación se puede medir en el núcleo fuera de línea y **no** se
+puede provocar desde la pantalla.
+
+### TD-391 · El piso neurológico del arribo impide que una recuperación reversible se vea — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.hypoglycaemia.floor_blocks_recovery`). En los tres casos de la
+hipoglucemia, con la glucemia corregida y la carga del sustrato de vuelta en **cero**, la tabla aprobada de la sala lee
+«alerta» en **55** de los 61 minutos y el núcleo en **0**. La causa es el término estático del máximo con que el núcleo
+compone la consciencia: `primary_neurologic` incluye `ARRIVAL_FLOOR[nivel de consciencia del arribo]` —0,25 para los dos
+somnolientos y 0,50 para la obnubilada—, y ese piso no baja en el encuentro.
+
+**Lo que no es.** No es un defecto de la capa que lo midió, que no toca ningún corte, ni una afirmación de que el piso
+esté mal: para una **lesión neurológica primaria**, que es para lo que se escribió, es exactamente lo que debe hacer.
+
+**Lo que sí es.** Que el núcleo no distingue hoy un nivel de consciencia de arribo que es una **lesión** de uno que es
+un **síntoma reversible**, y que en la familia cuyo sentido educativo es la reversibilidad eso vuelve la recuperación
+inobservable en la lectura del núcleo, aunque el mecanismo se corrija del todo.
+
+**Qué haría falta.** Una decisión docente sobre si el piso del arribo es un piso de toda causa o sólo de una causa
+primaria, y, si es lo segundo, de dónde sale la distinción. Ninguna se toma aquí.
+
+### TD-392 · La regla de carga reversible de la Enmienda 5 no tiene ningún paciente del banco que la discrimine — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.hypoglycaemia.rule_separation` y `rules_as_functions`). La Enmienda 5
+declara tres reglas para componer dos cargas sobre la **misma** coordenada reversible y dice que son medidamente
+distintas «en el mismo paciente». Sobre un par declarado **sintético** lo son: `MAXIMUM` 0,8, `BOUNDED_SUM` 1,0,
+`OXYGEN_PRIORITY` 0,4. Sobre los tres casos de la hipoglucemia dan **una** lectura, porque sólo pueden diferir donde
+**las dos** cargas son positivas y la de **entrega** vale **0 en los 61 minutos** de los tres.
+
+**Por qué importa.** La familia que aporta la carga del sustrato deja la de entrega en cero, y las familias con déficit
+de entrega dejan el sustrato en cero: ningún caso del banco produce las dos a la vez. La decisión que la enmienda
+reserva a docencia no tiene hoy material que la discrimine.
+
+**Qué haría falta.** O un caso que produzca las dos cargas —que es contenido clínico nuevo— o una decisión tomada sobre
+el fundamento fisiológico de cada regla sin un paciente que las separe. Ninguna se toma aquí.
+
+### TD-393 · La frecuencia respiratoria del núcleo en el edema no es la autorizada del caso — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.edema_support.the_respiratory_rate`). `pulmonary_edema_58m` declara
+**38** respiraciones por minuto y el impulso respiratorio común expresa **18,29** en el arribo: una diferencia de
+**19,71** por minuto.
+
+**Por qué importa.** **Diez** de las veinticuatro expectativas comprobables del ciclo de `R1-04` nombran la frecuencia
+respiratoria, y la lectura que el núcleo les daría no empieza donde la sala empieza. Cualquier comparación de esa
+variable entre los dos motores parte de casi veinte respiraciones de diferencia.
+
+**Lo que no es.** No lo abre la capa que lo midió, que no toca el impulso respiratorio, y no es una limitación de la
+VNI: es una propiedad del impulso común sobre este arribo, visible en cuanto una lectura del edema se publica en
+respiratorio.
+
+**Qué haría falta.** Decidir si el arribo respiratorio de esta familia entra en el núcleo como el resto de su arribo
+autorizado, y con qué mecanismo. No se propone ninguno.
+
+### TD-394 · El trabajo respiratorio sigue sin canal, y la eficiencia mecánica no es su sinónimo — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.edema_support`). `FD-FAM2-04` midió que 4 de las 24 expectativas del
+ciclo nombran el trabajo respiratorio y que el núcleo no lo lee en ningún canal. Sigue sin leerlo. Lo que hay ahora es
+una **eficiencia de la mecánica** que la orden de VNI mueve —la primera coordenada común de esta familia que una orden
+escribe— y que **no es** lo mismo.
+
+**Por qué importa.** Es tentador leer la una como la otra, porque las dos suben cuando la ventilación mejora. Si el
+trabajo respiratorio que la sala muestra es una **observación** de la eficiencia mecánica del núcleo es una decisión
+docente, y afirmarlo sin tomarla convertiría una conveniencia en una equivalencia clínica.
+
+**Qué haría falta.** Esa decisión. La capa que midió esto la **declara** y no la toma
+(`edema_support.NOT_READ_BY_THE_CORE["work_of_breathing"]`).
+
+### TD-395 · La guarda del tono del núcleo acota la región distributiva, y el testigo alto no es ejecutable — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.distributive.guard_feasibility`). De los **6** cruces de testigo y vía
+del fármaco, el núcleo ejecuta **3**. Los otros tres los **refusa antes de ejecutar** su propia guarda del canal T
+(`integration._vascular_tone`, P2X-1, «strict and unconditional»): el objetivo de tono alcanzable llega a **4,08**,
+**4,5** y **7,2** contra la guarda de **3,0**. En particular el testigo **alto** de la región declarada **no es
+ejecutable** con ninguna de las dos vías.
+
+**Lo que no es.** No es un fallo de la región ni una elección de esta capa: las cotas de la región son las **dos sondas
+que el propio núcleo declara** (0,4 y 1,0) y la identidad, y lo que las acota es el núcleo.
+
+**Lo que sí es.** Que la región declarada y la región **ejecutable** no son la misma, y que un punto de esta familia no
+se puede proponer sin la segunda. La parte ejecutable se publica al lado de las cotas y ningún punto se elige.
+
+**Qué haría falta.** Si la región se estrecha a lo ejecutable, o si la guarda del canal T se revisa, es una decisión
+docente y del núcleo. Ninguna se toma aquí.
+
+### TD-396 · El caso beta-bloqueado de la anafilaxia no se puede anclar — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.distributive` y `phase5_families.arrival`). De los dos casos
+autorizados de la familia distributiva, **uno** se ancla. El otro, `anaphylaxis_63m_betablocked`, lo refusa la regla
+certificada del anclaje por nombre: «only a sinus arrival is anchored: the case declares rhythm 'AF'». Su **mecanismo**
+sí está mapeado —la respuesta del receptor es la aprobada de la sala, 0,35— y lo que falta es el arribo.
+
+**Por qué importa.** Es precisamente el caso cuyo sentido docente es la **respuesta embotada**: shock con periferias
+calientes y sin taquicardia compensadora, con el bloqueo beta en la lista de medicación. La familia entra con un caso
+de dos y pierde su contraste.
+
+**Qué haría falta.** Anclar un arribo no sinusal, que es una decisión de arquitectura del anclaje del núcleo —afecta a
+toda familia, no sólo a ésta— y no se toma aquí.
+
+### TD-397 · Las dos vías del fármaco distributivo sólo son comparables en un rincón de la región — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `phase5_families.distributive.drug_path_comparison`). La adrenalina intramuscular se
+implementó por las **dos** vías que el núcleo admite —aliviar la carga vasodilatadora, que es lo que hace el modelo
+aprobado de la sala, y añadir soporte vasoconstrictor, que es la vía de la Enmienda 3— y la comparación sólo es posible
+en el testigo **bajo**: en el central y en el alto la guarda del tono refusa la segunda. Donde se puede comparar, las
+dos difieren materialmente: el soporte llega antes y más alto (mejor PAM **66,08** en el minuto **11**) y luego cae
+**por debajo** del arribo (**50,58** contra **58,67**); el alivio llega más tarde y más bajo (**61,19** en el minuto
+**33**) y no cae por debajo.
+
+**Por qué importa.** No es una preferencia de implementación: es una diferencia clínica que una persona docente
+reconocería, y la revisión que la decida sólo dispone hoy de un rincón de la región para verla.
+
+**Qué haría falta.** Decidir la vía, o decidir que el fármaco escribe las **dos** coordenadas —que es lo que no se
+implementó, porque la regla vigente dice que son una coordenada con dos consecuencias y **nunca se suman**—. Ninguna
+se toma aquí.
+
+### TD-398 · Las cuatro familias de esta etapa corren fuera de línea y su cableado es una decisión pendiente — **ABIERTA (2026-12-22)**
+
+**Qué pasa.** `phase5_families` abre la hipoglucemia y la anafilaxia **para investigación y desarrollo**, y extiende el
+edema y el opioide, sin registrar nada: `runtime_shadow_families.ADAPTERS` sigue con sus seis adaptadores y
+`runtime_shadow.LIVE_FAMILIES` sigue siendo `("gi_bleed", "opioid")`. Ninguna trayectoria de esta etapa está cableada a
+ninguna pantalla y ninguna retención del lanzador cambió.
+
+**Por qué está así.** El encargo distingue expresamente abrir una familia «para investigación o desarrollo» de
+integrar su autoridad fisiológica, y registrar un adaptador o abrir una familia viva es una decisión docente y de
+arquitectura. El coste de cablear un paquete ya está medido en `docs/PHASE4_OPIOID_CONSOLIDATION.md` §5 y no se vuelve
+a medir.
+
+**Qué haría falta.** Esa decisión, familia por familia. Mientras tanto, lo que esta etapa produce es medible y no
+visible.
+
+### TD-399 · La hipoglucemia tampoco pasa la compuerta de la secuencia única — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_next_family_analysis.arrivals_of`). Los tres arribos de la hipoglucemia ofrecen
+**1** curso que la sala distingue de esperar sin intervenir —la dextrosa—, contra el mínimo de **2**. En el caso de la
+tiamina, la segunda orden **no** se distingue de esperar. La familia que mejor ejercita el mecanismo que la Enmienda 5
+existe para leer es, a la vez, una de las que la compuerta rechaza.
+
+**Por qué importa.** Es `TD-353` con una familia más, y desde el otro lado: no es que las familias con muchas vías
+comunes no ofrezcan cursos distinguibles, es que tampoco lo hace la que mejor ejercita una coordenada nueva. La
+anafilaxia, en cambio, pasa las dos medidas, y eso es lo que `TD-353` decía que ninguna candidata hacía.
+
+**Qué haría falta.** Las mismas dos decisiones que `TD-353` ya nombraba —`FD-CASES-05` y `FD-CASES-06`—, que siguen sin
+tomarse.
+
+### Numeración de este ciclo
+
+Estas diez entradas tomaron `TD-390` a `TD-399`, dentro del rango `TD-390` a `TD-399` que el encargo reservó. Si el
+merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó
+`TD-199`. Las filas `FD-FAM3-01` a `FD-FAM3-20` quedan propuestas en el Decision File.
