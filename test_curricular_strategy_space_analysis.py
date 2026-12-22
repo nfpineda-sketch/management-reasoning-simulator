@@ -309,9 +309,58 @@ def equifinality(challenge_id: str, strategy_ids: Sequence[str] | None = None, *
         "verdict": ("SAME_COMPETENCY_EVIDENCE_FROM_DIFFERENT_MANAGEMENTS"
                     if len(observed) == len(per_behavior) and len(sequences) > 1
                     else "NOT_DEMONSTRATED"),
+        # qué varía de verdad entre las sondas, dicho junto al veredicto y no en una nota al pie
+        "what_varies": what_varies_and_what_does_not(ids),
         "what_it_is_not": (WHAT_A_PROBE_IS_NOT + " Que dos manejos den evidencia de la misma competencia no dice "
                            "que los dos sean igual de buenos: eso lo juzga una persona."),
         "approval": NOT_APPROVED,
+    }
+
+
+def what_varies_and_what_does_not(strategy_ids: Sequence[str] | None = None) -> dict:
+    """QUÉ cambia entre las sondas comparadas y qué no, dicho antes de leer el veredicto de la equifinalidad.
+
+    Es la honestidad de la afirmación central, y hace falta: las sondas expresan **el mismo** modelo del problema y
+    **la misma** expectativa —los dos literales del encuentro de desarrollo publicado— y **distinta** prioridad por
+    paso, porque es la que el propio camino declara. Lo que varía de verdad entre ellas son **las órdenes**.
+
+    Y eso es lo que la afirmación necesita, no un defecto: si también variara el texto del razonamiento, no se
+    podría decir si la igualdad viene de las órdenes o de las palabras. La afirmación que esto sostiene es
+    exactamente **«la lectura no depende de qué órdenes se escribieron»**, y nada más amplio. Que un residente que
+    exprese un modelo del problema DISTINTO siga dando evidencia del mismo comportamiento es otra pregunta, que
+    esta medición no contesta.
+    """
+    ids = tuple(strategy_ids) if strategy_ids else defensible()
+    per_strategy = {}
+    for key in ids:
+        events = probe(key)
+        per_strategy[key] = {
+            "orders": [order["class"] for event in events for order in event["orders"]],
+            SLOT_MODEL: sorted({event["reasoning"].get(SLOT_MODEL) for event in events}),
+            SLOT_EXPECTATION: sorted({event["reasoning"].get(SLOT_EXPECTATION) for event in events}),
+            SLOT_PRIORITY: [event["reasoning"].get(SLOT_PRIORITY) for event in events],
+            SLOT_REASSESSMENT: sorted({event["reasoning"].get(SLOT_REASSESSMENT) for event in events}),
+        }
+
+    def distinct(field: str) -> int:
+        return len({ct.canonical(item[field]) for item in per_strategy.values()})
+
+    return {
+        "schema": "curricular_probe_variation_v1", "strategies": list(ids),
+        "per_strategy": per_strategy,
+        "distinct_across_the_strategies": {field: distinct(field) for field in
+                                           ("orders", SLOT_MODEL, SLOT_PRIORITY, SLOT_EXPECTATION,
+                                            SLOT_REASSESSMENT)},
+        "varies": sorted(field for field in ("orders", SLOT_MODEL, SLOT_PRIORITY, SLOT_EXPECTATION,
+                                             SLOT_REASSESSMENT) if distinct(field) > 1),
+        "fixed_by_construction": sorted(field for field in (SLOT_MODEL, SLOT_EXPECTATION)
+                                        if distinct(field) == 1),
+        "what_the_claim_is": ("La lectura no depende de QUÉ ÓRDENES se escribieron. Eso es lo que esta variación "
+                              "aísla, y es todo lo que la equifinalidad de este módulo sostiene."),
+        "what_the_claim_is_not": ("No dice que un residente que exprese un modelo del problema distinto dé "
+                                  "evidencia del mismo comportamiento: el modelo y la expectativa son los mismos "
+                                  "en las sondas, a propósito, para que la igualdad no pueda venir de las "
+                                  "palabras. Esa otra pregunta no se contesta aquí."),
     }
 
 
@@ -747,6 +796,7 @@ def report() -> dict:
         "strategies_faculty_proposed_as_reasonable": list(chosen),
         "anchor": anchor_strategy(),
         "binding_specificity": binding_specificity(),
+        "what_varies_between_the_probes": what_varies_and_what_does_not(),
         "disjunctive_attribution": disjunctive_attribution(),
         "reasoning_dimensions": reasoning_dimensions(),
         "per_competency": per_challenge,

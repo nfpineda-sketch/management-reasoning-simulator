@@ -85,6 +85,25 @@ def test_different_defensible_managements_give_evidence_of_the_same_competency(c
     assert any(item["the_evidence_itself_differs"] for item in found["behaviors"])
 
 
+def test_what_varies_between_the_probes_is_said_and_not_assumed():
+    found = space.what_varies_and_what_does_not()
+    # lo que varía de verdad son las ÓRDENES (4 secuencias) y la prioridad que el propio camino declara (4)
+    assert found["varies"] == ["management_priority", "orders"]
+    assert found["distinct_across_the_strategies"]["orders"] == 4
+    assert found["distinct_across_the_strategies"]["management_priority"] == 4
+    # y el modelo del problema y la expectativa son los MISMOS a propósito, para que la igualdad no venga de las
+    # palabras: sin esto, la equifinalidad diría algo más amplio de lo que mide
+    assert found["fixed_by_construction"] == ["expected_effect", "problem_representation"]
+    assert found["distinct_across_the_strategies"]["problem_representation"] == 1
+    assert "No dice que un residente que exprese un modelo del problema distinto" in found["what_the_claim_is_not"]
+
+
+def test_the_equifinality_carries_that_variation_beside_its_verdict():
+    found = space.equifinality("R1-04")
+    assert found["what_varies"]["varies"] == ["management_priority", "orders"]
+    assert found["what_varies"]["fixed_by_construction"]
+
+
 def test_an_equifinality_of_one_management_is_refused():
     with pytest.raises(space.StrategySpaceError):
         space.equifinality("R1-04", ["B"])

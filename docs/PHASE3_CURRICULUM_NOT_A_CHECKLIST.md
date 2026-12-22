@@ -97,6 +97,23 @@ Las secuencias de clases de orden de los cuatro manejos:
 Y **leer igual no es leer lo mismo**: la evidencia concreta de cada manejo es suya, y la medición lo comprueba
 comportamiento por comportamiento.
 
+### 4.1 · Qué varía entre las sondas, y qué no — la frontera exacta de lo que esto sostiene
+
+| campo | valores distintos entre los cuatro manejos |
+|---|---|
+| clases de orden (secuencia) | **4** |
+| `management_priority` | **4** (la que cada paso del camino declara) |
+| `problem_representation` | **1** |
+| `expected_effect` | **1** |
+| `reassessment_target` | **1** |
+
+El modelo del problema y la expectativa son **los mismos a propósito**: si también variaran, no se podría decir si
+la igualdad viene de las órdenes o de las palabras. Por eso la afirmación que esta medición sostiene es
+exactamente **«la lectura no depende de qué órdenes se escribieron»**, y nada más amplio. **Que un residente que
+exprese un modelo del problema distinto dé evidencia del mismo comportamiento es otra pregunta, y aquí no se
+contesta.** La variación viaja **junto al veredicto** (`what_varies`), no en una nota al pie, y una prueba lo
+comprueba.
+
 **El orden de las acciones tampoco decide.** `B` da volumen y luego vasopresor; `C` da vasopresor primero y volumen
 después. Mismo material, otro orden: los tres comportamientos de `R1-04` leen el mismo estado en los dos.
 
