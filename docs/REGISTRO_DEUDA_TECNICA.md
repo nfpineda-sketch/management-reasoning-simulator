@@ -4084,3 +4084,139 @@ de nombres prohibidos: una lista de palabras sueltas no distingue el código de 
 Estas cuatro entradas tomaron `TD-320` a `TD-323`, dentro del rango `TD-320` a `TD-329` que el encargo reservó. Si
 el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-ROUTE-01` a `FD-ROUTE-10` quedan propuestas en el Decision File.
+
+## Cierre progresivo de la hemorragia digestiva (2026-12-22) — `phase-5-gi`
+
+### TD-370 · El contenido arterial de oxígeno es un canal distinto y casi inerte — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** En el varón de 57 años sin tratar, a los 120 minutos de hemorragia no controlada, el contenido
+arterial relativo cae **1,42 %** mientras la entrega cae **33,93 %**: el **95,9 %** de la caída de la entrega es
+flujo y el **4,1 %** contenido. La separación de C-D3 funciona —las tres cantidades dicen cosas distintas— pero el
+canal del contenido casi no se ejercita, porque la pérdida de sangre apenas mueve la hemoglobina.
+
+**Por qué es deuda y no un defecto.** Es la consecuencia aguas abajo de `C-D7` / `TD-148`: a la tasa de sangrado
+actual la hemoglobina cae 0,1 g/dL en dos horas. Mientras la escala absoluta de la tasa no se identifique, el
+contenido seguirá siendo un canal correcto y poco informativo.
+
+**Qué la cierra.** `C-D7` con la escala de tasa, que sólo se identifica junto con la de presión. Nada de este ciclo
+la desbloquea.
+
+### TD-371 · Un invariante heredado compara la entrega relativa con el índice de demanda — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `development_trajectory.check_debt_follows_delivery` compara `delivery_rel` —entrega **respecto de
+la de llegada**— con `oxygen_demand`, que está **respecto de la normal en reposo**. Son dos unidades y coinciden
+numéricamente sólo mientras el caso declare la razón de entrega de llegada neutra (1,0). Con la llegada declarada de
+C-D0 (0,85) reporta **10 violaciones en 10 de las 16 trayectorias**, todas en el minuto 2 de los cursos que
+reaniman, que la física no cometió: `delivery_rel` 1,005 es un índice de entrega de **0,854**, por debajo de la
+demanda 1,000.
+
+**Por qué no se corrigió aquí.** El digesto de `development_trajectory.py` está **fijado** por el conjunto de
+revisión de la etapa 3B (`test_phase3_gi_stage3b.GENERATING_CODE_AT_GENERATION`). Editarlo invalidaría la
+procedencia de un registro sellado, y rehacer esa procedencia exige una **sucesión declarada** y una decisión
+docente. Una prueba de este ciclo comprueba que el digesto sigue siendo el fijado.
+
+**Lo que se hizo en su lugar.** El defecto se clasifica hallazgo por hallazgo, con la cuenta rehecha en el minuto
+exacto (los 10 explicados, **ninguno** sin explicar), y se añade un invariante propio que protege la misma relación
+causal en la misma unidad: `test_gi_full_regeneration.check_debt_follows_the_delivery_index`, **0 violaciones en
+las dieciséis**.
+
+**Qué la cierra.** Una sucesión declarada del conjunto de la etapa 3B que permita corregir el lector en su sitio, o
+una decisión docente de dejar el heredado como está con el corregido al lado.
+
+### TD-372 · El lactato se produce desde la deuda acumulada y la carga ácida desde el déficit del minuto — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** En el curso reanimado del varón, a las dos horas, la carga ácida metabólica cae **−62,0 %** y el
+lactato sube **+69,6 %**: dos lecturas del mismo agotamiento en direcciones opuestas. La causa es estructural —una
+lee un flujo (`deficit_to_acid_gain × déficit del minuto`) y la otra un stock (`debt_to_lactate_gain × D`)—, no una
+constante mal puesta: **ninguna** de las tres posiciones declaradas de `lactate_clearance_tau_min` (45 / 120 / 240)
+cumple a la vez el descenso publicado del tratado y el ascenso publicado del no tratado.
+
+**La alternativa, medida y no adoptada.** Produciendo el lactato desde el déficit del minuto, con la misma forma de
+recurrencia del núcleo y la ganancia que deja el minuto 0 intacto: **−14,6 %** el tratado y **+9,0 %** el no tratado
+a los 60 minutos, los dos anclajes cumplidos.
+
+**Qué la cierra.** Una enmienda del núcleo que cambie de qué se produce el lactato, con su certificación integral.
+No se puede cerrar desde la capa de la Fase 3: `lactate_after_minute` vive en `clinical_core/derived.py`.
+
+### TD-373 · La reserva de extracción de la familia de GI es el neutro, y el estado compensado no existe — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `oxygen_extraction_reserve` vale **1,0** en el perfil comprometido, de modo que la entrega crítica
+iguala a la demanda, el estado `COMPENSATED` **no es alcanzable en ningún minuto de ningún curso** y el paciente
+entra `CRITICAL` en el minuto 0 con una razón de suministro de 0,85.
+
+**Por qué no se resolvió aquí.** Es `F-2` del registro único de decisiones pendientes, que la decisión docente
+manda resolver **junto con** `F-1` y en otra línea de trabajo. Duplicarla habría sido declarar dos veces la misma
+coordenada fisiológica.
+
+**Qué la cierra.** `F-1` y `F-2` resueltas como un problema conjunto.
+
+### TD-374 · El intervalo hasta la repetición endoscópica es una decisión de modelado sin dato — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** El quinto desenlace necesita dos números: cuándo resangra (publicado: la tasa) y **cuánto tarda la
+repetición**. La literatura describe la conducta —repetir la endoscopia ante un resangrado— y no un intervalo, así
+que los 20 minutos del calendario son una decisión de modelado declarada como tal en `EVIDENCE`, con su clase
+`MODELLING_DECISION`.
+
+**Qué la cierra.** Un ancla clínica del intervalo, o la decisión docente de aceptarlo como modelado declarado.
+
+### TD-375 · El acoplamiento fracción residual → pérdida por minuto no está publicado — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Los cinco desenlaces se expresan como fracciones de la tasa no tratada (1,00 / 0,40 / 0,10), que
+es el acoplamiento que el propio contribuidor del núcleo ya usa, aplicado ahora por minuto. **Cómo una hemostasia
+parcial real se traduce a una pérdida por minuto no está publicado.**
+
+**Qué la cierra.** Una decisión de modelado explícita, o un dato. Depende además de `TD-148`, porque la fracción
+multiplica una tasa cuya escala absoluta no está identificada.
+
+### TD-376 · El rediseño de la logística no está cableado, y la autoridad viva sigue con la regla que se traba — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La regla heredada no realiza nunca la endoscopia en `gi_bleed_72f` (margen **−0,04 g/dL** en el
+primer control, y el sangrado la empeora en cada reintento de 15 minutos) y la vía de seis etapas la realiza en los
+**dos** pacientes al minuto 35, sin tocar ningún umbral.
+
+**Por qué sigue abierta.** `family_engine.py` es la autoridad viva y sus umbrales son parámetros clínicos que el
+mandato no autoriza a cambiar. Cablear el rediseño cambia qué ocurre en un encuentro real y exige, antes, la
+revisión de la puerta de gastroenterología (`TD-377`).
+
+**Qué la cierra.** Una decisión docente sobre cuál de las dos reglas corre en la autoridad viva.
+
+### TD-377 · La puerta de gastroenterología de la página viva sigue sin revisar — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La solicitud de control definitivo **es alcanzable hoy en la página viva** y nunca fue revisada; el
+piloto lo acota terminando el encuentro en la frontera de desarrollo. Con los cinco desenlaces implementados, esa
+puerta dejaría de ser una frontera y pasaría a ser el primer paso de un mecanismo sin revisar.
+
+**Lo que la protege hoy.** Compuerta propia apagada por omisión (`MRS_PHASE5_GI_SOURCE_CONTROL`, sólo `on`
+enciende, falla cerrado), ningún adaptador registrado la lee, ninguna pantalla la importa —comprobado recorriendo
+los módulos raíz que no son de prueba— y la salida del piloto por la frontera comprobada intacta en cada corrida.
+
+**Qué la cierra.** La revisión docente de esa puerta, **previa** a cablear cualquier parte del control de la fuente.
+
+### TD-378 · La banda de deuda de llegada de la familia se derivó con una constante de repago que el perfil ya no usa — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** La banda declarada de `arrival_oxygen_debt` de la familia llega hasta **60**, derivada con una
+constante de repago de 60 minutos; el perfil comprometido repaga con **120** a una ganancia de déficit de 2, cuyo
+techo alcanzable es **240**. Dentro de esa cinética la llegada escrita de los dos casos se reproduce con **−0,23** y
+**+0,22 /min** (deudas 120 y 60), **sin tocar ninguna ganancia certificada**.
+
+**Por qué importa.** Es lo único que separa a C-D1 de quedar cerrada, y el propio texto de la banda dice que añadir
+un límite de alcanzabilidad es decisión docente. No es una enmienda de la ganancia cronotrópica, como se había
+supuesto: es una **declaración contra la cinética comprometida**.
+
+**Qué la cierra.** La decisión docente sobre la banda, o una banda sucesora derivada de la cinética vigente.
+
+### TD-379 · La prueba del registro del cierre reconstruye el cuerpo entero dos veces — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** `test_phase5_gi_closure_record.py` tarda **~72 s** porque la comprobación de reproducibilidad
+construye el cuerpo del registro —los cuatro estudios completos— además de leerlo.
+
+**Por qué se dejó así.** La comprobación de que el registro almacenado es exactamente lo que el código produce es la
+garantía entera del registro; cachearla entre pruebas la debilitaría. El costo es de un solo archivo.
+
+**Qué la cierra.** Una caché de alcance de módulo que no comprometa la garantía, o aceptar el costo.
+
+### Numeración de este ciclo
+
+Estas diez entradas tomaron `TD-370` a `TD-379`, que es el rango que el encargo reservó. Si el merge encuentra otro
+uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
+`FD-GI5-01` a `FD-GI5-20` quedan propuestas en el Decision File.

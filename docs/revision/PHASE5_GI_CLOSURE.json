@@ -1,0 +1,1045 @@
+{
+ "C-D3_oxygen_cascade": {
+  "gi_bleed_57m": {
+   "extraction_chain": {
+    "availability_states_seen": {
+     "combined": [
+      "ADEQUATE",
+      "CRITICAL"
+     ],
+     "crystalloid": [
+      "CRITICAL"
+     ],
+     "transfusion": [
+      "ADEQUATE",
+      "CRITICAL"
+     ],
+     "untreated": [
+      "CRITICAL"
+     ],
+     "vasopressor": [
+      "CRITICAL"
+     ]
+    },
+    "case_id": "gi_bleed_57m",
+    "compensated_state_is_reachable": false,
+    "extraction_reserve_available": 1.0,
+    "reserve_is_the_neutral_value": true,
+    "the_five_quantities": [
+     "demand_index",
+     "delivery_index",
+     "required_extraction",
+     "extraction_reserve_available",
+     "exhaustion"
+    ],
+    "whose_decision_the_reserve_is": "F-2 in docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md: declaring the GI profile's extraction reserve is a family-profile decision of another line of work, measured here and never chosen here"
+   },
+   "flow_driven_alternative": {
+    "adopted": false,
+    "alternative": "lactate production from the minute's effective deficit (a flow)",
+    "case_id": "gi_bleed_57m",
+    "courses": {
+     "combined": {
+      "arrival": 4.4,
+      "at_120": 3.146,
+      "at_60": 3.757,
+      "change_at_120_pct": -28.5,
+      "change_at_60_pct": -14.61,
+      "production_gain_k_f": 0.094444
+     },
+     "untreated": {
+      "arrival": 4.4,
+      "at_120": 5.823,
+      "at_60": 4.794,
+      "change_at_120_pct": 32.34,
+      "change_at_60_pct": 8.95,
+      "production_gain_k_f": 0.094444
+     }
+    },
+    "how_it_was_computed": "the core's own per-minute effective deficit, post-processed with the core's own recurrence shape and the only gain that leaves minute 0 unchanged",
+    "meets": {
+     "treated_falls_in_one_hour": true,
+     "untreated_keeps_rising": true
+    },
+    "meets_both": true,
+    "tau_used_min": 240.0,
+    "would_be": "an amendment of clinical_core/derived.py::lactate_after_minute"
+   },
+   "lactate_band_walk": {
+    "any_position_meets_both": false,
+    "committed_position": 240.0,
+    "positions": [
+     {
+      "meets": {
+       "treated_falls_in_one_hour": true,
+       "untreated_keeps_rising": false
+      },
+      "tau": 45.0
+     },
+     {
+      "meets": {
+       "treated_falls_in_one_hour": false,
+       "untreated_keeps_rising": true
+      },
+      "tau": 120.0
+     },
+     {
+      "meets": {
+       "treated_falls_in_one_hour": false,
+       "untreated_keeps_rising": true
+      },
+      "tau": 240.0
+     }
+    ]
+   },
+   "separation": {
+    "availability_state_at_arrival": "CRITICAL",
+    "availability_state_at_the_horizon": "CRITICAL",
+    "case_id": "gi_bleed_57m",
+    "content_change_pct": -1.42,
+    "course": "untreated",
+    "delivery_change_pct": -33.93,
+    "flow_change_pct": -32.98,
+    "horizon_min": 120,
+    "saturation_change_pct": 0.0,
+    "share_of_the_delivery_change": {
+     "from_the_content": 0.0413,
+     "from_the_flow": 0.9587
+    },
+    "the_three_disagree": true
+   },
+   "two_channels": {
+    "case_id": "gi_bleed_57m",
+    "courses": {
+     "combined": {
+      "acid_burden": {
+       "arrival": 6.7,
+       "at_the_horizon": 2.546,
+       "change_pct": -62.0
+      },
+      "debt_at_the_horizon": 51.06,
+      "exhaustion_reaches_zero_at_minute": 15,
+      "lactate": {
+       "arrival": 4.4,
+       "at_the_horizon": 7.462,
+       "change_pct": 69.59
+      },
+      "they_move_in_opposite_directions": true
+     },
+     "untreated": {
+      "acid_burden": {
+       "arrival": 6.7,
+       "at_the_horizon": 6.4,
+       "change_pct": -4.48
+      },
+      "debt_at_the_horizon": 191.35,
+      "exhaustion_reaches_zero_at_minute": null,
+      "lactate": {
+       "arrival": 4.4,
+       "at_the_horizon": 11.079,
+       "change_pct": 151.8
+      },
+      "they_move_in_opposite_directions": true
+     }
+    },
+    "why": {
+     "acid_burden_reads": "the effective oxygen deficit OF THE MINUTE (a flow)",
+     "acid_gain": 0.16166666666666665,
+     "acid_tau_min": 120.0,
+     "lactate_gain": 0.0005555555555555556,
+     "lactate_reads": "the accumulated oxygen debt D (a stock)",
+     "lactate_tau_min": 240.0
+    }
+   }
+  },
+  "gi_bleed_72f": {
+   "extraction_chain": {
+    "availability_states_seen": {
+     "combined": [
+      "ADEQUATE",
+      "CRITICAL"
+     ],
+     "crystalloid": [
+      "CRITICAL"
+     ],
+     "transfusion": [
+      "ADEQUATE",
+      "CRITICAL"
+     ],
+     "untreated": [
+      "CRITICAL"
+     ],
+     "vasopressor": [
+      "CRITICAL"
+     ]
+    },
+    "case_id": "gi_bleed_72f",
+    "compensated_state_is_reachable": false,
+    "extraction_reserve_available": 1.0,
+    "reserve_is_the_neutral_value": true,
+    "the_five_quantities": [
+     "demand_index",
+     "delivery_index",
+     "required_extraction",
+     "extraction_reserve_available",
+     "exhaustion"
+    ],
+    "whose_decision_the_reserve_is": "F-2 in docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md: declaring the GI profile's extraction reserve is a family-profile decision of another line of work, measured here and never chosen here"
+   },
+   "flow_driven_alternative": {
+    "adopted": false,
+    "alternative": "lactate production from the minute's effective deficit (a flow)",
+    "case_id": "gi_bleed_72f",
+    "courses": {
+     "combined": {
+      "arrival": 3.4,
+      "at_120": 2.544,
+      "at_60": 2.984,
+      "change_at_120_pct": -25.18,
+      "change_at_60_pct": -12.24,
+      "production_gain_k_f": 0.066667
+     },
+     "untreated": {
+      "arrival": 3.4,
+      "at_120": 4.071,
+      "at_60": 3.584,
+      "change_at_120_pct": 19.74,
+      "change_at_60_pct": 5.41,
+      "production_gain_k_f": 0.066667
+     }
+    },
+    "how_it_was_computed": "the core's own per-minute effective deficit, post-processed with the core's own recurrence shape and the only gain that leaves minute 0 unchanged",
+    "meets": {
+     "treated_falls_in_one_hour": true,
+     "untreated_keeps_rising": true
+    },
+    "meets_both": true,
+    "tau_used_min": 240.0,
+    "would_be": "an amendment of clinical_core/derived.py::lactate_after_minute"
+   },
+   "lactate_band_walk": {
+    "any_position_meets_both": false,
+    "committed_position": 240.0,
+    "positions": [
+     {
+      "meets": {
+       "treated_falls_in_one_hour": true,
+       "untreated_keeps_rising": false
+      },
+      "tau": 45.0
+     },
+     {
+      "meets": {
+       "treated_falls_in_one_hour": false,
+       "untreated_keeps_rising": true
+      },
+      "tau": 120.0
+     },
+     {
+      "meets": {
+       "treated_falls_in_one_hour": false,
+       "untreated_keeps_rising": true
+      },
+      "tau": 240.0
+     }
+    ]
+   },
+   "separation": {
+    "availability_state_at_arrival": "CRITICAL",
+    "availability_state_at_the_horizon": "CRITICAL",
+    "case_id": "gi_bleed_72f",
+    "content_change_pct": -1.42,
+    "course": "untreated",
+    "delivery_change_pct": -22.81,
+    "flow_change_pct": -21.71,
+    "horizon_min": 120,
+    "saturation_change_pct": 0.0,
+    "share_of_the_delivery_change": {
+     "from_the_content": 0.0614,
+     "from_the_flow": 0.9386
+    },
+    "the_three_disagree": true
+   },
+   "two_channels": {
+    "case_id": "gi_bleed_72f",
+    "courses": {
+     "combined": {
+      "acid_burden": {
+       "arrival": 4.2,
+       "at_the_horizon": 1.675,
+       "change_pct": -60.12
+      },
+      "debt_at_the_horizon": 28.32,
+      "exhaustion_reaches_zero_at_minute": 30,
+      "lactate": {
+       "arrival": 3.4,
+       "at_the_horizon": 4.861,
+       "change_pct": 42.97
+      },
+      "they_move_in_opposite_directions": true
+     },
+     "untreated": {
+      "acid_burden": {
+       "arrival": 4.2,
+       "at_the_horizon": 4.788,
+       "change_pct": 14.0
+      },
+      "debt_at_the_horizon": 119.61,
+      "exhaustion_reaches_zero_at_minute": null,
+      "lactate": {
+       "arrival": 3.4,
+       "at_the_horizon": 7.087,
+       "change_pct": 108.44
+      },
+      "they_move_in_opposite_directions": false
+     }
+    },
+    "why": {
+     "acid_burden_reads": "the effective oxygen deficit OF THE MINUTE (a flow)",
+     "acid_gain": 0.16166666666666665,
+     "acid_tau_min": 120.0,
+     "lactate_gain": 0.0005555555555555556,
+     "lactate_reads": "the accumulated oxygen debt D (a stock)",
+     "lactate_tau_min": 240.0
+    }
+   }
+  }
+ },
+ "C-D4_consciousness": {
+  "gi_bleed_57m": {
+   "divergence_against_the_room": {
+    "case_id": "gi_bleed_57m",
+    "minutes_deeper_than_the_room": 9,
+    "minutes_shallower_than_the_room": 108,
+    "per_course": {
+     "combined": {
+      "examples": [],
+      "minutes_compared": 121,
+      "minutes_that_differ": 0,
+      "worst_room_level": 0,
+      "worst_unified_level": 0
+     },
+     "crystalloid": {
+      "examples": [
+       {
+        "minute": 86,
+        "room": "Drowsy",
+        "unified": "Alert"
+       },
+       {
+        "minute": 87,
+        "room": "Drowsy",
+        "unified": "Alert"
+       },
+       {
+        "minute": 88,
+        "room": "Drowsy",
+        "unified": "Alert"
+       }
+      ],
+      "minutes_compared": 121,
+      "minutes_that_differ": 35,
+      "worst_room_level": 1,
+      "worst_unified_level": 0
+     },
+     "transfusion": {
+      "examples": [],
+      "minutes_compared": 121,
+      "minutes_that_differ": 0,
+      "worst_room_level": 0,
+      "worst_unified_level": 0
+     },
+     "untreated": {
+      "examples": [
+       {
+        "minute": 63,
+        "room": "Drowsy",
+        "unified": "Alert"
+       },
+       {
+        "minute": 64,
+        "room": "Drowsy",
+        "unified": "Alert"
+       },
+       {
+        "minute": 65,
+        "room": "Drowsy",
+        "unified": "Alert"
+       }
+      ],
+      "minutes_compared": 121,
+      "minutes_that_differ": 49,
+      "worst_room_level": 1,
+      "worst_unified_level": 1
+     },
+     "vasopressor": {
+      "examples": [
+       {
+        "minute": 63,
+        "room": "Drowsy",
+        "unified": "Alert"
+       },
+       {
+        "minute": 64,
+        "room": "Drowsy",
+        "unified": "Alert"
+       },
+       {
+        "minute": 65,
+        "room": "Drowsy",
+        "unified": "Alert"
+       }
+      ],
+      "minutes_compared": 121,
+      "minutes_that_differ": 33,
+      "worst_room_level": 1,
+      "worst_unified_level": 2
+     }
+    },
+    "the_room_never_passes_drowsy": true
+   },
+   "three_readings": {
+    "case_id": "gi_bleed_57m",
+    "per_course": {
+     "combined": {
+      "first_difference_at": null,
+      "ladder_range": [
+       0,
+       0
+      ],
+      "mechanism_range": [
+       0,
+       0
+      ],
+      "minutes_that_differ": 0
+     },
+     "crystalloid": {
+      "first_difference_at": 59,
+      "ladder_range": [
+       0,
+       1
+      ],
+      "mechanism_range": [
+       0,
+       0
+      ],
+      "minutes_that_differ": 62
+     },
+     "transfusion": {
+      "first_difference_at": null,
+      "ladder_range": [
+       0,
+       0
+      ],
+      "mechanism_range": [
+       0,
+       0
+      ],
+      "minutes_that_differ": 0
+     },
+     "untreated": {
+      "first_difference_at": 31,
+      "ladder_range": [
+       0,
+       2
+      ],
+      "mechanism_range": [
+       0,
+       1
+      ],
+      "minutes_that_differ": 90
+     },
+     "vasopressor": {
+      "first_difference_at": 58,
+      "ladder_range": [
+       0,
+       2
+      ],
+      "mechanism_range": [
+       0,
+       2
+      ],
+      "minutes_that_differ": 35
+     }
+    },
+    "says": "declaring the amendment does NOT absorb the ladder: the two core readings differ and the ladder reaches deeper, so the unification is a choice between three readings, not two",
+    "the_ladder_goes_deeper_than_the_mechanism": true,
+    "the_two_core_readings_differ": true
+   },
+   "under_vasopressor": {
+    "case_id": "gi_bleed_57m",
+    "limitation": "CONSCIOUSNESS_UNDER_TONE_UNRESOLVED",
+    "limitation_state": "OPEN: this study measures the input of that decision, it does not take it",
+    "untreated_worst_level": 1,
+    "vasopressor_is_worse_than_nothing": true,
+    "vasopressor_worst_level": 2
+   }
+  },
+  "gi_bleed_72f": {
+   "divergence_against_the_room": {
+    "case_id": "gi_bleed_72f",
+    "minutes_deeper_than_the_room": 0,
+    "minutes_shallower_than_the_room": 0,
+    "per_course": {
+     "combined": {
+      "examples": [],
+      "minutes_compared": 121,
+      "minutes_that_differ": 0,
+      "worst_room_level": 0,
+      "worst_unified_level": 0
+     },
+     "crystalloid": {
+      "examples": [],
+      "minutes_compared": 121,
+      "minutes_that_differ": 0,
+      "worst_room_level": 0,
+      "worst_unified_level": 0
+     },
+     "transfusion": {
+      "examples": [],
+      "minutes_compared": 121,
+      "minutes_that_differ": 0,
+      "worst_room_level": 0,
+      "worst_unified_level": 0
+     },
+     "untreated": {
+      "examples": [],
+      "minutes_compared": 121,
+      "minutes_that_differ": 0,
+      "worst_room_level": 0,
+      "worst_unified_level": 0
+     },
+     "vasopressor": {
+      "examples": [],
+      "minutes_compared": 121,
+      "minutes_that_differ": 0,
+      "worst_room_level": 0,
+      "worst_unified_level": 0
+     }
+    },
+    "the_room_never_passes_drowsy": true
+   },
+   "three_readings": {
+    "case_id": "gi_bleed_72f",
+    "per_course": {
+     "combined": {
+      "first_difference_at": null,
+      "ladder_range": [
+       0,
+       0
+      ],
+      "mechanism_range": [
+       0,
+       0
+      ],
+      "minutes_that_differ": 0
+     },
+     "crystalloid": {
+      "first_difference_at": null,
+      "ladder_range": [
+       0,
+       0
+      ],
+      "mechanism_range": [
+       0,
+       0
+      ],
+      "minutes_that_differ": 0
+     },
+     "transfusion": {
+      "first_difference_at": null,
+      "ladder_range": [
+       0,
+       0
+      ],
+      "mechanism_range": [
+       0,
+       0
+      ],
+      "minutes_that_differ": 0
+     },
+     "untreated": {
+      "first_difference_at": 100,
+      "ladder_range": [
+       0,
+       1
+      ],
+      "mechanism_range": [
+       0,
+       0
+      ],
+      "minutes_that_differ": 21
+     },
+     "vasopressor": {
+      "first_difference_at": null,
+      "ladder_range": [
+       0,
+       0
+      ],
+      "mechanism_range": [
+       0,
+       0
+      ],
+      "minutes_that_differ": 0
+     }
+    },
+    "says": "declaring the amendment does NOT absorb the ladder: the two core readings differ and the ladder reaches deeper, so the unification is a choice between three readings, not two",
+    "the_ladder_goes_deeper_than_the_mechanism": true,
+    "the_two_core_readings_differ": true
+   },
+   "under_vasopressor": {
+    "case_id": "gi_bleed_72f",
+    "limitation": "CONSCIOUSNESS_UNDER_TONE_UNRESOLVED",
+    "limitation_state": "OPEN: this study measures the input of that decision, it does not take it",
+    "untreated_worst_level": 0,
+    "vasopressor_is_worse_than_nothing": false,
+    "vasopressor_worst_level": 0
+   }
+  }
+ },
+ "C-D6_gate": {
+  "gate": "MRS_PHASE5_GI_SOURCE_CONTROL",
+  "gate_is_off_by_default": true,
+  "gate_is_on": false,
+  "modifies_the_legacy_rule": false,
+  "pilot_exit_for_a_definitive_request": "DEFINITIVE_CONTROL_REQUESTED",
+  "pilot_still_ends_at_the_frontier": true,
+  "read_by_any_registered_adapter": false,
+  "why_it_matters": "while the haemostasis was a frontier, the unreviewed gastroenterology door was bounded by ending the encounter; with five outcomes the haemostasis IS physiology, so that door would become the first step of a mechanism nobody reviewed"
+ },
+ "C-D6_logistics": {
+  "escalation": {
+   "escalated": true,
+   "escalated_at_retry": 4,
+   "says": "the pathway never loops for ever: either the patient becomes safe to sedate, or the procedure goes ahead with airway protection"
+  },
+  "legacy_attempt": {
+   "gi_bleed_57m": {
+    "case_id": "gi_bleed_57m",
+    "circular_when_it_fails": false,
+    "decided_by": "the legacy engine's own SBP and haemoglobin at a 15-minute re-check, never the common core's physiology",
+    "endoscopy_at": 60,
+    "first_check": {
+     "hb_ok": true,
+     "hemoglobin": 7.268,
+     "minute": 60,
+     "sbp": 116,
+     "sbp_ok": true
+    },
+    "haemoglobin_margin_at_the_first_check": 0.268,
+    "happened": true,
+    "says": "the rule let the endoscopy happen"
+   },
+   "gi_bleed_72f": {
+    "case_id": "gi_bleed_72f",
+    "circular_when_it_fails": true,
+    "decided_by": "the legacy engine's own SBP and haemoglobin at a 15-minute re-check, never the common core's physiology",
+    "endoscopy_at": null,
+    "first_check": {
+     "hb_ok": false,
+     "hemoglobin": 6.96,
+     "minute": 60,
+     "sbp": 126,
+     "sbp_ok": true
+    },
+    "haemoglobin_margin_at_the_first_check": -0.04,
+    "happened": false,
+    "says": "the patient cannot have the endoscopy because the haemoglobin is below the threshold, and the haemoglobin keeps falling because the source is not controlled: the rule locks itself"
+   }
+  },
+  "legacy_rule": {
+   "endoscopy_min_hemoglobin": 7.0,
+   "endoscopy_min_sbp": 90,
+   "modified": false,
+   "says": "the redesign runs beside the legacy rule, not instead of it: family_engine is the live authority and its thresholds are clinical parameters this mandate does not change"
+  },
+  "not_a_threshold_change": "no threshold of family_engine is read as a parameter to move: the redesign separates the stages, reads the condition from the patient's own trajectory and escalates to airway protection, which is a structure, not a number",
+  "redesign": {
+   "gi_bleed_57m": {
+    "condition_verdict": "SAFE_TO_SEDATE",
+    "go_at": 30,
+    "performed": true,
+    "performed_at": 35,
+    "retries": 0
+   },
+   "gi_bleed_72f": {
+    "condition_verdict": "SAFE_TO_SEDATE",
+    "go_at": 30,
+    "performed": true,
+    "performed_at": 35,
+    "retries": 0
+   }
+  },
+  "what_is_still_open": "the live authority still runs the legacy rule: the redesign is not wired, and wiring it is a faculty decision, not a technical one"
+ },
+ "C-D6_source_control": {
+  "gi_bleed_57m": {
+   "equivalent_to_the_published_four": {
+    "all_identical": true,
+    "case_id": "gi_bleed_57m",
+    "per_outcome": {
+     "FAILED_HAEMOSTASIS": {
+      "identical": true,
+      "shed_at_the_horizon_ml": 600.0,
+      "worst_difference_ml": 0.0
+     },
+     "PARTIAL_HAEMOSTASIS": {
+      "identical": true,
+      "shed_at_the_horizon_ml": 291.0,
+      "worst_difference_ml": 0.0
+     },
+     "REBLEEDING_AFTER_HAEMOSTASIS": {
+      "identical": true,
+      "shed_at_the_horizon_ml": 498.75,
+      "worst_difference_ml": 0.0
+     },
+     "SUCCESSFUL_HAEMOSTASIS": {
+      "identical": true,
+      "shed_at_the_horizon_ml": 136.5,
+      "worst_difference_ml": 0.0
+     }
+    }
+   },
+   "rebleeding_is_not_a_dead_end": {
+    "case_id": "gi_bleed_57m",
+    "rebleeding": {
+     "fraction_at_the_horizon": 1.0,
+     "recovers": false
+    },
+    "repeat": {
+     "declared_at_minute": 100,
+     "fraction_at_the_horizon": 0.1,
+     "recovers": true
+    },
+    "says": "without the fifth outcome a rebleed is terminal in the model, which is the opposite of the published recommendation: the answer to a rebleed is a repeat endoscopy"
+   },
+   "the_five_are_ordered": {
+    "blood_not_shed_ml": {
+     "FAILED_HAEMOSTASIS": 0.0,
+     "PARTIAL_HAEMOSTASIS": 309.0,
+     "REBLEEDING_AFTER_HAEMOSTASIS": 101.25,
+     "REBLEEDING_THEN_REPEAT_HAEMOSTASIS": 418.5,
+     "SUCCESSFUL_HAEMOSTASIS": 463.5
+    },
+    "case_id": "gi_bleed_57m",
+    "order_expected": [
+     "FAILED_HAEMOSTASIS",
+     "REBLEEDING_AFTER_HAEMOSTASIS",
+     "PARTIAL_HAEMOSTASIS",
+     "REBLEEDING_THEN_REPEAT_HAEMOSTASIS",
+     "SUCCESSFUL_HAEMOSTASIS"
+    ],
+    "order_measured": [
+     "FAILED_HAEMOSTASIS",
+     "REBLEEDING_AFTER_HAEMOSTASIS",
+     "PARTIAL_HAEMOSTASIS",
+     "REBLEEDING_THEN_REPEAT_HAEMOSTASIS",
+     "SUCCESSFUL_HAEMOSTASIS"
+    ],
+    "ordered_as_expected": true,
+    "the_repeat_does_not_beat_an_uninterrupted_haemostasis": true,
+    "the_repeat_recovers_what_the_rebleed_lost": true
+   }
+  },
+  "gi_bleed_72f": {
+   "equivalent_to_the_published_four": {
+    "all_identical": true,
+    "case_id": "gi_bleed_72f",
+    "per_outcome": {
+     "FAILED_HAEMOSTASIS": {
+      "identical": true,
+      "shed_at_the_horizon_ml": 600.0,
+      "worst_difference_ml": 0.0
+     },
+     "PARTIAL_HAEMOSTASIS": {
+      "identical": true,
+      "shed_at_the_horizon_ml": 291.0,
+      "worst_difference_ml": 0.0
+     },
+     "REBLEEDING_AFTER_HAEMOSTASIS": {
+      "identical": true,
+      "shed_at_the_horizon_ml": 498.75,
+      "worst_difference_ml": 0.0
+     },
+     "SUCCESSFUL_HAEMOSTASIS": {
+      "identical": true,
+      "shed_at_the_horizon_ml": 136.5,
+      "worst_difference_ml": 0.0
+     }
+    }
+   },
+   "rebleeding_is_not_a_dead_end": {
+    "case_id": "gi_bleed_72f",
+    "rebleeding": {
+     "fraction_at_the_horizon": 1.0,
+     "recovers": false
+    },
+    "repeat": {
+     "declared_at_minute": 100,
+     "fraction_at_the_horizon": 0.1,
+     "recovers": true
+    },
+    "says": "without the fifth outcome a rebleed is terminal in the model, which is the opposite of the published recommendation: the answer to a rebleed is a repeat endoscopy"
+   },
+   "the_five_are_ordered": {
+    "blood_not_shed_ml": {
+     "FAILED_HAEMOSTASIS": 0.0,
+     "PARTIAL_HAEMOSTASIS": 309.0,
+     "REBLEEDING_AFTER_HAEMOSTASIS": 101.25,
+     "REBLEEDING_THEN_REPEAT_HAEMOSTASIS": 418.5,
+     "SUCCESSFUL_HAEMOSTASIS": 463.5
+    },
+    "case_id": "gi_bleed_72f",
+    "order_expected": [
+     "FAILED_HAEMOSTASIS",
+     "REBLEEDING_AFTER_HAEMOSTASIS",
+     "PARTIAL_HAEMOSTASIS",
+     "REBLEEDING_THEN_REPEAT_HAEMOSTASIS",
+     "SUCCESSFUL_HAEMOSTASIS"
+    ],
+    "order_measured": [
+     "FAILED_HAEMOSTASIS",
+     "REBLEEDING_AFTER_HAEMOSTASIS",
+     "PARTIAL_HAEMOSTASIS",
+     "REBLEEDING_THEN_REPEAT_HAEMOSTASIS",
+     "SUCCESSFUL_HAEMOSTASIS"
+    ],
+    "ordered_as_expected": true,
+    "the_repeat_does_not_beat_an_uninterrupted_haemostasis": true,
+    "the_repeat_recovers_what_the_rebleed_lost": true
+   }
+  }
+ },
+ "clinically_approved": false,
+ "decision_reference": "mandato del 2026-12-22, cierre progresivo de la hemorragia digestiva",
+ "full_regeneration": {
+  "incoherent": [],
+  "inherited_checks_that_said_nothing": {
+   "inherited": [
+    "no_effect_before_its_cause",
+    "loss_is_not_undone",
+    "debt_follows_delivery",
+    "perfusion_follows_output_not_pressure",
+    "haemoglobin_follows_red_cells_and_volume",
+    "consciousness_follows_a_mechanism",
+    "one_source_for_each_variable",
+    "cross_engine_divergence",
+    "common_variables_respond",
+    "no_arrest_is_invented",
+    "source_control_is_recorded"
+   ],
+   "said_nothing_here": [
+    "no_effect_before_its_cause",
+    "loss_is_not_undone",
+    "perfusion_follows_output_not_pressure",
+    "haemoglobin_follows_red_cells_and_volume",
+    "consciousness_follows_a_mechanism",
+    "one_source_for_each_variable",
+    "cross_engine_divergence",
+    "no_arrest_is_invented",
+    "source_control_is_recorded"
+   ],
+   "spoke": {
+    "common_variables_respond": 16,
+    "debt_follows_delivery": 10
+   },
+   "why_the_engine_checks_are_silent": "this regeneration carries no legacy observation, so the two engine-against-engine invariants have nothing to read: the engine comparison belongs to the stage 3B review set, which comes from the live authority"
+  },
+  "separation": {
+   "gi_bleed_57m": {
+    "crt_s": {
+     "arrival": 5.0,
+     "case_id": "gi_bleed_57m",
+     "separation": 2.959,
+     "treated_at_the_horizon": 3.6899625836715666,
+     "treated_falls_below_arrival": true,
+     "untreated_at_the_horizon": 6.649113729637946,
+     "variable": "crt_s"
+    },
+    "hr": {
+     "arrival": 123.76545077975163,
+     "case_id": "gi_bleed_57m",
+     "separation": 44.939,
+     "treated_at_the_horizon": 100.01925610147146,
+     "treated_falls_below_arrival": true,
+     "untreated_at_the_horizon": 144.95848221692137,
+     "variable": "hr"
+    },
+    "lactate": {
+     "arrival": 4.4,
+     "case_id": "gi_bleed_57m",
+     "separation": 3.617,
+     "treated_at_the_horizon": 7.461682953949412,
+     "treated_falls_below_arrival": false,
+     "untreated_at_the_horizon": 11.078795856397852,
+     "variable": "lactate"
+    },
+    "respiratory_rate": {
+     "arrival": 26.372902160207325,
+     "case_id": "gi_bleed_57m",
+     "separation": 5.411,
+     "treated_at_the_horizon": 20.606694875559477,
+     "treated_falls_below_arrival": true,
+     "untreated_at_the_horizon": 26.01737649123832,
+     "variable": "respiratory_rate"
+    },
+    "spo2": {
+     "arrival": 97.0,
+     "case_id": "gi_bleed_57m",
+     "separation": 0.0,
+     "treated_at_the_horizon": 97.0,
+     "treated_falls_below_arrival": false,
+     "untreated_at_the_horizon": 97.0,
+     "variable": "spo2"
+    }
+   },
+   "gi_bleed_72f": {
+    "crt_s": {
+     "arrival": 4.0,
+     "case_id": "gi_bleed_72f",
+     "separation": 1.792,
+     "treated_at_the_horizon": 3.2932387788421247,
+     "treated_falls_below_arrival": true,
+     "untreated_at_the_horizon": 5.085314163949759,
+     "variable": "crt_s"
+    },
+    "hr": {
+     "arrival": 112.22489025874282,
+     "case_id": "gi_bleed_72f",
+     "separation": 30.345,
+     "treated_at_the_horizon": 100.00597264963098,
+     "treated_falls_below_arrival": true,
+     "untreated_at_the_horizon": 130.35088282177793,
+     "variable": "hr"
+    },
+    "lactate": {
+     "arrival": 3.4,
+     "case_id": "gi_bleed_72f",
+     "separation": 2.227,
+     "treated_at_the_horizon": 4.860737041439112,
+     "treated_falls_below_arrival": false,
+     "untreated_at_the_horizon": 7.087299639748132,
+     "variable": "lactate"
+    },
+    "respiratory_rate": {
+     "arrival": 23.134422354598566,
+     "case_id": "gi_bleed_72f",
+     "separation": 4.82,
+     "treated_at_the_horizon": 19.1350843889344,
+     "treated_falls_below_arrival": true,
+     "untreated_at_the_horizon": 23.95494256150159,
+     "variable": "respiratory_rate"
+    },
+    "spo2": {
+     "arrival": 96.0,
+     "case_id": "gi_bleed_72f",
+     "separation": 0.0,
+     "treated_at_the_horizon": 96.0,
+     "treated_falls_below_arrival": false,
+     "untreated_at_the_horizon": 96.0,
+     "variable": "spo2"
+    }
+   }
+  },
+  "trajectories": 16,
+  "violations": 0,
+  "violations_as_the_inherited_reader_counts_them": 10,
+  "what_moved": {
+   "inert": [
+    {
+     "trajectories": 16,
+     "variable": "spo2",
+     "where": [
+      "gi_bleed_57m untreated",
+      "gi_bleed_57m crystalloid",
+      "gi_bleed_57m transfusion",
+      "gi_bleed_57m vasopressor",
+      "gi_bleed_57m combined",
+      "gi_bleed_57m uncontrolled_source",
+      "gi_bleed_57m resuscitated_only",
+      "gi_bleed_57m source_controlled",
+      "gi_bleed_72f untreated",
+      "gi_bleed_72f crystalloid",
+      "gi_bleed_72f transfusion",
+      "gi_bleed_72f vasopressor",
+      "gi_bleed_72f combined",
+      "gi_bleed_72f uncontrolled_source",
+      "gi_bleed_72f resuscitated_only",
+      "gi_bleed_72f source_controlled"
+     ]
+    }
+   ],
+   "of": 16,
+   "only_the_saturation_is_inert": true,
+   "the_e4_baseline": {
+    "hr": "1/20",
+    "lactate": "10/20",
+    "respiratory_rate": "10/20",
+    "spo2": "20/20"
+   },
+   "why_the_saturation_may_stay_inert": "C-D3: in an upper GI bleed the gas exchange is intact, so a saturation that moved would be a bent channel"
+  }
+ },
+ "generating_files": {
+  "test_gi_closure_record.py": "8da06afdb0391da3cb910be3c0dac8f8c934d909ea49be9541d5949a3c27942d",
+  "test_gi_consciousness_unification.py": "ba89f3933fec35b645e5558ae2cd76b524a7b3fa342d2dd66115a4de28bebff4",
+  "test_gi_full_regeneration.py": "03e11733841db763903d2f0aaeff0ab39598ae9bad893552c5d8a1b8d71f5967",
+  "test_gi_oxygen_cascade.py": "e3f7a79d2f78a70cbdaaf6466258fa9b920e5bf1bba89e319bf2b3eca30f3ac4",
+  "test_gi_source_control_closure.py": "38e257306540136020ffe78f811f64458e5c4960a89be534cc5e29b7499d4a34"
+ },
+ "layer_version": "C-CLOSURE-RECORD-1",
+ "not_claimed": "no clinical calibration, no approved parameter, no authority, the twenty review screens are not regenerated, no resident-visible change and no record of docs/revision/ is rewritten",
+ "record_id": "GI_CLOSURE_V1",
+ "status": {
+  "C-D0 arrival severity": {
+   "status": "RESUELTO_EXPERIMENTALMENTE",
+   "what_is_done": "una llegada por paciente, elegida de la regi\u00f3n que el repositorio ya midi\u00f3, con el d\u00e9ficit de volumen y la reserva cronotr\u00f3pica individual declarados",
+   "what_is_missing": "la aprobaci\u00f3n cl\u00ednica de la posici\u00f3n: todas las posiciones son banda candidata"
+  },
+  "C-D1 heart rate": {
+   "status": "RESUELTO_EXPERIMENTALMENTE",
+   "what_is_done": "la FC baja al reanimar y sube al deteriorarse, sin tocar ninguna ganancia certificada: la llegada escrita se reproduce dentro de la regla de \u00b15 /min con la cin\u00e9tica comprometida",
+   "what_is_missing": "la aprobaci\u00f3n de la deuda de llegada, que est\u00e1 por encima de la banda declarada de la familia (derivada a una constante de repago que el perfil ya no usa)"
+  },
+  "C-D2 respiratory rate": {
+   "status": "RESUELTO_EXPERIMENTALMENTE",
+   "what_is_done": "la FR responde a un mecanismo (la carga \u00e1cida metab\u00f3lica) y no a una concentraci\u00f3n de lactato, y baja en el paciente reanimado",
+   "what_is_missing": "la aprobaci\u00f3n cl\u00ednica del candidato y la fracci\u00f3n de la taquipnea de llegada atribuible a la acidemia"
+  },
+  "C-D3 saturation": {
+   "status": "RESUELTO_EFECTIVAMENTE",
+   "what_is_done": "las tres cantidades quedan distintas y medidas, y la SpO\u2082 no se toca: hay un invariante que lo comprueba en cada trayectoria y no depende de ninguna magnitud",
+   "what_is_missing": "nada dentro del alcance de la hemorragia digestiva; la sobrecarga transfusional, que s\u00ed actuar\u00eda sobre el agua pulmonar, es una limitaci\u00f3n aparte ya declarada"
+  },
+  "C-D4 consciousness": {
+   "status": "RESUELTO_EXPERIMENTALMENTE",
+   "what_is_done": "una lectura unificada con procedencia por minuto, las otras dos conservadas, y el reparto de la divergencia contra la sala medido en las dos direcciones",
+   "what_is_missing": "la elecci\u00f3n docente de cu\u00e1l lee el encuentro, y CONSCIOUSNESS_UNDER_TONE_UNRESOLVED, que sigue abierta"
+  },
+  "C-D5 perfusion": {
+   "status": "RESUELTO_EXPERIMENTALMENTE",
+   "what_is_done": "el signo est\u00e1 protegido y el desbalance precarga/poscarga medido; el relleno responde en las dos direcciones",
+   "what_is_missing": "no hay ancla publicada por litro: la magnitud es una decisi\u00f3n de modelado"
+  },
+  "C-D6 definitive source control": {
+   "status": "RESUELTO_EXPERIMENTALMENTE",
+   "what_is_done": "los cinco desenlaces salen de un calendario por minuto \u2014exitoso, parcial, fallido, resangrado y repetici\u00f3n\u2014 con el control y la recuperaci\u00f3n le\u00eddos por separado, y la log\u00edstica resuelta en seis etapas con hist\u00e9resis y salida",
+   "what_is_missing": "la revisi\u00f3n de la puerta de gastroenterolog\u00eda de la p\u00e1gina viva antes de cablearlo, y el acoplamiento fracci\u00f3n \u2192 p\u00e9rdida por minuto, que es modelado"
+  },
+  "C-D7 loss independent of pressure": {
+   "status": "ABIERTO",
+   "what_is_done": "nada, a prop\u00f3sito: se conserva la limitaci\u00f3n declarada",
+   "what_is_missing": "la escala absoluta de la tasa, que s\u00f3lo se identifica junto con la de presi\u00f3n"
+  },
+  "the endoscopy logistics in the live authority": {
+   "status": "ABIERTO",
+   "what_is_done": "el redise\u00f1o realiza el procedimiento en los dos pacientes sin tocar ning\u00fan umbral",
+   "what_is_missing": "la autoridad viva sigue corriendo la regla heredada, que se traba sola en la mujer de 72 a\u00f1os: cablear el redise\u00f1o es una decisi\u00f3n docente"
+  },
+  "the two exhaustion channels": {
+   "status": "ABIERTO",
+   "what_is_done": "la contradicci\u00f3n est\u00e1 medida, su causa identificada y la alternativa de mecanismo medida",
+   "what_is_missing": "adoptarla ser\u00eda una enmienda del n\u00facleo: cambiar de qu\u00e9 se produce el lactato"
+  }
+ }
+}
