@@ -5197,3 +5197,60 @@ sale más barato publicarla fuera de esa carpeta; si lo es —como aquí—, el 
 Estas siete entradas tomaron `TD-400` a `TD-406`, dentro del rango `TD-400` a `TD-409` que el encargo reservó. Si el
 merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
 fijó `TD-199`. Las filas `FD-ROUTE2-01` a `FD-ROUTE2-15` quedan propuestas en el Decision File.
+
+---
+
+## Deuda del cierre de la integración de las ocho líneas (2026-12-22) — `phase-5-integration`
+
+### TD-446 · La página curricular hacía que la aplicación alcanzara el núcleo por un camino no declarado — **CONTENIDA (2026-12-22)**
+
+**Qué se midió.** Con los dos cruces declarados cortados, `test_shadow_core_isolation.py` encontró que la aplicación
+**sí** alcanzaba `clinical_core`. El camino, reconstruido con el mismo censo del grafo que usa la prueba:
+
+    app.py → curricular_chain → test_synthetic_case_generation_analysis
+           → test_case_opportunity_blueprint_analysis → test_mechanism_matrix_analysis → clinical_core
+
+La causa no es la página: es que `curricular_chain` **construye los candidatos llamando a módulos de análisis de
+prueba**. `candidates.py` le pide ocho cosas a `test_synthetic_case_generation_analysis`
+(`CANDIDATE_CONFIGURATION`, `build_case`, `case_digest`, `narrative`, `initial_physiology`, `coherence`,
+`opportunities`, `nothing_was_registered`) y `verification.py` tres más a otros dos módulos de prueba
+(`candidates()`, `_traps_for`, `VERIFICATION_STEPS`). El motivo escrito era legítimo —«una sola cadena y no dos»—,
+pero el precio no se vio: esos módulos importan el núcleo.
+
+**Que la compuerta esté apagada no lo arregla.** La garantía es **estructural** y el censo es del grafo de
+importación, no de la ejecución. Es la misma clase de defecto que `FD-3B-07` reparó el 2026-12-16 por otra ruta
+—entonces el cargador pedía la categoría al constructor al dibujar la página—, y entonces también se reparó
+**cortando el camino**.
+
+**Qué se hizo.** Se retiraron las **once líneas** de `app.py` que cableaban la página, con el motivo medido escrito
+en su lugar. El paquete `curricular_chain` y sus pruebas **se conservan enteros** y siguen verdes (40 en los dos
+archivos de la cadena); lo único que se retira es el cableado, que es reversible. Comprobado tras el cambio: con los
+dos cruces cortados el núcleo **ya no** es alcanzable, `curricular_chain` **no** es alcanzable desde las raíces del
+tiempo de ejecución, y cortando sólo el puente el núcleo sigue siéndolo, que es lo que la prueba espera. **Mutación:**
+volver a cablear la página reproduce exactamente las dos fallas.
+
+**Lo que esto cuesta, dicho claro.** La página curricular **ya no es alcanzable desde la aplicación**. Lo que la
+línea curricular midió sobre la aplicación con la bandera presente describe un estado que hoy no existe. La propia
+fila `U-5` del registro único recomendaba que la **primera** revisión docente de un candidato se hiciera **fuera**
+del simulador, sobre el informe, así que esto adelanta esa recomendación en vez de contradecirla.
+
+**Qué haría falta para volver a cablearla.** Sacar el generador de candidatos de los módulos de análisis de prueba a
+un módulo de producción, e invertir la dependencia: que el módulo de prueba importe el de producción y no al revés.
+Mientras eso no exista, cablear la página reintroduce el camino. **Queda abierta esa parte.**
+
+### TD-447 · `phase5_families` lee el núcleo y no está en la capa declarada — **DECLARADA (2026-12-22)**
+
+**Qué se midió.** Seis módulos de `phase5_families/` importan `clinical_core` directamente: es de lo que trata el
+estudio de las familias migradas al núcleo común. No estaban en `runtime_shadow.LAYER_SOURCES`, así que la primera
+prueba del aislamiento los marcaba.
+
+**Por qué no se añaden a la capa.** Dos razones medidas: **nada registrado los lee** —sólo código de prueba, cinco
+módulos— y añadirlos cambiaría **la capa que cubre el digesto de los artefactos ya publicados**, que es justo lo que
+el contrato de versionado prohíbe mover sin motivo. Es la misma conclusión que `test_family_consolidation_analysis`
+ya había escrito para un caso hermano.
+
+**Qué se hizo.** `DEVELOPMENT_ONLY_PACKAGES`, una lista declarada con su razón al lado, y **una barrera nueva**:
+`test_the_development_only_packages_are_reachable_only_from_test_code` exige que ningún módulo que no sea de prueba,
+fuera del propio paquete, lo importe, y que no sea alcanzable desde las raíces del tiempo de ejecución. **La
+exención no se regala: lo que la hace segura es esa barrera**, y es la que cae si alguien lo cablea. **Mutación:**
+un `import phase5_families` en un módulo de producción pone en rojo tres pruebas, la nueva entre ellas.

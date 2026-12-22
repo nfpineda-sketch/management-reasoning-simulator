@@ -113,16 +113,21 @@ if os.environ.get("MRS_PHASE3_GI_PILOT", "").strip():
     import runtime_shadow as _shadow_for_pilot
     _GI_PILOT = _gi_pilot_ui.gate(st, _gi_pilot.layer_from(_authority_for_pilot, _shadow_for_pilot, lambda: _runtime_authority_site()), ACCOUNT_CONTEXT, accounts_enabled())
 
-# FD-CURR5 (TD-365): the FACULTY-ONLY curricular candidate review. Off unless an operator names it, and with the flag absent -- every ordinary deployment, the first pilot, every test that does not
-# name it -- this is one environment lookup: nothing is imported and the visible text of this application is unchanged. Named, it replaces the dashboard for a faculty account and FAILS CLOSED on a
-# shared password, a resident account, a flag that came from Secrets, Streamlit Community Cloud, or another faculty environment named in the same process. It draws stored and derived material only:
-# it runs no encounter, opens no authority, registers no case, creates no attempt, touches no scoring and persists nothing. Like the other review pages, it imports nothing of the Phase-3 layer.
-if os.environ.get("MRS_CURRICULUM_CANDIDATE_REVIEW", "").strip():
-    import curricular_chain.ui as _candidate_review_ui
-    _CANDIDATE_REVIEW = _candidate_review_ui.gate(st, ACCOUNT_CONTEXT, accounts_enabled())
-    if _CANDIDATE_REVIEW.get("enabled"):
-        _candidate_review_ui.page(st, _CANDIDATE_REVIEW)
-        st.stop()
+# TD-446 (2026-12-22): aqui estaban las once lineas que cableaban la revision docente de candidatos curriculares
+# (`curricular_chain.ui`, tras `MRS_CURRICULUM_CANDIDATE_REVIEW`). SE RETIRARON, y el motivo esta medido: el paquete
+# `curricular_chain` construye los candidatos llamando a modulos de ANALISIS DE PRUEBA -- `candidates.py` le pide ocho
+# funciones a `test_synthetic_case_generation_analysis` y `verification.py` tres cosas mas a otros dos--, y esos
+# modulos importan `clinical_core`. Con estas once lineas, el grafo de importacion iba
+# `app.py` -> `curricular_chain` -> `test_synthetic_case_generation_analysis` ->
+# `test_case_opportunity_blueprint_analysis` -> `test_mechanism_matrix_analysis` -> `clinical_core`,
+# de modo que la aplicacion alcanzaba el nucleo comun POR UN CAMINO QUE NO ES NINGUNO DE LOS DOS CRUCES DECLARADOS.
+# Lo cazo `test_shadow_core_isolation.py` con los dos cruces cortados, y es la misma clase de defecto que FD-3B-07
+# reparo el 2026-12-16 por otra ruta: entonces el cargador pedia la categoria al constructor al dibujar la pagina.
+# Que la compuerta este apagada no lo arregla: la garantia es ESTRUCTURAL y el censo es del grafo, no de la ejecucion.
+# El paquete y sus 207 pruebas se conservan enteros; lo unico que se retira es el cableado a la pagina, que es
+# reversible y que la propia linea curricular recomendaba posponer: su fila `U-5` del registro unico dice que la
+# PRIMERA revision docente de un candidato deberia hacerse FUERA del simulador, sobre el informe. Volver a cablearlo
+# exige antes sacar el generador de los modulos de prueba a un modulo de produccion, que es `TD-446`.
 
 
 def _gi_pilot_encounter():

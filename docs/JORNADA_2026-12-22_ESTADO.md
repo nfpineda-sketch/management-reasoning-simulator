@@ -48,14 +48,36 @@ que sólo pasaban con los datos privados de una demostración.
 
 ## 2. Activo ahora mismo
 
-*Actualizado a las 15:55 UTC del 2026-12-22.*
+*Actualizado a las 16:45 UTC del 2026-12-22.*
 
-| Proceso | Dónde | Qué falta |
+**Las ocho líneas están integradas.** `phase-5-integration` va por `4655774`; el **candidato final de certificación**
+es `phase-5-certfix` en **`4e9a350`** (árbol `0a7fdc0`), publicado, y lleva además las dos reparaciones que la
+certificación anterior destapó. Invariantes del candidato: **351** módulos raíz, **150** fuentes del núcleo, **145**
+entradas del índice de registros con **0** problemas, **154** deudas sin repetidas.
+
+| Proceso | Dónde | Qué decide |
 |---|---|---|
-| **Certificación integral** `51084603984` sobre el candidato inmutable `bc852e9` | CI, 10 fragmentos, entorno de referencia, con vista previa | 2 en verde, **1 en rojo** (fragmento 3, ya reparado abajo), 7 en curso |
-| **Nivel 2 + equivalencia multiplataforma** `51097656789` sobre `791155d` | CI, `ubuntu-latest` (glibc 2.43), **no** es el entorno de referencia, que es el sentido del proceso | en curso; es el **segundo** proceso del apartado 1 del mandato, y no certifica nada |
-| Radio completo de la reparación de la concesión | aquí, 63 archivos de prueba que nombran el bundle o la concesión | en curso |
-| Ocho líneas en paralelo | **integradas y verificadas**: `phase-5-report` (20), `phase-5-mech` (66), `phase-5-families` (131), `phase-5-gi` (308), `phase-5-curriculum` (112 sobre el árbol fusionado) y `phase-5-reasoning` (57 propias, 228 con las anteriores). Siguen: `phase-5-routing` y `phase-5-e2e` | `phase-5-integration` va por `791155d`, publicada |
+| **Certificación integral** `51111548949` sobre `4e9a350` | CI, 10 fragmentos, entorno de referencia, con vista previa | las condiciones 1 y 4 de la promoción |
+| Verificación del candidato en árbol **estable** | aquí: los cuatro archivos de la corrida invalidada, las regresiones y la reconstrucción del linaje | condiciones 2 y 3 sobre la cabeza final |
+| **Nivel 2 + equivalencia multiplataforma** `51097656789` | CI, `ubuntu-latest` (glibc 2.43) | nada que certifique: mide en qué difiere una plataforma que **no** es la de referencia |
+| **Sexta familia clínica** | agente, rama `phase-5-family6` | cuál es la sexta, **medida**, y su migración en sombra |
+
+### 2a. Una corrida propia que tuve que **invalidar**
+
+La verificación de 63 archivos del radio de la reparación de la concesión terminó con **1 583 verdes, 4 rojos y 2
+omitidas**, y **esos cuatro rojos no son evidencia de nada**: fusioné tres veces en ese mismo worktree mientras
+corría (15:55, 15:56 y 16:01, con la corrida de 15:30 a 16:35). Es la regla del candidato estable de la propia skill,
+y la rompí yo. Los cuatro archivos se relanzaron sobre el árbol estable; hasta que vuelvan, no se afirma nada sobre
+ellos. **Lección operativa: no cambiar el árbol que una verificación está leyendo, ni para una fusión que parece
+inocua.**
+
+### 2b. El índice de registros, resuelto a mano en la fusión
+
+Los dos ciclos que añadieron registros movieron el pin **desde el mismo valor**: GI lo llevó de 142 a 143 y el
+segundo lote de enrutado de 142 a 144. El árbol fusionado tiene **145** entradas, así que el digesto no es el de
+ninguno de los dos. Se resolvió como **unión comprobada entrada por entrada** —ninguna choca—, se recomputó
+`ALL_ENTRIES_DIGEST` con `hr.entries_digest` (no a mano) y se conservaron **los dos motivos** anteriores más el de la
+integración. `index_problems()` da **0**.
 
 ### 2b. La certificación integral `51084603984` cerró: el consolidado
 

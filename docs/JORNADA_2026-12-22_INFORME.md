@@ -82,12 +82,21 @@ mismas diferencias exactas que produce comparar el árbol contra sí mismo.
 
 | Qué | Dónde | Compuerta | Evidencia con la compuerta cerrada |
 |---|---|---|---|
-| Revisión de candidatos curriculares (**sólo docentes**) | 11 líneas en `app.py` | `MRS_CURRICULUM_CANDIDATE_REVIEW`, apagada | 1 030 214 caracteres de texto visible idénticos, sha256 `7126fc90…`; nada se importa |
+| ~~Revisión de candidatos curriculares~~ · **retirada el mismo día** (`TD-446`) | las 11 líneas de `app.py` **ya no están** | — | el paquete y sus pruebas se conservan; la página **no es alcanzable desde la aplicación** |
 | Casilla de comparación retrospectiva | 42 líneas en `app.py`, dentro de la región que una sesión detenida nunca dibuja | `MRS_RETROSPECTIVE_COMPARISON`, apagada | 16 de 16 pasos idénticos por sha256; la pregunta **no existe** |
 | Control definitivo de la fuente de GI | capa de Fase 3 | `MRS_PHASE5_GI_SOURCE_CONTROL`, apagada | las cuatro series publicadas, idénticas al mililitro |
 
 **Lo que el residente ve no cambió.** Ninguna compuerta está encendida en ningún despliegue, ninguna lectura
-curricular aparece en pantalla y ninguna de las tres toca la puntuación.
+curricular aparece en pantalla y ninguna de las dos que quedan toca la puntuación.
+
+**Y una de las tres se retiró el mismo día.** El aislamiento del núcleo midió que, con los dos cruces declarados
+cortados, la aplicación **sí** alcanzaba `clinical_core`, por este camino: `app.py` → `curricular_chain` → tres
+módulos de **análisis de prueba** → `clinical_core`. La causa es que el paquete curricular construye los candidatos
+llamando a módulos de prueba, y esos importan el núcleo. **Que la compuerta estuviera apagada no lo arreglaba**: la
+garantía es estructural y el censo es del grafo, no de la ejecución. Se cortó el camino retirando las once líneas,
+como `FD-3B-07` cortó la misma clase de defecto por otra ruta en diciembre. El paquete y sus pruebas se conservan;
+**la página ya no es alcanzable desde la aplicación**, y volver a cablearla exige antes sacar el generador de los
+módulos de prueba (`TD-446`).
 
 ### La composición de las tres compuertas, medida sobre el árbol fusionado
 

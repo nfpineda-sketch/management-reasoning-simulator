@@ -144,15 +144,46 @@ assert SHADOW_LAYER == {"runtime_shadow", "runtime_shadow_families", "runtime_sh
 assert DECLARED_CROSSINGS <= SHADOW_LAYER
 HARNESS = "runtime_shadow_evidence"
 
+#: TD-447 (adaptación declarada, 2026-12-22): paquetes de **sólo desarrollo** que leen el núcleo directamente y que
+#: NO pertenecen a la capa declarada. `phase5_families` es el estudio de las familias clínicas migradas al núcleo
+#: común: seis de sus módulos importan `clinical_core` a propósito, porque de eso se trata el estudio. No se añaden
+#: a `runtime_shadow.LAYER_SOURCES` por dos razones medidas: nada registrado los lee —sólo código de prueba—, y
+#: añadirlos cambiaría la capa que cubre el digesto de los artefactos ya publicados, que es justo lo que el contrato
+#: de versionado prohíbe mover sin motivo.
+#:
+#: LA EXENCIÓN NO SE REGALA. Lo que la hace segura es la barrera NUEVA de `test_the_development_only_packages_are_reachable_only_from_test_code`:
+#: ningún módulo que no sea de prueba, fuera del propio paquete, puede importarlo. Esa prueba es la que cae si
+#: alguien lo cablea, y es la que hay que mirar antes de ampliar esta lista.
+DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families"})
+
 
 def test_no_runtime_module_but_the_declared_shadow_bridge_imports_the_core():
     for path in ROOT.rglob("*.py"):
         relative = path.relative_to(ROOT)
         if relative.parts[0] in {"clinical_core", ".venv", ".claude"} or path.name.startswith("test_"):
             continue
-        if path.stem in SHADOW_LAYER:
+        if path.stem in SHADOW_LAYER or relative.parts[0] in DEVELOPMENT_ONLY_PACKAGES:
             continue
         assert "clinical_core" not in _imports(path), relative
+
+
+def test_the_development_only_packages_are_reachable_only_from_test_code():
+    """La barrera que hace segura la exención de arriba: nadie los cablea.
+
+    Un paquete de sólo desarrollo puede leer el núcleo porque **nada** que no sea una prueba lo importa. Si alguien
+    lo cablea a la aplicación, a un adaptador o a cualquier módulo de producción, esta prueba cae, y cae ANTES de
+    que el paquete se vuelva un camino del tiempo de ejecución hacia el núcleo. Es exactamente el defecto que
+    `TD-446` midió por otra ruta: la aplicación llegaba al núcleo a través de módulos de análisis de prueba.
+    """
+    for paquete in sorted(DEVELOPMENT_ONLY_PACKAGES):
+        assert (ROOT / paquete / "__init__.py").exists(), paquete
+        lectores = sorted(path.relative_to(ROOT).as_posix() for path in ROOT.rglob("*.py")
+                          if path.relative_to(ROOT).parts[0] not in {".venv", ".claude", paquete}
+                          and not path.name.startswith("test_")
+                          and paquete in _imports(path))
+        assert lectores == [], (paquete, lectores)
+        # Y tampoco es alcanzable desde las raíces del tiempo de ejecución, por ningún camino.
+        assert paquete not in _reachable(RUNTIME_ROOTS), paquete
 
 
 def test_cutting_the_shadow_bridge_restores_the_phase2_isolation_exactly():
@@ -163,7 +194,7 @@ def test_cutting_the_shadow_bridge_restores_the_phase2_isolation_exactly():
     assert runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY is False
     assert runtime_shadow.mode({}) == runtime_shadow.MODE_OFF
     users = sorted(path.relative_to(ROOT).as_posix() for path in ROOT.rglob("*.py")
-                   if path.relative_to(ROOT).parts[0] not in {".venv", ".claude"}
+                   if path.relative_to(ROOT).parts[0] not in {".venv", ".claude"} | DEVELOPMENT_ONLY_PACKAGES
                    and not path.name.startswith("test_") and path.stem not in SHADOW_LAYER
                    and SHADOW_BRIDGE in _imports(path))
     assert users == ["app.py", "pilot_acceptance.py"], users
