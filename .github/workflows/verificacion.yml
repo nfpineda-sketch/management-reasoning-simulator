@@ -296,7 +296,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends \
-            ca-certificates curl git bash postgresql-16 postgresql-client-16 locales
+            ca-certificates curl git bash lsb-release postgresql-16 postgresql-client-16 locales
           git --version
           /usr/lib/postgresql/16/bin/initdb --version
           bash --version | head -1
