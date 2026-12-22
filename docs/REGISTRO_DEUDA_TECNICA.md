@@ -2741,3 +2741,101 @@ Estas cuatro entradas tomaron `TD-260` a `TD-263`, por encargo expreso (`TD-201`
 `TD-215`–`TD-217`, `TD-220`–`TD-222` y `TD-225`–`TD-227` estaban ocupadas). Si el merge encuentra otro uso de esos
 números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas `FD-PHYS-01`
 a `FD-PHYS-12` quedan propuestas en el Decision File.
+
+---
+
+## Ciclo `phase-3-adapt` · la adaptación ante nueva información (2026-12-22)
+
+Las cuatro entradas de abajo salen de `docs/PHASE3_REASONING_TEMPORAL_ADAPTATION.md` (`FD-ADAPT-01` a
+`FD-ADAPT-11`). Ninguna se repara aquí: todas requieren una decisión docente o arquitectónica.
+
+### TD-280 · El cruce «cambio de decisión × cita de la respuesta» no se puede cerrar dentro del encuentro — **ABIERTA (2026-12-22)**
+
+Refina `TD-231` (FD-REASON-06, §6.2), que registró que el registro no tiene **campo** para la interpretación
+posterior. Lo que se añade es la consecuencia al **contar**, y dónde está hoy el único mecanismo que pregunta.
+
+**Lo medido.** En **2 de los 3** pares consecutivos con palabras de alguien, la decisión cambió y lo único que el
+paso siguiente lleva son casillas de la decisión **nueva** (expectativa, plan de reevaluación, prioridad). El
+formulario guiado pide exactamente cuatro cosas —modelo, prioridad, efecto esperado y reevaluación— y las cuatro
+miran al futuro de la decisión que se está tomando: la cita de la respuesta observada **no tiene dónde ponerse
+dentro del encuentro**. El cruce queda, en esos dos pares,
+`THE_DECISION_CHANGED_AND_THE_RECORD_CITES_NO_OBSERVED_RESPONSE`, con clase **mecanismo de captura**.
+
+**Dónde sí está.** El simulador **ya** pregunta por lo que pasó, pero **después** del encuentro: el `decision_review`
+del intento, cuyos identificadores (`decision-{n}`, `decisions-{a}-{b}`) ligan cada pregunta al paso del que habla.
+`answers_of` lo lee campo por campo y lo entrega bajo su propia fuente (`REFLECTION_AFTER_THE_ENCOUNTER`), sin
+mezclarlo nunca con la conducta del encuentro.
+
+**La decisión pendiente, que no se toma aquí.** Si el registro determinista debe **ligar** esa respuesta posterior al
+paso del que habla —como fuente aparte, con su minuto y su advertencia— o si, en cambio, el encuentro debe ofrecer
+una casilla que mire hacia atrás. Lo primero es una decisión de arquitectura del registro; lo segundo cambia lo que
+ve el residente y es una decisión docente. Las dos están fuera del alcance de este encargo.
+
+### TD-281 · El intento marca `decision_review` entero como retrospectivo, y tres de sus cuatro preguntas no lo son — **ABIERTA (2026-12-22)**
+
+**Lo medido.** El intento guarda `"decision_review": {"retrospective": True, …}` y `"adaptation_plan":
+{"prospective": True, …}`. Leídos del propio módulo de la aplicación con `ast` y no copiados, los cuatro campos de
+`REVIEW_RESPONSE_FIELDS` quedan, por el tiempo verbal de su **propia** pregunta: **1** pregunta por lo que ya pasó
+(«How has your working model changed?»), **2** por lo que haría después («What alternative action would you take?»,
+«What response would you expect, and what would you reassess?») y **1** pide un hallazgo y un paso siguiente en la
+misma pregunta («What finding or threshold should influence your next priority?»).
+
+**El problema.** Quien lea la marca del bloque como evidencia de que hubo una comparación retrospectiva estará
+contando declaraciones prospectivas, que es lo que el mandato prohíbe. Y la única lectura que hoy existe de esa
+reflexión, `curricular_behaviors.reflection_of`, devuelve `answers: len(...)` **sin distinguir** a qué pregunta
+contesta cada respuesta.
+
+**Lo que esta capa hizo y lo que no.** Lee campo por campo, clasifica la **pregunta** (nunca la respuesta) con un
+léxico declarado e inspeccionable, y no toca la aplicación: la marca del bloque sigue como está y
+`reflection_of` sigue contando como contaba. Cambiar cualquiera de las dos es una decisión docente: la marca viaja
+en registros de intentos ya guardados.
+
+### TD-282 · La regla de dirección de casilla deja sin contar una comparación escrita en una casilla prospectiva — **ABIERTA (2026-12-22)**
+
+**Lo medido.** En `E2E-R1-04-PULMONARY-EDEMA` el residente escribió *«What I expected is what I observed: the
+saturation rose and the respiratory rate fell inside the ten minutes I said I would look at…»* **dentro** de
+`expected_effect`, que es la casilla que el encuentro pide **antes** de actuar. La compuerta de este ciclo la
+rechaza por `A_FORWARD_FACING_SLOT_OF_THE_LATER_ENTRY_IS_THAT_DECISIONS_OWN_EXPECTATION`, así que el par queda como
+«sólo expectativa antes» aunque esas palabras estén ahí.
+
+**Por qué se dejó así.** Contar esa frase exigiría decidir, por su lenguaje, que es una comparación —exactamente el
+tipo de inferencia que este repositorio rechaza desde `FD-ORDER-01`—. La alternativa elegida es estructural: se
+cuenta por **dónde** el registro pone las palabras, y lo no contado **se cita** con su clase de limitación
+(mecanismo de captura) y con la frase de que una persona puede encontrar ahí una lectura que el conteo no lleva. La
+lectura más ancha de la capa anterior viaja en el mismo renglón
+(`the_wider_reading_of_the_previous_layer`), y ninguna de las dos corrige a la otra.
+
+**La decisión pendiente.** Si se abre una casilla que mire hacia atrás (ligada a `TD-280`), esta deuda se cierra
+sola. Si no, hay que decidir si el conteo sigue siendo estructural o si se acepta alguna lectura del lenguaje —y
+entonces, cuál, medida frase por frase y con control positivo, como el léxico de variables de `TD-232`.
+
+### TD-283 · Dos de las cuatro clases de limitación no las alcanza el material real — **ABIERTA (2026-12-22)**
+
+**Lo medido.** Sobre los tres encuentros con palabras de alguien: mecanismo de captura **5**, interpretación del
+lenguaje **1**, diseño del caso **0**, oportunidad ofrecida **0**. Las dos últimas no aparecen porque ninguno de los
+cinco pasos lleva una limitación que el simulador decidiera (`trace_phase0.limitations` vacío en los cinco) y porque
+los tres encuentros avanzaron el reloj en **cada** paso. Se ven sólo con sondas construidas a propósito.
+
+**Lo que esto significa y lo que no.** Que las cuatro clases estén **implementadas** y cubiertas por pruebas no es lo
+mismo que estén **ejercitadas por material real**; se declara en vez de dejarse descubrir. Continúa la misma
+observación de `TD-233` sobre los criterios de diseño del caso que estos encuentros no alcanzan.
+
+### TD-284 · El material con palabras de un residente real es un encuentro, dos pasos, un par — **ABIERTA (2026-12-22)**
+
+**Lo medido, por fuente y sin sumarlo a ciegas.** Página real: 1 encuentro, 2 pasos, **1** par. Motor real con
+decisiones autoradas: 2 encuentros, 4 pasos, **2** pares. Caminos guionados: 10 caminos / 80 pasos / 70 pares
+(`PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET`) y 20 trayectorias / 160 pasos / 140 pares
+(`PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2`), que **se solapan** entre sí y de los cuales **0** pasos llevan
+expectativa del residente y **80** llevan la del modelo.
+
+**Por qué es deuda.** Toda afirmación sobre la relación temporal del razonamiento descansa hoy en **un** par escrito
+por una persona. El material guionado puede medir la capa de lectura y la compuerta —para eso se usó— y **no** puede
+mostrar la adaptación de nadie. Ampliar el material exige encuentros reales, y el piloto con residentes está
+**pospuesto** (`FD-MANDATE-01`): no es una tarea de código.
+
+### Numeración de este ciclo
+
+Estas cinco entradas tomaron `TD-280` a `TD-284`, por indicación expresa del encargo (`TD-230`–`TD-234`,
+`TD-250`–`TD-253` y `TD-260`–`TD-263` estaban ocupadas). Si el merge encuentra otro uso de esos números, hay que
+renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas `FD-ADAPT-01` a
+`FD-ADAPT-11` quedan propuestas en el Decision File.
