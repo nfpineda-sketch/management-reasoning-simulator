@@ -131,36 +131,18 @@ y generar propuestas de casos. Lo que queda, en orden:
 
 ## 5. Decisiones agrupadas que esperan aprobación docente
 
-**A · Currículo** (lo que desbloquea la línea curricular)
+Las diez que esta sección enumeraba viven ahora, con los seis campos que el mandato del 2026-12-22 pide de cada una
+—problema, alternativas, recomendada y por qué, efecto, qué sigue siendo posible sin resolverla y qué condiciona su
+promoción—, en **`docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`**, que es el punto de entrada único. Aquí queda sólo
+el mapa de los paquetes, para no tener la misma lista en dos sitios:
 
-1. **Aprobar el marco de Medicina de Urgencia** como marco de lectura, sabiendo que su lectura no puntúa ni evalúa.
-2. **Si la lectura curricular se muestra en pantalla**, a quién y en qué momento.
-3. **Quién verifica** el documento oficial de la segunda especialidad y lo registra como fuente.
-4. **Afinar la vinculación** comportamiento ↔ campo del registro: hecho para cuatro de los ocho huecos el 2026-12-21; los **4** restantes necesitan una decisión, no una frase (`docs/PHASE3_CURRICULAR_INFRASTRUCTURE.md` §6).
-   - **La regla de combinación de un vínculo con varios campos** (`TD-250`): si exige evidencia en todos los
-     campos vinculados, si un comportamiento puede quedar vinculado **sólo** al libro de órdenes, y cómo se emiten
-     los conteos sucesores. La alternativa está **medida y no adoptada**.
-   - **Reconciliar el campo `approval` con la escalera de las seis etapas** (`TD-251`).
-   - **Separar Medicina Interna de Hospital Medicine**, o declarar que la verificación de un documento vale sólo
-     para su especialidad (`TD-252`).
-
-**B · Datos y registros**
-
-5. **Política definitiva de retención** de representaciones e interpretaciones (**pendiente por indicación
-   expresa**); con ella, si se guardan interpretaciones de marcos no aprobados y la exportación de estas capas.
-6. **Relleno retroactivo** de representaciones para encuentros cerrados antes del contrato.
-
-**C · Clínica**
-
-7. **La revisión humana de E4** (veinte trayectorias de GI): es lo único que desbloquea E5, E6 y E7.
-8. Las **seis decisiones clínicas** de `docs/PHASE3_GI_STAGE_3B_DECISIONS.md`, agrupadas con su consecuencia.
-
-**D · Piloto**
-
-9. **Iniciar el piloto con residentes** (**pendiente por indicación expresa**), que además exige `TD-168`.
-10. **Autorizar el paso de generación** de casos y su validación clínica previa.
-
----
+| Paquete | Filas | Qué desbloquea |
+|---|---|---|
+| **Clínico** | `C-D0` a `C-D7`, `C-L1` | el cuadro clínico completo de la hemorragia digestiva; `C-D0` mueve cuatro filas solas y `C-D3` cuesta nada |
+| **Docente y curricular** | `E-C1` a `E-C3` | la lectura curricular en pantalla y la segunda especialidad |
+| **Datos y registros** | `R-1`, `R-2` | la retención (**pendiente por indicación expresa**) y el relleno retroactivo |
+| **Piloto** | `P-1`, `P-2` | iniciar el piloto (**pospuesto, no cancelado**) y la validación clínica de casos generados |
+| **Técnico** | `T-1` | lo único técnico que sigue siendo decisión docente; el resto lo cubre la autorización permanente |
 
 ## 6. Lo que no cambia mientras tanto
 
