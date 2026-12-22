@@ -5518,5 +5518,10 @@ candidato y la misma conciliación.
 imprimía qué faltaba y **salía con éxito sin haber corrido nada**. En CI eso es un paso verde que no verificó nada.
 Reparado en los tres sitios y fijado por `test_o5`.
 
-**Lo que no hace.** No sustituye al nivel 3 ni certifica nada: un censo verde no dice nada de la fisiología. Y no
-entra en el nivel 2, que ya tarda más de dos horas: es un paso explícito antes de pedir una certificación.
+**Lo que no hace, y el límite de la derivación.** No sustituye al nivel 3 ni certifica nada: un censo verde no dice
+nada de la fisiología. No entra en el nivel 2, que ya tarda más de dos horas: es un paso explícito antes de pedir una
+certificación. Y la derivación reconoce **cuatro formas literales** del recorrido (`rglob` y `glob` recursivo, con
+comilla simple o doble): un censo escrito de otra forma —una ruta en una variable, un patrón interpolado— **no
+entra**, y eso es una limitación declarada, no una garantía. `test_o4` la acota por los dos lados sobre el
+repositorio real: la lista no está vacía ni es el repositorio entero, y contiene los dos censos que las rondas 3 y 4
+encontraron rojos.

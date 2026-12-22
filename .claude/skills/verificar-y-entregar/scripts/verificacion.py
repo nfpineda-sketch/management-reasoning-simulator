@@ -52,6 +52,8 @@ def archivos_de_censo(repo: Path) -> list:
         if any(patron in texto for patron in PATRONES_DE_CENSO):
             out.append(ruta.name)
     return out
+
+
 #: Lo que un nivel 2 ejecuta siempre, por lo que protege. Se amplía con las pruebas de lo tocado y de lo afectado.
 NIVEL2_FIJO = (
     "test_clinical_core_*.py",            # fisiología del núcleo común
