@@ -3267,3 +3267,62 @@ compuerta publicada: `FD-CASES-02`.
 Estas seis entradas tomaron `TD-300` a `TD-305`, por indicación expresa del encargo. Si el merge encuentra otro uso de
 esos números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
 `FD-CASES-01` a `FD-CASES-08` quedan propuestas en el Decision File.
+
+### TD-310 · El grafo de llamadas no resuelve un método de un objeto — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, `test_integration_cost_analysis.call_graph`). El grafo tiene **2691 nodos** y **7418
+aristas** resueltas por nombre: una llamada a una función del propio módulo, una `m.f()` con `m` importado y una
+`f()` que entró por `from m import f`. No resuelve una llamada a un método de un objeto (`self.f()`,
+`store.save()`), ni a un valor guardado en una variable o en una tabla de despacho, ni a través de `getattr`. Los
+almacenes de este repositorio son clases (`ManagementTraceStore`), así que sus escrituras entran al grafo por la
+regla de los módulos `*_store.py` y no por sus llamadas.
+
+**Qué significa.** El número de **dependientes** de cada sitio es una **cota inferior**, igual que el censo textual
+de `TD-290` lo era del número de lectores. No cambia ningún nivel —los dependientes ordenan dentro de un nivel, no
+lo definen— pero sí puede ordenar de menos dos sitios del mismo nivel.
+
+**Qué se hizo aquí.** Declararlo en `GRAPH_LIMITS`, donde se usa, y probarlo con un control negativo
+(`test_b3`): una llamada a un método no aparece en el grafo y la prueba lo afirma en vez de fingir que sí.
+
+### TD-311 · «Pantalla» es alcance de imports, no «lo que el residente ve» — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** El criterio `pantalla` dice si el módulo está en el cierre de imports de alguna de las 21
+pantallas reales: **225 módulos** del árbol lo están. Es una **cota superior** de «cambia lo que el residente ve»,
+porque una vista que devuelve el valor heredado mientras no haya superposición no cambia ninguna pantalla —es
+exactamente lo que `observable_view.py` hace hoy con `mental_status`, con `COMMON_VIEW_READERS` vacío—.
+
+**Qué significa.** Los **69 sitios** de `N1_PANTALLA` no son 69 cambios de pantalla: son 69 sitios cuyo enrutado
+exige comprobar el comportamiento real y no sólo las pruebas. Medir cuáles de ellos cambiarían de verdad un píxel
+exige ejecutar la aplicación, que esta capa no hace.
+
+**Qué se hizo aquí.** Decirlo donde se usa (`SCREEN_MEANS`), en el documento y en una prueba (`test_f2`).
+
+### TD-312 · El dominio de presión sigue sin vista explícita, y la asimetría sigue en pie — **ABIERTA (2026-12-22)**
+
+**Qué se midió.** Después de esta capa, los **0 lectores enrutados** del dominio de presión siguen en **0**
+(`test_j3`), mientras `mental_status` —que ninguna autoridad escribe— tiene 5 lectores enrutados por
+`observable_view.py`. La asimetría que `TD-290` nombró no se tocó: esta capa mide lo que costaría cerrarla y no la
+cierra.
+
+**Qué se hizo aquí.** Nada sobre los lectores. Escribir la vista explícita del dominio de presión y enrutar el
+primer lote es la decisión docente de `FD-INTEG-03`, y el orden por el que empezaría está medido.
+
+### TD-313 · La lista de nombres prohibidos empareja «llama» como palabra — **ABIERTA (2026-12-22)**
+
+**Qué se midió** (2026-12-22, al redactar `docs/PHASE3_INTEGRATION_COST.md`). La guarda de privacidad de
+`test_model_name_guard_analysis.py` empareja **por palabra**, que es lo que arregló el falso positivo de «propuso».
+Una lista que añadiera una familia de modelos cuyo nombre es además una palabra castellana corriente volvería a
+dar falsos positivos: la frase «`record_management_trace(..., management_state_snapshot(state))` no **llama** al
+lector, lo recibe» dispara una lista que la incluya. No es un defecto de la guarda: es un límite de cualquier lista
+de palabras sueltas.
+
+**Qué se hizo aquí.** No ampliar la lista: las pruebas de este ciclo usan `test_model_name_guard.LISTA` y
+`LISTA_LARGA` tal como están, en vez de inventar una sexta copia con nombres añadidos. Si alguna vez hace falta
+añadir un nombre que es palabra castellana, hay que anclarlo con su prefijo de identificador, como ya se hace con
+`claude-` y `gpt-`.
+
+### Numeración de este ciclo
+
+Estas cuatro entradas tomaron `TD-310` a `TD-313`, dentro del rango `TD-310` a `TD-319` que el encargo reservó. Si
+el merge encuentra otro uso de esos números, hay que renumerar **estas** entradas, no las otras, según la regla que
+fijó `TD-199`. Las filas `FD-INTEG-01` a `FD-INTEG-09` quedan propuestas en el Decision File.
