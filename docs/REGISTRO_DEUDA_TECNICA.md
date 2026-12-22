@@ -1884,6 +1884,30 @@ código. `test_c3` y `test_d4` comprueban lo suyo y nada más; `test_c2` mide el
 `::test_c6`, que es lo que impide que esto sea una puerta de atrás: lee por AST el `OMISION_POR_CONFIGURACION` del
 ejecutor y falla si alguien quita el token de allí.
 
+---
+
+### TD-276 · La comprobación de identificadores duplicados era ciega a 127 filas de 819 — **CERRADA (2026-12-22)**
+**Qué pasaba.** Después de cada merge comprobaba a mano que ningún identificador del Decision File estuviera
+repetido, con una expresión regular escrita en el momento. El patrón toleraba acentos graves pero **no la negrita**,
+y el Decision File escribe muchas filas como `| **FD-ADAPT-01** |`. Así que contaba **692** filas donde había
+**819**: no veía **127**, casi una de cada seis.
+
+**Lo que el defecto costó y lo que no.** El veredicto era correcto —no hay ningún identificador repetido, ni antes
+ni ahora, comprobado ya con el patrón entero— pero la cifra que lo acompañaba era falsa, y la informé como
+evidencia. Una comprobación que no ve lo que dice ver no protege nada: si la colisión hubiera caído en una fila en
+negrita, habría pasado inadvertida y una decisión docente habría quedado tapada por otra.
+
+**Cómo se cerró.** Deja de ser una expresión regular de ocasión y pasa a ser una capa con pruebas:
+`test_decision_file_ids_analysis.py` (sólo lectura) y `test_decision_file_ids.py` (15 pruebas). El patrón mete los
+adornos en una clase de caracteres, de modo que ningún orden entre `**` y los acentos graves se queda fuera, y hay
+una prueba parametrizada con las **seis** formas que el archivo puede llevar, más el control de que la negrita existe
+**de verdad** en el archivo real —si no, el caso sería hipotético—, más el control de que una mención en la prosa de
+otra fila no cuenta como fila, más los dos controles negativos: un `FD-*` repetido y un `TD-*` repetido se detectan.
+
+**Medido hoy, con el patrón entero:** Decision File **819 filas, 819 distintas, 0 repetidas**, 49 prefijos; registro
+de deuda **111 entradas, 111 distintas, 0 repetidas**, la mayor `TD-284`. Y la mezcla de niveles de encabezado del
+registro (70 con `##`, 41 con `###`) se **informa y no se corrige**: es forma, no identidad.
+
 ### TD-192 · El revisor de salida marcaba el nombre de una prueba como una credencial — **CERRADA (2026-12-21)**
 **Qué pasaba.** El paso «Revisar que los resultados no expongan credenciales ni datos personales» falló en cuatro de
 los diez fragmentos de la certificación de `281098f` con tres hallazgos, y los tres eran IDENTIFICADORES de prueba del
