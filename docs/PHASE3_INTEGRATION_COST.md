@@ -23,7 +23,7 @@ no lee el dominio, **fija el texto** de quien lo lee (`'current_map < 45 or o["s
 El censo textual contaba ese literal como una lectura. Es el mismo mecanismo que aquí se mide como
 bloqueo de nivel 2, visto desde el otro lado.
 
-El grafo de llamadas tiene **2691 nodos** y **7418 aristas** resueltas, y no
+El grafo de llamadas tiene **2698 nodos** y **7434 aristas** resueltas, y no
 resuelve:
 
 - una llamada a un método de un objeto (`self.f()`, `store.save()`) no se resuelve: el tipo no se infiere;
@@ -200,9 +200,9 @@ Cada compuerta se LEE de donde vive y se evalúa aquí; ninguna se declara cerra
 | `core_lineage_ok` | que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una vista previa de certificación; hoy la Enmienda 5 es CANDIDATE | `active_core: PHASE2_AMENDMENT_5, real_status: CANDIDATE` | sí |
 | `runtime_authority.gate` | las diez condiciones de la autoridad acotada de desarrollo de presión de GI, evaluadas todas y no hasta el primer fallo | `conditions: 10, granted: False` | sí |
 | `MRS_PHASE3_GI_PILOT` | la configuración del piloto con residentes, apagada por omisión; el piloto sigue pospuesto | `False` | sí |
-| `may_read_evidence` | que el documento oficial del programa esté verificado; un marco provisional no puede leer la evidencia de ningún encuentro real | `EMERGENCY_MEDICINE_REFERENCE: True, INTERNAL_HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
-| `may_be_read_formatively` | la primera de las dos aprobaciones del marco curricular; ninguna concedida | `EMERGENCY_MEDICINE_REFERENCE: False, INTERNAL_HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
-| `may_assess_competence` | la segunda, que NO se sigue de la primera; ninguna concedida | `EMERGENCY_MEDICINE_REFERENCE: False, INTERNAL_HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
+| `may_read_evidence` | que el documento oficial del programa esté verificado; un marco provisional no puede leer la evidencia de ningún encuentro real | `EMERGENCY_MEDICINE_REFERENCE: True, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
+| `may_be_read_formatively` | la primera de las dos aprobaciones del marco curricular; ninguna concedida | `EMERGENCY_MEDICINE_REFERENCE: False, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
+| `may_assess_competence` | la segunda, que NO se sigue de la primera; ninguna concedida | `EMERGENCY_MEDICINE_REFERENCE: False, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
 | `observable_view.live_field_mapping_blockers` | que ninguna superposición pueda escribirse en el campo vivo mientras queden lectores consecuentes sin enrutar; el conjunto NO está vacío | `7` | sí |
 | `application_module_count` | que esta capa no añada ningún módulo raíz sin prefijo `test_`: un registro sellado fija ese número y las guardas lo cuentan | `351` | sí |
 
