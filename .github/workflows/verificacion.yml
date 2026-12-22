@@ -213,10 +213,15 @@ jobs:
                   for clase in ("failure", "error"):
                       for fallo in caso.findall(clase):
                           cuantas += 1
-                          mensaje = (fallo.get("message") or "").strip().splitlines()
                           print(f"  [{clase}] {x.stem}::{caso.get('name')}")
-                          if mensaje:
-                              print(f"        {mensaje[0][:200]}")
+                          # El cuerpo entero, no sólo la primera línea del atributo `message`: cuando una prueba
+                          # compara dos estructuras, lo que nombra la causa es el DIFF, y el diff vive en el texto
+                          # del nodo. Medido el 2026-12-22: con 200 caracteres de la primera línea no se podía
+                          # saber qué campo difería, y el artefacto con los XML vive en un host que la red de la
+                          # sesión no permite, así que este informe es el único canal.
+                          cuerpo = (fallo.text or fallo.get("message") or "").strip()
+                          for linea in cuerpo.splitlines()[:60]:
+                              print(f"        {linea[:300]}")
           if not cuantas:
               print("  ninguna prueba roja en los XML")
           caidas = (d.get("obreros_caidos") or {}).get("casos") or []
@@ -360,10 +365,15 @@ jobs:
                   for clase in ("failure", "error"):
                       for fallo in caso.findall(clase):
                           cuantas += 1
-                          mensaje = (fallo.get("message") or "").strip().splitlines()
                           print(f"  [{clase}] {x.stem}::{caso.get('name')}")
-                          if mensaje:
-                              print(f"        {mensaje[0][:200]}")
+                          # El cuerpo entero, no sólo la primera línea del atributo `message`: cuando una prueba
+                          # compara dos estructuras, lo que nombra la causa es el DIFF, y el diff vive en el texto
+                          # del nodo. Medido el 2026-12-22: con 200 caracteres de la primera línea no se podía
+                          # saber qué campo difería, y el artefacto con los XML vive en un host que la red de la
+                          # sesión no permite, así que este informe es el único canal.
+                          cuerpo = (fallo.text or fallo.get("message") or "").strip()
+                          for linea in cuerpo.splitlines()[:60]:
+                              print(f"        {linea[:300]}")
           if not cuantas:
               print("  ninguna prueba roja en los XML")
           for caso in (d.get("obreros_caidos") or {}).get("casos") or []:
