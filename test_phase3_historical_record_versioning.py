@@ -29,7 +29,11 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: candidato y no una certificacion-- para que no vivan solo en un directorio temporal que ya se perdio dos veces. No lleva datos sensibles: nombres
 #: de archivos de prueba y conteos. Ningun pin se edito y ningun registro se reescribio. El valor anterior,
 #: 297c44c5c5eeba0d12cb926b3030ffe6bf899215a2a093780d323cf9bb000e07, cubria 140 entradas y este cubre 141.
-ALL_ENTRIES_DIGEST = "3a7ad856dab3ed953471949957f3689cb7db68bce231dd469eae1675726fe7f8"
+#: Moved again on 2026-12-22 by ADDING PHASE4_OPIOID_REVIEW_SET.json: el conjunto almacenado de las dieciocho trayectorias de la
+#: intoxicacion por opioides, sellado como registro VERSIONED para que una persona docente pueda revisarlas por lotes. No lleva datos
+#: sensibles: casos sinteticos de desarrollo, lecturas del motor y las limitaciones declaradas. Ningun pin se edito y ningun registro se
+#: reescribio. El valor anterior, 3a7ad856dab3ed953471949957f3689cb7db68bce231dd469eae1675726fe7f8, cubria 141 entradas y este cubre 142.
+ALL_ENTRIES_DIGEST = "866f194e8e200e2b9f9523469411875dabe3ad1a396abf691bd0ef3147208acc"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 
