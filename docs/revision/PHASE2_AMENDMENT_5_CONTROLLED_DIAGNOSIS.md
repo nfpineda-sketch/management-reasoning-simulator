@@ -563,6 +563,28 @@ el ejecutor no corrió dentro del ejecutor y la colisión del cluster no podía 
 defectos del verificador —`TD-270`, `TD-274`/`TD-275` y `TD-278`— todavía no existe, y es lo que falta antes de
 plantear una certificación integral.
 
+### La tercera corrida, sobre el candidato con las tres reparaciones (`50986006133`, `fd69b1b`)
+
+No se repite el análisis: cambia poco y lo que cambia se dice aquí. 104 archivos, 10 fragmentos, **3205 pruebas, 24
+fallas, 2 omisiones por configuración**. Las 24 fallas son, una vez más, **exactamente los siete archivos conocidos**
+con el mismo reparto, y **ocho de los diez fragmentos alcanzan 10 de 11 condiciones**, que es el techo en CI: en los
+ocho lo único que falta es el entorno de referencia.
+
+Dos cosas que sólo esta corrida podía enseñar:
+
+- **`TD-314` confirmado en el entorno real.** El fragmento 1 **sigue teniendo** un archivo en
+  `ninguna_prueba_recogida` y ya **no incumple** «sin interrupciones ni tiempos de espera», ni la condición nueva,
+  porque el manifiesto esperaba cero pruebas de él. En la corrida anterior ese mismo fragmento se quedaba en 8 de 10
+  por esa interrupción que no existía.
+- **La segunda omisión por configuración es de diseño y es nueva:** la condición del entorno de referencia dentro de
+  la propia compuerta (`test_certification_readiness.py::test_d3b`), que `TD-275` separó de las que dependen del
+  árbol. Omite y sigue impidiendo el verde, que es lo que se buscaba.
+
+**Y esta corrida tampoco ejercita `TD-278`,** por la misma razón y comprobada esta vez archivo por archivo:
+`test_verificacion_executor.py` cayó en el fragmento **0**, que no lleva **ningún** archivo de PostgreSQL. El reparto
+por tiempos los separa, así que un nivel 2 completo no prueba esa reparación por sí solo: hace falta una corrida que
+los ponga juntos a propósito, y la reparación ya está medida en el contenedor, donde el fallo se reproduce.
+
 ## 5 · Los dos defectos del ejecutor que este diagnóstico encontró de paso
 
 Ninguno de los dos es la causa de las rojas. Los dos hacían **imposible clasificarlas**, que es lo que el encargo
