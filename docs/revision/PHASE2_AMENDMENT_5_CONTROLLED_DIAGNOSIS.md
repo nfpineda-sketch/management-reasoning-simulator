@@ -151,6 +151,43 @@ solo archivo devuelve **qué campo** difiere. Sin ese dato, cualquier cosa que s
 
 ---
 
+## 4c · La biblioteca matemática, descartada también (2026-12-22)
+
+Era mi hipótesis con mecanismo y **los datos la refutan**. La dejo escrita con el mismo detalle con que la propuse.
+
+**Qué sostenía.** El núcleo calcula con ocho funciones trascendentes —`exp`, `expm1`, `log`, `log1p`, `log2`,
+`log10`, `sqrt`, `tanh`— cuyo último bit no está obligado a coincidir entre bibliotecas matemáticas del sistema, y
+los registros congelados guardan cientos de valores con doce o más decimales. Una diferencia de último bit rompería
+la comparación sin mover nada clínico.
+
+**Qué se midió.** La huella numérica —144 evaluaciones de esas ocho funciones en argumentos fijos del orden de
+magnitud en que el núcleo las usa, comparadas por su representación hexadecimal, que es exacta— en las dos máquinas:
+
+| | entorno de referencia | GitHub Actions |
+|---|---|---|
+| glibc | **2.39** | **2.43** |
+| Python / implementación / máquina / sistema | 3.11.18 · CPython · x86_64 · Linux | iguales |
+| digesto de las 144 evaluaciones | `475d87eb…` | **`475d87eb…`, el mismo** |
+| evaluaciones que difieren | — | **0** |
+
+**La conclusión, que es contra mí.** Las dos máquinas llevan versiones distintas de glibc y, aun así, las 144
+evaluaciones son **idénticas bit a bit**. La biblioteca matemática **no explica** las diferencias. Es la cuarta
+hipótesis descartada por medición, y la única que había llegado a tener un mecanismo con nombre.
+
+**El límite honesto de este descarte.** La rejilla es una muestra, no el conjunto de argumentos que la fisiología
+recorre: un argumento concreto fuera de ella todavía podría diferir. Lo que queda refutado es la afirmación amplia
+—«las dos bibliotecas dan resultados distintos»—, no la posibilidad puntual. Esa posibilidad la cierra o la abre la
+sonda de diferencias, que nombra las hojas de verdad.
+
+**Y dos candidatos más, descartados de paso**, porque explicarían una diferencia sistemática por máquina:
+
+- **Rutas absolutas dentro del registro.** Medido: cero cadenas con `/home`, `/tmp`, `/runner`, `/opt` o `/usr`, y
+  cero cadenas que empiecen por `/`, en los dos registros.
+- **`test_numeric_reference.py` en GitHub Actions**: pasa. La huella no añade rojo allá; el rojo de esa corrida
+  viene del archivo del asma, que es el que se está diagnosticando.
+
+---
+
 ## 5 · Los dos defectos del ejecutor que este diagnóstico encontró de paso
 
 Ninguno de los dos es la causa de las rojas. Los dos hacían **imposible clasificarlas**, que es lo que el encargo
