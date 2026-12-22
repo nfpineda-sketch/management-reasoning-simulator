@@ -32,7 +32,7 @@ Lo que el encargo pide saber antes que nada: si una intervención **alcanza a mo
 
 Nada de esto cambia la fisiología. Una intervención que no se muestra dentro del alcance medido queda dicha así, y no se le amplía el efecto ni se le acorta el horizonte para que aparezca.
 
-### Edema pulmonar agudo hipertensivo
+### Edema pulmonar agudo hipertensivo · `R1-04`
 
 Acciones definitivas que esta familia declara modelar: ventilación no invasiva, nitroglicerina en infusión, diurético intravenoso.
 
@@ -47,7 +47,7 @@ Esperando sin intervenir, al minuto 60 la sala lee: relleno capilar 2 s; presió
 
 Dentro del alcance medido **no se separa de esperar sin intervenir en ninguna variable**: diurético intravenoso. Es una propiedad de lo que este simulador modela a ese horizonte, y no una afirmación clínica sobre esos tratamientos.
 
-### Hemorragia digestiva alta con hipoperfusión
+### Hemorragia digestiva alta con hipoperfusión · `R2-01`
 
 Acciones definitivas que esta familia declara modelar: concentrado de hematíes, inhibidor de la bomba de protones, interconsulta.
 
@@ -63,7 +63,7 @@ Esperando sin intervenir, al minuto 60 la sala lee: relleno capilar 5.7 s; presi
 
 Dentro del alcance medido **no se separa de esperar sin intervenir en ninguna variable**: interconsulta. Es una propiedad de lo que este simulador modela a ese horizonte, y no una afirmación clínica sobre esos tratamientos.
 
-### Bradicardia por bloqueantes de canal de calcio
+### Bradicardia por bloqueantes de canal de calcio · `R3-01`
 
 Acciones definitivas que esta familia declara modelar: calcio intravenoso, glucagón intravenoso, interconsulta.
 

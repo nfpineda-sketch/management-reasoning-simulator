@@ -252,10 +252,6 @@ def order_classes_of(case_id: str, text: str, *, seed: int = e2e.SEED) -> list:
     return [{"class": order["class"], "fate": order["fate"]} for order in played["engine"][0]["orders"]]
 
 
-#: Cuándo una variable NO se mueve dentro del alcance medido. Es una medición, no una queja.
-NEVER = "no difiere de esperar sin intervenir dentro del alcance medido"
-
-
 def horizon_of(case_id: str, text: str, *, seed: int = e2e.SEED) -> dict:
     """El horizonte, variable por variable: el primer minuto en que esa intervención se separa de esperar.
 
@@ -1338,7 +1334,8 @@ def render_horizons(found: Mapping) -> str:
              "encuentro. " + found["horizons"][0]["how_it_is_measured"], "",
              found["horizons"][0]["what_is_not_done"], ""]
     for item in found["horizons"]:
-        title = _label(CASE_TITLE, item["case_id"], "el caso")
+        title = (_label(CASE_TITLE, item["case_id"], "el caso") + " · `"
+                 + _label(COMPETENCY_OF, item["case_id"], "la competencia del caso") + "`")
         declared = ", ".join(_label(CLASS_LABEL, name, "la clase de orden") for name in item["declared_actions"])
         lines += [f"### {title}", "",
                   f"Acciones definitivas que esta familia declara modelar: {declared}.", "",
