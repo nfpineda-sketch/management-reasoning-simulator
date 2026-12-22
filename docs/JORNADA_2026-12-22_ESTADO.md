@@ -25,14 +25,19 @@ deuda.
 
 ## 1b. Las cuatro condiciones de la promoción de la Enmienda 5
 
-El propio registro `docs/revision/PHASE2_AMENDMENT_5.json` declara qué exige certificarse. Dos están cumplidas:
+El propio registro `docs/revision/PHASE2_AMENDMENT_5.json` declara qué exige certificarse. Las cifras de abajo son
+**del candidato vigente `1f1d13e`**, no de uno anterior: una cifra de otro candidato no cuenta para éste.
 
-| # | Condición | Estado |
+| # | Condición | Estado sobre `1f1d13e` |
 |---|---|---|
-| 1 | un nivel 3 sobre un candidato inmutable con 0 fallas y 0 errores y el manifiesto cerrado | **en curso**: corrida `51084603984` sobre `bc852e9` |
-| 2 | las regresiones activas pasando | **cumplida: 56/56** sobre `bc852e9` |
-| 3 | el cierre histórico y las enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida: 97 pruebas** |
+| 1 | un nivel 3 sobre un candidato inmutable con 0 fallas y 0 errores y el manifiesto cerrado | **en curso**: corrida `51166027810`, 10 fragmentos, con la vista previa |
+| 2 | las regresiones activas pasando | **cumplida: 56/56**, 0 fallas, 10 retiradas |
+| 3 | el cierre histórico y las enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida: 141 pruebas de linaje**, 0 fallas |
 | 4 | ninguna omisión por configuración, con PostgreSQL levantado por el ejecutor | se lee del informe de la 1 |
+
+La ronda anterior (`51145569254`, candidato `ac5ecb53`) cerró el manifiesto con **una** falla, que es `TD-460`; las
+condiciones 2 y 3 se habían verificado sobre candidatos anteriores y **se repitieron sobre éste**, porque la fusión
+de `phase-5-certfix` movió el mapa de concesiones, el panel docente y el revisor de salida.
 
 La plantilla del registro CERTIFIED es la de la Enmienda 4: `candidate_fingerprint`, `candidate_head`,
 `candidate_tree`, `certified_core_digest`, `certified_on`, `earlier_runs`, `focused_evidence_before_the_suite`,
@@ -81,6 +86,34 @@ pena: la sexta familia escribe la activación simpática de la fiebre **por la v
 exactamente lo que el apartado 4 del mandato pide; el censo de constructores se había escrito cuando los únicos
 eran el módulo del núcleo y su sonda. El patrón de las cuatro rondas es el mismo y ya no sorprende: **el candidato
 integrado mueve censos, no fisiología**.
+
+### 2p. Qué cambia en la aplicación al promover la Enmienda 5, **medido** y no razonado
+
+El mandato autoriza la promoción técnica, y la pregunta que importa antes de ejecutarla es si promover **amplía la
+autoridad fisiológica efectiva**, que el mandato prohíbe. No se contesta leyendo la compuerta: se contesta
+poniéndola en los tres estados y preguntándole. Sobre el mismo candidato `1f1d13e`, en un árbol efímero que se
+borró después, con el registro de la Enmienda 5 en cada estado:
+
+| Registro | `successor_status` | Concesión de desarrollo | Barreras de producción | `COMMON_CORE_RUNTIME_AUTHORITY` | Soporte vasoconstrictor común |
+|---|---|---|---|---|---|
+| `CANDIDATE` (hoy) | `CANDIDATE` | `DEVELOPMENT_AUTHORITY_EXPERIMENT_ONLY` | **5** | `False` | **refusa** |
+| `CERTIFIED` **sin** su evidencia | **`CERTIFIED_WITHOUT_EVIDENCE`** | la misma | **5** | `False` | **refusa igual** |
+| `CERTIFIED` **con** su evidencia | `CERTIFIED` | la misma | **5** | `False` | **disponible** |
+
+**Lo único que la promoción cambia es que el soporte vasoconstrictor común deja de refusar.** La concesión de la
+autoridad de desarrollo de presión de GI, las **cinco** barreras que mantienen esa autoridad fuera de producción
+—el ámbito de las dos aprobaciones registradas, `MRS_PHASE3_AUTHORITY_ENVIRONMENT`, las banderas del primer piloto,
+los secretos de Streamlit— y `COMMON_CORE_RUNTIME_AUTHORITY = False` **no se mueven en ninguno de los tres
+estados**.
+
+Y el soporte que queda disponible **no lo lee nadie**: de los **6** adaptadores registrados de familia, **0**
+declaran el lector de tono. Promover no cambia una sola lectura del encuentro.
+
+**Una garantía comprobada en positivo, no supuesta.** Escribir `CERTIFIED` **sin** el bloque de evidencia no abre
+nada: el portón lo nombra `CERTIFIED_WITHOUT_EVIDENCE` y refusa exactamente igual que a un `CANDIDATE`. La
+evidencia que exige está escrita en `runtime_shadow_evidence._carries_its_evidence`: el digesto certificado tiene
+que ser el de la entrada del linaje, la cabeza del candidato un commit de 40 hex, la suite con pruebas y sin
+fallas ni errores, y las regresiones con alguna aprobada y ninguna fallida. **Una palabra no es una promoción.**
 
 ### 2o. El instrumento que faltaba: un nivel que corre los censos del árbol (`TD-461`)
 
