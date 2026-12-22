@@ -838,7 +838,8 @@ def test_o2_el_nivel_censos_corre_solo_esos_archivos_y_concilia(repo, tmp_path, 
     _repo_con_censo(repo)
     salida = tmp_path / "censos"
     codigo = V.main(["censos", "--repo", str(repo), "--salida", str(salida)])
-    informe = json.loads(capsys.readouterr().out.split("\n\nsalida:")[0])
+    impreso = capsys.readouterr().out.split("\n\nsalida:")[0]
+    informe = json.loads(impreso[impreso.index("{"):])  # el nivel imprime antes su línea de tiempo de espera
     plan = json.loads((salida / "plan.json").read_text(encoding="utf-8"))
     corridos = sorted(a for parte in plan["particiones"] for a in parte["archivos"])
     assert codigo == 0
@@ -871,3 +872,17 @@ def test_o4_los_censos_del_repositorio_real_son_los_que_el_dia_midio():
     assert 10 < len(derivada) < len(todas) / 3, (len(derivada), len(todas))
     for encontrado_rojo in ("test_clinical_core_systemic_stress.py", "test_clinical_core_distributive_tone.py"):
         assert encontrado_rojo in derivada, encontrado_rojo
+
+
+def test_o6_el_nivel_censos_sube_el_tiempo_de_espera_por_omision_y_respeta_el_pedido(repo, tmp_path, capsys):
+    """`TD-463`: tres de los 36 censos reales mueren en los 1 800 s por omisión y dejan la corrida sin 127 pruebas,
+    con aspecto de verde. El nivel los sube; y si quien llama pide un valor, manda el suyo."""
+    _repo_con_censo(repo)
+    V.main(["censos", "--repo", str(repo), "--salida", str(tmp_path / "subido")])
+    informe = json.loads((tmp_path / "subido" / "cabecera.json").read_text(encoding="utf-8"))
+    assert informe["configuracion"]["timeout"] == V.TIMEOUT_DE_CENSO
+    assert V.TIMEOUT_DE_CENSO > 2941, "el censo más caro medido tardó 2 941 s"
+    capsys.readouterr()
+    V.main(["censos", "--repo", str(repo), "--salida", str(tmp_path / "pedido"), "--timeout", "77"])
+    pedido = json.loads((tmp_path / "pedido" / "cabecera.json").read_text(encoding="utf-8"))
+    assert pedido["configuracion"]["timeout"] == 77, "un valor pedido no se pisa"

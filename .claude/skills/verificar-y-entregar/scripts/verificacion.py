@@ -39,6 +39,8 @@ NIVELES = ("nivel1", "nivel2", "nivel3", "censos", "consolidar")
 #: la certificación integral descubre tarde y cara: cinco rondas de la Enmienda 5 se gastaron en ellos, una ronda por
 #: capa. La lista NO se escribe a mano -- se deriva del propio código, de modo que un censo nuevo entra solo.
 PATRONES_DE_CENSO = ('rglob("*.py")', "rglob('*.py')", 'glob("**/*.py")', "glob('**/*.py')")
+#: `TD-463`: lo que los tres censos más caros necesitan para terminar, medido, no estimado.
+TIMEOUT_DE_CENSO = 5400
 
 
 def archivos_de_censo(repo: Path) -> list:
@@ -772,6 +774,15 @@ def main(argv=None) -> int:
         if not archivos:
             print("ningún archivo de prueba recorre el árbol: no hay censos que correr")
             return 1
+        # TD-463: medido, no supuesto. Los censos recorren el árbol entero por prueba, así que son de los archivos
+        # más lentos del repositorio: con el tiempo de espera por omisión, TRES de los 36 murieron a los 1 800 s
+        # exactos y la corrida quedó sin 127 de sus 1 075 pruebas. Solos y con 5 400 s tardaron 2 941, 1 998 y 1 592
+        # segundos y dieron 0 fallas. Un tiempo de espera que mata al censo más caro no protege de nada: sólo deja la
+        # corrida incompleta con aspecto de verde. Si quien llama pide un valor, manda el suyo.
+        if a.timeout == ap.get_default("timeout"):
+            a.timeout = TIMEOUT_DE_CENSO
+            print(f"censos: tiempo de espera por archivo subido a {TIMEOUT_DE_CENSO} s "
+                  f"(por omisión son {ap.get_default('timeout')}, y tres censos no caben en ellos)")
     fragmento = None
     if a.fragmento:
         indice, cuantos = (int(x) for x in a.fragmento.split("/"))

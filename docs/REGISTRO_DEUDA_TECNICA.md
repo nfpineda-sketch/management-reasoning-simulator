@@ -5555,3 +5555,27 @@ endurece**:
 **Lo que no se tocó.** El digesto del núcleo, las 150 fuentes, las concesiones, las instantáneas, el lector y
 `clinical_core/`. La entrada del índice **no es nueva**: siguen siendo 145, y el digesto de las entradas se recomputó
 con `hr.entries_digest` sobre el índice resuelto, no a mano, con el valor anterior escrito al lado.
+
+### TD-463 · El nivel de censos moría en su propio tiempo de espera — **CERRADA (2026-12-22)**
+
+**Qué se midió.** El primer barrido real del nivel `censos` sobre el candidato `1f1d13e`: **36 archivos, 948
+pruebas, 0 fallas, 0 errores** y la corrida **no satisfactoria**, porque faltaban **127** de las 1 075 esperadas.
+Tres archivos murieron a los **1 800 s exactos** —el tiempo de espera por archivo por omisión— y, al morir antes de
+dejar su JUnit XML, aportaron **cero** pruebas: no un rojo, una ausencia.
+
+**Qué eran, solos y con 5 400 s:**
+
+| Archivo | Pruebas | Fallas | Segundos |
+|---|---|---|---|
+| `test_clinical_core_collapse_audit.py` | 22 | 0 | **2 941** |
+| `test_clinical_core_systemic_stress.py` | 80 | 0 | **1 998** |
+| `test_clinical_core_vascular_tone.py` | 25 | 0 | **1 592** |
+
+**127 pruebas, 0 fallas, 0 errores, manifiesto cerrado** — y 948 + 127 = **1 075**, exactamente las esperadas. Los
+tres superaban o rozaban el límite: no había ningún defecto que encontrar, sólo un reloj mal puesto.
+
+**Qué se cambió.** El nivel `censos` sube su tiempo de espera por archivo a **5 400 s** y lo dice en su salida.
+Es el valor **medido**, no estimado: por encima del censo más caro con margen. Si quien llama pide un valor, manda
+el suyo, y `test_o6` fija las dos mitades. La razón de fondo está escrita al lado del código: **un tiempo de espera
+que mata al censo más caro no protege de nada; sólo deja la corrida incompleta con aspecto de verde.** Los demás
+niveles no se tocan: en la certificación de CI cada fragmento tiene su propio ejecutor y 12 000 s por archivo.
