@@ -419,6 +419,16 @@ jobs:
                                                      os.environ.get("MRS_CORE_CERTIFICATION_PREVIEW") or None),
                            indent=1, ensure_ascii=False))
           PY
+      - name: Diferencias del registro, cuando la lista lo pide
+        # El informe de pytest trunca el diff de dos estructuras grandes («Omitting 15 identical items») y el
+        # artefacto con los XML vive en un host que la red de la sesión de desarrollo no permite, así que la única
+        # forma de saber QUÉ hoja difiere es preguntarlo. Esto lo pregunta, y sólo cuando la lista de archivos
+        # nombra la sonda: el recálculo cuesta minutos por registro.
+        if: ${{ always() && contains(inputs.archivos, 'test_record_diff') }}
+        continue-on-error: true
+        env:
+          MRS_CORE_CERTIFICATION_PREVIEW: ${{ inputs.vista_previa }}
+        run: python3 test_record_diff_analysis.py
       - name: Revisar que los resultados no expongan credenciales ni datos personales
         if: always()
         run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/focalizada"
