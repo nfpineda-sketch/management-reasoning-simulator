@@ -81,6 +81,19 @@ panel docente y el revisor de salida.
 | 3 · el cierre histórico y las Enmiendas 1 a 4 recomputando desde el árbol vivo | **cumplida**: 141 pruebas de linaje, 0 fallas |
 | 4 · ninguna omisión por configuración, con PostgreSQL levantado por el ejecutor | **cumplida**: 0 en cada uno de los diez fragmentos, con PostgreSQL **levantado** en los seis que lo pedían |
 
+**Dónde corrió, que no es un detalle.** La certificación integral de la Enmienda 5 corrió en **`ubuntu-latest`**
+(glibc 2.43), que **no** es el entorno de referencia —la Enmienda 4 se certificó al revés, en el contenedor de
+referencia (glibc 2.39)—. Las cuatro condiciones del registro no nombran la plataforma, y el diseño ya separa las dos
+cosas: `test_certification_readiness` excluye expresamente la clave del entorno de referencia de lo que exige en
+cualquier máquina, porque «esta máquina no es la referencia» no es un defecto del árbol.
+
+Así que la pieza que faltaba se midió **aquí**, en el entorno de referencia, sobre el árbol ya promovido:
+`entorno_de_referencia_para_la_reproduccion_exacta` → **`cumple: true`**, `es_la_referencia: true`, digesto numérico
+`aaab6cdf…`, **0 magnitudes difieren**. Y eso convive sin contradicción con la equivalencia multiplataforma, que
+sobre 160 hojas encontró **exactamente 2** magnitudes distintas entre las dos plataformas —`atanh(0,5)` y
+`atanh(0,9999)`, **1 ULP** cada una—: exacto en la referencia, y una función con dos puntos a un bit fuera de ella.
+**Son dos procesos independientes y los dos están medidos.**
+
 **Cuatro rondas cerradas, y el patrón es el mismo en las cuatro.** 15 fallas, luego 1, luego 7, luego 1: **24 en
 total y ninguna de fisiología**. Todas fueron censos, inventarios y listas declaradas que el código nuevo del día
 movió. La cuarta (`51145569254`, candidato `ac5ecb53`) es la primera que **cierra el manifiesto** —17 481 esperadas
