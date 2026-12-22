@@ -270,6 +270,14 @@ jobs:
     # corrida FALLA CERRADO si la máquina no es la referencia.
     container:
       image: ubuntu:24.04
+    # En un trabajo con contenedor el ejecutor resuelve el intérprete por omisión DENTRO de la imagen, y en la
+    # corrida 51034061554 lo resolvió a `sh -e`: el primer paso murió con código 2 en 40 ms porque `set -o pipefail`
+    # no existe en `dash`, y los demás pasos cayeron con `python3: not found` porque nada llegó a instalarse. El
+    # intérprete se declara, entonces, en vez de dejarlo a la imagen. El primer paso es el único que corre ANTES de
+    # que ese intérprete exista con certeza, así que es POSIX y pide `sh`.
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 350
     strategy:
       # Sin fail-fast: un fragmento rojo no debe impedir que los demás midan lo suyo. Es la misma razón que en
@@ -282,13 +290,16 @@ jobs:
         # La imagen es mínima: no trae git —que `actions/checkout` necesita—, ni los binarios de PostgreSQL que el
         # ejecutor usa para su cluster desechable, ni el usuario `postgres` al que baja cuando la corrida es root.
         # `postgresql-16` de esta imagen es la MISMA versión del entorno de referencia.
+        shell: sh
         run: |
-          set -euo pipefail
+          set -eu
           export DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends \
-            ca-certificates curl git postgresql-16 postgresql-client-16 locales
-          git --version && /usr/lib/postgresql/16/bin/initdb --version
+            ca-certificates curl git bash postgresql-16 postgresql-client-16 locales
+          git --version
+          /usr/lib/postgresql/16/bin/initdb --version
+          bash --version | head -1
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.candidato }}
