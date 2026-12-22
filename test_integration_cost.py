@@ -1,0 +1,401 @@
+"""La medición del coste de enrutar, comprobada en las dos direcciones, y las compuertas leídas de verdad.
+
+Una clasificación de coste sin sus dos extremos no mide nada: si todo sale caro, no dice por dónde empezar, y si
+todo sale barato, miente. Aquí están los dos extremos, cada criterio con su control positivo y negativo, y una
+prueba por cada compuerta que cualquier integración tendría que respetar.
+"""
+from __future__ import annotations
+
+import ast
+import pathlib
+
+import pytest
+
+import test_integration_cost_analysis as cost
+
+ROOT = pathlib.Path(__file__).resolve().parent
+ARNES = ROOT / "test_integration_cost_analysis.py"
+
+
+@pytest.fixture(scope="module")
+def state():
+    return cost.world()
+
+
+@pytest.fixture(scope="module")
+def rows(state):
+    return cost.classification(state)
+
+
+@pytest.fixture(scope="module")
+def found():
+    return cost.measured()
+
+
+# == A · el censo por AST, contra el censo textual que mejora ===================================================
+def test_a1_el_censo_por_ast_encuentra_lectores_y_sitios(state):
+    assert len({site.split("::", 1)[0] for site in state["sites"]}) >= 50
+    assert len(state["sites"]) > len({site.split("::", 1)[0] for site in state["sites"]}), \
+        "medir por función tiene que dar MÁS sitios que módulos, o no mejora el censo"
+
+
+def test_a2_un_literal_dentro_de_una_prueba_no_es_una_lectura(tmp_path):
+    """El control que separa AST de texto. `regression_v06019_neuro_hypotension.py` contiene
+    `'current_map < 45 or o["sbp"] < 70'` como LITERAL y el censo textual lo contaba como lectura."""
+    fuente = 'src = open("x").read()\nassert \'o["sbp"] < 70\' in src\n'
+    assert cost.reader_sites({"falso.py": fuente}) == {}
+    assert cost.reader_sites({"real.py": 'def f(o):\n    return o["sbp"]\n'}) == {"real.py::f": 1}
+
+
+def test_a3_las_dos_formas_de_leer_cuentan_y_la_funcion_interna_gana():
+    fuente = ('def fuera(state):\n'
+              '    def dentro(o):\n'
+              '        return o.get("map")\n'
+              '    return state["observable"]["sbp"] + dentro(state)\n')
+    sitios = cost.reader_sites({"m.py": fuente})
+    assert sitios == {"m.py::fuera": 1, "m.py::fuera.dentro": 1}
+
+
+def test_a4_el_censo_textual_de_td290_sigue_dando_351_modulos_raiz():
+    """La guarda del encargo: esta capa no añade ningún módulo raíz sin prefijo `test_`."""
+    import test_physiology_provenance as provenance
+    assert provenance.reader_census()["application_root_modules"] == 351
+
+
+def test_a5_un_archivo_que_no_se_puede_parsear_no_rompe_la_medida():
+    assert cost.reader_sites({"roto.py": "def (((\n"}) == {}
+    assert cost.call_graph({"roto.py": "def (((\n"}) == {}
+
+
+# == B · el grafo de llamadas, con lo que resuelve y lo que no ==================================================
+def test_b1_resuelve_la_llamada_del_propio_modulo_y_la_importada():
+    fuentes = {"a.py": 'import b\n\n\ndef f(state):\n    return b.g(state) + h(state)\n\n\ndef h(state):\n    return state["observable"]["sbp"]\n',
+               "b.py": 'def g(state):\n    return state["observable"]["dbp"]\n'}
+    grafo = cost.call_graph(fuentes)
+    assert "b.py::g" in grafo["a.py::f"] and "a.py::h" in grafo["a.py::f"]
+
+
+def test_b2_resuelve_la_importacion_por_nombre_y_el_alias():
+    fuentes = {"a.py": 'from b import g\nimport b as bb\n\n\ndef f(state):\n    return g(state) + bb.g2(state)\n',
+               "b.py": 'def g(state):\n    return 1\n\n\ndef g2(state):\n    return 2\n'}
+    grafo = cost.call_graph(fuentes)
+    assert grafo["a.py::f"] == {"b.py::g", "b.py::g2"}
+
+
+def test_b3_no_resuelve_un_metodo_de_un_objeto_y_por_eso_el_numero_es_cota_inferior():
+    """Control negativo declarado: lo que el grafo no ve está escrito en `GRAPH_LIMITS` y no se finge."""
+    fuentes = {"a.py": 'def f(store, state):\n    return store.save(state["observable"]["sbp"])\n'}
+    assert cost.call_graph(fuentes).get("a.py::f") is None
+    assert any("método de un objeto" in limite for limite in cost.GRAPH_LIMITS)
+
+
+def test_b4_los_dependientes_son_transitivos(state):
+    fuentes = {"a.py": 'def f():\n    return g()\n\n\ndef g():\n    return h()\n\n\ndef h():\n    return {}["sbp"]\n'}
+    mundo = cost.synthetic_world(fuentes)
+    fila = cost.cost_of("a.py::h", mundo)
+    assert fila["dependientes"] == 2, fila
+
+
+# == C · persistencia: los dos caminos, y el que un grafo no ve =================================================
+def test_c1_los_dos_lectores_que_el_encargo_nombra_caen_en_persistencia(rows):
+    """El control externo más fuerte que hay: el encargo nombra dos lectores como LA persistencia, y la
+    clasificación —que no los conoce— los pone en el nivel de persistencia por sí sola."""
+    nombrados = {fila["site"]: fila for fila in rows
+                 if fila["site"] in ("app.py::learner_vitals_snapshot", "app.py::management_state_snapshot")}
+    assert len(nombrados) == 2, sorted(fila["site"] for fila in rows if "snapshot" in fila["site"])
+    for fila in nombrados.values():
+        assert fila["persistencia"] is True, fila
+        assert fila["nivel"] == "N3_PERSISTENCIA", fila
+
+
+def test_c2_el_paso_por_argumento_cuenta():
+    """Sin esta regla, `record(..., instantanea(state))` dejaría barato al lector que alimenta la traza."""
+    fuentes = {"a.py": ('def instantanea(state):\n    return state["observable"]["sbp"]\n\n\n'
+                        'def registrar(state, events):\n'
+                        '    events.append({"trace_schema": "x", "estado": instantanea(state)})\n')}
+    mundo = cost.synthetic_world(fuentes)
+    assert "a.py::instantanea" in mundo["feeds_persistence"]
+
+
+def test_c3_sin_punto_de_entrada_no_hay_persistencia():
+    fuentes = {"a.py": 'def instantanea(state):\n    return state["observable"]["sbp"]\n'}
+    mundo = cost.synthetic_world(fuentes)
+    assert mundo["persistence_entry_points"] == set() and mundo["feeds_persistence"] == set()
+
+
+def test_c4_las_tres_formas_de_punto_de_entrada_se_reconocen():
+    assert cost.persistence_entry_points({"x_store.py": "def guardar(v):\n    return v\n"}) == {"x_store.py::guardar"}
+    assert cost.persistence_entry_points(
+        {"a.py": 'def f(s, v):\n    s.events.append(v)\n'}) == {"a.py::f"}
+    assert cost.persistence_entry_points(
+        {"a.py": 'def f():\n    return {"trace_schema": "v1"}\n'}) == {"a.py::f"}
+
+
+# == D · sello: lo que bloquea, y lo que NO ======================================================================
+def test_d1_el_sello_se_lee_de_donde_vive(found):
+    sellados = cost.sealed_modules()
+    assert "family_engine.py" in sellados["input_path_sources"]
+    assert sellados["order_reader"] == ["family_parser.py"]
+    assert found["seal"]["reader_modules_sealed"], "el dominio de presión tiene módulos sellados y hay que decirlo"
+
+
+def test_d2_un_registro_sellado_que_nombra_el_arbol_no_cuenta_como_sello(found):
+    """La distinción que la medida existe para no borrar: un registro generado es inmutable y no se regenera, así
+    que el digesto que guarda describe el código de su día. Si contara, TODO el árbol sería caro."""
+    records = found["records_that_name_the_tree"]
+    assert records["records"], "hay registros que guardan el digesto del árbol y hay que nombrarlos"
+    guardados = {count for value in records["records"].values() for count in value}
+    assert records["modules_in_the_tree_today"] not in guardados, \
+        "si el número guardado fuera el de hoy, habría que mirar si el registro se regeneró"
+    for modulo in found["seal"]["modules"]:
+        assert (ROOT / modulo).exists(), modulo
+
+
+def test_d3_el_sello_no_alcanza_a_todos_los_modulos_lectores(rows):
+    """Control: si el sello cubriera a todos, no distinguiría nada."""
+    sellados = {fila["module"] for fila in rows if fila["sello"]}
+    todos = {fila["module"] for fila in rows}
+    assert 0 < len(sellados) < len(todos), {"sellados": len(sellados), "todos": len(todos)}
+
+
+# == E · bytes fijados: la prueba tiene que ABRIR el módulo =====================================================
+def test_e1_una_prueba_que_abre_el_modulo_y_fija_su_texto_cuenta(tmp_path):
+    (tmp_path / "lector.py").write_text('def f(o):\n    return o["sbp"] + 1\n', encoding="utf-8")
+    (tmp_path / "test_fija.py").write_text(
+        'from pathlib import Path\n'
+        'src = Path(__file__).with_name("lector.py").read_text()\n'
+        'assert \'return o["sbp"] + 1\' in src\n', encoding="utf-8")
+    fuentes = cost.application_modules(tmp_path)
+    pins = cost.text_pins(fuentes, tmp_path)
+    assert pins == {"lector.py::f": ["test_fija.py"]}
+
+
+def test_e2_una_prueba_que_no_abre_el_modulo_no_fija_su_texto(tmp_path):
+    """Control negativo imprescindible: sin la condición de abrir el archivo, un literal común se atribuiría a
+    cualquier módulo que lo contenga, y 338 de 351 módulos parecerían fijados."""
+    (tmp_path / "lector.py").write_text('def f(o):\n    return o["sbp"] + 1\n', encoding="utf-8")
+    (tmp_path / "test_no_abre.py").write_text('assert \'return o["sbp"] + 1\' in "otro texto cualquiera"\n',
+                                              encoding="utf-8")
+    assert cost.text_pins(cost.application_modules(tmp_path), tmp_path) == {}
+
+
+def test_e3_la_fijacion_es_de_la_funcion_y_no_del_archivo(tmp_path):
+    (tmp_path / "lector.py").write_text(
+        'def primera(o):\n    return o["sbp"]\n\n\ndef segunda(o):\n    return o["dbp"] + 7\n', encoding="utf-8")
+    (tmp_path / "test_fija.py").write_text(
+        'from pathlib import Path\n'
+        'src = Path(__file__).with_name("lector.py").read_text()\n'
+        'assert \'return o["dbp"] + 7\' in src\n', encoding="utf-8")
+    pins = cost.text_pins(cost.application_modules(tmp_path), tmp_path)
+    assert list(pins) == ["lector.py::segunda"], pins
+
+
+# == F · pantalla: el cierre de imports, reutilizado ============================================================
+def test_f1_la_pantalla_se_mide_con_el_recorrido_ya_publicado(state):
+    import test_integration_distance_analysis as distance
+    assert "app.py" in distance.pantallas()
+    assert "app.py" in state["screens"] and len(state["screens"]) > 100
+
+
+def test_f2_la_pantalla_es_una_cota_superior_y_se_dice(found):
+    assert "cota SUPERIOR" in found["screen"]["means"]
+
+
+def test_f3_un_modulo_que_ninguna_pantalla_importa_no_esta_en_el_cierre(state):
+    assert pathlib.Path(__file__).name not in state["screens"]
+    assert ARNES.name not in state["screens"]
+
+
+# == G · el nivel y el orden, derivados ==========================================================================
+def test_g1_el_nivel_es_el_bloqueo_mas_caro_presente(rows):
+    for fila in rows:
+        esperado = next((nombre for nombre, clave, _ in cost.TIERS if clave and fila[clave]),
+                        cost.TIER_NAMES[-1])
+        assert fila["nivel"] == esperado, fila
+
+
+def test_g2_el_orden_va_de_menor_a_mayor_coste(rows):
+    rank = {nombre: indice for indice, nombre in enumerate(reversed(cost.TIER_NAMES))}
+    niveles = [rank[fila["nivel"]] for fila in rows]
+    assert niveles == sorted(niveles), "el orden tiene que ser el de menor coste, y es derivado"
+    for antes, despues in zip(rows, rows[1:]):
+        if antes["nivel"] == despues["nivel"]:
+            assert (antes["dependientes"], antes["reads"]) <= (despues["dependientes"], despues["reads"]) \
+                or antes["site"] < despues["site"]
+
+
+def test_g3_los_cinco_niveles_tienen_sitios_o_se_dice_cuantos(found):
+    por_nivel = {fila["nivel"]: fila["sitios"] for fila in found["tiers"]}
+    assert set(por_nivel) == set(cost.TIER_NAMES)
+    assert sum(por_nivel.values()) == found["census"]["sites_that_read"]
+    assert por_nivel["N4_SELLADO"] > 0 and por_nivel["N1_PANTALLA"] > 0, \
+        "si un extremo quedara vacío habría que mirar si el criterio mide algo"
+
+
+def test_g4_ningun_lector_de_la_aplicacion_queda_sin_bloqueo_y_el_cero_se_explica(found):
+    """El resultado que el encargo pide con su número, y la razón por la que ese número es cero."""
+    lectura = found["cheapest_reading"]
+    assert lectura["lectores_de_la_aplicacion_sin_bloqueo"] == 0
+    assert lectura["la_respuesta_que_decide"]["sitios"] > 0
+    assert "por construcción" in found["cheapest_reading"]["por_construccion"] \
+        or "uno de los cuatro bloqueos" in found["cheapest_reading"]["por_construccion"]
+
+
+# == H · los dos controles de la clasificación ==================================================================
+def test_h1_el_lector_barato_cae_en_el_nivel_mas_barato(found):
+    control = found["controls"]["cheap"]
+    assert [fila["nivel"] for fila in control["rows"]] == [control["expected"]] == [cost.TIER_NAMES[-1]]
+    fila = control["rows"][0]
+    assert not any((fila["sello"], fila["persistencia"], fila["bytes_fijados"], fila["pantalla"]))
+    assert fila["dependientes"] == 0
+
+
+def test_h2_el_lector_que_toca_persistencia_y_sello_cae_en_el_mas_caro(found):
+    control = found["controls"]["expensive"]
+    niveles = {fila["nivel"] for fila in control["rows"]}
+    assert niveles == {cost.TIER_NAMES[0]} == {control["expected"]}
+    lector = next(fila for fila in control["rows"] if fila["site"].endswith("::instantanea"))
+    assert all((lector["sello"], lector["persistencia"], lector["bytes_fijados"], lector["pantalla"])), lector
+
+
+def test_h3_los_dos_controles_se_clasifican_con_el_mismo_codigo(found):
+    """Si cada extremo tuviera su propio camino, no probarían nada del clasificador que mide el árbol."""
+    arbol = ast.parse(ARNES.read_text(encoding="utf-8"))
+    controles = next(nodo for nodo in ast.walk(arbol)
+                     if isinstance(nodo, ast.FunctionDef) and nodo.name == "controls")
+    llamadas = {nodo.func.id for nodo in ast.walk(controles)
+                if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name)}
+    assert {"classification", "synthetic_world"} <= llamadas, llamadas
+    assert found["controls"]["cheap"]["rows"][0]["nivel"] != found["controls"]["expensive"]["rows"][0]["nivel"]
+
+
+# == I · las compuertas, una prueba por cada una =================================================================
+def test_i1_todas_las_compuertas_declaradas_se_leen(found):
+    leidas = {fila["gate"] for fila in found["gates"]["gates"]}
+    assert leidas == {nombre for nombre, _ in cost.GATES} and len(cost.GATES) == 9
+    for fila in found["gates"]["gates"]:
+        assert isinstance(fila["checks"], str) and len(fila["checks"]) > 20, fila
+
+
+def test_i2_common_core_runtime_authority_sigue_en_false():
+    import runtime_shadow
+    assert runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY is False
+
+
+@pytest.mark.real_core_lineage
+def test_i3_el_linaje_activo_no_esta_certificado():
+    """Con el estado REAL, nunca el de una vista previa: la marca `real_core_lineage` lo garantiza."""
+    import runtime_shadow
+    import runtime_shadow_evidence
+    assert not runtime_shadow_evidence.core_lineage_ok()
+    member = runtime_shadow.CORE_LINEAGE[-1]
+    assert runtime_shadow_evidence.successor_status(member) != runtime_shadow.CERTIFIED
+
+
+def test_i4_la_compuerta_de_la_autoridad_rechaza_y_evalua_las_diez_condiciones():
+    import runtime_authority
+    gate = runtime_authority.gate(environ={}, unsupported=())
+    assert not gate.granted
+    assert set(gate.conditions) == set(runtime_authority.GATE_CONDITIONS) and len(gate.conditions) == 10
+    assert not all(gate.conditions.values())
+
+
+def test_i5_el_piloto_sigue_apagado_por_omision():
+    import gi_pilot
+    assert not gi_pilot.evaluate(environ={}, accounts=False, on_cloud=False).get("enabled")
+
+
+def test_i6_ningun_marco_curricular_tiene_sus_dos_aprobaciones():
+    import curricular_registry
+    programas = curricular_registry.programs()
+    assert programas
+    assert not any(curricular_registry.may_be_read_formatively(p) for p in programas.values())
+    assert not any(curricular_registry.may_assess_competence(p) for p in programas.values())
+
+
+def test_i7_un_marco_provisional_no_puede_leer_la_evidencia():
+    import curricular_registry
+    programas = curricular_registry.programs()
+    assert not all(curricular_registry.may_read_evidence(p) for p in programas.values())
+
+
+def test_i8_la_superposicion_no_puede_escribirse_en_el_campo_vivo():
+    import observable_view
+    assert observable_view.live_field_mapping_blockers()
+    assert not observable_view.COMMON_VIEW_READERS
+
+
+def test_i9_todas_las_compuertas_siguen_cerradas(found):
+    cerradas = {fila["gate"]: fila["closed"] for fila in found["gates"]["gates"]}
+    assert found["gates"]["all_closed"] is True, {k: v for k, v in cerradas.items() if not v}
+
+
+# == J · lo que esta capa NO hace ===============================================================================
+def test_j1_la_medicion_no_escribe_ni_ejecuta_nada():
+    """Sólo `write_document()` escribe, y ninguna prueba la llama. Todo lo demás lee."""
+    arbol = ast.parse(ARNES.read_text(encoding="utf-8"))
+    escritor = next(nodo for nodo in ast.walk(arbol)
+                    if isinstance(nodo, ast.FunctionDef) and nodo.name == "write_document")
+    prohibidas = {"write_bytes", "unlink", "mkdir", "rmdir", "run", "Popen", "setattr", "chmod"}
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Attribute):
+            if nodo.func.attr == "write_text":
+                assert escritor.lineno <= nodo.lineno <= escritor.end_lineno, \
+                    f"escribe fuera de write_document, línea {nodo.lineno}"
+            assert nodo.func.attr not in prohibidas, f"{nodo.func.attr} en la línea {nodo.lineno}"
+        if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name):
+            assert nodo.func.id not in ("exec", "eval", "compile"), nodo.func.id
+
+
+def test_j2_sin_ia_en_ninguna_ruta(found):
+    texto = ARNES.read_text(encoding="utf-8").lower()
+    for prohibido in ("openai", "anthropic", "ai_interpreter", "completion(", "chat(", "requests.post"):
+        assert prohibido not in texto, prohibido
+    assert found["deterministic"] == {"model_calls": 0, "random": False, "clock": False,
+                                      "writes_to_any_store": False}
+
+
+def test_j3_ningun_lector_quedo_enrutado(found):
+    """El encargo es medición: los 0 enrutados de `TD-290` siguen en 0."""
+    assert found["census"]["routed_readers"] == 0
+    import test_physiology_provenance as provenance
+    censo = provenance.reader_census()
+    assert censo["pressure_domain_routed_readers"] == 0
+    assert censo["what_passes_through_this_gate_today"] == 0
+
+
+def test_j4_este_arnes_no_cuenta_como_modulo_de_la_aplicacion(state):
+    assert ARNES.name not in state["sources"]
+    assert pathlib.Path(__file__).name not in state["sources"]
+
+
+def test_j5_las_ocho_piezas_llevan_los_tres_cubos_separados(found):
+    piezas = found["pieces"]["piezas"]
+    assert len(piezas) == 8
+    for nombre, datos in piezas.items():
+        for cubo in ("codigo", "decision_docente", "autorizacion"):
+            assert isinstance(datos["falta"][cubo], str) and len(datos["falta"][cubo]) > 20, (nombre, cubo)
+    assert piezas["generacion_de_casos"]["desde_cuantas_pantallas"] == 0
+    assert piezas["fisiologia_certificada"]["desde_cuantas_pantallas"] == 1
+
+
+# == K · el documento publicado ==================================================================================
+def test_k1_el_documento_es_byte_por_byte_lo_que_la_medida_produce():
+    publicado = (ROOT / cost.DOCUMENT).read_text(encoding="utf-8")
+    assert publicado == cost.render_all(ROOT), "el documento publicado no coincide con `render_all()`"
+
+
+def test_k2_el_documento_no_lleva_ningun_nombre_de_modelo():
+    import test_model_name_guard as guard_tests
+    import test_model_name_guard_analysis as guard
+    texto = (ROOT / cost.DOCUMENT).read_text(encoding="utf-8")
+    assert guard.encontrados(texto, guard_tests.LISTA_LARGA) == []
+    assert guard.encontrados(ARNES.read_text(encoding="utf-8"), guard_tests.LISTA) == []
+
+
+def test_k3_la_huella_cambia_con_una_medicion_y_no_con_el_commit(found):
+    huella = cost.fingerprint(found)
+    assert len(huella) == 64
+    otra = dict(found)
+    otra["census"] = dict(found["census"]) | {"reads": found["census"]["reads"] + 1}
+    assert cost.fingerprint(otra) != huella
