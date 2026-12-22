@@ -801,7 +801,10 @@ def measured(root: pathlib.Path | None = None) -> dict:
             "modules_that_read": len({site.split("::", 1)[0] for site in state["sites"]}),
             "sites_that_read": len(state["sites"]),
             "reads": sum(state["sites"].values()),
-            "routed_readers": 0,
+            #: FD-ROUTE-01 (adaptación declarada): ya no es un cero escrito a mano. El primer lote experimental
+            #: de enrutado enrutó lectores del dominio por la vista explícita `physiology_view`, así que el
+            #: número se LEE de la vista. Si mañana se enruta otro lector, este censo lo dice solo.
+            "routed_readers": len(__import__("physiology_view").ROUTED_READERS),
             "how_it_is_counted": ("por AST: `x[\"sbp\"]` y `x.get(\"sbp\")` como nodos, atribuidos a la función que "
                                   "los contiene. El censo de `TD-290` era textual y por módulo"),
         },
@@ -906,10 +909,18 @@ def render_census(found: Mapping) -> str:
              f"| lecturas | 445 | {census['reads']} |",
              f"| **sitios** (`módulo.py::función`) | no medido | **{census['sites_that_read']}** |",
              f"| enrutados por una vista explícita | 0 | **{census['routed_readers']}** |", "",
-             "La diferencia es **un módulo y tres lecturas**, y dice algo: `regression_v06019_neuro_hypotension.py`",
-             "no lee el dominio, **fija el texto** de quien lo lee (`'current_map < 45 or o[\"sbp\"] < 70' in src`).",
-             "El censo textual contaba ese literal como una lectura. Es el mismo mecanismo que aquí se mide como",
-             "bloqueo de nivel 2, visto desde el otro lado.", "",
+             # FD-ROUTE-01 (adaptación declarada): esta diferencia era de un módulo y tres lecturas, y la frase lo
+             # decía con las dos cifras escritas a mano. Al abrirse el primer lote de enrutado dejó de ser cierta, así
+             # que ahora las cifras se derivan y se nombran las DOS causas, que no son la misma cosa.
+             f"La diferencia es de **{56 - census['modules_that_read']} módulos y {445 - census['reads']} "
+             "lecturas**, y tiene dos causas que conviene no mezclar:", "",
+             "- `regression_v06019_neuro_hypotension.py` no lee el dominio: **fija el texto** de quien lo lee",
+             "  (`'current_map < 45 or o[\"sbp\"] < 70' in src`), y el censo textual contaba ese literal como una",
+             "  lectura. Es el mismo mecanismo que aquí se mide como bloqueo de nivel 2, visto desde el otro lado;",
+             f"- los **{census['routed_readers']}** lectores que el primer lote de enrutado (FD-ROUTE-01) pasó por la",
+             "  vista explícita ya no leen el campo con un subíndice, así que este censo deja de contarlos. Dos de",
+             "  ellos siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta",
+             "  medida cuenta nodos y no contextos de lectura.", "",
              f"El grafo de llamadas tiene **{graph['nodes']} nodos** y **{graph['edges']} aristas** resueltas, y no",
              "resuelve:", ""]
     lines += [f"- {limit};" for limit in graph["limits"]]
