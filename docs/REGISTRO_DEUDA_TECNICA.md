@@ -2976,3 +2976,191 @@ Estas cinco entradas tomaron `TD-280` a `TD-284`, por indicación expresa del en
 `TD-250`–`TD-253` y `TD-260`–`TD-263` estaban ocupadas). Si el merge encuentra otro uso de esos números, hay que
 renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas `FD-ADAPT-01` a
 `FD-ADAPT-11` quedan propuestas en el Decision File.
+### TD-290 · La capa de procedencia existe y ninguna lectura de la aplicación pasa por ella — **ABIERTA (2026-12-22)**
+
+Esta línea construye lo que `TD-227` pedía: un valor fisiológico no sale de ella sin decir qué motor lo produjo, y
+una lectura que junta dos motores sin declararlo **falla cerrado nombrando el campo**
+(`test_physiology_provenance.py`, con sus ocho controles positivos). Lo que queda abierto es **dónde se enchufa**, y
+el tamaño está medido:
+
+| | dominio de presión (`sbp`, `dbp`, `map`) | `mental_status` |
+|---|---|---|
+| módulos raíz de la aplicación que lo leen | **56** de 351 | 34 de 351 |
+| lecturas | **445** | 121 |
+| lectores enrutados por una vista explícita | **0** | 5 (`observable_view.ROUTED_READERS`) |
+| lectores con permiso de ver el valor común | — | 0 |
+
+**La asimetría, dicha entera.** El campo que una autoridad de desarrollo **podría** escribir algún día
+—`mental_status`— tiene desde `P3-211` su capa de vista explícita, con lectores enrutados por nombre y una compuerta
+que rechaza dárselo a un lector congelado. El dominio de presión, que es el **único** que una autoridad certificada
+escribe hoy de verdad bajo la configuración de desarrollo publicada, no tiene ninguna: la autoridad escribe `sbp`,
+`dbp` y `map` en el campo vivo y cada lector los consume sin saber quién los puso.
+
+**Por qué no se enchufó aquí.** Porque no es una línea de código. Dos de esas lecturas
+—`app.py::learner_vitals_snapshot` y `app.py::management_state_snapshot`, que `observable_view.ROUTED_READERS`
+nombra como **persistencia**— son aquéllas de las que cuelgan la traza determinista, las revisiones docentes y
+registros ya sellados: cambiar su forma cambia lo que se congela en cada evento del encuentro y lo que el residente
+ve en su pantalla.
+
+**Qué haría falta.** Una decisión docente y arquitectónica en tres partes: qué lectores se enrutan primero, si el
+residente ve algo de la procedencia o sólo la ve el registro, y qué pasa con los registros ya sellados que se
+generaron sin ella. Esta línea no toma ninguna y no cambió ninguna pantalla.
+
+### TD-291 · La oportunidad educativa de `R2-01` vive en el motor que el residente NO lee — **ABIERTA (2026-12-22)**
+
+El mandato pide verificar la secuencia «presión que sube sin mejoría concordante de los otros indicadores». Medida
+sobre las veinte trayectorias ya certificadas y almacenadas (`GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_2`,
+cargado y verificado por el lector docente real), **la secuencia ocurre**: 21 pasos de minuto en 10 de las 20 en la
+serie del núcleo común, y 9 de 140 pares frente a 5 de 140 cuando se mide en los puntos de decisión en los dos
+motores con el **mismo** muestreo. Pero no ocurre en los mismos pasos:
+
+- en **4 de los 9** pares en que la serie del núcleo la enseña, la sala —el motor heredado, lo que el residente ve—
+  enseña **lo contrario**: el relleno **mejorando** en el mismo minuto del mismo encuentro (`3B-M-C` y `3B-F-C`,
+  minutos 45→60 y 75→90; la sala baja de 2,4 a 2,0 s donde el núcleo se queda en 4,3 s);
+- el relleno de la sala está por **debajo de 3 s** —perfusión normal— en **61 de 160** puntos de decisión con el
+  sangrado **no controlado**; el del núcleo, en **0 de 160**.
+
+**Lo que esto no es.** No dice cuál de los dos motores acierta: la revisión preliminar de E4 ya midió que ninguno lo
+hace, y esta línea no recalibra nada ni toca la fisiología. Tampoco es un hallazgo nuevo sobre el relleno: es el
+mismo que E4 nombró, medido ahora **como oportunidad educativa y por procedencia**.
+
+**Qué haría falta.** Una decisión docente: si la oportunidad de `R2-01` se declara sobre la lectura que el residente
+ve —que en esos pasos la **borra**—, sobre la del núcleo —que no tiene autoridad y no llega a ninguna pantalla—, o
+sobre ninguna hasta que una de las dos se resuelva.
+
+### TD-292 · Presión, flujo y perfusión son dos cantidades con tres nombres — **ABIERTA (2026-12-22)**
+
+El encargo pide tratarlos como tres cosas con evidencia separada. Medido sobre los 480 minutos de mecanismo del
+registro almacenado:
+
+- `pressure_rel` y `output_rel` son **el mismo número en 300 de 480 minutos**; en los 180 restantes difieren, y en
+  **180 de 180** la diferencia es **exactamente el tono** (`pressure_rel = output_rel × T`, 0 excepciones). Lo único
+  que separa la presión del flujo es el vasopresor;
+- el relleno capilar es una **función afín del gasto relativo** en las 20 trayectorias, con un residuo máximo de
+  **0,00574 s**; el control del ajuste —el mismo relleno contra la **presión**— deja **0,71558 s**, 125 veces mayor.
+  El relleno **es** el flujo en otras unidades, más la constante de llegada;
+- el **lactato**, que sería la evidencia separada, recorre como mucho **0,5 mmol/L** en dos horas y no se mueve en
+  absoluto en **10 de 20** trayectorias. La causa aguas arriba ya está medida y no es de esta línea: los dos casos
+  no declaran severidad de llegada y la deuda compartida vale cero (E4, `D0`).
+
+**Por qué importa, y a quién.** A `R2-01`, que es exactamente «distinguir presión, flujo y perfusión». Un residente
+que mire los tres está mirando dos, y el tercero —el lactato— no enseña nada en el horizonte del encuentro.
+
+**Qué haría falta.** Una decisión docente sobre si la competencia puede declararse sobre evidencia que no es
+independiente, o si antes hay que resolver `D0`. Esta línea no toma ninguna y no propone ninguna fisiología.
+
+### TD-293 · El testigo de un valor certificado no lo emite nadie — **ABIERTA (2026-12-22)**
+
+La capa exige, para llamar certificado a un valor, un **testigo**: la concesión publicada, el caso del dominio, el
+canal, el entorno de desarrollo y el **minuto comprometido**. Hoy ese testigo sólo lo construyen las pruebas. La
+autoridad viva de desarrollo de presión compromete minutos y registra su artefacto, pero **no publica un testigo
+por valor** que una lectura pueda llevar consigo: `runtime_authority` quita el dominio de presión del observable
+heredado (`current_legacy`) y escribe el suyo, y de ahí en adelante los dos valores viajan juntos sin marca.
+
+**Lo que esto no es.** No es un defecto de la autoridad: la autoridad hace lo que su contrato dice. Es que el
+contrato no incluye emitir procedencia, porque hasta ahora nadie la pedía.
+
+**Qué haría falta.** Una decisión docente: si al comprometer un minuto la autoridad debe emitir el testigo de sus
+tres canales. Es un cambio en el sitio de la autoridad —`runtime_authority.py`, cuyo digesto está fijado en
+registros sellados—, así que no se toca aquí: queda nombrado con lo que costaría.
+
+### TD-294 · Tres pruebas están en rojo en la base por una palabra castellana, no por una violación — **CERRADA (2026-12-22)**
+
+Hallado al verificar esta línea, y **no causado por ella**: `test_phase3_nr_ratification_records.py::test_r7`,
+`test_phase3_tone_ratification_records.py::test_r6` y
+`test_phase3_tone_titration_records.py::test_r8` fallan en la **cabeza base** de esta rama (`60280f9`) con los
+cambios de esta línea retirados, comprobado restaurando los dos registros y volviendo a correrlas: 3 fallas, 18
+verdes, 1 saltada.
+
+**La causa.** Las tres comprueban que ningún nombre de familia de modelos aparece en los documentos y filas de su
+ciclo, y lo comprueban **por subcadena** sobre el texto en minúsculas. El texto que escanean incluye el registro de
+deuda **desde `TD-157` hasta el final**, y una entrada de un ciclo posterior usa la forma de pretérito de tercera
+persona del verbo «proponer», que **contiene** una de esas subcadenas de cuatro letras. No hay ningún nombre de
+modelo en ningún documento: el repositorio sigue limpio y la privacidad no está comprometida.
+
+**Por qué importa.** Porque una guarda de privacidad que falla por una palabra corriente deja de leerse: tres rojos
+permanentes enseñan a ignorar ese rojo, y el día que entre un nombre de verdad nadie lo distinguirá del falso
+positivo. Y porque el alcance de la comprobación crece solo: cada ciclo que escribe en el registro de deuda entra en
+el texto escaneado por las tres.
+
+**Qué haría falta.** Comprobar la palabra entera en vez de la subcadena —o acotar el escaneo a la entrada del propio
+ciclo en vez de «desde `TD-157` hasta el final»—. Son tres pruebas de ciclos ya cerrados y esta línea **no** las
+toca: el encargo no la autoriza a cambiar las pruebas de otro ciclo, y arreglarlas en silencio ocultaría que
+estuvieron en rojo.
+
+**Cómo se cerró, al integrar esta línea (2026-12-22).** Reparado con la primera de las dos opciones —palabra entera—
+y **no** con la segunda: acotar el escaneo habría reducido lo que la guarda vigila, y lo que había que arreglar era
+el emparejamiento, no el alcance. Las palabras exactas son las formas del verbo «proponer» —«se propuso»,
+«propusieron», «propuesta», «propósito»—, que llevan dentro la subcadena de cuatro letras de una de las familias.
+
+`test_model_name_guard_analysis.py` empareja por **palabra**, con el límite «no una letra», de modo que el nombre
+suelto, el nombre con un guion detrás, con un dígito detrás y con un dígito delante se encuentran, y «propuso» no;
+los prefijos de identificador siguen comparándose como subcadena, porque ahí el guion es parte de la forma buscada.
+Y el hallazgo dice **qué y dónde**, con el fragmento alrededor: una guarda que sólo dice «hay algo» obliga a buscar
+a mano.
+
+**Y una lección de paso, cometida y corregida aquí mismo.** La primera redacción de este párrafo **citaba** la
+familia entre comillas para explicar el falso positivo, y la guarda ya reparada la encontró —correctamente, porque
+ahí sí era la palabra suelta—. No era un defecto de la guarda: era mío. `CLAUDE.md` prohíbe escribir la identidad
+del modelo en los archivos del repositorio, y el ciclo anterior ya lo había resuelto llamándola «una de esas
+subcadenas de cuatro letras». Describirla sin nombrarla es la forma correcta, y que la guarda lo detectara **es** la
+prueba de que vigila.
+
+Las tres guardas pasan por ahí. **No se acortó ninguna lista** y la frontera de la regla queda declarada y probada:
+un nombre pegado a otras letras sin ningún límite no se encuentra por palabra, y la forma con guiones que un
+identificador usa de verdad sí. Las dos formas concretas están en el código de prueba, no aquí.
+
+**Pruebas que la fijan.** `test_model_name_guard.py` (22): cinco palabras castellanas que ya no disparan, **once
+formas reales de nombre de modelo que sí disparan** —que es lo que impide que esto sea un agujero—, los secretos de
+la lista larga (`api_key`, `password`, `BEGIN PRIVATE`), el hallazgo con su fragmento, el límite por dígito y por
+guion, la forma anclada como subcadena y la frontera declarada. Las listas viven en el **código de prueba**, que es
+donde ya vivían: lo que los documentos no pueden nombrar, la guarda sí tiene que nombrarlo para poder buscarlo.
+
+**Medido tras la reparación:** los cinco archivos de guardas dan **74 aprobadas, 3 saltadas, 0 fallas**; las tres
+saltadas son anteriores y por principio (un registro sellado no se regenera).
+
+**Y un hallazgo que la reparación permitió medir, con una decisión detrás.** Con la guarda ya reparada se pasó por
+**todos** los documentos de `docs/`: **13 archivos** tienen un hallazgo, y los **13** son el mismo nombre, el del
+**proveedor de IA de la aplicación** en registros de procedencia de análisis de la propia app (rúbricas, informes,
+imágenes). Eso **no** es una violación: `CLAUDE.md` prohíbe escribir la identidad del **asistente de código** y, en
+el mismo apartado, **manda** conservar «modelo o proveedor cuando corresponda» de los análisis de IA de la
+aplicación. Son dos reglas distintas con dos sentidos opuestos, y la lista de las guardas las mezcla en una sola
+tupla.
+
+Por eso **no** se añadió una guarda para todo el repositorio: con una sola lista marcaría como violación la
+procedencia que la metodología exige conservar. En las tres guardas de ciclo la mezcla es inocua, porque sólo
+escanean el texto de su propio ciclo, donde no aparece ninguna procedencia de la aplicación. **Separar las dos
+listas —la prohibida y la obligatoria— y decidir si hace falta una guarda de repositorio completo es decisión
+pendiente**, y los `0` hallazgos de las dos fuentes de verdad (registro de deuda y Decision File) se midieron con la
+lista completa.
+
+### TD-295 · La medición de `TD-227` nombra como vigentes dos concesiones **sustituidas** — **ABIERTA (2026-12-22)**
+
+Hallado al construir esta capa. `test_case_trajectories.certified_domain()` —la función con la que `TD-227` y
+`TD-242` declaran «qué canales y qué órdenes nombra hoy una concesión certificada y publicada»— devuelve
+`GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V3` y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1` porque las
+escribe como constantes (`pg.GRANT_ID_V3`, `neg.GRANT_ID`). Medido con la indirección del propio repositorio
+(`test_grant_version.live`), las concesiones **vivas** son la **V9** de presión y la **V7** del vasopresor, y entre
+las dos declaran **14** versiones sustituidas.
+
+**Qué NO cambia.** El dominio, los casos y los entornos de las versiones vivas son los mismos que los de aquéllas
+—`sbp`, `dbp`, `map`; los dos casos de hemorragia digestiva; sólo desarrollo—, así que **ninguna medición publicada
+de `TD-227` o `TD-242` cambia de número**: lo que está mal es el **nombre** de la concesión que esas mediciones
+citan, no su alcance. Y es exactamente lo que `TD-185` previene: decir «la vigente» escribiendo una constante de
+versión envejece sin fallar. La guarda que existe (`test_phase3_amendment_5_rebind.py::test_r6`) persigue la
+dirección contraria —nombrar la constante **viva**—, de modo que una constante ya envejecida no la dispara.
+
+**Qué hizo esta línea.** No tocar aquélla: `published_grants()` resuelve la viva por la indirección, su testigo
+rechaza una concesión sustituida con un control positivo, y el documento publicado nombra las vivas y **declara**
+cuáles nombra todavía la medición anterior.
+
+**Qué haría falta.** Cambiar `certified_domain()` para que resuelva la viva, y volver a generar el documento de
+`TD-227` —que no imprime ningún identificador de concesión, así que sus bytes no cambian—. Es una línea de otro
+ciclo y esta no la toca.
+
+### Numeración de este ciclo
+
+Estas seis entradas tomaron `TD-290` a `TD-295`, por encargo expreso (los rangos anteriores hasta `TD-263`
+estaban ocupados y el encargo reserva `TD-290`–`TD-299` para esta línea). Si el merge encuentra otro uso de esos
+números, hay que renumerar **estas** entradas, no las otras, según la regla que fijó `TD-199`. Las filas
+`FD-PROV-01` a `FD-PROV-10` quedan propuestas en el Decision File.

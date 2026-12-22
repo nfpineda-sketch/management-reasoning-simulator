@@ -7,6 +7,13 @@ import re
 from pathlib import Path
 
 import historical_records as hr
+import importlib.util
+import pathlib
+
+_GUARDA_SPEC = importlib.util.spec_from_file_location(
+    "guarda_de_nombres", pathlib.Path(__file__).resolve().parent / "test_model_name_guard_analysis.py")
+_GUARDA = importlib.util.module_from_spec(_GUARDA_SPEC)
+_GUARDA_SPEC.loader.exec_module(_GUARDA)
 
 ROOT = Path(__file__).resolve().parent
 REV = ROOT / "docs" / "revision"
@@ -123,6 +130,7 @@ def test_r5_the_checkpoint_confirmations_are_the_ones_the_assignment_asks_for_an
 
 def test_r6_no_model_name_no_reviewer_name_in_the_new_documents_and_rows():
     text = "\n".join([DOC, _row(COLA, "FD-TONE-RATIFY-01"), _row(COLA, "FD-P3-269"), DEBT[DEBT.index("## TD-157"):], (REV / CHECKPOINT_NAME).read_text(encoding="utf-8")]).lower()
-    for forbidden in ("sonnet", "opus", "haiku", "fable", "claude-", "gpt", "gemini"):
-        assert forbidden not in text, forbidden
+    # Por PALABRA y no por subcadena: «se propuso» contiene «opus» (`TD-294`, `TD-278`).
+    _hallados = _GUARDA.encontrados(text, ("sonnet", "opus", "haiku", "fable", "claude-", "gpt", "gemini"))
+    assert not _hallados, _hallados
     assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", text)
