@@ -1,8 +1,10 @@
 # Roadmap integral: línea clínica y línea curricular
 
-**Fecha:** 2026-12-20 · **Rama de desarrollo:** `phase-3-runtime-integration` (y `clinical-encounter-v0.13` para la
-app de desarrollo; `phase-3-defect-closure` para el cierre de defectos D0–D7) · **Decisiones:** FD-MANDATE-01 a 13,
-FD-3B-01 a 07, FD-CT-01 a FD-CT-23, FD-ARRCOMP-01 a 09, FD-DEFECT-01 a 09 · **Deuda viva:** `TD-168` a `TD-181`.
+**Fecha:** 2026-12-22 (actualizado; cuerpo del 2026-12-20) · **Rama de desarrollo:** `phase-3-runtime-integration`
+(y `clinical-encounter-v0.13` para la app de desarrollo; `phase-3-defect-closure` para el cierre de defectos D0–D7;
+`phase-3-curriculum-generation` para el currículo multiespecialidad y la generación de oportunidades) ·
+**Decisiones:** FD-MANDATE-01 a 13, FD-3B-01 a 07, FD-CT-01 a FD-CT-23, FD-ARRCOMP-01 a 09, FD-DEFECT-01 a 09,
+FD-CURR3-01 a 19 · **Deuda viva:** `TD-168` a `TD-181` y `TD-250` a `TD-253`.
 
 > **Enfoque vigente desde el 2026-12-20 (encargo docente).** La prioridad es **identificar, resolver y cerrar
 > problemas** mientras se amplían las capacidades del simulador. Cada problema lleva los seis campos del encargo —
@@ -90,6 +92,10 @@ la excepción acotada de GI, y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
 | **Paquete de revisión del marco de Urgencia**, con las dos aprobaciones separadas | **Hecho** (FD-EM-01 a 03): `docs/PHASE3_EM_FRAMEWORK_REVIEW_PACKAGE.md` |
 | **Documentos de Interna / Hospital Medicine recopilados**, ninguno verificado | **Hecho** (FD-IM-01 a 03): cinco documentos con versión y enlace, **sin** localización de competencias; propuesta de mapeo con las columnas vacías a propósito |
 | **Proceso de generación de casos** como máquina de estados con sus validaciones | **Hecho** (FD-CASE-01): `case_pipeline.py`; la **generación** sigue sin autorizar |
+| **El currículo orienta y no coteja**, comprobado en las dos direcciones | **Hecho** (FD-CURR3-01 a 06): cuatro manejos razonables distintos dan 3/3 comportamientos en tres competencias con 4 secuencias de órdenes, y el mismo manejo sin razonamiento expresado cambia dos de los tres. 0 de 4 signos de cotejo (4 de 4 en el control positivo). Hallazgo: la degeneración real es la **contraria** (`TD-250`) |
+| **Las seis etapas, separadas por el código** | **Hecho** (FD-CURR3-07 a 10): nada por omisión, una decisión que nombre la etapa, sin saltos, y tener las anteriores **no** concede la siguiente. **Ninguna concedida** para ningún programa; hallazgo `TD-251` |
+| **Tres especialidades con un solo motor y una sola observación** | **Hecho** (FD-CURR3-17 a 19): 10 módulos compartidos, **0** ramifican por especialidad; hallazgo: Interna y Hospital Medicine comparten declaración y sus documentos no (`TD-252`) |
+| **Plano de oportunidad: de una competencia a un encuentro** | **Hecho** (FD-CURR3-11 a 16): las dos prohibiciones son excepciones; 132 planos, 11 completos, 121 incompletos por una sola razón (`TD-253`). Se detiene **antes de escribir el caso** |
 | Huella de build legible sin autenticación | **Hecho** (FD-CT-20) |
 | Generación de la narrativa del caso | **No iniciada**: usa un modelo de lenguaje y es un paso aparte, no autorizado |
 | Validación clínica de un caso propuesto | **No iniciada**: va antes de que cualquier caso llegue a un residente |
@@ -119,6 +125,7 @@ y generar propuestas de casos. Lo que queda, en orden:
 | **E5 y E6 de la línea clínica** | de la revisión docente humana de E4 | la línea curricular **no** espera a E4 |
 | **Piloto con residentes** | de `TD-168`, de la decisión docente de iniciarlo y de la política de retención | pospuesto, no cancelado; sus dos candidatos están preservados por SHA |
 | **Mostrar una lectura curricular en pantalla** | de aprobar un marco | la pantalla docente muestra hoy el **registro**, no una interpretación |
+| **Que un contexto clínico ofrezca oportunidades auténticas demostradas** | de que la línea clínica corra y revise **trayectorias alternativas** en esa familia | hoy sólo la hemorragia digestiva: **121 de 132** planos de oportunidad quedan incompletos por eso y por nada más (`TD-253`). Es la palanca más barata que la medición encontró, y **no** exige fisiología nueva |
 
 ---
 
@@ -130,6 +137,12 @@ y generar propuestas de casos. Lo que queda, en orden:
 2. **Si la lectura curricular se muestra en pantalla**, a quién y en qué momento.
 3. **Quién verifica** el documento oficial de la segunda especialidad y lo registra como fuente.
 4. **Afinar la vinculación** comportamiento ↔ campo del registro: hecho para cuatro de los ocho huecos el 2026-12-21; los **4** restantes necesitan una decisión, no una frase (`docs/PHASE3_CURRICULAR_INFRASTRUCTURE.md` §6).
+   - **La regla de combinación de un vínculo con varios campos** (`TD-250`): si exige evidencia en todos los
+     campos vinculados, si un comportamiento puede quedar vinculado **sólo** al libro de órdenes, y cómo se emiten
+     los conteos sucesores. La alternativa está **medida y no adoptada**.
+   - **Reconciliar el campo `approval` con la escalera de las seis etapas** (`TD-251`).
+   - **Separar Medicina Interna de Hospital Medicine**, o declarar que la verificación de un documento vale sólo
+     para su especialidad (`TD-252`).
 
 **B · Datos y registros**
 

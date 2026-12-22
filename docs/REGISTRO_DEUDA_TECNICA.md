@@ -2463,3 +2463,106 @@ Estas cinco entradas se propusieron con `TD-230` a `TD-234`, por indicación del
 `TD-201`–`TD-207`, `TD-210`–`TD-212`, `TD-215`–`TD-217`, `TD-220`–`TD-222` y `TD-225`–`TD-227` estaban ocupadas. Si
 el merge encuentra una colisión, **se renumera ésta**, según la regla que fijó `TD-199`. Las filas `FD-REASON-01` a
 `FD-REASON-11` quedan propuestas en el Decision File.
+### TD-250 · Un vínculo con varios campos lee la acción como si fuera el razonamiento del residente
+
+**Abierta (2026-12-22).** Origen: `FD-CURR3-05`. Arnés: `test_curricular_strategy_space_analysis.py`
+(`disjunctive_attribution`, `strict_reading`); prueba: `test_curricular_strategy_space.py`.
+
+**Qué pasa.** `curricular_behaviors.classify` da `OBSERVED` cuando hay evidencia en **cualquiera** de los campos que
+el léxico vinculó al comportamiento. Donde uno de esos campos es `action.orders` —el libro de órdenes que el
+encuentro ejecutó—, el comportamiento queda observado **por haber ordenado algo**, aunque el residente no haya
+expresado nada. Medido con el mismo manejo y `express=()`:
+
+| comportamiento | campos vinculados | de dónde vino la evidencia | clase |
+|---|---|---|---|
+| `R1-04·b1` «States a testable expectation of an intervention» | `expected_by_resident`, `action.orders` | `action.orders` | el vínculo nombra también la ranura del residente |
+| `R3-01·b2` «Compares that action with monitored reassessment using the actual response» | `action.orders` + ranura | `action.orders` | igual |
+| `R2-01·b2` «Proposes a mechanism and an action directed at it» | **sólo** `action.orders` | `action.orders` | el vínculo nombra sólo el libro |
+
+**Por qué importa.** No es la degeneración que el encargo temía —no es un cotejo— sino la contraria: **atribuir a la
+persona lo que hizo el encuentro**. Es exactamente lo que el principio del simulador prohíbe («el registro no
+inventa razonamiento»), y aquí no lo inventa el registro: lo infiere la capa de lectura.
+
+**Lo que esto no es.** No es un defecto del registro ni del encuentro: los campos están bien separados y cada uno
+lleva su procedencia. Es la regla de combinación de la capa curricular, que es `PROPOSED_NOT_APPROVED`.
+
+**La alternativa, medida y no adoptada.** `strict_reading` aplica la regla **conjuntiva** —evidencia en **todos**
+los campos vinculados— y mide qué cambiaría: para `R1-04` con nada expresado, cambiaría `R1-04·b1`. No se adopta
+porque movería los conteos publicados de comportamientos vinculados y de huecos (29 y 4 en Urgencia), que viven en
+documentos ya emitidos.
+
+**Qué haría falta.** Una decisión docente sobre tres cosas distintas: si un comportamiento vinculado a varios
+campos exige evidencia en todos; si un comportamiento puede quedar vinculado **sólo** al libro de órdenes; y, si se
+cambia, cómo se emiten los conteos sucesores sin reescribir los publicados.
+
+### TD-251 · La escalera de etapas rechaza una declaración falsificada y el campo `approval` del registro no
+
+**Abierta (2026-12-22).** Origen: `FD-CURR3-09`. Arnés: `test_curriculum_stage_ladder_analysis.py`
+(`a_declaration_cannot_buy_a_stage`); prueba: `test_curriculum_stage_ladder.py`.
+
+**Qué pasa.** `curricular_registry.approval_of` lee el campo `approval` del **propio diccionario de programa**, de
+modo que un diccionario con `approval = APPROVED_AS_AN_INSTRUMENT_OF_COMPETENCE_ASSESSMENT` hace que
+`may_assess_competence` devuelva `True`. La escalera de las seis etapas, en cambio, **no se lee del programa**: una
+etapa sólo se abre con una decisión que la nombre, con identificador, fecha, quién, alcance y su evidencia propia.
+Con el mismo diccionario falsificado: escalera, las seis en `NOT_GRANTED`; registro, `True`.
+
+**Lo que esto no es.** No es algo que esta línea introdujera: la ruta es anterior, y ningún programa declarado hoy
+lleva ese campo puesto. Tampoco es una contradicción entre dos vocabularios: los dos niveles del registro que
+corresponden a etapas corresponden a las etapas 4 y 6, y la correspondencia está medida.
+
+**Lo que sí es.** Que «el código lo hace imposible» vale donde se consulta la escalera y **no** donde se consulta
+ese campo. Un módulo que pregunte por el campo obtiene una respuesta que nadie decidió.
+
+**Qué haría falta.** Una decisión docente sobre si `approval_of` debe exigir la decisión en vez del campo, y, en tal
+caso, qué pasa con los llamadores que hoy sólo pasan un diccionario. Esta línea no cambia `curricular_registry`.
+
+### TD-252 · Medicina Interna y Hospital Medicine comparten una declaración, y sus documentos no
+
+**Abierta (2026-12-22).** Origen: `FD-CURR3-17`. Arnés: `test_curriculum_specialty_scaling_analysis.py`
+(`document_partition`); prueba: `test_curriculum_specialty_scaling.py`.
+
+**Qué pasa.** El programa se llama `internal_hospital_medicine` y cubre dos especialidades. Los cinco documentos
+candidatos que la recopilación publicada reúne son **4 de Medicina Interna** (ACGME ×2, Royal College ×2) y **1 de
+Hospital Medicine** (Society of Hospital Medicine), medido por organización y título, sin abrir ninguno. Mientras
+compartan declaración, `document_state` es uno solo para las dos: verificar uno de los cuatro de Interna **no**
+verifica Hospital Medicine, y el estado no puede decir cuál quedó verificada.
+
+**Lo que esto no es.** No es un defecto de la prueba de adaptabilidad, que cumplió su función: demostró que añadir
+una especialidad cuesta una declaración. Y no es urgente hoy, porque ninguna de las dos puede leer la evidencia de
+ningún encuentro.
+
+**Lo que sí es.** Un obstáculo para el momento en que alguien verifique uno de los cinco: el estado verificado se
+aplicaría a las dos especialidades a la vez.
+
+**Qué haría falta.** Una decisión docente: separar las dos declaraciones —lo que exige al menos una competencia por
+programa, y escribirla es escribir currículo— o declarar expresamente que la verificación de uno de los cinco vale
+sólo para su especialidad y que el programa compartido se divide en ese momento. Esta línea no separa nada.
+
+### TD-253 · La pluralidad de manejos sólo está demostrada en una de las doce familias
+
+**Abierta (2026-12-22).** Origen: `FD-CURR3-15`. Arnés: `test_case_opportunity_blueprint_analysis.py`
+(`coverage`, `alternative_trajectories`); prueba: `test_case_opportunity_blueprint.py`.
+
+**Qué pasa.** De los **132** planos de oportunidad (11 competencias × 12 contextos clínicos), **11** llegan a
+`COMPLETE_BLUEPRINT_NOT_A_CASE` —las 11 competencias en la hemorragia digestiva— y **121** quedan `INCOMPLETE` por
+**una sola** razón, la misma en todos: ninguna trayectoria alternativa se ha corrido ni revisado sobre esa familia.
+Las 12 familias tienen material para más de una secuencia (todas declaran dos o más intervenciones definitivas
+soportadas), así que no es la compuerta la que las detiene.
+
+**Lo que esto no es.** No es un defecto de los once contextos, y no es una afirmación de que sus casos sean malos.
+Tampoco es un hueco de fisiología: el material está.
+
+**Lo que sí es.** Que «ofrece oportunidades auténticas» sólo está **demostrado** donde la etapa 3B ya corrió y
+revisó caminos de manejo distintos, y eso es hoy una sola familia. Es, medido, la palanca más barata para ampliar
+el catálogo de oportunidades: correr y revisar trayectorias alternativas en una segunda familia convierte 11 planos
+incompletos en completos sin fisiología nueva.
+
+**Qué haría falta.** Una decisión docente sobre **cuál** familia sigue, y el trabajo de la etapa 3B sobre ella.
+Esta línea no elige ninguna.
+
+### Numeración de este ciclo
+
+Estas cuatro entradas tomaron `TD-250` a `TD-253`, por indicación expresa del encargo: `TD-201`–`TD-207`,
+`TD-210`–`TD-217`, `TD-220`–`TD-222` y `TD-225`–`TD-227` estaban ocupadas. Si el merge encuentra una colisión, **se
+renumera ésta** y no la otra, según la regla que fijó `TD-199`. Las filas `FD-CURR3-01` a `FD-CURR3-19` quedan
+propuestas en el Decision File.
