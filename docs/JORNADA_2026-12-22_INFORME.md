@@ -32,6 +32,8 @@ Seis han informado e **integrado** en `phase-5-integration`; dos siguen corriend
 
 **Regresiones sobre el árbol fusionado: 56/56 activas aprobadas, 10 retiradas conservadas sin correr.**
 
+| Séptima familia clínica | `phase-5-seventh` | **no la hay**, medido con el mismo censo de la sexta; y los dos acoplamientos que quedan, cuantificados uno por uno | 14 | 14 |
+
 ### Lo que cada línea midió antes de construir
 
 El mandato pide evaluar lo que ya existe antes de añadir nada, y en cuatro casos esa medición **cambió lo que se
@@ -246,6 +248,15 @@ Lo que sí está esperando una decisión que sólo tú puedes tomar, por orden d
 7. **La política de retención** (R-1) y el **relleno retroactivo** (R-2), que son política institucional de datos.
 8. **El piloto con residentes** (P-1), que sigue **pospuesto por indicación expresa**, y **autorizar el paso de
    generación de casos** (P-2).
+9. **La escala de la congestión por precarga** (C-D9), medida el 2026-12-23 sobre la única paciente del banco que
+   puede tenerla: hoy hacen falta **diez o doce litros** de cristaloide para que su agua pulmonar suba, cuando uno o
+   dos bastarían. La recomendación es mover **la rodilla sola** y no las dos magnitudes a la vez, para que se sepa
+   cuál movió el resultado.
+10. **Si el volumen administrado debe sumar agua pulmonar cuando la enfermedad ya la escribe** (C-D10). En esa misma
+    paciente, **veinte litros dejan su agua pulmonar exactamente igual que cero**, porque su escritor de enfermedad la
+    posee y la regla «nunca los dos» reemplaza el acoplamiento común. Tocarlo exigiría una enmienda del núcleo.
+11. **Las dos magnitudes de la regla del colapso** (C-D11), que hoy está apagada y que **ningún** perfil del banco
+    declara. No hay uso que la pida, así que la recomendación es dejarla apagada.
 
 ---
 
