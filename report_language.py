@@ -2643,5 +2643,10 @@ ES = {
     'Not recorded: the simulator stored nothing there.': 'No registrado: el simulador no guardó nada ahí.',
     'This record names no competency, milestone or training stage, and says of no decision that it was right or wrong.':
         'Este registro no nombra competencia, milestone ni nivel de formación, y no dice de ninguna decisión que estuviera bien o mal.',
+
+    # La barrera del intento activo único (`curriculum_runtime.MORE_THAN_ONE_OPEN`). El hueco es ANTERIOR a esta
+    # reparación: el mensaje llegó a la pantalla sin español y el censo lo marcaba ya en `phase-5-integration`.
+    'Your account has more than one open encounter, which should not be possible. Ask a faculty member to close the extra one before continuing.':
+        'Tu cuenta tiene más de un encuentro abierto, y eso no debería ser posible. Pide a una persona docente que cierre el sobrante antes de continuar.',
 }
 TABLES = {"es": ES}

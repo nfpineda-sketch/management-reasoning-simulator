@@ -1,12 +1,16 @@
 """Formative assignment and objective-visibility contracts for the pilot."""
 
 import ast
+import builtins
 from copy import deepcopy
+from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
+from account_store import AccountError
 from curriculum import (CHALLENGES, LEGACY_ENGINE_CHALLENGES, assign_challenge, assignable_challenges,
                         eligible_challenges, evidence_summary)
 
@@ -204,12 +208,69 @@ class FakeStreamlit:
         return list(options)[kwargs.get("index", 0)]
 
 
-def runtime_functions(fake_st):
+#: Lo que se compila del módulo real, y no se sustituye por un doble. Las dos primeras son las pantallas que estas
+#: pruebas miran; `active_attempt_of` es el ayudante de nivel de módulo que `render_dashboard` llama desde `TD-440`,
+#: y se compila del MISMO archivo para que lo que corra aquí sea la elección del intento activo de la página y no
+#: una lambda que diga que sí.
+FROM_THE_MODULE = ("render_dashboard", "render_learning_focus", "active_attempt_of", "_date",
+                   "faculty_encounter_labels")
+#: Las constantes de nivel de módulo que esas funciones leen. Se compilan igual, del mismo archivo.
+CONSTANTS_FROM_THE_MODULE = ("SINGLE_ACTIVE_ATTEMPT_BARRIER", "MORE_THAN_ONE_OPEN")
+
+
+def module_nodes(include=None, constants=None):
+    """Los nodos del módulo que este arnés compila, en el orden del archivo."""
     path = Path(__file__).with_name("curriculum_runtime.py")
     tree = ast.parse(path.read_text())
-    selected = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in {"render_dashboard", "render_learning_focus"}]
+    want = set(FROM_THE_MODULE if include is None else include)
+    want_constants = set(CONSTANTS_FROM_THE_MODULE if constants is None else constants)
+    nodes = []
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in want:
+            nodes.append(node)
+        elif isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id in want_constants
+                                                  for target in node.targets):
+            nodes.append(node)
+    return path, nodes
+
+
+def free_names(nodes):
+    """Los nombres que esos nodos LEEN y no atan ellos mismos: los que el arnés tiene que poner en el espacio."""
+    bound, used = set(), set()
+    for node in nodes:
+        for inner in ast.walk(node):
+            if isinstance(inner, ast.Name):
+                (bound if isinstance(inner.ctx, (ast.Store, ast.Del)) else used).add(inner.id)
+            elif isinstance(inner, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                bound.add(inner.name)
+            elif isinstance(inner, ast.arg):
+                bound.add(inner.arg)
+            elif isinstance(inner, ast.ExceptHandler) and inner.name:
+                bound.add(inner.name)
+            elif isinstance(inner, (ast.Import, ast.ImportFrom)):
+                for alias in inner.names:
+                    bound.add((alias.asname or alias.name).split(".")[0])
+    return used - bound
+
+
+def namespace_gaps(fake_st, include=None):
+    """Lo que al espacio enumerado a mano le falta para que esas funciones no se caigan con `NameError`."""
+    _, nodes = module_nodes(include=include)
+    namespace = runtime_namespace(fake_st)
+    return sorted(free_names(nodes) - set(namespace) - {node.name for node in nodes
+                                                        if isinstance(node, ast.FunctionDef)} - set(dir(builtins)))
+
+
+def runtime_functions(fake_st):
+    path, selected = module_nodes()
+    namespace = runtime_namespace(fake_st)
+    exec(compile(ast.Module(body=selected, type_ignores=[]), str(path), "exec"), namespace)
+    return namespace
+
+
+def runtime_namespace(fake_st):
     from screen_language import rows as _rows, t as _t  # the screens' own words (Idioma 4c)
-    namespace = {"st": fake_st, "CHALLENGES": CHALLENGES, "_t": _t, "_rows": _rows,
+    return {"st": fake_st, "CHALLENGES": CHALLENGES, "_t": _t, "_rows": _rows,
                  "render_progress_dashboard": lambda context, title=None: None,
                  # Separate panes with their own tests; what these tests watch
                  # is which objective labels reach a learner.
@@ -230,9 +291,21 @@ def runtime_functions(fake_st):
                  "render_rubric_text_review": lambda context: None,
                  # And the cohort of resident cards (test_faculty_cohort).
                  "render_cohort": lambda context, attempts: None,
-                 "render_attempt_assessment": lambda context, record: None}
-    exec(compile(ast.Module(body=selected, type_ignores=[]), str(path), "exec"), namespace)
-    return namespace
+                 "render_attempt_assessment": lambda context, record: None,
+                 # Lo que `active_attempt_of` lee: el interruptor del operador y el error de la tienda. No son
+                 # dobles: `AccountError` es la clase real y `os` el módulo real, así que con el interruptor
+                 # encendido esta capa levanta aquí exactamente lo que levanta en la página.
+                 "os": os, "AccountError": AccountError,
+                 # Lo demás que las dos pantallas alcanzan. `datetime`, `timezone`, `json` y `deepcopy` son los
+                 # módulos reales; las cuatro funciones son paneles y flujos con sus propias pruebas, y ninguna se
+                 # ejecuta aquí: `FakeStreamlit.button` devuelve siempre `False`, así que la rama que inicia o
+                 # reanuda un encuentro no se toma. Están para que el espacio NOMBRE todo lo que el módulo lee, que
+                 # es lo que `namespace_gaps()` comprueba.
+                 "datetime": datetime, "timezone": timezone, "json": json, "deepcopy": deepcopy,
+                 "render_faculty_analysis": lambda context, attempt=None: None,
+                 "render_resident_evidence": lambda context, attempt=None: None,
+                 "start_encounter": lambda *args, **kwargs: None,
+                 "restore_attempt": lambda *args, **kwargs: None}
 
 
 class ObjectiveVisibilityTests(unittest.TestCase):
@@ -277,6 +350,44 @@ class ObjectiveVisibilityTests(unittest.TestCase):
         runtime_functions(st)["render_dashboard"](self.context("faculty"), {}, lambda: None)
         self.assertIn("Management challenge", st.selectors)
         self.assertIn("Faculty sandbox", st.rendered)
+
+
+class TheHarnessNamesWhatThePageReaches(unittest.TestCase):
+    """El defecto que esta capa cierra: el arnés enumera a mano los nombres del módulo, así que cuando la página
+    gana un ayudante de nivel de módulo —`active_attempt_of`, de `TD-440`— las pruebas de visibilidad se caen con
+    `NameError` dentro de `render_dashboard` en vez de medir lo que dicen medir, y el censo de arriba deja de
+    proteger nada sin decirlo. Aquí el hueco se ve por su nombre, antes de ejecutar ninguna pantalla."""
+
+    def test_the_namespace_names_everything_the_two_screens_read(self):
+        self.assertEqual(namespace_gaps(FakeStreamlit()), [])
+
+    def test_the_measurement_sees_a_gap_when_there_is_one(self):
+        """El control: si el ayudante no se compilara, la medición lo diría por su nombre y no con un `NameError`."""
+        gaps = namespace_gaps(FakeStreamlit(), include=("render_dashboard", "render_learning_focus", "_date",
+                                                        "faculty_encounter_labels"))
+        self.assertEqual(gaps, ["active_attempt_of"])
+
+    def test_the_helper_that_runs_here_is_the_pages_own(self):
+        """No es un doble: es la función del módulo, compilada del mismo archivo, con su elección de un solo sitio."""
+        chosen = runtime_functions(FakeStreamlit())["active_attempt_of"]
+        self.assertIsNone(chosen([{"status": "complete"}]))
+        self.assertEqual(chosen([{"status": "active", "id": 7}])["id"], 7)
+
+    def test_with_the_operator_switch_on_the_page_refuses_to_choose(self):
+        """Y con el interruptor encendido levanta el error real de la tienda, no uno inventado por el arnés."""
+        chosen = runtime_functions(FakeStreamlit())["active_attempt_of"]
+        two = [{"status": "active", "id": 1}, {"status": "active", "id": 2}]
+        previous = os.environ.get("MRS_SINGLE_ACTIVE_ATTEMPT_BARRIER")
+        os.environ["MRS_SINGLE_ACTIVE_ATTEMPT_BARRIER"] = "on"
+        try:
+            with self.assertRaises(AccountError):
+                chosen(two)
+        finally:
+            if previous is None:
+                os.environ.pop("MRS_SINGLE_ACTIVE_ATTEMPT_BARRIER", None)
+            else:
+                os.environ["MRS_SINGLE_ACTIVE_ATTEMPT_BARRIER"] = previous
+        self.assertEqual(chosen(two)["id"], 1, "apagado —lo de siempre— devuelve el primero y no levanta nada")
 
 
 if __name__ == "__main__":

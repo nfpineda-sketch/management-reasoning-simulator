@@ -28,7 +28,13 @@ FILA = re.compile(r"^\|\s*[`*\s]*(FD-[A-Z0-9]+(?:-[A-Z]+)*-\d+[a-z]?)[`*\s]*\|",
 #: Una entrada del registro de deuda: `## TD-123 ·` o `### TD-123 ·`. El registro usa los dos niveles —70 entradas
 #: con `##` y 27 con `###` al 2026-12-22— y esta capa lo **informa** sin unificarlo: el nivel es forma, y reescribir
 #: decenas de entradas selladas por ciclos anteriores sólo por la forma no es trabajo de una comprobación.
-ENTRADA = re.compile(r"^(#{2,3})\s*(TD-\d+)\s*·", re.M)
+#:
+#: El tercer grupo es la CONTINUACIÓN. Una deuda que se reabre o se cierra ciclos después lleva un segundo
+#: encabezado con el mismo número, y eso **no** es que dos ciclos tomaran el mismo número: es la misma deuda
+#: continuada. La diferencia no se puede adivinar del texto, así que se declara: el número se toma **una vez**, y
+#: todo encabezado posterior con ese número dice `· continuación`. Un segundo encabezado SIN esa marca sigue siendo
+#: una colisión, y una continuación de un número que nadie declaró es un problema aparte que también se informa.
+ENTRADA = re.compile(r"^(#{2,3})\s*(TD-\d+)\s*·\s*(continuación\b)?", re.M)
 
 
 def _texto(ruta: Path) -> str:
@@ -40,7 +46,8 @@ def filas_del_decision_file() -> list:
 
 
 def entradas_de_la_deuda() -> list:
-    return [(nivel, ident) for nivel, ident in ENTRADA.findall(_texto(DEUDA))]
+    """Cada encabezado del registro: su nivel, su número y si se declara como continuación del mismo número."""
+    return [(nivel, ident, bool(marca)) for nivel, ident, marca in ENTRADA.findall(_texto(DEUDA))]
 
 
 def _repetidos(items) -> list:
@@ -51,17 +58,25 @@ def informe() -> dict:
     """Las dos fuentes, con sus cifras y sus repetidos. Es lo que se mira después de cada merge."""
     filas = filas_del_decision_file()
     entradas = entradas_de_la_deuda()
-    identificadores = [i for _n, i in entradas]
-    niveles = collections.Counter(n for n, _i in entradas)
+    identificadores = [i for _n, i, _c in entradas]
+    declaraciones = [i for _n, i, continuacion in entradas if not continuacion]
+    continuaciones = [i for _n, i, continuacion in entradas if continuacion]
+    niveles = collections.Counter(n for n, _i, _c in entradas)
     prefijos = collections.Counter(re.match(r"FD-([A-Z0-9]+(?:-[A-Z]+)*)-\d+", f).group(1) for f in filas)
     return {
         "decision_file": {"filas": len(filas), "distintas": len(set(filas)), "repetidas": _repetidos(filas),
                           "prefijos": len(prefijos), "los_cinco_mayores": prefijos.most_common(5)},
-        "registro_de_deuda": {"entradas": len(entradas), "distintas": len(set(identificadores)),
-                              "repetidas": _repetidos(identificadores),
+        "registro_de_deuda": {"entradas": len(entradas), "declaraciones": len(declaraciones),
+                              "distintas": len(set(declaraciones)),
+                              "repetidas": _repetidos(declaraciones),
+                              "continuaciones": len(continuaciones),
+                              "continuadas": sorted(set(continuaciones)),
+                              "continuaciones_sin_declaracion": sorted(set(continuaciones) - set(declaraciones)),
                               "niveles_de_encabezado": dict(sorted(niveles.items())),
                               "mayor": max((int(i.split("-")[1]) for i in identificadores), default=None)},
         "significa": ("un identificador repetido en cualquiera de las dos fuentes significa que dos ciclos tomaron "
-                      "el mismo número y que una decisión o una deuda quedó tapada por otra. La mezcla de niveles de "
-                      "encabezado del registro se INFORMA y no se corrige: es forma, no identidad"),
+                      "el mismo número y que una decisión o una deuda quedó tapada por otra. Un segundo encabezado "
+                      "marcado `· continuación` es la MISMA deuda continuada y no una colisión; uno sin la marca sí "
+                      "lo es. La mezcla de niveles de encabezado del registro se INFORMA y no se corrige: es forma, "
+                      "no identidad"),
     }

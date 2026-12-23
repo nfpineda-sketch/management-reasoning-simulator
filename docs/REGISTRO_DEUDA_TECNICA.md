@@ -5607,7 +5607,7 @@ lentos del repositorio. Subido a **5 400 s**, el mismo valor medido del nivel `c
 son de un candidato (`ac5ecb53`) **anterior a la promoción** y corrieron **sin** vista previa con el núcleo todavía
 `CANDIDATE`, así que hay que volver a medirlas sobre el árbol promovido antes de atribuirles nada.
 
-### TD-441 · El encuentro con la elección curricular real — **CERRADA (2026-12-22), y lo que destapó al medirla**
+### TD-441 · continuación — El encuentro con la elección curricular real — **CERRADA (2026-12-22), y lo que destapó al medirla**
 
 **Qué decía esta deuda.** El arnés de punta a punta sustituye `curriculum_runtime.assign_challenge` por una función
 que devuelve siempre `R2-05`, porque la elección real toma su semilla de `secrets.randbelow` y el reto grabado
@@ -5926,3 +5926,79 @@ entrega y no en el árbol, porque un árbol no puede contener el resultado de co
 efecto previsto de una autoridad ya concedida, no una autorización nueva. Si se quiere que siga retenida pese a la
 certificación, hace falta una decisión expresa: hoy ninguna bandera de la aplicación la abre, y abrirla sigue
 exigiendo las cuatro condiciones de configuración que un proceso ordinario no cumple.
+
+### TD-481 · continuación — la confirmación sin vista previa encontró cinco fallas más, y sólo una era de la reparación
+
+La confirmación integral sin vista previa de `67bc7cd` (corrida `51338691836`, diez fragmentos del nivel 3,
+`ubuntu-24.04`) cerró con **seis fragmentos verdes y cuatro rojos**, y el job de conciliación en rojo detrás de
+ellos. Entre los cuatro sumaban **cinco** pruebas fallidas, ninguna por omisión de configuración (0 en los cuatro).
+Las cinco se reprodujeron en el entorno de referencia y se clasificaron corriendo los mismos cuatro archivos sobre
+la **base** `3ef5efa`, no sobre el candidato:
+
+| prueba | sobre `3ef5efa` | sobre `67bc7cd` | clase |
+|---|---|---|---|
+| `test_phase5_routing_priority::test_f2` | pasa | falla | **regresión de la reparación** |
+| `test_screens_speak_the_readers_language[curriculum_runtime.py]` | falla | falla | anterior a la reparación |
+| `test_decision_file_ids::test_a2` | falla | falla | anterior |
+| `test_curriculum_assignment` (dos pruebas) | falla | falla | anterior |
+
+**1 · La única regresión: un registro sellado que la reparación invalidó sin querer.** La reparación cambió
+`test_integration_cost_analysis.py` —la taxonomía de las compuertas, que después de la promoción tenía que
+distinguir una compuerta que DEBE SEGUIR CERRADA de un requisito que YA SE CUMPLE—, y ese archivo es una de las
+**tres** partes que nombran al código generador de los dos registros de enrutado del 2026-12-22
+(`test_routing_priority.generating_code()`: `physiology_view/__init__.py`, `test_integration_cost_analysis.py` y
+`test_routing_priority.py`). La huella cambió y `historical_records.same_generating_code()` dejó de aceptar la
+comparación, que es **exactamente** lo que ese contrato existe para hacer.
+
+La respuesta no fue estrechar la huella a funciones —eso habría debilitado la garantía para conseguir verde— ni
+reescribir el registro en el sitio, que el contrato prohíbe. Se sellaron dos **sucesores**:
+`PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json` (`..._V2`) y `PHASE5_ROUTED_READER_REACH_SUCCESSOR.json`
+(`..._V2`), cada uno nombrando a su primera representación por el digesto que el índice le fija. Las dos primeras
+representaciones siguen donde estaban, **byte por byte**, indexadas y selladas.
+
+Lo que el sucesor **no** hace: volver a correr el perfilador. La medición es un perfilado de la aplicación sobre dos
+encuentros completos de AppTest, no una función de este árbol; sus cifras se **copian** y no se recalculan, y el
+sucesor conserva el commit (`86ba95f0…`) y la fecha en que se midió, y lo dice dentro de sí mismo
+(`succession.the_measurement_was_not_re_run`). Lo que sí se midió de nuevo, vivo y no declarado: que del código
+generador sólo se movieron los dos archivos que la sucesión nombra, que el censo de hoy sigue siendo el que el
+registro dice haber medido (118 sitios) y que la frecuencia por sitio del sucesor es, cifra por cifra, la de la
+primera representación. `test_phase5_routing_priority.py` gana cinco pruebas (`f1b`, `f2b`, `f2c`, `f2d` y dos
+aserciones nuevas en `f3`), y `test_f2` comprueba ahora las dos caras: con el código de hoy la huella **coincide**
+con la de los registros vigentes y **no** con la de los primeros.
+
+Consecuencias en cadena, todas medidas y ninguna editada a ojo: el índice pasa de 145 a 147 entradas y
+`ALL_ENTRIES_DIGEST` se repinchó a `74e1ab38…`; `sealed_records_that_name_gi_bleed` pasa de 95 a 97 —las otras tres
+cifras de esa medición (23, 3 y 480) **no** se movieron, porque ninguno de los dos sucesores lleva frecuencia
+respiratoria—; y las dos capas que enumeran los registros `PHASE5*` los nombran, en su propia tupla, para que
+«esta etapa no sella ninguno» siga diciendo algo.
+
+**2 · El español de la barrera del intento activo.** `curriculum_runtime.MORE_THAN_ONE_OPEN` llegaba a la pantalla
+sin traducción y el censo lo marcaba ya en `phase-5-integration`. Es el mismo hueco que `phase-5-case-workshop`
+cerró con la misma traducción: aquí se cierra igual, porque esta rama es la que se certifica.
+
+**3 · Dos ciclos no tomaron el mismo número de deuda: una deuda se continuó.** `test_decision_file_ids::test_a2`
+contaba encabezados, no deudas, así que los segundos encabezados de `TD-440`, `TD-441` y `TD-465` —la misma deuda,
+continuada ciclos después— le parecían colisiones. La diferencia no se puede adivinar del texto, así que ahora se
+**declara**: el número se toma una vez, y todo encabezado posterior con ese número dice `· continuación`. Un segundo
+encabezado sin la marca sigue siendo una colisión (`test_c2`, intacta) y una continuación de un número que nadie
+declaró se informa aparte (`test_a4`, `test_c3`). `test_c4` es el control de la marca mal escrita: «(ver la
+continuación al final)» dentro del título de apertura no convierte esa apertura en una continuación. El único
+encabezado que no llevaba la marca era el segundo de `TD-441`, y se le puso.
+
+**4 · El arnés del tablero no nombraba un ayudante que la página ya usaba.** `test_curriculum_assignment` compila
+por AST dos funciones de `curriculum_runtime.py` y las ejecuta en un espacio de nombres **enumerado a mano**. Cuando
+`TD-440` dio a la página un ayudante de nivel de módulo, `active_attempt_of`, y `render_dashboard` pasó a llamarlo,
+las dos pruebas de visibilidad se caían con `NameError` dentro de la pantalla en vez de medir lo que dicen medir, y
+el censo de objetivos dejó de proteger nada sin decirlo. Reparado donde estaba el defecto: el ayudante y las dos
+constantes que lee se **compilan del mismo archivo** —no se sustituyen por una lambda—, y el espacio nombra ahora
+**todo** lo que las dos pantallas alcanzan, sin lista de excepciones. La clase de defecto se cierra con una
+medición: `namespace_gaps()` compara por AST los nombres libres de las funciones compiladas con las claves del
+espacio, y su control comprueba que, si el ayudante no se compilara, el hueco se vería **por su nombre** y no como un
+`NameError`. Dos pruebas más ejercitan el ayudante real, apagado y encendido el interruptor del operador.
+
+**Lo que esto no toca.** Ni `clinical_core/`, ni el lector, ni las concesiones, ni las instantáneas, ni los
+baselines, ni la autoridad: `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y el piloto sigue apagado. Ninguna
+tolerancia se movió y ningún registro sellado se reescribió.
+
+**Pendiente.** La redacción en español de la barrera del intento activo no la ha revisado ninguna persona docente.
+Y sigue abierta, de la primera parte de esta deuda, la decisión sobre qué cuerpo de `PHASE2_AMENDMENT_5.json` rige.

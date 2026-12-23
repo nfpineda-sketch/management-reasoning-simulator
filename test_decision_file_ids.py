@@ -29,9 +29,18 @@ def test_a1_ningun_identificador_repetido_en_el_decision_file():
 
 
 def test_a2_ningun_identificador_repetido_en_el_registro_de_deuda():
+    """Se cuentan las DECLARACIONES. Una deuda que se continúa ciclos después lleva un segundo encabezado con su
+    mismo número y la marca `· continuación`: es la misma deuda, no dos ciclos tomando el mismo número."""
     d = I.informe()["registro_de_deuda"]
     assert d["repetidas"] == [], f"dos ciclos tomaron el mismo número de deuda: {d['repetidas']}"
-    assert d["entradas"] == d["distintas"]
+    assert d["declaraciones"] == d["distintas"]
+    assert d["entradas"] == d["declaraciones"] + d["continuaciones"]
+
+
+def test_a4_ninguna_continuacion_sin_su_declaracion():
+    """La marca no es una puerta trasera: continuar un número que nadie declaró es un problema, y se informa."""
+    d = I.informe()["registro_de_deuda"]
+    assert d["continuaciones_sin_declaracion"] == [], d["continuaciones_sin_declaracion"]
 
 
 def test_a3_las_cifras_no_son_vacias():
@@ -88,6 +97,32 @@ def test_c2_una_deuda_repetida_se_detecta(tmp_path, monkeypatch):
     d = I.informe()["registro_de_deuda"]
     assert d["repetidas"] == ["TD-900"], d
     assert d["niveles_de_encabezado"] == {"##": 2, "###": 1}
+
+
+def test_c3_la_marca_de_continuacion_no_tapa_una_colision_de_verdad(tmp_path, monkeypatch):
+    """El control de la marca. Sin ella, dos encabezados del mismo número siguen siendo una colisión (`test_c2`);
+    con ella, el segundo es la misma deuda; y una marca sobre un número que nadie declaró se informa aparte."""
+    falso = tmp_path / "deuda.md"
+    falso.write_text("## TD-900 · una\n\n### TD-900 · continuación — cerrada\n\n"
+                     "### TD-902 · continuación — sin declaración\n", encoding="utf-8")
+    monkeypatch.setattr(I, "DEUDA", falso)
+    d = I.informe()["registro_de_deuda"]
+    assert d["repetidas"] == [], d
+    assert d["declaraciones"] == 1 and d["continuaciones"] == 2
+    assert d["continuadas"] == ["TD-900", "TD-902"]
+    assert d["continuaciones_sin_declaracion"] == ["TD-902"], d
+
+
+def test_c4_una_continuacion_mal_escrita_no_cuenta_como_marca(tmp_path, monkeypatch):
+    """La marca es la palabra después del medio punto, no en cualquier sitio del título: «(ver la continuación al
+    final)» en el encabezado de apertura no convierte esa apertura en una continuación."""
+    falso = tmp_path / "deuda.md"
+    falso.write_text("## TD-900 · una — ABIERTA (ver la continuación al final de este registro)\n\n"
+                     "## TD-900 · otra\n", encoding="utf-8")
+    monkeypatch.setattr(I, "DEUDA", falso)
+    d = I.informe()["registro_de_deuda"]
+    assert d["repetidas"] == ["TD-900"], d
+    assert d["continuaciones"] == 0
 
 
 # -- D. lo que esta capa NO hace ---------------------------------------------------------------------------------------
