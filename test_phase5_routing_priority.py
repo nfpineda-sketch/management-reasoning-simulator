@@ -159,14 +159,26 @@ def test_d1_el_documento_publicado_es_el_que_su_funcion_genera():
     assert published == priority.render_all(), "regenerar con `test_routing_priority.render_all()`, nunca a mano"
 
 
+#: Las ÚNICAS funciones del arnés que escriben en el disco. `write_document()` publica el documento y
+#: `write_successors()` sella los dos sucesores (TD-481, 2026-12-23). Ninguna de las dos se llama al medir, y eso
+#: dejó de estar supuesto en sus nombres: la prueba de abajo lo comprueba por AST.
+THE_ONLY_WRITERS = ["write_document", "write_successors"]
+
+
 def test_d2_el_documento_no_escribe_nada_al_medir(monkeypatch, table):
-    """Medir no publica: sólo `write_document()` escribe, y ninguna prueba lo llama para comprobar algo."""
+    """Medir no publica ni sella: los dos escritores están nombrados, y NINGUNA otra función del arnés los llama."""
     source = (ROOT / "test_routing_priority.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     writers = [node.name for node in tree.body if isinstance(node, ast.FunctionDef)
                and any(isinstance(child, ast.Attribute) and child.attr == "write_text"
                        for child in ast.walk(node))]
-    assert writers == ["write_document"]
+    assert writers == THE_ONLY_WRITERS
+    # Y nadie más los llama: si una función de medición invocara a cualquiera de los dos, medir escribiría.
+    callers = sorted(node.name for node in tree.body if isinstance(node, ast.FunctionDef)
+                     and node.name not in THE_ONLY_WRITERS
+                     and any(isinstance(child, ast.Call) and isinstance(child.func, ast.Name)
+                             and child.func.id in THE_ONLY_WRITERS for child in ast.walk(node)))
+    assert callers == [], callers
 
 
 def test_d3_la_huella_cubre_lo_que_la_tabla_ensena_y_no_la_version_del_codigo(table):
@@ -196,12 +208,22 @@ def test_e1_ninguna_compuerta_se_movio():
 
 
 # == F · los dos registros de medición, bajo el contrato de versionado ==========================================
-RECORDS = {"PHASE5_ROUTING_EXECUTION_FREQUENCY.json": priority.EXECUTION_RECORD_ID,
-           "PHASE5_ROUTED_READER_REACH.json": priority.REACH_RECORD_ID}
+#: Las PRIMERAS representaciones del 2026-12-22. Siguen donde estaban, byte por byte: el sucesor no las reemplaza.
+FIRST_RECORDS = {"PHASE5_ROUTING_EXECUTION_FREQUENCY.json": priority.EXECUTION_RECORD_ID,
+                 "PHASE5_ROUTED_READER_REACH.json": priority.REACH_RECORD_ID}
+#: Las representaciones VIGENTES, que son las que el código lee desde el 2026-12-23.
+CURRENT_RECORDS = {"PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json": priority.EXECUTION_SUCCESSOR_ID,
+                   "PHASE5_ROUTED_READER_REACH_SUCCESSOR.json": priority.REACH_SUCCESSOR_ID}
+RECORDS = {**FIRST_RECORDS, **CURRENT_RECORDS}
 
 
-def test_f1_los_dos_registros_estan_sellados_indexados_y_con_su_procedencia():
-    """FD-ROUTE2-15: todo `*.json` bajo `docs/revision/` lo gobierna el contrato, y estos dos no son una excepción."""
+def _stored(name):
+    import historical_records as hr
+    return json.loads((ROOT / hr.RECORD_DIR / name).read_text(encoding="utf-8"))
+
+
+def test_f1_los_cuatro_registros_estan_sellados_indexados_y_con_su_procedencia():
+    """FD-ROUTE2-15: todo `*.json` bajo `docs/revision/` lo gobierna el contrato, y éstos no son una excepción."""
     import historical_records as hr
     assert hr.index_problems(ROOT) == []
     index = hr.load_index(ROOT)
@@ -214,30 +236,85 @@ def test_f1_los_dos_registros_estan_sellados_indexados_y_con_su_procedencia():
         assert entry["record_digest"] == stored["record_digest"]
         assert entry["file_sha256"] == hr.file_sha256(path)
         assert stored["provenance"]["record_id"] == record_id
-        assert stored["provenance"]["supersedes"] is None, "son primeras representaciones, no sucesoras"
         assert stored["statement"] and stored["version"] == record_id
 
 
+def test_f1b_las_primeras_representaciones_no_son_sucesoras_y_las_vigentes_las_nombran():
+    """La sucesión, leída: el primero no supera a nadie y el vigente nombra al primero por el digesto que el índice
+    le fija. `historical_records.index_problems()` lo exige, y aquí se ve de frente."""
+    import historical_records as hr
+    index = hr.load_index(ROOT)
+    for name in FIRST_RECORDS:
+        assert _stored(name)["provenance"]["supersedes"] is None, name
+    for name, first in (("PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json",
+                         "PHASE5_ROUTING_EXECUTION_FREQUENCY.json"),
+                        ("PHASE5_ROUTED_READER_REACH_SUCCESSOR.json", "PHASE5_ROUTED_READER_REACH.json")):
+        succeeded = _stored(name)["provenance"]["supersedes"]
+        assert succeeded["record"] == first
+        assert succeeded["file_sha256"] == index["records"][first]["file_sha256"]
+
+
 def test_f2_la_huella_del_codigo_generador_se_puede_recomputar_de_sus_partes():
-    """Y nombra los archivos que determinan la medición, no la versión del commit."""
+    """Y nombra los archivos que determinan la medición, no la versión del commit.
+
+    Aquí está el motivo de la sucesión, medido y no declarado: con el código de HOY la huella coincide con la de los
+    registros VIGENTES y **no** con la de las primeras representaciones. Eso es exactamente lo que el contrato dice
+    que pasa cuando cambia uno de los tres archivos, y por eso la respuesta es un sucesor y no una regeneración."""
     import historical_records as hr
     code = priority.generating_code(ROOT)
     assert sorted(code) == ["physiology_view/__init__.py", "test_integration_cost_analysis.py",
                             "test_routing_priority.py"]
     for name in RECORDS:
-        stored = json.loads((ROOT / hr.RECORD_DIR / name).read_text(encoding="utf-8"))
+        stored = _stored(name)
         assert stored["provenance"]["generating_code_fingerprint"] == hr.code_fingerprint(
             stored["provenance"]["generating_code"])
-        assert hr.same_generating_code(stored, code), name
+    for name in CURRENT_RECORDS:
+        assert hr.same_generating_code(_stored(name), code), name
+    for name in FIRST_RECORDS:
+        assert not hr.same_generating_code(_stored(name), code), name
+
+
+def test_f2b_del_codigo_generador_solo_cambio_el_archivo_que_la_sucesion_nombra():
+    """Y lo que cambió no toca lo medido: el censo de sitios de hoy es el que el registro dice haber medido."""
+    first = priority.first_execution_record(ROOT)["provenance"]["generating_code"]
+    now = priority.generating_code(ROOT)
+    moved = sorted(name for name in now if now[name] != first[name])
+    assert moved == ["test_integration_cost_analysis.py", "test_routing_priority.py"], moved
+    assert "test_integration_cost_analysis.py" in priority.SUCCESSION["what_changed_in_the_generating_code"]
+    assert "COPIAN" in priority.SUCCESSION["the_measurement_was_not_re_run"]
+
+
+def test_f2c_el_sucesor_copia_la_medicion_y_no_la_recalcula():
+    """Campo por campo: lo único que cambia es su propia procedencia, su versión y el bloque que explica por qué."""
+    for current, first in (("PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json",
+                            "PHASE5_ROUTING_EXECUTION_FREQUENCY.json"),
+                           ("PHASE5_ROUTED_READER_REACH_SUCCESSOR.json", "PHASE5_ROUTED_READER_REACH.json")):
+        nuevo, viejo = _stored(current), _stored(first)
+        propios = {"version", "succession", "provenance", "record_digest"}
+        assert set(nuevo) - set(viejo) == {"succession"}
+        assert {name: value for name, value in nuevo.items() if name not in propios} == {
+            name: value for name, value in viejo.items() if name not in propios}
+        assert nuevo["measured_on"] == viejo["measured_on"] and nuevo["date"] == viejo["date"]
+
+
+def test_f2d_los_dos_sucesores_se_reconstruyen_desde_el_arbol():
+    """No son bytes escritos a mano: este árbol los vuelve a producir idénticos, con su sello."""
+    rebuilt = priority.successors(ROOT)
+    assert sorted(rebuilt) == [priority.REACH_SUCCESSOR, priority.EXECUTION_SUCCESSOR]
+    for relative, record in rebuilt.items():
+        assert record == json.loads((ROOT / relative).read_text(encoding="utf-8")), relative
 
 
 def test_f3_el_registro_de_frecuencia_es_el_que_la_tabla_lee(table):
     """No es documentación al lado: es la fuente de una de las cinco columnas, y se comprueba que es la misma."""
-    import historical_records as hr
-    stored = json.loads((ROOT / hr.RECORD_DIR / "PHASE5_ROUTING_EXECUTION_FREQUENCY.json").read_text(encoding="utf-8"))
+    stored = _stored("PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json")
     assert priority.execution_record(ROOT)["record_digest"] == stored["record_digest"]
     assert priority.execution_calls(stored) == priority.execution_calls(priority.execution_record(ROOT))
     assert table["record"]["measured_on"] == stored["measured_on"]
+    # Y la medición que el sucesor copia es, cifra por cifra, la de la primera representación.
+    assert priority.execution_calls(stored) == priority.execution_calls(priority.first_execution_record(ROOT))
+    # La re-verificación viva que la sucesión promete: el censo de hoy es el que el registro dice haber medido.
+    assert len(table["rows"]) == stored["census_sites"] == 118
 
 
 def test_f4_el_registro_de_alcance_dice_lo_que_la_columna_de_frecuencia_no_puede_decir():

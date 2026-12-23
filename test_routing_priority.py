@@ -80,9 +80,19 @@ ELIGIBLE_TIERS = tuple(name for name in cost.TIER_NAMES if name not in OUT_OF_SC
 
 
 # == 1 · la frecuencia de ejecución, leída del registro =========================================================
-def execution_record(root: pathlib.Path | None = None) -> dict:
-    """El registro de la medición de frecuencia: sobre qué commit, con qué perfiles y con qué límite."""
+def first_execution_record(root: pathlib.Path | None = None) -> dict:
+    """La PRIMERA representación de la medición de frecuencia, tal como se selló el 2026-12-22."""
     return json.loads((pathlib.Path(root or ROOT) / RECORD).read_text(encoding="utf-8"))
+
+
+def execution_record(root: pathlib.Path | None = None) -> dict:
+    """El registro VIGENTE de la medición de frecuencia: sobre qué commit, con qué perfiles y con qué límite.
+
+    Desde el 2026-12-23 es el sucesor (`EXECUTION_SUCCESSOR`): la promoción de la Enmienda 5 cambió uno de los tres
+    archivos que nombran al código generador, así que el contrato pide una representación nueva. Las cifras son las
+    mismas, **copiadas y no recalculadas**; la primera representación sigue donde estaba, byte por byte.
+    """
+    return json.loads((pathlib.Path(root or ROOT) / EXECUTION_SUCCESSOR).read_text(encoding="utf-8"))
 
 
 def execution_calls(record) -> dict:
@@ -612,10 +622,88 @@ REACH_RECORD_ID = "PHASE5_ROUTED_READER_REACH_V1"
 REACH = "docs/revision/PHASE5_ROUTED_READER_REACH.json"
 GENERATED_ON = "2026-12-22"
 
+#: Los SUCESORES del 2026-12-23. No son una corrección: la primera representación de cada uno sigue en su sitio con
+#: sus bytes, indexada y sellada, y el sucesor la nombra. Lo que cambió es el código que define qué miden y que las
+#: lee, no lo medido.
+EXECUTION_SUCCESSOR = "docs/revision/PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json"
+REACH_SUCCESSOR = "docs/revision/PHASE5_ROUTED_READER_REACH_SUCCESSOR.json"
+EXECUTION_SUCCESSOR_ID = "PHASE5_ROUTING_EXECUTION_FREQUENCY_V2"
+REACH_SUCCESSOR_ID = "PHASE5_ROUTED_READER_REACH_V2"
+SUCCESSOR_ON = "2026-12-23"
+
+#: Por qué hay un sucesor, dicho dentro del propio registro y no sólo en un documento al lado.
+SUCCESSION = {
+    "why": ("la promoción técnica de la Enmienda 5 obligó a cambiar `test_integration_cost_analysis.py`: después de "
+            "la promoción, la taxonomía de las compuertas tenía que distinguir una compuerta que DEBE SEGUIR "
+            "CERRADA de un requisito que YA SE CUMPLE, porque mientras la enmienda era un candidato las dos cosas "
+            "coincidían. Ese archivo es una de las tres partes que nombran al código generador de estos dos "
+            "registros, así que su huella cambió y el contrato deja de aceptar una comparación con la primera "
+            "representación. Lo que corresponde entonces es un registro SUCESOR, no reescribir el primero."),
+    "the_measurement_was_not_re_run": ("la medición es un perfilado de la aplicación sobre dos encuentros completos "
+                                       "de AppTest, no una función de este árbol: sus cifras se COPIAN de la primera "
+                                       "representación y no se recalculan. Este sucesor NO afirma haber vuelto a "
+                                       "correr el perfilador, y conserva el commit y la fecha en que se midió."),
+    "what_changed_in_the_generating_code": ("`test_integration_cost_analysis.py`: `GATES`, `gates()` y "
+                                            "`render_gates()`. Ninguna de las tres entra en el camino que define el "
+                                            "censo de sitios ni en el que lee la frecuencia; eso se comprueba vivo y "
+                                            "no se declara aquí (`test_phase5_routing_priority.py`, sección F)."),
+    "what_stays_the_same": ("el censo, las cifras por sitio y por encuentro, el commit medido, la fecha de la "
+                            "medición y el límite declarado. El sucesor cambia su propia procedencia y nada más."),
+}
+
+
+def _successor_of(first: dict, *, record_id: str, superseded: str, root: pathlib.Path | None = None) -> dict:
+    """El sucesor de una de estas dos representaciones: su cuerpo copiado, su procedencia nueva, y nada inventado."""
+    import historical_records as hr
+
+    base = pathlib.Path(root or ROOT)
+    body = {name: value for name, value in first.items() if name not in ("provenance", "record_digest")}
+    body["version"] = record_id
+    body["succession"] = dict(SUCCESSION)
+    body["provenance"] = hr.provenance(
+        record_id=record_id, generating_code=generating_code(base), source_data=first, generated_on=SUCCESSOR_ON,
+        supersedes={"record": superseded,
+                    "file_sha256": hr.file_sha256(base / hr.RECORD_DIR / superseded)})
+    return hr.seal(body)
+
+
+def successors(root: pathlib.Path | None = None) -> dict:
+    """Los dos sucesores tal como este árbol los produce ahora. Es lo que una prueba compara con lo almacenado."""
+    base = pathlib.Path(root or ROOT)
+    return {
+        EXECUTION_SUCCESSOR: _successor_of(first_execution_record(base), record_id=EXECUTION_SUCCESSOR_ID,
+                                           superseded="PHASE5_ROUTING_EXECUTION_FREQUENCY.json", root=base),
+        REACH_SUCCESSOR: _successor_of(first_reach_record(base), record_id=REACH_SUCCESSOR_ID,
+                                       superseded="PHASE5_ROUTED_READER_REACH.json", root=base),
+    }
+
+
+def write_successors(root: pathlib.Path | None = None) -> dict:
+    """Escribe los dos sucesores y los indexa. `historical_records.write()` rehúsa otros bytes sobre un archivo que
+    ya existe, así que esto no puede reescribir en el sitio ninguna representación anterior."""
+    import historical_records as hr
+
+    base = pathlib.Path(root or ROOT)
+    index = hr.load_index(base)
+    written = {}
+    for relative, record in successors(base).items():
+        path = base / relative
+        written[path.name] = hr.write(path, record)
+        index["records"][path.name] = hr.index_entry(path, hr.VERSIONED)
+    (base / hr.INDEX_PATH).write_text(
+        json.dumps(index, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    return written
+
+
+def first_reach_record(root: pathlib.Path | None = None) -> dict:
+    """La PRIMERA representación del registro de alcance, tal como se selló el 2026-12-22."""
+    return json.loads((pathlib.Path(root or ROOT) / REACH).read_text(encoding="utf-8"))
+
 
 def reach_record(root: pathlib.Path | None = None) -> dict:
-    """El registro de alcance: cuántas veces cada lector enrutado llega de verdad a la vista en un encuentro."""
-    return json.loads((pathlib.Path(root or ROOT) / REACH).read_text(encoding="utf-8"))
+    """El registro VIGENTE de alcance: cuántas veces cada lector enrutado llega de verdad a la vista. Es el sucesor
+    del 2026-12-23, por la misma razón y con las mismas cifras copiadas."""
+    return json.loads((pathlib.Path(root or ROOT) / REACH_SUCCESSOR).read_text(encoding="utf-8"))
 
 
 def generating_code(root: pathlib.Path | None = None) -> dict:

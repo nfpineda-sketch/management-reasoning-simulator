@@ -213,6 +213,10 @@ def test_e3_the_transplant_changes_only_the_respiratory_rate_and_by_how_much(con
 
 def test_e4_what_would_stop_reproducing_is_counted_and_only_read():
     risk = ss.sealed_records_at_risk()
+    # TD-481 (2026-12-23): 95 -> 97. Los DOS que lo mueven son los sucesores de los registros de enrutado
+    # (`PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json` y `PHASE5_ROUTED_READER_REACH_SUCCESSOR.json`), que la
+    # promoción de la Enmienda 5 obligó a sellar al cambiar una de las tres partes de su código generador. Ninguno
+    # lleva frecuencia respiratoria, así que las otras TRES cifras siguen donde estaban, 23, 3 y 480.
     # TD-459 (2026-12-22): 92 -> 95 y 22 -> 23. Los TRES registros que lo mueven son los que la jornada selló y
     # están nombrados: `PHASE5_GI_CLOSURE.json` (que es además el que lleva una frecuencia respiratoria, de ahí el
     # +1 de la segunda cifra), `PHASE5_ROUTED_READER_REACH.json` y `PHASE5_ROUTING_EXECUTION_FREQUENCY.json`.
@@ -220,7 +224,7 @@ def test_e4_what_would_stop_reproducing_is_counted_and_only_read():
     # siguen siendo 3 -- los mismos tres `PHASE3_GI_STAGE_3B_REVIEW_SET*` que la última aserción de esta prueba
     # comprueba por nombre-- y los valores en riesgo siguen siendo 480. Lo que crece es cuántos registros sellados
     # MENCIONAN la familia, que crece con cada registro nuevo sobre la hemorragia digestiva y no pone nada en riesgo.
-    assert risk["records_that_name_the_family"] == M["sealed_records_that_name_gi_bleed"] == 95
+    assert risk["records_that_name_the_family"] == M["sealed_records_that_name_gi_bleed"] == 97
     assert risk["records_that_also_carry_a_respiratory_rate"] == M[
         "sealed_records_that_also_carry_a_respiratory_rate"] == 23
     assert len(risk["records_that_store_the_cores_respiratory_rate"]) == M[

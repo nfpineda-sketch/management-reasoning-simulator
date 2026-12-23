@@ -268,6 +268,11 @@ def test_c3_esta_etapa_no_edita_el_nucleo_ni_mueve_su_digesto():
 #: ninguno, y la prueba de abajo lo comprueba comparando el conjunto, no afirmándolo.
 RECORDS_ALREADY_IN_THE_BASE_TREE = ("PHASE5_GI_CLOSURE.json", "PHASE5_ROUTED_READER_REACH.json",
                                     "PHASE5_ROUTING_EXECUTION_FREQUENCY.json")
+#: Y los que la reparación de la promoción añadió el 2026-12-23 (TD-481), que tampoco son de esta etapa: los dos
+#: sucesores de los registros de enrutado. Van en su propia tupla para que «esta etapa no añade ninguno» siga
+#: diciendo algo: si esta etapa sellara uno, no estaría en ninguna de las dos y la prueba caería.
+RECORDS_ADDED_BY_THE_PROMOTION_REPAIR = ("PHASE5_ROUTED_READER_REACH_SUCCESSOR.json",
+                                         "PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json")
 
 
 def test_c4_no_anade_ningun_registro_sellado_y_el_indice_no_tiene_problemas():
@@ -280,7 +285,7 @@ def test_c4_no_anade_ningun_registro_sellado_y_el_indice_no_tiene_problemas():
     import historical_records as hr
     assert hr.index_problems() == []
     assert sorted(path.name for path in pathlib.Path("docs/revision").glob("PHASE5*")) == \
-        sorted(RECORDS_ALREADY_IN_THE_BASE_TREE)
+        sorted(RECORDS_ALREADY_IN_THE_BASE_TREE + RECORDS_ADDED_BY_THE_PROMOTION_REPAIR)
     from phase5_families import measured as me
     assert me.ADDS_A_SEALED_RECORD is False and me.MOVES_THE_HISTORICAL_INDEX is False
 

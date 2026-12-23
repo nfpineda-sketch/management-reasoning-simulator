@@ -32,6 +32,11 @@ REGISTROS_PHASE5_DE_OTRAS_LINEAS = frozenset({
     "PHASE5_GI_CLOSURE.json",                     # cierre progresivo de la hemorragia digestiva
     "PHASE5_ROUTED_READER_REACH.json",            # cuántas veces cada lector enrutado llega a la vista
     "PHASE5_ROUTING_EXECUTION_FREQUENCY.json",    # frecuencia de ejecución real de cada sitio del censo
+    # Los dos sucesores del 2026-12-23 (TD-481), de la misma línea de enrutado: la promoción de la Enmienda 5 movió
+    # uno de los tres archivos del código generador de esos dos registros, y el contrato pide una representación
+    # nueva en vez de reescribir la primera. Tampoco son de esta capa.
+    "PHASE5_ROUTED_READER_REACH_SUCCESSOR.json",
+    "PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json",
 })
 
 

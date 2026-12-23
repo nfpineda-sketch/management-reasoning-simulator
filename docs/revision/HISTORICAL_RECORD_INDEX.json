@@ -661,11 +661,23 @@
    "record_digest": "9152af023b0d25fc902345f1cd42205bb5d7cf50e38a25605a2bca5f3e4f7748",
    "record_id": "PHASE5_ROUTED_READER_REACH_V1"
   },
+  "PHASE5_ROUTED_READER_REACH_SUCCESSOR.json": {
+   "class": "VERSIONED",
+   "file_sha256": "7710105db6f588e0c5e2e1d26a3b723654afd3b245cb4bb6f46550f1a8c7e554",
+   "record_digest": "2a16d345d1dc24ec281f1562887a8720de641352a62b14346f4e946a25ceb50b",
+   "record_id": "PHASE5_ROUTED_READER_REACH_V2"
+  },
   "PHASE5_ROUTING_EXECUTION_FREQUENCY.json": {
    "class": "VERSIONED",
    "file_sha256": "59cb5dd15283b9a94d14c0423e2c44d34b89c804da1038d29ef7c92a36135ee6",
    "record_digest": "063b329d39900a11a5536383b342b56c8db63b32b94d5e85e949299821584b3a",
    "record_id": "PHASE5_ROUTING_EXECUTION_FREQUENCY_V1"
+  },
+  "PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json": {
+   "class": "VERSIONED",
+   "file_sha256": "710865c6e513a8df815cf9e8963f85eb20edaccc7a4d5e5d6e7f76078e81f69e",
+   "record_digest": "c0b72173e606d7fbc0ee3b0a9666aff77f0f6a00d90901d1b71b469ee58484cb",
+   "record_id": "PHASE5_ROUTING_EXECUTION_FREQUENCY_V2"
   }
  },
  "rule": "A record listed here is immutable: its bytes are the pinned ones. It is never regenerated under new code; a newer representation is a successor record that names the one it supersedes."

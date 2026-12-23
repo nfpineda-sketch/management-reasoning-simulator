@@ -59,7 +59,12 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: el digesto se recomputo con hr.entries_digest sobre el indice resuelto, no a mano. El valor anterior,
 #: 1724bf3dcc197084c53fdb591e650274bcb18ce54ce3211c07ce9b27d1deb2fa, es el de esas mismas 145 entradas con la
 #: de la Enmienda 5 todavia abierta.
-ALL_ENTRIES_DIGEST = "fb2659032b74fed5e3a98bdd11cddaed50d36fe929cb6b37fa7f0f8be11533f7"
+#: 2026-12-23 (TD-481): 145 -> 147. Las DOS entradas nuevas son los sucesores que la promocion de la Enmienda 5
+#: obligo a sellar -- cambio `test_integration_cost_analysis.py`, una de las tres partes del codigo generador
+#: de los dos registros de enrutado, asi que el contrato pide una representacion nueva --:
+#: PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json y PHASE5_ROUTED_READER_REACH_SUCCESSOR.json. Las dos
+#: primeras representaciones siguen indexadas con sus bytes y ningun pin anterior se edito.
+ALL_ENTRIES_DIGEST = "74e1ab38386db041a1791b78146a973a9b2295a8f71f1858e446cdab8f3ae681"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 
