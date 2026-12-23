@@ -38,22 +38,49 @@ NARRATIVE_FIELDS = ("presentation", "history", "examination", "investigations")
 DECLARATIVE_FIELDS = ("id", "patient", "observable", "engine")
 
 
-def _template(family: str) -> dict:
-    """El caso de la familia que sirve de plantilla. **Declarado**: el primero del banco, por orden de su id."""
+def templates_of(family: str) -> list:
+    """Las plantillas que la familia ofrece, y cuáles se anclan, **leído** de la regla certificada del arribo.
+
+    No elige ninguna y no recomienda: enumera. Medido el 2026-12-23 sobre las 31 variantes del banco, 29 se anclan
+    y 2 no --`bradycardia_avb3_78f` y `anaphylaxis_63m_betablocked`--, las dos por la misma causa: la regla del
+    arribo sólo ancla un arribo **sinusal**, y esos dos casos declaran bloqueo AV completo y fibrilación auricular.
+    Eso no es un defecto del taller ni de la familia: es el alcance de la regla, dicho con sus palabras.
+    """
+    import clinical_cases
+    from phase5_families import arrival
+    out = []
+    for variant in sorted(clinical_cases.FAMILIES[str(family)]["variants"], key=lambda item: str(item["id"])):
+        why = arrival.refusals(str(family), str(variant["id"]))
+        out.append({"case_id": str(variant["id"]), "anchors": why == [], "why_it_would_not_anchor": why})
+    return out
+
+
+def _template(family: str, template_id: str | None = None) -> dict:
+    """El caso de la familia que sirve de plantilla.
+
+    Por omisión, **declarado**: el primero del banco por orden de su id, que es lo que era y no se cambia. Con
+    `template_id`, el que se pida; si la familia no lo tiene, falla cerrado en vez de caer en otro.
+    """
     import clinical_cases
     variants = sorted(clinical_cases.FAMILIES[str(family)]["variants"], key=lambda item: str(item["id"]))
     if not variants:
         raise KeyError(f"la familia {family!r} no tiene ningún caso del que partir")
-    return copy.deepcopy(variants[0])
+    if template_id is None:
+        return copy.deepcopy(variants[0])
+    for variant in variants:
+        if str(variant["id"]) == str(template_id):
+            return copy.deepcopy(variant)
+    raise KeyError(f"la familia {family!r} no tiene el caso {template_id!r}: "
+                   f"tiene {[str(v['id']) for v in variants]}")
 
 
-def generate(proposal: Mapping, *, case_id: str, family: str) -> dict:
+def generate(proposal: Mapping, *, case_id: str, family: str, template_id: str | None = None) -> dict:
     """El esqueleto declarativo del caso, derivado de la propuesta y de la plantilla de su familia.
 
     Determinista y sin modelo: lo que no viene de la propuesta se **hereda** de la plantilla y se marca como
     heredado. Los campos narrativos quedan vacíos y declarados como huecos.
     """
-    template = _template(family)
+    template = _template(family, template_id)
     draft = {name: copy.deepcopy(template.get(name)) for name in DECLARATIVE_FIELDS}
     draft["id"] = str(case_id)
     inherited = sorted(name for name in DECLARATIVE_FIELDS if name != "id")
@@ -68,7 +95,13 @@ def generate(proposal: Mapping, *, case_id: str, family: str) -> dict:
                               "behaviors_to_observe": list(proposal.get("behaviors_to_observe") or ()),
                               "definitive_actions_modelled": list(proposal.get("definitive_actions_modelled") or ())},
         "template": {"case_id": str(template["id"]),
-                     "why": "el primer caso de la familia por orden de su identificador, declarado y no elegido"},
+                     "why": ("el caso que se pidió" if template_id is not None else
+                             "el primer caso de la familia por orden de su identificador, declarado y no elegido"),
+                     "it_was_asked_for": template_id is not None,
+                     # Las alternativas, para que una persona docente elija con lo que la regla dice de cada una.
+                     # El taller no elige: la plantilla por omisión de una familia puede no ser anclable, y en
+                     # `bradycardia` lo es justamente la primera por id.
+                     "the_familys_templates": templates_of(family)},
         "inherited_from_the_template": inherited,
         "narrative_gaps": gaps,
         "no_state_authorizes": NO_STATE_AUTHORIZES,
@@ -92,6 +125,11 @@ def review(draft: Mapping) -> dict:
         "inherited_values_to_confirm": inherited,
         "observable_values": observable,
         "the_template_it_came_from": (draft.get("template") or {}).get("case_id"),
+        "templates_that_anchor": [t["case_id"] for t in ((draft.get("template") or {}).get("the_familys_templates")
+                                                         or ()) if t.get("anchors")],
+        "templates_that_do_not_anchor": [{"case_id": t["case_id"], "why": t["why_it_would_not_anchor"]}
+                                         for t in ((draft.get("template") or {}).get("the_familys_templates") or ())
+                                         if not t.get("anchors")],
         "what_review_does_not_do": "no aprueba el caso ni lo valida clínicamente: enumera lo que hay que mirar",
         "ready_to_probe": True,
         "ready_for_a_resident": False,
@@ -170,9 +208,9 @@ def probe(draft: Mapping) -> dict:
 
 
 def circuit(proposal: Mapping, *, case_id: str, family: str,
-            changes: Mapping[str, Any] | None = None) -> dict:
+            changes: Mapping[str, Any] | None = None, template_id: str | None = None) -> dict:
     """Los cuatro verbos seguidos, cada uno con su salida, para poder ver el circuito entero de una vez."""
-    generated = generate(proposal, case_id=case_id, family=family)
+    generated = generate(proposal, case_id=case_id, family=family, template_id=template_id)
     reviewed = review(generated)
     modified = modify(generated, changes or {})
     probed = probe(modified)

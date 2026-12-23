@@ -136,3 +136,94 @@ def test_e3_el_taller_no_llama_a_ningun_modelo_ni_escribe_nada():
     assert "openai" not in nombres and "clinical_core" not in nombres, nombres
     assert not [n for n in ast.walk(arbol) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
                 and n.func.attr in ("write_text", "write_bytes", "dump")]
+
+
+# -- F. las doce familias, no una ----------------------------------------------------------------------------------
+#
+# Hasta el 2026-12-23 este archivo probaba el circuito con UNA familia, `gi_bleed`, y de ahí no se podía saber si el
+# taller servía para el banco o sólo para ella. Estas pruebas lo miden sobre las doce.
+def _todas_las_familias():
+    import clinical_cases
+    return sorted(clinical_cases.FAMILIES)
+
+
+@pytest.fixture(scope="module")
+def programa_de_urgencia():
+    return cr.programs()["EMERGENCY_MEDICINE_REFERENCE"]
+
+
+def test_f1_el_circuito_entero_corre_en_las_doce_familias(programa_de_urgencia):
+    """Correr no es anclar: lo que se mide aquí es que ninguna familia rompe el circuito, y que las cuatro salidas
+    aparecen con su estado. Si una familia no se anclara, se dice en `test_e2` y con el motivo de la regla."""
+    for familia in _todas_las_familias():
+        propuesta = cp.propose(programa_de_urgencia, COMPETENCIA, training_level=2, family=familia)
+        salida = cw.circuit(propuesta, case_id=f"{familia}_ws_e1", family=familia)
+        assert [salida[clave]["state"] for clave in ("generated", "reviewed", "modified", "probed")] == list(cw.STATES)
+        assert salida["probed"]["declarative_fields_missing"] == [], familia
+        assert salida["probed"]["narrative_still_missing"] == sorted(cw.NARRATIVE_FIELDS), familia
+        assert salida["reviewed"]["ready_for_a_resident"] is False, familia
+        assert salida["probed"]["no_state_authorizes"] == cw.NO_STATE_AUTHORIZES, familia
+
+
+def test_f2_de_las_treinta_y_una_variantes_dos_no_anclan_y_la_causa_es_la_misma(programa_de_urgencia):
+    """Medido, no supuesto, y leído de la regla certificada del arribo: `bradycardia_avb3_78f` declara bloqueo AV
+    completo y `anaphylaxis_63m_betablocked` declara fibrilación auricular, y la regla sólo ancla un arribo sinusal.
+    No es un defecto del taller: es el alcance de la regla, y el taller lo nombra con sus palabras."""
+    anclan, no_anclan = [], []
+    for familia in _todas_las_familias():
+        for plantilla in cw.templates_of(familia):
+            (anclan if plantilla["anchors"] else no_anclan).append(plantilla)
+    assert len(anclan) + len(no_anclan) == 31, len(anclan) + len(no_anclan)
+    assert [p["case_id"] for p in no_anclan] == ["anaphylaxis_63m_betablocked", "bradycardia_avb3_78f"]
+    for plantilla in no_anclan:
+        assert any("only a sinus arrival is anchored" in motivo for motivo in plantilla["why_it_would_not_anchor"])
+
+
+def test_f3_la_plantilla_por_omision_de_una_familia_puede_no_anclar_y_el_taller_lo_dice(programa_de_urgencia):
+    """El defecto que esto encontró: la plantilla por omisión es la primera por id, y en `bradycardia` ésa es
+    justamente la que no ancla, así que la familia entera parecía inservible. En `anaphylaxis` no se veía porque la
+    primera sí ancla."""
+    propuesta = cp.propose(programa_de_urgencia, COMPETENCIA, training_level=2, family="bradycardia")
+    salida = cw.circuit(propuesta, case_id="bradycardia_ws_e3", family="bradycardia")
+    assert salida["generated"]["template"]["case_id"] == "bradycardia_avb3_78f"
+    assert salida["probed"]["the_template_anchors"] is False
+    assert salida["probed"]["the_skeleton_is_anchorable"] is False
+    assert any("Complete AV block" in motivo
+               for motivo in salida["probed"]["why_the_template_would_not_anchor"])
+    # y la revisión ofrece las alternativas, sin elegir ninguna
+    assert salida["reviewed"]["templates_that_anchor"] == ["bradycardia_bb_54f", "bradycardia_ccb_68m",
+                                                           "bradycardia_hyperk_63m"]
+    assert [p["case_id"] for p in salida["reviewed"]["templates_that_do_not_anchor"]] == ["bradycardia_avb3_78f"]
+
+
+def test_f4_con_una_plantilla_anclable_pedida_la_misma_familia_si_se_ancla(programa_de_urgencia):
+    propuesta = cp.propose(programa_de_urgencia, COMPETENCIA, training_level=2, family="bradycardia")
+    salida = cw.circuit(propuesta, case_id="bradycardia_ws_e4", family="bradycardia",
+                        template_id="bradycardia_bb_54f")
+    assert salida["generated"]["template"]["case_id"] == "bradycardia_bb_54f"
+    assert salida["generated"]["template"]["it_was_asked_for"] is True
+    assert salida["probed"]["the_template_anchors"] is True
+    assert salida["probed"]["the_skeleton_is_anchorable"] is True
+
+
+def test_f5_la_plantilla_por_omision_no_cambio(programa_de_urgencia):
+    """La elección por omisión es declarada y sigue siendo la misma: pedir una plantilla es una capacidad nueva, no
+    un cambio de la anterior. Si esto cambiara, los esqueletos de antes dejarían de ser reproducibles."""
+    for familia in _todas_las_familias():
+        propuesta = cp.propose(programa_de_urgencia, COMPETENCIA, training_level=2, family=familia)
+        generado = cw.generate(propuesta, case_id=f"{familia}_ws_e5", family=familia)
+        assert generado["template"]["case_id"] == cw.templates_of(familia)[0]["case_id"], familia
+        assert generado["template"]["it_was_asked_for"] is False
+
+
+def test_f6_una_plantilla_que_la_familia_no_tiene_falla_cerrado(programa_de_urgencia):
+    propuesta = cp.propose(programa_de_urgencia, COMPETENCIA, training_level=2, family="gi_bleed")
+    with pytest.raises(KeyError) as fallo:
+        cw.generate(propuesta, case_id="x", family="gi_bleed", template_id="acs_48m_wellens")
+    assert "gi_bleed_57m" in str(fallo.value), "y dice cuáles tiene, en vez de caer en otra"
+
+
+def test_f7_el_inventario_enumera_y_no_recomienda():
+    """La IA propone; la persona docente confirma. El inventario no puede traer una elección hecha."""
+    for plantilla in cw.templates_of("bradycardia"):
+        assert set(plantilla) == {"case_id", "anchors", "why_it_would_not_anchor"}, sorted(plantilla)

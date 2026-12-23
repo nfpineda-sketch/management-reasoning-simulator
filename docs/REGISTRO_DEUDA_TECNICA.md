@@ -6085,3 +6085,69 @@ Y entonces la captura hizo lo que la captura sirve para hacer: **encontró dos d
 **Sigue abierto.** La redacción en español del taller y de la barrera del intento activo no la ha revisado ninguna
 persona docente. Y el ejecutor escalonado sigue decidiendo si levanta PostgreSQL leyendo el texto de cada archivo:
 un archivo que lo necesita por un arnés importado sigue siendo invisible para esa heurística.
+
+### TD-488 · El circuito docente de casos se probaba con una familia, y con la plantilla equivocada en otra
+
+El taller de casos —generar, revisar, modificar, probar— se ejercitaba **sólo** con `gi_bleed`, así que de sus
+pruebas no se podía saber si servía para el banco o sólo para esa familia. Medido el 2026-12-23 sobre las **doce**
+familias y sus **31** variantes:
+
+- el circuito **corre entero en las doce**, con sus cuatro estados, sin campos declarativos faltantes y con los
+  cuatro huecos narrativos declarados en todas;
+- de las 31 variantes, **29 se anclan y 2 no**: `bradycardia_avb3_78f`, que declara bloqueo AV completo, y
+  `anaphylaxis_63m_betablocked`, que declara fibrilación auricular. Las dos por la **misma** causa, y la dice la
+  regla certificada del arribo con sus propias palabras: *only a sinus arrival is anchored*.
+
+Esas dos **no son un defecto** del taller ni de la familia: son el alcance de la regla, y el taller ya lo informaba
+por su nombre en vez de fallar en silencio. El defecto era otro, y estaba escondido detrás de la única familia que
+se probaba: **la plantilla por omisión es la primera variante por orden de identificador**, y en `bradycardia` ésa
+es justamente la que no ancla, de modo que la familia entera parecía inservible. En `anaphylaxis` el mismo problema
+no se veía, porque allí la primera sí ancla.
+
+**Lo que se hizo.** `templates_of(family)` enumera las plantillas de la familia con si se anclan y por qué no,
+**leído** de `arrival.refusals` y sin recalcular nada; `generate` y `circuit` aceptan `template_id` y **fallan
+cerrado** —diciendo cuáles tiene la familia— si se pide uno que no existe; y la revisión ofrece las anclables y las
+no anclables con su motivo. La elección **por omisión no cambió**: pedir una plantilla es una capacidad nueva, no un
+cambio de la anterior, porque si cambiara, los esqueletos generados antes dejarían de ser reproducibles
+(`test_f5` lo mide familia por familia).
+
+**Lo que no se hizo, a propósito.** El taller **no elige** por nadie: el inventario enumera y no recomienda
+(`test_f7` comprueba que no trae ningún campo de recomendación). Ampliar la regla del arribo a un arribo no sinusal
+sería tocar fisiología certificada y es una decisión clínica, no de código. Y ningún estado del taller autoriza nada:
+la validación clínica y la aprobación educativa siguen siendo pasos independientes que no ocurren aquí.
+
+**Y en la pantalla, que es donde el defecto se veía.** El taller podía saberlo todo y la persona docente seguir
+atascada: la pantalla generaba con la plantilla por omisión y no había forma de cambiarla. Ahora hay un desplegable
+de plantilla cuya **primera opción sigue siendo la declarada**, que rotula «no se ancla» las que la regla rechaza y
+que avisa, cuando la elegida es una de ésas, que otra plantilla de la misma familia puede anclarse. La pantalla
+tampoco elige: ofrece con el motivo a la vista. Comprobado **por la página real** con `AppTest`, no leyendo el
+código: en `bradycardia`, la plantilla por omisión deja el paso 4 en «no se puede anclar», y eligiendo
+`bradycardia_bb_54f` el mismo paso pasa a «se puede anclar».
+
+**Medido:** `test_phase5_case_workshop.py` pasa de 13 a **20** pruebas (serie F, siete nuevas) y
+`test_phase5_case_workshop_screen.py` gana tres (serie e); los cuatro archivos que tocan el taller y el censo de
+idioma dan **73 aprobadas y 8 omitidas**.
+
+**Pendiente.** La redacción en español de los tres textos nuevos de la pantalla no la ha revisado ninguna persona
+docente, y las capturas ANTES/DESPUÉS de este desplegable **no se tomaron**.
+
+### TD-489 · La pantalla del taller decía que el único programa verificado era provisional
+
+Encontrado **mirando una captura**, no leyendo el código: en la sección del taller, bajo
+`EMERGENCY_MEDICINE_REFERENCE` —el único marco cuyo documento oficial está verificado— aparecía el aviso «This
+programme is provisional: its official document has not been verified, so it may not read the evidence of any real
+encounter».
+
+La causa: la pantalla leía `program["official_document"]["verified"]`, y **ningún** programa tiene esa clave. La
+condición era, por tanto, siempre falsa, y el aviso salía en los tres marcos. La clave real es `document_state`
+—`VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT` para Urgencia y `PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM` para
+Interna y Hospital Medicine— y quien decide si un estado permite leer evidencia es `may_read_evidence`, que falla
+cerrado.
+
+Por qué importa más que un rótulo: el aviso habla de la **verificación documental**, que es el paso que la
+metodología mantiene independiente de todo lo demás, y decía de un marco verificado lo contrario de lo que el
+registro declara. Una pantalla que se equivoca al decir qué está verificado es peor que una que no lo diga.
+
+Reparado leyendo `document_state` y llamando a `may_read_evidence` en vez de volver a escribir la regla en la
+pantalla. Medido **por la página real** con `AppTest` (`test_e4`): con el programa de Urgencia el aviso **no**
+aparece, y al cambiar a un marco provisional aparece.

@@ -66,6 +66,11 @@ def observable_paths(draft) -> list:
     return [f"observable.{name}" for name in sorted(observable)]
 
 
+def _etiqueta(plantilla) -> str:
+    """El nombre de una plantilla en el desplegable, con lo que la regla dice de ella y sin juzgarla."""
+    return plantilla["case_id"] if plantilla["anchors"] else f"{plantilla['case_id']} · {_t('does not anchor')}"
+
+
 def _gap_rows(reviewed) -> list:
     return [{"What is missing": name, "Who writes it": _t("A person, never a model")}
             for name in reviewed.get("narrative_gaps_to_write") or ()]
@@ -111,7 +116,14 @@ def render(context, *, environ=None):
             return None
         name = st.selectbox(_t("Programme"), sorted(found), key="_workshop_programme")
         program = found[name]
-        verified = bool((program.get("official_document") or {}).get("verified"))
+        # `TD-489`: esto leía `program["official_document"]["verified"]`, una clave que **ningún** programa tiene,
+        # así que `verified` era siempre falso y la pantalla rotulaba «provisional» a los tres --incluido
+        # `EMERGENCY_MEDICINE_REFERENCE`, que es el único con documento verificado-- y le decía a quien lo mirara
+        # que no puede leer la evidencia de un encuentro real, que es lo contrario de lo que el registro declara.
+        # Se vio mirando una captura, no leyendo el código. La clave es `document_state`, y quien decide si ese
+        # estado permite leer evidencia es `curricular_program.may_read_evidence`, que falla cerrado: se usa ésa en
+        # vez de volver a escribir la regla aquí.
+        verified = cp.may_read_evidence(program.get("document_state"))
         if not verified:
             st.caption(_t("This programme is provisional: its official document has not been verified, so it may "
                           "not read the evidence of any real encounter. Proposing a case does not read evidence."))
@@ -122,6 +134,17 @@ def render(context, *, environ=None):
         code = st.selectbox(_t("Competency"), codes, key="_workshop_competency")
         level = st.selectbox(_t("Training level"), [1, 2, 3], index=1, key="_workshop_level")
         family = st.selectbox(_t("Clinical family"), families(), key="_workshop_family")
+        # La plantilla, con lo que la regla del arribo dice de cada una. `TD-488`: la plantilla por omisión es la
+        # primera variante por identificador y en `bradycardia` ésa es justamente la que no se ancla, así que la
+        # familia entera parecía inservible desde aquí. La pantalla no elige por nadie: ofrece, con el motivo a la
+        # vista, y la primera opción sigue siendo la declarada.
+        plantillas = cw.templates_of(family)
+        etiquetas = {_etiqueta(t): t["case_id"] for t in plantillas}
+        elegida = st.selectbox(_t("Template"), list(etiquetas), key="_workshop_template")
+        template_id = etiquetas[elegida]
+        if not next(t for t in plantillas if t["case_id"] == template_id)["anchors"]:
+            st.caption(_t("This template does not anchor, and step 4 says why. Another template of the same family "
+                          "may anchor."))
         case_id = st.text_input(_t("Identifier for the draft"), value=f"{family}_workshop_01",
                                 key="_workshop_case_id")
         # Que la persona docente PIDIÓ ver un borrador, y nada más. Medido con `AppTest`: colgar el borrador de la
@@ -135,7 +158,8 @@ def render(context, *, environ=None):
             return None
         try:
             proposal = cp.propose(program, code, training_level=level, family=family)
-            draft = cw.generate(proposal, case_id=case_id.strip() or f"{family}_workshop_01", family=family)
+            draft = cw.generate(proposal, case_id=case_id.strip() or f"{family}_workshop_01", family=family,
+                                template_id=template_id)
         except Exception as exc:                              # el taller falla cerrado y dice por qué
             st.error(_t("The draft could not be built: {v0}", v0=str(exc)))
             return None

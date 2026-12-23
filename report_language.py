@@ -2664,6 +2664,10 @@ ES = {
     'New value': 'Valor nuevo',
     'Training level': 'Nivel de formación',
     'Clinical family': 'Familia clínica',
+    'Template': 'Plantilla',
+    'does not anchor': 'no se ancla',
+    'This template does not anchor, and step 4 says why. Another template of the same family may anchor.':
+        'Esta plantilla no se ancla, y el paso 4 dice por qué. Otra plantilla de la misma familia puede anclarse.',
     'Identifier for the draft': 'Identificador del borrador',
     'Build the draft': 'Construir el borrador',
     'The draft could not be built: {v0}': 'No se pudo construir el borrador: {v0}',

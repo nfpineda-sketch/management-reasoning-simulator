@@ -214,3 +214,66 @@ def test_c6_los_dos_rotulos_de_esa_tabla_se_pueden_decir_en_espanol():
     import report_language
     assert report_language.t("Inherited section", "es") == "Sección heredada"
     assert report_language.t("Values it brought", "es") == "Cuántos valores trajo"
+
+
+# -- e · la plantilla se elige en la página, y la regla dice de cada una lo que dice -------------------------------
+def test_e1_el_desplegable_de_plantilla_esta_en_la_pagina_y_su_primera_opcion_es_la_declarada(program, monkeypatch):
+    """`TD-488`: sin esto, la plantilla era la primera variante por identificador y no había forma de cambiarla
+    desde la pantalla. En `bradycardia` esa primera es justamente la que no se ancla."""
+    import case_workshop as cw
+    monkeypatch.setenv(screen.FLAG, "on")
+    store, people, _engine = program
+    at = E.open_app(people["faculty"]["token"])
+    desplegable = E.widget(at.selectbox, "Template")
+    familia = E.widget(at.selectbox, "Clinical family").value
+    plantillas = cw.templates_of(familia)
+    assert desplegable.value.startswith(plantillas[0]["case_id"]), (desplegable.value, familia)
+    assert len(desplegable.options) == len(plantillas)
+
+
+def test_e2_una_plantilla_que_no_ancla_se_dice_en_la_pagina_y_otra_de_la_misma_familia_si_ancla(program, monkeypatch):
+    """Por la página real, no por la lectura del código: la familia donde el defecto se veía."""
+    monkeypatch.setenv(screen.FLAG, "on")
+    store, people, _engine = program
+    at = E.open_app(people["faculty"]["token"])
+    E.widget(at.selectbox, "Clinical family").set_value("bradycardia").run()
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    assert "does not anchor" in E.text_of(at), "la pantalla calla que la plantilla por omisión no se ancla"
+    E.widget(at.button, "Build the draft").click().run()
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    assert "cannot be anchored" in E.text_of(at), E.text_of(at)[-600:]
+    # y con una plantilla anclable de la MISMA familia, el paso 4 cambia
+    E.widget(at.selectbox, "Template").set_value("bradycardia_bb_54f").run()
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    pagina = E.text_of(at)
+    assert "can be anchored" in pagina, pagina[-600:]
+
+
+def test_e3_los_textos_nuevos_se_pueden_decir_en_espanol():
+    import report_language as rl
+    for texto in ("Template", "does not anchor",
+                  "This template does not anchor, and step 4 says why. Another template of the same family "
+                  "may anchor."):
+        assert rl.ES.get(texto) and rl.ES[texto] != texto, texto
+
+
+def test_e4_el_aviso_de_programa_provisional_sale_solo_en_los_provisionales(program, monkeypatch):
+    """`TD-489`, y se vio **mirando una captura**: el aviso leía una clave que ningún programa tiene
+    (`official_document.verified`), así que salía en los tres, también en el único con documento verificado, y le
+    decía a quien lo mirara que no puede leer la evidencia de un encuentro real. Es lo contrario de lo que el
+    registro declara, y era un aviso sobre la verificación documental: justo el paso que debe decir la verdad."""
+    import curricular_program as cp
+    import curricular_registry as cr
+    aviso = "This programme is provisional"
+    monkeypatch.setenv(screen.FLAG, "on")
+    store, people, _engine = program
+    at = E.open_app(people["faculty"]["token"])
+    desplegable = E.widget(at.selectbox, "Programme")
+    programas = cr.programs()
+    assert cp.may_read_evidence(programas[desplegable.value].get("document_state")) is True, desplegable.value
+    assert aviso not in E.text_of(at), "el único programa con documento verificado se rotulaba provisional"
+    provisional = next(n for n in sorted(programas)
+                       if not cp.may_read_evidence(programas[n].get("document_state")))
+    E.widget(at.selectbox, "Programme").set_value(provisional).run()
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    assert aviso in E.text_of(at), f"{provisional} es provisional y la pantalla no lo dice"
