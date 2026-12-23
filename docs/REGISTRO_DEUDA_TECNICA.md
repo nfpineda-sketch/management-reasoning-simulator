@@ -6031,6 +6031,24 @@ la declaración que el ejecutor lee, y con ella las 17 pruebas corren (`LEVANTAD
 nivel de importación en vez de leer sólo el texto del archivo es una decisión de diseño del ejecutor, y hacerlo
 pondría a pedir cluster a muchos más archivos, con lo que eso cuesta en cada corrida.
 
+**Lo que NO se pudo mirar, y por qué.** Esta sección **no tiene captura visual**. Lo verificado es su conducta sobre
+la aplicación real con `AppTest` —que el título aparece en el portal docente, que un residente no la ve aunque el
+interruptor esté encendido, que los cuatro verbos se dibujan sin excepción y que no se escribe nada—, pero eso no
+dice si algo se recorta o se parte. Las dos cosas que faltan para capturarla con la skill `ux-antes-despues`, que es
+la que aísla el navegador sin red ni credenciales, están nombradas:
+
+1. su `entorno.py iniciar` arma el entorno del servidor desde una lista fija (`MRS_AUTH_MODE`, `MRS_DATABASE_URL`,
+   `MRS_OFFLINE_CASES`, …) y **no tiene manera de pasar una bandera del operador**, así que no puede levantar un
+   servidor con `MRS_CASE_WORKSHOP` encendido. Haría falta una opción acotada, del tipo `--extra MRS_X=Y`, que sólo
+   admita nombres `MRS_*` y por omisión no cambie nada;
+2. los dos perfiles de captura (`perfil_encuentro_clinico.json`, `perfil_hemorragia_digestiva.json`) son del
+   **encuentro del residente**: ninguno entra al portal docente, y la skill dice expresamente que no se le exigen a
+   una pantalla pasos que no tiene. Haría falta un perfil docente.
+
+No es una comparación ANTES/DESPUÉS pendiente: la sección es nueva y no hay ANTES con que compararla. Es una captura
+de un solo lado que hoy no se puede tomar con el aislamiento que la skill garantiza, y tomarla sin ese aislamiento
+sería peor que no tomarla. Lo mismo vale para la sección de la ruta de demostración (`TD-477`).
+
 **Sin:** fisiología nueva, parámetro elegido o calibrado, cambios en `clinical_core/`, el lector, los baselines ni
 ningún registro sellado; sin ampliar ninguna autoridad; sin IA en ninguna ruta del taller ni de la pantalla; sin
 puntaje; sin iniciar el piloto.
