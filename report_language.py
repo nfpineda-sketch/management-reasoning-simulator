@@ -2662,6 +2662,21 @@ ES = {
     'This encounter recorded no decisions, so it has no Management Trace to read.':
         'Este encuentro no registró decisiones, así que no tiene Management Trace que leer.',
     'Development encounter': 'Encuentro de desarrollo',
+    # La lectura de la ruta de los valores de la cabecera (AF12): qué motor produce cada uno. Es una lectura de
+    # desarrollo dentro de la misma demostración y no cambia nada de lo que ve el residente.
+    'Which engine produces each value on the bedside header':
+        'Qué motor produce cada valor de la cabecera',
+    'Measured on a real encounter by its test, not declared here. Four values are painted; of those, the pressure is the only one that goes through the provenance view, and even that one is shown without an engine mark. The distinction is in the route, not in what the header says.':
+        'Medido sobre un encuentro real por su prueba, no declarado aquí. Se pintan cuatro valores; de ellos, la presión es el único que pasa por la vista de procedencia, y aun ése se muestra sin marca de motor. La distinción está en la ruta, no en lo que la cabecera dice.',
+    'Value': 'Valor',
+    'Where it comes from': 'De dónde sale',
+    'What the screen shows': 'Qué muestra la pantalla',
+    'physiology_view.pressure_from, asked for by this reader\'s name':
+        'physiology_view.pressure_from, pedido por el nombre de este lector',
+    'the observable, directly': 'el observable, directo',
+    'the number the legacy engine left written': 'el número que el motor heredado dejó escrito',
+    'the number, with no engine mark: the view does not rewrite the legacy engine\'s provenance, and the adapter only marks with its switch on':
+        'el número, sin marca de motor: la vista no reescribe la procedencia del heredado, y el adaptador sólo marca con su interruptor encendido',
     'Curricular reading · faculty demonstration (development)':
         'Lectura curricular · demostración docente (desarrollo)',
     'A reading of this encounter\'s recorded Management Trace against a declared curricular framework. It is evidence, not a judgement: it says where the record has something for each criterion and where it has nothing, and nothing more.':

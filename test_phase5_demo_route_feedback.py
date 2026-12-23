@@ -231,3 +231,59 @@ def test_g9_con_el_interruptor_encendido_el_residente_sigue_sin_ver_lectura_curr
     # Control positivo de la búsqueda: el mismo método SÍ encuentra el registro que esa pantalla muestra.
     assert "1 · Management Trace" in pagina, pagina[:300]
     assert "It is not an AI analysis" in pagina
+
+
+# -- 8 · la lectura de la ruta de los valores de la cabecera, en la pantalla real -------------------------------
+
+def test_g8_apagada_por_omision_la_lectura_de_la_ruta_tampoco_existe(program, monkeypatch):
+    """Comparte el interruptor de la sección: sin él no se dibuja nada, ni siquiera esta tabla."""
+    import demo_route_feedback as feedback
+    import demo_route_screen as screen
+    monkeypatch.delenv(feedback.FLAG, raising=False)
+    store, people, _ = program
+    attempt_id = _encuentro_docente(store, people)
+    record = store.get_attempt(people["faculty"]["token"], attempt_id)
+    assert screen.render({"store": store, "token": people["faculty"]["token"]}, [record], environ={}) is None
+    at = E.open_app(people["faculty"]["token"])
+    texto = E.text_of(at)
+    assert "Which engine produces" not in texto and "Qué motor produce" not in texto, texto[:600]
+
+
+def test_g9_con_el_interruptor_la_tabla_de_la_ruta_esta_en_la_pantalla_docente(program, monkeypatch):
+    """La segunda mitad de lo que el encargo pide, en una pantalla real y no en un documento."""
+    import demo_route as route
+    import demo_route_feedback as feedback
+    import demo_route_screen as screen
+    monkeypatch.setenv(feedback.FLAG, "on")
+    store, people, _ = program
+    _encuentro_docente(store, people)
+    at = E.open_app(people["faculty"]["token"])
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    texto = E.text_of(at)
+    assert "Which engine produces each value on the bedside header" in texto, texto[:800]
+    # Y las cuatro filas son las que la tabla declara, con la presión como la única enrutada.
+    filas = screen.route_rows()
+    assert [fila[screen.ROUTE_COLUMNS["card"]] for fila in filas] == list(route.SCREEN_ROUTE)
+    enrutadas = [fila for fila in filas if "physiology_view" in fila[screen.ROUTE_COLUMNS["through"]]]
+    assert len(enrutadas) == 1 and enrutadas[0][screen.ROUTE_COLUMNS["card"]] == "NIBP"
+
+
+def test_g10_la_tabla_de_la_ruta_no_depende_de_que_haya_un_encuentro_que_demostrar(program, monkeypatch):
+    """Es una propiedad de la aplicación, no de un intento: con la lista vacía la tabla sigue estando."""
+    import demo_route_feedback as feedback
+    monkeypatch.setenv(feedback.FLAG, "on")
+    store, people, _ = program
+    at = E.open_app(people["faculty"]["token"])
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    assert "Which engine produces each value on the bedside header" in E.text_of(at)
+
+
+def test_g11_la_tabla_de_la_ruta_se_lee_en_espanol(program, monkeypatch):
+    """TD-46: la persona docente la lee en su idioma, y los tres textos de la tabla están traducidos."""
+    import demo_route as route
+    import demo_route_screen as screen
+    import report_language as rl
+    for english in (screen.ROUTE_HEADING, screen.ROUTE_CAPTION,
+                    *(v for row in route.SCREEN_ROUTE.values()
+                      for v in (row["through"], row["what_the_screen_says"]))):
+        assert rl.ES.get(english), english[:90]

@@ -38,6 +38,25 @@ WHY_NOT = {
 }
 
 
+#: La lectura de la ruta de los valores de la cabecera. Es la segunda mitad de lo que el encargo pide —distinguir
+#: qué motor genera cada observable— y va DENTRO de la demostración, no en ninguna pantalla del residente.
+ROUTE_HEADING = "Which engine produces each value on the bedside header"
+ROUTE_CAPTION = ("Measured on a real encounter by its test, not declared here. Four values are painted; of those, "
+                 "the pressure is the only one that goes through the provenance view, and even that one is shown "
+                 "without an engine mark. The distinction is in the route, not in what the header says.")
+ROUTE_COLUMNS = {"card": "Value", "through": "Where it comes from", "says": "What the screen shows"}
+
+
+def route_rows() -> list:
+    """Las filas de la lectura de la ruta, en el orden en que la cabecera las pinta."""
+    import demo_route as route
+    found = route.screen_route()["cards"]
+    return [{ROUTE_COLUMNS["card"]: name,
+             ROUTE_COLUMNS["through"]: found[name]["through"],
+             ROUTE_COLUMNS["says"]: found[name]["what_the_screen_says"]}
+            for name in route.SCREEN_ROUTE]
+
+
 def development_encounters(attempts: Sequence[Mapping] | None) -> list:
     """Los encuentros de desarrollo terminados, en el orden en que el portal ya los tiene."""
     return [dict(item) for item in (attempts or ())
@@ -55,6 +74,11 @@ def render(context: Mapping | None, attempts: Sequence[Mapping] | None, *,
     context = dict(context or {})
     with st.expander(_t(HEADING), expanded=False):
         st.caption(_t(WHAT_THIS_SECTION_IS))
+        # La ruta de los valores de la cabecera: no depende de que haya un encuentro que demostrar, porque es una
+        # propiedad de la aplicación y no de un intento. Por eso va antes del listado y se dibuja igualmente.
+        st.markdown(f"**{_t(ROUTE_HEADING)}**")
+        st.caption(_t(ROUTE_CAPTION))
+        st.dataframe(_rows(route_rows()), hide_index=True)
         found = development_encounters(attempts)
         if not found:
             st.caption(_t(NONE_YET))

@@ -6050,3 +6050,50 @@ satisfactoria**.
 decisión de diseño del ejecutor: hacerlo pondría a pedir cluster a muchos más archivos, con lo que eso cuesta en
 cada corrida. El mismo hueco apareció en `phase-5-case-workshop` (`TD-482`), lo que dice que viene del ejecutor y no
 de una línea.
+
+### TD-483 — La atribución de motor llegaba al alcance y no a la ruta (2026-12-23)
+
+**Qué se pedía.** El encargo de la demostración docente pide «distinguir claramente qué motor genera cada
+observable». Lo que había medía el **alcance**: `demo_route.engine_attribution` lee el dominio que la vista de
+procedencia declara y responde «3 de 12». Eso dice a cuántos observables llega una atribución declarada, y no dice
+de dónde sale ningún valor: un observable «sin atribución» podía estar saliendo de cualquier parte.
+
+**Qué se midió.** `demo_route_attribution.watch()` envuelve al pintor de la cabecera
+(`resuscitation_room.monitor_html`) y a la vista (`physiology_view.pressure_from`), y
+`test_phase5_demo_route_attribution.py` abre un encuentro real y explica cada valor por lo que la medición recogió.
+La cabecera pinta **cuatro** valores:
+
+| valor | por dónde sale | estado medido |
+|---|---|---|
+| NIBP (`sbp`/`dbp`) | la vista, pedida por el nombre de este lector | `ROUTED_THROUGH_THE_PROVENANCE_VIEW` |
+| HR (`hr`) | el observable, directo | `FROM_THE_LEGACY_OBSERVABLE` |
+| SpO₂ (`spo2`) | el observable, directo | `FROM_THE_LEGACY_OBSERVABLE` |
+| RR (`respiratory_rate`) | el observable, directo | `FROM_THE_LEGACY_OBSERVABLE` |
+
+Los tres directos se comprueban **texto por texto** contra el observable que el motor heredado dejó escrito, no por
+suposición. Un valor que no cuadre con ninguna de las dos fuentes sale `UNEXPLAINED` y no se atribuye: lo fija el
+control `test_b1`, que fabrica un HTML con un número que el observable no trae.
+
+**Lo que la medición destapó, y que no se sabía.** La presión está **enrutada pero no rotulada**: la vista la
+atiende y, en un encuentro sin un minuto comprometido por la autoridad, devuelve el valor del motor heredado **sin
+marca de motor**, porque la vista no reescribe la procedencia del heredado y el adaptador sólo marca con su propio
+interruptor encendido. Medido en el encuentro de la demostración: `engine_of` responde `None` en las dos llamadas,
+y ninguno de los tres nombres de motor aparece en el HTML de la cabecera. De modo que, hoy, **la distinción de motor
+es comprobable en la ruta y la pantalla no la comunica** — y la demostración dice eso y no otra cosa.
+
+**Las dos cuentas no se confunden.** La del dominio (3 de 12) y la de la cabecera (4 valores) miden cosas distintas:
+`map` tiene atribución en el dominio y **no** se pinta en la cabecera. `test_c1` lo fija, igual que `test_b2c` ya
+fijaba por qué la cuenta de desarrollo no se obtiene cruzando tablas por nombre.
+
+**Dónde se lee.** En la misma sección de demostración docente del portal, bajo el interruptor que ya tenía y
+apagado por omisión, con su encabezado, su advertencia y sus cuatro filas en español. No depende de que haya un
+encuentro que demostrar, porque es una propiedad de la aplicación y no de un intento (`test_g10`). La tabla de la
+pantalla es una declaración y está **amarrada**: `test_c2` la compara fila por fila con lo medido y `test_c3` es el
+control de que el amarre muerde.
+
+**Lo que no cambió.** No se amplió el dominio de la autoridad, no se encendió ninguna bandera, no se tocó
+`clinical_core/`, el lector ni el motor heredado, y lo que ve el residente es exactamente lo de antes: la envoltura
+de medición devuelve el mismo HTML que el pintor sin envolver (`test_b3`) y se deshace al salir.
+
+**Abierto, a decisión docente.** Si la cabecera debe **mostrar** el motor de cada valor —y no sólo permitir
+comprobarlo— es un cambio de lo que ve la persona que usa el simulador, y eso no está autorizado aquí.

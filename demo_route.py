@@ -194,6 +194,44 @@ def engine_attribution() -> dict:
     }
 
 
+# -- La RUTA de cada valor de la cabecera, no sólo el alcance ---------------------------------------------------
+
+#: La segunda lectura que el encargo pide. `engine_attribution` dice a CUÁNTOS observables llega la atribución; ésta
+#: dice, de los valores que la cabecera pinta, POR DÓNDE sale cada uno. Las dos cuentas son distintas y confundirlas
+#: es el error que `test_b2c` ya fija para las otras dos tablas.
+#:
+#: Esta tabla es una DECLARACIÓN y está amarrada: `test_phase5_demo_route_attribution.py` abre un encuentro real,
+#: envuelve al pintor y a la vista, y comprueba cada fila contra lo que la medición recogió. Una fila que dejara de
+#: ser cierta hace fallar esa serie, igual que `STEPS` la hace fallar por un paso que no se pueda recorrer.
+SCREEN_ROUTE = MappingProxyType({
+    "NIBP": {"fields": ("sbp", "dbp"),
+             "through": "physiology_view.pressure_from, asked for by this reader's name",
+             "what_the_screen_says": "the number, with no engine mark: the view does not rewrite the legacy "
+                                     "engine's provenance, and the adapter only marks with its switch on"},
+    "HR": {"fields": ("hr",), "through": "the observable, directly",
+           "what_the_screen_says": "the number the legacy engine left written"},
+    "SpO₂": {"fields": ("spo2",), "through": "the observable, directly",
+             "what_the_screen_says": "the number the legacy engine left written"},
+    "RR": {"fields": ("respiratory_rate",), "through": "the observable, directly",
+           "what_the_screen_says": "the number the legacy engine left written"},
+})
+
+
+def screen_route() -> dict:
+    """Por dónde sale cada valor de la cabecera y qué dice la pantalla de su motor. Amarrado a la medición viva."""
+    campos = sorted({c for fila in SCREEN_ROUTE.values() for c in fila["fields"]})
+    return {"cards": {name: {**row, "fields": list(row["fields"])} for name, row in SCREEN_ROUTE.items()},
+            "fields_painted": campos,
+            "through_the_view": sorted(c for name, row in SCREEN_ROUTE.items() for c in row["fields"]
+                                       if "physiology_view" in row["through"]),
+            "measured_by": "test_phase5_demo_route_attribution.py",
+            "what_it_is_not": ("no es la cuenta del dominio (`engine_attribution`, 3 de 12): aquí se cuentan los "
+                               "CUATRO valores que la cabecera pinta, y `map` tiene atribución en el dominio y no "
+                               "se pinta"),
+            "what_the_demonstration_may_claim": ("que la distinción de motor es comprobable en la RUTA y medible; "
+                                                 "no que la pantalla la comunique, porque hoy no la comunica")}
+
+
 # -- La contribución real de cada componente, por ablación -----------------------------------------------------
 
 #: Lo que se le quita a la ruta en cada ablación y qué debería dejar de ocurrir si ese componente contribuye de
