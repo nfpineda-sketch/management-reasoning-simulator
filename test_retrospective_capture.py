@@ -687,7 +687,7 @@ def test_h2_no_application_module_imports_the_analysis_layer_and_the_app_imports
 
 def test_h3_the_census_of_application_root_modules_does_not_move():
     import test_physiology_provenance as provenance
-    assert provenance.reader_census()["application_root_modules"] == 351
+    assert provenance.reader_census()["application_root_modules"] == 353
     assert (ROOT / "retrospective_capture").is_dir(), "el mecanismo es un paquete, no un módulo raíz"
     assert not (ROOT / "retrospective_capture.py").exists()
 

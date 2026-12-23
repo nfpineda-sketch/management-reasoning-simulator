@@ -1,0 +1,163 @@
+"""El taller docente de casos EN LA PANTALLA: que exista, que sólo la vean docentes y que no escriba nada.
+
+Las pruebas del taller (`test_phase5_case_workshop.py`) comprueban los cuatro verbos. Éstas comprueban lo otro: que
+el circuito tenga un sitio real en el portal docente, que esté apagado por omisión, que el residente no lo vea
+aunque el interruptor esté encendido, y que recorrerlo no deje ni un intento, ni un registro, ni una línea en el
+banco de casos. Ninguna llama a un modelo.
+
+El arnés es el de `test_e2e_encounter_through_the_screens.py`, reutilizado tal cual: la aplicación real conducida
+con `AppTest`, sin envoltorios y sobre la tienda real.
+"""
+from __future__ import annotations
+
+import importlib
+
+import pytest
+
+
+def _cargar_arnes():
+    return importlib.import_module("test_e2e_encounter_through_the_screens")
+
+
+E = _cargar_arnes()
+program = E.program
+no_language_model = E.no_language_model
+
+import case_workshop_screen as screen                                      # noqa: E402
+
+
+# -- a · el interruptor -----------------------------------------------------------------------------------------
+def test_a1_apagado_por_omision():
+    """Sin el interruptor, la sección no existe: `render` devuelve `None` sin dibujar nada."""
+    assert screen.switch_is_on({}) is False
+    assert screen.switch_is_on({screen.FLAG: ""}) is False
+    assert screen.switch_is_on({screen.FLAG: "0"}) is False
+    assert screen.switch_is_on({screen.FLAG: "quizá"}) is False
+    assert screen.switch_is_on({screen.FLAG: "on"}) is True
+    assert screen.switch_is_on({screen.FLAG: "1"}) is True
+
+
+def test_a2_la_pantalla_no_se_dibuja_con_el_interruptor_apagado(program):
+    """Control del control: con el interruptor apagado la pantalla docente no lleva el título de la sección."""
+    store, people, _engine = program
+    at = E.open_app(people["faculty"]["token"])
+    assert screen.HEADING not in E.text_of(at)
+
+
+# -- b · dónde ocurre -------------------------------------------------------------------------------------------
+def test_b1_con_el_interruptor_la_seccion_esta_en_la_pantalla_docente(program, monkeypatch):
+    """Encendido, el título de la sección aparece en el portal docente de la aplicación real."""
+    store, people, _engine = program
+    monkeypatch.setenv(screen.FLAG, "on")
+    at = E.open_app(people["faculty"]["token"])
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    # La aplicación de este arnés habla inglés; que la sección sepa decirse en español lo fija el censo de idioma
+    # (`test_screens_speak_the_readers_language.py`), que es donde vive esa garantía.
+    assert screen.HEADING in E.text_of(at)
+    import report_language
+    assert not report_language.missing([screen.HEADING], "es")
+
+
+def test_b2_el_residente_no_la_ve_aunque_este_encendida(program, monkeypatch):
+    """La sección vive dentro de la rama docente: para un residente no existe, interruptor o no."""
+    store, people, _engine = program
+    monkeypatch.setenv(screen.FLAG, "on")
+    at = E.open_app(people["resident"]["token"])
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    pagina = E.text_of(at)
+    assert screen.HEADING not in pagina
+    assert "Build the draft" not in pagina
+
+
+# -- c · lo que el circuito hace, leído desde la pantalla ---------------------------------------------------------
+def test_c1_las_listas_que_la_pantalla_ofrece_salen_del_repositorio():
+    """Programas, competencias y familias se leen; la pantalla no escribe ninguna lista a mano."""
+    import clinical_cases
+    found = screen.programs()
+    assert "EMERGENCY_MEDICINE_REFERENCE" in found
+    codes = screen.competencies(found["EMERGENCY_MEDICINE_REFERENCE"])
+    assert codes and all(isinstance(code, str) for code in codes)
+    familias = screen.families()
+    assert "gi_bleed" in familias
+    assert set(familias) <= set(clinical_cases.FAMILIES)
+
+
+def test_c2_un_marco_provisional_sigue_en_la_lista_y_se_dice_que_lo_es():
+    """El taller no lee evidencia, así que un marco provisional puede proponer: lo que no puede es esconderlo."""
+    found = screen.programs()
+    provisional = [name for name, program in found.items()
+                   if not (program.get("official_document") or {}).get("verified")]
+    assert provisional, "la prueba de adaptabilidad tiene que seguir siendo provisional"
+    assert all(name in found for name in provisional)
+
+
+def test_c3_las_rutas_que_ofrece_son_las_que_modify_acepta():
+    """Lo que la pantalla deja cambiar es exactamente lo que `modify()` no rechaza."""
+    import case_workshop as cw
+    import curricular_program as cp
+    import curricular_registry as cr
+    proposal = cp.propose(cr.programs()["EMERGENCY_MEDICINE_REFERENCE"], "R1-05",
+                          training_level=2, family="gi_bleed")
+    draft = cw.generate(proposal, case_id="gi_bleed_workshop_screen", family="gi_bleed")
+    rutas = screen.observable_paths(draft)
+    assert rutas, "un esqueleto sin observables no se podría modificar desde la pantalla"
+    for ruta in rutas:
+        cw.modify(draft, {ruta: 1})                       # ninguna de las ofrecidas falla cerrado
+    with pytest.raises(KeyError):
+        cw.modify(draft, {"observable.no_existe": 1})     # y una que no ofrece, sí
+
+
+def test_c4_un_valor_escrito_a_mano_se_lee_como_numero_cuando_lo_es():
+    assert screen._number_or_text("88") == 88
+    assert screen._number_or_text("2.5") == 2.5
+    assert screen._number_or_text("alto") == "alto"
+
+
+# -- d · lo que NO hace -------------------------------------------------------------------------------------------
+def test_d1_recorrer_el_circuito_no_escribe_nada(program, monkeypatch):
+    """Ni un intento, ni un caso en el banco: el borrador vive en la sesión y nada más."""
+    store, people, _engine = program
+    import clinical_cases
+    antes_casos = {name: len((found or {}).get("variants") or ()) for name, found in clinical_cases.FAMILIES.items()}
+    antes_intentos = E.attempt_rows(store, people["faculty"]["id"])
+    monkeypatch.setenv(screen.FLAG, "on")
+    at = E.open_app(people["faculty"]["token"])
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    E.widget(at.button, "Build the draft").click().run()
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    despues = {name: len((found or {}).get("variants") or ()) for name, found in clinical_cases.FAMILIES.items()}
+    assert despues == antes_casos, "el taller añadió o quitó una variante del banco"
+    assert E.attempt_rows(store, people["faculty"]["id"]) == antes_intentos, "el taller abrió o cerró un intento"
+
+
+def test_d2_la_pantalla_dice_que_ningun_estado_autoriza(program, monkeypatch):
+    """Lo que no se puede dejar implícito: ningún estado del taller habilita el uso con residentes."""
+    store, people, _engine = program
+    monkeypatch.setenv(screen.FLAG, "on")
+    at = E.open_app(people["faculty"]["token"])
+    pagina = E.text_of(at)
+    assert "No state of the workshop authorizes use with residents" in pagina
+    assert "clinical validation and educational approval are separate steps" in pagina
+    # Y que eso mismo se pueda leer en español, dicho por el catálogo y no por esta prueba.
+    import report_language
+    assert "Ningún estado del taller habilita el uso con residentes" in report_language.t(
+        "A deterministic draft, with no model call and nothing saved: the draft lives in this browser session only. "
+        "No state of the workshop authorizes use with residents; clinical validation and educational approval are "
+        "separate steps.", "es")
+
+
+def test_d3_la_pantalla_no_importa_el_nucleo_comun():
+    """Esta capa no toca `clinical_core/`: ni lo importa ni lo nombra."""
+    import pathlib
+    source = pathlib.Path("case_workshop_screen.py").read_text(encoding="utf-8")
+    assert "clinical_core" not in source
+    assert "import clinical_core" not in source
+
+
+def test_d4_no_llama_a_ningun_modelo():
+    """Determinismo: ninguna ruta de la pantalla ni del taller nombra un proveedor de modelo."""
+    import pathlib
+    for name in ("case_workshop_screen.py", "case_workshop.py"):
+        source = pathlib.Path(name).read_text(encoding="utf-8")
+        for word in ("openai", "OpenAI", "anthropic", "completion("):
+            assert word not in source, (name, word)

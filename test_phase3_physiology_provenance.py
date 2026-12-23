@@ -303,7 +303,7 @@ def test_e5_no_runtime_module_imports_this_layer():
 
 def test_e6_the_new_modules_do_not_change_the_count_of_application_root_modules():
     census = MEASURED["reader_census"]
-    assert census["application_root_modules"] == 351
+    assert census["application_root_modules"] == 353
     assert not pathlib.Path(pp.__file__).name.startswith("physiology")
 
 

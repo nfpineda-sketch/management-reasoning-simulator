@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent
 SCREENS = ("resident_portal.py", "management_trace_portal.py", "faculty_portal.py", "rubric_portal.py",
            "progress_portal.py", "image_bank_portal.py", "account_portal.py", "curriculum_runtime.py",
            "faculty_cohort.py", "evidence_views.py", "portfolio.py", "resident_pages.py",
-           "clinical_trace_view.py")
+           "clinical_trace_view.py", "case_workshop_screen.py")
 
 
 def screen_strings(name):
@@ -29,7 +29,11 @@ def screen_strings(name):
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
             continue
-        if node.value in docstrings or node.value in raised or re.search(r"\\[sdwb]|\.\*|\(\?:|%[YmdHM]", node.value):
+        # `\.\*` salió de esta lista el 2026-12-23: estaba para saltarse expresiones regulares y además eximía
+        # cualquier frase que cerrara una negrita con punto (`...Generated.** The ...`), que es texto que una persona
+        # lee. Medido antes de quitarlo: ninguna cadena de ninguna pantalla dependía de esa exención salvo las de
+        # `case_workshop_screen.py`, así que el censo se vuelve más estricto y no se afloja nada (`TD-482`).
+        if node.value in docstrings or node.value in raised or re.search(r"\\[sdwb]|\(\?:|%[YmdHM]", node.value):
             continue
         if re.search(r"\b(margin|display|font-size|width|color)\s*:", node.value):  # a stylesheet, no words
             continue

@@ -101,7 +101,7 @@ def test_p5_m07_el_nucleo_declara_la_ranura_de_la_magnitud_distributiva_como_UNS
 
 def test_p5_m08_el_paquete_no_mueve_el_censo_sellado_de_modulos_raiz():
     import test_physiology_provenance as pp
-    assert pp.reader_census()["application_root_modules"] == 351
+    assert pp.reader_census()["application_root_modules"] == 353
 
 
 def test_p5_m09_el_nucleo_activo_sigue_siendo_el_que_el_linaje_declara_y_se_recalcula():

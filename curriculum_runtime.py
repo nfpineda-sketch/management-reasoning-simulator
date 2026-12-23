@@ -765,6 +765,10 @@ def render_dashboard(context, initial_state, reset_session):
                 with st.expander(_t("Complete encounter record and export")):
                     st.json((record.get("payload") or {}).get("evidence", {}), expanded=False)
                     st.download_button(_t("Download faculty record"), json.dumps(record, indent=2), file_name="faculty_encounter_record.json", mime="application/json")
+        # El taller docente de casos (`case_workshop`, TD-473): generar, revisar, modificar y probar un esqueleto
+        # determinista. Apagado por omisión, no escribe nada y ningún estado suyo habilita el uso con residentes.
+        import case_workshop_screen
+        case_workshop_screen.render(context)
         _render_rubric_profile(context, render_progress_dashboard(context))
 
 

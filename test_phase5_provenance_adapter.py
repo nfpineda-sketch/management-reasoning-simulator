@@ -256,7 +256,7 @@ def test_e2_la_vista_sigue_sin_importar_nada_del_repositorio():
     assert imported <= {"__future__", "os", "types", "typing", "streamlit"}
 
 
-def test_e3_el_numero_de_modulos_raiz_sigue_en_351():
+def test_e3_el_numero_de_modulos_raiz_sigue_en_353():
     """El registro sellado fija ese número; el adaptador vive en el paquete y no añade ninguno."""
     import test_physiology_provenance as provenance
-    assert provenance.reader_census()["application_root_modules"] == 351
+    assert provenance.reader_census()["application_root_modules"] == 353

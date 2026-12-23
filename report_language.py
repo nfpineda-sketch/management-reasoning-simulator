@@ -2643,5 +2643,47 @@ ES = {
     'Not recorded: the simulator stored nothing there.': 'No registrado: el simulador no guardó nada ahí.',
     'This record names no competency, milestone or training stage, and says of no decision that it was right or wrong.':
         'Este registro no nombra competencia, milestone ni nivel de formación, y no dice de ninguna decisión que estuviera bien o mal.',
+
+    # La barrera del intento activo único. El hueco es anterior a esta línea: el mensaje existía sin español y el
+    # censo lo marcaba desde antes de tocar nada en esta rama.
+    'Your account has more than one open encounter, which should not be possible. Ask a faculty member to close the extra one before continuing.':
+        'Tu cuenta tiene más de un encuentro abierto, y eso no debería ser posible. Pide a una persona docente que cierre el sobrante antes de continuar.',
+
+    # El taller docente de casos (`case_workshop_screen.py`): generar, revisar, modificar y probar un esqueleto.
+    'Faculty case workshop · development drafts': 'Taller docente de casos · borradores de desarrollo',
+    'A deterministic draft, with no model call and nothing saved: the draft lives in this browser session only. No state of the workshop authorizes use with residents; clinical validation and educational approval are separate steps.':
+        'Un borrador determinista, sin llamadas a ningún modelo y sin guardar nada: el borrador vive sólo en esta sesión del navegador. Ningún estado del taller habilita el uso con residentes; la validación clínica y la aprobación educativa son pasos independientes.',
+    'No curricular programme is declared.': 'No hay ningún programa curricular declarado.',
+    'This programme is provisional: its official document has not been verified, so it may not read the evidence of any real encounter. Proposing a case does not read evidence.':
+        'Este programa es provisional: su documento oficial no se ha verificado, así que no puede leer la evidencia de ningún encuentro real. Proponer un caso no lee evidencia.',
+    'This programme declares no competency.': 'Este programa no declara ninguna competencia.',
+    'Programme': 'Programa',
+    'Competency': 'Competencia',
+    'New value': 'Valor nuevo',
+    'Training level': 'Nivel de formación',
+    'Clinical family': 'Familia clínica',
+    'Identifier for the draft': 'Identificador del borrador',
+    'Build the draft': 'Construir el borrador',
+    'The draft could not be built: {v0}': 'No se pudo construir el borrador: {v0}',
+    '**1 · Generated.** The declarative skeleton, from a declared template.':
+        '**1 · Generado.** El esqueleto declarativo, a partir de una plantilla declarada.',
+    'Template: {v0}': 'Plantilla: {v0}',
+    '**2 · Reviewed.** What is missing and what was inherited, which are not the same thing.':
+        '**2 · Revisado.** Lo que falta y lo que se heredó, que no son la misma cosa.',
+    'What is missing': 'Qué falta',
+    'Who writes it': 'Quién lo escribe',
+    'A person, never a model': 'Una persona, nunca un modelo',
+    'It came from the template': 'Viene de la plantilla',
+    'Value to change': 'Valor que cambiar',
+    '**3 · Modified.** Every change, with the value it had before.':
+        '**3 · Modificado.** Cada cambio, con el valor que tenía antes.',
+    'That value is not in the case: {v0}': 'Ese valor no está en el caso: {v0}',
+    '**4 · Probed.** Whether the shape of the skeleton allows anchoring and running it.':
+        '**4 · Probado.** Si la forma del esqueleto permite anclarlo y correrlo.',
+    'The skeleton can be anchored. Its narrative is still missing and a person writes it.':
+        'El esqueleto se puede anclar. Su narrativa sigue faltando y la escribe una persona.',
+    'The skeleton cannot be anchored yet, and this is why.':
+        'El esqueleto todavía no se puede anclar, y éste es el motivo.',
+    'Still to be written by a person: {v0}': 'Falta que lo escriba una persona: {v0}',
 }
 TABLES = {"es": ES}
