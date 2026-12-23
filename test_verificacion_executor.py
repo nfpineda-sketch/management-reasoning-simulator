@@ -900,3 +900,77 @@ def test_o6_el_nivel_censos_sube_el_tiempo_de_espera_por_omision_y_respeta_el_pe
     V.main(["censos", "--repo", str(repo), "--salida", str(tmp_path / "pedido"), "--timeout", "77"])
     pedido = json.loads((tmp_path / "pedido" / "cabecera.json").read_text(encoding="utf-8"))
     assert pedido["configuracion"]["timeout"] == 77, "un valor pedido no se pisa"
+
+
+# -- P · el desglose: qué falló, legible desde el registro del flujo ------------------------------------------
+
+def _cargar_desglose():
+    """El script del desglose, cargado por ruta como los otros de la skill."""
+    import importlib.util
+    ruta = (Path(__file__).resolve().parent / ".claude" / "skills" / "verificar-y-entregar" / "scripts"
+            / "desglose.py")
+    spec = importlib.util.spec_from_file_location("desglose_bajo_prueba", ruta)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+DG = _cargar_desglose()
+
+
+def _corrida(tmp_path, *, fallas=0, cuerpo="", clasificacion=None, caidas=(), motivos=()):
+    """Una carpeta de salida como la que el ejecutor escribe, con lo justo para que el desglose la lea."""
+    informe = {
+        "cifras": {"pruebas": 10, "fallas": fallas, "errores": 0, "omitidas": 0, "omitidas_por_configuracion": 0},
+        "por_archivo": ([{"archivo": "test_algo.py", "fallas": fallas, "errores": 0}] if fallas else
+                        [{"archivo": "test_algo.py", "fallas": 0, "errores": 0}]),
+        "clasificacion_de_salida": clasificacion or {"verde": ["test_algo.py"], "significa": "..."},
+        "obreros_caidos": {"casos": list(caidas)},
+        "omisiones_por_configuracion": {"motivos": list(motivos)},
+    }
+    (tmp_path / "informe.json").write_text(json.dumps(informe), encoding="utf-8")
+    (tmp_path / "xml").mkdir(exist_ok=True)
+    caso = (f'<failure message="corto">{cuerpo}</failure>' if cuerpo else "")
+    (tmp_path / "xml" / "test_algo.xml").write_text(
+        f'<testsuite tests="10"><testcase name="test_uno">{caso}</testcase></testsuite>', encoding="utf-8")
+    return tmp_path
+
+
+def test_p1_una_corrida_verde_se_lee_como_verde(tmp_path, capsys):
+    assert DG.desglose(_corrida(tmp_path)) == 0
+    impreso = capsys.readouterr().out
+    assert "fallas 0" in impreso
+    assert "ningun archivo rojo" in impreso
+
+
+def test_p2_una_corrida_roja_nombra_el_archivo_la_prueba_y_el_cuerpo_del_fallo(tmp_path, capsys):
+    """Lo que motiva el script: no basta con cuántas fallaron; hace falta cuáles y por qué."""
+    cuerpo = "assert {'a': 1} == {'a': 2}\nE   los diccionarios difieren en 'a'"
+    DG.desglose(_corrida(tmp_path, fallas=1, cuerpo=cuerpo,
+                         clasificacion={"hubo_fallas": ["test_algo.py"], "significa": "..."}))
+    impreso = capsys.readouterr().out
+    assert "ROJO  test_algo.py" in impreso
+    assert "test_algo::test_uno" in impreso
+    # Y el CUERPO, no sólo el mensaje corto: el diff es lo que nombra la causa.
+    assert "los diccionarios difieren" in impreso
+    # Y el control de que el cuerpo es lo que se imprime y no el mensaje corto del atributo.
+    assert "assert {'a': 1} == {'a': 2}" in impreso
+
+
+def test_p3_un_obrero_caido_y_una_omision_por_configuracion_se_nombran(tmp_path, capsys):
+    DG.desglose(_corrida(tmp_path, caidas=["obrero 2: MemoryError"], motivos=["postgres no levantó"]))
+    impreso = capsys.readouterr().out
+    assert "OBRERO CAIDO  obrero 2: MemoryError" in impreso
+    assert "OMITIDA POR CONFIGURACION  postgres no levantó" in impreso
+
+
+def test_p4_sin_informe_lo_dice_en_vez_de_romperse(tmp_path, capsys):
+    assert DG.desglose(tmp_path) == 0
+    assert "no alcanzó a escribirlo" in capsys.readouterr().out
+
+
+def test_p5_el_desglose_es_un_informe_y_no_una_compuerta(tmp_path):
+    """Siempre devuelve 0: lo que decide si la corrida sirve es el informe del ejecutor, no esto."""
+    assert DG.desglose(_corrida(tmp_path, fallas=3, cuerpo="algo")) == 0
+    assert DG.main([str(_corrida(tmp_path, fallas=1, cuerpo="algo"))]) == 0
+    assert DG.main([]) == 1, "sin argumento, uso y salida 1"

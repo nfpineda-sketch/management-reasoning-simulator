@@ -5871,3 +5871,26 @@ esta máquina, por un factor de alrededor de 1,55 en el fragmento más pesado. S
 —2 080 s conocidos → unos 3 225 s—, más los **51 archivos sin tiempo conocido**, cada fragmento cabe en los 240
 minutos con margen, pero **el margen no está medido en el runner**, sólo aquí. Si una corrida fragmentada volviera a
 tocar el límite, lo que toca es subir el número de fragmentos, no el reloj.
+
+### TD-475 · Un fragmento rojo del nivel 2 decía cuántas pruebas fallaron y no cuáles — **CERRADA (2026-12-23)**
+
+**Cómo apareció.** El primer nivel 2 fragmentado (`51246367110`) dejó dos fragmentos en rojo, y averiguar **qué**
+falló exigió leer el registro del flujo a mano: el paso del nivel 2 imprime el informe del ejecutor, que da las
+cifras y los archivos, pero no los nombres de las pruebas ni el cuerpo de sus fallos. El nivel 3 **sí** tenía un paso
+que lo imprime; el nivel 2, no. Y el artefacto, que lo lleva todo, GitHub lo sirve desde un host que la red de esta
+sesión no permite.
+
+**La reparación, y por qué es un script.** La lógica vivía escrita a mano dentro del paso del nivel 3. Copiarla al
+nivel 2 habría dejado dos copias del mismo bloque de YAML. Ahora es
+`.claude/skills/verificar-y-entregar/scripts/desglose.py`, **una** implementación que los dos niveles llaman con su
+propio directorio, y el paso del nivel 3 pasó de unas treinta y cinco líneas de Python embebido a una sola línea.
+
+**Qué imprime, en orden:** las cifras del informe; los archivos con fallas o errores; la clasificación por código de
+salida —que separa una regresión real de una prueba incompleta por tiempo de espera y de un defecto del ejecutor,
+tres cosas que `archivos_sin_terminar` mezcla—; cada caso rojo de los XML **con el cuerpo de su fallo** y no sólo la
+primera línea, porque cuando una prueba compara dos estructuras lo que nombra la causa es el diff; los obreros
+caídos; y las omisiones por configuración. Devuelve 0 siempre: es un informe, no una compuerta.
+
+**Verificación:** probado contra el informe **real** del fragmento 3 ya corrido, y con cinco pruebas nuevas (serie P)
+sobre corridas sintéticas —verde, roja con su cuerpo, obrero caído y omisión por configuración, sin informe, y que
+nunca sea una compuerta—. `test_verificacion_executor.py` y `test_revisar_salida.py`: **116 aprobadas**.

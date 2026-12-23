@@ -180,6 +180,13 @@ jobs:
           destino.write_text(json.dumps(informe, indent=1, ensure_ascii=False), encoding="utf-8")
           print(f"\nguardado: {destino}")
           PY
+      - name: Qué archivos fallaron en este fragmento
+        # `TD-475`: lo que el nivel 3 ya hacía y el nivel 2 no. Sin esto, un fragmento rojo del nivel 2 dice cuántas
+        # pruebas fallaron y no cuáles, y averiguarlo exige el artefacto, que GitHub sirve desde un host que la red
+        # de la sesión no permite.
+        if: always()
+        continue-on-error: true
+        run: python3 .claude/skills/verificar-y-entregar/scripts/desglose.py "${RUNNER_TEMP}/nivel2"
       - name: Revisar que los resultados no expongan credenciales ni datos personales
         if: always()
         run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel2"
@@ -319,60 +326,12 @@ jobs:
       # en el artefacto, y descargarlo exige un host que no toda sesión alcanza. Medido el 2026-12-21: aislar
       # tres causas distintas costó leer registros y reproducir en local. Corre siempre y nunca falla el paso.
       - name: Qué archivos fallaron en este fragmento
+        # `TD-475`: la lógica vivía escrita a mano aquí, y cuando el nivel 2 pasó a repartirse resultó que NO la
+        # tenía: un fragmento suyo en rojo decía cuántas pruebas fallaron y no cuáles. Ahora es un script que los
+        # dos niveles llaman, con su prueba, en vez de dos copias del mismo bloque.
         if: always()
         continue-on-error: true
-        run: |
-          python3 - <<'PY'
-          import json, os, pathlib
-          ruta = pathlib.Path(os.environ["RUNNER_TEMP"]) / "nivel3" / "informe.json"
-          if not ruta.exists():
-              print("sin informe: el fragmento no alcanzó a escribirlo"); raise SystemExit
-          d = json.loads(ruta.read_text(encoding="utf-8"))
-          c = d.get("cifras", {})
-          print(f"pruebas {c.get('pruebas')} | fallas {c.get('fallas')} | errores {c.get('errores')} | "
-                f"omitidas {c.get('omitidas')} (por configuracion {c.get('omitidas_por_configuracion')})")
-          malos = [f for f in d.get("por_archivo", []) if f.get("fallas") or f.get("errores")]
-          for f in malos:
-              print(f"  ROJO  {f['archivo']}: fallas {f.get('fallas')} errores {f.get('errores')}")
-          # La clasificacion por codigo de salida separa lo que `archivos_sin_terminar` mezcla: una regresion
-          # real, una prueba incompleta por tiempo de espera y un defecto del ejecutor son TRES cosas.
-          for clase, cuales in sorted((d.get("clasificacion_de_salida") or {}).items()):
-              if clase != "significa" and clase != "verde":
-                  print(f"  {clase.upper()}: {cuales}")
-          import xml.etree.ElementTree as ET
-          cuantas = 0
-          for x in sorted((ruta.parent / "xml").glob("*.xml")):
-              try:
-                  arbol = ET.parse(x)
-              except Exception:
-                  continue
-              for caso in arbol.iter("testcase"):
-                  for clase in ("failure", "error"):
-                      for fallo in caso.findall(clase):
-                          cuantas += 1
-                          print(f"  [{clase}] {x.stem}::{caso.get('name')}")
-                          # El cuerpo entero, no sólo la primera línea del atributo `message`: cuando una prueba
-                          # compara dos estructuras, lo que nombra la causa es el DIFF, y el diff vive en el texto
-                          # del nodo. Medido el 2026-12-22: con 200 caracteres de la primera línea no se podía
-                          # saber qué campo difería, y el artefacto con los XML vive en un host que la red de la
-                          # sesión no permite, así que este informe es el único canal.
-                          cuerpo = (fallo.text or fallo.get("message") or "").strip()
-                          for linea in cuerpo.splitlines()[:60]:
-                              print(f"        {linea[:300]}")
-          if not cuantas:
-              print("  ninguna prueba roja en los XML")
-          caidas = (d.get("obreros_caidos") or {}).get("casos") or []
-          for caso in caidas:
-              print(f"  OBRERO CAIDO  {caso}")
-          motivos = (d.get("omisiones_por_configuracion") or {}).get("motivos") or []
-          for m in motivos:
-              print(f"  OMITIDA POR CONFIGURACION  {m}")
-          if not malos and not caidas and not motivos:
-              print("ningun archivo rojo en este fragmento")
-          PY
-      - name: Revisar que los resultados no expongan credenciales ni datos personales
-        if: always()
-        run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel3"
+        run: python3 .claude/skills/verificar-y-entregar/scripts/desglose.py "${RUNNER_TEMP}/nivel3"
       - name: Guardar el fragmento, haya terminado o no
         if: always()
         uses: actions/upload-artifact@v4
