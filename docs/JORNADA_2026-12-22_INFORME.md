@@ -106,6 +106,17 @@ certificación de hora y media. `TD-461`, que además destapó tres salidas del 
 
 ---
 
+### Lo que la jornada añadió después de cerrar la certificación
+
+| Línea | Qué quedó medido |
+|---|---|
+| El tramo curricular del encuentro (`TD-441`) | el arnés de punta a punta fijaba **un reto que el currículo no daría**: con el desempate por situaciones no vistas, el primer encuentro de un residente de tercer año recibe **siempre `R2-04`** (600 de 600 semillas, 13 situaciones no vistas, el máximo de ocho), y `R2-04` **no admite** la familia del caso que el arnés fijaba. `test_e10` cierra el tramo con la elección real |
+| El encuentro en **las doce familias** (`TD-465`) | **13 aprobadas** en 56 s: en las doce el encuentro se abre, avanza y cierra, queda un intento y no dos, y la sala no dice una palabra de puntaje. **Estructural**: no juzga nada clínico, y la revisión completa sigue medida sólo en `gi_bleed`, por lo que la deuda queda **abierta** |
+| El nivel de censos y su reloj (`TD-461`, `TD-463`) | 36 archivos derivados del propio código; y tres de ellos morían en el tiempo de espera por omisión dejando la corrida **incompleta con aspecto de verde** —948 de 1 075—, que al repetirlos solos dio **127 pruebas, 0 fallas** |
+| El revisor de salida (`TD-464`) | tercer falso positivo de la jornada y de la **misma forma** que los dos anteriores: la regla cogía el prefijo `MRS_` en vez de lo que el nombre significa, y dejaba el nivel 2 rojo sin un solo secreto |
+
+---
+
 ## 3. Integrado en la aplicación
 
 Tres líneas tocaron la aplicación real. **Las tres preservan el comportamiento vigente con su compuerta apagada, y
