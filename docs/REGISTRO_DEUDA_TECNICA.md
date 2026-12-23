@@ -5871,3 +5871,44 @@ esta máquina, por un factor de alrededor de 1,55 en el fragmento más pesado. S
 —2 080 s conocidos → unos 3 225 s—, más los **51 archivos sin tiempo conocido**, cada fragmento cabe en los 240
 minutos con margen, pero **el margen no está medido en el runner**, sólo aquí. Si una corrida fragmentada volviera a
 tocar el límite, lo que toca es subir el número de fragmentos, no el reloj.
+
+---
+
+## Ciclo `phase-5-stress-guard` · el aislamiento del escritor del estrés, medido (2026-12-23)
+
+### TD-470 · La guarda del escritor del estrés declaraba una excepción en vez de medir un aislamiento — **CERRADA (2026-12-23)**
+
+**Qué estaba mal, y era mío.** `TD-460` reparó la guarda de `SystemicStressChange` añadiendo
+`phase5_families/febrile_infection.py` a la lista `allowed`, que es **exactamente** lo que el encargo del 2026-12-23
+prohíbe: «no basta con agregar el archivo a una lista de excepciones». La última aserción de aquella reparación
+pretendía justificar la excepción —«todo escritor declarado fuera del núcleo es esta sonda o vive en el paquete de
+sólo desarrollo»— pero es **tautológica**: comprueba que lo escrito en `allowed` cumple el patrón que la propia
+reparación eligió, no que el aislamiento exista. El aislamiento estaba en un **comentario**.
+
+**Por qué la garantía original ya no podía ser la de antes.** La Enmienda 5 permite que una familia escriba el estrés
+por la vía común (FD-A5-28), que es lo que el mandato de familias pide, así que «nadie más lo construye» dejó de ser
+cierto por decisión y no por descuido. Lo que sí puede exigirse, y es más fuerte que una lista, es que **cada
+escritor fuera del núcleo demuestre su aislamiento**.
+
+**Las tres medidas que lo sustituyen.** Para cada escritor declarado fuera del núcleo:
+
+1. su paquete **no está** en el cierre **transitivo** de importaciones desde los puntos de entrada de la producción
+   —la página, el motor, el lector, la guarda de envío y el camino de órdenes—, que es lo que `_reachable_from_production`
+   calcula reutilizando `RUNTIME_ROOTS` y `_imports` de la prueba de aislamiento, no reescribiéndolos. Medido: la
+   producción alcanza **229** módulos y `phase5_families` **no** es uno de ellos, mientras `clinical_core` **sí** lo
+   es por sus dos cruces declarados;
+2. **construye el cambio con la clase del núcleo**, importada de `clinical_core`, y no con una propia del mismo
+   nombre;
+3. **no asigna el campo directamente**: lo devuelve para que el núcleo lo valide con `isinstance` y lo aplique, que
+   es lo que `integration.step` hace.
+
+**Las dos garantías originales, enteras.** El censo literal sigue cerrado —un escritor nuevo falla hasta que se
+declare— y `clinical_core/modules/` sigue sin poder nombrar el tipo siquiera.
+
+**Con control positivo, porque sin él las tres medidas pasarían por estar mal escritas.** El cierre transitivo
+encuentra las entradas y el cruce declarado y no el paquete de desarrollo; y los dos detectores denuncian un archivo
+escrito a propósito para fallar —uno que define su propia `SystemicStressChange` y asigna el campo— mientras el
+archivo real pasa los dos.
+
+**Verificación.** `test_clinical_core_systemic_stress.py` y `test_shadow_core_isolation.py` enteros: **89 aprobadas,
+0 fallas**, en 40 min 07 s (el del estrés es uno de los censos más caros del repositorio).

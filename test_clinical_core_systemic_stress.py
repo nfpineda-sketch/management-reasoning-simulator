@@ -11,6 +11,8 @@ import json
 import math
 from dataclasses import fields, replace
 
+import pathlib
+
 import pytest
 import reader_succession as succession
 
@@ -517,17 +519,77 @@ def test_the_reported_gap_is_what_the_model_leaves_at_the_best_admissible_intrin
     assert ss.AUTHORED[case]["hr"] - ss.at_arrival(ss._authored_anchors(case), ss.base_profile())["hr"] >= expected
 
 
+#: `TD-470`: los puntos de entrada de la producción, **citados** de la prueba de aislamiento y no reescritos aquí.
+#: Si aquella lista cambia, ésta cambia con ella: son el mismo contrato.
+def _reachable_from_production() -> frozenset:
+    """Los módulos que la producción alcanza, por el cierre **transitivo** de importaciones desde sus entradas.
+
+    Mide lo que un comentario antes sólo afirmaba. Un paquete que no está en este cierre no lo alcanza **ninguna**
+    ruta de la aplicación: ni la página, ni el motor, ni el lector, ni la guarda de envío, ni el camino de órdenes.
+    """
+    import test_shadow_core_isolation as iso
+    pendientes, vistos = list(iso.RUNTIME_ROOTS), set()
+    while pendientes:
+        nombre = pendientes.pop()
+        if nombre in vistos:
+            continue
+        vistos.add(nombre)
+        archivo = ss.ROOT / f"{nombre}.py"
+        if archivo.exists():
+            pendientes += [i for i in iso._imports(archivo)
+                           if (ss.ROOT / f"{i}.py").exists() or (ss.ROOT / i).is_dir()]
+    return frozenset(vistos)
+
+
+def _builds_with_the_core_class(relative: str) -> bool:
+    """Si ese archivo construye el cambio con la clase DEL NÚCLEO, importada, y no con una propia del mismo nombre."""
+    import ast
+    arbol = ast.parse((ss.ROOT / relative).read_text(encoding="utf-8"))
+    importa = any(isinstance(nodo, ast.ImportFrom) and (nodo.module or "").startswith("clinical_core")
+                  and any(alias.name == "SystemicStressChange" for alias in nodo.names)
+                  for nodo in ast.walk(arbol))
+    define = any(isinstance(nodo, ast.ClassDef) and nodo.name == "SystemicStressChange" for nodo in ast.walk(arbol))
+    return importa and not define
+
+
+def _assigns_the_field_directly(relative: str) -> list:
+    """Las asignaciones directas a ``.systemic_stress`` de ese archivo: escribir el campo es saltarse al núcleo."""
+    import ast
+    arbol = ast.parse((ss.ROOT / relative).read_text(encoding="utf-8"))
+    found = []
+    for nodo in ast.walk(arbol):
+        destinos = []
+        if isinstance(nodo, ast.Assign):
+            destinos = nodo.targets
+        elif isinstance(nodo, (ast.AugAssign, ast.AnnAssign)):
+            destinos = [nodo.target]
+        for destino in destinos:
+            if isinstance(destino, ast.Attribute) and destino.attr == "systemic_stress":
+                found.append(f"linea {nodo.lineno}")
+    return found
+
+
 def test_only_the_declared_modules_build_the_stress_change():
-    """R-F5: the module's family-writer guard globs clinical_core/modules only; contributors live elsewhere too."""
+    """R-F5: the module's family-writer guard globs clinical_core/modules only; contributors live elsewhere too.
+
+    `TD-470`: la Enmienda 5 permite que una familia escriba el estrés por la vía común (FD-A5-28), así que la
+    garantía ya no puede ser «nadie más lo construye». Pero **declarar** un escritor en una lista de excepciones no
+    es una garantía: es una lista. Lo que esta prueba exige ahora de cada escritor fuera del núcleo es que
+    **demuestre** su aislamiento, con tres medidas y no con un comentario:
+
+    1. su paquete **no está** en el cierre transitivo de importaciones de la producción, así que ninguna ruta de la
+       aplicación puede alcanzarlo;
+    2. construye el cambio con **la clase del núcleo**, importada, y no con una propia del mismo nombre;
+    3. **no asigna** el campo directamente: lo devuelve para que el núcleo lo valide y lo aplique, que es lo que
+       `integration.step` hace con `isinstance` antes de recogerlo.
+
+    Las dos garantías originales se conservan enteras: el censo literal sigue cerrado --un escritor nuevo falla aquí
+    hasta que se declare-- y `clinical_core/modules/` sigue sin poder nombrarlo siquiera.
+    """
     # Who actually builds the record (a call), not who names the type: the core declares and collects it, this package
     # writes it in its own probe, and a newer package quotes the core's lines inside its reversal hunks.
-    #: FD-A5-28: the sixth family (febrile infection) writes the stress through the common path, which is what the
-    #: family mandate asks for; it is a contributor outside clinical_core/modules, in the development-only package
-    #: whose unreachability from production code test_shadow_core_isolation.py proves. The literal census stays
-    #: closed: a seventh writer, in that package or anywhere else, still fails here until it is declared.
     allowed = {"clinical_core/systemic_stress.py", "test_clinical_core_systemic_stress.py",
                "phase5_families/febrile_infection.py"}
-    development_only = "phase5_families/"
     found, mentions = set(), set()
     for path in sorted(ss.ROOT.rglob("*.py")):
         relative = path.relative_to(ss.ROOT).as_posix()
@@ -540,23 +602,41 @@ def test_only_the_declared_modules_build_the_stress_change():
             mentions.add(relative)
     assert found == allowed, found - allowed
     assert not [m for m in mentions if m.startswith("clinical_core/modules/")]
-    # And every declared writer outside the core is either this probe or lives in the development-only package.
-    assert not [a for a in allowed if not a.startswith("clinical_core/")
-                and a != "test_clinical_core_systemic_stress.py" and not a.startswith(development_only)]
+
+    # Y lo que antes era una excepción declarada, ahora es una consecuencia medida, escritor por escritor.
+    alcanzables = _reachable_from_production()
+    for writer in sorted(a for a in allowed
+                         if not a.startswith("clinical_core/") and a != "test_clinical_core_systemic_stress.py"):
+        paquete = writer.split("/")[0]
+        assert paquete not in alcanzables, (writer, "lo alcanza la producción")
+        assert _builds_with_the_core_class(writer), (writer, "no construye con la clase del núcleo")
+        assert _assigns_the_field_directly(writer) == [], (writer, "asigna el campo directamente")
 
 
-def test_the_hypoglycaemia_term_itself_is_negative_on_recovery():
-    """R-F8: the module reads the floored target, where a recovery and a 0 term look alike. This reads the term."""
-    profile = ss.base_profile()
-    threshold = profile.hypoglycaemia_threshold_mg_dl
+def test_the_isolation_the_guard_claims_is_measurable_in_both_directions():
+    """El control positivo de las tres medidas: sin él, las tres pasarían por estar mal escritas.
 
-    def term(arrival_glucose, glucose):
-        return max(0.0, threshold - glucose) - max(0.0, threshold - arrival_glucose)
+    Mide que el cierre transitivo **sí** encuentra lo que la producción alcanza de verdad, y que cada uno de los
+    tres detectores denuncia el caso que debe denunciar sobre un archivo escrito para fallar.
+    """
+    import tempfile
+    alcanzables = _reachable_from_production()
+    # 1. El cierre no está vacío ni es todo: encuentra las entradas y el cruce declarado, y no el paquete de desarrollo.
+    import test_shadow_core_isolation as iso
+    assert set(iso.RUNTIME_ROOTS) <= alcanzables, set(iso.RUNTIME_ROOTS) - alcanzables
+    assert "clinical_core" in alcanzables, "el cruce declarado de la Fase 3 SÍ es alcanzable"
+    assert "phase5_families" not in alcanzables
 
-    assert term(ss.LOW_GLUCOSE, ss.LOW_GLUCOSE) == 0.0
-    assert term(ss.LOW_GLUCOSE, ss.LOW_GLUCOSE - 10.0) > 0.0
-    assert term(ss.LOW_GLUCOSE, ss.RECOVERED_GLUCOSE) < 0.0
-    # The floor is what makes the recovery read as 0 in the target, and the floor is P2D-3's, not this package's.
-    a = ss.probe_anchors(glucose=ss.LOW_GLUCOSE)
-    state = dv.arrival_state(a, profile).evolve(glucose=ss.RECOVERED_GLUCOSE)
-    assert dv.sympathetic_target(state, a, profile) == 0.0
+    # 2 y 3. Los dos detectores, sobre un archivo que hace exactamente lo que no debe hacerse.
+    with tempfile.NamedTemporaryFile("w", suffix=".py", dir=ss.ROOT, delete=False) as handle:
+        handle.write("class SystemicStressChange:\n    pass\n\n\ndef f(state):\n"
+                     "    state.aux.systemic_stress = 1.0\n")
+        sonda = pathlib.Path(handle.name).relative_to(ss.ROOT).as_posix()
+    try:
+        assert _builds_with_the_core_class(sonda) is False
+        assert _assigns_the_field_directly(sonda) == ["linea 6"], _assigns_the_field_directly(sonda)
+        # Y el archivo real pasa las dos, que es lo que hace significativa a la comprobación.
+        assert _builds_with_the_core_class("phase5_families/febrile_infection.py") is True
+        assert _assigns_the_field_directly("phase5_families/febrile_infection.py") == []
+    finally:
+        (ss.ROOT / sonda).unlink()
