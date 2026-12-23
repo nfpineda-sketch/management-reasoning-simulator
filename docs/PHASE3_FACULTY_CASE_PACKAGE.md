@@ -127,7 +127,7 @@ Qué hacer con esta sección —usarla, reescribirla o quitarla— es una decisi
 
 Que la respuesta venga de la decisión y no esté escrita se mide con el curso B: el mismo arribo, los mismos minutos y otra decisión dan 6 lecturas distintas (relleno capilar, presión diastólica, frecuencia cardíaca, presión media, frecuencia respiratoria, presión sistólica).
 
-**No es la fisiología del núcleo común.** De las 10 condiciones que abrirían esa vía en este caso se cumplen 9, y falla una sola: el linaje del núcleo activo, que hoy es una enmienda candidata y no un miembro certificado (`TD-206`).
+**No es la fisiología del núcleo común.** Las 10 condiciones que abrirían esa vía en este caso se cumplen con la configuración de desarrollo con que se mide la compuerta —lo que la decisión docente de FD-P3-203 ya autorizaba—, y esta página no la enciende. En el proceso ORDINARIO con que corre la aplicación se cumplen 6 de 10: la respuesta de la sección 6 es la del motor heredado y no la del núcleo común.
 
 **7 · Evidencia capturada.** Lo que el registro de ese encuentro conserva:
 
@@ -176,7 +176,7 @@ Para quien quiera comprobar una cifra. Nada de esto hace falta para leer las dos
 - **Huella de lo medido**, para que un cambio de medición no pase inadvertido:
 
   - `E2E-R1-04-PULMONARY-EDEMA` → `8b8180d2ac250ab6e6d3abddb2161d0c2dabb4e1b5458b2b33b72844d04b6383`
-  - `E2E-R2-01-GI-BLEED` → `b08c353b0ae5ee2794178073a72c0836e1c82310924e265f42279a8b295984f3`
+  - `E2E-R2-01-GI-BLEED` → `e6431f4bf405196844a2ca8e7dc7b1b54ce596f4769710c7d6b41731e760e606`
 
 **Sin:** fisiología nueva, parámetro elegido o calibrado, cambios en `clinical_core/`, el lector, los baselines,
 `validation/` ni ningún registro sellado de `docs/revision/`; sin ampliar ninguna autoridad; sin aprobar ningún

@@ -670,13 +670,27 @@ def authority_gate(chain_set: ChainSet, *, seed: int = SEED) -> dict | None:
     environment = gi_paths.environment(store_dir="unused: the gate is measured and no site is opened")
     encounter = pilot_acceptance.Encounter(chain_set.case_id, seed=seed)
     gate = ra.gate(encounter.state, environ=environment, unsupported=[])
+    # FD-A5-PROMO-01 (medición añadida): la compuerta se mide con la configuración de DESARROLLO que este arnés
+    # suministra —banderas del operador, entorno y concesión—, no con la que tiene un proceso ordinario. Mientras el
+    # linaje era un candidato la diferencia no se veía, porque `phase2_digest` cerraba la compuerta en las dos. Desde
+    # la promoción de la Enmienda 5 sí se ve, así que la segunda lectura va al lado y ninguna de las dos se supone.
+    ordinary = ra.gate(encounter.state, environ={}, unsupported=[])
     return {"case_id": chain_set.case_id, "snapshot_id": gate.snapshot_id,
             "conditions": dict(gate.conditions), "reasons": list(gate.reasons),
             "conditions_that_hold": sum(1 for value in gate.conditions.values() if value),
             "conditions_in_all": len(gate.conditions),
+            "measured_with": "the development configuration this harness supplies",
+            "with_the_ordinary_configuration": {
+                "conditions_that_hold": sum(1 for value in ordinary.conditions.values() if value),
+                "conditions_in_all": len(ordinary.conditions),
+                "the_ones_that_fail": [name for name, value in ordinary.conditions.items() if not value],
+                "opens": all(ordinary.conditions.values())},
             "what_it_means": ("La fisiología de esta cadena la produce el motor de familias, que es la única "
-                              "autoridad en tiempo de ejecución. La autoridad viva de desarrollo de presión de GI "
-                              "no abre en esta rama, y la compuerta dice por qué.")}
+                              "autoridad en tiempo de ejecución: `COMMON_CORE_RUNTIME_AUTHORITY` sigue apagada y "
+                              "esta cadena no la enciende. Lo que la compuerta dice es si la autoridad ACOTADA de "
+                              "desarrollo de presión de GI podría abrirse, y se mide dos veces: con la "
+                              "configuración de desarrollo que este arnés suministra y con la de un proceso "
+                              "ordinario, que es la que tiene la aplicación.")}
 
 
 # -- la cadena entera, eslabón por eslabón ------------------------------------------------------------------

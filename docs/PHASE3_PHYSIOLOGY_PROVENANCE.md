@@ -187,7 +187,7 @@ El encargo pide tratarlos como tres cosas con evidencia separada. Medido sobre l
 
 La capa existe y está probada; **no está enchufada**. Decir eso con un número es lo honesto, y el número es éste:
 
-- módulos raíz de la aplicación: 351;
+- módulos raíz de la aplicación: 353;
 - los que leen el dominio de presión (`sbp`, `dbp`, `map`) del estado visible: **55**, con **409** lecturas; los más cargados: `coupled_encounter.py` (37), `clinical_physiology.py` (33), `app.py` (30), `runtime_authority.py` (26), `development_management_trace.py` (22);
 - de ésas, las que pasan por una vista explícita que diga de qué motor sale el valor: **11**;
 - las que pasan por esta compuerta: **0**.
@@ -199,7 +199,7 @@ La capa existe y está probada; **no está enchufada**. Decir eso con un número
 
 ## 6 · Lo que esta línea no hizo
 
-- **No abrió ninguna autoridad.** `COMMON_CORE_RUNTIME_AUTHORITY`, leída de `runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY`: `False`. La compuerta de la autoridad viva de desarrollo de presión de GI cumple 9 de 10 condiciones y falla `phase2_digest` (`TD-206`): **hoy ninguna lectura de este repositorio es certificada**, y esta capa lo dice midiéndolo, no afirmándolo.
+- **No abrió ninguna autoridad.** `COMMON_CORE_RUNTIME_AUTHORITY`, leída de `runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY`: `False`. La compuerta de la autoridad viva de desarrollo de presión de GI cumple 10 de 10 condiciones **con la configuración de desarrollo con que se mide** —banderas del operador, entorno y concesión—, que es lo que la decisión docente de FD-P3-203 ya autorizaba y la promoción de la Enmienda 5 deja de retener. En un proceso ORDINARIO, el de la aplicación, cumple 6 de 10 y falla `authority_flag`, `approved_snapshot`, `environment`, `explicit_development_grant`: **no abre**. Esta capa lo dice midiéndolo, no afirmándolo, y no enciende ninguna de las dos configuraciones.
 - **No tocó la fisiología.** Ni un parámetro elegido o calibrado, ni `clinical_core/`, ni el lector, ni `validation/`, ni los baselines, ni ningún registro sellado de `docs/revision/`.
 - **No fabricó la secuencia.** Ocurre en el material que ya estaba almacenado; el mandato prohíbe expresamente mover la fisiología para producir oportunidades educativas, y no se movió.
 - **No cambió ninguna pantalla.** Lo que ve el residente y lo que ve la persona docente es, byte por byte, lo de antes.

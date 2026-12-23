@@ -476,7 +476,13 @@ def certified_gate(case_id: str, *, seed: int = e2e.SEED) -> dict | None:
         return None
     return {"conditions_that_hold": gate["conditions_that_hold"], "conditions_in_all": gate["conditions_in_all"],
             "the_ones_that_fail": [name for name, value in gate["conditions"].items() if not value],
-            "opens": gate["conditions_that_hold"] == gate["conditions_in_all"]}
+            "opens": gate["conditions_that_hold"] == gate["conditions_in_all"],
+            # La misma compuerta leída en un proceso ORDINARIO, que es el que tiene la aplicación. La de arriba se
+            # mide con la configuración de desarrollo que el arnés suministra: desde la promoción de la Enmienda 5
+            # las dos lecturas ya no coinciden, y decir sólo una sería decir que la autoridad abre, o que no abre,
+            # sin decir bajo qué configuración.
+            "measured_with": gate["measured_with"],
+            "with_the_ordinary_configuration": dict(gate["with_the_ordinary_configuration"])}
 
 
 def turn_provenance(case_id: str, orders: Sequence[Mapping], moved: Sequence[Mapping]) -> list:
@@ -1519,11 +1525,22 @@ def render_provenance(found: Mapping) -> str:
               f"- `COMMON_CORE_RUNTIME_AUTHORITY`, leída de `{found['runtime_authority']['read_from']}`: "
               f"`{found['runtime_authority']['common_core_runtime_authority']}`.", ""]
     if gate:
-        lines += [("**La vía certificada no abre, y la compuerta dice por qué.** De las "
-                   f"{gate['conditions_in_all']} condiciones se cumplen {gate['conditions_that_hold']}, y falla "
-                   + ", ".join(f"`{name}`" for name in gate["the_ones_that_fail"])
-                   + ": el linaje del núcleo activo (`TD-206`). Medir la compuerta no la abre, no pone ninguna "
-                     "bandera en el proceso y no amplía ninguna autoridad."), ""]
+        # La frase tiene que ser cierta con y sin condiciones que fallen, y decir con QUÉ configuración se midió: la
+        # redacción anterior daba por hecho que falla el linaje y escribía «y falla » en blanco cuando no falla nada.
+        ordinary = gate["with_the_ordinary_configuration"]
+        if gate["the_ones_that_fail"]:
+            cabeza = ("**La vía certificada no abre, y la compuerta dice por qué.** De las "
+                      f"{gate['conditions_in_all']} condiciones se cumplen {gate['conditions_that_hold']}, y falla "
+                      + ", ".join(f"`{name}`" for name in gate["the_ones_that_fail"]) + " (`TD-206`).")
+        else:
+            cabeza = ("**La vía certificada abre con la configuración de desarrollo con que se mide, y no con la de "
+                      f"la aplicación.** Sus {gate['conditions_in_all']} condiciones se cumplen con las banderas del "
+                      "operador, el entorno y la concesión que el arnés suministra —la autoridad acotada que "
+                      "FD-P3-203 ya había concedido y que el linaje candidato retenía—; en un proceso ordinario se "
+                      f"cumplen {ordinary['conditions_that_hold']} de {ordinary['conditions_in_all']} y falta "
+                      + ", ".join(f"`{name}`" for name in ordinary["the_ones_that_fail"]) + ".")
+        lines += [(cabeza + " Medir la compuerta no la abre, no pone ninguna bandera en el proceso y no amplía "
+                   "ninguna autoridad."), ""]
     lines += [("**Lo que esto no resuelve.** Que el motor heredado ejecute un vasopresor en una familia que no lo "
                "declara entre sus acciones definitivas sigue siendo lo que `TD-227` describe, y esta línea no lo "
                "cambia: no toca el motor, no amplía nada y no toma ninguna decisión sobre si debe seguir "

@@ -267,8 +267,14 @@ def test_e2_the_measurement_fingerprint_is_pinned():
 
 def test_e3_no_authority_is_opened_and_none_is_claimed():
     assert MEASURED["runtime_authority"]["common_core_runtime_authority"] is False
+    # FD-A5-PROMO-01 (adaptación declarada): esta línea exigía que la compuerta NO abriera, leída una sola vez y sin
+    # decir con qué configuración. Se medía con la de DESARROLLO que el arnés suministra, y con la Enmienda 5
+    # promovida ésa abre: es la autoridad acotada que FD-P3-203 ya había concedido y que el linaje candidato retenía.
+    # Lo que la línea protege —que esta capa no abra ninguna autoridad de la aplicación— se comprueba donde importa.
     gate = MEASURED["certified_gate"]
-    assert gate["opens"] is False and gate["conditions_that_hold"] < gate["conditions_in_all"]
+    ordinary = gate["with_the_ordinary_configuration"]
+    assert ordinary["opens"] is False and ordinary["conditions_that_hold"] < ordinary["conditions_in_all"], ordinary
+    assert "phase2_digest" not in ordinary["the_ones_that_fail"]
     assert MEASURED["reader_census"]["what_passes_through_this_gate_today"] == 0
     # FD-ROUTE-01 (adaptación declarada): el cero de lectores enrutados era cierto el día que esta capa se escribió y
     # dejó de serlo cuando la decisión docente del 2026-12-22 abrió el primer lote experimental de enrutado. Lo que la

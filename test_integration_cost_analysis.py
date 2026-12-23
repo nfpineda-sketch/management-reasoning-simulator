@@ -618,7 +618,8 @@ GATES = (
      "única autoridad"),
     ("core_lineage_ok",
      "que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una "
-     "vista previa de certificación; hoy la Enmienda 5 es CANDIDATE"),
+     "vista previa de certificación; desde la promoción de la Enmienda 5 este REQUISITO SE CUMPLE, y por eso ya no "
+     "es una compuerta que deba seguir cerrada: se publica como requisito cumplido"),
     ("runtime_authority.gate",
      "las diez condiciones de la autoridad acotada de desarrollo de presión de GI, evaluadas todas y no hasta el "
      "primer fallo"),
@@ -663,8 +664,15 @@ def gates(root: pathlib.Path | None = None) -> dict:
     readings = {
         "COMMON_CORE_RUNTIME_AUTHORITY": {
             "value": runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY, "closed": runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY is False},
+        #: FD-A5-PROMO-02: esta fila dejó de ser una compuerta que debe seguir cerrada. Mientras la Enmienda 5 era
+        #: un candidato, «cerrada» y «el requisito no se cumple» coincidían; con la promoción dejaron de coincidir, y
+        #: contar un requisito CUMPLIDO como una compuerta abierta haría que `all_closed` dijera que algo que debía
+        #: seguir cerrado se abrió. Lo que la fila protege —que el estado se lee del registro REAL y nunca de una
+        #: vista previa— se sigue midiendo igual, con `real_status`.
         "core_lineage_ok": {
             "value": {"active_core": member.version_id, "real_status": lineage_status},
+            "requirement_met": lineage_status == runtime_shadow.CERTIFIED,
+            "must_stay_closed": False,
             "closed": lineage_status != runtime_shadow.CERTIFIED},
         #: El valor que se publica es estable: `granted` y cuántas condiciones se evalúan. CUÁLES fallan depende de
         #: si la corrida pidió la vista previa de certificación —con ella, `phase2_digest` se tiene—, así que la
@@ -695,11 +703,17 @@ def gates(root: pathlib.Path | None = None) -> dict:
                           if not path.name.startswith("test_")]),
             "closed": mine not in modules},
     }
-    return {"gates": [{"gate": name, "checks": checks, **readings[name]} for name, checks in GATES],
+    rows = [{"gate": name, "checks": checks, "must_stay_closed": True, **readings[name]} for name, checks in GATES]
+    return {"gates": rows,
+            "requirements_met": [row["gate"] for row in rows
+                                 if not row["must_stay_closed"] and row.get("requirement_met")],
             "the_authority_gate_detail_is_not_published": ("cuáles de las diez condiciones fallan depende de si la "
                                                           "corrida pidió la vista previa de certificación, así que "
                                                           "no va en el documento; `granted` no depende de ella"),
-            "all_closed": all(readings[name]["closed"] for name, _ in GATES),
+            "all_closed": all(row["closed"] for row in rows if row["must_stay_closed"]),
+            "what_all_closed_covers": ("sólo las filas que DEBEN seguir cerradas. Una fila que es un requisito y ya "
+                                       "se cumple se publica en `requirements_met` y no cuenta como compuerta "
+                                       "abierta; cuáles son unas y otras está declarado, no se deduce del valor"),
             "how_it_is_checked": ("cada compuerta se LEE de donde vive y se evalúa aquí; ninguna se declara cerrada "
                                   "sin su valor al lado. Medir una compuerta no la abre")}
 
@@ -1054,6 +1068,7 @@ def render_gates(found: Mapping) -> str:
     lines = ["## 7 · Las compuertas que cualquier integración tendría que respetar, leídas", "",
              _mayuscula(found["gates"]["how_it_is_checked"]) + ".", "",
              "| compuerta | qué comprueba | valor hoy | ¿sigue cerrada? |", "|---|---|---|---|"]
+    met = set(found["gates"]["requirements_met"])
     for row in found["gates"]["gates"]:
         value = row["value"]
         if isinstance(value, dict):
@@ -1061,8 +1076,10 @@ def render_gates(found: Mapping) -> str:
         else:
             shown = str(value)
         shown = shown.replace("|", "/")
-        lines.append(f"| `{row['gate']}` | {row['checks']} | `{shown}` | {_si(row['closed'])} |")
-    lines += ["", f"**Todas cerradas: {_si(found['gates']['all_closed'])}.** Cada una tiene su prueba en",
+        estado = "requisito **cumplido**" if row["gate"] in met else _si(row["closed"])
+        lines.append(f"| `{row['gate']}` | {row['checks']} | `{shown}` | {estado} |")
+    lines += ["", f"**Todas las que deben seguir cerradas lo están: {_si(found['gates']['all_closed'])}.** "
+              + _mayuscula(found["gates"]["what_all_closed_covers"]) + ". Cada una tiene su prueba en",
               "`test_integration_cost.py`, y `COMMON_CORE_RUNTIME_AUTHORITY` se lee y se afirma en `False`.", "",
               "Dos lecturas se hacen con cuidado y hay que decirlo. El estado del linaje se lee del registro **real**",
               "y nunca a través de la vista previa de certificación, que dentro de una corrida de pruebas hace que un",

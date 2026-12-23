@@ -7,6 +7,12 @@ banco de casos. Ninguna llama a un modelo.
 
 El arnés es el de `test_e2e_encounter_through_the_screens.py`, reutilizado tal cual: la aplicación real conducida
 con `AppTest`, sin envoltorios y sobre la tienda real.
+
+POR QUÉ ESTE MÓDULO NOMBRA `MRS_TEST_POSTGRES_URL`. El arnés parametriza cada prueba sobre los DOS motores de la
+tienda, SQLite y PostgreSQL, y el ejecutor escalonado decide si levanta un cluster desechable **leyendo el texto de
+cada archivo** en busca de ese nombre. Un archivo que necesita PostgreSQL a través de un arnés importado es, para
+esa heurística, invisible: la primera corrida de este módulo omitió las cinco variantes de PostgreSQL «por
+configuración». Nombrarlo aquí es la declaración que el ejecutor lee; el límite de la heurística queda en `TD-482`.
 """
 from __future__ import annotations
 

@@ -12,7 +12,7 @@ Medido por AST, atribuyendo cada lectura a la función que la contiene:
 
 | | `TD-290` (textual, por módulo) | aquí (AST, por función) |
 |---|---|---|
-| módulos raíz de la aplicación | 351 | 350 + `conftest.py` = 351 |
+| módulos raíz de la aplicación | 351 | 352 + `conftest.py` = 353 |
 | módulos que leen el dominio | 56 | 54 |
 | lecturas | 445 | 406 |
 | **sitios** (`módulo.py::función`) | no medido | **112** |
@@ -28,7 +28,7 @@ La diferencia es de **2 módulos y 39 lecturas**, y tiene dos causas que convien
   siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta
   medida cuenta nodos y no contextos de lectura.
 
-El grafo de llamadas tiene **2698 nodos** y **7434 aristas** resueltas, y no
+El grafo de llamadas tiene **2704 nodos** y **7461 aristas** resueltas, y no
 resuelve:
 
 - una llamada a un método de un objeto (`self.f()`, `store.save()`) no se resuelve: el tipo no se infiere;
@@ -50,7 +50,7 @@ textual lo era del número de lectores.
 | `pantalla` | el módulo está en el cierre de imports de alguna de las 21 pantallas reales |
 | `dependientes` | cuántas funciones llaman a ésta, transitivamente |
 
-**El sello no es «lo nombra un registro sellado».** 6 registros de `docs/revision/` guardan el digesto del código que los generó, y el número de módulos que guardaron (316, 318) ya no es el de hoy (350). El contrato de versionado
+**El sello no es «lo nombra un registro sellado».** 6 registros de `docs/revision/` guardan el digesto del código que los generó, y el número de módulos que guardaron (316, 318) ya no es el de hoy (352). El contrato de versionado
 dice que un registro generado es inmutable y que una representación nueva es un registro **sucesor**:
 ese digesto describe el código de su día. Si contara como sello, **todo** el árbol sería caro y la
 medida no distinguiría nada. Lo que sí bloquea:
@@ -74,7 +74,7 @@ esa segunda regla, uno de los dos lectores que el encargo nombra saldría barato
 **`pantalla` es una cota SUPERIOR de «cambia lo que el residente ve»**, y no la misma cosa: una
 vista que devuelve el valor heredado mientras no haya superposición no cambia ninguna pantalla, que
 es lo que `observable_view.py` ya hace con `mental_status`. Las pantallas alcanzan
-**225 módulos** del árbol.
+**228 módulos** del árbol.
 
 ## 3 · Los niveles, derivados y no elegidos
 
@@ -123,7 +123,7 @@ nivel; ordenan dentro de uno.
 | `cognitive_generator.py::generate_cognitive_encounter` | `N4_SELLADO` | 28 |
 | `family_engine.py::_arrival_anchors` | `N4_SELLADO` | 48 |
 | `family_engine.py::_pe_attributable` | `N4_SELLADO` | 52 |
-| `clinical_cases.py::_from_catalog` | `N4_SELLADO` | 168 |
+| `clinical_cases.py::_from_catalog` | `N4_SELLADO` | 169 |
 
 El sitio más caro del árbol es `clinical_cases.py::_from_catalog`: sellado por el congelamiento de la
 Fase 2 y con el mayor número de dependientes medido. El de la persistencia que el encargo nombra
@@ -202,16 +202,16 @@ Cada compuerta se LEE de donde vive y se evalúa aquí; ninguna se declara cerra
 | compuerta | qué comprueba | valor hoy | ¿sigue cerrada? |
 |---|---|---|---|
 | `COMMON_CORE_RUNTIME_AUTHORITY` | que el núcleo común no tenga autoridad en tiempo de ejecución; el motor de familias heredado sigue siendo la única autoridad | `False` | sí |
-| `core_lineage_ok` | que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una vista previa de certificación; hoy la Enmienda 5 es CANDIDATE | `active_core: PHASE2_AMENDMENT_5, real_status: CANDIDATE` | sí |
+| `core_lineage_ok` | que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una vista previa de certificación; desde la promoción de la Enmienda 5 este REQUISITO SE CUMPLE, y por eso ya no es una compuerta que deba seguir cerrada: se publica como requisito cumplido | `active_core: PHASE2_AMENDMENT_5, real_status: CERTIFIED` | requisito **cumplido** |
 | `runtime_authority.gate` | las diez condiciones de la autoridad acotada de desarrollo de presión de GI, evaluadas todas y no hasta el primer fallo | `conditions: 10, granted: False` | sí |
 | `MRS_PHASE3_GI_PILOT` | la configuración del piloto con residentes, apagada por omisión; el piloto sigue pospuesto | `False` | sí |
 | `may_read_evidence` | que el documento oficial del programa esté verificado; un marco provisional no puede leer la evidencia de ningún encuentro real | `EMERGENCY_MEDICINE_REFERENCE: True, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
 | `may_be_read_formatively` | la primera de las dos aprobaciones del marco curricular; ninguna concedida | `EMERGENCY_MEDICINE_REFERENCE: False, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
 | `may_assess_competence` | la segunda, que NO se sigue de la primera; ninguna concedida | `EMERGENCY_MEDICINE_REFERENCE: False, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
 | `observable_view.live_field_mapping_blockers` | que ninguna superposición pueda escribirse en el campo vivo mientras queden lectores consecuentes sin enrutar; el conjunto NO está vacío | `7` | sí |
-| `application_module_count` | que esta capa no añada ningún módulo raíz sin prefijo `test_`: un registro sellado fija ese número y las guardas lo cuentan | `351` | sí |
+| `application_module_count` | que esta capa no añada ningún módulo raíz sin prefijo `test_`: un registro sellado fija ese número y las guardas lo cuentan | `353` | sí |
 
-**Todas cerradas: sí.** Cada una tiene su prueba en
+**Todas las que deben seguir cerradas lo están: sí.** Sólo las filas que DEBEN seguir cerradas. Una fila que es un requisito y ya se cumple se publica en `requirements_met` y no cuenta como compuerta abierta; cuáles son unas y otras está declarado, no se deduce del valor. Cada una tiene su prueba en
 `test_integration_cost.py`, y `COMMON_CORE_RUNTIME_AUTHORITY` se lee y se afirma en `False`.
 
 Dos lecturas se hacen con cuidado y hay que decirlo. El estado del linaje se lee del registro **real**
@@ -236,7 +236,7 @@ cuántas condiciones se evalúan, no cuáles fallan: cuáles de las diez condici
 ## Apéndice · cómo se reproduce
 
 Arnés `test_integration_cost_analysis.py`; pruebas `test_integration_cost.py`. Esquema `integration_cost_v1`. Llamadas de IA:
-**0**. Huella de la medición: `6f4d442ce208e9477dd2d439cdf06b9e09c7d2c43404b36f01b57944eff093ed`.
+**0**. Huella de la medición: `021fb533184c4d6f505394cd64a20422e367a44b5dad84ca89de73ca679db56a`.
 
 La huella cubre lo que este documento enseña —el censo, los niveles, el orden, las compuertas y el alcance de las
 ocho piezas— y **no** la versión del código: cambia cuando cambia una medición, no cuando cambia el commit.

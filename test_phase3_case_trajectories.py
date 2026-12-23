@@ -37,7 +37,10 @@ DOCUMENT = (ROOT / tr.DOCUMENT).read_text(encoding="utf-8")
 SOURCE = (ROOT / "test_case_trajectories.py").read_text(encoding="utf-8")
 
 #: La huella de lo medido, fijada. Si cambia, cambió una medición: hay que mirar cuál antes de volver a fijarla.
-PINNED_FINGERPRINT = "c43b0a9cf4d7111550dbe77c44c12a27f101952c96644941c430e40a3d6c41b5"
+#: Repinchada el 2026-12-23 por la PROMOCIÓN de la Enmienda 5: la medición lleva la compuerta de la autoridad
+#: acotada de GI, cuya condición del linaje pasó a cumplirse, y la huella la sigue, que es para lo que está.
+#: Valor anterior: c43b0a9cf4d7111550dbe77c44c12a27f101952c96644941c430e40a3d6c41b5.
+PINNED_FINGERPRINT = "ab978cc4065d0dd863241237de2999e4d960067d69fcfebb56a4d86bfa6637e3"
 
 
 def _body() -> str:
@@ -303,12 +306,26 @@ def test_p2_control_a_case_or_a_channel_outside_the_grant_is_not_in_it():
         "LEGACY_ENGINE_OUTSIDE_THE_DECLARED_ACTIONS"
 
 
-def test_p3_the_runtime_authority_is_off_and_the_certified_path_does_not_open():
+def test_p3_the_runtime_authority_is_off_and_the_ordinary_configuration_does_not_open():
+    """Adaptación declarada (FD-A5-PROMO-01): la compuerta se mide con DOS configuraciones, no con una.
+
+    Esta prueba fijaba 9 de 10 y `phase2_digest` como la única que falla, cierto mientras la Enmienda 5 era un
+    candidato. Con la promoción esa condición se cumple y, con la configuración de DESARROLLO que el arnés suministra,
+    la compuerta abre —que es lo que FD-P3-203 ya autorizaba—. Lo que la prueba protege, que la aplicación no abra
+    ninguna autoridad, se comprueba ahora donde de verdad importa: en la configuración ORDINARIA, que es la suya.
+    """
     assert MEASURED["runtime_authority"]["common_core_runtime_authority"] is False
     gate = MEASURED["certified_gates"]["gi_bleed_57m"]
-    assert gate["opens"] is False
-    assert gate["conditions_that_hold"] == 9 and gate["conditions_in_all"] == 10
-    assert gate["the_ones_that_fail"] == ["phase2_digest"]
+    assert gate["conditions_in_all"] == 10
+    assert gate["measured_with"] == "the development configuration this harness supplies"
+    ordinary = gate["with_the_ordinary_configuration"]
+    assert ordinary["opens"] is False, ordinary
+    assert ordinary["conditions_in_all"] == 10 and ordinary["conditions_that_hold"] < 10
+    # Las que faltan en un proceso ordinario son las de la configuración, no el linaje: las banderas del operador, el
+    # entorno declarado, la instantánea aprobada y la concesión explícita de la corrida.
+    assert "phase2_digest" not in ordinary["the_ones_that_fail"]
+    assert set(ordinary["the_ones_that_fail"]) == {"authority_flag", "approved_snapshot", "environment",
+                                                   "explicit_development_grant"}
 
 
 def test_p3_control_the_gate_is_not_asked_of_a_case_outside_the_grant():

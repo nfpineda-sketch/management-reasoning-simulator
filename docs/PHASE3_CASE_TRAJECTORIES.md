@@ -363,7 +363,7 @@ Esa última frase es la medición que sostiene toda esta sección: en el alcance
 - Problemas de procedencia: 0.
 - `COMMON_CORE_RUNTIME_AUTHORITY`, leída de `runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY`: `False`.
 
-**La vía certificada no abre, y la compuerta dice por qué.** De las 10 condiciones se cumplen 9, y falla `phase2_digest`: el linaje del núcleo activo (`TD-206`). Medir la compuerta no la abre, no pone ninguna bandera en el proceso y no amplía ninguna autoridad.
+**La vía certificada abre con la configuración de desarrollo con que se mide, y no con la de la aplicación.** Sus 10 condiciones se cumplen con las banderas del operador, el entorno y la concesión que el arnés suministra —la autoridad acotada que FD-P3-203 ya había concedido y que el linaje candidato retenía—; en un proceso ordinario se cumplen 6 de 10 y falta `authority_flag`, `approved_snapshot`, `environment`, `explicit_development_grant`. Medir la compuerta no la abre, no pone ninguna bandera en el proceso y no amplía ninguna autoridad.
 
 **Lo que esto no resuelve.** Que el motor heredado ejecute un vasopresor en una familia que no lo declara entre sus acciones definitivas sigue siendo lo que `TD-227` describe, y esta línea no lo cambia: no toca el motor, no amplía nada y no toma ninguna decisión sobre si debe seguir haciéndolo. Lo que cambia es que la trayectoria ya no se puede leer sin ver de dónde viene.
 
@@ -495,7 +495,7 @@ Para quien quiera comprobar una cifra. Nada de esto hace falta para leer lo de a
   acción dirigida a la causa), `TD-227` (los dos proveedores de una orden), y las que esta línea abre.
 - **Huella de lo medido**, para que un cambio de medición no pase inadvertido:
 
-  - `case_trajectories_v1` → `c43b0a9cf4d7111550dbe77c44c12a27f101952c96644941c430e40a3d6c41b5`
+  - `case_trajectories_v1` → `ab978cc4065d0dd863241237de2999e4d960067d69fcfebb56a4d86bfa6637e3`
 
 **Sin:** fisiología nueva, parámetro elegido o calibrado, cambios en `clinical_core/`, el lector, los baselines,
 `validation/` ni ningún registro sellado de `docs/revision/`; sin ampliar ninguna autoridad; sin tocar ninguna
