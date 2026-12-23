@@ -5915,3 +5915,26 @@ piloto sigue pospuesto.
 `modify` no muta el borrador de entrada.
 
 Pruebas: `test_phase5_case_workshop.py`, **13 aprobadas**.
+
+### TD-474 · Lo que falta para la segunda especialidad es el documento, y está medido — **ABIERTA (2026-12-23): la verificación documental es humana**
+
+**Qué no se puede hacer, y por qué no es un pendiente de código.** El registro declara los programas **sin escribir
+currículo**: las once competencias de Urgencia se ensamblan de los tres documentos que el repositorio ya verificó.
+Añadir competencias a un marco cuyo documento nadie ha verificado sería **inventarlas**. Medido: Interna y Hospital
+Medicine tienen **una** competencia cada uno —una muestra, no un marco— frente a las **once** de Urgencia, y su
+estado de documento les impide leer la evidencia de cualquier encuentro real.
+
+**Qué sí se preparó, y es lo que el encargo pide.** Que **el único obstáculo sea el documento**: cambiado el estado
+**en una copia local**, el marco pasa a poder leer evidencia y se arma para una etapa de formación **sin tocar un
+solo módulo**. Si algo más estuviera roto, esta prueba lo diría hoy y no el día de la verificación. Con su control:
+el registro sigue diciendo `PROVISIONAL` después de la prueba, porque la copia no lo toca.
+
+**Y qué parte del circuito no espera a nada.** El **taller de casos no depende del estado del documento**: trabaja
+sobre la forma del caso y sobre la familia del banco, no sobre el currículo, así que puede ejercitarse hoy. Lo que
+espera a la verificación es la **lectura de evidencia**, no la generación del esqueleto.
+
+**Lo que queda es humano y va nombrado**: obtener y verificar el documento oficial de cada especialidad y ensamblar
+sus competencias de ese documento (`E-C3`). La **aprobación educativa** es un paso distinto de la verificación, y
+ninguno de los dos ocurre aquí.
+
+Pruebas: `test_phase5_second_specialty_readiness.py`, **6 aprobadas** (19 con el taller).
