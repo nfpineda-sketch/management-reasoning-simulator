@@ -4263,7 +4263,7 @@ def generate_problem_config(challenge_id):
         # draft, the validator issues and the request ledger of a paid failure.
         from generation_diagnostics import save_failure
         save_failure(exc, challenge_id=challenge_id)
-        st.error(str(exc))
+        st.error(_t(str(exc)))
         st.stop()
     return {"state_factory": lambda: deepcopy(generated["state"]),
             "presentation": generated["presentation"]}
@@ -4280,11 +4280,11 @@ def begin_repeat_encounter(adaptation_plan, prior_attempt_record=None):
         try:
             start_encounter(context, INITIAL_STATE, reset_session, choice, adaptation_plan, prior_attempt_record)
         except GeneratedCaseError as exc:
-            st.error(str(exc))
+            st.error(_t(str(exc)))
             st.stop()
         except AccountError as exc:
             # In the faculty development review the repeat path is refused (the review starts only its scripted encounters): say so and stay on the encounter that is open.
-            st.error(str(exc))
+            st.error(_t(str(exc)))
             st.stop()
         return {"adaptation_plan": deepcopy(adaptation_plan)}
     selected = (st.session_state.state.get("encounter_spec") or {}).get("challenge_id") or "R1-05"

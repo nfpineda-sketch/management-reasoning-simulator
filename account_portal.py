@@ -376,7 +376,7 @@ def _render_password_change(context: dict[str, Any], area: Any = None) -> None:
         try:
             token = context["store"].change_password(context["token"], current, fresh)
         except AccountError as error:
-            st.error(str(error))
+            st.error(_t(str(error)))
             return
         except Exception:
             st.error(_t("Account storage is temporarily unavailable."))

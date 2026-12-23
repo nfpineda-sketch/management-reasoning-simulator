@@ -101,7 +101,7 @@ def render_rubric_assessment(context, record, *, training_year=None):
         history = store.history(token, record["id"])
         review = history[0] if history else None
     except AccountError as error:
-        st.warning(str(error))
+        st.warning(_t(str(error)))
         return None
 
     case_id = case_id_of(record)
@@ -313,7 +313,7 @@ def _review_form(store, token, record, case_id, proposal, review, training_year=
                                       events=events, justifications=justifications,
                                       status=action, proposal_id=(proposal or {}).get("proposal_id"))
         except AccountError as error:
-            st.error(str(error))
+            st.error(_t(str(error)))
             return review
         st.success(_t('Saved as revision {v0} · {v1}', v0=saved['sequence'], v1=headline(saved['totals'])))
         return saved

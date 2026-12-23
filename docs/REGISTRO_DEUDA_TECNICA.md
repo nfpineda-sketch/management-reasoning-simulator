@@ -5986,7 +5986,7 @@ texto obliga a decir de cuál se habla.
 
 Pruebas: **17 aprobadas** en 31 s (`test_phase5_demo_route.py`), con `test_b2`, `test_b2b` y `test_b2c`.
 
-### TD-479 · Los mensajes de `AccountError` no pasan por el catálogo: el residente los lee en inglés — **ABIERTA (2026-12-23)**
+### TD-479 · Los mensajes de `AccountError` no pasan por el catálogo: el residente los lee en inglés — **CERRADA (2026-12-23)**
 
 **Cómo apareció.** El censo de idioma (`test_screens_speak_the_readers_language.py`) halló una cadena sin español en
 `curriculum_runtime.py`: la de la barrera del intento activo único (`TD-440`, de ayer). Se tradujo.
@@ -6001,6 +6001,39 @@ censo sólo porque viven en `account_store.py`, que el censo no mira.
 que esté y deja igual lo demás— pero toca la presentación de **toda** esa clase de errores y merece su propia
 verificación: no entra en este paquete. Qué mensajes de cuenta deben hablar español, y si el censo debe mirar
 también `account_store.py`, es decisión de alcance.
+
+**Cómo se cerró, el mismo día.** Lo que la dejaba abierta era una pregunta de alcance —«qué mensajes de cuenta deben
+hablar español»— y esa pregunta se contestó **midiendo** en vez de decidiendo a ojo. `account_store.py` levanta **36
+mensajes únicos**, de los que **35 no tenían español**. Separados por lo único que de verdad los distingue:
+
+- **26 son alcanzables por una persona en operación normal**: la contraseña corta, el nombre de usuario, «vuelve a
+  iniciar sesión», el reto que no está asignado a tu nivel, el encuentro cerrado que es de sólo lectura, el que
+  cambió en otra sesión, la invitación caducada, el nombre ya registrado. Traducidos los 26.
+- **10 sólo aparecen si el despliegue está mal montado** —PostgreSQL, la base de cuentas, la vida de la sesión, el
+  hash del administrador, la ruta del archivo local—. **Exentos, declarados uno por uno con su motivo** en
+  `test_account_messages_speak_the_readers_language.py`, no traducidos en silencio.
+- **Uno más queda fuera y se dice por qué**: «Too many sign-in attempts. Try again in N minute(s)» lleva un número
+  interpolado, así que no puede casar con una clave del catálogo sin que la tienda transporte una **plantilla**, y
+  eso es contrato de la tienda, no presentación.
+
+**Y la parte que esta entrada declaraba fuera de alcance, hecha.** `st.error(str(exc))` pasó a
+`st.error(_t(str(exc)))` en los **34 sitios** de **13 módulos** que mostraban la excepción cruda. `_t` devuelve el
+texto tal cual cuando no está en el catálogo o cuando quien lee no lee español, así que **no cambia nada para nadie**
+salvo el mensaje que se tradujo, y una prueba lo comprueba sobre los 36.
+
+**La guarda nueva mide dos cosas por separado**, con sus controles: que cada mensaje tenga español o esté declarado
+—una exención huérfana falla, y una exención que además está traducida falla—, y que **ninguna pantalla muestre ya
+una excepción de cuenta sin pasarla por el catálogo**, contando los sitios traducidos para que la primera aserción no
+pase por vacío. El censo lee el código **sin sus comentarios**: un comentario que habla de `st.error(str(exc))` no lo
+hace, y sin eso `report_language.py` daba un falso positivo por el comentario que explica este mismo hueco.
+
+**Lo que NO se hizo, y se dice.** La redacción en español la propone esta línea y **no la ha revisado una persona
+docente**: el mecanismo está verificado, el texto queda a su revisión. Y las UI de revisión docente muestran un aviso
+guardado en la sesión (`st.warning(str(notice))`), que no es una excepción de cuenta: queda **fuera y declarado**, no
+omitido.
+
+**Verificado:** 387 pruebas, 0 fallas, 0 errores, 0 omisiones sobre los seis archivos de cuenta; y antes, 458
+pruebas, 0 fallas, con el arnés de punta a punta y los dos censos de idioma. Candidato inmutable en las dos.
 
 ### TD-480b · Las seis variantes de PostgreSQL de este paquete se omitían «por configuración»
 

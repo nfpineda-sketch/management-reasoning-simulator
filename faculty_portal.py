@@ -317,7 +317,7 @@ def render_faculty_analysis(context, record):
         saved_review = render_rubric_assessment(
             context, record, training_year=_training_year(context, record))
     except AccountError as error:
-        st.warning(str(error))
+        st.warning(_t(str(error)))
         saved_review = None
     assessment = None
     from rubric_store import RubricStore
@@ -429,7 +429,7 @@ def render_faculty_analysis(context, record):
                         st.write(_t("Discuss: ") + correct(question))
             st.caption(_t("Select an objective below to load its suggestion as an editable draft. Only Record objective assessment saves your final judgment."))
     except (AccountError, FacultyAnalysisError) as exc:
-        st.error(str(exc))
+        st.error(_t(str(exc)))
 
 
 def render_suggestion_loader(context, record, objective_id, widget_prefix):
@@ -443,7 +443,7 @@ def render_suggestion_loader(context, record, objective_id, widget_prefix):
     except AccountError as exc:
         # A report-storage failure must not relabel populated AI fields as a
         # manual assessment or bypass their acknowledgement/provenance.
-        st.warning(str(exc))
+        st.warning(_t(str(exc)))
         report = False
     # A draft loaded from one brief does not survive a newer brief or a changed
     # encounter: its fields came from somewhere that is no longer current.

@@ -231,7 +231,7 @@ def render_portfolio(context, user_id=None, *, heading=True, key="mine"):
     try:
         owner, rows = entries(context, user_id)
     except AccountError as error:
-        st.error(str(error))
+        st.error(_t(str(error)))
         return
     if heading:
         st.subheader(_t("My portfolio"))
@@ -277,7 +277,7 @@ def render_portfolio(context, user_id=None, *, heading=True, key="mine"):
         try:
             st.session_state[zipped] = complete_zip(context, owner["id"])
         except (AccountError, ValueError) as error:
-            st.error(str(error))
+            st.error(_t(str(error)))
     if st.session_state.get(zipped) is not None:
         data, manifest = st.session_state[zipped]
         st.download_button(_t("Download the complete portfolio (ZIP)"), data,

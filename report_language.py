@@ -2678,6 +2678,49 @@ ES = {
     'Your account has more than one open encounter, which should not be possible. Ask a faculty member to close the extra one before continuing.':
         'Tu cuenta tiene más de un encuentro abierto, y eso no debería ser posible. Pide a una persona docente que cierre el sobrante antes de continuar.',
     'Framework': 'Marco',
+
+    # TD-479: los mensajes de `AccountError` que una persona alcanza en operación NORMAL. Medidos, no supuestos:
+    # 36 mensajes únicos se levantan en `account_store.py`, de los cuales 26 son alcanzables sin que el despliegue
+    # esté mal configurado. Los otros 10 son de configuración —PostgreSQL, la base, la vida de la sesión, el hash
+    # del administrador— y quedan declarados como exentos en `test_account_messages_speak_the_readers_language.py`,
+    # no traducidos en silencio. La redacción en español la propone esta línea y **no la ha revisado una persona
+    # docente**: el mecanismo está verificado, el texto queda a su revisión.
+    'Use a password between 12 and 1,024 characters.':
+        'Usa una contraseña de entre 12 y 1.024 caracteres.',
+    'Use 3–80 letters, numbers, or . _ @ + - for the username.':
+        'Usa entre 3 y 80 letras, números o . _ @ + - para el nombre de usuario.',
+    'An encounter record must be an object.': 'El registro de un encuentro tiene que ser un objeto.',
+    'The encounter record is too large to save.': 'El registro del encuentro es demasiado grande para guardarlo.',
+    'The encounter record contains unsupported values.':
+        'El registro del encuentro contiene valores que no se admiten.',
+    'Choose a valid account role.': 'Elige un rol de cuenta válido.',
+    'The training year must be 1, 2, or 3.': 'El año de formación tiene que ser 1, 2 o 3.',
+    'A resident needs a training year.': 'Un residente necesita un año de formación.',
+    'Please sign in again.': 'Vuelve a iniciar sesión.',
+    'Your account does not have permission for this action.':
+        'Tu cuenta no tiene permiso para esta acción.',
+    'The invitation is invalid, expired, or already used.':
+        'La invitación no es válida, ha caducado o ya se usó.',
+    'The assigned challenge is invalid.': 'El reto asignado no es válido.',
+    'The encounter status is invalid.': 'El estado del encuentro no es válido.',
+    'The encounter revision is invalid.': 'La revisión del encuentro no es válida.',
+    'That username is already registered.': 'Ese nombre de usuario ya está registrado.',
+    'The account was not found.': 'No se encontró la cuenta.',
+    'The account status is invalid.': 'El estado de la cuenta no es válido.',
+    'The current password is incorrect.': 'La contraseña actual no es correcta.',
+    'Generation diagnostics require an administrator account.':
+        'El diagnóstico de generación requiere una cuenta de administración.',
+    'The encounter was not found or is not available to your account.':
+        'No se encontró el encuentro, o no está disponible para tu cuenta.',
+    'A closed encounter is read-only and cannot be reopened or changed.':
+        'Un encuentro cerrado es de sólo lectura: no se puede reabrir ni modificar.',
+    'This encounter changed in another session. Reload it before continuing.':
+        'Este encuentro cambió en otra sesión. Vuelve a cargarlo antes de continuar.',
+    'Keep at least one active administrator.': 'Deja al menos una cuenta de administración activa.',
+    'Faculty sandbox access requires a faculty account.':
+        'El entorno de prueba docente requiere una cuenta docente.',
+    'This challenge has not been assigned to your training stage.':
+        'Este reto no está asignado a tu nivel de formación.',
     'use scope declared by': 'alcance de uso declarado por',
     'This encounter\'s record cannot be read against a curricular framework.':
         'El registro de este encuentro no puede leerse frente a un marco curricular.',

@@ -230,7 +230,7 @@ def render_attempt_assessment(context, record):
         try:
             draft = render_suggestion_loader(context, record, objective_id, widget_prefix)
         except AccountError as exc:
-            st.error(str(exc))
+            st.error(_t(str(exc)))
             return
         # A saved draft of this objective comes back into the form when no AI
         # draft is loaded over it: work in progress is not lost between visits.
@@ -309,7 +309,7 @@ def render_attempt_assessment(context, record):
             }
             _saved(context, messages[result["status"]])
     except AccountError as exc:
-        st.error(str(exc))
+        st.error(_t(str(exc)))
 
 
 def _render_faculty_decisions(context, progress, user_id, goals):
@@ -446,5 +446,5 @@ def render_progress_dashboard(context, title="Objective progress"):
                 st.caption(_t("No progress changes have been recorded."))
         return selected_user
     except AccountError as exc:
-        st.error(str(exc))
+        st.error(_t(str(exc)))
         return None

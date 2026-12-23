@@ -13,6 +13,7 @@ import os
 import streamlit as st
 
 from account_store import AccountError
+from screen_language import t as _t
 
 
 def _secret(name):
@@ -112,7 +113,7 @@ def render_closing_question(context, attempt_id, trace, *, language="en"):
                     store.declare(context["token"], attempt_id, field="execution",
                                   value="synthetic_agent", synthetic_accounts=synthetic_accounts())
             except AccountError as error:
-                st.warning(str(error))
+                st.warning(_t(str(error)))
                 return current
             st.success(words["saved"])
             current = store.current(context["token"], attempt_id)
