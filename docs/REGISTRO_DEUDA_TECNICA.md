@@ -4994,7 +4994,7 @@ esos números, hay que renumerar **estas** entradas, no las otras, según la reg
 Fuente: `docs/PHASE5_E2E_ENCOUNTER_THROUGH_THE_SCREENS.md`. Arnés `test_e2e_encounter_through_the_screens.py`
 (9 pruebas, 17 ejecuciones con los dos motores). Filas `FD-E2E5-01` a `FD-E2E5-10` en el Decision File.
 
-### TD-440 · La segunda barrera del intento activo no la alcanza la página — **ABIERTA (2026-12-22)**
+### TD-440 · La segunda barrera del intento activo no la alcanza la página — **ABIERTA (2026-12-22); PARCIALMENTE RESUELTA el 2026-12-23** (ver la continuación al final de este registro)
 
 **Qué se midió.** La reparación del 2026-12-22 dejó dos barreras para «un residente, un encuentro abierto»: el
 índice único parcial `mrs_active_resident_attempt` y la negativa de `AccountStore.create_attempt` a elegir cuando
@@ -5021,7 +5021,7 @@ en la tienda.
 que afirma la conducta de hoy y dice en su docstring que es una medición y no una aprobación. **No se reparó**:
 cambiarlo altera lo que ve el residente en un estado que no debería existir, y este encargo era de verificación.
 
-### TD-441 · El censo de pruebas del arnés depende de un reto curricular fijado a mano — **ABIERTA (2026-12-22)**
+### TD-441 · El censo de pruebas del arnés depende de un reto curricular fijado a mano — **ABIERTA (2026-12-22); CERRADA el 2026-12-22** (ver «El encuentro con la elección curricular real»)
 
 **Qué se midió.** Para que dos corridas den el mismo encuentro, el arnés sustituye `curriculum_runtime.assign_challenge`
 por una función que devuelve siempre `R2-05` —el mismo patrón que `test_encounter_screen.py`—, mientras el caso lo
@@ -5762,3 +5762,29 @@ conviene que conste porque la cifra cruda invitaba a la conclusión contraria.
 minuto, el orden de las secciones, las palabras del residente tal como se guardaron, la ausencia de toda procedencia
 del modelo— lo miden `test_e6` y `test_e7` **sobre `gi_bleed`**, y repetirlo doce veces sería pagar lo mismo dos
 veces. También siguen sólo en `gi_bleed` la reanudación y el recorrido sobre PostgreSQL.
+
+### TD-440 · continuación — **PARCIALMENTE RESUELTA (2026-12-23)**: la selección vive en un sitio y puede pasar por la barrera
+
+**Qué se hizo.** `curriculum_runtime.active_attempt_of` reemplaza las **dos** apariciones de
+`next((a for a in own if a["status"] == "active"), None)` por una sola selección, y con el interruptor del operador
+`MRS_SINGLE_ACTIVE_ATTEMPT_BARRIER` encendido la página **no elige** cuando hay más de un activo: levanta el mismo
+texto que `AccountStore.create_attempt`, en vez de reanudar el más recientemente actualizado en silencio.
+
+**Reversible, y medido como tal.** Apagado el interruptor —lo que hay por omisión— la función devuelve **exactamente**
+lo que devolvía la expresión original, y la prueba lo compara contra esa expresión y no contra una descripción de
+ella (`test_a1`, sobre los cuatro estados: dos activos, uno, ninguno activo y lista vacía). Un valor en blanco no
+enciende nada (`test_a2`). Encendido, con el invariante sano, no cambia nada (`test_b2`, control negativo). Así que
+**lo que ve un residente hoy no cambia**: con un solo intento activo —el único estado alcanzable mientras el índice
+único parcial exista— las dos ramas devuelven lo mismo.
+
+**Qué sigue abierto, y por eso la deuda no se cierra.** La página sigue **sin llamar a `create_attempt`** en la
+reanudación de todos los días: lo que se resolvió es que ya no elige en silencio y que la elección está en un solo
+sitio, no que la reanudación pase por la tienda. Los dos criterios de desempate siguen siendo distintos
+—`updated_at DESC, id` en la página, `created_at, id` en la tienda— porque igualarlos **sí** cambiaría el
+comportamiento vigente con el interruptor apagado, que es lo que la reversibilidad prohíbe. Encender el interruptor
+por omisión es una decisión de operación: hace que un invariante roto detenga la pantalla en vez de resolverse sola.
+
+**Verificación.** `test_single_active_attempt_barrier.py` **6 aprobadas**, con el control positivo del detector por
+árbol sintáctico —por texto no sirve, porque la docstring de la función **cita** la expresión que reemplazó—.
+`test_attempt_selection.py` y `test_store_integrity.py` **26 aprobadas**; regresiones activas **56/56**; los dos
+archivos de punta a punta, que son los que recorren esta pantalla, **35 aprobadas y 8 omitidas**.

@@ -176,12 +176,41 @@ def restore_attempt(context, record, reset_session):
         st.session_state.pop("_saved_digest", None)
 
 
+#: `TD-440`: el interruptor del operador que hace a la PÁGINA pasar por la misma barrera que la tienda. Apagado por
+#: omisión, y apagado la página se comporta **exactamente** como antes: ésa es la condición del apartado 5 del
+#: mandato —interfaces reversibles que preservan el comportamiento vigente cuando están desactivadas—.
+SINGLE_ACTIVE_ATTEMPT_BARRIER = "MRS_SINGLE_ACTIVE_ATTEMPT_BARRIER"
+#: El mismo texto que `AccountStore.create_attempt` levanta cuando el invariante está roto. Está **copiado a
+#: propósito y no importado**: la tienda lo levanta dentro de una transacción y aquí no hay transacción ninguna, así
+#: que importarlo ataría esta capa a la firma de aquélla. Una prueba comprueba que los dos textos coinciden.
+MORE_THAN_ONE_OPEN = ("Your account has more than one open encounter, which should not be possible. "
+                      "Ask a faculty member to close the extra one before continuing.")
+
+
+def active_attempt_of(own):
+    """El intento activo de esta cuenta, elegido **en un solo sitio** y no en dos.
+
+    `TD-440` midió que la página elegía el activo en dos lugares con `next(...)` sobre `list_attempts` —que ordena
+    por `updated_at DESC, id`—, mientras la tienda, llamada en el mismo momento, **rehúsa** elegir cuando hay más de
+    uno y ordena por `created_at, id`. Con el invariante roto, la página reanudaba el más recientemente actualizado
+    **en silencio**, que es justo lo que el mandato de aquella reparación prohibía hacer en la tienda.
+
+    Aquí la elección es una sola, y con el interruptor del operador encendido la página **no elige**: dice lo mismo
+    que la tienda. Apagado —lo que hay por omisión— devuelve el primero de `own`, que es bit a bit lo que devolvía
+    `next((a for a in own if a["status"] == "active"), None)`.
+    """
+    activos = [item for item in own if item["status"] == "active"]
+    if len(activos) > 1 and str(os.environ.get(SINGLE_ACTIVE_ATTEMPT_BARRIER, "") or "").strip():
+        raise AccountError(MORE_THAN_ONE_OPEN)
+    return activos[0] if activos else None
+
+
 def start_encounter(context, initial_state, reset_session, faculty_choice=None, adaptation_plan=None, prior_record=None,
                     review_case=None, pinned_variant=None, review_scenario=None):
     store, token, user = context["store"], context["token"], context["user"]
     attempts = store.list_attempts(token)
     own = [a for a in attempts if a["user_id"] == user["id"]]
-    active = next((a for a in own if a["status"] == "active"), None)
+    active = active_attempt_of(own)
     if str(os.environ.get("MRS_FACULTY_DEVELOPMENT_REVIEW", "") or "").strip():
         # The controlled faculty development review names ONE way to start an encounter: the review launcher, with a pinned authored case. Every other path (the repeat-attempt button, a direct call)
         # and every resumption of an unfinished attempt is refused here, at the single place that starts encounters (P3-288 review, B2; FD-FAC-08: the review environment never resumes).
@@ -664,7 +693,7 @@ def render_dashboard(context, initial_state, reset_session):
         st.download_button(_t('Download case preparation diagnostic'),
             json.dumps(failure['data'], ensure_ascii=False, indent=2),
             file_name='case_preparation_diagnostic.json', mime='application/json')
-    active = next((a for a in own if a["status"] == "active"), None)
+    active = active_attempt_of(own)
     # A resident's record opened from the cohort is not the place to start a sandbox run.
     if not focused and st.button(_t("Resume encounter") if active else _t("Begin Encounter"), type="primary"):
         from generated_case import GeneratedCaseError

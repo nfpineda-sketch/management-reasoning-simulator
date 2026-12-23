@@ -312,3 +312,25 @@ reutilizarlo para otra fallaba en la primera aserción. **Las once fallas eran d
 
 Sigue medido sólo en `gi_bleed`: el contenido fino del registro (`test_e6`, `test_e7`), la reanudación y el
 recorrido sobre PostgreSQL.
+
+### §2u · La selección del intento activo, en un solo sitio (2026-12-23), rama `phase-5-active-barrier`
+
+`TD-440` queda **parcialmente resuelta**: `curriculum_runtime.active_attempt_of` reemplaza las dos selecciones
+duplicadas por una, y con `MRS_SINGLE_ACTIVE_ATTEMPT_BARRIER` encendido la página **no elige** cuando hay más de un
+intento activo —levanta el mismo texto que la tienda— en vez de reanudar el más reciente en silencio. Apagado, que
+es lo que hay por omisión, devuelve **exactamente** lo que devolvía la expresión original, medido contra esa
+expresión.
+
+| Verificación | Resultado |
+|---|---|
+| `test_single_active_attempt_barrier.py` | **6 aprobadas** (reversibilidad, interruptor en blanco, barrera, control negativo, texto de la tienda, censo por AST con su control positivo) |
+| `test_attempt_selection.py` + `test_store_integrity.py` | **26 aprobadas** |
+| Regresiones activas | **56/56**, 10 retiradas |
+| Los dos archivos de punta a punta | **35 aprobadas, 8 omitidas**, 7 min 13 s |
+
+**Sigue abierto:** la página no llama a `create_attempt` en la reanudación de todos los días, y los dos criterios de
+desempate siguen siendo distintos a propósito, porque igualarlos cambiaría el comportamiento vigente con el
+interruptor apagado. Encenderlo por omisión es una decisión de operación.
+
+**Higiene del registro:** los encabezados de `TD-440` y `TD-441` decían «ABIERTA» aunque su propio cierre ya estaba
+escrito más abajo. Conciliados sin reescribir ningún diagnóstico.
