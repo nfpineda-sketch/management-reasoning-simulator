@@ -2643,5 +2643,52 @@ ES = {
     'Not recorded: the simulator stored nothing there.': 'No registrado: el simulador no guardó nada ahí.',
     'This record names no competency, milestone or training stage, and says of no decision that it was right or wrong.':
         'Este registro no nombra competencia, milestone ni nivel de formación, y no dice de ninguna decisión que estuviera bien o mal.',
+
+    # La décima etapa de la ruta de demostración docente (FD-CURR4-01): la lectura curricular de un encuentro de
+    # DESARROLLO, nunca del de un residente. Lo que el marco declara de sí mismo se dice en el idioma del lector;
+    # lo que el encuentro guardó se muestra como se guardó.
+    'Faculty demonstration · development encounters':
+        'Demostración docente · encuentros de desarrollo',
+    'The experimental demonstration route, on development encounters only. No resident\'s encounter is read here, nothing is assessed, and nothing is saved.':
+        'La ruta experimental de demostración, sólo sobre encuentros de desarrollo. Aquí no se lee el encuentro de ningún residente, no se evalúa nada y no se guarda nada.',
+    'There are no finished development encounters to demonstrate.':
+        'No hay encuentros de desarrollo terminados que demostrar.',
+    'This is not a development encounter, so it is not read here.':
+        'Éste no es un encuentro de desarrollo, así que aquí no se lee.',
+    'No faculty decision has declared a demonstration scope for this framework.':
+        'Ninguna decisión docente ha declarado un alcance de demostración para este marco.',
+    'This framework\'s curricular document was not verified.':
+        'El documento curricular de este marco no fue verificado.',
+    'This encounter recorded no decisions, so it has no Management Trace to read.':
+        'Este encuentro no registró decisiones, así que no tiene Management Trace que leer.',
+    'Development encounter': 'Encuentro de desarrollo',
+    'Curricular reading · faculty demonstration (development)':
+        'Lectura curricular · demostración docente (desarrollo)',
+    'A reading of this encounter\'s recorded Management Trace against a declared curricular framework. It is evidence, not a judgement: it says where the record has something for each criterion and where it has nothing, and nothing more.':
+        'Una lectura del Management Trace registrado de este encuentro frente a un marco curricular declarado. Es evidencia, no un juicio: dice dónde el registro tiene algo para cada criterio y dónde no tiene nada, y nada más.',
+    'It is not an assessment and not a score. No competency is decided here, nothing is ranked, and an absence of evidence is not a shortcoming: a criterion the record cannot carry is listed apart, because a behaviour nothing can observe was not a behaviour that was absent.':
+        'No es una evaluación ni un puntaje. Aquí no se decide ninguna competencia, no se ordena nada por mérito, y una ausencia de evidencia no es una carencia: un criterio que el registro no puede llevar se lista aparte, porque un comportamiento que nada puede observar no es un comportamiento que estuvo ausente.',
+    'This framework is NOT approved as a formative reading framework and NOT approved as an instrument of competence assessment. What a faculty decision did authorize is development work and faculty demonstrations, on encounters that are not a resident\'s.':
+        'Este marco NO está aprobado como marco de lectura formativa ni como instrumento de evaluación de competencia. Lo que una decisión docente sí autorizó es trabajo de desarrollo y demostraciones docentes, sobre encuentros que no son de un residente.',
+    'No language model takes part in this reading: no call, no key, no provider.':
+        'Ningún modelo de lenguaje participa en esta lectura: ni llamada, ni clave, ni proveedor.',
+    # La barrera del intento activo único (`TD-440`). Su español queda aquí porque la cadena vive en una pantalla;
+    # que la aplicación muestre los `AccountError` con `st.error(str(exc))`, sin pasar por el catálogo, es un hueco
+    # medido y declarado aparte: traducir la cadena no hace, por sí solo, que el residente la lea en español.
+    'Your account has more than one open encounter, which should not be possible. Ask a faculty member to close the extra one before continuing.':
+        'Tu cuenta tiene más de un encuentro abierto, y eso no debería ser posible. Pide a una persona docente que cierre el sobrante antes de continuar.',
+    'Framework': 'Marco',
+    'use scope declared by': 'alcance de uso declarado por',
+    'This encounter\'s record cannot be read against a curricular framework.':
+        'El registro de este encuentro no puede leerse frente a un marco curricular.',
+    'What this curriculum asks for and this record cannot carry, listed apart:':
+        'Lo que este currículo pide y este registro no puede llevar, listado aparte:',
+    'The record has evidence for this criterion': 'El registro tiene evidencia para este criterio',
+    'The record has nothing for this criterion': 'El registro no tiene nada para este criterio',
+    'The simulator decided this step, so no conduct is read from it':
+        'El simulador decidió este paso, así que de él no se lee ninguna conducta',
+    'What it asks': 'Qué pregunta',
+    'In this record': 'En este registro',
+    'Minutes with evidence': 'Minutos con evidencia',
 }
 TABLES = {"es": ES}

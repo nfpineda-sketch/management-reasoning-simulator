@@ -134,8 +134,15 @@ def test_a9_el_management_trace_esta_en_la_pantalla_del_residente(recorrido):
 
 # -- B · el décimo paso, que NO está, y la atribución de motor -------------------------------------------------
 
-def test_b1_la_retroalimentacion_curricular_no_esta_en_ninguna_pantalla(recorrido):
-    """El paso que la tabla declara sin cablear: si apareciera, la tabla estaría mintiendo al revés."""
+def test_b1_la_retroalimentacion_curricular_no_llega_a_la_pantalla_del_residente(recorrido):
+    """Lo que esta prueba protege no cambió: en la pantalla del RESIDENTE no hay lectura curricular.
+
+    Hasta que el décimo paso se cableó, esto medía además que no la hubiera en ninguna pantalla. Hoy la hay en una
+    --la sección de demostración del portal docente, apagada por omisión y sólo sobre encuentros de desarrollo--, y
+    por eso la última aserción cambió de `NOT_WIRED` a `WIRED`. La garantía de arriba, que es la que importaba, se
+    mide exactamente igual que antes; y que la pantalla del residente siga limpia CON el interruptor encendido lo
+    fija `test_phase5_demo_route_feedback.py::test_g9`, que es la comprobación que esta prueba no podía hacer.
+    """
     import curricular_registry as cr
     pagina = recorrido["9"]["pagina"]
     # Ninguna competencia del marco de referencia llega a la pantalla del residente. Los nombres se leen del
@@ -149,11 +156,12 @@ def test_b1_la_retroalimentacion_curricular_no_esta_en_ninguna_pantalla(recorrid
     # Y el control positivo de la búsqueda: el mismo método SÍ encuentra algo que la página sin duda contiene.
     assert [nombre for nombre in ("Decision", "Management Trace") if nombre in pagina]
     paso = next(r for r in dr.STEPS if r["step"].startswith("10"))
-    assert paso["status"] == dr.NOT_WIRED
-    assert paso["evidence"] == "ninguna: no hay lectura curricular en pantalla"
+    assert paso["status"] == dr.WIRED
+    assert "demo_route_screen" in paso["where"] and "desarrollo" in paso["where"]
 
 
-def test_b2_solo_la_presion_dice_que_motor_la_produjo():
+def test_b2_solo_la_presion_dice_que_motor_la_produjo_en_la_pantalla():
+    """En la PANTALLA la atribución llega a la presión y a nada más. Eso no cambió."""
     found = dr.engine_attribution()
     assert found["with_engine_attribution"] == ["sbp", "dbp", "map"]
     assert len(found["without_engine_attribution"]) == 9
@@ -163,6 +171,38 @@ def test_b2_solo_la_presion_dice_que_motor_la_produjo():
     assert "inventar procedencia" in found["what_a_demonstration_may_claim"]
 
 
+def test_b2b_en_la_capa_de_desarrollo_la_cuenta_es_otra_y_se_dice_cual_es():
+    """La segunda cuenta: dónde pone cada motor cada variable, leído de la capa de desarrollo."""
+    import development_trajectory as dt
+    found = dr.engine_attribution()
+    assert found["development_variables"] == [v.key for v in dt.VARIABLES]
+    assert found["development_coverage"] == "10 de 12"
+    assert found["the_legacy_engine_does_not_show_it"] == ["lactate", "hb"]
+    assert found["the_core_does_not_declare_it"] == []
+    # Las dos cuentas son distintas y el texto obliga a decir de cuál se habla.
+    assert found["coverage"] != found["development_coverage"]
+    assert "PANTALLA" in found["what_a_demonstration_may_claim"]
+    assert "DESARROLLO" in found["what_a_demonstration_may_claim"]
+
+
+def test_b2c_control_cruzar_las_dos_tablas_por_nombre_cuenta_coincidencias_y_no_motores():
+    """Por qué la cuenta de desarrollo NO se obtiene cruzando las dos tablas: el control del error que lo probó.
+
+    El núcleo llama `monitor_rate_bpm` a lo que el motor heredado llama `hr`, así que un cruce por nombre entre los
+    observables de cabecera y esta tabla sólo acierta donde los dos ya usaban la misma palabra. Esta prueba fija
+    que ese cruce da MENOS de lo que la tabla declara, para que nadie lo reintroduzca creyendo que mide motores.
+    """
+    import development_trajectory as dt
+    import test_mechanism_matrix_analysis as mm
+    por_heredado = {v.legacy: v for v in dt.VARIABLES if v.legacy}
+    cruce = [name for name in mm.OBSERVABLE if name in por_heredado]
+    declarado = [v.key for v in dt.VARIABLES if v.core and v.legacy]
+    assert len(cruce) < len(declarado), {"cruce": cruce, "declarado": declarado}
+    # Y la asimetría que lo causa, nombrada: el núcleo y el heredado no llaman igual a la frecuencia.
+    frecuencia = next(v for v in dt.VARIABLES if v.key == "hr")
+    assert frecuencia.core != frecuencia.legacy, frecuencia
+
+
 # -- C · que la tabla no mienta -------------------------------------------------------------------------------
 
 #: Los pasos que ESTA prueba recorre de verdad, con la prueba que lo hace. Es el amarre: un paso declarado cableado
@@ -170,6 +210,8 @@ def test_b2_solo_la_presion_dice_que_motor_la_produjo():
 RECORRIDOS = {
     "1": "test_a1", "2": "test_a2", "3": "test_a3", "4": "test_a4", "5": "test_a5",
     "6": "test_a6_7_8", "7": "test_a6_7_8", "8": "test_a6_7_8", "9": "test_a9",
+    # El décimo lo recorre otro archivo, porque ocurre en otra pantalla: se nombra entero para que se pueda abrir.
+    "10": "test_phase5_demo_route_feedback.py::test_g2",
 }
 
 
@@ -178,8 +220,8 @@ def test_c1_todo_paso_declarado_cableado_lo_recorre_esta_prueba():
     assert declarados == set(RECORRIDOS), {"declarados sin recorrer": declarados - set(RECORRIDOS),
                                            "recorridos sin declarar": set(RECORRIDOS) - declarados}
     found = dr.steps()
-    assert found["wired_count"] == 9 and found["total"] == 10
-    assert found["not_wired"] == ["10 · retroalimentación formativa vinculada al currículo"]
+    assert found["wired_count"] == 10 and found["total"] == 10
+    assert found["not_wired"] == []
 
 
 def test_c2_la_distincion_entre_ruta_y_trayectoria_offline_esta_escrita_y_es_la_del_encargo():

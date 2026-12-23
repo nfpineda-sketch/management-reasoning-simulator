@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parent
 SCREENS = ("resident_portal.py", "management_trace_portal.py", "faculty_portal.py", "rubric_portal.py",
            "progress_portal.py", "image_bank_portal.py", "account_portal.py", "curriculum_runtime.py",
            "faculty_cohort.py", "evidence_views.py", "portfolio.py", "resident_pages.py",
-           "clinical_trace_view.py")
+           "clinical_trace_view.py",
+           # La décima etapa de la ruta de demostración docente: también es pantalla, así que también habla español.
+           "demo_route_screen.py", "demo_route_feedback.py")
 
 
 def screen_strings(name):

@@ -102,11 +102,14 @@ STEPS = (
     MappingProxyType({
         "step": "10 · retroalimentación formativa vinculada al currículo",
         "component": "curricular_reading",
-        "where": "ninguno todavía: la infraestructura existe (curricular_view, curricular_behaviors) y NO está en "
-                 "ninguna pantalla, porque ningún marco está aprobado como marco de lectura (E-C1)",
-        "evidence": "ninguna: no hay lectura curricular en pantalla",
-        "status": NOT_WIRED,
-        "measured_at": "docs/PHASE3_CURRICULAR_INFRASTRUCTURE.md; E-C1 del registro único de decisiones",
+        "where": "demo_route_screen, en el portal docente: una sección propia, apagada por omisión "
+                 "(MRS_DEMO_ROUTE_CURRICULAR_READING) y SÓLO sobre encuentros de desarrollo, nunca sobre el de un "
+                 "residente; la lectura la hace demo_route_feedback con el marco de Urgencia",
+        "evidence": "la lectura curricular del registro de ese encuentro, en pantalla, con su marco y su alcance de "
+                    "uso declarados y sin puntaje alguno",
+        "status": WIRED,
+        "measured_at": "test_phase5_demo_route_feedback.py::test_g2 (la pantalla) y ::test_g1, g3, g4, g6, g7 (lo "
+                       "que no hace); la aprobación como marco de lectura formativa sigue SIN conceder (E-C1)",
     }),
 )
 
@@ -116,8 +119,10 @@ WHAT_COUNTS_AS_INTEGRATION = MappingProxyType({
                "guardan su evidencia, y una prueba lo recorre con AppTest por esa misma pantalla",
     "offline_only": "el paso se calcula fuera de la aplicación y su resultado se publica en un documento o en un "
                     "registro: puede ser correcto y útil, pero NO es integración y aquí no cuenta como tal",
-    "why_it_matters": "nueve de los diez pasos están cableados y uno no; contar el décimo como integración porque su "
-                      "infraestructura existe sería exactamente lo que el encargo prohíbe",
+    "why_it_matters": "los diez pasos están cableados; el décimo quedó cableado al ponerlo en una pantalla "
+                      "real, no al declararlo: contarlo como integración porque su infraestructura existía "
+                      "habría sido exactamente lo que el encargo prohíbe, y por eso corre sobre encuentros de "
+                      "desarrollo y bajo el único alcance que una decisión docente concedió",
 })
 
 
@@ -153,10 +158,19 @@ def engine_attribution() -> dict:
     observables llega. La respuesta, medida, es que llega a la presión y a nada más, y eso acota lo que una
     demostración puede afirmar.
     """
+    import development_trajectory as dt
     import physiology_view as pv
     import test_mechanism_matrix_analysis as mm
     con = [name for name in mm.OBSERVABLE if name in pv.FIELDS]
     sin = [name for name in mm.OBSERVABLE if name not in pv.FIELDS]
+    # La segunda fuente de atribución, que la primera lectura de esta función no miraba: la capa de trayectorias de
+    # desarrollo declara, variable por variable, dónde pone cada observable el núcleo común (`core`) y dónde el
+    # motor heredado (`legacy`). Se mide SOBRE ESA TABLA y no cruzándola con la de los observables de cabecera: las
+    # dos usan convenciones de nombre distintas --el núcleo llama `monitor_rate_bpm` a lo que el heredado llama
+    # `hr`-- y sólo coinciden donde ya coincidían, así que un cruce por nombre contaría coincidencias, no motores.
+    dos_motores = [v.key for v in dt.VARIABLES if v.core and v.legacy]
+    un_solo_motor = [v.key for v in dt.VARIABLES if v.core and not v.legacy]
+    sin_contraparte = [v.key for v in dt.VARIABLES if not v.core]
     return {
         "observables": list(mm.OBSERVABLE),
         "with_engine_attribution": con,
@@ -165,8 +179,18 @@ def engine_attribution() -> dict:
         "switch": pv.SWITCH,
         "switch_is_off_by_default": pv.MODE_OFF in pv.MODES,
         "coverage": f"{len(con)} de {len(mm.OBSERVABLE)}",
-        "what_a_demonstration_may_claim": ("que la PRESIÓN dice qué motor la produjo; de los otros nueve observables "
-                                           "no puede decirlo, y afirmarlo sería inventar procedencia"),
+        # Dónde pone cada variable cada motor, leído de la capa de desarrollo y no cruzado con nada.
+        "development_variables": [v.key for v in dt.VARIABLES],
+        "both_engines_declare_it": dos_motores,
+        "the_legacy_engine_does_not_show_it": un_solo_motor,
+        "the_core_does_not_declare_it": sin_contraparte,
+        "development_coverage": f"{len(dos_motores)} de {len(dt.VARIABLES)}",
+        "what_a_demonstration_may_claim": (
+            "hay que decir de QUÉ capa se habla, porque las dos cuentas son distintas y ninguna es la otra. En la "
+            "PANTALLA: sólo la presión dice qué motor la produjo, y de los otros nueve observables de cabecera no "
+            "se puede decir, así que afirmarlo sería inventar procedencia. En la capa de DESARROLLO: las doce "
+            "variables tienen declarado dónde las pone el núcleo común, y de ellas diez tienen además dónde las "
+            "pone el motor heredado; el lactato y la hemoglobina no, porque el motor heredado no las muestra"),
     }
 
 

@@ -765,6 +765,11 @@ def render_dashboard(context, initial_state, reset_session):
                 with st.expander(_t("Complete encounter record and export")):
                     st.json((record.get("payload") or {}).get("evidence", {}), expanded=False)
                     st.download_button(_t("Download faculty record"), json.dumps(record, indent=2), file_name="faculty_encounter_record.json", mime="application/json")
+        # La décima etapa de la ruta de demostración docente (`demo_route`, FD-CURR4-01): apagada por omisión y
+        # SÓLO sobre encuentros de desarrollo. Ningún intento de residente llega ahí --la lista de arriba ya los
+        # separa-- y la evaluación de objetivos no cambia en nada por esta llamada.
+        import demo_route_screen
+        demo_route_screen.render(context, attempts)
         _render_rubric_profile(context, render_progress_dashboard(context))
 
 
