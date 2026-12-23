@@ -900,3 +900,148 @@ def test_o6_el_nivel_censos_sube_el_tiempo_de_espera_por_omision_y_respeta_el_pe
     V.main(["censos", "--repo", str(repo), "--salida", str(tmp_path / "pedido"), "--timeout", "77"])
     pedido = json.loads((tmp_path / "pedido" / "cabecera.json").read_text(encoding="utf-8"))
     assert pedido["configuracion"]["timeout"] == 77, "un valor pedido no se pisa"
+
+
+# -- P. los cuatro defectos que el 2026-12-23 midió, cada uno con su medición --------------------------------------
+#
+# Ninguno se encontró leyendo el ejecutor: los cuatro aparecieron al leer corridas reales. Por eso cada prueba de
+# esta serie mide la conducta, y las que pueden hacerlo la miden sobre el repositorio de verdad.
+ROJA = "def test_pasa():\n    assert True\n\n\ndef test_falla():\n    assert 1 == 2\n"
+ROTA = "import pytest\n\n\n@pytest.fixture()\ndef f():\n    raise RuntimeError('en la fixture')\n\n\ndef test_con_error(f):\n    assert True\n"
+OMITE = ("import pytest\n\n\ndef test_por_el_caso():\n    pytest.skip('this case inherits the family arrival pain')\n"
+         "\n\ndef test_por_el_entorno():\n    pytest.skip('No pack in this checkout.')\n")
+
+
+def _repo_con(repo: Path, nombre: str, texto: str) -> Path:
+    (repo / nombre).write_text(texto, encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", nombre], cwd=repo, check=True)
+    return repo / nombre
+
+
+def test_p1_una_prueba_que_falla_se_nombra_por_su_identificador_y_no_solo_por_su_archivo(repo, tmp_path):
+    """`TD-485`: el log de pytest de cada archivo queda DENTRO del artefacto, así que el log de una corrida remota
+    decía cuántas fallas hubo y en qué archivos, pero nunca cuáles pruebas. El 2026-12-23 eso dejó 24 fallas del
+    nivel 2 clasificables sólo por archivo, y el artefacto vive en un host que la red de la sesión no permite."""
+    _repo_con(repo, "test_roja.py", ROJA)
+    informe = _correr(repo, tmp_path / "s")
+    assert informe["cifras"]["fallas"] == 1
+    assert informe["pruebas_fallidas"]["cuantas"] == 1
+    assert informe["pruebas_fallidas"]["identificadores"] == ["test_roja.py::test_falla"]
+    assert "test_roja.py" in informe["clasificacion_de_salida"]["hubo_fallas"], "y el archivo se sigue diciendo"
+
+
+def test_p2_el_identificador_nombrado_es_el_mismo_que_el_del_manifiesto(repo, tmp_path):
+    """No vale nombrar la prueba de otra forma: el identificador tiene que ser el que `--collect-only` da, que es
+    con el que se concilia. Si no, no se puede buscar ni comparar entre corridas."""
+    _repo_con(repo, "test_roja.py", ROJA)
+    informe = _correr(repo, tmp_path / "s")
+    esperados = set(V.manifiesto(repo, "test_*.py", ["test_roja.py"])["ids"])
+    for identificador in informe["pruebas_fallidas"]["identificadores"]:
+        assert identificador in esperados, (identificador, sorted(esperados))
+
+
+def test_p3_una_corrida_verde_no_nombra_ninguna_prueba_fallida(repo, tmp_path):
+    informe = _correr(repo, tmp_path / "s")
+    assert informe["ok"] is True
+    assert informe["pruebas_fallidas"] == {"cuantas": 0, "identificadores": [],
+                                           "significa": informe["pruebas_fallidas"]["significa"]}
+
+
+def test_p4_un_error_tambien_se_nombra_y_no_solo_las_fallas(repo, tmp_path):
+    """Una excepción en una fixture no es una falla para JUnit: es un error, y queda en otro atributo. Los dos
+    cuentan, así que los dos se nombran."""
+    _repo_con(repo, "test_rota.py", ROTA)
+    informe = _correr(repo, tmp_path / "s")
+    assert informe["cifras"]["errores"] == 1
+    assert informe["pruebas_fallidas"]["identificadores"] == ["test_rota.py::test_con_error"]
+
+
+def test_p5_las_pruebas_fallidas_viajan_en_lo_que_el_ejecutor_imprime(repo, tmp_path, capsys):
+    """El main imprime el informe SIN `por_archivo`, que es donde vivían los detalles. Si el campo no está en la
+    raíz, el log remoto vuelve a quedarse sin los nombres: que es el defecto entero."""
+    _repo_con(repo, "test_roja.py", ROJA)
+    V.main(["nivel3", "--repo", str(repo), "--salida", str(tmp_path / "s"), "--timeout", "120", "--particiones", "2"])
+    impreso = json.loads(capsys.readouterr().out.split("\nsalida:")[0])
+    assert "por_archivo" not in impreso, "el arnés sigue siendo el que era"
+    assert impreso["pruebas_fallidas"]["identificadores"] == ["test_roja.py::test_falla"]
+
+
+def test_p6_toda_omision_aparece_con_su_motivo_y_su_conteo_este_clasificada_o_no(repo, tmp_path):
+    """`TD-484`: el criterio de «omisión por configuración» es una lista de texto escrita a mano y se quedó corta.
+    Puede volver a quedarse corta; lo que no puede volver a pasar es que un motivo nuevo no esté en el informe."""
+    _repo_con(repo, "test_omite.py", OMITE)
+    informe = _correr(repo, tmp_path / "s")
+    assert informe["cifras"]["omitidas"] == 2
+    por_motivo = informe["omisiones"]["por_motivo"]
+    assert sum(por_motivo.values()) == 2, por_motivo
+    assert any("arrival pain" in m for m in por_motivo), por_motivo
+    assert any("No pack in this checkout" in m for m in por_motivo), por_motivo
+
+
+def test_p7_una_omision_por_el_entorno_vuelve_roja_la_corrida_y_una_del_caso_no(repo, tmp_path):
+    """La diferencia que importa: la prueba del caso NO aplica y es correcta; la del entorno es obligatoria y no
+    corrió. Las tres marcas nuevas son de la segunda clase, así que impiden el verde."""
+    solo_del_caso = "import pytest\n\n\ndef test_x():\n    pytest.skip('this case inherits the family arrival pain')\n"
+    _repo_con(repo, "test_caso.py", solo_del_caso)
+    verde = _correr(repo, tmp_path / "verde")
+    assert verde["cifras"]["omitidas"] == 1 and verde["cifras"]["omitidas_por_configuracion"] == 0
+    assert verde["ok"] is True, "una omisión por condición del caso es correcta"
+    _repo_con(repo, "test_entorno.py", "import pytest\n\n\ndef test_y():\n    pytest.skip('No pack in this checkout.')\n")
+    rojo = _correr(repo, tmp_path / "rojo")
+    assert rojo["cifras"]["omitidas_por_configuracion"] == 1
+    assert rojo["ok"] is False, "una prueba obligatoria que no corrió impide el verde"
+
+
+def test_p8_las_tres_marcas_nuevas_son_motivos_que_el_arbol_real_escribe():
+    """Medido sobre el repositorio de verdad: las tres frases no son inventadas, son los motivos que esos archivos
+    escriben hoy. Un barrido del árbol encontró 66 motivos de omisión y éstos eran los tres que dependen del
+    entorno y no de la condición del caso."""
+    real = Path(__file__).resolve().parent
+    textos = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in real.glob("test_*.py"))
+    for marca in ("No pack in this checkout", "the commit where Phase 0 started is not in this clone",
+                  "the failed encounter's store is not on disk in this environment"):
+        assert marca in textos, marca
+        assert marca in V.OMISION_POR_CONFIGURACION, marca
+
+
+def test_p9_el_techo_de_espera_sale_de_los_tiempos_medidos_y_cubre_al_archivo_que_lo_motivo():
+    """`TD-486`: `test_spanish_sentinel.py` murió en los 1 800 s exactos de un nivel 1 y dejó la corrida con 125 de
+    sus 173 pruebas, con aspecto de incompleta por otra causa. Solo y sin competencia tarda 1 987 s."""
+    techo = V.techo_de_espera()
+    assert techo >= V.TIMEOUT_POR_OMISION, "es un piso, no un techo"
+    assert techo > 1987, (techo, "el archivo que lo motivó tarda 1 987 s solo")
+    medidos = V.tiempos_conocidos()
+    assert medidos, "el techo se deriva de mediciones, no de una constante"
+    assert techo >= V.MARGEN_DE_ESPERA * max(float(v) for v in medidos.values())
+
+
+def test_p10_un_nivel_sin_tiempo_pedido_sube_el_techo_y_con_uno_pedido_manda_el_pedido(repo, tmp_path, monkeypatch):
+    monkeypatch.setattr(V, "tiempos_conocidos", lambda: {"test_uno.py": 1000.0})
+    V.main(["nivel1", "test_uno.py", "--repo", str(repo), "--salida", str(tmp_path / "subido")])
+    subido = json.loads((tmp_path / "subido" / "cabecera.json").read_text(encoding="utf-8"))
+    assert subido["configuracion"]["timeout"] == 3000, subido["configuracion"]
+    V.main(["nivel1", "test_uno.py", "--repo", str(repo), "--salida", str(tmp_path / "pedido"), "--timeout", "77"])
+    pedido = json.loads((tmp_path / "pedido" / "cabecera.json").read_text(encoding="utf-8"))
+    assert pedido["configuracion"]["timeout"] == 77, "un valor pedido no se pisa"
+
+
+def test_p11_el_nivel_2_alcanza_la_compuerta_ejecutable_del_lector_y_no_solo_su_analisis():
+    """2026-12-23: la lista declaraba `test_gi_reader_guards.py` como compuerta del lector y ese archivo recoge
+    CERO pruebas --es un módulo de análisis--, mientras la compuerta ejecutable, `test_phase3_dormant_guards.py`,
+    no la alcanzaba ningún patrón. El nivel 3 sí la corre: el nivel 2 decía llevar una garantía que no llevaba."""
+    real = Path(__file__).resolve().parent
+    lista = sorted({p.name for patron in V.NIVEL2_FIJO for p in real.glob(patron)})
+    assert "test_phase3_dormant_guards.py" in lista, lista
+    cuantas = V.manifiesto(real, "test_*.py", ["test_phase3_dormant_guards.py"])["pruebas"]
+    assert cuantas > 30, (cuantas, "la compuerta tiene 41 pruebas y ninguna se corría en este nivel")
+
+
+def test_p12_lo_que_el_nivel_2_dice_cubrir_se_mide_por_pruebas_y_no_por_archivos():
+    """El archivo de análisis se conserva a propósito --cuesta cero-- pero no puede volver a contarse como si
+    fuera una compuerta. Lo que vale es cuántas pruebas recoge cada archivo de la lista."""
+    real = Path(__file__).resolve().parent
+    lista = sorted({p.name for patron in V.NIVEL2_FIJO for p in real.glob(patron)})
+    inventario = V.manifiesto(real, "test_*.py", lista)["por_archivo"]
+    assert inventario.get("test_gi_reader_guards.py", 0) == 0, "sigue sin recoger nada, y eso ya no engaña a nadie"
+    assert inventario.get("test_phase3_dormant_guards.py", 0) > 30, inventario.get("test_phase3_dormant_guards.py")

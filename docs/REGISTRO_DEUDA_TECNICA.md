@@ -6002,3 +6002,127 @@ tolerancia se movió y ningún registro sellado se reescribió.
 
 **Pendiente.** La redacción en español de la barrera del intento activo no la ha revisado ninguna persona docente.
 Y sigue abierta, de la primera parte de esta deuda, la decisión sobre qué cuerpo de `PHASE2_AMENDMENT_5.json` rige.
+
+### TD-481 · continuación — la certificación integral cerró verde y el nivel 2 cerró rojo, y las 24 son anteriores
+
+**La certificación integral de `f6c303f` cerró verde, sin vista previa.** Corrida `51367503674`: diez fragmentos del
+nivel 3 más el job de conciliación, `MRS_CORE_CERTIFICATION_PREVIEW` **vacío**. **17.823 pruebas, 0 fallas, 0
+errores, 66 omitidas y 0 omisiones por configuración**; `candidato_inmutable` verdadero y la misma huella al
+principio y al final en los diez; el mismo `manifiesto_completo` (digesto `7cc33025f505`, 17.548 pruebas) en los
+diez. Las **vistas** de los diez fragmentos suman **17.548 exactas** (86 + 493 + 865 + 1109 + 1345 + 2000 + 2483 +
+2892 + 3281 + 2994): cada prueba del manifiesto vista una vez y sólo una, con `faltan 0, duplicadas 0, inesperadas
+0` en la conciliación. PostgreSQL `LEVANTADO` en seis fragmentos y `NO_HACE_FALTA` en los otros cuatro.
+
+**La Enmienda 5 corrió sobre su propio núcleo certificado, comprobado y no supuesto.** `git diff 1f1d13e4 f6c303f
+-- clinical_core/` es **vacío**: el paquete es byte a byte el del candidato certificado. Y el digesto recalculado en
+vivo, `amended_core_digest_now()`, da `4cf26c7d…`, que es el `certified_core_digest` del registro. Una
+re-verificación del **mismo** núcleo no es una representación nueva, así que no exige un registro sucesor;
+`PHASE2_AMENDMENT_5.json` lleva pin de bytes en el índice y no se tocó.
+
+**Las 66 omitidas, medidas.** Un barrido AST del árbol encontró 66 llamadas de omisión, 57 fuera de las tres marcas
+del criterio. Ninguna de las tres clases que dependen del entorno se disparó: los dos archivos que las llevan
+—`test_tools_pilot_preflight.py` en el fragmento 3 y `test_the_image_bank.py` en el 4— salieron con **0 omitidas**.
+Los motivos reales, medidos corriendo quince de esos archivos en el entorno de referencia (551 aprobadas, 58
+omitidas), son condiciones del caso: 30 «this case does not describe a patient who is free of pain», 25 «this case
+inherits the family's arrival pain», 2 «only the held-order scripts», 1 «no such case pe_70m». Y los skips de la
+compuerta de linaje son **complementarios por diseño**: se disparan sólo con el núcleo en `CANDIDATE`, y con la
+Enmienda 5 ya `CERTIFIED` corren, mientras se omiten los de «la ventana del candidato está cerrada».
+
+**El nivel 2 (`51367673589`) cerró rojo: 24 fallas en siete archivos de `clinical_core`.** Fragmentos 0, 1 y 2
+rojos y el 3 verde; 0 omisiones por configuración y candidato inmutable en los cuatro.
+
+| fragmento | pruebas | fallas | archivos con fallas | expirados |
+|---|---|---|---|---|
+| 0 | 928 | 5 | `closure_guard`, `distributive_tone` | — |
+| 1 | 948 | 14 | `opioid_migration`, `oxygenation_link`, `tone_domain` | `acs_migration`, `consciousness_audit` |
+| 2 | 955 | 5 | `systemic_stress`, `asthma_distress_migration` | — |
+| 3 | 57 | 0 | — | — |
+
+**Las 24 son anteriores, y la evidencia es dura.** Se descargaron los logs de los fragmentos 0, 1 y 2 de la corrida
+`51246367110`, sobre la base de integración `3ef5efa`: **5, 14 y 5 fallas, en exactamente los mismos siete
+archivos**. El mismo patrón —0, 1 y 2 rojos, 3 verde— aparece en `51270021976`, sobre `ee359e0`. No las trajo la
+promoción de la Enmienda 5 ni la reparación de esta deuda. Lo que **sí** varía entre corridas son los archivos que
+expiran (la base perdió `encephalopathy`; esta corrida, `acs_migration` y `consciousness_audit`): el tiempo de
+espera de 5 400 s por archivo está justo, y eso es otra cosa que las fallas.
+
+**La diferencia CI–referencia es real y no se atribuye a la plataforma.** Los dos archivos del fragmento 2 pasan en
+el entorno de referencia: **114 aprobadas, 0 fallas, en 4 438 s**. Como la configuración del nivel 2 y la del nivel
+3 son idénticas salvo el tiempo de espera y las particiones, quedaba viva una hipótesis concreta: que el ejecutor
+reparte entre cuatro obreros en paralelo y la reproducción había sido secuencial, de modo que la causa fuera un
+recurso compartido entre procesos. Se midió: el **fragmento 2 completo**, con el propio ejecutor, su reparto y sus
+cuatro obreros, sobre el mismo `f6c303f` y con la misma huella (`30cb24cf…`), da **955 pruebas, 0 fallas, 0 errores,
+0 omitidas**, manifiesto 955/955 cerrado y `ok` verdadero — el mismo número de pruebas que CI recogió, con cero
+fallas. **El paralelismo queda descartado como causa.** Lo que queda es una diferencia del runner que todavía **no
+está explicada**, y nombrarla exige saber qué pruebas fallan, no sólo en qué archivos: de ahí `TD-485`.
+
+**La promoción técnica de la Enmienda 5 no se declara cumplida.** La certificación integral está verde y el núcleo
+es el suyo, pero el nivel 2 sigue rojo sobre el mismo candidato y esas 24 fallas son de `clinical_core`.
+
+### TD-484 · El criterio de «omisión por configuración» se escribía a mano, y por eso se quedó corto
+
+`OMISION_POR_CONFIGURACION` clasifica por **coincidencia de texto** en el mensaje del skip, contra una tupla de tres
+marcas. El barrido AST del 2026-12-23 encontró 66 motivos de omisión en el árbol y **tres** que dependen del
+entorno y no de la condición del caso quedaban fuera: `No pack in this checkout`, `the commit where Phase 0 started
+is not in this clone` y `the failed encounter's store is not on disk in this environment`. En esas tres la prueba es
+obligatoria y no corrió porque a **esta copia** le faltaba algo, que es justo lo que el criterio existe para
+impedir.
+
+El hueco era **latente, no activo**: ninguna se disparó en la certificación integral, así que el «0 omisiones por
+configuración» de esa corrida es correcto y no esconde ninguna prueba obligatoria saltada. Por eso añadirlas
+endurece el criterio sin reescribir ninguna cifra ya informada.
+
+Y porque una lista escrita a mano puede volver a quedarse corta, el informe gana `omisiones.por_motivo`: **cada**
+motivo de omisión con su conteo, clasificado o no, leído entero del XML. El criterio sigue gobernando el verde; lo
+que ya no puede pasar es que un motivo nuevo no esté en ninguna parte del informe. Medido por `test_p6`, `test_p7` y
+`test_p8` de `test_verificacion_executor.py`, la última sobre el repositorio real.
+
+### TD-485 · Una corrida remota se podía clasificar por archivo, pero nunca por prueba
+
+El log de pytest de cada archivo se escribe en `salida/logs/<archivo>.log`, que queda **dentro del artefacto**, y la
+salida estándar del ejecutor imprime el informe **sin** `por_archivo`. Consecuencia: el log de una corrida de GitHub
+Actions dice cuántas fallas hubo y en qué archivos, y nunca cuáles pruebas. El 2026-12-23 eso dejó las 24 fallas del
+nivel 2 clasificables sólo por archivo, justo cuando hacía falta nombrarlas para explicar la diferencia
+CI–referencia. El artefacto no se puede descargar desde esta sesión: vive en
+`productionresultssa32.blob.core.windows.net`, que la red de la sesión no permite (HTTP 403 del proxy, tres veces,
+sobre los tres fragmentos).
+
+El identificador ya estaba calculado —`_contar` lo reconstruye para conciliar contra el manifiesto—, así que lo
+único que faltaba era separar los que fallaron y subirlos al informe: `pruebas_fallidas`, en la **raíz**, que es lo
+que el ejecutor imprime. Los errores cuentan igual que las fallas, porque para JUnit son otro atributo y una
+excepción en una fixture no es una falla. Medido por `test_p1` a `test_p5`: el identificador es el mismo que da
+`--collect-only` (`test_p2`), una corrida verde no nombra ninguna (`test_p3`), un error también se nombra
+(`test_p4`) y el campo viaja en lo que se imprime, no sólo en lo que se archiva (`test_p5`).
+
+**Pendiente de decisión.** Permitir el host del artefacto en la red de la sesión sigue sin pedirse: con el
+identificador en el log ya no hace falta para clasificar, pero sí haría falta para leer el *traceback*.
+
+### TD-486 · El tiempo de espera por omisión era un piso, y se usaba como si fuera un techo
+
+`TD-463` ya había encontrado esto en los censos y lo había resuelto **sólo** para ellos, subiéndolos a 5 400 s. El
+piso de 1 800 s es común a todos los niveles, así que el defecto seguía vivo fuera de los censos: el 2026-12-23 un
+nivel 1 mató a `test_spanish_sentinel.py` en los 1 800 s exactos y dejó la corrida con **125 de sus 173 pruebas**,
+con aspecto de incompleta por otra causa. Corrido solo y sin competencia, ese archivo tarda **1 987 s** (`real`
+33 m 07, `user` 32 m 28: casi sin contención). No cabía ni en el mejor de los casos.
+
+En vez de subir otra constante a mano —que es lo que volvería a quedarse corto— el techo se **deriva de la base de
+tiempos medidos**: `techo_de_espera()` devuelve tres veces el archivo más lento conocido, redondeado al minuto y
+nunca por debajo del piso. Hoy son **4 560 s**, contra los 1 515 s del más lento medido. Se mide contra el peor de
+**toda** la base y no contra los archivos de la lista a propósito: el archivo que motivó esto no estaba en la base,
+y uno ausente entra con la mediana. Quien pide `--timeout` manda el suyo, igual que en los censos. Medido por
+`test_p9` (sobre la base real) y `test_p10` (el nivel sube el techo, y respeta el pedido).
+
+### TD-487 · El nivel 2 declaraba una compuerta del lector que recoge cero pruebas
+
+`NIVEL2_FIJO` lista `test_gi_reader_guards.py` como compuerta del lector, y ese archivo **no es una compuerta**: es
+un módulo de análisis —`_row`, `live_reader_ids`, `inventory`, `by_kind`, `consequences`— y recoge **cero** pruebas.
+Un barrido de los 90 archivos del nivel 2 (2 946 pruebas) confirmó que es el único que recoge cero. La compuerta
+ejecutable del lector y de los mecanismos dormidos es `test_phase3_dormant_guards.py`, con **41** pruebas, y
+**ningún** patrón de la lista la alcanzaba. El nivel 3 sí la corre, así que la garantía no se perdió en ninguna
+certificación integral; lo que no era cierto es que el nivel 2 la llevara.
+
+Reparado añadiendo la compuerta real a la lista. El archivo de análisis se **conserva**, porque cuesta cero y así
+sus pruebas entrarían solas si algún día las tiene. Medido por `test_p11` y `test_p12`, sobre el repositorio real y
+contando **pruebas**, no archivos: lo que engañó una vez fue contar archivos.
+
+**Consecuencia que hay que decir:** el nivel 2 pasa a correr 41 pruebas más, así que una corrida suya ya no es
+comparable archivo por archivo con las anteriores a este cambio.

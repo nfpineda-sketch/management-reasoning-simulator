@@ -41,6 +41,14 @@ NIVELES = ("nivel1", "nivel2", "nivel3", "censos", "consolidar")
 PATRONES_DE_CENSO = ('rglob("*.py")', "rglob('*.py')", 'glob("**/*.py")', "glob('**/*.py')")
 #: `TD-463`: lo que los tres censos más caros necesitan para terminar, medido, no estimado.
 TIMEOUT_DE_CENSO = 5400
+#: El piso histórico del tiempo de espera por archivo. `TD-486`: es un piso, no un techo -- quedarse en él mató a
+#: `test_spanish_sentinel.py` en un nivel 1 del 2026-12-23, que SOLO y sin competencia tarda 1 987 s. El techo real
+#: se deriva de la base de tiempos con `techo_de_espera`, de modo que un archivo nuevo y lento no vuelva a necesitar
+#: que alguien se acuerde de subir una constante.
+TIMEOUT_POR_OMISION = 1800
+#: Cuánto margen sobre el archivo más lento MEDIDO. Tres veces: el más lento conocido tarda 1 515 s en el entorno de
+#: referencia y en CI, con cuatro obreros compitiendo, los mismos archivos han tardado más del doble.
+MARGEN_DE_ESPERA = 3
 
 
 def archivos_de_censo(repo: Path) -> list:
@@ -65,7 +73,14 @@ NIVEL2_FIJO = (
     "test_phase3_pressure_grant.py",      # concesiones y compuertas de autoridad
     "test_phase3_ne_authority.py",
     "test_phase3_historical_record_versioning.py",   # registros sellados e índice
+    # 2026-12-23: `test_gi_reader_guards.py` se puso aquí como compuerta del lector y NO es una: es un módulo de
+    # análisis y recoge CERO pruebas, el único de los 90 de este nivel que lo hace. La compuerta ejecutable del
+    # lector y de los mecanismos dormidos es `test_phase3_dormant_guards.py`, con 41 pruebas, y ningún patrón de
+    # esta lista la alcanzaba. El nivel 3 sí la corre, así que la garantía no se perdió; el nivel 2 no la llevaba.
+    # El archivo de análisis se conserva en la lista --cuesta cero, porque no recoge nada-- para que sus pruebas
+    # entren solas si algún día las tiene.
     "test_gi_reader_guards.py",
+    "test_phase3_dormant_guards.py",
     # 2026-12-21: las dos compuertas ejecutables que existían y no guardaban nada, porque ningún nivel las corría.
     # Una compuerta que sólo se ejecuta cuando alguien se acuerda de ejecutarla no es una compuerta.
     "test_mechanism_matrix.py",            # la coordenada compartida llega a lo observable por UN camino, no dos
@@ -126,6 +141,20 @@ def tiempos_conocidos() -> dict:
         return {}
 
 
+def techo_de_espera() -> int:
+    """El tiempo de espera por archivo que la base de tiempos medidos justifica, redondeado al minuto.
+
+    Se mide contra el archivo más lento de TODA la base, no contra los de la lista que se va a correr: el archivo
+    que motivó esto --`test_spanish_sentinel.py`-- no estaba en la base, y un archivo ausente entra con la mediana.
+    Mirar el peor conocido da un techo que también cubre a los que todavía nadie midió. Nunca baja del piso.
+    """
+    segundos = tiempos_conocidos()
+    if not segundos:
+        return TIMEOUT_POR_OMISION
+    peor = max(float(v) for v in segundos.values())
+    return max(TIMEOUT_POR_OMISION, -(-int(MARGEN_DE_ESPERA * peor) // 60) * 60)
+
+
 def repartir(archivos: list, particiones: int, segundos: dict) -> list:
     """Reparto por el tiempo más largo primero (LPT): el archivo más caro entra en la partición menos cargada.
 
@@ -154,7 +183,16 @@ OMISION_POR_CONFIGURACION = ("MRS_TEST_POSTGRES_URL", "MRS_CORE_CERTIFICATION_PR
                              # verificación exacta. Fuera de la referencia se omite, y la omisión SIGUE
                              # impidiendo el verde: la garantía es la misma, pero deja de leerse como un
                              # defecto del código. La condición 10 de la compuerta lo dice aparte.
-                             "MRS_NUMERIC_REFERENCE_ENVIRONMENT")
+                             "MRS_NUMERIC_REFERENCE_ENVIRONMENT",
+                             # `TD-484`: el criterio es coincidencia de TEXTO, y por eso se quedaba corto. Un
+                             # barrido AST de los 66 motivos de omisión del árbol (2026-12-23) encontró tres que
+                             # dependen del entorno y NO de la condición del caso: la prueba es obligatoria y no
+                             # corrió porque a ESTA copia le faltaba algo. No se dispararon en la certificación
+                             # integral --los dos archivos que las llevan salieron con 0 omitidas-- así que
+                             # añadirlas endurece el criterio sin reescribir ninguna cifra ya informada.
+                             "No pack in this checkout",
+                             "the commit where Phase 0 started is not in this clone",
+                             "the failed encounter's store is not on disk in this environment")
 
 
 def _pg_bin() -> Path:
@@ -344,11 +382,11 @@ def _contar(xml: Path, archivo: str = "") -> dict:
         raiz = ET.parse(xml).getroot()
     except (OSError, ET.ParseError):
         return {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0, "omitidas_por_configuracion": 0,
-                "motivos_de_configuracion": [], "ids": []}
+                "motivos_de_configuracion": [], "motivos_de_omision": {}, "ids": [], "ids_fallidos": []}
     suites = [raiz] if raiz.tag == "testsuite" else list(raiz)
     modulo = Path(archivo).stem if archivo else ""
     ids, cifras = [], {"pruebas": 0, "fallas": 0, "errores": 0, "omitidas": 0, "omitidas_por_configuracion": 0}
-    motivos = []
+    motivos, fallidos, todos_los_motivos = [], [], {}
     for suite in suites:
         cifras["pruebas"] += int(suite.get("tests", 0))
         cifras["fallas"] += int(suite.get("failures", 0))
@@ -357,9 +395,14 @@ def _contar(xml: Path, archivo: str = "") -> dict:
         for caso in suite.iter("testcase"):
             for salto in caso.findall("skipped"):
                 mensaje = (salto.get("message") or "")
+                # `TD-484`: TODO motivo de omisión se cuenta y se nombra, clasificado o no. El criterio de arriba
+                # es una lista escrita a mano y puede volver a quedarse corta; lo que no puede volver a pasar es que
+                # un motivo nuevo no aparezca en ninguna parte del informe.
+                clave = mensaje.strip()[:120] or "(sin motivo)"
+                todos_los_motivos[clave] = todos_los_motivos.get(clave, 0) + 1
                 if any(marca in mensaje for marca in OMISION_POR_CONFIGURACION):
                     cifras["omitidas_por_configuracion"] += 1
-                    motivos.append(mensaje.strip()[:120])
+                    motivos.append(clave)
         for caso in suite.iter("testcase"):
             nombre = caso.get("name")
             if not nombre:
@@ -368,8 +411,17 @@ def _contar(xml: Path, archivo: str = "") -> dict:
             clase = (caso.get("classname") or "").strip()
             resto = clase[len(modulo):].lstrip(".") if modulo and clase.startswith(modulo) else ""
             partes = [p for p in ([fichero] + resto.split(".") + [nombre]) if p]
-            ids.append("::".join(partes))
-    return {**cifras, "motivos_de_configuracion": sorted(set(motivos)), "ids": ids}
+            identificador = "::".join(partes)
+            ids.append(identificador)
+            # `TD-485`: el log de pytest de cada archivo va al artefacto, no a la salida estándar, así que el log de
+            # una corrida de GitHub Actions decía CUÁNTAS fallas hubo y en qué archivos, pero nunca CUÁLES pruebas.
+            # El 2026-12-23 eso dejó 24 fallas del nivel 2 clasificables sólo por archivo, y el artefacto no se puede
+            # descargar desde aquí (vive en un host que la red de la sesión no permite). El identificador ya estaba
+            # calculado: lo único que faltaba era separar los que fallaron y subirlos al informe, que sí se imprime.
+            if caso.find("failure") is not None or caso.find("error") is not None:
+                fallidos.append(identificador)
+    return {**cifras, "motivos_de_configuracion": sorted(set(motivos)),
+            "motivos_de_omision": todos_los_motivos, "ids": ids, "ids_fallidos": fallidos}
 
 
 def ejecutar_archivo(repo: Path, salida: Path, archivo: Path, timeout: int, extra: tuple = (),
@@ -559,6 +611,11 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
     cifras = {k: sum(int(f.get(k, 0)) for f in resultados)
               for k in ("pruebas", "fallas", "errores", "omitidas", "omitidas_por_configuracion")}
     motivos_de_configuracion = sorted({m for f in resultados for m in (f.get("motivos_de_configuracion") or [])})
+    fallidas = sorted({i for f in resultados for i in (f.get("ids_fallidos") or [])})
+    motivos_de_omision: dict = {}
+    for f in resultados:
+        for motivo, cuantas in (f.get("motivos_de_omision") or {}).items():
+            motivos_de_omision[motivo] = motivos_de_omision.get(motivo, 0) + int(cuantas)
     # CUIDADO con el nombre: esto NO es «no terminó». Es «pytest salió con un código distinto de 0 y de 5», y el
     # código 1 significa «hubo fallas». Un archivo que termina perfectamente con una falla cae aquí. El 2026-12-21
     # eso me llevó a clasificar 35 fallas reales como artefactos del tiempo de espera: los cinco archivos rojos
@@ -583,6 +640,15 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
         "candidato_inmutable": huella_fin == cabecera["candidato"]["huella"],
         "segundos": transcurrido, "archivos": len(todos), "reanudados": len(hechos),
         "cifras": cifras, "archivos_sin_terminar": sin_terminar,
+        "pruebas_fallidas": {"cuantas": len(fallidas), "identificadores": fallidas,
+                             "significa": ("los identificadores de las pruebas que fallaron o dieron error, leídos "
+                                           "del XML. Van en el informe --que se imprime-- y no sólo en el log de "
+                                           "cada archivo, que queda dentro del artefacto: sin esto, una corrida "
+                                           "remota se puede clasificar por archivo pero no por prueba")},
+        "omisiones": {"cuantas": cifras["omitidas"], "por_motivo": dict(sorted(motivos_de_omision.items())),
+                      "significa": ("cada motivo de omisión con su conteo, esté clasificado como de configuración "
+                                    "o no. El criterio de clasificación es una lista de texto y puede quedarse "
+                                    "corta; esta lista no, porque se lee entera del XML")},
         "clasificacion_de_salida": {
             **{k: sorted(v) for k, v in sorted(clasificacion.items())},
             "significa": ("cada archivo bajo el código con que salió pytest, para no confundir una regresión real "
@@ -746,7 +812,7 @@ def main(argv=None) -> int:
     ap.add_argument("--salida", type=Path)
     ap.add_argument("--particiones", type=int, default=max(1, min(os.cpu_count() or 1, 4)))
     ap.add_argument("--patron", default="test_*.py")
-    ap.add_argument("--timeout", type=int, default=1800, help="por ARCHIVO, no por partición")
+    ap.add_argument("--timeout", type=int, default=TIMEOUT_POR_OMISION, help="por ARCHIVO, no por partición")
     ap.add_argument("--reiniciar", action="store_true", help="ignorar el progreso de esta salida y empezar de cero")
     ap.add_argument("--fragmento", help="i/N: ejecutar sólo la partición i de N del reparto por tiempo (para CI)")
     ap.add_argument("--fragmentos-esperados", type=int,
@@ -787,6 +853,16 @@ def main(argv=None) -> int:
             a.timeout = TIMEOUT_DE_CENSO
             print(f"censos: tiempo de espera por archivo subido a {TIMEOUT_DE_CENSO} s "
                   f"(por omisión son {ap.get_default('timeout')}, y tres censos no caben en ellos)")
+    # `TD-486`: el mismo defecto que TD-463 encontró en los censos lo tiene cualquier nivel, porque el piso es común.
+    # El 2026-12-23 un nivel 1 mató a `test_spanish_sentinel.py` en los 1 800 s exactos y dejó la corrida con 125 de
+    # sus 173 pruebas: solo y sin competencia, ese archivo tarda 1 987 s. En vez de subir otra constante a mano, el
+    # techo se deriva de los tiempos medidos. Quien pide un valor manda el suyo, igual que en los censos.
+    if a.timeout == ap.get_default("timeout"):
+        holgado = techo_de_espera()
+        if holgado > a.timeout:
+            print(f"{a.nivel}: tiempo de espera por archivo subido a {holgado} s "
+                  f"(por omisión son {a.timeout}, y el archivo más lento medido no cabe en ellos con margen)")
+            a.timeout = holgado
     fragmento = None
     if a.fragmento:
         indice, cuantos = (int(x) for x in a.fragmento.split("/"))
