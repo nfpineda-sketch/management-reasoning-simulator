@@ -340,7 +340,8 @@
       "file_sha256": "350a49b262e3ac25bd741d30a1095124128697862c09591e094b9eba3c6e5b96"
     },
     "PHASE2_AMENDMENT_5.json": {
-      "class": "LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED"
+      "class": "LINEAGE_RECORD",
+      "file_sha256": "f2ce7b52e3b7158377b7d2c08d5718834c823797a686a5418b02b62c415c30ba"
     },
     "PHASE3_BLEED_RATE_SCALE_CHECKPOINT.json": {
       "class": "LEGACY_UNVERSIONED",

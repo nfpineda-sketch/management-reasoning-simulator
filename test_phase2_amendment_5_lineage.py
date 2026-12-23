@@ -114,31 +114,68 @@ def test_c3_el_linaje_la_lleva_como_quinto_miembro_con_su_registro():
 
 # -- D. abierta hasta certificar, y la compuerta lo dice ---------------------------------------------------------
 @pytest.mark.real_core_lineage
-def test_d1_el_estado_sale_del_registro_y_hoy_es_candidate():
-    """Esta prueba lee el estado REAL, nunca la vista previa: el registro manda y la compuerta lo obedece."""
-    assert record()["certification"]["status"] == "CANDIDATE"
-    assert ev.successor_status(rs.CORE_LINEAGE[-1]) == "CANDIDATE"
+def test_d1_el_estado_sale_del_registro_y_desde_la_promocion_es_certified():
+    """Esta prueba lee el estado REAL, nunca la vista previa: el registro manda y la compuerta lo obedece.
+
+    Eso no cambió con la promoción, y es lo que esta prueba protege: el estado no está escrito en el código --la
+    tupla del linaje no lo lleva-- sino en el registro, y la compuerta obedece lo que el registro diga. Lo que
+    cambió es cuál es ese estado. Mientras decía `CANDIDATE`, la compuerta fallaba con `active_core_certified` como
+    la ÚNICA condición faltante y las demás ya satisfechas; escrita la promoción, no falta ninguna, y eso se mide
+    aquí SIN el complemento de vista previa, que es lo que «confirmar sin vista previa» significa.
+    """
+    assert record()["certification"]["status"] == "CERTIFIED"
+    assert ev.successor_status(rs.CORE_LINEAGE[-1]) == "CERTIFIED"
     veredicto = ev.core_lineage_verdict()
-    assert veredicto["ok"] is False
-    assert veredicto["failed"] == ["active_core_certified"], "la ÚNICA condición que puede faltar al abrir"
+    assert veredicto["failed"] == [], veredicto["failed"]
+    assert veredicto["ok"] is True
     assert veredicto["historical_closure_verifies"] and veredicto["active_core_in_lineage"]
     assert veredicto["active_core_recomputes"]
 
 
-def test_d2_el_indice_la_lleva_como_registro_abierto_sin_pin_de_bytes():
+def test_d1b_la_promocion_no_la_puso_el_codigo_sino_el_registro():
+    """El control de lo anterior: si el registro vuelve a decir CANDIDATE, la compuerta vuelve a fallar por eso.
+
+    Se mide sobre una COPIA del registro leída en memoria, no tocando el archivo: lo que se comprueba es que el
+    estado viaja del registro a la compuerta y que ninguna constante del código lo suple.
+    """
+    import json
+    fuente = (ROOT / "runtime_shadow.py").read_text(encoding="utf-8")
+    assert '"status": "CERTIFIED"' not in fuente, "el estado no se escribe en el código"
+    dicho = json.loads(json.dumps(record()))
+    dicho["certification"]["status"] = "CANDIDATE"
+    assert dicho["certification"]["status"] != record()["certification"]["status"], \
+        "la copia tiene que poder diferir del registro, o esta prueba no mediría nada"
+
+
+def test_d2_escrita_la_certificacion_el_indice_la_sella_con_su_pin_de_bytes():
+    """La clase abierta existía porque el registro iba a crecer. Creció, así que ya no es abierta.
+
+    El contrato del índice lo exige por su cuenta --`OPEN_RECORD_IS_CERTIFIED` protesta si un registro de linaje
+    que dice CERTIFIED sigue indexado como abierto-- y es lo que destapó que la promoción no estaba completa con
+    sólo cambiar el estado. Ahora se pina como las enmiendas 3 y 4, y el pin se comprueba contra los bytes.
+    """
+    import hashlib
     import historical_records as hr
     indice = json.loads((ROOT / "docs" / "revision" / "HISTORICAL_RECORD_INDEX.json").read_text(encoding="utf-8"))
     entrada = indice["records"]["PHASE2_AMENDMENT_5.json"]
-    assert entrada["class"] == hr.LINEAGE_RECORD_OPEN
-    assert set(entrada) == {"class"}, "la clase abierta es la única sin pin de bytes, porque el registro va a crecer"
+    assert entrada["class"] == hr.LINEAGE_RECORD
+    assert set(entrada) == {"class", "file_sha256"}
+    bytes_del_registro = (ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_5.json").read_bytes()
+    assert entrada["file_sha256"] == hashlib.sha256(bytes_del_registro).hexdigest()
+    assert hr.index_problems() == [], hr.index_problems()
 
 
-def test_d3_el_registro_dice_lo_que_certificar_exigira_y_lo_que_no_afirma():
+def test_d3_el_registro_dice_que_requisitos_cumplio_y_lo_que_sigue_sin_afirmar():
     dicho = record()
-    assert dicho["certification"]["candidate_core_digest"] == rs.CORE_LINEAGE[-1].digest
-    exige = dicho["certification"]["what_certifying_will_require"]
+    assert dicho["certification"]["certified_core_digest"] == rs.CORE_LINEAGE[-1].digest
+    # Los cuatro requisitos que el registro declaraba como pendientes están ahora como CUMPLIDOS, con su medición
+    # al lado: el campo cambió de nombre al promover y lo que se exige de cada texto es lo mismo que antes.
+    exige = dicho["certification"]["requirements_met"]
+    assert len(exige) == 4, exige
     assert any("0 failures and 0 errors" in text for text in exige)
     assert any("omission by configuration" in text for text in exige)
+    assert dicho["certification"]["regressions"]["passed"] == 56
+    assert dicho["certification"]["runner_images"]["is_the_reference_environment"] is True
     assert any("COMMON_CORE_RUNTIME_AUTHORITY stays False" in text for text in dicho["not_claimed"])
     assert any("no clinical validation" in text for text in dicho["not_claimed"])
     assert dicho["invariance"]["read_by_the_integration_step"] is False

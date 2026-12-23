@@ -15,15 +15,59 @@
  "authorized": "2026-12-21 (faculty mandate FD-A5-01: the Amendment-4 results are accepted and the opening of Amendment 5 is formally authorized, with multifactor consciousness as its first mechanism and MAXIMUM as the initial candidate rule, FD-A5-02)",
  "branch": "phase-2-amendment-5-common-mechanisms",
  "certification": {
-  "candidate_core_digest": "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
-  "note": "OPEN until the certification is written. The lineage gate refuses a CANDIDATE, which is the declared state of this amendment and not a defect. MEASURED on 2026-12-21 and corrected: the shadow does NOT stop running in this window. The whole GI battery produces the same physiology -- the same 30 minutes, the same frozen BASELINE digests, the same 5 mirrored actions and no gaps -- and the only thing the window adds is that the ENSEMBLE refuses to open for lack of certification and says so at ensemble:lineage. So no test is skipped or relaxed for the status: they keep asserting the frozen digests and only that one expected failure is declared, and test_u37 asserts positively that the window adds nothing else.",
-  "status": "CANDIDATE",
-  "what_certifying_will_require": [
-   "a level-3 run over an immutable candidate with 0 failures and 0 errors and the manifest closed",
-   "the active regression scripts passing",
-   "the historical closure and amendments 1 to 4 recomputing from the live tree through this stage",
-   "no omission by configuration: PostgreSQL raised by the runner and every required test executed"
-  ]
+  "status": "CERTIFIED",
+  "certified_on": "2026-12-22",
+  "promotion_written_on": "2026-12-23",
+  "candidate_head": "1f1d13e4b7653128bfb9cd6c41ed99516bab3a9f",
+  "candidate_tree": "b90b00d57575f5b3e94b6316d8e715459a4335b2",
+  "candidate_fingerprint": "fe8c21dadbfdda4deb560df92a22fda0b58749279c019fd958a46f179ca9d3a0",
+  "certified_core_digest": "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
+  "python": "3.11.18",
+  "full_suite": {
+   "run": "51166027810",
+   "tests": 17756,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 65,
+   "manifest": {
+    "expected": 17481,
+    "seen": 17481,
+    "missing": 0,
+    "duplicated": 0,
+    "unexpected": 0
+   },
+   "fragments": 10,
+   "partitions": 4,
+   "timeout_per_file_s": 5400,
+   "seconds_of_the_slowest_fragment": 6042.9,
+   "skipped_by_configuration": 0,
+   "candidate_unchanged": true,
+   "valid": true,
+   "ran_with": "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5 with the explicit pytest plugin (the lineage entry was CANDIDATE throughout, so the gate had to be able to read it as CERTIFIED for the battery to run at all; tests marked real_core_lineage read the real status)"
+  },
+  "regressions": {
+   "active": 56,
+   "passed": 56,
+   "failed": 0,
+   "retired": 10,
+   "measured_on": "2026-12-23",
+   "where": "the reference environment, on this same candidate head: the certifying run's nivel2 job was skipped, so the regressions were not part of it and were measured separately rather than assumed"
+  },
+  "runner_images": {
+   "every_fragment": "ubuntu-24.04",
+   "fragments_checked": 10,
+   "is_the_reference_environment": true,
+   "why_it_is_recorded": "on 2026-12-23 `ubuntu-latest` moved from ubuntu-24.04 to ubuntu-26.04 (glibc 2.39 to 2.43) and the same seven core files that were green here came back with 24 failures on the moving label. The nivel3 job declares `runs-on: ubuntu-24.04` and fails closed when the machine is not the reference, so this run was in the reference by declaration; the image of each fragment is written down so that a later reader does not have to infer it from a label that does not name a platform (TD-476)"
+  },
+  "requirements_met": [
+   "1. a level-3 run over an immutable candidate with 0 failures and 0 errors and the manifest closed: 17 756 tests, 0 failures, 0 errors, expected 17 481 = seen 17 481, missing 0, and the same immutable fingerprint in all ten fragments",
+   "2. the active regression scripts passing: 56/56 active, 0 failed, 10 retired and kept without running",
+   "3. the historical closure and amendments 1 to 4 recomputing from the live tree through this stage: inside those 17 756, with no test missing from the manifest",
+   "4. no omission by configuration: 0 in each of the ten fragments"
+  ],
+  "live_core_digest_checked_on_promotion": "the digest computed from the live tree at the moment of writing this promotion equals certified_core_digest, so the promotion is written over the core it certifies and not over a later one",
+  "while_it_was_a_candidate": "OPEN until the certification is written. The lineage gate refuses a CANDIDATE, which is the declared state of this amendment and not a defect. MEASURED on 2026-12-21 and corrected: the shadow does NOT stop running in this window. The whole GI battery produces the same physiology -- the same 30 minutes, the same frozen BASELINE digests, the same 5 mirrored actions and no gaps -- and the only thing the window adds is that the ENSEMBLE refuses to open for lack of certification and says so at ensemble:lineage. So no test is skipped or relaxed for the status: they keep asserting the frozen digests and only that one expected failure is declared, and test_u37 asserts positively that the window adds nothing else.",
+  "promotion": "records only: this promotion changes the status in this record and no executable file. The confirmation run WITHOUT the preview plugin is reported with the delivery and not in this tree, because a tree cannot contain the result of running itself."
  },
  "declared_limits": [
   "nothing executable reads the substrate reader: the Phase-3 development layer does, in the shadow, and EXECUTABLE_ADDITIONS is empty on purpose",
