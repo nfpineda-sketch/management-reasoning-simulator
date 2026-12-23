@@ -460,6 +460,31 @@ temperatura) y para el **dolor ninguno**: no hay dolor numerado en ningún caso.
 
 ---
 
+## 4g. Lo que el ciclo de la séptima familia del 2026-12-23 añadió
+
+### No hay séptima familia, y los dos acoplamientos que quedan tienen nombre y cifra (`docs/PHASE5_SEVENTH_FAMILY.md`)
+
+La fila `S-4` de arriba lo anticipó —«si han de dispararse alguna vez, no será migrando una familia»— y este ciclo
+lo **midió**. Aplicada la regla de la sexta familia con las seis ya migradas, **no queda candidata**: `asthma` y
+`trauma`, las dos que seguían en pie, alimentaban sólo `respiratory_distress`, que la sexta ya estrenó. El control
+negativo de la regla está medido: con las cinco de entonces **sí** elegía, y eligió `pneumonia`.
+
+Lo que queda, entonces, no son familias sino **dos decisiones clínicas sobre el núcleo común**, cada una con su
+paciente concreto y sus trayectorias comparativas.
+
+| Fila | Problema | Alternativas | Recomendada | Efecto | Sin resolverla | Requisito |
+|---|---|---|---|---|---|---|
+| `C-D9` · la **escala** de la congestión por precarga (`TD-467`) | **Paciente:** `acs_70f_left_main`, la mujer de 70 años con oclusión del tronco izquierdo, **único** de los diez casos anclables cuya reserva de bomba no es plena (0,5; los otros nueve, 1,0). **Trayectorias:** sin el dueño del agua pulmonar, congestiona desde **12 000 mL** (10 000 en rejilla fina, `L = 0,0031`); la sonda sintética del propio núcleo, que parte de un llenado más alto, desde **6 000 mL**; la rodilla está en **0,85** y con 8 litros el llenado sólo llega a 0,8184. **[MEDIDO]** Clínicamente, uno o dos litros bastarían en esa paciente. | (a) bajar la rodilla; (b) subir la ganancia; (c) ambas; (d) dejar la escala como está y declarar que la congestión por precarga no es observable en el banco | **(a)**, y sola: la rodilla es la que decide *a partir de cuándo*, y la ganancia sólo *cuánto*; tocar las dos a la vez haría indistinguible cuál movió el resultado. Pedirla **antes** de cualquier promoción, nunca junto con ella | clínico y formativo: hoy un residente puede sobrecargar de volumen a esta paciente y no ver ninguna consecuencia | el acoplamiento sigue sin estreno, y la familia que más cerca está —el edema— no lo ejerce porque posee el agua pulmonar | **decisión clínica**: es elegir una magnitud fisiológica |
+| `C-D10` · si el volumen administrado debe sumar agua pulmonar **cuando la enfermedad ya la escribe** (`TD-467`) | **Paciente:** el mismo. Su escritor de enfermedad, `disease_module:acs-congestion`, declara `lung_water_authority = True`, y por la regla P2O-3 del núcleo —nunca los dos— el acoplamiento común queda **reemplazado para toda la corrida**: **veinte litros de cristaloide dejan su agua pulmonar exactamente igual que cero** (`L = 0,136314` invariable). **[MEDIDO]** Hasta 4 000 mL los dos escenarios son indistinguibles, así que el control hay que llevarlo alto para que diga cuál barrera manda | (a) dejar P2O-3 como está; (b) permitir que el acoplamiento común **sume** sobre lo que la familia escribe; (c) que el escritor de familia reciba el volumen y decida él | **(b) no**, y conviene decirlo: sumar dos fuentes sobre el mismo canal es justo lo que P2O-3 evita. **(c)**, si se abre: deja una sola autoridad por canal y hace que el volumen llegue. Pero es **tocar el núcleo**, así que va con una enmienda, no con un interruptor | clínico: es la diferencia entre que la sobrecarga de volumen tenga consecuencia o no en los pacientes que ya tienen agua pulmonar escrita | la regla sigue siendo coherente y el cortocircuito sigue ahí, declarado y medido | **decisión clínica y de arquitectura del núcleo**: exigiría una enmienda |
+| `C-D11` · las **dos magnitudes** de la regla del colapso (`TD-468`) | De los **10** casos anclables, **0** declaran la regla; el perfil por omisión la tiene apagada (`None`/`None`). El núcleo exige las dos a la vez —umbral de gasto y límite de carga— o falla cerrado, y dice expresamente que **no fija ningún umbral clínico** (P2E-3). **[MEDIDO]**, con su control positivo: con una sola, `CoreInvariantError`; con las dos, lo acepta | (a) declararlas para una familia; (b) declararlas en el perfil común; (c) dejarla apagada | **(c) por ahora**: no hay ningún uso que la pida y encenderla añade un estado terminal que nadie ha revisado. Si se enciende, **(a)** antes que **(b)**: una familia acota a quién alcanza | ninguno hoy: nada la lee | el acoplamiento sigue sin estreno, que es exactamente lo que está medido | **decisión clínica**: son dos umbrales fisiológicos |
+
+**Un defecto de medición que no es una decisión tuya, y conviene que conste** (`TD-466`): la clave
+`congestion_visible` de la sonda de volumen del núcleo compara `L_con >= L_sin` con **los dos en 0,0**, así que se
+cumple **por empate** y dice «congestión visible: sí» de una congestión que no ocurrió. Está en `clinical_core/` y en
+un registro sellado, de modo que repararla exige una enmienda o un registro sucesor; queda declarada con su cifra.
+
+---
+
 ## 5. Paquete **técnico**: lo que ya no requiere tu decisión
 
 El apartado 8 del mandato da autorización permanente para resolver defectos técnicos, reparar la persistencia,

@@ -253,3 +253,43 @@ pesada vive en CI, sobre ejecutores dedicados; la máquina local es de los agent
 `COMMON_CORE_RUNTIME_AUTHORITY = False`. El piloto con residentes sigue **pospuesto**. Ningún marco curricular
 aprobado y ninguna lectura curricular en pantalla. El lector, `clinical_core/`, los baselines, las concesiones, las
 instantáneas y los registros sellados no se tocan. La IA nunca asigna.
+
+---
+
+## §2s · El ciclo de la séptima familia (2026-12-23), rama `phase-5-seventh`
+
+**Las tres líneas que el informe dejaba «en curso» ya tienen cifra sobre el árbol fusionado `21eb9f6`**, medidas
+aquí y no en CI:
+
+| Línea | Archivos | Resultado |
+|---|---|---|
+| Razonamiento de manejo | los ocho de razonamiento | **230 aprobadas**, 0 fallas, 62 s |
+| Sexta familia + encuentro por familia | `test_phase5_sixth_family.py`, `test_e2e_every_family.py` | **70 aprobadas**, 0 fallas, 121 s |
+| Encuentro por las pantallas reales | `test_e2e_encounter_through_the_screens.py` | **10 aprobadas, 8 omitidas** (las de PostgreSQL), medido en el ciclo anterior sobre este mismo árbol |
+
+**La séptima familia, medida.** `phase5_families/seventh_census.py` aplica la regla de `sixth_census.RULE` con las
+seis migradas: **cero candidatas**. Doce familias repartidas en seis migradas, tres que la compuerta de la secuencia
+única rechaza y tres que no estrenan nada. Control negativo medido: con cinco migradas la regla **sí** elegía.
+
+**Los dos acoplamientos que quedan, con su cifra.**
+
+- `preload_congestion`: un solo paciente posible del banco (`acs_70f_left_main`, reserva 0,5; los otros nueve, 1,0).
+  **Con sus escritores no congestiona a ningún volumen hasta 20 L** —el dueño del agua pulmonar lo reemplaza por
+  P2O-3—; sin ese escritor congestiona desde 12 000 mL; la sonda sintética del núcleo, desde 6 000 mL. Rodilla 0,85.
+- `collapse`: la regla está apagada por omisión y **0 de 10** casos la declaran; con una sola de sus dos magnitudes
+  el núcleo falla cerrado, con las dos lo acepta.
+
+**Un defecto declarado y no corregido:** `congestion_visible` del núcleo se cumple por empate (`0,0 >= 0,0`).
+
+**Verificación del candidato.** `test_phase5_seventh_census.py` **14 aprobadas**; `test_shadow_core_isolation.py`
+**9 aprobadas**; el censo R-F5 del estrés no se toca —`SystemicStressChange` aparece **0 veces** en los dos archivos
+nuevos, que es su condición literal—; `test_debt_register_cites_its_corrections.py` y
+`test_decision_register_analysis.py` **2 aprobadas**. Módulos raíz **351** sin cambio; archivos de prueba 780 → **781**.
+
+**Lo que este ciclo NO hizo:** no tocó `clinical_core/`, el lector, las concesiones, las instantáneas ni ningún
+registro sellado; no eligió ninguna magnitud; no abrió ninguna enmienda; no amplió ninguna autoridad.
+
+**Interrupción del contenedor.** A las 02:4x el contenedor se reinició y mató una verificación de censos en segundo
+plano (`test_clinical_core_systemic_stress.py` + `test_shadow_core_isolation.py`). El aislamiento se volvió a correr
+solo y pasó; el censo del estrés se resolvió por su propia condición literal, que es determinista y no necesita la
+corrida de 50 minutos.

@@ -5656,3 +5656,81 @@ ninguna palabra de puntaje.
 **un** turno de texto libre en vez de las tres decisiones con su razonamiento, y no recorre la revisión completa ni
 las dos pantallas del registro determinista, que sólo están medidas en `gi_bleed`. Lo que afirma es que **el camino
 existe en las doce**, no que cada familia lo recorra con la misma riqueza.
+
+---
+
+## Ciclo `phase-5-seventh` · la séptima familia, y los dos acoplamientos que quedan (2026-12-23)
+
+### TD-466 · `congestion_visible` se cumple por empate: un enunciado que vale lo mismo cuando no hay congestión — **ABIERTA (2026-12-23), medida y declarada**
+
+**Qué está mal.** La sonda de volumen que el núcleo publica para la migración de ACS
+(`clinical_core/acs_migration.py::fluid`) cierra con una clave `congestion_visible`, y lo que compara es
+`L_con >= L_sin`. En la sonda tal como está publicada **los dos valen 0,0**, así que la comparación se cumple
+**por empate**: la clave dice «congestión visible: sí» de una congestión que no ocurrió, y diría lo mismo en
+cualquier mundo donde nunca ocurra. Se publica en `acs_migration_report` y queda escrita en el registro sellado
+`docs/revision/P2N2_acs_migration.json`.
+
+**Qué se midió.** `phase5_families.seventh_census.congestion_visible_is_a_tautology`, con la cifra al lado:
+`L_without = 0,0`, `L_with = 0,0`, `congestion_visible = True`, hubo congestión = **no**. Lo fija
+`test_phase5_seventh_census.py::test_c1`.
+
+**Por qué queda abierta.** No se corrige aquí, y es a propósito: `clinical_core/` está cubierto por el digesto del
+núcleo certificado (`PHASE2_AMENDMENT_5`, `4cf26c7d…` sobre 150 fuentes) y el registro es sellado —un registro
+generado es inmutable y una representación nueva sería un registro **sucesor** (FD-RECORD-01)—. La reparación
+exige abrir una enmienda del núcleo o emitir un registro sucesor, y ninguna de las dos cosas está autorizada en
+este ciclo. Lo que sí queda hecho es que la afirmación ya no se puede leer como verdadera sin su cifra al lado.
+
+### TD-467 · Ninguna familia del banco ejerce la congestión por precarga con volúmenes clínicamente plausibles — **ABIERTA (2026-12-23), medida**
+
+**Qué faltaba.** `preload_congestion` es uno de los dos acoplamientos comunes que ninguna de las diez corridas
+certificadas dispara, y el censo de la sexta familia ya había dicho que **no es una entrada de familia**: su entrada
+es el cruce de un volumen administrado con una bomba sin reserva (KD-S4). Nadie había medido hasta dónde llega.
+
+**Qué se midió.** `seventh_census.preload_reach`, sobre `acs_70f_left_main` —el **único** de los diez casos
+anclables cuya reserva de bomba no es plena (0,5); los otros nueve tienen 1,0, y una bomba con reserva plena nunca
+congestiona por precarga sola—:
+
+| Escenario | ¿Congestiona? | Mínimo que suma agua pulmonar |
+|---|---|---|
+| El paciente con sus escritores | **no, a ningún volumen hasta 20 L** | — (`L = 0,136314` invariable) |
+| El mismo sin el dueño del agua pulmonar | sí | **12 000 mL** (10 000 en rejilla fina, `L = 0,0031`) |
+| La sonda sintética del propio núcleo | sí | **6 000 mL** |
+
+**Dos barreras, independientes, y el control negativo las separa.** Hasta 4 000 mL los dos primeros escenarios son
+**indistinguibles** —misma posición de llenado, ninguna escritura—, y de ahí saldría la conclusión equivocada de que
+la causa es sólo la rodilla; hay que llevar el control a volúmenes altos para que diga cuál manda
+(`test_b4`). La que manda es el **dueño del agua pulmonar**: por la regla P2O-3 del núcleo, un escritor de familia
+que posee el agua pulmonar **reemplaza** el acoplamiento común para toda la corrida —nunca los dos—, y en esta
+paciente lo posee `disease_module:acs-congestion`. La segunda es la **rodilla** de 0,85: aun quitado ese escritor, el
+llenado sólo llega a 0,8184 con 8 litros.
+
+**Por qué queda abierta.** La física hace exactamente lo que su documentación dice; lo que está sin decidir es su
+**escala** —la rodilla, la ganancia— y si el volumen administrado debe sumar agua pulmonar incluso cuando la
+enfermedad ya la escribe. Las dos son **decisiones clínicas** y están en el registro único de decisiones
+pendientes. Este ciclo no toca ninguna.
+
+### TD-468 · La regla del colapso está apagada y ningún perfil del banco la declara — **ABIERTA (2026-12-23), medida**
+
+**Qué se midió.** `seventh_census.collapse_reach`: el perfil por omisión tiene `collapse_output_threshold = None` y
+`collapse_burden_limit = None`, y de los **10** casos anclables del banco **0** declaran la regla. No hay paciente al
+que llevar hasta el colapso sin elegir antes esas dos cifras, y el núcleo dice expresamente que no fija ningún
+umbral clínico (P2E-3).
+
+**El control positivo de esa razón, medido y no supuesto** (`test_d2`): con **una sola** de las dos magnitudes el
+núcleo rechaza el perfil (`CoreInvariantError`), y con las dos lo acepta. Lo que falta es **elegirlas**, no que no se
+pueda.
+
+**Por qué queda abierta.** Elegir el umbral de gasto y el límite de carga es una decisión clínica. Y si se
+encendiera, el estado de colapso del núcleo común **es sólo estado fisiológico y no termina un encuentro**: lo fija
+el charter, no esta capa.
+
+### Lo que este ciclo cierra, y no es una deuda
+
+La pregunta «cuál es la séptima familia clínica» queda **contestada midiendo**: aplicada la regla de
+`sixth_census.RULE` con las seis ya migradas, **no hay candidata**. Las doce familias del banco quedan repartidas en
+seis migradas, tres que la compuerta de la secuencia única rechaza (`acs`, `pulmonary_embolism`, `renal_colic`) y
+tres que no estrenan ningún mecanismo común (`asthma`, `bradycardia`, `trauma`), porque las dos que seguían en pie
+alimentaban sólo `respiratory_distress`, que la sexta ya estrenó. El control negativo de la regla está medido: con
+las cinco de entonces **sí** elegía, y eligió `pneumonia`.
+
+Expediente: `docs/PHASE5_SEVENTH_FAMILY.md`. Pruebas: `test_phase5_seventh_census.py`, **14 aprobadas**.
