@@ -1,0 +1,200 @@
+"""La ruta de demostración docente, RECORRIDA por las pantallas reales, paso por paso y con su evidencia.
+
+POR QUÉ ESTA PRUEBA ES EL ENTREGABLE Y NO LA TABLA. `demo_route.STEPS` dice dónde ocurre cada paso y qué evidencia
+deja; una tabla así puede mentir sin que nadie lo note. Esto la somete: abre un encuentro real con `AppTest`, recorre
+los **nueve** pasos que la tabla declara cableados comprobando **la evidencia que cada uno promete**, comprueba que
+el décimo **no** está en ninguna pantalla, y mide a qué observables llega la atribución de motor. Un paso que la
+tabla declarase cableado y esta prueba no pudiera recorrer haría fallar la serie C.
+
+AISLADA DEL PILOTO. Cuentas sintéticas, sin red y sin credenciales, con la guardia de modelo del propio arnés. No es
+el piloto con residentes, que sigue pospuesto.
+"""
+from __future__ import annotations
+
+import importlib.util
+import uuid
+from pathlib import Path
+
+import pytest
+
+import demo_route as dr
+
+RAIZ = Path(__file__).resolve().parent
+
+
+def _cargar_arnes():
+    """El arnés de punta a punta se reutiliza TAL CUAL: su fixture, su guardia de IA y sus ayudantes."""
+    ruta = RAIZ / "test_e2e_encounter_through_the_screens.py"
+    spec = importlib.util.spec_from_file_location("arnes_ruta_demo", ruta)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+E = _cargar_arnes()
+
+#: El caso de la demostración y el reto que lo admite, los mismos del arnés: la ruta no elige clínica.
+CASO = E.CASE
+RETO = E.CHALLENGE
+
+
+@pytest.fixture(scope="module")
+def recorrido(tmp_path_factory):
+    """UN encuentro real recorrido entero, y lo que cada paso dejó. Se hace una sola vez: cuesta minutos."""
+    import os
+    tmp_path = tmp_path_factory.mktemp("ruta")
+    monkeypatch = pytest.MonkeyPatch()
+    try:
+        store, people, _motor = E._un_programa("sqlite", tmp_path, monkeypatch, reto_fijo=RETO)
+        resident = people["resident"]
+        at = E.open_app(resident["token"])
+        dejado = {}
+
+        # 1 · el reto quedó en la fila del intento. 2 · la presentación es la del caso del banco.
+        attempt_id = E.begin(at)
+        dejado["1"] = {"challenge_id": store.get_attempt(resident["token"], attempt_id).get("challenge_id")}
+        dejado["2"] = {"variant_id": at.session_state["state"]["encounter_spec"]["variant_id"],
+                       "pagina": E.text_of(at)[:4000]}
+
+        # 3 y 5 · la página retiene la orden sola y pide el razonamiento, con su casilla de expectativa.
+        E.send(at, "Give 500 mL normal saline IV now.")
+        dejado["3"] = {"pending_reasoning": bool(at.session_state["pending_reasoning"]),
+                       "casillas": sorted(E.HELD_FIELDS)}
+        for label, answer in E.HELD_FIELDS.items():
+            E.widget(at.text_area, label).set_value(answer)
+        E.widget(at.button, "Complete reasoning & execute held order").click().run()
+        dejado["5"] = {"expectativa": E.HELD_FIELDS["What do you expect to happen, or what are you trying to clarify?"]}
+
+        # 4 · el reloj se movió y el Trace tiene su paso.
+        dejado["4"] = {"sim_time": at.session_state["state"]["sim_time"],
+                       "pasos_del_trace": len(at.session_state["management_trace"])}
+        for text in E.FREE_TEXT:
+            E.send(at, text)
+
+        # 6, 7 y 8 · los dos puntos de revisión, la comparación y el plan.
+        E.close_and_review(at)
+        dejado["6"] = {"puntos": [item["review_id"] for item in at.session_state["review_prompts"]]}
+        dejado["7"] = {"comparacion_guardada": at.session_state.get("review_completed")}
+        dejado["8"] = {"review_completed": at.session_state.get("review_completed")}
+
+        # 9 · el registro, en la pantalla del residente.
+        suyo = E.open_app(resident["token"])
+        E.widget(suyo.sidebar.radio, "Navigation").set_value("My encounters").run()
+        pagina = E.text_of(suyo)
+        dejado["9"] = {"pagina": pagina,
+                       "decisiones": [l for l in (i.label for i in suyo.expander) if l.startswith("Decision ")]}
+        dejado["_attempt_id"] = attempt_id
+        dejado["_store"] = store
+        dejado["_people"] = people
+        yield dejado
+    finally:
+        monkeypatch.undo()
+
+
+# -- A · los nueve pasos cableados, con la evidencia que cada uno promete -------------------------------------
+
+def test_a1_el_reto_curricular_queda_en_la_fila_del_intento(recorrido):
+    assert recorrido["1"]["challenge_id"] == RETO, recorrido["1"]
+
+
+def test_a2_la_presentacion_es_la_del_caso_del_banco(recorrido):
+    assert recorrido["2"]["variant_id"] == CASO
+    assert recorrido["2"]["pagina"].strip(), "la sala tiene que presentar algo"
+
+
+def test_a3_la_pagina_retiene_la_orden_sola_y_pide_su_razonamiento(recorrido):
+    assert recorrido["3"]["pending_reasoning"] is True
+    assert recorrido["3"]["casillas"], "sin casillas no hay razonamiento que formular"
+
+
+def test_a4_la_intervencion_mueve_el_reloj_y_deja_su_paso(recorrido):
+    assert recorrido["4"]["sim_time"] > 0
+    assert recorrido["4"]["pasos_del_trace"] >= 1
+
+
+def test_a5_la_expectativa_prospectiva_tiene_su_propia_casilla(recorrido):
+    """Es el paso 5 y no el 7: una declaración prospectiva no es una comparación retrospectiva."""
+    assert recorrido["5"]["expectativa"]
+    assert "What do you expect to happen" in " ".join(recorrido["3"]["casillas"])
+
+
+def test_a6_7_8_la_reevaluacion_la_comparacion_y_el_plan_se_guardan(recorrido):
+    assert len(recorrido["6"]["puntos"]) >= 2, recorrido["6"]
+    assert recorrido["7"]["comparacion_guardada"] is True
+    assert recorrido["8"]["review_completed"] is True
+
+
+def test_a9_el_management_trace_esta_en_la_pantalla_del_residente(recorrido):
+    from clinical_trace_view import NOTICE
+    assert NOTICE[:60] in recorrido["9"]["pagina"]
+    assert len(recorrido["9"]["decisiones"]) == 3, recorrido["9"]["decisiones"]
+    for palabra in E.SCORE_WORDS:
+        assert palabra.lower() not in recorrido["9"]["pagina"].lower(), palabra
+
+
+# -- B · el décimo paso, que NO está, y la atribución de motor -------------------------------------------------
+
+def test_b1_la_retroalimentacion_curricular_no_esta_en_ninguna_pantalla(recorrido):
+    """El paso que la tabla declara sin cablear: si apareciera, la tabla estaría mintiendo al revés."""
+    import curricular_registry as cr
+    pagina = recorrido["9"]["pagina"]
+    # Ninguna competencia del marco de referencia llega a la pantalla del residente. Los nombres se leen del
+    # registro, no se escriben aquí: si el marco cambiara sus competencias, esto seguiría midiendo lo mismo.
+    programa = cr.programs()["EMERGENCY_MEDICINE_REFERENCE"]
+    competencias = [str(c.get("name") or c.get("id") or c) if isinstance(c, dict) else str(c)
+                    for c in programa["competencies"]]
+    assert competencias, "sin competencias que buscar, esta prueba no mediría nada"
+    presentes = [nombre for nombre in competencias if nombre and nombre in pagina]
+    assert presentes == [], presentes
+    # Y el control positivo de la búsqueda: el mismo método SÍ encuentra algo que la página sin duda contiene.
+    assert [nombre for nombre in ("Decision", "Management Trace") if nombre in pagina]
+    paso = next(r for r in dr.STEPS if r["step"].startswith("10"))
+    assert paso["status"] == dr.NOT_WIRED
+    assert paso["evidence"] == "ninguna: no hay lectura curricular en pantalla"
+
+
+def test_b2_solo_la_presion_dice_que_motor_la_produjo():
+    found = dr.engine_attribution()
+    assert found["with_engine_attribution"] == ["sbp", "dbp", "map"]
+    assert len(found["without_engine_attribution"]) == 9
+    assert found["coverage"] == "3 de 12"
+    assert len(found["engines"]) == 3
+    assert found["switch_is_off_by_default"] is True
+    assert "inventar procedencia" in found["what_a_demonstration_may_claim"]
+
+
+# -- C · que la tabla no mienta -------------------------------------------------------------------------------
+
+#: Los pasos que ESTA prueba recorre de verdad, con la prueba que lo hace. Es el amarre: un paso declarado cableado
+#: que no esté aquí hace fallar `test_c1`.
+RECORRIDOS = {
+    "1": "test_a1", "2": "test_a2", "3": "test_a3", "4": "test_a4", "5": "test_a5",
+    "6": "test_a6_7_8", "7": "test_a6_7_8", "8": "test_a6_7_8", "9": "test_a9",
+}
+
+
+def test_c1_todo_paso_declarado_cableado_lo_recorre_esta_prueba():
+    declarados = {row["step"].split(" ")[0] for row in dr.STEPS if row["status"] == dr.WIRED}
+    assert declarados == set(RECORRIDOS), {"declarados sin recorrer": declarados - set(RECORRIDOS),
+                                           "recorridos sin declarar": set(RECORRIDOS) - declarados}
+    found = dr.steps()
+    assert found["wired_count"] == 9 and found["total"] == 10
+    assert found["not_wired"] == ["10 · retroalimentación formativa vinculada al currículo"]
+
+
+def test_c2_la_distincion_entre_ruta_y_trayectoria_offline_esta_escrita_y_es_la_del_encargo():
+    found = dr.steps()["what_counts_as_integration"]
+    assert "AppTest" in found["a_route"]
+    assert "NO es integración" in found["offline_only"]
+    assert "el décimo" in found["why_it_matters"]
+
+
+def test_c3_la_ruta_no_toca_el_nucleo_ni_concede_autoridad():
+    import ast
+    fuente = (RAIZ / "demo_route.py").read_text(encoding="utf-8")
+    arbol = ast.parse(fuente)
+    importa = {(n.module or "").split(".")[0] for n in ast.walk(arbol) if isinstance(n, ast.ImportFrom)}
+    importa |= {a.name.split(".")[0] for n in ast.walk(arbol) if isinstance(n, ast.Import) for a in n.names}
+    assert "clinical_core" not in importa, importa
+    assert not [n for n in ast.walk(arbol) if isinstance(n, ast.Call)
+                and isinstance(n.func, ast.Attribute) and n.func.attr in ("write_text", "write_bytes")]

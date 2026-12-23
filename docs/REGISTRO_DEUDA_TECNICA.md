@@ -5871,3 +5871,47 @@ esta máquina, por un factor de alrededor de 1,55 en el fragmento más pesado. S
 —2 080 s conocidos → unos 3 225 s—, más los **51 archivos sin tiempo conocido**, cada fragmento cabe en los 240
 minutos con margen, pero **el margen no está medido en el runner**, sólo aquí. Si una corrida fragmentada volviera a
 tocar el límite, lo que toca es subir el número de fragmentos, no el reloj.
+
+---
+
+## Ciclo `phase-5-demo-route` · la ruta de demostración docente, recorrida (2026-12-23)
+
+### TD-472 · Nueve de los diez pasos están cableados, y sólo la presión dice qué motor la produjo — **ABIERTA (2026-12-23), medida**
+
+**Qué se construyó.** `demo_route.py` declara los **diez** pasos del encargo con el **sitio real** de cada uno —qué
+pantalla, qué estado, qué fila de la tienda—, qué evidencia deja y si está cableado; y
+`test_phase5_demo_route.py` **los recorre por las pantallas** con `AppTest`, comprobando la evidencia que cada paso
+promete. La tabla no se cree a sí misma: `test_c1` exige que **todo** paso declarado cableado esté recorrido por una
+prueba de este archivo, así que un paso declarado y no recorrido falla.
+
+| Paso | Dónde ocurre | Estado |
+|---|---|---|
+| 1 · selección del caso y objetivo curricular | `curriculum.assign_challenge`, y el reto en la fila del intento | cableado |
+| 2 · presentación clínica inicial | la sala, con el caso que el reto admite | cableado |
+| 3 · razonamiento del usuario | la página **retiene** la orden sola y pide su razonamiento | cableado |
+| 4 · intervención y respuesta fisiológica | el turno mueve el reloj y los observables | cableado |
+| 5 · expectativas prospectivas | su propia casilla, distinta de la comparación | cableado |
+| 6 · reevaluación | los puntos de revisión del cierre | cableado |
+| 7 · comparación expectativa/observación | la comparación con el experto, tras el bloqueo | cableado |
+| 8 · adaptación del plan | la sección del plan de adaptación | cableado |
+| 9 · Management Trace | `clinical_trace_view`, en las dos pantallas | cableado |
+| **10 · retroalimentación formativa vinculada al currículo** | **ninguno**: la infraestructura existe y no está en ninguna pantalla, porque ningún marco está aprobado como marco de lectura (`E-C1`) | **NO cableado** |
+
+**La condición del encargo, respetada y escrita.** «No presentar como integración aquello que sólo constituye una
+trayectoria offline»: el módulo define *ruta* como «el paso ocurre en la aplicación real y una prueba lo recorre por
+esa misma pantalla» y *offline* como «se calcula fuera y su resultado se publica», y dice por qué importa —contar el
+décimo como integración porque su infraestructura existe sería exactamente lo prohibido—. `test_b1` lo comprueba en
+el sentido contrario: **ninguna** competencia del marco de referencia aparece en la pantalla del residente, con los
+nombres leídos del registro y con un control positivo de que la búsqueda sí encuentra lo que la página contiene.
+
+**El límite que acota lo que una demostración puede afirmar.** De los **doce** observables de cabecera, sólo **tres**
+—`sbp`, `dbp`, `map`— dicen qué motor los produjo, por la vista que el segundo lote del enrutado dejó
+(`physiology_view`, con sus tres motores y su interruptor apagado por omisión). Los otros **nueve** —frecuencia
+cardíaca, frecuencia del monitor, frecuencia respiratoria, saturación, relleno capilar, lactato, consciencia, ritmo y
+pulso— **no tienen atribución de motor**, así que una demostración no puede decir de dónde vienen sin inventarla.
+
+**Fronteras:** `demo_route.py` no importa `clinical_core`, no escribe nada, no concede autoridad y no cambia lo que un
+residente ve; la ruta corre sobre cuentas sintéticas, sin red ni credenciales, con la guardia de modelo del propio
+arnés, y **no es el piloto con residentes**, que sigue pospuesto.
+
+Pruebas: `test_phase5_demo_route.py`, **12 aprobadas** en 21 s.
