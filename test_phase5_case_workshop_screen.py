@@ -167,3 +167,50 @@ def test_d4_no_llama_a_ningun_modelo():
         source = pathlib.Path(name).read_text(encoding="utf-8")
         for word in ("openai", "OpenAI", "anthropic", "completion("):
             assert word not in source, (name, word)
+
+
+def test_d5_el_borrador_sobrevive_al_rerun_que_cambia_un_valor(program, monkeypatch):
+    """Los pasos 3 y 4 tienen que ser ALCANZABLES en la página real, no sólo en la lectura del código.
+
+    El circuito completo es generar, revisar, **modificar** y probar. Cambiar un valor es un rerun de Streamlit, y
+    en un rerun un `st.button` vuelve a valer `False`: si el borrador colgara de la pulsación, la sección se
+    truncaría justo antes del paso 3 y nadie vería nunca una modificación. Esto lo recorre por la página.
+    """
+    monkeypatch.setenv(screen.FLAG, "on")
+    store, people, _engine = program
+    at = E.open_app(people["faculty"]["token"])
+    E.widget(at.button, "Build the draft").click().run()
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    assert "1 · Generated" in E.text_of(at)
+    # Un valor cualquiera de los que la pantalla ofrece, escrito como lo escribiría una persona docente.
+    E.widget(at.text_input, "New value").set_value("41").run()
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    pagina = E.text_of(at)
+    assert "1 · Generated" in pagina, "el borrador se perdió en el rerun: el paso 3 es inalcanzable"
+    assert "3 · Modified" in pagina and "4 · Probed" in pagina
+
+
+def test_c5_la_tabla_de_lo_heredado_dice_algo_en_las_dos_columnas():
+    """El defecto que cierra: la segunda columna cruzaba secciones contra observables y salía vacía en TODAS las
+    filas, con un encabezado que prometía un valor. Se vio mirando la pantalla, no leyendo el código."""
+    import case_workshop as cw
+    import curricular_program as cp
+    found = screen.programs()
+    program = found[sorted(found)[0]]
+    draft = cw.generate(cp.propose(program, screen.competencies(program)[0], training_level=2, family="acs"),
+                        case_id="acs_workshop_01", family="acs")
+    reviewed = cw.review(draft)
+    rows = screen._inherited_rows(reviewed, draft)
+    assert rows, "no hay nada heredado que confirmar: la tabla no mediría nada"
+    assert [row["Inherited section"] for row in rows] == list(reviewed["inherited_values_to_confirm"])
+    for row in rows:
+        section = (draft.get("case") or {})[row["Inherited section"]]
+        assert row["Values it brought"] == len(section), row
+        assert row["Values it brought"] > 0, row
+
+
+def test_c6_los_dos_rotulos_de_esa_tabla_se_pueden_decir_en_espanol():
+    """Como cualquier palabra de una pantalla; aquí por su nombre, además del censo general."""
+    import report_language
+    assert report_language.t("Inherited section", "es") == "Sección heredada"
+    assert report_language.t("Values it brought", "es") == "Cuántos valores trajo"

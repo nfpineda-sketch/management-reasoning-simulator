@@ -96,6 +96,27 @@ def _paso(page, p, paso, et):
         p.click(paso["etiqueta"])
     elif accion == "pestana":
         page.get_by_role("tab", name=paso["pestana"]).first.click()
+    elif accion == "elegir":
+        # Un desplegable por su rótulo y la opción por su nombre. Lo usan las pantallas del portal docente, que
+        # eligen con `selectbox` donde el encuentro usa botones.
+        page.locator('[data-testid="stSelectbox"]', has_text=paso["campo"]).first.click()
+        page.get_by_role("option", name=paso["opcion"]).first.click()
+        time.sleep(0.8)
+    elif accion == "expandir":
+        # Una sección plegada (`st.expander`) no se ve hasta que se abre, y abrirla es parte de lo que hay que
+        # mirar: una captura de la página con la sección cerrada no dice nada de la sección.
+        page.locator('[data-testid="stExpander"] summary', has_text=paso["etiqueta"]).first.click()
+        time.sleep(0.8)
+    elif accion == "escribir":
+        # Escribir en un campo rotulado sin pulsar nada: en Streamlit eso ya es un rerun, y es justo el rerun que
+        # hay que mirar en una sección cuyo contenido depende de lo que se escriba.
+        page.get_by_label(paso["campo"]).first.fill(paso["texto"])
+        page.keyboard.press("Enter")
+        time.sleep(1)
+    elif accion == "desplazar":
+        # Una sección que vive debajo del pliegue: se trae a la vista antes de capturarla, para que la captura
+        # muestre la sección y no el encabezado de la página.
+        page.get_by_text(paso["texto"], exact=False).first.scroll_into_view_if_needed()
     elif accion == "cerrar":
         p.click(_primer_boton(p, et["cerrar"]))
         if any(p.has_button(e) for e in et["terminar"]):
@@ -125,7 +146,8 @@ def capturar(datos, perfil, salida, lado, tamano, notas):
         nav = navegador.Navegador(pw, tamano, net_log=datos["dir"] / f"red-navegador-capturas-{lado}-{tamano}.json")
         try:
             page = nav.page
-            p = nav.ingresar(datos["manifiesto"]["lados"][lado]["url"], navegador.cuenta(datos, tamano, "capturas"))
+            p = nav.ingresar(datos["manifiesto"]["lados"][lado]["url"],
+                             navegador.cuenta(datos, tamano, "capturas", perfil.get("rol", "resident")))
             for paso in perfil["pasos"]:
                 _paso(page, p, paso, et)
                 if paso["id"] in perfil["capturas"]:

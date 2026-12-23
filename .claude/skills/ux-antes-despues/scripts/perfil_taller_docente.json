@@ -1,0 +1,55 @@
+{
+ "nombre": "taller_docente",
+ "descripcion": "Perfil del taller docente de casos, en el portal docente. Entra con una cuenta DOCENTE y recorre el circuito generar -> revisar -> modificar -> probar. La sección está apagada por omisión: la corrida tiene que iniciarse con --extra MRS_CASE_WORKSHOP=on.",
+ "rol": "faculty",
+ "variante": "acs_61m_posterior",
+ "desafio": "R2-02",
+ "semilla": 123456789,
+ "interruptores_necesarios": {
+  "MRS_CASE_WORKSHOP": "on"
+ },
+ "etiquetas": {},
+ "pasos": [
+  {
+   "id": "portal_docente",
+   "accion": "desplazar",
+   "texto": "Faculty case workshop"
+  },
+  {
+   "id": "taller_abierto",
+   "accion": "expandir",
+   "etiqueta": "Faculty case workshop"
+  },
+  {
+   "id": "taller_generado",
+   "accion": "boton",
+   "etiqueta": "Build the draft"
+  },
+  {
+   "id": "taller_modificado",
+   "accion": "escribir",
+   "campo": "New value",
+   "texto": "41"
+  },
+  {
+   "id": "taller_modificado_abajo",
+   "accion": "desplazar",
+   "texto": "3 · Modified"
+  }
+ ],
+ "capturas": [
+  "portal_docente",
+  "taller_abierto",
+  "taller_generado",
+  "taller_modificado",
+  "taller_modificado_abajo"
+ ],
+ "comprobaciones_navegador": [],
+ "selectores": {
+  "foto": [
+   ".scene-photo",
+   ".clinical-scene"
+  ]
+ },
+ "pestanas": []
+}

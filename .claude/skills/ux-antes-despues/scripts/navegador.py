@@ -48,11 +48,19 @@ def corrida(run):
     return datos
 
 
-def cuenta(datos, tamano, uso):
-    for c in datos["credenciales"]["residentes"]:
+#: Dónde vive la cuenta de cada rol dentro del plan de la corrida. Un perfil declara el rol que su pantalla pide;
+#: el del encuentro clínico no declara ninguno y sigue entrando como residente, exactamente como antes.
+CUENTAS_POR_ROL = {"resident": "residentes", "faculty": "docentes"}
+
+
+def cuenta(datos, tamano, uso, rol="resident"):
+    if rol not in CUENTAS_POR_ROL:
+        sys.exit(f"Rol desconocido en el perfil: {rol!r}. Los que hay son {sorted(CUENTAS_POR_ROL)}.")
+    for c in datos["credenciales"].get(CUENTAS_POR_ROL[rol], []):
         if c["tamano"] == tamano and c.get("uso") == uso:
             return c
-    sys.exit(f"La corrida no tiene una cuenta de {uso} para {tamano}: prepárala con --tamanos que lo incluya.")
+    sys.exit(f"La corrida no tiene una cuenta de {uso} ({rol}) para {tamano}: prepárala de nuevo con una versión "
+             f"de esta skill que las cree, y con --tamanos que incluya ese tamaño.")
 
 
 def rotulos_ingreso():

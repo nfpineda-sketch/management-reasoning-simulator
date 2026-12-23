@@ -118,6 +118,29 @@ python3 "$S/entorno.py" limpiar --dir RUN
 Los pasos propios de una pantalla viven en un perfil; por ejemplo, el del encuentro clínico incluye la orden
 retenida con sus cuatro campos, el ECG, la aclaración y el cierre. No exigir pasos a una pantalla que no los tiene.
 
+- `rol`: la cuenta con que se entra. Sin declararlo se entra como residente, que es lo de siempre; `"faculty"`
+  entra con la cuenta docente sintética que la corrida crea. Una sección del portal docente no se puede capturar
+  con una cuenta de residente, y sin esto no había forma de capturar ninguna.
+- Acciones del vocabulario, además de las del encuentro: `expandir` (abre un `st.expander` por su rótulo),
+  `elegir` (un desplegable por su rótulo y la opción por su nombre), `escribir` (rellena un campo rotulado y
+  confirma, que en Streamlit ya es un rerun) y `desplazar` (trae a la vista una sección que vive debajo del
+  pliegue, para que la captura muestre la sección y no el encabezado).
+- `interruptores_necesarios`: lo que hay que pasar con `--extra` para que la sección exista. Un perfil que lo
+  declara y una corrida que no lo pasa capturan una página sin la sección, así que conviene leerlo antes.
+- Ejemplo: `scripts/perfil_taller_docente.json`, del taller docente de casos.
+
+### Una sección apagada por omisión
+El entorno del servidor se arma desde una lista permitida que impide que una clave, un token o un proxy del
+proceso que lanza llegue a la aplicación. `--extra MRS_X=Y` **no** toca esa lista: añade un interruptor de la
+propia aplicación, escrito a mano, y por eso se limita a nombres `MRS_*`, rechaza cualquier nombre que parezca
+una credencial o un proxy, no reemplaza lo que la corrida ya fija y queda escrito en el manifiesto con su valor.
+La comprobación de variables sospechosas sobre el proceso vivo sigue corriendo igual.
+
+```bash
+python3 "$S/entorno.py" iniciar --dir RUN --perfil "$S/perfil_taller_docente.json" --extra MRS_CASE_WORKSHOP=on
+python3 "$S/capturas.py" --run RUN --salida CAPTURAS --lados despues --perfil "$S/perfil_taller_docente.json"
+```
+
 ## 7. Informar y limpiar
 - Informe con el formato de `CLAUDE.md`. Incluir:
   - capturas reales de dimensiones iguales;

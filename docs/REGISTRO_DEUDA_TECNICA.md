@@ -6052,3 +6052,36 @@ sería peor que no tomarla. Lo mismo vale para la sección de la ruta de demostr
 **Sin:** fisiología nueva, parámetro elegido o calibrado, cambios en `clinical_core/`, el lector, los baselines ni
 ningún registro sellado; sin ampliar ninguna autoridad; sin IA en ninguna ruta del taller ni de la pantalla; sin
 puntaje; sin iniciar el piloto.
+
+**Cerrado el hueco de captura visual, y los dos defectos que la captura destapó (2026-12-23).** El hueco que esta
+entrada dejaba abierto era que la skill `ux-antes-despues` **no podía capturar ninguna sección del portal docente**:
+`entorno.py iniciar` armaba el entorno del servidor desde una lista permitida sin forma de añadir un interruptor de
+la aplicación, y la base sintética sólo creaba cuentas de **residente**. Dicho de otro modo: toda pantalla docente
+que este proyecto añadiera era inverificable visualmente, por construcción.
+
+Lo que se hizo, en la skill y no en la aplicación: `--extra MRS_X=Y` en `iniciar`, que **no** toca la lista
+permitida —esa lista impide que una clave, un token o un proxy del proceso que lanza llegue a la aplicación, y eso
+no cambia— sino que añade un interruptor escrito a mano, limitado a nombres `MRS_*`, rechazando cualquiera que
+parezca una credencial o un proxy, sin reemplazar lo que la corrida ya fija y quedando escrito en el manifiesto con
+su valor; una cuenta **docente** sintética por tamaño y uso en la base de la corrida; un campo `rol` en el perfil,
+que sin declararlo sigue entrando como residente; cuatro acciones nuevas del vocabulario de pasos (`expandir`,
+`elegir`, `escribir`, `desplazar`); y el perfil `perfil_taller_docente.json`. La corrida real: cinco capturas,
+cero problemas, cero destinos no locales en el net log de Chromium y cero peticiones externas abortadas.
+
+Y entonces la captura hizo lo que la captura sirve para hacer: **encontró dos defectos que ninguna prueba veía.**
+
+1. **Los pasos 3 y 4 del taller eran inalcanzables en la página real.** El borrador colgaba de la pulsación de
+   «Build the draft», y escribir un valor es un rerun de Streamlit, donde un `st.button` vuelve a valer `False`: la
+   sección se truncaba justo antes de modificar, así que nadie podía ver nunca una modificación ni su prueba. Lo
+   que se recuerda ahora en la sesión es la **pregunta** —que se pidió un borrador—, no el borrador: el borrador se
+   vuelve a derivar, determinista, de lo que los desplegables digan en cada rerun. Comprobado recorriendo la página
+   con `AppTest`, no leyendo el código (`test_d5`).
+2. **La tabla de lo heredado salía vacía en todas sus filas.** Cruzaba `inherited_values_to_confirm` —que son
+   secciones del caso: `engine`, `observable`, `patient`— contra `observable_values` —indexado por observable:
+   `sbp`, `hr`…—, y su encabezado prometía un valor que nunca estaba. Ahora dice, por sección, cuántos valores
+   trajo del molde (7, 15 y 5); el detalle sigue arriba, en el esqueleto del paso 1. Guarda y español en `test_c5`
+   y `test_c6`.
+
+**Sigue abierto.** La redacción en español del taller y de la barrera del intento activo no la ha revisado ninguna
+persona docente. Y el ejecutor escalonado sigue decidiendo si levanta PostgreSQL leyendo el texto de cada archivo:
+un archivo que lo necesita por un arnés importado sigue siendo invisible para esa heurística.

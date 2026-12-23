@@ -26,6 +26,9 @@ FLAG = "MRS_CASE_WORKSHOP"
 #: Lo que se escribe al correr el circuito, dicho como dato y comprobado por una prueba: nada.
 WRITES_NOTHING = "THE_WORKSHOP_WRITES_NOTHING_THE_DRAFT_LIVES_IN_THE_BROWSER_SESSION"
 
+#: La clave de sesión que recuerda que se pidió un borrador. No guarda el borrador: sólo la pregunta.
+ASKED = "_workshop_asked"
+
 HEADING = "Faculty case workshop · development drafts"
 ON = ("1", "on", "true", "yes", "si", "sí")
 
@@ -68,10 +71,22 @@ def _gap_rows(reviewed) -> list:
             for name in reviewed.get("narrative_gaps_to_write") or ()]
 
 
-def _inherited_rows(reviewed) -> list:
-    observable = dict(reviewed.get("observable_values") or {})
-    return [{"Value": name, "It came from the template": str(observable.get(name, ""))}
-            for name in reviewed.get("inherited_values_to_confirm") or ()]
+def _inherited_rows(reviewed, draft) -> list:
+    """Lo heredado, por SECCIÓN y con cuántos valores trajo.
+
+    Medido mirando la pantalla: la primera versión cruzaba `inherited_values_to_confirm` --que son secciones del
+    caso: `engine`, `observable`, `patient`-- contra `observable_values` --que está indexado por observable:
+    `sbp`, `hr`...--, así que la segunda columna salía VACÍA en todas las filas y su encabezado prometía un valor
+    que nunca estaba. El detalle de cada sección ya está arriba, en el esqueleto del paso 1; lo que esta tabla
+    tiene que decir es qué secciones vienen del molde y cuánto trae cada una, para que se confirmen.
+    """
+    case = dict((draft or {}).get("case") or {})
+    rows = []
+    for name in reviewed.get("inherited_values_to_confirm") or ():
+        section = case.get(name)
+        rows.append({"Inherited section": name,
+                     "Values it brought": len(section) if isinstance(section, dict) else (0 if section is None else 1)})
+    return rows
 
 
 def _change_rows(modified) -> list:
@@ -109,7 +124,14 @@ def render(context, *, environ=None):
         family = st.selectbox(_t("Clinical family"), families(), key="_workshop_family")
         case_id = st.text_input(_t("Identifier for the draft"), value=f"{family}_workshop_01",
                                 key="_workshop_case_id")
-        if not st.button(_t("Build the draft"), key="_workshop_build"):
+        # Que la persona docente PIDIÓ ver un borrador, y nada más. Medido con `AppTest`: colgar el borrador de la
+        # pulsación dejaba los pasos 3 y 4 inalcanzables en la página real, porque escribir un valor es un rerun y
+        # en un rerun el botón vuelve a valer `False`, así que la sección se truncaba justo antes de modificar. Lo
+        # que se recuerda es la PREGUNTA, no el borrador: el borrador se vuelve a derivar, determinista, de lo que
+        # los desplegables digan en cada rerun, así que cambiar de programa o de competencia lo rehace.
+        if st.button(_t("Build the draft"), key="_workshop_build"):
+            st.session_state[ASKED] = True
+        if not st.session_state.get(ASKED):
             return None
         try:
             proposal = cp.propose(program, code, training_level=level, family=family)
@@ -125,7 +147,7 @@ def render(context, *, environ=None):
         reviewed = cw.review(draft)
         st.write(_t("**2 · Reviewed.** What is missing and what was inherited, which are not the same thing."))
         st.dataframe(_rows(_gap_rows(reviewed)), hide_index=True)
-        st.dataframe(_rows(_inherited_rows(reviewed)), hide_index=True)
+        st.dataframe(_rows(_inherited_rows(reviewed, draft)), hide_index=True)
 
         paths = observable_paths(draft)
         changes = {}

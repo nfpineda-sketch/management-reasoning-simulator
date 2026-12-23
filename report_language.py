@@ -2651,6 +2651,8 @@ ES = {
 
     # El taller docente de casos (`case_workshop_screen.py`): generar, revisar, modificar y probar un esqueleto.
     'Faculty case workshop · development drafts': 'Taller docente de casos · borradores de desarrollo',
+    'Inherited section': 'Sección heredada',
+    'Values it brought': 'Cuántos valores trajo',
     'A deterministic draft, with no model call and nothing saved: the draft lives in this browser session only. No state of the workshop authorizes use with residents; clinical validation and educational approval are separate steps.':
         'Un borrador determinista, sin llamadas a ningún modelo y sin guardar nada: el borrador vive sólo en esta sesión del navegador. Ningún estado del taller habilita el uso con residentes; la validación clínica y la aprobación educativa son pasos independientes.',
     'No curricular programme is declared.': 'No hay ningún programa curricular declarado.',
