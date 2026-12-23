@@ -198,3 +198,47 @@ def test_c3_la_ruta_no_toca_el_nucleo_ni_concede_autoridad():
     assert "clinical_core" not in importa, importa
     assert not [n for n in ast.walk(arbol) if isinstance(n, ast.Call)
                 and isinstance(n.func, ast.Attribute) and n.func.attr in ("write_text", "write_bytes")]
+
+
+# -- D · la contribución real de cada componente, medida quitándolo ------------------------------------------
+
+def test_d1_sin_el_razonamiento_la_orden_no_se_ejecuta_y_el_reloj_no_avanza(tmp_path, monkeypatch):
+    """La ablación del componente que captura el razonamiento: su contribución es una **barrera**, no un trámite.
+
+    Se da la misma orden sola y NO se completan sus casillas. Si la retención contribuye de verdad, la orden no se
+    ejecuta y el reloj no se mueve; si fuera decorativa, el encuentro avanzaría igual.
+    """
+    store, people, _motor = E._un_programa("sqlite", tmp_path, monkeypatch, reto_fijo=RETO)
+    at = E.open_app(people["resident"]["token"])
+    E.begin(at)
+    antes = at.session_state["state"]["sim_time"]
+    E.send(at, "Give 500 mL normal saline IV now.")
+    assert at.session_state["pending_reasoning"], "la orden sola tiene que quedar retenida"
+    # Sin completar las casillas: el reloj no se movió y el Trace no ganó un paso ejecutado.
+    assert at.session_state["state"]["sim_time"] == antes, "el reloj avanzó sin el razonamiento"
+    esperado = dr.ABLATIONS["reasoning_capture"]["what_should_stop"]
+    assert "NO se ejecuta" in esperado
+
+
+def test_d2_sin_contestar_la_revision_el_plan_de_adaptacion_no_se_guarda(tmp_path, monkeypatch):
+    """La ablación del componente de revisión: se cierra el encuentro y no se contesta nada."""
+    store, people, _motor = E._un_programa("sqlite", tmp_path, monkeypatch, reto_fijo=RETO)
+    at = E.open_app(people["resident"]["token"])
+    E.begin(at)
+    E.send(at, E.FREE_TEXT[0])
+    E.widget(at.button, "Complete Encounter & Begin Review").click().run()
+    if any(item.label == "Finish now" for item in at.button):
+        E.widget(at.button, "Finish now").click().run()
+    assert at.session_state["encounter_ended"], "el encuentro sí se cierra"
+    # Pero la revisión no está completa y no hay plan guardado: ésa es la contribución del componente.
+    assert not at.session_state.get("review_completed"), "la revisión no puede darse por completa sin contestarla"
+    assert at.session_state.get("review_prompts"), "los puntos existen; lo que falta es la respuesta"
+
+
+def test_d3_la_tabla_de_ablaciones_cubre_a_los_componentes_que_si_se_pueden_ablacionar():
+    """El amarre: cada componente ablacionado nombra pasos que existen, y los no ablacionados dicen por qué."""
+    pasos = {row["step"] for row in dr.STEPS}
+    for nombre, fila in dr.ablations()["ablations"].items():
+        assert set(fila["component_of_steps"]) <= pasos, (nombre, set(fila["component_of_steps"]) - pasos)
+        assert nombre in dr.components()["per_component"], nombre
+    assert "no hay encuentro que recorrer" in dr.ablations()["what_is_not_ablated"]

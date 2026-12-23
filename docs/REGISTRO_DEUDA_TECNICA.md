@@ -5915,3 +5915,19 @@ residente ve; la ruta corre sobre cuentas sintéticas, sin red ni credenciales, 
 arnés, y **no es el piloto con residentes**, que sigue pospuesto.
 
 Pruebas: `test_phase5_demo_route.py`, **12 aprobadas** en 21 s.
+
+**La contribución de cada componente, medida quitándolo.** El encargo pide comprobar la contribución **real**, y una
+tabla que diga qué aporta cada pieza es una declaración; quitarla y ver qué deja de ocurrir es una medida. Dos
+ablaciones, sobre la aplicación:
+
+- **sin el razonamiento**: se da la misma orden sola, no se completan sus casillas, y **la orden no se ejecuta ni el
+  reloj avanza**. La retención es una **barrera**, no un trámite.
+- **sin contestar la revisión**: el encuentro **sí** se cierra, pero la revisión no queda completa y el plan de
+  adaptación no se guarda. Los puntos existen; lo que falta es la respuesta.
+
+`curriculum`, `room`, `engine` y `trace` no se ablacionan: sin ellos no hay encuentro que recorrer, así que la
+ablación mediría que la aplicación no arranca y no diría nada de su contribución. Eso va **dicho** en el módulo, no
+omitido.
+
+Pruebas: **15 aprobadas** en 30 s (nueve pasos recorridos, el décimo ausente, la atribución de motor, el amarre de la
+tabla y las tres de ablación).

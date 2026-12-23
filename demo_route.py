@@ -168,3 +168,32 @@ def engine_attribution() -> dict:
         "what_a_demonstration_may_claim": ("que la PRESIÓN dice qué motor la produjo; de los otros nueve observables "
                                            "no puede decirlo, y afirmarlo sería inventar procedencia"),
     }
+
+
+# -- La contribución real de cada componente, por ablación -----------------------------------------------------
+
+#: Lo que se le quita a la ruta en cada ablación y qué debería dejar de ocurrir si ese componente contribuye de
+#: verdad. Declarar que un componente «aporta» sin esto es una opinión: la ablación es la medida.
+ABLATIONS = MappingProxyType({
+    "reasoning_capture": {
+        "what_is_removed": "no se completan las casillas del razonamiento de la orden retenida",
+        "what_should_stop": "la orden NO se ejecuta y el reloj no avanza: la retención es una barrera, no un trámite",
+        "component_of_steps": ("3 · formulación del razonamiento del usuario", "5 · expectativas prospectivas"),
+    },
+    "review": {
+        "what_is_removed": "se cierra el encuentro y no se contesta ningún punto de revisión",
+        "what_should_stop": "la revisión no queda completa, y el plan de adaptación no se guarda",
+        "component_of_steps": ("6 · reevaluación", "7 · comparación entre expectativa y observación",
+                               "8 · adaptación del plan"),
+    },
+})
+
+
+def ablations() -> dict:
+    """Qué se quita en cada ablación y qué debería dejar de ocurrir. La medición la hace la prueba, sobre la app."""
+    return {"ablations": {name: dict(row) for name, row in ABLATIONS.items()},
+            "why": ("el encargo pide comprobar la CONTRIBUCIÓN REAL de cada componente. Una tabla que diga qué aporta "
+                    "cada uno es una declaración; quitarlo y ver qué deja de ocurrir es una medida"),
+            "what_is_not_ablated": ("`curriculum`, `room`, `engine` y `trace` no se ablacionan aquí: sin ellos no hay "
+                                    "encuentro que recorrer, así que su ablación mediría que la aplicación no "
+                                    "arranca y no diría nada de su contribución")}
