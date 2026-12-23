@@ -28,7 +28,7 @@ La diferencia es de **2 módulos y 39 lecturas**, y tiene dos causas que convien
   siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta
   medida cuenta nodos y no contextos de lectura.
 
-El grafo de llamadas tiene **2698 nodos** y **7434 aristas** resueltas, y no
+El grafo de llamadas tiene **2699 nodos** y **7437 aristas** resueltas, y no
 resuelve:
 
 - una llamada a un método de un objeto (`self.f()`, `store.save()`) no se resuelve: el tipo no se infiere;
@@ -202,7 +202,7 @@ Cada compuerta se LEE de donde vive y se evalúa aquí; ninguna se declara cerra
 | compuerta | qué comprueba | valor hoy | ¿sigue cerrada? |
 |---|---|---|---|
 | `COMMON_CORE_RUNTIME_AUTHORITY` | que el núcleo común no tenga autoridad en tiempo de ejecución; el motor de familias heredado sigue siendo la única autoridad | `False` | sí |
-| `core_lineage_ok` | que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una vista previa de certificación; hoy la Enmienda 5 es CANDIDATE | `active_core: PHASE2_AMENDMENT_5, real_status: CANDIDATE` | sí |
+| `core_lineage_ok` | que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una vista previa de certificación; desde la promoción de la Enmienda 5 este REQUISITO SE CUMPLE, y por eso ya no es una compuerta que deba seguir cerrada: se publica como requisito cumplido | `active_core: PHASE2_AMENDMENT_5, real_status: CERTIFIED` | requisito **cumplido** |
 | `runtime_authority.gate` | las diez condiciones de la autoridad acotada de desarrollo de presión de GI, evaluadas todas y no hasta el primer fallo | `conditions: 10, granted: False` | sí |
 | `MRS_PHASE3_GI_PILOT` | la configuración del piloto con residentes, apagada por omisión; el piloto sigue pospuesto | `False` | sí |
 | `may_read_evidence` | que el documento oficial del programa esté verificado; un marco provisional no puede leer la evidencia de ningún encuentro real | `EMERGENCY_MEDICINE_REFERENCE: True, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
@@ -211,7 +211,7 @@ Cada compuerta se LEE de donde vive y se evalúa aquí; ninguna se declara cerra
 | `observable_view.live_field_mapping_blockers` | que ninguna superposición pueda escribirse en el campo vivo mientras queden lectores consecuentes sin enrutar; el conjunto NO está vacío | `7` | sí |
 | `application_module_count` | que esta capa no añada ningún módulo raíz sin prefijo `test_`: un registro sellado fija ese número y las guardas lo cuentan | `351` | sí |
 
-**Todas cerradas: sí.** Cada una tiene su prueba en
+**Todas las que deben seguir cerradas lo están: sí.** Sólo las filas que DEBEN seguir cerradas. Una fila que es un requisito y ya se cumple se publica en `requirements_met` y no cuenta como compuerta abierta; cuáles son unas y otras está declarado, no se deduce del valor. Cada una tiene su prueba en
 `test_integration_cost.py`, y `COMMON_CORE_RUNTIME_AUTHORITY` se lee y se afirma en `False`.
 
 Dos lecturas se hacen con cuidado y hay que decirlo. El estado del linaje se lee del registro **real**
@@ -236,7 +236,7 @@ cuántas condiciones se evalúan, no cuáles fallan: cuáles de las diez condici
 ## Apéndice · cómo se reproduce
 
 Arnés `test_integration_cost_analysis.py`; pruebas `test_integration_cost.py`. Esquema `integration_cost_v1`. Llamadas de IA:
-**0**. Huella de la medición: `6f4d442ce208e9477dd2d439cdf06b9e09c7d2c43404b36f01b57944eff093ed`.
+**0**. Huella de la medición: `65145b00550f08251b113c5067a7a5ad97f845fae5fe90252e11d880cf237a17`.
 
 La huella cubre lo que este documento enseña —el censo, los niveles, el orden, las compuertas y el alcance de las
 ocho piezas— y **no** la versión del código: cambia cuando cambia una medición, no cuando cambia el commit.

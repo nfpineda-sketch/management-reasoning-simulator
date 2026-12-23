@@ -312,9 +312,15 @@ def _markers(picture: Mapping) -> list:
     return out
 
 
-#: Las rutas del registro que dependen de la condición de la vista previa, y ninguna otra. Son cinco y se dicen
-#: enteras: el fallo de linaje que la sombra registra, la condición que el propio registro declara, el digesto de
-#: los datos de origen —que incluye ese fallo— y el sello, que cubre todo lo anterior.
+#: Las rutas del registro que dependen de la condición del linaje, y ninguna otra. Son cinco y se dicen enteras: el
+#: fallo de linaje que la sombra registra, la bandera de la vista previa, la condición que el propio registro declara,
+#: el digesto de los datos de origen —que incluye ese fallo— y el sello, que cubre todo lo anterior.
+#:
+#: FD-A5-PROMO-03: la condición se alcanza de DOS maneras, no de una. Cuando esta tupla se escribió sólo existía la
+#: primera —pedir la vista previa dentro de una corrida de pruebas—, y entonces las cinco rutas se movían juntas. La
+#: segunda es que el núcleo activo esté CERTIFICADO de verdad, como desde la promoción de la Enmienda 5: ahí la
+#: bandera de la vista previa vale `None` en el registro y en la regeneración, así que esa ruta NO difiere y las que
+#: se mueven son cuatro. Por eso quien compara mira la bandera, en vez de dar por hecho que difiere.
 PREVIEW_DEPENDENT_PATHS = (".summary.shadow_failures",
                            ".generated_under.core_certification_preview_requested",
                            ".generated_under.the_lineage_gate_refused_the_active_core",

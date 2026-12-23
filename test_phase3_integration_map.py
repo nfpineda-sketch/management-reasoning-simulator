@@ -178,10 +178,18 @@ def test_m2_the_only_gate_condition_that_fails_is_the_lineage():
 
 
 @pytest.mark.real_core_lineage
-def test_m3_the_real_lineage_still_refuses_and_the_map_says_dormant():
-    """Sin la vista previa, el núcleo activo es el candidato de la Enmienda 5 y la autoridad queda dormida."""
-    assert ev.core_lineage_ok() is False
-    assert "PHASE2_AMENDMENT_5" in (ev.core_lineage_reason() or "")
+def test_m3_the_real_lineage_is_certified_and_the_map_says_wired_with_development_authority():
+    """Adaptación declarada (FD-A5-PROMO-04): el núcleo activo es la Enmienda 5 y desde la promoción está CERTIFICADA.
+
+    Esta prueba fijaba que el linaje REFUSA y que el mapa dice `DORMANT_NOT_ACTIVABLE`. Lo primero dejó de ser cierto
+    con la promoción. Lo que protege —que el mapa diga lo que el linaje REAL dice, y no lo que una vista previa haría
+    leer— se comprueba igual, y ahora en las dos direcciones: con el linaje certificado las dos capacidades de GI
+    pasan a `WIRED_WITH_DEVELOPMENT_AUTHORITY`, que es la autoridad acotada que FD-P3-203 y FD-AUTHNE-01 ya habían
+    concedido y que el candidato retenía; con el linaje sin certificar siguen dormidas. Ninguna de las dos lecturas
+    enciende nada: `capabilities()` recibe la condición como parámetro y no toca ninguna bandera.
+    """
+    assert ev.core_lineage_ok() is True
+    assert (ev.core_lineage_reason() or "") == ""
     assert rs.active_core()["core_version"] == "PHASE2_AMENDMENT_5"
     rows = im.capabilities(
         granted_domain=ra.AUTHORITY_DOMAIN, ownership=ra.ownership(), live_families=rs.LIVE_FAMILIES,
@@ -192,8 +200,25 @@ def test_m3_the_real_lineage_still_refuses_and_the_map_says_dormant():
         unrouted_consequential=ov.UNROUTED_CONSEQUENTIAL,
         frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD, modules=MODULES)
     states = {row.capability_id: row.state for row in rows}
+    # Con `lineage_certified=False`, que es la condición hipotética que esta llamada pasa, siguen dormidas: el mapa
+    # lee el parámetro y no inventa el estado.
     assert states["gi_pressure_authority"] == im.DORMANT_NOT_ACTIVABLE
     assert states["gi_norepinephrine_authority"] == im.DORMANT_NOT_ACTIVABLE
+    # Y con la condición REAL de hoy, que es la certificada: el mapa dice que las dos están cableadas con la
+    # autoridad acotada de desarrollo. Nada más cambia de estado entre las dos lecturas.
+    with_it = im.capabilities(
+        granted_domain=ra.AUTHORITY_DOMAIN, ownership=ra.ownership(), live_families=rs.LIVE_FAMILIES,
+        adapter_families=tuple(fam.ADAPTERS), layer_sources=rs.LAYER_SOURCES, lineage_certified=True,
+        pair_arming_conditions=site.ARMING_CONDITIONS, pair_grant_registry=site.GRANT_REGISTRY,
+        pair_faculty_approval=site.FACULTY_APPROVAL, pair_granted_token=site.GRANTED,
+        routed_readers=tuple(ov.ROUTED_READERS), common_view_readers=ov.COMMON_VIEW_READERS,
+        unrouted_consequential=ov.UNROUTED_CONSEQUENTIAL,
+        frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD, modules=MODULES)
+    certified = {row.capability_id: row.state for row in with_it}
+    assert certified["gi_pressure_authority"] == im.WIRED_WITH_DEVELOPMENT_AUTHORITY
+    assert certified["gi_norepinephrine_authority"] == im.WIRED_WITH_DEVELOPMENT_AUTHORITY
+    assert {key for key in states if states[key] != certified[key]} == {"gi_pressure_authority",
+                                                                       "gi_norepinephrine_authority"}
 
 
 def test_m4_the_consciousness_blockers_are_the_seven_the_audit_counted():

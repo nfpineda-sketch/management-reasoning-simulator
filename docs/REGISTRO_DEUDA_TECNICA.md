@@ -5871,3 +5871,58 @@ esta máquina, por un factor de alrededor de 1,55 en el fragmento más pesado. S
 —2 080 s conocidos → unos 3 225 s—, más los **51 archivos sin tiempo conocido**, cada fragmento cabe en los 240
 minutos con margen, pero **el margen no está medido en el runner**, sólo aquí. Si una corrida fragmentada volviera a
 tocar el límite, lo que toca es subir el número de fragmentos, no el reloj.
+
+## Reparación de lo que la confirmación sin vista previa destapó (2026-12-23) — `phase-5-promotion-repair`
+
+### TD-481 · La promoción de la Enmienda 5 dejó dieciséis pruebas midiendo el estado anterior
+
+**Qué pasó.** La confirmación integral **sin vista previa** de la promoción (corrida `51315404727`, cabeza
+`9d876e5`, los diez fragmentos en `ubuntu-24.04`) terminó en rojo: 17 757 pruebas, **16 fallas**, 0 errores, 0
+omisiones por configuración. Ninguna es una regresión fisiológica y ninguna es de plataforma: las dieciséis son
+consecuencia de la promoción misma. Mientras la Enmienda 5 era un candidato, la condición `phase2_digest` de la
+compuerta de la autoridad acotada de desarrollo de presión de GI no se cumplía, y dieciséis pruebas —y seis
+documentos medidos— tenían escrito ese estado.
+
+**Qué cambió de verdad al promover.** Medido, no supuesto:
+
+- `runtime_shadow_evidence.core_lineage_ok()` pasa de `False` a `True`, y `core_lineage_reason()` queda vacía.
+- Con la **configuración de desarrollo** que el arnés suministra —banderas del operador, entorno declarado,
+  instantánea aprobada y concesión explícita—, la compuerta pasa de 9 de 10 a **10 de 10** y abre. Es la autoridad
+  acotada que FD-P3-203, FD-PROMOTE-01 a 07 y FD-AUTHNE-01 a 12 **ya habían concedido** y que el linaje candidato
+  retenía: no se concedió nada nuevo.
+- En un **proceso ordinario**, que es el de la aplicación, la compuerta sigue cerrada: cumple **6 de 10** y faltan
+  `authority_flag`, `approved_snapshot`, `environment` y `explicit_development_grant`.
+- `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y el piloto sigue apagado.
+- En el mapa de capacidades, `gi_pressure_authority` y `gi_norepinephrine_authority` pasan de
+  `DORMANT_NOT_ACTIVABLE` a `WIRED_WITH_DEVELOPMENT_AUTHORITY`. Ninguna otra capacidad cambia de estado.
+- La sesión de sombra de las dieciocho trayectorias deja de registrar el fallo `CoreLineageNotCertified`.
+
+**Dos defectos de redacción que la promoción destapó.** Tres documentos construían la frase de la compuerta dando
+por hecho que falla alguna condición: con cero fallas imprimían «y falla » con el nombre en blanco, y uno afirmaba
+que el núcleo activo «hoy es una enmienda candidata». Las tres frases se reescribieron para que sean ciertas con y
+sin condiciones que fallen, y para que digan **con qué configuración** se midió la compuerta, que antes no decían.
+
+**Una medición que faltaba.** La compuerta se leía una sola vez, con la configuración de desarrollo del arnés.
+Mientras el linaje era un candidato la diferencia no se veía, porque `phase2_digest` la cerraba en las dos lecturas.
+Ahora `authority_gate()` y `certified_gate()` devuelven también la lectura de un **proceso ordinario**, y las pruebas
+de «ninguna autoridad abre» se comprueban donde importa, que es ahí.
+
+**Una taxonomía que estaba mezclada.** `core_lineage_ok` se publicaba entre las compuertas que **deben seguir
+cerradas**. Mientras era un requisito pendiente, «cerrada» y «no se cumple» eran la misma cosa; con la promoción
+dejaron de serlo, y `all_closed` habría dicho que algo que debía seguir cerrado se abrió. La fila pasó a
+`requirements_met` y `all_closed` cubre sólo las que deben seguir cerradas, declaradas y no deducidas del valor.
+
+**Un contrato que confundía dos caminos.** El registro de consolidación del opioide esperaba que una regeneración
+bajo la otra condición del linaje difiriera en **cinco** rutas. Eran cinco cuando el único modo de estar en la otra
+condición era pedir la vista previa. Con el núcleo CERTIFICADO de verdad, la bandera de la vista previa vale `None`
+en el registro y en la regeneración, así que se mueven **cuatro**. El contrato compara ahora la bandera en vez de
+darla por distinta.
+
+**Estado.** Las dieciséis reparadas y verificadas; la confirmación integral se relanzó sobre la cabeza reparada. El
+registro `PHASE2_AMENDMENT_5.json` **no se tocó**: ya decía que la confirmación sin vista previa se informa con la
+entrega y no en el árbol, porque un árbol no puede contener el resultado de correrse a sí mismo.
+
+**Abierto a decisión docente.** Que las dos capacidades de GI figuren como `WIRED_WITH_DEVELOPMENT_AUTHORITY` es el
+efecto previsto de una autoridad ya concedida, no una autorización nueva. Si se quiere que siga retenida pese a la
+certificación, hace falta una decisión expresa: hoy ninguna bandera de la aplicación la abre, y abrirla sigue
+exigiendo las cuatro condiciones de configuración que un proceso ordinario no cumple.

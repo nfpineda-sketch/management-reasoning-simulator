@@ -257,10 +257,16 @@ def test_l5_the_live_development_gi_authority_does_not_open_on_this_branch(monke
     assert e2e.authority_gate(e2e.EDEMA) is None, "al edema no se le hace esta pregunta"
     gate = e2e.authority_gate(e2e.GI)
     assert gate is not None and gate["case_id"] in set(ra.AUTHORITY_CASES)
+    # FD-A5-PROMO-01 (adaptación declarada): con la Enmienda 5 promovida, `phase2_digest` se cumple y, con la
+    # configuración de DESARROLLO que este arnés suministra, no falla ninguna. Lo que la línea protege —que la cadena
+    # mide la compuerta sin abrirla y que la aplicación no abre ninguna autoridad— se comprueba en las dos lecturas:
+    # la de desarrollo, completa, y la ORDINARIA, que es la del proceso de la aplicación y sigue sin abrir.
     failed = [name for name, value in gate["conditions"].items() if not value]
-    assert failed == ["phase2_digest"], f"la única condición que falla es el linaje, no otra: {failed}"
-    assert gate["conditions_that_hold"] == gate["conditions_in_all"] - 1
-    assert any("not a certified member of the core lineage" in reason for reason in gate["reasons"])
+    assert failed == [], f"con la configuración de desarrollo ya no falla ninguna: {failed}"
+    assert gate["conditions_that_hold"] == gate["conditions_in_all"] == 10
+    ordinary = gate["with_the_ordinary_configuration"]
+    assert ordinary["opens"] is False and "phase2_digest" not in ordinary["the_ones_that_fail"], ordinary
+    assert not any("not a certified member of the core lineage" in reason for reason in gate["reasons"])
     assert dict(__import__("os").environ) == before, "medir la compuerta no deja ninguna bandera puesta"
 
 

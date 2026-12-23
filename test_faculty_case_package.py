@@ -379,11 +379,42 @@ def physiology_of(built: Mapping) -> dict:
         "turns": turns,
         "contrast": {"fields": [row["field"] for row in contrast["fields_that_differ"]],
                      "same_minutes": bool(contrast["same_minutes"])},
-        "common_core": ({"opens": False, "conditions_that_hold": gate["conditions_that_hold"],
+        # `opens` se MIDE: antes estaba escrito a mano como `False`, lo que era cierto mientras el linaje del núcleo
+        # activo era un candidato y dejó de serlo con la promoción de la Enmienda 5. La lectura de un proceso
+        # ordinario —el de la aplicación— va al lado, porque es la que dice qué ve el residente.
+        "common_core": ({"opens": all(gate["conditions"].values()),
+                         "conditions_that_hold": gate["conditions_that_hold"],
                          "conditions_in_all": gate["conditions_in_all"],
-                         "the_one_that_fails": [name for name, value in gate["conditions"].items() if not value]}
+                         "the_one_that_fails": [name for name, value in gate["conditions"].items() if not value],
+                         "ordinary": dict(gate["with_the_ordinary_configuration"])}
                         if gate else {"opens": False, "not_asked": True}),
     }
+
+
+def _core_sentence(core: Mapping) -> str:
+    """Qué dice hoy la compuerta del núcleo común sobre este caso, con y sin condiciones que fallen.
+
+    La redacción anterior afirmaba que falla «una sola», el linaje, y que el núcleo activo «hoy es una enmienda
+    candidata». Las dos cosas dejaron de ser ciertas con la promoción de la Enmienda 5, así que la frase se construye
+    de lo medido y nombra las dos configuraciones: la de desarrollo, con que se mide la compuerta, y la de un proceso
+    ordinario, que es la de la aplicación y la que decide lo que el residente ve en esta página.
+    """
+    ordinary = core.get("ordinary") or {}
+    failing = list(core.get("the_one_that_fails") or ())
+    if failing:
+        head = (f"De las {core['conditions_in_all']} condiciones que abrirían esa vía en este caso se cumplen "
+                f"{core['conditions_that_hold']}, y falla"
+                + (" una sola: " if len(failing) == 1 else "n: ")
+                + ", ".join(f"`{name}`" for name in failing) + " (`TD-206`)")
+    else:
+        head = (f"Las {core['conditions_in_all']} condiciones que abrirían esa vía en este caso se cumplen con la "
+                "configuración de desarrollo con que se mide la compuerta —lo que la decisión docente de FD-P3-203 "
+                "ya autorizaba—, y esta página no la enciende")
+    if ordinary.get("the_ones_that_fail"):
+        return (head + f". En el proceso ORDINARIO con que corre la aplicación se cumplen "
+                f"{ordinary['conditions_that_hold']} de {ordinary['conditions_in_all']}: la respuesta de la sección 6 "
+                "es la del motor heredado y no la del núcleo común.")
+    return head + ". La respuesta de la sección 6 la produce el motor heredado."
 
 
 #: Cuánto de un ejemplo cabe en una página. Lo que se corta se marca, nunca se deja a medias en silencio.
@@ -660,12 +691,9 @@ def render(built_package: Mapping) -> str:
                f"({', '.join(_label(FIELD_LABEL, name, 'el campo') for name in sixth['contrast']['fields'])})."),
               "",
               ("**No es la fisiología del núcleo común.** " + (
-                  f"De las {core['conditions_in_all']} condiciones que abrirían esa vía en este caso se cumplen "
-                  f"{core['conditions_that_hold']}, y falla una sola: el linaje del núcleo activo, que hoy es una "
-                  "enmienda candidata y no un miembro certificado (`TD-206`)."
-                  if not core.get("not_asked") else
                   "A esta familia no se le hace esa pregunta: la vía de desarrollo del núcleo común sólo alcanza "
-                  "los dos casos de hemorragia digestiva.")), ""]
+                  "los dos casos de hemorragia digestiva."
+                  if core.get("not_asked") else _core_sentence(core))), ""]
 
     # 7
     lines += ["**7 · Evidencia capturada.** Lo que el registro de ese encuentro conserva:", ""]

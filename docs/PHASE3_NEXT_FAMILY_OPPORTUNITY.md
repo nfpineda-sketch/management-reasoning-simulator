@@ -322,16 +322,6 @@ De los once, 8 no dijeron nada en ninguna de las 18 trayectorias: `no_effect_bef
 no dijo nada aquí o bien no halló nada que decir o bien no tiene entradas que leer en esta familia. Lo segundo es lo
 que pasa con los del libro de la sangre y el del control de la fuente, que esta familia no tiene.
 
-### Lo que la sombra registró al abrirse
-
-La sesión de sombra de las dieciocho trayectorias registró el mismo fallo declarado, que es anterior a este trabajo y
-no lo produce: el núcleo vivo de este árbol es un **candidato** del linaje y la compuerta lo dice. Se publica porque
-un lector tiene que saber con qué núcleo se midió.
-
-* `ShadowFailure(minute=0, where='ensemble:lineage', exception='CoreLineageNotCertified', message='the live common
-  core PHASE2_AMENDMENT_5 is not a certified member of the core lineage: CANDIDATE (active_core_certified)',
-  classification='MAPPING_GAP')`
-
 
 ## 7 · Lo que esta línea no hizo
 

@@ -283,13 +283,21 @@ def test_i2_common_core_runtime_authority_sigue_en_false():
 
 
 @pytest.mark.real_core_lineage
-def test_i3_el_linaje_activo_no_esta_certificado():
-    """Con el estado REAL, nunca el de una vista previa: la marca `real_core_lineage` lo garantiza."""
+def test_i3_el_linaje_activo_esta_certificado_y_se_lee_del_registro_real():
+    """Con el estado REAL, nunca el de una vista previa: la marca `real_core_lineage` lo garantiza.
+
+    Adaptación declarada (FD-A5-PROMO-02): esta prueba afirmaba que el núcleo activo NO está certificado, cierto
+    mientras la Enmienda 5 era un candidato. Lo que protege —que el estado se lee del registro REAL y no de la vista
+    previa de certificación— se comprueba igual, y ahora además que ese estado no está escrito en el código: sale del
+    registro sellado, que es lo que fija `test_phase2_amendment_5_lineage.py::test_d1b`.
+    """
     import runtime_shadow
     import runtime_shadow_evidence
-    assert not runtime_shadow_evidence.core_lineage_ok()
+    assert runtime_shadow_evidence.core_lineage_ok()
     member = runtime_shadow.CORE_LINEAGE[-1]
-    assert runtime_shadow_evidence.successor_status(member) != runtime_shadow.CERTIFIED
+    assert runtime_shadow_evidence.successor_status(member) == runtime_shadow.CERTIFIED
+    real = getattr(runtime_shadow_evidence.successor_status, "real", runtime_shadow_evidence.successor_status)
+    assert real(member) == runtime_shadow.CERTIFIED, "el estado real, no el que una vista previa haría leer"
 
 
 def test_i4_la_compuerta_de_la_autoridad_rechaza_y_evalua_las_diez_condiciones():
@@ -325,9 +333,24 @@ def test_i8_la_superposicion_no_puede_escribirse_en_el_campo_vivo():
     assert not observable_view.COMMON_VIEW_READERS
 
 
-def test_i9_todas_las_compuertas_siguen_cerradas(found):
-    cerradas = {fila["gate"]: fila["closed"] for fila in found["gates"]["gates"]}
-    assert found["gates"]["all_closed"] is True, {k: v for k, v in cerradas.items() if not v}
+def test_i9_todas_las_compuertas_que_deben_seguir_cerradas_lo_estan(found):
+    """Adaptación declarada (FD-A5-PROMO-02): `core_lineage_ok` dejó de ser una compuerta que deba seguir cerrada.
+
+    Era un REQUISITO pendiente, y mientras lo estuvo «cerrada» y «no se cumple» eran la misma cosa. Con la promoción
+    de la Enmienda 5 se cumple, y contarlo como compuerta abierta diría que algo que debía seguir cerrado se abrió.
+    Lo que la prueba protege —que ninguna de las que deben seguir cerradas se abrió— se comprueba igual, y la fila
+    del linaje se comprueba aparte, como requisito cumplido.
+    """
+    deben = [fila for fila in found["gates"]["gates"] if fila["must_stay_closed"]]
+    abiertas = {fila["gate"]: fila["value"] for fila in deben if not fila["closed"]}
+    assert found["gates"]["all_closed"] is True, abiertas
+    assert abiertas == {}
+    # La autoridad en tiempo de ejecución y el piloto siguen entre las que DEBEN seguir cerradas: que la fila del
+    # linaje haya salido de ese conjunto no saca a ninguna otra.
+    nombres = {fila["gate"] for fila in deben}
+    assert {"COMMON_CORE_RUNTIME_AUTHORITY", "runtime_authority.gate", "MRS_PHASE3_GI_PILOT",
+            "may_be_read_formatively", "may_assess_competence"} <= nombres
+    assert found["gates"]["requirements_met"] == ["core_lineage_ok"]
 
 
 # == J · lo que esta capa NO hace ===============================================================================
