@@ -66,7 +66,14 @@ def test_a3_a_regeneration_differs_only_in_what_the_preview_condition_decides(lo
     if same_condition:
         assert difference == [], "el registro publicado no es el que genera build() bajo la misma condición"
     else:
-        assert difference == sorted(ors.PREVIEW_DEPENDENT_PATHS), \
+        # La bandera de la vista previa sólo difiere si de verdad difiere: estar en la otra condición por tener el
+        # núcleo CERTIFICADO la deja igual —`None` en los dos— y entonces se mueven cuatro rutas, no cinco. Lo que
+        # esta prueba protege, que la diferencia esté ACOTADA a lo que la condición decide, se comprueba igual.
+        flag = ".generated_under.core_certification_preview_requested"
+        same_flag = (record["generated_under"]["core_certification_preview_requested"]
+                     == built["generated_under"]["core_certification_preview_requested"])
+        expected = sorted(path for path in ors.PREVIEW_DEPENDENT_PATHS if not (path == flag and same_flag))
+        assert difference == expected, \
             f"una regeneración bajo la otra condición difiere en algo más que el linaje: {difference}"
 
 

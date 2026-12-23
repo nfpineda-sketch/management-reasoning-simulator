@@ -1087,17 +1087,39 @@ def render_census(found: Mapping) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _gate_sentence(gate: Mapping) -> str:
+    """La compuerta de la autoridad acotada de GI, en una frase que es cierta con y sin condiciones que fallen.
+
+    La redacción anterior daba por hecho que FALLA alguna —escribía «y falla » y dejaba el nombre en blanco cuando no
+    fallaba ninguna— y leía la compuerta una sola vez, sin decir con qué configuración. Desde la promoción de la
+    Enmienda 5 la condición del linaje se cumple, así que la frase nombra las dos lecturas: la de desarrollo, que es
+    con la que se mide, y la de un proceso ordinario, que es la que tiene la aplicación.
+    """
+    ordinary = gate["with_the_ordinary_configuration"]
+    held = f"cumple {gate['conditions_that_hold']} de {gate['conditions_in_all']} condiciones"
+    if gate["the_ones_that_fail"]:
+        development = (f"La compuerta de la autoridad viva de desarrollo de presión de GI {held} y falla "
+                       + ", ".join(f"`{name}`" for name in gate["the_ones_that_fail"]) + " (`TD-206`)")
+    else:
+        development = ("La compuerta de la autoridad viva de desarrollo de presión de GI "
+                       f"{held} **con la configuración de desarrollo con que se mide** —banderas del operador, "
+                       "entorno y concesión—, que es lo que la decisión docente de FD-P3-203 ya autorizaba y la "
+                       "promoción de la Enmienda 5 deja de retener")
+    if ordinary["the_ones_that_fail"]:
+        return (development + f". En un proceso ORDINARIO, el de la aplicación, cumple "
+                f"{ordinary['conditions_that_hold']} de {ordinary['conditions_in_all']} y falla "
+                + ", ".join(f"`{name}`" for name in ordinary["the_ones_that_fail"]) + ": **no abre**.")
+    return development + ". En un proceso ordinario cumple todas, y eso sería un hallazgo: no es lo medido hoy."
+
+
 def render_not_done(found: Mapping) -> str:
     gate = found["certified_gate"]
     lines = ["## 6 · Lo que esta línea no hizo", "",
              ("- **No abrió ninguna autoridad.** `COMMON_CORE_RUNTIME_AUTHORITY`, leída de "
               f"`{found['runtime_authority']['read_from']}`: "
-              f"`{found['runtime_authority']['common_core_runtime_authority']}`. La compuerta de la autoridad viva "
-              f"de desarrollo de presión de GI cumple {gate['conditions_that_hold']} de "
-              f"{gate['conditions_in_all']} condiciones y falla "
-              + ", ".join(f"`{name}`" for name in gate["the_ones_that_fail"]) +
-              " (`TD-206`): **hoy ninguna lectura de este repositorio es certificada**, y esta capa lo dice "
-              "midiéndolo, no afirmándolo."),
+              f"`{found['runtime_authority']['common_core_runtime_authority']}`. "
+              + _gate_sentence(gate) +
+              " Esta capa lo dice midiéndolo, no afirmándolo, y no enciende ninguna de las dos configuraciones."),
              "- **No tocó la fisiología.** Ni un parámetro elegido o calibrado, ni `clinical_core/`, ni el lector, "
              "ni `validation/`, ni los baselines, ni ningún registro sellado de `docs/revision/`.",
              "- **No fabricó la secuencia.** Ocurre en el material que ya estaba almacenado; el mandato prohíbe "

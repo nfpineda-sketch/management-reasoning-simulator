@@ -52,7 +52,14 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: enrutado, f2933a401f4184b8b3e7ae7f9a33644fa504c8542c9428e6ef547fbbb981b490, cubria 144 contando desde 142: los dos
 #: partieron del mismo valor de 142 entradas. Este cubre las 145 del arbol integrado, y se recomputo con
 #: hr.entries_digest sobre el indice resuelto, no a mano.
-ALL_ENTRIES_DIGEST = "1724bf3dcc197084c53fdb591e650274bcb18ce54ce3211c07ce9b27d1deb2fa"
+#: Moved again on 2026-12-23 by the PROMOTION of Amendment 5: su registro de linaje pasó de CANDIDATE a
+#: CERTIFIED y el contrato del índice exige que un registro de linaje certificado deje de estar indexado como
+#: abierto, así que su entrada pasó de LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED a LINEAGE_RECORD con su pin de bytes.
+#: Es exactamente el segundo de los tres motivos que nombra el mensaje de la aserción. Ningún registro se
+#: reescribió, ningún pin anterior se editó y el número de entradas NO cambió: cambió la clase de una. El valor
+#: anterior, 1724bf3dcc197084c53fdb591e650274bcb18ce54ce3211c07ce9b27d1deb2fa, cubría las mismas 145 entradas, y
+#: éste se recomputó con hr.entries_digest sobre el índice, no a mano.
+ALL_ENTRIES_DIGEST = "0ee6899243166eac9fef69fba7daa4c25891f6325781f9db3c6255dec3f29436"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

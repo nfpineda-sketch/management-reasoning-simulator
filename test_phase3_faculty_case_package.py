@@ -34,9 +34,13 @@ DOCUMENT = (ROOT / pk.DOCUMENT).read_text(encoding="utf-8")
 SOURCE = (ROOT / "test_faculty_case_package.py").read_text(encoding="utf-8")
 
 #: La huella de lo que cada paquete ENSEÑA, fijada. Cambia cuando cambia una medición, no cuando cambia el commit.
+#: Repinchadas el 2026-12-23 por la PROMOCIÓN de la Enmienda 5: la medición del paquete lleva la compuerta del
+#: núcleo común, cuya condición del linaje pasó a cumplirse, y la huella la sigue, que es para lo que está. La
+#: del edema no se movió, porque a esa familia no se le hace la pregunta. Valor anterior de GI:
+#: b08c353b0ae5ee2794178073a72c0836e1c82310924e265f42279a8b295984f3.
 PINNED_FINGERPRINTS = {
     "E2E-R1-04-PULMONARY-EDEMA": "8b8180d2ac250ab6e6d3abddb2161d0c2dabb4e1b5458b2b33b72844d04b6383",
-    "E2E-R2-01-GI-BLEED": "b08c353b0ae5ee2794178073a72c0836e1c82310924e265f42279a8b295984f3",
+    "E2E-R2-01-GI-BLEED": "e6431f4bf405196844a2ca8e7dc7b1b54ce596f4769710c7d6b41731e760e606",
 }
 
 #: Vocabulario del repositorio que el CUERPO del documento no puede llevar. El apéndice sí: para eso está.
