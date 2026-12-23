@@ -100,7 +100,7 @@ movió. La cuarta (`51145569254`, candidato `ac5ecb53`) es la primera que **cier
 = 17 481 vistas, 0 faltan, 0 duplicadas, 0 inesperadas— con una sola falla, `TD-460`.
 
 Ese patrón, repetido cuatro veces, dejó un instrumento: un nivel `censos` del ejecutor que corre exactamente esos
-archivos —**36 de los 779 archivos de prueba**, derivados del texto de las propias pruebas, no de una lista a mano— antes de pedir una
+archivos —**36 de los 780 archivos de prueba**, derivados del texto de las propias pruebas, no de una lista a mano— antes de pedir una
 certificación de hora y media. `TD-461`, que además destapó tres salidas del ejecutor escritas como
 `int(bool(print(...)))`, es decir, **verdes sin haber corrido nada**.
 

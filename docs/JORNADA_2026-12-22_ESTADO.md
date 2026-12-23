@@ -161,7 +161,7 @@ de módulos que cada capa de código nuevo mueve. `TD-456`, `TD-458`, `TD-459` y
 3 los encuentra **tarde y caro** —hora y media de CI por ronda— y repararlos cuesta minutos.
 
 Se añadió un nivel `censos` al ejecutor escalonado. La lista **no se escribe a mano**: se deriva del texto de las
-propias pruebas, las que recorren el árbol con `rglob("*.py")`. Hoy son **36 archivos de los 779 de prueba**. El nivel elige
+propias pruebas, las que recorren el árbol con `rglob("*.py")`. Hoy son **36 archivos de los 780 de prueba**. El nivel elige
 **qué** correr, no cómo: por dentro es un nivel 1, con el mismo manifiesto y la misma huella del candidato.
 
 **Un defecto previo que esto destapó, y que importa más que el nivel nuevo.** Los tres avisos de argumentos del

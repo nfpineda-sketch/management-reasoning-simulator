@@ -5509,7 +5509,7 @@ de CI por ronda, y la reparación de cada uno cuesta minutos.
 
 **Qué se añadió.** Un nivel `censos` del ejecutor escalonado que corre exactamente esos archivos. La lista **no se
 escribe a mano**: se deriva del texto de las propias pruebas —las que recorren el árbol con `rglob("*.py")` o
-`glob("**/*.py")`—, de modo que un censo nuevo entra solo y uno retirado sale solo. Hoy son **36** archivos de los **779** de prueba del repositorio.
+`glob("**/*.py")`—, de modo que un censo nuevo entra solo y uno retirado sale solo. Hoy son **36** archivos de los **780** de prueba del repositorio.
 El nivel elige **qué** correr, no cómo: por dentro es un nivel 1, con el mismo manifiesto, la misma huella del
 candidato y la misma conciliación.
 
@@ -5637,3 +5637,22 @@ y este módulo prohíbe llamar a un modelo —`openai.OpenAI` está sustituido p
 `MRS_OFFLINE_CASES=1` fuerza el modo del banco. Y que un **caso impuesto por variable de operador** con un reto
 elegido puede ser un par inválido no es un defecto de producción: `tools_pilot_preflight` ya declara
 `MRS_DEFAULT_VARIANT: no_pinned_case` y rechaza un despliegue que lo fije.
+
+### TD-465 · Un encuentro completo de principio a fin **en cada familia del banco** — **ABIERTA (2026-12-22), medida**
+
+**Qué faltaba.** El arnés de punta a punta recorre el camino entero —cuenta, apertura, reanudación, decisiones,
+cierre, revisión, persistencia y las dos pantallas del registro— sobre **una** familia, `gi_bleed`. Nada decía si
+ese camino se recorre igual en las otras once: cada familia trae su caso del banco, su motor de familia y su texto.
+El apartado 8 del mandato del 2026-12-22 pide construir y verificar encuentros completos de principio a fin.
+
+**Qué se midió.** `test_e2e_every_family.py`: las **doce** familias del banco, cada una con un caso suyo que el
+congelamiento del piloto no excluye y **el reto que esa familia admite**, derivado de `BIAS_CHALLENGES` y
+comprobado por `test_f0` contra el banco antes de abrir un solo encuentro. Resultado: **13 aprobadas** —la tabla y
+las doce familias—, en 56 s, sin que ninguna ruta llame a un modelo de lenguaje. En las doce, el encuentro **se
+abre, el reloj avanza con una decisión y el encuentro se cierra**, queda **un** intento y no dos, y la sala no dice
+ninguna palabra de puntaje.
+
+**Qué NO dice, y por eso la deuda queda abierta.** Es una prueba **estructural**: no juzga nada clínico, avanza con
+**un** turno de texto libre en vez de las tres decisiones con su razonamiento, y no recorre la revisión completa ni
+las dos pantallas del registro determinista, que sólo están medidas en `gi_bleed`. Lo que afirma es que **el camino
+existe en las doce**, no que cada familia lo recorra con la misma riqueza.
