@@ -5871,3 +5871,61 @@ esta máquina, por un factor de alrededor de 1,55 en el fragmento más pesado. S
 —2 080 s conocidos → unos 3 225 s—, más los **51 archivos sin tiempo conocido**, cada fragmento cabe en los 240
 minutos con margen, pero **el margen no está medido en el runner**, sólo aquí. Si una corrida fragmentada volviera a
 tocar el límite, lo que toca es subir el número de fragmentos, no el reloj.
+
+---
+
+## Ciclo `phase-5-congestion` · `C-D9` y `C-D10` medidas como un solo estudio (2026-12-23)
+
+### TD-471 · La respuesta de la congestión a la precarga, la rodilla derivada y las dos salidas fáciles — **ABIERTA (2026-12-23), medida; la decisión clínica sigue pendiente**
+
+**La respuesta, medida.** Es **lineal en el exceso** sobre la posición de partida y está multiplicada por cuánto le
+falta a la bomba para su reserva normal, así que tiene techo: en esta paciente, **0,025 unidades de agua pulmonar por
+minuto**. La llegada es punto fijo y lo impone el propio núcleo, que lee la partida como
+`max(rodilla, llenado de llegada sin volumen)`: por eso la rodilla **no puede bajar** por debajo de 0,50 en esta
+paciente, y hacerlo no cambiaría nada.
+
+**Lo que abarata la decisión, y no se había medido.** A quién alcanza el mecanismo no lo decide la curva sino el
+**déficit de reserva de la bomba**: de los diez casos anclables, **nueve tienen déficit cero** porque su reserva es
+plena, y una bomba con reserva plena nunca congestiona por precarga sola, cualquiera que sea la rodilla. Así que
+`C-D9` es, por construcción y medido, una **decisión de un solo paciente**: `acs_70f_left_main`.
+
+**La rodilla, derivada de un ancla clínica y no elegida a ojo.** El ancla es «un litro de cristaloide en un corazón
+con media reserva empieza a mojar el pulmón; dos litros dejan un agua pulmonar comparable a la que la propia
+enfermedad escribe». Medido, sin el escritor de la enfermedad:
+
+| Rodilla | 500 mL | 1 000 | 1 500 | 2 000 | 3 000 |
+|---|---|---|---|---|---|
+| **0,85** (vigente) | 0 | 0 | 0 | 0 | 0 |
+| 0,65 | 0 | 0 | 0 | 0 | 0,010 |
+| **0,55** (derivada) | 0,003 | 0,046 | 0,096 | 0,146 | 0,242 |
+
+**Las dos salidas fáciles, y por qué ninguna sirve** (con la rodilla 0,55, sobre la misma paciente):
+
+| mL | la enfermedad escribe | el volumen solo escribiría | `REPLACES` (hoy) | `ADDS` | `UNCOVERED` |
+|---|---|---|---|---|---|
+| 500 | 0,136 | 0,003 | 0,136 | 0,140 | 0,136 |
+| 1 000 | 0,136 | 0,046 | 0,136 | 0,182 | 0,136 |
+| 1 500 | 0,136 | 0,096 | 0,136 | 0,232 | 0,136 |
+| 2 000 | 0,136 | 0,146 | 0,136 | **0,282** | **0,146** |
+| 3 000 | 0,136 | 0,242 | 0,136 | **0,379** | **0,242** |
+
+- **`REPLACES`** es la regla vigente: el aporte del volumen **desaparece** a todo volumen. Medido.
+- **`ADDS`** moja el mismo pulmón dos veces: con dos litros da más del **doble** de lo que la enfermedad sola
+  justifica. Es la **doble contabilización** que el encargo prohíbe.
+- **`UNCOVERED`** —el común aporta sólo lo que excede a lo que la familia ya escribió, que es tomar el mayor de los
+  dos— **ni duplica ni borra**, y deja una sola autoridad por canal. Su lectura clínica es legible: **hasta 1 500 mL
+  manda la enfermedad y desde 2 000 manda el volumen**.
+
+**Un matiz honesto de `UNCOVERED`, que conviene que conste:** hasta 1 500 mL el aporte del volumen tampoco se ve, pero
+no por una regla de exclusión sino porque su magnitud es menor que la que la enfermedad ya escribe. Eso es
+enmascaramiento, no desaparición.
+
+**Qué está medido y qué está compuesto.** Sólo `REPLACES` **está medido**: es la regla que el núcleo ejecuta hoy.
+`ADDS` y `UNCOVERED` se **componen fuera del núcleo**, y cada fila lo dice de sí misma. Ejecutar cualquiera de las
+dos exigiría cambiar `integration.step`, que es `clinical_core/` y una enmienda, no una configuración.
+
+**Fronteras:** `clinical_core/` no se tocó, ningún perfil del repositorio cambió —los perfiles se **copian** con
+`dataclasses.replace`, nunca se mutan—, nada se persiste y ninguna capa ejecutable lee este módulo. `C-D9` y `C-D10`
+siguen **pendientes de decisión clínica**.
+
+Expediente: `phase5_families/congestion_study.py`. Pruebas: `test_phase5_congestion_study.py`, **11 aprobadas**.
