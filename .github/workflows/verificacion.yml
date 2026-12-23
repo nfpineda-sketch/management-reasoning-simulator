@@ -68,7 +68,7 @@ env:
 jobs:
   # --------------------------------------------------------------------------------------------------------
   nivel2:
-    name: Nivel 2 · fisiología, linaje y contratos
+    name: Nivel 2 · fragmento ${{ matrix.fragmento }} de 4
     # En un `push` corre siempre; a mano, sólo si se pide por su nombre. Lo segundo existe porque el proceso
     # independiente de equivalencia multiplataforma vive en este trabajo y hacía falta poder correrlo sin empujar
     # a una rama compartida.
@@ -78,6 +78,18 @@ jobs:
     # informo como `cancelled`, de modo que el nivel 2 se quedo sin cifras; el paso de equivalencia alcanzo a correr
     # solo porque es `if: always()`. La lista del nivel 2 creció con las ocho lineas del dia. Se sube el limite del
     # TRABAJO, no el de ninguna prueba: el tiempo de espera por archivo del ejecutor no se toca.
+    # 2026-12-23 (`TD-469`): ni 240 alcanzan, y subirlos más no es la salida. El techo duro de un trabajo son 6
+    # horas, el nivel 2 son **90 archivos** --17 de ellos censos del árbol, los más lentos del repositorio-- y
+    # `TD-463` subió a 5 400 s el tiempo de espera POR ARCHIVO para que esos censos no murieran a medias. Las dos
+    # cosas juntas no caben: la corrida 51201502386 llevaba ~4 h en este paso. La salida es repartir, que es lo que
+    # el nivel 3 ya hace y lo que el ejecutor ya sabe hacer (`--fragmento i/N`, probado en `test_o3`). La matriz es
+    # FIJA y no la del trabajo `plan`, porque ése valida el SHA de un candidato y el nivel 2 corre también en
+    # `push`, donde no hay candidato que nombrar.
+    strategy:
+      # Sin `fail-fast`: un fragmento rojo no debe impedir que los demás midan lo suyo, igual que en el nivel 3.
+      fail-fast: false
+      matrix:
+        fragmento: [0, 1, 2, 3]
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
@@ -99,13 +111,19 @@ jobs:
         # que el nivel `censos` usa, por la misma razón y con la misma medición detrás.
         run: |
           python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel2 \
-            --salida "${RUNNER_TEMP}/nivel2" --particiones 4 --timeout 5400
+            --salida "${RUNNER_TEMP}/nivel2" --particiones 4 --timeout 5400 \
+            --fragmento "${{ matrix.fragmento }}/4"
       - name: Regresiones activas
+        # Una sola vez, no una por fragmento: no depende de qué archivos del nivel 2 toquen a este trabajo, y
+        # correrlo cuatro veces sería pagar cuatro veces lo mismo (la regla de eficiencia de `CLAUDE.md`).
+        if: matrix.fragmento == 0
         # La política decía desde siempre que la lista fija del nivel 2 cubre `run_regressions.py`, y NADA lo
         # corría: ni el ejecutor ni este flujo lo mencionaban. Medido el 2026-12-21: 54 s, PASS 56/56 activas, 10
         # retiradas conservadas sin correr. Cuesta menos de un minuto y era una promesa sin cumplir.
         run: python3 run_regressions.py
       - name: Equivalencia multiplataforma (proceso independiente, nunca una compuerta)
+        # También una sola vez, y por la misma razón: es un proceso independiente del nivel 2, no una parte suya.
+        # Conserva su `if: always()` más abajo, al que se le añade el fragmento.
         # El mandato del 2026-12-22 pide mantener la certificación EXACTA en el entorno de referencia y la
         # equivalencia multiplataforma como DOS procesos independientes. La certificación exacta vive en los
         # trabajos `nivel3` y `focalizada`, que corren sobre `ubuntu-24.04` y se DETIENEN si la máquina no es la
@@ -117,7 +135,7 @@ jobs:
         # en el último bit de una función trascendente, no que sea aceptable; decidir eso es otra cosa y no se hace
         # aquí. Por eso `continue-on-error`: un veredicto no verde de este proceso no puede volver roja la
         # verificación de este trabajo, igual que un verde suyo no certifica nada.
-        if: always()
+        if: always() && matrix.fragmento == 0
         continue-on-error: true
         run: |
           python3 - <<'PY'
@@ -169,7 +187,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nivel2-${{ github.sha }}
+          name: nivel2-${{ github.sha }}-fragmento-${{ matrix.fragmento }}
           path: ${{ runner.temp }}/nivel2
           retention-days: 14
 

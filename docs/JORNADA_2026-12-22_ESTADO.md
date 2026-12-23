@@ -334,3 +334,36 @@ interruptor apagado. Encenderlo por omisión es una decisión de operación.
 
 **Higiene del registro:** los encabezados de `TD-440` y `TD-441` decían «ABIERTA» aunque su propio cierre ya estaba
 escrito más abajo. Conciliados sin reescribir ningún diagnóstico.
+
+### §2v · El nivel 2, repartido (2026-12-23), rama `phase-5-level2-shards`
+
+**El nivel 2 no cabía en su propio trabajo, y la corrida lo demostró.** `51201502386` terminó **`cancelled` a los
+240 minutos exactos**, igual que `51097656789` a los 120 (`TD-449`): el paso quedó `cancelled`, las regresiones
+`skipped` y el nivel 2 **se volvió a quedar sin cifras**. Son 90 archivos —17 de ellos censos del árbol— con 5 400 s
+de tiempo de espera por archivo desde `TD-463`, y las dos cosas juntas no caben.
+
+Sí alcanzaron a correr, y conviene que consten: la **equivalencia multiplataforma** (por su `if: always()`) y el
+**revisor de salida reparado por `TD-464`**, que pasó **en verde** con la configuración `MRS_PHASE3_*` presente, que
+era justo lo que antes lo volvía rojo. El artefacto no se pudo leer desde aquí: GitHub lo sirve desde un host que la
+red de esta sesión no permite.
+
+**La reparación:** el trabajo `nivel2` pasa a una matriz fija de cuatro fragmentos, cada uno con `--fragmento i/4`,
+sin `fail-fast`, con las regresiones y la equivalencia sólo en el fragmento 0 y el artefacto nombrado por su índice.
+Reparto medido sobre los 90 archivos reales: **29 / 30 / 29 / 2 archivos** y **2 080 / 2 080 / 2 080 / 2 240 s**
+conocidos —equilibrado por tiempo y no por número—, cubriendo los 90 **sin hueco ni solape**.
+
+| Verificación | Resultado |
+|---|---|
+| `test_verificacion_executor.py` + `test_revisar_salida.py` | **111 aprobadas** |
+| YAML, con los condicionales de cada paso leídos del documento cargado | válido |
+| El fragmento 3 de punta a punta, sobre `f45585f` | `ok: true`, candidato inmutable, **57 pruebas, 0 fallas, 0 errores, 0 omisiones por configuración**, manifiesto **57 = 57**, 3 474,6 s |
+| El manifiesto completo, reparado | **2 946 pruebas en 89 archivos** (la lista del nivel 2), no el repositorio entero |
+
+**Dos hallazgos del camino.** El manifiesto completo de un fragmento se calculaba del **patrón** y no de la lista que
+se reparte, de modo que para el nivel 2 habría dicho que su fragmento cubre una fracción de todo el repositorio.
+Y `test_g1` del ejecutor buscaba la etiqueta que `TD-464` había renombrado: medía una regla inexistente y, al fallar,
+no decía que la regla siguiera funcionando. Reparado y atado a `revisar_salida.PATRONES`.
+
+**Limitación declarada:** los tiempos guardados **subestiman** el coste en esta máquina (factor ~1,55 en el fragmento
+más pesado), y el margen de los cuatro fragmentos **no está medido en el runner**, sólo aquí. Si una corrida
+fragmentada volviera a tocar el límite, lo que toca es subir el número de fragmentos, no el reloj.

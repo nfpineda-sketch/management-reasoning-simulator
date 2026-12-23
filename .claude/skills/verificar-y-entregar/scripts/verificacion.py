@@ -460,9 +460,13 @@ def correr(repo: Path, salida: Path, *, patron: str, particiones: int, timeout: 
                             "que_hacer": "anade --pytest-extra '-p test_core_certification_preview', o desactiva la "
                                          "variable; con la variable sola la vista previa NO se aplica y el porton de "
                                          "linaje rechaza el candidato"}}
-    completo = manifiesto(repo, patron) if fragmento else None
     todos_los_archivos = sorted(repo.glob(patron)) if archivos is None else [
         Path(a) if Path(a).is_absolute() else repo / a for a in archivos]
+    # `TD-469`: el manifiesto completo contra el que se concilia es el de LA LISTA QUE SE REPARTE, no el del patrón.
+    # Con el patrón son lo mismo mientras la lista venga de él --el caso del nivel 3-- pero el nivel 2 corre una
+    # lista fija de 90 archivos, y pedir el manifiesto del patrón diría que su fragmento cubre una fracción de TODO
+    # el repositorio. Un «manifiesto completo» que no es el del trabajo no concilia nada: miente sobre la cobertura.
+    completo = manifiesto(repo, patron, [f.name for f in todos_los_archivos]) if fragmento else None
     if fragmento:
         indice, cuantos = fragmento
         plan_global = repartir(todos_los_archivos, cuantos, tiempos_conocidos())

@@ -5788,3 +5788,86 @@ por omisión es una decisión de operación: hace que un invariante roto detenga
 árbol sintáctico —por texto no sirve, porque la docstring de la función **cita** la expresión que reemplazó—.
 `test_attempt_selection.py` y `test_store_integrity.py` **26 aprobadas**; regresiones activas **56/56**; los dos
 archivos de punta a punta, que son los que recorren esta pantalla, **35 aprobadas y 8 omitidas**.
+
+---
+
+## Ciclo `phase-5-level2-shards` · el nivel 2 repartido (2026-12-23)
+
+### TD-469 · El nivel 2 no cabía en su propio trabajo, y subir el reloj por tercera vez no era la salida — **CERRADA (2026-12-23)**
+
+**La historia, que es la que explica por qué esto ya no se arregla con un número.** `TD-449` subió el límite del
+trabajo de 120 a 240 minutos porque a los 120 exactos GitHub informaba `cancelled` y el nivel 2 se quedaba **sin
+cifras**. `TD-463` subió a 5 400 s el tiempo de espera **por archivo**, porque con 1 800 s catorce de los 90
+archivos morían a medias y la corrida quedaba sin sus pruebas, no con un rojo. **Las dos cosas juntas no caben**: la
+corrida `51201502386` llevaba unas **4 horas** en el paso del nivel 2, contra un límite de trabajo de 240 minutos y
+un techo duro de 6 horas que GitHub pone a cualquier trabajo. Un tercer aumento sólo movería la pared.
+
+**Qué se midió.** El nivel 2 son **90 archivos**, de los cuales **17 son censos del árbol** —los más lentos del
+repositorio, y tres de ellos tardaron 2 941, 1 998 y 1 592 segundos corridos solos—. De los 90, **39 tienen tiempo
+conocido** y suman unos **8 480 s** en serie.
+
+**La reparación.** Repartir, que es lo que el nivel 3 ya hace y lo que el ejecutor ya sabía hacer: el trabajo
+`nivel2` pasa a una matriz fija de cuatro fragmentos y cada uno corre `--fragmento i/4`. La matriz es **fija y no la
+del trabajo `plan`**, porque ése valida el SHA de un candidato y el nivel 2 corre también en `push`, donde no hay
+candidato que nombrar. Sin `fail-fast`, para que un fragmento rojo no impida a los demás medir lo suyo.
+
+Medido sobre los 90 archivos reales, el reparto queda equilibrado **por tiempo y no por número**:
+
+| Fragmento | Archivos | Segundos conocidos |
+|---|---|---|
+| 0 | 29 | 2 079,8 |
+| 1 | 30 | 2 079,6 |
+| 2 | 29 | 2 079,7 |
+| 3 | **2** | 2 239,6 |
+
+El fragmento 3 lleva **dos** archivos porque `test_clinical_core_acid_base.py` y
+`test_clinical_core_collapse_architecture.py` solos pesan tanto como veintinueve de los otros. Y el reparto cubre
+los 90 **sin hueco ni solape**, comprobado.
+
+**Lo que no se repite cuatro veces.** Las regresiones activas y la equivalencia multiplataforma son procesos
+independientes del nivel 2, no partes suyas, así que corren sólo en el fragmento 0 (`if: matrix.fragmento == 0`, y
+la equivalencia conserva su `always()`). Correrlos una vez por fragmento sería pagar cuatro veces lo mismo. El
+artefacto lleva su índice, o los cuatro chocarían por el nombre.
+
+**Un defecto del ejecutor que esto destapó.** El «manifiesto completo» contra el que se concilia un fragmento se
+calculaba del **patrón**, no de la lista que se reparte. Con el patrón son lo mismo mientras la lista venga de él
+—el caso del nivel 3—, pero el nivel 2 corre una lista fija, y pedir el manifiesto del patrón diría que su fragmento
+cubre una fracción de **todo** el repositorio. Un manifiesto completo que no es el del trabajo no concilia nada:
+miente sobre la cobertura. Reparado en una línea.
+
+**Y una falla preexistente, mía, de ayer.** `test_g1` del ejecutor buscaba la etiqueta
+«variable del proyecto con valor», que `TD-464` renombró a «variable del proyecto que puede llevar un secreto, con
+valor» sin actualizar la tabla de siembras: la prueba pasó a medir una regla que ya no existía y, al fallar, no
+decía que la regla siguiera funcionando. Reparado y **atado**: `test_g0` deriva las claves de la tabla de
+`revisar_salida.PATRONES`, así que renombrar una regla vuelve a fallar donde se ve por qué, y no en siete pruebas
+parametrizadas a la vez. Lo que se siembra y no es un patrón —la dirección de correo— va nombrado aparte.
+
+**Verificación.** `test_verificacion_executor.py` y `test_revisar_salida.py` **111 aprobadas**; el YAML validado con
+`yaml.safe_load` y los condicionales de cada paso leídos del documento cargado; el reparto medido sobre los 90
+archivos reales; y el fragmento 3 corrido de punta a punta con el camino exacto del flujo.
+
+**Una cifra que conviene precisar.** El manifiesto completo del nivel 2, ya calculado sobre su propia lista, da
+**2 946 pruebas en 89 archivos**, no en 90: `test_gi_reader_guards.py` está en `NIVEL2_FIJO` y **no tiene ninguna
+función `test_`**. No es un defecto —es un módulo de análisis que otros importan, con el prefijo `test_` por la
+convención del repositorio—, pero decir «90 archivos» sugiere noventa con pruebas, y son **89 con pruebas y uno de
+análisis**.
+
+**El diagnóstico quedó confirmado por la corrida misma.** `51201502386` terminó **`cancelled` a los 240 minutos
+exactos**, igual que `51097656789` a los 120: el paso del nivel 2 quedó `cancelled`, las regresiones `skipped` y el
+nivel 2 **se volvió a quedar sin cifras**. Dos cosas sí alcanzaron a correr, y conviene que consten: la
+**equivalencia multiplataforma**, por su `if: always()`, y el **revisor de salida reparado por `TD-464`**, que pasó
+en verde con la configuración `MRS_PHASE3_*` presente —que era justamente lo que antes lo volvía rojo—. El artefacto
+de esa corrida no se pudo leer desde aquí: GitHub lo sirve desde un host que la red de esta sesión no permite.
+
+**El camino del fragmento, corrido de punta a punta.** El fragmento 3 —los dos archivos más caros— sobre el candidato
+`f45585f`: `ok: true`, **candidato inmutable** (la huella del inicio y la del final coinciden), **57 pruebas, 0
+fallas, 0 errores, 0 omitidas, 0 omisiones por configuración**, manifiesto del fragmento **57 = 57** sin faltas ni
+duplicadas ni inesperadas, 0 obreros caídos, y el manifiesto completo correcto: **2 946 pruebas en 89 archivos**, la
+lista del nivel 2 y no el repositorio entero. Tardó **3 474,6 s** (58 min) con las cuatro particiones.
+
+**Lo que ese tiempo dice del dimensionamiento, y es una limitación declarada.** `test_clinical_core_acid_base.py`
+solo tardó **3 365 s** aquí, bastante más que su tiempo conocido: los tiempos guardados **subestiman** el coste en
+esta máquina, por un factor de alrededor de 1,55 en el fragmento más pesado. Si los otros tres escalan igual
+—2 080 s conocidos → unos 3 225 s—, más los **51 archivos sin tiempo conocido**, cada fragmento cabe en los 240
+minutos con margen, pero **el margen no está medido en el runner**, sólo aquí. Si una corrida fragmentada volviera a
+tocar el límite, lo que toca es subir el número de fragmentos, no el reloj.

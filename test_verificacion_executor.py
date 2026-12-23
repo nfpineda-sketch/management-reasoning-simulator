@@ -298,9 +298,23 @@ SIEMBRAS = {
     "clave de AWS": "env AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n",
     "clave de OpenAI": "openai key sk-abcdefghijklmnopqrstuvwxyz012345\n",
     "asignación de secreto con valor": 'config: {"password": "r3sidente-prueba"}\n',
-    "variable del proyecto con valor": "MRS_BATCH_STAFF_PASSWORD=algo-que-no-debe-estar\n",
+    "variable del proyecto que puede llevar un secreto, con valor":
+        "MRS_BATCH_STAFF_PASSWORD=algo-que-no-debe-estar\n",
     "dirección de correo": "autor: alguien@ejemplo.cl\n",
 }
+
+
+def test_g0_las_siembras_nombran_exactamente_las_reglas_del_revisor():
+    """`TD-464` renombró una regla del revisor y esta tabla se quedó con el nombre viejo: la prueba pasó a medir una
+    etiqueta que ya no existía y, al fallar, no decía que la regla siguiera funcionando. Esto lo ata: las claves de
+    la tabla son **las reglas del revisor**, leídas de él, así que renombrar una vuelve a fallar aquí, donde se ve
+    por qué, y no en siete pruebas parametrizadas a la vez.
+    """
+    reglas = {que for que, _patron in RV.PATRONES}
+    assert reglas <= set(SIEMBRAS), {"regla del revisor sin sembrar": reglas - set(SIEMBRAS)}
+    # Lo sembrado que NO viene de `PATRONES` va nombrado, para que la tabla no crezca con etiquetas inventadas: el
+    # correo no es un patrón de secreto sino una comprobación aparte del propio revisor.
+    assert set(SIEMBRAS) - reglas == {"dirección de correo"}, set(SIEMBRAS) - reglas
 
 
 @pytest.mark.parametrize("etiqueta", sorted(SIEMBRAS))
