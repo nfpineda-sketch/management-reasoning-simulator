@@ -5871,3 +5871,47 @@ esta máquina, por un factor de alrededor de 1,55 en el fragmento más pesado. S
 —2 080 s conocidos → unos 3 225 s—, más los **51 archivos sin tiempo conocido**, cada fragmento cabe en los 240
 minutos con margen, pero **el margen no está medido en el runner**, sólo aquí. Si una corrida fragmentada volviera a
 tocar el límite, lo que toca es subir el número de fragmentos, no el reloj.
+
+---
+
+## Ciclo `phase-5-case-workshop` · el circuito docente de casos, con sus cuatro verbos (2026-12-23)
+
+### TD-473 · Generar, revisar, modificar y probar un caso sintético, de forma determinista — **ABIERTA (2026-12-23): la narrativa sigue siendo un hueco declarado**
+
+**Dónde se detenía.** `curricular_program.propose` llega hasta la **especificación** y dice de sí misma que escribir
+el caso «usa un modelo de lenguaje y es un paso autorizado aparte». Correcto para la narrativa; pero dejaba los cuatro
+verbos del encargo sin ninguna pieza ejecutable, y con ellos sin circuito.
+
+**Lo que `case_workshop.py` hace, y es determinista.** Genera el **esqueleto declarativo** —familia, identificador,
+acciones definitivas, valores observables y bloque del motor— desde la propuesta y desde un caso de la familia
+tomado como **plantilla declarada** (el primero por orden de su identificador, declarado y no elegido). Lo que no
+viene de la propuesta se **hereda** y queda marcado como heredado, para que una persona docente vea qué cambió y qué
+no. Medido sobre `gi_bleed`: plantilla `gi_bleed_57m`, tres bloques heredados y **cuatro huecos narrativos**.
+
+**Lo que NO escribe, y por qué.** `presentation`, `history`, `examination` e `investigations` quedan **vacíos y
+declarados como huecos**, uno por uno: son exactamente lo que un modelo escribiría y lo que la metodología no deja
+que escriba una IA. Un borrador con huecos es un borrador, y el módulo lo dice de sí mismo.
+
+**Los cuatro verbos, con su control.**
+
+| Verbo | Qué deja | Su control |
+|---|---|---|
+| `generate` | el esqueleto, con huecos y heredados señalados | los campos narrativos **no están** en el caso |
+| `review` | qué hay que mirar, **separando** hueco de heredado | nunca dice «listo para un residente» |
+| `modify` | el cambio con **el valor anterior** al lado (FC 124 → 118) | una ruta que el caso no tiene **falla cerrado** |
+| `probe` | si la plantilla se ancla y si una modificación vació un valor que la regla lee | vaciar un valor lo deja **sin anclar** |
+
+**Una corrección de mi primer diseño de `probe`, que conviene que conste.** La primera versión comprobaba la presencia
+de los valores autorizados dentro de `observable`, y eso habría dado un resultado **falso**: la regla certificada lee
+quince valores y no todos viven en ese bloque —la hemoglobina, por ejemplo, viene del bloque del motor—. Lo que se
+mide ahora es lo que de verdad decide: que la **plantilla** se ancle, con la propia `arrival.refusals` del
+repositorio sobre el caso real del banco, y que ninguna modificación haya dejado en nada un valor que la regla lee.
+
+**Ningún estado autoriza nada.** Ni `GENERATED`, ni `REVIEWED`, ni `MODIFIED`, ni `PROBED` habilitan el uso con
+residentes: la validación clínica y la aprobación educativa son pasos **independientes** y ninguno ocurre aquí. El
+piloto sigue pospuesto.
+
+**Fronteras:** el módulo no importa `openai` ni `clinical_core`, no escribe nada —comprobado por árbol sintáctico— y
+`modify` no muta el borrador de entrada.
+
+Pruebas: `test_phase5_case_workshop.py`, **13 aprobadas**.
