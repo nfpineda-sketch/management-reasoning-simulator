@@ -6001,3 +6001,19 @@ censo sólo porque viven en `account_store.py`, que el censo no mira.
 que esté y deja igual lo demás— pero toca la presentación de **toda** esa clase de errores y merece su propia
 verificación: no entra en este paquete. Qué mensajes de cuenta deben hablar español, y si el censo debe mirar
 también `account_store.py`, es decisión de alcance.
+
+### TD-480b · Las seis variantes de PostgreSQL de este paquete se omitían «por configuración»
+
+**Qué pasaba.** El ejecutor escalonado decide si levanta un PostgreSQL desechable **leyendo el texto de cada
+archivo** en busca de `MRS_TEST_POSTGRES_URL`. `test_phase5_demo_route_feedback.py` lo necesita a través del arnés
+que importa, no por su propio texto, así que para esa heurística era invisible: el informe decía `NO_HACE_FALTA` y
+las seis variantes de PostgreSQL quedaban omitidas, lo que por regla del propio ejecutor hace que la corrida **no sea
+satisfactoria**.
+
+**Qué se hizo.** Nombrar la variable en el docstring del módulo, con el motivo escrito. Medido después: 16 pruebas,
+0 fallas, **0 omisiones**, con el cluster `LEVANTADO` y `pedido_por` nombrando el archivo.
+
+**Abierto.** Si el ejecutor debe seguir un nivel de importación en vez de leer sólo el texto del archivo es una
+decisión de diseño del ejecutor: hacerlo pondría a pedir cluster a muchos más archivos, con lo que eso cuesta en
+cada corrida. El mismo hueco apareció en `phase-5-case-workshop` (`TD-482`), lo que dice que viene del ejecutor y no
+de una línea.

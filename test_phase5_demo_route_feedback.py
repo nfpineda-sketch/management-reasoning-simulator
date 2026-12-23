@@ -8,6 +8,11 @@ CÓMO. Con el arnés de punta a punta ya verificado (`test_e2e_encounter_through
 cual. El encuentro lo hace la propia persona docente por las pantallas: el almacén marca `is_sandbox` a todo intento
 de una cuenta que no es de residente, así que ese encuentro **es** de desarrollo por construcción, no por una
 etiqueta que esta prueba le ponga.
+
+POR QUÉ ESTE MÓDULO NOMBRA `MRS_TEST_POSTGRES_URL`. El arnés parametriza cada prueba sobre los DOS motores de la
+tienda, y el ejecutor escalonado decide si levanta un cluster desechable **leyendo el texto de cada archivo** en
+busca de ese nombre. Un archivo que lo necesita a través de un arnés importado es, para esa heurística, invisible:
+sin esta línea, las variantes de PostgreSQL se omiten «por configuración». El límite queda en `TD-482`.
 """
 from __future__ import annotations
 
