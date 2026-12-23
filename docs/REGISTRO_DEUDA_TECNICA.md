@@ -5894,3 +5894,51 @@ caídos; y las omisiones por configuración. Devuelve 0 siempre: es un informe, 
 **Verificación:** probado contra el informe **real** del fragmento 3 ya corrido, y con cinco pruebas nuevas (serie P)
 sobre corridas sintéticas —verde, roja con su cuerpo, obrero caído y omisión por configuración, sin informe, y que
 nunca sea una compuerta—. `test_verificacion_executor.py` y `test_revisar_salida.py`: **116 aprobadas**.
+
+### TD-476 · El nivel 2 rojo no era una regresión del candidato: es la plataforma, demostrado sobre el mismo candidato — **ABIERTA (2026-12-23): falta clasificar seis de los siete archivos**
+
+**Lo que apareció al poder leer el nivel 2 por primera vez.** Repartido en fragmentos (`TD-469`), el nivel 2
+**terminó** por fin —ninguno de los cuatro expiró— y dejó ver su estado real sobre el candidato `3ef5efa`:
+**2 921 pruebas, 24 fallas, 0 errores**, cero omisiones por configuración y candidato inmutable en los cuatro.
+
+| Fragmento | Archivos | Pruebas | Fallas | Segundos |
+|---|---|---|---|---|
+| 0 | 29 | 928 | 5 | ~5 100 |
+| 1 | 30 | 1 006 | 14 | 6 029,0 |
+| 2 | 29 | 930 | 5 | 7 467,7 |
+| 3 | 2 | 57 | **0** | — |
+
+Siete archivos, **todos** `test_clinical_core_*`: `closure_guard`, `distributive_tone` (fragmento 0);
+`opioid_migration`, `oxygenation_link`, `tone_domain` (fragmento 1); `asthma_distress_migration`,
+`systemic_stress` (fragmento 2).
+
+**Dos causas descartadas midiendo.** (1) **No es la promoción del linaje**: entre el candidato certificado `1f1d13e`
+y `3ef5efa` cambiaron 21 archivos y **ninguno de los siete** está entre ellos; y seis de los siete **no mencionan ni
+una vez** el estado del linaje. (2) **No es la vista previa de certificación**: su propio plugin declara que hace
+una sola cosa —leer un `CANDIDATE` como `CERTIFIED` para la versión que la bandera nombra— y que *tras la promoción
+este plugin no cambia nada*.
+
+**La causa, demostrada sobre el MISMO candidato en dos plataformas.** El flujo lo dice de sí mismo: *«El nivel 2 corre
+sobre `ubuntu-latest`, que NO es el entorno de referencia»*, mientras el nivel 3 y la focalizada corren en
+`ubuntu-24.04` y **se detienen si la máquina no es la referencia**. Es decir: la certificación con 0 fallas corrió
+**dentro** de la referencia y el nivel 2 corre **fuera**, a propósito, porque ahí vive el proceso de equivalencia
+multiplataforma.
+
+Medido: `test_clinical_core_closure_guard.py`, sobre **el mismo commit `3ef5efa`**, da **86 aprobadas y 0 fallas** en
+este contenedor —que **es** el entorno de referencia, Ubuntu 24.04 con glibc 2.39— en 51 min 22 s, y **falla** en
+`ubuntu-latest`, que es glibc 2.43. Mismo candidato, mismo archivo, distinta plataforma. Eso es la demostración que
+el mandato pedía —«no atribuyas las diferencias al entorno hasta demostrarlo sobre candidatos equivalentes»— hecha
+sobre el mismo candidato y no sobre dos parecidos.
+
+**Lo que NO está demostrado, y por eso la deuda queda abierta.** Está demostrado para **uno** de los siete. Los otros
+seis siguen sin clasificar: una diferencia de plataforma y una regresión real se ven igual en el informe, y
+distinguirlas exige el cuerpo de cada fallo. El nivel 2 relanzado sobre `ee359e0` ya lleva el desglose de `TD-475`,
+así que su registro dirá qué prueba falla y con qué diff; hasta entonces, **24 fallas no son 24 regresiones ni 24
+diferencias de plataforma**.
+
+**Y lo que esto implica para leer el nivel 2.** Tal como está, un nivel 2 rojo **no distingue** una regresión del
+candidato de una diferencia de la máquina en que corre, y por tanto no puede leerse como compuerta de regresión sin
+clasificar antes sus fallas. El proceso de equivalencia multiplataforma que corre en ese mismo trabajo informa hoy
+**dos** magnitudes de `atanh` a 1 ULP: no cubre lo que estas siete pruebas comparan. Qué hacer con eso —mover el
+nivel 2 a la referencia, declarar sus fallas de plataforma, o ampliar la equivalencia— es una decisión de método que
+no se toma aquí.
