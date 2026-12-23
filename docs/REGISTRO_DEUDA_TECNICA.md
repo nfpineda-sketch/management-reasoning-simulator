@@ -5895,50 +5895,75 @@ caídos; y las omisiones por configuración. Devuelve 0 siempre: es un informe, 
 sobre corridas sintéticas —verde, roja con su cuerpo, obrero caído y omisión por configuración, sin informe, y que
 nunca sea una compuerta—. `test_verificacion_executor.py` y `test_revisar_salida.py`: **116 aprobadas**.
 
-### TD-476 · El nivel 2 rojo no era una regresión del candidato: es la plataforma, demostrado sobre el mismo candidato — **ABIERTA (2026-12-23): falta clasificar seis de los siete archivos**
+### TD-476 · Las 24 fallas del nivel 2 son de plataforma: `ubuntu-latest` cambió de imagen — **CERRADA (2026-12-23)**
 
-**Lo que apareció al poder leer el nivel 2 por primera vez.** Repartido en fragmentos (`TD-469`), el nivel 2
-**terminó** por fin —ninguno de los cuatro expiró— y dejó ver su estado real sobre el candidato `3ef5efa`:
-**2 921 pruebas, 24 fallas, 0 errores**, cero omisiones por configuración y candidato inmutable en los cuatro.
+**El cuadro.** Repartido en fragmentos (`TD-469`), el nivel 2 terminó por fin --ninguno de los cuatro expiró-- y
+dejó ver su estado sobre el candidato: **2 921 pruebas, 24 fallas, 0 errores**, cero omisiones por configuración y
+candidato inmutable en los cuatro. Siete archivos, **todos** `test_clinical_core_*`: `closure_guard`,
+`distributive_tone` (fragmento 0); `opioid_migration`, `oxygenation_link`, `tone_domain` (fragmento 1);
+`asthma_distress_migration`, `systemic_stress` (fragmento 2). El fragmento 3, con dos archivos, verde.
 
-| Fragmento | Archivos | Pruebas | Fallas | Segundos |
-|---|---|---|---|---|
-| 0 | 29 | 928 | 5 | ~5 100 |
-| 1 | 30 | 1 006 | 14 | 6 029,0 |
-| 2 | 29 | 930 | 5 | 7 467,7 |
-| 3 | 2 | 57 | **0** | — |
+**La causa, demostrada.** `ubuntu-latest` **cambió de imagen entre el 2026-12-22 y el 2026-12-23**:
 
-Siete archivos, **todos** `test_clinical_core_*`: `closure_guard`, `distributive_tone` (fragmento 0);
-`opioid_migration`, `oxygenation_link`, `tone_domain` (fragmento 1); `asthma_distress_migration`,
-`systemic_stress` (fragmento 2).
+| Corrida | Imagen del ejecutor | Resultado |
+|---|---|---|
+| Ronda 5 de certificación (nivel 3, candidato `1f1d13e`) | `ubuntu-24.04` (20261129.29) | **verde** |
+| Nivel 2 de hoy (candidato `ee359e0`) | `ubuntu-26.04` (20261214.36) | **24 fallas** |
 
-**Dos causas descartadas midiendo.** (1) **No es la promoción del linaje**: entre el candidato certificado `1f1d13e`
-y `3ef5efa` cambiaron 21 archivos y **ninguno de los siete** está entre ellos; y seis de los siete **no mencionan ni
-una vez** el estado del linaje. (2) **No es la vista previa de certificación**: su propio plugin declara que hace
-una sola cosa —leer un `CANDIDATE` como `CERTIFIED` para la versión que la bandera nombra— y que *tras la promoción
-este plugin no cambia nada*.
+La etiqueta `ubuntu-latest` no nombra una plataforma: nombra la que GitHub tenga ese día. El nivel 3 **declara**
+`runs-on: ubuntu-24.04` y además falla cerrado si la máquina no es la referencia, así que su verde del día anterior
+fue en la referencia por declaración, no por suerte. El nivel 2 se quedó con la etiqueta móvil --a propósito: es
+donde vive el proceso independiente de equivalencia multiplataforma, y por eso el flujo dice de ese trabajo que no
+certifica nada-- y hoy cayó en `ubuntu-26.04`, glibc 2.43.
 
-**La causa, demostrada sobre el MISMO candidato en dos plataformas.** El flujo lo dice de sí mismo: *«El nivel 2 corre
-sobre `ubuntu-latest`, que NO es el entorno de referencia»*, mientras el nivel 3 y la focalizada corren en
-`ubuntu-24.04` y **se detienen si la máquina no es la referencia**. Es decir: la certificación con 0 fallas corrió
-**dentro** de la referencia y el nivel 2 corre **fuera**, a propósito, porque ahí vive el proceso de equivalencia
-multiplataforma.
+**Los siete, clasificados: ninguno es una regresión.** Medidos en el entorno de referencia (este contenedor, Ubuntu
+24.04 con glibc 2.39, CPython 3.11.18, 4 CPU y 15 GB, equivalente en recursos a `ubuntu-latest`) sobre **el mismo**
+candidato `ee359e0`:
 
-Medido: `test_clinical_core_closure_guard.py`, sobre **el mismo commit `3ef5efa`**, da **86 aprobadas y 0 fallas** en
-este contenedor —que **es** el entorno de referencia, Ubuntu 24.04 con glibc 2.39— en 51 min 22 s, y **falla** en
-`ubuntu-latest`, que es glibc 2.43. Mismo candidato, mismo archivo, distinta plataforma. Eso es la demostración que
-el mandato pedía —«no atribuyas las diferencias al entorno hasta demostrarlo sobre candidatos equivalentes»— hecha
-sobre el mismo candidato y no sobre dos parecidos.
+| Archivo | Pruebas | Fallas | Minutos |
+|---|---|---|---|
+| `test_clinical_core_closure_guard.py` | 86 | **0** | 58,6 |
+| `test_clinical_core_distributive_tone.py` | 72 | **0** | 32,0 |
+| `test_clinical_core_systemic_stress.py` | 80 | **0** | 43,4 |
+| `test_clinical_core_tone_domain.py` | 65 | **0** | 59,0 |
+| `test_clinical_core_oxygenation_link.py` | 53 | **0** | 24,0 |
+| `test_clinical_core_opioid_migration.py` | 65 | **0** | 26,9 |
+| `test_clinical_core_asthma_distress_migration.py` | 34 | **0** | 27,1 |
+| **Total** | **455** | **0** | |
 
-**Lo que NO está demostrado, y por eso la deuda queda abierta.** Está demostrado para **uno** de los siete. Los otros
-seis siguen sin clasificar: una diferencia de plataforma y una regresión real se ven igual en el informe, y
-distinguirlas exige el cuerpo de cada fallo. El nivel 2 relanzado sobre `ee359e0` ya lleva el desglose de `TD-475`,
-así que su registro dirá qué prueba falla y con qué diff; hasta entonces, **24 fallas no son 24 regresiones ni 24
-diferencias de plataforma**.
+Los cuatro primeros corrieron **a la vez**, cuatro procesos `pytest` en paralelo, y los tres últimos también: así que
+la concurrencia tampoco es la variable, que era la otra hipótesis en pie.
 
-**Y lo que esto implica para leer el nivel 2.** Tal como está, un nivel 2 rojo **no distingue** una regresión del
-candidato de una diferencia de la máquina en que corre, y por tanto no puede leerse como compuerta de regresión sin
-clasificar antes sus fallas. El proceso de equivalencia multiplataforma que corre en ese mismo trabajo informa hoy
-**dos** magnitudes de `atanh` a 1 ULP: no cubre lo que estas siete pruebas comparan. Qué hacer con eso —mover el
-nivel 2 a la referencia, declarar sus fallas de plataforma, o ampliar la equivalencia— es una decisión de método que
-no se toma aquí.
+**Qué falla exactamente, y por qué el cuadro es uno solo.** Seis de los siete fallan por **la misma** medición:
+`*_record_reproduced_on_its_tree` es `False` --P2T-3, P2T-5, P2U-1, P2V-1, P2W-1, P2X-1--. `non_regression()`
+reconstruye el árbol del predecesor **en proceso**, con un parche del árbol, y compara con `==` exacto un diccionario
+anidado contra el JSON sellado: cualquier diferencia en cualquier campo lo vuelve `False`. El séptimo,
+`asthma_distress_migration`, falla con diferencias en magnitudes (`least_admissible_x`, `effective_rho`), que es
+coherente con lo mismo y se mide igual.
+
+**Dos hipótesis descartadas midiendo, antes de llegar aquí.** (1) **No es la promoción del linaje**: entre `1f1d13e` y
+el candidato cambiaron 21 archivos y **ninguno de los siete** está entre ellos; seis de los siete no mencionan ni una
+vez el estado del linaje. (2) **No es la vista previa de certificación**: su propio plugin declara que hace una sola
+cosa y que *tras la promoción este plugin no cambia nada*. Tampoco son las dependencias: `numpy` es la misma versión
+(2.4.6) en CI y aquí.
+
+**Dos errores de lectura cometidos por el camino, que quedan aquí porque explican el defecto de fondo.** Primero se
+atribuyó la causa a la plataforma apoyándose en un hecho que no se había comprobado. Después se *rectificó* esa
+atribución leyendo `runs-on` en el árbol del worktree principal --otra rama, más vieja, donde los cuatro trabajos sí
+dicen `ubuntu-latest`-- en vez de en la rama de trabajo, y se tomó el verde de la ronda 5 «en ubuntu-latest» como
+refutación, cuando `ubuntu-latest` no es la misma máquina en dos días distintos. La conclusión inicial resultó
+correcta; su fundamento, no. De ahí sale `TD-480`.
+
+### TD-480 · El informe del nivel 2 no decía en qué máquina corrió — **CERRADA (2026-12-23)**
+
+**El defecto.** El nivel 2 corre fuera del entorno de referencia **a propósito**, y el flujo lo declara. Lo que no
+hacía era decirlo *en su informe*: un lector ve «24 fallas» y no tiene cómo saber que, fuera de la referencia, una
+falla de reproducción de un registro sellado no distingue una regresión del candidato de una diferencia de máquina.
+Se leyeron como regresiones, dos veces y en direcciones opuestas (`TD-476`).
+
+**La reparación, y lo que deliberadamente NO se cambió.** Un paso nuevo imprime la imagen del ejecutor y la versión
+de glibc y, cuando la imagen no es `ubuntu24`, dice en una línea que las fallas de reproducción de este fragmento
+**no clasifican** y que hay que repetir esos archivos en la referencia. **No es una compuerta y no falla nunca.** No
+se movió el nivel 2 a la referencia: ahí la equivalencia multiplataforma dejaría de tener algo que medir, y la
+garantía de que la certificación corre en la referencia ya existe y ya falla cerrado (nivel 3).
+

@@ -180,6 +180,30 @@ jobs:
           destino.write_text(json.dumps(informe, indent=1, ensure_ascii=False), encoding="utf-8")
           print(f"\nguardado: {destino}")
           PY
+      - name: En qué máquina corrió este fragmento, y qué significa
+        # `TD-480`. El nivel 2 corre sobre `ubuntu-latest` A PROPÓSITO --ahí la equivalencia multiplataforma tiene
+        # algo que medir-- y por eso este trabajo no certifica nada. Lo que faltaba es que su informe lo DIJERA: el
+        # 2026-12-23 `ubuntu-latest` pasó de `ubuntu-24.04` a `ubuntu-26.04`, los mismos siete archivos que la
+        # certificación del día anterior había dado en verde salieron con 24 fallas, y el informe no daba forma de
+        # saber que esas fallas no eran regresiones. Se leyeron como regresiones. Este paso imprime la imagen y, si
+        # no es la de referencia, dice en una línea que las fallas de reproducción de registros sellados NO
+        # distinguen aquí una regresión de una diferencia de máquina. No es una compuerta: no falla nunca.
+        if: always()
+        continue-on-error: true
+        env:
+          IMAGEN: ${{ runner.os }} · ${{ env.ImageOS }} · ${{ env.ImageVersion }}
+        run: |
+          echo "Imagen del ejecutor: ${IMAGEN}"
+          ldd --version | head -1 || true
+          if [ "${ImageOS:-}" != "ubuntu24" ]; then
+            echo "ESTA MÁQUINA NO ES EL ENTORNO DE REFERENCIA (que es ubuntu-24.04, glibc 2.39, CPython 3.11.18)."
+            echo "Las fallas de este fragmento que digan '*_record_reproduced_on_its_tree' o comparen un registro"
+            echo "sellado con '==' NO clasifican: aquí no se distingue una regresión del candidato de una diferencia"
+            echo "de plataforma. Para clasificarlas hay que repetir ESOS archivos en la referencia; la certificación"
+            echo "integral (nivel 3) ya lo hace y falla cerrado si la máquina no es la referencia."
+          else
+            echo "Esta máquina ES la imagen de referencia: las fallas de este fragmento sí son del candidato."
+          fi
       - name: Qué archivos fallaron en este fragmento
         # `TD-475`: lo que el nivel 3 ya hacía y el nivel 2 no. Sin esto, un fragmento rojo del nivel 2 dice cuántas
         # pruebas fallaron y no cuáles, y averiguarlo exige el artefacto, que GitHub sirve desde un host que la red
