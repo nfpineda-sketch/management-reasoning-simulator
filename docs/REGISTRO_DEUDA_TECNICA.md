@@ -5638,7 +5638,7 @@ y este módulo prohíbe llamar a un modelo —`openai.OpenAI` está sustituido p
 elegido puede ser un par inválido no es un defecto de producción: `tools_pilot_preflight` ya declara
 `MRS_DEFAULT_VARIANT: no_pinned_case` y rechaza un despliegue que lo fije.
 
-### TD-465 · Un encuentro completo de principio a fin **en cada familia del banco** — **ABIERTA (2026-12-22), medida**
+### TD-465 · Un encuentro completo de principio a fin **en cada familia del banco** — **ABIERTA (2026-12-22), medida; CERRADA el 2026-12-23** (ver la continuación al final de este registro)
 
 **Qué faltaba.** El arnés de punta a punta recorre el camino entero —cuenta, apertura, reanudación, decisiones,
 cierre, revisión, persistencia y las dos pantallas del registro— sobre **una** familia, `gi_bleed`. Nada decía si
@@ -5734,3 +5734,31 @@ alimentaban sólo `respiratory_distress`, que la sexta ya estrenó. El control n
 las cinco de entonces **sí** elegía, y eligió `pneumonia`.
 
 Expediente: `docs/PHASE5_SEVENTH_FAMILY.md`. Pruebas: `test_phase5_seventh_census.py`, **14 aprobadas**.
+
+### TD-465 · continuación — **CERRADA (2026-12-23)**: el camino completo, y no sólo el estructural, en las doce familias
+
+**Qué faltaba, según la propia deuda.** `test_f1` avanzaba con **un** turno de texto libre, no recorría la revisión
+completa ni las dos pantallas del registro determinista, y lo que afirmaba era que «el camino existe en las doce»,
+no que cada familia lo recorriera con la misma riqueza.
+
+**Qué se midió.** `test_f2` recorre, **por familia**, el camino entero con los **mismos** ayudantes del arnés de
+`gi_bleed` y sin reescribir ninguno: tres decisiones —la primera con su razonamiento **donde la página lo pide**, que
+es la orden sola que la página retiene—, los dos puntos de revisión de decisión, la comparación con el experto, el
+plan de adaptación, el intento en `completed` con **una** fila y no dos, y el registro determinista leído en la
+pantalla del residente («My encounters», con sus tres decisiones) y en la pantalla docente del intento. Resultado:
+**12 aprobadas, 0 fallas, 4 min 47 s**, sin que ninguna ruta llame a un modelo de lenguaje.
+
+**Lo que esto afirma, y es más que lo anterior.** No sólo que el camino existe: que en **las doce familias** la
+página retiene la orden sola pidiendo su razonamiento, que las dos rondas de revisión y el plan se guardan, que el
+intento queda cerrado y que el registro aparece en las dos pantallas. Ninguna familia necesitó un camino distinto.
+
+**Un falso hallazgo, y de quién era.** La primera corrida dio **11 de 12 rojas** y sólo `gi_bleed` verde, lo que
+parecía un hallazgo sobre el producto. No lo era: el `begin` del arnés comprueba la constante de caso de **su**
+familia, y reutilizarlo para otra la hacía fallar en la primera aserción. La reparación fue dar el mismo clic en la
+prueba y comprobar **este** caso, sin tocar el arnés. **Las once fallas eran de la prueba, no del simulador**, y
+conviene que conste porque la cifra cruda invitaba a la conclusión contraria.
+
+**Lo que sigue sin medirse por familia.** El contenido fino del registro —las etiquetas de cada decisión con su
+minuto, el orden de las secciones, las palabras del residente tal como se guardaron, la ausencia de toda procedencia
+del modelo— lo miden `test_e6` y `test_e7` **sobre `gi_bleed`**, y repetirlo doce veces sería pagar lo mismo dos
+veces. También siguen sólo en `gi_bleed` la reanudación y el recorrido sobre PostgreSQL.

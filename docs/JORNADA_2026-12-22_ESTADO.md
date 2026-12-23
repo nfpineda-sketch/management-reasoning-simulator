@@ -293,3 +293,22 @@ registro sellado; no eligió ninguna magnitud; no abrió ninguna enmienda; no am
 plano (`test_clinical_core_systemic_stress.py` + `test_shadow_core_isolation.py`). El aislamiento se volvió a correr
 solo y pasó; el censo del estrés se resolvió por su propia condición literal, que es determinista y no necesita la
 corrida de 50 minutos.
+
+### §2t · El camino completo por familia (2026-12-23), rama `phase-5-e2e-full`
+
+`test_f2` lleva `TD-465` de lo estructural al camino entero, **por familia**, con los mismos ayudantes del arnés de
+`gi_bleed` y sin reescribir ninguno: tres decisiones —la primera con su razonamiento donde la página lo pide—, los
+dos puntos de revisión, la comparación con el experto, el plan de adaptación, el intento en `completed` con una fila
+y no dos, y el registro leído en la pantalla del residente y en la del docente.
+
+| Corrida | Resultado |
+|---|---|
+| `test_f2` solo, las doce familias | **12 aprobadas, 0 fallas**, 4 min 47 s |
+| Los dos archivos de punta a punta juntos | **35 aprobadas, 8 omitidas** (las de PostgreSQL), 0 fallas, 8 min 1 s |
+
+**Un falso hallazgo, y de quién era.** La primera corrida dio 11 de 12 rojas y sólo `gi_bleed` verde, lo que parecía
+un hallazgo sobre el producto. No lo era: el `begin` del arnés comprueba la constante de caso de **su** familia, y
+reutilizarlo para otra fallaba en la primera aserción. **Las once fallas eran de la prueba, no del simulador.**
+
+Sigue medido sólo en `gi_bleed`: el contenido fino del registro (`test_e6`, `test_e7`), la reanudación y el
+recorrido sobre PostgreSQL.

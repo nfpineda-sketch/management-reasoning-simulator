@@ -123,3 +123,54 @@ def test_f1_el_encuentro_se_abre_avanza_y_cierra_en_esta_familia(familia, caso, 
     assert at.session_state["encounter_ended"], "el encuentro no se cerró"
     for palabra in E.SCORE_WORDS:
         assert palabra.lower() not in E.text_of(at).lower(), (familia, palabra)
+
+
+@pytest.mark.parametrize("familia,caso,reto", FAMILIAS, ids=[f for f, _, _ in FAMILIAS])
+def test_f2_el_camino_completo_con_tres_decisiones_y_el_registro_en_las_dos_pantallas(
+        familia, caso, reto, tmp_path, monkeypatch):
+    """`TD-465` dejó `test_f1` en lo **estructural**: un turno de texto libre y ningún tramo de revisión. Esto
+    recorre el camino entero en cada familia, con los **mismos** ayudantes del arnés de `gi_bleed` y sin reescribir
+    ninguno: tres decisiones —la primera con su razonamiento donde la página lo pide—, los dos puntos de revisión,
+    la comparación con el experto, el plan de adaptación, y el registro leído en la pantalla del residente y en la
+    del docente.
+
+    Lo que comprueba por familia es lo **invariante del camino**, no el contenido: que ninguna pantalla levanta una
+    excepción, que el intento queda `completed`, que el Trace tiene los tres pasos, que el registro aparece en las
+    dos pantallas y que la sala no dice una palabra de puntaje. El contenido fino del registro —las etiquetas de cada
+    decisión, el orden de las secciones, las palabras del residente, la ausencia de procedencia del modelo— lo miden
+    `test_e6` y `test_e7` sobre `gi_bleed`, y repetirlo doce veces sería pagar lo mismo dos veces.
+    """
+    from clinical_trace_view import NOTICE
+
+    store, people, _motor = _programa(familia, caso, reto, tmp_path, monkeypatch)
+    resident, faculty = people["resident"], people["faculty"]
+    at = E.open_app(resident["token"])
+    # El `begin` del arnés fija el caso de SU familia, así que aquí se da el mismo clic y se comprueba ESTE caso.
+    E.widget(at.button, "Begin Encounter").click().run()
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    attempt_id = at.session_state["_attempt_id"]
+    assert at.session_state["state"]["encounter_spec"]["variant_id"] == caso, (familia, caso)
+
+    trace = E.three_decisions(at)
+    assert len(trace) == 3, (familia, len(trace))
+
+    E.close_and_review(at)
+    record = store.get_attempt(resident["token"], attempt_id)
+    assert record["status"] == "completed", (familia, record["status"])
+    assert E.attempt_rows(store, resident["id"]) == [(attempt_id, "completed", 0)], familia
+
+    # El registro, en la pantalla del residente.
+    suyo = E.open_app(resident["token"])
+    E.widget(suyo.sidebar.radio, "Navigation").set_value("My encounters").run()
+    assert not suyo.exception, [str(item.value)[:400] for item in suyo.exception]
+    pagina = E.text_of(suyo)
+    assert NOTICE[:60] in pagina, familia
+    decisiones = [label for label in (item.label for item in suyo.expander) if label.startswith("Decision ")]
+    assert len(decisiones) == 3, (familia, decisiones)
+    for palabra in E.SCORE_WORDS:
+        assert palabra.lower() not in pagina.lower(), (familia, palabra)
+
+    # Y el mismo registro, en la pantalla docente del intento.
+    docente = E.faculty_attempt_screen(store, people, attempt_id)
+    assert NOTICE[:60] in E.text_of(docente), familia
+    assert not docente.exception, [str(item.value)[:400] for item in docente.exception]
