@@ -35,6 +35,11 @@
    "id": "taller_modificado_abajo",
    "accion": "desplazar",
    "texto": "3 · Modified"
+  },
+  {
+   "id": "taller_probado",
+   "accion": "desplazar",
+   "texto": "4 · Probed"
   }
  ],
  "capturas": [
@@ -42,7 +47,8 @@
   "taller_abierto",
   "taller_generado",
   "taller_modificado",
-  "taller_modificado_abajo"
+  "taller_modificado_abajo",
+  "taller_probado"
  ],
  "comprobaciones_navegador": [],
  "selectores": {

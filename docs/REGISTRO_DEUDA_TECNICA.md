@@ -6236,3 +6236,21 @@ Y un error propio, que conviene que conste porque es instructivo: la primera ver
 nota misma convirtió al módulo en un sitio del inventario y puso las tres guardas en rojo otra vez. La nota se reescribió
 sin la clave --y lo dice--. El primer intento de este mismo cambio metía el núcleo dentro del taller, y `test_e3` lo
 rechazó: se movió el código a la capa de familias, no la guarda.
+
+**La pantalla, y lo que sólo se vio mirándola.** La sección docente del taller quedaba desfasada con la reparación:
+el paso 4 decía «si la **forma** del esqueleto permite anclarlo» y, cuando no anclaba, enumeraba los motivos de la
+**plantilla** --que sí ancla--, de modo que la tabla de «por qué no» salía vacía justo cuando hacía falta. Ahora el
+paso 4 dice lo que hace --«el arribo propio del esqueleto, anclado y corrido por el núcleo común certificado»--, da
+los motivos del borrador y muestra la corrida: por lectura, lo que el caso declara, lo que el núcleo deriva y si
+coinciden, con el pie que dice que nada se movió y **por qué eso es correcto**.
+
+Las capturas reales ANTES/DESPUÉS (12, 0 problemas, comparación visual controlada, 0 destinos no locales, 0
+peticiones externas abortadas) encontraron un defecto que ninguna prueba veía: la fila de la PAM decía «mismo valor:
+**sí**» cuando el caso **no declara** ninguna PAM --el núcleo la deriva siempre--, es decir afirmaba una coincidencia
+que no existe. Ahora esa celda va con una raya. Es la segunda vez en esta rama que mirar la pantalla encuentra algo
+que las pruebas no: conviene que conste.
+
+Y un límite del arnés, declarado en la propia prueba: `text_of` lee títulos, markdown, pies y avisos, pero **no** las
+cabeceras de un `st.dataframe`. La prueba afirma la corrida por lo que la página dice en palabras, no por la tabla,
+porque afirmar la tabla sería afirmar lo que el arnés no ve; que la tabla se dibuja sin excepción lo cubre el
+`assert not at.exception`.

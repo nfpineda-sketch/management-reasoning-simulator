@@ -246,7 +246,14 @@ def test_e2_una_plantilla_que_no_ancla_se_dice_en_la_pagina_y_otra_de_la_misma_f
     E.widget(at.selectbox, "Template").set_value("bradycardia_bb_54f").run()
     assert not at.exception, [str(item.value)[:400] for item in at.exception]
     pagina = E.text_of(at)
-    assert "can be anchored" in pagina, pagina[-600:]
+    # 2026-12-24 (TD-491), adaptada en la frase y reforzada en lo que comprueba: el paso 4 ya no habla de la FORMA
+    # sino del arribo PROPIO del esqueleto, así que la frase es «anchors on its own values». Y además de que lo diga,
+    # ahora se exige que la corrida esté a la vista, que es lo que el verbo pasó a hacer.
+    assert "anchors on its own values" in pagina, pagina[-600:]
+    # La corrida, por lo que la página DICE en palabras. La tabla no se comprueba aquí: `text_of` lee títulos,
+    # markdown, pies y avisos, no las cabeceras de un `st.dataframe`, así que afirmarla sería afirmar lo que el arnés
+    # no ve. Que la tabla se dibuja sin excepción lo cubre el `assert not at.exception` de arriba.
+    assert "nothing moved" in pagina and "no disease writer ran" in pagina, pagina[:900]
 
 
 def test_e3_los_textos_nuevos_se_pueden_decir_en_espanol():

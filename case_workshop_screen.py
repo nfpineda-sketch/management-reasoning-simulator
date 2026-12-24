@@ -189,18 +189,61 @@ def render(context, *, environ=None):
         st.dataframe(_rows(_change_rows(modified)), hide_index=True)
 
         probed = cw.probe(modified)
-        st.write(_t("**4 · Probed.** Whether the shape of the skeleton allows anchoring and running it."))
+        st.write(_t("**4 · Probed.** The skeleton's own arrival, anchored and run by the certified common core."))
         if probed["the_skeleton_is_anchorable"]:
-            st.success(_t("The skeleton can be anchored. Its narrative is still missing and a person writes it."))
+            st.success(_t("The skeleton anchors on its own values. Its narrative is still missing and a person "
+                          "writes it."))
         else:
             st.warning(_t("The skeleton cannot be anchored yet, and this is why."))
+            # Los motivos del BORRADOR, no los de la plantilla: hasta `TD-491` esta tabla mostraba los de la
+            # plantilla, que sí ancla, de modo que un esqueleto sin anclar salía con la tabla vacía.
             st.dataframe(_rows([{"Why not": text} for text in
-                                (list(probed.get("why_the_template_would_not_anchor") or ())
+                                (list(probed.get("why_the_skeleton_itself_would_not_anchor") or ())
                                  + list(probed.get("changes_that_emptied_a_value") or ())
                                  + list(probed.get("declarative_fields_missing") or ()))]), hide_index=True)
+        _run_section(st, probed)
         st.caption(_t("Still to be written by a person: {v0}",
                       v0=", ".join(probed.get("narrative_still_missing") or ()) or _t("nothing")))
         return probed
+
+
+def _figure(value) -> str:
+    """Un número como lo lee una persona, y una raya cuando no hay valor. Nunca un número y una palabra en la misma
+    columna: `st.dataframe` no puede tipar eso y la tabla entera falla."""
+    if value is None:
+        return "—"
+    number = float(value)
+    return str(int(number)) if number == int(number) else f"{number:.1f}"
+
+
+def _run_section(st, probed) -> None:
+    """La corrida real del esqueleto, con lo que corrió y lo que NO, y sin presentarla como más de lo que es."""
+    run = dict(probed.get("run") or {})
+    if not run.get("it_ran"):
+        st.caption(_t("Not run: a case the certified rule does not anchor is not run, and that is the result."))
+        return
+    derived = dict(run.get("the_arrival_the_core_derives") or {})
+    declared = dict(run.get("the_arrival_the_case_declares") or {})
+    not_copied = set(run.get("readings_the_core_does_not_copy_from_the_case") or ())
+    # Las dos columnas de valores van como TEXTO: la lectura que el caso no declara --la PAM y la consciencia, que el
+    # núcleo deriva siempre-- no tiene número, y una columna que mezcla número y palabra no se puede tipar.
+    st.dataframe(_rows([{"Reading": name,
+                         "The case declares": _figure(declared.get(name)),
+                         "The core derives": _figure(value),
+                         # Una lectura que el caso NO declara --la PAM, la consciencia-- no puede ser «el mismo
+                         # valor»: no hay con qué compararla, y decir «sí» ahí afirmaría una coincidencia que no
+                         # existe. Lo vio una captura real, no una prueba.
+                         "Same value": ("—" if declared.get(name) is None else
+                                        _t("no") if name in not_copied else _t("yes"))}
+                        for name, value in derived.items()]), hide_index=True)
+    if run.get("nothing_moved_without_writers"):
+        st.caption(_t("Over {v0} minutes nothing moved, and that is correct: no disease writer ran. They are keyed "
+                      "by the case in the bank and a draft is not in it yet, so giving it writers would be inventing "
+                      "physiology for it. The course of the disease comes when the case enters its family's bank.",
+                      v0=str(run.get("minutes"))))
+    else:
+        st.caption(_t("Something moved over {v0} minutes with no disease writer: that is a finding and not an "
+                      "expected result.", v0=str(run.get("minutes"))))
 
 
 def _number_or_text(text: str):
