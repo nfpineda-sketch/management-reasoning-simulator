@@ -6,7 +6,8 @@
 #     repartida en fragmentos paralelos sobre EL MISMO candidato inmutable, y conciliada al final contra el
 #     manifiesto completo.
 #
-# Recursos: sólo ejecutores estándar `ubuntu-latest`, gratuitos en este repositorio público. No se usan
+# Recursos: sólo ejecutores estándar --`ubuntu-24.04` donde se certifica y `ubuntu-latest` donde no--, gratuitos
+# en este repositorio público. No se usan
 # ejecutores grandes, ni propios, ni servicios de pago. El número de fragmentos se valida y se limita.
 #
 # Privacidad: el flujo no define secretos y ninguna prueba llama a proveedores de IA ni lee datos de
@@ -27,8 +28,11 @@ on:
       nivel2:
         description: >-
           Poner "si" para correr SÓLO el nivel 2 y el proceso independiente de equivalencia multiplataforma, en
-          lugar de la certificación. El nivel 2 corre sobre `ubuntu-latest`, que NO es el entorno de referencia:
-          por eso es donde la equivalencia tiene algo que medir, y por eso no certifica nada.
+          lugar de la certificación. Desde `TD-490` son DOS trabajos distintos y cada uno en la máquina que le
+          corresponde: el nivel 2 en `ubuntu-24.04`, el entorno de referencia, porque sus 90 archivos incluyen
+          pruebas de reproducción exacta de registros sellados; la equivalencia en `ubuntu-latest`, porque mide
+          justamente en qué se diferencia otra plataforma de la referencia. Antes vivían en el mismo trabajo y el
+          nivel 2 pagaba el precio.
         required: false
         default: ""
       fragmentos:
@@ -193,12 +197,13 @@ jobs:
       - name: Instalar dependencias
         run: python -m pip install -r requirements-dev.txt
       - name: Equivalencia multiplataforma (proceso independiente, nunca una compuerta)
-        # También una sola vez, y por la misma razón: es un proceso independiente del nivel 2, no una parte suya.
-        # Conserva su `if: always()` más abajo, al que se le añade el fragmento.
+        # Una sola vez. Era un paso del nivel 2 que corría sólo en su fragmento 0; desde `TD-490` tiene trabajo
+        # propio, que es la forma de que «independiente del nivel 2» deje de ser una frase y sea la estructura.
         # El mandato del 2026-12-22 pide mantener la certificación EXACTA en el entorno de referencia y la
         # equivalencia multiplataforma como DOS procesos independientes. La certificación exacta vive en los
-        # trabajos `nivel3` y `focalizada`, que corren sobre `ubuntu-24.04` y se DETIENEN si la máquina no es la
-        # referencia. Este paso es el otro proceso, y corre aquí precisamente porque este trabajo usa
+        # trabajos `nivel2`, `nivel3` y `focalizada`, que corren sobre `ubuntu-24.04` y se DETIENEN si la máquina
+        # no es la referencia --`nivel2` desde `TD-490`, que es cuando se vio que llevaba midiendo fuera de ella--.
+        # Este paso es el otro proceso, y vive en este trabajo precisamente porque es el único que usa
         # `ubuntu-latest`, que ya no es esa imagen: mide, hoja por hoja, en qué se diferencia esta plataforma de
         # los valores de referencia fijados, y emite el veredicto TERNARIO del mecanismo.
         #

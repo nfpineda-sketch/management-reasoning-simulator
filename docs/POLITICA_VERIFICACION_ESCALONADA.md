@@ -162,9 +162,22 @@ Rigen sobre cualquier optimización futura. Ninguna de estas se cambia por veloc
 
 ## 5. Integración continua
 
-`.github/workflows/verificacion.yml`, con dos trabajos:
+`.github/workflows/verificacion.yml`. Lo primero, porque es lo que `TD-490` costó aprender:
+
+> **Un trabajo que ejecuta pruebas del núcleo certifica, y certificar exige el entorno de referencia.** `nivel2`,
+> `nivel3` y `focalizada` piden `ubuntu-24.04` **por su nombre** --nunca `ubuntu-latest`, que cambia de imagen bajo
+> los pies-- y CPython `3.11.18` exacto, y los tres comprueban la huella numérica y **fallan cerrado** antes de
+> correr una sola prueba. `plan` y `consolidar` no corren pruebas, así que no lo necesitan. El **único** trabajo que
+> usa `ubuntu-latest` a propósito es `equivalencia`, porque su oficio es medir en qué se diferencia otra plataforma
+> de la referencia y en la referencia no tendría nada que medir. La serie `Q` de `test_verificacion_executor.py` lee
+> el flujo y fija esta distinción.
+
+Los trabajos:
 
 - **nivel 2** en cada `push` a las ramas de desarrollo: la lista fija, en paralelo, sobre el commit empujado;
+- **equivalencia multiplataforma**, junto al nivel 2 y **nunca** una compuerta: `continue-on-error`, veredicto
+  ternario y ninguna tolerancia concedida. Hasta `TD-490` era un paso *dentro* del nivel 2, y eso ataba el nivel 2
+  a `ubuntu-latest`;
 - **nivel 3** sólo por `workflow_dispatch`, con el SHA del candidato como entrada obligatoria: matriz de
   trabajos paralelos sobre el **mismo** candidato inmutable, artefactos con los XML, los logs y los tiempos, e
   informe consolidado que falla si el manifiesto no concilia.
@@ -172,9 +185,13 @@ Rigen sobre cualquier optimización futura. Ninguna de estas se cambia por veloc
 El nivel 3 no se dispara solo, a propósito: consume minutos y debe correr sobre un candidato que alguien
 declaró estable.
 
-**No verificado:** el flujo está escrito y no se ha ejecutado nunca. El proxy de este entorno bloquea la ruta
-de permisos de Actions, así que no se pudo comprobar si Actions está habilitado en el repositorio; la lista de
-flujos responde y devuelve cero. La primera ejecución real es una decisión docente.
+**Estado de ejecución, al 2026-12-24:** este párrafo decía «el flujo está escrito y no se ha ejecutado nunca», y
+dejó de ser cierto hace decenas de corridas; se corrige aquí porque una fuente de verdad que subestima lo probado
+engaña igual que una que lo exagera. El flujo **se ejecuta**: certificaciones integrales de diez fragmentos,
+corridas del nivel 2 en cuatro y corridas focalizadas. Lo que sigue sin poder comprobarse desde el contenedor es
+otra cosa y más estrecha: **los artefactos no se pueden descargar** --viven en un host que la red de este entorno
+rechaza con 403, confirmado sobre tres artefactos no expirados--, y por eso `TD-485` subió los identificadores de
+las pruebas fallidas al informe que se **imprime**, que es lo único que un log deja leer.
 
 ---
 
