@@ -6178,3 +6178,35 @@ del núcleo **no son reproducibles bit a bit sobre otra biblioteca matemática**
 comparabilidad con la referencia; no vuelve portable la fisiología. La magnitud está medida —1 ULP, relativa ~2e-16— y
 **sin límite aprobado**, porque fijar un límite por tipo de magnitud es una decisión docente que el mecanismo de
 equivalencia dice expresamente que no toma. Queda donde estaba: declarada y con su cifra.
+
+**Confirmado sobre el candidato reparado.** Corrida `51471230944`, candidato `698945cbe34bd87dcb07ced2aa7e758a7b7aa0a0`,
+con `inputs[nivel2]=si`. Los cuatro fragmentos cerraron en `success`, los cuatro en `ubuntu-24.04`, los cuatro con la
+compuerta nueva informando `es_la_referencia: true` y `cuantas_difieren: 0` antes de correr una sola prueba:
+
+| fragmento | archivos | pruebas | fallas | errores | omitidas | manifiesto |
+|---|---|---|---|---|---|---|
+| 0 | 30 | 1132 | 0 | 0 | 1 | 1132 / 1132 |
+| 1 | 30 | 843 | 0 | 0 | 0 | 843 / 843 |
+| 2 | 29 | 955 | 0 | 0 | 0 | 955 / 955 |
+| 3 | 2 | 57 | 0 | 0 | 0 | 57 / 57 |
+| **total** | **91** | **2987** | **0** | **0** | **1** | **cerrado** |
+
+`ok: true` en los cuatro, `candidato_inmutable: true`, misma `huella_fin`
+(`9e9ef2e604d24a4300cde83c3ad3214899ce8348d33d7a6c387c62c9a6c53005`), `omisiones_por_configuracion: 0`,
+`obreros_caidos: 0`, `archivos_sin_terminar: []`, `pruebas_fallidas.identificadores: []`, PostgreSQL `NO_HACE_FALTA`.
+La única omisión es la de siempre (`no such case pe_70m`, 1), que el propio ejecutor **no** clasifica como de
+configuración. El trabajo `equivalencia` separado cerró en `success` en 29 s, en `ubuntu-26.04`, con la medición
+intacta: `misma_plataforma: false`, 2.39 contra 2.43, 160 hojas, `SOLO_MAGNITUDES_DIFIEREN`. Separarlo no le quitó
+nada, que era la condición de la tercera pieza.
+
+**La comparación no es de igual a igual en el conteo, y conviene decirlo:** el rojo (`51441634182`, `ubuntu-26.04`)
+llevaba 90 archivos y 2946 pruebas; el verde lleva 91 y 2987. La diferencia es **un** archivo y **41** pruebas, y es
+exactamente `test_phase3_dormant_guards.py`, que entró a la lista fija el mismo día por el asunto de la compuerta del
+lector (ver el comentario de la lista en `verificacion.py`) y no aparece en los logs del rojo. Lo que sí es de igual a
+igual es lo que importaba: los **siete** archivos que fallaban son los mismos y los siete están verdes, con la
+demostración previa de la focalizada `51465788523` —mismo SHA `5584f44`, mismos siete archivos, `ubuntu-24.04`, 455
+pruebas, 0 fallas— aislando la imagen como única variable.
+
+`test_gi_reader_guards.py` sigue siendo el único archivo del nivel que recoge **cero** pruebas, y eso ya está resuelto
+y escrito donde corresponde: es un módulo de análisis que importan otros siete archivos de prueba, y la compuerta
+ejecutable que se creía suya es `test_phase3_dormant_guards.py` —la que acaba de entrar, con sus 41 pruebas—.
