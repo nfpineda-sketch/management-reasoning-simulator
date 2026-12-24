@@ -1045,3 +1045,115 @@ def test_p12_lo_que_el_nivel_2_dice_cubrir_se_mide_por_pruebas_y_no_por_archivos
     inventario = V.manifiesto(real, "test_*.py", lista)["por_archivo"]
     assert inventario.get("test_gi_reader_guards.py", 0) == 0, "sigue sin recoger nada, y eso ya no engaña a nadie"
     assert inventario.get("test_phase3_dormant_guards.py", 0) > 30, inventario.get("test_phase3_dormant_guards.py")
+
+
+# -- Q · el flujo de CI, bajo prueba: qué trabajo certifica y en qué máquina ------------------------------------
+#
+# POR QUÉ ESTA SERIE EXISTE (`TD-490`). NADA en el repositorio leía `.github/workflows/verificacion.yml`, y por eso
+# el nivel 2 pudo quedarse pidiendo `ubuntu-latest` mientras los otros dos trabajos pasaban a pedir la imagen por su
+# nombre. Cuando `ubuntu-latest` dejó de ser esa imagen, el nivel 2 siguió midiendo --en silencio-- sobre una
+# plataforma donde los registros sellados del núcleo NO se reproducen, y entregó 24 fallas que ninguna lectura del
+# código explicaba. Aquí se fija la distinción, que es de política y no de gusto: un trabajo que EJECUTA pruebas del
+# núcleo certifica, y certificar exige el entorno de referencia; el proceso de equivalencia mide justo lo contrario
+# y necesita una máquina distinta.
+#
+# SIN PyYAML, a propósito. No está en `requirements-dev.txt` ni en `requirements-lock.txt`, de modo que pedirlo
+# convertiría esta serie en cuatro omisiones silenciosas en el mismo CI que pretende proteger --y una prueba
+# obligatoria que no corre es exactamente lo que la política del nivel 2 no admite--. Añadirlo al lock sería tocar el
+# entorno de referencia fijado por un asunto de herramienta. El flujo lo escribimos nosotros, con indentación fija,
+# así que se lee con un lector mínimo y explícito, que falla ruidosamente si la forma del archivo cambia.
+
+FLUJO = Path(__file__).resolve().parent / ".github" / "workflows" / "verificacion.yml"
+
+#: Los que ejecutan pruebas del repositorio. `plan` sólo deriva una matriz y `consolidar` sólo lee XML ya escritos:
+#: ninguno de los dos corre una prueba, así que ninguno necesita ser la referencia.
+QUE_CERTIFICAN = ("nivel2", "nivel3", "focalizada")
+
+
+def _trabajos() -> dict:
+    """Lee del flujo lo justo: por trabajo, su `runs-on`, sus nombres de paso y el texto de cada paso.
+
+    No es un analizador de YAML y no pretende serlo. Reconoce tres niveles de indentación --el trabajo con dos
+    espacios, sus claves con cuatro, sus pasos con seis-- y, si no encuentra esa forma, se queda sin trabajos y las
+    pruebas de abajo fallan nombrando lo que falta.
+    """
+    trabajos: dict = {}
+    actual = None
+    paso = None
+    dentro_de_jobs = False
+    for linea in FLUJO.read_text(encoding="utf-8").split("\n"):
+        if linea.startswith("jobs:"):
+            dentro_de_jobs = True
+            continue
+        if not dentro_de_jobs or not linea.strip() or linea.lstrip().startswith("#"):
+            continue
+        if linea.startswith("  ") and not linea.startswith("   ") and linea.rstrip().endswith(":"):
+            actual = linea.strip().rstrip(":")
+            trabajos[actual] = {"runs-on": None, "pasos": []}
+            paso = None
+        elif actual and linea.startswith("    runs-on:"):
+            trabajos[actual]["runs-on"] = linea.split(":", 1)[1].strip()
+        elif actual and linea.startswith("      - "):
+            cuerpo = linea.split("- ", 1)[1]
+            paso = {"nombre": "", "usa": "", "texto": cuerpo}
+            if cuerpo.startswith("name:"):
+                paso["nombre"] = cuerpo.split(":", 1)[1].strip()
+            elif cuerpo.startswith("uses:"):
+                paso["usa"] = cuerpo.split(":", 1)[1].strip()
+            trabajos[actual]["pasos"].append(paso)
+        elif actual and paso is not None and linea.startswith("        "):
+            paso["texto"] += "\n" + linea.strip()
+            if linea.strip().startswith("uses:"):
+                paso["usa"] = linea.split(":", 1)[1].strip()
+    return trabajos
+
+
+def test_q1_todo_trabajo_que_certifica_pide_la_imagen_de_referencia_por_su_nombre():
+    """`ubuntu-latest` cambia de imagen bajo los pies; el entorno de referencia se pide por su nombre."""
+    trabajos = _trabajos()
+    assert len(trabajos) >= 5, f"el lector no reconoció la forma del flujo: {sorted(trabajos)}"
+    for nombre in QUE_CERTIFICAN:
+        assert nombre in trabajos, f"{nombre} ya no existe: revisa esta serie antes de borrarla"
+        assert trabajos[nombre]["runs-on"] == "ubuntu-24.04", (nombre, trabajos[nombre]["runs-on"])
+
+
+def test_q2_todo_trabajo_que_certifica_comprueba_la_huella_numerica_y_falla_cerrado():
+    """La compuerta, no sólo el nombre de la imagen: si GitHub retira `ubuntu-24.04`, la corrida se DETIENE.
+
+    Y antes de correr una sola prueba: una guarda que avisa en la tercera hora no habría evitado nada de `TD-490`.
+    """
+    for nombre in QUE_CERTIFICAN:
+        pasos = _trabajos()[nombre]["pasos"]
+        guardas = [i for i, p in enumerate(pasos) if "huella numérica" in p["nombre"]]
+        assert guardas, f"{nombre} no comprueba que la máquina sea la referencia"
+        cuerpo = pasos[guardas[0]]["texto"]
+        assert "es_la_referencia" in cuerpo, nombre
+        assert "sys.exit(1)" in cuerpo, f"{nombre}: la guarda no falla cerrado"
+        corre = [i for i, p in enumerate(pasos)
+                 if "verificacion.py" in p["texto"] and "revisar_salida" not in p["texto"]]
+        assert not corre or guardas[0] < min(corre), f"{nombre}: la guarda va después de las pruebas"
+
+
+def test_q3_la_equivalencia_multiplataforma_no_corre_en_la_referencia_y_no_es_una_compuerta():
+    """Su razón de ser es medir OTRA plataforma: pedirle la referencia la dejaría comparando 2.39 contra 2.39."""
+    trabajos = _trabajos()
+    assert "equivalencia" in trabajos, "el proceso independiente desapareció del flujo"
+    assert trabajos["equivalencia"]["runs-on"] == "ubuntu-latest", trabajos["equivalencia"]["runs-on"]
+    pasos = [p for p in trabajos["equivalencia"]["pasos"] if "Equivalencia" in p["nombre"]]
+    assert pasos, "el trabajo existe pero no trae el paso que mide"
+    assert "continue-on-error: true" in pasos[0]["texto"], "un veredicto suyo no puede volver roja una verificación"
+    # Y no vive ya dentro del nivel 2, que es de donde salió y lo que ataba el nivel 2 a `ubuntu-latest`.
+    for paso in trabajos["nivel2"]["pasos"]:
+        assert "Equivalencia" not in paso["nombre"], "volvió al nivel 2 y arrastra consigo la plataforma equivocada"
+
+
+def test_q4_la_version_de_cpython_es_exacta_donde_se_certifica():
+    """3.11.18, no «3.11»: la huella numérica se midió con esa, y otra de la serie no es la referencia."""
+    trabajos = _trabajos()
+    for nombre in QUE_CERTIFICAN:
+        pedidos = [p["texto"].split("python-version:", 1)[1].split("\n")[0].strip().strip('"')
+                   for p in trabajos[nombre]["pasos"]
+                   if "setup-python" in p["usa"] and "python-version:" in p["texto"]]
+        assert pedidos, f"{nombre}: no se encontró la versión de CPython que pide"
+        for version in pedidos:
+            assert version.count(".") == 2, (nombre, version)

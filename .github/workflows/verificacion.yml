@@ -69,11 +69,22 @@ jobs:
   # --------------------------------------------------------------------------------------------------------
   nivel2:
     name: Nivel 2 · fragmento ${{ matrix.fragmento }} de 4
-    # En un `push` corre siempre; a mano, sólo si se pide por su nombre. Lo segundo existe porque el proceso
-    # independiente de equivalencia multiplataforma vive en este trabajo y hacía falta poder correrlo sin empujar
-    # a una rama compartida.
+    # En un `push` corre siempre; a mano, sólo si se pide por su nombre. Lo segundo nació porque el proceso de
+    # equivalencia multiplataforma vivía en este trabajo y hacía falta poder correrlo sin empujar a una rama
+    # compartida; desde `TD-490` ese proceso tiene trabajo propio y conserva el mismo `if`, así que `nivel2=si`
+    # sigue sirviendo a los dos y además permite medir el nivel 2 sobre un candidato nombrado.
     if: github.event_name == 'push' || inputs.nivel2 == 'si'
-    runs-on: ubuntu-latest
+    # 2026-12-24 (`TD-490`): EL ENTORNO DE REFERENCIA, por su nombre, igual que `nivel3` y `focalizada`. Este trabajo
+    # era el ÚNICO que seguía pidiendo `ubuntu-latest`, y eso explica sus 24 fallas: de los 90 archivos de la lista
+    # fija, 21 traen la prueba de reproducción exacta del registro sellado, y las 24 fallas de la corrida 51441634182
+    # --nombradas por fin gracias a `TD-485`-- son TODAS de esa clase. La causa ya estaba medida y escrita en este
+    # mismo archivo el 2026-12-22 (ver el comentario de `focalizada`): glibc 2.43 difiere de glibc 2.39 en `atanh`
+    # --2 de 160 evaluaciones de la huella numérica, 1 ULP cada una-- y una certificación exacta sobre una imagen más
+    # nueva NO PUEDE cumplir la condición de reproducción histórica. La decisión de pedir la imagen por su nombre se
+    # tomó entonces y se aplicó a los otros dos trabajos; aquí no, porque el proceso de equivalencia multiplataforma
+    # vivía en este trabajo y NECESITA una plataforma distinta de la referencia. Eso se resuelve separándolo: ese
+    # proceso se muda al trabajo `equivalencia`, que conserva `ubuntu-latest`, y así ninguno de los dos se pierde.
+    runs-on: ubuntu-24.04
     # 2026-12-22 (TD-449): 120 no alcanzan. La corrida 51097656789 se agoto a los 120 minutos EXACTOS y GitHub la
     # informo como `cancelled`, de modo que el nivel 2 se quedo sin cifras; el paso de equivalencia alcanzo a correr
     # solo porque es `if: always()`. La lista del nivel 2 creció con las ocho lineas del dia. Se sube el limite del
@@ -100,10 +111,35 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidato || github.sha }}
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          # EXACTA, como en `nivel3` y `focalizada`: la huella numérica del entorno de referencia se midió con
+          # CPython 3.11.18 y otra versión de la serie no es la referencia aunque la biblioteca matemática coincida.
+          python-version: "3.11.18"
           cache: pip
       - name: Instalar dependencias
         run: python -m pip install -r requirements-dev.txt
+      - name: La huella numérica tiene que ser la del entorno de referencia
+        # LA CAUSA RAÍZ de `TD-490`, y por eso esta compuerta y no sólo el nombre de la imagen: nada comprobaba que
+        # el nivel 2 corriera en la referencia, así que cuando `ubuntu-latest` pasó a ser otra imagen el trabajo
+        # siguió midiendo, en silencio, sobre una plataforma donde los registros sellados NO se reproducen. Pedir la
+        # imagen por su nombre arregla el hoy; esta compuerta arregla el mañana. FALLA CERRADO, igual que en los
+        # otros dos trabajos: vale más detenerse en el primer minuto que informar 24 fallas inexplicables en la cuarta
+        # hora. El cuerpo es el MISMO que el de `nivel3`, a propósito: una sola forma de comprobar la referencia.
+        run: |
+          python3 - <<'PY'
+          import importlib.util, json, pathlib, sys
+          ruta = pathlib.Path("test_numeric_reference_analysis.py")
+          if not ruta.exists():
+              print("sin huella numérica: el candidato es anterior a ella"); raise SystemExit
+          spec = importlib.util.spec_from_file_location("nr", ruta)
+          m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          v = m.es_la_referencia()
+          print(json.dumps({k: v[k] for k in ("es_la_referencia", "digesto_aqui", "digesto_de_referencia",
+                                              "cuantas_difieren", "pruebas_que_difieren",
+                                              "plataforma_que_difiere")}, indent=1, ensure_ascii=False))
+          if not v["es_la_referencia"]:
+              print("Esta máquina NO es el entorno de referencia: el nivel 2 no se lanza.")
+              sys.exit(1)
+          PY
       - name: Nivel 2
         # TD-463: 1 800 s por archivo mataba a CATORCE de los 90 del nivel 2 -- la lista fija son en su mayoría
         # censos y auditorías del núcleo, los archivos más lentos del repositorio-- y la corrida quedaba sin sus
@@ -121,6 +157,41 @@ jobs:
         # corría: ni el ejecutor ni este flujo lo mencionaban. Medido el 2026-12-21: 54 s, PASS 56/56 activas, 10
         # retiradas conservadas sin correr. Cuesta menos de un minuto y era una promesa sin cumplir.
         run: python3 run_regressions.py
+      - name: Revisar que los resultados no expongan credenciales ni datos personales
+        if: always()
+        run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel2"
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nivel2-${{ github.sha }}-fragmento-${{ matrix.fragmento }}
+          path: ${{ runner.temp }}/nivel2
+          retention-days: 14
+
+  # --------------------------------------------------------------------------------------------------------
+  equivalencia:
+    name: Equivalencia multiplataforma (proceso independiente, nunca una compuerta)
+    # 2026-12-24 (`TD-490`): este proceso VIVÍA dentro del nivel 2, y por eso el nivel 2 seguía pidiendo
+    # `ubuntu-latest`: necesita una plataforma distinta de la referencia para tener algo que medir. El
+    # precio era que las garantías del nivel 2 --90 archivos, 21 de ellos con la prueba de reproducción
+    # exacta del registro sellado-- se medían fuera de la referencia. Separarlo deja las dos cosas: el
+    # nivel 2 certifica en `ubuntu-24.04` y este proceso sigue midiendo aquí, en la imagen nueva.
+    #
+    # NO es una compuerta de nada, igual que antes: `continue-on-error` y un veredicto que no aprueba.
+    if: github.event_name == 'push' || inputs.nivel2 == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidato || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.18"
+          cache: pip
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements-dev.txt
       - name: Equivalencia multiplataforma (proceso independiente, nunca una compuerta)
         # También una sola vez, y por la misma razón: es un proceso independiente del nivel 2, no una parte suya.
         # Conserva su `if: always()` más abajo, al que se le añade el fragmento.
@@ -135,7 +206,7 @@ jobs:
         # en el último bit de una función trascendente, no que sea aceptable; decidir eso es otra cosa y no se hace
         # aquí. Por eso `continue-on-error`: un veredicto no verde de este proceso no puede volver roja la
         # verificación de este trabajo, igual que un verde suyo no certifica nada.
-        if: always() && matrix.fragmento == 0
+        if: always()
         continue-on-error: true
         run: |
           python3 - <<'PY'
@@ -175,21 +246,22 @@ jobs:
           print(json.dumps({"plataforma_de_referencia": nr.REFERENCIA_PLATAFORMA,
                             "plataforma_aqui": eq.plataforma()}, indent=1, ensure_ascii=False))
           import os
-          destino = pathlib.Path(os.environ["RUNNER_TEMP"], "nivel2", "equivalencia_multiplataforma.json")
+          destino = pathlib.Path(os.environ["RUNNER_TEMP"], "equivalencia", "equivalencia_multiplataforma.json")
           destino.parent.mkdir(parents=True, exist_ok=True)
           destino.write_text(json.dumps(informe, indent=1, ensure_ascii=False), encoding="utf-8")
           print(f"\nguardado: {destino}")
           PY
       - name: Revisar que los resultados no expongan credenciales ni datos personales
         if: always()
-        run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/nivel2"
-      - name: Guardar resultados
+        run: python3 .claude/skills/verificar-y-entregar/scripts/revisar_salida.py "${RUNNER_TEMP}/equivalencia"
+      - name: Guardar el informe
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nivel2-${{ github.sha }}-fragmento-${{ matrix.fragmento }}
-          path: ${{ runner.temp }}/nivel2
+          name: equivalencia-${{ github.sha }}
+          path: ${{ runner.temp }}/equivalencia
           retention-days: 14
+          if-no-files-found: warn
 
   # --------------------------------------------------------------------------------------------------------
   plan:

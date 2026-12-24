@@ -6126,3 +6126,55 @@ contando **pruebas**, no archivos: lo que engañó una vez fue contar archivos.
 
 **Consecuencia que hay que decir:** el nivel 2 pasa a correr 41 pruebas más, así que una corrida suya ya no es
 comparable archivo por archivo con las anteriores a este cambio.
+
+### TD-490 · El nivel 2 certificaba fuera del entorno de referencia, y nada lo comprobaba
+
+**Qué pasó.** Las 24 fallas del nivel 2 —5, 14 y 5 en tres fragmentos, repetidas en cuatro corridas sobre tres
+candidatos distintos— quedaron **nombradas** por fin con el campo `pruebas_fallidas` de `TD-485`, sobre la corrida
+`51441634182` (candidato `5584f44`). Son **todas** de la misma clase: reproducción exacta de un registro sellado
+(`test_the_record_comes_from_the_frozen_package_and_is_reproduced_live`, `test_the_readiness`,
+`test_the_*_record_is_reproduced_on_its_tree`, `test_the_predecessor_*`) en siete archivos
+(`closure_guard`, `distributive_tone`, `opioid_migration`, `oxygenation_link`, `tone_domain`, `systemic_stress`,
+`asthma_distress_migration`).
+
+**La causa ya estaba medida y escrita en el propio flujo**, el 2026-12-22, en el comentario del trabajo `focalizada`:
+glibc 2.43 difiere de glibc 2.39 en `atanh` —2 de 160 evaluaciones de la huella numérica, 1 ULP cada una—, que es la
+función de la que sale la magnitud `y` del registro del asma, y por eso «una certificación exacta sobre una imagen más
+nueva NO PUEDE cumplir la condición de reproducción histórica». La decisión que se tomó entonces —pedir la imagen por
+su **nombre**— se aplicó a `nivel3` y a `focalizada`. **A `nivel2` no**, porque el proceso independiente de
+equivalencia multiplataforma vivía dentro de ese trabajo y necesita, justamente, una plataforma distinta de la
+referencia. Las cuatro corridas del nivel 2 usaron `ubuntu-26.04` (medido en los logs de los siete trabajos), y su
+propio paso de equivalencia lo dijo en la misma corrida: `misma_plataforma: false`, 2.39 contra 2.43,
+`SOLO_MAGNITUDES_DIFIEREN`.
+
+**Lo que NO era la causa**, y conviene que conste porque se midió antes: el reparto en cuatro obreros. El fragmento 2
+completo, reproducido en el entorno de referencia con el mismo ejecutor, el mismo reparto y la misma huella del
+candidato, dio **955 pruebas, 0 fallas** —el mismo número de pruebas que CI y cinco fallas menos—.
+
+**Por qué pudo pasar inadvertido:** de los 90 archivos de la lista fija, **21** traen la prueba de reproducción
+exacta, y sólo fallan los 7 cuya ruta numérica llega a `atanh`; los otros 14 pasan en la imagen nueva. Y, sobre todo,
+**nada en el repositorio leía `.github/workflows/verificacion.yml`**: cuando `ubuntu-latest` dejó de ser la imagen de
+referencia, el nivel 2 siguió midiendo en silencio y entregó fallas que ninguna lectura del código explicaba.
+
+**Reparado en tres piezas.** Ninguna es una excepción, una tolerancia ni una omisión:
+
+1. `nivel2` pide `ubuntu-24.04` **por su nombre** y CPython `3.11.18` **exacto**, igual que los otros dos.
+2. `nivel2` trae la **misma** compuerta de huella numérica que `nivel3`, con el mismo cuerpo y antes de correr una
+   sola prueba: si GitHub retira esa imagen, el trabajo **se detiene** en vez de medir en otra plataforma. Pedir la
+   imagen por su nombre arregla el hoy; la compuerta arregla el mañana, que es la causa raíz.
+3. El proceso de equivalencia multiplataforma se muda a un trabajo propio, `equivalencia`, que **conserva**
+   `ubuntu-latest` —lo necesita para tener algo que medir—, su `continue-on-error` y su artefacto. Así no se pierde
+   ninguno de los dos procesos que el mandato del 2026-12-22 pidió mantener separados.
+
+Fijado por la serie **Q** de `test_verificacion_executor.py` (`test_q1` a `test_q4`), con sus cuatro controles
+negativos comprobados uno por uno sobre el flujo real: devolver el nivel 2 a `ubuntu-latest`, quitarle la compuerta,
+devolver la equivalencia a su interior o aflojar la versión de CPython hacen fallar la prueba que les corresponde. La
+serie **no usa PyYAML**: no está en `requirements-dev.txt` ni en el lock, así que pedirlo habría convertido la serie en
+cuatro omisiones silenciosas dentro del mismo CI que pretende proteger, y añadirlo al lock sería tocar el entorno de
+referencia fijado por un asunto de herramienta.
+
+**Lo que esta reparación NO resuelve, y es una limitación, no un pendiente de implementación:** los registros sellados
+del núcleo **no son reproducibles bit a bit sobre otra biblioteca matemática**. Fijar el runner devuelve la
+comparabilidad con la referencia; no vuelve portable la fisiología. La magnitud está medida —1 ULP, relativa ~2e-16— y
+**sin límite aprobado**, porque fijar un límite por tipo de magnitud es una decisión docente que el mecanismo de
+equivalencia dice expresamente que no toma. Queda donde estaba: declarada y con su cifra.
