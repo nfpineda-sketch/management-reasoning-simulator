@@ -283,4 +283,65 @@ def test_d3_la_tabla_de_ablaciones_cubre_a_los_componentes_que_si_se_pueden_abla
     for nombre, fila in dr.ablations()["ablations"].items():
         assert set(fila["component_of_steps"]) <= pasos, (nombre, set(fila["component_of_steps"]) - pasos)
         assert nombre in dr.components()["per_component"], nombre
-    assert "no hay encuentro que recorrer" in dr.ablations()["what_is_not_ablated"]
+    # El amarre, más fuerte que la frase literal que esta prueba exigía antes de la serie D4-D6: TODO componente
+    # está ablacionado o nombrado con su razón en `what_is_not_ablated`. Así no puede quedarse ninguno sin cuenta.
+    texto = dr.ablations()["what_is_not_ablated"]
+    for nombre in dr.components()["components"]:
+        assert nombre in dr.ablations()["ablations"] or nombre in texto, nombre
+    assert "no dice nada de su contribución" in texto
+
+
+def test_d4_sin_objetivo_curricular_la_aplicacion_rechaza_abrir_el_encuentro(tmp_path, monkeypatch):
+    """La ablación del currículo, que este módulo daba por no ablacionable: resulta que SÍ mide algo.
+
+    Se deja que la elección curricular devuelva un reto **sin identificador**. La contribución del componente no es
+    un adorno del paso 1: el encuentro no se abre. Y lo que importa de verdad es CÓMO no se abre --falla cerrado--,
+    porque la alternativa, abrir un encuentro sin objetivo curricular, sería peor que no abrirlo.
+    """
+    import curriculum_runtime
+    _store, people, _motor = E._un_programa("sqlite", tmp_path, monkeypatch, reto_fijo=RETO)
+    monkeypatch.setattr(curriculum_runtime, "assign_challenge", lambda *a, **k: {
+        "challenge_id": None, "reason": "ablacion_sin_curriculo", "assignment_seed": 17,
+        "competence_decision": "Not assessed automatically"})
+    at = E.open_app(people["resident"]["token"])
+    with pytest.raises(Exception) as fallo:        # noqa: PT011 - lo que se mide es QUE falla cerrado, no su tipo
+        E.begin(at)
+    assert "cognitive challenges" in str(fallo.value), str(fallo.value)[:200]
+    # Y el encuentro no quedó a medio abrir.
+    assert not at.session_state.get("state", {}).get("sim_time")
+    assert "falla cerrado" in dr.ABLATIONS["curriculum"]["what_should_stop"]
+
+
+def test_d5_el_registro_no_participa_del_encuentro_y_por_eso_se_puede_quitar(tmp_path, monkeypatch):
+    """La otra mitad de la corrección: `trace` se daba por no ablacionable y resulta ser un LECTOR puro.
+
+    Es la contraparte exacta de `test_d4`: quitar el currículo detiene el encuentro y quitar el registro no, de modo
+    que los dos no podían estar en la misma frase de «sin ellos no hay encuentro que recorrer».
+
+    Y la medida no es «el encuentro corrió igual», que sería trivial: es que durante el encuentro el registro **no
+    se invoca ni una vez**. Eso es lo que lo vuelve ablacionable y, a la vez, lo que el proyecto promete de él --que
+    sólo lee lo ya ocurrido y no influye en el curso--. Lo que desaparece al quitarlo es la evidencia de los pasos
+    que lo leen, no el encuentro.
+    """
+    import clinical_trace_view as ctv
+    _store, people, _motor = E._un_programa("sqlite", tmp_path, monkeypatch, reto_fijo=RETO)
+    llamadas = []
+    real = ctv.trace_of                               # si se renombrara, esto falla, que es lo correcto
+    monkeypatch.setattr(ctv, "trace_of", lambda record: (llamadas.append(1), real(record))[1])
+    at = E.open_app(people["resident"]["token"])
+    E.begin(at)
+    antes = at.session_state["state"]["sim_time"]
+    E.send(at, E.FREE_TEXT[0])
+    assert at.session_state["state"]["sim_time"] > antes, "el encuentro TIENE que correr sin el registro"
+    assert not llamadas, f"el registro se invocó {len(llamadas)} veces DURANTE el encuentro: no sería un lector puro"
+    assert "no influye en el curso" in dr.ABLATIONS["trace"]["what_should_stop"]
+
+
+def test_d6_lo_que_medir_cambio_esta_escrito_y_no_contradice_la_tabla():
+    """El amarre de la corrección: los dos ablacionados nuevos salieron de medir, y la tabla ya no dice lo contrario."""
+    found = dr.ablations()
+    assert {"curriculum", "trace"} <= set(found["ablations"]), sorted(found["ablations"])
+    # Lo que ya no se puede sostener: que los cuatro estuvieran en el mismo saco.
+    assert "`room` y `engine`" in found["what_is_not_ablated"]
+    assert "curriculum" not in found["what_is_not_ablated"].split("no se ablacionan")[0]
+    assert "prerrequisito" in found["what_measuring_changed"]

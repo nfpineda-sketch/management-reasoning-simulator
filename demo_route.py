@@ -248,6 +248,21 @@ ABLATIONS = MappingProxyType({
         "component_of_steps": ("6 · reevaluación", "7 · comparación entre expectativa y observación",
                                "8 · adaptación del plan"),
     },
+    "curriculum": {
+        "what_is_removed": "la elección curricular devuelve un reto SIN identificador, es decir, un encuentro sin "
+                           "objetivo curricular",
+        "what_should_stop": "no hay encuentro: la aplicación RECHAZA abrirlo y falla cerrado, en lugar de abrir uno "
+                            "sin objetivo. Su contribución no es opcional y ésa es la medida",
+        "component_of_steps": ("1 · selección del caso y objetivo curricular",),
+    },
+    "trace": {
+        "what_is_removed": "se cuenta cuántas veces se construye el registro MIENTRAS corre el encuentro",
+        "what_should_stop": "nada del encuentro: el registro no se construye ni una vez durante él, porque es un "
+                            "lector puro y no influye en el curso. Eso es lo que lo vuelve ablacionable, y lo que "
+                            "desaparece al quitarlo es la evidencia de los pasos que lo leen --el registro en "
+                            "pantalla y la lectura curricular que se apoya en él--, no el encuentro",
+        "component_of_steps": ("9 · Management Trace",),
+    },
 })
 
 
@@ -256,6 +271,17 @@ def ablations() -> dict:
     return {"ablations": {name: dict(row) for name, row in ABLATIONS.items()},
             "why": ("el encargo pide comprobar la CONTRIBUCIÓN REAL de cada componente. Una tabla que diga qué aporta "
                     "cada uno es una declaración; quitarlo y ver qué deja de ocurrir es una medida"),
-            "what_is_not_ablated": ("`curriculum`, `room`, `engine` y `trace` no se ablacionan aquí: sin ellos no hay "
-                                    "encuentro que recorrer, así que su ablación mediría que la aplicación no "
-                                    "arranca y no diría nada de su contribución")}
+            "what_is_not_ablated": ("`room` y `engine` no se ablacionan: son el encuentro mismo, de modo que quitarlos "
+                                    "mide que la aplicación no arranca y no dice nada de su contribución. "
+                                    "`curricular_reading` tampoco, y por otra razón: está apagado por omisión, así "
+                                    "que su ablación ES el estado ordinario del sistema y ya está medida en "
+                                    "test_phase5_demo_route_feedback.py (g1, g3, g4, g6, g7). "
+                                    "`curriculum` y `trace` SÍ se ablacionan, y por eso: este módulo sostuvo que "
+                                    "tampoco se podía con ellos, y medirlo lo desmintió --uno falla cerrado y el otro "
+                                    "ni siquiera se invoca durante el encuentro--, que es justo lo que una tabla "
+                                    "declarada no habría contado"),
+            "what_measuring_changed": ("`curriculum` se daba por no ablacionable con el mismo argumento que `room` y "
+                                       "`engine`; al medirlo resultó ser un prerrequisito que RECHAZA el encuentro sin "
+                                       "objetivo, y eso es una contribución, no una ausencia de medida. `trace` se "
+                                       "daba por igual y resultó lo contrario: es un lector puro, no se construye ni "
+                                       "una vez mientras el encuentro corre, y por eso quitarlo no lo toca")}
