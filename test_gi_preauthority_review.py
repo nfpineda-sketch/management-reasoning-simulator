@@ -438,6 +438,12 @@ READER_TABLE = {
         # clasificado asi: el ancla de llegada del nivel de consciencia, leida una vez cuando la sombra abre.
         "anchors": _row(BRANCHING, ARRIVAL, "the common core's arrival anchor of the consciousness level, for a family study in shadow"),
         "refusals": _row(BRANCHING, ARRIVAL, "refuses an authored arrival whose level the core's scale does not have"),
+        # 2026-12-24 (TD-491): el sitio se MOVIO, no se anadio. Probar un borrador del taller exige las mismas reglas
+        # sobre un caso que todavia no esta en el banco, asi que `anchors` y `refusals` se quedaron como las que
+        # consultan el banco y delegan, y la lectura vive ahora en estas dos. Misma clase y mismo alcance que las de
+        # arriba, palabra por palabra, porque es la misma lectura: la llegada AUTORIZADA, no el observable vivo.
+        "anchors_of_truth": _row(BRANCHING, ARRIVAL, "the common core's arrival anchor of the consciousness level, for a family study in shadow"),
+        "refusals_of_truth": _row(BRANCHING, ARRIVAL, "refuses an authored arrival whose level the core's scale does not have"),
         "<module>": _row(MENTION, ARRIVAL, "the field list of the authored arrival")},
     # La pagina curricular ya NO es alcanzable desde la aplicacion (TD-446): aqui el nombre es la clave de un
     # diccionario literal, la llegada autorizada de un candidato sintetico que nadie registro.

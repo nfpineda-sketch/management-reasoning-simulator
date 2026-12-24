@@ -387,11 +387,17 @@ def test_the_reader_inventory_is_the_live_ast_scan_and_every_site_is_classified(
         {"module": "phase5_families/arrival.py", "function": "<module>", "class": review.MENTION,
          "where": review.ARRIVAL, "consequence": "the field list of the authored arrival",
          "guard": None, "executable_read": False},
-        {"module": "phase5_families/arrival.py", "function": "anchors", "class": review.BRANCHING,
+        # ADAPTED on 2026-12-24 (TD-491): the two sites MOVED, they did not appear, and nothing else about them
+        # changed. Probing a workshop draft needs the certified rule over a case that is NOT in the bank yet, so
+        # `anchors` and `refusals` stayed as the two that look the case up and now delegate -- and the read, with it
+        # the mention of the key, went to `anchors_of_truth` and `refusals_of_truth`. Same class, same `where`, same
+        # consequence, same reader status, word for word: it is the same read of the AUTHORED arrival. The scan
+        # confirms the move: `anchors` and `refusals` are no longer sites, because they no longer name the key.
+        {"module": "phase5_families/arrival.py", "function": "anchors_of_truth", "class": review.BRANCHING,
          "where": review.ARRIVAL,
          "consequence": "the common core's arrival anchor of the consciousness level, for a family study in shadow",
          "guard": None, "executable_read": True},
-        {"module": "phase5_families/arrival.py", "function": "refusals", "class": review.BRANCHING,
+        {"module": "phase5_families/arrival.py", "function": "refusals_of_truth", "class": review.BRANCHING,
          "where": review.ARRIVAL,
          "consequence": "refuses an authored arrival whose level the core's scale does not have",
          "guard": None, "executable_read": True},

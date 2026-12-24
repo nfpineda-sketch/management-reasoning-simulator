@@ -38,11 +38,29 @@ def test_a1_el_esqueleto_sale_de_la_propuesta_y_de_una_plantilla_declarada(gener
 
 
 def test_a2_la_narrativa_queda_como_hueco_y_no_se_rellena(generado):
-    """Lo que un modelo escribiría no se escribe: se declara, campo por campo."""
+    """Lo que un modelo escribiría no se escribe: se declara, campo por campo.
+
+    2026-12-24 (`TD-491`), adaptada: `investigations` **sí** aparece en el caso, porque ahí viven seis de los quince
+    valores autorizados que la regla certificada del arribo lee y sin ellos el esqueleto no se ancla. Lo que esta
+    prueba protegía --que el taller no escriba narrativa-- sigue protegido, y ahora de forma **más** estrecha: los tres
+    bloques que son prosa entera siguen ausentes, y del bloque mixto se fija, clave por clave, que no hay nada más que
+    los valores autorizados y la duración del estudio que los trae.
+    """
     assert sorted(generado["narrative_gaps"]) == sorted(cw.NARRATIVE_FIELDS)
     for campo in cw.NARRATIVE_FIELDS:
-        assert campo not in generado["case"], campo
-        assert "no lo escribe" in generado["narrative_gaps"][campo]
+        assert "no lo escribe" in generado["narrative_gaps"][campo] or campo == cw.MIXED_FIELD
+        if campo != cw.MIXED_FIELD:
+            assert campo not in generado["case"], campo
+    rutas = cw.authored_paths_in_the_narrative_blocks()
+    assert rutas and {ruta[0] for ruta in rutas.values()} == {cw.MIXED_FIELD}, rutas
+    permitidos = {}
+    for ruta in rutas.values():
+        permitidos.setdefault(ruta[1], set()).add(ruta[-1])
+    bloque = generado["case"][cw.MIXED_FIELD]
+    assert set(bloque) == set(permitidos), "ningún estudio de más, ninguno de menos"
+    for estudio, hojas in permitidos.items():
+        assert set(bloque[estudio]) <= {"result", "duration_min"}, bloque[estudio]
+        assert set(bloque[estudio]["result"]) == hojas, (estudio, bloque[estudio]["result"])
 
 
 def test_a3_lo_heredado_va_marcado_como_heredado(generado):
@@ -227,3 +245,148 @@ def test_f7_el_inventario_enumera_y_no_recomienda():
     """La IA propone; la persona docente confirma. El inventario no puede traer una elección hecha."""
     for plantilla in cw.templates_of("bradycardia"):
         assert set(plantilla) == {"case_id", "anchors", "why_it_would_not_anchor"}, sorted(plantilla)
+
+
+# -- G. el cuarto verbo: probar contra la fisiología, no contra la forma (`TD-491`) --------------------------------
+#
+# Hasta el 2026-12-24 «probar» medía el anclaje de la PLANTILLA y nunca el del borrador. Seis de los quince valores
+# que la regla certificada del arribo lee viven en `investigations`, que el taller trataba como un hueco narrativo
+# entero, así que el esqueleto salía sin lactato, hemoglobina, potasio ni gasometría y el verbo decía «anclable»
+# igual. Estas pruebas fijan las dos mitades de la reparación: que el esqueleto declare lo que la regla lee, y que
+# probar lo **corra**.
+
+@pytest.fixture(scope="module")
+def probado(generado):
+    return cw.probe(cw.modify(generado, {}))
+
+
+def test_g1_el_esqueleto_declara_por_si_mismo_los_quince_valores_que_la_regla_lee(generado, probado):
+    from phase5_families import arrival
+    propio = arrival.truth_of_case(generado["case"])
+    assert [nombre for nombre in arrival.AUTHORED_ITEMS if propio[nombre] is None] == []
+    assert probado["values_the_skeleton_itself_does_not_state"] == []
+    assert probado["the_skeleton_itself_anchors"] is True, probado["why_the_skeleton_itself_would_not_anchor"]
+    # Y ninguna magnitud se inventó: cada valor heredado es, exactamente, el de la plantilla declarada.
+    plantilla = arrival.bank_case(FAMILIA, generado["template"]["case_id"])
+    de_la_plantilla = arrival.truth_of_case(plantilla)
+    heredados = cw.authored_paths_in_the_narrative_blocks()
+    assert len(generado["inherited_authored_values"]) == len(heredados) == 6, heredados
+    for item in heredados:
+        assert propio[item] == de_la_plantilla[item], item
+
+
+def test_g2_el_control_del_defecto_sin_heredar_esos_valores_nada_se_ancla(generado):
+    """Lo que el verbo anterior no veía, medido: el criterio viejo decía 11 de 12 y lo cierto era 0 de 12."""
+    import copy
+
+    import clinical_cases
+    from phase5_families import arrival
+    antes = copy.deepcopy(generado)
+    antes["case"].pop(cw.MIXED_FIELD)
+    found = cw.probe(cw.modify(antes, {}))
+    assert found["the_skeleton_itself_anchors"] is False
+    assert found["values_the_skeleton_itself_does_not_state"] == [
+        "lactate_mmol_l", "hb_g_dl", "potassium_mmol_l", "abg_paco2", "abg_hco3", "abg_fio2_percent"]
+    assert found["the_template_anchors"] is True, "la tranquilidad falsa: la plantilla sí anclaba"
+    assert found["it_was_run"] is False and found["run"]["rows"] == []
+    assert found["the_skeleton_is_anchorable"] is False, "y el veredicto ya no se apoya en la plantilla"
+    # Las doce familias, no una: con el bloque fuera, ninguna se ancla.
+    anclan = decia_el_criterio_viejo = 0
+    for familia in sorted(clinical_cases.FAMILIES):
+        esqueleto = cw.generate({"competency": COMPETENCIA}, case_id=f"td491_{familia}", family=familia)
+        sin_bloque = copy.deepcopy(esqueleto)
+        sin_bloque["case"].pop(cw.MIXED_FIELD, None)
+        propio = arrival.truth_of_case(sin_bloque["case"])
+        anclan += 1 if arrival.refusals_of_truth(propio) == [] else 0
+        decia_el_criterio_viejo += 1 if arrival.refusals(familia, esqueleto["template"]["case_id"]) == [] else 0
+    assert (anclan, decia_el_criterio_viejo) == (0, 11)
+
+
+def test_g3_probar_corre_el_nucleo_y_sin_escritores_nada_se_mueve(probado):
+    """Una corrida plana es el resultado correcto: sin escritores de enfermedad, el núcleo no inventa un curso."""
+    corrida = probado["run"]
+    assert probado["it_was_run"] is True and corrida["it_ran"] is True
+    assert [fila["minute"] for fila in corrida["rows"]] == list(range(corrida["minutes"] + 1))
+    assert corrida["nothing_moved_without_writers"] is True
+    assert "ningún escritor de enfermedad" in corrida["what_did_not_run"]
+
+
+def test_g4_el_pulso_es_la_lectura_que_el_nucleo_no_copia_del_caso(probado):
+    """La taquicardia la escribe la enfermedad, no el arribo: al arribo el pulso es la frecuencia intrínseca."""
+    corrida = probado["run"]
+    assert corrida["readings_the_core_does_not_copy_from_the_case"] == ["pulse_rate_bpm"]
+    declarada = corrida["the_arrival_the_case_declares"]["pulse_rate_bpm"]
+    derivada = corrida["the_arrival_the_core_derives"]["pulse_rate_bpm"]
+    assert derivada < declarada, (derivada, declarada)
+    # Y lo que sí copia, lo copia exacto.
+    for lectura in ("sbp", "dbp", "respiratory_rate", "spo2", "crt_s", "lactate"):
+        assert float(corrida["the_arrival_the_core_derives"][lectura]) == \
+            float(corrida["the_arrival_the_case_declares"][lectura]), lectura
+
+
+def test_g5_una_modificacion_que_la_regla_no_ancla_no_se_corre_y_dice_por_que(generado):
+    found = cw.probe(cw.modify(generado, {"observable.rhythm": "Atrial fibrillation"}))
+    assert found["the_skeleton_itself_anchors"] is False
+    assert found["it_was_run"] is False
+    assert any("only a sinus arrival is anchored" in razon
+               for razon in found["why_the_skeleton_itself_would_not_anchor"])
+    assert found["run"]["why_it_did_not_run"] == found["why_the_skeleton_itself_would_not_anchor"]
+
+
+def test_g6_una_modificacion_de_la_presion_cambia_lo_que_el_nucleo_deriva(generado, probado):
+    """La medida de que probar dejó de ser una comprobación de forma: la consecuencia se mide."""
+    bajada = cw.probe(cw.modify(generado, {"observable.sbp": 80, "observable.dbp": 48}))
+    assert bajada["it_was_run"] is True
+    antes = probado["run"]["the_arrival_the_core_derives"]["map"]
+    despues = bajada["run"]["the_arrival_the_core_derives"]["map"]
+    assert despues < antes, (antes, despues)
+    assert despues == pytest.approx((80 + 2 * 48) / 3.0, abs=0.01), "la PAM que el núcleo deriva, no una copiada"
+
+
+def test_g7_once_de_las_doce_familias_anclan_por_si_mismas_y_la_doceava_se_rechaza_por_nombre():
+    import clinical_cases
+    anclan, rechazadas = [], {}
+    for familia in sorted(clinical_cases.FAMILIES):
+        found = cw.probe(cw.modify(cw.generate({"competency": COMPETENCIA}, case_id=f"g7_{familia}",
+                                               family=familia), {}))
+        if found["the_skeleton_itself_anchors"]:
+            anclan.append(familia)
+        else:
+            rechazadas[familia] = found["why_the_skeleton_itself_would_not_anchor"]
+    assert len(anclan) == 11, (anclan, rechazadas)
+    assert list(rechazadas) == ["bradycardia"], rechazadas
+    assert any("only a sinus arrival is anchored" in razon for razon in rechazadas["bradycardia"]), rechazadas
+
+
+def test_g8_los_minutos_que_se_piden_son_los_que_corren(generado):
+    corrida = cw.run_of(cw.modify(generado, {}), minutes=3)
+    assert corrida["minutes"] == 3
+    assert [fila["minute"] for fila in corrida["rows"]] == [0, 1, 2, 3]
+
+
+# -- H. la extracción del arribo que esto necesitó, con su control de identidad -------------------------------------
+#
+# `arrival.truth`, `refusals` y `anchors` consultaban el banco; probar un borrador exige las mismas reglas sobre un
+# caso que todavía no está en él. La extracción es aditiva y estas pruebas fijan que no cambió nada: sobre las
+# variantes del banco, la función de siempre y la nueva dan lo mismo.
+
+def test_h1_sobre_el_banco_la_funcion_de_siempre_y_la_nueva_dan_lo_mismo():
+    import clinical_cases
+    from phase5_families import arrival
+    medidas = 0
+    for familia, datos in sorted(clinical_cases.FAMILIES.items()):
+        for variante in datos["variants"]:
+            caso = str(variante["id"])
+            propio = arrival.truth_of_case(arrival.bank_case(familia, caso))
+            assert propio == arrival.truth(familia, caso), (familia, caso)
+            assert arrival.refusals_of_truth(propio) == arrival.refusals(familia, caso), (familia, caso)
+            medidas += 1
+    assert medidas == 31, medidas
+
+
+def test_h2_y_las_anclas_tambien_son_las_mismas():
+    from phase5_families import arrival
+    for familia, caso in (("gi_bleed", "gi_bleed_57m"), ("hypoglycemia", "hypoglycemia_28m"),
+                          ("pneumonia", "pneumonia_46f")):
+        propio = arrival.truth_of_case(arrival.bank_case(familia, caso))
+        assert arrival.anchors_of_truth(caso, propio) == arrival.anchors(familia, caso), (familia, caso)

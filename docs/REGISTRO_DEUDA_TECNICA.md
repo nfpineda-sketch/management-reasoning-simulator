@@ -6151,3 +6151,88 @@ registro declara. Una pantalla que se equivoca al decir qué está verificado es
 Reparado leyendo `document_state` y llamando a `may_read_evidence` en vez de volver a escribir la regla en la
 pantalla. Medido **por la página real** con `AppTest` (`test_e4`): con el programa de Urgencia el aviso **no**
 aparece, y al cambiar a un marco provisional aparece.
+
+### TD-491 · El cuarto verbo del taller decía «anclable» de esqueletos que la regla no habría anclado
+
+*(En esta rama falta `TD-490`, que vive en `phase-5-promotion-repair`: el nivel 2 certificaba fuera del entorno de
+referencia. No es un número saltado.)*
+
+**Qué pasó.** `case_workshop.probe` --el cuarto verbo del taller docente de casos, «probar»-- medía el anclaje de la
+**plantilla** de la que venía el esqueleto, nunca el del esqueleto. Y la plantilla sí ancla. Con eso informaba
+`the_skeleton_is_anchorable: true` de borradores que la regla certificada del arribo **no** habría anclado, porque les
+faltaban seis de los quince valores que esa regla lee.
+
+**La causa, y es de diseño.** `NARRATIVE_FIELDS` trata `investigations` como un hueco narrativo entero, de los que el
+taller declara y no rellena. Pero ese bloque es **mixto**: ahí viven los informes que sí escribe una persona --la
+radiografía, el ecógrafo, el sedimento-- y también `lactate_mmol_l`, `hb_g_dl`, `potassium_mmol_l`, `abg_paco2`,
+`abg_hco3` y `abg_fio2_percent`, que son valores autorizados y los lee `arrival.AUTHORED_ITEMS` por las rutas que el
+núcleo publica en `opioid_reference.TRUTH_PATHS`. Al dejar el bloque entero como hueco, el esqueleto salía sin lactato,
+sin hemoglobina, sin potasio y sin gasometría.
+
+**Medido, no supuesto.** Sobre las doce familias del banco, con la plantilla por omisión de cada una:
+
+| | esqueletos que la regla ancla de verdad | lo que el verbo anterior informaba |
+|---|---|---|
+| antes | **0 de 12** | **11 de 12** |
+| después | **11 de 12** | 11 de 12 |
+
+La doceava es `bradycardia`, cuya plantilla por omisión es `bradycardia_avb3_78f`: la regla certificada sólo ancla un
+arribo **sinusal** y ese caso declara bloqueo AV completo. Se rechaza **por nombre**, con las palabras de la regla, y
+eso ya estaba declarado en `templates_of`. No es un defecto: es el alcance de la regla.
+
+**Reparado en dos mitades, porque el defecto tenía dos.**
+
+1. **El esqueleto declara lo que la regla lee.** `generate` hereda de la plantilla **declarada** los valores
+   autorizados que caen en un bloque narrativo, por las rutas por las que el núcleo los lee, y los registra uno por uno
+   en `inherited_authored_values`. Ninguna magnitud se inventa: cada una es, exactamente, la de la plantilla que se
+   nombró, y una prueba lo compara valor por valor. Con el estudio se hereda su `duration_min`, porque un resultado sin
+   duración existiría sin poder pedirse en la sala. La prosa que `TRUTH_PATHS` también nombra **no** se hereda.
+2. **Probar corre.** `probe` lee ahora el arribo **propio** del borrador con la misma regla certificada, y lo
+   **integra** por los mecanismos comunes del núcleo (`phase5_families/draft_course.py`, 10 minutos por omisión),
+   informando lo que la sala leería minuto a minuto.
+
+**Qué NO corre, que es la otra mitad del resultado:** ningún escritor de enfermedad. Están indexados por el
+identificador del caso **en el banco**, y un borrador no está en él, así que dárselos sería inventarle fisiología. De
+modo que el verbo prueba dos cosas y no una tercera: que el arribo del borrador **se ancla** y que el núcleo lo
+**integra sin inventar un curso**. El curso de la enfermedad llega cuando el caso entra al banco de su familia y se le
+miden sus escritores. Por eso la corrida sale **plana** y eso es el resultado correcto: `nothing_moved_without_writers`
+se afirma, no se disculpa.
+
+**Un hallazgo que la corrida deja a la vista.** El pulso es la única lectura que el núcleo **no copia** del caso: al
+arribo vale la frecuencia sinusal intrínseca de la regla compartida (a lo sumo la observada), no la frecuencia que el
+caso declara --80 contra 112 en `hypoglycemia_28m`--. La taquicardia la escribe la enfermedad, no el arribo. Es el
+mismo límite que la revisión preliminar de E4 midió por otro camino: la frecuencia cardíaca no es promovible por
+declaración.
+
+**Dónde vive cada cosa, y por qué.** El curso está en `phase5_families/`, que es la capa que alcanza el núcleo por sus
+cruces declarados; el taller **no** importa `clinical_core`. Esa frontera la fija `test_e3` del propio taller, y fue
+esa prueba la que rechazó el primer intento, que metía el núcleo dentro del taller. Se movió el código, no la guarda.
+
+**Verificado** con la serie **G** (ocho pruebas) y la serie **H** (dos, la identidad de la extracción del arribo sobre
+las 31 variantes del banco), y con dos controles negativos comprobados: quitar la herencia deja 11 pruebas en rojo
+--entre ellas las cuatro del curso--, y devolver el veredicto al criterio de la plantilla deja en rojo exactamente la
+que mide el defecto. `test_a2` se **adaptó**: `investigations` aparece ahora en el caso, así que la prueba fija clave
+por clave que de ese bloque no hay nada más que los valores autorizados y la duración del estudio que los trae. Lo que
+protegía --que el taller no escriba narrativa-- sigue protegido y de forma más estrecha, y su propio control negativo
+(escribir un informe de radiografía) la pone en rojo.
+
+**Lo que esto NO hace.** No valida clínicamente ningún caso, no lo aprueba, no lo mete en el banco y no habilita su uso
+con residentes: los cuatro estados del taller siguen sin conceder nada, y la validación clínica y la aprobación
+educativa siguen siendo pasos independientes. El piloto sigue pospuesto.
+
+**Pendiente, y es una decisión docente:** correr un borrador con los escritores de su familia exige que el caso entre al
+banco, o que los escritores dejen de estar indexados por el identificador del caso. Lo segundo toca cómo cada familia
+declara sus escritores y no se hizo.
+
+**Lo que la reparación destapó, y lo que costó.** Extraer la lectura de la regla del arribo **movió** dos sitios del
+inventario de lectores de P3-201: `anchors` y `refusals` dejaron de nombrar la clave --ahora sólo delegan-- y la lectura
+vive en `anchors_of_truth` y `refusals_of_truth`. Tres guardas lo encontraron solas, que es para lo que están. El
+inventario se puso al día **expresando el movimiento, no una incorporación**: se renombraron las dos filas con la misma
+clase, el mismo alcance, la misma consecuencia y el mismo estado de lector, palabra por palabra, porque es la misma
+lectura de la llegada autorizada. El conteo de lectores vivos sigue en **32**.
+
+Y un error propio, que conviene que conste porque es instructivo: la primera versión de la nota que declara lo que
+`draft_course` lee de la consciencia **escribía la clave en prosa**, y el escaneo la encuentra también ahí, así que la
+nota misma convirtió al módulo en un sitio del inventario y puso las tres guardas en rojo otra vez. La nota se reescribió
+sin la clave --y lo dice--. El primer intento de este mismo cambio metía el núcleo dentro del taller, y `test_e3` lo
+rechazó: se movió el código a la capa de familias, no la guarda.

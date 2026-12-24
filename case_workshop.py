@@ -36,6 +36,22 @@ NO_STATE_AUTHORIZES = ("ningún estado de este taller habilita el uso con reside
 NARRATIVE_FIELDS = ("presentation", "history", "examination", "investigations")
 #: Y los que sí: la forma declarativa que la fisiología y la sala leen.
 DECLARATIVE_FIELDS = ("id", "patient", "observable", "engine")
+#: El bloque que es las dos cosas a la vez, y por el que `investigations` no puede ser un hueco entero: ahí viven
+#: SEIS de los quince valores autorizados que la regla certificada del arribo lee --lactato, hemoglobina, potasio y
+#: los tres de la gasometría--, junto a los informes que sí escribe una persona. Un esqueleto sin ellos no se ancla.
+MIXED_FIELD = "investigations"
+
+
+def authored_paths_in_the_narrative_blocks() -> dict:
+    """Las rutas de valores autorizados que caen DENTRO de un bloque narrativo.
+
+    Las lee la capa de familias (`arrival.authored_paths_under`), que es la que alcanza el núcleo por sus cruces
+    declarados: este taller no importa `clinical_core`, y la prueba `test_e3` lo fija. La prosa que `TRUTH_PATHS`
+    también nombra --el informe de la radiografía, la presentación, los hallazgos del examen-- **no** entra ahí, porque
+    no es un valor autorizado y es justamente lo que escribe una persona.
+    """
+    from phase5_families import arrival
+    return arrival.authored_paths_under(NARRATIVE_FIELDS)
 
 
 def templates_of(family: str) -> list:
@@ -74,6 +90,39 @@ def _template(family: str, template_id: str | None = None) -> dict:
                    f"tiene {[str(v['id']) for v in variants]}")
 
 
+def _inherit_the_authored_values(draft: dict, template: Mapping) -> tuple:
+    """Copia al esqueleto los valores autorizados que viven en un bloque narrativo, desde la plantilla **declarada**.
+
+    Ninguna magnitud se inventa: cada una viene del caso que se nombró como plantilla, por la ruta por la que la regla
+    certificada la lee, y queda registrada para que una persona docente vea exactamente cuáles heredó. Con el estudio
+    se hereda también su `duration_min`, porque un resultado sin duración existiría sin poder pedirse en la sala.
+    """
+    authored, durations = {}, {}
+    for item, path in sorted(authored_paths_in_the_narrative_blocks().items(), key=lambda pair: pair[1]):
+        value = template
+        try:
+            for key in path:
+                value = value[key]
+        except (KeyError, TypeError):
+            value = None
+        if value is None:
+            continue
+        target = draft
+        for key in path[:-1]:
+            following = target.get(key)
+            if not isinstance(following, dict):
+                following = {}
+                target[key] = following
+            target = following
+        target[path[-1]] = copy.deepcopy(value)
+        authored[".".join(path)] = item
+        study = (template.get(path[0]) or {}).get(path[1]) if len(path) > 1 else None
+        if isinstance(study, dict) and "duration_min" in study:
+            draft[path[0]][path[1]]["duration_min"] = copy.deepcopy(study["duration_min"])
+            durations[f"{path[0]}.{path[1]}.duration_min"] = study["duration_min"]
+    return authored, durations
+
+
 def generate(proposal: Mapping, *, case_id: str, family: str, template_id: str | None = None) -> dict:
     """El esqueleto declarativo del caso, derivado de la propuesta y de la plantilla de su familia.
 
@@ -84,8 +133,12 @@ def generate(proposal: Mapping, *, case_id: str, family: str, template_id: str |
     draft = {name: copy.deepcopy(template.get(name)) for name in DECLARATIVE_FIELDS}
     draft["id"] = str(case_id)
     inherited = sorted(name for name in DECLARATIVE_FIELDS if name != "id")
+    authored, durations = _inherit_the_authored_values(draft, template)
     gaps = {name: "lo escribe una persona docente o el paso autorizado aparte; este taller no lo escribe"
             for name in NARRATIVE_FIELDS}
+    gaps[MIXED_FIELD] = ("de este bloque escribe una persona docente los INFORMES --la radiografía, el ecógrafo, el "
+                         "sedimento-- y los estudios que el caso quiera añadir; los valores autorizados que la regla "
+                         "del arribo lee se heredaron de la plantilla y están en `inherited_authored_values`")
     return {
         "state": STATES[0],
         "case": draft,
@@ -103,6 +156,11 @@ def generate(proposal: Mapping, *, case_id: str, family: str, template_id: str |
                      # `bradycardia` lo es justamente la primera por id.
                      "the_familys_templates": templates_of(family)},
         "inherited_from_the_template": inherited,
+        # Los valores autorizados que no viven en los cuatro bloques declarativos. Sin ellos el esqueleto NO se ancla,
+        # y hasta el 2026-12-24 no se heredaban: `investigations` era un hueco entero y con él se iban seis de los
+        # quince valores que la regla lee. Ver `TD-491`.
+        "inherited_authored_values": authored,
+        "inherited_study_durations": durations,
         "narrative_gaps": gaps,
         "no_state_authorizes": NO_STATE_AUTHORIZES,
         "what_this_is_not": ("un caso completo: le faltan la narrativa y los hallazgos, que están declarados como "
@@ -164,6 +222,19 @@ def modify(draft: Mapping, changes: Mapping[str, Any]) -> dict:
     return out
 
 
+def run_of(draft: Mapping, *, minutes: int | None = None) -> dict:
+    """Corre el esqueleto por el núcleo común **certificado** y devuelve lo que la sala leería, minuto a minuto.
+
+    Lo corre la capa de familias (`phase5_families.draft_course`), que documenta qué corre --los mecanismos comunes,
+    desde el arribo propio del borrador-- y qué **no**: ningún escritor de enfermedad, porque están indexados por el
+    caso del banco y un borrador no está en él. Este taller no toca el núcleo: pide el curso y recibe números.
+    """
+    from phase5_families import draft_course
+    if minutes is None:
+        return draft_course.course_of_case(dict(draft.get("case") or {}))
+    return draft_course.course_of_case(dict(draft.get("case") or {}), minutes=int(minutes))
+
+
 def probe(draft: Mapping) -> dict:
     """Prueba el esqueleto **contra la fisiología y la sala**, sin residentes y sin modelo.
 
@@ -177,6 +248,12 @@ def probe(draft: Mapping) -> dict:
 
     Un esqueleto que hereda de una plantilla que se ancla y al que no se le ha quitado ningún valor se ancla también;
     si cualquiera de las dos cosas falla, esto lo dice y nombra cuál.
+
+    2026-12-24 (`TD-491`). Eso de arriba se medía sobre la **plantilla** y no sobre el borrador, y era una
+    tranquilidad falsa: seis de los quince valores que la regla lee viven en `investigations`, que el taller trataba
+    como un hueco narrativo entero, de modo que el esqueleto salía **sin** lactato, hemoglobina, potasio ni gasometría
+    y esto decía `the_skeleton_is_anchorable: true` igual. Ahora se lee el arribo **propio** del borrador, con la misma
+    regla certificada, y además se **corre** (`run_of`): el cuarto verbo dejó de ser una comprobación de forma.
     """
     from phase5_families import arrival
     case = dict(draft.get("case") or {})
@@ -190,6 +267,10 @@ def probe(draft: Mapping) -> dict:
     touched = sorted(path for path in dict(draft.get("applied_changes") or {})
                      if path.split(".")[-1] in reads or path.split(".")[-1] in
                      ("baseline_hemoglobin", "baseline_lactate", "baseline_glucose"))
+    own_truth = arrival.truth_of_case(case)
+    own_missing = [name for name in arrival.AUTHORED_ITEMS if own_truth[name] is None]
+    own_refusals = arrival.refusals_of_truth(own_truth)
+    run = run_of(draft)
     return {
         "state": STATES[3],
         "family": family,
@@ -199,10 +280,16 @@ def probe(draft: Mapping) -> dict:
         "values_the_rule_reads": reads,
         "changes_that_emptied_a_value": emptied,
         "changes_that_touched_a_value_the_rule_reads": touched,
-        "the_skeleton_is_anchorable": not missing and template_refusals == [] and not emptied,
+        # Lo que el borrador dice de SÍ MISMO, que es lo que la regla certificada leería si el caso se usara.
+        "values_the_skeleton_itself_does_not_state": own_missing,
+        "why_the_skeleton_itself_would_not_anchor": own_refusals,
+        "the_skeleton_itself_anchors": own_refusals == [],
+        "the_skeleton_is_anchorable": not missing and own_refusals == [] and not emptied,
+        "it_was_run": bool(run.get("it_ran")),
+        "run": run,
         "narrative_still_missing": sorted(draft.get("narrative_gaps") or {}),
-        "what_probing_does_not_do": ("no valida clínicamente el caso ni lo aprueba: comprueba que su forma permite "
-                                     "anclarlo y correrlo, nada más"),
+        "what_probing_does_not_do": ("no valida clínicamente el caso ni lo aprueba, y no corre la enfermedad: ancla el "
+                                     "arribo propio del borrador y lo integra por los mecanismos comunes, nada más"),
         "no_state_authorizes": NO_STATE_AUTHORIZES,
     }
 
