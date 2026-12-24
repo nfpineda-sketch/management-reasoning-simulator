@@ -1,0 +1,42 @@
+{
+ "nombre": "ruta_demostracion_docente",
+ "descripcion": "Perfil de la sección de demostración docente del portal docente: la tabla de qué motor produce cada valor de la cabecera y la lectura curricular del registro, sobre encuentros de DESARROLLO. Entra con una cuenta docente. La sección está apagada por omisión: la corrida tiene que iniciarse con --extra MRS_DEMO_ROUTE_CURRICULAR_READING=on. No es el piloto con residentes, que sigue pospuesto, y ningún intento de residente llega a esta sección.",
+ "rol": "faculty",
+ "variante": "acs_61m_posterior",
+ "desafio": "R2-02",
+ "semilla": 123456789,
+ "interruptores_necesarios": {
+  "MRS_DEMO_ROUTE_CURRICULAR_READING": "on"
+ },
+ "etiquetas": {},
+ "pasos": [
+  {
+   "id": "portal_docente",
+   "accion": "desplazar",
+   "texto": "Faculty demonstration"
+  },
+  {
+   "id": "seccion_abierta",
+   "accion": "expandir",
+   "etiqueta": "Faculty demonstration · development encounters"
+  },
+  {
+   "id": "tabla_de_motores",
+   "accion": "desplazar",
+   "texto": "Which engine produces each value"
+  }
+ ],
+ "capturas": [
+  "portal_docente",
+  "seccion_abierta",
+  "tabla_de_motores"
+ ],
+ "comprobaciones_navegador": [],
+ "selectores": {
+  "foto": [
+   ".scene-photo",
+   ".clinical-scene"
+  ]
+ },
+ "pestanas": []
+}
