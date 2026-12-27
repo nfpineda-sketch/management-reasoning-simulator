@@ -140,6 +140,36 @@ def gate(st: Any, account_context: Any, accounts: bool, environ: Mapping[str, st
 #: or that carries a list: this page shows an arrival whose values are both, and a worksheet row whose missing
 #: fields are a list, so each cell is rendered here and never handed over raw. Measured by rendering the page in a
 #: real Streamlit (``test_curricular_chain.py``): a fake Streamlit cannot find this.
+#: `TD-509`: dónde viven las tres corridas mientras dura la sesión del navegador. Como las notas, no se persisten.
+COURSES_KEY = "_curricular_candidate_courses"
+
+
+def _courses(candidate: Mapping) -> dict:
+    """Los tres manejos declarados, corridos sobre el caso de este candidato.
+
+    Devuelve lo que el encuentro devolvió y nada más: el curso minuto a minuto, el texto de cada turno, las clases
+    de orden que el **lector real** leyó de ese texto y el destino de cada orden. No juzga ninguno de los tres.
+    """
+    import synthetic_case_generator as generator
+    case = dict(candidate["case"])
+    family = str(dict(case.get("engine") or {}).get("family"))
+    declared = dict(generator.TRAJECTORIES.get(family) or {})
+    if not declared:
+        return {"error": f"no declared management for the family {family!r}", "runs": []}
+    runs = []
+    for name in sorted(declared):
+        try:
+            runs.append(generator.run_trajectory(case, name))
+        except Exception as problem:                     # una corrida que falla no se esconde ni tumba la página
+            runs.append({"trajectory": name, "short": str(declared[name].get("short")),
+                         "category_proposed": "COULD_NOT_RUN", "expected_before_it_ran": "",
+                         "course": [{"problem": str(problem)}], "turns": []})
+    return {"runs": runs, "error": None,
+            "what_it_shows": ("Two different managements reach a comparable state and the incomplete one separates: "
+                              "that is what shows the case does not depend on one sequence. It shows nothing about "
+                              "whether the physiology is right, and nobody has reviewed these courses.")}
+
+
 def _cell(value: Any) -> str:
     if isinstance(value, bool):
         return "yes" if value else "no"
@@ -270,6 +300,32 @@ def page(st: Any, decision: Mapping) -> None:
         st.write(f"Minimum turns the encounter must allow · "
                  f"{said.get('minimum_turns_the_encounter_must_allow')}")
         st.caption(str(said.get("what_this_is_not")))
+
+    # `TD-509`: el curso, no sólo la forma. Hasta aquí la página mostraba cómo está ESCRITO el candidato --su
+    # narrativa, su procedencia, su fisiología de llegada, sus compuertas--, y eso no basta para revisarlo: lo que
+    # una persona docente necesita ver es qué le pasa al paciente cuando alguien lo maneja. Los tres manejos
+    # declarados se corren **a pedido** --sobre el motor heredado y el lector congelado, los mismos que corren el
+    # encuentro real-- porque correr tres encuentros no puede pasar en cada redibujo de la página.
+    st.subheader("What happens when somebody manages it")
+    st.caption("Three declared managements, run on the same engine and the same frozen reader the real encounter "
+               "uses. The category of each is AUTHORED AND PROPOSED, like the ten GI paths: it is not a faculty "
+               "judgement, not a resident's, and not a score. Nothing here is stored.")
+    if st.button("Run the three managements"):
+        st.session_state[COURSES_KEY] = {str(chosen): _courses(candidate)}
+    corridas = dict(st.session_state.get(COURSES_KEY) or {}).get(str(chosen))
+    if corridas is None:
+        st.caption("Not run yet. Each run takes a few seconds: three encounters, turn by turn.")
+    elif corridas.get("error"):
+        st.warning(f"The managements could not be run for this candidate: {corridas['error']}")
+    else:
+        for corrida in corridas["runs"]:
+            st.write(f"**{corrida['trajectory']} · {corrida['short']}** — {corrida['category_proposed']}")
+            st.caption("Expected before it ran: " + str(corrida["expected_before_it_ran"]))
+            st.table(corrida["course"])
+            for turn in corrida["turns"]:
+                st.caption(f"· {turn['text']} → read as {', '.join(turn['order_classes_the_reader_read']) or 'nothing'}"
+                           f" · {', '.join(turn['fates'])}")
+        st.caption(corridas["what_it_shows"])
 
     st.subheader("What this candidate needs reviewed")
     st.caption("None of these is a defect, and none is settled here.")

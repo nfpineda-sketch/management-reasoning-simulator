@@ -425,7 +425,10 @@ def test_the_page_renders_in_a_REAL_streamlit_without_an_exception():
         default_timeout=300)
     at.run()
     assert not list(at.exception), [str(item.value) for item in at.exception]
-    assert len(at.radio) == 1 and len(at.button) == 1 and len(at.text_area) >= 6
+    # `TD-509`: los botones se comprueban POR SU RÓTULO y no por su número, que es más fuerte: antes un botón
+    # distinto del de la minuta habría pasado igual. Son dos desde que la página corre los tres manejos.
+    assert len(at.radio) == 1 and len(at.text_area) >= 6
+    assert sorted(str(item.label) for item in at.button) == ['Compose the minute', 'Run the three managements']
     assert list(at.radio[0].options) == [item["identifier"]
                                          for item in candidates_module.catalogue()["candidates"]]
     text = " ".join(str(getattr(item, "value", "")) for kind in
@@ -462,3 +465,76 @@ def test_nothing_in_this_line_carries_an_approval(run, built, sheet):
     report = h.report(run=False)
     assert report["usable_with_residents"] is False
     assert report["clinically_validated"] is False and report["educationally_validated"] is False
+
+
+# == `TD-509`: la página muestra el curso, no sólo la forma =================================================
+
+
+def test_los_tres_manejos_corren_sobre_el_caso_del_candidato():
+    """Lo que la página corre son los tres manejos declarados, sobre el motor real, y devuelve el curso."""
+    import curricular_chain.ui as ui
+    catalogue = candidates_module.catalogue()
+    candidate = catalogue["built"][catalogue["candidates"][0]["kind"]]
+    found = ui._courses(candidate)
+    assert found["error"] is None, found["error"]
+    assert len(found["runs"]) == 3, [run["trajectory"] for run in found["runs"]]
+    for run in found["runs"]:
+        assert run["category_proposed"] != "COULD_NOT_RUN", run
+        # el curso es una serie de minutos con los observables del encuentro, no un resumen
+        assert len(run["course"]) >= 2, run["course"]
+        assert run["course"][0]["minute"] == 0
+        assert run["course"][-1]["minute"] > 0
+        assert all(isinstance(minute.get("sbp"), (int, float)) for minute in run["course"]), run["course"]
+
+
+def test_el_curso_distingue_los_manejos_y_no_juzga_ninguno():
+    """Dos manejos distintos llegan a un estado comparable y el incompleto se separa. Ninguno recibe un juicio."""
+    import curricular_chain.ui as ui
+    catalogue = candidates_module.catalogue()
+    candidate = catalogue["built"][catalogue["candidates"][0]["kind"]]
+    runs = {run["trajectory"]: run for run in ui._courses(candidate)["runs"]}
+    finales = {name: run["course"][-1] for name, run in runs.items()}
+    # Medido, no supuesto: la SpO2 **no** separa --los tres dan oxígeno y los tres llegan a 94--; lo que separa es
+    # la perfusión. El manejo incompleto queda con menos presión y con el relleno capilar más largo que los dos
+    # razonables, que es exactamente la afirmación que la página hace de este caso.
+    assert len({minuto["spo2"] for minuto in finales.values()}) == 1, finales
+    razonables = [name for name, run in runs.items() if run["category_proposed"] == "REASONABLE"]
+    incompletos = [name for name, run in runs.items() if run["category_proposed"] == "INCOMPLETE"]
+    assert len(razonables) == 2 and len(incompletos) == 1, (razonables, incompletos)
+    peor = finales[incompletos[0]]
+    for name in razonables:
+        assert finales[name]["sbp"] > peor["sbp"], (name, finales[name]["sbp"], peor["sbp"])
+        assert finales[name]["crt"] < peor["crt"], (name, finales[name]["crt"], peor["crt"])
+    assert len({minuto["sbp"] for minuto in finales.values()}) == 3, finales
+    # ni puntaje, ni juicio, ni aprobación: sólo la categoría que el manejo PROPONE de sí mismo
+    prohibidas = ("score", "grade", "pass", "fail", "correct", "incorrect", "points", "rating")
+    for run in runs.values():
+        plano = " ".join(str(value).lower() for value in run.values() if isinstance(value, str))
+        assert not [word for word in prohibidas if word in plano.split()], (run["trajectory"], plano)
+
+
+def test_la_pagina_corre_los_manejos_al_pulsar_el_boton_y_no_antes():
+    """Correr tres encuentros no puede pasar en cada redibujo: pasa cuando una persona lo pide."""
+    from streamlit.testing.v1 import AppTest
+    import curricular_chain.ui as ui
+    guion = ("import streamlit as st\n"
+             "import curricular_chain.ui as ui\n"
+             "ui.page(st, ui.decide({ui.FLAG: ui.MODE_ON}, accounts=True, role='faculty'))\n")
+    at = AppTest.from_string(guion, default_timeout=900)
+    at.run()
+    assert not list(at.exception), [str(item.value) for item in at.exception]
+    antes = " ".join(str(getattr(item, "value", "")) for item in at.caption)
+    assert "Not run yet" in antes, "la página corrió los manejos sin que nadie se lo pidiera"
+    assert not at.session_state.get(ui.COURSES_KEY)
+
+    for boton in at.button:
+        if str(boton.label) == "Run the three managements":
+            boton.click()
+            break
+    at.run()
+    assert not list(at.exception), [str(item.value) for item in at.exception]
+    corridas = dict(at.session_state.get(ui.COURSES_KEY) or {})
+    assert corridas, "el botón no corrió nada"
+    unica = next(iter(corridas.values()))
+    assert len(unica["runs"]) == 3
+    assert len(at.table) >= 1

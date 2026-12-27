@@ -7497,3 +7497,36 @@ mismo literal inglés dentro, y la línea siguiente sigue exigiendo el volcado. 
 verde tras el cambio.
 
 Verificado en el navegador, con el idioma en español y una cuenta docente sintética.
+
+### TD-509 — la página de candidatos mostraba la forma, no el curso
+
+Hasta aquí la revisión de un candidato sintético se podía hacer sólo sobre **cómo está escrito**: su narrativa, la
+procedencia de cada frase, su fisiología de llegada, sus compuertas de coherencia y la oportunidad que propone.
+Eso no basta para revisarlo. Lo que una persona docente necesita ver es **qué le pasa al paciente cuando alguien
+lo maneja**.
+
+**Movido a producción, medido antes.** El cierre de las trayectorias son 8 funciones y 2 constantes
+(`TRAJECTORIES`, `COURSE_FIELDS`, `SyntheticEncounter`, `_anchor_state`, `_substitute`, `run_trajectory`,
+`substitution_is_faithful`, `not_a_single_sequence`, `deterministic_and_free`, `generated_candidate`), 279 líneas,
+y **ninguna** alcanza el núcleo común ni ningún módulo de prueba: el `test_curriculum_trajectories` que el módulo
+de análisis importaba no lo usa ninguna de ellas. Corren sobre el **motor heredado y el lector congelado**, que son
+los que corren el encuentro real. `test_shadow_core_isolation.py` sigue en verde con la página cableada.
+
+**En la pantalla.** Una sección nueva, «What happens when somebody manages it», con un botón: los tres manejos
+corren **a pedido**, porque tres encuentros no pueden correr en cada redibujo. Por cada manejo se muestran su
+categoría **propuesta por quien lo escribió** --nunca un juicio docente, del residente ni un puntaje--, lo que
+esperaba antes de correr, el curso minuto a minuto y, por turno, el texto y **las clases de orden que el lector
+real leyó de ese texto**. Nada se persiste. Verificado en navegador con cuenta docente sintética.
+
+**Lo que la medición encontró, y que la prueba fija.** La SpO₂ **no** separa los tres manejos: los tres dan
+oxígeno y los tres llegan a 94. Lo que separa es la **perfusión** --el manejo incompleto queda en 91 mmHg de
+sistólica y 4,2 s de relleno frente a 100/3,5 y 103/3,2 de los dos razonables--, que es justo la afirmación que la
+página hace del caso. La primera versión de la prueba miraba la SpO₂ y por eso falló: era un defecto de la prueba.
+
+**Prueba adaptada, y qué sigue protegido.** `test_the_page_renders_in_a_REAL_streamlit_without_an_exception`
+contaba los botones (`len(at.button) == 1`). Ahora los comprueba **por su rótulo**, lo que es más fuerte: antes un
+botón distinto del de la minuta habría pasado igual.
+
+**Pendiente, declarado:** los títulos y las expectativas de los tres manejos están escritos en español y la página
+está en inglés. Es dato declarado del material, no de la presentación: traducirlo cambiaría lo que lee quien
+revisa, y es decisión docente.
