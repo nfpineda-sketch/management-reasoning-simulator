@@ -1,0 +1,252 @@
+"""Línea 3 punto 1: los seis huecos de vocabulario resueltos, las dos capacidades nuevas y la vinculación completa.
+
+Lo que protege: que los seis huecos que el simulador sí podía registrar queden ligados; que los dos que no, queden
+cubiertos por capacidades reales y no por palabras; que la interpretación de una entrega de turno **nunca** viaje
+junta con las observaciones; y que la vinculación llegue de la competencia al Management Trace.
+
+Lo que no protege: nada está aprobado como criterio de evaluación, ninguna capacidad está cableada a una pantalla y
+que un contexto clínico exista no significa que sirva para una competencia.
+"""
+from __future__ import annotations
+
+import pytest
+
+import curricular_behaviors as cb
+import curricular_capabilities as caps
+import curricular_gap_kind as gk
+import curricular_linkage as cl
+import curricular_registry as cr
+
+PROGRAM = "EMERGENCY_MEDICINE_REFERENCE"
+
+
+def _program():
+    return cr.programs()[PROGRAM]
+
+
+# -- A. los seis huecos de vocabulario, resueltos ---------------------------------------------------------------
+def test_a1_quedan_treinta_y_uno_de_treinta_y_tres_ligados_y_solo_dos_huecos():
+    said = _program()
+    assert said["behaviors"] == 33 and said["bound"] == 31
+    assert len(said["mechanism_gaps"]) == 2
+
+
+def test_a2_los_dos_huecos_que_quedan_son_los_de_mecanismo_y_ninguno_de_vocabulario():
+    said = gk.classify_program(_program())
+    assert said["vocabulary"] == 0 and said["mechanism"] == 2
+    assert sorted(row["matched"] for row in said["classified"]) == ["handover", "recent-case"]
+
+
+def test_a3_cada_entrada_nueva_liga_a_un_campo_que_ya_existia():
+    """Eran de vocabulario y no de mecanismo justamente por esto: ninguna abre una capacidad."""
+    for frase, esperado in (("what it leaves unresolved", "reasoning.problem_representation"),
+                            ("keeps consequential alternatives", "reasoning.problem_representation"),
+                            ("integrates several circulatory observations", "reasoning.problem_representation"),
+                            ("checks remaining abnormalities", "reassessment.resident"),
+                            ("distinguishes an immediate response", "reassessment.resident"),
+                            ("protects immediate patient needs", "priority")):
+        paths, phrases = cb.match(frase)
+        assert esperado in paths, (frase, paths)
+        assert phrases
+
+
+# -- B. las dos capacidades nuevas --------------------------------------------------------------------------------
+def test_b1_una_entrega_de_turno_separa_la_interpretacion_de_las_observaciones():
+    said = caps.Handover(from_whom="el equipo prehospitalario", interpretation="probable sepsis urinaria",
+                         observations=("temperatura 38,9", "presión 92/58", "disuria desde ayer"),
+                         minutes_before_arrival=10).as_record()
+    assert said["interpretation"] == "probable sepsis urinaria"
+    assert len(said["observations"]) == 3
+    assert said["interpretation"] not in said["observations"]
+    assert "never merges the two" in said["what_this_is_not"]
+
+
+def test_b2_una_interpretacion_sin_observaciones_no_es_una_entrega_de_turno():
+    """Es la razón de ser de la capacidad: si no llegan separadas, separarlas no es observable."""
+    with pytest.raises(caps.CapabilityError, match="not a handover"):
+        caps.Handover(from_whom="x", interpretation="probable sepsis", observations=())
+    with pytest.raises(caps.CapabilityError):
+        caps.Handover(from_whom="", interpretation="x", observations=("y",))
+
+
+def test_b3_el_contexto_de_casos_recientes_ordena_por_cuando_ocurrieron():
+    contexto = caps.RecentCaseContext(cases=(
+        caps.RecentCase("prev-2", "dolor torácico", "síndrome coronario agudo", 40),
+        caps.RecentCase("prev-1", "dolor torácico", "reflujo", 90)))
+    assert [item.case_id for item in contexto.cases] == ["prev-1", "prev-2"]
+    said = contexto.as_record()
+    assert "never evidence of their conduct" in said["what_this_is_not"]
+
+
+def test_b4_un_caso_reciente_tiene_que_ser_anterior():
+    with pytest.raises(caps.CapabilityError):
+        caps.RecentCase("x", "y", "z", 0)
+    with pytest.raises(caps.CapabilityError):
+        caps.RecentCaseContext(cases=())
+
+
+def test_b5_una_capacidad_no_declarada_no_es_un_fracaso_del_residente():
+    said = caps.declared()
+    assert said["declared"] == {} and sorted(said["not_declared"]) == sorted(caps.CAPABILITIES)
+    for capability in caps.CAPABILITIES:
+        oportunidad = caps.opportunity(said, capability)
+        assert oportunidad["offered"] is False
+        assert oportunidad["state"] == cb.NOT_ASSESSABLE
+        assert "says nothing about the resident" in oportunidad["says"]
+
+
+def test_b6_declarada_la_capacidad_el_comportamiento_es_observable():
+    said = caps.declared(handover=caps.Handover(from_whom="x", interpretation="y", observations=("z",)))
+    oportunidad = caps.opportunity(said, caps.HANDOVER)
+    assert oportunidad["offered"] is True and oportunidad["state"] is None
+    with pytest.raises(caps.CapabilityError):
+        caps.opportunity(said, "TELEPHONE_CONSULT")
+
+
+# -- C. la vinculación de punta a punta -------------------------------------------------------------------------
+def test_c1_los_treinta_y_tres_comportamientos_quedan_vinculados():
+    said = cl.link(_program())
+    assert said["behaviors"] == 33 and said["linked"] == 33 and said["unlinked"] == 0
+    assert said["through_the_record"] == 31 and said["through_a_capability"] >= 2
+
+
+def test_c2_los_dos_de_mecanismo_se_vinculan_por_su_capacidad_y_no_por_el_registro():
+    said = cl.link(_program())
+    por_capacidad = said["by_capability"]
+    assert "R1-07·b1" in por_capacidad[caps.HANDOVER]
+    assert "R2-03·b2" in por_capacidad[caps.RECENT_CASES]
+    fila = next(row for row in said["rows"] if row["behavior_id"] == "R1-07·b1")
+    assert fila["record_fields"] == [] and fila["needs_capability"] == caps.HANDOVER and fila["linked"] is True
+
+
+def test_c3_la_cadena_completa_se_lee_de_una_vez():
+    said = cl.end_to_end(_program(), "R1-07·b1")
+    assert said["1_document"] and said["2_competency"].startswith("R1-07")
+    assert said["3_observable_behavior"].startswith("Separates the handover")
+    assert "gi_bleed" in said["5_clinical_context"] and "opioid" in said["5_clinical_context"]
+    assert said["8_capability_needed"] == caps.HANDOVER
+    # Y una que sí sale del registro llega al campo del Trace.
+    otra = cl.end_to_end(_program(), "R2-01·b1")
+    assert otra["6_record_fields"] and otra["7_management_trace"]
+    assert any("clinical_trace" in text for text in otra["7_management_trace"])
+
+
+def test_c4_que_un_contexto_exista_no_decide_que_sirva():
+    said = cl.link(_program())
+    assert "faculty decision" in said["what_this_is_not"]
+    assert said["approval"] == cb.PROPOSED
+    with pytest.raises(cl.LinkageError):
+        cl.end_to_end(_program(), "NO-SUCH·b1")
+
+
+# -- D. el cableado funcional: la capacidad llega al registro y se puede leer ------------------------------------
+def _handover():
+    return caps.Handover(from_whom="médico del turno nocturno",
+                         interpretation="Probable sepsis de foco urinario",
+                         observations=("T 38.9 °C", "FC 118 /min", "Lactato 3.1 mmol/L"),
+                         minutes_before_arrival=10)
+
+
+def _recent():
+    return caps.RecentCaseContext(cases=(
+        caps.RecentCase(case_id="prev-1", presentation="fiebre y disuria", diagnosis="pielonefritis",
+                        minutes_before_arrival=180),
+        caps.RecentCase(case_id="prev-2", presentation="fiebre y tos", diagnosis="neumonía",
+                        minutes_before_arrival=90)))
+
+
+def _turn():
+    return {"trace_schema": "management_trace_v1", "decision_time_min": 0, "response_time_min": 5,
+            "learner_input": "Hemocultivos y antibiótico", "text_source": "PAGE_TEXT",
+            "state_before": {"observable": {"sbp": 96}}, "state_after": {"observable": {"sbp": 98}}}
+
+
+def test_d1_el_registro_conserva_el_contexto_que_el_encuentro_trajo():
+    """El cableado, medido: la capacidad deja de ser una declaración suelta y vive en el registro del encuentro."""
+    import clinical_trace as ct
+    contexto = caps.for_the_trace(handover=_handover(), recent_cases=_recent())
+    registro = ct.read([_turn()], context=contexto)
+    paso = registro["steps"][0]["context"]
+    assert paso["handover"]["interpretation"]["value"] == "Probable sepsis de foco urinario"
+    assert paso["handover"]["observations"]["value"] == ["T 38.9 °C", "FC 118 /min", "Lactato 3.1 mmol/L"]
+    assert len(paso["recent_cases"]["value"]) == 2
+    # Es contexto que el caso trajo, no una lectura del modelo ni una conducta del residente.
+    assert paso["handover"]["interpretation"]["provenance"] == ct.AUTHORED
+    assert paso["recent_cases"]["provenance"] == ct.AUTHORED
+    assert ct.problems(registro) == [] and ct.claim_problems(registro) == []
+
+
+def test_d2_un_encuentro_que_no_declara_nada_deja_UNKNOWN_y_no_una_ausencia_de_conducta():
+    """No declarada **no** es conducta ausente: el registro dice que el runtime no lo dijo, y nada más."""
+    import clinical_trace as ct
+    paso = ct.read([_turn()])["steps"][0]["context"]
+    assert paso["handover"]["interpretation"]["provenance"] == ct.UNKNOWN
+    assert paso["handover"]["interpretation"]["value"] is None
+    assert paso["recent_cases"]["provenance"] == ct.UNKNOWN
+    dicho = caps.declared()
+    assert dicho["declared"] == {} and sorted(dicho["not_declared"]) == sorted(caps.CAPABILITIES)
+    assert caps.opportunity(dicho, caps.HANDOVER)["offered"] is False
+
+
+def test_d3_la_interpretacion_y_las_observaciones_nunca_se_juntan_en_el_registro():
+    """El defecto que el comportamiento busca es exactamente juntarlas: no hay ningún camino que lo haga."""
+    import clinical_trace as ct
+    paso = ct.read([_turn()], context=caps.for_the_trace(handover=_handover()))["steps"][0]["context"]
+    assert set(paso["handover"]) == {"interpretation", "observations", "from_whom", "minutes_before_arrival"}
+    for observacion in paso["handover"]["observations"]["value"]:
+        assert observacion not in str(paso["handover"]["interpretation"]["value"])
+    # Y un llamador que entrega sólo la interpretación recibe exactamente eso: una interpretación sin observaciones.
+    suelto = ct.read([_turn()], context={"handover": {"interpretation": "sepsis"}})["steps"][0]["context"]
+    assert suelto["handover"]["interpretation"]["value"] == "sepsis"
+    assert suelto["handover"]["observations"]["value"] is None
+
+
+def test_d4_un_marco_puede_nombrar_esos_caminos_y_la_lectura_devuelve_evidencia():
+    """La prueba del cableado de punta a punta: un criterio que nombra el contexto lee evidencia del registro."""
+    import clinical_trace as ct
+    import curricular_view as cv
+    for camino in ("context.handover.interpretation", "context.handover.observations", "context.recent_cases"):
+        assert camino in cv.STEP_PATHS, camino
+    marco = cv.Framework(
+        id="HANDOVER_READING_PROBE", label="Sonda de lectura", specialty="emergency_medicine",
+        note="Una declaración de prueba. Sus criterios son suyos, no del registro.",
+        criteria=(cv.Criterion("H1", "Entrega de turno", "¿Qué trajo la entrega, y sobre qué se apoyaba?",
+                               ("context.handover.interpretation", "context.handover.observations")),
+                  cv.Criterion("H2", "Casos recientes", "¿Qué vio esta persona antes?", ("context.recent_cases",))))
+    con = cv.interpret(ct.read([_turn()], context=caps.for_the_trace(handover=_handover(), recent_cases=_recent())),
+                       marco)
+    estados = {item["criterion_id"]: item for item in con["criteria"]}
+    for identificador in ("H1", "H2"):
+        assert estados[identificador]["status"] == cv.EVIDENCE_PRESENT, identificador
+        evidencia = [item for paso in estados[identificador]["steps"] for item in paso["evidence"]]
+        assert evidencia and all(item["provenance"] == ct.AUTHORED for item in evidencia)
+    leido = {item["path"]: item["value"] for paso in estados["H1"]["steps"] for item in paso["evidence"]}
+    assert leido["context.handover.interpretation"] == "Probable sepsis de foco urinario"
+    assert leido["context.handover.observations"] == ["T 38.9 °C", "FC 118 /min", "Lactato 3.1 mmol/L"]
+    # Y sin la capacidad declarada, la misma lectura NO dice fracaso: dice que no hay evidencia en ESTE registro.
+    vacios = {item["criterion_id"]: item for item in cv.interpret(ct.read([_turn()]), marco)["criteria"]}
+    assert vacios["H1"]["status"] == cv.NO_EVIDENCE
+    assert "score" not in str(vacios["H1"]).lower() and "fail" not in str(vacios["H1"]).lower()
+
+
+def test_d5_la_vinculacion_tecnica_llega_al_registro_en_los_treinta_y_tres():
+    """Antes del cableado, cinco comportamientos quedaban «ligados» y sin ningún camino donde leerlos."""
+    dicho = cl.link(_program())
+    assert dicho["linked"] == 33 and dicho["reaching_the_record"] == 33
+    assert dicho["linked_without_a_path"] == []
+    assert dicho["through_the_record"] == 31 and dicho["through_a_capability"] == 5
+    fila = next(row for row in dicho["rows"] if row["behavior_id"] == "R1-07·b1")
+    assert fila["record_fields"] == [] and fila["reaches_the_record"] is True
+    assert fila["capability_trace_fields"] == ["context.handover.interpretation", "context.handover.observations"]
+
+
+def test_d6_el_hueco_sigue_siendo_de_mecanismo_y_dice_lo_que_falta_entero():
+    """Cablear no aprueba nada: lo que queda abierto se enumera, en vez de quedar implícito en un conteo."""
+    dicho = gk.classify_program(_program())
+    assert dicho["mechanism"] == 2 and dicho["vocabulary"] == 0
+    for fila in dicho["classified"]:
+        assert fila["kind"] == gk.MECHANISM and fila["capability_wired"] is True
+        assert fila["capability_wired_on"] == "2026-12-20" and fila["trace_paths"]
+        assert any("ningún caso" in texto for texto in fila["still_open"])
+        assert any("aprobación curricular" in texto for texto in fila["still_open"])
+        assert any("validación educativa" in texto for texto in fila["still_open"])

@@ -1330,14 +1330,31 @@ Decisiones: `FD-E4-05` a `FD-E4-20`, `FD-P3-319`.
 Decisiones: `FD-E4-23` a `FD-E4-31` (las aprobaciones de D0 a D7), `FD-A4-01` a `FD-A4-05`, `FD-BRANCH-01`,
 `FD-VERIF-01` a `FD-VERIF-07`.
 
-1. **La Enmienda 4 no está certificada.** Nace `CANDIDATE`, sin `docs/revision/PHASE2_AMENDMENT_4.json`. Hasta que
-   lo tenga y la certificación integral corra con la vista previa, la autoridad viva sigue sobre la Enmienda 3 y
-   **2 de 45** pruebas de la concesión fallan a propósito, porque la compuerta se niega ante un sucesor sin
-   certificar. Eso no es un fallo que ocultar: es la compuerta funcionando.
-2. **Tres re-ligados pendientes.** `runtime_ne_grant.py`, `runtime_tone_snapshot.py` y `runtime_authority_pair.py`
-   —que ya documenta que «un sucesor posterior necesita su propia entrada aquí»— siguen nombrando la Enmienda 3.
-3. **Las pruebas de linaje no se repartieron.** Las diecisiete del portal vivo deberían vivir en un
-   `test_phase2_amendment_4_lineage.py` propio; hoy el archivo de la Enmienda 3 las carga leídas sobre **su** árbol.
+1. **La Enmienda 4 no está certificada.** Su registro existe y dice `CANDIDATE`. Hasta que la certificación
+   integral corra con la vista previa y ese registro diga `CERTIFIED`, la autoridad viva sigue sobre la Enmienda 3
+   y la compuerta rechaza al sucesor sin certificar nombrando `active_core_certified` como la **única** condición
+   que falla. Eso no es un fallo que ocultar: es la compuerta funcionando.
+2. **Re-ligados: hechos, con una excepción razonada.** La concesión de presión (V4), la de norepinefrina (V2) y el
+   par dormido ya nombran la Enmienda 4; `runtime_tone_snapshot.py` **no se re-liga y el registro dice por qué**:
+   sus constantes describen la fuente de vinculación del registro **sellado**, no un requisito del núcleo vivo.
+3. **Las pruebas de linaje se repartieron.** El portal del núcleo vivo vive en
+   `test_phase2_amendment_4_lineage.py` (16 pruebas) y el archivo de la Enmienda 3 conserva lo suyo (33), leído
+   sobre su árbol. Verificación focalizada del conjunto afectado: **11 archivos, 402 pruebas, 0 fallas, 0 errores**,
+   manifiesto conciliado, con la vista previa. No es la suite completa y no certifica nada.
+3b. **Dos límites declarados de la Enmienda 4**, el primero condición para certificarla:
+   - bajo la vista del árbol de la **primera** enmienda compuesta a través de **dos** etapas, ninguno de los cinco
+     digestos de congelamiento recalcula: se calculan sobre el listado del paquete y los envoltorios de ruta de dos
+     etapas no se componen (el de la cuarta etapa no es un `Path`, así que el bucle de la anterior lo salta). Bajo
+     la vista del **cierre**, que sí se compone, los valores del cierre sí recalculan, y es la vista que usa la
+     compuerta;
+   - la **cadena de reconstrucciones es de un solo paso**: una reconstrucción declarada de las concesiones de
+     presión 1 y 2, ligadas a la Enmienda 2, ya no abre nada, y el rechazo lo dice con su nombre.
+3c. **Lo que la primera certificación externa encontró** (run sobre `bc8d984`, cuatro fragmentos, ~36–67 min cada
+   uno): **15 383 pruebas contadas, 24 fallas, 0 errores**, y **cinco guardias de `clinical_core` sin terminar** con
+   el tiempo de espera de 2 400 s por archivo, ya subido a 5 400 s. Las 24 fallas **no están diagnosticadas**: es lo
+   primero que hay que mirar de la certificación externa. El paso de privacidad falló por **siete falsos
+   positivos** —nombres de pruebas parametrizadas del propio repositorio— ya corregidos y con tres pruebas que lo
+   fijan.
 4. **Ninguna reserva cronotrópica está elegida.** La enmienda crea el ancla; qué reserva declara cada paciente, y
    si la declara, es decisión docente. Mientras no se declare, el comportamiento es idéntico al anterior (probado).
 5. **D4, D5 y D6 no están implementadas.** Aprobadas para desarrollo el 2026-12-19, sin candidato todavía.
@@ -6815,3 +6832,201 @@ de medición devuelve el mismo HTML que el pintor sin envolver (`test_b3`) y se 
 
 **Abierto, a decisión docente.** Si la cabecera debe **mostrar** el motor de cada valor —y no sólo permitir
 comprobarlo— es un cambio de lo que ve la persona que usa el simulador, y eso no está autorizado aquí.
+## TD-178 · Lo que este ciclo deja abierto (2026-12-20)
+
+Decisiones: `FD-VERIF-08`, `FD-A4-06`, `FD-A4-07`, `FD-ARRIVAL-01` a `FD-ARRIVAL-05`, `FD-D6-01` a `FD-D6-04`,
+`FD-CURR-01` a `FD-CURR-03`, `FD-P3-320`.
+
+1. **Las fallas de la certificación externa están clasificadas, y la causa raíz es una propiedad que el proyecto
+   nunca estableció: la reproducibilidad ENTRE MÁQUINAS.** Las fallas nombradas por la segunda corrida son, todas,
+   de la misma clase: `test_the_record_comes_from_the_frozen_package_and_is_reproduced_live`,
+   `test_the_predecessor_record_reproduces_on_its_own_tree`, `test_the_p2u1_record_is_reproduced_on_its_tree`,
+   `test_the_predecessor_and_every_prior_family_are_exact` y los dos que dependen del mismo registro
+   (`test_the_readiness`, `test_the_non_regression`), en `test_clinical_core_closure_guard.py`,
+   `test_clinical_core_systemic_stress.py`, `test_clinical_core_tone_domain.py` y
+   `test_clinical_core_oxygenation_link.py`. **Todas pasan localmente sobre el mismo commit** —medido: los cuatro
+   archivos sospechosos corridos aquí dieron 0 fallas en 528, 625, 685 y 783 s—. La evidencia de la causa: esos
+   registros congelados guardan **flotantes de doble precisión completa** (36 valores con 12 o más decimales, del
+   tipo `17.121471164029693`) y la prueba exige que la recomputación viva sea **igual byte a byte**. Una diferencia
+   de un ULP en cualquier llamada de la biblioteca matemática de otra máquina rompe la comparación. Clasificación:
+   **diferencia ambiental, no regresión**. Lo que falta para cerrarla del todo es el mensaje exacto de la
+   aserción, que la corrida en curso ya imprime (se añadieron las últimas 60 líneas del log de cada archivo roto).
+   **Qué decidir, y es decisión docente y arquitectónica:** o los registros guardan valores redondeados, o la
+   comparación admite una tolerancia, o la certificación declara su máquina. Ninguna se toca desde aquí: esos
+   digestos son parte de la evidencia del cierre de la Fase 2.
+1b. **Los cinco guardias que no terminaban eran configuración, y está corregida.** Con 2 400 s por archivo cinco
+   guardias de `clinical_core` morían a medio camino; con 5 400 s el fragmento 3 de 4 de la segunda corrida quedó
+   **verde**. Terminar y pasar se informaban mezclados —pytest sale 1 cuando terminó y hubo fallas— y ya no.
+2. **La Enmienda 4 sigue `CANDIDATE`.** Sus dos límites declarados están cerrados y su conjunto afectado está en
+   verde (430 pruebas), pero certificarla exige la suite completa con la vista previa, que es la corrida externa.
+3. **La instantánea de llegada no está cableada.** Nada registrado la lee, y las veinte pantallas de revisión no se
+   regeneraron. Cablearla a la autoridad viva es un paso aparte y una decisión docente aparte.
+4. **La frecuencia respiratoria del paciente de GI con severidad declarada llega a 33–40 /min** contra los 17 de la
+   sala. Es D2 con número: la magnitud del acoplamiento lactato → ventilación. No se tocó ningún coeficiente.
+5. **La reserva cronotrópica individual no resuelve D1 como se esperaba.** Mueve 1,08 y 1,24 /min a las dos horas.
+   Un techo por edad no representa al paciente añoso que no monta la taquicardia; o la reserva baja mucho más
+   —y con ella la lectura de llegada— o lo que falta es una **ganancia** reducida. Decisión docente.
+6. **D6 no está cableado.** La serie de multiplicadores es lo que el núcleo ya consume como `bleed`, y conectarla
+   es un paso aparte. La fracción de la hemostasia parcial y el minuto del resangrado son candidatos.
+7. **D4 y D5 no se abrieron.** La fuente única y mecanística de consciencia y la respuesta del gasto cardíaco a
+   precarga, poscarga, contractilidad y tono siguen sin candidato.
+8. **El documento oficial de Interna / Hospital Medicine sigue sin obtener ni verificar.** Es el único paso que
+   separa a ese programa de poder leer evidencia y de poder proponer casos, y no se puede resolver desde aquí.
+
+## TD-179 · Lo que D0, D1, D2 y la regeneración integral dejan declarado (2026-12-20)
+
+Rama `phase-3-gi-arrival-development-snapshot`, commit `50acc96`. Nada de esto está aprobado, calibrado ni
+validado clínicamente; nada está cableado a una pantalla.
+
+1. **El déficit de volumen no está declarado en absoluto.** `preload_fraction` y `reference_preload_fraction`
+   existen en el núcleo y los dos casos de hemorragia digestiva las dejan vacías: «cuánta sangre falta» entra hoy
+   sólo por la razón de entrega de oxígeno. Declararlas exige un ancla docente y es la primera decisión de D0.
+2. **La llegada es frágil de forma asimétrica en la razón de entrega.** Hacia el extremo bajo de su banda la
+   frecuencia cardíaca se mueve +20,86 /min y el lactato +3,278 mmol/L; hacia el alto, ≤3 /min. Si alguna vez se
+   calibra esta llegada, es la variable a acotar primero.
+3. **El relleno capilar no responde al estado de llegada.** Las diez perturbaciones de severidad lo mueven 0,000 s.
+   Sólo responde a lo que pasa después del arribo. No es un defecto demostrado: es una propiedad del modelo que
+   nadie ha revisado.
+4. **Adoptar los dos fenotipos de D1 obliga a decidir sobre la frecuencia escrita.** El fenotipo de respuesta
+   apagada llega 19,05 /min por debajo de los 123,8 /min que el caso tiene escritos, porque un paciente con la
+   respuesta apagada no puede llegar a esa frecuencia. O se cambia la frecuencia escrita, o se acepta la
+   diferencia como parte del fenotipo. No se puede pedir las dos cosas a la vez.
+5. **La vía respiratoria ácido-base sigue apagada y su encendido arrastra una cadena.** El cociente respiratorio
+   exige la mecánica respiratoria (P2T-5) y la mecánica exige la física ácido-base y la eficiencia de ventilación.
+   Mientras tanto el impulso respiratorio es función del lactato y no de la acidemia, y dos pacientes con lactatos
+   muy distintos respiran casi igual (≤2,4 /min de diferencia por 2,7 mmol/L).
+6. **El techo metabólico respiratorio comprime la diferencia entre pacientes.** Es la palanca real del nivel de la
+   FR (10 → 27,01; 30 → 36,47) y hoy satura al 96 % en el curso no tratado. Cambiarlo es recalibrar.
+7. **La ganancia respiratoria no es monótona y el umbral se comporta al revés.** No es un error de medición: lo
+   produce el reparto entre el término ventilatorio y el metabólico cuando el piso lo topa. Cualquier calibración
+   futura de estos tres parámetros tiene que tratarlos juntos, nunca de a uno.
+8. **El vasopresor le resta a la transfusión.** En la clase combinada la deuda final es 12,1 puntos peor que con
+   transfusión sola, y el relleno capilar 0,44 s peor. Dirección plausible —el vasopresor cambia perfusión por
+   presión—, magnitud sin revisar.
+9. **Un litro de cristaloide no cambia casi nada a las dos horas.** PAM +1,0 mmHg y −0,8 de 165 puntos de deuda.
+   La dirección es correcta y la magnitud, prácticamente nula; clínicamente se esperaría más mejoría transitoria.
+10. **La consciencia vale 0 bajo intervención.** Las 84 filas de la regeneración, en las seis clases y en los dos
+    pacientes, dan 0. El hallazgo de E4 sobre el canal neurológico compartido queda confirmado y agravado: la
+    consciencia no distingue ninguna clase de intervención.
+11. **Controlar la fuente no cambia el curso.** En el varón la endoscopia del minuto 60 deja la deuda, la
+    hemoglobina, la frecuencia respiratoria y el lactato exactamente iguales a los 120 minutos, y mueve sólo
+    +1,9 mmHg, −1,11 /min y −0,148 s de relleno. Es `TD-148` —la escala absoluta de la tasa de sangrado— visto
+    desde la intervención que más debería importar.
+12. **Con las mismas órdenes, en la mujer de 72 años la endoscopia no ocurre.** El motor heredado no produce
+    contribuidor de hemostasia: su condición (el paciente reanimado) no se cumple en el horizonte, y nada en la
+    regeneración lo decía hasta ahora. Es del **motor heredado**, no del núcleo, y es la primera vez que se mide.
+    Revisar esa condición es una decisión docente: concuerda con lo que E4 dejó abierto, que el control de la
+    fuente es alcanzable en la página viva y nunca fue revisado.
+13. **D6 no se puede cablear con un parámetro.** `GIHaemorrhage` lleva una tasa constante y una fracción
+    post-hemostasia, sin calendario por minuto, de modo que el control parcial, el fallido y el resangrado de
+    `clinical_source_control.py` **no tienen dónde expresarse**. Cablearlos exige darle al contribuidor una serie
+    por minuto, lo que es una **enmienda del núcleo**.
+14. **Las veinte pantallas de revisión no se regeneraron.** Salen de la autoridad viva, que no toma su llegada de
+    esta instantánea. Regenerarlas exige una decisión docente sobre cablear el estado de llegada.
+15. **Todo corre bajo la vista previa de certificación.** La Enmienda 4 sigue `CANDIDATE`; estos 62 resultados no
+    son evidencia de que el linaje real la acepte. Certificarla exige el nivel 3 completo sobre un candidato
+    inmutable.
+
+## TD-180 · Un módulo raíz nuevo rompe el conteo del registro sellado del tono (2026-12-20)
+
+`test_phase3_tone_review_records.py::test_c2_…` compara el **número** de módulos de aplicación con el que el
+registro sellado `PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json` guardó en su procedencia (316). Cada módulo
+raíz añadido después de sellarlo tiene que declararse en la tupla `newer` del propio archivo de prueba, con su
+motivo, o la prueba falla.
+
+1. **Falló sin que nadie lo notara.** `curricular_case_draft.py` entró en `f1713df` (ciclo del 2026-12-19) y no se
+   declaró: la prueba quedó roja desde entonces. Está **reproducido en un árbol separado sobre ese commit**, así que
+   es un fallo **previo**, no de la entrada curricular del 2026-12-20. Hoy quedan declarados los dos —el borrador
+   determinista de caso y la puerta de entrada— y la prueba vuelve a pasar.
+2. **El mecanismo invita a repetirlo.** La declaración vive en una tupla dentro del archivo de prueba, con los
+   motivos apilados en comentarios al final de líneas muy largas. Cada módulo raíz nuevo volverá a romperlo, y nada
+   avisa al añadirlo salvo correr esa prueba. Dos salidas posibles, ninguna tomada: que el nivel 2 de la verificación
+   escalonada incluya siempre esta prueba —que es lo barato—, o que la lista de adaptaciones declaradas viva en el
+   registro histórico y no en la prueba. **Decisión pendiente.**
+
+## TD-181 · Lo que el cierre de defectos D0–D7 deja abierto (2026-12-20)
+
+Rama `phase-3-defect-closure`. Registro completo con los seis campos por defecto:
+`docs/REGISTRO_DEFECTOS_D0_D7.md`. Nada está `CERTIFICADO`: la Enmienda 4 sigue `CANDIDATE`.
+
+1. **La maldistribución regional es lo que falta para que el daño del vasopresor tenga el signo correcto.** Medido:
+   el vasopresor solo cuesta 11,31 puntos de deuda en el punto bajo de precarga y 16,35 en el alto, es decir
+   **menos cuanto más hipovolémico está el paciente**, al revés de la enseñanza clínica. El mecanismo del modelo es
+   defendible —con poca precarga el tono casi no se traduce en presión— pero el daño real viene de la isquemia
+   regional, que este modelo no tiene. Ya está declarada como `FUTURE_RESEARCH_DEBT` en FD-P2X-6.
+2. **La regla logística de la endoscopia se traba a sí misma.** La mujer de 72 años queda 0,04 g/dL por debajo del
+   umbral de hemoglobina justo cuando la sangre termina de pasar, y como el sangrado sigue nunca vuelve a cumplir.
+   Tres salidas posibles, **ninguna autorizada**: bajar el umbral, darle histéresis, o contar la sangre ordenada
+   como reanimación durante una ventana. `family_engine` es la autoridad viva y esto es un parámetro clínico.
+3. **La carga ácida y el lactato están desacoplados.** Con la vía ácido-base encendida un paciente puede mostrar una
+   acidosis metabólica que se aclara mientras su lactato sigue subiendo. Son dos pozos independientes: la carga se
+   produce desde el déficit efectivo y el lactato tiene su propia cinética.
+4. **La paciente de 72 años no mueve la consciencia en ninguna condición.** Su deuda de llegada declarada es la
+   mitad de la del varón y su curso de 120 minutos nunca llega a la gravedad que el mecanismo necesita. Si se quiere
+   que el mecanismo se vea en los dos casos, lo que hay que revisar es la deuda de llegada, no el mecanismo.
+5. **Las variantes de fenotipo no son casos del banco.** `gi_bleed_57m_blunted_development_variant` y su par existen
+   sólo en la capa de desarrollo. Promover una a caso del banco cambiaría lo que ve el residente y es decisión
+   docente; adoptarla sobre el caso original exigiría cambiar su frecuencia escrita.
+6. **Los cinco desenlaces de `clinical_source_control.py` siguen sin cablear.** `GIHaemorrhage` lleva una tasa
+   constante y una fracción post-hemostasia, sin calendario por minuto: el control parcial, el fallido y el
+   resangrado no tienen dónde expresarse, y cablearlos es una **enmienda del núcleo**, no un parámetro.
+7. **Seis huecos curriculares esperan una entrada de diccionario que nadie ha verificado.** La clasificación los
+   separa de los dos de mecanismo, pero no los cierra: aplicar una entrada sin que alguien la verifique contra el
+   documento cambiaría los conteos de comportamientos ligados sin evidencia.
+8. **Las dos capacidades que al simulador le faltan de verdad** son la entrega de turno y el contexto de casos
+   recientes. No las cierra ninguna palabra.
+
+## TD-182 · Lo que el mandato de desarrollo continuo deja abierto (2026-12-20)
+
+Informe comparativo: `docs/INFORME_COMPARATIVO_2026_12_20.md`. Ramas `phase-3-defect-closure` (líneas 1 y 2) y
+`clinical-encounter-v0.13` (línea 3).
+
+1. **Certificar la Enmienda 4 es lo único que bloquea la promoción del candidato clínico.** La certificación de
+   nivel 3 falla por una sola condición de la compuerta, `active_core_certified`, porque la enmienda sigue
+   `CANDIDATE`. Las otras tres condiciones pasan. No hay nada que arreglar en el código: hay una decisión que tomar.
+2. **La consciencia común no se recupera.** Lo encontró la segunda familia: un paciente con la ventilación y la
+   saturación restauradas del todo sigue en el nivel con el que llegó. Para un opioide revertido con naloxona eso es
+   incorrecto, y revisar el compuesto de la Enmienda 2 es una decisión de modelado y clínica.
+3. **La tardanza de un antídoto no cuesta nada.** Naloxona cuarenta minutos más tarde llega al mismo punto final: la
+   deuda se acumula demasiado despacio a esta escala para que el retraso tenga consecuencia.
+4. **La saturación no tiene piso.** El enlace alveolar relativo la lleva a 0,0 sin que nada en el núcleo decida qué
+   pasa ahí.
+5. **El oxígeno suplementario no tiene representación.** La trampa clásica de la intoxicación por opioides —una
+   saturación que mejora mientras la ventilación falla— no se puede mostrar: cambiar la FiO₂ no mueve la saturación.
+6. **La regla logística de la endoscopia sigue sin resolverse en la autoridad viva.** El rediseño de seis etapas
+   corre **al lado** de `family_engine`, que no se modificó. Cuál de las tres salidas se adopta —umbral, histéresis o
+   ventana de la sangre ordenada— es decisión docente.
+7. **La deuda y el lactato no distinguen los resultados del procedimiento.** En un paciente ya reanimado la entrega
+   queda por encima de la demanda en los cuatro desenlaces, así que la deuda se aclara a su propia constante. La
+   presión y el relleno capilar sí los distinguen. Es una propiedad declarada, no un fallo.
+8. **Ocho de las veinte trayectorias perdieron su paso de vasopresor.** Sobre el candidato común el paciente sí se
+   reanima y la hipotensión no vuelve, así que los caminos condicionales que la esperaban no se alcanzan. Queda
+   declarado por trayectoria; si la revisión docente quiere esos caminos, hay que reescribir sus disparadores.
+9. **El documento de Interna no se pudo obtener desde esta sesión.** `connect_rejected`, HTTP 403 del proxy, en los
+   dos sitios oficiales. Hace falta permitir los hosts o que una persona entregue el PDF; la vía de entrega ya existe
+   (`curricular_intake`).
+10. **Seis competencias de Interna no tienen código ni página oficiales.** Están a propósito vacías: inventarlas
+    sería peor que no tener marco. Las rellena quien verifique.
+11. **Las dos capacidades nuevas no están cableadas a ninguna pantalla.** La entrega de turno y el contexto de casos
+    recientes existen como declaraciones y como vinculación; ningún encuentro las declara todavía, así que los dos
+    comportamientos que las necesitan siguen `NOT_ASSESSABLE` en cualquier encuentro real.
+
+## TD-183 · El contexto del encuentro se repite en cada paso del registro
+
+El bloque `context` del Management Trace lleva la entrega de turno y los casos recientes **en cada paso**, porque esa
+información estaba disponible en cada decisión y el registro se lee paso a paso. Es la representación honesta y es la
+que la capa de lectura ya sabe recorrer sin cambiar su maquinaria (`_paths_of_a_step`), pero **duplica** datos
+idénticos tantas veces como turnos tenga el encuentro. Una representación a nivel de encuentro, con los pasos
+apuntando a ella, sería más compacta y exigiría que `curricular_view._at` supiera leer fuera del paso. No se hizo:
+cambiar la forma del registro es generar una **sucesora** de cada representación publicada, y la compacidad no es
+razón suficiente. Queda anotado para cuando otra razón lo pida.
+
+## TD-184 · Una versión de concesión escrita por su nombre fuera de su módulo
+
+`runtime_faculty_review` fijaba `GRANT_ID_V3` y `runtime_faculty_bundle` resolvía a `GRANT_V3` por una cadena de
+`elif`. Al re-ligar el linaje a la Enmienda 4 eso apagó el entorno de revisión docente entero y dejó a un artefacto
+sin concesión nombrada resolviendo a una versión superada. Reparado, y las dos vías son ahora agnósticas de la
+versión. **Lo que queda de deuda** es que la frontera que impide a esos módulos decidir —sólo leen constantes de
+sólo lectura— se comprueba por una lista escrita a mano en `test_g13`: una constante nueva hay que añadirla ahí, y
+olvidarlo es un fallo ruidoso pero por la razón equivocada. Un invariante que derivara la lista del módulo de
+concesiones sería mejor.

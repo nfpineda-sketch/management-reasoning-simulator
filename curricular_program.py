@@ -342,6 +342,9 @@ def proposal_inputs(program: Mapping, competency_code: str, *, training_stage: s
         "schema": "case_proposal_inputs_v1", "stage": STAGES[5],
         "document": {key: value for key, value in document.items() if key in DOCUMENT_FIELDS}
                     | {"document_state": state, "may_read_evidence": may_read_evidence(state)},
+        # De `clinical-encounter-v0.13`: la propuesta nombra SU programa, para que quien la reciba no tenga
+        # que volver a buscarlo. El estado del documento ya viaja arriba, dentro del bloque `document`.
+        "program_id": program.get("program_id"),
         "competency": {"code": entry["code"], "label": entry["label"], "locator": entry.get("locator")},
         "training_stage": str(training_stage),
         "clinical_context": contexts[str(family)],

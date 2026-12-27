@@ -1,0 +1,1802 @@
+{
+  "encounter": {
+    "case_id": "gi_bleed_57m",
+    "setting": "development encounter, faculty review environment"
+  },
+  "events_capture": {
+    "path": "test_data/clinical_trace_example_events.json",
+    "sha256": "8db43d5616b50a7416015a3a0d5cf9fe59870abe6c998ef415b86b97e9fe5422",
+    "turns": 2
+  },
+  "how_to_reproduce": "clinical_trace_example.build(): read the captured events with clinical_trace.read(events, encounter=ENCOUNTER, profile=profile()), then curricular_view.readings(trace, curricular_view.FRAMEWORKS). No encounter is re-run and no model is called.",
+  "layer_versions": {
+    "clinical_trace": "CT-1",
+    "curricular_view": "CV-1"
+  },
+  "profile": {
+    "expected_effects_from": "development_management_trace.EXPECTED",
+    "forbidden_claims": [
+      "bleeding stopped",
+      "resuscitation complete",
+      "patient cured",
+      "safe for discharge",
+      "management complete"
+    ],
+    "id": "GI_DEVELOPMENT_MODEL_V1"
+  },
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-21",
+    "generating_code": {
+      "clinical_trace.py": "6898a032016c3757002722eb575e248d1a1aa8900877ba0a90ca44a9992eaa3c",
+      "clinical_trace_example.py": "546314008bc6c1dc2024205e2c3415123606004fae3aec886a60ef2e0fd4c2a1",
+      "curricular_view.py": "4016b8c17fddcd3963aa4f6206a335975f585b893fb7643ee41e5c5ac7bde713",
+      "development_management_trace.py": "287943dd8d13d3c7341ad0d05b21dbb0a2b6da16166622bcf841f2ce659ef5c9",
+      "historical_records.py": "8f3d3a209cdd75cd4d170268743a05746bb1532b34fd3654da2a317834221535",
+      "reasoning_provenance.py": "d4a09d6522589cfe1f3abc621779f13964d926eb8a41ea8ee9bbe6dbea63b32c",
+      "trace_phase0.py": "aa8878bcf76b6433175c89eab1beb4ded554a615ab749f38e819cfa4e697cb38"
+    },
+    "generating_code_fingerprint": "147291cc72c707e7608403d0dcac7098d62fc8e76c1c656bf239b1f0236138fe",
+    "grant_id": null,
+    "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3",
+    "record_schema_version": 1,
+    "source_data_digest": "e0d2dfd351bf34fbe4802a534dc53cdb35a6506bc981cd23ed431872f7dfa36e",
+    "source_snapshot_id": null,
+    "supersedes": {
+      "file_sha256": "cbc84bac407482c36f907e3e3d742ee3aa0a1942492026aa07efca3f35d623cd",
+      "record": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2.json"
+    }
+  },
+  "record_digest": "c7a69e65a28727f169674c1413f1c15d867c224be504df3fbb3384eb5bfab0db",
+  "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3",
+  "rendering": "CLINICAL_MANAGEMENT_TRACE CT-1 · clinical_management_trace_v1\nencounter: case_id gi_bleed_57m, setting development encounter, faculty review environment\nturns: 2 · last minute: 30 · profile: GI_DEVELOPMENT_MODEL_V1\n\n-- step 1: minute 0 -> 15\n   State at the decision [OBSERVED]: crt 5, dbp 54, hr 124, mental_status Alert, pulse_present True, respiratory_rate 26, rhythm Sinus tachycardia, sbp 88, spo2 97, work_of_breathing Normal\n   Visible when they decided [OBSERVED]: crt 5, dbp 54, hr 124, mental_status Alert, pulse_present True, respiratory_rate 26, rhythm Sinus tachycardia, sbp 88, spo2 97, work_of_breathing Normal\n   Results still pending [OBSERVED]: none\n   Priority expressed [RESIDENT_EXPRESSED, composed]: improve arterial pressure and tissue perfusion\n   Working model expressed [RESIDENT_EXPRESSED, completed]: Haemorrhagic shock from an upper gastrointestinal bleed\n   Action, as written [RESIDENT_EXPRESSED]: Give 1 litre of normal saline over 15 minutes. Transfuse 2 units of packed red cells. Reassess in 15 minutes. I expect the blood pressure and perfusion to improve.\n     | \n     | Guided reasoning completion: **Working model:** Haemorrhagic shock from an upper gastrointestinal bleed  \n     | **Management priority:** improve arterial pressure and tissue perfusion  \n     | **Expected effect:** A higher perfusion pressure while the source is controlled  \n     | **Reassessment:** Blood pressure, heart rate and capillary refill in 15 minutes in 15 minutes\n   Written through [OBSERVED]: entry_point guided_form, id 8c28aa6e68ec, written_at_min 0\n   Orders and their fate [OBSERVED]: class fluid, executed_at_min 0, fate EXECUTED, order fluid normal saline 1000 mL, order_id 4925e1b678a7459e:0, written_at_min 0; class blood, executed_at_min 0, fate EXECUTED, order blood 2 units, order_id 4925e1b678a7459e:1, written_at_min 0; class reassessment, executed_at_min 0, fate EXECUTED, order reassessment 15 min, order_id 8c28aa6e68ec:2, timing delay_min 15, observed_at_min 15, wait False, written_at_min 0\n   Expected by the resident [RESIDENT_EXPRESSED, completed]: A higher perfusion pressure while the source is controlled\n   Expected by the model [MODEL_DERIVED]: effect Crystalloid adds circulating volume for a while; part of it leaves the circulation. It does not stop the bleeding., order fluid normal saline 1000 mL, order_class fluid; effect Red cells replace lost blood and support the pressure while they are given. They do not stop the bleeding., order blood 2 units, order_class blood; effect Time passes. The bleeding continues., order reassessment 15 min, order_class reassessment\n   Observed response [OBSERVED]: direction fell, field crt, from 5, to 3.9; direction rose, field dbp, from 54, to 58; direction fell, field hr, from 124, to 117; direction fell, field respiratory_rate, from 26, to 22; direction rose, field sbp, from 88, to 94\n   Events of the course [UNKNOWN]: NOT_RECORDED\n   Reassessment named [RESIDENT_EXPRESSED, completed]: Blood pressure, heart rate and capillary refill in 15 minutes\n   Where the simulator decided [OBSERVED]: none\n   State after [OBSERVED]: crt 3.9, dbp 58, glucose_mg_dl 118, hr 117, map 70, mental_status Alert, pulse_present True, respiratory_rate 22, respiratory_support Room air, rhythm Sinus tachycardia, sbp 94, spo2 97, temperature_c 36.5, work_of_breathing Normal\n\n-- step 2: minute 15 -> 30\n   State at the decision [OBSERVED]: crt 3.9, dbp 58, glucose_mg_dl 118, hr 117, map 70, mental_status Alert, pulse_present True, respiratory_rate 22, respiratory_support Room air, rhythm Sinus tachycardia, sbp 94, spo2 97, temperature_c 36.5, work_of_breathing Normal\n   Visible when they decided [OBSERVED]: crt 3.9, dbp 58, glucose_mg_dl 118, hr 117, map 70, mental_status Alert, pulse_present True, respiratory_rate 22, respiratory_support Room air, rhythm Sinus tachycardia, sbp 94, spo2 97, temperature_c 36.5, work_of_breathing Normal\n   Results still pending [OBSERVED]: none\n   Priority expressed [RESIDENT_EXPRESSED]: NOT_EXPRESSED\n   Working model expressed [RESIDENT_EXPRESSED, carried]: Haemorrhagic shock from an upper gastrointestinal bleed\n   Action, as written [RESIDENT_EXPRESSED]: Start norepinephrine at 5 mcg/min. Reassess in 15 minutes.\n     | \n     | Guided reasoning completion: **Working model:** Haemorrhagic shock from an upper gastrointestinal bleed  \n     | **Management priority:**   \n     | **Expected effect:** A higher perfusion pressure while the source is controlled  \n     | **Reassessment:** Blood pressure, heart rate and capillary refill in 15 minutes in 15 minutes\n   Written through [OBSERVED]: entry_point guided_form, id e817936db7e2, written_at_min 15\n   Orders and their fate [OBSERVED]: class norepinephrine, executed_at_min 15, fate EXECUTED, order norepinephrine start 5 mcg/min, order_id 9702856f44064f51:0, written_at_min 15; class reassessment, executed_at_min 15, fate EXECUTED, order reassessment 15 min, order_id e817936db7e2:1, timing delay_min 15, observed_at_min 30, wait False, written_at_min 15\n   Expected by the resident [RESIDENT_EXPRESSED, completed]: A higher perfusion pressure while the source is controlled\n   Expected by the model [MODEL_DERIVED]: effect A vasopressor supports the pressure while it runs. It does not replace volume and does not stop the bleeding., order norepinephrine start 5 mcg/min, order_class norepinephrine; effect Time passes. The bleeding continues., order reassessment 15 min, order_class reassessment\n   Observed response [OBSERVED]: direction fell, field crt, from 3.9, to 3.5; direction rose, field dbp, from 58, to 65; direction fell, field hr, from 117, to 115; direction rose, field map, from 70, to 79; direction fell, field respiratory_rate, from 22, to 20; direction rose, field sbp, from 94, to 106\n   Events of the course [UNKNOWN]: NOT_RECORDED\n   Reassessment named [RESIDENT_EXPRESSED, completed]: Blood pressure, heart rate and capillary refill in 15 minutes\n   Where the simulator decided [OBSERVED]: none\n   State after [OBSERVED]: crt 3.5, dbp 65, glucose_mg_dl 118, hr 115, map 79, mental_status Alert, pulse_present True, respiratory_rate 20, respiratory_support Room air, rhythm Sinus tachycardia, sbp 106, spo2 97, temperature_c 36.5, work_of_breathing Normal\n\nWhat this is not: This record names no competency, milestone, training stage or objective, and says of no conduct that it was right or wrong. A criterion is read onto it by a curricular layer that never writes it.",
+  "representation": {
+    "events_digest": "dc6d531497f88bfed1fea64bb87b6e06f1d5053c9a9bf152c114888c1c8e21f6",
+    "schema": "clinical_management_trace_v1",
+    "trace_digest": "985f8d1bc7db0a848299bd1bc8ec3724afbb1b37311a16b9863b5203efb55c14",
+    "version": "CT-1"
+  },
+  "trace": {
+    "absences": {
+      "NOT_EXPRESSED": "the resident did not express it. It is not an omission and not a failure.",
+      "NOT_RECORDED": "the encounter recorded no value here at all (and, for a reasoning slot, did not record where it came from). It is not read as stated and not read as absent conduct.",
+      "UNKNOWN": "the runtime did not record it (an older encounter, or a field that did not exist yet).",
+      "limitations": "the simulator, not the resident, decided what happened: no conduct is read from it."
+    },
+    "encounter": {
+      "arrival": {
+        "provenance": "UNKNOWN",
+        "source": "case",
+        "value": null
+      },
+      "declared": {
+        "provenance": "AUTHORED",
+        "source": "caller",
+        "value": {
+          "case_id": "gi_bleed_57m",
+          "setting": "development encounter, faculty review environment"
+        }
+      },
+      "entries_that_are_not_turns": {
+        "provenance": "OBSERVED",
+        "source": "management trace",
+        "value": 0
+      },
+      "events_digest": {
+        "provenance": "OBSERVED",
+        "source": "management trace",
+        "value": "dc6d531497f88bfed1fea64bb87b6e06f1d5053c9a9bf152c114888c1c8e21f6"
+      },
+      "last_minute": {
+        "provenance": "OBSERVED",
+        "source": "clock",
+        "value": 30
+      },
+      "profile": {
+        "provenance": "AUTHORED",
+        "source": "profile",
+        "value": "GI_DEVELOPMENT_MODEL_V1"
+      },
+      "turns": {
+        "provenance": "OBSERVED",
+        "source": "management trace",
+        "value": 2
+      }
+    },
+    "how_legend": {
+      "NOT_RECORDED": "the encounter did not record where this slot came from; it is NOT read as stated",
+      "carried": "stated earlier in this encounter",
+      "completed": "completed in the follow-up",
+      "composed": "composed by the application from your other words",
+      "retrospective": "explained afterwards, as a retrospective",
+      "shared": "shared with the plan of an earlier decision",
+      "stated": "stated in this entry"
+    },
+    "provenance_legend": {
+      "AUTHORED": "written before the encounter: the case's arrival, or a scripted step nobody typed",
+      "MODEL_DERIVED": "a fixed reading the declared profile supplies",
+      "OBSERVED": "produced by the runtime of this encounter",
+      "RESIDENT_EXPRESSED": "what the resident typed or answered",
+      "UNKNOWN": "the runtime did not say"
+    },
+    "record_type": "CLINICAL_MANAGEMENT_TRACE",
+    "schema": "clinical_management_trace_v1",
+    "steps": [
+      {
+        "action": {
+          "execution_status": {
+            "provenance": "OBSERVED",
+            "source": "order ledger",
+            "value": "executed"
+          },
+          "interpreted": {
+            "provenance": "OBSERVED",
+            "source": "reader",
+            "value": [
+              {
+                "administration_duration_min": 15.0,
+                "fluid_type": "normal saline",
+                "type": "fluid",
+                "volume_ml": 1000.0
+              },
+              {
+                "type": "blood",
+                "units": 2.0
+              },
+              {
+                "delay_min": 15,
+                "focus": "perfusion",
+                "type": "reassessment"
+              }
+            ]
+          },
+          "orders": {
+            "provenance": "OBSERVED",
+            "source": "order ledger",
+            "value": [
+              {
+                "class": "fluid",
+                "executed_at_min": 0,
+                "fate": "EXECUTED",
+                "order": "fluid normal saline 1000 mL",
+                "order_id": "4925e1b678a7459e:0",
+                "timing": null,
+                "written_at_min": 0
+              },
+              {
+                "class": "blood",
+                "executed_at_min": 0,
+                "fate": "EXECUTED",
+                "order": "blood 2 units",
+                "order_id": "4925e1b678a7459e:1",
+                "timing": null,
+                "written_at_min": 0
+              },
+              {
+                "class": "reassessment",
+                "executed_at_min": 0,
+                "fate": "EXECUTED",
+                "order": "reassessment 15 min",
+                "order_id": "8c28aa6e68ec:2",
+                "timing": {
+                  "delay_min": 15,
+                  "observed_at_min": 15,
+                  "wait": false
+                },
+                "written_at_min": 0
+              }
+            ]
+          },
+          "submission": {
+            "provenance": "OBSERVED",
+            "source": "submission",
+            "value": {
+              "entry_point": "guided_form",
+              "id": "8c28aa6e68ec",
+              "written_at_min": 0
+            }
+          },
+          "text": {
+            "provenance": "RESIDENT_EXPRESSED",
+            "source": "submission",
+            "value": "Give 1 litre of normal saline over 15 minutes. Transfuse 2 units of packed red cells. Reassess in 15 minutes. I expect the blood pressure and perfusion to improve.\n\nGuided reasoning completion: **Working model:** Haemorrhagic shock from an upper gastrointestinal bleed  \n**Management priority:** improve arterial pressure and tissue perfusion  \n**Expected effect:** A higher perfusion pressure while the source is controlled  \n**Reassessment:** Blood pressure, heart rate and capillary refill in 15 minutes in 15 minutes"
+          }
+        },
+        "advance_minutes": {
+          "provenance": "OBSERVED",
+          "source": "clock",
+          "value": 15
+        },
+        "available_information": {
+          "inconsistencies": {
+            "provenance": "OBSERVED",
+            "source": "observation_snapshot",
+            "value": []
+          },
+          "results_pending": {
+            "provenance": "OBSERVED",
+            "source": "results_pending",
+            "value": []
+          },
+          "static_results_reported": {
+            "provenance": "OBSERVED",
+            "source": "observation_snapshot",
+            "value": []
+          },
+          "visible_after_the_turn": {
+            "provenance": "OBSERVED",
+            "source": "observation_snapshot.visible",
+            "value": {
+              "crt": 3.9,
+              "dbp": 58,
+              "glucose_mg_dl": 118,
+              "hr": 117,
+              "map": 70,
+              "mental_status": "Alert",
+              "pulse_present": true,
+              "respiratory_rate": 22,
+              "respiratory_support": "Room air",
+              "rhythm": "Sinus tachycardia",
+              "sbp": 94,
+              "spo2": 97,
+              "temperature_c": 36.5,
+              "work_of_breathing": "Normal"
+            }
+          },
+          "visible_at_the_decision": {
+            "provenance": "OBSERVED",
+            "source": "state_before.observable, through the encounter's own list of visible fields",
+            "value": {
+              "crt": 5,
+              "dbp": 54,
+              "hr": 124,
+              "mental_status": "Alert",
+              "pulse_present": true,
+              "respiratory_rate": 26,
+              "rhythm": "Sinus tachycardia",
+              "sbp": 88,
+              "spo2": 97,
+              "work_of_breathing": "Normal"
+            }
+          }
+        },
+        "decision_minute": {
+          "provenance": "OBSERVED",
+          "source": "clock",
+          "value": 0
+        },
+        "expected_by_model": {
+          "provenance": "MODEL_DERIVED",
+          "source": "profile:GI_DEVELOPMENT_MODEL_V1",
+          "value": [
+            {
+              "effect": "Crystalloid adds circulating volume for a while; part of it leaves the circulation. It does not stop the bleeding.",
+              "order": "fluid normal saline 1000 mL",
+              "order_class": "fluid"
+            },
+            {
+              "effect": "Red cells replace lost blood and support the pressure while they are given. They do not stop the bleeding.",
+              "order": "blood 2 units",
+              "order_class": "blood"
+            },
+            {
+              "effect": "Time passes. The bleeding continues.",
+              "order": "reassessment 15 min",
+              "order_class": "reassessment"
+            }
+          ]
+        },
+        "expected_by_resident": {
+          "how": "completed",
+          "how_label": "completed in the follow-up",
+          "own_words": true,
+          "provenance": "RESIDENT_EXPRESSED",
+          "value": "A higher perfusion pressure while the source is controlled"
+        },
+        "limitations": {
+          "provenance": "OBSERVED",
+          "source": "trace_phase0.limitations",
+          "value": []
+        },
+        "links": {
+          "events_follow_orders": [],
+          "follows_step": null,
+          "orders_of_this_step": [
+            "4925e1b678a7459e:0",
+            "4925e1b678a7459e:1",
+            "8c28aa6e68ec:2"
+          ]
+        },
+        "n": 1,
+        "observed": {
+          "changes": {
+            "provenance": "OBSERVED",
+            "source": "state_before.observable, through the encounter's own list of visible fields vs observation_snapshot",
+            "value": [
+              {
+                "direction": "fell",
+                "field": "crt",
+                "from": 5,
+                "to": 3.9
+              },
+              {
+                "direction": "rose",
+                "field": "dbp",
+                "from": 54,
+                "to": 58
+              },
+              {
+                "direction": "fell",
+                "field": "hr",
+                "from": 124,
+                "to": 117
+              },
+              {
+                "direction": "fell",
+                "field": "respiratory_rate",
+                "from": 26,
+                "to": 22
+              },
+              {
+                "direction": "rose",
+                "field": "sbp",
+                "from": 88,
+                "to": 94
+              }
+            ]
+          },
+          "events": {
+            "provenance": "UNKNOWN",
+            "source": "course events",
+            "value": null
+          },
+          "not_comparable": {
+            "provenance": "OBSERVED",
+            "source": "state_before.observable, through the encounter's own list of visible fields vs observation_snapshot",
+            "value": [
+              {
+                "field": "glucose_mg_dl",
+                "in_the_closing_reading": true,
+                "in_the_opening_reading": false
+              },
+              {
+                "field": "map",
+                "in_the_closing_reading": true,
+                "in_the_opening_reading": false
+              },
+              {
+                "field": "respiratory_support",
+                "in_the_closing_reading": true,
+                "in_the_opening_reading": false
+              },
+              {
+                "field": "temperature_c",
+                "in_the_closing_reading": true,
+                "in_the_opening_reading": false
+              }
+            ]
+          },
+          "reading": {
+            "provenance": "UNKNOWN",
+            "value": null
+          }
+        },
+        "priority": {
+          "how": "composed",
+          "how_label": "composed by the application from your other words",
+          "own_words": false,
+          "provenance": "RESIDENT_EXPRESSED",
+          "value": "improve arterial pressure and tissue perfusion"
+        },
+        "reasoning": {
+          "expected_effect": {
+            "how": "completed",
+            "how_label": "completed in the follow-up",
+            "own_words": true,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "A higher perfusion pressure while the source is controlled"
+          },
+          "preservation_goal": {
+            "how": null,
+            "how_label": null,
+            "own_words": null,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "NOT_EXPRESSED"
+          },
+          "problem_representation": {
+            "how": "completed",
+            "how_label": "completed in the follow-up",
+            "own_words": true,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "Haemorrhagic shock from an upper gastrointestinal bleed"
+          },
+          "rationale": {
+            "how": null,
+            "how_label": null,
+            "own_words": null,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "NOT_EXPRESSED"
+          },
+          "reassessment_target": {
+            "how": "completed",
+            "how_label": "completed in the follow-up",
+            "own_words": true,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "Blood pressure, heart rate and capillary refill in 15 minutes"
+          }
+        },
+        "reassessment": {
+          "resident": {
+            "how": "completed",
+            "how_label": "completed in the follow-up",
+            "own_words": true,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "Blood pressure, heart rate and capillary refill in 15 minutes"
+          },
+          "timing": {
+            "provenance": "UNKNOWN",
+            "source": "time semantics",
+            "value": null
+          }
+        },
+        "response_minute": {
+          "provenance": "OBSERVED",
+          "source": "clock",
+          "value": 15
+        },
+        "state_after": {
+          "provenance": "OBSERVED",
+          "source": "observation_snapshot.visible",
+          "value": {
+            "crt": 3.9,
+            "dbp": 58,
+            "glucose_mg_dl": 118,
+            "hr": 117,
+            "map": 70,
+            "mental_status": "Alert",
+            "pulse_present": true,
+            "respiratory_rate": 22,
+            "respiratory_support": "Room air",
+            "rhythm": "Sinus tachycardia",
+            "sbp": 94,
+            "spo2": 97,
+            "temperature_c": 36.5,
+            "work_of_breathing": "Normal"
+          }
+        },
+        "state_before": {
+          "provenance": "OBSERVED",
+          "source": "state_before.observable, through the encounter's own list of visible fields",
+          "value": {
+            "crt": 5,
+            "dbp": 54,
+            "hr": 124,
+            "mental_status": "Alert",
+            "pulse_present": true,
+            "respiratory_rate": 26,
+            "rhythm": "Sinus tachycardia",
+            "sbp": 88,
+            "spo2": 97,
+            "work_of_breathing": "Normal"
+          }
+        },
+        "versions": {
+          "provenance": "OBSERVED",
+          "source": "trace_phase0.versions",
+          "value": {
+            "case_bank_version": "1.0.0",
+            "case_id": "CE-f13b12f41e",
+            "code_version": "a5d37020dafa",
+            "engine_family": "gi_bleed",
+            "event_provenance_schema": "event_provenance_v1",
+            "ledger_schema": "order_ledger_v1",
+            "phase0_schema": "phase0_trace_v1",
+            "trace_schema": "management_trace_v1",
+            "variant_id": "gi_bleed_57m"
+          }
+        }
+      },
+      {
+        "action": {
+          "execution_status": {
+            "provenance": "OBSERVED",
+            "source": "order ledger",
+            "value": "executed"
+          },
+          "interpreted": {
+            "provenance": "OBSERVED",
+            "source": "reader",
+            "value": [
+              {
+                "operation": "start",
+                "rate": 5.0,
+                "type": "norepinephrine",
+                "units": "mcg/min"
+              },
+              {
+                "delay_min": 15,
+                "focus": "perfusion",
+                "type": "reassessment"
+              }
+            ]
+          },
+          "orders": {
+            "provenance": "OBSERVED",
+            "source": "order ledger",
+            "value": [
+              {
+                "class": "norepinephrine",
+                "executed_at_min": 15,
+                "fate": "EXECUTED",
+                "order": "norepinephrine start 5 mcg/min",
+                "order_id": "9702856f44064f51:0",
+                "timing": null,
+                "written_at_min": 15
+              },
+              {
+                "class": "reassessment",
+                "executed_at_min": 15,
+                "fate": "EXECUTED",
+                "order": "reassessment 15 min",
+                "order_id": "e817936db7e2:1",
+                "timing": {
+                  "delay_min": 15,
+                  "observed_at_min": 30,
+                  "wait": false
+                },
+                "written_at_min": 15
+              }
+            ]
+          },
+          "submission": {
+            "provenance": "OBSERVED",
+            "source": "submission",
+            "value": {
+              "entry_point": "guided_form",
+              "id": "e817936db7e2",
+              "written_at_min": 15
+            }
+          },
+          "text": {
+            "provenance": "RESIDENT_EXPRESSED",
+            "source": "submission",
+            "value": "Start norepinephrine at 5 mcg/min. Reassess in 15 minutes.\n\nGuided reasoning completion: **Working model:** Haemorrhagic shock from an upper gastrointestinal bleed  \n**Management priority:**   \n**Expected effect:** A higher perfusion pressure while the source is controlled  \n**Reassessment:** Blood pressure, heart rate and capillary refill in 15 minutes in 15 minutes"
+          }
+        },
+        "advance_minutes": {
+          "provenance": "OBSERVED",
+          "source": "clock",
+          "value": 15
+        },
+        "available_information": {
+          "inconsistencies": {
+            "provenance": "OBSERVED",
+            "source": "observation_snapshot",
+            "value": []
+          },
+          "results_pending": {
+            "provenance": "OBSERVED",
+            "source": "results_pending",
+            "value": []
+          },
+          "static_results_reported": {
+            "provenance": "OBSERVED",
+            "source": "observation_snapshot",
+            "value": []
+          },
+          "visible_after_the_turn": {
+            "provenance": "OBSERVED",
+            "source": "observation_snapshot.visible",
+            "value": {
+              "crt": 3.5,
+              "dbp": 65,
+              "glucose_mg_dl": 118,
+              "hr": 115,
+              "map": 79,
+              "mental_status": "Alert",
+              "pulse_present": true,
+              "respiratory_rate": 20,
+              "respiratory_support": "Room air",
+              "rhythm": "Sinus tachycardia",
+              "sbp": 106,
+              "spo2": 97,
+              "temperature_c": 36.5,
+              "work_of_breathing": "Normal"
+            }
+          },
+          "visible_at_the_decision": {
+            "provenance": "OBSERVED",
+            "source": "previous turn's observation_snapshot (same minute)",
+            "value": {
+              "crt": 3.9,
+              "dbp": 58,
+              "glucose_mg_dl": 118,
+              "hr": 117,
+              "map": 70,
+              "mental_status": "Alert",
+              "pulse_present": true,
+              "respiratory_rate": 22,
+              "respiratory_support": "Room air",
+              "rhythm": "Sinus tachycardia",
+              "sbp": 94,
+              "spo2": 97,
+              "temperature_c": 36.5,
+              "work_of_breathing": "Normal"
+            }
+          }
+        },
+        "decision_minute": {
+          "provenance": "OBSERVED",
+          "source": "clock",
+          "value": 15
+        },
+        "expected_by_model": {
+          "provenance": "MODEL_DERIVED",
+          "source": "profile:GI_DEVELOPMENT_MODEL_V1",
+          "value": [
+            {
+              "effect": "A vasopressor supports the pressure while it runs. It does not replace volume and does not stop the bleeding.",
+              "order": "norepinephrine start 5 mcg/min",
+              "order_class": "norepinephrine"
+            },
+            {
+              "effect": "Time passes. The bleeding continues.",
+              "order": "reassessment 15 min",
+              "order_class": "reassessment"
+            }
+          ]
+        },
+        "expected_by_resident": {
+          "how": "completed",
+          "how_label": "completed in the follow-up",
+          "own_words": true,
+          "provenance": "RESIDENT_EXPRESSED",
+          "value": "A higher perfusion pressure while the source is controlled"
+        },
+        "limitations": {
+          "provenance": "OBSERVED",
+          "source": "trace_phase0.limitations",
+          "value": []
+        },
+        "links": {
+          "events_follow_orders": [],
+          "follows_step": 1,
+          "orders_of_this_step": [
+            "9702856f44064f51:0",
+            "e817936db7e2:1"
+          ]
+        },
+        "n": 2,
+        "observed": {
+          "changes": {
+            "provenance": "OBSERVED",
+            "source": "previous turn's observation_snapshot (same minute) vs observation_snapshot",
+            "value": [
+              {
+                "direction": "fell",
+                "field": "crt",
+                "from": 3.9,
+                "to": 3.5
+              },
+              {
+                "direction": "rose",
+                "field": "dbp",
+                "from": 58,
+                "to": 65
+              },
+              {
+                "direction": "fell",
+                "field": "hr",
+                "from": 117,
+                "to": 115
+              },
+              {
+                "direction": "rose",
+                "field": "map",
+                "from": 70,
+                "to": 79
+              },
+              {
+                "direction": "fell",
+                "field": "respiratory_rate",
+                "from": 22,
+                "to": 20
+              },
+              {
+                "direction": "rose",
+                "field": "sbp",
+                "from": 94,
+                "to": 106
+              }
+            ]
+          },
+          "events": {
+            "provenance": "UNKNOWN",
+            "source": "course events",
+            "value": null
+          },
+          "not_comparable": {
+            "provenance": "OBSERVED",
+            "source": "previous turn's observation_snapshot (same minute) vs observation_snapshot",
+            "value": null
+          },
+          "reading": {
+            "provenance": "UNKNOWN",
+            "value": null
+          }
+        },
+        "priority": {
+          "how": null,
+          "how_label": null,
+          "own_words": null,
+          "provenance": "RESIDENT_EXPRESSED",
+          "value": "NOT_EXPRESSED"
+        },
+        "reasoning": {
+          "expected_effect": {
+            "how": "completed",
+            "how_label": "completed in the follow-up",
+            "own_words": true,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "A higher perfusion pressure while the source is controlled"
+          },
+          "preservation_goal": {
+            "how": null,
+            "how_label": null,
+            "own_words": null,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "NOT_EXPRESSED"
+          },
+          "problem_representation": {
+            "how": "carried",
+            "how_label": "stated earlier in this encounter",
+            "own_words": true,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "Haemorrhagic shock from an upper gastrointestinal bleed"
+          },
+          "rationale": {
+            "how": null,
+            "how_label": null,
+            "own_words": null,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "NOT_EXPRESSED"
+          },
+          "reassessment_target": {
+            "how": "completed",
+            "how_label": "completed in the follow-up",
+            "own_words": true,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "Blood pressure, heart rate and capillary refill in 15 minutes"
+          }
+        },
+        "reassessment": {
+          "resident": {
+            "how": "completed",
+            "how_label": "completed in the follow-up",
+            "own_words": true,
+            "provenance": "RESIDENT_EXPRESSED",
+            "value": "Blood pressure, heart rate and capillary refill in 15 minutes"
+          },
+          "timing": {
+            "provenance": "UNKNOWN",
+            "source": "time semantics",
+            "value": null
+          }
+        },
+        "response_minute": {
+          "provenance": "OBSERVED",
+          "source": "clock",
+          "value": 30
+        },
+        "state_after": {
+          "provenance": "OBSERVED",
+          "source": "observation_snapshot.visible",
+          "value": {
+            "crt": 3.5,
+            "dbp": 65,
+            "glucose_mg_dl": 118,
+            "hr": 115,
+            "map": 79,
+            "mental_status": "Alert",
+            "pulse_present": true,
+            "respiratory_rate": 20,
+            "respiratory_support": "Room air",
+            "rhythm": "Sinus tachycardia",
+            "sbp": 106,
+            "spo2": 97,
+            "temperature_c": 36.5,
+            "work_of_breathing": "Normal"
+          }
+        },
+        "state_before": {
+          "provenance": "OBSERVED",
+          "source": "previous turn's observation_snapshot (same minute)",
+          "value": {
+            "crt": 3.9,
+            "dbp": 58,
+            "glucose_mg_dl": 118,
+            "hr": 117,
+            "map": 70,
+            "mental_status": "Alert",
+            "pulse_present": true,
+            "respiratory_rate": 22,
+            "respiratory_support": "Room air",
+            "rhythm": "Sinus tachycardia",
+            "sbp": 94,
+            "spo2": 97,
+            "temperature_c": 36.5,
+            "work_of_breathing": "Normal"
+          }
+        },
+        "versions": {
+          "provenance": "OBSERVED",
+          "source": "trace_phase0.versions",
+          "value": {
+            "case_bank_version": "1.0.0",
+            "case_id": "CE-f13b12f41e",
+            "code_version": "a5d37020dafa",
+            "engine_family": "gi_bleed",
+            "event_provenance_schema": "event_provenance_v1",
+            "ledger_schema": "order_ledger_v1",
+            "phase0_schema": "phase0_trace_v1",
+            "trace_schema": "management_trace_v1",
+            "variant_id": "gi_bleed_57m"
+          }
+        }
+      }
+    ],
+    "trace_digest": "985f8d1bc7db0a848299bd1bc8ec3724afbb1b37311a16b9863b5203efb55c14",
+    "version": "CT-1",
+    "what_it_is_not": "This record names no competency, milestone, training stage or objective, and says of no conduct that it was right or wrong. A criterion is read onto it by a curricular layer that never writes it."
+  },
+  "views": {
+    "EM_RESUSCITATION_V1": {
+      "criteria": [
+        {
+          "absences": [],
+          "criterion_id": "EM1",
+          "label": "Problem representation",
+          "question": "Did the resident state what they were facing?",
+          "reads": [
+            "reasoning.problem_representation"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "how": "completed",
+                  "how_label": "completed in the follow-up",
+                  "own_words": true,
+                  "path": "reasoning.problem_representation",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "Haemorrhagic shock from an upper gastrointestinal bleed"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "evidence": [
+                {
+                  "how": "carried",
+                  "how_label": "stated earlier in this encounter",
+                  "own_words": true,
+                  "path": "reasoning.problem_representation",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "Haemorrhagic shock from an upper gastrointestinal bleed"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        },
+        {
+          "absences": [
+            {
+              "absences": [
+                {
+                  "absence": "THE_RESIDENT_DID_NOT_EXPRESS_IT",
+                  "path": "priority"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "criterion_id": "EM2",
+          "label": "Priority under time pressure",
+          "question": "Did the resident say what had to come first?",
+          "reads": [
+            "priority"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "how": "composed",
+                  "how_label": "composed by the application from your other words",
+                  "own_words": false,
+                  "path": "priority",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "improve arterial pressure and tissue perfusion"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        },
+        {
+          "absences": [],
+          "criterion_id": "EM3",
+          "label": "Action and its execution",
+          "question": "What was ordered, and what became of each order?",
+          "reads": [
+            "action.orders",
+            "action.execution_status"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "path": "action.orders",
+                  "provenance": "OBSERVED",
+                  "value": [
+                    {
+                      "class": "fluid",
+                      "executed_at_min": 0,
+                      "fate": "EXECUTED",
+                      "order": "fluid normal saline 1000 mL",
+                      "order_id": "4925e1b678a7459e:0",
+                      "timing": null,
+                      "written_at_min": 0
+                    },
+                    {
+                      "class": "blood",
+                      "executed_at_min": 0,
+                      "fate": "EXECUTED",
+                      "order": "blood 2 units",
+                      "order_id": "4925e1b678a7459e:1",
+                      "timing": null,
+                      "written_at_min": 0
+                    },
+                    {
+                      "class": "reassessment",
+                      "executed_at_min": 0,
+                      "fate": "EXECUTED",
+                      "order": "reassessment 15 min",
+                      "order_id": "8c28aa6e68ec:2",
+                      "timing": {
+                        "delay_min": 15,
+                        "observed_at_min": 15,
+                        "wait": false
+                      },
+                      "written_at_min": 0
+                    }
+                  ]
+                },
+                {
+                  "path": "action.execution_status",
+                  "provenance": "OBSERVED",
+                  "value": "executed"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "evidence": [
+                {
+                  "path": "action.orders",
+                  "provenance": "OBSERVED",
+                  "value": [
+                    {
+                      "class": "norepinephrine",
+                      "executed_at_min": 15,
+                      "fate": "EXECUTED",
+                      "order": "norepinephrine start 5 mcg/min",
+                      "order_id": "9702856f44064f51:0",
+                      "timing": null,
+                      "written_at_min": 15
+                    },
+                    {
+                      "class": "reassessment",
+                      "executed_at_min": 15,
+                      "fate": "EXECUTED",
+                      "order": "reassessment 15 min",
+                      "order_id": "e817936db7e2:1",
+                      "timing": {
+                        "delay_min": 15,
+                        "observed_at_min": 30,
+                        "wait": false
+                      },
+                      "written_at_min": 15
+                    }
+                  ]
+                },
+                {
+                  "path": "action.execution_status",
+                  "provenance": "OBSERVED",
+                  "value": "executed"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        },
+        {
+          "absences": [],
+          "criterion_id": "EM4",
+          "label": "Stated expectation",
+          "question": "Did the resident say what they expected the action to do?",
+          "reads": [
+            "expected_by_resident"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "how": "completed",
+                  "how_label": "completed in the follow-up",
+                  "own_words": true,
+                  "path": "expected_by_resident",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "A higher perfusion pressure while the source is controlled"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "evidence": [
+                {
+                  "how": "completed",
+                  "how_label": "completed in the follow-up",
+                  "own_words": true,
+                  "path": "expected_by_resident",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "A higher perfusion pressure while the source is controlled"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        },
+        {
+          "absences": [
+            {
+              "absences": [
+                {
+                  "absence": "THE_RUNTIME_DID_NOT_RECORD_IT",
+                  "path": "reassessment.timing"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "absences": [
+                {
+                  "absence": "THE_RUNTIME_DID_NOT_RECORD_IT",
+                  "path": "reassessment.timing"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "criterion_id": "EM5",
+          "label": "Reassessment",
+          "question": "Did the resident name what they would reassess, and when?",
+          "reads": [
+            "reassessment.resident",
+            "reassessment.timing"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "how": "completed",
+                  "how_label": "completed in the follow-up",
+                  "own_words": true,
+                  "path": "reassessment.resident",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "Blood pressure, heart rate and capillary refill in 15 minutes"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "evidence": [
+                {
+                  "how": "completed",
+                  "how_label": "completed in the follow-up",
+                  "own_words": true,
+                  "path": "reassessment.resident",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "Blood pressure, heart rate and capillary refill in 15 minutes"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        },
+        {
+          "absences": [
+            {
+              "absences": [
+                {
+                  "absence": "THE_RUNTIME_DID_NOT_RECORD_IT",
+                  "path": "observed.events"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "absences": [
+                {
+                  "absence": "THE_RUNTIME_DID_NOT_RECORD_IT",
+                  "path": "observed.events"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "criterion_id": "EM6",
+          "label": "Response read against the plan",
+          "question": "What did the encounter show after the action?",
+          "reads": [
+            "observed.changes",
+            "observed.events"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "path": "observed.changes",
+                  "provenance": "OBSERVED",
+                  "value": [
+                    {
+                      "direction": "fell",
+                      "field": "crt",
+                      "from": 5,
+                      "to": 3.9
+                    },
+                    {
+                      "direction": "rose",
+                      "field": "dbp",
+                      "from": 54,
+                      "to": 58
+                    },
+                    {
+                      "direction": "fell",
+                      "field": "hr",
+                      "from": 124,
+                      "to": 117
+                    },
+                    {
+                      "direction": "fell",
+                      "field": "respiratory_rate",
+                      "from": 26,
+                      "to": 22
+                    },
+                    {
+                      "direction": "rose",
+                      "field": "sbp",
+                      "from": 88,
+                      "to": 94
+                    }
+                  ]
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "evidence": [
+                {
+                  "path": "observed.changes",
+                  "provenance": "OBSERVED",
+                  "value": [
+                    {
+                      "direction": "fell",
+                      "field": "crt",
+                      "from": 3.9,
+                      "to": 3.5
+                    },
+                    {
+                      "direction": "rose",
+                      "field": "dbp",
+                      "from": 58,
+                      "to": 65
+                    },
+                    {
+                      "direction": "fell",
+                      "field": "hr",
+                      "from": 117,
+                      "to": 115
+                    },
+                    {
+                      "direction": "rose",
+                      "field": "map",
+                      "from": 70,
+                      "to": 79
+                    },
+                    {
+                      "direction": "fell",
+                      "field": "respiratory_rate",
+                      "from": 22,
+                      "to": 20
+                    },
+                    {
+                      "direction": "rose",
+                      "field": "sbp",
+                      "from": 94,
+                      "to": 106
+                    }
+                  ]
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        }
+      ],
+      "framework": {
+        "criteria": [
+          "EM1",
+          "EM2",
+          "EM3",
+          "EM4",
+          "EM5",
+          "EM6"
+        ],
+        "id": "EM_RESUSCITATION_V1",
+        "label": "Emergency medicine · initial resuscitation",
+        "not_yet_readable": [],
+        "note": "An example declaration. Its criteria are this framework's, not the trace's.",
+        "source": {},
+        "specialty": "emergency_medicine"
+      },
+      "schema": "curricular_view_v1",
+      "trace": {
+        "schema": "clinical_management_trace_v1",
+        "trace_digest": "985f8d1bc7db0a848299bd1bc8ec3724afbb1b37311a16b9863b5203efb55c14",
+        "turns": 2,
+        "version": "CT-1"
+      },
+      "version": "CV-1",
+      "view_digest": "74e2bd28c726c21ff060a8ea12011ba6c412049eb26e4cba0198e67ad8be68dd",
+      "what_this_is_not": "A reading, never a judgment: no criterion here is met or missed, nothing is scored, and an absence is not a failure. A person judges, with this evidence in front of them."
+    },
+    "IM_WARD_V1": {
+      "criteria": [
+        {
+          "absences": [
+            {
+              "absences": [
+                {
+                  "absence": "THE_RESIDENT_DID_NOT_EXPRESS_IT",
+                  "path": "reasoning.rationale"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "absences": [
+                {
+                  "absence": "THE_RESIDENT_DID_NOT_EXPRESS_IT",
+                  "path": "reasoning.rationale"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "criterion_id": "IM1",
+          "label": "Clinical reasoning expressed",
+          "question": "What reasoning did the resident put in words?",
+          "reads": [
+            "reasoning.problem_representation",
+            "reasoning.rationale"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "how": "completed",
+                  "how_label": "completed in the follow-up",
+                  "own_words": true,
+                  "path": "reasoning.problem_representation",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "Haemorrhagic shock from an upper gastrointestinal bleed"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "evidence": [
+                {
+                  "how": "carried",
+                  "how_label": "stated earlier in this encounter",
+                  "own_words": true,
+                  "path": "reasoning.problem_representation",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "Haemorrhagic shock from an upper gastrointestinal bleed"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        },
+        {
+          "absences": [],
+          "criterion_id": "IM2",
+          "label": "Information used",
+          "question": "What was available to the resident when they decided?",
+          "reads": [
+            "available_information"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "path": "available_information",
+                  "provenance": "MIXED",
+                  "value": {
+                    "visible_after_the_turn": {
+                      "path": "available_information.visible_after_the_turn",
+                      "provenance": "OBSERVED",
+                      "value": {
+                        "crt": 3.9,
+                        "dbp": 58,
+                        "glucose_mg_dl": 118,
+                        "hr": 117,
+                        "map": 70,
+                        "mental_status": "Alert",
+                        "pulse_present": true,
+                        "respiratory_rate": 22,
+                        "respiratory_support": "Room air",
+                        "rhythm": "Sinus tachycardia",
+                        "sbp": 94,
+                        "spo2": 97,
+                        "temperature_c": 36.5,
+                        "work_of_breathing": "Normal"
+                      }
+                    },
+                    "visible_at_the_decision": {
+                      "path": "available_information.visible_at_the_decision",
+                      "provenance": "OBSERVED",
+                      "value": {
+                        "crt": 5,
+                        "dbp": 54,
+                        "hr": 124,
+                        "mental_status": "Alert",
+                        "pulse_present": true,
+                        "respiratory_rate": 26,
+                        "rhythm": "Sinus tachycardia",
+                        "sbp": 88,
+                        "spo2": 97,
+                        "work_of_breathing": "Normal"
+                      }
+                    }
+                  }
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "evidence": [
+                {
+                  "path": "available_information",
+                  "provenance": "MIXED",
+                  "value": {
+                    "visible_after_the_turn": {
+                      "path": "available_information.visible_after_the_turn",
+                      "provenance": "OBSERVED",
+                      "value": {
+                        "crt": 3.5,
+                        "dbp": 65,
+                        "glucose_mg_dl": 118,
+                        "hr": 115,
+                        "map": 79,
+                        "mental_status": "Alert",
+                        "pulse_present": true,
+                        "respiratory_rate": 20,
+                        "respiratory_support": "Room air",
+                        "rhythm": "Sinus tachycardia",
+                        "sbp": 106,
+                        "spo2": 97,
+                        "temperature_c": 36.5,
+                        "work_of_breathing": "Normal"
+                      }
+                    },
+                    "visible_at_the_decision": {
+                      "path": "available_information.visible_at_the_decision",
+                      "provenance": "OBSERVED",
+                      "value": {
+                        "crt": 3.9,
+                        "dbp": 58,
+                        "glucose_mg_dl": 118,
+                        "hr": 117,
+                        "map": 70,
+                        "mental_status": "Alert",
+                        "pulse_present": true,
+                        "respiratory_rate": 22,
+                        "respiratory_support": "Room air",
+                        "rhythm": "Sinus tachycardia",
+                        "sbp": 94,
+                        "spo2": 97,
+                        "temperature_c": 36.5,
+                        "work_of_breathing": "Normal"
+                      }
+                    }
+                  }
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        },
+        {
+          "absences": [],
+          "criterion_id": "IM3",
+          "label": "Diagnostic and therapeutic decisions",
+          "question": "What was decided, and with what fate?",
+          "reads": [
+            "action.orders"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "path": "action.orders",
+                  "provenance": "OBSERVED",
+                  "value": [
+                    {
+                      "class": "fluid",
+                      "executed_at_min": 0,
+                      "fate": "EXECUTED",
+                      "order": "fluid normal saline 1000 mL",
+                      "order_id": "4925e1b678a7459e:0",
+                      "timing": null,
+                      "written_at_min": 0
+                    },
+                    {
+                      "class": "blood",
+                      "executed_at_min": 0,
+                      "fate": "EXECUTED",
+                      "order": "blood 2 units",
+                      "order_id": "4925e1b678a7459e:1",
+                      "timing": null,
+                      "written_at_min": 0
+                    },
+                    {
+                      "class": "reassessment",
+                      "executed_at_min": 0,
+                      "fate": "EXECUTED",
+                      "order": "reassessment 15 min",
+                      "order_id": "8c28aa6e68ec:2",
+                      "timing": {
+                        "delay_min": 15,
+                        "observed_at_min": 15,
+                        "wait": false
+                      },
+                      "written_at_min": 0
+                    }
+                  ]
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "evidence": [
+                {
+                  "path": "action.orders",
+                  "provenance": "OBSERVED",
+                  "value": [
+                    {
+                      "class": "norepinephrine",
+                      "executed_at_min": 15,
+                      "fate": "EXECUTED",
+                      "order": "norepinephrine start 5 mcg/min",
+                      "order_id": "9702856f44064f51:0",
+                      "timing": null,
+                      "written_at_min": 15
+                    },
+                    {
+                      "class": "reassessment",
+                      "executed_at_min": 15,
+                      "fate": "EXECUTED",
+                      "order": "reassessment 15 min",
+                      "order_id": "e817936db7e2:1",
+                      "timing": {
+                        "delay_min": 15,
+                        "observed_at_min": 30,
+                        "wait": false
+                      },
+                      "written_at_min": 15
+                    }
+                  ]
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        },
+        {
+          "absences": [],
+          "criterion_id": "IM4",
+          "label": "Expectation against observation",
+          "question": "Did the resident state an expectation, and what did the encounter then show?",
+          "reads": [
+            "expected_by_resident",
+            "observed.changes"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "how": "completed",
+                  "how_label": "completed in the follow-up",
+                  "own_words": true,
+                  "path": "expected_by_resident",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "A higher perfusion pressure while the source is controlled"
+                },
+                {
+                  "path": "observed.changes",
+                  "provenance": "OBSERVED",
+                  "value": [
+                    {
+                      "direction": "fell",
+                      "field": "crt",
+                      "from": 5,
+                      "to": 3.9
+                    },
+                    {
+                      "direction": "rose",
+                      "field": "dbp",
+                      "from": 54,
+                      "to": 58
+                    },
+                    {
+                      "direction": "fell",
+                      "field": "hr",
+                      "from": 124,
+                      "to": 117
+                    },
+                    {
+                      "direction": "fell",
+                      "field": "respiratory_rate",
+                      "from": 26,
+                      "to": 22
+                    },
+                    {
+                      "direction": "rose",
+                      "field": "sbp",
+                      "from": 88,
+                      "to": 94
+                    }
+                  ]
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "evidence": [
+                {
+                  "how": "completed",
+                  "how_label": "completed in the follow-up",
+                  "own_words": true,
+                  "path": "expected_by_resident",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "A higher perfusion pressure while the source is controlled"
+                },
+                {
+                  "path": "observed.changes",
+                  "provenance": "OBSERVED",
+                  "value": [
+                    {
+                      "direction": "fell",
+                      "field": "crt",
+                      "from": 3.9,
+                      "to": 3.5
+                    },
+                    {
+                      "direction": "rose",
+                      "field": "dbp",
+                      "from": 58,
+                      "to": 65
+                    },
+                    {
+                      "direction": "fell",
+                      "field": "hr",
+                      "from": 117,
+                      "to": 115
+                    },
+                    {
+                      "direction": "rose",
+                      "field": "map",
+                      "from": 70,
+                      "to": 79
+                    },
+                    {
+                      "direction": "fell",
+                      "field": "respiratory_rate",
+                      "from": 22,
+                      "to": 20
+                    },
+                    {
+                      "direction": "rose",
+                      "field": "sbp",
+                      "from": 94,
+                      "to": 106
+                    }
+                  ]
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        },
+        {
+          "absences": [
+            {
+              "absences": [
+                {
+                  "absence": "THE_RESIDENT_DID_NOT_EXPRESS_IT",
+                  "path": "reasoning.preservation_goal"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "absences": [
+                {
+                  "absence": "THE_RESIDENT_DID_NOT_EXPRESS_IT",
+                  "path": "reasoning.preservation_goal"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "criterion_id": "IM5",
+          "label": "Continuity of the plan",
+          "question": "What did the resident say they would preserve or hand over?",
+          "reads": [
+            "reasoning.preservation_goal",
+            "reassessment.resident"
+          ],
+          "status": "EVIDENCE_IN_THIS_RECORD",
+          "steps": [
+            {
+              "evidence": [
+                {
+                  "how": "completed",
+                  "how_label": "completed in the follow-up",
+                  "own_words": true,
+                  "path": "reassessment.resident",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "Blood pressure, heart rate and capillary refill in 15 minutes"
+                }
+              ],
+              "limitations": [],
+              "minute": 0,
+              "step": 1
+            },
+            {
+              "evidence": [
+                {
+                  "how": "completed",
+                  "how_label": "completed in the follow-up",
+                  "own_words": true,
+                  "path": "reassessment.resident",
+                  "provenance": "RESIDENT_EXPRESSED",
+                  "value": "Blood pressure, heart rate and capillary refill in 15 minutes"
+                }
+              ],
+              "limitations": [],
+              "minute": 15,
+              "step": 2
+            }
+          ],
+          "steps_where_the_simulator_decided": []
+        }
+      ],
+      "framework": {
+        "criteria": [
+          "IM1",
+          "IM2",
+          "IM3",
+          "IM4",
+          "IM5"
+        ],
+        "id": "IM_WARD_V1",
+        "label": "Internal medicine · reasoning and continuity",
+        "not_yet_readable": [],
+        "note": "An example declaration. It reads the same trace from its own criteria, and changes nothing in it.",
+        "source": {},
+        "specialty": "internal_medicine"
+      },
+      "schema": "curricular_view_v1",
+      "trace": {
+        "schema": "clinical_management_trace_v1",
+        "trace_digest": "985f8d1bc7db0a848299bd1bc8ec3724afbb1b37311a16b9863b5203efb55c14",
+        "turns": 2,
+        "version": "CT-1"
+      },
+      "version": "CV-1",
+      "view_digest": "38afea1e898c9933a0fb9ba0a29f6cbe75bd78fe14c34955e967a89850d4c55b",
+      "what_this_is_not": "A reading, never a judgment: no criterion here is met or missed, nothing is scored, and an absence is not a failure. A person judges, with this evidence in front of them."
+    }
+  },
+  "what_it_is": "One real development encounter, its deterministic record, the same record read from two independent curricular frameworks, and the record as readable text. Nothing here is an assessment: no competency is named, no conduct is judged and nothing is scored."
+}

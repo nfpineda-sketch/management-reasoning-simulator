@@ -27,6 +27,11 @@ ROOT = Path(__file__).resolve().parent
 EVENTS_PATH = ROOT / "test_data" / "clinical_trace_example_events.json"
 #: The FIRST representation of this example, published on 2026-12-18 (`fc48e2e`). It stays where it is, byte for
 #: byte: a generated record is not edited in place (FD-RECORD-01..04).
+#: 2026-12-27, consolidacion: la linea `clinical-encounter-v0.13` y la linea phase-5 acunaron EN PARALELO dos
+#: representaciones distintas con el mismo nombre, SUCCESSOR_3. La cadena de arriba es la de v0.13, que llego
+#: primero (20 dic) y siguio hasta SUCCESSOR_4; la gemela de phase-5 (21 dic) se conserva byte a byte en
+#: `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3_PHASE5_PARALLEL.json`, fuera del indice y fuera de la cadena.
+#: Ninguna de las dos se reescribio. Cual de las dos historias es la que vale es una decision docente.
 #: PHASE2_AMENDMENT_5 (2026-12-21): la CADENA entera, de la primera representacion a la vigente. Cada una nombra la
 #: inmediatamente anterior y ninguna se edita; el contrato de versionado (FD-RECORD-01..04) dice que una
 #: representacion nueva es un registro SUCESOR, no una correccion. Publicar otra representacion es anadir UNA linea
@@ -39,9 +44,11 @@ CHAIN = (
      "el registro gano el digesto de los eventos que leyo (FD-CT-13)"),
     ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2", "2026-12-19",
      "la capa de lectura gano la guarda que rehusa un curriculo sin verificar (FD-CT-21)"),
-    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3", "2026-12-21",
-     "el sellador y la capa curricular cambiaron despues del 2026-12-19 y la representacion dejo de ser la que este "
-     "codigo produce: el contrato pide un sucesor, no una reescritura"),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3", "2026-12-20",
+     "el registro gano el CONTEXTO que trajo el encuentro: las dos capacidades curriculares cableadas el 2026-12-20"),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_4.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_4", "2026-12-20",
+     "la capa de lectura dejo de tragarse una limitacion escrita como texto: un paso que DECIDIO el simulador se leia "
+     "como un paso donde no ocurrio nada automatico"),
 )
 #: La cadena resuelta a rutas, en el mismo orden.
 RECORDS = tuple((ROOT / "docs" / "revision" / name, record_id) for name, record_id, _, _ in CHAIN)

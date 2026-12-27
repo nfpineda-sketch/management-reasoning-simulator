@@ -101,6 +101,16 @@ BEHAVIOR_LEXICON: tuple = (
     # INTEGRATING several observations is the resident's own explanation; the observations themselves are what the
     # encounter put in front of them, so they travel as CONTEXT and are never evidence of the resident's conduct.
     (("integrat",), ("reasoning.problem_representation", "available_information.visible_at_the_decision")),
+
+    # 2026-12-27, consolidación: de las seis entradas que `clinical-encounter-v0.13` añadió el 2026-12-20 entran las
+    # TRES que no chocan con las cuatro de arriba. Las otras tres ligan palabras que estas cuatro ya ligan, y dos de
+    # ellas a OTRA ranura: «unresolved» (las dos la leen igual, así que la de v0.13 sobra), «integrates several» (aquí
+    # viaja además el contexto de la decisión) y «protects …», que v0.13 lee como prioridad y orden y esta línea como
+    # el objetivo de preservación. Cuál de las dos lecturas vale es una decisión docente, y no se elige en silencio:
+    # queda declarada aquí y en el registro de deuda. Ninguna palabra queda ligada dos veces.
+    (("alternatives", "consequential alternatives"), ("reasoning.problem_representation",)),
+    (("remaining abnormalities", "could recur"), ("reassessment.resident", "reassessment.timing")),
+    (("immediate response", "resolution of the patient"), ("reassessment.resident", "observed.changes")),
 )
 
 #: Why a behavior that NOTHING of the record binds is unbound. Declared one by one, with where the answer is read
