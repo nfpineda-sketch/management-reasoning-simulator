@@ -1895,8 +1895,21 @@ ES = {
         'Descarga tu registro completo',
     'Encounter record':
         'Registro del encuentro',
+    # `TD-507`, 2026-12-27: la palabra del rol bajo el nombre de usuario. `Resident` ya tenía su español y
+    # `Faculty` y `Admin` no, así que una residente leía «Residente» y una docente leía «Faculty» en la misma
+    # barra. Lo vio una captura del portal en español, no una prueba: la guarda de idioma exime las cadenas
+    # de una sola palabra, y una palabra de rol es exactamente eso.
+    'Faculty':
+        'Docente',
+    'Admin':
+        'Administración',
     'Faculty member':
         'Docente',
+    # `TD-507`: el aviso de qué interpreta el idioma, que sólo ven las cuentas docentes.
+    'Local language interpretation is active.':
+        'La interpretación de idioma es local.',
+    'AI language interpretation is active.':
+        'La interpretación de idioma la hace la IA.',
     'Faculty sandbox':
         'Sandbox docente',
     'Last reviewer':

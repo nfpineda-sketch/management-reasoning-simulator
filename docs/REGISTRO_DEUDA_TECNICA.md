@@ -7445,3 +7445,34 @@ desde entonces, antes del primer commit de hoy, y se comprobó corriéndolas sob
 certificado, donde pasan. Repinchadas con el motivo medido, aquí y en `docs/PHASE4_CURRICULUM_SPECIALTY_SEPARATION.md`.
 Lo publicado por el léxico compartido (7 campos en la tabla y 11 ligados) **no se movió**: lo que crece es lo
 disponible, no lo ligado.
+
+### TD-507 — en el portal en español, una docente leía «Faculty»
+
+**Qué pasaba.** La barra lateral imprime la palabra del rol bajo el nombre de usuario, y lo hace bien:
+`_t(str(user["role"]).capitalize())`. Lo que faltaba era la palabra. De los **tres** roles que el sistema declara
+(`account_store.ROLES`, el mismo conjunto de la restricción `CHECK` de la tabla), sólo `Resident` tenía español, así
+que en la **misma** barra una residente leía «Residente» y una docente leía «Faculty». Junto a ella, el aviso de qué
+interpreta el idioma —que sólo ven las cuentas docentes— iba literal en inglés: «Local language interpretation is
+active.», sin pasar siquiera por el traductor.
+
+**Por qué ninguna prueba lo cazó, y qué se hizo con eso.** `test_screens_speak_the_readers_language.py` censa las
+cadenas de **más de 12 caracteres y con un espacio**, para no exigirle español a lo que no es texto —claves, rutas,
+identificadores—. La exención es correcta y **no se tocó**. Pero una palabra de rol es exactamente una cadena de una
+sola palabra, así que estaba estructuralmente fuera del censo. Y `app.py` no está en la lista de pantallas, porque
+tiene miles de literales y la mayoría no se leen.
+
+Dos pruebas nuevas cierran la **clase**, no el caso:
+
+* la palabra del rol se dice en español **cualquiera que sea el rol**, leyendo los roles de `account_store.ROLES` y
+  no de una lista escrita aquí: un rol nuevo llega solo a la prueba;
+* los dos avisos de interpretación tienen español **y** pasan por el traductor, comprobado sobre la fuente de
+  `app.py`.
+
+**Control positivo**: quitando la entrada `'Faculty'` del catálogo, la primera prueba falla; con ella, pasa.
+
+**Limitación declarada**: el resto de `app.py` sigue sin censar. Un literal nuevo suyo que llegue a la pantalla no
+lo caza ninguna prueba, y meterlo entero en el censo pediría español para cadenas que nadie lee.
+
+**Lo vio una captura, no una prueba.** Es la tercera vez hoy: la pantalla del taller decía «no se ancla» de algo
+que nadie había medido (`TD-500`), la del marco curricular mostraba `**? · ?**` (`TD-502`) y ésta. Las tres salieron
+de mirar la pantalla en un navegador real, y ninguna de las tres la habría encontrado la suite.

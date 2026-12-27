@@ -71,3 +71,38 @@ def test_every_wrapped_phrase_is_in_the_catalog_as_written(name):
     assert not absent, absent
     for text in asked - set(report_language.KEEP):
         assert sorted(re.findall(r"\{[^}]*\}", text)) == sorted(re.findall(r"\{[^}]*\}", report_language.ES[text])), text
+
+
+# == `TD-507`: las palabras que una pantalla escribe pero esta guarda exime ========================================
+# El censo de arriba sólo mira cadenas de **más de 12 caracteres y con un espacio**, para no exigirle español a los
+# literales que no son texto: claves, identificadores, rutas. La exención es correcta y no se toca. Pero deja fuera
+# una clase de texto que sí se lee: las palabras **de una sola palabra** que la barra imprime tal cual. La palabra del
+# rol es el caso: `Resident` tenía su español desde siempre y `Faculty` y `Admin` no, así que en la MISMA barra una
+# residente leía «Residente» y una docente leía «Faculty». No lo cazó ninguna prueba; lo vio una captura del portal.
+#
+# Lo que sigue cierra la clase, no el caso: los roles se leen de donde el sistema los declara --`account_store.ROLES`,
+# el mismo conjunto que la restricción CHECK de la tabla-- y no de una lista escrita a mano aquí, de modo que un rol
+# nuevo llega a esta prueba por sí solo.
+
+def test_la_palabra_del_rol_se_dice_en_espanol_cualquiera_que_sea_el_rol():
+    import account_store
+    sin_espanol = [rol.capitalize() for rol in sorted(account_store.ROLES)
+                   if report_language.missing([rol.capitalize()], "es")]
+    assert not sin_espanol, (
+        "la barra imprime la palabra del rol con `_t(role.capitalize())`, así que cada rol necesita su español; "
+        f"sin él: {sin_espanol}")
+
+
+def test_el_aviso_de_interpretacion_de_idioma_se_dice_en_espanol():
+    """Lo escribe `app.py`, que no está en SCREENS porque no es una pantalla sino la aplicación entera.
+
+    `app.py` tiene miles de literales y la mayoría no son texto de pantalla, así que meterlo en el censo de arriba
+    pediría español para cosas que nadie lee. Esta prueba cubre lo que sí se lee y se sabe que se lee: las dos frases
+    que la barra muestra a una cuenta docente. **Limitación declarada**: el resto de `app.py` no está censado, y un
+    literal nuevo suyo que llegue a la pantalla no lo caza ninguna prueba.
+    """
+    avisos = ["Local language interpretation is active.", "AI language interpretation is active."]
+    assert not report_language.missing(avisos, "es")
+    fuente = (ROOT / "app.py").read_text(encoding="utf-8")
+    for aviso in avisos:
+        assert f'_record_words("{aviso}")' in fuente, f"{aviso!r} tiene que pasar por el traductor, no ir literal"

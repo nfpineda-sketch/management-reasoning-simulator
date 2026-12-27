@@ -10549,7 +10549,10 @@ if not (st.session_state.get("started") and not st.session_state.get("encounter_
     st.caption(_record_words("Management Reasoning Simulator · Clinical encounter v{version}",
                              version=SIMULATOR_VERSION.split('-')[0]))
 if faculty_access():
-    st.caption("AI language interpretation is active." if ai_language_interpretation_enabled() else "Local language interpretation is active.")
+    # `TD-507`: en el idioma de quien lee. Antes era literal en inglés y se veía así en el portal en
+    # español. Lo ven sólo las cuentas docentes, y por eso tardó en verse.
+    st.caption(_record_words("AI language interpretation is active.") if ai_language_interpretation_enabled()
+               else _record_words("Local language interpretation is active."))
 
 if not st.session_state.started:
     if ACCOUNT_CONTEXT:
