@@ -1,0 +1,169 @@
+# Paquete de regreso · 2026-12-27
+
+Los diez entregables del mandato, con lo que está **verificado**, lo que está **publicado y esperando**, y lo que
+**depende de ti**. Las cifras son medidas; donde algo no se probó, lo dice.
+
+---
+
+## 1 · La URL
+
+**`https://clinical-management-reasoning-dev.streamlit.app/`**
+
+Existe, responde y sirve la aplicación. La dirección directa `…/~/+/` la abre sin pasar por la pantalla de acceso de
+Streamlit Cloud; la protección real de la demostración es el **sistema de cuentas de la propia aplicación**, que exige
+una invitación de un solo uso.
+
+**Lo que falta, y es tuyo:** la aplicación hospedada **sigue sirviendo la versión anterior**. El candidato consolidado
+está publicado en la rama que esa app despliega (`clinical-encounter-v0.13`, cabeza `9b32615`), pero Streamlit Cloud no
+lo ha reconstruido en los ~25 minutos siguientes al empuje. No tengo credenciales de Streamlit Cloud, así que esto
+necesita un clic tuyo: **Manage app → Reboot app** (y, si está apagado, encender la actualización automática desde la
+rama).
+
+**Cómo comprobar que ya se desplegó, sin entrar:** la portada escribe su huella de build antes del acceso.
+
+| | |
+|---|---|
+| lo que sirve **ahora** | `build 7ff2ff44522b` (estado anterior a la consolidación) |
+| lo que debe servir **tras el reinicio** | `build 2cefbc7f68a9` |
+
+Si ves `2cefbc7f68a9`, está desplegado el árbol consolidado.
+
+---
+
+## 2 · Dar acceso a Nathan y a Sofía
+
+Dentro de la aplicación, sin tocar Git ni mandar contraseñas:
+
+1. Entra con tu cuenta de administración.
+2. Barra lateral → **Account administration**.
+3. **Invite role** → `faculty` → **Create invitation**.
+4. Copia el código y mándaselo **en privado** a Nathan. Repite para Sofía: cada invitación es **de un solo uso**.
+5. Cada uno entra a la URL → pestaña **Create account** → elige su usuario y su contraseña → pega la invitación.
+
+Nadie comparte contraseña, cada uno tiene su cuenta, y ninguna credencial pasa por el repositorio.
+
+---
+
+## 3 · Entre tres y cinco casos recomendados
+
+Los cinco, por lo que **enseña** cada uno. Los doce casos del banco abren, avanzan y cierran: lo mide
+`test_e2e_every_family.py`, **25 pruebas en verde** sobre este mismo árbol.
+
+| caso | por qué éste |
+|---|---|
+| `acs_61m_posterior` | el que recorrí de punta a punta. El ECG y la troponina llegan cuando se piden, y la orden retenida obliga a decir **qué esperas** antes de ejecutar. |
+| `hypoglycemia_28m` | el más claro para ver que **no es un guion**: la dextrosa mueve la glucemia y con ella la consciencia, minuto a minuto. |
+| `gi_bleed_57m` | la familia con más trabajo del núcleo común: la presión responde al volumen y a la norepinefrina en el experimento de desarrollo. |
+| `opioid_35m` | un curso **reversible**: la naloxona deshace la depresión respiratoria, y no hacerlo también tiene consecuencia. |
+| `pulmonary_edema_58m` | manejo rico —VNI y descongestión— con dos mecanismos comunes a la vez. |
+
+El residente recibe el encuentro que le toca; **elegir el caso es de la persona docente**, desde *Direct a resident's
+next encounter*.
+
+---
+
+## 4 · Un encuentro completo, verificado
+
+Recorrido en **Chromium real** sobre el árbol consolidado, no en pruebas: entrar → comenzar → hipótesis → pedir
+estudios → tratar → reevaluar → adaptar → cerrar → elegir cómo termina → reflexión posterior.
+
+Lo que quedó medido en el camino: el reloj avanzó 0 → 13 min, el ECG se ejecutó en los minutos 10 y 11, la troponina
+quedó pendiente como corresponde, y la aspirina **se retuvo** hasta que el razonamiento estuvo completo («What do you
+think is going on?»). Al cerrar, la aplicación pregunta **cómo** termina el encuentro y ofrece las cuatro etapas de
+revisión: *Decision Review*, *Expert Comparison*, *Adaptation Plan*, *Final Summary*.
+
+**Lo que no verifiqué en vivo:** las cuatro etapas de revisión **recorridas hasta el final** y el Management Trace
+**analizado** que se entrega al completarlas. Llegué a su puerta y la vi ofrecida, no la crucé.
+
+---
+
+## 5 · Management Trace y retroalimentación
+
+El registro determinista está en dos pantallas reales y **sin IA**: el residente lo ve en *My encounters* antes de
+cualquier puntaje, y la persona docente en la pantalla del intento, donde **leerlo no registra nada**. La
+retroalimentación formativa llega después de la revisión docente: la aplicación lo dice en pantalla («Your learning
+focus for this encounter is shared after a faculty member reviews it»).
+
+---
+
+## 6 · El taller docente
+
+Genera, revisa, modifica y **prueba** un caso candidato. Desde `TD-491` el cuarto verbo dejó de comprobar la forma:
+ancla el arribo **propio** del borrador con la regla certificada y lo **corre** por los mecanismos comunes, mostrando
+qué lectura deriva el núcleo y cuál copia del caso. Once de las doce familias anclan su esqueleto; la doceava se
+rechaza **por nombre**. Está apagado por omisión (`MRS_CASE_WORKSHOP=on`) y **ningún estado suyo habilita nada**.
+
+---
+
+## 7 · El mensaje para Nathan y Sofía
+
+> **Subject: A first look at the Management Reasoning Simulator**
+>
+> Hi Nathan, hi Sofía,
+>
+> I'd like your eyes on something we've been building. It's a clinical simulator, but not one about reaching the right
+> diagnosis — it's about making *management reasoning* visible: what you think is going on, what you decide and why,
+> what you expect to happen, what you check, and what you do when the patient doesn't do what you expected.
+>
+> You manage a simulated patient in your own words. The physiology is a real model, not a script: the patient responds
+> to what you actually order, and to what you don't. When the encounter ends, you get a Management Trace — a record of
+> your reasoning, decision by decision. It is a record, not a score. The simulator never grades anyone.
+>
+> Link: https://clinical-management-reasoning-dev.streamlit.app/
+> I'm sending each of you a one-time invitation code separately; use it on the "Create account" tab.
+>
+> Try one encounter end to end — 15 minutes is enough. I'd love to know: did it feel like clinical reasoning or like a
+> quiz? Did the patient's response to your decisions make sense? And what would you want to see that isn't there?
+>
+> All patients are synthetic. This is a development build, not a finished product — some things are rough on purpose.
+>
+> Thank you,
+
+---
+
+## 8 · Certificaciones y motor fisiológico
+
+**Enmienda 5 · cerrada técnicamente.** La confirmación integral **sin vista previa** (corrida `51490381945` sobre
+`bb78690`) está registrada y sellada en `docs/revision/PHASE2_AMENDMENT_5_PREVIEW_FREE_CONFIRMATION.json`: 782
+archivos, **17 839 ejecuciones, 0 fallas, 0 errores**, 66 omitidas, manifiesto 17 564/17 564 sin faltantes, duplicadas
+ni inesperadas, diez fragmentos en el entorno de referencia. **Cero omisiones por configuración.** El registro de
+linaje no se editó: la confirmación lo nombra por su digesto.
+
+**Núcleo activo:** `PHASE2_AMENDMENT_5`, 150 fuentes. `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
+
+**La consolidación está verificándose aparte.** La certificación de un árbol no se transfiere a otro: el nivel 2 sobre
+el candidato consolidado corre en CI mientras escribo esto, y su resultado no está leído.
+
+---
+
+## 9 · Disponible, experimental y pendiente
+
+**Disponible y verificado:** el encuentro completo por las pantallas reales en las doce familias; el registro
+determinista en dos pantallas; las cuentas con invitación; la introducción nueva de la portada; el taller docente
+detrás de su interruptor.
+
+**Experimental, detrás de compuertas apagadas:** la autoridad de desarrollo de presión de GI y el control manual de
+norepinefrina (sólo dos casos, sólo desarrollo); la ruta de demostración docente; el piloto de GI; la Enmienda 2 de
+consciencia sistémica. Ninguno cambia lo que ve un residente salvo donde está declarado.
+
+**Pendiente, y dicho como pendiente:** las cuatro etapas de revisión recorridas en vivo hasta el Trace analizado; la
+re-medición del costo de integración sobre el árbol fusionado; el marco de Interna / Hospital Medicine, que sigue
+**provisional** porque su documento oficial no se ha obtenido ni verificado y por eso **no puede leer la evidencia de
+ningún encuentro real**; el piloto con residentes, **pospuesto, no cancelado**.
+
+---
+
+## 10 · Lo que de verdad necesita tu decisión
+
+1. **Reiniciar la app en Streamlit Cloud** para que sirva `2cefbc7f68a9`. Es el único bloqueo de infraestructura y es
+   un clic; no tengo esas credenciales.
+2. **Dos representaciones selladas con el mismo nombre** (`…SUCCESSOR_3`), una por línea paralela. Ninguna se
+   reescribió y la gemela se conserva entera; cuál de las dos historias vale es tuyo (`TD-492`).
+3. **Once identificadores de decisión tomados dos veces** (`FD-A4-06/07`, `FD-CURR-01..08`, `FD-P3-320`). Renumerar a
+   ciegas reescribiría la historia de uno de los dos ciclos.
+4. **«protects …» ligado a dos ranuras distintas** del léxico curricular: prioridad y orden en una línea, objetivo de
+   preservación en la otra. Entraron las que no chocan; ésta espera.
+5. Lo que el mandato ya reservaba: validación clínica, aprobación educativa formal, ampliación de autoridad
+   fisiológica, políticas de datos, inicio del piloto y cualquier gasto.
+
+Ninguna de las cinco bloquea el resto del desarrollo.
