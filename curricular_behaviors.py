@@ -92,9 +92,22 @@ BEHAVIOR_LEXICON: tuple = (
     # words ask for a JUSTIFICATION ("justifies ...", "... using clinical evidence") belongs to that slot.
     (("justif", "using clinical evidence", "in consideration"), ("reasoning.rationale",)),
     # ``reasoning.preservation_goal`` is the constraint the resident states explicitly and the application keeps
-    # apart from the improvement they want ("while preserving X", "without compromising X"). A behavior about
-    # PROTECTING something while doing the rest is that slot, and only that slot.
-    (("protect",), ("reasoning.preservation_goal",)),
+    # apart from the improvement they want ("while preserving X", "without compromising X"), so it is bound by THOSE
+    # words and not by a bare "protect".
+    #
+    # 2026-12-27 (`TD-497`), resuelto por contexto y por el comportamiento observable. Las dos líneas paralelas
+    # leyeron «protects …» en ranuras distintas, y hay **un solo** comportamiento en todo el currículo que contiene
+    # la palabra: `R2-04 · "Protects immediate patient needs while working through uncertainty."` Leído como lo que
+    # pide: el residente **actúa** sobre lo que está en juego **mientras** el diagnóstico sigue abierto. Lo que eso
+    # deja ver es una **prioridad** que nombra la necesidad inmediata y unas **órdenes** que la atienden antes de
+    # resolver la incertidumbre; no es una restricción declarada del tipo «sin comprometer X», que es de lo que vive
+    # `preservation_goal`. Ligarlo ahí habría dado por observado un comportamiento desde una casilla en la que el
+    # residente no dijo nada de esto: **inferir evidencia donde no la hay**, que es peor que no contarla.
+    #
+    # Así que el prefijo ancho se retira y cada lectura queda en su sitio: la de `R2-04`, abajo, en prioridad y
+    # orden; y `preservation_goal`, ligada por sus propias palabras. Hoy ningún comportamiento del currículo las usa,
+    # y eso se dice en vez de taparlo con una palabra que significa otra cosa.
+    (("while preserving", "without compromising"), ("reasoning.preservation_goal",)),
     # What a finding explains and what it leaves UNRESOLVED is the working model, exactly as "the explanation does
     # not cover" already is.
     (("unresolved", "finding explains"), ("reasoning.problem_representation",)),
@@ -102,15 +115,24 @@ BEHAVIOR_LEXICON: tuple = (
     # encounter put in front of them, so they travel as CONTEXT and are never evidence of the resident's conduct.
     (("integrat",), ("reasoning.problem_representation", "available_information.visible_at_the_decision")),
 
-    # 2026-12-27, consolidación: de las seis entradas que `clinical-encounter-v0.13` añadió el 2026-12-20 entran las
-    # TRES que no chocan con las cuatro de arriba. Las otras tres ligan palabras que estas cuatro ya ligan, y dos de
-    # ellas a OTRA ranura: «unresolved» (las dos la leen igual, así que la de v0.13 sobra), «integrates several» (aquí
-    # viaja además el contexto de la decisión) y «protects …», que v0.13 lee como prioridad y orden y esta línea como
-    # el objetivo de preservación. Cuál de las dos lecturas vale es una decisión docente, y no se elige en silencio:
-    # queda declarada aquí y en el registro de deuda. Ninguna palabra queda ligada dos veces.
-    (("alternatives", "consequential alternatives"), ("reasoning.problem_representation",)),
-    (("remaining abnormalities", "could recur"), ("reassessment.resident", "reassessment.timing")),
-    (("immediate response", "resolution of the patient"), ("reassessment.resident", "observed.changes")),
+    # 2026-12-27 (`TD-497`), la consolidación de las dos líneas, resuelta MIRANDO lo que cada frase haría.
+    #
+    # `clinical-encounter-v0.13` anadio seis entradas el 2026-12-20 y esta linea cuatro el 2026-12-21. De las seis,
+    # **ninguna entra**, y el motivo no es de estilo: al medirlas, ligaban comportamientos a ranuras que esta capa ya
+    # habia analizado y descartado POR ESCRITO en el hueco declarado de cada uno.
+    #
+    #  · «immediate response» / «resolution of the patient» ligaban `R1-06·b1` a `reassessment.resident`, y su hueco
+    #    dice que lo que haria falta es «una casilla donde el residente diga que resolvio la respuesta y que no».
+    #  · «remaining abnormalities» / «could recur» ligaban `R1-06·b2` a la reevaluacion, y su hueco lo prohibe con
+    #    todas las letras: «ligarlo a la reevaluacion que el residente ya nombra lo volveria indistinguible del
+    #    tercer comportamiento de R1-06, que es la lectura gruesa que esta capa existe para reemplazar».
+    #  · «alternatives» anadia `reasoning.problem_representation` a `R2-04·b2`, ya ligado a `reasoning.rationale` por
+    #    sus propias palabras: ensanchar de donde se lee la evidencia sin que nadie lo decidiera.
+    #
+    # Las tres habrian **inferido evidencia donde no la hay**, que es peor que contar un hueco. Los dos huecos de
+    # `R1-06` siguen declarados, con su clase y con lo que los cerraria, y eso sigue siendo una decision docente.
+    # prioridad que el residente fija y en lo que ordena, no en una restricción que no enunció.
+    (("protects immediate patient needs", "working through uncertainty"), ("priority", "action.orders")),
 )
 
 #: Why a behavior that NOTHING of the record binds is unbound. Declared one by one, with where the answer is read

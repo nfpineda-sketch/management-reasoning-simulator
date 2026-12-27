@@ -7147,3 +7147,67 @@ decía que sí sin comprobar la máquina.
 **Consecuencia para esta jornada, dicha sin adornos:** todo lo que se corrió localmente hoy se corrió en **3.13**, que
 no es la referencia. Lo que pasó, pasó; lo que falló por el intérprete está nombrado aquí; y la verificación exacta
 sigue perteneciendo a CI.
+
+### TD-496 · Nueve identificadores tomados dos veces, reconciliados sin reescribir ninguno
+
+**Qué pasó.** Al unir `clinical-encounter-v0.13` con la línea phase-5, nueve identificadores del Decision File
+quedaron tomados **dos veces** (`FD-A4-06`, `FD-A4-07`, `FD-CURR-01` a `FD-CURR-08`, `FD-P3-320`): dos ciclos
+paralelos, cada uno con su decisión, ninguno enterado del otro. Son decisiones **distintas**, no una continuación.
+
+**Por qué no se renumera.** Renumerar reescribe la historia de uno de los dos ciclos, que es exactamente lo que este
+registro existe para impedir. El mandato vigente lo dice: «resuelve la duplicación de identificadores mediante un
+mecanismo trazable que **preserve la historia de ambas ramas**».
+
+**El mecanismo: una declaración con nombre propio.** `COLISIONES_RECONCILIADAS` nombra cada colisión con **los
+títulos reales de sus dos filas**, en el orden en que el documento las trae, y deriva un nombre inequívoco por línea
+(`FD-CURR-01#1`, `FD-CURR-01#2`) para quien necesite citar una. Las dos filas se quedan donde están, con su texto
+intacto: no se tocó una sola letra del Decision File.
+
+**Lo que NO se afloja, y está comprobado con dos controles negativos:**
+
+| Control | Qué se inyectó | Resultado |
+|---|---|---|
+| A | se quita la declaración de una colisión real | **falla** |
+| B | un título declarado que el documento no dice | **falla** |
+| — | el árbol tal cual | 18 pruebas en verde |
+
+Es decir: la única forma de «arreglar» una colisión nueva es mirarla y escribirla. El informe sigue publicando
+`repetidas_todas` para que el número crudo nunca se pierda de vista.
+
+**Residuo:** el lector de filas tuvo que aprender la forma `| **FD-X** |` —una de las dos líneas escribió el
+identificador en negrita—, y eso se declara aquí en vez de normalizar el documento.
+
+### TD-497 · «Protects …», resuelto por contexto, y tres ligaduras que habrían inventado evidencia
+
+**La ambigüedad.** Las dos líneas leían la misma palabra en ranuras distintas del registro: phase-5 ligaba el
+prefijo ancho `protect` a `reasoning.preservation_goal`; v0.13 ligaba la frase entera a `priority` y `action.orders`.
+
+**Resuelto por contexto y por comportamiento observable.** Hay **un solo** comportamiento en los 33 del currículo de
+Urgencia que contiene la palabra: `R2-04·b3 · "Protects immediate patient needs while working through uncertainty."`
+Leído como lo que pide, el residente **actúa** sobre lo que está en juego **mientras** el diagnóstico sigue abierto.
+Eso se ve en la **prioridad** que fija y en lo que **ordena**. `preservation_goal` es otra cosa: una restricción que
+el residente enuncia («sin comprometer X»), y aquí no enuncia ninguna. Dejarlo ahí daba por observado el
+comportamiento desde una casilla vacía —**inferir evidencia donde no la hay**—, así que la lectura de v0.13 es la
+correcta y el prefijo ancho se retira. `preservation_goal` queda ligado por sus propias palabras, que **hoy ningún
+comportamiento usa**: eso se dice en vez de taparlo.
+
+**Y al medir las demás entradas de v0.13, tres se caen por el mismo motivo, al revés.** El hueco declarado de cada
+comportamiento ya había analizado y **descartado por escrito** justo esa ligadura:
+
+- «immediate response» / «resolution of the patient» → `R1-06·b1` a `reassessment.resident`, cuando su hueco pide
+  «una casilla donde el residente diga qué resolvió la respuesta y qué no».
+- «remaining abnormalities» / «could recur» → `R1-06·b2` a la reevaluación, que su hueco prohíbe literalmente:
+  «ligarlo a la reevaluación que el residente ya nombra lo volvería **indistinguible del tercer comportamiento de
+  R1-06**, que es la lectura gruesa que esta capa existe para reemplazar».
+- «alternatives» → añadía `reasoning.problem_representation` a `R2-04·b2`, ya ligado a `reasoning.rationale` por sus
+  propias palabras: ensanchar de dónde se lee la evidencia sin que nadie lo decidiera.
+
+**Estado medido:** 29 comportamientos ligados de 33, con los **cuatro** huecos declarados de siempre
+(`R1-06·b1`, `R1-06·b2`, `R1-07·b1`, `R2-03·b2`), cada uno con su clase y con lo que lo cerraría —decisión docente—.
+`R2-04·b3` lee ahora `priority` + `action.orders`. La guarda `test_b7` se **adaptó** en la ranura fijada, no en la
+regla: sigue exigiendo que cada frase añadida alcance **exactamente un** comportamiento de los 33.
+
+**Pendiente, previo y declarado:** `test_clinical_trace::test_e1` —el ejemplo publicado reproducido byte a byte—
+falla en el árbol fusionado, y falla **igual** con este cambio guardado aparte. Es la tercera colisión de `TD-492`: la
+representación viva no es ninguna de las dos gemelas selladas. Emitir su registro sucesor sigue siendo lo que
+corresponde, y este cambio del léxico es un motivo **más** para que esa representación cambie.

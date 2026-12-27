@@ -24,8 +24,17 @@ I = _cargar()
 # -- A. lo que hay hoy ----------------------------------------------------------------------------------------------
 def test_a1_ningun_identificador_repetido_en_el_decision_file():
     d = I.informe()["decision_file"]
-    assert d["repetidas"] == [], f"dos ciclos tomaron el mismo identificador: {d['repetidas']}"
-    assert d["filas"] == d["distintas"]
+    assert d["repetidas"] == [], f"dos ciclos tomaron el mismo identificador SIN declararlo: {d['repetidas']}"
+    # `TD-496`: la consolidación unió dos líneas paralelas y nueve identificadores quedaron tomados dos veces. No se
+    # renumera ninguno --sería reescribir la historia de uno de los dos ciclos--: se RECONCILIAN por declaración, con
+    # los títulos reales de las dos filas comprobados contra el documento. Lo que sigue siendo una falla: una colisión
+    # sin declarar, y una declarada cuyos títulos no estén en el documento.
+    colisiones = d["colisiones"]
+    assert colisiones["declaradas_que_no_coinciden"] == [], colisiones["declaradas_que_no_coinciden"]
+    de_mas = d["filas"] - d["distintas"]
+    reconciliadas = sum(len(filas) - 1 for filas in colisiones["reconciliadas"].values())
+    assert de_mas == reconciliadas, (de_mas, reconciliadas, sorted(colisiones["reconciliadas"]))
+    assert sorted(colisiones["reconciliadas"]) == d["repetidas_todas"]
 
 
 def test_a2_ningun_identificador_repetido_en_el_registro_de_deuda():

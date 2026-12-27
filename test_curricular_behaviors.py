@@ -177,12 +177,23 @@ def test_b6_reading_the_behaviors_never_writes_the_record():
 #: existir ya: ninguno de los cuatro se cerró inventando un campo ni ensanchando las palabras de otro.
 CLOSED_ON_2026_12_21 = {"R2-01·b1": "reasoning.problem_representation",
                         "R2-04·b2": "reasoning.rationale",
-                        "R2-04·b3": "reasoning.preservation_goal",
+                        # 2026-12-27 (`TD-497`), **cambiada la ranura, no aflojada la regla**. `R2-04·b3` es
+                        # «Protects immediate patient needs while working through uncertainty», y la consolidación
+                        # encontró que las dos líneas paralelas lo leían en ranuras distintas. Resuelto por contexto
+                        # y por lo que el comportamiento deja ver: actuar sobre lo inmediato MIENTRAS el diagnóstico
+                        # sigue abierto se observa en la **prioridad** que el residente fija y en lo que **ordena**;
+                        # `preservation_goal` es una restricción enunciada («sin comprometer X») y el residente no
+                        # enuncia ninguna aquí. Dejarlo en aquella ranura daba por observado el comportamiento desde
+                        # una casilla vacía: inferir evidencia donde no la hay. Lo que esta prueba protege --que cada
+                        # frase alcance exactamente un comportamiento-- no se toca.
+                        "R2-04·b3": "priority",
                         "R2-05·b1": "reasoning.problem_representation"}
 
 #: Las frases que se añadieron al léxico ese día. Cada una tiene que alcanzar **exactamente un** comportamiento de
 #: los 33: así es como se comprueba que un hueco se cerró nombrando una ranura y no ensanchando las palabras.
-ADDED_ON_2026_12_21 = ("justif", "using clinical evidence", "in consideration", "protect", "unresolved",
+#: `protect`, el prefijo ancho, se retiró el 2026-12-27 y en su lugar van las dos frases con su contexto.
+ADDED_ON_2026_12_21 = ("justif", "using clinical evidence", "in consideration",
+                       "protects immediate patient needs", "working through uncertainty", "unresolved",
                        "finding explains", "integrat")
 
 
