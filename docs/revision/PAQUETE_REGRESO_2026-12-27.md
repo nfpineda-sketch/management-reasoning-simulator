@@ -201,6 +201,30 @@ prueba, no una declaración.
 
 ---
 
+## 7 bis · El nivel 2 que comprobaste, conciliado
+
+Las **dos** situaciones que nombraste están cerradas, y lo confirma el propio CI en el intérprete de referencia.
+Corrida `52112448474`, sobre el candidato `9ad455f`:
+
+| fragmento | pruebas | fallas | errores | omitidas | archivos | tiempo | resultado |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 0 | 1132 | 0 | 0 | 1 | 30 | 64 min | **success** — era el del aislamiento |
+| 1 | 843 | 0 | 0 | 0 | 30 | 109 min | **success** — era el que excedía el tiempo |
+| 2 | 955 | **1** | 0 | 0 | 29 | 81 min | failure |
+| 3 | 57 | 0 | 0 | 0 | 2 | 40 min | success |
+| **total** | **2987** | **1** | **0** | **1** | **91** | | |
+
+* **manifiesto cerrado: 2987 = 2987.** No quedó ninguna prueba sin ejecutar;
+* **una sola huella** del candidato (`c17f965d…`) en los cuatro fragmentos: fue inmutable de principio a fin;
+* **0 omisiones por configuración**; la única omisión no lo es.
+
+La única falla era **mía**, y de hoy: la memoización que hizo terminar el fragmento 1 pedía la etapa más nueva del
+núcleo **por su nombre**, y eso rompe la guarda del linaje, que existe justamente para que un archivo no se quede
+atrás cuando se certifique la Enmienda siguiente. Reparada como la guarda pide —las etapas salen de la indirección
+y crecen solas— en `TD-504`, y el nivel 2 del candidato corregido está en curso.
+
+---
+
 ## 8 · Certificaciones y motor fisiológico
 
 **Enmienda 5 · cerrada técnicamente.** La confirmación integral **sin vista previa** (corrida `51490381945` sobre
