@@ -218,6 +218,29 @@ Corrida `52112448474`, sobre el candidato `9ad455f`:
 * **una sola huella** del candidato (`c17f965d…`) en los cuatro fragmentos: fue inmutable de principio a fin;
 * **0 omisiones por configuración**; la única omisión no lo es.
 
+### El candidato corregido, en verde
+
+La corrida `52123767586`, sobre `7bb9add` --el candidato con `TD-504` reparado--, cerró **los cuatro fragmentos en
+`success`**:
+
+| fragmento | pruebas | fallas | errores | omitidas | archivos | manifiesto | tiempo |
+|---|---:|---:|---:|---:|---:|:--:|---:|
+| 0 | 1132 | 0 | 0 | 1 | 30 | 1132 = 1132 | 79 min |
+| 1 | 843 | 0 | 0 | 0 | 30 | 843 = 843 | 83 min |
+| 2 | 955 | 0 | 0 | 0 | 29 | 955 = 955 | 84 min |
+| 3 | 57 | 0 | 0 | 0 | 2 | 57 = 57 | 40 min |
+| **total** | **2987** | **0** | **0** | **1** | **91** | **2987 = 2987** | |
+
+* **ningún archivo quedó sin terminar** en ninguno de los cuatro;
+* **0 omisiones por configuración**; la única omisión no lo es;
+* **una sola huella** del candidato (`b6eaf63c…`) y `candidato_inmutable: true` en los cuatro: fue inmutable de
+  principio a fin.
+
+Con esto, las dos situaciones que nombraste están cerradas y **la conciliación del nivel 2 está completa**: lo que
+antes fallaba pasa, y lo único que había fallado después --mi propia regresión-- también.
+
+---
+
 La única falla era **mía**, y de hoy: la memoización que hizo terminar el fragmento 1 pedía la etapa más nueva del
 núcleo **por su nombre**, y eso rompe la guarda del linaje, que existe justamente para que un archivo no se quede
 atrás cuando se certifique la Enmienda siguiente. Reparada como la guarda pide —las etapas salen de la indirección
