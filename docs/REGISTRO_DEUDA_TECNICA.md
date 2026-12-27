@@ -7308,3 +7308,42 @@ página y que **todas** las opciones del desplegable lleven «anchoring not read
 
 **Verificado en navegador real** sobre PostgreSQL local, con cuenta docente sintética: el desplegable dice
 `acs_48m_wellens · anchoring not read` y el pie dice que no se leyó. Captura tomada.
+
+### TD-501 · El anclaje vuelve al taller como lectura sellada, sin deshacer el corte
+
+**El hueco que dejó `TD-493`.** Cortar el camino de la aplicación al núcleo común era correcto —la pantalla
+alcanzaba `clinical_core` fuera de sus dos cruces declarados y cableaba un paquete de sólo desarrollo a
+producción—, pero se llevó algo que la persona docente sí leía: **si la regla certificada del arribo ancla esa
+plantilla, y si no, por qué no**. `TD-500` hizo que la pantalla dejara de mentir sobre eso; no devolvió el dato.
+
+**Cómo vuelve sin deshacer el corte.** El veredicto de una plantilla es función de **datos fijos** —el arribo que
+el caso declara en el banco y la regla— y no del borrador que la persona docente componga. Así que se calcula una
+vez en el arnés de desarrollo, que sí puede leer el núcleo, y se **sella** como un registro más:
+
+| pieza | qué hace | dónde vive |
+|---|---|---|
+| `phase5_families/workshop_anchoring.py` | lee la regla sobre las 31 variantes y sella el registro | sólo desarrollo |
+| `docs/revision/CASE_WORKSHOP_ANCHORING.json` | la lectura fechada, sellada e indexada | el repositorio |
+| `case_workshop_anchoring.py` | **sólo lee el JSON**; no nombra el núcleo ni el paquete de desarrollo | la aplicación |
+
+Medido: **31 variantes en 12 familias, 29 se anclan y 2 no** —`anaphylaxis_63m_betablocked` y
+`bradycardia_avb3_78f`, las dos porque la regla sólo ancla un arribo sinusal—, exactamente lo que la lectura viva
+daba antes del corte. `test_d2` lo comprueba emparejando las dos lecturas.
+
+**Lo que la pantalla dice ahora**, verificado en navegador real: «The certified arrival rule anchored this
+template when it was read on 2026-12-27. It is a dated reading of a sealed record, not a live one.» Nunca se
+presenta como una lectura viva, y si el registro faltara vuelve a decir que el anclaje no se leyó desde ahí
+(`test_e2b`, `test_i2`).
+
+**Lo que no es.** No es una autoridad ni una compuerta. No concede nada, no cambia la fisiología, no cambia lo que
+ve un residente y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. Si la regla cambiara, `test_a1` se pondría
+roja al recalcular el registro: es lo que debe pasar.
+
+**Censos y registros que movió:** módulos raíz 364 → **365** en las siete guardas; índice histórico 151 → **152**
+entradas, con `ALL_ENTRIES_DIGEST` repinchado y `LEGACY_ENTRIES_DIGEST` intacto; `docs/PHASE3_INTEGRATION_COST.md`
+y `docs/PHASE3_PHYSIOLOGY_PROVENANCE.md` regenerados por su propio generador.
+
+**Pruebas adaptadas, con lo que protegían intacto.** `test_f7` (el inventario no recomienda) ahora exige por su
+nombre que los tres campos nuevos sean procedencia y no preferencia. `test_i1` y `test_e2` pasan a exigir la
+procedencia; la garantía original de las dos —sin nada que leer, no se afirma ningún veredicto— se conserva
+**entera** en `test_i2` y `test_e2b`, que quitan el registro de en medio.

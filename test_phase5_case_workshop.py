@@ -259,9 +259,20 @@ def test_f6_una_plantilla_que_la_familia_no_tiene_falla_cerrado(programa_de_urge
 
 
 def test_f7_el_inventario_enumera_y_no_recomienda():
-    """La IA propone; la persona docente confirma. El inventario no puede traer una elección hecha."""
+    """La IA propone; la persona docente confirma. El inventario no puede traer una elección hecha.
+
+    `TD-501`, **adaptada sin perder lo que protegía**: el inventario ganó tres campos de **procedencia**
+    --de dónde salió el veredicto, de qué fecha y de qué registro--, que es información sobre la lectura, no una
+    recomendación. Lo que esta prueba protege, que no aparezca nada que elija por nadie (un «recomendado», un
+    orden sugerido, una marca de preferido), **sigue protegido** y ahora se exige por su nombre.
+    """
+    procedencia = {"source", "read_on", "record_id"}
     for plantilla in cw.templates_of("bradycardia"):
-        assert set(plantilla) == {"case_id", "anchors", "why_it_would_not_anchor"}, sorted(plantilla)
+        assert set(plantilla) == {"case_id", "anchors", "why_it_would_not_anchor"} | procedencia, sorted(plantilla)
+        assert plantilla["source"] in ("SEALED_RECORD", "LIVE_READER")
+        # Y ninguno de los campos nuevos elige: son la lectura y su fecha, nunca una preferencia.
+        for nombre in ("recommended", "preferred", "default", "best", "suggested", "rank", "score"):
+            assert nombre not in plantilla
 
 
 # -- G. el cuarto verbo: probar contra la fisiología, no contra la forma (`TD-491`) --------------------------------
@@ -423,8 +434,12 @@ def test_i1_sin_lector_el_taller_declara_la_ausencia_y_no_inventa_nada(propuesta
         assert cw_.physiology() is None
         assert cw_.authored_paths_in_the_narrative_blocks() == {}
         plantillas = cw_.templates_of(FAMILIA)
-        assert plantillas and all(p["anchors"] is None for p in plantillas)
-        assert all(cw_.NO_PHYSIOLOGY in p["why_it_would_not_anchor"] for p in plantillas)
+        # `TD-501`: sin lector vivo, el inventario trae la **lectura sellada** --lo que la regla certificada dijo
+        # el día de su fecha--, y lo dice. No es una lectura viva y no se presenta como tal. Que el taller no
+        # INVENTE un veredicto, que es lo que esta prueba protege, se comprueba abajo sobre el esqueleto, donde
+        # no hay registro que leer, y en `test_i2` quitando el registro de en medio.
+        assert plantillas and all(p["source"] == "SEALED_RECORD" for p in plantillas)
+        assert all(p["anchors"] in (True, False) and p["read_on"] for p in plantillas)
         generado = cw_.generate(propuesta, case_id="sin_lector_01", family=FAMILIA)
         # Sin la regla no hay qué heredar, y el esqueleto lo dice en vez de traerse valores a medias.
         assert generado["inherited_authored_values"] == {} and generado["inherited_study_durations"] == {}
@@ -434,6 +449,27 @@ def test_i1_sin_lector_el_taller_declara_la_ausencia_y_no_inventa_nada(propuesta
         assert found["why_the_skeleton_itself_would_not_anchor"] == [cw_.NO_PHYSIOLOGY]
         assert found["it_was_run"] is False and found["run"]["rows"] == []
         assert found["values_the_rule_reads"] == []
+    finally:
+        from phase5_families import workshop_reader
+        cw_.use_physiology(workshop_reader.reader())
+
+
+def test_i2_sin_lector_y_sin_registro_el_taller_no_dice_ni_que_si_ni_que_no(monkeypatch, tmp_path):
+    """`TD-501`: la garantía original de `test_i1`, intacta y en su caso puro.
+
+    Cuando no hay lector vivo **ni** registro sellado que leer, el taller no dice que una plantilla se ancla ni
+    que no se ancla: dice que no lo sabe, y por qué. Inventar cualquiera de las dos respuestas sigue siendo peor
+    que no tenerla.
+    """
+    import case_workshop as cw_
+    import case_workshop_anchoring as sellado
+    cw_.use_physiology(None)
+    monkeypatch.setattr(sellado, "RECORD_PATH", tmp_path / "no_esta.json")
+    try:
+        plantillas = cw_.templates_of(FAMILIA)
+        assert plantillas and all(p["anchors"] is None for p in plantillas)
+        assert all(sellado.NO_RECORD in p["why_it_would_not_anchor"] for p in plantillas)
+        assert all(p["read_on"] is None and p["record_id"] is None for p in plantillas)
     finally:
         from phase5_families import workshop_reader
         cw_.use_physiology(workshop_reader.reader())

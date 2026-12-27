@@ -296,7 +296,9 @@ def test_c5_no_mueve_el_censo_sellado_de_modulos_raiz():
     # `TD-498`, 2026-12-27: la consolidación de las dos líneas lo mueve de 353 a **364** --trajo los módulos
     # raíz de la otra línea al mismo árbol--. El número es compartido a propósito y lo mueve cualquier línea
     # que añada uno: lo que esta guarda protege, que SU paquete no añada ninguno, se comprueba igual.
-    assert pp.reader_census()["application_root_modules"] == 364
+    # `TD-501`, 2026-12-27: y de 364 a **365** con `case_workshop_anchoring.py`, el lector del registro
+    # sellado que le devuelve al taller el veredicto de anclaje sin que la aplicacion alcance el nucleo.
+    assert pp.reader_census()["application_root_modules"] == 365
 
 
 def test_c6_el_comportamiento_vigente_de_la_sala_es_IDENTICO_al_del_arbol_base():

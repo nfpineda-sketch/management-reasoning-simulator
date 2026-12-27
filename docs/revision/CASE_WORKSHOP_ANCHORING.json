@@ -1,0 +1,182 @@
+{
+  "counts": {
+    "anchored": 29,
+    "families": 12,
+    "not_anchored": 2,
+    "variants": 31
+  },
+  "families": {
+    "acs": {
+      "acs_48m_wellens": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "acs_52m_de_winter": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "acs_54m_inferior": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "acs_61m_posterior": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "acs_66f_nonst": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "acs_70f_left_main": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    },
+    "anaphylaxis": {
+      "anaphylaxis_29f": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "anaphylaxis_63m_betablocked": {
+        "anchors": false,
+        "why_it_would_not_anchor": [
+          "only a sinus arrival is anchored: the case declares rhythm 'AF'"
+        ]
+      }
+    },
+    "asthma": {
+      "asthma_24f": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "asthma_49m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    },
+    "bradycardia": {
+      "bradycardia_avb3_78f": {
+        "anchors": false,
+        "why_it_would_not_anchor": [
+          "only a sinus arrival is anchored: the case declares rhythm 'Complete AV block'"
+        ]
+      },
+      "bradycardia_bb_54f": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "bradycardia_ccb_68m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "bradycardia_hyperk_63m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    },
+    "gi_bleed": {
+      "gi_bleed_57m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "gi_bleed_72f": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    },
+    "hypoglycemia": {
+      "hypoglycemia_28m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "hypoglycemia_54m_thiamine": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "hypoglycemia_76f": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    },
+    "opioid": {
+      "opioid_35m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "opioid_67f": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    },
+    "pneumonia": {
+      "pneumonia_46f": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "pneumonia_83m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    },
+    "pulmonary_edema": {
+      "pulmonary_edema_58m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "pulmonary_edema_75f": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    },
+    "pulmonary_embolism": {
+      "pulmonary_embolism_33f": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "pulmonary_embolism_61m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    },
+    "renal_colic": {
+      "obstructive_pyelonephritis_58f": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "renal_colic_34m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    },
+    "trauma": {
+      "trauma_hemothorax_41m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      },
+      "trauma_limb_hemorrhage_27m": {
+        "anchors": true,
+        "why_it_would_not_anchor": []
+      }
+    }
+  },
+  "how_to_reproduce": "phase5_families.workshop_anchoring.build(), from the development harness. The screen never runs this: it reads this file.",
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-27",
+    "generating_code": {
+      "phase5_families/arrival.py": "a97c90fcee673abeee7db8b792af9919cf833ac9f83a5c479585407e8d92603d",
+      "phase5_families/workshop_anchoring.py": "01c9afcdb8eb4a261c321d4a3397f6726d290e363d1ece7a79562444f56c29d1"
+    },
+    "generating_code_fingerprint": "aed7c6ccb444141e0c41421ad1c845d82aab1c37bf88e9c74de06153aef7d310",
+    "grant_id": null,
+    "record_id": "CASE_WORKSHOP_ANCHORING_V1",
+    "record_schema_version": 1,
+    "source_data_digest": "222a66e8bb58e8c86e5552f96b03b15667669925a7edf12e0c3fbe346e57b0ab",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "0509b357c7c64d96814beee4868575721ba569aebad81a8a2234de2862986bcf",
+  "record_id": "CASE_WORKSHOP_ANCHORING_V1",
+  "what_it_is": "What the certified arrival rule says about every variant in the case bank, read once on the date in this record's provenance. It is a dated reading, not a live one, and it grants nothing: no authority, no physiology change, nothing a resident sees.",
+  "why_it_is_sealed": "TD-493 cut the path from the application to the common core. The verdict is a function of fixed data --the arrival the case declares and the rule-- so it is computed here, where the core may be read, and read there as a record."
+}

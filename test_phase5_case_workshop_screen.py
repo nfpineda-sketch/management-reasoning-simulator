@@ -231,18 +231,18 @@ def test_e1_el_desplegable_de_plantilla_esta_en_la_pagina_y_su_primera_opcion_es
     assert len(desplegable.options) == len(plantillas)
 
 
-def test_e2_la_pagina_dice_que_no_leyo_la_regla_del_arribo_en_vez_de_afirmar_un_anclaje(program, monkeypatch):
-    """2026-12-27 (`TD-493`), **adaptada por un corte de aislamiento, no por conveniencia**.
+def test_e2_la_pagina_dice_el_veredicto_con_su_procedencia_y_nunca_uno_que_nadie_midio(program, monkeypatch):
+    """2026-12-27 (`TD-493`, `TD-500` y `TD-501`), **adaptada dos veces y sin aflojar lo que protege**.
 
-    Lo que esta prueba protegía era que la página **dijera la verdad** sobre el anclaje de una plantilla. Eso sigue
-    protegido, y la verdad cambió: la pantalla ya no alcanza la regla certificada del arribo, porque alcanzarla hacía
-    que la aplicación llegara a `clinical_core` fuera de sus dos cruces declarados y cableaba un paquete de sólo
-    desarrollo a producción —tres fallas de `test_shadow_core_isolation.py` en el nivel 2 del candidato consolidado—.
+    Lo que esta prueba protegió desde el principio es que la página **diga la verdad** sobre el anclaje de una
+    plantilla. Con `TD-493` la verdad pasó a ser «no se leyó», porque alcanzar la regla desde aquí hacía que la
+    aplicación llegara al núcleo fuera de sus dos cruces declarados. Con `TD-501` la verdad volvió a ser el
+    veredicto, pero **fechado**: la regla certificada se lee una vez en el arnés de desarrollo, se sella como
+    registro, y la página lee el registro, que es JSON.
 
-    Así que ahora se exige lo **más difícil**: que la página **no afirme** ni que se ancla ni que no se ancla, y que
-    diga en cambio que la regla no se leyó desde ahí. Afirmar cualquiera de las dos sería inventar un resultado que
-    nadie midió. Lo que el taller sí hace sin el núcleo —los tres verbos declarativos— sigue comprobado arriba, y lo
-    que hace con él lo comprueban las series G y H de `test_phase5_case_workshop.py` con el lector inyectado.
+    Así que ahora se exige lo más difícil de las dos épocas juntas: que la página **diga el veredicto**, que diga
+    **de cuándo** es y que **es sellado**, y que no afirme nada más. `test_e2b` comprueba que sin el registro la
+    página vuelve a no decir ni que sí ni que no, que es la garantía de `TD-500` en su caso puro.
     """
     monkeypatch.setenv(screen.FLAG, "on")
     store, people, _engine = program
@@ -252,18 +252,35 @@ def test_e2_la_pagina_dice_que_no_leyo_la_regla_del_arribo_en_vez_de_afirmar_un_
     E.widget(at.button, "Build the draft").click().run()
     assert not at.exception, [str(item.value)[:400] for item in at.exception]
     pagina = E.text_of(at)
-    assert "was not read from here" in pagina, pagina[-700:]
-    assert "development harness" in pagina, pagina[-700:]
-    # Y no afirma ninguna de las dos cosas que no midió.
+    # El veredicto, con su fecha y dicho como lo que es: una lectura sellada, nunca una viva.
+    assert "sealed record" in pagina and "not a live one" in pagina, pagina[-900:]
+    assert "2026-12-27" in pagina, pagina[-900:]
+    # Y sigue sin afirmar lo que no midió: ni el anclaje del esqueleto que el paso 4 no corrió...
     assert "anchors on its own values" not in pagina
     assert "cannot be anchored" not in pagina
-    # `TD-500`: y TAMPOCO lo afirma en el desplegable ni en el pie de la plantilla, que es por donde se coló. Sin
-    # lector, `anchors` vale `None` --ni `True` ni `False`--, y la pantalla decía «no se ancla» en los dos sitios.
-    # Lo encontró una captura real, no esta prueba: ahora lo encuentra esta prueba.
-    assert "does not anchor" not in pagina, pagina[-900:]
+    # ...ni un «no se ancla» pelado, sin fecha ni procedencia, que fue el defecto de `TD-500`.
     etiquetas = [str(option) for option in E.widget(at.selectbox, "Template").options]
     assert etiquetas, "el desplegable de plantilla sigue en la página"
-    assert all("does not anchor" not in nombre for nombre in etiquetas), etiquetas
+    assert all("anchoring not read" not in nombre for nombre in etiquetas), etiquetas
+
+
+def test_e2b_sin_el_registro_la_pagina_no_dice_ni_que_si_ni_que_no(program, monkeypatch, tmp_path):
+    """`TD-501`: la garantía de `TD-500`, intacta y en su caso puro.
+
+    Sin registro sellado que leer, la página no afirma ningún veredicto: dice que el anclaje no se leyó desde
+    ahí, en el desplegable y en el pie. Afirmar cualquiera de las dos cosas sería inventar un resultado.
+    """
+    import case_workshop_anchoring as sellado
+    monkeypatch.setenv(screen.FLAG, "on")
+    monkeypatch.setattr(sellado, "RECORD_PATH", tmp_path / "no_esta.json")
+    store, people, _engine = program
+    at = E.open_app(people["faculty"]["token"])
+    E.widget(at.selectbox, "Clinical family").set_value("bradycardia").run()
+    assert not at.exception, [str(item.value)[:400] for item in at.exception]
+    pagina = E.text_of(at)
+    assert "was not read from here" in pagina, pagina[-900:]
+    assert "does not anchor" not in pagina, pagina[-900:]
+    etiquetas = [str(option) for option in E.widget(at.selectbox, "Template").options]
     assert all("anchoring not read" in nombre for nombre in etiquetas), etiquetas
 
 

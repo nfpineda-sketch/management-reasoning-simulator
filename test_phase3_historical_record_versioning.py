@@ -80,7 +80,12 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 # codigo generador: se midio, y las tres unicas claves distintas respecto de la cuarta son ese digesto, la
 # huella y el digesto del registro. Ni una palabra de lo que el registro DICE cambio. `LEGACY_ENTRIES_DIGEST`
 # no se movio, y ninguna representacion anterior se toco.
-ALL_ENTRIES_DIGEST = "f3c1bb36bc91f3bcd31428874508b482a7713b2f10cd8a2f87f45b83dfd4b8a2"
+# `TD-501`, 2026-12-27: el digesto sube a 152 entradas con `CASE_WORKSHOP_ANCHORING`, el registro NUEVO que
+# devuelve al taller docente el veredicto de anclaje que `TD-493` le quito al cortar el camino de la
+# aplicacion al nucleo. No reescribe ni sustituye a nadie: es una lectura fechada de la regla certificada
+# del arribo sobre las 31 variantes del banco, que la pantalla lee como JSON. `LEGACY_ENTRIES_DIGEST` no se
+# movio, y ninguna representacion anterior se toco.
+ALL_ENTRIES_DIGEST = "d9b1d890adac9c541a6061e8ca160951678324ed3f438c700e971653148e6154"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

@@ -99,14 +99,24 @@ def templates_of(family: str) -> list:
     decide vive en el núcleo y desde aquí no se alcanza. El inventario de plantillas, que es del banco, no cambia.
     """
     import clinical_cases
+    import case_workshop_anchoring as sealed
     reader = physiology()
     out = []
     for variant in sorted(clinical_cases.FAMILIES[str(family)]["variants"], key=lambda item: str(item["id"])):
+        case_id = str(variant["id"])
         if reader is None:
-            out.append({"case_id": str(variant["id"]), "anchors": None, "why_it_would_not_anchor": [NO_PHYSIOLOGY]})
+            # `TD-501`: sin lector vivo, la **lectura sellada**. Es lo que la regla certificada dijo el día de su
+            # fecha, con la fecha a la vista, y no una lectura viva: el registro es JSON y leerlo no alcanza el
+            # núcleo. Si el registro no está, `anchors` sigue en `None` y se dice por qué, como antes.
+            verdict = sealed.verdict_of(family, case_id)
+            out.append({"case_id": case_id, "anchors": verdict["anchors"],
+                        "why_it_would_not_anchor": verdict["why_it_would_not_anchor"],
+                        "source": "SEALED_RECORD", "read_on": verdict["read_on"],
+                        "record_id": verdict["record_id"]})
             continue
-        why = reader.arrival.refusals(str(family), str(variant["id"]))
-        out.append({"case_id": str(variant["id"]), "anchors": why == [], "why_it_would_not_anchor": why})
+        why = reader.arrival.refusals(str(family), case_id)
+        out.append({"case_id": case_id, "anchors": why == [], "why_it_would_not_anchor": why,
+                    "source": "LIVE_READER", "read_on": None, "record_id": None})
     return out
 
 

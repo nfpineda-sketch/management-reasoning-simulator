@@ -79,6 +79,28 @@ def _etiqueta(plantilla) -> str:
     return plantilla["case_id"] if plantilla["anchors"] else f"{plantilla['case_id']} · {_t('does not anchor')}"
 
 
+def _pie_del_anclaje(plantilla) -> str:
+    """Lo que la pantalla dice del anclaje de la plantilla elegida, **con su procedencia** (`TD-501`).
+
+    Una lectura sellada no se presenta como una lectura viva: lleva su fecha y el nombre de su registro.
+    """
+    if plantilla["anchors"] is None:
+        return _t("Whether this template anchors was not read from here: this screen does not reach the common "
+                  "core. The development harness reads it.")
+    sellada = plantilla.get("source") == "SEALED_RECORD"
+    fecha = plantilla.get("read_on") or "?"
+    if plantilla["anchors"]:
+        if sellada:
+            return _t("The certified arrival rule anchored this template when it was read on {date}. "
+                      "It is a dated reading of a sealed record, not a live one.").format(date=fecha)
+        return _t("The certified arrival rule anchors this template.")
+    porque = "; ".join(str(item) for item in plantilla.get("why_it_would_not_anchor") or ()) or "?"
+    if sellada:
+        return _t("The certified arrival rule did not anchor this template when it was read on {date}: {why}. "
+                  "It is a dated reading of a sealed record, not a live one.").format(date=fecha, why=porque)
+    return _t("The certified arrival rule does not anchor this template: {why}.").format(why=porque)
+
+
 def _gap_rows(reviewed) -> list:
     return [{"What is missing": name, "Who writes it": _t("A person, never a model")}
             for name in reviewed.get("narrative_gaps_to_write") or ()]
@@ -150,14 +172,9 @@ def render(context, *, environ=None):
         etiquetas = {_etiqueta(t): t["case_id"] for t in plantillas}
         elegida = st.selectbox(_t("Template"), list(etiquetas), key="_workshop_template")
         template_id = etiquetas[elegida]
-        _ancla = next(t for t in plantillas if t["case_id"] == template_id)["anchors"]
-        if _ancla is None:
-            # `TD-500`: no se leyó la regla, así que la pantalla no dice ni que se ancla ni que no.
-            st.caption(_t("Whether this template anchors was not read from here: this screen does not reach the "
-                          "common core. The development harness reads it."))
-        elif not _ancla:
-            st.caption(_t("This template does not anchor, and step 4 says why. Another template of the same family "
-                          "may anchor."))
+        # `TD-500` y `TD-501`: la pantalla dice lo que la regla dijo, **con su procedencia**, y nunca afirma un
+        # veredicto que nadie midió. Los tres casos --sellado, vivo y no leído-- los arma `_pie_del_anclaje`.
+        st.caption(_pie_del_anclaje(next(t for t in plantillas if t["case_id"] == template_id)))
         case_id = st.text_input(_t("Identifier for the draft"), value=f"{family}_workshop_01",
                                 key="_workshop_case_id")
         # Que la persona docente PIDIÓ ver un borrador, y nada más. Medido con `AppTest`: colgar el borrador de la

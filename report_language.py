@@ -2695,6 +2695,18 @@ ES = {
     'Template': 'Plantilla',
     'does not anchor': 'no se ancla',
     'anchoring not read': 'el anclaje no se leyó',
+    'The certified arrival rule anchored this template when it was read on {date}. It is a dated reading of a '
+    'sealed record, not a live one.':
+        'La regla certificada del arribo ancló esta plantilla cuando se leyó el {date}. Es una lectura fechada de '
+        'un registro sellado, no una lectura viva.',
+    'The certified arrival rule anchors this template.':
+        'La regla certificada del arribo ancla esta plantilla.',
+    'The certified arrival rule did not anchor this template when it was read on {date}: {why}. It is a dated '
+    'reading of a sealed record, not a live one.':
+        'La regla certificada del arribo no ancló esta plantilla cuando se leyó el {date}: {why}. Es una lectura '
+        'fechada de un registro sellado, no una lectura viva.',
+    'The certified arrival rule does not anchor this template: {why}.':
+        'La regla certificada del arribo no ancla esta plantilla: {why}.',
     'Whether this template anchors was not read from here: this screen does not reach the common core. '
     'The development harness reads it.':
         'Si esta plantilla se ancla no se leyó desde aquí: esta pantalla no alcanza el núcleo común. '
