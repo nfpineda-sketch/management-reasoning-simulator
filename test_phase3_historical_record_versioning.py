@@ -64,7 +64,17 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: de los dos registros de enrutado, asi que el contrato pide una representacion nueva --:
 #: PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json y PHASE5_ROUTED_READER_REACH_SUCCESSOR.json. Las dos
 #: primeras representaciones siguen indexadas con sus bytes y ningun pin anterior se edito.
-ALL_ENTRIES_DIGEST = "74e1ab38386db041a1791b78146a973a9b2295a8f71f1858e446cdab8f3ae681"
+#: 2026-12-27 (consolidacion): 147 -> 149. Las dos entradas nuevas, y por que cada una:
+#:  · PHASE2_AMENDMENT_5_PREVIEW_FREE_CONFIRMATION.json -- la EVIDENCIA de la confirmacion integral SIN vista
+#:    previa (corrida 51490381945 sobre bb78690). El registro de linaje `PHASE2_AMENDMENT_5.json` NO se edito:
+#:    es LINEAGE_RECORD con sus bytes fijados, y la confirmacion se escribe como registro propio que lo nombra.
+#:  · CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3_PHASE5_PARALLEL.json -- el gemelo que la fusion destapo: la
+#:    linea `clinical-encounter-v0.13` y la linea phase-5 acunaron EN PARALELO dos representaciones distintas con
+#:    el mismo nombre. La de v0.13 (20 dic) conserva el nombre y la cadena; la de phase-5 (21 dic) se conserva
+#:    byte a byte bajo otro nombre y se indexa con sus propios bytes. Ninguna se reescribio. Cual de las dos
+#:    historias vale es una decision docente, declarada en el registro de deuda.
+#: Ningun pin anterior se movio, y `LEGACY_ENTRIES_DIGEST` sigue siendo el mismo.
+ALL_ENTRIES_DIGEST = "278b7ea989342085cc64e97208ecc3b732d514204b8dae16a956c76df89507e4"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

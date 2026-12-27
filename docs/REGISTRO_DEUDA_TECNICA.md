@@ -7030,3 +7030,46 @@ versión. **Lo que queda de deuda** es que la frontera que impide a esos módulo
 sólo lectura— se comprueba por una lista escrita a mano en `test_g13`: una constante nueva hay que añadirla ahí, y
 olvidarlo es un fallo ruidoso pero por la razón equivocada. Un invariante que derivara la lista del módulo de
 concesiones sería mejor.
+
+---
+
+## Consolidación de las cinco líneas y despliegue de la demostración (2026-12-27)
+
+### TD-492 · Lo que la consolidación destapó: tres colisiones entre líneas paralelas
+
+Unir `phase-5-promotion-repair` (el candidato certificado, `bb78690`), `phase-5-case-workshop`,
+`phase-5-congestion`, `phase-5-demo-route` y `clinical-encounter-v0.13` dejó el árbol que hoy se despliega. La mayoría
+de los conflictos eran aditivos y se resolvieron **conservando los dos lados**: las dos pantallas nuevas se dibujan las
+dos, los bloques del registro de deuda se concatenan, la lista de pantallas que hablan español es la unión. Tres no
+eran aditivos, y ninguna de las tres se resolvió en silencio.
+
+**1 · Dos representaciones selladas con el mismo nombre.** `clinical-encounter-v0.13` y la línea phase-5 acuñaron en
+paralelo dos `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3` distintas: la primera el 2026-12-20 («el registro ganó el
+contexto que trajo el encuentro»), la segunda el 2026-12-21 («el sellador y la capa curricular cambiaron»). Las dos
+declaran el mismo `events_digest` y el mismo predecesor, y difieren en el código generador, luego en el digesto.
+**Ninguna se reescribió.** La de v0.13 conserva el nombre y la cadena —llegó primero y además siguió hasta
+`SUCCESSOR_4`—; la de phase-5 se conserva byte a byte como
+`CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3_PHASE5_PARALLEL.json`, indexada con sus propios bytes y fuera de la
+cadena. **Cuál de las dos historias vale es una decisión docente.** Entretanto el árbol fusionado tiene el código de
+las dos líneas, de modo que su representación viva no es ninguna de las dos: cuando se regenere, el contrato pedirá un
+sucesor nuevo, no una corrección.
+
+**2 · Once identificadores de decisión tomados dos veces.** `FD-A4-06`, `FD-A4-07`, `FD-CURR-01` a `FD-CURR-08` y
+`FD-P3-320` aparecen con dos cuerpos distintos en el Decision File fusionado, y `test_decision_file_ids::test_a1` lo
+dice. **Es anterior a esta consolidación** —se comprobó con los cambios guardados aparte— y es de la misma clase que
+el punto 1: dos ciclos paralelos tomaron el mismo número. Renumerar a ciegas reescribiría la historia de uno de los
+dos, así que **queda declarado y abierto a decisión docente**: cuál de los dos cuerpos conserva cada identificador, y
+cuál se renumera.
+
+**3 · Tres frases del léxico curricular ligadas a dos ranuras.** El léxico de comportamientos de Urgencia recibió
+cuatro entradas en la línea phase-5 (2026-12-21) y seis en v0.13 (2026-12-20). Tres chocan: «unresolved» (las dos la
+leen igual, así que la de v0.13 sobra), «integrates several» (phase-5 además hace viajar el contexto de la decisión) y
+**«protects …», que v0.13 lee como prioridad y orden y phase-5 como objetivo de preservación**. Entraron las cuatro de
+phase-5 y las **tres** de v0.13 que no chocan; ninguna palabra queda ligada dos veces. Cuál de las dos lecturas de
+«protects …» vale es una decisión docente, declarada en el propio archivo y aquí.
+
+**Una medición que quedó provisional.** `docs/PHASE3_INTEGRATION_COST.md` publica el censo del grafo de llamadas con
+su huella, y cada línea lo midió sobre su propio árbol (2699 y 2704 nodos). El árbol fusionado tiene los módulos de
+las dos, así que **ninguno de los dos números vale** y la huella del documento no cuadra hasta volver a medir sobre el
+árbol consolidado. Se tomó el de la rama del taller como provisional y queda **pendiente de re-medir**, que es trabajo,
+no decisión.

@@ -199,3 +199,43 @@ Ninguna se tomó. Las que más desbloquean, en orden:
 4. **La referencia euvolémica** del costo de distribución, **la severidad de llegada** (8 de 10 arribos no la
    declaran), **cuál de las tres lecturas de consciencia rige**, y **aprobar un marco curricular**, que siguen
    siendo dos decisiones distintas y ninguna concedida.
+
+## 12. La confirmación sin vista previa, que es la que cierra la promoción (2026-12-24)
+
+La certificación integral que este documento recoge corrió **con** la vista previa
+(`MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5`), que es lo que permite tratar como activo un núcleo todavía
+`CANDIDATE`. Escrita ya la certificación, la pregunta que quedaba era si la promoción se sostiene en el **registro** y
+no en el interruptor. La respuesta está medida: sí.
+
+Corrida `51490381945` sobre el candidato `bb78690cc2f17da429204bee6405f696ca1369e6`, **sin** vista previa, diez
+fragmentos, todos en `ubuntu-24.04` y todos con `es_la_referencia: true`:
+
+| | |
+|---|---|
+| archivos | 782 |
+| ejecuciones de prueba | 17 839 |
+| fallas · errores | **0 · 0** |
+| omitidas | 66 |
+| omisiones **por configuración** | **0** |
+| manifiesto | 17 564 esperadas = 17 564 vistas · 0 faltan · 0 duplicadas · 0 inesperadas |
+
+**Las 66 omisiones, clasificadas.** Ninguna es de configuración: ninguna prueba obligatoria se quedó sin correr por
+faltarle algo al entorno. 55 son casos parametrizados a los que la prueba no aplica (30 «no describe un paciente sin
+dolor», 25 «hereda el dolor de llegada de la familia»); 7 son el contrato de registros históricos **negándose** a
+regenerar un registro sellado; 2 son el portón del linaje funcionando —con el miembro activo `CERTIFIED` la ventana
+del candidato está cerrada, así que las pruebas que sólo valen con la ventana abierta se saltan, y **ésas dos son
+justamente el punto de esta corrida**—; 1 es un hueco del lector ya declarado; 1 es un caso que este árbol no tiene.
+
+**Un matiz del conteo, dicho porque la diferencia salta a la vista.** `pruebas` cuenta **ejecuciones** y el manifiesto
+cuenta **identificadores únicos**; las 275 de diferencia son ejecuciones que comparten identificador con otra **dentro
+del mismo fragmento**, porque cada fragmento aporta sus identificadores como conjunto. Por eso `duplicadas: 0`
+significa que ningún identificador corrió en **dos fragmentos distintos** —que es lo que hace que el reparto sea una
+partición— y no que ninguno corriera dos veces.
+
+**Dónde vive la evidencia.** En `docs/revision/PHASE2_AMENDMENT_5_PREVIEW_FREE_CONFIRMATION.json`, sellado bajo el
+mismo contrato de versionado e indexado como `VERSIONED`. El registro de linaje `PHASE2_AMENDMENT_5.json` **no se
+editó**: es `LINEAGE_RECORD` con sus bytes fijados, y la confirmación lo nombra por su digesto en vez de tocarlo.
+
+**Qué es y qué no es.** Es **certificación técnica**. No es integración efectiva en otro árbol —la certificación de un
+árbol no se transfiere—, no es validación clínica y no es validación educativa. `COMMON_CORE_RUNTIME_AUTHORITY` sigue
+en `False` y esta corrida no concede ni amplía ninguna autoridad.

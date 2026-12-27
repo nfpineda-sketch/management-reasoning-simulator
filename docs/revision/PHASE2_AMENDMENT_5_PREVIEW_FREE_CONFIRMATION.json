@@ -1,0 +1,190 @@
+{
+  "confirms": {
+    "amendment": "PHASE2_AMENDMENT_5",
+    "core_digest": "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
+    "file_sha256": "c9faa671560443a7f2be7b32632bde95039bd84ccf08a0c26f14cc9e9e04ab1f",
+    "note": "the sealed lineage record is NOT edited: this is its confirmation evidence, written as a record of its own under the same versioning contract",
+    "record": "docs/revision/PHASE2_AMENDMENT_5.json"
+  },
+  "figures": {
+    "configuration_omissions": 0,
+    "counting_note": "`test_executions` counts what pytest reported per fragment; the manifest counts UNIQUE test identifiers. The 275 difference is executions that share an identifier with another execution INSIDE the same fragment, because each fragment contributes its identifiers as a set. `duplicated: 0` therefore means no identifier ran in two different fragments -- which is what makes the split a partition -- and not that no identifier ran twice.",
+    "errors": 0,
+    "failures": 0,
+    "fallen_workers": 0,
+    "files": 782,
+    "manifest": {
+      "duplicated": 0,
+      "expected": 17564,
+      "missing": 0,
+      "seen": 17564,
+      "unexpected": 0
+    },
+    "skipped": 66,
+    "test_executions": 17839
+  },
+  "fragments": [
+    {
+      "archivos": 1,
+      "errores": 0,
+      "es_la_referencia": true,
+      "fallas": 0,
+      "fragmento": 0,
+      "imagen": "ubuntu-24.04",
+      "omisiones_por_configuracion": 0,
+      "omitidas": 0,
+      "pruebas": 86
+    },
+    {
+      "archivos": 23,
+      "errores": 0,
+      "es_la_referencia": true,
+      "fallas": 0,
+      "fragmento": 1,
+      "imagen": "ubuntu-24.04",
+      "omisiones_por_configuracion": 0,
+      "omitidas": 0,
+      "pruebas": 493
+    },
+    {
+      "archivos": 46,
+      "errores": 0,
+      "es_la_referencia": true,
+      "fallas": 0,
+      "fragmento": 2,
+      "imagen": "ubuntu-24.04",
+      "omisiones_por_configuracion": 0,
+      "omitidas": 0,
+      "pruebas": 865
+    },
+    {
+      "archivos": 57,
+      "errores": 0,
+      "es_la_referencia": true,
+      "fallas": 0,
+      "fragmento": 3,
+      "imagen": "ubuntu-24.04",
+      "omisiones_por_configuracion": 0,
+      "omitidas": 0,
+      "pruebas": 1109
+    },
+    {
+      "archivos": 60,
+      "errores": 0,
+      "es_la_referencia": true,
+      "fallas": 0,
+      "fragmento": 4,
+      "imagen": "ubuntu-24.04",
+      "omisiones_por_configuracion": 0,
+      "omitidas": 0,
+      "pruebas": 1536
+    },
+    {
+      "archivos": 118,
+      "errores": 0,
+      "es_la_referencia": true,
+      "fallas": 0,
+      "fragmento": 5,
+      "imagen": "ubuntu-24.04",
+      "omisiones_por_configuracion": 0,
+      "omitidas": 58,
+      "pruebas": 2000
+    },
+    {
+      "archivos": 118,
+      "errores": 0,
+      "es_la_referencia": true,
+      "fallas": 0,
+      "fragmento": 6,
+      "imagen": "ubuntu-24.04",
+      "omisiones_por_configuracion": 0,
+      "omitidas": 1,
+      "pruebas": 2499
+    },
+    {
+      "archivos": 119,
+      "errores": 0,
+      "es_la_referencia": true,
+      "fallas": 0,
+      "fragmento": 7,
+      "imagen": "ubuntu-24.04",
+      "omisiones_por_configuracion": 0,
+      "omitidas": 3,
+      "pruebas": 2951
+    },
+    {
+      "archivos": 120,
+      "errores": 0,
+      "es_la_referencia": true,
+      "fallas": 0,
+      "fragmento": 8,
+      "imagen": "ubuntu-24.04",
+      "omisiones_por_configuracion": 0,
+      "omitidas": 3,
+      "pruebas": 3281
+    },
+    {
+      "archivos": 120,
+      "errores": 0,
+      "es_la_referencia": true,
+      "fallas": 0,
+      "fragmento": 9,
+      "imagen": "ubuntu-24.04",
+      "omisiones_por_configuracion": 0,
+      "omitidas": 1,
+      "pruebas": 3019
+    }
+  ],
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-27",
+    "generating_code": {
+      "verificacion.py": "9d365e6d9ea038c2e59185c03a103bced3cb509d81bc9bda5c2b8b9d6afee212",
+      "verificacion.yml": "338a4f5f40e84aef7b123b376bdf70b7a4c7deb1bf8eb50e1028e79b73190e4f"
+    },
+    "generating_code_fingerprint": "7e7cc27110f8740af06879189db82aad523100567888a159be97e75a3cd00af8",
+    "grant_id": null,
+    "record_id": "PHASE2_AMENDMENT_5_PREVIEW_FREE_CONFIRMATION_V1",
+    "record_schema_version": 1,
+    "source_data_digest": "a1804cbaffd84eb58ece11ef86721f35d96f0feb186445c253485d74c2c28df2",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "a8bb1ea78c5913333e925f420c6c0cd787ee65f2dc3358597d01af31f85cf2a4",
+  "run": {
+    "branch": "phase-5-promotion-repair",
+    "candidate_head": "bb78690cc2f17da429204bee6405f696ca1369e6",
+    "ci_run": 51490381945,
+    "conclusion": "success",
+    "dispatched_without_preview": true,
+    "finished": "2026-12-24T03:43:02Z",
+    "fragments": 10,
+    "preview_input": "",
+    "started": "2026-12-24T02:19:34Z"
+  },
+  "runtime_authority_unchanged": {
+    "COMMON_CORE_RUNTIME_AUTHORITY": false,
+    "note": "nothing in this run grants or widens any runtime authority"
+  },
+  "skipped_by_reason": {
+    "generated by other code: the record stands as written (P3-388); a new representation is a successor record": 3,
+    "known gap of the reader, listed in the pending decisions document": 1,
+    "no such case pe_70m": 1,
+    "only the held-order scripts": 2,
+    "the active lineage member is CERTIFIED: the candidate window is not open": 2,
+    "the generating code moved after the record was written: the record is history, its bytes are pinned by the index": 2,
+    "this case does not describe a patient who is free of pain": 30,
+    "this case inherits the family's arrival pain": 25
+  },
+  "skipped_classification": {
+    "case_not_in_this_tree": 1,
+    "configuration": 0,
+    "declared_reader_gap": 1,
+    "lineage_gate_working_without_the_preview": 2,
+    "not_applicable_to_this_case": 55,
+    "record_versioning_contract_working": 7,
+    "what_this_means": "none of the 66 is a configuration omission: no mandatory test was skipped for want of something in the environment. 55 are parametrized cases the test does not apply to. 7 are the historical-record contract refusing to regenerate a sealed record. TWO are the point of this run: with the lineage member CERTIFIED the candidate window is closed, so the tests that only apply to an OPEN candidate window skip -- the gate working, not a gap."
+  },
+  "what_this_confirms": "the integral certification re-run WITHOUT the certification preview. The run recorded in the sealed record ran with MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_5, which is what lets a CANDIDATE core be treated as the active one. With the record written CERTIFIED, the preview is no longer needed, and the question this run answers is whether the promotion stands on the RECORD alone and not on the flag. It does.",
+  "what_this_is_not": "technical certification only. It is NOT effective integration into another tree, NOT clinical validation and NOT educational validation. The certification of one tree does not transfer to another."
+}
