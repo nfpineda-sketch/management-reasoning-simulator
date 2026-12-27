@@ -1816,6 +1816,15 @@ ES = {
         'Repite la nueva contraseña',
     'Resident year':
         'Año de residencia',
+    # 2026-12-27: la introducción de la portada, para quien entra por primera vez y no conoce el proyecto.
+    '**What this is.** A simulated patient whose physiology responds to what you decide. You manage the encounter in your own words: you say what you think is going on, what you are going to do and why, what you expect to happen, and what you will check. The patient then evolves, and you reassess.':
+        '**Qué es esto.** Un paciente simulado cuya fisiología responde a lo que decides. Manejas el encuentro con tus propias palabras: dices qué crees que está pasando, qué vas a hacer y por qué, qué esperas que ocurra y qué vas a revisar. El paciente evoluciona y tú reevalúas.',
+    '**How it differs from a diagnostic simulator.** The point is not to name the diagnosis or reach a good outcome. It is to make your *management reasoning* visible: the priorities you set, the consequences you anticipate, the difference between what you expected and what you observed, and whether you keep, change or abandon your plan. Your encounter is recorded as a traceable Management Trace, decision by decision.':
+        '**En qué se diferencia de un simulador de diagnóstico.** No se trata de acertar el diagnóstico ni de llegar a un buen desenlace. Se trata de hacer visible tu *razonamiento de manejo*: las prioridades que fijas, las consecuencias que anticipas, la diferencia entre lo que esperabas y lo que observaste, y si mantienes, cambias o abandonas tu plan. Tu encuentro queda registrado como un Management Trace trazable, decisión por decisión.',
+    'The Management Trace is a record of your reasoning, not an automatic competency score. The simulator never assigns a grade; a faculty member reviews the evidence. All patients are synthetic.':
+        'El Management Trace es un registro de tu razonamiento, no un puntaje automático de competencia. El simulador nunca califica; una persona docente revisa la evidencia. Todos los pacientes son sintéticos.',
+    'Continue your review': 'Continuar tu revisión',
+
     'Sign in to continue your training. New accounts require an invitation.':
         'Inicia sesión para continuar tu formación. Las cuentas nuevas requieren una invitación.',
     'The passwords do not match.':
@@ -2651,6 +2660,21 @@ ES = {
 
     # El taller docente de casos (`case_workshop_screen.py`): generar, revisar, modificar y probar un esqueleto.
     'Faculty case workshop · development drafts': 'Taller docente de casos · borradores de desarrollo',
+    # 2026-12-27: el paso 4 del taller dejó de comprobar la FORMA y pasó a anclar y correr el arribo propio del
+    # esqueleto (`TD-491`). Sus frases nuevas no tenían español y la guarda de pantallas lo encontró.
+    "**4 · Probed.** The skeleton's own arrival, anchored and run by the certified common core.":
+        '**4 · Probado.** El arribo propio del esqueleto, anclado y corrido por el núcleo común certificado.',
+    'The skeleton anchors on its own values. Its narrative is still missing and a person writes it.':
+        'El esqueleto se ancla con sus propios valores. Le falta la narrativa, y la escribe una persona.',
+    'Not run: a case the certified rule does not anchor is not run, and that is the result.':
+        'No se corrió: un caso que la regla certificada no ancla no se corre, y ése es el resultado.',
+    'The case declares': 'El caso declara',
+    'The core derives': 'El núcleo deriva',
+    'no': 'no',
+    "Over {v0} minutes nothing moved, and that is correct: no disease writer ran. They are keyed by the case in the bank and a draft is not in it yet, so giving it writers would be inventing physiology for it. The course of the disease comes when the case enters its family's bank.":
+        'En {v0} minutos no se movió nada, y eso es correcto: no corrió ningún escritor de enfermedad. Están indexados por el caso del banco y un borrador todavía no está en él, así que dárselos sería inventarle fisiología. El curso de la enfermedad llega cuando el caso entra al banco de su familia.',
+    'Something moved over {v0} minutes with no disease writer: that is a finding and not an expected result.':
+        'Algo se movió en {v0} minutos sin ningún escritor de enfermedad: eso es un hallazgo, no un resultado esperado.',
     'Inherited section': 'Sección heredada',
     'Values it brought': 'Cuántos valores trajo',
     'A deterministic draft, with no model call and nothing saved: the draft lives in this browser session only. No state of the workshop authorizes use with residents; clinical validation and educational approval are separate steps.':

@@ -694,8 +694,14 @@ def render_dashboard(context, initial_state, reset_session):
             json.dumps(failure['data'], ensure_ascii=False, indent=2),
             file_name='case_preparation_diagnostic.json', mime='application/json')
     active = active_attempt_of(own)
+    # Lo que está pendiente NO siempre es el encuentro. Cuando ya se cerró, lo que falta es la REVISIÓN, y el botón
+    # decía «Resume encounter» igual: la interfaz prometía una cosa y llevaba a otra, que es justo lo que una persona
+    # que entra por primera vez no puede adivinar. Se lee del propio intento si el encuentro ya se cerró.
+    revision_pendiente = bool(((active or {}).get("payload") or {}).get("session", {}).get("encounter_closed_trace"))
+    etiqueta = (_t("Continue your review") if revision_pendiente else
+                _t("Resume encounter") if active else _t("Begin Encounter"))
     # A resident's record opened from the cohort is not the place to start a sandbox run.
-    if not focused and st.button(_t("Resume encounter") if active else _t("Begin Encounter"), type="primary"):
+    if not focused and st.button(etiqueta, type="primary"):
         from generated_case import GeneratedCaseError
         try:
             if active:

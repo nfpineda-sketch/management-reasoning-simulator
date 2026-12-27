@@ -179,6 +179,21 @@ def require_account_access() -> dict[str, Any]:
 
     st.title(_t("Management Reasoning Simulator"))
     st.caption(_t("Sign in to continue your training. New accounts require an invitation."))
+    # Una persona que entra por primera vez no sabe qué es esto, y la página no se lo decía. Tres frases: para qué
+    # es, en qué se diferencia de un simulador de diagnóstico, y qué NO es. No cambia nada de lo que la aplicación
+    # ejecuta; es lo que se lee antes de entrar.
+    st.markdown(_t(
+        "**What this is.** A simulated patient whose physiology responds to what you decide. You manage the "
+        "encounter in your own words: you say what you think is going on, what you are going to do and why, what "
+        "you expect to happen, and what you will check. The patient then evolves, and you reassess."))
+    st.markdown(_t(
+        "**How it differs from a diagnostic simulator.** The point is not to name the diagnosis or reach a good "
+        "outcome. It is to make your *management reasoning* visible: the priorities you set, the consequences you "
+        "anticipate, the difference between what you expected and what you observed, and whether you keep, change "
+        "or abandon your plan. Your encounter is recorded as a traceable Management Trace, decision by decision."))
+    st.caption(_t(
+        "The Management Trace is a record of your reasoning, not an automatic competency score. The simulator "
+        "never assigns a grade; a faculty member reviews the evidence. All patients are synthetic."))
     _build_line()
     sign_in, register = st.tabs([_t("Sign in"), _t("Create account")])
     with sign_in:
