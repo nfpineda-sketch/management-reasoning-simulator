@@ -138,6 +138,25 @@ tablero docente completo. Es decir: **el bloque de arriba, tal como está escrit
 | Curricular framework (faculty reading) | **sí** |
 | Residents · Faculty sandbox | **sí** |
 
+### El quinto punto, comprobado en español
+
+«Comprender el potencial de adaptación curricular» ya se puede ver, en español, con cuenta docente y el
+interruptor del marco puesto. La sección **«Marco curricular (lectura docente)»** muestra:
+
+* el programa elegido y sus **tres documentos oficiales**, cada uno con su organización, su versión exacta y la
+  fecha en que se verificó --*Emergency Medicine Milestones* (ACGME, hoja 2.1, segunda revisión de febrero de 2021),
+  *Emergency Medicine EPA Guide* y *Pathway to Competence* (ambos del Royal College de Canadá)--;
+* el estado del documento, `VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT`;
+* y, debajo, qué se cuenta y cuántos hay, contado de la propia declaración.
+
+Encabezados, explicaciones y columnas se leen en español. Lo que queda en inglés es **dato almacenado**, no palabra
+de pantalla: el nombre del programa y el código del estado del documento, que es como el repositorio los nombra.
+
+La sección lo dice de sí misma, en español: «no se lee ningún encuentro, no se juzga a nadie y no se puntúa nada.
+Ningún marco está aprobado como instrumento de evaluación, y nada de esto autoriza el uso con residentes».
+
+---
+
 ## 5 · Management Trace y retroalimentación
 
 El registro determinista está en dos pantallas reales y **sin IA**: el residente lo ve en *My encounters* antes de
