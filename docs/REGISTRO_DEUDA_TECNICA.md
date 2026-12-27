@@ -7347,3 +7347,36 @@ y `docs/PHASE3_PHYSIOLOGY_PROVENANCE.md` regenerados por su propio generador.
 nombre que los tres campos nuevos sean procedencia y no preferencia. `test_i1` y `test_e2` pasan a exigir la
 procedencia; la garantía original de las dos —sin nada que leer, no se afirma ningún veredicto— se conserva
 **entera** en `test_i2` y `test_e2b`, que quitan el registro de en medio.
+
+### TD-502 · La adaptación curricular, por fin en una pantalla
+
+**El hueco.** El quinto punto del traspaso —que una persona docente **comprenda el potencial de adaptación
+curricular**— no tenía pantalla desde que `TD-446` retiró la página de candidatos. Y `TD-446` sigue abierta en lo
+suyo: devolverla exige sacar el generador de los módulos de análisis de prueba a un módulo de producción.
+
+**Lo que se midió primero.** Los **diez** módulos curriculares de producción —`curricular_registry`,
+`curricular_sources`, `curricular_behaviors`, `curricular_program`, `curricular_view`, `competency_mapping`,
+`observation_opportunities`, `curricular_capabilities`, `curricular_linkage`, `curricular_gap_kind`— **no alcanzan
+el núcleo común**: comprobado importando cada uno en un intérprete limpio. El camino que `TD-446` cortó pasaba
+**sólo** por el generador de candidatos. Así que la **lectura del marco** sí se podía dibujar hoy.
+
+**Qué hay ahora** (`curricular_framework_screen.py`, interruptor `MRS_CURRICULAR_FRAMEWORK`, apagado por
+omisión): el programa, sus documentos oficiales con organización, versión y fecha de verificación, el estado del
+documento, las cuatro cifras contadas **de la propia declaración** —hoy 11 competencias, 33 comportamientos, 29
+con campo y 4 huecos en Urgencia—, la aprobación y el uso declarado con sus palabras, y los comportamientos de la
+competencia elegida con el campo donde iría su evidencia o su hueco.
+
+**Lo que no hace, y lo mide una prueba:** no lee la evidencia de ningún encuentro, no juzga, no puntúa, no aprueba
+nada, no escribe nada, no llama a ningún modelo y **no alcanza el núcleo** (`test_c1`, en un intérprete limpio).
+Un marco provisional dice **en la pantalla** que no puede leer la evidencia de un encuentro real.
+
+### TD-503 · La pantalla escribía el diccionario de documentos tal cual — hallado en una captura
+
+Con la sección ya dibujada, la primera captura mostró `**? · ?**` como título y la línea del documento como
+`Official document: {'organization': 'ACGME', 'document': ...}`. Dos causas: el programa no tiene clave
+`specialty`, y guarda sus documentos de **dos** formas —`documents`, un diccionario de entradas con nombre, y
+`document`, una entrada suelta—. Ahora `documents_of()` lee las dos y cada documento sale por sus campos, en una
+tabla; el nombre legible sale del identificador cuando no hay `specialty`, y el desplegable lleva ese nombre en
+vez del código. `test_e5` y `test_e6` lo fijan, incluido el programa sin ningún documento.
+
+**Vale la pena decirlo:** las dos cosas las encontró **una captura real**, no una prueba, igual que `TD-500`.

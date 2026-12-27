@@ -776,6 +776,12 @@ def render_dashboard(context, initial_state, reset_session):
         import case_workshop_screen
         case_workshop_screen.render(context)
 
+        # La lectura del marco curricular (`curricular_framework_screen`, `TD-502`): apagada por omisión, lee la
+        # DECLARACIÓN de un programa y nunca la evidencia de un encuentro, no juzga, no puntúa y no aprueba nada.
+        # Los diez módulos curriculares que usa son de producción y no alcanzan el núcleo: medido, no declarado.
+        import curricular_framework_screen
+        curricular_framework_screen.render(context)
+
         # La décima etapa de la ruta de demostración docente (`demo_route`, FD-CURR4-01): apagada por omisión y
         # SÓLO sobre encuentros de desarrollo. Ningún intento de residente llega ahí --la lista de arriba ya los
         # separa-- y la evaluación de objetivos no cambia en nada por esta llamada.

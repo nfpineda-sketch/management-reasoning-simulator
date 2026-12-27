@@ -2695,6 +2695,44 @@ ES = {
     'Template': 'Plantilla',
     'does not anchor': 'no se ancla',
     'anchoring not read': 'el anclaje no se leyó',
+    # La lectura del marco curricular (`curricular_framework_screen.py`, `TD-502`): la declaración de un programa,
+    # nunca la evidencia de un encuentro ni un juicio sobre nadie.
+    'Curricular framework (faculty reading)': 'Marco curricular (lectura docente)',
+    'What a programme declares, read from its own declaration: no encounter is read, nobody is judged and '
+    'nothing is scored. No framework is approved as an assessment instrument, and none of this authorizes use '
+    'with residents.':
+        'Lo que un programa declara, leído de su propia declaración: no se lee ningún encuentro, no se juzga a '
+        'nadie y no se puntúa nada. Ningún marco está aprobado como instrumento de evaluación, y nada de esto '
+        'autoriza el uso con residentes.',
+    'No programme is declared.': 'No hay ningún programa declarado.',
+    'Programme': 'Programa',
+    'Document state: {state}.': 'Estado del documento: {state}.',
+    'Official document': 'Documento oficial',
+    'Organization': 'Organización',
+    'Version': 'Versión',
+    'Verified on': 'Verificado el',
+    'This framework is provisional: its official document has not been obtained and verified, so it cannot read '
+    'the evidence of any real encounter. The registry and the reading layer both refuse it.':
+        'Este marco es provisional: su documento oficial no se ha obtenido ni verificado, así que no puede leer '
+        'la evidencia de ningún encuentro real. Lo rechazan el registro y la capa de lectura.',
+    'What is counted': 'Qué se cuenta',
+    'How many': 'Cuántos',
+    'Competencies declared': 'Competencias declaradas',
+    'Observable behaviors': 'Comportamientos observables',
+    'Behaviors a record field carries': 'Comportamientos que un campo del registro lleva',
+    'Behaviors no field carries yet': 'Comportamientos que ningún campo lleva todavía',
+    'Approval: {approval}. {why}': 'Aprobación: {approval}. {why}',
+    'Declared use: {scope}.': 'Uso declarado: {scope}.',
+    'Competency': 'Competencia',
+    'Behavior': 'Comportamiento',
+    'Where its evidence would be recorded': 'Dónde quedaría registrada su evidencia',
+    'Declared gap': 'Hueco declarado',
+    'no field carries it yet': 'ningún campo lo lleva todavía',
+    'A behavior with no field is a declared gap, never a finding about a person: nobody is measured here. '
+    'Adding a specialty costs one declaration in the registry; no module of the engine branches by specialty.':
+        'Un comportamiento sin campo es un hueco declarado, nunca un hallazgo sobre una persona: aquí no se mide '
+        'a nadie. Agregar una especialidad cuesta una declaración en el registro; ningún módulo del motor '
+        'ramifica por especialidad.',
     'The certified arrival rule anchored this template when it was read on {date}. It is a dated reading of a '
     'sealed record, not a live one.':
         'La regla certificada del arribo ancló esta plantilla cuando se leyó el {date}. Es una lectura fechada de '

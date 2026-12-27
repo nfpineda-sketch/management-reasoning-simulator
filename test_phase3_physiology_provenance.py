@@ -314,7 +314,10 @@ def test_e6_the_new_modules_do_not_change_the_count_of_application_root_modules(
     # que añada uno: lo que esta guarda protege, que SU paquete no añada ninguno, se comprueba igual.
     # `TD-501`, 2026-12-27: y de 364 a **365** con `case_workshop_anchoring.py`, el lector del registro
     # sellado que le devuelve al taller el veredicto de anclaje sin que la aplicacion alcance el nucleo.
-    assert census["application_root_modules"] == 365
+    # `TD-502`, 2026-12-27: y de 365 a **366** con `curricular_framework_screen.py`, la lectura del marco
+    # curricular en el portal docente. Lee la declaracion de un programa, nunca un encuentro, y no alcanza
+    # el nucleo: medido en un interprete limpio por `test_curricular_framework_screen.py::test_c1`.
+    assert census["application_root_modules"] == 366
     assert not pathlib.Path(pp.__file__).name.startswith("physiology")
 
 
