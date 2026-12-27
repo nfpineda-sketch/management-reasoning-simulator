@@ -945,6 +945,14 @@ def render_census(found: Mapping) -> str:
              "  medida cuenta nodos y no contextos de lectura.", "",
              f"El grafo de llamadas tiene **{graph['nodes']} nodos** y **{graph['edges']} aristas** resueltas, y no",
              "resuelve:", ""]
+    # `TD-498`: hasta el 2026-12-27 el documento publicado traía 2704 nodos y 7461 aristas, medidos sobre la línea
+    # phase-5 **antes** de la consolidación: números que ya no describían ningún árbol existente, porque la fusión
+    # trajo los módulos de la otra línea. Se **regenera**, que es como se repara un documento generado, y se dice de
+    # dónde venía la diferencia en vez de dejarla sin explicar.
+    lines += ["> Las cifras de arriba se re-midieron el 2026-12-27 sobre el árbol fusionado. Las anteriores --2704",
+              "> nodos y 7461 aristas-- se habían medido antes de la consolidación, sobre una de las dos líneas, de",
+              "> modo que no describían el árbol que hay. La diferencia es la plomería de las pantallas que la",
+              "> consolidación trajo, no un cambio del motor; lo que la medida sigue sin resolver es lo de abajo.", ""]
     lines += [f"- {limit};" for limit in graph["limits"]]
     lines += ["", "de modo que el número de dependientes de cada sitio es una **cota inferior**, igual que el censo",
               "textual lo era del número de lectores."]

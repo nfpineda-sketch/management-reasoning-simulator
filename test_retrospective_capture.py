@@ -687,7 +687,10 @@ def test_h2_no_application_module_imports_the_analysis_layer_and_the_app_imports
 
 def test_h3_the_census_of_application_root_modules_does_not_move():
     import test_physiology_provenance as provenance
-    assert provenance.reader_census()["application_root_modules"] == 353
+    # `TD-498`, 2026-12-27: la consolidación de las dos líneas lo mueve de 353 a **364** --trajo los módulos
+    # raíz de la otra línea al mismo árbol--. El número es compartido a propósito y lo mueve cualquier línea
+    # que añada uno: lo que esta guarda protege, que SU paquete no añada ninguno, se comprueba igual.
+    assert provenance.reader_census()["application_root_modules"] == 364
     assert (ROOT / "retrospective_capture").is_dir(), "el mecanismo es un paquete, no un módulo raíz"
     assert not (ROOT / "retrospective_capture.py").exists()
 

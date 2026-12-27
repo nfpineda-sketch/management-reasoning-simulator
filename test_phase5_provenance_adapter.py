@@ -259,4 +259,7 @@ def test_e2_la_vista_sigue_sin_importar_nada_del_repositorio():
 def test_e3_el_numero_de_modulos_raiz_sigue_en_353():
     """El registro sellado fija ese número; el adaptador vive en el paquete y no añade ninguno."""
     import test_physiology_provenance as provenance
-    assert provenance.reader_census()["application_root_modules"] == 353
+    # `TD-498`, 2026-12-27: la consolidación de las dos líneas lo mueve de 353 a **364** --trajo los módulos
+    # raíz de la otra línea al mismo árbol--. El número es compartido a propósito y lo mueve cualquier línea
+    # que añada uno: lo que esta guarda protege, que SU paquete no añada ninguno, se comprueba igual.
+    assert provenance.reader_census()["application_root_modules"] == 364

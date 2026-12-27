@@ -7211,3 +7211,33 @@ regla: sigue exigiendo que cada frase añadida alcance **exactamente un** compor
 falla en el árbol fusionado, y falla **igual** con este cambio guardado aparte. Es la tercera colisión de `TD-492`: la
 representación viva no es ninguna de las dos gemelas selladas. Emitir su registro sucesor sigue siendo lo que
 corresponde, y este cambio del léxico es un motivo **más** para que esa representación cambie.
+
+### TD-498 · Los censos compartidos que la consolidación movió, repinchados con su motivo
+
+**Qué pasó.** Varias guardas fijan un número que es **compartido a propósito**: el censo de módulos raíz, el grafo de
+llamadas, la lista de registros sellados. La consolidación de las dos líneas es justamente el caso que tenía que
+moverlos —trajo los módulos raíz de la otra línea al mismo árbol— y los dejó en rojo, apuntando a árboles que ya no
+existen.
+
+| medida | antes | ahora | por qué |
+|---|---|---|---|
+| módulos raíz de la aplicación | 353 | **364** | la otra línea trajo los suyos, la ruta de demostración y su pantalla entre ellos |
+| nodos del grafo de llamadas | 2704 | **2746** | lo mismo: plomería de las pantallas nuevas, no un cambio del motor |
+| aristas resueltas | 7461 | **7571** | ídem |
+| módulos de aplicación medidos | — | **363** | se publica ahora, porque el número de nodos no se entiende sin él |
+
+Siete guardas repinchadas, cada una con el motivo escrito al lado y **sin tocar lo que protege**: que *su* paquete no
+añada un módulo raíz se comprueba igual; el número es compartido y lo mueve cualquier línea que añada uno.
+
+**Dos documentos generados, regenerados y no editados a mano.** `docs/PHASE3_INTEGRATION_COST.md` y
+`docs/PHASE3_PHYSIOLOGY_PROVENANCE.md` los produce el código, y una guarda exige que el publicado sea byte a byte lo
+que `render_all()` da. El primer intento fue editar el texto, y la guarda lo rechazó con razón: la explicación va en
+el **generador**, y el documento se regenera. Así quedó.
+
+**Un defecto real que la consolidación destapó, no sólo un número que moverle.** La lista de registros sellados de
+otras líneas se comprobaba con **dos filtros distintos**: `"PHASE5" in name` contra el índice y `glob("PHASE5*")`
+contra el disco. La consolidación trajo `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3_PHASE5_PARALLEL.json` —el
+gemelo de `TD-492`, cuyo nombre **menciona** la línea sin ser un registro `PHASE5*`— y el índice lo contaba mientras
+el disco no. Los dos filtros son ahora el mismo prefijo, que es lo que la lista siempre quiso decir, y la guarda
+sigue poniéndose en rojo ante un `PHASE5*` nuevo. La alternativa —meter el gemelo en la lista— habría declarado como
+registro de la etapa uno que no lo es.

@@ -309,7 +309,10 @@ def test_e5_no_runtime_module_imports_this_layer():
 
 def test_e6_the_new_modules_do_not_change_the_count_of_application_root_modules():
     census = MEASURED["reader_census"]
-    assert census["application_root_modules"] == 353
+    # `TD-498`, 2026-12-27: la consolidación de las dos líneas lo mueve de 353 a **364** --trajo los módulos
+    # raíz de la otra línea al mismo árbol--. El número es compartido a propósito y lo mueve cualquier línea
+    # que añada uno: lo que esta guarda protege, que SU paquete no añada ninguno, se comprueba igual.
+    assert census["application_root_modules"] == 364
     assert not pathlib.Path(pp.__file__).name.startswith("physiology")
 
 

@@ -187,7 +187,7 @@ El encargo pide tratarlos como tres cosas con evidencia separada. Medido sobre l
 
 La capa existe y está probada; **no está enchufada**. Decir eso con un número es lo honesto, y el número es éste:
 
-- módulos raíz de la aplicación: 353;
+- módulos raíz de la aplicación: 364;
 - los que leen el dominio de presión (`sbp`, `dbp`, `map`) del estado visible: **55**, con **409** lecturas; los más cargados: `coupled_encounter.py` (37), `clinical_physiology.py` (33), `app.py` (30), `runtime_authority.py` (26), `development_management_trace.py` (22);
 - de ésas, las que pasan por una vista explícita que diga de qué motor sale el valor: **11**;
 - las que pasan por esta compuerta: **0**.

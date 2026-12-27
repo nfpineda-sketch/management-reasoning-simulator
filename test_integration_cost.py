@@ -60,10 +60,15 @@ def test_a3_las_dos_formas_de_leer_cuentan_y_la_funcion_interna_gana():
 # ciclo anterior de esta rama dejó cinco guardas en rojo-- y `case_workshop_screen.py` (TD-482), la pantalla
 # del taller, lo mueve a 353. Lo que cada guarda protege --que SU paquete no añada un módulo raíz-- se
 # comprueba igual: el número es compartido y lo mueve cualquier línea que añada uno.
-def test_a4_el_censo_textual_de_td290_sigue_dando_353_modulos_raiz():
+#
+# `TD-498`, 2026-12-27: la consolidación de las dos líneas lo mueve a **364**. El número es compartido a
+# propósito, y la consolidación es justamente el caso que tenía que moverlo: trajo los módulos raíz de la otra
+# línea --entre ellos la ruta de demostración y su pantalla-- al mismo árbol. Se repincha con el motivo escrito
+# porque el pinchazo anterior se midió sobre un árbol que ya no existe, no porque estorbara.
+def test_a4_el_censo_textual_de_td290_sigue_dando_364_modulos_raiz():
     """La guarda del encargo: esta capa no añade ningún módulo raíz sin prefijo `test_`."""
     import test_physiology_provenance as provenance
-    assert provenance.reader_census()["application_root_modules"] == 353
+    assert provenance.reader_census()["application_root_modules"] == 364
 
 
 def test_a5_un_archivo_que_no_se_puede_parsear_no_rompe_la_medida():

@@ -293,7 +293,10 @@ def test_c4_no_anade_ningun_registro_sellado_y_el_indice_no_tiene_problemas():
 def test_c5_no_mueve_el_censo_sellado_de_modulos_raiz():
     """Los dos módulos nuevos viven en el paquete y la prueba empieza por `test_`."""
     import test_physiology_provenance as pp
-    assert pp.reader_census()["application_root_modules"] == 353
+    # `TD-498`, 2026-12-27: la consolidación de las dos líneas lo mueve de 353 a **364** --trajo los módulos
+    # raíz de la otra línea al mismo árbol--. El número es compartido a propósito y lo mueve cualquier línea
+    # que añada uno: lo que esta guarda protege, que SU paquete no añada ninguno, se comprueba igual.
+    assert pp.reader_census()["application_root_modules"] == 364
 
 
 def test_c6_el_comportamiento_vigente_de_la_sala_es_IDENTICO_al_del_arbol_base():

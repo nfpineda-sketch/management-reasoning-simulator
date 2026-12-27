@@ -52,7 +52,12 @@ def test_p5_m03_esta_etapa_no_anade_ningun_registro_sellado():
     assert hr.entries_digest(index) == hv.ALL_ENTRIES_DIGEST
     # Los `PHASE5*` que existen son EXACTAMENTE los de las otras líneas, en el índice y en el disco. Uno nuevo
     # -de esta capa o de cualquier otra- pone esta prueba en rojo, que es lo que hace que la lista valga algo.
-    en_el_indice = {str(name) for name in index["records"] if "PHASE5" in str(name)}
+    # `TD-498`, 2026-12-27: el filtro del índice decía `"PHASE5" in name` y el del disco `glob("PHASE5*")`, que no
+    # son lo mismo. La consolidación lo destapó: trajo `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3_PHASE5_PARALLEL`
+    # --el gemelo de `TD-492`, cuyo nombre MENCIONA la línea pero no es un registro `PHASE5*`-- y el índice lo contaba
+    # mientras el disco no. Ahora los dos filtros son el mismo prefijo, que es lo que la lista siempre quiso decir. La
+    # guarda sigue mordiendo igual: un `PHASE5*` nuevo, de esta capa o de cualquier otra, la pone en rojo.
+    en_el_indice = {str(name) for name in index["records"] if str(name).startswith("PHASE5")}
     assert en_el_indice == set(REGISTROS_PHASE5_DE_OTRAS_LINEAS), sorted(en_el_indice)
     en_el_disco = {path.name for path in pathlib.Path("docs/revision").glob("PHASE5*")}
     assert en_el_disco == set(REGISTROS_PHASE5_DE_OTRAS_LINEAS), sorted(en_el_disco)
@@ -106,7 +111,10 @@ def test_p5_m07_el_nucleo_declara_la_ranura_de_la_magnitud_distributiva_como_UNS
 
 def test_p5_m08_el_paquete_no_mueve_el_censo_sellado_de_modulos_raiz():
     import test_physiology_provenance as pp
-    assert pp.reader_census()["application_root_modules"] == 353
+    # `TD-498`, 2026-12-27: la consolidación de las dos líneas lo mueve de 353 a **364** --trajo los módulos
+    # raíz de la otra línea al mismo árbol--. El número es compartido a propósito y lo mueve cualquier línea
+    # que añada uno: lo que esta guarda protege, que SU paquete no añada ninguno, se comprueba igual.
+    assert pp.reader_census()["application_root_modules"] == 364
 
 
 def test_p5_m09_el_nucleo_activo_sigue_siendo_el_que_el_linaje_declara_y_se_recalcula():
