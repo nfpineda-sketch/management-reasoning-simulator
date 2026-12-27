@@ -72,8 +72,22 @@ quedó pendiente como corresponde, y la aspirina **se retuvo** hasta que el razo
 think is going on?»). Al cerrar, la aplicación pregunta **cómo** termina el encuentro y ofrece las cuatro etapas de
 revisión: *Decision Review*, *Expert Comparison*, *Adaptation Plan*, *Final Summary*.
 
-**Lo que no verifiqué en vivo:** las cuatro etapas de revisión **recorridas hasta el final** y el Management Trace
-**analizado** que se entrega al completarlas. Llegué a su puerta y la vi ofrecida, no la crucé.
+Y **las cuatro etapas de revisión, recorridas hasta el final**: *Decision Review* (cuatro preguntas por cada una de
+las dos decisiones: cómo cambió tu modelo, qué hallazgo movería tu prioridad, qué alternativa, qué esperabas y qué
+reevaluarías), el **bloqueo** de esa reflexión, *Expert Comparison* (dos puntos), *Adaptation Plan* (seis campos) y
+*Final Summary*. La barra lo midió: **18/18 campos · 2/2 decisiones · 2/2 comparaciones · 6/6 del plan**. Al terminar,
+la página «Completed encounter review» muestra **Your Management Trace** —el registro decisión por decisión— y **Your
+Adaptation Plan** redactado con las palabras del propio residente.
+
+Dos cosas que conviene saber antes de enseñarlo:
+
+* el comparador **no es una clave de respuestas**: construye un modelo experto defendible **con las observaciones
+  registradas** del propio encuentro —las constantes antes y después de cada decisión, las acciones ejecutadas— y lo
+  dice en pantalla («not an answer key and not a score»). La reflexión se **bloquea** antes de revelarlo, para que la
+  comparación no pueda reescribir lo que el residente pensó primero;
+* el Trace **analizado** necesita un proveedor de IA, y la demostración no lo tiene. La página lo dice sin disimulo:
+  «AI analysis is not configured for this application. You can still review and download your original encounter
+  record». El registro **determinista** está ahí igual, que es el que importa.
 
 ---
 
@@ -146,8 +160,8 @@ detrás de su interruptor.
 norepinefrina (sólo dos casos, sólo desarrollo); la ruta de demostración docente; el piloto de GI; la Enmienda 2 de
 consciencia sistémica. Ninguno cambia lo que ve un residente salvo donde está declarado.
 
-**Pendiente, y dicho como pendiente:** las cuatro etapas de revisión recorridas en vivo hasta el Trace analizado; la
-re-medición del costo de integración sobre el árbol fusionado; el marco de Interna / Hospital Medicine, que sigue
+**Pendiente, y dicho como pendiente:** el Trace **analizado**, que necesita un proveedor de IA que la demostración no
+tiene (el determinista sí está); la re-medición del costo de integración sobre el árbol fusionado; el marco de Interna / Hospital Medicine, que sigue
 **provisional** porque su documento oficial no se ha obtenido ni verificado y por eso **no puede leer la evidencia de
 ningún encuentro real**; el piloto con residentes, **pospuesto, no cancelado**.
 
