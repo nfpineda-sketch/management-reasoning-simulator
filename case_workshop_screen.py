@@ -190,7 +190,13 @@ def render(context, *, environ=None):
 
         probed = cw.probe(modified)
         st.write(_t("**4 · Probed.** The skeleton's own arrival, anchored and run by the certified common core."))
-        if probed["the_skeleton_is_anchorable"]:
+        if not probed.get("the_arrival_rule_was_read", True):
+            # `TD-493`: desde esta pantalla no se alcanza el núcleo común, y decir «no se ancla» sería afirmar algo
+            # que nadie midió. Se dice lo que pasa: la regla no se leyó.
+            st.info(_t("The certified arrival rule was not read from here, so this step cannot say whether the "
+                       "skeleton anchors. The three declarative verbs above are complete; anchoring and running the "
+                       "draft against the certified physiology belong to the development harness."))
+        elif probed["the_skeleton_is_anchorable"]:
             st.success(_t("The skeleton anchors on its own values. Its narrative is still missing and a person "
                           "writes it."))
         else:
@@ -220,7 +226,9 @@ def _run_section(st, probed) -> None:
     """La corrida real del esqueleto, con lo que corrió y lo que NO, y sin presentarla como más de lo que es."""
     run = dict(probed.get("run") or {})
     if not run.get("it_ran"):
-        st.caption(_t("Not run: a case the certified rule does not anchor is not run, and that is the result."))
+        st.caption(_t("Not run: a case the certified rule does not anchor is not run, and that is the result.")
+                   if probed.get("the_arrival_rule_was_read", True) else
+                   _t("Not run from here: this screen does not reach the common core."))
         return
     derived = dict(run.get("the_arrival_the_core_derives") or {})
     declared = dict(run.get("the_arrival_the_case_declares") or {})

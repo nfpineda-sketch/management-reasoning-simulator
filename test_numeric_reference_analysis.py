@@ -127,7 +127,15 @@ def es_la_referencia() -> dict:
                 difieren.append({"prueba": clave, "referencia": esperados.get(clave), "aqui": valor})
     plataforma_distinta = {k: {"referencia": v, "aqui": actual["plataforma"].get(k)}
                            for k, v in REFERENCIA_PLATAFORMA.items() if actual["plataforma"].get(k) != v}
-    return {"es_la_referencia": iguales, "digesto_aqui": actual["digesto"],
+    # `TD-495`: el digesto numérico NO es toda la referencia. El 2026-12-27 este contenedor dio
+    # `es_la_referencia: true` con **CPython 3.13.18** en vez de 3.11.18 --misma glibc, mismos números-- y, con ese
+    # «sí», siete reproducciones exactas de texto fuente fallaron aquí y pasaron en la referencia. El intérprete no
+    # cambia `atanh`, pero sí cambia lo que un intérprete produce al leer y serializar su propio código, que es de lo
+    # que viven esas reproducciones. La compuerta leía `plataforma_que_difiere` y no la miraba: ahora la mira, y lo
+    # que la plataforma declara distinto **cuenta**. Es la misma clase de hueco que `TD-490`: un portón que decía que
+    # sí sin comprobar la máquina.
+    es = iguales and not plataforma_distinta
+    return {"es_la_referencia": es, "el_digesto_numerico_coincide": iguales, "digesto_aqui": actual["digesto"],
             "digesto_de_referencia": REFERENCIA_DIGESTO,
             "pruebas_que_difieren": difieren[:20], "cuantas_difieren": len(difieren),
             "plataforma_que_difiere": plataforma_distinta,

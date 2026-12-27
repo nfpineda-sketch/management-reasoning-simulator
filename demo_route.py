@@ -150,6 +150,19 @@ def components() -> dict:
 
 # -- Qué motor genera cada observable -------------------------------------------------------------------------
 
+#: Los observables de cabecera de la capa derivada, **declarados aquí** y no importados (`TD-493`).
+#:
+#: Esta lista es, palabra por palabra, `test_mechanism_matrix_analysis.OBSERVABLE`, y `test_phase5_demo_route.py`
+#: comprueba que siguen siendo la misma: si una se mueve, la prueba cae. Está copiada por una razón de aislamiento,
+#: no de comodidad: a este módulo lo importa una pantalla que la aplicación importa, y aquél es un módulo de
+#: **análisis de prueba** que lee `clinical_core`. Importarlo hacía que la aplicación alcanzara el núcleo fuera de
+#: sus dos cruces declarados --el mismo defecto que `TD-446` midió por otra ruta-- y `test_shadow_core_isolation.py`
+#: lo volvió a medir en el candidato consolidado. Separada a propósito de los índices internos (`delivery_rel`,
+#: `output_rel`, `pressure_rel`), que no son observables de cabecera.
+OBSERVABLE = ("sbp", "dbp", "map", "pulse_rate_bpm", "monitor_rate_bpm", "respiratory_rate", "spo2", "crt_s",
+              "lactate", "consciousness_level", "rhythm", "pulse_present")
+
+
 def engine_attribution() -> dict:
     """De los observables de cabecera, cuáles dicen qué motor los produjo y cuáles no. Medido, no declarado.
 
@@ -160,9 +173,8 @@ def engine_attribution() -> dict:
     """
     import development_trajectory as dt
     import physiology_view as pv
-    import test_mechanism_matrix_analysis as mm
-    con = [name for name in mm.OBSERVABLE if name in pv.FIELDS]
-    sin = [name for name in mm.OBSERVABLE if name not in pv.FIELDS]
+    con = [name for name in OBSERVABLE if name in pv.FIELDS]
+    sin = [name for name in OBSERVABLE if name not in pv.FIELDS]
     # La segunda fuente de atribución, que la primera lectura de esta función no miraba: la capa de trayectorias de
     # desarrollo declara, variable por variable, dónde pone cada observable el núcleo común (`core`) y dónde el
     # motor heredado (`legacy`). Se mide SOBRE ESA TABLA y no cruzándola con la de los observables de cabecera: las
@@ -172,13 +184,13 @@ def engine_attribution() -> dict:
     un_solo_motor = [v.key for v in dt.VARIABLES if v.core and not v.legacy]
     sin_contraparte = [v.key for v in dt.VARIABLES if not v.core]
     return {
-        "observables": list(mm.OBSERVABLE),
+        "observables": list(OBSERVABLE),
         "with_engine_attribution": con,
         "without_engine_attribution": sin,
         "engines": list(pv.ENGINES),
         "switch": pv.SWITCH,
         "switch_is_off_by_default": pv.MODE_OFF in pv.MODES,
-        "coverage": f"{len(con)} de {len(mm.OBSERVABLE)}",
+        "coverage": f"{len(con)} de {len(OBSERVABLE)}",
         # Dónde pone cada variable cada motor, leído de la capa de desarrollo y no cruzado con nada.
         "development_variables": [v.key for v in dt.VARIABLES],
         "both_engines_declare_it": dos_motores,

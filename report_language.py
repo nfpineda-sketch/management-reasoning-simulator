@@ -2670,6 +2670,10 @@ ES = {
         'No se corrió: un caso que la regla certificada no ancla no se corre, y ése es el resultado.',
     'The case declares': 'El caso declara',
     'The core derives': 'El núcleo deriva',
+    'The certified arrival rule was not read from here, so this step cannot say whether the skeleton anchors. The three declarative verbs above are complete; anchoring and running the draft against the certified physiology belong to the development harness.':
+        'La regla certificada del arribo no se leyó desde aquí, así que este paso no puede decir si el esqueleto se ancla. Los tres verbos declarativos de arriba están completos; anclar y correr el borrador contra la fisiología certificada son del arnés de desarrollo.',
+    'Not run from here: this screen does not reach the common core.':
+        'No se corrió desde aquí: esta pantalla no alcanza el núcleo común.',
     'no': 'no',
     "Over {v0} minutes nothing moved, and that is correct: no disease writer ran. They are keyed by the case in the bank and a draft is not in it yet, so giving it writers would be inventing physiology for it. The course of the disease comes when the case enters its family's bank.":
         'En {v0} minutos no se movió nada, y eso es correcto: no corrió ningún escritor de enfermedad. Están indexados por el caso del banco y un borrador todavía no está en él, así que dárselos sería inventarle fisiología. El curso de la enfermedad llega cuando el caso entra al banco de su familia.',

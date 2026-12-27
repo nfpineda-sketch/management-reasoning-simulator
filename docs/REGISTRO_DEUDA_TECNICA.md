@@ -7073,3 +7073,77 @@ su huella, y cada línea lo midió sobre su propio árbol (2699 y 2704 nodos). E
 las dos, así que **ninguno de los dos números vale** y la huella del documento no cuadra hasta volver a medir sobre el
 árbol consolidado. Se tomó el de la rama del taller como provisional y queda **pendiente de re-medir**, que es trabajo,
 no decisión.
+
+### TD-493 · Por el taller docente, la aplicación alcanzaba el núcleo común
+
+**Qué midió la guarda.** `test_shadow_core_isolation.py` cayó con tres fallas en el nivel 2 del candidato
+consolidado. El camino, hallado recorriendo el grafo con la propia función de la prueba:
+
+```
+app → curriculum_runtime → case_workshop_screen → case_workshop → phase5_families → clinical_core
+```
+
+Dos invariantes rotos a la vez: la aplicación llegaba a `clinical_core` por un camino que **no** es uno de sus dos
+cruces declarados, y `phase5_families` —paquete de **sólo desarrollo**— quedaba cableado a producción. La prueba lo
+dice con todas sus letras: «si alguien lo cablea a la aplicación… cae ANTES de que el paquete se vuelva un camino del
+tiempo de ejecución hacia el núcleo».
+
+**Un segundo camino, de la misma clase que `TD-446`.** Al cortar el primero apareció otro:
+`app → curriculum_runtime → demo_route_screen → demo_route → test_mechanism_matrix_analysis → clinical_core`. Un
+módulo de producción importaba un módulo de **análisis de prueba** que lee el núcleo, por una lista de nombres.
+
+**Reparado cortando, no declarando un cruce nuevo.**
+
+1. `case_workshop` ya **no importa nada** de `phase5_families`: recibe un **lector inyectado** (`use_physiology`) que
+   por omisión **no existe**. Sin lector, los tres verbos declarativos funcionan igual y lo que necesita el núcleo se
+   **declara ausente**: la pantalla no dice «se ancla» ni «no se ancla», dice que la regla no se leyó desde ahí.
+   Afirmar cualquiera de las dos habría sido inventar un resultado que nadie midió. El arnés de desarrollo sí entrega
+   el lector (`phase5_families/workshop_reader.py`), así que **todo lo que `TD-491` probó sigue probado**.
+2. `demo_route` **declara** su lista de observables en vez de importarla, y `test_phase5_demo_route::test_d7` fija
+   que es la misma que la de la matriz: si una se mueve, la prueba cae.
+
+**Verificado:** las 9 pruebas de aislamiento en verde; 32 del taller (las series G y H con el lector inyectado, y una
+serie **I** nueva que fija el estado **sin** lector); 21 de la ruta; 33 de idioma de pantallas. `test_e2` de la
+pantalla se **adaptó** y pide ahora algo **más difícil**: que la página no afirme ninguna de las dos cosas que no midió.
+
+**Lo que esto cuesta, dicho:** la pantalla del taller, tal como la ve una persona docente en la aplicación, **no**
+ancla ni corre el borrador contra la fisiología certificada. Eso vive en el arnés de desarrollo. Devolvérselo a la
+página exigiría un cruce declarado nuevo, que es una **decisión de arquitectura** y no se toma de paso.
+
+### TD-494 · La reconstrucción del linaje re-derivaba lo mismo setecientas mil veces
+
+**Qué pasó.** El fragmento 1 del nivel 2 excedió su tiempo en `test_clinical_core_consciousness_audit.py` y dejó
+**23 pruebas sin ejecutar**. Reproducido aquí: el archivo no termina en 580 s, y una sola prueba,
+`test_the_package_is_frozen`, se lleva todo.
+
+**La causa, medida con `cProfile` y no supuesta:** 57 millones de llamadas, **774 486** lecturas de disco,
+**2 016 322** `str.replace` y **774 514** digestos SHA-256, y a los 121 s seguía corriendo. Cada etapa del linaje
+reconstruye la anterior, y cada reconstrucción vuelve a leer, revertir y digerir las mismas fuentes: un árbol de
+diecisiete etapas evaluado una y otra vez.
+
+**Reparado memoizando, sin tocar `clinical_core/`.** La reconstrucción de una etapa es una **función pura de los
+archivos que hay en disco**: calcularla una vez da exactamente lo mismo que calcularla setecientas mil. Se memoiza el
+`_live` **ya compuesto** de cada etapa —por eso se instala *después* de encadenarlas todas—, con llave
+`(relativo, tamaño, mtime_ns)` del archivo real: si alguien **escribe** el archivo, la llave cambia y se vuelve a
+derivar, y `test_a_changed_closed_file_stops_before_any_probe` sigue viendo el cambio. Una sonda que reemplace `_live`
+después reemplaza la envoltura entera, así que sigue mandando. Todo desde el arnés, dentro del contexto que ya
+revierte sus parches: `clinical_core/` está cubierto por el digesto del núcleo certificado y **no se editó**.
+
+**Medido en el entorno de referencia (CPython 3.11.18):** de **no terminar en 580 s** a **23 pruebas en 282 s, todas
+en verde**.
+
+### TD-495 · La compuerta del entorno de referencia decía que sí con otro intérprete
+
+**Qué pasó.** Este contenedor dio `es_la_referencia: true` corriendo **CPython 3.13.18** en vez de 3.11.18. Misma
+glibc, mismos números —el digesto numérico coincide, porque el intérprete no cambia `atanh`—, y con ese «sí» **siete**
+reproducciones exactas de texto fuente fallaron aquí y pasaron en la referencia. El intérprete no cambia la aritmética,
+pero sí cambia lo que produce al leer y serializar su propio código, que es de lo que viven esas reproducciones.
+
+**La compuerta ya medía la plataforma y no la miraba:** `plataforma_que_difiere` nombraba la diferencia y
+`es_la_referencia` sólo comparaba el digesto. Ahora lo que la plataforma declara distinto **cuenta**, y el digesto
+numérico se informa aparte (`el_digesto_numerico_coincide`). Es la misma clase de hueco que `TD-490`: un portón que
+decía que sí sin comprobar la máquina.
+
+**Consecuencia para esta jornada, dicha sin adornos:** todo lo que se corrió localmente hoy se corrió en **3.13**, que
+no es la referencia. Lo que pasó, pasó; lo que falló por el intérprete está nombrado aquí; y la verificación exacta
+sigue perteneciendo a CI.

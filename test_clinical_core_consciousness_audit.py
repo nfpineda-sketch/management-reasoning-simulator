@@ -197,6 +197,53 @@ class _ClosureFunctionSource:
         import inspect as real
         return getattr(real, name)
 
+
+def _memoiza_la_reconstruccion(patch):
+    """`TD-494`: la reconstrucción del linaje volvía a derivar lo mismo cientos de miles de veces.
+
+    Medido con `cProfile` sobre `test_the_package_is_frozen`: 57 millones de llamadas, **774 486** lecturas de
+    disco, **2 016 322** `str.replace` y **774 514** digestos SHA-256, y a los 121 s seguía sin terminar. Por eso el
+    fragmento 1 del nivel 2 excedía su tiempo y dejaba las otras 23 pruebas de este archivo **sin ejecutar**.
+
+    La causa es un producto: cada etapa del linaje reconstruye la anterior, y cada reconstrucción vuelve a leer, a
+    revertir y a digerir las mismas fuentes, en un árbol de diecisiete etapas evaluado una y otra vez. **Ninguna
+    garantía depende de repetir ese trabajo**: la reconstrucción de una etapa es una función pura de los archivos
+    que hay en disco, y calcularla una vez da exactamente lo mismo que calcularla setecientas mil.
+
+    Lo que se memoiza, y la llave que lo hace seguro: el `_live` **ya compuesto** de cada etapa --por eso esto se
+    instala DESPUÉS de encadenarlas todas--, con llave `(relativo, tamaño, mtime_ns)` del archivo real. Si alguien
+    **escribe** el archivo, la llave cambia y se vuelve a derivar: `test_a_changed_closed_file_stops_before_any_probe`
+    sigue viendo el cambio. Y una sonda que reemplace `_live` después reemplaza esta envoltura entera, así que sigue
+    mandando.
+
+    Nada de esto edita `clinical_core/`, que está cubierto por el digesto del núcleo certificado: se parchea desde el
+    arnés, dentro del contexto que ya revierte todos los parches de este módulo.
+    """
+    import clinical_core.amendment_1 as _a1
+    import clinical_core.amendment_2 as _a2
+    import clinical_core.amendment_3 as _a3
+    import clinical_core.amendment_4 as _a4
+    import clinical_core.amendment_5 as _a5
+    import clinical_core.closure_guard as _cg
+    for modulo in (_a1, _a2, _a3, _a4, _a5, _cg):
+        if not (hasattr(modulo, "_live") and hasattr(modulo, "ROOT")):
+            continue
+        compuesto, raiz, cache = modulo._live, modulo.ROOT, {}
+
+        def vivo(relative, _real=compuesto, _raiz=raiz, _cache=cache):
+            ruta = _raiz / relative
+            try:
+                st = ruta.stat()
+                llave = (relative, st.st_size, st.st_mtime_ns)
+            except OSError:
+                return _real(relative)
+            if llave not in _cache:
+                _cache[llave] = _real(relative)
+            return _cache[llave]
+
+        patch.setattr(modulo, "_live", vivo)
+
+
 @pytest.fixture(autouse=True, scope="module")
 def _p2n2_core():
     with pytest.MonkeyPatch.context() as patch:
@@ -222,6 +269,8 @@ def _p2n2_core():
         patch.setattr(vt, "_live", go.p2n2_text)
         patch.setattr(bf, "freeze_sources", lambda: go.p2n2_sources(_LIVE_SOURCES_P2O1()))
         patch.setattr(ca, "closed_unchanged", lambda: go.p2n2_unchanged(ca.CLOSED_AT_P2K5))
+        # Al final, cuando las diecisiete etapas ya están encadenadas: se memoiza lo COMPUESTO.
+        _memoiza_la_reconstruccion(patch)
         yield
 
 

@@ -41,17 +41,50 @@ DECLARATIVE_FIELDS = ("id", "patient", "observable", "engine")
 #: los tres de la gasometría--, junto a los informes que sí escribe una persona. Un esqueleto sin ellos no se ancla.
 MIXED_FIELD = "investigations"
 
+#: EL LECTOR DE FISIOLOGÍA, INYECTADO Y AUSENTE POR OMISIÓN (`TD-493`).
+#:
+#: Este taller se dibuja en una pantalla que la aplicación importa. Leer la regla certificada del arribo, o correr el
+#: esqueleto, exige `phase5_families`, que lee `clinical_core`: si este módulo lo importara, la aplicación alcanzaría
+#: el núcleo por un camino que **no** es uno de sus dos cruces declarados, y `phase5_families` --paquete de **sólo
+#: desarrollo**-- quedaría cableado a producción. Eso es exactamente lo que `test_shadow_core_isolation.py` existe
+#: para impedir, y lo midió: tres fallas en el nivel 2 del candidato consolidado.
+#:
+#: La reparación no esconde el camino ni amplía la lista de cruces: lo **corta**. El taller no importa nada de eso; un
+#: arnés de desarrollo --y sólo un arnés-- le entrega el lector. Sin lector, los tres verbos declarativos funcionan
+#: igual y lo que necesita el núcleo se **declara ausente** en vez de inventarse.
+_PHYSIOLOGY = None
+#: Lo que se dice, una vez, cuando el lector no está.
+NO_PHYSIOLOGY = ("la fisiología de desarrollo no es alcanzable desde aquí: esta pantalla no importa el núcleo común, "
+                 "y la regla certificada del arribo y la corrida viven en el arnés de desarrollo")
+
+
+def use_physiology(reader) -> None:
+    """Entrega el lector de fisiología de desarrollo. Sólo un arnés de desarrollo llama a esto.
+
+    El lector expone dos atributos, `arrival` y `draft_course`, que son los módulos de `phase5_families`. Pasar
+    `None` lo retira, que es el estado en el que corre la aplicación.
+    """
+    global _PHYSIOLOGY
+    _PHYSIOLOGY = reader
+
+
+def physiology():
+    """El lector, o `None`. Quien lo lea tiene que estar preparado para que no esté."""
+    return _PHYSIOLOGY
+
 
 def authored_paths_in_the_narrative_blocks() -> dict:
     """Las rutas de valores autorizados que caen DENTRO de un bloque narrativo.
 
-    Las lee la capa de familias (`arrival.authored_paths_under`), que es la que alcanza el núcleo por sus cruces
-    declarados: este taller no importa `clinical_core`, y la prueba `test_e3` lo fija. La prosa que `TRUTH_PATHS`
-    también nombra --el informe de la radiografía, la presentación, los hallazgos del examen-- **no** entra ahí, porque
-    no es un valor autorizado y es justamente lo que escribe una persona.
+    Las lee el lector de fisiología inyectado (`arrival.authored_paths_under`). Sin lector devuelve **vacío**, que es
+    la verdad: desde la aplicación no se alcanza la regla del núcleo. La prosa que `TRUTH_PATHS` también nombra --el
+    informe de la radiografía, la presentación, los hallazgos del examen-- **no** entra ahí, porque no es un valor
+    autorizado y es justamente lo que escribe una persona.
     """
-    from phase5_families import arrival
-    return arrival.authored_paths_under(NARRATIVE_FIELDS)
+    reader = physiology()
+    if reader is None:
+        return {}
+    return reader.arrival.authored_paths_under(NARRATIVE_FIELDS)
 
 
 def templates_of(family: str) -> list:
@@ -61,12 +94,18 @@ def templates_of(family: str) -> list:
     y 2 no --`bradycardia_avb3_78f` y `anaphylaxis_63m_betablocked`--, las dos por la misma causa: la regla del
     arribo sólo ancla un arribo **sinusal**, y esos dos casos declaran bloqueo AV completo y fibrilación auricular.
     Eso no es un defecto del taller ni de la familia: es el alcance de la regla, dicho con sus palabras.
+
+    Sin el lector de fisiología la columna del anclaje queda en `None` --no «sí» ni «no»--, porque la regla que lo
+    decide vive en el núcleo y desde aquí no se alcanza. El inventario de plantillas, que es del banco, no cambia.
     """
     import clinical_cases
-    from phase5_families import arrival
+    reader = physiology()
     out = []
     for variant in sorted(clinical_cases.FAMILIES[str(family)]["variants"], key=lambda item: str(item["id"])):
-        why = arrival.refusals(str(family), str(variant["id"]))
+        if reader is None:
+            out.append({"case_id": str(variant["id"]), "anchors": None, "why_it_would_not_anchor": [NO_PHYSIOLOGY]})
+            continue
+        why = reader.arrival.refusals(str(family), str(variant["id"]))
         out.append({"case_id": str(variant["id"]), "anchors": why == [], "why_it_would_not_anchor": why})
     return out
 
@@ -225,14 +264,18 @@ def modify(draft: Mapping, changes: Mapping[str, Any]) -> dict:
 def run_of(draft: Mapping, *, minutes: int | None = None) -> dict:
     """Corre el esqueleto por el núcleo común **certificado** y devuelve lo que la sala leería, minuto a minuto.
 
-    Lo corre la capa de familias (`phase5_families.draft_course`), que documenta qué corre --los mecanismos comunes,
-    desde el arribo propio del borrador-- y qué **no**: ningún escritor de enfermedad, porque están indexados por el
-    caso del banco y un borrador no está en él. Este taller no toca el núcleo: pide el curso y recibe números.
+    Lo corre el lector de fisiología inyectado (`phase5_families.draft_course`), que documenta qué corre --los
+    mecanismos comunes, desde el arribo propio del borrador-- y qué **no**: ningún escritor de enfermedad, porque
+    están indexados por el caso del banco y un borrador no está en él. Este taller no toca el núcleo: pide el curso y
+    recibe números. **Sin lector no corre nada y lo dice**, que es lo que pasa en la aplicación.
     """
-    from phase5_families import draft_course
+    reader = physiology()
+    if reader is None:
+        return {"it_ran": False, "rows": [], "minutes": 0, "its_own_refusals": [],
+                "why_it_did_not_run": [NO_PHYSIOLOGY], "what_ran": "nada", "what_did_not_run": NO_PHYSIOLOGY}
     if minutes is None:
-        return draft_course.course_of_case(dict(draft.get("case") or {}))
-    return draft_course.course_of_case(dict(draft.get("case") or {}), minutes=int(minutes))
+        return reader.draft_course.course_of_case(dict(draft.get("case") or {}))
+    return reader.draft_course.course_of_case(dict(draft.get("case") or {}), minutes=int(minutes))
 
 
 def probe(draft: Mapping) -> dict:
@@ -255,21 +298,27 @@ def probe(draft: Mapping) -> dict:
     y esto decía `the_skeleton_is_anchorable: true` igual. Ahora se lee el arribo **propio** del borrador, con la misma
     regla certificada, y además se **corre** (`run_of`): el cuarto verbo dejó de ser una comprobación de forma.
     """
-    from phase5_families import arrival
+    reader = physiology()
     case = dict(draft.get("case") or {})
     family = str(draft.get("family") or "")
     template_id = str((draft.get("template") or {}).get("case_id") or "")
     missing = [name for name in DECLARATIVE_FIELDS if not case.get(name)]
-    template_refusals = arrival.refusals(family, template_id) if family and template_id else ["sin plantilla"]
+    template_refusals = ((reader.arrival.refusals(family, template_id) if reader is not None else [NO_PHYSIOLOGY])
+                         if family and template_id else ["sin plantilla"])
     emptied = sorted(path for path, change in dict(draft.get("applied_changes") or {}).items()
                      if change.get("now") in (None, ""))
-    reads = [name for name in arrival.AUTHORED_ITEMS]
+    reads = list(reader.arrival.AUTHORED_ITEMS) if reader is not None else []
     touched = sorted(path for path in dict(draft.get("applied_changes") or {})
                      if path.split(".")[-1] in reads or path.split(".")[-1] in
                      ("baseline_hemoglobin", "baseline_lactate", "baseline_glucose"))
-    own_truth = arrival.truth_of_case(case)
-    own_missing = [name for name in arrival.AUTHORED_ITEMS if own_truth[name] is None]
-    own_refusals = arrival.refusals_of_truth(own_truth)
+    # Sin lector no se lee la regla del arribo: se declara que no se leyó, en vez de decir que ancla o que no.
+    if reader is None:
+        own_missing, own_refusals, se_leyo = [], [NO_PHYSIOLOGY], False
+    else:
+        own_truth = reader.arrival.truth_of_case(case)
+        own_missing = [name for name in reader.arrival.AUTHORED_ITEMS if own_truth[name] is None]
+        own_refusals = reader.arrival.refusals_of_truth(own_truth)
+        se_leyo = True
     run = run_of(draft)
     return {
         "state": STATES[3],
@@ -283,8 +332,9 @@ def probe(draft: Mapping) -> dict:
         # Lo que el borrador dice de SÍ MISMO, que es lo que la regla certificada leería si el caso se usara.
         "values_the_skeleton_itself_does_not_state": own_missing,
         "why_the_skeleton_itself_would_not_anchor": own_refusals,
-        "the_skeleton_itself_anchors": own_refusals == [],
-        "the_skeleton_is_anchorable": not missing and own_refusals == [] and not emptied,
+        "the_arrival_rule_was_read": se_leyo,
+        "the_skeleton_itself_anchors": se_leyo and own_refusals == [],
+        "the_skeleton_is_anchorable": se_leyo and not missing and own_refusals == [] and not emptied,
         "it_was_run": bool(run.get("it_ran")),
         "run": run,
         "narrative_still_missing": sorted(draft.get("narrative_gaps") or {}),

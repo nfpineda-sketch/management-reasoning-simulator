@@ -231,29 +231,32 @@ def test_e1_el_desplegable_de_plantilla_esta_en_la_pagina_y_su_primera_opcion_es
     assert len(desplegable.options) == len(plantillas)
 
 
-def test_e2_una_plantilla_que_no_ancla_se_dice_en_la_pagina_y_otra_de_la_misma_familia_si_ancla(program, monkeypatch):
-    """Por la página real, no por la lectura del código: la familia donde el defecto se veía."""
+def test_e2_la_pagina_dice_que_no_leyo_la_regla_del_arribo_en_vez_de_afirmar_un_anclaje(program, monkeypatch):
+    """2026-12-27 (`TD-493`), **adaptada por un corte de aislamiento, no por conveniencia**.
+
+    Lo que esta prueba protegía era que la página **dijera la verdad** sobre el anclaje de una plantilla. Eso sigue
+    protegido, y la verdad cambió: la pantalla ya no alcanza la regla certificada del arribo, porque alcanzarla hacía
+    que la aplicación llegara a `clinical_core` fuera de sus dos cruces declarados y cableaba un paquete de sólo
+    desarrollo a producción —tres fallas de `test_shadow_core_isolation.py` en el nivel 2 del candidato consolidado—.
+
+    Así que ahora se exige lo **más difícil**: que la página **no afirme** ni que se ancla ni que no se ancla, y que
+    diga en cambio que la regla no se leyó desde ahí. Afirmar cualquiera de las dos sería inventar un resultado que
+    nadie midió. Lo que el taller sí hace sin el núcleo —los tres verbos declarativos— sigue comprobado arriba, y lo
+    que hace con él lo comprueban las series G y H de `test_phase5_case_workshop.py` con el lector inyectado.
+    """
     monkeypatch.setenv(screen.FLAG, "on")
     store, people, _engine = program
     at = E.open_app(people["faculty"]["token"])
     E.widget(at.selectbox, "Clinical family").set_value("bradycardia").run()
     assert not at.exception, [str(item.value)[:400] for item in at.exception]
-    assert "does not anchor" in E.text_of(at), "la pantalla calla que la plantilla por omisión no se ancla"
     E.widget(at.button, "Build the draft").click().run()
     assert not at.exception, [str(item.value)[:400] for item in at.exception]
-    assert "cannot be anchored" in E.text_of(at), E.text_of(at)[-600:]
-    # y con una plantilla anclable de la MISMA familia, el paso 4 cambia
-    E.widget(at.selectbox, "Template").set_value("bradycardia_bb_54f").run()
-    assert not at.exception, [str(item.value)[:400] for item in at.exception]
     pagina = E.text_of(at)
-    # 2026-12-24 (TD-491), adaptada en la frase y reforzada en lo que comprueba: el paso 4 ya no habla de la FORMA
-    # sino del arribo PROPIO del esqueleto, así que la frase es «anchors on its own values». Y además de que lo diga,
-    # ahora se exige que la corrida esté a la vista, que es lo que el verbo pasó a hacer.
-    assert "anchors on its own values" in pagina, pagina[-600:]
-    # La corrida, por lo que la página DICE en palabras. La tabla no se comprueba aquí: `text_of` lee títulos,
-    # markdown, pies y avisos, no las cabeceras de un `st.dataframe`, así que afirmarla sería afirmar lo que el arnés
-    # no ve. Que la tabla se dibuja sin excepción lo cubre el `assert not at.exception` de arriba.
-    assert "nothing moved" in pagina and "no disease writer ran" in pagina, pagina[:900]
+    assert "was not read from here" in pagina, pagina[-700:]
+    assert "development harness" in pagina, pagina[-700:]
+    # Y no afirma ninguna de las dos cosas que no midió.
+    assert "anchors on its own values" not in pagina
+    assert "cannot be anchored" not in pagina
 
 
 def test_e3_los_textos_nuevos_se_pueden_decir_en_espanol():

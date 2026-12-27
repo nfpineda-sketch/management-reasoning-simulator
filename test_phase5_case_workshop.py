@@ -13,6 +13,23 @@ import curricular_program as cp
 import curricular_registry as cr
 
 FAMILIA = "gi_bleed"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def fisiologia_de_desarrollo():
+    """El lector de fisiología que el taller NO tiene en la aplicación (`TD-493`).
+
+    `case_workshop` dejó de importar `phase5_families` porque, a través de su pantalla, la aplicación alcanzaba
+    `clinical_core` fuera de sus dos cruces declarados y un paquete de sólo desarrollo quedaba cableado a
+    producción. Un arnés **sí** puede dárselo, y eso es lo que hace este accesorio: todo lo que `TD-491` midió
+    sigue medido, y la aplicación sigue sin el camino. `test_e4` comprueba el estado sin lector.
+    """
+    import case_workshop as taller
+    from phase5_families import workshop_reader
+    taller.use_physiology(workshop_reader.reader())
+    yield
+    taller.use_physiology(None)
+
 COMPETENCIA = "R1-05"
 
 
@@ -390,3 +407,44 @@ def test_h2_y_las_anclas_tambien_son_las_mismas():
                           ("pneumonia", "pneumonia_46f")):
         propio = arrival.truth_of_case(arrival.bank_case(familia, caso))
         assert arrival.anchors_of_truth(caso, propio) == arrival.anchors(familia, caso), (familia, caso)
+
+
+# -- I. sin el lector de fisiología, que es como corre la aplicación (`TD-493`) --------------------------------------
+
+def test_i1_sin_lector_el_taller_declara_la_ausencia_y_no_inventa_nada(propuesta):
+    """La aplicación importa este taller por su pantalla, así que el taller NO importa `phase5_families`.
+
+    Lo que se comprueba aquí es que, sin el lector, el taller **no** dice que un esqueleto se ancla ni que no se
+    ancla: dice que la regla no se leyó. Inventar cualquiera de las dos respuestas sería peor que no tenerla.
+    """
+    import case_workshop as cw_
+    cw_.use_physiology(None)
+    try:
+        assert cw_.physiology() is None
+        assert cw_.authored_paths_in_the_narrative_blocks() == {}
+        plantillas = cw_.templates_of(FAMILIA)
+        assert plantillas and all(p["anchors"] is None for p in plantillas)
+        assert all(cw_.NO_PHYSIOLOGY in p["why_it_would_not_anchor"] for p in plantillas)
+        generado = cw_.generate(propuesta, case_id="sin_lector_01", family=FAMILIA)
+        # Sin la regla no hay qué heredar, y el esqueleto lo dice en vez de traerse valores a medias.
+        assert generado["inherited_authored_values"] == {} and generado["inherited_study_durations"] == {}
+        found = cw_.probe(cw_.modify(generado, {}))
+        assert found["the_arrival_rule_was_read"] is False
+        assert found["the_skeleton_itself_anchors"] is False and found["the_skeleton_is_anchorable"] is False
+        assert found["why_the_skeleton_itself_would_not_anchor"] == [cw_.NO_PHYSIOLOGY]
+        assert found["it_was_run"] is False and found["run"]["rows"] == []
+        assert found["values_the_rule_reads"] == []
+    finally:
+        from phase5_families import workshop_reader
+        cw_.use_physiology(workshop_reader.reader())
+
+
+def test_i2_el_taller_no_importa_el_paquete_de_solo_desarrollo_ni_el_nucleo():
+    """La guarda, leída del árbol sintáctico y no del texto: es lo que `test_shadow_core_isolation` midió roto."""
+    import ast
+    import pathlib
+    for nombre in ("case_workshop.py", "case_workshop_screen.py"):
+        arbol = ast.parse(pathlib.Path(nombre).read_text(encoding="utf-8"))
+        nombres = {(n.module or "").split(".")[0] for n in ast.walk(arbol) if isinstance(n, ast.ImportFrom)}
+        nombres |= {a.name.split(".")[0] for n in ast.walk(arbol) if isinstance(n, ast.Import) for a in n.names}
+        assert "phase5_families" not in nombres and "clinical_core" not in nombres, (nombre, sorted(nombres))

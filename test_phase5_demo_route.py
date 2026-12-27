@@ -345,3 +345,22 @@ def test_d6_lo_que_medir_cambio_esta_escrito_y_no_contradice_la_tabla():
     assert "`room` y `engine`" in found["what_is_not_ablated"]
     assert "curriculum" not in found["what_is_not_ablated"].split("no se ablacionan")[0]
     assert "prerrequisito" in found["what_measuring_changed"]
+
+
+def test_d7_la_lista_de_observables_copiada_es_la_misma_que_la_de_la_matriz():
+    """`TD-493`: `demo_route` declara `OBSERVABLE` en vez de importar el módulo de análisis que lee el núcleo.
+
+    Copiar una lista crea una deriva posible, así que se fija: si la matriz mueve una, esto cae. La prueba sí puede
+    importar el módulo de análisis --es código de prueba--; `demo_route`, al que importa una pantalla de la
+    aplicación, no.
+    """
+    import ast
+    import pathlib
+
+    import test_mechanism_matrix_analysis as mm
+    assert tuple(dr.OBSERVABLE) == tuple(mm.OBSERVABLE)
+    arbol = ast.parse(pathlib.Path("demo_route.py").read_text(encoding="utf-8"))
+    nombres = {(n.module or "").split(".")[0] for n in ast.walk(arbol) if isinstance(n, ast.ImportFrom)}
+    nombres |= {a.name.split(".")[0] for n in ast.walk(arbol) if isinstance(n, ast.Import) for a in n.names}
+    assert not any(name.startswith("test_") for name in nombres), sorted(nombres)
+    assert "clinical_core" not in nombres
