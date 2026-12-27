@@ -7380,3 +7380,19 @@ tabla; el nombre legible sale del identificador cuando no hay `specialty`, y el 
 vez del código. `test_e5` y `test_e6` lo fijan, incluido el programa sin ningún documento.
 
 **Vale la pena decirlo:** las dos cosas las encontró **una captura real**, no una prueba, igual que `TD-500`.
+
+### TD-504 · La memoización de `TD-494` pedía la etapa más nueva por su nombre — lo encontró el nivel 2
+
+**Qué pasó.** La memoización que hizo terminar `test_clinical_core_consciousness_audit.py` parcheaba el `_live` de
+**cinco enmiendas escritas a mano**, entre ellas `clinical_core.amendment_5`. Eso rompió la guarda del linaje
+(`test_phase2_amendment_3_lineage.py::test_la_etapa_mas_nueva_se_pide_por_la_indireccion_salvo_motivo_declarado`),
+que existe exactamente para esto: un archivo que fija la etapa más nueva por su nombre **deja de seguirla** cuando
+se certifica la siguiente, y nadie se entera.
+
+**Dónde se vio.** En el **fragmento 2** del nivel 2 `52112448474`: 955 pruebas, **1 falla**, 0 errores. Una sola, y
+era mía.
+
+**Reparado como la guarda pide, y queda mejor que antes.** Las etapas salen ahora de `test_core_stage.stages()`,
+que las da en orden desde el linaje y **crece sola**: cuando se certifique una Enmienda 6, la memoización la
+cubrirá sin que nadie se acuerde de añadirla. Verificado: la guarda del linaje da **35 aprobadas** y el archivo
+memoizado sigue dando **23 aprobadas en 291 s** en el intérprete de referencia.

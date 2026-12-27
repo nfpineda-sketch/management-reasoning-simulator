@@ -219,13 +219,14 @@ def _memoiza_la_reconstruccion(patch):
     Nada de esto edita `clinical_core/`, que está cubierto por el digesto del núcleo certificado: se parchea desde el
     arnés, dentro del contexto que ya revierte todos los parches de este módulo.
     """
-    import clinical_core.amendment_1 as _a1
-    import clinical_core.amendment_2 as _a2
-    import clinical_core.amendment_3 as _a3
-    import clinical_core.amendment_4 as _a4
-    import clinical_core.amendment_5 as _a5
+    # Las etapas salen del LINAJE, no de cinco nombres escritos a mano: `test_core_stage.stages()` las da en
+    # orden y crece sola cuando se certifica una enmienda nueva, así que la memoización la cubrirá sin que nadie
+    # se acuerde de añadirla. Pedir `clinical_core.amendment_5` por su nombre, además, rompía la guarda del
+    # linaje (`test_phase2_amendment_3_lineage.py::test_la_etapa_mas_nueva_se_pide_por_la_indireccion...`), que
+    # existe justamente para que esto no pase: el nivel 2 lo encontró.
     import clinical_core.closure_guard as _cg
-    for modulo in (_a1, _a2, _a3, _a4, _a5, _cg):
+    from test_core_stage import stages as _stages
+    for modulo in (*_stages(), _cg):
         if not (hasattr(modulo, "_live") and hasattr(modulo, "ROOT")):
             continue
         compuesto, raiz, cache = modulo._live, modulo.ROOT, {}
