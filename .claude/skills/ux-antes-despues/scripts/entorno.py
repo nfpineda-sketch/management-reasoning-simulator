@@ -37,6 +37,7 @@ quedan procesos vivos.
 import argparse
 import json
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -68,7 +69,9 @@ admin = s.authenticate(plan["admin"]["usuario"], plan["admin"]["clave"])
 for cuenta in plan["residentes"]:
     token = s.register(cuenta["usuario"], cuenta["clave"], s.create_invite(admin, "resident", plan["anio"]))
     ProfileStore(s).decline(token)
-print("cuentas:", len(plan["residentes"]))
+for cuenta in plan.get("docentes", []):
+    s.register(cuenta["usuario"], cuenta["clave"], s.create_invite(admin, "faculty"))
+print("cuentas:", len(plan["residentes"]) + len(plan.get("docentes", [])))
 """
 
 
@@ -131,7 +134,13 @@ def preparar(a):
                     "anio": a.anio_residente,
                     "residentes": [{"usuario": f"ux_{uso[:4]}_{t.replace('x', '_')}",
                                     "clave": secrets.token_urlsafe(16), "tamano": t, "uso": uso}
-                                   for t in tamanos for uso in USOS]}
+                                   for t in tamanos for uso in USOS],
+                    # Una cuenta DOCENTE por tamaño y uso, para las secciones que sólo existen en el portal
+                    # docente (TD-482). Sin ella no había forma de capturar ninguna: la base sintética sólo
+                    # tenía residentes. Es sintética igual que las otras, con su clave de un solo uso.
+                    "docentes": [{"usuario": f"ux_doc{uso[:4]}_{t.replace('x', '_')}",
+                                  "clave": secrets.token_urlsafe(16), "tamano": t, "uso": uso}
+                                 for t in tamanos for uso in USOS]}
     manifiesto = {"corrida": corrida, "repo": str(repo), "creado": time.strftime("%Y-%m-%dT%H:%M:%S"),
                   "tamanos": tamanos, "lados": {}}
     for lado, ref in zip(LADOS, (a.base, a.candidato)):
@@ -199,6 +208,46 @@ def _variables(pid):
     return sorted(e.split(b"=", 1)[0].decode(errors="replace") for e in crudo if e)
 
 
+#: Lo que `--extra` puede añadir al entorno del servidor: interruptores de la PROPIA aplicación, escritos a mano.
+#: No toca la lista permitida de `aislamiento.py`, que es la que impide que una clave, un token o un proxy del
+#: proceso que lanza llegue al servidor: `--extra` no hereda nada, añade lo que se le escribe. Existe porque una
+#: sección apagada por omisión --el taller docente, la ruta de demostración-- no se puede capturar de otra forma
+#: (TD-482), y por eso se limita a nombres `MRS_*` y nunca reemplaza lo que la corrida ya fija.
+EXTRA_ADMISIBLE = re.compile(r"MRS_[A-Z0-9_]{1,48}")
+EXTRA_MAX_VALOR = 200
+
+
+def _extras(pares, ya_fijadas):
+    """Los interruptores de `--extra`, validados por nombre y valor. Falla cerrado y antes de arrancar nada."""
+    extras = {}
+    for par in pares or ():
+        if "=" not in par:
+            sys.exit(f"--extra se escribe NOMBRE=VALOR, y llegó {par!r}")
+        nombre, valor = par.split("=", 1)
+        if not EXTRA_ADMISIBLE.fullmatch(nombre):
+            sys.exit(f"--extra sólo acepta interruptores MRS_* de la aplicación, y llegó {nombre!r}")
+        if aislamiento.sospechosas([nombre]):
+            sys.exit(f"--extra nunca lleva credenciales ni proxies: {nombre!r}")
+        if nombre in ya_fijadas:
+            sys.exit(f"--extra no reemplaza lo que la corrida ya fija: {nombre!r}")
+        if nombre in extras:
+            sys.exit(f"--extra repetido: {nombre!r}")
+        if len(valor) > EXTRA_MAX_VALOR or any(c in valor for c in "\n\r\x00"):
+            sys.exit(f"valor no admisible para {nombre!r}")
+        extras[nombre] = valor
+    return extras
+
+
+def _entorno_del_servidor(a, datos, variante):
+    """Lo que la corrida fija por sí misma. Es también la lista contra la que `--extra` se comprueba."""
+    fijadas = {"MRS_AUTH_MODE": "accounts", "MRS_DATABASE_URL": "sqlite:///" + datos["base"],
+               "MRS_ALLOW_LOCAL_SQLITE": "true", "MRS_OFFLINE_CASES": "1", "MRS_DEFAULT_VARIANT": variante,
+               "MRS_IMAGE_REQUIRE_REVIEW": "off" if a.sin_revision_imagenes else "on"}
+    if a.idioma:
+        fijadas["MRS_LANGUAGE"] = a.idioma
+    return fijadas
+
+
 def iniciar(a):
     run = _run_dir(a.dir)
     manifiesto = _json(run / "manifiesto.json")
@@ -208,9 +257,17 @@ def iniciar(a):
     perfil = json.loads(Path(a.perfil).resolve().read_text(encoding="utf-8"))
     variante = a.variante or perfil["variante"]
     semilla = a.semilla if a.semilla is not None else perfil["semilla"]
+    extras = _extras(getattr(a, "extra", None),
+                     set(_entorno_del_servidor(a, {"base": ""}, variante)))
     manifiesto["servidor"] = {"variante": variante, "semilla": semilla, "idioma": a.idioma,
                               "revision_imagenes": "off" if a.sin_revision_imagenes else "on",
-                              "motivo_excepcion": a.sin_revision_imagenes}
+                              "motivo_excepcion": a.sin_revision_imagenes,
+                              # Los interruptores añadidos a mano quedan en el manifiesto de la corrida, con su
+                              # valor: sin esto, una captura de una sección apagada por omisión no diría qué la
+                              # encendió, y la comparación no sería reproducible.
+                              "extra": dict(extras)}
+    if extras:
+        print("interruptores añadidos a este entorno sintético:", ", ".join(f"{k}={v}" for k, v in extras.items()))
     if a.sin_revision_imagenes:
         print("AVISO: revisión de imágenes desactivada sólo en este entorno sintético temporal. Motivo:",
               a.sin_revision_imagenes)
@@ -220,11 +277,7 @@ def iniciar(a):
     pids = {}
     for lado, puerto in zip(LADOS, (a.puerto_antes, a.puerto_despues)):
         datos = manifiesto["lados"][lado]
-        extra = {"MRS_AUTH_MODE": "accounts", "MRS_DATABASE_URL": "sqlite:///" + datos["base"],
-                 "MRS_ALLOW_LOCAL_SQLITE": "true", "MRS_OFFLINE_CASES": "1", "MRS_DEFAULT_VARIANT": variante,
-                 "MRS_IMAGE_REQUIRE_REVIEW": "off" if a.sin_revision_imagenes else "on"}
-        if a.idioma:
-            extra["MRS_LANGUAGE"] = a.idioma
+        extra = {**_entorno_del_servidor(a, datos, variante), **extras}
         red = run / f"red-{lado}.jsonl"
         log = open(run / f"servidor-{lado}.log", "w")
         proceso = subprocess.Popen(
@@ -342,6 +395,8 @@ def main():
     p.add_argument("--puerto-despues", type=int, default=8603)
     p.add_argument("--idioma", choices=("en", "es"))
     p.add_argument("--sin-revision-imagenes", metavar="MOTIVO")
+    p.add_argument("--extra", action="append", metavar="MRS_X=Y",
+                   help="interruptor MRS_* de la aplicación, repetible; nunca una credencial ni un proxy")
     for orden in ("detener", "limpiar"):
         sub.add_parser(orden).add_argument("--dir", required=True)
     a = ap.parse_args()

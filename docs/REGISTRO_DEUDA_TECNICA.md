@@ -5872,6 +5872,72 @@ esta máquina, por un factor de alrededor de 1,55 en el fragmento más pesado. S
 minutos con margen, pero **el margen no está medido en el runner**, sólo aquí. Si una corrida fragmentada volviera a
 tocar el límite, lo que toca es subir el número de fragmentos, no el reloj.
 
+---
+
+## Ciclo `phase-5-case-workshop` · el circuito docente de casos, con sus cuatro verbos (2026-12-23)
+
+### TD-473 · Generar, revisar, modificar y probar un caso sintético, de forma determinista — **ABIERTA (2026-12-23): la narrativa sigue siendo un hueco declarado**
+
+**Dónde se detenía.** `curricular_program.propose` llega hasta la **especificación** y dice de sí misma que escribir
+el caso «usa un modelo de lenguaje y es un paso autorizado aparte». Correcto para la narrativa; pero dejaba los cuatro
+verbos del encargo sin ninguna pieza ejecutable, y con ellos sin circuito.
+
+**Lo que `case_workshop.py` hace, y es determinista.** Genera el **esqueleto declarativo** —familia, identificador,
+acciones definitivas, valores observables y bloque del motor— desde la propuesta y desde un caso de la familia
+tomado como **plantilla declarada** (el primero por orden de su identificador, declarado y no elegido). Lo que no
+viene de la propuesta se **hereda** y queda marcado como heredado, para que una persona docente vea qué cambió y qué
+no. Medido sobre `gi_bleed`: plantilla `gi_bleed_57m`, tres bloques heredados y **cuatro huecos narrativos**.
+
+**Lo que NO escribe, y por qué.** `presentation`, `history`, `examination` e `investigations` quedan **vacíos y
+declarados como huecos**, uno por uno: son exactamente lo que un modelo escribiría y lo que la metodología no deja
+que escriba una IA. Un borrador con huecos es un borrador, y el módulo lo dice de sí mismo.
+
+**Los cuatro verbos, con su control.**
+
+| Verbo | Qué deja | Su control |
+|---|---|---|
+| `generate` | el esqueleto, con huecos y heredados señalados | los campos narrativos **no están** en el caso |
+| `review` | qué hay que mirar, **separando** hueco de heredado | nunca dice «listo para un residente» |
+| `modify` | el cambio con **el valor anterior** al lado (FC 124 → 118) | una ruta que el caso no tiene **falla cerrado** |
+| `probe` | si la plantilla se ancla y si una modificación vació un valor que la regla lee | vaciar un valor lo deja **sin anclar** |
+
+**Una corrección de mi primer diseño de `probe`, que conviene que conste.** La primera versión comprobaba la presencia
+de los valores autorizados dentro de `observable`, y eso habría dado un resultado **falso**: la regla certificada lee
+quince valores y no todos viven en ese bloque —la hemoglobina, por ejemplo, viene del bloque del motor—. Lo que se
+mide ahora es lo que de verdad decide: que la **plantilla** se ancle, con la propia `arrival.refusals` del
+repositorio sobre el caso real del banco, y que ninguna modificación haya dejado en nada un valor que la regla lee.
+
+**Ningún estado autoriza nada.** Ni `GENERATED`, ni `REVIEWED`, ni `MODIFIED`, ni `PROBED` habilitan el uso con
+residentes: la validación clínica y la aprobación educativa son pasos **independientes** y ninguno ocurre aquí. El
+piloto sigue pospuesto.
+
+**Fronteras:** el módulo no importa `openai` ni `clinical_core`, no escribe nada —comprobado por árbol sintáctico— y
+`modify` no muta el borrador de entrada.
+
+Pruebas: `test_phase5_case_workshop.py`, **13 aprobadas**.
+
+### TD-474 · Lo que falta para la segunda especialidad es el documento, y está medido — **ABIERTA (2026-12-23): la verificación documental es humana**
+
+**Qué no se puede hacer, y por qué no es un pendiente de código.** El registro declara los programas **sin escribir
+currículo**: las once competencias de Urgencia se ensamblan de los tres documentos que el repositorio ya verificó.
+Añadir competencias a un marco cuyo documento nadie ha verificado sería **inventarlas**. Medido: Interna y Hospital
+Medicine tienen **una** competencia cada uno —una muestra, no un marco— frente a las **once** de Urgencia, y su
+estado de documento les impide leer la evidencia de cualquier encuentro real.
+
+**Qué sí se preparó, y es lo que el encargo pide.** Que **el único obstáculo sea el documento**: cambiado el estado
+**en una copia local**, el marco pasa a poder leer evidencia y se arma para una etapa de formación **sin tocar un
+solo módulo**. Si algo más estuviera roto, esta prueba lo diría hoy y no el día de la verificación. Con su control:
+el registro sigue diciendo `PROVISIONAL` después de la prueba, porque la copia no lo toca.
+
+**Y qué parte del circuito no espera a nada.** El **taller de casos no depende del estado del documento**: trabaja
+sobre la forma del caso y sobre la familia del banco, no sobre el currículo, así que puede ejercitarse hoy. Lo que
+espera a la verificación es la **lectura de evidencia**, no la generación del esqueleto.
+
+**Lo que queda es humano y va nombrado**: obtener y verificar el documento oficial de cada especialidad y ensamblar
+sus competencias de ese documento (`E-C3`). La **aprobación educativa** es un paso distinto de la verificación, y
+ninguno de los dos ocurre aquí.
+
+Pruebas: `test_phase5_second_specialty_readiness.py`, **6 aprobadas** (19 con el taller).
 ## Reparación de lo que la confirmación sin vista previa destapó (2026-12-23) — `phase-5-promotion-repair`
 
 ### TD-481 · La promoción de la Enmienda 5 dejó dieciséis pruebas midiendo el estado anterior
@@ -6210,3 +6276,264 @@ pruebas, 0 fallas— aislando la imagen como única variable.
 `test_gi_reader_guards.py` sigue siendo el único archivo del nivel que recoge **cero** pruebas, y eso ya está resuelto
 y escrito donde corresponde: es un módulo de análisis que importan otros siete archivos de prueba, y la compuerta
 ejecutable que se creía suya es `test_phase3_dormant_guards.py` —la que acaba de entrar, con sus 41 pruebas—.
+## El taller docente de casos en una pantalla real (2026-12-23) — `phase-5-case-workshop`
+
+### TD-482 · El circuito de casos existía sólo en las pruebas, y la rama arrastraba tres huecos
+
+**Qué faltaba.** `case_workshop.py` (`TD-473`) tenía los cuatro verbos —generar, revisar, modificar y probar— y
+ninguna pantalla. Un circuito que sólo existe en las pruebas no es un circuito docente: es una biblioteca.
+`case_workshop_screen.py` es el sitio donde una persona docente lo recorre, dentro del portal docente, **apagado por
+omisión** (`MRS_CASE_WORKSHOP`) y sin escribir nada: el borrador vive en la sesión del navegador, y dos pruebas
+comprueban que no aparece ni en el banco de casos ni como intento. Ningún estado del taller habilita el uso con
+residentes, y la pantalla lo dice en su propio texto.
+
+**Qué se decidió no hacer.** La pantalla **no** filtra los marcos provisionales. El taller no lee la evidencia de
+ningún encuentro —construye una especificación y un esqueleto—, así que un marco sin documento verificado puede
+proponer un caso; lo que no puede es esconder que es provisional, y la pantalla lo dice al elegirlo.
+
+**Tres huecos anteriores a esta línea, que el censo destapó.** No los produce este trabajo; los encontró:
+
+- **El censo de idioma eximía una forma de frase.** `\.\*` estaba en el filtro de «parece una expresión regular»,
+  de modo que cualquier texto que cerrara una negrita con punto —`**1 · Generated.** The ...`— quedaba fuera del
+  censo y podía quedarse en inglés. Medido **antes** de quitarlo: ninguna cadena de ninguna pantalla dependía de esa
+  exención salvo las de esta pantalla, así que el censo queda **más estricto** y no se afloja nada.
+- **El mensaje de la barrera del intento activo único no tenía español.** Es el mismo hueco que `TD-479` registra en
+  la otra línea: existe en las dos, lo que dice que viene de la base compartida y que la integración lo cierra una
+  sola vez.
+- **El conteo de módulos raíz seguía fijado en 351.** `case_workshop.py` lo movió a 352 sin repinchar —el ciclo
+  anterior de esta rama dejó cinco guardas en rojo— y la pantalla lo lleva a 353. Siete guardas repinchadas con su
+  motivo declarado; lo que cada una protege, que **su** paquete no añada un módulo raíz, se comprueba igual, porque
+  el número es compartido y lo mueve cualquier línea que añada uno.
+
+**Y un cuarto, del ejecutor.** El ejecutor escalonado decide si levanta un PostgreSQL desechable **leyendo el texto
+de cada archivo** en busca de `MRS_TEST_POSTGRES_URL`. Un archivo que necesita PostgreSQL a través de un arnés
+importado es invisible para esa heurística: la primera corrida de las pruebas de esta pantalla omitió **cinco**
+variantes de PostgreSQL «por configuración», y el informe decía `NO_HACE_FALTA`. Nombrar la variable en el módulo es
+la declaración que el ejecutor lee, y con ella las 17 pruebas corren (`LEVANTADO`, 0 omisiones). Lo mismo le pasa a
+`test_phase5_demo_route_feedback.py` en la otra línea, con seis. Queda **abierto**: si el ejecutor debe seguir un
+nivel de importación en vez de leer sólo el texto del archivo es una decisión de diseño del ejecutor, y hacerlo
+pondría a pedir cluster a muchos más archivos, con lo que eso cuesta en cada corrida.
+
+**Lo que NO se pudo mirar, y por qué.** Esta sección **no tiene captura visual**. Lo verificado es su conducta sobre
+la aplicación real con `AppTest` —que el título aparece en el portal docente, que un residente no la ve aunque el
+interruptor esté encendido, que los cuatro verbos se dibujan sin excepción y que no se escribe nada—, pero eso no
+dice si algo se recorta o se parte. Las dos cosas que faltan para capturarla con la skill `ux-antes-despues`, que es
+la que aísla el navegador sin red ni credenciales, están nombradas:
+
+1. su `entorno.py iniciar` arma el entorno del servidor desde una lista fija (`MRS_AUTH_MODE`, `MRS_DATABASE_URL`,
+   `MRS_OFFLINE_CASES`, …) y **no tiene manera de pasar una bandera del operador**, así que no puede levantar un
+   servidor con `MRS_CASE_WORKSHOP` encendido. Haría falta una opción acotada, del tipo `--extra MRS_X=Y`, que sólo
+   admita nombres `MRS_*` y por omisión no cambie nada;
+2. los dos perfiles de captura (`perfil_encuentro_clinico.json`, `perfil_hemorragia_digestiva.json`) son del
+   **encuentro del residente**: ninguno entra al portal docente, y la skill dice expresamente que no se le exigen a
+   una pantalla pasos que no tiene. Haría falta un perfil docente.
+
+No es una comparación ANTES/DESPUÉS pendiente: la sección es nueva y no hay ANTES con que compararla. Es una captura
+de un solo lado que hoy no se puede tomar con el aislamiento que la skill garantiza, y tomarla sin ese aislamiento
+sería peor que no tomarla. Lo mismo vale para la sección de la ruta de demostración (`TD-477`).
+
+**Sin:** fisiología nueva, parámetro elegido o calibrado, cambios en `clinical_core/`, el lector, los baselines ni
+ningún registro sellado; sin ampliar ninguna autoridad; sin IA en ninguna ruta del taller ni de la pantalla; sin
+puntaje; sin iniciar el piloto.
+
+**Cerrado el hueco de captura visual, y los dos defectos que la captura destapó (2026-12-23).** El hueco que esta
+entrada dejaba abierto era que la skill `ux-antes-despues` **no podía capturar ninguna sección del portal docente**:
+`entorno.py iniciar` armaba el entorno del servidor desde una lista permitida sin forma de añadir un interruptor de
+la aplicación, y la base sintética sólo creaba cuentas de **residente**. Dicho de otro modo: toda pantalla docente
+que este proyecto añadiera era inverificable visualmente, por construcción.
+
+Lo que se hizo, en la skill y no en la aplicación: `--extra MRS_X=Y` en `iniciar`, que **no** toca la lista
+permitida —esa lista impide que una clave, un token o un proxy del proceso que lanza llegue a la aplicación, y eso
+no cambia— sino que añade un interruptor escrito a mano, limitado a nombres `MRS_*`, rechazando cualquiera que
+parezca una credencial o un proxy, sin reemplazar lo que la corrida ya fija y quedando escrito en el manifiesto con
+su valor; una cuenta **docente** sintética por tamaño y uso en la base de la corrida; un campo `rol` en el perfil,
+que sin declararlo sigue entrando como residente; cuatro acciones nuevas del vocabulario de pasos (`expandir`,
+`elegir`, `escribir`, `desplazar`); y el perfil `perfil_taller_docente.json`. La corrida real: cinco capturas,
+cero problemas, cero destinos no locales en el net log de Chromium y cero peticiones externas abortadas.
+
+Y entonces la captura hizo lo que la captura sirve para hacer: **encontró dos defectos que ninguna prueba veía.**
+
+1. **Los pasos 3 y 4 del taller eran inalcanzables en la página real.** El borrador colgaba de la pulsación de
+   «Build the draft», y escribir un valor es un rerun de Streamlit, donde un `st.button` vuelve a valer `False`: la
+   sección se truncaba justo antes de modificar, así que nadie podía ver nunca una modificación ni su prueba. Lo
+   que se recuerda ahora en la sesión es la **pregunta** —que se pidió un borrador—, no el borrador: el borrador se
+   vuelve a derivar, determinista, de lo que los desplegables digan en cada rerun. Comprobado recorriendo la página
+   con `AppTest`, no leyendo el código (`test_d5`).
+2. **La tabla de lo heredado salía vacía en todas sus filas.** Cruzaba `inherited_values_to_confirm` —que son
+   secciones del caso: `engine`, `observable`, `patient`— contra `observable_values` —indexado por observable:
+   `sbp`, `hr`…—, y su encabezado prometía un valor que nunca estaba. Ahora dice, por sección, cuántos valores
+   trajo del molde (7, 15 y 5); el detalle sigue arriba, en el esqueleto del paso 1. Guarda y español en `test_c5`
+   y `test_c6`.
+
+**Sigue abierto.** La redacción en español del taller y de la barrera del intento activo no la ha revisado ninguna
+persona docente. Y el ejecutor escalonado sigue decidiendo si levanta PostgreSQL leyendo el texto de cada archivo:
+un archivo que lo necesita por un arnés importado sigue siendo invisible para esa heurística.
+
+### TD-488 · El circuito docente de casos se probaba con una familia, y con la plantilla equivocada en otra
+
+El taller de casos —generar, revisar, modificar, probar— se ejercitaba **sólo** con `gi_bleed`, así que de sus
+pruebas no se podía saber si servía para el banco o sólo para esa familia. Medido el 2026-12-23 sobre las **doce**
+familias y sus **31** variantes:
+
+- el circuito **corre entero en las doce**, con sus cuatro estados, sin campos declarativos faltantes y con los
+  cuatro huecos narrativos declarados en todas;
+- de las 31 variantes, **29 se anclan y 2 no**: `bradycardia_avb3_78f`, que declara bloqueo AV completo, y
+  `anaphylaxis_63m_betablocked`, que declara fibrilación auricular. Las dos por la **misma** causa, y la dice la
+  regla certificada del arribo con sus propias palabras: *only a sinus arrival is anchored*.
+
+Esas dos **no son un defecto** del taller ni de la familia: son el alcance de la regla, y el taller ya lo informaba
+por su nombre en vez de fallar en silencio. El defecto era otro, y estaba escondido detrás de la única familia que
+se probaba: **la plantilla por omisión es la primera variante por orden de identificador**, y en `bradycardia` ésa
+es justamente la que no ancla, de modo que la familia entera parecía inservible. En `anaphylaxis` el mismo problema
+no se veía, porque allí la primera sí ancla.
+
+**Lo que se hizo.** `templates_of(family)` enumera las plantillas de la familia con si se anclan y por qué no,
+**leído** de `arrival.refusals` y sin recalcular nada; `generate` y `circuit` aceptan `template_id` y **fallan
+cerrado** —diciendo cuáles tiene la familia— si se pide uno que no existe; y la revisión ofrece las anclables y las
+no anclables con su motivo. La elección **por omisión no cambió**: pedir una plantilla es una capacidad nueva, no un
+cambio de la anterior, porque si cambiara, los esqueletos generados antes dejarían de ser reproducibles
+(`test_f5` lo mide familia por familia).
+
+**Lo que no se hizo, a propósito.** El taller **no elige** por nadie: el inventario enumera y no recomienda
+(`test_f7` comprueba que no trae ningún campo de recomendación). Ampliar la regla del arribo a un arribo no sinusal
+sería tocar fisiología certificada y es una decisión clínica, no de código. Y ningún estado del taller autoriza nada:
+la validación clínica y la aprobación educativa siguen siendo pasos independientes que no ocurren aquí.
+
+**Y en la pantalla, que es donde el defecto se veía.** El taller podía saberlo todo y la persona docente seguir
+atascada: la pantalla generaba con la plantilla por omisión y no había forma de cambiarla. Ahora hay un desplegable
+de plantilla cuya **primera opción sigue siendo la declarada**, que rotula «no se ancla» las que la regla rechaza y
+que avisa, cuando la elegida es una de ésas, que otra plantilla de la misma familia puede anclarse. La pantalla
+tampoco elige: ofrece con el motivo a la vista. Comprobado **por la página real** con `AppTest`, no leyendo el
+código: en `bradycardia`, la plantilla por omisión deja el paso 4 en «no se puede anclar», y eligiendo
+`bradycardia_bb_54f` el mismo paso pasa a «se puede anclar».
+
+**Medido:** `test_phase5_case_workshop.py` pasa de 13 a **20** pruebas (serie F, siete nuevas) y
+`test_phase5_case_workshop_screen.py` gana tres (serie e); los cuatro archivos que tocan el taller y el censo de
+idioma dan **73 aprobadas y 8 omitidas**.
+
+**Pendiente.** La redacción en español de los tres textos nuevos de la pantalla no la ha revisado ninguna persona
+docente, y las capturas ANTES/DESPUÉS de este desplegable **no se tomaron**.
+
+### TD-489 · La pantalla del taller decía que el único programa verificado era provisional
+
+Encontrado **mirando una captura**, no leyendo el código: en la sección del taller, bajo
+`EMERGENCY_MEDICINE_REFERENCE` —el único marco cuyo documento oficial está verificado— aparecía el aviso «This
+programme is provisional: its official document has not been verified, so it may not read the evidence of any real
+encounter».
+
+La causa: la pantalla leía `program["official_document"]["verified"]`, y **ningún** programa tiene esa clave. La
+condición era, por tanto, siempre falsa, y el aviso salía en los tres marcos. La clave real es `document_state`
+—`VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT` para Urgencia y `PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM` para
+Interna y Hospital Medicine— y quien decide si un estado permite leer evidencia es `may_read_evidence`, que falla
+cerrado.
+
+Por qué importa más que un rótulo: el aviso habla de la **verificación documental**, que es el paso que la
+metodología mantiene independiente de todo lo demás, y decía de un marco verificado lo contrario de lo que el
+registro declara. Una pantalla que se equivoca al decir qué está verificado es peor que una que no lo diga.
+
+Reparado leyendo `document_state` y llamando a `may_read_evidence` en vez de volver a escribir la regla en la
+pantalla. Medido **por la página real** con `AppTest` (`test_e4`): con el programa de Urgencia el aviso **no**
+aparece, y al cambiar a un marco provisional aparece.
+
+### TD-491 · El cuarto verbo del taller decía «anclable» de esqueletos que la regla no habría anclado
+
+*(En esta rama falta `TD-490`, que vive en `phase-5-promotion-repair`: el nivel 2 certificaba fuera del entorno de
+referencia. No es un número saltado.)*
+
+**Qué pasó.** `case_workshop.probe` --el cuarto verbo del taller docente de casos, «probar»-- medía el anclaje de la
+**plantilla** de la que venía el esqueleto, nunca el del esqueleto. Y la plantilla sí ancla. Con eso informaba
+`the_skeleton_is_anchorable: true` de borradores que la regla certificada del arribo **no** habría anclado, porque les
+faltaban seis de los quince valores que esa regla lee.
+
+**La causa, y es de diseño.** `NARRATIVE_FIELDS` trata `investigations` como un hueco narrativo entero, de los que el
+taller declara y no rellena. Pero ese bloque es **mixto**: ahí viven los informes que sí escribe una persona --la
+radiografía, el ecógrafo, el sedimento-- y también `lactate_mmol_l`, `hb_g_dl`, `potassium_mmol_l`, `abg_paco2`,
+`abg_hco3` y `abg_fio2_percent`, que son valores autorizados y los lee `arrival.AUTHORED_ITEMS` por las rutas que el
+núcleo publica en `opioid_reference.TRUTH_PATHS`. Al dejar el bloque entero como hueco, el esqueleto salía sin lactato,
+sin hemoglobina, sin potasio y sin gasometría.
+
+**Medido, no supuesto.** Sobre las doce familias del banco, con la plantilla por omisión de cada una:
+
+| | esqueletos que la regla ancla de verdad | lo que el verbo anterior informaba |
+|---|---|---|
+| antes | **0 de 12** | **11 de 12** |
+| después | **11 de 12** | 11 de 12 |
+
+La doceava es `bradycardia`, cuya plantilla por omisión es `bradycardia_avb3_78f`: la regla certificada sólo ancla un
+arribo **sinusal** y ese caso declara bloqueo AV completo. Se rechaza **por nombre**, con las palabras de la regla, y
+eso ya estaba declarado en `templates_of`. No es un defecto: es el alcance de la regla.
+
+**Reparado en dos mitades, porque el defecto tenía dos.**
+
+1. **El esqueleto declara lo que la regla lee.** `generate` hereda de la plantilla **declarada** los valores
+   autorizados que caen en un bloque narrativo, por las rutas por las que el núcleo los lee, y los registra uno por uno
+   en `inherited_authored_values`. Ninguna magnitud se inventa: cada una es, exactamente, la de la plantilla que se
+   nombró, y una prueba lo compara valor por valor. Con el estudio se hereda su `duration_min`, porque un resultado sin
+   duración existiría sin poder pedirse en la sala. La prosa que `TRUTH_PATHS` también nombra **no** se hereda.
+2. **Probar corre.** `probe` lee ahora el arribo **propio** del borrador con la misma regla certificada, y lo
+   **integra** por los mecanismos comunes del núcleo (`phase5_families/draft_course.py`, 10 minutos por omisión),
+   informando lo que la sala leería minuto a minuto.
+
+**Qué NO corre, que es la otra mitad del resultado:** ningún escritor de enfermedad. Están indexados por el
+identificador del caso **en el banco**, y un borrador no está en él, así que dárselos sería inventarle fisiología. De
+modo que el verbo prueba dos cosas y no una tercera: que el arribo del borrador **se ancla** y que el núcleo lo
+**integra sin inventar un curso**. El curso de la enfermedad llega cuando el caso entra al banco de su familia y se le
+miden sus escritores. Por eso la corrida sale **plana** y eso es el resultado correcto: `nothing_moved_without_writers`
+se afirma, no se disculpa.
+
+**Un hallazgo que la corrida deja a la vista.** El pulso es la única lectura que el núcleo **no copia** del caso: al
+arribo vale la frecuencia sinusal intrínseca de la regla compartida (a lo sumo la observada), no la frecuencia que el
+caso declara --80 contra 112 en `hypoglycemia_28m`--. La taquicardia la escribe la enfermedad, no el arribo. Es el
+mismo límite que la revisión preliminar de E4 midió por otro camino: la frecuencia cardíaca no es promovible por
+declaración.
+
+**Dónde vive cada cosa, y por qué.** El curso está en `phase5_families/`, que es la capa que alcanza el núcleo por sus
+cruces declarados; el taller **no** importa `clinical_core`. Esa frontera la fija `test_e3` del propio taller, y fue
+esa prueba la que rechazó el primer intento, que metía el núcleo dentro del taller. Se movió el código, no la guarda.
+
+**Verificado** con la serie **G** (ocho pruebas) y la serie **H** (dos, la identidad de la extracción del arribo sobre
+las 31 variantes del banco), y con dos controles negativos comprobados: quitar la herencia deja 11 pruebas en rojo
+--entre ellas las cuatro del curso--, y devolver el veredicto al criterio de la plantilla deja en rojo exactamente la
+que mide el defecto. `test_a2` se **adaptó**: `investigations` aparece ahora en el caso, así que la prueba fija clave
+por clave que de ese bloque no hay nada más que los valores autorizados y la duración del estudio que los trae. Lo que
+protegía --que el taller no escriba narrativa-- sigue protegido y de forma más estrecha, y su propio control negativo
+(escribir un informe de radiografía) la pone en rojo.
+
+**Lo que esto NO hace.** No valida clínicamente ningún caso, no lo aprueba, no lo mete en el banco y no habilita su uso
+con residentes: los cuatro estados del taller siguen sin conceder nada, y la validación clínica y la aprobación
+educativa siguen siendo pasos independientes. El piloto sigue pospuesto.
+
+**Pendiente, y es una decisión docente:** correr un borrador con los escritores de su familia exige que el caso entre al
+banco, o que los escritores dejen de estar indexados por el identificador del caso. Lo segundo toca cómo cada familia
+declara sus escritores y no se hizo.
+
+**Lo que la reparación destapó, y lo que costó.** Extraer la lectura de la regla del arribo **movió** dos sitios del
+inventario de lectores de P3-201: `anchors` y `refusals` dejaron de nombrar la clave --ahora sólo delegan-- y la lectura
+vive en `anchors_of_truth` y `refusals_of_truth`. Tres guardas lo encontraron solas, que es para lo que están. El
+inventario se puso al día **expresando el movimiento, no una incorporación**: se renombraron las dos filas con la misma
+clase, el mismo alcance, la misma consecuencia y el mismo estado de lector, palabra por palabra, porque es la misma
+lectura de la llegada autorizada. El conteo de lectores vivos sigue en **32**.
+
+Y un error propio, que conviene que conste porque es instructivo: la primera versión de la nota que declara lo que
+`draft_course` lee de la consciencia **escribía la clave en prosa**, y el escaneo la encuentra también ahí, así que la
+nota misma convirtió al módulo en un sitio del inventario y puso las tres guardas en rojo otra vez. La nota se reescribió
+sin la clave --y lo dice--. El primer intento de este mismo cambio metía el núcleo dentro del taller, y `test_e3` lo
+rechazó: se movió el código a la capa de familias, no la guarda.
+
+**La pantalla, y lo que sólo se vio mirándola.** La sección docente del taller quedaba desfasada con la reparación:
+el paso 4 decía «si la **forma** del esqueleto permite anclarlo» y, cuando no anclaba, enumeraba los motivos de la
+**plantilla** --que sí ancla--, de modo que la tabla de «por qué no» salía vacía justo cuando hacía falta. Ahora el
+paso 4 dice lo que hace --«el arribo propio del esqueleto, anclado y corrido por el núcleo común certificado»--, da
+los motivos del borrador y muestra la corrida: por lectura, lo que el caso declara, lo que el núcleo deriva y si
+coinciden, con el pie que dice que nada se movió y **por qué eso es correcto**.
+
+Las capturas reales ANTES/DESPUÉS (12, 0 problemas, comparación visual controlada, 0 destinos no locales, 0
+peticiones externas abortadas) encontraron un defecto que ninguna prueba veía: la fila de la PAM decía «mismo valor:
+**sí**» cuando el caso **no declara** ninguna PAM --el núcleo la deriva siempre--, es decir afirmaba una coincidencia
+que no existe. Ahora esa celda va con una raya. Es la segunda vez en esta rama que mirar la pantalla encuentra algo
+que las pruebas no: conviene que conste.
+
+Y un límite del arnés, declarado en la propia prueba: `text_of` lee títulos, markdown, pies y avisos, pero **no** las
+cabeceras de un `st.dataframe`. La prueba afirma la corrida por lo que la página dice en palabras, no por la tabla,
+porque afirmar la tabla sería afirmar lo que el arnés no ve; que la tabla se dibuja sin excepción lo cubre el
+`assert not at.exception`.

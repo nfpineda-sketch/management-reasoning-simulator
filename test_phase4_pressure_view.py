@@ -433,9 +433,9 @@ def test_e2_ningun_lector_puede_ver_el_valor_del_nucleo_comun():
         assert pv.pressure_for(state, "sbp", READER, environ=environ) == 94
 
 
-def test_e3_el_paquete_no_anade_ningun_modulo_raiz_y_el_conteo_sigue_en_351():
+def test_e3_el_paquete_no_anade_ningun_modulo_raiz_y_el_conteo_sigue_en_353():
     import test_physiology_provenance as provenance
-    assert provenance.reader_census()["application_root_modules"] == 351
+    assert provenance.reader_census()["application_root_modules"] == 353
     assert not (ROOT / "physiology_view.py").exists()
     assert (ROOT / "physiology_view" / "__init__.py").is_file()
     import test_integration_cost_analysis as cost
