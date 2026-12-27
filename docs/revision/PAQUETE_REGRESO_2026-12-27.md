@@ -114,15 +114,17 @@ Comprobado en el navegador sobre este árbol, con una cuenta docente:
   acabo de completar, esperando revisión—;
 * **Direct a resident's next encounter**: ahí se **elige el caso**, que es lo que el residente no elige;
 * **Begin Encounter**: una persona docente puede correr un encuentro ella misma, que es lo que harán primero;
-* **Faculty case workshop**, que aparece sólo con su interruptor encendido.
+* **Faculty case workshop**, que aparece sólo con su interruptor encendido;
+* **Curricular framework (faculty reading)**, nuevo el 2026-12-27, también con su interruptor.
 
-**Dos interruptores que quizá quieras en el panel de Secrets de Streamlit** (yo no tengo esas credenciales):
+**Los interruptores que querrás en el panel de Secrets de Streamlit** (yo no tengo esas credenciales):
 
 ```toml
-MRS_CASE_WORKSHOP = "on"   # para que el taller docente se vea
+MRS_CASE_WORKSHOP      = "on"   # para que el taller docente se vea
+MRS_CURRICULAR_FRAMEWORK = "on" # para que se vea la lectura del marco curricular
 ```
 
-Sin él, el taller no aparece: está apagado por omisión a propósito, y eso **no** es un fallo.
+Sin ellos, esas dos secciones no aparecen: están apagadas por omisión a propósito, y eso **no** es un fallo.
 
 ## 5 · Management Trace y retroalimentación
 
@@ -139,6 +141,37 @@ Genera, revisa, modifica y **prueba** un caso candidato. Desde `TD-491` el cuart
 ancla el arribo **propio** del borrador con la regla certificada y lo **corre** por los mecanismos comunes, mostrando
 qué lectura deriva el núcleo y cuál copia del caso. Once de las doce familias anclan su esqueleto; la doceava se
 rechaza **por nombre**. Está apagado por omisión (`MRS_CASE_WORKSHOP=on`) y **ningún estado suyo habilita nada**.
+
+Un detalle del 2026-12-27 que conviene que sepas antes de que lo pregunten: desde que la pantalla dejó de alcanzar
+el núcleo común —un corte de aislamiento necesario, `TD-493`—, el veredicto de anclaje de una plantilla llega
+desde un **registro sellado y fechado**, no de una lectura viva. La pantalla lo dice con esas palabras: «The
+certified arrival rule anchored this template when it was read on 2026-12-27. It is a dated reading of a sealed
+record, not a live one.» Las dos lecturas coinciden —29 de 31 variantes se anclan, y las dos que no son las de
+siempre, por arribo no sinusal—, y una prueba las empareja. **Correr** el borrador contra la fisiología sigue
+siendo del arnés de desarrollo, y la pantalla también lo dice.
+
+---
+
+## 6 bis · La lectura del marco curricular
+
+**Es el quinto punto que pediste**: que Nathan y Sofía comprendan el potencial de adaptación curricular. Hasta hoy
+no tenía pantalla. Ahora es una sección del portal docente (`MRS_CURRICULAR_FRAMEWORK=on`) que muestra, de la
+**propia declaración** del programa:
+
+* los **documentos oficiales** que lo sostienen, con organización, versión y fecha de verificación —tres en
+  Urgencia: ACGME *Milestones*, y dos del Royal College—;
+* las cuatro cifras: **11 competencias, 33 comportamientos observables, 29 con un campo del registro que los
+  lleva y 4 huecos declarados**;
+* la aprobación y el uso declarado, **con las palabras del registro**: `NOT_APPROVED_FOR_ASSESSMENT`, y
+  `AUTHORIZED_FOR_DEVELOPMENT_FORMATIVE_USE_SYNTHETIC_CASES_AND_FACULTY_DEMONSTRATIONS`;
+* los comportamientos de la competencia que se elija, con **dónde quedaría registrada su evidencia** o su hueco.
+
+Y lo que importa para la pregunta de la adaptación: **Interna** y **Hospital Medicine** están ahí, cada una con su
+documento, y la pantalla **avisa** que, al ser provisionales, no pueden leer la evidencia de ningún encuentro
+real. Agregar una especialidad costó **una declaración**; ningún módulo del motor ramifica por especialidad.
+
+No lee la evidencia de ningún encuentro, no juzga, no puntúa, no aprueba nada y no escribe nada. Lo mide una
+prueba, no una declaración.
 
 ---
 
