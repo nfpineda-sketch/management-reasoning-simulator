@@ -91,6 +91,25 @@ Dos cosas que conviene saber antes de enseñarlo:
 
 ---
 
+## 4 bis · Lo que verán Nathan y Sofía, que entran como docentes
+
+Comprobado en el navegador sobre este árbol, con una cuenta docente:
+
+* el **portal de residentes**, con la nota de método a la vista: «Faculty-confirmed evidence only. There is no overall
+  score and no ranking»; y, ya, «Needs your attention: 1 completed encounter(s) awaiting review» —el encuentro que
+  acabo de completar, esperando revisión—;
+* **Direct a resident's next encounter**: ahí se **elige el caso**, que es lo que el residente no elige;
+* **Begin Encounter**: una persona docente puede correr un encuentro ella misma, que es lo que harán primero;
+* **Faculty case workshop**, que aparece sólo con su interruptor encendido.
+
+**Dos interruptores que quizá quieras en el panel de Secrets de Streamlit** (yo no tengo esas credenciales):
+
+```toml
+MRS_CASE_WORKSHOP = "on"   # para que el taller docente se vea
+```
+
+Sin él, el taller no aparece: está apagado por omisión a propósito, y eso **no** es un fallo.
+
 ## 5 · Management Trace y retroalimentación
 
 El registro determinista está en dos pantallas reales y **sin IA**: el residente lo ve en *My encounters* antes de
