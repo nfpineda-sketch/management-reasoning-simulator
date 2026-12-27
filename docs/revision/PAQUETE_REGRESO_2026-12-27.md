@@ -126,6 +126,18 @@ MRS_CURRICULAR_FRAMEWORK = "on" # para que se vea la lectura del marco curricula
 
 Sin ellos, esas dos secciones no aparecen: están apagadas por omisión a propósito, y eso **no** es un fallo.
 
+**Comprobado, no supuesto** (`TD-511`). Las dos secciones leen el **entorno del proceso**, no `st.secrets`, así que
+poner los interruptores en el panel de Secrets sólo funciona si Streamlit los exporta al entorno. Lo probé: puse los
+dos **únicamente** en `secrets.toml`, sin ninguna variable en el proceso, y en el navegador, con cuenta docente, se
+ven las dos --«Faculty case workshop · development drafts» y «Curricular framework (faculty reading)»-- junto al
+tablero docente completo. Es decir: **el bloque de arriba, tal como está escrito, funciona en el panel de Secrets**.
+
+| desde Secrets, sin nada en el proceso | ¿se ve? |
+|---|:--:|
+| Faculty case workshop · development drafts | **sí** |
+| Curricular framework (faculty reading) | **sí** |
+| Residents · Faculty sandbox | **sí** |
+
 ## 5 · Management Trace y retroalimentación
 
 El registro determinista está en dos pantallas reales y **sin IA**: el residente lo ve en *My encounters* antes de

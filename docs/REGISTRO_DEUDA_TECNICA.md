@@ -7548,3 +7548,18 @@ marco y el décimo paso de la ruta de demostración se dibujan **dentro** del ta
 **Decisión docente, no tomada.** Podría ser una sección más del tablero, como las otras tres, con las seis
 condiciones de acceso intactas --que son las que la protegen--; lo que cambiaría es que dejaría de presentarse como
 un entorno aparte, y eso lo declara su propio rótulo. Queda en el paquete de regreso, no resuelto aquí.
+
+### TD-511 — los dos interruptores de la demostración, comprobados desde el panel de Secrets
+
+Las dos secciones de desarrollo que la demostración necesita --el taller docente de casos y la lectura del marco
+curricular-- leen `os.environ`, no `st.secrets`. El paquete de regreso le pedía a quien opera que las pusiera en el
+panel de Secrets de Streamlit, y eso **sólo** funciona si Streamlit exporta los secretos al entorno del proceso: una
+instrucción escrita y no probada, en el camino crítico de la demostración.
+
+Probado: con los dos interruptores **únicamente** en `secrets.toml` y **nada** en el entorno del proceso, en el
+navegador y con cuenta docente se ven las dos secciones y el tablero docente completo. La instrucción del paquete
+queda verificada tal como está escrita.
+
+Durante la comprobación, la primera sonda buscaba «Case workshop» y el rótulo real es «Faculty case workshop ·
+development drafts»: era un defecto de la sonda, no de la aplicación, y por eso la primera lectura dijo que el
+taller no aparecía. La medición de `TD-510` se repitió con los rótulos corregidos y su conclusión no cambió.
