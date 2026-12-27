@@ -1901,6 +1901,17 @@ ES = {
     # de una sola palabra, y una palabra de rol es exactamente eso.
     'Faculty':
         'Docente',
+    # `TD-508`, 2026-12-27: los controles de DESARROLLO que sólo ve el personal. No son parte del encuentro
+    # --lo dice la UX del 2026-10-02, §10-- pero se dibujan sobre la sala, y en una sala por lo demás entera en
+    # español quedaban en inglés. Se traducen; lo que hacen no cambia, y siguen siendo del personal.
+    'Image issue details':
+        'Detalles del problema de imagen',
+    'Developer: Management Trace':
+        'Desarrollo · Management Trace',
+    'Developer: last structured interpretation':
+        'Desarrollo · última interpretación estructurada',
+    'Structured longitudinal decision-response log for faculty inspection.':
+        'Registro longitudinal y estructurado de decisión y respuesta, para inspección docente.',
     'Admin':
         'Administración',
     'Faculty member':

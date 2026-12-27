@@ -7476,3 +7476,24 @@ lo caza ninguna prueba, y meterlo entero en el censo pediría español para cade
 **Lo vio una captura, no una prueba.** Es la tercera vez hoy: la pantalla del taller decía «no se ancla» de algo
 que nadie había medido (`TD-500`), la del marco curricular mostraba `**? · ?**` (`TD-502`) y ésta. Las tres salieron
 de mirar la pantalla en un navegador real, y ninguna de las tres la habría encontrado la suite.
+
+### TD-508 — los tres rótulos de desarrollo que quedaban en inglés sobre una sala en español
+
+Con el idioma en español la sala del encuentro está **entera** en español: «MONITOR DE CABECERA», «FC /min»,
+«PANI mmHg», «Tiempo simulado», las pestañas «ECG · Evolución · Historia y examen · Resultados · Indicaciones»,
+«PRESENTACIÓN INICIAL», la narrativa clínica del caso y los modos «Manejo · Conversar · Examinar · Exámenes ·
+Tratar». Quedaban tres rótulos en inglés, los tres **controles de desarrollo que sólo ve el personal** y que la UX
+del 2026-10-02 §10 declara fuera del encuentro: el botón «Image issue details» de la sala y los dos desplegables
+«Developer: …» de la aplicación.
+
+Traducidos, sin cambiar lo que hacen ni quién los ve: «Detalles del problema de imagen», «Desarrollo · Management
+Trace» y «Desarrollo · última interpretación estructurada». *Management Trace* se conserva como nombre propio,
+que es como el proyecto lo nombra también en español.
+
+**Prueba adaptada, y qué sigue protegido.** `regression_v06021_management_trace_ui.py` --regresión **activa**--
+fijaba la línea fuente literal del desplegable. Lo que protege es que la **vista de desarrollo del Management
+Trace exista** en `app.py` y vuelque el registro, y eso sigue protegido: se comprueba el mismo desplegable con el
+mismo literal inglés dentro, y la línea siguiente sigue exigiendo el volcado. **56/56** regresiones activas en
+verde tras el cambio.
+
+Verificado en el navegador, con el idioma en español y una cuenta docente sintética.

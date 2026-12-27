@@ -12,7 +12,11 @@ required = [
     '"interpreted_action": [_untag(a) for a in deepcopy(parsed.get("actions", []))]',
     '"state_before": deepcopy(state_before)',
     '"state_after": deepcopy(state_after)',
-    'with st.expander("Developer: Management Trace", expanded=False):',
+    # `TD-508`, 2026-12-27: el rótulo pasó por el traductor, porque en una sala entera en español quedaba en
+    # inglés. Lo que esta regresión protege --que la vista de desarrollo del Management Trace EXISTE en
+    # `app.py` y vuelca el registro-- sigue protegido: se comprueba el mismo expander, con el mismo
+    # literal inglés dentro, y la línea siguiente sigue exigiendo el volcado del registro.
+    'with st.expander(_record_words("Developer: Management Trace"), expanded=False):',
     'st.json(st.session_state.management_trace)',
 ]
 

@@ -11167,11 +11167,12 @@ def _render_latest_response():
 
 
 def _render_developer_record():
+    # `TD-508`: los rótulos de desarrollo, en el idioma de quien lee. Siguen siendo del personal.
     if st.session_state.last_parse:
-        with st.expander("Developer: last structured interpretation", expanded=False):
+        with st.expander(_record_words("Developer: last structured interpretation"), expanded=False):
             st.json(st.session_state.last_parse)
-    with st.expander("Developer: Management Trace", expanded=False):
-        st.caption("Structured longitudinal decision-response log for faculty inspection.")
+    with st.expander(_record_words("Developer: Management Trace"), expanded=False):
+        st.caption(_record_words("Structured longitudinal decision-response log for faculty inspection."))
         st.json(st.session_state.management_trace)
 
 

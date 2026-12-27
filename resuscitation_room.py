@@ -270,7 +270,9 @@ def image_tools(state):
     from clinical_scene import setting
     from patient_appearance import appearance_signature
     jobs = st.session_state.get('_scene_jobs')
-    if jobs is not None and st.button('Image issue details', help='Inspect a rejected illustration separately for troubleshooting. It is not the current clinical image.'):
+    # `TD-508`: en el idioma de quien lee. Sigue siendo un control del personal y hace lo mismo.
+    from screen_language import t as _t
+    if jobs is not None and st.button(_t('Image issue details'), help='Inspect a rejected illustration separately for troubleshooting. It is not the current clinical image.'):
         diagnostic = getattr(jobs, 'diagnostic_candidate', None)
         candidate = diagnostic(appearance_signature(state)) if callable(diagnostic) else None
         if candidate:
