@@ -49,6 +49,12 @@ CHAIN = (
     ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_4.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_4", "2026-12-20",
      "la capa de lectura dejo de tragarse una limitacion escrita como texto: un paso que DECIDIO el simulador se leia "
      "como un paso donde no ocurrio nada automatico"),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_5.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_5", "2026-12-27",
+     "la consolidacion de las dos lineas cambio ESTE archivo --gano la nota de la colision gemela de TD-492-- y el "
+     "archivo entra en la huella del codigo generador, asi que la representacion cambio sin que cambiara una sola "
+     "palabra de lo que el registro DICE: se midio, y las tres unicas claves distintas respecto de SUCCESSOR_4 son el "
+     "digesto de este archivo, la huella del codigo generador y el digesto del registro. El contrato pide un sucesor "
+     "tambien aqui: una representacion se liga a SU codigo, y corregir la anterior seria reescribir historia"),
 )
 #: La cadena resuelta a rutas, en el mismo orden.
 RECORDS = tuple((ROOT / "docs" / "revision" / name, record_id) for name, record_id, _, _ in CHAIN)

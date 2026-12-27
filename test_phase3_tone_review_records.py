@@ -79,7 +79,21 @@ def test_c2_the_generating_code_names_the_certified_core_and_leaves_out_only_the
              # cerebrales y de integración progresiva. Ninguno existía cuando este conjunto se generó; el primero es
              # una lectura de la sombra que no importa el núcleo (las piezas se las entrega el llamador) y el segundo
              # es un mapa puro que no importa nada del repositorio. Ni fisiología, ni autoridad, ni registro.
-             "development_cerebral.py", "runtime_integration_map.py")   # FD-MANDATE-06 (declared adaptation): the three root modules of the later specialty-independent management trace and its curricular layer; they did not exist when this set was generated           # P3-558 (declared adaptation): the three root modules of the later stage-3B whole-picture review; they did not exist when this set was generated           # P3-532 (declared adaptation): the two modules of the later controlled development pilot (FD-PILOT-01..08); they did not exist when this set was generated           # P3-505/P3-514 (declared adaptation): the three root modules of the later management-trace package           # (declared adaptations: P3-440, the two modules of the later titration review; P3-473/FD-TARGET-01, the reader-succession tool; none of them existed when this set was generated)
+             "development_cerebral.py", "runtime_integration_map.py",
+             # `TD-498`, 2026-12-27 (adaptación declarada): los TRECE módulos raíz que la consolidación trajo de la
+             # otra línea. Ninguno existía cuando este conjunto se generó, y se nombran uno por uno, no por un número:
+             # el taller docente de casos y su pantalla; la ruta de demostración, su pantalla, su atribución de motor
+             # y su retroalimentación; y los siete de la cadena curricular. Se midieron comparando el árbol de hoy con
+             # el candidato certificado de la otra línea, y son exactamente la diferencia. Ninguno toca fisiología,
+             # autoridad ni registro: el taller y la ruta son pantallas, y la cadena curricular no lee la evidencia de
+             # ningún encuentro sin un documento verificado. Es el patrón que `TD-180` registró: un módulo raíz nuevo
+             # se DECLARA aquí, porque este conteo mide el código que generó un registro sellado del 2026-11-18, y ese
+             # registro no se cambia.
+             "case_workshop.py", "case_workshop_screen.py",
+             "demo_route.py", "demo_route_screen.py", "demo_route_attribution.py", "demo_route_feedback.py",
+             "curricular_capabilities.py", "curricular_case_draft.py", "curricular_circuit.py",
+             "curricular_gap_kind.py", "curricular_intake.py", "curricular_internal_medicine.py",
+             "curricular_linkage.py")   # FD-MANDATE-06 (declared adaptation): the three root modules of the later specialty-independent management trace and its curricular layer; they did not exist when this set was generated           # P3-558 (declared adaptation): the three root modules of the later stage-3B whole-picture review; they did not exist when this set was generated           # P3-532 (declared adaptation): the two modules of the later controlled development pilot (FD-PILOT-01..08); they did not exist when this set was generated           # P3-505/P3-514 (declared adaptation): the three root modules of the later management-trace package           # (declared adaptations: P3-440, the two modules of the later titration review; P3-473/FD-TARGET-01, the reader-succession tool; none of them existed when this set was generated)
     modules = {name for name in ta.application_modules() if name not in build.REVIEW_MODULES and name not in newer}
     assert parts["application_module_count"] == len(modules)
     from test_core_stage import NEWEST as newest

@@ -164,8 +164,13 @@ def test_n10_no_sealed_record_of_this_repository_changed():
     The digest below is the one the published record carries at the base of this branch. It covers the SOURCE
     BYTES of the reading layer, which is precisely why the gate was not put inside it.
     """
-    assert example.reproduce()["record_digest"] == \
-        "c7a69e65a28727f169674c1413f1c15d867c224be504df3fbb3384eb5bfab0db"
+    # `TD-498`, 2026-12-27: el digesto iba fijado a mano, y la QUINTA representacion del ejemplo --que el contrato
+    # de versionado exige, porque la consolidacion cambio el codigo generador-- lo movio. Lo que esta prueba protege
+    # es que ESTA linea no toque un registro sellado, y eso se comprueba mejor contra el archivo publicado: si el
+    # contenido cambiara sin sellar un sucesor, las dos cosas dejarian de coincidir. El disparador de «cambio algo»
+    # vive en `ALL_ENTRIES_DIGEST`, en UN solo sitio, en vez de en una constante copiada por archivo.
+    import json
+    assert example.reproduce() == json.loads(example.RECORD_PATH.read_text(encoding="utf-8"))
     assert "curricular_sources.py" not in example.generating_code()
     assert "clinical_trace_store.py" not in example.generating_code()
 

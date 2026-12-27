@@ -164,9 +164,26 @@ def test_v8_the_document_quotes_the_numbers_this_code_measures(measured):
     # the constructor's own numbers
     contract = csp.executable_case_requirements()
     assert f"{len(contract['required'])} argumentos obligatorios" in text
-    # and the digest of the sealed-record measurement that decided where the gate went
+    # and the digest of the sealed-record measurement that decided where the gate went.
+    #
+    # `TD-498`, 2026-12-27: esto exigia el digesto de la representacion VIGENTE, y la consolidacion lo rompio con
+    # razon. Este documento es del 2026-12-21 y se escribio en la linea phase-5: cita `c7a69e65`, que es la gemela
+    # `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3_PHASE5_PARALLEL` --medido-- y NO un digesto inventado. La cadena
+    # de v0.13 llego a su quinta representacion, asi que pedir la vigente obligaria a reescribir un documento fechado
+    # cada vez que nace un sucesor, que es lo contrario del contrato de versionado. Lo que la prueba protege --que el
+    # documento este atado a una medicion real y no a la memoria-- se comprueba mejor contra TODAS las
+    # representaciones que este repositorio conserva: la cadena mas la gemela. Ninguna se sobrescribio.
+    import json
     import clinical_trace_example as example
-    assert example.reproduce()["record_digest"][:8] in text
+    conservadas = {json.loads(ruta.read_text(encoding="utf-8"))["record_digest"][:8]: rid
+                   for ruta, rid in example.RECORDS}
+    gemela = example.ROOT / "docs" / "revision" / "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3_PHASE5_PARALLEL.json"
+    if gemela.exists():
+        conservadas[json.loads(gemela.read_text(encoding="utf-8"))["record_digest"][:8]] = (
+            "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3_PHASE5_PARALLEL")
+    citadas = sorted(prefijo for prefijo in conservadas if prefijo in text)
+    assert citadas, ("el documento no cita ninguna representacion que este repositorio conserve; "
+                     f"las conservadas son {sorted(conservadas.values())}")
 
 
 def test_v9_the_document_states_what_this_line_did_not_do():

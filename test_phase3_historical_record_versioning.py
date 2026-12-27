@@ -74,7 +74,13 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #:    byte a byte bajo otro nombre y se indexa con sus propios bytes. Ninguna se reescribio. Cual de las dos
 #:    historias vale es una decision docente, declarada en el registro de deuda.
 #: Ningun pin anterior se movio, y `LEGACY_ENTRIES_DIGEST` sigue siendo el mismo.
-ALL_ENTRIES_DIGEST = "278b7ea989342085cc64e97208ecc3b732d514204b8dae16a956c76df89507e4"
+# `TD-498`, 2026-12-27: el digesto sube a 151 entradas con la QUINTA representacion del ejemplo publicado
+# (`CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_5`). Nacio porque la consolidacion cambio
+# `clinical_trace_example.py` --gano la nota de la colision gemela-- y ese archivo entra en la huella del
+# codigo generador: se midio, y las tres unicas claves distintas respecto de la cuarta son ese digesto, la
+# huella y el digesto del registro. Ni una palabra de lo que el registro DICE cambio. `LEGACY_ENTRIES_DIGEST`
+# no se movio, y ninguna representacion anterior se toco.
+ALL_ENTRIES_DIGEST = "f3c1bb36bc91f3bcd31428874508b482a7713b2f10cd8a2f87f45b83dfd4b8a2"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

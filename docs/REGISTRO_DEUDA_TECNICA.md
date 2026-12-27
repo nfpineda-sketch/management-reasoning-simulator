@@ -7241,3 +7241,44 @@ gemelo de `TD-492`, cuyo nombre **menciona** la línea sin ser un registro `PHAS
 el disco no. Los dos filtros son ahora el mismo prefijo, que es lo que la lista siempre quiso decir, y la guarda
 sigue poniéndose en rojo ante un `PHASE5*` nuevo. La alternativa —meter el gemelo en la lista— habría declarado como
 registro de la etapa uno que no lo es.
+
+### TD-499 · La quinta representación del ejemplo publicado, y por qué nació sin cambiar una palabra
+
+**Qué pasó.** `test_clinical_trace::test_e1` —«el ejemplo publicado se reproduce byte a byte»— fallaba en el árbol
+fusionado con un mensaje que dice exactamente qué hacer: «publish a SUCCESSOR record».
+
+**Lo primero fue medir la diferencia, no publicarla a ciegas.** De todas las claves del registro, cambiaron **tres**:
+
+| clave | qué es |
+|---|---|
+| `provenance.generating_code.clinical_trace_example.py` | el digesto de ESE archivo |
+| `provenance.generating_code_fingerprint` | la huella del conjunto del código generador |
+| `record_digest` | el digesto del registro, que depende de las dos de arriba |
+
+**Ni una palabra de lo que el registro dice cambió**: el trazo, las dos lecturas curriculares, el texto legible y los
+eventos leídos son idénticos. La causa es que la consolidación añadió a `clinical_trace_example.py` la nota de cinco
+líneas que registra la colisión gemela de `TD-492`, y ese archivo **entra en la huella del código generador**. Es
+justo el caso para el que se escribió el contrato: una representación se liga a **su** código, así que un código
+nuevo produce una **sucesora** y no una corrección.
+
+**Publicada como una línea.** `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_5` (2026-12-27), sellada, indexada
+—151 entradas— y sucediendo a la cuarta con su digesto de archivo. Ninguna representación anterior se tocó, y la
+gemela de phase-5 sigue byte a byte donde estaba. El índice subió su digesto en **un** sitio, con el motivo escrito.
+
+**Tres guardas que pinchaban a mano el digesto vivo, hechas auto-sostenidas.** Dos decían «esta línea no toca un
+registro sellado» comparando contra una constante copiada: ahora comparan `reproduce()` contra el **archivo
+publicado**, que detecta lo mismo —un contenido cambiado sin sellar un sucesor— y no cuesta una edición por archivo
+cada vez que la cadena avanza legítimamente. El disparador de «cambió algo» vive en `ALL_ENTRIES_DIGEST`, en un solo
+sitio.
+
+**Y una que pedía algo imposible de sostener.** `test_case_specification_coverage::test_v8` exigía que un documento
+**fechado el 2026-12-21** citara el digesto de la representación **vigente**. Ese documento se escribió en la línea
+phase-5 y cita `c7a69e65`, que —medido— es la **gemela** `..._SUCCESSOR_3_PHASE5_PARALLEL`: una representación real
+y conservada, no un número inventado. Pedirle el digesto vigente obligaría a reescribir un documento fechado cada vez
+que nace un sucesor, que es lo contrario del contrato. Ahora la prueba comprueba que el documento cite **alguna** de
+las representaciones que este repositorio conserva —la cadena más la gemela— y nombra cuál: sigue atada a una
+medición real y deja de romperse por avanzar.
+
+**Lo que esto confirma del mandato:** «conserva íntegramente las dos representaciones históricas conflictivas y su
+procedencia; no sobrescribas ninguna». Las dos siguen enteras, las dos siguen indexadas, y ahora hay una prueba que
+**falla** si un documento cita un digesto que no pertenece a ninguna de ellas.

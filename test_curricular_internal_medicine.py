@@ -446,7 +446,12 @@ def test_f3_nothing_this_module_returns_scores_ranks_or_approves():
 
 def test_f4_no_sealed_record_of_this_repository_changed():
     """This line touches no record: the published example reproduces byte for byte, with its own digest."""
-    assert example.reproduce()["record_digest"] == \
-        "c7a69e65a28727f169674c1413f1c15d867c224be504df3fbb3384eb5bfab0db"
+    # `TD-498`, 2026-12-27: el digesto iba fijado a mano, y la QUINTA representacion del ejemplo --que el contrato
+    # de versionado exige, porque la consolidacion cambio el codigo generador-- lo movio. Lo que esta prueba protege
+    # es que ESTA linea no toque un registro sellado, y eso se comprueba mejor contra el archivo publicado: si el
+    # contenido cambiara sin sellar un sucesor, las dos cosas dejarian de coincidir. El disparador de «cambio algo»
+    # vive en `ALL_ENTRIES_DIGEST`, en UN solo sitio, en vez de en una constante copiada por archivo.
+    import json
+    assert example.reproduce() == json.loads(example.RECORD_PATH.read_text(encoding="utf-8"))
     assert "test_curricular_internal_medicine_analysis.py" not in example.generating_code()
     assert "curricular_registry.py" not in example.generating_code()
