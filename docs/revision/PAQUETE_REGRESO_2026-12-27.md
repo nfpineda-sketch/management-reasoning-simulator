@@ -42,6 +42,20 @@ Dentro de la aplicación, sin tocar Git ni mandar contraseñas:
 
 Nadie comparte contraseña, cada uno tiene su cuenta, y ninguna credencial pasa por el repositorio.
 
+**Verificado el 2026-12-27 en navegador real**, no deducido del código: sobre un despliegue local con PostgreSQL y
+cuentas sintéticas, el paso 5 funciona de punta a punta. La pestaña **Create account** pide exactamente cuatro
+campos —`Invitation code`, `Choose a username`, `Choose a password`, `Confirm password`—, y al pulsar **Create
+account** la sesión queda **abierta en el portal docente**, con el nombre y el rol **Faculty** en la barra lateral.
+No hace falta volver a entrar.
+
+Dos cosas que conviene saber antes de invitar:
+
+- el portal de cuentas **sólo existe si el despliegue está en modo cuentas**: con `MRS_AUTH_MODE = "accounts"` en los
+  *secrets*. En el modo compartido la aplicación pide una contraseña única y va directa al encuentro, sin cuentas ni
+  portal docente. El despliegue en línea ya está en modo cuentas —su portada pide usuario y contraseña—;
+- las cuentas **exigen PostgreSQL**. Con SQLite la aplicación cierra el portal con un aviso y sirve el encuentro sin
+  cuentas. Es a propósito y no hace falta tocar nada: el despliegue ya tiene su base.
+
 ---
 
 ## 3 · Entre tres y cinco casos recomendados
