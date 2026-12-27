@@ -292,7 +292,7 @@ def render_photo_and_initials(context, *, heading=True):
             try:
                 store.accept(context["token"])
             except AccountError as error:
-                st.error(str(error))
+                st.error(_t(str(error)))
             else:
                 st.rerun()
         return
@@ -319,7 +319,7 @@ def render_photo_and_initials(context, *, heading=True):
             store.save(context["token"], initials=initials,
                        photo=upload.getvalue() if upload is not None else None)
         except AccountError as error:
-            st.error(str(error))
+            st.error(_t(str(error)))
         else:
             st.success(_t("Saved."))
             st.rerun()
@@ -329,7 +329,7 @@ def render_photo_and_initials(context, *, heading=True):
         try:
             store.forget(context["token"])
         except AccountError as error:
-            st.error(str(error))
+            st.error(_t(str(error)))
         else:
             st.success(_t("Deleted."))
             st.rerun()
@@ -379,14 +379,14 @@ def render_setup(context):
         try:
             store.accept(context["token"])
         except AccountError as error:
-            st.error(str(error))
+            st.error(_t(str(error)))
         else:
             st.rerun()
     if columns[1].button(_t("Not now"), key="_setup_decline"):
         try:
             store.decline(context["token"])
         except AccountError as error:
-            st.error(str(error))
+            st.error(_t(str(error)))
         else:
             st.rerun()
     st.caption(_t("Choosing 'Not now' changes nothing else: you can begin encounters immediately, "

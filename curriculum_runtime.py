@@ -78,7 +78,7 @@ def save_session(context, status=None):
     from submission_guard import atomic
     exc = atomic(write_session, context, status)
     if exc is not None:
-        st.error(str(exc))
+        st.error(_t(str(exc)))
         st.info(_t("Your current work remains in this browser session. Resolve the save problem before continuing. If another tab changed this attempt, reopen it from your dashboard."))
         if st.button(_t("Retry save"), key="retry_attempt_save"):
             st.rerun()
@@ -466,7 +466,7 @@ def _render_catalog_review(context):
                     reviews.record(token, chosen, decision, note)
                     st.success(_t("Review recorded."))
                 except AccountError as error:
-                    st.error(str(error))
+                    st.error(_t(str(error)))
 
 
 def _waiting_directive(context):
@@ -540,7 +540,7 @@ def _render_direction_grants(context, store):
             try:
                 store.grant(context["token"], member["id"], resident["id"], reason)
             except AccountError as error:
-                st.error(str(error))
+                st.error(_t(str(error)))
             else:
                 st.success(_t("Authorized."))
 
@@ -591,7 +591,7 @@ def _render_directives(context):
             try:
                 store.direct(context["token"], resident["id"], challenge, variant, reason)
             except AccountError as error:
-                st.error(str(error))
+                st.error(_t(str(error)))
             else:
                 st.success(_t("Saved. The resident's next encounter will use this case."))
 
@@ -687,7 +687,7 @@ def render_dashboard(context, initial_state, reset_session):
                             file_name='case_preparation_' + report['id'] + '.json',
                             mime='application/json', key='failure_' + report['id'])
                 except AccountError as error:
-                    st.error(str(error))
+                    st.error(_t(str(error)))
     failure = st.session_state.get('_case_generation_failure')
     if user['role'] in {'faculty', 'admin'} and failure and failure.get('owner') == user['id']:
         st.download_button(_t('Download case preparation diagnostic'),
@@ -718,7 +718,7 @@ def render_dashboard(context, initial_state, reset_session):
                     st.caption(_t('Support report: ') + report_id)
                 except AccountError:
                     st.warning(_t('The support report could not be saved. The failure remains in this session.'))
-            st.error(str(exc))
+            st.error(_t(str(exc)))
             st.stop()
         st.rerun()
     if completed:
@@ -769,6 +769,12 @@ def render_dashboard(context, initial_state, reset_session):
         # determinista. Apagado por omisión, no escribe nada y ningún estado suyo habilita el uso con residentes.
         import case_workshop_screen
         case_workshop_screen.render(context)
+
+        # La décima etapa de la ruta de demostración docente (`demo_route`, FD-CURR4-01): apagada por omisión y
+        # SÓLO sobre encuentros de desarrollo. Ningún intento de residente llega ahí --la lista de arriba ya los
+        # separa-- y la evaluación de objetivos no cambia en nada por esta llamada.
+        import demo_route_screen
+        demo_route_screen.render(context, attempts)
         _render_rubric_profile(context, render_progress_dashboard(context))
 
 

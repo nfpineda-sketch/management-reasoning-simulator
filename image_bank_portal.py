@@ -137,7 +137,7 @@ def _render_image_bank(context):
                         bank.exclude(context["token"], chosen, note, excluded=action == "Exclude")
                     st.success(_t("Recorded with your account."))
                 except AccountError as error:
-                    st.error(str(error))
+                    st.error(_t(str(error)))
 
 
 def render_image_record(context, record):

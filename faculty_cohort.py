@@ -122,7 +122,7 @@ def render_cohort(context, attempts):
     try:
         people = roster(context, attempts)
     except AccountError as error:
-        st.error(str(error))
+        st.error(_t(str(error)))
         return None
     selected = st.session_state.get(SELECTED)
     if selected and selected in {p["id"] for p in people}:
@@ -224,7 +224,7 @@ def render_resident_evidence(context, user_id, attempts):
             goals = ProgressStore(context["store"]).get_progress(context["token"], user_id)["objectives"]
             reviews = RubricStore(context["store"]).progress(context["token"], user_id)
         except AccountError as error:
-            st.error(str(error))
+            st.error(_t(str(error)))
             return
         labels = evidence_views.encounter_labels(
             [a for a in attempts if a["user_id"] == user_id and not a["is_sandbox"]])

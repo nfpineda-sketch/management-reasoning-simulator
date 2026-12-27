@@ -72,7 +72,7 @@ def render_my_progress(context):
     try:
         encounters, goals, reviews = _record(context)
     except AccountError as error:
-        st.error(str(error))
+        st.error(_t(str(error)))
         return
     labels = _labels(encounters)
     if part == "Overview":
@@ -159,7 +159,7 @@ def render_my_encounters(context):
     try:
         encounters, goals, reviews = _record(context)
     except AccountError as error:
-        st.error(str(error))
+        st.error(_t(str(error)))
         return
     if not encounters:
         st.info(_t("No completed encounter is saved yet. Your first one will appear here with its "

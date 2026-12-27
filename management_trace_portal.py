@@ -91,7 +91,7 @@ def render_management_trace_analysis(payload, *, api_key="", model="gpt-5-mini",
         source = build_analysis_source(payload)
         fingerprint = source_fingerprint(payload)
     except ManagementTraceAnalysisError as exc:
-        st.info(str(exc))
+        st.info(_t(str(exc)))
         return None
     identity = str(context["user"]["id"]) if context else "shared-session"
     cache_key = "_learner_trace_" + identity + "_" + fingerprint
@@ -107,7 +107,7 @@ def render_management_trace_analysis(payload, *, api_key="", model="gpt-5-mini",
         if report is None and store is None and cache_key in st.session_state:
             report = accept_management_trace_analysis(st.session_state[cache_key], payload)
     except (AccountError, ManagementTraceAnalysisError) as exc:
-        st.error(str(exc))
+        st.error(_t(str(exc)))
         return None
     attempted = cache_key + "_attempted"
     retry = False
@@ -126,7 +126,7 @@ def render_management_trace_analysis(payload, *, api_key="", model="gpt-5-mini",
                 report = store.save(context["token"], st.session_state["_attempt_id"], report)
             st.session_state[cache_key] = report
         except (ManagementTraceAnalysisError, AccountError) as exc:
-            st.error(str(exc))
+            st.error(_t(str(exc)))
             return None
     if report is None:
         return None

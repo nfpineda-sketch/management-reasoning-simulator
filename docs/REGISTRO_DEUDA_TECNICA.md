@@ -6592,3 +6592,226 @@ dos exigiría cambiar `integration.step`, que es `clinical_core/` y una enmienda
 siguen **pendientes de decisión clínica**.
 
 Expediente: `phase5_families/congestion_study.py`. Pruebas: `test_phase5_congestion_study.py`, **11 aprobadas**.
+## Ciclo `phase-5-demo-route` · la ruta de demostración docente, recorrida (2026-12-23)
+
+### TD-472 · Nueve de los diez pasos están cableados, y sólo la presión dice qué motor la produjo — **ABIERTA (2026-12-23), medida**
+
+**Qué se construyó.** `demo_route.py` declara los **diez** pasos del encargo con el **sitio real** de cada uno —qué
+pantalla, qué estado, qué fila de la tienda—, qué evidencia deja y si está cableado; y
+`test_phase5_demo_route.py` **los recorre por las pantallas** con `AppTest`, comprobando la evidencia que cada paso
+promete. La tabla no se cree a sí misma: `test_c1` exige que **todo** paso declarado cableado esté recorrido por una
+prueba de este archivo, así que un paso declarado y no recorrido falla.
+
+| Paso | Dónde ocurre | Estado |
+|---|---|---|
+| 1 · selección del caso y objetivo curricular | `curriculum.assign_challenge`, y el reto en la fila del intento | cableado |
+| 2 · presentación clínica inicial | la sala, con el caso que el reto admite | cableado |
+| 3 · razonamiento del usuario | la página **retiene** la orden sola y pide su razonamiento | cableado |
+| 4 · intervención y respuesta fisiológica | el turno mueve el reloj y los observables | cableado |
+| 5 · expectativas prospectivas | su propia casilla, distinta de la comparación | cableado |
+| 6 · reevaluación | los puntos de revisión del cierre | cableado |
+| 7 · comparación expectativa/observación | la comparación con el experto, tras el bloqueo | cableado |
+| 8 · adaptación del plan | la sección del plan de adaptación | cableado |
+| 9 · Management Trace | `clinical_trace_view`, en las dos pantallas | cableado |
+| **10 · retroalimentación formativa vinculada al currículo** | **ninguno**: la infraestructura existe y no está en ninguna pantalla, porque ningún marco está aprobado como marco de lectura (`E-C1`) | **NO cableado** |
+
+**La condición del encargo, respetada y escrita.** «No presentar como integración aquello que sólo constituye una
+trayectoria offline»: el módulo define *ruta* como «el paso ocurre en la aplicación real y una prueba lo recorre por
+esa misma pantalla» y *offline* como «se calcula fuera y su resultado se publica», y dice por qué importa —contar el
+décimo como integración porque su infraestructura existe sería exactamente lo prohibido—. `test_b1` lo comprueba en
+el sentido contrario: **ninguna** competencia del marco de referencia aparece en la pantalla del residente, con los
+nombres leídos del registro y con un control positivo de que la búsqueda sí encuentra lo que la página contiene.
+
+**El límite que acota lo que una demostración puede afirmar.** De los **doce** observables de cabecera, sólo **tres**
+—`sbp`, `dbp`, `map`— dicen qué motor los produjo, por la vista que el segundo lote del enrutado dejó
+(`physiology_view`, con sus tres motores y su interruptor apagado por omisión). Los otros **nueve** —frecuencia
+cardíaca, frecuencia del monitor, frecuencia respiratoria, saturación, relleno capilar, lactato, consciencia, ritmo y
+pulso— **no tienen atribución de motor**, así que una demostración no puede decir de dónde vienen sin inventarla.
+
+**Fronteras:** `demo_route.py` no importa `clinical_core`, no escribe nada, no concede autoridad y no cambia lo que un
+residente ve; la ruta corre sobre cuentas sintéticas, sin red ni credenciales, con la guardia de modelo del propio
+arnés, y **no es el piloto con residentes**, que sigue pospuesto.
+
+Pruebas: `test_phase5_demo_route.py`, **12 aprobadas** en 21 s.
+
+**La contribución de cada componente, medida quitándolo.** El encargo pide comprobar la contribución **real**, y una
+tabla que diga qué aporta cada pieza es una declaración; quitarla y ver qué deja de ocurrir es una medida. Dos
+ablaciones, sobre la aplicación:
+
+- **sin el razonamiento**: se da la misma orden sola, no se completan sus casillas, y **la orden no se ejecuta ni el
+  reloj avanza**. La retención es una **barrera**, no un trámite.
+- **sin contestar la revisión**: el encuentro **sí** se cierra, pero la revisión no queda completa y el plan de
+  adaptación no se guarda. Los puntos existen; lo que falta es la respuesta.
+
+`curriculum`, `room`, `engine` y `trace` no se ablacionan: sin ellos no hay encuentro que recorrer, así que la
+ablación mediría que la aplicación no arranca y no diría nada de su contribución. Eso va **dicho** en el módulo, no
+omitido.
+
+Pruebas: **15 aprobadas** en 30 s (nueve pasos recorridos, el décimo ausente, la atribución de motor, el amarre de la
+tabla y las tres de ablación).
+
+### TD-477 · El décimo paso de la ruta de demostración, cableado en una pantalla real — **CERRADA (2026-12-23)**
+
+**Qué faltaba.** `demo_route` declaraba nueve pasos cableados y uno no: la retroalimentación formativa vinculada al
+currículo. Su infraestructura existía (`curricular_registry`, `curricular_view`) y no estaba en ninguna pantalla,
+así que el recorrido completo que el encargo pide no se podía hacer.
+
+**Con qué autorización, y con cuál no.** Corre bajo **FD-CURR4-01** (2026-12-22), que concede al marco de Medicina
+de Urgencia el alcance `AUTHORIZED_FOR_DEVELOPMENT_FORMATIVE_USE_SYNTHETIC_CASES_AND_FACULTY_DEMONSTRATIONS` y dice,
+con sus palabras, lo que no concede: *«It is not an approval to read a resident's encounter with it»*. Por eso
+`demo_route_feedback` **no** consulta `may_be_read_formatively` —que sigue respondiendo que no— y **no** la suple:
+pregunta por el alcance de uso, que es otra cosa, y rechaza por su cuenta todo encuentro que no sea de desarrollo.
+Las dos aprobaciones pendientes (lectura formativa, instrumento de evaluación) siguen sin conceder, y la salida de
+`evaluate` las lleva en `False` para que no se puedan dar por abiertas leyendo sólo la documentación.
+
+**Dónde ocurre.** `demo_route_screen` pone una sección propia en el portal docente, **apagada por omisión**
+(`MRS_DEMO_ROUTE_CURRICULAR_READING`). Cinco condiciones, todas necesarias, y la lista de rechazos se devuelve
+entera para que la demostración no se arregle a ciegas de a una condición por vez: el interruptor, que el encuentro
+sea de desarrollo, el alcance declarado, el documento verificado y que haya Management Trace.
+
+**La garantía que lo sostiene, y que no es una etiqueta de esta capa.** El almacén marca `is_sandbox` a todo intento
+de una cuenta que no es de residente, y rechaza que un residente abra uno: por **construcción**, un encuentro de
+desarrollo no es el de un residente. La pantalla de evaluación, además, ya los excluía antes de llegar al registro.
+
+**Qué no hace.** No evalúa, no puntúa, no decide competencia, no ordena por mérito y no llama a ningún modelo. Una
+ausencia de evidencia se muestra como ausencia, y un criterio que el registro no puede llevar se lista aparte.
+
+Pruebas: **9 aprobadas** (`test_phase5_demo_route_feedback.py`, serie G) y **34 aprobadas** con el arnés de punta a
+punta y la tabla de la ruta, en 6 min 45 s, 0 fallas. `test_g2` recorre el paso por la pantalla real; `test_g9` fija
+que, **con el interruptor encendido**, la pantalla donde el residente lee su registro sigue sin lectura curricular.
+
+**Prueba adaptada, y por qué.** `test_b1` afirmaba que la retroalimentación curricular no estaba en *ninguna*
+pantalla. Lo que protegía —que no llega a la del residente— se mide exactamente igual que antes; lo que cambió es su
+última aserción, de `NOT_WIRED` a `WIRED`, y la comprobación que esa prueba no podía hacer la hace `test_g9`.
+
+### TD-478 · La atribución de motor son DOS cuentas distintas, y una de ellas estaba mal medida — **CERRADA (2026-12-23)**
+
+**Lo que decía.** `engine_attribution` leía sólo `physiology_view.FIELDS` y concluía «3 de 12: sólo la presión dice
+qué motor la produjo». Cierto para la pantalla, e incompleto: la capa de trayectorias de desarrollo
+(`development_trajectory.VARIABLES`) ya declara, variable por variable, dónde pone cada observable el núcleo común y
+dónde el motor heredado.
+
+**El error que se cometió al ampliarla, y que queda fijado como control.** El primer intento cruzó por nombre los
+observables de cabecera con esa tabla y dio «7 de 12». El número era falso: el núcleo llama `monitor_rate_bpm` a lo
+que el motor heredado llama `hr`, así que el cruce sólo acierta donde las dos convenciones ya coincidían —contaba
+coincidencias de palabra, no motores—. `test_b2c` fija que ese cruce da **menos** que lo declarado, para que no se
+reintroduzca.
+
+**Lo medido, sobre una sola tabla.** En la **pantalla**: 3 de 12, y de los otros nueve no se puede decir. En la capa
+de **desarrollo**: las doce variables tienen declarado dónde las pone el núcleo, y **diez** tienen además dónde las
+pone el heredado; `lactate` y `hb` no, porque el motor heredado no las muestra. Las dos cuentas son distintas y el
+texto obliga a decir de cuál se habla.
+
+Pruebas: **17 aprobadas** en 31 s (`test_phase5_demo_route.py`), con `test_b2`, `test_b2b` y `test_b2c`.
+
+### TD-479 · Los mensajes de `AccountError` no pasan por el catálogo: el residente los lee en inglés — **CERRADA (2026-12-23)**
+
+**Cómo apareció.** El censo de idioma (`test_screens_speak_the_readers_language.py`) halló una cadena sin español en
+`curriculum_runtime.py`: la de la barrera del intento activo único (`TD-440`, de ayer). Se tradujo.
+
+**Lo que la traducción NO arregla, y por eso esto queda abierto.** La aplicación muestra esos errores con
+`st.error(str(exc))`, sin pasar por el catálogo, así que traducir la cadena no hace por sí solo que el residente la
+lea en español. Y sus hermanas —«Faculty sandbox access requires a faculty account.», «This challenge has not been
+assigned to your training stage.», «The assigned challenge is invalid.»— **no están en el catálogo** y no fallan el
+censo sólo porque viven en `account_store.py`, que el censo no mira.
+
+**Lo que no se hizo, a propósito.** Cambiar `st.error(str(exc))` por `st.error(_t(str(exc)))` es inocuo —traduce lo
+que esté y deja igual lo demás— pero toca la presentación de **toda** esa clase de errores y merece su propia
+verificación: no entra en este paquete. Qué mensajes de cuenta deben hablar español, y si el censo debe mirar
+también `account_store.py`, es decisión de alcance.
+
+**Cómo se cerró, el mismo día.** Lo que la dejaba abierta era una pregunta de alcance —«qué mensajes de cuenta deben
+hablar español»— y esa pregunta se contestó **midiendo** en vez de decidiendo a ojo. `account_store.py` levanta **36
+mensajes únicos**, de los que **35 no tenían español**. Separados por lo único que de verdad los distingue:
+
+- **26 son alcanzables por una persona en operación normal**: la contraseña corta, el nombre de usuario, «vuelve a
+  iniciar sesión», el reto que no está asignado a tu nivel, el encuentro cerrado que es de sólo lectura, el que
+  cambió en otra sesión, la invitación caducada, el nombre ya registrado. Traducidos los 26.
+- **10 sólo aparecen si el despliegue está mal montado** —PostgreSQL, la base de cuentas, la vida de la sesión, el
+  hash del administrador, la ruta del archivo local—. **Exentos, declarados uno por uno con su motivo** en
+  `test_account_messages_speak_the_readers_language.py`, no traducidos en silencio.
+- **Uno más queda fuera y se dice por qué**: «Too many sign-in attempts. Try again in N minute(s)» lleva un número
+  interpolado, así que no puede casar con una clave del catálogo sin que la tienda transporte una **plantilla**, y
+  eso es contrato de la tienda, no presentación.
+
+**Y la parte que esta entrada declaraba fuera de alcance, hecha.** `st.error(str(exc))` pasó a
+`st.error(_t(str(exc)))` en los **34 sitios** de **13 módulos** que mostraban la excepción cruda. `_t` devuelve el
+texto tal cual cuando no está en el catálogo o cuando quien lee no lee español, así que **no cambia nada para nadie**
+salvo el mensaje que se tradujo, y una prueba lo comprueba sobre los 36.
+
+**La guarda nueva mide dos cosas por separado**, con sus controles: que cada mensaje tenga español o esté declarado
+—una exención huérfana falla, y una exención que además está traducida falla—, y que **ninguna pantalla muestre ya
+una excepción de cuenta sin pasarla por el catálogo**, contando los sitios traducidos para que la primera aserción no
+pase por vacío. El censo lee el código **sin sus comentarios**: un comentario que habla de `st.error(str(exc))` no lo
+hace, y sin eso `report_language.py` daba un falso positivo por el comentario que explica este mismo hueco.
+
+**Lo que NO se hizo, y se dice.** La redacción en español la propone esta línea y **no la ha revisado una persona
+docente**: el mecanismo está verificado, el texto queda a su revisión. Y las UI de revisión docente muestran un aviso
+guardado en la sesión (`st.warning(str(notice))`), que no es una excepción de cuenta: queda **fuera y declarado**, no
+omitido.
+
+**Verificado:** 387 pruebas, 0 fallas, 0 errores, 0 omisiones sobre los seis archivos de cuenta; y antes, 458
+pruebas, 0 fallas, con el arnés de punta a punta y los dos censos de idioma. Candidato inmutable en las dos.
+
+### TD-480b · Las seis variantes de PostgreSQL de este paquete se omitían «por configuración»
+
+**Qué pasaba.** El ejecutor escalonado decide si levanta un PostgreSQL desechable **leyendo el texto de cada
+archivo** en busca de `MRS_TEST_POSTGRES_URL`. `test_phase5_demo_route_feedback.py` lo necesita a través del arnés
+que importa, no por su propio texto, así que para esa heurística era invisible: el informe decía `NO_HACE_FALTA` y
+las seis variantes de PostgreSQL quedaban omitidas, lo que por regla del propio ejecutor hace que la corrida **no sea
+satisfactoria**.
+
+**Qué se hizo.** Nombrar la variable en el docstring del módulo, con el motivo escrito. Medido después: 16 pruebas,
+0 fallas, **0 omisiones**, con el cluster `LEVANTADO` y `pedido_por` nombrando el archivo.
+
+**Abierto.** Si el ejecutor debe seguir un nivel de importación en vez de leer sólo el texto del archivo es una
+decisión de diseño del ejecutor: hacerlo pondría a pedir cluster a muchos más archivos, con lo que eso cuesta en
+cada corrida. El mismo hueco apareció en `phase-5-case-workshop` (`TD-482`), lo que dice que viene del ejecutor y no
+de una línea.
+
+### TD-483 — La atribución de motor llegaba al alcance y no a la ruta (2026-12-23)
+
+**Qué se pedía.** El encargo de la demostración docente pide «distinguir claramente qué motor genera cada
+observable». Lo que había medía el **alcance**: `demo_route.engine_attribution` lee el dominio que la vista de
+procedencia declara y responde «3 de 12». Eso dice a cuántos observables llega una atribución declarada, y no dice
+de dónde sale ningún valor: un observable «sin atribución» podía estar saliendo de cualquier parte.
+
+**Qué se midió.** `demo_route_attribution.watch()` envuelve al pintor de la cabecera
+(`resuscitation_room.monitor_html`) y a la vista (`physiology_view.pressure_from`), y
+`test_phase5_demo_route_attribution.py` abre un encuentro real y explica cada valor por lo que la medición recogió.
+La cabecera pinta **cuatro** valores:
+
+| valor | por dónde sale | estado medido |
+|---|---|---|
+| NIBP (`sbp`/`dbp`) | la vista, pedida por el nombre de este lector | `ROUTED_THROUGH_THE_PROVENANCE_VIEW` |
+| HR (`hr`) | el observable, directo | `FROM_THE_LEGACY_OBSERVABLE` |
+| SpO₂ (`spo2`) | el observable, directo | `FROM_THE_LEGACY_OBSERVABLE` |
+| RR (`respiratory_rate`) | el observable, directo | `FROM_THE_LEGACY_OBSERVABLE` |
+
+Los tres directos se comprueban **texto por texto** contra el observable que el motor heredado dejó escrito, no por
+suposición. Un valor que no cuadre con ninguna de las dos fuentes sale `UNEXPLAINED` y no se atribuye: lo fija el
+control `test_b1`, que fabrica un HTML con un número que el observable no trae.
+
+**Lo que la medición destapó, y que no se sabía.** La presión está **enrutada pero no rotulada**: la vista la
+atiende y, en un encuentro sin un minuto comprometido por la autoridad, devuelve el valor del motor heredado **sin
+marca de motor**, porque la vista no reescribe la procedencia del heredado y el adaptador sólo marca con su propio
+interruptor encendido. Medido en el encuentro de la demostración: `engine_of` responde `None` en las dos llamadas,
+y ninguno de los tres nombres de motor aparece en el HTML de la cabecera. De modo que, hoy, **la distinción de motor
+es comprobable en la ruta y la pantalla no la comunica** — y la demostración dice eso y no otra cosa.
+
+**Las dos cuentas no se confunden.** La del dominio (3 de 12) y la de la cabecera (4 valores) miden cosas distintas:
+`map` tiene atribución en el dominio y **no** se pinta en la cabecera. `test_c1` lo fija, igual que `test_b2c` ya
+fijaba por qué la cuenta de desarrollo no se obtiene cruzando tablas por nombre.
+
+**Dónde se lee.** En la misma sección de demostración docente del portal, bajo el interruptor que ya tenía y
+apagado por omisión, con su encabezado, su advertencia y sus cuatro filas en español. No depende de que haya un
+encuentro que demostrar, porque es una propiedad de la aplicación y no de un intento (`test_g10`). La tabla de la
+pantalla es una declaración y está **amarrada**: `test_c2` la compara fila por fila con lo medido y `test_c3` es el
+control de que el amarre muerde.
+
+**Lo que no cambió.** No se amplió el dominio de la autoridad, no se encendió ninguna bandera, no se tocó
+`clinical_core/`, el lector ni el motor heredado, y lo que ve el residente es exactamente lo de antes: la envoltura
+de medición devuelve el mismo HTML que el pintor sin envolver (`test_b3`) y se deshace al salir.
+
+**Abierto, a decisión docente.** Si la cabecera debe **mostrar** el motor de cada valor —y no sólo permitir
+comprobarlo— es un cambio de lo que ve la persona que usa el simulador, y eso no está autorizado aquí.

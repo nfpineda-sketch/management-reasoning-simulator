@@ -2691,5 +2691,109 @@ ES = {
     'The skeleton cannot be anchored yet, and this is why.':
         'El esqueleto todavía no se puede anclar, y éste es el motivo.',
     'Still to be written by a person: {v0}': 'Falta que lo escriba una persona: {v0}',
+    # La décima etapa de la ruta de demostración docente (FD-CURR4-01): la lectura curricular de un encuentro de
+    # DESARROLLO, nunca del de un residente. Lo que el marco declara de sí mismo se dice en el idioma del lector;
+    # lo que el encuentro guardó se muestra como se guardó.
+    'Faculty demonstration · development encounters':
+        'Demostración docente · encuentros de desarrollo',
+    'The experimental demonstration route, on development encounters only. No resident\'s encounter is read here, nothing is assessed, and nothing is saved.':
+        'La ruta experimental de demostración, sólo sobre encuentros de desarrollo. Aquí no se lee el encuentro de ningún residente, no se evalúa nada y no se guarda nada.',
+    'There are no finished development encounters to demonstrate.':
+        'No hay encuentros de desarrollo terminados que demostrar.',
+    'This is not a development encounter, so it is not read here.':
+        'Éste no es un encuentro de desarrollo, así que aquí no se lee.',
+    'No faculty decision has declared a demonstration scope for this framework.':
+        'Ninguna decisión docente ha declarado un alcance de demostración para este marco.',
+    'This framework\'s curricular document was not verified.':
+        'El documento curricular de este marco no fue verificado.',
+    'This encounter recorded no decisions, so it has no Management Trace to read.':
+        'Este encuentro no registró decisiones, así que no tiene Management Trace que leer.',
+    'Development encounter': 'Encuentro de desarrollo',
+    # La lectura de la ruta de los valores de la cabecera (AF12): qué motor produce cada uno. Es una lectura de
+    # desarrollo dentro de la misma demostración y no cambia nada de lo que ve el residente.
+    'Which engine produces each value on the bedside header':
+        'Qué motor produce cada valor de la cabecera',
+    'Measured on a real encounter by its test, not declared here. Four values are painted; of those, the pressure is the only one that goes through the provenance view, and even that one is shown without an engine mark. The distinction is in the route, not in what the header says.':
+        'Medido sobre un encuentro real por su prueba, no declarado aquí. Se pintan cuatro valores; de ellos, la presión es el único que pasa por la vista de procedencia, y aun ése se muestra sin marca de motor. La distinción está en la ruta, no en lo que la cabecera dice.',
+    'Value': 'Valor',
+    'Where it comes from': 'De dónde sale',
+    'What the screen shows': 'Qué muestra la pantalla',
+    'physiology_view.pressure_from, asked for by this reader\'s name':
+        'physiology_view.pressure_from, pedido por el nombre de este lector',
+    'the observable, directly': 'el observable, directo',
+    'the number the legacy engine left written': 'el número que el motor heredado dejó escrito',
+    'the number, with no engine mark: the view does not rewrite the legacy engine\'s provenance, and the adapter only marks with its switch on':
+        'el número, sin marca de motor: la vista no reescribe la procedencia del heredado, y el adaptador sólo marca con su interruptor encendido',
+    'Curricular reading · faculty demonstration (development)':
+        'Lectura curricular · demostración docente (desarrollo)',
+    'A reading of this encounter\'s recorded Management Trace against a declared curricular framework. It is evidence, not a judgement: it says where the record has something for each criterion and where it has nothing, and nothing more.':
+        'Una lectura del Management Trace registrado de este encuentro frente a un marco curricular declarado. Es evidencia, no un juicio: dice dónde el registro tiene algo para cada criterio y dónde no tiene nada, y nada más.',
+    'It is not an assessment and not a score. No competency is decided here, nothing is ranked, and an absence of evidence is not a shortcoming: a criterion the record cannot carry is listed apart, because a behaviour nothing can observe was not a behaviour that was absent.':
+        'No es una evaluación ni un puntaje. Aquí no se decide ninguna competencia, no se ordena nada por mérito, y una ausencia de evidencia no es una carencia: un criterio que el registro no puede llevar se lista aparte, porque un comportamiento que nada puede observar no es un comportamiento que estuvo ausente.',
+    'This framework is NOT approved as a formative reading framework and NOT approved as an instrument of competence assessment. What a faculty decision did authorize is development work and faculty demonstrations, on encounters that are not a resident\'s.':
+        'Este marco NO está aprobado como marco de lectura formativa ni como instrumento de evaluación de competencia. Lo que una decisión docente sí autorizó es trabajo de desarrollo y demostraciones docentes, sobre encuentros que no son de un residente.',
+    'No language model takes part in this reading: no call, no key, no provider.':
+        'Ningún modelo de lenguaje participa en esta lectura: ni llamada, ni clave, ni proveedor.',
+    # La barrera del intento activo único (`TD-440`). Su español queda aquí porque la cadena vive en una pantalla;
+    # que la aplicación muestre los `AccountError` con `st.error(str(exc))`, sin pasar por el catálogo, es un hueco
+    # medido y declarado aparte: traducir la cadena no hace, por sí solo, que el residente la lea en español.
+    'Your account has more than one open encounter, which should not be possible. Ask a faculty member to close the extra one before continuing.':
+        'Tu cuenta tiene más de un encuentro abierto, y eso no debería ser posible. Pide a una persona docente que cierre el sobrante antes de continuar.',
+    'Framework': 'Marco',
+
+    # TD-479: los mensajes de `AccountError` que una persona alcanza en operación NORMAL. Medidos, no supuestos:
+    # 36 mensajes únicos se levantan en `account_store.py`, de los cuales 26 son alcanzables sin que el despliegue
+    # esté mal configurado. Los otros 10 son de configuración —PostgreSQL, la base, la vida de la sesión, el hash
+    # del administrador— y quedan declarados como exentos en `test_account_messages_speak_the_readers_language.py`,
+    # no traducidos en silencio. La redacción en español la propone esta línea y **no la ha revisado una persona
+    # docente**: el mecanismo está verificado, el texto queda a su revisión.
+    'Use a password between 12 and 1,024 characters.':
+        'Usa una contraseña de entre 12 y 1.024 caracteres.',
+    'Use 3–80 letters, numbers, or . _ @ + - for the username.':
+        'Usa entre 3 y 80 letras, números o . _ @ + - para el nombre de usuario.',
+    'An encounter record must be an object.': 'El registro de un encuentro tiene que ser un objeto.',
+    'The encounter record is too large to save.': 'El registro del encuentro es demasiado grande para guardarlo.',
+    'The encounter record contains unsupported values.':
+        'El registro del encuentro contiene valores que no se admiten.',
+    'Choose a valid account role.': 'Elige un rol de cuenta válido.',
+    'The training year must be 1, 2, or 3.': 'El año de formación tiene que ser 1, 2 o 3.',
+    'A resident needs a training year.': 'Un residente necesita un año de formación.',
+    'Please sign in again.': 'Vuelve a iniciar sesión.',
+    'Your account does not have permission for this action.':
+        'Tu cuenta no tiene permiso para esta acción.',
+    'The invitation is invalid, expired, or already used.':
+        'La invitación no es válida, ha caducado o ya se usó.',
+    'The assigned challenge is invalid.': 'El reto asignado no es válido.',
+    'The encounter status is invalid.': 'El estado del encuentro no es válido.',
+    'The encounter revision is invalid.': 'La revisión del encuentro no es válida.',
+    'That username is already registered.': 'Ese nombre de usuario ya está registrado.',
+    'The account was not found.': 'No se encontró la cuenta.',
+    'The account status is invalid.': 'El estado de la cuenta no es válido.',
+    'The current password is incorrect.': 'La contraseña actual no es correcta.',
+    'Generation diagnostics require an administrator account.':
+        'El diagnóstico de generación requiere una cuenta de administración.',
+    'The encounter was not found or is not available to your account.':
+        'No se encontró el encuentro, o no está disponible para tu cuenta.',
+    'A closed encounter is read-only and cannot be reopened or changed.':
+        'Un encuentro cerrado es de sólo lectura: no se puede reabrir ni modificar.',
+    'This encounter changed in another session. Reload it before continuing.':
+        'Este encuentro cambió en otra sesión. Vuelve a cargarlo antes de continuar.',
+    'Keep at least one active administrator.': 'Deja al menos una cuenta de administración activa.',
+    'Faculty sandbox access requires a faculty account.':
+        'El entorno de prueba docente requiere una cuenta docente.',
+    'This challenge has not been assigned to your training stage.':
+        'Este reto no está asignado a tu nivel de formación.',
+    'use scope declared by': 'alcance de uso declarado por',
+    'This encounter\'s record cannot be read against a curricular framework.':
+        'El registro de este encuentro no puede leerse frente a un marco curricular.',
+    'What this curriculum asks for and this record cannot carry, listed apart:':
+        'Lo que este currículo pide y este registro no puede llevar, listado aparte:',
+    'The record has evidence for this criterion': 'El registro tiene evidencia para este criterio',
+    'The record has nothing for this criterion': 'El registro no tiene nada para este criterio',
+    'The simulator decided this step, so no conduct is read from it':
+        'El simulador decidió este paso, así que de él no se lee ninguna conducta',
+    'What it asks': 'Qué pregunta',
+    'In this record': 'En este registro',
+    'Minutes with evidence': 'Minutos con evidencia',
 }
 TABLES = {"es": ES}
