@@ -7282,3 +7282,29 @@ medición real y deja de romperse por avanzar.
 **Lo que esto confirma del mandato:** «conserva íntegramente las dos representaciones históricas conflictivas y su
 procedencia; no sobrescribas ninguna». Las dos siguen enteras, las dos siguen indexadas, y ahora hay una prueba que
 **falla** si un documento cita un digesto que no pertenece a ninguna de ellas.
+
+### TD-500 · «No se ancla» dicho de una plantilla que nadie midió
+
+**Qué pasó.** `TD-493` cortó el camino de la aplicación al núcleo común, y por eso `case_workshop.templates_of()`
+devuelve `anchors: None` cuando no hay lector. `None` no es `False`: significa **que la regla no se leyó desde ahí**.
+La pantalla, en cambio, tenía dos sitios que trataban cualquier valor falso como «no se ancla»:
+
+| sitio | lo que la persona docente leía | lo que era verdad |
+|---|---|---|
+| el desplegable | `acs_48m_wellens · does not anchor`, en **todas** las plantillas | la regla no se leyó |
+| el pie bajo el desplegable | «This template does not anchor, and step 4 says why» | ídem |
+
+Es exactamente el error que `TD-493` quiso evitar —afirmar un resultado que nadie midió— colado por los dos sitios
+que no se adaptaron con el corte. **Lo encontró una captura real del navegador, no una prueba**: el paso 4 sí decía
+la verdad, y `test_e2` sólo miraba ahí.
+
+**Reparado distinguiendo los tres valores.** `True` y `False` son lo que la regla certificada dice; `None` tiene su
+propio texto, en los dos sitios y en español: «el anclaje no se leyó» y «Si esta plantilla se ancla no se leyó desde
+aquí: esta pantalla no alcanza el núcleo común. Lo lee el arnés de desarrollo.»
+
+**Y ahora lo encuentra una prueba.** `test_e2` comprueba además que la frase «does not anchor» **no** aparezca en la
+página y que **todas** las opciones del desplegable lleven «anchoring not read» —leídas del widget, porque
+`E.text_of` no ve las etiquetas de un `selectbox`, que es justo por donde se coló—.
+
+**Verificado en navegador real** sobre PostgreSQL local, con cuenta docente sintética: el desplegable dice
+`acs_48m_wellens · anchoring not read` y el pie dice que no se leyó. Captura tomada.

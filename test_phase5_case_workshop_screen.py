@@ -257,6 +257,14 @@ def test_e2_la_pagina_dice_que_no_leyo_la_regla_del_arribo_en_vez_de_afirmar_un_
     # Y no afirma ninguna de las dos cosas que no midió.
     assert "anchors on its own values" not in pagina
     assert "cannot be anchored" not in pagina
+    # `TD-500`: y TAMPOCO lo afirma en el desplegable ni en el pie de la plantilla, que es por donde se coló. Sin
+    # lector, `anchors` vale `None` --ni `True` ni `False`--, y la pantalla decía «no se ancla» en los dos sitios.
+    # Lo encontró una captura real, no esta prueba: ahora lo encuentra esta prueba.
+    assert "does not anchor" not in pagina, pagina[-900:]
+    etiquetas = [str(option) for option in E.widget(at.selectbox, "Template").options]
+    assert etiquetas, "el desplegable de plantilla sigue en la página"
+    assert all("does not anchor" not in nombre for nombre in etiquetas), etiquetas
+    assert all("anchoring not read" in nombre for nombre in etiquetas), etiquetas
 
 
 def test_e3_los_textos_nuevos_se_pueden_decir_en_espanol():

@@ -67,7 +67,15 @@ def observable_paths(draft) -> list:
 
 
 def _etiqueta(plantilla) -> str:
-    """El nombre de una plantilla en el desplegable, con lo que la regla dice de ella y sin juzgarla."""
+    """El nombre de una plantilla en el desplegable, con lo que la regla dice de ella y sin juzgarla.
+
+    `TD-500`: `anchors` tiene TRES valores, no dos. `True` y `False` son lo que la regla certificada dice; `None` es
+    que la regla **no se leyó desde aquí** (`TD-493`: esta pantalla ya no alcanza el núcleo común). Tratar `None`
+    como «no se ancla» afirmaba de cada plantilla algo que nadie midió, que es justo el error que `TD-493` quiso
+    evitar y que se coló por los dos sitios de esta pantalla. Lo encontró una captura real, no una prueba.
+    """
+    if plantilla["anchors"] is None:
+        return f"{plantilla['case_id']} · {_t('anchoring not read')}"
     return plantilla["case_id"] if plantilla["anchors"] else f"{plantilla['case_id']} · {_t('does not anchor')}"
 
 
@@ -142,7 +150,12 @@ def render(context, *, environ=None):
         etiquetas = {_etiqueta(t): t["case_id"] for t in plantillas}
         elegida = st.selectbox(_t("Template"), list(etiquetas), key="_workshop_template")
         template_id = etiquetas[elegida]
-        if not next(t for t in plantillas if t["case_id"] == template_id)["anchors"]:
+        _ancla = next(t for t in plantillas if t["case_id"] == template_id)["anchors"]
+        if _ancla is None:
+            # `TD-500`: no se leyó la regla, así que la pantalla no dice ni que se ancla ni que no.
+            st.caption(_t("Whether this template anchors was not read from here: this screen does not reach the "
+                          "common core. The development harness reads it."))
+        elif not _ancla:
             st.caption(_t("This template does not anchor, and step 4 says why. Another template of the same family "
                           "may anchor."))
         case_id = st.text_input(_t("Identifier for the draft"), value=f"{family}_workshop_01",

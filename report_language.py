@@ -2694,6 +2694,11 @@ ES = {
     'Clinical family': 'Familia clínica',
     'Template': 'Plantilla',
     'does not anchor': 'no se ancla',
+    'anchoring not read': 'el anclaje no se leyó',
+    'Whether this template anchors was not read from here: this screen does not reach the common core. '
+    'The development harness reads it.':
+        'Si esta plantilla se ancla no se leyó desde aquí: esta pantalla no alcanza el núcleo común. '
+        'Lo lee el arnés de desarrollo.',
     'This template does not anchor, and step 4 says why. Another template of the same family may anchor.':
         'Esta plantilla no se ancla, y el paso 4 dice por qué. Otra plantilla de la misma familia puede anclarse.',
     'Identifier for the draft': 'Identificador del borrador',
