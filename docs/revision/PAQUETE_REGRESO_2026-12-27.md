@@ -279,6 +279,28 @@ residentes, el taller ni el encuentro. Es su diseño y está declarado, pero no 
 Para la demostración: `MRS_CASE_WORKSHOP` y `MRS_CURRICULAR_FRAMEWORK` encendidos, y la revisión de candidatos
 **apagada**, encendiéndola sólo para mirarla.
 
+**Medido, no supuesto** (`TD-510`). No es que los interruptores se peleen: con los tres puestos los tres dicen que
+sí --la revisión de candidatos responde `GRANTED` y los otros dos `True`--, y aun así en el navegador, con cuenta
+docente, sólo se ve esto:
+
+| con los tres interruptores puestos | ¿se ve? |
+|---|:--:|
+| Curricular candidate review | **sí** |
+| Case workshop | no |
+| Curricular framework | no |
+| Residents · Faculty sandbox (el tablero docente) | no |
+
+La causa es el **orden**, no un permiso: la revisión de candidatos se dibuja antes del tablero y lo detiene, así
+que el taller y el marco --que se dibujan **dentro** del tablero, como el décimo paso de la ruta de demostración--
+nunca llegan a la pantalla aunque estén encendidos. Las únicas exclusiones reales que la página declara son contra
+`MRS_FACULTY_DEVELOPMENT_REVIEW` y `MRS_PHASE3_GI_PILOT`, y ésas sí responden `REFUSED`.
+
+**Decisión tuya, no la tomé:** las otras tres superficies de desarrollo son **secciones** del tablero docente y
+ésta lo **reemplaza**. Podría ser una sección más, con las mismas seis condiciones de acceso intactas --cuentas
+individuales, rol docente, fuera de Streamlit Cloud, fuera de Secrets, un solo entorno--, que son las que de verdad
+la protegen; lo que cambiaría es que deja de presentarse como un entorno aparte, y eso lo dice su propio rótulo.
+No lo cambié porque es cómo se presenta una superficie de sólo docentes, no un defecto.
+
 ---
 
 ## 8 · Certificaciones y motor fisiológico

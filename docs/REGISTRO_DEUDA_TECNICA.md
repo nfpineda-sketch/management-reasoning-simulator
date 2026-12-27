@@ -7530,3 +7530,21 @@ botón distinto del de la minuta habría pasado igual.
 **Pendiente, declarado:** los títulos y las expectativas de los tres manejos están escritos en español y la página
 está en inglés. Es dato declarado del material, no de la presentación: traducirlo cambiaría lo que lee quien
 revisa, y es decisión docente.
+
+### TD-510 — con los tres interruptores puestos sólo se ve uno, y la causa es el orden
+
+Medido en el navegador, con cuenta docente y los tres interruptores de desarrollo puestos: se ve **sólo** la
+revisión de candidatos curriculares. No se ven el taller de casos, la lectura del marco curricular ni el tablero
+docente (ni «Residents» ni «Faculty sandbox»).
+
+**No es un permiso.** Con los tres puestos, los tres dicen que sí: `decide(...)` devuelve `GRANTED` para la
+revisión de candidatos y `switch_is_on` devuelve `True` para los otros dos. Las únicas exclusiones que la página
+declara son contra `MRS_FACULTY_DEVELOPMENT_REVIEW` y `MRS_PHASE3_GI_PILOT`, y con cualquiera de ésas sí responde
+`REFUSED` nombrando la condición `no_other_environment`.
+
+**Es el orden.** La revisión de candidatos se cablea antes del tablero y lo detiene con `st.stop()`; el taller, el
+marco y el décimo paso de la ruta de demostración se dibujan **dentro** del tablero, así que nunca llegan.
+
+**Decisión docente, no tomada.** Podría ser una sección más del tablero, como las otras tres, con las seis
+condiciones de acceso intactas --que son las que la protegen--; lo que cambiaría es que dejaría de presentarse como
+un entorno aparte, y eso lo declara su propio rótulo. Queda en el paquete de regreso, no resuelto aquí.
