@@ -225,6 +225,39 @@ y crecen solas— en `TD-504`, y el nivel 2 del candidato corregido está en cur
 
 ---
 
+## 7 ter · El encuentro completo, recorrido en un navegador real
+
+Lo que los cinco puntos que pediste necesitan, probado hoy en el navegador con la cuenta docente sintética
+`sofia_demo`, sobre PostgreSQL y con las cuentas activas. **No es la app en línea**: es el mismo código, corriendo
+aquí. Lo de allá queda pendiente de tu Reboot.
+
+| punto | estado |
+|---|---|
+| (1) crear la cuenta por invitación | **verificado**: pestaña «Create account», cuatro campos, y al enviar la sesión queda abierta en el portal docente |
+| (2) seleccionar y realizar un encuentro completo | **verificado**: «Begin Encounter» → monitor (FC 108, SpO₂ 91, PA 96/60, FR 28) → dos decisiones en texto libre → 0, 15 y 30 min → «Complete Encounter & Begin Review» |
+| (3) revisar el Management Trace | **verificado**: «Your Management Trace» está en la pantalla de revisión, con el **registro completo del encuentro en PDF, Markdown y JSON** y su propio selector de idioma |
+| (4) explorar el taller docente | **verificado** (apartado 6) |
+| (5) entender la adaptación curricular | **verificado** (apartado 6 bis) |
+
+**La fisiología respondió a lo que se decidió**, y la pantalla lo dice en palabras clínicas: tras 500 mL de salino
+al 0,9 % en 20 minutos y oxígeno a 2 L/min, «375 mL de 500 infundidos al minuto 15», PA 96/60 → 99/62 → 105/65,
+FC 108 → 106 → 103, SpO₂ 91 → 93 → 92 y el relleno capilar de 4 s a 3,2 s. El lactato pedido en el segundo turno
+volvió a los 20 minutos: 3 mmol/L.
+
+**La comparación con el modelo experto no usa IA**, y lo dice ella misma: «AI analysis is not configured for this
+application». Lee de vuelta lo que la persona expresó y lo que el encuentro registró, minuto a minuto, y termina
+con la frase que importa: *un cambio después del tratamiento no establece por sí mismo su causa*.
+
+### Una advertencia de operación que sólo se ve probándolo
+
+Los tres interruptores **no se encienden los tres a la vez**. `MRS_CURRICULUM_CANDIDATE_REVIEW` **reemplaza el
+tablero** de una cuenta docente: con él puesto, Nathan y Sofía ven la revisión de candidatos y **no** el portal, los
+residentes, el taller ni el encuentro. Es su diseño y está declarado, pero no es lo que querrías en una demostración.
+Para la demostración: `MRS_CASE_WORKSHOP` y `MRS_CURRICULAR_FRAMEWORK` encendidos, y la revisión de candidatos
+**apagada**, encendiéndola sólo para mirarla.
+
+---
+
 ## 8 · Certificaciones y motor fisiológico
 
 **Enmienda 5 · cerrada técnicamente.** La confirmación integral **sin vista previa** (corrida `51490381945` sobre
