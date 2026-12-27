@@ -69,8 +69,10 @@ ALTERNATIVE_STATES = (ALTERNATIVES_DEMONSTRATED, ALTERNATIVES_POSSIBLE, ALTERNAT
 MINIMUM_DEFINITIVE_INTERVENTIONS = 2
 
 
-class BlueprintError(ValueError):
-    """Un plano que no se puede construir como está pedido."""
+# `TD-505`: la clase vive en `case_opportunity_blueprint.py`, el módulo de producción, y se importa de ahí. Tiene
+# que ser UNA sola clase, no dos con el mismo nombre: si no, un `except BlueprintError` de un lado no atrapa el
+# del otro. Lo encontró una prueba que ya existía, al primer intento de mudanza.
+from case_opportunity_blueprint import BlueprintError   # noqa: F401,E402
 
 
 class SingleSequenceRefused(BlueprintError):
@@ -262,45 +264,13 @@ def _refusal_probe(supported: Sequence[str]) -> dict:
 # -- lo que la competencia necesita del encuentro ----------------------------------------------------------------
 #: Campos cuya evidencia sólo puede existir si el encuentro CONTINÚA después de una acción: lo que el encuentro
 #: produjo, y la reevaluación que el residente nombró para después.
-NEEDS_A_SECOND_TURN = ("observed.", "reassessment.", "state_after")
+# `TD-505`: `NEEDS_A_SECOND_TURN` y `observation_plan` se mudaron a `case_opportunity_blueprint.py`, un
+# módulo de PRODUCCIÓN, y se importan de ahí. La dependencia quedó invertida --el módulo de prueba importa
+# al de producción y no al revés--, que es exactamente lo que `TD-446` dejó escrito como condición para
+# poder volver a cablear la página de candidatos: este archivo lee el núcleo, y aquél no.
+from case_opportunity_blueprint import NEEDS_A_SECOND_TURN, observation_plan   # noqa: F401,E402
 
 
-def observation_plan(program: Mapping, competency_code: str, *, family: str) -> dict:
-    """Qué tendría que ofrecer el encuentro para que esta competencia se pueda observar de verdad.
-
-    Comportamiento por comportamiento: el campo donde iría su evidencia, si ese campo exige que el encuentro siga
-    después de una acción, y los comportamientos que hoy ningún campo alcanza con su motivo declarado. De ahí sale
-    el mínimo de turnos que el encuentro tiene que permitir -- que es una exigencia sobre el ENCUENTRO, nunca sobre
-    el residente.
-    """
-    entry = next((item for item in dict(program or {}).get("competencies") or ()
-                  if item["code"] == str(competency_code)), None)
-    if entry is None:
-        raise BlueprintError(f"{competency_code!r} no es una competencia de este programa")
-    rows, needs_second = [], False
-    for item in entry["bindings"]:
-        second = any(str(path).startswith(prefix) for path in (*item["reads"], *item["context"])
-                     for prefix in NEEDS_A_SECOND_TURN)
-        needs_second = needs_second or (second and item["bound"])
-        rows.append({"behavior_id": item["behavior_id"], "behavior": item["behavior"],
-                     "records_in": item["reads"], "context_beside_it": item["context"],
-                     "needs_the_encounter_to_continue_after_an_action": second,
-                     "bound": item["bound"],
-                     "declared_gap": None if item["bound"] else cb.declared_gap(item["behavior_id"])})
-    return {
-        "competency": {"code": entry["code"], "label": entry["label"],
-                       "training_year": entry.get("training_year")},
-        "behaviors": rows,
-        "behaviors_bound": len([item for item in rows if item["bound"]]),
-        "behaviors_no_field_can_carry_yet": [item["behavior_id"] for item in rows if not item["bound"]],
-        "minimum_turns_the_encounter_must_allow": 2 if needs_second else 1,
-        "why_the_minimum": ("Un comportamiento cuya evidencia está en lo que el encuentro produjo, o en la "
-                             "reevaluación que el residente nombró, no puede observarse en un encuentro de un solo "
-                             "turno. Es una exigencia sobre el encuentro, no sobre la persona."),
-        "what_this_is_not": ("Una orientación de diseño, no una lista de conductas obligatorias. Un encuentro que "
-                             "no ofrezca alguno de estos campos no es deficiente, y un comportamiento que no "
-                             "aparezca no es una conducta ausente."),
-    }
 
 
 # -- el plano ------------------------------------------------------------------------------------------------

@@ -84,14 +84,14 @@ AST del propio arnés: cero importaciones de red.
 ## 3 · El mapeo ampliado a los campos disponibles del Management Trace
 
 La propuesta publicada (`docs/PHASE3_IM_HM_DOCUMENT_COLLECTION.md` §3) nombra **7** campos del registro; el léxico
-compartido vincula **11**; el registro tiene **32**. El mapeo se amplía a los 32, y cada capa contiene a la
+compartido vincula **11**; el registro tiene **39**. El mapeo se amplía a los 39, y cada capa contiene a la
 anterior (comprobado como inclusión estricta, no como tres números sueltos).
 
 | | campos |
 |---|---|
 | en la propuesta publicada | **7** |
 | que el léxico compartido vincula | **11** |
-| disponibles en un paso del registro | **32** (21 de conducta, 11 de contexto) |
+| disponibles en un paso del registro | **39** (`TD-506`, 2026-12-27: eran 32; la consolidación trajo las siete rutas del contexto clínico --`context`, `context.handover` con sus cuatro campos y `context.recent_cases`--) |
 | con competencia rellenada | **0** |
 
 **Los huecos van aparte y por clase** —no son celdas vacías del mapeo, y las tres no son grados de lo mismo—:

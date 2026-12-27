@@ -193,7 +193,12 @@ def test_nothing_in_this_line_touches_the_network():
 # == 3 · el mapeo ampliado =========================================================================================
 def test_the_mapping_covers_every_available_field_of_the_record_and_fills_in_no_competency():
     found = sep.expanded_mapping(cr.internal_medicine())
-    assert found["fields_total"] == len(cv.STEP_PATHS) == 32
+    # `TD-506`, 2026-12-27: de 32 a **39**. Lo movió la consolidación, no este ciclo: trajo al registro
+    # determinista el bloque del CONTEXTO clínico --`context`, `context.handover` con sus cuatro campos y
+    # `context.recent_cases`--, que son siete rutas nuevas de un paso. 32 + 7 = 39, medido contra el
+    # candidato certificado `bb78690`, donde estas dos guardas pasaban. Lo publicado por el léxico
+    # compartido (7 y 11) **no se movió**: lo que crece es lo disponible, no lo ligado.
+    assert found["fields_total"] == len(cv.STEP_PATHS) == 39
     assert {item["records_in"] for item in found["fields"]} == set(cv.STEP_PATHS)
     assert found["competencies_filled_in"] == 0
     for item in found["fields"]:
@@ -205,10 +210,11 @@ def test_the_mapping_covers_every_available_field_of_the_record_and_fills_in_no_
 
 def test_the_mapping_is_an_expansion_of_the_published_proposal_and_says_by_how_much():
     found = sep.expanded_mapping(cr.internal_medicine())
-    # siete campos en la tabla publicada, once que el léxico compartido vincula, treinta y dos disponibles
+    # siete campos en la tabla publicada, once que el léxico compartido vincula, treinta y nueve disponibles
+    # (`TD-506`: eran 32 hasta que la consolidación trajo las siete rutas del contexto clínico)
     assert found["fields_in_the_published_proposal"] == 7
     assert found["fields_bound_by_the_shared_lexicon"] == 11
-    assert found["fields_total"] == 32
+    assert found["fields_total"] == 39
     published = {item["records_in"] for item in found["fields"] if item["in_the_published_proposal"]}
     bound = {item["records_in"] for item in found["fields"] if item["bound_by_the_shared_lexicon"]}
     assert published < bound < set(cv.STEP_PATHS), "cada capa contiene a la anterior"

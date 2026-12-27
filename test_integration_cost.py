@@ -65,7 +65,7 @@ def test_a3_las_dos_formas_de_leer_cuentan_y_la_funcion_interna_gana():
 # propósito, y la consolidación es justamente el caso que tenía que moverlo: trajo los módulos raíz de la otra
 # línea --entre ellos la ruta de demostración y su pantalla-- al mismo árbol. Se repincha con el motivo escrito
 # porque el pinchazo anterior se midió sobre un árbol que ya no existe, no porque estorbara.
-def test_a4_el_censo_textual_de_td290_sigue_dando_366_modulos_raiz():
+def test_a4_el_censo_textual_de_td290_sigue_dando_369_modulos_raiz():
     """La guarda del encargo: esta capa no añade ningún módulo raíz sin prefijo `test_`."""
     import test_physiology_provenance as provenance
     # `TD-501`, 2026-12-27: y de 364 a **365** con `case_workshop_anchoring.py`, el lector del registro
@@ -73,7 +73,12 @@ def test_a4_el_censo_textual_de_td290_sigue_dando_366_modulos_raiz():
     # `TD-502`, 2026-12-27: y de 365 a **366** con `curricular_framework_screen.py`, la lectura del marco
     # curricular en el portal docente. Lee la declaracion de un programa, nunca un encuentro, y no alcanza
     # el nucleo: medido en un interprete limpio por `test_curricular_framework_screen.py::test_c1`.
-    assert provenance.reader_census()["application_root_modules"] == 366
+    # `TD-505`, 2026-12-27: y de 366 a **369** con la inversión de dependencia que devolvió la página de
+    # candidatos curriculares: `case_opportunity_blueprint.py`, `synthetic_case_generator.py` y
+    # `curricular_source_verification.py`, los tres módulos de PRODUCCIÓN a los que se mudó lo que la cadena
+    # curricular le pedía a módulos de análisis de prueba. Tras la mudanza la aplicación no alcanza NINGÚN
+    # módulo `test_*` ni ninguno del núcleo, medido con los dos cruces declarados cortados.
+    assert provenance.reader_census()["application_root_modules"] == 369
 
 
 def test_a5_un_archivo_que_no_se_puede_parsear_no_rompe_la_medida():

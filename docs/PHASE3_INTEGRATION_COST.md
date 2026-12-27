@@ -12,13 +12,13 @@ Medido por AST, atribuyendo cada lectura a la función que la contiene:
 
 | | `TD-290` (textual, por módulo) | aquí (AST, por función) |
 |---|---|---|
-| módulos raíz de la aplicación | 351 | 365 + `conftest.py` = 366 |
-| módulos que leen el dominio | 56 | 54 |
-| lecturas | 445 | 406 |
-| **sitios** (`módulo.py::función`) | no medido | **112** |
+| módulos raíz de la aplicación | 351 | 368 + `conftest.py` = 369 |
+| módulos que leen el dominio | 56 | 55 |
+| lecturas | 445 | 408 |
+| **sitios** (`módulo.py::función`) | no medido | **113** |
 | enrutados por una vista explícita | 0 | **11** |
 
-La diferencia es de **2 módulos y 39 lecturas**, y tiene dos causas que conviene no mezclar:
+La diferencia es de **1 módulos y 37 lecturas**, y tiene dos causas que conviene no mezclar:
 
 - `regression_v06019_neuro_hypotension.py` no lee el dominio: **fija el texto** de quien lo lee
   (`'current_map < 45 or o["sbp"] < 70' in src`), y el censo textual contaba ese literal como una
@@ -28,7 +28,7 @@ La diferencia es de **2 módulos y 39 lecturas**, y tiene dos causas que convien
   siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta
   medida cuenta nodos y no contextos de lectura.
 
-El grafo de llamadas tiene **2755 nodos** y **7593 aristas** resueltas, y no
+El grafo de llamadas tiene **2773 nodos** y **7655 aristas** resueltas, y no
 resuelve:
 
 > Las cifras de arriba se re-midieron el 2026-12-27 sobre el árbol fusionado. Las anteriores --2704
@@ -55,7 +55,7 @@ textual lo era del número de lectores.
 | `pantalla` | el módulo está en el cierre de imports de alguna de las 21 pantallas reales |
 | `dependientes` | cuántas funciones llaman a ésta, transitivamente |
 
-**El sello no es «lo nombra un registro sellado».** 6 registros de `docs/revision/` guardan el digesto del código que los generó, y el número de módulos que guardaron (316, 318) ya no es el de hoy (365). El contrato de versionado
+**El sello no es «lo nombra un registro sellado».** 6 registros de `docs/revision/` guardan el digesto del código que los generó, y el número de módulos que guardaron (316, 318) ya no es el de hoy (368). El contrato de versionado
 dice que un registro generado es inmutable y que una representación nueva es un registro **sucesor**:
 ese digesto describe el código de su día. Si contara como sello, **todo** el árbol sería caro y la
 medida no distinguiría nada. Lo que sí bloquea:
@@ -93,7 +93,7 @@ nivel; ordenan dentro de uno.
 | `N3_PERSISTENCIA` | `persistencia` | **4** | el valor llega a lo que se almacena: cambiarlo cambia la evidencia de la que cuelgan la traza determinista, las revisiones y los registros ya escritos |
 | `N2_BYTES_FIJADOS` | `bytes_fijados` | **11** | una prueba que abre este módulo fija un literal dentro de esta función: enrutarlo rompe esa prueba y hay que decidir si el literal se mueve |
 | `N1_PANTALLA` | `pantalla` | **65** | el módulo está en el cierre de imports de una pantalla: hay que comprobar el comportamiento real y no sólo las pruebas |
-| `N0_SIN_BLOQUEO_MEDIDO` | — | **16** | ninguno de los cuatro bloqueos: se podría enrutar sin tocar la persistencia, sin cambiar ninguna pantalla y sin mover ningún byte que una prueba exija |
+| `N0_SIN_BLOQUEO_MEDIDO` | — | **17** | ninguno de los cuatro bloqueos: se podría enrutar sin tocar la persistencia, sin cambiar ninguna pantalla y sin mover ningún byte que una prueba exija |
 
 ### El orden de menor coste empieza por los 20 primeros
 
@@ -103,22 +103,22 @@ nivel; ordenan dentro de uno.
 | 2 | `regression_v082_persistent_vitals.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 2 |
 | 3 | `regression_v084_antibiotic_intent.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 2 |
 | 4 | `regression_v086_ps001_classroom_review.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 2 |
-| 5 | `regression_v073_clinical_coherence.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 3 |
-| 6 | `regression_v06013.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
-| 7 | `regression_v06014.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
-| 8 | `regression_v06015.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
-| 9 | `regression_v0821_lower_initial_ps001_bp.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
-| 10 | `regression_v0714_interactive_decision_review.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 5 |
-| 11 | `regression_v0818_reassessment_checkpoint_and_fluid_trajectory.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 6 |
-| 12 | `regression_v075_counterfactual_coherence.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 10 |
-| 13 | `tools_case_bodies.py::cases` | `N0_SIN_BLOQUEO_MEDIDO` | 3 | 1 |
-| 14 | `gi_pressure_calibration_preview.py::committed_in_behavioural_coordinates` | `N0_SIN_BLOQUEO_MEDIDO` | 3 | 2 |
-| 15 | `validation_corpus.py::case_sheet` | `N0_SIN_BLOQUEO_MEDIDO` | 5 | 2 |
-| 16 | `tools_rubric_runs.py::play_orders` | `N0_SIN_BLOQUEO_MEDIDO` | 8 | 2 |
-| 17 | `runtime_authority.py::authority_scenario_battery` | `N1_PANTALLA` | 0 | 1 |
-| 18 | `clinical_physiology.py::amiodarone_transition` | `N1_PANTALLA` | 0 | 2 |
-| 19 | `clinical_physiology.py::cardioversion_transition` | `N1_PANTALLA` | 0 | 2 |
-| 20 | `runtime_authority_pair.py::PairAuthorityTransaction.commit` | `N1_PANTALLA` | 0 | 2 |
+| 5 | `synthetic_case_generator.py::build_case` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 2 |
+| 6 | `regression_v073_clinical_coherence.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 3 |
+| 7 | `regression_v06013.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
+| 8 | `regression_v06014.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
+| 9 | `regression_v06015.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
+| 10 | `regression_v0821_lower_initial_ps001_bp.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
+| 11 | `regression_v0714_interactive_decision_review.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 5 |
+| 12 | `regression_v0818_reassessment_checkpoint_and_fluid_trajectory.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 6 |
+| 13 | `regression_v075_counterfactual_coherence.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 10 |
+| 14 | `tools_case_bodies.py::cases` | `N0_SIN_BLOQUEO_MEDIDO` | 3 | 1 |
+| 15 | `gi_pressure_calibration_preview.py::committed_in_behavioural_coordinates` | `N0_SIN_BLOQUEO_MEDIDO` | 3 | 2 |
+| 16 | `validation_corpus.py::case_sheet` | `N0_SIN_BLOQUEO_MEDIDO` | 5 | 2 |
+| 17 | `tools_rubric_runs.py::play_orders` | `N0_SIN_BLOQUEO_MEDIDO` | 8 | 2 |
+| 18 | `runtime_authority.py::authority_scenario_battery` | `N1_PANTALLA` | 0 | 1 |
+| 19 | `clinical_physiology.py::amiodarone_transition` | `N1_PANTALLA` | 0 | 2 |
+| 20 | `clinical_physiology.py::cardioversion_transition` | `N1_PANTALLA` | 0 | 2 |
 
 ### Y los cinco más caros
 
@@ -128,7 +128,7 @@ nivel; ordenan dentro de uno.
 | `cognitive_generator.py::generate_cognitive_encounter` | `N4_SELLADO` | 28 |
 | `family_engine.py::_arrival_anchors` | `N4_SELLADO` | 48 |
 | `family_engine.py::_pe_attributable` | `N4_SELLADO` | 52 |
-| `clinical_cases.py::_from_catalog` | `N4_SELLADO` | 171 |
+| `clinical_cases.py::_from_catalog` | `N4_SELLADO` | 174 |
 
 El sitio más caro del árbol es `clinical_cases.py::_from_catalog`: sellado por el congelamiento de la
 Fase 2 y con el mayor número de dependientes medido. El de la persistencia que el encargo nombra
@@ -137,9 +137,9 @@ Fase 2 y con el mayor número de dependientes medido. El de la persistencia que 
 
 ## 4 · Qué se podría enrutar sin tocar la persistencia, la pantalla ni un byte sellado
 
-**16 sitios de 112** no tienen ningún bloqueo medido. Y el número que de verdad contesta la pregunta es otro:
+**17 sitios de 113** no tienen ningún bloqueo medido. Y el número que de verdad contesta la pregunta es otro:
 
-- de esos 16, **14** están en módulos que **nadie importa** —arneses de regresión y herramientas de línea de comandos— y que la
+- de esos 17, **15** están en módulos que **nadie importa** —arneses de regresión y herramientas de línea de comandos— y que la
   aplicación no ejecuta: enrutarlos no acerca nada a ninguna pantalla;
 - **lectores de la aplicación sin ningún bloqueo: 0**.
 
@@ -214,7 +214,7 @@ Cada compuerta se LEE de donde vive y se evalúa aquí; ninguna se declara cerra
 | `may_be_read_formatively` | la primera de las dos aprobaciones del marco curricular; ninguna concedida | `EMERGENCY_MEDICINE_REFERENCE: False, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
 | `may_assess_competence` | la segunda, que NO se sigue de la primera; ninguna concedida | `EMERGENCY_MEDICINE_REFERENCE: False, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
 | `observable_view.live_field_mapping_blockers` | que ninguna superposición pueda escribirse en el campo vivo mientras queden lectores consecuentes sin enrutar; el conjunto NO está vacío | `7` | sí |
-| `application_module_count` | que esta capa no añada ningún módulo raíz sin prefijo `test_`: un registro sellado fija ese número y las guardas lo cuentan | `366` | sí |
+| `application_module_count` | que esta capa no añada ningún módulo raíz sin prefijo `test_`: un registro sellado fija ese número y las guardas lo cuentan | `369` | sí |
 
 **Todas las que deben seguir cerradas lo están: sí.** Sólo las filas que DEBEN seguir cerradas. Una fila que es un requisito y ya se cumple se publica en `requirements_met` y no cuenta como compuerta abierta; cuáles son unas y otras está declarado, no se deduce del valor. Cada una tiene su prueba en
 `test_integration_cost.py`, y `COMMON_CORE_RUNTIME_AUTHORITY` se lee y se afirma en `False`.
@@ -241,7 +241,7 @@ cuántas condiciones se evalúan, no cuáles fallan: cuáles de las diez condici
 ## Apéndice · cómo se reproduce
 
 Arnés `test_integration_cost_analysis.py`; pruebas `test_integration_cost.py`. Esquema `integration_cost_v1`. Llamadas de IA:
-**0**. Huella de la medición: `89dbfc33bca6de579eb21b021f04a70debaa4683b07e4e0f504869e38bd48f7e`.
+**0**. Huella de la medición: `3529777795cd36dfc5380ee094bfe0df9f802f3bf4dbf6e25b548c95989f932f`.
 
 La huella cubre lo que este documento enseña —el censo, los niveles, el orden, las compuertas y el alcance de las
 ocho piezas— y **no** la versión del código: cambia cuando cambia una medición, no cuando cambia el commit.

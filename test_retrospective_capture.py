@@ -695,7 +695,12 @@ def test_h3_the_census_of_application_root_modules_does_not_move():
     # `TD-502`, 2026-12-27: y de 365 a **366** con `curricular_framework_screen.py`, la lectura del marco
     # curricular en el portal docente. Lee la declaracion de un programa, nunca un encuentro, y no alcanza
     # el nucleo: medido en un interprete limpio por `test_curricular_framework_screen.py::test_c1`.
-    assert provenance.reader_census()["application_root_modules"] == 366
+    # `TD-505`, 2026-12-27: y de 366 a **369** con la inversión de dependencia que devolvió la página de
+    # candidatos curriculares: `case_opportunity_blueprint.py`, `synthetic_case_generator.py` y
+    # `curricular_source_verification.py`, los tres módulos de PRODUCCIÓN a los que se mudó lo que la cadena
+    # curricular le pedía a módulos de análisis de prueba. Tras la mudanza la aplicación no alcanza NINGÚN
+    # módulo `test_*` ni ninguno del núcleo, medido con los dos cruces declarados cortados.
+    assert provenance.reader_census()["application_root_modules"] == 369
     assert (ROOT / "retrospective_capture").is_dir(), "el mecanismo es un paquete, no un módulo raíz"
     assert not (ROOT / "retrospective_capture.py").exists()
 

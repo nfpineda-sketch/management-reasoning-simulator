@@ -94,7 +94,12 @@ class CandidateError(ValueError):
 
 
 def _generator():
-    import test_synthetic_case_generation_analysis as generator
+    # `TD-505`: el generador es ahora `synthetic_case_generator`, un módulo de PRODUCCIÓN. Antes esta función
+    # importaba `test_synthetic_case_generation_analysis`, y por ahí la aplicación llegaba a `clinical_core` --por
+    # el plano de oportunidades y por la matriz de mecanismos--, que es el defecto que `TD-446` midió y que dejó
+    # esta página descableada. El módulo de análisis sigue existiendo y sigue leyendo el núcleo: lo que cambió es
+    # quién importa a quién.
+    import synthetic_case_generator as generator
     return generator
 
 

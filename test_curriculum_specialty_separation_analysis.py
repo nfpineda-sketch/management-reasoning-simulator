@@ -170,47 +170,17 @@ def verifying_one_does_not_verify_the_other() -> dict:
 # == 2 · la verificación formal de las fuentes, preparada ===========================================================
 #: Quién puede dar cada paso. Se reutilizan las clases que la recopilación ya publicó: sólo la primera no necesita
 #: a nadie, y hoy ningún paso de ningún candidato cae en ella.
-BY_A_MACHINE = "A_MACHINE_CAN_DO_IT_FROM_WHAT_THIS_REPOSITORY_ALREADY_HOLDS"
-BY_A_PERSON_WITH_THE_DOCUMENT = "ONLY_A_PERSON_HOLDING_THE_DOCUMENT_CAN_DO_IT"
-BY_A_FACULTY_DECISION = "ONLY_A_FACULTY_OR_PROGRAMME_DECISION_CAN_DO_IT"
+# `TD-505`: los seis pasos de la verificación formal, quién puede dar cada uno y la trampa declarada de cada
+# candidato se mudaron a `curricular_source_verification.py`, el mismo módulo de producción, y se importan de
+# ahí. El motivo es el de arriba: la cadena curricular los pedía a este archivo.
+from curricular_source_verification import (   # noqa: F401,E402
+    BY_A_FACULTY_DECISION, BY_A_MACHINE, BY_A_PERSON_WITH_THE_DOCUMENT, VERIFICATION_STEPS, _traps_for,
+)
+
+
 
 #: Los pasos de la verificación formal, en orden. Cada uno dice qué se comprueba, cómo se comprueba que es el
 #: documento **oficial** y quién puede darlo. Ninguno se puede dar desde aquí.
-VERIFICATION_STEPS: tuple = (
-    {"id": "V1_THE_DOCUMENT_IS_CHOSEN", "who": BY_A_FACULTY_DECISION,
-     "what": "Se elige cuál de los candidatos de esta especialidad es EL documento oficial del programa.",
-     "how_it_is_checked": ("Queda escrito en la declaración del programa (`documents`), con quién lo eligió. "
-                          "Elegir no es medir: ningún criterio de este repositorio elige por nadie."),
-     "supplies": ("organization", "document")},
-    {"id": "V2_THE_EDITION_IS_CONFIRMED", "who": BY_A_PERSON_WITH_THE_DOCUMENT,
-     "what": "Se confirma la EDICIÓN: organización, título y versión, leídos del documento y no del nombre del archivo.",
-     "how_it_is_checked": ("Se abre el PDF y se lee la portada: la organización que lo publica, el título exacto y "
-                          "el código de versión con su fecha. La recopilación deja dicho dónde está la trampa de "
-                          "cada candidato, y esa nota viaja con el paso."),
-     "supplies": ("version",)},
-    {"id": "V3_THE_PAGE_CONVENTION_IS_READ", "who": BY_A_PERSON_WITH_THE_DOCUMENT,
-     "what": "Se registra la convención de páginas que este repositorio exige de toda fuente.",
-     "how_it_is_checked": ("Se compara la numeración impresa del documento con la del visor y se escribe cuál de "
-                          "las dos usará la localización de cada competencia, como ya hacen las fuentes de "
-                          "Urgencia (`competency_mapping.SOURCES[*]['page_convention']`)."),
-     "supplies": ("page_convention",)},
-    {"id": "V4_THE_VERIFICATION_IS_SIGNED_AND_DATED", "who": BY_A_PERSON_WITH_THE_DOCUMENT,
-     "what": "Quién verificó el documento y cuándo.",
-     "how_it_is_checked": ("`curricular_sources._document_state` rechaza una declaración que diga VERIFIED sin "
-                          "las dos cosas: una verificación que nadie firma y fecha no es una verificación."),
-     "supplies": ("verified_on", "verified_by")},
-    {"id": "V5_AT_LEAST_ONE_COMPETENCY_IS_LOCATED", "who": BY_A_PERSON_WITH_THE_DOCUMENT,
-     "what": ("Una competencia con su código, su etiqueta, su localización en el documento y al menos un "
-              "comportamiento observable en las palabras del documento."),
-     "how_it_is_checked": ("`curricular_program.declare_competency` rechaza una competencia sin comportamiento "
-                          "observable, y la localización es la página o sección según la convención de V3."),
-     "supplies": ()},
-    {"id": "V6_THE_STATE_IS_DECLARED_VERIFIED", "who": BY_A_PERSON_WITH_THE_DOCUMENT,
-     "what": "La declaración se vuelve a construir con `document_state=VERIFIED`, ya con todo lo anterior dentro.",
-     "how_it_is_checked": ("`curricular_program.declare_document` lo exige todo junto, y `may_read_evidence` pasa "
-                          "a ser cierto sólo entonces. Es el único paso que cambia lo que el marco puede hacer."),
-     "supplies": ("document_state",)},
-)
 
 #: Lo que una atestación tiene que traer para que `attest` construya siquiera una declaración. Son exactamente los
 #: campos que el validador exige y que nadie más puede suministrar.
@@ -226,23 +196,6 @@ def _candidates_of(specialty: str) -> list:
     return [item for item in collection.candidates() if item["specialty"] == str(specialty)]
 
 
-def _traps_for(candidate: Mapping) -> list:
-    """Las trampas que la propia recopilación dejó abiertas para este candidato, leídas de su texto y no de memoria.
-
-    Se leen las viñetas de la sección «Notas que la propia búsqueda deja abiertas» y se queda con las que nombran a
-    la organización de este candidato. Si esa sección desaparece o cambia de forma, esto devuelve vacío y una prueba
-    lo dice: las trampas no se escriben aquí.
-    """
-    text = (ROOT / COLLECTION_DOC).read_text(encoding="utf-8")
-    section = text.split("**Notas que la propia búsqueda deja abiertas**")[-1].split("## 2.")[0]
-    bullets = [re.sub(r"\s+", " ", item).strip(" -;") for item in re.findall(r"^- (.+?)(?=\n- |\n\n|\Z)",
-                                                                             section, re.S | re.M)]
-    said = f"{candidate.get('organization') or ''} {candidate.get('document') or ''}"
-    words = [word for word in re.split(r"[^A-Za-zÀ-ÿ]+", said) if len(word) > 3]
-    found = [item for item in bullets if any(word.lower() in item.lower() for word in words)]
-    # la convención de páginas falta en los cinco, y la nota lo dice de los cinco
-    found += [item for item in bullets if "convención de páginas" in item.lower() and item not in found]
-    return found
 
 
 def verification_protocol(specialty: str | None = None) -> dict:

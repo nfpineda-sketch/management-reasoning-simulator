@@ -75,12 +75,15 @@ class VerificationWorksheetError(ValueError):
 
 
 def _collection():
-    import test_curricular_internal_medicine_analysis as collection
+    # `TD-505`: los dos son ahora `curricular_source_verification`, un módulo de PRODUCCIÓN. Antes esta cadena pedía
+    # la recopilación a `test_curricular_internal_medicine_analysis` y los pasos a
+    # `test_curriculum_specialty_separation_analysis`, y por ahí la aplicación importaba dos módulos de prueba.
+    import curricular_source_verification as collection
     return collection
 
 
 def _separation():
-    import test_curriculum_specialty_separation_analysis as separation
+    import curricular_source_verification as separation
     return separation
 
 

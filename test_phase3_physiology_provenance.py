@@ -52,7 +52,13 @@ SOURCE = (ROOT / "test_physiology_provenance.py").read_text(encoding="utf-8")
 PINNED_FINGERPRINT_ANTERIOR_3 = "e76defc30464e4296f6e16621bde6e0f3730ea95384703385176a576d7925924"
 PINNED_FINGERPRINT_ANTERIOR_2 = "198c835828fd606ebe6c6feac41b75124ae58cd334ebe27219393526132b8367"
 PINNED_FINGERPRINT_ANTERIOR = "ab1d35e13e9df77f2a6de096d23b407dd51ad3e43f439b9d61b45bb63e5c0a64"
-PINNED_FINGERPRINT = "19bac5106f77e1439d11b46348a4437de8b39ce69aad947e145168ba0e400c26"
+#: `TD-505`, 2026-12-27: la huella se movió otra vez, y **otra vez es el censo y nada más**. La inversión de
+#: dependencia que devolvió la página de candidatos curriculares añadió tres módulos de producción
+#: --`case_opportunity_blueprint.py`, `synthetic_case_generator.py` y `curricular_source_verification.py`--,
+#: de 366 a 369 módulos raíz. No cambiaron la fisiología, ni el inventario, ni la secuencia, ni la separación,
+#: ni las concesiones: lo único que cambió es qué módulo importa a cuál.
+PINNED_FINGERPRINT_ANTERIOR_0 = "19bac5106f77e1439d11b46348a4437de8b39ce69aad947e145168ba0e400c26"
+PINNED_FINGERPRINT = "35c6421f32381c44e024579f98230aff05766b8aa5676176f457b741f2c1a535"
 
 
 # == A · la capa: un valor heredado no se puede vestir de certificado ===========================================
@@ -317,7 +323,12 @@ def test_e6_the_new_modules_do_not_change_the_count_of_application_root_modules(
     # `TD-502`, 2026-12-27: y de 365 a **366** con `curricular_framework_screen.py`, la lectura del marco
     # curricular en el portal docente. Lee la declaracion de un programa, nunca un encuentro, y no alcanza
     # el nucleo: medido en un interprete limpio por `test_curricular_framework_screen.py::test_c1`.
-    assert census["application_root_modules"] == 366
+    # `TD-505`, 2026-12-27: y de 366 a **369** con la inversión de dependencia que devolvió la página de
+    # candidatos curriculares: `case_opportunity_blueprint.py`, `synthetic_case_generator.py` y
+    # `curricular_source_verification.py`, los tres módulos de PRODUCCIÓN a los que se mudó lo que la cadena
+    # curricular le pedía a módulos de análisis de prueba. Tras la mudanza la aplicación no alcanza NINGÚN
+    # módulo `test_*` ni ninguno del núcleo, medido con los dos cruces declarados cortados.
+    assert census["application_root_modules"] == 369
     assert not pathlib.Path(pp.__file__).name.startswith("physiology")
 
 

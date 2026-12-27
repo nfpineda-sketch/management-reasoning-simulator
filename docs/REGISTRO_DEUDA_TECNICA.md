@@ -7396,3 +7396,52 @@ era mía.
 que las da en orden desde el linaje y **crece sola**: cuando se certifique una Enmienda 6, la memoización la
 cubrirá sin que nadie se acuerde de añadirla. Verificado: la guarda del linaje da **35 aprobadas** y el archivo
 memoizado sigue dando **23 aprobadas en 291 s** en el intérprete de referencia.
+
+### TD-505 — `TD-446` cerrada: la cadena curricular pedía sus candidatos a módulos de prueba
+
+**Qué pasaba.** `TD-446` midió el 2026-12-22 que, con la página de revisión de candidatos curriculares cableada,
+la aplicación alcanzaba `clinical_core` **por un camino que no es ninguno de los dos cruces declarados**:
+`app.py` → `curricular_chain` → `test_synthetic_case_generation_analysis` →
+`test_case_opportunity_blueprint_analysis` → `test_mechanism_matrix_analysis` → `clinical_core`. La página se
+descableó y el propio registro escribió la condición para devolverla: **sacar el generador a un módulo de
+producción e invertir la dependencia**. Esa condición quedó pendiente cinco días.
+
+**Qué se hizo.** La inversión, medida antes de moverla: el cierre de las ocho funciones que la cadena pedía son
+**17 funciones y 461 líneas** de las 1030 del módulo de análisis, y su única dependencia de otro módulo de prueba
+es `observation_plan`, cuyo cierre es **una** función y **una** constante. Tres módulos de producción nuevos:
+
+| módulo | qué se llevó | de dónde |
+|---|---|---|
+| `case_opportunity_blueprint.py` | `observation_plan`, `NEEDS_A_SECOND_TURN`, `BlueprintError` | `test_case_opportunity_blueprint_analysis` |
+| `synthetic_case_generator.py` | las 17 funciones del cierre, sus 25 constantes, las 5 excepciones y `CANDIDATE_CONFIGURATION` | `test_synthetic_case_generation_analysis` |
+| `curricular_source_verification.py` | `candidates`, `VERIFICATION_STEPS`, `_traps_for` y sus auxiliares | los dos módulos de Interna / Hospital Medicine |
+
+Los módulos de análisis **importan de ellos** y siguen exportando los mismos nombres, de modo que nada de lo que ya
+los llamaba cambió. Son los **mismos objetos**, no copias: lo fijó una prueba que ya existía, al primer intento de
+mudanza, cuando `BlueprintError` quedó definida dos veces y un `except` de un lado dejó de atrapar el del otro.
+
+**Medido, no declarado.** Con los dos cruces declarados cortados, desde las cinco raíces de la aplicación:
+
+| | antes de `TD-446` | hoy |
+|---|---|---|
+| módulos del núcleo alcanzables | `clinical_core` y los suyos | **ninguno** |
+| módulos `test_*` alcanzables | 5 | **ninguno** |
+
+Las once líneas del cableado **vuelven a `app.py`** y `test_shadow_core_isolation.py` pasa sus 9 pruebas con la
+página puesta. La página se abrió además **en un navegador real** con una cuenta docente sintética: los tres
+candidatos, su clase, su competencia, su caso ancla, su digesto y el aviso rojo de que no están autorizados.
+
+**Lo que no cambió.** Ni la fisiología, ni el generador (es el mismo código, movido), ni los candidatos, ni las 207
+pruebas del paquete, ni ninguna autoridad. Sigue en pie lo que la fila `U-5` del registro único dice: la **primera**
+revisión docente de un candidato debería hacerse fuera del simulador, sobre el informe. Y siguen abiertas `TD-365`
+(ninguna pantalla puede abrir el caso candidato) y `TD-366` (sus trayectorias están corridas y no revisadas).
+
+### TD-506 — dos guardas del mapeo curricular que la consolidación dejó atrás
+
+El mapeo de Interna / Hospital Medicine exige que lo disponible en un paso del registro determinista sean **32**
+rutas. Hoy son **39**: la consolidación trajo al registro el bloque del **contexto clínico** —`context`,
+`context.handover` con sus cuatro campos y `context.recent_cases`—, y 32 + 7 = 39. Las dos guardas llevaban rojas
+desde entonces, antes del primer commit de hoy, y se comprobó corriéndolas sobre `bb78690`, el candidato
+certificado, donde pasan. Repinchadas con el motivo medido, aquí y en `docs/PHASE4_CURRICULUM_SPECIALTY_SEPARATION.md`.
+Lo publicado por el léxico compartido (7 campos en la tabla y 11 ligados) **no se movió**: lo que crece es lo
+disponible, no lo ligado.

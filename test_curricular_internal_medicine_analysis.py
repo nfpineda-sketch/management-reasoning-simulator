@@ -50,31 +50,23 @@ ROOT = pathlib.Path(__file__).resolve().parent
 #: The published collection is the ONE place the candidate documents live. They are read from it rather than
 #: copied here, so this module cannot drift from the document a person will be reading, and a change to that
 #: table's shape fails loudly in a test instead of silently producing a shorter list.
-COLLECTION_DOC = "docs/PHASE3_IM_HM_DOCUMENT_COLLECTION.md"
+# `TD-505`: la recopilación, la especialidad de cada candidato y los auxiliares de su lectura se mudaron a
+# `curricular_source_verification.py`, un módulo de PRODUCCIÓN, y se importan de ahí. La cadena curricular los
+# necesitaba, y mientras los pidiera a ESTE archivo la aplicación importaba un módulo de prueba: hoy sin llegar
+# al núcleo, pero a un import de distancia de volver a llegar, que es justo lo que `TD-446` midió.
+from curricular_source_verification import (   # noqa: F401,E402
+    COLLECTION_DOC, HOSPITAL_MEDICINE_MARKERS, HOSPITAL_MEDICINE_SPECIALTY, INTERNAL_MEDICINE_MARKERS,
+    INTERNAL_MEDICINE_SPECIALTY, SPECIALTY, UNATTRIBUTED, _cells, _collection_text, _plain, candidates,
+    specialty_of_candidate,
+)
+
+
 
 #: The specialty key as this repository named it while the two specialties shared one declaration. SUPERSEDED on
 #: 2026-12-22 by the two keys below (FD-CURR4-02, ``TD-252``); kept because the superseded declaration still carries
 #: it. It is the one field of a document declaration that is the repository's own and not the document's.
-SPECIALTY = "internal_hospital_medicine"
-INTERNAL_MEDICINE_SPECIALTY = "internal_medicine"
-HOSPITAL_MEDICINE_SPECIALTY = "hospital_medicine"
-
-#: How a candidate document is attributed to one of the two specialties: by the ORGANIZATION and the TITLE the
-#: published collection already records, never by reading the document, which nobody has done. Declared here,
-#: beside the candidates, and reused by whoever needs the partition.
-HOSPITAL_MEDICINE_MARKERS = ("hospital medicine", "society of hospital medicine")
-INTERNAL_MEDICINE_MARKERS = ("internal medicine",)
-UNATTRIBUTED = "unattributed"
 
 
-def specialty_of_candidate(candidate) -> str:
-    """Which of the two specialties this candidate belongs to, from its organization and its title alone."""
-    said = f"{dict(candidate).get('organization') or ''} {dict(candidate).get('document') or ''}".lower()
-    if any(marker in said for marker in HOSPITAL_MEDICINE_MARKERS):
-        return HOSPITAL_MEDICINE_SPECIALTY
-    if any(marker in said for marker in INTERNAL_MEDICINE_MARKERS):
-        return INTERNAL_MEDICINE_SPECIALTY
-    return UNATTRIBUTED
 
 #: Until a faculty decision says otherwise. It travels with everything this module returns.
 NOT_APPROVED = cs.NOT_APPROVED
@@ -116,65 +108,8 @@ class InternalMedicineError(ValueError):
 
 
 # -- 1 · the candidate documents, and what each one is missing ------------------------------------------------------
-def _collection_text() -> str:
-    path = ROOT / COLLECTION_DOC
-    if not path.is_file():
-        raise InternalMedicineError(f"{COLLECTION_DOC} is the one place the candidate documents live, and it is "
-                                    f"not there")
-    return path.read_text(encoding="utf-8")
 
 
-def _cells(line: str) -> list | None:
-    """The cells of a numbered row of the collection's candidate table, or None for any other line."""
-    found = re.match(r"^\|\s*(\d+)\s*\|(.+)\|\s*$", line)
-    if not found:
-        return None
-    return [found.group(1)] + [cell.strip() for cell in found.group(2).split("|")]
-
-
-def _plain(cell: str) -> str:
-    """One cell as a declaration would carry it: without the document's own emphasis or code ticks."""
-    return re.sub(r"\s+", " ", str(cell).replace("**", "").replace("`", "").replace("*", "")).strip()
-
-
-def candidates() -> list:
-    """The five candidate documents, read from the published collection. None of them is a source.
-
-    What is carried is what the collection carries: the organization, the document's title, the version **as the
-    public source states it** and the link. Every one of them is ``NOT_VERIFIED`` and may not read a real
-    encounter's evidence, and that is not a property of this list -- it is what the document state means.
-    """
-    found = []
-    for line in _collection_text().splitlines():
-        cells = _cells(line)
-        if cells is None or len(cells) < 5:
-            continue
-        found.append({
-            "n": int(cells[0]),
-            "organization": _plain(cells[1]),
-            "document": _plain(cells[2]),
-            "version_as_the_public_source_states_it": _plain(cells[3]),
-            # and the one a declaration would need, which is NOT the same thing: the Royal College's policy puts
-            # the version code and the date ON THE COVER PAGE, and ACGME's international edition carries a
-            # different date. Nobody has read a cover page, so this is None -- declared, not absent by omission.
-            "version_from_the_cover_page": None,
-            "url": _plain(cells[4]),
-            # 2026-12-22: the specialty of the candidate's OWN programme, attributed from its organization and
-            # title (FD-CURR4-02). Until the split every candidate carried the combined key, so the state of one
-            # verification would have applied to both specialties at once.
-            "specialty": specialty_of_candidate({"organization": _plain(cells[1]), "document": _plain(cells[2])}),
-            "specialty_key_before_the_split": SPECIALTY,
-            "document_state": cp.NOT_VERIFIED,
-            "may_read_evidence": cp.may_read_evidence(cp.NOT_VERIFIED),
-            "nobody_opened_it": True,
-            "what_this_is_not": ("A source. It was collected from the organizations' public pages; nobody has "
-                                 "opened it for this project, so it locates no competency and carries no page "
-                                 "convention."),
-        })
-    if not found:
-        raise InternalMedicineError(f"{COLLECTION_DOC} no longer presents its candidate documents as a numbered "
-                                    f"table: the candidates cannot be read, and they are not guessed")
-    return found
 
 
 def missing_fields(candidate: Mapping) -> list:

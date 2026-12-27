@@ -113,21 +113,32 @@ if os.environ.get("MRS_PHASE3_GI_PILOT", "").strip():
     import runtime_shadow as _shadow_for_pilot
     _GI_PILOT = _gi_pilot_ui.gate(st, _gi_pilot.layer_from(_authority_for_pilot, _shadow_for_pilot, lambda: _runtime_authority_site()), ACCOUNT_CONTEXT, accounts_enabled())
 
-# TD-446 (2026-12-22): aqui estaban las once lineas que cableaban la revision docente de candidatos curriculares
-# (`curricular_chain.ui`, tras `MRS_CURRICULUM_CANDIDATE_REVIEW`). SE RETIRARON, y el motivo esta medido: el paquete
-# `curricular_chain` construye los candidatos llamando a modulos de ANALISIS DE PRUEBA -- `candidates.py` le pide ocho
-# funciones a `test_synthetic_case_generation_analysis` y `verification.py` tres cosas mas a otros dos--, y esos
-# modulos importan `clinical_core`. Con estas once lineas, el grafo de importacion iba
-# `app.py` -> `curricular_chain` -> `test_synthetic_case_generation_analysis` ->
-# `test_case_opportunity_blueprint_analysis` -> `test_mechanism_matrix_analysis` -> `clinical_core`,
-# de modo que la aplicacion alcanzaba el nucleo comun POR UN CAMINO QUE NO ES NINGUNO DE LOS DOS CRUCES DECLARADOS.
-# Lo cazo `test_shadow_core_isolation.py` con los dos cruces cortados, y es la misma clase de defecto que FD-3B-07
-# reparo el 2026-12-16 por otra ruta: entonces el cargador pedia la categoria al constructor al dibujar la pagina.
-# Que la compuerta este apagada no lo arregla: la garantia es ESTRUCTURAL y el censo es del grafo, no de la ejecucion.
-# El paquete y sus 207 pruebas se conservan enteros; lo unico que se retira es el cableado a la pagina, que es
-# reversible y que la propia linea curricular recomendaba posponer: su fila `U-5` del registro unico dice que la
-# PRIMERA revision docente de un candidato deberia hacerse FUERA del simulador, sobre el informe. Volver a cablearlo
-# exige antes sacar el generador de los modulos de prueba a un modulo de produccion, que es `TD-446`.
+# TD-446 (2026-12-22) retiro de aqui las once lineas que cableaban la revision docente de candidatos curriculares,
+# porque `curricular_chain` construia los candidatos llamando a modulos de ANALISIS DE PRUEBA y esos modulos importan
+# `clinical_core`: el grafo iba `app.py` -> `curricular_chain` -> `test_synthetic_case_generation_analysis` ->
+# `test_case_opportunity_blueprint_analysis` -> `test_mechanism_matrix_analysis` -> `clinical_core`, y la aplicacion
+# alcanzaba el nucleo comun POR UN CAMINO QUE NO ES NINGUNO DE LOS DOS CRUCES DECLARADOS. El propio registro escribio
+# la condicion para volver: sacar el generador a un modulo de produccion e invertir la dependencia.
+#
+# TD-505 (2026-12-27) hizo esa inversion y el cableado VUELVE. El generador vive ahora en `synthetic_case_generator`
+# y el plano de oportunidades en `case_opportunity_blueprint`, los dos modulos de produccion, y son los modulos de
+# analisis los que LOS IMPORTAN A ELLOS, no al reves. La garantia sigue siendo ESTRUCTURAL y la mide
+# `test_shadow_core_isolation.py` con los dos cruces declarados cortados: lo que cambio no es la compuerta, es el
+# grafo de importacion.
+#
+# FD-CURR5 (TD-365): la revision docente de candidatos curriculares es EXCLUSIVAMENTE DOCENTE. Apagada salvo que un
+# operador la nombre, y con la bandera ausente --todo despliegue ordinario, el primer piloto, toda prueba que no la
+# nombre-- esto es UNA consulta del entorno: no se importa nada y el texto visible de esta aplicacion no cambia.
+# Nombrada, reemplaza el tablero de una cuenta docente y FALLA CERRADO ante una contrasena compartida, una cuenta de
+# residente, una bandera venida de Secrets, Streamlit Community Cloud u otro entorno docente nombrado en el mismo
+# proceso. Dibuja solo material almacenado y derivado: no corre ningun encuentro, no abre autoridad, no registra
+# ningun caso, no crea intento, no toca la puntuacion y no persiste nada.
+if os.environ.get("MRS_CURRICULUM_CANDIDATE_REVIEW", "").strip():
+    import curricular_chain.ui as _candidate_review_ui
+    _CANDIDATE_REVIEW = _candidate_review_ui.gate(st, ACCOUNT_CONTEXT, accounts_enabled())
+    if _CANDIDATE_REVIEW.get("enabled"):
+        _candidate_review_ui.page(st, _CANDIDATE_REVIEW)
+        st.stop()
 
 
 def _gi_pilot_encounter():

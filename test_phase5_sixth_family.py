@@ -301,7 +301,12 @@ def test_c5_no_mueve_el_censo_sellado_de_modulos_raiz():
     # `TD-502`, 2026-12-27: y de 365 a **366** con `curricular_framework_screen.py`, la lectura del marco
     # curricular en el portal docente. Lee la declaracion de un programa, nunca un encuentro, y no alcanza
     # el nucleo: medido en un interprete limpio por `test_curricular_framework_screen.py::test_c1`.
-    assert pp.reader_census()["application_root_modules"] == 366
+    # `TD-505`, 2026-12-27: y de 366 a **369** con la inversión de dependencia que devolvió la página de
+    # candidatos curriculares: `case_opportunity_blueprint.py`, `synthetic_case_generator.py` y
+    # `curricular_source_verification.py`, los tres módulos de PRODUCCIÓN a los que se mudó lo que la cadena
+    # curricular le pedía a módulos de análisis de prueba. Tras la mudanza la aplicación no alcanza NINGÚN
+    # módulo `test_*` ni ninguno del núcleo, medido con los dos cruces declarados cortados.
+    assert pp.reader_census()["application_root_modules"] == 369
 
 
 def test_c6_el_comportamiento_vigente_de_la_sala_es_IDENTICO_al_del_arbol_base():
