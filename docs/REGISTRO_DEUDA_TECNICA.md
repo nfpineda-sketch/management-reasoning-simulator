@@ -8037,3 +8037,32 @@ donde no lo hay, ¿debe alguien escribirlo y con qué entrada?— y conviene dec
 **Abierto a decisión clínica y docente** (`docs/PHASE5_UNWRITTEN_CHANNELS.md`): cuáles de los tres canales
 efectivamente vacíos deben tener escritor; qué hacer con la nota de `G`; y si la consciencia debe leer `G` donde `G`
 existe.
+
+### `TD-536` · Una cifra del censo curricular que dos entradas deliberadas movieron y nadie repuntó
+
+**Hallada barriendo la cadena curricular completa** —los archivos que el nivel 2 **no** cubre, porque ningún patrón
+curricular está en `NIVEL2_FIJO`—. `test_curriculum_specialty_separation.py` afirmaba que el léxico compartido vincula
+**11** de los 39 campos del Management Trace; medido, son **13**.
+
+**Clasificada con evidencia:** falla **idéntica** en `895c124`, exportado con `git archive` y corrido aparte. Es
+**previa**, no una regresión de este ciclo.
+
+**La causa, medida.** Las dos entradas que faltaban en la cuenta son `context.handover.interpretation` (añadida por
+CT-2) y `context.recent_cases` (añadida por CT-3): **las dos mitades materiales del encuadre**, que se añadieron a
+propósito y cuyo efecto sobre este censo nadie repuntó. 13 − 2 = 11.
+
+**Lo que NO es.** No es la confusión de contexto y conducta de `TD-523` y `TD-530`. Comprobado: las dos nociones de
+contexto —`is_context_not_conduct` del módulo y `cb._is_context`— **coinciden en los trece**, y este contador cuenta
+**todo** campo ligado, contexto incluido, desde siempre; la distinción viaja aparte, en `conduct_fields` (22) y
+`context_fields` (17). De los trece ligados, **cinco son de contexto y ocho de conducta**, y eso quedó como dos
+aserciones nuevas para que la cifra no vuelva a ocultar la distinción.
+
+**Prueba adaptada, y por qué se puede.** La cifra se repuntó con el motivo escrito en el código. Lo que la prueba
+protege sigue protegido: que cada capa contenga a la anterior (`published < bound < STEP_PATHS`, estructural, intacta)
+y que ninguna celda de competencia se rellene. El propio archivo ya llevaba un repunte anterior por la misma causa y
+con el mismo mecanismo (`TD-506`: «eran 32 hasta que la consolidación trajo las siete rutas del contexto clínico»), de
+modo que repuntar es la convención del archivo, no un debilitamiento.
+
+**Barrido completo del resto de la cadena:** `test_clinical_trace*`, `test_phase3_curric*`, `test_phase5_curric*`,
+`test_curricular_program*` y `test_reasoning_*` —once archivos, **215 pruebas, todas verdes**—. No hay más defectos de
+la forma de `TD-526` a `TD-530` en esta cadena.

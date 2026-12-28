@@ -210,11 +210,21 @@ def test_the_mapping_covers_every_available_field_of_the_record_and_fills_in_no_
 
 def test_the_mapping_is_an_expansion_of_the_published_proposal_and_says_by_how_much():
     found = sep.expanded_mapping(cr.internal_medicine())
-    # siete campos en la tabla publicada, once que el léxico compartido vincula, treinta y nueve disponibles
+    # siete campos en la tabla publicada, trece que el léxico compartido vincula, treinta y nueve disponibles
     # (`TD-506`: eran 32 hasta que la consolidación trajo las siete rutas del contexto clínico)
+    # 2026-12-28 (`TD-536`): la cifra de ligados pasó de 11 a 13 por DOS entradas de léxico que se añadieron a
+    # propósito y que nadie repuntó aquí -- `context.handover.interpretation` (CT-2) y `context.recent_cases` (CT-3),
+    # las dos mitades materiales del encuadre. No es la confusión de contexto y conducta de `TD-523` y `TD-530`: este
+    # contador cuenta TODO campo ligado, contexto incluido, desde siempre --de los 13, cinco son de contexto y ocho de
+    # conducta-- y la distinción viaja aparte, en `conduct_fields` y `context_fields`. Lo que la prueba protege sigue
+    # protegido: que cada capa contenga a la anterior, y que ninguna celda de competencia se rellene.
     assert found["fields_in_the_published_proposal"] == 7
-    assert found["fields_bound_by_the_shared_lexicon"] == 11
+    assert found["fields_bound_by_the_shared_lexicon"] == 13
     assert found["fields_total"] == 39
+    # y la distinción que esta cifra NO hace, hecha explícita: de los trece, cinco son contexto y ocho conducta
+    ligados = [item for item in found["fields"] if item["bound_by_the_shared_lexicon"]]
+    assert len([item for item in ligados if item["is_context_not_conduct"]]) == 5
+    assert len([item for item in ligados if not item["is_context_not_conduct"]]) == 8
     published = {item["records_in"] for item in found["fields"] if item["in_the_published_proposal"]}
     bound = {item["records_in"] for item in found["fields"] if item["bound_by_the_shared_lexicon"]}
     assert published < bound < set(cv.STEP_PATHS), "cada capa contiene a la anterior"
