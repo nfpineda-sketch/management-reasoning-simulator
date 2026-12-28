@@ -8448,6 +8448,90 @@ bloque es **complementario**, no los sustituye. No se tocó `clinical_core/` ni 
 
 **Estado.** Cerrada e incorporada al proceso.
 
+### `TD-554` — `phase6_mechanisms/`: lactato, consciencia y colapso, ya ejecutables
+
+**Qué se hizo.** El mandato del 2026-12-28 pidió pasar de medir a **implementar**. `phase6_mechanisms/` es ese carril:
+código que corre, apagado por omisión, **sin editar `clinical_core/`** (comprobado por prueba en los tres módulos).
+Un paquete y no módulos raíz, para no mover el censo sellado, igual que `phase5_families/`.
+
+#### 1 · Lactato (`phase6_mechanisms/lactate.py`, 23 pruebas)
+
+**El diseño cambió por una medición, antes de escribirlo.** El plan era derivar el exceso reversible de llegada del
+déficit de oxígeno de la llegada; medido, ese déficit vale **0,0000 en ocho de diez** casos migrados, así que el
+mecanismo habría puesto el exceso en cero para casi todos. Se descartó.
+
+Lo que la misma medición mostró es el defecto real: **ocho de diez familias ya declaran `exceso = lactato − 1,00`**
+—la misma basal común, caso por caso— y **los dos de la hemorragia digestiva declaran 0,00**. El ajuste por familia
+estaba **en GI**, no fuera. El candidato no añade una convención: **quita la excepción**.
+
+    exceso_de_llegada = max(0, lactato_de_llegada − basal_comun)
+
+Una sola constante común, provisional, con tres testigos; la evolución la integra el **núcleo certificado tal cual**.
+Cursos comparados en `gi_bleed_57m`, 240 min:
+
+| escenario | HOY (apagado) | `CONVENTION` (1,00) | `GI_REGION_LOW` (2,80) |
+|---|---|---|---|
+| sin tratamiento | 4,40 → **6,14** | 4,40 → **2,80** | 4,40 → **4,56** |
+| cristaloide 2000 mL | 4,40 → 5,43 | 4,40 → 2,09 | 4,40 → 3,86 |
+| sangre 2 U precoz | 4,40 → **4,40** | 4,40 → **1,06** | 4,40 → **2,83** |
+| sangre 4 U tardía | 4,40 → 4,44 | 4,40 → 1,10 | 4,40 → 2,87 |
+| cristaloide + sangre | 4,40 → **4,40** | 4,40 → 1,06 | 4,40 → 2,83 |
+
+**Hoy, una reanimación completa termina exactamente en la cifra de llegada** —4,40— y 4 unidades tardías terminan
+**más alto** (4,44). El lactato no lleva información. Con el testigo de la región de GI, sube sin tratar y **baja al
+transfundir**, que es lo que se buscaba.
+
+**La tensión que el candidato destapa, y no resuelve por decreto.** Con la basal 1,00 que las otras ocho implican, el
+lactato de una hemorragia **no controlada baja solo**, lo que clínicamente no corresponde. Para que suba sin tratar y
+baje al transfundir, la basal de GI tendría que estar en **[2,80; 4,00]**, incompatible con el 1,00 de las demás.
+**Las dos restricciones no se satisfacen con una sola basal común.** El hallazgo es que el problema no está en la
+basal, sino en que el lactato de llegada de GI (4,40) es incompatible con su propia fisiología bajo el mecanismo
+común: o la cifra de llegada es alta, o la producción y el aclaramiento de esa familia no son los comunes.
+
+**Limitación medida y declarada:** el candidato distingue **si** se trató, no **cuánto** ni **cuándo** — 1 U precoz,
+2 U precoces y 4 U tardías terminan dentro de **0,06 mmol/L**.
+
+#### 2 · Consciencia (`phase6_mechanisms/consciousness.py`)
+
+**Las dos piezas ya estaban declaradas en el núcleo, en estados distintos**, y eso cambió el diseño: `hypoglycaemia`
+es una de las **seis señales agudas** con su tubería completa y el mapeo `UNSET` —el sustrato no necesita canal, sino
+que se **declare** su mapeo, que es un valor de perfil—; `pharmacologic_cns_depression` está en `FUTURE_MODIFIERS`,
+declarado y **no** implementado, y ése sí recibe escritor en esta capa.
+
+**La doble contabilización, resuelta donde el núcleo ya la había resuelto y donde no.** El núcleo compone con el
+**máximo** y lo justifica: «never a sum: correlated insults of one shock are not independent additive injuries». Eso
+es correcto para los insultos de un mismo shock y **se conserva intacto**. Pero el fármaco y el sustrato **no son del
+shock**: un opioide deprime con la presión perfecta. Bajo un máximo puro, un paciente opioide **y** en shock mostraría
+sólo el mayor — el defecto espejo de contar dos veces. El candidato compone las causas **independientes** con
+`1 − Π(1−b)`: acotada en [0, 1], se reduce a la otra cuando una vale 0, y **no suma el mismo déficit** porque lo que
+lee cada canal es **disjunto**, comprobado por prueba y no declarado.
+
+**La reversibilidad viene de la primitiva ya certificada**, `encephalopathy.burden_after`, no de una regla nueva.
+Medido: con el efecto opioide pleno 40 min y naloxona después, la carga va de **0,993** a **0,262** (20 min), **0,069**
+(40 min) y **0,005** (80 min); **sin** naloxona se queda en 1,000 y no revierte nunca. La naloxona no «cura» nada:
+deja de haber fármaco. La **lesión estructural** queda en `N`, estática y **fuera** de toda composición reversible,
+que es la única de las cinco donde el estatismo corresponde. La lectura devuelve **de qué** está hecha la alteración,
+que es la diferencia entre «obnubilado» y «obnubilado por el opioide».
+
+#### 3 · Colapso (`phase6_mechanisms/collapse.py`)
+
+La **regla certificada se conserva**, marcada, y una prueba comprueba que sigue dando lo mismo que
+`collapse_signal` del núcleo sobre los mismos pares: comparar no es sustituir. Las cuatro reglas separan el caso que
+`TD-551` señaló —entrega en fallo completo con perfusión intacta: mínimo **0,000**, máximo **1,000**—.
+
+**La transición terminal explícita** resuelve la contradicción del minuto 349 sin inventar un umbral. El estado
+imposible es *pulso y presión con gasto nulo*, y la resolución coherente no es elegir un corte: es **nombrar lo que
+eso ya es**, una actividad eléctrica sin pulso, que el vocabulario del núcleo ya tiene. Apagada no devuelve nunca una
+transición; encendida dispara **sólo** en esa condición exacta (con gasto, no; sin pulso, tampoco), hay **un solo**
+destino declarado, y el ritmo resultante lo construye el **tipo del núcleo** con sus propias invariantes, de modo que
+un estado incoherente lo rechazaría `RhythmState` y no una comprobación de esta capa.
+
+**Lo que no se hizo.** Nada encendido, ninguna magnitud elegida, ninguna autoridad ampliada, `clinical_core/` sin
+editar, ningún registro sellado tocado, ninguna pantalla lee nada de aquí y ninguna persona docente ha revisado
+ninguna trayectoria. La calibración, la selección y la validación clínica van agrupadas aparte.
+
+**Estado.** Implementado, apagado por omisión, con invariancia y sensibilidad probadas.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
