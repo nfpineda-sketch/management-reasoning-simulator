@@ -188,7 +188,10 @@ formativa tal como está, su lectura sería estrecha en esa una, y eso debe deci
    ser campos del registro del encuentro. Eso es una **versión nueva** del registro y un **registro sucesor** del
    ejemplo publicado. (R1-07·b1 y R2-03·b2 **ya se leen** desde el 2026-12-28: su evidencia es la respuesta del
    residente, no el material. Lo que sigue pendiente es qué casos ofrecen cada elemento del encuadre: hoy 6 de 31
-   ofrecen `HANDOVER_IMPRESSION` y **0 de 31** ofrecen `RECENT_CASE_CONTEXT`.)
+   ofrecen `HANDOVER_IMPRESSION`. *[Corrección del 2026-12-28: esta nota decía además «**0 de 31** ofrecen
+   `RECENT_CASE_CONTEXT`». Es cierto por caso y **engañoso por la unidad**: ese elemento se indexa por
+   **desafío**, no por caso (`encounter_framing.recent_case_context_of(challenge_id)`), y **1 de 8** desafíos lo
+   ofrece —`R2-03`, vía el sesgo de disponibilidad—. `docs/PHASE6_RECENT_CASE_CONTEXT.md`]*)
 
 ## 7. Lo que este paquete no hace
 

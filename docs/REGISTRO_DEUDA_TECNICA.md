@@ -9327,3 +9327,19 @@ sin magnitud pendiente (`consciousness`, `haemorrhage`) están bloqueadas por
 `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` y por la divergencia de transfusión de la etapa 3B.
 
 Promovible técnicamente, magnitud elegida y validado clínicamente siguen siendo tres cosas distintas.
+
+## TD-569 · La mitad del apuntado de R2-03 no discrimina
+
+**Fecha:** 2026-12-28 · **Decisión:** mandato del 2026-12-28, punto 2f · **Estado:** abierto
+
+Ver `docs/PHASE6_RECENT_CASE_CONTEXT.md`.
+
+1. **Corrección de medición:** «0 de 31 casos ofrecen `RECENT_CASE_CONTEXT`» es cierto por caso y engañoso por la
+   unidad. El elemento se indexa por **desafío** y **1 de 8** lo ofrece (`R2-03`). Corregido en su sitio en
+   `docs/PHASE3_EM_FRAMEWORK_REVIEW_PACKAGE.md`, sin borrar lo que decía.
+2. **No hacen falta variantes sintéticas:** la pareja curricularmente pertinente (`R2-03` × `pulmonary_embolism`) ya
+   existe con dos pacientes del banco. La autorización del mandato cubre un hueco que, medido, no existe, y por eso
+   no se creó ninguna variante.
+3. **Abierto a decisión docente:** `R2-03` declara `pneumonia` entre sus familias, y ahí el contexto apunta **hacia**
+   la respuesta correcta, de modo que comparar y no comparar llevan al mismo manejo. No es un defecto del código:
+   es una pregunta sobre el diseño del desafío, y no se cambió aquí.
