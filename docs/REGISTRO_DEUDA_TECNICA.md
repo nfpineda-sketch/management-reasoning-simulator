@@ -8089,3 +8089,28 @@ y nadie escribe (`TD-535`). Así que **abrir la bradicardia no es migrar una fam
 
 **Abierto a decisión clínica y docente** (`docs/PHASE5_FAMILY_QUEUE_REQUIREMENTS.md`): en qué orden se abre la cola, y
 si la bradicardia va antes o después de que `K` tenga escritor. Nada se registró, se escribió ni se mapeó.
+
+### `TD-538` · La cadena de sucesión del registro, recorrida como cadena y no registro por registro
+
+**Medido, sólo lectura** (`test_trace_succession_chain.py`, 13 pruebas). Cierra un hueco de verificación, no un defecto:
+`test_phase3_historical_record_versioning.py` comprueba mucho de **cada** registro por separado —procedencia completa
+(`v2`), cada defecto rechazado por su nombre (`v3`), el sello como digesto de su contenido (`v5`), nunca sobrescrito
+(`v7`), **todos** indexados y byte por byte lo que el índice fija (`v8`), el sucesor deja al antecesor donde estaba
+(`v10`)—, pero **ningún arnés recorría los enlaces entre ellos**. `v8` fija cada archivo; nadie seguía la cadena.
+
+**Lo medido sobre los nueve registros publicados del ejemplo:** una **sola raíz**; cada eslabón nombra un archivo que
+existe; desde cualquier registro se llega a la raíz **sin ciclos**; la cadena principal tiene **ocho** eslabones desde
+el séptimo sucesor; y **ninguno es byte por byte otro** —cinco comparten el mismo largo de 69 223 bytes, de modo que el
+largo no distinguía y la huella sí—.
+
+**La evidencia es la misma en los nueve** (un solo `source_data_digest`) y **el código generador no**: es exactamente
+lo que el contrato de versionado dice —lo que cambia entre un registro y su sucesor es el código que lee los eventos,
+no los eventos—.
+
+**La única colisión de identidad del árbol, comprobada como única.** `SUCCESSOR_3` y
+`SUCCESSOR_3_PHASE5_PARALLEL` llevan el **mismo** `record_id` y dicen suceder al **mismo** antecesor, con contenido
+distinto. **No es un hallazgo nuevo ni se resolvió:** es el par cuya conservación íntegra se ordenó expresamente, está
+declarado en el registro de deuda y en el índice histórico, y el arnés comprueba que **siguen las dos, con su
+procedencia**, en vez de elegir una.
+
+**Nada generado, nada reescrito:** el arnés comprueba que `docs/revision/` quedó intacto.
