@@ -1,0 +1,117 @@
+# La transición hacia el paro circulatorio
+
+*2026-12-28 · `test_circulatory_arrest_transition.py` (11 pruebas) · sólo lectura, sin elegir ninguna magnitud*
+
+El mandato pide profundizar en «la transición hacia el paro circulatorio». Esto lo mide. Declara la Enmienda 2 sobre
+**copias** del perfil, con los tres testigos que ya existen y están ratificados sólo para desarrollo, y lee. No toca
+`clinical_core/`, no elige ningún parámetro y no escribe ningún registro.
+
+---
+
+## 1 · La ruta blanda sí es alcanzable, y lo que la retrasa es el tiempo
+
+`TD-468` registra que la regla del colapso está apagada por omisión, con **0 de 10** casos que la declaren. Eso es
+cierto **del encuentro**: en los 60 minutos que usan las diez corridas publicadas la señal del colapso es **0 en las
+diez**, medido. Pero la razón no es un mecanismo que falte. **Es el tiempo.**
+
+La hemorragia digestiva sin tratar, estirada, recorre la transición completa:
+
+| minuto | perfusión | entrega | fallo perf. | fallo entr. | señal | carga | salida | SBP | estado |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1,0000 | 1,0000 | 0 | 0 | 0 | 0 | 1,0000 | 88 | `NONE` |
+| 60 | 0,8252 | 0,8219 | 0 | 0 | 0 | 0 | 0,8252 | 73 | `NONE` |
+| 120 | 0,6579 | 0,6485 | 0 | **0,4059** | 0 | 0 | 0,6579 | 58 | `NONE` |
+| 180 | 0,4925 | 0,4786 | **0,2873** | 1,0000 | 0,2873 | 0,2521 | 0,4925 | 43 | `NONE` |
+| 240 | 0,3242 | 0,3097 | 1,0000 | 1,0000 | 1,0000 | 0,9996 | 0,3242 | 29 | **`ESTABLISHED`** |
+| 300 | 0,1487 | 0,1393 | 1,0000 | 1,0000 | 1,0000 | 1,0000 | 0,1487 | 13 | `ESTABLISHED` |
+| 348 | 0,0007 | 0,0006 | 1,0000 | 1,0000 | 1,0000 | 1,0000 | 0,0007 | 0 | `ESTABLISHED` |
+
+Los cruces exactos, idénticos en los dos casos:
+
+- el canal de **entrega** abre en el minuto **85**;
+- el de **perfusión**, en el **160**;
+- `IMPENDING` en el **190**;
+- `ESTABLISHED` en el **209**.
+
+**El veredicto no depende del testigo**: los tres llegan a `ESTABLISHED` y separan sólo el cuándo.
+
+---
+
+## 2 · Lo que lo retrasa es la conjunción, y es la regla que las personas docentes eligieron
+
+El colapso blando lee `min(fallo de perfusión, fallo de entrega)` —A2-FD-018—: hacen falta los **dos** canales a la
+vez, y el máximo, que dejaría que uno solo bastara, es exactamente lo que se rechazó. Por eso la conjunción abre con
+el **segundo** canal, 75 minutos después del primero.
+
+Y por eso **los dos opioides no pueden colapsar**, por mucho que caiga su saturación: llevan su canal de entrega al
+fallo **total** (1,0000) y su perfusión **nunca** falla. Medido en el horizonte del encuentro:
+
+| corrida | mín. perfusión | mín. entrega | máx. fallo perf. | máx. fallo entr. | máx. señal |
+|---|---|---|---|---|---|
+| `opioid_35m` | 1,0000 | **0,3051** | 0,0000 | **1,0000** | 0,0000 |
+| `opioid_67f` | 1,0000 | 0,4431 | 0,0000 | 1,0000 | 0,0000 |
+| `gi_bleed_57m` / `72f` | 0,8252 | 0,8219 | 0,0000 | 0,0000 | 0,0000 |
+| `acs_70f_left_main` | 0,9270 | 0,8884 | 0,0000 | 0,0000 | 0,0000 |
+| `pulmonary_embolism_33f` | 0,9000 | 0,8625 | 0,0000 | 0,0000 | 0,0000 |
+| las otras cuatro | ≥ 0,9370 | ≥ 0,8465 | 0,0000 | 0,0000 | 0,0000 |
+
+La hemorragia es el **único** caso que mueve las dos coordenadas. Es coherente con `TD-520`: allí la consciencia del
+opioide progresaba por la carga sistémica, que lee **un** canal; el colapso exige los dos.
+
+---
+
+## 3 · `ESTABLISHED` se alcanza y no tiene consecuencia
+
+El estado dura **140 minutos** —del 209 al 348— con el **pulso presente** todo el tiempo y la presión cayendo de 29 a
+**0 mmHg**. Durante esos 140 minutos no pasa nada: no hay transición terminal, no hay paro, no hay nada que el estado
+produzca. **Se alcanza, se queda, y no significa nada todavía.**
+
+---
+
+## 4 · El núcleo rehúsa, y lo rehúsa bien
+
+En el minuto **349** la salida efectiva llega a cero con el pulso presente, y el núcleo **detiene la corrida**:
+
+> `minute 349: effective output reached zero while a pulse is present and no declared terminal transition applied (the
+> collapse rule is off or its criterion is not met; threshold and dwell are TBD), so the run stops instead of showing a
+> pulse and a blood pressure without output`
+
+Es una **frontera declarada**, no un resultado callado: el núcleo dice el minuto, dice qué pasó, dice que el umbral y
+la permanencia están por decidir, y se niega a mostrar un pulso y una presión sin gasto. Eso es lo correcto, y nombra
+con precisión la decisión que falta.
+
+---
+
+## 5 · La ruta dura no tiene escritor
+
+En todo `clinical_core/` la **única** línea que asigna `pulse_present=False` es el **lector** de `derived.py:1994`.
+Ningún contribuidor puede apagar el pulso. La ruta dura del predicado —«sin pulso es inmediato y estructuralmente
+suficiente»— existe, está escrita, y **nada puede activarla**.
+
+---
+
+## 6 · Una observación lateral que confirma lo ya registrado
+
+Las dos hemorragias son **idénticas en cada coordenada relativa** a lo largo de los 348 minutos y difieren sólo en la
+presión absoluta (88 contra 98 mmHg al llegar). Confirma que la presión es **una sola fuente** escalada por el arribo
+de cada paciente, como ya decía el cierre de la etapa 3B.
+
+---
+
+## Lo que esto NO es
+
+Ni una decisión de encender la regla del colapso, ni una elección de testigo, ni una propuesta de umbral o de
+permanencia, ni validación clínica. `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`, los tres testigos siguen siendo
+testigos y nadie ha revisado estas trayectorias.
+
+## Lo que queda a decisión docente
+
+1. **Qué debe hacer `ESTABLISHED`.** Hoy se alcanza y dura 140 minutos sin consecuencia. El núcleo mismo dice que el
+   umbral y la permanencia están por decidir.
+2. **Si la ruta dura debe tener un escritor**, y cuál: qué puede apagar el pulso de un paciente.
+3. **Si la conjunción debe seguir siendo el mínimo** en todo contexto. Está decidida (A2-FD-018) y la medición muestra
+   su costo: un paciente en fallo **total** de entrega, con la presión intacta, no colapsa. Puede ser correcto —es
+   justamente el opioide, que se trata con naloxona y ventilación, no con vasopresores—, pero conviene que la
+   decisión se tome **viendo** ese caso.
+4. **Si un encuentro debe poder llegar a esto.** A 60 minutos no llega ninguno; el primer cruce está a 190. Si la
+   transición debe ser alcanzable en un encuentro, lo que hay que decidir es la **escala temporal**, no el mecanismo.

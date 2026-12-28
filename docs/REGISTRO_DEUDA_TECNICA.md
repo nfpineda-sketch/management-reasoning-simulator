@@ -7778,3 +7778,32 @@ trayectorias.
 
 **Dónde.** `test_consciousness_ceiling.py` §5 y `docs/PHASE5_CONSCIOUSNESS_CEILING.md` §5. **Abierta a decisión
 docente**, ahora con la evidencia que la decisión necesitaba.
+
+### `TD-521` · La transición al paro circulatorio existe, es alcanzable, y el estado que alcanza no significa nada
+
+**Qué se midió** (`test_circulatory_arrest_transition.py`, 11 pruebas; sólo lectura, sin elegir ninguna magnitud).
+Corrige una lectura anterior: `TD-468` registra la regla del colapso apagada con **0 de 10** casos que la declaren, y
+eso es cierto **del encuentro** —en los 60 minutos de las diez corridas la señal es 0 en las diez—, pero la razón es el
+**tiempo**, no un mecanismo que falte. La hemorragia digestiva sin tratar recorre la transición completa: el canal de
+**entrega** abre en el minuto **85**, el de **perfusión** en el **160**, `IMPENDING` en el **190** y `ESTABLISHED` en el
+**209**. Los tres testigos llegan al mismo veredicto y separan sólo el cuándo.
+
+**Por qué tarda.** La conjunción es `min(perfusión, entrega)` —A2-FD-018, la regla que se eligió frente al máximo—, así
+que abre con el **segundo** canal, 75 minutos después del primero. Consecuencia medida: los dos opioides llevan su
+entrega al fallo **total** (1,0000) con la perfusión intacta (0,0000) y **no pueden colapsar**. La hemorragia es el
+único caso que mueve las dos coordenadas.
+
+**El hueco.** `ESTABLISHED` dura **140 minutos** —del 209 al 348— con el pulso presente y la presión cayendo de 29 a 0
+mmHg, y **no tiene consecuencia**: no hay transición terminal ni paro. En el minuto **349** la salida llega a cero con
+pulso y el núcleo **detiene la corrida** con `UnresolvedBoundary`, diciendo que el umbral y la permanencia están por
+decidir, en vez de mostrar un pulso y una presión sin gasto. Es una frontera declarada, y nombra con precisión lo que
+falta. La **ruta dura** no tiene escritor: la única línea que asigna `pulse_present=False` en todo `clinical_core/` es
+el lector de `derived.py:1994`.
+
+**Lo que esto NO es.** Ni una decisión de encender la regla, ni una elección de testigo, ni una propuesta de umbral o
+permanencia, ni validación clínica.
+
+**Dónde.** `docs/PHASE5_CIRCULATORY_ARREST_TRANSITION.md`. **Abierta a decisión docente**, con cuatro preguntas
+nombradas: qué debe hacer `ESTABLISHED`, si la ruta dura debe tener escritor, si la conjunción debe seguir siendo el
+mínimo viendo el caso del opioide, y si un encuentro debe poder llegar a esto —que es una decisión de escala temporal,
+no de mecanismo—.
