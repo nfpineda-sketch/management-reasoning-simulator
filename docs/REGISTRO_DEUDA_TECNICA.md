@@ -7968,3 +7968,29 @@ llegan al núcleo por contribuyentes que ya existen. Para estas tres familias **
 segundo adaptador del edema; y qué debe decir la columna «¿adaptador?» de la tabla —hoy dice lo que el registro lleva
 y se lee como lo que el árbol tiene escrito—. La cola real de familias **sin nada escrito** son **tres**: bradicardia,
 cólico renal y trauma.
+
+### `TD-533` · La consciencia que el núcleo reporta no es un mecanismo neurológico: son dos umbrales
+
+**Medido, sólo lectura** (`test_cerebral_oxygenation_channels.py`, 17 pruebas, diez corridas × sesenta minutos). Con el
+perfil comprometido el nivel de consciencia es **exactamente** `max(llegada, escalera de presión, escalera de
+saturación)` —`((80, 1), (65, 2))` para la sistólica y `((87, 1), (80, 2))` para la saturación—, recomputado minuto a
+minuto desde el propio perfil. El núcleo llama a esas escaleras **«duplicativas»** en su propio comentario.
+
+**Son dos razones por las que el mecanismo está mudo, no una.** `TD-519` y `TD-520` midieron que con la Enmienda 2
+declarada el opioide progresa por la carga **sistémica**. Lo que faltaba medir: el deterioro **primario** (`N`) vale
+**0,00 en las diez corridas y en los sesenta minutos**, porque **ninguna familia migrada lo escribe**. Así que la
+mitad primaria de la Enmienda 2 estaría muda **aunque la enmienda se declarara**. Es la misma forma que la ruta dura
+del paro circulatorio (`TD-521`): un canal que existe, se lee y no tiene escritor. Con `N` en cero,
+`primary_neurologic` se reduce al piso del nivel de llegada (0,00 · 0,25 · 0,50) y es estático en el encuentro.
+
+**Cuál escalera mueve a cuál:** **una** por presión (`gi_bleed_57m`), **cinco** por saturación (edema pulmonar, que
+sube **dos** peldaños; las dos embolias; y los dos opioides, cuyo peldaño queda **tapado** porque su llegada ya es 2 y
+el nivel es un máximo), y **cuatro** sin movimiento alguno.
+
+**`cerebral_glucose_gain`**, el único término del perfil que nombra lo cerebral, vale `None` en las diez: hoy no hay
+**ninguna entrada cerebral propia**.
+
+**Abierto a decisión clínica y docente** (`docs/PHASE5_CEREBRAL_OXYGENATION_CHANNELS.md`): si la consciencia debe venir
+de un mecanismo o pueden quedarse los dos umbrales; si `N` debe tener escritor y cuál; y si debe existir una entrada
+cerebral propia. Las tres son una sola pregunta: **qué significa aquí que un cerebro esté mal perfundido** — hoy el
+código responde «que la presión bajó de 80 o la saturación de 87».
