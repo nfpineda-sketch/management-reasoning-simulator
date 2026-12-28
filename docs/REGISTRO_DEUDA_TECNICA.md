@@ -8288,6 +8288,76 @@ ninguna garantía se debilitó: las aserciones de los 3 registros y los 480 valo
 
 **Estado.** Cerrada.
 
+### `TD-551` — las cinco fuentes de la consciencia y la regla del colapso, medidas
+
+**Qué se hizo.** El punto 3 del mandato del 2026-12-28 pedía una representación mecanística candidata que
+distinguiera **flujo**, **contenido de oxígeno**, **disponibilidad de sustrato**, **depresión farmacológica** y
+**lesión neurológica estructural**, sin doble contabilización y conservando la reversibilidad; decidir **qué canales
+necesitan escritor propio** sin presuponer que toda alteración entra por `N`; conservar provisionalmente la regla del
+mínimo y comparar alternativas; e **investigar por qué la entrega no determina la conjunción**. Todo eso está medido
+en `test_consciousness_channels_analysis.py` y `test_consciousness_channels.py` (**22 pruebas**, verdes), que sólo
+**leen** lo que el núcleo calcula. `clinical_core/` no se editó, comprobado por prueba.
+
+**Los dos canales que hay, leídos del propio núcleo.** `F` (`aux.systemic_encephalopathy_burden`) se mueve con la
+**entrega relativa sola** —su docstring lo dice: «no pressure, SpO2 or lactate is read here»— y `N`
+(`primary_neurologic`) es «leído como sí mismo, nunca escrito por una causa sistémica, **estático en el encuentro**».
+Dos canales para cinco fuentes.
+
+| fuente | canal de hoy | ¿escritor propio? | ¿reversible en el encuentro? |
+|---|---|---|---|
+| flujo | `F` | no: comparte | sí |
+| contenido de oxígeno | `F` | no: comparte | sí |
+| disponibilidad de sustrato | **ninguno** | **no existe** | — |
+| depresión farmacológica | `N` | no: comparte | **no: `N` es estático** |
+| lesión neurológica estructural | `N` | no: comparte | no (y así debe ser) |
+
+**Hallazgo 1 — la causa más reversible vive en el canal que no puede revertir.** Las dos corridas de opioide llevan
+su alteración en `N = 0,500` y `F = 0,000`: el nivel de consciencia **no baja en ningún minuto** de ninguna de las
+dos, medido. La depresión por opioide es, de las cinco, la que una intervención deshace más rápido, y es la única
+que el encuentro no puede deshacer. Esto responde «no presupongas que toda alteración debe ingresar por `N`» con
+evidencia y no con preferencia.
+
+**Hallazgo 2 — el flujo y el contenido no se distinguen**, porque la entrega es su producto. Las cinco corridas con
+`F = 1,000` son todas de flujo; el **edema pulmonar, cuyo insulto es la oxigenación, tiene `F = 0,000` y nivel 0**.
+
+**Hallazgo 3 — el sustrato no tiene canal**: ningún campo de `AuxiliaryState` lleva glucosa.
+
+**Dónde está la doble contabilización, localizada.** `systemic_burden_after` y `collapse_burden_after` leen **la
+misma** `delivery_failure`. Un candidato de contenido que entrara por `F` movería la consciencia y la señal de
+colapso desde una sola causa. Por eso tres de las cinco fuentes se declaran **necesitadas de escritor propio** y una
+—la estructural— se declara **correctamente servida por `N`**, porque ahí el estatismo es lo que corresponde.
+
+**Por qué la entrega no determina la conjunción, respondido.** Con el mínimo, lo que **topa** la señal es el
+componente menor, y en las diez corridas migradas ese componente es **siempre la perfusión**: la entrega no manda ni
+un minuto, **0 de todos**. Y no es que la entrega no falle:
+
+| corrida | fallo de entrega | fallo de perfusión | mín (hoy) | máx |
+|---|---|---|---|---|
+| `acs_70f_left_main` | **1,000** | 0,000 | **0,000** | 1,000 |
+| `pulmonary_embolism_61m` | **1,000** | 0,000 | **0,000** | 1,000 |
+| `pulmonary_embolism_33f` | **1,000** | 0,244 | 0,244 | 1,000 |
+| `gi_bleed_57m` / `72f` | 1,000 | 1,000 | 1,000 | 1,000 |
+| asma ×2, opioide ×2, edema | 0,000 | 0,000 | 0,000 | 0,000 |
+
+Un paciente cuya entrega de oxígeno ha fallado **por completo** aporta **nada** a la señal de colapso si la perfusión
+no falla también. Las cuatro reglas (mínimo, producto, máximo, media) se comparan en el arnés y **`REGLA_VIGENTE`
+sigue siendo el mínimo**: el máximo llamaría colapso a un fallo de entrega aislado, que es precisamente la razón de
+no sustituir una regla por otra sin decisión clínica.
+
+**La frontera del minuto 349, resuelta.** Era la pregunta abierta de si esa frontera es la regla de colapso apagada o
+algo distinto. **Es la regla de colapso**, con su mensaje exacto: el gasto efectivo llega a cero con pulso presente,
+ninguna transición terminal declarada aplica —los dos parámetros del colapso valen `None` en el perfil
+comprometido—, «so the run stops instead of showing a pulse and a blood pressure without output». La corrida llega a
+348 y se detiene en 349. **La conducta es la correcta**: el núcleo se niega a mostrar un pulso y una presión sin
+gasto en vez de inventar una transición. La transición extrema que falta es la decisión clínica que el mandato
+anticipa, no un defecto que tapar.
+
+**Lo que no se hizo.** No se escribió ningún canal, no se eligió ninguna regla, no se tocó `clinical_core/` ni el
+lector, no se encendió nada y ningún parámetro pasó a aprobado. `ESTADO` =
+`CANDIDATE_MEASURED_NOT_CHOSEN_PENDING_FACULTY_DECISION`.
+
+**Estado.** Medido y abierto a decisión clínica.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con

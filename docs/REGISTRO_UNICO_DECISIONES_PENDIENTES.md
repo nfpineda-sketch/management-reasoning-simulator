@@ -734,3 +734,55 @@ tenerlo ya no lo borra. Lo que queda por decidir es sólo el **orden**.
 
 **Evidencia.** `TD-543`, `TD-549`, `test_family_queue_scope.py` sección 6, anexos A y B de
 `docs/PHASE4_FAMILY_PRIORITIES.md`.
+
+---
+
+## Qué canales de consciencia reciben escritor propio
+
+**Quién decide.** Clínica.
+
+**Qué se decide.** Cuáles de las tres fuentes que hoy no tienen canal adecuado lo reciben, y en qué orden:
+**contenido de oxígeno** (hoy indistinguible del flujo, porque la entrega es su producto), **disponibilidad de
+sustrato** (hoy sin ningún canal) y **depresión farmacológica** (hoy en `N`, que es estático). La **lesión
+estructural** no entra en esta decisión: `N` es exactamente su canal y su estatismo es correcto ahí.
+
+**Por qué hace falta decidirlo.** Medido en `TD-551` sobre las diez corridas migradas: el opioide lleva su alteración
+en `N = 0,500` con `F = 0,000`, y su nivel de consciencia **no baja en ningún minuto** —la causa que una intervención
+deshace más rápido es la única que el encuentro no puede deshacer—; el edema pulmonar, cuyo insulto es la
+oxigenación, tiene `F = 0,000` y nivel 0; y ningún campo del núcleo lleva glucosa.
+
+**Qué no se pide.** No se pide elegir ninguna magnitud ni ningún tiempo de relajación. Se pide decidir **cuántos
+canales hay**, porque de eso depende si una intervención puede revertir lo que causó y si una sola causa mueve dos
+lecturas. `systemic_burden_after` y `collapse_burden_after` leen hoy **la misma** `delivery_failure`: meter el
+contenido por `F` contaría dos veces.
+
+**Consecuencia de no decidir.** La consciencia sigue siendo flujo o nada: las familias de contenido no la mueven y la
+depresión farmacológica no revierte.
+
+**Evidencia.** `TD-551`, `test_consciousness_channels.py` (22 pruebas).
+
+---
+
+## La regla del colapso: si el mínimo sigue, y qué pasa con la entrega aislada
+
+**Quién decide.** Clínica.
+
+**Qué se decide.** Si la conjunción del colapso sigue siendo el **mínimo** de los dos fallos, y qué debe ocurrir
+cuando la entrega falla por completo sin que la perfusión falle.
+
+**Por qué hace falta decidirlo.** Medido en `TD-551`: con el mínimo, lo que topa la señal es siempre el componente
+menor, y en las diez corridas ese componente es **siempre la perfusión** —la entrega no manda **ni un minuto**—. La
+entrega llega a **fallo completo (1,000)** en cuatro corridas y en dos de ellas la conjunción se queda en **0,000**:
+el ACS de tronco izquierdo y una embolia pulmonar, que son justamente los cuadros donde una entrega colapsada sí
+importa. El máximo daría 1,000 en esos dos casos, pero llamaría colapso a un fallo de entrega aislado.
+
+**Qué no se pide.** No se pide sustituir la regla. El mínimo sigue siendo el vigente y las cuatro alternativas están
+medidas una al lado de otra, sin elegir, precisamente porque una trayectoria más convincente no es razón para cambiar
+una regla.
+
+**Decisión adjunta: la transición extrema que falta.** La frontera del minuto 349 **es** esta misma regla: el gasto
+efectivo llega a cero con pulso presente y, sin transición terminal declarada, el núcleo **se detiene** en vez de
+mostrar un pulso y una presión sin gasto. Declarar esa transición —qué debe verse cuando el gasto se anula— es parte
+de esta decisión.
+
+**Evidencia.** `TD-551`, `TD-521`, `TD-540`, `TD-541`.
