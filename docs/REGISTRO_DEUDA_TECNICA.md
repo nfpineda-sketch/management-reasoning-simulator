@@ -9312,3 +9312,18 @@ Ver `docs/PHASE6_BRADYCARDIA_FAMILY.md`. Resumen de lo que queda abierto:
 7. La familia está **registrada y no certificada**: sus contribuidores viven en la capa de la Fase 5 y
    `integration.from_spec` no los reconstruye. Pasarla a `ADAPTERS` exigiría una enmienda del núcleo —que el punto 3
    del mandato pide **preparar**— con invariancia, versionado y certificación. **No abierta.**
+
+## TD-568 · Las ocho enmiendas de la Fase 6 esperan decisiones clínicas, no código
+
+**Fecha:** 2026-12-28 · **Decisión:** mandato del 2026-12-28, punto 3 · **Estado:** abierto
+
+Ver `docs/PHASE6_TRANSITION_TO_AMENDMENTS.md`. Medido: `phase6_mechanisms` **no es un segundo motor** —ninguna
+pantalla lo alcanza, ningún módulo escribe un canal, los ocho tienen enmienda de destino y criterio de retiro—, y la
+guarda que lo comprueba es ejecutable y muerde.
+
+Lo que queda abierto es el **contenido** de las ocho enmiendas: ninguna es promovible hoy y **seis de las ocho están
+bloqueadas por una magnitud que nadie eligió**, que es una decisión clínica agrupada para revisión posterior. Las dos
+sin magnitud pendiente (`consciousness`, `haemorrhage`) están bloqueadas por
+`CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` y por la divergencia de transfusión de la etapa 3B.
+
+Promovible técnicamente, magnitud elegida y validado clínicamente siguen siendo tres cosas distintas.
