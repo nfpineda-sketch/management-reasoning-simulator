@@ -8041,6 +8041,45 @@ transfusión con el lactato ya producido es la pregunta siguiente, y no está me
 sin que ninguna decisión docente lo haya resuelto—, y si los casos que no declaran deuda de llegada deben
 declararla, que es la misma pregunta de `D0` por otra puerta. Ninguna se toma aquí.
 
+### `TD-546` · En las veinte trayectorias certificadas la transfusión **detiene** el lactato y nunca lo aclara — **MEDIDA (2026-12-28)**
+
+**Qué se midió** (`test_lactate_in_the_reviewed_set.py`, 15 pruebas; sólo lectura del registro **sellado**
+`PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json`, sin recalcular ninguna trayectoria y sin tocar el registro). Las
+veinte series de lactato de los diez caminos sobre los dos casos, 25 lecturas cada una, del minuto 1 al 120.
+
+| grupo | caminos | lactato |
+|---|---|---|
+| **transfunde en el minuto 0** | 10 | **completamente plano**: exactamente el valor de llegada (4,40 y 3,40) en las 25 lecturas |
+| **transfunde en el minuto 30** | 2 (`3B-M-C`, `3B-F-C`) | sube 11–12 pasos y luego se detiene |
+| **nunca transfunde** | 8 | sube de 16 a 20 de los 24 pasos |
+
+**El hallazgo, en una línea: en los 480 pasos de las veinte trayectorias el lactato baja exactamente UNA vez**, y es
+en `3B-M-C`. Transfundir no lo aclara: lo **congela**. Un residente que transfunde en el minuto 0 ve el lactato
+quieto en 4,40 durante dos horas, ni peor ni mejor.
+
+**Dos precisiones.**
+
+- **Plano equivale a transfundir en el minuto 0**, comprobado como equivalencia en los dos sentidos. Y los cinco
+  planos que además dan norepinefrina —uno, dos o tres cambios de tasa después de transfundir— tienen, punto por
+  punto, **la misma serie** que `3B-M-A`, que no da vasopresor ninguno: el vasopresor no mueve el lactato.
+- **Cuatro de los planos del caso femenino repiten el mismo curso**: `SUCCESSOR_2` ya declara que `3B-F-B`,
+  `3B-F-D`, `3B-F-E` y `3B-F-J` no alcanzan su paso de vasopresor y registran el curso de `3B-F-A`. Contarlos como
+  cuatro observaciones sería contar cuatro veces la misma. Descontados, quedan **16 cursos distintos**, 6 de ellos
+  planos, y el hallazgo se sostiene en todos.
+
+**Procedencia, que aquí importa más que de costumbre.** Este lactato es el que **la sala muestra** —el motor
+heredado— y llega en 4,40 y 3,40. **No** es el exceso del núcleo común, que en los mismos dos casos llega en
+**0,000** y sube (`TD-545`). Son dos cantidades de dos motores distintos; esta línea no las suma ni las compara.
+
+**Lo que esto NO dice.** Que el lactato deba bajar tras la transfusión, a qué ritmo y desde qué momento es una
+decisión clínica y docente que **nadie ha tomado**, y esta línea no la toma. No se eligió ninguna magnitud, no se
+cambió ninguna fisiología, no se tocó `clinical_core/`, el lector, el registro sellado ni ninguna concesión, y
+**ninguna persona docente ha revisado todavía estas trayectorias**, de modo que el hallazgo no tiene lectura clínica.
+
+**Qué queda por decidir.** Si el aclaramiento del lactato tras la reanimación debe ser observable dentro del
+encuentro —hoy no lo es en ninguno de los 16 cursos distintos— y, de serlo, si eso toca al motor heredado, al núcleo
+común (que sí tiene aclaramiento de primer orden, `TD-545`) o al acoplamiento entre ambos.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con

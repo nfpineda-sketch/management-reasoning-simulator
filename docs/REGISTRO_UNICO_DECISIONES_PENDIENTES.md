@@ -637,3 +637,19 @@ se cierra leyendo, sólo preguntando, y preguntar es lo que está prohibido sin 
 bradicardia, que **sí** pasa la compuerta de los dos cursos— no aparece en ella; abrirla significa además abrir el canal
 del potasio, y eso es decisión tuya.
 
+---
+
+## El aclaramiento del lactato no es observable dentro del encuentro (2026-12-28)
+
+| campo | contenido |
+|---|---|
+| **Qué se decide** | (1) Si el aclaramiento del lactato tras la reanimación debe **verse** dentro de los 120 minutos del encuentro. (2) De ser así, si eso toca al motor heredado, al núcleo común o al acoplamiento entre los dos. (3) Si las dos constantes del lactato del núcleo deben ser comunes o propias de cada familia. |
+| **Por qué está pendiente** | Las tres son decisiones clínicas y de modelado. Ninguna se puede resolver midiendo, y ninguna se tomó. |
+| **Qué está medido** | **En la sala** (motor heredado, lo que el residente ve): en los **480** pasos de las veinte trayectorias certificadas el lactato baja **una sola vez**. Transfundir en el minuto 0 lo deja **exactamente** en su valor de llegada —4,40 y 3,40— durante las 25 lecturas, y los cambios de tasa de norepinefrina posteriores no lo mueven ni un punto; transfundir en el minuto 30 sólo lo detiene desde ahí; sin transfusión sube de 16 a 20 de 24 pasos. Descontados los cuatro cursos repetidos que el registro ya declara, son **16 cursos distintos** y el hallazgo se sostiene en todos. **En el núcleo común** (sin autoridad): el mecanismo sí tiene aclaramiento de primer orden, pero su producción lee la **deuda acumulada**, no el déficit del minuto; en **cinco de las diez** corridas migradas la deuda vale **cero en todos los minutos**, así que la producción es idénticamente nula y lo visible es el valor de llegada decayendo; y las dos constantes **no son comunes** —la hemorragia digestiva aclara al doble de velocidad y produce con 2,3 veces la ganancia de las otras ocho—. |
+| **Qué NO se hizo** | Ninguna magnitud elegida ni propuesta, ninguna fisiología cambiada, ningún registro sellado tocado, `clinical_core/` y el lector intactos, ninguna autoridad ampliada y **ninguna revisión docente**: nadie ha leído estas veinte trayectorias con esta pregunta. |
+| **Qué desbloquea** | La línea 1 del mandato —producción y aclaramiento del lactato— más allá de medir. Y, si la respuesta a (1) es que sí, una oportunidad formativa que hoy no existe: el lactato es el indicador con que se juzga una reanimación, y en el simulador no responde a ella. |
+| **Referencia** | `TD-545`, `TD-546`; `test_lactate_production_clearance.py`, `test_lactate_in_the_reviewed_set.py`. |
+
+**En una frase:** el núcleo sabe aclarar lactato y casi nunca lo produce; la sala lo produce y no lo aclara nunca —y
+la transfusión, que es lo que debería aclararlo, lo que hace es congelarlo.
+
