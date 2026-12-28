@@ -7736,3 +7736,23 @@ persona, que una ausencia no se lea como desempeño y que una representación al
 **Lo que no se sabe.** Si la certificación de `fc4160e` la ve o no: el fragmento que la contendría seguía corriendo, y
 el artefacto JUnit de la corrida anterior no se pudo leer porque su almacenamiento no está en la lista de hosts
 permitidos de esta sesión. **Dónde.** `test_curricular_gap_closure.py`. **Cerrada.**
+
+### `TD-519` · Ninguna corrida puede alcanzar el nivel 3 de consciencia, y los dos opioides están clavados en 2
+
+**Qué se midió.** Con la Enmienda 2 apagada —que es como están las **diez** corridas certificadas— el nivel de
+consciencia es `max(nivel de llegada, escalera de presión, escalera de oxígeno)`: tres declaraciones y un máximo, sin
+mecanismo. Las dos escaleras son **idénticas en las diez** (presión `<80→1, <65→2`; oxígeno `<87→1, <80→2`) y las dos
+**topan en 2**, así que el techo alcanzable es **2 (`OBTUNDED`) en las diez** y **el nivel 3 (`UNRESPONSIVE`) es
+inalcanzable** por mucho que el paciente empeore. `opioid_35m` y `opioid_67f` **llegan** ya en 2: en noventa minutos se
+ve **un solo** valor de consciencia mientras la saturación recorre casi sesenta puntos (80,0 → 21,1).
+
+**Dónde está el nivel que falta.** El mecanismo común sí tiene el cuarto nivel, con cortes `(0,25 · 0,50 · 0,80)` sobre
+el máximo de tres contribuyentes, y **está apagado por omisión**: pedirle que lea una corrida publicada falla, lo que es
+la prueba de que el techo viene de que el mecanismo no corre. Explica con una causa medida lo que la revisión de E4 ya
+había observado: que la sala nunca pasa de «Somnoliento».
+
+**Qué queda a decisión docente.** Si la escalera declarada debe llegar a 3 o si ese nivel sólo debe venir del mecanismo
+común; si la Enmienda 2 debe declararse donde hoy está apagada (decisión de autoridad, no un número); y si un paciente
+que llega en 2 debe poder empeorar, que hoy no puede.
+
+**Dónde.** `test_consciousness_ceiling.py`, `docs/PHASE5_CONSCIOUSNESS_CEILING.md`. **Abierta.**
