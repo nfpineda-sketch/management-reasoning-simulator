@@ -8066,3 +8066,26 @@ modo que repuntar es la convención del archivo, no un debilitamiento.
 **Barrido completo del resto de la cadena:** `test_clinical_trace*`, `test_phase3_curric*`, `test_phase5_curric*`,
 `test_curricular_program*` y `test_reasoning_*` —once archivos, **215 pruebas, todas verdes**—. No hay más defectos de
 la forma de `TD-526` a `TD-530` en esta cadena.
+
+### `TD-537` · La cola de familias tiene un orden, y abrir la bradicardia es abrir un canal
+
+**Medido, sólo lectura** (`test_family_queue_requirements.py`, 15 pruebas). Cierra la segunda mitad de la cuarta línea
+del mandato: **la cola no son tres familias equivalentes**.
+
+- **`trauma`** (2 casos): las dos piden `blood`, que la sombra **ya mapea**, y son **pérdida de sangre** —la vía que
+  `gi_bleed` ya certifica—. **Ningún mecanismo común nuevo.**
+- **`renal_colic`** (2 casos): la pielonefritis obstructiva pide `fluid`, que la sombra **ya mapea**, y es la **misma
+  vía infecciosa** que la sexta familia. **Ningún mecanismo común nuevo.**
+- **`bradycardia`** (4 casos): la **única** que sí. De sus **seis** acciones definitivas —`calcium`, `glucagon`,
+  `atropine`, `transcutaneous_pacing`, `bronchodilator`, `consult`— **ninguna** está mapeada, y sus cuatro causas piden
+  **tres** mecanismos: el ritmo como máquina de estados (`avb3`, el único con `block: true`), la reserva cronotrópica
+  bajo bloqueo farmacológico (`bb` y `ccb`) y el **potasio** (`hyperk`).
+
+La sombra mapea hoy **cinco** órdenes y sólo cinco: `blood`, `fluid`, `naloxone`, `oxygen`, `ppi`.
+
+**El cruce que lo vuelve decidible.** `bradycardia_hyperk_63m` **declara su potasio en el banco** —7,6 mmol/L— y es el
+**único caso de las doce familias** que trae un valor de potasio. `K` es uno de los tres canales que el núcleo declara
+y nadie escribe (`TD-535`). Así que **abrir la bradicardia no es migrar una familia: es abrir un canal.**
+
+**Abierto a decisión clínica y docente** (`docs/PHASE5_FAMILY_QUEUE_REQUIREMENTS.md`): en qué orden se abre la cola, y
+si la bradicardia va antes o después de que `K` tenga escritor. Nada se registró, se escribió ni se mapeó.
