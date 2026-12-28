@@ -589,3 +589,13 @@ antes y satura primero), la **perfusión liga exactamente 146 minutos** en un so
 **dónde** empieza la ventana (103 · 85 · 68) sin cambiar su **largo**. Así que la conjunción **no es decorativa** —hace
 trabajo 146 minutos— pero **todo** ese trabajo lo hace **una sola** de sus dos extremidades, y el ancho de la ventana
 **no es graduable por el testigo**. La decisión sigue siendo docente; lo que faltaba era saber quién liga.
+
+**Y el 2026-12-28, más tarde (`TD-541`), el porqué, que resultó más general**: la entrega **no liga en ninguna de las
+diez corridas publicadas** —las **seis** familias migradas, no sólo GI— y **no puede**, porque sus umbrales están **por
+encima** de los de la perfusión (0,75 / 0,50 contra 0,55 / 0,35) y tendría que correr **0,15 a 0,25 por encima** de la
+perfusión relativa para que su falla fuese la menor. **Nunca corre por encima**: el máximo de `entrega − perfusión` es
+**exactamente 0,00000** en las diez corridas y en los 349 minutos del curso sin tratar. De modo que **lo que `min`
+conjuga hoy, en todo el árbol migrado, es una sola extremidad**: la conjunción es una lectura de perfusión con otro
+nombre. (En cambio los **146 minutos sí son de GI**: dependen de que aquí las dos entradas casi coincidan; en el opioide
+difieren hasta 0,77.) **Tres opciones, todas docentes**: dejar el mínimo como está, bajar los umbrales de la entrega
+para que pueda ligar, o quitar la conjunción. Ninguna se tomó aquí.

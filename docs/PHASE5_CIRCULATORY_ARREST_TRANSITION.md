@@ -143,3 +143,31 @@ las personas docentes rechazaron— habría dejado la señal en manos de la entr
 
 **Lo que no se decide aquí.** Si el mínimo debe seguir siendo la regla. Nada se encendió, ningún testigo se eligió,
 ningún umbral se propuso y `clinical_core/` quedó intacto.
+
+### Por qué la entrega no liga (2026-12-28, `TD-541`)
+
+El anexo anterior midió **que** no liga. Esto mide **por qué**, y la razón alcanza a las seis familias migradas, no sólo
+a la hemorragia (`test_collapse_limb_dominance.py`, 28 pruebas).
+
+| | `LOW` | `CENTER_REFERENCE` | `HIGH` |
+|---|---|---|---|
+| umbrales de la **perfusión** (normal / grave) | 0,50 / 0,30 | 0,55 / 0,35 | 0,60 / 0,40 |
+| umbrales de la **entrega** (normal / grave) | 0,70 / 0,45 | 0,75 / 0,50 | 0,80 / 0,55 |
+| margen que la entrega necesitaría sobre la perfusión | +0,15 a +0,50 | +0,16 a +0,20 | +0,15 a +0,25 |
+| máximo real de `entrega − perfusión` en las diez corridas |   | **+0,00000** |   |
+
+Los umbrales de la entrega están **por encima** de los de la perfusión, así que su falla sólo sería la menor si la
+entrega relativa corriera muy por encima de la perfusión relativa. **Nunca lo hace**: el máximo de la diferencia es
+exactamente cero —el arranque compartido en 1,0— y por lo demás es negativa, tanto en los sesenta minutos de las diez
+corridas como en los 349 del curso sin tratar.
+
+Ninguna de las dos condiciones basta por sí sola, y eso está comprobado: con la entrada bastante por encima la entrega
+**sí** ligaría, y con las dos entradas iguales **nunca**.
+
+**Lo que esto corrige de la lectura anterior.** Los **146 minutos** invariantes **sí** son de GI: dependen de que aquí
+las dos entradas casi coincidan (≤ 0,0033 a sesenta minutos, ≤ 0,0149 en el curso entero), de modo que el testigo, que
+traslada los cuatro umbrales por el mismo +0,05, mueve los dos extremos de la ventana los mismos minutos. En el opioide
+las dos entradas difieren hasta **0,77**. Que la entrega no ligue es general; que la ventana mida 146 no lo es.
+
+**Lo que no se decide aquí.** Si el mínimo sigue siendo la regla, si los umbrales de la entrega deben bajar, o si la
+conjunción sobra. Nada se encendió, ningún testigo se eligió y `clinical_core/` quedó intacto.

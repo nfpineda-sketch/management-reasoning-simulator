@@ -7857,6 +7857,38 @@ la señal en manos de la entrega durante **todo** el curso. Si el mínimo debe s
 **Lo que esto NO es.** Ni una decisión sobre la regla, ni una elección de testigo, ni un umbral propuesto, ni un cambio
 de `clinical_core/` —el arnés comprueba que quedó intacto— ni nada encendido.
 
+### `TD-541` · La entrega no liga el colapso en ninguna familia, y no puede: es la disposición de los umbrales — **MEDIDA (2026-12-28)**
+
+**De dónde viene.** `TD-540` midió que en la hemorragia digestiva sin tratar la entrega no liga `min(perfusión, entrega)`
+ni un minuto, y que la ventana de la perfusión dura **146** minutos en las seis combinaciones. Faltaba **por qué**.
+
+**Qué se midió** (`test_collapse_limb_dominance.py`, 28 pruebas; sólo lectura, sin elegir ninguna magnitud). La
+respuesta resultó **más general que GI**:
+
+- **La entrega no liga en NINGUNA de las diez corridas publicadas**: las **seis** familias migradas dan cero minutos, en
+  los tres testigos. No es un rasgo de la hemorragia.
+- **Y no puede ligar, por aritmética.** Los umbrales de la entrega están **por encima** de los de la perfusión
+  (`CENTER_REFERENCE`: 0,75 / 0,50 contra 0,55 / 0,35), de modo que para que su falla fuese la **menor** la entrega
+  relativa tendría que correr entre **0,15 y 0,25 por encima** de la perfusión relativa, según el punto y el testigo.
+- **Nunca corre por encima.** En las diez corridas `entrega − perfusión` tiene máximo **exactamente 0,00000** —el
+  arranque compartido en 1,0— y mínimo negativo; en los 349 minutos del curso sin tratar, igual. Las **dos** condiciones
+  juntas son el motivo, y ninguna sola basta: con la entrada bastante por encima la entrega **sí** ligaría, y con las dos
+  entradas iguales **nunca** (comprobado en seis valores).
+- **El 146 invariante, en cambio, sí es de GI.** Depende de que en esta familia las dos entradas casi coincidan
+  —difieren a lo sumo **0,0033** en los sesenta minutos y **0,0149** en los 349—, de modo que el testigo, que traslada
+  los **cuatro** umbrales por el mismo +0,05, mueve los **dos** extremos de la ventana los mismos minutos (−18 y luego
+  −17). En el opioide las dos entradas llegan a diferir **0,77**: la coincidencia no es general y el 146 no se declara
+  como tal.
+
+**Qué significa para la pregunta abierta de `TD-521`.** Lo que `min` conjuga hoy, en **todo** el árbol migrado, es **una
+sola** extremidad: la conjunción es una lectura de perfusión con otro nombre. El máximo que las personas docentes
+rechazaron habría dado el resultado contrario y simétrico —la entrega siempre—. Si la regla debe seguir siendo el
+mínimo, si los umbrales de la entrega deben bajar para que pueda ligar, o si la conjunción sobra, es **decisión
+docente**.
+
+**Lo que esto NO es.** Ni una decisión sobre la regla, ni una propuesta de umbral, ni un testigo elegido, ni un cambio de
+`clinical_core/` —el arnés lo comprueba— ni nada encendido.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
