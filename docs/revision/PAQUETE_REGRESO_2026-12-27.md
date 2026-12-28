@@ -24,9 +24,9 @@ rama).
 | | |
 |---|---|
 | lo que sirve **ahora** | `build 7ff2ff44522b` (estado anterior a la consolidación) |
-| lo que debe servir **tras el reinicio** | `build 65f376afe3f6` |
+| lo que debe servir **tras el reinicio** | `build c2a10836f0e8` |
 
-Si ves `65f376afe3f6`, está desplegada la versión estable de la demostración.
+Si ves `c2a10836f0e8`, está desplegada la versión estable de la demostración.
 
 > La huella `2cefbc7f68a9` que decía aquí antes era la del 2026-12-27. Desde entonces se publicaron `TD-507` a
 > `TD-512`, y la huella es la de la versión estable de abajo. Las dos anteriores quedan nombradas y ninguna se borra.
@@ -58,7 +58,7 @@ y entonces conviene decidirlo juntos en vez de arriesgarlo.
 
 **Cómo comprobar que salió bien, sin firmar:** abre
 `https://clinical-management-reasoning-dev.streamlit.app/~/+/` y mira la línea bajo el título. Debe decir
-**`v0.24.13-clinical-encounter · build 65f376afe3f6`**.
+**`v0.24.13-clinical-encounter · build c2a10836f0e8`**.
 
 > Estado medido hoy, 2026-12-28: la aplicación está **viva** y sirve `build 7ff2ff44522b`, es decir, **la versión
 > anterior**; el reinicio todavía no ocurrió. La ruta `…/~/+/` abre sin pasar por el acceso de Streamlit Cloud y
@@ -73,14 +73,14 @@ una rama propia que sólo se mueve a propósito:
 | | |
 |---|---|
 | rama | **`demo-estable`** |
-| commit | **`fc4160e`** |
-| huella de build | **`65f376afe3f6`** |
+| commit | **`b3c9c58`** (adelanta a `fc4160e` por una sola corrección verificada, `TD-518`) |
+| huella de build | **`c2a10836f0e8`** |
 | versión | `v0.24.13-clinical-encounter` |
 | certificación del nivel 2 | **en curso** sobre ese mismo commit, corrida `52222438054` |
 
 **Lo que falta, y es tuyo, en una sola pantalla:** hoy la app despliega `clinical-encounter-v0.13`, que es la rama de
 desarrollo, así que **cada empuje mío cambia lo que serviría un reinicio**. En *Manage app → Settings → Branch*,
-cámbiala a **`demo-estable`**. Desde ese momento la demostración queda congelada en `fc4160e` y yo sigo trabajando sin
+cámbiala a **`demo-estable`**. Desde ese momento la demostración queda congelada en `b3c9c58` y yo sigo trabajando sin
 tocarla; cuando haya una versión mejor, muevo la rama y te digo la huella nueva.
 
 Si prefieres no tocar la configuración, la demostración funciona igual desde la rama de desarrollo: sólo que la huella
