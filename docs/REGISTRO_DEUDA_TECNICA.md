@@ -7664,3 +7664,38 @@ no es técnica, y no se tomó.
 **Dónde.** `test_handover_framing_recoverability.py` (12 pruebas, sólo lectura), con un disparador que falla si alguien
 cablea el contexto sin actualizar la declaración. **Abierta a decisión docente y arquitectónica**, ahora con el costo
 real de cada mitad a la vista.
+
+### `TD-515` · Dos familias migradas declaran el lactato de llegada con convenciones opuestas
+
+**Qué se midió.** De las diez corridas certificadas, **ocho** declaran su lactato de llegada como **exceso que aclara**
+(`arrival_lactate_excess > 0`, con basal 1,00 en las ocho) y **dos** —las dos de hemorragia digestiva— lo declaran como
+**basal** (exceso 0, basal 4,40 y 3,40). Es el mismo campo con dos reglas contrarias.
+
+**Consecuencia, aritmética.** En las ocho, el exceso cae con τ = 120 min (~0,0133 mmol/L por minuto) mientras la
+producción máxima que la deuda puede generar en una hora es ~0,0029: la caída es **4,5 veces más rápida**, así que **el
+lactato baja la primera hora pase lo que pase**. El candidato comparable lo aísla sobre el mismo paciente y la misma
+fisiología, con trayectoria de deuda **idéntica**: `opioid_35m` va de 2,600 a **1,970** como está, y de 2,600 a **2,601**
+con el exceso declarado 0.
+
+**Lo que esto NO es.** No es un enlace que falte —el lactato sí lee la entrega por la deuda, y la hemorragia digestiva lo
+demuestra subiendo— ni un fallo de la reserva de extracción, que absorbe la caída hasta una entrega de 0,4000 exacta
+porque `F-1` y `F-2` así lo decidieron.
+
+**Por qué no se resuelve aquí.** Elegir una de las dos convenciones **cambia la trayectoria de ocho corridas
+certificadas**. `CLAUDE.md` manda señalar la contradicción y pedir decisión, no elegir en silencio ni crear una tercera
+versión.
+
+**Dónde.** `test_lactate_oxygen_decoupling.py` y `docs/PHASE5_LACTATE_OXYGEN_DECOUPLING.md`. **Abierta a decisión
+docente.**
+
+### `TD-516` · No hay frontera de paro por hipoxemia extrema
+
+**Qué se midió.** Con el enlace de hipoventilación declarado como sonda y noventa minutos de reloj, `opioid_35m` llega a
+**SpO₂ 21,1 %** con **ritmo sinusal**, **pulso presente**, entrega relativa 0,250 y **consciencia 2**, que es donde
+estaba desde mucho antes. La saturación baja de forma monótona y **sin piso**; nada detiene al paciente.
+
+**Qué queda a decisión docente.** Si hace falta una frontera de paro por hipoxemia —fisiología nueva, no un número más
+pequeño— y si la consciencia debe progresar por debajo de cierta saturación. También si lo que sobra es la magnitud de la
+sonda, en lugar de faltar la frontera: las dos lecturas son compatibles con lo medido.
+
+**Dónde.** `test_lactate_oxygen_decoupling.py` §5 y `docs/PHASE5_LACTATE_OXYGEN_DECOUPLING.md` §5. **Abierta.**
