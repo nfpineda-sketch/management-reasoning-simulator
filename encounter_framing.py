@@ -94,6 +94,20 @@ def _bank_impressions() -> dict:
     return {str(key): str(value) for key, value in dict(found or {}).items()}
 
 
+def handover_impression_of(case_id: str | None) -> str | None:
+    """The authored handover sentence this case appends to the presentation, or None (CT-2, closes R1-07.b1).
+
+    Indexed by case, which is why it is RECOVERABLE after the encounter: the attempt keeps the case, so nothing has
+    to be retained during the encounter to read this later. It is the bank's own authored text and it is returned
+    verbatim, never composed. Six catalogued cases have one; every other case has none, and none is not an absence
+    of performance. Reading it changes no state.
+    """
+    if not case_id:
+        return None
+    text = (_bank_impressions().get(str(case_id)) or "").strip()
+    return text or None
+
+
 def _prime_texts() -> dict:
     """El contexto de turno simulado, tal como el catálogo cognitivo lo declara: sesgo → frase."""
     import cognitive_catalog

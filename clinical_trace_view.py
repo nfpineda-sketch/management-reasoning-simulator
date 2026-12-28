@@ -64,12 +64,36 @@ def identifiers_of(record: Mapping | None) -> dict:
     return {key: value for key, value in found.items() if value}
 
 
+def clinical_context_of(record: Mapping | None) -> dict | None:
+    """The authored framing this encounter gave the resident, recovered from the case bank (CT-2, closes R1-07.b1).
+
+    Only the handover impression, and only because it is RECOVERABLE after the fact: the bank indexes it by case
+    and the attempt keeps the case, so nothing has to be retained during the encounter to read it later. It is the
+    case's own authored sentence, so it enters the record as AUTHORED, like the arrival.
+
+    The recent-case context is deliberately NOT here: it is indexed by cognitive bias and not by case, and the
+    attempt that reaches this layer has already had its teaching context stripped, so reading it later would need
+    the encounter to retain something it does not retain today. That is a separate decision and it stays open
+    (``R2-03.b2``). Never raises: a bank that cannot be read is simply no context.
+    """
+    case_id = (identifiers_of(record) or {}).get("case_id")
+    if not case_id:
+        return None
+    try:
+        import encounter_framing as ef
+        impression = (ef.handover_impression_of(case_id) or "").strip()
+    except Exception:
+        return None
+    return {"handover": {"interpretation": impression}} if impression else None
+
+
 def trace_of(record: Mapping | None) -> dict | None:
     """The record of this attempt, or None when it has no recorded decision. Never raises."""
     events = events_of(record)
     if not events:
         return None
-    trace = ct.read(events, encounter=identifiers_of(record), profile=PROFILE)
+    trace = ct.read(events, encounter=identifiers_of(record), profile=PROFILE,
+                    context=clinical_context_of(record))
     return trace if not ct.problems(trace) else None
 
 
@@ -123,6 +147,12 @@ def _detail(step: Mapping, audience: str) -> None:
     before = (step.get("state_before") or {}).get("value") or {}
     if before:
         st.caption(_t("At the moment of deciding: ") + ", ".join(f"{key} {value}" for key, value in before.items()))
+    # El encuadre que el encuentro dio, cuando el caso lo trae (CT-2). Va ANTES de lo que la persona dijo, porque es
+    # lo que recibio, no lo que concluyo, y se rotula como de otra persona para que no se lea como suyo.
+    handover = (((step.get("context") or {}).get("handover") or {}).get("interpretation") or {})
+    said = str(handover.get("value") or "").strip()
+    if said:
+        st.caption(_t("Handed over at the door, by another clinician: ") + said)
     st.markdown("**" + _t("Said before acting") + "**")
     st.caption(_t("Working model: ") + _said((step.get("reasoning") or {}).get("problem_representation"),
                                              "Not stated"))

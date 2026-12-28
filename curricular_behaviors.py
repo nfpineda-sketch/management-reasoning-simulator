@@ -107,6 +107,12 @@ BEHAVIOR_LEXICON: tuple = (
     # Así que el prefijo ancho se retira y cada lectura queda en su sitio: la de `R2-04`, abajo, en prioridad y
     # orden; y `preservation_goal`, ligada por sus propias palabras. Hoy ningún comportamiento del currículo las usa,
     # y eso se dice en vez de taparlo con una palabra que significa otra cosa.
+    # 2026-12-28 (`CT-2`): el traspaso que el encuentro entrega llega ahora al registro, asi que el lexico puede
+    # nombrarlo. Va como CONTEXTO y no como evidencia: el comportamiento pide que el residente SEPARE la
+    # interpretacion de las observaciones, y la frase del traspaso es lo que recibio, no lo que concluyo. Por eso
+    # `R1-07.b1` sigue sin estar `bound` y su hueco sigue declarado, con la razon corregida. La palabra casa con
+    # exactamente UN comportamiento de todo el curriculo, medido.
+    (("handover",), ("context.handover.interpretation",)),
     (("while preserving", "without compromising"), ("reasoning.preservation_goal",)),
     # What a finding explains and what it leaves UNRESOLVED is the working model, exactly as "the explanation does
     # not cover" already is.
@@ -170,22 +176,33 @@ DECLARED_GAPS: dict = {
     },
     "R1-07·b1": {
         "class": GAP_AUTHORED_FRAMING,
-        "why": ("The encounter DOES supply a handover impression -- six catalogued cases append one to the "
-                "presentation the resident reads -- and the record carries no field for it: the handover reaches "
-                "the record neither as a step field nor filled into the arrival the record reserves for it. A "
-                "criterion may only name a field of a step, so nothing can read it."),
-        "source": "encounter_framing.HANDOVER_IMPRESSION, read from the case bank itself; clinical_trace.read(arrival=...)",
-        "what_would_close_it": ("The encounter's authored framing reaching the record, which is a NEW VERSION of "
-                               "the record (clinical_trace.VERSION) and a successor of the published example: "
-                               "both are faculty and architecture decisions, and neither is taken here."),
+        "why": ("HALF of this gap closed on 2026-12-28 with reader version CT-2, and the half that is left is a "
+                "different problem from the one this gap used to name. What closed: the handover impression six "
+                "catalogued cases append to the presentation now REACHES the record, with AUTHORED provenance, "
+                "recovered from the bank by the case the attempt already keeps, and the lexicon names it at "
+                "`context.handover.interpretation`, so what the resident was handed can at last be seen beside what "
+                "they said. What is left: that path is CONTEXT, what the encounter produced, and this behavior asks "
+                "the resident to SEPARATE the interpretation from the observations -- which is their own conduct. "
+                "No slot of the record carries the resident SAYING they set the handover aside, so the behavior is "
+                "still not bound and this encounter still cannot show it."),
+        "source": ("encounter_framing.handover_impression_of, read from the case bank itself; "
+                   "clinical_trace_view.clinical_context_of; curricular_behaviors.CONTEXT_PREFIXES"),
+        "what_would_close_it": ("A place in the encounter where the resident says what they made of the handover, "
+                               "which is a NEW FIELD of the encounter and not only a new record version: CT-2 "
+                               "arrived and closed only the material half. Adding that field is a faculty and "
+                               "architecture decision, and it is not taken here."),
     },
     "R2-03·b2": {
         "class": GAP_AUTHORED_FRAMING,
         "why": ("The recent-case context exists -- one sentence of an explicitly simulated shift, prefixed to the "
-                "presentation of an encounter generated for this challenge -- and no field of the record carries "
-                "it, so what the resident compares with cannot be seen beside what they said."),
+                "presentation of an encounter generated for this challenge -- and nothing can fill the field the "
+                "record reserves for it. This is NOT the same gap the handover had, and the CT-2 version that "
+                "closed that one did not close this: the handover is indexed by case, which the attempt keeps, so "
+                "it is recoverable afterwards; this context is indexed by cognitive bias, and the attempt that "
+                "reaches the reading layer has had its teaching context stripped. Reading it later would need the "
+                "encounter to RETAIN something it does not retain today."),
         "source": "encounter_framing.RECENT_CASE_CONTEXT, read from cognitive_catalog.BIAS_CONTEXTS",
-        "what_would_close_it": "The same record version as R1-07·b1, and nothing less.",
+        "what_would_close_it": ("The encounter retaining this context where the record can read it afterwards, which is a change to what the encounter KEEPS and not only a new record version: `CT-2` arrived and left this gap open. That retention is a faculty and architecture decision, and it is not taken here."),
     },
 }
 
@@ -199,7 +216,10 @@ def declared_gap(behavior_id: str) -> dict | None:
 #: Fields the ENCOUNTER produced, not the resident: the patient's response, the state, what was on the screen.
 #: They are shown BESIDE a behavior as the context of a comparison, and they are never evidence that the resident
 #: made that comparison -- reading them as conduct would attribute to a person what the simulator did.
-CONTEXT_PREFIXES = ("observed.", "state_before", "state_after", "available_information.")
+#: Rutas que llevan lo que el ENCUENTRO produjo, nunca lo que la persona hizo. `context.` entro el 2026-12-28
+#: con la version `CT-2`: el encuadre autorizado que el encuentro entrega es material, y ligar un
+#: comportamiento a el no lo vuelve observado.
+CONTEXT_PREFIXES = ("observed.", "state_before", "state_after", "available_information.", "context.")
 
 
 def _is_context(path: str) -> bool:

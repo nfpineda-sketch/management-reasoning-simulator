@@ -47,7 +47,14 @@ from typing import Any, Callable, Mapping, Sequence
 
 import reasoning_provenance as slots
 
-VERSION = "CT-1"
+#: La version del lector. `CT-2` (2026-12-28) nacio porque el encuadre autorizado del encuentro llega ahora al
+#: registro: la impresion de la entrega que seis casos del banco anexan a la presentacion que el residente lee
+#: deja de ser un campo vacio y pasa a llevar su texto, con procedencia AUTHORED. El contrato de versionado
+#: (FD-RECORD-01..04) manda que eso sea una VERSION NUEVA y un registro SUCESOR, nunca una correccion: una
+#: representacion ya almacenada bajo `CT-1` no se reescribe, y el almacen rehusa con CONFLICT si alguien lo
+#: intentara sin subir la version. El contexto de caso reciente NO entra aqui: no es recuperable despues del
+#: encuentro, y sigue declarado como hueco abierto (`R2-03.b2`).
+VERSION = "CT-2"
 SCHEMA = "clinical_management_trace_v1"
 RECORD_TYPE = "CLINICAL_MANAGEMENT_TRACE"
 

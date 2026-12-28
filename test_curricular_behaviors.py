@@ -71,7 +71,15 @@ def test_b1_the_behaviors_are_the_curriculum_s_own_and_an_unbound_one_is_reporte
                              for c in curriculum.CHALLENGES)
     unbound = [item for item in every if not item["bound"]]
     assert unbound, "the gaps are real and reported"
-    assert all(not item["reads"] and not item["matched_phrases"] for item in unbound)
+    # Sin ligar significa que NADA puede llevar la evidencia de la persona. Desde `CT-2` eso ya no obliga a no
+    # haber casado ninguna frase: un comportamiento puede casar una frase que resuelve SOLO a rutas de
+    # contexto --material que el encuentro produjo-- y seguir sin estar ligado. Lo que no puede es tener
+    # rutas de evidencia, ni una frase casada que no se explique por el contexto que lleva.
+    assert all(not item["reads"] for item in unbound)
+    for item in unbound:
+        if item["matched_phrases"]:
+            assert item["context"], item
+            assert all(cb._is_context(path) for path in item["context"]), item
     with pytest.raises(cb.BehaviorBindingError):
         cb.bindings_of("NOT-A-CHALLENGE")
 

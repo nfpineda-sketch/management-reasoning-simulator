@@ -7699,3 +7699,40 @@ pequeño— y si la consciencia debe progresar por debajo de cierta saturación.
 sonda, en lugar de faltar la frontera: las dos lecturas son compatibles con lo medido.
 
 **Dónde.** `test_lactate_oxygen_decoupling.py` §5 y `docs/PHASE5_LACTATE_OXYGEN_DECOUPLING.md` §5. **Abierta.**
+
+### `TD-517` · La versión `CT-2` cerró la mitad material del encuadre, no la de conducta
+
+**Qué se implementó.** La impresión de la entrega que seis casos del banco anexan a la presentación llega al registro
+con procedencia `AUTHORED`, recuperada del banco por el caso que el intento ya guarda —**sin que el encuentro retenga
+nada**, medido con el intento ya despojado de su contexto docente— y se muestra en pantalla rotulada como de otra
+persona, antes de lo que la persona dijo. Las seis representaciones anteriores siguen **byte por byte** bajo `CT-1`, la
+nueva es un **sucesor** sellado e indexado (índice en 153 entradas, 0 problemas) y el almacén abre fila nueva en vez de
+corregir la que había.
+
+**Qué NO se cerró.** `R1-07·b1` pide que el residente **separe** la interpretación de las observaciones. El traspaso
+entra como **contexto**, no como evidencia (`bound: False`, `reads: []`), porque ligarlo como evidencia daría por
+observado un comportamiento desde una casilla donde la persona no dijo nada. Falta **una casilla donde diga qué hizo con
+el traspaso**: un campo nuevo del encuentro, no otra versión del registro.
+
+**Y el otro hueco sigue abierto por otra razón.** `R2-03·b2` se indexa por sesgo cognitivo, no por caso, así que leerlo
+después exigiría que el encuentro **retuviera** algo que hoy no retiene. Su declaración decía «la misma versión que
+`R1-07·b1`, y nada menos»; quedó corregida: la versión llegó y lo dejó abierto.
+
+**Dónde.** `clinical_trace.py` (`CT-2`), `clinical_trace_view.py`, `encounter_framing.py`,
+`curricular_behaviors.py`, `test_trace_version_succession.py`, `docs/PHASE3_TRACE_FRAMING_VERSION_CT2.md`.
+**Abierta a decisión docente** en sus dos puntos.
+
+### `TD-518` · Una prueba afirmaba que ningún campo de un paso es una ruta de encuadre, y era falso
+
+**Qué se midió.** `test_curricular_gap_closure.py::test_h2` aseguraba que ninguna ruta de un paso contiene «arrival»,
+«framing», «handover» ni «prime». Es falso: `context.handover.*` y `context.recent_cases` han sido **siempre** campos de
+un paso —la ranura existía, vacía—, así que la prueba **fallaba antes de este cambio**. Comprobado sobre árboles
+exportados de `fc4160e` y de `538ddc2` con el intérprete de referencia: **falla igual en los dos**.
+
+**Qué se hizo.** La prueba quedó reescrita para decir lo que es cierto, protegiendo lo mismo que protegía: que un
+criterio no pueda nombrar lo que el registro no lleva, que el material del encuentro nunca se cuente como conducta de la
+persona, que una ausencia no se lea como desempeño y que una representación almacenada no se reescriba.
+
+**Lo que no se sabe.** Si la certificación de `fc4160e` la ve o no: el fragmento que la contendría seguía corriendo, y
+el artefacto JUnit de la corrida anterior no se pudo leer porque su almacenamiento no está en la lista de hosts
+permitidos de esta sesión. **Dónde.** `test_curricular_gap_closure.py`. **Cerrada.**

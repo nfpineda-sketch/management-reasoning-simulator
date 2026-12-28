@@ -123,7 +123,12 @@ def test_s2_no_behavior_of_the_curriculum_reads_what_the_encounter_produced_as_c
         assert all(cb._is_context(path) for path in item["context"]), item
         assert not (set(item["reads"]) & set(item["context"])), item
     # y los prefijos de contexto son exactamente las tres clases que el encuentro produce
-    assert set(cb.CONTEXT_PREFIXES) == {"observed.", "state_before", "state_after", "available_information."}
+    # `context.` entro el 2026-12-28 con la version `CT-2` del lector: el encuadre autorizado que el encuentro
+    # entrega es material del encuentro, no conducta de la persona, asi que va EXACTAMENTE aqui. Lo que este
+    # guarda protege no cambio: un comportamiento ligado solo a estas rutas sigue sin quedar `bound`, y las
+    # dos listas siguen siendo disjuntas (se comprueba arriba, comportamiento por comportamiento).
+    assert set(cb.CONTEXT_PREFIXES) == {"observed.", "state_before", "state_after", "available_information.",
+                                        "context."}
 
 
 def test_s3_an_automatic_intervention_is_never_the_resident_s_conduct():

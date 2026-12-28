@@ -70,33 +70,57 @@ def test_h1_the_remaining_gaps_are_four_and_each_one_says_what_it_lacks():
         assert found["bound"] is False, behavior_id
 
 
-def test_h2_the_two_framing_gaps_cannot_be_closed_with_what_exists_today():
-    """Tres patas, cada una comprobada por separado. Ninguna se puede saltar con un vínculo más."""
-    # 1 · el registro RESERVA la ranura del arribo, y la aplicación nunca la llena: la única lectura real del
-    #     simulador es `clinical_trace_view.trace_of`, y no pasa `arrival`
-    import clinical_trace_view
+def test_h2_CT2_closed_the_material_half_of_the_framing_and_not_the_conduct_half():
+    """Lo que la version `CT-2` cerro, lo que dejo abierto, y por que los dos huecos no son el mismo.
+
+    Reemplaza a `test_h2_the_two_framing_gaps_cannot_be_closed_with_what_exists_today`, cuya premisa quedo a medias
+    el 2026-12-28. Protege lo mismo: que un criterio no pueda nombrar lo que el registro no lleva, que el material
+    del encuentro nunca se cuente como conducta de la persona, que una ausencia no se lea como desempeno y que una
+    representacion almacenada no se reescriba. Y repara de paso una afirmacion que era FALSA desde antes de este
+    cambio y hacia fallar la prueba: decia que ningun campo de un paso es una ruta de encuadre, cuando
+    `context.handover.*` y `context.recent_cases` han sido siempre campos de un paso (la ranura existia, vacia).
+    """
+    # 1 · el traspaso YA llega al registro, y llega como de otra persona, no como del residente
+    import clinical_trace_view as view
     import inspect
-    source = inspect.getsource(clinical_trace_view.trace_of)
-    assert "ct.read(" in source and "arrival" not in source
+    source = inspect.getsource(view.trace_of)
+    assert "ct.read(" in source and "context=" in source and "arrival" not in source
+    with_handover = ct.read([EVENT], encounter={"case_id": "pneumonia_83m"},
+                            context=view.clinical_context_of(
+                                {"id": "a", "payload": {"session": {"selected_case": "pneumonia_83m"}}}))
+    said = ((with_handover["steps"][0].get("context") or {}).get("handover") or {}).get("interpretation") or {}
+    assert said["value"], "el traspaso no llego al registro"
+    assert said["provenance"] == ct.AUTHORED, "el traspaso es del caso, no del residente"
+    # 2 · un caso SIN traspaso sigue en UNKNOWN, y eso no es una ausencia de desempeno
     live = ct.read([EVENT], encounter={"case_id": "synthetic"})
+    none_said = ((live["steps"][0].get("context") or {}).get("handover") or {}).get("interpretation") or {}
+    assert none_said["value"] is None and none_said["provenance"] == ct.UNKNOWN
+    # 3 · la ranura del arribo sigue reservada y sin llenar: cerrar la mitad material no la llenó
     assert live["encounter"]["arrival"]["value"] is None
     assert live["encounter"]["arrival"]["provenance"] == ct.UNKNOWN
-    # 2 · ningún campo de un paso es una ruta de encuadre: un criterio sólo puede nombrar campos de un paso
-    assert not [path for path in cv.STEP_PATHS
-                if any(word in path for word in ("arrival", "framing", "handover", "prime"))]
-    # 3 · y declarar un criterio que la nombre se rechaza AL DECLARARSE, no al leerse
+    # 4 · y el traspaso entra como CONTEXTO: el comportamiento NO quedó observado por material del encuentro
+    binding = next(item for item in cb.bindings_of("R1-07") if item["behavior_id"] == "R1-07·b1")
+    assert binding["context"] == ["context.handover.interpretation"]
+    assert binding["reads"] == [] and binding["bound"] is False, "material del encuentro no es conducta"
+    assert binding["matched_phrases"] == ["handover"]
+    assert cb._is_context("context.handover.interpretation") is True
+    # 5 · un criterio puede nombrarlo, y sigue sin poder nombrar lo que no es campo de un paso
+    assert "context.handover.interpretation" in cv.STEP_PATHS
     with pytest.raises(cv.CurricularViewError) as refused:
         cs.framework_from_declaration({"id": "X", "label": "x", "criteria": [
             {"id": "c1", "label": "l", "question": "q", "reads": ["arrival.handover_impression"]}]})
     assert "is not a field of a trace step" in str(refused.value)
-    # por eso lo que cerraría los dos es una VERSIÓN NUEVA del registro, y el propio hueco lo dice
-    assert ct.VERSION == "CT-1"
-    for behavior_id in FRAMING_GAPS:
-        said = cb.declared_gap(behavior_id)["what_would_close_it"]
-        assert "record" in said.lower() or "version" in said.lower()
+    # 6 · el cierre de la mitad material fue una VERSION NUEVA, y nada almacenado se reescribio
+    assert ct.VERSION == "CT-2"
     import clinical_trace_store
     assert "under this version is already stored with other content" in clinical_trace_store.CONFLICT
-    # y mientras tanto el encuadre se lee AL LADO, sin cambiar ningún estado
+    # 7 · los DOS huecos siguen declarados, y cada uno dice que le falta algo DISTINTO de una version
+    traspaso = cb.declared_gap("R1-07·b1")
+    assert "CT-2" in traspaso["why"] and "NEW FIELD" in traspaso["what_would_close_it"]
+    reciente = cb.declared_gap("R2-03·b2")
+    assert "RETAIN" in reciente["why"] and "CT-2" in reciente["why"]
+    assert traspaso["what_would_close_it"] != reciente["what_would_close_it"], "no cuestan lo mismo"
+    # 8 · y el encuadre se sigue leyendo AL LADO, sin cambiar ningun estado
     import encounter_framing as ef
     import clinical_cases
     state = {"encounter_spec": {"clinical_case": clinical_cases.variant_by_id("acs_54m_inferior")}}

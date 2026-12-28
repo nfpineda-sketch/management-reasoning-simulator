@@ -55,6 +55,12 @@ CHAIN = (
      "palabra de lo que el registro DICE: se midio, y las tres unicas claves distintas respecto de SUCCESSOR_4 son el "
      "digesto de este archivo, la huella del codigo generador y el digesto del registro. El contrato pide un sucesor "
      "tambien aqui: una representacion se liga a SU codigo, y corregir la anterior seria reescribir historia"),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_6.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_6", "2026-12-28",
+     "el lector paso a la version CT-2: el encuadre autorizado del encuentro --la impresion de la entrega que seis "
+     "casos del banco anexan a la presentacion-- llega ahora al registro con procedencia AUTHORED. ESTE ejemplo no "
+     "gana la frase, porque su caso no es uno de los seis, asi que lo unico que dice distinto es su propia version; "
+     "el contrato pide un sucesor igual, porque una representacion se liga a SU lector y corregir la anterior seria "
+     "reescribir historia. La representacion anterior sigue byte por byte bajo CT-1"),
 )
 #: La cadena resuelta a rutas, en el mismo orden.
 RECORDS = tuple((ROOT / "docs" / "revision" / name, record_id) for name, record_id, _, _ in CHAIN)

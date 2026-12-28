@@ -69,9 +69,12 @@ def test_la_vista_de_las_dos_pantallas_reales_no_le_pasa_contexto():
     """La medición que nombra el estado de hoy. Si alguien lo cablea, esta prueba lo dirá."""
     import inspect
     cuerpo = inspect.getsource(view.trace_of)
-    assert "context=" not in cuerpo, (
-        "la vista ya pasa un contexto: si fue una decisión docente y arquitectónica, actualiza DECLARED_GAPS y este "
-        "arnés; si no lo fue, es el cambio que `R1-07·b1` reserva")
+    # El disparador de este arnés se cumplió el 2026-12-28: la vista pasa el contexto, `DECLARED_GAPS` lo dice y
+    # este arnés quedó actualizado. Lo que mide ahora es que pasa EXACTAMENTE lo recuperable y nada más.
+    assert "context=clinical_context_of(record)" in cuerpo
+    contexto = view.clinical_context_of(_intento("pneumonia_83m")) or {}
+    assert sorted(contexto) == ["handover"], "sólo el traspaso: el contexto de caso reciente no es recuperable"
+    assert sorted(contexto["handover"]) == ["interpretation"]
 
 
 # == 2 · la interpretación de la entrega es recuperable sin retener nada ===============================================
@@ -137,15 +140,17 @@ def test_los_dos_huecos_declaran_hoy_la_misma_razon_y_no_es_la_misma():
     assert r107["class"] == r203["class"] == cb.GAP_AUTHORED_FRAMING
     # Los dos dicen «no hay campo». Lo medido arriba: el campo existe en los dos casos, y lo que de verdad los separa
     # es que la fuente de uno se recupera del identificador y la del otro está quitada del intento a propósito.
-    assert "no field" in r107["why"] or "carries no field" in r107["why"]
-    assert "no field" in r203["why"]
+    # Desde `CT-2` la razón del traspaso ya no es «no hay campo»: el campo existe y lleva la frase. Lo que
+    # falta es la otra mitad, la conducta, y el hueco lo dice con esas palabras.
+    assert "HALF of this gap closed" in r107["why"] and "CT-2" in r107["why"]
+    assert "nothing can fill the field" in r203["why"]
 
 
 def test_cerrar_el_primero_sigue_declarado_como_decision_docente_y_arquitectonica():
     r107 = cb.declared_gap("R1-07·b1")
     cierre = r107["what_would_close_it"]
-    assert "faculty and architecture decisions" in cierre
-    assert "neither is taken here" in cierre
+    assert "faculty and architecture decision" in cierre
+    assert "is not taken here" in cierre
     # Y la versión del lector no se movió: este arnés no abrió una representación sucesora.
     assert isinstance(ct.VERSION, str) and ct.VERSION
 
@@ -153,4 +158,5 @@ def test_cerrar_el_primero_sigue_declarado_como_decision_docente_y_arquitectonic
 def test_el_segundo_no_se_cierra_con_el_primero():
     """`R2-03·b2` dice «the same record version as R1-07·b1, and nothing less», y medido es MÁS: también la retención."""
     r203 = cb.declared_gap("R2-03·b2")
-    assert "nothing less" in r203["what_would_close_it"]
+    # Ya no dice «la misma versión y nada menos»: la versión llegó y lo dejó abierto, que es más preciso.
+    assert "CT-2` arrived and left this gap open" in r203["what_would_close_it"]
