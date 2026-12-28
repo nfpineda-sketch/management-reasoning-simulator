@@ -51,7 +51,7 @@ que lo retiraría. Ninguna mezcla dos mecanismos y ningún módulo aparece en do
 | Enmienda | Mecanismo | Canales | ¿Exige elegir una magnitud? | Qué lo retira |
 |---|---|---|---|---|
 | `AMENDMENT_6_ARRIVAL_STATE` | `arrival_deficit` | V, L | **sí** | el núcleo lee el déficit declarado y el banco lo declara |
-| `AMENDMENT_6_CONDUCTION` | `bradycardia` | K, N | **sí** | un módulo del núcleo escribe `Channel.K` |
+| `AMENDMENT_6_CONDUCTION` | `bradycardia` + `membrane_excitability` | K, N | **sí** | un módulo del núcleo escribe `Channel.K` con la membrana como sustrato |
 | `AMENDMENT_6_CIRCULATORY_COLLAPSE` | `collapse` | V, P | **sí** | la regla del colapso se enciende con casos que la declaren |
 | `AMENDMENT_6_CONSCIOUSNESS` | `consciousness` | N | no | el núcleo compone las causas y las tres lecturas se unifican |
 | `AMENDMENT_6_HAEMORRHAGE` | `haemorrhage` | V, HB | no | el núcleo deriva la pérdida y los motores convergen |

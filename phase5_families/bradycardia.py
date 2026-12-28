@@ -38,6 +38,7 @@ from clinical_core.state import Channel, CoreInvariantError
 
 import runtime_shadow_families as fam
 import phase6_mechanisms.bradycardia as mech
+import phase6_mechanisms.membrane_excitability as mem
 
 FAMILY = "bradycardia"
 #: Los cuatro casos del banco, con la causa que cada uno declara.
@@ -48,6 +49,11 @@ CAUSE_OF = {"bradycardia_ccb_68m": "ccb", "bradycardia_avb3_78f": "avb3",
 #: El valor neutro del canal. No es una magnitud clínica elegida: es el punto en que el mecanismo del potasio no
 #: aporta nada, y está puesto ahí para que un caso que NO declara potasio quede mudo en vez de recibir una cifra
 #: inventada. `phase6_mechanisms.bradycardia.potassium_signals` ya trata este valor como su centro.
+#: El punto en que el mecanismo del potasio no aporta nada. **NO** es lo que se usa cuando el caso no declara
+#: potasio: el mandato del 2026-12-28 lo prohíbe —«la ausencia de un valor de potasio en un caso no equivale a un
+#: potasio normal»—. Sirve para dos cosas y sólo dos: el delta que el escritor emite sobre el canal, y la referencia
+#: desde la que se mide un exceso declarado. Con el potasio desconocido, la vía del potasio queda `K_UNKNOWN` y no
+#: se lee: ver `potassium_state`.
 NEUTRAL_K_MMOL_L = 4.2
 #: Los límites que el propio núcleo declara para el canal. Se copian aquí para fallar cerrado antes de escribir.
 K_BOUNDS = (1.5, 9.0)
@@ -94,6 +100,37 @@ def _finite(value, what: str) -> float:
     if number != number or number in (float("inf"), float("-inf")):
         raise CoreInvariantError(f"{what} debe ser finito")
     return number
+
+
+#: Los tres estados del potasio de un paciente. Se reusan del mecanismo de membrana en vez de redefinirse: dos
+#: vocabularios para lo mismo se desincronizan.
+K_UNKNOWN = mem.K_UNKNOWN
+K_DECLARED = mem.K_DECLARED
+K_CANDIDATE = mem.K_CANDIDATE
+
+
+def potassium_state(case_id: str) -> dict:
+    """En cuál de los tres estados está el potasio de este caso, y con qué consecuencia para la lectura.
+
+    La distinción es la que el mandato del 2026-12-28 exige conservar, y tiene consecuencia ejecutable: con
+    `K_UNKNOWN`, la vía del potasio **no se lee** —no se sustituye por el valor neutro, que sería leer lo desconocido
+    como normal—, y la conducción se deriva únicamente de las vías que sí tienen entrada, diciendo cuál falta.
+    """
+    import clinical_cases as cc
+    variante = next((v for v in cc.FAMILIES[FAMILY]["variants"] if v["id"] == case_id), None)
+    if variante is None:
+        raise CoreInvariantError(f"{case_id!r} no es un caso de {FAMILY}")
+    dicho = declared_potassium(variante.get("engine"))
+    if dicho is not None:
+        return {"state": K_DECLARED, "k_mmol_l": dicho, "readable": True,
+                "source": PROVENANCE["potassium"],
+                "why": "el caso declara el valor, y es un dato del paciente"}
+    return {"state": K_UNKNOWN, "k_mmol_l": None, "readable": False,
+            "source": "el caso no lo declara",
+            "why": ("un dato desconocido NO es un dato normal: la vía del potasio no se lee y no se sustituye por "
+                    "el valor neutro"),
+            "what_would_make_it_readable": ("que el caso lo declare (dato), o que una decisión docente apruebe un "
+                                            "estado fisiológico candidato para esta familia (candidato, no dato)")}
 
 
 def declared_potassium(engine: Mapping | None) -> float | None:
@@ -225,37 +262,67 @@ DECLARED_GAPS = ("transcutaneous_pacing", "transvenous_pacing", "atropine", "iso
 
 
 def conduction_reading(case_id: str, *, k_mmol_l: float | None = None,
+                       calcium_given_at: int | None = None, minute: int = 1,
                        witness: str = DEFAULT_WITNESS) -> dict:
     """La lectura de la conducción de un caso: potasio, bloqueo, deterioro, estado, ritmo y tasa sostenida.
 
-    SÓLO LEE. No escribe en ningún canal y no decide nada: pasa al mecanismo candidato ya publicado lo que el caso
-    declara y devuelve lo que ese mecanismo dice. Un caso sin potasio declarado entra con el valor neutro, y la
-    lectura lo dice en `potassium_is_declared`, para que nadie lea «conducción intacta» como un hallazgo clínico
-    cuando es la ausencia de una entrada.
+    SÓLO LEE. No escribe en ningún canal y no decide nada: pasa a los mecanismos candidatos ya publicados lo que el
+    caso declara y devuelve lo que esos mecanismos dicen.
+
+    *[2026-12-28, mandato punto 3: un caso que NO declara potasio ya no entra con el valor neutro. «La ausencia de un
+    valor de potasio en un caso no equivale a un potasio normal»: con `K_UNKNOWN` la vía del potasio **no se lee**, la
+    conducción se deriva sólo de las vías que sí tienen entrada, y `potassium_pathway_not_read` lo dice. Antes se
+    sustituía por 4,2, que era exactamente leer lo desconocido como normal.]*
+
+    `calcium_given_at` entra por el **umbral**, no por la concentración: ver `membrane_excitability`.
     """
     if case_id not in CASES:
         raise CoreInvariantError(f"{case_id!r} no es un caso de {FAMILY}")
     if witness not in WITNESS_NAMES:
         raise CoreInvariantError(f"{witness!r} no es un testigo de esta región")
     causa = CAUSE_OF[case_id]
-    declarado = k_mmol_l
-    if declarado is None:
-        import clinical_cases as cc
-        variante = next(v for v in cc.FAMILIES[FAMILY]["variants"] if v["id"] == case_id)
-        declarado = declared_potassium(variante.get("engine"))
-    es_declarado = declarado is not None
-    k = float(declarado) if es_declarado else NEUTRAL_K_MMOL_L
+    if k_mmol_l is not None:
+        estado_k = {"state": K_DECLARED, "k_mmol_l": _finite(k_mmol_l, "el potasio pedido"), "readable": True,
+                    "source": "pedido explícitamente a esta lectura", "why": "valor dado por quien llama"}
+    else:
+        estado_k = potassium_state(case_id)
+    legible = bool(estado_k["readable"])
+    k = float(estado_k["k_mmol_l"]) if legible else None
     bloqueo = BLOCKADE_CANDIDATES[causa][witness]
     # el bloqueo ESTRUCTURAL que el caso declara, aparte de los otros dos. Sin esto, el bloqueo AV de tercer grado
     # salía con conducción intacta: ver `phase6_mechanisms.bradycardia.STRUCTURAL_BLOCK_DECLARED`.
     estructural = mech.STRUCTURAL_BLOCK_DECLARED if declared_block(case_id) else mech.STRUCTURAL_BLOCK_NONE
-    deterioro = mech.conduction_impairment(k, bloqueo, witness, estructural)
+    # el calcio desplaza el UMBRAL y no la concentración: con el potasio desconocido tampoco hay umbral que leer,
+    # porque la distancia reposo↔umbral necesita los dos extremos.
+    efecto_calcio = mem.calcium_effect_at(calcium_given_at, int(minute), witness)
+    if legible:
+        # la vía del potasio se lee por la membrana, que es donde el calcio puede interactuar con ella
+        de_la_membrana = mem.conduction_impairment_from_membrane(k, efecto_calcio, witness)
+        deterioro = mech.conduction_impairment(NEUTRAL_K_MMOL_L, bloqueo, witness, estructural)
+        from phase6_mechanisms.consciousness import independent_composition
+        deterioro = independent_composition(deterioro, de_la_membrana)
+        membrana = mem.excitability_gap(k, efecto_calcio, witness)
+    else:
+        # sin potasio no se lee la vía del potasio NI la de la membrana: sólo las que tienen entrada
+        de_la_membrana = None
+        membrana = None
+        deterioro = mech.conduction_impairment(NEUTRAL_K_MMOL_L, bloqueo, witness, estructural)
     estado = mech.conduction_state(deterioro, witness)
     return {"case": case_id, "cause": causa, "witness": witness,
-            "potassium_mmol_l": k, "potassium_is_declared": es_declarado,
+            "potassium_mmol_l": k, "potassium_is_declared": estado_k["state"] == K_DECLARED,
+            "potassium_state": estado_k["state"], "potassium_why": estado_k["why"],
+            "potassium_pathway_not_read": not legible,
+            "pathways_read": tuple(p for p, hay in (("potassium_membrane", legible),
+                                                    ("pharmacological_blockade", bloqueo > 0.0),
+                                                    ("structural_block", estructural > 0.0)) if hay),
+            "membrane": membrana,
+            "membrane_impairment": de_la_membrana,
+            "calcium_effect": efecto_calcio,
+            "calcium_changes_potassium": False,
+            "minute": int(minute),
             "beta_blockade": bloqueo, "beta_blockade_approval": PROVISIONAL,
             "structural_block": estructural, "structural_block_is_declared": bool(declared_block(case_id)),
-            "potassium_signals": mech.potassium_signals(k, witness),
+            "potassium_signals": mech.potassium_signals(k, witness) if legible else None,
             "conduction_impairment": deterioro, "conduction_state": estado,
             "rhythm": mech.RHYTHM_OF_STATE[estado],
             "what_this_is_not": ("una lectura, no una escritura: nada de esto llega al paciente del encuentro. "

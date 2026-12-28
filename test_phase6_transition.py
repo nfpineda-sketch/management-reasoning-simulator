@@ -54,7 +54,7 @@ def test_a4_la_medicion_del_alcance_reutiliza_el_grafo_que_ya_existe():
 def test_b1_cada_modulo_del_arbol_tiene_enmienda_de_destino():
     """Un candidato sin enmienda nombrada es un candidato que se queda. Derivado del árbol, no de una lista."""
     destinos = tr.destinations()
-    assert len(destinos) == 8, sorted(destinos)
+    assert len(destinos) == 9, sorted(destinos)
     sin_destino = sorted(k for k, v in destinos.items() if v is None)
     assert sin_destino == [], sin_destino
 
@@ -67,12 +67,19 @@ def test_b2_cada_modulo_declara_que_lo_retiraria():
 
 
 def test_b3_las_enmiendas_son_independientes_entre_si():
-    """El mandato pide enmiendas INDEPENDIENTES: ningún módulo aparece en dos, y ninguna mezcla dos mecanismos."""
+    """El mandato pide enmiendas INDEPENDIENTES. Independiente significa que no se solapan entre sí: ningún módulo
+    aparece en dos. NO significa una enmienda por módulo — dos módulos de la MISMA vía fisiológica van juntos, que es
+    más correcto, no menos: la membrana es el sustrato de la conducción, no un mecanismo aparte.
+    """
     enmiendas = tr.amendments()
     assert len(enmiendas) == 8, sorted(enmiendas)
     vistos = [m for mods in enmiendas.values() for m in mods]
-    assert len(vistos) == len(set(vistos)), vistos
-    assert sorted(vistos) == tr.modules()
+    assert len(vistos) == len(set(vistos)), "ningún módulo en dos enmiendas"
+    assert sorted(vistos) == tr.modules(), "y ninguno fuera de toda enmienda"
+    # la única que agrupa dos es la vía de la conducción, y se dice por qué
+    agrupadas = {e: m for e, m in enmiendas.items() if len(m) > 1}
+    assert agrupadas == {"AMENDMENT_6_CONDUCTION": ["bradycardia", "membrane_excitability"]}, agrupadas
+    assert "su sustrato" in tr.DESTINATIONS["membrane_excitability"]["what"]
 
 
 def test_b4_ninguna_fila_describe_un_modulo_que_no_existe():
@@ -91,11 +98,11 @@ def test_c1_ninguno_es_promovible_hoy_y_cada_uno_dice_por_que():
         assert all(isinstance(r, str) and len(r) > 20 for r in fila["why"]), nombre
 
 
-def test_c2_seis_de_los_ocho_exigen_elegir_una_magnitud_que_nadie_eligio():
-    """El hallazgo material: la mayoría de las enmiendas no esperan código, esperan una DECISIÓN CLÍNICA."""
+def test_c2_siete_de_los_nueve_exigen_elegir_una_magnitud_que_nadie_eligio():
+    """El hallazgo material: la mayoría no espera código, espera una DECISIÓN CLÍNICA."""
     hoy = tr.promotable_today()
     con_magnitud = sorted(k for k, v in hoy.items() if v["needs_a_magnitude"])
-    assert len(con_magnitud) == 6, con_magnitud
+    assert len(con_magnitud) == 7, con_magnitud
     sin_magnitud = sorted(k for k, v in hoy.items() if not v["needs_a_magnitude"])
     assert sin_magnitud == ["consciousness", "haemorrhage"]
 
@@ -161,9 +168,13 @@ def test_e1_los_modulos_que_leen_el_nucleo_lo_LEEN_y_no_lo_reimplementan():
     """Seis de los ocho importan `clinical_core` y calculan SOBRE sus primitivas, en vez de rehacerlas."""
     leen = sorted(k for k, v in tr.imports_the_core().items() if v)
     assert len(leen) == 6, leen
-    # y los dos que no lo importan no tocan canales: son logística y hemotórax, fuera de la física del núcleo
+    # los TRES que no lo importan, cada uno por su razón, y ninguno escribe un canal:
+    #  - obstructed_source y thoracic_haemorrhage: logística y hemotórax, fuera de la física del núcleo
+    #  - membrane_excitability: calcula en milivoltios, una unidad que el núcleo no tiene; su resultado entra al
+    #    núcleo a través de la conducción, en la misma escala 0-1, y por eso no necesita importarlo
     no_leen = sorted(set(tr.modules()) - set(leen))
-    assert no_leen == ["obstructed_source", "thoracic_haemorrhage"], no_leen
+    assert no_leen == ["membrane_excitability", "obstructed_source", "thoracic_haemorrhage"], no_leen
+    assert tr.writes_state()["membrane_excitability"] == 0
 
 
 def test_e2_esta_capa_no_edita_el_nucleo_ni_el_lector():
@@ -176,5 +187,10 @@ def test_e2_esta_capa_no_edita_el_nucleo_ni_el_lector():
 
 
 def test_e3_el_paquete_no_crecio_sin_declararse():
-    """Ocho módulos, ocho filas, ocho enmiendas. Añadir un noveno sin su fila rompe `test_b1`."""
-    assert len(tr.modules()) == len(tr.DESTINATIONS) == len(tr.amendments()) == 8
+    """Nueve módulos, nueve filas, ocho enmiendas. Añadir uno sin su fila rompe `test_b1`.
+
+    *[2026-12-28: así ocurrió. `membrane_excitability` se añadió y la guarda `NO_DESTINATION` se puso roja el mismo
+    día, que es exactamente para lo que existe. La fila se declaró y la guarda volvió a verde.]*
+    """
+    assert len(tr.modules()) == len(tr.DESTINATIONS) == 9
+    assert len(tr.amendments()) == 8

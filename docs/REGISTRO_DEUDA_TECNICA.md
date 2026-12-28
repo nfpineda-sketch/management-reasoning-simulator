@@ -9347,3 +9347,22 @@ Ver `docs/PHASE6_RECENT_CASE_CONTEXT.md`.
    paciente la sostiene—, y **considerar información pertinente no se penaliza automáticamente**. El criterio
    retirado se conserva literal con su motivo en `RETIRED_PERTINENCE_RULE`. Lo que cambia con la dirección no es si
    hay algo que observar, sino **qué** se observa.
+
+## TD-570 · Dos lecturas de cuánto deteriora el potasio la conducción, y ninguna elegida
+
+**Fecha:** 2026-12-28 · **Decisión:** mandato del 2026-12-28, punto 3 · **Estado:** abierto
+
+Ver `docs/PHASE6_MEMBRANE_EXCITABILITY.md`.
+
+1. **Reparado:** un caso sin potasio declarado ya no entra con 4,2. Tres estados explícitos con consecuencia
+   ejecutable; con `UNKNOWN` la vía del potasio **no se lee**. Medido: 1 de 4 casos declara potasio.
+2. **Mecanismo del calcio, implementado:** el potasio mueve el potencial de **reposo**, el calcio mueve el **umbral**,
+   y la conducción la fija la distancia entre ambos. Medido sobre el paciente real: la conducción se recupera en
+   minutos **con el potasio en 7,6** y se agota al minuto 40 volviendo al punto de partida.
+3. **Abierto a decisión clínica:** la rampa de potasio ya publicada y la membrana son dos lecturas de la misma
+   cantidad y divergen. La rampa satura en bloqueo completo desde 8,0 mmol/L; **ningún testigo de la membrana llega a
+   bloqueo completo a 9,0**. Un potasio de 9,0 sí puede producir bloqueo completo, así que la membrana es
+   probablemente demasiado suave en el extremo alto — pero corregirla exige elegir una magnitud. Las dos se
+   conservan; `chosen: None`.
+4. **Sin aprobar:** las cuatro magnitudes de la membrana (pendiente del reposo, umbral de inicio, desplazamiento del
+   umbral por dosis, inicio y duración) son candidatos con tres testigos, ninguno elegido.

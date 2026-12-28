@@ -81,6 +81,21 @@ DESTINATIONS: dict = {
         "blocked_by": ("la divergencia de transfusión entre motores sigue abierta (etapa 3B)",),
         "retired_when": "el núcleo deriva la pérdida y los dos motores convergen bajo transfusión",
     },
+    "membrane_excitability": {
+        "amendment": "AMENDMENT_6_CONDUCTION",
+        "what": ("la distancia reposo↔umbral: el potasio mueve el reposo, el calcio mueve el umbral. Va en la MISMA "
+                 "enmienda que la conducción porque es su sustrato, no un mecanismo aparte"),
+        "channels": ("K", "N"),
+        "needs_a_magnitude": True,
+        "blocked_by": ("hay DOS lecturas de cuánto deteriora el potasio la conducción —la rampa ya publicada y esta "
+                       "membrana— y divergen; `TWO_READINGS_OF_THE_SAME_QUANTITY.chosen` es None",
+                       "ningún testigo de la membrana llega a bloqueo completo en el límite del canal (9,0 mmol/L), "
+                       "y un potasio de 9,0 sí puede producirlo: corregirlo exige elegir una magnitud",
+                       "las cuatro magnitudes (pendiente del reposo, inicio, desplazamiento del umbral, duración del "
+                       "calcio) son candidatos con tres testigos y ninguno elegido"),
+        "retired_when": ("una decisión clínica elige una de las dos lecturas del potasio y el núcleo escribe "
+                         "`Channel.K` con la membrana como sustrato de la conducción"),
+    },
     "lactate": {
         "amendment": "AMENDMENT_6_LACTATE",
         "what": "basal fisiológica, exceso previo, producción actual, deuda y aclaramiento, separados",
