@@ -8013,3 +8013,27 @@ tres campos `UNSET` —lo que declara todo adaptador registrado— el sustrato a
 **Consecuencia para la decisión pendiente de `TD-532`:** registrar la hipoglucemia no sería sólo sumar una familia en
 la sombra; sería **el único sitio del árbol donde una entrada cerebral está plomada**. Eso no la vuelve más urgente ni
 menos: lo vuelve una decisión con más contenido del que la tabla de prioridades deja ver. Sigue sin registrarse.
+
+### `TD-535` · Cuatro canales declarados sin escritor, y uno de los cuatro sí se escribe
+
+**Medido, sólo lectura** (`test_unwritten_channels_census.py`, 15 pruebas). De los **doce** canales del núcleo,
+**cuatro** llevan en su guarda la frase «no module writes … yet»: **C6 `G`** (intercambio gaseoso), **C7 `W`**
+(ventilación relativa a la necesidad), **C9 `N`** (depresión del SNC) y **C12 `K`** (potasio); los cuatro
+`PROVISIONAL` y «guard only». Un quinto, **C5 `L`** (agua pulmonar), lo escriben sólo la congestión y el aclaramiento
+del núcleo, nunca una enfermedad. Así que lo de `TD-521` y `TD-533` **no eran dos casos: es un patrón declarado**.
+
+**Hallazgo material: la nota de `G` está desactualizada.** Medido, **tres de las diez corridas escriben `G`** —el
+edema pulmonar hasta 0,266 y las dos embolias hasta 0,75—, mientras su guarda sigue diciendo que nadie lo escribe. **No
+se corrigió ni se puede desde aquí:** la nota vive en `clinical_core/integration.py`, que el digesto del núcleo
+certificado cubre y que ningún paquete de la Fase 3 edita; corregir un comentario exigiría una enmienda y su
+certificación. El arnés comprueba que `clinical_core/` quedó intacto.
+
+**Refina `TD-533`, no sólo lo amplía.** Las tres corridas que escriben `G` son exactamente tres de las cinco que la
+escalera de saturación mueve: ahí **sí hay mecanismo** detrás del umbral, y lo que falta es que ese mecanismo llegue a
+la consciencia por otra vía. Los dos opioides suben por saturación **sin** escribir `G`: ahí el umbral está solo. De
+modo que la pregunta se parte en dos —(1) donde hay mecanismo, ¿debe la consciencia leerlo en vez del umbral?; (2)
+donde no lo hay, ¿debe alguien escribirlo y con qué entrada?— y conviene decidirlas por separado.
+
+**Abierto a decisión clínica y docente** (`docs/PHASE5_UNWRITTEN_CHANNELS.md`): cuáles de los tres canales
+efectivamente vacíos deben tener escritor; qué hacer con la nota de `G`; y si la consciencia debe leer `G` donde `G`
+existe.
