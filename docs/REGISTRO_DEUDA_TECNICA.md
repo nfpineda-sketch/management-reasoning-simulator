@@ -7985,6 +7985,17 @@ como responsabilidad de quien añade un módulo raíz. **Ninguna de las dos se d
 
 **Mientras tanto.** Corro `test_integration_cost.py` cada vez que añada un módulo raíz, que es lo que hoy faltó.
 
+**Barrido de la misma clase, hecho el mismo día.** La pregunta siguiente era si otras guardas de censo habían quedado
+igual de obsoletas. La respuesta, medida en segundos en vez de correr suites de diez minutos: **no**. El censo que
+cuenta los módulos raíz **que la aplicación alcanza** —`test_physiology_provenance.reader_census()`, fijado en **369**
+por `test_phase5_provenance_adapter.py`— **sigue en 369**, porque la aplicación no alcanza **ningún** módulo `test_*`
+desde la inversión de dependencia de `TD-505`. Los doce arneses de hoy son todos `test_*`, así que el único conteo que
+movieron es el del **grafo del árbol entero**, que es justamente el que `TD-367` nombra.
+
+**Lo que de este barrido NO se hizo.** `test_phase2_closure.py` y las otras guardas pesadas de linaje **no se
+ejecutaron**: dos intentos murieron por el tiempo de espera que yo mismo les puse (código 143 a los 1750 s y a los
+580 s). No es un resultado sobre ellas; es que no se corrieron. Quedan para una corrida de suite completa.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
