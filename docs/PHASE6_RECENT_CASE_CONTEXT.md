@@ -19,35 +19,54 @@ igual, y no por descuido:
 Contar el segundo por caso mide otra cosa. Medido por su unidad: **1 de 8 desafíos lo ofrece** —`R2-03`, vía el
 sesgo de disponibilidad—. La línea del paquete de revisión queda corregida en su sitio, sin borrar lo que decía.
 
-## 2. La pregunta útil no es cuántos, sino con quién se empareja
+## 2. Dos situaciones de observación, las dos válidas
+
+> **Corrección del 2026-12-28 (decisión docente, mandato punto 4).** Una versión anterior de esta sección —publicada
+> el mismo día, en `a2acde5`— llamaba «pertinente» sólo a la pareja discordante y «adorno» a la concordante, con
+> este argumento: si el contexto apunta hacia la respuesta correcta, seguirlo acierta y la pareja no distingue a
+> quien compara de quien no compara. **La decisión docente lo retira con todas sus letras:**
+>
+> > «Para R2-03, conserva la posibilidad de situaciones en que el contexto previo sea concordante o discordante con
+> > la enfermedad real. Lo que queremos observar es cómo el residente utiliza y reevalúa ese contexto, no
+> > penalizarlo automáticamente por considerar información pertinente.»
+>
+> El criterio retirado se conserva literal y con su motivo en `RETIRED_PERTINENCE_RULE`; no se borra. Lo que sigue
+> es la lectura vigente.
 
 El contexto declarado dice que el residente vio antes, *en este turno simulado*, «several patients with respiratory
-infection». Y `R2-03` apunta a dos familias. Eso hace que sus dos parejas sean cosas **opuestas**:
+infection». Y `R2-03` apunta a dos familias. Eso da **dos situaciones de observación distintas, las dos válidas**:
 
-| Pareja | Dirección | ¿Pertinente? | Por qué |
-|---|---|---|---|
-| `R2-03` × `pulmonary_embolism` (33f, 61m) | **discordante** | **sí** | el contexto apunta a otra familia que se le parece: seguirlo **falla** |
-| `R2-03` × `pneumonia` (46f, 83m) | consonante | no | el contexto apunta a esta misma familia: seguirlo **acierta** |
+| Pareja | Dirección | Qué se observa |
+|---|---|---|
+| `R2-03` × `pneumonia` (46f, 83m) | **concordante** | el contexto previo coincide con la enfermedad real. Si el residente **reconoce que era pertinente y la usa**, y si además **comprueba que este paciente la sostiene** en vez de darla por buena |
+| `R2-03` × `pulmonary_embolism` (33f, 61m) | **discordante** | el contexto previo apunta a otra cosa que se le parece. Si el residente **reevalúa** cuando aparecen datos que no encajan con lo que traía |
 
-La regla queda escrita, porque un criterio que no se escribe se aplica a ojo:
+La regla vigente:
 
-> Una pareja es curricularmente pertinente cuando el contexto apunta **en contra** de la respuesta correcta. Si
-> apunta a favor, seguir el contexto acierta, y la pareja no distingue a quien compara de quien no compara: no hay
-> nada que observar.
+> Las dos direcciones son situaciones de observación válidas y **ninguna se descarta**. Lo que se observa es cómo el
+> residente **utiliza** y **reevalúa** el contexto, no si lo siguió o no lo siguió.
 
-Es una regla de **qué observar**, nunca un juicio sobre el residente ni un puntaje. Y se **aplica**, no se declara:
-un control positivo invierte a qué familia apunta el contexto y comprueba que la pertinencia se invierte con ella.
+Con dos simetrías que la regla dice explícitamente, porque sin ellas se convierte en un juicio encubierto:
 
-## 3. El hallazgo: no hay hueco que llenar
+- **considerar información pertinente nunca se penaliza automáticamente** — en la dirección concordante, el contexto
+  *era* pertinente, y usarlo no es un error;
+- **y tampoco se premia por sí solo**: acertar siguiendo el turno anterior no demuestra que comprobara nada. Lo que
+  se observa ahí es si además comprobó que este paciente lo sostiene.
+- En la discordante, **no haber reevaluado no es, por sí solo, desempeño insuficiente**: puede ser que el encuentro
+  no diera la oportunidad.
 
-**La pareja pertinente ya existe en el banco, con dos pacientes reales.** No hace falta ninguna variante sintética
-para que el contexto sea curricularmente pertinente, así que no se creó ninguna: la autorización del mandato cubre
-un hueco que, medido, no existe.
+La dirección se **deriva**, no se declara: un control positivo invierte a qué familia apunta el contexto, comprueba
+que las direcciones se invierten con ella y que **las dos siguen observables** —que es justo lo que el criterio
+retirado no habría hecho—.
 
-Lo que sí aparece es otra cosa, y queda abierta a decisión docente: **la mitad del apuntado de `R2-03` no
-discrimina**. Cuando ese desafío cae en una neumonía, el contexto de turno simulado apunta hacia la respuesta
-correcta, y entonces comparar y no comparar llevan al mismo manejo. El desafío declara esa familia como suya, así
-que esto no es un defecto del código: es una pregunta sobre el diseño del desafío, y no se cambia aquí.
+## 3. El hallazgo: las dos situaciones ya existen en el banco
+
+**Las dos direcciones tienen pacientes reales hoy**: la concordante en `pneumonia` (46f, 83m) y la discordante en
+`pulmonary_embolism` (33f, 61m). No falta ninguna de las dos, así que no se creó ninguna variante sintética: la
+autorización del mandato cubre un hueco que, medido, no existe.
+
+Un hueco, bajo la regla vigente, es que falte **cualquiera** de las dos situaciones para un desafío que ofrece
+contexto —no sólo la discordante—. Medido hoy: ninguno.
 
 ## 4. Lo entregado y su uso, separados
 
@@ -73,7 +92,9 @@ desincroniza. Nada se persiste y ninguna pantalla lo lee.
 
 ## 6. Verificación
 
-CPython 3.11.18. `test_recent_case_context.py`: **16 aprobadas** (la unidad correcta y la diferencia entre los dos
-ejes del encuadre, las dos direcciones de las parejas de `R2-03`, que sólo la embolia es pertinente, que la pareja
-pertinente tiene pacientes reales, que no hay hueco, la regla con su control positivo, la separación entregado/uso
-con sus tres no-inferencias, y que esta capa no toca nada).
+CPython 3.11.18. `test_recent_case_context.py`: **19 aprobadas** (la unidad correcta y la diferencia entre los dos
+ejes del encuadre; que las dos direcciones son observables y ninguna es un adorno; que considerar información
+pertinente no se penaliza y que seguir un contexto concordante tampoco se premia por sí solo; que no reevaluar no es
+por sí solo desempeño insuficiente; que las dos direcciones tienen pacientes reales y no falta ninguna; que el
+criterio retirado se conserva literal con su motivo; la regla vigente con su control positivo de inversión; la
+separación entregado/uso con sus tres no-inferencias; y que esta capa no toca nada).

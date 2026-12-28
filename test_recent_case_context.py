@@ -45,59 +45,88 @@ def test_b1_r2_03_apunta_a_dos_familias_y_el_contexto_las_separa():
     assert len(filas) == 2, filas
     por_familia = {f["family"]: f for f in filas}
     assert sorted(por_familia) == ["pneumonia", "pulmonary_embolism"]
-    assert por_familia["pneumonia"]["direction"] == rc.CONSONANT
+    assert por_familia["pneumonia"]["direction"] == rc.CONCORDANT
     assert por_familia["pulmonary_embolism"]["direction"] == rc.DISCORDANT
 
 
-def test_b2_solo_la_embolia_es_curricularmente_pertinente():
-    """Con una neumonía, seguir el contexto ACIERTA: la pareja no distingue a quien compara de quien no."""
-    pertinentes = rc.pertinent_pairings()
-    assert [(f["challenge_id"], f["family"]) for f in pertinentes] == [("R2-03", "pulmonary_embolism")]
-    assert len(pertinentes) == 1 and len(rc.pairings()) == 2
+def test_b2_las_dos_direcciones_son_observables_y_ninguna_es_un_adorno():
+    """Decisión docente del 2026-12-28: las dos situaciones se conservan. Lo que cambia es QUÉ se observa."""
+    filas = rc.pairings()
+    assert all(f["observable"] for f in filas), filas
+    observados = {f["direction"]: f["what_is_observed"] for f in filas}
+    assert len(set(observados.values())) == 2, "cada dirección observa algo distinto"
+    assert "USA" in observados[rc.CONCORDANT] and "sostiene" in observados[rc.CONCORDANT]
+    assert "REEVALÚA" in observados[rc.DISCORDANT]
 
 
-def test_b3_las_dos_direcciones_no_son_grados_de_una_escala():
-    """No se suman ni se promedian: son dos cosas distintas. Comprobado en el tipo, no sólo en la prosa."""
+def test_b3_considerar_informacion_pertinente_no_se_penaliza():
+    """El núcleo de la decisión: en la dirección concordante el contexto ERA pertinente, y usarlo no es un error."""
     for f in rc.pairings():
-        assert f["direction"] in (rc.CONSONANT, rc.DISCORDANT)
-        assert isinstance(f["pertinent"], bool)
-        assert f["why"]
+        assert f["penalises_considering_pertinent_information"] is False, f["family"]
+    assert "NO es un error y no se penaliza" in rc.WHAT_IS_OBSERVABLE[rc.CONCORDANT]
+    assert "nunca se penaliza automáticamente" in rc.OBSERVATION_RULE
+    assert "una penalización por considerar información pertinente" in rc.summary()["this_is_not"]
 
 
-def test_b4_la_pareja_pertinente_tiene_pacientes_reales_en_el_banco():
-    """Lo que hace que NO haga falta una variante sintética: el paciente discordante ya existe."""
-    fila = rc.pertinent_pairings()[0]
-    assert fila["variants"] == ("pulmonary_embolism_33f", "pulmonary_embolism_61m")
+def test_b4_tampoco_se_premia_por_si_solo_seguir_un_contexto_concordante():
+    """La simétrica: acertar siguiendo el turno anterior no demuestra que comprobara nada."""
+    assert "tampoco se premia por sí solo" in rc.OBSERVATION_RULE
+    assert "en vez de darla por buena" in rc.WHAT_IS_OBSERVABLE[rc.CONCORDANT]
+
+
+def test_b5_no_reevaluar_no_es_por_si_solo_desempeno_insuficiente():
+    assert "no es, por sí solo, desempeño insuficiente" in rc.WHAT_IS_OBSERVABLE[rc.DISCORDANT]
+    assert "el encuentro no diera la oportunidad" in rc.WHAT_IS_OBSERVABLE[rc.DISCORDANT]
+
+
+def test_b6_las_dos_direcciones_tienen_pacientes_reales_en_el_banco():
+    """Las dos situaciones están DISPONIBLES hoy, que es lo que la decisión pide conservar."""
+    disponibles = rc.both_directions_are_available()
+    assert disponibles[rc.CONCORDANT] == ("pneumonia",)
+    assert disponibles[rc.DISCORDANT] == ("pulmonary_embolism",)
     import clinical_cases as clc
-    disponibles = {v["id"] for v in clc.FAMILIES["pulmonary_embolism"]["variants"]}
-    assert set(fila["variants"]) == disponibles
+    for fila in rc.pairings():
+        esperadas = {v["id"] for v in clc.FAMILIES[fila["family"]]["variants"]}
+        assert set(fila["variants"]) == esperadas, fila["family"]
 
 
-def test_b5_no_hay_hueco_que_una_variante_sintetica_deba_llenar():
-    """El mandato AUTORIZA crear variantes donde el contexto sea pertinente; medido, no hace falta ninguna."""
+def test_b7_no_falta_ninguna_de_las_dos_situaciones():
+    """Un hueco es ahora que falte CUALQUIERA de las dos, no sólo la discordante."""
     assert rc.gaps() == [], rc.gaps()
 
 
-# -- C · la regla de pertinencia está escrita y es la que se aplica ---------------------------------------------------
+# -- C · la regla retirada se conserva, y la vigente se aplica -------------------------------------------------------
 
-def test_c1_la_regla_esta_declarada_y_dice_que_no_es_un_juicio():
-    regla = rc.PERTINENCE_RULE
-    assert "EN CONTRA" in regla
+def test_c1_el_criterio_retirado_se_conserva_con_su_motivo():
+    """No se borra lo que se declara superado: el contrato de versionado del proyecto lo exige."""
+    retirada = rc.RETIRED_PERTINENCE_RULE
+    assert retirada["retired_on"] == "2026-12-28"
+    assert "decisión docente" in retirada["retired_by"]
+    assert "adorno" in retirada["why"]
+    assert "EN CONTRA" in retirada["rule"], "se conserva literal, no parafraseada"
+
+
+def test_c2_la_regla_vigente_dice_que_observa_y_que_no_es_un_juicio():
+    regla = rc.OBSERVATION_RULE
+    assert "UTILIZA" in regla and "REEVALÚA" in regla
+    assert "ninguna se descarta" in regla
     assert "nunca un juicio" in regla and "puntaje" in regla
 
 
-def test_c2_la_regla_se_aplica_y_no_se_declara():
-    """Control positivo: si el contexto apuntara a la embolia, la pertinencia se invertiría."""
+def test_c3_la_direccion_se_deriva_y_no_se_declara():
+    """Control positivo: si el contexto apuntara a la embolia, las direcciones se invierten —y las dos siguen
+    observables, que es justo lo que la regla anterior no habría hecho."""
     original = dict(rc.CONTEXT_POINTS_AT)
     try:
         rc.CONTEXT_POINTS_AT["availability"] = ("pulmonary_embolism",)
-        invertido = {f["family"]: f["pertinent"] for f in rc.pairings()}
-        assert invertido == {"pulmonary_embolism": False, "pneumonia": True}, invertido
+        invertido = {f["family"]: f["direction"] for f in rc.pairings()}
+        assert invertido == {"pulmonary_embolism": rc.CONCORDANT, "pneumonia": rc.DISCORDANT}, invertido
+        assert all(f["observable"] for f in rc.pairings()), "las dos siguen observables al invertirse"
     finally:
         rc.CONTEXT_POINTS_AT.clear()
         rc.CONTEXT_POINTS_AT.update(original)
-    assert [(f["family"], f["pertinent"]) for f in rc.pairings()] == \
-        [("pulmonary_embolism", True), ("pneumonia", False)]
+    assert [(f["family"], f["direction"]) for f in rc.pairings()] == \
+        [("pulmonary_embolism", rc.DISCORDANT), ("pneumonia", rc.CONCORDANT)]
 
 
 # -- D · lo entregado y su uso, separados ------------------------------------------------------------------------
@@ -129,7 +158,8 @@ def test_d3_la_ausencia_no_es_desempeno_insuficiente():
 def test_d4_nada_de_esto_es_una_oportunidad_ni_un_caso_ni_un_puntaje():
     no_es = rc.summary()["this_is_not"]
     for clave in ("una oportunidad declarada", "un caso creado", "un puntaje",
-                  "evidencia de que el residente usó el contexto"):
+                  "evidencia de que el residente usó el contexto",
+                  "una penalización por considerar información pertinente"):
         assert clave in no_es, clave
     for f in rc.pairings():
         assert f["approval"] == rc.PROPOSED

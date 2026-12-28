@@ -10,15 +10,23 @@ CORRECCIÓN DE UNA MEDICIÓN ANTERIOR. Un conteo previo de este repositorio dijo
 el desafío, y la pregunta útil no es cuántos lo ofrecen sino **con qué paciente se empareja**.
 
 QUÉ MIDE. El contexto de disponibilidad declarado habla de pacientes «with respiratory infection», y el desafío que
-lo ofrece apunta a dos familias. Eso hace que sus parejas sean dos cosas opuestas:
+lo ofrece apunta a dos familias. Eso da **dos situaciones de observación distintas, las dos válidas**:
 
-* con una **neumonía**, el contexto apunta HACIA la respuesta correcta: el paciente es una infección respiratoria, y
-  dejarse llevar por el turno anterior acierta. No discrimina nada.
-* con una **embolia pulmonar**, el contexto apunta EN CONTRA: el paciente se parece a una infección y no lo es, y
-  dejarse llevar por el turno anterior falla. Ahí sí hay algo que observar.
+* **concordante** (una neumonía): el contexto previo coincide con la enfermedad real. Lo observable es si el
+  residente reconoce que esa información era pertinente y la **usa**, y si al mismo tiempo comprueba que este
+  paciente la sostiene, en vez de darla por buena sin más.
+* **discordante** (una embolia pulmonar): el contexto previo apunta a otra cosa que se le parece. Lo observable es
+  si el residente **reevalúa** cuando aparecen datos que no encajan con lo que traía.
 
-La pertinencia es esa diferencia, y se deriva de lo que el propio desafío y el propio catálogo declaran, no de una
-opinión escrita aquí.
+*[2026-12-28, corrección por decisión docente: una versión anterior de este módulo llamaba «pertinente» sólo a la
+discordante y «adorno» a la concordante, por el argumento de que seguir un contexto concordante acierta y por tanto
+no discrimina. La decisión lo retira con todas sus letras: «conserva la posibilidad de situaciones en que el
+contexto previo sea concordante o discordante con la enfermedad real. Lo que queremos observar es cómo el residente
+utiliza y reevalúa ese contexto, no penalizarlo automáticamente por considerar información pertinente». Las dos
+situaciones se conservan, ninguna es un adorno, y **considerar información pertinente no es un error**. Lo que
+cambia con la dirección no es si hay algo que observar, sino QUÉ se observa.]*
+
+La dirección se deriva de lo que el propio desafío y el propio catálogo declaran, no de una opinión escrita aquí.
 
 QUÉ NO HACE. No declara ninguna oportunidad, no crea ningún caso, no cambia ningún desafío y no juzga a nadie. Que
 un contexto sea pertinente no dice que el residente lo haya usado: **lo entregado y el uso son dos cosas distintas**,
@@ -31,18 +39,42 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 
 #: Las dos direcciones que un contexto puede tener respecto del paciente con el que se empareja. No son grados de
-#: una escala: son dos cosas distintas, y por eso no se suman ni se promedian.
-CONSONANT = "CONSONANT_WITH_THE_CORRECT_ANSWER"
-DISCORDANT = "DISCORDANT_WITH_THE_CORRECT_ANSWER"
+#: una escala ni una buena y una mala: son dos situaciones distintas, y por eso no se suman ni se promedian.
+CONCORDANT = "CONCORDANT_WITH_THE_REAL_DISEASE"
+DISCORDANT = "DISCORDANT_WITH_THE_REAL_DISEASE"
+#: El nombre anterior de la dirección concordante, conservado para no romper lo que ya lo nombraba.
+CONSONANT = CONCORDANT
 
-#: Qué hace de una pareja algo que vale la pena observar. Se declara aquí porque es un criterio, y un criterio que no
-#: se escribe se aplica a ojo. No es una aprobación: es la regla con la que esta medición responde.
-PERTINENCE_RULE = (
-    "Una pareja contexto × paciente es curricularmente pertinente cuando el contexto apunta EN CONTRA de la "
-    "respuesta correcta. Si apunta a favor, seguir el contexto acierta, y entonces la pareja no distingue a quien "
-    "compara de quien no compara: no hay nada que observar. Esto es una regla de qué OBSERVAR, nunca un juicio "
-    "sobre el residente ni un puntaje."
+#: Qué se observa en cada dirección. Las DOS se conservan: la decisión docente del 2026-12-28 pide expresamente que
+#: así sea. Lo que cambia con la dirección no es si hay algo que observar, sino qué.
+WHAT_IS_OBSERVABLE: dict = {
+    CONCORDANT: ("El contexto previo coincide con la enfermedad real. Observable: si el residente reconoce que esa "
+                 "información era pertinente y la USA, y si además comprueba que este paciente la sostiene en vez "
+                 "de darla por buena. Considerar información pertinente NO es un error y no se penaliza."),
+    DISCORDANT: ("El contexto previo apunta a otra cosa que se le parece. Observable: si el residente REEVALÚA "
+                 "cuando aparecen datos que no encajan con lo que traía. No haberlo hecho no es, por sí solo, "
+                 "desempeño insuficiente: puede ser que el encuentro no diera la oportunidad."),
+}
+
+#: La regla, reescrita por la decisión docente del 2026-12-28. Ya no decide cuál pareja vale: decide qué se observa.
+OBSERVATION_RULE = (
+    "Las dos direcciones son situaciones de observación válidas y ninguna se descarta. Lo que se observa es cómo el "
+    "residente UTILIZA y REEVALÚA el contexto, no si lo siguió o no lo siguió. Considerar información pertinente "
+    "nunca se penaliza automáticamente, y en la dirección concordante tampoco se premia por sí solo: lo que se "
+    "observa ahí es si además comprobó que este paciente la sostiene. Esto es una regla de qué OBSERVAR, nunca un "
+    "juicio sobre el residente ni un puntaje."
 )
+
+#: El criterio retirado, conservado con su motivo. No se borra: se declara superado, como manda el contrato de
+#: versionado de registros del proyecto.
+RETIRED_PERTINENCE_RULE: dict = {
+    "rule": ("Una pareja es curricularmente pertinente cuando el contexto apunta EN CONTRA de la respuesta "
+             "correcta; si apunta a favor, no hay nada que observar."),
+    "retired_on": "2026-12-28",
+    "retired_by": "decisión docente del mandato del 2026-12-28, punto 4",
+    "why": ("leía la dirección concordante como un adorno, y con ello habría tratado como no observable el caso en "
+            "que el residente usa información que ERA pertinente. La decisión conserva las dos situaciones."),
+}
 
 #: De qué habla cada contexto de sesgo declarado, en términos de la familia clínica que nombra. Se deriva del texto
 #: que el catálogo cognitivo ya declara; esta tabla dice únicamente a qué familia del banco corresponde ese texto,
@@ -93,7 +125,7 @@ def pairings() -> list:
         apunta = CONTEXT_POINTS_AT.get(bias_id, ())
         for familia in _families_of(challenge_id):
             variantes = [v["id"] for v in clc.FAMILIES.get(familia, {}).get("variants", [])]
-            direccion = CONSONANT if familia in apunta else DISCORDANT
+            direccion = CONCORDANT if familia in apunta else DISCORDANT
             filas.append({
                 "challenge_id": challenge_id,
                 "bias_id": bias_id,
@@ -102,17 +134,32 @@ def pairings() -> list:
                 "family_label": clc.FAMILIES.get(familia, {}).get("label"),
                 "variants": tuple(variantes),
                 "direction": direccion,
-                "pertinent": direccion == DISCORDANT,
-                "why": ("el contexto apunta a esta misma familia, así que seguirlo acierta"
-                        if direccion == CONSONANT else
-                        "el contexto apunta a otra familia que se le parece, así que seguirlo falla"),
+                # las dos direcciones se observan: la decisión docente del 2026-12-28 retira la lectura que
+                # descartaba la concordante. `observable` es True en ambas, y lo que cambia es `what_is_observed`.
+                "observable": True,
+                "what_is_observed": WHAT_IS_OBSERVABLE[direccion],
+                "penalises_considering_pertinent_information": False,
+                "why": ("el contexto apunta a esta misma familia: el paciente ES lo que el turno anterior sugería"
+                        if direccion == CONCORDANT else
+                        "el contexto apunta a otra familia que se le parece: el paciente NO es lo que sugería"),
                 "approval": PROPOSED,
             })
     return filas
 
 
-def pertinent_pairings() -> list:
-    return [f for f in pairings() if f["pertinent"]]
+def pairings_by_direction() -> dict:
+    """Las parejas agrupadas por dirección. Las dos listas importan; ninguna es el resto de la otra."""
+    salida: dict = {CONCORDANT: [], DISCORDANT: []}
+    for fila in pairings():
+        salida[fila["direction"]].append(fila)
+    return salida
+
+
+def both_directions_are_available() -> dict:
+    """Si el repositorio puede producir HOY las dos situaciones, que es lo que la decisión docente pide conservar."""
+    por_direccion = pairings_by_direction()
+    return {direccion: tuple(f["family"] for f in filas if f["variants"])
+            for direccion, filas in por_direccion.items()}
 
 
 def what_is_delivered_versus_what_is_used() -> dict:
@@ -143,19 +190,22 @@ def what_is_delivered_versus_what_is_used() -> dict:
 
 
 def gaps() -> list:
-    """Dónde falta una pareja pertinente: un contexto declarado sin ninguna familia discordante a la que apuntar.
+    """Dónde le falta a un desafío una de las DOS situaciones. Las dos se conservan, así que falta cualquiera de las dos.
 
-    Un hueco aquí es lo que el mandato autoriza a llenar con una variante sintética. Un hueco NO es un defecto: es
-    el sitio donde una variante tendría sentido curricular, que es cosa distinta.
+    Un hueco aquí es el sitio donde una variante sintética tendría sentido curricular; no es un defecto.
     """
     huecos = []
     for challenge_id in offering_challenges():
-        pertinentes = [f for f in pairings()
-                       if f["challenge_id"] == challenge_id and f["pertinent"] and f["variants"]]
-        if not pertinentes:
-            huecos.append({"challenge_id": challenge_id,
-                           "what_is_missing": "ninguna familia discordante con variantes en el banco",
-                           "a_synthetic_variant_would": "dar un paciente que se parezca al contexto y no lo sea"})
+        for direccion in (CONCORDANT, DISCORDANT):
+            tiene = [f for f in pairings()
+                     if f["challenge_id"] == challenge_id and f["direction"] == direccion and f["variants"]]
+            if not tiene:
+                huecos.append({
+                    "challenge_id": challenge_id,
+                    "missing_direction": direccion,
+                    "what_is_missing": f"ninguna familia {direccion} con variantes en el banco",
+                    "a_synthetic_variant_would": WHAT_IS_OBSERVABLE[direccion],
+                })
     return huecos
 
 
@@ -165,11 +215,14 @@ def summary() -> dict:
         "corrects": ("un conteo anterior dijo «0 de 31 casos», cierto por caso y engañoso: "
                      "el elemento se indexa por desafío y 1 de 8 lo ofrece"),
         "offering_challenges": offering_challenges(),
-        "pertinence_rule": PERTINENCE_RULE,
+        "observation_rule": OBSERVATION_RULE,
+        "retired_pertinence_rule": RETIRED_PERTINENCE_RULE,
+        "what_is_observable": WHAT_IS_OBSERVABLE,
         "pairings": pairings(),
-        "pertinent": [(f["challenge_id"], f["family"]) for f in pertinent_pairings()],
+        "both_directions_are_available": both_directions_are_available(),
         "delivered_versus_used": what_is_delivered_versus_what_is_used(),
         "gaps": gaps(),
         "this_is_not": ("una oportunidad declarada", "un caso creado", "un juicio sobre el residente",
-                        "un puntaje", "evidencia de que el residente usó el contexto"),
+                        "un puntaje", "evidencia de que el residente usó el contexto",
+                        "una penalización por considerar información pertinente"),
     }

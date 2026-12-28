@@ -9340,6 +9340,10 @@ Ver `docs/PHASE6_RECENT_CASE_CONTEXT.md`.
 2. **No hacen falta variantes sintéticas:** la pareja curricularmente pertinente (`R2-03` × `pulmonary_embolism`) ya
    existe con dos pacientes del banco. La autorización del mandato cubre un hueco que, medido, no existe, y por eso
    no se creó ninguna variante.
-3. **Abierto a decisión docente:** `R2-03` declara `pneumonia` entre sus familias, y ahí el contexto apunta **hacia**
-   la respuesta correcta, de modo que comparar y no comparar llevan al mismo manejo. No es un defecto del código:
-   es una pregunta sobre el diseño del desafío, y no se cambió aquí.
+3. ~~**Abierto a decisión docente:** `R2-03` declara `pneumonia` entre sus familias, y ahí el contexto apunta hacia
+   la respuesta correcta, de modo que comparar y no comparar llevan al mismo manejo.~~ **RESUELTO el 2026-12-28 por
+   decisión docente (mandato, punto 4):** las dos situaciones se conservan. La dirección concordante **sí** es
+   observable —si el residente reconoce que la información era pertinente, la usa y además comprueba que este
+   paciente la sostiene—, y **considerar información pertinente no se penaliza automáticamente**. El criterio
+   retirado se conserva literal con su motivo en `RETIRED_PERTINENCE_RULE`. Lo que cambia con la dirección no es si
+   hay algo que observar, sino **qué** se observa.
