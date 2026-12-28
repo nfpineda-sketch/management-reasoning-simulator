@@ -7941,3 +7941,30 @@ señaladas, no adaptadas y no silenciadas. Adaptarlas sería elegir en silencio 
 **La decisión docente es una sola pregunta:** ¿la reevaluación que el residente ya nombra sirve de evidencia para
 distinguir «respondió» de «se resolvió», o esa distinción sólo puede venir de una casilla propia del encuentro? Es la
 misma familia de preguntas que las dos mitades de conducta del encuadre (`TD-517`), y conviene decidirlas juntas.
+
+### `TD-532` · Tres familias tienen adaptador escrito y el registro no lo lleva; la tabla publicada dice que no lo tienen
+
+**Medido, sólo lectura** (`test_unregistered_adapters_analysis.py`, 19 pruebas, nada registrado). Hay **cuatro**
+adaptadores escritos fuera de `runtime_shadow_families`: `anaphylaxis/P5-1D`, `hypoglycemia/P5-1D`, `pneumonia/P5-1F`
+y `pulmonary_edema/P5-1D`. Los **tres primeros** son de familias que `ADAPTERS` no lleva y que la tabla publicada
+`docs/PHASE4_FAMILY_PRIORITIES.md` §1 marca «¿adaptador? **no**» — y los tres **cubren su familia entera**: ni un caso
+del banco queda fuera.
+
+**Qué cambiaría registrarlos, exactamente.** Sólo **dos** módulos leen `ADAPTERS` en todo el árbol, y ninguno de los
+dos recorre el registro: `runtime_tone_support` cuenta quién declara el lector del soporte de tono, y **hoy no lo
+declara nadie** —ni los 6 registrados ni los 4 escritos—, y `runtime_shadow_evidence` indexa `ADAPTERS["gi_bleed"]`
+**por nombre**. **Ninguna pantalla** lee el registro. Y ninguno podría conceder autoridad: los cuatro declaran
+`live = False`, los únicos vivos siguen siendo `gi_bleed` y `opioid`, y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en
+`False`.
+
+**El del edema pulmonar es distinto de los otros tres.** `ADAPTERS` se indexa por familia y el edema **ya tiene** uno
+registrado, de otra clase y otra versión: registrar el escrito no lo añadiría, lo **sustituiría**, y el sustituto
+certifica **un** caso donde el registrado abarca la familia. Son dos decisiones, no una.
+
+**Mecanismo común:** la única vía que los cuatro comparten es el **oxígeno**; las demás son propias de cada familia y
+llegan al núcleo por contribuyentes que ya existen. Para estas tres familias **no hay fisiología que escribir**.
+
+**Abierto a decisión docente** (`docs/PHASE5_UNREGISTERED_ADAPTERS.md`): si el registro las lleva; qué hacer con el
+segundo adaptador del edema; y qué debe decir la columna «¿adaptador?» de la tabla —hoy dice lo que el registro lleva
+y se lee como lo que el árbol tiene escrito—. La cola real de familias **sin nada escrito** son **tres**: bradicardia,
+cólico renal y trauma.
