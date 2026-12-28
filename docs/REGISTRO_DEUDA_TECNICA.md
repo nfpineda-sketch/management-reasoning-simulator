@@ -7629,3 +7629,38 @@ el ritmo de profundización del módulo (0,005 /min, sin piso) o en una **fronte
 
 **Dónde.** `test_hypoventilation_link_coverage.py` (15 pruebas, sólo lectura) y
 `docs/PHASE5_HYPOVENTILATION_LINK_COVERAGE.md`. **Abierta a decisión docente.**
+
+### `TD-514` · Los dos huecos del encuadre no tienen la misma razón, y la declarada es inexacta en una mitad
+
+**Qué dice hoy el registro.** `curricular_behaviors.DECLARED_GAPS` declara `R1-07·b1` (separar la interpretación de la
+entrega de sus observaciones) y `R2-03·b2` (comparar con el contexto de turno simulado) con la clase
+`GAP_AUTHORED_FRAMING` y, los dos, con la misma razón: «**the record carries no field for it**».
+
+**Qué se midió.** Esa razón es inexacta en su primera mitad y los dos huecos **no cuestan lo mismo**:
+
+1. **El campo existe.** `clinical_trace._context` reserva `context.handover.interpretation`, `.observations`,
+   `.from_whom`, `.minutes_before_arrival` y `context.recent_cases` desde FD-CT-01, y `clinical_trace.read` acepta
+   `context=`. No falta dónde ponerlo: falta que alguien se lo pase. `clinical_trace_view.trace_of` —el **único** lector
+   de las dos pantallas reales— llama a `read` sin `context`, de modo que las dos leen con el campo vacío.
+2. **La interpretación de la entrega es recuperable hoy, sin retener nada.** El banco la indexa por identificador de
+   caso (**6** casos) y el intento guardado ya registra el suyo, que `identifiers_of` devuelve. Medido de extremo a
+   extremo: las 6 se recuperan desde lo que hoy se persiste.
+3. **El contexto de turno simulado NO es recuperable**, y por una razón deliberada: `encounter_spec` y
+   `teaching_context` están en la lista de claves que `app._strip_private_review_data` quita del intento guardado.
+   Retenerlo es una decisión de privacidad y de separación con el motor, no un defecto. Además su fuente se indexa por
+   **sesgo**, no por caso, así que ni con el identificador se alcanza.
+
+Por eso `R2-03·b2` dice «the same record version as `R1-07·b1`, and nothing less» y medido es **más**: también la
+retención.
+
+**Qué se intentó y se retiró.** El cableado (que la vista recupere la interpretación desde el identificador y se la pase
+al lector) se escribió, funcionaba y se **revirtió**. El motivo está en el propio registro:
+`DECLARED_GAPS["R1-07·b1"]["what_would_close_it"]` declara que llenar ese campo «is a NEW VERSION of the record
+(`clinical_trace.VERSION`) and a successor of the published example: both are **faculty and architecture decisions**».
+Una representación distinta bajo la misma versión del lector rompería el contrato del almacén, donde una representación
+está ligada a su evidencia y a su versión y **una versión nueva no sobrescribe**. El cambio es de una línea; la decisión
+no es técnica, y no se tomó.
+
+**Dónde.** `test_handover_framing_recoverability.py` (12 pruebas, sólo lectura), con un disparador que falla si alguien
+cablea el contexto sin actualizar la declaración. **Abierta a decisión docente y arquitectónica**, ahora con el costo
+real de cada mitad a la vista.
