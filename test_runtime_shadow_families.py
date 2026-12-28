@@ -273,7 +273,8 @@ def test_the_family_matrix_covers_every_certified_family_and_case():
     """`TD-549`: la matriz sigue cubriendo exactamente las **seis** del núcleo.
 
     `family_matrix()` enumera `ADAPTERS`, que son las seis cuya fisiología está dentro del núcleo certificado.
-    Los tres adaptadores de `phase5_families` se registraron en `REGISTERED_ADAPTERS`, con la autoridad de
+    Los CUATRO adaptadores de `phase5_families` —la bradicardia se registró el 2026-12-28— se registraron en
+    `REGISTERED_ADAPTERS`, con la autoridad de
     ejecución apagada, y **no** entran aquí: sus contribuyentes no están en el registro del núcleo, así que una
     corrida suya no se reconstruye desde su especificación. Medido en `test_family_registration.py`.
     """

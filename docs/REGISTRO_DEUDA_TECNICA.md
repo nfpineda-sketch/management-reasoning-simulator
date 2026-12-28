@@ -9294,3 +9294,21 @@ de ser ciertas se **retiran diciendo por qué** (`CLOSED_GAPS`, `WHAT_CLOSED_THE
 ejemplo publicado del Trace ganó su **octavo sucesor**, sellado e indexado; las ocho representaciones anteriores
 siguen byte por byte. Sin fisiología nueva, sin tocar `clinical_core/` ni el lector de órdenes, sin ampliar ninguna
 autoridad, sin marco curricular aprobado y sin iniciar el piloto.
+
+## TD-567 · La bradicardia corre sobre el núcleo común y destapa dos defectos de los mecanismos candidatos
+
+**Fecha:** 2026-12-28 · **Decisión:** mandato del 2026-12-28, punto 1 · **Estado:** abierto
+
+Ver `docs/PHASE6_BRADYCARDIA_FAMILY.md`. Resumen de lo que queda abierto:
+
+1. **Tres de los cuatro casos no declaran potasio**, y su mecanismo queda mudo por falta de entrada. Hueco del caso,
+   no del mecanismo. No se les inventa cifra.
+2. **El bloqueo farmacológico de dos casos es un candidato de esta capa** y los tres testigos lo distinguen: el estado
+   de conducción de esos pacientes lo decide hoy un número que nadie eligió.
+3. **Ningún caso declara `chronotropic_reserve_bpm`**: el margen de techo que esta capa usa es suyo y provisional.
+4. **El efecto del calcio sobre la conducción** es una decisión clínica no tomada; hoy es un hueco declarado.
+5. **Marcapasos, atropina, isoprenalina, adrenalina, glucagón y emulsión lipídica** son huecos declarados.
+6. **Las tasas de corrección del potasio** son candidatos provisionales.
+7. La familia está **registrada y no certificada**: sus contribuidores viven en la capa de la Fase 5 y
+   `integration.from_spec` no los reconstruye. Pasarla a `ADAPTERS` exigiría una enmienda del núcleo —que el punto 3
+   del mandato pide **preparar**— con invariancia, versionado y certificación. **No abierta.**

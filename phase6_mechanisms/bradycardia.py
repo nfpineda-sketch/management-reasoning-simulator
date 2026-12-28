@@ -98,15 +98,36 @@ def potassium_signals(k_mmol_l: float, witness: str = DEFAULT_WITNESS) -> dict:
     }
 
 
-def conduction_impairment(k_mmol_l: float, beta_blockade: float = 0.0, witness: str = DEFAULT_WITNESS) -> float:
-    """El deterioro de la conducción: hiperkalemia y bloqueo farmacológico, compuestos como causas independientes.
+#: 2026-12-28. La tercera entrada, hallada **al hacer el mecanismo ejecutable sobre pacientes reales** y no al
+#: razonarlo: con sólo potasio y bloqueo farmacológico, un paciente cuyo caso declara un bloqueo AV de tercer grado
+#: —con su bloqueo estructural y su escape explícitos— salía con **conducción intacta y ritmo sinusal**. No es que el
+#: mecanismo compusiera mal: es que la vía estructural no tenía entrada. Un bloqueo anatómico no es ni una
+#: concentración ni un fármaco, y por eso entra aparte y no se suma a ninguno. Este módulo sigue sin nombrar ningún
+#: caso: quién declara el bloqueo lo dice la capa de la familia, que es la que lee el banco.
+STRUCTURAL_BLOCK_NONE = 0.0
+#: Lo que un bloqueo estructural DECLARADO aporta al deterioro. No es un candidato con tres testigos porque no es una
+#: magnitud a calibrar: el caso dice `block: True` o no lo dice, y cuando lo dice la conducción está interrumpida por
+#: definición. Que el valor sea 1,0 no es una elección de escala: es lo que «interrumpida» significa en esta escala.
+STRUCTURAL_BLOCK_DECLARED = 1.0
 
-    Se reutiliza la **misma** composición de `consciousness.independent_composition`, no una segunda: dos causas que
-    enlentecen la conducción por vías distintas no se suman, y una sola de ellas basta para llegar al bloqueo.
+
+def conduction_impairment(k_mmol_l: float, beta_blockade: float = 0.0, witness: str = DEFAULT_WITNESS,
+                          structural_block: float = STRUCTURAL_BLOCK_NONE) -> float:
+    """El deterioro de la conducción: hiperkalemia, bloqueo farmacológico y bloqueo estructural, como causas
+    independientes.
+
+    Se reutiliza la **misma** composición de `consciousness.independent_composition`, no una segunda: causas que
+    enlentecen la conducción por vías distintas no se suman, y una sola de ellas basta para llegar al bloqueo. El
+    bloqueo estructural entra con el valor por omisión 0, así que una llamada de dos argumentos da **exactamente** lo
+    que daba antes: esta entrada añade una vía, no cambia ninguna.
     """
     from .consciousness import independent_composition
-    return independent_composition(potassium_signals(k_mmol_l, witness)["hyperkalaemia"],
-                                   max(0.0, min(1.0, float(beta_blockade))))
+    farmacologico = independent_composition(potassium_signals(k_mmol_l, witness)["hyperkalaemia"],
+                                            max(0.0, min(1.0, float(beta_blockade))))
+    estructural = max(0.0, min(1.0, float(structural_block)))
+    if estructural == 0.0:
+        return farmacologico
+    return independent_composition(farmacologico, estructural)
 
 
 def conduction_state(impairment: float, witness: str = DEFAULT_WITNESS) -> str:
@@ -130,15 +151,24 @@ def available_reserve_bpm(base_rate: float, ceiling_bpm: float, declared, state:
     return max(0.0, reserva * fraccion * (1.0 - max(0.0, min(1.0, float(beta_blockade)))))
 
 
-def sustained_rate_bpm(intrinsic_sinus_bpm: float, state: str, witness: str = DEFAULT_WITNESS) -> float:
+def sustained_rate_bpm(intrinsic_sinus_bpm: float, state: str, witness: str = DEFAULT_WITNESS,
+                       declared_escape_bpm: float | None = None) -> float:
     """La frecuencia que un estado de conducción sostiene. En el bloqueo completo es el **escape**, no una fracción.
 
     La distinción importa: un escape no escala con la frecuencia sinusal del paciente, porque no viene del nodo
     sinusal. Tratarlo como una fracción habría dado un bloqueo completo más rápido en un paciente taquicárdico.
+
+    `declared_escape_bpm` es el escape que el propio caso declara y, cuando existe, **manda** sobre el del testigo.
+    Omitirlo da exactamente lo que esta función daba antes, así que la precedencia añade una entrada y no cambia
+    ninguna llamada anterior.
     """
     w = CONDUCTION_WITNESSES[witness]
     if state == "complete_block":
-        return w["escape_bpm"]
+        # 2026-12-28, hallado al correrlo sobre pacientes reales: el escape del TESTIGO es el de un paciente sin
+        # nombre, y el banco declara el del paciente concreto (32 /min donde el testigo decía 38). Un escape
+        # declarado es un dato del paciente y gana siempre: el del testigo es el que se usa cuando no hay ninguno.
+        # Un testigo nunca sobrescribe lo que el caso dice de sí mismo.
+        return float(declared_escape_bpm) if declared_escape_bpm is not None else w["escape_bpm"]
     return float(intrinsic_sinus_bpm) * w[state]
 
 

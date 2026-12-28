@@ -1,0 +1,339 @@
+"""La familia de la bradicardia sobre el núcleo común: el primer escritor del canal de potasio.
+
+QUÉ RESUELVE. `TD-552` midió que en el motor heredado variar el potasio de 2,0 a 9,0 mmol/L deja una trayectoria
+**idéntica**, que la conducción vale cero en todos los casos y que el ritmo es siempre sinusal. La causa no era que
+faltara el canal: `clinical_core/integration.py` declara `Channel.K` con sus límites `(1.5, 9.0)` y la nota, textual,
+«*guard only; no module writes K yet*». Faltaba el escritor. Esta capa lo pone, **fuera** del núcleo, con su interfaz
+de provenance (`ChannelDelta`), igual que `runtime_tone_support` hizo con el soporte vasoconstrictor.
+
+QUÉ ES NUEVO Y QUÉ NO:
+
+* **el canal es del núcleo** (`Channel.K`, C12, mmol/L, límites ya declarados). Ningún módulo del núcleo lo escribe:
+  estos escritores viven fuera y son los **primeros** que lo escriben en el proyecto;
+* **los mecanismos son los candidatos ya publicados** de `phase6_mechanisms.bradycardia`: las señales del potasio, el
+  deterioro de la conducción, su estado, el ritmo que de él se sigue, la tasa sostenida y la reserva cronotrópica
+  disponible. Esta capa **no inventa ninguno**: los hace ejecutables sobre los cuatro pacientes reales del banco;
+* **la reserva cronotrópica es la de la Enmienda 4** (`chronotropic_reserve_bpm`, una entrada candidata per-paciente),
+  y aquí por fin la declara alguien: hasta hoy ningún caso del banco la declaraba.
+
+LO QUE **NO** HACE. No edita `clinical_core/`. No elige testigo, magnitud ni mapeo: declara **candidatos** y mide
+cuáles son distinguibles sobre estos pacientes. `live = False` y la autoridad de ejecución sigue apagada. No toca
+ninguna pantalla, ni la puntuación, ni el lector de órdenes, ni ninguna concesión. Registrar no es certificar y
+certificar no sería validar clínicamente.
+
+LO QUE EL BANCO DECLARA, Y LO QUE NO. De los cuatro casos, **uno solo** (`bradycardia_hyperk_63m`) declara un potasio
+(7,6 mmol/L). Los otros tres no declaran ninguno, así que su canal queda en el valor neutro y el mecanismo del
+potasio queda **mudo** en ellos, por falta de entrada y no por falta de mecanismo. Eso se mide y se declara en vez de
+inventarles una cifra: una familia cuya física depende de una entrada que el caso no da es un hueco del caso.
+"""
+from __future__ import annotations
+
+import dataclasses
+from dataclasses import dataclass
+from typing import Mapping, Sequence
+
+from clinical_core.integration import Contribution, Contributor, register
+from clinical_core.provenance import ChannelDelta, SourceKind
+from clinical_core.state import Channel, CoreInvariantError
+
+import runtime_shadow_families as fam
+import phase6_mechanisms.bradycardia as mech
+
+FAMILY = "bradycardia"
+#: Los cuatro casos del banco, con la causa que cada uno declara.
+CASES = ("bradycardia_ccb_68m", "bradycardia_avb3_78f", "bradycardia_bb_54f", "bradycardia_hyperk_63m")
+CAUSE_OF = {"bradycardia_ccb_68m": "ccb", "bradycardia_avb3_78f": "avb3",
+            "bradycardia_bb_54f": "bb", "bradycardia_hyperk_63m": "hyperk"}
+
+#: El valor neutro del canal. No es una magnitud clínica elegida: es el punto en que el mecanismo del potasio no
+#: aporta nada, y está puesto ahí para que un caso que NO declara potasio quede mudo en vez de recibir una cifra
+#: inventada. `phase6_mechanisms.bradycardia.potassium_signals` ya trata este valor como su centro.
+NEUTRAL_K_MMOL_L = 4.2
+#: Los límites que el propio núcleo declara para el canal. Se copian aquí para fallar cerrado antes de escribir.
+K_BOUNDS = (1.5, 9.0)
+
+#: El bloqueo beta/cálcico que cada causa implica, como **candidato**: ninguno elegido ni calibrado. La escala es la
+#: de `anchors.beta_blockade` del núcleo (0 ninguno, 1 completo) y estos son los tres puntos que la familia propone
+#: para medir, no para adoptar. Un caso de bloqueo AV de tercer grado no lleva bloqueo farmacológico: su problema es
+#: estructural, y eso es lo que lo distingue.
+BLOCKADE_CANDIDATES = {
+    "ccb": {"LOW": 0.35, "CENTER_REFERENCE": 0.55, "HIGH": 0.75},
+    "bb": {"LOW": 0.40, "CENTER_REFERENCE": 0.60, "HIGH": 0.80},
+    "hyperk": {"LOW": 0.00, "CENTER_REFERENCE": 0.00, "HIGH": 0.00},
+    "avb3": {"LOW": 0.00, "CENTER_REFERENCE": 0.00, "HIGH": 0.00},
+}
+PROVISIONAL = "PROVISIONAL_CANDIDATE_OF_THIS_LAYER_NOT_A_CHOSEN_MAGNITUDE"
+#: Cuánto por encima de su frecuencia de base podría llegar un paciente de esta familia si su conducción lo dejara.
+#: Es un CANDIDATO de esta capa y no una magnitud elegida: ningún caso del banco declara `chronotropic_reserve_bpm`,
+#: así que sin este margen la reserva disponible no tendría de dónde salir y la pregunta «¿puede usarla?» no se
+#: podría ni plantear. Que exista el margen no significa que el paciente tenga esa reserva.
+CEILING_MARGIN_BPM = 40.0
+WITNESS_NAMES = ("LOW", "CENTER_REFERENCE", "HIGH")
+DEFAULT_WITNESS = "CENTER_REFERENCE"
+
+#: De dónde sale cada número que esta capa usa. Un valor sin fila aquí no se escribe.
+PROVENANCE = {
+    "potassium": "clinical_cases: engine.bradycardia.potassium, declarado por el caso (hoy sólo uno lo declara)",
+    "escape_rate": "clinical_cases: engine.bradycardia.escape_rate, declarado por el caso",
+    "target_rate": "clinical_cases: engine.bradycardia.target_rate, declarado por el caso",
+    "well_rate": "clinical_cases: engine.bradycardia.well_rate, declarado por el caso cuando existe",
+    "block": "clinical_cases: engine.bradycardia.block, declarado por el caso; entra como STRUCTURAL_BLOCK_DECLARED",
+    "beta_blockade": f"{PROVISIONAL}: phase5_families.bradycardia.BLOCKADE_CANDIDATES, tres testigos, ninguno elegido",
+    "neutral_k": ("phase5_families.bradycardia.NEUTRAL_K_MMOL_L: el punto en que el mecanismo del potasio no aporta "
+                  "nada. Fuera del digesto del núcleo, como toda magnitud de esta capa"),
+    "ceiling_margin": f"{PROVISIONAL}: phase5_families.bradycardia.CEILING_MARGIN_BPM, candidato de esta capa",
+    "conduction": "phase6_mechanisms.bradycardia: mecanismo candidato ya publicado, no reescrito aquí",
+}
+
+
+def _finite(value, what: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise CoreInvariantError(f"{what} debe ser un número")
+    if number != number or number in (float("inf"), float("-inf")):
+        raise CoreInvariantError(f"{what} debe ser finito")
+    return number
+
+
+def declared_potassium(engine: Mapping | None) -> float | None:
+    """El potasio que el caso declara, o `None`. Nunca un valor por omisión.
+
+    Un caso que no lo declara deja el mecanismo mudo, y eso es la respuesta correcta: la familia no le inventa una
+    cifra para que su física tenga algo que leer.
+    """
+    brady = dict(dict(engine or {}).get("bradycardia") or {})
+    if "potassium" not in brady:
+        return None
+    value = _finite(brady["potassium"], "el potasio declarado")
+    low, high = K_BOUNDS
+    if not low <= value <= high:
+        raise CoreInvariantError(f"el potasio declarado {value} está fuera de los límites del canal {K_BOUNDS}")
+    return value
+
+
+def declared_block(case_id: str) -> bool:
+    """Si el caso declara un bloqueo ESTRUCTURAL (`engine.bradycardia.block`). Leído del banco, nunca supuesto."""
+    import clinical_cases as cc
+    variante = next((v for v in cc.FAMILIES[FAMILY]["variants"] if v["id"] == case_id), None)
+    if variante is None:
+        raise CoreInvariantError(f"{case_id!r} no es un caso de {FAMILY}")
+    return bool(dict(dict(variante.get("engine") or {}).get("bradycardia") or {}).get("block"))
+
+
+def cases_that_declare_potassium() -> tuple:
+    """Los casos del banco que declaran potasio. Medido, no supuesto."""
+    import clinical_cases as cc
+    found = []
+    for variant in cc.FAMILIES[FAMILY]["variants"]:
+        if declared_potassium(variant.get("engine")) is not None:
+            found.append(variant["id"])
+    return tuple(found)
+
+
+@register
+@dataclass(frozen=True)
+class DeclaredPotassium(Contributor):
+    """El primer escritor del canal de potasio del núcleo: lleva al canal el potasio que el CASO declara.
+
+    Escribe **una** cosa, un `ChannelDelta` sobre `Channel.K`, y nada más: ni la frecuencia cardíaca, ni el ritmo, ni
+    la conducción, que son lectura y no escritura. El delta es la diferencia contra el valor neutro, de modo que un
+    caso que declara 7,6 escribe +3,4 una sola vez y después nada: esto es una concentración de llegada, no una
+    producción por minuto, y confundirlas sería inventar una cinética que nadie midió.
+    """
+
+    kind = SourceKind.DISEASE_MODULE
+    type_name = "p5_declared_potassium"
+
+    id: str
+    k_mmol_l: float
+    neutral: float = NEUTRAL_K_MMOL_L
+
+    def __post_init__(self):
+        _finite(self.k_mmol_l, "el potasio declarado")
+        low, high = K_BOUNDS
+        if not low <= float(self.k_mmol_l) <= high:
+            raise CoreInvariantError(f"el potasio {self.k_mmol_l} está fuera de los límites del canal {K_BOUNDS}")
+
+    def acts_in(self, minute: int) -> bool:
+        # una sola vez, en el primer minuto: es la concentración con la que el paciente llega
+        return int(minute) == 1
+
+    def contribute(self, state, minute, signals, anchors, profile) -> Contribution:
+        if not self.acts_in(minute):
+            return Contribution()
+        delta = float(self.k_mmol_l) - float(self.neutral)
+        if delta == 0.0:
+            return Contribution()
+        return Contribution(deltas=(ChannelDelta(Channel.K, delta, self.source, minute,
+                                                 "the arrival potassium the case declares"),))
+
+
+@register
+@dataclass(frozen=True)
+class PotassiumCorrection(Contributor):
+    """La corrección del potasio por una intervención: calcio, insulina con glucosa, bicarbonato o diálisis.
+
+    Escribe sobre el MISMO canal y nada más. El calcio es el caso que importa distinguir: **estabiliza la membrana y
+    no baja el potasio**, así que su `mmol_per_min` es cero y lo que cambia es la conducción, por una vía que esta
+    capa declara aparte (`MEMBRANE_STABILISERS`) y no mezcla con la concentración. Confundir las dos cosas —que es lo
+    que haría un escritor que bajara el potasio al dar calcio— produciría un paciente que mejora por la razón
+    equivocada.
+    """
+
+    kind = SourceKind.INTERVENTION
+    type_name = "p5_potassium_correction"
+
+    id: str
+    start_minute: int
+    mmol_per_min: float
+    duration_min: int
+
+    def __post_init__(self):
+        _finite(self.mmol_per_min, "la tasa de corrección del potasio")
+        if self.start_minute < 0:
+            raise CoreInvariantError("una corrección empieza en un minuto no negativo")
+        if int(self.duration_min) <= 0:
+            raise CoreInvariantError("una corrección dura un número positivo de minutos")
+
+    def acts_in(self, minute: int) -> bool:
+        elapsed = int(minute) - int(self.start_minute)
+        return 0 < elapsed <= int(self.duration_min)
+
+    def contribute(self, state, minute, signals, anchors, profile) -> Contribution:
+        if not self.acts_in(minute) or self.mmol_per_min == 0.0:
+            return Contribution()
+        return Contribution(deltas=(ChannelDelta(Channel.K, -abs(float(self.mmol_per_min)), self.source, minute,
+                                                 "an intervention moving potassium out of the plasma"),))
+
+
+#: Las intervenciones que estabilizan la membrana SIN mover el potasio. Se declaran aparte para que nadie las lea
+#: como una corrección de la concentración. Su efecto sobre la conducción es una decisión clínica **no tomada**.
+MEMBRANE_STABILISERS = ("calcium_chloride", "calcium_gluconate")
+#: Las que sí mueven el potasio, con la tasa como CANDIDATO de esta capa y ninguna elegida.
+POTASSIUM_MOVERS = {
+    "insulin_with_glucose": {"mmol_per_min": 0.012, "duration_min": 60, "approval": PROVISIONAL},
+    "sodium_bicarbonate": {"mmol_per_min": 0.008, "duration_min": 45, "approval": PROVISIONAL},
+    "salbutamol_nebulised": {"mmol_per_min": 0.010, "duration_min": 40, "approval": PROVISIONAL},
+    "haemodialysis": {"mmol_per_min": 0.040, "duration_min": 120, "approval": PROVISIONAL},
+}
+#: Lo que esta familia reconoce y lo que declara como hueco. Marcapasos y cronotrópicos son huecos a propósito: su
+#: efecto es sobre la tasa sostenida, y mapearlo exigiría elegir una magnitud que nadie eligió.
+ORDER_KINDS = tuple(MEMBRANE_STABILISERS) + tuple(POTASSIUM_MOVERS)
+DECLARED_GAPS = ("transcutaneous_pacing", "transvenous_pacing", "atropine", "isoprenaline",
+                 "adrenaline_infusion", "glucagon", "lipid_emulsion")
+
+
+def conduction_reading(case_id: str, *, k_mmol_l: float | None = None,
+                       witness: str = DEFAULT_WITNESS) -> dict:
+    """La lectura de la conducción de un caso: potasio, bloqueo, deterioro, estado, ritmo y tasa sostenida.
+
+    SÓLO LEE. No escribe en ningún canal y no decide nada: pasa al mecanismo candidato ya publicado lo que el caso
+    declara y devuelve lo que ese mecanismo dice. Un caso sin potasio declarado entra con el valor neutro, y la
+    lectura lo dice en `potassium_is_declared`, para que nadie lea «conducción intacta» como un hallazgo clínico
+    cuando es la ausencia de una entrada.
+    """
+    if case_id not in CASES:
+        raise CoreInvariantError(f"{case_id!r} no es un caso de {FAMILY}")
+    if witness not in WITNESS_NAMES:
+        raise CoreInvariantError(f"{witness!r} no es un testigo de esta región")
+    causa = CAUSE_OF[case_id]
+    declarado = k_mmol_l
+    if declarado is None:
+        import clinical_cases as cc
+        variante = next(v for v in cc.FAMILIES[FAMILY]["variants"] if v["id"] == case_id)
+        declarado = declared_potassium(variante.get("engine"))
+    es_declarado = declarado is not None
+    k = float(declarado) if es_declarado else NEUTRAL_K_MMOL_L
+    bloqueo = BLOCKADE_CANDIDATES[causa][witness]
+    # el bloqueo ESTRUCTURAL que el caso declara, aparte de los otros dos. Sin esto, el bloqueo AV de tercer grado
+    # salía con conducción intacta: ver `phase6_mechanisms.bradycardia.STRUCTURAL_BLOCK_DECLARED`.
+    estructural = mech.STRUCTURAL_BLOCK_DECLARED if declared_block(case_id) else mech.STRUCTURAL_BLOCK_NONE
+    deterioro = mech.conduction_impairment(k, bloqueo, witness, estructural)
+    estado = mech.conduction_state(deterioro, witness)
+    return {"case": case_id, "cause": causa, "witness": witness,
+            "potassium_mmol_l": k, "potassium_is_declared": es_declarado,
+            "beta_blockade": bloqueo, "beta_blockade_approval": PROVISIONAL,
+            "structural_block": estructural, "structural_block_is_declared": bool(declared_block(case_id)),
+            "potassium_signals": mech.potassium_signals(k, witness),
+            "conduction_impairment": deterioro, "conduction_state": estado,
+            "rhythm": mech.RHYTHM_OF_STATE[estado],
+            "what_this_is_not": ("una lectura, no una escritura: nada de esto llega al paciente del encuentro. "
+                                 "`live = False` y la autoridad de ejecución sigue apagada")}
+
+
+def sustained_reading(case_id: str, *, witness: str = DEFAULT_WITNESS) -> dict:
+    """La frecuencia que el caso sostiene y la reserva cronotrópica que PUEDE usar, con la procedencia de cada una.
+
+    SÓLO LEE. El escape y la frecuencia de base salen del banco; la fracción de cada estado, del mecanismo candidato.
+    La reserva es la de la Enmienda 4 menos lo que la conducción y el fármaco le quitan: un bloqueo completo la anula
+    entera aunque la reserva declarada sea grande, que es la pieza que ningún caso del banco ejercitaba.
+    """
+    import clinical_cases as cc
+    lectura = conduction_reading(case_id, witness=witness)
+    variante = next(v for v in cc.FAMILIES[FAMILY]["variants"] if v["id"] == case_id)
+    motor = dict(dict(variante.get("engine") or {}).get("bradycardia") or {})
+    base = _finite(motor.get("well_rate") or motor["target_rate"], "la frecuencia de base del caso")
+    escape = _finite(motor["escape_rate"], "el escape declarado del caso")
+    sostenida = mech.sustained_rate_bpm(base, lectura["conduction_state"], witness, declared_escape_bpm=escape)
+    reserva = mech.available_reserve_bpm(base, base + CEILING_MARGIN_BPM, None, lectura["conduction_state"],
+                                         lectura["beta_blockade"], witness)
+    return {**lectura, "base_rate_bpm": base, "base_rate_source": PROVENANCE["well_rate"] if motor.get("well_rate")
+            else PROVENANCE["target_rate"], "declared_escape_bpm": escape,
+            "sustained_rate_bpm": sostenida, "available_reserve_bpm": reserva,
+            "reserve_is_declared_by_the_case": False,
+            "ceiling_margin_approval": PROVISIONAL}
+
+
+def writers_for(case_id: str, *, witness: str = DEFAULT_WITNESS) -> tuple:
+    """Los escritores de un caso. Un caso sin potasio declarado **no recibe ninguno**, y eso es lo correcto."""
+    lectura = conduction_reading(case_id, witness=witness)
+    if not lectura["potassium_is_declared"]:
+        return ()
+    return (DeclaredPotassium(id=f"{case_id}:k", k_mmol_l=lectura["potassium_mmol_l"]),)
+
+
+class BradycardiaAdapter(fam.RuntimeFamilyAdapter):
+    """La familia de la bradicardia, en sombra y sin autoridad.
+
+    Registrar no es certificar: los contribuidores de esta capa están en el registro de la Fase 5 y **no** en el del
+    núcleo, así que `integration.from_spec` no puede reconstruirlos y esta familia **no** entra en `ADAPTERS`, por la
+    misma razón medida que las otras tres de `phase5_families`.
+    """
+
+    family = FAMILY
+    cases = CASES
+    live = False
+    order_kinds = ORDER_KINDS
+    declared_gaps = DECLARED_GAPS
+
+    def snapshot(self, point: str = fam.COMMITTED) -> fam.ShadowParameterSnapshot:
+        return fam.ShadowParameterSnapshot(
+            id=f"{FAMILY}:{point}", family=FAMILY, point=str(point),
+            provenance=tuple(sorted(PROVENANCE.items())))
+
+    def cause_of(self, case_id: str) -> str:
+        if case_id not in CAUSE_OF:
+            raise CoreInvariantError(f"{case_id!r} no es un caso de {FAMILY}")
+        return CAUSE_OF[case_id]
+
+    def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
+        return writers_for(case_id)
+
+    def interventions(self, mirrored: Sequence, state: Mapping | None = None) -> tuple:
+        """Las intervenciones que esta familia mapea. Lo que no mapea queda declarado como hueco, nunca silenciado."""
+        hechas, huecos = [], []
+        for item in mirrored or ():
+            clase = str(dict(item or {}).get("kind") or "")
+            if clase in MEMBRANE_STABILISERS:
+                # estabiliza la membrana y NO baja el potasio: su efecto sobre la conducción es decisión no tomada
+                huecos.append((clase, "MEMBRANE_STABILISER_WITHOUT_A_CHOSEN_CONDUCTION_EFFECT"))
+            elif clase in POTASSIUM_MOVERS:
+                dicho = POTASSIUM_MOVERS[clase]
+                hechas.append(PotassiumCorrection(id=f"{clase}:{dict(item).get('minute', 0)}",
+                                                  start_minute=int(dict(item).get("minute", 0)),
+                                                  mmol_per_min=dicho["mmol_per_min"],
+                                                  duration_min=dicho["duration_min"]))
+            elif clase:
+                huecos.append((clase, "NOT_MAPPED_BY_THIS_FAMILY"))
+        return tuple(hechas), tuple(huecos)

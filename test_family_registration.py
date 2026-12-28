@@ -1,4 +1,4 @@
-"""Los tres adaptadores registrados, medidos contra las mismas reglas que los seis certificados (`TD-549`).
+"""Los cuatro adaptadores registrados, medidos contra las mismas reglas que los seis certificados (`TD-549`).
 
 Registrar **no** es certificar y **no** es autoridad de ejecución. Este arnés mide qué cambió exactamente al
 registrar `anaphylaxis`, `hypoglycemia` y `pneumonia`, y declara lo que el registro deja a la vista: un testigo que
@@ -19,19 +19,19 @@ import runtime_shadow_families as fam
 #: aquí, porque la matriz ya no las enumera.
 CON_HUECO_DE_MAPEO = ("anaphylaxis", "anaphylaxis_63m_betablocked")
 
-#: **Ninguno** de los tres cita un tramo comprometido del núcleo, y la razón no es de formato: las magnitudes de
+#: **Ninguno** de los cuatro cita un tramo comprometido del núcleo, y la razón no es de formato: las magnitudes de
 #: los seis certificados viven **dentro** de `clinical_core/` y las de estos tres viven en `phase5_families`, en las
 #: magnitudes aprobadas de la sala y en documentos. Es decir: sus parámetros **no están cubiertos por el digesto del
 #: núcleo**. Certificarlos como a los seis exige mover o citar esas magnitudes desde el núcleo, que es una decisión
 #: de fisiología y de gobernanza, no de registro.
-SIN_TRAMO_COMPROMETIDO = ("anaphylaxis", "hypoglycemia", "pneumonia")
+SIN_TRAMO_COMPROMETIDO = ("anaphylaxis", "bradycardia", "hypoglycemia", "pneumonia")
 
 
 # == A · el registro tiene nueve y los dos conjuntos están nombrados =============================================
-def test_a1_son_nueve_y_los_dos_conjuntos_los_cubren():
+def test_a1_son_diez_y_los_dos_conjuntos_los_cubren():
     """`ADAPTERS` sigue con los **seis** del núcleo; `REGISTERED_ADAPTERS` tiene los **nueve**."""
     assert len(fam.ADAPTERS) == 6, sorted(fam.ADAPTERS)
-    assert len(fam.REGISTERED_ADAPTERS) == 9, sorted(fam.REGISTERED_ADAPTERS)
+    assert len(fam.REGISTERED_ADAPTERS) == 10, sorted(fam.REGISTERED_ADAPTERS)
     assert sorted(fam.REGISTERED_ADAPTERS) == sorted(fam.CERTIFIED_FAMILIES + fam.PHASE5_REGISTERED_FAMILIES)
     assert not set(fam.CERTIFIED_FAMILIES) & set(fam.PHASE5_REGISTERED_FAMILIES)
 
@@ -127,7 +127,7 @@ def test_c4_sus_contribuyentes_ya_estan_en_el_registro_del_nucleo():
     """Esta prueba medía un **defecto** y ahora mide su resolución, que es lo que el 2026-12-28 pidió investigar.
 
     Hasta hoy comprobaba que `from_spec` levantaba `ProvenanceError` con los tipos de la Fase 5: ésa era la razón
-    medida por la que los tres adaptadores no podían entrar en `ADAPTERS`. El defecto se cerró **por el punto de
+    medida por la que los cuatro adaptadores no podían entrar en `ADAPTERS`. El defecto se cerró **por el punto de
     extensión del propio núcleo** (`integration.register`, el mismo que `runtime_tone_support` usa desde el
     2026-11-18), sin deserializador paralelo y sin editar `clinical_core/`.
 
@@ -171,7 +171,7 @@ def test_d2_no_se_edito_el_nucleo():
 
 
 def test_d3_registrar_no_es_certificar():
-    """Los tres no están en el conjunto certificado, y su instantánea no se declara aprobada."""
+    """Los cuatro no están en el conjunto certificado, y su instantánea no se declara aprobada."""
     for familia in fam.PHASE5_REGISTERED_FAMILIES:
         assert familia not in fam.CERTIFIED_FAMILIES
         assert fam.REGISTERED_ADAPTERS[familia].snapshot().to_dict()["approved"] is False, familia

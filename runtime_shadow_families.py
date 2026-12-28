@@ -1070,11 +1070,15 @@ class OpioidAdapter(RuntimeFamilyAdapter):
 #: module-level import here would be a cycle. Same resolution as ``runtime_shadow.versions``.
 _PHASE5_ADAPTERS = (("phase5_families.distributive", "DistributiveAdapter"),
                     ("phase5_families.hypoglycaemia", "HypoglycaemiaAdapter"),
-                    ("phase5_families.febrile_infection", "FebrileInfectionAdapter"))
+                    ("phase5_families.febrile_infection", "FebrileInfectionAdapter"),
+                    # 2026-12-28 (mandato, punto 1): la bradicardia. `TD-552` habia medido que el potasio no movia
+                    # nada; la causa era que `Channel.K` del nucleo no tenia escritor, y este adaptador es el primero
+                    # del proyecto que lo escribe. Registrar no cambia nada de lo de arriba: `live = False`.
+                    ("phase5_families.bradycardia", "BradycardiaAdapter"))
 
 
 class _AdapterRegistry(_ABCMapping):
-    """The nine registered adapters, by engine family: the six built here plus the three of ``phase5_families``.
+    """The ten registered adapters, by engine family: the six built here plus the four of ``phase5_families``.
 
     A mapping and not a dict so the three can be resolved at first access instead of at import. It
     materialises atomically: a partial import raises and nothing is cached, so a later access tries again
@@ -1116,7 +1120,8 @@ ADAPTERS = {adapter.family: adapter for adapter in (
     GiHaemorrhageAdapter(), AcsIschaemiaAdapter(), PulmonaryEdemaAdapter(),
     PulmonaryEmbolismAdapter(), AsthmaAdapter(), OpioidAdapter())}
 
-#: Every adapter the project has, registered: the six above plus the three of ``phase5_families`` (`TD-549`),
+#: Every adapter the project has, registered: the six above plus the four of ``phase5_families`` (`TD-549`, and
+#: bradycardia on 2026-12-28),
 #: execution authority OFF. They are NOT in ``ADAPTERS`` for a measured reason, not a bureaucratic one: their
 #: contributors are registered in the Phase-5 layer and not in the core's, so ``integration.from_spec`` cannot
 #: rebuild them (`ProvenanceError: no contributor type 'p5_anaphylactic_reaction'`) and their witnesses cite
@@ -1130,11 +1135,13 @@ REGISTERED_ADAPTERS = _AdapterRegistry(tuple(ADAPTERS.values()))
 #: witnesses cite a committed Phase-2 span. Registration (`TD-549`) did NOT add anyone here.
 CERTIFIED_FAMILIES = ("acs", "asthma", "gi_bleed", "opioid", "pulmonary_edema", "pulmonary_embolism")
 
-#: The three registered by the mandate of 2026-12-28, execution authority OFF: in ``REGISTERED_ADAPTERS`` and
-#: found by ``adapter_for``, and deliberately NOT in ``ADAPTERS``. None of the three meets the
+#: The four registered by the mandate of 2026-12-28, execution authority OFF: in ``REGISTERED_ADAPTERS`` and
+#: found by ``adapter_for``, and deliberately NOT in ``ADAPTERS``. None of the four meets the
 #: committed-span citation rule and none replays from its spec through the core, because their physiology
 #: lives in the Phase-5 layer: measured in ``test_family_registration.py``, open to a faculty decision.
-PHASE5_REGISTERED_FAMILIES = ("anaphylaxis", "hypoglycemia", "pneumonia")
+#: ``bradycardia`` joined on 2026-12-28 (mandate, point 1): it is the project's FIRST writer of the core's
+#: potassium channel, which the core itself annotates as "guard only; no module writes K yet".
+PHASE5_REGISTERED_FAMILIES = ("anaphylaxis", "bradycardia", "hypoglycemia", "pneumonia")
 
 
 def adapter_for(family: str) -> RuntimeFamilyAdapter | None:
