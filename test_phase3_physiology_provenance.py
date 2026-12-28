@@ -58,7 +58,15 @@ PINNED_FINGERPRINT_ANTERIOR = "ab1d35e13e9df77f2a6de096d23b407dd51ad3e43f439b9d6
 #: de 366 a 369 módulos raíz. No cambiaron la fisiología, ni el inventario, ni la secuencia, ni la separación,
 #: ni las concesiones: lo único que cambió es qué módulo importa a cuál.
 PINNED_FINGERPRINT_ANTERIOR_0 = "19bac5106f77e1439d11b46348a4437de8b39ce69aad947e145168ba0e400c26"
-PINNED_FINGERPRINT = "35c6421f32381c44e024579f98230aff05766b8aa5676176f457b741f2c1a535"
+#: `TD-509`, 2026-12-27: la huella se movió otra vez, y **otra vez es el censo y nada más**. Llevar las trayectorias
+#: del candidato sintético al módulo de producción añadió **un** sitio, `synthetic_case_generator.py::_substitute`,
+#: con sus **dos** lecturas: 113 → 114 sitios y 411 → 413 lecturas. `N0_SIN_BLOQUEO_MEDIDO` pasó de 17 a 18 por ese
+#: mismo sitio. En la tabla del costo, que está topada en 20 filas, el sitio nuevo entró arriba y
+#: `clinical_physiology.py::cardioversion_transition` salió por abajo: **sigue en el apéndice, sin cambiar**, y su
+#: clasificación `N1_PANTALLA` no se tocó. No cambiaron la fisiología, ni el inventario, ni la secuencia, ni la
+#: separación, ni las concesiones: lo único que cambió es dónde vive una función.
+PINNED_FINGERPRINT_ANTERIOR_00 = "35c6421f32381c44e024579f98230aff05766b8aa5676176f457b741f2c1a535"
+PINNED_FINGERPRINT = "be60f31b4529ad71af182b4248a0d8375a444d85417462aca5e25768e3fb84dc"
 
 
 # == A · la capa: un valor heredado no se puede vestir de certificado ===========================================

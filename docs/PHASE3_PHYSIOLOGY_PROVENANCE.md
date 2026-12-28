@@ -188,13 +188,13 @@ El encargo pide tratarlos como tres cosas con evidencia separada. Medido sobre l
 La capa existe y está probada; **no está enchufada**. Decir eso con un número es lo honesto, y el número es éste:
 
 - módulos raíz de la aplicación: 369;
-- los que leen el dominio de presión (`sbp`, `dbp`, `map`) del estado visible: **56**, con **411** lecturas; los más cargados: `coupled_encounter.py` (37), `clinical_physiology.py` (33), `app.py` (30), `runtime_authority.py` (26), `development_management_trace.py` (22);
+- los que leen el dominio de presión (`sbp`, `dbp`, `map`) del estado visible: **56**, con **413** lecturas; los más cargados: `coupled_encounter.py` (37), `clinical_physiology.py` (33), `app.py` (30), `runtime_authority.py` (26), `development_management_trace.py` (22);
 - de ésas, las que pasan por una vista explícita que diga de qué motor sale el valor: **11**;
 - las que pasan por esta compuerta: **0**.
 
 **La asimetría que esto deja a la vista.** El otro campo que una autoridad de desarrollo escribiría —`mental_status`— ya tiene su capa de vista explícita desde `P3-211`: 35 módulos lo leen con 125 lecturas, de las que 5 pasan por `observable_view.mental_status_for(state, reader_id)`, 0 tienen permitido ver el valor común, y un intento de dárselo a un lector congelado se rechaza. El dominio de presión, que es el **único** que una autoridad certificada escribe hoy de verdad, tiene desde `FD-ROUTE-01` su propia vista explícita (`physiology_view`), por la que piden el valor los 11 lectores de los dos lotes de enrutado; el resto del dominio lo consume del campo vivo **sin saber quién lo puso**, y por eso `UNROUTED_DOMAIN_READERS_REMAIN` sigue siendo la condición estructural que impide que ningún lector vea el valor del núcleo común.
 
-**Por qué no se enchufó aquí.** Porque no es una línea de código sino una decisión: con 411 lecturas, enrutarlas cambia la forma de lo que se congela en cada evento del encuentro —`app.py::learner_vitals_snapshot` y `app.py::management_state_snapshot`, que son la persistencia de la que cuelgan la traza, las revisiones y los registros ya sellados— y lo que el residente ve en su pantalla. Qué se enruta primero, qué ve el residente y qué ve sólo el registro son decisiones docentes y arquitectónicas que esta línea deja planteadas con su medida.
+**Por qué no se enchufó aquí.** Porque no es una línea de código sino una decisión: con 413 lecturas, enrutarlas cambia la forma de lo que se congela en cada evento del encuentro —`app.py::learner_vitals_snapshot` y `app.py::management_state_snapshot`, que son la persistencia de la que cuelgan la traza, las revisiones y los registros ya sellados— y lo que el residente ve en su pantalla. Qué se enruta primero, qué ve el residente y qué ve sólo el registro son decisiones docentes y arquitectónicas que esta línea deja planteadas con su medida.
 
 
 ## 6 · Lo que esta línea no hizo
@@ -224,7 +224,7 @@ La capa existe y está probada; **no está enchufada**. Decir eso con un número
   de una orden), `TD-242` (la frontera por canal), y las que esta línea abre: `TD-290` a `TD-295`.
 - **Huella de lo medido**, para que un cambio de medición no pase inadvertido:
 
-  - `physiology_provenance_v1` → `35c6421f32381c44e024579f98230aff05766b8aa5676176f457b741f2c1a535`
+  - `physiology_provenance_v1` → `be60f31b4529ad71af182b4248a0d8375a444d85417462aca5e25768e3fb84dc`
 
 **Sin:** fisiología nueva, parámetro elegido o calibrado, cambios en `clinical_core/`, el lector, los baselines,
 `validation/` ni ningún registro sellado de `docs/revision/`; sin ampliar ninguna autoridad; sin tocar ninguna

@@ -14,11 +14,11 @@ Medido por AST, atribuyendo cada lectura a la función que la contiene:
 |---|---|---|
 | módulos raíz de la aplicación | 351 | 368 + `conftest.py` = 369 |
 | módulos que leen el dominio | 56 | 55 |
-| lecturas | 445 | 408 |
-| **sitios** (`módulo.py::función`) | no medido | **113** |
+| lecturas | 445 | 410 |
+| **sitios** (`módulo.py::función`) | no medido | **114** |
 | enrutados por una vista explícita | 0 | **11** |
 
-La diferencia es de **1 módulos y 37 lecturas**, y tiene dos causas que conviene no mezclar:
+La diferencia es de **1 módulos y 35 lecturas**, y tiene dos causas que conviene no mezclar:
 
 - `regression_v06019_neuro_hypotension.py` no lee el dominio: **fija el texto** de quien lo lee
   (`'current_map < 45 or o["sbp"] < 70' in src`), y el censo textual contaba ese literal como una
@@ -28,7 +28,7 @@ La diferencia es de **1 módulos y 37 lecturas**, y tiene dos causas que convien
   siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta
   medida cuenta nodos y no contextos de lectura.
 
-El grafo de llamadas tiene **2773 nodos** y **7655 aristas** resueltas, y no
+El grafo de llamadas tiene **2780 nodos** y **7677 aristas** resueltas, y no
 resuelve:
 
 > Las cifras de arriba se re-midieron el 2026-12-27 sobre el árbol fusionado. Las anteriores --2704
@@ -93,7 +93,7 @@ nivel; ordenan dentro de uno.
 | `N3_PERSISTENCIA` | `persistencia` | **4** | el valor llega a lo que se almacena: cambiarlo cambia la evidencia de la que cuelgan la traza determinista, las revisiones y los registros ya escritos |
 | `N2_BYTES_FIJADOS` | `bytes_fijados` | **11** | una prueba que abre este módulo fija un literal dentro de esta función: enrutarlo rompe esa prueba y hay que decidir si el literal se mueve |
 | `N1_PANTALLA` | `pantalla` | **65** | el módulo está en el cierre de imports de una pantalla: hay que comprobar el comportamiento real y no sólo las pruebas |
-| `N0_SIN_BLOQUEO_MEDIDO` | — | **17** | ninguno de los cuatro bloqueos: se podría enrutar sin tocar la persistencia, sin cambiar ninguna pantalla y sin mover ningún byte que una prueba exija |
+| `N0_SIN_BLOQUEO_MEDIDO` | — | **18** | ninguno de los cuatro bloqueos: se podría enrutar sin tocar la persistencia, sin cambiar ninguna pantalla y sin mover ningún byte que una prueba exija |
 
 ### El orden de menor coste empieza por los 20 primeros
 
@@ -103,32 +103,32 @@ nivel; ordenan dentro de uno.
 | 2 | `regression_v082_persistent_vitals.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 2 |
 | 3 | `regression_v084_antibiotic_intent.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 2 |
 | 4 | `regression_v086_ps001_classroom_review.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 2 |
-| 5 | `synthetic_case_generator.py::build_case` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 2 |
-| 6 | `regression_v073_clinical_coherence.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 3 |
-| 7 | `regression_v06013.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
-| 8 | `regression_v06014.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
-| 9 | `regression_v06015.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
-| 10 | `regression_v0821_lower_initial_ps001_bp.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
-| 11 | `regression_v0714_interactive_decision_review.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 5 |
-| 12 | `regression_v0818_reassessment_checkpoint_and_fluid_trajectory.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 6 |
-| 13 | `regression_v075_counterfactual_coherence.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 10 |
+| 5 | `regression_v073_clinical_coherence.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 3 |
+| 6 | `regression_v06013.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
+| 7 | `regression_v06014.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
+| 8 | `regression_v06015.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
+| 9 | `regression_v0821_lower_initial_ps001_bp.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 4 |
+| 10 | `regression_v0714_interactive_decision_review.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 5 |
+| 11 | `regression_v0818_reassessment_checkpoint_and_fluid_trajectory.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 6 |
+| 12 | `regression_v075_counterfactual_coherence.py::<module>` | `N0_SIN_BLOQUEO_MEDIDO` | 0 | 10 |
+| 13 | `synthetic_case_generator.py::build_case` | `N0_SIN_BLOQUEO_MEDIDO` | 1 | 2 |
 | 14 | `tools_case_bodies.py::cases` | `N0_SIN_BLOQUEO_MEDIDO` | 3 | 1 |
 | 15 | `gi_pressure_calibration_preview.py::committed_in_behavioural_coordinates` | `N0_SIN_BLOQUEO_MEDIDO` | 3 | 2 |
-| 16 | `validation_corpus.py::case_sheet` | `N0_SIN_BLOQUEO_MEDIDO` | 5 | 2 |
-| 17 | `tools_rubric_runs.py::play_orders` | `N0_SIN_BLOQUEO_MEDIDO` | 8 | 2 |
-| 18 | `runtime_authority.py::authority_scenario_battery` | `N1_PANTALLA` | 0 | 1 |
-| 19 | `clinical_physiology.py::amiodarone_transition` | `N1_PANTALLA` | 0 | 2 |
-| 20 | `clinical_physiology.py::cardioversion_transition` | `N1_PANTALLA` | 0 | 2 |
+| 16 | `synthetic_case_generator.py::_substitute` | `N0_SIN_BLOQUEO_MEDIDO` | 3 | 2 |
+| 17 | `validation_corpus.py::case_sheet` | `N0_SIN_BLOQUEO_MEDIDO` | 5 | 2 |
+| 18 | `tools_rubric_runs.py::play_orders` | `N0_SIN_BLOQUEO_MEDIDO` | 8 | 2 |
+| 19 | `runtime_authority.py::authority_scenario_battery` | `N1_PANTALLA` | 0 | 1 |
+| 20 | `clinical_physiology.py::amiodarone_transition` | `N1_PANTALLA` | 0 | 2 |
 
 ### Y los cinco más caros
 
 | sitio | nivel | dependientes |
 |---|---|---|
 | `family_engine.py::_discharge_alarm` | `N4_SELLADO` | 25 |
-| `cognitive_generator.py::generate_cognitive_encounter` | `N4_SELLADO` | 28 |
-| `family_engine.py::_arrival_anchors` | `N4_SELLADO` | 48 |
-| `family_engine.py::_pe_attributable` | `N4_SELLADO` | 52 |
-| `clinical_cases.py::_from_catalog` | `N4_SELLADO` | 174 |
+| `cognitive_generator.py::generate_cognitive_encounter` | `N4_SELLADO` | 32 |
+| `family_engine.py::_arrival_anchors` | `N4_SELLADO` | 52 |
+| `family_engine.py::_pe_attributable` | `N4_SELLADO` | 56 |
+| `clinical_cases.py::_from_catalog` | `N4_SELLADO` | 178 |
 
 El sitio más caro del árbol es `clinical_cases.py::_from_catalog`: sellado por el congelamiento de la
 Fase 2 y con el mayor número de dependientes medido. El de la persistencia que el encargo nombra
@@ -137,9 +137,9 @@ Fase 2 y con el mayor número de dependientes medido. El de la persistencia que 
 
 ## 4 · Qué se podría enrutar sin tocar la persistencia, la pantalla ni un byte sellado
 
-**17 sitios de 113** no tienen ningún bloqueo medido. Y el número que de verdad contesta la pregunta es otro:
+**18 sitios de 114** no tienen ningún bloqueo medido. Y el número que de verdad contesta la pregunta es otro:
 
-- de esos 17, **15** están en módulos que **nadie importa** —arneses de regresión y herramientas de línea de comandos— y que la
+- de esos 18, **16** están en módulos que **nadie importa** —arneses de regresión y herramientas de línea de comandos— y que la
   aplicación no ejecuta: enrutarlos no acerca nada a ninguna pantalla;
 - **lectores de la aplicación sin ningún bloqueo: 0**.
 
@@ -241,7 +241,7 @@ cuántas condiciones se evalúan, no cuáles fallan: cuáles de las diez condici
 ## Apéndice · cómo se reproduce
 
 Arnés `test_integration_cost_analysis.py`; pruebas `test_integration_cost.py`. Esquema `integration_cost_v1`. Llamadas de IA:
-**0**. Huella de la medición: `3529777795cd36dfc5380ee094bfe0df9f802f3bf4dbf6e25b548c95989f932f`.
+**0**. Huella de la medición: `458d870f0a43bd00215f4747d9146723f7d5339209c6351fb2cacd95c5a0d483`.
 
 La huella cubre lo que este documento enseña —el censo, los niveles, el orden, las compuertas y el alcance de las
 ocho piezas— y **no** la versión del código: cambia cuando cambia una medición, no cuando cambia el commit.

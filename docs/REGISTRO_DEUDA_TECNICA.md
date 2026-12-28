@@ -7563,3 +7563,42 @@ queda verificada tal como está escrita.
 Durante la comprobación, la primera sonda buscaba «Case workshop» y el rótulo real es «Faculty case workshop ·
 development drafts»: era un defecto de la sonda, no de la aplicación, y por eso la primera lectura dijo que el
 taller no aparecía. La medición de `TD-510` se repitió con los rótulos corregidos y su conclusión no cambió.
+
+### TD-512 — el grafo de lectores de la consciencia, con el generador ya en producción
+
+**La falla.** `test_phase3_dormant_guards.py::test_the_reader_graph_is_reproduced_from_the_source` falló en el nivel
+2 de `538ddc2` con tres sitios sin clasificar: `synthetic_case_generator.py::<module>`, `::build_case` y
+`::coherence`. **Es mía, y es de ayer.** El módulo no se añadió ni cambió de conducta: `TD-505` y `TD-509` lo
+llevaron de un módulo `test_`, que el escaneo no abre, a un módulo de **producción**, que sí abre. El mismo código
+pasó a estar censado.
+
+**Clasificación, leyendo el código.** El contrato de esa tabla dice que la clase la decide una lectura a mano, no el
+papel que el escaneo le dio. Las tres:
+
+| sitio | qué hace, leído del código | clase | dónde |
+|---|---|---|---|
+| `<module>` | `ARRIVAL_CATEGORIES`, la lista de campos, y `CANDIDATE_CONFIGURATION`, que **autoriza** un valor en un diccionario literal | `WRITER` | `OFFLINE` |
+| `build_case` | pasa el valor de la configuración al **mismo** constructor `clinical_cases._observable` que usa el banco | `WRITER` | `OFFLINE` |
+| `coherence` | rechaza un candidato cuya frase neurológica reusada contradice la consciencia que su llegada declara | `BRANCHING` | `ARRIVAL` |
+
+Cada una tiene un gemelo exacto ya clasificado así en la tabla: `curricular_chain/candidates.py::<module>`,
+`clinical_cases.py::*` y `phase5_families/arrival.py::refusals`.
+
+**La garantía no se tocó.** Lo que esta prueba existe para proteger son **los lectores vivos**, y siguen en **32**,
+los mismos 32, con el veredicto `CONSCIOUSNESS_AUTHORITY_ISOLATED` intacto. Lo recontado es el censo: 56 → 57
+módulos y 123 → 126 filas, con el motivo escrito al lado. Un sitio que aparezca o desaparezca sigue fallando ahí.
+
+**Medido, no declarado.** `test_synthetic_generator_reads_no_live_word.py` (5 pruebas) comprueba por AST que **de
+dónde** sale cada valor de la consciencia en ese módulo es una llegada autorizada --la configuración del candidato,
+su llegada, o un caso del banco por su identificador--, que ninguna línea nombra el estado de un encuentro, y que
+`COURSE_FIELDS` no incluye la consciencia: las trayectorias no la miran en absoluto. Lleva **control positivo**, y
+el control hizo su trabajo: la primera versión aceptaba la palabra `observable` como origen autorizado, y un estado
+vivo también tiene un `observable`, así que habría dejado pasar `state["observable"]["mental_status"]`. El origen se
+estrechó a tres nombres.
+
+**Dos documentos generados, al día.** `docs/PHASE3_INTEGRATION_COST.md` y `docs/PHASE3_PHYSIOLOGY_PROVENANCE.md` se
+regeneraron con su propio generador: `TD-509` había añadido un sitio, `synthetic_case_generator.py::_substitute`,
+con sus dos lecturas (113 → 114 sitios, 411 → 413 lecturas, `N0_SIN_BLOQUEO_MEDIDO` 17 → 18) y se publicó sin
+regenerarlos. En la tabla del costo, topada en 20 filas, el sitio nuevo entró arriba y
+`clinical_physiology.py::cardioversion_transition` salió por abajo: **comprobado que sigue en el apéndice, sin
+cambiar, y que su clasificación `N1_PANTALLA` no se tocó**.

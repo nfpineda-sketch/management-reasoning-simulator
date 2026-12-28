@@ -448,6 +448,23 @@ READER_TABLE = {
     # La pagina curricular ya NO es alcanzable desde la aplicacion (TD-446): aqui el nombre es la clave de un
     # diccionario literal, la llegada autorizada de un candidato sintetico que nadie registro.
     "curricular_chain/candidates.py": {"<module>": _row(WRITER, OFFLINE, "a synthetic candidate's authored arrival, in a dict literal")},
+    # 2026-12-28 (TD-512): el generador de casos sinteticos paso a ser un modulo de PRODUCCION (TD-505 y TD-509): antes
+    # vivia en un modulo `test_` y el escaneo no lo abria. El modulo no se anadio ni cambio de conducta; cambio de sitio.
+    # Los tres sitios se clasifican leyendo el codigo, como dice el contrato de esta tabla, y los tres leen o escriben
+    # la llegada AUTORIZADA --la de la configuracion del candidato, o la del caso ancla del banco--, nunca el observable
+    # vivo de un encuentro. Medido aparte, no declarado: `test_synthetic_generator_reads_no_live_word.py`.
+    "synthetic_case_generator.py": {
+        # Dos usos: `ARRIVAL_CATEGORIES`, la lista de campos de la llegada autorizada, y `CANDIDATE_CONFIGURATION`,
+        # que AUTORIZA un valor en un diccionario literal. Mismo caso, palabra por palabra, que
+        # `curricular_chain/candidates.py::<module>`, que ya estaba clasificado asi.
+        "<module>": _row(WRITER, OFFLINE, "a synthetic candidate's authored arrival, in a dict literal, and the field list of that arrival"),
+        # Pasa el valor de la configuracion al MISMO constructor `clinical_cases._observable` que usa el banco: es
+        # autoria de la llegada de un caso, no la lectura de un encuentro. Mismo caso que `clinical_cases.py::*`.
+        "build_case": _row(WRITER, OFFLINE, "authors a candidate case's observable, through the bank's own constructor"),
+        # Rechaza un candidato cuya frase neurologica reusada contradice la consciencia que su configuracion declara:
+        # compara la llegada autorizada del caso ancla con la llegada autorizada del candidato. Mismo caso que
+        # `phase5_families/arrival.py::refusals`, que ya estaba clasificado asi.
+        "coherence": _row(BRANCHING, ARRIVAL, "refuses a candidate whose reused neurological sentence contradicts the consciousness its authored arrival declares")},
 }
 #: Every other module under ``clinical_core/`` that names the key is a Phase-2 migration, reference, audit or report module: authored arrival
 #: values and committed records, read offline. None runs in a GI encounter turn.

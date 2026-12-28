@@ -71,8 +71,15 @@ def test_the_reader_graph_is_reproduced_from_the_source():
     # or write the AUTHORED ARRIVAL of the bank, never the live observable of an encounter, and the number that
     # matters says so: THE LIVE READERS STAY AT 32, unchanged, which the next assertion pins and which is the
     # guarantee this test exists for. A site that appears or disappears still fails here.
-    assert (len({row["module"] for row in rows} - set(audit["modules_text_only"])), len([name for name in audit["modules_text_only"] if name not in review.MECHANISM_MODULES])) == (56, 7)
-    assert len(rows) == 123
+    # ADAPTED on 2026-12-28 (TD-512): 56 -> 57 modules and 123 -> 126 rows. The module is ONE, and it was not added:
+    # ``synthetic_case_generator.py`` became a PRODUCTION module (TD-505, TD-509) after living in a ``test_`` module
+    # the scan does not open, so the same code is now censused. Its three sites read or write the AUTHORED ARRIVAL --
+    # the candidate configuration's, or the anchor bank case's -- and never an encounter's live observable; measured
+    # separately, not declared, in ``test_synthetic_generator_reads_no_live_word.py``. The number that matters says
+    # so: THE LIVE READERS STAY AT 32, unchanged, which the next assertion pins and which is the guarantee this test
+    # exists for. A site that appears or disappears still fails here.
+    assert (len({row["module"] for row in rows} - set(audit["modules_text_only"])), len([name for name in audit["modules_text_only"] if name not in review.MECHANISM_MODULES])) == (57, 7)
+    assert len(rows) == 126
     live = sorted(f"{row['module']}::{row['function']}" for row in rows if row["where"] in review.LIVE and row["executable_read"])
     assert len(live) == 32 and live == guards.live_reader_ids(str(ROOT)) == sorted(guards.READER_GUARDS)
     # the mechanism module itself is the only new site, and it is told apart from a reader
