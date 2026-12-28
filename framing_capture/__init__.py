@@ -97,6 +97,18 @@ NOT_GRANTED = ("una oportunidad de observación declarada", "el cierre de un hue
                "una evaluación", "autoridad clínica", "IA", "el piloto con residentes")
 
 
+def question_text(element: str, language: str = "en") -> str:
+    """El texto candidato de la casilla, en el idioma de lectura. Está escrito en los dos y no se traduce aquí.
+
+    El texto es el que la decisión docente del 2026-12-28 autorizó; no pasa por el catálogo de la aplicación porque
+    no es un rótulo de la aplicación sino la pregunta misma, y cambiarla es una decisión docente, no una traducción.
+    """
+    pregunta = QUESTIONS.get(str(element))
+    if pregunta is None:
+        raise ValueError(f"{element!r} no es un elemento del encuadre")
+    return str(pregunta.get(str(language or "en").lower()) or pregunta["en"])
+
+
 def gate_is_open(env: Mapping | None = None) -> bool:
     """Si la compuerta está abierta. Falla cerrado ante cualquier valor que no sea exactamente el declarado."""
     source = os.environ if env is None else env

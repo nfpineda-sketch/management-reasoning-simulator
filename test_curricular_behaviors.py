@@ -75,9 +75,16 @@ def test_b1_the_behaviors_are_the_curriculum_s_own_and_an_unbound_one_is_reporte
     # haber casado ninguna frase: un comportamiento puede casar una frase que resuelve SOLO a rutas de
     # contexto --material que el encuentro produjo-- y seguir sin estar ligado. Lo que no puede es tener
     # rutas de evidencia, ni una frase casada que no se explique por el contexto que lleva.
-    assert all(not item["reads"] for item in unbound)
+    # 2026-12-28 (`TD-250`): y desde la decisión de las clases de observación hay una tercera forma de no estar
+    # ligado -- tener campos y que sean de OTRA clase. Lo que ningún comportamiento sin ligar puede tener es
+    # evidencia EXIGIDA: la que vuelve observado algo. Lo corroborante se muestra y no liga.
+    assert all(not item["reads_required"] for item in unbound)
     for item in unbound:
-        if item["matched_phrases"]:
+        if item["reads"]:
+            # tiene campos: entonces son todos corroborantes y dice de qué clase se quedó sin evidencia
+            assert set(item["reads"]) == set(item["reads_corroborating"]), item
+            assert item["missing_evidence_for"] and item["would_carry_it"], item
+        elif item["matched_phrases"]:
             assert item["context"], item
             assert all(cb._is_context(path) for path in item["context"]), item
     with pytest.raises(cb.BehaviorBindingError):
@@ -213,9 +220,13 @@ def test_b7_the_consolidated_binding_closed_four_gaps_without_widening_any_phras
     every = {item["behavior_id"]: item for challenge in curriculum.CHALLENGES
              for item in cb.bindings_of(challenge)}
     assert len(every) == 33
-    assert len([item for item in every.values() if item["bound"]]) == 29
+    assert len([item for item in every.values() if item["bound"]]) == 23
     unbound = {key for key, item in every.items() if not item["bound"]}
-    assert unbound == set(cb.DECLARED_GAPS) and len(unbound) == 4
+    # 2026-12-28 (`TD-250`): diez, no cuatro. Los cuatro escritos siguen ahí y los seis nuevos son los que la clase
+    # de observación dejó sin evidencia exigible; lo que esta prueba protege --que ninguno de los cuatro cerrados
+    # el 2026-12-21 volvió a abrirse, y que ninguna frase se amplió-- sigue protegido más abajo.
+    assert set(cb.DECLARED_GAPS) <= unbound and len(unbound) == 10, unbound
+    assert not (unbound & set(CLOSED_ON_2026_12_21)), "ninguno de los cerrados volvió a abrirse"
     texts = {key: str(item["behavior"]).lower() for key, item in every.items()}
     for behavior_id, slot in CLOSED_ON_2026_12_21.items():
         item = every[behavior_id]
@@ -249,9 +260,16 @@ def test_b8_every_remaining_gap_says_which_problem_it_is_and_what_would_close_it
         assert gap["class"] in cb.GAP_CLASSES and gap["behavior_id"] == item["behavior_id"]
         assert gap["source"] and gap["what_would_close_it"] and gap["why"]
         assert gap["approval"] == cb.PROPOSED
-    # las dos clases que hoy se usan son distintas y dicen cosas distintas: no son grados de una escala
+    # las clases que hoy se usan son distintas y dicen cosas distintas: no son grados de una escala
     classes = {cb.DECLARED_GAPS[key]["class"] for key in cb.DECLARED_GAPS}
     assert classes == {cb.GAP_REFLECTION, cb.GAP_AUTHORED_FRAMING}
+    # 2026-12-28 (`TD-250`): la cuarta clase no se escribe en esa tabla, se DERIVA, y por eso aparece en la lectura
+    # sin figurar en `DECLARED_GAPS`. Son los comportamientos cuyos campos son de otra clase de observación.
+    derived = {item["behavior_id"] for item in every
+               if item.get("declared_gap") and item["declared_gap"]["class"] == cb.GAP_EVIDENCE_CLASS}
+    assert derived == {"R1-05·b3", "R1-07·b3", "R2-01·b2", "R2-01·b3",
+                       "R2-02·b3", "R2-05·b2"}, derived
+    assert not (derived & set(cb.DECLARED_GAPS)), "una clase derivada no se escribe a mano"
     # un comportamiento con hueco sigue sin poder leerse, y el estado lo dice con su clase al lado
     said = cb.classify(ct.read([_event()]), next(item for item in every if not item["bound"]),
                        opportunity=OFFERED)

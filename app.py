@@ -12207,6 +12207,52 @@ def _clinical_encounter_workspace():
                                             save_session(ACCOUNT_CONTEXT)
                                         rerun_app()
 
+                    # DONDE EL RESIDENTE DICE QUÉ HIZO CON EL ENCUADRE QUE EL ENCUENTRO LE ENTREGÓ.
+                    # Decisión docente del 2026-12-28, punto 3: activación experimental en la rama de
+                    # desarrollo, «dentro del flujo existente, únicamente cuando el encuentro haya
+                    # proporcionado ese contexto». Y el propósito, en sus palabras: «identificar si el
+                    # residente utilizó, cuestionó o reinterpretó la información recibida, no obligarlo
+                    # a justificar retrospectivamente cada acción».
+                    #
+                    # Por eso se ofrece UNA VEZ por elemento y no por acción, y sólo donde el caso trae
+                    # de verdad ese elemento --medido con `encounter_framing.supplied_for`, no
+                    # declarado--. En la mayoría del banco congelado no hay ninguna casilla. La forma es
+                    # la misma que la captura retrospectiva ya probó, y está apagada salvo
+                    # MRS_FRAMING_CAPTURE=on: con la compuerta cerrada no se dibuja nada y no se
+                    # escribe nada. Lo que se guarda son las palabras del residente, con su minuto y su
+                    # procedencia; el texto del material NO se copia, para que ninguna lectura pueda
+                    # presentarlo como si lo hubiera dicho él. Nada de esto puntúa ni retiene una orden.
+                    import framing_capture as _framing
+                    if _framing.gate_is_open() and not st.session_state.get("pending_reasoning"):
+                        import encounter_framing as _enc_framing
+                        _framing_of = _enc_framing.framing_of(st.session_state.state)
+                        for _element in _framing.offered_for(_framing_of):
+                            _already = _framing.responses_of(st.session_state.state).get(_element)
+                            if _already:
+                                continue
+                            _question = _framing.QUESTIONS[_element]
+                            import language as _framing_languages
+                            with st.expander(_framing.question_text(_element, _framing_languages.current())):
+                                st.caption(_record_words(
+                                    "This asks what YOU made of what you were given. It is optional, there is "
+                                    "no right answer, and nothing here goes into any count."))
+                                with st.form(f"framing_capture_{_element}"):
+                                    import language as _languages
+                                    _framing_text = st.text_area(
+                                        _framing.question_text(_element, _languages.current()), height=78,
+                                        key=f"framing_capture_{_element}_text")
+                                    if st.form_submit_button(_record_words("Save")):
+                                        try:
+                                            _framing.record(st.session_state.state, _element, _framing_text,
+                                                            minute=st.session_state.state.get("sim_time"))
+                                        except ValueError:
+                                            # una casilla vacía no es una omisión: nada escrito, nada guardado
+                                            pass
+                                        else:
+                                            if ACCOUNT_CONTEXT:
+                                                save_session(ACCOUNT_CONTEXT)
+                                            rerun_app()
+
                     # Where the resident says WHAT THEY SAW after an order whose response has already
                     # arrived, and how it sits against what they had said would happen. It is the one
                     # question this adds, it is asked only where there is a response to look at, and it

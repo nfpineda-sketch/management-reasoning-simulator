@@ -214,15 +214,23 @@ def test_k6_the_four_states_are_all_reached_and_each_one_is_named_with_its_candi
     # 2026-12-28 (`TD-556`): las cifras se repuntaron de 14/1/3/3 a 15/1/3/2 porque UN comportamiento del encuentro
     # histórico cambió de estado, y la razón es un defecto conocido y abierto, no un conteo que se ajusta: ver
     # `test_k6c`, que lo mide. No se adopta aquí ninguna regla nueva.
-    assert report["behavior_states_reached"] == {cb.OBSERVED: 15, cb.NOT_OBSERVED_WITH_OPPORTUNITY: 1,
-                                                 cb.NOT_ASSESSABLE: 3, cb.INSUFFICIENT: 2}
+    # 2026-12-28 (`TD-250` resuelta): 13 · 1 · 5 · 2, y eran 15 · 1 · 3 · 2. Dos comportamientos que se leían
+    # `OBSERVED` pasaron a `NOT_ASSESSABLE`: pretenden observar razonamiento y su única evidencia era una orden o
+    # una prioridad. Bajar aquí es el efecto buscado, no una pérdida: lo que la lectura decía antes era que el
+    # registro mostraba comprensión donde sólo mostraba ejecución.
+    assert report["behavior_states_reached"] == {cb.OBSERVED: 13, cb.NOT_OBSERVED_WITH_OPPORTUNITY: 1,
+                                                 cb.NOT_ASSESSABLE: 5, cb.INSUFFICIENT: 2}
     where = {}
     for found in report["flows"]:
         for item in found["reading"]["behaviors"]:
             where.setdefault(item["state"], set()).add(f"{found['candidate']}:{item['behavior_id']}")
     assert where[cb.NOT_OBSERVED_WITH_OPPORTUNITY] == {"CC-R3-01-BRADYCARDIA:R3-01·b1"}
+    # 2026-12-28 (`TD-250`): dos más, los dos de R2-01 («Proposes a mechanism and an action directed at it» y
+    # «Revisits the mechanism and the priority after the response»). Piden una explicación y su evidencia era una
+    # orden y una prioridad; ahora el estado dice que no se pueden observar, con la clase y el campo que lo llevaría.
     assert where[cb.NOT_ASSESSABLE] == {"CC-R1-06-HYPOGLYCEMIA:R1-06·b1", "CC-R1-06-HYPOGLYCEMIA:R1-06·b2",
-                                        "CC-R2-03-ACS:R2-03·b2"}
+                                        "CC-R2-03-ACS:R2-03·b2",
+                                        "CC-R2-01-GI-BLEED:R2-01·b2", "CC-R2-01-GI-BLEED:R2-01·b3"}
     # the fourth is about the RUNTIME, and it comes from an encounter that recorded no reasoning at all
     historical = report["an_encounter_that_recorded_no_reasoning"]
     assert historical["candidate"] == "CC-R2-04-PULMONARY-EMBOLISM"
@@ -256,7 +264,9 @@ def test_k6c_en_el_encuentro_sin_razonamiento_un_comportamiento_sale_observado_s
 
 def test_k6b_a_declared_gap_stays_a_gap_however_the_opportunity_is_declared(report):
     """The two gap classes, and the sharpest case: the encounter SUPPLIES the material and the record cannot hold it."""
-    assert set(report["gap_classes_reached"]) == {cb.GAP_REFLECTION, cb.GAP_AUTHORED_FRAMING}
+    # 2026-12-28 (`TD-250`): el conjunto alcanza ahora TRES clases, la tercera por los dos de R2-01
+    assert set(report["gap_classes_reached"]) == {cb.GAP_REFLECTION, cb.GAP_AUTHORED_FRAMING,
+                                                  cb.GAP_EVIDENCE_CLASS}
     # the reflection gaps: declared for the observable component only, and the two gaps are outside the declaration
     hypo = next(item for item in report["flows"] if item["candidate"] == "CC-R1-06-HYPOGLYCEMIA")
     assert [item["behavior_id"] for item in hypo["behaviors"]["offered"]] == ["R1-06·b3"]

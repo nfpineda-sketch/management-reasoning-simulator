@@ -202,7 +202,7 @@ College, con su versión, su URL, su fecha de verificación y su convención de 
 | | |
 |---|---|
 | Competencias | **11** (los once desafíos del currículo) |
-| Comportamientos observables | **33**, de los cuales **29 vinculados** y **4 huecos declarados** (2026-12-21; antes 25 y 8: §6) |
+| Comportamientos observables | **33**, de los cuales **23 vinculados** y **10 huecos** (2026-12-28, `TD-250`: la cobertura bajó de 29 a 23 porque un comportamiento que pretende observar razonamiento ya no queda ligado por una orden; antes 29 y 4, y antes de eso 25 y 8: §6) |
 | Niveles de formación | **1, 2 y 3**; un nivel incluye los anteriores, como ya los asigna `curriculum` |
 | Estado del documento | `VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT` |
 | Aprobación | `NOT_APPROVED_FOR_ASSESSMENT` |

@@ -30,6 +30,22 @@ VOCABULARY = "VOCABULARY_GAP_THE_RECORD_HAS_A_FIELD_FOR_IT"
 MECHANISM = "MECHANISM_GAP_THE_SIMULATOR_PRODUCES_NOTHING_OF_THE_KIND"
 PROPOSED = cb.PROPOSED
 
+#: 2026-12-28 (`TD-531` resuelta): UNA SOLA FUENTE DE VINCULACIÓN.
+#: Este módulo clasificaba releyendo la frase con `cb.match`, mientras `curricular_behaviors` clasificaba el mismo
+#: comportamiento por su hueco declarado. Las dos lecturas se contradecían sobre los dos comportamientos de `R1-06`:
+#: aquí salían «hueco de vocabulario» —el registro sí tiene campo— y allí `GAP_REFLECTION` —ligarlos a ese campo
+#: sería la lectura gruesa que esa capa existe para reemplazar—. No podían ser ciertas las dos.
+#:
+#: La reconciliación no elige un bando: **quita la segunda derivación**. `curricular_behaviors` es la fuente, y este
+#: módulo la LEE. Un hueco declarado allí gobierna aquí, y un candidato de vocabulario sólo se ofrece donde no hay
+#: nada declarado. La consecuencia es que la cobertura curricular **no sube**: `R1-06·b1` y `R1-06·b2` siguen sin
+#: vincular, y `R1-06·b2` conserva su evidencia de reflexión contada aparte.
+GAP_CLASS_OF_THE_SOURCE: dict = {
+    cb.GAP_REFLECTION: MECHANISM,
+    cb.GAP_AUTHORED_FRAMING: MECHANISM,
+    cb.GAP_EVIDENCE_CLASS: MECHANISM,
+}
+
 #: Lo que el simulador NO produce. Cada uno con la capacidad que haría falta, no con una palabra que falte.
 #: Se compara por frase contenida, igual que el léxico, y se declara antes de mirar ningún conteo.
 MISSING_CAPABILITIES: Mapping[str, str] = MappingProxyType({
@@ -96,8 +112,50 @@ def _found(text: str, words) -> list:
     return [word for word in words if word in said]
 
 
+def classify_binding(binding: Mapping) -> dict:
+    """Qué clase de hueco es, LEYENDO la vinculación en vez de volver a derivarla de la frase (`TD-531`).
+
+    Es la entrada preferida y la única que puede ver un hueco declarado. `classify(texto)` sigue existiendo para
+    quien sólo tiene la frase, y delega aquí con una vinculación vacía.
+    """
+    atado = dict(binding or {})
+    frase = str(atado.get("behavior") or "")
+    declarado = atado.get("declared_gap") or (
+        cb.declared_gap(atado.get("behavior_id"), atado) if atado.get("behavior_id") else None)
+    if declarado and declarado.get("class") in GAP_CLASS_OF_THE_SOURCE:
+        # El hueco declarado GOBIERNA la CLASE: ninguna palabra de diccionario la reclasifica. El detalle que la
+        # lectura por la frase sabe calcular --qué capacidad del simulador haría falta, si está cableada y qué
+        # queda abierto-- se conserva cuando existe, porque eso no es una segunda clasificación: es el mismo hueco
+        # dicho con más precisión. Donde la frase ya no puede clasificarse (tiene campos, de otra clase), no hay
+        # nada que conservar y el hueco se responde con su declaración sola.
+        detalle: dict = {}
+        try:
+            detalle = _classify_from_the_sentence(frase)
+        except GapClassificationError:
+            pass
+        return {**detalle, "behavior": frase, "kind": GAP_CLASS_OF_THE_SOURCE[declarado["class"]],
+                "matched": detalle.get("matched") or declarado["class"], "why": declarado.get("why"),
+                "what_would_close_it": declarado.get("what_would_close_it"),
+                "candidate_fields": list(declarado.get("corroborating_fields")
+                                         or detalle.get("candidate_fields") or ()),
+                "declared_gap_class": declarado["class"], "source_of_the_class": "curricular_behaviors",
+                "capability_wired": bool(detalle.get("capability_wired")),
+                "capability_wired_on": detalle.get("capability_wired_on"),
+                "capability": detalle.get("capability"),
+                "trace_paths": list(detalle.get("trace_paths") or ()),
+                "still_open": list(detalle.get("still_open")
+                                   or [declarado.get("what_would_close_it") or ""]),
+                "approval": PROPOSED}
+    return _classify_from_the_sentence(frase)
+
+
 def classify(behavior: str) -> dict:
-    """Qué clase de hueco es este comportamiento, y con qué evidencia se dice.
+    """Qué clase de hueco es este comportamiento, desde su frase sola. Prefiere `classify_binding`."""
+    return _classify_from_the_sentence(behavior)
+
+
+def _classify_from_the_sentence(behavior: str) -> dict:
+    """La clasificación por la frase, para un comportamiento sin hueco declarado.
 
     Un hueco de mecanismo gana sobre uno de vocabulario: si al simulador le falta la capacidad, ninguna palabra
     del diccionario la suple.
@@ -148,7 +206,7 @@ def classify_program(program: Mapping) -> dict:
     gaps = list(dict(program or {}).get("mechanism_gaps") or ())
     rows = []
     for gap in gaps:
-        said = classify(gap["behavior"])
+        said = classify_binding(gap)                   # la fuente, no una segunda derivación (`TD-531`)
         rows.append({"behavior_id": gap["behavior_id"], **said})
     return {"program_id": dict(program).get("program_id"), "gaps": len(rows), "classified": rows,
             "vocabulary": len([row for row in rows if row["kind"] == VOCABULARY]),

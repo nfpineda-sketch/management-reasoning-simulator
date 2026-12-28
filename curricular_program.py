@@ -110,15 +110,29 @@ def declare_competency(code: str, label: str, locator: str, behaviors: Sequence[
 
 
 def _bind(competency: Mapping, index: int) -> list:
-    """Stage 4. Each behavior against what the simulator can record, through the shared lexicon."""
+    """Stage 4. Each behavior against what the simulator can record, through the shared lexicon.
+
+    2026-12-28 (`TD-531` resuelta): esto era una TERCERA derivación de la vinculación, al lado de
+    `curricular_behaviors.bindings_of` y de `curricular_gap_kind`, y por eso los conteos del programa no coincidían
+    con los de la lectura. Ahora aplica la **misma** regla de clases de observación: un comportamiento que pretende
+    observar razonamiento no queda ligado por un campo de ejecución o de prioridad. El léxico sigue siendo uno solo.
+    """
     bound = []
     for order, item in enumerate(competency["behaviors"], start=1):
         paths, phrases = cb.match(item["behavior"])
         evidence = [path for path in paths if not cb._is_context(path)]
         context = [path for path in paths if cb._is_context(path)]
+        kinds = cb.observation_kinds(item["behavior"])
+        split = cb.requirement_of(evidence, kinds)
         bound.append({"behavior_id": f"{competency['code']}·b{order}", "behavior": item["behavior"],
                       "locator": item["locator"], "reads": evidence, "context": context,
-                      "matched_phrases": list(phrases), "bound": bool(evidence),
+                      "matched_phrases": list(phrases),
+                      "observation_kinds": list(kinds),
+                      "reads_required": list(split["required"]),
+                      "reads_corroborating": list(split["corroborating"]),
+                      "missing_evidence_for": list(split["missing_for"]),
+                      "would_carry_it": list(split["would_carry_it"]),
+                      "bound": bool(split["required"]) if kinds else bool(evidence),
                       "source": cb.DURING_THE_ENCOUNTER, "approval": cb.PROPOSED})
     return bound
 
@@ -134,8 +148,12 @@ def clinical_contexts() -> list:
 def _gap(item: Mapping) -> dict:
     """One behavior nothing binds, with WHY. A gap this repository has already examined carries its own declared
     reason, its class and what would close it; one nobody has examined says exactly that, and never more."""
-    declared = cb.declared_gap(item["behavior_id"])
+    declared = cb.declared_gap(item["behavior_id"], item)
     return {"behavior_id": item["behavior_id"], "behavior": item["behavior"], "declared_gap": declared,
+            "observation_kinds": list(item.get("observation_kinds") or ()),
+            "missing_evidence_for": list(item.get("missing_evidence_for") or ()),
+            "reads_corroborating": list(item.get("reads_corroborating") or ()),
+            "would_carry_it": list(item.get("would_carry_it") or ()),
             "why": declared["why"] if declared else
                    ("Only what the encounter produced is bound to it, which is never evidence of the resident's "
                     "own conduct." if item["context"] else
@@ -349,11 +367,15 @@ def proposal_inputs(program: Mapping, competency_code: str, *, training_stage: s
         "training_stage": str(training_stage),
         "clinical_context": contexts[str(family)],
         "behaviors_to_observe": [{"behavior_id": item["behavior_id"], "behavior": item["behavior"],
-                                  "records_in": item["reads"]} for item in bound],
+                                  # lo que EXIGE evidencia; lo corroborante va aparte y nunca vuelve observado nada
+                                  "records_in": list(item.get("reads_required") or item["reads"]),
+                                  "corroborated_by": list(item.get("reads_corroborating") or ()),
+                                  "observation_kinds": list(item.get("observation_kinds") or ())}
+                                 for item in bound],
         "behaviors_that_cannot_be_observed_yet": [
             {"behavior_id": item["behavior_id"], "behavior": item["behavior"],
              # whoever reads this brief has to know WHY, not only that something is missing
-             "declared_gap": cb.declared_gap(item["behavior_id"])}
+             "declared_gap": cb.declared_gap(item["behavior_id"], item)}
             for item in entry["bindings"] if not item["bound"]],
         "approval": NOT_APPROVED,
         "generation": ("NOT PERFORMED HERE. Generating a case proposal from these inputs uses a language model and "

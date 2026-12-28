@@ -9063,3 +9063,94 @@ declarado en el registro de deuda y en el índice histórico, y el arnés compru
 procedencia**, en vez de elegir una.
 
 **Nada generado, nada reescrito:** el arnés comprueba que `docs/revision/` quedó intacto.
+
+### `TD-559` · Seis clases de observación: una orden no demuestra comprensión (`TD-250` resuelta)
+
+**Qué pasaba.** `TD-250` midió el 2026-12-22 que tres comportamientos del currículo quedaban `OBSERVED` por
+`action.orders` con nada expresado, y dejó la regla conjuntiva **medida y no adoptada**. `TD-556` volvió a tropezar
+con lo mismo en el encuentro histórico sin razonamiento. La decisión docente del 2026-12-28 lo resolvió: «Una orden
+puede constituir evidencia de que una acción fue indicada, pero no demuestra necesariamente que el residente
+comprendió su indicación, sus consecuencias o su relación con el problema clínico.»
+
+**Qué se implementó.** Seis clases de observación —ejecución de una acción, priorización, razonamiento causal,
+anticipación de consecuencias, reevaluación, adaptación—, cada campo del registro sirviendo a **una sola** clase y
+la adaptación **sin ninguno** (`TD-280` a `TD-284` ya habían establecido que es una relación entre pasos). La clase
+sale de la frase del comportamiento por un léxico de la **intención**, separado del léxico de los campos, y
+`WEAK_FOR_REASONING = ("priority", "action.orders")` son los dos únicos campos que no bastan, literalmente los que
+la decisión nombra. Generalizable y **sin excepción por desafío**: una prueba comprueba que ninguna entrada del
+léxico nombra un reto.
+
+**Qué cambió, medido.** La cobertura **bajó de 29 a 23** de 33. Seis comportamientos cuya única evidencia era una
+orden o una prioridad —`R1-05·b3`, `R1-07·b3`, `R2-01·b2`, `R2-01·b3`, `R2-02·b3`, `R2-05·b2`— pasaron a hueco de
+una **cuarta clase**, `GAP_EVIDENCE_CLASS`, que **no se escribe a mano**: se deriva de la relación entre lo que el
+comportamiento pretende observar y los campos que tiene. Los estados del conjunto de competencia pasaron de
+`15 · 1 · 3 · 2` a `13 · 1 · 5 · 2`.
+
+**Un caso que NO cayó en la regla, y por qué se declara en vez de resolverse en silencio.** `R2-04·b3` («Protects
+immediate patient needs while working through uncertainty») sigue vinculado a `priority` y `action.orders`: lo que
+esa frase pide observar es que las necesidades inmediatas se protegieran, y eso una orden sí lo muestra. Añadir
+«uncertainty» al léxico lo habría movido, pero esa palabra alcanza **un solo** comportamiento de los 33 —medido—, y
+sería la excepción por desafío que la decisión prohíbe.
+
+**Qué queda.** Si los seis huecos se cierran ligando esos comportamientos también a un campo de razonamiento, o
+dando al encuentro una casilla donde el residente lo exprese, es **decisión docente**. Cada hueco dice cuál de las
+dos cosas lo cerraría.
+
+Arnés: `test_observation_kinds.py` (22 pruebas). Dieciséis guardas anteriores reconciliadas.
+
+### `TD-560` · Una sola fuente de vinculación entre comportamiento y evidencia (`TD-531` resuelta)
+
+**La contradicción.** `curricular_gap_kind` clasificaba los dos comportamientos de `R1-06` como **hueco de
+vocabulario** —el registro sí tiene campo, porque sus frases casan con `reassessment.resident`— mientras
+`curricular_behaviors.DECLARED_GAPS` los clasificaba `GAP_REFLECTION` y decía, con todas las letras, que ligarlos
+ahí sería la lectura gruesa que esa capa existe para reemplazar. No podían ser ciertas las dos, y `test_a4` las
+fijaba a las dos a propósito, para que nadie eligiera en silencio.
+
+**La causa, que era más grande que `R1-06`.** Había **tres** derivaciones independientes de la misma vinculación:
+`curricular_behaviors.bindings_of`, `curricular_program._bind` —que releía la frase por su cuenta— y este
+clasificador. Por eso los conteos del programa y los de la lectura no coincidían.
+
+**La resolución no elige bando: quita las derivaciones de más.** `curricular_behaviors` es la fuente;
+`curricular_gap_kind.classify_binding` **lee** la vinculación, `curricular_program._bind` aplica la misma regla de
+clases y `curricular_linkage` cuenta la evidencia **exigida** y no toda ruta casada. Un hueco declarado gobierna, y
+un candidato de vocabulario sólo se ofrece donde no hay nada declarado. El detalle que la lectura por la frase sabía
+calcular —qué capacidad del simulador falta, si está cableada, qué queda abierto— se **conserva** bajo la clase
+declarada, porque eso no es una segunda clasificación sino el mismo hueco dicho con más precisión.
+
+**Medido.** Las tres capas dan hoy **23**. La clasificación pasó de «2 de vocabulario y 2 de mecanismo» a **0 de
+vocabulario y 10 de mecanismo**, cada uno con su clase declarada. `R1-06·b1` sigue **sin vincular**, `R1-06·b2`
+conserva su evidencia de reflexión **contada aparte y sin cambiar el estado** (`TD-556`), y la cobertura **no
+subió**: bajó.
+
+### `TD-561` · Las casillas de encuadre, activadas y medidas sobre encuentros completos
+
+**Qué autorizó la decisión docente del 2026-12-28 (punto 3).** Activación experimental en la rama de desarrollo,
+«dentro del flujo existente, únicamente cuando el encuentro haya proporcionado ese contexto», con el propósito de
+«identificar si el residente utilizó, cuestionó o reinterpretó la información recibida, no obligarlo a justificar
+retrospectivamente cada acción», y con la carga cognitiva, la duplicación y la utilidad educativa evaluadas
+**mediante encuentros completos**.
+
+**Qué se implementó.** Las dos casillas de `framing_capture` se cablearon en la página real del encuentro, con la
+misma forma que la captura retrospectiva ya había probado, detrás de `MRS_FRAMING_CAPTURE` y **apagadas por
+omisión**. Se ofrecen **una vez por elemento y no por acción**, y sólo donde `encounter_framing.supplied_for` mide
+que el caso entregó de verdad ese elemento. El texto candidato viaja en los dos idiomas (`question_text`) y no pasa
+por el catálogo de la aplicación, porque cambiarlo es decisión docente y no una traducción.
+
+**Las tres cosas que pidió evaluar, medidas sobre encuentros completos de punta a punta:**
+
+| | medido |
+|---|---|
+| carga cognitiva | **una** casilla en el encuentro entero de `acs_54m_inferior`, y sigue siendo una tras tres decisiones; **ninguna** en `gi_bleed_57m` |
+| en el banco congelado | **6 de 31** casos ofrecen la primera casilla; **0 de 31** ofrecen la segunda |
+| duplicación | ninguna de las dos repite el texto ni el campo de las seis ranuras del razonamiento, las cuatro preguntas de la revisión ni la captura retrospectiva; ninguna usa «por qué» ni «justif» |
+| utilidad educativa | lo escrito queda bajo la procedencia del residente, con su minuto; el texto del material **no se copia** dentro de la conducta; se guarda **a qué responde**, no lo que responde |
+
+**Hallazgo material.** `RECENT_CASE_CONTEXT` no puede aparecer en **ningún** caso del banco de hoy: 0 de 31 lo
+entregan. La casilla existe, está probada y **nunca se ofrece**. Declararlo en un caso es decisión docente.
+
+**Lo que no cambió.** Con la compuerta cerrada la aplicación es la de siempre. El encuentro se cierra igual con la
+casilla respondida, ninguna de las tres decisiones lleva la respuesta dentro de su razonamiento, no retiene ninguna
+orden y ningún puntaje la contiene. La mitad de `R1-07·b1` y `R2-03·b2` que queda abierta —que el currículo lo
+lea— **sigue abierta y se dice**.
+
+Arnés: `test_framing_capture_in_the_encounter.py` (13 pruebas, 1 omitida por configuración de PostgreSQL).

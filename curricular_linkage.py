@@ -76,7 +76,13 @@ def link(program: Mapping) -> dict:
     for competency in program["competencies"]:
         for binding in competency.get("bindings") or ():
             capability = _capability_for(binding["behavior"])
-            evidence = list(binding["reads"])
+            # 2026-12-28 (`TD-531` resuelta): la evidencia que LIGA es la exigida por la clase de observación del
+            # comportamiento, no toda ruta que el léxico casó. Un comportamiento que pretende observar razonamiento
+            # no queda ligado por `priority` ni por `action.orders`: esos corroboran y van en su propio campo. Esta
+            # capa leía `reads` entero y por eso contaba 31 ligados donde el programa contaba 23.
+            evidence = list(binding.get("reads_required") if binding.get("observation_kinds")
+                            else binding["reads"])
+            corroborating = list(binding.get("reads_corroborating") or ())
             rows.append({
                 "competency": competency["code"], "competency_label": competency["label"],
                 "training_year": competency.get("training_year"),
@@ -84,6 +90,9 @@ def link(program: Mapping) -> dict:
                 "locator": binding["locator"],
                 # dónde está la evidencia en el registro, y de qué campo del Trace sale
                 "record_fields": evidence,
+                "corroborating_fields": corroborating,
+                "observation_kinds": list(binding.get("observation_kinds") or ()),
+                "missing_evidence_for": list(binding.get("missing_evidence_for") or ()),
                 "context_fields": list(binding["context"]),
                 "trace_fields": [TRACE_FIELDS[path] for path in evidence if path in TRACE_FIELDS],
                 # qué capacidad hace falta, si hace falta alguna

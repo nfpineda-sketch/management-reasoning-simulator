@@ -58,13 +58,26 @@ def test_e1_emergency_medicine_is_assembled_from_what_this_repository_verified()
     assert len(program["competencies"]) == len(curriculum.CHALLENGES)
     # 2026-12-21: four of the eight gaps closed against slots of the record that already existed; the four that
     # remain each carry their DECLARED reason, its class and what would close it -- never a blanket sentence.
-    assert program["behaviors"] == 33 and program["bound"] == 29 and len(program["mechanism_gaps"]) == 4
+    # 2026-12-28 (`TD-250` resuelta): seis MÁS, por la razón nueva. Un comportamiento que pretende observar
+    # razonamiento ya no queda ligado por `priority` ni por `action.orders`: la orden dice que la acción se indicó,
+    # no que el residente comprendiera su indicación. La cobertura BAJA a propósito de 29 a 23, y los seis huecos
+    # nuevos **no están escritos a mano**: se derivan del propio comportamiento, que es lo que hace que la regla no
+    # necesite ninguna excepción por desafío.
+    assert program["behaviors"] == 33 and program["bound"] == 23 and len(program["mechanism_gaps"]) == 10
     gaps = {item["behavior_id"]: item for item in program["mechanism_gaps"]}
-    assert set(gaps) == set(cb.DECLARED_GAPS), gaps
+    assert set(cb.DECLARED_GAPS) <= set(gaps), gaps          # ninguna declaración escrita se perdió
+    derivados = set(gaps) - set(cb.DECLARED_GAPS)
+    assert len(derivados) == 6 and all(gaps[bid]["declared_gap"]["class"] == cb.GAP_EVIDENCE_CLASS
+                                      for bid in derivados), derivados
     for behavior_id, gap in gaps.items():
         assert gap["declared_gap"]["class"] in cb.GAP_CLASSES
         assert gap["declared_gap"]["source"] and gap["declared_gap"]["what_would_close_it"]
-        assert gap["why"] == cb.DECLARED_GAPS[behavior_id]["why"], "the reason is the declared one"
+        if behavior_id in cb.DECLARED_GAPS:
+            assert gap["why"] == cb.DECLARED_GAPS[behavior_id]["why"], "the reason is the declared one"
+        else:
+            # el hueco derivado dice QUÉ clase de observación se quedó sin evidencia y DÓNDE se leería
+            assert gap["missing_evidence_for"] and gap["would_carry_it"]
+            assert set(gap["missing_evidence_for"]) <= set(cb.REQUIRES_REASONING)
     # and every declared gap is a behavior that really is unbound, so the table cannot rot in either direction
     bound = {item["behavior_id"] for entry in program["competencies"] for item in entry["bindings"]
              if item["bound"]}
@@ -167,13 +180,23 @@ def test_e6_a_case_proposal_is_a_specification_and_stops_before_writing_a_case()
     assert spec["the_case_must_declare"]["when_yes"] == list(observation_opportunities._NEEDS["yes"])
     assert spec["the_case_must_declare"]["opportunity"] == list(observation_opportunities.STATES)
     # R2-05's three behaviors all bind since 2026-12-21, so this competency asks for nothing unobservable
-    assert len(spec["behaviors_to_observe"]) == 3 and spec["behaviors_that_cannot_be_observed_yet"] == []
+    # 2026-12-28 (`TD-250`): `R2-05·b2` («Connects persisting abnormalities to additional management needs»)
+    # pretende observar razonamiento causal y su único campo era `priority`. Deja de poder observarse, y la
+    # especificación lo DICE en vez de contarlo entre los que sí: ésa es la diferencia que la decisión pedía.
+    assert len(spec["behaviors_to_observe"]) == 2
+    assert [item["behavior_id"] for item in spec["behaviors_that_cannot_be_observed_yet"]] == ["R2-05·b2"]
     assert all(set(item["records_in"]) <= cv.STEP_PATHS for item in spec["behaviors_to_observe"])
-    # and a competency that still has a gap carries it into the specification, with its declared reason
+    # and a competency that still has a gap carries it into the specification, with its declared reason.
+    # 2026-12-28 (`TD-250`): R1-07 lleva ahora DOS, uno de cada clase. El primero es el de la entrega de turno —el
+    # encuentro lo entrega y el registro no tiene campo—; el segundo («Explains how the assessment changes or
+    # supports initial priorities») sólo tenía `priority`, que no es evidencia de una explicación.
     handover = cp.propose(program, "R1-07", training_level=1, family="acs")
-    assert [item["behavior_id"] for item in handover["behaviors_that_cannot_be_observed_yet"]] == ["R1-07·b1"]
+    assert [item["behavior_id"] for item in handover["behaviors_that_cannot_be_observed_yet"]] == \
+        ["R1-07·b1", "R1-07·b3"]
     assert handover["behaviors_that_cannot_be_observed_yet"][0]["declared_gap"]["class"] == \
         cb.GAP_AUTHORED_FRAMING
+    assert handover["behaviors_that_cannot_be_observed_yet"][1]["declared_gap"]["class"] == \
+        cb.GAP_EVIDENCE_CLASS
     assert "NOT PERFORMED HERE" in spec["generation"]
     assert "not a case" in spec["what_this_is_not"]
     assert spec["competency"]["locator"], "the competency carries where it is in the document"

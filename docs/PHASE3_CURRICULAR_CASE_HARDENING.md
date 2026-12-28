@@ -102,7 +102,7 @@ Medicina de Urgencia, al 2026-12-21:
 | Combinaciones que necesitan un caso que nadie ha escrito | **132** |
 | Contextos cuya fisiología existe | **12 de 12** |
 | Campos de un caso ejecutable que exigen autoría clínica | **12**, iguales en las 132 |
-| Comportamientos declarados · vinculados · huecos | **33 · 29 · 4** |
+| Comportamientos declarados · vinculados · huecos | **33 · 23 · 10** |
 | Digestos de especificación distintos | **132** (ninguna celda comparte uno) |
 
 Los 12 campos de autoría clínica son una propiedad del **constructor**, leída de la firma real de

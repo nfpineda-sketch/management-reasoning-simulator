@@ -56,8 +56,8 @@ def test_v2_the_numbers_of_this_repository_today(measured):
         "combinations_needing_a_new_case": 132,
         "contexts_whose_physiology_exists": 12,
         "behaviors_declared": 33,
-        "behaviors_bound": 29,
-        "behaviors_that_are_gaps": 4,
+        "behaviors_bound": 23,
+        "behaviors_that_are_gaps": 10,
         "distinct_specification_digests": 132,
     }
 

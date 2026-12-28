@@ -80,9 +80,9 @@ Medido el 2026-12-21 sobre `3046e22`:
 | Comportamientos declarados · ofrecidos · fuera de la declaración | 18 · 15 · 3 |
 | Rutas del registro que las declaraciones nombran | 8, todas campos reales de un paso |
 | Turnos de prueba | 10 |
-| Estados alcanzados (observado · no observado pese a la oportunidad · no evaluable · información insuficiente) | **15 · 1 · 3 · 2** |
+| Estados alcanzados (observado · no observado pese a la oportunidad · no evaluable · información insuficiente) | **13 · 1 · 5 · 2** |
 
-> **2026-12-28 (`TD-556`).** La cifra era **14 · 1 · 3 · 3** y se repuntó a **15 · 1 · 3 · 2** porque un
+> **2026-12-28 (`TD-556`).** La cifra era **14 · 1 · 3 · 3** y se repuntó a **13 · 1 · 5 · 2** porque un
 > comportamiento del encuentro histórico cambió de estado. No es un conteo que se ajusta: en un encuentro que
 > **no registró razonamiento ninguno**, `R2-04·b3` se lee `OBSERVED` porque lee `priority` y `action.orders`,
 > que existen aunque el residente no haya expresado nada. Es la misma degeneración que `TD-250` midió el

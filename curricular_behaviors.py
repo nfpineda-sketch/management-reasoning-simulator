@@ -164,7 +164,12 @@ BEHAVIOR_LEXICON: tuple = (
 GAP_REFLECTION = "ITS_EVIDENCE_WOULD_BE_IN_THE_POST_ENCOUNTER_REFLECTION"
 GAP_AUTHORED_FRAMING = "THE_ENCOUNTER_SUPPLIES_IT_AND_THE_RECORD_CARRIES_NO_FIELD_FOR_IT"
 GAP_NOT_DECLARED = "NOTHING_IS_DECLARED_FOR_IT_YET"
-GAP_CLASSES = (GAP_REFLECTION, GAP_AUTHORED_FRAMING, GAP_NOT_DECLARED)
+#: 2026-12-28 (`TD-250` resuelta): la cuarta clase, y la única que no es un campo que falte. El comportamiento SÍ
+#: tiene campos ligados, y son **de otra clase de observación**: una orden dice que la acción se indicó y una
+#: prioridad dice qué se puso primero, y este comportamiento pretende observar razonamiento. Se **deriva** del propio
+#: comportamiento, nunca se escribe caso por caso, que es la razón por la que no hace falta ninguna excepción.
+GAP_EVIDENCE_CLASS = "ITS_FIELDS_ARE_OF_ANOTHER_OBSERVATION_KIND"
+GAP_CLASSES = (GAP_REFLECTION, GAP_AUTHORED_FRAMING, GAP_EVIDENCE_CLASS, GAP_NOT_DECLARED)
 
 #: 2026-12-28 (`TD-556`): LA VINCULACIÓN ESPECÍFICA DE LA REFLEXIÓN, y la medición que la acotó a una sola.
 #:
@@ -316,10 +321,34 @@ DECLARED_GAPS: dict = {
 }
 
 
-def declared_gap(behavior_id: str) -> dict | None:
-    """Why this behavior is unbound, as declared above -- or None when nothing is declared for it."""
+def declared_gap(behavior_id: str, binding: Mapping | None = None) -> dict | None:
+    """Why this behavior is unbound -- declared above, or DERIVED from its own observation kinds.
+
+    Una tabla escrita a mano no puede cubrir la cuarta clase, porque ésa no depende del comportamiento sino de la
+    **relación** entre lo que pretende observar y los campos que tiene ligados. Así que se deriva: con `binding`,
+    cualquier comportamiento cuyos campos sean de otra clase recibe su hueco con su razón, sin que nadie lo escriba.
+    """
     found = DECLARED_GAPS.get(str(behavior_id))
-    return {**found, "behavior_id": str(behavior_id), "approval": PROPOSED} if found else None
+    if found:
+        return {**found, "behavior_id": str(behavior_id), "approval": PROPOSED}
+    atado = dict(binding or {})
+    if atado.get("missing_evidence_for"):
+        clases = tuple(atado["missing_evidence_for"])
+        return {"behavior_id": str(behavior_id), "class": GAP_EVIDENCE_CLASS, "approval": PROPOSED,
+                "missing_evidence_for": list(clases),
+                "why": ("Pretende observar " + ", ".join(clases) + ", y los campos que tiene ligados ("
+                        + (", ".join(atado.get("reads_corroborating") or ()) or "ninguno")
+                        + ") son de otra clase de observación. Una orden es evidencia de que la acción se indicó; "
+                          "no demuestra que el residente comprendiera su indicación, sus consecuencias o su "
+                          "relación con el problema clínico."),
+                "source": ("Decisión docente del 2026-12-28 sobre `TD-250`, aplicada por `observation_kinds` y "
+                           "`requirement_of` a los 33 comportamientos, sin excepción por desafío."),
+                "what_would_close_it": ("Evidencia en un campo de esa clase ("
+                                        + ", ".join(atado.get("would_carry_it") or ())
+                                        + "): o el comportamiento se liga también a uno de ellos, o el encuentro "
+                                          "gana una casilla donde el residente lo exprese."),
+                "corroborating_fields": list(atado.get("reads_corroborating") or ())}
+    return None
 
 
 #: Fields the ENCOUNTER produced, not the resident: the patient's response, the state, what was on the screen.
@@ -327,6 +356,120 @@ def declared_gap(behavior_id: str) -> dict | None:
 #: made that comparison -- reading them as conduct would attribute to a person what the simulator did.
 #: Rutas que llevan lo que el ENCUENTRO produjo, nunca lo que la persona hizo. `context.` entro el 2026-12-28
 #: con la version `CT-2`: el encuadre autorizado que el encuentro entrega es material, y ligar un
+# -- LAS SEIS CLASES DE OBSERVACIÓN (decisión docente del 2026-12-28, `TD-250` resuelta) --------------------------
+#: «Una orden puede constituir evidencia de que una acción fue indicada, pero no demuestra necesariamente que el
+#: residente comprendió su indicación, sus consecuencias o su relación con el problema clínico.» De ahí estas seis
+#: clases: lo que cada comportamiento **pretende observar**. No son una escala ni un orden, y un comportamiento puede
+#: pretender varias.
+EXECUTION = "EXECUTION_OF_AN_ACTION"
+PRIORITIZATION = "PRIORITIZATION"
+CAUSAL_REASONING = "CAUSAL_REASONING"
+ANTICIPATION = "ANTICIPATION_OF_CONSEQUENCES"
+REASSESSMENT = "REASSESSMENT"
+ADAPTATION = "ADAPTATION"
+OBSERVATION_KINDS = (EXECUTION, PRIORITIZATION, CAUSAL_REASONING, ANTICIPATION, REASSESSMENT, ADAPTATION)
+
+KIND_MEANING = {
+    EXECUTION: "que una acción fue indicada. No dice por qué, ni si se entendió para qué.",
+    PRIORITIZATION: "qué puso primero. No dice con qué razón lo puso primero.",
+    CAUSAL_REASONING: "qué relación estableció entre el problema y lo que hizo.",
+    ANTICIPATION: "qué esperaba que pasara antes de que pasara.",
+    REASSESSMENT: "qué volvió a mirar, y cuándo.",
+    ADAPTATION: "qué cambió al saber algo nuevo. Es una relación ENTRE pasos, no un campo de uno.",
+}
+
+#: Qué campo del registro puede llevar la evidencia de cada clase. Un campo sirve a la clase que le corresponde y a
+#: ninguna otra: ésa es toda la regla, y es la razón por la que no hace falta ninguna excepción por desafío.
+EVIDENCE_OF_THE_KIND: dict = {
+    EXECUTION: ("action.orders",),
+    PRIORITIZATION: ("priority",),
+    CAUSAL_REASONING: ("reasoning.problem_representation", "reasoning.rationale"),
+    ANTICIPATION: ("expected_by_resident",),
+    REASSESSMENT: ("reassessment.resident", "reassessment.timing"),
+    #: Vacío a propósito y medido: `TD-280` a `TD-284` establecieron que la adaptación es una relación entre el paso
+    #: k y el k+1, así que **ningún campo de un paso** la lleva. Se lee como serie (`adaptation_series`), nunca aquí.
+    ADAPTATION: (),
+}
+
+#: Las clases que exigen razonamiento expresado. Para un comportamiento que pretende una de éstas, `priority` y
+#: `action.orders` **no bastan**: la orden prueba que la acción se indicó, no que se comprendiera.
+REQUIRES_REASONING = (CAUSAL_REASONING, ANTICIPATION, ADAPTATION)
+
+#: Los dos campos que la decisión nombra, y los únicos que no bastan. No son «campos malos»: son los que dicen QUÉ
+#: se hizo y QUÉ se puso primero, y ninguna de esas dos cosas es la comprensión. Todo lo demás que el registro lleva
+#: son palabras del residente sobre el problema, su expectativa o su reevaluación, y ésas sí evidencian lo suyo.
+WEAK_FOR_REASONING = ("priority", "action.orders")
+
+#: El léxico de la INTENCIÓN, separado del léxico de los campos: qué pretende observar la frase, no dónde se leería.
+#: Cada entrada se escribió leyendo los 33 comportamientos del currículo y ninguna nombra un desafío.
+KIND_LEXICON: tuple = (
+    (("orders", "obtains", "administers", "gives", "performs", "initiates", "starts", "requests",
+      "secures", "applies"), EXECUTION),
+    (("priorit", "first", "immediate", "protects", "before anything", "sequence", "urgency"), PRIORITIZATION),
+    (("explain", "why", "relates", "connects", "mechanism", "accounts for", "problem representation",
+      "formulat", "interpret", "distinguishes", "differentiat", "justif", "rationale", "working model",
+      "integrates", "recognis", "recogniz", "identifies the", "attributes",
+      # 2026-12-28: los verbos de los ocho comportamientos que el léxico de la intención no alcanzaba. Cada uno se
+      # añadió leyendo su frase y cada uno coincide con la clase del campo al que el comportamiento YA estaba
+      # ligado, de modo que ningún `bound` cambia: lo que cierran es el hueco de clasificación, no uno de evidencia.
+      "names the", "identifies new", "states a finding", "compares", "in consideration",
+      "does not cover", "weaken", "supporting it"), CAUSAL_REASONING),
+    (("expect", "anticipat", "predict", "what would happen", "consequence", "will respond",
+      "response to", "warrants"), ANTICIPATION),
+    (("reassess", "re-assess", "checks", "rechecks", "re-checks", "revisits", "reviews", "monitors",
+      "persisting", "remaining", "follow-up", "after the response",
+      # lo mismo para los dos que planifican el volver a mirar: lo que piden observar es que se haya dicho cuándo
+      # mirar otra vez y cuándo escalar, que es justo lo que `reassessment.timing` lleva
+      "plan for further observation", "observation should end", "escalation should occur",
+      "when observation"), REASSESSMENT),
+    (("changes", "adapts", "adjusts", "revises", "modif", "in light of", "new information",
+      "when the response"), ADAPTATION),
+)
+
+
+def observation_kinds(text: str) -> tuple:
+    """Qué pretende observar una frase de comportamiento, por el léxico de la intención. Vacío si no se reconoce.
+
+    Pública y generalizable: un programa que trae su propio documento clasifica sus comportamientos por el **mismo**
+    léxico, sin que nadie escriba una excepción para su desafío.
+    """
+    dicho = str(text or "").lower()
+    encontradas = []
+    for palabras, clase in KIND_LEXICON:
+        if any(palabra in dicho for palabra in palabras) and clase not in encontradas:
+            encontradas.append(clase)
+    return tuple(encontradas)
+
+
+def requirement_of(paths: Sequence[str], kinds: Sequence[str]) -> dict:
+    """Parte los campos ligados en los que **exigen** evidencia y los que sólo **corroboran**.
+
+    La regla, en una frase: si el comportamiento pretende observar razonamiento, la evidencia que lo vuelve observado
+    tiene que venir de un campo de esa clase. Un campo de ejecución o de prioridad acompaña y no sustituye.
+
+    Cuando el comportamiento pretende una clase que exige razonamiento y **ningún** campo de esa clase está ligado,
+    `missing_for` nombra la clase y `would_carry_it` los campos que la llevarían: el comportamiento queda sin
+    evidencia exigible, que es exactamente el caso que `TD-250` midió.
+    """
+    rutas = [str(p) for p in paths or ()]
+    clases = tuple(kinds or ())
+    de_razonamiento = [c for c in clases if c in REQUIRES_REASONING]
+    if not de_razonamiento:
+        return {"required": tuple(rutas), "corroborating": (), "missing_for": (), "would_carry_it": ()}
+    # La regla, literal: «para los comportamientos que exigen razonamiento, no basta con `priority` y
+    # `action.orders`». Así que esos dos pasan a corroborar y el resto --que son siempre palabras del residente-- es
+    # lo que se exige. Un comportamiento que pretende razonamiento Y reevaluación, y lleva la casilla de la
+    # reevaluación, conserva su evidencia: lo que se le quita es poder apoyarse SÓLO en la orden.
+    exigidos = tuple(r for r in rutas if r not in WEAK_FOR_REASONING)
+    corroborantes = tuple(r for r in rutas if r in WEAK_FOR_REASONING)
+    if exigidos:
+        return {"required": exigidos, "corroborating": corroborantes, "missing_for": (), "would_carry_it": ()}
+    # sin ningún campo fuerte: la clase que exige razonamiento se quedó sin dónde leerse
+    faltan = tuple(de_razonamiento)
+    return {"required": (), "corroborating": corroborantes, "missing_for": faltan,
+            "would_carry_it": tuple(sorted({r for c in faltan for r in EVIDENCE_OF_THE_KIND[c] if r}))}
+
+
 #: comportamiento a el no lo vuelve observado.
 CONTEXT_PREFIXES = ("observed.", "state_before", "state_after", "available_information.", "context.")
 
@@ -376,13 +519,23 @@ def bindings_of(challenge_id: str) -> list:
         evidence = [path for path in paths if not _is_context(path)]
         context = [path for path in paths if _is_context(path)]
         behavior_id = f"{challenge_id}·b{index + 1}"
+        # 2026-12-28 (`TD-250` resuelta): qué PRETENDE OBSERVAR la frase, y de ahí qué evidencia exige. La regla es
+        # general y no nombra ningún desafío: si pretende razonamiento, un campo de ejecución o de prioridad
+        # acompaña y no sustituye.
+        kinds = observation_kinds(str(text))
+        split = requirement_of(evidence, kinds)
         item = {"behavior_id": behavior_id, "behavior": str(text),
                 # what can carry the RESIDENT's own evidence, and what the encounter produced around it
                 "reads": evidence, "context": context, "matched_phrases": list(phrases),
-                "bound": bool(evidence), "source": DURING_THE_ENCOUNTER, "approval": PROPOSED}
-        if not evidence:
+                "observation_kinds": list(kinds),
+                "reads_required": list(split["required"]), "reads_corroborating": list(split["corroborating"]),
+                "missing_evidence_for": list(split["missing_for"]),
+                "would_carry_it": list(split["would_carry_it"]),
+                "bound": bool(split["required"]) if kinds else bool(evidence),
+                "source": DURING_THE_ENCOUNTER, "approval": PROPOSED}
+        if not item["bound"]:
             # a gap travels with its own declared reason, so a reader never has to go looking for it
-            item["declared_gap"] = declared_gap(behavior_id)
+            item["declared_gap"] = declared_gap(behavior_id, item)
         found.append(item)
     return found
 
@@ -465,13 +618,23 @@ def classify(trace: Mapping, binding: Mapping, *, opportunity: Mapping | None = 
               "opportunity": (None if opportunity is None
                               else {key: dict(opportunity).get(key) for key in ("state", "rule", "note")}),
               "approval": PROPOSED}
+    answer["observation_kinds"] = list(binding.get("observation_kinds") or ())
     if not binding.get("bound"):
         why = ("No field of a Management Trace is bound to it yet." if not binding.get("context") else
                "Only what the encounter produced is bound to it, which is never evidence of the resident's own "
                "conduct.")
+        # 2026-12-28: la razón NUEVA por la que un comportamiento puede quedar sin vincular. No es que falte un
+        # campo: es que los campos que tiene son de otra clase. Una orden dice que la acción se indicó, no que se
+        # comprendiera, y este comportamiento pretende observar lo segundo.
+        if binding.get("missing_evidence_for"):
+            clases = ", ".join(str(c) for c in binding["missing_evidence_for"])
+            lleva = ", ".join(str(r) for r in binding.get("reads_corroborating") or ()) or "ninguno"
+            donde = ", ".join(str(r) for r in binding.get("would_carry_it") or ())
+            why = (f"Pretende observar {clases}, y los campos ligados a él ({lleva}) son de otra clase: una orden o "
+                   f"una prioridad dicen que la acción se indicó, no que se comprendiera. Lo llevaría: {donde}.")
         # When the gap is DECLARED, that declaration is the answer: it says which of the three problems this is,
         # where that was read from and what would close it. The generic sentence is kept beside it, never instead.
-        gap = binding.get("declared_gap") or declared_gap(binding.get("behavior_id"))
+        gap = binding.get("declared_gap") or declared_gap(binding.get("behavior_id"), binding)
         found = {**answer, "state": NOT_ASSESSABLE, "why": (gap["why"] if gap else why),
                  "declared_gap": gap, "gap_class": gap["class"] if gap else GAP_NOT_DECLARED,
                  "binding_note": why,
@@ -494,32 +657,36 @@ def classify(trace: Mapping, binding: Mapping, *, opportunity: Mapping | None = 
             elif str(binding.get("behavior_id")) in NO_REFLECTION_BINDING:
                 found["no_reflection_binding"] = NO_REFLECTION_BINDING[str(binding.get("behavior_id"))]
         return found
-    evidence, absences, limited = _evidence_for(trace, binding["reads"])
+    # la decisión se toma sobre los campos EXIGIDOS: los corroborantes se muestran y nunca vuelven observado nada
+    exigidos = list(binding.get("reads_required") or binding["reads"])
+    evidence, absences, limited = _evidence_for(trace, exigidos)
+    corroborantes, _, _ = _evidence_for(trace, binding.get("reads_corroborating") or ())
     if evidence:
         context, _, _ = _evidence_for(trace, binding.get("context") or ())
         return {**answer, "state": OBSERVED, "why": "The record carries the resident's own evidence of it.",
                 "meaning": STATE_MEANING[OBSERVED], "evidence": evidence,
                 # what the encounter produced around it, shown but never counted as the behavior
-                "context_evidence": context}
+                "context_evidence": context,
+                "corroborating_evidence": corroborantes}
     kinds = {item.get("absence") for item in absences}
     if kinds and kinds <= {cv.NOT_RECORDED, cv.NO_SUCH_FIELD}:
         return {**answer, "state": INSUFFICIENT, "why": "The runtime recorded nothing where it would be.",
-                "meaning": STATE_MEANING[INSUFFICIENT], "evidence": [], "absences": absences}
+                "meaning": STATE_MEANING[INSUFFICIENT], "evidence": [], "absences": absences, "corroborating_evidence": corroborantes}
     if offered is False:
         return {**answer, "state": NOT_ASSESSABLE,
                 "why": "This encounter offered no opportunity to show it, by the declaration frozen with it.",
-                "meaning": STATE_MEANING[NOT_ASSESSABLE], "evidence": [], "absences": absences}
+                "meaning": STATE_MEANING[NOT_ASSESSABLE], "evidence": [], "absences": absences, "corroborating_evidence": corroborantes}
     if offered is None and limited:
         return {**answer, "state": NOT_ASSESSABLE,
                 "why": "The simulator decided what happened in this encounter where the evidence would be.",
-                "meaning": STATE_MEANING[NOT_ASSESSABLE], "evidence": [], "absences": absences}
+                "meaning": STATE_MEANING[NOT_ASSESSABLE], "evidence": [], "absences": absences, "corroborating_evidence": corroborantes}
     if offered is None:
         return {**answer, "state": INSUFFICIENT,
                 "why": "Whether this encounter offered the opportunity was not established.",
-                "meaning": STATE_MEANING[INSUFFICIENT], "evidence": [], "absences": absences}
+                "meaning": STATE_MEANING[INSUFFICIENT], "evidence": [], "absences": absences, "corroborating_evidence": corroborantes}
     return {**answer, "state": NOT_OBSERVED_WITH_OPPORTUNITY,
             "why": "The encounter offered the opportunity and the record carries nothing there.",
-            "meaning": STATE_MEANING[NOT_OBSERVED_WITH_OPPORTUNITY], "evidence": [], "absences": absences}
+            "meaning": STATE_MEANING[NOT_OBSERVED_WITH_OPPORTUNITY], "evidence": [], "absences": absences, "corroborating_evidence": corroborantes}
 
 
 def read(trace: Mapping, challenge_id: str, *, record: Mapping | None = None,

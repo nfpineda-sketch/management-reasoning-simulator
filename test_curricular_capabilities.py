@@ -25,7 +25,7 @@ def _program():
 
 
 # -- A. los seis huecos de vocabulario, resueltos ---------------------------------------------------------------
-def test_a1_quedan_treinta_y_uno_de_treinta_y_tres_ligados_y_cuatro_huecos():
+def test_a1_quedan_veintitres_de_treinta_y_tres_ligados_y_diez_huecos():
     """2026-12-28 (`TD-556`): eran dos huecos y son **cuatro**, y el cambio no es de conteo.
 
     El 2026-12-27 (`TD-497`) se retiraron las dos entradas de léxico que ligaban los dos comportamientos de `R1-06`,
@@ -35,35 +35,60 @@ def test_a1_quedan_treinta_y_uno_de_treinta_y_tres_ligados_y_cuatro_huecos():
     que mide la contradicción que esto deja abierta.
     """
     said = _program()
-    assert said["behaviors"] == 33 and said["bound"] == 29
-    assert len(said["mechanism_gaps"]) == 4
+    assert said["behaviors"] == 33 and said["bound"] == 23
+    assert len(said["mechanism_gaps"]) == 10
 
 
-def test_a2_quedan_dos_de_mecanismo_y_dos_de_vocabulario():
-    """`TD-556`: eran 0 de vocabulario y son 2, los dos de `R1-06`, por el retiro de `TD-497`."""
+def test_a2_ya_no_queda_ninguno_de_vocabulario_porque_la_fuente_es_una_sola():
+    """`TD-531` resuelta el 2026-12-28: los diez huecos los gobierna su hueco DECLARADO, ninguno una palabra suelta.
+
+    Antes eran 2 de vocabulario y 2 de mecanismo, y los 2 de vocabulario eran los de `R1-06`, que la otra capa
+    clasificaba a la vez como `GAP_REFLECTION`. Esa contradicción no se resolvió eligiendo bando: se quitó la segunda
+    derivación. `curricular_gap_kind` LEE ahora la vinculación en vez de releer la frase, así que un hueco declarado
+    gobierna y un candidato de vocabulario sólo se ofrece donde no hay nada declarado -- y hoy no queda ninguno así.
+    """
     said = gk.classify_program(_program())
-    assert said["vocabulary"] == 2 and said["mechanism"] == 2
-    de_mecanismo = sorted(str(row["matched"]) for row in said["classified"] if row["kind"] == gk.MECHANISM)
-    assert de_mecanismo == ["handover", "recent-case"]
-    de_vocabulario = sorted(row["behavior_id"] for row in said["classified"] if row["kind"] != gk.MECHANISM)
-    assert de_vocabulario == ["R1-06\u00b7b1", "R1-06\u00b7b2"]
+    assert said["vocabulary"] == 0 and said["mechanism"] == 10
+    por_clase = {}
+    for row in said["classified"]:
+        por_clase.setdefault(row.get("declared_gap_class"), []).append(row["behavior_id"])
+    assert sorted(por_clase) == sorted([cb.GAP_REFLECTION, cb.GAP_AUTHORED_FRAMING, cb.GAP_EVIDENCE_CLASS])
+    assert sorted(por_clase[cb.GAP_REFLECTION]) == ["R1-06\u00b7b1", "R1-06\u00b7b2"]
+    assert sorted(por_clase[cb.GAP_AUTHORED_FRAMING]) == ["R1-07\u00b7b1", "R2-03\u00b7b2"]
+    assert len(por_clase[cb.GAP_EVIDENCE_CLASS]) == 6
+    # y cada fila nombra de dónde salió su clase, para que nadie tenga que adivinar cuál de las capas habló
+    assert all(row["source_of_the_class"] == "curricular_behaviors" for row in said["classified"])
 
 
-def test_a4_la_contradiccion_de_td531_esta_viva_y_se_senala_en_vez_de_elegirse():
-    """DOS MÓDULOS DICEN LO CONTRARIO DEL MISMO COMPORTAMIENTO, y aquí queda medido, no resuelto (`TD-531`).
+def test_a4_la_contradiccion_de_td531_esta_resuelta_con_una_sola_fuente_y_sin_subir_la_cobertura():
+    """`TD-531` RESUELTA (decisión docente del 2026-12-28): una sola fuente de vinculación, y la cobertura no sube.
 
-    * `curricular_gap_kind` clasifica los dos de `R1-06` como **hueco de vocabulario**: dice que el registro **sí**
-      tiene campo para ellos, y lo dice porque sus frases casan con `reassessment.resident`;
-    * `curricular_behaviors.DECLARED_GAPS` los clasifica como **`GAP_REFLECTION`** y dice, con todas las letras, que
-      ligarlos a esa reevaluación sería la lectura gruesa que esa capa existe para reemplazar.
+    La contradicción era ésta: `curricular_gap_kind` clasificaba los dos de `R1-06` como **hueco de vocabulario**
+    --el registro sí tiene campo, porque sus frases casan con `reassessment.resident`-- mientras
+    `curricular_behaviors.DECLARED_GAPS` los clasificaba `GAP_REFLECTION` y decía que ligarlos ahí sería la lectura
+    gruesa que esa capa existe para reemplazar. No podían ser ciertas las dos.
 
-    Las dos no pueden ser ciertas a la vez. `CLAUDE.md` manda señalar la contradicción y pedir decisión en vez de
-    elegir en silencio, así que esta prueba fija las dos lecturas y falla el día que alguien cambie una sin la otra.
+    La resolución no elige bando: **quita la segunda derivación**. Tres capas releían la frase por su cuenta
+    (`curricular_behaviors.bindings_of`, `curricular_program._bind` y este clasificador); ahora las tres aplican la
+    misma regla y las dos lecturas de `R1-06` son una sola. `R1-06\u00b7b2` conserva su evidencia de reflexión
+    contada aparte, `R1-06\u00b7b1` sigue sin vinculación, y la cobertura BAJA de 29 a 23: ninguna de las dos cosas
+    que la decisión prohíbe --elegir en silencio, o subir la cobertura-- ocurrió.
     """
     clasificado = {row["behavior_id"]: row for row in gk.classify_program(_program())["classified"]}
     for bid in ("R1-06\u00b7b1", "R1-06\u00b7b2"):
-        assert clasificado[bid]["kind"] != gk.MECHANISM, bid                      # el registro TIENE campo
-        assert cb.declared_gap(bid)["class"] == cb.GAP_REFLECTION, bid            # y a la vez NO se puede leer ahí
+        # una sola respuesta, y es la de la fuente
+        assert clasificado[bid]["declared_gap_class"] == cb.GAP_REFLECTION, bid
+        assert cb.declared_gap(bid)["class"] == cb.GAP_REFLECTION, bid
+        assert clasificado[bid]["source_of_the_class"] == "curricular_behaviors", bid
+    # ninguna de las tres capas cuenta como ligado algo que otra cuenta como hueco
+    import curricular_linkage as cl
+    programa = _program()
+    assert programa["bound"] == 23
+    assert cl.link(programa)["through_the_record"] == 23
+    assert len(programa["mechanism_gaps"]) == 33 - 23
+    # y `R1-06\u00b7b2` conserva lo que `TD-556` le dio: su reflexión, contada aparte y sin cambiar el estado
+    assert "R1-06\u00b7b2" in cb.REFLECTION_BINDINGS
+    assert cb.REFLECTION_BINDINGS["R1-06\u00b7b2"]["changes_the_state"] is False
 
 
 def test_a3_cada_entrada_nueva_liga_a_un_campo_que_ya_existia():
@@ -137,12 +162,12 @@ def test_b6_declarada_la_capacidad_el_comportamiento_es_observable():
 
 
 # -- C. la vinculación de punta a punta -------------------------------------------------------------------------
-def test_c1_quedan_treinta_y_uno_vinculados_y_dos_no():
+def test_c1_quedan_veinticinco_vinculados_y_ocho_no():
     """`TD-556`: eran 33 de 33 y son 31, por el retiro de `TD-497`. Los dos que faltan son los de `R1-06`, y que no
     estén vinculados es lo correcto mientras la contradicción de `test_a4` siga abierta."""
     said = cl.link(_program())
-    assert said["behaviors"] == 33 and said["linked"] == 31 and said["unlinked"] == 2
-    assert said["through_the_record"] == 29 and said["through_a_capability"] == 5
+    assert said["behaviors"] == 33 and said["linked"] == 25 and said["unlinked"] == 8
+    assert said["through_the_record"] == 23 and said["through_a_capability"] == 5
 
 
 def test_c2_los_dos_de_mecanismo_se_vinculan_por_su_capacidad_y_no_por_el_registro():
@@ -264,14 +289,14 @@ def test_d4_un_marco_puede_nombrar_esos_caminos_y_la_lectura_devuelve_evidencia(
     assert "score" not in str(vacios["H1"]).lower() and "fail" not in str(vacios["H1"]).lower()
 
 
-def test_d5_la_vinculacion_tecnica_llega_al_registro_en_los_treinta_y_tres():
+def test_d5_la_vinculacion_tecnica_llega_al_registro_en_los_veinticinco():
     """Antes del cableado, cinco comportamientos quedaban «ligados» y sin ningún camino donde leerlos."""
     dicho = cl.link(_program())
     # `TD-556`: 31 y no 33, por el retiro de `TD-497`. Lo que esta prueba protege sigue intacto: ninguno de los que
     # SÍ están vinculados queda sin un camino donde leerse.
-    assert dicho["linked"] == 31 and dicho["reaching_the_record"] == 31
+    assert dicho["linked"] == 25 and dicho["reaching_the_record"] == 25
     assert dicho["linked_without_a_path"] == []
-    assert dicho["through_the_record"] == 29 and dicho["through_a_capability"] == 5
+    assert dicho["through_the_record"] == 23 and dicho["through_a_capability"] == 5
     fila = next(row for row in dicho["rows"] if row["behavior_id"] == "R1-07·b1")
     assert fila["record_fields"] == [] and fila["reaches_the_record"] is True
     assert fila["capability_trace_fields"] == ["context.handover.interpretation", "context.handover.observations"]
@@ -280,8 +305,13 @@ def test_d5_la_vinculacion_tecnica_llega_al_registro_en_los_treinta_y_tres():
 def test_d6_el_hueco_sigue_siendo_de_mecanismo_y_dice_lo_que_falta_entero():
     """Cablear no aprueba nada: lo que queda abierto se enumera, en vez de quedar implícito en un conteo."""
     dicho = gk.classify_program(_program())
-    assert dicho["mechanism"] == 2 and dicho["vocabulary"] == 2
-    for fila in [row for row in dicho["classified"] if row["kind"] == gk.MECHANISM]:
+    assert dicho["mechanism"] == 10 and dicho["vocabulary"] == 0
+    # las DOS filas de capacidad son las del encuadre: las otras ocho son de reflexión y de clase de evidencia, y
+    # ninguna de ésas se cierra con una capacidad del simulador
+    del_encuadre = [row for row in dicho["classified"]
+                    if row.get("declared_gap_class") == cb.GAP_AUTHORED_FRAMING]
+    assert len(del_encuadre) == 2
+    for fila in del_encuadre:
         assert fila["kind"] == gk.MECHANISM and fila["capability_wired"] is True
         assert fila["capability_wired_on"] == "2026-12-20" and fila["trace_paths"]
         assert any("ningún caso" in texto for texto in fila["still_open"])
