@@ -7602,3 +7602,30 @@ con sus dos lecturas (113 → 114 sitios, 411 → 413 lecturas, `N0_SIN_BLOQUEO_
 regenerarlos. En la tabla del costo, topada en 20 filas, el sitio nuevo entró arriba y
 `clinical_physiology.py::cardioversion_transition` salió por abajo: **comprobado que sigue en el apéndice, sin
 cambiar, y que su clasificación `N1_PANTALLA` no se tocó**.
+
+### `TD-513` · El enlace hipoventilación → oxigenación no lo declara ninguna familia migrada
+
+**Qué.** `ventilated_oxygenation` (P2T-5) está implementado, con su estructura decidida por docentes y exacto en el
+arribo, y **ninguna de las diez corridas certificadas lo declara**: `respiratory_quotient is None` en los diez perfiles.
+Cuatro de ellas ya tienen el prerrequisito (la mecánica respiratoria común) y ninguna tiene el conflicto que lo
+bloquearía (el drive hipoxémico está apagado en las diez).
+
+**Consecuencia medida.** La hipoventilación no llega al observable: `opioid_35m` baja su frecuencia respiratoria de 6,00
+a 4,57 /min en una hora con la SpO₂ **exactamente** en 80,0; `asthma_49m` empeora su eficiencia mecánica de 0,418 a
+0,378 con la SpO₂ **exactamente** en 89,0. En las cuatro, el lactato **baja**.
+
+**Por qué importa más de lo que parece.** Con el enlace declarado (sonda `R = 0.8`, el único valor que el registro
+congelado autoriza y que no aprueba clínicamente), la disponibilidad cerebral de `opioid_35m` cae de 1,366 a 0,517,
+cruza el límite normal de la Enmienda 2 y la **extremidad convectiva de la carga cerebral llega a 0,932 en 13 minutos**.
+Es decir: el hallazgo de `PHASE4_PHYSIOLOGY_MECHANISM_CHOICES.md` §5 —«la extremidad convectiva está muda en las diez
+corridas»— tiene **esta** causa. Estaba muda por falta de entrada, no de mecanismo. Y con las dos extremidades vivas las
+reglas de composición **se separan en el nivel observable** (minuto 50: `WORST_OF_BOTH` da «Sin respuesta» y
+`BOTH_REQUIRED` da «Somnoliento»), que es la evidencia que esa decisión no tenía.
+
+**Qué NO se hizo, y por qué.** No se declaró el enlace en ningún adaptador registrado, no se eligió `R` ni la fracción de
+transmisión, y no se corrigió la magnitud del opioide, que con la sonda llega a SpO₂ 25 % **con pulso, consciencia nivel
+2 y relleno capilar 2,13 s**. Dónde para esa desaturación es juicio clínico y puede estar en `R`, en la transmisión, en
+el ritmo de profundización del módulo (0,005 /min, sin piso) o en una **frontera de paro por hipoxemia que no existe**.
+
+**Dónde.** `test_hypoventilation_link_coverage.py` (15 pruebas, sólo lectura) y
+`docs/PHASE5_HYPOVENTILATION_LINK_COVERAGE.md`. **Abierta a decisión docente.**
