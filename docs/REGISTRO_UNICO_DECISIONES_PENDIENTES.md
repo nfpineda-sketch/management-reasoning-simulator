@@ -562,3 +562,22 @@ posterior y las pruebas que afirman la otra quedan **rojas y señaladas**.
 lo que no tiene es un lugar donde el residente diga **qué hizo con ello** —con el traspaso, con la exposición reciente,
 y con la diferencia entre responder y resolver—. Son tres campos, no tres sistemas, y el precedente de cómo añadirlos
 sin construir un cuestionario paralelo ya existe: `retrospective_capture/`, apagado por omisión.
+
+---
+
+## Paquete de revisión clínica · Qué significa aquí que un cerebro esté mal perfundido (2026-12-28)
+
+**Cuatro preguntas que son una sola cadena**, medidas en el mismo ciclo y todas sin tocar `clinical_core/`.
+
+| campo | contenido |
+|---|---|
+| **Qué se decide** | (1) Si la consciencia debe venir de un **mecanismo** o pueden quedarse los dos umbrales que hoy la producen. (2) Cuáles de los tres canales efectivamente vacíos deben tener escritor —`W` ventilación, `N` depresión del SNC, `K` potasio— y con qué entrada. (3) Si la consciencia debe leer `G` **donde `G` ya existe**, en vez de leer el umbral de saturación. (4) Qué hacer con la nota de la guarda de `G`, que dice lo contrario de lo que la corrida hace. |
+| **Por qué está pendiente** | Las cuatro exigen elegir una **magnitud fisiológica** o escribir dentro del núcleo certificado, y ninguna de las dos cosas se hace sin decisión clínica. La (4) además cuesta una enmienda y su certificación **por un comentario**. |
+| **Qué está medido** | Con el perfil comprometido, el nivel de consciencia es **exactamente** `max(llegada, escalera de presión, escalera de saturación)` —`((80,1),(65,2))` y `((87,1),(80,2))`— recomputado minuto a minuto en las diez corridas. **Una** corrida se mueve por presión, **cinco** por saturación (dos con el peldaño tapado por la llegada), **cuatro** no se mueven. El deterioro primario `N` vale **0,00** en las diez y en los sesenta minutos, y el núcleo **ya declara** por qué: «no contributor, integrator step or case writes N». De los **doce** canales, **cuatro** declaran no tener escritor (`G`, `W`, `N`, `K`); medido, **`G` sí se escribe** en tres corridas (edema 0,266; embolias 0,75), de modo que **esas tres sí tienen mecanismo** detrás del umbral y los dos opioides no. La única entrada cerebral que existe (`cerebral_substrate`, glucosa → carga reversible) **no apunta a `N`**, está plomada **sólo** en un adaptador **no registrado** y **se niega a elegir su magnitud**. |
+| **Qué NO se hizo** | No se declaró ninguna enmienda, no se eligió ni calibró ninguna magnitud, no se escribió ningún canal, no se corrigió la nota de `G`, no se editó `clinical_core/` —comprobado por el propio arnés—, no se tocó el lector, los baselines ni ningún registro sellado, y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. |
+| **Qué desbloquea** | Que la consciencia que ve el residente deje de ser un umbral de presión y saturación y pase a ser una lectura de perfusión. Es la condición previa de cualquier consecuencia neurológica del retraso, y por tanto de las cuatro preguntas abiertas de `TD-521` sobre el paro. |
+| **Referencia** | `TD-533`, `TD-534`, `TD-535`; `docs/PHASE5_CEREBRAL_OXYGENATION_CHANNELS.md`, `docs/PHASE5_UNWRITTEN_CHANNELS.md`. Se cruza con `TD-532`: la hipoglucemia es el único sitio del árbol donde una entrada cerebral está plomada, **y no está registrada**. |
+
+**En una frase:** hoy el código responde que un cerebro está mal perfundido **cuando la presión baja de 80 o la
+saturación de 87**. Decidir si eso basta es la pregunta; las tres capas de canal que harían otra respuesta posible
+están medidas, nombradas y vacías.
