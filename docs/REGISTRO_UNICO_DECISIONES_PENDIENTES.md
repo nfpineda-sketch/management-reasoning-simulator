@@ -599,3 +599,24 @@ conjuga hoy, en todo el árbol migrado, es una sola extremidad**: la conjunción
 nombre. (En cambio los **146 minutos sí son de GI**: dependen de que aquí las dos entradas casi coincidan; en el opioide
 difieren hasta 0,77.) **Tres opciones, todas docentes**: dejar el mínimo como está, bajar los umbrales de la entrega
 para que pueda ligar, o quitar la conjunción. Ninguna se tomó aquí.
+
+---
+
+## Contradicción entre fuentes, señalada y no resuelta (2026-12-28)
+
+`CLAUDE.md` manda: «Si dos fuentes se contradicen, señalar la contradicción y pedir decisión: no elegir en silencio ni
+crear una tercera versión.» Ésta es una.
+
+| campo | contenido |
+|---|---|
+| **Qué se pide** | El mandato vigente dice, en su punto 3: «**Management Trace**: desarrolla las dos capacidades restantes del encuadre, respetando el versionado y distinguiendo contexto de evidencia de conducta.» |
+| **Qué lo impide** | Las dos capacidades están **medidas** y las dos exigen tocar el encuentro, no el registro. `R1-07·b1` —que el residente **separe** la interpretación del traspaso de sus observaciones— necesita «**una casilla donde diga qué hizo con el traspaso**: un campo nuevo del encuentro, no otra versión del registro» (`TD-517`), y la propia clase del hueco lo dice: «no slot of the record carries the resident **saying** they set the handover aside». `R2-03·b2` se indexa por sesgo cognitivo y no por caso, así que leerlo después exigiría que el encuentro **retuviera** algo que hoy no retiene. |
+| **Con qué choca** | Varias decisiones docentes vigentes cierran exactamente esa puerta: `FD-REAS2` y `FD-ADAPT` se cerraron «**sin añadir ninguna casilla ni pregunta al encuentro**», `TD-413` registra que ofrecer más casillas «convertiría el encuentro en un cuestionario, **que es lo que el encargo prohíbe**», y el mandato de continuidad ordenó «**no construyas un sistema educativo paralelo ni añadas cuestionarios redundantes**». |
+| **Por qué no la resolví** | Cumplir el punto 3 **requiere** añadir al encuentro lo que las otras fuentes prohíben añadir. No hay una tercera versión honesta: o se añade la casilla, o la capacidad queda abierta. Elegir en silencio es justamente lo que `CLAUDE.md` prohíbe. |
+| **Qué sí está hecho** | La **mitad material** del encuadre está cerrada y en pantalla: la impresión del traspaso llega al registro con procedencia `AUTHORED` bajo `CT-2`, y los casos recientes llegan bajo `CT-3`. Lo que falta es **sólo** la mitad de conducta, y está nombrada campo por campo. |
+| **Qué decidir** | (1) Si se autoriza **una** casilla nueva en el encuentro para el traspaso —y, si sí, si va durante el encuentro o en la revisión posterior, que son dos significados distintos de lo que se registra—. (2) Si `R2-03·b2` justifica que el encuentro **retenga** el índice por sesgo. (3) O si las dos capacidades quedan declaradas como huecos permanentes, que es una respuesta legítima y hoy es la de hecho. |
+| **Referencia** | `TD-514`, `TD-517`, `TD-413`; `docs/PHASE3_TRACE_FRAMING_VERSION_CT2.md`, `curricular_behaviors.DECLARED_GAPS`. |
+
+**En una frase:** la mitad del encuadre que se podía cerrar leyendo lo que ya existe **está cerrada**; la otra mitad no
+se cierra leyendo, sólo preguntando, y preguntar es lo que está prohibido sin tu decisión.
+
