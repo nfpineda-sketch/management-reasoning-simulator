@@ -3954,6 +3954,27 @@ un diccionario con una decisión bien formada obtiene el nivel.
 **Lo que esto no es.** No es la ruta que `TD-251` nombraba: aquella se abría con **un campo**, y ésta exige el mismo
 registro que la escalera de seis etapas exige de una decisión suya. Las dos rutas piden hoy lo mismo, que era el punto.
 
+**2026-12-28 (`TD-539`), medido: la última frase no era exacta, y el residuo es más estrecho.**
+`test_approval_routes_equivalence.py` (25 pruebas, sólo lectura) compara las dos rutas sobre material real:
+
+- **Una decisión bien formada, sola, NO concede nada a ningún programa publicado.** Los tres —Urgencia, Interna y
+  Hospital Medicine— llevan `approval = "NOT_APPROVED_FOR_ASSESSMENT"`, que **está** entre los niveles, de modo que la
+  regla «una pretensión en desacuerdo con su decisión no concede nada» lo deja en cero. **Forjar un nivel pide dos
+  ediciones coordinadas, no una**: la decisión y el campo. El residuo existe y es más estrecho de lo escrito.
+- **La escalera pide MÁS, en dos cosas**: evidencia **propia de cada etapa** —la primera exige `behaviors_bound`,
+  `behaviors_declared` y `gaps_declared`, y las seis no piden lo mismo— y el **escalón**: la etapa nombrada no se abre
+  si las anteriores no están concedidas, y con cinco concedidas la sexta sigue cerrada. `approval_of` no tiene
+  escalón: una decisión da el nivel más alto directamente. Así que **«las dos rutas piden hoy lo mismo» no es exacto**:
+  coinciden en los cinco campos comunes y la escalera añade dos exigencias.
+- **La diferencia de fondo, que es el modelo de la reparación**: la decisión de la escalera es un **tipo que valida al
+  construirse** —una decisión mal formada **ni siquiera llega a existir**—, mientras que la del registro es un
+  **diccionario sin tipo** que se construye igual y que la lectura se limita a ignorar. Las dos fallan cerrado; una lo
+  hace antes.
+
+Dónde viven las decisiones docentes, y si hacen falta firma o almacén, sigue siendo decisión de arquitectura y
+gobernanza: **no se construyó ninguno**, y el arnés comprueba que el registro publicado queda sin aprobación y la
+escalera con sus seis etapas sin conceder.
+
 **Lo que sí es.** Que la garantía es «una decisión con la forma de una decisión», no «una decisión que alguien firmó».
 La escalera tiene el mismo límite: `Decision` también se construye en memoria.
 
