@@ -7994,3 +7994,22 @@ el nivel es un máximo), y **cuatro** sin movimiento alguno.
 de un mecanismo o pueden quedarse los dos umbrales; si `N` debe tener escritor y cuál; y si debe existir una entrada
 cerebral propia. Las tres son una sola pregunta: **qué significa aquí que un cerebro esté mal perfundido** — hoy el
 código responde «que la presión bajó de 80 o la saturación de 87».
+
+### `TD-534` · Quién podría escribir `N`, y dónde la entrada cerebral que sí existe se cruza con `TD-532`
+
+**Leído, no supuesto** (`test_cerebral_oxygenation_channels.py` §7, seis pruebas). La pregunta de si algún
+contribuyente *podría* escribir `N` no hizo falta medirla: **el núcleo ya la declara**, y lo declarado coincide con lo
+medido en `TD-533`. `consciousness_audit.py` fija la regla verbatim —«only the arrival constructors (anchored_state,
+N=0.0); no contributor, integrator step or case writes N»— y llama al canal «the unused placeholder: no writer, no
+reader, no dynamics»; `integration.py` repite «guard only; no module writes N yet». De modo que la medición de
+`TD-533` **no contradice al núcleo: lo confirma**, y lo que agrega es la consecuencia observable.
+
+**El cruce con `TD-532`.** La Enmienda 5 **sí** abrió una entrada cerebral —`cerebral_substrate.py`, glucosa → carga
+sistémica **reversible**—, pero **no apunta a `N`**: apunta a la carga sistémica. Y está plomada en **un solo** sitio,
+`phase5_families/hypoglycaemia.py`, que es **uno de los cuatro adaptadores que el registro no lleva**. Ese módulo
+además **se niega a elegir la magnitud** («Los valores los trae el llamador; este módulo no elige ninguno») y con los
+tres campos `UNSET` —lo que declara todo adaptador registrado— el sustrato aporta `0,0`.
+
+**Consecuencia para la decisión pendiente de `TD-532`:** registrar la hipoglucemia no sería sólo sumar una familia en
+la sombra; sería **el único sitio del árbol donde una entrada cerebral está plomada**. Eso no la vuelve más urgente ni
+menos: lo vuelve una decisión con más contenido del que la tabla de prioridades deja ver. Sigue sin registrarse.

@@ -81,6 +81,39 @@ diez corren con su perfil publicado, sin copia ni sustitución.
 
 ---
 
+## 6 · Quién podría escribir `N`: leído, no supuesto
+
+La pregunta era si algún contribuyente de alguna familia *podría* escribir `N`, y cuál sería su entrada. La respuesta
+no hizo falta medirla: **el propio núcleo ya la declara**, y lo declarado coincide exactamente con lo medido arriba.
+
+- `clinical_core/consciousness_audit.py` fija la regla de escritores, verbatim: «**only the arrival constructors
+  (anchored_state, N=0.0); no contributor, integrator step or case writes N**», y la de lectores: «no reader: N is
+  touched only by the generic scalar-channel loops». Del canal dice, sin rodeos: «**the unused placeholder: no writer,
+  no reader, no dynamics**».
+- `clinical_core/integration.py` dice lo mismo en su guarda del canal: «**guard only; no module writes N yet**».
+
+Es decir: mi medición de que `N` vale 0,00 en las diez corridas **no contradice al núcleo, lo confirma**. Lo que la
+medición agrega es que esa frase tiene consecuencia observable: la mitad primaria de la Enmienda 2 está muerta, y lo
+estaría aunque la enmienda se declarara.
+
+**Y hay algo más, que es donde esto se cruza con `TD-532`.** La Enmienda 5 **sí** abrió una entrada cerebral —el
+sustrato de `clinical_core/cerebral_substrate.py`, que mapea glucosa a una carga sistémica **reversible**—, pero esa
+entrada **no apunta a `N`**: apunta a la carga sistémica. Y está plomada en **un solo** sitio,
+`phase5_families/hypoglycaemia.py`, que es **uno de los cuatro adaptadores que el registro no lleva**. Ese módulo,
+además, **se niega a elegir la magnitud**: «Los valores los trae el llamador; este módulo no elige ninguno», y con
+los tres campos `UNSET` —lo que declara todo adaptador registrado— el sustrato aporta `0,0`.
+
+Así que el mapa completo es:
+
+| canal | ¿existe? | ¿tiene escritor? | ¿dónde |
+|---|---|---|---|
+| `N`, deterioro primario | sí, con guarda y lectores genéricos | **no, por regla declarada** | en ninguna parte |
+| carga sistémica `F` | sí | sí, pero la enmienda está apagada | en los adaptadores registrados |
+| sustrato cerebral (glucosa) | sí, desde la Enmienda 5 | **sí, y sin valor** | sólo en un adaptador **no registrado** |
+| escaleras de presión y saturación | sí | **sí: es lo único que corre** | en las diez corridas |
+
+---
+
 ## Lo que queda a decisión clínica y docente
 
 1. **¿La consciencia debe venir de un mecanismo, o pueden quedarse los dos umbrales?** Hoy la pantalla muestra un

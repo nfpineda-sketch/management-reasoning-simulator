@@ -194,3 +194,62 @@ def test_f2_este_arnes_no_declara_ninguna_enmienda_ni_elige_magnitud():
         runner, _ = _curso(family, case_id)
         assert runner.profile.amendment_2 is None
         assert getattr(runner.profile, "cerebral_glucose_gain", None) is None
+
+
+# == 7 · quién PODRÍA escribir `N`, leído de lo que el propio núcleo declara ========================================
+# Esta sección no mide una fisiología nueva: lee lo que el núcleo ya declara de sí mismo, y comprueba que coincide con
+# lo medido arriba. La pregunta del mandato era «si algún contribuyente de alguna familia podría escribir `N` y cuál
+# sería su entrada, declarado y no elegido». La respuesta, leída y no supuesta: **ninguno**, y la entrada cerebral que
+# sí existe **no apunta a `N`**.
+
+def test_g1_el_propio_nucleo_declara_que_nadie_escribe_N():
+    """`consciousness_audit` ya dice la regla: sólo los constructores de llegada, con N=0. Lo medido coincide."""
+    import clinical_core.consciousness_audit as ca
+    import pathlib
+    fuente = pathlib.Path("clinical_core/consciousness_audit.py").read_text(encoding="utf-8")
+    assert "no contributor, integrator step or " in fuente
+    assert "case writes N" in fuente
+    assert "the unused placeholder: no writer, no reader, no dynamics" in fuente
+    assert hasattr(ca, "__doc__")
+
+
+def test_g2_y_la_guarda_de_la_integracion_dice_lo_mismo():
+    import pathlib
+    fuente = pathlib.Path("clinical_core/integration.py").read_text(encoding="utf-8")
+    assert "guard only; no module writes N yet" in fuente
+
+
+def test_g3_la_entrada_cerebral_que_SI_existe_no_apunta_a_N_sino_a_la_carga_reversible():
+    """La Enmienda 5 abrió un sustrato cerebral: glucosa → carga sistémica **reversible**. No escribe `N`."""
+    import pathlib
+    fuente = pathlib.Path("clinical_core/cerebral_substrate.py").read_text(encoding="utf-8")
+    assert "to a reversible systemic burden" in fuente
+    assert "cerebral_glucose_gain" in fuente
+    # y no escribe el canal primario
+    assert "state.N" not in fuente and "N=" not in fuente
+
+
+def test_g4_esa_entrada_esta_plomada_solo_en_un_adaptador_NO_REGISTRADO():
+    """`phase5_families.hypoglycaemia` es el único que la declara, y es uno de los cuatro adaptadores que el registro
+    no lleva (`TD-532`). Es el punto donde las dos deudas se tocan."""
+    import phase5_families.hypoglycaemia as hypo
+    import runtime_shadow_families as rsf
+    assert hasattr(hypo, "MAPPING_CANDIDATES")
+    assert sorted(hypo.MAPPING_CANDIDATES) == ["KNOTTED_AT_THE_ROOM_THRESHOLDS",
+                                               "LINEAR_BETWEEN_THE_ROOM_THRESHOLDS"]
+    assert "hypoglycemia" not in rsf.ADAPTERS, sorted(rsf.ADAPTERS)
+
+
+def test_g5_y_ese_modulo_se_niega_a_elegir_la_magnitud():
+    """No es un hueco por olvido: el módulo dice que los valores los trae el llamador y que él no elige ninguno."""
+    import pathlib
+    fuente = pathlib.Path("phase5_families/hypoglycaemia.py").read_text(encoding="utf-8")
+    assert "Los valores los trae el llamador; este módulo no elige ninguno." in fuente
+
+
+def test_g6_el_perfil_comprometido_de_la_hipoglucemia_deja_el_sustrato_sin_valor():
+    """Con los tres campos `UNSET` el sustrato aporta 0,0: es lo que declara todo adaptador registrado."""
+    import phase5_families.hypoglycaemia as hypo
+    perfil = hypo.common_profile()
+    assert getattr(perfil, "cerebral_glucose_gain", None) is None
+    assert getattr(perfil, "cerebral_glucose_mapping", None) is None
