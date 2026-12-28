@@ -581,3 +581,11 @@ sin construir un cuestionario paralelo ya existe: `retrospective_capture/`, apag
 **En una frase:** hoy el código responde que un cerebro está mal perfundido **cuando la presión baja de 80 o la
 saturación de 87**. Decidir si eso basta es la pregunta; las tres capas de canal que harían otra respuesta posible
 están medidas, nombradas y vacías.
+
+**Añadido el 2026-12-28 (`TD-540`), sobre la primera de las cuatro preguntas de `TD-521`** —si la conjunción del colapso
+debe seguir siendo el mínimo—. Medido en los 349 minutos del curso sin tratar, los dos casos de GI y los tres testigos:
+la **extremidad de la entrega no liga la conjunción ni un solo minuto** (cero en las seis combinaciones, aunque falla
+antes y satura primero), la **perfusión liga exactamente 146 minutos** en un solo tramo continuo, y el testigo mueve
+**dónde** empieza la ventana (103 · 85 · 68) sin cambiar su **largo**. Así que la conjunción **no es decorativa** —hace
+trabajo 146 minutos— pero **todo** ese trabajo lo hace **una sola** de sus dos extremidades, y el ancho de la ventana
+**no es graduable por el testigo**. La decisión sigue siendo docente; lo que faltaba era saber quién liga.
