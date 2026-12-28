@@ -85,7 +85,13 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 # aplicacion al nucleo. No reescribe ni sustituye a nadie: es una lectura fechada de la regla certificada
 # del arribo sobre las 31 variantes del banco, que la pantalla lee como JSON. `LEGACY_ENTRIES_DIGEST` no se
 # movio, y ninguna representacion anterior se toco.
-ALL_ENTRIES_DIGEST = "d9b1d890adac9c541a6061e8ca160951678324ed3f438c700e971653148e6154"
+# `TD-522`, 2026-12-28: 153 -> 154 con `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_7`, el sucesor que la
+# version `CT-3` del lector obliga a sellar. La version del lector es parte de lo que el registro dice de si
+# mismo, asi que un lector nuevo produce una representacion SUCESORA y nunca una correccion: las siete
+# representaciones anteriores siguen indexadas con sus bytes y ningun pin anterior se edito. El valor anterior,
+# d9b1d890adac9c541a6061e8ca160951678324ed3f438c700e971653148e6154, es el de esas mismas 153 entradas bajo
+# `CT-2`. `LEGACY_ENTRIES_DIGEST` no se movio.
+ALL_ENTRIES_DIGEST = "2fcfe06a66ace259a416040c9176c4dff6235ce324231d8b0285549b67c9cff4"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

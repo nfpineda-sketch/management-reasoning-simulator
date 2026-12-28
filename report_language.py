@@ -2654,6 +2654,7 @@ ES = {
     '(said earlier in this encounter)': '(enunciado antes en este encuentro)',
     'At the moment of deciding: ': 'En el momento de decidir: ',
     'Handed over at the door, by another clinician: ': 'Lo que otra persona entreg\u00f3 en la puerta: ',
+    'Earlier in this simulated shift: ': 'Antes, en este turno simulado: ',
     'Said before acting': 'Dicho antes de actuar',
     'Working model: ': 'Modelo de trabajo: ',
     'Priority: ': 'Prioridad: ',

@@ -108,6 +108,26 @@ def handover_impression_of(case_id: str | None) -> str | None:
     return text or None
 
 
+def recent_case_context_of(challenge_id: str | None) -> str | None:
+    """La frase de turno simulado que este desafio antepone a la presentacion, o None.
+
+    Recuperable DESPUES del encuentro sin que este retenga nada: el intento ya guarda el `challenge_id`, el desafio
+    declara su sesgo y el sesgo declara su texto. Es material que el encuentro OFRECIO, nunca una afirmacion sobre la
+    experiencia real del residente ni evidencia de que lo haya tenido en cuenta.
+    """
+    if not challenge_id:
+        return None
+    try:
+        import cognitive_catalog as cc
+    except Exception:
+        return None
+    bias_id = (cc.BIAS_CHALLENGES.get(str(challenge_id)) or {}).get("bias_id")
+    if not bias_id:
+        return None
+    text = ((cc.BIAS_CONTEXTS.get(bias_id) or {}).get("prime_text") or "").strip()
+    return text or None
+
+
 def _prime_texts() -> dict:
     """El contexto de turno simulado, tal como el catálogo cognitivo lo declara: sesgo → frase."""
     import cognitive_catalog

@@ -1,4 +1,4 @@
-"""La version `CT-2` del registro, y la inmutabilidad de lo que ya estaba escrito.
+"""Las versiones `CT-2` y `CT-3` del registro, y la inmutabilidad de lo que ya estaba escrito.
 
 El encargo del 2026-12-28 pidio «una propuesta versionada para incorporar los campos de encuadre, respetando la
 inmutabilidad de los registros historicos». Esto mide las dos mitades de esa frase sobre lo que de verdad quedo:
@@ -49,13 +49,23 @@ def _bytes(path: pathlib.Path) -> str:
 
 # == 1 · lo que la version nueva incorpora =============================================================================
 
-def test_la_version_es_CT2_y_la_anterior_sigue_nombrada_en_la_cadena():
-    assert ct.VERSION == "CT-2"
-    assert example.RECORD_ID.endswith("SUCCESSOR_6")
-    assert example.PREVIOUS_RECORD_ID.endswith("SUCCESSOR_5")
+def test_la_version_es_CT3_y_las_anteriores_siguen_nombradas_en_la_cadena():
+    # 2026-12-28: `CT-3`. El contrato de versionado no permite corregir una representacion almacenada, asi que
+    # cada lector nuevo es una VERSION nueva y un sucesor. Lo que esta prueba protege no es el numero: es que la
+    # version del codigo y la de la ultima fila de la cadena sean la MISMA, y que ninguna anterior se toque.
+    assert ct.VERSION == "CT-3"
+    # 2026-12-28: `CT-3` anadio `SUCCESSOR_7`. La cadena crece de a una fila por version del lector, y lo que esta
+    # prueba protege es que la ULTIMA sea la del codigo, no cual es su numero.
+    assert example.RECORD_ID == example.CHAIN[-1][1]
+    assert example.PREVIOUS_RECORD_ID == example.CHAIN[-2][1], "la anterior es la penultima fila, no otra"
     # La cadena crece por el final y nunca se reordena: el primero sigue siendo el primero.
     assert example.FIRST_RECORD_ID.endswith("_V1")
-    assert len(example.CHAIN) == 7
+    # Una fila por version del lector; hoy ocho, con `CT-3`. Lo que la prueba fija es la FORMA de la cadena, no su
+    # largo: cuatro campos por fila, fechas que no retroceden, y ningun identificador repetido.
+    assert len(example.CHAIN) == len(example.RECORDS) >= 8
+    assert all(len(fila) == 4 for fila in example.CHAIN)
+    assert [fila[2] for fila in example.CHAIN] == sorted(fila[2] for fila in example.CHAIN)
+    assert len({fila[1] for fila in example.CHAIN}) == len(example.CHAIN)
 
 
 def test_el_traspaso_llega_al_registro_en_los_seis_casos_del_banco():
@@ -110,20 +120,23 @@ def test_el_contexto_de_caso_reciente_sigue_sin_entrar_y_por_otra_razon():
 
 # == 3 · la inmutabilidad de lo que ya estaba escrito ==================================================================
 
-def test_las_seis_representaciones_anteriores_siguen_byte_por_byte():
+def test_las_representaciones_anteriores_siguen_byte_por_byte():
     """Cada una contra el sha256 que el indice fija para ella. Ninguna se regenero bajo el codigo nuevo."""
     indice = hr.load_index(RAIZ)["records"]
     anteriores = [fila[0] for fila in example.CHAIN[:-1]]
-    assert len(anteriores) == 6
+    # 2026-12-28: siete, con `CT-3`. Lo que importa es que TODAS las anteriores sigan byte por byte, no cuantas son.
+    assert len(anteriores) == len(example.CHAIN) - 1 == 7
     for name in anteriores:
         ruta = RAIZ / "docs" / "revision" / name
         assert _bytes(ruta) == indice[name]["file_sha256"], f"{name} cambio de bytes"
-        # y siguen diciendo CT-1, que es la version con la que nacieron. La PRIMERA no tiene el bloque
-        # `representation` --nacio antes de que existiera, y por eso mismo no se le anade: eso seria reescribirla--,
-        # asi que se lee por donde ella si lo dice.
+        # y cada una sigue diciendo la version con la que NACIO, nunca la de hoy: las seis primeras `CT-1` y la
+        # septima `CT-2`. La PRIMERA no tiene el bloque `representation` --nacio antes de que existiera, y por eso
+        # mismo no se le anade: eso seria reescribirla--, asi que se lee por donde ella si lo dice.
         contenido = json.loads(ruta.read_text(encoding="utf-8"))
         dicho = (contenido.get("representation") or {}).get("version") or contenido["layer_versions"]["clinical_trace"]
-        assert dicho == "CT-1", name
+        esperada = "CT-2" if name == "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_6.json" else "CT-1"
+        assert dicho == esperada, name
+        assert dicho != ct.VERSION, f"{name} no puede decir la version de hoy: seria una reescritura"
 
 
 def test_la_representacion_nueva_es_un_sucesor_indexado_y_no_una_correccion():
@@ -134,7 +147,9 @@ def test_la_representacion_nueva_es_un_sucesor_indexado_y_no_una_correccion():
     assert _bytes(RAIZ / "docs" / "revision" / nombre) == indice[nombre]["file_sha256"]
     assert hr.index_problems(RAIZ) == []
     nuevo = json.loads((RAIZ / "docs" / "revision" / nombre).read_text(encoding="utf-8"))
-    assert nuevo["representation"]["version"] == "CT-2"
+    # 2026-12-28: `CT-3`. Lo que esta prueba protege no es el numero, es que la version de la representacion nueva
+    # sea la del codigo y que la anterior quede nombrada y sin tocar.
+    assert nuevo["representation"]["version"] == ct.VERSION == "CT-3"
     # Mismos eventos, otra version: el digesto de los eventos NO cambia y el del registro SI.
     previo = json.loads((RAIZ / "docs" / "revision" / example.CHAIN[-2][0]).read_text(encoding="utf-8"))
     assert nuevo["representation"]["events_digest"] == previo["representation"]["events_digest"]

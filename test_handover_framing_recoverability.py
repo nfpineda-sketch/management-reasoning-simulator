@@ -142,8 +142,16 @@ def test_los_dos_huecos_declaran_hoy_la_misma_razon_y_no_es_la_misma():
     # es que la fuente de uno se recupera del identificador y la del otro está quitada del intento a propósito.
     # Desde `CT-2` la razón del traspaso ya no es «no hay campo»: el campo existe y lleva la frase. Lo que
     # falta es la otra mitad, la conducta, y el hueco lo dice con esas palabras.
+    # 2026-12-28, `CT-3`: el de abajo ya tampoco dice «no hay campo», y por la MISMA razón. Lo que esta prueba
+    # fijaba era la razón declarada del segundo hueco, y esa razón resultó FALSA al medirla: decía que el contexto
+    # se indexa por sesgo y exigiría retener algo, cuando el sesgo lo declara el DESAFÍO y el `challenge_id` es justo
+    # lo que el intento guarda. Lo que la prueba sigue protegiendo es lo que importa: que cada hueco declare su mitad
+    # cerrada con la versión que la cerró, y que ninguno declare cerrada la mitad de conducta.
     assert "HALF of this gap closed" in r107["why"] and "CT-2" in r107["why"]
-    assert "nothing can fill the field" in r203["why"]
+    assert "HALF of this gap closed" in r203["why"] and "CT-3" in r203["why"]
+    assert "MEASURABLY WRONG" in r203["why"], "el hueco debe decir que su razón anterior era falsa"
+    for hueco in (r107, r203):
+        assert "NEW FIELD" in hueco["what_would_close_it"], "la mitad de conducta sigue abierta"
 
 
 def test_cerrar_el_primero_sigue_declarado_como_decision_docente_y_arquitectonica():
@@ -158,5 +166,7 @@ def test_cerrar_el_primero_sigue_declarado_como_decision_docente_y_arquitectonic
 def test_el_segundo_no_se_cierra_con_el_primero():
     """`R2-03·b2` dice «the same record version as R1-07·b1, and nothing less», y medido es MÁS: también la retención."""
     r203 = cb.declared_gap("R2-03·b2")
-    # Ya no dice «la misma versión y nada menos»: la versión llegó y lo dejó abierto, que es más preciso.
-    assert "CT-2` arrived and left this gap open" in r203["what_would_close_it"]
+    # 2026-12-28: `CT-3` cerró la mitad material también de este, así que lo que el hueco dice ahora es que la
+    # versión cerró una mitad y dejó la otra, igual que `CT-2` hizo con el traspaso. La retención que esta prueba
+    # creía necesaria NO hacía falta: era la razón falsa del hueco.
+    assert "`CT-3`" in r203["what_would_close_it"] and "only the material half" in r203["what_would_close_it"]

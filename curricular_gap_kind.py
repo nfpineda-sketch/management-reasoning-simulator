@@ -105,8 +105,15 @@ def classify(behavior: str) -> dict:
     if not str(behavior or "").strip():
         raise GapClassificationError("a gap is classified from the behavior's own sentence")
     paths, phrases = cb.match(behavior)
-    if paths:
-        raise GapClassificationError(f"this behavior is already bound to {list(paths)}: it is not a gap")
+    # 2026-12-28, defecto reparado (`TD-523`): esto leia TODA ruta casada como un vinculo, incluidas las de CONTEXTO.
+    # Desde `CT-2` el registro lleva material que el encuentro entrega --el traspaso, el contexto de caso reciente-- y
+    # ese material NO es evidencia de conducta: `bindings_of` ya lo separa (`reads` contra `context`, y `bound` mira
+    # solo `reads`), y esta funcion no. La consecuencia es que un comportamiento cuya unica coincidencia es una ruta
+    # de contexto dejaba de poder clasificarse como hueco, que es justo lo contrario de lo que la separacion dice.
+    # Se repara leyendo lo mismo que `bindings_of`: el contexto no liga.
+    evidencia = [path for path in paths if not cb._is_context(path)]
+    if evidencia:
+        raise GapClassificationError(f"this behavior is already bound to {evidencia}: it is not a gap")
     missing = [(key, why) for key, why in MISSING_CAPABILITIES.items() if _found(behavior, (key,))]
     if missing:
         key, why = missing[0]

@@ -76,15 +76,25 @@ def clinical_context_of(record: Mapping | None) -> dict | None:
     the encounter to retain something it does not retain today. That is a separate decision and it stays open
     (``R2-03.b2``). Never raises: a bank that cannot be read is simply no context.
     """
-    case_id = (identifiers_of(record) or {}).get("case_id")
-    if not case_id:
+    nombres = identifiers_of(record) or {}
+    case_id, challenge_id = nombres.get("case_id"), nombres.get("challenge_id")
+    if not case_id and not challenge_id:
         return None
+    impression = recent = ""
     try:
         import encounter_framing as ef
-        impression = (ef.handover_impression_of(case_id) or "").strip()
+        if case_id:
+            impression = (ef.handover_impression_of(case_id) or "").strip()
+        if challenge_id:
+            recent = (ef.recent_case_context_of(challenge_id) or "").strip()
     except Exception:
         return None
-    return {"handover": {"interpretation": impression}} if impression else None
+    contexto: dict = {}
+    if impression:
+        contexto["handover"] = {"interpretation": impression}
+    if recent:
+        contexto["recent_cases"] = recent
+    return contexto or None
 
 
 def trace_of(record: Mapping | None) -> dict | None:
@@ -153,6 +163,9 @@ def _detail(step: Mapping, audience: str) -> None:
     said = str(handover.get("value") or "").strip()
     if said:
         st.caption(_t("Handed over at the door, by another clinician: ") + said)
+    reciente = str(((step.get("context") or {}).get("recent_cases") or {}).get("value") or "").strip()
+    if reciente:
+        st.caption(_t("Earlier in this simulated shift: ") + reciente)
     st.markdown("**" + _t("Said before acting") + "**")
     st.caption(_t("Working model: ") + _said((step.get("reasoning") or {}).get("problem_representation"),
                                              "Not stated"))

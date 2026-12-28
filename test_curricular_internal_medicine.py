@@ -116,7 +116,14 @@ def test_a4_a_version_from_a_public_page_passes_the_validator_which_is_why_c2_is
 # == B · the structure, completed to the record side only ===========================================================
 def test_b1_the_record_side_is_complete_and_every_slot_is_a_real_field_of_a_trace_step():
     slots = im.record_slots()
-    assert len(slots) == 11
+    # 2026-12-28: 13. Las DOS rutas nuevas son el material del encuadre que `CT-2` y `CT-3` trajeron al registro, y
+    # el modulo ya las distingue por si mismo: llevan `is_context_not_conduct` en True. Se fija eso, que es lo que
+    # importa, y no solo el numero.
+    assert len(slots) == 13
+    contexto = [slot for slot in slots if slot["is_context_not_conduct"]]
+    assert sorted(slot["records_in"] for slot in contexto) == [
+        "available_information.visible_at_the_decision", "context.handover.interpretation",
+        "context.recent_cases", "observed.changes", "observed.events"], contexto
     assert [item["records_in"] for item in slots] == sorted(item["records_in"] for item in slots)
     for item in slots:
         assert item["records_in"] in cv.STEP_PATHS
@@ -126,7 +133,10 @@ def test_b1_the_record_side_is_complete_and_every_slot_is_a_real_field_of_a_trac
         assert "not yet obtained or verified" in item["pending_source"]
     structure = im.structure()
     assert len(structure["conduct_slots"]) == 8
+    # 2026-12-28: las dos rutas del encuadre entran como CONTEXTO, no como conducta. Las casillas de conducta siguen
+    # siendo ocho: `CT-2` y `CT-3` no anadieron ninguna, que es justo lo que separa material de conducta.
     assert structure["context_slots"] == ["available_information.visible_at_the_decision",
+                                          "context.handover.interpretation", "context.recent_cases",
                                           "observed.changes", "observed.events"]
 
 
@@ -159,8 +169,11 @@ def test_b3_this_line_declares_no_competency_of_this_specialty_because_no_verifi
 
 def test_b4_the_published_reverse_mapping_table_omits_four_fields_the_record_already_carries():
     delta = im.slot_delta()
+    # 2026-12-28: la tabla publicada no se reescribe --es un registro fechado--, asi que las dos rutas del encuadre
+    # se suman a lo que el registro lleva y la tabla no nombra.
     assert delta["in_the_record_and_not_in_the_table"] == [
-        "available_information.visible_at_the_decision", "observed.events",
+        "available_information.visible_at_the_decision", "context.handover.interpretation",
+        "context.recent_cases", "observed.events",
         "reasoning.preservation_goal", "reasoning.rationale"]
     assert delta["in_the_table_and_not_in_the_lexicon"] == []
     assert len(delta["named_in_the_published_table"]) == 7
@@ -180,7 +193,8 @@ def test_b5_the_competency_columns_of_that_table_are_still_empty_unless_the_docu
 
 def test_b6_every_gap_names_a_pending_source_and_who_can_close_it():
     gaps = im.gaps()
-    assert len(gaps) == 14                                   # the document, 11 record slots, the levels, reflection
+    # 2026-12-28: 16 = el documento, 13 casillas del registro (11 + las dos del encuadre), los niveles y la reflexion.
+    assert len(gaps) == 16
     assert gaps[0]["gap"] == "THE_OFFICIAL_DOCUMENT"
     assert [item["gap"] for item in gaps].count("THE_TRAINING_LEVELS") == 1
     for item in gaps:
@@ -188,7 +202,11 @@ def test_b6_every_gap_names_a_pending_source_and_who_can_close_it():
         assert item["who_can_close_it"] in (im.BY_A_PERSON_WITH_THE_DOCUMENT, im.BY_A_FACULTY_DECISION)
     # the three context slots say that their evidence is never the resident's conduct
     context = [item for item in gaps if "never as the resident's conduct" in item["what_is_missing"]]
-    assert len(context) == 3
+    # 2026-12-28: 5. Las dos de mas son las rutas del encuadre, y entran como CONTEXTO, que es exactamente lo que
+    # esta prueba protege: material del encuentro que nunca se lee como conducta de la persona.
+    assert len(context) == 5
+    assert {"COMPETENCY_FOR::context.handover.interpretation",
+            "COMPETENCY_FOR::context.recent_cases"} <= {item["gap"] for item in context}
 
 
 # == C · the barrier, in both directions, with the gate neutralized as the control ==================================

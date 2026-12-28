@@ -113,6 +113,12 @@ BEHAVIOR_LEXICON: tuple = (
     # `R1-07.b1` sigue sin estar `bound` y su hueco sigue declarado, con la razon corregida. La palabra casa con
     # exactamente UN comportamiento de todo el curriculo, medido.
     (("handover",), ("context.handover.interpretation",)),
+    # `CT-3`, 2026-12-28: el material del contexto de caso reciente llega al registro; igual que el traspaso, es
+    # CONTEXTO y ligar un comportamiento a el no lo vuelve observado. Las palabras son las que el PROPIO curriculo
+    # usa para nombrarlo (`encounter_framing.ELEMENT_WORDS[RECENT_CASE_CONTEXT]`), no palabras sueltas: `_match`
+    # casa por CUALQUIERA de las palabras de una entrada, asi que una entrada de palabras sueltas como
+    # («recent», «shift») ligaria medio curriculo. Medido: estas dos frases casan con exactamente un comportamiento.
+    (("recent-case context", "recent case context"), ("context.recent_cases",)),
     (("while preserving", "without compromising"), ("reasoning.preservation_goal",)),
     # What a finding explains and what it leaves UNRESOLVED is the working model, exactly as "the explanation does
     # not cover" already is.
@@ -194,15 +200,23 @@ DECLARED_GAPS: dict = {
     },
     "R2-03·b2": {
         "class": GAP_AUTHORED_FRAMING,
-        "why": ("The recent-case context exists -- one sentence of an explicitly simulated shift, prefixed to the "
-                "presentation of an encounter generated for this challenge -- and nothing can fill the field the "
-                "record reserves for it. This is NOT the same gap the handover had, and the CT-2 version that "
-                "closed that one did not close this: the handover is indexed by case, which the attempt keeps, so "
-                "it is recoverable afterwards; this context is indexed by cognitive bias, and the attempt that "
-                "reaches the reading layer has had its teaching context stripped. Reading it later would need the "
-                "encounter to RETAIN something it does not retain today."),
-        "source": "encounter_framing.RECENT_CASE_CONTEXT, read from cognitive_catalog.BIAS_CONTEXTS",
-        "what_would_close_it": ("The encounter retaining this context where the record can read it afterwards, which is a change to what the encounter KEEPS and not only a new record version: `CT-2` arrived and left this gap open. That retention is a faculty and architecture decision, and it is not taken here."),
+        "why": ("HALF of this gap closed on 2026-12-28 with reader version CT-3, and what this entry used to say was "
+                "MEASURABLY WRONG: it claimed the context is indexed by cognitive bias and would need the encounter "
+                "to RETAIN something. The bias is declared by the CHALLENGE, and `challenge_id` is exactly what the "
+                "attempt already keeps, so the chain `challenge_id` -> `bias_id` -> prime text is complete with no "
+                "retention at all -- the same shape as the handover, not a different gap. It is the SECOND declared "
+                "reason in this table whose claim fell when it was measured. What closed: the one sentence of a "
+                "simulated shift that `R2-03` prefixes to the presentation now REACHES the record, with AUTHORED "
+                "provenance, and the lexicon names it at `context.recent_cases`. What is left: that path is CONTEXT, "
+                "what the encounter OFFERED, and this behavior asks whether the resident WEIGHED it -- which is their "
+                "own conduct. No slot carries the resident saying so, so the behavior is still not bound."),
+        "source": ("encounter_framing.recent_case_context_of, derived from cognitive_catalog.BIAS_CHALLENGES and "
+                   "BIAS_CONTEXTS by the challenge the attempt already keeps; "
+                   "clinical_trace_view.clinical_context_of; curricular_behaviors.CONTEXT_PREFIXES"),
+        "what_would_close_it": ("A place in the encounter where the resident says what they made of that exposure, "
+                               "which is a NEW FIELD of the encounter and not only a new record version: `CT-3` "
+                               "arrived and closed only the material half, exactly as `CT-2` did for the handover. "
+                               "Adding that field is a faculty and architecture decision, and it is not taken here."),
     },
 }
 

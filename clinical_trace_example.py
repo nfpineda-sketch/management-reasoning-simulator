@@ -61,6 +61,12 @@ CHAIN = (
      "gana la frase, porque su caso no es uno de los seis, asi que lo unico que dice distinto es su propia version; "
      "el contrato pide un sucesor igual, porque una representacion se liga a SU lector y corregir la anterior seria "
      "reescribir historia. La representacion anterior sigue byte por byte bajo CT-1"),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_7.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_7", "2026-12-28",
+     "el lector paso a la version CT-3: el contexto de caso reciente del desafio R2-03 tambien llega al "
+     "registro, recuperado del catalogo por el challenge_id que el intento ya guarda. ESTE ejemplo no gana la "
+     "frase, porque su desafio no es R2-03; la representacion cambia igual porque la version del lector es "
+     "parte de lo que el registro dice de si mismo, y el contrato de versionado manda un sucesor, no una "
+     "correccion."),
 )
 #: La cadena resuelta a rutas, en el mismo orden.
 RECORDS = tuple((ROOT / "docs" / "revision" / name, record_id) for name, record_id, _, _ in CHAIN)

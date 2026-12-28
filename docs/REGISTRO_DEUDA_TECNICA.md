@@ -7807,3 +7807,59 @@ permanencia, ni validación clínica.
 nombradas: qué debe hacer `ESTABLISHED`, si la ruta dura debe tener escritor, si la conjunción debe seguir siendo el
 mínimo viendo el caso del opioide, y si un encuentro debe poder llegar a esto —que es una decisión de escala temporal,
 no de mecanismo—.
+
+### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
+
+**Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
+procedencia `AUTHORED`, recuperada del catálogo por el `challenge_id` que el intento **ya guarda**
+(`challenge_id` → `bias_id` → texto de cebado), y la pantalla la muestra al lado del traspaso. **Sin retener nada.**
+
+**Lo que se corrigió.** `R2-03·b2` declaraba que el contexto «se indexa por sesgo cognitivo» y que leerlo después
+«exigiría que el encuentro **RETUVIERA** algo». Medido, falso: el sesgo lo declara el **desafío**, que es justo lo que
+el intento guarda. Es la **misma forma** que el traspaso, no un hueco distinto, y es el **segundo** motivo declarado que
+se cae al medirlo. Catálogo medido: `BIAS_CONTEXTS` tiene **1** entrada, **1** desafío tiene texto de cebado —`R2-03`,
+el del propio comportamiento— y **7** tienen sesgo sin texto.
+
+**Lo que NO cerró.** La mitad de conducta: la ruta es **contexto** y el comportamiento pregunta si el residente lo
+sopesó. `R2-03·b2` queda `bound: False`, `reads: []`, `context: ['context.recent_cases']`. Las palabras del léxico son
+las del propio currículo (`ELEMENT_WORDS`), y alcanzan **exactamente un** comportamiento: con palabras sueltas
+(«recent», «shift») habría ligado medio currículo, porque `_match` casa por **cualquiera** de las palabras.
+
+**Versionado.** Versión nueva y registro **sucesor**, nunca una corrección: las siete representaciones anteriores siguen
+byte por byte diciendo la versión con la que nacieron (seis `CT-1`, una `CT-2`); índice 153 → **154**, `index_problems()
+== []`.
+
+**Dónde.** `docs/PHASE3_TRACE_FRAMING_VERSION_CT3.md`. **Abierto a decisión docente**: las dos mitades de conducta, que
+ahora cuestan lo mismo y son un campo cada una.
+
+### `TD-523` · `classify` leía el contexto como un vínculo, y habría borrado del censo los dos huecos reales
+
+**Defecto, reparado.** `curricular_gap_kind.classify` usaba `cb.match()` crudo, así que trataba **toda** ruta casada
+como un vínculo, incluidas las de **contexto**. Desde `CT-2` el registro lleva material que el encuentro entrega, y ese
+material no es evidencia de conducta: `bindings_of` ya lo separa (`reads` contra `context`, y `bound` mira sólo
+`reads`), y `classify` no. La consecuencia era que un comportamiento cuya única coincidencia es una ruta de contexto
+dejaba de poder clasificarse como hueco — es decir, `CT-2` y `CT-3` habrían hecho **desaparecer del censo** los dos
+huecos reales del simulador, que es lo contrario de lo que buscaban.
+
+**Reparado** leyendo lo mismo que `bindings_of`: el contexto no liga. **Evidencia de que la reparación es exacta:** el
+censo vuelve a dar **4 / 2 / 2**, los mismos números que el árbol anterior a `CT-2`, y los dos huecos de mecanismo
+vuelven a ser `handover` y `recent-case`.
+
+### `TD-524` · Dieciséis pruebas curriculares rojas que son anteriores al trabajo del encuadre
+
+**Medido, no supuesto.** Al correr los 27 archivos de registro y currículo con `python3.11` aparecen **16** fallas que
+**ya estaban rojas en el árbol anterior a `CT-2`** (`7fa46d0`): se comparó la lista completa de fallas de ese árbol con
+la de hoy y las nuevas son **cero**; de paso, tres de las previas quedaron verdes
+(`test_curricular_circuit.py::test_a4`, `test_curricular_gap_closure.py::test_h2` y
+`test_curricular_gap_kind.py::test_a1`).
+
+**Dónde están.** `test_curricular_capabilities.py` (6), `test_curricular_case_draft.py` (4),
+`test_curricular_circuit.py` (3), `test_curricular_intake.py` (3).
+
+**Una pista concreta.** Dos comportamientos siguen siendo huecos de vocabulario —«Distinguishes an immediate response
+from resolution…» y «Checks remaining abnormalities and states what could recur.»— cuando el registro da por aplicada
+su palabra de léxico el 2026-12-20. Varias de las 16 pinan «33 de 33 vinculados» y «sólo dos huecos», que es justo lo
+que ese censo contradice.
+
+**Abierta.** No se tocó ninguna para este ciclo, porque son ajenas al encuadre y mezclarlas habría confundido las dos
+cosas. Es el siguiente bloque de reparación de la línea curricular.

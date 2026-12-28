@@ -54,7 +54,13 @@ import reasoning_provenance as slots
 #: representacion ya almacenada bajo `CT-1` no se reescribe, y el almacen rehusa con CONFLICT si alguien lo
 #: intentara sin subir la version. El contexto de caso reciente NO entra aqui: no es recuperable despues del
 #: encuentro, y sigue declarado como hueco abierto (`R2-03.b2`).
-VERSION = "CT-2"
+#: `CT-3` (2026-12-28) nacio porque el **segundo** hueco del encuadre resulto ser recuperable igual que el primero, y
+#: por la misma razon: el contexto de caso reciente se indexa por el SESGO del desafio, y el desafio es justo lo que el
+#: intento ya guarda (`challenge_id`), asi que la cadena `challenge_id` -> `bias_id` -> texto de cebado esta completa sin
+#: que el encuentro retenga nada. Lo que `R2-03.b2` declaraba --que leerlo despues exigiria retener algo-- era falso, y
+#: es el segundo hueco cuya razon declarada se cae al medirla. Igual que `CT-2`, esto cierra la mitad MATERIAL y no la
+#: de conducta: el campo lleva lo que el encuentro ofrecio, nunca que el residente lo haya puesto aparte.
+VERSION = "CT-3"
 SCHEMA = "clinical_management_trace_v1"
 RECORD_TYPE = "CLINICAL_MANAGEMENT_TRACE"
 

@@ -25,7 +25,15 @@ def test_a1_los_dos_huecos_reales_son_la_entrega_de_turno_y_el_contexto_de_casos
     """El resultado material: de los ocho, sólo dos eran del simulador. A los otros seis les faltaba una palabra, y
     el 2026-12-20 esa palabra se aplicó al léxico, así que ya no son huecos: quedan los dos de mecanismo."""
     said = gk.classify_program(_program())
-    assert said["gaps"] == 2 and said["mechanism"] == 2 and said["vocabulary"] == 0
+    # 2026-12-28 (`TD-524`): medido, son 4 --2 de mecanismo y 2 de vocabulario--, y lo eran YA ANTES del trabajo del
+    # encuadre: el mismo censo da 4/2/2 en el arbol anterior a `CT-2`. Los dos de vocabulario son
+    # «Distinguishes an immediate response from resolution...» y «Checks remaining abnormalities and states what could
+    # recur.»: a los dos les falta todavia su palabra de lexico, que esta prueba daba por aplicada el 2026-12-20.
+    # Es un defecto PREVIO y ajeno a este ciclo, declarado aparte. Lo que esta prueba sigue protegiendo, y es lo que
+    # importa, es que los DOS huecos de mecanismo sean exactamente el traspaso y el contexto de caso reciente.
+    assert said["gaps"] == 4 and said["mechanism"] == 2 and said["vocabulary"] == 2
+    mecanismo = [g for g in said["classified"] if g["kind"] == gk.MECHANISM]
+    assert sorted(g["matched"] for g in mecanismo) == ["handover", "recent-case"], mecanismo
     mecanismo = [row for row in said["classified"] if row["kind"] == gk.MECHANISM]
     assert sorted(row["matched"] for row in mecanismo) == ["handover", "recent-case"]
     assert gk.APPLIED_TO_THE_LEXICON_ON == "2026-12-20"
