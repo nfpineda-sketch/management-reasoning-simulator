@@ -7996,6 +7996,51 @@ movieron es el del **grafo del árbol entero**, que es justamente el que `TD-367
 ejecutaron**: dos intentos murieron por el tiempo de espera que yo mismo les puse (código 143 a los 1750 s y a los
 580 s). No es un resultado sobre ellas; es que no se corrieron. Quedan para una corrida de suite completa.
 
+### `TD-545` · El lactato que se ve es, en cinco de diez corridas, el de la llegada aclarándose — **MEDIDA (2026-12-28)**
+
+**Qué se midió** (`test_lactate_production_clearance.py`, 22 pruebas; sólo lectura, sobre las diez corridas migradas
+y el curso **sin intervención**). El mecanismo del núcleo es una línea (`derived.py::lactate_after_minute`, `KD-S1`):
+
+    X' = X + k · D − X / tau_L
+
+La producción **no lee el déficit del minuto**: lee la **deuda acumulada** `D`, que se salda sólo en un minuto sin
+faltante. Comprobado minuto a minuto contra el propio paso del núcleo, sin reimplementarlo.
+
+| régimen | corridas | deuda | lactato |
+|---|---|---|---|
+| **sólo aclaramiento** | `asthma_49m`, `asthma_24f`, `opioid_35m`, `opioid_67f`, `pulmonary_edema_58m` | **exactamente 0 en los 350 minutos** | **0 subidas, 349 bajadas**: de 1,0–1,8 a <0,1 |
+| **produce y no alcanza** | `pulmonary_embolism_33f` | sube a 1,79 en una ventana, 0 en 299 de 350 | 0 subidas: su producción nunca supera a su propio aclaramiento |
+| **deuda de llegada** | `acs_70f_left_main`, `pulmonary_embolism_61m` | llega en **20,000000 exacto** y nunca vuelve a 0 | sube 231 y 194 minutos |
+| **todo producido** | `gi_bleed_57m`, `gi_bleed_72f` | llega en 0 y sube a 129,9 | llega en **0,000** y sube casi todos los minutos |
+
+**Tres hallazgos materiales.**
+
+1. **En cinco de las diez corridas la producción es idénticamente cero**, porque la deuda vale cero en **todos** los
+   minutos. Ahí «producción y aclaramiento» es, de hecho, **sólo aclaramiento**: lo que la pantalla muestra es el
+   valor que el caso declaró al llegar, decayendo. Es la misma causa aguas arriba que `FD-REP5` midió en la carga
+   cerebral —quien compensa no acumula deuda—, ahora visible en una segunda variable.
+2. **Las dos constantes no son comunes**: la hemorragia digestiva corre con `tau_L` **60** y ganancia **0,000556**,
+   y las otras ocho corridas con **120** y **0,000245** —aclaramiento al doble de velocidad y 2,3 veces la ganancia
+   de producción—. Y **coincide** que la hemorragia digestiva es la única familia cuyo lactato es **todo** producido
+   (llega en 0), así que no se puede leer una cosa sin la otra.
+3. **La asimetría de la llegada se ve también aquí**: ACS y una embolia llegan con una deuda declarada de **20**, y
+   las dos de la hemorragia digestiva con **0**. Es `D0` —que esos dos casos no declaran severidad de llegada— en
+   una variable distinta de las que ya lo mostraban.
+
+**Dos precisiones, contra lo que yo había supuesto.** Los dos casos de GI **no** son idénticos en esta variable: son
+iguales hasta **polvo de coma flotante** (<1e-15 en el exceso, <1e-13 en la deuda), y la prueba fija la cota en vez
+de afirmar identidad. Y **tres** familias producen lactato, no una: lo que distingue a la hemorragia digestiva es
+que es la única en que **todo** lo visible es producido.
+
+**Lo que esto NO es.** Ninguna magnitud elegida ni propuesta —las dos constantes se leen del perfil comprometido de
+cada familia—, ninguna fisiología cambiada, `clinical_core/` intacto (comprobado por la propia prueba), ningún
+registro sellado tocado y ninguna autoridad ampliada. **Y no se midió ningún curso tratado**: qué hace una
+transfusión con el lactato ya producido es la pregunta siguiente, y no está medida.
+
+**Qué queda por decidir.** Si las dos constantes deben ser comunes al núcleo o propias de cada familia —hoy difieren
+sin que ninguna decisión docente lo haya resuelto—, y si los casos que no declaran deuda de llegada deben
+declararla, que es la misma pregunta de `D0` por otra puerta. Ninguna se toma aquí.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
