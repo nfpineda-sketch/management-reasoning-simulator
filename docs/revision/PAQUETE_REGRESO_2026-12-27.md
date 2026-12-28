@@ -31,6 +31,40 @@ Si ves `65f376afe3f6`, está desplegada la versión estable de la demostración.
 > La huella `2cefbc7f68a9` que decía aquí antes era la del 2026-12-27. Desde entonces se publicaron `TD-507` a
 > `TD-512`, y la huella es la de la versión estable de abajo. Las dos anteriores quedan nombradas y ninguna se borra.
 
+### Apuntar el despliegue a `demo-estable`: exactamente qué hacer
+
+**No tengo acceso administrativo a Streamlit Cloud.** Comprobado en esta sesión: no hay credenciales de Streamlit en el
+entorno ni en el contenedor (`~/.streamlit/credentials.toml` no existe, ninguna variable `STREAMLIT_*`), así que
+`share.streamlit.io` responde pero no puedo administrar la aplicación. Estos cuatro pasos son tuyos.
+
+1. Entra a **share.streamlit.io** con la cuenta dueña de la aplicación.
+2. En la aplicación `clinical-management-reasoning-dev`: **⋮ → Settings → General**, campo **Branch**.
+3. Cámbialo de `clinical-encounter-v0.13` a **`demo-estable`** y guarda. La aplicación se reconstruye sola.
+4. Si la reconstrucción no arranca en unos minutos: **Manage app → Reboot app**.
+
+**Lo que esto NO toca, y por qué puedes hacerlo con tranquilidad:**
+
+| | |
+|---|---|
+| el enlace | **se conserva**: la URL pertenece a la aplicación, no a la rama |
+| la base de datos | **intacta**: vive fuera, detrás de tu secreto `MRS_DATABASE_URL`; un cambio de rama no la toca |
+| las cuentas y las invitaciones | **intactas**: están en esa base, no en el código |
+| los *Secrets* | **intactos**: son de la aplicación y sobreviven al cambio de rama |
+| el despliegue anterior | **no se elimina**: es la misma aplicación sirviendo otro commit |
+
+**Una salvedad, dicha antes y no después:** si tu panel no deja editar el campo *Branch* en su sitio y sólo ofrece
+borrar y volver a crear la aplicación, **detente y dímelo**. Eso sí liberaría el subdominio y podría costarte el enlace,
+y entonces conviene decidirlo juntos en vez de arriesgarlo.
+
+**Cómo comprobar que salió bien, sin firmar:** abre
+`https://clinical-management-reasoning-dev.streamlit.app/~/+/` y mira la línea bajo el título. Debe decir
+**`v0.24.13-clinical-encounter · build 65f376afe3f6`**.
+
+> Estado medido hoy, 2026-12-28: la aplicación está **viva** y sirve `build 7ff2ff44522b`, es decir, **la versión
+> anterior**; el reinicio todavía no ocurrió. La ruta `…/~/+/` abre sin pasar por el acceso de Streamlit Cloud y
+> muestra la pantalla de la propia aplicación: «Sign in to continue your training. New accounts require an invitation.»
+> La protección real es ésa.
+
 ### La versión estable, identificable y lista para desplegar
 
 Para que los desarrollos posteriores **no** cambien lo que ven Nathan y Sofía, la versión de la demostración vive en
