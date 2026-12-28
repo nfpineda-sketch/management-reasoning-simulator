@@ -24,9 +24,37 @@ rama).
 | | |
 |---|---|
 | lo que sirve **ahora** | `build 7ff2ff44522b` (estado anterior a la consolidación) |
-| lo que debe servir **tras el reinicio** | `build 2cefbc7f68a9` |
+| lo que debe servir **tras el reinicio** | `build 65f376afe3f6` |
 
-Si ves `2cefbc7f68a9`, está desplegado el árbol consolidado.
+Si ves `65f376afe3f6`, está desplegada la versión estable de la demostración.
+
+> La huella `2cefbc7f68a9` que decía aquí antes era la del 2026-12-27. Desde entonces se publicaron `TD-507` a
+> `TD-512`, y la huella es la de la versión estable de abajo. Las dos anteriores quedan nombradas y ninguna se borra.
+
+### La versión estable, identificable y lista para desplegar
+
+Para que los desarrollos posteriores **no** cambien lo que ven Nathan y Sofía, la versión de la demostración vive en
+una rama propia que sólo se mueve a propósito:
+
+| | |
+|---|---|
+| rama | **`demo-estable`** |
+| commit | **`fc4160e`** |
+| huella de build | **`65f376afe3f6`** |
+| versión | `v0.24.13-clinical-encounter` |
+| certificación del nivel 2 | **en curso** sobre ese mismo commit, corrida `52222438054` |
+
+**Lo que falta, y es tuyo, en una sola pantalla:** hoy la app despliega `clinical-encounter-v0.13`, que es la rama de
+desarrollo, así que **cada empuje mío cambia lo que serviría un reinicio**. En *Manage app → Settings → Branch*,
+cámbiala a **`demo-estable`**. Desde ese momento la demostración queda congelada en `fc4160e` y yo sigo trabajando sin
+tocarla; cuando haya una versión mejor, muevo la rama y te digo la huella nueva.
+
+Si prefieres no tocar la configuración, la demostración funciona igual desde la rama de desarrollo: sólo que la huella
+cambiará cada vez que publique algo, y entonces lo que comprobaste deja de ser lo que sirve.
+
+**Límite declarado:** quería dejar también una etiqueta inmutable (`demo-v1-2026-12-28`). Esta sesión **no puede
+publicar etiquetas** --GitHub las rechaza con 403, las ramas no--, así que la identificación descansa en la rama, el
+commit y la huella de build, que la propia portada escribe y puedes comprobar sin entrar.
 
 ---
 
@@ -154,6 +182,27 @@ de pantalla: el nombre del programa y el código del estado del documento, que e
 
 La sección lo dice de sí misma, en español: «no se lee ningún encuentro, no se juzga a nadie y no se puntúa nada.
 Ningún marco está aprobado como instrumento de evaluación, y nada de esto autoriza el uso con residentes».
+
+---
+
+### Qué casos abrir, y en qué orden
+
+El **sandbox docente** les deja elegir entre los **11 desafíos** del banco, así que no dependen de lo que el currículo
+asignaría a un residente. De esos once, estos tres son los que recomiendo, y digo por qué cada uno:
+
+| orden | desafío | familias | por qué éste |
+|---|---|---|---|
+| 1 | **`R1-05` · «Revisit the first explanation»** | neumonía, edema pulmonar | Es el **único que recorrí entero en un navegador real**, de la llegada al resumen final: la fisiología respondió turno a turno (PA 96/60 → 99/62 → 105/65, relleno 4 s → 3,2 s), el Management Trace se llenó y la revisión tiene sus cuatro etapas. Empezar por lo verificado. |
+| 2 | **`R2-05` · «Explain what remains after the first finding»** | hemorragia digestiva, neumonía, cólico renal, trauma | La hemorragia digestiva es la familia con **más desarrollo detrás**: la autoridad viva de desarrollo de presión, el control manual de norepinefrina, los diez caminos revisados y el cuadro clínico completo de la etapa 3B. Es donde el motor tiene más que enseñar. |
+| 3 | **`R3-01` · «Choose the next action from the observed response»** | edema pulmonar, asma, anafilaxia | Tercer año, y es el desafío que el **ejemplo publicado del Management Trace** cubre: sirve para comparar lo que ellos vean en pantalla con el registro sellado del repositorio. |
+
+Los tres son **sintéticos**, como todo el banco. Un encuentro completo les llevará unos 15–20 minutos; el sandbox
+docente **se excluye del progreso de los residentes**, así que pueden abrir, cerrar y repetir sin consecuencias.
+
+**Lo que conviene decirles antes de empezar:** el simulador no busca el diagnóstico correcto. Lo que registra es el
+**manejo**: qué vieron, qué priorizaron, qué esperaban, qué pasó y qué hicieron entonces. No hay puntaje global, ni
+ranking, ni tabla de posiciones, y la retroalimentación formativa llega **después** de que una persona docente
+revise, no sola.
 
 ---
 
