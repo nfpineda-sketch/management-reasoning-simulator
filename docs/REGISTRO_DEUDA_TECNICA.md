@@ -8080,6 +8080,41 @@ cambió ninguna fisiología, no se tocó `clinical_core/`, el lector, el registr
 encuentro —hoy no lo es en ninguno de los 16 cursos distintos— y, de serlo, si eso toca al motor heredado, al núcleo
 común (que sí tiene aclaramiento de primer orden, `TD-545`) o al acoplamiento entre ambos.
 
+### `TD-547` · Runbook de despliegue de `demo-estable`, con la huella conciliada — **ENTREGADO (2026-12-28)**
+
+**Qué se entregó.** `docs/revision/RUNBOOK_DESPLIEGUE_DEMO_ESTABLE.md`: un runbook autosuficiente de PostgreSQL,
+autenticación, inicialización administrativa, interruptores docentes y verificación de la huella, con todo
+**verificado sobre una copia limpia de `b3c9c58`** y no recordado.
+
+**La huella, conciliada.** El mandato pedía resolver «la discrepancia entre la huella informada y la que figura en el
+paquete de entrega certificado». **Entre esas dos no hay discrepancia**: el paquete dice que tras el reinicio debe
+servir `c2a10836f0e8`, y al calcularla en un `git worktree` nuevo de `b3c9c58` —sin nada del árbol de trabajo—
+`build_identity.fingerprint()` devuelve exactamente `c2a10836f0e8`. Lo que convive en los documentos son **cuatro**
+huellas y el runbook las separa: `7ff2ff44522b` (lo que servía antes), `2cefbc7f68a9` (la cabeza del 2026-12-27, ya
+superada), **`c2a10836f0e8`** (la que debe servir) y `65f376afe3f6`, que es de `fc4160e` y **no pertenece a esta
+rama**: si aparece en la portada, el despliegue está apuntando a desarrollo.
+
+**Lo que el runbook fija, verificado contra el código** (`test_deployment_runbook.py`, 20 pruebas):
+
+- PostgreSQL **no es opcional**: SQLite se rechaza en la nube aunque se declare, porque el código detecta Streamlit
+  Cloud por la ruta del checkout; los controladores ya están en `requirements.txt`; el esquema se crea solo.
+- `MRS_AUTH_MODE` desconocido **falla cerrado** y no cae a compartido ni a anónimo.
+- Las dos variables de administración van **las dos o ninguna**, el hash es `pbkdf2_sha256$600000$sal$digesto` —un
+  `md5$…` se rechaza con su propia queja— y el *bootstrap* **nunca reemplaza** una administradora existente.
+- Los rótulos de la pantalla de invitaciones que el runbook manda pulsar —«Invite role», «Create invitation»,
+  «Hide invitation»— **existen**, comprobado en `account_portal.py`.
+- La portada escribe el rótulo de build **antes** del acceso, y ese rótulo no lleva rama ni commit.
+
+**Por qué la prueba vale aunque corra en desarrollo.** Los cinco archivos que el runbook cita —`account_portal.py`,
+`account_store.py`, `app.py`, `build_identity.py`, `requirements.txt`— son **byte a byte los mismos** en `b3c9c58` y
+en la cabeza de desarrollo, y la prueba lo comprueba con `git diff`: si alguna vez divergen, se pone roja y avisa de
+que el runbook puede haber dejado de describir lo que la demostración sirve.
+
+**Lo que NO se hizo.** No se desplegó nada —es proceso de quien administra—, no se leyó la huella servida
+(`data.streamlit.io` está fuera de la lista de hosts permitidos), no se publicó ninguna etiqueta (HTTP 403 en este
+entorno), **no se enviaron invitaciones** y no se tocaron base de datos, credenciales ni permisos de ningún
+despliegue. `demo-estable` sigue en `b3c9c58` y no recibió ningún desarrollo experimental.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
