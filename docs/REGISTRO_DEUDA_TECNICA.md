@@ -8532,6 +8532,73 @@ ninguna trayectoria. La calibración, la selección y la validación clínica va
 
 **Estado.** Implementado, apagado por omisión, con invariancia y sensibilidad probadas.
 
+### `TD-555` — La bradicardia: potasio, conducción, transición de ritmo y la reserva integrada
+
+**Qué se hizo.** `phase6_mechanisms/bradycardia.py` (33 pruebas) implementa como **mecanismos comunes** las dos piezas
+que `TD-552` midió como ausentes. Nada del módulo sabe qué familia lo usa, comprobado por prueba sobre su propio
+código: el mandato prohíbe motores independientes por enfermedad.
+
+**La cadena, y por qué no es más corta.**
+
+    potasio ─┐
+             ├─→ conducción ─→ ritmo ─→ frecuencia ─→ (el núcleo hace el resto)
+    fármaco ─┘
+
+El potasio y el betabloqueo **no** actúan sobre la frecuencia: actúan sobre la **conducción**, y es el estado de
+conducción el que determina qué ritmo es posible y qué frecuencia se sostiene. Una hiperkalemia que bajara la
+frecuencia «directamente» no podría explicar por qué un marcapasos corrige un bloqueo completo y el calcio no, ni por
+qué un bloqueo completo no responde a la atropina. Medido con el testigo central y frecuencia sinusal 75:
+
+| K (mmol/L) | deterioro | estado | frecuencia |
+|---|---|---|---|
+| 4,0 | 0,000 | `intact` | 75,0 |
+| 6,0 | 0,200 | `intact` | 75,0 |
+| 7,0 | 0,600 | `high_grade` | 37,5 |
+| 8,0 | 1,000 | `complete_block` | 38,0 (escape) |
+
+**El potasio tiene dos lados.** Un mecanismo de un solo lado habría sido más simple y habría estado mal: la
+hipokalemia **no** enlentece la conducción, aumenta la excitabilidad. Son dos señales con un rango normal entre ellas,
+y sólo la de arriba alimenta la conducción — medido, a K 2,0 el lado alto vale 0 y el deterioro es 0.
+
+**El fármaco entra por la misma puerta y no se cuenta dos veces.** Con el potasio normal, un betabloqueo de 0,8 lleva
+la conducción a alto grado por sí solo. Las dos causas se componen con la **misma** función de causas independientes
+del módulo de consciencia, no una segunda: medido, una sola causa saturada basta para el bloqueo y añadir la otra no
+lo supera.
+
+**La reserva cronotrópica se integra, no se duplica.** `available_reserve_bpm` **llama** a
+`chronotropic_reserve.reserve_bpm` de la Enmienda 4 —incluida su precedencia, la reserva declarada por el caso sobre
+el techo de la familia— y añade la pieza que faltaba: si el paciente **puede usarla**. Medido con base 75 y techo 160:
+intacta **85,0 bpm**, bajo betabloqueo 0,8 **17,0**, en bloqueo completo **0,0** por grande que sea la reserva
+declarada. Ésa es la diferencia entre no subir la frecuencia por no tener reserva y no subirla por no poder usarla, que
+es exactamente lo que el mandato pedía representar.
+
+**El escape no es una fracción.** En el bloqueo completo la frecuencia es el escape en bpm absolutos y **no escala**
+con la sinusal del paciente —comprobado a 50, 75 y 130—: tratarlo como fracción habría dado un bloqueo completo más
+rápido en un paciente taquicárdico.
+
+**Propiedad medida y declarada, no callada:** con sinusal 75 y el testigo central, el alto grado sostiene **37,5** y el
+escape **38,0**, así que la frecuencia **no es monótona en el estado**. Es defendible —un bloqueo de alto grado con
+conducción lenta puede ir por debajo de un escape de la unión— y a sinusal 110 el orden se invierte, que es lo que lo
+hace una propiedad y no un defecto. Queda abierta a lectura clínica; el módulo **no** promete esa monotonía.
+
+**La transición es reversible por construcción.** La vuelta sale de la **misma** función, sin un camino de retorno
+aparte que pudiera no ser simétrico. Medido sobre una hiperkalemia progresiva que se corrige: **dos** transiciones
+—a `complete_av_block` y de vuelta a `sinus`—, la frecuencia cae por debajo de 50 y vuelve a 75. Apagado, el curso es
+idéntico al de hoy: un solo estado, una sola frecuencia, cero transiciones.
+
+**El marcapasos no lo pone la conducción.** `paced` está en el vocabulario del núcleo y **no** en el mapa de estados:
+lo pone una intervención. Confundirlos habría hecho que un bloqueo se «marcapase» solo.
+
+**Sensibilidad.** Los tres testigos llegan al bloqueo en momentos distintos de una misma rampa de potasio y el
+**orden** entre ellos se conserva.
+
+**Lo que no se hizo.** Nada encendido, ninguna magnitud elegida (nueve constantes provisionales en tres testigos),
+`clinical_core/` sin editar, ninguna autoridad ampliada, ninguna familia nueva en la sombra, ninguna pantalla lo lee y
+ninguna persona docente ha revisado nada. La atropina, el calcio, el marcapasos transcutáneo y el isoproterenol **no**
+están implementados: la cadena los admitiría como escritores, y declararlos es decisión clínica.
+
+**Estado.** Implementado, apagado por omisión, con invariancia y sensibilidad probadas.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
