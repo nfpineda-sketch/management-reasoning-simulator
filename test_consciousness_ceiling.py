@@ -16,6 +16,11 @@ que falte gravedad:
 El mecanismo comun **si** tiene un nivel 3, con su corte en 0,80, y esta **apagado por omision**. De modo que el techo
 no es una decision sobre la consciencia: es una consecuencia de que el mecanismo no corre.
 
+Y el candidato comparable lo confirma **sin elegir ninguna magnitud**: declarado el mecanismo con los testigos que ya
+existen, el opioide **si** progresa al nivel 3, y los **tres** testigos dan el mismo veredicto --difieren solo en
+cuando, por seis minutos--. Declararlo **no infla** a las demas: de las diez corridas solo se mueven las dos del
+opioide.
+
 **Nada se arregla aqui.** Ni se toca `clinical_core/`, ni se elige un corte, ni se enciende la Enmienda 2, ni se
 amplia ninguna autoridad. Solo lectura.
 """
@@ -136,3 +141,63 @@ def test_el_mecanismo_comun_no_puede_leerse_sin_declarar_la_enmienda():
     t = integration.run(runner.anchors, runner.contributors(), 1, p)
     with pytest.raises(AttributeError):
         sc.readout(t.states[0], runner.anchors, p)
+
+
+# == 5 · el candidato comparable: que pasaria con el mecanismo declarado ===============================================
+# Los tres testigos YA existen y estan ratificados solo para desarrollo. Declararlos sobre una copia del perfil no
+# elige ninguna magnitud: es la unica forma de contestar «¿deberia poder empeorar?» con fisiologia en vez de opinion.
+
+TESTIGOS = ("LOW", "CENTER_REFERENCE", "HIGH")
+
+
+def _con_mecanismo(family: str, case_id: str, witness: str, minutes: int = HORIZONTE_LARGO):
+    runner = mm._open(family, case_id)
+    p = dataclasses.replace(runner.profile, amendment_2=sc.WITNESSES[witness])
+    if runner.profile.respiratory_mechanics:
+        p = dataclasses.replace(p, respiratory_quotient=SONDA_R)
+    t = integration.run(runner.anchors, runner.contributors(), minutes, p)
+    return runner, p, t
+
+
+def test_con_el_mecanismo_declarado_el_opioide_SI_progresa_al_nivel_3():
+    for witness in TESTIGOS:
+        runner, p, t = _con_mecanismo("opioid", "opioid_35m", witness)
+        niveles = sorted({sc.readout(s, runner.anchors, p)["category_index"] for s in t.states})
+        assert max(niveles) == 3, f"{witness}: {niveles}"
+        assert 2 in niveles, f"{witness}: debe partir del 2 y subir, no nacer en 3"
+
+
+def test_los_tres_testigos_coinciden_en_el_veredicto_y_difieren_solo_en_el_cuando():
+    cruces = {}
+    for witness in TESTIGOS:
+        runner, p, t = _con_mecanismo("opioid", "opioid_35m", witness)
+        cruces[witness] = next(i for i, s in enumerate(t.states)
+                               if sc.readout(s, runner.anchors, p)["category_index"] >= 3)
+    # HIGH cruza antes y LOW despues: monotono en el testigo, como debe ser
+    assert cruces["HIGH"] < cruces["CENTER_REFERENCE"] < cruces["LOW"], cruces
+    # y todo el rango del testigo cabe en pocos minutos: el veredicto no depende de elegir uno
+    assert cruces["LOW"] - cruces["HIGH"] <= 10, cruces
+
+
+def test_quien_sube_es_la_carga_sistemica_y_no_el_estado_neurologico_declarado():
+    runner, p, t = _con_mecanismo("opioid", "opioid_35m", "CENTER_REFERENCE")
+    primarios, sistemicos = [], []
+    for s in t.states:
+        c = sc.readout(s, runner.anchors, p)["contributors"]
+        primarios.append(round(c[sc.PRIMARY], 6))
+        sistemicos.append(c[sc.SYSTEMIC])
+    assert len(set(primarios)) == 1, "el estado neurologico declarado es plano"
+    assert sistemicos[0] == 0.0 and sistemicos[-1] > 0.9, (sistemicos[0], sistemicos[-1])
+
+
+def test_declararlo_no_infla_a_las_demas_familias():
+    """La medicion de seguridad: encenderlo mueve dos de diez, y solo donde la sonda lo empuja."""
+    movidas = []
+    for family, case_id in pd._runs():
+        runner = mm._open(family, case_id)
+        if runner is None:
+            continue
+        _, p, t = _con_mecanismo(family, case_id, "CENTER_REFERENCE", minutes=60)
+        if max(sc.readout(s, runner.anchors, p)["category_index"] for s in t.states) >= 2:
+            movidas.append(f"{family}/{case_id}")
+    assert sorted(movidas) == ["opioid/opioid_35m", "opioid/opioid_67f"], movidas

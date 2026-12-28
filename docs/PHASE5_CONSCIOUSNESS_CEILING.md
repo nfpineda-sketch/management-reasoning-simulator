@@ -56,6 +56,39 @@ mecanismo no corre.
 > apagado por omisión. Esto explica, con una causa medida, lo que el registro de E4 ya había observado: que «la sala
 > nunca pasa de *Somnoliento*».
 
+## 5 · El candidato comparable: qué pasaría con el mecanismo declarado
+
+Los tres testigos (`LOW`, `CENTER_REFERENCE`, `HIGH`) **ya existen** y están ratificados sólo para desarrollo.
+Declararlos sobre una **copia** del perfil no elige ninguna magnitud, y es la única forma de contestar «¿debería poder
+empeorar?» con fisiología en vez de opinión.
+
+**Sí progresa.** Con el mecanismo declarado, `opioid_35m` pasa de 2 a **3 (`UNRESPONSIVE`)**:
+
+| testigo | cruza en el minuto | con SpO₂ |
+|---|---|---|
+| `HIGH` | **41** | 44,3 % |
+| `CENTER_REFERENCE` | **44** | 40,1 % |
+| `LOW` | **47** | 35,7 % |
+
+**Los tres testigos dan el mismo veredicto** y difieren sólo en *cuándo*, por **seis minutos** de punta a punta. El
+veredicto no depende de elegir uno.
+
+**Quién lo empuja.** El estado neurológico primario del opioide es **plano** (0,500, su propia declaración de llegada) y
+lo que sube es la **carga sistémica**: 0,000 → 1,000, que lleva el máximo por encima del corte de 0,80. Es decir, la
+consciencia progresa **por la vía común**, no por la escalera del caso.
+
+**Y no infla a las demás.** Con `CENTER_REFERENCE` declarado en las diez corridas, **sólo se mueven las dos del
+opioide**; las otras ocho se quedan en 0 o en 1, que es el nivel que su propio estado declarado les da:
+
+| corrida | niveles vistos |
+|---|---|
+| `opioid_35m`, `opioid_67f` | **2 → 3** |
+| `asthma_49m` | 1 |
+| `acs_70f_left_main`, `asthma_24f`, `gi_bleed_57m`, `gi_bleed_72f`, `pulmonary_edema_58m`, `pulmonary_embolism_61m`, `pulmonary_embolism_33f` | 0 |
+
+Es la medición de seguridad que haría falta antes de cualquier decisión: encenderlo mueve **dos de diez**, y sólo donde
+la sonda de hipoventilación lo empuja.
+
 ---
 
 ## Lo que queda a decisión docente

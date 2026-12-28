@@ -7756,3 +7756,25 @@ común; si la Enmienda 2 debe declararse donde hoy está apagada (decisión de a
 que llega en 2 debe poder empeorar, que hoy no puede.
 
 **Dónde.** `test_consciousness_ceiling.py`, `docs/PHASE5_CONSCIOUSNESS_CEILING.md`. **Abierta.**
+
+### `TD-520` · Con el mecanismo común declarado el opioide sí progresa, y los tres testigos coinciden
+
+**Qué se midió** (candidato comparable de `TD-519`, sobre copias del perfil y **sin elegir ninguna magnitud**).
+Declarando la Enmienda 2 con los testigos que ya existen y están ratificados sólo para desarrollo, `opioid_35m` **sí**
+pasa de 2 a **3 (`UNRESPONSIVE`)**: cruza en el minuto **41** con `HIGH`, **44** con `CENTER_REFERENCE` y **47** con
+`LOW` —seis minutos de punta a punta, así que **el veredicto no depende de elegir un testigo**, sólo el cuándo—.
+
+**Quién lo empuja.** El estado neurológico primario es **plano** (0,500, la declaración de llegada del caso) y lo que
+sube es la **carga sistémica** (0,000 → 1,000), que lleva el máximo por encima del corte de 0,80: la consciencia
+progresa por la **vía común**, no por la escalera del caso.
+
+**Y no infla a las demás.** Con `CENTER_REFERENCE` declarado en las diez corridas **sólo se mueven las dos del
+opioide**; las otras ocho se quedan en 0 o en 1. Es la medición de seguridad que haría falta antes de cualquier
+decisión: encenderlo mueve **dos de diez**, y sólo donde la sonda de hipoventilación lo empuja.
+
+**Lo que esto NO es.** Ni una decisión de encenderlo, ni una elección de testigo, ni validación clínica: `LOW`, `HIGH` y
+`CENTER_REFERENCE` siguen siendo testigos, `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y nadie ha revisado estas
+trayectorias.
+
+**Dónde.** `test_consciousness_ceiling.py` §5 y `docs/PHASE5_CONSCIOUSNESS_CEILING.md` §5. **Abierta a decisión
+docente**, ahora con la evidencia que la decisión necesitaba.
