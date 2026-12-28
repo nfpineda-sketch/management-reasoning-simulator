@@ -44,8 +44,8 @@ origen no es el año de formación de la persona**.
 
 ## 3. Las competencias y sus comportamientos observables
 
-Once competencias (los once desafíos del currículo), 33 comportamientos observables, **23 vinculados** a campos del
-registro del encuentro y **10 huecos** (§5). Un nivel incluye los anteriores.
+Once competencias (los once desafíos del currículo), 33 comportamientos observables, **30 vinculados** a campos del
+registro del encuentro y **3 huecos** (§5). Un nivel incluye los anteriores.
 
 *Actualizado el 2026-12-28 (`TD-250` resuelta, decisión docente del mismo día):* la cobertura **bajó** de 29 a 23, y
 bajó a propósito. Cada comportamiento declara ahora qué **pretende observar** —ejecución de una acción, priorización,
@@ -103,32 +103,45 @@ que cada motivo nombre un comportamiento que de verdad no se vincula.
 |---|---|---|
 | R1-06·b1 | Distinguishes an immediate response from resolution of the patient's needs. | la evidencia estaría en la **reflexión posterior** |
 | R1-06·b2 | Checks remaining abnormalities and states what could recur. | la evidencia estaría en la **reflexión posterior** |
-| R1-07·b1 | Separates the handover interpretation from the underlying observations. | el encuentro **sí** lo entrega y el registro **no tiene campo** para él |
-| R2-03·b2 | Compares the current presentation with the simulated recent-case context. | el encuentro **sí** lo entrega y el registro **no tiene campo** para él |
-| R1-05·b3 | Explains whether the discrepancy warrants changing priorities or treatment. | sus campos son **de otra clase de observación** |
-| R1-07·b3 | Explains how the assessment changes or supports initial priorities. | sus campos son **de otra clase de observación** |
-| R2-01·b2 | Proposes a mechanism and an action directed at it. | sus campos son **de otra clase de observación** |
-| R2-01·b3 | Revisits the mechanism and the priority after the response to treatment. | sus campos son **de otra clase de observación** |
-| R2-02·b3 | Relates conflicting evidence to the next management decision. | sus campos son **de otra clase de observación** |
-| R2-05·b2 | Connects persisting abnormalities to additional management needs. | sus campos son **de otra clase de observación** |
+| R2-04·b3 | Protects immediate patient needs while working through uncertainty. | sus campos son **de otra clase de observación** |
 
-**Los seis de la cuarta clase (2026-12-28, `TD-250`).** No les falta un campo: **tienen** uno y es de otra clase. Los
-seis son frases que piden una explicación —«Explains whether…», «Proposes a mechanism…», «Relates…», «Connects…»— y
-estaban ligados a `priority` o a `action.orders`. Una orden es evidencia de que la acción se **indicó**; no demuestra
-que el residente comprendiera su indicación, sus consecuencias o su relación con el problema clínico. Desde la
-decisión docente del 2026-12-28 cada comportamiento declara qué **pretende observar** y, cuando eso es razonamiento,
-la evidencia tiene que venir de un campo de razonamiento: `priority` y `action.orders` quedan como **corroborantes**,
-se muestran al lado y nunca vuelven observado nada. Lo que cerraría cada uno está escrito con el hueco: evidencia en
-`reasoning.problem_representation` o `reasoning.rationale`, sea porque el comportamiento se ligue también a uno de
-ellos, sea porque el encuentro gane una casilla donde el residente lo exprese.
+**De diez a tres, sin una sola pregunta nueva (2026-12-28, tarde).** Por la mañana la cuarta clase dejó diez huecos;
+la decisión docente de la tarde —«prioriza la vinculación con evidencia ya disponible… evita aumentar
+innecesariamente el número de preguntas al residente»— cerró siete de ellos, y ninguno se cerró relajando la regla:
 
-Un caso **no** cayó en esta clase y vale la pena decir por qué: `R2-04·b3` («Protects immediate patient needs while
-working through uncertainty») sigue vinculado a `priority` y `action.orders`. Lo que esa frase pide observar es que
-las necesidades inmediatas se protegieran, y eso una orden sí lo muestra; «while working through uncertainty» es la
-circunstancia, no el objeto de la observación. Añadir «uncertainty» al léxico de la intención lo habría movido, pero
-esa palabra aparece en **un solo** comportamiento de los 33: sería una excepción por desafío, que es justamente lo que
-la decisión prohíbe. Queda declarado aquí en vez de resuelto en silencio.
+- **Cinco** se cerraron **nombrando en el léxico ranuras que el encuentro ya llenaba**. El formulario de la orden
+  retenida pide `problem_representation` y `rationale` en **cada** decisión, y la página las muestra como *Working
+  model* y *Rationale*; lo que faltaba era que el léxico de campos nombrara esas ranuras para estas frases. Una frase
+  que pide que el residente **explique**, **relacione** o **conecte** se lee donde su justificación queda registrada;
+  una que pide un **mecanismo** se lee en su representación del problema. Son `R1-05·b3`, `R1-07·b3`, `R2-01·b2`,
+  `R2-01·b3`, `R2-02·b3` y `R2-05·b2` (seis frases, cinco huecos: `R2-01` aportaba dos).
+- **Dos** —`R1-07·b1` y `R2-03·b2`— dejaron de ser «el registro no tiene campo» porque **ahora lo tiene**. Las
+  casillas de encuadre quedaron cableadas en la página real del encuentro el mismo día (apagadas por omisión) y el
+  lector `CT-4` lleva la respuesta a `framing_use`, **aparte** del material, que sigue en `context`. El léxico nombra
+  la ranura de la **respuesta**, no la del material: lo que se lee es lo que esta persona dijo del traspaso o de los
+  casos que vio antes, no lo que le entregaron. Su declaración de hueco **no se borró**: sigue escrita, marcada
+  `CLOSED`, con qué la cerró (`curricular_behaviors.CLOSED_GAPS`).
 
+**El que queda, y por qué cambió de signo.** `R2-04·b3` («Protects immediate patient needs while working through
+uncertainty») **pasó** de observado a hueco, al revés que los otros siete. Por la mañana se justificaba dejarlo
+observado con este argumento: añadir «uncertainty» al léxico movería el comportamiento, pero la palabra aparece en un
+solo comportamiento de los 33, así que sería una excepción por desafío. La decisión docente del 2026-12-28 retira ese
+argumento con todas sus letras: «la clasificación de un comportamiento debe depender de lo que pretende observar, no
+de cuántos comportamientos comparten una palabra». Leída por lo que pide ver, la frase une dos observables con un
+«mientras». La principal —que las necesidades inmediatas se atendieran— sí la muestra una orden con su prioridad. La
+subordinada —que el residente estuviera trabajando **con** la incertidumbre— es un estado de su modelo de trabajo, y
+ninguna orden lo muestra. Contarlo entero por su mitad fácil es lo que `TD-250` prohíbe, así que queda parcialmente
+observable, con `priority` y `action.orders` como **corroborantes**.
+
+Lo que lo cerraría **no** es añadir una pregunta: `R2-04·b1` ya pide al residente qué observaciones difieren de la
+presentación esperada. Sería una decisión docente —que un modelo de trabajo sin resolver pueda inferirse de una
+representación del problema que nombre lo que sigue abierto— o una ranura donde el residente diga qué **no** ha
+resuelto. Ninguna de las dos se toma aquí.
+
+**Precisión nueva: la cobertura por clase.** Que un comportamiento esté vinculado ya no significa que **todas** las
+clases que su frase pretende tengan dónde leerse. `uncovered_kinds` lo dice en vez de taparlo: un comportamiento
+puede estar observado por su justificación y seguir sin campo para su anticipación. Confundir las dos cosas es
+exactamente lo que esta capa existe para no hacer.
 **Los dos de R1-06.** El registro lleva lo que el residente dijo de la decisión que estaba tomando: sus seis
 ranuras. Ninguna es una afirmación de que las necesidades del paciente quedaron, o no, resueltas, ni de qué podría
 recurrir —eso es un tiempo posterior a la decisión—. Las preguntas de debriefing de R1-06 piden exactamente esas
@@ -173,7 +186,9 @@ formativa tal como está, su lectura sería estrecha en esa una, y eso debe deci
    que decidirlo para R1-07 y R2-03; ningún caso del banco declara hoy una oportunidad de desafío R.
 5. **El encuadre entregado en el registro**: si la impresión de entrega y el contexto de casos recientes pasan a
    ser campos del registro del encuentro. Eso es una **versión nueva** del registro y un **registro sucesor** del
-   ejemplo publicado; mientras no se decida, R1-07·b1 y R2-03·b2 seguirán sin poder leerse.
+   ejemplo publicado. (R1-07·b1 y R2-03·b2 **ya se leen** desde el 2026-12-28: su evidencia es la respuesta del
+   residente, no el material. Lo que sigue pendiente es qué casos ofrecen cada elemento del encuadre: hoy 6 de 31
+   ofrecen `HANDOVER_IMPRESSION` y **0 de 31** ofrecen `RECENT_CASE_CONTEXT`.)
 
 ## 7. Lo que este paquete no hace
 

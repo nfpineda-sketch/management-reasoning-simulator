@@ -60,7 +60,10 @@ import reasoning_provenance as slots
 #: que el encuentro retenga nada. Lo que `R2-03.b2` declaraba --que leerlo despues exigiria retener algo-- era falso, y
 #: es el segundo hueco cuya razon declarada se cae al medirla. Igual que `CT-2`, esto cierra la mitad MATERIAL y no la
 #: de conducta: el campo lleva lo que el encuentro ofrecio, nunca que el residente lo haya puesto aparte.
-VERSION = "CT-3"
+#: `CT-4` (2026-12-28): el registro lleva ahora el USO que el residente hizo del encuadre, aparte del material que el
+#: encuentro le entregó. Es una **sucesora** y no una corrección: las representaciones `CT-3` siguen donde están,
+#: byte por byte, y una lectura con este código produce una fila nueva ligada a los mismos eventos.
+VERSION = "CT-4"
 SCHEMA = "clinical_management_trace_v1"
 RECORD_TYPE = "CLINICAL_MANAGEMENT_TRACE"
 
@@ -277,6 +280,37 @@ def _changes(before: Mapping, after: Mapping) -> list:
     return found
 
 
+def _framing_use(responses: Mapping | None) -> dict:
+    """Lo que el residente HIZO con el encuadre que el encuentro le entregó, en sus propias palabras.
+
+    POR QUÉ ESTÁ APARTE DE ``context``. El mandato del 2026-12-28 lo pide con esas palabras: «separa la información
+    entregada de la forma en que el residente la utiliza». `context` lleva el material —la interpretación de otro
+    clínico, los casos que esta persona vio antes— con procedencia `AUTHORED`, porque no es suyo. Esto lleva su
+    respuesta, con procedencia de lo que **dijo**, porque sí lo es. Son dos ranuras y no hay ninguna ruta que las
+    junte: juntarlas sería dar por observado un razonamiento desde un texto que el residente no escribió.
+
+    NO AÑADE NINGUNA PREGUNTA. Lo que llega aquí ya lo capturaba `framing_capture` en la página del encuentro; lo que
+    faltaba era que el registro lo leyera. Un encuentro que no ofreció la casilla, o en el que nadie la contestó,
+    rinde `UNKNOWN`, que **no** es una omisión del residente: es que no hubo oportunidad.
+    """
+    escrito = dict(responses or {})
+    salida = {}
+    for elemento in ("HANDOVER_IMPRESSION", "RECENT_CASE_CONTEXT"):
+        dicho = dict(escrito.get(elemento) or {})
+        palabras = dicho.get("words")
+        salida[elemento.lower()] = {
+            "words": field(_plain(palabras) if palabras else None,
+                           STATED if palabras else UNKNOWN,
+                           "framing capture" if palabras else None),
+            "written_at_min": field(_int(dicho.get("written_at_minute")) if palabras else None,
+                                    OBSERVED if palabras else UNKNOWN, "framing capture" if palabras else None),
+            # qué contesta, nunca el texto de lo que contesta: el material vive en `context`
+            "answers": field(elemento if palabras else None, AUTHORED if palabras else UNKNOWN,
+                             "framing capture" if palabras else None),
+        }
+    return salida
+
+
 def _context(context: Mapping | None) -> dict:
     """The clinical CONTEXT the encounter brought to every decision, read as given and never merged.
 
@@ -385,6 +419,9 @@ def _step(event: Mapping, number: int, profile: Profile, previous: Mapping | Non
         # 2b. the context the encounter BROUGHT to this decision: the handover and what this person saw before. It is
         # beside the screen, never inside it: another clinician's interpretation is not an observation of this patient.
         "context": _context(context),
+        # 2c. lo que el residente HIZO con ese contexto, en sus palabras y bajo su propia procedencia. Aparte del
+        # material, siempre: el material es de otro, la respuesta es suya.
+        "framing_use": _framing_use((context or {}).get("framing_responses")),
         # 3. the priority the resident expressed, and every other slot beside it
         "priority": resident[PRIORITY_SLOT],
         "reasoning": {name: resident[name] for name in RESIDENT_SLOTS if name != PRIORITY_SLOT},
@@ -444,7 +481,9 @@ def read(events: Sequence[Mapping], *, encounter: Mapping | None = None, arrival
     extensions: an older encounter simply yields ``UNKNOWN`` where the extensions would be). ``encounter`` and
     ``arrival`` are whatever identifiers the caller already holds, recorded as given and never invented. ``context``
     is the clinical context the encounter BROUGHT -- a handover (interpretation and observations in separate fields)
-    and the recent-case context -- read as given; an encounter that carried none yields ``UNKNOWN`` there.
+    and the recent-case context -- read as given; an encounter that carried none yields ``UNKNOWN`` there. Its
+    ``framing_responses`` key, if present, carries what the RESIDENT made of that context, and lands in a separate
+    slot of every step (``framing_use``): the material and the use of it never share a field.
     """
     profile = profile or NO_PROFILE
     turns = [item for item in (events or ()) if isinstance(item, Mapping)]

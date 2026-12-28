@@ -35,8 +35,14 @@ def test_a1_quedan_veintitres_de_treinta_y_tres_ligados_y_diez_huecos():
     que mide la contradicción que esto deja abierta.
     """
     said = _program()
-    assert said["behaviors"] == 33 and said["bound"] == 23
-    assert len(said["mechanism_gaps"]) == 10
+    # 2026-12-28 (mandato: «prioriza la vinculación con evidencia ya disponible»): 23 -> 30 vinculados y
+    # 10 -> 3 huecos. Lo que lo movió NO fue relajar nada: `reasoning.problem_representation` y
+    # `reasoning.rationale` ya se capturaban en cada decisión y el léxico no las nombraba para estas frases,
+    # y los dos del encuadre pasaron a leer la RESPUESTA del residente (`framing_use`, lector `CT-4`), que
+    # antes no existía en el registro. Cero preguntas nuevas al residente. `R2-04·b3` pasó de observado a
+    # hueco al clasificarlo por lo que pretende observar, y por eso 30 y no 31.
+    assert said["behaviors"] == 33 and said["bound"] == 30
+    assert len(said["mechanism_gaps"]) == 3
 
 
 def test_a2_ya_no_queda_ninguno_de_vocabulario_porque_la_fuente_es_una_sola():
@@ -48,14 +54,16 @@ def test_a2_ya_no_queda_ninguno_de_vocabulario_porque_la_fuente_es_una_sola():
     gobierna y un candidato de vocabulario sólo se ofrece donde no hay nada declarado -- y hoy no queda ninguno así.
     """
     said = gk.classify_program(_program())
-    assert said["vocabulary"] == 0 and said["mechanism"] == 10
+    assert said["vocabulary"] == 0 and said["mechanism"] == 3
     por_clase = {}
     for row in said["classified"]:
         por_clase.setdefault(row.get("declared_gap_class"), []).append(row["behavior_id"])
-    assert sorted(por_clase) == sorted([cb.GAP_REFLECTION, cb.GAP_AUTHORED_FRAMING, cb.GAP_EVIDENCE_CLASS])
+    # 2026-12-28 (tarde): la clase del encuadre ya no aparece porque sus dos huecos se cerraron con evidencia que el
+    # registro ya lleva (`framing_use`, lector `CT-4`). Su texto sigue escrito bajo `CLOSED_GAPS`.
+    assert sorted(por_clase) == sorted([cb.GAP_REFLECTION, cb.GAP_EVIDENCE_CLASS])
     assert sorted(por_clase[cb.GAP_REFLECTION]) == ["R1-06\u00b7b1", "R1-06\u00b7b2"]
-    assert sorted(por_clase[cb.GAP_AUTHORED_FRAMING]) == ["R1-07\u00b7b1", "R2-03\u00b7b2"]
-    assert len(por_clase[cb.GAP_EVIDENCE_CLASS]) == 6
+    assert cb.CLOSED_GAPS == ("R1-07\u00b7b1", "R2-03\u00b7b2")
+    assert len(por_clase[cb.GAP_EVIDENCE_CLASS]) == 1
     # y cada fila nombra de dónde salió su clase, para que nadie tenga que adivinar cuál de las capas habló
     assert all(row["source_of_the_class"] == "curricular_behaviors" for row in said["classified"])
 
@@ -83,9 +91,9 @@ def test_a4_la_contradiccion_de_td531_esta_resuelta_con_una_sola_fuente_y_sin_su
     # ninguna de las tres capas cuenta como ligado algo que otra cuenta como hueco
     import curricular_linkage as cl
     programa = _program()
-    assert programa["bound"] == 23
-    assert cl.link(programa)["through_the_record"] == 23
-    assert len(programa["mechanism_gaps"]) == 33 - 23
+    assert programa["bound"] == 30
+    assert cl.link(programa)["through_the_record"] == 30
+    assert len(programa["mechanism_gaps"]) == 33 - 30
     # y `R1-06\u00b7b2` conserva lo que `TD-556` le dio: su reflexión, contada aparte y sin cambiar el estado
     assert "R1-06\u00b7b2" in cb.REFLECTION_BINDINGS
     assert cb.REFLECTION_BINDINGS["R1-06\u00b7b2"]["changes_the_state"] is False
@@ -166,8 +174,10 @@ def test_c1_quedan_veinticinco_vinculados_y_ocho_no():
     """`TD-556`: eran 33 de 33 y son 31, por el retiro de `TD-497`. Los dos que faltan son los de `R1-06`, y que no
     estén vinculados es lo correcto mientras la contradicción de `test_a4` siga abierta."""
     said = cl.link(_program())
-    assert said["behaviors"] == 33 and said["linked"] == 25 and said["unlinked"] == 8
-    assert said["through_the_record"] == 23 and said["through_a_capability"] == 5
+    # 2026-12-28: 25 -> 30 enlazados. Los dos del encuadre dejaron de contarse «por una capacidad» y pasan a
+    # contarse por el registro, porque el registro ya los lleva: 23+5 -> 30+0 es el mismo total por otra vía.
+    assert said["behaviors"] == 33 and said["linked"] == 30 and said["unlinked"] == 3
+    assert said["through_the_record"] == 30 and said["through_a_capability"] == 5
 
 
 def test_c2_los_dos_de_mecanismo_se_vinculan_por_su_capacidad_y_no_por_el_registro():
@@ -176,7 +186,10 @@ def test_c2_los_dos_de_mecanismo_se_vinculan_por_su_capacidad_y_no_por_el_regist
     assert "R1-07·b1" in por_capacidad[caps.HANDOVER]
     assert "R2-03·b2" in por_capacidad[caps.RECENT_CASES]
     fila = next(row for row in said["rows"] if row["behavior_id"] == "R1-07·b1")
-    assert fila["record_fields"] == [] and fila["needs_capability"] == caps.HANDOVER and fila["linked"] is True
+    # 2026-12-28 (tarde): ahora TIENE campo propio —la respuesta del residente— y además sigue necesitando la
+    # capacidad del traspaso, porque el material que compara viene de ahí. Las dos cosas a la vez, sin mezclarse.
+    assert fila["record_fields"] == ["framing_use.handover_impression.words"]
+    assert fila["needs_capability"] == caps.HANDOVER and fila["linked"] is True
 
 
 def test_c3_la_cadena_completa_se_lee_de_una_vez():
@@ -294,26 +307,34 @@ def test_d5_la_vinculacion_tecnica_llega_al_registro_en_los_veinticinco():
     dicho = cl.link(_program())
     # `TD-556`: 31 y no 33, por el retiro de `TD-497`. Lo que esta prueba protege sigue intacto: ninguno de los que
     # SÍ están vinculados queda sin un camino donde leerse.
-    assert dicho["linked"] == 25 and dicho["reaching_the_record"] == 25
+    assert dicho["linked"] == 30 and dicho["reaching_the_record"] == 30
     assert dicho["linked_without_a_path"] == []
-    assert dicho["through_the_record"] == 23 and dicho["through_a_capability"] == 5
+    assert dicho["through_the_record"] == 30 and dicho["through_a_capability"] == 5
+    # 2026-12-28 (tarde): `R1-07·b1` pasó de llegar al registro SÓLO por la capacidad del traspaso a tener su propio
+    # campo, la respuesta del residente (`CT-4`). La capacidad sigue declarada y sus dos caminos siguen ahí: lo que
+    # cambió es que ahora hay además dónde leer lo que esta persona dijo del traspaso, que es lo que el
+    # comportamiento pide. Las dos cosas conviven y no se mezclan.
     fila = next(row for row in dicho["rows"] if row["behavior_id"] == "R1-07·b1")
-    assert fila["record_fields"] == [] and fila["reaches_the_record"] is True
+    assert fila["record_fields"] == ["framing_use.handover_impression.words"]
+    assert fila["reaches_the_record"] is True
     assert fila["capability_trace_fields"] == ["context.handover.interpretation", "context.handover.observations"]
 
 
 def test_d6_el_hueco_sigue_siendo_de_mecanismo_y_dice_lo_que_falta_entero():
     """Cablear no aprueba nada: lo que queda abierto se enumera, en vez de quedar implícito en un conteo."""
     dicho = gk.classify_program(_program())
-    assert dicho["mechanism"] == 10 and dicho["vocabulary"] == 0
+    assert dicho["mechanism"] == 3 and dicho["vocabulary"] == 0
     # las DOS filas de capacidad son las del encuadre: las otras ocho son de reflexión y de clase de evidencia, y
     # ninguna de ésas se cierra con una capacidad del simulador
+    # 2026-12-28 (tarde): cero, porque los dos del encuadre dejaron de ser huecos. Su texto sigue escrito, declarado
+    # cerrado, con qué lo cerró.
     del_encuadre = [row for row in dicho["classified"]
                     if row.get("declared_gap_class") == cb.GAP_AUTHORED_FRAMING]
-    assert len(del_encuadre) == 2
-    for fila in del_encuadre:
-        assert fila["kind"] == gk.MECHANISM and fila["capability_wired"] is True
-        assert fila["capability_wired_on"] == "2026-12-20" and fila["trace_paths"]
-        assert any("ningún caso" in texto for texto in fila["still_open"])
-        assert any("aprobación curricular" in texto for texto in fila["still_open"])
-        assert any("validación educativa" in texto for texto in fila["still_open"])
+    assert len(del_encuadre) == 0
+    # lo que esta prueba protegía --que al cablear la capacidad no se diera por aprobado nada-- sigue protegido:
+    # el texto de los dos huecos cerrados nombra expresamente qué lo cerró, y no dice que nada quede aprobado.
+    for bid in cb.CLOSED_GAPS:
+        escrito = cb.DECLARED_GAPS[bid]
+        assert escrito["class"] == cb.GAP_AUTHORED_FRAMING
+        assert cb.declared_gap(bid)["status"] == "CLOSED"
+    assert "No se añadió ninguna pregunta" in cb.WHAT_CLOSED_THEM

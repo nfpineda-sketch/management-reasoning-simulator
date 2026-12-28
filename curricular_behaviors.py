@@ -91,6 +91,31 @@ BEHAVIOR_LEXICON: tuple = (
     # existed and shown on the page as "Rationale" -- and no entry of this lexicon read it. A behavior whose own
     # words ask for a JUSTIFICATION ("justifies ...", "... using clinical evidence") belongs to that slot.
     (("justif", "using clinical evidence", "in consideration"), ("reasoning.rationale",)),
+    # 2026-12-28 (mandato: «prioriza la vinculación con evidencia ya disponible»). Seis comportamientos quedaban sin
+    # evidencia exigible NO porque el encuentro no capture su razonamiento, sino porque este léxico nunca nombró las
+    # ranuras donde ya lo guarda. `reasoning.problem_representation` y `reasoning.rationale` se escriben en CADA
+    # decisión desde que el registro existe y se ven en la página como «Working model» y «Rationale». Añadirlas aquí
+    # no añade ni una pregunta al residente: lee lo que ya dijo.
+    #
+    # Cada frase se añade por lo que la ranura CONTIENE, no por a cuántos comportamientos alcanza:
+    #   · «mechanism»  -> el mecanismo que el residente PROPONE es su representación del problema. Los dos
+    #                     comportamientos que usan la palabra piden exactamente eso.
+    #   · «explains», «relates», «connects» -> un comportamiento cuyas propias palabras piden que el residente
+    #                     EXPLIQUE, RELACIONE o CONECTE se lee donde su justificación queda registrada. Cuatro de los
+    #                     seis que dicen «explains» ya estaban ligados por otras palabras: lo que esto cierra es que
+    #                     los otros dos se leyeran en una ranura donde el residente no habló.
+    #   · «revisits»   -> volver sobre algo DESPUÉS de una respuesta es reevaluación, y la casilla existe.
+    (("mechanism",), ("reasoning.problem_representation",)),
+    (("explains", "relates ", "connects "), ("reasoning.rationale",)),
+    (("revisits",), ("reassessment.resident", "reassessment.timing")),
+    # 2026-12-28 (`CT-4`): los dos comportamientos del encuadre se leen en la respuesta del RESIDENTE, no en el
+    # material. El material ya estaba ligado arriba como CONTEXTO (`context.handover.interpretation`,
+    # `context.recent_cases`) y eso no basta: un comportamiento que pide que el residente separe la interpretación
+    # ajena de las observaciones, o que compare su caso con los que vio antes, pide verlo a ÉL hacerlo. Las casillas
+    # de encuadre lo capturan desde el 2026-12-28 y el registro lo lleva desde `CT-4`, así que esto no añade ni una
+    # pregunta: nombra una ranura que ya se llena. Las dos frases van por separado porque son dos elementos.
+    (("separates the handover",), ("framing_use.handover_impression.words",)),
+    (("recent-case context", "recent case context"), ("framing_use.recent_case_context.words",)),
     # ``reasoning.preservation_goal`` is the constraint the resident states explicitly and the application keeps
     # apart from the improvement they want ("while preserving X", "without compromising X"), so it is bound by THOSE
     # words and not by a bare "protect".
@@ -242,6 +267,45 @@ def reflection_evidence_for(behavior_id: str, record: Mapping | None) -> dict | 
                                  "afterwards about it, and it leaves the behavior's state exactly as it was.")}
 
 
+#: 2026-12-28 (mandato: «prioriza la vinculación con evidencia ya disponible»). Dos de los cuatro huecos declarados
+#: **dejaron de serlo**, y su declaración se retira AQUÍ en vez de borrarse: la razón que daban —«el registro no lleva
+#: campo para eso»— era cierta cuando se escribió y dejó de serlo el mismo día, cuando las casillas de encuadre
+#: quedaron cableadas en la página y `CT-4` las llevó al registro. Su texto íntegro sigue abajo, bajo
+#: `CLOSED_GAPS`, porque un hueco que se cierra no se desaparece: se dice qué lo cerró.
+CLOSED_GAPS: tuple = ("R1-07\u00b7b1", "R2-03\u00b7b2")
+WHAT_CLOSED_THEM = (
+    "2026-12-28: `framing_capture` quedó cableado en la página real del encuentro (apagado por omisión) y el lector "
+    "`CT-4` lleva la respuesta del residente a `framing_use`, APARTE del material que sigue en `context`. El léxico "
+    "nombra la ranura de la respuesta, no la del material: lo que se lee es lo que esta persona dijo del traspaso o "
+    "de los casos que vio antes, no lo que le entregaron. No se añadió ninguna pregunta: la casilla ya existía."
+)
+
+#: 2026-12-28. Por qué la frase de un comportamiento se parte en dos clases, cuando se parte. NO es una tabla de
+#: huecos: la clase de `GAP_EVIDENCE_CLASS` se DERIVA del comportamiento y eso sigue siendo cierto. Esto es el
+#: razonamiento, que la derivación adjunta al hueco que ella misma produjo, para que un lector vea POR QUÉ la frase
+#: pide dos cosas y no tenga que reconstruirlo. Si el léxico cambia y el comportamiento deja de ser hueco, la nota
+#: deja de adjuntarse sola: no puede sostener un hueco que la derivación no produce.
+COMPOUND_SENTENCE_NOTES: dict = {
+    "R2-04\u00b7b3": {
+        "why": ("The sentence joins two observables with 'while'. The main clause -- that immediate needs were "
+                "attended to -- an order with its priority does show. The subordinate clause -- that the resident "
+                "was working THROUGH uncertainty -- is a state of their working model, and no order shows it. "
+                "Counting the behavior as observed from its easy half is what TD-250 forbids."),
+        "source": ("competency_mapping.CHALLENGE_MAPPINGS['R2-04']['observable_behaviors'][2], read as written: "
+                   "the connective makes it compound, and each clause carries its own observation kind."),
+        "what_would_close_it": ("Binding it to `reasoning.problem_representation` WOULD be wrong: the behavior does "
+                               "not ask the resident to state a working model, it asks that they acted while theirs "
+                               "was unresolved, and the record has no field for 'was still unresolved'. Either a "
+                               "faculty decision that an unresolved working model may be inferred from a problem "
+                               "representation that names what is still open, or a slot where the resident says what "
+                               "they have not settled. It is NOT a reason to add a question: see `R2-04 · b1`, which "
+                               "already asks which observations differ from the expected presentation."),
+        "and_also": ("Measured: adding 'uncertain' to the intent lexicon moved this behavior from one class to two, "
+                     "and that is why it is a gap now. The word's reach -- one behavior of 33 -- was the argument "
+                     "the 2026-12-28 report used and is NOT the reason recorded here."),
+    },
+}
+
 DECLARED_GAPS: dict = {
     "R1-06·b1": {
         "class": GAP_REFLECTION,
@@ -280,6 +344,16 @@ DECLARED_GAPS: dict = {
                      "a reader sees beside the gap. It is evidence of understanding expressed afterwards, it is not "
                      "conduct, and the behavior's state is unchanged."),
     },
+    # 2026-12-28 (mandato: «la clasificación de un comportamiento debe depender de lo que pretende observar, no de
+    # cuántos comportamientos comparten una palabra»). El informe del 2026-12-28 por la mañana justificaba dejar este
+    # comportamiento observado con el argumento de que la palabra «uncertainty» alcanza a uno solo de los 33. Ese
+    # argumento se retira: no dice nada sobre lo que la frase pide ver.
+    #
+    # Lo que la frase pide ver, leída: «Protects immediate patient needs WHILE working through uncertainty.» Son dos
+    # cosas unidas por un «mientras». La principal —que las necesidades inmediatas se atendieran— sí la muestra una
+    # orden con su prioridad. La subordinada —que el residente estuviera **trabajando con la incertidumbre**— es un
+    # estado de su modelo de trabajo, y ninguna orden lo muestra. Así que el comportamiento es **parcialmente**
+    # observable, y contarlo entero por su mitad fácil es justo lo que `TD-250` prohíbe.
     "R1-07·b1": {
         "class": GAP_AUTHORED_FRAMING,
         "why": ("HALF of this gap closed on 2026-12-28 with reader version CT-2, and the half that is left is a "
@@ -328,6 +402,13 @@ def declared_gap(behavior_id: str, binding: Mapping | None = None) -> dict | Non
     **relación** entre lo que pretende observar y los campos que tiene ligados. Así que se deriva: con `binding`,
     cualquier comportamiento cuyos campos sean de otra clase recibe su hueco con su razón, sin que nadie lo escriba.
     """
+    # 2026-12-28: un hueco cuya declaración se retiró no se devuelve como abierto. Se devuelve DICIENDO que se
+    # cerró y qué lo cerró, de modo que un lector antiguo no lo lea como si siguiera ahí y un lector nuevo vea la
+    # historia en vez de un silencio.
+    nota = COMPOUND_SENTENCE_NOTES.get(str(behavior_id))
+    if str(behavior_id) in CLOSED_GAPS:
+        return {**dict(DECLARED_GAPS.get(str(behavior_id)) or {}), "status": "CLOSED",
+                "closed_on": "2026-12-28", "what_closed_it": WHAT_CLOSED_THEM}
     found = DECLARED_GAPS.get(str(behavior_id))
     if found:
         return {**found, "behavior_id": str(behavior_id), "approval": PROPOSED}
@@ -347,7 +428,11 @@ def declared_gap(behavior_id: str, binding: Mapping | None = None) -> dict | Non
                                         + ", ".join(atado.get("would_carry_it") or ())
                                         + "): o el comportamiento se liga también a uno de ellos, o el encuentro "
                                           "gana una casilla donde el residente lo exprese."),
-                "corroborating_fields": list(atado.get("reads_corroborating") or ())}
+                "corroborating_fields": list(atado.get("reads_corroborating") or ()),
+                # 2026-12-28: cuando la frase une dos observables, la razón de por qué se parte viaja al lado del
+                # hueco DERIVADO. La nota no crea el hueco ni lo sostiene: si el léxico cambia y la derivación deja
+                # de producirlo, esta rama no se ejecuta y la nota no se adjunta.
+                **({"compound_sentence": nota} if nota else {})}
     return None
 
 
@@ -413,7 +498,11 @@ KIND_LEXICON: tuple = (
       # añadió leyendo su frase y cada uno coincide con la clase del campo al que el comportamiento YA estaba
       # ligado, de modo que ningún `bound` cambia: lo que cierran es el hueco de clasificación, no uno de evidencia.
       "names the", "identifies new", "states a finding", "compares", "in consideration",
-      "does not cover", "weaken", "supporting it"), CAUSAL_REASONING),
+      "does not cover", "weaken", "supporting it",
+      # 2026-12-28: «uncertainty» entra por lo que NOMBRA -- un modelo de trabajo todavía sin resolver, que es
+      # representación del problema-- y no por a cuántos comportamientos alcanza. Que alcance a uno solo no es un
+      # argumento ni a favor ni en contra: lo que decide es qué pretende observar la frase.
+      "uncertain"), CAUSAL_REASONING),
     (("expect", "anticipat", "predict", "what would happen", "consequence", "will respond",
       "response to", "warrants"), ANTICIPATION),
     (("reassess", "re-assess", "checks", "rechecks", "re-checks", "revisits", "reviews", "monitors",
@@ -441,6 +530,23 @@ def observation_kinds(text: str) -> tuple:
     return tuple(encontradas)
 
 
+def _uncovered(paths, kinds) -> tuple:
+    """Las clases que la frase pretende observar y para las que NINGÚN campo atado sirve.
+
+    No cambia si el comportamiento está vinculado: un comportamiento puede estar observado por su justificación y
+    no tener campo para su anticipación. Decirlo es más preciso que un sí o un no.
+    """
+    rutas = set(paths or ())
+    sin_campo = []
+    for clase in kinds or ():
+        candidatos = set(EVIDENCE_OF_THE_KIND.get(clase) or ())
+        if not candidatos:                      # la adaptación no tiene campo por diseño: es relación ENTRE pasos
+            sin_campo.append(clase)
+        elif not (candidatos & rutas):
+            sin_campo.append(clase)
+    return tuple(sin_campo)
+
+
 def requirement_of(paths: Sequence[str], kinds: Sequence[str]) -> dict:
     """Parte los campos ligados en los que **exigen** evidencia y los que sólo **corroboran**.
 
@@ -463,11 +569,17 @@ def requirement_of(paths: Sequence[str], kinds: Sequence[str]) -> dict:
     exigidos = tuple(r for r in rutas if r not in WEAK_FOR_REASONING)
     corroborantes = tuple(r for r in rutas if r in WEAK_FOR_REASONING)
     if exigidos:
-        return {"required": exigidos, "corroborating": corroborantes, "missing_for": (), "would_carry_it": ()}
+        # 2026-12-28: con evidencia exigible, el comportamiento está vinculado -- pero eso no significa que TODAS
+        # las clases que su frase pretende tengan dónde leerse. `uncovered_kinds` lo dice en vez de taparlo: un
+        # comportamiento puede estar observado por su justificación y seguir sin campo para su anticipación, y
+        # confundir las dos cosas es exactamente lo que esta capa existe para no hacer.
+        return {"required": exigidos, "corroborating": corroborantes, "missing_for": (), "would_carry_it": (),
+                "uncovered_kinds": _uncovered(rutas, clases)}
     # sin ningún campo fuerte: la clase que exige razonamiento se quedó sin dónde leerse
     faltan = tuple(de_razonamiento)
     return {"required": (), "corroborating": corroborantes, "missing_for": faltan,
-            "would_carry_it": tuple(sorted({r for c in faltan for r in EVIDENCE_OF_THE_KIND[c] if r}))}
+            "would_carry_it": tuple(sorted({r for c in faltan for r in EVIDENCE_OF_THE_KIND[c] if r})),
+            "uncovered_kinds": _uncovered(rutas, clases)}
 
 
 #: comportamiento a el no lo vuelve observado.
@@ -531,6 +643,7 @@ def bindings_of(challenge_id: str) -> list:
                 "reads_required": list(split["required"]), "reads_corroborating": list(split["corroborating"]),
                 "missing_evidence_for": list(split["missing_for"]),
                 "would_carry_it": list(split["would_carry_it"]),
+                "uncovered_kinds": list(split.get("uncovered_kinds") or ()),
                 "bound": bool(split["required"]) if kinds else bool(evidence),
                 "source": DURING_THE_ENCOUNTER, "approval": PROPOSED}
         if not item["bound"]:

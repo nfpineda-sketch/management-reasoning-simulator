@@ -220,16 +220,36 @@ def test_b7_the_consolidated_binding_closed_four_gaps_without_widening_any_phras
     every = {item["behavior_id"]: item for challenge in curriculum.CHALLENGES
              for item in cb.bindings_of(challenge)}
     assert len(every) == 33
-    assert len([item for item in every.values() if item["bound"]]) == 23
+    # 2026-12-28 (mandato: «prioriza la vinculación con evidencia ya disponible»): 23 -> 30 vinculados y
+    # 10 -> 3 huecos. Lo que lo movió NO fue relajar nada: `reasoning.problem_representation` y
+    # `reasoning.rationale` ya se capturaban en cada decisión y el léxico no las nombraba para estas frases,
+    # y los dos del encuadre pasaron a leer la RESPUESTA del residente (`framing_use`, lector `CT-4`), que
+    # antes no existía en el registro. Cero preguntas nuevas al residente. `R2-04·b3` pasó de observado a
+    # hueco al clasificarlo por lo que pretende observar, y por eso 30 y no 31.
+    assert len([item for item in every.values() if item["bound"]]) == 30
     unbound = {key for key, item in every.items() if not item["bound"]}
     # 2026-12-28 (`TD-250`): diez, no cuatro. Los cuatro escritos siguen ahí y los seis nuevos son los que la clase
     # de observación dejó sin evidencia exigible; lo que esta prueba protege --que ninguno de los cuatro cerrados
     # el 2026-12-21 volvió a abrirse, y que ninguna frase se amplió-- sigue protegido más abajo.
-    assert set(cb.DECLARED_GAPS) <= unbound and len(unbound) == 10, unbound
-    assert not (unbound & set(CLOSED_ON_2026_12_21)), "ninguno de los cerrados volvió a abrirse"
+    # los huecos declarados que siguen abiertos son subconjunto; los CERRADOS se declaran cerrados y no están
+    assert (set(cb.DECLARED_GAPS) - set(cb.CLOSED_GAPS)) <= unbound and len(unbound) == 3, unbound
+    assert not (set(cb.CLOSED_GAPS) & unbound), "un hueco declarado cerrado no puede seguir abierto"
+    # 2026-12-28 (tarde): `R2-04·b3` es la ÚNICA excepción a esta guarda, y se nombra en vez de ablandarla. Se
+    # cerró el 2026-12-21 ligándolo a `priority`, y esa vinculación es precisamente la que la decisión docente del
+    # 2026-12-28 retira: «la clasificación debe depender de lo que pretende observar». Su frase une dos observables
+    # y `priority` cubre sólo uno. Los otros tres cerrados aquel día siguen cerrados.
+    REABIERTO_POR_DECISION_DOCENTE = {"R2-04·b3"}
+    assert unbound & set(CLOSED_ON_2026_12_21) == REABIERTO_POR_DECISION_DOCENTE
+    assert CLOSED_ON_2026_12_21["R2-04·b3"] == "priority", "lo que se retira es esa vinculación, no otra"
+    assert not ((unbound & set(CLOSED_ON_2026_12_21)) - REABIERTO_POR_DECISION_DOCENTE)
     texts = {key: str(item["behavior"]).lower() for key, item in every.items()}
     for behavior_id, slot in CLOSED_ON_2026_12_21.items():
         item = every[behavior_id]
+        if behavior_id in REABIERTO_POR_DECISION_DOCENTE:
+            # el campo sigue leyéndose: lo que se retiró es que ese campo BASTE, no que exista
+            assert slot in item["reads"] and not item["bound"]
+            assert slot in item["reads_corroborating"], item
+            continue
         assert item["bound"] and slot in item["reads"], item
         assert slot in cv.STEP_PATHS, "la ranura ya era un campo del registro"
         # al menos una de las frases que lo vincularon no alcanza a ningún otro comportamiento del currículo
@@ -241,11 +261,19 @@ def test_b7_the_consolidated_binding_closed_four_gaps_without_widening_any_phras
         reached = [key for key, text in texts.items() if phrase in text]
         assert len(reached) == 1, (phrase, reached)
         assert any(phrase in words for words, _ in cb.BEHAVIOR_LEXICON), phrase
-    # y la ranura de la justificación, que ninguna entrada leía antes, ahora la leen sólo los que la nombran
+    # y la ranura de la justificación la leen los comportamientos cuyas propias palabras piden que el residente
+    # justifique, explique, relacione o conecte. 2026-12-28 (tarde): de dos pasó a los que dicen «explains»,
+    # «relates» o «connects», y cada uno se justifica por lo que la ranura CONTIENE --la justificación que el
+    # residente escribió en esa decisión-- y no por a cuántos comportamientos alcanza la palabra.
     justifying = {key for key, item in every.items() if "reasoning.rationale" in item["reads"]}
-    assert justifying == {"R2-03·b3", "R2-04·b2"}, justifying
+    PEDIAN_JUSTIFICAR = ("justif", "using clinical evidence", "in consideration")
+    PIDEN_EXPLICAR = ("explains", "relates ", "connects ")
     for key in justifying:
-        assert "justif" in texts[key] or "using clinical evidence" in texts[key] or "in consideration" in texts[key]
+        assert any(w in texts[key] for w in PEDIAN_JUSTIFICAR + PIDEN_EXPLICAR), (key, texts[key])
+    # y ninguno que NO pida nada de eso quedó leyendo la ranura: la ampliación no se desbordó
+    for key, text in texts.items():
+        if not any(w in text for w in PEDIAN_JUSTIFICAR + PIDEN_EXPLICAR):
+            assert key not in justifying, (key, text)
 
 
 def test_b8_every_remaining_gap_says_which_problem_it_is_and_what_would_close_it():
@@ -261,14 +289,21 @@ def test_b8_every_remaining_gap_says_which_problem_it_is_and_what_would_close_it
         assert gap["source"] and gap["what_would_close_it"] and gap["why"]
         assert gap["approval"] == cb.PROPOSED
     # las clases que hoy se usan son distintas y dicen cosas distintas: no son grados de una escala
-    classes = {cb.DECLARED_GAPS[key]["class"] for key in cb.DECLARED_GAPS}
-    assert classes == {cb.GAP_REFLECTION, cb.GAP_AUTHORED_FRAMING}
+    classes = {cb.DECLARED_GAPS[key]["class"] for key in cb.DECLARED_GAPS if key not in cb.CLOSED_GAPS}
+    # 2026-12-28: el encuadre dejó de ser hueco (el registro ya lo lleva) y entró la cuarta clase, la de un
+    # comportamiento cuya frase une dos observables y sólo uno tiene campo (`R2-04·b3`).
+    assert classes == {cb.GAP_REFLECTION}
+    # la clase del encuadre sigue escrita, bajo los dos que se CERRARON: su texto no se borró
+    assert {cb.DECLARED_GAPS[key]["class"] for key in cb.CLOSED_GAPS} == {cb.GAP_AUTHORED_FRAMING}
     # 2026-12-28 (`TD-250`): la cuarta clase no se escribe en esa tabla, se DERIVA, y por eso aparece en la lectura
     # sin figurar en `DECLARED_GAPS`. Son los comportamientos cuyos campos son de otra clase de observación.
     derived = {item["behavior_id"] for item in every
                if item.get("declared_gap") and item["declared_gap"]["class"] == cb.GAP_EVIDENCE_CLASS}
-    assert derived == {"R1-05·b3", "R1-07·b3", "R2-01·b2", "R2-01·b3",
-                       "R2-02·b3", "R2-05·b2"}, derived
+    # 2026-12-28 (tarde): cinco de los seis se cerraron nombrando en el léxico las ranuras de razonamiento que el
+    # encuentro YA capturaba, sin añadir ninguna pregunta. Queda `R2-04·b3`, que entró por el otro lado: su frase
+    # une dos observables con un «mientras» y sólo uno tiene campo.
+    assert derived == {"R2-04·b3"}, derived
+    assert cb.COMPOUND_SENTENCE_NOTES["R2-04·b3"]["why"], "la razón del reparto viaja al lado del hueco"
     assert not (derived & set(cb.DECLARED_GAPS)), "una clase derivada no se escribe a mano"
     # un comportamiento con hueco sigue sin poder leerse, y el estado lo dice con su clase al lado
     said = cb.classify(ct.read([_event()]), next(item for item in every if not item["bound"]),

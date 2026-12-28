@@ -37,8 +37,11 @@ NO_EVIDENCE = "NO_EVIDENCE_IN_THIS_RECORD"
 UNREADABLE = "THE_SIMULATOR_DECIDED_THIS_STEP"
 
 #: The step fields a criterion may name. A path is read with dots; a list is read through.
-READABLE = ("state_before", "state_after", "available_information", "context", "priority", "reasoning", "action",
-            "expected_by_resident", "expected_by_model", "observed", "reassessment", "links")
+#: 2026-12-28 (`CT-4`): `framing_use` entra como leíble y va **aparte** de `context`. Es lo que el residente hizo con
+#: el material, no el material: un criterio que nombre `context.handover.interpretation` lee lo que otro clínico
+#: concluyó, y uno que nombre `framing_use.handover_impression.words` lee lo que esta persona dijo de ello.
+READABLE = ("state_before", "state_after", "available_information", "context", "framing_use", "priority", "reasoning",
+            "action", "expected_by_resident", "expected_by_model", "observed", "reassessment", "links")
 
 
 def _paths_of_a_step() -> frozenset:

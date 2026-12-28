@@ -26,7 +26,16 @@ import pytest
 import curricular_behaviors as cb
 import curricular_view as cv
 
-ESPERADOS_SIN_EVIDENCIA = {"R1-05·b3", "R1-07·b3", "R2-01·b2", "R2-01·b3", "R2-02·b3", "R2-05·b2"}
+# 2026-12-28: de los seis que la regla de `TD-250` dejó sin evidencia exigible, CINCO se cerraron el mismo día
+# nombrando en el léxico las ranuras de razonamiento que el encuentro ya capturaba —sin añadir ninguna pregunta—.
+# Queda `R2-04·b3`, que entró por el otro lado: su frase une dos observables con un «mientras» y sólo uno tiene campo.
+ESPERADOS_SIN_EVIDENCIA = {"R2-04·b3"}
+#: Los cinco que se cerraron, y con qué ranura. Se conservan nombrados para que un cambio del léxico que los
+#: devuelva a hueco se vea como lo que sería: una pérdida de cobertura, no un ajuste.
+CERRADOS_CON_LO_YA_CAPTURADO = {
+    "R1-05·b3": "reasoning.rationale", "R1-07·b3": "reasoning.rationale",
+    "R2-02·b3": "reasoning.rationale", "R2-05·b2": "reasoning.rationale",
+    "R2-01·b2": "reasoning.problem_representation", "R2-01·b3": "reasoning.problem_representation"}
 
 
 def _todos() -> dict:
@@ -113,6 +122,11 @@ def test_c1_seis_comportamientos_reales_pierden_su_evidencia_exigible():
         assert set(item["missing_evidence_for"]) <= set(cb.REQUIRES_REASONING)
         assert set(item["would_carry_it"]) <= set(cv.STEP_PATHS)
         assert item["would_carry_it"], bid
+    # 2026-12-28 (tarde): los CINCO que esta regla quitaba y que el léxico cerró el mismo día siguen cerrados, y
+    # cada uno por la ranura que le corresponde. Si uno volviera a hueco, aquí se vería.
+    for bid, ruta in CERRADOS_CON_LO_YA_CAPTURADO.items():
+        assert todos[bid]["bound"], bid
+        assert ruta in todos[bid]["reads_required"], (bid, todos[bid]["reads_required"])
 
 
 def test_c2_el_motivo_del_hueco_se_deriva_y_no_esta_escrito_a_mano():
@@ -127,8 +141,11 @@ def test_c2_el_motivo_del_hueco_se_deriva_y_no_esta_escrito_a_mano():
         assert hueco["source"] and hueco["what_would_close_it"]
         assert hueco["approval"] == cb.PROPOSED
     # y sin la vinculación no se puede derivar: la función lo dice en vez de inventarlo
-    assert cb.declared_gap("R2-02·b3") is None
-    assert cb.declared_gap("R2-02·b3", todos["R2-02·b3"]) is not None
+    # 2026-12-28 (tarde): `R2-02·b3` dejó de ser hueco al nombrar el léxico `reasoning.rationale`, así que el
+    # ejemplo de «sin la vinculación no se puede derivar» pasa al que SÍ es hueco hoy.
+    assert cb.declared_gap("R2-04·b3") is None
+    assert cb.declared_gap("R2-04·b3", todos["R2-04·b3"]) is not None
+    assert cb.declared_gap("R2-02·b3", todos["R2-02·b3"]) is None, "ya no es hueco: tiene rationale"
 
 
 def test_c3_un_comportamiento_de_pura_ejecucion_conserva_su_orden_como_evidencia():
@@ -140,21 +157,42 @@ def test_c3_un_comportamiento_de_pura_ejecucion_conserva_su_orden_como_evidencia
     assert cb.CAUSAL_REASONING not in ejecucion["observation_kinds"]
 
 
-def test_c4_el_caso_que_NO_cayo_en_la_regla_queda_declarado_y_no_resuelto_en_silencio():
-    """`R2-04·b3` («Protects immediate patient needs while working through uncertainty») sigue vinculado.
+def test_c4_r2_04_b3_se_clasifica_por_lo_que_pretende_observar_y_no_por_cuantos_comparten_la_palabra():
+    """`R2-04·b3` («Protects immediate patient needs while working through uncertainty») es un HUECO desde el
+    2026-12-28 por la tarde, y lo es por una razón estructural.
 
-    Lo que esa frase pide observar es que las necesidades inmediatas se protegieran, y eso una orden sí lo muestra;
-    «while working through uncertainty» es la circunstancia, no el objeto de la observación. Añadir «uncertainty» al
-    léxico de la intención lo habría movido, pero esa palabra aparece en **un solo** comportamiento de los 33: sería
-    una excepción por desafío, que es justo lo que la decisión prohíbe. Se mide aquí en vez de resolverse a escondidas.
+    LO QUE ESTA PRUEBA PROTEGÍA ANTES, Y POR QUÉ SE CAMBIÓ. La versión de la mañana afirmaba lo contrario —que el
+    comportamiento seguía vinculado— con este argumento: añadir «uncertainty» al léxico de la intención lo movería,
+    pero la palabra aparece en un solo comportamiento de los 33, así que añadirla sería una excepción por desafío.
+    La decisión docente del 2026-12-28 retira ese argumento con todas sus letras: «la clasificación de un
+    comportamiento debe depender de lo que pretende observar, no de cuántos comportamientos comparten una palabra».
+    El alcance de la palabra se sigue midiendo abajo, pero ya no decide nada.
+
+    LO QUE LA FRASE PIDE VER. Son dos cosas unidas por un «mientras». La principal —que las necesidades inmediatas se
+    atendieran— sí la muestra una orden con su prioridad. La subordinada —que el residente estuviera trabajando CON la
+    incertidumbre— es un estado de su modelo de trabajo, y ninguna orden lo muestra. Por eso el comportamiento es
+    parcialmente observable, y contarlo entero por su mitad fácil es lo que `TD-250` prohíbe.
     """
     todos = _todos()
     item = todos["R2-04·b3"]
-    assert item["bound"] and set(item["reads_required"]) == {"priority", "action.orders"}
-    assert set(item["observation_kinds"]) <= {cb.EXECUTION, cb.PRIORITIZATION}
-    # y la palabra que lo movería alcanza exactamente un comportamiento, que es la medición que lo deja fuera
+    # ya no está vinculado, y sus dos campos son exactamente los que la regla llama corroborantes
+    assert not item["bound"]
+    assert set(item["reads"]) == {"priority", "action.orders"}
+    assert set(item["reads_corroborating"]) == {"priority", "action.orders"} and not item["reads_required"]
+    # la frase pide ver dos clases, y la que se quedó sin campo se nombra
+    assert set(item["observation_kinds"]) == {cb.PRIORITIZATION, cb.CAUSAL_REASONING}
+    assert item["missing_evidence_for"] == [cb.CAUSAL_REASONING]
+    # el hueco se DERIVA (no está escrito en la tabla) y lleva al lado por qué la frase se parte
+    hueco = item["declared_gap"]
+    assert "R2-04·b3" not in cb.DECLARED_GAPS
+    assert hueco["class"] == cb.GAP_EVIDENCE_CLASS
+    assert hueco["compound_sentence"]["why"] and "while" in hueco["compound_sentence"]["why"]
+    # y lo que lo cerraría dice expresamente que NO es añadir una pregunta
+    assert "NOT a reason to add a question" in hueco["compound_sentence"]["what_would_close_it"]
+    # el alcance de la palabra se mide y se deja registrado, pero ya no es un argumento: la nota lo dice así
     con_la_palabra = [bid for bid, x in todos.items() if "uncertain" in str(x["behavior"]).lower()]
     assert con_la_palabra == ["R2-04·b3"]
+    assert "is NOT the reason recorded here" in hueco["compound_sentence"]["and_also"]
 
 
 # -- D · lo corroborante se muestra y nunca vuelve observado nada -------------------------------------------------
@@ -183,9 +221,14 @@ def _traza(reasoning: dict | None = None) -> dict:
 
 def test_d1_con_orden_y_prioridad_pero_sin_razonamiento_el_estado_no_es_observado():
     todos = _todos()
-    atado = todos["R2-02·b3"]                      # «Relates conflicting evidence to the next management decision.»
+    # 2026-12-28 (tarde): el ejemplo pasa a `R2-04·b3`, el único que hoy tiene orden y prioridad y ningún campo de
+    # razonamiento. `R2-02·b3` dejó de servir de ejemplo porque ya lee `reasoning.rationale`.
+    atado = todos["R2-04·b3"]                      # «Protects immediate patient needs while working through uncertainty.»
     dicho = cb.classify(_traza(), atado)
     assert dicho["state"] != cb.OBSERVED
+    # Medido: el estado es NO EVALUABLE en este encuentro, no «información insuficiente». Es la lectura correcta y
+    # la distinción importa: no es que falte un dato, es que este encuentro no tiene campo donde ese observable
+    # aparecería. Ninguno de los dos es un puntaje ni una falla del residente.
     assert dicho["state"] == cb.NOT_ASSESSABLE and dicho["gap_class"] == cb.GAP_EVIDENCE_CLASS
     assert "no demuestra" in dicho["why"]
 
@@ -216,16 +259,16 @@ def test_d3_lo_corroborante_viaja_en_su_propio_campo_en_los_cinco_desenlaces():
 def test_e1_las_tres_capas_que_releian_la_frase_dan_hoy_el_mismo_numero():
     import curricular_registry as cr, curricular_linkage as cl
     programa = cr.programs()["EMERGENCY_MEDICINE_REFERENCE"]
-    assert programa["behaviors"] == 33 and programa["bound"] == 23
-    assert cl.link(programa)["through_the_record"] == 23
-    assert len([x for x in _todos().values() if x["bound"]]) == 23
-    assert len(programa["mechanism_gaps"]) == 10
+    assert programa["behaviors"] == 33 and programa["bound"] == 30
+    assert cl.link(programa)["through_the_record"] == 30
+    assert len([x for x in _todos().values() if x["bound"]]) == 30
+    assert len(programa["mechanism_gaps"]) == 3
 
 
 def test_e2_el_clasificador_de_huecos_lee_la_fuente_en_vez_de_releer_la_frase():
     import curricular_registry as cr, curricular_gap_kind as gk
     dicho = gk.classify_program(cr.programs()["EMERGENCY_MEDICINE_REFERENCE"])
-    assert dicho["vocabulary"] == 0 and dicho["mechanism"] == 10
+    assert dicho["vocabulary"] == 0 and dicho["mechanism"] == 3
     assert all(row["source_of_the_class"] == "curricular_behaviors" for row in dicho["classified"])
     # y la contradicción de `R1-06` tiene una sola respuesta
     por_id = {row["behavior_id"]: row for row in dicho["classified"]}
@@ -237,13 +280,16 @@ def test_e3_el_detalle_de_la_capacidad_se_conserva_bajo_la_clase_declarada():
     """Leer la fuente no puede costar precisión: donde la frase sabía qué capacidad falta, eso se conserva."""
     import curricular_registry as cr, curricular_gap_kind as gk
     dicho = gk.classify_program(cr.programs()["EMERGENCY_MEDICINE_REFERENCE"])
+    # 2026-12-28 (tarde): los dos del encuadre ya no son huecos —el registro lleva la respuesta del residente desde
+    # `CT-4`—, así que la clase ya no aparece en la lectura. Su texto no se borró: sigue en `DECLARED_GAPS` bajo
+    # `CLOSED_GAPS`, con qué lo cerró.
     del_encuadre = [row for row in dicho["classified"]
                     if row["declared_gap_class"] == cb.GAP_AUTHORED_FRAMING]
-    assert len(del_encuadre) == 2
-    assert all(row["capability_wired"] and row["trace_paths"] for row in del_encuadre)
+    assert len(del_encuadre) == 0
+    assert set(cb.CLOSED_GAPS) == {"R1-07·b1", "R2-03·b2"} and cb.WHAT_CLOSED_THEM
     # y donde la frase ya no puede clasificarse, no se inventa una capacidad
     de_evidencia = [row for row in dicho["classified"] if row["declared_gap_class"] == cb.GAP_EVIDENCE_CLASS]
-    assert len(de_evidencia) == 6
+    assert len(de_evidencia) == 1
     assert all(not row["capability_wired"] and not row["trace_paths"] for row in de_evidencia)
 
 
@@ -252,11 +298,15 @@ def test_e3_el_detalle_de_la_capacidad_se_conserva_bajo_la_clase_declarada():
 def test_f1_la_cobertura_curricular_bajo_y_no_subio():
     """«No aumentes artificialmente la cobertura curricular.» Medido: 29 → 23, y ningún hueco anterior se cerró."""
     todos = _todos()
-    assert len([x for x in todos.values() if x["bound"]]) == 23
-    # los cuatro huecos escritos siguen siendo huecos
-    for bid in cb.DECLARED_GAPS:
+    assert len([x for x in todos.values() if x["bound"]]) == 30
+    # 2026-12-28 (tarde): los huecos escritos que siguen ABIERTOS siguen siendo huecos. Los dos del encuadre se
+    # cerraron con evidencia que el registro ya lleva (`framing_use`, lector `CT-4`) y están nombrados en
+    # `CLOSED_GAPS`: su texto no se borró, se declaró cerrado.
+    for bid in set(cb.DECLARED_GAPS) - set(cb.CLOSED_GAPS):
         assert not todos[bid]["bound"], bid
-    # y los seis nuevos son exactamente los que perdieron evidencia exigible, ni uno más
+    for bid in cb.CLOSED_GAPS:
+        assert todos[bid]["bound"], f"{bid} se declaró cerrado y debe estar vinculado"
+    # y el nuevo es exactamente el que perdió evidencia exigible, ni uno más
     nuevos = {bid for bid, x in todos.items() if not x["bound"]} - set(cb.DECLARED_GAPS)
     assert nuevos == ESPERADOS_SIN_EVIDENCIA
 

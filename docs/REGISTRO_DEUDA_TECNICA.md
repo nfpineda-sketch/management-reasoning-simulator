@@ -9251,3 +9251,46 @@ corregir».
 una lista literal de dos nombres y se rompía al nombrarlo otros dos **arneses**. Falla igual en la base: no es una
 regresión. Lo que protege no es que sean dos archivos sino que **ninguno sea la aplicación**, y ahora comprueba eso,
 más que el módulo siga existiendo, para que no se vuelva verde por desaparición.
+
+## TD-566 · La cobertura curricular subió de 23 a 30 sin añadir una pregunta, y lo que falta cambió de forma
+
+**Fecha:** 2026-12-28 · **Decisión:** mandato del 2026-12-28, punto 2e («huecos curriculares») · **Estado:** abierto
+
+**Qué pasó.** Por la mañana, al resolver `TD-250`, la cobertura bajó de 29 a 23 vinculados y los huecos subieron a
+diez. Por la tarde, la decisión docente —«prioriza la vinculación con evidencia ya disponible… añade captura de
+razonamiento únicamente cuando exista una capacidad que el encuentro no pueda observar de otra manera… evita aumentar
+innecesariamente el número de preguntas al residente»— cerró siete de esos diez, con **cero** preguntas nuevas:
+
+- **Cinco** por el léxico de campos: `reasoning.problem_representation` y `reasoning.rationale` se escriben en
+  **cada** decisión desde que el registro existe, y el léxico simplemente no las nombraba para estas frases. Una
+  frase que pide **explicar**, **relacionar** o **conectar** se lee donde queda la justificación del residente; una
+  que pide un **mecanismo**, en su representación del problema. `R1-05·b3`, `R1-07·b3`, `R2-01·b2`, `R2-01·b3`,
+  `R2-02·b3`, `R2-05·b2`.
+- **Dos** porque el registro ganó el campo: el lector pasó a `CT-4` y lleva el **uso** que el residente hizo del
+  encuadre (`framing_use`), aparte del material, que sigue en `context`. `R1-07·b1`, `R2-03·b2`.
+
+**El que cambió de signo.** `R2-04·b3` pasó de observado a hueco. El argumento de la mañana para dejarlo observado
+—que «uncertainty» alcanza a un solo comportamiento de 33, así que añadirla sería una excepción por desafío— lo
+retira la decisión docente con todas sus letras. Leída por lo que pide ver, la frase une dos observables con un
+«mientras»: la principal la muestra una orden con su prioridad; la subordinada, un modelo de trabajo sin resolver, no
+la muestra ninguna orden.
+
+**Lo que queda abierto a decisión docente.**
+1. `R2-04·b3`: ¿puede inferirse un modelo de trabajo **sin resolver** de una representación del problema que nombre
+   lo que sigue abierto? Si no, haría falta una ranura donde el residente diga qué **no** ha resuelto —y eso sí sería
+   una pregunta nueva, que el mandato pide evitar. No se toma aquí.
+2. `R1-06·b1` y `R1-06·b2` siguen siendo huecos de **reflexión posterior**, como la decisión del 2026-12-27 pidió.
+3. **`RECENT_CASE_CONTEXT` no lo ofrece ningún caso**: 0 de 31. `R2-03·b2` está vinculado a un campo que hoy no se
+   llena nunca. Eso **no** es una falla del residente —la capa de oportunidad lo dice como «no evaluable»— pero sí
+   deja la vinculación sin ejercitar. El mandato autoriza variantes sintéticas donde ese contexto sea
+   curricularmente pertinente; **no se han creado**.
+4. `uncovered_kinds` es precisión nueva y **nadie la lee en pantalla**: un comportamiento puede estar observado por su
+   justificación y seguir sin campo para su anticipación. Hoy eso viaja en la lectura y no se muestra.
+
+**Lo que NO cambió.** Ninguna pregunta nueva al residente. Ninguna garantía se relajó: las 21 guardas que se
+repuntaron conservan lo que protegían, y la única excepción —`R2-04·b3`, cerrado el 2026-12-21 ligándolo a
+`priority`— está **nombrada** en la prueba en vez de ablandar la guarda. Las dos declaraciones de hueco que dejaron
+de ser ciertas se **retiran diciendo por qué** (`CLOSED_GAPS`, `WHAT_CLOSED_THEM`) y su texto sigue escrito. El
+ejemplo publicado del Trace ganó su **octavo sucesor**, sellado e indexado; las ocho representaciones anteriores
+siguen byte por byte. Sin fisiología nueva, sin tocar `clinical_core/` ni el lector de órdenes, sin ampliar ninguna
+autoridad, sin marco curricular aprobado y sin iniciar el piloto.

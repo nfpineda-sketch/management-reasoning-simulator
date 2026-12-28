@@ -67,6 +67,16 @@ CHAIN = (
      "frase, porque su desafio no es R2-03; la representacion cambia igual porque la version del lector es "
      "parte de lo que el registro dice de si mismo, y el contrato de versionado manda un sucesor, no una "
      "correccion."),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_8.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_8", "2026-12-28",
+     "el lector paso a la version CT-4: el registro lleva ahora, en una ranura propia de cada paso "
+     "(`framing_use`), el USO que el residente hizo del encuadre que el encuentro le entrego, APARTE del material, "
+     "que sigue en `context`. El material es de otro clinico y viaja con procedencia AUTHORED; la respuesta es del "
+     "residente y viaja con la suya. No hay ninguna ruta que las junte, porque juntarlas seria dar por observado un "
+     "razonamiento desde un texto que el residente no escribio. ESTE ejemplo no gana ninguna respuesta, porque su "
+     "encuentro no ofrecio la casilla: sus dos elementos rinden UNKNOWN, que NO es una omision del residente sino "
+     "que no hubo oportunidad. La representacion cambia igual porque la version del lector es parte de lo que el "
+     "registro dice de si mismo, y el contrato de versionado manda un sucesor, no una correccion. Las ocho "
+     "representaciones anteriores siguen byte por byte bajo su propia version."),
 )
 #: La cadena resuelta a rutas, en el mismo orden.
 RECORDS = tuple((ROOT / "docs" / "revision" / name, record_id) for name, record_id, _, _ in CHAIN)

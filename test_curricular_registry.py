@@ -63,11 +63,20 @@ def test_e1_emergency_medicine_is_assembled_from_what_this_repository_verified()
     # no que el residente comprendiera su indicación. La cobertura BAJA a propósito de 29 a 23, y los seis huecos
     # nuevos **no están escritos a mano**: se derivan del propio comportamiento, que es lo que hace que la regla no
     # necesite ninguna excepción por desafío.
-    assert program["behaviors"] == 33 and program["bound"] == 23 and len(program["mechanism_gaps"]) == 10
+    # 2026-12-28 (mandato: «prioriza la vinculación con evidencia ya disponible»): 23 -> 30 vinculados y
+    # 10 -> 3 huecos. Lo que lo movió NO fue relajar nada: `reasoning.problem_representation` y
+    # `reasoning.rationale` ya se capturaban en cada decisión y el léxico no las nombraba para estas frases,
+    # y los dos del encuadre pasaron a leer la RESPUESTA del residente (`framing_use`, lector `CT-4`), que
+    # antes no existía en el registro. Cero preguntas nuevas al residente. `R2-04·b3` pasó de observado a
+    # hueco al clasificarlo por lo que pretende observar, y por eso 30 y no 31.
+    assert program["behaviors"] == 33 and program["bound"] == 30 and len(program["mechanism_gaps"]) == 3
     gaps = {item["behavior_id"]: item for item in program["mechanism_gaps"]}
-    assert set(cb.DECLARED_GAPS) <= set(gaps), gaps          # ninguna declaración escrita se perdió
+    # 2026-12-28 (tarde): las declaraciones escritas que siguen ABIERTAS son las que deben estar; las dos cerradas
+    # conservan su texto fuera de la lista de huecos, declaradas cerradas y con qué las cerró.
+    assert (set(cb.DECLARED_GAPS) - set(cb.CLOSED_GAPS)) <= set(gaps), gaps
+    assert not (set(cb.CLOSED_GAPS) & set(gaps))
     derivados = set(gaps) - set(cb.DECLARED_GAPS)
-    assert len(derivados) == 6 and all(gaps[bid]["declared_gap"]["class"] == cb.GAP_EVIDENCE_CLASS
+    assert len(derivados) == 1 and all(gaps[bid]["declared_gap"]["class"] == cb.GAP_EVIDENCE_CLASS
                                       for bid in derivados), derivados
     for behavior_id, gap in gaps.items():
         assert gap["declared_gap"]["class"] in cb.GAP_CLASSES
@@ -81,7 +90,12 @@ def test_e1_emergency_medicine_is_assembled_from_what_this_repository_verified()
     # and every declared gap is a behavior that really is unbound, so the table cannot rot in either direction
     bound = {item["behavior_id"] for entry in program["competencies"] for item in entry["bindings"]
              if item["bound"]}
-    assert not (bound & set(cb.DECLARED_GAPS)), "a behavior that binds has no gap to declare"
+    # 2026-12-28 (tarde): the two framing behaviors now bind, and their declaration is RETIRED rather than deleted:
+    # `CLOSED_GAPS` names them and `declared_gap` returns them marked CLOSED with what closed them. So the table
+    # cannot rot in either direction -- what binds has no OPEN gap, and what closed says so.
+    assert not (bound & (set(cb.DECLARED_GAPS) - set(cb.CLOSED_GAPS))), "a behavior that binds has no open gap"
+    assert set(cb.CLOSED_GAPS) <= bound, "a gap declared closed must actually bind"
+    assert all(cb.declared_gap(bid)["status"] == "CLOSED" for bid in cb.CLOSED_GAPS)
 
 
 def test_e2_the_training_levels_are_the_curriculum_s_and_a_level_includes_the_ones_before_it():
@@ -183,20 +197,22 @@ def test_e6_a_case_proposal_is_a_specification_and_stops_before_writing_a_case()
     # 2026-12-28 (`TD-250`): `R2-05·b2` («Connects persisting abnormalities to additional management needs»)
     # pretende observar razonamiento causal y su único campo era `priority`. Deja de poder observarse, y la
     # especificación lo DICE en vez de contarlo entre los que sí: ésa es la diferencia que la decisión pedía.
-    assert len(spec["behaviors_to_observe"]) == 2
-    assert [item["behavior_id"] for item in spec["behaviors_that_cannot_be_observed_yet"]] == ["R2-05·b2"]
+    # 2026-12-28 (tarde): `R2-05·b2` («Connects persisting abnormalities...») volvió a ser observable, y no por
+    # relajar la regla: su frase pide que el residente CONECTE, y la justificación que escribe en cada decisión es
+    # donde eso se lee. Los tres vuelven a estar, sin ninguna pregunta nueva.
+    assert len(spec["behaviors_to_observe"]) == 3
+    assert [item["behavior_id"] for item in spec["behaviors_that_cannot_be_observed_yet"]] == []
     assert all(set(item["records_in"]) <= cv.STEP_PATHS for item in spec["behaviors_to_observe"])
     # and a competency that still has a gap carries it into the specification, with its declared reason.
     # 2026-12-28 (`TD-250`): R1-07 lleva ahora DOS, uno de cada clase. El primero es el de la entrega de turno —el
     # encuentro lo entrega y el registro no tiene campo—; el segundo («Explains how the assessment changes or
     # supports initial priorities») sólo tenía `priority`, que no es evidencia de una explicación.
+    # 2026-12-28 (tarde): R1-07 ya no lleva ninguno. `b1` se cerró con la respuesta del residente al encuadre, que
+    # el registro lleva desde `CT-4`, y `b3` («Explains how the assessment changes...») con la justificación que ya
+    # escribía en cada decisión. Ninguna pregunta nueva: dos ranuras que el encuentro ya llenaba.
     handover = cp.propose(program, "R1-07", training_level=1, family="acs")
-    assert [item["behavior_id"] for item in handover["behaviors_that_cannot_be_observed_yet"]] == \
-        ["R1-07·b1", "R1-07·b3"]
-    assert handover["behaviors_that_cannot_be_observed_yet"][0]["declared_gap"]["class"] == \
-        cb.GAP_AUTHORED_FRAMING
-    assert handover["behaviors_that_cannot_be_observed_yet"][1]["declared_gap"]["class"] == \
-        cb.GAP_EVIDENCE_CLASS
+    assert [item["behavior_id"] for item in handover["behaviors_that_cannot_be_observed_yet"]] == []
+    assert len(handover["behaviors_to_observe"]) == 3
     assert "NOT PERFORMED HERE" in spec["generation"]
     assert "not a case" in spec["what_this_is_not"]
     assert spec["competency"]["locator"], "the competency carries where it is in the document"

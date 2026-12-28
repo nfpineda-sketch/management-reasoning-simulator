@@ -28,7 +28,7 @@ La diferencia es de **1 módulos y 35 lecturas**, y tiene dos causas que convien
   siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta
   medida cuenta nodos y no contextos de lectura.
 
-El grafo de llamadas tiene **2785 nodos** y **7697 aristas** resueltas, y no
+El grafo de llamadas tiene **2787 nodos** y **7702 aristas** resueltas, y no
 resuelve:
 
 > Las cifras de arriba se re-midieron el 2026-12-27 sobre el árbol fusionado. Las anteriores --2704
@@ -241,7 +241,7 @@ cuántas condiciones se evalúan, no cuáles fallan: cuáles de las diez condici
 ## Apéndice · cómo se reproduce
 
 Arnés `test_integration_cost_analysis.py`; pruebas `test_integration_cost.py`. Esquema `integration_cost_v1`. Llamadas de IA:
-**0**. Huella de la medición: `458d870f0a43bd00215f4747d9146723f7d5339209c6351fb2cacd95c5a0d483`.
+**0**. Huella de la medición: `078cb8a9e7b6828be9a01488242d4cf33e5199d2617b98650d0c271d6d4f2ae2`.
 
 La huella cubre lo que este documento enseña —el censo, los niveles, el orden, las compuertas y el alcance de las
 ocho piezas— y **no** la versión del código: cambia cuando cambia una medición, no cuando cambia el commit.
