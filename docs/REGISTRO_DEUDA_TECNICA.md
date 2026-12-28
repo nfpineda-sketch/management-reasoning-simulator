@@ -9366,3 +9366,27 @@ Ver `docs/PHASE6_MEMBRANE_EXCITABILITY.md`.
    conservan; `chosen: None`.
 4. **Sin aprobar:** las cuatro magnitudes de la membrana (pendiente del reposo, umbral de inicio, desplazamiento del
    umbral por dosis, inicio y duración) son candidatos con tres testigos, ninguno elegido.
+
+## TD-571 · La matriz única de promoción: 3 de 8 recomendadas, ninguna decidida
+
+**Fecha:** 2026-12-28 · **Decisión:** mandato del 2026-12-28, punto 1 · **Estado:** abierto, esperando decisión
+
+`docs/PHASE6_PROMOTION_MATRIX.md`, **generado** por `test_phase6_promotion_matrix_analysis.render()` y no editable a
+mano (guarda `test_h1`). Las nueve cosas que el mandato pide, por enmienda, con el mecanismo y el criterio de retiro
+**leídos** de `DESTINATIONS` para que no haya dos copias.
+
+**Lo que recomiendo, con `decided: False` en las ocho filas:**
+
+1. `AMENDMENT_6_CONSCIOUSNESS` — **promover primero**. 6 familias, **0 parámetros pendientes**, 0 dependencias,
+   paciente completo. Su bloqueo no es un número: es que conviven tres lecturas y el canal común vale cero en las
+   veinte trayectorias. Promoverla **es** resolver `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED`, no esperarla.
+2. `AMENDMENT_6_HAEMORRHAGE` — **segundo**. 0 parámetros, 0 dependencias, y su bloqueo está acotado por medición a
+   un punto: la divergencia es **de transfusión**, no un desacuerdo general entre motores.
+3. `AMENDMENT_6_CONDUCTION` — **tercero y en dos pasos**: el bloqueo estructural no exige ninguna magnitud y repara
+   un defecto demostrado; la membrana, sólo después de elegir una de las dos lecturas del potasio.
+
+**Las cinco restantes: no promover**, cada una con qué adelantar mientras tanto (guarda `test_f2`). Las decisiones
+docentes ya tomadas no se reabren: el residual torácico sigue sin adoptarse y la basal del lactato sin fijarse
+(guarda `test_f4`).
+
+**Decisión pendiente:** cuáles de las tres promover y en qué orden. Nada se ejecuta hasta entonces.
