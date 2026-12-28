@@ -81,9 +81,18 @@ def test_h2_the_two_framing_gaps_cannot_be_closed_with_what_exists_today():
     live = ct.read([EVENT], encounter={"case_id": "synthetic"})
     assert live["encounter"]["arrival"]["value"] is None
     assert live["encounter"]["arrival"]["provenance"] == ct.UNKNOWN
-    # 2 · ningún campo de un paso es una ruta de encuadre: un criterio sólo puede nombrar campos de un paso
-    assert not [path for path in cv.STEP_PATHS
-                if any(word in path for word in ("arrival", "framing", "handover", "prime"))]
+    # 2 · lo que un criterio puede nombrar es un campo de un PASO, y el encuadre no llega a ninguno de los que
+    #     llevan la evidencia de la persona. Antes esta linea decia que ninguna ruta de un paso contiene «handover»,
+    #     y era FALSO: el bloque `context` del paso existe desde que existe el registro, con sus ranuras vacias. Lo
+    #     que hace al hueco un hueco no es que falte la ruta, sino que NADA la llena; y una ruta de `context` es
+    #     material del encuentro, que nunca cuenta como conducta de la persona.
+    encuadre = sorted(path for path in cv.STEP_PATHS
+                      if any(word in path for word in ("arrival", "framing", "handover", "prime")))
+    assert encuadre and all(path.startswith("context.") for path in encuadre), encuadre
+    assert all(cb._is_context(path) or path.startswith("context.") for path in encuadre), encuadre
+    vacio = ct.read([EVENT], encounter={"case_id": "synthetic"})["steps"][0]
+    traido = ((vacio.get("context") or {}).get("handover") or {}).get("interpretation") or {}
+    assert traido["value"] is None and traido["provenance"] == ct.UNKNOWN, "la ranura existe y nadie la llena"
     # 3 · y declarar un criterio que la nombre se rechaza AL DECLARARSE, no al leerse
     with pytest.raises(cv.CurricularViewError) as refused:
         cs.framework_from_declaration({"id": "X", "label": "x", "criteria": [
