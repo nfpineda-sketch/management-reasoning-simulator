@@ -28,7 +28,7 @@ La diferencia es de **1 módulos y 35 lecturas**, y tiene dos causas que convien
   siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta
   medida cuenta nodos y no contextos de lectura.
 
-El grafo de llamadas tiene **2780 nodos** y **7677 aristas** resueltas, y no
+El grafo de llamadas tiene **2783 nodos** y **7687 aristas** resueltas, y no
 resuelve:
 
 > Las cifras de arriba se re-midieron el 2026-12-27 sobre el árbol fusionado. Las anteriores --2704
@@ -79,7 +79,7 @@ esa segunda regla, uno de los dos lectores que el encargo nombra saldría barato
 **`pantalla` es una cota SUPERIOR de «cambia lo que el residente ve»**, y no la misma cosa: una
 vista que devuelve el valor heredado mientras no haya superposición no cambia ninguna pantalla, que
 es lo que `observable_view.py` ya hace con `mental_status`. Las pantallas alcanzan
-**234 módulos** del árbol.
+**237 módulos** del árbol.
 
 ## 3 · Los niveles, derivados y no elegidos
 

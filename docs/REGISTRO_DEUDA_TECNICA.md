@@ -7957,6 +7957,34 @@ la cola debe ordenarse por un criterio que **sólo pueden cumplir las familias y
 **Lo que esto NO es.** Ni una familia elegida, ni una abierta a la sombra, ni un adaptador registrado —el arnés comprueba
 que siguen siendo **seis** y que `bradycardia` no está—, ni una oportunidad declarada, ni un cambio de `clinical_core/`.
 
+### `TD-544` · `TD-367` se cumplió hoy, y la guarda estuvo roja doce commits sin que nadie lo viera — **REPARADA (2026-12-28)**
+
+**Qué pasó, y es mío.** `TD-367` advirtió que `docs/PHASE3_INTEGRATION_COST.md` «se invalida con **cualquier** módulo
+raíz nuevo, incluso un arnés de prueba que la aplicación no ejecuta». Hoy añadí **doce** arneses de sólo lectura y
+`test_integration_cost.py::test_k1` quedó **rojo desde el primero**, porque el documento se regeneró por última vez en
+`fc4160e` —antes de la jornada— y **no lo volví a correr**. `run_regressions.py` no lo cubre, y mis verificaciones
+fueron focalizadas sobre los archivos tocados, así que **doce commits salieron con esa guarda en rojo**.
+
+**Clasificación honesta: regresión del cambio, mía, de hoy.** No es previa, no es ambiental y no es de orden.
+
+**Qué cambió de verdad: nada del coste de integración.** El diff de la regeneración son **dos líneas**, las dos de
+tamaño del grafo: de **2780 nodos y 7677 aristas** a **2783 y 7687**, y de **234 módulos** a **237**. Las nueve
+compuertas siguen cerradas y las otras 45 pruebas del archivo pasaban antes y pasan ahora (**46 aprobadas** tras
+regenerar).
+
+**Qué se hizo, y con qué precedente.** Se **regeneró** con `test_integration_cost_analysis.render_all()`, la misma
+función que lo produce, que es lo que `TD-367` registra haberse hecho la vez anterior («Esta línea regeneró y no cambió
+la prueba»). **No se tocó la prueba**, no se añadió ninguna excepción y no se relajó ninguna garantía.
+
+**Lo que esto añade a `TD-367`.** La vez anterior el delta fue de 4 módulos y se vio enseguida. Esta vez fueron 12 y la
+guarda **no avisó durante toda la jornada**, porque sólo se dispara en la suite completa. Eso convierte la pregunta
+abierta de `TD-367` en una más concreta: además de decidir si el documento se regenera en cada cambio, si los conteos
+salen a un anexo o si la prueba compara sólo lo que no depende del tamaño del árbol, hay que decidir **si esta guarda
+entra en `run_regressions.py`** —cuesta unos 80 s por corrida, y las regresiones corren antes de cada commit— o si queda
+como responsabilidad de quien añade un módulo raíz. **Ninguna de las dos se decidió aquí.**
+
+**Mientras tanto.** Corro `test_integration_cost.py` cada vez que añada un módulo raíz, que es lo que hoy faltó.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
