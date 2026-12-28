@@ -76,7 +76,7 @@ una rama propia que sólo se mueve a propósito:
 | commit | **`b3c9c58`** (adelanta a `fc4160e` por una sola corrección verificada, `TD-518`) |
 | huella de build | **`c2a10836f0e8`** |
 | versión | `v0.24.13-clinical-encounter` |
-| certificación del nivel 2 | **en curso** sobre ese mismo commit, corrida `52222438054` |
+| certificación del nivel 2 | **4/4 verde**, corrida `52229850864`, cerrada el 2026-12-28 (ver «7 ter», abajo) |
 
 **Lo que falta, y es tuyo, en una sola pantalla:** hoy la app despliega `clinical-encounter-v0.13`, que es la rama de
 desarrollo, así que **cada empuje mío cambia lo que serviría un reinicio**. En *Manage app → Settings → Branch*,
@@ -463,3 +463,40 @@ ningún encuentro real**; el piloto con residentes, **pospuesto, no cancelado**.
    fisiológica, políticas de datos, inicio del piloto y cualquier gasto.
 
 Ninguna de las cinco bloquea el resto del desarrollo.
+
+---
+
+## 7 ter · El nivel 2 del candidato de la demostración, cerrado y conciliado
+
+*Añadido el 2026-12-28, al cerrar la corrida.*
+
+El candidato de `demo-estable` —**`b3c9c58`**, huella **`c2a10836f0e8`**— tiene su nivel 2 **cerrado en verde**.
+Corrida **`52229850864`**, conclusión de la corrida completa: `success`.
+
+| fragmento | archivos | pruebas | fallas | errores | omitidas | manifiesto |
+|---|---|---|---|---|---|---|
+| 0 de 4 | 30 | 1 132 | 0 | 0 | 1 | esperadas 1 132 = vistas 1 132, faltan 0 |
+| 1 de 4 | 30 | 843 | 0 | 0 | 0 | esperadas 843 = vistas 843, faltan 0 |
+| 2 de 4 | 29 | 955 | 0 | 0 | 0 | esperadas 955 = vistas 955, faltan 0 |
+| 3 de 4 | 2 | 57 | 0 | 0 | 0 | esperadas 57 = vistas 57, faltan 0 |
+| **total** | **91** | **2 987** | **0** | **0** | **1** | **2 987 = 2 987, faltan 0** |
+
+Los cuatro fragmentos **suman exactamente** el total del manifiesto: 1 132 + 843 + 955 + 57 = **2 987**. Y lo que más
+importa del verificador: **cero omisiones por configuración** (`"cuantas": 0`, `"motivos": []`) en los cuatro. Es
+decir, **ninguna prueba obligatoria dejó de correr por faltarle algo al entorno**, que es la condición que el propio
+verificador pone para llamar satisfactoria a una corrida.
+
+El trabajo independiente de **equivalencia multiplataforma** —que nunca es una compuerta— también cerró `success`,
+con `cuantas_difieren: 0`.
+
+El candidato anterior, `fc4160e`, ya había cerrado 4/4 verde en la corrida `52222438054`. Los dos están verificados,
+y `b3c9c58` es el que la rama `demo-estable` apunta.
+
+**Una limitación que conviene decir con todas sus letras.** La barrida **local** de este mismo candidato **no
+verificó nada**: murió por su propio tiempo de espera (código de salida 124 en las cuatro particiones, 0 pruebas
+contadas, ~47 minutos, 18 % recorrido). No se relanzó, y la cobertura de `b3c9c58` la da el CI, no esa barrida. Con
+esto queda conciliado lo que el punto 7 bis dejó en curso.
+
+**Lo que sigue siendo tuyo y no mío:** apuntar Streamlit Cloud a `demo-estable` (*Manage app → Settings → Branch*).
+Desde aquí no puedo leer la huella desplegada —la sonda devuelve la pantalla de ingreso y `data.streamlit.io` está
+bloqueado por el proxy—, así que **no afirmo si la rama ya cambió**.
