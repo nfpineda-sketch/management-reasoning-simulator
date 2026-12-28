@@ -65,6 +65,32 @@ python3 "$(git rev-parse --show-toplevel)/.claude/skills/verificar-y-entregar/sc
 - Verifica el repositorio que contiene la skill; `--repo` apunta a otro árbol (por ejemplo, un worktree).
 - Localizar los fallos por los identificadores del JUnit XML y por el log.
 
+## 5bis. Bloques obligatorios antes de publicar (autorizado el 2026-12-28)
+
+Antes de **publicar** un cambio, preguntar al selector qué bloques exige y correrlos. No hace falta correr el bloque
+caro en cada edición intermedia; sí antes del commit que lo publica.
+
+```bash
+python3.11 -c "
+import test_verification_blocks_analysis as v
+for orden in v.ordenes(rutas=('<ruta cambiada>', ...), nuevas=('<ruta anadida o borrada>', ...)):
+    print(orden)
+"
+```
+
+- **Censo y grafo** (`test_integration_cost.py`): obligatorio cuando el cambio añade o borra un módulo raíz, toca un
+  **documento generado**, toca el núcleo o el lector, o toca cualquier módulo raíz de la aplicación.
+- **Curricular y Management Trace**: complementario al nivel 2 fisiológico, obligatorio cuando el cambio toca la
+  cadena curricular o el registro.
+- **Regresiones** (`run_regressions.py`): siempre, sin excepción.
+
+El selector **falla cerrado**: una ruta que no sabe clasificar exige **todos** los bloques. Su fiabilidad está medida
+sobre cinco cambios reales en `test_verification_blocks.py`, tres de los cuales rompieron una guarda de verdad.
+
+Dos documentos se comparan **byte a byte** con su generador y nunca se editan a mano:
+`docs/PHASE3_INTEGRATION_COST.md` y `docs/PHASE4_FAMILY_PRIORITIES.md`. Se regeneran con el `render_all` de su
+módulo de análisis.
+
 ## 6. Clasificar cada fallo con evidencia
 - **Regresión del cambio:** reproducirla aislada y corregir el código.
 - **Previo al cambio:** mostrar que falla igual en la base.

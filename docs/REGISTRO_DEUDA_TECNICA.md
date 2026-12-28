@@ -8396,6 +8396,58 @@ núcleo es decisión clínica y de gobernanza. `ESTADO` = `LINE_OPENED_STARTING_
 
 **Estado.** Línea abierta, punto de partida medido.
 
+### `TD-553` — los bloques obligatorios de verificación, con un selector que falla cerrado
+
+**Qué se hizo.** El punto 7 del mandato del 2026-12-28 autoriza incorporar la guarda de `TD-544` al proceso
+obligatorio «cuando un cambio afecte el censo de módulos o el grafo de integración», permite no correr una guarda
+cara en cada edición «si puedes determinar de manera fiable cuándo resulta afectada», exige correrla «antes de
+publicar un cambio que pueda invalidarla» y pide además «un bloque obligatorio de verificación curricular y
+Management Trace, complementario al nivel 2 fisiológico». Está hecho en
+`test_verification_blocks_analysis.py` y `test_verification_blocks.py` (**24 pruebas**, verdes), y **incorporado al
+proceso**: la skill `verificar-y-entregar` lleva una sección 5bis nueva que nombra los tres bloques y da el comando.
+
+**Los tres bloques.**
+
+| bloque | qué corre | cuándo es obligatorio |
+|---|---|---|
+| censo y grafo | `test_integration_cost.py` | añade o borra un módulo raíz; toca un **documento generado**; toca el núcleo o el lector; toca cualquier módulo raíz de la aplicación |
+| curricular y Management Trace | 7 archivos de `clinical_trace*` y `curricular_*` | toca la cadena curricular o el registro |
+| regresiones | `run_regressions.py` | **siempre**, sin excepción |
+
+**La parte que importa: falla cerrado.** La pregunta que el selector contesta no es «¿creo que esto afecta la
+guarda?» sino «¿puedo demostrar que **no** la afecta?». Una ruta que no sabe clasificar exige **todos** los bloques,
+comprobado por prueba. No pedir nada por no saber es exactamente el modo en que una guarda se queda sin correr.
+
+**Su fiabilidad, medida sobre material real y no inventado.** Cinco cambios de esta misma jornada, de los que se sabe
+cuáles rompieron una guarda de verdad:
+
+| cambio | ¿pide el bloque caro? | ¿rompió la guarda? |
+|---|---|---|
+| `TD-548`: añade un módulo raíz nuevo | sí | **sí** |
+| `TD-549`: anexa texto a mano a un documento generado | sí | **sí** |
+| `TD-549`: cambia el registro de adaptadores | sí | **sí** |
+| `TD-550`: sólo repunta un censo en dos pruebas | no | no |
+| `TD-551`: sólo arneses `test_` y la deuda | no | no |
+
+**5 de 5.** Y la economía es real y está acotada: añadir un arnés con prefijo `test_` **no** pide los 80 segundos del
+bloque caro, porque medido en `TD-551` y `TD-552` no mueve el censo.
+
+**Una distinción que el selector hace y la lección no tenía.** El censo lo mueve **añadir o borrar** un módulo raíz,
+no **editarlo**. Una edición sí puede mover el grafo, así que el bloque se pide igual, pero con **otra razón**. La
+honestidad del motivo importa: con un motivo correcto el selector se puede afinar más adelante; con un motivo
+genérico, no.
+
+**Por qué esta deuda existe.** La lección se pagó **dos veces en una jornada**: el documento del coste de integración
+estuvo rojo **doce commits** (`TD-544`) y el de prioridades de familias **tres** (`TD-549`). En los dos casos la
+guarda existía y nadie la corrió, porque nada decía cuándo había que correrla. Los dos documentos quedan ahora
+nombrados en `GENERADOS`, con su generador comprobado por prueba, y **ninguno** puede entrar en la lista de rutas
+inocuas: también eso se comprueba.
+
+**Lo que no se hizo.** No se tocó el nivel 2 fisiológico ni la certificación asíncrona, que siguen como están; este
+bloque es **complementario**, no los sustituye. No se tocó `clinical_core/` ni el lector.
+
+**Estado.** Cerrada e incorporada al proceso.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
