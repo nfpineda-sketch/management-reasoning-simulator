@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping as _ABCMapping
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
@@ -1063,14 +1064,83 @@ class OpioidAdapter(RuntimeFamilyAdapter):
         return tuple(built), gaps
 
 
-#: Every adapter, by engine family. Live enablement is the adapter's own flag plus runtime_shadow's.
+#: The three adapters that live in ``phase5_families`` and are registered here by the mandate of 2026-12-28
+#: (`TD-549`), execution authority OFF: each declares ``live = False`` and registering changes none of that.
+#: They are loaded on first access and not at import, because each of those modules imports THIS one: a
+#: module-level import here would be a cycle. Same resolution as ``runtime_shadow.versions``.
+_PHASE5_ADAPTERS = (("phase5_families.distributive", "DistributiveAdapter"),
+                    ("phase5_families.hypoglycaemia", "HypoglycaemiaAdapter"),
+                    ("phase5_families.febrile_infection", "FebrileInfectionAdapter"))
+
+
+class _AdapterRegistry(_ABCMapping):
+    """The nine registered adapters, by engine family: the six built here plus the three of ``phase5_families``.
+
+    A mapping and not a dict so the three can be resolved at first access instead of at import. It
+    materialises atomically: a partial import raises and nothing is cached, so a later access tries again
+    rather than serving an incomplete registry. Registration is **not** authority: live enablement is still
+    the adapter's own ``live`` flag plus ``runtime_shadow``'s, and ``COMMON_CORE_RUNTIME_AUTHORITY`` stays
+    ``False``.
+    """
+
+    def __init__(self, built):
+        self._built = {adapter.family: adapter for adapter in built}
+        self._all = None
+
+    def _resolve(self):
+        if self._all is None:
+            import importlib
+            made = dict(self._built)
+            for module_name, class_name in _PHASE5_ADAPTERS:
+                adapter = getattr(importlib.import_module(module_name), class_name)()
+                if adapter.family in made:
+                    raise RuntimeError(f"two adapters claim family {adapter.family!r}")
+                made[adapter.family] = adapter
+            self._all = made           # cached only once every one of them resolved
+        return self._all
+
+    def __getitem__(self, key):
+        return self._resolve()[key]
+
+    def __iter__(self):
+        return iter(self._resolve())
+
+    def __len__(self):
+        return len(self._resolve())
+
+
+#: The adapters whose physiology is INSIDE the certified core: every contributor type they build is in the
+#: core's own registry (``integration.from_spec``), so a run of theirs replays from its spec. Everything that
+#: enumerates families to run, replay or digest them reads this one.
 ADAPTERS = {adapter.family: adapter for adapter in (
     GiHaemorrhageAdapter(), AcsIschaemiaAdapter(), PulmonaryEdemaAdapter(),
     PulmonaryEmbolismAdapter(), AsthmaAdapter(), OpioidAdapter())}
 
+#: Every adapter the project has, registered: the six above plus the three of ``phase5_families`` (`TD-549`),
+#: execution authority OFF. They are NOT in ``ADAPTERS`` for a measured reason, not a bureaucratic one: their
+#: contributors are registered in the Phase-5 layer and not in the core's, so ``integration.from_spec`` cannot
+#: rebuild them (`ProvenanceError: no contributor type 'p5_anaphylactic_reaction'`) and their witnesses cite
+#: magnitudes that live outside the core's digest. Registering is not certifying, and ``adapter_for`` answers
+#: from here so that "does this family have an adapter?" has one answer.
+#: Built from the SAME objects as ``ADAPTERS``, never copies: ``adapter_for(f) is ADAPTERS[f]`` for the six, and
+#: the tone-support plumbing and the live opioid shadow compare adapters by identity.
+REGISTERED_ADAPTERS = _AdapterRegistry(tuple(ADAPTERS.values()))
+
+#: The six families this module itself builds: the ones the published mechanism matrix covers and whose
+#: witnesses cite a committed Phase-2 span. Registration (`TD-549`) did NOT add anyone here.
+CERTIFIED_FAMILIES = ("acs", "asthma", "gi_bleed", "opioid", "pulmonary_edema", "pulmonary_embolism")
+
+#: The three registered by the mandate of 2026-12-28, execution authority OFF: in ``REGISTERED_ADAPTERS`` and
+#: found by ``adapter_for``, and deliberately NOT in ``ADAPTERS``. None of the three meets the
+#: committed-span citation rule and none replays from its spec through the core, because their physiology
+#: lives in the Phase-5 layer: measured in ``test_family_registration.py``, open to a faculty decision.
+PHASE5_REGISTERED_FAMILIES = ("anaphylaxis", "hypoglycemia", "pneumonia")
+
 
 def adapter_for(family: str) -> RuntimeFamilyAdapter | None:
-    return ADAPTERS.get(str(family or ""))
+    """Any registered adapter, the three of ``phase5_families`` included (`TD-549`). ``.live`` still decides
+    whether it may run, and the three are off."""
+    return REGISTERED_ADAPTERS.get(str(family or ""))
 
 
 def gi_interventions(mirrored: Sequence, endoscopy_at: int | None) -> tuple:

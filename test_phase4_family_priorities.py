@@ -15,7 +15,7 @@ import test_family_priorities_analysis as fp
 
 ROOT = Path(__file__).resolve().parent
 
-PINNED_FINGERPRINT = "4254e4fa0b8bc5a246870e112dc12dd89c0a85f6dbe39ca99b009341d4fa1fbc"
+PINNED_FINGERPRINT = "41a1879e20f736128eaf6e9b2a0baa55bd51f3865803b6688a359489ce0004fa"
 
 
 @pytest.fixture(scope="module")
@@ -33,6 +33,10 @@ def test_a2_the_document_is_deterministic():
 
 
 def test_a3_the_fingerprint_is_pinned(found):
+    """`TD-549`, 2026-12-28: la huella cambió porque la medición cambió —tres adaptadores registrados y la lectura
+    de huecos añadida al documento—, no porque se haya relajado nada. La anterior,
+    `4254e4fa…1fbc`, es la de las seis familias con adaptador.
+    """
     assert fp.measurement_fingerprint(found) == PINNED_FINGERPRINT
 
 
@@ -108,11 +112,15 @@ def test_c4_every_family_left_out_has_a_measured_reason(found):
     assert all(row["reason"] and row["why"] and row["families"] for row in found["left"])
 
 
-def test_c5_the_six_families_without_an_adapter_are_the_ones_that_have_none(found):
+def test_c5_the_families_without_an_adapter_are_the_ones_that_have_none(found):
+    """`TD-549`, 2026-12-28: tres de las seis que no tenían adaptador ya lo tienen registrado, con la autoridad de
+    ejecución apagada, así que quedan **tres** sin adaptador: `bradycardia`, `renal_colic` y `trauma`. Lo que la
+    prueba garantiza no cambió: el grupo que el documento rotula sin adaptador es exactamente el conjunto medido.
+    """
     import runtime_shadow_families as rsf
     without = {row["words"] for row in found["families"] if not row["has_an_adapter"]}
-    assert len(without) == 6
-    assert {row["family"] for row in found["families"] if row["has_an_adapter"]} == set(rsf.ADAPTERS)
+    assert len(without) == 3
+    assert {row["family"] for row in found["families"] if row["has_an_adapter"]} == set(rsf.REGISTERED_ADAPTERS)
     group = next(row for row in found["left"] if row["reason"] == fp.NO_ADAPTER)
     assert set(group["families"]) == without
 

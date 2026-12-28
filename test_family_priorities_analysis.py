@@ -250,6 +250,55 @@ nueva, parámetro elegido, autoridad ampliada, pantalla cambiada, IA, puntaje ni
 """
 
 
+def missing_mechanisms(rows: Sequence[Mapping]) -> dict:
+    """Qué mecanismo fisiológico le falta a cada familia, **tenga adaptador o no** (`TD-549`).
+
+    La cola de `priority` ordena candidatas a abrirse y, por construcción, deja fuera a quien no puede entrar: sin
+    adaptador, sin medición de la matriz o sin vía común. Eso hace que **tener adaptador oculte los huecos** y que
+    no tenerlo los borre. Esta lectura es **independiente** de la elegibilidad: recorre las doce familias y dice,
+    para cada una, qué acciones declara que ningún contribuyente del núcleo recibe, y si sus magnitudes están
+    cubiertas por el digesto del núcleo.
+
+    No ordena, no propone y no abre nada: devuelve huecos medidos.
+    """
+    import runtime_shadow_families as rsf
+
+    salida = []
+    for row in rows:
+        familia = row["family"]
+        adapter = rsf.REGISTERED_ADAPTERS.get(familia)
+        declaradas = tuple(row["declared_actions"])
+        if adapter is None:
+            sin_mapear, mapeadas, huecos_declarados = declaradas, (), ()
+            en_el_digesto = None
+        else:
+            mapeadas = tuple(adapter.maps)
+            huecos_declarados = tuple(sorted(adapter.gaps_declared))
+            sin_mapear = tuple(a for a in declaradas if a not in mapeadas)
+            lineas = [str(linea) for linea in adapter.snapshot().provenance]
+            en_el_digesto = bool(lineas) and all("clinical_core." in linea for linea in lineas)
+        salida.append({
+            "family": familia,
+            "words": row["words"],
+            "has_an_adapter": adapter is not None,
+            "declared_actions": len(declaradas),
+            "mapped_action_types": len(mapeadas),
+            "declared_actions_with_no_core_contributor": list(sin_mapear),
+            "gaps_the_adapter_declares": list(huecos_declarados),
+            "its_magnitudes_are_inside_the_core_digest": en_el_digesto,
+        })
+    salida.sort(key=lambda entry: (-len(entry["declared_actions_with_no_core_contributor"]), entry["family"]))
+    return {
+        "families": salida,
+        "what_it_answers": ("Qué mecanismo fisiológico sigue faltando en cada familia, con independencia de si "
+                           "puede entrar en la cola. Tener adaptador no oculta los huecos y no tenerlo no los "
+                           "borra."),
+        "what_it_is_not": ("No es un orden, no es una propuesta y no abre ninguna familia. `None` en la columna "
+                           "del digesto significa que la familia no tiene adaptador, no que sus magnitudes estén "
+                           "fuera."),
+    }
+
+
 def render_table(found: Mapping) -> str:
     lines = ["## 1 · Las doce familias, con lo que de cada una ya está medido", "", "",
              "| familia | casos | acciones definitivas | ¿adaptador? | ¿viva en la sombra? | vías comunes que mueven"
@@ -325,9 +374,71 @@ def _wrapped(text: str) -> str:
     return "\n".join(out)
 
 
+def render_scope(found: Mapping) -> str:
+    """El anexo del alcance de la cola (`TD-543`) y la lectura de huecos (`TD-549`), **generados**.
+
+    El 2026-12-28 este anexo se escribió a mano al final del documento publicado, que se compara byte a byte con
+    este generador: eso dejó `test_a1` en rojo desde `6b51c69`. Se repara aquí, generándolo de la misma medición,
+    sin perder nada de lo que decía.
+    """
+    rows = {row["family"]: row for row in found["families"]}
+    entradas = {entry["family"]: entry for entry in priority(rows_of(found))["left_out"]}
+    huecos = {entry["family"]: entry for entry in missing_mechanisms(rows_of(found))["families"]}
+
+    fuera = sorted((f for f in entradas if rows[f]["distinguishable_courses"] >= MINIMUM_DISTINGUISHABLE
+                    and not rows[f]["consolidated_here"]),
+                   key=lambda f: (-rows[f]["distinguishable_courses"], f))
+    lineas = ["## Anexo A · El alcance de esta cola (`TD-543`)", "",
+              "La conclusión de arriba —«ninguna familia candidata pasa a la vez las dos medidas»— es cierta **de la",
+              "cola**, y la cola excluye antes de ordenar. Las familias que pasan la compuerta de la secuencia única y",
+              "aun así quedan fuera:", "",
+              "| familia | cursos distinguibles | por qué está fuera de la cola |", "|---|---|---|"]
+    lineas += [f"| `{f}` | {rows[f]['distinguishable_courses']} | `{entradas[f]['reason']}` |" for f in fuera]
+    lineas += ["",
+               "**Lo que esto muestra.** Entrar en la cola exige **tener adaptador de sombra**, y el criterio de orden",
+               "—cuántas vías comunes mueven sus propias órdenes— sólo tiene valor donde ya lo hay: donde falta el",
+               "adaptador, `shared_pathways` es `None`, no cero. La cola premia a las familias cuyos mecanismos **ya",
+               "están migrados**, de modo que no puede proponer una que **añadiría** uno. `bradycardia` —la única de",
+               "la cola con mecanismo propio nuevo según `TD-537`, con **ninguna** de sus seis acciones mapeada—",
+               "pasa la compuerta y quedó fuera por no tener adaptador, es decir por no haber migrado todavía lo que",
+               "la haría valiosa.", "",
+               "## Anexo B · Qué mecanismo le falta a cada familia (`TD-549`)", "",
+               "La revisión que el mandato del 2026-12-28 pide: una lectura **independiente de la elegibilidad**, de",
+               "modo que tener adaptador no oculte los huecos y no tenerlo no los borre. Recorre las doce familias.",
+               "",
+               "| familia | ¿adaptador? | acciones declaradas | sin contribuyente del núcleo | ¿magnitudes dentro del digesto? |",
+               "|---|---|---|---|---|"]
+    for entry in missing_mechanisms(rows_of(found))["families"]:
+        digesto = {True: "sí", False: "**no**", None: "— (sin adaptador)"}[
+            entry["its_magnitudes_are_inside_the_core_digest"]]
+        lineas.append(f"| `{entry['family']}` | {'sí' if entry['has_an_adapter'] else '**no**'} | "
+                      f"{entry['declared_actions']} | "
+                      f"{len(entry['declared_actions_with_no_core_contributor'])} | {digesto} |")
+    cabeza = priority(rows_of(found))["queue"]
+    if cabeza:
+        primera = huecos[cabeza[0]["family"]]
+        lineas += ["",
+                   f"**El hallazgo.** `{primera['family']}` encabeza la cola por vías comunes y, medido aparte, "
+                   f"{len(primera['declared_actions_with_no_core_contributor'])} de "
+                   f"{primera['declared_actions']} de sus acciones definitivas **no llegan a ningún contribuyente "
+                   "del núcleo**. Tener adaptador estaba ocultando exactamente eso."]
+    lineas += ["",
+               "**Lo que no se decide aquí.** Ninguna familia se elige ni se abre, ninguna oportunidad se declara y",
+               "ninguna autoridad se amplía. Registrar los tres adaptadores de `phase5_families` (`TD-549`) dejó el",
+               "registro en **nueve** con la autoridad de ejecución apagada; sus magnitudes siguen **fuera** del",
+               "digesto del núcleo, así que registrar no es certificar."]
+    return "\n".join(lineas)
+
+
+def rows_of(found: Mapping):
+    """Las filas tal como las devuelve `families()`, recuperadas de la medición ya hecha."""
+    return found["families"]
+
+
 def render_all() -> str:
     found = measured()
-    body = "\n\n".join((render_table(found), render_priority(found), render_left(found), NOT_DONE))
+    body = "\n\n".join((render_table(found), render_priority(found), render_left(found), NOT_DONE,
+                        render_scope(found)))
     appendix = APPENDIX.format(source=found["source"], schema=SCHEMA,
                                fingerprint=measurement_fingerprint(found))
     return _wrapped(f"{HEADER}\n{body}\n\n{appendix}")

@@ -684,3 +684,53 @@ del motor heredado, que es un defecto aparte (`TD-546`).
 monótonamente creciente en el núcleo, de modo que **no aporta información a la reevaluación**.
 
 **Evidencia.** `TD-548`, `test_lactate_candidate_analysis.py`, `test_lactate_candidate.py` (30 pruebas, sección G).
+
+---
+
+## Si las magnitudes de anafilaxia, hipoglucemia y neumonía se mueven al núcleo común
+
+**Quién decide.** Clínica y arquitectura.
+
+**Qué se decide.** Si los parámetros de esas tres familias —hoy en `phase5_families/`, en las magnitudes aprobadas de
+la sala y en documentos— pasan a vivir dentro de `clinical_core/`, que es lo único que las llevaría de **registradas**
+a **certificadas**.
+
+**Por qué hace falta decidirlo.** Desde el 2026-12-28 las tres están registradas (`TD-549`), con la autoridad de
+ejecución apagada, y `adapter_for` las encuentra. Pero no pueden entrar donde están las seis, y la razón está medida,
+no supuesta: al ponerlas ahí la suite dio **92 fallas y 20 errores**, todas por una sola causa —sus tipos de
+contribuyente están registrados en la capa de la Fase 5 y no en la del núcleo, así que
+`clinical_core.integration.from_spec` no puede reconstruirlas y una corrida suya no se repite desde su
+especificación—. La misma frontera se ve en la procedencia: las instantáneas de los seis citan valores dentro de
+`clinical_core/`; las de estas tres, no.
+
+**Qué no se pide.** No se pide elegir ninguna magnitud. Se pide decidir **dónde vive** la fisiología de estas tres
+familias, sabiendo que mover un parámetro al núcleo lo mete bajo el digesto certificado y exige una enmienda, y que
+dejarlo fuera las mantiene como adaptadores registrados que ninguna medición sellada cubre.
+
+**Consecuencia de no decidir.** Las tres quedan como están: registradas, apagadas, fuera de la matriz de mecanismos y
+fuera de toda certificación. No es un bloqueo: es un techo.
+
+**Evidencia.** `TD-549`, `test_family_registration.py` (16 pruebas), `runtime_shadow_families.ADAPTERS` frente a
+`runtime_shadow_families.REGISTERED_ADAPTERS`.
+
+---
+
+## El criterio de orden de la cola de familias
+
+**Quién decide.** Clínica.
+
+**Qué se decide.** Si la cola de familias debe seguir ordenándose por «cuántas vías comunes mueven sus propias
+órdenes», que es una medida de **consolidación** y no de **oportunidad**.
+
+**Por qué hace falta decidirlo.** Medido tras el registro de los tres adaptadores (`TD-549`): `acs` **encabeza** la
+cola con seis vías comunes y **ninguna** de sus tres acciones definitivas llega a un contribuyente del núcleo; lo
+mismo `pulmonary_edema`, con 3 de 3. La familia más consolidada, `gi_bleed`, es la que menos huecos tiene (1 de 3).
+Es decir: la cola premia a quien ya migró. `bradycardia`, la única con mecanismo propio nuevo según `TD-537` y con
+**6 de 6** acciones sin contribuyente, sigue fuera por no tener adaptador.
+
+**Qué ya no depende de esta decisión.** La lectura de huecos (`missing_mechanisms`) recorre las **doce** familias con
+independencia de si pueden entrar en la cola, así que tener adaptador ya **no oculta** qué mecanismo falta y no
+tenerlo ya no lo borra. Lo que queda por decidir es sólo el **orden**.
+
+**Evidencia.** `TD-543`, `TD-549`, `test_family_queue_scope.py` sección 6, anexos A y B de
+`docs/PHASE4_FAMILY_PRIORITIES.md`.

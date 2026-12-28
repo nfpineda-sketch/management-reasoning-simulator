@@ -8183,8 +8183,110 @@ y eso sigue siendo decisión docente abierta—; no calibra el núcleo contra el
 (comprobado por prueba). El congelamiento del lactato de la **sala** (`TD-546`) sigue abierto y es un defecto del
 motor heredado, no del núcleo.
 
+**La otra mitad del mandato: dónde está la limitación de la sala.** En el motor heredado el lactato **no es una
+variable de estado**: se calcula al pedirlo, en `family_engine.py:2815`, como
+`max(0,8 ; baseline_lactate + (circulation − 1) × 2)`, redondeado a un decimal. No hay producción, ni aclaramiento,
+ni deuda, ni tiempo: es una **función instantánea de la circulación**. Y `baseline_lactate` es el resultado de la
+propia investigación de lactato del caso (`clinical_cases.py:375`), es decir **la cifra de llegada**. De ahí se
+sigue, sin medir nada más, lo que `TD-546` midió: al transfundir, la circulación vuelve hacia 1, el término
+`(circulation − 1) × 2` se anula y el valor **se pega a la cifra de llegada**, donde se queda. Por construcción la
+sala no puede mostrar un retraso, una deuda ni un desacople.
+
+Las dos limitaciones tienen **la misma forma** —un piso igual a la cifra de llegada— y **origen distinto**: en el
+núcleo es una declaración del caso que se puede cambiar dentro del mecanismo existente; en la sala es la ausencia
+del mecanismo. Por eso la solución candidata se desarrolla en el núcleo y la de la sala es una decisión: darle al
+lactato del motor heredado una variable de estado cambiaría lo que el residente ve en producción y está **fuera**
+de lo autorizado.
+
 **Estado.** Candidato medido. Pendiente: la decisión clínica sobre la fracción aclarable del lactato de llegada,
 registrada en `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`.
+
+### `TD-549` — los tres adaptadores, registrados; y por qué no pueden entrar donde están los seis
+
+**Qué se hizo.** La autorización del 2026-12-28 pedía registrar los adaptadores existentes de anafilaxia,
+hipoglucemia y neumonía manteniendo la autoridad de ejecución desactivada, y revisar la lógica de la cola de
+familias. Las dos cosas están hechas, con `test_family_registration.py` (16 pruebas) y la sección 6 nueva de
+`test_family_queue_scope.py` (20 pruebas en total). Los tres adaptadores existían en `phase5_families/` y nadie los
+registraba.
+
+**Dos registros, por una razón medida.** `runtime_shadow_families` tiene ahora:
+
+- `ADAPTERS`: los **seis** cuya fisiología está **dentro** del núcleo certificado. Todo lo que enumera familias para
+  correrlas, repetirlas o digerirlas lee éste, y sigue dando seis.
+- `REGISTERED_ADAPTERS`: los **nueve**. `adapter_for` responde desde aquí, de modo que «¿esta familia tiene
+  adaptador?» tiene una sola respuesta.
+
+La separación **no** es de nomenclatura. Al poner los tres en `ADAPTERS` la suite dio **92 fallas y 20 errores**, y
+la causa es una sola, medida: sus tipos de contribuyente están registrados en la capa de la Fase 5 y no en la del
+núcleo, así que `clinical_core.integration.from_spec` no puede reconstruirlos —`ProvenanceError: no contributor type
+'p5_anaphylactic_reaction'`— y una corrida suya no se repite desde su especificación. La misma frontera aparece en la
+procedencia: las instantáneas de los seis citan valores **dentro** de `clinical_core/`
+(`clinical_core.acs_migration.LOSS_PER_MIN[1] = …`) y las de los tres citan `phase5_families`, las magnitudes
+aprobadas de la sala y documentos, es decir **fuera del digesto del núcleo**. Por eso registrar **no** es certificar,
+y certificarlos exige mover o citar esas magnitudes desde el núcleo: decisión de fisiología y de gobernanza, no de
+registro.
+
+**Lo que no se movió.** Los tres declaran `live = False`; las familias vivas de la sombra siguen siendo `gi_bleed` y
+`opioid`; `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`; la matriz de mecanismos sigue cubriendo exactamente las
+seis; ninguna garantía se debilitó. Tres pruebas de `test_runtime_shadow_families.py` se **precisaron** diciendo de
+qué conjunto hablan, sin cambiar lo que exigen, y la familia sin adaptador de una de ellas pasó de `pneumonia`
+—que ya lo tiene— a `trauma`, que sigue sin tenerlo.
+
+**La revisión de la cola.** El mandato pedía que tener adaptador no impidiera identificar qué mecanismos siguen
+faltando. Medido tras el registro: `anaphylaxis` y `pneumonia` **no entraron** en la cola; sólo cambiaron de razón
+de exclusión, de `NO_TIENE_ADAPTADOR_DE_SOMBRA` a `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO`. Por eso se añadió
+`missing_mechanisms()`, una lectura **independiente de la elegibilidad** que recorre las **doce** familias y dice,
+para cada una, cuántas de sus acciones declaradas no llegan a ningún contribuyente del núcleo y si sus magnitudes
+están dentro del digesto:
+
+| familia | ¿adaptador? | acciones declaradas | sin contribuyente del núcleo | ¿dentro del digesto? |
+|---|---|---|---|---|
+| `bradycardia` | no | 6 | **6** | — |
+| `renal_colic` | no | 6 | **6** | — |
+| `trauma` | no | 5 | **5** | — |
+| `acs` | sí | 3 | **3** | sí |
+| `pulmonary_edema` | sí | 3 | **3** | sí |
+| `asthma` | sí | 3 | 2 | sí |
+| `hypoglycemia` | sí | 3 | 2 | **no** |
+| `opioid` | sí | 3 | 2 | sí |
+| `pulmonary_embolism` | sí | 3 | 2 | sí |
+| `anaphylaxis` | sí | 4 | 1 | **no** |
+| `gi_bleed` | sí | 3 | 1 | sí |
+| `pneumonia` | sí | 3 | 1 | **no** |
+
+**Hallazgo material.** `acs` **encabeza** la cola —seis vías comunes mueven sus órdenes— y **ninguna** de sus tres
+acciones definitivas llega a un contribuyente del núcleo. Lo mismo `pulmonary_edema`. Tener adaptador estaba
+ocultando exactamente eso, que es lo que el mandato pedía dejar de ocultar. Y la familia más consolidada,
+`gi_bleed`, es la que menos huecos tiene (1 de 3): la cola mide consolidación, no oportunidad.
+
+**Defecto propio, reparado.** `test_phase4_family_priorities.py::test_a1` comparaba el documento publicado byte a
+byte con su generador, y el 2026-12-28 se le anexó texto **a mano**: la prueba quedó **roja desde `6b51c69`** y no
+se detectó porque no se corrió ese archivo. El anexo se movió **al generador** (`render_scope`), sin perder nada de
+lo que decía, y el documento vuelve a ser exactamente lo que la medición produce. La huella fijada pasó de
+`4254e4fa…1fbc` a `41a1879e…04fa` porque la medición cambió, no porque se relajara nada.
+
+**Estado.** Registrado, con la autoridad apagada. Pendiente: la decisión sobre si las magnitudes de las tres
+familias se mueven al núcleo —única vía para que pasen de registradas a certificadas— y la decisión, ya abierta en
+`TD-353` y `TD-543`, sobre el criterio de orden de la cola, que ahora tiene al lado una lectura de huecos que no
+depende de él.
+
+### `TD-550` — deriva previa del censo de registros sellados que mencionan la hemorragia digestiva
+
+**Qué se halló.** `test_coord_d1.py::test_e4` fijaba en **97** los registros sellados que mencionan `gi_bleed` y en
+**23** los que además llevan una frecuencia respiratoria. La medición da **103** y **28**. **Falla igual en
+`bbf10ca`**, comprobado con el árbol de trabajo guardado: es deriva **previa a este encargo**, de ciclos que
+sellaron registros nuevos sobre la familia y no repuntaron el censo.
+
+**Lo que no se movió, verificado.** Las dos cifras que la propia prueba declara importantes siguen exactas: los
+registros que de verdad **guardan** la frecuencia del núcleo siguen siendo **3** —`PHASE3_GI_STAGE_3B_REVIEW_SET.json`,
+su sucesor y su segundo sucesor, comprobados por nombre— y los valores en riesgo siguen siendo **480**. Lo que creció
+es cuántos registros **mencionan** la familia, que crece con cada registro nuevo y no pone nada en riesgo.
+
+**Qué se hizo.** Se repuntaron los dos censos de mención, en `test_coord_d1.py` y en
+`test_single_source_rules_analysis.MEASURED`, con la razón escrita al lado. Ningún registro sellado se tocó y
+ninguna garantía se debilitó: las aserciones de los 3 registros y los 480 valores quedaron como estaban y pasan.
+
+**Estado.** Cerrada.
 
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 

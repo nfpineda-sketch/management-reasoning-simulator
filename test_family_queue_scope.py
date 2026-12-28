@@ -41,6 +41,13 @@ MINIMO = fp.MINIMUM_DISTINGUISHABLE
 EN_LA_COLA = ("acs", "pulmonary_embolism")
 #: Fuera de la cola y pasando la compuerta, medido.
 FUERA_Y_PASAN = ("anaphylaxis", "asthma", "bradycardia", "pneumonia", "trauma")
+
+#: `TD-549`, 2026-12-28: `anaphylaxis` y `pneumonia` ya tienen adaptador registrado (sin autoridad de ejecución),
+#: así que **no** salen por no tenerlo. Salen por otra razón, y el defecto de `TD-543` sigue en pie: la cola las
+#: sigue dejando fuera y sigue sin poder decir qué mecanismo les falta.
+SIN_ADAPTADOR_HOY = ("bradycardia", "renal_colic", "trauma")
+REGISTRADAS_SIN_MEDICION = ("anaphylaxis", "hypoglycemia", "pneumonia")
+NO_MEDIDA = "LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO"
 #: La razón de exclusión de cuatro de esas cinco.
 SIN_ADAPTADOR = "NO_TIENE_ADAPTADOR_DE_SOMBRA"
 
@@ -73,8 +80,13 @@ def test_b1_cinco_familias_pasan_la_compuerta_fuera_de_la_cola():
 
 @pytest.mark.parametrize("familia", [f for f in FUERA_Y_PASAN if f != "asthma"])
 def test_b2_cuatro_de_ellas_quedan_fuera_por_no_tener_adaptador(familia):
+    """`TD-549`: de las cinco, las que salen por no tener adaptador son hoy `bradycardia` y `trauma`;
+    `anaphylaxis` y `pneumonia` ya lo tienen y salen por no estar medidas por la matriz. En las cuatro el defecto
+    de `TD-543` es el mismo: quedan fuera y la cola no dice qué mecanismo les falta.
+    """
     entrada = _por_familia(_prioridad()["left_out"])[familia]
-    assert entrada["reason"] == SIN_ADAPTADOR, entrada
+    esperado = SIN_ADAPTADOR if familia in SIN_ADAPTADOR_HOY else NO_MEDIDA
+    assert entrada["reason"] == esperado, entrada
     assert entrada["distinguishable_courses"] >= MINIMO, entrada
 
 
@@ -133,9 +145,16 @@ def test_d3_la_conclusion_de_TD_353_vale_dentro_de_la_cola_no_fuera():
 
 # == 5 · nada se abrió =============================================================================================
 def test_e1_este_arnes_no_registra_adaptadores_ni_abre_familias():
+    """`TD-549`: el registro pasó de seis a nueve por la autorización del 2026-12-28, no por este arnés, y las
+    familias vivas de la sombra siguen siendo dos.
+    """
+    import runtime_shadow as rs
     import runtime_shadow_families as rsf
     assert len(rsf.ADAPTERS) == 6, sorted(rsf.ADAPTERS)
-    assert "bradycardia" not in rsf.ADAPTERS
+    assert len(rsf.REGISTERED_ADAPTERS) == 9, sorted(rsf.REGISTERED_ADAPTERS)
+    assert "bradycardia" not in rsf.REGISTERED_ADAPTERS
+    assert sorted(f for f, a in rsf.REGISTERED_ADAPTERS.items() if a.live) == sorted(rs.LIVE_FAMILIES) \
+        == ["gi_bleed", "opioid"]
 
 
 def test_e2_y_no_edita_el_nucleo():
@@ -143,3 +162,54 @@ def test_e2_y_no_edita_el_nucleo():
     salida = subprocess.run(["git", "status", "--short", "clinical_core/"],
                             capture_output=True, text=True, check=True).stdout.strip()
     assert salida == "", salida
+
+
+# == 6 · la lectura de huecos: tener adaptador ya no los oculta (`TD-549`) =========================================
+def _huecos():
+    return {e["family"]: e for e in fp.missing_mechanisms(fp.families())["families"]}
+
+
+def test_f1_la_lectura_cubre_las_doce_familias():
+    """La cola propone candidatas y por eso excluye; esta lectura recorre **todas**, con adaptador o sin él."""
+    huecos = _huecos()
+    cola = _prioridad()
+    assert len(huecos) == 12, sorted(huecos)
+    assert len(cola["queue"]) + len(cola["left_out"]) == 12
+    assert set(huecos) == {e["family"] for e in cola["queue"] + cola["left_out"]}
+
+
+def test_f2_la_cabeza_de_la_cola_no_mapea_ninguna_de_sus_acciones():
+    """El hallazgo: `acs` encabeza la cola por vías comunes y, medido aparte, **ninguna** de sus tres acciones
+    definitivas llega a un contribuyente del núcleo. Tener adaptador estaba ocultando exactamente esto.
+    """
+    cabeza = _prioridad()["queue"][0]["family"]
+    entrada = _huecos()[cabeza]
+    assert entrada["has_an_adapter"] is True
+    assert len(entrada["declared_actions_with_no_core_contributor"]) == entrada["declared_actions"], entrada
+
+
+def test_f3_una_familia_sin_adaptador_ya_no_queda_muda():
+    """Antes salía de la cola con `NO_TIENE_ADAPTADOR_DE_SOMBRA` y nada más. Ahora dice cuántas acciones declara
+    que ningún contribuyente recibe, que es la pregunta del mandato.
+    """
+    for familia in SIN_ADAPTADOR_HOY:
+        entrada = _huecos()[familia]
+        assert entrada["has_an_adapter"] is False
+        assert entrada["declared_actions"] > 0
+        assert len(entrada["declared_actions_with_no_core_contributor"]) == entrada["declared_actions"]
+        assert entrada["its_magnitudes_are_inside_the_core_digest"] is None
+
+
+def test_f4_las_tres_registradas_tienen_sus_magnitudes_fuera_del_digesto():
+    huecos = _huecos()
+    for familia in REGISTRADAS_SIN_MEDICION:
+        assert huecos[familia]["its_magnitudes_are_inside_the_core_digest"] is False, familia
+    import runtime_shadow_families as rsf
+    for familia in rsf.CERTIFIED_FAMILIES:
+        assert huecos[familia]["its_magnitudes_are_inside_the_core_digest"] is True, familia
+
+
+def test_f5_la_lectura_no_ordena_ni_abre_nada():
+    lectura = fp.missing_mechanisms(fp.families())
+    assert "queue" not in lectura and "head" not in lectura
+    assert "No es un orden" in lectura["what_it_is_not"]

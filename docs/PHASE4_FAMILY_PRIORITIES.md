@@ -17,13 +17,13 @@ publicada. Ninguna se teclea.
 | familia | casos | acciones definitivas | ¿adaptador? | ¿viva en la sombra? | vías comunes que mueven sus órdenes | trayectorias ya corridas |
 |---|---|---|---|---|---|---|
 | síndrome coronario agudo (`acs`) | 6 | 3 | sí | no | 6 | ninguna |
-| anafilaxia (`anaphylaxis`) | 2 | 4 | **no** | no | — | ninguna |
+| anafilaxia (`anaphylaxis`) | 2 | 4 | sí | no | — | ninguna |
 | asma con limitación al flujo aéreo (`asthma`) | 2 | 3 | sí | no | 0 | ninguna |
 | bradicardia con mala perfusión (`bradycardia`) | 4 | 6 | **no** | no | — | corridas, sin revisar |
 | hemorragia digestiva alta (`gi_bleed`) | 2 | 3 | sí | sí | 5 | corridas y revisadas |
-| hipoglucemia (`hypoglycemia`) | 3 | 3 | **no** | no | — | ninguna |
+| hipoglucemia (`hypoglycemia`) | 3 | 3 | sí | no | — | ninguna |
 | intoxicación por opioides (`opioid`) | 2 | 3 | sí | sí | 2 | ninguna |
-| infección con compromiso respiratorio (`pneumonia`) | 2 | 3 | **no** | no | — | ninguna |
+| infección con compromiso respiratorio (`pneumonia`) | 2 | 3 | sí | no | — | ninguna |
 | edema pulmonar agudo (`pulmonary_edema`) | 2 | 3 | sí | no | 1 | corridas, sin revisar |
 | embolia pulmonar (`pulmonary_embolism`) | 2 | 3 | sí | no | 5 | ninguna |
 | cólico renal y pielonefritis obstructiva (`renal_colic`) | 2 | 6 | **no** | no | — | ninguna |
@@ -73,8 +73,7 @@ El encargo lo pide con esas palabras. Cada grupo con la razón medida, no con un
 
 ### `NO_TIENE_ADAPTADOR_DE_SOMBRA`
 
-* *Familias:* anafilaxia, bradicardia con mala perfusión, cólico renal y pielonefritis obstructiva, hipoglucemia,
-  infección con compromiso respiratorio, trauma con shock.
+* *Familias:* bradicardia con mala perfusión, cólico renal y pielonefritis obstructiva, trauma con shock.
 * *Por qué:* No hay adaptador de sombra: el primer paso no son las trayectorias sino decidir si la familia entra, y
   escribir el adaptador que no existe.
 
@@ -90,6 +89,11 @@ El encargo lo pide con esas palabras. Cada grupo con la razón medida, no con un
 * *Por qué:* Ninguna vía común mueven sus órdenes, según la matriz ya publicada: consolidarla sobre el núcleo común no
   tendría de dónde agarrarse hoy.
 
+### `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO`
+
+* *Familias:* anafilaxia, hipoglucemia, infección con compromiso respiratorio.
+* *Por qué:* La matriz de mecanismos no la midió, así que no hay cifra que citar y no se inventa una.
+
 ## 4 · Lo que esta línea no hizo
 
 - No abrió ninguna familia a la lista de familias vivas de la sombra, no escribió ningún adaptador y no mapeó
@@ -101,6 +105,56 @@ El encargo lo pide con esas palabras. Cada grupo con la razón medida, no con un
 - No eligió la familia que sigue: la ordena por una medida y la elección es docente.
 - No usó ningún modelo de lenguaje en ninguna ruta.
 
+
+## Anexo A · El alcance de esta cola (`TD-543`)
+
+La conclusión de arriba —«ninguna familia candidata pasa a la vez las dos medidas»— es cierta **de la
+cola**, y la cola excluye antes de ordenar. Las familias que pasan la compuerta de la secuencia única y
+aun así quedan fuera:
+
+| familia | cursos distinguibles | por qué está fuera de la cola |
+|---|---|---|
+| `anaphylaxis` | 3 | `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO` |
+| `asthma` | 3 | `NINGUNA_VIA_COMUN_MUEVEN_SUS_ORDENES` |
+| `trauma` | 3 | `NO_TIENE_ADAPTADOR_DE_SOMBRA` |
+| `bradycardia` | 2 | `NO_TIENE_ADAPTADOR_DE_SOMBRA` |
+| `pneumonia` | 2 | `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO` |
+
+**Lo que esto muestra.** Entrar en la cola exige **tener adaptador de sombra**, y el criterio de orden
+—cuántas vías comunes mueven sus propias órdenes— sólo tiene valor donde ya lo hay: donde falta el
+adaptador, `shared_pathways` es `None`, no cero. La cola premia a las familias cuyos mecanismos **ya
+están migrados**, de modo que no puede proponer una que **añadiría** uno. `bradycardia` —la única de
+la cola con mecanismo propio nuevo según `TD-537`, con **ninguna** de sus seis acciones mapeada—
+pasa la compuerta y quedó fuera por no tener adaptador, es decir por no haber migrado todavía lo que
+la haría valiosa.
+
+## Anexo B · Qué mecanismo le falta a cada familia (`TD-549`)
+
+La revisión que el mandato del 2026-12-28 pide: una lectura **independiente de la elegibilidad**, de
+modo que tener adaptador no oculte los huecos y no tenerlo no los borre. Recorre las doce familias.
+
+| familia | ¿adaptador? | acciones declaradas | sin contribuyente del núcleo | ¿magnitudes dentro del digesto? |
+|---|---|---|---|---|
+| `bradycardia` | **no** | 6 | 6 | — (sin adaptador) |
+| `renal_colic` | **no** | 6 | 6 | — (sin adaptador) |
+| `trauma` | **no** | 5 | 5 | — (sin adaptador) |
+| `acs` | sí | 3 | 3 | sí |
+| `pulmonary_edema` | sí | 3 | 3 | sí |
+| `asthma` | sí | 3 | 2 | sí |
+| `hypoglycemia` | sí | 3 | 2 | **no** |
+| `opioid` | sí | 3 | 2 | sí |
+| `pulmonary_embolism` | sí | 3 | 2 | sí |
+| `anaphylaxis` | sí | 4 | 1 | **no** |
+| `gi_bleed` | sí | 3 | 1 | sí |
+| `pneumonia` | sí | 3 | 1 | **no** |
+
+**El hallazgo.** `acs` encabeza la cola por vías comunes y, medido aparte, 3 de 3 de sus acciones definitivas **no
+llegan a ningún contribuyente del núcleo**. Tener adaptador estaba ocultando exactamente eso.
+
+**Lo que no se decide aquí.** Ninguna familia se elige ni se abre, ninguna oportunidad se declara y
+ninguna autoridad se amplía. Registrar los tres adaptadores de `phase5_families` (`TD-549`) dejó el
+registro en **nueve** con la autoridad de ejecución apagada; sus magnitudes siguen **fuera** del
+digesto del núcleo, así que registrar no es certificar.
 
 ---
 
@@ -115,36 +169,7 @@ no recalculado; las trayectorias ya corridas, de
   de lectura.
 - **Huella de lo medido:**
 
-  - `family_priorities_v1` → `4254e4fa0b8bc5a246870e112dc12dd89c0a85f6dbe39ca99b009341d4fa1fbc`
+  - `family_priorities_v1` → `41a1879e20f736128eaf6e9b2a0baa55bd51f3865803b6688a359489ce0004fa`
 
 **Sin:** familia nueva abierta a la sombra, adaptador nuevo, orden nueva mapeada, trayectoria nueva, fisiología
 nueva, parámetro elegido, autoridad ampliada, pantalla cambiada, IA, puntaje ni piloto.
-
-## Anexo (2026-12-28, `TD-543`) · El alcance de esta cola
-
-La conclusión de arriba —«ninguna familia candidata pasa a la vez las dos medidas»— es cierta **de la cola**, y la cola
-excluye antes de ordenar. Medido (`test_family_queue_scope.py`, 15 pruebas):
-
-| familia | cursos distinguibles | compuerta | por qué está fuera de la cola |
-|---|---|---|---|
-| `anaphylaxis` | 3 | **pasa** | `NO_TIENE_ADAPTADOR_DE_SOMBRA` (escrito y no registrado, `TD-532`) |
-| `trauma` | 3 | **pasa** | `NO_TIENE_ADAPTADOR_DE_SOMBRA` (no hay adaptador escrito) |
-| `asthma` | 3 | **pasa** | `NINGUNA_VIA_COMUN_MUEVEN_SUS_ORDENES` (0 vías) |
-| `bradycardia` | 2 | **pasa** | `NO_TIENE_ADAPTADOR_DE_SOMBRA` (no hay adaptador escrito) |
-| `pneumonia` | 2 | **pasa** | `NO_TIENE_ADAPTADOR_DE_SOMBRA` (escrito y no registrado, `TD-532`) |
-| `acs` | 0 | rechaza | — (está **en** la cola) |
-| `pulmonary_embolism` | 1 | rechaza | — (está **en** la cola) |
-
-**Lo que esto muestra.** Entrar en la cola exige **tener adaptador de sombra**, y el criterio de orden —cuántas vías
-comunes mueven sus propias órdenes— sólo tiene valor donde ya lo hay: en las cuatro excluidas por falta de adaptador,
-`shared_pathways` es `None`, no cero. La cola premia a las familias cuyos mecanismos **ya están migrados**, de modo que
-no puede proponer una que **añadiría** uno.
-
-Y `bradycardia` —la familia que `TD-537` midió como la única de la cola con mecanismo propio nuevo, con **ninguna** de
-sus seis acciones mapeada— **pasa la compuerta**. Quedó fuera de esta medición por no tener adaptador, es decir por no
-haber migrado todavía lo que la haría valiosa.
-
-**Lo que no se decide aquí.** Ninguna familia se elige ni se abre, ningún adaptador se registra (siguen **seis**) y
-ninguna oportunidad se declara. A las dos decisiones abiertas de `TD-353` se añade una tercera: si la cola debe
-ordenarse por un criterio que sólo pueden cumplir las familias ya migradas.
-

@@ -67,14 +67,25 @@ def test_a2_tres_familias_tienen_adaptador_y_el_registro_no_lo_lleva():
 
 
 def test_a3_la_tabla_publicada_dice_que_esas_tres_no_tienen_adaptador():
-    """El punto entero: la tabla y el código no dicen lo mismo, y el código es el que se puede medir."""
+    """`TD-549`, 2026-12-28: **la contradicción quedó resuelta**, y esta prueba la cierra midiendo la resolución.
+
+    El punto de `TD-532` era que la tabla decía «no tiene adaptador» mientras la clase existía escrita. Desde el
+    registro del 2026-12-28 la tabla dice «sí» para las tres y las tres están en `REGISTERED_ADAPTERS`, con la
+    autoridad de ejecución apagada. Lo que sigue abierto es otra cosa, medida en `test_family_registration.py`:
+    sus magnitudes están fuera del digesto del núcleo, así que registrar no las certifica.
+    """
     import pathlib
+
+    import runtime_shadow_families as rsf
     tabla = pathlib.Path("docs/PHASE4_FAMILY_PRIORITIES.md").read_text(encoding="utf-8")
     for familia in ("anaphylaxis", "hypoglycemia", "pneumonia"):
         fila = [line for line in tabla.splitlines() if f"`{familia}`" in line]
         assert fila, familia
-        assert "**no**" in fila[0], (familia, fila[0])
-    # y sin embargo la clase existe, con su versión y sus casos
+        assert "| sí |" in fila[0], (familia, fila[0])
+        assert familia in rsf.REGISTERED_ADAPTERS, familia
+        assert rsf.REGISTERED_ADAPTERS[familia].live is False, familia
+        assert familia not in rsf.ADAPTERS, familia
+    # y la clase sigue existiendo donde existía, con su versión y sus casos
     escritos = {cls.family for _, cls in _written().values()}
     assert {"anaphylaxis", "hypoglycemia", "pneumonia"} <= escritos
 

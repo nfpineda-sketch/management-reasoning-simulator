@@ -148,8 +148,10 @@ def test_h16_every_common_core_failure_is_captured_and_classified(monkeypatch, e
 
 def test_an_unmappable_case_opens_no_runner():
     assert fam.ShadowPhysiologyRunner.open("gi_bleed", "gi_bleed_nonexistent") is None
-    assert fam.ShadowPhysiologyRunner.open("pneumonia", "pneumonia_71m") is None
-    assert fam.adapter_for("pneumonia") is None
+    # `TD-549`: `pneumonia` ya tiene adaptador registrado (sin autoridad de ejecución), así que la familia sin
+    # adaptador de esta prueba es `trauma`, que sigue sin tenerlo.
+    assert fam.ShadowPhysiologyRunner.open("trauma", "trauma_31m") is None
+    assert fam.adapter_for("trauma") is None
 
 
 # -- H18, H24: the snapshot and its provenance ---------------------------------------------------------------
@@ -166,7 +168,15 @@ def test_h18_a_parameter_snapshot_is_immutable_and_never_approved():
 
 
 def test_every_witness_cites_a_committed_phase2_span():
-    for family, adapter in fam.ADAPTERS.items():
+    """`TD-549`: la garantía **no se tocó**; se dice de qué conjunto habla.
+
+    Cubre las seis familias que este módulo construye, exactamente las mismas de antes del registro de los tres
+    adaptadores de `phase5_families`. Los tres nuevos se miden contra **esta misma regla** en
+    `test_family_registration.py`, que registra que el testigo de `anaphylaxis` **no** la cumple —añade una causa
+    que el núcleo certificado no debe reproducir— y lo deja abierto a decisión docente. Registrar no es certificar.
+    """
+    for family in fam.CERTIFIED_FAMILIES:
+        adapter = fam.ADAPTERS[family]
         for point in fam.POINTS:
             snapshot = adapter.snapshot(point)
             assert snapshot.provenance, (family, point)
@@ -260,8 +270,16 @@ def test_h21_h22_the_collapse_and_consciousness_candidates_cannot_reach_the_enco
 # -- the matrix ----------------------------------------------------------------------------------------------
 
 def test_the_family_matrix_covers_every_certified_family_and_case():
+    """`TD-549`: la matriz sigue cubriendo exactamente las **seis** del núcleo.
+
+    `family_matrix()` enumera `ADAPTERS`, que son las seis cuya fisiología está dentro del núcleo certificado.
+    Los tres adaptadores de `phase5_families` se registraron en `REGISTERED_ADAPTERS`, con la autoridad de
+    ejecución apagada, y **no** entran aquí: sus contribuyentes no están en el registro del núcleo, así que una
+    corrida suya no se reconstruye desde su especificación. Medido en `test_family_registration.py`.
+    """
     matrix = fam.family_matrix()
-    assert sorted(matrix) == sorted(CERTIFIED)
+    assert sorted(matrix) == sorted(CERTIFIED) == sorted(fam.CERTIFIED_FAMILIES)
+    assert sorted(set(fam.REGISTERED_ADAPTERS) - set(CERTIFIED)) == sorted(fam.PHASE5_REGISTERED_FAMILIES)
     for family, cases in CERTIFIED.items():
         assert sorted(matrix[family]) == sorted(cases)
         for case, row in matrix[family].items():
