@@ -653,3 +653,34 @@ del potasio, y eso es decisión tuya.
 **En una frase:** el núcleo sabe aclarar lactato y casi nunca lo produce; la sala lo produce y no lo aclara nunca —y
 la transfusión, que es lo que debería aclararlo, lo que hace es congelarlo.
 
+
+---
+
+## Qué parte del lactato de llegada es reversible
+
+**Quién decide.** Clínica.
+
+**Qué se decide.** El valor de `arrival_lactate_excess` para los dos casos de hemorragia digestiva: qué parte del
+lactato con el que llega el paciente (4,40 en el varón de 57 años, 3,40 en la mujer de 72) corresponde a un déficit
+de entrega **en curso**, que la reanimación revierte, y qué parte refleja lo ya ocurrido y no vuelve dentro del
+encuentro.
+
+**Por qué hace falta decidirlo.** Hoy los dos casos declaran **0,0**, es decir «nada es reversible». Medido
+(`TD-548`): con esa declaración, **un paciente completamente reanimado conserva su lactato de llegada durante las
+cuatro horas** y el número sólo puede subir. El mecanismo del núcleo es correcto y no necesita regla nueva: lo que
+falta es esta declaración.
+
+**Qué está medido, y qué no.** La región en la que las dos conductas son correctas a la vez —sin tratar sube,
+transfundido baja— es **`[0,4 ; 1,6]`**, idéntica en los dos casos pese a sus cifras de llegada distintas. Por
+debajo (0,0) el lactato de un paciente reanimado no baja nunca; por encima (≥ 2,0) **baja aunque no se trate**.
+Dentro de la región **no hay ningún punto elegido, calibrado ni aprobado**: `LOW` 0,4, `CENTER_REFERENCE` 1,0 y
+`HIGH` 1,6 son testigos de prueba, estado `CANDIDATE_MEASURED_NOT_CHOSEN_PENDING_FACULTY_DECISION`.
+
+**Qué no se pide.** No se pide una magnitud aislada: se pide leer las trayectorias de concentración de los tres
+testigos, con y sin tratamiento, y decir cuál es clínicamente reconocible. Tampoco se pide decidir el aclaramiento
+del motor heredado, que es un defecto aparte (`TD-546`).
+
+**Consecuencia de no decidir.** El lactato queda como está: visible, inmóvil tras la transfusión en la sala y
+monótonamente creciente en el núcleo, de modo que **no aporta información a la reevaluación**.
+
+**Evidencia.** `TD-548`, `test_lactate_candidate_analysis.py`, `test_lactate_candidate.py` (30 pruebas, sección G).

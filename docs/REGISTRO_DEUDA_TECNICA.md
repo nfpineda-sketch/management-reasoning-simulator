@@ -8115,6 +8115,77 @@ que el runbook puede haber dejado de describir lo que la demostración sirve.
 entorno), **no se enviaron invitaciones** y no se tocaron base de datos, credenciales ni permisos de ningún
 despliegue. `demo-estable` sigue en `b3c9c58` y no recibió ningún desarrollo experimental.
 
+### `TD-548` — el lactato del núcleo no puede bajar porque el caso declara que nada de él es aclarable
+
+**Qué se midió.** El candidato `test_lactate_candidate_analysis.py` (capa de desarrollo, fuera de `clinical_core/`, que **sólo
+lee**) nombra las ocho cantidades que pide el mandato del 2026-12-28 y las mide sobre nueve escenarios de
+`gi_bleed_57m`: sin tratamiento, cristaloide precoz, cristaloide insuficiente, transfusión precoz, tardía y muy
+tardía, hemostasia sola, y las dos combinaciones. Arnés: `test_lactate_candidate.py`, **30 pruebas, verdes**.
+
+**El mecanismo del núcleo ya hace lo que el mandato pide, y sin constante nueva.** De tres reglas ya certificadas
+—la producción lee la **deuda** y no el déficit del minuto (`KD-S1`), la deuda se salda de primer orden sólo en un
+minuto **sin** déficit (`P2I-2AC`/`P2I-2AD`), y el aclaramiento es de primer orden— se **sigue**, medido:
+
+| escenario | recuperación hemodinámica | recuperación metabólica | desacople | pico del exceso |
+|---|---|---|---|---|
+| sin tratamiento | nunca | nunca | — | 1,736 y subiendo |
+| cristaloide 2000 mL min 10 | **nunca** (toca cero y lo pierde) | nunca | — | 1,028 |
+| hemostasia sola | **nunca** | nunca | — | 0,398 |
+| cristaloide + hemostasia | nunca | nunca | — | 0,015 |
+| sangre 2 U min 10 | 13 | 68 | **55 min** | 0,002 |
+| sangre 4 U min 60 | 72 | 111 | **39 min** | 0,112 |
+| sangre 4 U min 120 | 142 | 169 | **27 min** | 0,531 |
+
+Es decir: el volumen sin contenido **no** recupera y detener la pérdida **no** repone lo perdido —las dos
+conductas son clínicamente defendibles y ninguna se programó—; el **pico de lactato llega después** de la
+recuperación hemodinámica; tratar más tarde deja un pico más alto y retrasa ambas recuperaciones. El desacople
+**se acorta** al tratar más tarde (55, 39, 27 min), que es lo contrario de lo esperable: queda declarado como
+medición, abierto a lectura clínica, no como propiedad deseada.
+
+**Dónde está la limitación: en la declaración del caso, no en el mecanismo.** `anchors.lactate_baseline` es
+`anchors.lactate − anchors.arrival_lactate_excess`, y es el valor **al que tiende el aclaramiento**. Los **dos**
+casos de hemorragia digestiva declaran `arrival_lactate_excess = 0,0`, es decir «ninguna parte de este lactato es
+reversible». Consecuencia medida: **un paciente completamente reanimado conserva su lactato de llegada —4,40 o
+3,40— durante las cuatro horas**. El número sólo puede subir.
+
+**Región medida de la fracción aclarable** (barrido de los dos casos, con y sin transfusión precoz):
+
+| exceso declarado | sin tratar | transfundido al minuto 10 |
+|---|---|---|
+| 0,0 (lo que declaran hoy) | sube | **no baja nunca** |
+| **0,4 – 1,6** | **sube** | **baja** |
+| ≥ 2,0 | **baja sin tratamiento** | baja |
+
+La frontera cae entre 1,6 y 2,0 **en los dos casos por igual**, pese a que llegan con 4,40 y 3,40: la pone el
+mecanismo común, no el paciente. `REGION_FRACCION_ACLARABLE = (0,4 ; 1,6)` con los tres testigos de costumbre
+(`LOW` 0,4, `CENTER_REFERENCE` 1,0, `HIGH` 1,6), estado
+`CANDIDATE_MEASURED_NOT_CHOSEN_PENDING_FACULTY_DECISION`: **ninguno elegido, calibrado ni aprobado**. Cambiar la
+fracción **no** cambia con qué lactato llega el paciente: lo que se declararía es qué parte de ese número es
+reversible, no el número.
+
+**Corrección a `TD-545` y `TD-546`.** Las dos entradas contrastan «el exceso del núcleo vale 0,000» con «la sala
+llega con 4,40» y las leen como dos cifras de dos motores distintos. Es una comparación mal planteada: 0,000 es el
+**exceso** y 4,40 es la **concentración**. Con la basal incluida, la concentración del núcleo al minuto 0 es
+**exactamente 4,40**, la misma de la sala: **los dos motores coinciden en la llegada** y difieren en la evolución.
+Las mediciones de ambas entradas siguen siendo válidas; su interpretación de esa diferencia, no. Se corrige aquí y
+no se reescriben.
+
+**Qué es común y qué es del paciente.** De las ocho cantidades, **siete** son mecanismo común —basal, producción,
+aclaramiento, déficit de entrega, deuda, y las dos recuperaciones, que son lecturas del mismo estado y no física
+nueva— y **una sola** es del paciente: el exceso de lactato al inicio del encuentro, que ya existe como campo por
+caso y que el núcleo **rechaza** si no nombra su fuente. Las constantes siguen siendo el punto de partida: aquí no
+se declara ninguna.
+
+**Lo que el candidato no hace.** No introduce ninguna regla «transfusión → el lactato baja»; no elige ninguna
+magnitud; no cambia ninguna constante; no propone que las constantes difieran por familia —hoy difieren, `TD-545`,
+y eso sigue siendo decisión docente abierta—; no calibra el núcleo contra el motor heredado; no toca
+`clinical_core/`, el lector, los baselines ni ningún registro sellado; y **ninguna pantalla lo importa**
+(comprobado por prueba). El congelamiento del lactato de la **sala** (`TD-546`) sigue abierto y es un defecto del
+motor heredado, no del núcleo.
+
+**Estado.** Candidato medido. Pendiente: la decisión clínica sobre la fracción aclarable del lactato de llegada,
+registrada en `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
