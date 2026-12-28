@@ -119,3 +119,32 @@ no recalculado; las trayectorias ya corridas, de
 
 **Sin:** familia nueva abierta a la sombra, adaptador nuevo, orden nueva mapeada, trayectoria nueva, fisiología
 nueva, parámetro elegido, autoridad ampliada, pantalla cambiada, IA, puntaje ni piloto.
+
+## Anexo (2026-12-28, `TD-543`) · El alcance de esta cola
+
+La conclusión de arriba —«ninguna familia candidata pasa a la vez las dos medidas»— es cierta **de la cola**, y la cola
+excluye antes de ordenar. Medido (`test_family_queue_scope.py`, 15 pruebas):
+
+| familia | cursos distinguibles | compuerta | por qué está fuera de la cola |
+|---|---|---|---|
+| `anaphylaxis` | 3 | **pasa** | `NO_TIENE_ADAPTADOR_DE_SOMBRA` (escrito y no registrado, `TD-532`) |
+| `trauma` | 3 | **pasa** | `NO_TIENE_ADAPTADOR_DE_SOMBRA` (no hay adaptador escrito) |
+| `asthma` | 3 | **pasa** | `NINGUNA_VIA_COMUN_MUEVEN_SUS_ORDENES` (0 vías) |
+| `bradycardia` | 2 | **pasa** | `NO_TIENE_ADAPTADOR_DE_SOMBRA` (no hay adaptador escrito) |
+| `pneumonia` | 2 | **pasa** | `NO_TIENE_ADAPTADOR_DE_SOMBRA` (escrito y no registrado, `TD-532`) |
+| `acs` | 0 | rechaza | — (está **en** la cola) |
+| `pulmonary_embolism` | 1 | rechaza | — (está **en** la cola) |
+
+**Lo que esto muestra.** Entrar en la cola exige **tener adaptador de sombra**, y el criterio de orden —cuántas vías
+comunes mueven sus propias órdenes— sólo tiene valor donde ya lo hay: en las cuatro excluidas por falta de adaptador,
+`shared_pathways` es `None`, no cero. La cola premia a las familias cuyos mecanismos **ya están migrados**, de modo que
+no puede proponer una que **añadiría** uno.
+
+Y `bradycardia` —la familia que `TD-537` midió como la única de la cola con mecanismo propio nuevo, con **ninguna** de
+sus seis acciones mapeada— **pasa la compuerta**. Quedó fuera de esta medición por no tener adaptador, es decir por no
+haber migrado todavía lo que la haría valiosa.
+
+**Lo que no se decide aquí.** Ninguna familia se elige ni se abre, ningún adaptador se registra (siguen **seis**) y
+ninguna oportunidad se declara. A las dos decisiones abiertas de `TD-353` se añade una tercera: si la cola debe
+ordenarse por un criterio que sólo pueden cumplir las familias ya migradas.
+

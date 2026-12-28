@@ -7921,6 +7921,42 @@ docente**, y el flujo de seis etapas sigue previendo que lo cubra la revisión c
 parte —el arnés comprueba que `registered_anywhere` sigue en `false` y que `variant_by_id` lo sigue rechazando—, ni un
 cambio de `clinical_core/` ni de `clinical_cases.py`, comprobado por `git status`.
 
+### `TD-543` · La cola de familias excluye por tener adaptador, y así no puede ver la que traería mecanismo nuevo — **MEDIDA (2026-12-28)**
+
+**Qué faltaba.** `TD-353` concluyó que «**ninguna familia candidata pasa a la vez las dos medidas publicadas**»: la cola
+deja al síndrome coronario agudo (6 vías, **0** cursos distinguibles) y a la embolia pulmonar (5 vías, **1**), y la
+compuerta medida de la secuencia única pide un mínimo de **2**. No se había medido **qué deja fuera esa cola antes de
+ordenar nada**.
+
+**Qué se midió** (`test_family_queue_scope.py`, 15 pruebas; sólo lectura, sin elegir familia ni abrir ninguna):
+
+- **Cinco familias pasan la compuerta y están fuera de la cola**: `anaphylaxis` (3 cursos), `asthma` (3), `trauma` (3),
+  `bradycardia` (2) y `pneumonia` (2). Cuatro quedan fuera por `NO_TIENE_ADAPTADOR_DE_SOMBRA`; la quinta, `asthma`, por
+  `NINGUNA_VIA_COMUN_MUEVEN_SUS_ORDENES` (0 vías).
+- **La condición de entrada a la cola es tener adaptador de sombra**, y el criterio de orden —cuántas vías comunes mueven
+  sus propias órdenes— **sólo tiene valor donde ya hay adaptador**: en las cuatro excluidas, `shared_pathways` es `None`,
+  no cero. La cola premia a las familias cuyos mecanismos **ya están migrados**, así que **estructuralmente no puede
+  proponer** una familia que **añadiría** un mecanismo —que es lo que el encargo pide al ampliar «sin duplicar
+  mecanismos fisiológicos»—.
+- **Y `bradycardia`, la familia que `TD-537` identificó como la única de la cola con mecanismo propio nuevo** —ritmo como
+  máquina de estados, reserva cronotrópica bajo bloqueo farmacológico y potasio, con **ninguna** de sus seis acciones
+  mapeada—, **pasa la compuerta** con 2 cursos distinguibles. `TD-353` no la vio porque la excluyó **antes** de medir.
+- Cruce con `TD-532`, que midió tres adaptadores **escritos y no registrados** (anafilaxia, hipoglucemia e infección
+  respiratoria): **dos de ellos** —`anaphylaxis` y `pneumonia`— están entre las cinco que pasan la compuerta y quedan
+  fuera, así que su exclusión depende de una **decisión de registro pendiente**, no de que falte el trabajo.
+  `bradycardia` y `trauma` no tienen adaptador escrito en absoluto.
+
+**Qué significa.** La frase de `TD-353` es cierta **de la cola**, no del banco: dentro de la cola, cero candidatas pasan
+la compuerta; fuera, **cinco**. No es un error de aquella medición —declaró su criterio— sino el alcance que nadie había
+mirado.
+
+**Qué queda por decidir.** Las dos de `TD-353` siguen abiertas —qué se hace con las familias que la compuerta rechaza
+(`FD-CASES-06`, `TD-226`) y cuál de las dos compuertas es la de registro (`FD-CASES-05`)— y ahora hay una **tercera**: si
+la cola debe ordenarse por un criterio que **sólo pueden cumplir las familias ya migradas**.
+
+**Lo que esto NO es.** Ni una familia elegida, ni una abierta a la sombra, ni un adaptador registrado —el arnés comprueba
+que siguen siendo **seis** y que `bradycardia` no está—, ni una oportunidad declarada, ni un cambio de `clinical_core/`.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
