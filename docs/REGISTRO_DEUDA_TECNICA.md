@@ -7889,6 +7889,38 @@ docente**.
 **Lo que esto NO es.** Ni una decisión sobre la regla, ni una propuesta de umbral, ni un testigo elegido, ni un cambio de
 `clinical_core/` —el arnés lo comprueba— ni nada encendido.
 
+### `TD-542` · Los pares que la coherencia no comprueba, medidos sobre el candidato real — **MEDIDA (2026-12-28)**
+
+**Qué faltaba.** `TD-364` dice que la capa de coherencia comprueba **un solo** par hallazgo↔llegada —examen neurológico
+contra estado mental— y no los demás, y dice expresamente: «**No es una afirmación de que el candidato generado sea
+incoherente en esos pares**». Nadie lo había comprobado.
+
+**Qué se midió** (`test_synthetic_coherence_pairs.py`, 15 pruebas; sólo lectura, sin declarar ningún par). El candidato
+publicado `synthetic_pneumonia_61f_candidate_v1` es de la familia `pneumonia`, y sus cuatro secciones de examen se
+reusaron **literalmente** de los **dos** casos revisados de esa familia. La dimensión de cada par la da el **nombre de la
+sección**, no un juicio clínico mío.
+
+- **En los pares que la capa no comprueba, el candidato no es incoherente.** Los numéricos difieren poco de su caso de
+  origen y **ninguno sale** de la banda que los dos casos revisados ya muestran: FC **114** (origen 108, banda 108–118),
+  FR **29** (origen 30, banda 28–30), SpO₂ **90** (origen 89, banda 89–91). Los categóricos **coinciden exactamente**
+  con su origen (`work_of_breathing` «Increased», `mental_status` «Alert»). La sección del abdomen no tiene dimensión de
+  llegada que le corresponda: no es un par que falte, es un hallazgo sin valor que contradecir.
+- **Y se ve en el material por qué el par comprobado es ése**: de los **14** campos observables, `mental_status` es el
+  **único** en que los dos casos revisados **discrepan categóricamente** («Alert» contra «Drowsy»). En los demás campos
+  categóricos los dos dicen lo mismo —`extremities` «Cool», `peripheral_perfusion` «impaired», `rhythm` «Sinus
+  tachycardia», `work_of_breathing` «Increased»—, de modo que una frase reusada **no puede** contradecir la llegada en
+  ellos: el material no ofrece con qué.
+
+**Lo que esto NO resuelve, y hay que decirlo.** No dice que el par general sobre. Dice que **en esta familia y para este
+candidato** el riesgo que `TD-364` nombra no se materializa, y por una razón que **no se generaliza**: otra familia cuyos
+casos revisados discrepen en otro campo **sí** necesitaría su par, y una familia con **un solo** caso revisado no ofrece
+discrepancia alguna, que es un hueco distinto y peor. Declarar un par por dimensión observable sigue siendo **decisión
+docente**, y el flujo de seis etapas sigue previendo que lo cubra la revisión clínica del candidato.
+
+**Lo que esto NO es.** Ni un par declarado, ni un cambio de la capa de coherencia, ni el candidato registrado en ninguna
+parte —el arnés comprueba que `registered_anywhere` sigue en `false` y que `variant_by_id` lo sigue rechazando—, ni un
+cambio de `clinical_core/` ni de `clinical_cases.py`, comprobado por `git status`.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con
