@@ -95,6 +95,24 @@ SECOND_REBOUND_CORE_DIGEST = "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c6
 #: nothing in an ordinary development run.
 THIRD_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_5"
 THIRD_REBOUND_CORE_DIGEST = "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4"
+
+#: FD-A6-01: la CUARTA re-ligación. El núcleo común ganó ``PHASE2_AMENDMENT_6``, cuya única fisiología es el bloqueo AV
+#: estructural como mecanismo común, con UN campo de perfil apagado por omisión que ninguna familia declara y un módulo
+#: de física que ningún módulo del paquete importa. Su invariancia está MEDIDA sobre los dos pacientes de esta misma
+#: familia —61 derivadas y 61 estados idénticos a los del árbol reconstruido desde la quinta—, y su propio módulo de
+#: etapa sigue reconstruyendo byte a byte el árbol que el registro de la instantánea nombra. La instantánea NO se edita:
+#: su registro sigue nombrando ``PHASE2_AMENDMENT_2``, y esta constante dice sobre qué sucesor registrado puede usarse.
+FOURTH_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_6"
+FOURTH_REBOUND_CORE_DIGEST = "ca1481c80956d0c977effa8e225109770692803f80b4d7fd852b74c8eb2f91bd"
+
+#: Las re-ligaciones registradas, declaradas UNA vez y leídas en los tres sitios que las necesitan: la lectura viva
+#: (que añade el bloque de la predecesora sólo para un sucesor registrado), la comprobación de la lectura y la lista de
+#: digestos aceptados. Antes la misma lista estaba escrita tres veces, y al abrir la Enmienda 6 se actualizaron dos y
+#: se olvidó la tercera: la medición dijo `WRONG_CORE_LINEAGE` con el pin ya añadido. `TD-576`.
+REBOUND_CORES: tuple = ((REBOUND_CORE_VERSION, REBOUND_CORE_DIGEST),
+                        (SECOND_REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_DIGEST),
+                        (THIRD_REBOUND_CORE_VERSION, THIRD_REBOUND_CORE_DIGEST),
+                        (FOURTH_REBOUND_CORE_VERSION, FOURTH_REBOUND_CORE_DIGEST))
 PRESSURE_POINT = "gi_pressure_committed"
 #: P3-380: the digest of the ONE core profile the ten values of version 1 build on the ratified joint pressure point (its preload scale and arrival position): what a run under the
 #: promoted snapshot must be carrying. The consciousness values are version 1's, unchanged (FD-PROMOTE-03: no consciousness change).
@@ -155,7 +173,7 @@ def live_lineage() -> dict:
     member = rs.CORE_LINEAGE[-1]
     stage = importlib.import_module(member.reversal)                 # the live stage's own definition of its digest, as the lineage gate reads it
     reading = {"version_id": member.version_id, "digest": member.digest, "bytes_digest": stage.amended_core_digest_now(), "certified": bool(ev.core_lineage_ok())}
-    if member.version_id in (REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_VERSION, THIRD_REBOUND_CORE_VERSION):
+    if member.version_id in tuple(version for version, _ in REBOUND_CORES):
         # FD-TONE-11 and FD-A4-03: the member the snapshot's record names, RECOMPUTED from the live bytes by the successor's own declared reversal -- for the second
         # successor that means composing its reversal with the third amendment's, which its stage module does itself. Never copied from a constant.
         reading["predecessor"] = {"version_id": V1_CORE_VERSION, "digest_recomputed": stage.amendment_2_digest_now()}
@@ -170,8 +188,7 @@ def lineage_is_v1(lineage: Any) -> bool:
         named = (lineage.get("version_id"), lineage.get("digest"))
         if named == (V1_CORE_VERSION, V1_CORE_DIGEST):
             return lineage.get("bytes_digest") == V1_CORE_DIGEST
-        for version, digest in ((REBOUND_CORE_VERSION, REBOUND_CORE_DIGEST), (SECOND_REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_DIGEST),
-                                (THIRD_REBOUND_CORE_VERSION, THIRD_REBOUND_CORE_DIGEST)):
+        for version, digest in REBOUND_CORES:
             if named == (version, digest):
                 # FD-TONE-11 and FD-A4-03: a REGISTERED successor, and only while it still rebuilds the member the record names
                 predecessor = lineage.get("predecessor") if isinstance(lineage.get("predecessor"), Mapping) else {}
@@ -184,7 +201,7 @@ def lineage_is_v1(lineage: Any) -> bool:
 
 def accepted_lineage_digests() -> tuple:
     """The digests of the lineage members the snapshot may be used on: the one its record names and the registered re-ligations (FD-TONE-11, FD-A4-03)."""
-    return (V1_CORE_DIGEST, REBOUND_CORE_DIGEST, SECOND_REBOUND_CORE_DIGEST, THIRD_REBOUND_CORE_DIGEST)
+    return (V1_CORE_DIGEST, *(digest for _, digest in REBOUND_CORES))
 
 
 def identity_of(record: Mapping) -> dict:

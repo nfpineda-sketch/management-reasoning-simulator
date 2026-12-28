@@ -273,3 +273,89 @@ def summary() -> dict:
         "this_is_not": ("una promoción", "una enmienda abierta", "una validación clínica",
                         "una eleccion de magnitud"),
     }
+
+
+# -- Qué puede tocar del núcleo una etapa de enmienda declarada, y qué no puede tocar nadie ----------------------
+#: 2026-12-28, apertura de la Enmienda 6. Hasta hoy tres guardas decían, sobre el diff, «no se tocó `clinical_core/`»,
+#: y era cierto porque ninguna de esas líneas abría una enmienda. Abrirla SÍ edita el núcleo, y por el único camino
+#: que el linaje admite: una etapa nueva que declara sus propios archivos y DECLARA las inserciones que hizo en los
+#: comunes, de modo que su predecesora se reconstruye byte a byte. Aflojar la guarda a «el núcleo puede tocarse»
+#: perdería lo que protegía; lo que se hace es ESTRECHARLA: puede tocarse exactamente lo que la etapa activa declara
+#: y nada más, y el lector y el motor heredado siguen prohibidos sin excepción.
+#:
+#: Así, un archivo del núcleo editado fuera de la declaración de la etapa sigue poniendo las tres guardas rojas, que
+#: es el defecto real que vigilaban.
+NEVER_TOUCHED = ("family_parser.py", "active_order_context.py", "family_engine.py", "clinical_cases.py",
+                 "runtime_pressure_snapshot.py", "runtime_tone_snapshot.py")
+
+
+def core_files_the_active_stage_declares() -> tuple:
+    """Los archivos de `clinical_core/` que la etapa ACTIVA del linaje declara como suyos o como insertados."""
+    from test_core_stage import NEWEST as newest
+    declarados = set(getattr(newest, "OWN", ())) | set(getattr(newest, "REVERSAL", {}))
+    return tuple(sorted(name for name in declarados if name.startswith("clinical_core/")))
+
+
+def undeclared_edits(touched, *, forbidden=NEVER_TOUCHED) -> list:
+    """Lo que el diff toca y NO puede tocar: el núcleo fuera de lo que la etapa activa declara, más lo intocable.
+
+    Devuelve la lista de rutas culpables, con su motivo, para que la guarda nombre lo que falla en vez de sólo caer.
+    """
+    declarados = set(core_files_the_active_stage_declares())
+    culpables = []
+    for ruta in touched:
+        if ruta.startswith("clinical_core/"):
+            if ruta not in declarados:
+                culpables.append(f"{ruta}: edita el núcleo fuera de lo que la etapa activa declara")
+            continue
+        for prohibido in forbidden:
+            if ruta == prohibido or ruta.startswith(prohibido.rstrip("/") + "/"):
+                culpables.append(f"{ruta}: {prohibido} no se toca")
+                break
+    return culpables
+
+
+# -- El retiro del bloqueo estructural, MEDIDO y no prometido --------------------------------------------------
+#: 2026-12-28 (FD-A6-01). El punto 1 del mandato exige que cada mecanismo integrado tenga un plan CONCRETO de retiro
+#: de su implementación experimental. Para el bloqueo AV estructural el plan no es una promesa: es la sustitución que
+#: ya se puede medir, con lo que el núcleo cubre y lo que NO cubre dicho por separado.
+#:
+#: Medido el 2026-12-28 sobre los cuatro casos del banco: los cuatro declaran su propio escape (38, 32, 40, 38 /min) y
+#: sólo `bradycardia_avb3_78f` está en bloqueo completo. En ESE caso —el único donde el estado se aplica— la capa y el
+#: núcleo dan exactamente la misma frecuencia sostenida, 32,0 /min, y ninguno usa el 38 del testigo. Por eso el retiro
+#: de esta pieza no necesita decisión clínica: no cambia ninguna cifra de ningún paciente del banco.
+CONDUCTION_RETIREMENT: dict = {
+    "amendment": "PHASE2_AMENDMENT_6",
+    "core_module": "clinical_core/conduction.py",
+    "layer_module": "phase6_mechanisms/bradycardia.py",
+    "what_the_core_now_covers": (
+        "el deterioro de un bloqueo DECLARADO, que es 1,0 por definición y no una magnitud elegida",
+        "el código de ritmo del bloqueo completo, del vocabulario que `clinical_core/state.py` ya declaraba",
+        "el factor de gasto 0,50, LEÍDO de `collapse_architecture.AVB` y nunca reescrito",
+        "el escape del propio paciente cuando el caso lo declara, con la referencia ya declarada como respaldo nombrado",
+    ),
+    "what_the_core_does_NOT_cover": (
+        "la vía del potasio y la excitabilidad de membrana: sigue entera en la capa",
+        "el bloqueo FARMACOLÓGICO (betabloqueo, calcioantagonista), que es un candidato de la capa y no un dato del banco",
+        "el efecto del calcio sobre la conducción, que es una decisión clínica NO TOMADA",
+        "la reserva cronotrópica utilizable, que vive en la Enmienda 4 y la capa compone",
+    ),
+    "measured_equivalence": {
+        "cases_in_the_bank": 4,
+        "cases_declaring_their_own_escape": 4,
+        "cases_in_complete_block": 1,
+        "cases_where_layer_and_core_agree_exactly": 1,
+        "the_agreement": "bradycardia_avb3_78f: 32,0 /min en los dos",
+        "witness_magnitude_used_by_either": None,
+    },
+    "retire_in_this_order": (
+        "1. certificar `PHASE2_AMENDMENT_6`: mientras el registro diga CANDIDATE nada se retira",
+        "2. que un adaptador registrado declare la regla `conduction_block_rule`, hoy UNSET, por decisión docente",
+        "3. recién entonces `phase5_families/bradycardia.py` lee el ritmo del núcleo en vez de `mech.sustained_rate_bpm`",
+        "4. y la pieza estructural sale de `phase6_mechanisms/bradycardia.py`, que conserva potasio, membrana y fármaco",
+    ),
+    "what_blocks_the_retirement_today": (
+        "la etapa es CANDIDATE y la compuerta del linaje rechaza el núcleo activo",
+        "ningún perfil del árbol declara la regla: el campo está UNSET y el núcleo no lo lee",
+    ),
+}

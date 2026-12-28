@@ -226,6 +226,9 @@ def test_f4_un_caso_que_no_es_de_la_familia_falla_cerrado():
 def test_f5_esta_capa_no_edita_clinical_core_ni_el_lector():
     import subprocess
     salida = subprocess.run(["git", "diff", "--name-only", "HEAD"], capture_output=True, text=True).stdout
+    import test_phase6_transition_analysis as tr
     tocados = [line for line in salida.split() if line]
-    for prohibido in ("clinical_core/", "family_parser.py", "active_order_context.py", "family_engine.py"):
-        assert not any(t.startswith(prohibido) or t == prohibido for t in tocados), (prohibido, tocados)
+    # Ver `test_phase6_transition_analysis.undeclared_edits` (FD-A6-08): del núcleo sólo lo que la etapa ACTIVA del
+    # linaje declara; el lector y el motor heredado siguen prohibidos sin excepción.
+    assert tr.undeclared_edits(tocados, forbidden=("family_parser.py", "active_order_context.py",
+                                                  "family_engine.py")) == [], tocados

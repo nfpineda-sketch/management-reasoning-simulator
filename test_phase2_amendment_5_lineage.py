@@ -24,6 +24,24 @@ ROOT = Path(__file__).resolve().parent
 RECORD = ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_5.json"
 
 
+@pytest.fixture(autouse=True, scope="module")
+def _fifth_amendment_tree():
+    """PHASE2_AMENDMENT_6: este archivo prueba lo que la QUINTA enmienda dejó, así que lee el árbol tal como ella lo
+    dejó —las inserciones de la sexta etapa revertidas y su campo de perfil y sus archivos ocultos—. El árbol vivo
+    tiene sus propias pruebas, en el archivo de la sexta. Es la misma adaptación que la apertura de la quinta obligó
+    a hacerle al archivo de la cuarta, y por la misma razón: una etapa sólo sabe deshacer SUS inserciones, así que
+    preguntarle directamente al árbol vivo la deja leyendo bytes que ella no escribió.
+
+    El árbol se le pide a la etapa MÁS NUEVA, resuelta desde el linaje (TD-185), y no a una etapa nombrada.
+    """
+    from test_core_stage import NEWEST as newest
+    with pytest.MonkeyPatch.context() as patch:
+        newest.amendment_5_tree(patch)
+        ev.core_lineage_cache_clear()
+        yield
+        ev.core_lineage_cache_clear()
+
+
 def record() -> dict:
     return json.loads(RECORD.read_text(encoding="utf-8"))
 
@@ -31,7 +49,12 @@ def record() -> dict:
 # -- A. la etapa, y qué declara ----------------------------------------------------------------------------------
 def test_a1_la_etapa_declara_su_predecesor_sus_archivos_y_su_registro():
     assert a5.REVISION == "PHASE2_AMENDMENT_5" and a5.PREDECESSOR == "PHASE2_AMENDMENT_4"
-    assert a5.OWN == ("clinical_core/amendment_5.py", "clinical_core/cerebral_substrate.py")
+    # PHASE2_AMENDMENT_6: bajo la fixture de árbol de arriba, la sexta ENSANCHA `a5.OWN` con sus dos archivos, para
+    # que la quinta los oculte de los listados anteriores. Lo que esta prueba protege —que la etapa declara SUS dos
+    # archivos— no se afloja: se exige que los suyos estén y que lo añadido sea EXACTAMENTE lo de la sexta y nada más.
+    from clinical_core import amendment_6 as _a6
+    assert a5.OWN[:2] == ("clinical_core/amendment_5.py", "clinical_core/cerebral_substrate.py")
+    assert tuple(a5.OWN[2:]) == _a6.OWN, "lo añadido por la vista es exactamente lo de la sexta"
     assert a5.RECORD == RECORD and RECORD.exists()
     assert set(a5.REVERSAL) == {"clinical_core/derived.py", "clinical_core/decision_pack.py"}
     assert a5.NEW_COMMON == (), "los dos archivos ya eran de la cuarta: su reversión no necesita ampliarse"
@@ -102,14 +125,20 @@ def test_c2_el_cierre_y_las_tres_enmiendas_anteriores_recomputan_a_traves_de_est
 
 
 def test_c3_el_linaje_la_lleva_como_quinto_miembro_con_su_registro():
-    entrada = rs.CORE_LINEAGE[-1]
+    """PHASE2_AMENDMENT_6: la quinta ya no es el último miembro, es el QUINTO de seis. Lo que esta prueba protege no
+    se afloja: su posición, su padre, su módulo de etapa, su registro y que su digesto sea el de SU árbol —que bajo
+    la fixture de arriba es exactamente lo que ella dejó—. Lo único que cambia es por dónde se la pide."""
+    entrada = rs.CORE_LINEAGE[5]
     assert entrada.version_id == "PHASE2_AMENDMENT_5" and entrada.parent == "PHASE2_AMENDMENT_4"
     assert entrada.reversal == "clinical_core.amendment_5"
     assert entrada.record == "docs/revision/PHASE2_AMENDMENT_5.json"
-    assert entrada.digest == a5.amended_core_digest_now(), "el digesto del linaje es el del árbol vivo"
+    assert entrada.digest == a5.amended_core_digest_now(), "el digesto del linaje es el de SU árbol"
     # y la cuarta sigue ahí, intacta
-    cuarta = rs.CORE_LINEAGE[-2]
+    cuarta = rs.CORE_LINEAGE[4]
     assert cuarta.version_id == "PHASE2_AMENDMENT_4" and cuarta.digest == a5.AMENDMENT_4_DIGEST
+    # y la sexta la nombra como su predecesora, que es lo que la deja en su sitio y no la reemplaza
+    from clinical_core import amendment_6 as a6
+    assert a6.PREDECESSOR == "PHASE2_AMENDMENT_5" and a6.AMENDMENT_5_DIGEST == entrada.digest
 
 
 # -- D. certificada, y la compuerta lo dice ---------------------------------------------------------------------
@@ -127,12 +156,16 @@ def test_d1_el_estado_sale_del_registro_y_hoy_es_certificado_con_su_evidencia():
     assert record()["certification"]["status"] == "CERTIFIED"
     # CERTIFIED aquí no es la palabra: `successor_status` devuelve CERTIFIED_WITHOUT_EVIDENCE si el bloque no trae
     # la corrida que dice tener, así que esta sola aserción cubre el digesto, la cabeza, la suite y las regresiones.
-    assert ev.successor_status(rs.CORE_LINEAGE[-1]) == "CERTIFIED"
+    assert ev.successor_status(rs.CORE_LINEAGE[5]) == "CERTIFIED"
+    # PHASE2_AMENDMENT_6: la compuerta habla del núcleo ACTIVO, y desde la apertura de la sexta ése ya no es la
+    # quinta. Lo que esta prueba protege —que el estado sale del registro y la compuerta lo obedece— se endurece en
+    # vez de aflojarse: se comprueba que la compuerta OBEDECE a la sexta, cuyo registro dice CANDIDATE, y que por
+    # eso rechaza nombrando la condición y el estado, en lugar de dar por buena a la quinta porque antes lo era.
     veredicto = ev.core_lineage_verdict()
-    assert veredicto["ok"] is True
-    assert veredicto["failed"] == [], "ya no falta ninguna condición del linaje"
-    assert veredicto["historical_closure_verifies"] and veredicto["active_core_in_lineage"]
-    assert veredicto["active_core_recomputes"]
+    assert veredicto["ok"] is False and veredicto["failed"] == ["active_core_certified"]
+    assert veredicto["historical_closure_verifies"], "el cierre sigue recomputando a través de las dos etapas"
+    assert veredicto["active_core_in_lineage"] and veredicto["active_core_recomputes"]
+    assert "CANDIDATE" in ev.core_lineage_reason() and "PHASE2_AMENDMENT_6" in ev.core_lineage_reason()
 
 
 def test_d2_el_indice_la_lleva_como_registro_de_linaje_con_su_pin_de_bytes():
@@ -142,6 +175,11 @@ def test_d2_el_indice_la_lleva_como_registro_de_linaje_con_su_pin_de_bytes():
     indice = json.loads((ROOT / "docs" / "revision" / "HISTORICAL_RECORD_INDEX.json").read_text(encoding="utf-8"))
     entrada = indice["records"]["PHASE2_AMENDMENT_5.json"]
     assert entrada["class"] == hr.LINEAGE_RECORD, "certificada, deja de ser la clase abierta"
+    # PHASE2_AMENDMENT_6: y la sexta, recién abierta, entra con la clase ABIERTA y SIN pin de bytes, que es
+    # exactamente lo que la quinta tenía antes de certificarse. El contraste es el punto: certificarse es lo que
+    # añade el pin, y abrir una etapa no se lo quita a la anterior.
+    sexta = indice["records"]["PHASE2_AMENDMENT_6.json"]
+    assert sexta["class"] == hr.LINEAGE_RECORD_OPEN and set(sexta) == {"class"}
     assert set(entrada) == {"class", "file_sha256"}, "y por eso ya lleva el pin de bytes que la abierta no llevaba"
     bytes_del_registro = (ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_5.json").read_bytes()
     assert entrada["file_sha256"] == hashlib.sha256(bytes_del_registro).hexdigest(), "el pin es de ESTOS bytes"
@@ -151,7 +189,10 @@ def test_d2_el_indice_la_lleva_como_registro_de_linaje_con_su_pin_de_bytes():
 def test_d3_el_registro_dice_lo_que_certificar_exigio_y_lo_que_sigue_sin_afirmar():
     dicho = record()
     certificacion = dicho["certification"]
-    assert certificacion["certified_core_digest"] == rs.CORE_LINEAGE[-1].digest
+    # PHASE2_AMENDMENT_6: el digesto certificado es el de SU entrada del linaje, no el del último miembro, que
+    # desde la apertura de la sexta es otro. Lo que la prueba protege no cambia: el registro certifica exactamente
+    # el digesto que el linaje le atribuye a la quinta, y no uno cualquiera.
+    assert certificacion["certified_core_digest"] == rs.CORE_LINEAGE[5].digest
     # Lo que el registro exigía sigue escrito, con su texto, y ahora se puede contrastar con lo que la corrida dio.
     exige = certificacion["what_certifying_required"]
     assert any("0 failures and 0 errors" in text for text in exige)

@@ -302,7 +302,7 @@ def test_i2_common_core_runtime_authority_sigue_en_false():
 
 
 @pytest.mark.real_core_lineage
-def test_i3_el_linaje_activo_esta_certificado_y_se_lee_del_registro_real():
+def test_i3_el_estado_del_linaje_activo_se_lee_del_registro_sellado_y_no_de_la_vista_previa():
     """Con el estado REAL, nunca el de una vista previa: la marca `real_core_lineage` lo garantiza.
 
     Adaptación declarada (FD-A5-PROMO-02): esta prueba afirmaba que el núcleo activo NO está certificado, cierto
@@ -310,13 +310,24 @@ def test_i3_el_linaje_activo_esta_certificado_y_se_lee_del_registro_real():
     previa de certificación— se comprueba igual, y ahora además que ese estado no está escrito en el código: sale del
     registro sellado, que es lo que fija `test_phase2_amendment_5_lineage.py::test_d1b`.
     """
+    import json
+
     import runtime_shadow
     import runtime_shadow_evidence
-    assert runtime_shadow_evidence.core_lineage_ok()
     member = runtime_shadow.CORE_LINEAGE[-1]
-    assert runtime_shadow_evidence.successor_status(member) == runtime_shadow.CERTIFIED
     real = getattr(runtime_shadow_evidence.successor_status, "real", runtime_shadow_evidence.successor_status)
-    assert real(member) == runtime_shadow.CERTIFIED, "el estado real, no el que una vista previa haría leer"
+    # 2026-12-28 (FD-A6-01), segunda adaptación declarada: esta prueba se fijó dos veces al estado de la etapa del día
+    # —primero «no certificado» con la quinta abierta, luego «certificado» al promoverla— y las dos veces se rompió en
+    # el movimiento siguiente. Lo que de verdad protege no es CUÁL es el estado: es que el estado se lee del REGISTRO
+    # SELLADO y no de la vista previa de certificación ni de una constante del código. Eso se comprueba ahora sin
+    # nombrar un estado, leyendo el registro del propio miembro activo y exigiendo que las tres lecturas coincidan.
+    # Así la prueba sobrevive a una apertura y a una promoción sin volver a tocarse, y sigue cayendo si alguien
+    # escribiera el estado en el código o si la vista previa alcanzara la lectura real.
+    declarado = json.loads(pathlib.Path(member.record).read_text(encoding="utf-8"))["certification"]["status"]
+    assert declarado in (runtime_shadow.CANDIDATE, runtime_shadow.CERTIFIED), declarado
+    assert real(member) == declarado, "el estado real, no el que una vista previa haría leer"
+    assert runtime_shadow_evidence.core_lineage_ok() is (declarado == runtime_shadow.CERTIFIED), \
+        "la compuerta del linaje sigue EXACTAMENTE al estado que el registro sellado declara"
 
 
 def test_i4_la_compuerta_de_la_autoridad_rechaza_y_evalua_las_diez_condiciones():
@@ -369,7 +380,14 @@ def test_i9_todas_las_compuertas_que_deben_seguir_cerradas_lo_estan(found):
     nombres = {fila["gate"] for fila in deben}
     assert {"COMMON_CORE_RUNTIME_AUTHORITY", "runtime_authority.gate", "MRS_PHASE3_GI_PILOT",
             "may_be_read_formatively", "may_assess_competence"} <= nombres
-    assert found["gates"]["requirements_met"] == ["core_lineage_ok"]
+    # 2026-12-28 (FD-A6-01): el requisito del linaje se cumple cuando el registro sellado del miembro activo dice
+    # CERTIFIED, y no se cumple mientras una etapa recién abierta dice CANDIDATE. Se deriva en vez de escribirse, por
+    # la misma razón que en `test_i3`: escribirlo obliga a tocar la prueba en cada apertura y en cada promoción, y lo
+    # que protege —que el requisito figure como tal y no entre las compuertas que deben seguir cerradas— no cambia.
+    import runtime_shadow_evidence
+    esperado = ["core_lineage_ok"] if runtime_shadow_evidence.core_lineage_ok() else []
+    assert found["gates"]["requirements_met"] == esperado
+    assert "core_lineage_ok" not in nombres, "el linaje es un REQUISITO, no una compuerta que deba seguir cerrada"
 
 
 # == J · lo que esta capa NO hace ===============================================================================

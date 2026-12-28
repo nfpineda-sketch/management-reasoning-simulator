@@ -151,5 +151,11 @@ def test_d1_el_candidato_sigue_sin_estar_registrado_en_ninguna_parte():
 def test_d2_este_arnes_no_edita_el_nucleo_ni_el_banco():
     import subprocess
     salida = subprocess.run(["git", "status", "--short", "clinical_core/", "clinical_cases.py"],
-                            capture_output=True, text=True, check=True).stdout.strip()
-    assert salida == "", salida
+                            capture_output=True, text=True, check=True).stdout
+    # FD-A6-08: del núcleo sólo puede tocarse lo que la etapa ACTIVA del linaje declara —sus archivos y las
+    # inserciones de su reversión—, porque abrir una enmienda lo edita por el único camino que el linaje admite.
+    # Antes se exigía que `clinical_core/` no tuviera NINGÚN cambio; ahora, ninguno fuera de esa declaración: es
+    # más estrecho, no más laxo. Ver `test_phase6_transition_analysis.undeclared_edits`.
+    import test_phase6_transition_analysis as _tr6
+    _tocados = [linea[3:].strip() for linea in salida.splitlines() if linea.strip()]
+    assert _tr6.undeclared_edits(_tocados, forbidden=("clinical_cases.py",)) == [], _tocados

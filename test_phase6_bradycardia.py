@@ -221,7 +221,19 @@ def test_g2_ninguna_magnitud_esta_elegida():
     assert len(br.POTASSIUM_WITNESSES) == 3 == len(br.CONDUCTION_WITNESSES) == len(br.CONDUCTION_CUTS)
 
 
-def test_g3_clinical_core_no_se_edito():
+def test_g3_clinical_core_solo_lo_que_la_etapa_activa_declara():
+    """Ver `test_phase6_transition_analysis.undeclared_edits` (FD-A6-08).
+
+    Esta guarda decía «`clinical_core/` no se editó», y era cierto mientras ninguna línea abriera una enmienda. Abrirla
+    SÍ lo edita, por el único camino que el linaje admite: una etapa que declara sus propios archivos y las inserciones
+    que hizo en los comunes, de modo que su predecesora se reconstruye byte a byte. Lo que se hace es ESTRECHARLA —puede
+    tocarse exactamente lo que la etapa activa declara y nada más—, así que un archivo del núcleo editado fuera de esa
+    declaración la sigue poniendo roja. Se lee `git status --short`, que ve también los archivos nuevos.
+    """
     import subprocess
+
+    import test_phase6_transition_analysis as tr
     salida = subprocess.run(["git", "status", "--short", "clinical_core/"], capture_output=True, text=True).stdout
-    assert salida.strip() == "", salida
+    tocados = [linea[3:].strip() for linea in salida.splitlines() if linea.strip()]
+    assert tr.undeclared_edits(tocados, forbidden=()) == [], tocados
+    assert "clinical_core/membrane_excitability.py" not in tocados, "la membrana no entró al núcleo"

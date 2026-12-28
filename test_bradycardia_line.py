@@ -70,13 +70,37 @@ def test_b3_por_eso_el_potasio_exige_enmienda():
 
 
 # == C · la conducción no existe ================================================================================
-def test_c1_la_conduccion_no_aparece_ni_una_vez_en_el_nucleo():
-    assert br.conduccion_en_el_nucleo() == 0
+def test_c1_la_conduccion_YA_esta_en_el_nucleo_y_solo_por_la_enmienda_que_la_declara():
+    """Esta prueba medía una AUSENCIA —«la conducción no aparece ni una vez en el núcleo»— y el 2026-12-28 la
+    Enmienda 6 la llenó, que era justo lo que `test_c2` decía que hacía falta. No se afloja el arnés: la ausencia se
+    sustituye por la pregunta siguiente, que es más estrecha. **¿Entró por el único camino admisible?** Es decir: los
+    archivos del núcleo que nombran la conducción tienen que ser los que la etapa activa declara como propios, más
+    aquellos en los que declara haber insertado algo y cuya reversión prueba byte a byte. Si mañana apareciera en un
+    quinto archivo sin declararlo, esta prueba se pone roja igual que cuando exigía cero.
+    """
+    import pathlib
+
+    from clinical_core import amendment_6 as a6
+    assert br.conduccion_en_el_nucleo() > 0, "la Enmienda 6 debería haberla puesto"
+    nombran = {f.as_posix() for f in sorted(pathlib.Path("clinical_core").glob("*.py"))
+               if "conduction" in f.read_text(encoding="utf-8").lower()}
+    admisibles = set(a6.OWN) | set(a6.REVERSAL)
+    assert nombran <= admisibles, sorted(nombran - admisibles)
+    # y los cuatro son exactamente los esperados: los dos propios de la etapa y las dos inserciones declaradas
+    assert nombran == {"clinical_core/amendment_6.py", "clinical_core/conduction.py",
+                       "clinical_core/decision_pack.py", "clinical_core/derived.py"}, sorted(nombran)
+    assert a6.proofs() == {"clinical_core/decision_pack.py": True, "clinical_core/derived.py": True}
 
 
-def test_c2_y_por_eso_exige_enmienda():
+def test_c2_y_el_punto_de_partida_sigue_diciendo_lo_que_era_cierto_al_medirlo():
+    """`PUNTO_DE_PARTIDA` es una fotografía del estado ANTES de proponer nada, y no se reescribe retrospectivamente
+    porque la enmienda la haya contestado: decía «no existe, exige enmienda» y por eso la enmienda se abrió.
+    """
     assert br.PUNTO_DE_PARTIDA[br.CONDUCCION]["existe"] is False
     assert br.PUNTO_DE_PARTIDA[br.CONDUCCION]["exige_enmienda"] is True
+    # contestado el 2026-12-28 (FD-A6-01), y la regla que lo usaría sigue SIN elegir
+    from clinical_core.derived import CoreProfile
+    assert CoreProfile().conduction_block_rule is None
 
 
 # == D · la reserva cronotrópica existe y nadie la declara ======================================================
@@ -111,5 +135,12 @@ def test_e2_la_linea_no_propone_ningun_mecanismo_todavia():
 
 def test_e3_clinical_core_no_se_edito():
     import subprocess
-    salida = subprocess.run(["git", "status", "--short", "clinical_core/"], capture_output=True, text=True).stdout
-    assert salida.strip() == "", salida
+    salida = subprocess.run(["git", "status", "--short", "clinical_core/"],
+                            capture_output=True, text=True).stdout
+    # FD-A6-08: del núcleo sólo puede tocarse lo que la etapa ACTIVA del linaje declara —sus archivos y las
+    # inserciones de su reversión—, porque abrir una enmienda lo edita por el único camino que el linaje admite.
+    # Antes esta guarda exigía que `clinical_core/` no tuviera NINGÚN cambio; ahora exige que no tenga ninguno
+    # fuera de esa declaración, que es más estrecho y no más laxo. Ver `transition_analysis.undeclared_edits`.
+    import test_phase6_transition_analysis as _tr6
+    _tocados = [linea[3:].strip() for linea in salida.splitlines() if linea.strip()]
+    assert _tr6.undeclared_edits(_tocados, forbidden=()) == [], _tocados

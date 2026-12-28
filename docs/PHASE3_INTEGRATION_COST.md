@@ -207,7 +207,7 @@ Cada compuerta se LEE de donde vive y se evalúa aquí; ninguna se declara cerra
 | compuerta | qué comprueba | valor hoy | ¿sigue cerrada? |
 |---|---|---|---|
 | `COMMON_CORE_RUNTIME_AUTHORITY` | que el núcleo común no tenga autoridad en tiempo de ejecución; el motor de familias heredado sigue siendo la única autoridad | `False` | sí |
-| `core_lineage_ok` | que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una vista previa de certificación; desde la promoción de la Enmienda 5 este REQUISITO SE CUMPLE, y por eso ya no es una compuerta que deba seguir cerrada: se publica como requisito cumplido | `active_core: PHASE2_AMENDMENT_5, real_status: CERTIFIED` | requisito **cumplido** |
+| `core_lineage_ok` | que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una vista previa de certificación; es un REQUISITO y no una compuerta que deba seguir cerrada, así que su valor sigue al estado que el registro sellado del miembro activo declara: se cumple con una etapa CERTIFIED y no se cumple mientras una etapa recién abierta diga CANDIDATE, sin que eso abra nada | `active_core: PHASE2_AMENDMENT_6, real_status: CANDIDATE` | sí |
 | `runtime_authority.gate` | las diez condiciones de la autoridad acotada de desarrollo de presión de GI, evaluadas todas y no hasta el primer fallo | `conditions: 10, granted: False` | sí |
 | `MRS_PHASE3_GI_PILOT` | la configuración del piloto con residentes, apagada por omisión; el piloto sigue pospuesto | `False` | sí |
 | `may_read_evidence` | que el documento oficial del programa esté verificado; un marco provisional no puede leer la evidencia de ningún encuentro real | `EMERGENCY_MEDICINE_REFERENCE: True, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
@@ -241,7 +241,7 @@ cuántas condiciones se evalúan, no cuáles fallan: cuáles de las diez condici
 ## Apéndice · cómo se reproduce
 
 Arnés `test_integration_cost_analysis.py`; pruebas `test_integration_cost.py`. Esquema `integration_cost_v1`. Llamadas de IA:
-**0**. Huella de la medición: `078cb8a9e7b6828be9a01488242d4cf33e5199d2617b98650d0c271d6d4f2ae2`.
+**0**. Huella de la medición: `3694ac276515f647c106d58e3e99cdd4d7e3ea6889b0d9b136ffa6b47f5bb9e3`.
 
 La huella cubre lo que este documento enseña —el censo, los niveles, el orden, las compuertas y el alcance de las
 ocho piezas— y **no** la versión del código: cambia cuando cambia una medición, no cuando cambia el commit.

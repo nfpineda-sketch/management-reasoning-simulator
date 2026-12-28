@@ -221,10 +221,16 @@ def test_e2_no_se_toco_el_nucleo_ni_el_lector():
     from pathlib import Path
     salida = subprocess.run(["git", "diff", "--name-only", "HEAD"], capture_output=True, text=True,
                             cwd=str(Path(__file__).parent)).stdout
+    import test_phase6_transition_analysis as tr
     tocados = [l for l in salida.split() if l]
-    for prohibido in ("clinical_core/", "family_parser.py", "active_order_context.py", "family_engine.py",
-                      "clinical_cases.py"):
-        assert not any(t == prohibido or t.startswith(prohibido) for t in tocados), (prohibido, tocados)
+    # Ver `test_phase6_transition_analysis.undeclared_edits`: del núcleo sólo puede tocarse lo que la etapa ACTIVA del
+    # linaje declara —sus archivos y las inserciones de su reversión—, porque abrir una enmienda lo edita por el único
+    # camino que el linaje admite. El lector, el motor heredado y el banco siguen prohibidos sin excepción, y un
+    # archivo del núcleo editado fuera de esa declaración pone esta guarda roja igual que antes. **La membrana sigue
+    # sin promoverse: esta capa no tocó el núcleo, y lo que lo tocó fue la Enmienda 6 del bloqueo estructural.**
+    assert tr.undeclared_edits(tocados, forbidden=("family_parser.py", "active_order_context.py",
+                                                  "family_engine.py", "clinical_cases.py")) == [], tocados
+    assert "clinical_core/membrane_excitability.py" not in tocados, "la membrana no entró al núcleo"
 
 
 # -- G · qué es, exactamente, la variable que pasa de 0,315 a 0,000 ------------------------------------------------

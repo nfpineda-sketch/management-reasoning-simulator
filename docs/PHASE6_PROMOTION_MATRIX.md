@@ -32,8 +32,8 @@ La enmienda de la conducción es la única cuyo paciente completo se recorre en 
 | Minuto | K (mmol/L) | Reposo (mV) | Umbral (mV) | Distancia | Deterioro | Estado |
 |---|---|---|---|---|---|---|
 | 4 | 7.6 | -83.7 | -70.0 | 13.7 | 0.315 | `slowed` |
-| 7 | 7.6 | -83.7 | -63.0 | 20.7 | 0.000 | `intact` |
-| 20 | 7.6 | -83.7 | -63.0 | 20.7 | 0.000 | `intact` |
+| 7 | 7.6 | -83.7 | -63.0 | 20.0 | 0.000 | `intact` |
+| 20 | 7.6 | -83.7 | -63.0 | 20.0 | 0.000 | `intact` |
 | 40 | 7.6 | -83.7 | -70.0 | 13.7 | 0.315 | `slowed` |
 
 El potasio **no se mueve en ninguna fila** y el reposo tampoco: sólo el umbral. La conducción se recupera con el potasio todavía en 7,6 y vuelve al punto de partida cuando el calcio se agota. Eso es lo que distingue al calcio de lo que baja el potasio, y es la razón de que no sea intercambiable.

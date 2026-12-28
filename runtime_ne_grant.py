@@ -325,6 +325,33 @@ _BODY_V7 = {**_BODY, "grant_id": GRANT_ID_V7, "grant_version": GRANT_VERSION_V7,
             "issued_on": "2026-12-21"}
 GRANT_FINGERPRINT_V7 = "8b676e2c0a57211f2c4f5a129201480716709e52faff6f761174e2529e7aca51"
 
+# -- version 8: the SAME pure lineage rebind, onto PHASE2_AMENDMENT_6 (FD-A6-01) ---------------------------------
+# The common core gained a sixth successor: the structural AV block as a COMMON mechanism, with one profile field
+# UNSET by default (``conduction_block_rule``) and a physics module that no module of the package imports. Its
+# invariance against the certified PHASE2_AMENDMENT_5 is MEASURED, not asserted -- that tree is rebuilt byte for byte
+# from the live one and the two patients of this very family run sixty minutes through both, with the 61 derived rows
+# and the 61 states identical on each. A grant is never edited, so the rebind arrives as version 8. Nothing this grant
+# authorizes moves: no mcg/kg/min, no MAP target, no relative arithmetic, no other vasopressor, no conduction and no
+# rhythm, and the gate's own ``certified`` condition is untouched, so an ordinary development run still opens nothing
+# while the record says CANDIDATE.
+GRANT_ID_V8 = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V8"
+GRANT_VERSION_V8 = 8
+CORE_VERSION_V8 = "PHASE2_AMENDMENT_6"
+CORE_DIGEST_V8 = "ca1481c80956d0c977effa8e225109770692803f80b4d7fd852b74c8eb2f91bd"
+EARLIER_GRANT_ID_V8 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V10"
+_BODY_V8 = {**_BODY, "grant_id": GRANT_ID_V8, "grant_version": GRANT_VERSION_V8,
+            "core_lineage": {"version_id": CORE_VERSION_V8, "digest": CORE_DIGEST_V8},
+            "extends": {"grant_id": EARLIER_GRANT_ID_V8, "pressure_scope_unchanged": True, "mutates_the_earlier_grant": False, "supersedes_the_earlier_grant": False},
+            "lineage_rebind": {"of": GRANT_ID_V7, "kind": "PURE_LINEAGE_REBIND", "from_core": {"version_id": CORE_VERSION_V7, "digest": CORE_DIGEST_V7},
+                               "to_core": {"version_id": CORE_VERSION_V8, "digest": CORE_DIGEST_V8},
+                               "snapshots_unchanged": True, "cases_unchanged": True, "domain_unchanged": True, "window_unchanged": True,
+                               "order_contract_unchanged": True, "reader_unchanged": True, "writer_unchanged": True, "policies_unchanged": True,
+                               "mutates_the_earlier_version": False, "widens_what_is_granted": False,
+                               "the_superseded_version_names_a_core_the_live_tree_no_longer_builds": GRANT_ID_V7,
+                               "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A6-01"},
+            "issued_on": "2026-12-28"}
+GRANT_FINGERPRINT_V8 = "b76710cb79b2f687de662cf1ba0ca79a7d565b1f52c082a45b5fcb75608ce9a6"
+
 GRANT = _freeze({**_BODY, "fingerprint": fingerprint_of(_BODY)})
 GRANT_V2 = _freeze({**_BODY_V2, "fingerprint": fingerprint_of(_BODY_V2)})
 GRANT_V3 = _freeze({**_BODY_V3, "fingerprint": fingerprint_of(_BODY_V3)})
@@ -332,7 +359,8 @@ GRANT_V4 = _freeze({**_BODY_V4, "fingerprint": fingerprint_of(_BODY_V4)})
 GRANT_V5 = _freeze({**_BODY_V5, "fingerprint": fingerprint_of(_BODY_V5)})
 GRANT_V6 = _freeze({**_BODY_V6, "fingerprint": fingerprint_of(_BODY_V6)})
 GRANT_V7 = _freeze({**_BODY_V7, "fingerprint": fingerprint_of(_BODY_V7)})
-REGISTERED_NE_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5, GRANT_V6, GRANT_V7)
+GRANT_V8 = _freeze({**_BODY_V8, "fingerprint": fingerprint_of(_BODY_V8)})
+REGISTERED_NE_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5, GRANT_V6, GRANT_V7, GRANT_V8)
 
 #: What each registered version pins, so a version is judged against ITS OWN declarations and not against the newest ones.
 _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
@@ -350,6 +378,8 @@ _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                    "fingerprint": GRANT_FINGERPRINT_V6, "rebinds": (GRANT_ID_V5, (CORE_VERSION_V5, CORE_DIGEST_V5))}),
     GRANT_ID_V7: MappingProxyType({"grant_version": GRANT_VERSION_V7, "core": (CORE_VERSION_V7, CORE_DIGEST_V7), "earlier": EARLIER_GRANT_ID_V7,
                                    "fingerprint": GRANT_FINGERPRINT_V7, "rebinds": (GRANT_ID_V6, (CORE_VERSION_V6, CORE_DIGEST_V6))}),
+    GRANT_ID_V8: MappingProxyType({"grant_version": GRANT_VERSION_V8, "core": (CORE_VERSION_V8, CORE_DIGEST_V8), "earlier": EARLIER_GRANT_ID_V8,
+                                   "fingerprint": GRANT_FINGERPRINT_V8, "rebinds": (GRANT_ID_V7, (CORE_VERSION_V7, CORE_DIGEST_V7))}),
 })
 
 #: A registered version is not thereby a version that may OPEN something: version 1 is superseded and answers only a declared historical reconstruction.
@@ -360,9 +390,10 @@ SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
     GRANT_ID_V4: MappingProxyType({"by": GRANT_ID_V5, "why": "PURE_LINEAGE_REBIND_TO_PHASE2_AMENDMENT_5"}),
     GRANT_ID_V5: MappingProxyType({"by": GRANT_ID_V6, "why": "PURE_LINEAGE_REBIND_TO_THE_REPAIRED_PHASE2_AMENDMENT_5_CANDIDATE"}),
     GRANT_ID_V6: MappingProxyType({"by": GRANT_ID_V7, "why": "PURE_LINEAGE_REBIND_TO_THE_CANDIDATE_WHOSE_REGISTRY_HIDING_REACHES_EVERY_HOLDER"}),
+    GRANT_ID_V7: MappingProxyType({"by": GRANT_ID_V8, "why": "PURE_LINEAGE_REBIND_TO_PHASE2_AMENDMENT_6"}),
 })
 #: The one version an ordinary development run may open.
-LIVE_GRANT_ID = GRANT_ID_V7
+LIVE_GRANT_ID = GRANT_ID_V8
 
 
 def live_grant() -> Mapping[str, Any]:

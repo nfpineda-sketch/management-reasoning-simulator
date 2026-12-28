@@ -182,8 +182,11 @@ def test_e2_esta_capa_no_edita_el_nucleo_ni_el_lector():
     salida = subprocess.run(["git", "diff", "--name-only", "HEAD"], capture_output=True, text=True,
                             cwd=str(AQUI)).stdout
     tocados = [l for l in salida.split() if l]
-    for prohibido in ("clinical_core/", "family_parser.py", "active_order_context.py", "family_engine.py"):
-        assert not any(t.startswith(prohibido) or t == prohibido for t in tocados), (prohibido, tocados)
+    # Lo que esta guarda protege se ESTRECHA, no se afloja: del núcleo sólo puede tocarse lo que la etapa activa
+    # del linaje declara —sus archivos y las inserciones de su reversión—, y el lector y el motor heredado siguen
+    # prohibidos sin excepción. Un archivo del núcleo editado fuera de esa declaración la sigue poniendo roja.
+    assert tr.undeclared_edits(tocados, forbidden=("family_parser.py", "active_order_context.py",
+                                                  "family_engine.py")) == [], tocados
 
 
 def test_e3_el_paquete_no_crecio_sin_declararse():

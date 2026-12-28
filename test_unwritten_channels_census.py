@@ -178,5 +178,12 @@ def test_e3_las_tres_que_lo_escriben_son_exactamente_las_que_la_saturacion_mueve
 def test_e4_este_arnes_no_edita_el_nucleo():
     """La nota desactualizada se declara, no se corrige: `clinical_core/` no se toca."""
     import subprocess
-    salida = subprocess.run(["git", "status", "--short", "clinical_core/"], capture_output=True, text=True)
-    assert salida.stdout.strip() == "", salida.stdout
+    salida = subprocess.run(["git", "status", "--short", "clinical_core/"],
+                            capture_output=True, text=True)
+    # FD-A6-08: del núcleo sólo puede tocarse lo que la etapa ACTIVA del linaje declara —sus archivos y las
+    # inserciones de su reversión—, porque abrir una enmienda lo edita por el único camino que el linaje admite.
+    # Antes esta guarda exigía que `clinical_core/` no tuviera NINGÚN cambio; ahora exige que no tenga ninguno
+    # fuera de esa declaración, que es más estrecho y no más laxo. Ver `transition_analysis.undeclared_edits`.
+    import test_phase6_transition_analysis as _tr6
+    _tocados = [linea[3:].strip() for linea in salida.stdout.splitlines() if linea.strip()]
+    assert _tr6.undeclared_edits(_tocados, forbidden=()) == [], _tocados

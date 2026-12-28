@@ -1,0 +1,82 @@
+{
+  "amendment": "PHASE2_AMENDMENT_6",
+  "predecessor_amendment": "PHASE2_AMENDMENT_5",
+  "authorized": {
+    "by": "faculty mandate of 2026-12-28, point 1",
+    "quoted": "Autorizo abrir y desarrollar las tres enmiendas recomendadas en PHASE6_PROMOTION_MATRIX.md: ... Conduccion cardiaca y bloqueo AV estructural.",
+    "and": "point 4: Autorizo avanzar con la promocion del bloqueo estructural, independientemente de las decisiones pendientes sobre la membrana",
+    "decided_on": "2026-12-28",
+    "branch": "clinical-encounter-v0.13"
+  },
+  "what_it_adds": {
+    "file": "clinical_core/conduction.py",
+    "mechanism": "a DECLARED structural conduction block, read as the rhythm it implies",
+    "profile_fields": [
+      "conduction_block_rule"
+    ],
+    "default": null,
+    "rules_defined": [
+      "DECLARED_BLOCK_GOVERNS"
+    ],
+    "rule_chosen": null,
+    "why_it_needs_no_magnitude": {
+      "impairment": "1.0 by what the word means: an interrupted conduction system conducts nothing. Not a chosen curve.",
+      "escape_rate": "the patient's own, a case fact about where that patient's escape focus sits; the already-declared reference is the fallback and the reading says which was used",
+      "output_factor": "read from clinical_core/collapse_architecture.py AVB, unchanged. Changing it would be changing the certified core, and this stage does not."
+    },
+    "magnitudes_introduced": []
+  },
+  "amended": {
+    "added_sources": [
+      "clinical_core/amendment_6.py",
+      "clinical_core/conduction.py"
+    ],
+    "changed_sources": [
+      "clinical_core/decision_pack.py",
+      "clinical_core/derived.py"
+    ],
+    "clinical_core_modules": 152,
+    "core_digest": "ca1481c80956d0c977effa8e225109770692803f80b4d7fd852b74c8eb2f91bd"
+  },
+  "invariance": {
+    "claim": "with conduction_block_rule unset (None) there is no conduction reader at all, the rhythm comes from the arrival anchors exactly as before, and every committed behaviour of every family is unchanged",
+    "guarded_by": "test_phase2_amendment_6_lineage.py",
+    "executable_additions": []
+  },
+  "historical_closure": {
+    "amendment_1_recomputes": true,
+    "amendment_2_recomputes": true,
+    "amendment_3_recomputes": true,
+    "amendment_4_recomputes": true,
+    "amendment_5_recomputes": true,
+    "clinical_core_modules": 141,
+    "head": "d2cca46626ed5d45a792ec9456d46fb75fe87731",
+    "note": "IMMUTABLE. Not rewritten. Verified from the live files by reversing this stage's declared insertions, then the fifth amendment's, then the fourth's, the third's, the second's and the first's.",
+    "phase2_digest": "22b90a6f7f38929cc5c18aa2000579155b4d9109198e35e29ad3991e81d6ce6a",
+    "verifies_through_this_stage": true
+  },
+  "parent": {
+    "PHASE2_AMENDMENT_5": "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
+    "PHASE2_AMENDMENT_4": "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0",
+    "PHASE2_AMENDMENT_3": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+    "PHASE2_AMENDMENT_2": "a0af7d08fec3aaf93606b5635cad9f26980428a5ab8d8f66afb1317bb4586ce2",
+    "PHASE2_AMENDMENT_1": "10b45ce2967ea55afccb35291afb5bb1f7f1b01eb4a253e6a0736c02a5878635"
+  },
+  "certification": {
+    "status": "CANDIDATE",
+    "note": "CANDIDATE is the declared state of a newly opened stage, not a defect: the lineage gate READS this status and refuses the active core while it says CANDIDATE. No certification run has been written. Promotion to CERTIFIED requires the run's own evidence, which this record does not carry."
+  },
+  "not_claimed": [
+    "clinically validated",
+    "educationally validated",
+    "approved for production or for residents",
+    "a promotion of the MEMBRANE: the two live readings of how hyperkalaemia impairs conduction are still unreconciled",
+    "second-degree block, progression between degrees, pacing capture or reversibility",
+    "any change to COMMON_CORE_RUNTIME_AUTHORITY, which stays False"
+  ],
+  "declared_limits": [
+    "the rule is defined and NOT chosen: no profile declares it, so the reader is not consulted anywhere",
+    "a 0.0 impairment means this case declares no block, NOT that conduction is proven intact",
+    "the escape rate falls back to the already-declared reference when a case declares none, and the reading says so"
+  ]
+}

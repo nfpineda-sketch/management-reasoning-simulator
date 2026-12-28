@@ -61,9 +61,12 @@ def _fourth_amendment_tree():
     """PHASE2_AMENDMENT_5: este archivo prueba lo que la CUARTA enmienda dejó, así que lee el árbol tal como ella lo
     dejó —las inserciones de la quinta etapa revertidas y sus campos de perfil y sus archivos ocultos—. El árbol vivo
     tiene sus propias pruebas, en el archivo de la quinta."""
-    from clinical_core import amendment_5 as a5
+    # PHASE2_AMENDMENT_6: el árbol se le pide a la etapa MÁS NUEVA, resuelta desde el linaje (TD-185), y no a una
+    # etapa nombrada: así la enmienda siguiente no vuelve a romper esta línea, que es justo lo que pasó al abrir la
+    # sexta, cuando esto decía `amendment_5` y la cadena se quedaba un peldaño corta.
+    from test_core_stage import NEWEST as newest
     with pytest.MonkeyPatch.context() as patch:
-        a5.amendment_4_tree(patch)
+        newest.amendment_4_tree(patch)
         # MEDIDO y descartado: recortar aquí el linaje a sus cuatro miembros parecía «el árbol como lo dejó la
         # cuarta», y rompe más de lo que arregla — el núcleo VIVO deja de ser miembro y el motivo del rechazo pasa a
         # decir NOT_IN_THE_LINEAGE, que es otra cosa. El linaje vive fuera del núcleo y no entra en la reversión: lo
@@ -152,7 +155,7 @@ def test_nc1b_writing_a_digest_into_the_lineage_does_not_authorize_it(monkeypatc
 def test_nc4_the_successor_must_recompute_by_its_own_definition_too(monkeypatch):
     _certified(monkeypatch)
     assert ev.core_lineage_ok() is True
-    from clinical_core import amendment_5 as _live_stage
+    from test_core_stage import NEWEST as _live_stage
     monkeypatch.setattr(_live_stage, "amended_core_digest_now", lambda: "cd" * 32)
     ev.core_lineage_cache_clear()        # los archivos no cambiaron: la definicion si, y la cache es por archivos
     verdict = ev.core_lineage_verdict()
@@ -203,7 +206,7 @@ def test_no_runtime_module_enters_the_closure_view():
     ``historical_closure_verifies``, que no instala ninguna vista."""
     for path in sorted(ROOT.glob("*.py")) + sorted((ROOT / "clinical_core").rglob("*.py")):
         if path.name.startswith("test_") or path.name in ("amendment_1.py", "amendment_2.py", "amendment_3.py", "amendment_4.py",
-                              "amendment_5.py", "conftest.py"):
+                              "amendment_5.py", "amendment_6.py", "conftest.py"):
             continue
         text = path.read_text(encoding="utf-8")
         assert "closure_view" not in text and "amendment_1 as" not in text and "import amendment_1" not in text, path.name

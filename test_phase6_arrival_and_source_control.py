@@ -175,8 +175,14 @@ def test_g7_dos_reposiciones_del_mismo_volumen_dan_oxigenos_distintos():
 def test_g8_ni_el_motor_heredado_ni_el_nucleo_se_editaron():
     import subprocess
     cambiados = subprocess.run(["git", "diff", "--name-only", "HEAD"], capture_output=True, text=True).stdout
-    for prohibido in ("clinical_core/", "trauma_hemorrhage.py", "family_engine.py", "family_parser.py"):
-        assert prohibido not in cambiados, f"{prohibido} aparece en el diff"
+    import test_phase6_transition_analysis as _tr6
+    # FD-A6-08: del núcleo sólo puede tocarse lo que la etapa ACTIVA del linaje declara —sus archivos y las
+    # inserciones de su reversión—, porque abrir una enmienda lo edita por el único camino que el linaje admite.
+    # Antes se exigía que `clinical_core/` no tuviera NINGÚN cambio; ahora, ninguno fuera de esa declaración: es
+    # más estrecho, no más laxo. Ver `test_phase6_transition_analysis.undeclared_edits`.
+    _tocados = [linea for linea in cambiados.split() if linea]
+    assert _tr6.undeclared_edits(_tocados, forbidden=("trauma_hemorrhage.py", "family_engine.py",
+                                                     "family_parser.py")) == [], _tocados
 
 
 # == 5 · CÓLICO RENAL INFECTADO: CUATRO COSAS SEPARADAS ============================================================

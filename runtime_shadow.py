@@ -1275,6 +1275,15 @@ CORE_LINEAGE = (
     CoreVersion("PHASE2_AMENDMENT_5", "PHASE2_AMENDMENT_4",
                 "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
                 "docs/revision/PHASE2_AMENDMENT_5.json", reversal="clinical_core.amendment_5"),
+    # PHASE2_AMENDMENT_6 (2026-12-28, faculty mandate of that date, point 1): the STRUCTURAL CONDUCTION BLOCK reader,
+    # one profile field UNSET by default. It is the only one of the three authorised mechanisms that needs no
+    # magnitude: a declared block's impairment is 1.0 by what the word means, its escape rate is the patient's own,
+    # and its output factor is read unchanged from the complete block ``collapse_architecture`` already declares. Its
+    # record is OPEN until a certification is written, so this entry authorizes nothing: the gate reads the record's
+    # status, not this tuple.
+    CoreVersion("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_5",
+                "ca1481c80956d0c977effa8e225109770692803f80b4d7fd852b74c8eb2f91bd",
+                "docs/revision/PHASE2_AMENDMENT_6.json", reversal="clinical_core.amendment_6"),
 )
 
 

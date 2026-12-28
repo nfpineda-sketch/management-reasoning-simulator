@@ -9435,3 +9435,111 @@ los 20,0 de referencia, es decir una conducción mejor que la normal. El tope re
 **Lo que esto habilita y lo que no.** Habilita leer el mecanismo sin confundir «conducción restablecida» con
 «problema resuelto»: `conduction_restored_but_substrate_not_corrected`. **No** resuelve cuál de las dos lecturas del
 potasio vale, así que la membrana **sigue sin promoverse**; el bloqueo estructural sí está autorizado y va aparte.
+
+## TD-574 · `phase6_mechanisms` leía el núcleo sin estar declarada como capa de sólo desarrollo
+
+**Fecha:** 2026-12-28 · **Decisión:** FD-A6-01 · **Estado:** cerrado
+
+`phase6_mechanisms/bradycardia.py` importa `clinical_core.chronotropic_reserve`, `clinical_core.encephalopathy` y
+`clinical_core.state` desde el 2026-12-27, y `arrival_deficit.py` importa `clinical_core.derived`. El paquete no
+estaba en `DEVELOPMENT_ONLY_PACKAGES`, de modo que
+`test_shadow_core_isolation::test_no_runtime_module_but_the_declared_shadow_bridge_imports_the_core` llevaba **rojo
+desde entonces**, y se comprobó que falla igual sobre la base limpia: es previo, no lo causó la Enmienda 6.
+
+**Reparado** declarando el paquete, que es lo que corresponde —es transitorio y de desarrollo—, con la exención
+cubierta por la medición: la guarda sigue exigiendo, **por cierre transitivo desde las raíces del tiempo de
+ejecución**, que ninguno de los paquetes de sólo desarrollo sea alcanzable. Se añadió además la exención **mutua**
+(uno puede leer a otro, porque ninguno está cableado) con los lectores de fuera nombrados uno a uno.
+
+## TD-575 · Las guardas de aislamiento no están en los bloques obligatorios
+
+**Fecha:** 2026-12-28 · **Estado:** abierto
+
+`TD-574` estuvo rojo un día entero sin que nadie lo notara porque `test_shadow_core_isolation.py` **no** lo pide el
+selector de bloques obligatorios (`test_verification_blocks_analysis.ordenes`) al tocar `phase6_mechanisms/` ni
+`clinical_core/`, y tampoco está en las 56 regresiones activas. La guarda protege una propiedad arquitectónica —que
+la aplicación no alcance el núcleo— equivalente en importancia a las tres que sí son obligatorias.
+
+**Pendiente de decisión:** añadirlo como cuarto bloque obligatorio, o hacer que el selector lo pida cuando el diff
+toque un paquete de sólo desarrollo o el núcleo. No se hizo aquí porque cambiar la lista de bloques obligatorios
+afecta a todo encargo posterior y conviene decidirlo aparte.
+
+## TD-576 · El mismo pin de linaje estaba escrito tres veces en el par
+
+**Fecha:** 2026-12-28 · **Decisión:** FD-A6-01 · **Estado:** cerrado
+
+Las re-ligaciones registradas del par presión + consciencia estaban enumeradas por separado en tres sitios de
+`runtime_authority_pair.py`: la lectura viva, la comprobación de la lectura y la lista de digestos aceptados. Al
+re-ligar sobre la Enmienda 6 se actualizaron dos y se olvidó la tercera, y la medición devolvió `WRONG_CORE_LINEAGE`
+con el pin ya añadido. **Reparado** declarándolas **una vez** en `REBOUND_CORES` y leyéndolas desde ahí en los tres.
+
+## TD-577 · El registro del cierre de la Fase 2 no cuadra contra el repositorio
+
+**Fecha:** 2026-12-28 · **Estado:** abierto, previo a la Enmienda 6
+
+`test_phase2_closure::test_the_closure_record_holds_against_the_repository` falla con cuatro problemas —el conteo de
+módulos, un digesto de congelamiento, la afirmación de aislamiento y el alcance de P2X-3—, y **falla igual sobre la
+base limpia**, con y sin la vista previa de certificación. Es previo y no lo causó esta etapa. No se diagnosticó aquí
+para no mezclarlo con la apertura; el resto del conjunto de linaje (130 pruebas) está verde.
+
+## TD-578 · Cuatro guardas más de «no se tocó el núcleo», y la clase entera
+
+**Fecha:** 2026-12-28 · **Decisión:** FD-A6-08 · **Estado:** cerrado
+
+Al abrir la Enmienda 6 se pusieron rojas **nueve** guardas repartidas por el árbol que decían, cada una a su manera,
+«`clinical_core/` no tiene ningún cambio»: en `test_phase6_transition.py`, `test_phase6_promotion_matrix.py`,
+`test_phase6_structural_blocks.py`, `test_phase6_membrane_excitability.py`, `test_phase6_bradycardia.py`,
+`test_phase6_bradycardia_family.py`, `test_synthetic_coherence_pairs.py`, `test_collapse_binding_limb.py`,
+`test_collapse_limb_dominance.py`, `test_family_queue_scope.py`, `test_phase6_arrival_and_source_control.py`,
+`test_recent_case_context.py`, `test_consciousness_channels.py`, `test_phase6_consciousness_collapse.py`,
+`test_phase6_lactate.py`, `test_unwritten_channels_census.py` y `test_phase5_reconstruction.py`. Eran ciertas mientras
+ninguna línea abriera una enmienda, y abrirla edita el núcleo por el único camino que el linaje admite.
+
+**Todas pasan a `test_phase6_transition_analysis.undeclared_edits`,** que admite exactamente lo que la etapa activa
+declara —sus propios archivos y las inserciones cuya reversión prueba byte a byte— y nada más. Es un
+**estrechamiento**: un archivo del núcleo editado fuera de esa declaración las pone rojas igual que antes, y el
+lector, el motor heredado y el banco siguen prohibidos sin excepción. **Residuo:** que la misma frase estuviera escrita
+diecisiete veces es el defecto de fondo; se centraliza la comprobación, no la costumbre de copiarla.
+
+## TD-579 · `test_phase6_structural_blocks.py` erraba en vez de declarar que exige un linaje aceptado
+
+**Fecha:** 2026-12-28 · **Decisión:** FD-A6-08 · **Estado:** cerrado
+
+Ocho de sus diecinueve pruebas corren la autoridad viva de desarrollo de presión de GI, cuya décima condición exige un
+núcleo **certificado**. Con la sexta abierta el registro dice `CANDIDATE`, la compuerta —correctamente— no concede, la
+trayectoria sale vacía y las pruebas erraban con `IndexError`, que se lee como un defecto del código y no lo es.
+**Reparado** declarando la dependencia: sin la vista previa se **saltan diciendo por qué** (11 pasan, 8 se saltan) y
+con ella corren enteras (19/19). La condición `certified` de la compuerta no se tocó, y el salto desaparece solo
+cuando la etapa se certifique.
+
+**Defecto de método hallado al repararlo:** un `skipif` de módulo se evalúa al importar, antes de que la vista previa
+exista —la instala una fixture de sesión—, así que saltaba también **con** la vista previa puesta. La condición se
+evalúa ahora en tiempo de ejecución, dentro de la fixture cara y de la única prueba que la compone.
+
+## TD-580 · `phase5_families.bradycardia` no estaba declarada en la reconstrucción
+
+**Fecha:** 2026-12-28 · **Estado:** cerrado; era previo a la Enmienda 6
+
+`phase5_families/bradycardia.py` se añadió el 2026-12-28 con dos contribuyentes de potasio (`p5_declared_potassium`,
+`p5_potassium_correction`) y **no** quedó en `FAMILY_MODULES` ni en `DECLARED_TYPES` de
+`phase5_families/reconstruction.py`. Consecuencia: `reconstruction_report()` devolvía ocho tipos corriendo sola y dos
+«inesperados» cuando otro arnés había importado la familia antes, de modo que
+`test_phase5_reconstruction::test_a1` **fallaba según el orden de los archivos** —y falla igual sobre la base limpia
+`74ca1f3`, demostrado—.
+
+**Reparado** declarando la familia y sus dos tipos, y añadiendo sus dos muestras al ida y vuelta, que es lo que el
+arnés protege: que el núcleo reconstruya cada tipo por su propia `from_spec`. La distinción del mandato entre potasio
+conocido, desconocido y normal se conserva intacta: el tipo sólo existe cuando el caso declara una concentración y no
+hay ejemplar «normal por omisión». La prueba ya no fija el número, lo deriva de `DECLARED_TYPES`.
+
+## TD-581 · Dos arneses de la cola de familias fijaban la lista de adaptadores
+
+**Fecha:** 2026-12-28 · **Estado:** cerrado; era previo a la Enmienda 6
+
+`test_family_queue_scope.py` fijaba «el registro tiene nueve adaptadores», «`bradycardia` no está en el registro» y la
+partición `SIN_ADAPTADOR_HOY`. El décimo adaptador, el de `bradycardia`, se registró el mismo 2026-12-28 por otra
+línea, y tres pruebas quedaron rojas por **trabajo legítimo ajeno** (también sobre la base limpia, demostrado).
+
+**Reparado** derivando la partición de `REGISTERED_ADAPTERS` en vez de fijarla, y midiendo la invariancia que la
+prueba de verdad quería proteger: que **importar y ejercitar este arnés no registre ningún adaptador** —el registro es
+el mismo antes y después—, con los seis certificados como subconjunto del registro.

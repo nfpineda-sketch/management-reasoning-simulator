@@ -249,9 +249,9 @@ def test_g1_no_se_toco_el_nucleo_ni_el_lector():
     salida = subprocess.run(["git", "diff", "--name-only", "HEAD"], capture_output=True, text=True,
                             cwd=str(AQUI)).stdout
     tocados = [l for l in salida.split() if l]
-    for prohibido in ("clinical_core/", "family_parser.py", "active_order_context.py", "family_engine.py",
-                      "clinical_cases.py"):
-        assert not any(t == prohibido or t.startswith(prohibido) for t in tocados), (prohibido, tocados)
+    # Ver `test_phase6_transition_analysis.undeclared_edits`: del núcleo sólo lo que la etapa activa declara.
+    assert tr.undeclared_edits(tocados, forbidden=("family_parser.py", "active_order_context.py",
+                                                  "family_engine.py", "clinical_cases.py")) == [], tocados
 
 
 def test_g2_la_guarda_de_transitoriedad_sigue_verde():

@@ -243,6 +243,12 @@ class CoreProfile:
     cerebral_glucose_mapping: tuple[tuple[float, float], ...] | None = None
     cerebral_glucose_gain: float | None = None
     reversible_load_rule: str | None = None
+    # PHASE2_AMENDMENT_6: how a DECLARED STRUCTURAL CONDUCTION BLOCK governs the rhythm, UNSET (None) by default.
+    # Unset there is no conduction reader at all, the rhythm comes from the arrival anchors exactly as before, and
+    # every committed behaviour of every family is unchanged. The physics lives in ``conduction.py`` and introduces
+    # no magnitude: a declared block's impairment is 1.0 by what the word means, its escape rate is the patient's
+    # own, and its output factor is read from the complete block ``collapse_architecture`` already declares.
+    conduction_block_rule: str | None = None
     pressure_levels: tuple[tuple[float, int], ...] = ((80.0, 1), (65.0, 2))
     oxygen_levels: tuple[tuple[float, int], ...] = ((87.0, 1), (80.0, 2))
     # P2E-3: the collapse rule is off (None) unless a profile declares it. No clinical threshold,
@@ -667,6 +673,15 @@ PARAMETERS: Mapping[str, tuple[str, str]] = {
                                           "stage. The three are measurably different (two observable categories apart "
                                           "on the same patient), so the rule is declared by a faculty decision and "
                                           "never assumed; MAXIMUM is the initial candidate and none is approved"),
+    "conduction_block_rule": (PROVISIONAL, "UNSET (PHASE2_AMENDMENT_6): whether a DECLARED structural "
+                                           "conduction block governs the rhythm (DECLARED_BLOCK_GOVERNS) or stays "
+                                           "a label the arrival anchors may contradict; None by default, which is "
+                                           "the anchors alone, exactly as before this stage. It is a modelling "
+                                           "claim about what a chart entry means, so it is declared by a faculty "
+                                           "decision and never assumed. It carries NO magnitude: the impairment of "
+                                           "a declared block is 1.0 by what the word means, the escape rate is the "
+                                           "patient's own, and the output factor is read unchanged from the "
+                                           "complete block collapse_architecture already declares"),
     "systemic_stress_to_sympathetic_gain": (PROVISIONAL, "UNSET (P2V-1): sympathetic drive per unit of the common "
                                                          "systemic stress (non-respiratory adrenergic activation), "
                                                          "added to the HR target upstream of the common saturation and "

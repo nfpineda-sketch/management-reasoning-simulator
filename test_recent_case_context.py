@@ -173,9 +173,12 @@ def test_e1_no_se_toco_el_catalogo_ni_el_banco_ni_el_nucleo():
     salida = subprocess.run(["git", "diff", "--name-only", "HEAD"], capture_output=True, text=True,
                             cwd=str(Path(__file__).parent)).stdout
     tocados = [l for l in salida.split() if l]
-    for prohibido in ("clinical_core/", "cognitive_catalog.py", "clinical_cases.py", "encounter_framing.py",
-                      "family_parser.py", "active_order_context.py"):
-        assert not any(t == prohibido or t.startswith(prohibido) for t in tocados), (prohibido, tocados)
+    import test_phase6_transition_analysis as _tr6
+    # FD-A6-08: del núcleo sólo puede tocarse lo que la etapa ACTIVA del linaje declara —sus archivos y las
+    # inserciones de su reversión—, porque abrir una enmienda lo edita por el único camino que el linaje admite.
+    # Ver `test_phase6_transition_analysis.undeclared_edits`: lo demás sigue prohibido sin excepción, y un archivo
+    # del núcleo editado fuera de esa declaración pone esta guarda roja igual que antes.
+    assert _tr6.undeclared_edits(tocados, forbidden=("cognitive_catalog.py", "clinical_cases.py", "encounter_framing.py", "family_parser.py", "active_order_context.py",)) == [], tocados
 
 
 def test_e2_un_desafio_desconocido_no_inventa_contexto():

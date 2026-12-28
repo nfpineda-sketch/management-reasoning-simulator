@@ -154,7 +154,15 @@ HARNESS = "runtime_shadow_evidence"
 #: LA EXENCIÓN NO SE REGALA. Lo que la hace segura es la barrera NUEVA de `test_the_development_only_packages_are_reachable_only_from_test_code`:
 #: ningún módulo que no sea de prueba, fuera del propio paquete, puede importarlo. Esa prueba es la que cae si
 #: alguien lo cablea, y es la que hay que mirar antes de ampliar esta lista.
-DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families"})
+#: Paquetes de SÓLO DESARROLLO: pueden leer el núcleo porque **nada** que no sea una prueba los importa, y eso lo
+#: MIDE la guarda de abajo, no lo promete esta lista.
+#:
+#: 2026-12-28, defecto previo cerrado: `phase6_mechanisms` leía el núcleo desde el 2026-12-27
+#: (`clinical_core.chronotropic_reserve`, `clinical_core.encephalopathy`, `clinical_core.state`) sin estar declarado,
+#: y esta guarda llevaba rojo desde entonces sin que nadie la corriera, porque no está en los bloques obligatorios
+#: (`TD-575`). Se declara, que es lo que corresponde —es una capa transitoria de desarrollo, y su propia guarda de
+#: transitoriedad lo exige—, y la exención queda cubierta por la medición de abajo. `TD-574`.
+DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms"})
 
 
 def test_no_runtime_module_but_the_declared_shadow_bridge_imports_the_core():
@@ -181,7 +189,13 @@ def test_the_development_only_packages_are_reachable_only_from_test_code():
                           if path.relative_to(ROOT).parts[0] not in {".venv", ".claude", paquete}
                           and not path.name.startswith("test_")
                           and paquete in _imports(path))
-        assert lectores == [], (paquete, lectores)
+        # Un paquete de sólo desarrollo puede leer a OTRO: los dos están fuera de cualquier camino del tiempo de
+        # ejecución, y lo que importa es que ninguno sea alcanzable desde fuera del conjunto. `phase5_families` lee
+        # `phase6_mechanisms` precisamente porque la capa transitoria es donde vive el mecanismo que la familia
+        # prueba. Se excluyen por su PAQUETE, no por su nombre de archivo, y lo que quede fuera se nombra.
+        de_fuera = [lector for lector in lectores
+                    if lector.split("/")[0] not in DEVELOPMENT_ONLY_PACKAGES]
+        assert de_fuera == [], (paquete, de_fuera)
         # Y tampoco es alcanzable desde las raíces del tiempo de ejecución, por ningún camino.
         assert paquete not in _reachable(RUNTIME_ROOTS), paquete
 

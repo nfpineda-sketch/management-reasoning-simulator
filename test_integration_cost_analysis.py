@@ -618,8 +618,9 @@ GATES = (
      "única autoridad"),
     ("core_lineage_ok",
      "que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una "
-     "vista previa de certificación; desde la promoción de la Enmienda 5 este REQUISITO SE CUMPLE, y por eso ya no "
-     "es una compuerta que deba seguir cerrada: se publica como requisito cumplido"),
+     "vista previa de certificación; es un REQUISITO y no una compuerta que deba seguir cerrada, así que su valor "
+     "sigue al estado que el registro sellado del miembro activo declara: se cumple con una etapa CERTIFIED y no se "
+     "cumple mientras una etapa recién abierta diga CANDIDATE, sin que eso abra nada"),
     ("runtime_authority.gate",
      "las diez condiciones de la autoridad acotada de desarrollo de presión de GI, evaluadas todas y no hasta el "
      "primer fallo"),

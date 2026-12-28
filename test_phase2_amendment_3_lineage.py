@@ -221,6 +221,9 @@ NOMBRAN_LA_ETAPA_CON_MOTIVO = {
                                                     "las dos implementaciones: nombrar la etapa es exactamente lo que hace"),
     "test_phase3_grant_supersession.py": "liga cada concesion a la etapa concreta a la que esta atada",
     "test_phase3_reader_succession.py": "reconstruye los lectores por etapa y nombra la que sello cada uno",
+    "test_bradycardia_line.py": ("comprueba que la conduccion entro al nucleo SOLO por la etapa que la declara, y lo "
+                                 "que importa no es que sea la mas nueva sino que sea esa: con una septima enmienda "
+                                 "encima, la conduccion la seguiria declarando la sexta"),
 }
 
 

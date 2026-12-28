@@ -109,7 +109,7 @@ def test_six_grants_are_registered_and_the_five_older_ones_are_what_they_were():
     for earlier, later in zip(walk, walk[1:]):
         assert dict(grants.SUPERSEDED[earlier])["by"] == later, (earlier, later)
     assert set(grants.SUPERSEDED) == set(walk[:-1])
-    assert all(any(tag in entry["decision_reference"] for tag in ("FD-TONE", "FD-A4", "FD-A5"))
+    assert all(any(tag in entry["decision_reference"] for tag in ("FD-TONE", "FD-A4", "FD-A5", "FD-A6"))
                for entry in grants.SUPERSEDED.values())
     assert grants.LIVE_GRANT_ID == walk[-1] and grants.LIVE_GRANT["grant_id"] == walk[-1]
     assert grants.LIVE_GRANT_FINGERPRINT == grants.LIVE_GRANT["fingerprint"]
@@ -188,6 +188,8 @@ def test_a_rebind_that_claims_more_than_a_rebind_is_refused_by_name():
 # -- which grant a run stands under ------------------------------------------------------------------------------------------------------
 
 def test_an_unqualified_run_gets_the_one_live_version_and_a_declaration_gets_only_the_grant_it_names():
+    import test_grant_version as gv
+    walk = gv.chain(grants)
     assert grants.grant_for_snapshot(V2_POINT) is grants.LIVE_GRANT
     assert grants.grant_for_snapshot(V1_POINT) is None                                        # only a superseded version binds the older point
     assert grants.grant_for_snapshot(V2_POINT, grants.GRANT_ID_V2) is grants.GRANT_V2
@@ -199,8 +201,14 @@ def test_an_unqualified_run_gets_the_one_live_version_and_a_declaration_gets_onl
         assert grants.grant_for_snapshot(V1_POINT, junk) is None and grants.grant_for_snapshot(V2_POINT, junk) is grants.LIVE_GRANT
     assert grants.grant_for_snapshot("another_point") is None and grants.grant_for_snapshot(None, grants.GRANT_ID) is None
     assert grants.reconstruction_named({FLAG: grants.GRANT_ID}) == grants.GRANT_ID and grants.reconstruction_named({FLAG: f"  {grants.GRANT_ID_V2} "}) == grants.GRANT_ID_V2
-    for value in ("", "1", "true", grants.LIVE_GRANT_ID, "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9", grants.GRANT_ID.lower()):
+    # 2026-12-28: aquí había escrito además el id de la versión viva por LITERAL con su número, que era la misma
+    # afirmación dos veces y envejeció mal: al re-ligar sobre la Enmienda 6 esa versión pasó a estar SUPERADA y nombrarla
+    # es ahora una reconstrucción legítima, así que el literal afirmaba lo contrario de lo cierto. En su lugar va el
+    # invariante SIN número de versión, que es más fuerte: la viva nunca es una reconstrucción y TODAS las superadas sí.
+    for value in ("", "1", "true", grants.LIVE_GRANT_ID, grants.GRANT_ID.lower()):
         assert grants.reconstruction_named({FLAG: value}) is None, value
+    for superada in walk[:-1]:
+        assert grants.reconstruction_named({FLAG: superada}) == superada, superada
     assert grants.reconstruction_named({}) is None and grants.reconstruction_named(None) is None
 
 
@@ -328,7 +336,8 @@ def test_a_declaration_is_never_honoured_from_a_secret_and_a_wrong_one_declares_
     assert ra.historical_reconstruction(env) is None
     assert not ra.gate(gi_state, environ=env, unsupported=()).granted and ra.open_site(gi_state, environ=env) is None
     monkeypatch.undo()
-    for value in (grants.GRANT_ID_V2, grants.LIVE_GRANT_ID, "1", "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9"):
+    # Ver la nota de arriba: el literal con número se quita y queda la indirección, que dice lo mismo sin envejecer.
+    for value in (grants.GRANT_ID_V2, grants.LIVE_GRANT_ID, "1"):
         wrong = _env(V1_POINT, **{FLAG: value})
         assert not ra.gate(gi_state, environ=wrong, unsupported=()).granted, value
         assert ra.open_site(gi_state, environ=wrong) is None, value
