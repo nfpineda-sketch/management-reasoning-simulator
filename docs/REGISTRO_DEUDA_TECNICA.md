@@ -7861,5 +7861,83 @@ from resolution…» y «Checks remaining abnormalities and states what could re
 su palabra de léxico el 2026-12-20. Varias de las 16 pinan «33 de 33 vinculados» y «sólo dos huecos», que es justo lo
 que ese censo contradice.
 
-**Abierta.** No se tocó ninguna para este ciclo, porque son ajenas al encuadre y mezclarlas habría confundido las dos
-cosas. Es el siguiente bloque de reparación de la línea curricular.
+**Resuelta en parte el mismo día.** De las 16, **10 se repararon** (`TD-526` a `TD-530`) y **0 fallas nuevas**
+aparecieron; las **6 que quedan** son todas del mismo archivo y de la misma causa: una **contradicción entre dos
+fuentes**, abierta a decisión docente en `TD-531`. Las dos de `test_phase3_competency_cases.py` que la lectura de hoy
+también encontró ya estaban rojas en la misma cabeza y siguen abiertas.
+
+### `TD-525` · Tres entradas de léxico aprobadas que la integración dejó fuera
+
+**Medido.** El 2026-12-20, el ciclo «Línea 3: huecos de vocabulario resueltos» (`a6511f2`) dejó el léxico en **12**
+entradas; la integración posterior lo dejó en **11**, y hoy se halló que **tres** entradas de aquel ciclo no están en el
+árbol. Se restauró **una**, verbatim: la de las alternativas consecuentes. Medido, no cambia ningún comportamiento de
+Urgencia —su efecto es sobre el comportamiento candidato de Interna y sobre el censo de capacidades— y **ninguna fuente
+la contradice**. Las otras dos **no se restauraron**, y por qué está en `TD-531`.
+
+### `TD-526` · El registro curricular perdió su puerta de entrada: una especialidad nueva no podía entrar por su archivo
+
+**Defecto, reparado.** La reescritura de `curricular_registry.py` del 2026-12-22 lo llevó de 273 a 496 líneas y en el
+camino perdió `IN_CODE`, `intake()` y la lectura del directorio de entrada dentro de `programs()`. `curricular_intake.py`
+siguió existiendo, con su compuerta y sus pruebas, pero **nada lo leía**: agregar una especialidad por su archivo —que es
+lo único que debería costar— no funcionaba, y una entrada podía declarar un programa que el módulo declara en código sin
+que nada la marcara como ignorada. Restaurado con el conjunto **al día**: `IN_CODE` nombra los cuatro identificadores que
+el módulo declara, el combinado superado incluido, para que una entrada no pueda resucitarlo.
+
+### `TD-527` · La puerta del camino de casos leía el estado del documento donde ya no vive
+
+**Defecto, reparado.** `curricular_case_draft.specification_into_the_pipeline` leía `document_state` en la **raíz** de la
+especificación, y la separación del 2026-12-22 lo puso **dentro** del bloque `document`, para que un marco copiado no
+llegue sin su estado. Consecuencia medida: **ninguna** especificación podía entrar al camino, ni siquiera la de Urgencia
+con su documento verificado. Se lee donde el estado vive, mirando primero el bloque y luego la raíz, de modo que una
+especificación que lo traiga suelto siga fallando cerrado.
+
+### `TD-528` · El circuito caminaba una declaración que ya no se sirve
+
+**Defecto, reparado.** `curricular_circuit.both_specialties` nombraba la declaración **combinada** de Interna y Hospital
+Medicine, que la separación del 2026-12-22 dejó superada y fuera de `programs()`: la función reventaba con `KeyError` y
+**ninguna** especialidad recorría el circuito. Ahora sigue al registro en vez de nombrar un identificador
+(`every_specialty`, con el nombre anterior conservado como alias), así que agregar una especialidad no cuesta tocarla.
+
+### `TD-529` · La declaración superada se leía como algo que nunca fue
+
+**Defecto, reparado.** `internal_hospital_medicine()` se construía desde `_HM_SAMPLE`, la muestra de **una** competencia
+de Hospital Medicine, de modo que la declaración superada se leía con una competencia ajena en lugar de las **seis**
+candidatas que llevaba. La decisión del 2026-12-22 dice que queda **legible**, y legible quiere decir *como era*.
+Reconstruida desde `curricular_internal_medicine.framework()`, con sus códigos `IM-CANDIDATE-n`. Sigue sin poder decidir
+nada: provisional, sin leer evidencia y fuera de `programs()`.
+
+### `TD-530` · El marco de Interna contaba el contexto como conducta, igual que `classify`
+
+**Defecto, reparado.** `curricular_internal_medicine.framework()` calculaba `bound` con `cb.match()` crudo, así que
+contaba como ligada **toda** ruta casada, contexto incluido —el mismo defecto que `curricular_gap_kind.classify` tenía—.
+Consecuencia medida: el marco pasó a decir **11 de 11 ligados** justo cuando `CT-2` y `CT-3` trajeron el encuadre al
+registro, y los dos que desaparecían eran precisamente los dos huecos reales. Reparado leyendo lo mismo que
+`bindings_of`: el contexto se reporta aparte (`context_only`) y no liga. Medido hoy: **7 de 11**.
+
+### `TD-531` · Contradicción abierta: ¿los dos comportamientos de `R1-06` ligan a la reevaluación, o siguen siendo huecos de reflexión?
+
+**Dos fuentes del propio repositorio se contradicen, y no se elige aquí.**
+
+- **2026-12-20** (`a6511f2`, «huecos de vocabulario resueltos»): dos entradas de léxico ligan
+  «Distinguishes an immediate response from resolution of the patient's…» a `reassessment.resident` y
+  «Checks remaining abnormalities and states what could recur.» a `reassessment.resident` y `reassessment.timing`.
+  Seis pruebas de `test_curricular_capabilities.py` afirman ese estado, con los números en sus propios nombres:
+  «quedan treinta y uno de treinta y tres ligados y sólo dos huecos», «ninguno de vocabulario».
+- **2026-12-21** (`cb76a47`): `DECLARED_GAPS` declara esos mismos dos comportamientos como huecos de clase
+  `ITS_EVIDENCE_WOULD_BE_IN_THE_POST_ENCOUNTER_REFLECTION`, y el motivo de `R1-06·b2` dice **exactamente** que esa
+  ligadura no debe hacerse: «Binding it to the reassessment the resident already names would make it indistinguishable
+  from R1-06's third behavior, which is the coarse reading this layer exists to replace.» Cuatro pruebas
+  (`test_curricular_registry.py`, `test_curricular_gap_closure.py`, `test_curricular_behaviors.py`,
+  `test_curricular_internal_medicine.py`) afirman **29 ligados y 4 huecos**.
+
+**Medido, para que la decisión se tome sobre datos y no sobre recuerdos:** las dos entradas cambian **exactamente dos**
+comportamientos de Urgencia, los dos de `R1-06`, y **ninguno** más; el censo de Urgencia es **29/4** sin ellas y
+**31/2** con ellas; el marco candidato de Interna es **7 de 11** sin ellas y **9 de 11** con ellas.
+
+**Estado del árbol:** rige la fuente **posterior** (`DECLARED_GAPS`, 2026-12-21), que es la que el código ya traía, así
+que las dos entradas **no** se restauraron y las **seis** pruebas de `test_curricular_capabilities.py` quedan rojas,
+señaladas, no adaptadas y no silenciadas. Adaptarlas sería elegir en silencio una de las dos fuentes.
+
+**La decisión docente es una sola pregunta:** ¿la reevaluación que el residente ya nombra sirve de evidencia para
+distinguir «respondió» de «se resolvió», o esa distinción sólo puede venir de una casilla propia del encuentro? Es la
+misma familia de preguntas que las dos mitades de conducta del encuadre (`TD-517`), y conviene decidirlas juntas.

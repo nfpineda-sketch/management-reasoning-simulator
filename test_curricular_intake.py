@@ -114,7 +114,10 @@ def test_b1_un_directorio_ausente_no_es_un_error(tmp_path, monkeypatch):
     found = ci.declared()
     assert found["exists"] is False and found["programs"] == {} and found["refused"] == {}
     # Y el registro sigue dando sus dos programas declarados en código.
-    assert sorted(cr.programs()) == sorted(cr.IN_CODE)
+    # 2026-12-28: `IN_CODE` nombra los identificadores que el modulo declara --el combinado superado incluido, para
+    # que una entrada no pueda resucitarlo-- y `programs()` sirve los vigentes. Sin directorio, lo que sirve es
+    # exactamente lo declarado MENOS lo superado, que es lo que esta prueba quiere decir.
+    assert sorted(cr.programs()) == sorted(set(cr.IN_CODE) - set(cr.superseded_programs()))
 
 
 def test_b2_un_archivo_rechazado_va_con_su_motivo_y_los_demas_siguen_cargando(tmp_path, monkeypatch):

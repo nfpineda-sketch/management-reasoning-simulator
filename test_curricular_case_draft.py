@@ -78,8 +78,11 @@ def test_a6_falla_cerrado_ante_lo_que_no_es_una_especificacion():
 # -- B. la puerta del documento verificado --------------------------------------------------------------------------
 def test_b1_el_estado_del_documento_viaja_dentro_de_la_especificacion():
     """Sin este campo, una propuesta de un currículo provisional es indistinguible de una verificada."""
-    assert _spec()["document_state"] == registry.VERIFIED
-    assert _spec(IM, IM["competencies"][0]["code"])["document_state"] == registry.PROVISIONAL
+    # 2026-12-28: el estado viaja DENTRO del bloque `document` de la especificacion, que es justo lo que el nombre de
+    # esta prueba dice y lo que la separacion del 2026-12-22 decidio: el estado del documento viaja dentro del marco,
+    # para que un marco copiado no llegue sin el. La prueba lo leia en la raiz; se lee donde esta.
+    assert _spec()["document"]["document_state"] == registry.VERIFIED
+    assert _spec(IM, IM["competencies"][0]["code"])["document"]["document_state"] == registry.PROVISIONAL
     assert _spec()["program_id"] == EM["program_id"]
 
 

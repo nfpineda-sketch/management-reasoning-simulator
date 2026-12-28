@@ -148,6 +148,14 @@ HOSPITAL_MEDICINE = "HOSPITAL_MEDICINE_ADAPTABILITY_TEST"
 #: The date the combined declaration was split, and what replaced it.
 SPLIT_ON = "2026-12-22"
 SUPERSEDED_BY_THE_SPLIT = (INTERNAL_MEDICINE, HOSPITAL_MEDICINE)
+
+#: Los programas que ESTE modulo declara en codigo. 2026-12-28 (`TD-526`): `IN_CODE` y `intake()` se perdieron en la
+#: reescritura del modulo del 2026-12-22 (`0062b46`), que lo llevo de 273 a 496 lineas; `curricular_intake.py` siguio
+#: existiendo y sus pruebas siguieron exigiendolos, asi que la capacidad quedo sin puerta: un directorio de entrada
+#: podia declarar un programa que este modulo declara en codigo y nada lo marcaba como ignorado. Se restauran, con el
+#: conjunto AL DIA: la separacion del 2026-12-22 anadio los dos programas que sustituyeron al combinado, y el
+#: combinado sigue declarado aqui aunque `programs()` ya no lo sirva.
+IN_CODE = (EMERGENCY_MEDICINE, INTERNAL_HOSPITAL_MEDICINE, INTERNAL_MEDICINE, HOSPITAL_MEDICINE)
 SPLIT_NOTE = ("Internal Medicine and Hospital Medicine were declared together until 2026-12-22, so they shared one "
               "document state and verifying one document would have marked both verified. They are now two "
               "declarations with two documents, two states and two verifications (FD-CURR4-02, TD-252). This "
@@ -280,8 +288,17 @@ def internal_hospital_medicine() -> dict:
         verified_by="nobody: this is the adaptability test, not a source",
         specialty="internal_hospital_medicine", page_convention="(to be supplied)",
         document_state=PROVISIONAL)
-    competencies = [cp.declare_competency(item["code"], item["label"], item["locator"], item["behaviors"])
-                    for item in _HM_SAMPLE]
+    # 2026-12-28 (`TD-529`): esto se construia desde `_HM_SAMPLE`, la muestra de UNA competencia de Hospital Medicine,
+    # asi que la declaracion superada se leia como algo que nunca fue. Una declaracion superada se conserva LEGIBLE
+    # --esa es la palabra de la decision del 2026-12-22-- y legible quiere decir como era: sus seis competencias
+    # candidatas, las que `curricular_internal_medicine` declara. Sigue sin poder decidir nada: es provisional, no lee
+    # evidencia de ningun encuentro y `programs()` no la sirve.
+    import curricular_internal_medicine as _im
+    competencies = [cp.declare_competency(
+        row["official_code"] or f"IM-CANDIDATE-{index + 1}", row["our_wording"],
+        row["locator"] or "(to be supplied by whoever verifies the document)",
+        [{"behavior": item["behavior"], "locator": "(to be supplied)"} for item in row["behaviors"]])
+        for index, row in enumerate(_im.framework()["competencies"])]
     program = cp.build(document, [{**item, "training_year": None} for item in competencies])
     return {**program, "program_id": INTERNAL_HOSPITAL_MEDICINE, "document_state": PROVISIONAL,
             "documents": {}, "training_levels": [], "role": "adaptability_test",
@@ -290,11 +307,41 @@ def internal_hospital_medicine() -> dict:
             "why_it_was_superseded": SPLIT_NOTE}
 
 
+def intake() -> dict:
+    """Lo que el directorio de entrada declara hoy, y cada rechazo con su motivo.
+
+    Una entrada cuyo identificador este modulo ya declara en codigo se reporta como IGNORADA, con el motivo: se leyo,
+    puede incluso pasar la compuerta, y aun asi no reemplaza al programa declarado en codigo.
+    """
+    import curricular_intake as ci
+    found = ci.declared()
+    ignored = {program_id: "declared in code by this module: an intake does not replace it"
+               for program_id in found["programs"] if program_id in IN_CODE}
+    return {**found, "programs": {key: value for key, value in found["programs"].items() if key not in IN_CODE},
+            "ignored": ignored}
+
+
 def programs() -> dict:
-    """Every declared programme, by id. The superseded combined declaration is not one of them."""
-    return {EMERGENCY_MEDICINE: emergency_medicine(),
-            INTERNAL_MEDICINE: internal_medicine(),
-            HOSPITAL_MEDICINE: hospital_medicine()}
+    """Todo programa declarado, por identificador: los que este modulo declara en codigo, mas lo que declaren los
+    archivos de entrada. La declaracion combinada superada no es uno de ellos.
+
+    Una entrada es una declaracion que una PERSONA llena despues de verificar un documento oficial
+    (``curricular_intake``). Pasa por la misma compuerta, el mismo flujo y la misma capa de lectura; lo que no puede
+    hacer es reemplazar un programa declarado aqui, y una entrada que no pasa la compuerta no se carga en absoluto.
+
+    2026-12-28 (`TD-526`): la reescritura del 2026-12-22 dejo de leer el directorio de entrada, asi que una
+    especialidad nueva no podia entrar al registro por su archivo --que es lo unico que hace falta para agregar una--.
+    Se restaura la lectura, con los programas en codigo de hoy.
+    """
+    found = {EMERGENCY_MEDICINE: emergency_medicine(),
+             INTERNAL_MEDICINE: internal_medicine(),
+             HOSPITAL_MEDICINE: hospital_medicine()}
+    import curricular_intake as ci
+    for program_id, program in ci.declared()["programs"].items():
+        if program_id in IN_CODE:
+            continue
+        found[program_id] = program
+    return found
 
 
 def superseded_programs() -> dict:

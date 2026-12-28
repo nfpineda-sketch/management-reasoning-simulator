@@ -124,7 +124,13 @@ def specification_into_the_pipeline(specification: Mapping) -> dict:
     if specification.get("schema") != "case_proposal_specification_v1":
         raise SkeletonError("only a case_proposal_specification_v1 enters the pipeline")
     import curricular_registry
-    state = str(specification.get("document_state") or "")
+    # 2026-12-28 (`TD-527`): esta puerta leia `document_state` en la RAIZ de la especificacion, y la especificacion lo
+    # lleva DENTRO de su bloque `document` --que es la decision del 2026-12-22, para que un marco copiado no llegue sin
+    # su estado--. La consecuencia, medida: NINGUNA especificacion podia entrar al camino, ni siquiera la de Urgencia,
+    # con su documento verificado. Se lee donde el estado vive, y se mira primero el bloque y luego la raiz, para que
+    # una especificacion que lo traiga suelto siga fallando cerrado en vez de pasar.
+    documento = dict(specification.get("document") or {})
+    state = str(documento.get("document_state") or specification.get("document_state") or "")
     if state != curricular_registry.VERIFIED:
         raise SkeletonError(
             f"a specification whose curricular document is {state or 'unstated'}, not {curricular_registry.VERIFIED}, "

@@ -141,13 +141,22 @@ def walk(program_id: str, competency_code: str, *, family: str = "gi_bleed", tra
     return out
 
 
-def both_specialties() -> dict:
-    """El circuito para las dos especialidades, con la misma llamada y el mismo contexto clínico."""
-    return {
-        "EMERGENCY_MEDICINE_REFERENCE": walk("EMERGENCY_MEDICINE_REFERENCE", "R2-01", family="gi_bleed",
-                                             training_level=2),
-        cr.INTERNAL_HOSPITAL_MEDICINE: walk(
-            cr.INTERNAL_HOSPITAL_MEDICINE,
-            cr.programs()[cr.INTERNAL_HOSPITAL_MEDICINE]["competencies"][0]["code"],
-            family="gi_bleed", training_level=2),
-    }
+def every_specialty() -> dict:
+    """El circuito para CADA especialidad que el registro sirve, con la misma llamada y el mismo contexto clínico.
+
+    2026-12-28 (`TD-528`): esto se llamaba `both_specialties` y caminaba la declaración **combinada** de Interna y
+    Hospital Medicine, que la separación del 2026-12-22 dejó superada: `programs()` ya no la sirve, así que la función
+    reventaba con `KeyError` y ninguna especialidad recorría el circuito. Ahora sigue al registro en vez de nombrar un
+    identificador, que es lo que la hacía frágil: agregar una especialidad no cuesta tocar esta función.
+    """
+    salida = {}
+    for program_id, program in cr.programs().items():
+        competencias = program.get("competencies") or []
+        if not competencias:
+            continue
+        salida[program_id] = walk(program_id, competencias[0]["code"], family="gi_bleed", training_level=2)
+    return salida
+
+
+#: El nombre anterior, conservado porque otros módulos y registros lo nombran. Es la MISMA lectura.
+both_specialties = every_specialty

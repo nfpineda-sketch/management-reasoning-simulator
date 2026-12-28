@@ -541,3 +541,24 @@ sección existe para que **no vuelvas a leer estas filas como pendientes tuyas**
 
 **Lo que este registro no sustituye.** El Decision File (`docs/COLA_DECISIONES_AI_ADVISOR.md`) sigue siendo donde se
 asienta una decisión **tomada**. Este archivo lista las que **no** lo están.
+
+---
+
+## Paquete de revisión docente · `R1-06` y las dos mitades de conducta del encuadre (2026-12-28)
+
+**Una sola pregunta, tres sitios donde aparece.** No se decidió nada en el código: el árbol conserva la fuente
+posterior y las pruebas que afirman la otra quedan **rojas y señaladas**.
+
+| campo | contenido |
+|---|---|
+| **Qué se decide** | Si la reevaluación que el residente ya nombra sirve de **evidencia** para distinguir «el paciente respondió» de «el problema se resolvió», o si esa distinción sólo puede venir de una casilla propia del encuentro. |
+| **Por qué está pendiente** | Dos fuentes del repositorio se contradicen: el cierre de vocabulario del **2026-12-20** liga esos dos comportamientos de `R1-06` a `reassessment.resident` y `reassessment.timing`; el `DECLARED_GAPS` del **2026-12-21** declara que esa ligadura es «la lectura gruesa que esta capa existe para reemplazar». Elegir en silencio no corresponde. |
+| **Qué está medido** | Las dos entradas cambian **exactamente dos** comportamientos de Urgencia y ninguno más. Censo de Urgencia: **29 ligados / 4 huecos** sin ellas, **31 / 2** con ellas. Marco candidato de Interna: **7 de 11** sin ellas, **9 de 11** con ellas. |
+| **Qué NO se hizo** | No se restauraron las dos entradas, no se adaptaron las seis pruebas que las afirman, no se tocó `DECLARED_GAPS` y no se inventó ninguna palabra de léxico. |
+| **Qué desbloquea** | El censo curricular de Urgencia queda con un solo número, y las seis pruebas vuelven a verde por una decisión y no por un ajuste. |
+| **Referencia** | `TD-531`; junto a `TD-517`, las dos mitades de **conducta** del encuadre (traspaso y contexto de caso reciente), que son la misma familia de preguntas. |
+
+**Las tres juntas, en una frase:** el registro ya lleva *lo que el encuentro entregó* y *lo que el residente ordenó*;
+lo que no tiene es un lugar donde el residente diga **qué hizo con ello** —con el traspaso, con la exposición reciente,
+y con la diferencia entre responder y resolver—. Son tres campos, no tres sistemas, y el precedente de cómo añadirlos
+sin construir un cuestionario paralelo ya existe: `retrospective_capture/`, apagado por omisión.

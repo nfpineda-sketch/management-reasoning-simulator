@@ -116,8 +116,17 @@ def framework() -> dict:
         behaviors = []
         for text in competency["behaviors"]:
             paths, phrases = cb.match(text)
-            behaviors.append({"behavior": text, "records_in": list(paths), "matched_phrases": list(phrases),
-                              "bound": bool(paths),
+            # 2026-12-28 (`TD-530`): `bound` leia TODA ruta casada, contexto incluido, el mismo defecto que
+            # `curricular_gap_kind.classify` tenia. Desde `CT-2` el registro lleva material que el encuentro entrega
+            # --el traspaso, el contexto de caso reciente-- y ese material no es evidencia de CONDUCTA: `bindings_of`
+            # ya lo separa y esto no. La consecuencia, medida: este marco pasaba a decir 11 de 11 ligados donde el
+            # censo declara 2 huecos, y los dos huecos que desaparecian eran justo esos. Se lee lo mismo que
+            # `bindings_of`: el contexto se reporta aparte y no liga.
+            evidencia = [path for path in paths if not cb._is_context(path)]
+            contexto = [path for path in paths if cb._is_context(path)]
+            behaviors.append({"behavior": text, "records_in": list(evidencia), "matched_phrases": list(phrases),
+                              "context_only": list(contexto),
+                              "bound": bool(evidencia),
                               "needs_capability": competency["needs_capability"]})
         rows.append({**{key: competency[key] for key in ("our_wording", "official_code", "locator",
                                                          "training_year")},

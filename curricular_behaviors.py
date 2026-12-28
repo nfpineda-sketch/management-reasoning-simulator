@@ -112,6 +112,17 @@ BEHAVIOR_LEXICON: tuple = (
     # interpretacion de las observaciones, y la frase del traspaso es lo que recibio, no lo que concluyo. Por eso
     # `R1-07.b1` sigue sin estar `bound` y su hueco sigue declarado, con la razon corregida. La palabra casa con
     # exactamente UN comportamiento de todo el curriculo, medido.
+    # 2026-12-28 (`TD-525`): de las TRES entradas que el 2026-12-20 (`a6511f2`, «Linea 3: huecos de vocabulario
+    # resueltos») aprobo y que la integracion posterior dejo fuera, aqui se restaura UNA, verbatim: la de las
+    # alternativas consecuentes. Medido, no cambia ningun comportamiento de Urgencia --su efecto es sobre el
+    # comportamiento candidato de Interna y sobre el censo de capacidades-- y ninguna fuente la contradice.
+    # Las otras dos, («immediate response», «resolution of the patient») y («remaining abnormalities», «could
+    # recur»), NO se restauran, porque hay una CONTRADICCION entre dos fuentes y elegir en silencio no corresponde:
+    # ligan exactamente los dos comportamientos de `R1-06` cuyo `DECLARED_GAPS` --escrito un dia DESPUES, el
+    # 2026-12-21-- declara que esa ligadura es justo la lectura gruesa que esta capa existe para reemplazar
+    # («Binding it to the reassessment the resident already names would make it indistinguishable from R1-06's third
+    # behavior»). Queda como decision docente pendiente: `TD-531`.
+    (("alternatives", "consequential alternatives"), ("reasoning.problem_representation",)),
     (("handover",), ("context.handover.interpretation",)),
     # `CT-3`, 2026-12-28: el material del contexto de caso reciente llega al registro; igual que el traspaso, es
     # CONTEXTO y ligar un comportamiento a el no lo vuelve observado. Las palabras son las que el PROPIO curriculo

@@ -45,7 +45,15 @@ def test_a3_el_marco_no_cita_ningun_documento_que_no_se_abrio():
 
 def test_a4_el_marco_trae_lo_que_el_simulador_aporta():
     said = im.framework()
-    assert said["behaviors"] == 11 and said["bound"] == 9
+    # 2026-12-28 (`TD-530`, `TD-531`): medido, 7 de 11. Dos de los cuatro que no ligan casan SOLO con rutas de
+    # CONTEXTO --el traspaso y el contexto de caso reciente, que `CT-2` y `CT-3` trajeron al registro-- y el contexto
+    # es material que el encuentro entrega, no conducta del residente: contarlo como ligado atribuiria a una persona
+    # lo que hizo el simulador. Los otros dos son los de `R1-06`, y ahi hay una CONTRADICCION abierta entre el cierre
+    # de vocabulario del 2026-12-20 y el `DECLARED_GAPS` del 2026-12-21 (`TD-531`): con aquellas dos entradas de
+    # lexico este numero vuelve a 9, y sin ellas es 7. No se elige aqui.
+    assert said["behaviors"] == 11 and said["bound"] == 7
+    sin_ligar = [b for c in said["competencies"] for b in c["behaviors"] if not b["bound"]]
+    assert len([b for b in sin_ligar if b["context_only"]]) == 2, "los dos del encuadre casan solo con contexto"
     assert sorted(said["need_a_capability"]) == sorted(caps.CAPABILITIES)
     assert said["training_levels"] == [1, 2, 3, 4, 5]
     assert "verified none" in said["levels_need_verification"]
@@ -64,7 +72,10 @@ def test_a5_no_puede_leer_evidencia_real_y_la_puerta_lo_sostiene():
 
 
 def test_a6_el_registro_sirve_el_marco_candidato_y_sigue_provisional():
-    program = cr.programs()[cr.INTERNAL_HOSPITAL_MEDICINE]
+    # 2026-12-28: la separacion del 2026-12-22 saco la declaracion combinada de `programs()` y la dejo LEGIBLE
+    # en `superseded_programs()`. Lo que esta prueba protege --que el marco candidato se sirve con sus seis
+    # competencias, provisional y sin leer evidencia-- se comprueba donde la declaracion vive hoy.
+    program = cr.superseded_programs()[cr.INTERNAL_HOSPITAL_MEDICINE]
     assert len(program["competencies"]) == len(im.COMPETENCIES) == 6
     assert cr.may_read_evidence(program) is False
     assert program["competencies"][0]["code"].startswith("IM-CANDIDATE")
@@ -89,8 +100,9 @@ def test_b2_urgencia_llega_hasta_el_feedback_formativo():
 def test_b3_interna_se_detiene_en_el_paso_ocho_por_la_compuerta():
     """La demostración de que preparación, verificación y aprobación son tres cosas: el circuito recorre los ocho
     pasos y el octavo se niega, con el motivo de la compuerta y no con un error."""
-    said = cc.walk(cr.INTERNAL_HOSPITAL_MEDICINE,
-                   cr.programs()[cr.INTERNAL_HOSPITAL_MEDICINE]["competencies"][0]["code"])
+    # 2026-12-28: tras la separacion del 2026-12-22, Interna es su propia declaracion y es la que recorre el circuito.
+    said = cc.walk(cr.INTERNAL_MEDICINE,
+                   cr.programs()[cr.INTERNAL_MEDICINE]["competencies"][0]["code"])
     assert said["completed_steps"] == list(cc.STEPS)
     assert said["reached_the_end"] is False
     feedback = said["steps"]["formative_feedback"]
@@ -131,8 +143,14 @@ def test_b7_lo_que_el_circuito_no_corre_falla_cerrado():
 
 def test_b8_las_dos_especialidades_recorren_el_mismo_circuito():
     said = cc.both_specialties()
-    assert set(said) == {"EMERGENCY_MEDICINE_REFERENCE", cr.INTERNAL_HOSPITAL_MEDICINE}
+    # 2026-12-28: la separación del 2026-12-22 dejó superada la declaración combinada y puso DOS en su lugar, así que
+    # hoy el registro sirve tres programas. Lo que esta prueba protege no es cuántos son: es que TODOS recorran el
+    # mismo circuito con la misma llamada, y que sólo el de documento verificado llegue al final.
+    assert set(said) == set(cr.programs())
     assert said["EMERGENCY_MEDICINE_REFERENCE"]["reached_the_end"] is True
-    assert said[cr.INTERNAL_HOSPITAL_MEDICINE]["reached_the_end"] is False
+    provisionales = [pid for pid in said if pid != "EMERGENCY_MEDICINE_REFERENCE"]
+    assert provisionales, "la prueba de adaptabilidad debe seguir declarada"
+    for pid in provisionales:
+        assert said[pid]["reached_the_end"] is False, pid
     for row in said.values():
         assert row["approval"] == cb.PROPOSED
