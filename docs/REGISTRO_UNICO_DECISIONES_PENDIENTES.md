@@ -620,3 +620,20 @@ crear una tercera versión.» Ésta es una.
 **En una frase:** la mitad del encuadre que se podía cerrar leyendo lo que ya existe **está cerrada**; la otra mitad no
 se cierra leyendo, sólo preguntando, y preguntar es lo que está prohibido sin tu decisión.
 
+---
+
+## Qué familia se abre a continuación, y con qué criterio (2026-12-28)
+
+| campo | contenido |
+|---|---|
+| **Qué se decide** | (1) Si la cola de familias debe ordenarse por un criterio que **sólo pueden cumplir las familias ya migradas**. (2) Si se registran los adaptadores **escritos y no registrados** de anafilaxia, hipoglucemia e infección respiratoria (`TD-532`). (3) Qué se hace con las familias que la compuerta medida rechaza (`FD-CASES-06`, `TD-226`) y cuál de las dos compuertas es la de registro (`FD-CASES-05`), las dos de `TD-353`. |
+| **Por qué está pendiente** | Abrir una familia a la sombra, registrar un adaptador y cambiar el criterio de la cola son decisiones de alcance, no mediciones. Ninguna se tomó. |
+| **Qué está medido** | La cola publicada deja **dos** candidatas —síndrome coronario agudo (6 vías, **0** cursos distinguibles) y embolia pulmonar (5 vías, **1**)— y la compuerta pide **2**, así que dentro de la cola **cero** pasan. Fuera de ella pasan **cinco**: `anaphylaxis` (3), `trauma` (3), `asthma` (3), `bradycardia` (2) y `pneumonia` (2). Cuatro están fuera por `NO_TIENE_ADAPTADOR_DE_SOMBRA` y una por no mover ninguna vía común. **Entrar en la cola exige adaptador**, y su criterio de orden sólo tiene valor donde lo hay (`shared_pathways` es `None`, no cero, en las cuatro). Y **`bradycardia` pasa la compuerta**: es la familia que `TD-537` midió como la única de la cola con mecanismo propio nuevo —ritmo como máquina de estados, reserva cronotrópica bajo bloqueo y **potasio**— con **ninguna** de sus seis acciones mapeada. |
+| **Qué NO se hizo** | No se eligió ninguna familia, no se abrió ninguna a la sombra, no se registró ningún adaptador —siguen **seis** y `bradycardia` no está—, no se declaró ninguna oportunidad, no se escribió ningún canal (`K` incluido) y no se tocó `clinical_core/`. |
+| **Qué desbloquea** | Ampliar el banco **sin duplicar mecanismos**, que es la línea 4 del mandato. Hoy el criterio publicado apunta a las familias que menos añaden, y la que más añadiría está fuera de la medición por no haber migrado todavía lo que la haría valiosa. |
+| **Referencia** | `TD-543`, `TD-537`, `TD-353`, `TD-532`; `docs/PHASE4_FAMILY_PRIORITIES.md` (anexo del 2026-12-28), `docs/PHASE4_R2_01_OPPORTUNITY.md`. |
+
+**En una frase:** la cola ordena por mecanismos **ya migrados**, de modo que la familia que traería uno nuevo —la
+bradicardia, que **sí** pasa la compuerta de los dos cursos— no aparece en ella; abrirla significa además abrir el canal
+del potasio, y eso es decisión tuya.
+
