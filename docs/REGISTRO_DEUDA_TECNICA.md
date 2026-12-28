@@ -9390,3 +9390,31 @@ docentes ya tomadas no se reabren: el residual torácico sigue sin adoptarse y l
 (guarda `test_f4`).
 
 **Decisión pendiente:** cuáles de las tres promover y en qué orden. Nada se ejecuta hasta entonces.
+
+## TD-572 · Los dos bloqueos estructurales resueltos por mecanismo, y la tasa que queda por decidir
+
+**Fecha:** 2026-12-28 · **Decisión:** mandato del 2026-12-28, punto 2 · **Estado:** resueltos; una decisión clínica abierta
+
+`docs/PHASE6_STRUCTURAL_BLOCKS.md`, con los dos pacientes completos. Ninguna línea de fisiología cambió
+(`test_d1` lo comprueba sobre el diff, no lo declara).
+
+**1 · `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` — no era un ajuste pendiente.** Bajo vasopresor solo la presión sube y
+la entrega **baja**, en **6 de 6** minutos de **cada uno** de los dos pacientes, y la consciencia sigue a la
+entrega. El núcleo usa la PAM como sustituto de presión de perfusión cerebral, pero el grupo del shock se compone
+por el **máximo** y también lee el déficit de entrega: al vasoconstreñir sube la poscarga, baja el gasto del
+paciente hipovolémico y el término de entrega domina. **No hay nada que ajustar.** El mecanismo se sostiene en 2 de
+2; el nivel visible lo paga en 1 de 2, y en el otro es inobservable por falta de estado de llegada declarado.
+
+**2 · La divergencia de transfusión — tampoco era un desacuerdo sobre transfundir.** El mismo motor y las mismas
+600 mL de glóbulos dan respuestas **opuestas** según la tasa de pérdida: el relleno mejora de 5,00 a 2,59 s a la
+tasa de referencia histórica (2,50 mL/min) y **empeora** de 4,70 a 5,44 s a la tasa de la autoridad viva
+(8,97 mL/min). La cantidad que lo explica es el **balance intravascular**, no el total: al minuto 60 el total es
+**+275 mL** y el relleno no ha mejorado, mientras el intravascular **cae** de +207 a +171 porque el cristaloide
+redistribuye fuera y la sangre sigue saliendo. La correspondencia se cumple en **11 de 11 pasos, 0
+discrepancias**, y un control positivo comprueba que el balance total **no** la habría explicado.
+
+**Decisión clínica pendiente, y no la que estaba escrita.** La pregunta publicada era cuál de los dos motores
+acierta en el relleno bajo transfusión. La medición la reformula: el núcleo acierta en los dos casos —responde
+cuando la reposición supera la pérdida y no responde cuando la iguala—, y **la sala acredita la transfusión sin
+pesar la pérdida en curso**. Lo que queda por decidir es **a qué tasa de sangrado debe correr la comparación**, y
+eso no lo toma esta capa.
