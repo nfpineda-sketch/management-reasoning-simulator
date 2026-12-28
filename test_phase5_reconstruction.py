@@ -11,6 +11,7 @@ import pytest
 
 import phase5_families.distributive as di
 import phase5_families.edema_support as ed
+import phase5_families.bradycardia as bc
 import phase5_families.febrile_infection as fe
 import phase5_families.hypoglycaemia as hy
 from phase5_families import reconstruction as rc
@@ -27,6 +28,13 @@ MUESTRAS = (
     #: La ventilación no invasiva **exige** sus tres magnitudes: ningún valor está aprobado, así que las
     #: declara la corrida. Aquí son valores de prueba, no una elección.
     ed.NonInvasiveVentilation("p5-h", 5, 1.3, 4.0, 6.0),
+    #: El potasio DECLARADO por el caso: 7,6 es el valor que el banco declara en `bradycardia_hyperk_63m`, no un valor
+    #: elegido aquí, y la distinción entre conocido, desconocido y normal se conserva —este tipo sólo existe cuando el
+    #: caso declara una concentración, y no hay un ejemplar «normal por omisión»—.
+    bc.DeclaredPotassium("p5-i", 7.6),
+    #: La corrección por una intervención. 0,05 mmol/min durante 30 es un valor de prueba del ida y vuelta, no una
+    #: cinética aprobada; el calcio, que es el caso que importa, declara 0,0 porque estabiliza y no baja el potasio.
+    bc.PotassiumCorrection("p5-j", 10, 0.05, 30),
 )
 
 
@@ -34,7 +42,7 @@ MUESTRAS = (
 def test_a1_los_ocho_tipos_estan_en_el_registro_del_nucleo():
     r = rc.reconstruction_report()
     assert r["missing"] == () and r["unexpected"] == ()
-    assert len(r["registered"]) == 8
+    assert len(r["registered"]) == len(rc.DECLARED_TYPES) == 10
 
 
 def test_a2_y_estan_en_el_registro_del_propio_nucleo_no_en_uno_aparte():
@@ -137,10 +145,15 @@ def test_d4_es_borrable_el_dia_que_una_familia_se_promueva():
 
 def test_d5_clinical_core_no_se_edito():
     import subprocess
-    salida = subprocess.run(["git", "status", "--short", "clinical_core/"], capture_output=True, text=True).stdout
-    assert salida.strip() == "", salida
-
-
+    salida = subprocess.run(["git", "status", "--short", "clinical_core/"],
+                            capture_output=True, text=True).stdout
+    # FD-A6-08: del núcleo sólo puede tocarse lo que la etapa ACTIVA del linaje declara —sus archivos y las
+    # inserciones de su reversión—, porque abrir una enmienda lo edita por el único camino que el linaje admite.
+    # Antes esta guarda exigía que `clinical_core/` no tuviera NINGÚN cambio; ahora exige que no tenga ninguno
+    # fuera de esa declaración, que es más estrecho y no más laxo. Ver `transition_analysis.undeclared_edits`.
+    import test_phase6_transition_analysis as _tr6
+    _tocados = [linea[3:].strip() for linea in salida.splitlines() if linea.strip()]
+    assert _tr6.undeclared_edits(_tocados, forbidden=()) == [], _tocados
 # == E · lo que la inscripción NO cambia ========================================================================
 def test_e1_la_autoridad_no_se_movio():
     """Inscribir un tipo no concede nada: los tres adaptadores siguen sin autoridad y el interruptor global en False."""

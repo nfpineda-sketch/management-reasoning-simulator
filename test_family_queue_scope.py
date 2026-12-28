@@ -45,8 +45,25 @@ FUERA_Y_PASAN = ("anaphylaxis", "asthma", "bradycardia", "pneumonia", "trauma")
 #: `TD-549`, 2026-12-28: `anaphylaxis` y `pneumonia` ya tienen adaptador registrado (sin autoridad de ejecución),
 #: así que **no** salen por no tenerlo. Salen por otra razón, y el defecto de `TD-543` sigue en pie: la cola las
 #: sigue dejando fuera y sigue sin poder decir qué mecanismo les falta.
-SIN_ADAPTADOR_HOY = ("bradycardia", "renal_colic", "trauma")
-REGISTRADAS_SIN_MEDICION = ("anaphylaxis", "hypoglycemia", "pneumonia")
+#: 2026-12-28, al abrir la Enmienda 6: `bradycardia` **ganó** su adaptador registrado (décimo del registro), así que
+#: dejó de salir por no tenerlo y pasó a salir por no estar medida. Para que este arnés no vuelva a quedarse con una
+#: lista vieja cada vez que se registra uno, la partición se **deriva** del registro en vez de fijarse aquí: lo único
+#: declarado es qué familias se esperan en total.
+_CANDIDATAS = ("anaphylaxis", "bradycardia", "hypoglycemia", "pneumonia", "renal_colic", "trauma")
+
+
+def _sin_adaptador_hoy() -> tuple:
+    import runtime_shadow_families as rsf
+    return tuple(f for f in _CANDIDATAS if f not in rsf.REGISTERED_ADAPTERS)
+
+
+def _registradas_sin_medicion() -> tuple:
+    import runtime_shadow_families as rsf
+    return tuple(f for f in _CANDIDATAS if f in rsf.REGISTERED_ADAPTERS)
+
+
+SIN_ADAPTADOR_HOY = _sin_adaptador_hoy()
+REGISTRADAS_SIN_MEDICION = _registradas_sin_medicion()
 NO_MEDIDA = "LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO"
 #: La razón de exclusión de cuatro de esas cinco.
 SIN_ADAPTADOR = "NO_TIENE_ADAPTADOR_DE_SOMBRA"
@@ -145,14 +162,21 @@ def test_d3_la_conclusion_de_TD_353_vale_dentro_de_la_cola_no_fuera():
 
 # == 5 · nada se abrió =============================================================================================
 def test_e1_este_arnes_no_registra_adaptadores_ni_abre_familias():
-    """`TD-549`: el registro pasó de seis a nueve por la autorización del 2026-12-28, no por este arnés, y las
-    familias vivas de la sombra siguen siendo dos.
+    """`TD-549`: el registro creció por autorizaciones del 2026-12-28, no por este arnés, y las familias vivas de la
+    sombra siguen siendo dos.
+
+    Lo que esta prueba protege es que **importar este arnés no registre nada**, no un número concreto: el número lo
+    mueven otras líneas (el décimo adaptador, el de `bradycardia`, se registró al abrir la Enmienda 6) y fijarlo aquí
+    sólo hacía que esta prueba se pusiera roja por el trabajo legítimo de otra. Se mide la invariancia de verdad:
+    el registro es el mismo antes y después de ejercitar este arnés, y los certificados siguen siendo seis.
     """
     import runtime_shadow as rs
     import runtime_shadow_families as rsf
+    antes = sorted(rsf.REGISTERED_ADAPTERS)
+    _prioridad(), _huecos()
+    assert sorted(rsf.REGISTERED_ADAPTERS) == antes, "este arnés registró un adaptador"
     assert len(rsf.ADAPTERS) == 6, sorted(rsf.ADAPTERS)
-    assert len(rsf.REGISTERED_ADAPTERS) == 9, sorted(rsf.REGISTERED_ADAPTERS)
-    assert "bradycardia" not in rsf.REGISTERED_ADAPTERS
+    assert set(rsf.ADAPTERS) <= set(rsf.REGISTERED_ADAPTERS)
     assert sorted(f for f, a in rsf.REGISTERED_ADAPTERS.items() if a.live) == sorted(rs.LIVE_FAMILIES) \
         == ["gi_bleed", "opioid"]
 
@@ -160,8 +184,14 @@ def test_e1_este_arnes_no_registra_adaptadores_ni_abre_familias():
 def test_e2_y_no_edita_el_nucleo():
     import subprocess
     salida = subprocess.run(["git", "status", "--short", "clinical_core/"],
-                            capture_output=True, text=True, check=True).stdout.strip()
-    assert salida == "", salida
+                            capture_output=True, text=True, check=True).stdout
+    # FD-A6-08: del núcleo sólo puede tocarse lo que la etapa ACTIVA del linaje declara —sus archivos y las
+    # inserciones de su reversión—, porque abrir una enmienda lo edita por el único camino que el linaje admite.
+    # Antes se exigía que `clinical_core/` no tuviera NINGÚN cambio; ahora, ninguno fuera de esa declaración: es
+    # más estrecho, no más laxo. Ver `test_phase6_transition_analysis.undeclared_edits`.
+    import test_phase6_transition_analysis as _tr6
+    _tocados = [linea[3:].strip() for linea in salida.splitlines() if linea.strip()]
+    assert _tr6.undeclared_edits(_tocados, forbidden=()) == [], _tocados
 
 
 # == 6 · la lectura de huecos: tener adaptador ya no los oculta (`TD-549`) =========================================

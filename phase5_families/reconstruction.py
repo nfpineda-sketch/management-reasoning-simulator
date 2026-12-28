@@ -35,13 +35,17 @@ LAYER_ID = "PHASE5_FAMILY_RECONSTRUCTION"
 
 #: Los módulos cuyas clases hay que importar para que su inscripción ocurra. No es un registro paralelo: es la lista
 #: de importaciones, y el registro sigue siendo el del núcleo.
+#: 2026-12-28: `phase5_families.bradycardia` se añadió el mismo día con dos contribuyentes de potasio y NO quedó
+#: declarada aquí, así que `reconstruction_report()` devolvía ocho tipos cuando corría sola y dos «inesperados» cuando
+#: otro arnés la había importado antes: un fallo que dependía del orden de los archivos. Se declara.
 FAMILY_MODULES = ("phase5_families.distributive", "phase5_families.hypoglycaemia",
-                  "phase5_families.febrile_infection", "phase5_families.edema_support")
+                  "phase5_families.febrile_infection", "phase5_families.edema_support",
+                  "phase5_families.bradycardia")
 
 #: Los tipos que estos módulos inscriben, declarados para que una prueba pueda comprobar que están todos y sólo ellos.
 DECLARED_TYPES = ("p5_adrenaline_vasoconstrictor_support", "p5_anaphylactic_reaction", "p5_antipyretic",
-                  "p5_dextrose_bolus", "p5_febrile_infection", "p5_glycaemic_fall",
-                  "p5_intramuscular_adrenaline", "p5_non_invasive_ventilation")
+                  "p5_declared_potassium", "p5_dextrose_bolus", "p5_febrile_infection", "p5_glycaemic_fall",
+                  "p5_intramuscular_adrenaline", "p5_non_invasive_ventilation", "p5_potassium_correction")
 
 PROVENANCE = {
     "mechanism": "THE_CORES_OWN_PUBLIC_register_DECORATOR_NO_PARALLEL_DESERIALIZER",
