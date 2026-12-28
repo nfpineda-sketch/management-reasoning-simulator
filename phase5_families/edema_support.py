@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from typing import Mapping, Sequence
 
 from clinical_core import oxygenation_link as ol
-from clinical_core.integration import Contribution, Contributor
+from clinical_core.integration import Contribution, Contributor, register
 from clinical_core.provenance import MechanicsChange, SourceKind
 from clinical_core.state import CoreInvariantError
 
@@ -139,6 +139,7 @@ def witness(name: str = "CENTER_REFERENCE") -> dict:
 
 # -- El escritor de la VNI: la mecánica común, por la interfaz del núcleo -------------------------------------------
 
+@register
 @dataclass(frozen=True)
 class NonInvasiveVentilation(Contributor):
     """Ventilación no invasiva: el primer escritor de familia de la eficiencia mecánica común.

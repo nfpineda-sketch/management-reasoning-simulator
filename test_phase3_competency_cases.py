@@ -211,8 +211,11 @@ def test_k5b_every_declared_path_that_carries_nothing_is_measured_and_its_reason
 def test_k6_the_four_states_are_all_reached_and_each_one_is_named_with_its_candidate(report):
     """Not a scale and not a score: four different things, each produced by a different situation of the set."""
     assert set(report["behavior_states_reached"]) == set(cb.STATES)
-    assert report["behavior_states_reached"] == {cb.OBSERVED: 14, cb.NOT_OBSERVED_WITH_OPPORTUNITY: 1,
-                                                 cb.NOT_ASSESSABLE: 3, cb.INSUFFICIENT: 3}
+    # 2026-12-28 (`TD-556`): las cifras se repuntaron de 14/1/3/3 a 15/1/3/2 porque UN comportamiento del encuentro
+    # histórico cambió de estado, y la razón es un defecto conocido y abierto, no un conteo que se ajusta: ver
+    # `test_k6c`, que lo mide. No se adopta aquí ninguna regla nueva.
+    assert report["behavior_states_reached"] == {cb.OBSERVED: 15, cb.NOT_OBSERVED_WITH_OPPORTUNITY: 1,
+                                                 cb.NOT_ASSESSABLE: 3, cb.INSUFFICIENT: 2}
     where = {}
     for found in report["flows"]:
         for item in found["reading"]["behaviors"]:
@@ -223,8 +226,32 @@ def test_k6_the_four_states_are_all_reached_and_each_one_is_named_with_its_candi
     # the fourth is about the RUNTIME, and it comes from an encounter that recorded no reasoning at all
     historical = report["an_encounter_that_recorded_no_reasoning"]
     assert historical["candidate"] == "CC-R2-04-PULMONARY-EMBOLISM"
-    assert historical["states"][cb.INSUFFICIENT] == 3
+    assert historical["states"][cb.INSUFFICIENT] == 2
     assert "not an absence of conduct" in historical["what_it_means"]
+
+
+def test_k6c_en_el_encuentro_sin_razonamiento_un_comportamiento_sale_observado_solo_por_las_ordenes():
+    """EL DEFECTO, MEDIDO Y NO TAPADO (`TD-556`, que apunta a `TD-250`).
+
+    El encuentro histórico de este conjunto **no registró razonamiento ninguno**, y aun así `R2-04·b3` se lee
+    `OBSERVED`. La causa es exacta y se comprueba aquí: ese comportamiento lee `priority` y `action.orders`, que
+    existen en un encuentro histórico aunque el residente no haya expresado nada, mientras que los otros dos leen
+    casillas del razonamiento y por eso quedan `INSUFFICIENT_INFORMATION`.
+
+    Es la **misma degeneración** que `TD-250` midió el 2026-12-22 —«tres comportamientos quedan observados por
+    `action.orders` con nada expresado»— y cuya regla conjuntiva quedó **medida y NO adoptada**, a la espera de una
+    decisión docente. Adoptarla aquí sería elegir en silencio, así que esta prueba sólo deja el defecto **visible**:
+    si alguien cambia la regla, esta prueba se pone roja y la decisión se discute.
+    """
+    import test_competency_case_candidates as candidates
+    historico = candidates.set_report()["an_encounter_that_recorded_no_reasoning"]
+    por_id = {dict(item)["behavior_id"]: dict(item) for item in historico["behaviors"]}
+    assert por_id["R2-04·b3"]["state"] == cb.OBSERVED
+    assert por_id["R2-04·b1"]["state"] == por_id["R2-04·b2"]["state"] == cb.INSUFFICIENT
+    atado = {b["behavior_id"]: b for b in cb.bindings_of("R2-04")}
+    assert sorted(atado["R2-04·b3"]["reads"]) == ["action.orders", "priority"]
+    assert "expected_by_resident" in atado["R2-04·b1"]["reads"]
+    assert any(path.startswith("reasoning.") for path in atado["R2-04·b2"]["reads"])
 
 
 def test_k6b_a_declared_gap_stays_a_gap_however_the_opportunity_is_declared(report):

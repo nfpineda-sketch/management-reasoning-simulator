@@ -136,3 +136,72 @@ def test_f1_las_ordenes_usan_el_interprete_de_referencia_y_nombran_archivos_real
 def test_f2_las_regresiones_van_siempre_al_final():
     ordenes = vb.ordenes(("clinical_core/derived.py",), ())
     assert ordenes[-1] == "python3.11 run_regressions.py", ordenes
+
+
+# -- G. el PROCESO los exige, no el párrafo de la skill (`TD-557`) -------------------------------------------------
+#: El mandato del 2026-12-28 pide que los bloques «queden exigidos y comprobados por el proceso de verificación
+#: correspondiente» y no dependan «únicamente de instrucciones escritas en una skill». Eso vive ahora en
+#: `suite_particionada.py`, el verificador real. Se importa por ruta porque es un script de la skill y no un módulo
+#: raíz: el censo de `test_integration_cost.py` no lo cuenta ni debe contarlo.
+def _verificador():
+    import importlib.util
+    import pathlib
+    ruta = pathlib.Path(".claude/skills/verificar-y-entregar/scripts/suite_particionada.py")
+    assert ruta.exists(), "el verificador de la skill no está donde la §5bis dice"
+    spec = importlib.util.spec_from_file_location("suite_particionada_bajo_prueba", ruta)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def test_g1_el_verificador_calcula_los_bloques_el_mismo_y_no_los_lee_de_un_texto():
+    """No basta con que la skill lo diga: el proceso tiene que preguntarle al selector y comprobarlo."""
+    v = _verificador()
+    for nombre in ("rutas_del_candidato", "bloques_exigidos", "bloques_cubiertos"):
+        assert callable(getattr(v, nombre)), nombre
+    assert v.TODOS_LOS_BLOQUES == (v.BLOQUE_CENSO, v.BLOQUE_CURRICULAR, v.BLOQUE_REGRESIONES)
+    # y son LOS MISMOS tres nombres que el selector del repositorio, no una copia que pueda desviarse
+    import test_verification_blocks_analysis as selector
+    assert set(v.TODOS_LOS_BLOQUES) == set(selector.BLOQUES)
+
+
+def test_g2_una_corrida_que_no_cubre_un_bloque_exigido_queda_incompleta():
+    """La comprobación tiene MORDIDA: faltar un bloque cambia el resultado, no sólo una línea del informe."""
+    v = _verificador()
+    sin_nada = v.bloques_cubiertos(v.TODOS_LOS_BLOQUES, [], None)
+    assert sin_nada["completo"] is False and set(sin_nada["faltan"]) == set(v.TODOS_LOS_BLOQUES)
+    solo_censo = v.bloques_cubiertos(v.TODOS_LOS_BLOQUES, ["test_integration_cost.py"], None)
+    assert solo_censo["cubiertos"][v.BLOQUE_CENSO] is True and solo_censo["completo"] is False
+    # las regresiones sólo cuentan si terminaron BIEN: un código distinto de cero no las cubre
+    rojas = v.bloques_cubiertos((v.BLOQUE_REGRESIONES,), [], {"codigo_salida": 1})
+    assert rojas["completo"] is False
+    verdes = v.bloques_cubiertos((v.BLOQUE_REGRESIONES,), [], {"codigo_salida": 0})
+    assert verdes["completo"] is True
+
+
+def test_g3_si_el_selector_no_se_puede_importar_se_exigen_los_tres():
+    """Falla cerrado por partida doble: el selector ya falla cerrado, y si ni siquiera carga, tampoco se pasa."""
+    import pathlib
+    v = _verificador()
+    inexistente = pathlib.Path("/tmp/no-hay-repositorio-aqui-" + "x" * 12)
+    dicho = v.bloques_exigidos(inexistente, ("lo_que_sea.py",))
+    assert dicho["bloques"] == v.TODOS_LOS_BLOQUES
+    assert "NO IMPORTABLE" in dicho["selector"]
+
+
+def test_g4_el_verificador_corre_las_regresiones_el_mismo_y_omitirlas_es_visible():
+    """El bloque que la §5bis declara «siempre, sin excepción» lo ejecuta el proceso, y saltárselo se ve."""
+    import pathlib
+    texto = pathlib.Path(".claude/skills/verificar-y-entregar/scripts/suite_particionada.py").read_text("utf-8")
+    assert '"run_regressions.py"' in texto, "el verificador no corre las regresiones por sí mismo"
+    assert "--omitir-regresiones" in texto and "INCOMPLETA" in texto
+    # y el resultado final depende de los bloques, no sólo de las fallas de pytest
+    assert 'and bloques["completo"]' in texto
+
+
+def test_g5_el_renombrado_cuenta_sus_dos_rutas_y_no_se_pierde_ninguna():
+    """Un renombrado que saca un módulo raíz de su sitio tiene que pedir el bloque caro por el ORIGEN también."""
+    v = _verificador()
+    rutas = v.rutas_del_candidato([" M familia.py", "?? phase6_mechanisms/nuevo.py",
+                                   'R  "viejo nombre.py" -> nuevo_nombre.py', "   ", "A  otro.py"])
+    assert rutas == ("familia.py", "phase6_mechanisms/nuevo.py", "viejo nombre.py", "nuevo_nombre.py", "otro.py")

@@ -45,7 +45,7 @@ from typing import Mapping, Sequence
 from clinical_core import acs_reference as ar
 from clinical_core import respiratory_distress as rd
 from clinical_core import systemic_stress as ss
-from clinical_core.integration import Contribution, Contributor, Signal
+from clinical_core.integration import Contribution, Contributor, Signal, register
 from clinical_core.provenance import CoreEvent, DemandModifier, SourceKind, SystemicStressChange
 from clinical_core.state import CoreInvariantError
 
@@ -298,6 +298,7 @@ def room_temperature(baseline_c: float, dose_minutes: Sequence[int], minute: int
 
 # -- Los escritores ----------------------------------------------------------------------------------------------
 
+@register
 @dataclass(frozen=True)
 class FebrileInfection(Contributor):
     """La infección febril: posee su fiebre y escribe sus **dos** consecuencias comunes.
@@ -369,6 +370,7 @@ class FebrileInfection(Contributor):
         return Contribution(systemic_stress=stress, demand=demand)
 
 
+@register
 @dataclass(frozen=True)
 class Antipyretic(Contributor):
     """Antipirético: **publica la señal y no escribe nada**, como el tratamiento del edema y la adrenalina IM.

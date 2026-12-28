@@ -90,6 +90,66 @@ def resumen_junit(xml_path):
     return cifras, problemas
 
 
+
+# -- bloques obligatorios: el PROCESO los exige, no un párrafo de la skill (`TD-557`) ------------------------------
+#: Antes, los tres bloques de `TD-553` sólo estaban escritos en la §5bis de la skill: una instrucción que se puede
+#: leer o no leer. Aquí el propio verificador calcula cuáles exige el candidato y comprueba si la corrida los cubrió.
+#: Falla cerrado por partida doble: el selector exige los tres ante una ruta que no sabe clasificar, y si el selector
+#: no se puede importar, esta función exige los tres igual en vez de dejar pasar la corrida.
+BLOQUE_CENSO = "censo_y_grafo"
+BLOQUE_CURRICULAR = "curricular_y_trace"
+BLOQUE_REGRESIONES = "regresiones"
+TODOS_LOS_BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_REGRESIONES)
+
+
+def rutas_del_candidato(lineas_de_status) -> tuple:
+    """Las rutas que `git status --short` nombra, incluido el destino de un renombrado."""
+    rutas = []
+    for linea in lineas_de_status:
+        resto = linea[3:] if len(linea) > 3 else ""
+        if " -> " in resto:                                   # renombrado: cuenta el destino Y el origen
+            origen, destino = resto.split(" -> ", 1)
+            rutas.extend([origen.strip().strip('"'), destino.strip().strip('"')])
+        elif resto.strip():
+            rutas.append(resto.strip().strip('"'))
+    return tuple(dict.fromkeys(rutas))
+
+
+def bloques_exigidos(repo, rutas) -> dict:
+    """Pregunta al selector del repositorio. Si no se puede importar, exige los tres: nunca menos."""
+    try:
+        sys.path.insert(0, str(repo))
+        import test_verification_blocks_analysis as selector
+        nuevas = tuple(r for r in rutas if not (repo / r).exists() or r not in set(
+            git(repo, "ls-tree", "-r", "--name-only", "HEAD").splitlines()))
+        pedido = selector.bloques_para(rutas, nuevas)
+        return {"bloques": tuple(b for b in TODOS_LOS_BLOQUES if pedido.get(b, {}).get("obligatorio", bool(pedido.get(b)))),
+                "selector": "test_verification_blocks_analysis", "razones": pedido}
+    except Exception as motivo:                                # noqa: BLE001 -- falla cerrado a propósito
+        return {"bloques": TODOS_LOS_BLOQUES, "selector": f"NO IMPORTABLE ({motivo}): se exigen los tres",
+                "razones": {}}
+    finally:
+        if sys.path and sys.path[0] == str(repo):
+            sys.path.pop(0)
+
+
+def bloques_cubiertos(exigidos, archivos_corridos, regresiones) -> dict:
+    """Qué bloque exigido cubrió esta corrida. `regresiones` es None si no se corrieron."""
+    corridos = {pathlib_name(f) for f in archivos_corridos}
+    cubierto = {}
+    cubierto[BLOQUE_CENSO] = "test_integration_cost.py" in corridos
+    cubierto[BLOQUE_CURRICULAR] = {"test_clinical_trace.py", "test_curricular_behaviors.py",
+                                   "test_curricular_registry.py"}.issubset(corridos)
+    cubierto[BLOQUE_REGRESIONES] = bool(regresiones) and regresiones.get("codigo_salida") == 0
+    faltan = tuple(b for b in exigidos if not cubierto.get(b))
+    return {"exigidos": tuple(exigidos), "cubiertos": {b: cubierto.get(b, False) for b in TODOS_LOS_BLOQUES},
+            "faltan": faltan, "completo": not faltan}
+
+
+def pathlib_name(ruta) -> str:
+    return Path(str(ruta)).name
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--salida", required=True, type=Path)
@@ -98,6 +158,8 @@ def main():
     ap.add_argument("--patron", default="test_*.py")
     ap.add_argument("--timeout", type=int, default=3600)
     ap.add_argument("--pytest-extra", default="")
+    ap.add_argument("--omitir-regresiones", action="store_true",
+                    help="no correr run_regressions.py; la corrida queda marcada INCOMPLETA y sale distinta de cero")
     a = ap.parse_args()
 
     repo = a.repo.resolve()
@@ -143,9 +205,26 @@ def main():
         detalle.append({"particion": i, "archivos": len(grupo), "codigo_salida": codigo, **cifras,
                         "problemas": problemas})
 
+    # -- bloque de regresiones: lo corre EL VERIFICADOR, no la persona que lee la skill -----------------------
+    regresiones = None
+    if not a.omitir_regresiones:
+        log_reg = salida / "regresiones.log"
+        with open(log_reg, "w") as destino:
+            proceso = subprocess.Popen([sys.executable, "run_regressions.py"], cwd=repo,
+                                       stdout=destino, stderr=subprocess.STDOUT)
+            regresiones = {"codigo_salida": proceso.wait(), "log": str(log_reg)}
+        texto = log_reg.read_text(encoding="utf-8", errors="replace").splitlines()
+        regresiones["ultima_linea"] = texto[-1].strip() if texto else ""
+
     candidato["huella_fin"] = huella(repo)
     valida = candidato["huella_inicio"] == candidato["huella_fin"]
-    informe = {"candidato": candidato, "valida": valida, "total": total, "particiones": detalle}
+    rutas = rutas_del_candidato(candidato["cambios"])
+    exigidos = bloques_exigidos(repo, rutas)
+    bloques = bloques_cubiertos(exigidos["bloques"], archivos, regresiones)
+    bloques["selector"] = exigidos["selector"]
+    bloques["rutas_del_candidato"] = list(rutas)
+    informe = {"candidato": candidato, "valida": valida, "total": total, "particiones": detalle,
+               "bloques_obligatorios": bloques, "regresiones": regresiones}
     (salida / "resumen.json").write_text(json.dumps(informe, indent=1, ensure_ascii=False))
 
     print(f'Candidato {candidato["rama"]} @ {candidato["head"][:10]} · huella {candidato["huella_inicio"][:12]}'
@@ -157,9 +236,16 @@ def main():
             print("    " + p)
     print(f'TOTAL: {total["pruebas"]} pruebas · {total["fallas"]} fallas · {total["errores"]} errores · '
           f'{total["omitidas"]} omitidas · {total["xfail"]} xfail')
+    if regresiones is not None:
+        print(f'REGRESIONES: salida {regresiones["codigo_salida"]} · {regresiones["ultima_linea"]}')
+    print("BLOQUES OBLIGATORIOS exigidos por este candidato: "
+          + (", ".join(bloques["exigidos"]) or "ninguno") + f' · selector: {bloques["selector"]}')
+    if bloques["faltan"]:
+        print("  INCOMPLETO: esta corrida NO cubrió " + ", ".join(bloques["faltan"]))
     if not valida:
         print("INVÁLIDA: el candidato cambió durante la corrida; repita la verificación sobre un candidato estable.")
-    ok = valida and total["fallas"] == 0 and total["errores"] == 0 and all(d["codigo_salida"] == 0 for d in detalle)
+    ok = (valida and total["fallas"] == 0 and total["errores"] == 0
+          and all(d["codigo_salida"] == 0 for d in detalle) and bloques["completo"])
     sys.exit(0 if ok else 1)
 
 

@@ -33,7 +33,7 @@ from typing import Mapping, Sequence
 
 from clinical_core import acs_reference as ar
 from clinical_core import cerebral_substrate as cs
-from clinical_core.integration import Contribution, Contributor
+from clinical_core.integration import Contribution, Contributor, register
 from clinical_core.provenance import ChannelDelta, SourceKind
 from clinical_core.state import Channel, CoreInvariantError
 
@@ -96,6 +96,7 @@ def _positive(value, what: str) -> float:
     return float(value)
 
 
+@register
 @dataclass(frozen=True)
 class GlycaemicFall(Contributor):
     """La enfermedad: la glucemia cae a una tasa declarada mientras la causa actúa.
@@ -128,6 +129,7 @@ class GlycaemicFall(Contributor):
                                                  "hypoglycaemia: the glucose falls while its cause acts"),))
 
 
+@register
 @dataclass(frozen=True)
 class DextroseBolus(Contributor):
     """La dextrosa intravenosa: una cantidad de gramos administrada a la tasa máxima declarada.

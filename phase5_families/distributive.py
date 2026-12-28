@@ -37,7 +37,7 @@ from typing import Mapping, Sequence
 
 from clinical_core import acs_reference as ar
 from clinical_core import distributive_tone as dt
-from clinical_core.integration import Contribution, Contributor, Signal
+from clinical_core.integration import Contribution, Contributor, Signal, register
 from clinical_core.provenance import CoreEvent, SourceKind, VasoconstrictionChange, VasodilationChange
 from clinical_core.state import CoreInvariantError
 
@@ -172,6 +172,7 @@ def _fraction(value, what: str) -> float:
     return float(value)
 
 
+@register
 @dataclass(frozen=True)
 class AnaphylacticReaction(Contributor):
     """La reacción: posee su propia gravedad y escribe **una** cosa, la carga vasodilatadora común.
@@ -258,6 +259,7 @@ class AnaphylacticReaction(Contributor):
             "anaphylaxis: the primary loss of vascular tone the reaction causes"),))
 
 
+@register
 @dataclass(frozen=True)
 class IntramuscularAdrenaline(Contributor):
     """Adrenalina intramuscular: **publica la señal y no escribe nada**, igual que el tratamiento del edema.
@@ -289,6 +291,7 @@ class IntramuscularAdrenaline(Contributor):
                                               "not applicable", "intramuscular adrenaline given"),))
 
 
+@register
 @dataclass(frozen=True)
 class AdrenalineVasoconstrictorSupport(Contributor):
     """La ALTERNATIVA, implementada para poder medirla: la adrenalina escribe el soporte vasoconstrictor común.

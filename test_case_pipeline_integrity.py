@@ -44,8 +44,13 @@ def _passing_curricular_evidence(specification):
 
 # -- 1 · an unverified curriculum specifies no case ----------------------------------------------------------------
 def test_q1_a_provisional_programme_cannot_specify_a_case():
+    # 2026-12-28 (`TD-556`): el código era `SAMPLE-HM1` y la declaración superada dejó de tenerlo cuando `TD-529` la
+    # devolvió a sus seis competencias candidatas (`IM-CANDIDATE-1..6`), que es como era antes de la separación del
+    # 2026-12-22. La prueba llevaba desde entonces fallando por un código inexistente, es decir sin proteger nada: con
+    # un código REAL del programa, la negativa tiene que venir de `document_state`, que es lo que importa.
     program = cr.internal_hospital_medicine()
-    specification = _spec("SAMPLE-HM1", program=program)
+    assert "IM-CANDIDATE-1" in [item["code"] for item in program["competencies"]]
+    specification = _spec("IM-CANDIDATE-1", program=program)
     # the specification can still be INSPECTED -- that is what the adaptability test is for
     assert specification["schema"] == "case_proposal_specification_v1"
     assert specification["document"]["document_state"] == cp.PROVISIONAL

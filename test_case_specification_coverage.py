@@ -104,19 +104,25 @@ def test_v5_the_matrix_is_deterministic_to_the_byte():
 
 def test_v6_a_provisional_programme_builds_no_complete_cell():
     """The adaptability test can be MEASURED and specifies nothing: its document was never verified."""
+    # 2026-12-28 (`TD-556`): dos cifras de aquí quedaron obsoletas cuando `TD-529` devolvió la declaración superada a
+    # sus seis competencias candidatas: era UNA competencia y un código `SAMPLE-HM1` que ya no existe. Con seis, las
+    # combinaciones son 72 y no 12. Lo que la prueba protege --que un programa provisional no especifique ningún
+    # caso-- no cambia, y con un código real la negativa viene de `document_state` y no de un código inexistente.
     program = cr.internal_hospital_medicine()
+    codigos = [item["code"] for item in program["competencies"]]
+    assert codigos == [f"IM-CANDIDATE-{index}" for index in range(1, 7)]
     found = csp.coverage(program)
     assert found["document_state"] == cp.PROVISIONAL
-    assert found["combinations"] == 1 * 12 == 12
-    assert found["totals"]["specifications_built"] == 12
+    assert found["combinations"] == 6 * 12 == 72
+    assert found["totals"]["specifications_built"] == 72
     assert found["totals"]["specifications_complete"] == 0
-    assert found["totals"]["specifications_incomplete"] == 12
+    assert found["totals"]["specifications_incomplete"] == 72
     assert found["totals"]["combinations_needing_a_new_case"] == 0
     assert all(item["specification_state"] == csp.INCOMPLETE for item in found["cells"])
     # and not one of those cells can start a pipeline
     for family in ("gi_bleed", "acs"):
         with pytest.raises(pipe.PipelineError):
-            pipe.start(cp.propose(program, "SAMPLE-HM1", training_level=None, family=family))
+            pipe.start(cp.propose(program, "IM-CANDIDATE-1", training_level=None, family=family))
 
 
 def test_v7_the_matrix_approves_nothing_and_reaches_no_resident(measured):

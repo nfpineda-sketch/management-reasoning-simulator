@@ -810,3 +810,59 @@ ausente, incorpórala como mecanismo común candidato»— o si la bradicardia e
 exactamente lo que el mandato prohíbe.
 
 **Evidencia.** `TD-552`, `test_bradycardia_line.py` (16 pruebas), `TD-537`, `TD-549`.
+
+## Si un comportamiento puede quedar observado sólo por las órdenes (`TD-250`, medido de nuevo el 2026-12-28)
+
+**Qué se decide.** Si la lectura curricular puede marcar `OBSERVED` un comportamiento cuya **única** evidencia son
+`priority` y `action.orders`, sin que el residente haya expresado nada, o si hace falta la regla conjuntiva que
+`TD-250` midió el 2026-12-22 y dejó explícitamente **sin adoptar**.
+
+**Por qué vuelve.** Se midió otra vez, y esta vez sobre un caso que no deja lugar a dudas: en el encuentro histórico
+del conjunto de casos candidatos, uno que **no registró razonamiento ninguno**, `R2-04·b3` se lee `OBSERVED`. Los
+otros dos comportamientos de la misma competencia quedan `INSUFFICIENT_INFORMATION`, y la diferencia es exactamente
+qué campo lee cada uno: `R2-04·b1` lee `expected_by_resident`, `R2-04·b2` lee las casillas de razonamiento, y
+`R2-04·b3` lee `priority` y `action.orders`, que un encuentro produce aunque el residente calle.
+
+**Lo que esta sesión hizo y no hizo.** `test_k6c` deja el defecto **medido y visible**, y las cifras publicadas se
+repuntaron de 14 · 1 · 3 · 3 a 15 · 1 · 3 · 2 **con la razón escrita en el documento y en el Decision File**. No se
+adoptó la regla conjuntiva: adoptarla sería elegir en silencio entre dos fuentes.
+
+**Lo que cambia según la respuesta.** Si la regla se adopta, el conteo de `OBSERVED` baja en todo el repositorio y
+varias guardas de cifras se repuntan; si no, hay que decir en el producto que `OBSERVED` por órdenes significa «hizo
+algo compatible», no «razonó».
+
+**Quién decide.** Docente (metodología de observación). **Estado:** abierta.
+
+## La contradicción entre los dos clasificadores de hueco (`TD-531`, viva en código el 2026-12-28)
+
+**Qué se decide.** Cuál de las dos clasificaciones de los dos comportamientos de `R1-06` es la correcta:
+
+| fuente | dice | consecuencia |
+|---|---|---|
+| `curricular_gap_kind` | **hueco de vocabulario**: el registro **sí** tiene campo —sus frases casan con `reassessment.resident`— | bastaría devolver las dos entradas de léxico que `TD-497` retiró |
+| `curricular_behaviors.DECLARED_GAPS` | **`GAP_REFLECTION`**: ligarlos a esa reevaluación sería la lectura gruesa que esa capa existe para reemplazar | hay que dejarlos sin vincular, o darles una pregunta propia |
+
+**Por qué importa.** Las dos no pueden ser ciertas a la vez, y hoy conviven en el árbol. `test_a4` fija las dos
+lecturas, de modo que cambiar una sin la otra pone la prueba roja: la contradicción queda **señalada** y no resuelta
+por decreto, como manda `CLAUDE.md`.
+
+**Lo que esta sesión hizo.** `R1-06·b2` recibió **una** vinculación de reflexión, específica y defendible
+(`priority_trigger`), que **no cambia su estado** y se cuenta aparte; `R1-06·b1` no recibió ninguna, con la razón
+escrita: **ninguna** de las cuatro preguntas de la revisión pregunta lo que describe.
+
+**Quién decide.** Docente (currículo). **Estado:** abierta.
+
+## Si las dos casillas de encuadre se ofrecen de verdad en el encuentro (2026-12-28)
+
+**Qué se decide.** Si `framing_capture` deja de estar apagada por omisión, y con qué texto aprobado.
+
+**Lo que ya está construido y medido.** Dos casillas, cada una ofrecida **sólo** donde el encuentro entregó de verdad
+el elemento (impresión de entrega: **6 de 31** casos del banco; contexto de un caso reciente: ninguno del banco, sólo
+un encuentro generado), que preguntan por **la conducta del residente** y no por el material que recibió. Con la
+compuerta cerrada no se ofrece ni se escribe nada; no sobrescriben; y el texto del material nunca aparece bajo la
+conducta. `app.py` no importa el paquete.
+
+**Lo que falta y no lo da una máquina.** El texto en español aprobado por docentes, y la decisión de que dos casillas
+más en el encuentro no son un cuestionario paralelo.
+
+**Quién decide.** Docente (experiencia del residente y metodología). **Estado:** abierta.

@@ -166,6 +166,77 @@ GAP_AUTHORED_FRAMING = "THE_ENCOUNTER_SUPPLIES_IT_AND_THE_RECORD_CARRIES_NO_FIEL
 GAP_NOT_DECLARED = "NOTHING_IS_DECLARED_FOR_IT_YET"
 GAP_CLASSES = (GAP_REFLECTION, GAP_AUTHORED_FRAMING, GAP_NOT_DECLARED)
 
+#: 2026-12-28 (`TD-556`): LA VINCULACIÓN ESPECÍFICA DE LA REFLEXIÓN, y la medición que la acotó a una sola.
+#:
+#: Los dos huecos de `R1-06` son de clase `GAP_REFLECTION` y los dos citan una pregunta del catálogo
+#: (`cognitive_catalog.BIAS_CHALLENGES['R1-06']['debrief_questions']`) como el sitio donde estaría su evidencia. Al
+#: medirlo salió algo que ninguno de los dos decía: **las preguntas del catálogo no son las que la revisión
+#: pregunta**. El encuentro pregunta las cuatro de `app.REVIEW_RESPONSE_FIELDS`, y de esas cuatro:
+#:
+#:  · `R1-06·b2` SÍ tiene una, y una sola. El catálogo pide «What findings would prompt further treatment or
+#:    observation?» y la revisión pregunta «What finding or threshold should influence your next priority?»: las dos
+#:    piden **un hallazgo que obligaría a hacer algo más**. Es la única de las cuatro que lo pide, así que la
+#:    vinculación es específica y se puede defender mirando las dos frases una al lado de la otra;
+#:  · `R1-06·b1` NO tiene ninguna. Pide lo que la respuesta inicial resolvió y lo que dejó sin resolver, y ninguna
+#:    de las cuatro lo pregunta; la más cercana, `working_model_update`, pregunta cómo cambió el modelo, que no es lo
+#:    mismo. Ligarla ahí habría sido inferir evidencia donde no la hay. Su hueco queda, con la razón **corregida**:
+#:    no es que la reflexión no pueda leerse, es que **nadie le pregunta esto**.
+#:
+#: Y lo que esta vinculación es: **evidencia de comprensión expresada después**, nunca conducta. No cambia el estado
+#: del comportamiento, no sube el conteo de `OBSERVED` y no cierra el hueco: lo que hace es que la persona que lee
+#: vea las palabras del residente sobre exactamente eso, con su fuente y con la decisión de la que hablan, en vez de
+#: un hueco mudo. El mandato pidió una vinculación «específica y defendible aunque baje la cobertura»; medida, la
+#: cobertura de conducta **no se mueve**, porque esto no es conducta.
+REFLECTION_BINDINGS: dict = {
+    "R1-06·b2": {
+        "field": "priority_trigger",
+        "catalog_question": "What findings would prompt further treatment or observation?",
+        "review_question": "What finding or threshold should influence your next priority?",
+        "why_this_one": ("Both ask for a finding that would oblige further action, and it is the only one of the "
+                         "four review questions that asks for one."),
+        "is": "EVIDENCE_OF_UNDERSTANDING_EXPRESSED_AFTER_THE_ENCOUNTER",
+        "is_not": "EVIDENCE_OF_THE_RESIDENTS_CONDUCT_DURING_THE_ENCOUNTER",
+        "changes_the_state": False,
+    },
+}
+
+#: Por qué un comportamiento de clase `GAP_REFLECTION` NO recibe vinculación. Dicho uno por uno, igual que los huecos.
+NO_REFLECTION_BINDING: dict = {
+    "R1-06·b1": ("None of the four questions the review asks is this one: it asks what the initial response settled "
+                 "and what it did not, and the nearest, `working_model_update`, asks how the model changed, which is "
+                 "a different question. Binding it there would infer evidence where there is none. What would close "
+                 "it is a question that asks it -- and `retrospective_capture` (RC-1) already asks something very "
+                 "close, gated off by default: 'What did you observe after your last order, and how does it compare "
+                 "with what you had said would happen?'"),
+}
+
+
+def reflection_evidence_for(behavior_id: str, record: Mapping | None) -> dict | None:
+    """Las palabras que el residente escribió en la pregunta que este comportamiento tiene vinculada, o `None`.
+
+    Siempre bajo `AFTER_THE_ENCOUNTER`, nunca como conducta, y declarando a qué decisión pertenecen por el
+    identificador que el propio intento guarda. Una lectura nunca escribe.
+    """
+    binding = REFLECTION_BINDINGS.get(str(behavior_id))
+    if not binding or record is None:
+        return None
+    session = dict((dict(record or {}).get("payload") or {}).get("session") or {})
+    answers = dict(session.get("precomparison_decision_review") or {})
+    found = []
+    for decision, value in sorted(answers.items()):
+        if not isinstance(value, Mapping):
+            # El intento no siempre guarda por campo; decir a qué pregunta responde ESO sería adivinarlo (`TD-331`).
+            continue
+        words = str(value.get(binding["field"]) or "").strip()
+        if words:
+            found.append({"decision": str(decision), "words": words, "field": binding["field"]})
+    if not found:
+        return None
+    return {"source": AFTER_THE_ENCOUNTER, "binding": dict(binding), "answers": tuple(found),
+            "what_this_is_not": ("Evidence of what the resident DID during the encounter. It is what they expressed "
+                                 "afterwards about it, and it leaves the behavior's state exactly as it was.")}
+
+
 DECLARED_GAPS: dict = {
     "R1-06·b1": {
         "class": GAP_REFLECTION,
@@ -178,6 +249,12 @@ DECLARED_GAPS: dict = {
                                "settled and what it did not, or a faculty decision that the reflection may be "
                                "read for this behavior -- which it may not be today, because reflection is never "
                                "read as conduct."),
+        # 2026-12-28 (`TD-556`): al buscarle vinculación específica salió que la razón de arriba, siendo cierta, no
+        # es la que manda. Aunque una decisión docente permitiera leer la reflexión, esta evidencia seguiría sin
+        # aparecer: **ninguna de las cuatro preguntas que la revisión hace es ésta** (`NO_REFLECTION_BINDING`). El
+        # hueco se mantiene, y lo que lo cerraría es más preciso de lo que decía: una pregunta que lo pregunte.
+        "and_also": ("Measured: none of the four questions `app.REVIEW_RESPONSE_FIELDS` asks is this one, so the "
+                     "reflection would not carry it either. See `NO_REFLECTION_BINDING['R1-06\u00b7b1']`."),
     },
     "R1-06·b2": {
         "class": GAP_REFLECTION,
@@ -190,6 +267,13 @@ DECLARED_GAPS: dict = {
                                "about reading the reflection. Binding it to the reassessment the resident already "
                                "names would make it indistinguishable from R1-06's third behavior, which is the "
                                "coarse reading this layer exists to replace."),
+        # 2026-12-28 (`TD-556`): este sí recibió vinculación específica, y a una sola pregunta: `priority_trigger`,
+        # la única de las cuatro que pide un hallazgo que obligaría a hacer algo más, que es exactamente lo que el
+        # catálogo pide para este comportamiento. La vinculación **no cierra el hueco** y **no cambia el estado**:
+        # es evidencia de comprensión expresada después, en su propio campo (`REFLECTION_BINDINGS`).
+        "and_also": ("The reflection now carries a specific binding for this behavior -- `priority_trigger` -- which "
+                     "a reader sees beside the gap. It is evidence of understanding expressed afterwards, it is not "
+                     "conduct, and the behavior's state is unchanged."),
     },
     "R1-07·b1": {
         "class": GAP_AUTHORED_FRAMING,
@@ -366,6 +450,7 @@ def _evidence_for(trace: Mapping, paths: Sequence[str]) -> tuple:
 
 
 def classify(trace: Mapping, binding: Mapping, *, opportunity: Mapping | None = None,
+             record: Mapping | None = None,
              framing: Mapping | None = None) -> dict:
     """What the record supports for ONE behavior. One of four states, with why, and never a judgment.
 
@@ -398,6 +483,16 @@ def classify(trace: Mapping, binding: Mapping, *, opportunity: Mapping | None = 
             import encounter_framing
             found["encounter_framing"] = encounter_framing.supplied_for(
                 framing, encounter_framing.element_named_in(binding.get("behavior") or ""))
+        # Para un hueco de clase REFLECTION con vinculación específica, las palabras que el residente escribió en
+        # esa pregunta, bajo su propia fuente. NO cambia el estado --sigue sin ser observable como conducta-- y por
+        # eso va en su propio campo: es evidencia de COMPRENSIÓN expresada después, que no es ninguna de las otras
+        # tres cosas. Donde no hay vinculación, se dice por qué no la hay.
+        if gap and gap["class"] == GAP_REFLECTION:
+            reflejo = reflection_evidence_for(binding.get("behavior_id"), record)
+            if reflejo is not None:
+                found["reflection_evidence"] = reflejo
+            elif str(binding.get("behavior_id")) in NO_REFLECTION_BINDING:
+                found["no_reflection_binding"] = NO_REFLECTION_BINDING[str(binding.get("behavior_id"))]
         return found
     evidence, absences, limited = _evidence_for(trace, binding["reads"])
     if evidence:
@@ -441,7 +536,7 @@ def read(trace: Mapping, challenge_id: str, *, record: Mapping | None = None,
     if record is not None:
         import observation_opportunities
         opportunity = observation_opportunities.resolve(str(challenge_id), record)
-    behaviors = [classify(trace, binding, opportunity=opportunity, framing=framing)
+    behaviors = [classify(trace, binding, opportunity=opportunity, framing=framing, record=record)
                  for binding in bindings_of(challenge_id)]
     body = {
         "schema": "curricular_behavior_reading_v1", "challenge_id": str(challenge_id),
@@ -453,6 +548,9 @@ def read(trace: Mapping, challenge_id: str, *, record: Mapping | None = None,
                                "what_it_is_not": ("What the encounter put in front of them before they decided. It "
                                                   "is not the resident's conduct and declares no opportunity.")}),
         "states": {state: len([item for item in behaviors if item["state"] == state]) for state in STATES},
+        # Contado APARTE del estado, y a propósito: sumarlo a `OBSERVED` convertiría unas palabras escritas después
+        # en conducta durante el encuentro, que es justo lo que las cuatro fuentes no deben confundir.
+        "reflection_evidence": len([item for item in behaviors if item.get("reflection_evidence")]),
         "approval": PROPOSED,
         "what_this_is_not": ("None of these states is a score, a level or a judgment of competence, and they do "
                             "not add up to one. A person reads them, with the evidence beside each."),

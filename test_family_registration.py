@@ -123,17 +123,31 @@ def test_c3_ninguna_de_las_tres_esta_en_la_matriz(matriz):
         assert familia not in matriz, familia
 
 
-def test_c4_sus_contribuyentes_no_estan_en_el_registro_del_nucleo():
-    """La razón medida por la que no pueden entrar en `ADAPTERS`: el núcleo no sabe reconstruirlos desde su
-    especificación, porque sus tipos de contribuyente están registrados en la capa de la Fase 5.
+def test_c4_sus_contribuyentes_ya_estan_en_el_registro_del_nucleo():
+    """Esta prueba medía un **defecto** y ahora mide su resolución, que es lo que el 2026-12-28 pidió investigar.
+
+    Hasta hoy comprobaba que `from_spec` levantaba `ProvenanceError` con los tipos de la Fase 5: ésa era la razón
+    medida por la que los tres adaptadores no podían entrar en `ADAPTERS`. El defecto se cerró **por el punto de
+    extensión del propio núcleo** (`integration.register`, el mismo que `runtime_tone_support` usa desde el
+    2026-11-18), sin deserializador paralelo y sin editar `clinical_core/`.
+
+    Lo que la prueba protegía —que registrar un adaptador **no** concede autoridad— sigue protegido, y por las
+    pruebas que lo dicen directamente: `test_c1`/`test_c2` de este mismo archivo y la sección E de
+    `test_phase5_reconstruction.py`. Lo que esta prueba mide ahora es el camino de ida y vuelta.
     """
     from clinical_core import integration as ig
-    from clinical_core.provenance import ProvenanceError
-    with pytest.raises(ProvenanceError) as fallo:
-        ig.from_spec({"type": "p5_anaphylactic_reaction", "id": "x"})
-    assert "no contributor type" in str(fallo.value)
-    # Y, de control, uno del núcleo sí se reconstruye.
+    from phase5_families import reconstruction as rc
+    rc.ensure_registered()
+    reconstruido = ig.from_spec({"type": "p5_anaphylactic_reaction", "id": "x", "arrival_severity": 1.0,
+                                 "burden_per_severity": 1.0, "progression_per_min": 0.03, "effect_per_dose": 0.55,
+                                 "relief_per_min": 0.16, "im_uptake_per_min": 0.14, "clearance_per_min": 0.955})
+    assert reconstruido.type_name == "p5_anaphylactic_reaction"
+    # Y, de control, uno del núcleo sigue reconstruyéndose igual.
     assert ig.from_spec({"type": "endoscopic_hemostasis", "id": "x", "completes_at_minute": 5}) is not None
+    # Un tipo que nadie registró sigue fallando cerrado: la inscripción no abrió la puerta a cualquier cosa.
+    from clinical_core.provenance import ProvenanceError
+    with pytest.raises(ProvenanceError):
+        ig.from_spec({"type": "p5_lo_que_me_convenga", "id": "x"})
 
 
 def test_c5_las_seis_del_nucleo_siguen_limpias_en_la_matriz(matriz):

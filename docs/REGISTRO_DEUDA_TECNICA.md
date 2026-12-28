@@ -8599,6 +8599,101 @@ están implementados: la cadena los admitiría como escritores, y declararlos es
 
 **Estado.** Implementado, apagado por omisión, con invariancia y sensibilidad probadas.
 
+### `TD-557` — Los bloques obligatorios los exige el proceso, no un párrafo de la skill
+
+**El defecto.** `TD-553` dejó los tres bloques obligatorios declarados en la §5bis de `verificar-y-entregar` y medidos
+por un selector (`test_verification_blocks_analysis`), pero **nada los exigía**: eran una instrucción escrita, que se
+puede leer o no leer, y el verificador real —`suite_particionada.py`— no sabía de su existencia. El mandato del
+2026-12-28 lo nombró directamente: «deben quedar exigidos y comprobados por el proceso de verificación
+correspondiente».
+
+**La reparación (2026-12-28).** El verificador lo hace él mismo, en cuatro pasos:
+
+1. lee las rutas del candidato de `git status --short`, contando **las dos** rutas de un renombrado;
+2. le pregunta al selector del repositorio qué bloques exige ese candidato;
+3. **corre `run_regressions.py` él mismo** —el bloque que la §5bis declara «siempre, sin excepción»—;
+4. comprueba qué bloque exigido cubrió de verdad la corrida: escribe `bloques_obligatorios` en el `resumen.json`,
+   imprime `INCOMPLETO` nombrando los que faltan, y **sale distinto de cero**.
+
+**Falla cerrado dos veces.** El selector ya exigía los tres ante una ruta que no sabe clasificar; ahora, además, si el
+selector **no se puede importar**, el verificador exige los tres igual en vez de dejar pasar la corrida. Medido en
+`test_verification_blocks.py` §G (5 pruebas): que el proceso calcula los bloques y no los lee de un texto, que los
+tres nombres son **los mismos** que los del selector y no una copia que pueda desviarse, que faltar un bloque cambia
+el **resultado** y no sólo una línea del informe, que unas regresiones con código distinto de cero **no** cubren su
+bloque, y que `--omitir-regresiones` deja marca visible en vez de aprobar sin ellas.
+
+**Lo que esto NO es.** No sustituye el juicio de la §6 sobre clasificar cada fallo con evidencia, ni convierte un
+verde en una validación clínica. El verificador sigue sin correr el nivel 2 fisiológico, que es de CI.
+
+### `TD-556` — La reconstrucción de las familias de la Fase 5, las casillas de encuadre y `R1-06`
+
+**Qué se hizo (2026-12-28).** Tres cosas del punto 5 y del punto 6 del mandato, y cuatro reparaciones de guardas que
+llevaban rojas sin que nadie lo hubiera medido.
+
+**1 · Reconstrucción y serialización de las tres familias, sin arquitectura paralela.** El núcleo ya publicaba su
+punto de extensión —`clinical_core.integration.register`, el decorador público, con el precedente sancionado de
+`runtime_tone_support.NorepinephrineRateHistory`, que lo usa desde el 2026-11-18 desde la capa de la Fase 3—. Las
+ocho clases de contribuyente de `phase5_families/` declaraban su `type_name` y **nunca llamaban al decorador**, de
+modo que `from_spec` no sabía reconstruirlas. La reparación es **una línea por clase**: ningún deserializador
+paralelo, ningún registro propio, `clinical_core/` sin tocar. `phase5_families/reconstruction.py` sólo declara los
+ocho tipos, los inscribe de forma idempotente y rinde cuentas (`reconstruction_report()`: 8 inscritos, 0 faltan, 0
+sobran). Medido: ida y vuelta de los ocho tipos, estable en dos vueltas, `None` preservado, y una trayectoria
+reconstruida **idéntica estado por estado** a 60 minutos en `hypoglycemia`. Registrar **no concede autoridad**: los
+adaptadores siguen sin `live`, la materialización sigue perezosa y `app.py` no importa ni `runtime_shadow_families`
+ni `phase5_families` (medido por AST).
+
+**2 · Las dos casillas de encuadre** (`framing_capture/`, versión `FC-1`, compuerta `MRS_FRAMING_CAPTURE` apagada por
+omisión y con la **misma** semántica de la compuerta ya aprobada de la captura retrospectiva). No son un
+cuestionario: cada casilla se ofrece **sólo** donde el encuentro entregó de verdad el elemento —la impresión de
+entrega o el contexto de un caso reciente—, y pregunta por **la conducta del residente**, no por el material que
+recibió. Medido: `acs_54m_inferior` ofrece la casilla y `acs_66f_nonst` no; en el banco son **6 de 31** los casos que
+traen impresión de entrega. Con la compuerta cerrada no se ofrece ni se escribe nada; no sobrescribe lo escrito; y el
+texto del material **nunca** aparece bajo la conducta. Cierra la mitad de `R1-07·b1` y la de `R2-03·b2` que el
+simulador sí podía producir; la otra mitad sigue siendo hueco de mecanismo.
+
+**3 · `R1-06`, con una vinculación específica y defendible.** El hallazgo que acotó el trabajo: **las preguntas del
+catálogo no son las que la revisión pregunta**. De las cuatro respuestas de la revisión posterior, sólo
+`priority_trigger` —«qué hallazgo o umbral debería influir en tu próxima prioridad»— pide lo que `R1-06·b2` describe,
+así que **`R1-06·b2` recibe esa única vinculación y `R1-06·b1` no recibe ninguna**, con la razón escrita. La
+evidencia de reflexión se cuenta **aparte** (`reflection_evidence`): el estado no cambia —los dos siguen
+`NOT_ASSESSABLE_IN_THIS_ENCOUNTER`—, el conteo de `OBSERVED` no sube y la reflexión no se mezcla con la conducta. Es
+lo que el mandato pedía: «no confundas contexto, conducta, reflexión y evidencia de comprensión».
+
+**4 · Cuatro guardas rojas, clasificadas con evidencia y reparadas.**
+
+| guarda | desde | causa | qué se hizo |
+|---|---|---|---|
+| `test_phase3_competency_cases.py::test_k6` | un cambio anterior del registro | en el encuentro **sin razonamiento registrado**, `R2-04·b3` pasó a `OBSERVED` | cifras repuntadas de 14 · 1 · 3 · 3 a **15 · 1 · 3 · 2** y `test_k6c` **nueva**, que mide el defecto en vez de taparlo |
+| `test_phase3_competency_cases.py::test_k13` | lo mismo | el documento citaba la cifra vieja | documento y fila del Decision File repuntados, con la razón |
+| `test_case_pipeline_integrity.py::test_q1` | `TD-529` | `SAMPLE-HM1` dejó de existir al devolver la declaración superada a sus seis competencias candidatas | usa `IM-CANDIDATE-1`, un código **real**, de modo que la negativa venga de `document_state` |
+| `test_case_specification_coverage.py::test_v6` | `TD-529` | lo mismo, más 1 × 12 combinaciones donde hoy son 6 × 12 | 72 combinaciones y un código real; lo que protege no cambia |
+| `test_curricular_capabilities.py` (6 pruebas) | `TD-497` (2026-12-27) | el retiro de las dos entradas de léxico de `R1-06` | repuntadas a 29 ligados de 33, 4 huecos (2 de mecanismo + 2 de vocabulario), y `test_a4` **nueva** |
+
+**Hallazgo material 1, abierto a decisión docente.** En un encuentro que **no registró razonamiento ninguno**,
+`R2-04·b3` se lee `OBSERVED` porque lee `priority` y `action.orders`, que existen aunque el residente no haya
+expresado nada. Es **exactamente** la degeneración que `TD-250` midió el 2026-12-22 —«tres comportamientos quedan
+observados por `action.orders` con nada expresado»— y cuya regla conjuntiva quedó **medida y no adoptada**. Adoptarla
+aquí sería elegirla en silencio, así que `test_k6c` la deja medida y visible.
+
+**Hallazgo material 2, la contradicción de `TD-531` está viva en código.** Dos módulos dicen lo contrario del mismo
+comportamiento: `curricular_gap_kind` clasifica los dos de `R1-06` como **hueco de vocabulario** —dice que el
+registro **sí** tiene campo para ellos, porque sus frases casan con `reassessment.resident`— y
+`curricular_behaviors.DECLARED_GAPS` los clasifica como `GAP_REFLECTION` y dice con todas las letras que ligarlos a
+esa reevaluación sería la lectura gruesa que esa capa existe para reemplazar. Las dos no pueden ser ciertas.
+`test_a4` fija las dos lecturas y falla el día que alguien cambie una sin la otra. **`CLAUDE.md` manda señalar la
+contradicción y pedir decisión**: aquí queda señalada.
+
+**Lo que esto NO es.** Ninguna casilla está cableada a la pantalla del encuentro (la compuerta está apagada y
+`app.py` no importa `framing_capture`); ningún marco curricular está aprobado; ninguna lectura curricular llega a una
+pantalla; registrar los ocho tipos **no** da autoridad a ninguna familia de la Fase 5; `clinical_core/`, el lector,
+las concesiones, las instantáneas, `validation/` y los baselines no se tocaron; `COMMON_CORE_RUNTIME_AUTHORITY`
+sigue en `False`; el piloto con residentes sigue pospuesto.
+
+**Decisiones pendientes.** (a) La regla conjuntiva de `TD-250` —si un comportamiento puede quedar observado sólo por
+las órdenes—. (b) La contradicción de `TD-531` entre los dos clasificadores de hueco. (c) Si las dos casillas de
+encuadre se ofrecen de verdad en el encuentro, y con qué texto aprobado. (d) Si `R1-06·b1` merece una pregunta
+nueva o se queda sin vinculación.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con

@@ -328,16 +328,47 @@ def test_c6_el_comportamiento_vigente_de_la_sala_es_IDENTICO_al_del_arbol_base()
     assert hashlib.sha256(body.encode("utf-8")).hexdigest() == BASE_ROOM_COURSES_DIGEST
 
 
-def test_c7_ningun_modulo_de_la_aplicacion_importa_la_familia_nueva():
-    """Si algún módulo que no es de pruebas la importara, dejaría de estar fuera de línea."""
+def test_c7_ninguna_pantalla_alcanza_la_familia_nueva():
+    """Qué protege esta guarda, y por qué cambió de forma el 2026-12-28 sin perder nada.
+
+    Hasta el `fc406a1` de hoy medía que **ningún** módulo raíz que no fuera de pruebas nombrara la familia. El
+    mandato del 2026-12-28 registró los tres adaptadores de la Fase 5 con la autoridad apagada, así que el **registro
+    de familias** —`runtime_shadow_families.py`, que es el sitio que esa decisión eligió— la nombra a propósito.
+    Contar ese nombre como una infracción haría roja una decisión expresa.
+
+    Lo que de verdad hay que proteger no es el nombre: es que **ninguna pantalla la alcance**, y eso se mide, no se
+    declara. Y resulta más fuerte que la guarda anterior: la aplicación no importa el registro **en absoluto**, y
+    los adaptadores se materializan de forma perezosa, así que importar el registro tampoco la construye.
+    """
+    import ast
+    import runtime_shadow_families as registro
+
+    # 1 · fuera del registro de familias, ningún módulo raíz que no sea de pruebas la nombra.
     offenders = []
     for path in sorted(pathlib.Path(".").glob("*.py")):
-        if path.name.startswith("test_"):
+        if path.name.startswith("test_") or path.name == "runtime_shadow_families.py":
             continue
         text = path.read_text(encoding="utf-8")
         if "febrile_infection" in text or "sixth_census" in text:
             offenders.append(path.name)
     assert offenders == [], offenders
+
+    # 2 · y la aplicación no importa siquiera el registro, así que no hay camino desde ninguna pantalla.
+    arbol = ast.parse(pathlib.Path("app.py").read_text(encoding="utf-8"))
+    importados = set()
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.Import):
+            importados.update(alias.name.split(".")[0] for alias in nodo.names)
+        elif isinstance(nodo, ast.ImportFrom) and nodo.module:
+            importados.add(nodo.module.split(".")[0])
+    assert "runtime_shadow_families" not in importados
+    assert "phase5_families" not in importados
+
+    # 3 · la materialización es perezosa: el adaptador existe sólo cuando alguien lo pide por su nombre.
+    familia = fe.FAMILY
+    assert familia in registro.PHASE5_REGISTERED_FAMILIES
+    assert familia not in registro.ADAPTERS
+    assert registro.adapter_for(familia).live is False
 
 
 # -- D · las negativas, provocadas y no afirmadas ---------------------------------------------------------------------

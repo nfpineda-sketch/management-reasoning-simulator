@@ -87,6 +87,14 @@ for orden in v.ordenes(rutas=('<ruta cambiada>', ...), nuevas=('<ruta anadida o 
 El selector **falla cerrado**: una ruta que no sabe clasificar exige **todos** los bloques. Su fiabilidad está medida
 sobre cinco cambios reales en `test_verification_blocks.py`, tres de los cuales rompieron una guarda de verdad.
 
+**Esto no depende de que alguien lea este párrafo (`TD-557`).** Desde el 2026-12-28 lo exige y lo comprueba el propio
+verificador de la §5: `suite_particionada.py` lee las rutas del candidato de `git status`, le pregunta al selector qué
+bloques exige, **corre las regresiones él mismo**, y si la corrida no cubrió un bloque exigido escribe
+`bloques_obligatorios.faltan` en el `resumen.json`, lo imprime como `INCOMPLETO` y **sale distinto de cero**. Falla
+cerrado dos veces: si el selector ni siquiera se puede importar, exige los tres igual. `--omitir-regresiones` existe
+para una corrida parcial y deja la marca de incompleta: no es una forma de aprobar sin ellas. Lo que este párrafo
+describe está medido en `test_verification_blocks.py`, sección G.
+
 Dos documentos se comparan **byte a byte** con su generador y nunca se editan a mano:
 `docs/PHASE3_INTEGRATION_COST.md` y `docs/PHASE4_FAMILY_PRIORITIES.md`. Se regeneran con el `render_all` de su
 módulo de análisis.
