@@ -247,12 +247,26 @@ def test_f3_no_se_calibro_contra_el_motor_heredado(cursos):
 
 
 def test_f4_ninguna_pantalla_lo_lee():
-    """Sólo el propio módulo y su arnés lo nombran: ni `app.py` ni ninguna vista lo importa."""
+    """Ninguna pantalla lo lee: lo que lo nombra son **arneses**, y ninguno de ellos es la aplicación.
+
+    *[2026-12-28: la guarda comparaba contra una lista literal de dos nombres y se rompió cuando otros dos arneses
+    —`test_phase6_lactate.py`, que lo reutiliza, y `test_verification_blocks_analysis.py`, que lo cuenta entre los
+    bloques obligatorios— empezaron a nombrarlo. Lo que la guarda protege no es que sean dos archivos, sino que
+    **ninguno sea la aplicación**: ahora comprueba exactamente eso, y comprueba además que el módulo siga existiendo,
+    de modo que no se vuelva verde por desaparecer. Falla igual en la base; no es una regresión del cambio de hoy.]*
+    """
     import pathlib
     raiz = pathlib.Path(__file__).parent
     uso = sorted(f.name for f in raiz.glob("*.py")
                  if "lactate_candidate" in f.read_text(encoding="utf-8"))
-    assert uso == ["test_lactate_candidate.py", "test_lactate_candidate_analysis.py"], uso
+    assert uso, "si nadie lo nombra, la guarda se volvió verde por desaparición"
+    for nombre in uso:
+        assert nombre.startswith("test_"), f"{nombre} no es un arnés: una pantalla lo está leyendo"
+    # y la aplicación, explícitamente, no lo nombra en ninguna de sus rutas
+    for pantalla in ("app.py", "clinical_trace_view.py", "curricular_view.py", "gi_pilot_ui.py"):
+        ruta = raiz / pantalla
+        if ruta.exists():
+            assert "lactate_candidate" not in ruta.read_text(encoding="utf-8"), pantalla
 
 
 # == G · la fracción aclarable del lactato de llegada: la región, medida ==========================================

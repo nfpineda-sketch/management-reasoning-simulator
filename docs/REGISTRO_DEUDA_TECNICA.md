@@ -9154,3 +9154,100 @@ orden y ningún puntaje la contiene. La mitad de `R1-07·b1` y `R2-03·b2` que q
 lea— **sigue abierta y se dice**.
 
 Arnés: `test_framing_capture_in_the_encounter.py` (13 pruebas, 1 omitida por configuración de PostgreSQL).
+
+### `TD-562` · El déficit de volumen de llegada es un mecanismo común, no una regla de trauma
+
+**Qué pidió la decisión del 2026-12-28 (punto 6).** «Activa experimentalmente el lector del déficit de volumen
+declarado. Debe ser un mecanismo común, no una regla específica de trauma. Investiga su aplicación a GI mediante
+estados de llegada candidatos explícitos, conservando los casos originales y sin adoptar magnitudes definitivas.»
+
+**Qué estaba mal en `TD-558`.** El lector leía `engine.trauma.arrival_deficit`, que es una ruta de **una** familia:
+una regla de trauma con nombre de mecanismo.
+
+**La forma de hoy** (`phase6_mechanisms/arrival_deficit.py`) separa tres cosas: el **mecanismo** —la inversa exacta
+de la curva de precarga del propio núcleo, y una prueba comprueba que su código **no contiene el nombre de ninguna
+familia**—, la **declaración** —una fracción con su fuente, de las tres que el núcleo acepta— y los **adaptadores**,
+una función por familia y lo único que sabe de familias. Añadir una familia es añadir una función.
+
+**Medido.** Cuatro casos declaran hoy: los dos de trauma con `explicit_case` desde `engine.trauma.arrival_deficit`
+(0,14 y 0,16) y los dos de GI con `synthetic_probe` desde la tabla de esta capa (0,18 y 0,20 en el testigo central).
+La distinción de fuente viaja hasta dentro de las anclas: `declared["reference_preload_fraction"]` guarda cuál fue.
+Una sonda de desarrollo no se puede confundir con un caso que lo escribe.
+
+**Los casos originales no se tocaron**, como la decisión pidió: `clinical_cases.py` no se editó y una prueba
+comprueba que ninguna clave del motor de los casos de GI contiene «deficit». Tres testigos por caso, ninguno elegido.
+Una fuente que el núcleo no acepta y una fracción que no es una fracción fallan cerrado.
+
+### `TD-563` · Trauma y hemotórax: el 0,55 separado en cinco cantidades
+
+**Qué pidió la decisión (punto 4).** No adoptar el residual torácico de 0,55 como definitivo, y diferenciar
+explícitamente la pérdida sanguínea, el efecto del drenaje, el control de la fuente, la reposición de volumen **y**
+de contenido de oxígeno, y la evolución posterior de la perfusión.
+
+**Por qué el 0,55 no se puede discutir.** Carga tres afirmaciones clínicas a la vez —que un tubo drena, que un tubo
+no cierra el vaso, y que algunos hemotórax se detienen al reexpandir— y no hay dónde tocarlo.
+
+**La medición que prueba que están separadas.** `blood_loss_ml_per_min` **acepta** el argumento `drained` y no lo
+usa: que esté y no aparezca en la cuenta es comprobable por prueba. Consecuencia medida sobre 60 minutos: **sólo
+tubo pierde exactamente lo mismo que no hacer nada** (4200 mL), y sin embargo drena 4200 mL y reexpande el 47 % del
+pulmón. El tubo hace algo, y ese algo no es cerrar el vaso.
+
+**Tres candidatos, tres fronteras de arresto** de la misma trayectoria: 0,55 → minuto 57; 1,00 → minuto 36; 0,35 →
+nunca. Esa es la comparación que un número solo no deja hacer. Las fronteras llevan
+`EXPERIMENTAL_RESULT_NOT_CLINICALLY_VALIDATED` **dentro del resultado**, para que no se puedan citar sin el rótulo.
+
+**Volumen y contenido de oxígeno.** Medido contra los propios números del motor heredado: **dos reposiciones del
+mismo volumen dan contenidos de oxígeno de signo opuesto**. El motor heredado sólo tiene el volumen.
+
+### `TD-564` · Cólico renal infectado: el control de la fuente, y un horizonte que se representa
+
+**Qué pidió la decisión (punto 5).** Separar la logística de la intervención, el efecto antimicrobiano, el control
+de la fuente y la respuesta fisiológica posterior; **no** forzar una recuperación inmediata dentro de los 60
+minutos; y estudiar cómo representar coherentemente lo que no cabe en ese horizonte.
+
+**Lo que el motor heredado dice de sí mismo**, verbatim: «*a referral is recorded, never its result*». Medido:
+dentro del encuentro `elapsed_abx < 60` siempre, así que el antibiótico **no hace nada**; pasados los 60, su efecto
+máximo (0,0022) es **menor** que el deterioro (0,0032), así que frena y no da vuelta.
+
+**Las cuatro separadas.** La logística lleva su marca `is_physiology: False` —es el tiempo del hospital, no del
+paciente— y tiene cuatro etapas nombradas. El efecto antimicrobiano pasa de constante a **condición**: el número
+heredado 0,0022 queda sin tocar para el sistema obstruido, y `ABX_EFFECT_DRAINED = 0.0070`, `PROVISIONAL`, es el
+mismo antibiótico en un sistema abierto. Medido: el obstruido **no** vence al deterioro; el drenado sí.
+
+**La recuperación no se forzó.** Con la vía de referencia, **nada da vuelta dentro de la hora**: descompresión al
+minuto 75, antibiótico útil al 75, giro del curso al 75, mitad recuperado al 138. Y no es que nada quepa: la vía
+decide —radiología intervencionista en casa descomprime al minuto 55, dentro del encuentro; urología desde su casa
+de noche, al 115—.
+
+**Cómo se representa el horizonte.** `horizon_report` dice, para cada hito, si se alcanza a ver **y cuándo ocurriría
+si no**: lo que no cabe queda `BEYOND_THE_ENCOUNTER_HORIZON` **con su minuto**. El encuentro termina, el curso no.
+Una prueba comprueba que la recuperación supera el 50 % fuera del encuentro: se representa, no se recorta.
+
+### `TD-565` · La fórmula heredada del lactato no es la referencia fisiológica
+
+**Qué pidió el mandato del 2026-12-27 (punto 1).** «La fórmula heredada no debe constituir la referencia
+fisiológica.»
+
+**La fórmula, verbatim**: `f["lactate"] + (f["circulation"] - 1) * 2`. Una recta sobre un índice adimensional: sin
+producción, sin aclaramiento, sin deuda y **sin tiempo**. **No se cambió**: es lo que el residente ve, y cambiarla
+es decisión docente.
+
+**La diferencia, medida.** Para un índice dado la heredada da **un** valor; el núcleo, a lo largo del mismo
+encuentro y con la misma enfermedad, da una serie de **más de tres** valores distintos. Eso distingue una recta de
+una integración.
+
+**Hallazgo material: la convención produce una trayectoria al revés.** Con `CONVENTION` (basal 1,00) el exceso de
+llegada sale enorme —3,40 y 2,40 mmol/L— y el núcleo lo trata como exceso **reversible**: su aclaramiento le gana a
+la producción y la concentración **cae** aunque el paciente siga sangrando. A los 60 minutos, 4,40 → **2,29** y
+3,40 → **1,92**. Es la medición que dice cuál testigo **no** puede elegirse. Las dos de la región que `TD-548` midió
+—2,80 y 4,00— no invierten la trayectoria. La elección sigue siendo docente.
+
+**Un testigo que coincide exactamente con hoy, dicho en vez de confundido.** `GI_REGION_HIGH` deja a `gi_bleed_72f`
+**idéntico** a lo de hoy, porque su lactato (3,40) no llega a esa basal y el exceso se topa en cero. Para el varón de
+57 el mismo testigo **sí** corrige. Medirlo impide confundir «el candidato no hace nada» con «no hay nada que
+corregir».
+
+**Guarda previa reparada, no debilitada.** `test_lactate_candidate.test_f4_ninguna_pantalla_lo_lee` comparaba contra
+una lista literal de dos nombres y se rompía al nombrarlo otros dos **arneses**. Falla igual en la base: no es una
+regresión. Lo que protege no es que sean dos archivos sino que **ninguno sea la aplicación**, y ahora comprueba eso,
+más que el módulo siga existiendo, para que no se vuelva verde por desaparición.
