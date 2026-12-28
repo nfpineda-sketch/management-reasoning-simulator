@@ -324,6 +324,15 @@ def conduction_reading(case_id: str, *, k_mmol_l: float | None = None,
             "structural_block": estructural, "structural_block_is_declared": bool(declared_block(case_id)),
             "potassium_signals": mech.potassium_signals(k, witness) if legible else None,
             "conduction_impairment": deterioro, "conduction_state": estado,
+            # el PAR que hay que leer junto, para que un 0,000 no se lea como «resuelto»: ver
+            # `membrane_excitability.WHAT_THE_CONDUCTION_VARIABLE_IS`. El deterioro es del minuto; el sustrato
+            # persiste. Con calcio pleno sobre un potasio alto valen 0,000 y varios mV: conducción restablecida,
+            # sustrato NO corregido. Ninguna magnitud nueva: las dos salen de lo que ya se calculaba.
+            "conduction_impairment_is": "DEFICIT_OF_THE_MINUTE_NOT_A_RECOVERY_AND_NOT_AN_ACCUMULATED_BURDEN",
+            "substrate_deviation_mv": (membrana["resting_deviation_mv"] if membrana else None),
+            "substrate_is_corrected": (membrana["substrate_is_corrected"] if membrana else None),
+            "conduction_restored_but_substrate_not_corrected": bool(
+                membrana is not None and deterioro <= 1e-9 and not membrana["substrate_is_corrected"]),
             "rhythm": mech.RHYTHM_OF_STATE[estado],
             "what_this_is_not": ("una lectura, no una escritura: nada de esto llega al paciente del encuentro. "
                                  "`live = False` y la autoridad de ejecución sigue apagada")}

@@ -102,3 +102,46 @@ calcio**, porque una rampa de concentración no tiene umbral que desplazar.
 CPython 3.11.18. `test_phase6_membrane_excitability.py`: **32 aprobadas**. Con la familia y los mecanismos:
 **76 aprobadas**. No escribe ningún canal (medido por AST, no por mención) y no importa `clinical_core`. No toca el
 núcleo, el lector, el motor heredado ni el banco (comprobado contra el diff).
+
+## La variable de conducción, contestada antes de promoverla
+
+*[2026-12-28, mandato punto 4: «Aclara explícitamente el significado de la variable de conducción que cambia de
+0,315 a 0,000 después del calcio: determina si representa recuperación, deterioro, carga de bloqueo u otra cantidad
+antes de promoverla».]*
+
+**Es un deterioro INSTANTÁNEO**, y ninguna de las otras tres. `conduction_impairment` ∈ [0, 1] es el déficit de la
+distancia reposo↔umbral respecto de la de referencia, normalizado y topado en 0. Es un estado del minuto:
+
+- **no es recuperación**: mide deterioro. Que baje a 0 dice que en ese minuto no hay deterioro, no que el paciente
+  se recuperó;
+- **no es deterioro acumulado**: no tiene memoria. Comprobado: el minuto 40 calculado desde cero y tras recorrer los
+  39 anteriores da el mismo valor;
+- **no es una carga de bloqueo**: no se descarga con una constante de tiempo, como sí lo hacen la carga sistémica y
+  la cerebral;
+- **no es el estado del paciente**: con potasio 7,6 y calcio pleno vale 0,000 y el potasio sigue en 7,6.
+
+**Por qué vuelve a 0,315 al minuto 40:** porque el efecto del calcio se agotó. No es una recaída modelada; es la
+**misma cuenta** con el calcio en 0, y el valor coincide exactamente con el de no haber dado calcio.
+
+### El par que hay que leer junto
+
+Un 0,000 solo es la lectura peligrosa. La lectura entrega dos cantidades, y ninguna es nueva:
+
+| | Con calcio pleno, K 7,6 | Qué dice |
+|---|---|---|
+| `conduction_impairment` | **0,000** | la conducción NO está deteriorada en este minuto |
+| `substrate_deviation_mv` | **6,3 mV** | el reposo sigue a 6,3 mV de lo normal: el sustrato NO está corregido |
+
+El calcio no mueve la segunda: vale 6,3 mV con calcio y sin él. `conduction_restored_but_substrate_not_corrected`
+es `True` exactamente en los minutos en que la conducción está restablecida y el sustrato no, que es lo que impide
+leer el 0,000 como «resuelto». Un caso sin potasio no recibe ningún sustrato inventado: las dos salen `None`.
+
+### El tope de la distancia, y por qué no es una magnitud nueva
+
+Sin tope, con calcio pleno sobre un potasio de 7,6 la distancia salía **20,7 mV** contra los **20,0** de referencia:
+el modelo insinuaba una conducción *mejor que la normal*, que no ocurre. El calcio **restablece** la excitabilidad
+hacia lo normal. El tope reutiliza `REFERENCE_GAP_MV`, que ya estaba declarada, y `gap_mv_uncapped` conserva el
+valor sin topar para que el tope sea visible y no silencioso.
+
+**Y no es una recalibración:** sobre los **836** pares (potasio, calcio) del rango completo el tope actúa en **532**
+distancias y cambia **0** deterioros. Ninguna medición publicada se movió.

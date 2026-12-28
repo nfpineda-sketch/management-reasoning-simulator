@@ -4,11 +4,15 @@ Punto 3 del mandato del 2026-12-28. SÓLO LECTURA: no escribe canales, no elige 
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 import phase5_families.bradycardia as fam
 import phase6_mechanisms.bradycardia as mech
 import phase6_mechanisms.membrane_excitability as mem
+
+AQUI = Path(__file__).resolve().parent
 
 
 # -- A · los tres estados del potasio ------------------------------------------------------------------------------
@@ -221,3 +225,114 @@ def test_e2_no_se_toco_el_nucleo_ni_el_lector():
     for prohibido in ("clinical_core/", "family_parser.py", "active_order_context.py", "family_engine.py",
                       "clinical_cases.py"):
         assert not any(t == prohibido or t.startswith(prohibido) for t in tocados), (prohibido, tocados)
+
+
+# -- G · qué es, exactamente, la variable que pasa de 0,315 a 0,000 ------------------------------------------------
+# Mandato del 2026-12-28, punto 4: había que contestarlo ANTES de promoverla.
+
+def test_g1_la_variable_esta_declarada_como_deterioro_instantaneo_y_no_como_las_otras_tres():
+    """El mandato ofrecía cuatro lecturas. La respuesta es una, y las otras tres se niegan por su nombre."""
+    significado = mem.conduction_variable_meaning()
+    assert significado["name"] == "conduction_impairment"
+    assert "DÉFICIT INSTANTÁNEO" in significado["quantity"]
+    assert "no es una historia" in significado["quantity"] or "no una historia" in significado["quantity"]
+    for negada in ("recuperación", "deterioro acumulado", "carga de bloqueo", "el estado del paciente"):
+        assert negada in significado["it_is_not"], negada
+        assert len(significado["it_is_not"][negada]) > 30, negada
+
+
+def test_g2_no_acumula_nada_y_se_comprueba_que_no_tiene_memoria():
+    """«no acumula nada»: el mismo minuto da el mismo valor se haya llegado a él como se haya llegado."""
+    directo = mem.conduction_impairment_from_membrane(7.6, mem.calcium_effect_at(5, 40))
+    # el minuto 40 calculado desde cero y el minuto 40 tras recorrer todos los anteriores dan lo mismo
+    for minuto in range(1, 40):
+        mem.conduction_impairment_from_membrane(7.6, mem.calcium_effect_at(5, minuto))
+    assert mem.conduction_impairment_from_membrane(7.6, mem.calcium_effect_at(5, 40)) == directo
+
+
+def test_g3_el_retorno_a_0_315_es_la_misma_cuenta_con_el_calcio_en_cero():
+    """No es una recaída modelada: es el mismo número que sin calcio."""
+    sin_calcio = mem.conduction_impairment_from_membrane(7.6, 0.0)
+    agotado = mem.conduction_impairment_from_membrane(7.6, mem.calcium_effect_at(5, 40))
+    assert agotado == sin_calcio == pytest.approx(0.315, abs=5e-4)
+    assert "MISMA cuenta" in mem.conduction_variable_meaning()["why_it_returns_to_0_315_at_minute_40"]
+
+
+def test_g4_el_par_que_hay_que_leer_junto_existe_y_dice_cosas_distintas():
+    """Con calcio pleno sobre potasio alto: conducción restablecida Y sustrato sin corregir."""
+    con = mem.excitability_gap(7.6, calcium_effect=1.0)
+    assert mem.conduction_impairment_from_membrane(7.6, 1.0) == 0.0, "la conducción no está deteriorada"
+    assert con["resting_deviation_mv"] == pytest.approx(6.3, abs=1e-6), "y el sustrato sigue a 6,3 mV de lo normal"
+    assert con["substrate_is_corrected"] is False
+    # el calcio NO mueve el sustrato: es la comprobación de que son dos cantidades y no una
+    sin = mem.excitability_gap(7.6, calcium_effect=0.0)
+    assert con["resting_deviation_mv"] == sin["resting_deviation_mv"]
+    assert "lectura peligrosa" in mem.conduction_variable_meaning()["the_pair_that_must_be_read_together"]
+
+
+def test_g5_un_potasio_normal_tiene_el_sustrato_corregido():
+    """El control del otro lado: si la desviación no fuera cero en lo normal, no mediría lo que dice medir."""
+    normal = mem.excitability_gap(4.2)
+    assert normal["resting_deviation_mv"] == 0.0
+    assert normal["substrate_is_corrected"] is True
+
+
+# -- H · la distancia no pasa de la de referencia -----------------------------------------------------------------
+
+def test_h1_el_calcio_no_crea_una_conduccion_mejor_que_la_normal():
+    """Sin el tope salía 20,7 mV contra 20,0 de referencia, y 20,7 dice algo que no ocurre."""
+    con = mem.excitability_gap(7.6, calcium_effect=1.0)
+    assert con["gap_mv"] == mem.REFERENCE_GAP_MV
+    assert con["gap_mv_uncapped"] == pytest.approx(20.7, abs=1e-6)
+    assert con["gap_was_capped"] is True
+
+
+def test_h2_el_tope_no_cambia_NINGUN_deterioro_en_todo_el_rango():
+    """836 pares (potasio, calcio): el tope cambia la distancia informada y 0 deterioros. No es una recalibración."""
+    topadas = cambiados = 0
+    for ki in range(15, 91):
+        k = ki / 10
+        for ci in range(0, 11):
+            ca = ci / 10
+            lectura = mem.excitability_gap(k, calcium_effect=ca)
+            if lectura["gap_was_capped"]:
+                topadas += 1
+            con_tope = mem.conduction_impairment_from_membrane(k, ca)
+            sin_tope = max(0.0, min(1.0, 1.0 - lectura["gap_mv_uncapped"] / mem.REFERENCE_GAP_MV))
+            if abs(con_tope - sin_tope) > 1e-9:
+                cambiados += 1
+    assert topadas == 532, topadas
+    assert cambiados == 0, f"el tope cambió {cambiados} deterioros: ya no es sólo una lectura honesta"
+
+
+def test_h3_el_tope_no_introduce_ninguna_magnitud_nueva():
+    """Reutiliza `REFERENCE_GAP_MV`, que ya estaba declarada antes de este cambio."""
+    fuente = (AQUI / "phase6_mechanisms" / "membrane_excitability.py").read_text(encoding="utf-8")
+    assert "distancia = min(sin_topar, REFERENCE_GAP_MV)" in fuente
+    assert "no se introduce ninguna magnitud nueva" in fuente
+    # y el valor sin topar se conserva, para que el tope sea visible y no silencioso
+    assert "gap_mv_uncapped" in fuente
+
+
+def test_h4_la_familia_expone_el_par_y_no_solo_el_cero():
+    """Un 0,000 solo es la lectura peligrosa: la familia tiene que entregar las dos cantidades."""
+    import phase5_families.bradycardia as fam
+    con_calcio = fam.conduction_reading("bradycardia_hyperk_63m", calcium_given_at=5, minute=7)
+    assert con_calcio["conduction_impairment"] == 0.0
+    assert con_calcio["substrate_deviation_mv"] == pytest.approx(6.3, abs=1e-6)
+    assert con_calcio["substrate_is_corrected"] is False
+    assert con_calcio["conduction_restored_but_substrate_not_corrected"] is True
+    # y cuando el calcio se agota, el par vuelve a decir que la conducción también está deteriorada
+    agotado = fam.conduction_reading("bradycardia_hyperk_63m", calcium_given_at=5, minute=40)
+    assert agotado["conduction_restored_but_substrate_not_corrected"] is False
+    assert agotado["conduction_impairment"] == pytest.approx(0.315, abs=5e-4)
+
+
+def test_h5_un_caso_sin_potasio_no_inventa_un_sustrato():
+    """La distinción del punto 3 se conserva: desconocido no es normal, tampoco para el sustrato."""
+    import phase5_families.bradycardia as fam
+    lectura = fam.conduction_reading("bradycardia_ccb_68m", minute=4)
+    assert lectura["potassium_pathway_not_read"] is True
+    assert lectura["substrate_deviation_mv"] is None
+    assert lectura["substrate_is_corrected"] is None
+    assert lectura["conduction_restored_but_substrate_not_corrected"] is False

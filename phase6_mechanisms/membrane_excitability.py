@@ -142,15 +142,33 @@ def excitability_gap(k_mmol_l: float, calcium_effect: float = 0.0, witness: str 
 
     `normalised` es 1,0 cuando la distancia es la de referencia y baja hacia 0 cuando el reposo alcanza el umbral.
     Devolver los dos potenciales aparte es lo que permite ver que el calcio mueve UNO y el potasio el OTRO.
+
+    LA DISTANCIA NO PASA DE LA DE REFERENCIA, y la razón es fisiológica, no un parámetro. El calcio **restablece** la
+    excitabilidad hacia lo normal; no crea una conducción mejor que la normal. Sin el tope, con calcio pleno sobre un
+    potasio de 7,6 la distancia salía 20,7 mV contra los 20,0 de referencia, y una lectura de 20,7 dice algo que no
+    ocurre. El tope reutiliza `REFERENCE_GAP_MV`, que ya estaba declarada: no se introduce ninguna magnitud nueva, y
+    `gap_mv_uncapped` conserva el valor sin topar para que el tope sea visible y no silencioso.
+
+    EL SUSTRATO QUE PERSISTE se devuelve aparte, y es la pieza que el tope deja ver. `resting_deviation_mv` es cuánto
+    sigue el reposo lejos del de un potasio normal, y el calcio **no la mueve**: a potasio 7,6 vale 6,3 mV con calcio
+    y sin él. Es lo que impide leer un deterioro de 0,000 como «el problema está resuelto»: la conducción está
+    restablecida y el sustrato no está corregido. Tampoco es una magnitud nueva: sale de `resting_potential_mv`, que
+    ya se calculaba, contra `REFERENCE_RESTING_MV`, que ya estaba declarada.
     """
     reposo = resting_potential_mv(k_mmol_l, witness)
     umbral = threshold_potential_mv(calcium_effect, witness)
-    distancia = umbral - reposo
+    sin_topar = umbral - reposo
+    distancia = min(sin_topar, REFERENCE_GAP_MV)
     return {
         "potassium_mmol_l": float(k_mmol_l),
         "resting_mv": reposo,
         "threshold_mv": umbral,
         "gap_mv": distancia,
+        "gap_mv_uncapped": sin_topar,
+        "gap_was_capped": sin_topar > REFERENCE_GAP_MV + 1e-9,
+        # el sustrato: cuánto sigue el reposo lejos de lo normal. El calcio NO lo mueve.
+        "resting_deviation_mv": round(reposo - REFERENCE_RESTING_MV, 6),
+        "substrate_is_corrected": abs(reposo - REFERENCE_RESTING_MV) <= 1e-9,
         "normalised": max(0.0, min(1.0, distancia / REFERENCE_GAP_MV)),
         "resting_moved_by": "potassium",
         "threshold_moved_by": "calcium",
@@ -215,6 +233,41 @@ TWO_READINGS_OF_THE_SAME_QUANTITY: dict = {
     "chosen": None,
     "this_layer_does_not_choose": True,
 }
+
+
+#: QUÉ ES, EXACTAMENTE, LA VARIABLE QUE PASA DE 0,315 A 0,000 (mandato del 2026-12-28, punto 4).
+#:
+#: La pregunta tenía que contestarse antes de promoverla, y la respuesta es una de las cuatro que el mandato ofrecía:
+#: es un **deterioro instantáneo**, no una recuperación, no un deterioro acumulado y no una carga de bloqueo.
+WHAT_THE_CONDUCTION_VARIABLE_IS = {
+    "name": "conduction_impairment",
+    "range": "0 a 1, adimensional",
+    "zero_means": "la distancia reposo↔umbral es la de referencia: la conducción NO está deteriorada en ese minuto",
+    "one_means": "el reposo alcanzó el umbral: bloqueo completo",
+    "quantity": ("el DÉFICIT INSTANTÁNEO de la distancia reposo↔umbral respecto de la de referencia, normalizado y "
+                 "topado en 0. Es un estado del minuto, no una historia"),
+    "it_is_not": {
+        "recuperación": ("no mide mejoría: mide deterioro. Que baje a 0 dice que en ese minuto no hay deterioro, no "
+                         "que el paciente se recuperó"),
+        "deterioro acumulado": "no acumula nada; cada minuto se calcula entero desde el potasio y el calcio de ese minuto",
+        "carga de bloqueo": ("no es una carga que se vaya descargando con una constante de tiempo, como sí lo son la "
+                             "carga sistémica o la cerebral. Es instantánea y sin memoria"),
+        "el estado del paciente": ("el paciente con potasio 7,6 y calcio pleno tiene deterioro 0,000 y sigue teniendo "
+                                   "potasio 7,6. Lo que persiste se lee en `resting_deviation_mv`, no aquí"),
+    },
+    "why_it_returns_to_0_315_at_minute_40": ("porque el efecto del calcio se agotó y la distancia volvió a ser la "
+                                             "que el potasio impone. No es una recaída modelada: es la MISMA cuenta "
+                                             "con el calcio en 0"),
+    "the_pair_that_must_be_read_together": ("`conduction_impairment` dice si la conducción está deteriorada AHORA; "
+                                            "`resting_deviation_mv` dice si el sustrato sigue alterado. Con calcio "
+                                            "pleno sobre potasio 7,6 valen 0,000 y 6,3 mV: conducción restablecida, "
+                                            "sustrato NO corregido. Leer sólo la primera es la lectura peligrosa"),
+}
+
+
+def conduction_variable_meaning() -> dict:
+    """La semántica, para que una prueba la pueda exigir en vez de que viva sólo en un documento."""
+    return dict(WHAT_THE_CONDUCTION_VARIABLE_IS)
 
 
 def what_this_is_not() -> tuple:

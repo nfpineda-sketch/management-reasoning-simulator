@@ -9418,3 +9418,20 @@ acierta en el relleno bajo transfusión. La medición la reformula: el núcleo a
 cuando la reposición supera la pérdida y no responde cuando la iguala—, y **la sala acredita la transfusión sin
 pesar la pérdida en curso**. Lo que queda por decidir es **a qué tasa de sangrado debe correr la comparación**, y
 eso no lo toma esta capa.
+
+## TD-573 · La variable de conducción es un deterioro instantáneo, y el sustrato se lee aparte
+
+**Fecha:** 2026-12-28 · **Decisión:** mandato del 2026-12-28, punto 4 · **Estado:** contestado; la membrana sigue sin promoverse
+
+La pregunta era bloqueante («determina si representa recuperación, deterioro, carga de bloqueo u otra cantidad
+**antes de promoverla**») y la respuesta es: **deterioro instantáneo**, sin memoria, del minuto, y no el estado del
+paciente. Las tres lecturas alternativas quedan negadas por nombre en
+`membrane_excitability.WHAT_THE_CONDUCTION_VARIABLE_IS`, y una prueba lo exige en vez de dejarlo en un documento.
+
+**Defecto hallado al contestarla y reparado:** con calcio pleno la distancia reposo↔umbral salía **20,7 mV** contra
+los 20,0 de referencia, es decir una conducción mejor que la normal. El tope reutiliza la referencia ya declarada
+—ninguna magnitud nueva— y sobre 836 pares actúa en 532 distancias y cambia **0** deterioros.
+
+**Lo que esto habilita y lo que no.** Habilita leer el mecanismo sin confundir «conducción restablecida» con
+«problema resuelto»: `conduction_restored_but_substrate_not_corrected`. **No** resuelve cuál de las dos lecturas del
+potasio vale, así que la membrana **sigue sin promoverse**; el bloqueo estructural sí está autorizado y va aparte.
