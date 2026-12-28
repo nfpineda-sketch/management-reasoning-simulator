@@ -8358,6 +8358,44 @@ lector, no se encendió nada y ningún parámetro pasó a aprobado. `ESTADO` =
 
 **Estado.** Medido y abierto a decisión clínica.
 
+### `TD-552` — la línea de bradicardia, abierta: dos piezas existen, dos exigen enmienda
+
+**Qué se hizo.** El punto 4 del mandato del 2026-12-28 autoriza abrir la línea experimental de bradicardia «incluyendo
+el canal del potasio, la conducción, los estados del ritmo y la reserva cronotrópica bajo efectos farmacológicos», y
+añade que no se construyan motores independientes por enfermedad: «si una familia necesita una capacidad ausente,
+incorpórala como mecanismo común candidato». Para saber qué mecanismo común falta hay que medir cuál existe, y eso es
+lo que hacen `test_bradycardia_line_analysis.py` y `test_bradycardia_line.py` (**16 pruebas**, verdes), que sólo leen.
+
+| pieza | ¿existe? | estado medido | ¿exige enmienda? |
+|---|---|---|---|
+| estados del ritmo | **sí, el vocabulario** | 11 códigos, con `complete_av_block` y `paced`; el código **no cambia en ninguna corrida** | **no** |
+| canal del potasio | **no, sólo el dato** | se transporta a tres sitios y **ningún mecanismo lo lee** | **sí** |
+| conducción | **no existe** | **cero** apariciones en `clinical_core/` | **sí** |
+| reserva cronotrópica | **sí, Enmienda 4** | `chronotropic_reserve_bpm`, `None` en los diez casos | **no** |
+
+**El potasio, medido y no grepeado.** Declarando `k` de **2,0 a 9,0 mmol/L** —de hipokalemia grave a hiperkalemia
+letal— la trayectoria es **idéntica**, canal por canal y minuto a minuto, en `gi_bleed_57m` y en `acs_70f_left_main`.
+No se concluye de una búsqueda de texto: se concluye de que la fisiología no se entera. Y sin embargo el dato viaja:
+está en las capas de llegada (`anchors.k`), en el estado (`k=anchors.k`) y en la tabla de comparación (`c.k`). Es un
+valor de laboratorio transportado, no un canal.
+
+**El ritmo, medido por conducta.** Varios módulos del núcleo construyen un `RhythmState` cada minuto para llevar la
+frecuencia adelante, y eso **no es conducir el ritmo**: la primera versión de esta medición confundió las dos cosas y
+se corrigió. Medido como corresponde, el **código** del ritmo no llega a ser otro en ninguna de las diez corridas
+—`('sinus',)` en todas—; el único camino que lo cambiaría es el terminal del colapso, apagado (`TD-551`).
+
+**La lectura de la línea.** La bradicardia **no necesita un motor propio**, que es justo lo que el mandato prohíbe.
+Necesita dos mecanismos comunes que hoy no existen —la **conducción**, que no aparece ni una vez, y el **potasio como
+canal** y no como cifra— y que el vocabulario de ritmo ya escrito tenga por fin quién lo conduzca. La reserva
+cronotrópica, que el cuadro bajo betabloqueo necesitaría, **ya existe** desde la Enmienda 4 y está declarada en
+**ningún** caso.
+
+**Lo que no se hizo.** No se propuso ninguna fisiología, no se declaró la familia, no se escribió ningún canal, no se
+tocó `clinical_core/` —comprobado por prueba— y no se abrió ninguna enmienda: incorporar la conducción o el potasio al
+núcleo es decisión clínica y de gobernanza. `ESTADO` = `LINE_OPENED_STARTING_POINT_MEASURED_NO_MECHANISM_PROPOSED`.
+
+**Estado.** Línea abierta, punto de partida medido.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con

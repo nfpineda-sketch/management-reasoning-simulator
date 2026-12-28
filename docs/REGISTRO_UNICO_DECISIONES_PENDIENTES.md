@@ -786,3 +786,27 @@ mostrar un pulso y una presión sin gasto. Declarar esa transición —qué debe
 de esta decisión.
 
 **Evidencia.** `TD-551`, `TD-521`, `TD-540`, `TD-541`.
+
+---
+
+## La conducción y el potasio como mecanismos comunes candidatos
+
+**Quién decide.** Clínica y arquitectura (abre una enmienda del núcleo).
+
+**Qué se decide.** Si la **conducción** y el **potasio como canal** entran al núcleo común como mecanismos
+candidatos. Son las dos piezas que la línea de bradicardia necesita y que hoy no existen.
+
+**Por qué hace falta decidirlo.** Medido en `TD-552`: la conducción no aparece **ni una vez** en `clinical_core/`, y
+el potasio se transporta a tres sitios sin que ningún mecanismo lo lea —declarado de **2,0 a 9,0 mmol/L**, la
+trayectoria es **idéntica**—. El vocabulario de ritmo ya incluye `complete_av_block` y `paced`, pero el código del
+ritmo no cambia en ninguna de las diez corridas migradas. La reserva cronotrópica, que el cuadro bajo betabloqueo
+necesitaría, **ya existe** desde la Enmienda 4 y está declarada en ningún caso.
+
+**Qué no se pide.** No se pide ninguna magnitud, ningún umbral de potasio y ninguna familia declarada. Se pide
+decidir si estas dos capacidades son **comunes** —como el mandato indica, «si una familia necesita una capacidad
+ausente, incorpórala como mecanismo común candidato»— o si la bradicardia espera.
+
+**Consecuencia de no decidir.** La bradicardia no puede abrirse sin construirle un motor propio, que es
+exactamente lo que el mandato prohíbe.
+
+**Evidencia.** `TD-552`, `test_bradycardia_line.py` (16 pruebas), `TD-537`, `TD-549`.
