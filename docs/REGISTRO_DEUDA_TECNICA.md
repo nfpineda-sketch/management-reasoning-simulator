@@ -7829,6 +7829,34 @@ nombradas: qué debe hacer `ESTABLISHED`, si la ruta dura debe tener escritor, s
 mínimo viendo el caso del opioide, y si un encuentro debe poder llegar a esto —que es una decisión de escala temporal,
 no de mecanismo—.
 
+### `TD-540` · La extremidad de la entrega no liga la conjunción del colapso ni un solo minuto — **MEDIDA (2026-12-28)**
+
+**Qué faltaba.** De las cuatro preguntas abiertas de `TD-521`, la de si la conjunción debe seguir siendo el **mínimo**
+se había medido por sus **cruces** (entrega en el 85, perfusión en el 160, `IMPENDING` en el 190, `ESTABLISHED` en el
+209). Cuál de las dos extremidades **liga** la conjunción en cada minuto es otra pregunta, y no estaba medida: con el
+mínimo, la que liga es la **menos** fallada —el freno—, no la que falla antes.
+
+**Qué se midió** (`test_collapse_binding_limb.py`, 49 pruebas; sólo lectura, pura sensibilidad sobre lo ya certificado,
+sin elegir ninguna magnitud). Los 349 minutos del curso sin tratar, en los **dos** casos de hemorragia digestiva y los
+**tres** testigos: seis combinaciones.
+
+- **La extremidad de la entrega liga CERO minutos**, en las seis. Falla antes y llega a 1 primero —comprobado—, y con el
+  mínimo eso es justamente lo que la saca de la cuenta.
+- **La perfusión liga exactamente 146 minutos**, el mismo número en las seis, y en **un solo tramo continuo**. El testigo
+  mueve **dónde** empieza la ventana —`LOW` en el 103, `CENTER_REFERENCE` en el 85, `HIGH` en el 68— y **no** cambia su
+  largo: el ancho en que la conjunción hace trabajo **no es un parámetro que el testigo gradúe**.
+- El resto son **empates**: en 0 antes de que nada falle y en 1 con las dos saturadas. **Ningún** empate intermedio.
+- Los dos casos dan las seis cifras idénticas, que es lo que `FD-3B` ya había medido por otra vía —sin tratar la presión
+  es una sola fuente y los dos cursos coinciden—. **No es un hallazgo nuevo de este arnés.**
+
+**Qué significa para la pregunta abierta.** La conjunción **no es decorativa**: hace trabajo 146 minutos. Pero **todo**
+ese trabajo lo hace **una sola** de sus dos extremidades, y el máximo que las personas docentes rechazaron habría dejado
+la señal en manos de la entrega durante **todo** el curso. Si el mínimo debe seguir siendo la regla sigue siendo
+**decisión docente**: aquí sólo se midió quién liga.
+
+**Lo que esto NO es.** Ni una decisión sobre la regla, ni una elección de testigo, ni un umbral propuesto, ni un cambio
+de `clinical_core/` —el arnés comprueba que quedó intacto— ni nada encendido.
+
 ### `TD-522` · `CT-3`: el segundo hueco del encuadre también era recuperable, y su razón declarada era falsa
 
 **Qué se hizo.** La frase de turno simulado que `R2-03` antepone a la presentación llega ahora al registro con

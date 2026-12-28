@@ -115,3 +115,31 @@ testigos y nadie ha revisado estas trayectorias.
    decisión se tome **viendo** ese caso.
 4. **Si un encuentro debe poder llegar a esto.** A 60 minutos no llega ninguno; el primer cruce está a 190. Si la
    transición debe ser alcanzable en un encuentro, lo que hay que decidir es la **escala temporal**, no el mecanismo.
+
+## Anexo (2026-12-28) · Quién liga la conjunción, minuto a minuto
+
+Las cuatro preguntas de `TD-521` siguen abiertas. Esta medición no contesta ninguna: añade la evidencia que a la
+primera —si la conjunción debe seguir siendo el mínimo— le faltaba. Los cruces ya estaban medidos; **quién liga** la
+conjunción en cada minuto, no.
+
+Con el mínimo, la extremidad que liga es la **menos** fallada: el freno, no la que falla antes. Medido sobre los 349
+minutos del curso sin tratar, en los dos casos y los tres testigos (`test_collapse_binding_limb.py`, 49 pruebas):
+
+| | `LOW` | `CENTER_REFERENCE` | `HIGH` |
+|---|---|---|---|
+| minutos que liga la **entrega** | **0** | **0** | **0** |
+| minutos que liga la **perfusión** | **146** | **146** | **146** |
+| primer minuto de la ventana | 103 | 85 | 68 |
+| empates en 0 | 103 | 85 | 68 |
+| empates en 1 | 100 | 118 | 135 |
+| empates intermedios | 0 | 0 | 0 |
+
+Los dos casos dan las seis columnas idénticas, como `FD-3B` ya había medido por otra vía.
+
+**Lo que se lee de ahí.** La conjunción hace trabajo durante 146 minutos, en un solo tramo continuo, y **todo** ese
+trabajo lo hace **una sola** de sus dos extremidades. El testigo mueve la ventana y **no** cambia su largo, de modo que
+el ancho en que la conjunción importa no es algo que el testigo gradúe: sale de la fisiología. El máximo —la regla que
+las personas docentes rechazaron— habría dejado la señal en manos de la entrega durante todo el curso.
+
+**Lo que no se decide aquí.** Si el mínimo debe seguir siendo la regla. Nada se encendió, ningún testigo se eligió,
+ningún umbral se propuso y `clinical_core/` quedó intacto.
