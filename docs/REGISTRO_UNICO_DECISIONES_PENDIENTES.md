@@ -866,3 +866,51 @@ conducta. `app.py` no importa el paquete.
 más en el encuentro no son un cuestionario paralelo.
 
 **Quién decide.** Docente (experiencia del residente y metodología). **Estado:** abierta.
+
+## El residual torácico de 0,55 y el hemotórax que arresta igual (2026-12-28, `TD-558`)
+
+**Qué se decide.** Si es clínicamente correcto que, dentro de la hora modelada, un hemotórax masivo **arreste con
+cualquier manejo** —sin tratar en el minuto 25, con el tórax drenado al minuto 5 en el 41, y con drenaje más dos
+unidades de sangre en el 57—, o si el residual de 0,55 que el motor heredado declara para el tórax necesita revisión.
+
+**De dónde sale.** De los números que el propio motor y el propio caso declaran: el déficit de llegada 0,16, la pérdida
+torácica de 70 mL/min, el residual 0,55 tras el control («un drenaje vacía el tórax; no cierra el vaso») y la fracción
+de arresto 0,50. No hay ninguna magnitud nueva.
+
+**Los dos lados.** A favor de dejarlo: el caso dice por escrito que este paciente termina en un quirófano, y su nota
+docente pide exactamente que el residente vea que el drenaje no bastó. En contra: una familia en la que **ningún
+manejo del encuentro evita el arresto** enseña que no hay nada que hacer, que no es el punto.
+
+**Lo que esta sesión hizo.** `test_d2` lo deja medido y nombra el número que lo produce. No se tocó.
+
+**Quién decide.** Docente (clínica). **Estado:** abierta.
+
+## El desenlace del control de la fuente del cólico renal infectado (2026-12-28, `TD-558`)
+
+**Qué se decide.** Si la pielonefritis obstructiva recibe un **desenlace** del control de la fuente —hoy el motor
+registra la interconsulta y **nunca su resultado**, según su propio comentario— y, por separado, si el retraso de 60
+minutos del antibiótico es correcto frente a un encuentro que dura 60 minutos.
+
+**Lo medido.** En la hora del encuentro el antibiótico **no hace nada**, ni dándolo en el minuto 0: el umbral de inicio
+es `elapsed_abx < 60`. Y aun en su máximo —la exposición está topada en 1— su efecto es 0,0022 contra un empeoramiento
+de 0,0032, así que **frena el curso y no lo da vuelta**. Es la misma forma que `TD-352` en el edema pulmonar: el
+tratamiento no es observable dentro del encuentro.
+
+**Por qué no se construyó nada.** Lo que falta no es fisiología —la vía febril/distributiva ya está migrada al núcleo—
+sino una **decisión clínica** sobre qué pasa cuando se descomprime la vía urinaria. Construirlo sin esa decisión sería
+inventarla.
+
+**Quién decide.** Docente (clínica). **Estado:** abierta.
+
+## Si el lector del déficit de volumen declarado se enciende (2026-12-28, `TD-558`)
+
+**Qué se decide.** Si `phase6_mechanisms/haemorrhage.py` deja de estar apagado, y con qué valor de `ML_EQ_PER_ML_LOST`
+—hoy 1,0, **provisional y no elegido**, con la sensibilidad medida en 0,7, 1,0 y 1,3 y sin cambio de signo en ninguna
+respuesta clínica—.
+
+**Lo que arrastra.** El núcleo tiene la casilla del déficit de llegada desde `P2F-1` y **nadie la lee**. Trauma es hoy
+la única familia cuyos casos la declaran con número. Si el lector se enciende, queda abierta la pregunta de si la
+hemorragia digestiva —que `TD-176` midió sin severidad de llegada declarada— recibe también la suya, o se queda sin
+ella por decisión.
+
+**Quién decide.** Docente (metodología) y arquitectura. **Estado:** abierta.

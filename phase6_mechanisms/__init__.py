@@ -37,4 +37,5 @@ STATUS = "EXPERIMENTAL_CANDIDATE_OFF_BY_DEFAULT_NOT_CLINICALLY_VALIDATED"
 
 #: Los interruptores. Todos apagados; encenderlos es cosa de un experimento, nunca de la aplicación.
 SWITCHES = ("lactate_arrival_excess", "consciousness_pharmacological", "consciousness_substrate",
-            "collapse_alternative", "potassium_channel", "conduction", "rhythm_transition")
+            "collapse_alternative", "potassium_channel", "conduction", "rhythm_transition",
+            "haemorrhage_declared_deficit")

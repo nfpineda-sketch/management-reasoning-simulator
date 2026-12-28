@@ -8599,6 +8599,69 @@ están implementados: la cadena los admitiría como escritores, y declararlos es
 
 **Estado.** Implementado, apagado por omisión, con invariancia y sensibilidad probadas.
 
+### `TD-558` — Trauma y cólico renal: el déficit declarado que nadie leía, y lo que el cólico no necesita
+
+**Qué se hizo (2026-12-28).** El punto 5 del mandato pide avanzar con trauma y cólico renal. Se midió primero, y las
+dos familias resultaron necesitar cosas distintas: sólo una admite código hoy. Expediente:
+`docs/PHASE6_TRAUMA_RENAL_COLIC.md`.
+
+**1 · El hallazgo que abrió el trabajo.** El núcleo tiene desde `P2F-1` la casilla del déficit de volumen de llegada
+(`Anchors.reference_preload_fraction`) y su propia documentación dice, literalmente, que **ningún mecanismo la lee
+todavía**. `TD-176` había medido que los dos casos de hemorragia digestiva **no declaran** severidad de llegada, así
+que los mecanismos se quedaban sin entrada. **Trauma es la excepción medida**: sus dos casos declaran el déficit con
+número —0,14 el muslo, 0,16 el hemotórax—, en el propio caso.
+
+**2 · El lector candidato** (`phase6_mechanisms/haemorrhage.py`, interruptor `haemorrhage_declared_deficit`, apagado
+por omisión). No inventa fisiología: `reference_preload_fraction()` es la **inversa exacta** de la cuenta que el
+núcleo ya hace (`derived.arrival_volume_deficit`), despejada sobre **su** curva de precarga. Medido: la ida y vuelta
+devuelve el número del caso con `rel=1e-9`, el euvolémico queda siempre **por encima** de la llegada, apagado devuelve
+**el mismo objeto** y encendido no cambia nada más de las anclas. Un caso que no declara el déficit **no recibe uno
+inventado**: `None` es `None` y el curso falla cerrado.
+
+**3 · El único parámetro de esta capa**, `ML_EQ_PER_ML_LOST` (el cambio entre mL de sangre perdida y mL-equivalentes
+de precarga), vale 1 **provisionalmente y no está elegido**. `sensitivity()` lo mide con 0,7, 1,0 y 1,3: **no cambia
+el signo de ninguna respuesta clínica**. Todo lo demás se **lee** del motor heredado con su procedencia escrita, y el
+techo de la pérdida se **deriva** del diccionario del motor en vez de copiarse, para que no pueda desviarse.
+
+**4 · Un defecto que el candidato halló en sí mismo.** Sin frontera, el déficit sin tratar llegaba a **1,88**: 9 400 mL
+perdidos de un volumen de 5 000, un estado fisiológicamente contradictorio. Se reparó con la misma regla que la
+transición terminal del colapso: una **frontera explícita** que detiene la serie en el primer minuto que alcanza la
+fracción de arresto del motor y la **nombra** (`arrest_at`). Medido sobre ocho combinaciones.
+
+**5 · Lo que cambia el desenlace, medido y no declarado.** En la hemorragia externa, **sólo el control de la fuente**
+evita el arresto: sin tratar arresta en el minuto 13, la sangre sola compra 4 minutos (17), el cristaloide 2 (15) y el
+ácido tranexámico 1 (14); el control al minuto 5 no arresta, y con dos unidades termina **por debajo** del déficit de
+llegada. El punto docente que el propio caso escribe —«cada minuto gastado en otra cosa se mide en sangre»— **sale de
+los números**, no de una regla escrita para producirlo.
+
+**Hallazgo material 1, abierto a decisión docente.** En el hemotórax, con el residual de 0,55 que el motor declara
+(«un drenaje vacía el tórax; no cierra el vaso»), **ningún manejo de la hora evita el arresto**: sin tratar 25,
+control 41, control con sangre 57. O es correcto —el caso dice que termina en un quirófano— o la magnitud necesita
+revisión. `test_d2` lo deja medido; no lo arregla. Es, además, una **lección clínica distinta desde el mismo
+mecanismo**: en una familia el control resuelve, en la otra sólo compra tiempo.
+
+**6 · Cólico renal: lo que falta no es fisiología.** El cólico no complicado **no se deteriora, y es a propósito**: su
+rama del motor no tiene paso. La pielonefritis obstructiva es una **sepsis con fuente**, y la vía febril/distributiva
+**ya está migrada** (`pneumonia` registrada). El caso declara dos cosas y nada más: el lado y que está infectada.
+
+**Hallazgo material 2, la misma forma que `TD-352`.** En la hora modelada el antibiótico **no hace nada**: el motor lo
+hace empezar **a los 60 minutos** de darlo, y un encuentro de 60 minutos no alcanza ese umbral **ni dándolo en el
+minuto 0**; y aun en su máximo —la exposición está topada en 1— el efecto es 0,0022 contra un empeoramiento de 0,0032,
+de modo que **frena el curso y no lo da vuelta**. Lo que esta familia necesita es un **desenlace del control de la
+fuente que el motor nunca produce** («a referral is recorded, never its result»). Por eso el cólico renal **no abre
+una familia nueva** y **no recibe código hoy**: recibe una decisión clínica planteada con sus números.
+
+**Lo que esto NO es.** Ninguna magnitud elegida ni calibrada; ningún adaptador registrado (`trauma` y `renal_colic`
+siguen fuera de `ADAPTERS` y de `PHASE5_REGISTERED_FAMILIES`); ninguna pantalla lo lee (`app.py` no importa
+`phase6_mechanisms`, medido por AST); `clinical_core/`, el lector, las concesiones y las instantáneas sin tocar. **La
+fórmula heredada no es la referencia fisiológica**: es el contraste, y el candidato **no se calibró** para
+reproducirla. `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y el piloto sigue pospuesto.
+
+**Decisiones pendientes.** (a) El residual torácico de 0,55. (b) El cambio de unidades `ML_EQ_PER_ML_LOST`. (c) Si el
+lector del déficit declarado se enciende, y si entonces GI recibe también una severidad de llegada declarada. (d) El
+desenlace del control de la fuente del cólico renal infectado. (e) El retraso de 60 minutos del antibiótico frente a
+un encuentro de 60 minutos.
+
 ### `TD-557` — Los bloques obligatorios los exige el proceso, no un párrafo de la skill
 
 **El defecto.** `TD-553` dejó los tres bloques obligatorios declarados en la §5bis de `verificar-y-entregar` y medidos
