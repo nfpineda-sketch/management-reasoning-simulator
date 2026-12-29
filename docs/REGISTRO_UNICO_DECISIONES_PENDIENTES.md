@@ -1174,3 +1174,58 @@ revisado ninguna de esas trayectorias**, y el paquete **no está cableado a ning
 
 **Quién decide.** Clínico/docente: `GI-D1`, `GI-D2`, `GI-D3`, `GI-D4`. Arquitectura: `GI-D5`.
 **Estado:** las cinco abiertas. **Revisión docente: cero trayectorias.**
+
+## La cinética del sangrado y de la reposición (2026-12-29, `docs/PHASE10_BLEEDING_KINETICS.md`)
+
+Las cuatro salen de llevar a término `C-D12`, `C-D13` y `C-D14` según el mandato del 2026-12-29. **Van agrupadas y
+con su consecuencia clínica**, y **ninguna pide una magnitud aislada**: las dos primeras piden una posición dentro de
+una banda o la forma de la pregunta, no un número. Las 16 filas de consecuencia clínica y las 288 corridas de la
+rejilla son lo que cada una afecta. **Ninguna persona docente ha revisado ninguna trayectoria de esta etapa.**
+Deudas: `TD-730` a `TD-736`.
+
+### C-D15 · Cuál de los dos núcleos de retención del cristaloide es el de esta familia
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** el repositorio corre **dos** triples de retención para la misma intervención: el punto anterior del par (`runtime_authority_pair.OLDER_POINT`: 5,000 % asintótico, 50,0 mL por litro, semivida 20,8 min) y la instantánea ratificada que **la autoridad viva de desarrollo de presión de GI ejecuta** (`runtime_pressure_snapshot.BINDING`: **3,516 %**, 35,2 mL, semivida 42,0 min). No coinciden: 42 % de diferencia en lo retenido y el doble en la semivida. Lo publicado en `docs/PHASE9_INTRAVASCULAR_BALANCE.md` §2 —«5,00 % asintótico»— mide **el que la autoridad no corre**, de modo que la prohibición del mandato («no adoptes el 5 %…») queda sostenida por medición: ni siquiera es **un** número del repositorio. `TD-730`. |
+| **Alternativas** | (a) declarar la coexistencia como limitación vigente y exigir que todo estudio diga de cuál de los dos habla, que es lo que esta etapa hace; (b) alinear el estudio en sombra con el núcleo ratificado; (c) elegir una posición dentro de la banda de candidatos (`C-D16`). |
+| **Recomendada** | **(a)** hasta que haya revisión docente. **(b)** parece inocua y **no lo es**: movería el 5,00 % publicado de todos los informes de la Fase 9 sin ninguna revisión humana de por medio. **(c)** es elegir una magnitud y exige las dos cosas de `C-D16`. **[DECISIÓN DE MODELADO]**: los dos triples son decisiones de modelado heredadas, ninguna con fundamento publicado. |
+| **Efecto** | Clínico y grande: con el 5 % el varón de 57 años llega a PAM **33** a las dos horas tras un litro de salino y **pierde el gasto al minuto 225**; con el ancla de enseñanza 3:1 llega a PAM **72** y no lo pierde. **La misma orden deja al mismo paciente con PAM 33 o con PAM 72 según una decisión que nadie tomó.** Afecta a las 16 filas de consecuencia y, por el canal de la presión, a las 288 corridas. |
+| **Sin resolverla** | Todo el desarrollo actual: las dos magnitudes ya están donde están y nada nuevo depende de la decisión. Lo que queda bloqueado es **publicar una cifra de retención como la de la familia**. |
+| **Requisito** | Revisión docente de al menos una trayectoria que lleve el contraste entre candidatos. **(b)** o **(c)** exigen además reabrir la calibración de presión de GI, hoy cerrada para desarrollo, porque el núcleo del cristaloide está dentro de la instantánea ratificada. |
+
+### C-D16 · Qué hecho puede fijar una decisión de retención, y cuál no
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** la retención asintótica fija sólo el producto `effective × (1 − transient)`: tres triples con el **mismo** 5,00 % asintótico difieren en **338,6 mL** en el minuto 15 sobre el mismo litro y convergen a los 240. Es decir, **los tres parámetros no son identificables** desde la retención observada, y toda la discusión se ha llevado como si fueran un número. `TD-731`. |
+| **Alternativas** | (a) pedir a quien decida **dos** hechos independientes —cuánto queda al final y en cuánto tiempo se llega— y derivar el tercero; (b) pedir los tres números; (c) fijar uno por convención y pedir los otros dos. |
+| **Recomendada** | **(a)**. Es la única que no introduce precisión artificial: son exactamente los dos grados de libertad que la retención observada determina, y los dos son clínicamente nombrables («de un litro queda tanto» y «tarda tanto»). **(b)** pide una cifra que ninguna observación sostiene. **(c)** esconde la convención dentro de un número que parecerá medido. |
+| **Efecto** | No cambia ninguna cifra hoy: cambia **la forma de la pregunta** que se le hace a una persona docente, y por tanto qué se puede responder sin inventar. Los siete candidatos ya están construidos como **bandas con dos extremos y un punto medio**, nunca como un punto. |
+| **Sin resolverla** | Todo, menos formular la pregunta de retención en un paquete de revisión. |
+| **Requisito** | Ninguno técnico: está implementado y probado. Es una decisión **metodológica** sobre qué se pregunta. |
+
+### C-D17 · Si la fracción residual tras la hemostasia debe permitir una estabilización verdadera
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** sobre 288 corridas de la rejilla de tres ejes: de las seis clases de desenlace emergen **cuatro** —deterioro, recuperación, recaída y la frontera del núcleo— y `STABILISATION` sale **0 veces** en los dos pacientes y los dos canales. La razón no es del clasificador: tras la hemostasia el adaptador certificado deja `fraction_after_hemostasis = 0,1`, así que la pérdida **nunca se detiene** y ningún curso vuelve a su llegada y se queda ahí. Lo que sí emerge es **deterioro con cola plana**: 9 de 50 cursos del varón y 15 de 64 de la mujer llevan **una hora sin mover un mmHg** mientras el libro de la sangre no se aplana en ninguno. `TD-732`. |
+| **Alternativas** | (a) declararlo y enseñar el contraste —lo que se ve quieto sigue drenando—, que es lo que esta etapa hace; (b) permitir que la fracción residual llegue a cero cuando la hemostasia es completa; (c) añadir resangrado y hemostasia incompleta como estados declarados (ya hay una compuerta propia en `test_gi_source_control_closure.py`). |
+| **Recomendada** | **(a)** para esta etapa, porque es la única que no elige ninguna cifra, y **el contraste es la enseñanza más fuerte que salió de las 288 corridas y no se forzó**. **(b)** es clínicamente defendible —una úlcera coagulada deja de sangrar— pero es tocar un parámetro del adaptador certificado. **(c)** es la pregunta de verdad y ya está medio construida. |
+| **Efecto** | Decide si «el paciente se estabilizó», una de las cuatro evoluciones que el principio aprobado nombra, es **producible** por el mecanismo. Hoy no lo es. Por (b), afecta a las 288 corridas y al significado del control de la fuente en las diez trayectorias ya publicadas. |
+| **Sin resolverla** | Todo el desarrollo actual. Lo que queda bloqueado es enseñar la estabilización como desenlace. |
+| **Requisito** | Decisión clínica sobre qué consigue el procedimiento, con revisión docente de las trayectorias de control de la fuente. (b) toca el adaptador certificado y exige un candidato independiente. |
+
+### C-D18 · Conceder o no las dos entradas de diferencia deliberada
+
+| Campo | |
+|---|---|
+| **Problema** | `C-D14` quedó aprobada y las dos entradas que el mandato nombra están **preparadas y no concedidas** (`intravascular/deliberate.py`, segundo sucesor; la garantía histórica y el primer sucesor están byte a byte como estaban). **[MEDIDO]** a cada una le falta **exactamente una** condición, y es la única que una medición no puede fabricar: `no_faculty_review_of_a_trajectory_carrying_this_difference`. El registro concedido sigue **vacío**, y con él los tres niveles de la sucesión devuelven lo mismo en las 15 variables del censo. |
+| **Alternativas** | (a) conceder las dos; (b) conceder sólo `V_ml_eq`; (c) no conceder ninguna y declararlo. |
+| **Recomendada** | **(b) o (c)**, y conviene saber por qué antes de decidir: **[MEDIDO]** la brecha de `spo2` entre los dos motores es **exactamente 0,0** en las diez trayectorias, y la garantía histórica la bloquea igualmente porque clasifica por nombre y *golden* y **nunca lee el tamaño de la diferencia** (`TD-734`). Conceder `spo2` **no desbloquearía ninguna divergencia que exista hoy**: protegería una inmovilidad que es correcta. La de `V_ml_eq` sí describe una divergencia real —169,8 mL-eq que el relleno transcapilar explica con un residual de 2,2 × 10⁻¹¹—. |
+| **Efecto** | Hoy ninguno ejecutable: nada consume el sucesor y ningún adaptador registrado lo declara. Concedida `V_ml_eq`, la preparación de la integración de la cantidad central del punto 4 deja de estar bloqueada por una clase que el propio mecanismo explica. |
+| **Sin resolverla** | Todo el desarrollo en sombra. |
+| **Requisito** | Una decisión docente **por entrada**, con la referencia de una revisión de trayectoria que la lleve. Las dos direcciones están comprometidas de antemano y las protecciones están probadas con su pareja positiva: un residual de 1 mL que el mecanismo no explica **deja de conceder** y vuelve la clase bloqueante; una divergencia crítica de seguridad **nunca** se concede; y `spo2` deja de concederse en cuanto se mueve. |
+
+**Quién decide.** Clínico/docente: `C-D15`, `C-D17`, `C-D18`. Metodológica: `C-D16`.
+**Estado:** las cuatro abiertas. **Revisión docente: cero trayectorias.**
