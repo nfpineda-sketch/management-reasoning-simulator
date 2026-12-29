@@ -9994,3 +9994,28 @@ núcleo **certificado**. **La enmienda no puede certificarse mientras no esté c
 **Recomendación:** que esas pruebas **lean el estado del linaje** y, con un núcleo candidato, afirmen que la
 compuerta **no** concede, en vez de ejercitar un sitio que no existe. No pierde ninguna garantía. Se descarta
 aceptarlas como «esperadas rojas»: sería relajar pruebas para obtener verde.
+
+### TD-615 · corrección del 2026-12-29: **el reparto más fino NO es la solución**
+
+La recomendación original de `TD-615` («reparto más fino primero; más tiempo sólo si no basta») **queda invalidada
+por la medición**:
+
+| medición local (CPython 3.11.18) | resultado |
+|---|---|
+| los **dos** archivos juntos, límite 7000 s | **cortado**, `exit=124`, **18 de 57** pruebas |
+| `test_clinical_core_collapse_architecture.py` **solo**, límite 5000 s | **cortado**, `exit=124`, **1 de 32** pruebas |
+| `…::test_the_p2m1_tree_is_byte_identical_and_only_the_analysis_reads_the_candidate` (la segunda del archivo) | **> 600 s y seguía corriendo** |
+
+**Por qué invalida el reparto.** Un archivo no se parte entre fragmentos. Si **un solo archivo no cabe**, ningún
+número de fragmentos lo salva: con 1 de 32 pruebas en 5000 s, ese archivo necesitaría del orden de **44 horas** al
+ritmo observado. El problema **no es cómo se reparten los archivos**.
+
+**Y tampoco es sólo «el costo crece con las enmiendas».** Una prueba que no termina en diez minutos no es un costo
+que creció: es una prueba que **no termina**. La culpable identificada reconstruye el árbol **byte a byte**
+(`test_the_p2m1_tree_is_byte_identical…`).
+
+**Lo que queda por decidir, y no decido:** si esa reconstrucción byte a byte debe seguir corriendo **en cada
+verificación de cada candidato** o si basta con correrla **una vez por enmienda**, al sellarla. Lo segundo no es
+relajar una prueba —la propiedad se seguiría probando, y sobre el mismo árbol— pero **cambia cuándo** se prueba, y
+eso es decisión del propietario. Lo que **no** propongo sigue siendo hacerla incremental: eso sí debilitaría la
+propiedad.
