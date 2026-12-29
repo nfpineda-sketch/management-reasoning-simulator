@@ -5370,3 +5370,17 @@ transferir ningún observable. Expediente: `docs/PHASE7_ARRIVAL_RATE_DISCREPANCY
 
 **Sin:** declarar ninguna ganancia, elegir testigo, declarar distress de llegada, derivar de la obstrucción, editar
 `clinical_core/`, abrir enmienda ni conceder autoridad. Expediente: `docs/PHASE7_DISTRESS_GAIN.md`.
+
+## 2026-12-29 (noche) · Punto 5: los seis casos y las nueve dimensiones
+
+| id | decisión | estado |
+|---|---|---|
+| FD-FAM4-01 | **Los seis casos que no ejecutan tienen TRES causas distintas**, y sólo una se arregla con un adaptador: cuatro **sin adaptador** (`renal_colic` ×2, `trauma` ×2), uno **fuera del adaptador** (`pulmonary_edema_75f`) y uno que **la regla de llegada rechaza** (`anaphylaxis_63m_betablocked`). | VERIFICADO |
+| FD-FAM4-02 | **El rechazo de `anaphylaxis_63m_betablocked` es correcto:** declara ritmo `AF` y la regla certificada sólo ancla arribos sinusales. Es el caso clínicamente más complejo de su familia y **anclarlo exige la arquitectura de ritmo de la Enmienda 8**, no un adaptador. | DECLARADO |
+| FD-FAM4-03 | **De las nueve dimensiones, cinco están medidas y cuatro no**, cada una con su razón **estructural**: no hay dos intervenciones que interactuar, ninguna familia declara complicaciones, sólo GI tiene control de la fuente, y sin recuperación no hay recaída. | VERIFICADO |
+| FD-FAM4-04 | **Ninguna familia se queda completamente quieta en 60 minutos** y **la respuesta al oxígeno es graduada en seis** (FiO₂ 0,28 < 0,60): la dosis importa. | VERIFICADO |
+| FD-FAM4-05 | **Ninguna familia es defendible en las nueve dimensiones y cuatro no existen en ninguna**, así que **el motor heredado no puede retirarse de ninguna familia** todavía: es el límite real del punto 8. | VERIFICADO |
+
+**Sin:** añadir ningún adaptador, anclar ningún caso, declarar complicación, recuperación ni recaída, mapear
+ninguna intervención nueva, editar `clinical_core/` ni conceder autoridad.
+Expediente: `docs/PHASE7_FAMILY_CONSOLIDATION.md`.
