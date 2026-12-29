@@ -672,3 +672,20 @@ def test_i3_the_lab_s_coherence_record_names_what_it_cannot_protect(played):
         dt.CHECK_NAMES)
     assert "declared crossing" in inlab["why_the_channels_do_not_travel"]
     assert "test_candidate_lab.py::test_i1" in inlab["why_the_channels_do_not_travel"]
+
+
+def test_i4_before_the_first_turn_the_core_has_no_minute_and_nothing_is_filled_in(store):
+    """Al abrir, el núcleo **no ha corrido**: las celdas van en blanco y ninguna se rellena con la sala."""
+    from candidate_lab import session as session_module
+    with _process(_complete(store)):
+        _i4_body(session_module)
+
+
+def _i4_body(session_module):
+    opened = session_module.LabSession(CASE)
+    assert opened.minute == 0 and opened.core_minutes == []
+    legacy = dict(opened.enc.state.get("observable") or {})
+    assert legacy.get("sbp"), "the room does have an arrival pressure, so a fill-in would be possible"
+    panel = opened.panel()
+    assert all(cell["value"] is None for cell in panel["cells"]), panel["cells"]
+    assert bedside.presentation_problems(panel["cells"]) == []

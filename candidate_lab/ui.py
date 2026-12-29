@@ -123,6 +123,11 @@ def page(st: Any, decision: Mapping) -> None:
     # -- 2 · el paciente -----------------------------------------------------------------------------------
     st.subheader(f"The patient · {session.case_id} · minute {session.minute}")
     panel = session.panel()
+    if not session.core_minutes:
+        st.info("THE CORE HAS NOT RUN A MINUTE YET. The candidate computes a minute when the clock advances, so "
+                "every value below is blank until the first turn. The table already says, cell by cell, which "
+                "ones the core will fill and which ones it does not produce at all. Nothing here is filled in "
+                "with the legacy engine's arrival values.")
     problems = bedside.presentation_problems(panel.get("cells"))
     if problems:
         st.error("PRESENTATION REFUSED: a value cannot be shown without saying which engine produced it.")
