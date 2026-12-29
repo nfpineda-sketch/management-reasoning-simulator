@@ -5384,3 +5384,16 @@ transferir ningún observable. Expediente: `docs/PHASE7_ARRIVAL_RATE_DISCREPANCY
 **Sin:** añadir ningún adaptador, anclar ningún caso, declarar complicación, recuperación ni recaída, mapear
 ninguna intervención nueva, editar `clinical_core/` ni conceder autoridad.
 Expediente: `docs/PHASE7_FAMILY_CONSOLIDATION.md`.
+
+## 2026-12-29 (noche) · Punto 6: las ocho oportunidades declaradas
+
+| id | decisión | estado |
+|---|---|---|
+| FD-OPP2-01 | **Las ocho clases del punto 6 quedan declaradas** sobre cuatro casos candidatos (`gi_bleed_57m`, `asthma_49m`, `opioid_35m`, `acs_54m_inferior`), con tres alternativas y tres formas de evidencia cada una, y **cinco de las ocho sin depender de deterioro**. | VERIFICADO |
+| FD-OPP2-02 | **La dinámica es real, no declarativa:** corrido el curso de 60 minutos, el reconocimiento de gravedad **desaparece en el minuto 12** y la decisión de no intervenir **en el minuto 1**. **Las cerró el curso, no una orden**; reevaluación y adaptación están disponibles todo el encuentro porque son relaciones entre pasos. | VERIFICADO |
+| FD-OPP2-03 | **Hallazgo: una oportunidad declarada puede no existir en el caso elegido.** `preventing_deterioration` está 0 de 61 minutos en `opioid_35m` porque **el paciente llega ya deteriorado** (SpO₂ 80,0). **No es un umbral mal puesto**: bajarlo sería fabricar la oportunidad. Existiría en `gi_bleed_57m` y `acs_54m_inferior`. | VERIFICADO |
+| FD-OPP2-04 | **Decisión que abre FD-OPP2-03:** declarar esa oportunidad exige **elegir otro caso** o una versión candidata del opioide que llegue menos deteriorada. Es **diseño de caso**, no ajuste de parámetro. | PENDIENTE |
+| FD-OPP2-05 | **Segundo hallazgo, de fisiología:** **en los cuatro casos la SpO₂ no se mueve en 60 minutos** sin intervención, así que **ninguna oportunidad que dependa de verla caer puede aparecer durante el curso**. | VERIFICADO |
+
+**Sin:** registrar nada en el banco, cablear ninguna pantalla, revisión docente, medir ninguna conducta, interpretar
+ninguna evidencia ni emitir ningún juicio. Expediente: `docs/PHASE7_BANK_OPPORTUNITIES.md`.
