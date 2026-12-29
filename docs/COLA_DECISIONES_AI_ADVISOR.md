@@ -5241,3 +5241,17 @@ Expedientes: `docs/PHASE7_ARRIVAL_EXTENSION_POINT.md`, `docs/PHASE7_SILENT_WRITE
 **Sin:** transferir ninguna autoridad, abrir ninguna concesión, tocar ninguna bandera, elegir ningún parámetro ni
 aprobar ninguna instantánea; `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
 Expediente: `docs/PHASE7_AUTHORITY_TRANSFER_ITINERARY.md`.
+
+## 2026-12-29 · Punto 6: las cinco capas de la oportunidad educativa
+
+| id | decisión | estado |
+|---|---|---|
+| FD-OPP-01 | **El criterio de ayer era inverso, no sólo estrecho.** De las ocho formas de demostrar razonamiento que el punto 6 nombra, **cinco no necesitan** que ningún observable se mueva, y en **tres** —reconocer estabilidad, prevenir el deterioro, interpretar la ausencia de respuesta— un observable en movimiento **contradice o destruye** la oportunidad: se ejercitan precisamente cuando el paciente **no** cambia. | VERIFICADO |
+| FD-OPP-02 | **Las cinco capas quedan separadas** y ninguna se deduce de la anterior: capacidad fisiológica, oportunidad educativa, evidencia registrada, interpretación del razonamiento y evaluación docente. La que faltaba es la **segunda**, y ahí vivía la confusión: tratar la capacidad como si fuera la oportunidad. | VERIFICADO |
+| FD-OPP-03 | **El cero de `asthma` y `opioid`, con las tres causas separadas.** En los dos la causa dominante es una **definición demasiado restrictiva de oportunidad**; en ninguno hay límite del diseño del caso. En el asma hay **además** un límite fisiológico real (`TD-600`), y **las dos cosas son ciertas a la vez y no se sustituyen**. En el opioide no hay límite fisiológico: su escritor mueve la frecuencia respiratoria, que es el signo que la naloxona corrige. | VERIFICADO |
+| FD-OPP-04 | **El puente de observables no se borra: se acota**, en su propio encabezado, a las formas que sí dependen de que algo se mueva. Las cifras `asthma` 0/11 y `opioid` 0/11 siguen donde estaban, con su alcance declarado, y **no** significan «estos casos no enseñan nada». | VERIFICADO |
+| FD-OPP-05 | **No se forzó ninguna puntuación.** La capa no declara oportunidades, no aprueba marcos y no juzga a nadie; dice qué formas **la fisiología no excluye**, y que el caso las ofrezca de verdad sigue siendo decisión docente. | DECLARADO |
+
+**Sin:** fisiología nueva, oportunidad declarada, caso generado, marco aprobado, etapa concedida, ampliación de
+autoridad, puntaje, IA, pantalla ni persistencia. Expediente:
+`docs/PHASE7_EDUCATIONAL_OPPORTUNITY_LAYERS.md`.

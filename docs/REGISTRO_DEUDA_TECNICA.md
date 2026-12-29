@@ -9797,3 +9797,15 @@ cifra de sustitución efectiva mientras esto siga así. **Qué la cerraría:** l
 activo, y después repetir las mediciones afectadas **sin vista previa**, como el punto 7 exige. **Riesgo si no se
 cierra:** que la cobertura de ejecución siga creciendo (ya 80,6 %) sin que la sustitución efectiva se mueva de
 6,5 %. **Medido en:** `test_authority_transfer_itinerary.test_b2`. **Decisión:** FD-TRANSFER-02.
+
+### TD-602 · La segunda capa no tiene ningún mecanismo que la declare
+**Abierta:** 2026-12-29. **Qué pasa:** las cinco capas del punto 6 quedan separadas y medidas, pero **la segunda
+—la oportunidad educativa que ofrece cada caso— no tiene hoy dónde declararse**: el repositorio sabe qué puede
+representar el motor (capa 1) y qué quedó registrado (capa 3), y entre ambas no hay un lugar donde un caso diga
+«este caso ofrece reconocer estabilidad» o «este caso ofrece decidir no intervenir». **Por qué importa:** sin ese
+lugar, la única forma de estimar la oportunidad es inferirla de la fisiología, que es exactamente el error que el
+punto 6 corrige. **Qué la cerraría:** una declaración por caso, revisada por una persona docente, de las formas que
+ese caso ofrece; `observation_opportunities` ya existe para los comportamientos y podría ser el punto de partida.
+**Riesgo si no se cierra:** que la corrección quede sólo en el papel y las cifras se sigan leyendo como si la
+capacidad fuera la oportunidad. **Medido en:** `test_educational_opportunity_layers.test_d1`. **Decisión:**
+FD-OPP-05.
