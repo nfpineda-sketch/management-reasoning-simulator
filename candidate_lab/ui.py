@@ -1,0 +1,254 @@
+"""La página del laboratorio del candidato: **el entorno interactivo de revisión** del primer entregable del hito.
+
+CÓMO SE LLEGA. `app.py` hace **una** consulta del entorno. Sin la bandera no importa nada de aquí y el texto
+visible del encuentro es el del árbol base. Nombrada, esta página **sustituye** el tablero de la cuenta docente
+—como ya hacen el entorno docente de revisión, el piloto y la revisión de candidatos curriculares— y falla cerrado.
+
+QUÉ SE VE, EN ESTE ORDEN:
+
+  1. la cabecera que dice qué es esto y qué **no** es, con el estado de certificación del candidato en la primera
+     línea, no en una nota al pie;
+  2. el paciente: los 17 campos que un residente vería, con la **procedencia dentro de cada celda**;
+  3. la casilla de órdenes, que es la del encuentro real: el mismo lector y las mismas dos barreras;
+  4. lo que el turno hizo, incluido lo que el núcleo **no representa**;
+  5. el reloj, y sus problemas si los hay;
+  6. la identidad del candidato y sus 78 parámetros, completos;
+  7. la revisión posterior: la trayectoria entera, sus invariantes y qué invariante **no pudo correr**;
+  8. guardar la evidencia de esta trayectoria, una sola vez.
+
+QUÉ NO HACE. No crea intento, no toca la puntuación, no abre ninguna autoridad, no escribe en el estado vivo del
+paciente, no llama a ninguna IA, no toca la red y no registra nada de ninguna persona.
+"""
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from . import (BANNER, CASES, FACULTY_ROLES, FLAG, GENERIC_REFUSAL, NOT_AN_AUTHORITY, LabRefused, _in_secrets,
+               _on_cloud, decide)
+
+SESSION_KEY = "_candidate_lab_session"
+DECISION_KEY = "_candidate_lab_decision"
+SAVED_KEY = "_candidate_lab_saved"
+TURNS_KEY = "_candidate_lab_turns"
+
+
+def gate(st: Any, account_context: Any, accounts: bool, environ: Mapping[str, str] | None = None) -> dict:
+    """Evalúa el modo y detiene la página salvo configuración completa **y** cuenta docente. Nunca abre nada."""
+    role = ((account_context or {}).get("user") or {}).get("role")
+    decision = decide(environ, accounts=bool(accounts), role=role, on_cloud=_on_cloud(),
+                      in_secrets=_in_secrets(st, FLAG))
+    st.session_state[DECISION_KEY] = dict(decision)
+    if not decision["requested"] or decision["enabled"]:
+        return decision
+    st.title("Candidate physiology lab")
+    st.error("CANDIDATE PHYSIOLOGY LAB UNAVAILABLE")
+    if str(role or "") in FACULTY_ROLES:
+        st.write("No candidate encounter can run in this process: the configuration is incomplete or not allowed.")
+        for problem in decision["problems"]:
+            st.write("• " + str(problem))
+    else:
+        st.write(GENERIC_REFUSAL)
+    st.stop()
+    return decision
+
+
+def _cell(value: Any) -> str:
+    """Toda celda de toda tabla es TEXTO: Streamlit dibuja por pyarrow, que rechaza una columna mezclada."""
+    if value is None:
+        return "—"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, (list, tuple)):
+        return "; ".join(_cell(item) for item in value) or "—"
+    if isinstance(value, dict):
+        return "; ".join(f"{key}={_cell(item)}" for key, item in sorted(value.items())) or "—"
+    return str(value)
+
+
+def _bedside_rows(panel: Mapping) -> list:
+    rows = []
+    for cell in panel.get("cells") or ():
+        rows.append({
+            "Field": _cell(cell.get("label")),
+            "Value": _cell(cell.get("value")),
+            "Units": _cell(cell.get("units")),
+            "Comes from": _cell(cell.get("provenance")),
+            "Core publishes": _cell(cell.get("core_key")),
+            "Why": _cell(cell.get("why")),
+        })
+    return rows
+
+
+def _header(st: Any, identity: Mapping) -> None:
+    status = str(identity.get("core_certification_status") or "UNKNOWN")
+    st.warning(BANNER)
+    st.write(f"**Candidate:** `{identity.get('core_version')}` · **certification status: {status}** · "
+             f"core digest `{str(identity.get('core_digest'))[:16]}…` · "
+             f"parameter point `{identity.get('parameter_snapshot_id')}`")
+    st.caption(NOT_AN_AUTHORITY)
+
+
+def page(st: Any, decision: Mapping) -> None:
+    """Dibuja el laboratorio. `decision` es lo que devolvió `gate`, ya concedido."""
+    from . import bedside, evidence
+    st.title("Candidate physiology lab")
+    store = decision.get("store_path")
+
+    session = st.session_state.get(SESSION_KEY)
+    if session is None:
+        st.warning(BANNER)
+        st.caption(NOT_AN_AUTHORITY)
+        st.subheader("Open an encounter sustained by the candidate core")
+        coverage = bedside.coverage()
+        st.write(f"Of the **{coverage['fields']} fields a resident sees**, this lab shows "
+                 f"**{coverage['fraction']}** computed by the candidate common core. The rest say so, cell by "
+                 f"cell, and are never filled in with the legacy engine's value.")
+        st.caption(coverage["not_the_same_eight"])
+        chosen = st.radio("Case", list(CASES), key="_candidate_lab_case")
+        if st.button("Open the encounter", key="_candidate_lab_open"):
+            from . import session as session_module
+            try:
+                st.session_state[SESSION_KEY] = session_module.LabSession(str(chosen))
+                st.session_state[TURNS_KEY] = []
+                st.session_state.pop(SAVED_KEY, None)
+            except LabRefused as refusal:
+                st.error(f"CANDIDATE PHYSIOLOGY LAB REFUSED: {refusal}")
+            else:
+                st.rerun()
+        return
+
+    identity = session.identity()
+    _header(st, identity)
+
+    # -- 2 · el paciente -----------------------------------------------------------------------------------
+    st.subheader(f"The patient · {session.case_id} · minute {session.minute}")
+    panel = session.panel()
+    if not session.core_minutes:
+        st.info("THE CORE HAS NOT RUN A MINUTE YET. The candidate computes a minute when the clock advances, so "
+                "every value below is blank until the first turn. The table already says, cell by cell, which "
+                "ones the core will fill and which ones it does not produce at all. Nothing here is filled in "
+                "with the legacy engine's arrival values.")
+    problems = bedside.presentation_problems(panel.get("cells"))
+    if problems:
+        st.error("PRESENTATION REFUSED: a value cannot be shown without saying which engine produced it.")
+        for problem in problems:
+            st.write("• " + str(problem))
+    else:
+        st.table(_bedside_rows(panel))
+    st.caption(f"Rounding: {panel.get('rounding_provenance')}")
+
+    # -- 3 · las intervenciones ----------------------------------------------------------------------------
+    st.subheader("Orders")
+    st.caption("The same reader and the same order path as the real encounter. Nothing here is scored.")
+    text = st.text_area("Write an order, or ask to reassess", key="_candidate_lab_order")
+    if st.button("Send", key="_candidate_lab_send"):
+        if str(text or "").strip():
+            try:
+                turn = session.order(str(text))
+            except LabRefused as refusal:
+                st.error(f"CANDIDATE PHYSIOLOGY LAB STOPPED: {refusal}")
+                st.session_state.pop(SESSION_KEY, None)
+                return
+            st.session_state.setdefault(TURNS_KEY, []).append(turn)
+            st.rerun()
+
+    # -- 4 · lo que el turno hizo --------------------------------------------------------------------------
+    turns = list(st.session_state.get(TURNS_KEY) or ())
+    if turns:
+        st.subheader("What each turn did")
+        st.table([{"Minute": _cell(turn.get("decision_time_min")), "To": _cell(turn.get("response_time_min")),
+                   "Order": _cell(turn.get("text")), "Ran": _cell(turn.get("executed")),
+                   "Core minute": _cell(turn.get("core_minute")),
+                   "Orders read": _cell([f"{o.get('class')}:{o.get('fate')}" for o in turn.get("orders") or ()])}
+                  for turn in turns])
+    unrepresented = session.unrepresented_orders()
+    if unrepresented:
+        st.error("ORDERS THE CANDIDATE CORE DOES NOT REPRESENT · the two engines are not treating the same "
+                 "patient with the same thing, and the trajectory below is read with that in mind.")
+        st.table([{"Order": _cell(gap.get("order_id")), "Kind": _cell(gap.get("kind")),
+                   "Why": _cell(gap.get("why"))} for gap in unrepresented])
+
+    # -- 5 · el reloj ---------------------------------------------------------------------------------------
+    clock = session.clock_problems()
+    st.subheader("The physiological clock")
+    if clock:
+        st.error("THE CLOCK IS NOT COHERENT")
+        for problem in clock:
+            st.write("• " + str(problem))
+    else:
+        st.success(f"The core and the encounter are both at minute {session.minute}, "
+                   f"with {len(session.core_minutes)} contiguous core minutes.")
+    failures = [item for item in session.mapping_failures()]
+    if failures:
+        st.caption("Shadow findings recorded for this run (a finding is shown, never hidden):")
+        st.table([{"Minute": _cell(item.get("minute")), "Where": _cell(item.get("where")),
+                   "Finding": _cell(item.get("exception")), "Detail": _cell(item.get("message")),
+                   "Class": _cell(item.get("classification"))} for item in failures])
+
+    # -- 6 · el candidato y sus parámetros ------------------------------------------------------------------
+    with st.expander("The candidate and its parameters, in full"):
+        st.table([{"What": key, "Value": _cell(identity.get(key))} for key in
+                  ("core_version", "core_digest", "core_certification_status", "phase2_closure_head",
+                   "phase2_closure_digest", "closure_guard_digest", "phase3_layer_digest", "phase3_module",
+                   "adapter", "parameter_snapshot", "parameter_snapshot_id", "parameter_point",
+                   "profile_type", "profile_field_count", "runtime_authority",
+                   "common_core_runtime_authority")])
+        st.write("**Where the parameters come from**")
+        for line in identity.get("parameter_provenance") or ():
+            st.write("• " + str(line))
+        st.write("**What this lab does not read**")
+        for line in identity.get("not_read_here") or ():
+            st.write("• " + str(line))
+        st.write("**The profile, field by field**")
+        st.table([{"Parameter": key, "Value": _cell(value)}
+                  for key, value in sorted((identity.get("profile") or {}).items())])
+        st.write("**The arrival anchors the core started from**")
+        st.table([{"Anchor": key, "Value": _cell(value)}
+                  for key, value in sorted((identity.get("arrival_anchors") or {}).items())])
+
+    # -- 7 · la revisión posterior ---------------------------------------------------------------------------
+    st.subheader("Later review of this trajectory")
+    coherence = session.coherence_in_the_lab()
+    published = dict(coherence.get("as_published") or {})
+    st.write(f"**{coherence.get('violations')} mechanism violations** · "
+             f"{coherence.get('divergences')} cross-engine divergences · "
+             f"{len(coherence.get('checks_that_could_not_run') or ())} invariants could not run")
+    st.caption(f"As the published Stage-3B layer returns it, untouched: "
+               f"{published.get('violations')} violations, {published.get('divergences')} divergences.")
+    if coherence.get("premise_does_not_hold"):
+        st.info("ONE INVARIANT'S PREMISE DOES NOT HOLD HERE · " + str(coherence.get("premise_reason")))
+    st.warning("SIX OF THE ELEVEN INVARIANTS PROTECT NOTHING HERE · " +
+               str(coherence.get("why_the_channels_do_not_travel")))
+    st.table([{"Invariant": name, "What it would need": why}
+              for name, why in sorted((coherence.get("invariants_that_protect_nothing_here") or {}).items())])
+    st.caption("The five that do protect: " + ", ".join(coherence.get("invariants_that_do_protect") or ()))
+    if coherence.get("checks_that_could_not_run"):
+        st.caption("An invariant that did not run protected nothing, and is named: " +
+                   ", ".join(coherence["checks_that_could_not_run"]))
+    findings = list(coherence.get("findings") or ())
+    if findings:
+        st.table([{"Invariant": _cell(item.get("check")), "Kind": _cell(item.get("kind")),
+                   "Minute": _cell(item.get("minute")), "Detail": _cell(item.get("detail"))}
+                  for item in findings])
+
+    # -- 8 · la evidencia --------------------------------------------------------------------------------------
+    st.subheader("Keep the evidence of this trajectory")
+    saved = st.session_state.get(SAVED_KEY)
+    if saved:
+        st.success(f"Stored: {saved.get('path')}")
+        if saved.get("evidence_problems"):
+            st.warning("Stored and NOT judgeable: " + "; ".join(str(x) for x in saved["evidence_problems"]))
+    elif st.button("Store this trajectory", key="_candidate_lab_store"):
+        try:
+            result = evidence.write(session.dossier(), store=store)
+        except evidence.EvidenceRefused as refusal:
+            st.error(f"EVIDENCE REFUSED: {refusal}")
+        else:
+            st.session_state[SAVED_KEY] = dict(result)
+            st.rerun()
+
+    if st.button("Leave this encounter", key="_candidate_lab_leave"):
+        st.session_state.pop(SESSION_KEY, None)
+        st.session_state.pop(TURNS_KEY, None)
+        st.session_state.pop(SAVED_KEY, None)
+        st.rerun()

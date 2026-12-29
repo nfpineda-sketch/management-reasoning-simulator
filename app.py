@@ -140,6 +140,22 @@ if os.environ.get("MRS_CURRICULUM_CANDIDATE_REVIEW", "").strip():
         _candidate_review_ui.page(st, _CANDIDATE_REVIEW)
         st.stop()
 
+# Punto 5 del mandato del 2026-12-29: el LABORATORIO DEL CANDIDATO, el modo docente y experimental con el que se
+# juega con encuentros sostenidos por los mecanismos candidatos del nucleo comun. Apagado salvo que un operador lo
+# nombre, y con la bandera ausente --todo despliegue ordinario, `demo-estable`, el primer piloto, toda prueba que no
+# la nombre-- esto es UNA consulta del entorno: no se importa nada y el texto visible de esta aplicacion no cambia.
+# Nombrado, reemplaza el tablero de una cuenta docente y FALLA CERRADO ante cada una de sus trece condiciones, entre
+# ellas que NINGUNA bandera de autoridad y NINGUNA vista previa de certificacion esten nombradas en este proceso.
+# No alcanza `clinical_core` por un cruce nuevo: `candidate_lab` no importa `runtime_shadow` ni `runtime_authority`,
+# y llega a la fisiologia por `pilot_acceptance.Encounter`, que ya es uno de los dos importadores del puente
+# declarado. Cortados los dos cruces, la aplicacion sigue sin alcanzar el nucleo, con esto cableado y todo.
+if os.environ.get("MRS_CANDIDATE_LAB", "").strip():
+    import candidate_lab.ui as _candidate_lab_ui
+    _CANDIDATE_LAB = _candidate_lab_ui.gate(st, ACCOUNT_CONTEXT, accounts_enabled())
+    if _CANDIDATE_LAB.get("enabled"):
+        _candidate_lab_ui.page(st, _CANDIDATE_LAB)
+        st.stop()
+
 
 def _gi_pilot_encounter():
     """True while this session runs (or has just closed) a pilot encounter."""
