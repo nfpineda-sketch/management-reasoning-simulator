@@ -162,7 +162,13 @@ HARNESS = "runtime_shadow_evidence"
 #: y esta guarda llevaba rojo desde entonces sin que nadie la corriera, porque no está en los bloques obligatorios
 #: (`TD-575`). Se declara, que es lo que corresponde —es una capa transitoria de desarrollo, y su propia guarda de
 #: transitoriedad lo exige—, y la exención queda cubierta por la medición de abajo. `TD-574`.
-DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms"})
+#: 2026-12-29, Fase 10: `perfusion_authority` se **declara** aquí por la misma razón y con la misma barrera. Es el
+#: adaptador del dominio de perfusión, que lee `runtime_authority` y `runtime_shadow` para MEDIR si la compuerta
+#: admite su dominio y en qué estado está el linaje. No se puso dentro de `perfusion_view` —que la aplicación sí
+#: importa— precisamente para no abrir un camino del tiempo de ejecución hacia el núcleo por el paquete, que es el
+#: defecto que `TD-446` midió. La exención **no relaja nada**: la medición de abajo comprueba que nada fuera del
+#: conjunto lo importa y que no es alcanzable desde ninguna raíz del tiempo de ejecución. `TD-720`.
+DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms", "perfusion_authority"})
 
 
 def test_no_runtime_module_but_the_declared_shadow_bridge_imports_the_core():
@@ -213,8 +219,16 @@ def test_cutting_the_shadow_bridge_restores_the_phase2_isolation_exactly():
                    and SHADOW_BRIDGE in _imports(path))
     assert users == ["app.py", "pilot_acceptance.py"], users
     # The second declared crossing has exactly ONE importer, and it is the orchestration helper in app.py.
+    # 2026-12-29, Fase 10: este barrido excluye ahora los paquetes de sólo desarrollo, **igual que el de arriba**.
+    # La asimetría era un descuido: cuando `DEVELOPMENT_ONLY_PACKAGES` se declaró, el primer barrido se actualizó y
+    # éste no, así que un paquete declarado de sólo desarrollo pasaba el primer cruce y caía en el segundo. La
+    # exención es la misma y la cubre la misma barrera: `test_the_development_only_packages_are_reachable_only_from_
+    # test_code` comprueba que nada fuera del conjunto los importa y que no son alcanzables desde ninguna raíz del
+    # tiempo de ejecución. Lo que esta prueba sigue defendiendo —que **de la aplicación** sólo `app.py` cruza— no
+    # se tocó.
     authority_users = sorted(path.relative_to(ROOT).as_posix() for path in ROOT.rglob("*.py")
                              if path.relative_to(ROOT).parts[0] not in {".venv", ".claude"}
+                             | DEVELOPMENT_ONLY_PACKAGES
                              and not path.name.startswith("test_") and path.stem not in SHADOW_LAYER
                              and "runtime_authority" in _imports(path))
     assert authority_users == ["app.py"], authority_users

@@ -95,6 +95,9 @@ AUTHORITY_FAMILY = "gi_bleed"
 AUTHORITY_CASES = ("gi_bleed_57m", "gi_bleed_72f")
 #: The ONLY outputs a first experiment could own. CRT is deferred: its divergence is only partially
 #: explained, so the faculty kept it out of the first domain.
+#: P10-01 (``TD-652``): it stays the DEFAULT of every signature, and it is no longer the only admissible
+#: domain. What admits a domain is the registry below; what AUTHORIZES one is still the grant, the
+#: snapshot and the other nine conditions, none of which this parameterization touches.
 AUTHORITY_DOMAIN = ("sbp", "dbp", "map")
 
 #: Owners in the ownership contract. There is no third value and no shared ownership.
@@ -547,6 +550,244 @@ def approved_snapshot(snapshot_id: str | None, *, environment: str | None = None
     return found
 
 
+# == P10-01 (TD-652): the authority domains, as DATA ====================================================
+# Until this layer the gate read ``tuple(domain) == AUTHORITY_DOMAIN``, a literal of this module, so a
+# grant of any other observable -- however complete and well formed -- failed the gate by its own name and
+# could not be activated by configuration. ``TD-652`` registered that as "the guarantee that is in the way"
+# and recommended, for the day a second domain is transferred, that the gate ADMIT a domain from a registry
+# and keep the constant as the default. This is that registry.
+#
+# WHAT IT DOES NOT DO, and this is the point. Admitting a domain is not authorizing it: the other nine
+# conditions of the gate are untouched, and for a non-pressure domain the tenth -- the explicit development
+# grant -- has NO routed grant module, so it refuses by its own name. Every negative control of
+# ``test_perfusion_authority_domain.py`` is exercised one at a time, with its positive control.
+
+PRESSURE_DOMAIN_ID = "pressure"
+PERFUSION_DOMAIN_ID = "perfusion"
+#: The two labels the legacy display derives from the SAME refill number. They are not a domain of their
+#: own and they are never owned fields: a write rederives them from the number it writes, exactly as the
+#: display's mean pressure is derived from the two pressures beside it.
+PERFUSION_DERIVED_LABELS = ("peripheral_perfusion", "extremities")
+#: The two derivations ``family_engine._surface`` takes from the SAME refill number, in the engine's hidden
+#: state. A write that moved the number and left them behind would leave the engine's own internals
+#: describing the previous one.
+PERFUSION_HIDDEN_DERIVATIONS = ("tissue_perfusion", "oxygen_delivery")
+#: The two fields of the legacy family state that the mental-status recovery gate WRITES, and that the
+#: perfusion isolation restores. Read from ``family_engine`` by the layer that owns the restoration; named
+#: here so the containment check can tell a restored field from an out-of-domain write.
+PERFUSION_PROTECTED_STATE_FIELDS = ("perfusion_recovered_min", "mental_recovered")
+#: Refusals of the admissibility check. Each one is a name a test can ask for on its own.
+DOMAIN_NOT_REGISTERED = "THE_AUTHORITY_GATE_ADMITS_NO_SUCH_DOMAIN"
+DOMAIN_IS_EMPTY = "AN_AUTHORITY_DOMAIN_CANNOT_BE_EMPTY"
+DOMAIN_MIXES_TWO_DOMAINS = "AN_AUTHORITY_DOMAIN_MAY_NOT_MIX_THE_FIELDS_OF_TWO_REGISTERED_DOMAINS"
+DERIVED_LABELS_ARE_NOT_OWNED = "A_DERIVED_DISPLAY_LABEL_IS_NEVER_AN_OWNED_FIELD_OF_A_DOMAIN"
+NO_GRANT_MODULE_ROUTED = "NO_GRANT_MODULE_IS_ROUTED_FOR_THIS_AUTHORITY_DOMAIN"
+NO_ADAPTER_REGISTERED = "NO_DOMAIN_ADAPTER_IS_REGISTERED_FOR_THIS_AUTHORITY_DOMAIN"
+
+
+@dataclass(frozen=True)
+class AuthorityDomainSpec:
+    """One admissible authority domain: which fields it owns, which it derives, and what it still lacks."""
+
+    domain_id: str
+    #: The fields the authority OWNS and writes, in the order the registry declares them.
+    fields: tuple
+    #: Fields the display derives from the owned ones. Written by the commit, never taken from the core.
+    derived_in_display: tuple = ()
+    #: Fields of ``state["hidden"]`` that the legacy engine derives from the SAME owned number, so a write
+    #: that left them behind would leave the engine's own internals talking about the previous value.
+    derived_hidden: tuple = ()
+    #: Fields of ``state["family_state"]`` that ANOTHER domain's mechanism writes and that the isolation
+    #: RESTORES to what the legacy trajectory would have left. Never chosen: restored.
+    protected_state_fields: tuple = ()
+    #: The grant id that would have to authorize this domain, as a plain string.
+    grant_id: str = ""
+    #: Whether this layer routes a grant module for it. Only the pressure domain does.
+    grant_module_is_routed: bool = False
+    #: Whether a live development authority exists for it today.
+    live: bool = False
+    note: str = ""
+
+    @property
+    def writable_observable_fields(self) -> tuple:
+        return tuple(self.fields) + tuple(self.derived_in_display)
+
+    @property
+    def writable_state_keys(self) -> tuple:
+        """The top-level state keys a write of this domain may touch, beyond ``observable``.
+
+        Nothing else may move, and the containment check reads this tuple instead of a literal. For the
+        pressure domain it is empty, so its check is exactly what it was.
+        """
+        return (("hidden",) if self.derived_hidden else ()) + (
+            ("family_state",) if self.protected_state_fields else ())
+
+
+PRESSURE_DOMAIN_SPEC = AuthorityDomainSpec(
+    domain_id=PRESSURE_DOMAIN_ID, fields=AUTHORITY_DOMAIN,
+    grant_id="GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V11", grant_module_is_routed=True, live=True,
+    note=("the live development authority of GI pressure: `map` carries DERIVED_IN_DISPLAY inside the "
+          "ownership contract and the commit derives it from the two pressures it writes"))
+PERFUSION_DOMAIN_SPEC = AuthorityDomainSpec(
+    domain_id=PERFUSION_DOMAIN_ID, fields=("crt",), derived_in_display=PERFUSION_DERIVED_LABELS,
+    derived_hidden=PERFUSION_HIDDEN_DERIVATIONS, protected_state_fields=PERFUSION_PROTECTED_STATE_FIELDS,
+    grant_id="GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V1", grant_module_is_routed=False, live=False,
+    note=("the capillary refill: its grant is PREPARED and NOT ACTIVE, no grant module is routed for it "
+          "here, and no parameter snapshot for it has ever been approved"))
+#: The registry. A domain outside it is refused by name, which is what keeps this from being a widening.
+AUTHORITY_DOMAINS: Mapping[str, AuthorityDomainSpec] = MappingProxyType({
+    PRESSURE_DOMAIN_ID: PRESSURE_DOMAIN_SPEC, PERFUSION_DOMAIN_ID: PERFUSION_DOMAIN_SPEC})
+
+
+def registered_domain(domain: Sequence[str] = AUTHORITY_DOMAIN) -> AuthorityDomainSpec | None:
+    """The registered spec whose owned fields are EXACTLY this domain, or ``None``."""
+    asked = tuple(str(name) for name in (domain or ()))
+    for spec in AUTHORITY_DOMAINS.values():
+        if asked == tuple(spec.fields):
+            return spec
+    return None
+
+
+def admissible_domain(domain: Sequence[str] = AUTHORITY_DOMAIN) -> tuple:
+    """``(ok, why)``: may the gate consider this domain at all? Admission is NOT authorization.
+
+    A domain is admissible only when it is exactly the owned fields of one registered spec. Cherry-picking
+    part of a domain, mixing two, or naming a label the display derives is refused, each by its own name.
+    """
+    asked = tuple(str(name) for name in (domain or ()))
+    if not asked:
+        return False, DOMAIN_IS_EMPTY
+    spec = registered_domain(asked)
+    if spec is not None:
+        return True, ""
+    labels = {name for item in AUTHORITY_DOMAINS.values() for name in item.derived_in_display}
+    named_labels = sorted(set(asked) & labels)
+    if named_labels:
+        return False, (f"{DERIVED_LABELS_ARE_NOT_OWNED}: {named_labels} are rederived from the number the "
+                       "authority writes, and a write that owned them could show a word of one engine "
+                       "beside a number of the other")
+    touched = sorted({item.domain_id for item in AUTHORITY_DOMAINS.values()
+                      if set(asked) & set(item.fields)})
+    if len(touched) > 1:
+        return False, f"{DOMAIN_MIXES_TWO_DOMAINS}: {touched}"
+    return False, (f"{DOMAIN_NOT_REGISTERED}: {list(asked)} is not the domain of any registered spec "
+                   f"{sorted(tuple(item.fields) for item in AUTHORITY_DOMAINS.values())}")
+
+
+# -- the adapter slots a LAYER fills, and that this module never fills itself ---------------------------
+# The perfusion wiring (its grant, its coherent source and its gate restoration) lives in its own layer,
+# and a guard of that layer forbids any application root module from naming it. So this module declares the
+# SLOT and never the import: a domain with no adapter refuses by ``NO_DOMAIN_ADAPTER_IS_REGISTERED...``,
+# and no application root module calls ``register_domain_adapter`` (proved by AST, not promised).
+_DOMAIN_ADAPTERS: dict = {}
+
+
+class AuthorityDomainRefused(Exception):
+    """A domain or an adapter that the registry does not admit. Never a silent default."""
+
+
+def register_domain_adapter(domain_id: str, adapter: Any) -> None:
+    """Register the layer that knows how to write a non-default domain. Refuses anything unregistered."""
+    name = str(domain_id)
+    if name not in AUTHORITY_DOMAINS:
+        raise AuthorityDomainRefused(f"{DOMAIN_NOT_REGISTERED}: {name!r}")
+    if name == PRESSURE_DOMAIN_ID:
+        raise AuthorityDomainRefused("the pressure domain is written by this module and takes no adapter")
+    if adapter is None:
+        _DOMAIN_ADAPTERS.pop(name, None)
+        return
+    declared = str(getattr(adapter, "DOMAIN_ID", "") or "")
+    if declared != name:
+        raise AuthorityDomainRefused(f"the adapter declares {declared!r} and was registered as {name!r}")
+    if str(getattr(adapter, "GRANT_ID", "") or "") != AUTHORITY_DOMAINS[name].grant_id:
+        raise AuthorityDomainRefused("the adapter does not name the grant id the registry pins for this "
+                                     f"domain ({AUTHORITY_DOMAINS[name].grant_id})")
+    _DOMAIN_ADAPTERS[name] = adapter
+
+
+def domain_adapter(domain: Sequence[str] = AUTHORITY_DOMAIN) -> Any | None:
+    """The registered adapter of this domain, or ``None``. ``None`` is the state of this repository."""
+    spec = registered_domain(domain)
+    return None if spec is None else _DOMAIN_ADAPTERS.get(spec.domain_id)
+
+
+def clear_domain_adapters() -> None:
+    """Empty the slots. Used by the tests that register one, so no test leaks an adapter into another."""
+    _DOMAIN_ADAPTERS.clear()
+
+
+def domain_point(mapping: Mapping | None, domain: Sequence[str] = AUTHORITY_DOMAIN) -> dict:
+    """The owned fields of a domain as plain floats: the shape a candidate digest is taken over.
+
+    ``pressure_point`` is this function with the default domain, and stays the name every published record
+    and every replay path uses.
+    """
+    source = dict(mapping or {})
+    point = {}
+    for name in tuple(domain):
+        value = source.get(name)
+        point[name] = (None if isinstance(value, bool) or not isinstance(value, (int, float))
+                       else round(float(value), 9))
+    return point
+
+
+#: P10-02 (TR-4): the name of the isolation a write of a non-pressure domain performs. It RESTORES the gate
+#: of another domain to what the legacy trajectory would have left; it never chooses a value for it.
+def lineage_verdict() -> dict:
+    """El veredicto de linaje que la condición `phase2_digest` de la compuerta evalúa, publicado para leerlo.
+
+    P10-01: existe para que una capa que sólo necesita SABER el estado del linaje no tenga que leer el arnés de
+    evidencia, que tiene su propia guarda de aislamiento (sólo la capa sombra declarada lo lee). No decide nada y no
+    cambia la compuerta: devuelve lo mismo que ella ya mira.
+    """
+    import runtime_shadow_evidence as ev
+    try:
+        member = rs.CORE_LINEAGE[-1]
+        real = getattr(ev.successor_status, "real", ev.successor_status)
+        return {"active_core": member.version_id, "status": str(real(member)),
+                "ok": bool(ev.core_lineage_ok())}
+    except Exception as error:                                    # una lectura nunca rompe a quien la pide
+        return {"active_core": None, "status": f"UNREADABLE ({type(error).__name__})", "ok": False}
+
+
+GATE_NEUTRALITY_RESTORATION = "GATE_NEUTRALITY_RESTORATION"
+
+
+def _declared_inner_fields(spec: "AuthorityDomainSpec", key: str) -> tuple:
+    """Which fields of a protected top-level state key a write of this domain may move."""
+    return {"hidden": tuple(spec.derived_hidden),
+            "family_state": tuple(spec.protected_state_fields)}.get(str(key), ())
+
+
+def write_containment_problems(before: Mapping, after: Mapping, domain: Sequence[str] = AUTHORITY_DOMAIN) -> list:
+    """Every field a write moved that this domain does not allow it to move. Defence in depth, by NAME.
+
+    Containment and not equality: a common value that happens to equal the legacy one moves nothing, and
+    that is not an out-of-domain write. For the pressure domain the allowed set is exactly its three
+    fields and no state key at all, so its check is what it always was.
+    """
+    spec = registered_domain(domain)
+    allowed_observable = set(AUTHORITY_DOMAIN if spec is None else spec.writable_observable_fields)
+    allowed_keys = () if spec is None else spec.writable_state_keys
+    left, right = dict(before), dict(after)
+
+    def same(one, two):
+        return canonical(one) == canonical(two)
+
+    problems = [key for key in sorted(set(left) | set(right))
+                if key not in ("observable", PROVENANCE_ANCHOR_KEY) and key not in allowed_keys
+                and not same(left.get(key), right.get(key))]
+    one, two = dict(left.get("observable") or {}), dict(right.get("observable") or {})
+    problems += sorted(f"observable.{key}" for key in set(one) | set(two)
+                       if key not in allowed_observable and not same(one.get(key), two.get(key)))
+    for key in allowed_keys:
+        declared = set(_declared_inner_fields(spec, key))
+        first, second = dict(left.get(key) or {}), dict(right.get(key) or {})
+        problems += sorted(f"{key}.{name}" for name in set(first) | set(second)
+                           if name not in declared and not same(first.get(name), second.get(name)))
+    return problems
+
+
 # -- the ownership contract ----------------------------------------------------------------------------
 
 def ownership(domain: Sequence[str] = AUTHORITY_DOMAIN) -> dict:
@@ -567,6 +808,12 @@ def ownership(domain: Sequence[str] = AUTHORITY_DOMAIN) -> dict:
         out.setdefault(name, COMMON)
     if "map" in out and {"sbp", "dbp"} <= set(domain):
         out["map"] = DERIVED_IN_DISPLAY
+    # P10-01: the same rule for any registered domain -- what the display derives from the owned number is
+    # written by the commit from that number and is never taken from the core. For the pressure domain the
+    # two lines above already said it, and they stay as they are so nothing of its contract moves.
+    spec = registered_domain(domain)
+    for name in (() if spec is None else spec.derived_in_display):
+        out[name] = DERIVED_IN_DISPLAY
     return out
 
 
@@ -671,6 +918,11 @@ def gate(state: Mapping | None = None, *, environ: Mapping[str, str] | None = No
         (declared_family is not None and str(declared_family) != str(family))
         or (declared_case is not None and str(declared_case) != str(case_id or "")))
     coherent, why_domain = domain_is_coherent(domain)
+    # P10-01 (TD-652): admissibility is a REGISTRY question, not a literal of this module any more. It is
+    # not authorization: the nine other conditions are untouched, and a non-pressure domain has no routed
+    # grant module here, so the tenth refuses by its own name.
+    admissible, why_admissible = admissible_domain(domain)
+    domain_spec = registered_domain(domain)
     # P3-240: the grant is read from its own registry (never from the environment, a file or the caller) and must name THIS run.
     import runtime_pressure_grant as grants
     member = rs.CORE_LINEAGE[-1]
@@ -679,7 +931,35 @@ def gate(state: Mapping | None = None, *, environ: Mapping[str, str] | None = No
     reconstruction = historical_reconstruction(environ)
     import runtime_tone_snapshot as tone_snapshot
     tone_named = tone_snapshot.named(environ)
-    if tone_named:
+    if domain_spec is not None and domain_spec.domain_id != PRESSURE_DOMAIN_ID:
+        # P10-01 (TD-652): a registered domain that is NOT the pressure one is judged by its own grant and
+        # by nothing else. Falling back to the pressure grant, or to the norepinephrine one, is the silent
+        # fallback the perfusion grant's failure policy forbids by name. This layer routes no grant module
+        # for it -- the layer that owns that grant is one no application root module may name -- so without
+        # a registered adapter the condition refuses with both names, and with one it is that adapter's own
+        # grant that answers (and today it answers False, by three independent routes of its own).
+        adapter = domain_adapter(domain)
+        if adapter is None:
+            grant_ok, grant_why = False, [f"{NO_ADAPTER_REGISTERED}: {domain_spec.domain_id}",
+                                          f"{NO_GRANT_MODULE_ROUTED}: {domain_spec.grant_id}"]
+        else:
+            try:
+                permitted, why = adapter.grant_permits(
+                    case_id=case_id,
+                    environment=str(environ.get(ENVIRONMENT_FLAG, "") or "").strip().lower() or None,
+                    snapshot_id=snapshot_id, family=family, domain=tuple(domain),
+                    lineage={"version_id": member.version_id, "digest": member.digest})
+                grant_ok, grant_why = bool(permitted), [str(item) for item in (why or ())]
+            except Exception as error:
+                grant_ok, grant_why = False, [f"{NO_ADAPTER_REGISTERED}: the adapter of "
+                                              f"{domain_spec.domain_id} refused ({type(error).__name__})"]
+        if tone_named:
+            grant_ok, grant_why = False, list(grant_why) + [
+                "a tone selector never opens an authority domain other than the pressure one"]
+        if reconstruction:
+            grant_ok, grant_why = False, list(grant_why) + [
+                "a historical reconstruction names a superseded PRESSURE grant and opens no other domain"]
+    elif tone_named:
         # P3-489/492 (FD-AUTHNE-08): an environment that names a tone snapshot is judged by the norepinephrine grant ALONE. The earlier grants are never consulted for it (they say norepinephrine is not granted), and
         # a run that names no tone snapshot is judged by them exactly as before.
         grant_ok, grant_why = _norepinephrine_permission(environ, case_id=case_id, snapshot_id=snapshot_id, family=family, domain=tuple(domain),
@@ -690,7 +970,7 @@ def gate(state: Mapping | None = None, *, environ: Mapping[str, str] | None = No
                                              historical_reconstruction=reconstruction, rebuilt_lineages=ev.rebuilt_predecessors() if reconstruction else ())
     # P3-379 (adversarial review, finding 6): the grant that permits the run also has to agree, AT RUN TIME, with the configuration the binding would execute (checked here and not in the grant module,
     # which imports nothing of the repository on purpose: ``test_phase3_pressure_grant.py::test_g12``).
-    if grant_ok and not tone_named:
+    if grant_ok and not tone_named and domain_spec is PRESSURE_DOMAIN_SPEC:
         bound_grant = grants.grant_for_snapshot(str(snapshot_id or ""), reconstruction)
         if bound_grant is not None and not binding_agrees_with_the_grant(bound_grant):
             grant_ok, grant_why = False, [f"{grants.CONFIGURATION_MISMATCH}: the configuration digest the grant pins is not the one the binding would execute"]
@@ -707,7 +987,7 @@ def gate(state: Mapping | None = None, *, environ: Mapping[str, str] | None = No
                             and not identity_declared_against_state),
         "environment": str(environ.get(ENVIRONMENT_FLAG, "") or "").strip().lower()
                        in ALLOWED_ENVIRONMENTS,
-        "authority_domain": coherent and tuple(domain) == AUTHORITY_DOMAIN,
+        "authority_domain": coherent and admissible,
         "no_pilot": not is_pilot,
         "no_unsupported_action": unsupported is not None and not tuple(unsupported),
         "phase2_digest": ev.core_lineage_ok(),
@@ -740,7 +1020,8 @@ def gate(state: Mapping | None = None, *, environ: Mapping[str, str] | None = No
     if not conditions["environment"]:
         reasons.append(f"{ENVIRONMENT_FLAG} is not one of {list(ALLOWED_ENVIRONMENTS)}")
     if not conditions["authority_domain"]:
-        reasons.append(why_domain or f"the domain must be exactly {list(AUTHORITY_DOMAIN)}")
+        reasons.append(why_domain or why_admissible
+                       or f"the domain must be one of {[list(item.fields) for item in AUTHORITY_DOMAINS.values()]}")
     if not conditions["no_pilot"]:
         reasons.append(f"authority is impossible in the first pilot: {why_pilot}")
     if unsupported is not None and not conditions["no_unsupported_action"]:
@@ -921,6 +1202,14 @@ class AuthorityTransaction:
     #: Materialized by ``validate`` when it refuses, so a failure cannot be silent even if the caller
     #: ignores the returned ``False``.
     rollback: dict | None = field(default=None, init=False)
+    #: P10-02: the UNTOUCHED pre-turn state and how many minutes the turn crossed. A domain whose write has to
+    #: restore another mechanism's state needs both, and a write that needs them and does not have them fails
+    #: closed. The pressure domain needs neither, so they stay ``None``/``0`` and its commit is unchanged.
+    turn_before: Mapping[str, Any] | None = field(default=None, init=False)
+    advanced_minutes: int = field(default=0, init=False)
+    #: What the domain adapter restored and what it rederived, recorded so a reader sees it was restored and
+    #: not chosen. ``None`` for the pressure domain, which restores nothing.
+    isolation: dict | None = field(default=None, init=False)
 
     @classmethod
     def open_for(cls, state: Mapping, *, environ: Mapping[str, str] | None = None,
@@ -935,9 +1224,17 @@ class AuthorityTransaction:
                    snapshot=approved_snapshot(decision.snapshot_id))
 
     # -- stages ----------------------------------------------------------------------------------------
-    def capture(self, authoritative: Mapping) -> "AuthorityTransaction":
-        """Copy the authoritative state as it is before this minute. Nothing is written."""
+    def capture(self, authoritative: Mapping, *, turn_before: Mapping | None = None,
+                advanced_minutes: int = 0) -> "AuthorityTransaction":
+        """Copy the authoritative state as it is before this minute. Nothing is written.
+
+        P10-02: ``turn_before`` is the state as it stood BEFORE the engine advanced this turn, and
+        ``advanced_minutes`` how many minutes it crossed. Only a domain whose write restores another
+        mechanism's state reads them; the pressure domain ignores both and its path is unchanged.
+        """
         self.before = deepcopy(dict(authoritative))
+        self.turn_before = None if turn_before is None else deepcopy(dict(turn_before))
+        self.advanced_minutes = _as_int(advanced_minutes)
         return self
 
     def compute(self, candidate: Mapping, legacy: Mapping | None = None) -> "AuthorityTransaction":
@@ -965,8 +1262,11 @@ class AuthorityTransaction:
         digests_are_digests = all(is_digest(value) for value in (replay_digest, expected_digest))
         checks = {
             "snapshot_approved": wellformed,
+            # P10-01 (TD-652): the registry decides which domains are admissible, and ``AUTHORITY_DOMAIN``
+            # is its default. Admitting a domain is not authorizing it: ``snapshot_approved`` and the
+            # gate re-evaluated at commit still have to hold, and for a non-pressure domain they do not.
             "domain_coherent": domain_is_coherent(self.domain)[0]
-                               and tuple(self.domain) == AUTHORITY_DOMAIN,
+                               and admissible_domain(self.domain)[0],
             "case_eligible": self.case_id in AUTHORITY_CASES and self.family == AUTHORITY_FAMILY,
             "candidate_complete": bool(self.candidate) and all(
                 self.candidate.get(name) is not None for name in self.domain),
@@ -1052,6 +1352,49 @@ class AuthorityTransaction:
             observable = dict(prepared.get("observable") or {})
             observable.update(values)
             prepared["observable"] = observable
+            # P10-02: a domain whose display labels, hidden derivations or isolated gate have to be
+            # rewritten from the SAME number does it HERE, inside the transaction, so a restoration that
+            # cannot be computed aborts the commit instead of leaving a half-isolated state behind. The
+            # pressure domain registers no adapter and this is a no-op for it, byte for byte.
+            spec = registered_domain(self.domain)
+            if spec is not None and spec.domain_id != PRESSURE_DOMAIN_ID:
+                adapter = domain_adapter(self.domain)
+                if adapter is None:
+                    raise AuthorityRefused(f"{NO_ADAPTER_REGISTERED}: {spec.domain_id}")
+                legacy_point = dict(self.legacy_counterfactual or {})
+                completed = adapter.complete_write(
+                    prepared, point={name: values.get(name) for name in spec.fields},
+                    turn_before=self.turn_before, advanced_minutes=self.advanced_minutes,
+                    legacy_refill=legacy_point.get(spec.fields[0]))
+                found = write_containment_problems(target, completed, self.domain)
+                if found:
+                    raise AuthorityRefused(f"{OUT_OF_DOMAIN_WRITE}: {found}")
+                prepared = dict(completed)
+                self.isolation = {
+                    "domain": spec.domain_id, "kind": GATE_NEUTRALITY_RESTORATION,
+                    "restored_state_fields": {
+                        name: deepcopy(dict(prepared.get("family_state") or {}).get(name))
+                        for name in spec.protected_state_fields},
+                    "rederived_display_labels": {
+                        name: dict(prepared.get("observable") or {}).get(name)
+                        for name in spec.derived_in_display},
+                    "rederived_hidden": {name: dict(prepared.get("hidden") or {}).get(name)
+                                         for name in spec.derived_hidden},
+                    "advanced_minutes": self.advanced_minutes,
+                }
+                # Quien escribe no es quien juzga: la restauración se MIDE contra el paso heredado recalculado
+                # desde el estado previo al turno, y un estado que la trayectoria heredada no habría producido
+                # aborta el commit. Un adaptador que no sepa juzgarse a sí mismo no escribe.
+                judge = getattr(adapter, "restoration_problems", None)
+                if judge is None:
+                    raise AuthorityRefused(f"{NO_ADAPTER_REGISTERED}: {spec.domain_id} cannot judge its own "
+                                           "restoration")
+                left = judge(prepared, turn_before=self.turn_before,
+                            legacy_refill=legacy_point.get(spec.fields[0]),
+                            advanced_minutes=self.advanced_minutes)
+                if left:
+                    raise AuthorityRefused(f"{GATE_NEUTRALITY_RESTORATION}: {left}")
+                self.isolation["the_restoration_was_measured_against_the_legacy_step"] = True
         except Exception as error:
             self.state = ABORTED
             self.reason = self.reason or str(error)
@@ -1095,6 +1438,9 @@ class AuthorityTransaction:
                            for item in self.divergence],
             "validation_failures": list(self.failures),
             "committed": list(self.committed),
+            # P10-02: what the write restored and what it rederived from the same number. ``None`` for the
+            # pressure domain, which restores nothing and rederives only the display's own mean.
+            "isolation": (None if self.isolation is None else dict(self.isolation)),
             "reason": self.reason,
             # A transaction carries its approved point as a mapping, not an id: the id is read from the point itself. A malformed
             # or absent snapshot reports the committed default profile, exactly as before (it is a record, never a selection).
@@ -1582,14 +1928,13 @@ def digest_of(payload: Any) -> str:
 
 
 def pressure_point(mapping: Mapping | None) -> dict:
-    """The pressure domain of a mapping as plain floats: the shape a candidate digest is taken over."""
-    source = dict(mapping or {})
-    point = {}
-    for name in AUTHORITY_DOMAIN:
-        value = source.get(name)
-        point[name] = (None if isinstance(value, bool) or not isinstance(value, (int, float))
-                       else round(float(value), 9))
-    return point
+    """The pressure domain of a mapping as plain floats: the shape a candidate digest is taken over.
+
+    P10-01: one definition, ``domain_point`` with the default domain. It kept its own copy of the loop
+    until a second domain existed, and two copies of a digest shape is exactly the defect the mean pressure
+    cost once (``apply_shape``).
+    """
+    return domain_point(mapping, AUTHORITY_DOMAIN)
 
 
 #: The keys the runtime uses for an order's class: ``type`` in the engine's action summaries, ``class`` in
@@ -2452,7 +2797,12 @@ class AuthoritySite:
         written = shaped_like_legacy(candidate, legacy_observable)
         transaction = AuthorityTransaction(minute=minute, case_id=self.case_id, family=self.family,
                                            domain=self.domain, snapshot=self.snapshot)
-        transaction.capture(after).compute(written, legacy_point)
+        # P10-02: the transaction is told the UNTOUCHED pre-turn state and how many minutes the turn crossed, so
+        # a domain whose write has to restore another mechanism's state can compute what the legacy trajectory would
+        # have left -- inside the transaction, and failing closed when it cannot. The pressure domain reads neither.
+        transaction.capture(after, turn_before=before,
+                            advanced_minutes=minute - _as_int(dict(before or {}).get("sim_time"))
+                            ).compute(written, legacy_point)
         # P3-216 (NEW-06) and the review's F3: EVERY failure the shadow recorded since the last judged turn refuses this one. A turn that advances the clock
         # by N minutes is one commit of the end state; filtering on ``minute == end`` let a failure at minute k < N commit (found by this cycle's probe), and
         # a window on the minute stamp still let a failure stamped at the turn's START (a capture that failed) or recorded during a no-advance turn escape.
@@ -2517,12 +2867,14 @@ class AuthoritySite:
             label = GATE_REFUSED if "gate refuses" in str(refused) else COMMIT_REFUSED
             return self._hard_fail(minute, f"{label}: {refused}", ran, provenance=provenance,
                                    transaction=transaction)
-        moved = self._moved(after, prepared)
-        if not moved <= {"sbp", "dbp", "map"}:
-            # P3-19C, defence in depth: what reached the state is compared with what may be owned. The
-            # test is containment, not equality: a common pressure that happens to equal the legacy one
-            # moves nothing, and that is not an out-of-domain write.
-            return self._hard_fail(minute, f"{OUT_OF_DOMAIN_WRITE}: {sorted(moved)}", ran,
+        # P3-19C, defence in depth: what reached the state is compared with what may be owned. The test is
+        # containment, not equality: a common pressure that happens to equal the legacy one moves nothing, and
+        # that is not an out-of-domain write. P10-02: the allowed set is the DOMAIN's, read from the registry --
+        # for the pressure domain it is exactly the three fields and no state key, as it always was.
+        out_of_domain = write_containment_problems(after, prepared, self.domain)
+        moved = self._moved(after, prepared, allow_keys=self._allowed_state_keys())
+        if out_of_domain:
+            return self._hard_fail(minute, f"{OUT_OF_DOMAIN_WRITE}: {sorted(out_of_domain)}", ran,
                                    provenance=provenance, transaction=transaction)
         if self.grant is not None:
             # P3-273: a REAL commit writes the monotonic provenance anchor into the patient state it hands back, AFTER the out-of-domain check (the anchor is metadata that widens no domain): the
@@ -2618,16 +2970,32 @@ class AuthoritySite:
                 return None
             held = next(record for record in reversed(self.records) if _as_int(record.get("minute")) == minute and record.get("committed"))
             written, legacy_then = dict(held.get("written_candidate") or {}), held.get("legacy_counterfactual")
-            if not written or legacy_then is None or pressure_point(dict(after).get("observable")) != dict(legacy_then):
+            if not written or legacy_then is None or domain_point(dict(after).get("observable"), self.domain) != dict(legacy_then):
                 return None
             prepared = dict(deepcopy(dict(after)))
-            observable = dict(prepared.get("observable") or {})
-            observable.update({"sbp": written["sbp"], "dbp": written["dbp"]})
-            mean = derived_map(written.get("sbp"), written.get("dbp"))
-            if mean is not None:
-                observable["map"] = mean
-            prepared["observable"] = observable
-            return prepared if self._moved(after, prepared) <= {"sbp", "dbp", "map"} else None
+            spec = registered_domain(self.domain)
+            if spec is None or spec.domain_id == PRESSURE_DOMAIN_ID:
+                observable = dict(prepared.get("observable") or {})
+                observable.update({"sbp": written["sbp"], "dbp": written["dbp"]})
+                mean = derived_map(written.get("sbp"), written.get("dbp"))
+                if mean is not None:
+                    observable["map"] = mean
+                prepared["observable"] = observable
+            else:
+                # P10-02: the same re-assertion for a registered domain that is not the pressure one. The clock
+                # did not move in this turn, so the gate of the other domain did not move either and what the
+                # legacy trajectory would have left is what is already there (``advanced_minutes=0``): the
+                # re-assertion rewrites the number, its two words and its two hidden derivations, and leaves the
+                # gate where the engine left it. Without an adapter there is no re-assertion, and None is a
+                # re-assertion that did not happen -- never a write of a value nobody could build.
+                adapter = domain_adapter(self.domain)
+                if adapter is None:
+                    return None
+                prepared = dict(adapter.complete_write(
+                    prepared, point={name: written.get(name) for name in spec.fields},
+                    turn_before=after, advanced_minutes=0,
+                    legacy_refill=dict(legacy_then).get(spec.fields[0])))
+            return prepared if not write_containment_problems(after, prepared, self.domain) else None
         except Exception:
             return None
 
@@ -2670,9 +3038,18 @@ class AuthoritySite:
                 return pressure_point(item["derived"])
         return None
 
+    def _allowed_state_keys(self) -> tuple:
+        """The top-level state keys a write of THIS domain may touch beyond ``observable``. Empty for pressure."""
+        spec = registered_domain(self.domain)
+        return () if spec is None else spec.writable_state_keys
+
     @staticmethod
-    def _moved(before: Mapping, after: Mapping) -> set:
-        """Which observable fields a commit actually changed, and whether it touched anything else."""
+    def _moved(before: Mapping, after: Mapping, allow_keys: Sequence[str] = ()) -> set:
+        """Which observable fields a commit actually changed, and whether it touched anything else.
+
+        P10-02: ``allow_keys`` are the top-level state keys the domain's isolation may touch; they are judged
+        field by field by ``write_containment_problems`` instead. With the default (empty) this is what it was.
+        """
         left, right = dict(before), dict(after)
         # Canonical forms, not ``!=``: the review showed that a value comparing by identity, or a NaN,
         # reported itself as moved against its own deep copy, and produced a refusal that was not true.
@@ -2680,7 +3057,8 @@ class AuthoritySite:
             return canonical(one) == canonical(two)
 
         outside = {key for key in set(left) | set(right)
-                   if key not in ("observable", PROVENANCE_ANCHOR_KEY) and not same(left.get(key), right.get(key))}
+                   if key not in ("observable", PROVENANCE_ANCHOR_KEY) and key not in tuple(allow_keys)
+                   and not same(left.get(key), right.get(key))}
         if outside:
             return outside
         one, two = dict(left.get("observable") or {}), dict(right.get("observable") or {})
