@@ -971,3 +971,69 @@ instantánea.
    decisión sino una certificación sobre candidato inmutable.
 
 **Quién decide.** Docente (TR-2, TR-3) y arquitectura (TR-1). **Estado:** las tres abiertas.
+
+---
+
+## La concesión del relleno capilar: lo que el ciclo del 2026-12-29 midió sobre TR-1, TR-2 y TR-3
+
+Evidencia: `docs/PHASE9_PERFUSION_GRANT.md`, rama `phase-9-perfusion-grant`. **Ninguna activación ocurrió**: la
+concesión `GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V1` está emitida con estado `PREPARED_NOT_ACTIVE`, `permits()`
+devuelve `False` por tres vías independientes, `may_write()` sigue devolviendo `False` y
+`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
+
+### Reconciliación de las tres filas anteriores
+
+| fila | qué dice ahora la medición |
+|---|---|
+| **TR-1** | **Su premisa era parcialmente falsa y se corrige con el número.** Decía que «por la ruta de escritura esos lectores reciben el número sin que haya que editar nada». Medido llamando a cada uno tal como está: **reciben 4 de 6** (`clinical_update`, `current_findings`, `examination_finding` y —justamente— `_perfusion_is_recovered`); **no reciben 2**: `_surface` **sobreescribe** el valor al minuto siguiente y `generate_cognitive_encounter` **no lee** el campo vivo de ningún encuentro en curso. La recomendación (b) **se sostiene para tres** y queda **improcedente para tres**, cada uno por su razón: ver TR-5. |
+| **TR-2** | **Construida y medida, no resuelta.** La alternativa (b) —aislar— está implementada como `GATE_NEUTRALITY_RESTORATION` y verificada sobre los 27 minutos en que la compuerta cambiaría de veredicto. El acoplamiento está cuantificado: **1 de 8 brazos**, **27 de 60 minutos**, mayor diferencia del contador **46 minutos**, y en ese brazo la recuperación que el motor fija en el minuto 94 **nunca ocurriría**. Lo que queda es la pregunta clínica, no la plomería: ver TR-4. |
+| **TR-3** | **Sin cambio de recomendación: todavía no.** Lo que cambia es que ahora la lista de lo que falta es exacta y está separada: **cuatro certificaciones técnicas** y **cuatro aprobaciones docentes** (`docs/PHASE9_PERFUSION_GRANT.md` §5). Y hay una razón estructural nueva: la compuerta de autoridad exige hoy el dominio de presión exacto, así que esta concesión **no se puede activar por configuración** por completa que esté. |
+
+### TR-4 · ¿Es la neutralidad de la compuerta del estado mental lo clínicamente correcto?
+
+1. **Problema.** El aislamiento está construido: la escritura del relleno deja el estado de la compuerta donde la
+   trayectoria heredada lo habría dejado, y sólo puede restaurar, nunca elegir. Pero **que la neutralidad sea lo
+   clínicamente correcto no está decidido**. Medido: en el brazo de dos unidades del paciente de 57 años el relleno
+   del núcleo cruza los 3,5 s (3,5046 en el minuto 84) mientras el heredado se queda en 3,1, de modo que el motor
+   heredado declara la perfusión recuperada y el núcleo no. **[MEDIDO]**
+2. **Alternativas.** (a) Neutralidad: la compuerta sigue leyendo la trayectoria heredada, construido y probado.
+   (b) Dejar que el relleno común mueva la compuerta, con una concesión que **sí** nombre la consciencia.
+   (c) Mover la compuerta a la relación del propio núcleo (presión → flujo → entrega → carga), que ya existe y no lee
+   el relleno.
+3. **Recomendada: (a) por ahora, con (c) como destino.** (a) es lo único que no concede autoridad implícita hoy.
+   (c) es donde la fisiología pone la relación, y resolvería el problema en el origen en vez de restaurarlo al final;
+   pero exige una concesión de consciencia que no existe y la limitación
+   `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue abierta. (b) **no** sin una concesión que nombre la consciencia.
+4. **Efecto.** Sobre el paciente: en estos dos casos **ninguno visible**, porque los dos llegan «Alert» y
+   `_mental_after_recovery` devuelve el estado sin tocar. **Eso es una propiedad del caso, no del mecanismo**, y por
+   eso no cuenta como garantía: un caso de la misma familia que llegara por debajo de «Alert» haría visible el
+   peldaño.
+5. **Sin resolverla.** Todo lo demás: la concesión está emitida, el cableado está construido y medido, y la
+   restauración impide hoy cualquier movimiento de la compuerta.
+6. **Requisito.** Resolverla **antes** de activar la concesión. No hay ancla publicada para el umbral de 3,5 s del
+   motor heredado, de modo que (b) sería una decisión de modelado tuya.
+
+### TR-5 · ¿A qué lectores sellados se renuncia a enrutar, ahora que se sabe cuáles reciben el valor?
+
+1. **Problema.** El mandato aprueba renunciar «cuando se demuestre que reciben correctamente el valor común». Está
+   demostrado, y el resultado se parte en dos: **tres reciben** el valor por la ruta de escritura
+   (`clinical_update`, `current_findings`, `examination_finding`) y **tres no admiten la renuncia**, cada uno por una
+   razón distinta. **[MEDIDO]**
+2. **Alternativas.** (a) Renunciar a los tres que reciben y tratar los otros tres por su propia vía.
+   (b) Renunciar a los seis, que para `_perfusion_is_recovered` significaría conceder la consciencia de contrabando.
+   (c) Abrir una sucesión declarada del cierre de la Fase 2 para los seis.
+3. **Recomendada: (a).** Para los tres que reciben, enrutarlos sería una sucesión del lector sin beneficio medido.
+   Los otros tres no son casos de renuncia: `_perfusion_is_recovered` es de **otro dominio** y lo que necesita es el
+   aislamiento de TR-4; `_surface` **no lee** el campo vivo y lo que necesita es una **re-aserción** por minuto
+   comprometido, que es certificación técnica y no decisión; `generate_cognitive_encounter` corre **al generar** el
+   caso y no lee ningún campo vivo, de modo que decir «recibe bien el valor» sería falso.
+4. **Efecto.** Ninguno sobre lo que el residente ve: nada se enruta ni se edita, y los seis módulos están byte a byte
+   como estaban.
+5. **Sin resolverla.** Todo: la medición está hecha y ningún módulo sellado se tocó.
+6. **Requisito.** Si se elige (c), la sucesión debe declararse antes de cualquier activación, con el cierre de la
+   Fase 2 reconstruible byte a byte.
+
+**Quién decide.** Docente (TR-4, TR-5, y las cuatro aprobaciones docentes del §5 de
+`docs/PHASE9_PERFUSION_GRANT.md`). Las cuatro certificaciones técnicas del mismo §5 **no son decisiones**.
+**Estado:** TR-4 y TR-5 abiertas; TR-1 reconciliada y repartida en TR-5; TR-2 construida y pendiente en TR-4; TR-3
+sin cambio.
