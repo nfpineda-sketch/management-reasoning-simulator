@@ -5015,3 +5015,24 @@ sigue abierta); sin cambiar lo que ve el residente; sin tocar el lector, `family
 `active_order_context.py`, `clinical_cases.py`, `validation/`, los baselines, las instantáneas ni ningún registro
 sellado anterior; sin tocar `demo-estable` ni su despliegue; sin PR, merge ni despliegue; piloto con residentes
 **pospuesto**.
+
+### 2026-12-29 · Hemorragia: la cuenta del volumen intravascular (punto 3 del mandato)
+
+| id | decisión | estado |
+|---|---|---|
+| FD-HAEM-01 | Las cinco piezas del punto 3 se consolidan **midiendo dónde vive cada una**, no escribiéndolas de nuevo. El mapa (`test_haemorrhage_consolidation_analysis.py`, `map_problems() == []`) dice que **dos** están en el núcleo común (balance intravascular, reposición) y **tres** siguen en la capa transitoria (déficit de llegada, pérdida persistente, control de la fuente). | medido |
+| FD-HAEM-02 | Las tres que faltan **no se mueven** al núcleo en esta etapa: las tres están bloqueadas por una magnitud provisional (`ML_EQ_PER_ML_LOST` = 1,0 en dos de ellas, `ABX_EFFECT_DRAINED` = 0,007 en la tercera). Resolverlas es decisión clínica; el punto 4 del mandato prohíbe adoptar magnitudes arbitrarias. | **decisión clínica pendiente** |
+| FD-HAEM-03 | El candidato independiente es `phase6_mechanisms/intravascular_balance.py`: **una sola cuenta del volumen**, que no introduce ninguna magnitud y **sólo lee** las seis cantidades que el núcleo ya lleva por separado en `BloodState`. Etapa `EXPERIMENTAL_CANDIDATE`, apagado por omisión, ningún adaptador registrado lo declara (comprobado por inspección de los 10). | implementado |
+| FD-HAEM-04 | **No es** `integration.check_blood_identity`. Aquélla liga `V` y `Hb` a **un estado**; ésta descompone **el curso** en sus términos. Las dos valen a la vez y ninguna implica la otra: se comprobó que el núcleo acepta cada estado de un curso cuya cuenta dice otra cosa. | medido |
+| FD-HAEM-05 | **La identidad cierra** en los 61 minutos de los dos pacientes de GI, y también con hemostasia, con una unidad de glóbulos y con ambas. Lo perdido nunca disminuye en ninguno de los cuatro cursos. | verificado experimentalmente |
+| FD-HAEM-06 | **Hallazgo:** el control de la fuente **corta la pérdida y no añade volumen** — perdido 150,00 → 57,75 mL, retenido idéntico en 0,00. Es la afirmación central sobre la quinta pieza, medida término por término. | medido |
+| FD-HAEM-07 | **Hallazgo:** los términos **no son independientes**. El relleno transcapilar depende de la reposición (15,73 mL sin intervención; 0,91 mL con una unidad). Quien lea las cinco piezas como cinco sumandos independientes se equivocará. | medido |
+| FD-HAEM-08 | **Hallazgo:** una unidad de glóbulos deja el volumen **positivo** (−150,91 mL faltantes), y **eso no es un error**: se transfunde por contenido de oxígeno y no sólo por volumen. `missing_ml` es un volumen y **no una gravedad**; leerlo como gravedad exigiría una escala que el candidato no tiene y no inventa. | medido |
+| FD-HAEM-09 | **Hallazgo:** el déficit de llegada vale cero en los dos casos **porque ninguno lo declara** (comprobado contra el banco real, no supuesto). Cero no es «llegó bien»: es no declarado, como `TD-176` ya había medido. Ese término **no está ejercitado por ningún paciente del banco**. | medido |
+| FD-HAEM-10 | La prohibición «no calibres el núcleo para reproducir el motor heredado» se cumple **por construcción**: el candidato no escribe ningún parámetro, no elige ningún número y no compara con el heredado en ningún punto; del heredado sólo lee el volumen intravascular del paciente. | verificado |
+
+**Sin:** certificación técnica, validación clínica, validación educativa, magnitud resuelta, pieza movida al núcleo,
+cambio en `clinical_core/`, en el lector, en `clinical_cases.py`, en `validation/`, en los baselines, en las
+concesiones, en las instantáneas ni en ningún registro sellado; sin ampliar ninguna autoridad
+(`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`), sin cambiar lo que ve el residente, sin tocar `demo-estable` ni
+su despliegue, y con el piloto **pospuesto**. Expediente: `docs/PHASE7_HAEMORRHAGE_CONSOLIDATION.md`.

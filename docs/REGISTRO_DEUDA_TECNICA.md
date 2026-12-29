@@ -9599,3 +9599,30 @@ dos huellas de concesión por el nombre de su constante**, no por su valor anter
 leerlo antes y fallaba **en silencio** si entre medias el archivo cambiaba, que fue lo que pasó la primera vez—. El
 procedimiento es: fijar el digesto **al final**, cuando la etapa ya no se toca, y volver a correrlo tras cualquier
 edición posterior del núcleo.
+
+## TD-585 · Tres de las cinco piezas de la hemorragia siguen fuera del núcleo, bloqueadas por una magnitud
+
+**Qué:** el déficit de llegada, la pérdida persistente y el control de la fuente viven en `phase6_mechanisms/`, y
+las tres están bloqueadas por una magnitud provisional (`ML_EQ_PER_ML_LOST` = 1,0; `ABX_EFFECT_DRAINED` = 0,007).
+**Por qué sigue abierta:** resolverlas es decisión clínica y el punto 4 del mandato prohíbe adoptar magnitudes
+arbitrarias. **Qué la cerraría:** una decisión docente sobre cada magnitud, y después el movimiento al núcleo.
+**Riesgo si no se cierra:** la capa transitoria no se puede retirar (punto 6 del mandato). **Medido en:**
+`test_haemorrhage_consolidation_analysis.py`. **Decisión:** FD-HAEM-02.
+
+## TD-586 · El déficit de llegada no está ejercitado por ningún paciente del banco
+
+**Qué:** ningún caso de GI declara `engine.trauma.arrival_deficit`, así que ese término de la cuenta vale cero en
+los dos pacientes y la identidad cierra hoy con **cuatro** piezas, no con cinco. **Por qué sigue abierta:** declarar
+la severidad de llegada es la decisión clínica `D0`, ya propuesta y no tomada. **Qué la cerraría:** que un caso la
+declare, lo que haría el término distinto de cero sin tocar una línea del candidato. **Riesgo si no se cierra:** una
+pieza implementada que nadie prueba en un encuentro real. **Medido en:** `test_haemorrhage_consolidation.py::test_b3`.
+**Decisión:** FD-HAEM-09.
+
+## TD-587 · Los términos de la cuenta están acoplados y nada lo declaraba
+
+**Qué:** el relleno transcapilar depende de la reposición (15,73 → 0,91 mL con una unidad de glóbulos). Es
+fisiológicamente correcto, pero nada en el repositorio decía que los términos no fueran independientes, y una
+lectura que los sume como cinco sumandos sueltos se equivoca. **Por qué sigue abierta:** queda declarado en el
+candidato y en el expediente, no en el núcleo. **Qué la cerraría:** que la documentación del propio `BloodState`
+nombre el acoplamiento. **Riesgo si no se cierra:** una lectura futura que atribuya a la reposición un efecto que es
+del relleno. **Medido en:** `test_haemorrhage_consolidation.py::test_b5`. **Decisión:** FD-HAEM-07.
