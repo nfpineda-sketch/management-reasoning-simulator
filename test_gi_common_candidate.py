@@ -81,7 +81,7 @@ def profile():
     """El perfil del candidato: el comprometido de la familia más D4 (consciencia y tono) más D2 (ácido-base)."""
     import runtime_compensatory_phenotype as pheno
     import runtime_shadow_families as rsf
-    made = rsf.ADAPTERS["gi_bleed"].profile("committed")
+    made = rsf.ADAPTERS["gi_bleed"].profile("upper")  # 2026-12-29: decia "committed" y recibia el rincon superior; ver TD-680
     made = pheno.apply_to_profile("PRESERVED", made)
     made = cons.with_consciousness(made)
     made = cons.with_tone(made)

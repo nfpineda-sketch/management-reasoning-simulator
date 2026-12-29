@@ -993,9 +993,10 @@ def proofs() -> dict:
 def p2o1_text(relative: str) -> str:
     """The file as P2O-1 left it (proven), or any other file as it is: the closed packages read this."""
     if relative in REVERSAL:
-        if not proved(relative):
+        text = _live(relative)          # una sola lectura: leerlo dos veces hacia 2**n
+        if not proved(relative, text):
             raise AssertionError(f"{relative} is not the P2O-1 file plus P2O-3's declared replacements")
-        return _reverse(relative, _live(relative))[0]
+        return _reverse(relative, text)[0]
     return _live(relative)
 
 
