@@ -28,7 +28,7 @@ recomposed by the generator's declared template over age, sex and pronoun. Measu
 """
 from __future__ import annotations
 
-from typing import Mapping
+from typing import Any, Mapping
 
 import curricular_registry as cr
 import curricular_sources as cs
@@ -186,8 +186,15 @@ ORIGINAL_PROPOSAL_CONFIGURATION: dict = {
 
 
 # == the measured curricular needs =================================================================================
-def needs() -> dict:
-    """What the reference framework cannot offer today, measured over the curriculum and the bank.
+def needs(*, program: Mapping | None = None) -> dict:
+    """What a framework cannot offer today, measured over the curriculum and the bank.
+
+    2026-12-29 (punto 7 del mandato): el programa es ahora un **argumento**, y por omisión sigue siendo el de
+    referencia, de modo que la respuesta publicada no cambia. Antes estaba escrito dentro, así que medir la
+    necesidad curricular de una especialidad nueva exigía editar este módulo. Para un programa cuyas competencias
+    `curriculum.CHALLENGES` no nombra --que es toda especialidad que no sea Urgencia-- la medición es honesta y
+    dice lo que hay: ninguna declara contexto clínico, y por eso `and_they_are_the_legacy_engine_challenges` es
+    falso. No se inventa un contexto para ninguna.
 
     Three different things, and none of them is a gap in anybody's knowledge:
 
@@ -200,7 +207,7 @@ def needs() -> dict:
     import case_assessment_bank
     import clinical_cases
     import curriculum
-    program = cr.emergency_medicine()
+    program = dict(program or cr.emergency_medicine())
     codes = [item["code"] for item in program["competencies"]]
     families = sorted(clinical_cases.FAMILIES)
     by_family: dict = {name: [] for name in families}
@@ -352,4 +359,90 @@ def catalogue(*, program: Mapping | None = None) -> dict:
         "what_this_is_not": ("An approved case, a reviewed case or a case any resident can reach. Each one says of "
                             "itself that it is a synthetic candidate, none is in the bank and "
                             "``clinical_cases.variant_by_id`` raises for every identifier here."),
+    }
+
+
+# == 4 · la ruta que empieza por la competencia ====================================================================
+#: *[2026-12-29, punto 7 del mandato: «Continúa desarrollando la generación de casos a partir de competencias.
+#: Vincula ese proceso con la matriz de capacidades fisiológicas para identificar qué casos pueden construirse con
+#: los mecanismos existentes y cuáles necesitan capacidades nuevas.»]*
+#:
+#: QUÉ AÑADE, y por qué no estaba. Las tres clases de candidato de arriba empiezan por una **configuración**: cada
+#: una trae su familia, su paciente y su competencia escritas. Eso sirve para los candidatos que este repositorio ya
+#: tiene, y no sirve para lo que el punto 7 pide, que es empezar por la **competencia** --de cualquier especialidad
+#: declarada-- y llegar a la especificación del caso que la ejercitaría. `curricular_program.propose` ya arma esa
+#: especificación y se detiene; lo que le faltaba es la mitad fisiológica: **si el simulador de verdad mueve lo que
+#: esa competencia necesita observar**. Sin esa mitad, una especificación puede estar completa y describir un caso
+#: en el que el razonamiento que la competencia pide no deja evidencia de haber ocurrido.
+#:
+#: CÓMO ENTRA LA MEDICIÓN, y es la misma regla que `physiology_capability`: **se inyecta**. Importar aquí el arnés
+#: que recorre el núcleo volvería a abrir el camino que `TD-446` cerró, y por el que esta página quedó descableada
+#: (ver `_generator`). Sin medición entregada el veredicto es `NOT_MEASURED` y la propuesta **no queda lista**.
+READY = "READY_TO_BE_WRITTEN_WITH_THE_MECHANISMS_THAT_EXIST"
+NOT_READY = "NOT_READY_AND_WHAT_IS_MISSING_IS_NAMED"
+
+#: Lo que puede faltar, nombrado por separado para que nadie lea un hueco curricular como un hueco de fisiología.
+MISSING_A_DECLARATION = "NOBODY_DECLARED_WHAT_THIS_COMPETENCY_NEEDS_TO_MOVE"
+MISSING_A_MECHANISM = "A_PHYSIOLOGICAL_CAPABILITY_THIS_FAMILY_DOES_NOT_HAVE"
+MISSING_A_MEASUREMENT = "NO_MEASUREMENT_OF_WHAT_THIS_FAMILY_MOVES_WAS_SUPPLIED"
+MISSING_PLURALITY = "MORE_THAN_ONE_REASONABLE_MANAGEMENT_IS_NOT_DEMONSTRATED_IN_THIS_FAMILY"
+WHAT_CAN_BE_MISSING = (MISSING_A_DECLARATION, MISSING_A_MECHANISM, MISSING_A_MEASUREMENT, MISSING_PLURALITY)
+
+MISSING_MEANING = {
+    MISSING_A_DECLARATION: ("Falta una declaración curricular, no un mecanismo: nadie ha dicho qué tendría que "
+                            "moverse para que esta competencia pueda ejercitarse. La pone una persona con el "
+                            "documento oficial delante."),
+    MISSING_A_MECHANISM: ("Falta capacidad fisiológica: en esta familia ningún escritor certificado mueve algo que "
+                          "la competencia necesita observar. Es una entrada del roadmap, y nombra la necesidad sin "
+                          "elegir cómo se cubre."),
+    MISSING_A_MEASUREMENT: ("No se entregó la medición de qué mueve esta familia, así que no hay veredicto. Esta "
+                            "capa no la inventa y no importa el arnés que la produce."),
+    MISSING_PLURALITY: ("Falta trabajo de desarrollo: en esta familia no se ha corrido ni revisado más de una "
+                        "trayectoria de manejo, así que la pluralidad que el encargo exige no está demostrada."),
+}
+
+
+def from_competency(program: Mapping, competency_code: str, *, family: str, training_level: Any = None,
+                    moves: Any = None, published: Mapping | None = None,
+                    alternatives_demonstrated: bool | None = None) -> dict:
+    """La especificación del caso que ejercitaría ESTA competencia, con su mitad fisiológica y lo que falta.
+
+    Falla cerrado en tres sitios, y ninguno es un aviso: sin la decisión docente de alcance de uso y el documento
+    verificado no se construye nada (``NotAuthorized``); sin requisito declarado la propuesta no queda lista; y sin
+    la medición de qué mueve la familia tampoco. **No escribe ningún caso, no toca el banco y no declara ninguna
+    oportunidad.**
+    """
+    from curricular_chain import physiology_capability as pc
+    generator = _generator()
+    program = generator._require_authorized(dict(program or cr.emergency_medicine()))
+    import curricular_program as cp
+    specification = cp.propose(program, competency_code, training_level=training_level, family=family)
+    requirement = pc.required_observables(program, competency_code, published=published)
+    said = pc.verdict(requirement, moves=moves, family=family)
+    missing = []
+    if said["verdict"] == pc.NOT_DECLARED:
+        missing.append(MISSING_A_DECLARATION)
+    elif said["verdict"] == pc.NOT_MEASURED:
+        missing.append(MISSING_A_MEASUREMENT)
+    elif said["verdict"] == pc.NEEDS_CAPABILITY:
+        missing.append(MISSING_A_MECHANISM)
+    if alternatives_demonstrated is not True:
+        missing.append(MISSING_PLURALITY)
+    return {
+        "schema": "curricular_case_from_competency_v1", "version": VERSION,
+        "program_id": program.get("program_id"), "document_state": program.get("document_state"),
+        "competency": competency_code, "family": family, "training_level": training_level,
+        "specification": specification,
+        "physiology": {**said, "meaning_of_the_source": requirement.get("meaning")},
+        "roadmap_entry": pc.roadmap_entry(said),
+        "state": READY if not missing else NOT_READY,
+        "missing": tuple(missing),
+        "missing_meaning": {name: MISSING_MEANING[name] for name in missing},
+        "alternative_trajectories_demonstrated": bool(alternatives_demonstrated),
+        "written": False, "registered_anywhere": False, "reviewed_by_anybody": False,
+        "usable_with_residents": False, "approval": NOT_APPROVED,
+        "what_this_is_not": ("Una especificación, no un caso. Nada se escribió, nada se registró, ninguna "
+                            "oportunidad se declaró y `READY` sólo dice que podría escribirse con lo que existe: "
+                            "si vale la pena escribirlo, y si lo que se mueve es clínicamente correcto, lo decide "
+                            "una persona."),
     }

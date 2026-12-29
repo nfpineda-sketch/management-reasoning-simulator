@@ -126,7 +126,14 @@ def declare(declaration: Mapping) -> dict:
         item = dict(item or {})
         competency = cp.declare_competency(item.get("code"), item.get("label"), item.get("locator"),
                                            item.get("behaviors") or ())
-        competencies.append({**competency, "training_year": item.get("training_year")})
+        # 2026-12-29 (punto 7 del mandato): la entrada transporta, si quien la llenó lo declaró, QUÉ OBSERVABLE
+        # tendría que moverse para que esta competencia pueda ejercitarse, y por qué. Es la única procedencia que
+        # habla por el documento oficial (`curricular_chain.physiology_capability.COMPETENCY_DECLARATION`). No se
+        # completa, no se infiere del texto del comportamiento y su ausencia es `NOT_DECLARED`, que es una respuesta.
+        observables = tuple(str(name).strip() for name in (item.get("observables") or ()) if str(name).strip())
+        competencies.append({**competency, "training_year": item.get("training_year"),
+                             "observables": observables,
+                             "observables_why": str(item.get("observables_why") or "").strip()})
     program = cp.build(document, competencies)
     levels = sorted({item["training_year"] for item in competencies if item.get("training_year") is not None},
                     key=str)

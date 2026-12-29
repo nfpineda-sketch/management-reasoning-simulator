@@ -414,17 +414,29 @@ def why_not_approved(program: Mapping) -> str:
 
 def use_scope_of(program: Mapping | str) -> str:
     """What this framework has been authorized to be used FOR. Declared, never inferred, never a default."""
-    program_id = program if isinstance(program, str) else str(dict(program or {}).get("program_id") or "")
-    said = dict(FACULTY_USE_DECISIONS.get(program_id) or {})
+    said = dict(use_decision_of(program) or {})
     grants = said.get("grants")
     return grants if grants in USE_SCOPES else NO_DECLARED_USE
 
 
 def use_decision_of(program: Mapping | str) -> dict | None:
-    """The decision behind that scope, as it was worded, or None."""
+    """The decision behind that scope, as it was worded, or None.
+
+    2026-12-29 (punto 7 del mandato): una decisión de alcance de uso puede venir de este diccionario --donde ya
+    vivía-- o de un **archivo de decisión** que una persona docente llenó (``curricular_chain.decisions``). El
+    motivo es el mismo que llevó a ``TD-526`` a restaurar la lectura del directorio de entrada: declarar una
+    especialidad costaba un archivo de datos, pero autorizar su uso para diseñar casos exigía **editar este
+    módulo**, y quien toma una decisión docente no es quien edita módulos. Las decisiones escritas aquí **mandan**:
+    un archivo no reemplaza una decisión que este módulo ya declara. Y la puerta del archivo sólo deja pasar el
+    alcance de desarrollo: ningún nivel de aprobación y ninguna etapa de la escalera se conceden por esa ruta.
+    """
     program_id = program if isinstance(program, str) else str(dict(program or {}).get("program_id") or "")
     said = FACULTY_USE_DECISIONS.get(program_id)
-    return dict(said) if said else None
+    if said:
+        return dict(said)
+    from curricular_chain import decisions as cd
+    found = cd.decision_for(program_id)
+    return dict(found) if found else None
 
 
 def may_be_used_for_synthetic_cases(program: Mapping) -> bool:
