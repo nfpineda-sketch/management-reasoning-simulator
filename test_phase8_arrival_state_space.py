@@ -270,3 +270,73 @@ def test_f3_el_veredicto_NO_aplica_la_insercion_de_la_octava_que_la_etapa_anteri
     assert "chronotropic_baseline_rule" not in fuente, "la Enmienda 8 no está aplicada en el núcleo"
     # Y el veredicto de esta etapa es A, es decir: la inserción declarada **no** se recomienda para este problema.
     assert sp.verdict(an.ADAPTER, an.THE_CASE, an.POINT, tolerance_bpm=an.TOLERANCE)["verdict"] == sp.VERDICT_A_NO_AMENDMENT_NEEDED
+
+
+# -- G. la invariancia sobre el banco entero, y el defecto que descubrió ---------------------------------------
+def _every_shadow_case() -> list:
+    import runtime_shadow_families as shadow
+    return [(family, case) for family, adapter in sorted(shadow.ADAPTERS.items()) for case in adapter.cases]
+
+
+@pytest.mark.parametrize("family,case", _every_shadow_case())
+def test_g1_el_modo_inerte_es_inerte_en_TODAS_las_familias_de_la_sombra(family, case):
+    """La invariancia medida sobre el **banco entero**, no sobre dos pacientes, y con la enfermedad de cada familia.
+
+    **EL DEFECTO QUE ESTO DESCUBRIÓ, y por eso esta prueba existe.** `executable_baseline_rate` no distinguía
+    «la regla está apagada» de «la regla está encendida y el caso no declara basal»: las dos ramas caían en el
+    respaldo y devolvían la **observada**. De modo que con `rule=None` —el modo que la capa documenta como «el núcleo
+    lee lo que lee hoy, exactamente igual»— el lector sustituto **ignoraba** la intrínseca que traen las anclas, y en
+    los **9** casos del banco cuya sonda es de 80 /min sin topar el curso **cambiaba**. No se vio porque la
+    invariancia anterior se midió sólo sobre los dos pacientes de GI, los únicos cuya intrínseca es `None`, donde las
+    dos ramas coinciden. Reparado en `architecture.executable_baseline_rate`: apagada devuelve lo que devuelve el
+    lector del núcleo capturado al importar.
+
+    Lo que se exige aquí: con la regla apagada y con **cada una** de las dos reglas declaradas, las 61 derivadas y los
+    61 estados de cada caso del banco, **con los escritores de su propia familia**, son idénticos a los
+    comprometidos.
+    """
+    import runtime_shadow_families as shadow
+    from clinical_core import integration
+    adapter = shadow.ADAPTERS[family]
+    anchors, writers, profile = adapter.anchors(case, an.POINT), adapter.writers(case, an.POINT), \
+        adapter.profile(an.POINT)
+    referencia = integration.run(anchors, writers, sp.MINUTES, profile)
+    esperado = ([str(row) for row in referencia.derived()], [str(state) for state in referencia.states])
+    for regla in (None,) + arq.BASELINE_RULES:
+        parcheador, original = patching._Patcher(), dv.intrinsic_sinus_rate
+        try:
+            parcheador.setattr(dv, "intrinsic_sinus_rate", arq.core_reader_substitute(profile, rule=regla))
+            candidato = integration.run(anchors, writers, sp.MINUTES, profile)
+        finally:
+            parcheador.restore()
+        assert dv.intrinsic_sinus_rate is original
+        assert ([str(row) for row in candidato.derived()],
+                [str(state) for state in candidato.states]) == esperado, (family, case, regla)
+        assert candidato.digest() == referencia.digest(), (family, case, regla)
+
+
+def test_g2_el_reparto_del_banco_y_por_que_la_familia_migrada_no_podia_revelar_el_defecto():
+    """Quiénes son los 15, y por qué los dos de GI no bastaban: su intrínseca es `None`.
+
+    **2** casos sin intrínseca (los dos de GI, donde las dos ramas coinciden), **9** con una sonda de 80 /min **sin
+    topar** —los que el respaldo movía— y **4** con la sonda **topada** en la observada, donde el respaldo devolvía
+    por casualidad el mismo número. Medir sobre dos pacientes de una sola familia no podía descubrirlo.
+    """
+    import runtime_shadow_families as shadow
+    sin_intrinseca, sin_topar, topados = [], [], []
+    for family, case in _every_shadow_case():
+        anchors = shadow.ADAPTERS[family].anchors(case, an.POINT)
+        if anchors.intrinsic_sinus_rate is None:
+            sin_intrinseca.append(case)
+        elif float(anchors.intrinsic_sinus_rate) < float(anchors.hr):
+            sin_topar.append(case)
+        else:
+            topados.append(case)
+    assert sorted(sin_intrinseca) == sorted(an.CASES), "sólo los dos de GI no traen intrínseca"
+    assert len(sin_topar) == 9, sin_topar
+    assert len(topados) == 4, topados
+    assert len(sin_intrinseca) + len(sin_topar) + len(topados) == 15
+    # Y los nueve traen todos el mismo número, que es el punto medio de la banda de reposo: una sonda, no un basal.
+    valores = {float(shadow.ADAPTERS[family].anchors(case, an.POINT).intrinsic_sinus_rate)
+               for family, case in _every_shadow_case() if case in sin_topar}
+    assert valores == {80.0}, valores

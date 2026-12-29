@@ -232,8 +232,27 @@ def executable_baseline_rate(anchors, profile, *, rule: str | None = BASELINE_RU
     respaldo tiene nombre y que la lectura dice ``is_a_baseline_claim: False``. Nada de esto inventa un basal.
     """
     reading = baseline_rate(anchors, profile, rule=rule)
+    if not reading["consulted"]:
+        # LA REGLA ESTÁ APAGADA, y apagada tiene que significar **exactamente** lo que el núcleo hace hoy, que es
+        # `anchors.intrinsic_sinus_rate` cuando las anclas traen una y la observada cuando no. Antes esta rama caía
+        # en el respaldo de abajo y devolvía siempre la observada, de modo que el modo inerte **no era inerte**: en
+        # los 9 casos del banco cuyas anclas traen una sonda de 80 /min sin topar, el curso cambiaba. No se vio
+        # porque la invariancia se midió sólo sobre los dos pacientes de GI, los únicos cuya intrínseca es `None`,
+        # donde las dos ramas coinciden. Medido en `test_phase8_arrival_state_space.test_b4`.
+        # Sin `float(...)`: devolver **exactamente** lo que el núcleo devuelve, también en el tipo. Coercionarlo
+        # convertía el 68 entero que traen las anclas de opioide en 68,0 y los estados dejaban de ser idénticos
+        # carácter por carácter, aunque las derivadas sí lo fueran. Detectado por `test_g1[opioid-*]`.
+        return {"rate_bpm": _CORE_BASELINE_READER(anchors), "is_a_baseline_claim": False, "state": None,
+                "is_a_case_declaration": False, "fallback": None, "why": reading["why"]}
     if reading["rate_bpm"] is not None:
-        return {"rate_bpm": reading["rate_bpm"], "is_a_baseline_claim": True, "state": reading["state"],
+        # El número con el que se **corre** sale de las anclas **tal cual**, también en el tipo: la lectura de
+        # `declared_baseline` lo presenta como `float` para que una lectura sea legible, pero ejecutar con ese
+        # `float` convertía el 68 entero de las anclas de opioide en 68,0 y movía el digesto de la trayectoria sin
+        # mover ninguna cifra. Lo que esta capa cambia es lo que el modelo **afirma** del número, nunca el número ni
+        # su tipo. (La rama de conducción no pasa por aquí: su valor es el escape, otra cantidad.)
+        executable = (anchors.intrinsic_sinus_rate if reading["state"] != GOVERNED_BY_CONDUCTION
+                      and anchors.intrinsic_sinus_rate is not None else reading["rate_bpm"])
+        return {"rate_bpm": executable, "is_a_baseline_claim": True, "state": reading["state"],
                 "is_a_case_declaration": reading.get("is_a_case_declaration", False),
                 "fallback": None, "why": reading["why"]}
     return {"rate_bpm": float(anchors.hr), "is_a_baseline_claim": False, "state": NOT_DECLARED,

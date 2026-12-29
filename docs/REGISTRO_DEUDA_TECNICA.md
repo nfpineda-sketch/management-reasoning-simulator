@@ -9918,3 +9918,20 @@ gobernanza:** `A`, **no hace falta abrir una Enmienda 8** para esto: la separaci
 integrando lo ya representado y está medido que no cambia ni una milésima de ningún paciente. **Medido en:**
 `test_phase8_arrival_state_space_analysis.py` y `test_phase8_arrival_state_space.py` (38 pruebas).
 **Decisión:** pendiente, clínica. **Expediente:** `docs/PHASE8_ARRIVAL_STATE_SPACE.md`.
+
+### TD-613 · El modo inerte de la capa cronotrópica no era inerte (cerrada el mismo día)
+**Abierta y cerrada:** 2026-12-29. **Qué pasaba:** `phase8_chronotropic.architecture.executable_baseline_rate` no
+distinguía «la regla del basal está apagada» de «la regla está encendida y el caso no declara basal»: las dos ramas
+caían en el respaldo y devolvían la **frecuencia observada**. Con `rule = None` —el modo documentado como «el núcleo
+lee lo que lee hoy, exactamente igual»— el lector sustituto **ignoraba** la intrínseca que traen las anclas, y **9 de
+los 15** casos del banco de la sombra cambiaban de curso. Y un segundo defecto encima: la capa **ejecutaba con el
+`float`** de su propia lectura, de modo que el 68 **entero** de las anclas de opioide se volvía 68,0 y el digesto de
+la trayectoria se movía sin mover ninguna cifra. **Por qué no se había visto:** la invariancia se midió sobre los
+**dos** pacientes de GI, los únicos del banco cuya intrínseca es `None`, donde las dos ramas coinciden; de los otros
+13, **9** traen una sonda de 80 /min sin topar y **4** la traen topada en la observada, donde el respaldo devolvía
+por casualidad el mismo número. **Cómo se cerró:** apagada, la lectura devuelve lo que devuelve el lector del núcleo
+capturado al importar, y el número con el que se corre sale de las anclas **tal cual**, también en el tipo. Verificado
+sobre **15 casos × 6 familias × 3 ajustes de la regla = 45 corridas**, con los escritores de cada familia: 61
+derivadas, 61 estados y el digesto idénticos. **Medido en:** `test_phase8_arrival_state_space.py` (`test_g1`,
+`test_g2`). **Lección, que vale más que el defecto:** una invariancia medida sobre una sola familia no es una
+invariancia; hay que medirla sobre el banco, porque el caso que la revela es el que tiene la forma distinta.

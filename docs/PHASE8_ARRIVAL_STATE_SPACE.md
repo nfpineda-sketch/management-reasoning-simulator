@@ -164,15 +164,42 @@ El defecto de fondo es que ese resolutor **falla abierto, no cerrado**: un nombr
 produce la esquina más lenta de la región. **No se repara aquí** porque es infraestructura compartida por las doce
 familias y por ramas de otros encargos; repararla es una decisión propia, con su propia medición.
 
+## 6 bis. La invariancia sobre el banco entero, y los dos defectos que destapó
+
+La invariancia anterior se midió sobre **dos** pacientes de **una** familia. Medida sobre las **seis** familias
+registradas de la sombra y sus **15** casos, con los escritores de cada familia y los 61 minutos, y con la regla
+apagada y con **cada una** de las dos declaradas —45 corridas—, aparecieron **dos defectos de la propia capa**, los
+dos reparados aquí y los dos invisibles desde la familia migrada:
+
+**(a) El modo inerte no era inerte, y movía 9 de los 15 casos.** `executable_baseline_rate` no distinguía «la regla
+está apagada» de «la regla está encendida y el caso no declara basal»: las dos ramas caían en el respaldo y devolvían
+la **observada**. De modo que con `rule = None` —el modo que la capa documenta como «el núcleo lee lo que lee hoy,
+exactamente igual»— el lector sustituto **ignoraba** la intrínseca que traen las anclas. El reparto del banco explica
+por qué no se vio: **2** casos sin intrínseca (los dos de GI, donde las dos ramas coinciden), **9** con una sonda
+sintética de 80 /min **sin topar** —los que el respaldo movía— y **4** con la sonda **topada** en la observada, donde
+el respaldo devolvía por casualidad el mismo número. Apagada, la lectura devuelve ahora lo que devuelve el lector del
+núcleo capturado al importar.
+
+**(b) La capa cambiaba el tipo del número, y con él el digesto.** La lectura de `declared_baseline` presenta el valor
+como `float` para que una lectura sea legible, pero `executable_baseline_rate` **ejecutaba con ese `float`**: el 68
+entero que traen las anclas de opioide se convertía en 68,0 y el digesto de la trayectoria se movía **sin mover
+ninguna cifra** —las 61 derivadas eran idénticas y los 61 estados no—. Lo que esta capa cambia es lo que el modelo
+**afirma** del número; nunca el número, y ahora tampoco su tipo.
+
+Tras las dos reparaciones: **15 de 15 casos, 6 familias, 3 ajustes de la regla, 45 corridas, las 61 derivadas, los 61
+estados y el digesto idénticos.** Es la afirmación que el punto 3 del encargo pedía, y ahora cubre el banco de la
+sombra y no dos pacientes.
+
 ## 7. Por qué el veredicto es `A` y no hace falta abrir la Enmienda 8
 
 El mandato es explícito: «reutiliza los mecanismos existentes y evita abrir nuevas enmiendas para problemas que
 puedan resolverse mediante una correcta integración de cantidades ya representadas», y pide **demostrar midiendo**
 que no basta antes de proponer una enmienda. Se midió, y **sí basta**:
 
-1. **la separación honesta no cambia nada ejecutable** — con el lector de la capa sustituyendo al del núcleo, los dos
-   pacientes dan 61 derivadas, 61 estados y el **mismo digesto**, fila por fila, **con la hemorragia corriendo**, y
-   eso vale con la regla sin declarar y con **cada una** de las dos reglas declaradas (12 corridas);
+1. **la separación honesta no cambia nada ejecutable** — con el lector de la capa sustituyendo al del núcleo, los
+   **15** casos de las **seis** familias de la sombra dan 61 derivadas, 61 estados y el **mismo digesto**, fila por
+   fila, con la enfermedad de cada familia corriendo, y eso vale con la regla sin declarar y con **cada una** de las
+   dos reglas declaradas (45 corridas), una vez reparados los dos defectos del §6 bis;
 2. **reproducir la observada desde un basal declarado no es alcanzable** con lo ya declarado — 0 de 2 501 en los tres
    puntos del perfil, con 11,5 /min de déficit en el supremo;
 3. **lo que falta no es un mecanismo, es una entrada** — el único canal vivo está acotado por una banda de la propia
