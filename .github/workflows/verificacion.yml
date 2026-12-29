@@ -149,10 +149,25 @@ jobs:
         # censos y auditorías del núcleo, los archivos más lentos del repositorio-- y la corrida quedaba sin sus
         # pruebas, no con un rojo. Medidos solos: 2 941, 1 998 y 1 592 s los tres más caros. 5 400 es el mismo valor
         # que el nivel `censos` usa, por la misma razón y con la misma medición detrás.
+        # 2026-12-29: este trabajo NO recibía la vista previa de certificación, y es el que corre el grueso de las
+        # pruebas. Medido en la corrida 52558065155, lanzada CON `inputs[vista_previa]`: el entorno del paso registró
+        # `"variables": []`, el log no contiene ni una vez la palabra «preview», y el aviso que el paso imprime
+        # cuando la bandera está puesta no salió. Sólo `nivel3` y `focalizada` la propagaban. Por eso un núcleo
+        # CANDIDATE se rechazaba aquí aunque la certificación se pidiera con la vista previa: no es un error de
+        # operación, es que el input no llegaba a este trabajo.
+        env:
+          MRS_CORE_CERTIFICATION_PREVIEW: ${{ inputs.vista_previa }}
         run: |
+          extra=""
+          if [ -n "${MRS_CORE_CERTIFICATION_PREVIEW}" ]; then
+            extra="-p test_core_certification_preview"
+            echo "Vista previa de certificación para ${MRS_CORE_CERTIFICATION_PREVIEW}"
+          else
+            unset MRS_CORE_CERTIFICATION_PREVIEW
+          fi
           python3 .claude/skills/verificar-y-entregar/scripts/verificacion.py nivel2 \
             --salida "${RUNNER_TEMP}/nivel2" --particiones 4 --timeout 5400 \
-            --fragmento "${{ matrix.fragmento }}/4"
+            --fragmento "${{ matrix.fragmento }}/4" --pytest-extra "$extra"
       - name: Regresiones activas
         # Una sola vez, no una por fragmento: no depende de qué archivos del nivel 2 toquen a este trabajo, y
         # correrlo cuatro veces sería pagar cuatro veces lo mismo (la regla de eficiencia de `CLAUDE.md`).

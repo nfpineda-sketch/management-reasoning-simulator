@@ -10115,3 +10115,48 @@ borrando justo lo que protege. Lo que hace falta es **explicar** qué cambió en
 enmiendas posteriores lo cambió; hasta entonces la prueba está diciendo la verdad y la línea base es la que está
 desactualizada. Decisión docente pendiente: si la invariancia debe re-anclarse a un árbol posterior declarado —con
 el anterior conservado, nunca sobrescrito— o si el cambio de ese paciente es un defecto que hay que reparar.
+
+### TD-647 — la vista previa de certificación nunca llegaba al trabajo que corre el grueso de las pruebas
+
+**Reparado el 2026-12-29.** Es **la** respuesta a «investiga por qué la arquitectura de tres etapas dejó de
+resolver la circularidad» del punto 3 del mandato: la arquitectura estaba bien; **el cableado no**.
+
+El flujo declaraba `MRS_CORE_CERTIFICATION_PREVIEW: ${{ inputs.vista_previa }}` en **dos** trabajos —`nivel3`
+(«Certificar el fragmento») y `focalizada` («Correr los archivos»)— y **en ningún paso de `nivel2`**, que es el
+que corre los cuatro fragmentos y el grueso de las pruebas del núcleo.
+
+**Medido sobre la corrida `52558065155`, lanzada CON `inputs[vista_previa]=PHASE2_AMENDMENT_7`:**
+
+| evidencia | valor |
+|---|---|
+| bloque `env:` del paso que ejecuta `verificacion.py nivel2` | PIP, PYTHONDONTWRITEBYTECODE, pythonLocation, PKG_CONFIG_PATH, Python\*_ROOT_DIR, LD_LIBRARY_PATH — **y nada más** |
+| entorno que el propio ejecutor registró | `"variables": []` |
+| `pytest_extra` en la cabecera del informe | `[]` |
+| apariciones de «preview» en todo el log del fragmento | **0** (el paso imprime un aviso cuando la bandera está puesta, y no salió) |
+| comando real | `… nivel2 --salida … --particiones 4 --timeout 5400 --fragmento "3/4"` — **sin `--pytest-extra`** |
+
+Así que un núcleo `CANDIDATE` se rechazaba ahí **aunque la certificación se pidiera con la vista previa**. El
+diagnóstico anterior —un error de operación al lanzar sin el input— era cierto para la corrida previa pero
+**insuficiente**: con el input puesto, el trabajo seguía sin recibirlo.
+
+**Lo que más dice del defecto:** el ejecutor **ya lo detectaba**. `verificacion.py` emite un `detalle` con
+`{"MRS_CORE_CERTIFICATION_PREVIEW": pedida, "pytest_extra": [...], "que_hacer": "anade --pytest-extra '-p
+test_core_certification_preview', o des…"}`. La infraestructura avisaba y el flujo no la atendía en ese trabajo.
+
+**Reparación:** el paso «Nivel 2» recibe el mismo `env:` y la misma lógica de `extra` que `nivel3`, y pasa
+`--pytest-extra "$extra"`. YAML revalidado; los seis trabajos siguen declarados.
+
+**Clasificación del fragmento 3 de esa corrida, por separado y sin presuponer causa común:** falló por **tiempo
+agotado**, no por el linaje — `"segundos": 5400.0` exactos, `"archivos": 2`, `"pruebas": 0`, `"fallas": 0`,
+`"errores": 0`, y `archivos_sin_terminar` = `test_clinical_core_acid_base.py` y
+`test_clinical_core_collapse_architecture.py`, con **57 pruebas que faltan**: exactamente las 57 de la cascada 2ⁿ
+de `TD-615`. **Dos defectos distintos en el mismo fragmento**, y ninguno es el otro.
+
+**Error de operación propio, declarado porque explica una corrida perdida:** la primera vez que reparé esto, lo
+commiteé creyendo estar en la rama autorizada y estaba en `phase-8-educational-opportunities`, la rama de otro
+agente. El `git push` de la rama autorizada informó «Everything up-to-date» y la certificación `52578954772`, que
+relancé para medir la reparación, tomó `cca6c42b` y corrió **otra vez sin la vista previa**. El commit que la
+lleva de verdad a la rama autorizada es éste. Lo que quedó en aquella rama del agente —los avisos de los dos
+expedientes respiratorios, `TD-635`, `TD-646` y las marcas `· continuación`— sigue ahí y se integrará por
+separado, sin arrastrar las deudas `TD-640`–`TD-645`, que son de esa línea y no de ésta. Es la misma clase de
+contaminación entre líneas que `TD-635` describe, y esta vez la causé yo.
