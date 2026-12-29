@@ -378,3 +378,118 @@ anunciaba como «roja a propósito».
 sino **adaptación declarada** en `FD-A5-PROMO-01`, cuando la quinta se promovió; el nombre quedó del estado
 anterior. Queda **acoplada al estado de certificación** y oscila con cada enmienda. No se reparó: la aserción es
 correcta hoy y cambiarla toca una garantía.
+
+---
+
+# 15. CIERRE CONSOLIDADO · el estado final de los once apartados
+
+*Las secciones 1 a 13 se escribieron antes de la segunda mitad de la jornada y **no se reescriben**: siguen donde
+están, como registro de lo que se sabía entonces. Esta sección es su **sucesora** y es la que hay que leer para el
+estado final. Donde difieran, rige ésta.*
+
+## 15.1 Estado inicial y final
+
+| | inicial | final |
+|---|---|---|
+| linaje activo | `PHASE2_AMENDMENT_7` `CANDIDATE` | `PHASE2_AMENDMENT_7` `CANDIDATE` (**certificación en curso**) |
+| autoridad viva de presión de GI | se suponía activa en 2 casos | **detenida, medido: 0 casos** (`FD-HALT-01`) |
+| pruebas rojas conocidas | 23 + las que aparecieran | **2**, ambas declaradas (`TD-611`, `FD-HALT-01`/`TD-614`) |
+| bloques obligatorios | sin correr en el tramo | **los cuatro verdes** |
+| `COMMON_CORE_RUNTIME_AUTHORITY` | `False` | `False` |
+
+## 15.2 Mecanismos fisiológicos integrados
+
+**Ninguno nuevo dentro del núcleo**, y es deliberado: esta jornada midió, no añadió. Lo medido:
+
+- **agotamiento respiratorio** en las 6 familias con adaptador, con la corrección de que medirlo sin los escritores
+  del adaptador daba dos conclusiones falsas;
+- **mecanismos concurrentes** sobre un paciente experimental, con la obstrucción moviendo 7 observables y la
+  reserva de bomba y el ácido-base **inertes**;
+- **identificabilidad ácido-base de GI**: 6 de 7 cantidades `NON_IDENTIFIABLE`.
+
+## 15.3 Casos ejecutables sobre el núcleo
+
+**25 de 31**, sin cambio. 5 sin adaptador, 1 declarado que falla. **Con autoridad: 0** (era el dato que el mandato
+daba como 2).
+
+## 15.4 Observables y dominios efectivamente transferidos
+
+**Ninguno nuevo**, y ahora se sabe por qué no basta con escribir adaptadores: de los **78** campos del perfil, **18
+están apagados en las seis familias**, y las Enmiendas **2, 5, 6 y 7 tienen cero implementaciones activas**. Lo que
+acerca el retiro del motor heredado son **12 decisiones clínicas, 4 docentes y 2 de diseño**, no más código.
+
+## 15.5 Familias clínicas incorporadas
+
+Ninguna nueva. Se midió que **no hay séptima familia** y, según el trabajo delegado (`FD-GREEN-21`), **el motivo
+publicado de esa conclusión quedó falso**: ningún paciente del banco declara hoy una reserva de bomba reducida, así
+que el acoplamiento de congestión por precarga alcanza a **cero**, no a uno. La conclusión se refuerza; su razón
+hay que reescribirla.
+
+## 15.6 Dependencias del motor heredado eliminadas
+
+**Ninguna.** Y la medición explica por qué: todas pasan por la misma compuerta, que hoy no abre.
+
+## 15.7 Certificaciones completadas
+
+**Ninguna completada.** Lanzada la de la Enmienda 7: run **`52474889545`**, candidato
+**`b74f82ba6c7b4c1e0c419c5dc63efb44ec0b9d69`**. Dos runs anteriores (`1e74fed`, `a9332d6`) corren sobre candidatos
+sin las reparaciones y repetirán el fallo.
+
+## 15.8 Avances curriculares
+
+La rama `phase-8-curriculum-specialties` (`b49bf4e1`, `9ebca70f`) **sigue sin integrar**, a propósito: integrarla
+alteraría el candidato en certificación. La red rechazó `www.acgme.org` y `www.hospitalmedicine.org` con 403, así
+que **los documentos siguen sin verificar**.
+
+## 15.9 Avances en generación de casos
+
+Ninguno en esta mitad de la jornada.
+
+## 15.10 Defectos cerrados y problemas encontrados
+
+**Cerrados:** el arnés de invariancia de la quinta; `KeyError` en `exhaustion()`; mi propio clasificador de
+composición, que declaraba composición donde sólo actuaba un mecanismo; los siete censos de módulos raíz; y, por el
+trabajo delegado, 5 defectos de código más —entre ellos un `NameError` que habría tirado el lector entero del Trace
+en cuanto un encuentro contestara la casilla del encuadre—.
+
+**Errores míos, corregidos y declarados:** medí el agotamiento respiratorio **sin los escritores del adaptador** y
+publiqué dos conclusiones falsas; y presenté como «tres magnitudes que nadie eligió» lo que el núcleo ya había
+analizado como **no identificable**.
+
+**Hallazgo delegado que no se reproduce:** la caída 124 → 80,8 de la taquicardia no tratada es de una ruta
+experimental con un basal inyectado, no de la fisiología publicada (`FD-VERIF-01`).
+
+## 15.11 Commits y ramas publicados
+
+Rama `clinical-encounter-v0.13`, **quince commits**: `bbf0e8b6` · `0992f15a` · `8c648fd1` · `5bd5fd24` ·
+`264dc886` · `c87dbdeb` · `a82666ee` · `708ec14e` · `00d6ab66` · `b7fd8ee6` · `87ef773d` · `b74f82ba` · `dcae544b`
+(más los dos del informe). `demo-estable` **intacta en `b3c9c58a`**. Las dos ramas de fase 8 **sin integrar**.
+
+## 15.12 Procesos que siguen ejecutándose
+
+El run **`52474889545`**. Nada más: el agente delegado terminó.
+
+## 15.13 Decisiones clínicas verdaderamente pendientes, con recomendación
+
+1. **La respiración de GI** (`TD-613`, `FD-IDENT-05`). **Recomiendo** declarar una observación posterior a la
+   llegada —un gas o un bicarbonato de control a los 30 o 60 minutos—: es barato, es decisión de diseño del caso y
+   es **lo único** que vuelve identificables a `(B, tau)`. La alternativa honesta es publicar la región de nueve
+   pares con su sensibilidad.
+2. **`TD-611`**: el núcleo rechaza el arribo de `acs_54m_inferior`. **Recomiendo** tratarlo como defecto del núcleo
+   y resolverlo en la próxima enmienda, no con una excepción en el arnés.
+3. **`TD-612`**: `ventilatory_compensation` nombra dos estados y hay tres; al opioide le dice lo mismo que al asma
+   y es falso. **Recomiendo** separar «agotado en su propio suelo» de «deprimido por debajo de su mecánica».
+4. **`TD-613` / `FD-CONC-07`**: `pump_reserve` es inerte en GI. **Recomiendo** decidir explícitamente si no se lee
+   o no debe leerse, porque hoy no se ha medido **ninguna composición real** de mecanismos.
+5. **`FD-GREEN-21`**: si algún caso del banco debe declarar una reserva de bomba reducida.
+6. **`TD-614`**: si el nombre de `test_l5` se corrige o si la aserción vuelve a medir la propiedad del nombre con
+   independencia del estado de certificación. **Recomiendo** lo segundo: deja de oscilar con cada enmienda.
+
+## 15.14 Lo que esta jornada NO hizo
+
+No validó nada clínica ni educativamente. No eligió ni aprobó ninguna magnitud. No tocó `clinical_core/`, el
+lector, `clinical_cases.py`, `validation/`, los baselines, las concesiones, las instantáneas ni ningún registro
+sellado anterior —el trabajo delegado selló uno **nuevo**, el noveno sucesor del ejemplo del Trace, por obligación
+del contrato, dejando las nueve anteriores byte por byte—. No amplió ninguna autoridad. No cambió lo que ve el
+residente. No inició el piloto. No tocó `demo-estable` ni su despliegue. **Ninguna persona docente ha revisado nada
+de esta jornada.**
