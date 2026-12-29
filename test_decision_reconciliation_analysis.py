@@ -619,6 +619,35 @@ CLASIFICACION: dict = {
                 residuo="el literal no se leyó; cada diferencia declarada sigue exigiendo su dirección "
                         "comprometida de antemano, su fundamento y la referencia de una revisión de trayectoria."),
 
+    # -- cinetica de fluidos, severidades y diferencias deliberadas (etapa del 2026-12-29) ------------------
+    "C-D15": _e(CLINICA, "cual de los dos nucleos de retencion es el de esta familia. Medido: el punto anterior "
+                         "del par retiene 5,000 % asintotico y el de la instantanea que la autoridad viva de "
+                         "presion de GI ejecuta retiene 3,516 %, de modo que lo publicado en la etapa anterior "
+                         "mide el nucleo que la autoridad NO corre.",
+                depende_de=("C-D16",),
+                residuo="la consecuencia clinica es PAM 33 frente a PAM 72 a las dos horas tras la misma orden. "
+                        "Alinear el estudio con el nucleo ratificado parece inocuo y moveria el 5,00 % publicado "
+                        "de los informes de la etapa anterior sin revision humana."),
+    "C-D16": _e(IMPLEMENTACION, "que hecho puede fijar una decision de retencion. Medido: el asintota fija solo "
+                                "el producto de la eficiencia por el complemento del reparto, asi que tres triples "
+                                "con el mismo 5,00 % difieren 338,6 mL en el minuto 15 sobre el mismo litro.",
+                fuente=MANDATO,
+                residuo="la decision docente puede dar dos hechos -cuanto queda y en cuanto tiempo-, nunca tres "
+                        "numeros. No cambia ninguna cifra: cambia la forma de la pregunta."),
+    "C-D17": _e(CLINICA, "si la fraccion residual tras la hemostasia debe permitir una estabilizacion verdadera. "
+                         "Medido: con la fraccion actual la perdida nunca se detiene y la estabilizacion salio 0 "
+                         "veces en 288 corridas, mientras las otras cuatro clases si emergieron.",
+                depende_de=("C-D7",),
+                residuo="lo que el mecanismo produce hoy es el contraste entre una pantalla quieta una hora y un "
+                        "libro que sigue drenando: 9 de 50 y 15 de 64 cursos que terminan peor que su llegada."),
+    "C-D18": _e(EDUCATIVA, "conceder o no las dos entradas de diferencia deliberada. A cada una le falta "
+                           "exactamente un motivo, y es el que ninguna medicion fabrica: la revision docente de "
+                           "una trayectoria que cargue esa diferencia.",
+                depende_de=("C-D14",),
+                residuo="la divergencia de la saturacion es exactamente 0,0 en las diez trayectorias y la garantia "
+                        "historica la bloquea igual, porque nunca lee el tamano de la diferencia: concederla no "
+                        "desbloquearia ninguna divergencia existente."),
+
     # -- secuencia de los nueve dominios de GI ---------------------------------------------------------------
     "GI-D1": _e(CLINICA, "la caída de la hemoglobina en dos horas exige un ancla clínica de g/dL por hora de "
                          "hemorragia no controlada, **que el repositorio no tiene**. La fila además dice que "

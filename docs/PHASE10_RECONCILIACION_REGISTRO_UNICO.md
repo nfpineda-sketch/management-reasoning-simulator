@@ -13,9 +13,9 @@ qué clase queda cada fila.
 
 ## El inventario, leído del registro
 
-- entradas con identificador propio: **86**
+- entradas con identificador propio: **90**
 - secciones con los seis campos y sin identificador: **17**
-- **total: 103**, todas clasificadas
+- **total: 107**, todas clasificadas
 - secciones estructurales excluidas, por no llevar ni identificador ni campos de decisión: 5
 
 El inventario se **lee** del documento y no se escribe a mano: una entrada nueva que esta capa no clasifique
@@ -26,19 +26,19 @@ deja la reconciliación incompleta y su prueba roja. Es la única forma de que e
 | Clase | Entradas | Qué dice | Qué **no** se sigue de ella |
 |---|---|---|---|
 | `RESUELTA_EXPLICITAMENTE` (resuelta explícitamente) | **22** | una decisión nombrada la resolvió, y el registro conserva la fila con su nueva clase. | Que esté implementada, certificada o validada clínicamente. Resolver una dirección no aprueba ninguna magnitud. |
-| `AUTORIZADA_PARA_IMPLEMENTACION` (autorizada para implementación) | **20** | el trabajo está autorizado y no requiere volver a preguntar; lo que falta es hacerlo. | Que su resultado esté aprobado, ni que activarlo esté concedido. La autorización es del trabajo, no de su efecto sobre lo que el residente ve. |
+| `AUTORIZADA_PARA_IMPLEMENTACION` (autorizada para implementación) | **21** | el trabajo está autorizado y no requiere volver a preguntar; lo que falta es hacerlo. | Que su resultado esté aprobado, ni que activarlo esté concedido. La autorización es del trabajo, no de su efecto sobre lo que el residente ve. |
 | `AUTORIZADA_PARA_INTEGRACION_EXPERIMENTAL` (autorizada para integración experimental) | **6** | puede construirse, encenderse en desarrollo y medirse, con sus magnitudes marcadas como candidatas. | UNA DECISIÓN EXPERIMENTAL NO EQUIVALE A UNA APROBACIÓN CLÍNICA. No valida ninguna magnitud, no amplía ninguna autoridad y no llega a ningún residente. |
 | `SUPERADA_POR_EVIDENCIA_POSTERIOR` (superada por evidencia posterior) | **6** | una medición o una decisión posterior cambió su premisa o la repartió en otras entradas. | Que la pregunta haya desaparecido: la fila sigue, y dice qué entrada la sustituye. |
-| `PENDIENTE_DE_VALIDACION_CLINICA` (pendiente de validación clínica) | **26** | exige elegir una magnitud fisiológica, un ancla clínica o un juicio clínico que nadie ha dado. | Que el desarrollo esté detenido: cada fila declara qué sigue siendo posible sin ella. |
-| `PENDIENTE_DE_VALIDACION_EDUCATIVA` (pendiente de validación educativa) | **16** | exige una decisión docente sobre metodología, currículo o lo que el residente ve. | Que la infraestructura falte: en casi todas está hecha, probada y apagada. |
+| `PENDIENTE_DE_VALIDACION_CLINICA` (pendiente de validación clínica) | **28** | exige elegir una magnitud fisiológica, un ancla clínica o un juicio clínico que nadie ha dado. | Que el desarrollo esté detenido: cada fila declara qué sigue siendo posible sin ella. |
+| `PENDIENTE_DE_VALIDACION_EDUCATIVA` (pendiente de validación educativa) | **17** | exige una decisión docente sobre metodología, currículo o lo que el residente ve. | Que la infraestructura falte: en casi todas está hecha, probada y apagada. |
 | `DIFERIDA_POR_DECISION_INSTITUCIONAL` (diferida por decisión institucional) | **7** | se posterga por indicación expresa, y NO SE ELIMINA DEL REGISTRO. | Que detenga ninguna línea independiente. Diferida es diferida, no cancelada. |
 
 ## Lo que el mandato de hoy mueve
 
-De las 103 entradas, **36** cambian de clase por un
+De las 107 entradas, **37** cambian de clase por un
 apartado del mandato de hoy. Por apartado:
 
-- **mandato del 2026-12-29 (cierre de decisiones e integración efectiva del motor fisiológico)**: `C-D12`, `C-D13`, `C-D14`, `P-1`
+- **mandato del 2026-12-29 (cierre de decisiones e integración efectiva del motor fisiológico)**: `C-D12`, `C-D13`, `C-D14`, `C-D16`, `P-1`
 - **mandato del 2026-12-29 (cierre de decisiones e integración efectiva del motor fisiológico), apartado 2 (resolución de TR-1 a TR-5)**: `TR-3`, `TR-4`, `TR-5`
 - **mandato del 2026-12-29 (cierre de decisiones e integración efectiva del motor fisiológico), apartado 3 (resolución de D0 a D8)**: `C-D0`, `C-D1`, `C-D2`, `C-D3`, `C-D4`, `C-D5`, `C-D6`, `C-D7`, `C-D8`, `F-2`, `GI-D3`
 - **mandato del 2026-12-29 (cierre de decisiones e integración efectiva del motor fisiológico), apartado 8 (currículo y Management Trace)**: `E-C1`, `E-C2`, `E-C3`, `N-1`, `N-3`, `P-2`, `Q-1`, `Q-3`, `U-1`, `U-2`, `U-7`, `casillas_encuadre`, `contradiccion_casillas`, `encuadre_r1_06`, `observado_solo_por_ordenes`
@@ -89,10 +89,11 @@ esta capa no tiene delante.
 | `U-7` | `RESUELTA_EXPLICITAMENTE` | **cambia de clase hoy**. `may_be_shown` era falso para los tres programas porque ninguno estaba aprobado; el apartado 8 aprueba Medicina de Urgencia para lectura formativa, y añade la mitad que la fila nombraba aparte —a quién y en qué momento— como condición de diseño: en el momento educativo adecuado, sin contaminar el razonamiento inicial ni la reflexión previa a la comparación. **Lo que su clase no cubre:** sólo para Urgencia: Interna y Hospital Medicine siguen provisionales y la capa de lectura las sigue rechazando contra evidencia real. | `E-C1` |
 | «Contradicción entre fuentes, señalada y no resuelta (2026-12-28)» | `RESUELTA_EXPLICITAMENTE` | **esta reconciliación la cierra, y es lo que más se mueve hoy.** La contradicción era que el punto 3 del mandato anterior pedía desarrollar las dos capacidades del encuadre y varias decisiones docentes vigentes cerraban exactamente esa puerta —«sin añadir ninguna casilla ni pregunta al encuentro»—. El apartado 8 de hoy **decide**: se autorizan campos nuevos de captura cuando aporten evidencia que no exista en otros campos y no conviertan el encuentro en un cuestionario paralelo. Es el criterio que faltaba, y no es una tercera versión: es la decisión que las dos fuentes pedían. **Lo que su clase no cubre:** el criterio decide **si** se puede añadir, no **qué** se añade: cada casilla sigue teniendo que demostrar que su evidencia no está en otro campo, y el texto en español aprobado sigue siendo docente. | — |
 
-### Autorizada para implementación — `AUTORIZADA_PARA_IMPLEMENTACION` (20)
+### Autorizada para implementación — `AUTORIZADA_PARA_IMPLEMENTACION` (21)
 
 | Entrada | Clase | Por qué, y qué deja fuera | Depende de |
 |---|---|---|---|
+| `C-D16` | `AUTORIZADA_PARA_IMPLEMENTACION` | que hecho puede fijar una decision de retencion. Medido: el asintota fija solo el producto de la eficiencia por el complemento del reparto, asi que tres triples con el mismo 5,00 % difieren 338,6 mL en el minuto 15 sobre el mismo litro. **Lo que su clase no cubre:** la decision docente puede dar dos hechos -cuanto queda y en cuanto tiempo-, nunca tres numeros. No cambia ninguna cifra: cambia la forma de la pregunta. | — |
 | `E-3` | `AUTORIZADA_PARA_IMPLEMENTACION` | qué hacer con el código muerto que el orden pone primero es mantenimiento. **Autorización ya concedida:** apartado 9 del mandato del 2026-12-22, tabla «Ya autorizado, sin consultarte» (§5 del registro). | — |
 | `E-4` | `AUTORIZADA_PARA_IMPLEMENTACION` | cuándo deja de ser cierto `UNROUTED_DOMAIN_READERS_REMAIN` se contesta completando el enrutado, y construir, conectar y verificar experimentalmente el enrutado N1 ya está autorizado. Quedan 110 sitios. **Autorización ya concedida:** apartado 9 del mandato del 2026-12-22, tabla «Ya autorizado, sin consultarte» (§5 del registro). **Lo que su clase no cubre:** **activar** el enrutado sigue sujeto a las compuertas y no es esta fila. | `E-5` |
 | `E-5` | `AUTORIZADA_PARA_IMPLEMENTACION` | `N3` —la persistencia— es una migración con versión, es decir arquitectura reversible, y por el filtro del apartado 9 ya está autorizada. `N4` —el sellado— no: exige una sucesión declarada y es garantía histórica, que sigue siendo del usuario. **Autorización ya concedida:** apartado 9 del mandato del 2026-12-22, tabla «Ya autorizado, sin consultarte» (§5 del registro). **Lo que su clase no cubre:** `N4` queda fuera de la autorización: una sucesión declarada del sellado es decisión suya. | — |
@@ -136,12 +137,14 @@ esta capa no tiene delante.
 | `TR-1` | `SUPERADA_POR_EVIDENCIA_POSTERIOR` | el ciclo del 2026-12-29 midió que su premisa era parcialmente falsa —reciben 4 de 6, no los seis— y la repartió: queda reconciliada dentro de TR-5. Sustituida por `TR-5`. | — |
 | `TR-2` | `SUPERADA_POR_EVIDENCIA_POSTERIOR` | el aislamiento está construido y medido como `GATE_NEUTRALITY_RESTORATION`; la pregunta que quedaba es clínica y se trasladó a TR-4. Sustituida por `TR-4`. | — |
 
-### Pendiente de validación clínica — `PENDIENTE_DE_VALIDACION_CLINICA` (26)
+### Pendiente de validación clínica — `PENDIENTE_DE_VALIDACION_CLINICA` (28)
 
 | Entrada | Clase | Por qué, y qué deja fuera | Depende de |
 |---|---|---|---|
 | `C-D10` | `PENDIENTE_DE_VALIDACION_CLINICA` | que el volumen administrado sume agua pulmonar cuando la enfermedad ya la escribe es decisión clínica **y** de arquitectura del núcleo: exigiría una enmienda. | `C-D9` |
 | `C-D11` | `PENDIENTE_DE_VALIDACION_CLINICA` | las dos magnitudes de la regla del colapso son dos umbrales fisiológicos; hoy 0 de 10 casos anclables la declaran y el perfil por omisión la tiene apagada. Sustituida por `seccion:regla_colapso`. | — |
+| `C-D15` | `PENDIENTE_DE_VALIDACION_CLINICA` | cual de los dos nucleos de retencion es el de esta familia. Medido: el punto anterior del par retiene 5,000 % asintotico y el de la instantanea que la autoridad viva de presion de GI ejecuta retiene 3,516 %, de modo que lo publicado en la etapa anterior mide el nucleo que la autoridad NO corre. **Lo que su clase no cubre:** la consecuencia clinica es PAM 33 frente a PAM 72 a las dos horas tras la misma orden. Alinear el estudio con el nucleo ratificado parece inocuo y moveria el 5,00 % publicado de los informes de la etapa anterior sin revision humana. | `C-D16` |
+| `C-D17` | `PENDIENTE_DE_VALIDACION_CLINICA` | si la fraccion residual tras la hemostasia debe permitir una estabilizacion verdadera. Medido: con la fraccion actual la perdida nunca se detiene y la estabilizacion salio 0 veces en 288 corridas, mientras las otras cuatro clases si emergieron. **Lo que su clase no cubre:** lo que el mecanismo produce hoy es el contraste entre una pantalla quieta una hora y un libro que sigue drenando: 9 de 50 y 15 de 64 cursos que terminan peor que su llegada. | `C-D7` |
 | `C-D9` | `PENDIENTE_DE_VALIDACION_CLINICA` | bajar la rodilla de la congestión por precarga es elegir una magnitud fisiológica, y la fila pide pedirla **antes** de cualquier promoción, nunca junto con ella. | — |
 | `C-L1` | `PENDIENTE_DE_VALIDACION_CLINICA` | las tres limitaciones siguen declaradas y ninguna autoridad depende de ellas. `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue **abierta** en `CLAUDE.md` al 2026-12-29, y las otras dos, monitoreadas y sin recalibración. | `C-D4`, `TR-4` |
 | `F-1b` | `PENDIENTE_DE_VALIDACION_CLINICA` | la magnitud del tramo saturado exige decidir contra qué PO2 de extremo capilar se mide una extracción máxima. Alcanza sólo a los 122 minutos del ACS de tronco y la embolia de 61 años. | `F-1c` |
@@ -167,10 +170,11 @@ esta capa no tiene delante.
 | «La regla del colapso: si el mínimo sigue, y qué pasa con la entrega aislada» | `PENDIENTE_DE_VALIDACION_CLINICA` | si la conjunción del colapso sigue siendo el mínimo, y qué pasa con la entrega aislada, son decisiones clínicas con sus cuatro alternativas medidas y ninguna elegida. La transición extrema del minuto 349 es parte de la misma decisión. | `C-D11` |
 | «El residual torácico de 0,55 y el hemotórax que arresta igual (2026-12-28, `TD-558`)» | `PENDIENTE_DE_VALIDACION_CLINICA` | si es clínicamente correcto que un hemotórax masivo arreste con cualquier manejo dentro de la hora modelada es juicio clínico sobre el residual de 0,55 que el motor heredado declara. | — |
 
-### Pendiente de validación educativa — `PENDIENTE_DE_VALIDACION_EDUCATIVA` (16)
+### Pendiente de validación educativa — `PENDIENTE_DE_VALIDACION_EDUCATIVA` (17)
 
 | Entrada | Clase | Por qué, y qué deja fuera | Depende de |
 |---|---|---|---|
+| `C-D18` | `PENDIENTE_DE_VALIDACION_EDUCATIVA` | conceder o no las dos entradas de diferencia deliberada. A cada una le falta exactamente un motivo, y es el que ninguna medicion fabrica: la revision docente de una trayectoria que cargue esa diferencia. **Lo que su clase no cubre:** la divergencia de la saturacion es exactamente 0,0 en las diez trayectorias y la garantia historica la bloquea igual, porque nunca lee el tamano de la diferencia: concederla no desbloquearia ninguna divergencia existente. | `C-D14` |
 | `E-7` | `PENDIENTE_DE_VALIDACION_EDUCATIVA` | si la marca de procedencia debe verse, y con qué texto, es revisión docente del texto: es lo primero que distinguiría, en la sala, quién escribió una cifra. El interruptor está apagado por omisión. | — |
 | `E-C2` | `PENDIENTE_DE_VALIDACION_EDUCATIVA` | la vinculación comportamiento ↔ campo sigue abierta por su primera sub-decisión. `TD-251` quedó reconciliada (FD-CURR4-05) y `TD-252` cerrada (FD-CURR4-02); lo que queda es `TD-250`, la regla de combinación, medida y no adoptada. El apartado 8 **la acota sin elegirla**: «la evidencia de ejecución no demuestra por sí sola razonamiento o comprensión» descarta una de las dos respuestas, pero no fija la regla. **Lo que su clase no cubre:** los cuatro huecos restantes quedan declarados como huecos, que es lo correcto mientras no se decidan. | `E-C1` |
 | `E-C3` | `PENDIENTE_DE_VALIDACION_EDUCATIVA` | el apartado 8 confirma la conducta vigente —«no trates un documento no verificado como fuente oficial aprobada»— y conserva a Interna y Hospital Medicine como marcos diferenciados y provisionales. La verificación en sí sigue sin hacerse y ninguno de sus seis pasos lo puede dar una máquina. **Lo que su clase no cubre:** la preparación está hecha y autorizada (`curricular_source_verification.attest` construye la declaración y no la registra); falta quién abre el documento. | `U-3` |
@@ -220,7 +224,7 @@ campo **Requisito** de su propia fila. Las más dependidas, con cuántas entrada
 | `C-D1` | 1 |
 | `C-D11` | 1 |
 
-Entradas que no dependen de ninguna otra: **46**. Son las que se pueden tomar
+Entradas que no dependen de ninguna otra: **47**. Son las que se pueden tomar
 en cualquier orden.
 
 **Las parejas que se deciden juntas.** Una dependencia en los dos sentidos no es un ciclo del grafo: es que

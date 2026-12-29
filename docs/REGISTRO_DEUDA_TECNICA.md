@@ -10741,3 +10741,106 @@ hay es una prueba que lo cazaría.
 
 **Criterio de retiro:** que la marca pase a llevar la dirección de cada pregunta en el momento de escribirse, lo cual
 cambia el contenido de los intentos nuevos y es decisión docente.
+### TD-730 — el repositorio corre **dos** núcleos de retención del cristaloide y el publicado no es el que ejecuta la autoridad
+
+**ABIERTA (2026-12-29).** Medido en `test_phase10_bleeding_kinetics.py::test_a4`: hay dos triples
+`(effective_ml_per_ml, transient_share, leak_tau_min)` vivos para la misma intervención.
+
+| núcleo | dónde | retención asintótica | de 1 L quedan | semivida |
+|---|---|---:|---:|---:|
+| punto anterior del par | `runtime_authority_pair.OLDER_POINT` | **5,000 %** | 50,0 mL | 20,8 min |
+| instantánea ratificada | `runtime_pressure_snapshot.BINDING['crystalloid_kernel']` | **3,516 %** | 35,2 mL | 42,0 min |
+
+El segundo es el que la **autoridad viva de desarrollo de presión de GI ejecuta**. El primero es el que mide el
+estudio en sombra del balance, y por tanto el que `docs/PHASE9_INTRAVASCULAR_BALANCE.md` §2 publica como «5,00 %
+asintótico». Las dos mediciones son correctas; lo que no estaba dicho es que son de **puntos distintos**.
+
+Importa porque el documento publicado es hoy la fuente que una persona docente leería para juzgar la retención del
+cristaloide, y describe el punto que la autoridad **no** corre. La diferencia es del 42 % en lo retenido y del doble
+en la semivida.
+
+**No reparada a propósito:** alinear los dos puntos es elegir uno, y elegirlo es `C-D15`. Esta deuda es sobre la
+**procedencia**, no sobre el número: que un estudio diga de cuál de los dos habla.
+
+### TD-731 — los tres parámetros de la retención no son identificables desde la retención observada
+
+**ABIERTA (2026-12-29).** Medido en `test_a3`: la retención asintótica fija sólo el producto
+`effective × (1 − transient)`. Tres triples con el **mismo** asíntota del 5,00 % difieren en **338,6 mL** en el
+minuto 15 sobre el mismo litro, y convergen al mismo valor a los 240.
+
+Importa porque toda la discusión de «cuánto cristaloide se retiene» se ha llevado como si fuera **un** número, y la
+pregunta que una decisión docente puede contestar son **dos** hechos independientes —cuánto queda al final y en
+cuánto tiempo— con el tercero libre. Pedir tres números es pedir precisión que ninguna observación de retención
+sostiene.
+
+**No reparada a propósito:** la reparación es cambiar la forma de la pregunta, y eso es `C-D16`.
+
+### TD-732 — la estabilización verdadera es inalcanzable con la fracción residual que el caso declara
+
+**ABIERTA (2026-12-29).** Medido en `test_c5` sobre 288 corridas: de las seis clases de desenlace, `STABILISATION`
+—terminar dentro del grano del valor de llegada— sale **0 veces** en los dos pacientes y en los dos canales. La
+razón está medida y no es del clasificador: tras la hemostasia el adaptador deja `fraction_after_hemostasis = 0,1`,
+de modo que la pérdida **nunca se detiene** y el libro sigue derivando para siempre.
+
+Lo que sí emerge es **deterioro con cola plana**, y en el canal que el residente ve: 9 de 50 cursos del varón y 15
+de 64 de la mujer llevan una hora sin moverse un mmHg mientras el libro de la sangre no se aplana en ninguno.
+
+Importa porque «el paciente se estabilizó» es una de las cuatro evoluciones que el principio aprobado nombra, y hoy
+el mecanismo **no puede producirla**: lo más parecido que produce es un paciente que se ve quieto y sigue drenando.
+
+**No reparada a propósito:** mover esa fracción es mover un parámetro del adaptador certificado. Queda como `C-D17`.
+
+### TD-733 — la banda de llegada de GI mueve dos cosas a la vez y sus dos caras apuntan en direcciones opuestas
+
+**ABIERTA (2026-12-29).** Medido en `test_d2`: la banda de severidad de llegada mueve a la vez la posición en la
+curva de precarga **y** la referencia euvolémica, y la conversión a mililitros es logarítmica. Resultado: el punto
+**más comprometido en la dinámica** (precarga 0,20) es el que expresa **menos** mililitros de déficit (577,6 frente a
+763,6 del punto menos comprometido).
+
+Importa porque cualquier revisión que hable de «el extremo más grave de la banda» significa una cosa distinta según
+mire la dinámica o los mililitros, y el documento de la región conjunta no distingue las dos lecturas.
+
+**No reparada a propósito:** separar los dos ejes es rehacer la parametrización de la banda, que está ratificada
+para desarrollo. Queda la medición y la advertencia.
+
+### TD-734 — la garantía histórica bloquea `spo2` sin que exista ninguna divergencia
+
+**ABIERTA (2026-12-29).** Medido en `test_e6` y `test_e7`: la brecha de `spo2` entre el núcleo común y el motor
+heredado es **exactamente 0,0** en las diez trayectorias y los 2 345 minutos de la familia. Y aun así
+`runtime_shadow._classify` la devuelve como `UNEXPECTED_STRUCTURAL_DIVERGENCE`.
+
+La causa está en la fuente y no es un defecto de intención: el clasificador lee el nombre de la variable, el
+*golden* de la familia y los campos de ganancia del perfil, y **nunca lee el tamaño de la diferencia**. Una variable
+que no está en el *golden* y no tiene campo de ganancia cae en la clase bloqueante aunque su diferencia sea cero.
+
+Importa porque conceder la entrada deliberada de `spo2` **no desbloquearía ninguna divergencia que exista hoy**, y
+conviene que quien decida lo sepa: protegería una inmovilidad correcta, no un desacuerdo.
+
+**No reparada a propósito:** el clasificador histórico se conserva por decisión expresa del encargo y se extiende por
+sucesión. Que lea el tamaño sería un clasificador nuevo.
+
+### TD-735 — los casos de la familia no declaran peso, así que el porcentaje de volemia no es calculable
+
+**ABIERTA (2026-12-29).** Medido en `test_d3`: toda la comparación de la escala del sangrado con los umbrales
+publicados —clase II alrededor del 15 % de la volemia, clase III alrededor del 30 %— se hace en **mililitros**,
+porque los casos de hemorragia digestiva no declaran peso ni volemia y el porcentaje no se puede derivar.
+
+Importa porque los umbrales publicados son porcentajes y su traducción a mililitros arrastra una inferencia de
+«adulto de unos 70 kg y 5 L» que esta capa declara pero **no puede verificar contra el paciente**. Dos pacientes de
+pesos muy distintos recibirían hoy exactamente la misma lectura de escala.
+
+**No reparada a propósito:** añadir peso a un caso es tocar `clinical_cases.py`, fuera del alcance. La inferencia
+queda declarada dentro de la propia lectura (`scenarios.PUBLISHED_CLASS_THRESHOLDS_ML`).
+
+### TD-736 — la rejilla de escenarios no alcanza el adaptador registrado, sólo el perfil de estudio
+
+**ABIERTA (2026-12-29).** La misma forma de `TD-674`, medida aquí sobre las 288 corridas: los escenarios se
+construyen declarando campos del perfil (posición de llegada, tasa, minuto de control) y no **llamando** al
+adaptador registrado de la familia. El adaptador sigue con el perfil comprometido, donde la severidad de llegada no
+está declarada.
+
+Importa porque significa que las cuatro evoluciones medidas —deterioro, recuperación, recaída y frontera— son las
+del **estudio**, no las que produciría hoy un encuentro real, y el informe no debe presentarlas como lo segundo.
+
+**Criterio de retiro:** que la rejilla pueda construir sus 144 escenarios pidiéndoselos al adaptador registrado, y
+que la distribución de desenlaces sea la misma.
