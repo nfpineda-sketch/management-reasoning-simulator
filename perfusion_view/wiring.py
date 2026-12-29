@@ -77,7 +77,20 @@ HIDDEN_DERIVATIONS = ("tissue_perfusion", "oxygen_delivery")
 def _number(value: Any) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    return float(value)
+    number = float(value)
+    return None if number != number or number in (float("inf"), float("-inf")) else number
+
+
+def _mapping(value: Any, key: str | None = None) -> dict:
+    """Un mapa plano de lo que se reciba, nunca una excepción. Lo que no es un mapa es un mapa vacío."""
+    try:
+        data = dict(value) if isinstance(value, Mapping) else {}
+    except Exception:
+        return {}
+    if key is None:
+        return data
+    inner = data.get(key)
+    return dict(inner) if isinstance(inner, Mapping) else {}
 
 
 def displayed(value: Any) -> float | None:
@@ -157,10 +170,9 @@ def gate_restoration(before: Mapping | None, *, legacy_refill: Any = None) -> di
     ``restoration_can_only_restore`` lo comprueba sobre cualquier par de estados.
     """
     import family_engine
-    state = dict(before or {})
-    family_state = dict(state.get("family_state") or {})
+    family_state = _mapping(before, "family_state")
     return {name: deepcopy(family_state.get(name)) for name in GATE_STATE_FIELDS} | {
-        "legacy_refill": legacy_refill if legacy_refill is not None else dict(state.get("observable") or {}).get("crt"),
+        "legacy_refill": legacy_refill if legacy_refill is not None else _mapping(before, "observable").get("crt"),
         "delay_min": int(dict(family_engine.MENTAL_RECOVERY).get("delay_min")),
         "kind": _grant.ISOLATION_KIND,
     }
@@ -172,14 +184,13 @@ def restoration_can_only_restore(before: Mapping | None, after: Mapping | None) 
     Es la definición operativa del aislamiento, y se comprueba sobre los estados, no sobre una promesa: si un solo
     campo de la compuerta difiere, la escritura eligió algo sobre otro dominio y el aislamiento no se cumplió.
     """
-    first = dict(dict(before or {}).get("family_state") or {})
-    second = dict(dict(after or {}).get("family_state") or {})
+    first, second = _mapping(before, "family_state"), _mapping(after, "family_state")
     return all(first.get(name) == second.get(name) for name in GATE_STATE_FIELDS)
 
 
 def gate_consequence(before: Mapping | None, *, written: Any) -> dict:
     """Qué le pasaría a la compuerta si la escritura NO se aislara. Es la medición, no la defensa."""
-    observable = dict(dict(before or {}).get("observable") or {})
+    observable = _mapping(before, "observable")
     legacy = gate_verdict(observable)
     common = gate_verdict(observable, refill=written)
     return {"legacy_says_recovered": legacy, "common_says_recovered": common,
@@ -197,14 +208,14 @@ def coherent_write(before: Any, *, value: Any, arrival: Mapping | None = None,
     formas se aceptan porque las mediciones trabajan con filas y la autoridad trabajaría con estados. No muta nada:
     devuelve un estado nuevo.
     """
-    source = dict(before or {})
-    observable = dict(source.get("observable") or source)
+    source = _mapping(before)
+    observable = _mapping(source, "observable") or source
     number = displayed(value)
     labels = coherent_labels(value, arrival) or {}
     written = {name: labels[name] for name in _grant.DERIVED_LABELS if name in labels}
     out = {**{key: deepcopy(item) for key, item in source.items() if key != "observable"},
            "observable": {**observable, "crt": number, **written}}
-    hidden = dict(source.get("hidden") or {})
+    hidden = _mapping(source, "hidden")
     saturation = spo2 if spo2 is not None else observable.get("spo2")
     if hidden or hemoglobin is not None:
         derived = hidden_derivations(number, spo2=saturation, hemoglobin=hemoglobin)
@@ -222,10 +233,9 @@ def isolated_write(before: Any, *, value: Any, arrival: Mapping | None = None,
     relleno; lo que no mueve es la consciencia.
     """
     out = coherent_write(before, value=value, arrival=arrival, spo2=spo2, hemoglobin=hemoglobin)
-    source = dict(before or {})
-    family_state = dict(source.get("family_state") or {})
+    family_state = _mapping(before, "family_state")
     if family_state:
-        out["family_state"] = {**dict(out.get("family_state") or family_state),
+        out["family_state"] = {**(_mapping(out, "family_state") or family_state),
                                **{name: deepcopy(family_state.get(name)) for name in GATE_STATE_FIELDS}}
     return out
 
@@ -252,7 +262,7 @@ def write_problems(before: Any, after: Any, *, value: Any = None, arrival: Mappi
                               assume_satisfied=assume_satisfied)
     if not ok:
         problems.append(f"{GRANT_NOT_ACTIVE}: {_grant.LIVE_GRANT_ID} lleva {_grant.LIVE_GRANT['status']}")
-    observable = dict(dict(after or {}).get("observable") or {})
+    observable = _mapping(after, "observable")
     written = value if value is not None else observable.get("crt")
     number = displayed(written)
     if number is not None:
@@ -265,11 +275,10 @@ def write_problems(before: Any, after: Any, *, value: Any = None, arrival: Mappi
             problems.append(f"{LABELS_NOT_COHERENT}: {shown} frente a "
                             f"{ {name: expected.get(name) for name in _grant.DERIVED_LABELS} }")
     if not restoration_can_only_restore(before, after):
-        first = dict(dict(before or {}).get("family_state") or {})
-        second = dict(dict(after or {}).get("family_state") or {})
+        first, second = _mapping(before, "family_state"), _mapping(after, "family_state")
         moved = sorted(name for name in GATE_STATE_FIELDS if first.get(name) != second.get(name))
         problems.append(f"{GATE_NOT_ISOLATED}: {moved}")
-    hidden_before, hidden_after = dict(dict(before or {}).get("hidden") or {}), dict(dict(after or {}).get("hidden") or {})
+    hidden_before, hidden_after = _mapping(before, "hidden"), _mapping(after, "hidden")
     if number is not None and (hidden_before or hidden_after):
         expected_hidden = hidden_derivations(number, spo2=observable.get("spo2"),
                                              hemoglobin=None)
@@ -293,12 +302,12 @@ WIRING: Mapping[str, Mapping[str, str]] = MappingProxyType({
         "mandate": "garantizar que número, etiquetas, tendencias y registros provengan de una fuente coherente",
         "how": "un solo valor alimenta el número, las dos palabras y las dos derivaciones ocultas, y las palabras se "
                "derivan del número MOSTRADO",
-        "verified_by": "test_perfusion_grant.py::test_c1 a test_c5"}),
+        "verified_by": "test_perfusion_grant.py::test_c1 a test_c6"}),
     "mental_gate_isolation": MappingProxyType({
         "mandate": "aislar la dependencia indirecta entre relleno capilar y consciencia antes de transferir autoridad",
         "how": "la escritura restaura el estado de la compuerta al que la trayectoria heredada le habría dejado, y la "
                "restauración sólo puede restaurar",
-        "verified_by": "test_perfusion_grant.py::test_i1 a test_i6"}),
+        "verified_by": "test_perfusion_grant.py::test_i1 a test_i4"}),
     "the_relation_is_kept": MappingProxyType({
         "mandate": "mantener una relación fisiológica explícita entre perfusión y consciencia",
         "how": "la relación vive aguas arriba, en el gasto relativo del núcleo común, del que descienden el relleno y "
@@ -307,7 +316,7 @@ WIRING: Mapping[str, Mapping[str, str]] = MappingProxyType({
     "write_gate": MappingProxyType({
         "mandate": "que falle cerrado sin cada una de sus condiciones",
         "how": "los seis motivos de la etapa anterior más los cuatro de ésta, cada uno con su nombre",
-        "verified_by": "test_perfusion_grant.py::test_w1 a test_w6"}),
+        "verified_by": "test_perfusion_grant.py::test_w1 a test_w6, con el control positivo en test_w1"}),
 })
 
 
