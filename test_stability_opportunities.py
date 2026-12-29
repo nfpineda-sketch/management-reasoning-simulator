@@ -287,3 +287,48 @@ def test_h3_la_no_intervencion_no_se_lee_como_desempeno_insuficiente():
 def test_h4_la_limitacion_publicada_dice_lo_mismo_que_esta_medicion():
     limitations = bank.DECLARATIONS["deciding_not_to_intervene"]["declaration"].observation_limitations
     assert any("no distingue no intervenir de no haber pensado en intervenir" in text for text in limitations)
+
+
+# == I · el detector dispara: control positivo ====================================================================
+def _with_a_control(closes_when: str):
+    """Añade una declaración de control al conjunto y la retira después. No persiste nada."""
+    bad = opportunity.declare(
+        competency="control positivo", situation="control positivo",
+        management_alternatives=("a", "b"), observable_evidence=("c", "d"),
+        physiological_capabilities=("e",), observation_limitations=("f",),
+        appears_when="desde el arribo", closes_when=closes_when)
+    so.DECLARATIONS["__control__"] = {"case": "x", "arm": "y", "control": "z", "declaration": bad,
+                                      "present": lambda arm, control: True, "the_predicate_reads": "-",
+                                      "what_the_control_proves": "-"}
+    try:
+        return so.an_order_is_never_the_situation()
+    finally:
+        del so.DECLARATIONS["__control__"]
+
+
+def test_i1_el_detector_dispara_cuando_una_orden_si_cierra_la_oportunidad():
+    found = _with_a_control("cuando el residente da la orden de transfundir")
+    assert found["offenders"] == {"__control__.closes_when": ["orden"]}
+    assert found["clean"] is False
+
+
+def test_i2_la_negacion_declarada_no_sirve_de_escondite():
+    # Una declaración que dice «no la cierra ninguna orden» Y ADEMÁS se cierra por una: el descuento de la negación
+    # no puede tapar la condición real. Si lo tapara, el detector sería inútil justo donde importa.
+    found = _with_a_control("**No** la cierra ninguna orden, salvo que el residente la administre")
+    assert "__control__.closes_when" in found["offenders"]
+    assert found["clean"] is False
+
+
+def test_i3_y_el_conjunto_real_sigue_limpio_despues_del_control():
+    assert so.an_order_is_never_the_situation()["offenders"] == {}
+    assert set(so.DECLARATIONS) == set(so.CLASSES)
+
+
+def test_i4_la_raiz_ambigua_queda_fuera_a_proposito_y_se_dice_por_que():
+    found = so.an_order_is_never_the_situation()
+    assert found["searched_for"] == ("orden", "administr", "prescrib", "order")
+    assert set(found["left_out_on_purpose"]) == {"indic"}
+    # Y la razón es comprobable sobre el conjunto publicado: su `closes_when` legítimo usa esa raíz en su sentido
+    # clínico, así que buscarla haría saltar al detector justo donde no hay ninguna orden.
+    assert "indicada" in bank.DECLARATIONS["deciding_not_to_intervene"]["declaration"].closes_when

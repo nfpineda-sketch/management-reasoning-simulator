@@ -96,6 +96,20 @@ RATE = "hr"
 CONSCIOUSNESS = "consciousness"
 
 
+#: Las raíces con que se busca una orden en la condición de una oportunidad. **Raíces y no conjugaciones**: la
+#: primera versión de esta guarda listaba `administra` y su propio control positivo la pilló, porque `administre`
+#: no coincidía y una declaración que SÍ se cerraba por una orden pasaba limpia.
+ORDER_WORDS = ("orden", "administr", "prescrib", "order")
+
+#: La raíz que se deja FUERA a propósito, y por qué. «Indicar» tiene dos sentidos que no son el mismo: emitir una
+#: orden, y estar clínicamente indicada una intervención. Buscarla dispararía sobre «cuando la intervención pasa a
+#: estar indicada», que es un cambio del paciente y no una conducta del residente —y es, literalmente, el
+#: `closes_when` de la oportunidad de no intervenir ya publicada—. Se declara en vez de adivinarlo.
+ORDER_WORD_LEFT_OUT = {"indic": ("«estar indicada» es un estado clínico y «indicar» una orden: la misma raíz para "
+                                 "dos cosas distintas, y el sentido clínico es el que aparece en las condiciones "
+                                 "legítimas de estas oportunidades")}
+
+
 class StabilityOpportunityError(ValueError):
     """Material sobre el que esta capa no puede medir. Falla cerrado: nunca devuelve un estado inventado."""
 
@@ -289,7 +303,7 @@ def an_order_is_never_the_situation() -> dict:
     vocabulario de una orden. Un conjunto que fallara aquí estaría atribuyendo comprensión a una acción ejecutada,
     que es lo que el punto 10 prohíbe.
     """
-    words = ("orden", "ordena", "administra", "indica", "prescribe", "order")
+    words = ORDER_WORDS
     offenders = {}
     for name, row in DECLARATIONS.items():
         declaration = row["declaration"]
@@ -302,6 +316,7 @@ def an_order_is_never_the_situation() -> dict:
             if hits:
                 offenders[f"{name}.{field}"] = hits
     return {"checked": sorted(DECLARATIONS), "offenders": offenders, "clean": not offenders,
+            "searched_for": ORDER_WORDS, "left_out_on_purpose": dict(ORDER_WORD_LEFT_OUT),
             "statement": AN_ORDER_IS_NOT_UNDERSTANDING}
 
 
