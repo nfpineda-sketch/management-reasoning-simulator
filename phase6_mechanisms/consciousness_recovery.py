@@ -238,3 +238,143 @@ def what_this_candidate_does_not_do() -> tuple:
         "no descarga nunca la lesión estructural, con ningún candidato",
         "no toca ninguna pantalla, ninguna puntuación ni ninguna autoridad",
     )
+
+
+# ==================================================================================================================
+# CAUSE_SPECIFIC adoptada: la recuperación EMERGE de dos duraciones, y sólo para la causa con respaldo
+# ==================================================================================================================
+#
+# *[2026-12-29, punto 2 del mandato: «Autorizo adoptar `CAUSE_SPECIFIC` como arquitectura preferente para la
+# recuperación de la consciencia. Esto **no** equivale a aprobar constantes para las cinco causas. Implementa y
+# verifica las causas que tengan respaldo suficiente. Para las restantes, investiga alternativas, mide sensibilidad
+# y conserva explícitamente las incertidumbres… La recuperación y la recaída deben **emerger de la interacción de
+# mecanismos y de su evolución temporal, no de un resultado preprogramado**.»]*
+#
+# CÓMO EMERGE, SIN UNA CONSTANTE DE RECUPERACIÓN. La pieza que la bibliografía no da es «cuánto tarda la consciencia
+# en volver». Esta capa no la inventa ni la necesita, porque no modela el retorno como un proceso con su propia
+# constante: modela **qué parte del piso de llegada está siendo tratada en cada minuto**. La Enmienda 7 ya partió
+# ese piso por procedencia y los pedazos suman exacto; aquí una corrección activa levanta **sólo el pedazo de su
+# propia procedencia** mientras dura, y lo suelta cuando deja de durar. De ahí salen, sin programar ninguna:
+#
+# - la **recuperación**, porque el pedazo tratado deja de pesar;
+# - la **recuperación parcial**, porque los pedazos de otras procedencias siguen donde estaban;
+# - la **lesión persistente**, porque la procedencia estructural no es tratable por ninguna corrección;
+# - la **recaída**, porque si la corrección dura menos que la causa, el pedazo vuelve a pesar al terminar.
+#
+# Las dos únicas magnitudes son **duraciones publicadas**, no constantes nuevas: cuánto dura la corrección y cuánto
+# dura la causa. Para la naloxona las dos están publicadas; para las otras cuatro causas, no, y por eso esta capa
+# **se niega** a tratarlas en vez de extrapolar.
+
+#: Las correcciones con duración publicada. Una sola, y es la única que esta capa acepta tratar. Añadir una fila
+#: exige bibliografía de la DURACIÓN de esa corrección, no una analogía con ésta.
+CORRECTIONS = {
+    "naloxone": {
+        "treats": "PHARMACOLOGICAL_CNS_DEPRESSION",
+        "onset_min": {"intravenous": 2.0, "intramuscular": 5.0, "intranasal": 10.0},
+        "duration_min": (30.0, 90.0),
+        "grounded_in": ("naloxone_onset", "naloxone_duration", "naloxone_relapse"),
+        "source_of_the_cause_duration": ("la duración del opioide la declara el caso o el motor de la familia: esta "
+                                         "capa NO la fija, porque depende del opioide concreto"),
+    },
+}
+
+#: Las procedencias que ninguna corrección de esta capa levanta, con la razón. No es una lista de pendientes: la
+#: estructural es intratable por definición y las otras dos no tienen duración publicada de su corrección.
+NOT_TREATED_HERE = {
+    "STRUCTURAL_NEUROLOGIC_INJURY": "no es reversible: es el cuarto momento, y ninguna corrección la levanta",
+    "METABOLIC_SUBSTRATE_DEFICIT": ("la corrección existe —glucosa, tiamina— y su DURACIÓN no está publicada como "
+                                    "un intervalo utilizable, así que tratarla exigiría extrapolar"),
+    "UNDETERMINED_BY_THE_CASE": "no se puede tratar lo que no se sabe de qué es",
+}
+
+
+def correction_active(correction: str, *, given_at_min: float, now_min: float, route: str = "intravenous",
+                      duration_min: float | None = None) -> dict:
+    """Si una corrección está actuando en este minuto, y en qué tramo de su curso está.
+
+    No devuelve «el paciente está despierto»: devuelve si la corrección actúa, que es un hecho del tratamiento. Lo
+    que eso le hace a la consciencia lo decide `recovered_floor`, componiendo con la partición del piso.
+    """
+    if str(correction) not in CORRECTIONS:
+        raise ValueError(f"{correction!r} no tiene duración publicada: esta capa no lo trata")
+    row = CORRECTIONS[str(correction)]
+    if str(route) not in row["onset_min"]:
+        raise ValueError(f"{route!r} no es una vía con inicio publicado para {correction}")
+    low, high = row["duration_min"]
+    lasts = float(duration_min) if duration_min is not None else low
+    if not low <= lasts <= high:
+        raise ValueError(f"{lasts} min está fuera del intervalo publicado {row['duration_min']} de {correction}")
+    starts = float(given_at_min) + float(row["onset_min"][str(route)])
+    ends = starts + lasts
+    minute = float(now_min)
+    return {"acting": starts <= minute < ends, "starts_at_min": starts, "ends_at_min": ends,
+            "treats": row["treats"], "duration_used_min": lasts,
+            "phase": ("BEFORE_ONSET" if minute < starts else "ACTING" if minute < ends else "WORN_OFF")}
+
+
+def recovered_floor(partition: dict, *, acting: tuple = ()) -> dict:
+    """El piso de llegada con los pedazos que las correcciones activas están levantando, y el resto intacto.
+
+    `partition` es lo que la Enmienda 7 devuelve: el piso repartido por procedencia, sumando exacto. `acting` son
+    las procedencias que una corrección está tratando **en este minuto**. El resultado conserva la suma: lo
+    levantado y lo que queda suman el piso original, de modo que nada se pierde ni aparece.
+
+    **No decide nada clínico.** Sólo aritmética sobre una partición que otra capa calculó, para que la recuperación
+    sea una consecuencia de qué se está tratando y no una tabla de resultados por minuto.
+    """
+    treated = frozenset(str(name) for name in acting)
+    for name in treated:
+        if name in NOT_TREATED_HERE:
+            raise ValueError(f"{name} no la levanta ninguna corrección de esta capa: {NOT_TREATED_HERE[name]}")
+    parts = {str(name): float(value) for name, value in dict(partition).items() if isinstance(value, (int, float))}
+    lifted = {name: value for name, value in parts.items() if name in treated}
+    remaining = {name: value for name, value in parts.items() if name not in treated}
+    return {"floor_before": round(sum(parts.values()), 12),
+            "lifted": round(sum(lifted.values()), 12),
+            "floor_now": round(sum(remaining.values()), 12),
+            "lifted_by_provenance": {name: round(value, 12) for name, value in sorted(lifted.items())},
+            "remaining_by_provenance": {name: round(value, 12) for name, value in sorted(remaining.items())},
+            "sum_is_preserved": abs(sum(lifted.values()) + sum(remaining.values()) - sum(parts.values())) < 1e-9}
+
+
+def course(partition: dict, *, correction: str, given_at_min: float, cause_lasts_min: float,
+           route: str = "intravenous", duration_min: float | None = None, minutes: int = 240) -> tuple:
+    """El curso minuto a minuto del piso, del que la recuperación y la recaída **emergen**.
+
+    No hay ninguna tabla de desenlaces: en cada minuto se pregunta si la corrección actúa y, si actúa, se levanta el
+    pedazo de su procedencia. La recaída aparece sola cuando la corrección termina antes que la causa, que es el
+    mecanismo publicado de la re-sedación por naloxona.
+    """
+    rows = []
+    for minute in range(int(minutes) + 1):
+        state = correction_active(correction, given_at_min=given_at_min, now_min=minute, route=route,
+                                  duration_min=duration_min)
+        cause_still_there = minute < float(cause_lasts_min)
+        # Un pedazo del piso pesa sólo si SU CAUSA sigue ahí y la corrección NO está actuando. Las dos condiciones
+        # son independientes y por eso dan cuatro situaciones distintas, que es de donde emergen los desenlaces:
+        # la primera versión de esta capa exigía las dos a la vez para levantar, de modo que al agotarse la causa el
+        # piso VOLVÍA, justo al revés de lo que ocurre: un paciente sin opioide no está deprimido por el opioide.
+        acting = () if (cause_still_there and not state["acting"]) else (state["treats"],)
+        floor = recovered_floor(partition, acting=acting)
+        rows.append({"minute": minute, "phase": state["phase"], "cause_still_there": cause_still_there,
+                     "floor_now": floor["floor_now"], "lifted": floor["lifted"]})
+    return tuple(rows)
+
+
+def what_emerges(rows: tuple) -> dict:
+    """Qué se observa en un curso, leído del curso y no declarado al construirlo.
+
+    Es la comprobación de que la recuperación y la recaída **emergen**: esta función no sabe nada de naloxona ni de
+    opioides, sólo mira cómo se mueve el piso.
+    """
+    floors = [row["floor_now"] for row in rows]
+    first = floors[0]
+    lowest = min(floors)
+    recovery_at = next((row["minute"] for row in rows if row["floor_now"] < first), None)
+    relapse_at = next((row["minute"] for row in rows
+                       if row["minute"] > (recovery_at or 0) and row["floor_now"] > lowest), None)
+    return {"recovered": recovery_at is not None, "recovery_begins_at_min": recovery_at,
+            "relapsed": relapse_at is not None, "relapse_begins_at_min": relapse_at,
+            "fully_recovered": lowest == 0.0,
+            "partial_recovery": lowest > 0.0 and recovery_at is not None,
+            "floor_at_the_end": floors[-1]}

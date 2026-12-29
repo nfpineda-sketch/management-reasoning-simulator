@@ -9713,3 +9713,46 @@ familia del opioide. **Qué la cerraría:** duraciones publicadas de la correcci
 decisión docente que declare la recaída como fuera de alcance para ellas. **Riesgo si no se cierra:** la tentación de
 extender la cifra de la naloxona a causas que no la sostienen. **Medido en:**
 `phase6_mechanisms/consciousness_recovery.relapse()`. **Decisión:** FD-RECOV-06.
+
+### TD-594 · La frecuencia cardíaca de llegada no se reproduce, confirmado en una segunda familia
+**Abierta:** 2026-12-29. **Qué pasa:** con el arribo del propio caso anclado, la presión sistólica se reproduce
+exactamente en los seis casos de ACS y la frecuencia cardíaca no, con diferencias de hasta **−29 /min**
+(`acs_70f_left_main`: el caso declara 112 y el núcleo deriva 83; sólo `acs_48m_wellens` coincide). **Por qué
+importa:** mientras no se resuelva, ninguna familia cuya presentación dependa de la frecuencia puede promoverse a
+autoridad sin mostrar al residente una frecuencia que el caso no declara. **Qué la cerraría:** la decisión clínica
+de la severidad de llegada (`D0`), que ya está propuesta y sin aprobar: el núcleo deriva la frecuencia de su propia
+reserva cronotrópica y demanda, y sin una severidad de llegada declarada esa derivación no puede alcanzar la
+frecuencia del caso. **Riesgo si no se cierra:** confundir «el caso corre» con «el caso se puede mostrar».
+**Medido en:** `test_acs_core_integration.test_b2`. **Decisión:** FD-ACS-03 y FD-ACS-04.
+
+### TD-595 · 23 pacientes corren sobre el núcleo y nadie lee un solo observable suyo
+**Abierta:** 2026-12-29. **Qué pasa:** la cobertura de ejecución es 25 de 31 (80,7 %) y la sustitución efectiva 2 de
+31 (6,5 %). **Por qué importa:** es exactamente la confusión que el punto 4 del mandato prohíbe, y la única razón de
+que no sea cero es una concesión de desarrollo acotada a presión y a dos casos. **Qué la cerraría:** autorizar
+lectores en `COMMON_VIEW_READERS`, que es una decisión docente y exige antes resolver `TD-594` en las familias cuya
+presentación depende de la frecuencia. **Riesgo si no se cierra:** medir el avance por una cifra que no es la que
+importa. **Medido en:** `test_integration_levels_analysis.execution_is_not_substitution()`. **Decisión:**
+FD-LEVEL-02.
+
+### TD-596 · Tres escritores certificados cuentan como mecanismo activo sin llegar a un observable
+**Abierta:** 2026-12-29. **Qué pasa:** de los nueve escritores de los seis adaptadores certificados, uno escribe en
+el estado del núcleo sin mover ningún observable (`asthma:p3-asthma-obstruction`, que baja `mechanics_efficiency`
+de 1,0 a 0,905) y dos no escriben nada en absoluto (`acs:acs-congestion`, `pulmonary_embolism:pe-lung-water`). Los
+tres cuentan hoy en el nivel 4 de la matriz como «mecanismo específico activo». **Por qué importa:** el punto 3 del
+mandato prohíbe contabilizar como funcionales los mecanismos apagados, y un mecanismo que no llega a un observable
+no puede componerse con otro: dos de los cuatro pacientes concurrentes no componen nada por esta razón, medida.
+**Qué la cerraría:** o conectar el canal a un observable (decisión clínica: qué debería mostrar un paciente cuya
+eficiencia mecánica cae un 10 %), o declarar el escritor como no funcional y restarlo del nivel 4. **Riesgo si no se
+cierra:** un nivel 4 de 10 familias que incluye mecanismos sin efecto observable. **Medido en:**
+`test_concurrent_mechanisms.test_b3`. **Decisión:** FD-CONC-04.
+
+### TD-597 · El adaptador registrado de ACS declara un caso y seis anclan
+**Abierta:** 2026-12-29. **Qué pasa:** los seis casos de ACS anclan y corren un curso completo por la regla de
+desarrollo, comprobado paciente por paciente, pero el adaptador registrado declara `acs_70f_left_main` con una
+referencia fija de la Fase 2. **Por qué importa:** es la diferencia entre los dos denominadores del nivel 2 (21
+declarados contra 25 alcanzables) y, con `pulmonary_edema_75f`, explica los seis casos que sólo existen en
+desarrollo. **Qué la cerraría:** una decisión metodológica docente sobre el mapeo de arribo certificado de ACS: hoy
+el núcleo rechaza la familia por su propio camino (`UnsupportedScenario`, P2D-8) y un módulo raíz no puede leer
+`phase5_families`, así que no hay cableado que lo resuelva. **Riesgo si no se cierra:** contar como integrados
+casos que la aplicación no podría correr. **Medido en:** `test_acs_core_integration.test_c1` y
+`test_integration_levels.test_e1`. **Decisión:** FD-ACS-06 y FD-LEVEL-05.

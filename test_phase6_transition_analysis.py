@@ -436,13 +436,14 @@ MECHANISM_ITINERARY = {
         "stage": "EXPERIMENTAL_CANDIDATE",
         "amendment": "PHASE2_AMENDMENT_9_CONSCIOUSNESS_RECOVERY (no abierta)",
         "next_step": "INTEGRATED_IN_THE_COMMON_CORE",
-        "blocked_by": ("la constante de tiempo de la RECUPERACIÓN no está publicada para ninguna de las cinco "
-                       "causas; la de la PÉRDIDA sí (unos 8 s tras el último latido). La asimetría es del estado "
-                       "del conocimiento, no del modelo, y elegir una constante que nadie publicó es una decisión "
-                       "docente que este proyecto no toma por su cuenta"),
-        "equivalence_with_the_layer": "the candidate measures what a discharge WOULD need; nothing discharges yet",
+        "blocked_by": ("`CAUSE_SPECIFIC` está adoptada (FD-RECOV-09) e implementada para la ÚNICA causa con "
+                       "duración publicada de su corrección, la depresión farmacológica por naloxona; las otras "
+                       "cuatro no tienen con qué derivarse y la capa se niega a tratarlas en vez de extrapolar",
+                       "ningún caso del banco declara la procedencia de su piso de llegada, así que la partición "
+                       "que esta capa consume no tiene entrada en ningún paciente real"),
+        "equivalence_with_the_layer": "the candidate runs a course; nothing of it reaches the core or any screen",
         "retirement_plan": "`phase6_mechanisms/consciousness_recovery.py` se retira cuando el núcleo descargue la "
-                           "carga reversible con una constante que una decisión docente haya elegido",
+                           "carga reversible por sí mismo, leyendo la procedencia que un caso declare",
     },
 }
 

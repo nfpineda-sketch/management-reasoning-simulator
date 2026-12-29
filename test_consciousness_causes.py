@@ -116,14 +116,31 @@ def test_c2_la_capa_y_el_nucleo_coinciden_EXACTAMENTE_en_ese_caso():
     assert nucleo["escape"]["is_the_patient_own"] is True
 
 
-def test_c3_el_potasio_desconocido_sigue_siendo_desconocido_y_no_normal():
-    """Punto 4: «Conserva explícitamente la incertidumbre cuando un caso no declara potasio». Ese mismo caso."""
+def test_c3_el_potasio_del_paciente_existe_y_el_residente_no_lo_conoce_todavia():
+    """Repuntada el 2026-12-29 por el punto 1 del mandato, que cerró lo que esta prueba afirmaba (`TD-590`).
+
+    Afirmaba que el caso no declaraba potasio. Era falso: el caso **sí** lo declara, en
+    `investigations.basic_labs.result.potassium_mmol_l`, y lo que miraba la capa era el parámetro del motor, no el
+    dato del paciente. La pregunta siguiente es más estrecha, no más laxa — que el residente no lo sepa no
+    significa que el paciente no tenga una concentración de potasio:
+
+    - el valor **existe** y el núcleo puede usarlo;
+    - el residente **no lo conoce** hasta pedir el examen;
+    - y la procedencia es la **ruta**, no una afirmación sobre el valor.
+    """
     import phase5_families.bradycardia as fam
+    import phase5_families.knowledge_state as ks
     capa = fam.conduction_reading("bradycardia_avb3_78f")
-    assert capa["potassium_is_declared"] is False
-    assert capa["potassium_state"] == "UNKNOWN_NOT_A_NORMAL_VALUE"
-    assert capa["potassium_pathway_not_read"] is True
-    assert capa["potassium_signals"] is None
+    assert capa["potassium_is_declared"] is True, "el paciente TIENE un potasio"
+    assert capa["potassium_state"] == "DECLARED_BY_THE_CASE"
+    assert capa["potassium_mmol_l"] == pytest.approx(4.8)
+    assert capa["potassium_pathway_not_read"] is False
+    assert capa["potassium_signals"] == {"hyperkalaemia": 0.0, "hypokalaemia": 0.0}, \
+        "4,8 mmol/L no desvía la membrana en ninguna dirección, que es lo correcto"
+    resolved = ks.resolve_in_bank("bradycardia", "bradycardia_avb3_78f", "potassium_mmol_l")
+    assert resolved["class"] == ks.PHYSIOLOGICAL_AVAILABLE_IF_REQUESTED
+    assert resolved["known_to_the_resident"] is False, "y el residente no lo conoce hasta pedirlo"
+    assert resolved["usable_by_the_core"] is True
 
 
 def test_c4_los_diez_adaptadores_registrados_corren_un_curso_por_el_nucleo():

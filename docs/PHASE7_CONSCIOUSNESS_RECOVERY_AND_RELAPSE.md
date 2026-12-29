@@ -86,3 +86,63 @@ queda **declarada fuera**, en lugar de heredar la cifra de la naloxona.
 - [Merck Manuals — síncope](https://www.merckmanuals.com/professional/cardiovascular-disorders/symptoms-of-cardiovascular-disorders/syncope)
 - [NCBI Bookshelf NBK441910 — naloxona](https://www.ncbi.nlm.nih.gov/books/NBK441910)
 - [NIDA — Naloxone DrugFacts](https://nida.nih.gov/publications/drugfacts/Naloxone)
+
+## 8. `CAUSE_SPECIFIC` adoptada (2026-12-29, punto 2 del mandato)
+
+> «Autorizo adoptar `CAUSE_SPECIFIC` como arquitectura preferente… Esto **no** equivale a aprobar constantes para
+> las cinco causas… La recuperación y la recaída deben **emerger de la interacción de mecanismos y de su evolución
+> temporal, no de un resultado preprogramado**.»
+
+### 8.1 Cómo emerge, sin una constante de recuperación
+
+La pieza que la bibliografía no da —«cuánto tarda la consciencia en volver»— no se inventa **ni se necesita**,
+porque la capa no modela el retorno como un proceso con constante propia. Modela **qué parte del piso de llegada
+está siendo tratada en cada minuto**. La Enmienda 7 ya partió ese piso por procedencia y los pedazos suman exacto;
+aquí un pedazo pesa sólo si **su causa sigue ahí Y la corrección no está actuando**. Las dos condiciones son
+independientes, y de sus cuatro combinaciones emergen los desenlaces:
+
+| causa | corrección | qué se observa |
+|---|---|---|
+| sigue | no actúa | el piso pesa: **deterioro** |
+| sigue | actúa | el pedazo se levanta: **recuperación** |
+| sigue | ya cesó | el pedazo vuelve: **recaída** |
+| agotada | cualquiera | el pedazo no vuelve: **recuperación definitiva** |
+
+Y la **recuperación parcial** y la **lesión persistente** salen de que otros pedazos del piso no los trata nadie.
+
+### 8.2 Medido, no declarado
+
+Con naloxona intravenosa al minuto 10 y un opioide que dura 300:
+
+- la recuperación empieza en el **minuto 12** = 10 de la administración + **2** del inicio publicado;
+- la recaída empieza en el **minuto 42** = 12 + **30** de la duración mínima publicada.
+
+Ninguna de las dos cifras está escrita en el código: son la **suma de dos duraciones publicadas**. Cambiando la vía,
+la recuperación empieza en 2 / 5 / 10 según sea intravenosa, intramuscular o nasal, que es exactamente lo que la
+bibliografía dice que cambia con la vía. Con una causa que dura 20 minutos **no hay recaída**, porque no queda nada
+que vuelva: el mismo código da recaída o no según las duraciones, que es la prueba de que no está preprogramada.
+
+### 8.3 Las otras cuatro causas: se niegan, no se extrapolan
+
+| procedencia | por qué no se trata aquí |
+|---|---|
+| `STRUCTURAL_NEUROLOGIC_INJURY` | no es reversible: es el cuarto momento |
+| `METABOLIC_SUBSTRATE_DEFICIT` | la corrección existe (glucosa, tiamina) y su **duración** no está publicada como intervalo utilizable |
+| `UNDETERMINED_BY_THE_CASE` | no se puede tratar lo que no se sabe de qué es |
+
+Pedirle a la capa que levante una de ellas **lanza un error con la razón**, en vez de aplicar la cifra de la
+naloxona a otra causa, que es lo que el mandato prohíbe expresamente.
+
+### 8.4 Un defecto de diseño propio, hallado por su prueba
+
+La primera versión exigía **las dos** condiciones a la vez para levantar un pedazo, de modo que al agotarse la causa
+el piso **volvía** — justo al revés de lo que ocurre, porque un paciente sin opioide no está deprimido por el
+opioide. Lo destapó el control de «sin recaída cuando la causa termina antes que la corrección». Corregida la
+condición, un segundo control comprueba que agotarse la causa **no** levanta la lesión estructural.
+
+### 8.5 Lo que sigue sin existir
+
+- la capa **no toca el núcleo ni ninguna pantalla**: corre un curso y nadie lo lee;
+- **ningún caso del banco declara la procedencia de su piso de llegada**, así que la partición que esta capa consume
+  no tiene entrada en ningún paciente real;
+- las cuatro causas restantes siguen sin recuperación, y eso es un **resultado**, no una omisión.

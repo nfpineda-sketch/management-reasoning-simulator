@@ -5133,3 +5133,56 @@ y con el piloto **pospuesto**. Expediente: `docs/PHASE7_CONSCIOUSNESS_RECOVERY_A
 `clinical_core/`, el lector, `clinical_cases.py`, `validation/`, los baselines, las concesiones, las instantáneas ni
 ningún registro sellado; sin ampliar ninguna autoridad, sin tocar `demo-estable` y con el piloto **pospuesto**.
 Expediente: `docs/PHASE7_KNOWLEDGE_STATE.md`.
+
+## 2026-12-29 · Puntos 3 y 4: ACS sobre el núcleo y los diez niveles de integración
+
+| id | decisión | estado |
+|---|---|---|
+| FD-LEVEL-01 | **Los diez niveles del punto 4, reportados por separado.** Hoy: declarados 31 · anclables por adaptador registrado 20 · corren 20 · familias con mecanismos activos 10 · con intervenciones mapeadas 9 · casos con observables producidos 21 · **leídos por la aplicación 2** · dependientes del heredado 31 · familias certificadas 6 de 10 · validados clínicamente **0**. | VERIFICADO |
+| FD-LEVEL-02 | **Ejecución ≠ sustitución, medido sobre el mismo denominador:** cobertura de ejecución **64,5 %** (20/31) contra sustitución efectiva **6,5 %** (2/31). La frase del mandato resultó literal. La diferencia son 18 pacientes cuyo curso el núcleo calcula y **nadie lee**. | VERIFICADO |
+| FD-LEVEL-05 | **El nivel 2 tiene DOS denominadores y confundirlos sobreestima la integración:** **21** casos los declara un adaptador registrado y **25** los alcanza la regla de desarrollo desde un arnés. Los seis de la diferencia son los cinco de ACS más `pulmonary_edema_75f`; **dos** no anclan por ninguna vía (`anaphylaxis_63m_betablocked`, `bradycardia_avb3_78f`, los dos `ArrivalNotAnchorable`) y se nombran en vez de desaparecer del denominador. | VERIFICADO |
+| FD-LEVEL-03 | **El nivel 7 es el que decide.** `COMMON_VIEW_READERS` está vacío en los dos módulos de vista, así que por la vía ordinaria la cifra es cero; los dos casos que la levantan lo son por la autoridad de desarrollo de presión de GI, **sólo** en desarrollo y **sólo** `sbp`/`dbp`/`map`. La fila declara la condición en vez de dar un dos desnudo. | VERIFICADO |
+| FD-LEVEL-04 | **Dos defectos de la MEDICIÓN, hallados y corregidos**, ninguno del sistema y los dos habrían falseado el informe: (a) `LIVE_GRANT` es un diccionario y leerlo con `getattr` daba un **cero falso** en el nivel 7; (b) `sorted()` sobre los escritores lanza `TypeError` y el `except` lo tragaba, con el nivel 6 diciendo 18 cuando eran 21 y tres «casos sin observables» inexistentes. | VERIFICADO |
+| FD-ACS-01 | **Los seis casos de ACS anclan y corren; el adaptador registrado sigue declarando uno.** El adaptador declaraba uno porque `anchors` devolvía una referencia fija de la Fase 2 cuya presión sistólica, 104, es **exactamente** la de `acs_70f_left_main`: la coincidencia tapaba el defecto, que el propio comentario del adaptador ya describía. Ahora lee el arribo del propio paciente por la regla certificada, el mismo camino de GI y la bradicardia. | VERIFICADO |
+| FD-ACS-02 | **Ninguna magnitud nueva:** los seis arribos salen del banco (sbp 100 · 146 · 132 · 128 · 138 · 104), y no se mapeó ninguna orden nueva: sigue `oxygen` más la reperfusión que el motor ya cronometra, con los siete huecos declarados por nombre. | VERIFICADO |
+| FD-ACS-03 | **Hallazgo material:** la presión de llegada se reproduce **exactamente en los seis**; la frecuencia cardíaca **no**, con diferencias de hasta **−29 /min**. Es el hallazgo de E4 —«la frecuencia cardíaca no es promovible por declaración»— confirmado en una **segunda** familia. | VERIFICADO |
+| FD-ACS-04 | **Consecuencia declarada:** la integración de **ejecución** es defendible (los seis corren con su propio arribo de presión, estrictamente mejor que una referencia fija); **promover la familia a autoridad no lo sería** sin resolver la frecuencia. `live` sigue en `False` y una prueba lo comprueba. | DECIDIDO |
+| FD-ACS-06 | **La guarda de aislamiento rechazó la primera reparación, con razón, y la reparación se revirtió.** Que el adaptador registrado anclara los seis exigía que un módulo raíz leyera `phase5_families`, el paquete de sólo desarrollo; y el núcleo rechaza la familia por su propio camino (`UnsupportedScenario`: «family 'acs' has no case mapping or approved default rule for its case parameters», P2D-8), tal como el encabezado del módulo ya declaraba. Cruzar esa frontera para subir una cifra es el forzamiento que el punto 3 prohíbe. **Decisión metodológica docente pendiente**, no un cambio de cableado. | PENDIENTE DE DECISIÓN DOCENTE |
+| FD-ACS-05 | **Trayectorias contrastadas a 30 minutos:** los seis se comportan distinto y el orden es clínicamente esperable —el tronco izquierdo el más grave (FR 35,5 · lactato 3,1) y Wellens el más benigno (FR 18,0 · lactato 1,4), correcto porque Wellens es alto riesgo **sin** infarto en curso—. La presión cae en los seis por la bomba isquémica, de forma progresiva. | VERIFICADO |
+
+**Sin:** fisiología nueva, magnitud inventada, orden nueva mapeada, mecanismo apagado contabilizado como funcional,
+ampliación de ninguna autoridad (`live = False`, `COMMON_CORE_RUNTIME_AUTHORITY = False`); sin tocar `clinical_core/`,
+el lector, `clinical_cases.py`, `validation/`, los baselines, las concesiones, las instantáneas ni ningún registro
+sellado; sin tocar `demo-estable` y con el piloto **pospuesto**. Expedientes:
+`docs/PHASE7_INTEGRATION_LEVELS.md` y `docs/PHASE7_ACS_CORE_INTEGRATION.md`.
+
+## 2026-12-29 · Punto 2: `CAUSE_SPECIFIC` adoptada e implementada para la única causa con respaldo
+
+| id | decisión | estado |
+|---|---|---|
+| FD-RECOV-09 | **`CAUSE_SPECIFIC` adoptada** como arquitectura preferente de la recuperación de la consciencia, e implementada para la **única** causa con duración publicada de su corrección: la depresión farmacológica por naloxona. Adoptar la arquitectura **no** aprueba constantes para las cinco causas. | DECIDIDO |
+| FD-RECOV-10 | **La recuperación emerge, no está preprogramada.** No hay tabla de desenlaces: un pedazo del piso pesa sólo si **su causa sigue ahí Y la corrección no está actuando**. De las cuatro combinaciones de esas dos condiciones independientes emergen deterioro, recuperación, recaída y recuperación definitiva; la recuperación **parcial** y la **lesión persistente** salen de que otros pedazos no los trata nadie. | VERIFICADO |
+| FD-RECOV-11 | **Ninguna constante nueva.** Las únicas cifras son duraciones publicadas: inicio 2 / 5 / 10 min según vía y duración 30–90 min. Medido: con naloxona IV al minuto 10 la recuperación empieza en el **12** (10 + 2) y la recaída en el **42** (12 + 30), y ninguna de las dos está escrita en el código. | VERIFICADO |
+| FD-RECOV-12 | **Las otras cuatro causas se niegan, no se extrapolan:** pedir que se levante una lanza un error con la razón. La estructural no es reversible; el sustrato tiene corrección sin duración publicada; la indeterminada no se puede tratar. | VERIFICADO |
+| FD-RECOV-13 | **Defecto de diseño propio, hallado por su prueba:** la primera versión exigía las dos condiciones a la vez, de modo que al agotarse la causa el piso **volvía**, al revés de lo que ocurre. Corregido, con un segundo control de que agotarse la causa **no** levanta la lesión estructural. | VERIFICADO |
+| FD-RECOV-14 | La capa **no toca el núcleo ni ninguna pantalla**, y **ningún caso del banco declara la procedencia de su piso de llegada**: la partición que consume no tiene entrada en ningún paciente real. | DECLARADO |
+
+**Sin:** constante de recuperación inventada, extrapolación de una causa a otra ni de la pérdida a la recuperación,
+fisiología nueva en el núcleo, certificación, validación clínica ni educativa; sin tocar `clinical_core/`, el lector,
+`clinical_cases.py`, `validation/`, los baselines, las concesiones, las instantáneas ni ningún registro sellado; sin
+ampliar ninguna autoridad, sin tocar `demo-estable` y con el piloto **pospuesto**.
+
+## 2026-12-29 · Punto 5: pacientes con mecanismos fisiológicos simultáneos
+
+| id | decisión | estado |
+|---|---|---|
+| FD-CONC-01 | **Cuatro pacientes experimentales con dos o tres mecanismos a la vez**, cada uno con el arribo prestado de un caso real y los escritores de los adaptadores certificados: hemorragia con isquemia de demanda, embolia que además sangra, opioide sobre pulmón congestionado y asma con isquemia. Ninguno está en el banco, ninguna pantalla los abre y ninguno tiene autoridad. | VERIFICADO |
+| FD-CONC-02 | **No hay segundo motor ni resultado escrito por diagnóstico:** nueve préstamos de escritores, todos de adaptadores certificados, y el integrador es el del núcleo. Un mecanismo solo da lo mismo por las dos vías. | VERIFICADO |
+| FD-CONC-03 | **El núcleo SÍ representa la interacción en dos de los cuatro:** en hemorragia + isquemia los dos mecanismos juntos dejan al paciente peor que el peor de los dos por separado en presión, entrega, lactato y relleno capilar; en embolia + hemorragia, en presión, entrega y relleno. No es una suma declarada: sale del integrador. | VERIFICADO |
+| FD-CONC-04 | **Hallazgo material: los nueve escritores certificados caen en TRES clases, no dos.** Seis escriben en el estado y mueven observables (de 1 a 11 cada uno); **uno** escribe en el estado y **no mueve ningún observable** (el del asma: baja `mechanics_efficiency` de 1,0 a 0,905 y el paciente no muestra nada); **dos no escriben nada en absoluto** (`acs-congestion` y `pe-lung-water`). Los tres últimos cuentan hoy como «mecanismo activo» en el nivel 4. Es exactamente lo que el punto 3 prohíbe contabilizar como funcional. | VERIFICADO |
+| FD-CONC-05 | **Por eso dos pacientes no componen nada:** componer lo que no llega a ningún observable es imposible por construcción. La razón está medida, no supuesta. | VERIFICADO |
+| FD-CONC-06 | Una sobredosis de opioide mueve **un** observable: la frecuencia respiratoria. Queda fijado con su cifra para que un cambio de fisiología lo mueva y se note. | VERIFICADO |
+
+**Sin:** fisiología nueva, segundo motor, resultado por diagnóstico, paciente agregado al banco, parámetro elegido,
+ampliación de autoridad ni validación clínica; sin tocar `clinical_core/`, el lector, `clinical_cases.py`,
+`validation/`, los baselines, las concesiones, las instantáneas ni ningún registro sellado.

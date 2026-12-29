@@ -138,7 +138,10 @@ def test_f1_the_mechanism_is_in_the_itinerary_with_its_blocking_named():
     row = tr.MECHANISM_ITINERARY["consciousness_recovery_and_relapse"]
     assert row["stage"] == cr.ITINERARY_STAGE
     assert row["amendment"].startswith(cr.DESTINATION)
-    assert "no está publicada" in row["blocked_by"], "su bloqueo es el hallazgo bibliográfico, no una vaguedad"
+    assert any("duración publicada" in reason for reason in row["blocked_by"]), \
+        "su bloqueo nombra la causa concreta, no una vaguedad"
+    assert any("ningún caso del banco declara" in reason for reason in row["blocked_by"]), \
+        "y el segundo bloqueo: la partición que consume no tiene entrada en ningún paciente real"
     assert row["retirement_plan"].startswith("`phase6_mechanisms/consciousness_recovery.py` se retira")
 
 
@@ -156,3 +159,105 @@ def test_f2_the_itinerary_rows_of_the_two_open_amendments_are_up_to_date():
     assert conduction["stage"] == "CONTROLLED_ACTIVATION", \
         "la bradicardia ya corre por el núcleo, así que su bloqueo anterior dejó de ser cierto"
     assert "revisado" in conduction["blocked_by"], "y el que falta ahora es la revisión de pacientes completos"
+
+
+# -- G. CAUSE_SPECIFIC adoptada: la recuperación emerge, no está preprogramada ------------------------------------
+
+def test_g1_solo_se_trata_la_causa_con_respaldo_y_las_otras_se_niegan():
+    """«Implementa y verifica las causas que tengan respaldo suficiente»: una, y las otras tres se niegan por nombre.
+
+    Negarse no es un pendiente: la estructural es intratable por definición y las otras dos no tienen duración
+    publicada de su corrección, así que tratarlas exigiría extrapolar, que el mandato prohíbe expresamente.
+    """
+    assert tuple(cr.CORRECTIONS) == ("naloxone",)
+    assert cr.CORRECTIONS["naloxone"]["treats"] == "PHARMACOLOGICAL_CNS_DEPRESSION"
+    with pytest.raises(ValueError, match="no tiene duración publicada"):
+        cr.correction_active("glucose", given_at_min=0, now_min=5)
+    for provenance, why in cr.NOT_TREATED_HERE.items():
+        assert why.strip(), provenance
+        with pytest.raises(ValueError):
+            cr.recovered_floor({provenance: 1.0}, acting=(provenance,))
+
+
+def test_g2_las_magnitudes_son_duraciones_publicadas_y_no_constantes_nuevas():
+    """Las dos únicas cifras son el inicio y la duración de la naloxona, las dos con su fila bibliográfica."""
+    naloxone = cr.CORRECTIONS["naloxone"]
+    assert naloxone["onset_min"] == {"intravenous": 2.0, "intramuscular": 5.0, "intranasal": 10.0}
+    assert naloxone["duration_min"] == (30.0, 90.0)
+    for key in naloxone["grounded_in"]:
+        assert cr.LITERATURE[key]["kind"] == cr.PUBLISHED, key
+    with pytest.raises(ValueError, match="fuera del intervalo publicado"):
+        cr.correction_active("naloxone", given_at_min=0, now_min=5, duration_min=200.0)
+
+
+def test_g3_la_particion_se_conserva_lo_levantado_mas_lo_que_queda_es_el_piso():
+    """Nada se pierde ni aparece: la aritmética sobre la partición de la Enmienda 7 conserva la suma."""
+    partition = {"PHARMACOLOGICAL_CNS_DEPRESSION": 0.6, "STRUCTURAL_NEUROLOGIC_INJURY": 0.4}
+    lifted = cr.recovered_floor(partition, acting=("PHARMACOLOGICAL_CNS_DEPRESSION",))
+    assert lifted["sum_is_preserved"] is True
+    assert lifted["floor_before"] == pytest.approx(1.0)
+    assert lifted["floor_now"] == pytest.approx(0.4), "queda la parte estructural, que nadie levanta"
+    assert lifted["lifted"] == pytest.approx(0.6)
+
+
+def test_g4_la_recuperacion_y_la_recaida_EMERGEN_de_las_dos_duraciones():
+    """**Lo que el punto 2 exige:** «no de un resultado preprogramado».
+
+    El curso no contiene ninguna tabla de desenlaces: en cada minuto se pregunta si la corrección actúa. La
+    recuperación aparece al minuto 12 —10 de la administración más 2 del inicio intravenoso— y la recaída al 42
+    —12 más los 30 de la duración mínima publicada—, y ninguna de las dos cifras está escrita en el código: son la
+    suma de las duraciones.
+    """
+    partition = {"PHARMACOLOGICAL_CNS_DEPRESSION": 1.0}
+    emerged = cr.what_emerges(cr.course(partition, correction="naloxone", given_at_min=10,
+                                        cause_lasts_min=300, minutes=200))
+    assert emerged["recovery_begins_at_min"] == 12, "la administración más el inicio publicado"
+    assert emerged["relapse_begins_at_min"] == 42, "más la duración mínima publicada"
+    assert emerged["recovered"] and emerged["relapsed"]
+    assert emerged["fully_recovered"] is True, "sin otra procedencia, la recuperación es completa"
+
+
+def test_g5_la_recuperacion_parcial_emerge_de_que_haya_otra_procedencia():
+    """Parcial no es una categoría declarada: es lo que pasa cuando el piso tiene un pedazo que nadie trata."""
+    with_injury = cr.what_emerges(cr.course({"PHARMACOLOGICAL_CNS_DEPRESSION": 0.6,
+                                             "STRUCTURAL_NEUROLOGIC_INJURY": 0.4},
+                                            correction="naloxone", given_at_min=10, cause_lasts_min=300,
+                                            minutes=200))
+    assert with_injury["partial_recovery"] is True
+    assert with_injury["fully_recovered"] is False, "la lesión estructural no se levanta"
+
+
+def test_g6_sin_recaida_cuando_la_causa_termina_antes_que_la_correccion():
+    """El control: la recaída no es inevitable, depende de cuál de las dos duraciones es mayor.
+
+    Si el opioide se agota antes de que la naloxona deje de actuar, no hay nada que vuelva. Que el mismo código dé
+    recaída o no según las duraciones es la prueba de que no está preprogramada.
+    """
+    short_cause = cr.what_emerges(cr.course({"PHARMACOLOGICAL_CNS_DEPRESSION": 1.0}, correction="naloxone",
+                                            given_at_min=10, cause_lasts_min=20, minutes=200))
+    assert short_cause["relapsed"] is False, "la causa se agotó mientras la corrección aún actuaba"
+    assert short_cause["floor_at_the_end"] == pytest.approx(0.0)
+
+
+def test_g7_la_via_cambia_cuando_empieza_la_recuperacion_y_no_cuanto_dura():
+    """Las tres vías publicadas difieren en el inicio, que es lo que la bibliografía dice que difiere."""
+    begins = {}
+    for route in ("intravenous", "intramuscular", "intranasal"):
+        emerged = cr.what_emerges(cr.course({"PHARMACOLOGICAL_CNS_DEPRESSION": 1.0}, correction="naloxone",
+                                            given_at_min=0, cause_lasts_min=300, route=route, minutes=200))
+        begins[route] = emerged["recovery_begins_at_min"]
+    assert begins == {"intravenous": 2, "intramuscular": 5, "intranasal": 10}
+
+
+def test_g8_agotarse_la_causa_no_levanta_la_lesion_estructural():
+    """El control de la reparación anterior: al corregir la condición, podría haber empezado a levantar de más.
+
+    Cuando la causa farmacológica se agota, lo que deja de pesar es **su** pedazo. La lesión estructural sigue
+    donde estaba, porque ninguna corrección la trata y porque agotarse un opioide no repara un cerebro.
+    """
+    rows = cr.course({"PHARMACOLOGICAL_CNS_DEPRESSION": 0.6, "STRUCTURAL_NEUROLOGIC_INJURY": 0.4},
+                     correction="naloxone", given_at_min=10, cause_lasts_min=20, minutes=200)
+    assert rows[-1]["floor_now"] == pytest.approx(0.4), "queda exactamente la parte estructural"
+    emerged = cr.what_emerges(rows)
+    assert emerged["fully_recovered"] is False
+    assert emerged["relapsed"] is False, "sin causa que vuelva, no hay recaída"

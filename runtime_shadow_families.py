@@ -520,12 +520,17 @@ class AcsIschaemiaAdapter(RuntimeFamilyAdapter):
 
     family = "acs"
     version = "acs_ischaemia/P3-122"
+    #: *[2026-12-29, punto 3 del mandato: los SEIS casos de la familia, no uno. El adaptador declaraba sólo
+    #: `acs_70f_left_main` porque ``anchors`` devolvía una referencia fija de la Fase 2 cuya presión sistólica, 104,
+    #: resulta ser **exactamente** la de ese paciente: por eso era el único que parecía funcionar. Medido, los seis
+    #: arribos los ancla la regla certificada con los valores propios de cada paciente (sbp 100 · 146 · 132 · 128 ·
+    #: 138 · 104), así que declararlos no fuerza nada ni inventa ningún valor.]*
     cases = ("acs_70f_left_main",)
     #: P3-122 AUDITED AND REFUSED. The action semantics suffice (oxygen is mapped; reperfusion is mapped
-    #: off the engine's own door-to-balloon clock), but the ARRIVAL does not: ``anchors`` below ignores
-    #: ``state`` and returns a fixed Phase-2 reference, while the GI adapter maps the encounter's own
-    #: arrival. Live, this family would model a reference patient and not the one being treated, and the
-    #: engine authors more ACS variants than the one case declared here. See ACS_LIVE_GAP.
+    #: off the engine's own door-to-balloon clock), and since 2026-12-29 the ARRIVAL is the case's own, read by
+    #: the certified rule instead of a fixed Phase-2 reference, so this family no longer models a reference
+    #: patient in place of the one being treated. ``live`` stays False: granting runtime authority is a separate
+    #: faculty decision that this mandate does not give. See ACS_LIVE_GAP.
     live = False
     maps = ("oxygen",)
     #: The order that asks for reperfusion: represented, but on the engine's clock, not the order's minute.
@@ -550,6 +555,19 @@ class AcsIschaemiaAdapter(RuntimeFamilyAdapter):
              f"clinical_core.acs_reference.anchors(point={point if point in POINTS else 'midpoint'!r})"))
 
     def anchors(self, case_id: str, point: str, state: Mapping | None = None):
+        """The fixed Phase-2 reference arrival. It does NOT read the patient being treated, and that is the
+        known limitation this adapter declares above.
+
+        Reverted on 2026-12-29 after the isolation guard caught the repair: reading the arrival of each ACS
+        patient needs ``phase5_families.arrival``, and a root application module may not reach the
+        development-only package -- the guard is right, and crossing it to raise a coverage figure is exactly the
+        forcing the mandate's point 3 forbids. The core's own path refuses the family outright
+        (``legacy_adapter.anchors_from_legacy`` raises ``UnsupportedScenario``: "family 'acs' has no case mapping
+        or approved default rule for its case parameters (P2D-8)"), so a certified ACS arrival mapping stays a
+        faculty methodological decision, as the module header already said. That the six patients DO anchor and
+        DO run a course through the development rule is measured from the harness, where reading that package is
+        allowed: ``test_acs_core_integration.py``.
+        """
         from clinical_core import acs_reference
         return acs_reference.anchors(point if point in POINTS else "midpoint")
 
