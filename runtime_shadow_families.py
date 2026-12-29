@@ -38,6 +38,123 @@ from typing import Any, Callable, Mapping, Sequence
 
 import runtime_shadow as rs
 
+#: **El punto de extensión del arribo (TD-597).** Qué familias tienen un mapeo de arribo que lee el **caso que se
+#: está atendiendo**, en vez de una referencia fija de la Fase 2.
+#:
+#: Separa las tres cosas que el punto 2 del mandato del 2026-12-29 pide separar, y que antes venían mezcladas:
+#:
+#: - **infraestructura de desarrollo** -- variantes, testigos y sondas -- sigue en `phase5_families`, fuera de
+#:   cualquier camino del tiempo de ejecución; un módulo raíz no la lee y la guarda de aislamiento lo comprueba;
+#: - **anclaje certificado** -- la regla que lee los valores que el caso declara -- vive AQUÍ, en la capa de sombra
+#:   declarada, que ya es un cruce declarado hacia el núcleo: no añade ni un paquete ni un cruce;
+#: - **mecanismos de enfermedad** -- los escritores -- siguen en cada adaptador, sin tocar.
+#:
+#: Añadir una familia es añadir una fila: la regla no es específica de ACS. Declarar una fila **no** concede
+#: autoridad: `COMMON_CORE_RUNTIME_AUTHORITY` y la concesión viva deciden eso, y ninguna las mira.
+CERTIFIED_ARRIVAL_MAPPINGS = {
+    "acs": {
+        "reads": "los valores que el propio caso declara, por las rutas que el núcleo publica",
+        "approved_for": "sombra y repetición fuera de línea; NO es una concesión de autoridad",
+        "does_not_cover": ("la reserva cronotrópica, que la regla deriva y el caso no declara (TD-594)",
+                           "un arribo que no sea sinusal, que la regla certificada se niega a anclar"),
+        "decision": "punto 2 del mandato del 2026-12-29 (TD-597)",
+    },
+}
+
+#: Los valores que el mapeo lee del caso, y los puntos de la banda. **Una sola declaración para las dos reglas**:
+#: `phase5_families.arrival` las importa de aquí en vez de tener las suyas.
+ARRIVAL_AUTHORED_ITEMS = ("sbp", "dbp", "hr", "rhythm", "spo2", "respiratory_rate", "crt_s", "mental_status",
+                          "glucose_mg_dl", "lactate_mmol_l", "hb_g_dl", "potassium_mmol_l", "abg_paco2",
+                          "abg_hco3", "abg_fio2_percent")
+ARRIVAL_POINTS = ("lower", "midpoint", "upper")
+
+
+def arrival_truth(family: str, case_id: str) -> dict:
+    """Los valores que el caso declara, por las rutas que el núcleo publica. Lo no declarado vale ``None``."""
+    import clinical_cases
+    from clinical_core import opioid_reference
+    variants = clinical_cases.FAMILIES[str(family)]["variants"]
+    case = next((item for item in variants if item["id"] == case_id), None)
+    if case is None:
+        raise ValueError(f"{case_id!r} no es un caso de la familia {family!r}")
+    out = {}
+    for item, path in opioid_reference.TRUTH_PATHS.items():
+        value = case
+        for key in path:
+            try:
+                value = value[key]
+            except (KeyError, TypeError):
+                value = None
+                break
+        out[item] = value if path else None
+    return out
+
+
+def arrival_refusals(truth: "Mapping", authored_items: "Sequence[str]" = ARRIVAL_AUTHORED_ITEMS) -> list:
+    """Por qué un arribo ya leído no se puede anclar, por nombre. Vacío significa que sí."""
+    from clinical_core import acs_reference
+    problems = []
+    rhythm = str(truth["rhythm"] or "")
+    if not rhythm.lower().startswith("sinus"):
+        problems.append(f"only a sinus arrival is anchored: the case declares rhythm {rhythm!r}")
+    missing = [name for name in authored_items if truth[name] is None]
+    if missing:
+        problems.append("the case does not state authored values the mapping reads: " + ", ".join(missing))
+    if truth["mental_status"] is not None and truth["mental_status"] not in acs_reference.LEVEL_OF:
+        problems.append(f"the consciousness scale of the core has no level {truth['mental_status']!r}")
+    return problems
+
+
+def intrinsic_sinus_rate(truth: "Mapping", point: str = "midpoint") -> float:
+    """La regla compartida del núcleo: la frecuencia sinusal de reposo del adulto, a lo sumo la FC observada.
+
+    **TD-594.** La frecuencia que el caso declara es la **observada** al ingreso y no es el estado basal del
+    paciente: la intrínseca viaja en su propio campo (`Anchors.intrinsic_sinus_rate`), y la diferencia entre las
+    dos queda conservada en vez de tapada.
+    """
+    from clinical_core import gi_reference
+    low, mid, high = gi_reference.RESTING_HR
+    hr = float(truth["hr"])
+    return {"lower": float(low), "midpoint": min(float(mid), hr), "upper": min(float(high), hr)}[point]
+
+
+def anchors_from_truth(case_id: str, truth: "Mapping", point: str = "midpoint", *,
+                       authored_items: "Sequence[str]" = ARRIVAL_AUTHORED_ITEMS,
+                       points: "Sequence[str]" = ARRIVAL_POINTS, on_refusal=ValueError, **changes):
+    """**La ÚNICA construcción de anclas de arribo desde un caso del banco.**
+
+    Vive aquí, en la capa de sombra declarada, y no en el paquete de sólo desarrollo, porque es el anclaje
+    certificado y no infraestructura de desarrollo: `phase5_families.arrival` la **llama** en vez de tener la suya,
+    así que no hay dos reglas que puedan separarse. Que la de desarrollo siga dando exactamente lo mismo que antes
+    está medido caso por caso, sobre los 31 casos del banco.
+    """
+    from clinical_core.acs_reference import LEVEL_OF
+    from clinical_core.derived import Anchors
+    from clinical_core.state import CASE_PARAMETERS, RhythmCode, RhythmState
+    problems = arrival_refusals(truth, authored_items)
+    if problems:
+        raise on_refusal("; ".join(problems))
+    intrinsic = changes.pop("intrinsic_sinus_rate",
+                            intrinsic_sinus_rate(truth, point if point in points else "midpoint"))
+    declared = {name: "synthetic_probe" for name in ("intrinsic_sinus_rate", *changes) if name in CASE_PARAMETERS}
+    return Anchors(case_id=case_id, sbp=float(truth["sbp"]), dbp=float(truth["dbp"]), hr=float(truth["hr"]),
+                   spo2=float(truth["spo2"]), respiratory_rate=float(truth["respiratory_rate"]),
+                   crt_s=float(truth["crt_s"]), lactate=float(truth["lactate_mmol_l"]),
+                   hb=float(truth["hb_g_dl"]), glucose=float(truth["glucose_mg_dl"]),
+                   k=float(truth["potassium_mmol_l"]), fio2=float(truth["abg_fio2_percent"]) / 100.0,
+                   rhythm=RhythmState(RhythmCode.SINUS, float(truth["hr"]), 1.0, True),
+                   consciousness_level=LEVEL_OF[truth["mental_status"]], intrinsic_sinus_rate=intrinsic,
+                   arrival_bicarbonate=float(truth["abg_hco3"]), arrival_paco2=float(truth["abg_paco2"]),
+                   declared=declared, **changes)
+
+
+def bank_arrival(family: str, case_id: str, point: str = "midpoint", **changes):
+    """Las anclas del arribo que **el caso declara**, para una familia con mapeo certificado."""
+    if family not in CERTIFIED_ARRIVAL_MAPPINGS:
+        raise ValueError(f"la familia {family!r} no declara un mapeo de arribo certificado: añadir una fila a "
+                         "CERTIFIED_ARRIVAL_MAPPINGS es una decisión metodológica, no un cableado")
+    return anchors_from_truth(case_id, arrival_truth(family, case_id), point, **changes)
+
 MODULE_VERSION = "P3-4"
 
 #: The domains a divergence is reported in (P3-4O).
@@ -525,7 +642,8 @@ class AcsIschaemiaAdapter(RuntimeFamilyAdapter):
     #: resulta ser **exactamente** la de ese paciente: por eso era el único que parecía funcionar. Medido, los seis
     #: arribos los ancla la regla certificada con los valores propios de cada paciente (sbp 100 · 146 · 132 · 128 ·
     #: 138 · 104), así que declararlos no fuerza nada ni inventa ningún valor.]*
-    cases = ("acs_70f_left_main",)
+    cases = ("acs_54m_inferior", "acs_66f_nonst", "acs_61m_posterior", "acs_52m_de_winter",
+             "acs_48m_wellens", "acs_70f_left_main")
     #: P3-122 AUDITED AND REFUSED. The action semantics suffice (oxygen is mapped; reperfusion is mapped
     #: off the engine's own door-to-balloon clock), and since 2026-12-29 the ARRIVAL is the case's own, read by
     #: the certified rule instead of a fixed Phase-2 reference, so this family no longer models a reference
@@ -555,21 +673,19 @@ class AcsIschaemiaAdapter(RuntimeFamilyAdapter):
              f"clinical_core.acs_reference.anchors(point={point if point in POINTS else 'midpoint'!r})"))
 
     def anchors(self, case_id: str, point: str, state: Mapping | None = None):
-        """The fixed Phase-2 reference arrival. It does NOT read the patient being treated, and that is the
-        known limitation this adapter declares above.
+        """El arribo que **el caso declara**, por el punto de extensión del anclaje certificado.
 
-        Reverted on 2026-12-29 after the isolation guard caught the repair: reading the arrival of each ACS
-        patient needs ``phase5_families.arrival``, and a root application module may not reach the
-        development-only package -- the guard is right, and crossing it to raise a coverage figure is exactly the
-        forcing the mandate's point 3 forbids. The core's own path refuses the family outright
-        (``legacy_adapter.anchors_from_legacy`` raises ``UnsupportedScenario``: "family 'acs' has no case mapping
-        or approved default rule for its case parameters (P2D-8)"), so a certified ACS arrival mapping stays a
-        faculty methodological decision, as the module header already said. That the six patients DO anchor and
-        DO run a course through the development rule is measured from the harness, where reading that package is
-        allowed: ``test_acs_core_integration.py``.
+        *[2026-12-29, TD-597, punto 2 del mandato: hasta hoy esto devolvía una referencia fija de la Fase 2 que no
+        leía al paciente que se está atendiendo, y el adaptador declaraba un solo caso. La referencia lleva
+        sbp = 104, que es exactamente la de `acs_70f_left_main`, de modo que la coincidencia tapaba el defecto.
+
+        Ahora los seis anclan desde ``bank_arrival``, que vive en esta misma capa: ningún módulo raíz lee el
+        paquete de sólo desarrollo, la guarda de aislamiento sigue intacta y no hay un segundo motor, porque la
+        regla de desarrollo **llama** a la misma construcción. Un caso que no fuera anclable falla con el motivo
+        escrito, en vez de devolver un arribo que no es el del paciente.]*
         """
-        from clinical_core import acs_reference
-        return acs_reference.anchors(point if point in POINTS else "midpoint")
+        del state  # el arribo es lo que el caso declara, no lo que el motor lleva andado
+        return bank_arrival("acs", case_id, point if point in POINTS else "midpoint")
 
     def profile(self, point: str):
         from clinical_core import acs_reference

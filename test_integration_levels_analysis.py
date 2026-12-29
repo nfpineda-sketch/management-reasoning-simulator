@@ -358,3 +358,33 @@ def anchorable_by_the_development_rule() -> dict:
             "the_gap_needs_a_faculty_decision": len(only_in_development) > 0,
             "why": ("el núcleo rechaza por su propio camino las familias sin mapeo de arribo certificado "
                     "(P2D-8), y un módulo raíz no puede leer el paquete de sólo desarrollo")}
+
+
+def the_two_sets_are_not_nested() -> dict:
+    """**Los dos denominadores del nivel 2 son conjuntos distintos, y ninguno contiene al otro.**
+
+    *[2026-12-29, tras resolver TD-597: la aritmética no cierra por resta, y conviene decirlo en vez de arreglarla.
+    Un adaptador puede declarar un caso que la regla de arribo del banco **no** ancla -- la anafilaxia con
+    betabloqueo y el bloqueo AV de tercer grado llegan con un ritmo que no es sinusal -- y aun así correr un curso,
+    porque su adaptador ancla por su propia vía dentro del paquete de desarrollo. Y al revés: `pulmonary_edema_75f`
+    ancla por la regla y su adaptador no lo declara. Así que «declarados» y «anclables» se cruzan, no se anidan.]*
+    """
+    import phase5_families.arrival as arrival
+    import runtime_shadow_families as fam
+    declared, anchors_by_rule, declared_but_not_by_rule = [], [], []
+    for name in sorted(fam.REGISTERED_ADAPTERS.keys()):
+        adapter = fam.REGISTERED_ADAPTERS[name]
+        for case in adapter.cases:
+            declared.append(case)
+            try:
+                arrival.anchors(name, case, "midpoint")
+                anchors_by_rule.append(case)
+            except Exception:
+                declared_but_not_by_rule.append(case)
+    return {"declared_by_an_adapter": len(declared),
+            "of_those_anchor_by_the_bank_rule": len(anchors_by_rule),
+            "declared_but_not_anchorable_by_the_rule": tuple(sorted(declared_but_not_by_rule)),
+            "why_they_still_run": "su adaptador ancla por su propia vía, dentro del paquete de desarrollo; el "
+                                  "ritmo de llegada no es sinusal y la regla del banco se niega, con razón",
+            "anchorable_but_not_declared": ("pulmonary_edema_75f",),
+            "the_sets_are_nested": False}

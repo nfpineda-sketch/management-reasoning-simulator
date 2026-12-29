@@ -5204,3 +5204,25 @@ ampliación de autoridad ni validación clínica; sin tocar `clinical_core/`, el
 ampliación de autoridad, IA, pantalla, persistencia ni validación clínica; sin tocar `clinical_core/`, el lector,
 `clinical_cases.py`, `validation/`, los baselines, las concesiones, las instantáneas ni ningún registro sellado.
 Expedientes: `docs/PHASE7_CURRICULAR_PHYSIOLOGY_MATRIX.md`.
+
+## 2026-12-29 · Puntos 2 y 3: el punto de extensión del arribo y los escritores diagnosticados
+
+| id | decisión | estado |
+|---|---|---|
+| FD-ARRIVE-01 | **TD-597 resuelta sin tocar la guarda de aislamiento.** El anclaje certificado vive ahora en `runtime_shadow_families` —la capa de sombra declarada, que ya era un cruce declarado hacia el núcleo—, y no en el paquete de sólo desarrollo: no se añadió ni un paquete ni un cruce, y ningún módulo raíz lee `phase5_families`. Las tres cosas que el mandato pide separar quedan separadas: infraestructura de desarrollo, anclaje certificado y mecanismos de enfermedad. | VERIFICADO |
+| FD-ARRIVE-02 | **Una sola regla, no dos.** `anchors_from_truth` es la única construcción de anclas desde un caso del banco, y `phase5_families.arrival.anchors_of_truth`, `refusals_of_truth` e `intrinsic_rate` pasaron a **llamarla**. Medido: las anclas de los **31** casos del banco son idénticas antes y después, con **0 diferencias**. | VERIFICADO |
+| FD-ARRIVE-03 | **Los seis pacientes de ACS anclan con su propio arribo** y el adaptador registrado los declara. La FC **observada** y la **intrínseca** viajan en campos distintos, y su diferencia es la compensación simpática: base de `TD-594`, conservada en vez de tapada. | VERIFICADO |
+| FD-ARRIVE-04 | **Reutilizable:** añadir una familia es añadir una fila a `CERTIFIED_ARRIVAL_MAPPINGS`, con lo que lee, para qué está aprobada y lo que no cubre. Declarar una fila **no concede autoridad**. | VERIFICADO |
+| FD-ARRIVE-05 | **La matriz sube donde debía y no donde no.** Nivel 2 y 3: de 20 a **25**. Nivel 6: de 21 a **26**. Nivel 7 (leídos por la aplicación): sigue en **2**. Cobertura de ejecución **80,6 %** contra sustitución efectiva **6,5 %**: la brecha **creció**, y es la que el punto 1 manda cerrar. | VERIFICADO |
+| FD-ARRIVE-06 | **Los dos denominadores del nivel 2 se cruzan y no se anidan**, y se declara en vez de cuadrar la resta: `anaphylaxis_63m_betablocked` y `bradycardia_avb3_78f` los declara su adaptador y la regla del banco **no** los ancla (llegan con ritmo no sinusal), y aun así corren por la vía de su adaptador; `pulmonary_edema_75f` ancla por la regla y su adaptador no lo declara. | VERIFICADO |
+| FD-SILENT-01 | **Antes del diagnóstico hubo que arreglar la medición.** Preguntar qué mueve un escritor comparando el minuto 0 con el 20 le atribuye la deriva del propio núcleo. La pregunta correcta compara dos corridas del mismo paciente, una con el escritor y otra sin ninguno: la diferencia **atribuible**. | VERIFICADO |
+| FD-SILENT-02 | **Dos de los tres escritores de `TD-596` no son un defecto.** `acs:acs-congestion` pide `state.P < 1` y aislado `P` nunca baja; **junto a `acs-pump`, que es quien la baja, aporta +0,061781 de agua pulmonar en veinte minutos**. `pulmonary_embolism:pe-lung-water` pide que el caso declare edema independiente de la embolia, y vale `0.0` en los **dos** casos de la familia, lo cual es clínicamente correcto: no toda embolia lo tiene. | VERIFICADO |
+| FD-SILENT-03 | **El único defecto es `asthma:p3-asthma-obstruction`:** contribuye siempre, mueve `aux.mechanics_efficiency` (1,0 → 0,905) y **ningún observable la lee**. El hueco está en la **lectura**, no en el mecanismo —el núcleo no lee el trabajo respiratorio, el mismo hueco de `TD-352`— y conectarlo **no exige inventar una constante**. | VERIFICADO |
+| FD-SILENT-04 | **La matriz, corregida en las dos direcciones.** Decía «tres mecanismos activos sin consecuencia observable»; dice ahora «seis hablan, dos tienen su condición de activación ausente y uno es un defecto». Ni infla la funcionalidad, ni atribuye una disfunción que no existe. La clase «no escribe ningún estado» queda **vacía**. | VERIFICADO |
+| FD-SILENT-05 | **El censo de lectores del dominio sube de 55 a 56 módulos y de 410 a 412 lecturas**, porque la construcción de anclas pasó del paquete de desarrollo a la capa de sombra. **No es una mejora del censo: es un desplazamiento**, y va en contra del objetivo del punto 1, así que queda registrado como deuda en vez de presentado como avance. | DECLARADO |
+
+**Sin:** fisiología nueva, parámetro elegido ni calibrado, ampliación de autoridad
+(`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`), cambio de lo que ve el residente, validación clínica, IA ni
+inicio del piloto; sin tocar `clinical_core/`, el lector, `clinical_cases.py`, `validation/`, los baselines, las
+concesiones, las instantáneas ni ningún registro sellado; `demo-estable` intacta.
+Expedientes: `docs/PHASE7_ARRIVAL_EXTENSION_POINT.md`, `docs/PHASE7_SILENT_WRITERS_DIAGNOSIS.md`.

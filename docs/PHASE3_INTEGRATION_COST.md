@@ -13,12 +13,12 @@ Medido por AST, atribuyendo cada lectura a la función que la contiene:
 | | `TD-290` (textual, por módulo) | aquí (AST, por función) |
 |---|---|---|
 | módulos raíz de la aplicación | 351 | 368 + `conftest.py` = 369 |
-| módulos que leen el dominio | 56 | 55 |
-| lecturas | 445 | 410 |
-| **sitios** (`módulo.py::función`) | no medido | **114** |
+| módulos que leen el dominio | 56 | 56 |
+| lecturas | 445 | 412 |
+| **sitios** (`módulo.py::función`) | no medido | **115** |
 | enrutados por una vista explícita | 0 | **11** |
 
-La diferencia es de **1 módulos y 35 lecturas**, y tiene dos causas que conviene no mezclar:
+La diferencia es de **0 módulos y 33 lecturas**, y tiene dos causas que conviene no mezclar:
 
 - `regression_v06019_neuro_hypotension.py` no lee el dominio: **fija el texto** de quien lo lee
   (`'current_map < 45 or o["sbp"] < 70' in src`), y el censo textual contaba ese literal como una
@@ -28,7 +28,7 @@ La diferencia es de **1 módulos y 35 lecturas**, y tiene dos causas que convien
   siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta
   medida cuenta nodos y no contextos de lectura.
 
-El grafo de llamadas tiene **2787 nodos** y **7702 aristas** resueltas, y no
+El grafo de llamadas tiene **2790 nodos** y **7707 aristas** resueltas, y no
 resuelve:
 
 > Las cifras de arriba se re-midieron el 2026-12-27 sobre el árbol fusionado. Las anteriores --2704
@@ -91,7 +91,7 @@ nivel; ordenan dentro de uno.
 |---|---|---|---|
 | `N4_SELLADO` | `sello` | **16** | sus bytes entran en un digesto que una prueba viva exige reproducir: enrutarlo exige una sucesión declarada y una decisión docente, como la que el lector de órdenes ya tuvo dos veces |
 | `N3_PERSISTENCIA` | `persistencia` | **4** | el valor llega a lo que se almacena: cambiarlo cambia la evidencia de la que cuelgan la traza determinista, las revisiones y los registros ya escritos |
-| `N2_BYTES_FIJADOS` | `bytes_fijados` | **11** | una prueba que abre este módulo fija un literal dentro de esta función: enrutarlo rompe esa prueba y hay que decidir si el literal se mueve |
+| `N2_BYTES_FIJADOS` | `bytes_fijados` | **12** | una prueba que abre este módulo fija un literal dentro de esta función: enrutarlo rompe esa prueba y hay que decidir si el literal se mueve |
 | `N1_PANTALLA` | `pantalla` | **65** | el módulo está en el cierre de imports de una pantalla: hay que comprobar el comportamiento real y no sólo las pruebas |
 | `N0_SIN_BLOQUEO_MEDIDO` | — | **18** | ninguno de los cuatro bloqueos: se podría enrutar sin tocar la persistencia, sin cambiar ninguna pantalla y sin mover ningún byte que una prueba exija |
 
@@ -137,7 +137,7 @@ Fase 2 y con el mayor número de dependientes medido. El de la persistencia que 
 
 ## 4 · Qué se podría enrutar sin tocar la persistencia, la pantalla ni un byte sellado
 
-**18 sitios de 114** no tienen ningún bloqueo medido. Y el número que de verdad contesta la pregunta es otro:
+**18 sitios de 115** no tienen ningún bloqueo medido. Y el número que de verdad contesta la pregunta es otro:
 
 - de esos 18, **16** están en módulos que **nadie importa** —arneses de regresión y herramientas de línea de comandos— y que la
   aplicación no ejecuta: enrutarlos no acerca nada a ninguna pantalla;
@@ -241,7 +241,7 @@ cuántas condiciones se evalúan, no cuáles fallan: cuáles de las diez condici
 ## Apéndice · cómo se reproduce
 
 Arnés `test_integration_cost_analysis.py`; pruebas `test_integration_cost.py`. Esquema `integration_cost_v1`. Llamadas de IA:
-**0**. Huella de la medición: `3694ac276515f647c106d58e3e99cdd4d7e3ea6889b0d9b136ffa6b47f5bb9e3`.
+**0**. Huella de la medición: `6aa3b34b781f63007698fb358a98cace6a2878418b85a69a3bbed0685f0ef5a6`.
 
 La huella cubre lo que este documento enseña —el censo, los niveles, el orden, las compuertas y el alcance de las
 ocho piezas— y **no** la versión del código: cambia cuando cambia una medición, no cuando cambia el commit.

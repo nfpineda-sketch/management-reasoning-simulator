@@ -74,18 +74,12 @@ def truth(family: str, case_id: str) -> dict:
 def refusals_of_truth(t: Mapping) -> list:
     """Por qué un arribo ya leído no se puede anclar, por nombre. Vacío significa que sí.
 
-    Misma regla y mismos mensajes que ``refusals``: ésta es la que decide, y aquélla la llama sobre el banco.
+    *[2026-12-29, TD-597: delega en `runtime_shadow_families.arrival_refusals`, que es donde vive ahora el anclaje
+    certificado. La regla no se duplica: ésta la llama, y el paquete de sólo desarrollo sigue sin ser alcanzable
+    desde ningún camino del tiempo de ejecución, porque la dependencia va de aquí hacia la capa y nunca al revés.]*
     """
-    problems = []
-    rhythm = str(t["rhythm"] or "")
-    if not rhythm.lower().startswith("sinus"):
-        problems.append(f"only a sinus arrival is anchored: the case declares rhythm {rhythm!r}")
-    missing = [name for name in AUTHORED_ITEMS if t[name] is None]
-    if missing:
-        problems.append("the case does not state authored values the mapping reads: " + ", ".join(missing))
-    if t["mental_status"] is not None and t["mental_status"] not in LEVEL_OF:
-        problems.append(f"the consciousness scale of the core has no level {t['mental_status']!r}")
-    return problems
+    import runtime_shadow_families as _layer
+    return _layer.arrival_refusals(t, AUTHORED_ITEMS)
 
 
 def refusals(family: str, case_id: str) -> list:
@@ -107,36 +101,27 @@ def authored_paths_under(blocks: Sequence[str]) -> dict:
 
 
 def intrinsic_rate(t: dict, point: str = "midpoint") -> float:
-    """La regla compartida del núcleo: la frecuencia sinusal de reposo del adulto, a lo sumo la FC observada."""
-    low, mid, high = gr.RESTING_HR
-    hr = float(t["hr"])
-    return {"lower": float(low), "midpoint": min(float(mid), hr), "upper": min(float(high), hr)}[point]
+    """La regla compartida del núcleo: la frecuencia sinusal de reposo del adulto, a lo sumo la FC observada.
+
+    *[2026-12-29, TD-597: delega en `runtime_shadow_families.intrinsic_sinus_rate`.]*
+    """
+    import runtime_shadow_families as _layer
+    return _layer.intrinsic_sinus_rate(t, point)
 
 
 def anchors_of_truth(case_id: str, t: Mapping, point: str = "midpoint", **changes) -> Anchors:
     """Las anclas de arribo de un arribo ya leído: los valores autorizados tal como están.
 
-    Un arribo que la regla certificada no ancla levanta ``ArrivalNotAnchorable`` con el motivo escrito. Es la misma
-    construcción que ``anchors``, con el arribo como dato en vez de como consulta al banco.
+    Un arribo que la regla certificada no ancla levanta ``ArrivalNotAnchorable`` con el motivo escrito.
+
+    *[2026-12-29, TD-597: la construcción ya no vive aquí. Delega en
+    `runtime_shadow_families.anchors_from_truth`, que es **la única** construcción de anclas desde un caso del
+    banco, para que la regla de desarrollo y la que usan los adaptadores no puedan separarse. Lo que esta capa
+    conserva es lo suyo: las variantes, los testigos y el error con el nombre que el resto del paquete espera.]*
     """
-    problems = refusals_of_truth(t)
-    if problems:
-        raise ArrivalNotAnchorable("; ".join(problems))
-    intrinsic = changes.pop("intrinsic_sinus_rate", intrinsic_rate(t, point if point in POINTS else "midpoint"))
-    # Sólo los parámetros de caso del núcleo se declaran: una entrada CANDIDATA (la carga vasodilatadora
-    # de arribo, por ejemplo) no es un parámetro de caso y el núcleo la rechaza si se declara como tal.
-    declared = {name: "synthetic_probe" for name in ("intrinsic_sinus_rate", *changes)
-                if name in CASE_PARAMETERS}
-    return Anchors(case_id=case_id, sbp=float(t["sbp"]), dbp=float(t["dbp"]), hr=float(t["hr"]),
-                   spo2=float(t["spo2"]), respiratory_rate=float(t["respiratory_rate"]),
-                   crt_s=float(t["crt_s"]), lactate=float(t["lactate_mmol_l"]), hb=float(t["hb_g_dl"]),
-                   glucose=float(t["glucose_mg_dl"]), k=float(t["potassium_mmol_l"]),
-                   fio2=float(t["abg_fio2_percent"]) / 100.0,
-                   rhythm=RhythmState(RhythmCode.SINUS, float(t["hr"]), 1.0, True),
-                   consciousness_level=LEVEL_OF[t["mental_status"]],
-                   intrinsic_sinus_rate=intrinsic,
-                   arrival_bicarbonate=float(t["abg_hco3"]), arrival_paco2=float(t["abg_paco2"]),
-                   declared=declared, **changes)
+    import runtime_shadow_families as _layer
+    return _layer.anchors_from_truth(case_id, t, point, authored_items=AUTHORED_ITEMS, points=POINTS,
+                                     on_refusal=ArrivalNotAnchorable, **changes)
 
 
 def anchors(family: str, case_id: str, point: str = "midpoint", **changes) -> Anchors:

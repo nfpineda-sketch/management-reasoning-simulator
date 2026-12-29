@@ -9766,3 +9766,24 @@ las seis entradas del roadmap fisiológico, empezando por `consciousness_level`,
 mueven; cada una exige una decisión clínica sobre cómo se mueve el observable, que esta capa no toma. **Riesgo si
 no se cierra:** generar casos que declaran una competencia que el paciente no puede ejercitar. **Medido en:**
 `test_curricular_physiology_matrix.test_b2` y `test_b3`. **Decisión:** FD-CURR6-02 y FD-CURR6-03.
+
+### TD-599 · El anclaje certificado añadió un lector del dominio visible
+**Abierta:** 2026-12-29. **Qué pasa:** mover la construcción de anclas de `phase5_families/arrival.py` a
+`runtime_shadow_families.py` subió el censo de lectores de `sbp`/`dbp`/`map` de **55 a 56 módulos** y de **410 a
+412 lecturas**, con un sitio más. **Por qué importa:** el punto 1 del mandato del 2026-12-29 manda **reducir** los
+lectores sin enrutar, y esto los aumenta en uno. **Matiz que no lo excusa:** lo que esa función lee es el **arribo
+que el caso declara**, no el estado visible del paciente en curso — es la fuente, no un consumidor —, pero el censo
+cuenta por coincidencia textual y no distingue las dos cosas. **Qué la cerraría:** o el censo distingue «lee el
+arribo declarado» de «lee el estado visible», o el anclaje pasa a leer por una vista enrutada. **Riesgo si no se
+cierra:** que la cifra de lectores deje de medir lo que dice medir. **Medido en:**
+`docs/PHASE3_INTEGRATION_COST.md`, regenerado. **Decisión:** FD-SILENT-05.
+
+### TD-600 · El trabajo respiratorio no llega a ningún observable
+**Abierta:** 2026-12-29. **Qué pasa:** `asthma:p3-asthma-obstruction` mueve `aux.mechanics_efficiency` de 1,0 a
+0,905 en veinte minutos y **ningún observable la lee**; el núcleo no lee el trabajo respiratorio. **Por qué
+importa:** es el único defecto de integración real de los nueve escritores certificados, y explica que el asma dé
+**0 de 11** competencias ejercitables (`TD-598`). **Qué la cerraría:** que la frecuencia respiratoria o la
+saturación lean la eficiencia mecánica; **la física ya está escrita, falta la lectura**, y no hace falta inventar
+ninguna constante. Es el mismo hueco que `TD-352` midió en el edema. **Riesgo si no se cierra:** una familia entera
+que corre sobre el núcleo sin que nada de su mecanismo propio se vea. **Medido en:**
+`test_silent_writers_diagnosis.test_c1`. **Decisión:** FD-SILENT-03.

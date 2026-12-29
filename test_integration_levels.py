@@ -41,7 +41,7 @@ def test_b1_la_cobertura_de_ejecucion_no_es_la_sustitucion_efectiva():
     execution = comparison["execution_coverage"]
     substitution = comparison["effective_substitution"]
     assert execution["of"] == substitution["of"] == 31, "el mismo denominador, o la comparación engaña"
-    assert execution["cases"] == 20
+    assert execution["cases"] == 25
     assert substitution["cases"] == 2
     assert substitution["share"] < execution["share"], "la sustitución no puede superar a la ejecución"
     assert execution["share"] > 5 * substitution["share"], \
@@ -153,11 +153,10 @@ def test_e1_los_dos_denominadores_del_nivel_2_son_distintos_y_estan_medidos():
     desarrollo. Es una decisión metodológica docente.
     """
     two = L.anchorable_by_the_development_rule()
-    assert two["declared_by_a_registered_adapter"] == 21
+    assert two["declared_by_a_registered_adapter"] == 26
     assert two["reachable_by_the_development_rule"] == 25, "los 25 del punto 3 existen y están medidos"
-    assert two["only_reachable_in_development"] == (
-        "acs_48m_wellens", "acs_52m_de_winter", "acs_54m_inferior", "acs_61m_posterior", "acs_66f_nonst",
-        "pulmonary_edema_75f")
+    assert two["only_reachable_in_development"] == ("pulmonary_edema_75f",), \
+        "*[2026-12-29: TD-597 resuelta -- los cinco de ACS ya los declara su adaptador; queda el edema]*"
     assert two["the_gap_needs_a_faculty_decision"] is True
     assert "P2D-8" in two["why"]
 

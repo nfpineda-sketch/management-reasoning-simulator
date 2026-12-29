@@ -254,3 +254,41 @@ def writers_that_are_silent_in_the_observables() -> dict:
                 "case": case_id,
             }
     return out
+
+
+def writer_classes_corrected() -> dict:
+    """La clasificación de los nueve escritores, **corregida** por el diagnóstico de TD-596.
+
+    *[2026-12-29, punto 3 del mandato: «ajusta la matriz para que no atribuya funcionalidad inexistente».
+    `writers_that_are_silent_in_the_observables` arriba mide bien QUÉ mueve cada escritor, y la lectura que se hizo
+    de ella no: contaba `acs:acs-congestion` y `pulmonary_embolism:pe-lung-water` como mecanismos muertos cuando lo
+    que pasa es que su condición de activación no se cumple -- la congestión isquémica pide que la bomba haya caído
+    por debajo del arribo, y el agua pulmonar de la embolia pide que el caso la declare, cosa que ninguno de los dos
+    casos hace, lo cual es clínicamente correcto. Medido en `test_silent_writers_diagnosis_analysis`.]*
+    """
+    import test_silent_writers_diagnosis_analysis as diagnosis
+    rows = {key: row for key, row in writers_that_are_silent_in_the_observables().items() if "error" not in row}
+    diagnosed = diagnosis.diagnosis()
+    out = {}
+    for key, row in rows.items():
+        if row["observables_it_moves"]:
+            out[key] = {"class": "SPEAKS_IN_THE_OBSERVABLES", "is_a_defect": False,
+                        "observables": len(row["observables_it_moves"])}
+        elif key in diagnosed:
+            out[key] = {"class": diagnosed[key]["class"], "is_a_defect": diagnosed[key]["is_a_defect"],
+                        "observables": 0, "why": diagnosed[key]["why"]}
+        else:
+            out[key] = {"class": "NOT_DIAGNOSED", "is_a_defect": None, "observables": 0}
+    return out
+
+
+def integration_defects() -> dict:
+    """Cuántos de los nueve escritores certificados son un defecto de integración. **Uno.**"""
+    rows = writer_classes_corrected()
+    return {"writers": len(rows),
+            "speak": tuple(sorted(k for k, r in rows.items() if r["class"] == "SPEAKS_IN_THE_OBSERVABLES")),
+            "defects": tuple(sorted(k for k, r in rows.items() if r["is_a_defect"])),
+            "condition_absent": tuple(sorted(k for k, r in rows.items()
+                                             if r["class"].startswith("ACTIVATION_DEPENDS"))),
+            "the_matrix_used_to_say": "tres mecanismos activos sin consecuencia observable",
+            "it_now_says": "seis hablan, dos tienen su condición de activación ausente y UNO es un defecto"}

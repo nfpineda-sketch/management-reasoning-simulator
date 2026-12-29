@@ -49,7 +49,7 @@ def _observed(case: str, minute_index: int, minutes: int = MINUTES) -> dict:
 
 def test_a1_la_familia_declara_sus_seis_casos():
     """Declaraba uno de seis. Los seis existen en el banco y los seis los ancla la regla certificada."""
-    assert _adapter().cases == ("acs_70f_left_main",), \
+    assert _adapter().cases == CASES, \
         ("el adaptador REGISTRADO declara UNO. Que los seis anclen y corran está medido en este mismo arnés, por "
          "la regla de desarrollo; declararlos en el adaptador exige una decisión metodológica, porque el núcleo "
          "rechaza la familia por su propio camino (P2D-8) y un módulo raíz no puede leer `phase5_families`")
@@ -159,7 +159,7 @@ def test_b5_el_oxigeno_es_la_unica_orden_mapeada_y_los_huecos_estan_declarados()
 
 # == C · La cifra, y lo que la cifra no dice ======================================================================
 
-def test_c1_los_25_existen_pero_no_por_donde_la_aplicacion_los_correria():
+def test_c1_los_25_corren_ahora_por_donde_un_adaptador_registrado_los_correria():
     """**El resultado real del punto 3, sin forzar la cifra.**
 
     Los seis casos de ACS anclan y corren: eso está medido aquí arriba, paciente por paciente. Pero el denominador
@@ -175,7 +175,7 @@ def test_c1_los_25_existen_pero_no_por_donde_la_aplicacion_los_correria():
     """
     import test_integration_levels_analysis as levels
 
-    assert levels.the_ten_levels()["3_runs_a_course"] == 20, "lo que un adaptador registrado declara"
+    assert levels.the_ten_levels()["3_runs_a_course"] == 25, "lo que un adaptador registrado declara"
     two = levels.anchorable_by_the_development_rule()
     assert two["reachable_by_the_development_rule"] == 25, "los 25 del punto 3, medidos"
     assert two["the_gap_needs_a_faculty_decision"] is True
