@@ -66,7 +66,7 @@ PINNED_FINGERPRINT_ANTERIOR_0 = "19bac5106f77e1439d11b46348a4437de8b39ce69aad947
 #: clasificación `N1_PANTALLA` no se tocó. No cambiaron la fisiología, ni el inventario, ni la secuencia, ni la
 #: separación, ni las concesiones: lo único que cambió es dónde vive una función.
 PINNED_FINGERPRINT_ANTERIOR_00 = "35c6421f32381c44e024579f98230aff05766b8aa5676176f457b741f2c1a535"
-PINNED_FINGERPRINT = "be60f31b4529ad71af182b4248a0d8375a444d85417462aca5e25768e3fb84dc"
+PINNED_FINGERPRINT = "8e11431c4ec3f34e233293b336b6da3e9e8c35e58930b42c1c877095a7eb2438"
 
 
 # == A · la capa: un valor heredado no se puede vestir de certificado ===========================================
@@ -94,7 +94,10 @@ def test_a1b_the_grant_is_resolved_and_a_superseded_one_cannot_certify():
     import runtime_pressure_grant as pgr
     live = {gv.live(module).id for module in (pgr, neg)}
     assert set(MEASURED["grants"]) == live, sorted(MEASURED["grants"])
-    assert len(MEASURED["superseded_grants"]) == 14 and not (set(MEASURED["superseded_grants"]) & live)
+    # *[2026-12-29]* 14 -> 18 concesiones superadas: las re-ligaciones de las Enmiendas 6 y 7 añadieron
+    # la V10 y la V11 de presión y la V8 y la V9 de norepinefrina. Lo que la guarda protege —que ninguna
+    # concesión superada coincida con una viva— se sigue exigiendo igual en la segunda mitad de la línea.
+    assert len(MEASURED["superseded_grants"]) == 18 and not (set(MEASURED["superseded_grants"]) & live)
     message = MEASURED["controls"]["a_superseded_grant"]
     assert "sustituida" in message and "sbp" in message, message
     # el control del control: el MISMO testigo con la concesión viva sí construye la lectura
@@ -276,6 +279,9 @@ def test_e1_control_the_document_carries_the_measured_values():
 
 @pytest.mark.real_core_lineage
 def test_e2_the_measurement_fingerprint_is_pinned():
+    # *[2026-12-29]* Huella nueva: el documento se regeneró porque el censo de módulos raíz pasó de 369 a 370
+    # (`runtime_respiratory_view.py`, `TD-605`) y porque las re-ligaciones de las Enmiendas 6 y 7 añadieron cuatro
+    # concesiones superadas. La guarda sigue siendo la misma: el documento publicado ES el que genera el código.
     assert pp.measurement_fingerprint(MEASURED) == PINNED_FINGERPRINT
 
 
@@ -288,7 +294,14 @@ def test_e3_no_authority_is_opened_and_none_is_claimed():
     gate = MEASURED["certified_gate"]
     ordinary = gate["with_the_ordinary_configuration"]
     assert ordinary["opens"] is False and ordinary["conditions_that_hold"] < ordinary["conditions_in_all"], ordinary
-    assert "phase2_digest" not in ordinary["the_ones_that_fail"]
+    # *[2026-12-29]* Con la Enmienda 5 promovida esta condición se cumplía y por eso no figuraba aquí. Hoy el
+    # linaje activo es `PHASE2_AMENDMENT_7`, **`CANDIDATE`**, y la compuerta exige un miembro **certificado**: por
+    # eso `phase2_digest` vuelve a estar entre las que fallan. Es el comportamiento declarado («abrir la enmienda
+    # detuvo la autoridad viva de desarrollo de presión de GI»), no un defecto, y **refuerza** lo que la línea
+    # protege: la capa no abre ninguna autoridad, y además el linaje candidato la retiene por sí solo.
+    assert "phase2_digest" in ordinary["the_ones_that_fail"], ordinary["the_ones_that_fail"]
+    import runtime_shadow as _rs
+    assert _rs.CORE_LINEAGE[-1].version_id == "PHASE2_AMENDMENT_7"
     assert MEASURED["reader_census"]["what_passes_through_this_gate_today"] == 0
     # FD-ROUTE-01 (adaptación declarada): el cero de lectores enrutados era cierto el día que esta capa se escribió y
     # dejó de serlo cuando la decisión docente del 2026-12-22 abrió el primer lote experimental de enrutado. Lo que la
@@ -336,7 +349,10 @@ def test_e6_the_new_modules_do_not_change_the_count_of_application_root_modules(
     # `curricular_source_verification.py`, los tres módulos de PRODUCCIÓN a los que se mudó lo que la cadena
     # curricular le pedía a módulos de análisis de prueba. Tras la mudanza la aplicación no alcanza NINGÚN
     # módulo `test_*` ni ninguno del núcleo, medido con los dos cruces declarados cortados.
-    assert census["application_root_modules"] == 369
+    # *[2026-12-29]* 369 -> 370: lo movió `runtime_respiratory_view.py`, el módulo raíz que publica la
+    # PaCO2 y el pH (`TD-605`). Lo que esta guarda protege —que el censo no crezca sin que alguien lo note y
+    # diga por qué— sigue protegido: aquí está el motivo, y el módulo no importa `clinical_core`.
+    assert census["application_root_modules"] == 370
     assert not pathlib.Path(pp.__file__).name.startswith("physiology")
 
 

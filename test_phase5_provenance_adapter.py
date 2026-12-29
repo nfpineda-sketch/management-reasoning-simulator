@@ -272,4 +272,7 @@ def test_e3_el_numero_de_modulos_raiz_sigue_en_353():
     # `curricular_source_verification.py`, los tres módulos de PRODUCCIÓN a los que se mudó lo que la cadena
     # curricular le pedía a módulos de análisis de prueba. Tras la mudanza la aplicación no alcanza NINGÚN
     # módulo `test_*` ni ninguno del núcleo, medido con los dos cruces declarados cortados.
-    assert provenance.reader_census()["application_root_modules"] == 369
+    # *[2026-12-29]* 369 -> 370: lo movió `runtime_respiratory_view.py`, el módulo raíz que publica la
+    # PaCO2 y el pH (`TD-605`). Lo que esta guarda protege —que el censo no crezca sin que alguien lo note y
+    # diga por qué— sigue protegido: aquí está el motivo, y el módulo no importa `clinical_core`.
+    assert provenance.reader_census()["application_root_modules"] == 370

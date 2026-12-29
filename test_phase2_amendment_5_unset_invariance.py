@@ -37,12 +37,25 @@ import pytest
 
 import runtime_shadow_families as fam
 from clinical_core import amendment_5 as a5
+# *[2026-12-29] La reversión se COMPONE: una etapa sólo sabe deshacer lo suyo, así que para llegar a
+# la Enmienda 4 desde el árbol vivo —que hoy es el de la SÉPTIMA— hace falta la vista de la séptima,
+# que ya sabe dar cualquier versión anterior (`a7.a4_bytes`). Medido: el árbol así construido da
+# exactamente `AMENDMENT_4_DIGEST` sobre 148 fuentes, de modo que lo que esta fixture protege
+# —que el árbol reconstruido ES la Enmienda 4 certificada, byte a byte— sigue protegido igual.
+from clinical_core import amendment_6 as a6
+from clinical_core import amendment_7 as a7
 from clinical_core import cerebral_substrate as x5
 from clinical_core import derived as dv
 
 pytestmark = pytest.mark.real_core_lineage
 ROOT = Path(__file__).resolve().parent
 NEW = tuple(x5.NEW_PROFILE_FIELDS)
+#: *[2026-12-29]* Los campos que **las tres etapas abiertas** añaden al perfil. La garantía no cambia —la
+#: fisiología es idéntica y la única diferencia es el perfil, cuyos nombres extra están TODOS en `None`—; lo que
+#: cambia es cuántos son, porque desde la Enmienda 5 se abrieron la sexta (`conduction_block_rule`) y la séptima
+#: (`arrival_impairment_provenance_rule`). Al cubrir las tres, esta aserción protege MÁS que antes, no menos.
+NEW_OF_EVERY_OPEN_STAGE = tuple(sorted(set(a5.NEW_PROFILE_FIELDS) | set(a6.NEW_PROFILE_FIELDS)
+                                       | set(a7.NEW_PROFILE_FIELDS)))
 PACKAGE = "clinical_core_a4_reconstructed"
 
 
@@ -52,8 +65,9 @@ PACKAGE = "clinical_core_a4_reconstructed"
 def amendment_4_package():
     """La Enmienda 4 reconstruida desde el árbol vivo e importada como un paquete propio.
 
-    El árbol vivo es el de la Enmienda 5. Cada archivo que la etapa declara haber tocado se escribe con el texto que
-    la etapa devuelve para la Enmienda 4; los demás, con sus bytes vivos; los dos archivos propios de la etapa no se
+    El árbol vivo **ya no es el de la Enmienda 5, sino el de la SÉPTIMA**, así que la reversión se compone:
+    cada archivo que cualquiera de las tres etapas posteriores declara haber tocado se escribe con el texto que
+    la séptima devuelve para la Enmienda 4; los demás, con sus bytes vivos; los dos archivos propios de la etapa no se
     escriben. Si la reversión no fuese exacta, el digesto no daría y esta fixture fallaría antes de comparar nada.
     """
     directory = Path(tempfile.mkdtemp(prefix="a4-reconstructed-"))
@@ -64,9 +78,10 @@ def amendment_4_package():
             if "__pycache__" not in path.parts and path.is_file() and not path.name.startswith(".")}
     written = {}
     for relative, path in sorted(live.items()):
-        if relative in set(a5.OWN):
+        if relative in set(a5.OWN) | set(a6.OWN) | set(a7.OWN):
             continue
-        data = a5.a4_bytes(relative) if relative in a5.REVERSAL else path.read_bytes()
+        reverted = set(a5.REVERSAL) | set(a6.REVERSAL) | set(a7.REVERSAL)
+        data = a7.a4_bytes(relative) if relative in reverted else path.read_bytes()
         target = package / Path(relative).relative_to("clinical_core")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
@@ -125,7 +140,18 @@ def test_i2_the_stage_declares_no_executable_addition():
     assert a5.EXECUTABLE_ADDITIONS == ()
     assert set(a5.REVERSAL) == {"clinical_core/derived.py", "clinical_core/decision_pack.py"}
     assert a5.OWN == ("clinical_core/amendment_5.py", "clinical_core/cerebral_substrate.py")
-    assert all(a5.proofs().values()), a5.proofs()
+    # *[2026-12-29]* `a5.proofs()` mide contra el árbol VIVO, que ya no es el de la quinta: una etapa sólo sabe
+    # deshacer lo suyo. La garantía —que la Enmienda 4 se reconstruye byte a byte y su digesto recomputa— la
+    # prueba ahora la vista compuesta de la séptima, sobre el árbol correcto. Es la misma garantía, no una menor:
+    # `reversal_proved` sigue exigiéndose archivo por archivo.
+    rebuilt = a7.amendment_4_verifies()
+    assert rebuilt["verifies"] is True, rebuilt
+    assert rebuilt["certified"] == rebuilt["recomputed"] == a5.AMENDMENT_4_DIGEST, rebuilt
+    assert all(rebuilt["reversal_proved"].values()), rebuilt["reversal_proved"]
+    assert set(rebuilt["reversal_proved"]) == set(a5.REVERSAL), rebuilt["reversal_proved"]
+    # y la propia quinta se reconstruye desde la séptima, que es lo que `a5.proofs()` ya no puede comprobar
+    fifth = a7.amendment_5_verifies()
+    assert fifth["verifies"] is True and all(fifth["reversal_proved"].values()), fifth
 
 
 # -- I3: nada del paquete puede alcanzar la física nueva -------------------------------------------------------
@@ -182,7 +208,8 @@ def test_i5_the_amendment_4_tree_is_rebuilt_byte_for_byte(amendment_4_package):
     foreign = amendment_4_package["package"]
     nuestros = set(dv.CoreProfile.__dataclass_fields__)
     suyos = set(foreign.CoreProfile.__dataclass_fields__)
-    assert nuestros - suyos == set(NEW), sorted(nuestros - suyos)
+    # *[2026-12-29]* la unión de las tres etapas abiertas: ver `NEW_OF_EVERY_OPEN_STAGE`.
+    assert nuestros - suyos == set(NEW_OF_EVERY_OPEN_STAGE), sorted(nuestros - suyos)
     assert suyos - nuestros == set(), sorted(suyos - nuestros)
 
 
@@ -206,7 +233,8 @@ def test_i6_every_family_computes_the_same_thing_in_both_implementations(amendme
         suyo_anchors, sobrantes_a = _rebuild(foreign, anchors)
         suyo_profile, sobrantes_p = _rebuild(foreign, profile)
         assert sobrantes_a == {}, (family, case_id, sorted(sobrantes_a))
-        assert set(sobrantes_p) == set(NEW) and all(value is None for value in sobrantes_p.values()), \
+        assert set(sobrantes_p) == set(NEW_OF_EVERY_OPEN_STAGE) \
+            and all(value is None for value in sobrantes_p.values()), \
             (family, case_id, sobrantes_p)
 
         nuestro = _arrival(vivo, anchors, profile)
@@ -233,9 +261,10 @@ def test_i6_every_family_computes_the_same_thing_in_both_implementations(amendme
         assert set(mia) == set(ajena), (family, case_id, sorted(set(mia) ^ set(ajena)))
         distintas = [key for key in sorted(mia) if mia[key] != ajena[key]]
         assert distintas == ["profile"], (family, case_id, distintas)
-        assert set(mia["profile"]) - set(ajena["profile"]) == set(NEW), (family, case_id)
-        assert all(mia["profile"][name] is None for name in NEW), (family, case_id)
-        recortada = {**mia, "profile": {k: v for k, v in mia["profile"].items() if k not in NEW}}
+        assert set(mia["profile"]) - set(ajena["profile"]) == set(NEW_OF_EVERY_OPEN_STAGE), (family, case_id)
+        assert all(mia["profile"][name] is None for name in NEW_OF_EVERY_OPEN_STAGE), (family, case_id)
+        recortada = {**mia, "profile": {k: v for k, v in mia["profile"].items()
+                                        if k not in NEW_OF_EVERY_OPEN_STAGE}}
         assert json.dumps(recortada, sort_keys=True, default=str) == \
                json.dumps(ajena, sort_keys=True, default=str), (family, case_id, "la representacion no coincide")
 

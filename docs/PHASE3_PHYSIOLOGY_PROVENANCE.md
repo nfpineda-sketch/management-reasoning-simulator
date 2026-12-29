@@ -29,24 +29,24 @@ Las procedencias de la lectura heredada **no se reescriben**: son literalmente l
 
 **Los 9 casos que la compuerta rechaza, con el mensaje que da cada uno:**
 
-- `a_case_the_grant_does_not_name` → «sbp: la concesión GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7 no nombra el caso 'pulmonary_edema_58m'».
-- `a_channel_no_grant_governs` → «hr: la concesión GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7 no gobierna ese canal (su dominio es ['sbp', 'dbp', 'map'])».
+- `a_case_the_grant_does_not_name` → «sbp: la concesión GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V9 no nombra el caso 'pulmonary_edema_58m'».
+- `a_channel_no_grant_governs` → «hr: la concesión GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V9 no gobierna ese canal (su dominio es ['sbp', 'dbp', 'map'])».
 - `a_grant_the_repository_does_not_publish` → «sbp: el testigo nombra la concesión 'GI_PRESSURE_AUTHORITY_GRANT_V99', que el repositorio no publica como vigente».
 - `a_legacy_value_borrowing_a_witness` → «hr: la produce LEGACY_FAMILY_ENGINE y lleva un testigo de la autoridad: un valor que no viene de la autoridad no se acredita con el testigo de otra lectura».
 - `a_legacy_value_dressed_as_certified` → «sbp: una lectura certificada exige el testigo de la autoridad, y no hay ninguno».
-- `a_superseded_grant` → «sbp: el testigo nombra la concesión 'GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1', que está **sustituida** por 'GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7': una lectura no se certifica con una versión que ya no gobierna».
+- `a_superseded_grant` → «sbp: el testigo nombra la concesión 'GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1', que está **sustituida** por 'GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V9': una lectura no se certifica con una versión que ya no gobierna».
 - `one_field_two_engines` → «la presión de un minuto comprometido: sbp: la misma lectura lleva el valor de dos motores (CERTIFIED_DEVELOPMENT_PRESSURE_AUTHORITY y LEGACY_FAMILY_ENGINE) bajo un solo nombre».
 - `the_mix_declaring_only_one_engine` → «la sala de un minuto comprometido: hr: lo produce LEGACY_FAMILY_ENGINE y la lectura no lo declara».
 - `the_mix_without_declaring_it` → «la sala de un minuto comprometido: sbp: lo produce CERTIFIED_DEVELOPMENT_PRESSURE_AUTHORITY y la lectura no lo declara; hr: lo produce LEGACY_FAMILY_ENGINE y la lectura no lo declara».
 
-**El control del control.** La misma mezcla del vasopresor, declarada, sí sale: `CERTIFIED_DEVELOPMENT_PRESSURE_AUTHORITY`, `LEGACY_FAMILY_ENGINE`, con la concesión `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7`, el campo certificado `sbp` y el no certificado `hr`, cada uno con su procedencia. Si la compuerta rechazara todo, no serviría de nada.
+**El control del control.** La misma mezcla del vasopresor, declarada, sí sale: `CERTIFIED_DEVELOPMENT_PRESSURE_AUTHORITY`, `LEGACY_FAMILY_ENGINE`, con la concesión `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V9`, el campo certificado `sbp` y el no certificado `hr`, cada uno con su procedencia. Si la compuerta rechazara todo, no serviría de nada.
 
 
 ## 2 · El inventario medido de los dos casos de hemorragia digestiva
 
 Jugado sobre el encuentro real, no leído de una lista: el mismo arribo dos veces —con la intervención y sólo esperando— cada 5 minutos hasta el minuto 60. Un campo «se mueve» bajo una intervención cuando las dos lecturas difieren en algún minuto; no hay umbral.
 
-**Qué concesión gobierna, resuelta y no escrita.** Las vigentes son `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9` (versión 9) para los canales de presión y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7` (versión 7) para la orden de vasopresor, con 14 versiones sustituidas entre las dos. Se resuelven por la indirección del repositorio (`test_grant_version.live`), no por una constante. La medición de `TD-227` nombraba dos versiones **sustituidas**, escritas como constantes; desde el cierre de `TD-295` resuelve también por la indirección y nombra `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V9` y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7`, que son las vigentes. El alcance no cambió —mismos canales, mismos casos, mismo entorno—: cambió el nombre que se cita.
+**Qué concesión gobierna, resuelta y no escrita.** Las vigentes son `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V11` (versión 11) para los canales de presión y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V9` (versión 9) para la orden de vasopresor, con 18 versiones sustituidas entre las dos. Se resuelven por la indirección del repositorio (`test_grant_version.live`), no por una constante. La medición de `TD-227` nombraba dos versiones **sustituidas**, escritas como constantes; desde el cierre de `TD-295` resuelve también por la indirección y nombra `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V11` y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V9`, que son las vigentes. El alcance no cambió —mismos canales, mismos casos, mismo entorno—: cambió el nombre que se cita.
 
 ### `gi_bleed_57m`
 
@@ -187,19 +187,19 @@ El encargo pide tratarlos como tres cosas con evidencia separada. Medido sobre l
 
 La capa existe y está probada; **no está enchufada**. Decir eso con un número es lo honesto, y el número es éste:
 
-- módulos raíz de la aplicación: 369;
-- los que leen el dominio de presión (`sbp`, `dbp`, `map`) del estado visible: **56**, con **413** lecturas; los más cargados: `coupled_encounter.py` (37), `clinical_physiology.py` (33), `app.py` (30), `runtime_authority.py` (26), `development_management_trace.py` (22);
+- módulos raíz de la aplicación: 370;
+- los que leen el dominio de presión (`sbp`, `dbp`, `map`) del estado visible: **57**, con **415** lecturas; los más cargados: `coupled_encounter.py` (37), `clinical_physiology.py` (33), `app.py` (30), `runtime_authority.py` (26), `development_management_trace.py` (22);
 - de ésas, las que pasan por una vista explícita que diga de qué motor sale el valor: **11**;
 - las que pasan por esta compuerta: **0**.
 
-**La asimetría que esto deja a la vista.** El otro campo que una autoridad de desarrollo escribiría —`mental_status`— ya tiene su capa de vista explícita desde `P3-211`: 35 módulos lo leen con 125 lecturas, de las que 5 pasan por `observable_view.mental_status_for(state, reader_id)`, 0 tienen permitido ver el valor común, y un intento de dárselo a un lector congelado se rechaza. El dominio de presión, que es el **único** que una autoridad certificada escribe hoy de verdad, tiene desde `FD-ROUTE-01` su propia vista explícita (`physiology_view`), por la que piden el valor los 11 lectores de los dos lotes de enrutado; el resto del dominio lo consume del campo vivo **sin saber quién lo puso**, y por eso `UNROUTED_DOMAIN_READERS_REMAIN` sigue siendo la condición estructural que impide que ningún lector vea el valor del núcleo común.
+**La asimetría que esto deja a la vista.** El otro campo que una autoridad de desarrollo escribiría —`mental_status`— ya tiene su capa de vista explícita desde `P3-211`: 36 módulos lo leen con 129 lecturas, de las que 5 pasan por `observable_view.mental_status_for(state, reader_id)`, 0 tienen permitido ver el valor común, y un intento de dárselo a un lector congelado se rechaza. El dominio de presión, que es el **único** que una autoridad certificada escribe hoy de verdad, tiene desde `FD-ROUTE-01` su propia vista explícita (`physiology_view`), por la que piden el valor los 11 lectores de los dos lotes de enrutado; el resto del dominio lo consume del campo vivo **sin saber quién lo puso**, y por eso `UNROUTED_DOMAIN_READERS_REMAIN` sigue siendo la condición estructural que impide que ningún lector vea el valor del núcleo común.
 
-**Por qué no se enchufó aquí.** Porque no es una línea de código sino una decisión: con 413 lecturas, enrutarlas cambia la forma de lo que se congela en cada evento del encuentro —`app.py::learner_vitals_snapshot` y `app.py::management_state_snapshot`, que son la persistencia de la que cuelgan la traza, las revisiones y los registros ya sellados— y lo que el residente ve en su pantalla. Qué se enruta primero, qué ve el residente y qué ve sólo el registro son decisiones docentes y arquitectónicas que esta línea deja planteadas con su medida.
+**Por qué no se enchufó aquí.** Porque no es una línea de código sino una decisión: con 415 lecturas, enrutarlas cambia la forma de lo que se congela en cada evento del encuentro —`app.py::learner_vitals_snapshot` y `app.py::management_state_snapshot`, que son la persistencia de la que cuelgan la traza, las revisiones y los registros ya sellados— y lo que el residente ve en su pantalla. Qué se enruta primero, qué ve el residente y qué ve sólo el registro son decisiones docentes y arquitectónicas que esta línea deja planteadas con su medida.
 
 
 ## 6 · Lo que esta línea no hizo
 
-- **No abrió ninguna autoridad.** `COMMON_CORE_RUNTIME_AUTHORITY`, leída de `runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY`: `False`. La compuerta de la autoridad viva de desarrollo de presión de GI cumple 10 de 10 condiciones **con la configuración de desarrollo con que se mide** —banderas del operador, entorno y concesión—, que es lo que la decisión docente de FD-P3-203 ya autorizaba y la promoción de la Enmienda 5 deja de retener. En un proceso ORDINARIO, el de la aplicación, cumple 6 de 10 y falla `authority_flag`, `approved_snapshot`, `environment`, `explicit_development_grant`: **no abre**. Esta capa lo dice midiéndolo, no afirmándolo, y no enciende ninguna de las dos configuraciones.
+- **No abrió ninguna autoridad.** `COMMON_CORE_RUNTIME_AUTHORITY`, leída de `runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY`: `False`. La compuerta de la autoridad viva de desarrollo de presión de GI cumple 9 de 10 condiciones y falla `phase2_digest` (`TD-206`). En un proceso ORDINARIO, el de la aplicación, cumple 5 de 10 y falla `authority_flag`, `approved_snapshot`, `environment`, `phase2_digest`, `explicit_development_grant`: **no abre**. Esta capa lo dice midiéndolo, no afirmándolo, y no enciende ninguna de las dos configuraciones.
 - **No tocó la fisiología.** Ni un parámetro elegido o calibrado, ni `clinical_core/`, ni el lector, ni `validation/`, ni los baselines, ni ningún registro sellado de `docs/revision/`.
 - **No fabricó la secuencia.** Ocurre en el material que ya estaba almacenado; el mandato prohíbe expresamente mover la fisiología para producir oportunidades educativas, y no se movió.
 - **No cambió ninguna pantalla.** Lo que ve el residente y lo que ve la persona docente es, byte por byte, lo de antes.
@@ -224,7 +224,7 @@ La capa existe y está probada; **no está enchufada**. Decir eso con un número
   de una orden), `TD-242` (la frontera por canal), y las que esta línea abre: `TD-290` a `TD-295`.
 - **Huella de lo medido**, para que un cambio de medición no pase inadvertido:
 
-  - `physiology_provenance_v1` → `be60f31b4529ad71af182b4248a0d8375a444d85417462aca5e25768e3fb84dc`
+  - `physiology_provenance_v1` → `8e11431c4ec3f34e233293b336b6da3e9e8c35e58930b42c1c877095a7eb2438`
 
 **Sin:** fisiología nueva, parámetro elegido o calibrado, cambios en `clinical_core/`, el lector, los baselines,
 `validation/` ni ningún registro sellado de `docs/revision/`; sin ampliar ninguna autoridad; sin tocar ninguna

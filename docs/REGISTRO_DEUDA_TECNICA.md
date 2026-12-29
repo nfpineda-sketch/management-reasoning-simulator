@@ -9872,3 +9872,29 @@ devuelva eficiencia mecánica — lo que exige **una magnitud** (cuánta eficien
 **decisión docente**. **Recomendación:** construirlo como candidato reversible con testigos LOW/CENTER/HIGH sobre
 la eficiencia ya existente, sin elegir ninguno, igual que se hizo con el tono vascular. **Medido en:**
 `test_respiratory_observable_publication.test_d1`. **Decisión:** FD-PACO2-06.
+
+## TD-611 · `acs_54m_inferior` produce un arribo que el propio núcleo rechaza como estado inicial
+
+**Hallado:** 2026-12-29, al reparar `test_phase2_amendment_5_unset_invariance.py` (la reparación destapó lo que la
+fixture rota escondía).
+
+**Qué pasa, medido:** para `acs_54m_inferior`, y **sólo** para él entre los cinco casos de ACS,
+`clinical_core.run(anchors, (), 30, profile, initial=derived.arrival_state(anchors, profile))` levanta
+`CoreInvariantError: a minute-0 initial state is the case's arrival (derived.arrival_state); this one is not, so the
+run would start from a different patient`. Es decir: **el núcleo rechaza como inicial el arribo que él mismo acaba de
+calcular.** Los otros cuatro casos de ACS pasan.
+
+**Lo que NO es:** no es una divergencia entre implementaciones —el arribo del núcleo vivo y el del árbol
+reconstruido de la Enmienda 4 **coinciden** (`digest` igual y valores derivados iguales)— ni una diferencia entre
+`initial_state` y `arrival_state`, que para los casos medidos dan el mismo digesto.
+
+**Por qué queda abierta:** el invariante y `arrival_state` viven **dentro de `clinical_core/`**, que esta etapa no
+puede editar: el digesto del núcleo vigente cubre todas sus fuentes y de él depende la reconstrucción del cierre.
+
+**Consecuencia hoy:** `test_i6_every_family_computes_the_same_thing_in_both_implementations[acs]` **queda roja a
+propósito**. No se salta, no se marca `xfail` y no se le quita el caso: taparla sería esconder que un paciente del
+banco tiene un arribo que el núcleo no acepta.
+
+**Decisión pendiente:** si el defecto está en el invariante (demasiado estricto para un caso que declara referencias
+de llegada) o en `arrival_state` (no idempotente para ese caso). Es trabajo dentro del núcleo y, por tanto,
+**decisión docente y arquitectónica**.

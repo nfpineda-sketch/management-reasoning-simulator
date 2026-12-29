@@ -5397,3 +5397,15 @@ Expediente: `docs/PHASE7_FAMILY_CONSOLIDATION.md`.
 
 **Sin:** registrar nada en el banco, cablear ninguna pantalla, revisión docente, medir ninguna conducta, interpretar
 ninguna evidencia ni emitir ningún juicio. Expediente: `docs/PHASE7_BANK_OPPORTUNITIES.md`.
+
+## 2026-12-29 (noche) · Punto 1: por qué fallaban las certificaciones, y las guardas del censo
+
+| id | decisión | estado |
+|---|---|---|
+| FD-CERT3-01 | **Las certificaciones no fallaban por fisiología.** El manifiesto no cerraba (931 esperadas, 812 vistas, **faltan 119**) porque cuatro archivos quedaban sin terminar, y las nueve rojas eran todas de `test_phase2_amendment_5_unset_invariance.py`. | VERIFICADO |
+| FD-CERT3-02 | **Causa raíz: un arnés escrito contra un linaje de cinco cuando ya hay siete.** `a5` sólo sabe deshacer lo suyo, y el árbol vivo es el de la séptima. **No hay ninguna regresión:** la cadena verifica entera desde `amendment_7` —la 4, la 5 y la 6 se reconstruyen byte a byte y el cierre histórico verifica—. | VERIFICADO |
+| FD-CERT3-03 | **Reparación: componer la reversión.** La fixture parte ahora de `a7.a4_bytes(...)` y excluye los archivos propios de las tres etapas. **Medido: da exactamente `AMENDMENT_4_DIGEST` sobre 148 fuentes**, así que lo que protege sigue protegido. `a5.proofs()` se sustituye por `a7.amendment_4_verifies()` y `a7.amendment_5_verifies()`, que exigen `reversal_proved` archivo por archivo: **la misma garantía sobre el árbol correcto**. | VERIFICADO |
+| FD-CERT3-04 | **La diferencia del perfil cubre ahora las tres etapas abiertas** (`NEW_OF_EVERY_OPEN_STAGE`), con todos sus campos exigidos en `None`: **protege más que antes**, no menos. **11 de 12 pruebas del arnés en verde.** | VERIFICADO |
+| FD-CERT3-05 | **`TD-611`: la reparación destapó un defecto real.** `acs_54m_inferior` produce un arribo que **el propio núcleo rechaza** como estado inicial. Está **dentro de `clinical_core/`**, que esta etapa no puede editar, así que la prueba **queda roja a propósito**: ni se salta ni se marca `xfail`. | ABIERTA |
+| FD-CERT3-06 | **Siete guardas de censo actualizadas de 369 a 370**, cada una **con su motivo escrito** (`runtime_respiratory_view.py`, `TD-605`), más el conteo de concesiones superadas de 14 a 18 (las re-ligaciones de las Enmiendas 6 y 7) y la huella del documento regenerado. **Ninguna aserción borrada, ningún `skip`, ningún `xfail`.** | VERIFICADO |
+| FD-CERT3-07 | **La compuerta vuelve a retener por linaje:** con `PHASE2_AMENDMENT_7` **`CANDIDATE`**, `phase2_digest` está otra vez entre las condiciones que fallan. Es el comportamiento **declarado** («abrir la enmienda detuvo la autoridad viva»), no un defecto, y **refuerza** la garantía de que esta capa no abre ninguna autoridad. | VERIFICADO |

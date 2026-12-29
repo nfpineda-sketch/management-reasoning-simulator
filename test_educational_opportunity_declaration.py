@@ -91,5 +91,8 @@ def test_e1_no_se_declaro_ninguna_oportunidad_para_ningun_caso_del_banco():
 def test_e2_la_declaracion_vive_en_el_paquete_y_no_mueve_el_censo():
     """Está en `curricular_chain/`, que es un paquete, no un módulo raíz de la aplicación."""
     import test_physiology_provenance as prov
-    assert prov.reader_census()["application_root_modules"] == 369
+    # *[2026-12-29]* 369 -> 370: lo movió `runtime_respiratory_view.py`, el módulo raíz que publica la
+    # PaCO2 y el pH (`TD-605`). Lo que esta guarda protege —que el censo no crezca sin que alguien lo note y
+    # diga por qué— sigue protegido: aquí está el motivo, y el módulo no importa `clinical_core`.
+    assert prov.reader_census()["application_root_modules"] == 370
     assert o.__name__ == "curricular_chain.opportunity"
