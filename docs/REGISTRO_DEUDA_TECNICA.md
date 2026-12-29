@@ -9969,6 +9969,13 @@ garantía**) o si la reconstrucción se hace incremental, comprobando sólo las 
 apoyándose en que las anteriores ya se probaron —que sería más rápido pero **debilita** la propiedad de que cada
 verificación reconstruye la cadena entera, y por eso **no lo propongo**—.
 
+**Cifra definitiva (2026-12-29, medición local terminada).** Los dos archivos juntos **no terminan en 7000 s**
+(1 h 57 min) en esta máquina: la corrida se cortó en su propio límite con **18 de 57** pruebas completadas
+(`exit=124`). Dos consecuencias: (a) el fragmento que los reciba juntos **falla siempre**, en CI y aquí; (b)
+**separarlos puede no bastar** —18 de 57 en casi dos horas deja abierto que uno solo tampoco quepa—, así que el
+reparto más fino hay que medirlo archivo por archivo antes de darlo por suficiente, y la medición de
+`test_clinical_core_collapse_architecture.py` en solitario sigue corriendo.
+
 **Recomendación:** reparto más fino primero; más tiempo sólo si no basta. No tocar la profundidad de la
 reconstrucción.
 
