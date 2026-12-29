@@ -448,11 +448,11 @@ def test_i3_los_seis_perfiles_publicados_siguen_identicos_campo_a_campo():
     publicado se movió."""
     import runtime_shadow_families as rsf
 
-    before = {family: dataclasses.asdict(adapter.profile("committed"))
+    before = {family: dataclasses.asdict(adapter.profile("upper")  # 2026-12-29: decia "committed" y recibia el rincon superior; ver TD-680)
               for family, adapter in sorted(rsf.ADAPTERS.items())}
     mc.measure()
     tr.review_package()
-    after = {family: dataclasses.asdict(adapter.profile("committed"))
+    after = {family: dataclasses.asdict(adapter.profile("upper")  # 2026-12-29: decia "committed" y recibia el rincon superior; ver TD-680)
              for family, adapter in sorted(rsf.ADAPTERS.items())}
     assert before == after
     assert len(before) == 6

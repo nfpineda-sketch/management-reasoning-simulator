@@ -47,7 +47,7 @@ def profile(*, consciousness: bool = True, tone: bool = True, acid_base: bool = 
     aquí, con el valor de la instantánea ratificada.
     """
     import runtime_shadow_families as rsf
-    made = rsf.ADAPTERS["gi_bleed"].profile("committed")
+    made = rsf.ADAPTERS["gi_bleed"].profile("upper")  # 2026-12-29: decia "committed" y recibia el rincon superior; ver TD-680
     if consciousness:
         made = cons.with_consciousness(made)
     if tone:

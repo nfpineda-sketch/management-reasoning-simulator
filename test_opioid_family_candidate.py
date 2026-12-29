@@ -205,7 +205,7 @@ def the_other_families_are_untouched() -> dict:
     import runtime_shadow_families as rsf
     found = {}
     for name, adapter in rsf.ADAPTERS.items():
-        made = adapter.profile("committed")
+        made = adapter.profile("upper")  # 2026-12-29: decia "committed" y recibia el rincon superior; ver TD-680
         found[name] = {"acid_base": made.acid_to_drive_gain is not None,
                        "respiratory_mechanics": bool(made.respiratory_mechanics),
                        "gas_exchange_link": made.respiratory_quotient is not None,

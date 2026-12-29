@@ -1096,7 +1096,7 @@ def nothing_was_written(minutes: int = HORIZON_MIN) -> dict:
     import runtime_shadow_families as rsf
     from clinical_core import derived as dv
 
-    profiles = {family: dataclasses.asdict(adapter.profile("committed"))
+    profiles = {family: dataclasses.asdict(adapter.profile("upper")  # 2026-12-29: decia "committed" y recibia el rincon superior; ver TD-680)
                 if hasattr(adapter, "profile") else None
                 for family, adapter in sorted(rsf.ADAPTERS.items())}
     observable = {}

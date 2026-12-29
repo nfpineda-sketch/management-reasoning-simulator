@@ -140,7 +140,7 @@ def profile():
     """
     import runtime_shadow_families as rsf
     import runtime_tone_support as tone
-    return tone.with_tone_support(rsf.ADAPTERS["gi_bleed"], "CENTER_REFERENCE").profile("committed")
+    return tone.with_tone_support(rsf.ADAPTERS["gi_bleed"], "CENTER_REFERENCE").profile("upper")  # 2026-12-29: decia "committed" y recibia el rincon superior; ver TD-680
 
 
 def course(case_id: str, name: str):

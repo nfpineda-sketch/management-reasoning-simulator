@@ -105,7 +105,7 @@ def _core():
 def profile():
     """The family's COMMITTED profile: the survey asks what the published physiology gives, not a new one."""
     import runtime_shadow_families as rsf
-    return rsf.ADAPTERS["gi_bleed"].profile("committed")
+    return rsf.ADAPTERS["gi_bleed"].profile("upper")  # 2026-12-29: decia "committed" y recibia el rincon superior; ver TD-680
 
 
 def admissible_pairs() -> list:

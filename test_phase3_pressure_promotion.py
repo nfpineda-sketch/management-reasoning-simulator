@@ -145,7 +145,7 @@ def test_b4_a_hand_built_or_altered_configuration_is_never_trusted_by_a_consumer
     object.__setattr__(forced, "kernel_s", 0.5)                                        # Python lets a determined caller force a frozen field: no consumer trusts the object
     assert not ps.configuration_is_pinned(forced)
     with pytest.raises(ps.PressureBindingError):
-        ps.apply_profile(rsf._bundle_profile("committed"), forced)
+        ps.apply_profile(rsf._bundle_profile("upper")  # 2026-12-29: decia "committed" y recibia el rincon superior; ver TD-680, forced)
     with pytest.raises(ps.PressureBindingError):
         rsf.GiHaemorrhageAdapter.configured(forced)
 

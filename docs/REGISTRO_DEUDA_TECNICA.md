@@ -10203,3 +10203,43 @@ renuncia expresa a enrutar esos cinco lectores—. Cuatro de las cinco son docen
 
 Se enrutaron **dos lectores reales de `app.py`**, no sólo pruebas, porque una capa que sólo importan las pruebas no
 sería una transferencia. **Eso tampoco basta**, y queda dicho.
+
+### TD-680 — nueve llamadas pedían «el perfil comprometido» y recibían el rincón superior de la región
+
+**Hecho explícito el 2026-12-29, sin cambiar ninguna cifra.** Y corrige una conclusión mía anterior.
+
+El 2026-12-29 reparé `runtime_shadow_families._bundle_profile` para que **falle cerrado** ante un punto de perfil que
+no existe (`TD-622`): antes, cualquier nombre desconocido se resolvía en silencio al rincón **superior** de la
+región. Al usar el árbol reparado descubrí que **nueve llamadas vivas pasaban `"committed"`**, que no es un punto
+declarado, y que por tanto mi fallo cerrado las rompía.
+
+**Medido en el árbol anterior a la reparación (`13059bf9`), sobre el adaptador de `gi_bleed`:**
+
+| punto pedido | digesto del perfil |
+|---|---|
+| `"committed"` | `fcffe1e0f03c506f` — **idéntico a `upper`** |
+| `committed_default` | `0737b38d80d80f23` — **idéntico a `midpoint`** |
+| `upper` | `fcffe1e0f03c506f` |
+| `lower` | `58655b34a46d8287` |
+| `midpoint` | `0737b38d80d80f23` |
+
+**Corrección de una afirmación mía:** había dicho que la hipótesis de que `"committed"` medía el rincón superior
+quedaba «refutada midiendo», porque por la ruta del adaptador de ACS `"committed"` y `committed_default` daban el
+mismo digesto. Esa medición era **de una sola familia**. En `gi_bleed` **difieren**, y `"committed"` resuelve al
+rincón superior. La hipótesis era correcta y mi refutación, parcial.
+
+**Consecuencia material:** nueve llamadas en ocho archivos creían pedir el perfil comprometido y recibían el rincón
+superior de la región — entre ellas la encuesta de severidad de llegada, el candidato común de GI, el del opioide,
+la respuesta de consciencia de GI, la regeneración integral, la promoción de presión y las dos de elecciones de
+mecanismo. **Lo que midieron es el rincón superior, no el punto comprometido.**
+
+**Lo hecho, y lo que deliberadamente no:** las nueve pasan a decir `profile("upper")` con la nota que remite aquí.
+Eso **preserva exactamente el valor que recibían** —probado: `profile("upper")` en el árbol reparado da
+`fcffe1e0f03c506f`, el mismo digesto que el antiguo `profile("committed")` en la base— y hace visible lo que
+ocurría. **No** las cambié a `committed_default`: eso movería cifras de mediciones ya publicadas, y **si esos
+arneses debían medir el punto comprometido en vez del rincón superior es una decisión docente**, no mía. Queda
+abierta.
+
+**Segundo hallazgo, sin resolver:** `committed_default` da el mismo perfil que `midpoint`. Es coherente con que la
+instantánea de desarrollo de GI sea «el punto medio de las regiones», pero merece confirmarse explícitamente en vez
+de quedar como coincidencia de digestos.
