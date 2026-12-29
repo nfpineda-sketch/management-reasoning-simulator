@@ -260,6 +260,53 @@ Verificado que las demás mediciones de la jornada **sí** corrían con los escr
 (`test_bank_opportunities_analysis.py:27`, `test_family_consolidation_analysis.py:103`): el error afectó
 **sólo** a las dos mediciones de este tramo, y las dos están corregidas.
 
-### 14.7 Commits del tramo (actualizado)
+### 14.8 Punto 9: la decisión de la respiración de GI, fundamentada (y `FD-CONC-07` corregida)
 
-`bbf0e8b6` · `8c648fd1` · `5bd5fd24` · `c87dbdeb`, todos en `clinical-encounter-v0.13`.
+`FD-CONC-07` decía que a GI le faltan «tres magnitudes que nadie ha elegido». Verdad **pero incompleto**, y lo que
+falta cambia la decisión entera: **el núcleo ya analizó este problema para los dos casos exactos de GI**
+(`clinical_core/acid_base.py`; las frecuencias escritas que usa, 26 y 24, son las de esos dos pacientes). Su
+veredicto: **las cantidades no son identificables** desde lo que el caso declara. Nadie las eligió **porque no hay
+con qué**.
+
+- **No son tres números independientes:** `deficit_to_acid_gain = B / tau`. Dos están **acoplados por
+  construcción**, y elegirlos por separado sería elegirlos mal.
+- **Los candidatos tienen fundamento escrito:** `B` del ancla de llegada `A₀/d₀`; `tau` de 60 (nada se normaliza al
+  instante) a 240 (el HCO₃ se regenera más lento de lo que se aclara el lactato); las ganancias construidas para
+  abarcar las **FR escritas**.
+- **Medido: 6 de 7 cantidades `NON_IDENTIFIABLE`**, y sólo `acid_burden` **`WELL_CONSTRAINED`** (exacta en la
+  llegada desde el HCO₃ escrito). El motivo de las dos del perfil es literal y el mismo: *no authored observation
+  after arrival*.
+- **Recomendación:** o el caso **declara una observación posterior a la llegada** —un gas o un bicarbonato de
+  control a los 30 o 60 minutos— que identifique `(B, tau)`, **o** se acepta la **región** de nueve pares con su
+  sensibilidad publicada, como ya se hizo con la región conjunta de presión. Lo primero es decisión de **diseño del
+  caso**, no de parametrización, y es barata.
+
+### 14.9 Commits del tramo (final)
+
+`bbf0e8b6` · `0992f15a` · `8c648fd1` · `5bd5fd24` · `264dc886` · `c87dbdeb` · `a82666ee` · `708ec14e`, todos en
+`clinical-encounter-v0.13`.
+
+### 14.10 Verificación del hallazgo del agente de la Enmienda 8: **no se reproduce como lo dice**
+
+El agente de `phase-8-chronotropic-architecture` informó, como hallazgo clínico, que «con
+`sympathetic_decay_tau_min = 15`, **que el núcleo ya declara**, la taquicardia de una hemorragia **no tratada** se
+resuelve sola: 124 → **80,806** al minuto 60», y concluyó de ahí que la compensación necesita una causa que la
+sostenga.
+
+**Comprobado sobre la fisiología publicada, y no se reproduce:**
+
+| lo que informó | lo medido en `clinical-encounter-v0.13` |
+|---|---|
+| la tau «que el núcleo ya declara» es **15** | el perfil comprometido de `gi_bleed` declara **5,0** |
+| sin tratar, el pulso cae 124 → **80,806** | **con el sangrado corriendo, el pulso SUBE**: 124,00 → 125,18 → 126,49 → 127,91 → **129,45** |
+| — | **sin ningún escritor, el pulso no se mueve**: 124,00 en los cinco cortes |
+
+El 124 → 80,8 es un resultado **de su ruta experimental**, donde él mismo inyecta un basal —su informe lo dice en
+otro párrafo: «con un basal puesto, 124 → 80»—, **no** de la fisiología publicada. La frase «que el núcleo ya
+declara» hace que se lea como lo segundo.
+
+**Qué queda en pie y qué no.** Su conclusión —que la compensación necesita una causa que la sostenga y no una
+inyección en el minuto 0— **puede seguir siendo correcta**, y es coherente con lo que la Enmienda 7 ya midió sobre
+el piso de consciencia; pero **la evidencia que la sostiene no es la que su informe presenta**. Su rama **no está
+integrada** y esta corrección no la modifica: queda anotada aquí para que nadie la cite como medición de la
+fisiología actual.
