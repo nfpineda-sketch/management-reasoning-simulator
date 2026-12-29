@@ -516,3 +516,29 @@ decisión tiene que apoyarse en la medición, no en la suposición.
 **Hipótesis a comprobar, no afirmada:** `test_clinical_core_acid_base.py` recorre el espacio `(B, tau) × ganancias`
 que esta misma jornada documentó —9 pares × 5 ganancias—, y abrir la séptima enmienda pudo multiplicar ese
 recorrido. Si así fuera, la cifra lo dirá.
+
+## 15.7-ter · Medido: lo que no cabe es **la reconstrucción del linaje**, y mi hipótesis anterior era falsa
+
+Cronometradas una a una sobre `test_clinical_core_acid_base.py` (CPython 3.11.18, esta máquina):
+
+| prueba | segundos |
+|---|---:|
+| `test_the_candidates_are_the_predeclared_ones_and_their_rules_reproduce_them` (control barato) | **0,89** |
+| `test_the_record_comes_from_the_frozen_package_and_its_analytic_part_is_reproduced_live` | **63** |
+| `test_p2k2_changed_the_core_only_by_its_declared_inert_insertions` | **436** |
+| `test_the_closed_packages_see_the_core_at_their_own_hashes_only_while_proven` | **> 700** (seguía corriendo) |
+
+**Corrección de la hipótesis de 15.7-bis.** Supuse que el tiempo se iba en el espacio `(B, tau) × ganancias` del
+ácido-base. **Es falso**: una prueba que recorre justamente los candidatos declarados tarda **0,89 s**. Lo que
+cuesta minutos son las pruebas de **reconstrucción encadenada del linaje** —las que comprueban que el núcleo sólo
+cambió por sus inserciones declaradas, y que cada paquete cerrado ve el núcleo en su propia huella—.
+
+**Por qué importa más que un timeout.** Ese costo es **O(enmiendas × fuentes del núcleo)**: cada reconstrucción
+rehace el árbol archivo por archivo, y hoy hay **siete** enmiendas sobre **154** fuentes. Creció con la sexta y con
+la séptima, y **volverá a crecer con la octava**. No es un límite mal puesto: es **deuda estructural de la
+verificación**, y subirle el tiempo la aplaza sin resolverla.
+
+**Recomendación, no aplicada todavía** (falta el costo total del archivo, que se está midiendo): **repartir más
+fino antes que dar más tiempo**. Las pruebas de reconstrucción están amontonadas en un mismo fragmento; con 6 u 8
+fragmentos en vez de 4 el reparto las separa **sin tocar ninguna garantía**. Subir el timeout sería lo segundo, y
+sólo si el reparto no basta, porque cada enmienda nueva volvería a agotarlo.

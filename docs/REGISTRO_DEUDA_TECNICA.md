@@ -9951,3 +9951,23 @@ nombre promete medir —que la cadena corre sobre el motor heredado— **no es l
 hoy**. Qué decidir: si el nombre se corrige para describir la aserción, o si la aserción vuelve a medir la
 propiedad del nombre (que la cadena no se sostiene en el núcleo) con independencia de si el linaje está
 certificado. Lo segundo sería más estrecho y dejaría de oscilar con cada enmienda.
+
+### TD-615 · El costo de verificar el linaje crece con cada enmienda y ya no cabe en el reparto de la certificación
+
+**Medido.** En `test_clinical_core_acid_base.py`: una prueba de candidatos declarados tarda **0,89 s**, pero
+`test_p2k2_changed_the_core_only_by_its_declared_inert_insertions` tarda **436 s** y
+`test_the_closed_packages_see_the_core_at_their_own_hashes_only_while_proven` pasa de **700 s**. El «Nivel 2 ·
+fragmento 3 de 4» del run `52474889545` agotó sus **5400 s** con `fallas: 0` y `errores: 0`, dejando dos archivos
+del núcleo sin terminar.
+
+**Causa.** Las pruebas de reconstrucción encadenada rehacen el árbol del núcleo **archivo por archivo, por
+enmienda**: es `O(enmiendas × fuentes)`, hoy 7 × 154. Creció con la sexta y la séptima y **crecerá con la octava**.
+
+**Por qué no se cierra subiendo el timeout.** Porque lo aplaza: la enmienda siguiente vuelve a agotarlo. Lo que
+hay que decidir es si el reparto de fragmentos se hace más fino (6 u 8 en vez de 4, que **no toca ninguna
+garantía**) o si la reconstrucción se hace incremental, comprobando sólo las inserciones de la enmienda en curso y
+apoyándose en que las anteriores ya se probaron —que sería más rápido pero **debilita** la propiedad de que cada
+verificación reconstruye la cadena entera, y por eso **no lo propongo**—.
+
+**Recomendación:** reparto más fino primero; más tiempo sólo si no basta. No tocar la profundidad de la
+reconstrucción.
