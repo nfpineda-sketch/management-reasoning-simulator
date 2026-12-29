@@ -147,6 +147,9 @@ C1 = DistressCandidate(
         "autorizada implica bajo esta convención, y ninguna persona ha dicho que el paciente sienta eso",
         "en la escala normalizada [0, 1] el caso leve exige 1,0170, es decir MÁS que distress máximo: la lectura "
         "tipo Borg de la escala se rompe ahí, y el núcleo sólo lo admite porque el aferente no tiene cota",
+        "«ninguna magnitud nueva» NO quiere decir «sobre magnitudes aprobadas»: `rr_drive_saturation` está marcada "
+        "`provisional` en `clinical_core.derived.PARAMETERS`, no aprobada. El candidato no AÑADE ningún número, y "
+        "eso es todo lo que afirma; hereda entera la provisionalidad de aquél",
         "deriva el aferente de un observable autorizado, que es justo lo que `clinical_core.derived.arrival_drive` "
         "declara no hacer para la FC («Nothing is solved to match the authored HR»). La tensión con esa convención "
         "es REAL y queda como decisión docente, no resuelta aquí",
@@ -172,6 +175,10 @@ C2 = DistressCandidate(
     uncertainty=(
         "la identidad es una CONVENCIÓN sin respaldo: nada dice que una unidad de distress valga una de impulso. "
         "Es defendible sólo porque las dos son activaciones sin escala y porque el tope ya existe",
+        "la única magnitud ADOPTED que interviene, los 25 bpm por unidad de impulso, tiene en el propio registro "
+        "del núcleo una procedencia que conviene decir: «family_engine._surface: hr + (circulation - 1) * 25», es "
+        "decir que **se leyó del motor heredado**. Este candidato no calibra nada contra el heredado, pero la "
+        "constante en la que se apoya sí salió de ahí, y eso se declara en vez de presentarla como independiente",
         "que `rr_drive_saturation` y `hr_per_sympathetic_drive` valgan los dos 25 es NUMEROLOGÍA, no fisiología: "
         "sus unidades son distintas (respiraciones/min contra bpm por unidad) y la coincidencia no justifica nada",
         "hereda entera la incertidumbre de C1",

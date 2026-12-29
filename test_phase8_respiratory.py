@@ -144,6 +144,16 @@ def test_e2_ningun_candidato_introduce_una_magnitud_salvo_el_que_lo_declara():
         assert candidate.uncertainty, candidate.name
 
 
+def test_e2b_ninguna_magnitud_nueva_NO_quiere_decir_sobre_magnitudes_aprobadas():
+    """La constante que C1 lee está marcada `provisional`, y el candidato lo declara en vez de esconderlo."""
+    import clinical_core.derived as dv
+    assert dv.PARAMETERS["rr_drive_saturation"][0] == "provisional"
+    assert any("provisional" in text and "no aprobada" in text for text in ds.C1.uncertainty)
+    assert dv.PARAMETERS["hr_per_sympathetic_drive"][0] == "adopted"
+    assert "family_engine._surface" in dv.PARAMETERS["hr_per_sympathetic_drive"][1]
+    assert any("motor heredado" in text for text in ds.C2.uncertainty)
+
+
 def test_e3_las_ganancias_pequenas_quedan_descartadas_POR_MEDICION():
     """C4 y C5 mueven la frecuencia menos de dos respiraciones por minuto: no son candidatos, son contraste."""
     for name in (ds.C4.name, ds.C5.name):

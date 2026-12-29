@@ -154,6 +154,14 @@ de `rr_drive_saturation`. **Cero constantes elegidas.**
 > que hace C1), o es una predicción a comprobar (y entonces `E` tampoco debería derivarse de ella). **Es una
 > decisión docente, y está abierta.**
 
+> **Y «ninguna magnitud nueva» no quiere decir «sobre magnitudes aprobadas».** `rr_drive_saturation` está marcada
+> `provisional` en `clinical_core.derived.PARAMETERS`. C1 **no añade** ningún número —eso es todo lo que afirma— y
+> **hereda entera** la provisionalidad de aquél. Lo mismo vale para el ancla del agotamiento (§6.4). Y la única
+> constante `adopted` que interviene en C2, los 25 bpm por unidad de impulso, tiene en el propio registro del
+> núcleo esta procedencia: «family_engine._surface: hr + (circulation − 1) × 25», es decir que **se leyó del motor
+> heredado**. Nada de esto calibra contra el heredado, pero la constante en la que C2 se apoya sí salió de ahí, y se
+> declara en vez de presentarse como independiente.
+
 **C2 cubre la taquicardia sólo en parte, y no se disimula:** lleva la FC a **100,2** y **104,8** contra 132 y 126
 declaradas, o sea el **38,9 %** y el **53,9 %** del hueco. Que `rr_drive_saturation` y `hr_per_sympathetic_drive`
 valgan los dos 25 es **numerología, no fisiología**: sus unidades son distintas y la coincidencia no justifica
