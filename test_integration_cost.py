@@ -65,7 +65,7 @@ def test_a3_las_dos_formas_de_leer_cuentan_y_la_funcion_interna_gana():
 # propósito, y la consolidación es justamente el caso que tenía que moverlo: trajo los módulos raíz de la otra
 # línea --entre ellos la ruta de demostración y su pantalla-- al mismo árbol. Se repincha con el motivo escrito
 # porque el pinchazo anterior se midió sobre un árbol que ya no existe, no porque estorbara.
-def test_a4_el_censo_textual_de_td290_sigue_dando_369_modulos_raiz():
+def test_a4_el_censo_textual_de_td290_sigue_dando_370_modulos_raiz():
     """La guarda del encargo: esta capa no añade ningún módulo raíz sin prefijo `test_`."""
     import test_physiology_provenance as provenance
     # `TD-501`, 2026-12-27: y de 364 a **365** con `case_workshop_anchoring.py`, el lector del registro
@@ -78,7 +78,13 @@ def test_a4_el_censo_textual_de_td290_sigue_dando_369_modulos_raiz():
     # `curricular_source_verification.py`, los tres módulos de PRODUCCIÓN a los que se mudó lo que la cadena
     # curricular le pedía a módulos de análisis de prueba. Tras la mudanza la aplicación no alcanza NINGÚN
     # módulo `test_*` ni ninguno del núcleo, medido con los dos cruces declarados cortados.
-    assert provenance.reader_census()["application_root_modules"] == 369
+    # `TD-605`, 2026-12-29: y de 369 a **370** con `runtime_respiratory_view.py`, la capa que PUBLICA la PaCO2 y
+    # el pH que el núcleo ya calculaba en `clinical_core.derived.respiration` y que ninguna vista llevaba. Es un
+    # módulo de la capa de la Fase 3, **fuera** de `clinical_core/`: no edita el núcleo, no abre ninguna enmienda
+    # del linaje y no altera el candidato en certificación. Lo que esta guarda protege sigue protegido: la capa no
+    # añade ningún módulo raíz **sin declararlo aquí**, y el aislamiento se mide aparte en
+    # `test_shadow_core_isolation.py`.
+    assert provenance.reader_census()["application_root_modules"] == 370
 
 
 def test_a5_un_archivo_que_no_se_puede_parsear_no_rompe_la_medida():

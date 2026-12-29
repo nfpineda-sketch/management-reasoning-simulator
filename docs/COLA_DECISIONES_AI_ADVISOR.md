@@ -5327,3 +5327,18 @@ añadir física nueva ni cambiar lo que ve el residente. Expediente: `docs/PHASE
 **Sin:** declarar ninguna oportunidad real, juzgar, calificar ni puntuar, elegir una respuesta correcta, tocar
 `clinical_core/`, el lector, la puntuación ni lo que ve el residente. Expediente:
 `docs/PHASE7_EDUCATIONAL_OPPORTUNITY_DECLARATION.md`.
+
+## 2026-12-29 (noche) · Punto 4: la PaCO2 publicada en la capa (`TD-605`)
+
+| id | decisión | estado |
+|---|---|---|
+| FD-PACO2-01 | **El núcleo ya calculaba la PaCO2 y el pH**: `clinical_core.derived.respiration` devuelve diez cantidades y la vista `Derived` no las llevaba. Publicarlas **no es física nueva**: es exponer en la capa lo que el núcleo ya calcula, de modo que **no se abrió ninguna enmienda del linaje ni se alteró el candidato en certificación**. | VERIFICADO |
+| FD-PACO2-02 | **La guarda de aislamiento mordió la primera versión** del módulo, que importaba `clinical_core.derived`. **No se añadió a ninguna lista de excepciones:** se **invirtió la dependencia** y la vista ahora recibe la estructura ya calculada, con **cero imports del núcleo**. El censo sube de 369 a **370**, declarado en la guarda con su motivo. | VERIFICADO |
+| FD-PACO2-03 | **El deterioro del asma es hipercápnico, no hipoxémico:** en 60 minutos la SpO2 **no se mueve ni una décima** (89,0 y 90,0 constantes) mientras la PaCO2 sube 95,62 → **105,69** y el pH cae 7,026 → **6,983**. **Lo único que la aplicación muestra es lo único que no cambia**, y ésa es la causa de fondo del 0/11 del asma. El opioide llega con PaCO2 93,21 y 82,40. | VERIFICADO |
+| FD-PACO2-04 | **La compensación ventilatoria existe y se consume:** el margen `ventilación − eficiencia` de `asthma_24f` va de 0,2143 a 0,1232 y su frecuencia **baja** de 21,65 a 19,59 mientras el pH cae; el caso severo no tiene margen desde el minuto 0. El agotamiento progresa monótonamente **sin ninguna constante de tiempo nueva**. | VERIFICADO |
+| FD-PACO2-05 | **El oxígeno corrige la hipoxemia y no la hipercapnia:** sube la SpO2 en los **siete** casos de las cuatro familias respiratorias y deja la PaCO2 quieta en seis; sólo la mueve en `pulmonary_embolism_61m` (+0,54), donde alivia el impulso hipoxémico. Clínicamente correcto. | VERIFICADO |
+| FD-PACO2-06 | **El broncodilatador no está mapeado:** el adaptador del asma mapea `('oxygen',)` y nada más, así que la familia se deteriora y **no puede responder a su propio tratamiento**. Mapearlo exige una magnitud: **decisión docente pendiente**, no se inventa. | PENDIENTE |
+
+**Sin:** editar ni importar `clinical_core/`, abrir enmienda, declarar ninguna ganancia (`TD-606` sigue abierta),
+mapear el broncodilatador, cablear la PaCO2 a ninguna pantalla ni conceder autoridad.
+Expediente: `docs/PHASE7_RESPIRATORY_PUBLICATION.md`.

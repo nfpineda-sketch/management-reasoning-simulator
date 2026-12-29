@@ -9843,6 +9843,7 @@ del 2026-12-29); en ACS el punto 2 movió la magnitud de −20,16 a −28,85 al 
 real. **Medido en:** `test_pulse_rate_transfer.test_b2` y `test_b4`. **Decisión:** FD-PULSE-02 y FD-PULSE-03.
 
 ### TD-605 · La PaCO2 del núcleo no está entre los observables publicados
+*[2026-12-29 (noche), CERRADA por el punto 4 del mandato: `runtime_respiratory_view.py` publica las **diez** cantidades respiratorias que el núcleo ya calculaba, incluidos la PaCO2 y el pH, **sin editar ni importar `clinical_core/`** (la guarda de aislamiento mordió la primera versión y la dependencia se invirtió en vez de añadir una excepción). Censo 369 → **370**, declarado. Decisiones FD-PACO2-01 a FD-PACO2-06; `docs/PHASE7_RESPIRATORY_PUBLICATION.md`.]*
 **Abierta:** 2026-12-29. **Qué pasa:** el trabajo respiratorio del asma llega a la PaCO2 con una magnitud grande
 (+10,07 mmHg en el caso severo), pero `DerivedView.to_dict()` **no publica la PaCO2**: para medirla hay que llamar
 a `analytic_paco2` a mano, que es lo que una pantalla no puede hacer. **Por qué importa:** es el destino clínico
@@ -9861,3 +9862,13 @@ mecánica, y es la que representaría el trabajo que el paciente siente. **Qué 
 vez, y **cada una exige una decisión docente**, porque declarar una ganancia es elegir una constante y el punto 4
 lo prohíbe expresamente. **Lo que ya está:** la mecánica común está encendida en el asma, así que el invariante
 P2T-1A se cumpliría. **Medido en:** `test_respiratory_work_connection.test_d1`. **Decisión:** FD-RESP-05.
+
+### TD-607 · El broncodilatador no tiene contribuyente en el núcleo
+**Abierta:** 2026-12-29. **Qué pasa:** el adaptador del asma mapea `('oxygen',)` y nada más. La familia se
+deteriora de forma coherente (PaCO2 +10 mmHg en 60 min, pH a 6,98) y **no puede responder a su propio
+tratamiento**. **Por qué importa:** un asma que empeora y no mejora con broncodilatador no representa un paciente
+respiratorio completo, que es lo que el punto 4 del mandato pide. **Qué la cerraría:** un contribuyente que
+devuelva eficiencia mecánica — lo que exige **una magnitud** (cuánta eficiencia recupera una dosis) y por tanto una
+**decisión docente**. **Recomendación:** construirlo como candidato reversible con testigos LOW/CENTER/HIGH sobre
+la eficiencia ya existente, sin elegir ninguno, igual que se hizo con el tono vascular. **Medido en:**
+`test_respiratory_observable_publication.test_d1`. **Decisión:** FD-PACO2-06.
