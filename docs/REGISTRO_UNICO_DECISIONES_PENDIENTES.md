@@ -1076,3 +1076,101 @@ paquete `GI_INTRAVASCULAR_BALANCE_TRAJECTORIES_V1` lleva las diez trayectorias e
 | **Efecto** | Hoy ninguno ejecutable: nada consume el sucesor. Resuelto por (b), desbloquea la preparación de la integración de la cantidad central del punto 4 **sin** cambiar ninguna clase histórica ni ningún valor. |
 | **Sin resolverla** | Todo el desarrollo en sombra. Lo que queda bloqueado es declarar **lista** la preparación de la integración del volumen retenido, que es el paso siguiente del punto 4. |
 | **Requisito** | Una decisión docente por diferencia declarada, con su dirección comprometida de antemano, su fundamento y la referencia de una revisión de trayectoria que la lleve. Las cuatro condiciones muerden solas, probado una a una. |
+## Las cinco decisiones que abre la secuencia de los nueve dominios de GI (2026-12-29)
+
+**Fuente:** `docs/PHASE9_GI_DOMAIN_SEQUENCE.md`; deudas `TD-670` a `TD-675`. Las cinco salen de medir los nueve
+dominios del punto 6 del mandato del 2026-12-29 contra los ocho pasos del itinerario, y van **agrupadas** en el
+paquete docente único de ese documento con las trayectorias que cada una necesita. **Ninguna persona docente ha
+revisado ninguna de esas trayectorias**, y el paquete **no está cableado a ninguna pantalla**.
+
+### `GI-D1` — la caída de la hemoglobina en las dos primeras horas
+
+1. **Problema.** Los dos motores difieren en un **orden de magnitud**: sin tratar, el heredado baja la hemoglobina
+   **1,0 g/dL** en dos horas y el núcleo **0,10**, idéntico en los dos pacientes. Mientras no se decida, transferir
+   este dominio cambiaría la gravedad que el residente lee del laboratorio.
+2. **Alternativas.** (a) Acelerar el relleno de plasma del núcleo hasta reproducir la caída de la sala. (b) Declarar
+   que la caída de la sala es demasiado rápida y conservar la del núcleo. (c) Una posición intermedia dentro de la
+   región que la familia ya tiene medida.
+3. **Recomendada: ninguna todavía, y la razón es que la pregunta está mal planteada si se hace por separado.** La
+   hemoglobina del núcleo es una **concentración**: perder sangre entera se lleva contenido y volumen en la misma
+   proporción y deja la concentración donde estaba, de modo que la caída depende **enteramente** de la constante del
+   relleno de plasma, que es provisional. Se recomienda decidirla **junto con `GI-D2`**, que mide la misma constante
+   en el otro sentido, sobre el grupo A del paquete docente.
+4. **Efecto.** Es la cifra por la que un residente decide transfundir. Una hemoglobina que baja 0,1 g/dL en dos
+   horas de hemorragia activa no enseña a reconocer una hemorragia activa.
+5. **Sin resolverla.** Todo lo demás: el dominio está bloqueado antes por `GI-D5` —no hay dónde escribirlo—, así que
+   esta decisión no detiene ninguna transferencia que hoy sea posible.
+6. **Requisito.** Un ancla clínica de g/dL por hora de hemorragia no controlada. **El repositorio no tiene ninguna**,
+   y ponerla sin decisión docente sería escribir fisiología.
+
+### `GI-D2` — la ganancia de hemoglobina por unidad de glóbulos
+
+1. **Problema.** El núcleo sube la hemoglobina **≈ 0,94 g/dL por unidad** y el motor heredado **≈ 0,05** (0,1 g/dL
+   por dos unidades, 1,3 por cuatro). Los dos no pueden ser correctos.
+2. **Alternativas.** (a) El núcleo. (b) La sala. (c) Una posición intermedia.
+3. **Recomendada: medir no basta y la recomendación es explícita en los dos sentidos.** La ganancia del núcleo es
+   **internamente coherente** —sale de la misma ecuación de concentración que `GI-D1`— y la de la sala **no es
+   lineal** en el número de unidades, lo que no tiene mecanismo declarado. Se recomienda someter las dos al grupo A
+   del paquete docente **en la misma sesión que `GI-D1`**, porque una decisión sobre una fija la otra.
+4. **Efecto.** Es la respuesta esperada a la intervención central de esta familia: decide si el residente aprende
+   que una unidad hace algo.
+5. **Sin resolverla.** Igual que `GI-D1`: el dominio ya está bloqueado antes por `GI-D5`.
+6. **Requisito.** El mismo ancla clínica, que fija las dos.
+
+### `GI-D3` — si la hemorragia digestiva declara ganancias ácido-base, o declara la limitación
+
+1. **Problema.** El pH, la PaCO₂ y el bicarbonato **no existen** en esta familia: el motor heredado devuelve el gas
+   que el caso declara, con **un solo valor distinto en 117 lecturas** de cada una de las ocho corridas, y el núcleo
+   **se niega** a calcularlos (`acid_base_active = False`). Un paciente cuyo lactato sube de 4,4 a 5,3 mmol/L tiene
+   un pH inmóvil en 7,33 durante dos horas.
+2. **Alternativas.** (a) Declarar las ganancias ácido-base del perfil de esta familia, con lo que el pH se movería
+   con el lactato. (b) Declarar la limitación: esta familia no enseña gasometría y el gas se retira de su panel de
+   laboratorio. (c) Dejarlo como está, que es (b) **sin decirlo**.
+3. **Recomendada: (a) o (b), y en todo caso no (c).** La opción (c) es la de hoy y es la peor de las tres, porque el
+   residente recibe un gas con la apariencia de una medición y la conducta de una constante. Entre (a) y (b) la
+   recomendación es **(a)**, porque la acidosis metabólica con taquipnea compensadora es parte del cuadro que esta
+   familia enseña, y porque la vía ya está implementada y probada en una configuración de estudio.
+4. **Efecto.** Decide si el déficit de base y la compensación respiratoria son enseñables en la familia donde más
+   naturalmente aparecen.
+5. **Sin resolverla.** Los otros ocho dominios. Y la **frecuencia respiratoria** —que el núcleo sí calcula y sí tiene
+   dónde escribirse— podría transferirse sin esta decisión, si se acepta partir el dominio del mandato en dos.
+6. **Requisito.** Declarar las ganancias es declarar magnitudes: exige la posición dentro de la región candidata y
+   una revisión docente de trayectorias con el gas moviéndose, que hoy es **cero**.
+
+### `GI-D4` — si el lactato del núcleo es demasiado lento o el de la sala demasiado rápido
+
+1. **Problema.** A los 60 minutos el lactato del núcleo se mueve **+0,0455 mmol/L**: redondeado al decimal que el
+   laboratorio muestra, **4,4 → 4,4**, y **cero** de los sesenta minutos cambian el número que el residente lee. La
+   sala, en el mismo encuentro, lo lleva de 4,4 a 5,1.
+2. **Alternativas.** (a) Acelerar la producción del núcleo. (b) Declarar que la del núcleo es la correcta y que un
+   encuentro de 60 minutos simplemente no muestra el cambio. (c) Alargar el horizonte del encuentro.
+3. **Recomendada: (b), con la consecuencia dicha.** La producción del núcleo responde al déficit de entrega y es el
+   mecanismo común que las demás familias comparten; acelerarla para que se vea en una hora sería calibrar contra la
+   duración del encuentro y no contra el paciente. La consecuencia que hay que aceptar es explícita: **en esta
+   familia el lactato del núcleo es un valor que el residente ve inmóvil**, y a los 120 minutos sí se mueve.
+4. **Efecto.** El lactato es el único marcador de perfusión tisular del panel. Uno inmóvil enseña a ignorarlo.
+5. **Sin resolverla.** Todo: el dominio está bloqueado antes por `GI-D5`.
+6. **Requisito.** Un ancla clínica de mmol/L por hora de hipoperfusión, que el repositorio tampoco tiene.
+
+### `GI-D5` — dónde aterriza un valor de laboratorio del núcleo
+
+1. **Problema.** El único mecanismo de escritura que existe escribe `state["observable"]`, y **el laboratorio no
+   está ahí**: `family_engine::_diagnostic` recalcula la hemoglobina, el lactato y el gas **a pedido**, desde el
+   estado oculto de la familia. **Cinco de los nueve dominios no tienen dónde escribirse** (`TD-670`), y entre ellos
+   están los **dos más baratos** de enrutar de todo el censo: la hemoglobina (7 sitios) y el lactato (10).
+2. **Alternativas.** (a) Un sitio de escritura para los valores de laboratorio, paralelo al de `observable`. (b)
+   Llevar los valores de laboratorio a `observable`, que toca el motor sellado y exige una sucesión declarada. (c)
+   Declarar los tres dominios de laboratorio **no transferibles en esta etapa** y decirlo.
+3. **Recomendada: (a).** Es reversible, no toca ningún módulo sellado, no exige sucesión y resuelve los tres dominios
+   a la vez. La (b) mueve los digestos del cierre de la Fase 2 por una razón que no es de seguridad. La (c) es
+   honesta pero deja el techo de integración de esta familia en 8 de 17 campos, y lo deja ahí **por arquitectura**.
+4. **Efecto.** Ninguno directo sobre el paciente: es arquitectura. Indirecto, condiciona a `GI-D1`, `GI-D2`, `GI-D3`
+   y `GI-D4` a la vez, porque las cuatro son clínicas sobre valores que hoy no tienen destino.
+5. **Sin resolverla.** El orden recomendado completo —frecuencia cardíaca, relleno capilar y consciencia— no la
+   necesita: los cuatro dominios con sitio de escritura son exactamente los de ese orden más la presión.
+6. **Requisito.** Es **arquitectura reversible** y por tanto, según el filtro del apartado 9, podría estar ya
+   autorizada. Se registra igualmente porque fija el techo de integración de la familia y porque decide si cuatro
+   decisiones clínicas valen la pena de plantearse.
+
+**Quién decide.** Clínico/docente: `GI-D1`, `GI-D2`, `GI-D3`, `GI-D4`. Arquitectura: `GI-D5`.
+**Estado:** las cinco abiertas. **Revisión docente: cero trayectorias.**
