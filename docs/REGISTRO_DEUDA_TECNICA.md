@@ -10064,3 +10064,54 @@ control negativo de que un `amendment_*.py` no declarado sigue cayendo), y falta
 `test_phase2_amendment_7_lineage.py` (escrito, 8 pruebas que afirman el linaje de la séptima).
 
 `docs/PHASE7_CERTIFICATION_THREE_STAGES.md`.
+
+### TD-622 — el resolutor de puntos de perfil fallaba abierto, y ya no
+
+**Estado: reparado el 2026-12-29.** `runtime_shadow_families._bundle_profile` resolvía el borde con
+`edge = "lower" if point == "lower" else "upper"`, de modo que **cualquier** cadena que no fuese `lower`,
+`committed_default` o `midpoint` —una errata, o un nombre de testigo de región como `CENTER_REFERENCE`, que no es
+un punto de perfil— devolvía en silencio el **rincón superior** de la región. Quien la pasara medía `upper`
+creyendo medir otra cosa, sin ningún aviso.
+
+Medido antes de reparar, comparando **campo por campo** (no por identidad: devuelve un objeto nuevo cada vez, así
+que `is` da `False` y no sirve para esto):
+
+| punto pasado | campos iguales a `upper` | iguales a `lower` | iguales a `committed_default` |
+|---|---|---|---|
+| `esto_no_existe` | **sí** | no | no |
+| `CENTER_REFERENCE` | **sí** | no | no |
+| `MIDDLE` | **sí** | no | no |
+
+Ahora **falla cerrado**: un punto que no sea `lower`, `upper`, `committed_default` o `midpoint` levanta
+`ValueError` diciendo que un nombre de testigo de una región no es un punto de perfil. Verificado: los cuatro
+válidos pasan, los dos inválidos se rechazan, y `test_shadow_core_isolation.py` +
+`test_phase2_amendment_7_lineage.py` + `test_phase3_site_isolation.py` dan **16 aprobadas y 5 omitidas en 42 s**.
+
+**Corrección de una hipótesis previa sobre el alcance.** Se sospechaba que `test_phase2_amendment_4_invariance.py`,
+que pasaba la cadena `"committed"` en cinco lugares, había estado midiendo el rincón superior. **No es así, y se
+midió**: en la ruta del adaptador de ACS, `"committed"` y `committed_default` dan el **mismo** digesto
+(`77c7cae87b6f2c55…`), mientras `upper` da `071c43ca…` y `lower` `3e025fa9…`. La cadena se sustituyó igualmente por
+la constante `rsf.COMMITTED`, que es higiene y **no** un cambio de comportamiento.
+
+### TD-623 — la invariancia de la Enmienda 4 compara contra un árbol de hace cuatro enmiendas, y ya no cuadra
+
+**Abierta. Dos fallas con causas distintas, ambas PREVIAS** a cualquier cambio del 2026-12-29 —comprobado
+corriendo el archivo sobre la base con `git stash`: **2 fallidas y 17 aprobadas**, idénticas.
+
+`test_phase2_amendment_4_invariance.py` fija una línea base `BEFORE` «medida en `cc3dede`, **antes de que esta
+enmienda existiera**», y su propio comentario dice que un cambio ahí «es un paciente cuyo comportamiento cambió».
+Desde entonces se abrieron las Enmiendas 5, 6 y 7.
+
+1. **`test_no_case_of_any_family_declares_a_reserve`**: `assert seen == len(BEFORE) == 10` da **15 ≠ 10**. El banco
+   creció a 15 casos —cinco de ACS añadidos después (`acs_54m_inferior`, `acs_66f_nonst`, `acs_61m_poster…`,
+   `acs_48m_wellens`…)— y la línea base siguió en 10. **No** es un cambio de fisiología: es una línea base que no
+   acompañó al banco.
+2. **`test_every_family_derives_exactly_what_it_derived_before_the_amendment`**: además de los cinco nuevos,
+   **`acs_70f_left_main` cambió de digesto**: la línea base declara `59be7ffcbe2c9e2c` y hoy deriva
+   `77c7cae87b6f2c55…`. Ése es el hallazgo material, y es el único caso del banco con reserva de bomba 0,5.
+
+**Qué NO hacer, y por qué se deja abierta:** actualizar `BEFORE` a los valores de hoy haría la prueba verde
+borrando justo lo que protege. Lo que hace falta es **explicar** qué cambió en ese paciente y cuál de las tres
+enmiendas posteriores lo cambió; hasta entonces la prueba está diciendo la verdad y la línea base es la que está
+desactualizada. Decisión docente pendiente: si la invariancia debe re-anclarse a un árbol posterior declarado —con
+el anterior conservado, nunca sobrescrito— o si el cambio de ese paciente es un defecto que hay que reparar.

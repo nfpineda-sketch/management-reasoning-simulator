@@ -420,7 +420,16 @@ def _bundle_profile(point: str):
     from clinical_core.derived import DEFAULT_PROFILE
     if point in (COMMITTED, "midpoint"):
         return DEFAULT_PROFILE
-    edge = "lower" if point == "lower" else "upper"
+    if point not in ("lower", "upper"):
+        # FALLA CERRADO. Antes esta linea era `edge = "lower" if point == "lower" else "upper"`, de modo que
+        # CUALQUIER cadena desconocida -- una errata, o un nombre de testigo como "CENTER_REFERENCE", que no es un
+        # punto de perfil -- devolvia en silencio el rincon SUPERIOR de la region. Quien la pasara media el rincon
+        # upper creyendo medir otra cosa, y lo hacia sin ningun aviso. Medido: `esto_no_existe`, `CENTER_REFERENCE`
+        # y `MIDDLE` devolvian los mismos campos que `upper`, y ninguno los del perfil comprometido.
+        raise ValueError(
+            f"{point!r} no es un punto de perfil declarado: usa {COMMITTED!r}, 'midpoint', 'lower' o 'upper'. "
+            "Un nombre de testigo de una region NO es un punto de perfil.")
+    edge = point
     return dataclasses.replace(DEFAULT_PROFILE,
                                **{name: float(getattr(entry, edge))
                                   for name, entry in registry_region().items()})

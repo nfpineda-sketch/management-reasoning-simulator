@@ -66,7 +66,7 @@ def test_no_case_of_any_family_declares_a_reserve():
     """The amendment adds the lever and attaches it to nobody: that is why nothing can have moved."""
     seen = 0
     for name, adapter, case in _every_case():
-        anchors = adapter.anchors(case, "committed")
+        anchors = adapter.anchors(case, rsf.COMMITTED)
         assert anchors.chronotropic_reserve_bpm is None, name
         seen += 1
     assert seen == len(BEFORE) == 10
@@ -75,7 +75,7 @@ def test_no_case_of_any_family_declares_a_reserve():
 def test_every_family_derives_exactly_what_it_derived_before_the_amendment():
     whole, now = {}, {}
     for name, adapter, case in _every_case():
-        body = _run(adapter.anchors(case, "committed"), adapter.profile("committed"))
+        body = _run(adapter.anchors(case, rsf.COMMITTED), adapter.profile(rsf.COMMITTED))
         whole[name], now[name] = body, _digest(body)[:16]
     assert now == BEFORE, {k: (BEFORE.get(k), v) for k, v in now.items() if BEFORE.get(k) != v}
     assert _digest(whole) == BEFORE_DIGEST
@@ -86,7 +86,7 @@ def test_declaring_the_reserve_the_ceiling_already_gives_is_indistinguishable_fr
     """The fallback identity: the default is the same code path, not a second one."""
     from dataclasses import replace
     adapter = rsf.ADAPTERS[name.split("/")[0]]
-    anchors, profile = adapter.anchors(case_id, "committed"), adapter.profile("committed")
+    anchors, profile = adapter.anchors(case_id, rsf.COMMITTED), adapter.profile(rsf.COMMITTED)
     base = anchors.hr if anchors.intrinsic_sinus_rate is None else anchors.intrinsic_sinus_rate
     equivalent = replace(anchors, chronotropic_reserve_bpm=profile.sinus_rate_ceiling_bpm - base)
     assert _run(anchors, profile) == _run(equivalent, profile)
@@ -101,7 +101,7 @@ def test_the_reserve_is_a_patient_characteristic_and_not_age_or_a_drug():
     from clinical_core.state import CASE_PARAMETERS
     assert x4.NEW_ANCHOR not in CASE_PARAMETERS, "a candidate input, not a case parameter"
     # beta blockade and the reserve are different levers: one scales what a drive asks for, the other bounds it
-    profile = rsf.ADAPTERS["gi_bleed"].profile("committed")
+    profile = rsf.ADAPTERS["gi_bleed"].profile(rsf.COMMITTED)
     asked = dv.unconstrained_increment(2.0, 0.0, profile)
     blunted = dv.unconstrained_increment(2.0, 0.5, profile)
     assert blunted == pytest.approx(asked / 2.0), "beta blockade scales the ask"
@@ -115,7 +115,7 @@ def test_the_reserve_is_a_patient_characteristic_and_not_age_or_a_drug():
 def test_a_declared_reserve_must_be_a_finite_positive_number_of_bpm():
     from dataclasses import replace
     from clinical_core.state import CoreInvariantError
-    anchors = rsf.ADAPTERS["gi_bleed"].anchors("gi_bleed_57m", "committed")
+    anchors = rsf.ADAPTERS["gi_bleed"].anchors("gi_bleed_57m", rsf.COMMITTED)
     for bad in (0.0, -5.0, float("inf"), float("nan"), True):
         with pytest.raises(CoreInvariantError):
             replace(anchors, chronotropic_reserve_bpm=bad)
