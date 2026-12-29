@@ -198,7 +198,12 @@ def test_the_mapping_covers_every_available_field_of_the_record_and_fills_in_no_
     # `context.recent_cases`--, que son siete rutas nuevas de un paso. 32 + 7 = 39, medido contra el
     # candidato certificado `bb78690`, donde estas dos guardas pasaban. Lo publicado por el léxico
     # compartido (7 y 11) **no se movió**: lo que crece es lo disponible, no lo ligado.
-    assert found["fields_total"] == len(cv.STEP_PATHS) == 39
+    # 2026-12-29 (`FD-GREEN-11`), conteo actualizado: de 39 a **48**. Lo movió el trabajo del encuadre (AJ6/AI3,
+    # versión `CT-4`, `9147db22`): `curricular_view.READABLE` ganó `framing_use`, y esa ranura trae nueve rutas de un
+    # paso --ella misma, sus dos elementos y los tres campos de cada uno--. 39 + 9 = 48. La identidad que esta línea
+    # protege es la que importa y no se tocó: el mapeo cubre **exactamente** `cv.STEP_PATHS`, sin inventar ninguna
+    # ruta ni dejarse ninguna, y eso lo exige la línea siguiente en las dos direcciones.
+    assert found["fields_total"] == len(cv.STEP_PATHS) == 48
     assert {item["records_in"] for item in found["fields"]} == set(cv.STEP_PATHS)
     assert found["competencies_filled_in"] == 0
     for item in found["fields"]:
@@ -218,13 +223,18 @@ def test_the_mapping_is_an_expansion_of_the_published_proposal_and_says_by_how_m
     # contador cuenta TODO campo ligado, contexto incluido, desde siempre --de los 13, cinco son de contexto y ocho de
     # conducta-- y la distinción viaja aparte, en `conduct_fields` y `context_fields`. Lo que la prueba protege sigue
     # protegido: que cada capa contenga a la anterior, y que ninguna celda de competencia se rellene.
+    # 2026-12-29 (`FD-GREEN-11`), conteo actualizado: ligados 13 -> **15**, disponibles 39 -> **48**. Las dos entradas
+    # de léxico nuevas son `framing_use.handover_impression.words` y `framing_use.recent_case_context.words`, que
+    # `CT-4` añadió, y son de CONDUCTA: la respuesta del residente, no el material. Por eso el reparto pasa de 5 de
+    # contexto + 8 de conducta a 5 + **10**: el contexto **no se movió ni en una ruta**, que es exactamente la
+    # separación que esta prueba vigila. Lo publicado por la tabla (7) tampoco se tocó: es un registro fechado.
     assert found["fields_in_the_published_proposal"] == 7
-    assert found["fields_bound_by_the_shared_lexicon"] == 13
-    assert found["fields_total"] == 39
-    # y la distinción que esta cifra NO hace, hecha explícita: de los trece, cinco son contexto y ocho conducta
+    assert found["fields_bound_by_the_shared_lexicon"] == 15
+    assert found["fields_total"] == 48
+    # y la distinción que esta cifra NO hace, hecha explícita: de los quince, cinco son contexto y diez conducta
     ligados = [item for item in found["fields"] if item["bound_by_the_shared_lexicon"]]
     assert len([item for item in ligados if item["is_context_not_conduct"]]) == 5
-    assert len([item for item in ligados if not item["is_context_not_conduct"]]) == 8
+    assert len([item for item in ligados if not item["is_context_not_conduct"]]) == 10
     published = {item["records_in"] for item in found["fields"] if item["in_the_published_proposal"]}
     bound = {item["records_in"] for item in found["fields"] if item["bound_by_the_shared_lexicon"]}
     assert published < bound < set(cv.STEP_PATHS), "cada capa contiene a la anterior"

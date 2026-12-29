@@ -451,6 +451,16 @@ def disjunctive_attribution(challenge_ids: Sequence[str] = ()) -> dict:
                                "de huecos que ya están publicados, así que se mide y se nombra; repararlo es una "
                                "decisión docente."),
         "the_alternative_measured": "strict_reading(...)",
+        # 2026-12-29: la decisión docente que `not_repaired_here` dejaba pendiente **se tomó**, el 2026-12-28, sobre
+        # `TD-250`: `observation_kinds` y `requirement_of` distinguen qué pretende observar cada frase, y un campo de
+        # ejecución o de prioridad acompaña pero **no sustituye** al de razonamiento. Medido con el mismo manejo y
+        # nada expresado, ningún comportamiento queda `OBSERVED`: la atribución de más dejó de ocurrir. El estado no
+        # se escribe a mano, se DERIVA del conteo, de modo que vuelve a abrirse solo si vuelve a haber una.
+        "closed": not rows,
+        "what_closed_it": ("Decisión docente del 2026-12-28 sobre `TD-250`, aplicada por `observation_kinds` y "
+                           "`requirement_of` a los 33 comportamientos sin excepción por desafío: la decisión se "
+                           "toma sobre los campos EXIGIDOS, y los corroborantes se muestran sin volver observado "
+                           "nada. El libro de órdenes solo ya no satisface una frase que pretende razonamiento."),
         "approval": NOT_APPROVED,
     }
 

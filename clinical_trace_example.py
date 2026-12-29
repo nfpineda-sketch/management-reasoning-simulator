@@ -77,6 +77,16 @@ CHAIN = (
      "que no hubo oportunidad. La representacion cambia igual porque la version del lector es parte de lo que el "
      "registro dice de si mismo, y el contrato de versionado manda un sucesor, no una correccion. Las ocho "
      "representaciones anteriores siguen byte por byte bajo su propia version."),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_9.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_9", "2026-12-29",
+     "se reparo en `clinical_trace.py` un DEFECTO de `CT-4`: `_framing_use` nombraba una procedencia `STATED` que ese "
+     "modulo no define --su vocabulario es `PROVENANCE`, y la palabra para lo que el residente escribio o contesto es "
+     "`RESIDENT_EXPRESSED`--, de modo que la UNICA rama capaz de llevar las palabras del residente levantaba "
+     "`NameError` y tumbaba el lector entero. El registro no decia nada distinto mientras nadie contestara la "
+     "casilla, que es por lo que ninguna representacion anterior llego a esa rama y ninguna cambia: ESTE ejemplo "
+     "tampoco gana ninguna respuesta, porque su encuentro no ofrecio la casilla y sus dos elementos siguen en "
+     "UNKNOWN. La representacion cambia porque el digesto de `clinical_trace.py` es parte de lo que el registro dice "
+     "de si mismo, y el contrato de versionado manda un sucesor, no una correccion. Las nueve representaciones "
+     "anteriores siguen byte por byte bajo su propio codigo."),
 )
 #: La cadena resuelta a rutas, en el mismo orden.
 RECORDS = tuple((ROOT / "docs" / "revision" / name, record_id) for name, record_id, _, _ in CHAIN)

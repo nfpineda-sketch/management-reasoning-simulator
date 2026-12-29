@@ -5435,3 +5435,12 @@ ninguna evidencia ni emitir ningún juicio. Expediente: `docs/PHASE7_BANK_OPPORT
 | FD-CONC-06 | **Defecto del clasificador, reparado:** devolvía `ADDS_UP` cuando uno de los deltas era cero (`0 + x == x`), **declarando composición donde sólo actúa un mecanismo**. Ahora lo inerte se nombra inerte. | VERIFICADO |
 | FD-CONC-07 | **Hipótesis refutada por la medición:** a GI **no** le faltan los dos anclajes del caso —con ellos el núcleo sigue rehusando—, sino **tres ganancias del perfil de la familia** (`deficit_to_acid_gain`, `acid_clearance_tau_min`, `acid_to_drive_gain`), hoy en `None`. **No es un dato olvidado: son tres magnitudes que nadie ha elegido**, y elegirlas es decisión clínica. Sonda reversible copiada del opioide: GI derivaría 33,00 → 36,35. **Copiar no es elegir.** | ABIERTA |
 | FD-CONC-08 | **El núcleo valida la procedencia y no se le falsea.** Admite nueve campos desde tres fuentes; `arrival_bicarbonate` y `arrival_paco2` **no** están entre ellos, y se declara que no se puede en vez de inventarles una fuente. | VERIFICADO |
+
+## 2026-12-29 (noche) · Puntos 2 y 8: el inventario de lo no elegido
+
+| id | decisión | estado |
+|---|---|---|
+| FD-UNCH-01 | **18 de los 78 campos del perfil están apagados en las seis familias.** Por familia: GI 25, ACS 21, opioide 21, asma 18, edema 18, embolia 18. | VERIFICADO |
+| FD-UNCH-02 | **Tres clases, ninguna sin clasificar: 12 magnitudes, 4 reglas, 2 mapeos.** Una magnitud pide fundamento clínico, una regla una decisión docente, un mapeo diseño. **Copiar una magnitud de otra familia no es elegirla.** | VERIFICADO |
+| FD-UNCH-03 | **Las Enmiendas 2, 5, 6 y 7 tienen CERO implementaciones activas:** ninguna familia declara ninguno de sus campos. El punto 8 teme la duplicación; lo que hay es **inexistencia de uso**. Un mecanismo que nadie usa no tiene itinerario de retiro: tiene uno de **estreno** que no ha empezado. | VERIFICADO |
+| FD-UNCH-04 | **La condición que falta para retirar el motor heredado no es un adaptador.** Los seis adaptadores existen y los mecanismos están implementados y probados. Lo que falta son **doce decisiones clínicas, cuatro docentes y dos de diseño**. Seguir escribiendo adaptadores no acerca el retiro ni un paso. | VERIFICADO |

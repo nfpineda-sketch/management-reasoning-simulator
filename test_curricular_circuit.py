@@ -51,9 +51,32 @@ def test_a4_el_marco_trae_lo_que_el_simulador_aporta():
     # lo que hizo el simulador. Los otros dos son los de `R1-06`, y ahi hay una CONTRADICCION abierta entre el cierre
     # de vocabulario del 2026-12-20 y el `DECLARED_GAPS` del 2026-12-21 (`TD-531`): con aquellas dos entradas de
     # lexico este numero vuelve a 9, y sin ellas es 7. No se elige aqui.
-    assert said["behaviors"] == 11 and said["bound"] == 7
+    #
+    # 2026-12-29 (`FD-GREEN-13`), conteo actualizado: **9 de 11**, y no por haber elegido aquel bando. El trabajo del
+    # encuadre (AJ6/AI3, version `CT-4`, `9147db22`) resolvio la disyuntiva de otra manera: en vez de ligar los dos
+    # comportamientos al material, le abrio al registro una ranura APARTE para lo que el residente hizo con el
+    # material (`framing_use`) y el lexico nombra esa, de modo que lo que liga es CONDUCTA y el material sigue
+    # contado como contexto. La guarda de abajo era por tanto la correcta y hoy no tiene a quien mirar: no queda
+    # ningun comportamiento que case SOLO con contexto. Para que no quede vacia --una guarda que no mira nada no
+    # protege nada-- se exige el invariante entero sobre los once: `records_in` y `context_only` nunca comparten un
+    # campo, y `bound` sale de `records_in` y nunca de `context_only`.
+    assert said["behaviors"] == 11 and said["bound"] == 9
     sin_ligar = [b for c in said["competencies"] for b in c["behaviors"] if not b["bound"]]
-    assert len([b for b in sin_ligar if b["context_only"]]) == 2, "los dos del encuadre casan solo con contexto"
+    assert len([b for b in sin_ligar if b["context_only"]]) == 0, "ya no queda ninguno que case solo con contexto"
+    todos = [b for c in said["competencies"] for b in c["behaviors"]]
+    for fila in todos:
+        conducta = set(fila.get("records_in") or ())
+        contexto = set(fila.get("context_only") or ())
+        assert not conducta & contexto, fila
+        assert bool(fila["bound"]) == bool(conducta), fila
+    # y los dos del encuadre traen las dos cosas a la vez, cada una en su sitio: el uso en `framing_use` y el
+    # material en `context`, nunca al revés
+    encuadre = [b for b in todos if any(str(path).startswith("framing_use.") for path in (b.get("records_in") or ()))]
+    assert len(encuadre) == 2, encuadre
+    for fila in encuadre:
+        assert all(str(path).startswith("framing_use.") for path in fila["records_in"]), fila
+        assert all(str(path).startswith("context.") for path in fila["context_only"]), fila
+        assert fila["bound"] is True, fila
     assert sorted(said["need_a_capability"]) == sorted(caps.CAPABILITIES)
     assert said["training_levels"] == [1, 2, 3, 4, 5]
     assert "verified none" in said["levels_need_verification"]

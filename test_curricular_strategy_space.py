@@ -156,19 +156,50 @@ def test_no_behavior_is_bound_to_an_order_a_drug_or_a_sequence():
 
 
 # -- la otra degeneración: atribuir de más -------------------------------------------------------------------------
-def test_the_disjunctive_attribution_is_measured_and_named():
+def test_the_disjunctive_attribution_is_closed_and_the_closure_is_measured_in_both_directions():
+    """HALLAZGO RETIRADO como su propia prueba indicaba (`FD-GREEN-05`). Reemplaza a
+    `test_the_disjunctive_attribution_is_measured_and_named`, cuyo mensaje decía, literalmente, «si no hubiera
+    ninguna, este hallazgo estaría cerrado y habría que retirarlo». No hay ninguna, así que se retira **diciendo con
+    qué evidencia se cerró** en vez de bajar el umbral.
+
+    El hallazgo era la degeneración contraria al cotejo: un vínculo del léxico que nombra varios campos se satisface
+    con cualquiera de ellos, así que donde uno era el libro de órdenes el comportamiento quedaba `OBSERVED` por haber
+    ordenado algo, con el residente sin expresar nada. Tres lo hacían: `R1-04·b1`, `R3-01·b2` (vínculo con ranura del
+    residente Y libro, satisfecho por el libro) y `R2-01·b2` (vínculo sólo al libro).
+
+    Qué lo cerró: la decisión docente del 2026-12-28 sobre `TD-250` (`23b952e3`), que es exactamente la que la prueba
+    anterior declaraba pendiente —«repararlo es una decisión docente»—. `observation_kinds` dice qué pretende observar
+    cada frase y `requirement_of` separa los campos EXIGIDOS de los corroborantes, de modo que una orden o una
+    prioridad acompañan y no sustituyen a la ranura donde el residente habló.
+
+    Y por qué el cero no es vacío, que es lo que una retirada tiene que demostrar: se mide en las DOS direcciones
+    sobre el mismo manejo defendible. Con nada expresado, 0 de 9 quedan observados; con la evidencia expresada, 9 de
+    9. Un cero que viniera de una lectura rota daría cero en los dos lados.
+    """
     found = space.disjunctive_attribution()
-    assert found["count"] >= 1, "si no hubiera ninguna, este hallazgo estaría cerrado y habría que retirarlo"
-    for row in found["behaviors"]:
-        assert row["evidence_came_from"] == ["action.orders"]
-        assert row["kind"] in (space.KIND_DISJUNCTIVE, space.KIND_LEDGER_ONLY)
-    # los dos problemas existen y se cuentan aparte: no son uno solo
-    assert found["by_kind"][space.KIND_DISJUNCTIVE] == ["R1-04·b1", "R3-01·b2"]
-    assert found["by_kind"][space.KIND_LEDGER_ONLY] == ["R2-01·b2"]
-    # control negativo: la regla conjuntiva cambiaría al menos uno de ellos, y se mide sin adoptarla
+    assert found["count"] == 0, found["behaviors"]
+    assert found["by_kind"][space.KIND_DISJUNCTIVE] == []
+    assert found["by_kind"][space.KIND_LEDGER_ONLY] == []
+    assert found["closed"] is True and "TD-250" in found["what_closed_it"]
+    # las dos direcciones, sobre los tres desafíos medidos: callado 0, expresado todos
+    for challenge in space.MEASURED_ON:
+        callado = space.reading(challenge, space.defensible()[0], express=())
+        expresado = space.reading(challenge, space.defensible()[0])
+        assert [item for item in callado["behaviors"] if item["state"] == cb.OBSERVED] == [], challenge
+        assert all(item["state"] == cb.OBSERVED for item in expresado["behaviors"]), challenge
+    # y los tres comportamientos que el hallazgo nombraba siguen existiendo: no se cerró borrándolos
+    nombrados = {"R1-04·b1", "R3-01·b2", "R2-01·b2"}
+    vistos = {item["behavior_id"] for challenge in space.MEASURED_ON
+              for item in space.reading(challenge, space.defensible()[0])["behaviors"]}
+    assert nombrados <= vistos, sorted(nombrados - vistos)
+    # control negativo: la regla conjuntiva SIGUE siendo otra cosa, y se mide sin adoptarla. Con nada expresado ya no
+    # cambia a nadie --no queda nadie a quien cambiar-- pero con la evidencia expresada todavía movería dos.
     strict = space.strict_reading("R1-04", space.defensible()[0], express=())
-    assert strict["behaviors_that_would_change"] == ["R1-04·b1"]
+    assert strict["behaviors_that_would_change"] == []
     assert strict["adopted"] is False
+    con_evidencia = space.strict_reading("R1-04", space.defensible()[0])
+    assert con_evidencia["behaviors_that_would_change"] == ["R1-04·b1", "R1-04·b2"]
+    assert con_evidencia["adopted"] is False
 
 
 # -- lo que el currículo orienta ------------------------------------------------------------------------------
