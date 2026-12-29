@@ -508,8 +508,6 @@ def test_u28_the_phase2_closure_digest_is_unchanged():
     # PHASE2_AMENDMENT_1: the live tree is the closure's successor. The closure itself is what must be unchanged,
     # and it is rebuilt from these same live sources by reversing the successor's declared insertions.
     from clinical_core import amendment_1 as a1
-    from clinical_core import amendment_3 as a3
-    from clinical_core import tone_domain as _x1
     from test_core_stage import NEWEST as newest
     # FD-A4-05 (adaptación declarada): rebuilding the closure from the live sources means reading each ancestor's text,
     # and an ancestor asked directly reads the LIVE bytes -- which the newest stage changed. So the stage's view is
@@ -519,12 +517,16 @@ def test_u28_the_phase2_closure_digest_is_unchanged():
     # define -- `amendment_3_tree` compone la vista de la tercera a través de todas las etapas que haya encima-- y no
     # por `_install_a3_functions`, que nombra una generación y sólo existe mientras la cuarta sea la más nueva. En la
     # cuarta ambas eran la misma función, byte a byte (`_widen_a3_view` + `_install_a3_paths`).
-    _patcher = _x1._Patcher()
-    try:
-        newest.amendment_3_tree(_patcher)
-        closure = a3.closure_sources_of(sources)
-    finally:
-        _patcher.restore()
+    # PHASE2_AMENDMENT_7 (adaptación declarada, 2026-12-29, TD-615): el mapa de fuentes se le ENTREGA al accesor, y la
+    # vista instalada sólo redirige a los lectores que buscan los hashes ellos mismos; este mapa se leyó antes. Así
+    # que la pregunta va al accesor uniforme de la etapa ACTIVA --`newest.closure_sources_of`, que sustituye sus
+    # propios archivos declarados en el mapa y después compone hacia abajo-- y no a `amendment_3.closure_sources_of`,
+    # que nombra una generación y sustituye sólo los archivos de SU tabla. Las tres pruebas hermanas de este mismo
+    # arnés (`test_h1`, `test_r17`, `test_e6`) ya preguntaban así. **Ninguna aserción cambia**: el cierre sigue
+    # siendo 141 fuentes, su digesto sigue siendo `rs.PHASE2_DIGEST` y el árbol vivo sigue teniendo que diferir de
+    # él. Lo que cambia es a QUIÉN se le pregunta, de una generación nombrada a la etapa activa, que es lo que el
+    # comentario de arriba ya pedía.
+    closure = newest.closure_sources_of(sources)
     # PHASE2_AMENDMENT_5: el tamaño del paquete vivo se DERIVA de lo que cada etapa declara suyo, en vez de rehacerse a
     # mano en cada enmienda. Lo que la prueba protege no cambia: el cierre son 141 fuentes y su digesto es el de siempre.
     from test_core_stage import stage as _stage

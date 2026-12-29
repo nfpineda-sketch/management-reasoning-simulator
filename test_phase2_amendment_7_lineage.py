@@ -221,3 +221,23 @@ def test_verificar_el_linaje_no_escribe_nada_en_el_nucleo():
     for verifies in (a7.amendment_1_verifies, a7.amendment_6_verifies):
         verifies()
     assert _live_tree() == antes
+
+
+def test_el_mapa_de_fuentes_que_llega_de_fuera_pasa_por_la_sustitucion_de_esta_etapa():
+    """El accesor uniforme del cierre, al que le ENTREGAN el mapa, no puede confiar en la vista instalada.
+
+    La vista redirige a los lectores que BUSCAN ellos mismos los hashes vivos; un mapa entregado se leyó antes de
+    todo eso. Si esta etapa no sustituye sus archivos declarados en él, a3, a2 y a1 sustituyen sólo los de SUS
+    tablas, los 21 de la reparación no están en ninguna, y sus hashes reparados pasan de largo: medido,
+    `c890c0fbb943…` donde el cierre es `22b90a6f7f38…`.
+    """
+    from clinical_core import amendment_1 as a1
+    vivo = {path.relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in (ROOT / "clinical_core").rglob("*.py")
+            if "__pycache__" not in path.parts and path.is_file() and not path.name.startswith(".")}
+    cierre = a7.closure_sources_of(vivo)
+    assert len(cierre) == 141
+    digesto = hashlib.sha256(json.dumps(cierre, sort_keys=True).encode("utf-8")).hexdigest()
+    assert digesto == a1.HISTORICAL_CLOSURE_DIGEST == rs.PHASE2_DIGEST
+    # Idempotente: componerlo dos veces no puede dar otra respuesta.
+    assert a7.closure_sources_of(cierre) == cierre

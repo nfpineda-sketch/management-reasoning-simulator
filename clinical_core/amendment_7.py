@@ -346,8 +346,20 @@ def amendment_1_verifies() -> dict:
 
 
 def closure_sources_of(sources: dict) -> dict:
-    """The closure's source map rebuilt from the LIVE hashes, through this stage and every reversal below it."""
-    return _through(a6.closure_sources_of, sources)
+    """The closure's source map rebuilt from the LIVE hashes, through this stage and every reversal below it.
+
+    The map arrives from the caller, so installing the view is NOT enough: the view redirects the readers that FETCH
+    the live hashes themselves, and a map handed in was read before any of that. This stage substitutes its own
+    declared files in it FIRST -- which is what every stage's ``aN_sources`` does to the map it builds -- and only
+    then asks the stage below. Idempotent on purpose: a map that already came through here drops nothing twice and
+    substitutes the same hashes again, so a caller cannot get a different answer by composing it twice.
+
+    Measured, which is how this was found and not by reading the code: handed the live map, this function returned
+    ``c890c0fbb943…`` where the closure is ``22b90a6f7f38…``, because a3, a2 and a1 substitute only the files in
+    THEIR tables and the 21 of the mechanism repair are in none of them, so their live, repaired hashes went
+    straight through. With this stage's substitution applied first it returns the closure's own digest.
+    """
+    return _through(a6.closure_sources_of, a6_sources(sources))
 
 
 class _KeysBack:
