@@ -308,7 +308,8 @@ def test_j2_el_punto_de_perfil_se_pide_por_la_constante_y_nunca_por_una_cadena_l
 
 
 def test_j3_los_hallazgos_se_leen_enteros(hallazgos):
-    assert set(hallazgos) == {"mandate", "provenance_of_every_figure", "lactate", "paco2", "what_this_is_not"}
+    assert set(hallazgos) == {"mandate", "provenance_of_every_figure", "lactate", "paco2", "feeds_decisions",
+                              "opens_no_new_decision", "what_this_is_not"}
     assert len(hallazgos["what_this_is_not"]) >= 8
 
 
@@ -407,3 +408,17 @@ def test_k5_la_sonda_del_k4_no_cambia_ningun_perfil_publicado():
     assert profile.deficit_to_acid_gain is None
     assert profile.acid_clearance_tau_min is None
     assert profile.acid_to_drive_gain is None
+
+
+def test_j6_no_se_abre_ninguna_decision_nueva_y_se_dice_a_cuales_aporta(hallazgos):
+    """Las mediciones se añaden a decisiones ya abiertas; `GI-D1` a `GI-D5` son de otra línea del mismo día."""
+    assert hallazgos["opens_no_new_decision"]
+    assert set(p9.FEEDS_DECISIONS) == {"GI-D3", "GI-D4", "que parte del lactato de llegada es reversible"}
+    assert all(len(why) > 60 for why in p9.FEEDS_DECISIONS.values())
+
+
+def test_j7_el_destino_de_un_valor_de_laboratorio_se_cita_y_no_se_rehace():
+    """`GI-D5` ya está medida: el lactato no está en `state["observable"]`. Aquí se cita, no se vuelve a medir."""
+    found = p9.paco2_publication_census()
+    assert "GI-D5" in found["and_it_has_nowhere_to_land"]
+    assert "no rehecho" in found["and_it_has_nowhere_to_land"]

@@ -685,6 +685,30 @@ monótonamente creciente en el núcleo, de modo que **no aporta información a l
 
 **Evidencia.** `TD-548`, `test_lactate_candidate_analysis.py`, `test_lactate_candidate.py` (30 pruebas, sección G).
 
+**Añadido el 2026-12-29 por el punto 7 del mandato** (`docs/PHASE9_LACTATE_AND_PACO2.md`; `test_phase9_observables.py`,
+58 pruebas). **No cambia lo que se decide: cambia qué hay que decir al decidirlo.**
+
+- **La región `[0,4 ; 1,6]` es la de 240 minutos, no la del encuentro.** Medido por bisección sobre el propio
+  núcleo, la ventana en la que sin tratar sube y transfundido baja es `(0,0005 ; 1,7668)` a 240 minutos —lo que
+  **confirma** la región publicada y su frontera «entre 1,6 y 2,0»—, `(0,0022 ; 0,3490)` al horizonte del encuentro
+  (120 min) y `(0,0038 ; 0,0716)` a los 60. **Los tres testigos publicados quedan fuera de las dos ventanas cortas**:
+  con `LOW`, `CENTER_REFERENCE` o `HIGH`, un paciente con hemorragia no controlada **y sin tratamiento** muestra un
+  lactato que **baja** durante el encuentro, con el mínimo en el minuto 63, 86 y 100 respectivamente y la vuelta a su
+  cifra de llegada en el 128, 189 y 231. Elegir un punto sin decir el horizonte elegiría una conducta distinta de la
+  que el residente vería.
+- **La frontera del encuentro es idéntica en los dos pacientes** (0,349040 en ambos, con llegadas de 4,40 y 3,40):
+  la pone el mecanismo común, igual que la de 240 minutos.
+- **Los casos que no pueden bajar no son dos, son ocho de quince.** Medido sobre los quince casos de los seis
+  adaptadores registrados, las **seis** de síndrome coronario agudo declaran hoy también `arrival_lactate_excess =
+  0,0`, de modo que la decisión no es de una familia: es de dos. Ver `TD-700`, que mide cómo pasó.
+- **Con la declaración de hoy el lactato no baja nunca**, y eso ya no es una extrapolación: en 240 minutos, en los
+  **cuatro** brazos —sin tratamiento, sangre al minuto 10, hemostasia al 20, y las dos juntas— y en los dos
+  pacientes, **no queda por debajo de su valor de llegada en ningún minuto**. El único descenso es del minuto 69 de
+  los brazos transfundidos y es de milésimas (4,401 contra 4,400 a las cuatro horas).
+- **Controlar la fuente sola no lo revierte**: la hemostasia frena la subida (4,798 contra 6,136 a las cuatro horas)
+  y no la invierte. Y una vez dada la sangre, la hemostasia no añade nada al lactato: los dos brazos dan la misma
+  serie punto por punto.
+
 ---
 
 ## Si las magnitudes de anafilaxia, hipoglucemia y neumonía se mueven al núcleo común
@@ -1076,3 +1100,88 @@ paquete `GI_INTRAVASCULAR_BALANCE_TRAJECTORIES_V1` lleva las diez trayectorias e
 | **Efecto** | Hoy ninguno ejecutable: nada consume el sucesor. Resuelto por (b), desbloquea la preparación de la integración de la cantidad central del punto 4 **sin** cambiar ninguna clase histórica ni ningún valor. |
 | **Sin resolverla** | Todo el desarrollo en sombra. Lo que queda bloqueado es declarar **lista** la preparación de la integración del volumen retenido, que es el paso siguiente del punto 4. |
 | **Requisito** | Una decisión docente por diferencia declarada, con su dirección comprometida de antemano, su fundamento y la referencia de una revisión de trayectoria que la lleve. Las cuatro condiciones muerden solas, probado una a una. |
+
+---
+
+## Lo que el punto 7 del 2026-12-29 añade a `GI-D3` y a `GI-D4` — **sin abrir ninguna decisión nueva**
+
+**Fuente:** `docs/PHASE9_LACTATE_AND_PACO2.md`; arnés `test_phase9_observables.py` (58 pruebas, verdes); deudas
+`TD-700` a `TD-702`.
+
+Esta entrada **no es una decisión**. Es la medición del punto 7 del mandato del 2026-12-29 —«Publicación de PaCO₂ y
+otros observables fundamentados» y «Lactato, producción y aclaramiento»— colocada bajo las decisiones que **ya
+existen**: `GI-D3` y `GI-D4` de `docs/PHASE9_GI_DOMAIN_SEQUENCE.md`, y «qué parte del lactato de llegada es
+reversible», que esta misma jornada amplió más arriba. No se abre una sexta `GI-D*` ni una `C-D15`.
+
+### Para `GI-D4` — si el lactato del núcleo es demasiado lento
+
+**La premisa de su recomendación está medida y es falsa, y eso cambia la decisión.** `GI-D4` recomienda (b) —aceptar
+el lactato del núcleo como correcto— con el argumento de que «la producción del núcleo **responde al déficit de
+entrega** y es el mecanismo común que las demás familias comparten». Medido contra el propio paso del núcleo, sin
+reimplementarlo (`clinical_core.derived.lactate_after_minute`, regla `KD-S1`):
+
+    X' = X + k · D − X / τ_L
+
+La producción lee `D`, la **deuda acumulada** —un *stock*—, **no** el déficit de entrega del minuto. La carga ácida
+del **mismo** agotamiento sí lee el flujo. Son dos términos separados con dos parámetros propios: duplicar `k`
+duplica sólo la producción y duplicar `τ_L` reduce a la mitad sólo el aclaramiento, comprobado a 1 × 10⁻¹⁵.
+
+Tres mediciones más que la decisión necesita:
+
+1. **La señal terapéutica es 0,043 mmol/L a los 60 minutos**, y es **independiente del exceso de llegada** (medido
+   con cuatro excesos: no se mueve ni en la novena cifra, porque la diferencia entre dos cursos *es* la integral del
+   término de producción). Sigue por debajo de **una décima** —la resolución con la que el banco escribe la cifra— en
+   **los tres rincones**: 0,0670 en `lower`, 0,0431 en el comprometido, 0,0243 en `upper`. Es decir: `GI-D4` midió que
+   el lactato del paciente sin tratar no se mueve; esto mide que **tampoco distingue a un paciente transfundido de
+   uno que sigue sangrando**, que es la pregunta formativa. Control que lo atribuye: con `debt_to_lactate_gain = 0`
+   la separación es **exactamente 0**.
+2. **El signo de la respuesta lo decide `τ_L`, que no tiene valor elegido.** Reproducido el cambio de signo entre
+   rincones de `docs/PHASE9_INTRAVASCULAR_BALANCE.md` §3.1 (−1,686 / −2,792 / **+2,982** en el varón) y aislada su
+   causa: fijado el rincón y movida **sólo** `τ_L` por su banda declarada (45 / 120 / 240), el signo cambia en **5 de
+   los 6** pares rincón × paciente. `τ_L` está `PROVISIONAL` y el punto comprometido corre en **60**, que no es
+   ninguna de las tres posiciones de su banda (`TD-701`).
+3. **La alternativa de `TD-372` no es adoptable hoy, por dos razones medidas.** (i) Ningún valor de
+   `debt_clearance_tau_min` convierte el *stock* en el flujo: con `τ_D` de 1 a 10 000 la deuda vale **5,2787** en los
+   seis, porque mientras dura un déficit la deuda no se salda, y vale **29,63 veces** el déficit del minuto; adoptarla
+   es una **enmienda del núcleo**. (ii) Su ganancia «que no hay que inventar» exige un déficit de llegada positivo, y
+   el déficit de llegada es positivo en **1 de los 15 casos** del banco (`TD-702`).
+
+**Consecuencia para la decisión:** (b) sigue siendo defendible, pero **no por la razón que `GI-D4` da**. Si se elige
+(b), lo que hay que aceptar es que el lactato del núcleo responde a un *stock* que tarda una hora en construirse, no
+que responda al déficit de entrega. Y si se elige (a), lo que hay que decidir primero no es una constante sino **de
+qué se produce el lactato**, que es una enmienda.
+
+### Para `GI-D3` — si la hemorragia digestiva declara ganancias ácido-base
+
+`GI-D3` midió que el ácido-base **no existe** en esta familia en ninguno de los dos motores. Esto añade **la otra
+mitad**, que es la de la publicación:
+
+- **La PaCO₂ no hay que construirla: ya existe entera y ya está publicada.** El núcleo la calcula junto con otras
+  nueve cantidades (`clinical_core.derived.respiration`) y `runtime_respiratory_view` la publica desde el 2026-12-29
+  (`TD-605`). La mitad de PaCO₂ del punto 7 estaba cerrada antes de empezar.
+- **Su cobertura, medida sobre los quince casos: legible en 13, negada en 2 — y los 2 son los de esta familia.**
+  Es decir, el observable recién publicado no se puede leer en **el único sitio donde los observables del núcleo
+  llegan hoy a alguien**, que es la autoridad viva de desarrollo de GI.
+- **La negativa es correcta y se registra como tal**: `respiration` lanza `CoreInvariantError` en vez de devolver un
+  número sin física detrás. Y la causa está aislada con su control: declarados los tres parámetros de P2K-2,
+  `respiration` responde; declarados **dos**, el núcleo **ni siquiera construye el perfil**, porque los exige juntos
+  o ninguno. La sonda no deja residuo.
+- **La hemorragia digestiva difiere de las otras cinco familias en los SEIS parámetros** medidos a la vez
+  —`debt_to_lactate_gain` 0,000556 contra 0,000245, `lactate_clearance_tau_min` 60 contra 120,
+  `oxygen_extraction_reserve` 1,0 contra 2,5 y los tres del ácido-base sin declarar contra declarados—, y las otras
+  cinco coinciden entre sí en los seis. `TD-545` lo había medido como «dos constantes»; son seis, y las seis forman
+  dos grupos.
+
+**Consecuencia para la decisión:** la recomendación (a) de `GI-D3` —declarar las ganancias— se abarata, porque los
+valores que haría falta declarar **ya corren en las otras cinco familias** y no habría que inventarlos. Lo que sigue
+siendo una decisión docente es si esa posición es la correcta para esta familia, y declarar las ganancias es
+declarar magnitudes.
+
+### Y dónde se detiene esto
+
+**El lactato no se puede cerrar hasta que `GI-D5` se resuelva**, y esta medición añade que **resolver `GI-D5` es
+necesario pero no suficiente**: aunque el lactato tuviera dónde aterrizar, a los 60 minutos el número que el
+residente leería sería **el mismo** para un paciente transfundido y para uno que sigue sangrando, y con la
+declaración de hoy **nunca** bajaría. De modo que cerrar el lactato exige las **tres** decisiones —`GI-D5` (dónde
+aterriza), `GI-D4` replanteada sobre la premisa correcta (de qué se produce) y la fracción reversible (desde dónde
+puede bajar)—, y **ninguna de las tres se toma aquí**.

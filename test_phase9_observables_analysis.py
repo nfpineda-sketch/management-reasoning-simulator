@@ -27,6 +27,23 @@ carga ácida del mismo agotamiento lee el **déficit del minuto**, un flujo (`TD
 pH entre ellas, y `runtime_respiratory_view.respiratory_view` las publica desde el 2026-12-29 (`TD-605`). **No hay
 nada que construir**, y esta capa no construye nada: mide su **cobertura**, que es lo único que faltaba por medir.
 
+LO QUE OTRA LÍNEA YA MIDIÓ, Y ESTA CAPA NO REHACE
+--------------------------------------------------
+`docs/PHASE9_GI_DOMAIN_SEQUENCE.md` (rama `phase-9-gi-domain-sequence`) midió el mismo terreno el mismo día. Lo suyo
+se da por medido y **no se repite**:
+
+* **el equilibrio ácido-base no existe en ninguno de los dos motores para esta familia** (`GI-D3`): un solo valor
+  distinto en 117 lecturas de pH, PaCO₂ y HCO₃, con el pH inmóvil en 7,33 durante dos horas;
+* **el lactato del núcleo es invisible a 60 minutos** (`GI-D4`): +0,0455 mmol/L, es decir 4,4 → 4,4, cero minutos de
+  cambio visible, contra 5,1 del motor heredado;
+* **el lactato no tiene dónde aterrizar** (`GI-D5`): `lactate_mmol_l` no está en `state["observable"]`, el único
+  mecanismo de escritura escribe ahí y nada más, y el laboratorio se recalcula a pedido desde el estado oculto. Es
+  **arquitectura**, y bloquea el dominio antes que cualquier cifra;
+* **la PaCO₂ de llegada del asma no se lee del caso** sino de `paco2_reference_mmhg` / W: declarado y no reparado.
+
+Esta capa **no abre ninguna decisión nueva**: sus mediciones se añaden a `GI-D3` y a `GI-D4`, y a la decisión ya
+abierta «qué parte del lactato de llegada es reversible».
+
 LO QUE ESTA CAPA MIDE Y NADIE HABÍA MEDIDO
 -------------------------------------------
 1. **La señal terapéutica del lactato del núcleo es un solo número**, y es independiente del exceso de llegada: la
@@ -48,8 +65,10 @@ LO QUE ESTA CAPA MIDE Y NADIE HABÍA MEDIDO
    que las seis trayectorias de ACS tienen hoy el mismo defecto que las dos de la hemorragia digestiva.
 8. **La PaCO₂ publicada no es legible en la hemorragia digestiva**, que es la única familia con autoridad viva de
    desarrollo: su perfil comprometido deja los tres parámetros de P2K-2 sin declarar. De los trece casos en que sí
-   es legible, **once** reproducen exactamente la PaCO₂ de llegada escrita; los dos del asma no, y es la conducta
-   declarada de P2S-2 (con la mecánica respiratoria encendida la PaCO₂ sale de W, no del anclaje de llegada).
+   es legible, **once** reproducen exactamente la PaCO₂ de llegada escrita; los dos del asma no —95,625 y 48,692
+   contra **51 y 31** declarados—, porque con la mecánica respiratoria encendida (P2S-2) la PaCO₂ sale de
+   `paco2_reference_mmhg` (40,0, `PROVISIONAL`) dividido por W y **no lee la PaCO₂ que el caso declara**. Es
+   conducta declarada y **no reparada**, y la midió antes la línea de `docs/PHASE9_GI_DOMAIN_SEQUENCE.md`.
 
 PROCEDENCIA DE CADA CIFRA
 --------------------------
@@ -119,6 +138,19 @@ PROCEDENCIA_DE_LAS_CIFRAS = MappingProxyType({
         "k_f = exceso_llegada / (tau_L x déficit_llegada) es la ganancia que test_gi_oxygen_cascade."
         "flow_driven_alternative ya publicó como «la única que no hay que inventar»; este módulo mide dónde está "
         "definida, y no propone ninguna otra"),
+})
+
+#: Las decisiones **ya abiertas** a las que esta capa aporta medición. No abre ninguna sexta: `GI-D1` a `GI-D5` son
+#: de la línea de `docs/PHASE9_GI_DOMAIN_SEQUENCE.md` y la tercera ya estaba en el registro único.
+FEEDS_DECISIONS = MappingProxyType({
+    "GI-D3": "si la hemorragia digestiva declara ganancias ácido-base, o declara la limitación: §6 mide que la "
+             "PaCO2 publicada es legible en 13 de 15 casos y se niega justo en los dos de esta familia",
+    "GI-D4": "si el lactato del núcleo es demasiado lento: §1 mide que la separación entre un transfundido y uno "
+             "que sigue sangrando es 0,043 mmol/L a los 60 min, y §5 corrige la premisa de su recomendación, "
+             "porque la producción NO lee el déficit de entrega del minuto sino la deuda acumulada",
+    "que parte del lactato de llegada es reversible": "§2 mide que la región publicada corresponde a 240 minutos y "
+                                                      "que ninguno de sus tres testigos la cumple a 120, y §7 que "
+                                                      "los casos que no pueden bajar son ocho de quince, no dos",
 })
 
 #: Lo que esta capa no hace, para que ningún registro tenga que deducirlo.
@@ -666,6 +698,9 @@ def paco2_publication_census() -> dict:
                   "P2K-2 (deficit_to_acid_gain, acid_clearance_tau_min, acid_to_drive_gain), y `respiration` se "
                   "niega en vez de devolver un número sin física detrás"),
         "no_screen_reads_it": True,
+        "and_it_has_nowhere_to_land": ("GI-D5: `lactate_mmol_l` y el gas no están en `state[\"observable\"]`, que es "
+                                      "lo único que el mecanismo de escritura escribe; medido por la línea de "
+                                      "docs/PHASE9_GI_DOMAIN_SEQUENCE.md y no rehecho aquí"),
         "says": ("la PaCO₂ existe entera y ya está publicada: no hay nada que construir. Lo que faltaba medir es "
                  "que su publicación no es legible justo en la familia que tiene autoridad viva de desarrollo"),
     }
@@ -694,5 +729,7 @@ def findings() -> dict:
             "debt_is_not_the_flow": debt_is_not_the_flow(),
         },
         "paco2": paco2_publication_census(),
+        "feeds_decisions": dict(FEEDS_DECISIONS),
+        "opens_no_new_decision": True,
         "what_this_is_not": WHAT_THIS_IS_NOT,
     }
