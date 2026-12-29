@@ -288,6 +288,19 @@ def test_g8_la_compensacion_se_consume_y_el_fracaso_empieza_sin_elegir_ningun_co
     assert severe["compensating_at_arrival"] is False, "el severo llega ya sin margen que dar"
 
 
+def test_g8b_el_candidato_de_distress_le_devuelve_al_caso_severo_su_compensacion():
+    """Efecto que no se buscaba: sin distress el asma severa llega con margen 0,0000 exacto; con C1, con 0,3660."""
+    rows = r.compensation_to_failure()
+    without = rows[(ds.C0.name, "asthma_49m", "ninguno")]
+    with_drive = rows[(ds.C1.name, "asthma_49m", "ninguno")]
+    assert without["margin_span"] == (0.0, 0.0)
+    assert with_drive["margin_span"][0] == 0.366
+    assert with_drive["compensating_at_arrival"] is True
+    exhausted = rows[(ds.C1.name, "asthma_49m", "CENTER_REFERENCE")]
+    assert exhausted["margin_is_consumed"] is True
+    assert exhausted["margin_span"] == (0.366, 0.2772)
+
+
 def test_g9_el_escritor_del_agotamiento_NO_esta_registrado_y_eso_es_una_barrera():
     import clinical_core.integration as integration
     assert integration._REGISTRY.get(ex.RespiratoryExhaustion.type_name) is None
