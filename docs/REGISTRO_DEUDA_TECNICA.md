@@ -11206,6 +11206,30 @@ sobre el precedente, el mismo árbol de `102a9e99` da `permits: False` con las t
 
 ---
 
+### TD-691 · continuación · CERRADA el 2026-12-29 en lo que faltaba: la guarda de sintaxis existe
+
+*Autorizada por el punto 10 del mandato del 2026-12-29 (`FD-A7-13`), que llama a esto un defecto de CI.*
+
+`test_tree_syntax_sweep.py` compila a AST —sin importar ni ejecutar nada— cada `.py` de la raíz y de
+`clinical_core/`, que es el alcance que esta deuda nombra, y señala archivo, línea y mensaje de cada uno que no
+compile. **No excluye ningún archivo y no tiene lista de excepciones.**
+
+**Medido hoy:** **1 442** archivos, **0** `SyntaxError`, **3,0 s**. La estimación de esta deuda —«menos de un
+segundo»— **se corrige con la medición** en vez de repetirse; el techo que la prueba exige es 10 s, holgado a
+propósito para que no sea una prueba de carga.
+
+**Su control positivo, que es el punto.** Una guarda que no ve lo que dice ver no protege nada. La prueba **rompe un
+archivo a propósito en la raíz de verdad** —dentro del alcance real del barrido, sin el prefijo `test_` para que
+ninguna colección intente recogerlo mientras existe—, comprueba que el barrido lo señala con su línea, lo **retira** y
+comprueba que el barrido vuelve a estar limpio. Un segundo control reproduce **el defecto literal** de `f7cc211a` —el
+`)` de `dataclasses.asdict(` absorbido por un comentario insertado dentro de los paréntesis— sobre un árbol aparte, y
+comprueba que sin ese archivo el mismo árbol está limpio.
+
+**Lo que sigue siendo cierto:** el riesgo que esta deuda describe es **futuro**, no presente, porque hoy el árbol no
+tiene ninguno.
+
+---
+
 ### TD-760 · La concesión **preparada** del relleno capilar sigue nombrando el digesto y las versiones anteriores
 
 *2026-12-29, rama `phase-10-grant-rebind`. Hallada al re-ligar; **no la reparé**, y la razón es la regla.*
