@@ -310,3 +310,35 @@ inyección en el minuto 0— **puede seguir siendo correcta**, y es coherente co
 el piso de consciencia; pero **la evidencia que la sostiene no es la que su informe presenta**. Su rama **no está
 integrada** y esta corrección no la modifica: queda anotada aquí para que nadie la cite como medición de la
 fisiología actual.
+
+### 14.11 HALLAZGO QUE REORDENA LA PRIORIDAD · la autoridad viva de GI está **detenida**
+
+El mandato parte de que hay «**dos con autoridad parcial**». **Medido: no la tienen ahora mismo.**
+
+Con la configuración de desarrollo y los **nombres reales** de las variables que `runtime_authority` lee, para los
+dos pacientes de GI:
+
+```
+CONCEDIDA: False
+condiciones que fallan: ['authority_flag', 'phase2_digest']
+  - the live common core PHASE2_AMENDMENT_7 is not a certified member of the core lineage:
+    CANDIDATE (active_core_certified)
+```
+
+| condición | qué es | cómo se arregla |
+|---|---|---|
+| `authority_flag` | configuración del operador | poniendo el valor correcto |
+| **`phase2_digest`** | el núcleo activo debe ser **miembro CERTIFICADO** | **sólo certificando** |
+
+Comprobado por prueba que **ninguna cantidad de configuración mueve la segunda**.
+
+**Re-ligar se hizo bien y aun así no alcanza.** La concesión **V11** está atada correctamente a la séptima
+(`LINEAGE_REBIND_ONLY`, `new_authority: False`, mismo alcance e instantánea). **Re-ligar mantiene la concesión
+válida; certificar es lo que la vuelve ejecutable.**
+
+**Consecuencia:** el **punto 1 es precondición del punto 2**, no una línea paralela. Mientras la séptima siga
+candidata, la brecha real **no es «2 de 31» sino 0 de 31**, y más observables, adaptadores o familias **no cambian
+nada**, porque todos pasan por la misma compuerta. No es un defecto: es la compuerta fallando cerrado como se
+diseñó, y es el precio declarado de abrir dos enmiendas seguidas.
+
+`docs/PHASE7_AUTHORITY_HALTED.md`, `FD-HALT-01` a `FD-HALT-04`.

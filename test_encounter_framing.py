@@ -127,15 +127,35 @@ def test_f4_it_declares_no_opportunity_and_never_scores():
         assert "no declara" in payload["what_this_is_not"].lower() or \
                "no es una declaración" in payload["what_this_is_not"].lower()
     # el estado de un comportamiento no cambia porque el encuentro entregue el material: sigue sin poder leerse
+    #
+    # 2026-12-29 (`FD-GREEN-28`), conteo --mejor dicho, estado-- actualizado: `NOT_ASSESSABLE` ->
+    # `INSUFFICIENT_INFORMATION`. Lo movió el trabajo del encuadre (AJ6/AI3, versión `CT-4`, `9147db22`), que cerró la
+    # mitad de CONDUCTA del hueco: `R1-07·b1` ya no es un comportamiento sin vínculo --lo liga
+    # `framing_use.handover_impression.words`, que es la respuesta del residente, no el material--, así que su estado
+    # ya no es «no evaluable en este encuentro» sino «el registro no lleva nada donde estaría». Las DOS son estados
+    # sin juicio y **ninguna es un puntaje**, que es lo que esta prueba existe para sostener, y se exige abajo.
+    # Con el cierre, `declared_gap` y la lectura lateral `encounter_framing` dejan de adjuntarse: cuelgan de la rama
+    # del hueco NO ligado de clase `GAP_AUTHORED_FRAMING` (`curricular_behaviors.classify`) y ya no hay ninguno vivo
+    # de esa clase. Esa consecuencia queda declarada en `FD-GREEN-25`, no tapada: lo que esta prueba sigue exigiendo
+    # --lo mismo que exigía-- es que entregar el material NO cambie el estado, y se comprueba comparando los dos
+    # casos entre sí en vez de contra una constante, que es más estrecho.
     trace = ct.read([EVENT])
+    estados = {}
     for case_id in (WITH_IMPRESSION, WITHOUT_IMPRESSION):
         reading = cb.read(trace, "R1-07", framing=ef.framing_of(_state(case_id)))
         said = reading["behaviors"][0]
-        assert said["state"] == cb.NOT_ASSESSABLE
-        assert said["declared_gap"]["class"] == cb.GAP_AUTHORED_FRAMING
-        assert said["encounter_framing"]["element"] == ef.HANDOVER_IMPRESSION
-        assert said["encounter_framing"]["supplied"] is (case_id == WITH_IMPRESSION)
-        assert "no declara ninguna oportunidad" in said["encounter_framing"]["what_it_is_not"]
+        estados[case_id] = said["state"]
+        assert said["state"] == cb.INSUFFICIENT
+        assert said["state"] in cb.STATES and cb.STATE_MEANING[said["state"]]
+        assert said["evidence"] == [], said["evidence"]
+        # y el material del encuadre sigue leyéndose AL LADO, con su propia ruta, nunca como la conducta
+        assert [item["path"] for item in said["context_evidence"]] == ["context.handover.interpretation"]
+    assert estados[WITH_IMPRESSION] == estados[WITHOUT_IMPRESSION], estados
+    # el lado del encuadre que esta prueba mide sigue diciendo que no declara ninguna oportunidad
+    dicho = ef.framing_of(_state(WITH_IMPRESSION))
+    assert "no declara ninguna oportunidad" in ct.canonical(dicho)
+    assert dicho["elements"][ef.HANDOVER_IMPRESSION]["supplied"] is True
+    assert ef.framing_of(_state(WITHOUT_IMPRESSION))["elements"][ef.HANDOVER_IMPRESSION]["supplied"] is False
 
 
 def test_f5_reading_the_framing_changes_nothing_and_is_deterministic():
@@ -147,9 +167,29 @@ def test_f5_reading_the_framing_changes_nothing_and_is_deterministic():
     after = ct.digest([{key: value for key, value in variant.items() if key != "faculty"}
                        for family in clinical_cases.FAMILIES.values() for variant in family["variants"]])
     assert after == before, "el banco de casos no se toca al leerlo"
-    # y el registro del encuentro tampoco: el encuadre no es un campo suyo, y leerlo no lo convierte en uno
+    # y el registro del encuentro tampoco: LEER el encuadre no escribe nada en él
+    #
+    # 2026-12-29 (`FD-GREEN-29`): la última línea decía «el encuadre no es un campo suyo, y leerlo no lo convierte en
+    # uno», y la primera mitad dejó de ser cierta con `CT-4` (`9147db22`): el registro SÍ tiene desde entonces una
+    # ranura propia por paso, `framing_use`, para el USO que el residente hizo del material. La garantía era, y
+    # sigue siendo, la segunda mitad --**leerlo** no lo escribe--, y es la que se exige, ahora de forma más estrecha
+    # que con una palabra prohibida: el registro entero, byte por byte, es el mismo antes y después de la lectura
+    # lateral, y la ranura del uso no trae ningún valor, porque este registro se leyó sin `framing_responses`: rinde
+    # `UNKNOWN`, que es «no hubo oportunidad» y no una omisión del residente. Nada de lo que `ef.framing_of` devuelve
+    # entra en el registro: la lectura del encuadre vive en la capa de lectura curricular, al lado.
     trace = ct.read([EVENT])
     fingerprint = trace["trace_digest"]
+    antes = ct.canonical(trace)
     cb.read(trace, "R1-07", framing=first)
     assert trace["trace_digest"] == fingerprint and ct.problems(trace) == []
-    assert "framing" not in ct.canonical(trace).lower()
+    assert ct.canonical(trace) == antes, "una lectura lateral no reescribe el registro"
+    uso = trace["steps"][0]["framing_use"]
+    for elemento in ("handover_impression", "recent_case_context"):
+        for campo in uso[elemento].values():
+            assert campo["provenance"] == ct.UNKNOWN, (elemento, campo)
+            assert campo["value"] is None, (elemento, campo)
+    # y ningún texto del encuadre leído aparece dentro del registro
+    for elemento in dict(first.get("elements") or {}).values():
+        texto = elemento.get("text") or elemento.get("value")
+        if isinstance(texto, str) and texto:
+            assert texto not in antes, texto
