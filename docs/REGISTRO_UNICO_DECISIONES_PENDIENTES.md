@@ -1337,3 +1337,68 @@ Deudas: `TD-730` a `TD-736`.
 
 **Quién decide.** Clínico/docente: `C-D15`, `C-D17`, `C-D18`. Metodológica: `C-D16`.
 **Estado:** las cuatro abiertas. **Revisión docente: cero trayectorias.**
+
+## Las demás familias: la cadena de la conducción y las dos precedencias (2026-12-29, `docs/PHASE10_OTHER_FAMILIES.md`)
+
+Las cinco salen del punto 6 del mandato del 2026-12-29, que autoriza **medir y construir alternativas comparables, no
+elegir**. **Van agrupadas y con su consecuencia clínica**, y **ninguna pide una magnitud aislada**: piden una posición
+dentro de una región, una representación, o la forma de la pregunta. Deudas: `TD-750` a `TD-754`.
+**Ninguna persona docente ha revisado ninguna trayectoria de esta etapa.**
+
+### C-D19 · El punto de la conducción por potasio, dicho en dos potasios y no en mV por mmol
+
+| Campo | |
+|---|---|
+| **Problema** | `clinical_core/conduction.py` declara que «the two live readings of how hyperkalaemia impairs conduction are still unreconciled» y por eso no promueve la membrana. **[MEDIDO]** las dos lecturas **no son dos mecanismos**: sobre una rejilla de 76 puntos coinciden con la **misma** forma de dos parámetros, `deterioro = pendiente × (K − inicio)`, con error por debajo de 4 × 10⁻¹⁶. La rampa mueve sólo el inicio (5,0 / 5,5 / 6,0 con pendiente 0,400) y la membrana sólo la pendiente (0,100 / 0,150 / 0,225 con inicio 5,5): **cada una explora el eje que la otra deja quieto**. Y los «tres botones» que la nota publicada pide elegir son **dos**, porque la pendiente y la brecha de referencia entran sólo por su cociente (`TD-754`). |
+| **Alternativas** | (a) pedir a quien decida **dos potasios** —a partir de cuál empieza a deteriorarse la conducción, y a cuál se detiene— y derivar la pendiente, que es lo que esta etapa prepara; (b) pedir mV por mmol y una brecha de referencia; (c) adoptar uno de los seis testigos publicados. |
+| **Recomendada** | **(a)**. Es la única que no introduce precisión artificial: son exactamente los dos grados de libertad que la forma tiene, los dos son **clínicamente nombrables**, y la correspondencia es exacta (`pendiente = 1 / (potasio de bloqueo − inicio)`). **(b)** pide una cifra que ninguna observación del simulador sostiene **y** una de sus dos partes no es identificable. **(c)** escondería la convención dentro de un número que parecerá medido. **[DECISIÓN DE MODELADO]** los seis testigos son decisiones de modelado heredadas, ninguna con fundamento publicado. |
+| **Efecto** | Clínico y grande, y sólo se ve al traducirlo: la rampa dice que **la conducción se detiene a 8,0 mmol/L** y la membrana, en su testigo más agresivo, a **9,9**; en el más suave, a **15,5**, un potasio incompatible con la vida. Dicho en mV por mmol las seis cifras parecían una dispersión razonable. Afecta a `bradycardia_hyperk_63m` (potasio declarado 7,6) y a cualquier caso futuro que declare un potasio. |
+| **Sin resolverla** | Todo el desarrollo actual: las dos lecturas ya están donde están y nada ejecutable depende de la decisión —la membrana **no está promovida** y `conduction_block_rule` sigue `UNSET`—. Lo que queda bloqueado es **promover la conducción por potasio** y publicar una cifra como la de la familia. |
+| **Requisito** | Decisión clínica sobre los dos potasios, con revisión docente de al menos una trayectoria que lleve el contraste. La región está construida y probada: dado un inicio, la pendiente mínima para llegar a bloqueo dentro del canal que el núcleo declara (≤ 9,0) es 0,2222 a inicio 4,5 y 0,2857 a inicio 5,5. **Los tres testigos de la rampa caen dentro de la región y los tres de la membrana, fuera**, por el alcance y no por el inicio. |
+
+### C-D20 · La localización del bloqueo AV declarada donde no hay bloqueo
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** los cuatro casos de bradicardia declaran `av_block_location: 'infranodal'`, y **tres** declaran a la vez `block: False`. `bradycardia_support.location` lee el campo igual, y de ahí depende si la atropina contribuye algo (`atropine_gain` devuelve 0,0 salvo localización `nodal`). Una bradicardia por bloqueante beta o de canal de calcio es de mecanismo **nodal** y el banco la declara infranodal. `TD-750`. |
+| **Alternativas** | (a) que cada caso declare la localización que su causa implica; (b) que el campo sólo se lea cuando hay un bloqueo declarado; (c) declararlo como limitación vigente. |
+| **Recomendada** | **(a) o (b)**, y conviene saber la diferencia: **(a)** cambia `clinical_cases.py`, que es el banco, y con él lo que la atropina hace en tres casos; **(b)** cambia `bradycardia_support`, que es la capa, y deja el banco intacto. **(c)** es lo que esta etapa hace, y no es sostenible como estado final porque el campo **ya decide una conducta**. |
+| **Efecto** | Clínico y enseñable: hoy la atropina no contribuye nada en los tres casos sin bloqueo, incluidas las dos intoxicaciones por fármaco, en las que la atropina **es** un primer paso razonable. Afecta a los cuatro casos de la familia. |
+| **Sin resolverla** | Todo el desarrollo actual. Lo que queda bloqueado es **separar el efecto farmacológico del bloqueo estructural**, que es la mitad de la dirección del punto 6. |
+| **Requisito** | Decisión clínica sobre qué localización implica cada causa. **(a)** toca el banco y exige el bloque de verificación correspondiente. *(Que la atropina no mueva nada en el bloqueo AV completo ya está medido por `test_case_trajectories.av_block_contrast`: eso no se reabre.)* |
+
+### C-D21 · Dos causas farmacológicas por un canal, el glucagón sin canal y el calcio con tres mecanismos
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** `BLOCKADE_CANDIDATES` mapea **`bb` y `ccb` al mismo campo del núcleo** (`anchors.beta_blockade`): un bloqueante de canal de calcio se escribe como «bloqueo beta 0,55». Lo único que distingue hoy las dos causas es el valor del testigo (0,60 y 0,55, ninguno elegido). El **glucagón**, acción definitiva declarada de las dos, no existe en ninguno de los dos motores; el **calcio** es acción definitiva de **tres** causas con **tres** mecanismos y la capa de membrana modela **uno**. `TD-751`. |
+| **Alternativas** | (a) declarar la coexistencia como limitación y exigir que todo estudio diga de qué causa habla; (b) dar canal propio a la causa farmacológica, separando bloqueo beta de bloqueo de canal de calcio; (c) mantener un canal con testigos por causa como representación aceptada y declararlo. |
+| **Recomendada** | **(c) o (a)** para esta etapa. **(b)** es una **Enmienda del núcleo** y este expediente **no la abre**: lo dice y se detiene, como el punto 6 exige. Conviene además saber que **(b)** sola no resolvería el glucagón, que no tiene canal, ni el calcio, que necesita tres. |
+| **Efecto** | Hoy ninguno ejecutable: ningún adaptador registrado distingue las dos causas y el núcleo común no tiene autoridad. Lo que decide es si el simulador puede enseñar **por qué el antídoto es distinto**, que es la enseñanza de la familia. |
+| **Sin resolverla** | Todo el desarrollo en sombra. |
+| **Requisito** | Decisión clínica y, para **(b)**, una Enmienda del núcleo con su candidato, su certificación y su plan de retiro. |
+
+### C-D22 · Cuál de las dos mitades del producto de GI se resuelve primero
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** lo único que llega al déficit es el producto `reserva de extracción × entrega de llegada`: con el producto fijo, mover la reserva de 1,0 a 3,0 deja el déficit, la deuda y la PAM **idénticos en los 61 minutos** y cambia **una etiqueta en un minuto**. Y los dos casos del adaptador registrado corren con la entrega de llegada en su **neutro** y `declared` **vacío**: la mitad que el mandato manda resolver primero **no está declarada donde el código corre**. `TD-752`. |
+| **Alternativas** | (a) declarar la **entrega de llegada** desde la evidencia del caso y dejar que la reserva quede determinada por el producto; (b) declarar la **reserva** por coherencia con las otras cinco familias migradas (2,5) y dejar que la entrega de llegada quede determinada; (c) declarar la coexistencia como limitación y exigir que todo informe diga de qué mitad habla. |
+| **Recomendada** | **(a)**, y la razón está **contada y no razonada**: la tabla de evidencia de la propia familia (`gi_reference.INVENTORY`, 58 filas, 17 parámetros) ancla la entrega de llegada con **8** filas —relleno capilar, extremidades, perfusión periférica y hemoglobina, en los dos pacientes— y la reserva con **0**; la reserva **no está ni entre los 17 parámetros que la tabla restringe**, y el núcleo la declara `PROVISIONAL` con «the value above 1 is TBD». **Ésa es la razón medida del orden que el mandato fija.** |
+| **Efecto** | Ninguno sobre los números de hoy —**ésa es la medición**—, y grande sobre lo que se puede publicar: cualquier informe que diga «la reserva de extracción vale X» publica **media cantidad**. Las dos parametrizaciones que se registraron como discrepantes por un factor 2,5 (0,85 y 0,34) **son el mismo producto**. |
+| **Sin resolverla** | Todo el desarrollo actual. Lo que queda bloqueado es **publicar una cifra de reserva de extracción como la de la familia** y promover la cascada de extracción. |
+| **Requisito** | Ninguno técnico: las tres alternativas están construidas y probadas, cada una con su clase de fundamento y con «números que mueve: **ninguno**». Es una decisión **clínica sobre la entrega de llegada**, no sobre la reserva. |
+
+### C-D23 · El límite inferior de autorregulación, que está delante de la regla de reserva
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** las tres reglas de reserva vasodilatadora son indistinguibles en **14 de los 15** casos registrados a los 60 minutos con el testigo central, y en **15 de 15** con el testigo bajo. La razón es estructural: un paciente en el plató de la autorregulación tiene el flujo de presión en 1 y las tres reglas devuelven la misma ganancia **por construcción**. Cuántos pacientes caen por debajo lo decide el **límite**, que el propio candidato declara `WEAKLY_IDENTIFIED`. `TD-753`. |
+| **Alternativas** | (a) declarar el límite con una decisión clínica (tres testigos: 50 / 60 / 70 mmHg) y sólo después comparar las reglas de reserva; (b) declarar que la regla de reserva **no es decidible** con el banco actual y dejar las tres como alternativas experimentales; (c) elegir la regla con el testigo alto, que es el único en que varios pacientes la distinguen. |
+| **Recomendada** | **(a) o (b)**. **(c)** es elegir una regla **por la sonda que la hace visible**, que es exactamente lo que el repositorio ya aprendió a no hacer. Y conviene saber que **ninguna** regla queda monótona en los dos pacientes del veredicto publicado, así que la comparación no tiene hoy un ganador. |
+| **Efecto** | Decide si la **regla de composición cerebral** —el tercer eslabón, que el mandato pone detrás de la reserva— se puede siquiera comparar. Y en la única lectura del banco en que las reglas se separan (`pulmonary_embolism_61m`, minuto 120, PAM 55,75) la separación es **0,289563**, con dos de las tres poniendo a un paciente hipoxémico e hipotenso **por encima de su propio basal**. |
+| **Sin resolverla** | Todo el desarrollo actual: `CHOSEN_RESERVE_RULE` y `CHOSEN_COMPOSITION_RULE` siguen en `None` y nada ejecutable las lee. Lo que queda bloqueado es **cerrar la composición cerebral**, que es la segunda precedencia del mandato. |
+| **Requisito** | Decisión clínica sobre el límite, con revisión docente de al menos una trayectoria que lleve el contraste entre testigos. **El límite es el eslabón que la precedencia del mandato no nombra y que va delante de los dos que sí nombra.** |
+
+**Quién decide.** Clínico/docente: `C-D19`, `C-D20`, `C-D21`, `C-D22`, `C-D23`. Ninguna metodológica.
+**Estado:** las cinco abiertas. **Revisión docente: cero trayectorias.**

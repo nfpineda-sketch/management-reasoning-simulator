@@ -11146,3 +11146,90 @@ histórica liga el núcleo vivo: todos responden que no, porque la concesión li
 
 **Bloquea:** la lectura de procedencia y, con ella, toda corrida que colecte ese archivo. Es, medido, **el siguiente
 impedimento concreto** de esta rama.
+
+### TD-750 — la localización del bloqueo AV está declarada en los cuatro casos de bradicardia, tres de ellos sin bloqueo
+
+**ABIERTA (2026-12-29, Fase 10, punto 6.)** **[MEDIDO]** los cuatro casos de la familia declaran
+`av_block_location: 'infranodal'`, y **tres** de ellos declaran a la vez `block: False` (`bradycardia_ccb_68m`,
+`bradycardia_bb_54f`, `bradycardia_hyperk_63m`). `bradycardia_support.location` lee ese campo igual, y de esa lectura
+depende si la atropina contribuye algo: `atropine_gain` devuelve 0,0 salvo que la localización sea `nodal`.
+
+No es una contradicción del motor —el campo se lee y el motor hace lo que dice—, pero sí es una **declaración que
+decide una conducta en casos que no declaran lo que la declaración describe**: una bradicardia por bloqueante beta o
+por bloqueante de canal de calcio es de mecanismo nodal, y el banco la declara infranodal.
+
+**Lo que esta capa NO hizo:** tocar `clinical_cases.py`. El campo es del banco y cambiarlo es una decisión clínica.
+
+**Criterio de retiro:** `C-D20` decide si cada caso declara la localización que su causa implica, o si el campo sólo
+se lee cuando hay un bloqueo declarado; entonces `what_the_bank_declares_of_the_bradycardia` deja de tener
+`declaring_a_location_without_a_block` no vacío.
+
+### TD-751 — dos causas farmacológicas por un solo canal, el glucagón sin canal y el calcio con tres mecanismos
+
+**ABIERTA (2026-12-29, Fase 10, punto 6.)** **[MEDIDO]** `phase5_families.bradycardia.BLOCKADE_CANDIDATES` mapea
+**`bb` y `ccb` al mismo campo del núcleo** (`anchors.beta_blockade`), de modo que un bloqueante de canal de calcio se
+escribe como «bloqueo beta». Lo único que distingue hoy las dos causas es el valor del testigo: 0,60 y 0,55 en el
+punto central, ninguno elegido.
+
+Y lo que las separa en clínica no tiene canal en ninguno de los dos motores:
+
+- el **glucagón** es acción definitiva declarada de `bb` y `ccb`, y no existe como mecanismo;
+- el **calcio** es acción definitiva de **tres** de los cuatro casos (`ccb`, `bb`, `hyperk`) con **tres mecanismos
+  distintos** —repleción competitiva, coadyuvante y estabilización de membrana—, y la capa de membrana modela **uno**.
+
+**Criterio de retiro:** `C-D21` decide si la causa farmacológica recibe canal propio o si un canal con testigos por
+causa es la representación aceptada. Si recibe canal propio, es una Enmienda del núcleo y **esta capa no la abre**.
+
+### TD-752 — la reserva de extracción de GI y la entrega de llegada no son identificables por separado, y el adaptador registrado no declara ninguna de las dos
+
+**ABIERTA (2026-12-29, Fase 10, punto 6.)** **[MEDIDO]** con el producto `reserva × entrega de llegada` fijo, mover la
+reserva de 1,0 a 3,0 deja el déficit, la deuda y la PAM **idénticos en los 61 minutos** de `gi_bleed_57m` y cambia
+**una etiqueta en un minuto** (el de la llegada: `ADEQUATE` → `COMPENSATED`). Control positivo: movido el producto,
+el déficit del último minuto pasa de 0,178141 a 0,0.
+
+Y los **dos** casos del adaptador registrado corren con la entrega de llegada en su **neutro** (1,0) y `declared`
+**vacío**: la cantidad que el mandato manda resolver primero no está declarada donde el código de verdad corre. La
+tabla de evidencia de la familia (`gi_reference.INVENTORY`, 58 filas, 17 parámetros) ancla la entrega de llegada con
+**8** filas y la reserva con **0**.
+
+**Consecuencia:** cualquier informe que publique «la reserva de extracción vale X» está publicando media cantidad.
+Las dos parametrizaciones que `test_core_cerebral_resolution` registró como discrepantes por un factor 2,5 —0,85 y
+0,34— **son el mismo producto**, escrito en las dos mitades.
+
+**Criterio de retiro:** `C-D22` decide cuál de las dos mitades se declara primero; entonces
+`what_the_registered_adapter_declares` deja de devolver `declared` vacío y `supply_product_degeneracy` deja de medir
+nada.
+
+### TD-753 — el veredicto publicado de las tres reglas de reserva vasodilatadora se midió sobre dos pacientes
+
+**ABIERTA (2026-12-29, Fase 10, punto 6.)** `RESERVE_RULE_VERDICT` se midió sobre **dos** pacientes y un minuto.
+**[MEDIDO]** sobre los **quince** casos de los adaptadores registrados, cuántos distinguen siquiera las tres reglas
+depende del **límite inferior de autorregulación**, que el propio candidato declara `WEAKLY_IDENTIFIED`: a los 60
+minutos, **0 de 15** con el testigo bajo, 1 con el central y 4 con el alto; a los 120, 2 / 3 / 6.
+
+Y sin desaturar a nadie —con la saturación del propio paciente— las tres reglas coinciden en **44 de 45** lecturas.
+La única en que se separan es `pulmonary_embolism_61m` en el minuto 120, con PAM 55,75: `PRODUCT` 1,105693,
+`GRADED_SHARED_RESERVE` 1,085191 y `EXHAUSTED_BELOW_LIMIT` 0,816130, separación 0,289563, con dos de las tres
+poniendo a un paciente hipoxémico e hipotenso **por encima de su propio basal**.
+
+**Consecuencia:** la cadena de decisiones cerebrales tiene **tres** eslabones y no dos. El límite de autorregulación
+va **delante** de la regla de reserva, y elegir la segunda sin la primera es elegir sobre un paciente.
+
+**Criterio de retiro:** `C-D23` declara el límite (o declara que la regla de reserva no es decidible con el banco
+actual); entonces `vasodilatory_reserve_study` deja de medir la sensibilidad al testigo.
+
+### TD-754 — los «tres botones» de la lectura de membrana son dos: la pendiente y la brecha entran sólo por su cociente
+
+**ABIERTA (2026-12-29, Fase 10, punto 6.)** `phase6_mechanisms.membrane_excitability` publica la discrepancia con la
+rampa de `phase6_mechanisms.bradycardia` y declara que corregirla «exige elegir **la pendiente, el inicio o la
+referencia**». **[MEDIDO]** son dos y no tres: el deterioro de membrana es
+`(pendiente_mV_por_mmol / brecha_de_referencia_mV) × (K − inicio)`, de modo que la pendiente y la brecha son
+**NON_IDENTIFIABLE_SEPARATELY** —la misma degeneración estructural que `TD-752`, en otro mecanismo—.
+
+Y las dos lecturas no son dos mecanismos: sobre una rejilla de 76 puntos (1,5 a 9,0 mmol/L, paso 0,1) las dos
+coinciden con **la misma** forma de dos parámetros con error máximo por debajo de 4 × 10⁻¹⁶. Los tres testigos de la
+rampa comparten pendiente (0,400 /mmol) y mueven sólo el inicio; los tres de la membrana comparten inicio (5,5) y
+mueven sólo la pendiente: **cada lectura explora el eje que la otra deja quieto**.
+
+**Criterio de retiro:** la nota publicada deja de decir «tres» y `C-D19` elige un punto de la región; entonces
+`the_two_readings_are_one_family` deja de tener dos filas que comparar.

@@ -648,6 +648,42 @@ CLASIFICACION: dict = {
                         "historica la bloquea igual, porque nunca lee el tamano de la diferencia: concederla no "
                         "desbloquearia ninguna divergencia existente."),
 
+    # -- las demas familias (etapa del 2026-12-29, punto 6 del mandato) -------------------------------------
+    "C-D19": _e(CLINICA, "el punto de la conduccion por potasio, dicho en dos potasios y no en milivoltios por "
+                         "milimol. Medido: las dos lecturas del nucleo no son dos mecanismos irreconciliables sino "
+                         "la MISMA forma de dos parametros -rejilla de 76 puntos, error por debajo de 4e-16-, "
+                         "donde cada una explora el eje que la otra deja quieto.",
+                depende_de=("C-D20",),
+                residuo="dicho como frase clinica, la discrepancia es 'la conduccion se detiene a 8,0 mmol/L' "
+                        "frente a 'a 15,5'. Los tres testigos de una capa caen dentro de la region y los tres de "
+                        "la otra fuera, por el alcance y no por el inicio. Ningun punto elegido."),
+    "C-D20": _e(CLINICA, "la localizacion del bloqueo esta declarada donde no hay bloqueo: infranodal en los "
+                         "cuatro pacientes, tres de ellos con bloqueo en falso, y de ese campo depende si la "
+                         "atropina contribuye.",
+                residuo="hoy la atropina no contribuye nada en las dos intoxicaciones. La contradiccion es entre "
+                        "el banco y la capa, no dentro de una de las dos."),
+    "C-D21": _e(CLINICA, "dos causas farmacologicas escriben el mismo campo y las distingue un testigo, no un "
+                         "mecanismo; el glucagon no tiene canal; y el calcio es accion definitiva de tres causas "
+                         "con tres mecanismos, de los que la capa de membrana modela uno.",
+                depende_de=("C-D19",),
+                residuo="darle canal propio al glucagon es una Enmienda del nucleo: queda dicho y NO abierto."),
+    "C-D22": _e(RESUELTA, "cual mitad del producto de GI se declara primero. El mandato de hoy ya fija el orden: "
+                          "resolver la entrega de llegada antes de fijar la reserva de extraccion.",
+                fuente=MANDATO, depende_de=("C-D0",),
+                residuo="la medicion respalda ese orden en vez de solo obedecerlo: el inventario ancla la entrega "
+                        "de llegada con 8 filas y la reserva con 0, que no esta ni entre los 17 parametros. Con el "
+                        "producto fijo, mover la reserva de 1,0 a 3,0 deja deficit, deuda y presion media identicos "
+                        "en los 61 minutos y cambia UNA etiqueta en UN minuto. El valor sigue siendo clinico."),
+    "C-D23": _e(CLINICA, "el limite inferior de autorregulacion. Es el eslabon que la precedencia del mandato no "
+                         "nombra y que va DELANTE de los dos que si nombra: las tres reglas de reserva "
+                         "vasodilatadora son indistinguibles en 15 de 15 casos a los 60 minutos, y cuantos "
+                         "pacientes las distinguen lo decide este limite, que el candidato declara debilmente "
+                         "identificado.",
+                depende_de=("C-D23_NOTA",) if False else (),
+                residuo="sin desaturar a nadie las tres coinciden en 44 de 45 lecturas; en la unica que las separa "
+                        "dos de las tres ponen a un paciente hipoxemico e hipotenso por encima de su propio basal. "
+                        "La cadena tiene tres eslabones, no dos, y ninguno esta elegido."),
+
     # -- secuencia de los nueve dominios de GI ---------------------------------------------------------------
     "GI-D1": _e(CLINICA, "la caída de la hemoglobina en dos horas exige un ancla clínica de g/dL por hora de "
                          "hemorragia no controlada, **que el repositorio no tiene**. La fila además dice que "
