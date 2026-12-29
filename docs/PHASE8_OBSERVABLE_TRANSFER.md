@@ -145,14 +145,36 @@ mental.
 **Qué pasaría si los dos motores escribieran el relleno.** Tres consecuencias, medidas minuto a minuto sobre dos
 pacientes y tres brazos de manejo en encuentros reales con la sombra encendida:
 
+| brazo | peor brecha | minuto | la palabra cambia |
+|---|---:|---:|---:|
+| 57 m · sin tratar | −0,0604 s | 46 | **5 / 60** |
+| 57 m · dos unidades de glóbulos | **+0,4943 s** | 69 | **27 / 60** |
+| 57 m · norepinefrina sola | −0,0604 s | 46 | 5 / 60 |
+| 72 f · sin tratar | −0,0604 s | 46 | 0 / 60 |
+| 72 f · dos unidades de glóbulos | +0,4525 s | 77 | **23 / 60** |
+| 72 f · norepinefrina sola | −0,0604 s | 46 | 0 / 60 |
+
 1. **los números se contradicen.** Sin tratar la brecha es ≤ 0,06 s; con dos unidades de glóbulos llega a 0,49 s;
-   con cuatro, a 0,56 s. Y es **dependiente de la configuración**: bajo la instantánea ratificada la brecha es
-   mayor, porque el núcleo responde menos a los glóbulos;
+   con cuatro (medido aparte), a 0,56 s. Y es **dependiente de la configuración**: bajo la instantánea ratificada la
+   brecha es mayor, porque el núcleo responde menos a los glóbulos;
 2. **una diferencia de centésimas cambia una palabra de la pantalla.** Las escaleras de perfusión y de extremidades
-   tienen cortes duros (2,6 · 3,5 · 5,5 · 7 s), así que con el paciente de 57 años sin tratar —brecha ≤ 0,06 s— la
-   palabra de perfusión **cambia en 18 de los 60 minutos**. «La diferencia es pequeña» **no** es «no cambia nada»;
+   tienen cortes duros (2,6 · 3,5 · 5,5 · 7 s), así que con el paciente de 57 años **sin tratar** —brecha ≤ 0,06 s—
+   la palabra de perfusión **cambia en 5 de los 60 minutos**, y con dos unidades en **27 de 60**. «La diferencia es
+   pequeña» **no** es «no cambia nada». La medición es *like for like*: la misma escalera aplicada a los dos
+   números, por la razón del apartado 2 bis;
 3. **los dos motores ni siquiera comparten el rango.** El heredado recorta el relleno a [2, 8] y el núcleo no: con
    cuatro unidades el núcleo llega a **1,44 s**, un número que el heredado nunca podría mostrar.
+
+### 2 bis · Un defecto del motor heredado hallado de paso
+
+`family_engine._surface` deriva la palabra de perfusión del relleno **sin redondear** y muestra el número
+**redondeado a un decimal**. Con 5,49 s la pantalla dice «5.5 s» y «impaired», cuando 5,5 s en su propia escalera es
+«severely impaired». Medido: en el paciente de 57 años sin tratar, la palabra escrita y su propio número **no
+coinciden en 23 de los 60 minutos**. Es un defecto **del motor heredado, no del núcleo**, está en un módulo sellado
+por el cierre de la Fase 2 y aquí se **declara y no se repara**. Importa por una razón metodológica: obliga a medir
+la divergencia de palabra *like for like* y no contra la palabra que el heredado escribió, que ya no es la de su
+propio número; comparar contra la escrita habría dado 18 de 60 en vez de 5 de 60, y el exceso no habría sido del
+núcleo.
 
 **Cómo se impide, por estructura y no por promesa.** `perfusion_view.write_problems()` enumera seis motivos por los
 que el valor del núcleo no puede escribirse en el campo vivo, y **cada uno basta por sí solo**:

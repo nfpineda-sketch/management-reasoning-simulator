@@ -206,6 +206,23 @@ def test_c4_los_dos_motores_ni_siquiera_comparten_el_rango():
     assert any(item.startswith(view.OUTSIDE_THE_CLAMP) for item in view.write_problems(before, low, value=1.4))
 
 
+def test_c6_el_motor_heredado_ya_se_contradice_consigo_mismo_por_el_redondeo():
+    """Hallazgo de paso, y la razón por la que la palabra se mide LIKE FOR LIKE.
+
+    `family_engine._surface` deriva la palabra del relleno SIN redondear y muestra el número redondeado a un
+    decimal. Con 5,49 s la pantalla dice «5.5 s» y «impaired», y 5,5 s en su propia escalera es «severely
+    impaired». Es un defecto del motor heredado, está en un módulo sellado y aquí se declara, no se repara.
+    """
+    found = analysis.double_authority()["0_a_defect_of_the_legacy_engine_found_on_the_way"]
+    counts = found["minutes_where_the_legacy_word_contradicts_its_own_number"]
+    assert any(value > 0 for value in counts.values()), counts
+    assert "sellado" in found["whose_defect_it_is"]
+    # Y la razón por la que importa: comparar contra la palabra escrita daría un número mayor que el real.
+    rows = analysis.engine_agreement()["gi_bleed_57m|untreated"]
+    assert len(rows["minutes_where_the_word_changes"]) < len(
+        rows["minutes_where_the_legacy_word_contradicts_its_own_number"])
+
+
 def test_c5_la_doble_autoridad_se_mide_antes_de_impedirse():
     measured = analysis.double_authority()
     assert measured["1_the_numbers_contradict_each_other"]["worst_gap_seconds"] is not None

@@ -259,8 +259,8 @@ def reader_census() -> dict:
                       "sealed_sites": tuple(sorted(row["site"] for row in rows if row["sello"])),
                       "persistence_sites": tuple(sorted(row["site"] for row in rows if row["persistencia"])),
                       "cheapest_screen_sites_with_no_dependents": eligible}
-    out["routed_and_therefore_absent"] = _routed_and_therefore_absent()
-    out["the_censuses_are_of_the_tree_as_it_is_now"] = (
+    out["perfusion"]["routed_and_therefore_absent"] = _routed_and_therefore_absent()
+    out["perfusion"]["the_censuses_are_of_the_tree_as_it_is_now"] = (
         "un lector ENRUTADO deja de leer el dominio directamente, así que desaparece del censo: por eso el lote "
         "elegido y la lista de elegibles de AHORA son disjuntos, y esa disjunción es, ella misma, la prueba de que "
         "el enrutado ocurrió. Los dos sitios que el censo daba como elegibles antes de enrutar nada eran "
@@ -491,18 +491,27 @@ def engine_agreement() -> dict:
                 if shown is None or computed is None:
                     continue
                 divergence = view.label_divergence(shown, computed)
+                written = legacy[minute]["peripheral_perfusion"]
+                rederived = (divergence or {}).get("legacy_labels", {}).get("peripheral_perfusion")
                 points.append({"minute": minute, "legacy": float(shown), "core": round(float(computed), 4),
                                "gap": round(float(computed) - float(shown), 4),
-                               "legacy_word": legacy[minute]["peripheral_perfusion"],
+                               "legacy_word": written,
+                               "legacy_word_rederived_from_its_own_number": rederived,
                                "core_would_say": (divergence or {}).get("common_labels", {}).get(
                                    "peripheral_perfusion"),
-                               "the_word_changes": bool((divergence or {}).get("perfusion_word_changes"))})
+                               # La comparación es LIKE FOR LIKE: la misma escalera aplicada a los dos números.
+                               "the_word_changes": bool((divergence or {}).get("perfusion_word_changes")),
+                               # Y, aparte, si la palabra que el motor heredado ESCRIBIÓ coincide con la que su
+                               # propio número daría. Que no coincida no es cosa del núcleo.
+                               "the_legacy_word_matches_its_own_number": written == rederived})
             worst = max(points, key=lambda row: abs(row["gap"])) if points else None
             out[f"{case}|{arm}"] = {
                 "points": len(points),
                 "worst_gap_seconds": None if worst is None else worst["gap"],
                 "worst_at_minute": None if worst is None else worst["minute"],
                 "minutes_where_the_word_changes": tuple(row["minute"] for row in points if row["the_word_changes"]),
+                "minutes_where_the_legacy_word_contradicts_its_own_number": tuple(
+                    row["minute"] for row in points if not row["the_legacy_word_matches_its_own_number"]),
                 "below_the_legacy_clamp": tuple(row["minute"] for row in points
                                                 if row["core"] < view.LEGACY_DISPLAY_CLAMP[0]),
                 "series": tuple(points[::10]),
@@ -574,6 +583,17 @@ def double_authority() -> dict:
             "how": ("las escaleras de perfusión y de extremidades tienen cortes duros, así que una diferencia de "
                     "centésimas junto a un corte cambia la palabra: «la diferencia es pequeña» no es «no cambia "
                     "nada»")},
+        "0_a_defect_of_the_legacy_engine_found_on_the_way": {
+            "minutes_where_the_legacy_word_contradicts_its_own_number": {
+                key: len(row["minutes_where_the_legacy_word_contradicts_its_own_number"])
+                for key, row in rows.items()},
+            "how": ("`family_engine._surface` deriva la palabra de perfusión del relleno SIN redondear y muestra el "
+                    "número redondeado a un decimal: con 5,49 s la pantalla dice «5.5 s» y «impaired», cuando 5,5 "
+                    "s en su propia escalera es «severely impaired»"),
+            "whose_defect_it_is": ("del motor heredado, no del núcleo, y está en un módulo sellado por el cierre de "
+                                   "la Fase 2: se declara y no se repara aquí"),
+            "why_it_is_here": ("porque obliga a medir la palabra LIKE FOR LIKE --la misma escalera a los dos "
+                               "números-- y no contra la palabra que el heredado escribió, que ya no es la suya")},
         "3_the_two_engines_do_not_even_share_a_range": {
             "minutes_below_the_legacy_clamp": clamp,
             "how": (f"el motor heredado recorta el relleno a {list(view.LEGACY_DISPLAY_CLAMP)} y el núcleo no; una "
