@@ -10019,3 +10019,31 @@ verificación de cada candidato** o si basta con correrla **una vez por enmienda
 relajar una prueba —la propiedad se seguiría probando, y sobre el mismo árbol— pero **cambia cuándo** se prueba, y
 eso es decisión del propietario. Lo que **no** propongo sigue siendo hacerla incremental: eso sí debilitaría la
 propiedad.
+
+### TD-615 · segunda corrección: **no sé cuál es la causa, y lo digo**
+
+Cuatro hipótesis mías, las cuatro medidas y **ninguna se sostiene entera**:
+
+| hipótesis | medición | veredicto |
+|---|---|---|
+| la combinatoria ácido-base `(B, tau) × ganancias` | la prueba que recorre los candidatos declarados tarda **0,89 s** | **FALSA** |
+| la reconstrucción encadenada del linaje | `amendment_1_verifies()` desde la séptima tarda **0,1 s**; la 2 y la 3, **0,0 s** | **FALSA** |
+| el reparto de fragmentos | un archivo **solo** tampoco cabe (1 de 32 en 5000 s), y un archivo no se parte | **FALSA** |
+| una prueba que no termina nunca | `timeout 1500` la cortó sin terminar **pero**, invocada vía `pytest.main` desde `python3.11 -c`, **terminó en menos de 150 s y falló** | **NO CONCLUYENTE** |
+
+**Lo que sí está medido y es firme:**
+
+- el fragmento 3 agotó sus 5400 s con `fallas: 0`, `errores: 0`, `pruebas: 0` y dos archivos sin terminar;
+- los dos archivos juntos: cortados a 7000 s con **18 de 57**;
+- `test_clinical_core_collapse_architecture.py` solo: cortado a 5000 s con **1 de 32**;
+- `…::test_the_p2m1_tree_is_byte_identical…` sola con `pytest -q`: cortada a **1500 s**;
+- **la misma prueba invocada de otra forma terminó rápido**.
+
+**Lo que ese último dato sugiere, y no afirmo:** si el tiempo cambia según **cómo se invoca** el mismo test, el
+costo puede no estar en el cuerpo de la prueba sino en la **recolección o la importación** del archivo —algo que se
+ejecuta al cargar el módulo, no al ejecutar la prueba—. Comprobarlo exige medir la fase de recolección por separado,
+y **no lo he hecho**.
+
+**Estado honesto: la causa del tiempo NO está identificada.** No propongo ningún cambio al reparto, al timeout ni a
+la profundidad de la reconstrucción, porque los tres se apoyarían en una causa que no he establecido. Lo que
+corresponde es medir la recolección por separado antes de tocar nada.
