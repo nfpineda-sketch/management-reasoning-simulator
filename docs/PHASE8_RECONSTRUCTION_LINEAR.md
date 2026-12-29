@@ -140,3 +140,33 @@ aparece en las diferencias, sólo la prueba de intocabilidad y la reproducción 
 Cuatro archivos que ninguna de las dos ramas había relacionado con `TD-615` cuestan una hora por la misma causa,
 y con la reparación cuestan 77 segundos. El cuello de botella de la certificación no era un par de archivos
 patológicos: era el mecanismo de reconstrucción, en todo archivo que lea el árbol por la vista encadenada.
+
+---
+
+## 9. La integración en el candidato: qué queda exactamente
+
+Medido el 2026-12-29 en la rama `phase-9-reconstruction-integration`, partiendo de `01e61a07`.
+
+**Lo que está probado:**
+
+1. **La reparación no cambia ni una cifra de ningún paciente.** Sonda independiente sobre los dos casos de GI con
+   el perfil `committed_default`, 121 derivadas × 16 campos cada uno:
+   `DIGESTO_DERIVADAS 281501a7db3b8d148e0a775528d90784eb5dc64be4bac9b167bfd6a6fae09626` en el árbol **con** la
+   reparación y **el mismo** en el árbol sin ella. Idéntico.
+2. **El registro de la séptima es editable sin violar nada.** `docs/revision/HISTORICAL_RECORD_INDEX.json` declara
+   su entrada como `"class": "LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED"` y **sin `file_sha256`**, a diferencia de los
+   sellados, que llevan `file_sha256` y `record_digest`.
+3. **El digesto vivo recalculado** es `02d06fb3476039f2fd6afb70396b5fbc90baecf01546ea3a801b6f6286f8c490`,
+   actualizado en `runtime_shadow.py` y en el registro. Con eso, `test_phase2_amendment_7_lineage.py` pasa de **2
+   fallas a 1**, y corre en **0,67 s**: la cascada ya no está.
+
+**Lo que falta, con su causa exacta:** `test_las_seis_anteriores_se_reconstruyen_desde_la_septima` falla con
+`('amendment_1_verifies', 'digest_recomputes', False)`. La causa no es física: la reconstrucción histórica revierte
+las **inserciones declaradas** de cada enmienda, y las 22 ediciones de esta reparación **no están declaradas como
+inserciones de la séptima**, así que sobreviven al revertir y cambian el digesto del árbol reconstruido de la
+Enmienda 1 —y, por el mismo motivo, el de todas las anteriores—.
+
+**La vía correcta es declararlas**, no recalcular ningún digesto histórico: la séptima ya tiene el mecanismo de
+inserciones declaradas con reversión probada byte a byte, y esta reparación debe entrar por ahí, declarada por lo
+que es —un cambio del **mecanismo de reconstrucción**, no de la física— y revertida al reconstruir cualquier
+miembro anterior. Recalcular los digestos históricos está **prohibido** y no se intentó.
