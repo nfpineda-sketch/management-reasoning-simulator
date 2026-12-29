@@ -9971,3 +9971,19 @@ verificación reconstruye la cadena entera, y por eso **no lo propongo**—.
 
 **Recomendación:** reparto más fino primero; más tiempo sólo si no basta. No tocar la profundidad de la
 reconstrucción.
+
+### TD-616 · 78 mediciones de autoridad oscilan con el estado de certificación del linaje
+
+**Medido.** Con `PHASE2_AMENDMENT_7` en `CANDIDATE`, `test_phase3_ne_authority.py` + los dos archivos de linaje dan
+**52 fallas y 26 errores**, reproducidos localmente con las **mismas cifras** que el fragmento 2 del run
+`52474889545`. La causa es una sola: la compuerta no concede, el sitio de autoridad no se crea, `self.site` es
+`None` y `self.site.halted` revienta.
+
+**Consecuencia.** La certificación exige que pasen; que pasen exige que la compuerta conceda; que conceda exige el
+núcleo **certificado**. **La enmienda no puede certificarse mientras no esté certificada.**
+
+**Generaliza `TD-614`**, que detectó el mismo acoplamiento en **una** prueba. Son **78**.
+
+**Recomendación:** que esas pruebas **lean el estado del linaje** y, con un núcleo candidato, afirmen que la
+compuerta **no** concede, en vez de ejercitar un sitio que no existe. No pierde ninguna garantía. Se descarta
+aceptarlas como «esperadas rojas»: sería relajar pruebas para obtener verde.
