@@ -148,14 +148,19 @@ def test_f4_it_declares_no_opportunity_and_never_scores():
         assert said["state"] == cb.INSUFFICIENT
         assert said["state"] in cb.STATES and cb.STATE_MEANING[said["state"]]
         assert said["evidence"] == [], said["evidence"]
-        # y el material del encuadre sigue leyéndose AL LADO, con su propia ruta, nunca como la conducta
-        assert [item["path"] for item in said["context_evidence"]] == ["context.handover.interpretation"]
+        # y el material del encuadre sigue AL LADO, con su propia ruta, nunca contado como la conducta
+        assert said["context"] == ["context.handover.interpretation"]
+        assert said["reads"] == ["framing_use.handover_impression.words"]
+        assert not set(said["reads"]) & set(said["context"])
+        assert [item["path"] for item in said["absences"]] == ["framing_use.handover_impression.words"]
     assert estados[WITH_IMPRESSION] == estados[WITHOUT_IMPRESSION], estados
     # el lado del encuadre que esta prueba mide sigue diciendo que no declara ninguna oportunidad
     dicho = ef.framing_of(_state(WITH_IMPRESSION))
     assert "no declara ninguna oportunidad" in ct.canonical(dicho)
-    assert dicho["elements"][ef.HANDOVER_IMPRESSION]["supplied"] is True
-    assert ef.framing_of(_state(WITHOUT_IMPRESSION))["elements"][ef.HANDOVER_IMPRESSION]["supplied"] is False
+    def _impresion(payload: dict) -> dict:
+        return next(item for item in payload["elements"] if item["element"] == ef.HANDOVER_IMPRESSION)
+    assert _impresion(dicho)["supplied"] is True
+    assert _impresion(ef.framing_of(_state(WITHOUT_IMPRESSION)))["supplied"] is False
 
 
 def test_f5_reading_the_framing_changes_nothing_and_is_deterministic():
@@ -189,7 +194,7 @@ def test_f5_reading_the_framing_changes_nothing_and_is_deterministic():
             assert campo["provenance"] == ct.UNKNOWN, (elemento, campo)
             assert campo["value"] is None, (elemento, campo)
     # y ningún texto del encuadre leído aparece dentro del registro
-    for elemento in dict(first.get("elements") or {}).values():
+    for elemento in (first.get("elements") or ()):
         texto = elemento.get("text") or elemento.get("value")
         if isinstance(texto, str) and texto:
             assert texto not in antes, texto

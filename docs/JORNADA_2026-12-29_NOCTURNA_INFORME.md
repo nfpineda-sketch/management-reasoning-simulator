@@ -342,3 +342,14 @@ nada**, porque todos pasan por la misma compuerta. No es un defecto: es la compu
 diseñó, y es el precio declarado de abrir dos enmiendas seguidas.
 
 `docs/PHASE7_AUTHORITY_HALTED.md`, `FD-HALT-01` a `FD-HALT-04`.
+
+### 14.12 Los cuatro bloques obligatorios, verdes sobre la cabeza del tramo
+
+| bloque | archivos | resultado |
+|---|---|---|
+| censo + aislamiento | `test_integration_cost.py`, `test_shadow_core_isolation.py` | **55 aprobadas** |
+| curricular | `test_clinical_trace.py`, `test_curricular_behaviors.py`, `test_curricular_capabilities.py` | **66 aprobadas** |
+| regresiones | `run_regressions.py` | **56/56 activas**, 10 retiradas (conservadas, no corridas) |
+
+Todo verde sobre la cabeza del tramo **salvo**: las 10 rojas delegadas (`test_phase6_transition.py` ×5,
+`test_phase5_seventh_census.py` ×5) y la **roja a propósito** `test_i6[acs]` de `TD-611`.
