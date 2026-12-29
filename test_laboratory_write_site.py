@@ -1,0 +1,243 @@
+"""FD-P10-03: el sitio de escritura del laboratorio (`GI-D5`, `TD-670`) — y que tener destino no es tener autoridad.
+
+LAS CUATRO AFIRMACIONES QUE ESTA PÁGINA DEFIENDE, cada una medida sobre estados o sobre el árbol:
+
+1. **Paralelo.** La escritura mueve **una** clave de primer nivel y ninguna otra, sobre el estado real de los dos
+   pacientes de la hemorragia digestiva.
+2. **Reversible.** Quitar la región devuelve un estado **idéntico byte a byte** al de antes, comparado por una
+   serialización canónica y no por `==`.
+3. **Sin sucesión.** No se editó ningún módulo sellado ni se emitió ningún registro: medido por `git diff` contra el
+   commit base y por el índice de registros sellados.
+4. **Y QUE EXISTA UN DESTINO NO CONCEDE AUTORIDAD.** Los cinco motivos se miden de verdad: la bandera, las
+   concesiones registradas, el censo de lectores por AST y lo que el laboratorio heredado sigue haciendo.
+"""
+import ast
+import json
+import subprocess
+from copy import deepcopy
+from pathlib import Path
+
+import pytest
+
+import family_engine
+import laboratory_site as lab
+import runtime_shadow as rs
+
+ROOT = Path(__file__).resolve().parent
+BASE = "2d8292ca7e4887fbf602703f6639f6f53baf7353"
+CASES = ("gi_bleed_57m", "gi_bleed_72f")
+PROVENANCE = {"engine": "common_core", "minute": 1, "evidence": "PHASE2_AMENDMENT_7"}
+
+
+def _canonical(state):
+    return json.dumps(state, sort_keys=True, default=repr)
+
+
+@pytest.fixture(scope="module")
+def states():
+    import pilot_acceptance
+    out = {}
+    for case in CASES:
+        state = deepcopy(pilot_acceptance.Encounter(case).state)
+        family_engine.advance_clinical_time(state, 1)
+        out[case] = state
+    return out
+
+
+# == A · paralelo ==================================================================================================
+def test_a1_the_write_moves_one_top_level_key_and_no_other_on_both_gi_patients(states):
+    for case, state in states.items():
+        written = lab.write(state, {"hemoglobin_g_dl": 6.7, "lactate_mmol_l": 4.4}, provenance=PROVENANCE)
+        assert lab.moved_keys(state, written) == (lab.REGION_KEY,), case
+        assert lab.write_problems(state, written) == [], case
+        for key in ("observable", "hidden", "family_state", "treatments", "diagnostics"):
+            assert _canonical(written.get(key)) == _canonical(state.get(key)), (case, key)
+
+
+def test_a2_the_legacy_laboratory_still_answers_exactly_what_it_answered(states):
+    """El número que el residente leería no cambia porque exista la región: se pide el examen de verdad."""
+    for case, state in states.items():
+        before = family_engine._diagnostic(deepcopy(state), "hemoglobin", 0)
+        written = lab.write(state, {"hemoglobin_g_dl": 99.9}, provenance=PROVENANCE)
+        after = family_engine._diagnostic(deepcopy(written), "hemoglobin", 0)
+        assert before.get("hemoglobin_g_dl") == after.get("hemoglobin_g_dl"), case
+        assert after.get("hemoglobin_g_dl") != 99.9, case
+
+
+def test_a3_the_write_does_not_mutate_what_it_receives(states):
+    for case, state in states.items():
+        snapshot = _canonical(state)
+        lab.write(state, {"lactate_mmol_l": 4.4}, provenance=PROVENANCE)
+        assert _canonical(state) == snapshot, case
+
+
+# == B · reversible ================================================================================================
+def test_b1_removing_the_region_returns_a_state_identical_to_the_one_before(states):
+    for case, state in states.items():
+        written = lab.write(state, {"hemoglobin_g_dl": 6.7, "lactate_mmol_l": 4.4}, provenance=PROVENANCE)
+        assert _canonical(lab.without_the_site(written)) == _canonical(state), case
+        # Y es idempotente: revertir dos veces es revertir una.
+        assert _canonical(lab.without_the_site(lab.without_the_site(written))) == _canonical(state), case
+        # Y revertir un estado que nunca se escribió no lo cambia.
+        assert _canonical(lab.without_the_site(state)) == _canonical(state), case
+
+
+def test_b2_a_second_write_replaces_the_region_and_never_accumulates(states):
+    state = states[CASES[0]]
+    once = lab.write(state, {"hemoglobin_g_dl": 6.7}, provenance=PROVENANCE)
+    twice = lab.write(once, {"lactate_mmol_l": 4.4}, provenance=PROVENANCE)
+    assert sorted(twice[lab.REGION_KEY]["values"]) == ["lactate_mmol_l"]
+    assert _canonical(lab.without_the_site(twice)) == _canonical(state)
+
+
+# == C · las negativas, de una en una ==============================================================================
+@pytest.mark.parametrize("values,provenance,refusal", [
+    ({"hemoglobin_g_dl": 6.7}, {"minute": 1}, lab.NO_PROVENANCE),
+    ({"hemoglobin_g_dl": 6.7}, {"engine": "common_core"}, lab.NO_PROVENANCE),
+    ({"potassium_mmol_l": 5.1}, PROVENANCE, lab.FIELD_NOT_DECLARED),
+    ({"ph": 7.3}, PROVENANCE, lab.FIELD_NOT_DECLARED),
+    ({"hemoglobin_g_dl": None}, PROVENANCE, lab.VALUE_NOT_A_NUMBER),
+    ({"hemoglobin_g_dl": "6.7"}, PROVENANCE, lab.VALUE_NOT_A_NUMBER),
+    ({"hemoglobin_g_dl": True}, PROVENANCE, lab.VALUE_NOT_A_NUMBER),
+    ({"hemoglobin_g_dl": float("nan")}, PROVENANCE, lab.VALUE_NOT_A_NUMBER),
+    ({}, PROVENANCE, lab.NOTHING_TO_WRITE),
+])
+def test_c1_each_malformed_write_is_refused_on_its_own_and_by_name(states, values, provenance, refusal):
+    with pytest.raises(lab.LaboratoryWriteRefused) as refused:
+        lab.write(states[CASES[0]], values, provenance=provenance)
+    assert refusal in str(refused.value)
+    # El control positivo con el mismo código: la escritura bien formada sí se construye.
+    assert lab.write(states[CASES[0]], {"hemoglobin_g_dl": 6.7},
+                     provenance=PROVENANCE)[lab.REGION_KEY]["values"]["hemoglobin_g_dl"] == 6.7
+
+
+def test_c2_something_that_is_not_a_state_is_refused_by_name():
+    for thing in (None, "a state", 7, ["observable"]):
+        with pytest.raises(lab.LaboratoryWriteRefused) as refused:
+            lab.write(thing, {"hemoglobin_g_dl": 6.7}, provenance=PROVENANCE)
+        assert lab.NOT_A_STATE in str(refused.value)
+
+
+def test_c3_the_displayed_number_is_rounded_as_the_legacy_laboratory_rounds_it():
+    assert lab.displayed("hemoglobin_g_dl", 6.6049) == 6.6
+    assert lab.displayed("lactate_mmol_l", 4.4455) == 4.4
+    assert lab.displayed("hemoglobin_g_dl", None) is None
+    assert lab.displayed("not_a_field", 1.0) is None
+    source = (ROOT / "family_engine.py").read_text(encoding="utf-8")
+    assert 'round(f["hemoglobin"], 1)' in source, "la procedencia del decimal, leída del motor"
+    for field, spec in lab.FIELDS.items():
+        assert int(spec["displayed_decimals"]) == 1, field
+
+
+# == D · la separación: tener destino no es tener autoridad ========================================================
+def test_d1_the_five_blockers_are_all_true_and_the_list_is_never_empty():
+    problems = lab.authority_problems()
+    assert len(problems) == 5 and lab.grants_authority_over(("hemoglobin_g_dl", "lactate_mmol_l")) is False
+    for name in lab.AUTHORITY_BLOCKERS:
+        assert any(name in problem for problem in problems), name
+
+
+def test_d2_the_runtime_authority_flag_blocker_is_measured_against_the_real_flag():
+    assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
+    assert any(lab.NO_RUNTIME_AUTHORITY in problem for problem in lab.authority_problems())
+
+
+def test_d3_no_registered_grant_names_a_laboratory_field():
+    import perfusion_view.grant as perfusion
+    import runtime_ne_grant as ne
+    import runtime_pressure_grant as pressure
+    for module in (pressure, ne, perfusion):
+        domain = tuple(getattr(module, "DOMAIN", ()) or ())
+        assert not (set(domain) & set(lab.FIELDS)), module.__name__
+        text = Path(module.__file__).read_text(encoding="utf-8")
+        for field in lab.FIELDS:
+            assert field not in text, (module.__name__, field)
+
+
+def test_d4_no_reader_of_the_application_reads_the_region():
+    """Medido por AST sobre todo el árbol: nadie importa el paquete y nadie nombra la clave."""
+    readers, namers = [], []
+    for path in sorted(ROOT.glob("*.py")) + sorted(ROOT.glob("*/*.py")):
+        if path.name.startswith("test_") or "laboratory_site" in str(path) or ".claude" in str(path):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if lab.REGION_KEY in text:
+            namers.append(str(path.relative_to(ROOT)))
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Import) and any("laboratory_site" in alias.name for alias in node.names):
+                readers.append(str(path.relative_to(ROOT)))
+            if isinstance(node, ast.ImportFrom) and "laboratory_site" in str(node.module or ""):
+                readers.append(str(path.relative_to(ROOT)))
+    assert readers == [], readers
+    assert namers == [], namers
+
+
+def test_d5_the_legacy_laboratory_still_recomputes_on_demand_and_never_reads_the_region():
+    source = (ROOT / "family_engine.py").read_text(encoding="utf-8")
+    assert lab.REGION_KEY not in source
+    tree = ast.parse(source)
+    diagnostic = next(node for node in ast.walk(tree)
+                      if isinstance(node, ast.FunctionDef) and node.name == "_diagnostic")
+    body = ast.dump(diagnostic)
+    assert "hemoglobin_g_dl" in body and "lactate_mmol_l" in body, "sigue siendo él quien los escribe"
+
+
+def test_d6_the_region_carries_its_own_denial_inside_the_data(states):
+    written = lab.write(states[CASES[0]], {"hemoglobin_g_dl": 6.7}, provenance=PROVENANCE)
+    region = written[lab.REGION_KEY]
+    assert region["is_the_patients_value"] is False and len(region["why_not"]) == 5
+    read = lab.read(written, "hemoglobin_g_dl")
+    assert read["is_the_patients_value"] is False and read["provenance"]["engine"] == "common_core"
+    assert lab.read(written, "lactate_mmol_l") is None and lab.read(states[CASES[0]], "hemoglobin_g_dl") is None
+    # Una lectura nunca escribe.
+    snapshot = _canonical(written)
+    lab.read(written, "hemoglobin_g_dl")
+    assert _canonical(written) == snapshot
+
+
+# == E · sin sucesión, y el alcance declarado ======================================================================
+def test_e1_no_sealed_module_was_edited_and_no_record_was_emitted():
+    changed = subprocess.run(["git", "diff", "--name-only", BASE, "--", "clinical_core", "family_engine.py",
+                              "family_parser.py", "active_order_context.py", "clinical_cases.py", "validation",
+                              "docs/revision", "development_trajectory.py"],
+                             cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
+    assert changed == [], changed
+    added = subprocess.run(["git", "status", "--porcelain", "docs/revision"],
+                           cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
+    assert added == [], added
+
+
+def test_e2_the_site_resolves_two_domains_and_says_why_the_third_is_not_here():
+    assert lab.DOMAINS_WITH_A_DESTINATION == ("volumen y hemoglobina", "lactato")
+    assert set(spec["domain"] for spec in lab.FIELDS.values()) == set(lab.DOMAINS_WITH_A_DESTINATION)
+    assert "TD-671" in lab.WHY_THE_THIRD_IS_NOT_HERE
+    assert lab.DOMAIN_WITHOUT_A_VALUE_TO_PUT_IN_IT not in lab.DOMAINS_WITH_A_DESTINATION
+    assert len(lab.what_this_site_does_not_do()) == 6
+
+
+def test_e3_the_transitional_layer_declares_its_destination_and_a_verifiable_retirement_criterion():
+    row = dict(lab.TRANSITIONAL_LAYER)
+    assert "GI-D5" in row["approved_by"] and "(a)" in row["approved_by"]
+    assert row["destination_mechanism"] and row["retirement_criterion"]
+    assert "AST" in row["retirement_criterion"]
+    assert "(b)" in row["what_it_is_not"]
+
+
+def test_e4_the_package_imports_nothing_of_the_repository_and_calls_no_ai():
+    text = (ROOT / "laboratory_site" / "__init__.py").read_text(encoding="utf-8")
+    imported = set()
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name.split(".")[0] for alias in node.names)
+        if isinstance(node, ast.ImportFrom) and node.level == 0:
+            imported.add(str(node.module or "").split(".")[0])
+    assert imported <= {"__future__", "types", "typing"}, imported
+    for token in ("anthropic", "openai", "requests", "urllib", "socket", "random.", "datetime.now", "time.time"):
+        assert token not in text, token
+
+
+def test_e5_the_census_of_application_root_modules_does_not_move():
+    import test_physiology_provenance as provenance
+    assert provenance.reader_census()["application_root_modules"] == 370
+    assert (ROOT / "laboratory_site" / "__init__.py").is_file()
+    assert not (ROOT / "laboratory_site.py").exists()
