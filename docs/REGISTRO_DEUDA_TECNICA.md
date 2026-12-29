@@ -10225,3 +10225,132 @@ Queda registrada para que la colisión sea visible y se resuelva con decisión e
 
 ### TD-648 — el motor heredado escribe una palabra de perfusión que no concuerda con su propio número
 
+### TD-650 — la causa del desacuerdo palabra/número de `TD-648` es, en su mayor parte, la banda de histéresis y no el redondeo
+
+**ABIERTA (2026-12-29).** Hallada al reproducir la derivación heredada entera para poder volver a derivar las
+etiquetas del mismo número (`docs/PHASE9_PERFUSION_GRANT.md` §3).
+
+`family_engine._surface` no deriva la palabra de perfusión **sólo** por su escalera: tiene además una **banda de
+histéresis** de 0,75 s —mientras el relleno no se separe esa distancia del que el caso declaró en el arribo, la
+palabra de perfusión es la que el **caso** escribió y la de extremidades no se recalcula—. La etapa anterior copió la
+escalera y **no** la banda.
+
+**Las dos consecuencias, medidas sobre 480 minutos (dos casos × cuatro brazos × 60 min):**
+
+1. **la copia incompleta no reproduce al motor.** Sólo con la escalera, la reproducción falla en **60 de los 480**
+   minutos; con la escalera y la banda, acierta en **480 de 480**. Una re-derivación sin la banda dejaría el número
+   del núcleo al lado de una palabra del heredado precisamente cerca del arribo;
+2. **la causa que `TD-648` atribuye al redondeo es, en su mayor parte, la banda.** De los **52** minutos de
+   desacuerdo entre la palabra escrita y la que su propio número daría: **39 por la banda**, **13 por el redondeo**,
+   **0 por las dos**. En el brazo que `TD-648` midió —57 m sin tratar, 23 de 60 minutos, número que se reproduce
+   exacto— son **19 por la banda** y **4 por el redondeo**.
+
+**`TD-648` no se reescribe**: su número es correcto y su recomendación —repararlo dentro de la primera sucesión que
+haga falta por otra razón— sigue en pie. Lo que esta entrada añade es que **reparar sólo el redondeo no arreglaría la
+palabra**: quedarían los 19 minutos de la banda, que no son un defecto sino una regla del motor que hay que
+reproducir, no corregir.
+
+**No reparada, y no debe repararse:** la banda es conducta deliberada del motor heredado («Pressure support does not
+independently clear authored peripheral findings»). Lo que se hizo es **reproducirla**, con su procedencia declarada
+(`perfusion_view.wiring.HYSTERESIS_PROVENANCE`): los 0,75 s vienen del motor heredado, no son una magnitud del núcleo
+común, no se eligieron aquí y no están validados clínicamente.
+
+### TD-651 — que nadie vea moverse el estado mental por el relleno depende de que los dos casos de GI lleguen «Alert»
+
+**ABIERTA (2026-12-29).** Hallada al aislar el acoplamiento relleno↔consciencia (`docs/PHASE9_PERFUSION_GRANT.md`
+§2).
+
+`family_engine::_perfusion_is_recovered` alimenta un contador que, a los 30 minutos, fija `mental_recovered` y sube el
+estado mental **un peldaño**. Medido sobre ocho encuentros reales: si el relleno viniera del núcleo común, la
+compuerta cambiaría de veredicto en **1 de los 8 brazos** y en **27 de sus 60 minutos**, con una diferencia del
+contador de hasta **46 minutos**, y la recuperación que el motor heredado fija en el minuto 94 **nunca ocurriría**.
+
+**Y sin embargo la palabra no se movería**, por una razón que **no es una garantía**: `_mental_after_recovery`
+devuelve el estado sin tocar cuando el caso llegó «Alert», y **los dos casos de hemorragia digestiva llegan
+«Alert»**. Es una propiedad del **caso**, no del mecanismo: un caso de la misma familia que llegara por debajo de
+«Alert» —o una edición del banco— haría visible el peldaño sin que nada del mecanismo hubiera cambiado.
+
+**Por eso el aislamiento no descansa en ese atributo:** la restauración de neutralidad impide el movimiento del
+contador y del indicador, con independencia de con qué estado mental llegue el caso. Lo que esta entrada registra es
+que **la ausencia de consecuencia visible no puede citarse como seguridad**, ni hoy ni cuando el banco cambie.
+
+**Recomendación:** si alguna vez se decide dejar que el relleno común mueva la compuerta (TR-4, alternativa b),
+medirlo sobre un caso que llegue por debajo de «Alert» **antes** de concederlo, y no sobre estos dos.
+
+### TD-652 — la compuerta de autoridad fija el dominio de presión en el código y ninguna concesión puede ampliarlo
+
+**ABIERTA (2026-12-29).** Hallada al preparar la concesión del relleno capilar
+(`docs/PHASE9_PERFUSION_GRANT.md` §5).
+
+`runtime_authority.gate()` evalúa `authority_domain` como `coherent and tuple(domain) == AUTHORITY_DOMAIN`, con
+`AUTHORITY_DOMAIN = ("sbp", "dbp", "map")` escrito en el módulo. De modo que una concesión de otro dominio —como
+`GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V1`, cuyo dominio es `("crt",)`— hace fallar la compuerta por su propio
+nombre, **por completa y bien formada que esté su concesión**.
+
+**No es un defecto: hoy es la garantía que sobra**, y por eso se registra en vez de repararse. Significa que esta
+etapa no puede activar nada ni por descuido ni por configuración, y la propiedad es estructural, no una promesa. Pero
+también significa que el dominio de la autoridad **no está parametrizado por la concesión** que la autoriza, y que
+transferir cualquier observable que no sea la presión exige tocar la capa de autoridad.
+
+**Recomendación:** cuando se decida transferir un segundo dominio, que la compuerta lea el dominio **de la concesión
+registrada** en vez de una constante del módulo, y que la constante pase a ser el valor por omisión. Es
+implementación y arquitectura reversible, ya autorizada; lo que no debe hacerse es ampliarla «de paso» mientras la
+concesión del relleno siga preparada y no activa.
+
+### TD-653 — los «cinco lectores ejecutados» de `TD-649` son de dos clases distintas, y sólo tres admiten la renuncia
+
+**ABIERTA (2026-12-29).** Hallada al demostrar —y no declarar— la renuncia a las sucesiones
+(`docs/PHASE9_PERFUSION_GRANT.md` §4).
+
+`TD-649` cuenta cinco sitios de lectura del relleno que un encuentro real ejecuta y los trata como un grupo. Medido
+escribiendo el valor común en el campo vivo y llamando a cada lector **tal como está**, sin editar ninguno, el grupo
+se parte:
+
+| lector | ¿recibe el valor escrito? | qué es en realidad |
+|---|---|---|
+| `clinical_update`, `current_findings`, `examination_finding` | **sí** | lectores del campo vivo: la renuncia procede |
+| `_perfusion_is_recovered` | **sí** | lector de **otro dominio**: recibirlo es el problema, no la solución |
+| `_surface` | **no** | **escritor**, no lector: recalcula el relleno del arribo y de la circulación, y el minuto siguiente borra lo escrito |
+| `generate_cognitive_encounter` | **no** | corre **al generar** el caso: no lee el campo vivo de ningún encuentro en curso |
+
+**Las tres consecuencias:** (1) la recomendación (b) de `TR-1` —renunciar— se sostiene para tres y es improcedente
+para tres; (2) `_surface` exige una **re-aserción por minuto comprometido**, exactamente como la que la autoridad de
+presión ya tiene, y eso es certificación técnica, no decisión; (3) decir que `generate_cognitive_encounter` «recibe
+bien el valor común» habría sido **falso**, y la renuncia se habría apoyado en una afirmación que la medición no
+sostiene.
+
+**`TD-649` no se reescribe**: su censo es correcto. Lo que esta entrada añade es que **el censo de sitios y la
+medición de qué recibe cada uno cuentan cosas distintas**, y que una renuncia fundada sólo en el censo habría
+abarcado tres lectores que no la admiten.
+
+### TD-680 · continuación · la contradicción con `TD-660`: el mismo defecto, dos lecturas opuestas
+
+**ABIERTA (2026-12-29). Dos líneas de trabajo independientes hallaron el mismo defecto el mismo día y recomiendan
+cosas distintas. No se elige en silencio.**
+
+El defecto es uno: siete u ocho módulos publicados piden `ADAPTERS[...].profile("committed")`, el punto se llama
+`committed_default`, y antes del fallo cerrado **cualquier cadena desconocida devolvía en silencio el rincón
+superior**. Medido en `gi_bleed`: `"committed"` → `fcffe1e0f03c506f`, idéntico a `upper`; `committed_default` →
+`0737b38d80d80f23`, idéntico a `midpoint`. **Difieren**, así que esos módulos midieron el rincón superior creyendo
+medir el punto comprometido.
+
+**Las dos lecturas:**
+
+- **`TD-660`** lo lee como **un literal equivocado**: «no es una decisión, es un literal equivocado», y recomienda
+  sustituirlo por la constante — es decir, por `committed_default`, que es el punto medio.
+- **`TD-680`** lo lee como **una cifra publicada**: cambiar a `committed_default` movería los números que esos
+  arneses ya publicaron, así que dejó `profile("upper")` **explícito**, que preserva byte a byte el valor que
+  recibían, y dejó la elección como decisión docente.
+
+**Las dos son defendibles y llevan a resultados distintos.** Si el literal era un error de tecleo, la corrección
+correcta es la constante y las cifras publicadas estaban mal desde el principio. Si esos arneses midieron, se
+revisaron y se publicaron **con** el rincón superior, sustituirlo cambia conclusiones ya asentadas sin que nadie lo
+haya decidido.
+
+**Lo que está hecho hoy** es lo segundo —`profile("upper")` explícito, probado que no mueve ninguna cifra— porque es
+la única de las dos que **no** cambia nada mientras la contradicción esté abierta. **No es una resolución de la
+contradicción**: es el estado que la deja decidible.
+
+**Qué la resuelve:** una decisión docente sobre si esos arneses debían medir el punto comprometido. Con la respuesta,
+una de las dos deudas se cierra y la otra se ejecuta. Ninguna magnitud nueva está en juego: es qué rincón de una
+región ya ratificada miden unos arneses de desarrollo.
