@@ -286,7 +286,29 @@ el razonamiento existe y está **concentrada en la presión y la perfusión**.
 | **Pendiente** | la **revisión docente**, que sigue en **cero trayectorias**; la certificación técnica del linaje activo (`PHASE2_AMENDMENT_7` está en `CANDIDATE`); y las cinco deudas nuevas (`TD-710` a `TD-714`) |
 | **No hecho a propósito** | ninguna transferencia, ninguna concesión, ningún parámetro, ningún cambio de lo que ve el residente, ningún mecanismo retirado, ningún registro sellado tocado, ninguna palabra inventada para el nivel de consciencia |
 
-## Apéndice · las deudas que esta etapa abre
+## Apéndice A · la verificación, con su número y su tiempo
+
+| qué | resultado |
+|---|---|
+| `test_candidate_lab.py` | **60 pruebas, 60 pasan**, 20,2 s |
+| bloque de censo y grafo + bloque de aislamiento (`test_integration_cost`, `test_shadow_core_isolation`, `test_phase3_site_isolation`) | **55 pasan, 5 saltadas**, 161 s |
+| bloque curricular y de Trace (siete archivos) | **86 pasan**, 29 s |
+| `run_regressions.py` | **56 / 56**, 55 s |
+| censo de módulos raíz de la aplicación | **370**, sin mover (medido con `reader_census()`) |
+| equivalencia ANTES/DESPUÉS con la bandera apagada | **776 diferencias, 0 en texto visible, 0 hechos clínicos nuevos**; la corrida de control del árbol base contra sí mismo da **las mismas 776 en las mismas 23 rutas**, todas identificadores aleatorios de envío |
+| capturas de la página nueva (navegador aislado) | **9 capturas, 0 problemas, 0 destinos no locales, 0 peticiones externas** |
+
+**Las fallas, clasificadas contra un árbol del commit base en un worktree aparte y sin `git stash`.** El mismo
+conjunto de 35 archivos, en el mismo orden, en los dos árboles: **153 fallas y errores en el árbol candidato y las
+**mismas 153** en el árbol base, sin una sola entrada de diferencia en ninguna de las dos direcciones. Es decir,
+**ninguna falla nueva**. Las conocidas y ajenas que se volvieron a ver: `test_i6[acs]` (`TD-611`),
+`test_l5_the_live_development_gi_authority_does_not_open_on_this_branch` (`TD-614`), `test_a1` de
+`test_decision_file_ids.py` (`TD-646`), `test_g7` y `test_g8` de `test_phase3_pressure_grant.py`, `test_a1` y
+`test_b1` de `test_decision_register.py`, los dos errores de recolección por `profile("committed")`
+(`TD-660`/`TD-680`), y los 134 de las suites de autoridad y de sombra, que fallan por la misma causa: el linaje
+activo es `CANDIDATE`. Ninguna se tocó.
+
+## Apéndice B · las deudas que esta etapa abre
 
 | id | deuda |
 |---|---|
