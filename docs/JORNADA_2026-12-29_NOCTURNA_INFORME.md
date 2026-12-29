@@ -181,3 +181,56 @@ No abrió ninguna enmienda, no eligió ni calibró ningún parámetro, no ampli�
 el residente, no tocó el lector, `clinical_core/`, `clinical_cases.py`, `validation/`, los baselines, las
 concesiones, las instantáneas ni ningún registro sellado, no inició el piloto, no usó IA para verdad clínica, y no
 tocó `demo-estable` ni su despliegue.
+
+## 14. Lo añadido tras escribir este informe (mismo turno)
+
+### 14.1 Punto 4 cerrado: el agotamiento respiratorio
+
+Las tres piezas —eficiencia mecánica, margen de compensación y PaCO₂— medidas **por separado**, sin elegir ningún
+corte: «fracaso» es *la PaCO₂ sube respecto de su propio minuto 0* y «agotado» es *cero*, el suelo del núcleo.
+
+- **El patrón clásico no aparece en ninguna familia**: compensar, agotarse y *entonces* fallar, **0 de 5**.
+- El fracaso ventilatorio empieza en el **minuto 1** en las cinco familias medibles.
+- El margen **se consume pero no llega a cero** (0,1365 → 0,0840 · 0,1430 → 0,0875 · 0,5957 → 0,5417).
+- **Agotado ≠ deprimido** (`TD-612`): el opioide llega con margen **−0,9662** y termina en **−1,1189** —ventilación
+  por debajo de su propia mecánica—, y `ventilatory_compensation` le dice lo mismo que al asma, que está en
+  0,0000. Para el opioide eso es **falso**, y los dos estados piden manejos opuestos.
+- **GI no puede medirse**: el núcleo **rehúsa** sin las ganancias ácido-base, explícitamente.
+- Defecto cerrado: `exhaustion()` **reventaba con `KeyError`** la primera vez que se la corría sobre un curso real.
+
+**Corrección del mismo día, antes de cualquier lectura humana.** La primera medición corría **sin los escritores
+del adaptador**, o sea sin el mecanismo de la enfermedad. Dos conclusiones eran falsas: asma y opioide **sí
+progresan** (95,62 → **105,87**; 69,00 → **93,68**, los que más suben) y el margen **sí se consume**. Corregido en
+su sitio, con las cifras originales conservadas.
+
+### 14.2 Punto 5 cerrado: pacientes experimentales con mecanismos concurrentes
+
+- **Sin los escritores no hay experimento:** `gi_bleed_57m` corrido sin ellos **no mueve un solo observable** en 61
+  minutos; con el escritor de su adaptador mueve **13** y la sistólica baja de 88 a **72,4**. Esto es lo que
+  destapó la corrección de arriba.
+- **La obstrucción concurrente mueve siete observables, el nivel de consciencia incluido** (`+1`): una hemorragia
+  con obstrucción al llenado no es «más grave en grado», además se deteriora neurológicamente.
+- **Dos de los tres mecanismos son inertes** (`TD-613`): `pump_reserve = 0,5` y los dos anclajes ácido-base no
+  mueven nada. Consecuencia honesta: **esta capa todavía no ha medido ninguna composición real.**
+- Defecto reparado: el clasificador devolvía `ADDS_UP` cuando un delta era cero (`0 + x == x`), **declarando
+  composición donde sólo actúa un mecanismo**.
+- **Hipótesis refutada midiendo:** a GI no le faltan dos anclajes del caso —con ellos el núcleo sigue rehusando—
+  sino **tres ganancias del perfil de la familia** (`deficit_to_acid_gain`, `acid_clearance_tau_min`,
+  `acid_to_drive_gain`), hoy en `None`. **No es un dato olvidado: son tres magnitudes que nadie ha elegido.**
+- El núcleo **valida la procedencia** (nueve campos, tres fuentes) y no se le falsea: lo que no admite declarar se
+  declara como no declarable.
+
+### 14.3 Punto 1: la certificación, diagnosticada y su arnés reparado
+
+No fallaba por fisiología. El manifiesto no cerraba (faltaban **119** pruebas, cuatro archivos sin terminar) y las
+nueve rojas eran todas de un arnés escrito contra un linaje de cinco cuando ya hay siete. **No había regresión:** la
+cadena verifica entera desde la séptima. Reparado componiendo la reversión (**11 de 12** en verde), y la reparación
+**destapó `TD-611`**: `acs_54m_inferior` produce un arribo que **el propio núcleo rechaza** como estado inicial. Vive
+dentro de `clinical_core/`, así que **la prueba queda roja a propósito**.
+
+Además, **siete guardas de censo que mi módulo de la PaCO₂ dejó rotas** quedan cerradas con su motivo, más el
+conteo de concesiones superadas (14 → 18) y dos documentos regenerados.
+
+### 14.4 Commits de este tramo
+
+`bbf0e8b6` · `8c648fd1` · `5bd5fd24`, todos en `clinical-encounter-v0.13`.
