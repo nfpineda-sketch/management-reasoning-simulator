@@ -10203,3 +10203,126 @@ renuncia expresa a enrutar esos cinco lectores—. Cuatro de las cinco son docen
 
 Se enrutaron **dos lectores reales de `app.py`**, no sólo pruebas, porque una capa que sólo importan las pruebas no
 sería una transferencia. **Eso tampoco basta**, y queda dicho.
+
+### TD-670 — cinco de los nueve dominios de la hemorragia digestiva no tienen DÓNDE escribirse
+
+**ABIERTA (2026-12-29).** Es el hallazgo que ordena la secuencia de transferencia de GI
+(`docs/PHASE9_GI_DOMAIN_SEQUENCE.md` §4) y no estaba medido en ninguna capa anterior.
+
+El único mecanismo de escritura que existe —`runtime_authority.AuthoritySite._reassertion`— escribe
+`state["observable"]` **y nada más**. Medido con el motor corriendo cinco minutos, un encuentro de hemorragia
+digestiva tiene **19 campos** en `observable` y **el laboratorio no está entre ellos**: `family_engine::_diagnostic`
+recalcula la hemoglobina, el lactato y el gas **a pedido**, desde el estado oculto de la familia.
+
+Dominios **sin** sitio de escritura: volumen y hemoglobina · lactato · respiración y equilibrio ácido-base · control
+definitivo de la fuente · deterioro, recuperación y recaída. **Con** sitio: presión · perfusión · frecuencia
+cardíaca · consciencia.
+
+**Por qué importa más que el coste de censo.** La hemoglobina (**7** sitios) y el lactato (**10**) son los dominios
+más **baratos** de enrutar de los nueve, y son **intransferibles hoy**. Un censo barato con un destino inexistente
+no es una oportunidad, y leer sólo el censo habría puesto a los dos primeros en el orden.
+
+**No reparada.** Añadir un sitio de escritura para los valores de laboratorio es una **decisión arquitectónica**
+(`GI-D5` del registro único), no un defecto que se corrige de paso: afecta a tres dominios a la vez y toca la
+frontera entre el estado oculto de la familia y el campo vivo.
+
+### TD-671 — el equilibrio ácido-base de la hemorragia digestiva no existe en ninguno de los dos motores
+
+**ABIERTA (2026-12-29).** Medido sobre los **ocho** encuentros reales de
+`docs/PHASE9_GI_DOMAIN_SEQUENCE.md` §5.1, con la gasometría venosa pedida de verdad cada veinte minutos durante dos
+horas.
+
+**El motor heredado:** pH, PaCO₂ y bicarbonato tienen **un solo valor distinto en 117 lecturas** de cada una de las
+ocho corridas (57 m: 7,33 · 38 · 19,4; 72 f: 7,36 · 40 · 21,8). La causa es explícita y está en el motor:
+`respiratory_failure = state["engine_family"] in {"asthma", "opioid"}`. **La hemorragia digestiva no es ninguna de
+las dos.** El control que impide atribuirlo al arnés: el lactato y la hemoglobina del **mismo** encuentro sí se
+mueven (6 valores distintos cada uno).
+
+**El núcleo común:** se **niega**, con `CoreInvariantError: the acid-base physiology is off in this profile (P2K-2
+gains undeclared)`; el perfil comprometido de la familia declara `acid_base_active = False`.
+
+De modo que un paciente cuyo lactato sube de 4,4 a 5,3 mmol/L y cuya sistólica cae de 87 a 67 mmHg tiene un **pH
+inmóvil en 7,33** durante dos horas. **No es un problema de elegir motor: ninguno de los dos produce esta parte del
+paciente.**
+
+**No reparada.** Declarar las ganancias ácido-base de esta familia es `GI-D3`, decisión docente. Hoy sólo las declara
+una configuración de estudio que vive en arneses `test_*` y que el tiempo de ejecución **no alcanza**.
+
+### TD-672 — «order a complete blood count» no produce ningún resultado en esta familia
+
+**ABIERTA (2026-12-29).** Hallada de paso al construir los encuentros de
+`docs/PHASE9_GI_DOMAIN_SEQUENCE.md`, y medida en las cuatro redacciones:
+
+| orden | resultado |
+|---|---|
+| `order a complete blood count` | **ningún diagnóstico** |
+| `order a CBC` | **ningún diagnóstico** |
+| `order hemoglobin` | el diagnóstico `hemoglobin` |
+| `check a hemoglobin` | el diagnóstico `hemoglobin` |
+
+Un residente que pide un hemograma —la redacción natural ante una hemorragia digestiva— **no recibe nada**, y el
+registro no dice que la orden no se entendió.
+
+**No reparada**, y la razón es la de siempre: el reconocimiento de órdenes vive en el lector congelado y en
+`family_engine.py`, fuente de `clinical_core.calibration.INPUT_PATH_SOURCES`. Repararlo exige una sucesión declarada
+y una decisión docente. Queda **declarada** y el arnés usa `order hemoglobin`, con las cuatro redacciones fijadas por
+una prueba para que un cambio de conducta no pase inadvertido.
+
+### TD-673 — la frecuencia cardíaca y el equilibrio ácido-base no tienen ningún invariante de coherencia propio
+
+**ABIERTA (2026-12-29).** Los once invariantes publicados dan 0 violaciones sobre las veinte trayectorias de la
+etapa 3B, y eso no se discute ni se vuelve a correr. Lo que esta capa midió es la **cobertura**, dominio por
+dominio, y **dos de los nueve no tienen ninguno**:
+
+| dominio | invariantes que lo protegen |
+|---|---|
+| presión | `one_source_for_each_variable` · `cross_engine_divergence` |
+| relleno | `perfusion_follows_output_not_pressure` |
+| **frecuencia cardíaca** | **ninguno** |
+| hemoglobina | `haemoglobin_follows_red_cells_and_volume` · `loss_is_not_undone` |
+| lactato | `debt_follows_delivery` |
+| **ácido-base** | **ninguno** |
+| consciencia | `consciousness_follows_a_mechanism` |
+| control de la fuente | `source_control_is_recorded` |
+| deterioro y recaída | `no_effect_before_its_cause` |
+
+Importa porque **la frecuencia cardíaca es el dominio que el orden derivado pone a continuación del relleno**: se
+transferiría sin que ningún invariante mida su coherencia con los demás observables, que es el paso 5 del
+itinerario.
+
+**No reparada a propósito:** escribir un invariante nuevo es escribir una regla de coherencia, y el encargo de esta
+capa es de medición. Queda la medición y la recomendación de escribirlo **antes** de conceder ese dominio.
+
+### TD-674 — la capa transitoria más importante de GI vive en arneses `test_*` y nada que el residente vea la lee
+
+**ABIERTA (2026-12-29).** Cinco de las seis decisiones clínicas de la hemorragia digestiva —`C-D0`, `C-D1`, `C-D2`,
+`C-D4` y `C-D6`— figuran como «resueltas experimentalmente». Medido, lo están en configuraciones de estudio que
+viven en `test_gi_volume_deficit.py`, `test_gi_acid_base_candidate.py`, `test_gi_consciousness_candidate.py` y
+`test_gi_consciousness_response.py`.
+
+Con la guarda de aislamiento ya publicada, el tiempo de ejecución alcanza **247 módulos** y **ninguno de esos
+arneses está entre ellos**. El **adaptador registrado** de la familia sigue con el perfil comprometido, donde la
+severidad de llegada no está declarada y la física ácido-base está apagada.
+
+**«Resuelto experimentalmente» quiere decir, literalmente, resuelto donde nada que el residente pueda ver lo lee.**
+
+**Criterio de retiro, que esta capa escribe porque no estaba escrito:** el adaptador registrado produce, para los dos
+casos, la misma llegada y la misma cinética que la configuración de estudio —de modo que el estudio pueda construir
+su perfil **llamando al adaptador** y no declarando campos—; y una decisión docente aprueba la posición dentro de la
+región candidata.
+
+### TD-675 — nueve capas transitorias de GI no tenían criterio de retiro escrito
+
+**ABIERTA (2026-12-29).** El punto 7 del mandato anterior exige que toda capa transitoria tenga un **mecanismo de
+destino** y un **criterio verificable de retiro**. Inventariadas las **diez** que hoy existen para esta familia
+(`docs/PHASE9_GI_DOMAIN_SEQUENCE.md` §7), **sólo una** lo tenía escrito en el repositorio:
+`perfusion_view.RETIREMENT_CONDITION`.
+
+Los nueve criterios restantes **se escriben en ese documento** y **no están en el código**: mientras sigan sólo en
+un documento, nada comprueba que una capa retirable no se haya quedado. Una de las diez —`gi_pilot`— **no tiene
+mecanismo de destino** y se declara así: no es una capa de tránsito hacia el núcleo sino un entorno de evaluación,
+hoy pospuesto.
+
+**Recomendación:** que cada capa lleve su criterio **en el código**, como `perfusion_view` ya hace, y que una prueba
+lo evalúe. No se implementa aquí porque tocaría nueve módulos de las capas de las Fases 3 a 6, y varios son de sólo
+desarrollo.
