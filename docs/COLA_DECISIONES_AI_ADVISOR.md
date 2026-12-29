@@ -5444,3 +5444,13 @@ ninguna evidencia ni emitir ningún juicio. Expediente: `docs/PHASE7_BANK_OPPORT
 | FD-UNCH-02 | **Tres clases, ninguna sin clasificar: 12 magnitudes, 4 reglas, 2 mapeos.** Una magnitud pide fundamento clínico, una regla una decisión docente, un mapeo diseño. **Copiar una magnitud de otra familia no es elegirla.** | VERIFICADO |
 | FD-UNCH-03 | **Las Enmiendas 2, 5, 6 y 7 tienen CERO implementaciones activas:** ninguna familia declara ninguno de sus campos. El punto 8 teme la duplicación; lo que hay es **inexistencia de uso**. Un mecanismo que nadie usa no tiene itinerario de retiro: tiene uno de **estreno** que no ha empezado. | VERIFICADO |
 | FD-UNCH-04 | **La condición que falta para retirar el motor heredado no es un adaptador.** Los seis adaptadores existen y los mecanismos están implementados y probados. Lo que falta son **doce decisiones clínicas, cuatro docentes y dos de diseño**. Seguir escribiendo adaptadores no acerca el retiro ni un paso. | VERIFICADO |
+
+## 2026-12-29 (noche) · Punto 9: la decisión de la respiración de GI, fundamentada
+
+| id | decisión | estado |
+|---|---|---|
+| FD-IDENT-01 | **Corrección de `FD-CONC-07`.** El núcleo **ya analizó** este problema para los dos casos exactos de GI (`clinical_core/acid_base.py`, `AUTHORED_RR == {26,0; 24,0}`). No es que nadie eligiera por descuido: **las cantidades no son identificables** desde lo que el caso declara. | CORREGIDO |
+| FD-IDENT-02 | **No son tres números independientes:** `deficit_to_acid_gain = B / tau`. Elegir los tres por separado sería elegir mal, porque dos están **acoplados por construcción**. | VERIFICADO |
+| FD-IDENT-03 | **Los candidatos tienen fundamento declarado:** `B` del ancla de llegada `A₀/d₀`; `tau` entre 60 (nada se normaliza al instante) y 240 (el HCO₃ se regenera más lento que se aclara el lactato); las ganancias construidas para abarcar las **FR escritas** de los dos casos. | VERIFICADO |
+| FD-IDENT-04 | **Seis de siete cantidades son `NON_IDENTIFIABLE`; sólo `acid_burden` está `WELL_CONSTRAINED`** (exacta en la llegada desde el HCO₃ escrito). El motivo de las dos del perfil es literal: *no authored observation after arrival*. | VERIFICADO |
+| FD-IDENT-05 | **Recomendación (no es elegir tres números):** o el caso **declara una observación posterior a la llegada** —un gas o un bicarbonato de control a los 30 o 60 minutos— que identifique `(B, tau)`, **o** se acepta la **región** de nueve pares con su sensibilidad publicada, como ya se hizo con la región conjunta de presión. Es decisión de **diseño del caso**, no de parametrización. | ABIERTA |

@@ -11,9 +11,9 @@ byte por byte lo que el índice fija (`v8`), y que un sucesor deja donde estaba 
 raíz, sin ciclos y sin huérfanos. `v8` fija cada archivo; nadie seguía los enlaces.
 
 QUÉ MIDE
-  §1  los nueve registros publicados del ejemplo, y que ninguno es byte por byte otro;
+  §1  los once registros publicados del ejemplo, y que ninguno es byte por byte otro;
   §2  la cadena: una sola raíz (`supersedes` vacío), cada eslabón nombra un archivo que existe, sin ciclos;
-  §3  la evidencia: los nueve comparten el **mismo** `source_data_digest`, porque lo que cambia es el código que lee
+  §3  la evidencia: los once comparten el **mismo** `source_data_digest`, porque lo que cambia es el código que lee
       los eventos, no los eventos --que es justo lo que el contrato de versionado dice;
   §4  la **única** colisión de identidad del árbol, y que es el par en paralelo que se ordenó conservar íntegro.
 
@@ -28,6 +28,20 @@ import pathlib
 
 RUTA = pathlib.Path("docs/revision")
 PATRON = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE*.json"
+
+#: Cuántos registros del ejemplo hay publicados. 2026-12-29 (`FD-GREEN-20`), conteo actualizado: 9 -> **11**, y la
+#: cifra llevaba **uno sin mover**. Los dos que entraron desde que se escribió este arnés (`0ec126fd`) son sucesores
+#: que el contrato de versionado obliga a sellar cuando cambia el código que lee los eventos, y de los dos **sólo uno
+#: es de este cambio**:
+#:   · `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_8.json` -- `9147db22`, la versión `CT-4` del lector, que pasó sin
+#:     tocar este arnés y lo dejó en rojo;
+#:   · `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_9.json` -- **este** cambio, el sucesor que obliga a sellar la
+#:     reparación del `NameError` de `STATED` en `clinical_trace._framing_use`.
+#: La cifra se deja explícita, y no derivada del propio glob, justamente para que crecer siga costando esta línea: un
+#: conteo que se calculara solo dejaría de delatar un sello que nadie declaró. Lo que el arnés protege --una sola
+#: raíz, cada eslabón con su archivo, sin ciclos, la misma evidencia debajo y la única colisión conservada-- se exige
+#: igual más abajo y no depende de este número.
+PUBLICADOS = 11
 
 #: El par cuya identidad colisiona a propósito: dos representaciones de la misma sucesión, conservadas íntegras.
 PAR_EN_PARALELO = ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3.json",
@@ -60,18 +74,18 @@ def _antecesor(provenance: dict) -> str | None:
 
 
 # == 1 · los registros publicados ==================================================================================
-def test_a1_hay_nueve_registros_publicados_del_ejemplo():
-    assert len(_registros()) == 9, sorted(_registros())
+def test_a1_hay_once_registros_publicados_del_ejemplo():
+    assert len(_registros()) == PUBLICADOS, sorted(_registros())
 
 
 def test_a2_ninguno_es_byte_por_byte_otro():
     """Dos tienen el mismo largo y distinto contenido: el largo no basta, la huella sí."""
     registros = _registros()
     huellas = [datos["sha256"] for datos in registros.values()]
-    assert len(set(huellas)) == 9, "hay dos registros idénticos"
+    assert len(set(huellas)) == PUBLICADOS, "hay dos registros idénticos"
     # y que el largo por sí solo no distinguía: al menos dos lo comparten
     largos = [datos["bytes"] for datos in registros.values()]
-    assert len(set(largos)) < 9, largos
+    assert len(set(largos)) < PUBLICADOS, largos
 
 
 # == 2 · la cadena, recorrida =======================================================================================
@@ -110,7 +124,7 @@ def test_b4_la_cadena_principal_tiene_ocho_eslabones_desde_el_septimo_sucesor():
 
 
 # == 3 · la evidencia es la misma, y eso es lo que el contrato dice ================================================
-def test_c1_los_nueve_comparten_el_mismo_digesto_de_su_evidencia():
+def test_c1_los_once_comparten_el_mismo_digesto_de_su_evidencia():
     """Lo que cambia entre un registro y su sucesor es el CÓDIGO que lee los eventos, no los eventos."""
     digestos = {datos["provenance"]["source_data_digest"] for datos in _registros().values()}
     assert len(digestos) == 1, sorted(digestos)

@@ -91,7 +91,20 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 # representaciones anteriores siguen indexadas con sus bytes y ningun pin anterior se edito. El valor anterior,
 # d9b1d890adac9c541a6061e8ca160951678324ed3f438c700e971653148e6154, es el de esas mismas 153 entradas bajo
 # `CT-2`. `LEGACY_ENTRIES_DIGEST` no se movio.
-ALL_ENTRIES_DIGEST = "2fcfe06a66ace259a416040c9176c4dff6235ce324231d8b0285549b67c9cff4"
+#
+# 2026-12-29 (`FD-GREEN-20`): 154 -> **158**, y la constante llevaba **tres registros sin mover**, que es justo lo
+# que esta guarda existe para delatar. Medido contra `895c124b`, que es donde se fijo el valor anterior, desde
+# entonces se indexaron cuatro registros y solo UNO es de este cambio:
+#   · `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_8.json` -- `9147db22`, la version `CT-4` del lector;
+#   · `PHASE2_AMENDMENT_6.json` -- `8c32cf47`, el bloqueo AV estructural, CANDIDATE;
+#   · `PHASE2_AMENDMENT_7.json` -- `102a9e99`, la procedencia del deterioro de consciencia de llegada, CANDIDATE;
+#   · `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_9.json` -- **este** cambio, el sucesor que obliga a sellar la
+#     reparacion del `NameError` de `STATED` en `clinical_trace._framing_use`.
+# Con las tres primeras y sin la cuarta el indice daba
+# `fe75f203d75dc98a9774ada48ca933a06fb9e9cd71ed7a13bc9d1902f1cf9791`, y se deja escrito aqui para que un lector vea
+# cual de los dos tramos es de quien en vez de tener que recalcularlo. Ningun pin anterior se edito, ningun registro
+# sellado se reescribio y `LEGACY_ENTRIES_DIGEST` no se movio: el indice solo crecio.
+ALL_ENTRIES_DIGEST = "e2e04c494085b3e96550bab331d033c91f364960cee0a0d6e54bb854da8f6f64"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

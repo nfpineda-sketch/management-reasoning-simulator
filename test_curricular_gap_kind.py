@@ -22,7 +22,7 @@ def _program():
 
 
 def test_a1_los_dos_huecos_del_encuadre_se_cerraron_y_los_que_quedan_son_otros_tres():
-    """Reemplaza a `test_a1_los_dos_huecos_reales_son_la_entrega_de_turno_y_el_contexto_de_casos_recientes`.
+    """`FD-GREEN-03`. Reemplaza a `test_a1_los_dos_huecos_reales_son_la_entrega_de_turno_y_el_contexto_de_casos_recientes`.
 
     Aquella prueba protegía que los DOS huecos de mecanismo fueran exactamente el traspaso y el contexto de caso
     reciente. Esta protege lo mismo, con el sujeto donde quedó: esos dos **ya no son huecos** —y se exige que digan

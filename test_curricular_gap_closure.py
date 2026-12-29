@@ -58,7 +58,7 @@ EVENT = {"trace_schema": "management_trace_v1", "decision_time_min": 0, "respons
 
 
 def test_h1_the_remaining_gaps_are_three_and_each_one_says_what_it_lacks():
-    """Reemplaza a `test_h1_the_remaining_gaps_are_four_and_each_one_says_what_it_lacks`.
+    """`FD-GREEN-01`. Reemplaza a `test_h1_the_remaining_gaps_are_four_and_each_one_says_what_it_lacks`.
 
     Protege lo mismo, en las dos direcciones: que cada hueco que queda diga de qué clase de problema se trata, de
     dónde se leyó y qué lo cerraría, y que ningún motivo declarado nombre un comportamiento que en realidad SÍ se
@@ -106,7 +106,7 @@ def test_h1_the_remaining_gaps_are_three_and_each_one_says_what_it_lacks():
 
 
 def test_h2_CT4_closed_the_conduct_half_and_the_two_halves_never_share_a_field():
-    """Reemplaza a `test_h2_CT2_closed_the_material_half_of_the_framing_and_not_the_conduct_half`, cuyo nombre y cuyo
+    """`FD-GREEN-02`. Reemplaza a `test_h2_CT2_closed_the_material_half_of_the_framing_and_not_the_conduct_half`, cuyo nombre y cuyo
     punto 4 quedaron falsos el mismo 2026-12-28, unas horas despues, cuando `CT-4` cerro tambien la mitad de
     conducta. Aquella reemplazo a su vez a `test_h2_the_two_framing_gaps_cannot_be_closed_with_what_exists_today`.
 
