@@ -258,19 +258,40 @@ def test_d1_la_vista_la_importan_modulos_del_tiempo_de_ejecucion_y_no_solo_las_p
 
 
 def test_d2_el_texto_visible_es_identico_con_la_vista_apagada_y_encendida(monkeypatch):
-    """El procedimiento ANTES/DESPUÉS en su parte determinista: la celda real, los mismos caracteres."""
+    """El procedimiento ANTES/DESPUÉS en su parte determinista: las pantallas reales, los mismos caracteres.
+
+    Seis estados, los dos idiomas, la rejilla entera y la dirección de la respuesta de perfusión. Medido aparte
+    contra el árbol base (commit `cca6c42b`): la salida es **byte por byte idéntica** antes del cambio, después con
+    la vista apagada y después con la vista encendida. La parte de navegador del procedimiento **no** se corrió.
+    """
     import app
     snapshot = {"sim_time_min": 15, "sbp": 88, "dbp": 54, "map": 65, "hr": 124, "spo2": 97,
                 "respiratory_rate": 26, "work_of_breathing": "Normal", "crt": 5.4, "extremities": "Cool",
                 "mental_status": "Alert", "respiratory_support": "Room air",
                 "peripheral_perfusion": "impaired", "pulse_present": True}
     state = {"observable": dict(snapshot), "sim_time": 15}
+    variants = (snapshot,
+                {**snapshot, "crt": None},                               # «Not measured»
+                {**snapshot, "pulse_present": False},                    # «Not measurable»
+                {**snapshot, "crt": 8.0, "extremities": "Cold", "peripheral_perfusion": "critical"},
+                {**snapshot, "crt": 2, "extremities": "Warm", "peripheral_perfusion": "preserved"},
+                {**snapshot, "extremities": None})
+
+    def render(variant):
+        own = {"observable": dict(variant), "sim_time": 15}
+        return (app._vitals_cells(variant, "en", state=own),
+                app._vitals_cells(variant, "es", state=own),
+                app._vitals_grid_html(variant, "live", state=own),
+                app._perfusion_response_direction(
+                    {"state_before": {"observable": {**variant, "crt": 5.4, "sbp": 88}},
+                     "state_after": {"observable": {**variant, "crt": 3.0, "sbp": 100}}}))
+
     monkeypatch.delenv(view.SWITCH, raising=False)
-    off = app._vitals_cells(snapshot, "en", state=state)
+    off = [render(variant) for variant in variants]
     monkeypatch.setenv(view.SWITCH, view.MODE_ROUTED)
-    on = app._vitals_cells(snapshot, "en", state=state)
+    on = [render(variant) for variant in variants]
     assert off == on
-    assert ("CRT · EXTREMITIES", "5.4 s · Cool") in off
+    assert ("CRT · EXTREMITIES", "5.4 s · Cool") in app._vitals_cells(snapshot, "en", state=state)
 
 
 def test_d3_el_paso_seis_no_se_cumple_y_lo_que_falta_esta_nombrado():
