@@ -10221,3 +10221,31 @@ mecanismo, no de currículo, y va a la hoja de ruta.
 Estas cinco entradas tomaron `TD-640` a `TD-644`, dejando libre el tramo `TD-624`–`TD-639` para las líneas que
 corrían en paralelo el mismo día. Si el merge encuentra una colisión, **se renumera ésta** y no la otra, según la
 regla que fijó `TD-199`. Las filas `FD-OPPTYPE-01` a `FD-OPPTYPE-07` quedan propuestas en el Decision File.
+
+### TD-635 — un commit publicado cuyo mensaje no describe ocho de sus archivos
+
+**Abierta, y deliberadamente NO reparada: el historial no se reescribe.**
+
+Varios agentes trabajando en paralelo compartieron el **mismo árbol de trabajo**. Uno hizo `checkout` de otra rama
+mientras otro tenía archivos sin commitear, y esos archivos quedaron barridos dentro de un commit ajeno. Resultado
+medido con `git show --stat 1959fcf2`:
+
+El commit **`1959fcf2`**, titulado «Los dos hallazgos curriculares reciben número, y el paquete de decisiones»,
+contiene 10 archivos. **Dos** corresponden a su mensaje (`docs/REGISTRO_DEUDA_TECNICA.md`,
+`docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`). Los **ocho** restantes son de la línea respiratoria y su mensaje
+**no los menciona**: `phase8_respiratory/{__init__,dimensions,distress,exhaustion,patients}.py`,
+`test_phase8_respiratory.py`, `test_phase8_respiratory_analysis.py` y una línea de `test_shadow_core_isolation.py`.
+Son 1 494 inserciones, de las que la gran mayoría no son lo que el mensaje anuncia.
+
+**Nada se perdió**: el trabajo está íntegro y después se publicó también en `phase-8-respiratory-exhaustion`
+(`e46afeb2`, `0ba30051`, `6974dee8`). Lo que está dañado es la **legibilidad del historial**: quien lea ese
+mensaje no sabrá qué contiene.
+
+**Por qué no se repara:** reescribir un commit publicado es exactamente lo que el proyecto prohíbe para los
+registros, y rehacerlo invalidaría las referencias que ya lo citan. Queda **declarado** aquí, que es el remedio que
+el proyecto usa para un registro que no puede corregirse en su sitio.
+
+**Medida de proceso, para no repetirlo:** un **worktree por agente**. Los worktrees bajo `.claude/worktrees/` ya
+existen y git los ignora, pero no se estaban usando de forma sistemática; el agente respiratorio se mudó a uno sólo
+**después** de la pérdida. Nota lateral ya conocida: esos worktrees ensucian cualquier censo que recorra la raíz
+con `rglob`.

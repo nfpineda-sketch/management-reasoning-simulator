@@ -1,5 +1,27 @@
 # El trabajo respiratorio y sus observables
 
+> ## ⚠ CORRECCIÓN DEL 2026-12-29 — **ESTE DOCUMENTO LEYÓ UN ARTEFACTO COMO FISIOLOGÍA**
+>
+> Sus **cifras se reproducen**; lo que no se sostiene es su lectura clínica. La eficiencia mecánica de llegada del
+> asma se **construye** para reproducir la gasometría autorizada **a la frecuencia autorizada**, pero el núcleo
+> expresa **otra** frecuencia (el impulso respiratorio del asma vale cero), así que publica la PaCO₂ **escalada por
+> el cociente de las dos frecuencias**:
+>
+> | caso | PaCO₂ que el banco declara | RR declarada | RR que el núcleo expresa | PaCO₂ publicada | error |
+> |---|---:|---:|---:|---:|---:|
+> | `asthma_49m` | **51,0** | 30,0 | **16,00** | **95,62** | **+44,62 mmHg** |
+> | `asthma_24f` | **31,0** | 34,0 | **21,65** | **48,69** | **+17,69 mmHg** |
+>
+> Los dos cocientes son **el mismo número a nueve decimales**: 95,625 / 51,0 = 30 / 16 = **1,875**.
+>
+> En el caso compensado **el signo clínico está invertido**: el banco declara `asthma_24f` **hipocápnica** (31 mmHg,
+> el asmático que hiperventila) y el núcleo la publica **hipercápnica los 61 minutos** (48,69 → 59,65). No es una
+> diferencia de magnitud: es el paciente contrario.
+>
+> **El cuerpo del documento NO se reescribe** (un registro generado es inmutable). Medición y decisiones pendientes:
+> `docs/PHASE8_RESPIRATORY_COMPLETE_PATIENT.md` y `TD-631`, en la rama `phase-8-respiratory-exhaustion`.
+
+
 **Decisión que lo autoriza:** punto 4 del mandato del 2026-12-29 (`TD-600`) — «Autorizo conectar experimentalmente
 el trabajo respiratorio con los observables pertinentes. **Reutiliza la física existente y no introduzcas
 constantes arbitrarias.**»
