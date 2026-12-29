@@ -300,6 +300,10 @@ almacenada**. Es una barrera, no un olvido, y está comprobada.
 
 ## 7. Decisiones clínicas abiertas
 
+Cada una queda además asentada como deuda técnica: `TD-630` (la publicación de la PaCO2), `TD-631` (el artefacto de
+la PaCO2 y las dos lecturas que lo tomaron por fisiología), `TD-632` (ancla o predicción), `TD-633` (la transmisión
+del asma) y `TD-634` (la velocidad del agotamiento).
+
 | id | la pregunta exacta | alternativas medidas | recomendación |
 |---|---|---|---|
 | **R-D1** | ¿La frecuencia respiratoria de llegada es un **ancla de estado latente** (y derivar de ella es legítimo) o una **predicción a comprobar**? | C1 la trata como ancla y reproduce el arribo exacto sin magnitud nueva; C3 la trata como predicción y deja la PaCO2 en 56,61 contra 51,0 | **Ancla.** El proyecto ya deriva `E` de ella, así que tratarla como predicción obligaría a rehacer `E`. Pero hay que **decidirlo**, no heredarlo por omisión: hoy el repositorio sostiene las dos cosas a la vez |

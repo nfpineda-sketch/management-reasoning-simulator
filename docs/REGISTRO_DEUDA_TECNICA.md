@@ -10105,3 +10105,93 @@ hecho es crear otro programa.
 dejaría cayendo en aquel hallazgo: cambiaría un cuarto programa silencioso por un no-op silencioso, que no es mejor.
 
 **Medido en:** el mismo arnés. **Decisión docente pendiente**, encadenada a `TD-620`.
+
+### TD-630 · `TD-605` no está cerrada: la PaCO2 no llega al derivado y sólo las pruebas importan la capa
+
+**Abierta:** 2026-12-29. **Qué pasa:** medido, `clinical_core.derived.Derived.to_dict()` publica **16 claves** y
+**ninguna es `paco2` ni `ph`**; `runtime_respiratory_view.respiratory_view()` sí publica las diez cantidades, pero
+**sólo si alguien le entrega una `Respiration`**, y los **seis** módulos que importan esa capa son **todos código
+de prueba**. El propio `test_respiratory_work_connection.test_c1` lo afirma y sigue verde.
+
+**Por qué importa:** lo cerrado es «existe una función que publicaría». Lo que falta es el **camino desde un
+paciente hasta una pantalla**, que es una decisión de qué observa el simulador, no una constante.
+
+**Qué la cerraría:** decidir si la PaCO2 y el pH entran en el derivado (lo que **abriría una enmienda**, porque
+`Derived` vive en `clinical_core/`) o si la capa se cablea a un lector declarado. **Decisión docente pendiente.**
+
+**Medido en:** `test_phase8_respiratory.py::test_b1`, `::test_b2`.
+`docs/PHASE8_RESPIRATORY_COMPLETE_PATIENT.md` §1.
+
+### TD-631 · La PaCO2 publicada del asma sobra por el factor exacto del impulso que falta
+
+**Abierta:** 2026-12-29. **Qué pasa:** la eficiencia mecánica de llegada se **construye** para reproducir la
+gasometría autorizada **a la frecuencia autorizada** (`asthma_reference`: `E = PaCO2_ref × demand × intrinsic RR /
+(PaCO2 × RR)`), y el núcleo expresa otra frecuencia porque el impulso respiratorio del asma vale cero. Resultado
+medido: `asthma_49m` **51,0 → 95,62 mmHg (+44,62)** y `asthma_24f` **31,0 → 48,69 (+17,69)**, con los dos cocientes
+**iguales a nueve decimales** (1,875 = 30/16).
+
+**Por qué importa:** en el caso compensado el **signo clínico queda invertido** —el banco lo declara hipocápnico en
+31 mmHg y el núcleo lo publica hipercápnico los 61 minutos—, y dos expedientes ya publicados leyeron el artefacto
+como fisiología: `docs/PHASE7_RESPIRATORY_WORK.md` («la física es clínicamente coherente») y
+`docs/PHASE7_RESPIRATORY_PUBLICATION.md` («el paciente se cansa»), esto último además falsificado por medición: el
+curso de la frecuencia es **idéntico sin el escritor de la enfermedad**, o sea lavado del ácido y no fatiga.
+
+**Qué la cerraría:** cerrar `TD-606` con un aferente que reproduzca la frecuencia de llegada. Medido, el candidato
+`C1` lo hace con **cero magnitudes nuevas** y deja el arribo **exacto**. **Decisión docente pendiente.** Las cifras
+de los dos expedientes anteriores **se reproducen** y no deben reescribirse: lo que corresponde es **anotar su
+lectura clínica en su sitio**.
+
+**Medido en:** `test_phase8_respiratory.py::test_d1`, `::test_d2`, `::test_d3`, `::test_e1`.
+`docs/PHASE8_RESPIRATORY_COMPLETE_PATIENT.md` §2.
+
+### TD-632 · El repositorio sostiene a la vez que la llegada se deriva y que no se resuelve
+
+**Abierta:** 2026-12-29. **Qué pasa:** `clinical_core.derived.arrival_drive` declara «Nothing is solved to match
+the authored HR», mientras `asthma_reference` **sí** deriva la eficiencia de llegada de la PaCO2 y la RR
+autorizadas. Las dos convenciones no pueden regir juntas.
+
+**Por qué importa:** de cuál rija depende si el candidato `C1` de `TD-606` es legítimo (derivar el aferente de la
+frecuencia de llegada, como ya se deriva la eficiencia) o si hay que rehacer la propia eficiencia de llegada.
+
+**Qué la cerraría:** una decisión docente que diga si la frecuencia de llegada es un **ancla de estado latente** o
+una **predicción a comprobar**, y que se aplique a las dos. **Decisión docente pendiente.**
+
+**Medido en:** `docs/PHASE8_RESPIRATORY_COMPLETE_PATIENT.md` §4 (recuadro) y §7, fila `R-D1`.
+
+### TD-633 · El asma no tiene transmisión hipoventilación → oxigenación, y la región existente no se traslada
+
+**Abierta:** 2026-12-29. **Qué pasa:** en el perfil del asma,
+`hypoventilation_oxygenation_transmission_fraction` y `hypoxaemic_drive_mapping` están los dos **UNSET**. Medido:
+en los **seis** candidatos de distress la saturación y la consciencia **no se mueven ni una décima**, con PaCO2 de
+hasta 105 mmHg.
+
+**Por qué importa:** la saturación es de lo poco que la aplicación ya muestra, así que un asma que retiene CO2
+**no enseña nada** de su deterioro. Y la región de la transmisión está clasificada
+`CONDITIONAL_DEVELOPMENT_REGION`: su borde se midió con la profundización del **opioide** a una tasa sintética
+comprometida y «is valid only there», de modo que encenderla en el asma la usaría **fuera de su condición**.
+
+**Qué la cerraría:** medir una región propia para el asma. **No es un interruptor.** **Decisión docente
+pendiente.**
+
+**Medido en:** `test_phase8_respiratory.py::test_f1`, `::test_f2`.
+`docs/PHASE8_RESPIRATORY_COMPLETE_PATIENT.md` §5.
+
+### TD-634 · El agotamiento respiratorio existe como candidato y le falta su única magnitud
+
+**Abierta:** 2026-12-29. **Qué pasa:** el núcleo describe `asthma_49m` como «life-threatening asthma **with
+fatigue**» y `clinical_core.modules.asthma` declara que «fatigue memory is not authorized»: **el paciente
+autorizado tiene fatiga y el modelo no la tiene**. El candidato de la Fase 8 la construye con el índice de carga
+(sin magnitud), el umbral leído de la llegada del propio paciente (sin magnitud) y **una** velocidad nueva, que
+queda como banda de tres testigos re-derivada de su regla.
+
+**Por qué importa:** es el mecanismo que convierte una taquipnea compensatoria en una PaCO2 que sube. Medido, con
+el testigo central la PaCO2 del caso severo va de 51,00 a **67,33** en una hora con la frecuencia clavada en 30.
+
+**Qué la cerraría:** elegir la velocidad. Dos cosas acotan ya la decisión **por medición**: el **tercio superior de
+la banda queda excluido por implausibilidad clínica** (PaCO2 332,56 mmHg, pH 6,49) y el **tercio inferior apenas se
+distingue** de la obstrucción sola. **Decisión docente pendiente**, y la recomendación es revisarla **sobre
+trayectorias clínicas**, nunca pidiendo la cifra suelta. Siguen sin implementar la bradipnea terminal y la
+recuperación tras el tratamiento, cada una por su razón declarada.
+
+**Medido en:** `test_phase8_respiratory.py` sección F (`test_g1` a `test_g11`).
+`docs/PHASE8_RESPIRATORY_COMPLETE_PATIENT.md` §6.
