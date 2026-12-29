@@ -94,6 +94,31 @@ def test_d2_tocar_un_documento_generado_pide_el_bloque_caro():
         assert any(vb.RAZON_GENERADO in r for r in pedidos[vb.BLOQUE_CENSO]), documento
 
 
+def test_d3_el_bloque_que_guarda_un_documento_generado_se_anade_y_no_resta(): 
+    """`GUARDA_DE` es una adición: el documento sigue pidiendo el bloque caro, y además pide el que contiene su
+    guarda byte a byte. Sin la adición, tocar a mano el tercer documento generado correría 80 segundos del bloque
+    caro y **no** correría la prueba que lo habría cazado."""
+    for documento, bloque in vb.GUARDA_DE.items():
+        assert documento in vb.GENERADOS, documento
+        assert bloque in vb.BLOQUES, bloque
+        pedidos = vb.bloques_para((documento,))
+        assert vb.BLOQUE_CENSO in pedidos, documento
+        assert bloque in pedidos, documento
+        assert any(vb.RAZON_GUARDA_PROPIA in r for r in pedidos[bloque]), documento
+
+
+def test_d4_la_guarda_que_cada_documento_nombra_corre_de_verdad_en_ese_bloque():
+    """Y no es una etiqueta: el archivo que compara el documento con su generador tiene que estar en el contenido
+    del bloque que `GUARDA_DE` nombra."""
+    for documento, bloque in vb.GUARDA_DE.items():
+        generador = vb.GENERADOS[documento].rsplit(".", 1)[0]
+        arnes = generador.replace("_analysis", "") + ".py"
+        assert arnes in vb.CONTENIDO[bloque], (documento, arnes, vb.CONTENIDO[bloque])
+        assert pathlib.Path(arnes).is_file(), arnes
+        texto = pathlib.Path(arnes).read_text(encoding="utf-8")
+        assert documento.rsplit("/", 1)[-1] in texto or "DOCUMENTO" in texto, arnes
+
+
 # == E · las economías son reales y están acotadas ==============================================================
 def test_e1_un_arnes_con_prefijo_test_no_pide_el_bloque_caro():
     """La economía que el mandato autoriza: añadir un arnés `test_` no mueve el censo, medido en `TD-551` y

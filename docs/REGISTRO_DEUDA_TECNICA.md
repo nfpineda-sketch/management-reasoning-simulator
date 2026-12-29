@@ -10536,3 +10536,110 @@ hoy pospuesto.
 **Recomendación:** que cada capa lleve su criterio **en el código**, como `perfusion_view` ya hace, y que una prueba
 lo evalúe. No se implementa aquí porque tocaría nueve módulos de las capas de las Fases 3 a 6, y varios son de sólo
 desarrollo.
+
+### TD-740 · la aprobación de lectura formativa vive fuera del registro, y las dos fuentes difieren
+
+**ABIERTA (2026-12-29).** El punto 8 del mandato aprobó el marco de Medicina de Urgencia «para lectura formativa en
+el entorno correspondiente». La firma y la procedencia versionadas están en `curricular_chain/formative_grant.py`
+(`EM_FORMATIVE_READING_GRANT_V1`), y la aprobación se honra sobre el programa que esa concesión **construye**, no
+sobre `curricular_registry.emergency_medicine()`, que sigue sin aprobación.
+
+Medido: conceder la aprobación dentro de `emergency_medicine()` pondría en rojo **nueve** arneses publicados que
+afirman hoy que ningún marco está aprobado (`test_phase3_reasoning_evidence.py`, `test_retrospective_capture.py`,
+`test_integration_cost.py`, `test_curricular_chain.py`, `test_phase3_competency_e2e.py`,
+`test_phase3_competency_cases.py`, `test_phase5_demo_route_feedback.py`, `test_reasoning_consolidation.py`,
+`test_curricular_intake.py`). La aprobación es «en el entorno correspondiente», así que un programa usado fuera de
+él no la lleva y esos arneses siguen diciendo la verdad.
+
+**El residuo:** hay dos respuestas a «¿este marco está aprobado para lectura formativa?» según se pregunte al
+registro o a la concesión, y nada obliga a que coincidan. Mientras ninguna pantalla lea la aprobación, la diferencia
+no se ve; en cuanto una la lea, hay que decidir cuál es la fuente.
+
+**Criterio de retiro:** una decisión docente que diga si el entorno formativo es una propiedad del programa o del
+sitio que lo lee, y, con ella, una sola respuesta.
+
+### TD-741 · la escalera de seis etapas y el registro contestan distinto sobre la misma aprobación
+
+**ABIERTA (2026-12-29).** La aprobación de hoy corresponde a la cuarta etapa de la escalera
+(`test_curriculum_stage_ladder_analysis.FORMATIVE_USE` ↔ `APPROVED_FOR_FORMATIVE_READING`). La escalera **no admite
+saltos** y las etapas 1 a 3 siguen `NOT_GRANTED` para todos los programas, así que:
+
+- el **registro** honra la decisión y responde `APPROVED_AS_A_FORMATIVE_READING_FRAMEWORK`;
+- la **escalera** responde `NOT_GRANTED`, porque las anteriores no están concedidas.
+
+Es la misma forma de `TD-251`, que `FD-CURR4-05` cerró para el camino del campo `approval`: la respuesta vuelve a
+depender de a quién se pregunte. Queda **medido y no resuelto** en `formative_grant.measured_against_the_ladder()`,
+porque elegir en silencio entre dos fuentes es lo que `CLAUDE.md` prohíbe.
+
+**Lo único que las dos lecturas comparten, comprobado:** ninguna abre la evaluación de competencia. La sexta etapa
+sigue cerrada por las dos vías.
+
+**Criterio de retiro:** una decisión docente que conceda las etapas 1 a 3 —o que declare que esta aprobación no pasa
+por la escalera—, y una prueba que exija una sola respuesta.
+
+### TD-742 · dos de las siete oportunidades contextuales no tienen dónde registrarse, y se declara por qué
+
+**ABIERTA (2026-12-29).** De las siete oportunidades que el punto 8 aprobó, **tres** no tienen campo en el registro
+y una cuarta —adaptar el manejo— no debe tenerlo porque es una relación entre pasos. De las tres, sólo
+**decidir no intervenir** pasó los dos filtros del mandato y recibió casilla
+(`non_intervention_capture`, apagada por omisión).
+
+Las otras dos quedan declaradas con su razón, en
+`curricular_chain.contextual_opportunities.CAPTURE_VERDICT`:
+
+- **reconocer estabilidad**: ofrecer la casilla sólo cuando el paciente está estable exige un **criterio clínico de
+  estabilidad por familia** que nadie ha declarado; sin él, se ofrecería siempre.
+- **expresar incertidumbre**: cualquier decisión puede ser incierta, de modo que su ocasión son **todos** los turnos,
+  y una casilla en todos los turnos es el cuestionario paralelo que el mandato prohíbe.
+
+**Criterio de retiro:** para la primera, un criterio clínico declarado; para la segunda, una decisión docente sobre
+si la incertidumbre se recoge **una vez por encuentro** en lugar de por turno, que cambia lo que la evidencia
+significa.
+
+### TD-743 · la casilla de no-intervención no está cableada a ninguna pantalla
+
+**ABIERTA (2026-12-29).** `non_intervention_capture` está completa, probada y apagada por omisión, y **ningún módulo
+de la aplicación la importa**: `app.py` es byte a byte el del árbol base. Con la compuerta cerrada el encuentro es
+idéntico al de hoy porque la casilla **no existe en ninguna pantalla**, que es la forma más fuerte de esa garantía y
+también su límite: **ningún residente puede escribir todavía en ella**, así que no hay ni una palabra capturada y la
+oportunidad «decidir no intervenir» sigue sin evidencia en cualquier encuentro real.
+
+Cablearla cambia lo que el residente ve, aunque sea detrás de una compuerta, y eso no está autorizado por este
+encargo.
+
+**Criterio de retiro:** una decisión docente que autorice mostrarla en el turno, y la comprobación ANTES/DESPUÉS de
+que con la compuerta cerrada la pantalla no cambia.
+
+### TD-744 · el orden de los siete eslabones del mandato y el del repositorio no coinciden
+
+**ABIERTA (2026-12-29).** Son los **mismos siete** eslabones y el orden **no es el mismo**: el mandato enumera el
+horizonte de reevaluación en cuarto lugar (hipótesis → decisión → expectativa → **horizonte** → resultado →
+comparación → adaptación) y `test_reasoning_consolidation_analysis.LINK_TITLES` lo pone en quinto, después del
+resultado observado.
+
+Los dos órdenes quedan declarados en `curricular_chain.contextual_opportunities`
+(`LINKS` y `LINKS_AS_THE_REPOSITORY_ORDERS_THEM`) y **ninguno se reordena en silencio**. La diferencia es de
+presentación y no de contenido: ninguno de los siete se añade ni se quita, y la discrepancia es dónde cae un eslabón
+que el residente escribe **antes** de ver pero que habla de lo que mirará **después**.
+
+**Criterio de retiro:** una decisión docente sobre qué orden muestra una pantalla, cuando alguna lo muestre.
+
+### TD-745 · la segunda mitad de `TD-281` se cierra midiendo, no reparando
+
+**ABIERTA (2026-12-29).** `TD-281` decía que el intento marca el bloque `decision_review` entero
+`retrospective: True` y que tres de sus cuatro preguntas no preguntan por lo que ya pasó. La **primera mitad** la
+cerró `FD-REAS2` en la capa de lectura (`curricular_behaviors.reflection_of` dice a qué pregunta contesta cada
+respuesta). La segunda mitad era la marca en los **intentos ya guardados**.
+
+El punto 9 del mandato prohíbe los rellenos retroactivos masivos, así que reescribir los intentos está descartado por
+decisión, no por dificultad. Lo que sí se puede garantizar —y es lo que se midió— es que **ningún módulo de la
+aplicación lee esa marca**: el recorrido del árbol devuelve **0 lectores** de
+`decision_review[...]["retrospective"]` fuera de los arneses, con su control positivo
+(`test_contextual_opportunities.py::test_f2` y `test_f3`). La marca se sigue escribiendo donde estaba, en `app.py`,
+sin tocar un solo intento.
+
+**El residuo:** la garantía es de hoy, no estructural. Nada impide que un módulo nuevo la lea mañana; lo único que
+hay es una prueba que lo cazaría.
+
+**Criterio de retiro:** que la marca pase a llevar la dirección de cada pregunta en el momento de escribirse, lo cual
+cambia el contenido de los intentos nuevos y es decisión docente.
