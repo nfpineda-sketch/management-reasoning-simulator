@@ -9820,3 +9820,14 @@ tres fuentes del basal —declarado, escape, o no declarado— y **sin ninguna c
 hoy:** abrirla con la Enmienda 7 todavía `CANDIDATE` detendría otra vez la autoridad viva de presión de GI y
 obligaría a una sexta re-ligación de concesiones; es decisión docente. **Medido en:**
 `test_arrival_heart_rate_decomposition.test_c2`. **Decisión:** FD-RATE2-04 y FD-RATE2-06.
+
+### TD-604 · El pulso del núcleo no reproduce la frecuencia de llegada en seis de ocho casos
+**Abierta:** 2026-12-29. **Qué pasa:** el núcleo deriva `pulse_rate_bpm` desde la frecuencia intrínseca, y como la
+compensación simpática de llegada no tiene campo (`TD-603`), arranca en un valor distinto del que el caso declara:
+asma −52,00 /min, embolia −36,36, ACS −28,85, y diferencias menores en otros tres. **Por qué importa:** es la
+comprobación 5 del punto 3 —«que no hay doble actualización ni contradicciones con el motor heredado»— y bloquea la
+transferencia de `pulse_rate_bpm` en seis de los ocho casos con adaptador registrado. **Qué la cerraría:** la
+Enmienda 8, que separa el basal del observado. **Lo que no bloquea:** los **dos** casos de GI dan salto 0,00 y su
+transferencia es viable hoy. **Procedencia:** preexistente y general (asma y embolia idénticos antes de los cambios
+del 2026-12-29); en ACS el punto 2 movió la magnitud de −20,16 a −28,85 al pasar de una referencia fija al arribo
+real. **Medido en:** `test_pulse_rate_transfer.test_b2` y `test_b4`. **Decisión:** FD-PULSE-02 y FD-PULSE-03.

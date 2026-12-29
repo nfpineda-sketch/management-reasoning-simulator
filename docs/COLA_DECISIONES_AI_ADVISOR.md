@@ -5282,3 +5282,19 @@ el residente. Expediente: `docs/PHASE7_ARRIVAL_HEART_RATE.md`.
 
 **Sin:** tocar la concurrencia, los trabajos, los fragmentos, la conciliación ni ningún candidato en certificación;
 sin relanzar ni cancelar ninguna ejecución. Expediente: `docs/PHASE7_CERTIFICATION_CONCURRENCY.md`.
+
+## 2026-12-29 · Punto 3: la primera transferencia de un observable, `pulse_rate_bpm`
+
+| id | decisión | estado |
+|---|---|---|
+| FD-PULSE-01 | **El núcleo sí calcula el pulso y lo mueve** (+5,45 /min en GI y +9,06 en la embolia en sesenta minutos): hay mecanismo detrás y no un valor arrastrado. | VERIFICADO |
+| FD-PULSE-02 | **Pero arranca en un valor distinto del que el caso declara, y en tres familias el salto es clínicamente enorme:** asma −52,00, embolia −36,36, ACS −28,85. **Transferirlo hoy haría que el asma saltara de 132 a 80 en el minuto cero**, delante del residente. La causa es `TD-603`: la compensación simpática de llegada no tiene campo. | VERIFICADO |
+| FD-PULSE-03 | **Procedencia verificada sobre el árbol anterior:** el salto del asma y el de la embolia son **idénticos** antes de los cambios del 2026-12-29, así que el defecto es **preexistente y general**. En el ACS ya existía (−20,16) y el punto 2 lo movió a −28,85 al pasar de una referencia fija al arribo real: **no lo creó, lo hizo más visible**. | VERIFICADO |
+| FD-PULSE-04 | **La hemorragia digestiva está lista:** sus **dos** casos dan salto exactamente **0,00**, y son los dos que ya tienen autoridad viva de presión. Es «un dominio con condiciones suficientes de aceptación», y el mandato dice que no se bloquee esperando al resto de la fisiología. | VERIFICADO |
+| FD-PULSE-05 | **Tres de las seis comprobaciones se cumplen**, y las otras tres **no se disfrazan**: única fuente autorizada **sí**; usa su mecanismo **sí**; responde a las intervenciones **sí** (sangre −5,45 /min, cristaloide −2,84, oxígeno −0,30: el orden clínicamente esperable); la aplicación lo muestra **no** (`COMMON_VIEW_READERS` vacío); sin contradicción **no** en general y **sí** en GI; retirada verificable **no probada**, porque ninguna transferencia se ha ejecutado. | VERIFICADO |
+| FD-PULSE-06 | **Lo que hace creíble la tercera comprobación:** los dos pacientes de GI concuerdan dentro de **0,1 /min**. Un mecanismo común da el mismo efecto a dos pacientes distintos; un ajuste por caso no. | VERIFICADO |
+| FD-PULSE-07 | **Transferir el pulso de GI no sustituye el motor de GI:** la frecuencia respiratoria, la saturación, el relleno y la consciencia seguirían en el motor heredado en los mismos pacientes. Es **un** observable de nueve. | DECLARADO |
+
+**Sin:** transferir nada, abrir concesión, tocar `COMMON_VIEW_READERS`, sustituir el motor de ninguna familia,
+cambiar lo que ve el residente, editar `clinical_core/` ni abrir la Enmienda 8;
+`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. Expediente: `docs/PHASE7_PULSE_RATE_TRANSFER.md`.
