@@ -289,3 +289,45 @@ registro de la séptima se editó porque el índice lo declara `LINEAGE_RECORD_O
 Queda abierto, con su deuda y su medición: `TD-690` (los rojos que preguntan por un solo eslabón, que declarar en la
 séptima no cierra **por diseño**), `TD-691` (un `SyntaxError` llegó a la cabeza publicada y abortaba la colección
 entera) y `TD-692` (las concesiones siguen ligadas a un digesto que dejó de ser el vivo en `e12c0bfd`).
+
+### 10.6 Segundo sitio donde la declaración no se honraba: el mapa de fuentes que llega de fuera
+
+Hallado midiendo, igual que el anterior. `closure_sources_of` **recibe** el mapa de fuentes del llamador, y la vista
+que la etapa instala sólo redirige a los lectores que **buscan** ellos mismos los hashes vivos: un mapa entregado se
+leyó antes de todo eso. a3, a2 y a1 sustituyen sólo los archivos de **sus** tablas, los 21 del mecanismo no están en
+ninguna, y sus hashes reparados pasaban de largo. Medido: entregado el mapa vivo, `a7.closure_sources_of` devolvía
+`c890c0fbb943…` donde el cierre es `22b90a6f7f38…`.
+
+La etapa sustituye ahora sus propios archivos declarados en el mapa **antes** de preguntar hacia abajo —que es lo
+que cada `aN_sources` ya hace con el mapa que construye— y es **idempotente**: componerlo dos veces no deja caer
+nada dos veces ni sustituye otra cosa.
+
+Con eso vuelven al verde las cuatro guardas de «el digesto del cierre de la Fase 2 no se movió». Tres de ellas
+(`test_h1`, `test_r17`, `test_e6`) ya preguntaban por el accesor uniforme de la etapa activa y pasaron solas;
+`test_u28` preguntaba por `amendment_3.closure_sources_of` —una generación nombrada— y pasa a preguntar por
+`newest.closure_sources_of`, **sin que cambie ninguna de sus aserciones**: 141 fuentes, `rs.PHASE2_DIGEST`, y el
+árbol vivo sigue teniendo que diferir de él. Es la tercera «adaptación declarada» del mismo arnés, después de
+FD-A4-05 y de la de la quinta enmienda, y las dos anteriores ya pedían por escrito exactamente esto.
+
+### 10.7 El balance, sobre 106 archivos de prueba y los cuatro árboles
+
+Los 106 archivos que nombran el linaje, el núcleo común o la evidencia del sucesor, con la misma invocación y
+`--continue-on-collection-errors` en los cuatro:
+
+| árbol | fallas | errores | **rojos únicos** | aprobadas |
+|---|---:|---:|---:|---:|
+| `01e61a07`, antes de la reparación | 523 | 266 | **789** | 1658 |
+| `e12c0bfd`, reparación **sin declarar** (cabeza publicada) | 607 | 269 | **876** | 1545 |
+| `28dcf694`, reparación **declarada** | 581 | 262 | **843** | 1585 |
+| `e365ad9b`, + el mapa de fuentes | 577 | 262 | **839** | 1590 |
+
+- **Frente a la cabeza publicada: 38 rojos cerrados y 1 «nuevo»**, que no es nuevo —
+  `test_i6…[acs]` era **ERROR** allí, porque su fixture no lograba reconstruir el árbol de la Enmienda 4, y aquí es
+  **FALLA**: es `TD-611`, el rojo conocido y **no relajado**, que vuelve a verse porque la fixture tras la que estaba
+  escondido quedó reparada. Las otras cinco familias de ese mismo parametrizado **pasan**.
+- **La reparación abrió 94 rojos. Declararla cerró 38. Quedan 56**, en dos grupos limpios: **36** son guardas que
+  preguntan por **un solo eslabón** del linaje (`TD-690`) y **20** son la concesión ligada a un digesto que dejó de
+  ser el vivo (`TD-692`).
+- Los **789** rojos de `01e61a07` **no son de esta línea** y no los clasifiqué: son el estado previo de la rama en
+  esta selección de archivos, y buena parte depende de la configuración del entorno (PostgreSQL, vista previa de
+  certificación) más que del código.

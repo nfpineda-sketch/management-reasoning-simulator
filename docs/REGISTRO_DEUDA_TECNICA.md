@@ -10291,7 +10291,22 @@ cada eslabón tiene que declarar sus propias inserciones». No afloja nada: estr
 lista de excepciones, ni recalcular ningún digesto sellado. Y **no lo hice**: son guardas sobre «ningún archivo ni
 constante histórica fue reescrita», y reescribirlas es una decisión del proyecto, no de quien integra la reparación.
 
-**Bloquea:** una certificación técnica limpia de la séptima enmienda mientras existan esos 21 rojos. **No bloquea**
+**Medición ampliada (misma jornada, 106 archivos de prueba, los cuatro árboles).** La cifra de 21 es la del
+conjunto de siete archivos de linaje. Sobre los 106 que nombran el linaje, el núcleo común o la evidencia del
+sucesor: la reparación abrió **94** rojos, declararla cerró **38**, y quedan **56**, en dos grupos limpios —**36** de
+esta deuda y **20** de `TD-692`—. Los 36, por archivo: `test_phase2_amendment_3_lineage.py` (15),
+`test_phase2_amendment_4_lineage.py` (14), `test_phase2_amendment_lineage.py` (4),
+`test_phase2_amendment_2_lineage.py` (1), `test_phase2_amendment_6_lineage.py` (1) y
+`test_phase3_amendment_2_integration.py` (1).
+
+**Lo que sí se cerró por este camino, y por qué importa.** Las cuatro guardas de «el digesto del cierre de la Fase 2
+no se movió» volvieron al verde cuando la etapa pasó a sustituir sus archivos declarados en el mapa de fuentes que se
+le **entrega** (y no sólo en el que construye). Tres de ellas ya preguntaban por el accesor uniforme de la etapa
+activa; la cuarta preguntaba por una generación nombrada. Es decir: **parte de lo que parecía esta deuda era un sitio
+donde la declaración no se honraba, y se arregló**; lo que queda son guardas que preguntan por un eslabón concreto,
+que es otra cosa.
+
+**Bloquea:** una certificación técnica limpia de la séptima enmienda mientras existan esos 36 rojos. **No bloquea**
 la reconstrucción del linaje, que está probada por la cadena.
 
 ---
@@ -10347,6 +10362,13 @@ de módulo resuelve las concesiones publicadas al importarse, y la excepción ab
 compuerta—, como el de la Enmienda 6 (`V10`/`V8`) y el de la Enmienda 7 (`V11`/`V9`). **Tocar una concesión de
 autoridad no estaba en el alcance de este encargo** y lo dejo como decisión: el remedio es conocido y acotado, pero
 es una concesión y no un detalle de mecanismo.
+
+**Alcance medido (106 archivos de prueba).** Son **20** rojos, por archivo:
+`test_phase3_amendment_5_rebind.py` (8), `test_phase3_grant_supersession.py` (6), y uno cada uno en
+`test_phase3_pressure_grant.py`, `test_phase3_ne_authority.py`, `test_phase3_integration_map.py`,
+`test_phase3_physiology_provenance.py`, `test_phase3_pressure_review.py` y `test_phase4_pressure_view.py`. Son los
+que preguntan si la concesión está registrada, fijada y válida, si cada re-ligado es puro y si ninguna versión
+histórica liga el núcleo vivo: todos responden que no, porque la concesión liga un digesto que ya no existe.
 
 **Bloquea:** la lectura de procedencia y, con ella, toda corrida que colecte ese archivo. Es, medido, **el siguiente
 impedimento concreto** de esta rama.
