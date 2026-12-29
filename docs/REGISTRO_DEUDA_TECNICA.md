@@ -9885,3 +9885,36 @@ aplicar, en `phase8_chronotropic/insertion.py`. **Lo que ya está:** la invarian
 GI (61 derivadas, 61 estados y el mismo digesto), el análisis de sensibilidad con los tres testigos de
 `gi_reference.RESTING_HR` —ninguno elegido— y el itinerario de los cuatro mecanismos. **Medido en:**
 `test_phase8_chronotropic_architecture.py` (`test_d1`, `test_d2`, `test_b1`). **Decisión:** pendiente, docente.
+
+### TD-611 · Un punto de perfil desconocido se resuelve en silencio al rincón superior
+**Abierta:** 2026-12-29. **Qué pasa:** `runtime_shadow_families._bundle_profile` devuelve el rincón **superior** de
+la región declarada para **cualquier** cadena que no sea `committed_default`, `midpoint` o `lower`. Medido:
+`profile("CENTER_REFERENCE")`, `profile("esto_no_existe")` y `profile("committed")` devuelven el **mismo objeto** que
+`profile("upper")`. Falla **abierto**, no cerrado. **Por qué importa:** un nombre mal escrito no produce un error,
+produce la esquina más lenta de la región —`sympathetic_decay_tau_min` 15 en vez de 5, `debt_clearance_tau_min` 120
+en vez de 60, `arrival_preload_fraction` 0,7 en vez de 0,5—, y el análisis de sensibilidad de
+`test_phase8_chronotropic_architecture_analysis.py` (`POINT = "CENTER_REFERENCE"`, que es un nombre de **testigo de la
+Enmienda 2**, no un punto de perfil) corrió entero sobre ese rincón sin decirlo: de ahí salió el «la constante que el
+núcleo ya declara, 15 min», que en el perfil comprometido es **5,0** y cuyo 15 es el extremo superior de una banda
+`CANDIDATE` de `calibration` (2 / 5 / 15). **Qué la cerraría:** que el resolutor falle cerrado ante un punto que no
+reconoce, midiendo antes cuántos llamadores pasan hoy una cadena que no es un punto. **Por qué no se reparó aquí:**
+es infraestructura compartida por las doce familias y por ramas de otros encargos, y cambiarla movería mediciones
+ajenas. **Medido en:** `test_phase8_arrival_state_space.py` (`test_d1`, `test_d2`). **Decisión:** pendiente, propia.
+
+### TD-612 · La entrada de llegada de la frecuencia no existe, y no es un problema de arquitectura
+**Abierta:** 2026-12-29. **Qué pasa:** recorridas **2 501** combinaciones de la banda candidata de la intrínseca
+(60–100) por la banda de la deuda de la familia (0–60), evaluadas por su **supremo sobre toda la reserva** y en los
+**tres** puntos reales del perfil, **ninguna** reproduce los 124 /min de `gi_bleed_57m`: el supremo mayor es 112,500 y
+falta **11,5 /min**. El basal más bajo que los alcanzaría es 111,5 /min, contra una banda que topa en 100. La mujer
+(112 /min) sólo se reproduce en la **esquina simultánea** de dos bandas independientes (intrínseca 100 y deuda 58–60),
+que es coincidencia en los extremos y no medición. **Por qué importa:** de los **ocho** lectores declarados del
+impulso común, en la llegada **siete valen cero** —tres por ser desviaciones respecto de la llegada, dos por ganancia
+0,0 y dos por estar `UNSET`— y el único vivo, la deuda, está acotado por una banda de la propia familia. Lo que falta
+no es un mecanismo: es una **entrada**, y declararla es una decisión **clínica**. **Qué la cerraría:** que los casos
+declaren su **severidad de llegada** como paquete correlacionado —basal, deuda y lactato juntos, porque la deuda
+produce lactato y subirla al extremo cuesta **+1,270 mmol/L** al minuto 60 y **+3,804 /min** de frecuencia
+respiratoria—, validado por revisión docente de **trayectorias**, nunca de una magnitud suelta. **Veredicto de
+gobernanza:** `A`, **no hace falta abrir una Enmienda 8** para esto: la separación honesta del basal se consigue
+integrando lo ya representado y está medido que no cambia ni una milésima de ningún paciente. **Medido en:**
+`test_phase8_arrival_state_space_analysis.py` y `test_phase8_arrival_state_space.py` (38 pruebas).
+**Decisión:** pendiente, clínica. **Expediente:** `docs/PHASE8_ARRIVAL_STATE_SPACE.md`.
