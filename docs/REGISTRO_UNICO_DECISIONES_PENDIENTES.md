@@ -914,3 +914,60 @@ hemorragia digestiva —que `TD-176` midió sin severidad de llegada declarada�
 ella por decisión.
 
 **Quién decide.** Docente (metodología) y arquitectura. **Estado:** abierta.
+
+---
+
+## Transferencia efectiva del relleno capilar (2026-12-29)
+
+Tres decisiones del punto 7 del mandato del 2026-12-29, con los seis campos. Evidencia:
+`docs/PHASE8_OBSERVABLE_TRANSFER.md`, rama `phase-8-observable-transfer`. **Ninguna transferencia ocurrió**:
+`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`, `may_write` devuelve `False` y no se tocó ninguna concesión ni
+instantánea.
+
+### TR-1 · ¿Se abre una sucesión declarada del cierre de la Fase 2 para enrutar los cinco lectores ejecutados, o se renuncia a enrutarlos?
+
+1. **Problema.** Los cinco sitios de lectura del relleno que un encuentro real ejecuta están en `family_engine.py` y
+   `cognitive_generator.py`, ambos fuentes de `INPUT_PATH_SOURCES`: enrutarlos mueve los digestos del cierre.
+2. **Alternativas.** (a) Una sucesión declarada, como las dos que ya tuvo el lector de órdenes. (b) Renunciar y
+   dejarlos declarados como bloqueadores, como hizo la presión con sus tres.
+3. **Recomendada: (b).** No por economía: porque el **beneficio medido es cero** para que el valor llegue a la
+   pantalla. Por la ruta de escritura esos lectores reciben el número sin que haya que editar nada. Abrir una
+   sucesión para un beneficio que la medición dice nulo no se justifica.
+4. **Efecto.** Ninguno sobre el paciente ni sobre lo que el residente ve: hoy el texto visible es idéntico carácter
+   por carácter con la vista encendida y apagada.
+5. **Sin resolverla.** Todo el resto del itinerario sigue siendo posible; la plomería y la medición ya están.
+6. **Requisito.** Si se elige (a), la sucesión debe declararse antes de cualquier concesión, con el cierre
+   reconstruible byte a byte.
+
+### TR-2 · ¿La compuerta de recuperación del estado mental se mueve cuando el relleno pasa al núcleo, o se aísla?
+
+1. **Problema.** `family_engine::_perfusion_is_recovered` compara `observable["crt"]` contra
+   `MENTAL_RECOVERY["crt_s"]` y alimenta el contador que sube **el estado mental** un peldaño. El estado mental no
+   es el dominio de la perfusión, y el relleno del núcleo corre hasta **0,56 s** del heredado y cruza los cortes.
+2. **Alternativas.** (a) Dejar que la compuerta siga al valor nuevo. (b) Aislarla antes de cualquier concesión.
+   (c) Conceder sin decir nada de ella.
+3. **Recomendada: (b).** Transferir un observable no debería mover otro de contrabando, y la consciencia ya tiene su
+   propia limitación abierta (`CONSCIOUSNESS_UNDER_TONE_UNRESOLVED`). Como mínimo, que la concesión diga
+   explícitamente qué hace con esta compuerta; (c) no es aceptable.
+4. **Efecto.** Directo sobre el paciente: el estado mental visible podría subir un peldaño por un número que nadie
+   aprobó para ese fin.
+5. **Sin resolverla.** Se puede medir y revisar todo lo demás; lo que no se puede es conceder.
+6. **Requisito.** Resolverla **antes** de cualquier concesión que nombre el relleno.
+
+### TR-3 · ¿Se concede el relleno capilar como dominio de autoridad de desarrollo en hemorragia digestiva?
+
+1. **Problema.** El relleno es el mejor candidato medido —iguala a la presión en las dos mitades del criterio: 15/15
+   de arribo exacto, salto 0,00 y movimiento por el mecanismo de la propia enfermedad en tres familias— pero el paso
+   6 no se cumple (`TD-649`).
+2. **Alternativas.** (a) Conceder ahora. (b) Certificar el linaje → decidir D5 por lotes → revisión docente de
+   trayectorias con el relleno al mando → concesión.
+3. **Recomendada: (b), es decir, todavía no.** Conceder antes sería exactamente «forzar resultados para aumentar los
+   porcentajes de integración», que el mandato prohíbe. Y hay **cero** trayectorias revisadas con este observable
+   como fuente.
+4. **Efecto.** La escritura no mueve un campo sino **tres** —el número y sus dos etiquetas derivadas— y una
+   diferencia de centésimas junto a un corte duro cambia la palabra que el residente lee.
+5. **Sin resolverla.** El resto del itinerario y las demás familias siguen abiertos.
+6. **Requisito.** Las cuatro condiciones docentes de `TD-649`, más la certificación técnica del linaje, que no es una
+   decisión sino una certificación sobre candidato inmutable.
+
+**Quién decide.** Docente (TR-2, TR-3) y arquitectura (TR-1). **Estado:** las tres abiertas.

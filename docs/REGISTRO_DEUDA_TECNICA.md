@@ -10160,3 +10160,46 @@ lleva de verdad a la rama autorizada es éste. Lo que quedó en aquella rama del
 expedientes respiratorios, `TD-635`, `TD-646` y las marcas `· continuación`— sigue ahí y se integrará por
 separado, sin arrastrar las deudas `TD-640`–`TD-645`, que son de esa línea y no de ésta. Es la misma clase de
 contaminación entre líneas que `TD-635` describe, y esta vez la causé yo.
+
+### TD-648 — el motor heredado escribe una palabra de perfusión que no concuerda con su propio número
+
+**ABIERTA (2026-12-29).** Hallada al medir la transferencia del relleno capilar, en
+`docs/PHASE8_OBSERVABLE_TRANSFER.md`.
+
+`family_engine._surface` deriva la palabra de perfusión del relleno **sin redondear** y muestra el número
+**redondeado a un decimal**. Con 5,49 s la pantalla dice «5.5 s» y «impaired», cuando 5,5 s en la escalera del
+propio motor es «severely impaired». **Medido: la palabra escrita y su propio número no concuerdan en 23 de los 60
+minutos** del paciente de 57 años sin tratar.
+
+**No reparada**, y la razón no es el esfuerzo: `family_engine.py` es fuente de
+`clinical_core.calibration.INPUT_PATH_SOURCES`, así que editarlo mueve los digestos del cierre de la Fase 2 y exige
+una sucesión declarada. Afecta a la **palabra**, no al número.
+
+**Importa metodológicamente**, no sólo como defecto: obliga a medir cualquier divergencia entre motores *like for
+like*. Comparar el núcleo contra la palabra escrita habría dado 18 de 60 minutos de desacuerdo en vez de 5 de 60, y
+el exceso no habría sido del núcleo sino de este redondeo.
+
+**Recomendación:** repararlo **dentro** de la primera sucesión que haga falta por otra razón, nunca abriendo una
+para esto solo.
+
+### TD-649 — los cinco lectores del relleno que un encuentro ejecuta están todos en módulos sellados
+
+**ABIERTA (2026-12-29).** Es el paso 6 del punto 7 del mandato —«demuestra que la aplicación lee efectivamente su
+resultado»— y **no se cumple**, dicho así en vez de presentarse como logrado.
+
+Un perfilador sobre un encuentro real de hemorragia digestiva (60 min, una transfusión, sombra encendida) dice que
+los sitios de lectura del relleno que la **ruta del motor ejecuta** son **cinco, y los cinco están sellados** por el
+congelamiento de calibración de la Fase 2: `family_engine::_surface` (60×), `::_perfusion_is_recovered` (60×),
+`::clinical_update`, `::current_findings` y `cognitive_generator::generate_cognitive_encounter`.
+
+El censo del dominio dice que el relleno es **casi cuatro veces más barato** que la presión (44 sitios · 24 módulos
+· 103 lecturas, contra 115 · 56 · 412), y aun así la distancia no es de censo.
+
+**Lo que falta, y de quién es cada cosa:** la certificación técnica del linaje activo (no es decisión: la séptima
+está en `CANDIDATE` y `phase2_digest` se niega con motivo `active_core_certified`, lo que bloquea las 20 celdas);
+una concesión versionada que nombre este observable (hoy la viva cubre `sbp`/`dbp`/`map`); una instantánea de
+parámetros aprobada para él; **cero** trayectorias revisadas con el relleno al mando; y la sucesión declarada —o la
+renuncia expresa a enrutar esos cinco lectores—. Cuatro de las cinco son docentes.
+
+Se enrutaron **dos lectores reales de `app.py`**, no sólo pruebas, porque una capa que sólo importan las pruebas no
+sería una transferencia. **Eso tampoco basta**, y queda dicho.
