@@ -164,3 +164,29 @@ propio detector de escrituras en C2 y control positivo del rechazo del núcleo e
 
 **Fronteras:** ningún módulo de este ciclo escribe nada —comprobado por árbol sintáctico y no por texto, con su
 control positivo—, ninguno edita `clinical_core/` y el censo de módulos raíz sigue en **351**.
+
+---
+
+## ⚠ Corrección del 2026-12-29 · el motivo publicado de esta conclusión quedó falso
+
+**La conclusión no se debilita: se refuerza. Lo que quedó falso es su razón.**
+
+Este documento y `TD-466`–`TD-468` concluyeron que la congestión por precarga alcanza a **un** paciente,
+`acs_70f_left_main`, «el único con reserva de bomba 0,5». **Medido hoy sobre la rama publicada:**
+
+| medición | resultado |
+|---|---|
+| `pump_reserve` de los seis casos de ACS en `committed_default` | **1.0 los seis**, `acs_70f_left_main` incluido |
+| pacientes con adaptador en las seis familias | **15** |
+| de ésos, con reserva de bomba **reducida** (`< 1.0`) | **0** |
+
+**De dónde venía el 0,5.** No del banco, sino de la **referencia fija de la Fase 2** (`clinical_core/acs_reference`).
+`TD-597` (2026-12-29) hizo que el adaptador lea el **arribo del banco**, y el banco no declara una reserva
+reducida en ningún caso con adaptador. Así que hoy el acoplamiento de congestión por precarga **no alcanza a un
+paciente: alcanza a cero**, y está implementado **sin estrenar**.
+
+**Qué queda abierto a decisión docente.** Si algún caso del banco **debe** declarar una reserva de bomba reducida.
+Hasta que se decida, la frase «el único con reserva de bomba 0,5» de las secciones anteriores **no describe el
+estado actual**; se conserva donde está, sin reescribirla, porque era verdadera cuando se midió.
+
+**Las cifras originales no se tocaron.** Esta corrección se añade; no sustituye nada.
