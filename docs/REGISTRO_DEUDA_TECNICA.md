@@ -9483,12 +9483,40 @@ con el pin ya añadido. **Reparado** declarándolas **una vez** en `REBOUND_CORE
 
 ## TD-577 · El registro del cierre de la Fase 2 no cuadra contra el repositorio
 
-**Fecha:** 2026-12-28 · **Estado:** abierto, previo a la Enmienda 6
+**Fecha:** 2026-12-28 · **Estado:** **CERRADO el 2026-12-29** (FD-CLOSURE-01 a FD-CLOSURE-04)
 
-`test_phase2_closure::test_the_closure_record_holds_against_the_repository` falla con cuatro problemas —el conteo de
-módulos, un digesto de congelamiento, la afirmación de aislamiento y el alcance de P2X-3—, y **falla igual sobre la
-base limpia**, con y sin la vista previa de certificación. Es previo y no lo causó esta etapa. No se diagnosticó aquí
-para no mezclarlo con la apertura; el resto del conjunto de linaje (130 pruebas) está verde.
+**Diagnóstico: dos causas, ninguna en el registro sellado ni en el repositorio.** Los siete problemas (no cuatro:
+el conteo anterior era parcial) se reparten en dos grupos.
+
+**Causa 1, en el código de la prueba (reparada).** `_sources()` reconstruía el mapa de fuentes del cierre pasando el
+mapa vivo por `amendment_1.p2x1a_sources`, que deshace la **primera** enmienda y sólo ella. Cada etapa posterior
+añade sus propias fuentes al paquete, así que con la séptima abierta el mapa traía 154 fuentes y el registro
+esperaba las 141 de entonces. De ahí los tres primeros problemas: «the source map is stale», «the Phase-2 digest
+does not recompute» y «the module count is wrong». Reparada repuntándola a `closure_sources_of`, que compone **toda
+la cadena**: devuelve 141 fuentes y el digesto `22b90a6f…`, el del cierre que `CLAUDE.md` declara. **No afloja la
+comprobación: la amplía** de un eslabón a los siete, porque ahora una reversión inexacta en cualquiera de ellos hace
+fallar al registro.
+
+**Causa 2, en el entorno (diagnosticada y guardada).** Los cuatro problemas restantes —la afirmación de aislamiento,
+los once `runtime_*` y el alcance de P2X-3— venían de que **el clon de la sesión es superficial**. La prueba ya
+leía esas dos afirmaciones del árbol del cierre por diseño, con `git log --diff-filter=A`; pero en un clon truncado
+git no puede ver el commit que añadió el archivo cuando queda más atrás del corte, y reporta el commit más antiguo
+**disponible** que lo contiene: aquí el borde mismo del clon, `e89ad475` del 2026-11-23, un árbol donde la Fase 3
+llevaba semanas existiendo y tenía 20 módulos `runtime_*` en la raíz. Con el clon profundizado
+(`git fetch --deepen=2000`), `_closure_commit()` resuelve **`d2cca466…`** —el commit del cierre— y lee **283**
+módulos de la raíz con **0** `runtime_*`: el aislamiento intacto, exactamente como el registro afirma.
+
+**Guarda instalada:** `_closure_commit()` detecta que el commit resuelto es el borde de un clon superficial
+(`.git/shallow`) y **se niega** con un mensaje accionable, en vez de comparar contra otro árbol y afirmar que
+comprobó el cierre. Un clon que no alcanza al cierre no puede verificar el cierre. La mordida está **medida en las
+dos direcciones** (`test_a_shallow_clone_is_detected_instead_of_read_as_the_closure`).
+
+**Verificado:** `test_phase2_closure.py` — **6 aprobadas**, 0 fallas (`python3.11`, clon profundizado).
+**Sin** tocar el registro sellado, sin debilitar ninguna prueba y sin modificar ningún registro histórico.
+
+**Síntoma original (2026-12-28):** `test_phase2_closure::test_the_closure_record_holds_against_the_repository`
+fallaba con cuatro problemas visibles —resultaron siete al listarlos—, y fallaba igual sobre la base limpia, con y
+sin la vista previa de certificación. Era previo y no lo causó la apertura de la Enmienda 6.
 
 ## TD-578 · Cuatro guardas más de «no se tocó el núcleo», y la clase entera
 

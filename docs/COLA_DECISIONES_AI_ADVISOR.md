@@ -5036,3 +5036,16 @@ cambio en `clinical_core/`, en el lector, en `clinical_cases.py`, en `validation
 concesiones, en las instantáneas ni en ningún registro sellado; sin ampliar ninguna autoridad
 (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`), sin cambiar lo que ve el residente, sin tocar `demo-estable` ni
 su despliegue, y con el piloto **pospuesto**. Expediente: `docs/PHASE7_HAEMORRHAGE_CONSOLIDATION.md`.
+
+### 2026-12-29 · `TD-577` diagnosticada y cerrada (punto 5 del mandato)
+
+| id | decisión | estado |
+|---|---|---|
+| FD-CLOSURE-01 | Los problemas eran **siete**, no cuatro, y se reparten en **dos causas**: una en el código de la prueba y otra en el entorno. Ninguna en el registro sellado del cierre ni en el repositorio: los dos estaban bien. | diagnosticado |
+| FD-CLOSURE-02 | **Causa 1 (reparada):** `_sources()` reconstruía el mapa del cierre pasándolo sólo por la reversión de la **primera** enmienda, así que con siete etapas abiertas contaba 154 fuentes contra las 141 del registro. Repuntada a `closure_sources_of`, la cadena completa: 141 fuentes y el digesto `22b90a6f…`, el del cierre. **No afloja la comprobación: la amplía** de un eslabón a los siete. | reparado |
+| FD-CLOSURE-03 | **Causa 2 (diagnosticada):** el clon de la sesión es **superficial**, y `git log --diff-filter=A` reportaba como «el commit del cierre» el **borde** del clon (`e89ad475`, 2026-11-23), un árbol con la Fase 3 ya existiendo y 20 módulos `runtime_*`. Con el clon profundizado resuelve `d2cca466…` y lee **283** módulos con **0** `runtime_*`: el aislamiento intacto, como el registro afirma. | diagnosticado |
+| FD-CLOSURE-04 | **Guarda instalada:** la prueba **detecta** el borde de un clon superficial y se niega con un mensaje accionable, en vez de comparar contra otro árbol y afirmar que comprobó el cierre. La mordida está **medida en las dos direcciones**, no declarada. | implementado |
+
+**Sin:** tocar el registro sellado, debilitar ninguna prueba, modificar ningún registro histórico, tocar
+`clinical_core/`, el lector, `validation/`, los baselines, las concesiones ni las instantáneas; sin ampliar ninguna
+autoridad y sin cambiar lo que ve el residente. Verificado: `test_phase2_closure.py` **6 aprobadas**, 0 fallas.

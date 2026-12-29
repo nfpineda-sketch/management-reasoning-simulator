@@ -58,15 +58,22 @@ def _closure_tree():
 
 
 def _sources() -> dict[str, str]:
-    """The Phase-2 source map as the closure left it, REBUILT from the live files: the live map with the
-    successor stage's own file left out and its one changed source back at the closure's SHA -- which
-    ``amendment_1.p2x1a_sources`` grants only while the declared reversal is proven. Nothing is read from git
-    and nothing is transcribed: if the reversal stopped being exact, this map would stop being the closure's
-    and the record below would fail."""
+    """The Phase-2 source map as the closure left it, REBUILT from the live files through EVERY reversal below
+    the newest stage. Nothing is read from git and nothing is transcribed: if any reversal in the chain stopped
+    being exact, this map would stop being the closure's and the record below would fail.
+
+    `TD-577`: hasta aquí este mapa se reconstruía con `amendment_1.p2x1a_sources`, que deshace la PRIMERA enmienda
+    y sólo ella. Cada etapa posterior añade sus propias fuentes al paquete, así que el mapa vivo traía las de las
+    siete y el registro del cierre esperaba las 141 de entonces: con la séptima abierta, 154 contra 141. El
+    registro sellado nunca estuvo mal; lo que leía mal era esta función. Pedirle el mapa a la etapa más nueva
+    (`closure_sources_of`, que compone toda la cadena) no afloja la comprobación: la amplía de un eslabón a los
+    siete, porque ahora una reversión inexacta en CUALQUIERA de ellos hace fallar al registro.
+    """
     package = ROOT / "clinical_core"
     paths = sorted(path.relative_to(ROOT).as_posix() for path in package.rglob("*.py")
                    if "__pycache__" not in path.parts and path.is_file() and not path.name.startswith("."))
-    return a1.p2x1a_sources({path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in paths})
+    live = {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in paths}
+    return newest.closure_sources_of(live)
 
 
 def _digest(sources: dict[str, str]) -> str:
@@ -90,7 +97,30 @@ def _closure_commit() -> str | None:
     """
     found = _git("log", "--diff-filter=A", "--format=%H", "--",
                  "docs/revision/P2X3_phase2_closure.json")
-    return found[0] if found else None
+    if not found:
+        return None
+    commit = found[0]
+    # `TD-577`: en un clon SUPERFICIAL `--diff-filter=A` no puede ver el commit que añadió el archivo cuando éste
+    # queda más atrás del corte: git reporta entonces el commit más antiguo DISPONIBLE que lo contiene, que es el
+    # borde del clon. Ese borde es un árbol muy posterior -- con la Fase 3 ya existiendo y sus veinte módulos
+    # `runtime_*` en la raíz --, así que las dos afirmaciones de alcance del registro se leerían contra el árbol
+    # equivocado y darían problemas que no existen. Se detecta y se dice, en vez de comprobar contra otro árbol y
+    # afirmar que se comprobó el cierre: un clon que no alcanza al cierre no puede verificar el cierre.
+    if commit in _shallow_boundary():
+        raise AssertionError(
+            f"este clon es superficial y su commit más antiguo ({commit[:8]}) es el que git reporta como el que "
+            f"añadió el registro del cierre, lo que significa que el commit real queda más atrás del corte. Las "
+            f"afirmaciones de alcance del registro no se pueden leer del árbol del cierre desde aquí: profundiza "
+            f"el clon (por ejemplo `git fetch --deepen=2000`) y vuelve a correr. No se compara contra otro árbol.")
+    return commit
+
+
+def _shallow_boundary() -> frozenset[str]:
+    """Los commits de corte de un clon superficial, leídos de `.git/shallow`; vacío en un clon completo."""
+    marker = ROOT / ".git" / "shallow"
+    if not marker.is_file():
+        return frozenset()
+    return frozenset(line.strip() for line in marker.read_text(encoding="utf-8").splitlines() if line.strip())
 
 
 def _touched() -> set[str]:
@@ -310,3 +340,28 @@ def test_the_closure_document_states_what_the_closure_does_not_include():
     for sentence in ("PHASE 3 NOT STARTED", "no se integra en tiempo de ejecución",
                      "no cambia lo que ve el residente", "la Fase 3 no está iniciada"):
         assert sentence in document, sentence
+
+
+def test_a_shallow_clone_is_detected_instead_of_read_as_the_closure(monkeypatch):
+    """`TD-577`: la guarda del clon superficial MUERDE, medida y no declarada.
+
+    Con el borde del clon haciéndose pasar por el commit que añadió el registro, `_closure_commit` tiene que
+    negarse en vez de devolverlo: leer las afirmaciones de alcance de ese árbol daría problemas que no existen.
+    Y en un clon completo, donde `.git/shallow` no está, la guarda no estorba.
+    """
+    import test_phase2_closure as module
+
+    borde = "0" * 40
+    monkeypatch.setattr(module, "_git", lambda *a, **k: [borde])
+
+    monkeypatch.setattr(module, "_shallow_boundary", lambda: frozenset({borde}))
+    with pytest.raises(AssertionError, match="clon es superficial"):
+        module._closure_commit()
+
+    # la otra dirección: sin corte, el mismo commit se devuelve sin estorbo
+    monkeypatch.setattr(module, "_shallow_boundary", lambda: frozenset())
+    assert module._closure_commit() == borde
+
+    # y un corte que no es ese commit tampoco estorba
+    monkeypatch.setattr(module, "_shallow_boundary", lambda: frozenset({"1" * 40}))
+    assert module._closure_commit() == borde
