@@ -45,6 +45,21 @@ DESTINATIONS: dict = {
                        "la severidad de llegada es una decisión clínica agrupada para revisión (D0)"),
         "retired_when": "el núcleo lee el déficit declarado y las variantes del banco lo declaran",
     },
+    "consciousness_recovery": {
+        "amendment": "AMENDMENT_9_CONSCIOUSNESS_RECOVERY",
+        "what": "los cuatro momentos de la recuperación —causa corregida, fisiología recuperada, función observable "
+                "recuperada y lesión estructural que persiste— y la recaída por una corrección que termina antes "
+                "que la causa",
+        "channels": ("N",),
+        "needs_a_magnitude": True,
+        "blocked_by": ("la constante de tiempo de la RECUPERACIÓN no está publicada para ninguna de las cinco "
+                       "causas, mientras que la de la PÉRDIDA sí lo está (unos 8 s tras el último latido): la "
+                       "asimetría es del estado del conocimiento y no del modelo",
+                       "los tres candidatos comparables difieren entre sí por casi dos órdenes de magnitud, así que "
+                       "elegir uno no es calibración sino una decisión docente"),
+        "retired_when": "el núcleo descarga la carga reversible con una constante que una decisión docente eligió, "
+                        "y la recaída se deriva de las dos duraciones en vez de esta capa",
+    },
     "intravascular_balance": {
         "amendment": "AMENDMENT_8_INTRAVASCULAR_BALANCE",
         "what": "las cinco piezas del volumen intravascular en una sola cuenta: el déficit de llegada, la pérdida "
@@ -389,33 +404,45 @@ ITINERARY = ("EXPERIMENTAL_CANDIDATE", "INTEGRATED_IN_THE_COMMON_CORE", "CONTROL
 #: `blocked_by` es una fila que miente: si nada la bloquea, el paso ya se puede dar.
 MECHANISM_ITINERARY = {
     "structural_conduction_block": {
-        "stage": "INTEGRATED_IN_THE_COMMON_CORE",
+        "stage": "CONTROLLED_ACTIVATION",
         "amendment": "PHASE2_AMENDMENT_6",
-        "next_step": "CONTROLLED_ACTIVATION",
-        "blocked_by": ("la familia de la bradicardia es el ÚNICO de los diez adaptadores registrados que no corre un "
-                       "curso por el núcleo (`anchors` sin implementar), así que la regla se puede declarar pero no "
-                       "hay paciente de esa familia al que aplicársela"),
+        "next_step": "COMPLETE_PATIENT_REVIEW",
+        "blocked_by": ("ninguna persona docente ha revisado todavía a los cuatro pacientes completos de la familia "
+                       "corriendo por el núcleo: la activación es de desarrollo y en sombra, y la revisión de "
+                       "pacientes completos es el paso que falta"),
         "equivalence_with_the_layer": "MEASURED_AND_EXACT_on_the_one_case_that_declares_a_block",
         "retirement_plan": "CONDUCTION_RETIREMENT, medido: retirarla no cambiaría ninguna cifra del banco",
     },
     "arrival_impairment_provenance": {
-        "stage": "EXPERIMENTAL_CANDIDATE",
-        "amendment": "PHASE2_AMENDMENT_7 (no abierta)",
-        "next_step": "INTEGRATED_IN_THE_COMMON_CORE",
-        "blocked_by": ("nada técnico: la física está escrita y no pide magnitud. Falta abrir la etapa con su "
-                       "reversión probada y re-ligar las tres concesiones"),
+        "stage": "INTEGRATED_IN_THE_COMMON_CORE",
+        "amendment": "PHASE2_AMENDMENT_7",
+        "next_step": "CONTROLLED_ACTIVATION",
+        "blocked_by": ("`arrival_impairment_provenance_rule` sigue UNSET y ningún caso del banco declara de qué "
+                       "procedencia es su piso de llegada: qué caso declara qué procedencia es decisión docente"),
         "equivalence_with_the_layer": "NOT_APPLICABLE_no_transitional_implementation_exists",
         "retirement_plan": "no hay capa transitoria que retirar: la procedencia no existe en `phase6_mechanisms`",
     },
     "consciousness_cause_separation": {
-        "stage": "EXPERIMENTAL_CANDIDATE",
-        "amendment": "PHASE2_AMENDMENT_7 (no abierta)",
-        "next_step": "INTEGRATED_IN_THE_COMMON_CORE",
+        "stage": "INTEGRATED_IN_THE_COMMON_CORE",
+        "amendment": "PHASE2_AMENDMENT_7",
+        "next_step": "CONTROLLED_ACTIVATION",
         "blocked_by": ("dos de las cinco causas no tienen canal propio: el sustrato no tiene ninguno y la depresión "
                        "farmacológica comparte el canal estático de la lesión estructural. Darles canal es "
                        "estructura; DESCARGARLOS pide una constante de relajación que es decisión docente"),
         "equivalence_with_the_layer": "the layer's `independent_composition` is a candidate rule, not a mapping",
         "retirement_plan": "`phase6_mechanisms/consciousness.py` se retira cuando las cinco causas tengan canal",
+    },
+    "consciousness_recovery_and_relapse": {
+        "stage": "EXPERIMENTAL_CANDIDATE",
+        "amendment": "PHASE2_AMENDMENT_9_CONSCIOUSNESS_RECOVERY (no abierta)",
+        "next_step": "INTEGRATED_IN_THE_COMMON_CORE",
+        "blocked_by": ("la constante de tiempo de la RECUPERACIÓN no está publicada para ninguna de las cinco "
+                       "causas; la de la PÉRDIDA sí (unos 8 s tras el último latido). La asimetría es del estado "
+                       "del conocimiento, no del modelo, y elegir una constante que nadie publicó es una decisión "
+                       "docente que este proyecto no toma por su cuenta"),
+        "equivalence_with_the_layer": "the candidate measures what a discharge WOULD need; nothing discharges yet",
+        "retirement_plan": "`phase6_mechanisms/consciousness_recovery.py` se retira cuando el núcleo descargue la "
+                           "carga reversible con una constante que una decisión docente haya elegido",
     },
 }
 

@@ -1,133 +1,158 @@
-"""La consciencia común no se recupera: las mediciones del punto 2 del mandato, fijadas.
+"""Recuperación y recaída de la consciencia: que las cuatro distinciones se sostengan y que nada descargue.
 
-Punto 2 del mandato del 2026-12-28. SÓLO LECTURA. Ninguna prueba de aquí escribe fisiología, mueve un corte, elige una
-magnitud, declara una familia ni toca `clinical_core/`.
+Punto 2 del mandato del 2026-12-29. Estas pruebas comprueban tres cosas: que los cuatro momentos están separados y no
+colapsados, que lo publicado y lo no publicado no se confunden, y que esta capa **no toca la fisiología**.
 """
+
 from __future__ import annotations
 
 import pytest
 
-import test_consciousness_recovery_analysis as cr
+import phase6_mechanisms.consciousness_recovery as cr
+import test_phase6_transition_analysis as tr
 
 
-# == A · la cadena presión → flujo → entrega → carga está INTACTA y se mide dónde se corta ========================
-@pytest.fixture(scope="module")
-def cursos():
-    return {familia: cr.delivery_course(familia) for familia in cr.FAMILIES}
+# -- A. Los cuatro momentos, separados --------------------------------------------------------------------------
+
+def test_a1_the_four_moments_are_four_and_in_order():
+    """Los cuatro que el punto 2 pide distinguir, en el orden en que ocurren."""
+    assert cr.moments() == ("CAUSE_CORRECTED", "PHYSIOLOGY_RECOVERED",
+                            "OBSERVABLE_FUNCTION_RECOVERED", "STRUCTURAL_INJURY_PERSISTS")
+    assert len({name for name, _ in cr.MOMENTS}) == 4, "cuatro distintos, no uno repetido"
+    for _, meaning in cr.MOMENTS:
+        assert meaning.strip(), "cada momento dice qué es"
 
 
-def test_a1_las_seis_familias_tienen_adaptador_y_corren(cursos):
-    assert len(cursos) == 6
-    for familia, curso in cursos.items():
-        assert curso["has_an_adapter"] is True, familia
-        assert 0.0 < curso["relative_delivery_at_60"] <= 1.0, (familia, curso)
+def test_a2_the_observable_function_is_not_the_physiology():
+    """El tercer momento llega DESPUÉS del segundo, que es lo que impide la lectura automática.
 
-
-def test_a2_el_canal_NO_esta_muerto_se_enciende_en_al_menos_una_familia_dentro_del_encuentro(cursos):
-    """El hallazgo que corrige la lectura anterior. «El canal vale cero en las veinte trayectorias» se midió sobre la
-    hemorragia digestiva, y de las seis familias es la más lenta: la embolia pulmonar SÍ cruza el umbral dentro de los
-    60 minutos y su carga sistémica ya no es cero al minuto 60.
+    Si estos dos fueran el mismo, corregir la cantidad equivaldría a que la persona despierte, que es exactamente lo
+    que el mandato anterior prohíbe: «No reduzcas la consciencia a una lectura automática de presión arterial,
+    saturación o glucemia».
     """
-    dentro = [f for f, c in cursos.items() if c["inside_the_60_minute_encounter"]]
-    assert dentro, {f: c["minute_it_crosses_delivery_normal"] for f, c in cursos.items()}
-    assert "pulmonary_embolism" in dentro, dentro
-    assert cursos["pulmonary_embolism"]["systemic_burden_at_60"] > 0.0, cursos["pulmonary_embolism"]
+    order = cr.moments()
+    assert order.index("OBSERVABLE_FUNCTION_RECOVERED") > order.index("PHYSIOLOGY_RECOVERED")
 
 
-def test_a3_la_hemorragia_digestiva_es_la_MAS_LENTA_de_las_seis(cursos):
-    """Y es la familia sobre la que se concluyó que el canal estaba muerto: medir una familia no midió las seis."""
-    cruces = {f: c["minute_it_crosses_delivery_normal"] for f, c in cursos.items()
-              if c["minute_it_crosses_delivery_normal"] is not None}
-    assert cruces["gi_bleed"] == max(cruces.values()), cruces
-    assert cruces["gi_bleed"] > 300, cruces  # 331 medido: el encuentro dura 60
-    assert cursos["gi_bleed"]["delivery_failure_at_60"] == 0.0
+def test_a3_the_structural_injury_never_discharges():
+    """El cuarto momento no es una excepción al descargue: es el que dice que no todo se recupera."""
+    assert cr.NEVER_DISCHARGES == "STRUCTURAL"
+    assert cr.NEVER_DISCHARGES in cr.the_recommendation()["and_never"]
+    assert any("estructural" in item for item in cr.what_this_candidate_does_not_do())
 
 
-def test_a4_tres_familias_no_cruzan_nunca_y_dos_de_ellas_tienen_la_entrega_INTACTA(cursos):
-    """Opioide y asma llegan con entrega relativa 1,0: su causa de consciencia no pasa por la entrega, y por eso no
-    hay umbral que ajustar. El edema pulmonar tampoco cruza, con la entrega casi intacta.
+# -- B. La bibliografía: lo publicado y lo que no lo está ----------------------------------------------------------
+
+def test_b1_every_published_statement_names_its_source_and_the_unpublished_one_names_none():
+    assert cr.recovery_problems() == []
+    for name, row in cr.published_statements().items():
+        assert str(row["source"]).startswith("https://"), f"{name} no nombra una fuente verificable"
+
+
+def test_b2_the_recovery_of_consciousness_itself_is_the_one_nobody_measured():
+    """**El hallazgo central.** La constante de la pérdida está publicada; la de la recuperación no, para ninguna causa."""
+    assert cr.what_is_not_published() == ("recovery_of_consciousness_itself",)
+    assert cr.LITERATURE["loss_after_circulatory_arrest"]["kind"] == cr.PUBLISHED, \
+        "la de la PÉRDIDA sí: unos 8 s tras el último latido"
+    assert cr.LITERATURE["recovery_of_consciousness_itself"]["source"] is None
+
+
+def test_b3_each_candidate_says_what_inference_it_would_require():
+    """Un candidato que no dijera qué hay que aceptar para usarlo escondería la decisión dentro del número."""
+    for name, row in cr.CANDIDATES.items():
+        assert row["inference"].strip(), f"{name} no declara su inferencia"
+        assert all(key in cr.LITERATURE for key in row["grounded_in"]), name
+
+
+# -- C. Dimensional y sensibilidad (el método del punto 4) ---------------------------------------------------------
+
+def test_c1_the_dimensional_check_closes_and_says_it_chooses_nothing():
+    check = cr.dimensional_check()
+    assert check["dimensionally_sound"] is True
+    assert check["constant_unit"] == "minutos"
+    assert "NO elige" in check["and_therefore"], "cerrar la unidad no elige el valor, y la capa lo dice"
+
+
+def test_c2_the_three_candidates_differ_by_orders_of_magnitude():
+    """La sensibilidad: la elección no es un detalle de calibración, y eso cambia qué decisión es.
+
+    Entre los 8 s del candidato simétrico y los 30-90 min del específico por causa hay casi dos órdenes de magnitud.
+    Una diferencia así no se zanja con una tolerancia.
     """
-    nunca = sorted(f for f, c in cursos.items() if c["minute_it_crosses_delivery_normal"] is None)
-    assert nunca == ["asthma", "opioid", "pulmonary_edema"], nunca
-    for familia in ("opioid", "asthma"):
-        assert cursos[familia]["relative_delivery_at_60"] == 1.0, (familia, cursos[familia])
+    spread = cr.sensitivity()
+    assert set(spread) >= set(cr.CANDIDATES), "cada candidato tiene su sensibilidad"
+    assert "órdenes de magnitud" in spread["spread"]
 
 
-# == B · el defecto REAL: el piso de llegada es un suelo permanente ================================================
-def test_b1_el_paciente_opioide_arrastra_el_borde_de_su_categoria_como_piso_constante():
-    lectura = cr.where_the_impairment_comes_from("opioid")
-    assert lectura["arrival_consciousness_level"] == 2
-    assert lectura["arrival_floor"] == 0.50
-    assert lectura["N_is_always_zero"] is True, "el deterioro no viene de N: viene del piso"
-    assert lectura["impairment_values"] == (0.5,), lectura["impairment_values"]
-    assert lectura["categories"] == ("OBTUNDED",), lectura["categories"]
-    assert lectura["contributions_that_move"] == (), lectura["contributions_that_move"]
-    assert lectura["impairment_equals_the_arrival_floor_throughout"] is True
+# -- D. La recaída: la parte con mejor respaldo --------------------------------------------------------------------
+
+def test_d1_relapse_needs_no_new_constant_only_two_known_durations():
+    """Una recaída se sigue de que la corrección termine antes que la causa: dos duraciones, ninguna nueva."""
+    relapse = cr.relapse()
+    assert relapse["needs_a_new_constant"] is False
+    assert set(relapse["needs_instead"]) == {"la duración de la corrección", "la duración de la causa"}
+    assert relapse["latest_documented_recurrence_min"] == 187
+    for key in relapse["published_for"]:
+        assert cr.LITERATURE[key]["kind"] == cr.PUBLISHED
 
 
-def test_b2_la_naloxona_DEL_NUCLEO_no_mueve_la_consciencia_ni_una_milesima():
-    """El control decisivo del punto 2 del mandato: «comprueba … recuperación … y respuesta a intervenciones».
+def test_d2_relapse_is_not_extended_to_the_causes_without_a_published_duration():
+    """Lo que no se puede derivar queda declarado fuera, en vez de heredar la cifra de la naloxona."""
+    assert "declararlo es preferible" in cr.relapse()["and_the_other_four_causes"]
 
-    El contribuyente no es una sonda: `opioid_migration.naloxone` es el que el adaptador construye cuando el residente
-    ordena naloxona en la página real. Con él aplicado al minuto 10, la consciencia del núcleo común no cambia.
+
+# -- E. La recomendación, y lo que esta capa no hace ---------------------------------------------------------------
+
+def test_e1_the_recommendation_is_grounded_and_says_what_it_leaves_out():
+    """La recomendación del punto 4: fundamentada, y con su límite dicho en el mismo sitio."""
+    recommendation = cr.the_recommendation()
+    assert recommendation["recommended"] == "CAUSE_SPECIFIC"
+    assert cr.CANDIDATES[recommendation["recommended"]]["covers_how_many_of_the_five_causes"] == 1
+    assert "1 de las 5" in recommendation["but"], "el límite va con la recomendación, no aparte"
+    assert recommendation["decision_is"].startswith("FACULTY")
+
+
+def test_e2_nothing_discharges_and_the_candidate_touches_no_physiology():
+    """**Lo que de verdad importa comprobar:** esta capa no ejecuta nada sobre la fisiología."""
+    assert all(value is False for value in cr.nothing_discharges_here().values())
+    assert cr.STATUS.startswith("EXPERIMENTAL_CANDIDATE")
+    assert "NOTHING_DISCHARGES" in cr.STATUS
+
+
+def test_e3_the_candidate_does_not_reach_the_core():
+    """No importa qué prometa el docstring: el módulo no importa `clinical_core` ni escribe en ningún canal."""
+    import pathlib
+
+    source = pathlib.Path("phase6_mechanisms/consciousness_recovery.py").read_text(encoding="utf-8")
+    for line in source.splitlines():
+        stripped = line.strip()
+        if stripped.startswith(("import ", "from ")):
+            assert "clinical_core" not in stripped, f"alcanza el núcleo: {stripped}"
+
+
+# -- F. El itinerario del punto 6 ----------------------------------------------------------------------------------
+
+def test_f1_the_mechanism_is_in_the_itinerary_with_its_blocking_named():
+    """Punto 6: un mecanismo nuevo no se acumula apagado sin itinerario."""
+    assert tr.itinerary_problems() == []
+    row = tr.MECHANISM_ITINERARY["consciousness_recovery_and_relapse"]
+    assert row["stage"] == cr.ITINERARY_STAGE
+    assert row["amendment"].startswith(cr.DESTINATION)
+    assert "no está publicada" in row["blocked_by"], "su bloqueo es el hallazgo bibliográfico, no una vaguedad"
+    assert row["retirement_plan"].startswith("`phase6_mechanisms/consciousness_recovery.py` se retira")
+
+
+def test_f2_the_itinerary_rows_of_the_two_open_amendments_are_up_to_date():
+    """Las filas de la sexta y la séptima dejaron de decir «no abierta»: las dos lo están.
+
+    Un itinerario que describe un estado anterior al real es peor que no tenerlo, porque se lee como si fuera el
+    estado de hoy.
     """
-    control = cr.the_antidote_changes_nothing()
-    assert control["reversal_type"] == "NaloxoneReversal"
-    assert control["without_naloxone"]["distinct_values"] == (0.5,)
-    assert control["with_naloxone"]["distinct_values"] == (0.5,)
-    assert control["the_antidote_moves_the_consciousness"] is False
-
-
-def test_b3_la_hemorragia_digestiva_llega_en_nivel_0_asi_que_el_piso_NO_la_explica():
-    """Honestidad de la causa: el piso de llegada explica el opioide y NO explica la hemorragia digestiva, que llega
-    en nivel 0 y tiene piso 0,0. Son dos causas distintas del mismo cero observable, y mezclarlas sería inventar una.
-    """
-    lectura = cr.where_the_impairment_comes_from("gi_bleed")
-    assert lectura["arrival_consciousness_level"] == 0
-    assert lectura["arrival_floor"] == 0.0
-    assert lectura["impairment_values"] == (0.0,), lectura["impairment_values"]
-    assert lectura["contributions_that_move"] == (), lectura["contributions_that_move"]
-
-
-# == C · lo que la medición dice y lo que NO dice ==================================================================
-def test_c1_el_hallazgo_declara_lo_que_NO_afirma():
-    hallazgo = cr.the_finding()
-    no_dice = hallazgo["what_this_does_NOT_say"]
-    for pieza in ("no dice que los cortes estén mal", "no elige una tasa de sangrado",
-                  "no elige una severidad de llegada", "no propone ninguna magnitud"):
-        assert pieza in no_dice, pieza
-
-
-def test_c2_y_dice_explicitamente_que_corrige_la_recomendacion_de_la_matriz():
-    """La matriz recomendaba promover la consciencia PRIMERO. La medición no lo contradice del todo pero lo acota, y
-    el documento lo dice en vez de dejar las dos afirmaciones conviviendo sin señalar la diferencia.
-    """
-    texto = cr.the_finding()["what_it_changes_about_the_matrix"]
-    assert "PRIMERO" in texto and "331" in texto
-    assert "estructura y no magnitud" in texto
-
-
-def test_c3_esta_capa_no_escribe_nada_ni_edita_el_nucleo():
-    import subprocess
-
-    import test_phase6_transition_analysis as tr
-    assert cr.PROVENANCE["writes"] == "NOTHING_READ_ONLY"
-    assert cr.PROVENANCE["cuts"] == "CATEGORY_CUTS_AND_ARRIVAL_FLOOR_READ_NEVER_MOVED"
-    salida = subprocess.run(["git", "status", "--short", "clinical_core/"],
-                            capture_output=True, text=True, check=True).stdout
-    tocados = [linea[3:].strip() for linea in salida.splitlines() if linea.strip()]
-    assert tr.undeclared_edits(tocados, forbidden=()) == [], tocados
-
-
-def test_b4_dos_familias_arrastran_un_piso_permanente_no_una():
-    """El opioide (nivel 2) y el asma (nivel 1) llegan deteriorados con la entrega INTACTA: su deterioro observable es
-    el borde de su categoría de llegada y nada lo mueve. Las otras cuatro llegan en nivel 0, con piso 0,0.
-    """
-    pisos = {familia: cr.where_the_impairment_comes_from(familia) for familia in cr.FAMILIES}
-    con_piso = sorted(f for f, l in pisos.items() if l["arrival_floor"] > 0.0)
-    assert con_piso == ["asthma", "opioid"], con_piso
-    for familia in con_piso:
-        assert pisos[familia]["impairment_equals_the_arrival_floor_throughout"] is True, familia
-        assert pisos[familia]["contributions_that_move"] == (), familia
-    assert pisos["asthma"]["arrival_floor"] == 0.25
-    assert pisos["opioid"]["arrival_floor"] == 0.50
+    for name in ("arrival_impairment_provenance", "consciousness_cause_separation"):
+        row = tr.MECHANISM_ITINERARY[name]
+        assert "no abierta" not in row["amendment"], f"{name} sigue diciendo que su enmienda no está abierta"
+        assert row["stage"] == "INTEGRATED_IN_THE_COMMON_CORE"
+    conduction = tr.MECHANISM_ITINERARY["structural_conduction_block"]
+    assert conduction["stage"] == "CONTROLLED_ACTIVATION", \
+        "la bradicardia ya corre por el núcleo, así que su bloqueo anterior dejó de ser cierto"
+    assert "revisado" in conduction["blocked_by"], "y el que falta ahora es la revisión de pacientes completos"

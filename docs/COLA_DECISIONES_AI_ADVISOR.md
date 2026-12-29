@@ -5096,3 +5096,23 @@ instantáneas ni ningún registro sellado; sin ampliar ninguna autoridad (`COMMO
 `False`), sin cambiar lo que ve el residente, sin tocar `demo-estable` ni su despliegue, y con el piloto
 **pospuesto**. Expedientes: `docs/PHASE7_BRADYCARDIA_CORE_TRAJECTORY.md`,
 `test_core_integration_matrix_analysis.py`.
+
+## 2026-12-29 · Punto 2: recuperación y recaída de la consciencia, y punto 6: el itinerario al día
+
+| id | decisión | estado |
+|---|---|---|
+| FD-RECOV-01 | **Hallazgo central:** la constante de tiempo de la **pérdida** de consciencia está publicada (unos 8 s tras el último latido; unos 7 s en asistolia súbita) y la de la **recuperación no lo está para ninguna de las cinco causas**. La asimetría es del estado del conocimiento, no del modelo: que la Enmienda 7 no descargue no era una omisión. | REGISTRADO |
+| FD-RECOV-02 | Los cuatro momentos del punto 2 quedan **separados**: causa corregida · fisiología recuperada · función observable recuperada · lesión estructural que persiste. Colapsar el segundo con el tercero sería la lectura automática que el mandato prohíbe. | DECIDIDO |
+| FD-RECOV-03 | Tres candidatos **comparables y ninguno elegido**: `CAUSE_SPECIFIC` (farmacología, cubre 1 de 5 causas), `SYNCOPE_SCALE` (del orden del minuto, 5 de 5) y `SYMMETRIC_WITH_THE_LOSS` (8 s, 5 de 5). Cada uno declara **qué inferencia habría que aceptar** para usarlo. | DECIDIDO |
+| FD-RECOV-04 | **Sensibilidad:** los tres difieren por casi **dos órdenes de magnitud**, así que elegir no es calibración: cambia de qué habla el modelo y no se zanja con una tolerancia. El análisis dimensional cierra con **cualquier** valor y por tanto **no elige** ninguno. | VERIFICADO |
+| FD-RECOV-05 | **Recomendación fundamentada:** `CAUSE_SPECIFIC`, único cuya constante sale de una cantidad publicada y no de una inferencia sobre la simetría del proceso. **Con su límite en el mismo sitio:** cubre 1 de las 5 causas, y las otras cuatro quedarían sin descargar, lo que es un resultado y no una omisión. | RECOMENDADO · decisión docente pendiente |
+| FD-RECOV-06 | La **recaída no necesita constante nueva**: pide que la corrección termine antes que la causa, que es el mecanismo publicado de la re-sedación, con recurrencia documentada hasta **187 min**. Para las otras cuatro causas no hay duración publicada de su corrección, así que su recaída queda **declarada fuera** en vez de heredar la cifra de la naloxona. | DECIDIDO |
+| FD-RECOV-07 | La **lesión estructural no se descarga con ningún candidato**: es el cuarto momento, no una excepción. | DECIDIDO |
+| FD-RECOV-08 | El candidato **no descarga nada**, no escribe en el núcleo y no alcanza `clinical_core` —comprobado leyendo sus propios `import`, no afirmado—. | VERIFICADO |
+| FD-ITIN-02 | Punto 6: el itinerario se pone **al día**. Dos filas decían «PHASE2_AMENDMENT_7 (no abierta)» cuando ya lo está, y la de la conducción nombraba un bloqueo que el punto 1 cerró. La conducción avanza a `CONTROLLED_ACTIVATION` y su bloqueo nuevo es la **revisión de pacientes completos**. | DECIDIDO |
+| FD-ITIN-03 | La guarda del punto 6 **mordió en el acto**: el módulo nuevo quedó rojo hasta declarar su enmienda de destino, sus canales, lo que lo bloquea y cuándo se retira. | VERIFICADO |
+
+**Sin:** fisiología nueva, constante elegida, certificación técnica, validación clínica ni educativa; sin tocar
+`clinical_core/`, el lector, `clinical_cases.py`, `validation/`, los baselines, las concesiones, las instantáneas ni
+ningún registro sellado; sin ampliar ninguna autoridad, sin cambiar lo que ve el residente, sin tocar `demo-estable`
+y con el piloto **pospuesto**. Expediente: `docs/PHASE7_CONSCIOUSNESS_RECOVERY_AND_RELAPSE.md`.

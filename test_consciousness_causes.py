@@ -126,15 +126,19 @@ def test_c3_el_potasio_desconocido_sigue_siendo_desconocido_y_no_normal():
     assert capa["potassium_signals"] is None
 
 
-def test_c4_la_bradicardia_es_el_UNICO_adaptador_que_no_corre_un_curso_por_el_nucleo():
-    """Por eso el curso completo del punto 1 todavía no se puede comprobar, y la capa no se retira: el paso que
-    falta tiene nombre en vez de quedar como «pendiente».
+def test_c4_los_diez_adaptadores_registrados_corren_un_curso_por_el_nucleo():
+    """Esta prueba medía una CARENCIA —«la bradicardia es el único adaptador que no corre»— y el 2026-12-29 el punto
+    1 del mandato la cerró: el adaptador implementó `anchors` y `profile`, y sus cuatro pacientes corren.
+
+    No se afloja el arnés: la carencia se sustituye por la pregunta siguiente, que es más estrecha. **¿Siguen
+    corriendo los diez?** Si mañana uno dejara de correr, esta prueba se pone roja igual que cuando exigía que
+    fuera exactamente la bradicardia la que faltaba. Y el paso que ahora falta —la revisión de pacientes completos—
+    lo comprueba `test_d3`, para que no quede como «pendiente» sin nombre.
     """
     corren = tr.adapters_that_run_a_course()
     assert len(corren) == 10, corren
     no_corren = sorted(nombre for nombre, puede in corren.items() if puede is not True)
-    assert no_corren == ["bradycardia"], corren
-    assert corren["bradycardia"] is False
+    assert no_corren == [], f"dejaron de correr: {no_corren}"
 
 
 # == D · punto 6: el itinerario de cada mecanismo =================================================================
@@ -151,10 +155,19 @@ def test_d2_cada_mecanismo_declara_su_etapa_su_paso_siguiente_y_su_bloqueo():
 
 
 def test_d3_el_bloqueo_del_mecanismo_integrado_es_el_que_la_medicion_encontro():
+    """El bloqueo de la conducción cambió porque el paso anterior se dio, y la fila lo dice.
+
+    Hasta el 2026-12-29 su bloqueo era que ningún paciente de la familia corría por el núcleo. Ese paso se dio, así
+    que la etapa avanzó a `CONTROLLED_ACTIVATION` y el bloqueo es ahora el siguiente de la escalera: nadie ha
+    revisado todavía a esos cuatro pacientes completos. Lo que esta prueba protege es que la fila **no se declare
+    lista**: la etapa avanza sólo cuando el bloqueo anterior deja de ser cierto, y el nuevo se nombra.
+    """
     fila = tr.MECHANISM_ITINERARY["structural_conduction_block"]
-    assert fila["stage"] == "INTEGRATED_IN_THE_COMMON_CORE"
-    assert fila["next_step"] == "CONTROLLED_ACTIVATION"
-    assert "no corre un curso por el núcleo" in fila["blocked_by"]
+    assert fila["stage"] == "CONTROLLED_ACTIVATION"
+    assert fila["next_step"] == "COMPLETE_PATIENT_REVIEW"
+    assert "revisado" in fila["blocked_by"], "el bloqueo nuevo es la revisión de pacientes completos"
+    assert "no corre un curso por el núcleo" not in fila["blocked_by"], \
+        "el bloqueo anterior dejó de ser cierto y no puede seguir escrito"
     assert fila["equivalence_with_the_layer"].startswith("MEASURED_AND_EXACT")
 
 

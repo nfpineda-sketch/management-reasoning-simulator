@@ -9693,3 +9693,23 @@ ningún paciente real. **Qué la cerraría:** una variante de caso que no declar
 autoriza construir variantes explícitas con procedencia—, o declarar el estado como no representado. **Riesgo si no se
 cierra:** la rama `K_UNKNOWN` de la capa está implementada y nunca se ejercita sobre un paciente del banco.
 **Medido en:** `test_bradycardia_core_trajectory.test_b1_...`. **Decisión:** FD-BRADY-08.
+
+### TD-592 · La constante de recuperación de la consciencia no está publicada para ninguna causa
+**Abierta:** 2026-12-29. **Qué pasa:** la revisión bibliográfica del punto 2 encontró publicada la constante de la
+**pérdida** (unos 8 s tras el último latido) y **ninguna fuente que mida el retorno de la consciencia** una vez
+corregida la causa, para ninguna de las cinco. **Por qué importa:** sin ella el piso de llegada de la Enmienda 7 no
+puede descargarse, así que un paciente cuya causa se corrige conserva su deterioro de llegada durante todo el
+encuentro. **Qué la cerraría:** una decisión docente que elija entre los tres candidatos comparables —`CAUSE_SPECIFIC`
+(recomendado), `SYNCOPE_SCALE` o `SYMMETRIC_WITH_THE_LOSS`— aceptando explícitamente la inferencia que cada uno exige,
+o bibliografía que mida el curso del retorno. **Riesgo si no se cierra:** la recuperación de la consciencia no existe
+en el modelo, y los tres candidatos difieren por casi dos órdenes de magnitud, así que no hay un valor «por defecto
+razonable». **Medido en:** `phase6_mechanisms/consciousness_recovery.sensitivity()`. **Decisión:** FD-RECOV-05.
+
+### TD-593 · Cuatro de las cinco causas no tienen duración publicada de su corrección, así que su recaída no se deriva
+**Abierta:** 2026-12-29. **Qué pasa:** la recaída se sigue de comparar la duración de la corrección con la de la
+causa, y eso sólo está publicado para la naloxona (30–90 min de efecto, recurrencia hasta 187 min). **Por qué
+importa:** la re-sedación es el patrón clínico que un residente debe anticipar, y hoy sólo sería representable en la
+familia del opioide. **Qué la cerraría:** duraciones publicadas de la corrección de las otras cuatro causas, o una
+decisión docente que declare la recaída como fuera de alcance para ellas. **Riesgo si no se cierra:** la tentación de
+extender la cifra de la naloxona a causas que no la sostienen. **Medido en:**
+`phase6_mechanisms/consciousness_recovery.relapse()`. **Decisión:** FD-RECOV-06.
