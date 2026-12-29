@@ -217,6 +217,15 @@ van a la hoja de ruta y **no** al conjunto:
 | ausencia de respuesta a la **naloxona** | el piso de consciencia de llegada es irreversible (Enmienda 7) y nada aguas abajo se mueve (§6) | una consecuencia aguas abajo y un piso reversible |
 | anticipación de una complicación **que ocurra** en el opioide | la broncoaspiración no está representada, así que la complicación no puede ocurrir ni dejar de ocurrir | la complicación representada |
 
+**Dónde quedan, y por qué no en la hoja de ruta de mecanismos.** El encargo pide incorporarlas a
+`curricular_chain/design_circuit.py :: roadmap`. **Ese módulo no existe en el repositorio**; la hoja de ruta real es
+`test_curricular_physiology_matrix_analysis.roadmap_entries()`, que agrupa las necesidades **por observable que
+ningún escritor certificado mueve**. Hoy **no corre**: un renombre del mismo día dejó rotos sus tres llamadores
+(`TD-645`), así que ni siquiera se puede confirmar el conteo de 27 que el encargo cita. Y aunque corriera, estas
+cuatro no tienen su forma: no son «ningún escritor mueve este observable», sino «el deterioro no llega a ningún
+sitio» y «ningún caso pudo empeorar y no lo hizo». Por eso viven en
+`curricular_chain.stability_opportunities.NOT_DECLARED` y en `TD-644`, con su clase y su razón.
+
 ## 8 · Lo que esta línea NO hace
 
 - **No registra ninguna oportunidad en el banco**: son versiones candidatas de casos existentes.
