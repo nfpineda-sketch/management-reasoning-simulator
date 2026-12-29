@@ -10203,3 +10203,51 @@ renuncia expresa a enrutar esos cinco lectores—. Cuatro de las cinco son docen
 
 Se enrutaron **dos lectores reales de `app.py`**, no sólo pruebas, porque una capa que sólo importan las pruebas no
 sería una transferencia. **Eso tampoco basta**, y queda dicho.
+
+### TD-660 — `"committed"` no es un punto de perfil y siete módulos publicados lo piden así
+
+**ABIERTA (2026-12-29).** Defecto **preexistente** en `01e61a07`, no introducido por el trabajo de balance
+intravascular: se reproduce en un árbol limpio del commit base.
+
+El resolutor de puntos de perfil se llama `runtime_shadow_families.COMMITTED == "committed_default"`, pero siete
+módulos publicados piden `ADAPTERS[...].profile("committed")`, con la cadena literal:
+`test_gi_integral_regeneration.py:143`, `test_gi_arrival_severity_survey.py:108`, `test_gi_common_candidate.py:84`,
+`test_opioid_family_candidate.py:208`, `test_physiology_mechanism_choices.py:451,455`,
+`test_physiology_mechanism_choices_analysis.py:1099` y `test_gi_consciousness_response.py:50`.
+
+**Por qué aparece ahora y no antes.** El commit `469f0a08` escribía `edge = "lower" if point == "lower" else
+"upper"`, de modo que **cualquier cadena desconocida devolvía en silencio el rincón SUPERIOR** y los siete pasaban
+midiendo el perfil equivocado. El commit `cca6c42b` del **2026-12-29** —de otra línea de la misma jornada— lo hizo
+**fallar cerrado**, que es lo correcto, y con eso destapó las siete llamadas.
+
+**Medido:** con la vista previa de certificación encendida, `test_phase3_integral_regeneration.py`,
+`test_phase5_gi_full_regeneration.py` y `test_phase3_consciousness_response.py` dan **37 fallas y 11 errores** en el
+árbol base, sin un solo cambio. Sin la vista previa quedan saltadas, que es por lo que el censo y las regresiones
+siguen verdes.
+
+**Lo que esta línea hizo en vez de tocarlas:** `test_intravascular_balance_analysis.py` pide el punto por la
+**constante** y corre los **tres** rincones como control, con una aserción que fija el defecto
+(`test_phase9_intravascular_balance.py::test_d3_...`).
+
+**Recomendación:** sustituir la cadena por la constante en los siete sitios, en la línea que ya tenga abierta la
+vista previa de certificación. No es una decisión: es un literal equivocado.
+
+### TD-661 — la ruta de los glóbulos no tiene modelo de retención, y la asimetría con el cristaloide es de 20 a 1
+
+**ABIERTA (2026-12-29).** No es un defecto de código: es una **decisión de modelado heredada** del motor de
+familias por el adaptador certificado, y está registrada como `C-D12` en el registro único de decisiones. Se anota
+aquí porque es deuda de fisiología con criterio de retiro: deja de serlo cuando `C-D12` se resuelva, en cualquiera
+de sus tres salidas.
+
+Medido: de un litro de cristaloide quedan **50,0 mL asintóticos** (el 5 %) y de cada mililitro de glóbulos quedan
+**todos**. `docs/PHASE9_INTRAVASCULAR_BALANCE.md` §2.
+
+### TD-662 — la garantía de divergencia no tiene clase para una diferencia fisiológica deliberada
+
+**ABIERTA (2026-12-29).** Registrada como `C-D14`. La parte técnica —el lector **sucesor**
+`intravascular/divergence.py`, con sus cuatro condiciones mordiendo solas, su quinta mordida de medición y su
+registro vacío— está **implementada y probada**; lo que falta es la decisión docente que declare las diferencias, y
+por eso nada la consume todavía.
+
+**Criterio de retiro:** la capa se retira cuando el sucesor se adopte y su registro quede declarado, o cuando la
+decisión sea no adoptarlo. `runtime_shadow` no se tocó y no hay que tocarlo en ninguna de las dos salidas.

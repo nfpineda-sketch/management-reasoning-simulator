@@ -971,3 +971,43 @@ instantánea.
    decisión sino una certificación sobre candidato inmutable.
 
 **Quién decide.** Docente (TR-2, TR-3) y arquitectura (TR-1). **Estado:** las tres abiertas.
+
+## El balance intravascular efectivo (2026-12-29, `docs/PHASE9_INTRAVASCULAR_BALANCE.md`)
+
+Las tres salen de medir las ocho cantidades del punto 4 del mandato del 2026-12-29 sobre los dos pacientes de
+hemorragia digestiva. **Van agrupadas y con su consecuencia clínica**, y **ninguna pide una magnitud aislada**: el
+paquete `GI_INTRAVASCULAR_BALANCE_TRAJECTORIES_V1` lleva las diez trayectorias enteras que cada una afecta.
+**Ninguna persona docente ha revisado ninguna de las diez.**
+
+### C-D12 · Los glóbulos no tienen ninguna pérdida de retención y el cristaloide sí
+
+| Campo | |
+|---|---|
+| **Problema** | `fluids.Crystalloid` declara `effective_ml_per_ml` 0,125, `transient_share` 0,6 y `leak_tau_min` 30, de modo que de un litro quedan **50,0 mL asintóticos — el 5 %**; `fluids.PackedRedCells` declara volumen y concentración por unidad y **ningún parámetro de retención**, así que **cada mililitro transfundido se retiene por construcción**. La asimetría es de **20 a 1 por mililitro**. **[MEDIDO]** sobre los dos casos y los cinco brazos, idéntico al mililitro en los dos. |
+| **Alternativas** | (a) declararla como limitación vigente, que es lo que esta etapa hace; (b) dar a los glóbulos un modelo de retención propio; (c) revisar las tres magnitudes del cristaloide. |
+| **Recomendada** | **(a)** hasta que haya revisión docente de Q3 del paquete. **(b)** y **(c)** son **elegir magnitudes**, que el mandato deja como candidatas, y las dos cambiarían a la vez el significado de las diez trayectorias. **[DECISIÓN DE MODELADO]**: la retención real de los glóbulos no es del 100 %, pero el núcleo hereda estas magnitudes del motor de familias por el adaptador certificado y no hay cifra aprobada. |
+| **Efecto** | Es la razón por la que **un litro de salino sólo aplaza 33 minutos** el momento en que el varón de 57 años deja de tener gasto (minuto 192 sin tratar, 225 con el litro) y **no cambia nada** al horizonte. Afecta a las 4 trayectorias de Q3 y al contraste de las 6 restantes. |
+| **Sin resolverla** | Todo el desarrollo actual: las magnitudes ya están en el adaptador certificado y nada nuevo depende de la decisión. |
+| **Requisito** | Revisión docente de Q3. Tocar (b) o (c) exige además reabrir la calibración de presión de GI, hoy cerrada para desarrollo. |
+
+### C-D13 · Qué término mover para que una transfusión no mejore al paciente
+
+| Campo | |
+|---|---|
+| **Problema** | El principio aprobado exige que un paciente transfundido pueda seguir deteriorándose. **Pasa hoy y sin ninguna magnitud nueva**: el punto de equilibrio es `dosis × volumen por unidad ÷ tasa`, y con una unidad a la tasa publicada el paciente vuelve **exactamente** a su llegada al minuto 120 y está **peor** que su llegada al 240 (neto −150,86 mL, rama de balance `DETERIORATED`). Pero la dosis canónica de la etapa 3B son **dos** unidades y el horizonte publicado son **120 minutos**, o sea **la mitad del punto de equilibrio**: por eso el paciente publicado siempre mejora. **[MEDIDO]**, los dos pacientes coinciden al mililitro. |
+| **Alternativas** | (a) dejar la relación como está y enseñar el deterioro **alargando el reloj**, que es lo que el brazo medido hace; (b) subir la tasa de sangrado; (c) bajar el volumen efectivo por unidad; (d) acoplar la pérdida a la presión (es `C-D7`). |
+| **Recomendada** | **(a)**. Es la única que **no elige ninguna cifra** y la única que no reabre `C-D7` ni la calibración de presión. **[PUBLICADO]** una unidad de concentrado repone del orden de 300 mL y la hemorragia digestiva alta grave sangra mucho más rápido que 2,5 mL/min, así que la relación es la correcta y lo que está mal escalado es la **tasa**, que `C-D7` ya deja abierta a propósito. |
+| **Efecto** | Afecta a las **10** trayectorias. Si se resuelve por (a), cambia qué horizonte se enseña, no la fisiología. Si se resuelve por (b) o (c), cambia el significado de todas las trayectorias publicadas de GI a la vez. |
+| **Sin resolverla** | Todo, menos decidir qué horizonte muestra el paquete docente. |
+| **Requisito** | Revisión docente de Q1 y Q2. (b) depende de `C-D7` y de la escala conjunta tasa × presión. |
+
+### C-D14 · A la diferencia fisiológica deliberada le falta una clase
+
+| Campo | |
+|---|---|
+| **Problema** | El punto 5 del mandato distingue cuatro cosas, y la garantía de divergencia del repositorio sólo sabe decir tres. Medido sobre el libro del volumen retenido en **2 345 minutos** y diez trayectorias: donde el neto no baja de la llegada los dos motores coinciden con una brecha de **9,4 × 10⁻¹³ mL-eq** (equivalencia técnica), y donde baja la brecha llega a **169,8 mL-eq** que, **restado el relleno transcapilar, deja un residual de 2,2 × 10⁻¹¹**: **toda** la divergencia es un mecanismo que el núcleo tiene y el motor heredado no tiene. Y aun así `V_ml_eq` recibe `PARTIALLY_EXPLAINED_DIVERGENCE` y **bloquea** la preparación de la integración, igual que `spo2`, que `C-D3` mantiene **deliberadamente** inmóvil. **[MEDIDO]**: la firma de `runtime_shadow._classify` es `(variable, core_value, family)` y sus únicas llamadas son `_disabled`, `golden_explained`, `golden_partial` y `golden_scenarios` — **no hay parámetro por donde una decisión docente pueda entrar**, y el único fundamento que concede la clase no bloqueante es un *golden* sellado anterior a toda revisión humana. |
+| **Alternativas** | (a) dejar que `V_ml_eq` y `spo2` sigan bloqueando y declararlo; (b) adoptar el lector **sucesor** ya preparado (`intravascular/divergence.py`), que añade `DELIBERATE_PHYSIOLOGICAL_DIFFERENCE` con cuatro condiciones y una quinta mordida de medición, **sin tocar la garantía histórica**; (c) editar el *golden* o el clasificador. |
+| **Recomendada** | **(b)**, y declarar en su registro **exactamente dos** entradas: `V_ml_eq` con el relleno como fundamento y `spo2` con `C-D3`. El registro del sucesor está **vacío** a propósito, porque declarar una diferencia es una decisión docente; con el registro vacío devuelve en las **15** variables del censo exactamente lo mismo que el histórico. **(c)** está descartada: el *golden* es un artefacto sellado del cierre de la Fase 2. |
+| **Efecto** | Hoy ninguno ejecutable: nada consume el sucesor. Resuelto por (b), desbloquea la preparación de la integración de la cantidad central del punto 4 **sin** cambiar ninguna clase histórica ni ningún valor. |
+| **Sin resolverla** | Todo el desarrollo en sombra. Lo que queda bloqueado es declarar **lista** la preparación de la integración del volumen retenido, que es el paso siguiente del punto 4. |
+| **Requisito** | Una decisión docente por diferencia declarada, con su dirección comprometida de antemano, su fundamento y la referencia de una revisión de trayectoria que la lleve. Las cuatro condiciones muerden solas, probado una a una. |

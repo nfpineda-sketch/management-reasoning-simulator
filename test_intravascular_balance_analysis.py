@@ -573,6 +573,99 @@ def successor_reading() -> dict:
             "register_entries": len(ivd.REGISTER)}
 
 
+# == 6b · el paquete de trayectorias para la decisión clínica ===================================================
+#: Los minutos que el paquete reporta. El horizonte publicado y el largo entran los dos, porque la diferencia
+#: entre ellos ES una de las tres preguntas.
+PACKAGE_MINUTES = (0, 15, 30, 60, 120, 180, 240)
+#: Las variables del cuadro clínico, con cómo las llama cada motor. Ninguna se calcula aquí.
+PACKAGE_VARIABLES = (("sbp", "sbp"), ("dbp", "dbp"), ("map", "map"), ("monitor_rate_bpm", "hr"),
+                     ("respiratory_rate", "respiratory_rate"), ("spo2", "spo2"), ("crt_s", "crt"),
+                     ("lactate", None), ("consciousness_level", "mental_status"))
+
+#: LAS TRES PREGUNTAS, cada una sobre un PACIENTE ENTERO y ninguna sobre una magnitud aislada, que es lo que el
+#: mandato de reanudación prohíbe expresamente. Cada una nombra las trayectorias que la responden.
+QUESTIONS = {
+    "Q1": {"asks": ("Una unidad de glóbulos a la tasa de sangrado publicada deja al paciente, a las dos horas, "
+                    "EXACTAMENTE en la presión, el gasto y el relleno de su llegada, con la hemoglobina y la "
+                    "entrega mejores. ¿Es ése el paciente correcto?"),
+           "trajectories": ("gi_bleed_57m:one_unit", "gi_bleed_72f:one_unit"),
+           "read_at_minute": 120,
+           "not_a_magnitude": "no se pide elegir ninguna cifra: se pide juzgar el cuadro completo"},
+    "Q2": {"asks": ("El mismo paciente, cuatro horas: transfundido y PEOR que a su llegada, porque el sangrado "
+                    "lleva más volumen del que la unidad trajo. ¿Es ése el paciente correcto, y es correcto que "
+                    "la presión siga al balance mientras el lactato y la hemoglobina siguen a la historia?"),
+           "trajectories": ("gi_bleed_57m:one_unit", "gi_bleed_72f:one_unit"),
+           "read_at_minute": 240,
+           "not_a_magnitude": "la relación dosis/tasa está medida; lo que se juzga es el paciente que produce"},
+    "Q3": {"asks": ("Un litro de salino retiene el 5 % de lo administrado y aplaza en 33 minutos el momento en "
+                    "que el varón de 57 años deja de tener gasto. ¿Es ése el paciente correcto, y es correcto "
+                    "que los glóbulos no tengan ninguna pérdida de retención frente al cristaloide?"),
+           "trajectories": ("gi_bleed_57m:crystalloid_1l", "gi_bleed_72f:crystalloid_1l",
+                            "gi_bleed_57m:untreated", "gi_bleed_72f:untreated"),
+           "read_at_minute": 120,
+           "not_a_magnitude": ("no se pide la efectividad del cristaloide: se pide juzgar si el contraste entre "
+                               "las dos rutas es el clínicamente correcto")},
+}
+
+
+def picture(case_id: str, arm: str) -> dict:
+    """Una trayectoria como UN cuadro clínico: las nueve variables, las ocho cantidades y los dos motores."""
+    found, legacy = run(case_id, arm), legacy_run(case_id, arm, HORIZON_MIN)
+    rows = {int(row.minute): row for row in found["trajectory"].derived()}
+    minutes = []
+    for minute in PACKAGE_MINUTES:
+        if minute > found["last_minute"]:
+            continue
+        row, state = rows[minute], found["trajectory"].states[minute]
+        shown = dict(legacy.snapshots[minute])
+        minutes.append({
+            "minute": minute,
+            "core": {core: (int(getattr(row, core)) if core == "consciousness_level"
+                            else round(float(getattr(row, core)), 4)) for core, _ in PACKAGE_VARIABLES},
+            "legacy_shown": {shown_name: shown.get(shown_name) for _, shown_name in PACKAGE_VARIABLES
+                             if shown_name is not None},
+            "eight": eight(case_id, arm, minute),
+            "hb_g_dl": round(float(state.hb), 4),
+            "debt": round(float(state.D), 4),
+        })
+    return {"case_id": case_id, "arm": arm, "means": MEANS[arm],
+            "horizon_min": found["last_minute"], "stopped_at": found["stopped_at"],
+            "why_it_stopped": found["why_it_stopped"], "minutes": minutes,
+            "variables": [{"core": core, "legacy": shown} for core, shown in PACKAGE_VARIABLES]}
+
+
+def trajectory_package() -> dict:
+    """Las diez trayectorias comparativas, agrupadas en tres preguntas sobre pacientes enteros.
+
+    NO es un registro sellado de `docs/revision/`: no lleva bloque de procedencia ni entrada en el índice de
+    registros históricos, y se dice así a propósito. Sellarlo movería el digesto fijado de las entradas del índice,
+    que es un recurso compartido, y esta línea no es la única que publica hoy. Lo que sí lleva es su propia huella,
+    reproducible, para que una revisión pueda comprobar que lo que mira es lo que se midió.
+    """
+    import hashlib
+    import json
+    pictures = {f"{case_id}:{arm}": picture(case_id, arm) for case_id in CASES for arm in ARMS}
+    blob = json.dumps(pictures, sort_keys=True, default=str).encode("utf-8")
+    return {
+        "package_id": "GI_INTRAVASCULAR_BALANCE_TRAJECTORIES_V1",
+        "layer_version": LAYER_VERSION,
+        "decision_reference": DECISION_REFERENCE,
+        "questions": dict(QUESTIONS),
+        "trajectories": pictures,
+        "trajectory_count": len(pictures),
+        "fingerprint": hashlib.sha256(blob).hexdigest(),
+        "faculty_reviewed": FACULTY_REVIEWED_TRAJECTORIES,
+        "wired_to_a_screen": READ_BY_ANY_SCREEN,
+        "asks_for_an_isolated_magnitude": False,
+        "is_a_sealed_historical_record": False,
+        "why_not_sealed": ("sellarlo exigiría mover el digesto fijado de las entradas de "
+                           "`HISTORICAL_RECORD_INDEX.json`, que es un recurso compartido entre líneas de trabajo "
+                           "del mismo día; la huella de este paquete cumple la función de comprobación sin tocarlo"),
+        "what_it_is_not": ("ni calibración clínica, ni parámetro aprobado, ni autoridad, ni pantalla, ni revisión "
+                           "docente: ninguna persona docente ha revisado ninguna de estas diez trayectorias"),
+    }
+
+
 # == 7 · todo lo medido =========================================================================================
 def measured() -> dict:
     """Todo lo que este módulo mide. Nada se teclea: sale del núcleo, del adaptador o de las fuentes."""

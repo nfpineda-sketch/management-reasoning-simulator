@@ -561,6 +561,63 @@ def test_h6_el_caso_real_pasaria_la_revision_sucesora_si_alguien_lo_declarase():
     assert ivd.REGISTER == ()
 
 
+# == I · el paquete de trayectorias para la decisión clínica ====================================================
+@pytest.fixture(scope="module")
+def package():
+    return study.trajectory_package()
+
+
+def test_i1_son_diez_trayectorias_agrupadas_en_tres_preguntas(package):
+    assert package["trajectory_count"] == 10 == len(study.CASES) * len(study.ARMS)
+    assert sorted(package["questions"]) == ["Q1", "Q2", "Q3"]
+
+
+def test_i2_ninguna_pregunta_pide_una_magnitud_aislada(package):
+    """Lo que el mandato de reanudación prohíbe expresamente."""
+    assert package["asks_for_an_isolated_magnitude"] is False
+    for key, row in package["questions"].items():
+        assert "not_a_magnitude" in row, key
+        assert row["trajectories"], key
+        for name in row["trajectories"]:
+            assert name in package["trajectories"], (key, name)
+
+
+def test_i3_cada_trayectoria_es_un_cuadro_clinico_con_los_dos_motores(package):
+    for key, row in package["trajectories"].items():
+        assert row["minutes"], key
+        first = row["minutes"][0]
+        assert set(first["core"]) == {core for core, _ in study.PACKAGE_VARIABLES}, key
+        assert "sbp" in first["legacy_shown"] and "crt" in first["legacy_shown"], key
+        assert set(first["eight"]) >= set(ivq.KEYS), key
+
+
+def test_i4_las_dos_que_se_detienen_lo_dicen_en_su_cuadro(package):
+    assert package["trajectories"]["gi_bleed_57m:untreated"]["stopped_at"] == 192
+    assert package["trajectories"]["gi_bleed_57m:crystalloid_1l"]["stopped_at"] == 225
+    # Y el contraste que la pregunta 3 usa: el litro de salino aplaza 33 minutos ese momento.
+    assert 225 - 192 == 33
+    for case_id in study.CASES:
+        for arm in ("one_unit", "two_units", "combined"):
+            assert package["trajectories"][f"{case_id}:{arm}"]["stopped_at"] is None
+
+
+def test_i5_el_paquete_lleva_su_huella_y_es_reproducible(package):
+    again = study.trajectory_package()
+    assert again["fingerprint"] == package["fingerprint"]
+    assert len(package["fingerprint"]) == 64
+
+
+def test_i6_el_paquete_dice_que_no_es_un_registro_sellado_y_por_que(package):
+    assert package["is_a_sealed_historical_record"] is False
+    assert "HISTORICAL_RECORD_INDEX.json" in package["why_not_sealed"]
+
+
+def test_i7_ninguna_persona_docente_lo_ha_revisado(package):
+    assert package["faculty_reviewed"] == 0
+    assert package["wired_to_a_screen"] is False
+    assert "ninguna persona docente ha revisado" in package["what_it_is_not"]
+
+
 # == G · aislamiento, procedencia y lo que esta capa no hace ====================================================
 def test_g1_el_paquete_no_importa_nada_del_repositorio():
     import ast
