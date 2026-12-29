@@ -1292,7 +1292,7 @@ CORE_LINEAGE = (
     # have and does not invent. Its record is OPEN until a certification is written, and it stands on a CANDIDATE
     # predecessor, so it cannot be certified before the sixth: the gate reads the record's status, not this tuple.
     CoreVersion("PHASE2_AMENDMENT_7", "PHASE2_AMENDMENT_6",
-                "02d06fb3476039f2fd6afb70396b5fbc90baecf01546ea3a801b6f6286f8c490",
+                "be04a44cc3fb908148f4f97804b45e05c08ee47333340eae536c2f2afb3efe03",
                 "docs/revision/PHASE2_AMENDMENT_7.json", reversal="clinical_core.amendment_7"),
 )
 
