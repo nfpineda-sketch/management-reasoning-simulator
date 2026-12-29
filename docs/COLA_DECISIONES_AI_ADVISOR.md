@@ -5270,3 +5270,15 @@ autoridad, puntaje, IA, pantalla ni persistencia. Expediente:
 **Sin:** editar `clinical_core/`, abrir ninguna enmienda, re-ligar ninguna concesión, elegir ninguna constante de
 compensación, declarar ninguna reserva cronotrópica, inventar ningún basal normal ni cambiar la frecuencia que ve
 el residente. Expediente: `docs/PHASE7_ARRIVAL_HEART_RATE.md`.
+
+## 2026-12-29 · Punto 1: las dos líneas de verificación
+
+| id | decisión | estado |
+|---|---|---|
+| FD-CONC-01 | **La separación ya existía y funciona; el informe anterior se equivocó.** Las tres ejecuciones canceladas (`52456633147`, `52456182163`, `52451552226`) eran de evento **`push`**, no certificaciones, y cancelarlas es su función. De los cinco `workflow_dispatch` del flujo, **ninguno** fue cancelado, y dos seguían corriendo mientras los pushes se cancelaban entre sí. **No había conflicto que resolver**, y dejar trabajo sin publicar fue una precaución innecesaria. | VERIFICADO |
+| FD-CONC-02 | **Dos barreras, cada una protege sola:** el grupo lleva el SHA del candidato cuando lo hay (`inputs.candidato \|\| github.ref`), así que dos candidatos nunca comparten grupo; y la cancelación se limita al empuje (`github.event_name == 'push'`), así que un dispatch no cancela a nadie. Las dos quedan **fijadas por prueba**: si `cancel-in-progress` se vuelve incondicional o el grupo deja de distinguir candidatos, una prueba lo dice. | VERIFICADO |
+| FD-CONC-03 | **Lo que la separación no cubre, declarado:** una certificación sí se puede cancelar **a mano** (correcto); dos dispatch del **mismo** SHA no se deduplican y el segundo gasta ejecutores; y la concurrencia no garantiza que una certificación **termine** —un fallo o el techo de 6 h la cortan, y eso no es una cancelación. | DECLARADO |
+| FD-CONC-04 | **Defecto corregido en la ligadura del informe:** el consolidado ya ligaba candidato, entorno, configuración y manifiesto («la identidad de la corrida»), pero el resumen visible **borraba el entorno** (`d.pop("entorno", None)`). Ahora lo muestra, y nombra además el ejecutor, los fragmentos y la **vista previa**, que cambia el resultado porque acepta un núcleo `CANDIDATE`. Mostrarlo no filtra nada: el entorno lleva **nombres** de variables, nunca valores. **Único cambio ejecutable**, y los candidatos en certificación no se modificaron. | VERIFICADO |
+
+**Sin:** tocar la concurrencia, los trabajos, los fragmentos, la conciliación ni ningún candidato en certificación;
+sin relanzar ni cancelar ninguna ejecución. Expediente: `docs/PHASE7_CERTIFICATION_CONCURRENCY.md`.

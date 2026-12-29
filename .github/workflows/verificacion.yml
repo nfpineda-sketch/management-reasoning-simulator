@@ -784,14 +784,23 @@ jobs:
           {
             echo "## Certificación de \`${{ inputs.candidato }}\`"
             echo ""
-            echo "Fragmentos pedidos: ${{ needs.plan.outputs.cuantos }} · resultado de la matriz: ${{ needs.nivel3.result }}"
+            # *[2026-12-29, punto 1 del mandato: «que cada informe quede ligado al candidato exacto, ENTORNO,
+            #   configuración y manifiesto correspondiente». El consolidado ya ligaba las cuatro cosas, pero este
+            #   resumen BORRABA el entorno (`d.pop("entorno")`), así que había que bajarse el artefacto para
+            #   saber en qué máquina y con qué Python se certificó. Ahora el entorno se muestra: es compacto y
+            #   sólo lleva NOMBRES de variables, nunca valores. Se añade también la vista previa, que es
+            #   configuración capaz de cambiar el resultado porque acepta un núcleo CANDIDATE.]*
+            echo "Ejecutor: \`${{ runner.os }}\` · imagen \`ubuntu-24.04\` · fragmentos pedidos: ${{ needs.plan.outputs.cuantos }}"
+            echo ""
+            echo "Vista previa del núcleo: \`${{ inputs.vista_previa || 'ninguna (certificación ordinaria)' }}\`"
+            echo ""
+            echo "Resultado de la matriz: ${{ needs.nivel3.result }}"
             echo ""
             echo '```json'
             python3 - <<'PY' || echo 'sin consolidado: ningún fragmento dejó resultado'
           import json, os
           ruta = os.environ["RUNNER_TEMP"] + "/consolidado/consolidado.json"
           d = json.load(open(ruta))
-          d.pop("entorno", None)
           d["fragmentos"] = [{k: v for k, v in f.items() if k != "ruta"} for f in d.get("fragmentos", [])]
           print(json.dumps(d, indent=1, ensure_ascii=False))
           PY
