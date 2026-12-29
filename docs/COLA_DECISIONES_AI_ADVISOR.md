@@ -5312,3 +5312,18 @@ cambiar lo que ve el residente, editar `clinical_core/` ni abrir la Enmienda 8;
 
 **Sin:** declarar ninguna ganancia, ningún distress de llegada, publicar ningún observable, editar `clinical_core/`,
 añadir física nueva ni cambiar lo que ve el residente. Expediente: `docs/PHASE7_RESPIRATORY_WORK.md`.
+
+## 2026-12-29 · Punto 6: la declaración estructurada de oportunidades educativas (`TD-602`)
+
+| id | decisión | estado |
+|---|---|---|
+| FD-OPPD-01 | **Los seis campos del punto 6 son obligatorios y ninguno admite un relleno vacío.** Una declaración a la que le falte uno, o que lo deje en blanco, es un **error**, no una declaración incompleta que ya sirva. Vive en `curricular_chain/opportunity.py`, dentro del paquete, de modo que **el censo de módulos raíz sigue en 369**. | VERIFICADO |
+| FD-OPPD-02 | **La guarda contra el guion muerde en los dos sentidos:** una sola alternativa de manejo se rechaza como «un guion que fuerza una única trayectoria», y una sola forma de evidencia como «un guion que fuerza una única respuesta correcta». La declaración dice de sí misma que ninguna alternativa es la respuesta correcta. | VERIFICADO |
+| FD-OPPD-03 | **El estado es dinámico y se calcula del curso, no se escribe:** `ABSENT`, `AVAILABLE`, `SUSTAINED`, `CLOSED`, de modo que una oportunidad pueda aparecer, mantenerse o desaparecer. El estado **no es un campo** de la declaración. | VERIFICADO |
+| FD-OPPD-04 | **Ningún estado es un juicio, una calificación ni un puntaje**, comprobado sobre los nombres de los cuatro. | VERIFICADO |
+| FD-OPPD-05 | **Una oportunidad no necesita un deterioro fisiológico:** por omisión no lo exige, y las cuatro formas que el mandato nombra quedan declaradas legítimas, en línea con lo ya medido (cinco de las ocho formas no necesitan un observable en movimiento y tres lo contradicen). | VERIFICADO |
+| FD-OPPD-06 | **No se declaró ninguna oportunidad para ningún caso del banco** (`count = 0`): hacerlo convertiría la estructura en un currículo escrito y es una decisión docente. | DECLARADO |
+
+**Sin:** declarar ninguna oportunidad real, juzgar, calificar ni puntuar, elegir una respuesta correcta, tocar
+`clinical_core/`, el lector, la puntuación ni lo que ve el residente. Expediente:
+`docs/PHASE7_EDUCATIONAL_OPPORTUNITY_DECLARATION.md`.

@@ -9808,7 +9808,7 @@ activo, y después repetir las mediciones afectadas **sin vista previa**, como e
 cierra:** que la cobertura de ejecución siga creciendo (ya 80,6 %) sin que la sustitución efectiva se mueva de
 6,5 %. **Medido en:** `test_authority_transfer_itinerary.test_b2`. **Decisión:** FD-TRANSFER-02.
 
-### TD-602 · La segunda capa no tiene ningún mecanismo que la declare
+### TD-602 *[2026-12-29, PARCIALMENTE CERRADA por el punto 6 del mandato: la **estructura** existe en `curricular_chain/opportunity.py`, con los seis campos obligatorios, la guarda contra el guion que muerde en los dos sentidos, el estado dinámico calculado del curso y la independencia del deterioro fisiológico. Sigue abierto lo que es **decisión docente**: declarar una oportunidad para un caso real del banco, que hoy es `count = 0`. Decisiones FD-OPPD-01 a FD-OPPD-06.]* · La segunda capa no tiene ningún mecanismo que la declare
 **Abierta:** 2026-12-29. **Qué pasa:** las cinco capas del punto 6 quedan separadas y medidas, pero **la segunda
 —la oportunidad educativa que ofrece cada caso— no tiene hoy dónde declararse**: el repositorio sabe qué puede
 representar el motor (capa 1) y qué quedó registrado (capa 3), y entre ambas no hay un lugar donde un caso diga
