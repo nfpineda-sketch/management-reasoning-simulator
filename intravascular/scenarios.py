@@ -50,6 +50,10 @@ LOSS_RATES = (2.5, 5.0, 10.0)
 CONTROL_TIMES = (None, 30, 60, 120)
 #: La dosis, como el conjunto de órdenes que ya corre la etapa publicada. No es un eje nuevo: es el brazo.
 DOSES = ("untreated", "crystalloid_1l", "one_unit", "two_units")
+#: Las dosis que un escenario puede nombrar. Es el eje más el brazo combinado, que **no** entra en la rejilla
+#: porque no añade ninguna pregunta de `C-D13` y sí multiplica las corridas: se usa sólo como segundo anclaje de la
+#: reproducción del libro del cristaloide. Que la rejilla sea el eje y no esta tupla se comprueba por prueba.
+ALL_DOSES = DOSES + ("combined",)
 
 AXES = {"arrival_position": ARRIVAL_POSITIONS, "loss_rate_ml_per_min": LOSS_RATES,
         "source_control_minute": CONTROL_TIMES, "dose": DOSES}
@@ -71,7 +75,7 @@ class Scenario:
     def __post_init__(self):
         if self.arrival_position not in ARRIVAL_POSITIONS:
             raise NotPartOfThisGrid(f"{self.arrival_position!r} no es una posición de llegada declarada")
-        if self.dose not in DOSES:
+        if self.dose not in ALL_DOSES:
             raise NotPartOfThisGrid(f"{self.dose!r} no es una de las dosis declaradas")
         rate = self.loss_rate_ml_per_min
         if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not math.isfinite(float(rate)) \
@@ -144,6 +148,11 @@ GRAINS = {
 }
 
 
+#: Las ventanas con las que se mira si el curso se quedó quieto al final. Son **tres a la vez** a propósito: elegir
+#: una sola sería una precisión que nada fundamenta, y el encargo pide alternativas transparentes.
+FLAT_TAIL_WINDOWS_MIN = (30, 60, 120)
+
+
 def grain_for(channel: str) -> float:
     if channel not in GRAINS:
         raise NotPartOfThisGrid(f"{channel!r} no es un canal con grano declarado: {sorted(GRAINS)}")
@@ -185,8 +194,17 @@ def classify(series: Sequence[Mapping], *, channel: str, stopped: bool = False,
         if direction and moving != direction:
             turning_points += 1
         direction = moving
+    # LA COLA PLANA, como **sensibilidad y no como elección**: si los últimos N minutos no mueven el valor
+    # cuantizado al grano. Se reporta para tres ventanas a la vez, porque elegir una sola sería introducir una
+    # precisión que nada fundamenta. Es un RASGO, no una clase: un paciente que se deterioró y luego se quedó
+    # quieto no es lo mismo que uno que volvió a su llegada, y meterlos en la misma etiqueta los confundiría.
+    flat_tail = {}
+    for window in FLAT_TAIL_WINDOWS_MIN:
+        tail = [step for step, row in zip(steps, oriented) if row["minute"] >= rows[-1]["minute"] - window]
+        flat_tail[window] = len(tail) > 1 and len(set(tail)) == 1
     features = {
         "arrival": rows[0]["value"], "end": rows[-1]["value"], "minutes": rows[-1]["minute"],
+        "flat_tail_at_the_grain": flat_tail,
         "best": {"minute": best["minute"], "value": best["value"] * sign},
         "worst": {"minute": worst["minute"], "value": worst["value"] * sign},
         "improved_above_arrival": improved_above_arrival, "fell_below_arrival": fell_below_arrival,
@@ -236,8 +254,10 @@ PUBLISHED_CLASS_THRESHOLDS_ML = {
                                     "no es calculable y sólo se usa la cifra en mililitros"},
     "class_III_onset": {"ml": 1500.0, "says": "[PUBLICADO] la clase III empieza alrededor del 30 % de la volemia, "
                                               "del orden de 1 500 mL en ese mismo adulto",
-                        "inference": "la misma, y además la tabla está publicada como orientación y su validación "
-                                     "muestra que los signos no siguen sus escalones con fidelidad"},
+                        "inference": "la misma: los casos de esta familia NO declaran peso, así que el porcentaje "
+                                     "de volemia no es calculable. Y además la tabla está publicada como "
+                                     "orientación, y su validación muestra que los signos no siguen sus escalones "
+                                     "con fidelidad"},
 }
 
 SCALE_UNRESOLVED = "THE_SCALE_IS_NOT_RESOLVED_BY_A_LONGER_HORIZON"
