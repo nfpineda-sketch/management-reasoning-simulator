@@ -274,7 +274,14 @@ dos, son ocho**, y las seis de ACS nunca se habían nombrado: `TD-548` llamó «
 era la única familia medida.
 
 **No es un defecto del mecanismo ni del anclaje**: es una **declaración del caso que se perdió por el camino**. Y no
-se repara aquí, porque qué parte del lactato de un paciente es reversible es una decisión clínica ya abierta (§8, y `TD-700`).
+se repara aquí, porque qué parte del lactato de un paciente es reversible es una decisión clínica ya abierta (§8, y
+`TD-700`).
+
+**Y no es una hipótesis: ya tiene cinco pruebas rojas en el árbol, sin diagnosticar.** En un `git worktree` limpio del
+commit base `2298569b` —sin un solo cambio— `test_lactate_production_clearance.py` da **5 fallas de 22**, y las cinco
+son exactamente esto: `acs_70f_left_main` arriva con deuda **0,0** donde el arnés de `TD-545` exige **20,0**, y las
+corridas cuyo lactato sube son **3** donde ese arnés espera **4**. Las mismas cinco fallan igual en esta rama, de modo
+que son **previas y no una regresión** de este trabajo (§9).
 
 ---
 
@@ -323,5 +330,18 @@ Ninguna magnitud se propone en todo este expediente.
 - Censo de módulos raíz: **370**, sin mover (la capa lleva prefijo `test_`).
 - Bloques obligatorios que el selector pide para este diff (`test_verification_blocks_analysis.bloques_para`):
   sólo **regresiones**, porque el diff toca únicamente módulos `test_*` de la raíz y `docs/`.
-- Las dos rojas conocidas y **no relajadas** del repositorio —`test_i6[acs]` (`TD-611`) y
-  `test_l5_the_live_development_gi_authority_does_not_open_on_this_branch` (`TD-614`)— no se tocaron.
+- Las dos rojas conocidas y **no relajadas** del repositorio se reproducen **idénticas** en un `git worktree` del
+  commit base `2298569b` y en esta rama, y no se tocaron: `test_i6_every_family_computes_the_same_thing_in_both_implementations[acs]`
+  de `test_phase2_amendment_5_unset_invariance.py` (`TD-611`, roja sólo con la vista previa de certificación; sin ella
+  queda saltada) y `test_l5_the_live_development_gi_authority_does_not_open_on_this_branch` de
+  `test_phase3_competency_e2e.py` (`TD-614`, roja con y sin vista previa).
+- **Otras fallas previas halladas al reutilizar material, clasificadas en un `worktree` aparte del commit base y no
+  con `git stash`:**
+  - `test_lactate_production_clearance.py`: **5 fallas de 22**, idénticas en base y en esta rama. Causa diagnosticada
+    aquí por primera vez: el arribo de ACS (`TD-700`).
+  - `test_phase5_gi_oxygen_cascade.py` con la vista previa de certificación: **29 fallas de 30**, todas por
+    `test_gi_consciousness_response.py:50`, que pide `profile("committed")` — la contradicción abierta de `TD-660` /
+    `TD-680`, que este encargo tiene **prohibido** resolver. Consecuencia práctica: el arnés publicado del término de
+    producción (`test_gi_oxygen_cascade.flow_driven_alternative`) **no corre hoy**, y por eso esta etapa midió lo
+    mismo por su cuenta pidiendo el punto **por su constante**.
+  - Ninguna de las dos se tocó, y ninguna es una regresión de este trabajo.

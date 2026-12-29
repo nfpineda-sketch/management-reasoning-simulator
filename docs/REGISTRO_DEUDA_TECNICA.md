@@ -10426,9 +10426,23 @@ son dos, son ocho**: `TD-548` llamó «la excepción» a la pareja de GI cuando 
 **No es un defecto del mecanismo ni del anclaje.** Es una **declaración del caso que se perdió por el camino**: la
 referencia la declaraba con su fuente y el arribo del banco no declara ninguna.
 
+**Y ya tiene cinco pruebas rojas en el árbol, sin diagnosticar.** Comprobado en un `git worktree` limpio del commit
+base `2298569b` —sin un solo cambio— `test_lactate_production_clearance.py` da **5 fallas de 22**, y las cinco son
+esto:
+
+- `test_d1_llegan_con_deuda_veinte_exacta`: `acs_70f_left_main` **arriva con deuda 0,0 donde el arnés exige 20,0**;
+- `test_d2_y_nunca_vuelven_a_cero` y `test_d3_la_asimetria_de_la_llegada_se_ve_tambien_aqui`: la misma causa;
+- `test_g3_…`: las corridas cuyo lactato sube son **3** y el arnés espera **4** —`gi_bleed_57m`, `gi_bleed_72f` y
+  `pulmonary_embolism_61m`, sin ACS—;
+- `test_a2_las_diez_corridas_estan_medidas`: el censo de diez corridas ya no es el de hoy.
+
+El arnés de `TD-545` se escribió contra la referencia fija y **nadie había dicho por qué se puso rojo**. Las mismas
+cinco fallan igual en la rama `phase-9-lactate-paco2`, de modo que son **previas y no una regresión** de ese trabajo.
+
 **Qué la cierra.** La decisión clínica «qué parte del lactato de llegada es reversible» del registro único, extendida
 a ACS: es la misma pregunta en una segunda familia, y por eso **no se abre una decisión nueva**. Reparar el arribo sin
-esa decisión sería elegir una magnitud.
+esa decisión sería elegir una magnitud. Al cerrarse, las cinco pruebas de `TD-545` necesitan **requalificarse** contra
+el arribo que se decida, no «arreglarse»: lo que midieron era correcto para la referencia que ya no se usa.
 
 ### TD-701 — el punto comprometido del lactato corre fuera de la banda que lo declara, y esa constante decide un signo
 
