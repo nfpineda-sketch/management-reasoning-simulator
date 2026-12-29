@@ -9932,3 +9932,22 @@ la fisiología dice que **no debe** afectarla? Son cosas distintas y la medició
 composición real**. La capa de mecanismos concurrentes existe para medir composición y hoy no puede.
 
 **Decisión pendiente:** de quien mantiene el adaptador. Requiere mirar qué campos lee y por qué.
+
+### TD-614 · Una prueba cuyo nombre dice lo contrario de lo que afirma, y que sólo pasa con el linaje certificado
+
+**Qué pasa.** `test_phase3_competency_e2e.py::test_l5_the_live_development_gi_authority_does_not_open_on_this_branch`
+se llama «no abre en esta rama», pero su cuerpo afirma `assert failed == []`, es decir que **no falla ninguna
+condición de la compuerta**: afirma que **sí abre**.
+
+**Por qué.** No es una contradicción oculta: es una **adaptación declarada**. El propio comentario la fecha en
+`FD-A5-PROMO-01` — «con la Enmienda 5 promovida, `phase2_digest` se cumple y, con la configuración de DESARROLLO
+que este arnés suministra, no falla ninguna». El nombre quedó del estado anterior a esa promoción.
+
+**Consecuencia medida.** La prueba está **acoplada al estado de certificación del linaje**: pasa cuando el núcleo
+activo está certificado y falla cuando es candidato. Hoy falla, con la razón literal de `FD-HALT-01`. Lo que su
+nombre promete medir —que la cadena corre sobre el motor heredado— **no es lo que la aserción comprueba**.
+
+**No se reparó.** Cambiar el nombre o la aserción toca una garantía, y la prueba **es correcta en lo que afirma
+hoy**. Qué decidir: si el nombre se corrige para describir la aserción, o si la aserción vuelve a medir la
+propiedad del nombre (que la cadena no se sostiene en el núcleo) con independencia de si el linaje está
+certificado. Lo segundo sería más estrecho y dejaría de oscilar con cada enmienda.

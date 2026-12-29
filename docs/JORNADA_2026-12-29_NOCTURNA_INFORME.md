@@ -353,3 +353,28 @@ diseñó, y es el precio declarado de abrir dos enmiendas seguidas.
 
 Todo verde sobre la cabeza del tramo **salvo**: las 10 rojas delegadas (`test_phase6_transition.py` ×5,
 `test_phase5_seventh_census.py` ×5) y la **roja a propósito** `test_i6[acs]` de `TD-611`.
+
+### 14.13 Certificación de la Enmienda 7 **lanzada**, y las dos rojas esperadas
+
+El agente delegado cerró **las 23 rojas del encargo y 15 más de la misma clase** (`b74f82ba`). Verificado por mí,
+no dado por bueno: las **10** que yo había medido rojas (`test_phase6_transition.py` ×5,
+`test_phase5_seventh_census.py` ×5) dan hoy **32 aprobadas**.
+
+**Certificación lanzada:** run **`52474889545`**, candidato inmutable
+**`b74f82ba6c7b4c1e0c419c5dc63efb44ec0b9d69`** — el primero que incluye todas las reparaciones. Los dos runs
+anteriores (`1e74fed`, `a9332d6`) corren sobre candidatos **sin** ellas y repetirán el fallo.
+
+**Dos rojas esperadas, ambas declaradas de antemano** (ninguna se relajó):
+
+| prueba | por qué | cómo se cierra |
+|---|---|---|
+| `test_i6[acs]` | **`TD-611`**: el núcleo rechaza el arribo de `acs_54m_inferior`; vive dentro de `clinical_core/` | decisión sobre el núcleo |
+| `test_l5_…_does_not_open_on_this_branch` | **`FD-HALT-01`** + **`TD-614`**: afirma que la compuerta **sí abre**, y hoy no abre porque la séptima es `CANDIDATE` | **certificar** |
+
+Verificado además que `test_mechanism_matrix.py` **está verde**, al contrario de lo que el informe delegado
+anunciaba como «roja a propósito».
+
+**`TD-614` (nuevo):** esa prueba se llama «no abre en esta rama» y afirma lo contrario. No es contradicción oculta
+sino **adaptación declarada** en `FD-A5-PROMO-01`, cuando la quinta se promovió; el nombre quedó del estado
+anterior. Queda **acoplada al estado de certificación** y oscila con cada enmienda. No se reparó: la aserción es
+correcta hoy y cambiarla toca una garantía.
