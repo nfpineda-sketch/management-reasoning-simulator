@@ -9809,3 +9809,14 @@ ese caso ofrece; `observation_opportunities` ya existe para los comportamientos 
 **Riesgo si no se cierra:** que la corrección quede sólo en el papel y las cifras se sigan leyendo como si la
 capacidad fuera la oportunidad. **Medido en:** `test_educational_opportunity_layers.test_d1`. **Decisión:**
 FD-OPP-05.
+
+### TD-603 · La compensación simpática no tiene campo propio
+**Abierta:** 2026-12-29. **Qué pasa:** de las seis cantidades de la frecuencia de llegada, cinco viven en algún
+campo del repositorio y **la compensación simpática en ninguno**: sólo se puede inferir como la diferencia entre la
+observada y la intrínseca. **Por qué importa:** es justamente la cantidad que separaría la frecuencia observada del
+estado basal, así que mientras no tenga sitio el ritmo seguirá copiando `hr` en toda llegada sinusal (6 de 7
+pacientes medidos). **Qué la cerraría:** una Enmienda 8 que separe el campo del basal del de la observada, con las
+tres fuentes del basal —declarado, escape, o no declarado— y **sin ninguna constante nueva**. **Por qué no se abrió
+hoy:** abrirla con la Enmienda 7 todavía `CANDIDATE` detendría otra vez la autoridad viva de presión de GI y
+obligaría a una sexta re-ligación de concesiones; es decisión docente. **Medido en:**
+`test_arrival_heart_rate_decomposition.test_c2`. **Decisión:** FD-RATE2-04 y FD-RATE2-06.

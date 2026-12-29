@@ -5255,3 +5255,18 @@ Expediente: `docs/PHASE7_AUTHORITY_TRANSFER_ITINERARY.md`.
 **Sin:** fisiología nueva, oportunidad declarada, caso generado, marco aprobado, etapa concedida, ampliación de
 autoridad, puntaje, IA, pantalla ni persistencia. Expediente:
 `docs/PHASE7_EDUCATIONAL_OPPORTUNITY_LAYERS.md`.
+
+## 2026-12-29 · Punto 5: las seis cantidades de la frecuencia de llegada (`TD-594`)
+
+| id | decisión | estado |
+|---|---|---|
+| FD-RATE2-01 | **El defecto está medido sobre siete pacientes con siete mecanismos distintos:** en **seis de siete** el ritmo del núcleo lleva `rate_bpm` **igual a la frecuencia observada** (124, 112, 58, 68, 132, 132), así que la observada de llegada **sí** se convierte en el estado fisiológico basal. | VERIFICADO |
+| FD-RATE2-02 | **El séptimo demuestra que la separación ya es posible con lo que existe:** en el bloqueo AV completo el ritmo lleva la frecuencia del **escape** (30) y no la observada (32), porque ahí el basal lo fija la conducción, y el gasto baja a 0,50. | VERIFICADO |
+| FD-RATE2-03 | **Las seis cantidades ya existen y ninguna hay que inventarla**, repartidas en tres sitios: observada (el caso, 7 de 7), intrínseca (`intrinsic_sinus_rate`, 5 de 7), **compensación simpática (ningún campo, 0)**, reserva cronotrópica (el campo de la Enmienda 4 existe y **ningún caso lo declara**), ritmo y conducción (funciona, 1 de 7 lo ejercita) y escape (funciona, 1 de 7). | VERIFICADO |
+| FD-RATE2-04 | **La compensación simpática es la única sin campo propio**, y es justamente la cantidad que separaría la observada del basal: hoy sólo se puede inferir como diferencia. | VERIFICADO |
+| FD-RATE2-05 | **La solución común es estructural y no elige ninguna constante:** el ritmo deja de copiar `hr` y lleva el basal, que tiene tres fuentes —declarado por el caso, la frecuencia del escape, o **no declarado**, ni normal ni patológico, igual que el potasio—. Es común porque **no depende del diagnóstico**. | DECLARADO |
+| FD-RATE2-06 | **Esta etapa mide y propone, no edita el núcleo:** que el ritmo deje de copiar `hr` es una **Enmienda 8**, y abrirla con la 7 todavía `CANDIDATE` **detendría otra vez la autoridad viva de presión de GI** y obligaría a una sexta re-ligación. Abrirla es decisión docente. | PENDIENTE DE DECISIÓN DOCENTE |
+
+**Sin:** editar `clinical_core/`, abrir ninguna enmienda, re-ligar ninguna concesión, elegir ninguna constante de
+compensación, declarar ninguna reserva cronotrópica, inventar ningún basal normal ni cambiar la frecuencia que ve
+el residente. Expediente: `docs/PHASE7_ARRIVAL_HEART_RATE.md`.
