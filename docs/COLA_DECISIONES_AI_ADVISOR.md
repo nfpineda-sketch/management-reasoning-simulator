@@ -5524,3 +5524,12 @@ del encuadre, con dos entradas de léxico nuevas; el material sigue en `context`
 |---|---|---|
 | FD-VERIF-01 | **El hallazgo de la rama `phase-8-chronotropic-architecture` no se reproduce como lo enuncia.** Informó que «con `sympathetic_decay_tau_min = 15`, **que el núcleo ya declara**, la taquicardia de una hemorragia no tratada se resuelve sola, 124 → 80,806». Medido sobre `clinical-encounter-v0.13`: el perfil comprometido de `gi_bleed` declara **5,0**; **con el sangrado corriendo el pulso SUBE** (124,00 → **129,45**); **sin escritores no se mueve** (124,00 clavado). El 124 → 80,8 es de **su ruta experimental con un basal inyectado**, no de la fisiología publicada. | CORREGIDO |
 | FD-VERIF-02 | **Qué queda en pie:** la conclusión —la compensación necesita **causa que la sostenga**, no una inyección en el minuto 0— puede seguir siendo correcta y es coherente con lo que la Enmienda 7 midió del piso de consciencia; **la evidencia que su informe presenta no la sostiene**. Su rama **no está integrada**. | ABIERTA |
+
+## 2026-12-29 (noche) · Punto 2: la autoridad viva está detenida
+
+| id | decisión | estado |
+|---|---|---|
+| FD-HALT-01 | **Los dos casos que el mandato cuenta con «autoridad parcial» no la tienen ahora mismo.** Con la configuración de desarrollo y los nombres reales de las variables, la compuerta devuelve `granted: False` para `gi_bleed_57m` y `gi_bleed_72f`, y una de las razones es: *the live common core PHASE2_AMENDMENT_7 is not a certified member of the core lineage: CANDIDATE (active_core_certified)*. | VERIFICADO |
+| FD-HALT-02 | **Esa condición no se arregla con configuración.** Medido añadiendo cuanta variable de entorno se quiera: `phase2_digest` sigue en `False`. Sólo la mueve **certificar**. | VERIFICADO |
+| FD-HALT-03 | **Re-ligar se hizo bien y aun así no alcanza.** La concesión **V11** está atada correctamente a la séptima (`LINEAGE_REBIND_ONLY`, `new_authority: False`, mismo alcance e instantánea). Re-ligar **mantiene válida** la concesión; **certificar** es lo que la vuelve **ejecutable**. | VERIFICADO |
+| FD-HALT-04 | **El punto 1 es precondición del punto 2, no una línea paralela.** Mientras la séptima siga candidata, la brecha real no es «2 de 31 con autoridad parcial» sino **0 de 31**, y más observables, adaptadores o familias **no cambian nada**, porque todos pasan por la misma compuerta. No es un defecto: es la compuerta fallando cerrado como se diseñó, y es el precio declarado de abrir dos enmiendas seguidas. | ABIERTA |
