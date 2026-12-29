@@ -5186,3 +5186,21 @@ ampliar ninguna autoridad, sin tocar `demo-estable` y con el piloto **pospuesto*
 **Sin:** fisiología nueva, segundo motor, resultado por diagnóstico, paciente agregado al banco, parámetro elegido,
 ampliación de autoridad ni validación clínica; sin tocar `clinical_core/`, el lector, `clinical_cases.py`,
 `validation/`, los baselines, las concesiones, las instantáneas ni ningún registro sellado.
+
+## 2026-12-29 · Puntos 6 y 7: las fallas clasificadas y el puente currículo ↔ fisiología
+
+| id | decisión | estado |
+|---|---|---|
+| FD-CLASS-01 | **Las 57 fallas del candidato de la Enmienda 6 quedan clasificadas con una sola clase y una sola reparación.** Los «105» del artefacto JUnit son **57 identificadores únicos** en seis archivos. La clase es `AUTHORITY_HALTED_BY_AN_OPEN_AMENDMENT` y la reparación verificable es **la certificación técnica del linaje activo**, comprobable sin interpretación: la condición `active_core_certified` de la compuerta pasa a `True`. | VERIFICADO |
+| FD-CLASS-02 | **La causa la dice el sistema, no la deduce el análisis.** La compuerta devuelve `conditions={'authority_flag': True, 'approved_snapshot': True, 'family_and_case': True, 'environment': True, …}` y `refusals=('…member of the core lineage: CANDIDATE (active_core_certified)',)`: **todas** las demás condiciones en `True` y la décima negada porque el núcleo activo, `PHASE2_AMENDMENT_7`, es `CANDIDATE`. La compuerta hace exactamente su trabajo. | VERIFICADO |
+| FD-CLASS-03 | **La advertencia del punto 6, comprobada sobre material real:** superar un candidato no resolvió sus defectos. `test_phase3_ne_authority.py` daba 32 identificadores rojos en el candidato superado y da **76** en el árbol actual (50 fallas y 26 errores; los errores son «ERROR at setup», del fixture que abre una sesión con autoridad). | VERIFICADO |
+| FD-CLASS-04 | **Lo que NO repara estas fallas, dicho y no implícito:** un re-ligado de concesiones (ya hecho: presión V11, norepinefrina V9), un cambio de prueba, ni una excepción en una lista. | DECLARADO |
+| FD-CURR6-01 | **El puente currículo ↔ fisiología del punto 7:** una competencia de razonamiento sólo se ejercita si el paciente **cambia de una manera que el residente pueda ver**, así que su capacidad fisiológica se expresa como qué observable debe moverse, y lo decide la matriz del punto 5. Las once competencias de Urgencia declaran su observable **y la razón del puente**, que se declara en vez de inferirse. | VERIFICADO |
+| FD-CURR6-02 | **La cifra agregada engaña y por eso se mide por familia.** Agregando por el simulador entero, las once salen ejercitables y el roadmap queda vacío; por familia: `gi_bleed` 7/11, `pulmonary_embolism` 4/11, `acs` 3/11, `pulmonary_edema` 1/11, `asthma` **0/11**, `opioid` **0/11**. **Ninguna familia permite ejercitar las once.** | VERIFICADO |
+| FD-CURR6-03 | **Seis entradas del roadmap fisiológico**, una por familia, cada una nombrando la necesidad y **no** un parámetro. El observable más esperado es `consciousness_level`: cuatro de las seis familias no lo mueven, lo que encaja con `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED`, ya declarada abierta. | VERIFICADO |
+| FD-CURR6-04 | El puente **no declara oportunidades, no genera casos, no aprueba marcos, no concede etapas y no juzga a nadie**; que un observable se mueva no dice que se mueva bien. | DECLARADO |
+
+**Sin:** fisiología nueva, parámetro elegido, oportunidad declarada, caso generado, marco aprobado, etapa concedida,
+ampliación de autoridad, IA, pantalla, persistencia ni validación clínica; sin tocar `clinical_core/`, el lector,
+`clinical_cases.py`, `validation/`, los baselines, las concesiones, las instantáneas ni ningún registro sellado.
+Expedientes: `docs/PHASE7_CURRICULAR_PHYSIOLOGY_MATRIX.md`.

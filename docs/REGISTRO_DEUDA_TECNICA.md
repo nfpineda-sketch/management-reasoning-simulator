@@ -9756,3 +9756,13 @@ el núcleo rechaza la familia por su propio camino (`UnsupportedScenario`, P2D-8
 `phase5_families`, así que no hay cableado que lo resuelva. **Riesgo si no se cierra:** contar como integrados
 casos que la aplicación no podría correr. **Medido en:** `test_acs_core_integration.test_c1` y
 `test_integration_levels.test_e1`. **Decisión:** FD-ACS-06 y FD-LEVEL-05.
+
+### TD-598 · Ninguna familia permite ejercitar las once competencias de Urgencia
+**Abierta:** 2026-12-29. **Qué pasa:** medida familia por familia, la cobertura de competencias es `gi_bleed` 7/11,
+`pulmonary_embolism` 4/11, `acs` 3/11, `pulmonary_edema` 1/11, `asthma` 0/11 y `opioid` 0/11. **Por qué importa:**
+el punto 7 pide que la generación de casos use la matriz fisiológica para saber qué competencias se pueden
+ejercitar de verdad, y hoy un caso generado de asma u opioide no permitiría ejercitar ninguna. **Qué la cerraría:**
+las seis entradas del roadmap fisiológico, empezando por `consciousness_level`, que cuatro de las seis familias no
+mueven; cada una exige una decisión clínica sobre cómo se mueve el observable, que esta capa no toma. **Riesgo si
+no se cierra:** generar casos que declaran una competencia que el paciente no puede ejercitar. **Medido en:**
+`test_curricular_physiology_matrix.test_b2` y `test_b3`. **Decisión:** FD-CURR6-02 y FD-CURR6-03.
