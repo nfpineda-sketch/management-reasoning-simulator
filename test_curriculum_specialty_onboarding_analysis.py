@@ -41,6 +41,7 @@ from __future__ import annotations
 import ast
 import contextlib
 import copy
+import hashlib
 import inspect
 import json
 import os
@@ -66,7 +67,14 @@ ROOT = pathlib.Path(__file__).resolve().parent
 #: son especialidades del repositorio, no entran en `curricular_registry` y su documento oficial no existe.
 PEDIATRICS = "PEDIATRICS_ONBOARDING_PROBE"
 UROLOGY = "UROLOGY_ONBOARDING_PROBE"
-PROBES = (PEDIATRICS, UROLOGY)
+#: 2026-12-29: la tercera sonda. Agregarla costo **exactamente** lo que esta linea sostiene que cuesta una
+#: especialidad: una constante y una entrada en el mapa de abajo, las dos DATOS. Ningun modulo, ninguna rama y
+#: ninguna etapa nueva; el recorrido de las catorce etapas la toma de `PROBES` sin saber cual es.
+ANESTHESIOLOGY = "ANESTHESIOLOGY_ONBOARDING_PROBE"
+PROBES = (PEDIATRICS, UROLOGY, ANESTHESIOLOGY)
+
+#: La especialidad de cada sonda. Es el unico sitio donde se nombra, y es una tabla de datos.
+PROBE_SPECIALTIES = {PEDIATRICS: "pediatrics", UROLOGY: "urology", ANESTHESIOLOGY: "anesthesiology"}
 
 #: Que la muestra sea la MISMA en las dos es deliberado, por la misma razón que en el registro: lo que diferencia a
 #: dos especialidades es su documento, no unas palabras que este repositorio escribió, que no dicen nada de ninguna.
@@ -81,7 +89,7 @@ _SAMPLE_BEHAVIORS = (
 _SAMPLE_OBSERVABLES = ("pulse_rate_bpm", "sbp")
 
 WHY_THE_SAMPLE = ("una muestra escrita para esta medición, no el currículo de ninguna especialidad: ningún "
-                  "documento de pediatría ni de urología se ha obtenido ni verificado")
+                  "documento de pediatría, de urología ni de anestesiología se ha obtenido ni verificado")
 
 
 def _declaration(program_id: str, specialty: str, *, verified: bool) -> dict:
@@ -124,7 +132,7 @@ def _onboarded(*, verified: bool = False, decision: Mapping | None = None):
         decisions = pathlib.Path(carpeta) / "decisions"
         intake.mkdir()
         decisions.mkdir()
-        for program_id, specialty in ((PEDIATRICS, "pediatrics"), (UROLOGY, "urology")):
+        for program_id, specialty in PROBE_SPECIALTIES.items():
             (intake / f"{specialty}.json").write_text(
                 json.dumps(_declaration(program_id, specialty, verified=verified), indent=1), encoding="utf-8")
         if decision is not None:
@@ -171,6 +179,7 @@ STAGES = (
     "AUTHORIZE_DEVELOPMENT_USE",
     "MEASURE_ITS_CURRICULAR_NEED",
     "BRIDGE_TO_THE_PHYSIOLOGY_MATRIX",
+    "WALK_THE_DESIGN_CIRCUIT",
 )
 
 WORKED = "WORKED_WITH_NO_FILE_EDITED"
@@ -255,6 +264,13 @@ def _walk(program_id: str, *, verified: bool) -> dict:
     out["BRIDGE_TO_THE_PHYSIOLOGY_MATRIX"] = _result(
         WORKED, detail=f"{bridged['totals'][pc.EXERCISABLE]} exercisable cells, "
                        f"{len(bridged['roadmap_entries'])} roadmap entries")
+    from curricular_chain import design_circuit as dc
+    designed = dc.walk(program, code, family="gi_bleed", training_level=1,
+                       moves=set(_SAMPLE_OBSERVABLES))
+    out["WALK_THE_DESIGN_CIRCUIT"] = _result(
+        WORKED if designed["states"][dc.CASE_DESIGN] != dc.REFUSED else REFUSED_CORRECTLY,
+        detail=(f"{designed['resolved']} of {len(dc.STEPS)} steps resolved, "
+                f"stops at {designed['first_step_not_resolved']}"))
     return out
 
 
@@ -272,7 +288,7 @@ def onboarding(*, verified: bool = False, authorized: bool = False) -> dict:
         "probes": list(PROBES), "document_verified": bool(verified),
         "development_use_authorized_for_the_first_probe": bool(authorized),
         "stages": len(STAGES), "per_program": per_program,
-        "data_files_a_person_writes": 2 + (1 if authorized else 0),
+        "data_files_a_person_writes": len(PROBES) + (1 if authorized else 0),
         "modules_a_person_must_edit": sorted(files),
         "modules_a_person_must_edit_count": len(files),
         "counts": {state: sum(1 for walked in per_program.values() for row in walked.values()
@@ -361,7 +377,8 @@ _BRANCH = re.compile(r"specialty[\"\']?\s*(?:==|!=|\bin\b)|\bif\b[^\n]*\bspecial
 
 #: Los módulos nuevos de esta línea. Ninguno puede importar un módulo de prueba: por ahí la aplicación alcanzó el
 #: núcleo en `TD-446`, y la medición se inyecta precisamente para no repetirlo.
-NEW_PACKAGE_MODULES = ("curricular_chain/decisions.py", "curricular_chain/physiology_capability.py")
+NEW_PACKAGE_MODULES = ("curricular_chain/decisions.py", "curricular_chain/physiology_capability.py",
+                       "curricular_chain/design_circuit.py")
 
 
 def the_new_modules_do_not_branch_and_do_not_import_a_test() -> dict:
@@ -415,8 +432,8 @@ def test_a_new_specialty_is_two_data_files_and_no_module_edit(measured):
     """La medición del punto 7: incorporar dos especialidades no exige editar ningún módulo."""
     for key in ("provisional", "verified", "verified_and_authorized"):
         assert measured[key]["modules_a_person_must_edit"] == [], (key, measured[key])
-    assert measured["provisional"]["data_files_a_person_writes"] == 2
-    assert measured["verified_and_authorized"]["data_files_a_person_writes"] == 3
+    assert measured["provisional"]["data_files_a_person_writes"] == len(PROBES) == 3
+    assert measured["verified_and_authorized"]["data_files_a_person_writes"] == 4
 
 
 def test_every_stage_either_worked_or_was_refused_by_a_gate(measured):
@@ -426,7 +443,7 @@ def test_every_stage_either_worked_or_was_refused_by_a_gate(measured):
         assert counts[WORKED] + counts[REFUSED_CORRECTLY] == len(STAGES) * len(PROBES), (key, counts)
 
 
-def test_the_thirteen_stages_are_walked_for_both_probes(measured):
+def test_every_stage_is_walked_for_every_probe(measured):
     for key in ("provisional", "verified"):
         for program_id in PROBES:
             assert tuple(measured[key]["per_program"][program_id]) == STAGES, (key, program_id)
@@ -563,6 +580,65 @@ def test_nothing_is_written_in_the_repository():
         cr.programs()
     assert sorted(path.name for path in ROOT.iterdir()) == before
     assert not (ROOT / cd.DECISION_DIR).exists()
+
+
+def test_the_three_probes_behave_identically_because_nothing_branches_on_the_specialty(measured):
+    """La prueba directa del punto 7: la **tercera** especialidad se comporta exactamente como las dos primeras.
+
+    Se compara el vector completo de las catorce etapas de las tres sondas, celda por celda. Si un solo modulo
+    ramificara por especialidad, los vectores no podrian ser iguales: la unica diferencia admitida es la etapa del
+    alcance de uso en el escenario autorizado, donde la decision **nombra** a una sola sonda, que es la regla
+    funcionando y no una rama.
+    """
+    for key in ("provisional", "verified"):
+        vectores = {program_id: tuple((stage, row["result"])
+                                      for stage, row in measured[key]["per_program"][program_id].items())
+                    for program_id in PROBES}
+        primero = vectores[PROBES[0]]
+        for program_id in PROBES[1:]:
+            assert vectores[program_id] == primero, (key, program_id)
+    autorizado = measured["verified_and_authorized"]["per_program"]
+    difieren = [stage for stage in STAGES
+                if autorizado[PEDIATRICS][stage]["result"] != autorizado[UROLOGY][stage]["result"]]
+    # Dos etapas difieren, y la segunda es **consecuencia** de la primera y no otra rama: el circuito de diseno
+    # tiene una compuerta de autorizacion, asi que sin la decision que la NOMBRA el paso del caso se niega.
+    assert difieren == ["AUTHORIZE_DEVELOPMENT_USE", "WALK_THE_DESIGN_CIRCUIT"], difieren
+    assert autorizado[UROLOGY]["WALK_THE_DESIGN_CIRCUIT"]["result"] == REFUSED_CORRECTLY
+    assert autorizado[PEDIATRICS]["WALK_THE_DESIGN_CIRCUIT"]["result"] == WORKED
+    assert (tuple(row["result"] for row in autorizado[UROLOGY].values())
+            == tuple(row["result"] for row in autorizado[ANESTHESIOLOGY].values()))
+
+
+def _tree_digest() -> dict:
+    """La huella de cada archivo que esta medicion no debe tocar: todo `*.py` y todo registro sellado."""
+    found = {}
+    for relative in sorted(ROOT.rglob("*.py")):
+        if ".git" in relative.parts or "__pycache__" in relative.parts:
+            continue
+        found[str(relative.relative_to(ROOT))] = hashlib.sha256(relative.read_bytes()).hexdigest()
+    sealed = ROOT / "docs" / "revision"
+    for relative in sorted(path for path in sealed.rglob("*") if path.is_file()):
+        found[str(relative.relative_to(ROOT))] = hashlib.sha256(relative.read_bytes()).hexdigest()
+    return found
+
+
+def test_incorporating_three_specialties_changes_not_one_byte_of_the_repository():
+    """«Una declaracion, no una aplicacion nueva», medido **byte a byte** y no por construccion.
+
+    Las pruebas anteriores cuentan los archivos que una persona tendria que editar, que es lo que el punto 7
+    pregunta; esta comprueba la otra mitad, que es que recorrer las catorce etapas con tres especialidades no
+    escribe nada: se toma la huella SHA-256 de cada `*.py` del arbol y de cada archivo de `docs/revision/`, se
+    recorre la incorporacion completa en los tres escenarios, y se vuelve a tomar. Ningun archivo nuevo, ninguno
+    perdido y ninguno con otro contenido.
+    """
+    antes = _tree_digest()
+    report()
+    despues = _tree_digest()
+    assert sorted(despues) == sorted(antes), {
+        "nuevos": sorted(set(despues) - set(antes)), "perdidos": sorted(set(antes) - set(despues))}
+    cambiados = [name for name in antes if antes[name] != despues[name]]
+    assert cambiados == [], cambiados
+    assert len(antes) > 1500, len(antes)
 
 
 def test_the_probes_are_not_specialties_of_this_repository():

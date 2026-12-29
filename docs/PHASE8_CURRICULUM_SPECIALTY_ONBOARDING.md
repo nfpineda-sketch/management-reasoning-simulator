@@ -2,9 +2,13 @@
 
 **Estado: implementado y probado. Ningún documento oficial verificado, ningún currículo escrito, ningún marco
 aprobado, ninguna etapa concedida, ningún caso escrito.** Rama `phase-8-curriculum-specialties`, desde
-`clinical-encounter-v0.13` (`93294913`). Arneses: `test_curriculum_specialty_onboarding_analysis.py` (**22** pruebas)
+`clinical-encounter-v0.13` (`93294913`). Arneses: `test_curriculum_specialty_onboarding_analysis.py` (**24** pruebas)
 y `test_curricular_physiology_bridge_analysis.py` (**24** pruebas). Infraestructura nueva, dentro del paquete:
 `curricular_chain/decisions.py` y `curricular_chain/physiology_capability.py`. Censo de módulos raíz **sin mover: 369**.
+*[2026-12-29, segundo ciclo: tercera especialidad, catorce etapas, la prueba byte a byte y
+`curricular_chain/design_circuit.py` con su arnés `test_curricular_design_circuit.py` (**23** pruebas), registrado
+aparte en `docs/PHASE8_CURRICULAR_DESIGN_CIRCUIT.md`. El censo sigue en **369**: el módulo nuevo vive en el paquete
+y el arnés es un `test_`.]*
 
 Encargo del 2026-12-29, punto 7, literal:
 
@@ -36,6 +40,38 @@ www.acgme.org:443 — connect_rejected, HTTP 403 (this session's network setting
 www.hospitalmedicine.org:443 — connect_rejected, HTTP 403 (this session's network settings don't allow this host)
 ```
 
+### La segunda ronda, más ancha: **18 hosts**, y 16 rechazados
+
+El encargo del mismo día pidió intentarlo por **rutas permitidas** —almacenamiento, otro subdominio, un PDF servido
+desde otro sitio— antes de darlo por bloqueado. Se hizo, en tres tandas acotadas y con la ronda cerrada después:
+
+| host | código | qué es |
+|---|---|---|
+| `www.acgme.org`, `acgme.org` | **403** `connect_rejected` | el sitio oficial |
+| `www.hospitalmedicine.org`, `hospitalmedicine.org` | **403** `connect_rejected` | el sitio oficial |
+| `inte.acgme-i.org`, `prep2.acgme.org` | **403** `connect_rejected` | subdominios de la propia ACGME que sirven el mismo PDF |
+| `www.abim.org` | **403** `connect_rejected` | la ABIM, coautora de los *Milestones* de Interna |
+| `cdn.mdedge.com`, `www.journalofhospitalmedicine.com` | **403** `connect_rejected` | la editorial del *Journal of Hospital Medicine*, donde se publicó la revisión de 2017 |
+| `shmpublications.onlinelibrary.wiley.com`, `onlinelibrary.wiley.com` | **403** `connect_rejected` | la editorial actual de la revista |
+| `pmc.ncbi.nlm.nih.gov`, `www.ncbi.nlm.nih.gov`, `europepmc.org`, `doi.org` | **403** `connect_rejected` | repositorios y resolución de DOI |
+| `web.archive.org` | **403** `connect_rejected` | archivo (y no habría sido una fuente oficial) |
+| `s3.amazonaws.com` | **307** | alcanzable, pero es el **endpoint genérico**: sin un bucket y una clave que sirvan estos documentos, no hay nada que pedirle |
+| `storage.googleapis.com` | **400** | alcanzable, y lo mismo |
+
+Texto exacto del proxy en los 16: `connect_rejected, HTTP 403 (this session's network settings don't allow this
+host)`. Por la otra ruta disponible —el `WebFetch` de primera parte, que no pasa por el mismo proxy—
+`www.acgme.org` contestó `getaddrinfo ENOTFOUND`, es decir que el host **no resuelve** porque está fuera de los
+dominios permitidos de la sesión. **Los dos únicos hosts alcanzables son endpoints de almacenamiento genéricos**, y
+adivinar nombres de bucket es exactamente lo que el propio entorno pide no hacer. Ahí se detuvo: no se siguió
+probando hosts.
+
+La búsqueda web del lado del servidor **sí** responde, y se usó para **una sola cosa**: localizar dónde vive cada
+documento oficial, que es lo que necesita quien lo vaya a verificar. **De ahí no salió ni una competencia, ni un
+conteo, ni una cita**: un resumen de búsqueda mediado por un modelo no es una fuente, y este repositorio no declara
+verificado un documento que nadie abrió. Los localizadores que confirmó ya estaban en
+`docs/PHASE3_IM_HM_DOCUMENT_COLLECTION.md`, incluido que el candidato 5 es el artículo de **metodología** y que el
+compendio completo es el suplemento *J Hosp Med* 12(4) Suppl 1. No se escribió nada nuevo en la recopilación.
+
 **Consecuencia, dicha sin rodeos:** los *ACGME Internal Medicine Milestones*, su *Supplemental Guide* y las *Core
 Competencies in Hospital Medicine* de la SHM **no se abrieron**. Ninguno se declara verificado, ninguna competencia
 suya se escribió y los dos programas siguen `PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM`, con
@@ -55,15 +91,32 @@ miran **la lectura de evidencia**. Incorporar una especialidad es más: declarar
 nombrar sus huecos, recorrer el circuito, aparecer en la pantalla docente, contestar a la escalera de seis etapas,
 autorizar su uso de desarrollo, medir su necesidad curricular y cruzarla con la matriz de capacidades fisiológicas.
 
-`test_curriculum_specialty_onboarding_analysis.py` recorre **las trece etapas** con **dos especialidades nuevas**
-—pediatría y urología, las que el encargo nombra—, declaradas **sólo como datos** en un directorio temporal, y cuenta
-cuántos archivos tendría que editar una persona. Resultado, con 13 etapas × 2 especialidades = **26 celdas**:
+`test_curriculum_specialty_onboarding_analysis.py` recorre **las catorce etapas** con **tres especialidades
+nuevas** —pediatría, urología y anestesiología—, declaradas **sólo como datos** en un directorio temporal, y cuenta
+cuántos archivos tendría que editar una persona. Resultado, con 14 etapas × 3 especialidades = **42 celdas**:
 
 | escenario | archivos de datos | **módulos a editar** | funcionó | rechazado por una compuerta |
 |---|---|---|---|---|
-| documento provisional | 2 | **0** | 20 | 6 |
-| documento verificado | 2 | **0** | 24 | 2 |
-| verificado + decisión de uso | 3 | **0** | 25 | 1 |
+| documento provisional | 3 | **0** | 30 | 12 |
+| documento verificado | 3 | **0** | 36 | 6 |
+| verificado + decisión de uso | 4 | **0** | 38 | 4 |
+
+*[2026-12-29, segundo ciclo: la medición se hacía con **dos** sondas y **trece** etapas (26 celdas: 20/6, 24/2,
+25/1). La tercera especialidad —anestesiología, que el encargo añadió— costó **una constante y una entrada en una
+tabla de datos**, las dos en el propio arnés, y la etapa catorce es el circuito de diseño de
+`docs/PHASE8_CURRICULAR_DESIGN_CIRCUIT.md`. Las cifras de arriba son las del recorrido completo de hoy.]*
+
+### Las dos pruebas que esta medición ganó en el segundo ciclo
+
+1. **Las tres sondas se comportan igual, celda por celda.** Se compara el vector completo de las catorce etapas de
+   las tres: si un solo módulo ramificara por especialidad, no podrían ser iguales. La única diferencia admitida
+   está en el escenario autorizado, donde la decisión docente **nombra** a una sola sonda: ahí difieren **dos**
+   etapas —el alcance de uso y el circuito de diseño—, y la segunda es **consecuencia** de la primera, porque el
+   paso del caso tiene compuerta de autorización. Las dos sondas sin decisión siguen siendo idénticas entre sí.
+2. **Incorporar tres especialidades no cambia un byte del repositorio**, medido y no deducido: huella SHA-256 de
+   **cada** `*.py` del árbol (1 469) y de **cada** archivo de `docs/revision/` (270) antes y después de recorrer los
+   tres escenarios completos. Ningún archivo nuevo, ninguno perdido, ninguno con otro contenido. La prueba anterior
+   contaba los archivos que una persona tendría que editar; ésta comprueba la otra mitad.
 
 Las seis celdas rechazadas del caso provisional son **la respuesta correcta y no un fallo**: un documento que nadie
 verificó no construye marco de lectura, no lee un encuentro y no resuelve el eslabón del documento. El control va en
@@ -242,8 +295,14 @@ las tres ediciones revertidas y los cuatro archivos nuevos retirados— y corrie
 con las mismas cifras**. Son deriva de conteos publicados, en `test_curricular_gap_closure` (2),
 `test_curricular_gap_kind` (3), `test_curricular_internal_medicine` (4), `test_curricular_strategy_space` (1),
 `test_curriculum_specialty_separation` (2) y `test_curricular_circuit` (1): `30 == 29`, `15 == 13`, `18 == 16`,
-`48 == 39`, `9 == 7`, `3 == 4`. Quedan **declaradas y sin tocar**: son de otra línea de trabajo sobre la misma rama y
-repararlas aquí chocaría con ella.
+`48 == 39`, `9 == 7`, `3 == 4`.
+
+*[2026-12-29, segundo ciclo: **nadie tiene que cerrarlas, y la frase anterior se corrige**. No son «de otra línea
+sobre la misma rama»: ya están **cerradas aguas arriba**. Los mismos seis módulos corridos sobre la cabeza de
+`clinical-encounter-v0.13` (`1d836168`) dan **104 pasan, 0 fallan**; esta rama salió de `93294913`, que es un
+ancestro, y **nació con ellas**. Los commits que las cerraron son `5bd5fd24`, `c87dbdeb` y `708ec14e`, de las líneas
+de mecanismos. Desaparecen solas cuando esta rama se integre, y por eso **no se tocan aquí**: editarlas sería
+reabrir un conteo que otra línea ya reconcilió.]*
 
 ---
 
@@ -279,7 +338,9 @@ repararlas aquí chocaría con ella.
    roadmap nombra la necesidad y no elige el mecanismo.
 5. **Las 8 celdas que sólo esperan una segunda trayectoria** en `acs`, `pulmonary_embolism` y `pulmonary_edema`.
    Correrlas y revisarlas las volvería construibles sin fisiología nueva.
-6. **Las 13 pruebas que fallan desde antes.** Decidir quién las cierra, porque son de otra línea sobre la misma rama.
+6. ~~**Las 13 pruebas que fallan desde antes.** Decidir quién las cierra.~~ **Resuelta el 2026-12-29**: están
+   cerradas aguas arriba en `clinical-encounter-v0.13` (`1d836168`), donde los seis módulos dan 104/104. No hay nada
+   que decidir y no hay nada que reparar en esta rama. Ver §4.
 
 ---
 
@@ -334,9 +395,9 @@ quiere **derivar casos candidatos** de ese marco, y exige además que el documen
 }
 ```
 
-Y eso es todo: con esos dos archivos la especialidad recorre **las trece etapas** —declaración, vinculación de
+Y eso es todo: con esos dos archivos la especialidad recorre **las catorce etapas** —declaración, vinculación de
 comportamientos, huecos, circuito, marco de lectura, lectura de un encuentro real, los seis eslabones, la pantalla
-docente, la escalera de seis etapas, el alcance de uso, la necesidad curricular, el puente fisiológico y la
-generación desde una competencia— **sin editar un módulo**. Lo que la especialidad nueva **no** obtiene, y no lo
+docente, la escalera de seis etapas, el alcance de uso, la necesidad curricular, el puente fisiológico, la
+generación desde una competencia y el circuito de diseño— **sin editar un módulo**. Lo que la especialidad nueva **no** obtiene, y no lo
 obtiene por diseño: ningún nivel de aprobación, ninguna de las seis etapas, ningún caso en el banco y ningún
 residente.

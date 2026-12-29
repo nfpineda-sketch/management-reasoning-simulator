@@ -402,6 +402,13 @@ MISSING_MEANING = {
 }
 
 
+#: Por que una propuesta no se produce cuando falta el mecanismo. Es la regla dura del circuito de diseno, aplicada
+#: tambien en la ruta que empieza por la competencia, para que las dos se nieguen en el mismo sitio.
+SPECIFICATION_WITHHELD = ("no se propone un caso sobre una capacidad fisiologica que no existe: en esta familia "
+                          "ningun escritor certificado mueve lo que la competencia necesita observar, asi que la "
+                          "necesidad entra en el roadmap fisiologico y la especificacion no se produce")
+
+
 def from_competency(program: Mapping, competency_code: str, *, family: str, training_level: Any = None,
                     moves: Any = None, published: Mapping | None = None,
                     alternatives_demonstrated: bool | None = None) -> dict:
@@ -416,7 +423,6 @@ def from_competency(program: Mapping, competency_code: str, *, family: str, trai
     generator = _generator()
     program = generator._require_authorized(dict(program or cr.emergency_medicine()))
     import curricular_program as cp
-    specification = cp.propose(program, competency_code, training_level=training_level, family=family)
     requirement = pc.required_observables(program, competency_code, published=published)
     said = pc.verdict(requirement, moves=moves, family=family)
     missing = []
@@ -428,11 +434,19 @@ def from_competency(program: Mapping, competency_code: str, *, family: str, trai
         missing.append(MISSING_A_MECHANISM)
     if alternatives_demonstrated is not True:
         missing.append(MISSING_PLURALITY)
+    # 2026-12-29: la especificacion **no se produce** cuando en esa familia nadie mueve lo que la competencia
+    # necesita observar. Antes se proponia igual y se marcaba `NOT_READY`, y una propuesta de caso sobre una
+    # capacidad que no existe es justo lo que el encargo prohibe. El veredicto se calcula primero y `cp.propose`
+    # ni llega a llamarse. El estado y lo que falta **no cambian**: lo que cambia es que no queda un diseno.
+    withheld = MISSING_A_MECHANISM in missing
+    specification = None if withheld else cp.propose(program, competency_code,
+                                                     training_level=training_level, family=family)
     return {
         "schema": "curricular_case_from_competency_v1", "version": VERSION,
         "program_id": program.get("program_id"), "document_state": program.get("document_state"),
         "competency": competency_code, "family": family, "training_level": training_level,
         "specification": specification,
+        "specification_withheld_because": SPECIFICATION_WITHHELD if withheld else None,
         "physiology": {**said, "meaning_of_the_source": requirement.get("meaning")},
         "roadmap_entry": pc.roadmap_entry(said),
         "state": READY if not missing else NOT_READY,
