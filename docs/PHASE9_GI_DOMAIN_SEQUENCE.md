@@ -282,6 +282,12 @@ cae de 87 a 67 mmHg tiene un **pH inmóvil en 7,33** durante dos horas, y lo que
 > hipercápnica coherente» es **40 dividido por la ventilación de llegada del asma**, no una lectura del paciente
 > autorizado. Esta capa lo **declara y no lo repara**: el candidato no se abre y `runtime_respiratory_view` no se
 > toca.
+>
+> **Con la precisión que merece:** lo medido aquí es el **arribo** —los 95,62 mmHg son 40 dividido por la eficiencia
+> mecánica de llegada del asma (`0,41830065 = 40 / 95,625`), con la razón de frecuencias en 16/16 = 1—. Los 105,69
+> publicados son ese arribo **más** la progresión por agotamiento, de modo que la progresión puede ser correcta y el
+> número del que parte no serlo. Qué parte del expediente respiratorio se sostiene y qué parte no es trabajo de esa
+> línea, no de ésta.
 
 ### 5.2 La hemoglobina: un orden de magnitud, no un coeficiente
 
