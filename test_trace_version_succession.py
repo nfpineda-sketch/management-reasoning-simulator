@@ -43,17 +43,30 @@ def _intento(case_id: str) -> dict:
     return {"id": "attempt-probe", "payload": {"session": {"selected_case": case_id}}}
 
 
+#: La version del lector con la que NACIO cada representacion sellada. No se deduce: se declara, porque una
+#: representacion nunca se regenera y por tanto su version es un dato historico. Las que no estan aqui son `CT-1`.
+VERSION_CON_LA_QUE_NACIO = {
+    "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_6.json": "CT-2",
+    "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_7.json": "CT-3",
+    "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_8.json": "CT-4",
+}
+
+
 def _bytes(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 # == 1 · lo que la version nueva incorpora =============================================================================
 
-def test_la_version_es_CT3_y_las_anteriores_siguen_nombradas_en_la_cadena():
+def test_la_version_es_CT4_y_las_anteriores_siguen_nombradas_en_la_cadena():
     # 2026-12-28: `CT-3`. El contrato de versionado no permite corregir una representacion almacenada, asi que
     # cada lector nuevo es una VERSION nueva y un sucesor. Lo que esta prueba protege no es el numero: es que la
     # version del codigo y la de la ultima fila de la cadena sean la MISMA, y que ninguna anterior se toque.
-    assert ct.VERSION == "CT-3"
+    # 2026-12-29 (`FD-GREEN-36`), conteo actualizado: `CT-4`. Lo movio el trabajo del encuadre (AJ6/AI3,
+    # `9147db22`), que le dio al registro una ranura propia por paso para el USO que el residente hizo del
+    # material. Lo que la prueba protege --la version del codigo y la de la ultima fila son la MISMA-- no cambia y
+    # se exige igual en las dos lineas siguientes, que no se tocaron.
+    assert ct.VERSION == "CT-4"
     # 2026-12-28: `CT-3` anadio `SUCCESSOR_7`. La cadena crece de a una fila por version del lector, y lo que esta
     # prueba protege es que la ULTIMA sea la del codigo, no cual es su numero.
     assert example.RECORD_ID == example.CHAIN[-1][1]
@@ -100,13 +113,31 @@ def test_no_hace_falta_retener_nada_durante_el_encuentro():
 
 # == 2 · lo que la version nueva NO cierra =============================================================================
 
-def test_la_mitad_de_conducta_sigue_abierta_y_el_hueco_lo_dice():
+def test_la_mitad_de_conducta_la_cerro_una_casilla_nueva_y_no_el_material():
+    """`FD-GREEN-37`. Reemplaza a `test_la_mitad_de_conducta_sigue_abierta_y_el_hueco_lo_dice`.
+
+    Aquella decia que faltaba «una casilla, no otra version», y `CT-4` (`9147db22`) hizo exactamente eso: abrio
+    `framing_use`, una ranura APARTE para la respuesta del residente, y el lexico nombra esa y no la del material.
+    Asi que el hueco se cerro, y se cerro por donde esta prueba decia que habia que cerrarlo.
+
+    Lo que protegia --«material del encuentro nunca vuelve observado un comportamiento»-- sigue intacto y se exige
+    mas estrecho que antes: no basta con que `reads` este vacio, se comprueba que lo que liga es la ruta del USO,
+    que el material sigue en `context`, que las dos no comparten ningun campo y que el nucleo de contexto las
+    distingue por si mismo.
+    """
     binding = next(item for item in cb.bindings_of("R1-07") if item["behavior_id"] == "R1-07·b1")
-    assert binding["bound"] is False, "material del encuentro nunca vuelve observado un comportamiento"
-    assert binding["reads"] == [] and binding["context"] == ["context.handover.interpretation"]
-    hueco = cb.declared_gap("R1-07·b1")
-    assert hueco is not None and "HALF of this gap closed" in hueco["why"]
-    assert "NEW FIELD" in hueco["what_would_close_it"], "lo que falta es una casilla, no otra version"
+    assert binding["bound"] is True
+    assert binding["reads"] == ["framing_use.handover_impression.words"], "liga el uso, no el material"
+    assert binding["context"] == ["context.handover.interpretation"]
+    assert not set(binding["reads"]) & set(binding["context"])
+    assert cb._is_context("context.handover.interpretation") is True
+    assert cb._is_context("framing_use.handover_impression.words") is False
+    # y el hueco retirado conserva su texto y dice que esta cerrado y que lo cerro la casilla nueva
+    hueco = cb.DECLARED_GAPS["R1-07·b1"]
+    assert "HALF of this gap closed" in hueco["why"]
+    assert "NEW FIELD" in hueco["what_would_close_it"], "lo que faltaba era una casilla, no otra version"
+    assert "R1-07·b1" in cb.CLOSED_GAPS
+    assert "CT-4" in cb.WHAT_CLOSED_THEM and "framing_use" in cb.WHAT_CLOSED_THEM
 
 
 def test_el_contexto_de_caso_reciente_sigue_sin_entrar_y_por_otra_razon():
@@ -125,7 +156,11 @@ def test_las_representaciones_anteriores_siguen_byte_por_byte():
     indice = hr.load_index(RAIZ)["records"]
     anteriores = [fila[0] for fila in example.CHAIN[:-1]]
     # 2026-12-28: siete, con `CT-3`. Lo que importa es que TODAS las anteriores sigan byte por byte, no cuantas son.
-    assert len(anteriores) == len(example.CHAIN) - 1 == 7
+    # 2026-12-29 (`FD-GREEN-38`), conteo actualizado: **nueve**. Entraron dos, y por motivos distintos: `CT-4`
+    # (`9147db22`) y, ya sin cambio de version, la reparacion del `NameError` de `STATED` en
+    # `clinical_trace._framing_use` (`FD-GREEN-12`), que cambia el DIGESTO del codigo generador y por eso obliga a
+    # un sucesor igual. Lo que importa --que TODAS sigan byte por byte-- se exige en el bucle, intacto.
+    assert len(anteriores) == len(example.CHAIN) - 1 == 9
     for name in anteriores:
         ruta = RAIZ / "docs" / "revision" / name
         assert _bytes(ruta) == indice[name]["file_sha256"], f"{name} cambio de bytes"
@@ -134,9 +169,17 @@ def test_las_representaciones_anteriores_siguen_byte_por_byte():
         # mismo no se le anade: eso seria reescribirla--, asi que se lee por donde ella si lo dice.
         contenido = json.loads(ruta.read_text(encoding="utf-8"))
         dicho = (contenido.get("representation") or {}).get("version") or contenido["layer_versions"]["clinical_trace"]
-        esperada = "CT-2" if name == "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_6.json" else "CT-1"
+        esperada = VERSION_CON_LA_QUE_NACIO.get(name, "CT-1")
         assert dicho == esperada, name
-        assert dicho != ct.VERSION, f"{name} no puede decir la version de hoy: seria una reescritura"
+        # 2026-12-29 (`FD-GREEN-38`): aqui decia `dicho != ct.VERSION`, «no puede decir la version de hoy: seria
+        # una reescritura», y esa inferencia se apoyaba en que cada sucesor naciera de una VERSION nueva del
+        # lector. El noveno sucesor es el primero que no: lo obliga el digesto del codigo generador, con la version
+        # quieta en `CT-4`, que es el mismo caso que el quinto sucesor ya dejo escrito en la cadena. Asi que
+        # `SUCCESSOR_8` dice legitimamente `CT-4`, y lo que separa una representacion vieja de una regenerada bajo
+        # el codigo de hoy no es la version: es la HUELLA DEL CODIGO GENERADOR, que es lo que se exige ahora, y es
+        # mas estrecho porque tambien delata una regeneracion dentro de la misma version.
+        assert not hr.same_generating_code(contenido, example.generating_code()), \
+            f"{name} tiene la huella del codigo de hoy: seria una regeneracion"
 
 
 def test_la_representacion_nueva_es_un_sucesor_indexado_y_no_una_correccion():
@@ -149,11 +192,23 @@ def test_la_representacion_nueva_es_un_sucesor_indexado_y_no_una_correccion():
     nuevo = json.loads((RAIZ / "docs" / "revision" / nombre).read_text(encoding="utf-8"))
     # 2026-12-28: `CT-3`. Lo que esta prueba protege no es el numero, es que la version de la representacion nueva
     # sea la del codigo y que la anterior quede nombrada y sin tocar.
-    assert nuevo["representation"]["version"] == ct.VERSION == "CT-3"
+    # 2026-12-29 (`FD-GREEN-39`), conteo actualizado: `CT-4`. Lo que la prueba protege, como ya decia su propio
+    # comentario, no es el numero: es que la version de la representacion nueva sea la del codigo y que la anterior
+    # quede nombrada y sin tocar.
+    assert nuevo["representation"]["version"] == ct.VERSION == "CT-4"
     # Mismos eventos, otra version: el digesto de los eventos NO cambia y el del registro SI.
+    # 2026-12-29 (`FD-GREEN-39`): el digesto del TRACE tampoco cambia en este sucesor, y es correcto que no cambie.
+    # El noveno no nace de un lector distinto --la version sigue en `CT-4`-- sino de la reparacion del `NameError`
+    # de `STATED`, que no altera lo que el registro dice mientras nadie conteste la casilla del encuadre: el
+    # registro es identico y lo que cambio es el CODIGO que lo produce. Por eso la comparacion correcta aqui no es
+    # el digesto del trace sino el del REGISTRO, que cubre la procedencia, y la huella del codigo generador. Es el
+    # mismo caso que el quinto sucesor ya dejo escrito en la cadena.
     previo = json.loads((RAIZ / "docs" / "revision" / example.CHAIN[-2][0]).read_text(encoding="utf-8"))
     assert nuevo["representation"]["events_digest"] == previo["representation"]["events_digest"]
-    assert nuevo["representation"]["trace_digest"] != previo["representation"]["trace_digest"]
+    assert nuevo["record_digest"] != previo["record_digest"], "una representacion nueva no repite el sello"
+    assert (nuevo["provenance"]["generating_code_fingerprint"]
+            != previo["provenance"]["generating_code_fingerprint"]), "lo que cambio es el codigo que la produce"
+    assert nuevo["provenance"]["supersedes"]["record"] == example.CHAIN[-2][0]
 
 
 def test_el_almacen_abre_fila_nueva_y_rehusa_cambiar_contenido_bajo_la_misma_version():

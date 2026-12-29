@@ -32,6 +32,12 @@ import encounter_framing as ef
 #: Una competencia cuyos tres comportamientos se vinculan, y otra con un hueco declarado.
 WHOLE = "R2-05"
 WITH_A_GAP = "R1-07"
+#: 2026-12-29 (`FD-GREEN-40`): `R1-07` **dejo de tener un hueco**. El trabajo del encuadre (AJ6/AI3, version `CT-4`,
+#: `9147db22`) cerro sus dos huecos abriendo en el registro una ranura aparte para la respuesta del residente, que es
+#: justo lo que el texto del hueco pedia. `WITH_A_GAP` se conserva donde lo que se mide no es el hueco --las dos
+#: pruebas que lo usan siguen verdes-- y la que SI necesita un hueco vivo pasa a esta, medida: hoy los unicos huecos
+#: declarados vivos son `R1-06.b1` y `R1-06.b2`.
+STILL_WITH_A_GAP = "R1-06"
 
 
 def _program():
@@ -94,9 +100,17 @@ def test_g2_the_new_link_reports_what_exists_and_declares_no_opportunity():
 
 
 def test_g3_a_declared_gap_travels_to_the_specification_with_its_reason():
-    spec = cp.propose(_program(), WITH_A_GAP, training_level=1, family="acs")
+    # 2026-12-29 (`FD-GREEN-40`): la competencia de sonda cambia de `R1-07` a `R1-06`, porque la primera dejo de
+    # tener un hueco. Lo que esta prueba protege no es cual es: es que un hueco declarado viaje a la especificacion
+    # con su motivo y que una revision curricular NO lo convierta en observable, y eso se exige entero mas abajo,
+    # sin tocar nada. Se comprueba primero que la sonda sea de verdad un hueco vivo, para que la prueba no se quede
+    # midiendo una lista vacia.
+    vivos = [item for item in cb.DECLARED_GAPS if item not in cb.CLOSED_GAPS]
+    assert [item for item in vivos if item.startswith(STILL_WITH_A_GAP)], vivos
+    spec = cp.propose(_program(), STILL_WITH_A_GAP, training_level=1, family="acs")
     missing = spec["behaviors_that_cannot_be_observed_yet"]
-    assert [item["behavior_id"] for item in missing] == [f"{WITH_A_GAP}·b1"]
+    assert [item["behavior_id"] for item in missing] == [f"{STILL_WITH_A_GAP}·b1",
+                                                         f"{STILL_WITH_A_GAP}·b2"]
     gap = missing[0]["declared_gap"]
     assert gap["class"] in cb.GAP_CLASSES and gap["source"] and gap["what_would_close_it"]
     assert gap["approval"] == cb.PROPOSED
@@ -104,7 +118,8 @@ def test_g3_a_declared_gap_travels_to_the_specification_with_its_reason():
     # pidió, de modo que el hueco no puede colarse como un comportamiento confirmado
     pipeline = pipe.start(spec)
     assert [item["behavior_id"] for item in pipeline["specification"]
-            ["behaviors_that_cannot_be_observed_yet"]] == [f"{WITH_A_GAP}·b1"]
+            ["behaviors_that_cannot_be_observed_yet"]] == [f"{STILL_WITH_A_GAP}·b1",
+                                                            f"{STILL_WITH_A_GAP}·b2"]
     drafted = pipe.advance(pipeline, pipe.DRAFTED, {"origin": "ai_proposal", "draft_id": "d1"})
     asked = [item["behavior_id"] for item in pipeline["specification"]["behaviors_to_observe"]]
     declared = {"rationale": "The handover impression can be checked against the findings.",
@@ -113,7 +128,7 @@ def test_g3_a_declared_gap_travels_to_the_specification_with_its_reason():
     with pytest.raises(pipe.PipelineError) as refused:
         pipe.advance(drafted, pipe.CURRICULAR_REVIEWED,
                      {"reviewer": "faculty-one", "decision": "approved", "opportunity_declared": declared,
-                      "behaviors_confirmed": asked + [f"{WITH_A_GAP}·b1"]})
+                      "behaviors_confirmed": asked + [f"{STILL_WITH_A_GAP}·b1"]})
     assert "exactly the behaviors" in str(refused.value)
     passed = pipe.advance(drafted, pipe.CURRICULAR_REVIEWED,
                           {"reviewer": "faculty-one", "decision": "approved",

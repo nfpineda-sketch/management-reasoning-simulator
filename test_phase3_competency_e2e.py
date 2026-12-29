@@ -174,17 +174,33 @@ def test_l4_the_decision_goes_through_the_real_reader_and_the_real_ledger():
 
 def test_l4_control_a_silent_resident_is_never_read_as_a_judgment():
     """Control negativo: el mismo encuentro real, con un residente que no dice nada."""
+    # 2026-12-29 (`FD-GREEN-35`): la segunda aserción decía «y donde la evidencia son sus órdenes, sigue estando:
+    # una orden también es conducta», y esa premisa la **revocó una decisión docente**, la del 2026-12-28 sobre
+    # `TD-250`: una orden sigue siendo conducta, pero **no demuestra** el razonamiento que la frase pretende
+    # observar, así que ya no basta por sí sola. Medido: con el residente callado, los tres comportamientos de cada
+    # conjunto quedan `NOT_OBSERVED_DESPITE_AN_OPPORTUNITY` y **ninguno** `OBSERVED`.
+    # Lo que esta prueba protege --que a un residente callado no se le lea un juicio-- no sólo sigue en pie: es más
+    # fuerte, porque antes el control positivo venía de observar algo por las órdenes. Se exige ahora en las dos
+    # direcciones y con la palabra del propio estado: callado, **todo** cae en el estado que el proyecto declara
+    # «no es un hallazgo sobre el residente»; hablando, el MISMO encuentro observa.
     for item in e2e.SETS:
         said = e2e.silent_resident(item, programme=PROGRAMME)
         assert said["states"][cb.NOT_OBSERVED_WITH_OPPORTUNITY] >= 1, \
             "donde la evidencia serían sus palabras, el registro no lleva nada"
-        assert said["states"][cb.OBSERVED] >= 1, \
-            "y donde la evidencia son sus órdenes, sigue estando: una orden también es conducta"
+        assert said["states"][cb.OBSERVED] == 0, "una orden sola ya no observa un razonamiento"
+        assert "not a finding about the resident" in cb.STATE_MEANING[cb.NOT_OBSERVED_WITH_OPPORTUNITY]
         for behavior in said["behaviors"]:
             assert behavior["state"] in cb.STATES
             assert "fail" not in str(behavior["why"]).lower()
             assert "omission" not in str(behavior["why"]).lower()
         assert e2e.judgment_problems(said["feedback"]) == []
+        # control positivo, para que el cero no sea el de una lectura rota: el MISMO encuentro, con el residente
+        # hablando, sí observa, y lo observa por las casillas del razonamiento
+        hablando = CHAINS[item.id]["reading"]
+        observados = [entry for entry in hablando["behaviors"] if entry["state"] == cb.OBSERVED]
+        assert observados, item.id
+        assert any(path.startswith("reasoning.") or path.startswith("expected_by_resident")
+                   or path.startswith("reassessment.") for entry in observados for path in entry["reads"]), item.id
 
 
 def test_l4_control_a_decision_the_frozen_reader_does_not_recognise():
