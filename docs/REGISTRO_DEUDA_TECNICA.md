@@ -9898,3 +9898,21 @@ banco tiene un arribo que el núcleo no acepta.
 **Decisión pendiente:** si el defecto está en el invariante (demasiado estricto para un caso que declara referencias
 de llegada) o en `arrival_state` (no idempotente para ese caso). Es trabajo dentro del núcleo y, por tanto,
 **decisión docente y arquitectónica**.
+
+## TD-612 · «Agotado» y «deprimido» comparten una sola frase en `ventilatory_compensation`
+
+**Hallado:** 2026-12-29, midiendo el agotamiento respiratorio sobre el banco (punto 4 del mandato).
+
+**Medido:** el margen de compensación del opioide al llegar es **−0,9662** —la ventilación está **por debajo** de
+su propia mecánica— y el del asma es **0,0000**. `ventilatory_compensation` devuelve para los dos el mismo texto:
+«no queda compensación ventilatoria: la frecuencia está en la intrínseca». Para el opioide eso es **falso**: no
+está en la intrínseca, está por debajo.
+
+**Por qué importa clínicamente:** agotado y deprimido piden manejos opuestos. Al agotado se le asiste la
+ventilación; al deprimido se le retira la causa de la depresión.
+
+**Qué se hizo:** la distinción se **mide** en `test_respiratory_exhaustion_analysis.exhausted_is_not_depressed()`,
+con los tres estados separados. **No se cambió** el texto del módulo publicado.
+
+**Decisión pendiente:** si `ventilatory_compensation` debe distinguir tres estados en vez de dos. Es un cambio de
+lo que una función publicada **dice de un paciente**, no un arreglo de forma, y por eso no se hace en silencio.

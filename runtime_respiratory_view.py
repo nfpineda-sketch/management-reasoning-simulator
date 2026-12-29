@@ -112,7 +112,13 @@ def exhaustion(course: Sequence) -> dict:
         return {"measured": False, "why": "hacen falta al menos dos minutos"}
     efficiencies = [row["efficiency"] for row in course]
     paco2s = [row["paco2"] for row in course]
-    margins = [row["compensation_margin"] for row in course]
+    # *[2026-12-29]* Defecto cerrado: esta función pedía `compensation_margin` a las filas, pero `respiratory_view`
+    # no publica esa clave —la produce `ventilatory_compensation`—, así que `exhaustion` **reventaba con un
+    # `KeyError` la primera vez que se la corría sobre un curso real**: se publicó sin ejercitarse. La reparación va
+    # aquí y no en quien llama, porque dejar que el llamador componga convertiría la función en una trampa: su
+    # propio docstring promete leer el margen. Una fila que ya lo traiga se respeta tal cual.
+    margins = [float(row["compensation_margin"]) if "compensation_margin" in row
+               else ventilatory_compensation(row)["compensation_margin"] for row in course]
     falls = all(b <= a for a, b in zip(efficiencies, efficiencies[1:]))
     rises = all(b >= a for a, b in zip(paco2s, paco2s[1:])) if None not in paco2s else None
     return {"measured": True,

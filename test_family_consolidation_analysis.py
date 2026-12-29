@@ -202,3 +202,89 @@ def what_this_does_not_do() -> tuple:
             "no declara ninguna complicación, recuperación ni recaída, que no existen todavía",
             "no mapea ninguna intervención nueva: cada una es una magnitud",
             "no edita `clinical_core/` ni concede autoridad")
+
+
+# == La matriz de acoplamientos, restaurada ========================================================================
+# 2026-12-29, DEFECTO REPARADO (`FD-GREEN-14`). La reescritura del 2026-12-29 (`7fe0b0a6`) sustituyó este módulo
+# entero por la lectura de las nueve dimensiones y, al hacerlo, **retiró sin declararlo** la API pública que otros
+# módulos ya consumían: `HORIZON_MIN`, las tres clases `CAUSAL`/`ARRIVAL`/`UNTOUCHED`, `coupling_matrix` y
+# `MEASURED`. La consecuencia no fue un número movido: `test_mechanism_matrix_analysis` dejó de **importarse**
+# («module 'test_family_consolidation_analysis' has no attribute 'HORIZON_MIN'»), y con él se cayeron
+# `test_mechanism_matrix.py` entero por error de recolección y, por la cadena
+# `phase5_families.sixth_census` -> `seventh_census`, cuatro pruebas de `test_phase5_seventh_census.py` como ERROR y
+# otras cuatro como fallo. No es un conteo que repuntar: es una referencia rota.
+#
+# Lo que se restaura es **exactamente** lo que esos consumidores leen, con el mismo texto y el mismo significado que
+# tenía antes de la reescritura; no se restaura el resto de la medición retirada, porque nadie la consume y
+# duplicarla sería el análisis extenso repetido que `CLAUDE.md` prohíbe. `MINUTES` y `HORIZON_MIN` valen los dos 60 y
+# son el mismo horizonte: el nombre nuevo se conserva y el viejo vuelve como el alias que sus consumidores nombran.
+HORIZON_MIN = MINUTES
+
+#: Las tres clases con las que la matriz responde por familia. Son las de antes de la reescritura, sin cambiar.
+CAUSAL = "EXERCISED_BY_THE_FAMILY"
+ARRIVAL = "MOVES_FROM_THE_ARRIVAL_ALONE"
+UNTOUCHED = "NOT_TOUCHED"
+
+
+def _couplings_fired(anchors, contributors, profile, minutes: int) -> set:
+    """Las vías del PROPIO núcleo que escribieron algo distinto de cero en una corrida.
+
+    Sólo fuentes ``core_coupling``: un acoplamiento común es del núcleo, no del módulo de enfermedad. Un delta de
+    cero y un cambio auxiliar que no cambia nada no cuentan como disparo.
+    """
+    from clinical_core import integration
+    trajectory = integration.run(anchors, contributors, minutes, profile)
+    fired = set()
+    for record in trajectory.records:
+        for delta in record.deltas:
+            if delta.amount != 0.0 and delta.source.kind.value == "core_coupling":
+                fired.add(f"{delta.channel.value} <- {delta.source.id}")
+        for change in record.auxiliary:
+            if change.before != change.after:
+                fired.add(f"aux.{change.quantity} <- {change.source.id}")
+    return fired
+
+
+@functools.lru_cache(maxsize=None)
+def coupling_matrix(minutes: int = HORIZON_MIN) -> dict:
+    """Vía común -> familia -> si la EJERCE la familia, si se mueve sola desde la llegada, o si no se toca.
+
+    Es la lectura que contesta de verdad «¿comparten los mecanismos comunes?». Que las familias corran el mismo
+    código es cierto por construcción y no demuestra nada; lo que se mide aquí es cuáles de las vías comunes
+    **disparan**, y de ésas cuáles disparan **por el mecanismo de la familia** y no porque la llegada del caso
+    traiga una deuda, un exceso de lactato o una carga ácida que luego decae.
+    """
+    import runtime_shadow_families as rsf
+    with_writers, without_writers = {}, {}
+    for family, adapter in sorted(rsf.ADAPTERS.items()):
+        fired, baseline = set(), set()
+        for case_id in adapter.cases:
+            runner = rsf.ShadowPhysiologyRunner.open(family, case_id)
+            if runner is None or runner.anchors is None:
+                continue
+            fired |= _couplings_fired(runner.anchors, runner.contributors(), runner.profile, minutes)
+            baseline |= _couplings_fired(runner.anchors, (), runner.profile, minutes)
+        with_writers[family], without_writers[family] = fired, baseline
+    names = sorted(set().union(*with_writers.values(), *without_writers.values()))
+    matrix = {}
+    for name in names:
+        row = {}
+        for family in with_writers:
+            if name in with_writers[family] and name not in without_writers[family]:
+                row[family] = CAUSAL
+            elif name in without_writers[family]:
+                row[family] = ARRIVAL
+            else:
+                row[family] = UNTOUCHED
+        matrix[name] = {"per_family": row,
+                        "exercised_by": tuple(sorted(f for f, v in row.items() if v == CAUSAL)),
+                        "arrival_only_in": tuple(sorted(f for f, v in row.items() if v == ARRIVAL))}
+    return matrix
+
+
+#: Las dos cifras publicadas de la matriz que `test_mechanism_matrix.py` recalcula contra ella. Se restauran con el
+#: valor que tenían antes de la reescritura; la prueba que las lee las vuelve a medir y dirá si se movieron.
+MEASURED = {
+    "pathways": 11,
+    "exercise_ceiling": 2,
+}
