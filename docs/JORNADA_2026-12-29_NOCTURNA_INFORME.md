@@ -493,3 +493,26 @@ sellado anterior —el trabajo delegado selló uno **nuevo**, el noveno sucesor 
 del contrato, dejando las nueve anteriores byte por byte—. No amplió ninguna autoridad. No cambió lo que ve el
 residente. No inició el piloto. No tocó `demo-estable` ni su despliegue. **Ninguna persona docente ha revisado nada
 de esta jornada.**
+
+## 15.7-bis · La certificación falló por **tiempo**, no por fisiología (lectura de las 09:32Z)
+
+El «Nivel 2 · fragmento 3 de 4» terminó en `completed/failure`. Su propio JSON lo clasifica:
+
+```
+fallas: 0 | errores: 0 | pruebas: 0 | segundos: 5400.0
+archivos_sin_terminar: ["test_clinical_core_collapse_architecture.py",
+                        "test_clinical_core_acid_base.py"]
+```
+
+**5400 s es exactamente el timeout del fragmento.** Ninguna prueba falló: **ninguna llegó a terminar**. Entre los
+dos archivos hay sólo **57 pruebas recolectadas** (32 + 25), así que el tiempo no se va en el número de pruebas
+sino en **alguna prueba individual muy lenta**. Los otros tres fragmentos seguían corriendo sin fallar.
+
+**Lo que esto NO autoriza.** Subir el timeout sin saber qué lo consume sería tapar el síntoma. Está corriendo la
+medición local de los dos archivos con `--durations` para nombrar la prueba concreta antes de decidir entre un
+reparto más fino de fragmentos y un tiempo mayor. **Dar más tiempo a una prueba no es relajarla**, pero la
+decisión tiene que apoyarse en la medición, no en la suposición.
+
+**Hipótesis a comprobar, no afirmada:** `test_clinical_core_acid_base.py` recorre el espacio `(B, tau) × ganancias`
+que esta misma jornada documentó —9 pares × 5 ganancias—, y abrir la séptima enmienda pudo multiplicar ese
+recorrido. Si así fuera, la cifra lo dirá.
