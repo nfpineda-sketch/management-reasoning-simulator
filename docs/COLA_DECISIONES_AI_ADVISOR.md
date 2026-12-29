@@ -5356,3 +5356,17 @@ Expediente: `docs/PHASE7_RESPIRATORY_PUBLICATION.md`.
 
 **Sin:** tocar ninguna banda, elegir testigo, declarar ganancia ni reserva, abrir la Enmienda 8 sobre este linaje ni
 transferir ningún observable. Expediente: `docs/PHASE7_ARRIVAL_RATE_DISCREPANCY.md`.
+
+## 2026-12-29 (noche) · Punto 4: la ganancia del distress (`TD-606`)
+
+| id | decisión | estado |
+|---|---|---|
+| FD-GAIN-01 | **La taquicardia ausente del asma y el distress en cero son un solo problema:** el lector que conectaría el distress al impulso simpático es el mismo que `TD-606` deja abierto. | VERIFICADO |
+| FD-GAIN-02 | **Ninguna de las dos ganancias puede introducir una unidad nueva:** las dos son adimensionales, la simpática está **topada por la reserva cronotrópica** y la respiratoria exige la mecánica común. Lo que falta es el **distress de llegada por caso**, que es del paciente y no una constante. Los dos lectores están **UNSET en las seis familias**. | VERIFICADO |
+| FD-GAIN-03 | **El fundamento bibliográfico es DÉBIL y se declara así:** divulgación, una página de preguntas clínicas y una enciclopedia generada; harían falta fuentes primarias o GINA. Ancla citable: **FC > 110 /min** como criterio de asma severa. | DECLARADO |
+| FD-GAIN-04 | **La literatura prohíbe la ganancia más cómoda:** un estudio de urgencias no halló correlación entre la frecuencia y el grado de obstrucción, así que derivar la ganancia de `aux.mechanics_efficiency` construiría una correlación no respaldada. Limitación `ASTHMA_HEART_RATE_DOES_NOT_TRACK_OBSTRUCTION`. | ABIERTA |
+| FD-GAIN-05 | **Tres testigos (0,10 · 0,30 · 0,60), ninguno elegido, calibrado ni aprobado**, con el central puesto por **simetría y no por calibración**. | DECLARADO |
+| FD-GAIN-06 | **Recomendación:** declararlo como candidato reversible en la Enmienda 8 y en rama independiente; **revertirlo es no declararlo**, porque se apaga poniendo los lectores en `None`, que es su estado de hoy. Lo validaría una revisión docente de trayectorias, nunca una magnitud suelta. | PENDIENTE |
+
+**Sin:** declarar ninguna ganancia, elegir testigo, declarar distress de llegada, derivar de la obstrucción, editar
+`clinical_core/`, abrir enmienda ni conceder autoridad. Expediente: `docs/PHASE7_DISTRESS_GAIN.md`.
