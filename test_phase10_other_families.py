@@ -352,3 +352,17 @@ def test_e8_y_eso_dicho_en_potasio_es_una_frase_que_se_puede_discutir():
     assert fila["ramp"]["CENTER_REFERENCE"]["complete_block_at"] == pytest.approx(8.0)
     assert fila["membrane"]["HIGH"]["complete_block_at"] == pytest.approx(9.944444, abs=1e-6)
     assert fila["membrane"]["LOW"]["complete_block_at"] == pytest.approx(15.5)
+
+
+@necesita_nucleo
+def test_c7_la_tabla_de_la_familia_ancla_una_mitad_y_no_la_otra():
+    """La razón MEDIDA del orden que el mandato fija: se cuentan filas, no se razona."""
+    fila = of.which_half_the_family_evidence_anchors()
+    assert fila["rows_in_the_table"] == 58
+    assert len(fila["arrival_delivery_rows"]) == 8
+    assert fila["extraction_reserve_rows"] == ()
+    assert fila["the_reserve_has_no_row"] is True
+    # Y no es que la tabla no hable de reservas: habla de diecisiete parámetros y la de extracción no está.
+    assert len(fila["parameters_the_table_constrains"]) == 17
+    assert "oxygen_extraction_reserve" not in fila["parameters_the_table_constrains"]
+    assert "pump_reserve" in fila["parameters_the_table_constrains"]

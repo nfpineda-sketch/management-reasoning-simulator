@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import pathlib
 from types import MappingProxyType
 from typing import Mapping, Sequence
 
@@ -149,11 +150,16 @@ def _at(mapping, path: Sequence[str]):
 #   G3  ENTRADA      ¿algún caso del banco declara lo que la dirección necesita leer? Es la lección de
 #                    `preload_congestion` y del colapso: un acoplamiento sin entrada no es una familia.
 #   G4  ATERRIZAJE   ¿el valor tiene dónde escribirse? Es la lección de `TD-670` y del sitio del laboratorio.
-#   D1  YA HECHO     una dirección con módulo candidato publicado no se rehace: se cita.
-#   D2  PRECEDENCIA  una dirección que el mandato pone detrás de otra no se adelanta.
+#   D1  YA HECHO     una dirección con módulo candidato publicado no se rehace: se cita. Es un descuento de
+#                    **alcance**, no de candidatura: dice qué parte de la dirección elegida ya está contestada y
+#                    hay que citar en vez de rehacer. Siete de las diez tienen módulo, así que excluirlas dejaría
+#                    la regla sin nada que medir.
+#   D2  PRECEDENCIA  una dirección que el mandato pone detrás de otra no se adelanta. También es de alcance: las
+#                    dos precedencias se estudian ANTES, y por eso las secciones B y C van delante de la D.
 #
-# Una dirección es ALCANZABLE si pasa G1..G4. Entre las alcanzables, se elige la que más vía común comparte **y**
-# cuya entrada el banco declara entera; el empate se rompe por la que no exige una Enmienda nueva.
+# Una dirección es ALCANZABLE si pasa G1..G4. Entre las alcanzables se elige la que más piezas de su entrada declara
+# **en un mismo paciente**, porque una dirección que pide separar N cosas necesita un paciente que las declare
+# juntas; el empate se rompe por cuántas familias con adaptador registrado comparte.
 #
 # El control negativo de la regla es el mismo que el de la séptima familia: una regla que nunca elige no se
 # distingue de una regla que mide. Aquí se comprueba en los dos sentidos —con las compuertas relajadas la regla
@@ -485,8 +491,13 @@ def the_choice(relaxed: tuple = ()) -> dict:
                    f"{list(juntas['cases_that_declare_the_most'])}. Las demás alcanzables llegan a "
                    + ", ".join(f"{name} {rows[name]['entry_together']['best_case_declares']}/"
                                f"{rows[name]['entry_together']['routes']}" for name in ordered[1:]))
+    discount = {name: {"D1_already_built": rows[name]["already_built"],
+                       "D1_module_exists": rows[name]["built_module_exists"],
+                       "D2_studied_first": tuple(PRECEDENCE)} for name in ordered}
     return {"relaxed_gates": tuple(relaxed), "reachable": tuple(ordered), "chosen": chosen,
-            "chosen_because": because,
+            "chosen_because": because, "scope_discounts": discount,
+            "directions_with_a_published_module": tuple(sorted(
+                name for name, row in rows.items() if row["built_module_exists"])),
             "rejected": {name: rows[name]["verdict"] for name in rows if rows[name]["verdict"] != REACHABLE}}
 
 
@@ -675,6 +686,31 @@ def what_the_registered_adapter_declares() -> dict:
     return {"cases": rows, "evidence_class": EVIDENCE,
             "says": ("los dos casos corren con la entrega de llegada neutra y sin declararla: la primera mitad de "
                      "la precedencia está sin resolver en el sitio que se ejecuta, no sólo en el estudio")}
+
+
+@functools.lru_cache(maxsize=1)
+def which_half_the_family_evidence_anchors() -> dict:
+    """Cuál de las dos mitades del producto tiene filas en la tabla de evidencia de la propia familia.
+
+    `clinical_core/gi_reference.INVENTORY` es la tabla que el núcleo publica de qué hecho de llegada del caso
+    restringe qué parámetro, con la línea exacta de la fuente. No se interpreta: se cuentan las filas que nombran
+    cada mitad. Es la razón **medida** del orden que el mandato fija, y no una preferencia.
+    """
+    from clinical_core import gi_reference
+    filas = tuple(gi_reference.INVENTORY)
+    def _cuenta(nombre: str) -> tuple:
+        return tuple(f"{fila.case}:{fila.item}" for fila in filas if nombre in tuple(fila.constrains))
+    llegada, reserva = _cuenta("arrival_delivery_ratio"), _cuenta("oxygen_extraction_reserve")
+    parametros = sorted({nombre for fila in filas for nombre in tuple(fila.constrains)})
+    return {
+        "rows_in_the_table": len(filas), "parameters_the_table_constrains": tuple(parametros),
+        "arrival_delivery_rows": llegada, "extraction_reserve_rows": reserva,
+        "the_reserve_has_no_row": reserva == (),
+        "evidence_class": EVIDENCE,
+        "says": ("la mitad que el mandato manda resolver primero es la que la tabla de la familia ancla con hechos "
+                 "de llegada del caso; la otra no tiene ni una fila en la tabla, y el núcleo la declara "
+                 "PROVISIONAL con «the value above 1 is TBD»"),
+    }
 
 
 # == C · PRECEDENCIA 2 · la reserva vasodilatadora, estudiada antes de la regla de composición cerebral ============
