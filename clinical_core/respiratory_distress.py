@@ -1511,9 +1511,10 @@ def common_untouched() -> dict:
 
 def p2s3_text(relative: str) -> str:
     if relative in REVERSAL:
-        if not proved(relative):
+        text = _live(relative)          # una sola lectura: leerlo dos veces hacia 2**n
+        if not proved(relative, text):
             raise AssertionError(f"{relative} is not the P2S-3 file plus P2T-1's declared insertions")
-        return _reverse(relative, _live(relative))[0]
+        return _reverse(relative, text)[0]
     return _live(relative)
 
 

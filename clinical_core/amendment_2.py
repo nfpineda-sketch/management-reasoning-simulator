@@ -258,9 +258,10 @@ def proofs() -> dict:
 def a1_text(relative: str) -> str:
     """The first amendment's file: the live one with this stage's declared insertions reversed (proven)."""
     if relative in REVERSAL:
-        if not proved(relative):
+        text = _live(relative)          # una sola lectura: leerlo dos veces hacia 2**n
+        if not proved(relative, text):
             raise AssertionError(f"{relative} is not the first amendment's file plus PHASE2_AMENDMENT_2's insertions")
-        return _reverse(relative, _live(relative))[0]
+        return _reverse(relative, text)[0]
     return _live(relative)
 
 
