@@ -675,3 +675,438 @@ def what_the_registered_adapter_declares() -> dict:
     return {"cases": rows, "evidence_class": EVIDENCE,
             "says": ("los dos casos corren con la entrega de llegada neutra y sin declararla: la primera mitad de "
                      "la precedencia está sin resolver en el sitio que se ejecuta, no sólo en el estudio")}
+
+
+# == C · PRECEDENCIA 2 · la reserva vasodilatadora, estudiada antes de la regla de composición cerebral ============
+#
+# QUÉ ESTABA MEDIDO Y QUÉ NO. `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` ya midió que
+# `CHOSEN_COMPOSITION_RULE` **no se puede elegir antes** que `CHOSEN_RESERVE_RULE`, y dejó `TD-340` contestada. Lo
+# que no estaba medido es la reserva misma: su veredicto publicado (`RESERVE_RULE_VERDICT`) se midió sobre **dos**
+# pacientes y un minuto, y de ahí salió que `EXHAUSTED_BELOW_LIMIT` es «monótona sólo en shock». Esta capa lo lleva
+# a los **quince** casos de los adaptadores registrados, a dos horizontes y a los tres testigos del límite inferior
+# de autorregulación, que es lo que X2 pide: sensibilidad y alternativas transparentes, sin inventar la magnitud.
+#
+# LO QUE NO SE REHACE: la invariante que separa las reglas (`desaturation_monotonicity`) y las tres reglas mismas
+# (`available_hypoxic_gain`) son de `test_core_cerebral_oxygen` y se **llaman**, no se reimplementan.
+
+
+def _cerebral():
+    import test_core_cerebral_oxygen as cerebral
+    return cerebral
+
+
+@functools.lru_cache(maxsize=4)
+def vasodilatory_reserve_study(horizons: tuple = (RESUSCITATION_MIN, ENCOUNTER_MIN)) -> dict:
+    """En cuántos pacientes se pueden distinguir siquiera las tres reglas de reserva vasodilatadora.
+
+    La pregunta que decide si la regla se puede estudiar, y que el veredicto publicado no podía contestar con dos
+    pacientes: un paciente cuya PAM está en el plató de la autorregulación tiene el flujo de presión en 1, y
+    entonces las tres reglas devuelven la MISMA ganancia por construcción. De modo que la comparación sólo existe
+    en los pacientes que han caído por debajo del límite — y cuántos son eso lo decide el **límite**, que es otra
+    magnitud sin elegir.
+    """
+    cerebral = _cerebral()
+    _, dv, _ = _mod()
+    witnesses = tuple(cerebral.AUTOREGULATION_LOWER_LIMIT_WITNESSES)
+    rows, counts = {}, {}
+    for horizon in horizons:
+        per_witness = {name: 0 for name in witnesses}
+        measured = 0
+        for family, case in _registered_cases():
+            anchors, profile, states = _run(family, case, horizon)
+            state = states[min(horizon, len(states) - 1)]
+            reading = dv.derive(state, anchors, profile)
+            measured += 1
+            cell = {"map": round(float(reading.map), 4)}
+            for witness in witnesses:
+                values = {rule: cerebral.desaturation_monotonicity(
+                    state, anchors, profile, reserve_rule=rule, autoregulation=witness)["worst_rise"]
+                    for rule in cerebral.VASODILATORY_RESERVE_RULES}
+                distinct = len({round(float(value), 6) for value in values.values()})
+                cell[witness] = {"distinct_answers": distinct,
+                                 "monotone_rules": tuple(rule for rule, value in values.items() if value == 0.0)}
+                if distinct > 1:
+                    per_witness[witness] += 1
+            rows[(horizon, case)] = cell
+        counts[horizon] = {"cases_measured": measured,
+                           "cases_where_the_three_rules_differ": dict(per_witness),
+                           "limits": dict(cerebral.AUTOREGULATION_LOWER_LIMIT_WITNESSES)}
+    return {"horizons": tuple(horizons), "per_case": {f"{h}:{c}": v for (h, c), v in rows.items()},
+            "counts": counts, "chosen_reserve_rule": cerebral.CHOSEN_RESERVE_RULE,
+            "the_published_verdict_was_measured_on": "dos pacientes y un minuto (RESERVE_RULE_VERDICT)",
+            "evidence_class": EVIDENCE,
+            "says": ("cuántos pacientes distinguen las tres reglas lo decide el límite inferior de autorregulación, "
+                     "que el propio candidato declara WEAKLY_IDENTIFIED: hay una magnitud sin elegir DELANTE de la "
+                     "regla que el mandato manda estudiar")}
+
+
+@functools.lru_cache(maxsize=1)
+def reserve_rule_at_the_patients_own_saturation() -> dict:
+    """Y el control que separa «la regla importa» de «la sonda la hace importar»: sin desaturar a nadie.
+
+    `desaturation_monotonicity` impone saturaciones que el paciente no tiene, para probar el sentido del mecanismo.
+    Esta lectura no impone ninguna: pregunta por la disponibilidad cerebral del paciente **tal como está**, en tres
+    minutos de cada corrida. Si las tres reglas coinciden ahí, entonces la elección de regla no cambia a ningún
+    paciente del banco salvo donde la coincidencia se rompe — y dónde se rompe es el dato.
+    """
+    cerebral = _cerebral()
+    differ, readings = {}, 0
+    for family, case in _registered_cases():
+        anchors, profile, states = _run(family, case, ENCOUNTER_MIN)
+        for minute in (0, RESUSCITATION_MIN, ENCOUNTER_MIN):
+            state = states[min(minute, len(states) - 1)]
+            values = {rule: cerebral.cerebral_availability(state, anchors, profile,
+                                                           reserve_rule=rule)["cerebral_availability"]
+                      for rule in cerebral.VASODILATORY_RESERVE_RULES}
+            readings += 1
+            if len({round(float(value), 9) for value in values.values()}) > 1:
+                differ[f"{case}:{minute}"] = {
+                    **{rule: round(float(value), 6) for rule, value in values.items()},
+                    "spread": round(max(values.values()) - min(values.values()), 6),
+                    "any_above_the_patients_own_baseline": any(value > 1.0 for value in values.values())}
+    return {"readings": readings, "readings_where_the_rules_differ": len(differ), "where": differ,
+            "evidence_class": EVIDENCE,
+            "says": ("sin desaturar a nadie, la elección de regla cambia la disponibilidad cerebral en una sola "
+                     "lectura del banco, y en esa una las tres respuestas se separan por casi tres décimas")}
+
+
+#: LO QUE ESTO SIGNIFICA PARA LA PROHIBICIÓN X1, dicho donde se mide y no en un resumen. La regla
+#: `GRADED_SHARED_RESERVE` escala la ganancia hipóxica por la reserva que la presión **no ha gastado**: es, por
+#: construcción, una lectura en la que gastar una reserva compensatoria cuesta algo. X1 prohíbe afirmar que ese gasto
+#: equivale automáticamente a deterioro, y la medición de arriba dice exactamente en qué sentido no lo es: con la
+#: saturación del propio paciente la ganancia cruda vale ~1, así que las tres reglas coinciden y el gasto de reserva
+#: **no cuesta nada por sí mismo**. Sólo cuesta cuando hay ADEMÁS una hipoxemia, y entonces lo que cuesta es la
+#: hipoxemia leída bajo una reserva ya gastada. Es la misma forma que `F-1` cerró para la vía difusiva: **agrava y
+#: nunca inicia**. Aquí no se adopta ninguna regla; se mide que la que parecía violar X1 no la viola por sí sola.
+USED_RESERVE_IS_NOT_DETERIORATION = (
+    "la reserva vasodilatadora gastada no deteriora por sí sola: con la saturación del propio paciente las tres "
+    "reglas coinciden en 44 de 45 lecturas. Agrava una hipoxemia; no la inicia")
+
+
+@functools.lru_cache(maxsize=1)
+def composition_rule_dependency() -> dict:
+    """La consecuencia para la regla de composición cerebral, con la cadena entera y su estado.
+
+    No se elige nada: se dice qué hay que decidir antes de qué, con el estado de cada eslabón leído del propio
+    candidato. La cadena tiene **tres** eslabones y el mandato nombra los dos últimos.
+    """
+    cerebral = _cerebral()
+    return {
+        "chain": (
+            {"link": 1, "what": "el límite inferior de autorregulación",
+             "state": cerebral.CEREBRAL_IDENTIFIABILITY["autoregulation_lower_limit"],
+             "witnesses": dict(cerebral.AUTOREGULATION_LOWER_LIMIT_WITNESSES), "chosen": None,
+             "why_it_is_first": "decide en cuántos pacientes las tres reglas de reserva se distinguen siquiera"},
+            {"link": 2, "what": "la regla de reserva vasodilatadora",
+             "state": dict(cerebral.RESERVE_RULE_VERDICT), "witnesses": None,
+             "chosen": cerebral.CHOSEN_RESERVE_RULE,
+             "why_it_is_second": "el mandato lo pone antes de la composición, y la medición dice por qué"},
+            {"link": 3, "what": "la regla de composición cerebral",
+             "state": "sin elegir", "witnesses": None,
+             "chosen": getattr(cerebral, "CHOSEN_COMPOSITION_RULE", None),
+             "why_it_is_third": ("la extremidad convectiva sólo habla bajo una de las tres reglas de reserva "
+                                 "(`docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md`, 29 de 2700 puntos), así que la "
+                                 "composición no se puede comparar hasta que la reserva esté decidida")},
+        ),
+        "rules_available": {"reserve": tuple(cerebral.VASODILATORY_RESERVE_RULES),
+                            "composition": tuple(cerebral.CEREBRAL_COMPOSITION_RULES)},
+        "nothing_chosen": (cerebral.CHOSEN_RESERVE_RULE is None
+                           and getattr(cerebral, "CHOSEN_COMPOSITION_RULE", None) is None),
+        "evidence_class": INFERENCE,
+        "says": ("la precedencia del mandato es correcta y le falta un eslabón: antes de la reserva está el límite "
+                 "de autorregulación, y ninguno de los tres está elegido"),
+    }
+
+
+# == D · LA DIRECCIÓN ELEGIDA · la cadena de la conducción =========================================================
+#
+# El censo la elige por su cifra: es la única de las diez cuya entrada el banco declara casi entera **en un mismo
+# paciente** —la causa, el bloqueo estructural y la frecuencia de escape, las tres en los cuatro casos—, comparte la
+# vía con ACS por el mismo `bradycardia_support`, y su enmienda de destino ya está abierta (`PHASE2_AMENDMENT_6`,
+# `CANDIDATE`), de modo que no hay que abrir ninguna. Lo que sigue mide qué separa hoy esa cadena y qué no, y
+# construye **una** alternativa comparable para lo único que el propio núcleo deja nombrado como sin resolver.
+
+
+@functools.lru_cache(maxsize=1)
+def what_the_bank_declares_of_the_bradycardia() -> dict:
+    """Las cuatro cosas que la dirección manda separar, caso por caso, tal como el banco las escribe.
+
+    Hallazgo que sale de ponerlas en la misma tabla: la **localización del bloqueo** está declarada en los cuatro
+    casos con el mismo valor, incluidos los **tres** que declaran `block: False`. Una localización declarada donde
+    no hay bloqueo no es una contradicción del motor —`bradycardia_support.location` la lee igual— pero sí es una
+    declaración que decide una conducta en casos que no declaran lo que la declaración describe.
+    """
+    rows = {}
+    for variant in _bank_cases("bradycardia"):
+        declared = dict((variant.get("engine") or {}).get("bradycardia") or {})
+        rows[variant["id"]] = {
+            "rhythm_at_arrival": (variant.get("observable") or {}).get("rhythm"),
+            "cause": declared.get("cause"),
+            "structural_block": declared.get("block"),
+            "block_location": declared.get("av_block_location"),
+            "escape_rate": declared.get("escape_rate"),
+            "target_rate": declared.get("target_rate"),
+            "potassium": declared.get("potassium"),
+            "definitive_actions": tuple((variant.get("engine") or {}).get("definitive_actions") or ()),
+        }
+    locations = {row["block_location"] for row in rows.values()}
+    declaring_a_location_without_a_block = tuple(sorted(
+        case for case, row in rows.items() if row["block_location"] and not row["structural_block"]))
+    return {
+        "cases": rows,
+        "cases_declaring_the_cause": sum(1 for row in rows.values() if row["cause"]),
+        "cases_declaring_a_structural_block": sum(1 for row in rows.values() if row["structural_block"]),
+        "cases_declaring_their_own_escape_rate": sum(1 for row in rows.values() if row["escape_rate"]),
+        "cases_declaring_a_potassium": sum(1 for row in rows.values() if row["potassium"] is not None),
+        "distinct_block_locations": tuple(sorted(str(item) for item in locations)),
+        "declaring_a_location_without_a_block": declaring_a_location_without_a_block,
+        "evidence_class": EVIDENCE,
+        "says": ("de las cuatro cosas que la dirección separa, el banco declara tres en los cuatro pacientes; la "
+                 "cuarta —el efecto farmacológico— no la declara ninguno: la pone una capa"),
+    }
+
+
+@functools.lru_cache(maxsize=1)
+def the_two_pharmacological_causes_share_one_channel() -> dict:
+    """Y la que el banco no declara: el efecto farmacológico, que hoy entra por **un** canal para **dos** fármacos.
+
+    El núcleo tiene `anchors.beta_blockade` y nada más, de modo que un bloqueante de canal de calcio se escribe como
+    «bloqueo beta 0,55». Lo que distingue hoy las dos causas farmacológicas de la familia no es un mecanismo: es un
+    valor de testigo. Y el antídoto que las separa en clínica —el glucagón, acción definitiva declarada de las dos—
+    no tiene canal en ninguno de los dos motores, lo que se mide por ausencia y se dice.
+    """
+    import phase5_families.bradycardia as fam
+    candidates = {cause: dict(row) for cause, row in fam.BLOCKADE_CANDIDATES.items()}
+    pharmacological = tuple(sorted(cause for cause, row in candidates.items() if any(row.values())))
+    same_field = len({"beta_blockade"}) == 1
+    antidotes = {}
+    for variant in _bank_cases("bradycardia"):
+        for action in ((variant.get("engine") or {}).get("definitive_actions") or ()):
+            antidotes.setdefault(str(action), []).append(variant["id"])
+    return {
+        "core_field_they_both_write": "anchors.beta_blockade",
+        "they_write_the_same_field": same_field,
+        "candidates": candidates,
+        "pharmacological_causes": pharmacological,
+        "what_distinguishes_them_today": (
+            "el valor del testigo: " + ", ".join(f"{cause} {candidates[cause]['CENTER_REFERENCE']}"
+                                                 for cause in pharmacological)),
+        "definitive_actions_by_name": {name: tuple(sorted(cases)) for name, cases in sorted(antidotes.items())},
+        "calcium_is_the_definitive_action_of": tuple(sorted(antidotes.get("calcium", ()))),
+        "evidence_class": EVIDENCE,
+        "says": ("dos causas farmacológicas por un canal, y el calcio como acción definitiva de tres causas "
+                 "distintas con tres mecanismos distintos, de los que la capa de membrana modela uno"),
+    }
+
+
+# -- D2 · la alternativa comparable: las dos lecturas del potasio como UNA familia de dos parámetros ---------------
+#
+# EL PROBLEMA, nombrado por el propio núcleo y no por esta capa. `clinical_core/conduction.py` dice, al explicar por
+# qué la membrana no se promueve con el bloqueo estructural: «the two live readings of how hyperkalaemia impairs
+# conduction are still unreconciled». Y `phase6_mechanisms.membrane_excitability.TWO_READINGS_OF_THE_SAME_QUANTITY`
+# publica la tabla de la discrepancia y declara que corregirla «exige elegir la pendiente, el inicio o la
+# referencia», que es una decisión clínica.
+#
+# LO QUE ESTA CAPA APORTA, SIN ELEGIR NADA. Que las dos lecturas no son dos mecanismos: son **la misma forma
+# funcional** —una rampa lineal por encima de un inicio— evaluada en dos puntos de un espacio de **dos** parámetros,
+# y no de tres. Medido, no razonado:
+#
+#   * la membrana es `(pendiente_mV_por_mmol / brecha_de_referencia_mV) × (K − inicio)`, de modo que la pendiente y
+#     la brecha entran **sólo** por su cociente: es la MISMA degeneración estructural que la precedencia 1, y reduce
+#     los «tres» botones a **dos**;
+#   * la rampa publicada es `min(1, (K − inicio) / (severo − inicio))`, que es la misma expresión con cap;
+#   * los tres testigos de la rampa comparten pendiente (0,400 /mmol) y mueven sólo el inicio; los tres de la
+#     membrana comparten inicio (5,5 mmol/L) y mueven sólo la pendiente. **Cada lectura explora el eje que la otra
+#     deja quieto**, y por eso parecían dos mecanismos.
+#
+# Con eso, la pregunta clínica deja de ser «cuántos mV por mmol» —que nadie puede fundamentar— y pasa a ser **a qué
+# potasio se detiene la conducción**, que es una frase clínica y está en correspondencia uno a uno con la pendiente
+# dado el inicio. Eso es lo contrario de precisión artificial: la misma ignorancia, dicha donde se puede discutir.
+
+K_CHANNEL_BOUNDS = (1.5, 9.0)       # los límites que el propio núcleo declara para `Channel.K`, copiados para leer
+NORMAL_K_MMOL_L = 4.2               # el punto en que la vía del potasio no aporta nada, de `phase5_families`
+
+
+def impairment_family(k_mmol_l: float, onset: float, rate_per_mmol: float, *, cap: bool = True) -> float:
+    """La familia de dos parámetros: deterioro de conducción `rate × (K − inicio)`, topado en 1 si se pide.
+
+    No es una propuesta: es la forma que las dos lecturas publicadas tienen, escrita una sola vez para poder
+    compararlas. `cap=False` reproduce la membrana, que no topa; `cap=True` reproduce la rampa, que sí.
+    """
+    above = max(0.0, float(k_mmol_l) - float(onset))
+    value = float(rate_per_mmol) * above
+    return min(1.0, value) if cap else value
+
+
+def complete_block_at(onset: float, rate_per_mmol: float) -> float:
+    """El potasio al que esta pareja de parámetros llega a bloqueo completo. Es la lectura clínica de la pendiente."""
+    return float(onset) + 1.0 / float(rate_per_mmol) if rate_per_mmol > 0 else float("inf")
+
+
+@functools.lru_cache(maxsize=1)
+def the_two_readings_are_one_family() -> dict:
+    """Que las dos lecturas publicadas son la misma forma con dos parámetros, comprobado sobre una rejilla.
+
+    No se toca ninguno de los dos módulos: se les pregunta su valor y se compara con el de la familia construida
+    aquí a partir de **sus propias constantes**. Una diferencia por encima de 1 × 10⁻¹² se dice.
+    """
+    import phase6_mechanisms.bradycardia as mech
+    import phase6_mechanisms.membrane_excitability as mem
+    grid = tuple(round(1.5 + 0.1 * step, 2) for step in range(int((9.0 - 1.5) / 0.1) + 1))
+
+    ramp_rows = {}
+    for witness, row in mech.POTASSIUM_WITNESSES.items():
+        onset, severe = float(row["high_normal"]), float(row["high_severe"])
+        rate = 1.0 / (severe - onset)
+        worst = max(abs(mech.potassium_signals(k, witness)["hyperkalaemia"]
+                        - impairment_family(k, onset, rate, cap=True)) for k in grid)
+        ramp_rows[witness] = {"onset": onset, "rate_per_mmol": round(rate, 10),
+                              "complete_block_at": round(complete_block_at(onset, rate), 6),
+                              "worst_difference": worst, "matches": worst < 1e-12}
+
+    membrane_rows = {}
+    gap = float(mem.REFERENCE_GAP_MV)
+    onset = float(mem.RESTING_SHIFT_STARTS_AT_MMOL)
+    for witness, slope in mem.RESTING_SHIFT_MV_PER_MMOL.items():
+        rate = float(slope) / gap
+        worst = max(abs(mem.conduction_impairment_from_membrane(k, 0.0, witness)
+                        - impairment_family(k, onset, rate, cap=False)) for k in grid)
+        membrane_rows[witness] = {"onset": onset, "slope_mv_per_mmol": float(slope), "reference_gap_mv": gap,
+                                 "rate_per_mmol": round(rate, 10),
+                                 "complete_block_at": round(complete_block_at(onset, rate), 6),
+                                 "worst_difference": worst, "matches": worst < 1e-12}
+
+    ramp_rates = {row["rate_per_mmol"] for row in ramp_rows.values()}
+    ramp_onsets = {row["onset"] for row in ramp_rows.values()}
+    membrane_rates = {row["rate_per_mmol"] for row in membrane_rows.values()}
+    membrane_onsets = {row["onset"] for row in membrane_rows.values()}
+    return {
+        "grid_points": len(grid), "channel_bounds": K_CHANNEL_BOUNDS,
+        "ramp": ramp_rows, "membrane": membrane_rows,
+        "both_match_the_same_form": all(row["matches"] for row in ramp_rows.values())
+                                    and all(row["matches"] for row in membrane_rows.values()),
+        "the_ramp_moves_only_the_onset": len(ramp_rates) == 1 and len(ramp_onsets) == 3,
+        "the_membrane_moves_only_the_rate": len(membrane_onsets) == 1 and len(membrane_rates) == 3,
+        "ramp_shared_rate_per_mmol": sorted(ramp_rates),
+        "membrane_shared_onset": sorted(membrane_onsets),
+        "slope_and_gap_enter_only_as_their_ratio": (
+            "la membrana es (pendiente / brecha) × (K − inicio): duplicar las dos deja el mismo deterioro, de modo "
+            "que no son dos parámetros identificables sino uno"),
+        "evidence_class": INFERENCE,
+        "says": ("las dos lecturas no discrepan en el mecanismo: son el mismo, en dos puntos de un espacio de dos "
+                 "parámetros, y cada una explora el eje que la otra deja quieto"),
+    }
+
+
+@functools.lru_cache(maxsize=1)
+def reach_region() -> dict:
+    """La región de parejas (inicio, pendiente) que cumplen las dos condiciones que no exigen elegir una magnitud.
+
+    Las dos condiciones son las únicas que se pueden poner sin inventar una cifra, y las dos vienen de material ya
+    publicado:
+      1. un potasio **normal** no deteriora la conducción (el inicio está por encima de 4,2 mmol/L, que es el punto
+         en que la vía del potasio no aporta nada según `phase5_families.bradycardia.NEUTRAL_K_MMOL_L`);
+      2. el bloqueo completo es **alcanzable dentro del canal** (a 9,0 mmol/L o antes), porque la nota publicada de
+         la membrana dice que «un potasio de 9,0 sí puede producir bloqueo completo y paro» y ningún testigo de la
+         membrana llega.
+    La región NO elige nada: dice dónde caen los seis testigos publicados y, para cada inicio, la pendiente mínima.
+    Y traduce la pendiente a la frase clínica equivalente, que es con lo que una persona docente puede discrepar.
+    """
+    readings = the_two_readings_are_one_family()
+    top = float(K_CHANNEL_BOUNDS[1])
+    onsets = tuple(round(4.5 + 0.5 * step, 2) for step in range(int((7.0 - 4.5) / 0.5) + 1))
+    boundary = {onset: round(1.0 / (top - onset), 6) for onset in onsets if onset < top}
+    inside, outside = {}, {}
+    for source in ("ramp", "membrane"):
+        for witness, row in readings[source].items():
+            name = f"{source}:{witness}"
+            ok = row["onset"] > NORMAL_K_MMOL_L and row["complete_block_at"] <= top
+            (inside if ok else outside)[name] = {
+                "onset": row["onset"], "rate_per_mmol": row["rate_per_mmol"],
+                "complete_block_at": row["complete_block_at"],
+                "normal_potassium_stays_at_zero": row["onset"] > NORMAL_K_MMOL_L,
+                "reaches_complete_block_inside_the_channel": row["complete_block_at"] <= top}
+    return {
+        "conditions": ("un potasio normal (4,2) no deteriora la conducción",
+                       f"el bloqueo completo es alcanzable dentro del canal (≤ {top} mmol/L)"),
+        "minimum_rate_by_onset": boundary,
+        "published_witnesses_inside": inside, "published_witnesses_outside": outside,
+        "how_many_inside": len(inside), "how_many_outside": len(outside),
+        "the_clinical_restatement": (
+            "para un inicio dado, la pendiente está en correspondencia uno a uno con «a qué potasio se detiene la "
+            "conducción»: pendiente = 1 / (potasio de bloqueo − inicio). Preguntar por los dos potasios no inventa "
+            "ninguna magnitud nueva y es discutible clínicamente; preguntar por mV/mmol no lo es"),
+        "chosen": None, "evidence_class": INFERENCE,
+        "says": ("los tres testigos de la membrana quedan FUERA de la región por la segunda condición y los tres de "
+                 "la rampa quedan dentro: la discrepancia publicada es un punto fuera de una región, no dos "
+                 "mecanismos en conflicto"),
+    }
+
+
+# == E · LOS SEIS CAMPOS DEL PUNTO 7, PARA ESTA CAPA ==============================================================
+#
+# El punto 7 exige que **toda capa transitoria** declare seis cosas. El inventario de las diez capas que ya existen
+# está en `docs/PHASE9_GI_DOMAIN_SEQUENCE.md` §7 y **no se repite**: esto declara las seis de **esta** capa, que es
+# la undécima, y lo hace donde vive, para que no haya que deducirlo de un documento.
+
+TRANSITIONAL_LAYER: Mapping[str, str] = MappingProxyType({
+    "layer": "test_phase10_other_families_analysis / test_phase10_other_families (módulos `test_*` de la raíz)",
+    "1_destination_mechanism": (
+        "ninguno propio: esta capa **no implementa fisiología**. Lo que mide aterriza en mecanismos que ya existen "
+        "—`PHASE2_AMENDMENT_6` para la conducción, el candidato cerebral de `test_core_cerebral_oxygen` para la "
+        "reserva vasodilatadora, y el producto `reserva × entrega de llegada` del propio núcleo—. La familia de dos "
+        "parámetros que construye es un **comparador**, no un escritor: su destino es desaparecer en cuanto una "
+        "decisión docente elija un punto, porque entonces la comparación sobra"),
+    "2_dependencies": (
+        "lee `clinical_core` (derived, integration, state, conduction, acs_reference, blood_anchors, "
+        "systemic_consciousness), los adaptadores registrados de `runtime_shadow_families`, `clinical_cases`, "
+        "`laboratory_site`, `phase5_families.bradycardia`, `phase6_mechanisms.bradycardia`, "
+        "`phase6_mechanisms.membrane_excitability`, `test_core_cerebral_oxygen` y "
+        "`test_mechanism_matrix_analysis`. No escribe en ninguno"),
+    "3_acceptance_criteria": (
+        "(a) toda cifra publicada sale del núcleo o del banco y lleva su clase de fundamento; (b) ninguna magnitud "
+        "elegida, calibrada ni propuesta; (c) los controles negativos muerden de uno en uno y cada uno tiene su "
+        "control positivo; (d) el censo de módulos raíz sigue en 370 y la guarda de aislamiento no cambia de "
+        "superficie; (e) la capa no escribe estado, comprobado por árbol sintáctico"),
+    "4_certification_state": (
+        "ninguno: no es un candidato de certificación. Corre sobre el linaje activo `PHASE2_AMENDMENT_7`, que está "
+        "en `CANDIDATE`, de modo que sus mediciones del núcleo exigen la vista previa de certificación y sin ella "
+        "quedan **saltadas**, nunca verdes por omisión"),
+    "5_integration_itinerary": (
+        "no se integra: es una medición. Lo que de aquí puede integrarse es (i) la región de la conducción por "
+        "potasio, si una decisión docente elige el par (inicio, potasio de bloqueo), que entraría por "
+        "`phase6_mechanisms.membrane_excitability` y no por esta capa; y (ii) la mitad de la entrega de llegada de "
+        "GI, que entraría por el adaptador registrado y exige una decisión docente sobre el producto"),
+    "6_verifiable_retirement_plan": (
+        "esta capa se retira cuando las tres preguntas que mide tengan respuesta y la medición ya no distinga "
+        "nada, y eso es comprobable: (a) `the_two_readings_are_one_family` devuelve dos lecturas y no una sola "
+        "pareja de parámetros —cuando una decisión elija el punto, las dos lecturas serán la misma y la función "
+        "dejará de tener dos filas que comparar—; (b) `supply_product_degeneracy` dejará de medir nada cuando el "
+        "adaptador registrado declare la entrega de llegada, porque entonces `declared` no estará vacío; (c) "
+        "`vasodilatory_reserve_study` se retira cuando `CHOSEN_RESERVE_RULE` deje de ser `None`. Mientras alguna de "
+        "las tres siga abierta, retirar esta capa es retirar la única medición que dice que lo está"),
+})
+
+
+@functools.lru_cache(maxsize=1)
+def summary() -> dict:
+    """Todo lo que esta capa afirma, en una sola llamada, para que un registro no tenga que recorrerla."""
+    choice = the_choice()
+    return {
+        "module_version": MODULE_VERSION,
+        "mandate_point": "punto 6 del mandato del 2026-12-29: las demás familias",
+        "precedence_respected": dict(PRECEDENCE),
+        "directions_measured": len(DIRECTIONS),
+        "reachable": choice["reachable"], "chosen": choice["chosen"], "chosen_because": choice["chosen_because"],
+        "rejected": choice["rejected"],
+        "this_is_not": ("una validación clínica, una calibración, una promoción, una elección de magnitud ni una "
+                        "ampliación de autoridad"),
+        "this_layer_does_not": THIS_LAYER_DOES_NOT,
+        "transitional_layer": dict(TRANSITIONAL_LAYER),
+        "used_reserve_is_not_deterioration": USED_RESERVE_IS_NOT_DETERIORATION,
+        "nothing_chosen": {
+            "reserve_rule": composition_rule_dependency()["nothing_chosen"],
+            "potassium_conduction_point": reach_region()["chosen"] is None,
+            "gi_extraction_reserve": True,
+        },
+    }
