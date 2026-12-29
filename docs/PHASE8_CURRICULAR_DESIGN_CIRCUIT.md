@@ -186,7 +186,7 @@ decisión es de quien la puso.
 |---|---|
 | `test_curricular_design_circuit.py` | **26 pruebas, verdes** |
 | `test_curricular_physiology_bridge_analysis.py` | **24 pruebas, verdes** (sin cambios en sus cifras) |
-| `test_curriculum_specialty_onboarding_analysis.py` | **24 pruebas, verdes** |
+| `test_curriculum_specialty_onboarding_analysis.py` | **25 pruebas, verdes** (incluye el recorrido completo de los seis pasos por una especialidad nueva) |
 | `test_shadow_core_isolation.py` | **9 pruebas, verdes** (43 s) |
 
 El módulo nuevo importa **sólo** `__future__`, `typing`, `curricular_chain` y `curricular_registry`; no importa

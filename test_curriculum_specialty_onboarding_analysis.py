@@ -609,6 +609,41 @@ def test_the_three_probes_behave_identically_because_nothing_branches_on_the_spe
             == tuple(row["result"] for row in autorizado[ANESTHESIOLOGY].values()))
 
 
+def test_a_brand_new_specialty_resolves_the_whole_design_circuit_with_its_two_data_files():
+    """El cierre de las dos mitades del encargo en una sola medición.
+
+    Una especialidad que este repositorio **no declara en ninguna parte**, entregada como dos archivos de datos —la
+    declaración verificada y la decisión docente de alcance de uso— y con una oportunidad educativa declarada,
+    resuelve **los seis pasos** del circuito de diseño: documento, competencia, comportamiento observable,
+    oportunidad, capacidades fisiológicas y diseño del caso. Ningún módulo editado y ninguna rama por especialidad.
+
+    Y lo que sigue sin obtener, que es lo que importa: el caso **no se escribe**, no se registra en ninguna parte,
+    nadie lo ha revisado y no es utilizable con ningún residente. Llegar al paso 6 dice que la especificación
+    **podría** escribirse con la fisiología que existe, y nada más.
+    """
+    from curricular_chain import design_circuit as dc
+    with _onboarded(verified=True, decision=_use_decision(PEDIATRICS)):
+        program = cr.programs()[PEDIATRICS]
+        code = program["competencies"][0]["code"]
+        said = dc.walk(program, code, family="gi_bleed", training_level=1,
+                       moves=set(_SAMPLE_OBSERVABLES),
+                       opportunity={"competency": code,
+                                    "situation": "una situación declarada para esta medición",
+                                    "management_alternatives": ("un manejo declarado", "otro manejo declarado"),
+                                    "observable_evidence": ("la presión que obtiene", "lo que dice que espera"),
+                                    "physiological_capabilities": tuple(_SAMPLE_OBSERVABLES),
+                                    "observation_limitations": ("declarada para esta medición",)},
+                       alternatives_demonstrated=True)
+    assert said["resolved"] == len(dc.STEPS) == 6, said["states"]
+    assert said["first_step_not_resolved"] is None
+    assert said["reached_the_design"] is True
+    assert said["refused_for_a_missing_mechanism"] is False and said["roadmap_entry"] is None
+    for claim in ("case_written", "registered_anywhere", "reviewed_by_anybody", "usable_with_residents"):
+        assert said[claim] is False, claim
+    # Y fuera de la medición esa especialidad no existe: el registro vuelve a declarar lo que declaraba.
+    assert PEDIATRICS not in cr.programs()
+
+
 def _tree_digest() -> dict:
     """La huella de cada archivo que esta medicion no debe tocar: todo `*.py` y todo registro sellado."""
     found = {}

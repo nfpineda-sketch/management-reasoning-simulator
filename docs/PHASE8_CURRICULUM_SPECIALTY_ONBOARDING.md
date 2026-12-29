@@ -2,7 +2,7 @@
 
 **Estado: implementado y probado. Ningún documento oficial verificado, ningún currículo escrito, ningún marco
 aprobado, ninguna etapa concedida, ningún caso escrito.** Rama `phase-8-curriculum-specialties`, desde
-`clinical-encounter-v0.13` (`93294913`). Arneses: `test_curriculum_specialty_onboarding_analysis.py` (**24** pruebas)
+`clinical-encounter-v0.13` (`93294913`). Arneses: `test_curriculum_specialty_onboarding_analysis.py` (**25** pruebas)
 y `test_curricular_physiology_bridge_analysis.py` (**24** pruebas). Infraestructura nueva, dentro del paquete:
 `curricular_chain/decisions.py` y `curricular_chain/physiology_capability.py`. Censo de módulos raíz **sin mover: 369**.
 *[2026-12-29, segundo ciclo: tercera especialidad, catorce etapas, la prueba byte a byte y
@@ -113,7 +113,11 @@ tabla de datos**, las dos en el propio arnés, y la etapa catorce es el circuito
    está en el escenario autorizado, donde la decisión docente **nombra** a una sola sonda: ahí difieren **dos**
    etapas —el alcance de uso y el circuito de diseño—, y la segunda es **consecuencia** de la primera, porque el
    paso del caso tiene compuerta de autorización. Las dos sondas sin decisión siguen siendo idénticas entre sí.
-2. **Incorporar tres especialidades no cambia un byte del repositorio**, medido y no deducido: huella SHA-256 de
+2. **Una especialidad que este repositorio no declara en ninguna parte resuelve los seis pasos del circuito de
+   diseño** con sus dos archivos de datos y una oportunidad declarada: documento, competencia, comportamiento,
+   oportunidad, capacidades fisiológicas y diseño del caso, sin un módulo editado. Y sigue sin obtener nada: el caso
+   no se escribe, no se registra, nadie lo ha revisado y no es utilizable con ningún residente.
+3. **Incorporar tres especialidades no cambia un byte del repositorio**, medido y no deducido: huella SHA-256 de
    **cada** `*.py` del árbol (1 469) y de **cada** archivo de `docs/revision/` (270) antes y después de recorrer los
    tres escenarios completos. Ningún archivo nuevo, ninguno perdido, ninguno con otro contenido. La prueba anterior
    contaba los archivos que una persona tendría que editar; ésta comprueba la otra mitad.
