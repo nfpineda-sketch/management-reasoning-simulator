@@ -1720,6 +1720,10 @@ def _perfusion_response_direction(event):
     # READER'S NAME and answers with the legacy engine's own value. The state (not the observable) is what goes in,
     # because the view is the one that says which engine wrote the value it hands back.
     import physiology_view as _physiology_view
+    # FD-P8-01: y el relleno capilar por la suya, que lo pide con el nombre de ESTE lector y responde el valor del
+    # motor heredado. Con el interruptor de la vista apagado -- el estado de omisión -- devuelve el mismo objeto
+    # que el observable guarda, de modo que esta función se comporta exactamente como antes.
+    import perfusion_view as _perfusion_view
     before_state = (event.get("state_before") or {})
     after_state = (event.get("state_after") or {})
     b = (before_state.get("observable") or {})
@@ -1733,8 +1737,10 @@ def _perfusion_response_direction(event):
         d = sbp_after - sbp_before
         if d >= 5: good += 1
         elif d <= -5: bad += 1
-    if b.get("crt") is not None and a.get("crt") is not None:
-        d = a["crt"] - b["crt"]
+    crt_before = _perfusion_view.refill_for(before_state, "app.py::_perfusion_response_direction")
+    crt_after = _perfusion_view.refill_for(after_state, "app.py::_perfusion_response_direction")
+    if crt_before is not None and crt_after is not None:
+        d = crt_after - crt_before
         if d <= -1: good += 1
         elif d >= 1: bad += 1
 
@@ -9996,7 +10002,13 @@ def _vitals_cells(snapshot, language="en", *, state=None):
     # `state` es de sólo palabra clave y por omisión `None`, y sólo sirve para que la vista pueda decir de qué motor
     # viene el valor cuando el de la instantánea es el del estado de ahora. Sin él, el comportamiento es el de antes.
     import physiology_view as _physiology_view
+    # FD-P8-01: y el relleno capilar de la celda «CRT · EXTREMITIES» pasa por la vista del dominio de perfusión,
+    # con la misma forma: el valor sigue saliendo de la instantánea, sin tocarlo, y `state` sólo sirve para que la
+    # vista pueda decir de qué motor viene. Con el interruptor apagado el texto es, carácter por carácter, el de
+    # antes: el portador se imprime igual que el número que lleva dentro.
+    import perfusion_view as _perfusion_view
     _reader = "app.py::_vitals_cells"
+    _crt = _perfusion_view.refill_from(snapshot, _reader, state=state)
     _sbp = _physiology_view.pressure_from(snapshot, "sbp", _reader, state=state)
     _dbp = _physiology_view.pressure_from(snapshot, "dbp", _reader, state=state)
     _map = _physiology_view.pressure_from(snapshot, "map", _reader, state=state)
@@ -10014,7 +10026,7 @@ def _vitals_cells(snapshot, language="en", *, state=None):
               else _lang.say("No measurable BP", "es"))
         spo2 = (f'{snapshot.get("spo2")}% · {_lang.say(str(snapshot.get("respiratory_support")), "es")}'
                 if pulse_present else _lang.say("No reliable reading", "es"))
-        crt = ("No medido" if snapshot.get("crt") is None else f'{snapshot.get("crt")} s') if pulse_present \
+        crt = ("No medido" if _crt is None else f'{_crt} s') if pulse_present \
             else "No medible"
         rr = snapshot.get("respiratory_rate")
         wob = said(snapshot.get("work_of_breathing"), "es") if snapshot.get("work_of_breathing") else "—"
@@ -10027,7 +10039,7 @@ def _vitals_cells(snapshot, language="en", *, state=None):
     if pulse_present:
         bp = f'{_sbp}/{_dbp} · MAP {_map}{_bp_mark}'
         spo2 = f'{snapshot.get("spo2")}% · {snapshot.get("respiratory_support")}'
-        crt = "Not measured" if snapshot.get("crt") is None else f'{snapshot.get("crt")} s'
+        crt = "Not measured" if _crt is None else f'{_crt} s'
     else:
         bp = "No measurable BP"
         spo2 = "No reliable reading"
