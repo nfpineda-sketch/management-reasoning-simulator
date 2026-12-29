@@ -9995,7 +9995,7 @@ núcleo **certificado**. **La enmienda no puede certificarse mientras no esté c
 compuerta **no** concede, en vez de ejercitar un sitio que no existe. No pierde ninguna garantía. Se descarta
 aceptarlas como «esperadas rojas»: sería relajar pruebas para obtener verde.
 
-### TD-615 · corrección del 2026-12-29: **el reparto más fino NO es la solución**
+### TD-615 · continuación · corrección del 2026-12-29: **el reparto más fino NO es la solución**
 
 La recomendación original de `TD-615` («reparto más fino primero; más tiempo sólo si no basta») **queda invalidada
 por la medición**:
@@ -10020,7 +10020,7 @@ relajar una prueba —la propiedad se seguiría probando, y sobre el mismo árbo
 eso es decisión del propietario. Lo que **no** propongo sigue siendo hacerla incremental: eso sí debilitaría la
 propiedad.
 
-### TD-615 · segunda corrección: **no sé cuál es la causa, y lo digo**
+### TD-615 · continuación · segunda corrección: **no sé cuál es la causa, y lo digo**
 
 Cuatro hipótesis mías, las cuatro medidas y **ninguna se sostiene entera**:
 
@@ -10048,7 +10048,7 @@ y **no lo he hecho**.
 la profundidad de la reconstrucción, porque los tres se apoyarían en una causa que no he establecido. Lo que
 corresponde es medir la recolección por separado antes de tocar nada.
 
-### TD-616 · CERRADO el 2026-12-29: no había circularidad, había un error de operación
+### TD-616 · continuación · CERRADO el 2026-12-29: no había circularidad, había un error de operación
 
 La tesis de `TD-616` —que la enmienda no podía certificarse mientras no estuviese certificada— **es falsa y queda
 retirada**. La arquitectura de tres etapas ya existía (`test_core_certification_preview.py`, la bandera
@@ -10161,8 +10161,6 @@ expedientes respiratorios, `TD-635`, `TD-646` y las marcas `· continuación`—
 separado, sin arrastrar las deudas `TD-640`–`TD-645`, que son de esa línea y no de ésta. Es la misma clase de
 contaminación entre líneas que `TD-635` describe, y esta vez la causé yo.
 
-### TD-648 — el motor heredado escribe una palabra de perfusión que no concuerda con su propio número
-
 **ABIERTA (2026-12-29).** Hallada al medir la transferencia del relleno capilar, en
 `docs/PHASE8_OBSERVABLE_TRANSFER.md`.
 
@@ -10203,3 +10201,27 @@ renuncia expresa a enrutar esos cinco lectores—. Cuatro de las cinco son docen
 
 Se enrutaron **dos lectores reales de `app.py`**, no sólo pruebas, porque una capa que sólo importan las pruebas no
 sería una transferencia. **Eso tampoco basta**, y queda dicho.
+
+### TD-635 — un commit publicado contiene ocho archivos que su mensaje no menciona
+
+**ABIERTA (2026-12-29), no reparada a propósito.** El commit titulado «Los dos hallazgos curriculares reciben
+número…» contiene **10 archivos**, de los que **ocho son de la línea respiratoria**, y su mensaje no los nombra
+(1 494 inserciones). Causa: varios agentes compartiendo el mismo árbol de trabajo; uno hizo checkout con archivos
+sin commitear de otra línea.
+
+**No se reescribe**: el historial ya está publicado y reescribirlo rompería cualquier referencia. La medida
+correctiva es de proceso y ya se aplica: **un worktree por agente**, de modo que dos líneas no puedan compartir
+árbol. Queda como deuda para que el historial diga que ese commit no describe todo lo que trae.
+
+### TD-646 — el Decision File tiene el prefijo `FD-CONC-*` repetido en tres bloques
+
+**ABIERTA (2026-12-29), no reparada a propósito.** Las filas `FD-CONC-*` aparecen en **tres** bloques distintos del
+Decision File, de modo que `FD-CONC-01` a `FD-CONC-04` existen **tres veces cada uno** y en total **18 filas**
+colisionan por identificador.
+
+**No se renumera**: cambiar identificadores de decisiones ajenas movería las referencias que otros documentos y
+pruebas hacen a ellas, y cuál de los tres bloques conserva el prefijo es una decisión de quien los escribió, no mía.
+Queda registrada para que la colisión sea visible y se resuelva con decisión expresa.
+
+### TD-648 — el motor heredado escribe una palabra de perfusión que no concuerda con su propio número
+
