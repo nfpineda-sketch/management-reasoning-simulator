@@ -77,6 +77,12 @@
       "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_8",
       "record_digest": "041eb97a6d37867894d0c7afca1d0aeae2550f8c92716558a5421568acb2fab9"
     },
+    "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_9.json": {
+      "class": "VERSIONED",
+      "file_sha256": "264e71eb4ed331c08637ccff27e1621c3b1f94a0a4a48fb07a724694bc17da0b",
+      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_9",
+      "record_digest": "00d8572a6c31e47f3479bd7862130b89a09b7d5948c74c37c84016ca3538b0ff"
+    },
     "COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1.json": {
       "class": "VERSIONED",
       "file_sha256": "1f2ebb46190e72ec150897037a397f788164fb7f29b46337dbb94328d0be8e2c",

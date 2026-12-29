@@ -231,6 +231,35 @@ dentro de `clinical_core/`, así que **la prueba queda roja a propósito**.
 Además, **siete guardas de censo que mi módulo de la PaCO₂ dejó rotas** quedan cerradas con su motivo, más el
 conteo de concesiones superadas (14 → 18) y dos documentos regenerados.
 
-### 14.4 Commits de este tramo
+### 14.5 Puntos 2 y 8: el inventario de lo que nadie ha elegido
 
-`bbf0e8b6` · `8c648fd1` · `5bd5fd24`, todos en `clinical-encounter-v0.13`.
+El patrón de toda la jornada, contado de una vez. De los **78** campos del perfil, **18 están apagados en las seis
+familias** (GI 25, ACS 21, opioide 21, asma 18, edema 18, embolia 18), repartidos en tres clases, ninguna sin
+clasificar:
+
+| clase | cuántos | qué exige |
+|---|---:|---|
+| **magnitudes** | **12** | un número, con fundamento **clínico**. Copiarlo de otra familia **no** es elegirlo |
+| **reglas** | **4** | a quién se le aplica. Decisión **docente**, sin número |
+| **mapeos** | **2** | qué entra en qué: **diseño** |
+
+**Hallazgo del punto 8, que es lo contrario de lo que el punto teme.** Las Enmiendas **2, 5, 6 y 7 tienen CERO
+implementaciones activas**: ninguna familia declara ninguno de sus campos. No hay duplicación que retirar; hay
+**inexistencia de uso**. Un mecanismo que nadie usa no tiene itinerario de retiro: tiene uno de **estreno** que no
+ha empezado.
+
+**La condición que el punto 2 pedía identificar:** ninguna familia puede sostenerse íntegramente en el núcleo
+mientras los mecanismos que el núcleo **ya tiene** no estén declarados en su perfil; y declararlos exige elegir
+magnitudes, decidir reglas y diseñar mapeos, que es trabajo **clínico y docente, no de adaptador**. Dicho al
+revés: **seguir escribiendo adaptadores no acerca el retiro del motor heredado ni un paso.** Lo que lo acerca son
+doce decisiones clínicas, cuatro docentes y dos de diseño.
+
+### 14.6 Comprobación de contaminación del error de los escritores
+
+Verificado que las demás mediciones de la jornada **sí** corrían con los escritores del adaptador
+(`test_bank_opportunities_analysis.py:27`, `test_family_consolidation_analysis.py:103`): el error afectó
+**sólo** a las dos mediciones de este tramo, y las dos están corregidas.
+
+### 14.7 Commits del tramo (actualizado)
+
+`bbf0e8b6` · `8c648fd1` · `5bd5fd24` · `c87dbdeb`, todos en `clinical-encounter-v0.13`.
