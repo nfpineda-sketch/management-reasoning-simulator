@@ -9675,7 +9675,7 @@ que la rampa describe otra cosa que conviene conservar. **Riesgo si no se cierra
 cantidad que discrepan por encima de 5,5 mmol/L, sin que nada diga cuál rige. **Medido en:**
 `test_potassium_calcium_resolution_analysis.the_resolution()`. **Decisión:** FD-KCA-09.
 
-### TD-590 · Dos fuentes del potasio que se contradicen en la familia de la bradicardia
+### TD-590 · [CERRADA 2026-12-29, FD-KNOW-02] Dos fuentes del potasio que se contradicen en la familia de la bradicardia
 **Abierta:** 2026-12-29. **Qué pasa:** `arrival.truth` lee el potasio de `investigations.basic_labs` y los cuatro
 casos lo traen (4,4 · 4,8 · 4,2 · 7,6), de modo que el canal `K` del núcleo arranca con un valor normal declarado por
 el laboratorio del caso; `phase5_families.bradycardia.conduction_reading`, en cambio, lee otro sitio y declara
@@ -9686,7 +9686,7 @@ docente sobre cuál de los dos sitios es el potasio del paciente, y que el otro 
 vía del potasio queda muda en tres de los cuatro casos por una lectura, mientras la física del núcleo corre con el
 valor de la otra. **Medido en:** `test_bradycardia_core_trajectory.test_b1_...`. **Decisión:** FD-BRADY-07.
 
-### TD-591 · El estado «potasio desconocido» no está representado en ninguna familia migrada
+### TD-591 · [CERRADA 2026-12-29, FD-KNOW-05] El estado «potasio desconocido» no está representado en ninguna familia migrada
 **Abierta:** 2026-12-29. **Qué pasa:** el punto 1 del mandato del 2026-12-29 pide comprobar potasio normal, elevado y
 desconocido; los cuatro casos de bradicardia traen un valor de laboratorio, así que el tercer estado no lo ejercita
 ningún paciente real. **Qué la cerraría:** una variante de caso que no declare potasio —el punto 2 del mismo mandato

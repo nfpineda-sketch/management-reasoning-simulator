@@ -98,19 +98,27 @@ def test_a5_the_arrival_rule_is_not_weakened_for_a_rhythm_no_case_declares_as_a_
 def test_b1_potassium_normal_raised_and_unknown_as_the_bank_actually_has_them():
     """Los tres estados del potasio, medidos sobre el banco real y no supuestos.
 
-    HALLAZGO que esta prueba fija: los cuatro casos traen un potasio en `investigations.basic_labs`, que
-    `arrival.truth` lee y pone en el canal del núcleo (4,4 · 4,8 · 4,2 · 7,6). La capa de la familia, en cambio,
-    lee otro sitio y llama DESCONOCIDO a los tres primeros. Las dos cosas pasan a la vez y se contradicen: queda
-    declarado aquí, y cuál de los dos sitios es el potasio del paciente es una decisión docente, no de esta prueba.
+    Esta prueba fijaba una CONTRADICCIÓN —el ancla del núcleo recibía 4,4 · 4,8 · 4,2 · 7,6 de
+    `investigations.basic_labs` mientras la capa de la familia llamaba «desconocido» a los tres primeros, porque
+    miraba `engine.bradycardia.potassium`— y la dejaba como decisión docente (`TD-590`).
+
+    *[2026-12-29, punto 1 del mandato: RESUELTA. No eran dos verdades en conflicto sino una fuente mirando el sitio
+    equivocado: `engine` son los parámetros del motor y `investigations` son los datos del paciente. Hay ahora una
+    sola resolución, `knowledge_state.resolve`, y lo que esta prueba protege es lo contrario de antes: que los dos
+    sitios **coincidan**. El arnés no se afloja —si volvieran a discrepar, se pone roja igual que antes—, y los tres
+    estados del potasio siguen comprobados: el elevado, los normales, y el no declarado, que ya se ejercita con una
+    variante de prueba derivada en `test_knowledge_state.py` porque ningún caso del banco lo deja sin declarar.]*
     """
     anchored = {case: _adapter().anchors(case, POINT).k for case in br.CASES}
     layer = {case: br.conduction_reading(case)["potassium_is_declared"] for case in br.CASES}
 
     assert anchored["bradycardia_hyperk_63m"] == pytest.approx(7.6), "el elevado es el que el caso declara"
-    assert layer["bradycardia_hyperk_63m"] is True
+    for case in br.CASES:
+        assert layer[case] is True, f"{case}: el paciente TIENE un potasio, y la capa ya lo lee"
+        assert br.potassium_state(case)["k_mmol_l"] == pytest.approx(float(anchored[case])), \
+            f"{case}: la capa y el ancla deben leer el mismo potasio"
     for case in ("bradycardia_ccb_68m", "bradycardia_avb3_78f", "bradycardia_bb_54f"):
         assert 3.5 <= anchored[case] <= 5.5, f"{case}: el ancla recibe un potasio en rango normal"
-        assert layer[case] is False, f"{case}: y la capa lo tiene por no declarado — ésa es la contradicción"
     assert len({round(anchored[case], 2) for case in br.CASES}) > 1, \
         "los valores difieren entre casos, así que no son una constante de relleno"
 

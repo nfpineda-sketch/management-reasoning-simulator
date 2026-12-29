@@ -119,18 +119,43 @@ def potassium_state(case_id: str) -> dict:
     La distinción es la que el mandato del 2026-12-28 exige conservar, y tiene consecuencia ejecutable: con
     `K_UNKNOWN`, la vía del potasio **no se lee** —no se sustituye por el valor neutro, que sería leer lo desconocido
     como normal—, y la conducción se deriva únicamente de las vías que sí tienen entrada, diciendo cuál falta.
+
+    *[2026-12-29, punto 1 del mandato: `TD-590` RESUELTO, y la **fuente contradictoria eliminada**. Esta función
+    miraba sólo `engine.bradycardia.potassium`, que son los PARÁMETROS DEL MOTOR, y por eso llamaba «desconocido» a
+    un potasio que el caso sí declara en `investigations.basic_labs.result.potassium_mmol_l`, que es un DATO DEL
+    PACIENTE y lo que `arrival.truth` ya leía. No eran dos verdades en conflicto: era esta fuente mirando en el sitio
+    equivocado. Ahora las dos rutas se resuelven en un solo sitio, `knowledge_state.resolve`, con su clase y su
+    procedencia, y el dato del paciente manda sobre el parámetro del motor porque es lo que el paciente tiene.
+    «Que el residente desconozca el potasio no significa que el paciente carezca de una concentración de potasio»:
+    el valor es `PHYSIOLOGICAL_AVAILABLE_IF_REQUESTED`, el núcleo puede usarlo y **no** se le revela al residente
+    por usarlo.]*
     """
     import clinical_cases as cc
+    import phase5_families.knowledge_state as ks
     variante = next((v for v in cc.FAMILIES[FAMILY]["variants"] if v["id"] == case_id), None)
     if variante is None:
         raise CoreInvariantError(f"{case_id!r} no es un caso de {FAMILY}")
+    # La resolución ÚNICA: el dato del paciente primero, porque es lo que el paciente tiene.
+    resolucion = ks.resolve(variante, "potassium_mmol_l")
+    if resolucion["usable_by_the_core"]:
+        return {"state": K_DECLARED, "k_mmol_l": _finite(resolucion["value"], "el potasio del caso"),
+                "readable": True, "source": f"clinical_cases: {resolucion['source']}",
+                "knowledge_class": resolucion["class"],
+                "known_to_the_resident": resolucion["known_to_the_resident"],
+                "why": resolucion["why"]}
+    # Y sólo si el paciente no lo tiene por ninguna ruta de dato, el parámetro del motor, que algunos casos usan
+    # para fijarlo sin pasar por el laboratorio.
     dicho = declared_potassium(variante.get("engine"))
     if dicho is not None:
         return {"state": K_DECLARED, "k_mmol_l": dicho, "readable": True,
                 "source": PROVENANCE["potassium"],
+                "knowledge_class": ks.PHYSIOLOGICAL_AVAILABLE_IF_REQUESTED,
+                "known_to_the_resident": False,
                 "why": "el caso declara el valor, y es un dato del paciente"}
     return {"state": K_UNKNOWN, "k_mmol_l": None, "readable": False,
-            "source": "el caso no lo declara",
+            "source": resolucion["source"],
+            "knowledge_class": ks.UNDECLARED,
+            "known_to_the_resident": False,
             "why": ("un dato desconocido NO es un dato normal: la vía del potasio no se lee y no se sustituye por "
                     "el valor neutro"),
             "what_would_make_it_readable": ("que el caso lo declare (dato), o que una decisión docente apruebe un "

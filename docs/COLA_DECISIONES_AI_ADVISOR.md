@@ -5116,3 +5116,20 @@ instantáneas ni ningún registro sellado; sin ampliar ninguna autoridad (`COMMO
 `clinical_core/`, el lector, `clinical_cases.py`, `validation/`, los baselines, las concesiones, las instantáneas ni
 ningún registro sellado; sin ampliar ninguna autoridad, sin cambiar lo que ve el residente, sin tocar `demo-estable`
 y con el piloto **pospuesto**. Expediente: `docs/PHASE7_CONSCIOUSNESS_RECOVERY_AND_RELAPSE.md`.
+
+## 2026-12-29 · Punto 1: fisiología real contra información disponible
+
+| id | decisión | estado |
+|---|---|---|
+| FD-KNOW-01 | **Principio generalizable:** la clase de una variable sale de **la ruta que el núcleo publica** para ella, no de una lista de nombres. `observable.*` es lo que el residente ve al llegar; `investigations.*.result.*` es lo que el paciente tiene y el residente obtiene si lo pide. Una familia nueva hereda la clasificación **sin declarar nada**. | DECIDIDO |
+| FD-KNOW-02 | **`TD-590` CERRADO.** No eran dos verdades en conflicto: `potassium_state` miraba `engine.bradycardia.potassium` —parámetros del motor— en vez de `investigations.basic_labs.result.potassium_mmol_l` —datos del paciente—. Resolución **única** en `knowledge_state.resolve`, con la ruta como procedencia. Los cuatro casos leen ahora su potasio real (4,4 · 4,2 · 4,8 · 7,6) y el núcleo puede usarlo **sin revelárselo al residente**. | VERIFICADO |
+| FD-KNOW-03 | Las **cinco** distinciones del mandato se representan en **cuatro** clases, porque el estado fisiológico real es **transversal**: es lo que las dos primeras afirman y las dos últimas no. El mapeo `MANDATE_DISTINCTIONS` lo deja a la vista en vez de inventar una quinta constante vacía. | DECIDIDO |
+| FD-KNOW-04 | **La quinta clase no es la cuarta.** `UNDECLARED` se arregla declarando la variable; `NOT_DEFENSIBLY_DETERMINABLE` **no**, porque ahí no falta el caso sino una manera fundada de fijarla. Hoy son dos: `TD-592` y `TD-586`. | DECIDIDO |
+| FD-KNOW-05 | **`TD-591` CERRADO** con variantes de prueba **derivadas en memoria** y marcadas con `_probe`, sin modificar el banco histórico —comprobado leyéndolo después—. | VERIFICADO |
+| FD-KNOW-06 | **Control negativo:** escribir una variable fuera de su ruta publicada **no** la vuelve conocida por el residente. La clase es del sistema, no del caso, y es clínicamente correcto: un potasio exige laboratorio, una glucemia capilar no. | VERIFICADO |
+| FD-KNOW-07 | **Asimetría medida:** lo que el residente ve es subconjunto **estricto** de lo que el núcleo puede usar, en los 31 casos de las 12 familias. | VERIFICADO |
+
+**Sin:** fisiología nueva, valor inventado, cambio del banco histórico, revelación de nada al residente; sin tocar
+`clinical_core/`, el lector, `clinical_cases.py`, `validation/`, los baselines, las concesiones, las instantáneas ni
+ningún registro sellado; sin ampliar ninguna autoridad, sin tocar `demo-estable` y con el piloto **pospuesto**.
+Expediente: `docs/PHASE7_KNOWLEDGE_STATE.md`.
