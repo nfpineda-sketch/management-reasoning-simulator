@@ -10249,3 +10249,31 @@ el proyecto usa para un registro que no puede corregirse en su sitio.
 existen y git los ignora, pero no se estaban usando de forma sistemática; el agente respiratorio se mudó a uno sólo
 **después** de la pérdida. Nota lateral ya conocida: esos worktrees ensucian cualquier censo que recorra la raíz
 con `rglob`.
+
+### TD-645 · Tres módulos quedaron llamando a una función que se renombró el mismo día — **ABIERTA (2026-12-29)**
+
+**No es de esta línea, y se comprueba.** Las fallas son idénticas con los archivos de esta línea retirados del árbol
+(`4 fallidas y 4 aprobadas` en `test_educational_opportunity_layers.py`, con y sin ellos).
+
+**Qué pasa.** `test_concurrent_mechanisms_analysis.py` se reescribió hoy (`5bd5fd24`) y perdió
+`writers_that_are_silent_in_the_observables`. **Tres** módulos siguen llamándola y revientan con
+`AttributeError`:
+
+| módulo que la llama | qué deja de funcionar |
+|---|---|
+| `test_curricular_physiology_matrix_analysis.py` | `competencies()`, `coverage()` y **`roadmap_entries()`**: la hoja de ruta de necesidades de mecanismo no se puede calcular |
+| `test_educational_opportunity_layers_analysis.py` | las cinco capas y las tres causas separadas del cero de asma y opioide |
+| `test_authority_transfer_itinerary_analysis.py` | el itinerario de transferencia de autoridad |
+
+**Consecuencia medida para esta línea.** La hoja de ruta a la que el punto 10 pide incorporar una necesidad que
+necesite un mecanismo inexistente **no se puede consultar hoy**: `roadmap_entries()` no corre. Por eso las cuatro
+necesidades de este ciclo quedan declaradas en `curricular_chain.stability_opportunities.NOT_DECLARED` y en
+`TD-644`, con su clase y su razón, y **no** en esa hoja de ruta.
+
+**Lo que esto no es.** No es un defecto del módulo nuevo: su medición es la que obligó a corregir la anterior. Es
+que el renombre no arrastró a sus tres llamadores.
+
+**Qué haría falta.** Una decisión de quien hizo el renombre sobre **cuál** de las funciones nuevas contesta lo que
+cada llamador preguntaba —ninguna es un reemplazo directo— o, si la pregunta ya no tiene respuesta, retirar la
+lectura en vez de repararla. Esta línea **no** lo toca, porque elegir el sucesor en silencio sería crear una
+tercera versión de una medición ajena.
