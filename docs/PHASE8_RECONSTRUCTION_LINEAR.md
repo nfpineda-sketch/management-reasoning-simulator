@@ -170,3 +170,122 @@ Enmienda 1 —y, por el mismo motivo, el de todas las anteriores—.
 inserciones declaradas con reversión probada byte a byte, y esta reparación debe entrar por ahí, declarada por lo
 que es —un cambio del **mecanismo de reconstrucción**, no de la física— y revertida al reconstruir cualquier
 miembro anterior. Recalcular los digestos históricos está **prohibido** y no se intentó.
+
+---
+
+## 10. La integración, hecha: la reparación entra **declarada** y las seis anteriores vuelven a reconstruirse
+
+*2026-12-29, rama `phase-9-reconstruction-integration`, desde `e12c0bfd`.*
+
+### 10.1 Lo que faltaba, y por dónde entró
+
+La §9 dejó una sola prueba en rojo —`test_las_seis_anteriores_se_reconstruyen_desde_la_septima`, con
+`('amendment_1_verifies', 'digest_recomputes', False)`— y su causa establecida: las 22 ediciones de la reparación
+**no estaban declaradas** como inserciones de la séptima enmienda, así que sobrevivían al revertir y cambiaban el
+digesto del árbol reconstruido de la Enmienda 1 y, por lo mismo, de todas las anteriores.
+
+Entraron por el mecanismo que la etapa ya tenía, **declaradas por lo que son**. `clinical_core/amendment_7.py`
+declara ahora dos tablas separadas y nunca mezcladas:
+
+| tabla | archivos | qué es |
+|---|---:|---|
+| `PHYSICS_REVERSAL` | 2 | lo que la etapa cambió **por la fisiología**: `derived.py`, `decision_pack.py` |
+| `MECHANISM_REVERSAL` | 21 | lo que cambió la reparación de `TD-615`: un cambio del **mecanismo de reconstrucción**, de nada más |
+
+`REVERSAL` es la unión, y la vía de reversión las trata igual, porque **una inserción declarada se revierte por lo
+que dice, no por por qué se hizo**. Se mantienen separables para que siempre se pueda preguntar cuál es cuál.
+
+**Ningún digesto histórico sellado se recalculó, reescribió ni relajó.** El del cierre
+(`22b90a6f7f38929cc5c18aa2000579155b4d9109198e35e29ad3991e81d6ce6a`) y los de las seis enmiendas se **verifican**
+desde el árbol vivo y se recomputan. Tampoco se relajó ninguna prueba ni se añadió archivo alguno a una lista de
+excepciones.
+
+**La edición se declara una vez y los 21 archivos la referencian** (`MECHANISM_EDIT`), porque es un hecho medido que
+la reparación es la misma edición en todos: su diff entero se reduce a **cinco líneas distintas** (3 añadidas y 2
+quitadas, 22 veces cada una, sin una sola variación). Escribir el par 21 veces dejaría que una copia derivara sin que
+ninguna guarda lo notase.
+
+**Los 21 SHA anteriores se obtuvieron REVIRTIENDO el texto vivo** y se cotejaron byte a byte contra el archivo tal
+como estaba en `01e61a07`, el commit previo a la reparación: **22 de 22 coincidieron**. El módulo de la propia etapa
+recibió la misma reparación y **no** se declara: está en `OWN`, así que ningún árbol anterior lo contiene y no hay un
+«antes» suyo que reconstruir. Quedan 21.
+
+### 10.2 El defecto que declarar los 21 archivos destapó
+
+No se veía mientras toda declaración vivía en archivos que la predecesora **ya tenía**: **la puerta de BYTES y la de
+TEXTO daban respuestas distintas para el mismo archivo.**
+
+Cada `aN_bytes` tiene la misma forma —`aN_text(relative).encode() if relative in REVERSAL else (ROOT / relative).read_bytes()`—,
+así que un archivo que esa etapa no declara se lee **de disco**, por su `ROOT`. Cada etapa envuelve el `ROOT` de la
+que tiene justo debajo (`_A6Dir` aquí, `_A5Dir` allá), el envoltorio responde **sólo** por los archivos de su propia
+tabla, y una etapa más profunda reconstruye ese atributo desde la cadena de la ruta, de modo que **un envoltorio dos
+peldaños arriba no se arrastra hacia abajo**. Medido: `a4_bytes` devolvía los bytes **vivos** de `tone_domain.py`
+mientras `a4_text` devolvía los de la sexta enmienda.
+
+Y el mismo defecto, en el sitio que más importa: la guarda en pie del cierre es
+`amendment_1.common_untouched()`, que lee cada fuente por `amendment_1.ROOT` —y **ninguna etapa envuelve ese
+atributo**: la vista del cierre de la segunda enmienda repone el lector propio de la primera y desenvuelve sólo las
+rutas de los paquetes **cerrados**, y ninguna etapa posterior nombra a la primera entre los módulos cuyas rutas
+redirige—. Con 15 de los 21 archivos siendo fuentes del propio cierre, la guarda leía los bytes **reparados** y los
+informaba como tocados.
+
+**Se cerró sin tocar ninguna etapa anterior**, que es la condición que `TD-577` fijó («la cadena se compone, no se
+saltea»): una etapa sólo puede deshacer **sus propias** inserciones.
+
+- `_bytes_of` manda la puerta de bytes por la puerta de **texto ya compuesta** para los archivos que **esta** etapa
+  declara —que es lo que cada `aN_bytes` ya hace con su propia tabla—; para un archivo que no declara, la llamada va
+  a la etapa de abajo exactamente como antes.
+- `amendment_1` entra en la lista de módulos cuyas rutas esta etapa redirige, con el `_A6Dir` que ya existía, que
+  responde **sólo** por los archivos de esta tabla y con la reversión probada por SHA **en cada llamada**.
+
+Medido antes y después: `touched` pasó de **15 archivos a ninguno**, y las dos puertas coinciden en los cuatro
+peldaños (`a6`, `a5`, `a4`, `a2`) para los 23 archivos declarados.
+
+### 10.3 Las cifras
+
+| medición | resultado |
+|---|---|
+| `test_phase2_amendment_7_lineage.py` | **14 aprobadas, 0 fallas, 1,86 s** (eran 7 pruebas con 1 falla; se añadieron 7 guardas) |
+| reversiones probadas byte a byte | **23 / 23** |
+| `amendment_1…6_verifies` + `historical_closure_verifies` | todas `True`, `touched: []` |
+| `test_clinical_core_collapse_architecture.py` + `test_clinical_core_acid_base.py` | **57 aprobadas, 13,13 s** |
+| `python3.11 run_regressions.py` | **56/56 activas**, código 0, 63 s |
+| censo de módulos raíz | **370**, sin mover |
+| lecturas reales de disco en `historical_closure_verifies()` | base **331** → candidato **350** (lineal, no 2ⁿ) |
+| los cuatro archivos de sondas respiratorias | **17 fallas / 160 aprobadas**, el **mismo conjunto exacto** que en la base |
+
+Sobre el tiempo de esas sondas: 98,8 s en el candidato contra 80,0 s en la base **es carga de la máquina, no la
+declaración**. Medido espalda con espalda sobre `test_clinical_core_respiratory_distress.py`, dos pasadas alternadas:
+base 29,8 s / candidato 29,0 s, y base 28,7 s / candidato 23,6 s. Lo que separa `n` de `2ⁿ` es el **conteo de
+lecturas**, que es independiente de la carga: 331 → 350, es decir **+19**, los 21 archivos declarados que ahora se
+leen una vez como texto en lugar de como bytes.
+
+### 10.4 El control negativo
+
+**En memoria**, por el punto de indirección que el módulo declara para esto (`_live`), y **en disco de verdad**,
+escribiendo una línea en la fuente y restaurándola:
+
+```
+--- alterando EN DISCO clinical_core/tone_domain.py ---   (uno de los 21 del mecanismo)
+  cierre: {'reversal_proven': False, 'common_untouched': False, 'closure_digest_recomputes': False, ...}
+  DETECTADA: True          amendment_1_verifies: {'digest_recomputes': False, 'reversal_proven': False}
+  arbol restaurado byte a byte: True    digestos recomputan de nuevo: True True
+--- alterando EN DISCO clinical_core/derived.py ---       (uno de los 2 de la fisica)
+  ... idéntico ...
+```
+
+**Declarar 21 archivos no volvió invisible una alteración de ellos**, que es lo único que haría valer cero a la
+declaración. Queda como guarda permanente en
+`test_control_negativo_alterar_una_fuente_del_nucleo_sigue_siendo_detectable`, con el árbol comprobado byte a byte
+sobre sus 154 fuentes antes y después.
+
+### 10.5 Lo que esta línea NO hizo, y lo que queda abierto
+
+No tocó el lector, `validation/`, los baselines, las concesiones, las instantáneas ni ningún registro sellado. No
+certificó ni promovió nada: la séptima sigue **`CANDIDATE`** y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. El
+registro de la séptima se editó porque el índice lo declara `LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED` y **sin**
+`file_sha256`, a diferencia de los sellados.
+
+Queda abierto, con su deuda y su medición: `TD-690` (los rojos que preguntan por un solo eslabón, que declarar en la
+séptima no cierra **por diseño**), `TD-691` (un `SyntaxError` llegó a la cabeza publicada y abortaba la colección
+entera) y `TD-692` (las concesiones siguen ligadas a un digesto que dejó de ser el vivo en `e12c0bfd`).

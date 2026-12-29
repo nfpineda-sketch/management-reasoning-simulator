@@ -10243,3 +10243,110 @@ abierta.
 **Segundo hallazgo, sin resolver:** `committed_default` da el mismo perfil que `midpoint`. Es coherente con que la
 instantánea de desarrollo de GI sea «el punto medio de las regiones», pero merece confirmarse explícitamente en vez
 de quedar como coincidencia de digestos.
+
+---
+
+### TD-690 · 21 guardas preguntan por **un solo eslabón** del linaje, y declarar la reparación en la séptima no las cierra
+
+*2026-12-29, rama `phase-9-reconstruction-integration`. Abierta al integrar la reparación de `TD-615`.*
+
+**Medido, en tres árboles.** El mismo conjunto de siete archivos de linaje (`test_phase2_amendment_lineage.py`,
+`…_2_…`, `…_3_…`, `…_5_…`, `…_6_…`, `…_7_…` y `test_phase2_amendment_5_unset_invariance.py`):
+
+| árbol | rojos |
+|---|---:|
+| `01e61a07`, **antes** de la reparación | **3** |
+| `e12c0bfd`, con la reparación **sin declarar** | **44** (37 fallas + 7 errores) |
+| con la reparación **declarada** | **25** |
+
+De los 44, **20 se cerraron** al declarar —entre ellos el objetivo
+`test_las_seis_anteriores_se_reconstruyen_desde_la_septima` y los **siete errores** de
+`test_phase2_amendment_5_unset_invariance.py`, cuya fixture reconstruye el árbol de la Enmienda 4 byte a byte—. Los
+**tres** de `01e61a07` siguen donde estaban: `test_i6[acs]` (`TD-611`), `test_d1` de la quinta y `test_b3` de la
+sexta.
+
+**Quedan 21**, y **no es la declaración lo que falta**: son guardas que le preguntan a **una** etapa, sin la vista
+de la cadena instalada. `a1.historical_closure_verifies()` y `a1.common_untouched()`, llamadas **directamente**,
+leen el árbol vivo —que la reparación tocó en 15 fuentes del cierre— y responden lo que es cierto de ese árbol:
+`touched: [15 archivos]`. **Una etapa sólo puede deshacer sus propias inserciones**, así que la primera enmienda no
+puede saber de una declaración de la séptima, y pedírselo sería el defecto que `TD-577` nombró. Por la cadena entera
+—que es lo que la compuerta del linaje lee— todo recomputa: `test_phase2_amendment_7_lineage.py` está en verde con
+23/23 reversiones probadas, `touched: []` y el digesto del cierre recomputando.
+
+Las 21, por archivo: 17 de `test_phase2_amendment_3_lineage.py` (16 de ellas controles negativos `nc*` que construyen
+linajes malformados), 1 de `test_phase2_amendment_2_lineage.py` y 4 de `test_phase2_amendment_lineage.py`
+(`test_the_historical_closure_still_recomputes_from_the_live_tree`,
+`test_no_historical_file_or_digest_constant_was_rewritten`,
+`test_every_closure_freeze_digest_recomputes_under_the_closure_view`,
+`test_the_closure_freeze_digests_have_recorded_successor_values`).
+
+**Remedio propuesto, y su precedente.** Que la pregunta se haga **a través de la etapa activa** en vez de sobre un
+eslabón suelto. Es exactamente lo que `test_phase2_amendment_5_unset_invariance.py` ya hace
+(`set(a5.REVERSAL) | set(a6.REVERSAL) | set(a7.REVERSAL)`) y lo que `test_bradycardia_line.py` razona por escrito al
+resolver el mismo problema: «Los admisibles son los de TODA la cadena desde la etapa activa, no los de un solo
+eslabón […] tomándolos de la cadena, la pregunta sigue siendo la misma y se vuelve **MÁS estrecha**, porque ahora
+cada eslabón tiene que declarar sus propias inserciones». No afloja nada: estrecha.
+
+**Lo que NO recomiendo, y por qué.** Ni relajar las guardas, ni marcarlas como esperadas, ni añadir archivos a una
+lista de excepciones, ni recalcular ningún digesto sellado. Y **no lo hice**: son guardas sobre «ningún archivo ni
+constante histórica fue reescrita», y reescribirlas es una decisión del proyecto, no de quien integra la reparación.
+
+**Bloquea:** una certificación técnica limpia de la séptima enmienda mientras existan esos 21 rojos. **No bloquea**
+la reconstrucción del linaje, que está probada por la cadena.
+
+---
+
+### TD-691 · Un `SyntaxError` llegó a la cabeza publicada y abortaba la colección **entera** de pytest
+
+*2026-12-29. Hallado al verificar la integración de `TD-615`. **Reparado** en `6c1d5230`; la deuda es del procedimiento.*
+
+**Qué pasó.** El commit `f7cc211a` de `TD-680` insertó su comentario **dentro** de los paréntesis de la llamada, así
+que el `)` que cerraba `dataclasses.asdict(` —y en un caso también `, forced)`— quedó absorbido por el comentario.
+Cuatro sitios en tres archivos: `test_physiology_mechanism_choices.py` (451 y 455),
+`test_physiology_mechanism_choices_analysis.py` (1099) y `test_phase3_pressure_promotion.py` (148).
+
+**Por qué no es un rojo acotado.** pytest reescribe las aserciones de cada archivo que importa, así que un
+`SyntaxError` en **cualquiera** de ellos aborta la colección completa con «Interrupted: 1 error during collection» y
+la corrida **no ejecuta ninguna prueba**. Medido: los 106 archivos que tocan el linaje no colectaban ni en la base ni
+en el candidato; la corrida terminaba en 12 s con «no tests collected».
+
+**La reparación, probada.** Es el paréntesis y nada más: el AST de cada archivo reparado es **idéntico** al del
+archivo anterior a `TD-680` con `"committed"` sustituido por `"upper"` en esos sitios. Ninguna de las nueve llamadas
+cambia de argumentos ni de perfil. Un barrido de AST sobre la raíz y sobre `clinical_core/` no deja ningún otro
+archivo con `SyntaxError`.
+
+**La deuda que queda, y que no reparé.** **Ninguna guarda del repositorio detecta esto.** Un barrido de AST sobre los
+módulos del repositorio cuesta menos de un segundo y habría puesto rojo el commit que lo introdujo; hoy no existe, y
+el defecto viajó a la cabeza publicada de la rama. Añadirlo es una decisión de procedimiento. Mientras no exista, el
+riesgo es que una corrida de certificación informe «0 fallas» porque no ejecutó nada.
+
+---
+
+### TD-692 · Las concesiones siguen ligadas a un digesto del núcleo que dejó de ser el vivo
+
+*2026-12-29. **Previo** a esta integración: ya estaba en `e12c0bfd`. No lo reparé.*
+
+**Medido, con el mensaje literal del árbol base y del candidato:**
+
+```
+base e12c0bfd : GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V11 binds 'PHASE2_AMENDMENT_7' (091a6445728d…)
+                and the live common core is 'PHASE2_AMENDMENT_7' (02d06fb34760…): the rebind is missing or incomplete
+candidato     : … and the live common core is 'PHASE2_AMENDMENT_7' (be04a44cc3fb…): …
+```
+
+`e12c0bfd` recalculó el digesto vivo de `091a6445…` a `02d06fb3…` **sin re-ligar las concesiones**, y esta
+integración lo mueve otra vez, a `be04a44c…`. El mismatch **no es nuevo**: el mismo error aparece, con el mismo
+`GrantResolutionError`, en los dos árboles.
+
+**Consecuencia medida.** `test_phase3_physiology_provenance.py` **no colecta**: su `MEASURED = pp.measured()` de nivel
+de módulo resuelve las concesiones publicadas al importarse, y la excepción aborta la colección (y con
+`--continue-on-collection-errors`, el archivo entero queda fuera).
+
+**Remedio, y por qué no lo apliqué.** El proyecto ya ha hecho esto **cinco veces**: un **re-ligado puro de linaje**
+—misma instantánea, mismos casos, sin mutar ninguna versión anterior y sin tocar la condición `certified` de la
+compuerta—, como el de la Enmienda 6 (`V10`/`V8`) y el de la Enmienda 7 (`V11`/`V9`). **Tocar una concesión de
+autoridad no estaba en el alcance de este encargo** y lo dejo como decisión: el remedio es conocido y acotado, pero
+es una concesión y no un detalle de mecanismo.
+
+**Bloquea:** la lectura de procedencia y, con ella, toda corrida que colecte ese archivo. Es, medido, **el siguiente
+impedimento concreto** de esta rama.
