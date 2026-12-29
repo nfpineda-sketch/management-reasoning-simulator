@@ -177,16 +177,31 @@ def test_k5_the_record_is_readable_reproducible_and_carries_what_the_declaration
 
 
 def test_k5b_every_declared_path_that_carries_nothing_is_measured_and_its_reason_is_named(report):
-    """Three (candidate, path) pairs carry nothing. One is designed; the other two are a FINDING of this line."""
+    """`FD-GREEN-30`. Five (candidate, path) pairs carry nothing. One is designed; the other four are a FINDING.
+
+    2026-12-29, inventario actualizado: de tres pares a **cinco**. Los dos que entraron no son un conteo que se
+    ajusta: cada uno tiene su motivo, y los dos son de la misma clase que los que ya estaban --una ruta declarada
+    que el registro no llena--, no un cambio de lo que esta línea protege.
+      · `CC-R2-01-GI-BLEED / reassessment.timing` se suma al hallazgo nº 2 de abajo, que ya decía que el lector
+        congelado no convierte en una hora ni un intervalo recurrente ni una condición. Lo destapó la decisión
+        docente del 2026-12-28 sobre `TD-250`, que al separar los campos EXIGIDOS de los corroborantes hizo que
+        este candidato declarara también esa ruta.
+      · `CC-R2-03-ACS / framing_use.recent_case_context.words` es la ranura que `CT-4` (`9147db22`) abrió para la
+        respuesta del residente: el candidato declara ahí su evidencia y **ningún llamador entrega todavía
+        `framing_responses`** (`FD-GREEN-26`), así que rinde `UNKNOWN`. Es oportunidad no ofrecida, **no** una
+        omisión del residente, y se exige abajo que el estado lo diga con esas palabras.
+    """
     empty = []
     for candidate in ccc.CANDIDATES:
         trace = ccc.trace_of(candidate)
         for path in ccc.expected_evidence(candidate):
             if not any(cv._evidence(step, path)[0] for step in trace["steps"]):
                 empty.append((candidate.id, path))
-    assert empty == [("CC-R1-06-HYPOGLYCEMIA", "reassessment.timing"),
+    assert empty == [("CC-R2-01-GI-BLEED", "reassessment.timing"),
+                     ("CC-R1-06-HYPOGLYCEMIA", "reassessment.timing"),
                      ("CC-R3-01-BRADYCARDIA", "expected_by_resident"),
-                     ("CC-R3-01-BRADYCARDIA", "reassessment.timing")]
+                     ("CC-R3-01-BRADYCARDIA", "reassessment.timing"),
+                     ("CC-R2-03-ACS", "framing_use.recent_case_context.words")]
     # 1 - the designed one: the opportunity was offered and the resident did not express the expectation
     found = next(item for item in report["flows"] if item["candidate"] == "CC-R3-01-BRADYCARDIA")
     withheld = next(item for item in found["reading"]["behaviors"] if item["behavior_id"] == "R3-01·b1")
@@ -205,6 +220,18 @@ def test_k5b_every_declared_path_that_carries_nothing_is_measured_and_its_reason
         assert any(step["reassessment"]["resident"]["provenance"] == ct.RESIDENT_EXPRESSED
                    and step["reassessment"]["resident"]["value"] != ct.NOT_EXPRESSED for step in trace["steps"])
         assert all(step["reassessment"]["timing"]["value"] is None for step in trace["steps"])
+    # 3 - el hallazgo del encuadre: la ranura del USO existe, el candidato declara ahí su evidencia y nadie la
+    #     llena, así que el estado es «el registro no lleva nada donde estaría» y NO una ausencia de conducta
+    acs = next(item for item in report["flows"] if item["candidate"] == "CC-R2-03-ACS")
+    marco = next(entry for entry in acs["reading"]["behaviors"] if entry["behavior_id"] == "R2-03·b2")
+    assert marco["state"] == cb.INSUFFICIENT
+    assert marco["reads"] == ["framing_use.recent_case_context.words"]
+    assert marco["context"] == ["context.recent_cases"], "el material sigue al lado, no contado como conducta"
+    assert "not an absence of conduct" in cb.STATE_MEANING[cb.INSUFFICIENT]
+    traza = ccc.trace_of(ccc.by_id("CC-R2-03-ACS"))
+    assert all(campo["provenance"] == ct.UNKNOWN
+               for step in traza["steps"]
+               for campo in step["framing_use"]["recent_case_context"].values())
 
 
 # -- the four states, each from a real situation -------------------------------------------------------------------
@@ -218,8 +245,15 @@ def test_k6_the_four_states_are_all_reached_and_each_one_is_named_with_its_candi
     # `OBSERVED` pasaron a `NOT_ASSESSABLE`: pretenden observar razonamiento y su única evidencia era una orden o
     # una prioridad. Bajar aquí es el efecto buscado, no una pérdida: lo que la lectura decía antes era que el
     # registro mostraba comprensión donde sólo mostraba ejecución.
+    # 2026-12-29 (`FD-GREEN-31`), conteo actualizado: 13 · 1 · **4** · **3**, y eran 13 · 1 · 5 · 2. UN
+    # comportamiento pasó de `NOT_ASSESSABLE` a `INSUFFICIENT`, y es `R2-03·b2`: el trabajo del encuadre (AJ6/AI3,
+    # versión `CT-4`, `9147db22`) le dio al registro una ranura propia para la respuesta del residente, así que ya
+    # no es «no evaluable en este encuentro» --no había campo-- sino «el registro no lleva nada donde estaría»,
+    # porque el campo existe y nadie lo llena (`FD-GREEN-26`). Las cuatro siguen alcanzadas, que es lo que esta
+    # prueba protege, y **ninguna es un puntaje**; la suma de las cuatro no se movió.
     assert report["behavior_states_reached"] == {cb.OBSERVED: 13, cb.NOT_OBSERVED_WITH_OPPORTUNITY: 1,
-                                                 cb.NOT_ASSESSABLE: 5, cb.INSUFFICIENT: 2}
+                                                 cb.NOT_ASSESSABLE: 4, cb.INSUFFICIENT: 3}
+    assert sum(report["behavior_states_reached"].values()) == 21
     where = {}
     for found in report["flows"]:
         for item in found["reading"]["behaviors"]:
@@ -228,9 +262,26 @@ def test_k6_the_four_states_are_all_reached_and_each_one_is_named_with_its_candi
     # 2026-12-28 (`TD-250`): dos más, los dos de R2-01 («Proposes a mechanism and an action directed at it» y
     # «Revisits the mechanism and the priority after the response»). Piden una explicación y su evidencia era una
     # orden y una prioridad; ahora el estado dice que no se pueden observar, con la clase y el campo que lo llevaría.
+    # 2026-12-29 (`FD-GREEN-31`): el conjunto de los no evaluables cambia de miembros, y cada movimiento tiene su
+    # motivo medido. Ninguno es una pérdida y ninguno atribuye comprensión donde sólo hay ejecución:
+    #   · `CC-R2-03-ACS:R2-03·b2` sale a `INSUFFICIENT`: el encuadre (`CT-4`) le dio campo propio a la respuesta
+    #     del residente, y el campo existe y está vacío en vez de no existir;
+    #   · `CC-R2-01-GI-BLEED:R2-01·b2` y `:b3` vuelven a `OBSERVED`, y **no** por una orden: los dos leen ahora
+    #     `reasoning.problem_representation`, que es la casilla donde el residente habló, y el registro la lleva
+    #     (2 y 4 piezas de evidencia). Eso es exactamente lo que `TD-250` pedía: que la decisión se tome sobre el
+    #     campo EXIGIDO y que la orden acompañe sin sustituirlo;
+    #   · `CC-R2-04-PULMONARY-EMBOLISM:R2-04·b3` entra, y es el mismo movimiento que `test_k6c` mide: pretende
+    #     observar razonamiento y sus campos son de otra clase de observación.
     assert where[cb.NOT_ASSESSABLE] == {"CC-R1-06-HYPOGLYCEMIA:R1-06·b1", "CC-R1-06-HYPOGLYCEMIA:R1-06·b2",
-                                        "CC-R2-03-ACS:R2-03·b2",
-                                        "CC-R2-01-GI-BLEED:R2-01·b2", "CC-R2-01-GI-BLEED:R2-01·b3"}
+                                        "CC-R2-04-PULMONARY-EMBOLISM:R2-04·b3"}
+    assert where[cb.INSUFFICIENT] == {"CC-R2-03-ACS:R2-03·b2"}
+    # y las dos que volvieron lo hicieron por la casilla del razonamiento, no por el libro de órdenes
+    gi_vuelto = next(item for item in report["flows"] if item["candidate"] == "CC-R2-01-GI-BLEED")
+    for behavior_id in ("R2-01·b2", "R2-01·b3"):
+        item = next(entry for entry in gi_vuelto["reading"]["behaviors"]
+                    if entry["behavior_id"] == behavior_id)
+        assert item["state"] == cb.OBSERVED
+        assert "reasoning.problem_representation" in item["reads"]
     # the fourth is about the RUNTIME, and it comes from an encounter that recorded no reasoning at all
     historical = report["an_encounter_that_recorded_no_reasoning"]
     assert historical["candidate"] == "CC-R2-04-PULMONARY-EMBOLISM"
@@ -238,35 +289,59 @@ def test_k6_the_four_states_are_all_reached_and_each_one_is_named_with_its_candi
     assert "not an absence of conduct" in historical["what_it_means"]
 
 
-def test_k6c_en_el_encuentro_sin_razonamiento_un_comportamiento_sale_observado_solo_por_las_ordenes():
-    """EL DEFECTO, MEDIDO Y NO TAPADO (`TD-556`, que apunta a `TD-250`).
+def test_k6c_en_el_encuentro_sin_razonamiento_ya_ningun_comportamiento_sale_observado_por_las_ordenes():
+    """DEFECTO CERRADO, con su evidencia (`FD-GREEN-34`). Reemplaza a
+    `test_k6c_en_el_encuentro_sin_razonamiento_un_comportamiento_sale_observado_solo_por_las_ordenes`, que decía
+    literalmente: «si alguien cambia la regla, esta prueba se pone roja y la decisión se discute». La regla cambió,
+    la prueba se puso roja, y la decisión **ya está tomada y publicada**: es la docente del 2026-12-28 sobre
+    `TD-250` (`23b952e3`), que separó los campos EXIGIDOS de los corroborantes mediante `observation_kinds` y
+    `requirement_of`.
 
-    El encuentro histórico de este conjunto **no registró razonamiento ninguno**, y aun así `R2-04·b3` se lee
-    `OBSERVED`. La causa es exacta y se comprueba aquí: ese comportamiento lee `priority` y `action.orders`, que
-    existen en un encuentro histórico aunque el residente no haya expresado nada, mientras que los otros dos leen
-    casillas del razonamiento y por eso quedan `INSUFFICIENT_INFORMATION`.
+    El encuentro histórico de este conjunto **sigue sin registrar razonamiento ninguno**, y ahora los tres
+    comportamientos lo dicen: `R2-04·b3` ya no se lee `OBSERVED` por tener una orden y una prioridad, sino
+    `NOT_ASSESSABLE_IN_THIS_ENCOUNTER` **nombrando la clase de observación** que pretende y por qué esos campos no
+    la sirven. El vínculo **no se tocó** --sigue leyendo `action.orders` y `priority`--: lo que cambió es que una
+    orden ya no satisface una frase que pretende razonamiento.
 
-    Es la **misma degeneración** que `TD-250` midió el 2026-12-22 —«tres comportamientos quedan observados por
-    `action.orders` con nada expresado»— y cuya regla conjuntiva quedó **medida y NO adoptada**, a la espera de una
-    decisión docente. Adoptarla aquí sería elegir en silencio, así que esta prueba sólo deja el defecto **visible**:
-    si alguien cambia la regla, esta prueba se pone roja y la decisión se discute.
+    Y por qué el cierre no es vacío, que es lo que una retirada tiene que demostrar: el mismo comportamiento, en un
+    encuentro que SÍ registra razonamiento, se sigue leyendo `OBSERVED` --`R2-01·b2` y `R2-01·b3` de la hemorragia
+    digestiva, por `reasoning.problem_representation`--. Un cierre que viniera de una lectura rota apagaría los dos
+    lados.
     """
     import test_competency_case_candidates as candidates
-    historico = candidates.set_report()["an_encounter_that_recorded_no_reasoning"]
+    informe = candidates.set_report()
+    historico = informe["an_encounter_that_recorded_no_reasoning"]
     por_id = {dict(item)["behavior_id"]: dict(item) for item in historico["behaviors"]}
-    assert por_id["R2-04·b3"]["state"] == cb.OBSERVED
+    assert por_id["R2-04·b3"]["state"] == cb.NOT_ASSESSABLE
     assert por_id["R2-04·b1"]["state"] == por_id["R2-04·b2"]["state"] == cb.INSUFFICIENT
+    # el motivo va escrito, con la clase de observación y con lo que una orden sí demuestra y lo que no
+    razon = por_id["R2-04·b3"]["why"]
+    assert "CAUSAL_REASONING" in razon and "otra clase de observación" in razon, razon
+    assert "no demuestra que el residente comprendiera" in razon, razon
+    # el vínculo NO se tocó: sigue leyendo los mismos dos campos
     atado = {b["behavior_id"]: b for b in cb.bindings_of("R2-04")}
     assert sorted(atado["R2-04·b3"]["reads"]) == ["action.orders", "priority"]
     assert "expected_by_resident" in atado["R2-04·b1"]["reads"]
     assert any(path.startswith("reasoning.") for path in atado["R2-04·b2"]["reads"])
+    # y el otro lado sigue encendido: con razonamiento registrado, se observa
+    gi = next(item for item in informe["flows"] if item["candidate"] == "CC-R2-01-GI-BLEED")
+    observados = [item["behavior_id"] for item in gi["reading"]["behaviors"]
+                  if item["state"] == cb.OBSERVED and "reasoning.problem_representation" in item["reads"]]
+    assert {"R2-01·b2", "R2-01·b3"} <= set(observados), observados
 
 
 def test_k6b_a_declared_gap_stays_a_gap_however_the_opportunity_is_declared(report):
     """The two gap classes, and the sharpest case: the encounter SUPPLIES the material and the record cannot hold it."""
     # 2026-12-28 (`TD-250`): el conjunto alcanza ahora TRES clases, la tercera por los dos de R2-01
-    assert set(report["gap_classes_reached"]) == {cb.GAP_REFLECTION, cb.GAP_AUTHORED_FRAMING,
-                                                  cb.GAP_EVIDENCE_CLASS}
+    # 2026-12-29 (`FD-GREEN-32`): vuelven a ser **dos**, y la que desaparece es `GAP_AUTHORED_FRAMING`, porque el
+    # trabajo del encuadre (`CT-4`, `9147db22`) **cerró** los dos huecos de esa clase: ya no quedaba ninguno vivo.
+    # No es una clase que se pierda --`cb.GAP_AUTHORED_FRAMING` sigue declarada y `test_curricular_gap_closure`
+    # sigue exigiendo que los dos huecos retirados digan su clase y qué los cerró--, es que este conjunto ya no la
+    # alcanza. Queda declarado en `FD-GREEN-25`, no tapado, y se exige aquí para que se vea.
+    assert set(report["gap_classes_reached"]) == {cb.GAP_REFLECTION, cb.GAP_EVIDENCE_CLASS}
+    assert cb.GAP_AUTHORED_FRAMING not in report["gap_classes_reached"]
+    assert set(cb.CLOSED_GAPS) and all(cb.DECLARED_GAPS[item]["class"] == cb.GAP_AUTHORED_FRAMING
+                                       for item in cb.CLOSED_GAPS)
     # the reflection gaps: declared for the observable component only, and the two gaps are outside the declaration
     hypo = next(item for item in report["flows"] if item["candidate"] == "CC-R1-06-HYPOGLYCEMIA")
     assert [item["behavior_id"] for item in hypo["behaviors"]["offered"]] == ["R1-06·b3"]
@@ -274,12 +349,16 @@ def test_k6b_a_declared_gap_stays_a_gap_however_the_opportunity_is_declared(repo
     assert {item["behavior_id"] for item in hypo["behaviors"]["outside"]} == {"R1-06·b1", "R1-06·b2"}
     assert all(item["declared_gap"]["class"] == cb.GAP_REFLECTION for item in hypo["behaviors"]["outside"])
     assert all(item["declared_gap"]["what_would_close_it"] for item in hypo["behaviors"]["outside"])
-    # the framing gap: the encounter supplied the recent-case context and the behavior is STILL not assessable
+    # el encuadre: el encuentro SÍ entrega el contexto de caso reciente, y el comportamiento sigue sin poder
+    # leerse --ahora porque la casilla de la respuesta está vacía, no porque no exista--, que es lo que esta parte
+    # protege: entregar el material no observa nada. El material y el uso siguen en campos distintos.
     acs = next(item for item in report["flows"] if item["candidate"] == "CC-R2-03-ACS")
     assert acs["encounter_framing"]["supplied"] == ["RECENT_CASE_CONTEXT"]
     b2 = next(item for item in acs["reading"]["behaviors"] if item["behavior_id"] == "R2-03·b2")
-    assert b2["state"] == cb.NOT_ASSESSABLE and b2["gap_class"] == cb.GAP_AUTHORED_FRAMING
-    assert b2["encounter_supplied_the_framing"] is True
+    assert b2["state"] == cb.INSUFFICIENT
+    assert b2["reads"] == ["framing_use.recent_case_context.words"]
+    assert b2["context"] == ["context.recent_cases"]
+    assert not set(b2["reads"]) & set(b2["context"])
 
 
 def test_k6c_the_resident_s_own_evidence_is_never_mixed_with_what_the_encounter_showed_them(report):
@@ -341,8 +420,13 @@ def test_k8_the_same_record_is_read_from_two_frameworks_and_neither_owns_it(prog
         assert statuses[item["behavior_id"]] == cv.EVIDENCE_PRESENT
     assert "never a judgment" in mine["what_this_is_not"]
     # what the curriculum asks for and no record can carry travels APART from the criteria, as it must
+    # 2026-12-29 (`FD-GREEN-33`), inventario actualizado: `R1-07·b1` **salió** --el encuadre (`CT-4`, `9147db22`)
+    # cerró su mitad de conducta-- y `R2-04·b3` **entró**, por la decisión docente del 2026-12-28 sobre `TD-250`.
+    # Lo que esta línea protege no es qué comportamientos son: es que lo que el currículo pide y ningún registro
+    # puede llevar viaje APARTE de los criterios, y eso lo exige la línea siguiente, que no se tocó.
     gaps = {item["evidence_field"] for item in framework.not_yet_readable}
-    assert {"R1-06·b1", "R1-06·b2", "R1-07·b1"} <= gaps
+    assert {"R1-06·b1", "R1-06·b2", "R2-04·b3"} <= gaps
+    assert "R1-07·b1" not in gaps, "el encuadre lo cerró: ver FD-GREEN-02"
     assert gaps.isdisjoint({item["criterion_id"] for item in mine["criteria"]})
 
 

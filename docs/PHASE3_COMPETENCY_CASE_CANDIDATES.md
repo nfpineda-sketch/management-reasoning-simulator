@@ -80,7 +80,7 @@ Medido el 2026-12-21 sobre `3046e22`:
 | Comportamientos declarados · ofrecidos · fuera de la declaración | 18 · 15 · 3 |
 | Rutas del registro que las declaraciones nombran | 8, todas campos reales de un paso |
 | Turnos de prueba | 10 |
-| Estados alcanzados (observado · no observado pese a la oportunidad · no evaluable · información insuficiente) | **13 · 1 · 5 · 2** |
+| Estados alcanzados (observado · no observado pese a la oportunidad · no evaluable · información insuficiente) | **13 · 1 · 4 · 3** |
 
 > **2026-12-28 (`TD-556`).** La cifra era **14 · 1 · 3 · 3** y se repuntó a **13 · 1 · 5 · 2** porque un
 > comportamiento del encuentro histórico cambió de estado. No es un conteo que se ajusta: en un encuentro que
@@ -88,6 +88,28 @@ Medido el 2026-12-21 sobre `3046e22`:
 > que existen aunque el residente no haya expresado nada. Es la misma degeneración que `TD-250` midió el
 > 2026-12-22 y cuya regla conjuntiva quedó **medida y no adoptada**, a la espera de decisión docente;
 > adoptarla aquí sería elegirla en silencio. `test_k6c` deja el defecto medido y visible.
+
+> **2026-12-29 (`FD-GREEN-31`, `FD-GREEN-34`).** La cifra pasa a **13 · 1 · 4 · 3**, y el párrafo de arriba se
+> conserva tal cual porque es el registro de lo que se midió ese día. Lo que cambió, medido y no ajustado:
+>
+> - **El defecto que describe quedó CERRADO.** La decisión docente del 2026-12-28 sobre `TD-250` separó los campos
+>   **exigidos** de los corroborantes (`observation_kinds`, `requirement_of`), así que `R2-04·b3` ya **no** se lee
+>   `OBSERVED` en el encuentro sin razonamiento: se lee `NOT_ASSESSABLE_IN_THIS_ENCOUNTER` **nombrando** la clase de
+>   observación que pretende y por qué una orden no la sirve. El vínculo no se tocó. `test_k6c` ya no deja el
+>   defecto visible: comprueba que está cerrado, **y que el otro lado sigue encendido** --el mismo campo de
+>   razonamiento sí observa en la hemorragia digestiva--, porque un cierre que viniera de una lectura rota apagaría
+>   los dos lados.
+> - **Un comportamiento pasó de «no evaluable» a «información insuficiente»**, y es `R2-03·b2`. El trabajo del
+>   encuadre (versión `CT-4` del registro) le dio al registro una ranura propia, `framing_use`, para el **uso** que
+>   el residente hizo del material --el material sigue en `context`, y ninguna ruta las junta--. Así que ya no es
+>   «no hay campo donde ponerlo» sino «el campo existe y el registro no lleva nada»: es **oportunidad no ofrecida**,
+>   porque ningún llamador entrega todavía las respuestas de esas casillas, y **no** una omisión del residente.
+> - **Las clases de hueco alcanzadas siguen siendo 2 de 3**, pero ya no son las mismas dos: `GAP_AUTHORED_FRAMING`
+>   desapareció del conjunto porque el encuadre **cerró** sus dos huecos, y la clase que entró es la de los campos
+>   de otra clase de observación. La clase sigue declarada y sus dos huecos retirados siguen diciendo qué los cerró.
+>
+> La suma de los cuatro estados no se movió (21), ninguno de los cuatro dejó de alcanzarse y **ninguno es un
+> puntaje**.
 | Reglas de oportunidad alcanzadas | `declared` y `transition_fallback` |
 | Estados de oportunidad declarados | `yes` y `no` |
 | Clases de hueco alcanzadas | 2 de 3 |
