@@ -914,3 +914,80 @@ hemorragia digestiva —que `TD-176` midió sin severidad de llegada declarada�
 ella por decisión.
 
 **Quién decide.** Docente (metodología) y arquitectura. **Estado:** abierta.
+
+## Oportunidades educativas: los seis tipos del punto 10 (2026-12-29, `TD-640` a `TD-644`)
+
+**Fuente:** `docs/PHASE8_EDUCATIONAL_OPPORTUNITY_TYPES.md`. Medición y declaración candidata en
+`curricular_chain/stability_opportunities.py`, `test_stability_opportunities_analysis.py` y
+`test_stability_opportunities.py`. **Ninguna persona docente ha revisado ninguna de las tres declaraciones.**
+
+### `O-1` · Si alguna familia debe tener un deterioro condicional
+
+1. **Problema.** El banco no tiene un paciente que **pudiera** deteriorarse y no lo haga: de 25 casos que anclan,
+   12 empeoran sin intervención —11 ya en el primer minuto— y los 13 restantes no mueven ningún observable ni en
+   240 minutos. El reconocimiento de estabilidad, que es uno de los seis tipos que el punto 10 nombra, no tiene
+   dónde declararse sobre un paciente sin tratar.
+2. **Alternativas.** (a) Aceptar que la estabilidad reconocible sea siempre una **estabilidad tratada**, como la
+   declara el conjunto candidato de hoy. (b) Dar a una familia un deterioro **condicional** —que ocurra o no según
+   el curso—, lo cual es diseño de caso y de mecanismo. (c) Una versión candidata de un caso existente que llegue
+   menos deteriorada, que es lo que el ciclo del punto 6 ya identificó para el opioide.
+3. **Recomendada.** (a) ahora y (c) después: la estabilidad tratada ya está declarada, medida y es clínicamente
+   real —reanimar y que la perfusión se sostenga mientras la presión sigue cayendo es una lectura difícil y
+   legítima—. (b) es la más cara y la que menos urge.
+4. **Efecto.** Sobre el paciente, ninguno: nada de esto cambia la fisiología. Sobre la experiencia educativa, decide
+   si «reconocer que este paciente se está manteniendo» se puede ejercitar sin haberlo tratado antes.
+5. **Sin resolverla.** Todo. Las tres declaraciones candidatas existen, se evalúan y aparecen por el curso.
+6. **Requisito.** Para (b) o (c), una decisión de diseño de caso y la etapa 3B sobre la familia elegida.
+
+**Quién decide.** Docente (clínica y diseño de caso). **Estado:** abierta.
+
+### `O-2` · Si el encuentro debe registrar «decido no intervenir» como decisión
+
+1. **Problema.** Un `action.orders` vacío se lee como `THE_ENCOUNTER_RECORDED_IT_AND_IT_IS_EMPTY`, y se lee **igual**
+   haya explicado el residente por qué no intervino o no haya dicho nada. La decisión de no intervenir sólo existe
+   si la escribe en una casilla que ya existe.
+2. **Alternativas.** (a) Dejarlo como está y leer la no intervención de lo que el residente escribió, aceptando que
+   un silencio y una decisión se vean igual. (b) Una casilla o una pregunta nueva donde la no intervención se diga
+   como decisión, que es exactamente lo que el mandato del 2026-12-22 pide evitar.
+3. **Recomendada.** (a). La medición muestra que la no intervención **no se lee como desempeño insuficiente**:
+   vaciar el libro de órdenes no empeora ningún estado y `NOT_OBSERVED_DESPITE_AN_OPPORTUNITY` no sube en ninguno de
+   los cuatro retos medidos. El costo de (b) es una pregunta más en el encuentro, y el beneficio es distinguir dos
+   cosas que la declaración publicada ya declara indistinguibles.
+4. **Efecto.** Sobre la experiencia educativa: decide si la decisión de no intervenir puede ser evidencia por sí
+   misma o sólo a través de las palabras del residente.
+5. **Sin resolverla.** Todo, incluida la declaración candidata de `deciding_not_to_intervene`, que ya lleva esta
+   limitación escrita.
+6. **Requisito.** Si se elige (b), el procedimiento de UX y una decisión sobre la carga cognitiva, medida sobre
+   encuentros completos como pidió el punto 3 del mandato del 2026-12-28.
+
+**Quién decide.** Docente (metodología). **Estado:** abierta.
+
+### `O-3` · Si las tres declaraciones candidatas se revisan
+
+1. **Problema.** Las tres existen, se evalúan sobre material sellado y **ninguna persona docente las ha visto**.
+   `REVIEWED` es `None` y falsificar esa firma es lo único que el verificador del banco no perdona (`TD-350`).
+2. **Alternativas.** (a) Revisarlas en la misma *Faculty Trajectory Review* que ya existe, sobre los tres brazos y
+   su control. (b) Revisarlas junto con las ocho del punto 6, en un solo paquete. (c) No revisarlas todavía.
+3. **Recomendada.** (b). Las once son del mismo mandato y del mismo día, y leer tres sin las ocho obligaría a
+   repetir el contexto. El conjunto sucesor nombra al anterior precisamente para que se puedan leer juntos.
+4. **Efecto.** Ninguno hasta que alguien las revise: una oportunidad declarada y no revisada no se puede usar con
+   residentes ni registrar en el banco.
+5. **Sin resolverla.** Todo el desarrollo: nada depende de esta revisión.
+6. **Requisito.** Que la revisión sea de personas, no de IA, y que la firma se escriba fuera del código.
+
+**Quién decide.** Docente. **Estado:** abierta.
+
+### `O-4` · Qué trayectoria demostraría el cierre de una oportunidad
+
+1. **Problema.** Dos de las tres aparecen durante el curso y **ninguna se cierra**: de los diez escenarios sellados
+   del caso, ninguno mejora la perfusión y después la pierde (`TD-642`).
+2. **Alternativas.** (a) Correr un camino nuevo en que la reanimación se sostenga y luego falle. (b) Aceptar que el
+   cierre quede declarado en `closes_when` y no observado.
+3. **Recomendada.** (b) por ahora, y (a) cuando la etapa 3B vuelva a abrir caminos: fabricar una trayectoria sólo
+   para ver un estado cambiar sería material de prueba, no clínico.
+4. **Efecto.** Sobre la validez de la representación: el punto 6 pide comprobar que una oportunidad pueda aparecer
+   **y desaparecer**, y hoy sólo lo primero está demostrado para estas tres.
+5. **Sin resolverla.** Todo.
+6. **Requisito.** Una decisión docente sobre **cuál** camino, y correrlo con la autoridad viva tal como está.
+
+**Quién decide.** Docente (clínica). **Estado:** abierta.

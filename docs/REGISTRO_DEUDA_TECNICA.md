@@ -10115,3 +10115,109 @@ borrando justo lo que protege. Lo que hace falta es **explicar** qué cambió en
 enmiendas posteriores lo cambió; hasta entonces la prueba está diciendo la verdad y la línea base es la que está
 desactualizada. Decisión docente pendiente: si la invariancia debe re-anclarse a un árbol posterior declarado —con
 el anterior conservado, nunca sobrescrito— o si el cambio de ese paciente es un defecto que hay que reparar.
+
+### TD-640 · El banco no tiene un paciente que pudiera deteriorarse y no lo haga — **ABIERTA (2026-12-29)**
+
+**Origen:** punto 10 del mandato del 2026-12-29. Arnés: `test_stability_opportunities_analysis.py`
+(`who_deteriorates`, `could_have_deteriorated_and_did_not`); prueba: `test_stability_opportunities.py`.
+Documento: `docs/PHASE8_EDUCATIONAL_OPPORTUNITY_TYPES.md`.
+
+**Qué pasa.** Corridos los 60 minutos sin ninguna intervención de **todos** los casos de las diez familias con
+adaptador de sombra, la partición es **estricta**: **12** casos empeoran —y **11** de ellos ya en el primer
+minuto— y los **13** restantes no mueven **ningún** observable con dirección favorable **ni en 240 minutos**. No hay
+un tercer grupo.
+
+**Por qué importa.** El reconocimiento de estabilidad es uno de los seis tipos de oportunidad que el punto 10
+nombra, y es el único cuyo sentido es que el paciente **no** empeore. Reconocer la estabilidad de un paciente que
+**no puede** empeorar no observa nada, porque la alternativa que el residente tendría que descartar no existe en el
+modelo; y en los 12 que sí pueden, el deterioro ya está en marcha al llegar. Así que la única estabilidad declarable
+hoy es una **estabilidad tratada**, y así queda dicho dentro de la declaración candidata.
+
+**Lo que esto no es.** No es un umbral mal puesto, y bajar uno hasta que diera verde sería fabricar la oportunidad.
+Tampoco es un defecto de los 13 casos: su fisiología es la que su familia declara.
+
+**El único que espera.** `anaphylaxis_29f` no mueve ningún observable con dirección favorable en el primer minuto
+—su mecanismo tarda— y después cae de 84 a 55,6 mmHg de sistólica. Es el único caso del banco cuyo deterioro
+**empieza después de llegar**, y por eso es el único material donde hoy se podría anticipar algo que todavía no ha
+empezado.
+
+**Qué haría falta.** Una decisión docente sobre si alguna familia debe tener un deterioro **condicional** —que
+ocurra o no según el curso— en vez de automático o ausente. Es diseño de caso y de mecanismo, no un parámetro.
+
+### TD-641 · La decisión de no intervenir no es representable en el libro de órdenes — **ABIERTA (2026-12-29)**
+
+**Origen:** punto 10 del mandato del 2026-12-29. Arnés: `test_stability_opportunities_analysis.an_empty_order_book_reads_as`.
+
+**Qué pasa.** Medido sobre tres variantes del **mismo** registro publicado (`clinical_trace_example`), un
+`action.orders` vacío se lee como `THE_ENCOUNTER_RECORDED_IT_AND_IT_IS_EMPTY`, y se lee **igual** haya explicado el
+residente por qué no intervino o no haya dicho nada. La decisión de no intervenir sólo existe si la escribe, y el
+libro de órdenes no la distingue de no haber actuado.
+
+**Lo que esto no es, y es importante.** **No** se lee como desempeño insuficiente: vaciar el libro de órdenes no
+empeora **ningún** estado de los cuatro retos medidos, y `NOT_OBSERVED_DESPITE_AN_OPPORTUNITY` no sube en ninguno.
+Tampoco es un defecto nuevo: la declaración publicada de `deciding_not_to_intervene` ya lo llevaba como limitación.
+Esta medición lo confirma por una ruta independiente y le pone cifra.
+
+**La mitad buena de la misma medición.** Vaciar el libro de órdenes **no cambia ningún estado**, mientras que vaciar
+lo que el residente dijo sí los cambia (`R2-01` pasa de 3 a 1 observados). La lectura ya no depende de haber
+ordenado algo, que es lo que `TD-250` pedía y `TD-559` resolvió.
+
+**Qué haría falta.** Una decisión docente: si el encuentro debe tener una forma de registrar «decido no intervenir»
+como decisión —lo cual es una casilla nueva, que el mandato del 2026-12-22 pide evitar— o si basta con que la
+no intervención se lea de lo que el residente escribió en las casillas que ya existen, aceptando que un silencio y
+una decisión se vean igual. Esta línea no elige.
+
+### TD-642 · Ninguna de las tres oportunidades nuevas se cierra en el material disponible — **ABIERTA (2026-12-29)**
+
+**Origen:** punto 10 del mandato del 2026-12-29. Arnés:
+`test_stability_opportunities_analysis.what_closes_them_is_not_demonstrated_here`.
+
+**Qué pasa.** Dos de las tres declaraciones de `curricular_chain/stability_opportunities.py` **aparecen** durante el
+curso —el reconocimiento de estabilidad al minuto 30 y la prevención del deterioro al minuto 75, movidas por el
+control y no por ninguna orden—, pero **ninguna de las tres se cierra**. La causa está medida: de los diez
+escenarios sellados del caso, ninguno mejora la perfusión y después la pierde; o la mejora de forma monótona o la
+pierde desde el principio.
+
+**Lo que esto no es.** El cierre está declarado en `closes_when` de cada una y la máquina de estados lo calcula; lo
+que falta es la trayectoria sobre la que se vería. Decir que la dinámica es completa sería afirmar algo que no se
+observó.
+
+**Qué haría falta.** Una trayectoria en que la reanimación se sostenga y luego falle. Correrla es trabajo de la
+etapa 3B sobre un camino nuevo, y **cuál** es decisión docente.
+
+### TD-643 · Un párrafo de `TD-559` quedó superado dentro del mismo registro — **ABIERTA (2026-12-29)**
+
+**Qué pasa.** `TD-559` declara `R2-04·b3` como «un caso que NO cayó en la regla» y dice que «eso una orden sí lo
+muestra». Medido hoy, `curricular_behaviors.requirement_of` devuelve para ese comportamiento `required = ()` y
+`missing_for = CAUSAL_REASONING`: es un hueco, no un observado. La causa no es una divergencia entre el código y la
+decisión: una cláusula **posterior del mismo documento** —«El que cambió de signo. `R2-04·b3` pasó de observado a
+hueco»— ya lo corrige, unas doscientas líneas más abajo.
+
+**Por qué importa.** Quien lea sólo `TD-559` se lleva la cifra equivocada sobre cuántos comportamientos quedan
+observados por una orden a solas. La cifra medida es **1 de 33**, y es `R1-07·b2`.
+
+**Qué haría falta.** Una corrección de redacción que no reescriba el registro sellado: marcar el párrafo de
+`TD-559` como superado por la cláusula posterior, igual que se hace con las demás sucesiones. No se toca aquí
+porque editar el texto de una deuda ya emitida no es una decisión de esta línea.
+
+### TD-644 · Cuatro oportunidades que necesitan un mecanismo que no existe — **ABIERTA (2026-12-29)**
+
+**Origen:** punto 10 del mandato del 2026-12-29 («No generes casos que simulen capacidades inexistentes»).
+Declaradas en `curricular_chain.stability_opportunities.NOT_DECLARED`, **fuera** del conjunto.
+
+| lo que no se declara | por qué no, medido | qué haría falta |
+|---|---|---|
+| reconocimiento de estabilidad sobre un paciente sin tratar | `TD-640` | deterioro condicional en alguna familia |
+| ausencia de respuesta al broncodilatador | su único escritor mueve `aux.mechanics_efficiency` y ningún observable la lee (`TD-600`, `TD-607`) | un contribuyente con observable |
+| ausencia de respuesta a la naloxona | piso de consciencia de llegada irreversible (Enmienda 7); la frecuencia respiratoria cae de 6,0 a 1,80 /min en 240 minutos y **ningún** otro observable se mueve | consecuencia aguas abajo y piso reversible |
+| anticipación de una complicación que ocurra en el opioide | la broncoaspiración no está representada | la complicación representada |
+
+**Lo que sí es.** La segunda familia del encargo —el opioide— no carece de control: su conjunto sellado tiene 18
+trayectorias verificadas. Lo que le falta es que el deterioro **llegue a algún sitio**. Es una necesidad de
+mecanismo, no de currículo, y va a la hoja de ruta.
+
+### Numeración de este ciclo
+
+Estas cinco entradas tomaron `TD-640` a `TD-644`, dejando libre el tramo `TD-624`–`TD-639` para las líneas que
+corrían en paralelo el mismo día. Si el merge encuentra una colisión, **se renumera ésta** y no la otra, según la
+regla que fijó `TD-199`. Las filas `FD-OPPTYPE-01` a `FD-OPPTYPE-07` quedan propuestas en el Decision File.
