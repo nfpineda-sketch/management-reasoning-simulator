@@ -9916,3 +9916,19 @@ con los tres estados separados. **No se cambió** el texto del módulo publicado
 
 **Decisión pendiente:** si `ventilatory_compensation` debe distinguir tres estados en vez de dos. Es un cambio de
 lo que una función publicada **dice de un paciente**, no un arreglo de forma, y por eso no se hace en silencio.
+
+## TD-613 · `pump_reserve` es inerte en la hemorragia digestiva: ¿no se lee, o no debe leerse?
+
+**Hallado:** 2026-12-29, midiendo mecanismos concurrentes (punto 5 del mandato).
+
+**Medido:** añadir `pump_reserve = 0,5` —copiada de `acs_70f_left_main`, el único caso del banco que la declara— al
+paciente `gi_bleed_57m` **no mueve un solo observable** en 61 minutos, ni sola ni junto a la obstrucción, mientras
+que la obstrucción (`preload_fraction = 0,35`) mueve **siete**, incluido el nivel de consciencia.
+
+**La pregunta exacta:** ¿el adaptador de la hemorragia digestiva **no tiene por dónde** leer la reserva de bomba, o
+la fisiología dice que **no debe** afectarla? Son cosas distintas y la medición no las distingue.
+
+**Por qué importa:** mientras sólo un mecanismo de los tres actúe sobre este paciente, **no se puede medir ninguna
+composición real**. La capa de mecanismos concurrentes existe para medir composición y hoy no puede.
+
+**Decisión pendiente:** de quien mantiene el adaptador. Requiere mirar qué campos lee y por qué.

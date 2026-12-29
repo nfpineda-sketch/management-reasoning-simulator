@@ -43,7 +43,8 @@ ACID_BASE_IS_OFF = "el perfil no declara las ganancias ácido-base (P2K-2): el n
 
 
 def _course(family: str, case_id: str, point: str = "committed_default"):
-    """Los 61 minutos de un paciente, sin ninguna intervención: el deterioro que el caso trae solo.
+    """Los 61 minutos de un paciente **con los escritores de su familia** y sin ninguna orden del residente: el
+    deterioro que la enfermedad produce sola.
 
     Devuelve `None` cuando el núcleo **rehúsa** derivar la respiración de ese perfil. No se sustituye por ceros
     ni por valores por defecto: una familia que no puede medirse no es una familia que mida cero.
@@ -51,7 +52,12 @@ def _course(family: str, case_id: str, point: str = "committed_default"):
     adapter = fam.ADAPTERS[family]
     anchors = adapter.anchors(case_id, point)
     profile = adapter.profile(point)
-    states = cc.integration.run(anchors, (), MINUTES, profile).states
+    # *[2026-12-29] CORRECCIÓN.* La primera versión de esta medición corría `run(anchors, (), ...)`, **sin los
+    # escritores del adaptador**, es decir sin el mecanismo de la propia enfermedad. Medido después: sin ellos el
+    # paciente de la hemorragia digestiva no mueve un solo observable en sesenta y un minutos, y el asma y el
+    # opioide daban una PaCO2 clavada que me llevó a publicar que «no progresan». **Es falso**: con los escritores
+    # de su adaptador el asma sube 10,25 mmHg y el opioide 24,68. El curso correcto es éste.
+    states = cc.integration.run(anchors, adapter.writers(case_id, point), MINUTES, profile).states
     rows = []
     for minute, state in enumerate(states):
         try:

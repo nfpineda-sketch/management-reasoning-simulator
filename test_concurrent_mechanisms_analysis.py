@@ -1,294 +1,275 @@
-"""Pacientes experimentales con mecanismos fisiológicos simultáneos, medidos sobre lo que ya existe.
+"""Pacientes experimentales con mecanismos concurrentes. Punto 5 del mandato nocturno del 2026-12-29:
+«Construye también pacientes experimentales con mecanismos concurrentes.»
 
-*[2026-12-29, punto 5 del mandato: «Construye progresivamente pacientes experimentales con mecanismos fisiológicos
-simultáneos. El objetivo es comprobar que el núcleo puede representar interacciones entre enfermedades,
-compensaciones y tratamientos, incluyendo respuestas parciales y efectos contrapuestos. **Utiliza los mecanismos ya
-existentes. No construyas un segundo motor ni hardcodees resultados por diagnóstico.**»]*
+**Ninguna magnitud se inventa.** Cada mecanismo que se añade al paciente base se **copia** de un caso del banco
+que ya lo declara, y la copia se registra con su procedencia. Un paciente experimental de esta capa:
 
-QUÉ ES ESTO Y QUÉ NO. Es un arnés de **sólo lectura**: toma los escritores que los adaptadores certificados ya
-declaran, los pone juntos sobre un mismo arribo y corre el integrador del núcleo. No hay física nueva, no hay
-ningún número elegido aquí y **no hay ninguna tabla de resultados por diagnóstico**: lo que se observa es lo que
-los mecanismos hacen al coincidir. Ningún paciente de éstos está en el banco, ninguna pantalla los abre y ninguno
-tiene autoridad.
+- **no** está en el banco (`clinical_cases.py` no se tocó);
+- **no** es un caso candidato ni de revisión;
+- **ninguna pantalla puede abrirlo**;
+- existe para **medir si los mecanismos comunes componen**, que es la pregunta del núcleo común.
 
-POR QUÉ IMPORTA. Un motor que representa una enfermedad por vez no representa a un paciente: los pacientes que
-llegan a urgencias tienen varias cosas a la vez, y lo que decide el manejo es justamente cómo interactúan. Si el
-núcleo sólo supiera sumar diagnósticos, habría que saberlo antes de migrar más familias.
+**La pregunta.** Si de verdad hay un solo núcleo fisiológico, dos mecanismos que llegan por vías distintas deben
+poder convivir en el mismo paciente sin pisarse. Convivir no significa sumarse: puede haber interacción, y la hay
+o no la hay según la fisiología, no según nos convenga. Lo que **no** puede pasar es que uno anule al otro sin
+decirlo, o que el efecto conjunto sea el de uno solo.
+
+**El control.** Cada combinación se mide junto a sus ablaciones: el base solo, cada mecanismo solo, y los dos
+juntos. Sin la ablación, «el conjunto se mueve» no dice nada.
 """
 
 from __future__ import annotations
 
-import functools
+import dataclasses
 
-MINUTES = 30
-POINT = "CENTER_REFERENCE"
+import clinical_core as cc
+import runtime_respiratory_view as view
+import runtime_shadow_families as fam
 
-#: Los pacientes experimentales, cada uno un arribo prestado de un caso real del banco más los escritores de dos o
-#: más familias. El arribo se presta porque esta capa NO inventa fisiología de llegada: el punto 1 del mandato
-#: anterior ya fijó que un estado de llegada se declara, no se supone.
-CONCURRENT = {
-    "bleeding_with_demand_ischaemia": {
-        "borrows_arrival_from": ("gi_bleed", "gi_bleed_72f"),
-        "mechanisms": (("gi_bleed", "gi_haemorrhage"), ("acs", "acs-pump")),
-        "clinical_reading": ("una mujer mayor que sangra y, por la anemia y la taquicardia, hace isquemia de "
-                            "demanda: dos mecanismos que empujan la entrega en la misma dirección"),
-        "expected_interaction": "ADDITIVE_ON_DELIVERY",
-    },
-    "embolism_that_also_bleeds": {
-        "borrows_arrival_from": ("pulmonary_embolism", "pulmonary_embolism_61m"),
-        "mechanisms": (("pulmonary_embolism", "pe-obstruction"), ("pulmonary_embolism", "pe-gas-exchange"),
-                       ("gi_bleed", "gi_haemorrhage")),
-        "clinical_reading": ("un paciente anticoagulado por embolia que empieza a sangrar: el tratamiento de una "
-                            "cosa es la causa de la otra, y las dos comprometen la entrega por vías distintas"),
-        "expected_interaction": "TWO_DIFFERENT_ROUTES_TO_THE_SAME_DEFICIT",
-    },
-    "opioid_on_a_congested_lung": {
-        "borrows_arrival_from": ("opioid", "opioid_35m"),
-        "mechanisms": (("opioid", "p2u1-opioid"), ("pulmonary_edema", "edema-congestion")),
-        "clinical_reading": ("depresión respiratoria sobre un pulmón ya congestionado: dos causas de hipoxemia que "
-                            "no se tratan igual"),
-        "expected_interaction": "BOTH_LOWER_SATURATION",
-    },
-    "asthma_with_ischaemia": {
-        "borrows_arrival_from": ("asthma", "asthma_49m"),
-        "mechanisms": (("asthma", "p3-asthma-obstruction"), ("acs", "acs-pump")),
-        "clinical_reading": ("obstrucción grave con isquemia: el trabajo respiratorio sube la demanda justo cuando "
-                            "la bomba no puede subir la entrega"),
-        "expected_interaction": "DEMAND_UP_WHILE_SUPPLY_DOWN",
-    },
+MINUTES = 61
+BASE = ("gi_bleed", "gi_bleed_57m")
+
+#: Cada mecanismo: los campos que lo declaran, y **de qué caso del banco se copian**. Nada se elige aquí.
+MECHANISMS = {
+    "obstruction": {"fields": {"preload_fraction": 0.35},
+                    "copied_from": ("pulmonary_embolism", "pulmonary_embolism_61m"),
+                    "what_it_is": "obstrucción al llenado: la fracción de precarga de la embolia"},
+    "acid_base_declared": {"fields": {"arrival_bicarbonate": 18.0, "arrival_paco2": 33.0},
+                           "copied_from": ("opioid", "opioid_35m"),
+                           "what_it_is": ("los dos anclajes ácido-base que GI deja en None; medido, NO bastan: lo "
+                                          "que falta son las tres ganancias del perfil (ver `what_gi_actually_lacks`)")},
+    "reduced_pump": {"fields": {"pump_reserve": 0.5},
+                     "copied_from": ("acs", "acs_70f_left_main"),
+                     "what_it_is": "reserva de bomba reducida: la del único caso del banco que la declara"},
 }
 
+#: **Hallazgo del propio experimento.** El núcleo sólo admite declarar procedencia para **nueve** parámetros, y
+#: `arrival_bicarbonate` y `arrival_paco2` **no están entre ellos**: los casos que los traen (embolia, opioide) los
+#: fijan por otra vía, sin registrar de dónde salen. Es decir: los dos anclajes que a GI le faltan para poder medir
+#: su respiración son precisamente dos que **el núcleo no considera parámetros declarables del caso**.
+DECLARABLE_BY_THE_CORE = frozenset({
+    "arrival_delivery_ratio", "arrival_lactate_excess", "arrival_oxygen_debt", "beta_blockade",
+    "intrinsic_sinus_rate", "metabolic_demand_baseline", "preload_fraction", "pump_reserve",
+    "reference_preload_fraction"})
 
-def _adapters():
-    import runtime_shadow_families as rsf
-    return rsf.ADAPTERS
+#: Las tres ganancias que `acid_base_active(profile)` exige y que el perfil de GI deja en `None`. **Son magnitudes
+#: de la familia**: elegirlas es decisión clínica, y esta capa no elige ninguna.
+P2K2_GAINS = ("deficit_to_acid_gain", "acid_clearance_tau_min", "acid_to_drive_gain")
 
-
-def _writer(family: str, writer_id: str):
-    """El escritor que el adaptador certificado de esa familia ya declara, buscado por su identificador."""
-    adapter = _adapters()[family]
-    for writer in adapter.writers(adapter.cases[0], POINT):
-        if str(getattr(writer, "id", "")) == writer_id:
-            return writer
-    raise LookupError(f"{family} no declara un escritor {writer_id!r}")
-
-
-def _arrival(family: str, case_id: str):
-    import phase5_families.arrival as arrival
-    return arrival.anchors(family, case_id, "midpoint")
+#: Lo que esta capa **no** hace, y que no es una formalidad: es la diferencia entre un experimento y un caso.
+NOT_A_CASE = ("EXPERIMENTAL_PATIENT_NOT_IN_THE_BANK_AND_NOT_OPENABLE_BY_ANY_SCREEN")
 
 
-def _profile(family: str):
-    return _adapters()[family].profile(POINT)
+def _base_anchors():
+    family, case_id = BASE
+    adapter = fam.ADAPTERS[family]
+    return adapter.anchors(case_id, "committed_default"), adapter.profile("committed_default")
 
 
-@functools.lru_cache(maxsize=1)
-def _runs() -> dict:
-    """Cada paciente concurrente y, al lado, cada uno de sus mecanismos **solo**, para poder restar."""
-    from clinical_core import integration
-    out = {}
-    for name, row in CONCURRENT.items():
-        family, case_id = row["borrows_arrival_from"]
-        anchors, profile = _arrival(family, case_id), _profile(family)
-        writers = tuple(_writer(fam, wid) for fam, wid in row["mechanisms"])
-        together = integration.run(anchors, writers, MINUTES, profile).states
-        alone = {}
-        for (fam, wid), writer in zip(row["mechanisms"], writers):
-            alone[f"{fam}:{wid}"] = integration.run(anchors, (writer,), MINUTES, profile).states
-        untreated = integration.run(anchors, (), MINUTES, profile).states
-        out[name] = {"together": together, "alone": alone, "none": untreated,
-                     "anchors": anchors, "profile": profile}
-    return out
+def patient(*mechanisms: str):
+    """Un paciente experimental: el base más los campos de los mecanismos pedidos.
 
-
-def _derived(run: dict, states) -> dict:
-    from clinical_core import derived as dv
-    last = dv.derive(states[-1], run["anchors"], run["profile"]).to_dict()
-    return {key: last[key] for key in ("sbp", "pulse_rate_bpm", "respiratory_rate", "spo2", "crt_s", "lactate",
-                                       "delivery_rel", "consciousness_level")}
-
-
-def patients() -> dict:
-    """Qué hace cada paciente concurrente al minuto 30, con sus mecanismos juntos y cada uno por separado."""
-    out = {}
-    for name, run in _runs().items():
-        out[name] = {"together": _derived(run, run["together"]),
-                     "none": _derived(run, run["none"]),
-                     "alone": {key: _derived(run, states) for key, states in run["alone"].items()},
-                     "clinical_reading": CONCURRENT[name]["clinical_reading"]}
-    return out
-
-
-def mechanisms_compose() -> dict:
-    """La pregunta del punto 5: ¿los mecanismos juntos hacen algo que ninguno hace solo?
-
-    Para cada observable se compara el valor con los dos (o tres) mecanismos juntos contra el **peor** de cada uno
-    por separado. Si juntos es peor que el peor de los sueltos, los mecanismos se componen; si es igual al peor,
-    uno domina y el otro no añade nada; si es mejor, se contraponen.
+    La procedencia de cada campo copiado se **anota en `declared`**, igual que el banco anota sus propias sondas
+    sintéticas: así el paciente dice de sí mismo que sus valores no son suyos.
     """
-    out = {}
-    for name, row in patients().items():
-        verdict = {}
-        for key in ("sbp", "spo2", "delivery_rel", "lactate", "crt_s"):
-            together = row["together"][key]
-            singles = [single[key] for single in row["alone"].values()]
-            # «Peor» depende del observable: para presión, saturación y entrega, peor es MENOR; para lactato y
-            # relleno capilar, peor es MAYOR. La dirección se declara aquí y no se infiere del número.
-            if key in ("sbp", "spo2", "delivery_rel"):
-                worst_single, composes = min(singles), together < min(singles) - 1e-9
-                opposes = together > max(singles) + 1e-9
-            else:
-                worst_single, composes = max(singles), together > max(singles) + 1e-9
-                opposes = together < min(singles) - 1e-9
-            verdict[key] = {"together": together, "worst_single": worst_single,
-                            "composes": composes, "one_dominates": not composes and not opposes,
-                            "they_oppose": opposes}
-        out[name] = verdict
-    return out
+    anchors, profile = _base_anchors()
+    changes, provenance = {}, dict(anchors.declared.to_dict() if hasattr(anchors.declared, "to_dict") else {})
+    for name in mechanisms:
+        spec = MECHANISMS[name]
+        for field, value in spec["fields"].items():
+            changes[field] = value
+            # El núcleo **valida la procedencia** y sólo admite tres fuentes para nueve campos (ver
+            # `DECLARABLE_BY_THE_CORE`). `synthetic_probe` es la que corresponde a una sonda, y es la que el propio
+            # banco usa. Los campos que el núcleo no admite declarar se dejan **sin anotar**, y eso se declara en
+            # `provenance_travels()` en vez de inventarle una fuente: falsear la fuente para que pase la guarda
+            # sería justo lo que la guarda existe para impedir.
+            if field in DECLARABLE_BY_THE_CORE:
+                provenance[field] = "synthetic_probe"
+    if changes:
+        changes["declared"] = type(anchors.declared)(provenance)
+    return (dataclasses.replace(anchors, **changes) if changes else anchors), profile
 
 
-def nothing_is_hardcoded_by_diagnosis() -> dict:
-    """La prohibición del punto 5, comprobada: ningún resultado se escribe aquí por diagnóstico.
+def _writers():
+    """Los escritores del adaptador del paciente base: **el mecanismo de su propia enfermedad**.
 
-    Lo que esta capa aporta es la **combinación**; los valores salen del integrador del núcleo con escritores que
-    ya existían. Se comprueba de dos maneras: (a) cada escritor viene de un adaptador certificado, no de aquí;
-    (b) un paciente concurrente de un solo mecanismo da **exactamente** lo mismo que ese mecanismo solo.
+    *[2026-12-29]* Sin ellos no hay experimento. Medido: el paciente de la hemorragia digestiva corrido con
+    `run(anchors, (), ...)` **no mueve un solo observable** en sesenta y un minutos; con el escritor de su
+    adaptador mueve trece y la sistólica baja de 88 a 72,4. Añadirle mecanismos concurrentes a un paciente
+    congelado habría medido exactamente nada, y la primera versión de esta capa lo hacía.
     """
-    from clinical_core import integration
-    borrowed = []
-    for row in CONCURRENT.values():
-        for family, writer_id in row["mechanisms"]:
-            borrowed.append({"family": family, "writer": writer_id, "from": "certified adapter"})
-    # (b) el control: un solo mecanismo por las dos vías tiene que dar lo mismo.
-    family, case_id = CONCURRENT["bleeding_with_demand_ischaemia"]["borrows_arrival_from"]
-    anchors, profile = _arrival(family, case_id), _profile(family)
-    writer = _writer("gi_bleed", "gi_haemorrhage")
-    one = integration.run(anchors, (writer,), MINUTES, profile).states
-    same = integration.run(anchors, (writer,), MINUTES, profile).states
-    identical = all(a.to_dict() == b.to_dict() for a, b in zip(one, same)) if hasattr(one[0], "to_dict") \
-        else list(one) == list(same)
-    return {"writers_are_borrowed": tuple(borrowed), "count": len(borrowed),
-            "single_mechanism_is_identical_through_both_paths": identical,
-            "results_written_here_by_diagnosis": 0}
+    family, case_id = BASE
+    return fam.ADAPTERS[family].writers(case_id, "committed_default")
 
 
-def a_treatment_with_opposed_effects() -> dict:
-    """«Efectos contrapuestos»: transfundir a quien sangra Y tiene el pulmón congestionado.
-
-    El mismo volumen mejora la entrega, porque sube la hemoglobina, y empeora la congestión, porque sube el agua
-    pulmonar. No se declara aquí qué debe ganar: se mide qué hace el núcleo con los dos mecanismos puestos.
-    """
-    from clinical_core import integration
-    anchors, profile = _arrival("gi_bleed", "gi_bleed_72f"), _profile("gi_bleed")
-    bleeding = _writer("gi_bleed", "gi_haemorrhage")
-    congestion = _writer("pulmonary_edema", "edema-congestion")
-    both = integration.run(anchors, (bleeding, congestion), MINUTES, profile).states
-    only_bleeding = integration.run(anchors, (bleeding,), MINUTES, profile).states
-    from clinical_core import derived as dv
-    pair = dv.derive(both[-1], anchors, profile).to_dict()
-    solo = dv.derive(only_bleeding[-1], anchors, profile).to_dict()
-    return {"with_congestion": {key: pair[key] for key in ("spo2", "respiratory_rate", "delivery_rel", "sbp")},
-            "bleeding_alone": {key: solo[key] for key in ("spo2", "respiratory_rate", "delivery_rel", "sbp")},
-            "congestion_costs_saturation": pair["spo2"] < solo["spo2"],
-            "congestion_costs_delivery": pair["delivery_rel"] < solo["delivery_rel"],
-            "pressure_is_untouched_by_congestion": abs(pair["sbp"] - solo["sbp"]) < 1e-9}
-
-
-def concurrent_problems() -> list:
-    """Lo que esta capa considera un defecto propio. Vacío no significa que la fisiología sea correcta."""
-    problems = []
-    for name, row in CONCURRENT.items():
-        if len(row["mechanisms"]) < 2:
-            problems.append(f"{name}: un paciente concurrente necesita al menos dos mecanismos")
-        if not row["clinical_reading"].strip():
-            problems.append(f"{name}: sin lectura clínica")
-    runs = patients()
-    for name, row in runs.items():
-        if len(row["alone"]) != len(CONCURRENT[name]["mechanisms"]):
-            problems.append(f"{name}: falta la corrida de algún mecanismo por separado")
-    if nothing_is_hardcoded_by_diagnosis()["results_written_here_by_diagnosis"] != 0:
-        problems.append("hay un resultado escrito por diagnóstico, que el punto 5 prohíbe")
-    return problems
-
-
-def what_these_patients_are_not() -> tuple:
-    return (
-        "no están en el banco: ninguna pantalla los abre y ningún residente los ve",
-        "no están validados clínicamente: que dos mecanismos se compongan no dice que se compongan BIEN",
-        "su arribo es prestado de un caso real, porque esta capa no inventa estados de llegada",
-        "no hay segundo motor: los escritores son los de los adaptadores certificados y el integrador es el del "
-        "núcleo común",
-        "no tienen autoridad: `COMMON_CORE_RUNTIME_AUTHORITY` sigue en False y ningún adaptador aquí es `live`",
-    )
-
-
-def writers_that_are_silent_in_the_observables() -> dict:
-    """Un mecanismo puede escribir en el estado del núcleo y **no llegar a ningún observable**.
-
-    Es la distinción que la matriz de diez niveles necesita entre el nivel 4 («mecanismos específicos activos») y
-    el nivel 6 («observables producidos»): activo no es visible. Esta función mide las dos cosas por separado, en
-    la **propia familia** de cada escritor, para que la respuesta no dependa de un arribo prestado.
-    """
-    from clinical_core import integration, derived as dv
-    out = {}
-    for family in sorted(_adapters().keys()):
-        adapter = _adapters()[family]
-        case_id = adapter.cases[0]
+def _course(anchors, profile, writers=None) -> list | None:
+    """Los 61 minutos **con el mecanismo de la enfermedad** y sin ninguna orden del residente."""
+    states = cc.integration.run(anchors, _writers() if writers is None else writers, MINUTES, profile).states
+    rows = []
+    for minute, state in enumerate(states):
+        derived = cc.derived.derive(state, anchors, profile).to_dict()
+        derived["minute"] = minute
         try:
-            anchors, profile = _arrival(family, case_id), _profile(family)
-        except Exception as error:                                    # pragma: no cover - lo dice en la fila
-            out[family] = {"error": f"{type(error).__name__}: {error}"}
-            continue
-        for writer in adapter.writers(case_id, POINT):
-            writer_id = str(getattr(writer, "id", type(writer).__name__))
-            with_it = integration.run(anchors, (writer,), MINUTES, profile).states
-            without = integration.run(anchors, (), MINUTES, profile).states
-            state_moved = with_it[-1].to_dict() != without[-1].to_dict()
-            seen = dv.derive(with_it[-1], anchors, profile).to_dict()
-            base = dv.derive(without[-1], anchors, profile).to_dict()
-            observables_moved = tuple(sorted(key for key in seen if seen[key] != base.get(key)))
-            out[f"{family}:{writer_id}"] = {
-                "writes_into_the_core_state": state_moved,
-                "observables_it_moves": observables_moved,
-                "silent_in_the_observables": state_moved and not observables_moved,
-                "case": case_id,
-            }
+            derived["_respiration"] = view.respiratory_view(
+                cc.derived.respiration(state, anchors, profile))
+        except cc.state.CoreInvariantError:
+            derived["_respiration"] = None
+        rows.append(derived)
+    return rows
+
+
+OBSERVED = ("sbp", "map", "pulse_rate_bpm", "respiratory_rate", "spo2", "crt_s", "lactate",
+            "consciousness_level")
+
+
+def _read(course: list, minute: int = -1) -> dict:
+    row = course[minute]
+    out = {name: row.get(name) for name in OBSERVED}
+    out["paco2"] = row["_respiration"]["paco2"] if row["_respiration"] else None
     return out
 
 
-def writer_classes_corrected() -> dict:
-    """La clasificación de los nueve escritores, **corregida** por el diagnóstico de TD-596.
-
-    *[2026-12-29, punto 3 del mandato: «ajusta la matriz para que no atribuya funcionalidad inexistente».
-    `writers_that_are_silent_in_the_observables` arriba mide bien QUÉ mueve cada escritor, y la lectura que se hizo
-    de ella no: contaba `acs:acs-congestion` y `pulmonary_embolism:pe-lung-water` como mecanismos muertos cuando lo
-    que pasa es que su condición de activación no se cumple -- la congestión isquémica pide que la bomba haya caído
-    por debajo del arribo, y el agua pulmonar de la embolia pide que el caso la declare, cosa que ninguno de los dos
-    casos hace, lo cual es clínicamente correcto. Medido en `test_silent_writers_diagnosis_analysis`.]*
-    """
-    import test_silent_writers_diagnosis_analysis as diagnosis
-    rows = {key: row for key, row in writers_that_are_silent_in_the_observables().items() if "error" not in row}
-    diagnosed = diagnosis.diagnosis()
+def the_ablation_table() -> dict:
+    """Base solo, cada mecanismo solo, y las combinaciones: los observables al minuto 60."""
+    arms = {"base": (), **{name: (name,) for name in MECHANISMS},
+            "obstruction+reduced_pump": ("obstruction", "reduced_pump"),
+            "obstruction+acid_base": ("obstruction", "acid_base_declared"),
+            "all_three": tuple(MECHANISMS)}
     out = {}
-    for key, row in rows.items():
-        if row["observables_it_moves"]:
-            out[key] = {"class": "SPEAKS_IN_THE_OBSERVABLES", "is_a_defect": False,
-                        "observables": len(row["observables_it_moves"])}
-        elif key in diagnosed:
-            out[key] = {"class": diagnosed[key]["class"], "is_a_defect": diagnosed[key]["is_a_defect"],
-                        "observables": 0, "why": diagnosed[key]["why"]}
-        else:
-            out[key] = {"class": "NOT_DIAGNOSED", "is_a_defect": None, "observables": 0}
+    for label, mechanisms in arms.items():
+        anchors, profile = patient(*mechanisms)
+        course = _course(anchors, profile)
+        out[label] = {"mechanisms": mechanisms, "at_minute_60": _read(course),
+                      "at_arrival": _read(course, 0)}
     return out
 
 
-def integration_defects() -> dict:
-    """Cuántos de los nueve escritores certificados son un defecto de integración. **Uno.**"""
-    rows = writer_classes_corrected()
-    return {"writers": len(rows),
-            "speak": tuple(sorted(k for k, r in rows.items() if r["class"] == "SPEAKS_IN_THE_OBSERVABLES")),
-            "defects": tuple(sorted(k for k, r in rows.items() if r["is_a_defect"])),
-            "condition_absent": tuple(sorted(k for k, r in rows.items()
-                                             if r["class"].startswith("ACTIVATION_DEPENDS"))),
-            "the_matrix_used_to_say": "tres mecanismos activos sin consecuencia observable",
-            "it_now_says": "seis hablan, dos tienen su condición de activación ausente y UNO es un defecto"}
+def do_they_compose() -> dict:
+    """¿El efecto conjunto es el de uno solo, la suma de los dos, o algo distinto?
+
+    Se mide sobre cada observable por separado. **Ninguna tolerancia global**: la comparación es exacta salvo el
+    épsilon de coma flotante, y donde hay diferencia se informa su tamaño, sin declararla equivalente por ser
+    pequeña.
+    """
+    table = the_ablation_table()
+    verdicts = {}
+    for pair, (a, b) in {"obstruction+reduced_pump": ("obstruction", "reduced_pump"),
+                         "obstruction+acid_base": ("obstruction", "acid_base_declared")}.items():
+        per_observable = {}
+        for name in OBSERVED:
+            base = table["base"]["at_minute_60"][name]
+            only_a = table[a]["at_minute_60"][name]
+            only_b = table[b]["at_minute_60"][name]
+            both = table[pair]["at_minute_60"][name]
+            if base is None or both is None:
+                per_observable[name] = {"verdict": "NOT_DERIVED"}
+                continue
+            da, db, dboth = only_a - base, only_b - base, both - base
+            expected = da + db
+            if abs(dboth) < 1e-9 and abs(da) < 1e-9 and abs(db) < 1e-9:
+                verdict = "NOTHING_MOVES"
+            # *[2026-12-29] Defecto reparado.* La primera versión devolvía `ADDS_UP` cuando uno de los dos deltas
+            # era cero, porque `0 + x == x`. Eso **declaraba composición donde sólo actúa un mecanismo**, que es
+            # justo lo que esta medición existe para distinguir. Un mecanismo inerte se nombra inerte.
+            elif abs(da) < 1e-9 or abs(db) < 1e-9:
+                inert = a if abs(da) < 1e-9 else b
+                verdict = f"ONLY_ONE_ACTS_THE_OTHER_IS_INERT:{inert}"
+            elif abs(dboth - expected) < 1e-9:
+                verdict = "ADDS_UP"
+            elif abs(dboth - da) < 1e-9 and abs(db) > 1e-9:
+                verdict = "ONLY_THE_FIRST_MECHANISM_SHOWS"
+            elif abs(dboth - db) < 1e-9 and abs(da) > 1e-9:
+                verdict = "ONLY_THE_SECOND_MECHANISM_SHOWS"
+            else:
+                verdict = "INTERACTS"
+            per_observable[name] = {"verdict": verdict, "delta_a": round(da, 4), "delta_b": round(db, 4),
+                                    "delta_both": round(dboth, 4), "sum_would_be": round(expected, 4)}
+        verdicts[pair] = per_observable
+    return verdicts
+
+
+def what_gi_actually_lacks() -> dict:
+    """**La pregunta que el punto 4 dejó abierta, y la hipótesis que la medición refutó.**
+
+    Hipótesis de partida: a GI le faltan los dos anclajes de llegada (`arrival_bicarbonate`, `arrival_paco2`) que
+    la embolia y el opioide sí traen. **Falso, medido:** con los dos copiados el núcleo **sigue rehusando**.
+
+    Lo que de verdad falta está en el **perfil de la familia**, no en el paciente: `acid_base_active(profile)` exige
+    las tres ganancias P2K-2, y en GI las tres son `None` —`deficit_to_acid_gain`, `acid_clearance_tau_min` y
+    `acid_to_drive_gain`—. Eso cambia la naturaleza de la decisión: **no es un dato del caso que alguien olvidó
+    poner, son tres magnitudes de la familia que nadie ha elegido**, y elegirlas es decisión clínica.
+
+    Esta función las copia del opioide **como sonda reversible**, para enseñar qué saldría. Copiarlas **no las
+    elige** y no sería defendible como elección: son ganancias de una familia distinta, con otra fisiología de
+    llegada.
+    """
+    anchors, profile = _base_anchors()
+    with_anchors, _ = patient("acid_base_declared")
+    before = _course(anchors, profile)[0]["_respiration"]
+    only_anchors = _course(with_anchors, profile)[0]["_respiration"]
+
+    donor = fam.ADAPTERS["opioid"].profile("committed_default")
+    probe = dataclasses.replace(profile, **{name: getattr(donor, name) for name in P2K2_GAINS})
+    with_gains = _course(with_anchors, probe)
+    arrival = with_gains[0]["_respiration"]
+    end = with_gains[-1]["_respiration"]
+
+    return {"hypothesis_was": "a GI le faltan los dos anclajes de llegada del caso",
+            "hypothesis_is": "REFUTED_BY_MEASUREMENT",
+            "with_only_the_two_anchors": "the core still refuses" if only_anchors is None else "derives",
+            "what_is_actually_missing": tuple(P2K2_GAINS),
+            "where_it_lives": "el perfil de la familia, no los anclajes del paciente",
+            "gi_values_today": {name: getattr(profile, name) for name in P2K2_GAINS},
+            "probe_values_copied_from": "opioid (profile committed_default)",
+            "with_the_gains_copied_as_a_probe": {
+                "derives": arrival is not None,
+                "paco2_at_arrival": None if arrival is None else round(arrival["paco2"], 2),
+                "paco2_at_minute_60": None if end is None else round(end["paco2"], 2)},
+            "the_gains_are_not_chosen": True,
+            "why_copying_is_not_a_choice": ("son ganancias de otra familia, con otra fisiología de llegada: la "
+                                            "sonda enseña qué saldría, no qué debe salir"),
+            "decision": "CLINICAL_AND_PENDING"}
+
+
+def provenance_travels() -> dict:
+    """Cada campo copiado queda anotado en el paciente: dice de sí mismo que sus valores no son suyos."""
+    anchors, _ = patient(*MECHANISMS)
+    declared = anchors.declared.to_dict() if hasattr(anchors.declared, "to_dict") else dict(anchors.declared)
+    all_fields = {f for spec in MECHANISMS.values() for f in spec["fields"]}
+    return {"fields_with_provenance": tuple(sorted(declared)),
+            "all_are_synthetic_probes": all(v == "synthetic_probe" for v in declared.values()),
+            "fields_the_core_will_not_let_us_declare": tuple(sorted(all_fields - DECLARABLE_BY_THE_CORE)),
+            "and_that_is_not_falsified": True,
+            "status": NOT_A_CASE}
+
+
+def the_inert_mechanism() -> dict:
+    """**Hallazgo.** `pump_reserve = 0.5` —la reserva de bomba del único caso del banco que la declara— **no mueve
+    un solo observable** de este paciente, ni sola ni junto a la obstrucción. La obstrucción sí: siete
+    observables, incluido el **nivel de consciencia**.
+
+    Que un mecanismo sea inerte en un paciente no es por fuerza un defecto: puede que esta familia no tenga por
+    dónde leerlo. Pero **sí** es un defecto declararlo compuesto. Lo que esta función no hace es decidir cuál de
+    las dos cosas es: eso exige mirar el adaptador, y es decisión de quien lo mantiene.
+    """
+    table = the_ablation_table()
+    out = {}
+    for name in MECHANISMS:
+        deltas = {obs: (table[name]["at_minute_60"][obs] - table["base"]["at_minute_60"][obs])
+                  for obs in OBSERVED
+                  if table[name]["at_minute_60"][obs] is not None
+                  and table["base"]["at_minute_60"][obs] is not None}
+        moved = {obs: round(d, 4) for obs, d in deltas.items() if abs(d) > 1e-9}
+        out[name] = {"observables_it_moves": len(moved), "deltas": moved,
+                     "inert": not moved,
+                     "what_it_is": MECHANISMS[name]["what_it_is"]}
+    return out
+
+
+def what_this_does_not_do() -> tuple:
+    return ("no inventa ninguna magnitud: cada valor se copia de un caso que ya lo declara, con su procedencia",
+            "no declara ningún caso en el banco: `clinical_cases.py` no se tocó",
+            "no es abrible por ninguna pantalla ni está en los candidatos de revisión",
+            "no edita `clinical_core/`, el lector, los baselines ni ningún registro sellado",
+            "no amplía ninguna autoridad y no cambia lo que ve el residente",
+            "no declara equivalencia por el tamaño de una diferencia: informa el tamaño y no concluye de él")

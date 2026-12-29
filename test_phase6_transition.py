@@ -54,7 +54,12 @@ def test_a4_la_medicion_del_alcance_reutiliza_el_grafo_que_ya_existe():
 def test_b1_cada_modulo_del_arbol_tiene_enmienda_de_destino():
     """Un candidato sin enmienda nombrada es un candidato que se queda. Derivado del árbol, no de una lista."""
     destinos = tr.destinations()
-    assert len(destinos) == 9, sorted(destinos)
+    # 2026-12-29 (`FD-GREEN-15`), conteo actualizado: de 9 a **11**. Lo movió el propio mandato del 2026-12-29: su
+    # punto 3 añadió `intravascular_balance` (una sola cuenta del volumen intravascular) y su punto 2 añadió
+    # `consciousness_recovery` (qué haría falta para descargar). Lo que esta prueba protege sigue protegido, y se
+    # comprueba en la línea de abajo, que no se tocó: **ningún módulo del árbol se queda sin enmienda de destino**.
+    # Los dos nuevos llegaron con su fila declarada, que es por lo que `test_a1` nunca se puso roja.
+    assert len(destinos) == 11, sorted(destinos)
     sin_destino = sorted(k for k, v in destinos.items() if v is None)
     assert sin_destino == [], sin_destino
 
@@ -72,7 +77,12 @@ def test_b3_las_enmiendas_son_independientes_entre_si():
     más correcto, no menos: la membrana es el sustrato de la conducción, no un mecanismo aparte.
     """
     enmiendas = tr.amendments()
-    assert len(enmiendas) == 8, sorted(enmiendas)
+    # 2026-12-29 (`FD-GREEN-16`), conteo actualizado: de 8 a **10**, por los dos módulos que el mandato del
+    # 2026-12-29 añadió, cada uno con su enmienda propia (`AMENDMENT_8_INTRAVASCULAR_BALANCE` y
+    # `AMENDMENT_9_CONSCIOUSNESS_RECOVERY`). Lo que esta prueba protege no es el número: es que las enmiendas sean
+    # INDEPENDIENTES, y eso se comprueba íntegro abajo y sigue valiendo —ningún módulo en dos, ninguno fuera de
+    # toda enmienda, y la única que agrupa dos sigue siendo la vía de la conducción—.
+    assert len(enmiendas) == 10, sorted(enmiendas)
     vistos = [m for mods in enmiendas.values() for m in mods]
     assert len(vistos) == len(set(vistos)), "ningún módulo en dos enmiendas"
     assert sorted(vistos) == tr.modules(), "y ninguno fuera de toda enmienda"
@@ -102,9 +112,16 @@ def test_c2_siete_de_los_nueve_exigen_elegir_una_magnitud_que_nadie_eligio():
     """El hallazgo material: la mayoría no espera código, espera una DECISIÓN CLÍNICA."""
     hoy = tr.promotable_today()
     con_magnitud = sorted(k for k, v in hoy.items() if v["needs_a_magnitude"])
-    assert len(con_magnitud) == 7, con_magnitud
+    # 2026-12-29 (`FD-GREEN-17`), conteo actualizado: de 7 de 9 a **8 de 11**. Los dos módulos del mandato del
+    # 2026-12-29 caen en lados distintos, y por su propia razón:
+    #   · `consciousness_recovery` SÍ exige magnitud —la constante de tiempo del retorno de la consciencia, que su
+    #     propia revisión bibliográfica declara **no publicada para ninguna de las cinco causas**—;
+    #   · `intravascular_balance` NO —su módulo dice que «no introduce ninguna magnitud nueva» y que lo que lo
+    #     movería es que la identidad del volumen **cierre** sobre pacientes reales, que se mide y no se negocia—.
+    # El hallazgo material que esta prueba fija no cambia: la mayoría no espera código, espera una DECISIÓN CLÍNICA.
+    assert len(con_magnitud) == 8, con_magnitud
     sin_magnitud = sorted(k for k, v in hoy.items() if not v["needs_a_magnitude"])
-    assert sin_magnitud == ["consciousness", "haemorrhage"]
+    assert sin_magnitud == ["consciousness", "haemorrhage", "intravascular_balance"]
 
 
 def test_c3_promovible_no_es_validado_clinicamente():
@@ -167,14 +184,29 @@ def test_d3_la_guarda_muerde_ante_una_fila_huerfana():
 def test_e1_los_modulos_que_leen_el_nucleo_lo_LEEN_y_no_lo_reimplementan():
     """Seis de los ocho importan `clinical_core` y calculan SOBRE sus primitivas, en vez de rehacerlas."""
     leen = sorted(k for k, v in tr.imports_the_core().items() if v)
+    # los que SÍ lo leen siguen siendo seis: ninguno de los dos módulos nuevos del mandato del 2026-12-29 importa el
+    # núcleo, así que esta cifra **no se movió**
     assert len(leen) == 6, leen
-    # los TRES que no lo importan, cada uno por su razón, y ninguno escribe un canal:
+    # 2026-12-29 (`FD-GREEN-18`), conteo actualizado: los que no lo importan pasan de TRES a CINCO, cada uno por su
+    # razón, y ninguno escribe un canal:
     #  - obstructed_source y thoracic_haemorrhage: logística y hemotórax, fuera de la física del núcleo
     #  - membrane_excitability: calcula en milivoltios, una unidad que el núcleo no tiene; su resultado entra al
     #    núcleo a través de la conducción, en la misma escala 0-1, y por eso no necesita importarlo
+    #  - consciousness_recovery: no calcula nada sobre el núcleo. Es revisión bibliográfica y análisis dimensional
+    #    de una constante de tiempo que nadie publicó, y su propio `STATUS` dice que nada descarga
+    #  - intravascular_balance: cierra la cuenta del volumen leyendo el estado que otros producen, y lo alcanza por
+    #    `importlib` a través de `trauma_hemorrhage` y de `phase6_mechanisms.haemorrhage`, nunca importando el
+    #    núcleo él mismo
     no_leen = sorted(set(tr.modules()) - set(leen))
-    assert no_leen == ["membrane_excitability", "obstructed_source", "thoracic_haemorrhage"], no_leen
+    assert no_leen == ["consciousness_recovery", "intravascular_balance", "membrane_excitability",
+                       "obstructed_source", "thoracic_haemorrhage"], no_leen
     assert tr.writes_state()["membrane_excitability"] == 0
+    # y la guarda se ESTRECHA en vez de aflojarse: desde que el paquete usa `importlib`, un módulo podría alcanzar el
+    # núcleo sin un `import` estático. El detector lee ahora también los `importlib.import_module("clinical_core…")`,
+    # y se comprueba que muerde, porque un detector que no muerde no mide nada.
+    assert tr.imports_the_core_dynamically() == {}, tr.imports_the_core_dynamically()
+    assert tr.names_imported_in("import importlib\nimportlib.import_module('clinical_core.derived')\n") == [
+        "clinical_core.derived"]
 
 
 def test_e2_esta_capa_no_edita_el_nucleo_ni_el_lector():
@@ -195,5 +227,8 @@ def test_e3_el_paquete_no_crecio_sin_declararse():
     *[2026-12-28: así ocurrió. `membrane_excitability` se añadió y la guarda `NO_DESTINATION` se puso roja el mismo
     día, que es exactamente para lo que existe. La fila se declaró y la guarda volvió a verde.]*
     """
-    assert len(tr.modules()) == len(tr.DESTINATIONS) == 9
-    assert len(tr.amendments()) == 8
+    # 2026-12-29 (`FD-GREEN-19`), conteo actualizado: once módulos, once filas, diez enmiendas. Volvió a ocurrir lo
+    # que el párrafo de arriba describe, y por segunda vez funcionó: los dos módulos del mandato del 2026-12-29
+    # llegaron con su fila y su enmienda, de modo que `test_a1` siguió verde y lo único que se movió fue el censo.
+    assert len(tr.modules()) == len(tr.DESTINATIONS) == 11
+    assert len(tr.amendments()) == 10

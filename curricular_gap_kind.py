@@ -133,11 +133,31 @@ def classify_binding(binding: Mapping) -> dict:
             detalle = _classify_from_the_sentence(frase)
         except GapClassificationError:
             pass
-        return {**detalle, "behavior": frase, "kind": GAP_CLASS_OF_THE_SOURCE[declarado["class"]],
+        clase = GAP_CLASS_OF_THE_SOURCE[declarado["class"]]
+        # 2026-12-29, DEFECTO REPARADO (`FD-GREEN-04`). `candidate_fields` significa en este módulo UNA sola cosa:
+        # el campo del registro que una ENTRADA DE DICCIONARIO propondría para un hueco de VOCABULARIO, dejada como
+        # propuesta que una persona verifica. Un hueco de MECANISMO no tiene ninguna --«si al simulador le falta la
+        # capacidad, ninguna entrada de diccionario la suple»-- y por eso las dos ramas que este módulo escribe por
+        # sí mismo devuelven `[]`. Esta rama lo rompía, rellenando esa misma clave con dos cosas que no son eso:
+        #   · los `corroborating_fields` del hueco DERIVADO, que son campos que el comportamiento **ya tiene
+        #     ligados** y que son de otra clase de observación: no son dónde podría estar la evidencia que falta,
+        #     son lo que hay y no sirve;
+        #   · la lectura de vocabulario que la clase declarada **acaba de descartar**: para `R1-06·b1` salía
+        #     `['reassessment.resident', 'observed.changes']`, exactamente la propuesta que `GAP_REFLECTION` dice
+        #     que sería «inferir evidencia donde no la hay».
+        # Un lector que vea `candidate_fields` en un hueco de mecanismo lee «átalo ahí y se cierra», que es lo
+        # contrario de lo que el hueco dice. Se repara sin perder nada: cada pieza viaja con su propio nombre.
+        propuesta = list(detalle.get("candidate_fields") or ()) if detalle.get("kind") == VOCABULARY else []
+        return {**detalle, "behavior": frase, "kind": clase,
                 "matched": detalle.get("matched") or declarado["class"], "why": declarado.get("why"),
                 "what_would_close_it": declarado.get("what_would_close_it"),
-                "candidate_fields": list(declarado.get("corroborating_fields")
-                                         or detalle.get("candidate_fields") or ()),
+                "candidate_fields": propuesta if clase == VOCABULARY else [],
+                "corroborating_fields": list(declarado.get("corroborating_fields") or ()),
+                "vocabulary_reading_the_declared_gap_overrides": (
+                    {"fields": propuesta, "matched": detalle.get("matched"), "why": detalle.get("why"),
+                     "it_is_not_a_closure": ("La clase la gobierna el hueco declarado. Esta lectura se conserva "
+                                             "para que se vea qué se descartó, y NO es una propuesta de cierre.")}
+                    if propuesta and clase != VOCABULARY else None),
                 "declared_gap_class": declarado["class"], "source_of_the_class": "curricular_behaviors",
                 "capability_wired": bool(detalle.get("capability_wired")),
                 "capability_wired_on": detalle.get("capability_wired_on"),

@@ -299,8 +299,13 @@ def _framing_use(responses: Mapping | None) -> dict:
         dicho = dict(escrito.get(elemento) or {})
         palabras = dicho.get("words")
         salida[elemento.lower()] = {
+            # 2026-12-29, DEFECTO REPARADO (`FD-GREEN-12`): aquí decía `STATED`, que **no existe en este módulo** --su
+            # vocabulario de procedencia es `PROVENANCE`, y la palabra para lo que el residente escribió o contestó es
+            # `RESIDENT_EXPRESSED`--. La consecuencia no era un número: la ÚNICA rama que puede llevar las palabras del
+            # residente levantaba `NameError` y tumbaba el lector entero, de modo que el registro sólo se podía leer
+            # mientras nadie contestara la casilla. Ninguna representación sellada cambia: ninguna llegó a esta rama.
             "words": field(_plain(palabras) if palabras else None,
-                           STATED if palabras else UNKNOWN,
+                           RESIDENT_EXPRESSED if palabras else UNKNOWN,
                            "framing capture" if palabras else None),
             "written_at_min": field(_int(dicho.get("written_at_minute")) if palabras else None,
                                     OBSERVED if palabras else UNKNOWN, "framing capture" if palabras else None),

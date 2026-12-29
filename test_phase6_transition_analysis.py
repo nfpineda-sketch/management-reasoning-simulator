@@ -198,14 +198,48 @@ def imports_the_core() -> dict:
     """
     salida = {}
     for nombre in modules():
-        arbol = ast.parse(_source(nombre))
-        nombres = set()
+        salida[nombre] = names_imported_in(_source(nombre))
+    return salida
+
+
+def names_imported_in(fuente: str) -> list:
+    """Los nombres de `clinical_core` que una fuente importa, estática o dinámicamente.
+
+    2026-12-29 (`FD-GREEN-18`), guarda ESTRECHADA. Desde que el paquete usa `importlib` --`intravascular_balance`
+    alcanza `trauma_hemorrhage` y `phase6_mechanisms.haemorrhage` por ahí-- un `import` estático ya no es la única
+    forma de llegar al núcleo, y un detector que sólo lea `ast.Import` se puede esquivar sin querer. Se lee también
+    la llamada `importlib.import_module("...")` con literal. Medido sobre el árbol de hoy esto **no mueve ninguna
+    cifra**: ningún módulo alcanza el núcleo por esa vía. La guarda existe para el día que alguno lo haga.
+    """
+    arbol = ast.parse(fuente)
+    nombres = set()
+    for n in ast.walk(arbol):
+        if isinstance(n, ast.Import):
+            nombres.update(a.name for a in n.names)
+        elif isinstance(n, ast.ImportFrom) and n.module:
+            nombres.add(n.module)
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "import_module":
+            for arg in n.args:
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    nombres.add(arg.value)
+    return sorted(m for m in nombres if m == "clinical_core" or m.startswith("clinical_core."))
+
+
+def imports_the_core_dynamically() -> dict:
+    """Los módulos que alcanzan el núcleo SÓLO por `importlib`, que es lo que un `import` estático no delata."""
+    salida = {}
+    for nombre in modules():
+        fuente = _source(nombre)
+        arbol = ast.parse(fuente)
+        estaticos = set()
         for n in ast.walk(arbol):
             if isinstance(n, ast.Import):
-                nombres.update(a.name for a in n.names)
+                estaticos.update(a.name for a in n.names)
             elif isinstance(n, ast.ImportFrom) and n.module:
-                nombres.add(n.module)
-        salida[nombre] = sorted(m for m in nombres if m == "clinical_core" or m.startswith("clinical_core."))
+                estaticos.add(n.module)
+        solo_dinamicos = [m for m in names_imported_in(fuente) if m not in estaticos]
+        if solo_dinamicos:
+            salida[nombre] = solo_dinamicos
     return salida
 
 

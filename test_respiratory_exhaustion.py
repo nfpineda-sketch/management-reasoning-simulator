@@ -59,17 +59,35 @@ def test_b2_el_fracaso_ventilatorio_empieza_con_el_margen_todavia_abierto():
         assert order[family]["ventilatory_failure_from_minute"] == 1, family
         assert order[family]["margin_exhausted_at_minute"] is None, family
         assert order[family]["margin_at_arrival"] > 0.0, family
+    # Lo que sí cambió al correr con los escritores: el margen se consume. Ver `test_b3b`.
 
 
-def test_b3_los_dos_pacientes_respiratorios_mas_graves_no_progresan():
-    """Asma y opioide llegan sin margen y su PaCO2 **no se mueve** en sesenta minutos."""
+def test_b3_los_dos_pacientes_respiratorios_mas_graves_si_progresan_y_mucho():
+    """**Corrección de una medición anterior.** La primera versión de esta prueba afirmaba que el asma y el
+    opioide «no progresan», porque la medición corría sin los escritores del adaptador, es decir **sin el
+    mecanismo de la propia enfermedad**. Con ellos, los dos son los que más suben de todo el banco."""
     rows = x.exhaustion_per_family()
+    subidas = {f: rows[f]["paco2_at_the_end"] - rows[f]["paco2_at_arrival"] for f in ("asthma", "opioid")}
+    assert subidas["asthma"] > 10.0, subidas
+    assert subidas["opioid"] > 24.0, subidas
+    # Y los dos llegan sin margen: eso no cambió.
     for family in ("asthma", "opioid"):
         assert rows[family]["arrived_already_exhausted"] is True, family
-        assert rows[family]["ventilatory_failure_from_minute"] is None, family
-        assert rows[family]["paco2_at_arrival"] == rows[family]["paco2_at_the_end"], family
     assert rows["asthma"]["paco2_at_arrival"] > 90.0
-    assert x.what_progresses_and_what_does_not()["flat"] == ("asthma", "opioid")
+    # Ninguna familia medible se queda quieta cuando corre con su propio mecanismo.
+    assert x.what_progresses_and_what_does_not()["flat"] == ()
+    assert len(x.what_progresses_and_what_does_not()["progresses"]) == 5
+
+
+def test_b3b_el_margen_si_se_consume_aunque_no_llegue_a_cero():
+    """Segunda corrección: con los escritores, el margen **sí** se consume en las tres familias que compensan
+    —aunque no llegue a cero en sesenta minutos—. Sin ellos parecía inmóvil."""
+    rows = x.exhaustion_per_family()
+    for family in ("acs", "pulmonary_edema", "pulmonary_embolism"):
+        assert rows[family]["exhaustion"]["compensation_is_consumed"] is True, family
+        inicio, fin = rows[family]["exhaustion"]["compensation_span"]
+        assert fin < inicio, (family, inicio, fin)
+        assert fin > 0.0, (family, fin)
 
 
 def test_b4_el_patron_clasico_no_aparece_en_ninguna_familia():

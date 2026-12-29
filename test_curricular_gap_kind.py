@@ -21,21 +21,32 @@ def _program():
     return cr.programs()[PROGRAM]
 
 
-def test_a1_los_dos_huecos_reales_son_la_entrega_de_turno_y_el_contexto_de_casos_recientes():
-    """El resultado material: de los ocho, sólo dos eran del simulador. A los otros seis les faltaba una palabra, y
-    el 2026-12-20 esa palabra se aplicó al léxico, así que ya no son huecos: quedan los dos de mecanismo."""
+def test_a1_los_dos_huecos_del_encuadre_se_cerraron_y_los_que_quedan_son_otros_tres():
+    """Reemplaza a `test_a1_los_dos_huecos_reales_son_la_entrega_de_turno_y_el_contexto_de_casos_recientes`.
+
+    Aquella prueba protegía que los DOS huecos de mecanismo fueran exactamente el traspaso y el contexto de caso
+    reciente. Esta protege lo mismo, con el sujeto donde quedó: esos dos **ya no son huecos** —y se exige que digan
+    qué los cerró en vez de desaparecer—, y el censo que queda es exactamente lo que la fuente única declara.
+
+    Qué lo movió, y es crecimiento, no pérdida: el trabajo del encuadre (AJ6/AI3, versión `CT-4` del registro,
+    `9147db22`) llevó al registro el USO que el residente hizo del encuadre —`framing_use`, aparte del material, que
+    sigue en `context`— y el léxico nombró esa ranura, de modo que `R1-07·b1` y `R2-03·b2` quedaron ligados por
+    evidencia de CONDUCTA. Y antes de eso, la decisión docente del 2026-12-28 sobre `TD-250` (`23b952e3`) hizo que
+    la clase del hueco la gobierne la fuente única (`curricular_behaviors`) y derivó una cuarta clase,
+    `GAP_EVIDENCE_CLASS`, que convirtió `R2-04·b3` en hueco y reclasificó los dos de `R1-06` de vocabulario a
+    mecanismo. Por eso el censo es 3/3/0 y no 4/2/2.
+    """
     said = gk.classify_program(_program())
-    # 2026-12-28 (`TD-524`): medido, son 4 --2 de mecanismo y 2 de vocabulario--, y lo eran YA ANTES del trabajo del
-    # encuadre: el mismo censo da 4/2/2 en el arbol anterior a `CT-2`. Los dos de vocabulario son
-    # «Distinguishes an immediate response from resolution...» y «Checks remaining abnormalities and states what could
-    # recur.»: a los dos les falta todavia su palabra de lexico, que esta prueba daba por aplicada el 2026-12-20.
-    # Es un defecto PREVIO y ajeno a este ciclo, declarado aparte. Lo que esta prueba sigue protegiendo, y es lo que
-    # importa, es que los DOS huecos de mecanismo sean exactamente el traspaso y el contexto de caso reciente.
-    assert said["gaps"] == 4 and said["mechanism"] == 2 and said["vocabulary"] == 2
-    mecanismo = [g for g in said["classified"] if g["kind"] == gk.MECHANISM]
-    assert sorted(g["matched"] for g in mecanismo) == ["handover", "recent-case"], mecanismo
+    assert said["gaps"] == 3 and said["mechanism"] == 3 and said["vocabulary"] == 0
     mecanismo = [row for row in said["classified"] if row["kind"] == gk.MECHANISM]
-    assert sorted(row["matched"] for row in mecanismo) == ["handover", "recent-case"]
+    assert sorted(row["behavior_id"] for row in mecanismo) == ["R1-06·b1", "R1-06·b2", "R2-04·b3"], mecanismo
+    # y en la otra dirección, que es lo que esta prueba hereda: los dos del encuadre salieron del censo porque se
+    # CERRARON, y su declaración lo dice en vez de desaparecer
+    assert sorted(cb.CLOSED_GAPS) == ["R1-07·b1", "R2-03·b2"]
+    for behavior_id in cb.CLOSED_GAPS:
+        closed = cb.declared_gap(behavior_id)
+        assert closed["status"] == "CLOSED" and closed["what_closed_it"]
+        assert behavior_id not in {row["behavior_id"] for row in said["classified"]}
     assert gk.APPLIED_TO_THE_LEXICON_ON == "2026-12-20"
 
 
@@ -43,8 +54,24 @@ def test_a2_un_hueco_de_mecanismo_no_propone_ningun_campo():
     """Si al simulador le falta la capacidad, ninguna entrada de diccionario la suple, y no se propone ninguna."""
     for row in gk.classify_program(_program())["classified"]:
         if row["kind"] == gk.MECHANISM:
+            # A · lo que esta guarda protege, intacto. Estaba roja por un DEFECTO REAL del clasificador, reparado el
+            #     2026-12-29 en `curricular_gap_kind.classify_binding` (`FD-GREEN-04`) y no aquí: la rama del hueco
+            #     declarado rellenaba `candidate_fields` con los `corroborating_fields` o con la lectura de
+            #     vocabulario que la clase declarada acababa de descartar. Las dos viajan ahora con su propio nombre.
             assert row["candidate_fields"] == []
-            assert "capability" in row["what_would_close_it"] or "faculty reading" in row["what_would_close_it"]
+            # B · y su cierre nombra algo que una entrada de diccionario no es. Las dos palabras que esta línea
+            #     buscaba --«capability» y «faculty reading»-- eran las de las DOS frases que este módulo escribe por
+            #     sí mismo; la decisión docente del 2026-12-28 sobre `TD-250` (`23b952e3`) añadió una tercera vía, la
+            #     del hueco DECLARADO, que trae su propio texto y dice lo mismo en prosa («a slot of the encounter
+            #     where the resident states…», «a faculty decision…», «el encuentro gana una casilla donde el
+            #     residente lo exprese»). Se nombran las formas en vez de ablandar la guarda, y se añade lo que la
+            #     guarda nunca llegó a exigir: que el cierre **no** sea la entrada de léxico de la rama de
+            #     vocabulario, cuyo texto es el único que dice «NOT applied».
+            said = row["what_would_close_it"]
+            assert any(word in said for word in ("capability", "faculty reading", "faculty decision",
+                                                 "slot of the encounter", "slot where the resident",
+                                                 "casilla donde el residente")), (row["behavior_id"], said)
+            assert "NOT applied" not in said, (row["behavior_id"], said)
 
 
 def test_a3_un_hueco_de_vocabulario_nombra_el_campo_del_registro_donde_estaria_la_evidencia():
@@ -59,8 +86,19 @@ def test_b1_el_mecanismo_gana_sobre_el_vocabulario():
     palabras que el diccionario podría reconocer."""
     # Tras aplicar el vocabulario, una frase así YA está ligada por el léxico, así que para comprobar la
     # precedencia se usa una que nombra la capacidad y nada que el registro reconozca.
-    said = gk.classify("Separates the handover from what the monitor showed.")
+    # 2026-12-29 (`FD-GREEN-06`): el ejemplo cambió porque el anterior --«Separates the handover from what the
+    # monitor showed.»-- dejó de ser un hueco: el trabajo del encuadre (`CT-4`, `9147db22`) añadió al léxico la
+    # entrada «separates the handover» -> `framing_use.handover_impression.words`, que es CONDUCTA, de modo que la
+    # frase quedó ligada y `classify` falla cerrado con «it is already bound», que es lo correcto. Se usa otra que
+    # (a) nombra la capacidad ausente --«handover», que sólo casa con una ruta de CONTEXTO y por tanto no liga-- y
+    # (b) trae además palabras que un candidato de vocabulario SÍ reconoce --«remaining abnormalities»--, que es
+    # exactamente la precedencia que esta prueba comprueba.
+    frase = "Reconciles the handover with the remaining abnormalities."
+    assert [w for words, _, _ in gk.VOCABULARY_CANDIDATES for w in words if w in frase.lower()], \
+        "el ejemplo tiene que traer palabras que el vocabulario reconocería, o no prueba la precedencia"
+    said = gk.classify(frase)
     assert said["kind"] == gk.MECHANISM and said["matched"] == "handover"
+    assert said["candidate_fields"] == [], "y la precedencia no deja ninguna propuesta de diccionario detrás"
 
 
 def test_b2_un_comportamiento_ya_ligado_no_es_un_hueco_y_falla_cerrado():

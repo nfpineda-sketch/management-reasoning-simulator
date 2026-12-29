@@ -108,9 +108,18 @@ def the_seventh() -> dict:
 
 # -- El alcance de la congestión por precarga, que es lo que queda en lugar de una familia --------------------------
 
-#: El paciente del banco con el que se mide. **No es una elección clínica**: es el ÚNICO de los diez casos anclables
-#: cuya reserva de bomba no es plena, y la congestión por precarga necesita exactamente eso
+#: El paciente del banco con el que **midió el ciclo publicado**. Cuando se declaró, era el único de los diez casos
+#: anclables cuya reserva de bomba no era plena, y la congestión por precarga necesita exactamente eso
 #: (`clinical_core.derived.congestion_rate`: una bomba con reserva plena nunca congestiona por precarga sola).
+#:
+#: *[2026-12-29, `FD-GREEN-21`: esa reserva reducida **no era del paciente**. Hasta `TD-597` el adaptador de ACS
+#: devolvía una referencia fija de la Fase 2 para sus seis casos, y esa referencia lleva `pump_reserve = 0.5`
+#: (`clinical_core.acs_reference.anchors()`); la coincidencia de que su `sbp = 104` es justo la de
+#: `acs_70f_left_main` tapaba el defecto. Desde que el adaptador ancla desde el banco (`bank_arrival`), los seis
+#: anclan el arribo que **declara su caso**, y `clinical_cases.py` no declara ninguna reserva reducida para ninguno:
+#: el neutro de `runtime_arrival_state.NEUTRAL` es 1,0. El alcance de la congestión por precarga pasa de **un**
+#: paciente a **ninguno**, lo cual **refuerza** la conclusión «no hay séptima familia» en vez de contradecirla.
+#: Esto no se arregla eligiendo una reserva: declararla para un caso es una decisión clínica que nadie ha tomado.]*
 THE_ONLY_CASE_WITH_A_REDUCED_PUMP = ("acs", "acs_70f_left_main")
 #: Los minutos y la duración de la bolsa, los mismos que la sonda que el núcleo ya publica (`acs_migration.FLUID`),
 #: para que las dos lecturas sean comparables. Ninguna cifra nueva.
@@ -132,9 +141,22 @@ def pump_reserve_census() -> dict:
                 continue
             rows[case_id] = {"family": family, "pump_reserve": float(runner.anchors.pump_reserve)}
     reduced = sorted(case for case, row in rows.items() if row["pump_reserve"] < 1.0)
+    # 2026-12-29 (`FD-GREEN-21`): de dónde salía la reserva reducida, MEDIDO y no supuesto. Se lee la referencia fija
+    # de la Fase 2 que el adaptador de ACS devolvía antes de `TD-597` y se compara con lo que el caso ancla hoy: si la
+    # referencia la trae y el caso no, la reserva era de la referencia. No se elige ninguna reserva aquí.
+    from clinical_core import acs_reference
+    referencia = float(acs_reference.anchors().pump_reserve)
+    declarado = rows.get(THE_ONLY_CASE_WITH_A_REDUCED_PUMP[1], {})
+    hoy = None if not declarado else float(declarado["pump_reserve"])
     return {"anchorable": rows, "anchorable_cases": len(rows), "unanchorable_cases": len(unanchorable),
             "with_a_reduced_pump": reduced,
-            "the_declared_case_is_the_only_one": reduced == [THE_ONLY_CASE_WITH_A_REDUCED_PUMP[1]]}
+            "the_declared_case_is_the_only_one": reduced == [THE_ONLY_CASE_WITH_A_REDUCED_PUMP[1]],
+            "the_published_cycle_measured_with": THE_ONLY_CASE_WITH_A_REDUCED_PUMP[1],
+            "its_reserve_today": hoy,
+            "the_phase_2_reference_reserve": referencia,
+            "the_reduced_reserve_came_from_the_reference_and_not_from_the_case": bool(
+                hoy is not None and hoy >= 1.0 and referencia < 1.0),
+            "preload_congestion_reaches_this_many_patients": len(reduced)}
 
 
 def _bag(volume_ml: float, minutes: float = BAG_MINUTES):

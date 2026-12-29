@@ -67,13 +67,38 @@ def test_a4_el_control_negativo_la_regla_si_elige_cuando_queda_algo_por_estrenar
 
 # -- B · el alcance de la congestión por precarga --------------------------------------------------------------------
 
-def test_b1_el_paciente_no_se_elige_es_el_unico_con_reserva_de_bomba_reducida():
+def test_b1_ningun_paciente_del_banco_declara_una_reserva_de_bomba_reducida():
+    """HALLAZGO DECLARADO, no un conteo repuntado (`FD-GREEN-21`). Reemplaza a
+    `test_b1_el_paciente_no_se_elige_es_el_unico_con_reserva_de_bomba_reducida`, cuya premisa resultó falsa al
+    medirla.
+
+    Lo que aquella prueba protegía, y esta sigue protegiendo: que el paciente con el que se mide la congestión por
+    precarga **no se elija a mano**, que salga del censo del banco, y que la razón por la que la reserva importa sea
+    del núcleo y no de esta capa.
+
+    Lo que cambió, medido: la reserva de 0,5 **no era del paciente**. Hasta `TD-597` (2026-12-29) el adaptador de ACS
+    devolvía para sus seis casos una referencia fija de la Fase 2, y esa referencia lleva `pump_reserve = 0.5`; como
+    su `sbp = 104` es justo la de `acs_70f_left_main`, la coincidencia tapaba el defecto. Desde que el adaptador
+    ancla desde el banco, cada caso ancla **lo que declara**, y ningún caso de `clinical_cases.py` declara reserva
+    reducida: el neutro es 1,0. El censo lo mide en vez de afirmarlo
+    (`the_reduced_reserve_came_from_the_reference_and_not_from_the_case`).
+
+    La conclusión publicada «no hay séptima familia» **no se invalida: se refuerza**. La congestión por precarga
+    pasa de alcanzar **un** paciente a alcanzar **ninguno**, porque `clinical_core.derived.congestion_rate` exige
+    reserva menor que la plena. Declarar una reserva reducida para un caso es una **decisión clínica no tomada**, y
+    esta prueba no la toma.
+    """
     found = s7.pump_reserve_census()
-    assert found["with_a_reduced_pump"] == [s7.THE_ONLY_CASE_WITH_A_REDUCED_PUMP[1]]
-    assert found["the_declared_case_is_the_only_one"] is True
+    assert found["with_a_reduced_pump"] == []
+    assert found["preload_congestion_reaches_this_many_patients"] == 0
+    assert found["the_declared_case_is_the_only_one"] is False
+    # el censo creció de 10 a 25 casos anclables, y la guarda del ciclo publicado sigue valiendo en su dirección
     assert found["anchorable_cases"] >= 10
-    # Y la razón por la que la reserva importa es del núcleo, no de esta capa.
-    assert found["anchorable"][s7.THE_ONLY_CASE_WITH_A_REDUCED_PUMP[1]]["pump_reserve"] < 1.0
+    # la atribución, medida: la referencia la traía y el caso no
+    assert found["the_phase_2_reference_reserve"] < 1.0
+    assert found["its_reserve_today"] == 1.0
+    assert found["the_reduced_reserve_came_from_the_reference_and_not_from_the_case"] is True
+    # y el invariante del núcleo que aquella prueba fijaba, intacto: ninguna reserva pasa de la plena
     assert all(row["pump_reserve"] <= 1.0 for row in found["anchorable"].values())
 
 
@@ -216,8 +241,14 @@ def test_d3_los_dos_acoplamientos_sin_estreno_quedan_explicados_y_ninguno_es_una
     assert pendientes == {"collapse", "preload_congestion"}
     # El colapso: medido, nadie declara su regla.
     assert s7.collapse_reach()["nobody_declares_it"] is True
-    # La congestión: medido, hay un solo paciente posible y dos barreras.
+    # La congestión: medido, hoy no hay NINGÚN paciente posible, y las dos barreras siguen.
+    # 2026-12-29 (`FD-GREEN-22`): antes se exigía aquí «un solo paciente posible». La reserva reducida que lo hacía
+    # posible venía de la referencia fija de la Fase 2 del adaptador de ACS y no del caso, y `TD-597` la retiró al
+    # hacer que los seis anclen desde el banco (ver `test_b1`). Lo que esta prueba protege —que lo que la regla deja
+    # sin candidata esté contestado uno por uno, con su cifra— no cambia: la cifra es ahora cero en vez de uno, y
+    # cero es una respuesta más fuerte para «no se arregla abriendo una familia», no más débil.
     censo = s7.pump_reserve_census()
-    assert censo["the_declared_case_is_the_only_one"] is True
+    assert censo["preload_congestion_reaches_this_many_patients"] == 0
+    assert censo["the_reduced_reserve_came_from_the_reference_and_not_from_the_case"] is True
     # Y ninguno de los dos se arregla abriendo una familia, que es lo que la regla buscaba.
     assert s7.the_seventh()["there_is_no_seventh_by_this_rule"] is True

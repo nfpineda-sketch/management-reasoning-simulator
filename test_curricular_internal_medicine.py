@@ -119,7 +119,13 @@ def test_b1_the_record_side_is_complete_and_every_slot_is_a_real_field_of_a_trac
     # 2026-12-28: 13. Las DOS rutas nuevas son el material del encuadre que `CT-2` y `CT-3` trajeron al registro, y
     # el modulo ya las distingue por si mismo: llevan `is_context_not_conduct` en True. Se fija eso, que es lo que
     # importa, y no solo el numero.
-    assert len(slots) == 13
+    # 2026-12-29 (`FD-GREEN-07`), conteo actualizado: 13 -> **15**. Lo movió el trabajo del encuadre (AJ6/AI3,
+    # versión `CT-4`, `9147db22`): el léxico ganó DOS entradas nuevas, `framing_use.handover_impression.words` y
+    # `framing_use.recent_case_context.words`, que son la respuesta del RESIDENTE y por tanto conducta. La
+    # estructura se deriva del léxico (`test_b2`), así que crecer con él es su comportamiento correcto. Lo que esta
+    # prueba protege sigue protegido y se exige entero más abajo: cada ranura es un campo real de un paso, el
+    # contexto sigue siendo exactamente las mismas cinco rutas, y ninguna celda de competencia se rellena.
+    assert len(slots) == 15
     contexto = [slot for slot in slots if slot["is_context_not_conduct"]]
     assert sorted(slot["records_in"] for slot in contexto) == [
         "available_information.visible_at_the_decision", "context.handover.interpretation",
@@ -132,7 +138,13 @@ def test_b1_the_record_side_is_complete_and_every_slot_is_a_real_field_of_a_trac
         assert item["state"] == im.AWAITING
         assert "not yet obtained or verified" in item["pending_source"]
     structure = im.structure()
-    assert len(structure["conduct_slots"]) == 8
+    # 2026-12-29 (`FD-GREEN-07`): las casillas de CONDUCTA pasan de 8 a **10**, y las dos que entran son justo las
+    # del encuadre, que `CT-4` separó del material. Las de CONTEXTO siguen siendo cinco, sin moverse, que es la
+    # comprobación de que la separación se mantuvo: el material no se convirtió en conducta, se le puso al lado una
+    # casilla distinta para lo que el residente hizo con él.
+    assert len(structure["conduct_slots"]) == 10
+    assert sorted(structure["conduct_slots"])[2:4] == ["framing_use.handover_impression.words",
+                                                       "framing_use.recent_case_context.words"]
     # 2026-12-28: las dos rutas del encuadre entran como CONTEXTO, no como conducta. Las casillas de conducta siguen
     # siendo ocho: `CT-2` y `CT-3` no anadieron ninguna, que es justo lo que separa material de conducta.
     assert structure["context_slots"] == ["available_information.visible_at_the_decision",
@@ -171,9 +183,14 @@ def test_b4_the_published_reverse_mapping_table_omits_four_fields_the_record_alr
     delta = im.slot_delta()
     # 2026-12-28: la tabla publicada no se reescribe --es un registro fechado--, asi que las dos rutas del encuadre
     # se suman a lo que el registro lleva y la tabla no nombra.
+    # 2026-12-29 (`FD-GREEN-08`), conteo actualizado: de seis rutas a **ocho**, por las dos entradas de léxico que
+    # `CT-4` añadió (`9147db22`). La dirección es la que esta prueba protege y no cambia: lo que crece es lo que el
+    # registro lleva y la tabla publicada no nombra, nunca al revés --la segunda aserción, intacta, lo exige-- y la
+    # tabla publicada **no se reescribe**, porque es un registro fechado.
     assert delta["in_the_record_and_not_in_the_table"] == [
         "available_information.visible_at_the_decision", "context.handover.interpretation",
-        "context.recent_cases", "observed.events",
+        "context.recent_cases", "framing_use.handover_impression.words",
+        "framing_use.recent_case_context.words", "observed.events",
         "reasoning.preservation_goal", "reasoning.rationale"]
     assert delta["in_the_table_and_not_in_the_lexicon"] == []
     assert len(delta["named_in_the_published_table"]) == 7
@@ -194,7 +211,11 @@ def test_b5_the_competency_columns_of_that_table_are_still_empty_unless_the_docu
 def test_b6_every_gap_names_a_pending_source_and_who_can_close_it():
     gaps = im.gaps()
     # 2026-12-28: 16 = el documento, 13 casillas del registro (11 + las dos del encuadre), los niveles y la reflexion.
-    assert len(gaps) == 16
+    # 2026-12-29 (`FD-GREEN-09`), conteo actualizado: **18** = el documento, **15** casillas del registro (las 13 más
+    # las dos de `framing_use` que `CT-4` añadió al léxico), los niveles y la reflexión. Un hueco por casilla es
+    # precisamente lo que esta prueba protege: cada casilla nueva llega sin competencia y con su fuente pendiente
+    # declarada, que es lo que se exige en el bucle de abajo y no se tocó.
+    assert len(gaps) == 18
     assert gaps[0]["gap"] == "THE_OFFICIAL_DOCUMENT"
     assert [item["gap"] for item in gaps].count("THE_TRAINING_LEVELS") == 1
     for item in gaps:
@@ -300,7 +321,14 @@ def test_c5_the_reference_programme_reads_at_every_level_it_declares():
     assert cr.may_read_evidence(program) is True
     assert program["training_levels"] == [1, 2, 3]
     assert len(program["competencies"]) == 11 and program["behaviors"] == 33
-    assert program["bound"] == 29 and len(program["mechanism_gaps"]) == 4
+    # 2026-12-29 (`FD-GREEN-10`), conteo actualizado: 29 ligados y 4 huecos -> **30 y 3**. Lo movieron dos cambios
+    # publicados, los dos de cierre y ninguno de pérdida: la decisión docente del 2026-12-28 sobre `TD-250`
+    # (`23b952e3`), que convirtió `R2-04·b3` en hueco de la cuarta clase, y el trabajo del encuadre (AJ6/AI3,
+    # `CT-4`, `9147db22`), que cerró los dos huecos del encuadre ligando la respuesta del residente. El censo
+    # completo, con su clase y en las dos direcciones, se exige en `test_curricular_gap_closure.test_h1`. Lo que
+    # esta prueba protege es otra cosa y no se movió: que el programa de referencia **lea en todos los niveles que
+    # declara**, que es el bucle de abajo.
+    assert program["bound"] == 30 and len(program["mechanism_gaps"]) == 3
     for level in program["training_levels"]:
         framework = cr.framework_for(program, level=level)
         assert framework.source["may_read_evidence"] is True

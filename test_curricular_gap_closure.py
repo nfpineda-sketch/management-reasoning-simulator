@@ -22,6 +22,7 @@ Qué encontró este ciclo (2026-12-21).
 Ninguna de estas pruebas aprueba un marco, declara una oportunidad ni puntúa nada.
 """
 import json
+import pathlib
 
 import pytest
 
@@ -32,9 +33,17 @@ import curricular_registry as cr
 import curricular_sources as cs
 import curricular_view as cv
 
+ROOT = pathlib.Path(__file__).resolve().parent
+
 #: Los dos huecos cuyo material el ENCUENTRO sí entrega, y los dos cuya evidencia estaría en la reflexión.
+#: *[2026-12-29: los dos del encuadre **ya no son huecos** —`CT-4` les dio ranura de conducta y el léxico la nombró—
+#: y viven hoy en `curricular_behaviors.CLOSED_GAPS`. El nombre se conserva porque es el sujeto que estas pruebas
+#: siguen vigilando: lo que se exige de ellos es que digan qué los cerró, no que hayan desaparecido.]*
 FRAMING_GAPS = ("R1-07·b1", "R2-03·b2")
 REFLECTION_GAPS = ("R1-06·b1", "R1-06·b2")
+#: El hueco de la cuarta clase, que la decisión docente del 2026-12-28 sobre `TD-250` **derivó** del propio
+#: comportamiento: tiene campos ligados y son de otra clase de observación que la que su frase pretende.
+EVIDENCE_CLASS_GAPS = ("R2-04·b3",)
 
 EVENT = {"trace_schema": "management_trace_v1", "decision_time_min": 0, "response_time_min": 5,
          "learner_input": "Give 250 mL of crystalloid and reassess in five minutes.",
@@ -48,11 +57,27 @@ EVENT = {"trace_schema": "management_trace_v1", "decision_time_min": 0, "respons
          "state_after": {"observable": {"sbp": 96, "hr": 112}}}
 
 
-def test_h1_the_remaining_gaps_are_four_and_each_one_says_what_it_lacks():
+def test_h1_the_remaining_gaps_are_three_and_each_one_says_what_it_lacks():
+    """Reemplaza a `test_h1_the_remaining_gaps_are_four_and_each_one_says_what_it_lacks`.
+
+    Protege lo mismo, en las dos direcciones: que cada hueco que queda diga de qué clase de problema se trata, de
+    dónde se leyó y qué lo cerraría, y que ningún motivo declarado nombre un comportamiento que en realidad SÍ se
+    vincula. Esa segunda dirección se **estrecha** aquí en vez de aflojarse: un motivo cuya declaración se retiró ya
+    no puede quedar fuera de la comprobación, tiene que decir que está cerrado y qué lo cerró.
+
+    Qué movió las cifras, las dos en dirección de cierre y crecimiento, nunca de pérdida:
+      · la decisión docente del 2026-12-28 sobre `TD-250` (`23b952e3`) derivó la cuarta clase de hueco,
+        `GAP_EVIDENCE_CLASS`, y con ella `R2-04·b3` pasó de observado a hueco: los campos que tiene ligados son de
+        otra clase de observación que la que su frase pretende;
+      · el trabajo del encuadre (AJ6/AI3, versión `CT-4`, `9147db22`) llevó al registro el USO que el residente hizo
+        del encuadre y el léxico nombró esa ranura, con lo que `R1-07·b1` y `R2-03·b2` quedaron ligados por conducta
+        y su declaración de hueco se retiró DICIENDO qué la cerró (`CLOSED_GAPS`, `WHAT_CLOSED_THEM`).
+    De 29 ligados de 33 se pasa a 30, y de cuatro huecos a tres.
+    """
     program = cr.emergency_medicine()
-    assert program["behaviors"] == 33 and program["bound"] == 29
+    assert program["behaviors"] == 33 and program["bound"] == 30
     gaps = program["mechanism_gaps"]
-    assert sorted(item["behavior_id"] for item in gaps) == sorted(FRAMING_GAPS + REFLECTION_GAPS)
+    assert sorted(item["behavior_id"] for item in gaps) == sorted(REFLECTION_GAPS + EVIDENCE_CLASS_GAPS)
     # cada hueco dice de QUÉ clase de problema se trata, de dónde se leyó y qué lo cerraría
     for item in gaps:
         declared = item["declared_gap"]
@@ -61,24 +86,41 @@ def test_h1_the_remaining_gaps_are_four_and_each_one_says_what_it_lacks():
         assert declared["source"] and declared["what_would_close_it"] and declared["why"]
         assert declared["approval"] == cb.PROPOSED
     classes = {item["behavior_id"]: item["declared_gap"]["class"] for item in gaps}
-    assert {classes[name] for name in FRAMING_GAPS} == {cb.GAP_AUTHORED_FRAMING}
     assert {classes[name] for name in REFLECTION_GAPS} == {cb.GAP_REFLECTION}
-    # y en la otra dirección: cada motivo declarado nombra un comportamiento que de verdad no se vincula
+    assert {classes[name] for name in EVIDENCE_CLASS_GAPS} == {cb.GAP_EVIDENCE_CLASS}
+    # los dos del encuadre ya no son huecos, y su clase sigue escrita donde estaba
+    assert sorted(FRAMING_GAPS) == sorted(cb.CLOSED_GAPS)
+    assert {cb.DECLARED_GAPS[name]["class"] for name in FRAMING_GAPS} == {cb.GAP_AUTHORED_FRAMING}
+    # y en la otra dirección: un motivo declarado que sigue abierto nombra un comportamiento que de verdad no se
+    # vincula, y uno retirado nombra uno que SÍ, diciendo qué lo cerró
     for behavior_id in cb.DECLARED_GAPS:
         challenge = behavior_id.split("·")[0]
         found = next(item for item in cb.bindings_of(challenge) if item["behavior_id"] == behavior_id)
-        assert found["bound"] is False, behavior_id
+        declared = cb.declared_gap(behavior_id)
+        if behavior_id in cb.CLOSED_GAPS:
+            assert found["bound"] is True, behavior_id
+            assert declared["status"] == "CLOSED" and declared["what_closed_it"], behavior_id
+        else:
+            assert found["bound"] is False, behavior_id
+            assert declared.get("status") != "CLOSED", behavior_id
 
 
-def test_h2_CT2_closed_the_material_half_of_the_framing_and_not_the_conduct_half():
-    """Lo que las versiones `CT-2` y `CT-3` cerraron, lo que dejaron abierto, y en que se parecen los dos huecos.
+def test_h2_CT4_closed_the_conduct_half_and_the_two_halves_never_share_a_field():
+    """Reemplaza a `test_h2_CT2_closed_the_material_half_of_the_framing_and_not_the_conduct_half`, cuyo nombre y cuyo
+    punto 4 quedaron falsos el mismo 2026-12-28, unas horas despues, cuando `CT-4` cerro tambien la mitad de
+    conducta. Aquella reemplazo a su vez a `test_h2_the_two_framing_gaps_cannot_be_closed_with_what_exists_today`.
 
-    Reemplaza a `test_h2_the_two_framing_gaps_cannot_be_closed_with_what_exists_today`, cuya premisa quedo a medias
-    el 2026-12-28. Protege lo mismo: que un criterio no pueda nombrar lo que el registro no lleva, que el material
-    del encuentro nunca se cuente como conducta de la persona, que una ausencia no se lea como desempeno y que una
-    representacion almacenada no se reescriba. Y repara de paso una afirmacion que era FALSA desde antes de este
-    cambio y hacia fallar la prueba: decia que ningun campo de un paso es una ruta de encuadre, cuando
-    `context.handover.*` y `context.recent_cases` han sido siempre campos de un paso (la ranura existia, vacia).
+    Protege lo mismo que las dos anteriores: que un criterio no pueda nombrar lo que el registro no lleva, que el
+    material del encuentro nunca se cuente como conducta de la persona, que una ausencia no se lea como desempeno y
+    que una representacion almacenada no se reescriba.
+
+    Lo que cambio, y es lo que el punto 4 dice ahora. `CT-4` (`9147db22`) no llevo el material a una casilla de
+    conducta: abrio una ranura APARTE, `framing_use`, para lo que el residente hizo con el encuadre, y el lexico
+    nombra esa ranura y no la del material. Las dos viajan por campos distintos y con procedencias distintas --el
+    material es `AUTHORED`, de otro clinico; la respuesta es `RESIDENT_EXPRESSED`, de esta persona-- y ninguna ruta
+    las junta. Por eso `R1-07.b1` quedo ligado: lo que lo liga es el USO, que SI es conducta, no el material. La
+    guarda se vuelve por tanto mas estrecha que la de antes --que solo pedia `reads == []`--: se exige la separacion
+    en las dos direcciones y con la procedencia del propio registro.
     """
     # 1 · el traspaso YA llega al registro, y llega como de otra persona, no como del residente
     import clinical_trace_view as view
@@ -98,12 +140,30 @@ def test_h2_CT2_closed_the_material_half_of_the_framing_and_not_the_conduct_half
     # 3 · la ranura del arribo sigue reservada y sin llenar: cerrar la mitad material no la llenó
     assert live["encounter"]["arrival"]["value"] is None
     assert live["encounter"]["arrival"]["provenance"] == ct.UNKNOWN
-    # 4 · y el traspaso entra como CONTEXTO: el comportamiento NO quedó observado por material del encuentro
+    # 4 · el material entra como CONTEXTO y lo que liga el comportamiento es el USO, nunca el material
     binding = next(item for item in cb.bindings_of("R1-07") if item["behavior_id"] == "R1-07·b1")
     assert binding["context"] == ["context.handover.interpretation"]
-    assert binding["reads"] == [] and binding["bound"] is False, "material del encuentro no es conducta"
-    assert binding["matched_phrases"] == ["handover"]
+    assert binding["reads"] == ["framing_use.handover_impression.words"], "lo que liga es el uso, no el material"
+    assert binding["bound"] is True
+    # las dos mitades no comparten ningún campo, en las dos direcciones
+    assert not set(binding["reads"]) & set(binding["context"])
     assert cb._is_context("context.handover.interpretation") is True
+    assert cb._is_context("framing_use.handover_impression.words") is False
+    assert binding["matched_phrases"] == ["handover", "separates the handover"]
+    # y la separación se comprueba sobre el REGISTRO, no sobre la tabla: el material es de otro clínico y la
+    # respuesta es de esta persona, cada una en su campo y con su procedencia
+    answered = ct.read([EVENT], encounter={"case_id": "pneumonia_83m"},
+                       context={"handover": {"interpretation": "Likely pneumonia."},
+                                "framing_responses": {"HANDOVER_IMPRESSION": {
+                                    "words": "I kept the findings apart from the conclusion.",
+                                    "written_at_minute": 2}}})
+    step = answered["steps"][0]
+    assert step["context"]["handover"]["interpretation"]["provenance"] == ct.AUTHORED
+    assert step["framing_use"]["handover_impression"]["words"]["provenance"] == ct.RESIDENT_EXPRESSED
+    assert (step["framing_use"]["handover_impression"]["words"]["value"]
+            != step["context"]["handover"]["interpretation"]["value"])
+    # un encuentro que no ofreció la casilla deja el USO en UNKNOWN, que no es una ausencia de desempeño
+    assert ((live["steps"][0]["framing_use"]["handover_impression"]["words"])["provenance"] == ct.UNKNOWN)
     # 5 · un criterio puede nombrarlo, y sigue sin poder nombrar lo que no es campo de un paso
     assert "context.handover.interpretation" in cv.STEP_PATHS
     with pytest.raises(cv.CurricularViewError) as refused:
@@ -114,9 +174,17 @@ def test_h2_CT2_closed_the_material_half_of_the_framing_and_not_the_conduct_half
     # 2026-12-28: `CT-3` hizo con el contexto de caso reciente lo que `CT-2` hizo con el traspaso, y por la misma
     # via: recuperarlo de un identificador que el intento ya guarda. Lo que esta prueba protege es que cerrar la
     # mitad material sea una VERSION NUEVA, nunca una correccion de lo almacenado.
-    assert ct.VERSION == "CT-3"
+    # 2026-12-29, conteo actualizado: `CT-3` -> `CT-4`. Lo movió el cierre de la mitad de CONDUCTA, unas horas
+    # después del de la material, y por la misma vía: una versión nueva del lector, nunca una corrección. Lo que esta
+    # línea protege se comprueba ahora en vez de fijarse por el número: que cada representación anterior siga donde
+    # está, byte por byte, y que el almacén se niegue a sobrescribir una versión ya guardada con otro contenido.
+    assert ct.VERSION == "CT-4"
     import clinical_trace_store
     assert "under this version is already stored with other content" in clinical_trace_store.CONFLICT
+    sellados = sorted((ROOT / "docs" / "revision").glob("CLINICAL_MANAGEMENT_TRACE_EXAMPLE*.json"))
+    assert len(sellados) >= 10, [item.name for item in sellados]
+    for item in sellados:
+        assert json.loads(item.read_text(encoding="utf-8")), item.name
     # 7 · los DOS huecos siguen declarados, y cada uno dice que le falta algo DISTINTO de una version
     traspaso = cb.declared_gap("R1-07·b1")
     assert "CT-2" in traspaso["why"] and "NEW FIELD" in traspaso["what_would_close_it"]
@@ -125,16 +193,35 @@ def test_h2_CT2_closed_the_material_half_of_the_framing_and_not_the_conduct_half
     # medirla: el sesgo lo declara el desafio y el `challenge_id` es justo lo que el intento guarda. Lo que las
     # dos mitades siguen teniendo en comun, y es lo que importa, es que ninguna de conducta esta cerrada.
     assert "CT-3" in reciente["why"] and "MEASURABLY WRONG" in reciente["why"]
-    assert "NEW FIELD" in reciente["what_would_close_it"], "la mitad de conducta sigue abierta"
-    # 8 · y el encuadre se sigue leyendo AL LADO, sin cambiar ningun estado
+    # 2026-12-29: el mensaje de esta línea decía «la mitad de conducta sigue abierta», y dejó de ser cierto unas
+    # horas después, con `CT-4`. El texto declarado NO se reescribe --es el motivo con el que el hueco se declaró-- y
+    # lo que se exige es lo que importa: que siga escrito, y que la declaración diga que está cerrada y qué la cerró.
+    assert "NEW FIELD" in reciente["what_would_close_it"]
+    assert reciente["status"] == "CLOSED" and "framing_capture" in reciente["what_closed_it"]
+    assert traspaso["status"] == "CLOSED" and "CT-4" in traspaso["what_closed_it"]
+    # 8 · y el comportamiento, ya ligado, no se lee como un desempeño: sin respuesta en la casilla el registro no
+    #     lleva nada donde estaría, y eso es INSUFFICIENT_INFORMATION, que no es ninguna de las otras tres cosas.
+    #     2026-12-29: antes esto exigía `NOT_ASSESSABLE` con la lectura `encounter_framing` al lado. Esa lectura
+    #     cuelga de la rama del hueco NO ligado (`curricular_behaviors.classify`, rama `GAP_AUTHORED_FRAMING`), así
+    #     que al cerrarse el hueco dejó de adjuntarse: hoy no queda en el censo ningún hueco de esa clase. No se
+    #     pierde ninguna guarda --`test_encounter_framing` la sigue ejerciendo sobre un hueco declarado-- pero que
+    #     la rama ya no se alcance desde el marco de Urgencia queda declarado como deuda, no tapado.
     import encounter_framing as ef
     import clinical_cases
     state = {"encounter_spec": {"clinical_case": clinical_cases.variant_by_id("acs_54m_inferior")}}
     reading = cb.read(live, "R1-07", framing=ef.framing_of(state))
     found = next(item for item in reading["behaviors"] if item["behavior_id"] == "R1-07·b1")
-    assert found["state"] == cb.NOT_ASSESSABLE
-    assert found["encounter_framing"], "dice si ESTE encuentro entregó el material"
-    assert found["gap_class"] == cb.GAP_AUTHORED_FRAMING
+    assert found["state"] == cb.INSUFFICIENT
+    assert found["evidence"] == [] and found["source"] == cb.DURING_THE_ENCOUNTER
+    assert "nothing" in found["why"].lower(), found["why"]
+    assert cb.STATE_MEANING[cb.INSUFFICIENT]
+    # con la respuesta del residente en el registro, el MISMO comportamiento sí queda observado, y por su campo
+    con_respuesta = cb.read(answered, "R1-07", framing=ef.framing_of(state))
+    visto = next(item for item in con_respuesta["behaviors"] if item["behavior_id"] == "R1-07·b1")
+    assert visto["state"] == cb.OBSERVED
+    assert [item["path"] for item in visto["evidence"]] == ["framing_use.handover_impression.words"]
+    # y el material sigue AL LADO, nunca contado como el comportamiento
+    assert [item["path"] for item in visto["context_evidence"]] == ["context.handover.interpretation"]
 
 
 def test_h3_the_two_reflection_gaps_are_not_closed_by_reading_the_reflection():
