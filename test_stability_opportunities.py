@@ -258,3 +258,32 @@ def test_g4_nada_de_esto_esta_registrado_ni_cableado():
     assert any("no registra ninguna oportunidad en el banco" in text for text in nots)
     assert any("ninguna pantalla la importa" in text for text in nots)
     assert any("no puntúa" in text for text in nots)
+
+
+# == H · «no intervenir» no se lee en el libro de órdenes, y se mide ===============================================
+def test_h1_un_libro_de_ordenes_vacio_es_una_ausencia_y_no_una_decision():
+    found = h.an_empty_order_book_reads_as()
+    silence = found["how_the_empty_book_reads"]["no_orders_and_nothing_said"]
+    assert silence["evidence"] is False
+    assert silence["absence"] == "THE_ENCOUNTER_RECORDED_IT_AND_IT_IS_EMPTY"
+    assert found["a_decision_and_a_silence_read_the_same"] is True
+
+
+def test_h2_vaciar_el_libro_de_ordenes_no_cambia_ningun_estado():
+    found = h.an_empty_order_book_reads_as()
+    assert found["emptying_the_order_book_changes_no_state"] is True
+    assert found["emptying_what_was_said_does_change_states"] is True
+
+
+def test_h3_la_no_intervencion_no_se_lee_como_desempeno_insuficiente():
+    found = h.an_empty_order_book_reads_as()
+    published = found["states_by_challenge"]["as_published"]
+    without = found["states_by_challenge"]["no_orders_but_the_reasoning_is_there"]
+    for challenge, states in published.items():
+        assert without[challenge][cb.NOT_OBSERVED_WITH_OPPORTUNITY] == states[cb.NOT_OBSERVED_WITH_OPPORTUNITY]
+    assert "no se lee en absoluto" in found["what_it_is_not"]
+
+
+def test_h4_la_limitacion_publicada_dice_lo_mismo_que_esta_medicion():
+    limitations = bank.DECLARATIONS["deciding_not_to_intervene"]["declaration"].observation_limitations
+    assert any("no distingue no intervenir de no haber pensado en intervenir" in text for text in limitations)

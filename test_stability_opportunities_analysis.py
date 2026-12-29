@@ -433,6 +433,66 @@ def an_order_is_not_understanding() -> dict:
                                                   "de la misma decisión")}
 
 
+def an_empty_order_book_reads_as() -> dict:
+    """La otra mitad del punto 10: ¿un libro de órdenes vacío se lee como DECISIÓN de no intervenir, o como ausencia?
+
+    Se mide sobre el encuentro de desarrollo ya publicado (`clinical_trace_example`), en tres variantes del **mismo**
+    registro: tal como está; con el libro de órdenes vaciado y el razonamiento intacto —que es «decidí no intervenir
+    y dije por qué»—; y con los dos vacíos —«no ordené nada y no dije nada»—. Si las dos últimas se leen igual, el
+    simulador no distingue una decisión de un silencio.
+
+    Vaciar sólo `reasoning.*` **no** vacía `expected_by_resident` ni `reassessment.resident`, que son otras casillas
+    del residente. Se dice, porque explica por qué dos retos siguen leyendo lo mismo en la tercera variante.
+    """
+    import copy
+
+    import clinical_trace_example as example
+    import curricular_behaviors as cb
+    import curricular_view as cv
+    published = example.build()["trace"]
+
+    def variant(*, empty_orders: bool = False, empty_reasoning: bool = False) -> dict:
+        trace = copy.deepcopy(published)
+        for step in trace["steps"]:
+            if empty_orders:
+                step["action"]["orders"] = {**step["action"]["orders"], "value": []}
+            if empty_reasoning:
+                for field in list(step["reasoning"]):
+                    step["reasoning"][field] = {"provenance": None, "source": None, "value": None}
+        return trace
+
+    variants = {"as_published": published,
+                "no_orders_but_the_reasoning_is_there": variant(empty_orders=True),
+                "no_orders_and_nothing_said": variant(empty_orders=True, empty_reasoning=True)}
+    how_the_empty_book_reads, states = {}, {}
+    for label, trace in variants.items():
+        found, gap = cv._evidence(trace["steps"][0], "action.orders")
+        how_the_empty_book_reads[label] = {"evidence": bool(found),
+                                           "absence": None if not gap else gap["absence"]}
+        states[label] = {challenge: cb.read(trace, challenge)["states"]
+                         for challenge in ("R1-04", "R2-01", "R3-01", "R2-04")}
+    deciding = how_the_empty_book_reads["no_orders_but_the_reasoning_is_there"]
+    silence = how_the_empty_book_reads["no_orders_and_nothing_said"]
+    return {
+        "how_the_empty_book_reads": how_the_empty_book_reads,
+        "states_by_challenge": states,
+        "a_decision_and_a_silence_read_the_same": deciding == silence,
+        "emptying_the_order_book_changes_no_state": (
+            states["as_published"] == states["no_orders_but_the_reasoning_is_there"]),
+        "emptying_what_was_said_does_change_states": (
+            states["as_published"] != states["no_orders_and_nothing_said"]),
+        "the_answer": ("un libro de órdenes vacío se lee como una AUSENCIA "
+                       f"(`{silence['absence']}`), y se lee **igual** haya o no explicado el residente por qué no "
+                       "intervino: la decisión de no intervenir no es representable en el libro de órdenes y sólo "
+                       "existe si la escribe"),
+        "and_the_good_news": ("vaciar el libro de órdenes no cambia **ningún** estado de los cuatro retos medidos: "
+                              "la lectura ya no depende de haber ordenado algo, que es lo que `TD-250` pedía. Lo "
+                              "que sí los cambia es vaciar lo que el residente dijo"),
+        "what_it_is_not": ("no es que la no intervención se lea como desempeño insuficiente: ningún estado empeora "
+                           "al vaciar el libro. Es que no se lee en absoluto"),
+    }
+
+
 def the_opportunity_layer_does_not_attribute_either() -> dict:
     """Lo mismo, pero en la capa de la oportunidad: que ninguna orden abra ni cierre ninguna de las tres nuevas."""
     from curricular_chain import stability_opportunities as so
@@ -505,6 +565,12 @@ def problems() -> list:
         found.append("hay vocabulario de juicio en alguna declaración")
     if not the_situation_discriminates()["none_is_present_on_the_untreated_control"]:
         found.append("alguna declaración nueva da verde sobre el control sin intervención")
+    empty_book = an_empty_order_book_reads_as()
+    if not empty_book["emptying_the_order_book_changes_no_state"]:
+        found.append("vaciar el libro de órdenes cambia algún estado: la lectura sigue dependiendo de haber "
+                     "ordenado algo y `TD-250` no estaría resuelta")
+    if an_order_is_not_understanding()["count"] > 1:
+        found.append("más de un comportamiento queda observado por la orden a solas: el residuo medido creció")
     return found
 
 
