@@ -10536,3 +10536,102 @@ hoy pospuesto.
 **Recomendación:** que cada capa lleve su criterio **en el código**, como `perfusion_view` ya hace, y que una prueba
 lo evalúe. No se implementa aquí porque tocaría nueve módulos de las capas de las Fases 3 a 6, y varios son de sólo
 desarrollo.
+
+### TD-700 — el arribo de la familia de ACS dejó de declarar la fracción reversible de su lactato
+
+**ABIERTA (2026-12-29).** Hallada al censar la llegada de los quince casos para el punto 7 del mandato
+(`docs/PHASE9_LACTATE_AND_PACO2.md` §7). `test_phase9_observables.py::test_c3_…`.
+
+El 2026-12-29 el adaptador de síndrome coronario agudo pasó de una referencia fija de la Fase 2 a `bank_arrival`
+(`TD-597`, punto 2 del mandato). **Ese cambio es correcto en lo que lo motivó**: la referencia llevaba una sistólica
+de 104 que coincidía con la de un solo paciente, y ahora los seis anclan desde su propio caso.
+
+Lo que no estaba medido es su efecto sobre el lactato:
+
+| | lactato | `arrival_lactate_excess` | basal del aclaramiento | ¿lo declara? |
+|---|---:|---:|---:|---|
+| referencia fija de la Fase 2 (`acs_reference.anchors`) | 3,10 | **2,10** | **1,00** | **sí** |
+| `bank_arrival`, hoy, los **seis** casos | 1,40 – 3,10 | **0,00** | la propia cifra de llegada | **no** |
+
+**Consecuencia medida:** `lactate_baseline = lactate − arrival_lactate_excess`, de modo que las **seis**
+trayectorias de ACS tienen hoy exactamente el mismo defecto que las dos de la hemorragia digestiva — su lactato
+**sólo puede subir**. Y, censados los quince casos de los seis adaptadores registrados, los que no pueden bajar **no
+son dos, son ocho**: `TD-548` llamó «la excepción» a la pareja de GI cuando era la única familia medida.
+
+**No es un defecto del mecanismo ni del anclaje.** Es una **declaración del caso que se perdió por el camino**: la
+referencia la declaraba con su fuente y el arribo del banco no declara ninguna.
+
+**Y ya tiene cinco pruebas rojas en el árbol, sin diagnosticar.** Comprobado en un `git worktree` limpio del commit
+base `2298569b` —sin un solo cambio— `test_lactate_production_clearance.py` da **5 fallas de 22**, y las cinco son
+esto:
+
+- `test_d1_llegan_con_deuda_veinte_exacta`: `acs_70f_left_main` **arriva con deuda 0,0 donde el arnés exige 20,0**;
+- `test_d2_y_nunca_vuelven_a_cero` y `test_d3_la_asimetria_de_la_llegada_se_ve_tambien_aqui`: la misma causa;
+- `test_g3_…`: las corridas cuyo lactato sube son **3** y el arnés espera **4** —`gi_bleed_57m`, `gi_bleed_72f` y
+  `pulmonary_embolism_61m`, sin ACS—;
+- `test_a2_las_diez_corridas_estan_medidas`: el censo de diez corridas ya no es el de hoy.
+
+El arnés de `TD-545` se escribió contra la referencia fija y **nadie había dicho por qué se puso rojo**. Las mismas
+cinco fallan igual en la rama `phase-9-lactate-paco2`, de modo que son **previas y no una regresión** de ese trabajo.
+
+**Qué la cierra.** La decisión clínica «qué parte del lactato de llegada es reversible» del registro único, extendida
+a ACS: es la misma pregunta en una segunda familia, y por eso **no se abre una decisión nueva**. Reparar el arribo sin
+esa decisión sería elegir una magnitud. Al cerrarse, las cinco pruebas de `TD-545` necesitan **requalificarse** contra
+el arribo que se decida, no «arreglarse»: lo que midieron era correcto para la referencia que ya no se usa.
+
+### TD-701 — el punto comprometido del lactato corre fuera de la banda que lo declara, y esa constante decide un signo
+
+**ABIERTA (2026-12-29).** Hallada al aislar la causa del cambio de signo de
+`docs/PHASE9_INTRAVASCULAR_BALANCE.md` §3.1 (`docs/PHASE9_LACTATE_AND_PACO2.md` §4).
+`test_phase9_observables.py::test_g1_…`, `test_g2_…`, `test_g3_…`, `test_k2_…`.
+
+`clinical_core.calibration` declara `lactate_clearance_tau_min` en **45 / 120 / 240** min, `PROVISIONAL`, con la
+justificación publicada «half-lives of roughly 0.5-3 h under resuscitation». El perfil comprometido de la
+hemorragia digestiva corre en **60**, que **no es ninguna de las tres posiciones**.
+
+Y no es una diferencia inocua. Medido con el rincón **fijo** y moviendo **sólo** `τ_L` por esa banda, sobre el brazo
+en el que el balance intravascular vuelve a cero:
+
+| rincón · caso | τ_L 45 | τ_L 60 | τ_L 120 | τ_L 240 | ¿cambia de signo? |
+|---|---:|---:|---:|---:|---|
+| `committed_default` · 57m | −2,250 | −1,686 | +0,011 | +1,580 | **sí** |
+| `lower` · 57m | −2,792 | −2,367 | −0,997 | +0,328 | **sí** |
+| `upper` · 57m | −1,536 | −0,827 | +1,187 | +2,982 | **sí** |
+| `committed_default` · 72f | −1,758 | −1,424 | −0,396 | +0,570 | **sí** |
+| `lower` · 72f | −2,036 | −1,772 | −0,907 | −0,063 | no (llega a −0,06) |
+| `upper` · 72f | −1,380 | −0,969 | +0,228 | +1,313 | **sí** |
+
+**5 de 6**, y el sexto a seis centésimas de cero. De modo que el cambio de signo entre rincones que la línea del
+balance intravascular observó **no es un efecto combinado: es `τ_L`**, y hoy la dirección en que el lactato responde
+a una reanimación completa la decide una constante sin valor elegido, leída en una posición que su propia banda no
+contempla.
+
+**Qué la cierra.** O bien una decisión docente que elija la posición dentro de la banda declarada, o bien la
+declaración explícita de que 60 es una cuarta posición con su propio fundamento. Esta línea **no elige ninguna**:
+elegir sería escribir fisiología.
+
+### TD-702 — la ganancia de la alternativa de `TD-372` está indefinida en catorce de los quince casos del banco
+
+**ABIERTA (2026-12-29).** Hallada al intentar generalizar la alternativa más allá de la hemorragia digestiva
+(`docs/PHASE9_LACTATE_AND_PACO2.md` §5.2). `test_phase9_observables.py::test_h1_…`, `test_h2_…`.
+
+`TD-372` dejó medida la alternativa —producir el lactato desde el **déficit del minuto**, como la carga ácida— con la
+misma forma de recurrencia del núcleo y «la única ganancia que no hay que inventar»,
+`k_f = exceso_llegada / (τ_L × déficit_llegada)`, que deja el minuto 0 en equilibrio.
+
+Esa ganancia exige un **déficit de llegada positivo**. Medido sobre los quince casos de los seis adaptadores
+registrados, pidiendo el punto de perfil por su constante: el déficit de llegada es positivo en **uno solo**,
+`pulmonary_embolism_61m` (0,15). En los otros **catorce** la expresión es 0/0, y la implementación publicada
+(`test_gi_oxygen_cascade.flow_driven_alternative`) la lee como cero, de modo que **la alternativa no produciría
+nada**.
+
+Es la misma causa aguas arriba que `D0` ya nombró —los casos no declaran severidad de llegada— ahora visible en el
+término de producción del lactato. **Es un callejón medido, no un fracaso**: dice exactamente qué lo abre.
+
+**Qué la cierra.** Declarar la severidad de llegada caso por caso (`C-D0`, abierta), o declarar una ganancia nueva,
+que el encargo del punto 7 prohíbe inventar. Mientras ninguna de las dos ocurra, la alternativa es ejecutable en un
+caso de quince y **no se puede someter a revisión docente sobre el banco**.
+
+**Qué NO la cierra.** Mover `debt_clearance_tau_min`: medido, con `τ_D` de 1 a 10 000 min la deuda vale **5,2787** en
+los seis valores, porque mientras dura un déficit la deuda **no se salda** (`P2I-2AC` / `P2I-2AD`), y vale **29,63
+veces** el déficit de ese minuto. Adoptar la alternativa sigue siendo una **enmienda del núcleo**, como `TD-372` dijo.
