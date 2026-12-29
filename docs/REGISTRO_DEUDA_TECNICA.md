@@ -9779,6 +9779,16 @@ cierra:** que la cifra de lectores deje de medir lo que dice medir. **Medido en:
 `docs/PHASE3_INTEGRATION_COST.md`, regenerado. **Decisión:** FD-SILENT-05.
 
 ### TD-600 · El trabajo respiratorio no llega a ningún observable
+*[2026-12-29, CORREGIDA Y PARCIALMENTE CERRADA por el punto 4 del mandato: el enunciado de abajo es **inexacto en
+los dos sentidos**. (a) La frecuencia respiratoria no lee la eficiencia **por diseño declarado**, no por un
+defecto: la semántica única de `W` del propio núcleo dice «no W → RR». (b) La PaCO2 **sí** la lee, y con magnitud
+grande: el escritor del asma la sube **+10,07 mmHg** en el caso severo (105,69 contra 95,62) y +5,66 en el leve, lo
+que es insuficiencia respiratoria hipercápnica y clínicamente correcto. El hueco **real** es que la PaCO2 **no está
+entre los observables que el derivado publica**, así que ninguna pantalla podría mostrarla; cerrarlo es una decisión
+de qué observa el simulador, no una constante. Queda abierta, aparte, una **segunda** cantidad distinta,
+`aux.respiratory_distress`, en cero por tres ausencias a la vez: el caso declara 0,0, el escritor no tiene campo de
+distress y los dos lectores están UNSET. Medido en `test_respiratory_work_connection.py`; decisiones FD-RESP-01 a
+FD-RESP-05; `docs/PHASE7_RESPIRATORY_WORK.md`.]*
 **Abierta:** 2026-12-29. **Qué pasa:** `asthma:p3-asthma-obstruction` mueve `aux.mechanics_efficiency` de 1,0 a
 0,905 en veinte minutos y **ningún observable la lee**; el núcleo no lee el trabajo respiratorio. **Por qué
 importa:** es el único defecto de integración real de los nueve escritores certificados, y explica que el asma dé
@@ -9831,3 +9841,23 @@ Enmienda 8, que separa el basal del observado. **Lo que no bloquea:** los **dos*
 transferencia es viable hoy. **Procedencia:** preexistente y general (asma y embolia idénticos antes de los cambios
 del 2026-12-29); en ACS el punto 2 movió la magnitud de −20,16 a −28,85 al pasar de una referencia fija al arribo
 real. **Medido en:** `test_pulse_rate_transfer.test_b2` y `test_b4`. **Decisión:** FD-PULSE-02 y FD-PULSE-03.
+
+### TD-605 · La PaCO2 del núcleo no está entre los observables publicados
+**Abierta:** 2026-12-29. **Qué pasa:** el trabajo respiratorio del asma llega a la PaCO2 con una magnitud grande
+(+10,07 mmHg en el caso severo), pero `DerivedView.to_dict()` **no publica la PaCO2**: para medirla hay que llamar
+a `analytic_paco2` a mano, que es lo que una pantalla no puede hacer. **Por qué importa:** es el destino clínico
+del único mecanismo propio del asma, y mientras no se publique esa familia seguirá sin que nada de su fisiología se
+vea — es la causa de fondo de su 0/11 en el puente curricular. **Qué la cerraría:** publicar la PaCO2 en el
+derivado, que es una decisión de **qué observa el simulador** y **no exige ninguna constante nueva**. **Riesgo si
+no se cierra:** que una familia entera corra sobre el núcleo con su mecanismo mudo. **Medido en:**
+`test_respiratory_work_connection.test_c1`. **Decisión:** FD-RESP-04.
+
+### TD-606 · El distress respiratorio está en cero por tres ausencias
+**Abierta:** 2026-12-29. **Qué pasa:** `aux.respiratory_distress` —el aferente no químico— vale 0 con y sin el
+escritor del asma, porque el caso declara `arrival_respiratory_distress = 0.0`, el escritor `AirwayObstruction` no
+tiene campo de distress y los dos lectores (`distress_to_respiratory_drive_gain`,
+`distress_to_sympathetic_gain`) están UNSET. **Por qué importa:** es una cantidad **distinta** de la eficiencia
+mecánica, y es la que representaría el trabajo que el paciente siente. **Qué la cerraría:** las tres cosas a la
+vez, y **cada una exige una decisión docente**, porque declarar una ganancia es elegir una constante y el punto 4
+lo prohíbe expresamente. **Lo que ya está:** la mecánica común está encendida en el asma, así que el invariante
+P2T-1A se cumpliría. **Medido en:** `test_respiratory_work_connection.test_d1`. **Decisión:** FD-RESP-05.

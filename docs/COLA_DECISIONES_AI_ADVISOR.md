@@ -5298,3 +5298,17 @@ sin relanzar ni cancelar ninguna ejecución. Expediente: `docs/PHASE7_CERTIFICAT
 **Sin:** transferir nada, abrir concesión, tocar `COMMON_VIEW_READERS`, sustituir el motor de ninguna familia,
 cambiar lo que ve el residente, editar `clinical_core/` ni abrir la Enmienda 8;
 `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. Expediente: `docs/PHASE7_PULSE_RATE_TRANSFER.md`.
+
+## 2026-12-29 · Punto 4: el trabajo respiratorio y sus observables (`TD-600`)
+
+| id | decisión | estado |
+|---|---|---|
+| FD-RESP-01 | **`TD-600` estaba mal diagnosticado.** Decía que la eficiencia mecánica no llega a ningún observable. Medido: la **PaCO2 sí la lee**, y el escritor del asma la sube **+10,07 mmHg** en el caso severo (105,69 contra 95,62) y +5,66 en el leve. La deuda queda **corregida en su sitio**, no borrada. | VERIFICADO |
+| FD-RESP-02 | **Que no mueva la frecuencia respiratoria es diseño declarado, no un defecto:** la semántica única de `W`, citada del propio núcleo, dice «Drive + availability → expressed RR; RR + mechanics efficiency + need → W; W → PaCO2; **no W → RR**». | VERIFICADO |
+| FD-RESP-03 | **La física es clínicamente coherente y no hizo falta ninguna constante nueva:** una PaCO2 de 105,7 mmHg en un asma severa es insuficiencia respiratoria hipercápnica, y el caso severo retiene más que el leve. | VERIFICADO |
+| FD-RESP-04 | **El hueco real es que el destino no se publica:** la PaCO2 **no está** entre los observables que `DerivedView.to_dict()` publica, así que ninguna pantalla podría mostrarla aunque hubiera concesión. Cerrarlo es una decisión de **qué observa el simulador**, no una constante. | DECLARADO |
+| FD-RESP-05 | **El distress respiratorio es una segunda cantidad, distinta, y sigue en cero por tres ausencias a la vez:** el caso declara `arrival_respiratory_distress = 0.0`, el escritor `AirwayObstruction` no tiene campo de distress, y los dos lectores están UNSET. La mecánica común **sí** está encendida, así que el invariante P2T-1A se cumpliría. **Declarar una ganancia es elegir una constante**, y el punto 4 lo prohíbe. | DECLARADO |
+| FD-RESP-06 | **Cinco de las seis relaciones quedan medidas**; el **agotamiento no**, y se declara así: exigiría una constante de tiempo que el núcleo no declara, y no se inventa para conseguir un cambio visible. | VERIFICADO |
+
+**Sin:** declarar ninguna ganancia, ningún distress de llegada, publicar ningún observable, editar `clinical_core/`,
+añadir física nueva ni cambiar lo que ve el residente. Expediente: `docs/PHASE7_RESPIRATORY_WORK.md`.
