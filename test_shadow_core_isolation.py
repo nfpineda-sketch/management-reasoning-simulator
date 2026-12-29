@@ -162,7 +162,11 @@ HARNESS = "runtime_shadow_evidence"
 #: y esta guarda llevaba rojo desde entonces sin que nadie la corriera, porque no está en los bloques obligatorios
 #: (`TD-575`). Se declara, que es lo que corresponde —es una capa transitoria de desarrollo, y su propia guarda de
 #: transitoriedad lo exige—, y la exención queda cubierta por la medición de abajo. `TD-574`.
-DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms"})
+#: 2026-12-29, punto 3 del mandato: `phase8_chronotropic` es la arquitectura cronotrópica experimental de la Fase 8.
+#: Lee el núcleo a propósito —de eso se trata: SEPARA las ocho cantidades que el núcleo ya tiene y no edita ninguna—,
+#: y se declara aquí ANTES de que nadie la corra, que es justo lo que `TD-574` no se hizo con `phase6_mechanisms`.
+#: La exención la cubre la medición de abajo: nada que no sea una prueba la importa.
+DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms", "phase8_chronotropic"})
 
 
 def test_no_runtime_module_but_the_declared_shadow_bridge_imports_the_core():

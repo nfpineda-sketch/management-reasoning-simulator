@@ -9872,3 +9872,16 @@ devuelva eficiencia mecánica — lo que exige **una magnitud** (cuánta eficien
 **decisión docente**. **Recomendación:** construirlo como candidato reversible con testigos LOW/CENTER/HIGH sobre
 la eficiencia ya existente, sin elegir ninguno, igual que se hizo con el tono vascular. **Medido en:**
 `test_respiratory_observable_publication.test_d1`. **Decisión:** FD-PACO2-06.
+
+### TD-610 · La arquitectura cronotrópica está en una capa, no en el núcleo
+**Abierta:** 2026-12-29. **Qué pasa:** las ocho cantidades del punto 3 del mandato están separadas y verificadas en
+`phase8_chronotropic/`, una capa de **sólo desarrollo**, porque llevarlas al núcleo sería la **Enmienda 8** y abrirla
+exige una **sexta re-ligación** de las concesiones (presión V11 → V12, norepinefrina V9 → V10 y el par), que el
+encargo de esa etapa tenía prohibido tocar. **Por qué importa:** mientras viva en la capa, nada ejecutable lee la
+separación: el núcleo sigue informando `arrival_sympathetic_bpm = 0.0` donde el basal se lee de la observada, y esa
+resta discrepa hasta **52,0 /min** del incremento que de verdad llega al pulso. **Qué la cerraría:** abrir la Enmienda
+8 cuando la séptima deje de estar `CANDIDATE`; la inserción está **declarada y su reversión probada byte a byte**, sin
+aplicar, en `phase8_chronotropic/insertion.py`. **Lo que ya está:** la invariancia medida sobre los dos pacientes de
+GI (61 derivadas, 61 estados y el mismo digesto), el análisis de sensibilidad con los tres testigos de
+`gi_reference.RESTING_HR` —ninguno elegido— y el itinerario de los cuatro mecanismos. **Medido en:**
+`test_phase8_chronotropic_architecture.py` (`test_d1`, `test_d2`, `test_b1`). **Decisión:** pendiente, docente.
