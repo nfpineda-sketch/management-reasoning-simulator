@@ -422,3 +422,18 @@ lactato y la hemoglobina; dos para el pH— **vienen del motor de familias hered
 están validadas clínicamente. Se copian para una sola cosa: poder preguntar por el número que el residente ve en
 lugar del número interno, que es la pregunta equivocada. Queda dicho aquí, como ya se hizo en la línea del relleno y
 en la respiratoria.
+
+**Verificación de este candidato** (2026-12-29, rama `phase-9-gi-domain-sequence`, desde
+`01e61a07094e54c011c35e7e8ae0879b7dfcb850`):
+
+| qué | resultado |
+|---|---|
+| `python3.11 -m pytest test_gi_domain_sequence.py -q` | **34 pasan, 0 fallan** (5 m 20 s) |
+| `python3.11 run_regressions.py` | **56/56 guiones activos**; 10 retirados, conservados y no corridos |
+| censo de módulos raíz (`ls *.py \| grep -v "^test_" \| wc -l`) | **370**, sin cambio |
+| llamadas de IA de la aplicación | **0**, comprobado por AST sobre el arnés |
+| banderas, concesiones e instantáneas | **ninguna tocada**; `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` |
+
+**Lo que esta verificación NO dice.** No es una certificación técnica: no corrió la suite completa sobre un
+candidato inmutable en CI, y el linaje activo (`PHASE2_AMENDMENT_7`) sigue en `CANDIDATE`. Y no es validación
+clínica ni educativa de nada: **cero trayectorias revisadas por una persona docente.**
