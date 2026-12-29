@@ -5342,3 +5342,17 @@ añadir física nueva ni cambiar lo que ve el residente. Expediente: `docs/PHASE
 **Sin:** editar ni importar `clinical_core/`, abrir enmienda, declarar ninguna ganancia (`TD-606` sigue abierta),
 mapear el broncodilatador, cablear la PaCO2 a ninguna pantalla ni conceder autoridad.
 Expediente: `docs/PHASE7_RESPIRATORY_PUBLICATION.md`.
+
+## 2026-12-29 (noche) · Punto 2: la discrepancia de frecuencia de llegada
+
+| id | decisión | estado |
+|---|---|---|
+| FD-RATE3-01 | **No es un defecto de mapeo.** `intrinsic_sinus_rate` existe y vale 80,0 en los taquicárdicos porque es el **punto medio de una banda candidata de incertidumbre** que el propio núcleo declara «60 / 80 / 100 per case, candidate uncertainty, **never identified**», topada por la observada. Cuatro casos topados, cinco en el punto medio, uno sin intrínseca; huecos de 22 a 52 /min. | VERIFICADO |
+| FD-RATE3-02 | **Corrección:** `docs/PHASE7_ARRIVAL_HEART_RATE.md` dijo que la compensación simpática «no tiene campo». **Es falso y se corrige:** el pulso se deriva como `rhythm.rate_bpm + sympathetic_increment(drive, chronotropic_reserve_bpm)`, y el impulso **varía entre pacientes** (embolia 0,6315, bradicardia CCB 0,4000, ACS inferior 0,1556). | VERIFICADO |
+| FD-RATE3-03 | **La causa última del salto del asma es que la obstrucción no genera impulso simpático** (drive 0,0000 en los dos casos): el núcleo no tiene el distress ni los β-agonistas conectados al impulso. **`TD-606` y la discrepancia de frecuencia del asma son el mismo problema**, porque el lector que lo conectaría es `distress_to_sympathetic_gain`. | VERIFICADO |
+| FD-RATE3-04 | **No se tapa el salto igualando la intrínseca a la observada:** sería inventar un basal, que el punto 5 prohíbe, y destruiría la banda de incertidumbre declarada a propósito. | DECLARADO |
+| FD-RATE3-05 | **El veredicto de transferencia es estructural, no de magnitud:** la condición es la banda topada. Cuatro casos la cumplen; el bloqueo de los otros seis **es correcto**, no un pendiente que se arrastra. | VERIFICADO |
+| FD-RATE3-06 | **Recomendación:** declarar el distress de llegada por caso y su ganancia simpática como **candidato reversible con testigos LOW/CENTER/HIGH, ninguno elegido**, en la arquitectura de la **Enmienda 8** y en **rama independiente**, nunca sobre este linaje mientras la séptima esté pendiente. | PENDIENTE |
+
+**Sin:** tocar ninguna banda, elegir testigo, declarar ganancia ni reserva, abrir la Enmienda 8 sobre este linaje ni
+transferir ningún observable. Expediente: `docs/PHASE7_ARRIVAL_RATE_DISCREPANCY.md`.

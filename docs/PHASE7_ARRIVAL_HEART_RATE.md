@@ -1,5 +1,14 @@
 # Las seis cantidades de la frecuencia cardíaca de llegada
 
+> **CORRECCIÓN del 2026-12-29 (noche), FD-RATE3-02.** Este documento concluyó que la compensación
+> simpática «no tiene campo». **Es falso.** El núcleo deriva el pulso como `rhythm.rate_bpm +
+> sympathetic_increment(sympathetic_drive(...), anchors.chronotropic_reserve_bpm)`, y el impulso varía
+> entre pacientes (embolia 0,6315; bradicardia por calcioantagonista 0,4000; ACS inferior 0,1556; **asma
+> 0,0000**). Lo que falta no es el canal sino **su entrada**: el distress respiratorio, que vale 0 en los
+> diez pacientes. Las demás cifras de este documento no cambian. Ver
+> `docs/PHASE7_ARRIVAL_RATE_DISCREPANCY.md`.
+
+
 **Decisión que lo autoriza:** punto 5 del mandato del 2026-12-29 (`TD-594`) — «**La frecuencia observada al ingreso
 no debe convertirse automáticamente en el estado fisiológico basal.** Busca una solución común y prueba su
 comportamiento en pacientes con mecanismos diferentes.»
