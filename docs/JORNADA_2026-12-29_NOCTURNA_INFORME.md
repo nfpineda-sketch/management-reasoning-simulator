@@ -542,3 +542,27 @@ verificación**, y subirle el tiempo la aplaza sin resolverla.
 fino antes que dar más tiempo**. Las pruebas de reconstrucción están amontonadas en un mismo fragmento; con 6 u 8
 fragmentos en vez de 4 el reparto las separa **sin tocar ninguna garantía**. Subir el timeout sería lo segundo, y
 sólo si el reparto no basta, porque cada enmienda nueva volvería a agotarlo.
+
+## 15.7-quater · RESULTADO DE LA CERTIFICACIÓN: **falló, y la causa es un círculo**
+
+**Los cuatro fragmentos fallaron.** No sólo el que agotó su tiempo. Corrijo lo escrito en 15.7-bis y 15.7-ter: «por
+tiempo y no por fisiología» es cierto **del fragmento 3** y **falso del run entero**.
+
+| fragmento | segundos | archivos | corridas | fallas | errores |
+|---|---:|---:|---:|---:|---:|
+| 0 | 11 692 | 29 | 745 | 3 | 0 |
+| 1 | 12 010 | 31 | 637 | 4 | 0 |
+| 2 | 10 957 | 30 | 909 | **52** | **26** |
+| 3 | 5 400 | 2 | 0 | 0 | 0 |
+
+**Reproducido localmente con cifras idénticas** —`52 failed, 143 passed, 26 errors`—, así que no es la plataforma.
+La cadena: la séptima es `CANDIDATE` → la compuerta no concede → el sitio de autoridad no se crea → `self.site` es
+`None` → `self.site.halted` revienta.
+
+**El círculo:** certificar exige que esas pruebas pasen; que pasen exige que la compuerta conceda; que conceda exige
+el núcleo **certificado**. **La enmienda no puede certificarse mientras no esté certificada.** Eso explica las
+cuatro certificaciones fallidas de la jornada, **ninguna por fisiología**.
+
+**No lo he tocado**, y es deliberado: cambiar 78 mediciones de autoridad es un cambio arquitectónico de la
+verificación, y eso se decide, no se hace de noche. Tres salidas, con recomendación, en
+`docs/PHASE7_CERTIFICATION_DEADLOCK.md`; registrado como `TD-616`, que **generaliza `TD-614`** de una prueba a 78.
