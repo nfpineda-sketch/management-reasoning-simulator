@@ -268,10 +268,13 @@ dice, porque es el escenario clínicamente realista:
 veredicto de la lectura es uno solo en los dos pacientes: `THE_SCALE_IS_NOT_RESOLVED_BY_A_LONGER_HORIZON`. La escala
 sigue siendo `C-D7`, abierta a propósito, y alargar el reloj no cambia una tasa.
 
-Conviene además señalar una **convergencia** que no es una elección: la tasa que haría falta para alcanzar el umbral
-publicado de clase II dentro del horizonte publicado —6,25 mL/min— es exactamente el punto del barrido en el que, en
-el estudio del balance ya publicado, el signo del balance cambiaba con dos unidades al minuto 120. Dos caminos
-independientes apuntan a la misma región. **No se elige**: se reporta.
+Conviene además señalar una **convergencia** que no es una elección. La tasa que haría falta para alcanzar el umbral
+publicado de clase II dentro del horizonte publicado es **6,25 mL/min**, y ésa es exactamente la primera fila del
+barrido ya publicado (`docs/PHASE9_INTRAVASCULAR_BALANCE.md` §3) en la que el paciente, con **dos** unidades y al
+minuto 120, termina **peor que su llegada** (`DETERIORATED`, neto −90,93 mL; el signo cambia justo antes, a 5,00
+mL/min, donde el neto es exactamente cero). Es también la celda que ese estudio señala como la que enseña las dos
+mitades del principio a la vez. Dos caminos independientes —un umbral publicado de pérdida y el punto de equilibrio
+de la reposición— apuntan a la misma región. **No se elige**: se reporta, y sigue siendo `C-D7`.
 
 ---
 
