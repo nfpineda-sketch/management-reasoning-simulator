@@ -359,3 +359,86 @@ CONDUCTION_RETIREMENT: dict = {
         "ningún perfil del árbol declara la regla: el campo está UNSET y el núcleo no lo lee",
     ),
 }
+
+
+# == El itinerario de cada mecanismo, del mandato del 2026-12-29, punto 6 =========================================
+# «No quiero acumular nuevas enmiendas que permanezcan indefinidamente apagadas. Cada mecanismo debe tener un
+# itinerario explícito desde candidato experimental hasta integración, activación controlada, revisión de pacientes
+# completos y retiro de su implementación transitoria.»
+#
+# Las seis etapas, en orden. Ninguna se salta y tener las anteriores no concede la siguiente, igual que la escalera
+# curricular. El itinerario DECLARA dónde está cada mecanismo y qué paso concreto falta; no concede ningún paso.
+ITINERARY = ("EXPERIMENTAL_CANDIDATE", "INTEGRATED_IN_THE_COMMON_CORE", "CONTROLLED_ACTIVATION",
+             "COMPLETE_PATIENT_REVIEW", "TRANSITIONAL_LAYER_RETIRED", "CLINICALLY_VALIDATED")
+
+#: Dónde está cada mecanismo hoy, MEDIDO, y cuál es el paso siguiente con su bloqueo nombrado. Una fila sin
+#: `blocked_by` es una fila que miente: si nada la bloquea, el paso ya se puede dar.
+MECHANISM_ITINERARY = {
+    "structural_conduction_block": {
+        "stage": "INTEGRATED_IN_THE_COMMON_CORE",
+        "amendment": "PHASE2_AMENDMENT_6",
+        "next_step": "CONTROLLED_ACTIVATION",
+        "blocked_by": ("la familia de la bradicardia es el ÚNICO de los diez adaptadores registrados que no corre un "
+                       "curso por el núcleo (`anchors` sin implementar), así que la regla se puede declarar pero no "
+                       "hay paciente de esa familia al que aplicársela"),
+        "equivalence_with_the_layer": "MEASURED_AND_EXACT_on_the_one_case_that_declares_a_block",
+        "retirement_plan": "CONDUCTION_RETIREMENT, medido: retirarla no cambiaría ninguna cifra del banco",
+    },
+    "arrival_impairment_provenance": {
+        "stage": "EXPERIMENTAL_CANDIDATE",
+        "amendment": "PHASE2_AMENDMENT_7 (no abierta)",
+        "next_step": "INTEGRATED_IN_THE_COMMON_CORE",
+        "blocked_by": ("nada técnico: la física está escrita y no pide magnitud. Falta abrir la etapa con su "
+                       "reversión probada y re-ligar las tres concesiones"),
+        "equivalence_with_the_layer": "NOT_APPLICABLE_no_transitional_implementation_exists",
+        "retirement_plan": "no hay capa transitoria que retirar: la procedencia no existe en `phase6_mechanisms`",
+    },
+    "consciousness_cause_separation": {
+        "stage": "EXPERIMENTAL_CANDIDATE",
+        "amendment": "PHASE2_AMENDMENT_7 (no abierta)",
+        "next_step": "INTEGRATED_IN_THE_COMMON_CORE",
+        "blocked_by": ("dos de las cinco causas no tienen canal propio: el sustrato no tiene ninguno y la depresión "
+                       "farmacológica comparte el canal estático de la lesión estructural. Darles canal es "
+                       "estructura; DESCARGARLOS pide una constante de relajación que es decisión docente"),
+        "equivalence_with_the_layer": "the layer's `independent_composition` is a candidate rule, not a mapping",
+        "retirement_plan": "`phase6_mechanisms/consciousness.py` se retira cuando las cinco causas tengan canal",
+    },
+}
+
+
+def itinerary_problems() -> list:
+    """Cada fila del itinerario está completa, en orden, y nombra su bloqueo. Una etapa fuera de la escalera, un
+    paso siguiente que no es el que sigue, o un bloqueo vacío son problemas."""
+    problems = []
+    for name, row in MECHANISM_ITINERARY.items():
+        if row["stage"] not in ITINERARY:
+            problems.append(f"{name}: etapa fuera de la escalera: {row['stage']!r}")
+            continue
+        here = ITINERARY.index(row["stage"])
+        if here + 1 >= len(ITINERARY):
+            continue
+        if row["next_step"] != ITINERARY[here + 1]:
+            problems.append(f"{name}: el paso siguiente de {row['stage']} es {ITINERARY[here + 1]}, "
+                            f"no {row['next_step']}")
+        if not str(row.get("blocked_by") or "").strip():
+            problems.append(f"{name}: no nombra qué lo bloquea, así que el paso ya se podría dar")
+    return problems
+
+
+def adapters_that_run_a_course() -> dict:
+    """Qué adaptadores registrados pueden correr un curso por el núcleo. Medido llamando, no leído de una lista."""
+    import runtime_shadow_families as rsf
+    out = {}
+    for name, adapter in sorted(rsf.REGISTERED_ADAPTERS.items()):
+        case_id = list(adapter.cases)[0] if adapter.cases else None
+        take = getattr(adapter, "witness", None)
+        witness = take(getattr(adapter, "amendment_2_witness", None) or "CENTER_REFERENCE") if callable(take) else None
+        try:
+            adapter.anchors(case_id, witness)
+        except NotImplementedError:
+            out[name] = False
+        except Exception as error:  # una causa distinta de la que se mide: se declara en vez de contarse como falsa
+            out[name] = f"OTHER:{type(error).__name__}"
+        else:
+            out[name] = True
+    return out

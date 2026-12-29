@@ -9453,7 +9453,7 @@ ejecución**, que ninguno de los paquetes de sólo desarrollo sea alcanzable. Se
 
 ## TD-575 · Las guardas de aislamiento no están en los bloques obligatorios
 
-**Fecha:** 2026-12-28 · **Estado:** abierto
+**Fecha:** 2026-12-28 · **Decisión:** `FD-A7-02` · **Estado:** **cerrado** el 2026-12-29
 
 `TD-574` estuvo rojo un día entero sin que nadie lo notara porque `test_shadow_core_isolation.py` **no** lo pide el
 selector de bloques obligatorios (`test_verification_blocks_analysis.ordenes`) al tocar `phase6_mechanisms/` ni
@@ -9463,6 +9463,14 @@ la aplicación no alcance el núcleo— equivalente en importancia a las tres qu
 **Pendiente de decisión:** añadirlo como cuarto bloque obligatorio, o hacer que el selector lo pida cuando el diff
 toque un paquete de sólo desarrollo o el núcleo. No se hizo aquí porque cambiar la lista de bloques obligatorios
 afecta a todo encargo posterior y conviene decidirlo aparte.
+
+**Resuelto** el 2026-12-29 por el punto 5 del mandato de esa fecha, que autoriza el cuarto bloque «cuando corresponda
+al impacto del cambio». Se tomaron **las dos** opciones a la vez, que no se excluían: `BLOQUE_AISLAMIENTO` existe como
+cuarto bloque **y** el selector lo pide sólo cuando el diff toca el núcleo común, un paquete de sólo desarrollo
+(`clinical_core/`, `phase6_mechanisms/`) o un módulo raíz de la aplicación. Las **dos direcciones** están medidas con
+casos reales (`isolation_block_problems()`): lo pide para `TD-574` y para la apertura de la séptima enmienda, y **no**
+lo pide ante documentos ni ante arneses `test_`, porque un bloque que se pidiera siempre no distinguiría nada. El
+verificador de la skill lo calcula él mismo y falla cerrado: una ruta que no sabe clasificar exige **los cuatro**.
 
 ## TD-576 · El mismo pin de linaje estaba escrito tres veces en el par
 
@@ -9543,3 +9551,51 @@ línea, y tres pruebas quedaron rojas por **trabajo legítimo ajeno** (también 
 **Reparado** derivando la partición de `REGISTERED_ADAPTERS` en vez de fijarla, y midiendo la invariancia que la
 prueba de verdad quería proteger: que **importar y ejercitar este arnés no registre ningún adaptador** —el registro es
 el mismo antes y después—, con los seis certificados como subconjunto del registro.
+
+
+## TD-582 · La generación del módulo de etapa corrió dos nombres un escalón
+
+**Fecha:** 2026-12-29 · **Decisión:** `FD-A7-09` · **Estado:** cerrado
+
+`clinical_core/amendment_7.py` se generó desde el de la sexta con sustituciones sistemáticas, y dos nombres quedaron
+corridos: la etapa exponía `amendment_5_tree` donde debía exponer `amendment_6_tree` —el árbol de **su** predecesora,
+que es el único que una etapa sabe reconstruir—, y su veredicto propio sobre la predecesora se llamaba
+`amendment_5_verifies`, **pisando** al delegado del mismo nombre: la etapa respondía por su predecesora cuando le
+preguntaban por la anterior a ella, y el valor devuelto era correcto para otra pregunta. Faltaban además
+`amendment_3_digest_now` y `amendment_1_verifies`, de modo que el linaje ofrecía **cero** ancestros reconstruibles en
+vez de siete. **Reparado** y medido: los siete ancestros con método de recomputación lo tienen, y el nombre de cada
+función va por el miembro del que habla.
+
+**Lección medible:** una sustitución sistemática sobre un módulo de etapa no se da por buena sin comprobar, contra la
+etapa anterior, que la lista de funciones públicas quedó **desplazada una posición** y no copiada.
+
+## TD-583 · Cinco guardas leían «su» entrada del linaje por posición
+
+**Fecha:** 2026-12-29 · **Decisión:** `FD-A7-10` · **Estado:** cerrado
+
+`test_phase2_amendment_6_lineage.py` tomaba la entrada de linaje de la sexta enmienda como `rs.CORE_LINEAGE[-1]` y la
+de la quinta como `[-2]`. Al abrir la séptima, `[-1]` pasó a nombrar a la séptima y `[-2]` a la sexta: las pruebas
+seguían afirmando lo mismo, pero **de la etapa equivocada**, y una de ellas pasaba por esa razón. Ahora las cinco
+resuelven la entrada **por su nombre** y fallan si desaparece, que es lo que deben proteger.
+
+Dos de ellas afirman que una etapa `CANDIDATE` es **rechazada** por la compuerta, lo que bajo la vista previa de
+certificación es falso por construcción. Llevan ahora el marcador `real_core_lineage`, que el propio plugin de la
+vista previa ofrece para devolver la lectura real: borrar la variable de entorno **no servía**, porque el plugin la
+lee una sola vez en una fixture de sesión y el parche ya está puesto cuando la prueba corre. Se eligió el marcador en
+vez de saltar las pruebas: así siguen comprobando lo que protegen en las dos corridas, la de certificación y la
+ordinaria.
+
+## TD-584 · El digesto del núcleo se fijó tres veces antes de que la etapa estuviera estable
+
+**Fecha:** 2026-12-29 · **Estado:** cerrado, con procedimiento
+
+Al abrir la séptima enmienda el digesto del núcleo se fijó en el linaje, en el registro, en las dos concesiones y en
+el par, y luego la etapa **siguió editándose** (los nombres de `TD-582`, un comentario). El digesto cubre todas las
+fuentes del núcleo, así que cada edición lo movía y el linaje devolvía `NOT_IN_THE_LINEAGE`: el síntoma era que la
+compuerta dejaba de reconocer el núcleo **activo**, no un error de cálculo.
+
+**Resuelto** con un repunte reproducible que recalcula el digesto, lo sustituye en los cinco sitios y **recalcula las
+dos huellas de concesión por el nombre de su constante**, no por su valor anterior —sustituir el valor dependía de
+leerlo antes y fallaba **en silencio** si entre medias el archivo cambiaba, que fue lo que pasó la primera vez—. El
+procedimiento es: fijar el digesto **al final**, cuando la etapa ya no se toca, y volver a correrlo tras cualquier
+edición posterior del núcleo.

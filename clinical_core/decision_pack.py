@@ -832,7 +832,10 @@ PACK_DIGEST_EXCLUDED = ("clinical_core/decision_pack_markdown.py", "clinical_cor
                         # razón que la de la quinta: NADA ejecutable la importa -- `integration` no la carga y la
                         # lee la capa de desarrollo de la Fase 3 --, así que no puede cambiar ninguna tabla de este
                         # paquete; y el registro del paquete está pinchado por bytes en el índice histórico.
-                        "clinical_core/amendment_6.py", "clinical_core/conduction.py")
+                        "clinical_core/amendment_6.py", "clinical_core/conduction.py",
+                        # PHASE2_AMENDMENT_7: su modulo de etapa. Su fisica, `arrival_consciousness.py`, SI es
+                        # fuente del paquete, igual que la de la sexta: es fisica y el digesto debe cubrirla.
+                        "clinical_core/amendment_7.py")
 
 
 def pack_sources() -> dict[str, str]:

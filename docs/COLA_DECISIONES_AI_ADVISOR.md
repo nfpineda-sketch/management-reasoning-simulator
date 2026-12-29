@@ -4985,3 +4985,33 @@ ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`); sin promov
 el residente; sin tocar el lector, `family_parser.py`, `active_order_context.py`, `clinical_cases.py`, `validation/`,
 los baselines ni ningún registro sellado anterior; sin tocar `demo-estable` ni su despliegue; sin PR, merge ni
 despliegue; piloto con residentes **pospuesto**.
+
+## 2026-12-29 · Enmienda 7 del núcleo común: la procedencia del deterioro de llegada y las cinco causas separadas
+
+Autorizado por el mandato del 2026-12-29, puntos 2 («Consciencia. Avanza ahora con esta enmienda como prioridad
+fisiológica. Integra los mecanismos comunes de deterioro, recuperación y recaída, preservando la separación entre
+presión, perfusión, entrega de oxígeno, sustrato metabólico y depresión farmacológica»), 5 y 6.
+Expediente: `docs/PHASE2_AMENDMENT_7_CONSCIOUSNESS.md`. Medición que la abrió:
+`docs/PHASE7_CONSCIOUSNESS_RECOVERY_FINDING.md`.
+
+| Decisión | Qué se resolvió | Estado |
+|---|---|---|
+| **FD-A7-01** | **Se abre `PHASE2_AMENDMENT_7`**, octavo miembro del linaje, digesto `091a6445…` sobre **154 fuentes**, registro `docs/revision/PHASE2_AMENDMENT_7.json`. Añade `clinical_core/arrival_consciousness.py` y **una** inserción declarada en cada uno de `derived.py` y `decision_pack.py`, cuya reversión se **prueba** byte a byte. La Enmienda 6 y todas las anteriores se **reconstruyen** desde él en cada verificación. | `CANDIDATE`, **no certificada** |
+| **FD-A7-02** | **Cuarto bloque obligatorio de verificación**, autorizado por el punto 5: las **guardas de aislamiento** (`test_shadow_core_isolation.py`, `test_phase3_site_isolation.py`). El selector lo pide cuando el diff toca el núcleo común, un paquete de sólo desarrollo o un módulo raíz de la aplicación, y **no** lo pide ante documentos ni ante arneses `test_`: las dos direcciones están **medidas** con casos reales. Cierra `TD-575`. | Cerrado |
+| **FD-A7-03** | **Ninguna magnitud nueva.** El piso de llegada se **lee** de `systemic_consciousness.ARRIVAL_FLOOR`; los cortes de categoría no se tocan; la partición en cuatro procedencias **suma exacto** el piso que la enmienda certificada ya declara. **Nada descarga**: una carga reversible de llegada necesitaría una constante de tiempo que esta etapa **no tiene y no inventa**. | Medido |
+| **FD-A7-04** | **La regla está definida y NO elegida.** `arrival_impairment_provenance_rule` entra `UNSET`; ningún perfil del árbol la declara. Lo **no declarado por el caso** NO es `STRUCTURAL`: no declarar no es declarar irreversible. Una clase desconocida **falla cerrado**. Qué caso declara qué procedencia es **decisión docente pendiente**. | Pendiente |
+| **FD-A7-05** | **Las cinco causas del punto 2 llegan hoy a TRES destinos**, medido: presión, perfusión y entrega comparten `F`; el **sustrato metabólico no tiene canal**; la depresión farmacológica comparte `N`, que es **estático**. La separación que el punto 2 pide **no existe todavía**: esta etapa la deja **declarada y medible**. Construirla —recuperación y recaída— es el **siguiente tramo** del itinerario, no algo hecho aquí. | Declarado, no construido |
+| **FD-A7-06** | **La invariancia se mide sobre pacientes:** con la regla `UNSET`, `gi_bleed_57m` y `gi_bleed_72f` dan **61 derivadas y 61 estados idénticos** a los del árbol reconstruido desde la sexta. El **digesto de la trayectoria sí cambia**, porque cubre el perfil: se **exige** en vez de esconderse. | Medido |
+| **FD-A7-07** | **Tres re-ligaciones puras de linaje**, porque abrir la enmienda detuvo la autoridad viva de desarrollo de presión de GI: presión **V11** (`03a8d718…`), norepinefrina **V9** (`41487a38…`) y la **quinta** re-ligación del par, con el pin declarado **una vez** en `REBOUND_CORES`. Ninguna versión anterior se muta y la condición `certified` de la compuerta **no se toca**. | Cerradas |
+| **FD-A7-08** | **El itinerario del punto 6 está declarado y probado** por mecanismo (`MECHANISM_ITINERARY`, `itinerary_problems()`): seis etapas, de candidato experimental a validación clínica. Medido: el bloqueo de conducción está `INTEGRATED_IN_THE_COMMON_CORE` y **no avanza** porque la bradicardia **no corre** por el núcleo (`anchors` sin implementar), de modo que el curso completo **no se puede comprobar** y la capa transitoria **no se retira**; los dos mecanismos de esta etapa están en `EXPERIMENTAL_CANDIDATE`. | Medido |
+| **FD-A7-09** | **Defectos de la propia apertura, hallados y reparados:** la generación del módulo de etapa corrió dos nombres un escalón —la séptima exponía el árbol de la quinta como si fuera el de su predecesora, y su veredicto propio **pisaba** al delegado, de modo que respondía por su predecesora cuando le preguntaban por la anterior— y faltaban dos métodos de recomputación (`TD-582`). Reparado y medido: los siete ancestros con método lo tienen. | Cerrado |
+| **FD-A7-10** | **Cinco guardas repuntadas sin aflojarlas:** el arnés de la sexta leía «su» entrada del linaje por **posición** (`CORE_LINEAGE[-1]`, `[-2]`), que al abrir la séptima pasó a nombrar a otra etapa — la prueba seguía verde afirmando lo mismo **de la etapa equivocada**. Ahora se resuelven **por nombre**, y las dos que afirman que una etapa `CANDIDATE` es rechazada llevan el marcador `real_core_lineage` que el propio plugin ofrece, en vez de saltarse (`TD-583`). | Cerrado |
+| **FD-A7-11** | **Tres fallas PREVIAS demostradas, no atribuidas:** `test_phase3_grant_supersession.py` deja tres rojas sin la vista previa de certificación, y fallan **igual** sobre `498b9c7`, antes de esta etapa: ese archivo exige un linaje certificado y el núcleo activo era ya `CANDIDATE` con la sexta. Medido en un worktree limpio, no supuesto. | Previas |
+
+**Sin:** certificación técnica, validación clínica ni educativa; sin magnitud aprobada ni regla elegida; sin
+recuperación ni recaída implementadas; sin canal propio para el sustrato ni para la depresión farmacológica; sin
+ampliar ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`, `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED`
+sigue abierta); sin cambiar lo que ve el residente; sin tocar el lector, `family_parser.py`,
+`active_order_context.py`, `clinical_cases.py`, `validation/`, los baselines, las instantáneas ni ningún registro
+sellado anterior; sin tocar `demo-estable` ni su despliegue; sin PR, merge ni despliegue; piloto con residentes
+**pospuesto**.

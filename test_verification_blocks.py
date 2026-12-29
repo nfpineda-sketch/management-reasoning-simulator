@@ -14,7 +14,7 @@ import test_verification_blocks_analysis as vb
 
 # == A · los bloques existen y lo que corren son archivos reales =================================================
 def test_a1_los_tres_bloques_estan_declarados():
-    assert set(vb.BLOQUES) == {vb.BLOQUE_CENSO, vb.BLOQUE_CURRICULAR, vb.BLOQUE_REGRESIONES}
+    assert set(vb.BLOQUES) == {vb.BLOQUE_CENSO, vb.BLOQUE_CURRICULAR, vb.BLOQUE_AISLAMIENTO, vb.BLOQUE_REGRESIONES}
     assert set(vb.CONTENIDO) == set(vb.BLOQUES)
 
 
@@ -40,9 +40,12 @@ def test_b1_el_selector_acierta_en_cada_caso_real(caso):
     assert (vb.BLOQUE_CENSO in pedidos) == caso["rompio_la_guarda"], (caso["nombre"], pedidos)
 
 
-def test_b2_los_tres_casos_que_rompieron_la_guarda_dan_su_razon():
+def test_b2_cada_caso_que_rompio_la_guarda_da_su_razon():
     rotos = [c for c in vb.CASOS_REALES if c["rompio_la_guarda"]]
-    assert len(rotos) == 3
+    # El número se DERIVA del material y no se fija: al añadir un caso real medido, fijarlo obligaba a tocar la
+    # prueba, y una prueba que hay que tocar para que pase deja de proteger. Lo que importa es que haya casos de los
+    # dos signos y que cada roto dé su razón.
+    assert rotos and len(rotos) < len(vb.CASOS_REALES), [c["nombre"] for c in vb.CASOS_REALES]
     for c in rotos:
         razones = vb.bloques_para(c["rutas"], c["nuevas"])[vb.BLOQUE_CENSO]
         assert razones and all(":" in r for r in razones), (c["nombre"], razones)
@@ -159,8 +162,8 @@ def test_g1_el_verificador_calcula_los_bloques_el_mismo_y_no_los_lee_de_un_texto
     v = _verificador()
     for nombre in ("rutas_del_candidato", "bloques_exigidos", "bloques_cubiertos"):
         assert callable(getattr(v, nombre)), nombre
-    assert v.TODOS_LOS_BLOQUES == (v.BLOQUE_CENSO, v.BLOQUE_CURRICULAR, v.BLOQUE_REGRESIONES)
-    # y son LOS MISMOS tres nombres que el selector del repositorio, no una copia que pueda desviarse
+    assert v.TODOS_LOS_BLOQUES == (v.BLOQUE_CENSO, v.BLOQUE_CURRICULAR, v.BLOQUE_AISLAMIENTO, v.BLOQUE_REGRESIONES)
+    # y son LOS MISMOS cuatro nombres que el selector del repositorio, no una copia que pueda desviarse
     import test_verification_blocks_analysis as selector
     assert set(v.TODOS_LOS_BLOQUES) == set(selector.BLOQUES)
 

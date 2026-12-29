@@ -249,6 +249,12 @@ class CoreProfile:
     # no magnitude: a declared block's impairment is 1.0 by what the word means, its escape rate is the patient's
     # own, and its output factor is read from the complete block ``collapse_architecture`` already declares.
     conduction_block_rule: str | None = None
+    # PHASE2_AMENDMENT_7: how an ARRIVAL consciousness impairment is attributed to a provenance, UNSET (None) by
+    # default. Unset there is no provenance reader at all and ``primary_neurologic`` is exactly what it was. The
+    # physics lives in ``arrival_consciousness.py`` and introduces NO magnitude: it PARTITIONS the arrival floor the
+    # certified amendment already declares, the parts sum to that floor exactly, and nothing discharges -- letting a
+    # reversible arrival burden relax would need a time constant this stage does not have and does not invent.
+    arrival_impairment_provenance_rule: str | None = None
     pressure_levels: tuple[tuple[float, int], ...] = ((80.0, 1), (65.0, 2))
     oxygen_levels: tuple[tuple[float, int], ...] = ((87.0, 1), (80.0, 2))
     # P2E-3: the collapse rule is off (None) unless a profile declares it. No clinical threshold,
@@ -673,6 +679,16 @@ PARAMETERS: Mapping[str, tuple[str, str]] = {
                                           "stage. The three are measurably different (two observable categories apart "
                                           "on the same patient), so the rule is declared by a faculty decision and "
                                           "never assumed; MAXIMUM is the initial candidate and none is approved"),
+    "arrival_impairment_provenance_rule": (PROVISIONAL, "UNSET (PHASE2_AMENDMENT_7): how an ARRIVAL "
+                                           "consciousness impairment is attributed to a provenance "
+                                           "(DECLARED_PROVENANCE_ATTRIBUTES), or None, which is no reader at all and "
+                                           "primary_neurologic exactly as before. It is a claim about what a chart "
+                                           "entry MEANS -- of what cause the floor the patient arrived with is -- so "
+                                           "it is declared by a faculty decision and never assumed. It carries NO "
+                                           "magnitude: the floor is the certified amendment ARRIVAL_FLOOR, read and "
+                                           "partitioned, and the parts sum to it exactly. Nothing discharges: a "
+                                           "reversible arrival burden is NAMED and stays put, because relaxing it "
+                                           "needs a time constant this stage does not have"),
     "conduction_block_rule": (PROVISIONAL, "UNSET (PHASE2_AMENDMENT_6): whether a DECLARED structural "
                                            "conduction block governs the rhythm (DECLARED_BLOCK_GOVERNS) or stays "
                                            "a label the arrival anchors may contradict; None by default, which is "

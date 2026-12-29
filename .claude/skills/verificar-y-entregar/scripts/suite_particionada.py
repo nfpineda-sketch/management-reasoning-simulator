@@ -94,12 +94,16 @@ def resumen_junit(xml_path):
 # -- bloques obligatorios: el PROCESO los exige, no un párrafo de la skill (`TD-557`) ------------------------------
 #: Antes, los tres bloques de `TD-553` sólo estaban escritos en la §5bis de la skill: una instrucción que se puede
 #: leer o no leer. Aquí el propio verificador calcula cuáles exige el candidato y comprueba si la corrida los cubrió.
-#: Falla cerrado por partida doble: el selector exige los tres ante una ruta que no sabe clasificar, y si el selector
-#: no se puede importar, esta función exige los tres igual en vez de dejar pasar la corrida.
+#: Falla cerrado por partida doble: el selector los exige TODOS ante una ruta que no sabe clasificar, y si el selector
+#: no se puede importar, esta función los exige todos igual en vez de dejar pasar la corrida.
+#: FD-A7-02 (punto 5 del mandato del 2026-12-29) añadió el CUARTO: las guardas de aislamiento, que el selector pide
+#: cuando el diff toca el núcleo común, un paquete de sólo desarrollo o un módulo raíz de la aplicación. Cierra
+#: `TD-575`, abierto porque una de esas guardas estuvo roja un día entero sin que nada obligatorio la pidiera.
 BLOQUE_CENSO = "censo_y_grafo"
 BLOQUE_CURRICULAR = "curricular_y_trace"
+BLOQUE_AISLAMIENTO = "aislamiento"
 BLOQUE_REGRESIONES = "regresiones"
-TODOS_LOS_BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_REGRESIONES)
+TODOS_LOS_BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_REGRESIONES)
 
 
 def rutas_del_candidato(lineas_de_status) -> tuple:
@@ -126,7 +130,7 @@ def bloques_exigidos(repo, rutas) -> dict:
         return {"bloques": tuple(b for b in TODOS_LOS_BLOQUES if pedido.get(b, {}).get("obligatorio", bool(pedido.get(b)))),
                 "selector": "test_verification_blocks_analysis", "razones": pedido}
     except Exception as motivo:                                # noqa: BLE001 -- falla cerrado a propósito
-        return {"bloques": TODOS_LOS_BLOQUES, "selector": f"NO IMPORTABLE ({motivo}): se exigen los tres",
+        return {"bloques": TODOS_LOS_BLOQUES, "selector": f"NO IMPORTABLE ({motivo}): se exigen todos",
                 "razones": {}}
     finally:
         if sys.path and sys.path[0] == str(repo):
@@ -140,6 +144,7 @@ def bloques_cubiertos(exigidos, archivos_corridos, regresiones) -> dict:
     cubierto[BLOQUE_CENSO] = "test_integration_cost.py" in corridos
     cubierto[BLOQUE_CURRICULAR] = {"test_clinical_trace.py", "test_curricular_behaviors.py",
                                    "test_curricular_registry.py"}.issubset(corridos)
+    cubierto[BLOQUE_AISLAMIENTO] = {"test_shadow_core_isolation.py", "test_phase3_site_isolation.py"}.issubset(corridos)
     cubierto[BLOQUE_REGRESIONES] = bool(regresiones) and regresiones.get("codigo_salida") == 0
     faltan = tuple(b for b in exigidos if not cubierto.get(b))
     return {"exigidos": tuple(exigidos), "cubiertos": {b: cubierto.get(b, False) for b in TODOS_LOS_BLOQUES},

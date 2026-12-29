@@ -1,0 +1,133 @@
+{
+  "amendment": "PHASE2_AMENDMENT_7",
+  "predecessor_amendment": "PHASE2_AMENDMENT_6",
+  "authorized": "mandato docente del 2026-12-29, puntos 2 y 6: avanzar la consciencia como prioridad fisiologica, preservando la separacion entre presion, perfusion, entrega de oxigeno, sustrato metabolico y depresion farmacologica, y con itinerario explicito de cada mecanismo",
+  "what_it_adds": {
+    "profile_fields": [
+      "arrival_impairment_provenance_rule"
+    ],
+    "default": null,
+    "rules": [
+      "ARRIVAL_IMPAIRMENT_ATTRIBUTED_TO_THE_DECLARED_PROVENANCE"
+    ],
+    "provenances": [
+      "STRUCTURAL_NEUROLOGIC_INJURY",
+      "PHARMACOLOGICAL_CNS_DEPRESSION",
+      "METABOLIC_SUBSTRATE_DEFICIT",
+      "PROVENANCE_NOT_DECLARED_BY_THE_CASE"
+    ],
+    "reversible_in_principle": [
+      "PHARMACOLOGICAL_CNS_DEPRESSION",
+      "METABOLIC_SUBSTRATE_DEFICIT"
+    ],
+    "irreversible_in_the_encounter": [
+      "STRUCTURAL_NEUROLOGIC_INJURY"
+    ],
+    "causes_kept_separate": [
+      "PERFUSION_PRESSURE",
+      "REGIONAL_PERFUSION",
+      "OXYGEN_DELIVERY",
+      "METABOLIC_SUBSTRATE_SUPPLY",
+      "PHARMACOLOGICAL_DEPRESSION"
+    ],
+    "causes_without_a_channel_of_their_own": [
+      "METABOLIC_SUBSTRATE_SUPPLY",
+      "PHARMACOLOGICAL_DEPRESSION"
+    ],
+    "arrival_floor": {
+      "read_from": "clinical_core/systemic_consciousness.py ARRIVAL_FLOOR, unchanged",
+      "partitioned_not_replaced": true
+    }
+  },
+  "amended": {
+    "added_sources": [
+      "clinical_core/amendment_7.py",
+      "clinical_core/arrival_consciousness.py"
+    ],
+    "changed_sources": [
+      "clinical_core/decision_pack.py",
+      "clinical_core/derived.py"
+    ],
+    "clinical_core_modules": 154,
+    "core_digest": "091a6445728dffd1e24a814acaf56d12a71dddb85e344195284a032d2600c8d7"
+  },
+  "invariance": {
+    "PHASE2_AMENDMENT_6": true,
+    "PHASE2_AMENDMENT_5": true,
+    "PHASE2_AMENDMENT_4": true,
+    "PHASE2_AMENDMENT_3": true,
+    "PHASE2_AMENDMENT_1": true,
+    "HISTORICAL_CLOSURE": true
+  },
+  "historical_closure": {
+    "amendment_1_recomputes": true,
+    "amendment_2_recomputes": true,
+    "amendment_3_recomputes": true,
+    "amendment_4_recomputes": true,
+    "amendment_5_recomputes": true,
+    "clinical_core_modules": 141,
+    "head": "d2cca46626ed5d45a792ec9456d46fb75fe87731",
+    "note": "IMMUTABLE. Not rewritten. Verified from the live files by reversing this stage's declared insertions, then the fifth amendment's, then the fourth's, the third's, the second's and the first's.",
+    "phase2_digest": "22b90a6f7f38929cc5c18aa2000579155b4d9109198e35e29ad3991e81d6ce6a",
+    "verifies_through_this_stage": true,
+    "amendment_6_recomputes": true
+  },
+  "parent": {
+    "PHASE2_AMENDMENT_5": "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
+    "PHASE2_AMENDMENT_4": "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0",
+    "PHASE2_AMENDMENT_3": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+    "PHASE2_AMENDMENT_2": "a0af7d08fec3aaf93606b5635cad9f26980428a5ab8d8f66afb1317bb4586ce2",
+    "PHASE2_AMENDMENT_1": "10b45ce2967ea55afccb35291afb5bb1f7f1b01eb4a253e6a0736c02a5878635"
+  },
+  "certification": {
+    "status": "CANDIDATE",
+    "note": "CANDIDATE es el estado declarado de una etapa recien abierta, no un defecto: la compuerta de linaje LEE este estado y rechaza el nucleo activo mientras diga CANDIDATE. Ademas esta etapa se apoya en una predecesora que tambien es CANDIDATE y cuya certificacion tecnica estaba corriendo cuando esta se abrio, asi que no puede certificarse antes que la sexta.",
+    "candidate_commit": null,
+    "certified_core_digest": null,
+    "run": null
+  },
+  "not_claimed": [
+    "certificacion tecnica",
+    "validacion clinica",
+    "validacion educativa",
+    "magnitud aprobada",
+    "regla de composicion elegida",
+    "canal propio para el sustrato ni para la depresion farmacologica",
+    "descarga de ninguna carga de llegada",
+    "autoridad en tiempo de ejecucion"
+  ],
+  "declared_limits": [
+    "a discharge: a reversible arrival burden is named and stays put",
+    "a composition rule: today max, with product, max and mean registered and none chosen",
+    "a channel for the substrate or for the drug depression, which is the next step",
+    "a change to N, whose staticness is correct for the structural injury",
+    "a mechanism of one family",
+    "a calibration",
+    "read by the integration step"
+  ],
+  "magnitudes_introduced": [],
+  "rule_chosen": null,
+  "reversal_proved": {
+    "clinical_core/decision_pack.py": true,
+    "clinical_core/derived.py": true
+  },
+  "authority": {
+    "COMMON_CORE_RUNTIME_AUTHORITY": false,
+    "adapters_declaring_the_rule": [],
+    "what_opening_this_stage_changed_for_a_patient": "nada: el campo es None por omision y ningun adaptador registrado declara la regla"
+  },
+  "evidence": {
+    "measurement": "docs/PHASE7_CONSCIOUSNESS_RECOVERY_FINDING.md",
+    "harnesses": [
+      "test_consciousness_recovery.py",
+      "test_consciousness_recovery_analysis.py",
+      "test_consciousness_causes.py"
+    ]
+  },
+  "itinerary": {
+    "stage": "INTEGRATED_IN_THE_COMMON_CORE",
+    "next_step": "CONTROLLED_ACTIVATION",
+    "blocked_by": "dos de las cinco causas no tienen canal propio; darselo es estructura, descargarlas pide una constante de relajacion que es decision docente",
+    "retirement_plan": "phase6_mechanisms/consciousness.py se retira cuando las cinco causas tengan canal"
+  }
+}

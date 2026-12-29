@@ -1284,6 +1284,16 @@ CORE_LINEAGE = (
     CoreVersion("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_5",
                 "ca1481c80956d0c977effa8e225109770692803f80b4d7fd852b74c8eb2f91bd",
                 "docs/revision/PHASE2_AMENDMENT_6.json", reversal="clinical_core.amendment_6"),
+    # PHASE2_AMENDMENT_7 (2026-12-29, faculty mandate of that date, points 2 and 6): the PROVENANCE of an arrival
+    # consciousness impairment -- of what cause is the floor the patient arrived with -- plus the declaration of the
+    # five causes the core must keep separate. One profile field UNSET by default. It introduces NO magnitude: it
+    # PARTITIONS the arrival floor the certified amendment already declares, and the parts sum to that floor exactly.
+    # It discharges nothing, because relaxing a reversible arrival burden needs a time constant this stage does not
+    # have and does not invent. Its record is OPEN until a certification is written, and it stands on a CANDIDATE
+    # predecessor, so it cannot be certified before the sixth: the gate reads the record's status, not this tuple.
+    CoreVersion("PHASE2_AMENDMENT_7", "PHASE2_AMENDMENT_6",
+                "091a6445728dffd1e24a814acaf56d12a71dddb85e344195284a032d2600c8d7",
+                "docs/revision/PHASE2_AMENDMENT_7.json", reversal="clinical_core.amendment_7"),
 )
 
 

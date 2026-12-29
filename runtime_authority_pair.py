@@ -105,6 +105,15 @@ THIRD_REBOUND_CORE_DIGEST = "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d
 FOURTH_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_6"
 FOURTH_REBOUND_CORE_DIGEST = "ca1481c80956d0c977effa8e225109770692803f80b4d7fd852b74c8eb2f91bd"
 
+#: QUINTA re-ligación (2026-12-29, mandato de esa fecha, puntos 2 y 6): la Enmienda 7 añadió la PROCEDENCIA de un
+#: deterioro de consciencia de llegada —de qué causa es el piso con que llegó el paciente— con UN campo de perfil
+#: apagado por omisión que ninguna familia declara, más la declaración de las cinco causas que el núcleo debe mantener
+#: separadas. No introduce ninguna magnitud: PARTICIONA el piso que la enmienda certificada ya declara, y las partes lo
+#: suman exacto. Su invariancia está MEDIDA sobre los dos pacientes de esta misma familia —61 derivadas y 61 estados
+#: idénticos a los del árbol reconstruido desde la sexta—. La instantánea NO se edita.
+FIFTH_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_7"
+FIFTH_REBOUND_CORE_DIGEST = "091a6445728dffd1e24a814acaf56d12a71dddb85e344195284a032d2600c8d7"
+
 #: Las re-ligaciones registradas, declaradas UNA vez y leídas en los tres sitios que las necesitan: la lectura viva
 #: (que añade el bloque de la predecesora sólo para un sucesor registrado), la comprobación de la lectura y la lista de
 #: digestos aceptados. Antes la misma lista estaba escrita tres veces, y al abrir la Enmienda 6 se actualizaron dos y
@@ -112,7 +121,8 @@ FOURTH_REBOUND_CORE_DIGEST = "ca1481c80956d0c977effa8e225109770692803f80b4d7fd85
 REBOUND_CORES: tuple = ((REBOUND_CORE_VERSION, REBOUND_CORE_DIGEST),
                         (SECOND_REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_DIGEST),
                         (THIRD_REBOUND_CORE_VERSION, THIRD_REBOUND_CORE_DIGEST),
-                        (FOURTH_REBOUND_CORE_VERSION, FOURTH_REBOUND_CORE_DIGEST))
+                        (FOURTH_REBOUND_CORE_VERSION, FOURTH_REBOUND_CORE_DIGEST),
+                        (FIFTH_REBOUND_CORE_VERSION, FIFTH_REBOUND_CORE_DIGEST))
 PRESSURE_POINT = "gi_pressure_committed"
 #: P3-380: the digest of the ONE core profile the ten values of version 1 build on the ratified joint pressure point (its preload scale and arrival position): what a run under the
 #: promoted snapshot must be carrying. The consciousness values are version 1's, unchanged (FD-PROMOTE-03: no consciousness change).

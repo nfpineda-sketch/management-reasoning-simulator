@@ -29,17 +29,49 @@ def record() -> dict:
     return json.loads(RECORD.read_text(encoding="utf-8"))
 
 
+def entry():
+    """La entrada de linaje de ESTA etapa, resuelta POR SU NOMBRE y no por su posición.
+
+    Antes era ``CORE_LINEAGE[-1]``, que al abrir la séptima pasó a nombrar a otra etapa: la prueba seguía verde en lo
+    que afirmaba, pero lo afirmaba de la etapa equivocada. Buscarla por nombre falla si la entrada desaparece, que es
+    lo que estas pruebas deben proteger.
+    """
+    found = [member for member in rs.CORE_LINEAGE if member.version_id == "PHASE2_AMENDMENT_6"]
+    assert len(found) == 1, [member.version_id for member in rs.CORE_LINEAGE]
+    return found[0]
+
+
 @pytest.fixture(autouse=True)
-def _fresh_cache():
-    ev.core_lineage_cache_clear()
-    yield
-    ev.core_lineage_cache_clear()
+def _sixth_amendment_tree():
+    """PHASE2_AMENDMENT_7: este archivo prueba lo que la SEXTA enmienda dejó, así que lee el árbol tal como ella lo
+    dejó —las inserciones de la séptima etapa revertidas y su campo de perfil y sus archivos ocultos—. El árbol vivo
+    tiene sus propias pruebas, en el archivo de la séptima. Es la misma adaptación que la apertura de la sexta obligó
+    a hacerle al archivo de la quinta, y por la misma razón: una etapa sólo sabe deshacer SUS inserciones, así que
+    preguntarle directamente al árbol vivo la deja leyendo bytes que ella no escribió.
+
+    El árbol se le pide a la etapa MÁS NUEVA, resuelta desde el linaje (TD-185), y no a una etapa nombrada.
+    """
+    from test_core_stage import NEWEST as newest
+    with pytest.MonkeyPatch.context() as patch:
+        if newest.REVISION != "PHASE2_AMENDMENT_6":
+            newest.amendment_6_tree(patch)
+        ev.core_lineage_cache_clear()
+        yield
+        ev.core_lineage_cache_clear()
 
 
 # -- A. la etapa, y qué declara ----------------------------------------------------------------------------------
 def test_a1_la_etapa_declara_su_predecesor_sus_archivos_y_su_registro():
     assert a6.REVISION == "PHASE2_AMENDMENT_6" and a6.PREDECESSOR == "PHASE2_AMENDMENT_5"
-    assert a6.OWN == ("clinical_core/amendment_6.py", "clinical_core/conduction.py")
+    # PHASE2_AMENDMENT_7: bajo la fixture de árbol de arriba, la séptima ENSANCHA `a6.OWN` con sus dos archivos, para
+    # que la vista de esta etapa los oculte; lo propio de esta etapa son los dos primeros y lo añadido es exactamente
+    # lo de la séptima, que es lo que se comprueba en vez de aflojar la igualdad.
+    from test_core_stage import NEWEST as _newest
+    assert a6.OWN[:2] == ("clinical_core/amendment_6.py", "clinical_core/conduction.py")
+    if _newest.REVISION != "PHASE2_AMENDMENT_6":
+        assert tuple(a6.OWN[2:]) == _newest.OWN, "lo añadido por la vista es exactamente lo de la etapa más nueva"
+    else:
+        assert a6.OWN[2:] == ()
     assert a6.RECORD == RECORD and RECORD.exists()
     assert set(a6.REVERSAL) == {"clinical_core/derived.py", "clinical_core/decision_pack.py"}
     assert a6.NEW_COMMON == (), "los dos archivos ya eran de la quinta: su reversión no necesita ampliarse"
@@ -144,14 +176,17 @@ def test_c2_el_cierre_y_las_cuatro_enmiendas_anteriores_recomputan_a_traves_de_e
 
 
 def test_c3_el_linaje_la_lleva_como_sexto_miembro_con_su_registro():
-    entrada = rs.CORE_LINEAGE[-1]
+    entrada = entry()
     assert entrada.version_id == "PHASE2_AMENDMENT_6" and entrada.parent == "PHASE2_AMENDMENT_5"
     assert entrada.reversal == "clinical_core.amendment_6"
     assert entrada.record == "docs/revision/PHASE2_AMENDMENT_6.json"
     assert entrada.digest == a6.amended_core_digest_now(), "el digesto del linaje es el del árbol vivo"
-    # y la quinta sigue ahí, intacta y certificada
-    quinta = rs.CORE_LINEAGE[-2]
-    assert quinta.version_id == "PHASE2_AMENDMENT_5" and quinta.digest == a6.AMENDMENT_5_DIGEST
+    # y la quinta sigue ahí, intacta y certificada. Por NOMBRE, no por posición: al abrir la séptima, `[-2]` pasó a
+    # nombrar a esta misma etapa y la comprobación habría hablado de otra.
+    quinta = [member for member in rs.CORE_LINEAGE if member.version_id == "PHASE2_AMENDMENT_5"]
+    assert len(quinta) == 1, [member.version_id for member in rs.CORE_LINEAGE]
+    quinta = quinta[0]
+    assert quinta.digest == a6.AMENDMENT_5_DIGEST
     assert ev.successor_status(quinta) == "CERTIFIED"
 
 
@@ -163,9 +198,10 @@ def test_c4_una_insercion_no_declarada_rompe_la_reversion():
 
 
 # -- D. abierta: el estado sale del registro y la compuerta lo obedece ---------------------------------------------
+@pytest.mark.real_core_lineage
 def test_d1_el_registro_dice_candidate_y_la_compuerta_la_rechaza_nombrando_la_condicion():
     assert record()["certification"]["status"] == rs.CANDIDATE
-    entrada = rs.CORE_LINEAGE[-1]
+    entrada = entry()
     assert ev.successor_status(entrada) == rs.CANDIDATE, "el registro está LIGADO a esta entrada del linaje"
     veredicto = ev.core_lineage_verdict()
     assert veredicto["ok"] is False and veredicto["failed"] == ["active_core_certified"]
@@ -173,7 +209,9 @@ def test_d1_el_registro_dice_candidate_y_la_compuerta_la_rechaza_nombrando_la_co
     assert veredicto["historical_closure_verifies"] and veredicto["active_core_in_lineage"]
     assert veredicto["active_core_recomputes"]
     motivo = ev.core_lineage_reason()
-    assert "PHASE2_AMENDMENT_6" in motivo and rs.CANDIDATE in motivo
+    # El motivo nombra la etapa ACTIVA, que desde la apertura de la séptima ya no es ésta: se deriva del linaje en
+    # vez de fijarse, porque fijar el nombre de la sexta haría pasar por verde una compuerta que habla de otra etapa.
+    assert rs.CORE_LINEAGE[-1].version_id in motivo and rs.CANDIDATE in motivo
     assert "does not recompute" not in motivo, "el cierre SÍ recalcula: el motivo no puede decir lo contrario"
 
 
@@ -189,7 +227,7 @@ def test_d2_el_indice_la_lleva_con_la_clase_abierta_y_sin_pin_de_bytes():
 def test_d3_el_registro_dice_lo_que_no_afirma():
     dicho = record()
     assert dicho["amendment"] == "PHASE2_AMENDMENT_6" and dicho["predecessor_amendment"] == "PHASE2_AMENDMENT_5"
-    assert dicho["amended"]["core_digest"] == rs.CORE_LINEAGE[-1].digest
+    assert dicho["amended"]["core_digest"] == entry().digest
     assert dicho["what_it_adds"]["magnitudes_introduced"] == []
     assert dicho["what_it_adds"]["rule_chosen"] is None
     for texto in ("COMMON_CORE_RUNTIME_AUTHORITY", "MEMBRANE", "clinically validated"):
@@ -287,6 +325,7 @@ def test_f1_el_nucleo_y_la_capa_dan_LO_MISMO_en_el_unico_caso_donde_el_estado_se
     assert medido["witness_magnitude_used_by_either"] is None
 
 
+@pytest.mark.real_core_lineage
 def test_f2_el_plan_de_retiro_dice_lo_que_el_nucleo_NO_cubre_y_que_hoy_no_se_retira_nada():
     """Un plan que sólo dijera lo que el núcleo cubre haría creer que la capa puede irse entera. No puede."""
     import test_phase6_transition_analysis as tr
@@ -299,7 +338,7 @@ def test_f2_el_plan_de_retiro_dice_lo_que_el_nucleo_NO_cubre_y_que_hoy_no_se_ret
     assert len(plan["retire_in_this_order"]) == 4 and plan["retire_in_this_order"][0].startswith("1. certificar")
     # y lo que lo bloquea HOY es verificable, no una opinión
     import runtime_shadow as rs
-    assert ev.successor_status(rs.CORE_LINEAGE[-1]) == rs.CANDIDATE
+    assert ev.successor_status(entry()) == rs.CANDIDATE
     assert ev.core_lineage_ok() is False
     from clinical_core.derived import CoreProfile
     assert CoreProfile().conduction_block_rule is None

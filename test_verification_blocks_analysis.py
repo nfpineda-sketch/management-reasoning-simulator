@@ -29,8 +29,14 @@ BLOQUE_CENSO = "censo_y_grafo"
 BLOQUE_CURRICULAR = "curricular_y_trace"
 #: Las regresiones activas: baratas y siempre obligatorias antes de publicar.
 BLOQUE_REGRESIONES = "regresiones"
+#: CUARTO bloque (FD-A7-02, autorizado por el punto 5 del mandato del 2026-12-29, «cuando corresponda al impacto del
+#: cambio»): las guardas de aislamiento, que protegen que la aplicación no alcance el núcleo común ni un paquete de
+#: sólo desarrollo. `TD-575` nació de que una de ellas estuvo roja un día entero sin que nada obligatorio la pidiera.
+#: No es obligatorio en todo cambio: lo pide el selector cuando el diff toca el núcleo, un paquete de sólo desarrollo
+#: o un módulo raíz de la aplicación -- que es, medido, donde esa propiedad se puede romper.
+BLOQUE_AISLAMIENTO = "aislamiento"
 
-BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_REGRESIONES)
+BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_REGRESIONES)
 
 #: Qué corre cada bloque. Son archivos reales del árbol, comprobado por prueba.
 CONTENIDO = {
@@ -38,8 +44,13 @@ CONTENIDO = {
     BLOQUE_CURRICULAR: ("test_clinical_trace.py", "test_clinical_trace_store.py", "test_clinical_trace_screens.py",
                         "test_curricular_registry.py", "test_curricular_behaviors.py", "test_curricular_program.py",
                         "test_curricular_sources.py"),
+    BLOQUE_AISLAMIENTO: ("test_shadow_core_isolation.py", "test_phase3_site_isolation.py"),
     BLOQUE_REGRESIONES: ("run_regressions.py",),
 }
+
+#: Los prefijos de los paquetes de sólo desarrollo cuyo aislamiento vigilan esas guardas. Medidos sobre el árbol, no
+#: supuestos: son los paquetes que la aplicación NO debe alcanzar y cuyo cruce con el núcleo está declarado.
+PAQUETES_DE_SOLO_DESARROLLO = ("clinical_core/", "phase6_mechanisms/")
 
 #: Las rutas que **demostradamente** no afectan ninguna guarda. Nada más entra aquí sin medirlo.
 #: Un documento generado NO está aquí: `docs/PHASE3_INTEGRATION_COST.md` y `docs/PHASE4_FAMILY_PRIORITIES.md` se
@@ -55,6 +66,8 @@ GENERADOS = {
 RAZON_MODULO_RAIZ = "anade o quita un modulo raiz: mueve el censo de 369"
 RAZON_GENERADO = "es un documento generado: se compara byte a byte con su generador"
 RAZON_NUCLEO = "toca el nucleo o el lector: mueve el grafo y el linaje"
+#: FD-A7-02: el cambio puede romper el aislamiento entre la aplicación y un paquete de sólo desarrollo.
+RAZON_AISLAMIENTO = "puede mover el aislamiento entre la aplicacion y un paquete de solo desarrollo"
 RAZON_APP = "toca la aplicacion: puede mover el grafo de integracion"
 RAZON_DESCONOCIDA = "no se pudo clasificar: falla cerrado y se corre todo"
 
@@ -86,6 +99,7 @@ def bloques_para(rutas, nuevas=()) -> dict:
             continue
         if ruta.startswith("clinical_core/") or ruta in ("family_parser.py", "active_order_context.py"):
             pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_NUCLEO}")
+            pedir(BLOQUE_AISLAMIENTO, f"{ruta}: {RAZON_AISLAMIENTO}")
             continue
         if ruta.endswith(".py") and "/" not in ruta:
             if ruta.startswith("test_"):
@@ -96,6 +110,12 @@ def bloques_para(rutas, nuevas=()) -> dict:
             continue
         pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_DESCONOCIDA}")
         pedir(BLOQUE_CURRICULAR, f"{ruta}: {RAZON_DESCONOCIDA}")
+        pedir(BLOQUE_AISLAMIENTO, f"{ruta}: {RAZON_DESCONOCIDA}")
+
+    for ruta in rutas:
+        if ruta.startswith(PAQUETES_DE_SOLO_DESARROLLO) or (ruta.endswith(".py") and "/" not in ruta
+                                                            and not ruta.startswith("test_")):
+            pedir(BLOQUE_AISLAMIENTO, f"{ruta}: {RAZON_AISLAMIENTO}")
 
     for ruta in rutas:
         if (ruta.startswith("curricular_") or ruta.startswith("clinical_trace")
@@ -139,4 +159,40 @@ CASOS_REALES = (
                "docs/REGISTRO_DEUDA_TECNICA.md"),
      "nuevas": ("test_consciousness_channels.py", "test_consciousness_channels_analysis.py"),
      "rompio_la_guarda": False},
+    # FD-A7-02: los dos casos con los que se mide el cuarto bloque. Material real: `TD-574` fue una capa de sólo
+    # desarrollo que leía el núcleo sin declararse, y la halló `test_shadow_core_isolation.py`, que ningún bloque
+    # obligatorio pedía; la apertura de la séptima enmienda toca el núcleo y sí debe pedirlo.
+    {"nombre": "TD-574: una capa de solo desarrollo leia el nucleo", "rutas": ("phase6_mechanisms/consciousness.py",),
+     "nuevas": (), "rompio_la_guarda": True, "pide_aislamiento": True},
+    {"nombre": "FD-A7-01: la apertura de la septima enmienda toca el nucleo",
+     "rutas": ("clinical_core/amendment_7.py", "clinical_core/derived.py", "runtime_shadow.py"),
+     "nuevas": ("clinical_core/amendment_7.py",), "rompio_la_guarda": True, "pide_aislamiento": True},
 )
+
+
+def isolation_block_problems() -> list:
+    """Qué está mal en el cuarto bloque, medido: sus archivos, cuándo se pide y cuándo NO.
+
+    Devuelve una lista vacía cuando el bloque está bien declarado. La comprobación de «cuándo NO» importa tanto como
+    la de «cuándo sí»: un bloque que se pidiera siempre no distinguiría nada y haría más caro cada cambio documental.
+    """
+    import pathlib
+
+    problemas = []
+    raiz = pathlib.Path(__file__).resolve().parent
+    for archivo in CONTENIDO[BLOQUE_AISLAMIENTO]:
+        if not (raiz / archivo).exists():
+            problemas.append(f"{archivo}: el bloque de aislamiento nombra un archivo que no existe")
+
+    for caso in CASOS_REALES:
+        if "pide_aislamiento" not in caso:
+            continue
+        pedido = BLOQUE_AISLAMIENTO in bloques_para(tuple(caso["rutas"]), tuple(caso["nuevas"]))
+        if pedido is not caso["pide_aislamiento"]:
+            problemas.append(f"{caso['nombre']}: el selector {'no ' if caso['pide_aislamiento'] else ''}pide el "
+                             f"bloque de aislamiento y debería ser lo contrario")
+
+    for rutas, nuevas in ((("docs/X.md",), ()), (("test_a.py", "test_a_analysis.py"), ("test_a.py",))):
+        if BLOQUE_AISLAMIENTO in bloques_para(rutas, nuevas):
+            problemas.append(f"{rutas}: el aislamiento se pide donde no puede romperse")
+    return problemas

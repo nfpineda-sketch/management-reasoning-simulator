@@ -157,7 +157,29 @@ potasio, membrana, bloqueo farmacológico, calcio y reserva cronotrópica **sigu
 leía el núcleo sin estar declarada como capa de sólo desarrollo (`TD-574`). **Sin** certificación técnica, validación clínica ni educativa, sin
 parámetro aprobado, sin promover la membrana, sin ampliar ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`), sin cambiar lo que
 ve el residente, sin tocar el lector, `clinical_cases.py`, `validation/`, los baselines ni ningún registro sellado anterior, sin tocar
-`demo-estable` ni su despliegue, y con el piloto **pospuesto**]*.
+`demo-estable` ni su despliegue, y con el piloto **pospuesto**]*. *[2026-12-29, FD-A7-01 a FD-A7-11 y `TD-582` a `TD-584`: **Enmienda 7 del núcleo común, la procedencia del deterioro de
+consciencia de llegada y las cinco causas separadas**, autorizada por el mandato del 2026-12-29 (puntos 2, 5 y 6). En `clinical_core/` está el
+sucesor `PHASE2_AMENDMENT_7`, digesto `091a6445728dffd1e24a814acaf56d12a71dddb85e344195284a032d2600c8d7`
+sobre 154 fuentes, registro `docs/revision/PHASE2_AMENDMENT_7.json`: **`CANDIDATE`, NO certificada**. La Enmienda 6 y todas las anteriores se
+**reconstruyen** desde él, y la reversión de sus dos inserciones declaradas se **prueba** byte a byte. La medición que la abrió
+(`docs/PHASE7_CONSCIOUSNESS_RECOVERY_FINDING.md`) dice que la cadena presión → flujo → entrega → carga **está intacta** —la embolia enciende el
+canal al minuto 59 y GI es la más lenta de las seis, al 331— y que el defecto real es que el **piso de llegada es irreversible**: con el
+contribuyente certificado de naloxona al minuto 10 la consciencia **no cambia ni una milésima** en 61 minutos. Esta etapa cierra **la primera
+mitad**: el piso **declara su procedencia** (estructural, farmacológica, de sustrato, o **no declarada por el caso**, que **no** es estructural) y
+las cinco causas del punto 2 quedan **declaradas y medibles**, con el hallazgo de que hoy llegan a **tres** destinos —presión, perfusión y entrega
+comparten `F`; el **sustrato no tiene canal**; la depresión farmacológica comparte `N`, estático—. **Ninguna magnitud nueva**: el piso se **lee**
+de `ARRIVAL_FLOOR`, los cortes no se tocan, la partición **suma exacto**, y **nada descarga** porque una carga reversible necesitaría una constante
+de tiempo que no se inventa. La regla `arrival_impairment_provenance_rule` está **UNSET** y qué caso declara qué procedencia es decisión docente
+pendiente. **Recuperación y recaída NO están implementadas**: son el siguiente tramo del itinerario del punto 6, que está declarado y probado por
+mecanismo (`MECHANISM_ITINERARY`). La **invariancia se mide sobre pacientes**: 61 derivadas y 61 estados idénticos en los dos casos de GI, con el
+digesto de la trayectoria cambiando porque cubre el perfil. Abrir la enmienda detuvo la autoridad viva de presión de GI, así que se re-ligaron la
+concesión de presión (**V11**), la de norepinefrina (**V9**) y el par (**quinta** re-ligación): re-ligado **puro** de linaje, sin mutar ninguna
+versión anterior ni tocar la condición `certified`. **Cuarto bloque obligatorio de verificación** (FD-A7-02, punto 5): las guardas de aislamiento,
+pedidas sólo cuando el diff toca el núcleo, un paquete de sólo desarrollo o un módulo raíz, con las dos direcciones medidas; cierra `TD-575`.
+**Sin** certificación técnica, validación clínica ni educativa, sin parámetro aprobado, sin canal propio para el sustrato ni para la depresión
+farmacológica, sin ampliar ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`, `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue
+abierta), sin cambiar lo que ve el residente, sin tocar el lector, `clinical_cases.py`, `validation/`, los baselines, las instantáneas ni ningún
+registro sellado anterior, sin tocar `demo-estable` ni su despliegue, y con el piloto **pospuesto**; `docs/PHASE2_AMENDMENT_7_CONSCIOUSNESS.md`]*.
 
 ## Privacidad y procedencia
 - No commitear datos reales, respuestas externas, secretos ni nombres de médicos.
