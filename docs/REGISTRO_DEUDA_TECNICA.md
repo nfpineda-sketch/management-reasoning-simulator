@@ -10536,3 +10536,71 @@ hoy pospuesto.
 **Recomendación:** que cada capa lleve su criterio **en el código**, como `perfusion_view` ya hace, y que una prueba
 lo evalúe. No se implementa aquí porque tocaría nueve módulos de las capas de las Fases 3 a 6, y varios son de sólo
 desarrollo.
+
+### TD-710 — los canales de estado del núcleo no llegan al laboratorio del candidato, y seis invariantes se quedan sin datos
+
+**ABIERTA (2026-12-29).** `candidate_lab` (`docs/PHASE10_CANDIDATE_LAB.md`) alcanza la fisiología por
+`pilot_acceptance.Encounter`, que es uno de los dos importadores permitidos del puente declarado, y lee de la sesión
+de sombra su expediente por minuto. Ese expediente lleva el digesto del estado y sus **observables derivados**; los
+**canales de estado** —el volumen `V`, el tono `T`, la deuda `D`, la hemoglobina, el libro de sangre y el registro de
+cada módulo de enfermedad— se obtienen **repitiendo el insumo capturado**, y la primitiva que lo repite vive detrás
+del cruce declarado, que este paquete no puede importar sin abrir un camino nuevo de la aplicación al núcleo.
+
+**Consecuencia medida, no supuesta** (`test_candidate_lab.py::test_i1`, un control positivo por invariante): la
+hemoglobina **no se puede mostrar** aunque el núcleo la calcule, y **seis de los once** invariantes de coherencia de
+la etapa 3B **no protegen nada** en el laboratorio: `no_effect_before_its_cause`, `loss_is_not_undone`,
+`debt_follows_delivery`, `haemoglobin_follows_red_cells_and_volume`, `consciousness_follows_a_mechanism` y
+`source_control_is_recorded`. Los cinco restantes sí protegen. El laboratorio los **nombra** en su registro y en la
+página en lugar de contarlos como «0 violaciones», que habría sido el error.
+
+**Criterio de retiro:** que la capa declarada publique, por minuto, una lectura de sólo lectura de los canales de
+estado —como ya publica los observables derivados—, de modo que un lector fuera del cruce pueda consumirla sin
+importar la primitiva de repetición. Es una decisión arquitectónica, no un defecto de este paquete.
+
+### TD-711 — `one_source_for_each_variable` lleva dentro la premisa «la autoridad posee este minuto»
+
+**ABIERTA (2026-12-29).** El invariante de `development_trajectory` exige que la presión del núcleo y la de la sala
+sean el mismo número. La premisa es verdadera donde se escribió —las veinte trayectorias de la etapa 3B corrieron
+**con** la autoridad viva de desarrollo de presión— y es **falsa por construcción** en el laboratorio del candidato,
+una de cuyas condiciones es que **ninguna** bandera de autoridad esté nombrada.
+
+Hoy el laboratorio **declara y recoloca**: `coherence_in_the_lab` conserva la lectura publicada entera en
+`as_published`, mueve los hallazgos de ese invariante a `PREMISE_DOES_NOT_HOLD_IN_THE_LAB` con su motivo y rehace el
+recuento con lo que queda. `development_trajectory.py` **no se modificó**.
+
+**Criterio de retiro:** que la capa publicada reciba explícitamente si había autoridad en cada minuto y decida con
+eso, en vez de presumirlo. Toca una capa ya publicada y usada por un registro sellado, así que es decisión docente y
+arquitectónica.
+
+### TD-712 — el núcleo publica un nivel entero de consciencia y la sala una palabra
+
+**ABIERTA (2026-12-29).** `consciousness_level` del núcleo es un entero 0–3; `mental_status` de la sala es una
+palabra («Alerta», «Somnoliento», …). Qué palabra corresponde a qué nivel es la decisión clínica `C-D4`, abierta. El
+laboratorio enseña **el nivel entero** y rotula la celda como `CORE_PRODUCES_ANOTHER_QUANTITY`: no inventa la
+palabra, que sería inventar una magnitud clínica.
+
+**Criterio de retiro:** la decisión docente de `C-D4`.
+
+### TD-713 — el panel del laboratorio copia los diecisiete campos y su redondeo, y nada lo ata al panel de la sala
+
+**ABIERTA (2026-12-29).** `candidate_lab.bedside.FIELDS` reproduce la descomposición de 17 campos de
+`docs/PHASE9_GI_DOMAIN_SEQUENCE.md` §3 y el redondeo de `family_engine::_surface` y de su laboratorio. La pantalla
+real (`app.py::_vitals_cells`) agrupa esos campos en **cinco** celdas compuestas, no uno a uno, así que no hay una
+comparación automática posible entre las dos descomposiciones.
+
+**Consecuencia:** un cambio del panel de la sala —un campo nuevo, otro redondeo— **no se propagaría solo** al
+laboratorio, y la comparación con lo que el residente vería quedaría desalineada en silencio.
+
+**Criterio de retiro:** que la descomposición por campo viva en un solo sitio que las dos pantallas lean. Hoy no
+existe, y crearlo toca `app.py` más allá del punto de entrada que esta etapa añadió.
+
+### TD-714 — el laboratorio corre el adaptador registrado, que no mapea la norepinefrina ni el control de la fuente
+
+**ABIERTA (2026-12-29).** El adaptador `gi_haemorrhage/P3-11` mapea `fluid`, `blood`, `oxygen` y `ppi`. Una orden de
+norepinefrina, o la interconsulta que lleva al control definitivo de la fuente, se ejecuta en el **motor heredado** y
+el núcleo **no la ve**. El laboratorio publica el hueco con el motivo del propio adaptador y lo muestra donde se lee,
+para que quien revise no crea estar viendo al mismo paciente tratado con lo mismo.
+
+**Criterio de retiro:** el mapeo del escritor vasoconstrictor común en el adaptador registrado (línea de la vía común
+de tono) y el del control de la fuente (`C-D6`). Ninguno de los dos es trabajo de esta etapa, y hacerlo aquí sería
+inventar fisiología.
