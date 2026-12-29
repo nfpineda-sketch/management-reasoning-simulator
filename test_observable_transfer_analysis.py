@@ -439,6 +439,10 @@ def the_response_is_coherent() -> dict:
 ARMS = {
     "untreated": {},
     "two_units_of_blood": {5: "transfuse 2 units of packed red blood cells"},
+    # El cuarto brazo existe por una razón concreta: es el único donde el relleno del núcleo baja POR DEBAJO del
+    # recorte que el motor heredado aplica, que es la tercera consecuencia del paso 7 y no se podía afirmar sin él.
+    "four_units_of_blood": {5: "transfuse 2 units of packed red blood cells",
+                            20: "transfuse 2 units of packed red blood cells"},
     "norepinephrine_only": {5: "start norepinephrine at 10 mcg/min"},
 }
 

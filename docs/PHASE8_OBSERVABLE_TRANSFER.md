@@ -145,25 +145,28 @@ mental.
 **Qué pasaría si los dos motores escribieran el relleno.** Tres consecuencias, medidas minuto a minuto sobre dos
 pacientes y tres brazos de manejo en encuentros reales con la sombra encendida:
 
-| brazo | peor brecha | minuto | la palabra cambia |
-|---|---:|---:|---:|
-| 57 m · sin tratar | −0,0604 s | 46 | **5 / 60** |
-| 57 m · dos unidades de glóbulos | **+0,4943 s** | 69 | **27 / 60** |
-| 57 m · norepinefrina sola | −0,0604 s | 46 | 5 / 60 |
-| 72 f · sin tratar | −0,0604 s | 46 | 0 / 60 |
-| 72 f · dos unidades de glóbulos | +0,4525 s | 77 | **23 / 60** |
-| 72 f · norepinefrina sola | −0,0604 s | 46 | 0 / 60 |
+| brazo | peor brecha | minuto | la palabra cambia | por debajo del recorte |
+|---|---:|---:|---:|---:|
+| 57 m · sin tratar | −0,0604 s | 46 | **5 / 60** | 0 |
+| 57 m · dos unidades de glóbulos | **+0,4943 s** | 69 | **27 / 60** | 0 |
+| 57 m · cuatro unidades | +0,4943 s | 69 | 6 / 60 | 0 |
+| 57 m · norepinefrina sola | −0,0604 s | 46 | 5 / 60 | 0 |
+| 72 f · sin tratar | −0,0604 s | 46 | 0 / 60 | 0 |
+| 72 f · dos unidades de glóbulos | +0,4525 s | 77 | **23 / 60** | 0 |
+| 72 f · cuatro unidades | **−0,5579 s** | 140 | 0 / 60 | **41 / 60** |
+| 72 f · norepinefrina sola | −0,0604 s | 46 | 0 / 60 | 0 |
 
 1. **los números se contradicen.** Sin tratar la brecha es ≤ 0,06 s; con dos unidades de glóbulos llega a 0,49 s;
-   con cuatro (medido aparte), a 0,56 s. Y es **dependiente de la configuración**: bajo la instantánea ratificada la
+   con cuatro, a 0,56 s. Y es **dependiente de la configuración**: bajo la instantánea ratificada la
    brecha es mayor, porque el núcleo responde menos a los glóbulos;
 2. **una diferencia de centésimas cambia una palabra de la pantalla.** Las escaleras de perfusión y de extremidades
    tienen cortes duros (2,6 · 3,5 · 5,5 · 7 s), así que con el paciente de 57 años **sin tratar** —brecha ≤ 0,06 s—
    la palabra de perfusión **cambia en 5 de los 60 minutos**, y con dos unidades en **27 de 60**. «La diferencia es
    pequeña» **no** es «no cambia nada». La medición es *like for like*: la misma escalera aplicada a los dos
    números, por la razón del apartado 2 bis;
-3. **los dos motores ni siquiera comparten el rango.** El heredado recorta el relleno a [2, 8] y el núcleo no: con
-   cuatro unidades el núcleo llega a **1,44 s**, un número que el heredado nunca podría mostrar.
+3. **los dos motores ni siquiera comparten el rango.** El heredado recorta el relleno a [2, 8] y el núcleo no: en
+   el brazo de cuatro unidades de la paciente de 72 años el relleno del núcleo cae por debajo del recorte en
+   **41 de los 60 minutos**, hasta 1,44 s — un número que el heredado nunca podría mostrar.
 
 ### 2 bis · Un defecto del motor heredado hallado de paso
 

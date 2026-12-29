@@ -199,11 +199,16 @@ def test_c3_una_diferencia_de_centesimas_puede_cambiar_la_palabra_de_la_pantalla
 
 
 def test_c4_los_dos_motores_ni_siquiera_comparten_el_rango():
-    """El heredado recorta el relleno a [2, 8] y el núcleo no: medido, el núcleo baja de 2 s con cuatro unidades."""
+    """El heredado recorta el relleno a [2, 8] y el núcleo no: medido sobre un encuentro real con cuatro unidades."""
     assert view.LEGACY_DISPLAY_CLAMP == (2.0, 8.0)
     before = _state(2.0)
     low = {"observable": {"crt": 1.4, **view.labels_for(1.4)}, "sim_time": 30}
     assert any(item.startswith(view.OUTSIDE_THE_CLAMP) for item in view.write_problems(before, low, value=1.4))
+    # Y que eso pasa de verdad, no en un ejemplo: el brazo de cuatro unidades existe por esto.
+    below = analysis.double_authority()["3_the_two_engines_do_not_even_share_a_range"][
+        "minutes_below_the_legacy_clamp"]
+    assert any(count > 0 for count in below.values()), below
+    assert below["gi_bleed_72f|four_units_of_blood"] > 0
 
 
 def test_c6_el_motor_heredado_ya_se_contradice_consigo_mismo_por_el_redondeo():
