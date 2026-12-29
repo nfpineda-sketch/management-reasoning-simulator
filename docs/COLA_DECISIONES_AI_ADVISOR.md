@@ -5068,3 +5068,31 @@ autoridad y sin cambiar lo que ve el residente. Verificado: `test_phase2_closure
 clínica ni educativa; sin tocar `clinical_core/`, el lector, `clinical_cases.py`, `validation/`, los baselines, las
 concesiones, las instantáneas ni ningún registro sellado; sin ampliar ninguna autoridad, sin tocar `demo-estable` y
 con el piloto **pospuesto**. Expediente: `docs/PHASE7_POTASSIUM_CALCIUM_RESOLUTION.md`.
+
+## 2026-12-29 · Punto 5: la matriz única de integración, y punto 1: la bradicardia sobre el núcleo común
+
+| id | decisión | estado |
+|---|---|---|
+| FD-MATRIX-01 | El progreso del núcleo común se mide por **pacientes y trayectorias que corren**, no por enmiendas, documentos ni pruebas. La cifra de cabecera se obtiene **ejecutando** un curso por cada caso declarado. | DECIDIDO |
+| FD-MATRIX-02 | Línea base del 2026-12-29, medida: **31 casos en 12 familias; 16 corrían sobre el núcleo (51,6 %)**; 5 declarados que fallaban; 10 que ningún adaptador declaraba. | REGISTRADO |
+| FD-MATRIX-03 | La matriz separa **sombra de autoridad**: correr un curso no es que alguien lea su resultado. Confundirlas haría decir que diez familias «funcionan sobre el núcleo». | DECIDIDO |
+| FD-MATRIX-04 | Hallazgo que la lista de familias migradas escondía: el adaptador de **ACS declara 1 de los 6** casos que el banco tiene en esa familia, y el de **edema pulmonar 1 de 2**. La familia está migrada y aun así hay pacientes suyos que el núcleo no ve. | REGISTRADO |
+| FD-MATRIX-05 | Las prioridades salen **ordenadas por pacientes ganados**, que es un conteo y no una opinión: ACS +5, bradicardia +4, `renal_colic` +2, `trauma` +2, anafilaxia +1, edema +1. | DECIDIDO |
+| FD-BRADY-01 | `conduction_block_rule` queda **declarada experimentalmente** por la familia de la bradicardia (`DECLARED_BLOCK_GOVERNS`), sólo en sombra y sólo en desarrollo. El perfil comprometido sigue trayéndola en `None`. | DECIDIDO |
+| FD-BRADY-02 | **Ninguna magnitud nueva**: el deterioro de un bloqueo declarado es 1,0 por definición, el escape es el del propio paciente (y la referencia ya declarada cuando el caso no lo da, diciéndolo) y el factor de gasto se **lee** de `collapse_architecture.AVB`. | DECIDIDO |
+| FD-BRADY-03 | Los **cuatro** pacientes de bradicardia del banco corren un curso real por el núcleo común. La cifra de cabecera pasa de **16 a 20 de 31 (64,5 %)**. | VERIFICADO EXPERIMENTALMENTE |
+| FD-BRADY-04 | La invariante del núcleo «*an intrinsic sinus rate needs a sinus arrival at the observed HR*» **no se afloja**: es clínicamente correcta, porque en un bloqueo completo la frecuencia observada es el escape. Lo que se deja de afirmar es una cantidad que en ese paciente no aplica. | DECIDIDO |
+| FD-BRADY-05 | La regla del arribo **no se debilita**, medido en las dos direcciones: con la regla apagada el caso del bloqueo vuelve a ser inanclable, y un ritmo no sinusal que no sea un bloqueo declarado sigue rechazado (control: la fibrilación auricular de `anaphylaxis_63m_betablocked`). | VERIFICADO |
+| FD-BRADY-06 | **Conducción supranormal imposible por construcción**, medido sobre 18 combinaciones de potasio × calcio: la distancia al umbral nunca supera la de referencia y el deterioro nunca es negativo. | VERIFICADO |
+| FD-BRADY-07 | Contradicción **declarada y no resuelta** (`TD-590`): los cuatro casos traen potasio en `investigations.basic_labs` (4,4 · 4,8 · 4,2 · 7,6), que el ancla del núcleo recibe, mientras la capa de la familia llama `UNKNOWN_NOT_A_NORMAL_VALUE` a los tres primeros. Cuál de los dos sitios es el potasio del paciente es **decisión docente**. | ABIERTO |
+| FD-BRADY-08 | El **estado «potasio desconocido» no existe hoy** en esta familia: los cuatro casos traen un valor de laboratorio. Comprobar los tres estados exige construir una variante que no lo declare, o declarar el estado como no representado. | ABIERTO |
+| FD-BRADY-09 | **Testigo experimental inicial del calcio:** `LOW` (20 min), por el respaldo bibliográfico de FD-KCA-07. Sigue **sin ser un parámetro aprobado**. | DECIDIDO |
+| FD-ITIN-01 | Punto 6: el candidato de balance intravascular declara su **itinerario** (`AMENDMENT_8_INTRAVASCULAR_BALANCE`), con sus canales, lo que lo bloquea y cuándo se retira. Cerró la falla previa `NO_DESTINATION`. | DECIDIDO |
+| FD-CHAIN-01 | Dos comprobaciones de linaje estaban ancladas a **un eslabón** cuando la cadena creció con la Enmienda 7 —el mismo defecto que halló `TD-577`—: los admisibles de la conducción y la prueba de reversión de la sexta se **componen** ahora por la cadena. Amplía la comprobación, no la afloja. | DECIDIDO |
+
+**Sin:** fisiología nueva, parámetro elegido o calibrado, certificación técnica, validación clínica ni educativa; sin
+tocar `clinical_core/`, el lector, `clinical_cases.py`, `validation/`, los baselines, las concesiones, las
+instantáneas ni ningún registro sellado; sin ampliar ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en
+`False`), sin cambiar lo que ve el residente, sin tocar `demo-estable` ni su despliegue, y con el piloto
+**pospuesto**. Expedientes: `docs/PHASE7_BRADYCARDIA_CORE_TRAJECTORY.md`,
+`test_core_integration_matrix_analysis.py`.

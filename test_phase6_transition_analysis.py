@@ -45,6 +45,20 @@ DESTINATIONS: dict = {
                        "la severidad de llegada es una decisión clínica agrupada para revisión (D0)"),
         "retired_when": "el núcleo lee el déficit declarado y las variantes del banco lo declaran",
     },
+    "intravascular_balance": {
+        "amendment": "AMENDMENT_8_INTRAVASCULAR_BALANCE",
+        "what": "las cinco piezas del volumen intravascular en una sola cuenta: el déficit de llegada, la pérdida "
+                "persistente, la reposición, el relleno transcapilar y el control de la fuente, que no es un "
+                "término sino el que CORTA el de la pérdida",
+        "channels": ("V", "Hb"),
+        "needs_a_magnitude": False,
+        "blocked_by": ("tres de las cinco piezas están fuera del núcleo y las bloquea `ML_EQ_PER_ML_LOST`, una "
+                       "magnitud provisional que nadie eligió (TD-585)",
+                       "ningún caso del banco declara su déficit de llegada, así que ese término vale cero por "
+                       "falta de entrada y no por falta de mecanismo (TD-586)"),
+        "retired_when": "el núcleo lleva la cuenta completa y el banco declara el déficit de llegada de al menos "
+                        "un caso, de modo que los cinco términos se ejerciten sobre un paciente real",
+    },
     "bradycardia": {
         "amendment": "AMENDMENT_6_CONDUCTION",
         "what": "potasio, conducción, ritmo y reserva cronotrópica utilizable",

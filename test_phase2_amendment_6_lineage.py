@@ -99,8 +99,21 @@ def test_b1_el_campo_esta_unset_por_omision_y_el_lector_no_se_consulta():
     assert leido["consulted"] is False and leido["rhythm"] is None and leido["impairment"] is None
 
 
-def test_b2_ningun_perfil_del_arbol_declara_la_regla():
-    """La regla está DEFINIDA y no ELEGIDA: si algún perfil la declarara, el mecanismo ya estaría corriendo."""
+#: El único sitio del árbol autorizado a declarar la regla, y la decisión que lo autoriza. Hasta el 2026-12-29 no
+#: había ninguno y esta prueba exigía cero; el punto 1 del mandato de ese día dice «Autorizo declarar
+#: `conduction_block_rule` experimentalmente en los casos pertinentes, utilizando el bloqueo estructural ya declarado
+#: por cada paciente, sin introducir magnitudes nuevas», y la familia de la bradicardia es la que lo hace.
+DECLARED_BY = {"bradycardia.py": "punto 1 del mandato del 2026-12-29, sólo desarrollo y sólo en sombra"}
+
+
+def test_b2_solo_la_familia_autorizada_declara_la_regla():
+    """La regla sigue sin ser del árbol: la declara UN sitio, el autorizado, y ningún otro.
+
+    Esta prueba exigía CERO declarantes, porque hasta el 2026-12-29 la regla estaba definida y no elegida. Ahora hay
+    exactamente uno, por una decisión docente citada en `DECLARED_BY`, y lo que protege no se pierde: un declarante
+    nuevo que nadie haya autorizado la pone roja igual que antes, y el perfil comprometido sigue trayendo la regla en
+    `None`, que es lo que de verdad decide si el mecanismo corre (lo comprueba `test_b1`).
+    """
     culpables = []
     for path in sorted(ROOT.glob("*.py")) + sorted((ROOT / "clinical_core").rglob("*.py")) \
             + sorted((ROOT / "phase5_families").rglob("*.py")):
@@ -108,7 +121,11 @@ def test_b2_ningun_perfil_del_arbol_declara_la_regla():
             continue
         if "conduction_block_rule=" in path.read_text(encoding="utf-8"):
             culpables.append(path.name)
-    assert culpables == [], culpables
+    assert sorted(culpables) == sorted(DECLARED_BY), \
+        f"declarantes no autorizados: {sorted(set(culpables) - set(DECLARED_BY))}"
+    from clinical_core.derived import CoreProfile
+    assert CoreProfile().conduction_block_rule is None, \
+        "el perfil comprometido sigue sin la regla: declararla es cosa de quien construye el suyo"
 
 
 def test_b3_el_curso_de_los_dos_pacientes_es_IDENTICO_al_del_arbol_sin_esta_etapa():

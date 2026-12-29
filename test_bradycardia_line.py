@@ -81,15 +81,29 @@ def test_c1_la_conduccion_YA_esta_en_el_nucleo_y_solo_por_la_enmienda_que_la_dec
     import pathlib
 
     from clinical_core import amendment_6 as a6
+    from clinical_core import amendment_7 as a7
     assert br.conduccion_en_el_nucleo() > 0, "la Enmienda 6 debería haberla puesto"
     nombran = {f.as_posix() for f in sorted(pathlib.Path("clinical_core").glob("*.py"))
                if "conduction" in f.read_text(encoding="utf-8").lower()}
-    admisibles = set(a6.OWN) | set(a6.REVERSAL)
+    # Los admisibles son los de TODA la cadena desde la etapa activa, no los de un solo eslabón. Abrir la Enmienda 7
+    # puso la conducción en un quinto archivo por una razón necesaria y no por descuido: la tabla de reversión de la
+    # séptima **cita el texto que la sexta dejó**, porque revertir la séptima es devolver exactamente ese texto. Con
+    # los admisibles tomados sólo de la sexta, la cadena no podía crecer sin poner roja esta prueba; tomándolos de la
+    # cadena, la pregunta sigue siendo la misma y se vuelve MÁS estrecha, porque ahora cada eslabón tiene que
+    # declarar sus propias inserciones. Es el mismo defecto que `TD-577` halló en el mapa de fuentes del cierre.
+    admisibles = set(a6.OWN) | set(a6.REVERSAL) | set(a7.OWN) | set(a7.REVERSAL)
     assert nombran <= admisibles, sorted(nombran - admisibles)
-    # y los cuatro son exactamente los esperados: los dos propios de la etapa y las dos inserciones declaradas
+    # y los cinco son exactamente los esperados: los dos propios de la sexta, sus dos inserciones declaradas, y el
+    # módulo de etapa de la séptima, que la nombra sólo dentro de su propia tabla de reversión
     assert nombran == {"clinical_core/amendment_6.py", "clinical_core/conduction.py",
-                       "clinical_core/decision_pack.py", "clinical_core/derived.py"}, sorted(nombran)
-    assert a6.proofs() == {"clinical_core/decision_pack.py": True, "clinical_core/derived.py": True}
+                       "clinical_core/decision_pack.py", "clinical_core/derived.py",
+                       "clinical_core/amendment_7.py"}, sorted(nombran)
+    # La séptima prueba sus inserciones sobre el texto VIVO; la sexta, sobre el texto que la séptima devuelve al
+    # revertirse. Pedirle a la sexta que se pruebe contra el vivo sería pedirle que reconozca su propio archivo con
+    # la séptima encima, que es el defecto que `TD-577` halló: la cadena se compone, no se saltea.
+    assert all(a7.proofs().values()), "la séptima prueba sus propias inserciones byte a byte"
+    assert {relative: a6.proved(relative, a7.a6_text(relative)) for relative in a6.REVERSAL} == \
+        {"clinical_core/decision_pack.py": True, "clinical_core/derived.py": True}
 
 
 def test_c2_y_el_punto_de_partida_sigue_diciendo_lo_que_era_cierto_al_medirlo():

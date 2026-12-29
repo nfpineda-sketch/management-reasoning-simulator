@@ -36,7 +36,11 @@ from clinical_core.integration import Contribution, Contributor, register
 from clinical_core.provenance import ChannelDelta, SourceKind
 from clinical_core.state import Channel, CoreInvariantError
 
+from clinical_core import acs_reference as ar
+from clinical_core import conduction
+
 import runtime_shadow_families as fam
+import phase5_families.arrival as arrival
 import phase6_mechanisms.bradycardia as mech
 import phase6_mechanisms.membrane_excitability as mem
 
@@ -387,6 +391,76 @@ class BradycardiaAdapter(fam.RuntimeFamilyAdapter):
         return fam.ShadowParameterSnapshot(
             id=f"{FAMILY}:{point}", family=FAMILY, point=str(point),
             provenance=tuple(sorted(PROVENANCE.items())))
+
+    #: La regla de la Enmienda 6 que esta familia declara **experimentalmente**, autorizada por el punto 1 del
+    #: mandato del 2026-12-29: «utilizando el bloqueo estructural ya declarado por cada paciente, sin introducir
+    #: magnitudes nuevas». Declararla no inventa nada: el deterioro de un bloqueo declarado es 1,0 por definición, el
+    #: factor de gasto se lee de `collapse_architecture.AVB` y el escape es el del propio paciente. `None` la apaga y
+    #: devuelve exactamente la conducta comprometida.
+    conduction_block_rule = conduction.DECLARED_BLOCK_GOVERNS
+
+    def profile(self, point: str):
+        """El perfil común con la regla de conducción de esta familia, y **nada más**.
+
+        No cambia ninguna otra entrada del perfil: la única diferencia con el perfil común es el nombre de la regla,
+        que sin declarar deja al lector sin consultar y al ritmo viniendo del anclaje, igual que antes.
+        """
+        return dataclasses.replace(ar.common_profile(),
+                                   conduction_block_rule=self.conduction_block_rule)
+
+    def declared_block(self, case_id: str) -> dict:
+        """Lo que el caso declara sobre el bloqueo, leído del banco y nunca supuesto.
+
+        `block` es el hecho estructural que el propio paciente declara. `escape_bpm` es su frecuencia de escape
+        cuando el caso la da; cuando no, el lector usa la referencia ya declarada y **lo dice**, en vez de que esta
+        capa invente una.
+        """
+        case = arrival.bank_case(FAMILY, case_id)
+        declared = ((case.get("engine") or {}).get("bradycardia") or {})
+        escape = declared.get("av_block_escape_bpm", declared.get("escape_bpm"))
+        return {"block": bool(declared.get("block", False)),
+                "escape_bpm": None if escape is None else float(escape),
+                "cause": str(declared.get("cause") or "")}
+
+    def anchors(self, case_id: str, point: str, state: Mapping | None = None):
+        """El arribo del caso, con el ritmo de un bloqueo declarado **derivado** y no anclado.
+
+        Por qué el ritmo no viene del anclaje en un bloqueo declarado: la regla certificada del arribo
+        (`arrival.refusals_of_truth`) ancla **sólo** un arribo sinusal y escribe `RhythmCode.SINUS`, que es
+        justamente lo que la Enmienda 6 existe para arreglar —«the rhythm came from the arrival anchors ... and the
+        block was a label rather than a cause»—. Para un caso que declara el bloqueo, el ritmo lo **deriva** el
+        lector del núcleo y el anclaje no tiene que opinar sobre él.
+
+        Esto **no debilita** la regla del arribo, y se mide en las dos direcciones:
+
+        * un ritmo no sinusal que **no** sea un bloqueo que el caso declare sigue siendo rechazado, con el mismo
+          motivo escrito (la fibrilación auricular de otra familia, por ejemplo, sigue sin anclar);
+        * con la regla sin declarar (`conduction_block_rule = None`) este camino no se toma en absoluto y el caso
+          vuelve a ser inanclable, exactamente como antes de esta etapa.
+
+        Ninguna magnitud nueva: el escape es el que el paciente declara, o la referencia que el núcleo ya declaraba.
+        """
+        truth = dict(arrival.truth(FAMILY, case_id))
+        declared = self.declared_block(case_id)
+        reading = conduction.rhythm_under_block(block_is_declared=declared["block"],
+                                                declared_escape_bpm=declared["escape_bpm"],
+                                                rule=self.conduction_block_rule)
+        if not reading.get("consulted") or reading.get("rhythm") is None:
+            # Sin bloqueo declarado, o con la regla apagada: el arribo manda, tal cual, con su regla intacta.
+            return arrival.anchors(FAMILY, case_id, point if point in arrival.POINTS else "midpoint")
+        # Con el bloqueo declarado el ritmo lo pone el lector. El resto del arribo sigue siendo el autorizado, así
+        # que se le pide al anclaje con el ritmo puesto en el sinusal de su propia frecuencia -- que es lo que el
+        # anclaje escribiría -- y se reemplaza DESPUÉS por el derivado, sin tocar ningún otro valor.
+        truth["rhythm"] = "Sinus bradycardia"
+        anchored = arrival.anchors_of_truth(case_id, truth, point if point in arrival.POINTS else "midpoint")
+        # Y la frecuencia sinusal intrínseca deja de declararse, porque en este paciente NO es una cantidad
+        # observada: el núcleo ya exige que una frecuencia sinusal intrínseca venga con un arribo sinusal a la
+        # frecuencia observada (`state.py`, «an intrinsic sinus rate needs a sinus arrival at the observed HR»), y
+        # en un bloqueo completo la frecuencia que se ve ES EL ESCAPE, no el nodo sinusal. La invariante no se toca
+        # ni se afloja: lo que se deja de afirmar es un valor que en este paciente no aplica.
+        declared = tuple(name for name in anchored.declared if name != "intrinsic_sinus_rate")
+        return dataclasses.replace(anchored, rhythm=reading["rhythm"], intrinsic_sinus_rate=None,
+                                   declared=type(anchored.declared)(declared))
 
     def cause_of(self, case_id: str) -> str:
         if case_id not in CAUSE_OF:
