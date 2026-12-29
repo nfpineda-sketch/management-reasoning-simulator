@@ -10536,3 +10536,71 @@ hoy pospuesto.
 **Recomendación:** que cada capa lleve su criterio **en el código**, como `perfusion_view` ya hace, y que una prueba
 lo evalúe. No se implementa aquí porque tocaría nueve módulos de las capas de las Fases 3 a 6, y varios son de sólo
 desarrollo.
+
+### TD-720 — el cableado real del dominio de perfusión sólo se ejercita desde código de prueba
+
+**ABIERTA (2026-12-29, Fase 10.)** `TD-652` queda cerrado: la compuerta admite hoy un dominio que no es la presión,
+a través del registro `runtime_authority.AUTHORITY_DOMAINS`, y admitirlo no activa nada. Pero el adaptador que une
+la compuerta con la capa de la perfusión se enchufa en una **ranura** (`register_domain_adapter`) que, hoy, sólo
+llena un arnés `test_*`.
+
+**Por qué es así y no de otra manera:** `test_perfusion_grant.py::test_e1` prohíbe que cualquier módulo raíz nombre
+`perfusion_view.grant` o `perfusion_view.wiring`. Esa guarda **no se relajó**, y la inversión de dependencia es la
+única forma de cablear sin tocarla. Medido por AST: ningún módulo raíz llama a `register_domain_adapter` y ninguno
+nombra `perfusion_authority`.
+
+**Qué queda pendiente:** el día que la concesión se active hará falta una **decisión arquitectónica** sobre quién
+llena la ranura en la aplicación, y esa decisión toca la misma guarda de aislamiento que esta etapa respetó.
+
+**Criterio de retiro:** existe un punto de cableado declarado de la aplicación que llena la ranura, igual que los
+dos cruces declarados de la capa sombra, y la guarda de aislamiento lo reconoce por nombre en vez de prohibirlo.
+
+### TD-721 — el tercer dominio de laboratorio de `GI-D5` no tiene valor que poner en su destino
+
+**ABIERTA (2026-12-29, Fase 10.)** `TD-670` queda cerrado para **dos** de los tres dominios de laboratorio:
+`laboratory_site/` da destino a la hemoglobina y al lactato, de forma paralela, reversible y sin sucesión, y está
+probado que tener destino no concede autoridad.
+
+El tercero —**respiración y equilibrio ácido-base**— **no** recibe destino, y la razón está medida en `TD-671`: no
+existe en ninguno de los dos motores. El heredado devuelve el gas que el caso declara, idéntico en las 117 lecturas
+medidas, y el núcleo se niega porque el perfil comprometido declara la física ácido-base apagada.
+
+**Por qué no se declaró igualmente:** un destino para un valor que nadie calcula contaría como un dominio resuelto
+sin que nada cambiara para el paciente, que es exactamente lo que el mandato prohíbe al medir la integración.
+
+**Criterio de retiro:** el núcleo produce un valor ácido-base para esta familia que un adaptador registrado pueda
+leer; entonces el campo se declara en `laboratory_site.FIELDS` con su unidad leída del laboratorio heredado.
+
+### TD-722 — los invariantes de la misma metodología viven en dos sitios
+
+**ABIERTA (2026-12-29, Fase 10.)** `TD-673` queda cerrado para la frecuencia cardíaca: `domain_coherence/` añade dos
+invariantes, dimensionalmente coherentes y con cada comparación declarada con su unidad, y da **0 violaciones** sobre
+las 18 trayectorias reales de los dos casos de GI.
+
+Pero viven **fuera** de `development_trajectory.py`, donde están los once publicados, porque el digesto de ese módulo
+fija el conjunto de revisión sellado de la etapa 3B y dos pruebas clavan `len(CHECKS) == 11`. Es la misma razón que
+`C-D8` ya dio por escrito para no reparar `debt_follows_delivery` en el sitio.
+
+**Consecuencia:** hay dos sitios donde viven invariantes de la misma metodología, y un lector que corra sólo
+`development_trajectory.coherence` no ve los de la frecuencia.
+
+**Criterio de retiro:** una sucesión declarada del conjunto 3B permite que los once pasen a trece sin reescribir
+ningún digesto sellado; entonces `domain_coherence.ADDED_CHECKS` se vacía y el módulo desaparece.
+
+**El ácido-base sigue sin invariante**, y por la misma razón que `TD-721`: un invariante sobre una cantidad que
+ningún motor calcula daría 0 violaciones por vacuidad y contaría como cobertura.
+
+### TD-723 — la restauración de la compuerta no está definida para un turno de más de un minuto
+
+**ABIERTA (2026-12-29, Fase 10.)** El aislamiento de la compuerta de consciencia corre ahora **dentro** de la
+transacción del turno, y la restauración se **mide** contra el paso heredado recalculado: un estado que la
+trayectoria heredada no habría producido aborta el commit.
+
+Un turno que cruzó **más de un minuto** falla cerrado
+(`THE_GATE_RESTORATION_IS_NOT_DEFINED_FOR_A_TURN_THAT_CROSSED_MORE_THAN_ONE_MINUTE`). Es correcto hoy —la re-aserción
+corre sobre turnos que no mueven el reloj y el minuto comprometido cruza uno—, pero la razón de fondo es que la
+restauración necesitaría el **relleno heredado de cada minuto** que el turno cruzó, y nadie lo guarda. Inventarlo
+sería elegir una magnitud.
+
+**Criterio de retiro:** el contrafactual heredado del turno guarda el relleno de cada minuto que cruzó, y la
+restauración itera sobre ellos en vez de negarse.
