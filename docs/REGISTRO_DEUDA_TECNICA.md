@@ -9787,3 +9787,13 @@ saturación lean la eficiencia mecánica; **la física ya está escrita, falta l
 ninguna constante. Es el mismo hueco que `TD-352` midió en el edema. **Riesgo si no se cierra:** una familia entera
 que corre sobre el núcleo sin que nada de su mecanismo propio se vea. **Medido en:**
 `test_silent_writers_diagnosis.test_c1`. **Decisión:** FD-SILENT-03.
+
+### TD-601 · Toda transferencia de autoridad está bloqueada por el linaje candidato
+**Abierta:** 2026-12-29. **Qué pasa:** de las 54 celdas del itinerario familia × observable, **0** están listas
+para transferir, y las **20** que podrían estarlo lo están por una sola condición: `phase2_digest` se niega con el
+motivo `active_core_certified` porque el núcleo activo, `PHASE2_AMENDMENT_7`, es `CANDIDATE`. **Por qué importa:**
+el punto 1 del mandato es la prioridad principal y está bloqueado por el punto 7; migrar más fisiología no mueve la
+cifra de sustitución efectiva mientras esto siga así. **Qué la cerraría:** la certificación técnica del linaje
+activo, y después repetir las mediciones afectadas **sin vista previa**, como el punto 7 exige. **Riesgo si no se
+cierra:** que la cobertura de ejecución siga creciendo (ya 80,6 %) sin que la sustitución efectiva se mueva de
+6,5 %. **Medido en:** `test_authority_transfer_itinerary.test_b2`. **Decisión:** FD-TRANSFER-02.

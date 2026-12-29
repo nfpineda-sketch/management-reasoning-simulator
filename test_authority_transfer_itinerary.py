@@ -1,0 +1,92 @@
+"""El itinerario de transferencia de autoridad. Punto 1 del mandato del 2026-12-29, la prioridad principal.
+
+Ninguna prueba aquí transfiere autoridad, abre una concesión ni toca una bandera.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+import test_authority_transfer_itinerary_analysis as it
+
+
+def test_a1_el_itinerario_no_tiene_defectos_propios():
+    assert it.itinerary_problems() == []
+    counts = it.counts()
+    assert counts["cells"] == 54, "seis familias certificadas por nueve observables del dominio"
+    assert sum(counts[state] for state in (it.TRANSFERRED, it.READY, it.NEEDS_PHYSICS, it.NEEDS_READING)) == 54
+
+
+def test_a2_las_diez_condiciones_son_las_que_la_compuerta_REAL_evalua():
+    """Medidas contra la compuerta en ejecución, no contra el texto de su fuente.
+
+    *[2026-12-29: la primera versión de esta prueba buscaba cada nombre en `inspect.getsource(gate)` y
+    `active_core_certified` no aparece ahí porque la compuerta lo compone desde el módulo del linaje. Buscar en el
+    texto habría dado un falso negativo; preguntarle a la compuerta es más estrecho y no más laxo.]*
+    """
+    import runtime_authority as ra
+    assert len(it.GATE_CONDITIONS) == 10
+    verdict = ra.gate({}, environ={})
+    assert set(verdict.conditions) == set(it.GATE_CONDITIONS), \
+        "si la compuerta gana o pierde una condición, este itinerario queda desactualizado y hay que rehacerlo"
+
+
+def test_b1_la_brecha_tiene_veinte_celdas_con_nombre():
+    """**Lo que el punto 1 manda cerrar, celda por celda:** el núcleo lo produce y nada lo lee."""
+    counts = it.counts()
+    assert counts[it.NEEDS_READING] == 20
+    assert counts[it.TRANSFERRED] == 3, "sólo sbp, dbp y map de la hemorragia digestiva"
+    rows = it.itinerary()
+    transferred = sorted(k for k, r in rows.items() if r["state"] == it.TRANSFERRED)
+    assert transferred == ["gi_bleed:dbp", "gi_bleed:map", "gi_bleed:sbp"]
+
+
+def test_b2_ninguna_celda_esta_lista_porque_el_linaje_es_CANDIDATE():
+    """**El hallazgo del itinerario: la prioridad principal está bloqueada por la certificación del linaje.**
+
+    Mientras el núcleo activo sea `CANDIDATE`, `active_core_certified` niega toda transferencia, así que ninguna
+    celda puede estar a un solo paso. Es la misma causa que clasifica las 57 fallas del candidato anterior.
+    """
+    assert it.counts()[it.READY] == 0
+    rows = it.itinerary()
+    blocked_by_lineage = [k for k, r in rows.items()
+                          if any("active_core_certified" in reason for reason in r["blocked_by"])]
+    assert len(blocked_by_lineage) == 20, "las veinte celdas de la brecha, todas por la misma condición"
+    import test_candidate_failure_classification as classification
+    assert classification.the_gate_refusal()["active_core_status"] == "CANDIDATE"
+
+
+def test_b3_el_siguiente_dominio_se_elige_midiendo_no_opinando():
+    """«No impongas como requisito previo resolver toda la fisiología … para avanzar con un dominio que ya tenga
+    condiciones suficientes de aceptación.»"""
+    nxt = it.the_next_domain_ready()
+    assert nxt["the_recommendation"] == "pulse_rate_bpm"
+    ranked = dict((name, produced) for name, produced, _ in nxt["ranked_by_how_many_families_produce_it"])
+    assert ranked["pulse_rate_bpm"] == 4, "el observable que más familias ya producen"
+    assert ranked["lactate"] == 1, "el que menos"
+    assert nxt["by_observable"]["pulse_rate_bpm"]["read_in_families"] == [], "y la aplicación no lo lee en ninguna"
+
+
+def test_c1_cada_celda_no_transferida_nombra_su_bloqueo_y_sus_requisitos():
+    for key, row in it.itinerary().items():
+        if row["state"] == it.TRANSFERRED:
+            continue
+        assert row["blocked_by"], key
+        assert row["the_transfer_needs"], key
+        if row["the_core_computes_it"]:
+            assert any("concesión versionada" in need for need in row["the_transfer_needs"]), key
+            assert any("revisión docente" in need for need in row["the_transfer_needs"]), key
+
+
+def test_c2_el_heredado_se_retira_por_observable_y_no_por_familia():
+    for row in it.itinerary().values():
+        assert "por observable" in row["how_the_legacy_is_retired"]
+        assert "TODAS las familias" in row["how_the_legacy_is_retired"]
+
+
+def test_d1_el_itinerario_no_transfiere_nada():
+    nots = it.what_this_itinerary_does_not_do()
+    assert len(nots) == 5
+    assert any("no transfiere ninguna autoridad" in text for text in nots)
+    import runtime_shadow as rs
+    assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False

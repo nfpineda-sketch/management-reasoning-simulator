@@ -53,7 +53,11 @@ CANDIDATE_FAILURES = {
 
 AUTHORITY_HALTED = "AUTHORITY_HALTED_BY_AN_OPEN_AMENDMENT"
 THE_ONE_REPAIR = "TECHNICAL_CERTIFICATION_OF_THE_ACTIVE_LINEAGE"
-THE_FAILING_CONDITION = "active_core_certified"
+#: *[2026-12-29, corregido: la CLAVE de la condición es `phase2_digest`; `active_core_certified` es el texto del
+#: motivo con que se niega. La primera versión de este arnés nombró el motivo como si fuera la clave, y así nadie
+#: podría haber verificado la condición por su nombre en `gate(...).conditions`.]*
+THE_FAILING_CONDITION = "phase2_digest"
+THE_REFUSAL_TEXT = "active_core_certified"
 
 
 def classification() -> dict:
@@ -74,7 +78,9 @@ def the_gate_refusal() -> dict:
     return {"active_core": member.version_id,
             "active_core_status": evidence.successor_status(member),
             "gate_is_available": hasattr(ra, "gate"),
-            "the_condition_that_fails": THE_FAILING_CONDITION}
+            "the_condition_that_fails": THE_FAILING_CONDITION,
+            "the_refusal_text_it_gives": THE_REFUSAL_TEXT,
+            "the_ten_condition_keys": tuple(sorted(ra.gate({}, environ={}).conditions))}
 
 
 def superseding_is_not_resolving() -> dict:
@@ -117,7 +123,12 @@ def test_a2_la_compuerta_nombra_su_condicion_fallida_y_no_hay_que_interpretarla(
     assert gate["active_core_status"] == "CANDIDATE", \
         "si esto dijera CERTIFIED, estas fallas estarían resueltas y habría que volver a medirlas"
     assert gate["gate_is_available"] is True
-    assert gate["the_condition_that_fails"] == "active_core_certified"
+    assert gate["the_condition_that_fails"] == "phase2_digest", "la CLAVE que gate(...) devuelve"
+    assert gate["the_refusal_text_it_gives"] == "active_core_certified", "el TEXTO de su motivo"
+    assert len(gate["the_ten_condition_keys"]) == 10
+    assert "phase2_digest" in gate["the_ten_condition_keys"]
+    assert "active_core_certified" not in gate["the_ten_condition_keys"], \
+        "el motivo no es una clave, y confundirlos impediría verificar la condición por su nombre"
 
 
 def test_a3_superar_un_candidato_no_resolvio_sus_defectos():

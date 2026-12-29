@@ -5226,3 +5226,18 @@ Expedientes: `docs/PHASE7_CURRICULAR_PHYSIOLOGY_MATRIX.md`.
 inicio del piloto; sin tocar `clinical_core/`, el lector, `clinical_cases.py`, `validation/`, los baselines, las
 concesiones, las instantáneas ni ningún registro sellado; `demo-estable` intacta.
 Expedientes: `docs/PHASE7_ARRIVAL_EXTENSION_POINT.md`, `docs/PHASE7_SILENT_WRITERS_DIAGNOSIS.md`.
+
+## 2026-12-29 · Punto 1: el itinerario de transferencia de autoridad
+
+| id | decisión | estado |
+|---|---|---|
+| FD-TRANSFER-01 | **La brecha queda medida celda por celda:** 6 familias × 9 observables = **54 celdas**; 3 que la aplicación ya lee del núcleo (`gi_bleed` en `sbp`, `dbp`, `map`), **0 listas**, 31 donde el núcleo no lo produce y **20 donde el núcleo lo produce y nada lo lee**. Esas 20 son la brecha, cada una con su bloqueo y sus requisitos. | VERIFICADO |
+| FD-TRANSFER-02 | **Hallazgo material: el punto 1 y el punto 7 son un solo problema.** Ninguna celda está a un solo paso, y las veinte lo están por la misma condición: `phase2_digest`, que se niega con el motivo `active_core_certified` porque el núcleo activo es `CANDIDATE`. **Mientras el linaje no se certifique, no hay transferencia posible**, por mucha fisiología que se migre. | VERIFICADO |
+| FD-TRANSFER-03 | **Corrección de la clasificación del punto 6:** la **clave** de la condición es `phase2_digest`; `active_core_certified` es el **texto de su motivo**. La primera versión nombró el motivo como si fuera la clave, lo que habría impedido verificarla por su nombre en `gate(...).conditions`. Las diez claves reales quedan fijadas contra la compuerta **en ejecución**, no contra el texto de su fuente. | VERIFICADO |
+| FD-TRANSFER-04 | **El siguiente dominio se elige midiendo:** `pulse_rate_bpm` lo producen **4** familias y la aplicación no lo lee en ninguna, así que es el que menos fisiología nueva necesita; `lactate` es el que más, con 1. Transferirlo no exige resolver el resto del paciente. Queda la tensión con `TD-594`: la FC observada de llegada no se reproduce desde la intrínseca. | VERIFICADO |
+| FD-TRANSFER-05 | **El heredado se retira por observable, no por familia:** cuando la aplicación lee ese observable del núcleo en **todas** las familias que lo producen y ninguna pantalla conserva la ruta heredada. | DECLARADO |
+| FD-TRANSFER-06 | Cada celda no transferida nombra **las cuatro cosas** que su transferencia necesita: certificación del linaje, una concesión versionada que nombre familia + caso + observable, una instantánea aprobada para desarrollo y una revisión docente de trayectorias. Ninguna celda queda sin bloqueo nombrado. | VERIFICADO |
+
+**Sin:** transferir ninguna autoridad, abrir ninguna concesión, tocar ninguna bandera, elegir ningún parámetro ni
+aprobar ninguna instantánea; `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
+Expediente: `docs/PHASE7_AUTHORITY_TRANSFER_ITINERARY.md`.
