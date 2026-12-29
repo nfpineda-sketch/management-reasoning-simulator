@@ -10064,3 +10064,44 @@ control negativo de que un `amendment_*.py` no declarado sigue cayendo), y falta
 `test_phase2_amendment_7_lineage.py` (escrito, 8 pruebas que afirman el linaje de la séptima).
 
 `docs/PHASE7_CERTIFICATION_THREE_STAGES.md`.
+
+### TD-620 · Una entrada curricular verificada se lee, pasa la puerta y se IGNORA
+
+**Abierta:** 2026-12-29 (línea curricular del mandato extendido). **Numeración:** se saltan 617–619 a propósito,
+reservados para las líneas que corrían en paralelo al escribir esto, para que la integración no colisione.
+
+**Qué pasa:** `curricular_registry.IN_CODE` declara en código a Medicina Interna y a Hospital Medicine, y la regla
+—deliberada— es que una entrada no reemplaza un programa declarado en código. Medido: con una declaración
+`VERIFIED` completa, `cr.intake()` la deja en `ignored`, el registro sigue sirviendo la muestra `SAMPLE-IM1` y
+`may_read_evidence` sigue en `False`. Control en la otra dirección: la **misma** declaración bajo un identificador
+que el módulo **no** declara en código sí se carga, se sirve y lee un encuentro real.
+
+**Por qué importa:** verificar el documento de esas dos **exigiría editar `curricular_registry.py`** — justo el
+costo que la misma línea midió en **cero** módulos para una especialidad **nueva**. La promesa de «incorporación
+curricular, no construcción de aplicación» se cumple para las especialidades que aún no existen y **no** para las
+dos ya declaradas.
+
+**Qué la cerraría:** una decisión, no un arreglo; la precedencia es una guarda puesta a propósito. Dos opciones:
+(a) que una entrada **verificada** mande sobre la declaración en código del mismo identificador, acotada a
+`document_state = VERIFIED` y con el rechazo registrado cuando no lo esté; (b) retirar esos dos identificadores de
+`IN_CODE`, con el riesgo de que desaparezcan del registro si nadie entrega la entrada.
+**Recomendación:** la (a) acotada. **Decisión docente pendiente.**
+
+**Medido en:** `test_curriculum_specialty_onboarding_analysis.py` (25 pruebas, verdes).
+`docs/PHASE8_CURRICULAR_DESIGN_CIRCUIT.md` §4bis.
+
+### TD-621 · La plantilla publicada de Interna crearía un CUARTO programa
+
+**Abierta:** 2026-12-29. **Qué pasa:** `curricular_internal_medicine.intake_template()` devuelve
+`program_id = "INTERNAL_HOSPITAL_MEDICINE"`, que **no coincide con ninguna constante del registro**: ni las dos
+separadas, ni la combinada superada. Al no estar en `IN_CODE`, quien la rellene y verifique **no actualiza ninguna
+de las dos**: se serviría un cuarto programa combinado junto a las dos provisionales, **deshaciendo en silencio la
+separación que cerró `TD-252`**.
+
+**Por qué importa:** el fallo es silencioso y en la dirección peor: parece que has verificado Interna, y lo que has
+hecho es crear otro programa.
+
+**Qué la cerraría:** apuntarla al identificador separado — pero **sólo junto con `TD-620`**, porque hacerlo antes la
+dejaría cayendo en aquel hallazgo: cambiaría un cuarto programa silencioso por un no-op silencioso, que no es mejor.
+
+**Medido en:** el mismo arnés. **Decisión docente pendiente**, encadenada a `TD-620`.

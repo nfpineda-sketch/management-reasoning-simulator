@@ -914,3 +914,23 @@ hemorragia digestiva —que `TD-176` midió sin severidad de llegada declarada�
 ella por decisión.
 
 **Quién decide.** Docente (metodología) y arquitectura. **Estado:** abierta.
+
+## Paquete curricular del mandato extendido (2026-12-29)
+
+| # | pregunta exacta | medido | recomendación |
+|---|---|---|---|
+| 1 | **¿Se permite un host, o se entrega el PDF?** Es el bloqueo real de Interna y Hospital Medicine, y **no es técnico** | 18 hosts probados, **16 con 403** del proxy: `www.acgme.org`, `acgme.org`, `www.hospitalmedicine.org`, sus subdominios, `www.abim.org`, la editorial del *JHM*, Wiley, PMC, `doi.org` y `web.archive.org`. Por la otra ruta, `ENOTFOUND` | habilitar `www.acgme.org` y la editorial del *Journal of Hospital Medicine*, o entregar los PDF a mano |
+| 2 | **¿Puede una entrada verificada mandar sobre un programa declarado en código?** (`TD-620`) | con una declaración `VERIFIED` completa la entrada queda `ignored` y `may_read_evidence` sigue `False`; la misma bajo otro identificador **sí** se carga y lee un encuentro real | sí, **acotado a `document_state = VERIFIED`** y registrando el rechazo cuando no lo esté |
+| 3 | **¿A qué identificador apunta la plantilla de Interna?** (`TD-621`) | devuelve `INTERNAL_HOSPITAL_MEDICINE`, que no es ninguna constante del registro | al identificador separado, **pero sólo junto con la decisión 2** |
+| 4 | **¿Qué observable necesita cada competencia de Interna y de Hospital Medicine?** | hoy todas las celdas son `NOT_DECLARED`; la entrada ya transporta `observables` y `observables_why` | lo llena quien verifique el documento: no es una decisión de código |
+| 5 | **¿Se corren las 8 celdas que sólo esperan una segunda trayectoria** en `acs`, `pulmonary_embolism` y `pulmonary_edema`? | serían diseñables **sin fisiología nueva** | sí: es la vía más barata para que «lo construible» deje de estar en una sola familia |
+| 6 | **¿Qué necesidades fisiológicas se cubren y en qué orden?** | **27 necesidades** (66 celdas → 51 entradas), ninguna con una magnitud dentro; cabezas: `lactate` en 5 familias, `consciousness_level` en 4 | decisión **clínica**, no técnica |
+| 7 | **¿Se declara la primera oportunidad educativa de un caso real?** | estructura, guarda y estado dinámico existen; `declared_for_the_bank()` sigue en **cero** | sí, empezando por hemorragia digestiva, que es la única familia con 7 competencias que llegan al diseño |
+
+**Resultado positivo de esta línea, medido y no supuesto:** incorporar una especialidad nueva cuesta **0 módulos**.
+Tres sondas (pediatría, urología, anestesiología) × catorce etapas = **42 celdas**: 30 funcionan con documento
+provisional, 36 con documento verificado, 38 con verificado más decisión de uso, y recorrer los tres escenarios **no
+cambia un byte** del repositorio (huella SHA-256 de 1 469 `*.py` y 270 archivos de `docs/revision/` antes y
+después). Añadir anestesiología costó **una constante y una fila de datos**. Residuo con nombre: `curricular_chain/ui.py
+:: page()` **nombra** a Urgencia —no ramifica por especialidad—, en una pantalla que hoy **no es alcanzable desde la
+aplicación**.

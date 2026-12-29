@@ -162,7 +162,15 @@ HARNESS = "runtime_shadow_evidence"
 #: y esta guarda llevaba rojo desde entonces sin que nadie la corriera, porque no está en los bloques obligatorios
 #: (`TD-575`). Se declara, que es lo que corresponde —es una capa transitoria de desarrollo, y su propia guarda de
 #: transitoriedad lo exige—, y la exención queda cubierta por la medición de abajo. `TD-574`.
-DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms"})
+#:
+#: 2026-12-29 (punto 4 del mandato, `TD-605` / `TD-606`): `phase8_respiratory` es el estudio de los pacientes
+#: respiratorios completos —el aferente de distress y el agotamiento respiratorio, como candidatos reversibles—.
+#: Sus tres módulos leen `clinical_core` a propósito: uno subclasifica `Contributor` para escribir la mecánica con
+#: su propia procedencia, otro corre al integrador sobre copias de los anclajes y del perfil, y el tercero cita las
+#: cadenas de procedencia del núcleo en vez de recordarlas. Se declara aquí, y no en `runtime_shadow.LAYER_SOURCES`,
+#: por las dos razones ya medidas para los otros dos: nada registrado lo lee —sólo código de prueba, y la guarda de
+#: abajo lo MIDE— y añadirlo movería la capa que cubre el digesto de los artefactos ya publicados.
+DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms", "phase8_respiratory"})
 
 
 def test_no_runtime_module_but_the_declared_shadow_bridge_imports_the_core():
