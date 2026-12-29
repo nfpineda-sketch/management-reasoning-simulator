@@ -163,12 +163,12 @@ pacientes y tres brazos de manejo en encuentros reales con la sombra encendida:
    tienen cortes duros (2,6 · 3,5 · 5,5 · 7 s), así que con el paciente de 57 años **sin tratar** —brecha ≤ 0,06 s—
    la palabra de perfusión **cambia en 5 de los 60 minutos**, y con dos unidades en **27 de 60**. «La diferencia es
    pequeña» **no** es «no cambia nada». La medición es *like for like*: la misma escalera aplicada a los dos
-   números, por la razón del apartado 2 bis;
+   números, por la razón de la consecuencia 2 bis;
 3. **los dos motores ni siquiera comparten el rango.** El heredado recorta el relleno a [2, 8] y el núcleo no: en
    el brazo de cuatro unidades de la paciente de 72 años el relleno del núcleo cae por debajo del recorte en
    **41 de los 60 minutos**, hasta 1,44 s — un número que el heredado nunca podría mostrar.
 
-### 2 bis · Un defecto del motor heredado hallado de paso
+#### Paso 7 · consecuencia 2 bis — un defecto del motor heredado hallado de paso
 
 `family_engine._surface` deriva la palabra de perfusión del relleno **sin redondear** y muestra el número
 **redondeado a un decimal**. Con 5,49 s la pantalla dice «5.5 s» y «impaired», cuando 5,5 s en su propia escalera es
