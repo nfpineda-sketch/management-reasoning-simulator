@@ -53,18 +53,27 @@ def _previous(module, walk):
 # -- R1 ----------------------------------------------------------------------------------------------------
 
 def test_r1_the_three_rebinds_exist_and_bind_the_live_core():
+    # *[2026-12-29, `TD-692`, FD-A7-12]* Repuntada **sin aflojarla**, por la misma razón que `FD-A7-10` repuntó las
+    # cinco de la sexta enmienda: esta leía «su» eslabón por un literal (`PHASE2_AMENDMENT_5`) y por una posición fija
+    # del par (`THIRD_REBOUND_*`, y un conteo de 4), de modo que desde la sexta re-ligación afirmaba lo que quería
+    # afirmar **de la etapa equivocada** y fallaba aunque las tres re-ligaciones estuvieran bien. Ahora se resuelve
+    # por el miembro VIVO y por la **última** entrada declarada del par, y el conteo se deriva de `REBOUND_CORES`:
+    # la pregunta es la misma y se vuelve más estrecha, porque vale para toda re-ligación y no sólo para la tercera.
     member = rs.CORE_LINEAGE[-1]
-    assert member.version_id == "PHASE2_AMENDMENT_5"
     for module in (pg, ne):
         resolved = gv.live(module)
         assert resolved.core == (member.version_id, member.digest), module.__name__
         assert dict(resolved.grant["lineage_rebind"])["to_core"]["digest"] == member.digest
     import runtime_authority_pair as pair
-    assert pair.THIRD_REBOUND_CORE_VERSION == member.version_id
-    assert pair.THIRD_REBOUND_CORE_DIGEST == member.digest
+    last_version, last_digest = pair.REBOUND_CORES[-1]
+    assert last_version == member.version_id
+    assert last_digest == member.digest
     assert member.digest in pair.accepted_lineage_digests()
-    # y los tres re-ligados anteriores siguen aceptados: el par acepta una cadena, no sustituye un eslabón
-    assert len(pair.accepted_lineage_digests()) == 4
+    # y los re-ligados anteriores siguen aceptados: el par acepta una cadena, no sustituye un eslabón
+    assert len(pair.accepted_lineage_digests()) == len(pair.REBOUND_CORES) + 1
+    # ningún `version_id` aparece dos veces en la cadena del par: un digesto que el árbol vivo ya no construye no se
+    # queda aceptado al lado del suyo, que es lo que haría de un re-ligado en el sitio un ensanchamiento.
+    assert len({version for version, _ in pair.REBOUND_CORES}) == len(pair.REBOUND_CORES)
 
 
 # -- R2 ----------------------------------------------------------------------------------------------------

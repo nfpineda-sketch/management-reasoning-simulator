@@ -66,7 +66,14 @@ PINNED_FINGERPRINT_ANTERIOR_0 = "19bac5106f77e1439d11b46348a4437de8b39ce69aad947
 #: clasificación `N1_PANTALLA` no se tocó. No cambiaron la fisiología, ni el inventario, ni la secuencia, ni la
 #: separación, ni las concesiones: lo único que cambió es dónde vive una función.
 PINNED_FINGERPRINT_ANTERIOR_00 = "35c6421f32381c44e024579f98230aff05766b8aa5676176f457b741f2c1a535"
-PINNED_FINGERPRINT = "8e11431c4ec3f34e233293b336b6da3e9e8c35e58930b42c1c877095a7eb2438"
+PINNED_FINGERPRINT_ANTERIOR_000 = "8e11431c4ec3f34e233293b336b6da3e9e8c35e58930b42c1c877095a7eb2438"
+#: `TD-692`, 2026-12-29 (FD-A7-12): la huella se movió otra vez, y es la **sexta re-ligación pura de linaje** y
+#: nada más. Declarar la reparación de la cascada movió el digesto del candidato de la séptima enmienda sobre sus
+#: MISMAS 154 fuentes, así que las concesiones pasaron a nombrar un árbol que el vivo ya no construye; re-ligarlas
+#: emite la V12 de presión y la V10 de norepinefrina, y el documento cita el nombre de la vigente. No cambiaron la
+#: fisiología, ni el inventario, ni la secuencia, ni la separación, ni el alcance de ninguna concesión: cambió el
+#: nombre que se cita y el conteo de superadas (18 → 20).
+PINNED_FINGERPRINT = "e446f4b55665609b41f2ec9868f94825db3a3c50c6a518d03b5f1cc1662f4bbd"
 
 
 # == A · la capa: un valor heredado no se puede vestir de certificado ===========================================
@@ -97,7 +104,11 @@ def test_a1b_the_grant_is_resolved_and_a_superseded_one_cannot_certify():
     # *[2026-12-29]* 14 -> 18 concesiones superadas: las re-ligaciones de las Enmiendas 6 y 7 añadieron
     # la V10 y la V11 de presión y la V8 y la V9 de norepinefrina. Lo que la guarda protege —que ninguna
     # concesión superada coincida con una viva— se sigue exigiendo igual en la segunda mitad de la línea.
-    assert len(MEASURED["superseded_grants"]) == 18 and not (set(MEASURED["superseded_grants"]) & live)
+    # *[2026-12-29, `TD-692`, FD-A7-12]* 18 -> 20: la **sexta** re-ligación pura de linaje, porque declarar la
+    # reparación de la cascada movió el digesto del candidato de la séptima enmienda sobre sus mismas 154 fuentes.
+    # Añade la V11 de presión y la V9 de norepinefrina a las superadas. La cifra es un conteo declarado; lo que la
+    # línea protege no se toca, y la segunda mitad lo sigue exigiendo igual.
+    assert len(MEASURED["superseded_grants"]) == 20 and not (set(MEASURED["superseded_grants"]) & live)
     message = MEASURED["controls"]["a_superseded_grant"]
     assert "sustituida" in message and "sbp" in message, message
     # el control del control: el MISMO testigo con la concesión viva sí construye la lectura

@@ -11146,3 +11146,102 @@ histórica liga el núcleo vivo: todos responden que no, porque la concesión li
 
 **Bloquea:** la lectura de procedencia y, con ella, toda corrida que colecte ese archivo. Es, medido, **el siguiente
 impedimento concreto** de esta rama.
+
+
+---
+
+### TD-692 · continuación · CERRADA el 2026-12-29 con la **sexta** re-ligación pura de linaje
+
+*Rama `phase-10-grant-rebind`, base `b31f7ea5`. Autorizada por el punto 10 del mandato del 2026-12-29 (`FD-A7-12`).*
+
+**El digesto vivo sobre el que se re-ligó** es el que el árbol base ya tenía: `a6c97f4b6373…` (la declaración de la
+reparación de la cascada lo movió una vez más desde el `be04a44c…` que esta deuda registró). Las **154 fuentes son
+las mismas**: la fisiología no se tocó.
+
+**Lo que se hizo, exactamente el remedio que esta deuda proponía.** Tres piezas, como las cinco veces anteriores:
+
+| pieza | qué recibió | huella |
+|---|---|---|
+| concesión de presión de GI | `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V12`, versión nueva | `17a604eb466d…` |
+| concesión de norepinefrina | `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V10`, versión nueva | `202abe4e30bf…` |
+| el par presión + consciencia | el pin del **mismo** miembro, re-ligado **en el sitio** | — |
+
+El par se re-liga en el sitio porque `PHASE2_AMENDMENT_7` sigue siendo el **mismo** miembro, igual que
+`SECOND_REBOUND_CORE_DIGEST` y `THIRD_REBOUND_CORE_DIGEST` ante las reparaciones de sus candidatos. Una entrada
+**aparte** para el mismo `version_id` habría **ensanchado** lo aceptado; medido, `091a6445…` ya **no** está entre los
+digestos que el par acepta, así que esto lo estrecha.
+
+**El alcance medido de la deuda, cerrado.** Los ocho archivos que nombraba, con la vista previa de certificación
+—que es como el proyecto ejercita estos archivos (`FD-A7-11`)—, antes → después:
+
+| archivo | base `b31f7ea5` | candidato |
+|---|---:|---:|
+| `test_phase3_ne_authority.py` | 51 fallas + 26 errores | **0** |
+| `test_phase3_pressure_review.py` | 7 fallas + 27 errores | **0** |
+| `test_phase3_amendment_5_rebind.py` | 9 | **0** |
+| `test_phase3_grant_supersession.py` | 8 | **0** |
+| `test_phase3_pressure_grant.py` | 2 | **0** |
+| `test_phase3_physiology_provenance.py` | 1 error de colección (el archivo entero fuera) | **0** |
+| `test_phase3_integration_map.py` | 2 | **1** |
+| `test_phase4_pressure_view.py` | 2 | **1** |
+| **total** | **135** | **2** |
+
+Los **2** que quedan **fallan igual en la base**, con el mismo mensaje, y no son de esta deuda:
+`test_m3_the_real_lineage_is_certified_…` pide un linaje **certificado** y la séptima sigue `CANDIDATE` (es la parada
+de la autoridad, `FD-GREEN-41` y `FD-HALT-01` a `FD-HALT-04`), y `test_e3_…_353` compara el censo de módulos raíz
+contra un número que otra línea movió (370 frente a 369). **Ningún archivo de los ocho tiene un rojo nuevo**, medido
+también sin la vista previa: 136 → 116, con **cero** nombres nuevos, y los 116 son la misma parada de la autoridad.
+
+**La garantía que esta deuda protegía, comprobada después del cambio** (control negativo, con su control positivo):
+una concesión ligada a un digesto que **no** es el vivo **sigue fallando** por su nombre
+(`GRANT_NAMES_ANOTHER_CORE_LINEAGE`), y una corrida sobre el digesto viejo es rechazada. La firma del defecto
+(`GrantResolutionError … the rebind is missing or incomplete`) **no aparece en ninguno** de los ocho archivos.
+
+**Lo que esta re-ligación NO hizo.** No certifica la séptima enmienda, que sigue `CANDIDATE`; no amplía ninguna
+autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`) y el veredicto de la compuerta es **idéntico** antes y
+después: `granted False`, con `phase2_digest` fallando por «CANDIDATE (`active_core_certified`)». Sí vuelve a
+responder que sí `runtime_pressure_grant.permits()` sobre el núcleo vivo, **que es lo que un re-ligado es**: medido
+sobre el precedente, el mismo árbol de `102a9e99` da `permits: False` con las tres piezas sin re-ligar y
+`permits: True` con ellas re-ligadas. Ninguna versión anterior se mutó.
+
+---
+
+### TD-760 · La concesión **preparada** del relleno capilar sigue nombrando el digesto y las versiones anteriores
+
+*2026-12-29, rama `phase-10-grant-rebind`. Hallada al re-ligar; **no la reparé**, y la razón es la regla.*
+
+`perfusion_view/grant.py` declara `CORE_DIGEST = "091a6445…"`, `EARLIER_PRESSURE_GRANT_ID = …GRANT_V11` y
+`EARLIER_NE_GRANT_ID = …GRANT_V9`: un árbol que el vivo ya no construye y dos versiones ahora superadas.
+
+**Por qué no falla ninguna guarda, medido.** Esa concesión está `PREPARED_NOT_ACTIVE` y `permits()` devuelve `False`
+**siempre**, por dos vías independientes; sus pruebas la juzgan contra sus **propias** constantes
+(`grant.CORE_VERSION`, `grant.CORE_DIGEST`), nunca contra el linaje vivo, así que son coherentes consigo mismas.
+`test_perfusion_grant.py`, `test_perfusion_grant_analysis.py` y `test_perfusion_authority_domain.py` están en verde.
+
+**Por qué no lo toqué.** Un cuerpo de concesión **no se edita nunca**: cambiarlo sería emitir
+`GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V2`, es decir una versión nueva de una concesión **preparada por una
+decisión docente del 2026-12-29 (punto 3)** y cuyo alcance no es el de este encargo. Re-ligar las tres piezas vivas sí
+lo es; emitir una versión de una cuarta, preparada y no activa, no.
+
+**Qué haría falta:** una decisión que diga si la concesión preparada se re-liga en cada re-ligación del linaje —con su
+propia versión cada vez— o si se re-liga **una sola vez**, al activarse, cuando su primera condición de activación
+(`CERTIFIED_ACTIVE_CORE_LINEAGE`) deje de estar abierta. La segunda lectura parece la correcta y **no es mía**.
+
+---
+
+### TD-761 · El resumen de `CLAUDE.md` nombra el digesto de la séptima que dejó de ser el vivo
+
+*2026-12-29, rama `phase-10-grant-rebind`. Señalada, no decidida.*
+
+`CLAUDE.md` dice que en `clinical_core/` está `PHASE2_AMENDMENT_7`, «digesto
+`091a6445728dffd1e24a814acaf56d12a71dddb85e344195284a032d2600c8d7` sobre 154 fuentes». Las **154 fuentes siguen
+siendo 154**; el digesto es ahora `a6c97f4b6373…` desde que se declaró la reparación de la cascada.
+
+El propio `CLAUDE.md` dice que es «una entrada breve» y que «ante una diferencia de alcance, rige la fuente, no este
+resumen», y que una contradicción entre fuentes se **señala** y se pide decisión en vez de elegirla en silencio. La
+fuente —`docs/revision/PHASE2_AMENDMENT_7.json` y el linaje vivo— es la que manda, y está al día. Esto es el resumen,
+y actualizarlo es tocar las **instrucciones del proyecto**: se señala.
+
+**Qué haría falta:** una decisión sobre si el resumen fija digestos de **candidatos** (que se mueven con cada
+reparación declarada, y ya van tres en la séptima) o sólo de miembros **certificados**, con los candidatos nombrados
+por su registro. Mientras tanto, el número de `CLAUDE.md` está **desfasado y no es la fuente**.

@@ -625,7 +625,7 @@ class AuthorityDomainSpec:
 
 PRESSURE_DOMAIN_SPEC = AuthorityDomainSpec(
     domain_id=PRESSURE_DOMAIN_ID, fields=AUTHORITY_DOMAIN,
-    grant_id="GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V11", grant_module_is_routed=True, live=True,
+    grant_id="GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V12", grant_module_is_routed=True, live=True,
     note=("the live development authority of GI pressure: `map` carries DERIVED_IN_DISPLAY inside the "
           "ownership contract and the commit derives it from the two pressures it writes"))
 PERFUSION_DOMAIN_SPEC = AuthorityDomainSpec(
