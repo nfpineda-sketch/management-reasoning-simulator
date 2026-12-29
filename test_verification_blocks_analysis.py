@@ -43,7 +43,15 @@ CONTENIDO = {
     BLOQUE_CENSO: ("test_integration_cost.py",),
     BLOQUE_CURRICULAR: ("test_clinical_trace.py", "test_clinical_trace_store.py", "test_clinical_trace_screens.py",
                         "test_curricular_registry.py", "test_curricular_behaviors.py", "test_curricular_program.py",
-                        "test_curricular_sources.py"),
+                        "test_curricular_sources.py",
+                        # FD-CURR10 (punto 8 del mandato del 2026-12-29): la aprobación de lectura formativa con su
+                        # firma y procedencia, el momento educativo, las siete oportunidades contextuales y la
+                        # casilla de no-intervención. Todas viven en la cadena curricular, así que su guarda va en
+                        # este bloque y no en el caro.
+                        "test_curricular_formative_reading.py", "test_contextual_opportunities.py",
+                        # FD-CURR10 (punto 9): la reconciliación del registro único, cuya guarda compara el
+                        # documento generado byte a byte con su generador. Por eso `GUARDA_DE` lo manda aquí.
+                        "test_decision_reconciliation.py"),
     BLOQUE_AISLAMIENTO: ("test_shadow_core_isolation.py", "test_phase3_site_isolation.py"),
     BLOQUE_REGRESIONES: ("run_regressions.py",),
 }
@@ -61,10 +69,20 @@ INOCUAS = ("docs/REGISTRO_DEUDA_TECNICA.md", "docs/REGISTRO_UNICO_DECISIONES_PEN
 GENERADOS = {
     "docs/PHASE3_INTEGRATION_COST.md": "test_integration_cost_analysis.render_all",
     "docs/PHASE4_FAMILY_PRIORITIES.md": "test_family_priorities_analysis.render_all",
+    "docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md": "test_decision_reconciliation_analysis.render",
+}
+
+#: Dónde vive la guarda byte a byte de un documento generado, cuando NO es el bloque caro. Es una adición, nunca una
+#: resta: un documento generado sigue pidiendo `BLOQUE_CENSO` —ahí está la guarda de los dos primeros— y además pide
+#: el bloque que de verdad contiene la suya. Sin esto, tocar a mano el tercero correría 80 segundos del bloque caro
+#: y **no** correría la prueba que lo habría cazado.
+GUARDA_DE = {
+    "docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md": BLOQUE_CURRICULAR,
 }
 
 RAZON_MODULO_RAIZ = "anade o quita un modulo raiz: mueve el censo de 369"
 RAZON_GENERADO = "es un documento generado: se compara byte a byte con su generador"
+RAZON_GUARDA_PROPIA = "su guarda byte a byte vive en este bloque, no en el caro"
 RAZON_NUCLEO = "toca el nucleo o el lector: mueve el grafo y el linaje"
 #: FD-A7-02: el cambio puede romper el aislamiento entre la aplicación y un paquete de sólo desarrollo.
 RAZON_AISLAMIENTO = "puede mover el aislamiento entre la aplicacion y un paquete de solo desarrollo"
@@ -93,6 +111,8 @@ def bloques_para(rutas, nuevas=()) -> dict:
             continue
         if ruta in GENERADOS:
             pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_GENERADO}")
+            if ruta in GUARDA_DE:
+                pedir(GUARDA_DE[ruta], f"{ruta}: {RAZON_GUARDA_PROPIA}")
             continue
         if ruta in nuevas and _es_modulo_raiz(ruta):
             pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_MODULO_RAIZ}")
