@@ -73,8 +73,16 @@ fisiología**. Falla porque cuatro archivos quedan sin terminar y el manifiesto 
 vistas, **faltan 119**). Las nueve rojas son todas de `test_phase2_amendment_5_unset_invariance.py`, y
 **reproducidas localmente** dan: `clinical_core/decision_pack.py is not the fourth amendment's file plus
 PHASE2_AMENDMENT_5's insertions`. **Es un arnés escrito contra un linaje de cinco cuando ya hay siete**: la
-reversión tendría que encadenarse 7 → 6 → 5 para llegar a la 4. **No se tocó**, porque comprobar que la
-reconstrucción encadenada da la 4 byte a byte es condición previa, y eso no se hizo esta noche.
+reversión tendría que encadenarse 7 → 6 → 5 para llegar a la 4. **Comprobado y reparado después de escribir esto:** la cadena **verifica entera desde `amendment_7`**
+—la 4, la 5 y la 6 se reconstruyen byte a byte y el cierre histórico verifica—, así que **no hay ninguna
+regresión**. La fixture parte ahora de `a7.a4_bytes(...)` y excluye los archivos propios de las tres etapas:
+medido, da **exactamente `AMENDMENT_4_DIGEST` sobre 148 fuentes**. **11 de 12 en verde.**
+
+**La reparación destapó un defecto real que la fixture rota escondía (`TD-611`):** `acs_54m_inferior` —y sólo él
+entre los cinco casos de ACS— produce un arribo que **el propio núcleo rechaza** como estado inicial
+(`CoreInvariantError`). No es divergencia entre implementaciones: el arribo coincide en los dos árboles. Vive
+**dentro de `clinical_core/`**, que esta etapa no puede editar, así que **la prueba queda roja a propósito**: ni
+`skip`, ni `xfail`, ni quitarle el caso.
 
 ## 8. Avances curriculares
 
@@ -119,19 +127,37 @@ sin borrar sus cifras), `TD-602` (parcial).
    y cierre, **nunca pérdida**). **Dos de ellas no son conteos sino garantías semánticas** y podrían ser defectos
    reales. **En reparación, no cerradas.**
 7. **`TD-607`:** el broncodilatador no tiene contribuyente mapeado.
+8. **Defecto mío, cerrado:** `runtime_respiratory_view.py` dejó **siete guardas de censo rojas** y **no lo detecté**
+   porque corrí sólo `test_integration_cost.py`. Cerradas: 369 → 370 en tres archivos, **cada una con su motivo
+   escrito**, más el conteo de concesiones superadas (14 → 18, por las re-ligaciones de las Enmiendas 6 y 7) y la
+   huella del documento regenerado. **Ninguna aserción borrada.**
+9. **La compuerta vuelve a retener por linaje:** con `PHASE2_AMENDMENT_7` **`CANDIDATE`**, `phase2_digest` está otra
+   vez entre las condiciones que fallan. Es el comportamiento **declarado**, no un defecto.
+10. **Diez pruebas rojas más**, en `test_phase6_transition.py` (5) y `test_phase5_seventh_census.py` (5). Una de
+    ellas **no es un conteo**: cambió **qué acoplamiento sigue sin estrenar** (antes la membrana, ahora uno de
+    consciencia), lo que sugiere que la Enmienda 6 estrenó la membrana. **En reparación, no cerradas.**
+11. **`TD-610`** (del trabajo de la Enmienda 8): con `sympathetic_decay_tau_min = 15`, que el núcleo **ya declara**,
+    la taquicardia de una hemorragia **no tratada** se resuelve sola (124 → **80,8** al minuto 60). **Clínicamente
+    falso**: la compensación necesita **causa que la sostenga**, no inyección en la llegada.
 
 ## 11. Commits y ramas publicados
 
-**Nueve commits** en `clinical-encounter-v0.13` (`92b86a5f` … `870fd3d0`) y **una rama nueva**,
-`phase-8-curriculum-specialties`. Una tercera rama, `phase-8-chronotropic-architecture`, está en curso.
+**Once commits** en `clinical-encounter-v0.13` (`92b86a5f` … `bbf0e8b6`) y **dos ramas nuevas**:
+`phase-8-curriculum-specialties` (dos commits) y **`phase-8-chronotropic-architecture`** (`a95de6a3`), que trae la
+arquitectura cronotrópica en un paquete de **sólo desarrollo**, con la inserción candidata **probada ida y vuelta y
+NO aplicada**, los tres testigos **leídos** del núcleo y **ninguno elegido**. **La Enmienda 8 del linaje no se
+abrió**: abrirla obliga a una **sexta re-ligación** de las concesiones (presión V11 → V12, norepinefrina V9 → V10),
+y la séptima sigue `CANDIDATE`.
 **`demo-estable` no se tocó** (`b3c9c58a`, comprobado dos veces).
 
 ## 12. Procesos que siguen ejecutándose
 
 1. Dos certificaciones de nivel 2 (`1e74fed`, `a9332d6`), `in_progress`.
-2. El agente de la **Enmienda 8** en `phase-8-chronotropic-architecture`; se le envió la corrección de que el canal
-   simpático sí existe, que **cambia su diseño**: seis de las ocho cantidades ya tienen sitio en el núcleo.
-3. El agente que **repara las 13 pruebas rojas**.
+2. El agente que **repara las pruebas rojas** de la rama: las 13 curriculares y las 10 que se le sumaron después.
+
+**Terminados:** el de currículo (`phase-8-curriculum-specialties`) y el de la **Enmienda 8**
+(`phase-8-chronotropic-architecture`), que **acató la corrección** sobre el canal simpático y replanteó el trabajo:
+no construyó una segunda arquitectura, sino que **lee** del núcleo lo que ya existe.
 
 ## 13. Decisiones clínicas verdaderamente pendientes, con recomendación
 
@@ -144,7 +170,9 @@ sin borrar sus cifras), `TD-602` (parcial).
 | 5 | **`anaphylaxis_63m_betablocked`** | Dejarlo bloqueado hasta que la arquitectura de ritmo exista. Forzar su anclaje sería anclar un arribo en fibrilación con una regla que sólo sabe de ritmo sinusal. |
 | 6 | **Verificar los documentos de Interna y Hospital Medicine** | **No es técnico**: hace falta habilitar `www.acgme.org` y `www.hospitalmedicine.org`, o entregar los PDF por otra vía. El procedimiento ya está listo. |
 | 7 | **Las 8 celdas que sólo esperan una segunda trayectoria** | Es **el avance más barato**: las vuelve construibles **sin fisiología nueva**. |
-| 8 | **El arnés de invariancia de la Enmienda 5** | Encadenar la reversión 7 → 6 → 5 y **comprobar antes** que da la 4 byte a byte. Si no la diera, sería una regresión grave y **no** se debe tocar la prueba. |
+| 8 | **`TD-611`: el arribo que el núcleo rechaza** (sustituye a la decisión anterior sobre el arnés, ya reparado) | Decidir si el defecto está en el **invariante** (demasiado estricto para un caso que declara referencias de llegada) o en **`arrival_state`** (no idempotente para ese caso). Es trabajo **dentro de `clinical_core/`** y por tanto decisión docente y arquitectónica. Mientras tanto la prueba sigue roja a propósito. |
+| 10 | **¿Se abre la Enmienda 8?** | **Sí, pero después** de que la séptima deje de estar `CANDIDATE`: encadenar una tercera etapa candidata y una sexta re-ligación sobre un linaje en movimiento es lo que ya costó caro dos veces. La inserción y su coste están medidos. |
+| 11 | **¿Qué sostiene la compensación de llegada?** (`TD-610`) | **La entrada** —el distress de llegada **por caso**— y **nunca** una inyección en el minuto 0: la ruta que decae se desmiente a sí misma en 60 minutos (124 → 80,8 sin tratar) y la que persiste afirma permanencia sin mecanismo. |
 | 9 | **El broncodilatador sin contribuyente** (`TD-607`) | Mapearlo exige una magnitud de respuesta: decisión clínica. Hasta entonces, tratar la obstrucción del asma **no cambia la fisiología**. |
 
 ## Lo que esta jornada NO hizo
