@@ -232,6 +232,17 @@ y el lector lo recibe de ahí. El papel de la vista es otro y es el que hace fal
 **para sí**, que el valor **diga de qué motor viene**, y que la escritura tenga una **compuerta** que se niegue
 mientras la doble autoridad siga siendo posible. Por eso el paso 7 vive en `write_problems()` y no en `refill_for`.
 
+**Y por esa misma ruta, dos cosas que la presión no tuvo.** Si una autoridad viva escribiera el relleno en el campo
+vivo, los cinco lectores sellados lo leerían sin tocar `family_engine.py` —igual que con la presión—, pero:
+
+1. **no se escribe un campo, se escriben tres.** El número y sus dos etiquetas derivadas salen del mismo valor; una
+   escritura que mueva sólo el número deja en pantalla una palabra que describe otro tejido. La compuerta se niega
+   por `labels_not_rederived` precisamente por eso;
+2. **se mueve una consecuencia fuera del dominio.** `family_engine::_perfusion_is_recovered` decide con el relleno
+   **la recuperación del estado mental**. Escribir el relleno mueve esa compuerta sin que nadie lo haya pedido, y
+   el estado mental **no** es el dominio de perfusión. Eso no es un detalle de plomería: es una decisión docente, y
+   aquí se **declara y no se toma**.
+
 ## 4. La procedencia de lo que esta etapa copió
 
 Los cinco cortes de la escalera de perfusión (2,6 · 3,5 · 5,5 · 7 s), los dos de la de extremidades (3 · 5,5 s) y
