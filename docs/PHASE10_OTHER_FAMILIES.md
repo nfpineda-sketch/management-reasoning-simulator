@@ -422,17 +422,41 @@ cosa**, y es la única de las diez de la que se puede decir eso.
 
 ## 7. Verificación
 
-- `test_phase10_other_families.py`: **31 pruebas, verdes con la vista previa de certificación**; **9 verdes y 22
-  saltadas sin ella** (el linaje activo está en `CANDIDATE` y ninguna medición del núcleo queda verde por omisión).
-- `python3.11 run_regressions.py`: **56/56 activas**.
-- Censo de módulos raíz: **370**, sin mover, medido con la herramienta del proyecto
-  (`test_physiology_provenance.reader_census`).
-- Bloques obligatorios que el selector pide para este diff
-  (`test_verification_blocks_analysis.bloques_para`): sólo **regresiones**, porque el diff toca únicamente módulos
-  `test_*` de la raíz y `docs/`.
-- Controles negativos **de uno en uno**: G2, G3 y G4 relajadas por separado, cada una con lo que admite y lo que
-  sigue fuera; más el control positivo del detector de escrituras de estado, el del detector de nombres obsoletos y
-  el de la familia de dos parámetros.
-- **Rojas conocidas y no relajadas**, reproducidas idénticas en un `git worktree` aparte del commit base `6a2921db`
-  y en esta rama, sin tocarlas: `test_i6[acs]` (`TD-611`), `test_l5_...` de `test_phase3_competency_e2e.py`
-  (`TD-614`) y `test_a1` de `test_decision_file_ids.py` (`TD-646`, trabajo ajeno).
+| qué | resultado |
+|---|---|
+| `test_phase10_other_families.py` | **32 pruebas, verdes** con la vista previa de certificación (2,65 s); **9 verdes y 23 saltadas** sin ella — el linaje activo está en `CANDIDATE` y **ninguna medición del núcleo queda verde por omisión** |
+| `python3.11 run_regressions.py` | **56/56 activas**; 10 retiradas, conservadas y no corridas |
+| censo de módulos raíz | **370**, sin mover, medido con la herramienta del proyecto (`test_physiology_provenance.reader_census`) y **no** con `ls *.py \| wc -l` |
+| bloques obligatorios (`test_verification_blocks_analysis.bloques_para`) | sólo **regresiones**: el diff toca únicamente dos módulos `test_*` de la raíz y tres documentos |
+| guardas de aislamiento y de transitoriedad | `test_shadow_core_isolation.py`, `test_phase6_transition.py` y `test_physiology_provenance.py`: **27 verdes** (43,5 s). **Su superficie no cambió**: no se añadió ningún paquete ni se ensanchó ninguna lista de excepciones |
+| guardas de los registros | los cinco bloques nuevos llevan los **seis campos en su orden** y las cinco deudas citadas **existen** en el registro de deuda (389 entradas) |
+
+**Controles negativos, de uno en uno, cada uno con su control positivo:** G2, G3 y G4 relajadas por separado (§1.2);
+el control positivo del detector de escrituras de estado; el del detector de nombres obsoletos del núcleo; el de la
+familia de dos parámetros, que comprueba que un parámetro equivocado **no** coincide; y el control positivo de la
+degeneración del producto (§2.1), sin el cual «idéntico en los 61 minutos» no distinguiría una degeneración
+estructural de una sonda que no hace nada.
+
+### Rojas, clasificadas contra un árbol del commit base en un `git worktree` aparte (sin `git stash`)
+
+Comparadas rama contra base `6a2921db`, el conjunto de fallas es **byte a byte idéntico** y **ninguna se relajó**:
+
+| rojas | dónde | estado |
+|---|---|---|
+| **3** nombradas en el encargo | `test_i6…[acs]` (`TD-611`), `test_l5_the_live_development_gi_authority_does_not_open_on_this_branch` (`TD-614`), `test_a1` de `test_decision_file_ids.py` (`TD-646`, trabajo ajeno) | idénticas en los dos árboles |
+| **11** no nombradas | `test_physiology_decisions.py` | **preexistentes**: el conjunto de `FAILED` sale idéntico con `diff` en los dos árboles |
+| **2** no nombradas | `test_decision_register.py::test_a1` y `::test_b1` | **preexistentes**, y lo que es más importante, **mis añadidos no las empeoran**: la misma lista de 19 deudas citadas sin entrada y las mismas cinco claves `TR-*` en los dos árboles |
+
+El árbol base se creó con `git worktree add --detach` y se retiró al terminar. **No se usó `git stash` en ningún
+momento**, por la razón que el entorno declara: la pila es compartida con las demás líneas de trabajo.
+
+### Entrega
+
+| | |
+|---|---|
+| rama | `phase-10-other-families`, desde `6a2921dbda81c192f9e84af925008ae3898423d3` |
+| commits | tres, incrementales, con los pies exactos del encargo y **sin** nombre ni versión de modelo |
+| `git rev-parse HEAD` **antes** del push | `1f9e285a0c0b8935ed4f44ddb18aaab0c5b4e309`; `origin/phase-10-other-families` **no existía** |
+| **después** del push | los dos en `1f9e285a0c0b8935ed4f44ddb18aaab0c5b4e309` — **coinciden** |
+| diff contra la base | 5 archivos, 2 106 líneas, **todas añadidas**; **0** archivos tocados en `clinical_core/`, el lector, `validation/`, `clinical_cases.py`, `app.py`, `development_trajectory.py`, `docs/revision/`, las concesiones y las instantáneas |
+| sin | PR, merge, release ni despliegue |
