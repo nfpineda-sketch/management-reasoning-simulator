@@ -200,13 +200,29 @@ def test_the_refusal_says_what_failed_and_not_that_the_closure_moved(monkeypatch
     assert "ev.core_lineage_reason()" in source and '"the Phase-2 closure digest does not recompute"' not in source
 
 
+
+def _modulos_de_enmienda_y_conftest() -> frozenset:
+    """Los modulos que SI pueden nombrar la vista, derivados del linaje y no de una lista escrita a mano.
+
+    Cada ``amendment_N.py`` define su propia ``closure_view`` para reconstruir el cierre: abrirla es su trabajo. La
+    enumeracion literal de los nombres se quedo corta al abrir la septima enmienda y la guarda cayo sobre
+    ``amendment_7.py``, que no es un modulo del runtime sino otro miembro del linaje. Derivarla del linaje cierra esa
+    clase de defecto en vez de ese caso: una enmienda nueva queda exenta cuando entra en ``CORE_LINEAGE``, y un
+    ``amendment_*.py`` que NADIE declare en el linaje sigue cayendo bajo la guarda, que es lo que protege.
+    """
+    nombres = {"conftest.py"}
+    for indice, _member in enumerate(rs.CORE_LINEAGE):
+        if indice == 0:
+            continue                                   # el cierre no es una enmienda y no tiene modulo propio
+        nombres.add(f"amendment_{indice}.py")
+    return frozenset(nombres)
+
 def test_no_runtime_module_enters_the_closure_view():
     """La vista es de lectura y para paquetes cerrados: dentro de ella un perfil con fraccion declarada perderia
     la fraccion al copiarse (limite declarado). Por eso nada fuera de las pruebas la abre: la compuerta usa
     ``historical_closure_verifies``, que no instala ninguna vista."""
     for path in sorted(ROOT.glob("*.py")) + sorted((ROOT / "clinical_core").rglob("*.py")):
-        if path.name.startswith("test_") or path.name in ("amendment_1.py", "amendment_2.py", "amendment_3.py", "amendment_4.py",
-                              "amendment_5.py", "amendment_6.py", "conftest.py"):
+        if path.name.startswith("test_") or path.name in _modulos_de_enmienda_y_conftest():
             continue
         text = path.read_text(encoding="utf-8")
         assert "closure_view" not in text and "amendment_1 as" not in text and "import amendment_1" not in text, path.name

@@ -1,3 +1,23 @@
+> ## ⚠ CORRECCIÓN DEL 2026-12-29: **NO HAY NINGÚN CÍRCULO. ESTE DOCUMENTO SE EQUIVOCABA.**
+>
+> Lo que sigue se conserva **entero y sin reescribir**, porque es la procedencia del error, pero su tesis central es
+> **falsa** y queda retirada. Los hechos, medidos después:
+>
+> | corrida | resultado |
+> |---|---|
+> | las tres archivos **sin** vista previa | 50 fallas + 26 errores |
+> | los mismos **con** `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_7` y `-p test_core_certification_preview` | **227 aprobadas, 1 omitida, 0 fallas** |
+>
+> **La arquitectura de tres etapas que el mandato pide YA EXISTÍA** (`test_core_certification_preview.py`, un plugin
+> de pytest explícito, y el input `vista_previa` del workflow). No «dejó de resolver la circularidad»: **yo lancé la
+> certificación sin pasarla**. Las 78 mediciones **no hay que tocarlas**, y la salida A que recomendé habría sido un
+> trabajo inútil sobre pruebas que funcionan.
+>
+> Lo que sí era real: **dos defectos** de la apertura de la séptima enmienda, ya reparados, y
+> **la regla de operación** de que una certificación de un candidato se lanza SIEMPRE con `vista_previa`.
+>
+> El detalle está en `docs/PHASE7_CERTIFICATION_THREE_STAGES.md`.
+
 # El círculo: certificar exige que la autoridad abra, y la autoridad no abre sin certificar
 
 *2026-12-29. Hallazgo central de la jornada, medido sobre el run `52474889545` y **reproducido localmente con

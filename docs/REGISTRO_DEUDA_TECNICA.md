@@ -10047,3 +10047,20 @@ y **no lo he hecho**.
 **Estado honesto: la causa del tiempo NO está identificada.** No propongo ningún cambio al reparto, al timeout ni a
 la profundidad de la reconstrucción, porque los tres se apoyarían en una causa que no he establecido. Lo que
 corresponde es medir la recolección por separado antes de tocar nada.
+
+### TD-616 · CERRADO el 2026-12-29: no había circularidad, había un error de operación
+
+La tesis de `TD-616` —que la enmienda no podía certificarse mientras no estuviese certificada— **es falsa y queda
+retirada**. La arquitectura de tres etapas ya existía (`test_core_certification_preview.py`, la bandera
+`MRS_CORE_CERTIFICATION_PREVIEW` y el input `vista_previa` del workflow). La certificación `52474889545` **se lanzó
+sin la vista previa**: ése fue el fallo, y fue mío.
+
+Medido: **sin** vista previa, 50 fallas + 26 errores (el candidato **es rechazado**, por `phase2_digest`, que es la
+condición correcta); **con** vista previa de `PHASE2_AMENDMENT_7`, **227 aprobadas, 1 omitida, 0 fallas**.
+
+Las **78 mediciones no se tocan**. Quedaron **2** fallas reales, de causas **distintas**, reparadas: la exención de
+`closure_view` era una lista escrita a mano que no incluía la séptima (reparada **derivándola del linaje**, con
+control negativo de que un `amendment_*.py` no declarado sigue cayendo), y faltaba
+`test_phase2_amendment_7_lineage.py` (escrito, 8 pruebas que afirman el linaje de la séptima).
+
+`docs/PHASE7_CERTIFICATION_THREE_STAGES.md`.
