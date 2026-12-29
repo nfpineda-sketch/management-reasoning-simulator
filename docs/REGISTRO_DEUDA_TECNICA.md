@@ -9654,3 +9654,23 @@ lectura que los sume como cinco sumandos sueltos se equivoca. **Por qué sigue a
 candidato y en el expediente, no en el núcleo. **Qué la cerraría:** que la documentación del propio `BloodState`
 nombre el acoplamiento. **Riesgo si no se cierra:** una lectura futura que atribuya a la reposición un efecto que es
 del relleno. **Medido en:** `test_haemorrhage_consolidation.py::test_b5`. **Decisión:** FD-HAEM-07.
+
+## TD-588 · El testigo central de la duración del calcio excede lo que la literatura reporta
+
+**Qué:** la fuente consultada dice que el beneficio del calcio en la hiperkalemia dura **20 a 30 minutos**; de los
+tres testigos de `membrane_excitability.CALCIUM_DURATION_MIN` sólo `LOW` (20) cae dentro, y `CENTER_REFERENCE` (35)
+y `HIGH` (60) quedan fuera. **Por qué sigue abierta:** elegir un testigo es decisión clínica y el punto 4 del
+mandato prohíbe adoptar magnitudes arbitrarias. **Qué la cerraría:** una decisión docente sobre la duración, o una
+fuente que respalde un rango más amplio. **Riesgo si no se cierra:** el testigo central afirma una duración del
+efecto del calcio que la bibliografía consultada no sostiene. **Medido en:**
+`test_potassium_calcium_resolution.py::test_d2`. **Decisión:** FD-KCA-07.
+
+## TD-589 · La rampa y la membrana conviven, y el veredicto de mecanismo no retira ninguna
+
+**Qué:** el fundamento fisiológico y el dimensional resuelven a favor de la membrana, pero las dos formulaciones
+siguen en el árbol y ninguna está encendida (`conduction_block_rule` sigue `UNSET`, y la bradicardia no corre por el
+núcleo común). **Por qué sigue abierta:** retirar la rampa exige resolver al menos una de sus magnitudes, y la
+elección es clínica. **Qué la cerraría:** adoptar la membrana por decisión docente y retirar la rampa, o fundamentar
+que la rampa describe otra cosa que conviene conservar. **Riesgo si no se cierra:** dos lecturas de la misma
+cantidad que discrepan por encima de 5,5 mmol/L, sin que nada diga cuál rige. **Medido en:**
+`test_potassium_calcium_resolution_analysis.the_resolution()`. **Decisión:** FD-KCA-09.

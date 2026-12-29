@@ -5049,3 +5049,22 @@ su despliegue, y con el piloto **pospuesto**. Expediente: `docs/PHASE7_HAEMORRHA
 **Sin:** tocar el registro sellado, debilitar ninguna prueba, modificar ningún registro histórico, tocar
 `clinical_core/`, el lector, `validation/`, los baselines, las concesiones ni las instantáneas; sin ampliar ninguna
 autoridad y sin cambiar lo que ve el residente. Verificado: `test_phase2_closure.py` **6 aprobadas**, 0 fallas.
+
+### 2026-12-29 · Potasio y calcio: las dos formulaciones resueltas por fundamento (punto 4 del mandato)
+
+| id | decisión | estado |
+|---|---|---|
+| FD-KCA-01 | **Resolver no es elegir una pendiente.** El veredicto es sobre cuál formulación **describe** el mecanismo; las magnitudes siguen todas sin elegir y `conduction_block_rule` sigue `UNSET`. | resuelto (mecanismo) |
+| FD-KCA-02 | **Fundamento fisiológico → la membrana.** La literatura describe el efecto de la hiperkalemia sobre el potencial de **reposo Y el umbral**: las dos cantidades que la membrana tiene (2 de 2) y la rampa no (0 de 2). | medido |
+| FD-KCA-03 | **Fundamento dimensional → la membrana.** El calcio **no cambia el potasio sérico** y actúa sobre la membrana, así que una formulación cuyas únicas cantidades son mmol/L y una fracción **no tiene dónde ponerlo**: añadírselo exigiría una constante nueva inventada, que el mandato prohíbe. Medido: la membrana tiene sitio en mV, la rampa ninguno, y la rampa no menciona el calcio en su propia fuente. | medido |
+| FD-KCA-04 | **La consecuencia del argumento, medida:** con el potasio igual de alto y el reposo idéntico, dar calcio **recupera** la distancia al umbral. El potasio mueve el reposo, el calcio mueve el umbral: dos cantidades con dos dueños, y la lectura de la capa lo dice en sus campos. | medido |
+| FD-KCA-05 | **Fundamento bibliográfico → ninguna gana limpio.** Contra la rampa: la correlación potasio↔severidad del ECG es **débil**, depende de la velocidad de instalación y no sigue un patrón escalonado dependiente de dosis. El extremo alto de la rampa sí tiene respaldo, pero el bloqueo completo de la literatura es **ventricular y preterminal**, no un bloqueo AV progresivo *(distinción inferida por esta capa, no citada)*. | medido |
+| FD-KCA-06 | **El umbral compartido de 5,5 mmol/L sí está respaldado** («los cambios del ECG son visibles con frecuencia con potasio > 5,5 mEq/L»). El 6,5 de las guías es el umbral de **tratamiento emergente**, que es otra pregunta. | verificado |
+| FD-KCA-07 | **Hallazgo material:** la fuente reporta que el calcio dura **20 a 30 minutos**; de los tres testigos sólo `LOW` (20) cae dentro, y `CENTER_REFERENCE` (35) y `HIGH` (60) quedan **fuera**. No se cambió ninguno: elegir es decisión clínica. | **decisión clínica pendiente** |
+| FD-KCA-08 | **La incertidumbre del potasio se conserva**, como el mandato pide: tres estados y no dos (`K_UNKNOWN`, `K_DECLARED`, `K_CANDIDATE`), los tres distintos entre sí, y el análisis **no lee el potasio de ningún caso del banco** (comprobado sobre su propia fuente). | verificado |
+| FD-KCA-09 | **Recomendación fundamentada:** adoptar la membrana como la formulación del mecanismo y retirar la rampa cuando se resuelva alguna de sus magnitudes; mientras tanto conviven y el veredicto **no enciende ninguna**. Para la duración del calcio, `LOW` (20 min) es el único testigo con respaldo bibliográfico. | **decisión clínica pendiente** |
+
+**Sin:** magnitud elegida, testigo seleccionado, parámetro escrito, `conduction_block_rule` declarada, validación
+clínica ni educativa; sin tocar `clinical_core/`, el lector, `clinical_cases.py`, `validation/`, los baselines, las
+concesiones, las instantáneas ni ningún registro sellado; sin ampliar ninguna autoridad, sin tocar `demo-estable` y
+con el piloto **pospuesto**. Expediente: `docs/PHASE7_POTASSIUM_CALCIUM_RESOLUTION.md`.
