@@ -104,3 +104,39 @@ histórico**. Eso es lo que recomiendo, **después** de que la corrida actual te
 No tocó el lector, `validation/`, los baselines, las concesiones, las instantáneas ni ningún registro sellado. No
 relajó ninguna prueba: las dos que caen lo hacen **porque funcionan**. No certificó ni promovió nada, y no se
 integró en la rama autorizada.
+
+---
+
+## 8. La reparación no acelera un fragmento: acelera toda la verificación del núcleo
+
+Medición del 2026-12-29, posterior al resto de este documento. La línea respiratoria había medido **sin** la
+reparación, sobre su propio candidato `6974dee8`, los cuatro archivos de sondas del núcleo respiratorio:
+**177 aprobadas, 0 fallas, `3 711,86 s` (1 h 01 min 52 s), código de salida 0**. Esa cifra es de otra rama y
+cubre archivos que este documento no había tocado.
+
+Los mismos cuatro archivos, **con** la reparación de raíz:
+
+| medición | sin la reparación | con la reparación | factor |
+|---|---:|---:|---:|
+| `test_respiratory_transmission.py` + `test_clinical_core_respiratory_{distress,drive,mechanics}.py` | **3 711,86 s** | **77 s** | **≈ 48×** |
+| `test_clinical_core_respiratory_distress.py` solo | (parte de la hora) | **22,24 s** | — |
+
+**Las 7 fallas que aparecen son el control negativo funcionando, no un defecto de la reparación.** Son todas del
+mismo archivo y la diferencia que informan es exactamente ésta:
+
+```
+Differing items:
+{'proof': {'common_untouched': {'clinical_core/__init__.py': True, 'clinical_core/a9.py': True, ...
+{'non_regression': {'p2s2_record...
+```
+
+Es decir: las guardas dicen **«el núcleo común fue tocado»**. Y es verdad —la reparación toca 22 de sus
+fuentes— y es precisamente lo que deben decir. Ninguna falla es de física: ninguna cifra de ningún paciente
+aparece en las diferencias, sólo la prueba de intocabilidad y la reproducción de registros cerrados. Las otras
+**40 pruebas del archivo pasan**, y los otros tres archivos pasan enteros.
+
+**Consecuencia para la decisión pendiente.** Hasta esta medición, el argumento para integrar la reparación era
+«un fragmento de la certificación cae por tiempo agotado». Ahora es otro: **el nivel 2 entero paga la cascada**.
+Cuatro archivos que ninguna de las dos ramas había relacionado con `TD-615` cuestan una hora por la misma causa,
+y con la reparación cuestan 77 segundos. El cuello de botella de la certificación no era un par de archivos
+patológicos: era el mecanismo de reconstrucción, en todo archivo que lea el árbol por la vista encadenada.
