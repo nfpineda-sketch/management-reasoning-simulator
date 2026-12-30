@@ -255,29 +255,40 @@ def test_f1b_las_primeras_representaciones_no_son_sucesoras_y_las_vigentes_las_n
 
 
 def test_f2_la_huella_del_codigo_generador_se_puede_recomputar_de_sus_partes():
-    """Y nombra los archivos que determinan la medición, no la versión del commit.
+    """Y hoy nombra las PIEZAS que generan, no los archivos enteros.
 
-    Aquí está el motivo de la sucesión, medido y no declarado: con el código de HOY la huella coincide con la de los
-    registros VIGENTES y **no** con la de las primeras representaciones. Eso es exactamente lo que el contrato dice
-    que pasa cuando cambia uno de los tres archivos, y por eso la respuesta es un sucesor y no una regeneración."""
+    *[TD-805, 2026-12-30: esta prueba exigía además que la huella de hoy coincidiera con la de los registros
+    VIGENTES, y eso dejó de cumplirse el 2026-12-28 porque la Enmienda 6 del núcleo común cambió
+    `test_integration_cost_analysis.py`, uno de los tres archivos que la huella ancha nombraba. El CONTENIDO de los
+    dos registros no se movió ni un byte. Lo que corresponde entonces no es un tercer sucesor por cada integración
+    ajena, sino la regla 3 del propio contrato: bajo otro código generador el registro almacenado se verifica por lo
+    que es —sellado, fijado, bien formado, y con el contenido que el árbol produce—, y la igualdad byte a byte sólo
+    se exige bajo el MISMO código. La huella ancha se estrechó a piezas para que esto no vuelva a pasar, y eso no
+    reescribe nada: los dos registros siguen sellados con la huella ancha con que se sellaron.]*"""
     import historical_records as hr
     code = priority.generating_code(ROOT)
-    assert sorted(code) == ["physiology_view/__init__.py", "test_integration_cost_analysis.py",
-                            "test_routing_priority.py"]
+    assert all(hr.PIECE_SEPARATOR in part for part in code), sorted(code)
+    assert {part.split(hr.PIECE_SEPARATOR)[0] for part in code} == {"test_routing_priority.py"}
     for name in RECORDS:
         stored = _stored(name)
         assert stored["provenance"]["generating_code_fingerprint"] == hr.code_fingerprint(
             stored["provenance"]["generating_code"])
-    for name in CURRENT_RECORDS:
-        assert hr.same_generating_code(_stored(name), code), name
-    for name in FIRST_RECORDS:
+    # la huella ancha con que se sellaron es la de los tres archivos, y eso se conserva tal cual
+    for name in RECORDS:
+        assert sorted(_stored(name)["provenance"]["generating_code"]) == [
+            "physiology_view/__init__.py", "test_integration_cost_analysis.py", "test_routing_priority.py"], name
+    # ningún registro almacenado fue generado por el código de hoy: ninguno declara piezas
+    for name in RECORDS:
         assert not hr.same_generating_code(_stored(name), code), name
 
 
 def test_f2b_del_codigo_generador_solo_cambio_el_archivo_que_la_sucesion_nombra():
     """Y lo que cambió no toca lo medido: el censo de sitios de hoy es el que el registro dice haber medido."""
     first = priority.first_execution_record(ROOT)["provenance"]["generating_code"]
-    now = priority.generating_code(ROOT)
+    # *[TD-805, 2026-12-30: la comparación es entre los dos registros ALMACENADOS, que es donde vive la sucesión, y
+    #  ya no contra `generating_code()` vivo: la huella viva declara piezas desde hoy, y además se movía con cada
+    #  integración ajena. Entre lo almacenado y lo almacenado la cifra es la misma y no vuelve a cambiar nunca.]*
+    now = _stored("PHASE5_ROUTING_EXECUTION_FREQUENCY_SUCCESSOR.json")["provenance"]["generating_code"]
     moved = sorted(name for name in now if now[name] != first[name])
     assert moved == ["test_integration_cost_analysis.py", "test_routing_priority.py"], moved
     assert "test_integration_cost_analysis.py" in priority.SUCCESSION["what_changed_in_the_generating_code"]
@@ -299,10 +310,89 @@ def test_f2c_el_sucesor_copia_la_medicion_y_no_la_recalcula():
 
 def test_f2d_los_dos_sucesores_se_reconstruyen_desde_el_arbol():
     """No son bytes escritos a mano: este árbol los vuelve a producir idénticos, con su sello."""
+    import historical_records as hr
     rebuilt = priority.successors(ROOT)
     assert sorted(rebuilt) == [priority.REACH_SUCCESSOR, priority.EXECUTION_SUCCESSOR]
     for relative, record in rebuilt.items():
-        assert record == json.loads((ROOT / relative).read_text(encoding="utf-8")), relative
+        stored = json.loads((ROOT / relative).read_text(encoding="utf-8"))
+        # el CONTENIDO siempre: si esto se mueve, hace falta un registro SUCESOR y no una regeneración
+        assert ({k: v for k, v in stored.items() if k not in ("provenance", "record_digest")}
+                == {k: v for k, v in record.items() if k not in ("provenance", "record_digest")}), relative
+        # los BYTES sólo bajo el mismo código generador (regla 3 del contrato); hoy no lo es, y por qué está medido
+        if hr.same_generating_code(stored, record["provenance"]["generating_code"]):
+            assert record == stored, relative
+
+
+#: Los dos módulos que la huella ancha nombraba y que la huella por pieza deja fuera (TD-805, 2026-12-30).
+NARROWED_AWAY = ("test_integration_cost_analysis", "physiology_view")
+
+
+def _content(root=None):
+    base = root or ROOT
+    records = {**priority.successors(base), "reach": priority.reach_record(base)}
+    return {name: {k: v for k, v in record.items() if k not in ("provenance", "record_digest")}
+            for name, record in records.items()}
+
+
+def test_f2e_estrechar_la_huella_no_esconde_nada_porque_lo_excluido_no_puede_mover_el_contenido():
+    """La condición que no se negocia, comprobada por la vía dura: se INUTILIZAN enteros los dos módulos que la
+    huella deja fuera —cualquier atributo suyo revienta— y los dos registros salen con el mismo contenido.
+
+    No es «estas funciones no se llaman en esta corrida»: es que los módulos pueden no existir. El contenido de
+    estos dos sucesores se COPIA de la primera representación sellada y se vuelve a sellar, así que el camino que lo
+    produce no pasa por la capa de coste ni por la vista. Lo que sí pasa por ellas es el DOCUMENTO, que no es un
+    registro sellado y se regenera con su propia función."""
+    import sys, types
+
+    before = _content()
+    for victim in NARROWED_AWAY:
+        class Raising(types.ModuleType):
+            def __getattr__(self, name):
+                raise AssertionError(f"la pieza excluida {self.__name__}.{name} SÍ participa en el contenido")
+
+        kept = {name: module for name, module in sys.modules.items()
+                if name == victim or name.startswith(victim + ".")}
+        assert kept, victim
+        for name in kept:
+            sys.modules[name] = Raising(name)
+        try:
+            assert _content() == before, victim
+        finally:
+            sys.modules.update(kept)
+
+
+def test_f2f_la_huella_por_pieza_sigue_cazando_un_cambio_real_de_la_pieza(tmp_path):
+    """La otra condición que no se negocia: estrechar no puede ablandar. Se inyecta sobre una COPIA.
+
+    Y el defecto que motivó estrechar se mide en la misma prueba: 200 líneas nuevas al final del módulo —un módulo
+    que crece por razones ajenas, que es exactamente lo que pasó el 2026-12-28— mueven la huella del ARCHIVO y no
+    mueven la de ninguna pieza."""
+    import historical_records as hr
+
+    name = "test_routing_priority.py"
+    original = (ROOT / name).read_text(encoding="utf-8")
+    mine = priority.GENERATING_PIECES[name]
+    before = {piece: hr.piece_sha256(ROOT / name, piece) for piece in mine}
+
+    grown = tmp_path / name
+    grown.write_text(original + "\n\n" + "\n".join(f"def _ajena_{i}():\n    return {i}" for i in range(100)),
+                     encoding="utf-8")
+    assert hr.file_sha256(grown) != hr.file_sha256(ROOT / name), "el control no crece: no mide nada"
+    assert {piece: hr.piece_sha256(grown, piece) for piece in mine} == before, (
+        "un módulo que crece por razones ajenas movió la huella de una pieza: estrechar no sirvió de nada")
+
+    for piece in mine:
+        copy = tmp_path / f"injected_{piece}.py"
+        if piece.isupper() or piece in ("RECORD", "REACH"):
+            injected = original.replace(f"{piece} = ", f"{piece} = None or ", 1)
+        else:
+            injected = original.replace(f"def {piece}(", f"def {piece}(  # inyectado\n        ", 1)
+        assert injected != original, piece
+        copy.write_text(injected, encoding="utf-8")
+        assert hr.piece_sha256(copy, piece) != before[piece], (
+            f"un cambio REAL de {piece} no movió su huella: la huella por pieza no caza nada")
+        untouched = {other: hr.piece_sha256(copy, other) for other in mine if other != piece}
+        assert untouched == {other: before[other] for other in mine if other != piece}, piece
 
 
 def test_f3_el_registro_de_frecuencia_es_el_que_la_tabla_lee(table):

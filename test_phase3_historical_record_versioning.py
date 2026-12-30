@@ -147,11 +147,83 @@ def test_v1_the_module_is_pure_it_reads_no_clock_and_imports_nothing_of_the_repo
             imported |= {alias.name.split(".")[0] for alias in node.names}
         elif isinstance(node, ast.ImportFrom):
             imported.add(str(node.module).split(".")[0])
-    assert imported == {"__future__", "hashlib", "json", "pathlib", "typing"}
+    # *[TD-805, 2026-12-30: `ast` entra con la huella por pieza. Sigue sin ser un reloj, sin leer el entorno y sin
+    #  importar nada del repositorio: la pieza se localiza PARSEANDO el archivo, precisamente para no importarlo.]*
+    assert imported == {"__future__", "ast", "hashlib", "json", "pathlib", "typing"}
     source = (ROOT / "historical_records.py").read_text(encoding="utf-8")
     for clock in ("datetime", "time.time", "os.environ", "subprocess"):
         assert clock not in source, clock
     assert hr.CONTRACT == "P3-388_HISTORICAL_RECORD_VERSIONING" and hr.SCHEMA_VERSION == 1
+
+
+# -- the fingerprint of a PIECE, not of the file that contains it (TD-805, 2026-12-30) --------------------------------------------------------
+
+#: A module written for these tests: two pieces that matter and bulk that does not.
+PIECE_MODULE = """import os
+
+TABLE = {"a": 1, "b": 2}
+
+
+@staticmethod
+def generate(rows):
+    return sorted(rows)
+
+
+def unrelated_bulk():
+    return os.sep
+"""
+
+
+def _piece_module(tmp_path, source=PIECE_MODULE):
+    path = tmp_path / "generator.py"
+    path.write_text(source, encoding="utf-8")
+    return path
+
+
+def test_v1b_a_part_of_the_generating_code_may_be_a_piece_and_its_fingerprint_is_that_piece_not_the_file(tmp_path):
+    """The defect this closes: a generator's file hash makes the fingerprint depend on every byte of the module, so a
+    module that grows for unrelated reasons demands a new record although nothing that produces the content moved."""
+    path = _piece_module(tmp_path)
+    before = {name: hr.piece_sha256(path, name) for name in ("TABLE", "generate")}
+    assert before["TABLE"] != before["generate"] and len(set(before.values())) == 2
+
+    grown = tmp_path / "grown" / "generator.py"
+    grown.parent.mkdir(parents=True, exist_ok=True)
+    grown.write_text(PIECE_MODULE + "\n\ndef more():\n    return 1\n", encoding="utf-8")
+    assert hr.file_sha256(grown) != hr.file_sha256(path), "the control does not grow: it measures nothing"
+    assert {name: hr.piece_sha256(grown, name) for name in before} == before
+
+    # and a real change of the piece is still caught -- including a change of only its decorator
+    for edit in (lambda s: s.replace("return sorted(rows)", "return list(rows)"),
+                 lambda s: s.replace("@staticmethod", "@classmethod"),
+                 lambda s: s.replace('"b": 2', '"b": 3')):
+        changed = tmp_path / "changed.py"
+        changed.write_text(edit(PIECE_MODULE), encoding="utf-8")
+        moved = {name for name in before if hr.piece_sha256(changed, name) != before[name]}
+        assert moved, "a real change of a piece did not move its fingerprint"
+
+
+def test_v1c_a_piece_that_does_not_resolve_to_exactly_one_definition_fails_closed(tmp_path):
+    """A part of the generating code that silently resolved to nothing would be a fingerprint that covers nothing."""
+    path = _piece_module(tmp_path)
+    for missing in ("nope", "os", "rows"):
+        with pytest.raises(ValueError):
+            hr.piece_sha256(path, missing)
+    twice = tmp_path / "twice.py"
+    twice.write_text("def f():\n    return 1\n\n\ndef f():\n    return 2\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        hr.piece_sha256(twice, "f")
+
+
+def test_v1d_code_pieces_builds_the_parts_and_a_module_mapped_to_nothing_is_still_the_whole_file(tmp_path):
+    _piece_module(tmp_path)
+    parts = hr.code_pieces(tmp_path, {"generator.py": ("TABLE", "generate")})
+    assert sorted(parts) == ["generator.py::TABLE", "generator.py::generate"]
+    assert parts["generator.py::TABLE"] == hr.piece_sha256(tmp_path / "generator.py", "TABLE")
+    whole = hr.code_pieces(tmp_path, {"generator.py": ()})
+    assert whole == {"generator.py": hr.file_sha256(tmp_path / "generator.py")}
+    # the fingerprint of the two declarations is not the same: narrowing is visible in the record, not silent
+    assert hr.code_fingerprint(parts) != hr.code_fingerprint(whole)
 
 
 # -- the provenance block --------------------------------------------------------------------------------------------------------------------------

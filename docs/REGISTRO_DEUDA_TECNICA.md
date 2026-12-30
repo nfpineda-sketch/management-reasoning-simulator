@@ -12354,3 +12354,48 @@ ACS.
 **Criterio de retiro:** que una decisión clínica diga si los casos de ACS declaran severidad de llegada —y con qué
 magnitudes— o si el mapeo certificado **declara** que no la cubre; y, en cualquiera de los dos casos, que las
 mediciones que se apoyaban en la reserva de bomba 0,5 se vuelvan a leer con su nueva procedencia.
+
+### TD-805 — la huella del código generador se tomaba por archivo, así que un módulo ajeno pedía un registro nuevo
+
+**CERRADA (2026-12-30), rama `phase-12-td803`, por el punto 1 del mandato docente de ese día (cambios
+arquitectónicos reversibles y corrección de defectos).** El defecto es del contrato `P3-388`, no de ningún registro:
+`provenance.generating_code` nombraba sus partes con `file_sha256`, de modo que la huella dependía de **todos** los
+bytes del módulo que contiene al generador. Un módulo que crece por razones ajenas movía la huella, y entonces
+`same_generating_code()` dejaba de aceptar la comparación con el registro almacenado aunque el **contenido** del
+registro no se hubiera movido ni un byte. La salida era un sucesor por cada integración ajena: una cadena de
+representaciones que no representan nada nuevo.
+
+**El propio repositorio ya lo había sufrido dos veces y lo había dejado escrito.** El bloque `SUCCESSION` de
+`test_routing_priority.py` dice desde el 2026-12-23 que lo que cambió fueron `GATES`, `gates()` y `render_gates()` de
+`test_integration_cost_analysis.py` y que «ninguna de las tres entra en el camino» de estos registros. La tercera vez
+fue el 2026-12-28: la Enmienda 6 del núcleo común volvió a tocar ese archivo y dejó rojas `test_f2` y `test_f2d`.
+
+**Medido, no supuesto.** Un trazador sobre la generación de los dos registros de enrutado dice que
+`test_integration_cost_analysis.py` aporta **0 funciones ejecutadas** y `physiology_view/__init__.py` otras **0**;
+la única parte que se movió desde el sellado es, en efecto, `test_integration_cost_analysis.py`, y el **contenido** de
+los dos registros es **idéntico** al almacenado, campo por campo.
+
+**Lo implementado:** `historical_records.piece_sha256(path, name)` da la huella de lo que una **pieza** aporta —el
+texto de esa función, clase o tabla, con sus decoradores— y `code_pieces()` arma las partes de un `generating_code`
+escritas `módulo.py::pieza`. La pieza se localiza **parseando** el archivo, nunca importándolo, así que el módulo
+sigue sin importar nada del repositorio (entra `ast`, que no es un reloj ni lee el entorno). Un nombre que no resuelve
+a exactamente una definición del nivel superior **falla cerrado**, porque una parte que resolviera a nada sería una
+huella que no cubre nada. `test_routing_priority.generating_code()` declara desde hoy sus **catorce** piezas.
+
+**Las dos condiciones del encargo, comprobadas con inyección** (`test_phase5_routing_priority.py`, sección F, y
+`test_phase3_historical_record_versioning.py` v1b–v1d):
+
+* *un cambio real de la pieza se sigue cazando*: se inyecta sobre una **copia** un cambio en cada una de las catorce
+  piezas declaradas y la huella de esa pieza se mueve en las catorce, sin mover la de ninguna otra; en el módulo de
+  prueba del contrato se cazan además un cambio de cuerpo, uno de **decorador** y uno de **tabla**;
+* *estrechar no esconde nada*: se **inutilizan enteros** los dos módulos que la huella deja fuera —cualquier atributo
+  suyo revienta— y los dos registros salen con el **mismo contenido**. No es «estas funciones no se llaman en esta
+  corrida»: es que los módulos pueden no existir.
+
+**Lo que esto NO hace.** No reescribe ningún registro: los dos sucesores de enrutado siguen sellados con la huella
+**ancha** con que se sellaron, y `test_f2` lo comprueba explícitamente. No emite un tercer sucesor. Lo que cierra las
+dos rojas es la **regla 3 del propio contrato**, aplicada donde faltaba: el CONTENIDO se compara siempre —si se mueve,
+hace falta un sucesor— y los BYTES sólo bajo el mismo código generador. La huella por pieza es lo que impide que
+vuelva a pasar; la regla 3 es lo que deja verificable lo ya sellado.
+
+### TD-806 — las demás pruebas que fijaban el censo del adaptador de ACS anterior a TD-597

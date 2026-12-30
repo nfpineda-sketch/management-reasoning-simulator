@@ -69,9 +69,9 @@ De los **118** sitios del censo, un encuentro completo ejecuta **19**. Los otros
 
 ## 4 · `N2_BYTES_FIJADOS` es también una cota superior, y medido literal por literal casi no muerde
 
-La capa de coste pone **21** sitios del censo en el nivel de los bytes fijados porque una prueba que abre su módulo fija un literal dentro de esa función. Enrutar mueve el texto de las LECTURAS del dominio y nada más, así que la pregunta se puede medir literal por literal en vez de suponerse:
+La capa de coste pone **22** sitios del censo en el nivel de los bytes fijados porque una prueba que abre su módulo fija un literal dentro de esa función. Enrutar mueve el texto de las LECTURAS del dominio y nada más, así que la pregunta se puede medir literal por literal en vez de suponerse:
 
-- sitios del censo con algún literal fijado: **21**;
+- sitios del censo con algún literal fijado: **22**;
 - sitios cuyo literal fijado **lee un canal** del dominio, de modo que enrutar lo movería: **1**;
 - sitios cuyo literal fijado **comparte línea** con una lectura, de modo que hay que comprobarlo después de enrutar: **2**;
 - y de los que enrutar movería, los que un encuentro completo **ejecuta**: **0**.
