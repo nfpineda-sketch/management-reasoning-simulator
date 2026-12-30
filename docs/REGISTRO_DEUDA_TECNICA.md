@@ -11036,6 +11036,89 @@ etiquetas no corresponden a esta familia.
 
 ### TD-800 — tres sitios lectores nuevos sin clasificar en el censo del grafo de lectores
 
+**CERRADA (2026-12-30), rama `phase-11-reader-graph`.** El diagnóstico original era **correcto en sus cifras y corto en su
+atribución**, y la medición lo corrige antes de tocar nada: no son tres divergencias de un solo suceso, son **cuatro
+divergencias de tres sucesos independientes**, y la que mueve el conteo de filas **no es ninguno de los tres sitios sin
+clasificar**. Medido contra `fc4160eb` —el árbol en el que se escribieron los pins 57/7/126— y contra `1771791d`:
+
+| divergencia | suceso | efecto medido |
+|---|---|---|
+| `candidate_lab/bedside.py::<module>` sin clasificar | el laboratorio del candidato entra con `6e595f8c` | +1 fila, +1 módulo |
+| `perfusion_view/grant.py::<module>` sin clasificar | la concesión del relleno entra con `191112bf` | +1 fila, +1 módulo |
+| `perfusion_view/wiring.py::<text>` sin clasificar | el cableado del relleno, mismo commit | +1 fila, +1 sólo-texto |
+| el anclaje de llegada **se mudó** de `phase5_families/arrival.py` (−2 filas) a `runtime_shadow_families.py` (+3 filas) | la reparación declarada de `TD-597`, `1e74fed4` | **+1 fila neta, 0 módulos** |
+
+Los tres sitios sin clasificar **no son filas** —`reader_audit` los salta—, así que el 126 → 127 que el triaje leyó como
+una sola causa es, entero, la cuarta: la mudanza de `TD-597`. Y esa mudanza entró **en silencio**, porque el comodín `*`
+de `runtime_shadow_families.py` le dio a las tres funciones la razón del adaptador de opioide, que describe a una sola.
+
+**La divergencia es por los dos lados, y el censo sólo se comprobaba por uno.** La prosa de las dos guardas dice que la
+auditoría «se reproduce desde la fuente», y reproducirse son dos direcciones: *fuente → censo* (todo sitio tiene clase:
+es `unclassified`) y *censo → fuente* (toda función que la tabla nombra sigue siendo un sitio). La segunda no existía.
+Medida al añadirla: **cuatro filas muertas** en `phase5_families/arrival.py` —`anchors` y `refusals` desde `TD-491`, el
+2026-12-24; `anchors_of_truth` y `refusals_of_truth` desde `TD-597`, el 2026-12-29— que llevaban hasta seis días
+declarando lecturas que la fuente ya no tiene, sin que nada avisara.
+
+**Reparación, por el lado correcto y sin lista de excepciones.** Los tres sitios quedan **clasificados leyendo su propio
+código**, no exentos:
+
+- `candidate_lab/bedside.py::<module>` → `MENTION` / `SHADOW_COMPARISON_ONLY`. Es la **fila de procedencia** del campo que
+  la sala muestra. Medido en el código, no supuesto: `bedside.panel` lee `values.get(field.core)` y para ese campo
+  `field.core` es `consciousness_level`; la clave `mental_status` viaja sólo como nombre de la celda de salida, y la fila
+  dice que el laboratorio **no inventa la palabra** porque cuál corresponde a cuál es `C-D4`, abierta. Ningún otro módulo
+  del paquete nombra la clave.
+- `perfusion_view/grant.py::<module>` y `perfusion_view/wiring.py::<text>` → `MECHANISM` / `GI_ENCOUNTER_TURN`, el caso de
+  `runtime_pressure_grant.py` y `runtime_ne_grant.py` palabra por palabra: una concesión de sólo datos que nombra la
+  palabra para **excluirla** (`EXCLUDED_DOMAINS`, estado `PREPARED_NOT_ACTIVE`, `permits()` siempre `False`) y el cableado
+  que la nombra en el motivo que prohíbe que una escritura mueva la compuerta de otro dominio.
+- `runtime_shadow_families.py` pierde el comodín y declara sus **cuatro** funciones una por una, con la clase, el `where` y
+  la consecuencia de `phase5_families/arrival.py::anchors_of_truth` y `::refusals_of_truth` palabra por palabra, porque es
+  la misma lectura de la llegada **autorizada**. Las cuatro filas muertas de allá se retiran.
+
+**Los pins se mueven con la razón escrita** (precedente `TD-763`): 57 → **59** módulos, 7 → **8** sólo-texto y 126 → **130**
+filas, con las cuatro divergencias nombradas una por una en el propio comentario de la prueba. **No se relajó nada**: no
+hay tolerancia, `xfail`, `skip`, ni cambio de la compuerta de linaje ni del aislamiento, y **los lectores vivos siguen en
+32**, idénticos a `guards.live_reader_ids` y a `READER_GUARDS`, que es la garantía por la que la prueba existe. Ninguna de
+las cuatro filas nuevas o reclasificadas es un lector vivo.
+
+**Por qué los dos módulos de `perfusion_view/` no entran en `MECHANISM_MODULES`, dicho y no omitido:** esa tupla la lee
+también `test_phase3_gi_authority_readiness` contra `test_gi_authority_surface.mental_status_consumers`, que recorre
+`os.listdir(root)` y por tanto sólo conoce **módulos raíz**; un nombre con paquete la haría fallar por una razón nueva.
+Es una cuestión de nombres del helper, no de clasificación. Hasta que se decida, las dos filas se cuentan en el censo
+aunque su clase sea `MECHANISM`, y el censo lo dice en el sitio donde las declara. **Decisión pendiente.**
+
+**Control adversarial, corrido y permanente** (`test_phase3_dormant_guards::test_210b`), sobre una copia desechable de los
+519 módulos que el escaneo abre, con el árbol real intacto y `git diff --numstat -- clinical_core/` en **0 líneas**:
+
+1. un sitio que **aparece** en un módulo que el censo no nombra → la guarda cae con
+   `UNCLASSIFIED_SITE_IN_THE_SOURCE injected_reader.py::read`;
+2. un sitio que **aparece** en un módulo cuyas funciones el censo declara una por una, sin comodín → cae con
+   `UNCLASSIFIED_SITE_IN_THE_SOURCE runtime_shadow_families.py::injected_arrival_reader`; es exactamente lo que el comodín
+   se tragaba;
+3. un sitio que **se muda** —desaparece de una función declarada y reaparece bajo un comodín—: el conteo de filas vuelve a
+   **130**, idéntico, así que **el pin solo no lo vería**, y la dirección nueva lo nombra igual:
+   `DECLARED_BY_THE_CENSUS_BUT_NOT_IN_THE_SOURCE phase5_families/arrival.py::<module>`;
+4. restaurado, las dos direcciones vuelven a `[]` y el conteo a 130.
+
+Las mismas dos inyecciones, hechas **sobre el árbol real** y deshechas con `git checkout --`, hacen caer a las **dos**
+pruebas del encargo nombrando el sitio, y las dos vuelven a verde al restaurar.
+
+**Limitación declarada, no reparada:** una función **nueva** dentro de un módulo cuya entrada conserva comodín `*` recibe
+la clase del comodín y **no** sale nombrada; el único aviso sigue siendo que el conteo de filas se mueva. Por eso los
+módulos donde una lectura se ha mudado de verdad —`phase5_families/arrival.py`, `runtime_shadow_families.py`,
+`synthetic_case_generator.py`, `clinical_core/legacy_adapter.py`— declaran sus funciones una por una. Ampliarlo a los
+demás es una decisión aparte: el comodín es deliberado donde el módulo entero hace una sola cosa con la palabra.
+
+**Alcance que el encargo no cubría, medido y no ampliado:** la causa alcanza a **más** pruebas que las dos del encargo y
+que la única que el triaje le atribuye. `test_phase3_gi_preauthority_review.py::test_the_reader_inventory_is_the_live_ast_scan_and_every_site_is_classified`
+compara las filas vivas contra el registro almacenado y está **roja desde `fc4160eb`** —es decir, desde antes de que
+existiera cualquiera de los tres paquetes nuevos—, porque `TD-512` adaptó la guarda del grafo y no adaptó esa comparación;
+sigue roja después de este cambio, ahora con 7 filas de diferencia en vez de 4 (las 3 nuevas más las 3 reclasificadas).
+**No se tocó**: su adaptación es la de otro cierre, y hacerla aquí sería adoptar una posición sobre la omisión de `TD-512`.
+Queda en `TD-804`.
+
+**Diagnóstico original, tal como se escribió:**
+
 **ABIERTA (2026-12-30).** En el candidato de la Enmienda 7, `test_phase3_dormant_guards.py::test_the_reader_graph_is_reproduced_from_the_source`
 devuelve `unclassified` con tres entradas: `candidate_lab/bedside.py::<module>`, `perfusion_view/grant.py::<module>` y
 `perfusion_view/wiring.py::<text>`. Medido: el censo pasa a **57** módulos (el pin, 57, se cumple), **8** sólo-texto
@@ -11137,6 +11220,25 @@ prohíbe actualizar a los valores de hoy.
 
 **Criterio de retiro:** que la decisión diga si la medición publicada se regenera contra el árbol reparado —y con qué
 registro sucesor— o si el censo de casos del adaptador de ACS vuelve a uno.
+
+### TD-804 — la comparación del inventario de lectores contra el registro almacenado no se adaptó con TD-512
+
+**ABIERTA (2026-12-30).** `test_phase3_gi_preauthority_review.py::test_the_reader_inventory_is_the_live_ast_scan_and_every_site_is_classified`
+compara las filas vivas de `reader_audit` contra las **119** del registro almacenado de P3-201, parcheadas a mano con las
+filas que cada etapa posterior fue nombrando (`P3-211`, `P3-219`, `TD-456`, `TD-491`). `TD-512` añadió los **tres** sitios
+de `synthetic_case_generator.py`, adaptó la guarda del grafo (`test_phase3_dormant_guards`) y **no** adaptó esta
+comparación. Medido en dos árboles: está **roja en `fc4160eb`** —el propio commit de `TD-512`, es decir antes de que
+existieran `candidate_lab/` y `perfusion_view/`— y en `1771791d`, **con y sin** la vista previa de certificación. No está
+entre las 124 del triaje porque la corrida `52653667866` no incluyó ese archivo.
+
+Tras el cierre de `TD-800` sigue roja y la diferencia pasa de **4** filas a **7**: las 3 nuevas (`candidate_lab/bedside.py::<module>`
+y las dos de `perfusion_view/`, estas últimas clasificadas `MECHANISM` pero fuera de `MECHANISM_MODULES` por el motivo que
+`TD-800` escribe) más las 3 de `runtime_shadow_families.py` que cambiaron de clase al retirarse el comodín. **No se tocó
+en `TD-800`**: adaptarla es adoptar una posición sobre la omisión de `TD-512`, y el encargo de `TD-800` no la cubría.
+
+**Criterio de retiro:** que las filas que faltan se nombren una por una en `then`, como hicieron `TD-456` y `TD-491`, o que
+la decisión registre que el registro almacenado se regenera con un registro **sucesor** en vez de parchearse en la prueba.
+El registro sellado de `docs/revision/` no se reescribe en ninguna de las dos salidas.
 
 ### TD-680 — nueve llamadas pedían «el perfil comprometido» y recibían el rincón superior de la región
 

@@ -207,6 +207,18 @@ existe en la base y entra con `6e595f8c`. La clasificación correcta de esos tre
 que **otra rama** tiene en curso, así que aquí se declara y no se toca (`TD-800`). Precedente de la forma correcta:
 `TD-512`.
 
+> *[2026-12-30, rama `phase-11-reader-graph`, al cerrar `TD-800`: **esta atribución estaba corta y la medición la
+> corrige**, sin cambiar ninguna cifra de arriba, que son correctas. (1) Las divergencias son **cuatro, de tres sucesos
+> independientes**, y el 126 → 127 **no lo producen los tres sitios sin clasificar** —que no son filas: `reader_audit` los
+> salta—, sino la **mudanza** del anclaje de llegada de `phase5_families/arrival.py` a `runtime_shadow_families.py` que
+> hizo la reparación declarada de `TD-597` (`1e74fed4`), absorbida en silencio por un comodín. (2) El censo también
+> divergía **en la otra dirección**: cuatro filas declaradas cuyas funciones ya no son sitios de la fuente. (3) La causa
+> alcanza a **más de una prueba**: `test_phase3_site_isolation.py::test_k1` falla por lo mismo y no está entre las 124
+> porque la corrida `52653667866` no incluyó ese archivo; y
+> `test_phase3_gi_preauthority_review.py::test_the_reader_inventory_is_the_live_ast_scan_and_every_site_is_classified`
+> está roja desde `fc4160eb` por una omisión de `TD-512` (`TD-804`). Lo que sí se confirma tal cual: **los lectores vivos
+> siguen en 32** y el pin de 57 módulos se cumplía.]*
+
 **D · el pin de etapa de la quinta** (`test_phase2_amendment_5_lineage.py::test_d1…`). Verde en la base, roja en el
 candidato. Bajo su propia vista `amendment_5_tree`, con la séptima activa, la compuerta añade `active_core_recomputes` a
 las condiciones negadas y la razón nombra a la **séptima**, mientras la prueba fija `"PHASE2_AMENDMENT_6"`. **La
@@ -263,4 +275,5 @@ Tampoco toca `CLAUDE.md`, las guardas de aislamiento ni la contradicción `TD-66
 
 **Deudas abiertas por este triaje:** `TD-800` (los tres sitios lectores sin clasificar), `TD-801` (el pin de etapa de la
 quinta), `TD-802` (el número de línea fijado, previo) y `TD-803` (las dos mediciones que dejó atrás la reparación de
-`TD-597`).
+`TD-597`). *[2026-12-30: `TD-800`, `TD-801` y `TD-802` **cerradas**; al cerrar `TD-800` se abrió `TD-804`, la comparación
+del inventario de lectores contra el registro almacenado, roja desde `fc4160eb` y fuera de las 124.]*
