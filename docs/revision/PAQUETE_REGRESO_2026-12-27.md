@@ -67,7 +67,7 @@ y entonces conviene decidirlo juntos en vez de arriesgarlo.
 
 ### La versión estable, identificable y lista para desplegar
 
-Para que los desarrollos posteriores **no** cambien lo que ven Nathan y Sofía, la versión de la demostración vive en
+Para que los desarrollos posteriores **no** cambien lo que ven las dos personas docentes, la versión de la demostración vive en
 una rama propia que sólo se mueve a propósito:
 
 | | |
@@ -92,14 +92,19 @@ commit y la huella de build, que la propia portada escribe y puedes comprobar si
 
 ---
 
-## 2 · Dar acceso a Nathan y a Sofía
+## 2 · Dar acceso a las dos personas docentes
+
+*[2026-12-30: el procedimiento de acceso de esta sección sigue siendo el vigente y no cambia. Lo que se añadió ese día
+es el **estado medido** del despliegue —la aplicación responde y sirve su armazón; la huella servida y la rama que
+apunta **no** se pueden leer sin navegador— en `docs/revision/RUNBOOK_DESPLIEGUE_DEMO_ESTABLE.md` §4 bis. Las
+invitaciones **siguen sin enviarse**, por instrucción expresa.]*
 
 Dentro de la aplicación, sin tocar Git ni mandar contraseñas:
 
 1. Entra con tu cuenta de administración.
 2. Barra lateral → **Account administration**.
 3. **Invite role** → `faculty` → **Create invitation**.
-4. Copia el código y mándaselo **en privado** a Nathan. Repite para Sofía: cada invitación es **de un solo uso**.
+4. Copia el código y mándaselo **en privado** a la primera persona. Repite para la segunda: cada invitación es **de un solo uso**.
 5. Cada uno entra a la URL → pestaña **Create account** → elige su usuario y su contraseña → pega la invitación.
 
 Nadie comparte contraseña, cada uno tiene su cuenta, y ninguna credencial pasa por el repositorio.
@@ -167,7 +172,7 @@ Dos cosas que conviene saber antes de enseñarlo:
 
 ---
 
-## 4 bis · Lo que verán Nathan y Sofía, que entran como docentes
+## 4 bis · Lo que verán las dos personas docentes, que entran con el rol `faculty`
 
 Comprobado en el navegador sobre este árbol, con una cuenta docente:
 
@@ -268,7 +273,7 @@ siendo del arnés de desarrollo, y la pantalla también lo dice.
 
 ## 6 bis · La lectura del marco curricular
 
-**Es el quinto punto que pediste**: que Nathan y Sofía comprendan el potencial de adaptación curricular. Hasta hoy
+**Es el quinto punto que pediste**: que las dos personas docentes comprendan el potencial de adaptación curricular. Hasta hoy
 no tenía pantalla. Ahora es una sección del portal docente (`MRS_CURRICULAR_FRAMEWORK=on`) que muestra, de la
 **propia declaración** del programa:
 
@@ -289,11 +294,11 @@ prueba, no una declaración.
 
 ---
 
-## 7 · El mensaje para Nathan y Sofía
+## 7 · El mensaje para las dos personas docentes
 
 > **Subject: A first look at the Management Reasoning Simulator**
 >
-> Hi Nathan, hi Sofía,
+> Hi <primera persona>, hi <segunda persona>,
 >
 > I'd like your eyes on something we've been building. It's a clinical simulator, but not one about reaching the right
 > diagnosis — it's about making *management reasoning* visible: what you think is going on, what you decide and why,
@@ -365,7 +370,7 @@ y crecen solas— en `TD-504`, y el nivel 2 del candidato corregido está en cur
 ## 7 ter · El encuentro completo, recorrido en un navegador real
 
 Lo que los cinco puntos que pediste necesitan, probado hoy en el navegador con la cuenta docente sintética
-`sofia_demo`, sobre PostgreSQL y con las cuentas activas. **No es la app en línea**: es el mismo código, corriendo
+`faculty_demo`, sobre PostgreSQL y con las cuentas activas. **No es la app en línea**: es el mismo código, corriendo
 aquí. Lo de allá queda pendiente de tu Reboot.
 
 | punto | estado |
@@ -388,7 +393,7 @@ con la frase que importa: *un cambio después del tratamiento no establece por s
 ### Una advertencia de operación que sólo se ve probándolo
 
 Los tres interruptores **no se encienden los tres a la vez**. `MRS_CURRICULUM_CANDIDATE_REVIEW` **reemplaza el
-tablero** de una cuenta docente: con él puesto, Nathan y Sofía ven la revisión de candidatos y **no** el portal, los
+tablero** de una cuenta docente: con él puesto, las dos personas docentes ven la revisión de candidatos y **no** el portal, los
 residentes, el taller ni el encuentro. Es su diseño y está declarado, pero no es lo que querrías en una demostración.
 Para la demostración: `MRS_CASE_WORKSHOP` y `MRS_CURRICULAR_FRAMEWORK` encendidos, y la revisión de candidatos
 **apagada**, encendiéndola sólo para mirarla.

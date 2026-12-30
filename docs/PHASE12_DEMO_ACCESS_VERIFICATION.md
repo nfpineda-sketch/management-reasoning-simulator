@@ -7,6 +7,17 @@ este documento separa una cosa de la otra y no declara verificado nada que no se
 **Qué no es.** No es un despliegue, no cambia la rama `demo-estable`, no toca su configuración en Streamlit
 Cloud y no mezcla ningún mecanismo experimental con esa versión.
 
+*[2026-12-30, apartado 14 del mandato nocturno: **la conclusión de este documento quedó superada por medición**, y lo
+que sigue escrito abajo se conserva porque la observación era cierta y reproducible; lo que no era cierto es su causa.
+`curl -L` **no guarda cookies**, de modo que repetía sin fin el apretón de manos de sesión que Streamlit Cloud hace
+antes de servir la aplicación: con un tarro de cookies, la misma petición al mismo URL termina en **HTTP 200** y **3**
+redirecciones, y `/healthz` devuelve `{"status":"ok"}`. La aplicación **está corriendo y se sirve**; la «decisión
+pendiente» del final —si la demostración debe poder abrirse sin cuenta— estaba fundada en un hecho que no era tal y
+**no hay que tomarla**. Las dos mediciones contrastadas, con sus comandos, están en
+`docs/revision/RUNBOOK_DESPLIEGUE_DEMO_ESTABLE.md` §4 bis, que es ahora la fuente vigente del estado del despliegue.
+Lo que sigue sin poderse medir desde una sesión sin navegador es lo que viaja por el websocket: la huella servida, la
+rama que el despliegue apunta y los pasos 2 a 9 de la verificación.]*
+
 ## Lo comprobado
 
 | Comprobación | Resultado | Cómo se midió |

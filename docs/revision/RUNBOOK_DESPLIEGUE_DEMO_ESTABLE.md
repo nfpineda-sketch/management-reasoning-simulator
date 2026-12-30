@@ -105,7 +105,7 @@ repositorio, ni a los *secrets*, ni a este documento.
 reemplaza la existente: devuelve falso y sigue. Así que dejar las dos variables puestas después del primer arranque es
 inofensivo, y quitarlas también.
 
-### 1.4 Las cuentas de Nathan y Sofía: invitaciones individuales
+### 1.4 Las cuentas de las dos personas docentes: invitaciones individuales
 
 Una vez dentro como administradora, cada cuenta docente se crea con una **invitación de un solo uso**:
 
@@ -198,6 +198,88 @@ Cada paso es observable y ninguno exige confiar en el anterior.
 | 7 | **el Management Trace** | en «My encounters», antes de cualquier puntaje | el registro clínico, en español, sin digestos ni códigos de procedencia, y diciendo que es el registro y **no** un análisis de IA |
 | 8 | **la lectura curricular** | en la pantalla del intento, con cuenta docente | la evidencia por comportamiento, **nunca** un juicio ni un puntaje |
 | 9 | **sin gasto** | revisa el panel del proveedor | **cero llamadas**. Con `MRS_OFFLINE_CASES` la clave resuelve a vacía dondequiera que se lea |
+
+---
+
+## 4 bis. El estado del despliegue, medido el 2026-12-30
+
+**Por qué esta sección.** El apartado 14 del mandato nocturno pide comprobar el acceso y «no afirmar que el despliegue
+se actualizó sin comprobarlo». Lo que sigue separa lo que **se midió** de lo que **no se pudo medir**, y corrige una
+conclusión anterior que resultó ser un artefacto de la medición.
+
+### Lo medido, con el comando al lado
+
+| Qué | Resultado | Cómo |
+|---|---|---|
+| la rama `demo-estable` sigue donde estaba | `b3c9c58a224be7a0a80e061119909103f21ce20f`, **idéntica en local y en remoto** | `git rev-parse demo-estable origin/demo-estable`; `git rev-list --left-right --count demo-estable...origin/demo-estable` → `0 0` |
+| ningún desarrollo se mezcló con ella | la rama no aparece en ningún empuje de esta jornada | el trabajo se publica en ramas `phase-13-*` |
+| **la aplicación está corriendo** | `{"status":"ok"}`, **HTTP 200** | `curl https://clinical-management-reasoning-dev.streamlit.app/healthz` |
+| la raíz, sin cookies | **HTTP 303** a `share.streamlit.io/-/auth/app?redirect_uri=…` | `curl` sin seguir redirecciones |
+| **la raíz, con cookies** | **HTTP 200**, 9 782 bytes del armazón de Streamlit, en **3** redirecciones | `curl -L -c jar -b jar` |
+| qué cookies entrega el apretón de manos | `streamlit_session` y `_streamlit_csrf` | el tarro de cookies tras la tercera redirección |
+
+### La corrección: el «bucle de autenticación» era un artefacto de la medición
+
+`docs/PHASE12_DEMO_ACCESS_VERIFICATION.md` concluyó el 2026-12-30 que «un visitante nuevo no abre la aplicación: el
+dominio exige autenticación de Streamlit Cloud», porque `curl -L` agotaba los 50 saltos y terminaba en `/-/login`. Esa
+observación es **cierta y reproducible**, y su causa **no** es un muro de acceso: `curl -L` **no guarda cookies**, de
+modo que repetía indefinidamente el apretón de manos de sesión que Streamlit Cloud hace **antes** de servir la
+aplicación.
+
+Las dos mediciones, una al lado de la otra y sobre el mismo URL en el mismo minuto:
+
+| Comando | Redirecciones | Código |
+|---|---:|---|
+| `curl -sSL` *(el de la medición anterior, sin tarro de cookies)* | **50** · «Maximum (50) redirects followed» | 303 |
+| `curl -sSL -c jar -b jar` *(el mismo, guardando cookies)* | **3** | **200** |
+
+Un navegador guarda cookies, así que lo que una persona encuentra al abrir el enlace es la **tercera** fila: la
+aplicación se sirve. **La conclusión anterior queda superada por medición**, y con ella la pregunta que planteaba —«si
+la demostración debe poder abrirse sin cuenta»— que estaba fundada en un hecho que no era tal.
+
+### Lo que sigue sin poderse medir desde una sesión sin navegador, y por qué
+
+El 200 de la raíz entrega el **armazón** de Streamlit —`index.html` de su aplicación React—; **todo lo que se ve**
+—la huella de build, la pantalla de acceso, los campos de usuario y contraseña, el encuentro, el Management Trace—
+viaja por un **websocket** que `curl` no abre. Por eso:
+
+- **la huella servida no se puede leer desde aquí**, y es el paso 1 de §4: lo da una persona con el navegador;
+- **no se puede comprobar a qué rama apunta el despliegue**. Que `demo-estable` esté intacta en `b3c9c58` **no**
+  demuestra que sea la rama servida: son dos hechos distintos y sólo el primero está medido;
+- **no se puede comprobar el modo de cuentas** ni ninguno de los pasos 2 a 9 de §4.
+
+`data.streamlit.io` sigue fuera de la lista de hosts permitidos (`HTTP 403` antes de salir), así que la consola de
+administración tampoco es alcanzable. **No se intentó sortear ninguna autenticación, y no se intentará.**
+
+### Los dos accesos son dos, y no se mezclan
+
+El mandato pide preparar el acceso «para ambos»: la demostración estable y los desarrollos experimentales. Son **dos
+entornos distintos y dos documentos distintos**, y mezclarlos es exactamente lo que el apartado 14 prohíbe.
+
+| | la demostración estable | el laboratorio experimental |
+|---|---|---|
+| qué es | la versión congelada que se le enseña a alguien | el encuentro del candidato del núcleo común, en desarrollo |
+| dónde está su acceso | **este documento** | `docs/ACCESO_ENCUENTRO_EXPERIMENTAL.md` |
+| rama | `demo-estable`, `b3c9c58` | la rama de desarrollo de la jornada |
+| cómo se abre | Streamlit Cloud, cuentas e invitaciones `faculty` | **sólo en local**, con cuatro variables de entorno y una puerta de trece condiciones |
+| en la nube | sí, es su sitio | **no**: su puerta tiene una condición `not_streamlit_cloud` que lo rechaza |
+| autoridad | ninguna nueva: `COMMON_CORE_RUNTIME_AUTHORITY` en `False` | ninguna: es explícitamente experimental |
+
+**Publicar el laboratorio como si fuera la demostración no es posible por configuración**, y no sólo por disciplina: su
+propia puerta rechaza la nube. Eso es una garantía medida, no una promesa.
+
+### Qué está hecho y qué exige tu mano
+
+| Paso | Estado |
+|---|---|
+| la versión estable existe, identificable por commit y huella | **hecho** |
+| `demo-estable` intacta y sin mezcla experimental, comprobado antes y después del trabajo | **hecho** |
+| la aplicación responde y sirve su armazón | **hecho, medido hoy** |
+| el procedimiento completo de puesta en marcha y de acceso para dos personas | **escrito**: §1.3, §1.4 y §3 |
+| apuntar Streamlit Cloud a la rama `demo-estable` (*Manage app → Settings → Branch*) | **tu mano**: la consola no es alcanzable desde una sesión |
+| poner los *secrets* de §3.4 y reiniciar | **tu mano** |
+| comprobar la huella servida y los nueve pasos de §4 | **tu mano**: necesitan un navegador |
+| crear las dos invitaciones `faculty` y entregarlas | **tu mano**, y por instrucción expresa **no se envían desde aquí** |
 
 ---
 
