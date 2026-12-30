@@ -422,7 +422,21 @@ READER_TABLE = {
     "generated_opioid.py": {"*": _row(WRITER, OTHER_ENGINE, "the generated-case engine's own function of that name (not integrated)")},
     "generated_case_coverage.py": {"*": _row(MENTION, OTHER_ENGINE, "other keys that contain the name (procedural sedation fields)")},
     "case_authoring.py": {"*": _row(MENTION, OFFLINE, "other keys that contain the name (procedural sedation fields)")},
-    "runtime_shadow_families.py": {"*": _row(WRITER, OTHER_FAMILY, "the opioid adapter's arrival identity (shadow layer, another family)")},
+    # 2026-12-30 (TD-800): los sitios SE MOVIERON, no se anadieron, y el comodin `*` los absorbio en silencio. `TD-597`
+    # (`1e74fed4`) llevo el anclaje certificado de la llegada de `phase5_families/arrival.py` a esta capa --que es donde
+    # vive ahora la UNICA construccion de anclas desde un caso del banco--, y las dos funciones de alla quedaron
+    # delegando y dejaron de nombrar la clave. Medido en los dos arboles: `fc4160eb` tenia aqui UN sitio
+    # (`OpioidAdapter`) y hoy hay CUATRO; alla habia tres y hoy queda uno. El comodin seguia diciendo «la identidad de
+    # llegada del adaptador de opioide», que describe a uno de los cuatro y no a los otros tres, asi que se retira y las
+    # cuatro filas se declaran una por una: un sitio nuevo en este modulo vuelve a quedar SIN CLASIFICAR y la guarda lo
+    # nombra, en vez de heredar una razon que no le corresponde. Clase, `where` y consecuencia de las dos del anclaje
+    # son las de `phase5_families/arrival.py::anchors_of_truth` y `::refusals_of_truth`, palabra por palabra, porque es
+    # la misma lectura de la llegada AUTORIZADA; ninguna de las cuatro lee el observable vivo de un encuentro.
+    "runtime_shadow_families.py": {
+        "OpioidAdapter": _row(WRITER, OTHER_FAMILY, "the opioid adapter's arrival identity (shadow layer, another family)"),
+        "anchors_from_truth": _row(BRANCHING, ARRIVAL, "the common core's arrival anchor of the consciousness level, for a family study in shadow"),
+        "arrival_refusals": _row(BRANCHING, ARRIVAL, "refuses an authored arrival whose level the core's scale does not have"),
+        "<module>": _row(MENTION, ARRIVAL, "the field list of the authored arrival")},
     "second_live_family_record.py": {"*": _row(MENTION, OFFLINE, "a committed record's field list")},
     "clinical_core/legacy_adapter.py": {
         "snapshot": _row(PERSISTENCE, COMPARISON, "the shadow's per-minute copy of what the legacy engine shows, for comparison only",
@@ -433,17 +447,17 @@ READER_TABLE = {
     # AUTORIZADA del banco, no el observable vivo de un encuentro, y por eso ninguno entra en `live`. El escaneo los
     # encontro en la certificacion integral 51116568346, y la clase la decide una lectura del codigo, como dice el
     # contrato de esta tabla, no el papel que el escaneo les dio.
+    # 2026-12-24 (TD-491): el sitio se MOVIO, no se anadio. Probar un borrador del taller exige las mismas reglas sobre
+    # un caso que todavia no esta en el banco, asi que `anchors` y `refusals` se quedaron como las que consultan el
+    # banco y delegan, y la lectura paso a `anchors_of_truth` y `refusals_of_truth`.
+    # 2026-12-30 (TD-800): el sitio se movio OTRA VEZ, y con el las cuatro filas que lo seguian quedaron muertas. La
+    # reparacion declarada de `TD-597` (`1e74fed4`) llevo la construccion de anclas a `runtime_shadow_families.py`, asi
+    # que `anchors_of_truth` y `refusals_of_truth` tambien delegan y tampoco nombran ya la clave; `anchors` y `refusals`
+    # habian dejado de nombrarla desde `TD-491`. Medido con `census_problems`: las cuatro estaban DECLARADAS POR EL
+    # CENSO Y AUSENTES DE LA FUENTE --dos desde el 2026-12-24 y dos desde el 2026-12-29-- y nadie lo vio porque el censo
+    # solo se comprobaba en una direccion. Se retiran, y la misma lectura queda declarada donde hoy vive, una fila por
+    # funcion. Este modulo sigue SIN comodin `*`: una lectura que vuelva aqui queda sin clasificar y la guarda la nombra.
     "phase5_families/arrival.py": {
-        # Mismo caso, palabra por palabra, que `clinical_core/legacy_adapter.py::anchors_from_legacy`, que ya estaba
-        # clasificado asi: el ancla de llegada del nivel de consciencia, leida una vez cuando la sombra abre.
-        "anchors": _row(BRANCHING, ARRIVAL, "the common core's arrival anchor of the consciousness level, for a family study in shadow"),
-        "refusals": _row(BRANCHING, ARRIVAL, "refuses an authored arrival whose level the core's scale does not have"),
-        # 2026-12-24 (TD-491): el sitio se MOVIO, no se anadio. Probar un borrador del taller exige las mismas reglas
-        # sobre un caso que todavia no esta en el banco, asi que `anchors` y `refusals` se quedaron como las que
-        # consultan el banco y delegan, y la lectura vive ahora en estas dos. Misma clase y mismo alcance que las de
-        # arriba, palabra por palabra, porque es la misma lectura: la llegada AUTORIZADA, no el observable vivo.
-        "anchors_of_truth": _row(BRANCHING, ARRIVAL, "the common core's arrival anchor of the consciousness level, for a family study in shadow"),
-        "refusals_of_truth": _row(BRANCHING, ARRIVAL, "refuses an authored arrival whose level the core's scale does not have"),
         "<module>": _row(MENTION, ARRIVAL, "the field list of the authored arrival")},
     # La pagina curricular ya NO es alcanzable desde la aplicacion (TD-446): aqui el nombre es la clave de un
     # diccionario literal, la llegada autorizada de un candidato sintetico que nadie registro.
@@ -463,8 +477,39 @@ READER_TABLE = {
         "build_case": _row(WRITER, OFFLINE, "authors a candidate case's observable, through the bank's own constructor"),
         # Rechaza un candidato cuya frase neurologica reusada contradice la consciencia que su configuracion declara:
         # compara la llegada autorizada del caso ancla con la llegada autorizada del candidato. Mismo caso que
-        # `phase5_families/arrival.py::refusals`, que ya estaba clasificado asi.
+        # `runtime_shadow_families.py::arrival_refusals` (hasta el 2026-12-29, `phase5_families/arrival.py::refusals_of_truth`),
+        # que ya estaba clasificado asi.
         "coherence": _row(BRANCHING, ARRIVAL, "refuses a candidate whose reused neurological sentence contradicts the consciousness its authored arrival declares")},
+    # 2026-12-30 (TD-800): los dos paquetes que entraron despues del ultimo censo. Ninguno de los tres sitios lee el
+    # observable vivo de un encuentro, y la clase la decide una lectura de su propio codigo, como dice el contrato de
+    # esta tabla.
+    #
+    # `candidate_lab/` entro con `6e595f8c` y no existe en `498b9c7c`. Es el laboratorio docente y experimental, apagado
+    # por omision (`MRS_CANDIDATE_LAB` ausente: `app.py` hace una consulta del entorno y no importa nada de ahi). El
+    # unico sitio es la FILA DE PROCEDENCIA del campo que la sala muestra: `Field("mental_status", ...)` declara que el
+    # nucleo publica OTRA cantidad --`consciousness_level`, 0 a 3-- y que el laboratorio no inventa la palabra, porque
+    # cual corresponde a cual es la decision docente `C-D4`, abierta. Medido en el codigo, no supuesto: `bedside.panel`
+    # lee `values.get(field.core)`, y para este campo `field.core` es `consciousness_level`; la clave `mental_status`
+    # viaja solo como nombre de la celda de salida. Ningun otro modulo del paquete nombra la clave.
+    "candidate_lab/bedside.py": {
+        "<module>": _row(MENTION, COMPARISON, "the candidate lab's provenance table names the panel field the room shows; the cell reads the core's integer level, never the live word")},
+    # `perfusion_view/` entro con `191112bf`. Los dos sitios son el caso de `runtime_pressure_grant.py` y
+    # `runtime_ne_grant.py`, palabra por palabra: una concesion de solo datos que nombra la palabra para EXCLUIRLA, y el
+    # cableado que la nombra para decir que una escritura no puede mover la compuerta de otro dominio. La concesion esta
+    # `PREPARED_NOT_ACTIVE` y `permits()` devuelve `False` siempre; el cableado construye estados y nunca muta el que
+    # recibe, y ningun modulo de la aplicacion lo importa.
+    #
+    # POR QUE NO ESTAN EN `MECHANISM_MODULES`, dicho y no omitido: esa tupla la lee tambien
+    # `test_phase3_gi_authority_readiness` contra `test_gi_authority_surface.mental_status_consumers`, que recorre
+    # `os.listdir(root)` y por tanto SOLO conoce modulos raiz; un nombre con paquete la haria fallar por una razon
+    # nueva. Es una cuestion de nombres del helper, no de clasificacion, y queda como decision pendiente: hasta
+    # entonces las dos filas se cuentan en el censo aunque su clase sea MECHANISM, y aqui se dice.
+    "perfusion_view/grant.py": {
+        "<module>": {"class": MECHANISM, "where": GI_TURN, "guard": None,
+                     "consequence": "the capillary-refill development grant (FD-P9-02) names the word as an EXCLUDED domain: a constant of a grant that is PREPARED_NOT_ACTIVE and confers nothing over it"}},
+    "perfusion_view/wiring.py": {
+        "*": {"class": MECHANISM, "where": GI_TURN, "guard": None,
+              "consequence": "the capillary-refill wiring (FD-P9-03) names the word only in the blocker that forbids a write from moving another domain's gate, and to say the grant excludes that domain (text)"}},
 }
 #: Every other module under ``clinical_core/`` that names the key is a Phase-2 migration, reference, audit or report module: authored arrival
 #: values and committed records, read offline. None runs in a GI encounter turn.
@@ -476,6 +521,49 @@ def classify(module: str, function: str) -> dict | None:
     if table is None:
         return dict(CORE_OFFLINE) if module.startswith("clinical_core/") else None
     return dict(table.get(function) or table.get("*") or {}) or None
+
+
+#: Los dos prefijos con los que `census_problems` NOMBRA al sitio culpable. Un conteo dice que algo se movio; esto dice
+#: que se movio, y por eso es lo que una guarda puede leer sin volver a contar a mano.
+UNCLASSIFIED_SITE = "UNCLASSIFIED_SITE_IN_THE_SOURCE"
+DECLARED_BUT_ABSENT = "DECLARED_BY_THE_CENSUS_BUT_NOT_IN_THE_SOURCE"
+
+
+def census_problems(root: str = ROOT) -> list:
+    """Las DOS direcciones en que el censo de lectores y la fuente pueden divergir, cada problema NOMBRANDO su sitio.
+
+    La prosa de las guardas dice que la auditoria «se reproduce desde la fuente». Reproducirse son dos cosas y hasta el
+    2026-12-30 solo se comprobaba una:
+
+    1. *fuente -> censo*: todo sitio que el escaneo encuentra tiene una clase. Es lo que `reader_audit` publica como
+       ``unclassified``, y se recalcula aqui para que las dos direcciones salgan de la misma lectura.
+    2. *censo -> fuente*: toda funcion que la tabla declara POR SU NOMBRE sigue siendo un sitio de la fuente. Sin esta
+       direccion, una lectura que se muda deja una fila muerta y el unico aviso es que un conteo se mueva; medido el
+       2026-12-30, habia **cuatro** filas muertas en `phase5_families/arrival.py` --dos desde `TD-491` y dos desde la
+       reparacion declarada de `TD-597`-- y nadie las habia visto.
+
+    LO QUE ESTO NO VE, dicho y no omitido: una funcion NUEVA dentro de un modulo cuya entrada tiene comodin ``*`` recibe
+    la clase del comodin y no aparece aqui; el unico aviso sigue siendo el conteo de filas de la guarda. Por eso los
+    modulos donde una lectura se ha mudado de verdad --`phase5_families/arrival.py`, `runtime_shadow_families.py`,
+    `synthetic_case_generator.py`, `clinical_core/legacy_adapter.py`-- declaran sus funciones una por una y no llevan
+    comodin. Ampliarlo a los demas es una decision aparte: el comodin es deliberado donde el modulo entero hace una sola
+    cosa con la palabra.
+    """
+    scan = scan_readers(root)
+    problems = []
+    for module, functions in sorted(scan["sites"].items()):
+        for function in sorted(functions):
+            if classify(module, function) is None:
+                problems.append(f"{UNCLASSIFIED_SITE} {module}::{function}")
+    for module in scan["text_only"]:
+        if classify(module, "*") is None:
+            problems.append(f"{UNCLASSIFIED_SITE} {module}::<text>")
+    found = {(module, function) for module, functions in scan["sites"].items() for function in functions}
+    for module, table in sorted(READER_TABLE.items()):
+        for function in sorted(table):
+            if function != "*" and (module, function) not in found:
+                problems.append(f"{DECLARED_BUT_ABSENT} {module}::{function}")
+    return problems
 
 
 def reader_audit(root: str = ROOT) -> dict:
