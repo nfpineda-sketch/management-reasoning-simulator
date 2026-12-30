@@ -13035,3 +13035,31 @@ puerta, de modo que la celda nunca se rellena con el estado mental del motor.
 **Lo que queda.** Dos campos del panel sin ninguna ruta: `respiratory_support` y `work_of_breathing`, que el núcleo no
 publica y no son derivables de ningún número que ya gobierne. Y **ninguna persona docente ha revisado una trayectoria
 de consciencia del núcleo**.
+
+## TD-849 — El lactato de GI no está congelado: está desacoplado de la entrega de oxígeno
+
+**La cifra.** En una hora de hemorragia activa, con la hemoglobina en 6,7 g/dL, la PAM cayendo 11,4 mmHg y 150 mL
+perdidos, el lactato sube **0,045 mmol/L** (4,400 → 4,445). No está congelado —se mueve, y el mandato prohíbe
+aceptarlo congelado— pero casi no nota lo que le pasa al paciente. Medido sobre el adaptador registrado y el perfil
+comprometido; detalle en `docs/PHASE13_GI_LACTATE_MECHANISM.md`, arnés `test_gi_lactate_mechanism.py`.
+
+**La causa, que no es la que parecía.** De las **siete** cantidades que la jornada del 2026-12-22 separó, **sólo la
+demanda es un campo del estado auxiliar**: `oxygen_delivery`, `oxygen_debt`, `extraction_used`,
+`extraction_reserve`, `effective_deficit` y `reversible_burden` **no lo son**, y hay prueba que lo fija. El lactato de
+esta familia sigue al **déficit de gasto** (`lactate_per_output_deficit` = 2,0), no a la entrega de oxígeno, porque esa
+cadena no está en su estado. De doce cantidades auxiliares sólo se mueven dos: el exceso de lactato y el impulso
+simpático. **Ninguna entrada de llegada crea el canal** —probado con tres sondas distintas—, así que el diagnóstico no
+es «falta declarar la severidad de llegada».
+
+**Por qué no se arregla con un número.** El núcleo **se niega** a aceptar una severidad de llegada que no nombre su
+procedencia: `names no source (explicit_case, approved_family_default or synthetic_probe)`. Esa guarda ya existe y
+funciona; este diagnóstico usa sondas `synthetic_probe` porque son un experimento y no una calibración.
+
+**Las dos puertas, medidas y ninguna elegida.** Con la fuente declarada: una deuda de llegada de 4,0 sube el lactato
++0,085 al minuto 60; una demanda basal de 1,6 lo sube **+0,438**. La demanda pesa varias veces más que la deuda, con
+prueba que lo exige.
+
+**Las dos decisiones, enunciadas como deben estarlo.** (1) Clínica: **¿cuál es la demanda metabólica de llegada de
+alguien que está sangrando?** —no «cuánta deuda trae», que es la pregunta que pesa menos—. (2) De modelado, anterior a
+cualquier número: **¿debe la entrega de oxígeno ser parte del estado de esta familia?** Hoy no lo es, y si la
+respuesta es que sí, es una **enmienda del núcleo**, no un parámetro.
