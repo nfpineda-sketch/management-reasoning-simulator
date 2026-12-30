@@ -113,6 +113,7 @@ M_D = f"{MANDATO}, apartado 3 (resolución de D0 a D8)"
 M_CURRICULO = f"{MANDATO}, apartado 8 (currículo y Management Trace)"
 M_REGISTRO = f"{MANDATO}, apartado 9 (reconciliación del registro único)"
 M_CERT = f"{MANDATO}, apartado 10 (certificaciones y autonomía)"
+DIRECCIONES = "las cinco direcciones clinicas del 2026-12-30 (C-D19 a C-D23)"
 FILTRO = "apartado 9 del mandato del 2026-12-22, tabla «Ya autorizado, sin consultarte» (§5 del registro)"
 
 #: Las entradas que el encargo de hoy nombra como resueltas. Se declaran aquí, en un solo sitio, para que una
@@ -657,11 +658,18 @@ CLASIFICACION: dict = {
                 residuo="dicho como frase clinica, la discrepancia es 'la conduccion se detiene a 8,0 mmol/L' "
                         "frente a 'a 15,5'. Los tres testigos de una capa caen dentro de la region y los tres de "
                         "la otra fuera, por el alcance y no por el inicio. Ningun punto elegido."),
-    "C-D20": _e(CLINICA, "la localizacion del bloqueo esta declarada donde no hay bloqueo: infranodal en los "
-                         "cuatro pacientes, tres de ellos con bloqueo en falso, y de ese campo depende si la "
-                         "atropina contribuye.",
-                residuo="hoy la atropina no contribuye nada en las dos intoxicaciones. La contradiccion es entre "
-                        "el banco y la capa, no dentro de una de las dos."),
+    "C-D20": _e(RESUELTA, "**cambia de clase el 2026-12-30**. Lo que media la lectura anterior sigue en pie: la "
+                          "localizacion esta declarada donde no hay bloqueo -infranodal en los cuatro pacientes, "
+                          "tres de ellos con bloqueo en falso- y de ese campo depende si la atropina contribuye. La "
+                          "direccion del usuario es la alternativa (b): no usar una localizacion de bloqueo "
+                          "estructural como si existiera bloqueo cuando el caso declara que no existe. Implementada en la capa, con tres estados y no dos -un spec que "
+                          "NO declara la clave conserva su lectura nodal-, y medido que no mueve ninguna cifra de "
+                          "ningun paciente: los cuatro siguen en su frecuencia de escape declarada.",
+                fuente=DIRECCIONES,
+                residuo="lo que compra la atropina sin bloqueo estructural declarado NO esta en el arbol: el cero "
+                        "pasa a llevar un motivo nombrado en vez de una premisa que el caso niega, y que compre "
+                        "algo es C-D26. La unica magnitud del modulo se decidio para el bloqueo nodal de un infarto "
+                        "inferior y no tiene fundamento fuera de el."),
     "C-D21": _e(CLINICA, "dos causas farmacologicas escriben el mismo campo y las distingue un testigo, no un "
                          "mecanismo; el glucagon no tiene canal; y el calcio es accion definitiva de tres causas "
                          "con tres mecanismos, de los que la capa de membrana modela uno.",
@@ -683,6 +691,51 @@ CLASIFICACION: dict = {
                 residuo="sin desaturar a nadie las tres coinciden en 44 de 45 lecturas; en la unica que las separa "
                         "dos de las tres ponen a un paciente hipoxemico e hipotenso por encima de su propio basal. "
                         "La cadena tiene tres eslabones, no dos, y ninguno esta elegido."),
+
+    # -- lo que las cinco direcciones del 2026-12-30 dejaron abierto -----------------------------------------
+    "C-D24": _e(CLINICA, "el punto DENTRO de la banda de entrega de llegada de GI, que es mas estrecho que C-D22. "
+                         "Medido: lo que el arbol tiene de esa mitad es una banda -[0,6; 1,0], punto medio 0,85, "
+                         "CANDIDATE- y es IDENTICA para los dos pacientes aunque sus ocho filas de evidencia "
+                         "difieran, de modo que declarar su punto medio en los dos deja la deuda de oxigeno "
+                         "identica a nueve decimales con hemoglobinas distintas. El punto que corre es 1,0, el "
+                         "borde superior, con el adaptador registrado sin declarar nada.",
+                depende_de=("C-D22",),
+                residuo="moverse de un borde al otro multiplica por 5,1 la deuda de oxigeno y mueve 4,45 lpm la "
+                        "frecuencia, y NO mueve la presion. Resuelta la entrega, la reserva es aritmetica y deja "
+                        "de preguntar nada: por eso la precedencia del mandato se sostiene medida. TD-790."),
+    "C-D25": _e(CLINICA, "el TRAMO del limite inferior de autorregulacion, y si el limite se lee por paciente. "
+                         "Medido sin parametro libre: un paciente distingue las tres reglas exactamente cuando su "
+                         "propia PAM esta por debajo del limite, asi que los seis conteos publicados se reproducen "
+                         "contando PAM -dos rutas independientes, la misma cuenta- y el punto de quiebre de un "
+                         "paciente es su propia PAM.",
+                depende_de=("C-D23",),
+                residuo="la respuesta es constante dentro de cada tramo, y los tres testigos caen en tramos de "
+                        "53,91 / 6,68 / 2,40 mmHg: elegir un numero dentro de un tramo no elige nada y el testigo "
+                        "alto es el mas fragil de los tres. La hipertension cronica esta declarada en 5 de 15 "
+                        "casos y no la lee nada, con uno a los 60 minutos y dos a los 120 dentro de la ventana en "
+                        "que los testigos discrepan. Cuanto desplaza el limite NO esta en el arbol. TD-791."),
+    "C-D26": _e(CLINICA, "que compra la atropina en una bradicardia sin bloqueo estructural declarado. C-D20 queda "
+                         "cerrada sin mover ninguna cifra, y lo que cambia es el motivo: el cero pasa a llevar un "
+                         "nombre en vez de una premisa que el caso niega.",
+                depende_de=("C-D20",),
+                residuo="la unica magnitud del modulo son los 18 latidos de la primera dosis, decididos para el "
+                        "bloqueo nodal de un infarto inferior y sin fundamento fuera de el: reutilizarlos seria "
+                        "precision artificial. En las dos intoxicaciones por farmaco la atropina ES un primer paso "
+                        "razonable y hoy no contribuye nada, y ninguno de los tres casos la lleva entre sus "
+                        "acciones definitivas. TD-792."),
+    "C-D27": _e(CLINICA, "el reparto de cada causa farmacologica entre las DOS primitivas del eje cronotropico. "
+                         "Medido: el nucleo ya tiene beta_blockade, que escala la respuesta simpatica, e "
+                         "intrinsic_sinus_rate, que fija la base, y son IDENTIFICABLES -igualadas en el impulso de "
+                         "llegada divergen hasta 17,13 y 19,61 lpm al triplicarlo, y con impulso cero el bloqueo "
+                         "beta es invisible mientras la base se ve entera-, asi que diferenciar las dos causas NO "
+                         "exige ninguna enmienda.",
+                depende_de=("C-D21",),
+                residuo="un bloqueante no dihidropiridinico de calcio hace las DOS cosas, asi que el reparto no es "
+                        "uno por causa. Residuo nuevo: con la frecuencia intrinseca puesta en la de llegada, "
+                        "ningun testigo publicado reproduce el arribo declarado -+5,22/+3,48/+1,74 en bb y "
+                        "+6,50/+4,50/+2,50 en ccb- y solo el bloqueo completo lo cierra. El glucagon no tiene "
+                        "primitiva y su canal propio es una Enmienda del nucleo: queda dicho y NO abierto. "
+                        "TD-794."),
 
     # -- secuencia de los nueve dominios de GI ---------------------------------------------------------------
     "GI-D1": _e(CLINICA, "la caída de la hemoglobina en dos horas exige un ancla clínica de g/dL por hora de "

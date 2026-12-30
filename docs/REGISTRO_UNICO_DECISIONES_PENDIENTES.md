@@ -1402,3 +1402,80 @@ dentro de una región, una representación, o la forma de la pregunta. Deudas: `
 
 **Quién decide.** Clínico/docente: `C-D19`, `C-D20`, `C-D21`, `C-D22`, `C-D23`. Ninguna metodológica.
 **Estado:** las cinco abiertas. **Revisión docente: cero trayectorias.**
+
+---
+
+## Las cinco direcciones clínicas del 2026-12-30 · lo que cerraron y lo que abrieron (`docs/PHASE11_CLINICAL_DIRECTIONS.md`)
+
+El usuario resolvió el 2026-12-30 las cinco decisiones que la etapa anterior le planteó. **Las cinco quedan
+contestadas y dos cerradas por medición**; las cuatro que siguen son **más estrechas** que las que reemplazan, y
+**ninguna pide una magnitud aislada**: piden una posición dentro de una región, un tramo, o la forma de la pregunta.
+Deudas: `TD-790` a `TD-794`. **Ninguna persona docente ha revisado ninguna trayectoria de esta etapa.**
+
+**Los cinco bloques de `C-D19` a `C-D23` no se reescriben**: siguen donde están, con su redacción del 2026-12-29.
+La tabla de abajo dice **en qué estado quedan** tras la dirección que el usuario fijó para cada una, y las cuatro
+decisiones nuevas son las que esa dirección deja abiertas; donde una dirección **acotó** la recomendación publicada,
+se dice aquí y la recomendación anterior queda tal cual, para que se pueda leer la diferencia.
+
+**Estado de las cinco anteriores:**
+
+| decisión | dirección del usuario | estado |
+|---|---|---|
+| `C-D19` | «estudia la progresión … sin establecer un umbral universal de bloqueo completo» | **contestada**: la progresión está medida sobre siete lecturas y ningún umbral se fija. Abre `TD-793` |
+| `C-D20` | «no utilices una localización de bloqueo estructural como si existiera bloqueo» | **CERRADA**: corregida en la capa, con el control en sus dos direcciones y sin mover ninguna cifra. Abre `C-D26` |
+| `C-D21` | «mecanismos farmacológicos diferenciados, reutilizando las primitivas comunes del núcleo» | **contestada**: la primitiva ya existe y es identificable; la enmienda del glucagón queda declarada y **no abierta**. Abre `C-D27` |
+| `C-D22` | «resuelve primero la entrega de llegada» | **CERRADA en lo que preguntaba** (cuál mitad va primero): la entrega, por 8 filas de evidencia contra 0. Abre `C-D24` |
+| `C-D23` | «el límite … como primer eslabón; sensibilidad y variantes de pacientes» | **contestada**: el límite es el primer eslabón y su sensibilidad es exacta. Abre `C-D25` |
+
+**Una contradicción señalada y NO resuelta.** La recomendación publicada de `C-D19` era pedir **dos potasios**, el
+segundo de los cuales es exactamente un umbral de bloqueo completo, y la dirección del usuario prohíbe fijarlo como
+universal. La dirección **acota** la recomendación publicada: el entregable pasa a ser la progresión y el potasio de
+bloqueo se reporta sólo como consecuencia aritmética. **No se eligió en silencio** — queda para decisión docente si
+la recomendación publicada se retira o se reformula.
+
+### C-D24 · El punto dentro de la banda de entrega de llegada de GI
+
+| Campo | |
+|---|---|
+| **Problema** | La decisión `C-D22` está contestada: la mitad que se resuelve primero es la entrega de llegada, por las 8 filas de evidencia contra 0 de la reserva. **[MEDIDO]** lo que el árbol tiene de esa mitad es una **banda** y no un punto: `[0,6; 1,0]`, punto medio 0,85, estado `CANDIDATE`, con el propio núcleo escribiendo «the case does not measure delivery». El punto que el código corre es **1,0**, el **borde superior**, con `declared` **vacío**; y la banda es **idéntica para los dos pacientes** aunque sus ocho filas difieran, de modo que declarar su punto medio en los dos deja la deuda de oxígeno **idéntica** (13,486880445) con hemoglobinas distintas. `TD-790`. |
+| **Alternativas** | (a) situar el punto dentro de la banda publicada, igual para la familia; (b) construir la banda **por caso** desde las cuatro observaciones que cada paciente declara, y sólo después situar el punto; (c) declarar que el punto no es decidible con la evidencia del caso y dejar la banda como alternativa transparente. |
+| **Recomendada** | **(b) o (c)**. **(b)** es la única que hace que la evidencia del caso llegue al paciente: hoy las ocho filas anclan una banda que no distingue a los dos pacientes que las producen. **(a)** publicaría un número de familia como si fuera de paciente, que es exactamente lo que `TD-790` mide. **[DECISIÓN DE MODELADO]** el punto medio 0,85 no tiene fundamento publicado: es el centro de una banda. |
+| **Efecto** | Clínico y medido: moverse de un borde al otro multiplica por **5,1** la deuda de oxígeno (5,278683 → 27,167210 al minuto 60) y mueve **4,45 lpm** la frecuencia; **no mueve la PAM**. Afecta a los dos casos de GI del adaptador registrado y a la reserva de extracción, que queda determinada por el producto. |
+| **Sin resolverla** | Todo el desarrollo actual: el adaptador corre con el neutro y nada ejecutable depende del punto. Lo que queda bloqueado es **publicar una cifra de entrega de llegada** y, con ella, cualquier cifra de reserva de extracción. |
+| **Requisito** | Decisión clínica sobre la entrega de llegada. Para **(b)**, además, que la banda se construya por caso, lo cual toca `clinical_core/gi_reference.py` y exige su bloque de verificación. |
+
+### C-D25 · El tramo del límite inferior de autorregulación, y si se lee por paciente
+
+| Campo | |
+|---|---|
+| **Problema** | La decisión `C-D23` está contestada y su sensibilidad es **exacta**: `cerebral_flow_fraction` es `min(1, PAM / L)`, de modo que un paciente distingue las tres reglas de reserva **exactamente cuando su propia PAM está por debajo de `L`**. **[MEDIDO]** los seis conteos publicados se reproducen contando PAM por debajo del límite —0/1/4 a los 60 min y 2/3/6 a los 120, los seis pares coinciden—, así que el eslabón 2 estaba decidido por el eslabón 1 y por nada más. Y la respuesta es **constante dentro de cada tramo** entre dos PAM consecutivas: los tres testigos caen en tramos de **53,91 / 6,68 / 2,40 mmHg** de ancho a los 60 minutos. `TD-791`. |
+| **Alternativas** | (a) declarar el **tramo** en que cae el límite, y no un número; (b) leer el límite **por paciente**, desplazándolo donde el banco declara hipertensión crónica; (c) declarar que la regla de reserva no es decidible con el banco actual y dejar las tres como alternativas experimentales. |
+| **Recomendada** | **(a) + (b)**, y en ese orden. **(a)** porque elegir un número dentro de un tramo **no elige nada** y elegir el tramo sí; además el testigo alto está en el tramo más estrecho de los tres (2,40 mmHg), de modo que su «4 de 15» es el más frágil: 71 mmHg daría 5. **(b)** porque **[MEDIDO]** la hipertensión crónica está declarada como comorbilidad en **5 de los 15** casos y **nada la lee**, y de esos cinco hay uno (a los 60 min) y dos (a los 120) **dentro** de la ventana de 50–70 mmHg en que los testigos discrepan: un límite por paciente no es una cifra universal, es la lectura de un dato que el banco ya tiene. |
+| **Efecto** | Decide si la **regla de composición cerebral** —el tercer eslabón— se puede siquiera comparar, y en qué pacientes. La dirección del error de un límite de población está **declarada antes de medirla**: para un hipertenso crónico **subestima** cuánto ha caído por debajo del suyo, nunca lo exagera. |
+| **Sin resolverla** | Todo el desarrollo actual: `CHOSEN_RESERVE_RULE` y `CHOSEN_COMPOSITION_RULE` siguen en `None` y nada ejecutable las lee. |
+| **Requisito** | Decisión clínica sobre el tramo y, para **(b)**, sobre cuánto desplaza el límite una hipertensión crónica — magnitud que **no está en el árbol y no se inventa**. Revisión docente de al menos una trayectoria que lleve el contraste entre tramos. |
+
+### C-D26 · Qué compra la atropina en una bradicardia sin bloqueo estructural declarado
+
+| Campo | |
+|---|---|
+| **Problema** | La decisión `C-D20` está **cerrada**: `bradycardia_support` ya no lee una localización donde el caso declara que no hay bloqueo, con tres estados y no dos —un `spec` que **no declara** la clave, como el coronario de un infarto inferior, conserva su lectura nodal entera—. **[MEDIDO]** ninguna cifra de ningún paciente se movió: los cuatro casos siguen en su frecuencia de escape declarada y la atropina sigue en 0,0, pero ahora por un motivo nombrado y no por una premisa que el caso niega. La única magnitud del módulo es `NODAL_FIRST_DOSE_BEATS` = 18,0, decidida para el bloqueo nodal de un infarto inferior y **sin fundamento fuera de él**. `TD-792`. |
+| **Alternativas** | (a) declarar que la atropina no contribuye nada en una bradicardia sin bloqueo estructural, como **conducta elegida** y no como ausencia de magnitud; (b) darle una contribución con su propia magnitud y su propio fundamento, distinta de la del bloqueo nodal; (c) dejarla como hueco declarado. |
+| **Recomendada** | **(a) o (b)**, y conviene saber la diferencia: **(a)** no cambia ningún número y sí cambia lo que el simulador afirma —pasa de «no lo sabemos» a «no contribuye»—; **(b)** exige una magnitud que el árbol no tiene, y reutilizar los 18 latidos del bloqueo nodal sería precisión artificial. **(c)** es lo que esta etapa hace y es sostenible mientras nadie lo lea como un cero medido. |
+| **Efecto** | Clínico y enseñable: en las dos intoxicaciones por fármaco la atropina **es** un primer paso razonable y hoy no contribuye nada, y ninguno de los tres casos sin bloqueo la lleva entre sus acciones definitivas. Afecta a `bradycardia_ccb_68m`, `bradycardia_bb_54f` y `bradycardia_hyperk_63m`. |
+| **Sin resolverla** | Nada ejecutable: la conducta de hoy es la de siempre. Lo que queda bloqueado es **afirmar** por qué la atropina no mueve nada en esos tres casos. |
+| **Requisito** | Decisión clínica. Para **(b)**, una magnitud con fundamento publicado, que hoy no existe. |
+
+### C-D27 · El reparto de cada causa farmacológica entre las dos primitivas del eje cronotrópico
+
+| Campo | |
+|---|---|
+| **Problema** | La decisión `C-D21` está contestada: **[MEDIDO]** el núcleo ya tiene **dos** primitivas distintas —`beta_blockade`, que escala la respuesta simpática, e `intrinsic_sinus_rate`, que fija la base— y son **identificables**: igualadas en el impulso de llegada del propio paciente divergen hasta **17,13 lpm** (`bb`) y **19,61 lpm** (`ccb`) al triplicar el impulso, y con impulso cero el bloqueo beta es **invisible** mientras la base se ve entera. No son una degeneración como el producto de GI, de modo que diferenciar las dos causas **no exige ninguna enmienda**. Lo que falta es el **reparto**. Y al mirar las dos primitivas a la vez aparece un residuo: **ningún** testigo publicado reproduce la frecuencia de llegada que el caso declara. `TD-794`. |
+| **Alternativas** | (a) declarar, por causa, cuánto va a cada primitiva; (b) mantener un solo canal con testigos por causa y declararlo como representación aceptada; (c) declarar la coexistencia como limitación y exigir que todo estudio diga de qué causa habla. |
+| **Recomendada** | **(a)**, y es la que el usuario pidió al decir «mecanismos farmacológicos diferenciados, reutilizando las primitivas comunes del núcleo»: las primitivas existen y están medidas como separables. Conviene saber dos cosas: que un bloqueante **no dihidropiridínico** de canal de calcio hace **las dos cosas** —la corriente lenta de calcio es la vía final del efecto simpático sobre el nodo—, así que el reparto no es «uno para cada causa»; y que **(a)** sola **no** resuelve el glucagón, que no tiene primitiva, ni el calcio, que necesita tres mecanismos y tiene uno. |
+| **Efecto** | Decide si el simulador puede enseñar **por qué el antídoto es distinto**, que es la enseñanza de la familia, y decide la conducta de un paciente impulsado: la ruta de la respuesta embotada deja la frecuencia clavada haga lo que haga el paciente, y la de la base bajada le deja subir. Hoy ninguno ejecutable: ningún adaptador registrado distingue las dos causas y el núcleo común no tiene autoridad. |
+| **Sin resolverla** | Todo el desarrollo en sombra, y el residuo medido queda en pie: los testigos publicados y el anclaje de la frecuencia intrínseca son **conjuntamente** inconsistentes con el arribo declarado. |
+| **Requisito** | Decisión clínica sobre el reparto por causa. Para el **glucagón**, una **Enmienda del núcleo** con su candidato, su certificación y su plan de retiro: esta etapa la **declara y no la abre**. |
+
+**Quién decide.** Clínico/docente: `C-D24`, `C-D25`, `C-D26`, `C-D27`. Ninguna metodológica.
+**Estado:** las cuatro abiertas. **Revisión docente: cero trayectorias.**
