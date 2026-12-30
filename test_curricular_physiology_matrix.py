@@ -54,13 +54,29 @@ def test_b3_las_seis_entradas_del_roadmap_fisiologico_nombran_la_necesidad():
 
 
 def test_b4_el_observable_mas_esperado_es_la_consciencia():
-    """Cuatro de las seis familias no mueven `consciousness_level`, que es lo que más competencias esperan.
+    """**Cinco** de las seis familias no mueven `consciousness_level`, que es lo que más competencias esperan.
 
     Encaja con lo que el registro ya declara abierto: `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED`.
+
+    *[2026-12-30, `TD-848`]* Eran cuatro, y la quinta es el **edema**. No cambió la fisiología: cambió de dónde se
+    lee. La medición de la que cuelga esta lista corría en `CENTER_REFERENCE`, que **no es un punto declarado**, y que
+    en los cinco adaptadores que no validan el nombre cae en silencio al extremo **`upper`** de una región de
+    desarrollo que nadie ha elegido; ahí el escritor del edema progresa al doble (0,01 frente a 0,005) y alcanzaba un
+    escalón de consciencia en treinta minutos. Leída en el punto **comprometido**, la familia espera como las otras
+    cuatro. Lo que esta prueba protege —que la consciencia es el observable que más competencias esperan, y que eso
+    es lo que el registro ya declara abierto— **sigue protegido, y más fuerte**: la lista crece en vez de encogerse.
     """
-    waiting = [entry["family"] for entry in m.roadmap_entries_by_family()
+    entries = m.roadmap_entries_by_family()
+    waiting = [entry["family"] for entry in entries
                if "consciousness_level" in entry["observables_no_writer_moves"]]
-    assert sorted(waiting) == ["acs", "asthma", "gi_bleed", "opioid"]
+    assert sorted(waiting) == ["acs", "asthma", "gi_bleed", "opioid", "pulmonary_edema"]
+    # Lo que la lista de arriba ilustra, afirmado sobre los datos y no sobre un literal: ningún otro observable es
+    # esperado por más familias. Una lista fijada a mano no dice esto, y es lo que la prueba existe para decir.
+    pending = {}
+    for entry in entries:
+        for observable in entry["observables_no_writer_moves"]:
+            pending[observable] = pending.get(observable, 0) + 1
+    assert pending["consciousness_level"] == max(pending.values()) == len(waiting)
 
 
 def test_c1_la_familia_con_mas_cobertura_es_la_unica_con_autoridad_de_desarrollo():
