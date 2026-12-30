@@ -157,8 +157,13 @@ def test_b3_el_curso_de_los_dos_pacientes_es_IDENTICO_al_del_arbol_sin_esta_etap
         adaptador = rsf.ADAPTERS["gi_bleed"].witness("CENTER_REFERENCE")
         salida = []
         for case_id in adaptador.cases:
+            # `CENTER_REFERENCE` es el nombre de un TESTIGO, que es lo que `witness` y `anchors` piden; el perfil se
+            # pide por un nombre de PUNTO, y pasarle el del testigo caía en silencio al extremo superior creyendo
+            # medir el centro, hasta que el adaptador empezó a rechazar la cadena desconocida. Medido aquí antes de
+            # tocarlo: `profile(COMMITTED) == profile("midpoint")` es True, así que el centro ratificado y el perfil
+            # comprometido son el MISMO perfil y esto no elige ninguna magnitud: corrige el espacio de nombres.
             trayectoria = integration.run(adaptador.anchors(case_id, "CENTER_REFERENCE"), (), 60,
-                                          adaptador.profile("CENTER_REFERENCE"))
+                                          adaptador.profile(rsf.COMMITTED))
             salida.append({"case_id": case_id, "digest": trayectoria.digest(),
                            "derived": [str(fila) for fila in trayectoria.derived()],
                            "states": [str(fila) for fila in trayectoria.states]})
