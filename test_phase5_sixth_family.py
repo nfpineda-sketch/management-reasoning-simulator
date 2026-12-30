@@ -306,7 +306,12 @@ def test_c5_no_mueve_el_censo_sellado_de_modulos_raiz():
     # `curricular_source_verification.py`, los tres módulos de PRODUCCIÓN a los que se mudó lo que la cadena
     # curricular le pedía a módulos de análisis de prueba. Tras la mudanza la aplicación no alcanza NINGÚN
     # módulo `test_*` ni ninguno del núcleo, medido con los dos cruces declarados cortados.
-    assert pp.reader_census()["application_root_modules"] == 369
+    # *[2026-12-29, `TD-763`, FD-A7-19]* De **369** a **370**: lo movió `runtime_respiratory_view.py`, el módulo
+    # raíz de producción que entró el 2026-12-29 con el lote de observables respiratorios, y este pin no se
+    # actualizó con él. Medido, no supuesto: el censo cuenta los `*.py` de la raíz que NO empiezan por `test_`, y
+    # ese archivo es el más nuevo de los 370 (`git log --diff-filter=A`). Lo que la prueba protege no cambia: que
+    # ESTE paquete no añada ninguno. Era roja antes de este trabajo, en el árbol base y también en `01e61a07`.
+    assert pp.reader_census()["application_root_modules"] == 370
 
 
 def test_c6_el_comportamiento_vigente_de_la_sala_es_IDENTICO_al_del_arbol_base():

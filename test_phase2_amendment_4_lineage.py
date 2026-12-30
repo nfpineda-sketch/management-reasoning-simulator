@@ -56,11 +56,20 @@ def _live_record() -> dict:
     return json.loads((ROOT / LIVE.record).read_text(encoding="utf-8"))
 
 
-@pytest.fixture(autouse=True, scope="module")
-def _fourth_amendment_tree():
+@pytest.fixture(autouse=True)
+def _fourth_amendment_tree(request):
     """PHASE2_AMENDMENT_5: este archivo prueba lo que la CUARTA enmienda dejó, así que lee el árbol tal como ella lo
     dejó —las inserciones de la quinta etapa revertidas y sus campos de perfil y sus archivos ocultos—. El árbol vivo
     tiene sus propias pruebas, en el archivo de la quinta."""
+    # *[2026-12-29, `TD-690`, FD-A7-17]* No se instala para las pruebas marcadas `live_core_tree`, cuyo asunto es el
+    # núcleo VIVO —la compuerta del linaje y el veredicto del cierre— y no el árbol de esta enmienda. Por qué, medido:
+    # una vista histórica compone sobre la etapa activa y DISTORSIONA lo que la cadena responde (bajo ella el accesor de
+    # la etapa activa recomputa el digesto de su PREDECESORA, y la guarda del cierre informa `touched: [15 archivos]`),
+    # así que una pregunta sobre el árbol vivo hecha bajo la vista no habla de lo que dice hablar. Lo que lee el árbol de
+    # ESTA enmienda no cambia en nada: sigue bajo la vista, prueba por prueba.
+    if request.node.get_closest_marker("live_core_tree"):
+        yield
+        return
     # PHASE2_AMENDMENT_6: el árbol se le pide a la etapa MÁS NUEVA, resuelta desde el linaje (TD-185), y no a una
     # etapa nombrada: así la enmienda siguiente no vuelve a romper esta línea, que es justo lo que pasó al abrir la
     # sexta, cuando esto decía `amendment_5` y la cadena se quedaba un peldaño corta.
@@ -116,6 +125,7 @@ def _certified(monkeypatch):
 # El registro de linaje ---------------------------------------------------------------------------------
 
 
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 def test_the_real_gate_follows_the_recorded_status_and_nothing_else():
     status = _live_record()["certification"]["status"]
     assert status in (rs.CANDIDATE, rs.CERTIFIED)
@@ -137,6 +147,7 @@ def test_an_artifact_names_the_core_that_produced_it_beside_the_closure_it_roots
     assert versions["core_digest"] == ev.phase2_digest_now() == LIVE.digest != rs.PHASE2_DIGEST
 
 
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 def test_nc1b_writing_a_digest_into_the_lineage_does_not_authorize_it(monkeypatch):
     """Una entrada nueva con el digesto vivo, sin registro que la certifique: miembro, y rechazada."""
     rogue = rs.CoreVersion("ROGUE_VERSION", "PHASE2_CLOSURE", LIVE.digest,
@@ -152,6 +163,7 @@ def test_nc1b_writing_a_digest_into_the_lineage_does_not_authorize_it(monkeypatc
     assert ev.core_lineage_ok() is False
 
 
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 def test_nc4_the_successor_must_recompute_by_its_own_definition_too(monkeypatch):
     _certified(monkeypatch)
     assert ev.core_lineage_ok() is True
@@ -166,6 +178,7 @@ def test_nc4_the_successor_must_recompute_by_its_own_definition_too(monkeypatch)
                                    {"certification": ["CERTIFIED"]}, {"historical_closure": []},
                                    {"certification": {"status": ["CERTIFIED"]}},
                                    {"certification": {"status": True}}])
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 def test_nc2d_a_record_of_the_wrong_shape_is_a_refusal_and_never_a_raise(tmp_path, monkeypatch, shape):
     """JSON valido de otra forma: antes lanzaba dentro de la compuerta (revision adversarial). Ahora rechaza."""
     if isinstance(shape, dict):
@@ -183,6 +196,7 @@ def test_nc2d_a_record_of_the_wrong_shape_is_a_refusal_and_never_a_raise(tmp_pat
     assert ev.core_lineage_ok() is False
 
 
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 def test_the_refusal_says_what_failed_and_not_that_the_closure_moved(monkeypatch):
     """Con el sucesor sin certificar el cierre SI recalcula: el motivo no puede decir lo contrario."""
     monkeypatch.setattr(ev, "successor_status", lambda entry: rs.CANDIDATE)

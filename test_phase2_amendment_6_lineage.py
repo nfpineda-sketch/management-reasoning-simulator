@@ -42,7 +42,7 @@ def entry():
 
 
 @pytest.fixture(autouse=True)
-def _sixth_amendment_tree():
+def _sixth_amendment_tree(request):
     """PHASE2_AMENDMENT_7: este archivo prueba lo que la SEXTA enmienda dejó, así que lee el árbol tal como ella lo
     dejó —las inserciones de la séptima etapa revertidas y su campo de perfil y sus archivos ocultos—. El árbol vivo
     tiene sus propias pruebas, en el archivo de la séptima. Es la misma adaptación que la apertura de la sexta obligó
@@ -51,6 +51,15 @@ def _sixth_amendment_tree():
 
     El árbol se le pide a la etapa MÁS NUEVA, resuelta desde el linaje (TD-185), y no a una etapa nombrada.
     """
+    # *[2026-12-29, `TD-690`, FD-A7-17]* No se instala para las pruebas marcadas `live_core_tree`, cuyo asunto es el
+    # núcleo VIVO —la compuerta del linaje y el veredicto del cierre— y no el árbol de esta enmienda. Por qué, medido:
+    # una vista histórica compone sobre la etapa activa y DISTORSIONA lo que la cadena responde (bajo ella el accesor de
+    # la etapa activa recomputa el digesto de su PREDECESORA, y la guarda del cierre informa `touched: [15 archivos]`),
+    # así que una pregunta sobre el árbol vivo hecha bajo la vista no habla de lo que dice hablar. Lo que lee el árbol de
+    # ESTA enmienda no cambia en nada: sigue bajo la vista, prueba por prueba.
+    if request.node.get_closest_marker("live_core_tree"):
+        yield
+        return
     from test_core_stage import NEWEST as newest
     with pytest.MonkeyPatch.context() as patch:
         if newest.REVISION != "PHASE2_AMENDMENT_6":
@@ -215,6 +224,7 @@ def test_c4_una_insercion_no_declarada_rompe_la_reversion():
 
 
 # -- D. abierta: el estado sale del registro y la compuerta lo obedece ---------------------------------------------
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 @pytest.mark.real_core_lineage
 def test_d1_el_registro_dice_candidate_y_la_compuerta_la_rechaza_nombrando_la_condicion():
     assert record()["certification"]["status"] == rs.CANDIDATE
