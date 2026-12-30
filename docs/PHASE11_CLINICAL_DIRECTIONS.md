@@ -49,7 +49,9 @@ detrás.
 
 **`C-D19` tiene siete lecturas, no dos ni seis**, y la séptima es la del motor heredado: la **más empinada** de las
 siete y la **única que un residente ve**. En el único potasio que el banco declara, cuánta conducción ha perdido
-ese paciente va de **0,21 a 1,00** según la lectura. **Ningún umbral universal de bloqueo completo se fija.**
+ese paciente va de **0,21 a 1,00** según la lectura, y **el arribo declarado del paciente codifica la que corre** —`72 − 34 × 1,0 = 38`, su frecuencia de
+escape exacta—, de modo que elegir otra obligaría a mover también el caso. **Ningún umbral universal de bloqueo
+completo se fija.**
 
 **Y `C-D21` no necesita ninguna enmienda para lo que el usuario pidió:** el núcleo ya tiene **dos** primitivas
 distintas en el eje cronotrópico y están medidas como **identificables** —hasta 19,6 lpm de divergencia—, de modo
@@ -411,7 +413,34 @@ pone **ya en el tope de su escala**: lo que ese paciente muestra hoy es deterior
 QRS de **180 ms**, es decir el extremo de la escala desde el minuto de llegada. Cuatro de las siete lecturas lo
 pondrían a media progresión.
 
-### 5.4 La curva, que es el entregable
+### 5.4 Y lo que amarra la elección: el arribo declarado del paciente codifica la lectura viva
+
+**Hallazgo que sólo se ve poniendo el banco junto al motor.** El motor deriva la frecuencia del paciente como
+`well_rate − 34 × deterioro`, y `bradycardia_hyperk_63m` declara `well_rate` 72 y frecuencia de escape **38**.
+Con la lectura que corre, el deterioro vale 1,0 y la cuenta da **72 − 34 = 38**: **exactamente** la frecuencia que el
+caso declara.
+
+| lectura | deterioro a 7,6 | frecuencia que derivaría | distancia del arribo declarado |
+|---|---:|---:|---:|
+| **motor heredado** *(corre)* | 1,0000 | **38,00** | **0,00** |
+| rampa `LOW` | 1,0000 | **38,00** | **0,00** |
+| rampa `CENTER_REFERENCE` | 0,8400 | 43,44 | +5,44 |
+| rampa `HIGH` | 0,6400 | 50,24 | +12,24 |
+| membrana `HIGH` | 0,4725 | 55,94 | +17,93 |
+| membrana `CENTER_REFERENCE` | 0,3150 | 61,29 | +23,29 |
+| membrana `LOW` | 0,2100 | 64,86 | **+26,86** |
+
+**Control negativo**, sin el cual la coincidencia no distinguiría «el banco codifica la lectura viva» de «cualquier
+lectura da el arribo»: **cinco de las siete no lo reproducen**, y las cinco dejan al paciente **más rápido** de lo
+que el caso declara, hasta **26,86 lpm**. Las dos que lo reproducen son la viva y la rampa baja, que comparten su
+deterioro saturado.
+
+**Consecuencia para quien decida:** el arribo declarado de este paciente **codifica** la lectura viva. Situar la
+progresión en cualquiera de las cinco restantes dejaría su frecuencia de llegada sin explicación por su potasio, de
+modo que habría que mover también el caso. **Esto no elige ninguna lectura**: dice qué más habría que mover si se
+eligiera otra, que es justamente lo que una decisión clínica necesita saber **antes** de elegir.
+
+### 5.5 La curva, que es el entregable
 
 El deterioro a lo largo del canal que el núcleo declara (1,5–9,0 mmol/L), en las tres lecturas centrales:
 

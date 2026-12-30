@@ -11318,8 +11318,15 @@ conducción del **mismo paciente** va de **0,2100** (membrana `LOW`) a **1,0000*
 dispersión de **4,8 veces**; y la lectura que corre lo pone **ya en el tope de su escala** desde la llegada:
 deterioro 1,0, pérdida de 34 lpm y QRS de 180 ms. Cuatro de las siete lo pondrían a media progresión.
 
+**[MEDIDO]** y lo que amarra la elección: el motor deriva la frecuencia como `well_rate − 34 × deterioro`, y el caso
+declara `well_rate` 72 con escape **38**, de modo que `72 − 34 × 1,0 = 38` es **exactamente** el arribo declarado. El
+banco **codifica** la lectura viva. De las siete, sólo dos lo reproducen —la viva y la rampa baja, que comparten su
+deterioro saturado—; las otras cinco dejan al paciente **más rápido**, hasta **26,86 lpm**.
+
 **Consecuencia:** reconciliar «las dos lecturas» no basta, porque la que gobierna lo que se ve no es ninguna de las
-dos. Y el paciente del banco está **fuera** del tramo en que la lectura viva todavía progresa.
+dos. El paciente del banco está **fuera** del tramo en que la lectura viva todavía progresa. Y situar la progresión
+en cualquiera de las cinco restantes **obligaría a mover también el caso**, porque dejaría su frecuencia de llegada
+sin explicación por su potasio.
 
 **Criterio de retiro:** la nota publicada deja de decir «dos», y una decisión clínica sitúa la progresión; entonces
 `the_engine_reading_is_a_seventh` deja de tener una séptima fila que añadir.

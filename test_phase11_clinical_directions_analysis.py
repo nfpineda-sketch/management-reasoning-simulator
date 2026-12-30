@@ -1107,3 +1107,47 @@ def summary() -> dict:
         "amendments_opened": 0,
         "evidence_class": INFERENCE,
     }
+
+
+@functools.lru_cache(maxsize=1)
+def the_declared_escape_rate_encodes_the_live_reading() -> dict:
+    """La consecuencia de `C-D19` sobre el paciente, que sólo se ve al poner el banco junto al motor.
+
+    El motor deriva la frecuencia del paciente como `well_rate − K_RATE_LOSS_AT_SEVERE × deterioro`. **Medido:** con
+    la lectura que corre, el deterioro de este paciente vale 1,0 y la cuenta da **exactamente** la frecuencia de
+    escape que el caso declara. De modo que el arribo declarado **codifica** la lectura viva: situar la progresión
+    en cualquiera de las otras seis dejaría la frecuencia declarada del paciente sin explicación por su potasio.
+
+    Esto **no** elige ninguna lectura. Dice qué más habría que mover si se eligiera otra, que es justamente lo que
+    una decisión clínica necesita saber antes de elegir.
+    """
+    import bradycardia_toxicology as bt
+    of = _of()
+    declared = of.what_the_bank_declares_of_the_bradycardia()["cases"]["bradycardia_hyperk_63m"]
+    index = _bank_index()["bradycardia_hyperk_63m"]
+    spec = dict((index.get("engine") or {}).get("bradycardia") or {})
+    well, escape = float(spec["well_rate"]), float(spec["escape_rate"])
+    k = float(declared["potassium"])
+    rows = {}
+    for key, row in the_engine_reading_is_a_seventh()["readings"].items():
+        cap = not key.startswith("membrane")
+        impairment = of.impairment_family(k, row["onset"], float(row["rate_per_mmol"]), cap=cap)
+        derived_rate = well - bt.K_RATE_LOSS_AT_SEVERE * impairment
+        rows[key] = {"impairment": round(float(impairment), 6),
+                     "rate_the_reading_derives": round(float(derived_rate), 4),
+                     "distance_from_the_declared_escape_bpm": round(float(derived_rate - escape), 4),
+                     "reproduces_the_declared_escape": abs(derived_rate - escape) < 1e-9,
+                     "runs_today": row["runs_today"]}
+    exact = tuple(key for key, row in rows.items() if row["reproduces_the_declared_escape"])
+    return {
+        "case": "bradycardia_hyperk_63m", "well_rate_bpm": well, "declared_escape_bpm": escape,
+        "rate_loss_at_severe_bpm": float(bt.K_RATE_LOSS_AT_SEVERE), "declared_potassium_mmol_l": k,
+        "per_reading": rows, "readings_that_reproduce_the_declared_escape": exact,
+        "the_live_reading_is_among_them": "engine:bradycardia_toxicology" in exact,
+        "worst_distance_bpm": round(max(abs(row["distance_from_the_declared_escape_bpm"])
+                                        for row in rows.values()), 4),
+        "evidence_class": INFERENCE,
+        "says": ("la frecuencia de escape que el caso declara es exactamente `well_rate − 34 × deterioro` con el "
+                 "deterioro de la lectura que corre: el arribo declarado del paciente CODIFICA esa lectura, de modo "
+                 "que elegir otra dejaría su frecuencia sin explicación por su potasio"),
+    }

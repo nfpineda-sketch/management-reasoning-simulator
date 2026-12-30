@@ -311,6 +311,35 @@ def test_f5_todas_las_lecturas_callan_en_un_potasio_normal():
     assert curva["normal_potassium_mmol_l"] == 4.2
 
 
+@necesita_nucleo
+def test_f6_el_arribo_declarado_codifica_la_lectura_viva():
+    """La consecuencia de `C-D19` sobre el paciente: la frecuencia de escape que el caso declara es exactamente
+    `well_rate − 34 × deterioro` con el deterioro de la lectura que corre. No elige ninguna lectura; dice qué más
+    habría que mover si se eligiera otra."""
+    r = cd.the_declared_escape_rate_encodes_the_live_reading()
+    assert r["the_live_reading_is_among_them"] is True
+    assert r["per_reading"]["engine:bradycardia_toxicology"]["reproduces_the_declared_escape"] is True
+    assert r["per_reading"]["engine:bradycardia_toxicology"]["distance_from_the_declared_escape_bpm"] == 0.0
+    # y la cuenta es la del motor, no una coincidencia de redondeo: 72 − 34 × 1,0 = 38
+    assert r["well_rate_bpm"] - r["rate_loss_at_severe_bpm"] == r["declared_escape_bpm"]
+
+
+@necesita_nucleo
+def test_f7_control_negativo_las_otras_lecturas_dejan_el_arribo_sin_explicar():
+    """Sin este control, la coincidencia anterior no distinguiría «el banco codifica la lectura viva» de «cualquier
+    lectura da el arribo declarado»."""
+    r = cd.the_declared_escape_rate_encodes_the_live_reading()
+    fallan = {k: v["distance_from_the_declared_escape_bpm"] for k, v in r["per_reading"].items()
+              if not v["reproduces_the_declared_escape"]}
+    # cinco de las siete NO lo reproducen, y ninguna se queda corta: todas dejan al paciente más rápido
+    assert len(fallan) == 5, fallan
+    assert all(d > 0 for d in fallan.values()), fallan
+    assert r["worst_distance_bpm"] > 25.0, r["worst_distance_bpm"]
+    # la séptima que sí lo reproduce es la rampa baja, que comparte el deterioro saturado de la viva
+    assert set(r["readings_that_reproduce_the_declared_escape"]) == \
+        {"engine:bradycardia_toxicology", "ramp:LOW"}
+
+
 # == G · C-D21 · mecanismos farmacológicos diferenciados ==========================================================
 
 @necesita_nucleo
