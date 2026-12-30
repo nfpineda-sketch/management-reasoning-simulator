@@ -32,15 +32,16 @@ def test_a1_los_campos_de_cada_afirmacion_se_leen_del_repositorio_y_no_de_esta_c
     assert set(cr.KIND_OF_THE_CLAIM.values()) <= set(cb.OBSERVATION_KINDS)
 
 
-def test_a2_dos_afirmaciones_estan_implementadas_y_la_tercera_no():
-    """El hallazgo del encargo: la resolución del 2026-12-28 cubre dos de las tres, no las tres."""
+def test_a2_las_tres_afirmaciones_estan_implementadas():
+    """2026-12-30: la tercera se aplicó. Antes de hoy la resolución del 2026-12-28 cubría dos de las tres."""
     said = cr.claims()
-    assert said["implemented"] == (cr.ORDERS_ARE_NOT_UNDERSTANDING, cr.PRIORITY_IS_NOT_REASONING), said["implemented"]
-    assert said["not_implemented"] == (cr.REASSESSMENT_IS_NOT_UNDERSTANDING,), said["not_implemented"]
-    # y la razón es estructural, no de redacción: los campos de la reevaluación no están en el conjunto débil
+    assert said["implemented"] == (cr.ORDERS_ARE_NOT_UNDERSTANDING, cr.PRIORITY_IS_NOT_REASONING,
+                                   cr.REASSESSMENT_IS_NOT_UNDERSTANDING), said["implemented"]
+    assert said["not_implemented"] == (), said["not_implemented"]
+    # y la razón es estructural, no de redacción: los dos campos de la reevaluación están ya en el conjunto débil
     tercera = [row for row in said["claims"] if row["claim"] == cr.REASSESSMENT_IS_NOT_UNDERSTANDING][0]
-    assert tercera["fields_still_strong"] == ("reassessment.resident", "reassessment.timing"), tercera
-    assert tercera["fields_already_weak"] == ()
+    assert tercera["fields_already_weak"] == ("reassessment.resident", "reassessment.timing"), tercera
+    assert tercera["fields_still_strong"] == ()
 
 
 def test_a3_la_regla_parametrizada_es_la_MISMA_que_la_de_produccion():
@@ -58,8 +59,10 @@ def test_a4_la_cobertura_de_hoy_es_la_publicada():
     hoy = cr.coverage_under(None)
     atados = [item for item in cr.bindings() if item["bound"]]
     assert hoy["behaviors"] == 33, hoy["behaviors"]
-    assert hoy["bound"] == len(atados) == 30, (hoy["bound"], len(atados))
-    assert hoy["gaps"] == 3
+    # 2026-12-30: 30/3 -> 29/4 por la tercera afirmación del mandato, aplicada como regla derivada. El ANTES se
+    # vuelve a medir --no se cita-- con `WEAK_BEFORE_THE_2026_12_30_DECISION`, abajo.
+    assert hoy["bound"] == len(atados) == 29, (hoy["bound"], len(atados))
+    assert hoy["gaps"] == 4
     assert hoy["behaviors_that_change"] == []
     assert hoy["is_the_published_set"] is True
 
@@ -72,32 +75,45 @@ def test_a5_la_cobertura_nunca_sube_por_esta_medicion():
         assert bajo["bound"] <= bajo["bound_as_published"], (extra, bajo["bound"], bajo["bound_as_published"])
 
 
-def test_a6_la_tercera_afirmacion_cambia_exactamente_un_comportamiento_y_sube_los_huecos():
+def test_a6_la_tercera_afirmacion_cambio_exactamente_un_comportamiento_y_subio_los_huecos():
+    """El ANTES y el DESPUÉS, los dos medidos con el MISMO código sobre los mismos 33 comportamientos."""
     said = cr.the_third_claim()
-    assert (said["bound_today"], said["gaps_today"]) == (30, 3)
-    assert (said["bound_under_the_claim"], said["gaps_under_the_claim"]) == (29, 4)
-    assert said["behaviors_that_would_change"] == ["R3-01·b2"], said["behaviors_that_would_change"]
-    porque = said["why_each_would_change"][0]
-    assert porque["its_only_required_fields_today"] == ["reassessment.resident", "reassessment.timing"]
+    assert (said["bound_before"], said["gaps_before"]) == (30, 3)
+    assert (said["bound_today"], said["gaps_today"]) == (29, 4)
+    assert said["behaviors_that_changed"] == ["R3-01·b2"], said["behaviors_that_changed"]
+    porque = said["why_each_changed"][0]
+    assert porque["its_only_required_fields_before"] == ["reassessment.resident", "reassessment.timing"]
     assert porque["missing_evidence_for"] == [cb.CAUSAL_REASONING]
-    assert said["the_coverage_moves_down_only"] is True
-    assert said["adopted"] is False
+    assert said["the_coverage_moves_down_only"] is True and said["and_the_gaps_rose"] is True
+    assert said["adopted"] is True
+    # y se aplicó DERIVÁNDOLA, no añadiendo dos nombres a una lista
+    assert said["it_is_now_derived_not_listed"] is True
 
 
-def test_a7_nada_se_adopta_el_conjunto_debil_no_se_toca():
+def test_a7_una_lectura_nunca_escribe_el_conjunto_debil_no_se_toca_al_leerlo():
+    """Lo que esta prueba protege no cambió: medir no adopta. Lo que cambió es QUÉ hay que medir."""
     antes = tuple(cb.WEAK_FOR_REASONING)
     cr.report()
     ep.report()
-    assert tuple(cb.WEAK_FOR_REASONING) == antes == ("priority", "action.orders")
+    assert tuple(cb.WEAK_FOR_REASONING) == antes == ("action.orders", "priority",
+                                                     "reassessment.resident", "reassessment.timing")
+    # y es derivado, no escrito a mano: ningún campo está a la vez en los dos conjuntos
+    assert not (set(cb.WEAK_FOR_REASONING) & set(cb.STRONG_FOR_REASONING))
 
 
-def test_a8_la_contradiccion_se_declara_y_no_se_resuelve():
-    """CLAUDE.md: señalar la contradicción y pedir decisión, nunca elegir en silencio."""
+def test_a8_la_contradiccion_queda_resuelta_y_la_fila_se_conserva_entera():
+    """CLAUDE.md manda señalar la contradicción y pedir decisión; el mandato del 2026-12-30 la decidió.
+
+    Lo que esta prueba exige es que cerrarla **no** borre la fila: una medición que quedó abierta se cierra diciendo
+    quién la cerró, cómo y qué costó, no quitando el renglón.
+    """
     said = cr.report()["open_contradiction"]
     assert "2026-12-30" in said["what_the_mandate_says"]
-    assert "WEAK_FOR_REASONING" in said["what_the_code_says"]
+    assert "WEAK_FOR_REASONING" in said["what_the_code_said"]
+    assert "EVIDENCE_OF_THE_KIND" in said["how_it_was_resolved"]
+    assert "30 a 29" in said["what_it_cost"] and "3 a 4" in said["what_it_cost"]
     assert said["approval"] == cb.PROPOSED
-    assert cr.REASSESSMENT_IS_NOT_UNDERSTANDING in cr.claims()["not_implemented"]
+    assert cr.REASSESSMENT_IS_NOT_UNDERSTANDING in cr.claims()["implemented"]
 
 
 # == B · la degeneración de `TD-250`, y su control ==================================================================
@@ -122,7 +138,10 @@ def test_c1_la_regla_conjuntiva_se_mide_sin_adoptarse():
     said = cr.the_conjunctive_rule()
     assert said["adopted"] is False
     assert said["behaviors"] == 33
-    assert said["behaviors_with_more_than_one_required_field"] == 12, said["rows"]
+    # 2026-12-30: 12 -> 10. El alcance estructural de la regla conjuntiva son los comportamientos que exigen
+    # MÁS DE UN campo, y al pasar los dos campos de la reevaluación a corroborantes dos comportamientos dejan
+    # de exigir dos. La regla conjuntiva sigue medida y SIN adoptar (`TD-250`, decisión docente abierta).
+    assert said["behaviors_with_more_than_one_required_field"] == 10, said["rows"]
     assert all(row["fields_that_would_all_be_needed"] > 1 for row in said["rows"])
 
 
@@ -199,21 +218,40 @@ def test_e4_la_pantalla_pregunta_cuatro_cosas_y_el_registro_lleva_seis_ranuras()
         assert path in cv.STEP_PATHS, path
 
 
-def test_e5_ninguna_captura_llega_hoy_al_registro_determinista():
-    """El hallazgo material: las tres casillas existen, apagadas, y el registro no ve ni una."""
+#: Lo que esta misma medición dio el 2026-12-30 ANTES de que el lector existiera, publicado en
+#: `docs/PHASE12_CURRICULAR_RECONCILIATION.md` §5 (`TD-837`). Se deja escrito porque es el ANTES de un cambio
+#: deliberado y no se puede volver a medir: con el lector en el árbol, el centinela aparece. No es una expectativa
+#: de esta prueba; es la cifra de la que se parte.
+ANTES_TD_837 = {"reach_the_record_today": (),
+                "do_not_reach_the_record_today": ("retrospective_capture", "framing_capture",
+                                                  "non_intervention_capture")}
+
+
+def test_e5_las_tres_capturas_llegan_al_registro_determinista():
+    """`TD-837` reparada: el lector existe (`CT-5`) y las tres capturas llegan al registro determinista.
+
+    El ANTES está en `ANTES_TD_837` y en el documento que lo publicó: ninguna de las tres llegaba, porque dos no
+    tenían lector y la del encuadre pedía un puente que ningún módulo de producción entregaba. Lo que cambió es el
+    LECTOR, no el encuentro: no se añadió ninguna casilla, ninguna pregunta y ningún campo, y las tres compuertas
+    siguen apagadas por omisión, que es lo que esta prueba sigue exigiendo.
+    """
     said = ep.captures_that_reach_the_record()
-    assert said["reach_the_record_today"] == (), said["reach_the_record_today"]
-    assert set(said["do_not_reach_the_record_today"]) == {"retrospective_capture", "framing_capture",
-                                                          "non_intervention_capture"}
+    assert set(said["reach_the_record_today"]) == {"retrospective_capture", "framing_capture",
+                                                   "non_intervention_capture"}, said["reach_the_record_today"]
+    assert said["do_not_reach_the_record_today"] == (), said["do_not_reach_the_record_today"]
+    assert set(ANTES_TD_837["do_not_reach_the_record_today"]) == set(said["reach_the_record_today"])
     por_nombre = {row["capture"]: row for row in said["captures"]}
-    # el único lector que existe es el del encuadre, y sólo cuando alguien le entrega el puente
+    # y el puente del encuadre sigue funcionando: la captura que vive en el ESTADO del encuentro, y no en el evento,
+    # llega por donde la pantalla real se la entrega
     assert por_nombre["framing_capture"]["reaches_the_record_when_the_bridge_is_given"] is True
-    assert por_nombre["retrospective_capture"]["reaches_the_record_when_the_bridge_is_given"] is False
-    assert por_nombre["non_intervention_capture"]["reaches_the_record_when_the_bridge_is_given"] is False
+    # lo que no cambió, y es lo que impide que esto sea un cuestionario: las tres compuertas siguen cerradas
     assert all(row["gate_is_off_by_default"] for row in said["captures"])
 
 
-def test_e6_la_pantalla_real_no_arma_el_puente_y_la_medicion_no_es_vacua():
+def test_e6_sobre_un_intento_sin_respuestas_la_pantalla_no_anade_la_clave_y_eso_es_correcto():
+    """2026-12-30: esta medición ya no dice lo que decía. Con `CT-5` la pantalla **sí** arma el puente cuando el
+    estado del encuentro lleva respuestas; sobre un intento que no lleva ninguna no añade la clave, que es lo
+    correcto. El control de que el puente se arma --con su control negativo-- está en `CB-1`."""
     said = ep.the_screen_builds_no_bridge()
     assert said["the_case_supplies_authored_framing"] is True, said
     assert said["context_keys_the_screen_builds"] == ("handover",), said
@@ -230,12 +268,14 @@ def test_e7_las_cuatro_condiciones_se_cumplen_en_codigo_que_ya_existe():
     assert encuadre[ep.CONTEMPORANEOUS_VS_RECALLED]["met"] is True
 
 
-def test_e8_no_se_propone_ninguna_casilla_nueva():
+def test_e8_no_se_propone_ninguna_casilla_nueva_y_ya_no_falta_ningun_lector():
+    """Sigue sin proponerse ninguna casilla; lo que antes faltaba --los dos lectores-- ya no falta (`CT-5`)."""
     said = ep.proposals()
     assert said["boxes_proposed"] == 0
-    assert said["readers_that_would_be_needed"] == ("non_intervention_capture", "retrospective_capture"), said
+    assert said["readers_that_would_be_needed"] == (), said["readers_that_would_be_needed"]
+    # cada pieza que una captura ya preguntaba, llega ahora al registro por esa captura
     for row in said["proposals"]:
-        assert tuple(row["and_it_reaches_the_record"]) == ()
+        assert tuple(row["and_it_reaches_the_record"]) == tuple(row["a_capture_already_asks_it"]), row
 
 
 # == F · los dos límites que no se negocian =========================================================================

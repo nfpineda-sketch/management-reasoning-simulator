@@ -41,8 +41,14 @@ def test_a1_quedan_veintitres_de_treinta_y_tres_ligados_y_diez_huecos():
     # y los dos del encuadre pasaron a leer la RESPUESTA del residente (`framing_use`, lector `CT-4`), que
     # antes no existía en el registro. Cero preguntas nuevas al residente. `R2-04·b3` pasó de observado a
     # hueco al clasificarlo por lo que pretende observar, y por eso 30 y no 31.
-    assert said["behaviors"] == 33 and said["bound"] == 30
-    assert len(said["mechanism_gaps"]) == 3
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    assert said["behaviors"] == 33 and said["bound"] == 29
+    assert len(said["mechanism_gaps"]) == 4
 
 
 def test_a2_ya_no_queda_ninguno_de_vocabulario_porque_la_fuente_es_una_sola():
@@ -54,7 +60,13 @@ def test_a2_ya_no_queda_ninguno_de_vocabulario_porque_la_fuente_es_una_sola():
     gobierna y un candidato de vocabulario sólo se ofrece donde no hay nada declarado -- y hoy no queda ninguno así.
     """
     said = gk.classify_program(_program())
-    assert said["vocabulary"] == 0 and said["mechanism"] == 3
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    assert said["vocabulary"] == 0 and said["mechanism"] == 4
     por_clase = {}
     for row in said["classified"]:
         por_clase.setdefault(row.get("declared_gap_class"), []).append(row["behavior_id"])
@@ -63,7 +75,7 @@ def test_a2_ya_no_queda_ninguno_de_vocabulario_porque_la_fuente_es_una_sola():
     assert sorted(por_clase) == sorted([cb.GAP_REFLECTION, cb.GAP_EVIDENCE_CLASS])
     assert sorted(por_clase[cb.GAP_REFLECTION]) == ["R1-06\u00b7b1", "R1-06\u00b7b2"]
     assert cb.CLOSED_GAPS == ("R1-07\u00b7b1", "R2-03\u00b7b2")
-    assert len(por_clase[cb.GAP_EVIDENCE_CLASS]) == 1
+    assert len(por_clase[cb.GAP_EVIDENCE_CLASS]) == 2
     # y cada fila nombra de dónde salió su clase, para que nadie tenga que adivinar cuál de las capas habló
     assert all(row["source_of_the_class"] == "curricular_behaviors" for row in said["classified"])
 
@@ -91,9 +103,15 @@ def test_a4_la_contradiccion_de_td531_esta_resuelta_con_una_sola_fuente_y_sin_su
     # ninguna de las tres capas cuenta como ligado algo que otra cuenta como hueco
     import curricular_linkage as cl
     programa = _program()
-    assert programa["bound"] == 30
-    assert cl.link(programa)["through_the_record"] == 30
-    assert len(programa["mechanism_gaps"]) == 33 - 30
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    assert programa["bound"] == 29
+    assert cl.link(programa)["through_the_record"] == 29
+    assert len(programa["mechanism_gaps"]) == 33 - 29
     # y `R1-06\u00b7b2` conserva lo que `TD-556` le dio: su reflexión, contada aparte y sin cambiar el estado
     assert "R1-06\u00b7b2" in cb.REFLECTION_BINDINGS
     assert cb.REFLECTION_BINDINGS["R1-06\u00b7b2"]["changes_the_state"] is False
@@ -176,8 +194,21 @@ def test_c1_quedan_veinticinco_vinculados_y_ocho_no():
     said = cl.link(_program())
     # 2026-12-28: 25 -> 30 enlazados. Los dos del encuadre dejaron de contarse «por una capacidad» y pasan a
     # contarse por el registro, porque el registro ya los lleva: 23+5 -> 30+0 es el mismo total por otra vía.
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    # 2026-12-30, HALLAZGO que esta linea deja medido: `linked` sigue en 30 y `through_the_record` baja a 29.
+    # No es un redondeo: `R3-01.b2` perdio su evidencia EXIGIBLE por la tercera afirmacion del mandato, y esta
+    # capa lo sigue contando como ligado y como que llega al registro porque tiene declarada la capacidad
+    # `RECENT_CASE_CONTEXT`, cuyos caminos estan cableados. Es una SEGUNDA ruta que no pasa por
+    # `curricular_behaviors.requirement_of`, asi que las dos capas discrepan sobre el mismo comportamiento.
+    # Se declara y NO se arregla aqui: si un camino de capacidad cuenta como la evidencia de la clase que la
+    # frase pretende es decision docente (`TD-842`, `docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`).
     assert said["behaviors"] == 33 and said["linked"] == 30 and said["unlinked"] == 3
-    assert said["through_the_record"] == 30 and said["through_a_capability"] == 5
+    assert said["through_the_record"] == 29 and said["through_a_capability"] == 5
 
 
 def test_c2_los_dos_de_mecanismo_se_vinculan_por_su_capacidad_y_no_por_el_registro():
@@ -307,9 +338,22 @@ def test_d5_la_vinculacion_tecnica_llega_al_registro_en_los_veinticinco():
     dicho = cl.link(_program())
     # `TD-556`: 31 y no 33, por el retiro de `TD-497`. Lo que esta prueba protege sigue intacto: ninguno de los que
     # SÍ están vinculados queda sin un camino donde leerse.
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    # 2026-12-30, HALLAZGO que esta linea deja medido: `linked` sigue en 30 y `through_the_record` baja a 29.
+    # No es un redondeo: `R3-01.b2` perdio su evidencia EXIGIBLE por la tercera afirmacion del mandato, y esta
+    # capa lo sigue contando como ligado y como que llega al registro porque tiene declarada la capacidad
+    # `RECENT_CASE_CONTEXT`, cuyos caminos estan cableados. Es una SEGUNDA ruta que no pasa por
+    # `curricular_behaviors.requirement_of`, asi que las dos capas discrepan sobre el mismo comportamiento.
+    # Se declara y NO se arregla aqui: si un camino de capacidad cuenta como la evidencia de la clase que la
+    # frase pretende es decision docente (`TD-842`, `docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`).
     assert dicho["linked"] == 30 and dicho["reaching_the_record"] == 30
     assert dicho["linked_without_a_path"] == []
-    assert dicho["through_the_record"] == 30 and dicho["through_a_capability"] == 5
+    assert dicho["through_the_record"] == 29 and dicho["through_a_capability"] == 5
     # 2026-12-28 (tarde): `R1-07·b1` pasó de llegar al registro SÓLO por la capacidad del traspaso a tener su propio
     # campo, la respuesta del residente (`CT-4`). La capacidad sigue declarada y sus dos caminos siguen ahí: lo que
     # cambió es que ahora hay además dónde leer lo que esta persona dijo del traspaso, que es lo que el
@@ -323,7 +367,7 @@ def test_d5_la_vinculacion_tecnica_llega_al_registro_en_los_veinticinco():
 def test_d6_el_hueco_sigue_siendo_de_mecanismo_y_dice_lo_que_falta_entero():
     """Cablear no aprueba nada: lo que queda abierto se enumera, en vez de quedar implícito en un conteo."""
     dicho = gk.classify_program(_program())
-    assert dicho["mechanism"] == 3 and dicho["vocabulary"] == 0
+    assert dicho["mechanism"] == 4 and dicho["vocabulary"] == 0
     # las DOS filas de capacidad son las del encuadre: las otras ocho son de reflexión y de clase de evidencia, y
     # ninguna de ésas se cierra con una capacidad del simulador
     # 2026-12-28 (tarde): cero, porque los dos del encuadre dejaron de ser huecos. Su texto sigue escrito, declarado

@@ -168,7 +168,11 @@ def test_a_complete_attestation_builds_a_declaration_and_registers_nothing():
     """El control en la otra dirección, con una atestación obviamente de prueba: construye lo que resultaría, y el
     estado del repositorio no se mueve. Sin esta mitad, «no registra nada» podría ser que nunca construye nada."""
     before = {key: item["document_state"] for key, item in cr.programs().items()}
-    prepared = sep.attest(5, {name: f"probe::{name}" for name in sep.ATTESTATION_FIELDS})
+    # 2026-12-30 (`SP-1`): la atestación de marcadores ya no pasa --la rechazan las precomprobaciones, y hay una
+    # prueba aparte que lo exige--, así que lo que se atesta aquí es coherente con lo recopilado. Lo que esta prueba
+    # protege no cambió: que una atestación completa construya la declaración y **no registre nada**.
+    import test_curriculum_source_prechecks_analysis as prechecks
+    prepared = sep.attest(5, dict(prechecks.coherent_attestation(5), verified_by="una persona docente"))
     assert prepared["state"] == sep.PREPARED
     assert prepared["prepared_declaration"]["document_state"] == cp.VERIFIED
     assert prepared["prepared_declaration"]["may_read_evidence"] is True
@@ -203,7 +207,12 @@ def test_the_mapping_covers_every_available_field_of_the_record_and_fills_in_no_
     # paso --ella misma, sus dos elementos y los tres campos de cada uno--. 39 + 9 = 48. La identidad que esta línea
     # protege es la que importa y no se tocó: el mapeo cubre **exactamente** `cv.STEP_PATHS`, sin inventar ninguna
     # ruta ni dejarse ninguna, y eso lo exige la línea siguiente en las dos direcciones.
-    assert found["fields_total"] == len(cv.STEP_PATHS) == 48
+    # 2026-12-30 (`TD-837`), conteo actualizado: de 48 a **59**. Lo movió `CT-5`: `READABLE` ganó las otras dos
+    # capturas --`observed_by_resident` y `non_intervention`, nueve rutas-- y `framing_use` ganó dos campos
+    # (`written_after_this_decision` en cada mitad). 48 + 9 + 2 = 59. Cuatro rutas de las capturas quedaron
+    # FUERA a propósito, por `curricular_view.NOT_EVIDENCE_OF_ANYONE`: son texto de pregunta o leyenda fija.
+    # Lo ligado por el léxico **no se movió**: lo que crece es lo disponible.
+    assert found["fields_total"] == len(cv.STEP_PATHS) == 59
     assert {item["records_in"] for item in found["fields"]} == set(cv.STEP_PATHS)
     assert found["competencies_filled_in"] == 0
     for item in found["fields"]:
@@ -228,9 +237,14 @@ def test_the_mapping_is_an_expansion_of_the_published_proposal_and_says_by_how_m
     # `CT-4` añadió, y son de CONDUCTA: la respuesta del residente, no el material. Por eso el reparto pasa de 5 de
     # contexto + 8 de conducta a 5 + **10**: el contexto **no se movió ni en una ruta**, que es exactamente la
     # separación que esta prueba vigila. Lo publicado por la tabla (7) tampoco se tocó: es un registro fechado.
+    # 2026-12-30 (`TD-837`), conteo actualizado: disponibles 48 -> **59**, por las otras dos capturas y los dos
+    # campos nuevos del encuadre (`CT-5`). Los **ligados siguen en 15** y el reparto en 5 de contexto + 10 de
+    # conducta: llevar una captura al registro la hace DISPONIBLE y no la liga a nada. Declarar una entrada del
+    # léxico para «lo que dijo que vio» o para «un turno sin órdenes» es una decisión docente pendiente, y hacerlo
+    # aquí habría subido la cobertura sin que nadie lo decidiera.
     assert found["fields_in_the_published_proposal"] == 7
     assert found["fields_bound_by_the_shared_lexicon"] == 15
-    assert found["fields_total"] == 48
+    assert found["fields_total"] == 59
     # y la distinción que esta cifra NO hace, hecha explícita: de los quince, cinco son contexto y diez conducta
     ligados = [item for item in found["fields"] if item["bound_by_the_shared_lexicon"]]
     assert len([item for item in ligados if item["is_context_not_conduct"]]) == 5
@@ -278,3 +292,23 @@ def test_the_report_is_deterministic_and_verifies_approves_and_writes_nothing():
     assert found["usable_with_residents"] is False and found["approval"] == cs.NOT_APPROVED
     assert found["deterministic"] == {"model_calls": 0, "random": False, "clock": False, "network_calls": 0}
     assert sorted(found["expanded_mapping"]) == sorted([cr.INTERNAL_MEDICINE, cr.HOSPITAL_MEDICINE])
+
+
+def test_an_attestation_that_fails_a_precheck_is_refused_and_names_the_check():
+    """El defecto medido el 2026-12-30: la versión que era el nombre del archivo salía como «preparada».
+
+    La trampa está escrita en la recopilación («Not the file name, which is where the traps live»), así que
+    aceptarla era aceptar exactamente lo que la hoja existe para evitar. Ahora se rechaza nombrando la
+    comprobación, y sigue sin registrarse nada: el documento no se ha abierto y el marco sigue provisional.
+    """
+    import test_curriculum_source_prechecks_analysis as prechecks
+    atestacion = dict(prechecks.coherent_attestation(1), verified_by="una persona docente",
+                      version="internalmedicinemilestones.pdf")
+    refused = sep.attest(1, atestacion)
+    assert refused["state"] == sep.REFUSED
+    assert refused["registered"] is False
+    assert "VERSION_IS_NOT_THE_FILE_NAME" in refused["why"]
+    assert refused["prechecks"]["it_passes_the_prechecks"] is False
+    # y los marcadores de prueba tampoco pasan: quien firma no puede ser un sistema ni un «probe::»
+    de_prueba = sep.attest(5, {name: f"probe::{name}" for name in sep.ATTESTATION_FIELDS})
+    assert de_prueba["state"] == sep.REFUSED and de_prueba["registered"] is False

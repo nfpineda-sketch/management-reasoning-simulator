@@ -45,7 +45,10 @@ import json
 from dataclasses import dataclass, field as _dataclass_field
 from typing import Any, Callable, Mapping, Sequence
 
+import framing_capture
+import non_intervention_capture
 import reasoning_provenance as slots
+import retrospective_capture
 
 #: La version del lector. `CT-2` (2026-12-28) nacio porque el encuadre autorizado del encuentro llega ahora al
 #: registro: la impresion de la entrega que seis casos del banco anexan a la presentacion que el residente lee
@@ -63,7 +66,16 @@ import reasoning_provenance as slots
 #: `CT-4` (2026-12-28): el registro lleva ahora el USO que el residente hizo del encuadre, aparte del material que el
 #: encuentro le entregó. Es una **sucesora** y no una corrección: las representaciones `CT-3` siguen donde están,
 #: byte por byte, y una lectura con este código produce una fila nueva ligada a los mismos eventos.
-VERSION = "CT-4"
+#: `CT-5` (2026-12-30): el registro lee **las tres capturas del encuentro donde el encuentro las escribe**, y no una
+#: sola a traves de un puente que nadie armaba. `TD-837` midio, leyendo el registro, que ninguna de las tres llegaba:
+#: `retrospective_comparison` y `non_intervention` no tenian lector, y el unico que existia --el del encuadre-- pedia
+#: una clave de contexto (`framing_responses`) que ningun modulo de produccion entregaba, de modo que `framing_use`
+#: salia vacio en **todo** encuentro aunque la casilla hubiera escrito. Esta version no anade ninguna casilla, ninguna
+#: pregunta y ningun campo al encuentro: lee los campos que las tres capturas **ya** escriben, cada uno en su ranura,
+#: con su procedencia y con el minuto en que se escribio. Es una **sucesora** y no una correccion: las
+#: representaciones `CT-4` siguen donde estan, byte por byte, y una lectura con este codigo produce una fila nueva
+#: ligada a los mismos eventos.
+VERSION = "CT-5"
 SCHEMA = "clinical_management_trace_v1"
 RECORD_TYPE = "CLINICAL_MANAGEMENT_TRACE"
 
@@ -280,7 +292,118 @@ def _changes(before: Mapping, after: Mapping) -> list:
     return found
 
 
-def _framing_use(responses: Mapping | None) -> dict:
+# -- las tres capturas del encuentro, leidas donde el encuentro las escribe (CT-5) ---------------------------------
+#: Lo que una captura SUSTITUYE, dicho dentro del registro y no solo en el modulo de la captura.
+#: `retrospective_capture` lo declara con todas sus letras: «donde hay captura, la lectura parasita queda
+#: **sustituida** y viaja declarada como sustituida, no sumada». La lectura parasita es la que
+#: `test_reasoning_evidence.DIMENSIONS` hace de las piezas «que observa» y «como lo interpreta» desde las casillas de
+#: la decision SIGUIENTE (`AT_A_LATER_DECISION`). Este registro no manda sobre esa capa; lo que si puede hacer, y hace
+#: aqui, es decir en el propio paso que esas palabras existen, de que momento son y que vienen con su minuto, para que
+#: leerlas de otro paso sea una decision visible y no un descuido.
+SUBSTITUTES_A_LATER_DECISION = ("THE_RESIDENTS_OWN_WORDS_ABOUT_WHAT_THEY_SAW_STAND_IN_PLACE_OF_READING_IT_FROM_THE_"
+                                "BOXES_OF_A_LATER_DECISION")
+
+#: Lo que la AUSENCIA de una captura significa, dicho una vez y sin suavizarlo. El registro **no puede** distinguir
+#: una casilla que no se ofrecio (la compuerta cerrada, que es lo normal) de una que se ofrecio y se dejo en blanco:
+#: en los dos casos el evento no lleva la clave. Decir «el residente no lo dijo» seria una afirmacion sobre la
+#: persona que el registro no puede sostener, asi que la ausencia es `UNKNOWN` y esta frase dice por que.
+CAPTURE_ABSENCE = ("the encounter carries no capture here. It does NOT distinguish a box that was never offered --the "
+                   "gate is off by default-- from one that was offered and left blank, so it is read as UNKNOWN and "
+                   "never as an omission, a shortcoming or absent conduct.")
+
+
+def _capture_words(escrito: Mapping, key: str = "text") -> tuple:
+    """Las palabras de una captura y como viajan: el texto tal cual, su procedencia declarada y si son suyas.
+
+    El `how` sale de la propia captura (`provenance`) y se comprueba contra `reasoning_provenance.ORDER`, que es el
+    mismo vocabulario con el que el registro ya lee las seis ranuras: una captura no estrena una septima palabra.
+    Una captura nunca la compone la aplicacion, asi que `own_words` es cierto siempre que haya palabras.
+    """
+    palabras = str(escrito.get(key) or "").strip() or None
+    how = escrito.get("provenance")
+    how = how if how in slots.ORDER else NOT_RECORDED
+    return palabras, how
+
+
+def _capture_field(palabras, how, fuente: str) -> dict:
+    """Una ranura de captura, con la misma forma que una ranura del razonamiento: valor, procedencia, origen."""
+    if palabras is None:
+        return {"value": None, "provenance": UNKNOWN, "how": None, "how_label": None, "own_words": None}
+    return {"value": palabras, "provenance": RESIDENT_EXPRESSED, "source": fuente, "how": how,
+            "how_label": slots.LABELS.get(how) if how in slots.ORDER else NOT_RECORDED,
+            "own_words": True}
+
+
+def _observed_by_resident(event: Mapping) -> dict:
+    """La pieza 6 y la 7 del mandato: QUE VIO el residente despues de su orden y COMO lo compara con lo que esperaba.
+
+    POR QUE ESTA APARTE DE ``observed``. `observed.*` lleva lo que el ENCUENTRO produjo, con procedencia `OBSERVED`:
+    que algo cambiara no es que el residente lo viera. Esto lleva lo que el residente escribio sobre eso, con la suya.
+    Es la misma pareja que el registro ya mantiene entre `expected_by_resident` y `expected_by_model`, y por eso se
+    nombra igual: nadie puede confundir una con otra leyendo el nombre.
+
+    NO ANADE NINGUNA PREGUNTA. La casilla ya existe (`retrospective_capture`, compuerta apagada por omision) y ya
+    escribe esto en el propio evento del turno. Lo que faltaba era el lector, y un lector nuevo es una VERSION nueva
+    del registro (FD-RECORD-01..04): por eso esta version es `CT-5` y las anteriores siguen byte por byte.
+
+    EL MINUTO IMPORTA Y VIAJA. Estas palabras se escribieron con la respuesta ya delante, no al decidir, y el registro
+    lo dice en tres campos distintos --el minuto de la decision de la que hablan, el de la respuesta y el minuto en
+    que se escribieron-- para que ninguna lectura las presente como el razonamiento que mostro al decidir.
+    """
+    escrito = dict(event.get(retrospective_capture.KEY) or {})
+    palabras, how = _capture_words(escrito)
+    presente = palabras is not None
+    return {
+        "words": _capture_field(palabras, how, "retrospective capture"),
+        "written_at_min": field(_int(escrito.get("written_at_min")) if presente else None,
+                                OBSERVED if presente else UNKNOWN, "retrospective capture" if presente else None),
+        "about_decision": field(_int(escrito.get("about_decision")) if presente else None,
+                                OBSERVED if presente else UNKNOWN, "retrospective capture" if presente else None),
+        "about_step": field(_int(escrito.get("step")) if presente else None,
+                            OBSERVED if presente else UNKNOWN, "retrospective capture" if presente else None),
+        # que pregunta tenia delante, nunca una clasificacion de lo que contesto
+        "answers": field(str(escrito.get("question")) if presente and escrito.get("question") else None,
+                         AUTHORED if presente and escrito.get("question") else UNKNOWN,
+                         "retrospective capture" if presente else None),
+        "stands_in_place_of": field(SUBSTITUTES_A_LATER_DECISION if presente else None,
+                                    AUTHORED if presente else UNKNOWN, "capture contract" if presente else None),
+    }
+
+
+def _non_intervention(event: Mapping) -> dict:
+    """La pieza 8 cuando lo que el residente decidio fue NO intervenir: sus palabras sobre un turno sin ninguna orden.
+
+    POR QUE NO SE DERIVA DE LA AUSENCIA DE ORDENES. Que un turno no lleve orden es un hecho del libro de ordenes y
+    esta aqui con procedencia `OBSERVED`; que haya sido una DECISION son palabras del residente y estan aparte, con la
+    suya. Juntarlas haria que un turno en blanco se leyera como una decision que nadie declaro, que es exactamente lo
+    contrario de lo que el registro hace con una ausencia.
+
+    LA OCASION SE DECLARA Y NO SE RECONSTRUYE. Un turno sin orden que movio el reloj se nombra como lo que es --los
+    dos hechos los miden las funciones del propio modulo de la captura, no una regla copiada aqui-- y la frase dice
+    que eso NO es una oportunidad de observacion declarada ni un hallazgo sobre nadie. Hoy, ademas, **ninguna pantalla
+    dibuja esta casilla**: el modulo existe, su compuerta esta apagada y la aplicacion no la ofrece, de modo que el
+    campo rinde `UNKNOWN` en todo encuentro real hasta que una decision docente cablee la pagina.
+    """
+    escrito = dict(event.get(non_intervention_capture.KEY) or {})
+    palabras, how = _capture_words(escrito)
+    presente = palabras is not None
+    sin_orden = non_intervention_capture.ordered_nothing(event) and non_intervention_capture.clock_moved(event)
+    return {
+        "words": _capture_field(palabras, how, "non-intervention capture"),
+        "written_at_min": field(_int(escrito.get("written_at_min")) if presente else None,
+                                OBSERVED if presente else UNKNOWN, "non-intervention capture" if presente else None),
+        "answers": field(str(escrito.get("question")) if presente and escrito.get("question") else None,
+                         AUTHORED if presente and escrito.get("question") else UNKNOWN,
+                         "non-intervention capture" if presente else None),
+        # el hecho estructural, que es del libro de ordenes y del reloj, nunca de nadie
+        "the_turn_carried_no_order_and_the_clock_moved": field(
+            bool(sin_orden), OBSERVED, "order ledger and clock"),
+        "is_not": field("A_DECLARED_OBSERVATION_OPPORTUNITY_AND_NOT_A_FINDING_ABOUT_THE_RESIDENT", AUTHORED,
+                        "capture contract"),
+    }
+
+
+def _framing_use(event: Mapping, responses: Mapping | None, decision_minute: Any) -> dict:
     """Lo que el residente HIZO con el encuadre que el encuentro le entregó, en sus propias palabras.
 
     POR QUÉ ESTÁ APARTE DE ``context``. El mandato del 2026-12-28 lo pide con esas palabras: «separa la información
@@ -292,26 +415,46 @@ def _framing_use(responses: Mapping | None) -> dict:
     NO AÑADE NINGUNA PREGUNTA. Lo que llega aquí ya lo capturaba `framing_capture` en la página del encuentro; lo que
     faltaba era que el registro lo leyera. Un encuentro que no ofreció la casilla, o en el que nadie la contestó,
     rinde `UNKNOWN`, que **no** es una omisión del residente: es que no hubo oportunidad.
+
+    DE DÓNDE LO LEE, Y POR QUÉ DE DOS SITIOS (`CT-5`, 2026-12-30). `framing_capture.record` escribe en el **estado**
+    del encuentro, no en el evento del turno, porque la respuesta es de todo el encuentro y no de un turno: por eso
+    el lector admite el puente de contexto (`context['framing_responses']`), que es lo que la pantalla real arma
+    desde el estado que el intento ya guarda. Admite además la clave en el **propio evento**, que es donde un turno
+    la llevaría si alguna vez se escribiera ahí, y dice cuál de los dos la trajo. Hasta `CT-4` sólo existía el
+    puente y **ningún módulo de producción lo entregaba**, así que esta ranura salía vacía en todo encuentro
+    (`TD-837`).
+
+    EL MINUTO DE LA RESPUESTA SE COMPARA CON EL DE LA DECISIÓN. La misma respuesta aparece en cada paso, igual que el
+    material del encuadre, porque es del encuentro entero; pero un paso cuyo minuto de decisión es ANTERIOR al minuto
+    en que se escribió no la tuvo delante, y el registro lo dice en un campo propio. Sin él, unas palabras escritas en
+    el minuto 40 se leerían, paso por paso, como si las hubiera dicho en el minuto 0.
     """
-    escrito = dict(responses or {})
+    del_evento = dict(dict(event or {}).get(framing_capture.KEY) or {})
+    escrito = del_evento or dict(responses or {})
+    fuente = "framing capture (event)" if del_evento else "framing capture (encounter state)"
     salida = {}
     for elemento in ("HANDOVER_IMPRESSION", "RECENT_CASE_CONTEXT"):
         dicho = dict(escrito.get(elemento) or {})
-        palabras = dicho.get("words")
+        palabras, how = _capture_words(dicho, "words")
+        presente = palabras is not None
+        minuto = _int(dicho.get("written_at_minute")) if presente else None
+        # 2026-12-29, DEFECTO REPARADO (`FD-GREEN-12`): aquí decía `STATED`, que **no existe en este módulo** --su
+        # vocabulario de procedencia es `PROVENANCE`, y la palabra para lo que el residente escribió o contestó es
+        # `RESIDENT_EXPRESSED`--. La consecuencia no era un número: la ÚNICA rama que puede llevar las palabras del
+        # residente levantaba `NameError` y tumbaba el lector entero, de modo que el registro sólo se podía leer
+        # mientras nadie contestara la casilla. Ninguna representación sellada cambia: ninguna llegó a esta rama.
         salida[elemento.lower()] = {
-            # 2026-12-29, DEFECTO REPARADO (`FD-GREEN-12`): aquí decía `STATED`, que **no existe en este módulo** --su
-            # vocabulario de procedencia es `PROVENANCE`, y la palabra para lo que el residente escribió o contestó es
-            # `RESIDENT_EXPRESSED`--. La consecuencia no era un número: la ÚNICA rama que puede llevar las palabras del
-            # residente levantaba `NameError` y tumbaba el lector entero, de modo que el registro sólo se podía leer
-            # mientras nadie contestara la casilla. Ninguna representación sellada cambia: ninguna llegó a esta rama.
-            "words": field(_plain(palabras) if palabras else None,
-                           RESIDENT_EXPRESSED if palabras else UNKNOWN,
-                           "framing capture" if palabras else None),
-            "written_at_min": field(_int(dicho.get("written_at_minute")) if palabras else None,
-                                    OBSERVED if palabras else UNKNOWN, "framing capture" if palabras else None),
+            "words": _capture_field(palabras, how, fuente),
+            "written_at_min": field(minuto, OBSERVED if presente else UNKNOWN, fuente if presente else None),
             # qué contesta, nunca el texto de lo que contesta: el material vive en `context`
-            "answers": field(elemento if palabras else None, AUTHORED if palabras else UNKNOWN,
-                             "framing capture" if palabras else None),
+            "answers": field(elemento if presente else None, AUTHORED if presente else UNKNOWN,
+                             fuente if presente else None),
+            # si este paso ya tenía esas palabras delante, o si se escribieron después de que decidiera
+            "written_after_this_decision": field(
+                (minuto > int(decision_minute)) if (presente and minuto is not None and decision_minute is not None)
+                else None,
+                OBSERVED if (presente and minuto is not None and decision_minute is not None) else UNKNOWN,
+                "clock" if (presente and minuto is not None and decision_minute is not None) else None),
         }
     return salida
 
@@ -426,7 +569,11 @@ def _step(event: Mapping, number: int, profile: Profile, previous: Mapping | Non
         "context": _context(context),
         # 2c. lo que el residente HIZO con ese contexto, en sus palabras y bajo su propia procedencia. Aparte del
         # material, siempre: el material es de otro, la respuesta es suya.
-        "framing_use": _framing_use((context or {}).get("framing_responses")),
+        "framing_use": _framing_use(event, (context or {}).get("framing_responses"), decision_minute),
+        # 2d. lo que el residente dijo QUE VIO tras su orden, y lo que dijo de un turno sin ninguna orden. Las dos
+        # son palabras suyas, de un momento declarado, y ninguna se deriva de lo que el encuentro produjo.
+        "observed_by_resident": _observed_by_resident(event),
+        "non_intervention": _non_intervention(event),
         # 3. the priority the resident expressed, and every other slot beside it
         "priority": resident[PRIORITY_SLOT],
         "reasoning": {name: resident[name] for name in RESIDENT_SLOTS if name != PRIORITY_SLOT},
@@ -519,6 +666,19 @@ def read(events: Sequence[Mapping], *, encounter: Mapping | None = None, arrival
                           "record where it came from). It is not read as stated and not read as absent conduct.",
             "limitations": "the simulator, not the resident, decided what happened: no conduct is read from it.",
         },
+        # The three capture slots, said once: WHERE each lives, and what an empty one means. It is deliberately NOT a
+        # fourth absence -- an empty capture is UNKNOWN, like any other field the runtime did not record -- and it is
+        # here, in the legend, and never inside a step: a fixed sentence about absence has no business travelling in
+        # the DATA of a record, where a reader could take it for something the encounter said about this resident.
+        "capture_legend": {
+            "observed_by_resident": "what the resident said they SAW after their order, in their own words.",
+            "non_intervention": "what the resident said about a turn in which they ordered nothing.",
+            "framing_use": "what the resident said they made of the framing the encounter handed them.",
+            "an empty capture": CAPTURE_ABSENCE,
+            "what they are not": ("None of the three is a declared observation opportunity, a score, an assessment "
+                                  "or a finding about the resident. A full box does not demonstrate a competency, "
+                                  "and an empty one does not demonstrate its absence."),
+        },
         "provenance_legend": {
             OBSERVED: "produced by the runtime of this encounter",
             RESIDENT_EXPRESSED: "what the resident typed or answered",
@@ -596,7 +756,7 @@ def _problems(trace: Mapping) -> list:
         found.append("the steps are not numbered in order")
     # The legends are part of the record: they are what tells a reader that an absence is not a failure. A record
     # that lost them is not readable, however well it is sealed.
-    for key in ("absences", "provenance_legend", "how_legend", "what_it_is_not"):
+    for key in ("absences", "provenance_legend", "how_legend", "capture_legend", "what_it_is_not"):
         if not trace.get(key):
             found.append(f"missing field: {key}")
     found += claim_problems(trace)                        # a judgment under MODEL_DERIVED makes a record unreadable
@@ -609,9 +769,16 @@ def _problems(trace: Mapping) -> list:
         if None not in (decision, response) and response < decision:
             found.append(f"step {step['n']}: the response precedes the decision")
         # EVERY slot that is about the resident, not only the expectation: a model's sentence must never reach one.
+        # ...y las ranuras de captura, que tambien llevan palabras del residente: una procedencia que no sea la suya
+        # o un origen que el encuentro no tenga palabra para hacen el registro ilegible igual que en una ranura.
+        capturas = [("observed_by_resident", (step.get("observed_by_resident") or {}).get("words")),
+                    ("non_intervention", (step.get("non_intervention") or {}).get("words"))]
+        capturas += [(f"framing_use.{name}", (part or {}).get("words"))
+                     for name, part in (step.get("framing_use") or {}).items()]
         for name, part in [(PRIORITY_SLOT, step["priority"]), (EXPECTATION_SLOT, step["expected_by_resident"]),
                            (REASSESSMENT_SLOT, step["reassessment"]["resident"]),
-                           *[(name, part) for name, part in step["reasoning"].items()]]:
+                           *[(name, part) for name, part in step["reasoning"].items()],
+                           *[(name, part) for name, part in capturas if isinstance(part, Mapping)]]:
             if part.get("provenance") not in (RESIDENT_EXPRESSED, UNKNOWN):
                 found.append(f"step {step['n']}: {name} is not read as the resident's")
             if part.get("how") is not None and part["how"] not in (*slots.ORDER, NOT_RECORDED):
@@ -665,6 +832,10 @@ STEP_LINES = (
     ("Observed response", "observed.changes"),
     ("Events of the course", "observed.events"),
     ("Reassessment named", "reassessment.resident"),
+    ("What they said they saw after", "observed_by_resident.words"),
+    ("What they said about ordering nothing", "non_intervention.words"),
+    ("What they made of the handover", "framing_use.handover_impression.words"),
+    ("What they made of the recent-case context", "framing_use.recent_case_context.words"),
     ("Where the simulator decided", "limitations"),
     ("State after", "state_after"),
 )

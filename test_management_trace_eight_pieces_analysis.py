@@ -273,12 +273,20 @@ def captures_that_reach_the_record() -> dict:
                                         if row["reaches_the_record_as_the_screen_reads_it"]),
         "do_not_reach_the_record_today": tuple(row["capture"] for row in rows
                                                if not row["reaches_the_record_as_the_screen_reads_it"]),
-        "the_only_reader_that_exists": ("`clinical_trace._framing_use`, que lee `context['framing_responses']`. Las "
-                                        "claves de `retrospective_capture` y de `non_intervention_capture` no "
-                                        "tienen lector en `clinical_trace`: el registro no las ve."),
-        "and_the_bridge_is_not_wired": ("`clinical_trace_view.clinical_context_of` arma el contexto con `handover` y "
-                                        "`recent_cases` y **no** con `framing_responses`, así que en la pantalla "
-                                        "real `framing_use` queda vacío aunque la captura haya escrito."),
+        # 2026-12-30 (`CT-5`, `TD-837`): las dos frases de abajo describían el estado HASTA ese lector, y la
+        # medición de arriba --que es en vivo-- ya dice otra cosa. Se corrigen en vez de dejarlas contradiciendo al
+        # número que este mismo informe publica. El antes, con su fuente, está declarado en `CB-1`
+        # (`test_trace_capture_bridge_analysis.BEFORE`) y en `docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`.
+        "the_only_reader_that_exists": ("hasta `CT-5` era `clinical_trace._framing_use`, que lee "
+                                        "`context['framing_responses']`, y las claves de `retrospective_capture` y "
+                                        "de `non_intervention_capture` no tenían lector en `clinical_trace`. Desde "
+                                        "`CT-5` las tres lo tienen: `_observed_by_resident` y `_non_intervention` "
+                                        "leen el evento del turno, cada una en su ranura."),
+        "and_the_bridge_is_not_wired": ("hasta `CT-5`, `clinical_trace_view.clinical_context_of` armaba el contexto "
+                                        "con `handover` y `recent_cases` y **no** con `framing_responses`, así que "
+                                        "`framing_use` quedaba vacío en la pantalla real aunque la captura hubiera "
+                                        "escrito. Ahora lo entrega cuando el estado del encuentro lleva respuestas; "
+                                        "un intento que no lleva ninguna sigue sin la clave, que es lo correcto."),
         "approval": NOT_APPROVED,
     }
 
@@ -312,8 +320,10 @@ def the_screen_builds_no_bridge() -> dict:
             "context_keys_the_screen_builds": tuple(sorted(built)),
             "framing_responses_is_among_them": "framing_responses" in built,
             "the_reader_needs_it": "clinical_trace._framing_use reads context['framing_responses']",
-            "what_this_means": ("La pantalla real arma el MATERIAL del encuadre y no la RESPUESTA del residente, "
-                                "así que `framing_use` queda vacío en todo encuentro aunque la captura escriba."),
+            "what_this_means": ("Sobre un intento que no lleva ninguna respuesta guardada, la pantalla arma el "
+                                "MATERIAL del encuadre y no añade la clave de la RESPUESTA, que es lo correcto: no "
+                                "hay ninguna. Hasta `CT-5` tampoco la añadía cuando sí las había, y eso era el "
+                                "defecto; el control de que el puente se arma está en `CB-1`."),
             "approval": NOT_APPROVED}
 
 

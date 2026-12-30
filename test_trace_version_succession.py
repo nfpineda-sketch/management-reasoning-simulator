@@ -49,6 +49,11 @@ VERSION_CON_LA_QUE_NACIO = {
     "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_6.json": "CT-2",
     "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_7.json": "CT-3",
     "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_8.json": "CT-4",
+    # El noveno nacio con `CT-4`: no lo trajo un lector nuevo, sino la reparacion del `NameError` de `STATED`.
+    "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_9.json": "CT-4",
+    "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_10.json": "CT-5",
+    # El undecimo tambien nacio con `CT-5`: lo trajo el recorte de rutas de `curricular_view.py`.
+    "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_11.json": "CT-5",
 }
 
 
@@ -58,7 +63,7 @@ def _bytes(path: pathlib.Path) -> str:
 
 # == 1 · lo que la version nueva incorpora =============================================================================
 
-def test_la_version_es_CT4_y_las_anteriores_siguen_nombradas_en_la_cadena():
+def test_la_version_del_lector_es_la_vigente_y_las_anteriores_siguen_nombradas_en_la_cadena():
     # 2026-12-28: `CT-3`. El contrato de versionado no permite corregir una representacion almacenada, asi que
     # cada lector nuevo es una VERSION nueva y un sucesor. Lo que esta prueba protege no es el numero: es que la
     # version del codigo y la de la ultima fila de la cadena sean la MISMA, y que ninguna anterior se toque.
@@ -66,7 +71,9 @@ def test_la_version_es_CT4_y_las_anteriores_siguen_nombradas_en_la_cadena():
     # `9147db22`), que le dio al registro una ranura propia por paso para el USO que el residente hizo del
     # material. Lo que la prueba protege --la version del codigo y la de la ultima fila son la MISMA-- no cambia y
     # se exige igual en las dos lineas siguientes, que no se tocaron.
-    assert ct.VERSION == "CT-4"
+    # 2026-12-30 (`TD-837`), conteo actualizado: `CT-5`. Lo movió llevar al registro las tres capturas del
+    # encuentro --la retrospectiva, el encuadre y la de un turno sin órdenes--, que ninguna pantalla leía.
+    assert ct.VERSION == "CT-5"
     # 2026-12-28: `CT-3` anadio `SUCCESSOR_7`. La cadena crece de a una fila por version del lector, y lo que esta
     # prueba protege es que la ULTIMA sea la del codigo, no cual es su numero.
     assert example.RECORD_ID == example.CHAIN[-1][1]
@@ -160,7 +167,8 @@ def test_las_representaciones_anteriores_siguen_byte_por_byte():
     # (`9147db22`) y, ya sin cambio de version, la reparacion del `NameError` de `STATED` en
     # `clinical_trace._framing_use` (`FD-GREEN-12`), que cambia el DIGESTO del codigo generador y por eso obliga a
     # un sucesor igual. Lo que importa --que TODAS sigan byte por byte-- se exige en el bucle, intacto.
-    assert len(anteriores) == len(example.CHAIN) - 1 == 9
+    # 2026-12-30 (`TD-837`), conteo actualizado: **diez**. Entró `SUCCESSOR_10`, el sucesor de `CT-5`.
+    assert len(anteriores) == len(example.CHAIN) - 1 == 11
     for name in anteriores:
         ruta = RAIZ / "docs" / "revision" / name
         assert _bytes(ruta) == indice[name]["file_sha256"], f"{name} cambio de bytes"
@@ -195,7 +203,8 @@ def test_la_representacion_nueva_es_un_sucesor_indexado_y_no_una_correccion():
     # 2026-12-29 (`FD-GREEN-39`), conteo actualizado: `CT-4`. Lo que la prueba protege, como ya decia su propio
     # comentario, no es el numero: es que la version de la representacion nueva sea la del codigo y que la anterior
     # quede nombrada y sin tocar.
-    assert nuevo["representation"]["version"] == ct.VERSION == "CT-4"
+    # 2026-12-30 (`TD-837`), conteo actualizado: `CT-5`.
+    assert nuevo["representation"]["version"] == ct.VERSION == "CT-5"
     # Mismos eventos, otra version: el digesto de los eventos NO cambia y el del registro SI.
     # 2026-12-29 (`FD-GREEN-39`): el digesto del TRACE tampoco cambia en este sucesor, y es correcto que no cambie.
     # El noveno no nace de un lector distinto --la version sigue en `CT-4`-- sino de la reparacion del `NameError`

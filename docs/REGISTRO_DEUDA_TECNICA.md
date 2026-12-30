@@ -13088,3 +13088,50 @@ arquitectónica pendiente**, no un número.
 
 **Qué no se tocó.** `clinical_core/`, el lector, los baselines, `validation/`, las instantáneas, las concesiones,
 ningún registro sellado ni `app.py`. Ninguna autoridad se amplió y lo que ve un residente no cambió.
+### TD-842 — dos capas discrepan sobre el mismo comportamiento: una lo cuenta vinculado y la otra no
+
+**Qué pasa.** Al aplicar la tercera afirmación del mandato del 2026-12-30 («registrar una decisión o una reevaluación
+no demuestra que el residente comprende sus consecuencias»), `R3-01·b2` pierde su única evidencia exigible y pasa a
+hueco: `curricular_registry` y `curricular_behaviors` cuentan **29 vinculados y 4 huecos**, donde antes 30 y 3. Pero
+`curricular_linkage.link()` sigue informándolo como `linked` y como `reaching_the_record`, y por eso devuelve
+`linked 30` y `reaching_the_record 30` junto a `through_the_record 29`. La razón es que llega por una **segunda
+ruta**: declara una capacidad (`RECENT_CASE_CONTEXT`) cuyas rutas del registro sí están cableadas, y esa ruta **no
+pasa por `requirement_of`**, que es donde vive la regla de las clases de observación.
+
+**Por qué importa.** Las dos lecturas responden a la misma pregunta —«¿este comportamiento tiene evidencia en el
+registro?»— y dan respuestas distintas sobre el mismo comportamiento. Mientras eso siga así, qué número se publica
+depende de a cuál capa se le pregunte, y la regla que el mandato pidió aplicar queda a medias: la aplica una de las
+dos rutas.
+
+**Qué NO se hizo, y por qué.** No se igualaron los números. Hacer que la capacidad respete `requirement_of` --o lo
+contrario, que la regla ceda ante una capacidad declarada-- es elegir cuál de las dos rutas manda, y eso es una
+decisión docente, no una reparación. Igualarlo a mano habría sido elegirla en silencio, que es justo lo que
+`CLAUDE.md` prohíbe.
+
+**Medición.** `linked 30`, `unlinked 3`, `through_the_record 29`, `through_a_capability 5`, `reaching_the_record 30`,
+sobre `EMERGENCY_MEDICINE_REFERENCE`. Queda exigido en `test_observation_kinds.py::test_e1`, que ahora declara la
+discrepancia por sus cinco cifras en vez de afirmar que las tres capas coinciden.
+
+### TD-843 — `attest` aceptaba la trampa que la propia recopilación de fuentes había anotado
+
+**Qué pasa.** La hoja de verificación de Interna y de Hospital Medicine advierte, con sus palabras, que la versión de
+un documento se lee de la **portada** y «not the file name, which is where the traps live». Medido el 2026-12-30:
+`attest(1, {... "version": "internalmedicinemilestones.pdf" ...})` devolvía
+`A_PREPARED_DECLARATION_THAT_WAS_NOT_REGISTERED`, de modo que la declaración que una persona docente leería antes de
+decidir decía que la versión del documento es el nombre del archivo. Lo mismo con una atestación de marcadores
+(`probe::...`) en todos sus campos, firma incluida.
+
+**Por qué importa.** Nada se registraba --`registered` siempre en `False`-- así que el repositorio no cambiaba de
+estado; lo que cambiaba era lo que alguien leería como «preparado». Una hoja que existe para evitar exactamente ese
+error no puede aceptarlo y llamarlo preparado.
+
+**Qué se hizo.** Se implementó la **mitad comprobable por máquina** de la verificación
+(`test_curriculum_source_prechecks_analysis.py`, `SP-1`): ocho precomprobaciones que no necesitan el documento --la
+versión no es el archivo ni la URL, la URL y el título son los del candidato, la fecha es una fecha, quien firma no
+es un sistema ni un marcador, la convención de páginas nombra una numeración, y una competencia localizada no está
+copiada del marco de Urgencia--. `attest` las corre antes de construir nada y rechaza nombrando la comprobación.
+
+**Lo que esto NO cierra.** La pregunta central de la hoja --si el texto está en el documento, en sus palabras y en la
+página que se cita-- **no tiene ninguna comprobación y no puede tenerla**. Pasar las ocho no verifica nada: ningún
+documento se ha abierto, no se ha tocado la red y los dos marcos siguen `PROVISIONAL_SAMPLE_NOT_AN_OFFICIAL_CURRICULUM`,
+sin poder leer la evidencia de ningún encuentro real.

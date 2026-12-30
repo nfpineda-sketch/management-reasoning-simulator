@@ -69,14 +69,22 @@ def test_e1_emergency_medicine_is_assembled_from_what_this_repository_verified()
     # y los dos del encuadre pasaron a leer la RESPUESTA del residente (`framing_use`, lector `CT-4`), que
     # antes no existía en el registro. Cero preguntas nuevas al residente. `R2-04·b3` pasó de observado a
     # hueco al clasificarlo por lo que pretende observar, y por eso 30 y no 31.
-    assert program["behaviors"] == 33 and program["bound"] == 30 and len(program["mechanism_gaps"]) == 3
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    assert program["behaviors"] == 33 and program["bound"] == 29 and len(program["mechanism_gaps"]) == 4
     gaps = {item["behavior_id"]: item for item in program["mechanism_gaps"]}
     # 2026-12-28 (tarde): las declaraciones escritas que siguen ABIERTAS son las que deben estar; las dos cerradas
     # conservan su texto fuera de la lista de huecos, declaradas cerradas y con qué las cerró.
     assert (set(cb.DECLARED_GAPS) - set(cb.CLOSED_GAPS)) <= set(gaps), gaps
     assert not (set(cb.CLOSED_GAPS) & set(gaps))
     derivados = set(gaps) - set(cb.DECLARED_GAPS)
-    assert len(derivados) == 1 and all(gaps[bid]["declared_gap"]["class"] == cb.GAP_EVIDENCE_CLASS
+    # 2026-12-30: los derivados son dos, `R2-04.b3` y `R3-01.b2`, y los dos por la misma razon: los campos que
+    # llevan son de otra clase de observacion que la que su frase pretende.
+    assert len(derivados) == 2 and all(gaps[bid]["declared_gap"]["class"] == cb.GAP_EVIDENCE_CLASS
                                       for bid in derivados), derivados
     for behavior_id, gap in gaps.items():
         assert gap["declared_gap"]["class"] in cb.GAP_CLASSES

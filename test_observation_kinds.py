@@ -29,7 +29,11 @@ import curricular_view as cv
 # 2026-12-28: de los seis que la regla de `TD-250` dejó sin evidencia exigible, CINCO se cerraron el mismo día
 # nombrando en el léxico las ranuras de razonamiento que el encuentro ya capturaba —sin añadir ninguna pregunta—.
 # Queda `R2-04·b3`, que entró por el otro lado: su frase une dos observables con un «mientras» y sólo uno tiene campo.
-ESPERADOS_SIN_EVIDENCIA = {"R2-04·b3"}
+#: 2026-12-30: entra `R3-01·b2` por la tercera afirmación del mandato («registrar una decisión o una reevaluación
+#: no demuestra que el residente comprende sus consecuencias»), aplicada **derivando** el conjunto débil de
+#: `EVIDENCE_OF_THE_KIND` en vez de escribirlo a mano. Es una pérdida de cobertura y se declara como tal:
+#: 30 vinculados -> 29, huecos 3 -> 4 (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, `TD-836`).
+ESPERADOS_SIN_EVIDENCIA = {"R2-04·b3", "R3-01·b2"}
 #: Los cinco que se cerraron, y con qué ranura. Se conservan nombrados para que un cambio del léxico que los
 #: devuelva a hueco se vea como lo que sería: una pérdida de cobertura, no un ajuste.
 CERRADOS_CON_LO_YA_CAPTURADO = {
@@ -109,7 +113,7 @@ def test_b3_la_regla_se_aplica_a_los_treinta_y_tres_por_igual():
 
 # -- C · la regla muerde, y se dice exactamente dónde ------------------------------------------------------------
 
-def test_c1_seis_comportamientos_reales_pierden_su_evidencia_exigible():
+def test_c1_los_comportamientos_que_pierden_su_evidencia_exigible_lo_dicen_entero():
     todos = _todos()
     perdidos = {bid for bid, item in todos.items() if item["reads"] and not item["bound"]}
     assert perdidos == ESPERADOS_SIN_EVIDENCIA, perdidos
@@ -117,7 +121,8 @@ def test_c1_seis_comportamientos_reales_pierden_su_evidencia_exigible():
         item = todos[bid]
         # tenía campos, y son todos de otra clase
         assert set(item["reads"]) == set(item["reads_corroborating"])
-        assert set(item["reads"]) <= {"priority", "action.orders"}
+        # 2026-12-30: el conjunto débil ya no es esa pareja escrita a mano, sino lo que se deriva de las clases.
+        assert set(item["reads"]) <= set(cb.WEAK_FOR_REASONING)
         # y dice de qué clase se quedó sin evidencia y dónde se leería
         assert set(item["missing_evidence_for"]) <= set(cb.REQUIRES_REASONING)
         assert set(item["would_carry_it"]) <= set(cv.STEP_PATHS)
@@ -256,19 +261,32 @@ def test_d3_lo_corroborante_viaja_en_su_propio_campo_en_los_cinco_desenlaces():
 
 # -- E · una sola fuente de vinculación (`TD-531`) ----------------------------------------------------------------
 
-def test_e1_las_tres_capas_que_releian_la_frase_dan_hoy_el_mismo_numero():
+def test_e1_las_tres_capas_coinciden_salvo_la_segunda_ruta_de_la_vinculacion():
+    """2026-12-30 (`TD-842`): las tres capas dejaron de dar el mismo número, y el sitio exacto se deja medido.
+
+    `curricular_linkage.link()` sigue contando **30** porque `R3-01·b2` le llega por una **segunda ruta** --una
+    capacidad declarada cuyas rutas del registro sí están cableadas-- que no pasa por `requirement_of`. Las dos
+    lecturas discrepan sobre el mismo comportamiento. No se arregla aquí: cuál de las dos rutas manda es una
+    decisión docente, y taparlo igualando el número a mano sería elegirla en silencio.
+    """
     import curricular_registry as cr, curricular_linkage as cl
     programa = cr.programs()["EMERGENCY_MEDICINE_REFERENCE"]
-    assert programa["behaviors"] == 33 and programa["bound"] == 30
-    assert cl.link(programa)["through_the_record"] == 30
-    assert len([x for x in _todos().values() if x["bound"]]) == 30
-    assert len(programa["mechanism_gaps"]) == 3
+    assert programa["behaviors"] == 33 and programa["bound"] == 29
+    assert len([x for x in _todos().values() if x["bound"]]) == 29
+    assert len(programa["mechanism_gaps"]) == 4
+    # la discrepancia, declarada por sus números y no escondida: la lectura por campos baja con las demás, y las
+    # dos que cuentan la CAPACIDAD declarada se quedan en 30, que es la segunda ruta de `TD-842`.
+    enlazado = cl.link(programa)
+    assert enlazado["through_the_record"] == 29
+    assert (enlazado["linked"], enlazado["reaching_the_record"]) == (30, 30)
+    assert enlazado["through_a_capability"] == 5
 
 
 def test_e2_el_clasificador_de_huecos_lee_la_fuente_en_vez_de_releer_la_frase():
     import curricular_registry as cr, curricular_gap_kind as gk
     dicho = gk.classify_program(cr.programs()["EMERGENCY_MEDICINE_REFERENCE"])
-    assert dicho["vocabulary"] == 0 and dicho["mechanism"] == 3
+    # 2026-12-30: 3 -> 4 mecanismos, por `R3-01·b2`. El clasificador lo clasificó solo, leyendo la fuente.
+    assert dicho["vocabulary"] == 0 and dicho["mechanism"] == 4
     assert all(row["source_of_the_class"] == "curricular_behaviors" for row in dicho["classified"])
     # y la contradicción de `R1-06` tiene una sola respuesta
     por_id = {row["behavior_id"]: row for row in dicho["classified"]}
@@ -289,7 +307,8 @@ def test_e3_el_detalle_de_la_capacidad_se_conserva_bajo_la_clase_declarada():
     assert set(cb.CLOSED_GAPS) == {"R1-07·b1", "R2-03·b2"} and cb.WHAT_CLOSED_THEM
     # y donde la frase ya no puede clasificarse, no se inventa una capacidad
     de_evidencia = [row for row in dicho["classified"] if row["declared_gap_class"] == cb.GAP_EVIDENCE_CLASS]
-    assert len(de_evidencia) == 1
+    # 2026-12-30: 1 -> 2, los dos derivados (`R2-04·b3` y `R3-01·b2`), ninguno escrito a mano.
+    assert len(de_evidencia) == 2
     assert all(not row["capability_wired"] and not row["trace_paths"] for row in de_evidencia)
 
 
@@ -298,7 +317,8 @@ def test_e3_el_detalle_de_la_capacidad_se_conserva_bajo_la_clase_declarada():
 def test_f1_la_cobertura_curricular_bajo_y_no_subio():
     """«No aumentes artificialmente la cobertura curricular.» Medido: 29 → 23, y ningún hueco anterior se cerró."""
     todos = _todos()
-    assert len([x for x in todos.values() if x["bound"]]) == 30
+    # 2026-12-30: 30 -> 29. La cobertura vuelve a bajar, y por la misma clase de razón.
+    assert len([x for x in todos.values() if x["bound"]]) == 29
     # 2026-12-28 (tarde): los huecos escritos que siguen ABIERTOS siguen siendo huecos. Los dos del encuadre se
     # cerraron con evidencia que el registro ya lleva (`framing_use`, lector `CT-4`) y están nombrados en
     # `CLOSED_GAPS`: su texto no se borró, se declaró cerrado.

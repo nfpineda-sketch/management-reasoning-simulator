@@ -354,6 +354,51 @@ def probe(draft: Mapping) -> dict:
     }
 
 
+#: EL QUINTO VERBO (2026-12-30, punto 11 del mandato): **probar la evolución y sus alternativas**.
+#:
+#: Lo que `probe` prueba es el arribo: que el borrador se ancle y que el núcleo lo integre. Eso deja una corrida
+#: **plana** como resultado correcto --sin escritores de enfermedad nada debe moverse-- y, por lo mismo, no distingue
+#: un manejo de otro: dos alternativas razonables le salen idénticas. Un taller que sólo ancla el arribo no alcanza
+#: para preparar un caso.
+#:
+#: `evolve` corre el borrador **con** la enfermedad y **con** cada alternativa de manejo, por los mismos puntos de
+#: extensión reutilizables, y devuelve la comparación. No elige ninguna magnitud: la de la enfermedad es la sonda
+#: sintética que el núcleo ya declara y la de los escritores comunes es su tabla provisional. Igual que los otros
+#: cuatro verbos, **no registra nada en el banco** y no autoriza nada.
+NO_EVOLUTION = ("la evolución de desarrollo no es alcanzable desde aquí: esta pantalla no importa el núcleo común, y "
+                "los mecanismos de enfermedad y los escritores comunes de manejo viven en el arnés de desarrollo")
+
+
+def mechanisms_available() -> dict:
+    """Los mecanismos de enfermedad que el borrador puede correr, declarados por el **núcleo**. Sin lector, ninguno."""
+    reader = physiology()
+    evolution = getattr(reader, "evolution", None) if reader is not None else None
+    if evolution is None:
+        return {"mechanisms": {}, "why_there_are_none": NO_EVOLUTION}
+    return {"mechanisms": evolution.disease_mechanisms(), "why_there_are_none": None}
+
+
+def evolve(draft: Mapping, alternatives: Sequence[Mapping] = (), *, mechanism: str | None = None,
+           minutes: int | None = None) -> dict:
+    """Corre la **evolución** del borrador y cada **alternativa de manejo**, y devuelve lo que las separa.
+
+    Sin lector no corre nada y lo dice, que es lo que pasa en la aplicación. Un paso de manejo al que le falte qué
+    declarar **no se rellena**: queda como hueco y la corrida sigue con los demás.
+    """
+    reader = physiology()
+    evolution = getattr(reader, "evolution", None) if reader is not None else None
+    if evolution is None:
+        return {"state": STATES[3], "it_ran": False, "alternatives": [], "mechanism": mechanism,
+                "why_it_did_not_run": [NO_EVOLUTION], "no_state_authorizes": NO_STATE_AUTHORIZES}
+    case = dict(draft.get("case") or {})
+    extra = {} if minutes is None else {"minutes": int(minutes)}
+    out = evolution.alternatives_of(case, tuple(alternatives), mechanism=mechanism, **extra)
+    return {"state": STATES[3], "it_ran": bool(out["no_management"].get("it_ran")),
+            "nothing_is_registered_in_the_bank": ("ni el borrador ni ninguna de sus alternativas entra en el banco "
+                                                  "oficial: esto corre sobre el esqueleto y no lo inscribe"),
+            "no_state_authorizes": NO_STATE_AUTHORIZES, **out}
+
+
 def circuit(proposal: Mapping, *, case_id: str, family: str,
             changes: Mapping[str, Any] | None = None, template_id: str | None = None) -> dict:
     """Los cuatro verbos seguidos, cada uno con su salida, para poder ver el circuito entero de una vez."""

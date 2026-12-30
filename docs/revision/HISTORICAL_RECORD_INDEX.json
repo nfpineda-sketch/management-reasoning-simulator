@@ -29,6 +29,18 @@
       "record_digest": "4e741a28e4d6319a8d7643f91d0db3f24b0e8fcecff92c478063c0165c11f349",
       "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_1"
     },
+    "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_10.json": {
+      "class": "VERSIONED",
+      "file_sha256": "59760e0ef775ea839bc442e84e534f351ed93076f4466635028381b2b14453ff",
+      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_10",
+      "record_digest": "02773d66585603190c1d89159733d099f8523d5a3ca7f53e6f1c614d49e8db56"
+    },
+    "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_11.json": {
+      "class": "VERSIONED",
+      "file_sha256": "dbb0fb8cb375ce9d6e4faccbe868d75035a98319c790cfa1a4cbf394e1e44d5e",
+      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_11",
+      "record_digest": "6d180aa8013d451a304ef37a2aff04ad60f79fb7d78b94c5f1b1dc0fcfbd410f"
+    },
     "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2.json": {
       "class": "VERSIONED",
       "file_sha256": "cbc84bac407482c36f907e3e3d742ee3aa0a1942492026aa07efca3f35d623cd",

@@ -185,37 +185,56 @@ def coverage_under(weak: Sequence[str] | None = None) -> dict:
     }
 
 
-def the_third_claim() -> dict:
-    """Qué pasaría si la tercera afirmación del mandato se aplicara igual que las dos primeras.
+#: El conjunto débil que el repositorio publicaba ANTES de la decisión del 2026-12-30, escrito aquí para que el
+#: ANTES se pueda **volver a medir** y no sólo citar: `coverage_under` toma el conjunto como parámetro, así que con
+#: éste devuelve la cobertura publicada entonces, con el código de hoy. No es una expectativa ni una alternativa
+#: viva: ningún módulo lo lee y nada lo puede seleccionar.
+WEAK_BEFORE_THE_2026_12_30_DECISION: tuple = ("priority", "action.orders")
 
-    «La reevaluación no equivale a comprensión», leída en paralelo exacto con las otras dos: los campos de la
-    reevaluación acompañan a un comportamiento que pretende razonamiento y no lo vuelven observado. **No se
-    adopta**: cambiarlo mueve conteos publicados y es decisión docente, igual que la regla conjuntiva de `TD-250`.
+
+def the_third_claim() -> dict:
+    """La tercera afirmación del mandato, **ya aplicada**, con su antes y su después medidos sobre los mismos 33.
+
+    «Registrar una decisión o una reevaluación no demuestra que el residente comprende sus consecuencias.» Hasta el
+    2026-12-30 el código aplicaba dos de las tres: `WEAK_FOR_REASONING` era una lista escrita a mano con `priority` y
+    `action.orders`, y los dos campos de la reevaluación seguían **fuertes**, de modo que un comportamiento que
+    pretendía razonamiento causal podía quedar observado sólo por la casilla de la reevaluación (`TD-836`).
+
+    Hoy el conjunto se **deriva**: es débil todo campo declarado para una clase que no exige razonamiento. Esta
+    función mide las dos lecturas —la de antes y la de ahora— con el **mismo** código y los **mismos** 33
+    comportamientos, para que la consecuencia se vea y no haya que creerla: **los huecos suben**.
     """
-    extendido = tuple(cb.WEAK_FOR_REASONING) + fields_of_the_claim(REASSESSMENT_IS_NOT_UNDERSTANDING)
-    bajo = coverage_under(extendido)
+    antes = coverage_under(WEAK_BEFORE_THE_2026_12_30_DECISION)
     hoy = coverage_under(None)
+    movidos = [row for row in hoy["rows"]
+               if row["behavior_id"] in {item["behavior_id"] for item in antes["rows"]
+                                         if item["bound_under_this_weak_set"]}
+               and not row["bound_under_this_weak_set"]]
     return {
         "version": VERSION, "claim": REASSESSMENT_IS_NOT_UNDERSTANDING,
+        "weak_for_reasoning_before": WEAK_BEFORE_THE_2026_12_30_DECISION,
         "weak_for_reasoning_today": tuple(cb.WEAK_FOR_REASONING),
-        "weak_for_reasoning_under_the_claim": extendido,
+        "it_is_now_derived_not_listed": tuple(cb.WEAK_FOR_REASONING) == tuple(
+            path for kind, paths in cb.EVIDENCE_OF_THE_KIND.items()
+            if kind not in cb.REQUIRES_REASONING for path in paths),
+        "bound_before": antes["bound"], "gaps_before": antes["gaps"],
         "bound_today": hoy["bound"], "gaps_today": hoy["gaps"],
-        "bound_under_the_claim": bajo["bound"], "gaps_under_the_claim": bajo["gaps"],
-        "behaviors_that_would_change": list(bajo["behaviors_that_change"]),
-        "why_each_would_change": [
+        "behaviors_that_changed": [row["behavior_id"] for row in movidos],
+        "why_each_changed": [
             {"behavior_id": row["behavior_id"], "behavior": row["behavior"],
              "observation_kinds": row["observation_kinds"], "reads": row["reads"],
-             "its_only_required_fields_today": [p for p in row["reads"]
-                                                if p not in cb.WEAK_FOR_REASONING],
+             "its_only_required_fields_before": [p for p in row["reads"]
+                                                 if p not in WEAK_BEFORE_THE_2026_12_30_DECISION],
              "missing_evidence_for": row["missing_evidence_for"],
              "would_carry_it": row["would_carry_it"]}
-            for row in bajo["rows"] if row["changes"]],
-        "the_coverage_moves_down_only": bajo["bound"] <= hoy["bound"],
-        "adopted": False,
-        "it_is_a_faculty_decision": ("Aplicarla baja la cobertura publicada y sube el número de huecos. El mandato "
-                                     "prohíbe inflar la cobertura y no ordena bajarla por su cuenta: qué conjunto "
-                                     "de campos es débil para razonamiento es la misma clase de decisión que "
-                                     "`TD-250` dejó medida y sin adoptar."),
+            for row in movidos],
+        "the_coverage_moves_down_only": hoy["bound"] <= antes["bound"],
+        "adopted": True,
+        "and_the_gaps_rose": hoy["gaps"] > antes["gaps"],
+        "what_it_does_not_do": ("No retira la evidencia de un comportamiento que pretende SÓLO reevaluación: la "
+                               "casilla de la reevaluación sigue siendo la evidencia de su clase. Lo que ya no "
+                               "hace es volver observado el razonamiento causal de un comportamiento que no lleva "
+                               "ninguna palabra del residente sobre el problema."),
         "approval": NOT_APPROVED,
     }
 
@@ -361,20 +380,36 @@ def occasions_positive_control() -> dict:
 # == 6 · la contradicción que esta capa no resuelve ==================================================================
 #: Dos fuentes dicen cosas distintas y elegir en silencio no corresponde (CLAUDE.md). Se declara con las dos citas y
 #: con lo que cada una implicaría, medido.
-OPEN_CONTRADICTION: dict = {
-    "what_the_mandate_says": ("Mandato docente del 2026-12-30: «la reevaluación no equivale a comprensión», en la "
-                              "misma frase y con la misma forma que «las órdenes demuestran ejecución pero no "
-                              "comprensión causal» y «la priorización no equivale a razonamiento»."),
-    "what_the_code_says": ("`curricular_behaviors.WEAK_FOR_REASONING = (\"priority\", \"action.orders\")`, con el "
-                           "comentario «los dos únicos campos que no bastan» y «todo lo demás que el registro lleva "
-                           "son palabras del residente sobre el problema, su expectativa o su reevaluación, y ésas "
-                           "sí evidencian lo suyo». La reevaluación queda declarada FUERTE, por su nombre."),
-    "why_it_is_not_resolved_here": ("Las dos son fuentes del proyecto y la diferencia no es de redacción: cambiar "
-                                    "el conjunto débil mueve los conteos publicados de `TD-559` y `TD-560`. "
-                                    "CLAUDE.md manda señalar la contradicción y pedir decisión."),
-    "what_each_one_implies": "the_third_claim(): los conteos exactos de las dos lecturas y el comportamiento que cambia.",
+#: 2026-12-30: la contradicción que `TD-836` dejó declarada queda **resuelta**, y se conserva entera en vez de
+#: borrarse: lo que una medición dejó abierto se cierra diciendo quién lo cerró y cómo, no quitando la fila.
+RESOLVED_CONTRADICTION: dict = {
+    "what_the_mandate_says": ("Mandato docente del 2026-12-30: «registrar una decisión o una reevaluación no "
+                              "demuestra que el residente comprende sus consecuencias», en la misma frase y con la "
+                              "misma forma que «las órdenes demuestran ejecución pero no comprensión causal» y «la "
+                              "priorización no equivale a razonamiento»."),
+    "what_the_code_said": ("`curricular_behaviors.WEAK_FOR_REASONING = (\"priority\", \"action.orders\")`, escrito a "
+                           "mano, con el comentario «los dos únicos campos que no bastan» y «todo lo demás que el "
+                           "registro lleva son palabras del residente sobre el problema, su expectativa o su "
+                           "reevaluación, y ésas sí evidencian lo suyo». La reevaluación quedaba declarada FUERTE, "
+                           "por su nombre."),
+    "how_it_was_resolved": ("Sin dar la razón a ninguna de las dos redacciones y sin crear una tercera: el conjunto "
+                            "débil pasa a **derivarse** de las propias declaraciones del repositorio —es débil todo "
+                            "campo de una clase que no exige razonamiento (`EVIDENCE_OF_THE_KIND`, "
+                            "`REQUIRES_REASONING`)—, que es la regla que `requirement_of` ya decía en su docstring y "
+                            "que la lista escrita a mano no cumplía. El comentario del código no era falso: la "
+                            "casilla de la reevaluación **sí** evidencia la reevaluación, y un comportamiento que "
+                            "pretende sólo esa clase conserva su evidencia entera. Lo que no evidencia es la "
+                            "comprensión de las consecuencias."),
+    "what_it_cost": ("La cobertura publicada de Medicina de Urgencia baja de 30 a 29 vinculados y los huecos suben "
+                     "de 3 a 4. Se dice así: el mandato prohíbe inflar la cobertura, y ésta es la única dirección "
+                     "en la que esta regla puede mover el conteo."),
+    "what_each_one_implies": "the_third_claim(): los conteos de las dos lecturas y el comportamiento que cambió.",
     "approval": NOT_APPROVED,
 }
+
+#: El nombre anterior, conservado para que ninguna lectura que lo nombre se rompa en silencio. Apunta a la misma
+#: fila, que ya no está abierta.
+OPEN_CONTRADICTION: dict = RESOLVED_CONTRADICTION
 
 
 # == 7 · las guardas de que esto no es un puntaje ====================================================================
@@ -384,6 +419,9 @@ _SCORE_WORDS = ("score", "puntaje", "ranking", "grade", "calificaci", "level", "
 #: clave con un número es un problema.
 _COUNT_KEYS = ("behaviors", "bound", "gaps", "count", "bound_as_published", "gaps_as_published",
                "bound_today", "gaps_today", "bound_under_the_claim", "gaps_under_the_claim",
+               # 2026-12-30: los dos conteos del ANTES de la decisión sobre la reevaluación. Son los mismos conteos
+               # de siempre --vinculados y huecos sobre los mismos 33-- leídos con el conjunto débil anterior.
+               "bound_before", "gaps_before",
                "behaviors_with_more_than_one_required_field", "fields_that_would_all_be_needed",
                "behaviors_whose_required_evidence_is_an_observable")
 

@@ -64,6 +64,26 @@ def identifiers_of(record: Mapping | None) -> dict:
     return {key: value for key, value in found.items() if value}
 
 
+def _framing_responses(record: Mapping | None) -> dict:
+    """Lo que el residente contesto a las casillas del encuadre, leido del estado que el intento ya guarda.
+
+    `framing_capture.record` escribe en el ESTADO del encuentro (`st.session_state.state`), que `curriculum_runtime`
+    persiste en `payload.session.state`; un encuentro cerrado conserva ademas su copia en `encounter_closed_state`.
+    Se leen los dos, en ese orden, y la primera que lleve algo manda: nunca se mezclan. Nunca levanta: un intento sin
+    estado es simplemente un encuentro sin respuestas, que NO es una omision del residente.
+    """
+    session = dict((dict(record or {}).get("payload") or {}).get("session") or {})
+    try:
+        import framing_capture as fc
+        for key in ("state", "encounter_closed_state"):
+            found = fc.responses_of(session.get(key))
+            if found:
+                return found
+    except Exception:
+        return {}
+    return {}
+
+
 def clinical_context_of(record: Mapping | None) -> dict | None:
     """The authored framing this encounter gave the resident, recovered from the case bank (CT-2, closes R1-07.b1).
 
@@ -94,6 +114,15 @@ def clinical_context_of(record: Mapping | None) -> dict | None:
         contexto["handover"] = {"interpretation": impression}
     if recent:
         contexto["recent_cases"] = recent
+    # Y lo que el RESIDENTE dijo de ese material, que es la otra mitad y vive en el estado que el intento ya guarda
+    # (`payload.session.state`, campo `framing_response`). Es el puente que `TD-837` midio que faltaba: hasta hoy
+    # ningun modulo de produccion entregaba esta clave, de modo que `framing_use` salia vacio en TODO encuentro
+    # aunque la casilla hubiera escrito. No se anade ninguna casilla ni ningun campo: se lee el que ya se escribe.
+    # Las dos mitades siguen separadas --el material bajo `handover`/`recent_cases`, la respuesta aqui-- y es
+    # `clinical_trace` quien las mantiene en ranuras distintas con procedencias distintas.
+    respuestas = _framing_responses(record)
+    if respuestas:
+        contexto["framing_responses"] = respuestas
     return contexto or None
 
 
@@ -166,6 +195,12 @@ def _detail(step: Mapping, audience: str) -> None:
     reciente = str(((step.get("context") or {}).get("recent_cases") or {}).get("value") or "").strip()
     if reciente:
         st.caption(_t("Earlier in this simulated shift: ") + reciente)
+    # Y lo que esta persona dijo que hizo con ese material, separado de el y rotulado como suyo (CT-5).
+    for _clave, _etiqueta in (("handover_impression", "You said about the handover: "),
+                              ("recent_case_context", "You said about that earlier exposure: ")):
+        _dicho = str((((step.get("framing_use") or {}).get(_clave) or {}).get("words") or {}).get("value") or "").strip()
+        if _dicho:
+            st.caption(_t(_etiqueta) + _dicho)
     st.markdown("**" + _t("Said before acting") + "**")
     st.caption(_t("Working model: ") + _said((step.get("reasoning") or {}).get("problem_representation"),
                                              "Not stated"))
@@ -179,6 +214,15 @@ def _detail(step: Mapping, audience: str) -> None:
     st.caption(_t("Orders: ") + _orders(step))
     st.markdown("**" + _t("What followed") + "**")
     st.caption(_t("Measured: ") + _response(step))
+    # Lo que el RESIDENTE dijo que vio, cuando lo dijo. Va DESPUES de lo que el encuentro mostro y rotulado como
+    # suyo, porque son dos cosas distintas: que algo cambiara no es que lo viera. Solo se dibuja si hay palabras,
+    # asi que con las compuertas de captura apagadas --que es lo normal-- la pantalla no gana ni una linea.
+    visto = str(((step.get("observed_by_resident") or {}).get("words") or {}).get("value") or "").strip()
+    if visto:
+        st.caption(_t("You said you saw, with the response already in front of you: ") + visto)
+    sin_orden = str(((step.get("non_intervention") or {}).get("words") or {}).get("value") or "").strip()
+    if sin_orden:
+        st.caption(_t("You said about ordering nothing this turn: ") + sin_orden)
     events = ((step.get("observed") or {}).get("events") or {}).get("value") or []
     for item in events:
         st.caption("· " + str(item.get("label") or item.get("kind") or ""))

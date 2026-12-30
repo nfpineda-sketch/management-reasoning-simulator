@@ -226,13 +226,20 @@ def test_b7_the_consolidated_binding_closed_four_gaps_without_widening_any_phras
     # y los dos del encuadre pasaron a leer la RESPUESTA del residente (`framing_use`, lector `CT-4`), que
     # antes no existía en el registro. Cero preguntas nuevas al residente. `R2-04·b3` pasó de observado a
     # hueco al clasificarlo por lo que pretende observar, y por eso 30 y no 31.
-    assert len([item for item in every.values() if item["bound"]]) == 30
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    assert len([item for item in every.values() if item["bound"]]) == 29
     unbound = {key for key, item in every.items() if not item["bound"]}
     # 2026-12-28 (`TD-250`): diez, no cuatro. Los cuatro escritos siguen ahí y los seis nuevos son los que la clase
     # de observación dejó sin evidencia exigible; lo que esta prueba protege --que ninguno de los cuatro cerrados
     # el 2026-12-21 volvió a abrirse, y que ninguna frase se amplió-- sigue protegido más abajo.
     # los huecos declarados que siguen abiertos son subconjunto; los CERRADOS se declaran cerrados y no están
-    assert (set(cb.DECLARED_GAPS) - set(cb.CLOSED_GAPS)) <= unbound and len(unbound) == 3, unbound
+    # 2026-12-30: 3 -> 4 huecos, por la tercera afirmacion del mandato aplicada como regla derivada (`R3-01.b2`).
+    assert (set(cb.DECLARED_GAPS) - set(cb.CLOSED_GAPS)) <= unbound and len(unbound) == 4, unbound
     assert not (set(cb.CLOSED_GAPS) & unbound), "un hueco declarado cerrado no puede seguir abierto"
     # 2026-12-28 (tarde): `R2-04·b3` es la ÚNICA excepción a esta guarda, y se nombra en vez de ablandarla. Se
     # cerró el 2026-12-21 ligándolo a `priority`, y esa vinculación es precisamente la que la decisión docente del
@@ -302,7 +309,13 @@ def test_b8_every_remaining_gap_says_which_problem_it_is_and_what_would_close_it
     # 2026-12-28 (tarde): cinco de los seis se cerraron nombrando en el léxico las ranuras de razonamiento que el
     # encuentro YA capturaba, sin añadir ninguna pregunta. Queda `R2-04·b3`, que entró por el otro lado: su frase
     # une dos observables con un «mientras» y sólo uno tiene campo.
-    assert derived == {"R2-04·b3"}, derived
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    assert derived == {"R2-04·b3", "R3-01·b2"}, derived
     assert cb.COMPOUND_SENTENCE_NOTES["R2-04·b3"]["why"], "la razón del reparto viaja al lado del hueco"
     assert not (derived & set(cb.DECLARED_GAPS)), "una clase derivada no se escribe a mano"
     # un comportamiento con hueco sigue sin poder leerse, y el estado lo dice con su clase al lado

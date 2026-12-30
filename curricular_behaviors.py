@@ -480,10 +480,35 @@ EVIDENCE_OF_THE_KIND: dict = {
 #: `action.orders` **no bastan**: la orden prueba que la acción se indicó, no que se comprendiera.
 REQUIRES_REASONING = (CAUSAL_REASONING, ANTICIPATION, ADAPTATION)
 
-#: Los dos campos que la decisión nombra, y los únicos que no bastan. No son «campos malos»: son los que dicen QUÉ
-#: se hizo y QUÉ se puso primero, y ninguna de esas dos cosas es la comprensión. Todo lo demás que el registro lleva
-#: son palabras del residente sobre el problema, su expectativa o su reevaluación, y ésas sí evidencian lo suyo.
-WEAK_FOR_REASONING = ("priority", "action.orders")
+#: Los campos que NO bastan para un comportamiento que pretende observar razonamiento. No son «campos malos»: cada
+#: uno es la evidencia legítima de SU clase, y lo que dicen no es la comprensión de las consecuencias.
+#:
+#: 2026-12-30: este conjunto **se deriva** y ya no se escribe a mano. La regla es la que `requirement_of` siempre
+#: declaró en su docstring —«la evidencia que lo vuelve observado tiene que venir de un campo de esa clase»— y que la
+#: lista escrita a mano no cumplía: era débil lo que estuviera en la lista, no lo que fuese de otra clase. Débil es
+#: ahora, exactamente, todo campo declarado en `EVIDENCE_OF_THE_KIND` para una clase que **no** exige razonamiento.
+#:
+#: QUÉ MUEVE, Y POR QUÉ SUBEN LOS HUECOS. Entran los dos campos de la reevaluación, porque reevaluar es evidencia de
+#: `REASSESSMENT` y no de `CAUSAL_REASONING`. Es la tercera afirmación del mandato —«registrar una decisión o una
+#: reevaluación no demuestra que el residente comprende sus consecuencias»— y la contradicción que `TD-836` dejó
+#: declarada entre ese mandato y el comentario que aquí decía lo contrario («y ésas sí evidencian lo suyo»). La
+#: resolución no niega ese comentario: la casilla de la reevaluación **sí** evidencia la reevaluación, y un
+#: comportamiento que pretende sólo esa clase conserva su evidencia entera. Lo que no evidencia es la comprensión.
+#:
+#: La consecuencia se dice sin adorno: la cobertura de Medicina de Urgencia pasa de **30 de 33 vinculados y 3
+#: huecos** a **29 y 4**, y el único comportamiento que se mueve es `R3-01·b2` («Compares that action with monitored
+#: reassessment using the actual response»), que pretende `CAUSAL_REASONING` y `REASSESSMENT` y sólo lleva las dos
+#: casillas de la reevaluación. **Los huecos suben**: ésa es la única dirección en la que esta regla puede mover el
+#: conteo, y el mandato prohíbe inflar la cobertura para reducirlos. Medido antes de aplicarlo: la regla derivada da
+#: el mismo resultado, comportamiento por comportamiento, que añadir los dos campos a mano
+#: (`test_curricular_coverage_reconciliation_analysis.the_third_claim`), así que el cambio es de fundamento y no de
+#: criterio.
+WEAK_FOR_REASONING = tuple(path for kind, paths in EVIDENCE_OF_THE_KIND.items()
+                           if kind not in REQUIRES_REASONING for path in paths)
+
+#: Y los que SÍ bastan, por la misma derivación y en el mismo sitio: ningún campo está en los dos.
+STRONG_FOR_REASONING = tuple(path for kind, paths in EVIDENCE_OF_THE_KIND.items()
+                             if kind in REQUIRES_REASONING for path in paths)
 
 #: El léxico de la INTENCIÓN, separado del léxico de los campos: qué pretende observar la frase, no dónde se leería.
 #: Cada entrada se escribió leyendo los 33 comportamientos del currículo y ninguna nombra un desafío.
