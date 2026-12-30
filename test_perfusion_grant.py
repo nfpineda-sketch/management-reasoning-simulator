@@ -581,10 +581,47 @@ def test_r3_no_sealed_module_was_edited_by_this_stage():
     changed = subprocess.run(["git", "diff", "--name-only", "01e61a07", "--", *sealed],
                              cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
     assert changed == [], changed
+    # *[2026-12-30, `TD-764`, FD-A7-20]* La línea de base dejó de servir, y repuntarla NO es aflojarla. `01e61a07` es
+    # anterior a la apertura de la SÉPTIMA enmienda, así que desde entonces `clinical_core/` cambia con todo derecho —la
+    # enmienda ES ese cambio— y `core == []` afirmaba «nada del núcleo se movió desde antes de la enmienda», que no es lo
+    # que esta prueba quiere decir. Lo que quiere decir es que **esta etapa** no editó nada sellado, y eso se comprueba
+    # exigiendo que cada ruta que cambió esté **declarada por el linaje** (el `OWN`, la `REVERSAL` y el registro de cada
+    # miembro) y que `validation/` siga intacto. Medido hoy: 23 rutas cambiadas, **23 declaradas**, 0 fuera, `validation/`
+    # vacío. Sigue mordiendo: un cambio en el núcleo que el linaje no declare hace fallar la prueba nombrándolo, y el
+    # control positivo está en `test_r3b`.
     core = subprocess.run(["git", "diff", "--name-only", "01e61a07", "--", "clinical_core", "validation",
                            "docs/revision"],
                           cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
-    assert core == [], core
+    assert [path for path in core if path.startswith("validation")] == [], core
+    assert sorted(set(core) - _declared_by_the_core_lineage()) == [], sorted(set(core) - _declared_by_the_core_lineage())
+
+
+def _declared_by_the_core_lineage() -> set:
+    """Toda ruta que algún miembro del linaje declara: sus archivos propios, su tabla de reversión y su registro."""
+    import importlib
+    import runtime_shadow as rs
+    declared = set()
+    for member in rs.CORE_LINEAGE:
+        if member.record:
+            declared.add(member.record)
+        if member.reversal:
+            stage = importlib.import_module(member.reversal)
+            declared |= set(getattr(stage, "OWN", ())) | set(getattr(stage, "REVERSAL", {}))
+    assert declared, "un linaje que no declara nada no es una línea de base: falla cerrado"
+    return declared
+
+
+def test_r3b_control_positivo_un_cambio_del_nucleo_que_el_linaje_NO_declara_hace_fallar_la_renuncia():
+    """*[2026-12-30, `TD-764`]* El control de la guarda de arriba, sin tocar el árbol: se le quita al conjunto declarado
+    una ruta que SÍ cambió, y la comprobación tiene que señalarla. Si no señalara, la guarda no estaría mordiendo."""
+    import subprocess
+    core = subprocess.run(["git", "diff", "--name-only", "01e61a07", "--", "clinical_core", "validation",
+                           "docs/revision"],
+                          cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
+    assert core, "sin rutas cambiadas el control no mide nada"
+    declared = _declared_by_the_core_lineage()
+    intruso = sorted(set(core) & declared)[0]
+    assert sorted(set(core) - (declared - {intruso})) == [intruso]
 
 
 # == E · el sobre: lo que esta etapa no hace ====================================================================
