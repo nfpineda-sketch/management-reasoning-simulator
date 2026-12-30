@@ -64,6 +64,26 @@ entorno docente de revisión ya hacía («sólo desarrollo, un solo proceso»).
 
 ## 4. El comando
 
+**La vía corta, y la que recomiendo**: el laboratorio trae su propio lanzador, que dibuja **exactamente la
+misma página** y no obliga a montar cuentas ni a tener papel docente. Desde la raíz del repositorio:
+
+```bash
+MRS_CANDIDATE_LAB=on MRS_PHASE3_SHADOW=shadow_compare MRS_OFFLINE_CASES=1 \
+MRS_CANDIDATE_LAB_STORE="$(mktemp -d)" python3.11 -m streamlit run candidate_lab/launch.py
+```
+
+Después: **Open the encounter** → escribir la orden → **Send**.
+
+- Para **ver moverse** los cinco campos: consulta de gastroenterología, 1 L de salino, 2 unidades de glóbulos,
+  reevaluar a los 30 minutos.
+- Para ver **el otro lado**, el curso sin tratar: `Reassess in 120 minutes.` como única orden.
+
+**No es una puerta trasera, y está comprobado por dos pruebas**: una dibuja ese mismo archivo —de modo que lo que
+se prueba es lo que se abre— y la otra comprueba que con una bandera de autoridad nombrada **se niega, enumera el
+problema y no ofrece botón**, y que ningún módulo de la aplicación lo importa.
+
+## 4 bis. La vía larga, por la aplicación completa
+
 Desde la raíz del repositorio, en la rama autorizada:
 
 ```bash
@@ -85,14 +105,31 @@ razones ajenas al laboratorio.
 
 Medido sobre el laboratorio tal como está publicado, para que nadie espere de más:
 
-- **8 de 17 campos** del núcleo tienen procedencia dentro del laboratorio.
-- **Sólo 4 se mueven**: las tres presiones y el relleno capilar.
-- **SpO₂, frecuencia respiratoria y lactato no cambian ni una vez** en 110 minutos.
-- **6 de 11 invariantes no protegen nada aquí**, comprobado por control positivo invariante a invariante.
+Los cinco campos de la etapa del 2026-12-30 **entraron**: tres se mueven y dos se declaran con su razón.
 
-Ampliar esos campos —hemoglobina, consciencia, equilibrio ácido-base, lactato dinámico y los efectos del control
-de la fuente— es la prioridad declarada de la etapa siguiente. **Un campo que aparece y no se mueve promete algo
-que no cumple**, así que mientras no se mueva se declara con su procedencia y se dice que no se mueve.
+| campo | qué hace | medido |
+|---|---|---|
+| **hemoglobina** | **se mueve** | transfundir 2 unidades la sube de 6,700 a **8,463** g/dL; 1 L de cristaloide la **baja** a 6,529; sin órdenes, 6,605 |
+| **consciencia** | **se mueve** | sin tratar 0 → 1 → 2 en los minutos 31 y 91; reanimado y con la fuente controlada, **plana en 0** |
+| **control de la fuente** | **se mueve** | la pérdida pasa de 2,4625 a **0,25 mL/min** al minuto 60; sin interconsulta la lectura **dice** que nunca se controló, en vez de dejar un hueco |
+| **equilibrio ácido-base** | **declarado**, como testigo | el núcleo lo **rechaza para este perfil** y lo dice dentro de la celda; el testigo corre aparte y **nunca rellena las celdas del paciente** |
+| **lactato** | **declarado**, con su razón | recorre las cuatro posiciones de su banda y da **un solo valor a un decimal**; lo que lo bloquea no es esa constante |
+
+De los once invariantes, los vacíos pasaron de **seis a uno**.
+
+Tres hallazgos que conviene leer antes de sacar conclusiones de lo que se ve en pantalla:
+
+- **Sangrar casi no mueve la concentración de hemoglobina**, y eso **no es un defecto**: una hemorragia se lleva
+  volumen y glóbulos a la vez, y lo único que diluye es el relleno de plasma.
+- **La saturación no cae por una hemoglobina que baja** (D3): con la hemoglobina cayendo, la SpO₂ tiene **un solo
+  valor distinto** en 120 minutos, y lo mismo en los cuatro brazos.
+- **Lo que mueve la consciencia es la presión y la saturación**, no el canal neurológico común: ese canal vale
+  **0,0000 en los 120 minutos** de los dos brazos y los dos casos.
+
+**Un campo que aparece y no se mueve promete algo que no cumple**, así que los dos que no se mueven lo dicen en la
+celda. Y el techo de esta familia **ya no es técnico**: de los ocho campos que siguen faltando, tres están negados
+por `GI-D3`, cuatro son etiquetas que el núcleo no produce y uno es el nivel de consciencia. **Ninguno se
+desbloquea con más plomería**: hacen falta decisiones clínicas.
 
 ## 6. Lo que una sesión aquí no demuestra
 
