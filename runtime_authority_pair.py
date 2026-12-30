@@ -121,7 +121,15 @@ FIFTH_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_7"
 #: reciben una versión nueva (presión **V12**, norepinefrina **V10**). Una entrada aparte para el mismo `version_id`
 #: con otro digesto ensancharía lo aceptado —admitiría un árbol que el vivo ya no construye—, y esto lo estrecha. La
 #: regla de arriba no cambia y la condición `certified` tampoco.
-FIFTH_REBOUND_CORE_DIGEST = "a6c97f4b63732fe7100645c4cfcca06f345da0853bff51823dc2db912984d07b"
+#: *[2026-12-30, `TD-762`]* Y volvió a cambiar al **componerse la puerta del LISTADO de la vista histórica a lo
+#: largo de la cadena** —el mapa de fuentes del congelamiento se construía con `rglob` y devolvía rutas llanas, y
+#: cada `aN_bytes` leía de DISCO el archivo que su propia tabla no declara, así que los 21 módulos de la reparación
+#: del mecanismo se leían con sus bytes VIVOS—, otra vez sobre las MISMAS 154 fuentes y con cada edición DECLARADA
+#: en la tabla de reversión de la propia etapa: los seis árboles anteriores recomputan sus digestos sellados. Sigue
+#: siendo el mismo miembro y sigue sin certificar, así que se re-liga **en el sitio** por la razón de arriba —una
+#: entrada aparte para el mismo `version_id` ensancharía lo aceptado, y esto lo estrecha—, con concesiones nuevas
+#: (presión **V13**, norepinefrina **V11**). La condición `certified` no se toca.
+FIFTH_REBOUND_CORE_DIGEST = "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08"
 
 #: Las re-ligaciones registradas, declaradas UNA vez y leídas en los tres sitios que las necesitan: la lectura viva
 #: (que añade el bloque de la predecesora sólo para un sucesor registrado), la comprobación de la lectura y la lista de

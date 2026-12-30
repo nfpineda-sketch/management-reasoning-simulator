@@ -1352,8 +1352,13 @@ CORE_LINEAGE = (
     # It discharges nothing, because relaxing a reversible arrival burden needs a time constant this stage does not
     # have and does not invent. Its record is OPEN until a certification is written, and it stands on a CANDIDATE
     # predecessor, so it cannot be certified before the sixth: the gate reads the record's status, not this tuple.
+    # *[2026-12-30, TD-762]* The candidate's digest moved again -- the same 154 sources -- when the composed
+    # historical view's LISTING gate was composed along the chain: that gate built its source map with ``rglob``
+    # and handed back plain paths, and each stage read from DISK the module its own table does not declare, so
+    # the 21 modules of the mechanism repair were read with their LIVE bytes. Every edit is DECLARED in this
+    # stage's own reversal table, so the six earlier trees recompute to their sealed digests, byte for byte.
     CoreVersion("PHASE2_AMENDMENT_7", "PHASE2_AMENDMENT_6",
-                "a6c97f4b63732fe7100645c4cfcca06f345da0853bff51823dc2db912984d07b",
+                "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08",
                 "docs/revision/PHASE2_AMENDMENT_7.json", reversal="clinical_core.amendment_7"),
 )
 

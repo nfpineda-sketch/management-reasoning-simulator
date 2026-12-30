@@ -109,7 +109,7 @@ def test_six_grants_are_registered_and_the_five_older_ones_are_what_they_were():
     for earlier, later in zip(walk, walk[1:]):
         assert dict(grants.SUPERSEDED[earlier])["by"] == later, (earlier, later)
     assert set(grants.SUPERSEDED) == set(walk[:-1])
-    assert all(any(tag in entry["decision_reference"] for tag in ("FD-TONE", "FD-A4", "FD-A5", "FD-A6", "FD-A7"))
+    assert all(any(tag in entry["decision_reference"] for tag in ("FD-TONE", "FD-A4", "FD-A5", "FD-A6", "FD-A7", "FD-VIEW"))
                for entry in grants.SUPERSEDED.values())
     assert grants.LIVE_GRANT_ID == walk[-1] and grants.LIVE_GRANT["grant_id"] == walk[-1]
     assert grants.LIVE_GRANT_FINGERPRINT == grants.LIVE_GRANT["fingerprint"]
