@@ -467,11 +467,29 @@ def test_u24_the_app_call_site_observes_after_the_engine_and_reads_the_settled_l
 # -- P3-11-17, P3-11-18: cost ------------------------------------------------------------------------------
 
 def test_u25_the_double_run_costs_what_it_costs_and_nothing_pathological(evidence):
+    """`TD-821` (2026-12-30): la medición histórica se conserva, y la GARANTÍA ya no es el cociente.
+
+    Esta prueba medía `legacy_and_shadow_s / legacy_s < 4`, con su propio comentario diciendo que no hay umbral
+    elegido. `TD-820` quitó del camino de cada `Encounter` el re-parseo de `app.py`, que era una **constante grande
+    sumada a los dos lados** del cociente: lo empujaba hacia 1 y enmascaraba la sobrecarga real de la sombra. En
+    absoluto todo mejoró —el recorrido heredado de ~4,4 s a ~0,24 s, el doble recorrido de ~6 s a ~1,3 s— y lo que
+    la sombra AÑADE casi no cambió, así que el cociente que apareció, 5,38, es el primero que no está diluido.
+
+    El mandato del 2026-12-30 pide separar las seis cantidades, conservar la medición histórica, **no** adoptar
+    5,38 como límite nuevo y **no** restaurar operaciones innecesarias para que el 4 vuelva a cumplirse. Así que
+    aquí se conserva y se comprueba la medición histórica —los tres campos, calculados igual— y las garantías de
+    rendimiento viven en `test_shadow_performance.py`, sobre cantidades que una regresión real mueve: coste por
+    minuto simulado, coste por minuto espejado, latencia por turno y el arranque, que se paga una vez.
+    """
     for case in evidence["cases"]:
         timing = case["timing"]
         assert timing["legacy_s"] > 0 and timing["ratio"] is not None
-        # No threshold is chosen here (none is authorized): only a pathological order of magnitude fails.
-        assert timing["ratio"] < 4, timing
+        assert timing["legacy_and_shadow_s"] > timing["legacy_s"], timing
+        assert timing["ratio"] == pytest.approx(timing["legacy_and_shadow_s"] / timing["legacy_s"], rel=0.02), timing
+    # y la garantía no se perdió al mudarse: el arnés que la tiene declara sus cuatro techos y los mide
+    import test_shadow_performance as perf
+    assert (perf.BUILD_SHARE_OF_STARTUP, perf.LEGACY_MS_PER_SIMULATED_MINUTE,
+            perf.SHADOW_INCREMENT_MS_PER_MIRRORED_MINUTE, perf.PERCEIVED_LATENCY_S) == (10, 2.5, 8.0, 0.25)
 
 
 def test_u26_the_artifacts_of_a_whole_battery_are_small_and_the_default_is_the_minimal_trace(evidence):

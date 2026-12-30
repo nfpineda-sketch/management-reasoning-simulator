@@ -25,7 +25,7 @@ autoridad, el lector, `clinical_core/`, `validation/`, los baselines ni ningún 
 - entradas del registro único (`docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`): **116**, todas clasificadas por el antecesor
 - deudas que el mandato nombra y el antecesor no clasificaba: **6** (`TD-250`, `TD-531`, `TD-623`, `TD-690`, `TD-803`, `TD-821`)
 - **total de esta matriz: 122**
-- encabezados de deuda que el registro de deuda tiene hoy: 475; esta
+- encabezados de deuda que el registro de deuda tiene hoy: 476; esta
   matriz clasifica sólo los que el mandato nombra, y no duplica el contenido de ninguno
 
 Los encabezados de las seis se **leen** del registro de deuda, no se copian: si uno se renombra o
@@ -36,10 +36,10 @@ desaparece, esta reconciliación falla cerrado. Lo que cada una dice sigue en su
 | `TD-250` | Un vínculo con varios campos lee la acción como si fuera el razonamiento del residente | 2887 |
 | `TD-531` | Contradicción abierta: ¿los dos comportamientos de `R1-06` ligan a la reevaluación, o siguen siendo huecos de reflexión? | 8867 |
 | `TD-623` | la invariancia de la Enmienda 4 compara contra un árbol de hace cuatro enmiendas, y ya no cuadra | 10097 |
-| `TD-690` | 21 guardas preguntan por **un solo eslabón** del linaje, y declarar la reparación en la séptima no las cierra | 11343 |
-| `TD-690` | continuación · **CERRADA en 33 de 36** el 2026-12-29, rama `phase-10-grant-rebind` | 11681 |
+| `TD-690` | 21 guardas preguntan por **un solo eslabón** del linaje, y declarar la reparación en la séptima no las cierra | 11365 |
+| `TD-690` | continuación · **CERRADA en 33 de 36** el 2026-12-29, rama `phase-10-grant-rebind` | 11703 |
 | `TD-803` | la reparación de TD-597 dejó atrás dos mediciones que fijaban el árbol anterior | 11221 |
-| `TD-821` | el umbral de coste del doble recorrido se cumplía gracias a trabajo desperdiciado | 12240 |
+| `TD-821` | el umbral de coste del doble recorrido se cumplía gracias a trabajo desperdiciado — **CERRADA (2026-12-30)** | 12262 |
 
 ## La correspondencia entre las siete clases del antecesor y las siete del mandato
 

@@ -12259,7 +12259,7 @@ Era falso: `_anchor_state` le pedía `load_engine`. Queda corregido en su sitio,
 **Criterio de retiro:** ninguno. La guarda nueva es la que mantiene la propiedad; si alguien vuelve a cablear un
 arnés a un módulo alcanzable, cae antes de que el camino llegue al núcleo.
 
-### TD-821 — el umbral de coste del doble recorrido se cumplía gracias a trabajo desperdiciado
+### TD-821 — el umbral de coste del doble recorrido se cumplía gracias a trabajo desperdiciado — **CERRADA (2026-12-30)**
 
 **ABIERTA (2026-12-30, Fase 11. Es el residuo de `TD-820` y no se tapó.)** Al quitar el arnés de análisis del camino
 de la aplicación, `pilot_acceptance.Encounter` dejó de volver a leer y ejecutar `app.py` **en cada construcción**
@@ -12298,6 +12298,102 @@ estado ni de lo que ve el residente —el texto visible de un encuentro completo
 Y no se relajó ninguna guarda para obtener verde: la prueba queda **roja y declarada**.
 
 **Criterio de retiro:** una decisión docente elige 1 o 2; entonces `test_u25` vuelve a medir lo que dice medir.
+
+**CÓMO SE CERRÓ (2026-12-30, rama `phase-12-measurement`).** El mandato docente del 2026-12-30 no eligió ni 1 ni 2:
+pidió una tercera salida —«reformula las mediciones de rendimiento distinguiendo: tiempo absoluto del motor
+heredado, tiempo absoluto de ejecución con el núcleo, costo incremental de la sombra, latencia percibida por el
+usuario, costo de arranque y carga, variabilidad entre ejecuciones. Conserva la medición histórica. No adoptes
+automáticamente el cociente 5,384 como límite nuevo ni restaures operaciones innecesarias para que vuelva a
+cumplirse el cociente anterior. Establece garantías que detecten regresiones reales de rendimiento»—. Eso es lo que
+se hizo, en `test_shadow_performance.py` (11 pruebas, 9 s).
+
+**[MEDIDO] Las seis cantidades, separadas** (`gi_bleed_72f`, 17 escenarios, 19 turnos, 802 minutos simulados y 802
+espejados; mínimo de 3 corridas, con la dispersión al lado):
+
+| cantidad | mínimo | mediana | máximo | dispersión |
+|---|---|---|---|---|
+| tiempo absoluto del motor heredado | 0,311 s | 0,313 s | 0,588 s | 1,89 |
+| tiempo absoluto con el núcleo | 1,579 s | 1,591 s | 1,836 s | 1,16 |
+| costo incremental de la sombra | 1,247 s | 1,268 s | 1,278 s | **1,02** |
+| latencia percibida por turno, con el núcleo | 25 ms | 25 ms | 26 ms | 1,04 |
+| latencia percibida por turno, sin él | 9 ms | 10 ms | 10 ms | 1,11 |
+| costo de arranque y carga (`app.py` → `INITIAL_STATE`) | 0,253 s | 0,261 s | 0,282 s | 1,12 |
+| costo de construir un encuentro | **0,9 ms** | 0,9 ms | 1,4 ms | 1,50 |
+
+Por unidad de trabajo: **0,39 ms por minuto simulado** el recorrido heredado, **1,56 ms por minuto espejado** lo que
+la sombra añade, 1,97 ms por minuto simulado el doble recorrido. El cociente histórico de esta corrida: **5,08**.
+
+**Hallazgo que decide la forma de la garantía.** La cantidad **estable** es la que la sombra AÑADE (dispersión 1,02
+entre corridas); la **ruidosa** es el recorrido heredado solo (1,89), que es justamente el denominador del cociente.
+Un cociente con un denominador de tres décimas de segundo que varía el doble entre corridas no mide coste: mide
+ruido. Y la separación deja ver lo que el cociente escondía: **el arranque cuesta 253 ms y construir un encuentro
+0,9 ms**, 280 veces menos; eso es exactamente lo que `TD-820` sacó del camino.
+
+**Las cuatro garantías, cada una con la regresión que caza y su holgura de hoy.** Son techos de ingeniería sobre
+tiempo de máquina —ni magnitudes clínicas ni parámetros—, se evalúan sobre el **mínimo** de 3 corridas porque el
+ruido sólo suma tiempo, y ninguna es 5,384:
+
+1. **G1 · el arranque se paga una vez y no por encuentro**: construir un encuentro × 10 < cargar la aplicación desde
+   su fuente. Es un cociente entre dos costes del **mismo proceso**, así que no depende de la máquina. Holgura 28×.
+2. **G2 · el recorrido heredado no se vuelve caro**: ≤ 2,5 ms por minuto simulado. Antes de `TD-820` la misma
+   batería del mismo caso costaba 4,738 s sobre esos 802 minutos, o sea **5,9 ms/minuto**: este techo habría puesto
+   rojo aquel desperdicio el día que entró. Holgura hoy 6×.
+3. **G3 · lo que la sombra añade no crece**: ≤ 8 ms por minuto espejado. Holgura 5×.
+4. **G4 · la latencia percibida por turno**: ≤ 0,25 s con el núcleo corriendo. Holgura 10×.
+
+**[MEDIDO] Los controles adversariales, en las dos direcciones.** (a) Reintroducido el re-parseo de `app.py` en cada
+`Encounter` —la regresión real que `TD-820` quitó—, **G1 falla**; retirado, pasa. (b) Inyectado un coste de 10 ms por
+minuto espejado dentro de `ShadowSession.observe`, el cociente de G3 sube de 1,28 a **11,21 ms/minuto espejado** y
+**G3 falla**; retirado, vuelve a 1,28 y pasa. (c) La mejora que ya ocurrió **no** hace fallar ninguna de las cuatro.
+
+**Qué se conservó.** `runtime_shadow_evidence.battery_evidence` **no se tocó**: `legacy_s`, `legacy_and_shadow_s` y
+`ratio` se siguen calculando y publicando exactamente igual, y `test_u25` ahora comprueba que siguen ahí y que el
+cociente es el de siempre, sin ponerle techo —ni el 4 viejo ni el 5,38 nuevo—. No se restauró ninguna operación
+innecesaria: al revés, G1 **falla** si el desperdicio vuelve.
+
+### TD-822 — las guardas que barren el árbol se tragaban `.claude/worktrees/` — **CERRADA (2026-12-30)**
+
+**Qué pasaba.** Dieciséis arneses barren el árbol entero con `ROOT.rglob("*.py")` para preguntar quién escribe, quién
+lee o quién importa algo. Mientras un agente trabaja, su copia del repositorio vive **dentro** del árbol, en
+`.claude/worktrees/<nombre>/`, y el barrido la contaba: la misma guarda pasaba en un árbol limpio y fallaba en el
+árbol principal nombrando rutas como `.claude/worktrees/agent-XXXX/clinical_core/closure_guard.py`. Consecuencia
+práctica: **nadie podía verificar localmente sin aprender a distinguir rojas espurias a mano**.
+
+**[MEDIDO] Cuántas guardas lo necesitaban de verdad: tres.** Se corrieron los dieciséis archivos (747 pruebas) con un
+worktree anidado vivo y sin él, sobre la misma cabeza. La diferencia son **exactamente tres** pruebas, y ninguna más:
+
+| prueba | qué nombraba |
+|---|---|
+| `test_clinical_core_distributive_tone.py::test_nothing_anywhere_in_the_repository_writes_the_burden` | 7 rutas dentro del worktree |
+| `test_clinical_core_systemic_stress.py::test_only_the_declared_modules_build_the_stress_change` | ídem |
+| `test_phase3_site_review.py::test_f4_...clock_mentions_and_the_known_callers...` | ídem |
+
+Las otras trece ya se protegían **cada una por su cuenta**, con `.claude` escrito a mano dentro de su propio filtro
+por archivo: no estaban rotas, pero repetían trece veces una regla que no se decía en ningún sitio.
+
+**Cómo se cerró: un enumerador, y la razón escrita una vez.** `test_tree_sources.py` (nuevo, prefijo `test_`, no
+mueve el censo de módulos raíz) enumera el árbol saltando **un directorio** —`.claude/`, que el propio `.gitignore`
+ignora entero salvo las dos skills versionadas, y dentro del cual lo que hay es *otra copia del repositorio*—. No es
+una lista de excepciones por archivo, no es un `skip` y no cambia el alcance de ninguna guarda dentro del proyecto.
+Las 25 enumeraciones recursivas desde la raíz, en 16 archivos, pasan por él; los filtros propios de cada guarda
+**no se tocaron**.
+
+**[MEDIDO] Los controles adversariales, en las dos direcciones.** (a) Inyectado un módulo raíz real que las tres
+guardas deben cazar —con `VasodilationChange(`, `SystemicStressChange(` y una escritura de `sim_time`—, **las tres lo
+cazan** y lo nombran; retirado, vuelven a verde. (b) Con un worktree anidado vivo, los dieciséis archivos dan un
+conjunto de rojas **idéntico** al del árbol limpio (155 = 155, ninguna nueva y ninguna que desaparezca). (c) El
+enumerador mismo se prueba en las dos direcciones sobre un árbol de juguete, y se comprueba que `rglob` crudo **sí**
+cuenta los worktrees, que es el defecto que esto cierra.
+
+**La guarda del arreglo.** `test_a4` lee el AST de cada `test_*.py` de la raíz y falla si alguien vuelve a barrer el
+árbol entero con `rglob` crudo. Distingue la raíz del repositorio de un subpaquete —`clinical_core.rglob("*.py")` no
+se persigue— por cómo está ligado el nombre, no por una lista, y tiene su propio control. Al escribirla apareció un
+decimosexto archivo que el censo textual no había visto (`test_phase10_other_families.py`, con `AQUI.rglob`).
+
+**Lo que NO es.** No es `test_integration_cost.py::test_k1`: **medido**, esa roja no la mueven los worktrees —el
+documento publicado dice 2814 nodos / 7751 aristas y el generador produce 2819 / 7760 en un árbol limpio del mismo
+commit, dentro y fuera de pytest, con y sin worktrees anidados—. Es un defecto distinto y previo, y esta rama no lo
+toca: su `render_all()` es **byte por byte** el mismo que el de la cabeza base.
 
 ### TD-804 — el arribo certificado de ACS no lee la severidad de llegada, y el mapeo no lo declara
 
