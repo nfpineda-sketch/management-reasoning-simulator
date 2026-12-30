@@ -12935,3 +12935,53 @@ que **no había diferencia fisiológica entre etapas**: había una vía equivoca
 defecto del núcleo** y repararlo allí exige una enmienda, con su invariancia y su reconstrucción histórica; no se hace
 desde una prueba. Mientras tanto, cualquier llamador nuevo que bifurque por esa bandera repetirá el error, de modo que
 la regla práctica es: **el arribo de un caso es `derived.arrival_state`, siempre**.
+
+## TD-860 — el rasgo de control de la fuente sale PRESENTE al revés en las veinte trayectorias de la etapa 3B
+
+**Qué pasa.** `trajectory_package.groups.features_of` mide el rasgo `DEFINITIVE_SOURCE_CONTROL` buscando la frase
+«definitive control» en el propósito, el título y la frontera del ítem, y descartándolo sólo si encuentra «no definitive
+control». En el conjunto del opioide, para el que se escribió, acierta. En las **veinte** trayectorias de
+`PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2` sale **presente**, que es lo contrario de lo que la trayectoria declara: la
+frontera dice «*definitive control of the bleeding source is **outside** this development model*» —contiene la frase y
+no contiene la negación que la heurística busca— mientras el propio ítem declara en `baseline_facts` que «*No definitive
+control of the bleeding occurs in any of these trajectories*», un campo que esa función **no lee**.
+
+**Por qué importa.** El rasgo es el puente de la decisión `C-D17` («si tras la hemostasia la pérdida debe poder detenerse
+del todo»). Con el falso positivo, un paquete diría que estas veinte trayectorias informan esa decisión, y no informan
+ninguna: el control definitivo de la fuente está **fuera** del modelo de desarrollo en todas ellas.
+
+**Medición** (`test_review_package.py`, bloque `e`, cuatro guardas):
+
+| qué | resultado |
+|---|---|
+| la heurística reutilizada sobre las 20 de la etapa 3B | **20 presentes** |
+| la medición estructural de `review_package.measure.source_control_of` sobre las mismas 20 | **0 presentes**, 20 con negación leída |
+| control positivo (ítem con ligadura endoscópica **ejecutada** y sin negación) | **presente** |
+| control negativo (la misma hemostasia **no ejecutada**) | **ausente** |
+| decisiones de control de fuente informadas en los tres grupos del paquete | **0** |
+
+**Qué se hizo.** `review_package` **no propaga** el falso positivo: exige un paso **ejecutado** del plan que nombre la
+hemostasia y lee la negación en todo el texto que el ítem declara de sí mismo, `baseline_facts` incluido. El módulo
+ajeno **no se tocó**, y por una razón concreta: su registro `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json` lleva en su
+procedencia la huella de `groups.py`, de modo que corregirlo allí exige un **registro sucesor** y no una edición.
+
+**Qué queda abierto.** Reparar la heurística en `trajectory_package/groups.py` con su sucesor, o declarar que ese rasgo
+sólo es válido para el conjunto del opioide. Es una decisión técnica, no clínica, y no bloquea ninguna línea.
+
+## TD-861 — dos documentos del repositorio escriben los nombres de pila de las dos personas de la demostración
+
+**Qué pasa.** `CLAUDE.md` prohíbe, en «Privacidad y procedencia», commitear «nombres de médicos» en el repositorio. Dos
+documentos lo hacían: `docs/revision/RUNBOOK_DESPLIEGUE_DEMO_ESTABLE.md` (un encabezado de sección) y
+`docs/revision/PAQUETE_REGRESO_2026-12-27.md` (ocho lugares, entre ellos el encabezado de dos secciones, el saludo de un
+mensaje redactado y un nombre de usuario de ejemplo).
+
+**Qué se hizo.** Los dos documentos quedan reescritos con la **función** en lugar del nombre —«las dos personas
+docentes», «la primera persona docente», «la segunda»— sin perder ni una instrucción: ninguna de las dos personas se
+identifica, y el procedimiento sigue siendo exactamente el mismo. Ninguno de los dos archivos es un registro sellado:
+no están en `docs/revision/HISTORICAL_RECORD_INDEX.json`, no llevan `record_digest` y no los genera ningún escritor, de
+modo que corregirlos no reescribe ningún registro.
+
+**Qué queda abierto, y es una decisión tuya.** Los nombres **siguen en el historial de git** de los commits que
+escribieron esos documentos. Quitarlos de ahí exige reescribir el historial, que no es reversible y que no está
+autorizado por ningún encargo: queda planteado y **no hecho**. Mientras tanto, el árbol de trabajo ya no los contiene y
+ningún documento nuevo los escribe.

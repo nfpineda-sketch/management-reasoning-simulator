@@ -105,7 +105,7 @@ repositorio, ni a los *secrets*, ni a este documento.
 reemplaza la existente: devuelve falso y sigue. Así que dejar las dos variables puestas después del primer arranque es
 inofensivo, y quitarlas también.
 
-### 1.4 Las cuentas de Nathan y Sofía: invitaciones individuales
+### 1.4 Las cuentas de las dos personas docentes: invitaciones individuales
 
 Una vez dentro como administradora, cada cuenta docente se crea con una **invitación de un solo uso**:
 
