@@ -178,6 +178,7 @@ if __name__ == "__main__":                             # pragma: no cover - el p
 # comprueba junto a otra no dice cuál de las dos muerde.
 # ================================================================================================================
 import ast                                                            # noqa: E402  (las guardas van después del constructor)
+import re                                                             # noqa: E402
 import os                                                             # noqa: E402
 from contextlib import contextmanager                                 # noqa: E402
 
@@ -734,3 +735,41 @@ def test_i6_nothing_of_this_work_generated_or_regenerated_a_trajectory(stored):
     text = "\n".join(path.read_text(encoding="utf-8") for path in sorted(PACKAGE.rglob("*.py")))
     for forbidden in ("family_engine", "order_pipeline", "advance", "simulate"):
         assert forbidden not in text, forbidden
+
+
+# == j · el expediente: el documento y las deudas dicen lo que se midió ===========================================
+
+DOC = (ROOT / "docs" / "PHASE10_TRAJECTORY_PACKAGE.md").read_text(encoding="utf-8")
+DEBT = (ROOT / "docs" / "REGISTRO_DEUDA_TECNICA.md").read_text(encoding="utf-8")
+
+
+def test_j1_the_document_carries_the_numbers_that_were_measured(stored):
+    summary = stored["record"]["census"]["summary"]
+    for number in (summary["files"], summary["trajectories_in_every_representation"], summary["trajectories_live"],
+                   summary["with_a_route"], summary["without_a_route"], summary["with_provenance"],
+                   summary["without_provenance"], summary["with_a_human_verdict"], summary["without_a_human_verdict"],
+                   len(stored["record"]["admission"]["admitted"]), len(stored["record"]["admission"]["refused"])):
+        assert re.search(rf"(?<![\d]){number}(?![\d])", DOC), number
+    assert "370" in DOC and "56/56" in DOC
+    for decision in (group["decision"] for group in stored["record"]["package"]["groups"]):
+        assert decision in DOC, decision
+
+
+def test_j2_the_document_says_what_a_review_could_not_conclude_and_what_the_package_is_not():
+    for identifier in ("THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST", "NO_AUTHORITY_OWNS_THESE_VALUES",
+                       "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD", "SOME_OBSERVABLES_NEVER_MOVE"):
+        assert identifier in DOC, identifier
+    assert "`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`" in DOC
+    assert "ninguna persona docente ha abierto ninguna de las 18" in DOC
+    assert "Un paquete honesto" in DOC
+
+
+def test_j3_the_three_debts_are_registered_with_their_measurement():
+    for debt in ("TD-770", "TD-771", "TD-772"):
+        assert f"## {debt} · " in DEBT, debt
+        section = DEBT[DEBT.index(f"## {debt} · "):]
+        section = section[:section.index("\n## ")] if "\n## " in section else section
+        assert "**Medido:**" in section and "**Decisión pendiente:**" in section, debt
+        assert "2026-12-30" in section, debt
+    header = DEBT[:DEBT.index("\n## ")]
+    assert "`TD-770`" in header and "`TD-772`" in header and "P10-TP" in header
