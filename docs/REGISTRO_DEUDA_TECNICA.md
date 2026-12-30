@@ -12312,3 +12312,100 @@ ACS.
 **Criterio de retiro:** que una decisión clínica diga si los casos de ACS declaran severidad de llegada —y con qué
 magnitudes— o si el mapeo certificado **declara** que no la cubre; y, en cualquiera de los dos casos, que las
 mediciones que se apoyaban en la reserva de bomba 0,5 se vuelvan a leer con su nueva procedencia.
+
+### TD-830 — la tercera afirmación del mandato sobre la cobertura no está implementada, y las dos fuentes se contradicen
+
+**ABIERTA (2026-12-30), rama `phase-12-curriculum`. Se declara y no se resuelve: elegir en silencio no corresponde.**
+
+El mandato del 2026-12-30 enuncia **tres** cosas en la misma frase y con la misma forma: «las órdenes demuestran
+ejecución pero no comprensión causal; la priorización no equivale a razonamiento; **la reevaluación no equivale a
+comprensión**». `TD-559` y `TD-560` declararon resueltas `TD-250` y `TD-531`, y el código cubre las **dos primeras**:
+`curricular_behaviors.WEAK_FOR_REASONING = ("priority", "action.orders")`.
+
+**Lo medido** (`test_curricular_coverage_reconciliation_analysis.claims`, derivado de
+`EVIDENCE_OF_THE_KIND` y `REQUIRES_REASONING`, no de una tabla): `REASSESSMENT` no está en `REQUIRES_REASONING` y sus
+dos campos —`reassessment.resident`, `reassessment.timing`— **no** están en el conjunto débil, así que un
+comportamiento que pretende observar razonamiento causal puede quedar observado sólo por la casilla de la
+reevaluación.
+
+**La contradicción.** El propio `curricular_behaviors` dice lo contrario del mandato, por su nombre: «todo lo demás
+que el registro lleva son palabras del residente sobre el problema, su expectativa o **su reevaluación**, y ésas sí
+evidencian lo suyo». Las dos son fuentes del proyecto.
+
+**Lo que costaría aplicarla, medido y no adoptado.** La cobertura de Urgencia pasa de **30 vinculados y 3 huecos** a
+**29 y 4**, y cambia **exactamente un** comportamiento: `R3-01·b2` («Compares that action with monitored reassessment
+using the actual response.»), cuyos únicos campos exigidos hoy son los dos de la reevaluación y que pasaría a hueco
+derivado de clase `GAP_EVIDENCE_CLASS`, con `reasoning.problem_representation` y `reasoning.rationale` como lo que lo
+cerraría. **Los huecos suben**, que es la dirección que el mandato permite: prohíbe inflar la cobertura, no bajarla.
+
+**Por qué no la aplico.** Qué conjunto de campos es débil para razonamiento mueve conteos publicados (`TD-559`,
+`TD-560`, `TD-566`) y es la misma clase de decisión que `TD-250` dejó medida y sin adoptar.
+
+**Criterio de retiro:** que una decisión docente diga si los campos de la reevaluación acompañan o sustituyen a los de
+razonamiento, o si la frase del mandato describe otra cosa; y, en el primer caso, que los conteos publicados se
+vuelvan a leer. Arnés: `test_curricular_coverage_reconciliation.py` (`test_a2`, `test_a6`, `test_a8`).
+
+### TD-831 — las tres casillas de captura existen y ninguna llega al registro determinista
+
+**ABIERTA (2026-12-30), rama `phase-12-curriculum`.**
+
+**Lo medido** (`test_management_trace_eight_pieces_analysis.captures_that_reach_the_record`, construyendo un turno con
+las tres claves puestas y **leyendo** el registro, no buscando texto): de `retrospective_capture` (`RC-1`),
+`framing_capture` (`FC-1`) y `non_intervention_capture` (`NI-1`), **ninguna** aparece en el registro tal como lo lee la
+pantalla real. Son dos problemas distintos:
+
+1. **`clinical_trace` no tiene lector** para `retrospective_comparison` ni para `non_intervention`. El único lector de
+   una captura es `clinical_trace._framing_use`, que lee `context["framing_responses"]`;
+2. **la pantalla no arma ese puente**: `clinical_trace_view.clinical_context_of`, medido sobre `acs_54m_inferior` —un
+   caso que sí entrega material de encuadre—, devuelve `("handover",)` y nunca `framing_responses`. Arma el
+   **material** que el encuentro entregó, no la **respuesta** del residente.
+
+**Por qué importa.** `framing_use.handover_impression.words` y `framing_use.recent_case_context.words` son los dos
+caminos con los que `CLOSED_GAPS` cerró `R1-07·b1` y `R2-03·b2`. El léxico los nombra y el lector `CT-4` existe —eso
+`TD-566` lo informó bien—, pero el camino que va de la casilla al registro no está completo, así que esos dos campos
+están **vacíos en todo encuentro**. Y las piezas 6 y 7 del mandato del 2026-12-30 —qué observa después, cómo lo
+interpreta— tienen su casilla escrita (`RC-1`) y **ningún** campo del registro que la recoja.
+
+**No reparada a propósito:** un lector nuevo de `clinical_trace` es una **versión nueva** del registro y un registro
+**sucesor**, nunca una corrección (`FD-RECORD-01..04`). Es decisión docente y de arquitectura.
+
+**Criterio de retiro:** que una decisión docente y de arquitectura diga si el registro gana lectores para las dos
+claves sin lector y si la pantalla entrega la respuesta del encuadre; entonces `framing_use` deja de medirse vacío.
+
+### TD-832 — «qué intenta conseguir» tiene campo, ninguna casilla lo pregunta y es un campo débil
+
+**ABIERTA (2026-12-30), rama `phase-12-curriculum`.**
+
+De las **ocho** piezas de evidencia que el mandato del 2026-12-30 enumera, siete corresponden una a una con las siete
+dimensiones que el repositorio ya declara (`test_reasoning_evidence.DIMENSIONS`). La que **no** tiene dimensión es
+«qué intenta conseguir»: `priority` (`management_priority`) aparece sólo *dentro* de `INTERPRETATION` y de
+`NEW_DECISION`, que son de otro momento.
+
+**Lo medido.** El encuentro pone **cuatro** casillas en pantalla (`reasoning_questions.QUESTIONS`) y el registro lleva
+**seis** ranuras de razonamiento. Las tres que ninguna casilla pregunta son `rationale`, `management_priority` y
+`preservation_goal`: la aplicación las **compone** del texto libre, y el registro lo dice en la procedencia
+(`reasoning_provenance.COMPOSED`). Componer no es preguntar. Y `priority` está además en `WEAK_FOR_REASONING`, así que
+el objetivo de la intervención no es hoy ni una pieza propia del registro ni evidencia suficiente de razonamiento.
+
+**Lo que NO se propone:** una casilla nueva. El mandato prohíbe convertir el encuentro en un cuestionario, y una
+quinta pregunta sobre el objetivo se ofrecería en **todos** los turnos, que es exactamente el filtro que
+`curricular_chain.contextual_opportunities` ya aplicó para descartar «expresar incertidumbre».
+
+**Criterio de retiro:** que una decisión docente diga si el objetivo de la intervención necesita campo propio —y si la
+procedencia `COMPOSED` basta para leerlo— o si queda declarado como una pieza que el registro no observa.
+
+### TD-833 — `framing_capture` no declara negativas medibles, y es la única de las tres que no las tiene
+
+**ABIERTA (2026-12-30), rama `phase-12-curriculum`. Residuo declarado, no un defecto nuevo.**
+
+Al medir las cuatro condiciones que el mandato del 2026-12-30 pone a cualquier casilla nueva sobre las tres capturas
+que ya existen, `framing_capture` (`FC-1`) cumple tres y no la primera: `retrospective_capture` y
+`non_intervention_capture` declaran un vocabulario de negativas (`REFUSALS`) con una condición medible por cada una, y
+`FC-1` no declara ninguna —su `record` devuelve el evento sin tocar cuando ya hay algo escrito, sin decir por qué—.
+
+**Por qué importa y por qué es pequeño.** No la vuelve inválida: su ocasión la decide `offered_for` sobre lo que el
+caso entregó, que es una condición medible. Lo que falta es poder **auditarla razón por razón**, que es lo que las
+otras dos sí permiten y lo que el mandato pide comprobar antes de ofrecer una casilla.
+
+**Criterio de retiro:** que `FC-1` declare sus negativas con la misma forma que las otras dos, o que una decisión
+docente registre que para esta captura no hacen falta.
