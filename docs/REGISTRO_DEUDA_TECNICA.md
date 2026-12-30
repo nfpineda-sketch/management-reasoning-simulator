@@ -11976,3 +11976,105 @@ al perfil.
 persiguió la causa F, que el encargo mandó dejar.
 
 **Decisión pendiente:** la de `TD-802`. Sin cambios.
+### TD-820 — la aplicación seguía alcanzando un arnés de análisis, y la cifra que `TD-505` publicó no la fijaba nada
+
+**CERRADA (2026-12-30, Fase 11, la línea curricular y de Management Trace.)** El encargo venía a devolver la página
+curricular a `app.py`, que `TD-446` descableó el 2026-12-22. **Esa parte ya estaba hecha** y hay que decirlo antes
+que nada: `TD-505` invirtió la dependencia el 2026-12-27 y el cableado volvió. Medido sobre esta cabeza
+(`20409c59`): el bloque está en `app.py:136`, con el `import` **dentro** del `if`, la bandera apagada por omisión y
+el fallo cerrado; los tres módulos de producción existen; y el camino histórico de `TD-446` está **cortado en su
+primer salto** (`curricular_chain` → `test_synthetic_case_generation_analysis` ya no existe como arista). La
+dirección de la inversión se comprobó en los tres pares: el análisis importa a producción, nunca al revés.
+
+**[MEDIDO]** Lo que sí seguía abierto es otra cosa, y es de la **misma clase**. Censo repo-wide con el censo del
+propio proyecto (`test_shadow_core_isolation._imports` / `_reachable`): **8** módulos de producción importan un
+módulo con prefijo `test_`, y **2 de ellos son alcanzables** desde las cinco raíces del tiempo de ejecución:
+
+| módulo de producción | arnés que pedía | por qué |
+|---|---|---|
+| `pilot_acceptance.py` | `test_curriculum_trajectories` | `load_engine()["INITIAL_STATE"]` en `Encounter.__init__` |
+| `synthetic_case_generator.py` | `test_curriculum_trajectories` | lo mismo, en `_anchor_state` |
+
+Los otros **6** son inalcanzables (5 en `phase5_families`, que es un paquete de sólo desarrollo con su propia
+barrera, y `tools_rubric_runs.py`, una herramienta). Así que **la cifra que `TD-505` publicó en su tabla —módulos
+`test_*` alcanzables: «ninguno»— llevaba dos días siendo falsa**: `TD-509` la movió el 2026-12-27 al traer las
+trayectorias a producción, y nadie se enteró.
+
+**Por qué no lo cazó la guarda de al lado, que es lo que de verdad hay que arreglar.**
+`test_shadow_core_isolation.py` vigila que la aplicación no alcance `clinical_core` ni un paquete de sólo
+desarrollo. Eso es una propiedad **distinta**: un arnés de análisis que no importe el núcleo pasa sus nueve
+pruebas sin despeinarse, y `test_curriculum_trajectories` **no** alcanza el núcleo. Por eso el defecto era
+**latente y no vivo** —la aplicación no llegaba al núcleo por aquí—, y por eso mismo nada avisaba. La cifra se
+publicó como evidencia en un informe y se quedó sin guarda.
+
+**Qué se hizo, medido antes de moverlo.** No hacía falta mudar `load_engine` —el arnés que hace `exec` de los
+cuerpos de `app.py` y que importan 78 archivos—: el cargador de producción **ya existía**.
+`catalog_trajectories.initial_state()` lee `INITIAL_STATE` de `app.py` con `ast.literal_eval`, sin Streamlit, sin
+`exec` y sin ningún módulo de prueba, y devuelve una copia propia en cada llamada. Comprobado antes de tocar nada:
+entrega el **mismo** valor que el arnés (mismo JSON canónico), no alcanza el núcleo ni ningún módulo `test_*`, y
+**ya era alcanzable** desde las raíces, de modo que apuntar ahí **no abre ninguna arista nueva**. Los dos módulos
+pasan a pedírselo a él. Módulos nuevos: **ninguno**, así que el censo de módulos raíz **no se mueve** (370).
+
+**Identidad del comportamiento, no promesa:** el estado del encuentro es **idéntico** por los dos caminos en las
+**31 variantes** del banco, comparado por JSON canónico sobre la ruta real (`pilot_acceptance.Encounter`).
+
+**La barrera que faltaba** (`test_the_application_reaches_no_analysis_harness.py`, 4 pruebas, archivo **nuevo**: no
+se tocó ninguna guarda existente ni se ensanchó ninguna lista de excepciones). Fija lo que la cifra de `TD-505`
+decía y nada sostenía: **ningún** módulo `test_*` es alcanzable desde las cinco raíces, con los dos cruces
+declarados cortados y sin cortarlos. La exención de los otros seis **no es una lista de nombres**: `test_a2` mide
+que cada importador de un arnés sea **inalcanzable**, que es la propiedad que de verdad protege el aislamiento.
+**Control positivo sobre el defecto real, no sobre uno inventado:** corrida contra el árbol base, la guarda da
+**2 fallas** y nombra exactamente los dos módulos; con la reparación, 4 pasadas.
+
+**Lo que esto no cambió.** Ni una línea de `app.py` —el cableado ya estaba—, ni la fisiología, ni los candidatos,
+ni el generador (es el mismo código pidiendo el estado a otro sitio), ni ninguna autoridad. El texto visible de un
+encuentro completo conducido por `AppTest` con la bandera apagada es **byte por byte** el del árbol base
+(sha256 `e363124848686572…`, 747 321 bytes), y el árbol base **contra sí mismo** da el mismo digesto, que es el
+control de que la medición no aporta diferencias propias.
+
+**Un comentario que afirmaba lo contrario de lo que hacía el código.** El encabezado de `TD-509` en
+`synthetic_case_generator.py` decía que **ninguna** de las ocho funciones mudadas usaba `test_curriculum_trajectories`.
+Era falso: `_anchor_state` le pedía `load_engine`. Queda corregido en su sitio, diciendo que lo era.
+
+**Criterio de retiro:** ninguno. La guarda nueva es la que mantiene la propiedad; si alguien vuelve a cablear un
+arnés a un módulo alcanzable, cae antes de que el camino llegue al núcleo.
+
+### TD-821 — el umbral de coste del doble recorrido se cumplía gracias a trabajo desperdiciado
+
+**ABIERTA (2026-12-30, Fase 11. Es el residuo de `TD-820` y no se tapó.)** Al quitar el arnés de análisis del camino
+de la aplicación, `pilot_acceptance.Encounter` dejó de volver a leer y ejecutar `app.py` **en cada construcción**
+—eso hacía `load_engine()`— y pasó a pedirle el estado inicial a `catalog_trajectories.initial_state()`, que lo
+cachea y entrega una copia. El encuentro no cambió: 31 de 31 variantes dan un estado idéntico. Lo que cambió es el
+**coste**, y con él un número que estaba fijado.
+
+**[MEDIDO]** La batería de aceptación de GI (`runtime_shadow_evidence.gi_evidence()`), misma máquina, en reposo:
+
+| caso | `legacy_s` base | `legacy_s` hoy | total base | total hoy | ratio base | ratio hoy |
+|---|---|---|---|---|---|---|
+| `gi_bleed_57m` | 4,423 s | 0,589 s | 6,281 s | 1,785 s | 1,42 | **2,93–3,03** |
+| `gi_bleed_72f` | 4,738 s | 0,238 s | 5,661 s | 1,250 s | 1,20 | **4,56–5,47** |
+
+**En absoluto el doble recorrido es 3 a 5 veces más barato**, y el recorrido heredado solo, de 7 a 20 veces. Pero
+`test_runtime_shadow_evidence.py::test_u25_the_double_run_costs_what_it_costs_and_nothing_pathological` no mide el
+coste absoluto: mide `legacy_and_shadow_s / legacy_s < 4`. El re-parseo de `app.py` era una **constante grande
+sumada a los dos lados** del cociente, así que lo empujaba hacia 1 y **enmascaraba la sobrecarga real de la
+sombra**. Quitada la constante, el cociente que aparece es el verdadero, y en `gi_bleed_72f` queda por encima de 4
+en las **tres** corridas medidas (4,56 · 5,47 · 4,56; `gi_bleed_57m` pasa holgado). El árbol base pasa 3 de 3.
+
+**Por qué no se toca el umbral, y qué se pide.** El propio comentario del `assert` dice que **no hay umbral
+elegido** —«No threshold is chosen here (none is authorized): only a pathological order of magnitude fails»—, así
+que moverlo es una decisión metodológica que este encargo no tiene. Y bajar el rendimiento a propósito para que el
+4 vuelva a cumplirse sería reinstalar el desperdicio. Las dos salidas honestas son **decisión docente**:
+
+1. **Reencuadrar la guarda sobre el coste absoluto** (que mejoró) o sobre la sobrecarga añadida
+   `legacy_and_shadow_s - legacy_s`, que es **casi la misma** (1,86 s → 1,20 s en `gi_bleed_57m`, y 0,92 s →
+   1,01 s en `gi_bleed_72f`: baja en uno y sube 0,09 s en el otro), en vez de sobre un cociente cuyo denominador
+   ahora es de décimas de segundo y es sensible al ruido. Dicho de otro modo: **lo que la sombra añade no creció**;
+   lo que se encogió es aquello contra lo que se comparaba.
+2. **Fijar un cociente nuevo** con el número ya medido, diciendo que es el primero que no está diluido.
+
+**Lo que esto NO es.** No es una regresión de rendimiento: todo es más rápido. No es un cambio de fisiología, de
+estado ni de lo que ve el residente —el texto visible de un encuentro completo es byte por byte el del árbol base—.
+Y no se relajó ninguna guarda para obtener verde: la prueba queda **roja y declarada**.
+
+**Criterio de retiro:** una decisión docente elige 1 o 2; entonces `test_u25` vuelve a medir lo que dice medir.

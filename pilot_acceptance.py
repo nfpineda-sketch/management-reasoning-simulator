@@ -222,11 +222,19 @@ class Encounter:
 
     def __init__(self, variant, seed=SEED):
         import encounter_generator
-        from test_curriculum_trajectories import load_engine
+        # `TD-820`: el estado inicial se lee del cargador de PRODUCCION, no del arnes de prueba. Medido: este
+        # modulo es ALCANZABLE desde las cinco raices del tiempo de ejecucion --es uno de los dos importadores
+        # declarados del puente--, asi que pedirle `load_engine` a `test_curriculum_trajectories` hacia que la
+        # aplicacion alcanzara un modulo con prefijo `test_`: exactamente la clase de camino que `TD-446` midio y
+        # `TD-505` invirtio. `catalog_trajectories.initial_state()` entrega el MISMO valor --comprobado por su JSON
+        # canonico--, lee `INITIAL_STATE` con `ast.literal_eval` en vez de ejecutar los cuerpos de `app.py`, y
+        # devuelve una copia propia en cada llamada. No abre ningun camino nuevo: ese modulo ya era alcanzable
+        # desde las raices y no alcanza ni el nucleo comun ni ningun modulo de prueba.
+        from catalog_trajectories import initial_state
         family = family_of(variant)
         self.variant = variant
         self.state = encounter_generator.generate_encounter(
-            LAUNCH[family], load_engine()["INITIAL_STATE"], seed=seed, family_id=family,
+            LAUNCH[family], initial_state(), seed=seed, family_id=family,
             variant_id=variant)["state"]
         self.arrival = deepcopy(self.state["observable"])
         self.ledger, self.entries, self._turns = [], [], 0
