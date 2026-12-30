@@ -266,6 +266,87 @@ def the_inert_mechanism() -> dict:
     return out
 
 
+# -- la medicion por ESCRITOR CERTIFICADO, restaurada --------------------------------------------------------------
+#: *[2026-12-30, `TD-847`]* El reescrito del 2026-12-29 (`5bd5fd24`) reorientó este módulo de «arribos prestados de
+#: familias reales» a «pacientes experimentales con mecanismos declarados», y al hacerlo **eliminó**
+#: `writers_that_are_silent_in_the_observables()` sin actualizar a sus tres consumidores, que la siguen importando de
+#: aquí: `test_curricular_physiology_matrix_analysis.py`, `test_authority_transfer_itinerary_analysis.py` y
+#: `test_educational_opportunity_layers_analysis.py`. Eso dejó 6 fallas del nivel 3 con `AttributeError`.
+#:
+#: La medición **no vive en ningún otro sitio**, y por eso se restaura en vez de reapuntarse: `the_inert_mechanism()`
+#: de este mismo módulo mide mecanismos **sintéticos** del paciente experimental y devuelve un **conteo**, mientras que
+#: los consumidores necesitan los **nombres** de los observables que mueve cada escritor **por familia registrada**
+#: (`family:writer_id`); y `test_integration_levels_analysis.py` mide observables **por caso**, no por escritor. La
+#: distinción que sólo esta función da —nivel 4 «mecanismo activo» frente a nivel 6 «observable visible»— es la que
+#: usan las entradas del roadmap fisiológico por familia.
+#:
+#: Se restaura con **sus propias constantes**: el reescrito cambió `MINUTES` de 30 a 61, así que reutilizarlas habría
+#: cambiado la medición publicada en vez de devolverla.
+#: *[2026-12-30, `TD-848`]* **El punto se corrige, y esto es un hallazgo, no una formalidad.** La medición publicada
+#: corría en `POINT = "CENTER_REFERENCE"`, que **no es un punto declarado**. Hoy `gi_bleed` lo rechaza de plano («un
+#: nombre de testigo de una region NO es un punto de perfil: usa 'committed_default', 'midpoint', 'lower' o 'upper'»),
+#: pero los otros cinco adaptadores **no lo validan**: cualquier nombre desconocido —`CENTER_REFERENCE` o
+#: `TOTALMENTE_INVENTADO`— cae en silencio al extremo **`upper`** de la región de desarrollo. Medido: el escritor del
+#: edema corre a `progression_per_min` 0,01 en `upper` y 0,005 en el punto comprometido, que es la mitad.
+#:
+#: Consecuencia medida: la tabla publicada decía que el edema y `pe-obstruction` **mueven la consciencia**, y eso era
+#: la lectura del testigo superior de una región que **nadie ha elegido**, no la de la fisiología comprometida.
+#:
+#: Por eso se corre en el punto **comprometido**, que no elige ningún testigo. No es una preferencia: las **tres**
+#: configuraciones de puntos declarados —arribo/corrida en `committed_default`, en `midpoint`, o arribo `midpoint` con
+#: corrida `committed_default`— dan una tabla **idéntica**, escritor por escritor y observable por observable. La
+#: única que difiere es la del nombre no declarado.
+SILENCE_MINUTES = 30
+SILENCE_POINT = "committed_default"
+
+
+def _silence_adapters():
+    return fam.ADAPTERS
+
+
+def _silence_arrival(family: str, case_id: str):
+    import phase5_families.arrival as arrival
+    return arrival.anchors(family, case_id, SILENCE_POINT)
+
+
+def _silence_profile(family: str):
+    return _silence_adapters()[family].profile(SILENCE_POINT)
+
+
+def writers_that_are_silent_in_the_observables() -> dict:
+    """Un mecanismo puede escribir en el estado del núcleo y **no llegar a ningún observable**.
+
+    Es la distinción que la matriz de diez niveles necesita entre el nivel 4 («mecanismos específicos activos») y
+    el nivel 6 («observables producidos»): activo no es visible. Esta función mide las dos cosas por separado, en
+    la **propia familia** de cada escritor, para que la respuesta no dependa de un arribo prestado.
+    """
+    from clinical_core import integration, derived as dv
+    out = {}
+    for family in sorted(_silence_adapters().keys()):
+        adapter = _silence_adapters()[family]
+        case_id = adapter.cases[0]
+        try:
+            anchors, profile = _silence_arrival(family, case_id), _silence_profile(family)
+        except Exception as error:                                    # pragma: no cover - lo dice en la fila
+            out[family] = {"error": f"{type(error).__name__}: {error}"}
+            continue
+        for writer in adapter.writers(case_id, SILENCE_POINT):
+            writer_id = str(getattr(writer, "id", type(writer).__name__))
+            with_it = integration.run(anchors, (writer,), SILENCE_MINUTES, profile).states
+            without = integration.run(anchors, (), SILENCE_MINUTES, profile).states
+            state_moved = with_it[-1].to_dict() != without[-1].to_dict()
+            seen = dv.derive(with_it[-1], anchors, profile).to_dict()
+            base = dv.derive(without[-1], anchors, profile).to_dict()
+            observables_moved = tuple(sorted(key for key in seen if seen[key] != base.get(key)))
+            out[f"{family}:{writer_id}"] = {
+                "writes_into_the_core_state": state_moved,
+                "observables_it_moves": observables_moved,
+                "silent_in_the_observables": state_moved and not observables_moved,
+                "case": case_id,
+            }
+    return out
+
+
 def what_this_does_not_do() -> tuple:
     return ("no inventa ninguna magnitud: cada valor se copia de un caso que ya lo declara, con su procedencia",
             "no declara ningún caso en el banco: `clinical_cases.py` no se tocó",

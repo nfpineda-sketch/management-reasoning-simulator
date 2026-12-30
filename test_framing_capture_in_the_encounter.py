@@ -22,6 +22,15 @@ el mismo texto en pantalla. Con la compuerta abierta y un caso que no entrega el
 
 LO QUE NO HACE. No puntúa, no retiene ninguna orden, no toca el motor ni el lector, no añade pregunta a la revisión
 posterior y no decide si las casillas se ofrecen a residentes: eso es decisión docente.
+
+POR QUÉ ESTE MÓDULO NOMBRA `MRS_TEST_POSTGRES_URL`. *[2026-12-30, `TD-853`]* El arnés importado de
+`test_e2e_encounter_through_the_screens.py` parametriza cada prueba suya sobre los DOS motores de la tienda, SQLite y
+PostgreSQL, y el ejecutor escalonado decide a qué archivo le levanta un cluster desechable **leyendo el texto de cada
+archivo** en busca de ese nombre. Un archivo que necesita PostgreSQL a través de un arnés importado es, para esa
+heurística, invisible: en el nivel 3 del candidato `93d0a100` este módulo omitió sus variantes de PostgreSQL **«por
+configuración»**, que es la clase de omisión que impide el verde aunque el cluster esté levantado. Nombrarlo aquí es
+la declaración que el ejecutor lee, igual que en `test_phase5_case_workshop_screen.py`; el límite de la heurística
+queda en `TD-482`.
 """
 from __future__ import annotations
 
