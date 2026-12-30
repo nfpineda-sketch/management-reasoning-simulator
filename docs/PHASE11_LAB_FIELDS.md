@@ -164,8 +164,14 @@ viaja **dentro del dato**, no en un comentario.
 
 **9 de 17** campos con procedencia del núcleo (eran 8), en **cuatro** clases: `CORE_PRODUCES_IT`,
 `CORE_PRODUCES_ANOTHER_QUANTITY`, **`CORE_REFUSES_FOR_THIS_PROFILE`** (nueva) y `NOT_PRODUCED`, que queda en **cuatro
-etiquetas** y ningún número. **Se mueven cinco**: las tres presiones, el relleno capilar y la hemoglobina; más la
-consciencia y el control de la fuente en sus secciones.
+etiquetas** y ningún número.
+
+**Cuántos se mueven, con el criterio dicho.** Contando valores distintos a lo largo de la corrida: **cinco** toman más
+de cinco valores —las tres presiones, el relleno capilar y **la hemoglobina**, que es la que esta etapa añadió—; la
+**frecuencia cardíaca** toma exactamente **dos** en el brazo transfundido y **uno** sin transfusión, que es la
+divergencia de transfusión que la etapa 3B ya había medido (13–15 /min); y los tres restantes del núcleo —SpO₂,
+frecuencia respiratoria y lactato— toman **uno**. Fuera del panel se mueven además la **consciencia** y el **control
+de la fuente**, cada uno en su sección.
 
 De los **once** invariantes de coherencia, los **vacíos** bajan de **seis a uno**
 (`consciousness_follows_a_mechanism`, que sigue necesitando la superposición). El discriminador tuvo que
