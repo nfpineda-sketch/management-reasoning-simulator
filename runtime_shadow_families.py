@@ -56,7 +56,17 @@ CERTIFIED_ARRIVAL_MAPPINGS = {
         "reads": "los valores que el propio caso declara, por las rutas que el núcleo publica",
         "approved_for": "sombra y repetición fuera de línea; NO es una concesión de autoridad",
         "does_not_cover": ("la reserva cronotrópica, que la regla deriva y el caso no declara (TD-594)",
-                           "un arribo que no sea sinusal, que la regla certificada se niega a anclar"),
+                           "un arribo que no sea sinusal, que la regla certificada se niega a anclar",
+                           # TD-804: la severidad de llegada. Antes de que la reparación de TD-597 hiciera que el
+                           # adaptador leyera el `case_id`, ACS recibía una referencia fija de la Fase 2 que SÍ
+                           # llevaba reserva de bomba, deuda de oxígeno, exceso de lactato y razón de entrega; la
+                           # coincidencia de su `sbp` 104 con la de `acs_70f_left_main` tapaba que no venían del
+                           # caso. Ningún caso del banco declara ninguna de las cuatro, así que hoy un ACS de
+                           # tronco izquierdo llega, a ojos del núcleo, con la bomba normal y sin deuda. Declararlo
+                           # NO elige ninguna magnitud: qué debe declarar cada caso de ACS es decisión clínica
+                           # pendiente, la misma pregunta que C-D0 abre para la hemorragia digestiva.
+                           "la severidad de llegada --reserva de bomba, deuda de oxígeno, exceso de lactato y "
+                           "razón de entrega--, que ningún caso del banco declara (TD-804)"),
         "decision": "punto 2 del mandato del 2026-12-29 (TD-597)",
     },
 }
