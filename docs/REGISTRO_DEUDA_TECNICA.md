@@ -11033,6 +11033,64 @@ otro modo, el techo de esta familia ya no es técnico.
 **Criterio de retiro:** que `GI-D3` y `C-D4` se decidan, o que el registro deje constancia de que las cuatro
 etiquetas no corresponden a esta familia.
 
+### TD-800 — tres sitios lectores nuevos sin clasificar en el censo del grafo de lectores
+
+**ABIERTA (2026-12-30).** En el candidato de la Enmienda 7, `test_phase3_dormant_guards.py::test_the_reader_graph_is_reproduced_from_the_source`
+devuelve `unclassified` con tres entradas: `candidate_lab/bedside.py::<module>`, `perfusion_view/grant.py::<module>` y
+`perfusion_view/wiring.py::<text>`. Medido: el censo pasa a **57** módulos (el pin, 57, se cumple), **8** sólo-texto
+contra el pin 7 y **127** filas contra el pin 126; **los lectores vivos siguen en 32**, que es la garantía por la que la
+prueba existe. La guarda está haciendo su trabajo: avisa de que entraron sitios que nadie clasificó. `candidate_lab/` no
+existe en `498b9c7c` y entra con `6e595f8c`. **No se reparó aquí** porque clasificar esos tres sitios es afirmar qué
+leen dos paquetes que otra rama tiene en curso. Precedente de la forma correcta de cerrarla, con su razón medida y su
+control positivo, sin relajar lo que la guarda protege: `TD-512` y `TD-763`.
+
+**Criterio de retiro:** que los tres sitios queden clasificados por una lectura de sus propios paquetes y los pins se
+muevan con esa razón escrita, con los lectores vivos comprobados en 32.
+
+### TD-801 — la guarda de linaje de la quinta fija a la sexta como núcleo activo, y la promoción no la repara
+
+**ABIERTA (2026-12-30).** `test_phase2_amendment_5_lineage.py::test_d1…` está **verde en `498b9c7c` y roja en el
+candidato** de la Enmienda 7. Bajo su propia vista `amendment_5_tree`, con la séptima activa, la compuerta añade
+`active_core_recomputes` a las condiciones negadas y `core_lineage_reason()` nombra a la **séptima**, mientras la prueba
+fija dos cosas: que la única condición negada sea `active_core_certified` y que la razón diga `"PHASE2_AMENDMENT_6"`.
+Certificar la séptima **no** la repara: el pin del nombre seguiría desfasado. Es la misma adaptación de pin que pidieron
+la cuarta y la sexta al abrirse una enmienda nueva, y cómo se escribe —fijar el nombre de la etapa, o leerlo del
+linaje— es una decisión de diseño que el encargo de clasificación no toma. Tocarla sin esa decisión sería ajustar una
+aserción para obtener verde.
+
+**Criterio de retiro:** que la guarda lea del linaje la etapa que le corresponde, o que la decisión registre que el pin
+se actualiza a mano en cada apertura de enmienda.
+
+### TD-802 — el número de línea fijado de la coordenada compartida quedó desfasado, y es previo
+
+**ABIERTA (2026-12-30).** `test_mechanism_matrix.py::test_g9…` fija
+`row["definitions"] == ("clinical_core/derived.py:1400",)` y la definición está hoy en la línea **1431**. Medido: falla
+**igual** en `498b9c7c`, `a9332d65`, `085cfd78`, `1e74fed4` y en el candidato, así que es **previa** a la Enmienda 7. Lo
+que la prueba protege de verdad sigue en pie, comprobado: **una** sola definición y **16** llamadores. Lo que se desfasó
+es la coordenada textual, que se mueve con cualquier inserción declarada aguas arriba —la séptima insertó 6 líneas cerca
+de la 249 y 10 cerca de la 679—.
+
+**Criterio de retiro:** que la coordenada se derive del árbol en vez de fijarse, o que el pin se actualice con la razón
+medida y un control que distinga «una definición» de «una definición en tal línea».
+
+### TD-803 — la reparación de TD-597 dejó atrás dos mediciones que fijaban el árbol anterior
+
+**ABIERTA (2026-12-30).** `1e74fed4` reparó un defecto real y declarado: el adaptador de ACS declaraba un caso y
+devolvía una referencia fija de la Fase 2 cuya sbp 104 es exactamente la de `acs_70f_left_main`. Tras la reparación los
+seis casos anclan con su propio arribo. **Bisección sobre árboles reales:** en `085cfd78` las dos mediciones están
+verdes y en `1e74fed4` fallan **diez** pruebas —2 de `test_phase2_amendment_4_invariance.py` y 8 de
+`test_mechanism_matrix.py`—. Lo que cambió, medido en los dos árboles: el censo de casos sube de **10** a **15**, y
+`acs_70f_left_main` deriva distinto (digesto `59be7ffcbe2c9e2c` → `77c7cae87b6f2c55`;
+`l3b_is_at_its_ceiling_in_every_minute` `True` → `False`); los otros **nueve** casos registrados **no se mueven**. El
+mismo commit sí actualizó `test_acs_core_integration.py` y `test_integration_levels.py`, y no estas dos.
+
+Relación con `TD-623`, que declara las dos fallas de invariancia como **previas**: las dos lecturas son ciertas y el
+alcance difiere, porque `TD-623` midió contra una base **posterior** a `1e74fed4`. No se tocó `BEFORE`, que `TD-623`
+prohíbe actualizar a los valores de hoy.
+
+**Criterio de retiro:** que la decisión diga si la medición publicada se regenera contra el árbol reparado —y con qué
+registro sucesor— o si el censo de casos del adaptador de ACS vuelve a uno.
+
 ### TD-680 — nueve llamadas pedían «el perfil comprometido» y recibían el rincón superior de la región
 
 **Hecho explícito el 2026-12-29, sin cambiar ninguna cifra.** Y corrige una conclusión mía anterior.
