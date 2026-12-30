@@ -11830,3 +11830,66 @@ queda declarado y **no abierto**.
 
 **Criterio de retiro:** `C-D27` decide el reparto; entonces
 `the_published_witnesses_do_not_reproduce_the_arrival_rate` deja de medir un residuo.
+
+### TD-820 — la aplicación seguía alcanzando un arnés de análisis, y la cifra que `TD-505` publicó no la fijaba nada
+
+**CERRADA (2026-12-30, Fase 11, la línea curricular y de Management Trace.)** El encargo venía a devolver la página
+curricular a `app.py`, que `TD-446` descableó el 2026-12-22. **Esa parte ya estaba hecha** y hay que decirlo antes
+que nada: `TD-505` invirtió la dependencia el 2026-12-27 y el cableado volvió. Medido sobre esta cabeza
+(`20409c59`): el bloque está en `app.py:136`, con el `import` **dentro** del `if`, la bandera apagada por omisión y
+el fallo cerrado; los tres módulos de producción existen; y el camino histórico de `TD-446` está **cortado en su
+primer salto** (`curricular_chain` → `test_synthetic_case_generation_analysis` ya no existe como arista). La
+dirección de la inversión se comprobó en los tres pares: el análisis importa a producción, nunca al revés.
+
+**[MEDIDO]** Lo que sí seguía abierto es otra cosa, y es de la **misma clase**. Censo repo-wide con el censo del
+propio proyecto (`test_shadow_core_isolation._imports` / `_reachable`): **8** módulos de producción importan un
+módulo con prefijo `test_`, y **2 de ellos son alcanzables** desde las cinco raíces del tiempo de ejecución:
+
+| módulo de producción | arnés que pedía | por qué |
+|---|---|---|
+| `pilot_acceptance.py` | `test_curriculum_trajectories` | `load_engine()["INITIAL_STATE"]` en `Encounter.__init__` |
+| `synthetic_case_generator.py` | `test_curriculum_trajectories` | lo mismo, en `_anchor_state` |
+
+Los otros **6** son inalcanzables (5 en `phase5_families`, que es un paquete de sólo desarrollo con su propia
+barrera, y `tools_rubric_runs.py`, una herramienta). Así que **la cifra que `TD-505` publicó en su tabla —módulos
+`test_*` alcanzables: «ninguno»— llevaba dos días siendo falsa**: `TD-509` la movió el 2026-12-27 al traer las
+trayectorias a producción, y nadie se enteró.
+
+**Por qué no lo cazó la guarda de al lado, que es lo que de verdad hay que arreglar.**
+`test_shadow_core_isolation.py` vigila que la aplicación no alcance `clinical_core` ni un paquete de sólo
+desarrollo. Eso es una propiedad **distinta**: un arnés de análisis que no importe el núcleo pasa sus nueve
+pruebas sin despeinarse, y `test_curriculum_trajectories` **no** alcanza el núcleo. Por eso el defecto era
+**latente y no vivo** —la aplicación no llegaba al núcleo por aquí—, y por eso mismo nada avisaba. La cifra se
+publicó como evidencia en un informe y se quedó sin guarda.
+
+**Qué se hizo, medido antes de moverlo.** No hacía falta mudar `load_engine` —el arnés que hace `exec` de los
+cuerpos de `app.py` y que importan 78 archivos—: el cargador de producción **ya existía**.
+`catalog_trajectories.initial_state()` lee `INITIAL_STATE` de `app.py` con `ast.literal_eval`, sin Streamlit, sin
+`exec` y sin ningún módulo de prueba, y devuelve una copia propia en cada llamada. Comprobado antes de tocar nada:
+entrega el **mismo** valor que el arnés (mismo JSON canónico), no alcanza el núcleo ni ningún módulo `test_*`, y
+**ya era alcanzable** desde las raíces, de modo que apuntar ahí **no abre ninguna arista nueva**. Los dos módulos
+pasan a pedírselo a él. Módulos nuevos: **ninguno**, así que el censo de módulos raíz **no se mueve** (370).
+
+**Identidad del comportamiento, no promesa:** el estado del encuentro es **idéntico** por los dos caminos en las
+**31 variantes** del banco, comparado por JSON canónico sobre la ruta real (`pilot_acceptance.Encounter`).
+
+**La barrera que faltaba** (`test_the_application_reaches_no_analysis_harness.py`, 4 pruebas, archivo **nuevo**: no
+se tocó ninguna guarda existente ni se ensanchó ninguna lista de excepciones). Fija lo que la cifra de `TD-505`
+decía y nada sostenía: **ningún** módulo `test_*` es alcanzable desde las cinco raíces, con los dos cruces
+declarados cortados y sin cortarlos. La exención de los otros seis **no es una lista de nombres**: `test_a2` mide
+que cada importador de un arnés sea **inalcanzable**, que es la propiedad que de verdad protege el aislamiento.
+**Control positivo sobre el defecto real, no sobre uno inventado:** corrida contra el árbol base, la guarda da
+**2 fallas** y nombra exactamente los dos módulos; con la reparación, 4 pasadas.
+
+**Lo que esto no cambió.** Ni una línea de `app.py` —el cableado ya estaba—, ni la fisiología, ni los candidatos,
+ni el generador (es el mismo código pidiendo el estado a otro sitio), ni ninguna autoridad. El texto visible de un
+encuentro completo conducido por `AppTest` con la bandera apagada es **byte por byte** el del árbol base
+(sha256 `e363124848686572…`, 747 321 bytes), y el árbol base **contra sí mismo** da el mismo digesto, que es el
+control de que la medición no aporta diferencias propias.
+
+**Un comentario que afirmaba lo contrario de lo que hacía el código.** El encabezado de `TD-509` en
+`synthetic_case_generator.py` decía que **ninguna** de las ocho funciones mudadas usaba `test_curriculum_trajectories`.
+Era falso: `_anchor_state` le pedía `load_engine`. Queda corregido en su sitio, diciendo que lo era.
+
+**Criterio de retiro:** ninguno. La guarda nueva es la que mantiene la propiedad; si alguien vuelve a cablear un
+arnés a un módulo alcanzable, cae antes de que el camino llegue al núcleo.

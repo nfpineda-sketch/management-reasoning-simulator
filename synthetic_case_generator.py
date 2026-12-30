@@ -703,9 +703,12 @@ CANDIDATE_CONFIGURATION: dict = {
 
 
 # == `TD-509`: las trayectorias, también en producción ==============================================================
-# Medido antes de moverlas: su cierre son 8 funciones y 2 constantes, y **ninguna** alcanza el núcleo común
-# ni ningún módulo de prueba (el `test_curriculum_trajectories` que el módulo de análisis importaba arriba no
-# lo usa ninguna de ellas). Corren sobre el motor heredado y el lector congelado, que es lo que corre el
+# Medido antes de moverlas: su cierre son 8 funciones y 2 constantes, y **ninguna** alcanza el núcleo común.
+# `TD-820`, corrección de lo que esta misma línea afirmaba: decía que ninguna de ellas usaba
+# `test_curriculum_trajectories`, y **era falso** --`_anchor_state` le pedía `load_engine` para sacar
+# `INITIAL_STATE`--, de modo que la aplicación alcanzaba un módulo con prefijo `test_`. Hoy la afirmación es
+# cierta y está medida: el estado inicial sale de `catalog_trajectories.initial_state()`, que es producción.
+# Corren sobre el motor heredado y el lector congelado, que es lo que corre el
 # encuentro real. Vienen aquí para que la página de revisión de candidatos pueda MOSTRAR qué pasa cuando se
 # maneja el caso, y no sólo cómo está escrito: es lo que una persona docente necesita para revisarlo.
 
@@ -746,9 +749,18 @@ def _anchor_state(family: str, anchor_case: str, seed: int = SEED) -> str:
     """
     import encounter_generator
     import pilot_acceptance as pa
-    from test_curriculum_trajectories import load_engine
+    # `TD-820`: el estado inicial se lee del cargador de PRODUCCION, no del arnes de prueba. Medido: este
+    # modulo es ALCANZABLE desde las cinco raices del tiempo de ejecucion --la pagina de revision de candidatos
+    # lo alcanza por `app.py` -> `curricular_chain`--, asi que pedirle `load_engine` al arnes de las
+    # trayectorias (`test_curriculum_trajectories`) hacia que la
+    # aplicacion alcanzara un modulo con prefijo `test_`: exactamente la clase de camino que `TD-446` midio y
+    # `TD-505` invirtio. `catalog_trajectories.initial_state()` entrega el MISMO valor --comprobado por su JSON
+    # canonico--, lee `INITIAL_STATE` con `ast.literal_eval` en vez de ejecutar los cuerpos de `app.py`, y
+    # devuelve una copia propia en cada llamada. No abre ningun camino nuevo: ese modulo ya era alcanzable
+    # desde las raices y no alcanza ni el nucleo comun ni ningun modulo de prueba.
+    from catalog_trajectories import initial_state
     found = encounter_generator.generate_encounter(
-        pa.LAUNCH[str(family)], load_engine()["INITIAL_STATE"], seed=int(seed), family_id=str(family),
+        pa.LAUNCH[str(family)], initial_state(), seed=int(seed), family_id=str(family),
         variant_id=str(anchor_case), generation_mode="authored")
     return json.dumps(found["state"], sort_keys=True)
 
