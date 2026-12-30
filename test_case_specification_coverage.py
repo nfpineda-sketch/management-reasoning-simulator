@@ -56,8 +56,12 @@ def test_v2_the_numbers_of_this_repository_today(measured):
         "combinations_needing_a_new_case": 132,
         "contexts_whose_physiology_exists": 12,
         "behaviors_declared": 33,
-        "behaviors_bound": 23,
-        "behaviors_that_are_gaps": 10,
+        # 2026-12-30: 23 y 10 eran las cifras del ciclo en que se escribió esta capa. Entre medias, otro ciclo las
+        # llevó a 30 y 3 sin pasar por aquí --esta prueba llevaba fallando desde entonces-- y hoy la tercera
+        # afirmación del mandato sobre la reevaluación deja `R3-01·b2` sin evidencia exigible y las fija en 29 y 4
+        # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md` §3, `TD-836`). Se pone lo MEDIDO, nunca al revés.
+        "behaviors_bound": 29,
+        "behaviors_that_are_gaps": 4,
         "distinct_specification_digests": 132,
     }
 
