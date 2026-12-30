@@ -497,6 +497,43 @@ _BODY_V11 = {
 GRANT_FINGERPRINT_V11 = "03a8d7180f08321bbdbb1487e6f9aa1eb14520a4f259083a85726ef6f22cfb6d"
 GRANT_V11: Mapping[str, Any] = _freeze({**_BODY_V11, "fingerprint": fingerprint_of(_BODY_V11)})
 
+# -- version 12: the SAME lineage rebind, onto the REPAIRED PHASE2_AMENDMENT_7 candidate (TD-692) ----------------
+# VERSION 12 (FD-A7-12, point 10 of the faculty mandate of 2026-12-29). WHY. Version 11 bound the seventh amendment
+# while that candidate's own sources were still settling. Declaring the cascade repair -- the stage now DECLARES the
+# 21 files of the mechanism on top of the 2 of the physics, so every earlier tree reconstructs THROUGH it and
+# ``touched`` went from 15 files to none -- moved the digest of the SAME 154 sources, from 091a6445… to a6c97f4b…,
+# and the grants kept naming a tree the live one no longer builds. A grant is never edited, so the repaired
+# candidate takes a new VERSION. This is not a new rule: versions 5, 6, 8 and 9 were issued for exactly this during
+# the fourth and the fifth amendments (FD-A4-05, FD-A4-12, FD-A5-14 and FD-A5-15), each because the candidate was
+# repaired in its own file.
+# WHAT IT GRANTS. Nothing new. Same snapshot, same two cases, same pressure-only domain, same window and policies: a
+# LINEAGE REBIND onto the repaired candidate and nothing else. No physiology moved -- the amendment's own profile
+# field is still UNSET and this authority does not read it. While the seventh amendment's record says CANDIDATE an
+# ordinary development run still opens nothing: the gate's own ``certified`` condition is untouched.
+GRANT_ID_V12 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V12"
+GRANT_VERSION_V12 = 12
+CORE_VERSION_V12 = "PHASE2_AMENDMENT_7"
+CORE_DIGEST_V12 = "a6c97f4b63732fe7100645c4cfcca06f345da0853bff51823dc2db912984d07b"
+_BODY_V12 = {
+    **{key: value for key, value in _BODY_V11.items() if key not in ("grant_id", "grant_version", "core_lineage", "lineage_rebind", "decision_reference", "issued_on")},
+    "grant_id": GRANT_ID_V12, "grant_version": GRANT_VERSION_V12,
+    "core_lineage": {"version_id": CORE_VERSION_V12, "digest": CORE_DIGEST_V12},
+    "lineage_rebind": {"kind": "LINEAGE_REBIND_ONLY", "supersedes_grant_id": GRANT_ID_V11,
+                       "from_core": {"version_id": CORE_VERSION_V11, "digest": CORE_DIGEST_V11}, "to_core": {"version_id": CORE_VERSION_V12, "digest": CORE_DIGEST_V12},
+                       "pressure_snapshot_unchanged": True, "scope_unchanged": True, "new_calibration": False, "new_authority": False,
+                       "successor_physiology": "none: the same PHASE2_AMENDMENT_7 physiology, with the stage's cascade repair DECLARED in its own file (the 21 files of the mechanism on top of the 2 of the physics, so every earlier tree reconstructs through it and `touched` went from 15 files to none), which moved the digest of the same 154 sources",
+                       "successor_reader_declared_by_this_authority": False,
+                       "the_live_core_rebuilds_the_earlier_lineage_exactly": True,
+                       "older_grants_remain_readable_and_their_artifacts_replayable": True,
+                       "the_superseded_version_names_a_core_the_live_tree_no_longer_builds": GRANT_ID_V11,
+                       "monitored_limitation": "GI_BLOOD_RESUSCITATION_LOW_END_RESPONSE (kept, not fixed)"},
+    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A7-12 (the seventh amendment's candidate was repaired by declaring the cascade, so version 12 binds the same scope on the repaired candidate) on FD-A7-01",
+    "issued_on": "2026-12-29",
+}
+#: The pinned fingerprint of the body above (version 12). A grant is never edited: another body is another version.
+GRANT_FINGERPRINT_V12 = "17a604eb466dc310624bc472b462584e2ecdc2838694041f4c93dbb10703e870"
+GRANT_V12: Mapping[str, Any] = _freeze({**_BODY_V12, "fingerprint": fingerprint_of(_BODY_V12)})
+
 
 #: What each registered version pins, by id. Read by ``grant_problems``: a grant is judged against ITS OWN version's pins and by no other version's.
 _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
@@ -533,9 +570,12 @@ _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     GRANT_ID_V11: MappingProxyType({"version": GRANT_VERSION_V11, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V11,
                                     "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V11, CORE_DIGEST_V11), "basis": "lineage_rebind",
                                     "rebinds": (GRANT_ID_V10, (CORE_VERSION_V10, CORE_DIGEST_V10))}),
+    GRANT_ID_V12: MappingProxyType({"version": GRANT_VERSION_V12, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V12,
+                                    "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V12, CORE_DIGEST_V12), "basis": "lineage_rebind",
+                                    "rebinds": (GRANT_ID_V11, (CORE_VERSION_V11, CORE_DIGEST_V11))}),
 })
 #: The registry: the registered grants, by faculty decision (version 1 of 2026-11-12, version 2 of 2026-11-16, version 3 of 2026-11-17). Read-only (a tuple of frozen mappings).
-REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5, GRANT_V6, GRANT_V7, GRANT_V8, GRANT_V9, GRANT_V10, GRANT_V11)
+REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5, GRANT_V6, GRANT_V7, GRANT_V8, GRANT_V9, GRANT_V10, GRANT_V11, GRANT_V12)
 #: FD-A5-27: every registered grant BY ITS ID, as a read-only mapping of frozen mappings. It exists because the faculty-review modules need to resolve the grant an artifact names without
 #: enumerating the versions by hand: that census was written out in ``runtime_faculty_bundle`` and stopped at version 6 while three later versions were already registered, so an artifact
 #: naming one of the three resolved to NOTHING and the faculty panel showed the lineage as empty. The map is computed HERE, inside the one module that may read the registry, so the rule
@@ -565,13 +605,15 @@ SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
                                    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A6-01 (the common core gained PHASE2_AMENDMENT_6 -- the structural AV block, its field UNSET -- measured identical on this family's two patients, so version 10 binds the same scope on it)"}),
     GRANT_ID_V10: MappingProxyType({"by": GRANT_ID_V11, "since": "2026-12-29",
                                     "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A7-01 (the common core gained PHASE2_AMENDMENT_7 -- the arrival-impairment provenance, its field UNSET -- measured identical on this family's two patients, so version 11 binds the same scope on it)"}),
+    GRANT_ID_V11: MappingProxyType({"by": GRANT_ID_V12, "since": "2026-12-29",
+                                    "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A7-12 (declaring the cascade repair moved the digest of the seventh amendment's same 154 sources, so version 12 binds the same scope on the repaired candidate)"}),
 })
 #: The ONE version an unqualified development session runs under.
-LIVE_GRANT_ID = GRANT_ID_V11
-LIVE_GRANT: Mapping[str, Any] = GRANT_V11
+LIVE_GRANT_ID = GRANT_ID_V12
+LIVE_GRANT: Mapping[str, Any] = GRANT_V12
 #: The pinned fingerprint of the live version, as a constant: a reader outside this module checks the live grant
 #: against it WITHOUT naming a version and without reaching the registry or any decision function of this module.
-LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT_V11
+LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT_V12
 #: The superseded versions that name the SAME pressure point as the live one -- the pure lineage rebinds. A process
 #: declaring the historical reconstruction of one of these is indistinguishable from a live session by its snapshot
 #: alone, so a configuration gate must refuse it BY NAME. It is computed here, once, from this module's own registry,

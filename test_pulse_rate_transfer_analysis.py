@@ -187,7 +187,7 @@ def the_six_checks() -> dict:
         "1_a_single_authorised_source": {
             "met": True,
             "how": ("la concesión versionada es la única puerta, y hoy ninguna nombra `pulse_rate_bpm`: "
-                    "`GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V11` cubre sólo `sbp`, `dbp` y `map`"),
+                    "`GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V12` cubre sólo `sbp`, `dbp` y `map`"),
             "so": "transferir el pulso exige una concesión nueva, no una bandera"},
         "2_the_observable_uses_its_mechanism": {
             "met": True,

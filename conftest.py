@@ -264,3 +264,9 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "ordinary_configuration: P3-387 (FD-TONE-09), the process declares NO historical reconstruction: a superseded grant opens nothing")
     config.addinivalue_line("markers", "real_core_lineage: the test reads the real certified-core lineage, never "
                                        "the certification preview")
+    # *[2026-12-29, TD-690, FD-A7-17]* A test of an amendment's own file whose SUBJECT is the live common core, not
+    # that amendment's tree: the file's historical tree view is NOT installed for it, so the question is asked of the
+    # whole chain. What it is for, and what it is not: the gate's own conditions and the historical closure's standing
+    # are read on the live tree; everything about a stage's own insertions keeps reading that stage's tree.
+    config.addinivalue_line("markers", "live_core_tree: the test asks the live tree (the whole chain), so the file's "
+                                       "historical stage view is not installed for it")

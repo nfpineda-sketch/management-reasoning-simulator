@@ -115,6 +115,47 @@ versión anterior y sin tocar la condición `certified` de la compuerta:
 **No se tocaron**: el lector (`family_parser.py`, `active_order_context.py`), `clinical_cases.py`, `validation/`, los
 baselines, ningún registro sellado anterior, las instantáneas, `demo-estable` ni su despliegue.
 
+### 6bis. La **sexta** re-ligación (2026-12-29, `TD-692`, FD-A7-12)
+
+*Añadido el 2026-12-29; nada de lo de arriba se reescribe: la quinta re-ligación es lo que fue y sus versiones siguen
+registradas y reproducibles.*
+
+Declarar la reparación de la cascada movió el digesto del **mismo** candidato: la etapa declara ahora los 21 archivos
+del mecanismo además de los 2 de la física, de modo que todo árbol anterior reconstruye **a través** de ella y
+`touched` pasó de 15 archivos a ninguno (`docs/PHASE8_RECONSTRUCTION_LINEAR.md` §10). Las **154 fuentes son las
+mismas**; el digesto pasó de `091a6445…` a `a6c97f4b…`, y las tres piezas quedaron nombrando un árbol que el vivo ya
+no construye. Medido, literal:
+
+```
+GrantResolutionError: GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V11 binds 'PHASE2_AMENDMENT_7' (091a6445728d…)
+and the live common core is 'PHASE2_AMENDMENT_7' (a6c97f4b6373…): the rebind is missing or incomplete
+```
+
+| concesión | versión nueva | huella |
+|---|---|---|
+| presión de GI | `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V12` | `17a604eb466d…` |
+| norepinefrina | `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V10` | `202abe4e30bf…` |
+| el par presión + consciencia | **sexta** re-ligación: el pin del mismo miembro, **en el sitio** | — |
+
+**Por qué el par se re-liga en el sitio y las concesiones no.** `PHASE2_AMENDMENT_7` sigue siendo el **mismo**
+miembro, así que `FIFTH_REBOUND_CORE_DIGEST` cambia de valor donde está, exactamente como
+`SECOND_REBOUND_CORE_DIGEST` y `THIRD_REBOUND_CORE_DIGEST` ya lo hicieron ante las reparaciones de sus candidatos.
+Una entrada **aparte** para el mismo `version_id` con otro digesto **ensancharía** lo aceptado —dejaría admitido un
+árbol que el vivo ya no construye—, y esto lo estrecha: medido, `091a6445…` **ya no** está entre los digestos que el
+par acepta. Lo que no se edita nunca son los **cuerpos de las concesiones**, y por eso reciben una versión nueva.
+
+**Lo que no cambió, medido y no prometido.** El veredicto de la compuerta es **el mismo** antes y después: `granted`
+`False`, con `phase2_digest` entre las condiciones que fallan y la razón literal «the live common core
+PHASE2_AMENDMENT_7 is not a certified member of the core lineage: CANDIDATE (active_core_certified)»; la séptima
+sigue `CANDIDATE` y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. Lo que sí vuelve a responder que sí es
+`runtime_pressure_grant.permits()` sobre el núcleo vivo, **que es lo que un re-ligado es**: medido también sobre el
+precedente —el mismo árbol de `102a9e99` con las tres piezas sin re-ligar da `permits: False`, y con ellas re-ligadas
+`permits: True`—, de modo que la quinta re-ligación hizo exactamente lo mismo.
+
+**No se tocaron**, igual que antes: `clinical_core/`, el lector (`family_parser.py`, `active_order_context.py`),
+`clinical_cases.py`, `validation/`, los baselines, las instantáneas, ningún registro sellado de `docs/revision/`,
+`app.py`, las guardas de aislamiento ni `demo-estable`. Ninguna versión anterior de ninguna concesión se mutó.
+
 ## 7. Plan de retiro de la capa transitoria
 
 Lo que esta etapa aporta **no tiene** implementación transitoria que retirar: la procedencia del piso y la

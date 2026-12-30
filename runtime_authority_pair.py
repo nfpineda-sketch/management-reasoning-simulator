@@ -112,7 +112,16 @@ FOURTH_REBOUND_CORE_DIGEST = "ca1481c80956d0c977effa8e225109770692803f80b4d7fd85
 #: suman exacto. Su invariancia está MEDIDA sobre los dos pacientes de esta misma familia —61 derivadas y 61 estados
 #: idénticos a los del árbol reconstruido desde la sexta—. La instantánea NO se edita.
 FIFTH_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_7"
-FIFTH_REBOUND_CORE_DIGEST = "091a6445728dffd1e24a814acaf56d12a71dddb85e344195284a032d2600c8d7"
+#: *[2026-12-29, `TD-692`, punto 10 del mandato de esa fecha]* El digesto del CANDIDATO cambió al **declararse** la
+#: reparación de la cascada —la etapa declara ahora los 21 archivos del mecanismo además de los 2 de la física, de modo
+#: que todo árbol anterior reconstruye **a través** de ella y `touched` pasó de 15 archivos a ninguno—, sobre las
+#: MISMAS 154 fuentes. `PHASE2_AMENDMENT_7` sigue siendo el mismo miembro y sigue sin certificar, así que su digesto se
+#: re-liga **en el sitio**, exactamente como `SECOND_REBOUND_CORE_DIGEST` y `THIRD_REBOUND_CORE_DIGEST` ya lo hicieron
+#: ante las reparaciones de sus candidatos: lo que no se edita nunca son los cuerpos de las concesiones, que por eso
+#: reciben una versión nueva (presión **V12**, norepinefrina **V10**). Una entrada aparte para el mismo `version_id`
+#: con otro digesto ensancharía lo aceptado —admitiría un árbol que el vivo ya no construye—, y esto lo estrecha. La
+#: regla de arriba no cambia y la condición `certified` tampoco.
+FIFTH_REBOUND_CORE_DIGEST = "a6c97f4b63732fe7100645c4cfcca06f345da0853bff51823dc2db912984d07b"
 
 #: Las re-ligaciones registradas, declaradas UNA vez y leídas en los tres sitios que las necesitan: la lectura viva
 #: (que añade el bloque de la predecesora sólo para un sucesor registrado), la comprobación de la lectura y la lista de

@@ -207,7 +207,13 @@ def test_pi2_the_default_off_schema_difference_is_exactly_one_profile_key_and_no
     # porque el nivel 2 no cubre este archivo. Lo que la prueba protege no es la cifra: es que el perfil declare
     # `amendment_2` y que valga None por omision, y que el estado auxiliar NO gane la memoria nueva. Las dos
     # siguen comprobadas abajo. El valor anterior, 72, queda dicho para que el proximo movimiento sea legible.
-    assert len(profile) == 75 and profile["amendment_2"] is None
+    # *[2026-12-29, `TD-690`, FD-A7-18]* El pin pasa de 75 a 77: lo movieron la SEXTA y la SÉPTIMA, cada una con UNA
+    # regla de etapa en el perfil común (`conduction_block_rule` y `arrival_impairment_provenance_rule`, las dos UNSET),
+    # igual que la cuarta y la quinta lo movieron de 72 a 75. Medido, no supuesto: las dos reglas se leen de
+    # `NEW_PROFILE_FIELDS` de su etapa. La cifra NO es lo que la prueba protege —eso sigue abajo, entero— y se deja
+    # dicha para que el próximo movimiento siga siendo legible. Esta prueba es ROJA PREVIA a esta deuda (ya lo era en
+    # `01e61a07`, antes de la reparación en cascada) y no es una de las 36 de `TD-690`.
+    assert len(profile) == 77 and profile["amendment_2"] is None
     assert len(st.AUXILIARY_FIELDS) == 10 and "systemic_encephalopathy_burden" not in st.AUXILIARY_FIELDS
     state = _all_runs()["gi_bleed_72f/untreated_ig_run"][0]().states[-1]
     assert sorted(state.aux.to_dict()) == sorted(st.AUXILIARY_FIELDS)

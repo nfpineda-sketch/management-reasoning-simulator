@@ -33,10 +33,19 @@ RECORD = ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_2.json"
 CLOSURE, FIRST, AMENDMENT = rs.CORE_LINEAGE[0], rs.CORE_LINEAGE[1], rs.CORE_LINEAGE[2]
 
 
-@pytest.fixture(autouse=True, scope="module")
-def _second_amendment_tree():
+@pytest.fixture(autouse=True)
+def _second_amendment_tree(request):
     """PHASE2_AMENDMENT_3: this file tests what the SECOND amendment left, so it reads the tree as that amendment left it
     (the third stage's insertions reversed, its reader, memory, change and writer hidden). The live tree has its own tests."""
+    # *[2026-12-29, `TD-690`, FD-A7-17]* No se instala para las pruebas marcadas `live_core_tree`, cuyo asunto es el
+    # núcleo VIVO —la compuerta del linaje y el veredicto del cierre— y no el árbol de esta enmienda. Por qué, medido:
+    # una vista histórica compone sobre la etapa activa y DISTORSIONA lo que la cadena responde (bajo ella el accesor de
+    # la etapa activa recomputa el digesto de su PREDECESORA, y la guarda del cierre informa `touched: [15 archivos]`),
+    # así que una pregunta sobre el árbol vivo hecha bajo la vista no habla de lo que dice hablar. Lo que lee el árbol de
+    # ESTA enmienda no cambia en nada: sigue bajo la vista, prueba por prueba.
+    if request.node.get_closest_marker("live_core_tree"):
+        yield
+        return
     with pytest.MonkeyPatch.context() as patch:
         # PHASE2_AMENDMENT_5: el arbol se le pide a la etapa MAS NUEVA, resuelta desde el linaje (ver TD-185).
         newest.amendment_2_tree(patch)
@@ -116,11 +125,30 @@ def test_the_amended_digest_is_new_and_is_what_the_files_recompute_to():
 def test_the_two_earlier_cores_still_recompute_from_the_live_tree():
     assert a2.amendment_1_digest_now() == FIRST.digest == a2.AMENDMENT_1_DIGEST
     assert a2.amendment_1_verifies() == {"digest_recomputes": True, "reversal_proven": True}
-    standing = a2.historical_closure_verifies()
+    # *[2026-12-29, `TD-690`, FD-A7-17]* `non_regression()` reúne DOS veredictos: el de esta enmienda sobre la primera
+    # y el del CIERRE. El del cierre es de la CADENA y no de este eslabón —se exige entero en la prueba marcada de
+    # abajo, sobre el árbol vivo—. Lo de esta enmienda se sigue exigiendo aquí, completo y sobre su propio árbol.
+    assert a2.non_regression()["amendment_1"] == {"digest_recomputes": True, "reversal_proven": True}
+
+
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
+def test_the_historical_closure_still_stands_read_through_the_active_stage():
+    """*[2026-12-29, `TD-690`, FD-A7-17]* Partida de la de arriba, porque son DOS asuntos con DOS árboles.
+
+    Lo de esta enmienda —su digesto, su reversión, su no regresión— se le pregunta a ella sobre SU árbol, y eso no
+    cambió. El veredicto del CIERRE, en cambio, es de la cadena entera: una etapa sólo sabe deshacer sus propias
+    inserciones (`TD-577`), así que la segunda enmienda no puede saber de la reparación en cascada que la séptima
+    declara y, leída sola, responde `touched: [15 archivos]` —con verdad sobre el árbol vivo—. Y preguntárselo a la
+    etapa activa DENTRO de la vista histórica de este archivo tampoco sirve: medido, bajo esa vista la cadena vuelve a
+    informar los 15. Por eso esta prueba va marcada y corre sobre el árbol vivo. No afloja: estrecha, porque ahora cada
+    eslabón de la cadena tiene que declarar sus propias inserciones para que la reversión se pruebe.
+    """
+    standing = newest.historical_closure_verifies()
     assert standing == {"reversal_proven": True, "common_untouched": True, "touched": [],
                         "closure_digest_recomputes": True, "closure_record_states_it": True}
-    assert a2.historical_closure_digest_now() == rs.PHASE2_DIGEST
-    assert a2.non_regression()["pass"] is True
+    assert newest.historical_closure_digest_now() == rs.PHASE2_DIGEST
+    # el componente de cierre del paquete de no regresión de esta enmienda, leído donde corresponde: por la cadena
+    assert newest.historical_closure_verifies()["common_untouched"] is True
 
 
 # El cierre historico, intacto ---------------------------------------------------------------------------

@@ -38,10 +38,19 @@ RECORD = ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_3.json"
 CLOSURE, FIRST, SECOND, AMENDMENT = rs.CORE_LINEAGE[0], rs.CORE_LINEAGE[1], rs.CORE_LINEAGE[2], rs.CORE_LINEAGE[3]
 
 
-@pytest.fixture(autouse=True, scope="module")
-def _third_amendment_tree():
+@pytest.fixture(autouse=True)
+def _third_amendment_tree(request):
     """PHASE2_AMENDMENT_4: this file tests what the THIRD amendment left, so it reads the tree as that amendment left it
     (the fourth stage's insertions reversed and its anchor and files hidden). The live tree has its own tests."""
+    # *[2026-12-29, `TD-690`, FD-A7-17]* No se instala para las pruebas marcadas `live_core_tree`, cuyo asunto es el
+    # núcleo VIVO —la compuerta del linaje y el veredicto del cierre— y no el árbol de esta enmienda. Por qué, medido:
+    # una vista histórica compone sobre la etapa activa y DISTORSIONA lo que la cadena responde (bajo ella el accesor de
+    # la etapa activa recomputa el digesto de su PREDECESORA, y la guarda del cierre informa `touched: [15 archivos]`),
+    # así que una pregunta sobre el árbol vivo hecha bajo la vista no habla de lo que dice hablar. Lo que lee el árbol de
+    # ESTA enmienda no cambia en nada: sigue bajo la vista, prueba por prueba.
+    if request.node.get_closest_marker("live_core_tree"):
+        yield
+        return
     with pytest.MonkeyPatch.context() as patch:
         # MEDIDO el 2026-12-21 y declarado: pedirle el árbol a la etapa MÁS NUEVA (`newest.amendment_3_tree`) parecía
         # lo correcto —una etapa sólo deshace lo suyo— y empeora este archivo de 2 fallas a 19, porque la vista
@@ -338,6 +347,7 @@ def _previewed_with(preview, status, entry):
 
 # Los cuatro controles negativos -------------------------------------------------------------------------
 
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 def test_nc1_a_digest_nobody_certified_is_refused(monkeypatch):
     _certified(monkeypatch)
     assert ev.core_lineage_ok() is True                               # el control: con todo en regla, abre
@@ -348,6 +358,7 @@ def test_nc1_a_digest_nobody_certified_is_refused(monkeypatch):
 
 
 
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 def test_nc2_an_uncertified_successor_is_refused_and_only_its_status_decides(monkeypatch):
     monkeypatch.setattr(ev, "successor_status", lambda entry: rs.CANDIDATE)
     verdict = ev.core_lineage_verdict()
@@ -379,6 +390,7 @@ def test_nc2b_a_record_certifies_only_the_digest_it_states(tmp_path, monkeypatch
     assert ev.successor_status(dataclasses.replace(AMENDMENT, record=str(tmp_path / "broken.json"))) == "NO_RECORD"
 
 
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 def test_nc3_a_valid_certified_successor_does_not_hide_a_broken_historical_closure(monkeypatch):
     _certified(monkeypatch)
     assert ev.core_lineage_ok() is True
@@ -493,6 +505,7 @@ MALFORMED = {
 }
 
 
+@pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 @pytest.mark.parametrize("label", sorted(MALFORMED))
 def test_nc5b_a_malformed_lineage_is_refused_whole(monkeypatch, label):
     _certified(monkeypatch)

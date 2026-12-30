@@ -117,11 +117,18 @@ def test_the_amended_digest_is_new_and_is_what_the_files_recompute_to():
 # El cierre historico, intacto ---------------------------------------------------------------------------
 
 def test_the_historical_closure_still_recomputes_from_the_live_tree():
-    standing = a1.historical_closure_verifies()
+    # *[2026-12-29, `TD-690`, FD-A7-17]* La pregunta se le hace a la ETAPA ACTIVA y no a un eslabón suelto. Una etapa
+    # sólo sabe deshacer SUS propias inserciones (`TD-577`), así que `a1.historical_closure_verifies()`, llamada
+    # directamente, lee el árbol vivo —que la reparación en cascada de la séptima tocó en 15 fuentes del cierre— y
+    # responde con verdad lo que es cierto de ESE árbol: `touched: [15 archivos]`. Por la cadena entera, que es lo que
+    # la compuerta del linaje lee, todo recomputa. No afloja: ESTRECHA, porque ahora cada eslabón de la cadena tiene
+    # que declarar sus propias inserciones para que la reversión se pruebe. El accesor se resuelve desde el linaje
+    # (`NEWEST`) y no se nombra ninguna generación, así que la enmienda siguiente no vuelve a romper esta línea.
+    standing = newest.historical_closure_verifies()
     assert standing == {"reversal_proven": True, "common_untouched": True, "touched": [],
                         "closure_digest_recomputes": True, "closure_record_states_it": True}
-    assert a1.historical_closure_digest_now() == rs.PHASE2_DIGEST
-    closure = a1.p2x1a_sources(a1.live_core_sources())
+    assert newest.historical_closure_digest_now() == rs.PHASE2_DIGEST
+    closure = newest.closure_sources_of(newest.live_core_sources())
     assert len(closure) == 141 and closure == a1.closure_sources()
 
 
@@ -130,7 +137,11 @@ def test_the_historical_closure_still_recomputes_from_the_live_tree():
 def test_every_closure_freeze_digest_recomputes_under_the_closure_view():
     from clinical_core import calibration, closure_guard as cg, decision_pack, lactate_slice, tone_domain
     recorded = json.loads(a1.CLOSURE_RECORD.read_text(encoding="utf-8"))["freeze_digests"]
-    with a3.closure_view(), succession.historical_reader_view():   # the closure view reverts clinical_core/; the reader of the closure is rebuilt on top of it
+    # *[2026-12-29, `TD-690`, FD-A7-17]* La vista de cierre se le pide a la ETAPA ACTIVA (`newest`) y no a una
+    # generación nombrada: `a3.closure_view()` sólo sabe deshacer hasta la tercera. Esto NO pone la prueba en verde: tres
+    # de los cinco digestos siguen sin recomputar, por una causa medida y declarada en `TD-762` que vive dentro del
+    # núcleo. Se deja ROJA y dicha, en vez de aflojarla o de excluir los tres nombres.
+    with newest.closure_view(), succession.historical_reader_view():   # the closure view reverts clinical_core/; the reader of the closure is rebuilt on top of it
         now = {"calibration": calibration.frozen_digest(), "closure_guard_P2X1A": cg.freeze_digest(),
                "tone_domain_on_the_live_tree": tone_domain.freeze_digest(),
                "lactate_slice": lactate_slice.slice_digest(), "decision_pack": decision_pack.pack_digest()}
@@ -155,9 +166,24 @@ def test_the_stage_exemption_is_tied_to_the_lineage_and_not_to_a_name():
 def test_no_historical_file_or_digest_constant_was_rewritten():
     """Las 139 fuentes restantes del cierre son las del cierre, byte a byte: con ellas, las 67 constantes de
     digesto de etapa y las tablas de reversion de las 15 etapas, que viven dentro de esos archivos."""
-    untouched = a1.common_untouched()
-    assert len(untouched) == 139 == 141 - len(a1.REVERSAL) and all(untouched.values())
-    assert set(untouched) == set(a1.closure_sources()) - set(a1.REVERSAL)
+    # *[2026-12-29, `TD-690`, FD-A7-17]* Igual que la prueba de arriba: la guarda del cierre se lee CON LA VISTA DE LA
+    # CADENA instalada, no sobre el árbol vivo suelto. Dentro de ella la tabla de reversión de la primera enmienda es la
+    # que la cadena declara sobre los archivos del cierre (5, no 2), y la cifra de archivos intactos sale DERIVADA de esa
+    # tabla y del censo sellado de 141 fuentes: así no queda un literal que haya que reescribir en cada enmienda, que es
+    # justo lo que esta deuda pedía no hacer. Lo que la guarda protege no cambia: cada fuente del cierre que ninguna
+    # etapa declaró sigue siendo, byte a byte, la del cierre.
+    #
+    # CONTROL POSITIVO, medido el 2026-12-29 sobre un árbol desechable y restaurado: reescribir una fuente del cierre
+    # que NADIE declara (`clinical_core/acid_base.py`, una línea) hace fallar esta guarda nombrando el archivo. Y
+    # reescribir una fuente DECLARADA (`clinical_core/state.py`) no la hace fallar a ÉSTA —un archivo declarado se
+    # comprueba por prueba de reversión, no por identidad de bytes— sino a la de arriba, cuya lectura por la cadena
+    # pasa a `reversal_proven: False` y `closure_digest_recomputes: False`. Las dos clases siguen cubiertas, cada una
+    # por la guarda que le corresponde, y las dos corren en este mismo archivo.
+    with newest.closure_view(), succession.historical_reader_view():
+        untouched, closure_now, reversal_now = a1.common_untouched(), a1.closure_sources(), set(a1.REVERSAL)
+    assert len(closure_now) == 141                      # el censo sellado del cierre, que ninguna enmienda mueve
+    assert len(untouched) == len(closure_now) - len(reversal_now) and all(untouched.values())
+    assert set(untouched) == set(closure_now) - reversal_now
     constants = 0
     for path in sorted((ROOT / "clinical_core").glob("*.py")):
         # PHASE2_AMENDMENT_5: toda etapa sucesora repite el digesto de su predecesora, asi que se excluyen POR
