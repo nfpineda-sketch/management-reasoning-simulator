@@ -1000,3 +1000,65 @@ def test_j8_none_of_the_new_readings_grants_anything_or_touches_the_registered_a
     assert "runtime_shadow_families" not in _imports(PACKAGE / "session.py")
     for name in ("state_channels", "acid_base_witness", "lactate_sensitivity", "replay_primitive"):
         assert hasattr(lab.enc.shadow, name), name
+
+
+def test_j9_the_page_really_draws_and_a_turn_really_lands_on_it(tmp_path):
+    """La página se dibuja de verdad y **sin una sola excepción**, antes y después de un turno, con las secciones
+    nuevas en ella. Una página que revienta es peor que una sección ausente, y quien la vaya a probar la abre así."""
+    pytest.importorskip("streamlit.testing.v1")
+    from streamlit.testing.v1 import AppTest
+    store = tmp_path / "store"
+    store.mkdir()
+    # Lo que se dibuja aquí es EL MISMO archivo que se le dice a una persona que abra: `candidate_lab/launch.py`.
+    with _process(_complete(str(store))):
+        app = AppTest.from_file(str(PACKAGE / "launch.py"), default_timeout=900)
+        try:
+            app.run()
+        except RuntimeError as error:                      # pragma: no cover - tiempos de espera ambientales
+            pytest.skip(f"AppTest could not run in this environment: {error}")
+        assert [str(item.value) for item in app.exception] == []
+        assert [button.label for button in app.button] == ["Open the encounter"]
+        app.button[0].click().run()
+        assert [str(item.value) for item in app.exception] == []
+        headings = [item.value for item in app.subheader]
+        # Antes del primer turno: lo que depende del PERFIL ya está; lo que depende de los minutos, no.
+        assert any("Acid-base" in text for text in headings), headings
+        assert any("Lactate" in text for text in headings), headings
+        assert not any("The source" in text for text in headings), headings
+        app.text_area[0].set_value("Consult gastroenterology for urgent endoscopy. Reassess in 30 minutes.")
+        [button for button in app.button if button.label == "Send"][0].click().run()
+        assert [str(item.value) for item in app.exception] == []
+        headings = [item.value for item in app.subheader]
+        for expected in ("The patient", "The source, and what controlling it did", "Consciousness", "Acid-base",
+                         "Lactate", "Orders", "The physiological clock"):
+            assert any(expected in text for text in headings), (expected, headings)
+
+
+def test_j10_the_development_launcher_fails_closed_exactly_like_the_application_s_gate(tmp_path):
+    """El atajo de desarrollo **no** es una puerta trasera: con una bandera de autoridad nombrada en el proceso la
+    página se niega y **enumera el problema**, igual que la compuerta de `app.py`, en vez de abrirse a medias."""
+    pytest.importorskip("streamlit.testing.v1")
+    from streamlit.testing.v1 import AppTest
+    store = tmp_path / "store"
+    store.mkdir()
+    environ = _complete(str(store))
+    environ[candidate_lab.AUTHORITY_FLAGS[0]] = "on"
+    with _process(environ):
+        app = AppTest.from_file(str(PACKAGE / "launch.py"), default_timeout=900)
+        try:
+            app.run()
+        except RuntimeError as error:                      # pragma: no cover - tiempos de espera ambientales
+            pytest.skip(f"AppTest could not run in this environment: {error}")
+        assert [str(item.value) for item in app.exception] == []
+        assert [str(item.value) for item in app.error] == ["CANDIDATE PHYSIOLOGY LAB UNAVAILABLE"]
+        assert app.button == [], "the refused page offered a way in"
+        said = " ".join(str(item.value) for item in app.markdown)
+        assert candidate_lab.AUTHORITY_FLAGS[0] in said, said
+    # Y el atajo no abre ninguna ruta nueva: ningún módulo de la aplicación lo importa, ni directa ni de rebote.
+    import ast
+    for root in sorted(path.name for path in ROOT.glob("*.py") if not path.name.startswith("test_")):
+        tree = ast.parse((ROOT / root).read_text(encoding="utf-8"))
+        named = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import)
+                 for alias in node.names}
+        named |= {node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+        assert "candidate_lab.launch" not in named, root

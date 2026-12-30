@@ -177,13 +177,15 @@ la trayectoria real no llevaba.
 
 | qué | resultado |
 |---|---|
-| `test_candidate_lab.py` | **68 pasan / 68** (60 de la Fase 10 + 8 nuevas) |
+| `test_candidate_lab.py` | **70 pasan / 70** (60 de la Fase 10 + 10 nuevas) |
 | censo y grafo (`test_integration_cost.py`) | **46 / 46** |
 | currículo y Trace (11 archivos) | **221 / 221** |
 | aislamiento (`test_shadow_core_isolation.py`, `test_phase3_site_isolation.py`) | **9 pasan, 5 saltadas** |
 | `run_regressions.py` | **56 / 56** |
 | censo de módulos raíz | **370**, sin mover |
 | **control de inyección** | un import prohibido desde una raíz del tiempo de ejecución hace **fallar dos guardas**; revertido |
+| **la página se dibuja** (`AppTest` sobre el propio atajo) | **sin una sola excepción**, antes y después de un turno, con las cinco secciones |
+| **el atajo falla cerrado** | con una bandera de autoridad nombrada se niega, enumera el problema y **no ofrece botón** |
 | `app.py` | **no tocado** |
 
 El documento generado `docs/PHASE3_INTEGRATION_COST.md` se **regeneró con su propia herramienta**: una sola línea
@@ -209,3 +211,44 @@ ampliada.
 - **`C-D4`** — qué palabra va con cada nivel de consciencia. `TD-712`.
 - **El canal neurológico compartido vale cero** en esta familia: que la consciencia pase por él es fisiología que
   nadie ha autorizado.
+
+---
+
+## §11 · Cómo abrirlo para probarlo
+
+`app.py` llega al laboratorio sólo con el modo de cuentas encendido y una cuenta **docente**, que es lo correcto para
+la aplicación y un estorbo para quien sólo quiere abrir el entorno y jugar con él. El atajo de desarrollo
+`candidate_lab/launch.py` dibuja **exactamente la misma página** —el mismo `candidate_lab.ui.page`, con la misma
+decisión de la compuerta— y nada más. Desde la raíz del repositorio:
+
+```bash
+MRS_CANDIDATE_LAB=on \
+MRS_PHASE3_SHADOW=shadow_compare \
+MRS_OFFLINE_CASES=1 \
+MRS_CANDIDATE_LAB_STORE="$(mktemp -d)" \
+python3.11 -m streamlit run candidate_lab/launch.py
+```
+
+Luego: **Open the encounter** → escribir una orden en «Write an order, or ask to reassess» → **Send**. Para ver los
+cinco campos moverse de una vez, una secuencia que la etapa midió entera:
+
+```
+Consult gastroenterology for urgent endoscopy. Reassess in 10 minutes.
+Give 1 L of normal saline over 20 minutes.
+Transfuse 2 units of packed red cells.
+Reassess in 30 minutes.
+```
+
+Y para ver el otro lado —la hemoglobina que apenas se mueve, la consciencia que se deteriora y la fuente que nunca se
+controla— basta `Reassess in 120 minutes.` como primera y única orden.
+
+**Qué garantiza esto y qué no.** Que la página se dibuja sin excepciones antes y después de un turno, con las cinco
+secciones, está **probado** (`test_j9`), igual que el atajo **fallando cerrado** con una bandera de autoridad
+nombrada (`test_j10`): el atajo no es una puerta trasera, y ninguna raíz de la aplicación lo importa, lo que también
+se comprueba. Lo que **no** garantiza: nada clínico. El núcleo que corre dice `CANDIDATE` de sí mismo,
+`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y ninguna persona docente ha revisado ninguna trayectoria.
+
+La compuerta sigue **fallando cerrado** ante sus trece condiciones. Si falta una de las cuatro variables, o si en ese
+proceso hay nombrada una bandera de autoridad, una vista previa de certificación, otro entorno o el piloto, la página
+dice que el laboratorio no está disponible y **enumera el problema** en vez de abrirse a medias. El almacén tiene que
+ser un directorio que exista: de ahí el `mktemp -d`.
