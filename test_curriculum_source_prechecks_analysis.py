@@ -62,6 +62,8 @@ CHECKS = (
      "decides": "que la URL atestada sea exactamente la que la recopilación registró para ese candidato",
      "cannot_decide": "si lo que hay en esa URL hoy es el documento que se abrió"},
     {"check": "ORGANIZATION_AND_DOCUMENT_MATCH_THE_CANDIDATE", "field": "organization",
+     # esta comprobación cubre DOS campos, y se dice: sin esto el alcance medido se dejaría `document` fuera
+     "also_covers": ("document",),
      "decides": "que la organización y el título atestados sean los del candidato que se dice verificar",
      "cannot_decide": "si la portada los escribe así"},
     {"check": "VERIFIED_ON_IS_A_DATE", "field": "verified_on",
@@ -202,7 +204,10 @@ def how_much_a_machine_can_answer() -> dict:
     """
     from curricular_chain import verification as v
     campos = list(sep.ATTESTATION_FIELDS)
-    con = sorted({item["field"] for item in CHECKS} & set(campos))
+    cubiertos = {item["field"] for item in CHECKS}
+    for item in CHECKS:
+        cubiertos |= set(item.get("also_covers") or ())
+    con = sorted(cubiertos & set(campos))
     return {
         "version": VERSION,
         "fields_of_the_worksheet": campos,
@@ -314,3 +319,21 @@ def test_a9_las_cinco_candidatas_se_pueden_precomprobar_y_ninguna_cambia_de_esta
         said = precheck(numero, dict(coherent_attestation(numero), verified_by="una persona docente"))
         assert said["problems"] == [], (numero, said["problems"])
         assert said["document_state"] == "NOT_VERIFIED_AGAINST_AN_OFFICIAL_DOCUMENT"
+
+
+def test_a10_el_alcance_medido_no_deja_fuera_un_campo_que_una_comprobacion_si_mira():
+    """Medido sobre el comportamiento, no sobre la tabla: si una comprobación puede señalar un campo, ese campo
+    cuenta como cubierto. `ORGANIZATION_AND_DOCUMENT_MATCH_THE_CANDIDATE` señala dos, y la primera versión de esta
+    capa contaba sólo uno."""
+    said = how_much_a_machine_can_answer()
+    señalados = set()
+    for campo, valor in (("organization", "Otra organización"), ("document", "Otro documento"),
+                         ("url", "https://example.org/x.pdf"), ("verified_on", "ayer"),
+                         ("verified_by", "Claude"), ("page_convention", "la de siempre"),
+                         ("version", "internalmedicinemilestones.pdf")):
+        roto = dict(coherent_attestation(1))
+        roto["verified_by"] = "una persona docente"
+        roto[campo] = valor
+        señalados |= {item["field"] for item in precheck(1, roto)["problems"]}
+    assert señalados <= set(said["fields_with_at_least_one_precheck"]), sorted(señalados)
+    assert "document" in said["fields_with_at_least_one_precheck"]
