@@ -12770,3 +12770,51 @@ sintaxis y no sobre el texto, porque sobre texto se dispararía contra sí misma
 se tome, la certificación técnica de la Enmienda 7 se queda en **1 falla** sobre 3 039 pruebas, con el manifiesto
 cerrado y 0 omisiones por configuración. Que esa falla sea la única también es un dato de la decisión: nada más la
 separa de 0.
+
+## TD-843 — la norepinefrina sí tiene física: lo que falta son dos puertas en serie, y una está aguas arriba
+
+**Qué pasa.** El recorrido real del laboratorio dejó el hallazgo de que la norepinefrina no mueve nada de lo que se
+mira, y la causa parecía una sola: que el adaptador de sombra de la hemorragia digestiva no mapea el fármaco. Medido,
+son **dos puertas y están en serie**, lo que cambia el orden de trabajo:
+
+1. **La certificación del núcleo activo.** `runtime_tone_support.availability()` falla cerrado mientras el núcleo
+   activo no sea un miembro **certificado** del linaje, y `with_tone_support(...).profile(...)` levanta
+   `ToneSupportUnavailable` nombrando la condición. Con esa puerta cerrada el mapeo del tono **no se puede ni
+   probar**, ni siquiera sobre la copia de desarrollo no registrada que el propio módulo ofrece para eso.
+2. **La declaración del testigo en el adaptador.** `tone_support_witness` es `None` en los **seis** adaptadores
+   registrados: ninguna familia declara el lector por registro.
+
+**Por qué importa.** Mientras la primera puerta esté cerrada, la pregunta «¿cuánto subiría la presión si cableo la vía
+común de tono?» **no se puede contestar**, así que esa decisión no está «pendiente de decisión docente»: está
+**bloqueada aguas arriba**. Certificar es lo que permite medirla; decidir el cableado sigue siendo clínico y viene
+después.
+
+**Medición** (`test_tone_wiring_gates_analysis.py`, 7 pruebas, sólo lectura; una se salta en cada modo, y cuál se
+salta es parte de la medición). Bajo la vista previa de certificación la primera puerta se abre y el efecto **sí** se
+mide, con la copia de desarrollo y sin declarar el testigo en ningún adaptador registrado:
+
+| caso | sistólica sin norepinefrina | con 8 mcg/min desde el minuto 20 | a los 40 min | a los 5 min |
+|---|---|---|---|---|
+| `gi_bleed_57m` | 88,0 | 103,2 | **+15,2 mmHg** | +14,6 |
+| `gi_bleed_72f` | 98,0 | 114,9 | **+16,9 mmHg** | +16,3 |
+
+La forma del efecto es la que debe tener un vasoconstrictor: **no mueve el minuto de la orden** —una orden en el
+minuto *s* actúa sobre (*s*, *s*+1]—, sube después, y el efecto temprano es menor que el tardío. Casi todo ocurre en
+los primeros cinco minutos, que es lo que da la constante de inicio del testigo (1,5 min). Una corrida bajo la vista
+previa **no es evidencia de que el linaje real acepte el núcleo**, así que lo afirmado es la forma y nunca que una
+magnitud esté aprobada.
+
+**Hallazgo colateral, y es una trampa de lectura.** Bajo la vista previa, `core_lineage_verdict()` devuelve a la vez
+`status: CERTIFIED`, `failed: []` y **`certified: False`**. No es un defecto: es el campo honesto resistiendo al
+simulacro que las pruebas marcadas deben ver. Pero significa que **una guarda escrita contra `failed` o contra
+`status` lee el simulacro y no el estado**. La primera versión de este arnés cayó en eso y se corrigió: ahora lee
+`certified` para el estado y `availability()` para la implicación, porque son dos preguntas distintas y quien decide
+la segunda es el módulo del tono.
+
+**Qué se hizo.** Se midió. **No se declaró ningún testigo, no se tocó ningún adaptador registrado, no se eligió
+ninguna magnitud y no se tocó `clinical_core/`.** Declarar el testigo no inventaría ningún número —los cuatro valores
+de `CENTER_REFERENCE` están fijados y ratificados sólo para desarrollo—, pero sí cambiaría lo que el laboratorio
+muestra, y por eso no se hace aquí.
+
+**Qué queda abierto.** Certificar (bloqueada por la decisión clínica de `TD-842`) y, después, la decisión de declarar
+el lector en el adaptador de la hemorragia digestiva.
