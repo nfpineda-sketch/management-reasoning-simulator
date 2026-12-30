@@ -20,6 +20,7 @@ mezclaría esta capa con esa. La familia hemorrágica se corre igual, y hay una 
 """
 from __future__ import annotations
 
+import pathlib
 from dataclasses import fields
 
 import pytest
@@ -210,6 +211,42 @@ def test_d5_los_minutos_que_se_piden_son_los_que_corren(borrador):
     assert said["no_management"]["rows"][-1]["minute"] == 12
 
 
+# == D bis · el punto de extensión es de verdad reutilizable =======================================================
+#: Un segundo cuadro, en otra familia y con otro mecanismo, con las tres clases de manejo que escriben volumen,
+#: sangre y oxígeno. Igual que arriba, las alternativas las declara **este arnés** y nadie las ha revisado.
+OTRA_FAMILIA = ("pneumonia", "pneumonia_46f", "vasodilation")
+OTRAS = (
+    {"name": "cristaloide", "steps": [{"kind": "crystalloid", "at_minute": 5, "volume_ml": 1000.0,
+                                       "over_min": 20.0}]},
+    {"name": "glóbulos rojos", "steps": [{"kind": "red_cells", "at_minute": 5, "units": 1.0, "over_min": 30.0}]},
+    {"name": "oxígeno", "steps": [{"kind": "oxygen", "at_minute": 5, "fio2": 0.6}]},
+)
+
+
+def test_d6_otra_familia_y_otro_mecanismo_dan_tres_alternativas_que_se_separan_entre_si():
+    """Lo que hace reutilizable a un punto de extensión no es que exista: es que una segunda familia lo use.
+
+    Medido sobre un caso del banco de otra familia, con el mecanismo que el núcleo declara para la vasodilatación y
+    las tres clases de manejo que escriben volumen, sangre y oxígeno: las tres cambian el curso, **ninguna** da el
+    mismo curso que otra y el oxígeno separa lecturas distintas de las que separa el volumen. Aquí la consciencia
+    común sí se mueve, que en la familia del opioide no pasaba.
+    """
+    from phase5_families import arrival, draft_evolution as de
+    familia, case_id, mecanismo = OTRA_FAMILIA
+    said = de.alternatives_of(arrival.bank_case(familia, case_id), OTRAS, mechanism=mecanismo, minutes=60)
+    assert said["the_disease_moves_the_patient"] is True
+    assert said["every_alternative_changed_the_course"] is True
+    assert said["the_alternatives_are_distinguishable"] is True
+    assert said["alternatives_that_only_coincide_at_the_end"] == []
+    por_nombre = {row["name"]: row for row in said["alternatives"]}
+    volumen = por_nombre["cristaloide"]["readings_that_separate_from_no_management"]
+    oxigeno = por_nombre["oxígeno"]["readings_that_separate_from_no_management"]
+    assert "spo2" in oxigeno and "spo2" not in volumen
+    assert "consciousness_level" in volumen and "consciousness_level" not in oxigeno
+    # y los tres escritores comunes se construyeron: ningún paso quedó sin construir
+    assert all(row["steps_that_did_not_build"] == [] for row in said["alternatives"])
+
+
 # == E · las fronteras =============================================================================================
 def test_e1_sin_lector_el_quinto_verbo_declara_la_ausencia_y_no_corre_nada(borrador):
     cw.use_physiology(None)
@@ -245,6 +282,112 @@ def test_e4_el_estado_sigue_sin_autorizar_nada(comparacion):
     assert comparacion["no_state_authorizes"] == cw.NO_STATE_AUTHORIZES
     assert "no lo inscribe" in comparacion["nothing_is_registered_in_the_bank"]
     assert "no valida clínicamente" in comparacion["a_run_does_not_validate"]
+
+
+# == E bis · el documento, escrito desde la medición y nunca a mano ================================================
+ROOT = pathlib.Path(__file__).resolve().parent
+DOCUMENT = "docs/PHASE13_CASE_WORKSHOP_EVOLUTION.md"
+APPENDIX = ("---\n\n"
+            "**Lo que este documento no es.** Ni una validación clínica, ni una aprobación educativa, ni una "
+            "calibración, ni un parámetro aprobado, ni una autorización de uso con residentes. Ningún borrador ni "
+            "ninguna de sus alternativas entra en el banco oficial, y ningún estado del taller habilita nada. Las "
+            "alternativas de este informe las declara el arnés de desarrollo: **ninguna persona docente las ha "
+            "revisado**.\n")
+
+
+def _rows_of(said) -> list:
+    lineas = ["| alternativa | ¿cambió el curso? | lecturas que separan (algún minuto) | ¿sigue al final? | pasos sin construir |",
+              "|---|---|---|---|---|"]
+    for row in said["alternatives"]:
+        separa = ", ".join(f"`{name}`" for name in row["readings_that_separate_from_no_management"]) or "ninguna"
+        final = ", ".join(f"`{name}`" for name in row["readings_that_still_separate_at_the_last_minute"]) or "ninguna"
+        lineas.append(f"| {row['name']} | {'sí' if row['it_changed_the_course'] else 'no'} | {separa} | {final} | "
+                      f"{len(row['steps_that_did_not_build'])} |")
+    return lineas + [""]
+
+
+def render_all() -> str:
+    """El informe entero, desde las dos corridas reales. Ningún número se escribe a mano."""
+    import case_workshop as taller
+    from phase5_families import arrival, draft_evolution as de, workshop_reader
+    anterior = taller.physiology()
+    taller.use_physiology(workshop_reader.reader())
+    try:
+        borrador = taller.generate({"level": 1, "competency": "R1-04", "specialty": "emergency_medicine"},
+                                   case_id=CASO, family=FAMILIA, template_id=PLANTILLA)
+        uno = taller.evolve(borrador, [TEMPRANO, TARDIO, VOLUMEN, INCOMPLETA], mechanism="opioid", minutes=60)
+        familia, case_id, mecanismo = OTRA_FAMILIA
+        dos = de.alternatives_of(arrival.bank_case(familia, case_id), OTRAS, mechanism=mecanismo, minutes=60)
+        mecanismos = taller.mechanisms_available()["mechanisms"]
+    finally:
+        taller.use_physiology(anterior)
+    parts = ["# Fase 13 · El taller de casos prueba la evolución de la enfermedad y las alternativas de manejo", "",
+             "**Fecha:** 2026-12-30 · **Capa:** `phase5_families/draft_evolution.py` (sólo desarrollo)", "",
+             "El cuarto verbo del taller probaba el **arribo**: que el borrador se anclara y que el núcleo lo "
+             "integrara. Eso deja una corrida **plana** como resultado correcto --sin escritores de enfermedad nada "
+             "debe moverse-- y, por lo mismo, **no distingue un manejo de otro**: dos alternativas razonables le "
+             "salen idénticas. El quinto verbo corre la enfermedad y cada alternativa, y devuelve la comparación.", "",
+             "## 1 · Los puntos de extensión, y de dónde sale cada magnitud", "",
+             "| punto | qué construye | qué lee | de dónde salen sus magnitudes |", "|---|---|---|---|"]
+    for item in uno["extension_points"]:
+        parts.append(f"| `{item['point']}` | {item['builds']} | {item['reads']} | {item['magnitudes_from']} |")
+    parts += ["",
+              "**Ninguna magnitud fisiológica se elige aquí**: "
+              f"{uno['magnitudes_are_not_chosen_here'].split(': ', 1)[1]} Los "
+              f"mecanismos de enfermedad disponibles son los **{len(mecanismos)}** que el propio núcleo declara "
+              f"({', '.join(f'`{name}`' for name in sorted(mecanismos))}), reusados **verbatim** salvo el "
+              "identificador, y el núcleo dice de sus magnitudes que son sintéticas.", "",
+              f"## 2 · Primera familia: `{FAMILIA}`, mecanismo `opioid`, {uno['minutes']} minutos", ""]
+    parts += _rows_of(uno)
+    solo_final = uno["alternatives_that_only_coincide_at_the_end"]
+    if solo_final:
+        parts += ["**Hallazgo.** " + "; ".join(f"«{row['a']}» y «{row['b']}»: {row['what_it_means']}"
+                                               for row in solo_final) + ".", "",
+                  "Es lo que un caso leído **sólo al cierre** no mostraría, y por eso la comparación separa las dos "
+                  "preguntas: si el manejo cambió el curso, y si la diferencia sigue estando al final.", ""]
+    incompleta = [row for row in uno["alternatives"] if row["steps_that_did_not_build"]]
+    if incompleta:
+        parts += ["**Un paso incompleto no se rellena.** «" + incompleta[0]["name"] + "»: "
+                  + incompleta[0]["steps_that_did_not_build"][0]["gap"] + ". No cambia el curso, y eso **no** es "
+                  "empeorarlo: es que no se ejecutó nada.", ""]
+    familia, case_id, mecanismo = OTRA_FAMILIA
+    parts += [f"## 3 · Segunda familia: `{familia}` (`{case_id}`), mecanismo `{mecanismo}`", "",
+              "Lo que hace reutilizable a un punto de extensión no es que exista, sino que otra familia lo use con "
+              "otras clases de manejo. Aquí se ejercitan las tres que escriben volumen, sangre y oxígeno:", ""]
+    parts += _rows_of(dos)
+    parts += [f"Las tres cambian el curso y **ninguna** da el mismo curso que otra "
+              f"(`the_alternatives_are_distinguishable == {dos['the_alternatives_are_distinguishable']}`). El "
+              "oxígeno y el volumen separan lecturas **distintas**, y aquí la consciencia común sí se mueve, cosa "
+              "que en la familia del opioide no pasaba.", "",
+              "## 4 · Lo que el quinto verbo no hace", "",
+              f"* **Nada entra en el banco.** {uno['nothing_is_registered_in_the_bank']}",
+              f"* **Una corrida no valida.** {uno['a_run_does_not_validate']}.",
+              "* **Sin lector no corre nada, y lo dice.** La aplicación no importa el núcleo: en la pantalla real "
+              "el taller declara que la fisiología no es alcanzable desde ahí, y es un arnés de desarrollo el que "
+              "le entrega el lector.",
+              "* **Ninguna alternativa está revisada.** Las de este informe las declara el arnés para ejercitar el "
+              "mecanismo de comparación; cuáles son los manejos razonables de un caso es una decisión docente.", "",
+              APPENDIX]
+    return "\n".join(parts).rstrip("\n") + "\n"
+
+
+def write_document(root=None) -> pathlib.Path:
+    path = pathlib.Path(root or ROOT) / DOCUMENT
+    path.write_text(render_all(), encoding="utf-8")
+    return path
+
+
+def test_e5_el_documento_publicado_es_el_que_esta_medicion_escribe():
+    """Un documento generado nunca se edita a mano: si el árbol y la medición difieren, esto falla."""
+    publicado = (ROOT / DOCUMENT).read_text(encoding="utf-8")
+    assert publicado == render_all(), "regenera con write_document(): el documento no se edita a mano"
+
+
+def test_e6_el_documento_dice_el_hallazgo_y_lo_que_no_hace():
+    texto = (ROOT / DOCUMENT).read_text(encoding="utf-8")
+    assert "no lo inscribe" in texto and "ninguna persona docente las ha revisado" in texto.lower()
+    assert "sintéticas" in texto
+    assert TEMPRANO["name"] in texto and TARDIO["name"] in texto
 
 
 # == F · esto no es un puntaje =====================================================================================
