@@ -13208,3 +13208,25 @@ fuentes, así que cambiar la función exige un registro sucesor de ese paquete, 
 quien la consume. Queda planteado: **o** el censo incorpora la segunda medición y emite su sucesor, **o** se declara que
 `route` significa «ruta por módulo raíz» y cada consumidor añade la suya. Hoy la segunda medición vive en
 `review_package.measure.route_through_a_package`, con control positivo y negativo en `test_review_package.py` (bloque j).
+
+## TD-851 — Trece identificadores de deuda repetidos tras integrar las cinco líneas de la noche
+
+**Medido** sobre la rama de consolidación `phase-13-integration`: el registro tiene **521 entradas** y **13
+identificadores aparecen dos veces**: `TD-440`, `TD-441`, `TD-465`, `TD-481`, `TD-615`, `TD-616`, `TD-680`,
+`TD-690`, `TD-691`, `TD-692`, `TD-760`, `TD-842`, `TD-843`.
+
+**Dos clases distintas, y por eso no se tratan igual.** Once son **pre-existentes**: ya estaban repetidos antes de
+esta noche, en ramas que no se tocaron, y el proyecto ya tiene para eso el mecanismo de declaración de `TD-496`
+—declarar la colisión sin renumerar, porque renumerar reescribiría referencias ya publicadas—. Dos, **`TD-842` y
+`TD-843`**, nacieron esta noche en la línea curricular sobre números que ya estaban tomados: son las únicas dos que
+se pueden mover sin reescribir nada publicado.
+
+**No se renumeraron, y el motivo es explícito.** Los dos identificadores nuevos están citados en documentos
+generados y en aserciones de pruebas de esa línea; moverlos es un cambio con consumidores, no una edición de texto,
+y hacerlo sin volver a correr lo que los cita sería exactamente lo que el mandato prohíbe —cambiar algo para que una
+cifra quede limpia—. Queda hecho el trabajo que no tiene riesgo: la colisión está **medida y nombrada aquí**, con
+los trece identificadores enumerados.
+
+**Decisión pendiente.** Renumerar los dos nuevos a identificadores libres y regenerar lo que los cita, o declarar
+los trece por el mecanismo de `TD-496`. La primera opción es más limpia y cuesta una regeneración; la segunda es la
+que el repositorio ya eligió para los once anteriores.
