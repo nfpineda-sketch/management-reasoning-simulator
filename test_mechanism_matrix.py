@@ -17,6 +17,7 @@ Coste: la medición completa es una ablación campo a campo sobre los diez casos
 60 minutos del núcleo, bajo 30 segundos en total. Ninguna prueba de este archivo pertenece a las baterías caras de
 migración.
 """
+import pathlib
 import dataclasses
 
 import pytest
@@ -518,6 +519,14 @@ def test_g9_the_shared_coordinate_has_exactly_one_definition_in_the_core():
     """
     row = mm.single_source_of_truth()
     assert row["definition_count"] == 1
-    assert row["definitions"] == ("clinical_core/derived.py:1400",)
+    # El NUMERO de linea no es lo que esta prueba protege, y fijarlo la rompia cada vez que una etapa insertaba
+    # lineas por encima (TD-802: la definicion se movio de la 1400 a la 1431 sin cambiar). Lo que se protege es que
+    # haya UNA sola definicion y que este donde el censo dice: se deriva del propio archivo, de modo que dos
+    # definiciones, o una definicion en otro modulo, siguen rompiendo la prueba.
+    fuente = (pathlib.Path(__file__).parent / "clinical_core" / "derived.py").read_text(encoding="utf-8")
+    donde = [numero for numero, linea in enumerate(fuente.splitlines(), 1)
+             if linea.startswith("def effective_oxygen_deficit(")]
+    assert len(donde) == 1, donde
+    assert row["definitions"] == (f"clinical_core/derived.py:{donde[0]}",)
     assert len(row["modules_that_call_it"]) == 16
     assert "clinical_core/integration.py" in row["modules_that_call_it"]

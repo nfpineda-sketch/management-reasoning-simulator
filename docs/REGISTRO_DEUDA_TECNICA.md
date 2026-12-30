@@ -11064,6 +11064,14 @@ se actualiza a mano en cada apertura de enmienda.
 
 ### TD-802 — el número de línea fijado de la coordenada compartida quedó desfasado, y es previo
 
+**CERRADA (2026-12-30).** Reparada en la rama autorizada: la prueba ya no fija el número de línea, que no es lo que protege y que
+se desfasa con cualquier inserción declarada aguas arriba, sino que lo **deriva del propio archivo** —localiza
+`def effective_oxygen_deficit(` en `clinical_core/derived.py` y exige que haya exactamente una— y sigue exigiendo
+`definition_count == 1` y los 16 llamadores. Lo protegido se **endurece** en vez de aflojarse: medido sobre una copia del
+archivo, con una segunda definición la lectura devuelve dos líneas y la prueba cae, y si el nombre se renombrara devuelve
+cero y también cae; además, cualquier cambio real dentro de `clinical_core/` rompe el digesto y la guarda de linaje salta
+el archivo entero, que es la otra mitad de la protección. Lo que sigue abajo es el diagnóstico original.
+
 **ABIERTA (2026-12-30).** `test_mechanism_matrix.py::test_g9…` fija
 `row["definitions"] == ("clinical_core/derived.py:1400",)` y la definición está hoy en la línea **1431**. Medido: falla
 **igual** en `498b9c7c`, `a9332d65`, `085cfd78`, `1e74fed4` y en el candidato, así que es **previa** a la Enmienda 7. Lo
