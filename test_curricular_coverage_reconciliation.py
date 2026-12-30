@@ -248,7 +248,10 @@ def test_e5_las_tres_capturas_llegan_al_registro_determinista():
     assert all(row["gate_is_off_by_default"] for row in said["captures"])
 
 
-def test_e6_la_pantalla_real_no_arma_el_puente_y_la_medicion_no_es_vacua():
+def test_e6_sobre_un_intento_sin_respuestas_la_pantalla_no_anade_la_clave_y_eso_es_correcto():
+    """2026-12-30: esta medición ya no dice lo que decía. Con `CT-5` la pantalla **sí** arma el puente cuando el
+    estado del encuentro lleva respuestas; sobre un intento que no lleva ninguna no añade la clave, que es lo
+    correcto. El control de que el puente se arma --con su control negativo-- está en `CB-1`."""
     said = ep.the_screen_builds_no_bridge()
     assert said["the_case_supplies_authored_framing"] is True, said
     assert said["context_keys_the_screen_builds"] == ("handover",), said
