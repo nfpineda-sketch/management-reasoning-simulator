@@ -199,17 +199,33 @@ def test_e4_la_pantalla_pregunta_cuatro_cosas_y_el_registro_lleva_seis_ranuras()
         assert path in cv.STEP_PATHS, path
 
 
-def test_e5_ninguna_captura_llega_hoy_al_registro_determinista():
-    """El hallazgo material: las tres casillas existen, apagadas, y el registro no ve ni una."""
+#: Lo que esta misma medición dio el 2026-12-30 ANTES de que el lector existiera, publicado en
+#: `docs/PHASE12_CURRICULAR_RECONCILIATION.md` §5 (`TD-837`). Se deja escrito porque es el ANTES de un cambio
+#: deliberado y no se puede volver a medir: con el lector en el árbol, el centinela aparece. No es una expectativa
+#: de esta prueba; es la cifra de la que se parte.
+ANTES_TD_837 = {"reach_the_record_today": (),
+                "do_not_reach_the_record_today": ("retrospective_capture", "framing_capture",
+                                                  "non_intervention_capture")}
+
+
+def test_e5_las_tres_capturas_llegan_al_registro_determinista():
+    """`TD-837` reparada: el lector existe (`CT-5`) y las tres capturas llegan al registro determinista.
+
+    El ANTES está en `ANTES_TD_837` y en el documento que lo publicó: ninguna de las tres llegaba, porque dos no
+    tenían lector y la del encuadre pedía un puente que ningún módulo de producción entregaba. Lo que cambió es el
+    LECTOR, no el encuentro: no se añadió ninguna casilla, ninguna pregunta y ningún campo, y las tres compuertas
+    siguen apagadas por omisión, que es lo que esta prueba sigue exigiendo.
+    """
     said = ep.captures_that_reach_the_record()
-    assert said["reach_the_record_today"] == (), said["reach_the_record_today"]
-    assert set(said["do_not_reach_the_record_today"]) == {"retrospective_capture", "framing_capture",
-                                                          "non_intervention_capture"}
+    assert set(said["reach_the_record_today"]) == {"retrospective_capture", "framing_capture",
+                                                   "non_intervention_capture"}, said["reach_the_record_today"]
+    assert said["do_not_reach_the_record_today"] == (), said["do_not_reach_the_record_today"]
+    assert set(ANTES_TD_837["do_not_reach_the_record_today"]) == set(said["reach_the_record_today"])
     por_nombre = {row["capture"]: row for row in said["captures"]}
-    # el único lector que existe es el del encuadre, y sólo cuando alguien le entrega el puente
+    # y el puente del encuadre sigue funcionando: la captura que vive en el ESTADO del encuentro, y no en el evento,
+    # llega por donde la pantalla real se la entrega
     assert por_nombre["framing_capture"]["reaches_the_record_when_the_bridge_is_given"] is True
-    assert por_nombre["retrospective_capture"]["reaches_the_record_when_the_bridge_is_given"] is False
-    assert por_nombre["non_intervention_capture"]["reaches_the_record_when_the_bridge_is_given"] is False
+    # lo que no cambió, y es lo que impide que esto sea un cuestionario: las tres compuertas siguen cerradas
     assert all(row["gate_is_off_by_default"] for row in said["captures"])
 
 
@@ -230,12 +246,14 @@ def test_e7_las_cuatro_condiciones_se_cumplen_en_codigo_que_ya_existe():
     assert encuadre[ep.CONTEMPORANEOUS_VS_RECALLED]["met"] is True
 
 
-def test_e8_no_se_propone_ninguna_casilla_nueva():
+def test_e8_no_se_propone_ninguna_casilla_nueva_y_ya_no_falta_ningun_lector():
+    """Sigue sin proponerse ninguna casilla; lo que antes faltaba --los dos lectores-- ya no falta (`CT-5`)."""
     said = ep.proposals()
     assert said["boxes_proposed"] == 0
-    assert said["readers_that_would_be_needed"] == ("non_intervention_capture", "retrospective_capture"), said
+    assert said["readers_that_would_be_needed"] == (), said["readers_that_would_be_needed"]
+    # cada pieza que una captura ya preguntaba, llega ahora al registro por esa captura
     for row in said["proposals"]:
-        assert tuple(row["and_it_reaches_the_record"]) == ()
+        assert tuple(row["and_it_reaches_the_record"]) == tuple(row["a_capture_already_asks_it"]), row
 
 
 # == F · los dos límites que no se negocian =========================================================================

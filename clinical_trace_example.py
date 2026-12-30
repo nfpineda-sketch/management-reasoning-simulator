@@ -87,6 +87,20 @@ CHAIN = (
      "UNKNOWN. La representacion cambia porque el digesto de `clinical_trace.py` es parte de lo que el registro dice "
      "de si mismo, y el contrato de versionado manda un sucesor, no una correccion. Las nueve representaciones "
      "anteriores siguen byte por byte bajo su propio codigo."),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_10.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_10",
+     "2026-12-30",
+     "el lector paso a la version CT-5: las TRES capturas del encuentro llegan ahora al registro, cada una en su "
+     "ranura (`observed_by_resident`, `non_intervention`, `framing_use`), leidas donde el encuentro las escribe. "
+     "`TD-837` habia medido, LEYENDO el registro, que ninguna llegaba: dos no tenian lector y la tercera pedia una "
+     "clave de contexto que ningun modulo de produccion entregaba. No se anadio ninguna casilla, ninguna pregunta ni "
+     "ningun campo al encuentro: lo que faltaba era el lector. ESTE ejemplo no gana ni una palabra de residente, "
+     "porque su encuentro no ofrecio ninguna de las tres casillas --las tres compuertas estan apagadas por omision y "
+     "la de no-intervencion no esta cableada a ninguna pantalla--, asi que sus ranuras rinden UNKNOWN, que NO es una "
+     "omision sino que no hubo oportunidad. Lo que SI gana el registro es la leyenda de las capturas y, en cada paso, "
+     "las tres ranuras vacias con su procedencia, de modo que un lector ve que el campo existe y por que esta vacio. "
+     "La representacion cambia porque la version del lector es parte de lo que el registro dice de si mismo, y el "
+     "contrato de versionado manda un sucesor, no una correccion. Las diez representaciones anteriores siguen byte "
+     "por byte bajo su propia version."),
 )
 #: La cadena resuelta a rutas, en el mismo orden.
 RECORDS = tuple((ROOT / "docs" / "revision" / name, record_id) for name, record_id, _, _ in CHAIN)

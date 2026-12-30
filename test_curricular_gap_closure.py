@@ -178,7 +178,12 @@ def test_h2_CT4_closed_the_conduct_half_and_the_two_halves_never_share_a_field()
     # después del de la material, y por la misma vía: una versión nueva del lector, nunca una corrección. Lo que esta
     # línea protege se comprueba ahora en vez de fijarse por el número: que cada representación anterior siga donde
     # está, byte por byte, y que el almacén se niegue a sobrescribir una versión ya guardada con otro contenido.
-    assert ct.VERSION == "CT-4"
+    # 2026-12-30, conteo actualizado: `CT-4` -> `CT-5`. Lo movio `TD-837`, que midio que NINGUNA de las tres
+    # capturas llegaba al registro --dos sin lector y la del encuadre con un puente que ningun modulo de
+    # produccion armaba-- y lo reparo por la misma via: una version nueva del lector, nunca una correccion. El
+    # cierre de la mitad de conducta de estos dos huecos no se toca; lo que cambia es que ahora el camino de la
+    # pantalla real entrega lo capturado, que es lo que esta prueba ya comprobaba sobre un contexto puesto a mano.
+    assert ct.VERSION == "CT-5"
     import clinical_trace_store
     assert "under this version is already stored with other content" in clinical_trace_store.CONFLICT
     sellados = sorted((ROOT / "docs" / "revision").glob("CLINICAL_MANAGEMENT_TRACE_EXAMPLE*.json"))

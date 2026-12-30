@@ -2655,6 +2655,14 @@ ES = {
     'At the moment of deciding: ': 'En el momento de decidir: ',
     'Handed over at the door, by another clinician: ': 'Lo que otra persona entreg\u00f3 en la puerta: ',
     'Earlier in this simulated shift: ': 'Antes, en este turno simulado: ',
+    # `CT-5` (2026-12-30): lo que el residente dijo que hizo con el encuadre, que vio tras su orden y que decidio
+    # en un turno sin ninguna orden. Son palabras suyas y el rotulo dice de quien son; el texto guardado no se
+    # traduce nunca.
+    'You said about the handover: ': 'Lo que dijiste de la entrega: ',
+    'You said about that earlier exposure: ': 'Lo que dijiste de esa exposici\u00f3n previa: ',
+    'You said you saw, with the response already in front of you: ':
+        'Lo que dijiste que viste, con la respuesta ya delante: ',
+    'You said about ordering nothing this turn: ': 'Lo que dijiste de no ordenar nada en este turno: ',
     'Said before acting': 'Dicho antes de actuar',
     'Working model: ': 'Modelo de trabajo: ',
     'Priority: ': 'Prioridad: ',

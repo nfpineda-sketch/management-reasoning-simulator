@@ -40,7 +40,13 @@ UNREADABLE = "THE_SIMULATOR_DECIDED_THIS_STEP"
 #: 2026-12-28 (`CT-4`): `framing_use` entra como leíble y va **aparte** de `context`. Es lo que el residente hizo con
 #: el material, no el material: un criterio que nombre `context.handover.interpretation` lee lo que otro clínico
 #: concluyó, y uno que nombre `framing_use.handover_impression.words` lee lo que esta persona dijo de ello.
-READABLE = ("state_before", "state_after", "available_information", "context", "framing_use", "priority", "reasoning",
+#: 2026-12-30 (`CT-5`): entran `observed_by_resident` y `non_intervention`, las otras dos capturas del encuentro, por
+#: la misma razon que entro `framing_use`: son palabras del residente y van APARTE de lo que el encuentro produjo. Un
+#: criterio que nombre `observed.changes` lee lo que el simulador midio; uno que nombre
+#: `observed_by_resident.words` lee lo que esta persona dijo que vio. Que esten disponibles no declara ninguna
+#: oportunidad ni cierra ningun hueco: eso lo decide una declaracion docente, no esta lista.
+READABLE = ("state_before", "state_after", "available_information", "context", "framing_use", "observed_by_resident",
+            "non_intervention", "priority", "reasoning",
             "action", "expected_by_resident", "expected_by_model", "observed", "reassessment", "links")
 
 
