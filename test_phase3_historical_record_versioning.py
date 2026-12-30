@@ -104,7 +104,15 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 # `fe75f203d75dc98a9774ada48ca933a06fb9e9cd71ed7a13bc9d1902f1cf9791`, y se deja escrito aqui para que un lector vea
 # cual de los dos tramos es de quien en vez de tener que recalcularlo. Ningun pin anterior se edito, ningun registro
 # sellado se reescribio y `LEGACY_ENTRIES_DIGEST` no se movio: el indice solo crecio.
-ALL_ENTRIES_DIGEST = "e2e04c494085b3e96550bab331d033c91f364960cee0a0d6e54bb854da8f6f64"
+#
+# 2026-12-30 (P10-TP, el paquete unico de trayectorias para revision humana): 158 -> **159**. La entrada nueva es
+# `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json`, el INDICE del paquete: no reescribe ni sustituye a ningun conjunto de
+# revision, y no copia ninguna trayectoria. Los nombra por archivo, digesto de archivo y escenario, de modo que el
+# contrato de sucesion no se toca: los conjuntos de origen siguen byte a byte donde estaban y ningun digesto
+# historico se recalculo como propio. El valor anterior,
+# e2e04c494085b3e96550bab331d033c91f364960cee0a0d6e54bb854da8f6f64, es el de esas mismas 158 entradas.
+# `LEGACY_ENTRIES_DIGEST` no se movio y ningun pin anterior se edito: el indice solo crecio.
+ALL_ENTRIES_DIGEST = "becf4178148062bf9ddfdb68d900d45cf4aa21b44cae93f4b7015f0e11a33645"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

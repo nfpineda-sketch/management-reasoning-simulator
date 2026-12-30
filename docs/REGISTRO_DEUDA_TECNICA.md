@@ -45,6 +45,7 @@ Los cierres de los ciclos 8, 7 y 6 siguen más abajo.
 **Actualizado con R4A del relato y la sesión autónoma (B-5, 2026-10-08):** TD-81 suma 21 de 30 casos aprobados; R4B, R5 y R6 en revisión (`docs/revision/B5_RELATO_R4B.md`, `docs/revision/B5_RELATO_R5.md` y `docs/revision/B5_RELATO_R6.md`); integridad de los 30 en `docs/revision/B5_RELATO_INTEGRIDAD_30.md`. Entra TD-84 (propuesta, sin decidir): el examen neurológico inglés de los opioides pierde «small reactive» antes de «pupils». Entra TD-85 (propuesta, sin decidir): el paro de la bradicardia y la reacción bifásica de la anafilaxia llegan en inglés a la sala en español. El plan de implementación, de promoción y de la Fase 1 está en `docs/revision/B5_IMPLEMENTATION_READINESS_MAP.md`, `docs/revision/PILOT_PROMOTION_DEPLOYMENT_RUNBOOK.md` y `docs/revision/PHASE_1_KICKOFF_PACKAGE.md`. Nada se implementó.
 **Actualizado en B-5 (2026-10-07), con X-1 cerrada (piloto en inglés y en español):** entra TD-79, sin corregir: las preguntas de aclaración anteriores a la Fase 0 que se ven en inglés o mezcladas, y rótulos de la sala que TD-61 no nombra (`docs/revision/B5_GUIAS_Y_BRECHA_BILINGUE.md`, 2.4).
 **Actualizado al aislar la suite (2026-10-08):** TD-77 pasa a corregida: un `~/.streamlit/secrets.toml` de la máquina ya no decide a qué base escribe la app bajo prueba (hallazgo de B-1, `docs/revision/PRE_DEPLOYMENT_READINESS_2026_10_06.md`, 18.5). Sólo cambió el arnés de pruebas; el runtime no cambió.
+**Actualizado con el paquete único de trayectorias para revisión humana (2026-12-30, P10-TP, cuarto entregable del punto 11 del mandato del 2026-12-29):** entran, sin corregir, `TD-770` (23 trayectorias vivas sin candidato declarado, que por eso no pueden entrar en ningún paquete), `TD-771` (las 12 que hoy nada puede revisar) y `TD-772` (un mismo núcleo que lee «no certificado» dentro de la trayectoria y `CERTIFIED` en el linaje). Ninguna trayectoria se generó ni se regeneró, ningún digesto histórico se recalculó y ninguna autoridad se amplió (`docs/PHASE10_TRAJECTORY_PACKAGE.md`).
 **Actualizado al abrir el ciclo 10** (2026-09-29): el resto de TD-31 y la parte de TD-19 que resolvieron las filas 7 y 8 de DF-23 pasan a «Corregido después de V3», y TD-41 cita su corrección. `test_debt_register_cites_its_corrections.py` exige que toda corrección cuyo título nombra un TD quede citada en una fila de ese TD.
 
 **Qué es:** la consolidación de lo registrado en defectos conocidos (KD), el
@@ -11588,3 +11589,67 @@ con el digesto vivo, el estado real de certificación y la instantánea aprobada
 y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V9`, que son un árbol y dos versiones que el repositorio vivo ya no
 construye ni abre. **Ninguna guarda falla por ello** y `permits()` devuelve `False` por los dos caminos. Quien emita la
 versión de activación tiene que re-ligar los tres valores en ella.
+## TD-770 · Veintitrés trayectorias vivas no declaran de qué candidato salieron, y por eso no pueden entrar en ningún paquete
+
+**Hallado:** 2026-12-30, al censar `docs/revision/` para el paquete único de trayectorias (P10-TP, cuarto entregable
+del punto 11 del mandato del 2026-12-29).
+
+**Medido:** de las **81** trayectorias vivas con forma de conjunto de revisión, **23** no declaran su candidato por
+ninguna de las tres vías que el censo acepta —el digesto del núcleo en su procedencia, el nombre de la enmienda escrito
+en el propio registro, o nada—. Son las de `PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json` (7),
+`PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json` (12) y `PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json` (4).
+
+**Por qué importa:** la regla del mandato («no transfieras automáticamente evidencia entre candidatos diferentes») sólo
+se puede hacer cumplir si cada trayectoria dice de cuál salió. Una sin candidato declarado **no se puede agrupar sin
+suponer**, así que `trajectory_package` la rechaza con `THE_CANDIDATE_IS_NOT_DECLARED`. Mientras siga así, esas 23 no
+entran en ningún paquete, por mucho que estén selladas y en el índice.
+
+**Lo que NO se hizo, y por qué:** no se les añadió la procedencia. Un registro generado es inmutable: declararla exige
+un **sucesor** que nombre al anterior, y el anterior se conserva byte a byte (FD-RECORD-01 a 04). Dos de los tres
+registros además **ya llevan veredicto humano**, así que su sucesor tendría que decir qué parte de ese veredicto sigue
+valiendo, que es una decisión docente y no una de código.
+
+**Decisión pendiente:** docente y de quien mantenga cada conjunto. Para cada uno: ¿se construye un sucesor que declare
+el candidato, o el conjunto se deja como está y se acepta que ningún paquete futuro pueda incluirlo?
+
+---
+
+## TD-771 · Doce trayectorias que hoy nada en el árbol puede revisar
+
+**Hallado:** 2026-12-30, en el mismo censo.
+
+**Medido:** `PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json` tiene **12** trayectorias y es el único archivo vivo que
+falla las tres cosas a la vez: **sin ruta** (ningún módulo raíz lo carga ni lo fija como suyo, y `app.py` no importa
+ninguna página que lo lea), **sin procedencia declarada** y **sin ningún veredicto humano**. Es también el único que
+`PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1` tuvo que rechazar por dos razones distintas y no por estar ya cubierto.
+
+**Por qué importa:** la re-revisión ciega que sí tiene ruta
+(`PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json`) cubre **4** de los escenarios, no los 12: quedan **ocho sin
+ninguna vía de revisión**, y el registro único sigue pidiendo material de región conjunta.
+
+**Decisión pendiente:** docente. O se declara su procedencia y entra en un paquete (ver `TD-770`), o se declara
+explícitamente que esas doce son material histórico que no se revisará.
+
+---
+
+## TD-772 · El mismo núcleo lee «no certificado» dentro de la trayectoria y `CERTIFIED` en el linaje
+
+**Hallado:** 2026-12-30, al declarar por trayectoria lo que una revisión del paquete **no** podría concluir.
+
+**Medido:** las 18 trayectorias de `PHASE4_OPIOID_REVIEW_SET.json` se produjeron en una sesión de sombra que la
+compuerta de linaje abrió **rechazando** el núcleo activo; el propio registro lo escribe en sus hallazgos de sombra:
+«*the live common core PHASE2_AMENDMENT_5 is not a certified member of the core lineage: CANDIDATE*». Hoy, el registro
+de linaje `docs/revision/PHASE2_AMENDMENT_5.json` dice `CERTIFIED` —se certificó técnicamente el 2026-12-22—. Las dos
+afirmaciones son ciertas y describen momentos distintos.
+
+**Por qué importa:** a quien revise, las dos le llegan a la vez: el banner de la trayectoria dice que el núcleo no está
+certificado y el linaje dice que sí. El paquete resuelve la ambigüedad **declarándola**
+(`THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, con el estado de linaje de hoy al lado), porque lo que limita
+la conclusión es la **condición en que la trayectoria se produjo**, no el estado de hoy. Pero eso es una elección de
+este paquete, no una regla del proyecto.
+
+**La pregunta exacta:** cuando un conjunto se generó bajo una compuerta que rechazaba el núcleo y ese núcleo se
+certifica después, ¿la trayectoria queda revisable como si hubiera corrido bajo un núcleo certificado, o hace falta
+volver a generarla? Lo segundo tiene costo y lo primero cambia qué significa un veredicto.
+
+**Decisión pendiente:** docente. No se tomó, y no se regeneró ninguna trayectoria.
