@@ -77,6 +77,38 @@ COLISIONES_RECONCILIADAS = {
         'La Enmienda 4 añade un módulo al núcleo EJECUTABLE, y lo dec',
         'La cadena de reconstrucción histórica, cerrada.',
     ),
+    # *[2026-12-30, `TD-849`]* Ocho colisiones más de la misma consolidación, y **tres de ellas tomadas TRES veces**
+    # (`FD-CONC-01` a `FD-CONC-04`). Se declaran igual que las anteriores: las filas se quedan donde están, con su
+    # texto intacto, y cada línea se cita por su orden en el documento (`FD-CONC-01#1`, `#2`, `#3`). Comprobado contra
+    # el archivo, no copiado de un informe.
+    'FD-CONC-01': (
+        'Cuatro pacientes experimentales con dos o tres mecanismos a ',
+        'La separación ya existía y funciona; el informe anterior se ',
+        'Sin los escritores del adaptador no hay experimento. Corrido',
+    ),
+    'FD-CONC-02': (
+        'No hay segundo motor ni resultado escrito por diagnóstico: n',
+        'Dos barreras, cada una protege sola: el grupo lleva el SHA d',
+        'Corrección de',
+    ),
+    'FD-CONC-03': (
+        'El núcleo SÍ representa la interacción en dos de los cuatro:',
+        'Lo que la separación no cubre, declarado: una certificación ',
+        'Lo que se mantiene tras la corrección: el patrón clásico sig',
+    ),
+    'FD-CONC-04': (
+        'Hallazgo material: los nueve escritores certificados caen en',
+        'Defecto corregido en la ligadura del informe: el consolidado',
+        'La obstrucción concurrente mueve siete observables, incluido',
+    ),
+    'FD-CONC-05': (
+        'Por eso dos pacientes no componen nada: componer lo que no l',
+        'TD-613: dos de los tres mecanismos son inertes en este pacie',
+    ),
+    'FD-CONC-06': (
+        'Una sobredosis de opioide mueve un observable: la frecuencia',
+        'Defecto del clasificador, reparado: devolvía',
+    ),
     'FD-CURR-01': (
         'El camino de un caso, cerrado de punta a punta. Entre la esp',
         'Tres rutas más por las que un currículo no verificado leía e',
@@ -113,6 +145,14 @@ COLISIONES_RECONCILIADAS = {
         'P3-565 · Certificación externa operativa, Enmienda 4 sin lím',
         'P3-565 · Especificación completa, cierre medido de los hueco',
     ),
+    'FD-VERIF-01': (
+        'Política de verificación escalonada (decisión docente del 20',
+        'El hallazgo de la rama',
+    ),
+    'FD-VERIF-02': (
+        'La auditoría que la motiva, medida.',
+        'Qué queda en pie: la conclusión —la compensación necesita ca',
+    ),
 }
 #: El nombre con el que se cita cada una sin ambigüedad. No se escribe en el documento: se deriva.
 def nombre_reconciliado(identificador: str, cual: int) -> str:
@@ -133,7 +173,15 @@ def titulos_de(identificador: str, texto: str | None = None) -> list:
     # El identificador aparece a veces en negrita (`| **FD-X** |`), que es como lo escribió una de las dos líneas.
     patron = r"^\| \**" + re.escape(identificador) + r"\** \| (.*)$"
     for m in re.finditer(patron, cuerpo, re.M):
-        texto = m.group(1).replace("**", "").split("`")[0].strip()
+        crudo = m.group(1).replace("**", "")
+        texto = crudo.split("`")[0].strip()
+        # *[2026-12-30, `TD-849`]* **Un título NUNCA puede salir vacío.** Una fila que empieza por un fragmento de
+        # código —`| FD-X | **`TD-613`: ...**  |`— se cortaba en el primer acento grave y daba la cadena vacía, y una
+        # colisión se podía declarar entonces con `""`, que la comprobación `declarado in real` da por buena siempre.
+        # Es decir: el guardián se podía satisfacer sin mirar la fila. Si el corte no deja nada, se quitan los acentos
+        # graves en vez de cortar por ellos, que conserva el texto sin arrastrar un fragmento de código entero.
+        if not texto:
+            texto = crudo.replace("`", "").strip()
         fuera.append(texto[:60])
     return fuera
 

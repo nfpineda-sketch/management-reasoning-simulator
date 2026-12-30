@@ -49,6 +49,7 @@ declarado.
 """
 from __future__ import annotations
 
+import functools
 import importlib
 import pathlib
 
@@ -138,6 +139,37 @@ def stages() -> tuple:
             continue
         resolved.append(_resolve(_shadow.CORE_LINEAGE[:index + 1])[1])
     return tuple(resolved)
+
+
+def through_the_newest(name: str, *args):
+    """Lo que un ancestro responde, leído A TRAVÉS de la etapa más nueva, aunque ella no exponga ese nombre.
+
+    *[2026-12-30, `TD-852`]* Cada etapa expone la reconstrucción de **su predecesora** (`PHASE2_AMENDMENT_7` trae
+    `a6_text`) y, además, las de más atrás que su predecesora le pasa (`PHASE2_AMENDMENT_6` trae `a1_text`, que compone
+    hacia abajo). La séptima **no** vuelve a exponer `a1_text`, y tres arneses la pedían a `NEWEST` directamente:
+    `AttributeError`, y con él las fallas de `test_amendment_2_scale_audit`, `test_terminal_amendment_design` y
+    `test_shadow_resolution`. No es reparable en `clinical_core/`, que está protegido, y tampoco hace falta: el
+    contrato de etapa (`test_la_indireccion_no_renombra_ninguna_constante`) no incluye `a1_text`.
+
+    Así que la cadena se compone **aquí**, que es donde vive la indirección, y de la única forma que no envejece: se
+    busca la etapa MÁS NUEVA que sí expone el nombre y se envuelve en el `_through` de cada etapa por encima de ella,
+    de la más antigua a la más nueva, de modo que la más nueva queda por fuera. Pedirle a un ancestro directamente
+    leería los bytes vivos —que las etapas de encima cambiaron— y su reversión no encontraría nada.
+
+    Cuando llegue una octava etapa que tampoco exponga el nombre, esto sigue valiendo sin tocarse: la lista de etapas
+    sale del linaje (`stages()`), no de una constante escrita.
+    """
+    cadena = stages()
+    for indice in range(len(cadena) - 1, -1, -1):
+        if hasattr(cadena[indice], name):
+            duena, encima = cadena[indice], cadena[indice + 1:]
+            break
+    else:
+        raise AttributeError(f"ninguna etapa del linaje expone {name!r}: {[m.__name__ for m in cadena]}")
+    llamada = functools.partial(getattr(duena, name), *args)
+    for etapa in encima:                      # de la más antigua a la más nueva: la más nueva acaba por fuera
+        llamada = functools.partial(etapa._through, llamada)
+    return llamada()
 
 
 def anchor_fields_as_before(patch) -> None:

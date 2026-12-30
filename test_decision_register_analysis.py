@@ -33,8 +33,18 @@ _FILA_LARGA = re.compile(r"^### ([A-Z]+-[A-Z0-9]+) · ", re.M)
 _FILA_TABLA = re.compile(r"^\| `([A-Z]+-[A-Z0-9]+)` ", re.M)
 _TD = re.compile(r"`(TD-\d+)`")
 _DOCUMENTO = re.compile(r"`(docs/[A-Za-z0-9_/.-]+\.(?:md|json))`")
-_CERRADA = re.compile(r"^#{2,3} (?:\*\*)?(TD-\d+).*?—\s*\*\*CERRADA", re.M)
-_ENTRADA_DEUDA = re.compile(r"^#{2,3} (?:\*\*)?(TD-\d+)", re.M)
+# *[2026-12-30, `TD-850`]* **El patrón no veía lo que decía ver, que es el defecto que esta capa existe para cerrar.**
+# Admitía el identificador a secas (`### TD-510 — ...`) y en negrita, pero **no entre acentos graves**, y desde
+# `TD-513` el registro los escribe así: ``### `TD-513` · ...``. Resultado medido: **52** entradas del registro de deuda
+# eran invisibles para esta lectura, y con ellas las 19 citas que `test_a1` daba por rotas. Las deudas estaban
+# escritas; el lector no las encontraba. Por eso la reparación es del lector y no se inventa ninguna deuda ni se
+# corrige ninguna cita.
+#
+# `_CERRADA` lleva el mismo arreglo, y ahí importa más: una entrada CERRADA invisible hace que `test_a2` —«ninguna
+# fila se apoya en una deuda ya cerrada»— **falle abierto**, dando por buena justo la fila que debía señalar.
+_ID_EN_ENCABEZADO = r"^#{2,3} [`*]*(TD-\d+)[`*]*"
+_CERRADA = re.compile(_ID_EN_ENCABEZADO + r".*?—\s*\*\*CERRADA", re.M)
+_ENTRADA_DEUDA = re.compile(_ID_EN_ENCABEZADO, re.M)
 
 
 def _texto(ruta: Path = REGISTRO) -> str:
@@ -55,11 +65,39 @@ def bloques_largos(texto: str | None = None) -> dict:
     t = texto if texto is not None else _texto()
     salida = {}
     posiciones = [(m.group(1), m.start()) for m in _FILA_LARGA.finditer(t)]
-    for i, (nombre, inicio) in enumerate(posiciones):
-        fin = posiciones[i + 1][1] if i + 1 < len(posiciones) else len(t)
+    # *[2026-12-30, `TD-851`]* El bloque termina en **el siguiente encabezado, sea del nivel que sea**, y no en la
+    # siguiente fila. Antes sólo cortaba en la siguiente `### X-Y · `, así que un bloque seguido de una sección `##`
+    # se tragaba esa sección entera: `TR-3` absorbía la tabla de «Reconciliación de las tres filas anteriores», cuya
+    # primera columna son `**TR-1**`, `**TR-2**` y `**TR-3**`, y esos tres pasaban por ser sus nombres de campo.
+    encabezados = [m.start() for m in re.finditer(r"^#{2,6} ", t, re.M)]
+    for nombre, inicio in posiciones:
+        siguientes = [x for x in encabezados if x > inicio]
+        fin = siguientes[0] if siguientes else len(t)
         trozo = t[inicio:fin]
-        salida[nombre] = [m.group(1) for m in re.finditer(r"^\| \*\*([^*]+)\*\* \|", trozo, re.M)]
+        salida[nombre] = _campos_del_bloque(trozo)
     return salida
+
+
+#: Las dos formas en que el registro escribe los seis campos de un bloque. Las dos son legítimas y conviven en el
+#: documento: la tabla de dos columnas (`| **Problema** | ... |`) y la lista numerada (`1. **Problema.** ...`).
+_CAMPO_EN_TABLA = re.compile(r"^\| \*\*([^*]+)\*\* \|", re.M)
+_CAMPO_EN_LISTA = re.compile(r"^\d+\. \*\*([^*]+)\*\*", re.M)
+
+
+def _campos_del_bloque(trozo: str) -> list:
+    """Los nombres de campo de un bloque, en su orden, sea cual sea de las dos formas en que esté escrito.
+
+    *[2026-12-30, `TD-851`]* Antes sólo leía la tabla. Los cinco bloques `TR-1` a `TR-5` escriben los seis campos como
+    **lista numerada**, así que se leían como bloques **sin ningún campo** y `test_b1` los daba por incompletos: están
+    completos, en su orden y con sus nombres. Tercera lectura de la misma familia de defectos que `TD-850`: el patrón
+    no veía lo que decía ver.
+
+    El nombre se normaliza porque la lista lo escribe con el punto dentro de la negrita (`**Problema.**`) y, cuando la
+    recomendación nombra la opción elegida, con ella dentro (`**Recomendada: (b).**`). Se recorta por los dos puntos y
+    se le quita el punto final; la forma de tabla no cambia, porque no lleva ni lo uno ni lo otro.
+    """
+    crudos = _CAMPO_EN_TABLA.findall(trozo) or _CAMPO_EN_LISTA.findall(trozo)
+    return [bruto.split(":")[0].strip().rstrip(".").strip() for bruto in crudos]
 
 
 def cabeceras_de_tabla(texto: str | None = None) -> list:

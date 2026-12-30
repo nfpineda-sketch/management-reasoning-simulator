@@ -22,6 +22,7 @@ import shadow_resolution_record as previous
 import terminal_amendment_record as rec
 # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): the design package reads the first amendment's tree through the stage that knows the WHOLE chain of declared reversals (the live one).
 from test_core_stage import NEWEST as newest
+import test_core_stage as etapa
 from clinical_core import calibration, collapse, derived as dv, encephalopathy, opioid_migration as om
 from test_shadow_observability import GI, NALOXONE, OPIOID, _latest, _play, traces  # noqa: F401
 
@@ -33,7 +34,8 @@ def _source(name):
     """P3-173: este paquete es de DISENO (el nucleo era la Enmienda 1 y no cambio en aquel ciclo). El nucleo vivo es hoy
     su sucesor certificado, que declara sus inserciones: lo que el diseno describe se lee en el arbol de la Enmienda 1,
     reconstruido por esa reversion declarada y probada."""
-    return newest.a1_text(f"clinical_core/{name}")
+    # `TD-852`: la etapa más nueva ya no expone `a1_text`; la indirección compone la cadena desde el linaje.
+    return etapa.through_the_newest("a1_text", f"clinical_core/{name}")
 
 
 # -- A2-001: linaje -----------------------------------------------------------------------------------------------------
