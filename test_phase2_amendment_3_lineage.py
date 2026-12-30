@@ -230,6 +230,12 @@ NOMBRAN_LA_ETAPA_CON_MOTIVO = {
                                                     "las dos implementaciones: nombrar la etapa es exactamente lo que hace"),
     "test_phase3_grant_supersession.py": "liga cada concesion a la etapa concreta a la que esta atada",
     "test_phase3_reader_succession.py": "reconstruye los lectores por etapa y nombra la que sello cada uno",
+    "test_phase11_cert_triage_analysis.py": ("lee `CORE_AT_AMENDMENT_6_MECHANISM`, la tabla del nucleo tal como "
+                                             "estaba en la SEXTA que solo la septima declara; con una octava encima, "
+                                             "esa tabla la seguiria declarando la septima y la indireccion apuntaria "
+                                             "al sitio equivocado"),
+    "test_phase11_view_chain.py": ("comprueba `OWN` y la puerta `_A6Dir` de la septima contra las enmiendas 1 a 6: lo "
+                                   "que mide es la reversion de ESA etapa, no la de la mas nueva que haya"),
     "test_bradycardia_line.py": ("comprueba que la conduccion entro al nucleo SOLO por la etapa que la declara, y lo "
                                  "que importa no es que sea la mas nueva sino que sea esa: con una septima enmienda "
                                  "encima, la conduccion la seguiria declarando la sexta"),

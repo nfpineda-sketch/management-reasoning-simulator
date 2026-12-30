@@ -97,7 +97,11 @@ def test_a2_una_copia_del_repositorio_dentro_del_arbol_ya_no_lo_mueve(tmp_path):
     """La otra dirección: con los dos worktrees plantados el barrido devuelve exactamente lo mismo que sin ellos."""
     _plant(tmp_path, _REAL)
     limpio = python_files(tmp_path)
-    _plant(tmp_path, _WORKTREE, body="from clinical_core.tone_domain import VasodilationChange\n")
+    # El cuerpo importa del núcleo a propósito --un worktree anidado contiene OTRA copia del repositorio--, pero
+    # NO nombra el símbolo del contrato de escritores: `clinical_core.closure_guard` censa todo `.py` de la raíz
+    # cuyo TEXTO lo mencione, de modo que ponerlo aquí metía este arnés en un censo sellado y rompía su guarda por
+    # una cadena de un fixture. La aserción compara RUTAS, así que el símbolo que se importe da igual.
+    _plant(tmp_path, _WORKTREE, body="from clinical_core.tone_domain import CHANNEL_BOUNDS\n")
     assert python_files(tmp_path) == limpio
     # y el control del control: `rglob` crudo SÍ los cuenta, que es exactamente el defecto que esto cierra
     crudo = {path.relative_to(tmp_path).as_posix() for path in sorted(tmp_path.rglob("*.py"))}
