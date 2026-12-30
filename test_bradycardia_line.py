@@ -20,9 +20,16 @@ def test_a1_el_nucleo_ya_nombra_los_dos_ritmos_de_bradicardia():
 
 
 def test_a2_las_seis_familias_migradas_llegan_todas_en_sinusal():
-    """El vocabulario existe y ninguna familia lo usa: no es que falte el nombre, falta quien lo conduzca."""
+    """El vocabulario existe y ninguna familia lo usa: no es que falte el nombre, falta quien lo conduzca.
+
+    *[TD-806, 2026-12-30: 10 -> 15, y es CENSO, no fisiología. Desde que `1e74fed4` reparó el adaptador de ACS
+    (`TD-597`), el censo declara los **seis** pacientes de ACS del banco en vez de uno: antes `anchors` devolvía una
+    referencia fija de la Fase 2 cuya presión sistólica, 104, resulta ser exactamente la de `acs_70f_left_main`, y
+    esa coincidencia tapaba el defecto. Ninguna cifra de ningún paciente cambió, y eso está medido dos veces en
+    `TD-803`.]*"""
     llegada = br.ritmo_de_llegada_de_las_familias()
-    assert len(llegada) == 10
+    assert len(llegada) == 15
+    assert len([case for case in llegada if case.startswith("acs_")]) == 6
     assert set(llegada.values()) == {"sinus"}, llegada
 
 
@@ -124,10 +131,20 @@ def test_d1_la_reserva_existe_como_enmienda_4():
 
 
 def test_d2_pero_ningun_caso_migrado_la_declara():
-    """Existe y está apagada: `None` en los diez casos. La bradicardia bajo betabloqueo es justo el cuadro que la
-    necesitaría, y es una familia que todavía no tiene adaptador (`TD-549`)."""
+    """Existe y está apagada: `None` en los quince casos. La bradicardia bajo betabloqueo es justo el cuadro que la
+    necesitaría, y es una familia que todavía no tiene adaptador (`TD-549`).
+
+    *[TD-806, 2026-12-30: 10 -> 15, y es CENSO, no fisiología. Desde que `1e74fed4` reparó el adaptador de ACS
+    (`TD-597`), el censo declara los **seis** pacientes de ACS del banco en vez de uno: antes `anchors` devolvía una
+    referencia fija de la Fase 2 cuya presión sistólica, 104, resulta ser exactamente la de `acs_70f_left_main`, y
+    esa coincidencia tapaba el defecto. Ninguna cifra de ningún paciente cambió, y eso está medido dos veces en
+    `TD-803`.]*
+
+    Y los cinco pacientes de ACS que entran tampoco la declaran, así que la afirmación del título —**ninguno**— vale
+    sobre un censo mayor que cuando se escribió, no sobre uno menor."""
     reserva = br.reserva_cronotropica_de_las_familias()
-    assert len(reserva) == 10
+    assert len(reserva) == 15
+    assert len([case for case in reserva if case.startswith("acs_")]) == 6
     assert set(reserva.values()) == {None}, {k: v for k, v in reserva.items() if v is not None}
 
 
