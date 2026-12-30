@@ -122,6 +122,68 @@ def test_el_limite_de_la_cuenta_de_no_duplicar_esta_dicho():
     assert "pregunta clínica" in gap.no_duplicated_physics()["the_limit"]
 
 
+# -- el tamaño de lo que habría que declarar ------------------------------------------------------------------
+def test_todos_los_casos_son_alcanzables_y_el_techo_lo_explica():
+    """Lo contrario del candidato del asma: aquí ningún objetivo queda prohibido."""
+    found = gap.the_size_of_what_must_be_declared()
+    assert found["every_case_is_reachable"] is True
+    assert found["unreachable"] == ()
+    assert found["cases"] == 22
+    for case, row in found["per_case"].items():
+        assert row["ceiling_hr"] > row["observed"], case
+
+
+def test_el_producto_necesario_se_dispersa_por_un_factor_de_ocho():
+    found = gap.the_size_of_what_must_be_declared()
+    low, high = found["product_range"]
+    assert 0.0 < low < high
+    assert 8.0 < found["spread_factor"] < 9.0
+    assert "por paciente" in found["what_the_spread_means"]
+
+
+def test_casi_ningun_caso_cabe_en_la_envolvente_de_sonda_del_nucleo():
+    """La magnitud queda fuera de lo que sugieren las constantes del propio núcleo: hueco declarado, no elección."""
+    found = gap.the_size_of_what_must_be_declared()
+    assert found["inside_the_core_probe_envelope"] == 1
+    assert found["core_probe_envelope"] == 0.5
+
+
+def test_la_envolvente_se_lee_del_nucleo_y_no_se_escribe_a_mano():
+    from clinical_core import respiratory_distress as probes
+    expected = max(probes.SYMPATHETIC_GAIN, probes.OTHER_GAINS[1]) * max(probes.DISTRESS_GRID)
+    assert gap.the_size_of_what_must_be_declared()["core_probe_envelope"] == round(expected, 6)
+
+
+# -- el orden -------------------------------------------------------------------------------------------------
+def test_ninguna_cantidad_ya_declarada_ordena_como_el_estimulo_necesario():
+    found = gap.nothing_already_declared_orders_it()
+    assert found["none_reaches_full_agreement"] is True
+    assert found["best"] == "lactate"
+    assert abs(found["best_agreement"]) < 0.6
+
+
+def test_cinco_candidatas_son_constantes_y_por_eso_no_ordenan_nada():
+    found = gap.nothing_already_declared_orders_it()
+    assert len(found["quantities_constant_across_the_cases"]) == 5
+    assert "arrival_oxygen_debt" in found["quantities_constant_across_the_cases"]
+    for name in found["quantities_constant_across_the_cases"]:
+        assert found["per_quantity"][name]["comparable_pairs"] == 0, name
+        assert found["per_quantity"][name]["agreement"] is None, name
+
+
+def test_el_acuerdo_de_orden_es_aritmetica_declarada_y_se_comprueba():
+    """El estadístico se comprueba contra dos casos construidos, no contra una biblioteca."""
+    assert gap._kendall([1.0, 2.0, 3.0], [10.0, 20.0, 30.0]) == (1.0, 3)
+    assert gap._kendall([1.0, 2.0, 3.0], [30.0, 20.0, 10.0]) == (-1.0, 3)
+    assert gap._kendall([1.0, 2.0, 3.0], [5.0, 5.0, 5.0]) == (None, 0)
+
+
+def test_la_medicion_del_orden_declara_que_no_autoriza_derivar():
+    found = gap.nothing_already_declared_orders_it()
+    assert "calibrar contra la respuesta del banco" in found["what_it_would_not_license"]
+    assert "el orden no fija la escala" in found["the_caveat"]
+
+
 # -- la huella --------------------------------------------------------------------------------------------
 def test_la_huella_es_estable_y_cubre_lo_medido():
     first, second = gap.fingerprint(), gap.fingerprint()
