@@ -79,6 +79,13 @@ NO_OBSERVABLE_SHOWS_CONTROL = ("none of the core's derived observables publishes
                                "the haemoglobin stop falling and the refill come back, and never sees that the "
                                "bleeding stopped. Only the disease module's own record says it, and until P11-01 "
                                "that record did not travel to this lab at all (TD-710)")
+#: Y por qué el registro, aunque viaje, no es todavía el EFECTO. P11-06.
+THE_RECORD_IS_NOT_THE_EFFECT = ("the record says the control happened; it does not say what changed in the patient. "
+                               "Within one run that cannot be known: around the control minute the slope of the "
+                               "pressure carries the resuscitation that was running at the same time, and in these "
+                               "two cases the haemostasis is only reachable WITH blood running, because it is the "
+                               "legacy rule that decides the procedure. The effect is read by replaying the same "
+                               "captured input without the haemostasis (source_control_effect, P11-06)")
 
 
 #: Qué mueve hoy el nivel de consciencia del núcleo en esta familia, y qué **no**. Medido, no declarado.
@@ -348,7 +355,33 @@ class LabSession:
         return {"record_type": "CANDIDATE_PHYSIOLOGY_LAB_SOURCE_CONTROL", "modules": modules,
                 "read_from": "clinical_core state.internal['disease_module:<name>'], published per minute by the "
                              "declared layer (P11-01); no quantity is computed here",
-                "no_derived_observable_publishes_it": NO_OBSERVABLE_SHOWS_CONTROL}
+                "no_derived_observable_publishes_it": NO_OBSERVABLE_SHOWS_CONTROL,
+                "the_record_is_not_the_effect": THE_RECORD_IS_NOT_THE_EFFECT}
+
+    # -- P11-06: los EFECTOS del control de la fuente, campo por campo ------------------------------------
+    def source_control_effect(self) -> dict:
+        """Qué separó al paciente de su propio curso **sin** el control, campo por campo y con su procedencia.
+
+        `source_control()` dice **que** el control ocurrió; esto dice **qué cambió**. La comparación no se hace aquí:
+        la capa declarada repite el mismo insumo capturado con el contribuidor de la hemostasia quitado y devuelve
+        las dos series (`ShadowSession.source_control_effect`), pedida **por atributo** como los canales. Esta capa
+        sólo la presenta: pone la procedencia de cada campo —la misma del panel, no una segunda— y el redondeo con
+        el que un residente leería el número, que es lo que decide si la diferencia **se ve** o no.
+
+        No calcula ninguna cantidad, no elige ninguna magnitud y no muestra ninguno de los cinco desenlaces del
+        procedimiento salvo el único que el núcleo certificado produce: los otros cuatro se **nombran** con la razón
+        por la que no tienen observable aquí.
+        """
+        from . import source_effect
+        reader = getattr(self.enc.shadow, "source_control_effect", None)
+        if reader is None:
+            return source_effect.panel({"record_type": "CANDIDATE_LAB_SOURCE_CONTROL_EFFECT", "quantities": {},
+                                        "refused": "the declared layer does not publish a source-control effect"})
+        try:
+            return source_effect.panel(reader())
+        except Exception as error:
+            return source_effect.panel({"record_type": "CANDIDATE_LAB_SOURCE_CONTROL_EFFECT", "quantities": {},
+                                        "refused": f"{type(error).__name__}: {error}"})
 
     @staticmethod
     def _shed_rates(channels: Mapping, minutes: list, controlled: int | None) -> dict:
@@ -472,6 +505,7 @@ class LabSession:
                          "panel": bedside.panel(dict(item.derived), channels=channels.get(int(item.minute)))}
                         for item in self.core_minutes],
             "source_control": self.source_control(),
+            "source_control_effect": self.source_control_effect(),
             "acid_base_witness": self.acid_base_witness(),
             "lactate_sensitivity": self.lactate_sensitivity(),
             "consciousness": self.consciousness(),

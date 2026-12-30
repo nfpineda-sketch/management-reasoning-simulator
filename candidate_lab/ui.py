@@ -99,6 +99,22 @@ def _source_control_rows(record: Mapping) -> list:
     return rows
 
 
+def _source_effect_rows(record: Mapping) -> list:
+    """Los efectos, campo por campo. `Seen by a reader` es lo que decide si la diferencia sirve de algo."""
+    rows = []
+    for row in record.get("rows") or ():
+        rows.append({
+            "Field": _cell(row.get("label")),
+            "With the control": _cell(row.get("the_reader_sees_with_the_control")),
+            "Without it": _cell(row.get("the_reader_sees_without_the_control")),
+            "Seen by a reader": _cell("yes" if row.get("the_reader_sees_a_difference") else "no"),
+            "Core separates": _cell("yes" if row.get("separates_in_the_core") else "no"),
+            "Comes from": _cell(row.get("provenance")),
+            "Why": _cell(row.get("nothing_to_compare_because") or row.get("why")),
+        })
+    return rows
+
+
 def _header(st: Any, identity: Mapping) -> None:
     status = str(identity.get("core_certification_status") or "UNKNOWN")
     st.warning(BANNER)
@@ -169,6 +185,44 @@ def page(st: Any, decision: Mapping) -> None:
     elif session.core_minutes:
         st.info("THE CORE'S STATE CHANNELS DID NOT TRAVEL FOR THIS RUN: the source's own record is missing, which "
                 "is not the same as a source that was never controlled. " + str(source.get("why") or ""))
+
+    # -- 2b-bis · P11-06: QUÉ CAMBIÓ EN EL PACIENTE cuando el control ocurrió ------------------------------
+    from . import source_effect
+    effect = session.source_control_effect()
+    if session.core_minutes:
+        st.subheader("What controlling the source changed in the patient")
+        st.caption(effect.get("counterfactual") or "")
+        if effect.get("refused"):
+            st.info(f"NO EFFECT TO READ FOR THIS RUN: {effect['refused']}. " + str(effect.get("why") or ""))
+        else:
+            trouble = source_effect.presentation_problems(effect)
+            if trouble:
+                st.error("PRESENTATION REFUSED: an effect cannot be shown without saying where it comes from.")
+                for problem in trouble:
+                    st.write("• " + str(problem))
+            else:
+                st.write(f"Control at minute **{effect.get('controlled_at')}** · the two courses are identical "
+                         f"before it: **{'yes' if effect.get('identical_before_the_control') else 'no'}** · they "
+                         f"first differ at minute **{effect.get('first_minute_they_differ')}** · blood NOT shed: "
+                         f"**{effect.get('blood_not_shed_ml')} mL**")
+                st.table(_source_effect_rows(effect))
+                quiet = effect.get("the_core_separates_but_the_reader_does_not_see_it_in") or []
+                if quiet:
+                    st.caption(f"The core separates these, and the rounding a resident reads hides it: {quiet}. "
+                               f"{effect.get('rounding_provenance')}")
+                identity_check = dict(effect.get("the_volume_identity") or {})
+                st.caption(f"Blood that is not shed stays in the circulating volume: the identity holds — "
+                           f"**{'yes' if identity_check.get('holds') else 'no'}** "
+                           f"({identity_check.get('difference_in_the_volume_channel_ml')} mL vs "
+                           f"{identity_check.get('blood_not_shed_ml')} mL).")
+        five = dict(effect.get("the_five_outcomes") or {})
+        st.write(f"The procedure has **{len(five.get('the_five') or ())} declared outcomes** and this lab can show "
+                 f"**one**: `{five.get('the_one_this_lab_can_show')}`. The other four have **no observable this "
+                 f"lab can show**, and each says why:")
+        for name, reason in sorted((five.get("the_four_with_no_observable_here") or {}).items()):
+            st.caption(f"• `{name}` — {reason}")
+        st.caption(f"Showing one outcome is NOT {five.get('showing_one_is_not')}")
+        st.warning(effect.get("what_control_does_not_mean") or "")
 
     # -- 2c · la consciencia: el nivel, su mecanismo y el canal que no la mueve ----------------------------
     mind = session.consciousness()
