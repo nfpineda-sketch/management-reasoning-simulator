@@ -40,7 +40,13 @@ LAS ONCE CONDICIONES DEL ENCARGO, Y DÓNDE SE CUMPLE CADA UNA:
      (P11-02, las tres del gas, `GI-D3` abierta) y no producido. Un campo que el núcleo no produce nunca se rellena
      en silencio con el heredado. Desde P11-01 la hemoglobina sale de un **canal de estado** que la capa declarada
      publica por minuto, y el **control de la fuente** se lee del registro propio del módulo de enfermedad
-     (`session.source_control`), que ningún observable derivado publica.
+     (`session.source_control`), que ningún observable derivado publica. Desde **P11-06** se publican además **los
+     efectos** de ese control, campo por campo y con la **misma** procedencia del panel (`source_effect.panel`): la
+     capa declarada repite el mismo insumo capturado **sin** el contribuidor de la hemostasia y las dos corridas se
+     comparan, de modo que lo que se enseña es lo que **separó** al paciente de su propio curso sin control, y no
+     una pendiente con la reanimación dentro. Lo que controlar la fuente **nunca** significa viaja dentro del dato,
+     y de los **cinco** desenlaces declarados del procedimiento el laboratorio dice que puede mostrar **uno** y por
+     qué los otros cuatro **no tienen observable** aquí.
   5. *reloj fisiológico coherente* -- `session.LabSession.clock_problems`: el minuto del núcleo y el del encuentro
      se comprueban iguales en cada turno, y un retroceso del reloj es una falla que la primitiva ya rechaza.
   6. *intervenciones, reevaluación y revisión posterior* -- `order()`, la relectura del panel tras cada turno y

@@ -1665,17 +1665,23 @@ def state_channels_from_runner(runner: ShadowPhysiologyRunner | None) -> dict:
         trajectory, _anchors, _profile = _replay_trajectory(captured.to_dict()["scenario"])
     except Exception:
         return {}
-    out: dict = {}
-    for index, state in enumerate(trajectory.states):
-        blood, aux = getattr(state, "blood", None), getattr(state, "aux", None)
-        row = {name: _channel_number(getattr(state, name, None)) for name in STATE_CHANNELS}
-        row["blood"] = {name: _channel_number(getattr(blood, name, None)) for name in BLOOD_LEDGER_FIELDS}
-        row["aux"] = {name: _channel_number(getattr(aux, name, None)) for name in AUXILIARY_FIELDS}
-        row["disease"] = {name[len(DISEASE_RECORD_PREFIX):]: _plain(record)
-                          for name, record in dict(getattr(state, "internal", {}) or {}).items()
-                          if str(name).startswith(DISEASE_RECORD_PREFIX)}
-        out[int(index)] = row
-    return out
+    return {int(index): _channels_of_state(state) for index, state in enumerate(trajectory.states)}
+
+
+def _channels_of_state(state: Any) -> dict:
+    """Los canales de UN estado del núcleo, tal como esta capa los publica. **Una** sola extracción.
+
+    Se factorizó de `state_channels_from_runner` (P11-01) para que el efecto del control de la fuente (P11-06) lea
+    exactamente lo mismo que el panel, y no una segunda versión de lo mismo. No calcula nada: copia.
+    """
+    blood, aux = getattr(state, "blood", None), getattr(state, "aux", None)
+    row = {name: _channel_number(getattr(state, name, None)) for name in STATE_CHANNELS}
+    row["blood"] = {name: _channel_number(getattr(blood, name, None)) for name in BLOOD_LEDGER_FIELDS}
+    row["aux"] = {name: _channel_number(getattr(aux, name, None)) for name in AUXILIARY_FIELDS}
+    row["disease"] = {name[len(DISEASE_RECORD_PREFIX):]: _plain(record)
+                      for name, record in dict(getattr(state, "internal", {}) or {}).items()
+                      if str(name).startswith(DISEASE_RECORD_PREFIX)}
+    return row
 
 
 # == P11-02: el TESTIGO ÁCIDO-BASE, que NO es el gas de este paciente ============================================
@@ -1969,6 +1975,216 @@ def _arrival_excess_that_moves_the_lactate(anchors, contributors, minutes, profi
             low = middle
     out["smallest_that_moves_the_number"] = round(high, 4)
     out["and_the_case_declares"] = out["declared_by_the_case"]
+    return out
+
+
+# == P11-06: el EFECTO del CONTROL DEFINITIVO DE LA FUENTE, contra el MISMO curso sin él =========================
+#
+# QUÉ PROBLEMA MIDE. P11-03 llevó al laboratorio el **registro** del control de la fuente —cuándo ocurrió, qué parte
+# de la fuente queda, cuánto se perdía por minuto antes y después—, porque ningún observable derivado lo publica.
+# Lo que ese registro **no** dice es lo que el mandato del 2026-12-29 pide: **qué cambió en el paciente** cuando el
+# control ocurrió. Dentro de una sola corrida no se puede saber: la pendiente de la presión alrededor del minuto del
+# control lleva dentro la reanimación que corría a la vez, y atribuírsela al control sería inventar.
+#
+# QUÉ HACE. Repite **el mismo insumo capturado**, por la **misma** primitiva única, con el contribuidor de la
+# hemostasia endoscópica **quitado** de la lista, y compara las dos corridas minuto a minuto. Es exactamente la
+# referencia que el cierre de la etapa 5 declaró para medir el control —«el desenlace fallido en el mismo minuto,
+# que comparte exactamente la misma reanimación»—, con la misma llegada, el mismo perfil, las mismas órdenes y los
+# mismos minutos. No se construye ningún curso: se **quita una intervención** de un insumo ya capturado.
+#
+# POR QUÉ ESTO NO ES UN MODELO DEL CURSO NO CONTROLADO. Está **medido** que no lo es: el curso contrafactual
+# reproduce, hasta el último dígito, el que produce el mismo encuentro jugado sin la interconsulta de
+# gastroenterología (`test_candidate_lab_source_effect.py`). No es una aproximación del curso sin control: **es** ese
+# curso.
+#
+# QUÉ NO ES. No es un segundo motor —toda la fisiología sale de `clinical_core.integration.run` por la primitiva
+# única—, no elige ni calibra ninguna magnitud, no toca el perfil ni las anclas del adaptador registrado, no escribe
+# en ningún estado, no concede autoridad y no es visible para ningún residente. **No** es, tampoco, ninguno de los
+# cinco desenlaces del procedimiento: esos viven detrás de su propia compuerta y esta lectura no la nombra.
+
+#: Las cantidades planas que se comparan, con su nombre tal como cada motor ya lo publica. Las de `derived` son las
+#: del núcleo (`clinical_core.derived.Derived`), y las de estado son las que esta capa ya publica por minuto
+#: (P11-01). Ninguna se renombra y ninguna se calcula aquí.
+EFFECT_DERIVED = ("sbp", "dbp", "map", "monitor_rate_bpm", "spo2", "respiratory_rate", "crt_s", "lactate",
+                  "consciousness_level")
+#: Lo que un efecto **no** es, dentro del propio dato, para que no se pueda leer la lectura sin leer esto. La
+#: frontera de desarrollo va copiada literalmente del registro ya publicado.
+SOURCE_CONTROL_EFFECT_IS_NOT = (
+    "controlling the source never means the patient is cured, the bleeding is over, the management is complete or "
+    "the discharge is safe. This reading is a DIFFERENCE between two courses of the same captured input, one with "
+    "the endoscopic haemostasis and one without it: it says what separated, not that anything was resolved. "
+    "Nothing here is chosen, calibrated, approved or authoritative, and no resident sees it.")
+#: El contrafactual **no** es el desenlace fallido de los cinco: en la contabilidad de la sangre del núcleo los dos
+#: dejan la fracción en 1,0 y son indistinguibles, pero clínicamente no son lo mismo y esta capa no los confunde.
+SOURCE_CONTROL_NOT_THE_FAILED_OUTCOME = (
+    "the counterfactual is the same resuscitation WITHOUT the haemostasis signal. In the core's blood accounting it "
+    "is indistinguishable from a haemostasis that achieved nothing -- the declared FAILED outcome leaves the share "
+    "at 1.0 too -- but a procedure that never happened and a procedure that failed are not the same clinical thing, "
+    "and this reading does not claim to show the FAILED outcome. The five declared outcomes live behind their own "
+    "gate, which this layer neither names nor reads.")
+SOURCE_CONTROL_NO_RUN = "THE_RUN_COULD_NOT_BE_REPLAYED"
+SOURCE_CONTROL_NEVER_HAPPENED = "THE_SOURCE_WAS_NEVER_CONTROLLED_IN_THIS_RUN"
+SOURCE_CONTROL_NOT_REMOVED = "THE_HAEMOSTASIS_COULD_NOT_BE_REMOVED_FROM_THE_CAPTURED_INPUT"
+
+
+def _source_control_contributor_type() -> str:
+    """El nombre del contribuidor que lleva la hemostasia. **Leído del núcleo**, nunca escrito aquí."""
+    from clinical_core.logistics import EndoscopicHemostasis
+    return str(EndoscopicHemostasis.type_name)
+
+
+def _effect_number(value: Any) -> float | int | None:
+    """Como `_channel_number`, pero un entero sigue siendo un entero: el nivel de consciencia es 0-3, no 0,0-3,0.
+
+    El panel del laboratorio enseña ese nivel tal como el núcleo lo publica, y convertirlo a decimal aquí haría que
+    la misma cantidad se leyera distinta en dos sitios del mismo laboratorio.
+    """
+    if isinstance(value, bool):
+        return None
+    return int(value) if isinstance(value, int) else _channel_number(value)
+
+
+def _effect_course(trajectory) -> dict:
+    """Minuto -> las cantidades planas de esa corrida, derivadas y de estado, con claves con punto."""
+    derived = {int(item.minute): item for item in trajectory.derived()}
+    out: dict = {}
+    for index, state in enumerate(trajectory.states):
+        row: dict = {}
+        item = derived.get(int(index))
+        for name in EFFECT_DERIVED:
+            row[name] = None if item is None else _effect_number(getattr(item, name, None))
+        channels = _channels_of_state(state)
+        for name in STATE_CHANNELS:
+            row[name] = channels.get(name)
+        for name in BLOOD_LEDGER_FIELDS:
+            row[f"blood.{name}"] = (channels.get("blood") or {}).get(name)
+        for name in AUXILIARY_FIELDS:
+            row[f"aux.{name}"] = (channels.get("aux") or {}).get(name)
+        for module, record in sorted((channels.get("disease") or {}).items()):
+            for field, value in sorted(dict(record or {}).items()):
+                row[f"disease.{module}.{field}"] = _effect_number(value)
+        out[int(index)] = row
+    return out
+
+
+def _slope(course: Mapping, name: str, first: int, last: int):
+    """La pendiente por minuto de una cantidad entre dos minutos. Menos de dos puntos -> `None`, nunca una cifra."""
+    if last - first < 1:
+        return None
+    start, end = (course.get(first) or {}).get(name), (course.get(last) or {}).get(name)
+    if start is None or end is None:
+        return None
+    return round((float(end) - float(start)) / (last - first), 6)
+
+
+def source_control_effect_from_runner(runner: ShadowPhysiologyRunner | None) -> dict:
+    """Qué separó al paciente de su propio curso sin el control de la fuente. Nunca lanza; falla cerrado y lo dice.
+
+    Devuelve, cantidad por cantidad, el valor con el control y el valor sin él, la diferencia en el último minuto,
+    la mayor diferencia de toda la corrida y el minuto en que ocurre, y si la cantidad llega a separarse alguna vez.
+    El redondeo con el que un residente la leería **no se aplica aquí**: lo pone quien presenta, que es donde está
+    declarado.
+    """
+    from clinical_core import integration
+    out = {"record_type": "CANDIDATE_LAB_SOURCE_CONTROL_EFFECT", "controlled_at": None, "quantities": {},
+           "refused": None, "is_not": SOURCE_CONTROL_EFFECT_IS_NOT,
+           "is_not_the_failed_outcome": SOURCE_CONTROL_NOT_THE_FAILED_OUTCOME,
+           "counterfactual": ("the SAME captured input, replayed by the SAME single primitive with the "
+                             "endoscopic-haemostasis contributor removed: same arrival, same profile, same orders, "
+                             "same minutes. Nothing is constructed; one intervention is taken away.")}
+    captured = None if runner is None else runner.replay_input()
+    if captured is None:
+        out["refused"] = SOURCE_CONTROL_NO_RUN
+        return out
+    try:
+        scenario = dict(captured.to_dict()["scenario"])
+        contributors = [dict(item) for item in scenario["contributors"]]
+    except Exception as error:
+        out["refused"] = f"{SOURCE_CONTROL_NO_RUN}: {type(error).__name__}"
+        return out
+    try:
+        hemostasis = _source_control_contributor_type()
+    except Exception as error:
+        out["refused"] = f"{SOURCE_CONTROL_NOT_REMOVED}: {type(error).__name__}"
+        return out
+    out["the_control_contributor"] = hemostasis
+    kept = [item for item in contributors if str(item.get("type")) != hemostasis]
+    removed = [item for item in contributors if str(item.get("type")) == hemostasis]
+    if not removed:
+        out["refused"] = SOURCE_CONTROL_NEVER_HAPPENED
+        out["why"] = ("no endoscopic haemostasis was mirrored into this run, so there is no control whose effect "
+                      "could be read: the legacy rule performs the procedure only once gastroenterology has been "
+                      "consulted and the patient is resuscitated, and the lab does not invent it")
+        return out
+    out["removed_from_the_counterfactual"] = removed
+    out["completes_at_minute"] = sorted(int(item.get("completes_at_minute"))
+                                        for item in removed if item.get("completes_at_minute") is not None) or None
+    try:
+        with_control, _anchors, _profile = _replay_trajectory(scenario)
+        without_control, _anchors2, _profile2 = _replay_trajectory({**scenario, "contributors": kept})
+    except Exception as error:
+        out["refused"] = f"{SOURCE_CONTROL_NO_RUN}: {type(error).__name__}: {error}"
+        return out
+    treated, untreated = _effect_course(with_control), _effect_course(without_control)
+    minutes = sorted(set(treated) & set(untreated))
+    if not minutes:
+        out["refused"] = SOURCE_CONTROL_NO_RUN
+        return out
+    first, last = minutes[0], minutes[-1]
+    controlled = next((minute for minute in minutes
+                       if any(str(name).endswith(".controlled_at") and value is not None
+                              for name, value in (treated.get(minute) or {}).items())), None)
+    out["controlled_at"] = controlled
+    differ = [minute for minute in minutes if treated[minute] != untreated[minute]]
+    out["first_minute_they_differ"] = differ[0] if differ else None
+    out["identical_before_the_control"] = (controlled is None or
+                                           all(treated[minute] == untreated[minute]
+                                               for minute in minutes if minute < controlled))
+    out["minutes"] = [first, last]
+    names = sorted(set(treated[last]) | set(untreated[last]))
+    for name in names:
+        series = [(minute, (treated[minute] or {}).get(name), (untreated[minute] or {}).get(name))
+                  for minute in minutes]
+        gaps = [(minute, abs(float(a) - float(b))) for minute, a, b in series if a is not None and b is not None]
+        worst = max(gaps, key=lambda item: item[1]) if gaps else None
+        if worst is not None and worst[1] == 0.0:
+            worst = None                       # ninguna diferencia: no hay «mayor diferencia» que nombrar
+        # La separación se decide por DESIGUALDAD de los valores, no por una resta: una cantidad que en un brazo no
+        # tiene valor y en el otro sí (el minuto del control, que sin control no existe) **sí** separa, y una resta
+        # de `None` la habría dejado callada.
+        apart = [minute for minute, a, b in series if a != b]
+        a_last, b_last = treated[last].get(name), untreated[last].get(name)
+        out["quantities"][name] = {
+            "with_the_control_at_the_last_minute": a_last,
+            "without_the_control_at_the_last_minute": b_last,
+            "with_the_control_at_the_control_minute": (None if controlled is None
+                                                       else (treated.get(controlled) or {}).get(name)),
+            "difference_at_the_last_minute": (None if a_last is None or b_last is None
+                                              else round(float(a_last) - float(b_last), 6)),
+            "largest_absolute_difference": (None if worst is None else round(worst[1], 6)),
+            "minute_of_the_largest_difference": (None if worst is None else worst[0]),
+            "separates": bool(apart),
+            "first_minute_this_quantity_separates": (apart[0] if apart else None),
+            "one_side_has_no_value": any((a is None) != (b is None) for _minute, a, b in series),
+            "per_minute_before_the_control": (None if controlled is None else _slope(treated, name, first, controlled)),
+            "per_minute_after_the_control": (None if controlled is None else _slope(treated, name, controlled, last)),
+        }
+    shed_with = (treated[last] or {}).get("blood.shed_ml")
+    shed_without = (untreated[last] or {}).get("blood.shed_ml")
+    out["blood_not_shed_ml"] = (None if shed_with is None or shed_without is None
+                                else round(float(shed_without) - float(shed_with), 6))
+    volume = (out["quantities"].get("V") or {}).get("difference_at_the_last_minute")
+    out["the_volume_identity"] = {
+        "difference_in_the_volume_channel_ml": volume,
+        "blood_not_shed_ml": out["blood_not_shed_ml"],
+        "holds": (volume is not None and out["blood_not_shed_ml"] is not None
+                  and abs(float(volume) - float(out["blood_not_shed_ml"])) < 1e-6),
+        "why": ("the core's own blood accounting: whole blood that is not shed stays in the circulating volume, so "
+                "the volume channel must separate by exactly the blood not shed. It is a check of the reading, "
+                "not a quantity chosen here"),
+    }
+    out["quantities_that_separate"] = sorted(name for name, row in out["quantities"].items() if row["separates"])
+    out["quantities_that_do_not"] = sorted(name for name, row in out["quantities"].items() if not row["separates"])
     return out
 
 

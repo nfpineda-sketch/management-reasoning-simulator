@@ -988,6 +988,27 @@ class ShadowSession:
             return {"record_type": "CANDIDATE_LAB_LACTATE_SENSITIVITY", "positions": {},
                     "refused": f"{type(error).__name__}: {error}"}
 
+    def source_control_effect(self) -> dict:
+        """Qué separó al paciente de su propio curso **sin** el control definitivo de la fuente. Nunca lanza.
+
+        P11-03 trajo el **registro** del control —cuándo ocurrió y qué parte de la fuente queda—, que ningún
+        observable derivado publica. Lo que falta ahí es **el efecto**, y dentro de una sola corrida no se puede
+        saber: la pendiente de la presión alrededor del minuto del control lleva dentro la reanimación que corría a
+        la vez. Esta lectura repite **el mismo insumo capturado**, por la **misma** primitiva única, con el
+        contribuidor de la hemostasia **quitado**, y compara las dos corridas: misma llegada, mismo perfil, mismas
+        órdenes, mismos minutos.
+
+        No elige ni calibra nada, no toca el perfil ni las anclas del adaptador registrado, no escribe en ningún
+        estado, no concede autoridad y ningún residente la ve. **No** es ninguno de los cinco desenlaces del
+        procedimiento: ésos viven detrás de su propia compuerta, que esta capa no nombra ni lee.
+        """
+        import runtime_shadow_families
+        try:
+            return runtime_shadow_families.source_control_effect_from_runner(self.runner)
+        except Exception as error:
+            return {"record_type": "CANDIDATE_LAB_SOURCE_CONTROL_EFFECT", "quantities": {},
+                    "refused": f"{type(error).__name__}: {error}"}
+
     def replay_primitive(self):
         """La ÚNICA primitiva de repetición desde un artefacto, entregada a un lector de fuera de la capa.
 
