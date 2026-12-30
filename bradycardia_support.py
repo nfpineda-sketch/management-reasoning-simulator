@@ -7,7 +7,9 @@ about what the case must teach, so the model keeps three things apart:
 
   * **where the block is.** A nodal block, which is what an inferior infarct
     makes, may respond to atropine, and may not. An infranodal block does not:
-    the atrial rate rises and the ventricle ignores it.
+    the atrial rate rises and the ventricle ignores it. And a case that
+    declares no structural block has no such place to read at all, which is a
+    third state and not a third location (C-D20, 2026-12-30).
   * **electrical capture and mechanical capture.** Choosing a rate is not
     pacing. The output current has to reach this patient's threshold, and the
     resident still has to confirm a pulse and a pressure, not a monitor trace.
@@ -35,14 +37,65 @@ PACING_OUTPUT_EFFICIENCY = .85
 SBP_PER_LOST_RATE = 34.0
 
 
+#: The three states a spec can be in about a STRUCTURAL block, and the difference between the last two is
+#: material: a case that declares ``block: False`` is not a case that says nothing. Decision C-D20 of
+#: 2026-12-30 -- "do not use a structural-block location as if a block existed when the case declares there
+#: is none" -- turns on exactly that distinction, and reading a missing key as a denial would strip the
+#: inferior infarct of the block it earns through its own course (``av_block_at``), which is the one case
+#: that must keep it.
+BLOCK_DECLARED = "STRUCTURAL_BLOCK_DECLARED"
+BLOCK_DECLARED_ABSENT = "STRUCTURAL_BLOCK_DECLARED_ABSENT"
+BLOCK_NOT_DECLARED = "STRUCTURAL_BLOCK_NOT_DECLARED"
+#: What ``location`` answers where the case declares there is no structural block. It is not a place: it
+#: says that there is no structural block whose place could be read. Nothing downstream treats it as nodal,
+#: so the rate and the pressure of such a case do not move -- what moves is the reason they do not.
+NO_STRUCTURAL_BLOCK = "no_structural_block_declared"
+
+
+def structural_block_declaration(spec):
+    """What THIS spec declares about a structural block: declared, declared absent, or not declared at all.
+
+    The absence of a declaration is not a denial (the same rule the potassium already follows: an undeclared
+    value is not a normal value). A coronary spec carries no ``block`` key at all -- its block arrives
+    through the course, at ``av_block_at`` -- so it reads as not declared and keeps its behaviour exactly.
+    """
+    spec = spec or {}
+    if "block" not in spec:
+        return BLOCK_NOT_DECLARED
+    return BLOCK_DECLARED if bool(spec.get("block")) else BLOCK_DECLARED_ABSENT
+
+
 def location(spec):
-    """Where the block sits, from the case's own coronary declaration."""
+    """Where the block sits, from the case's own coronary declaration.
+
+    Where the case declares there is NO structural block, the declared location is not read: a location
+    describes where a structural block sits, and a case that declares none has no such location (C-D20).
+    """
+    if structural_block_declaration(spec) == BLOCK_DECLARED_ABSENT:
+        return NO_STRUCTURAL_BLOCK
     declared = str((spec or {}).get("av_block_location") or "").strip().lower()
     if declared in {"nodal", "infranodal"}:
         return declared
     # An inferior occlusion takes the AV node; anything else that blocks is
     # below it until a case says otherwise.
     return "nodal" if (spec or {}).get("territory") == "inferior" else "infranodal"
+
+
+def atropine_reason(f, spec):
+    """Why the atropine contributes what it contributes, as a reason and never as a number.
+
+    Three answers, and the third is new: a bradycardia that declares no structural block contributes
+    nothing because this module has no magnitude for what atropine does to it -- NODAL_FIRST_DOSE_BEATS was
+    decided for the nodal block an inferior infarct makes (faculty decision 5 of 2026-09-21) and carries no
+    warrant outside it. What atropine buys in a drug-induced or metabolic bradycardia is an OPEN clinical
+    decision, not a zero this module measured.
+    """
+    state = structural_block_declaration(spec)
+    if state == BLOCK_DECLARED_ABSENT:
+        return "NO_MAGNITUDE_FOR_A_BRADYCARDIA_WITHOUT_A_DECLARED_STRUCTURAL_BLOCK"
+    if location(spec) == "nodal":
+        return "NODAL_BLOCK_ANSWERS_ATROPINE"
+    return "INFRANODAL_BLOCK_DOES_NOT_ANSWER_ATROPINE"
 
 
 def atropine_gain(f, spec):
