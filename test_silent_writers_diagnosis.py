@@ -40,14 +40,23 @@ def test_b3_la_congestion_isquemica_si_aporta_junto_a_su_companero():
     import runtime_shadow_families as fam
     from clinical_core import integration
     adapter = fam.REGISTERED_ADAPTERS["acs"]
-    profile = adapter.profile("CENTER_REFERENCE")
-    anchors = adapter.anchors("acs_70f_left_main", "CENTER_REFERENCE")
-    writers = list(adapter.writers("acs_70f_left_main", "CENTER_REFERENCE"))
+    # *[2026-12-30, `TD-862`]* Antes pedía el perfil, el arribo y los escritores por `"CENTER_REFERENCE"`, que NO es un
+    # punto de perfil declarado sino el nombre de un testigo de región: `_point_index` devolvía en silencio el extremo
+    # SUPERIOR del tramo. ANTES y DESPUÉS de moverlo al punto comprometido, medido:
+    #
+    #     `both - only_pump`   **0,061781 → 0,015445**  (cuatro veces menos: lo publicado era el extremo de la región)
+    #
+    # Lo que esta prueba protege NO cambia y por eso el pin se mueve sin debilitarla: `both > only_pump` sigue siendo
+    # True en los dos puntos, que es la afirmación —la congestión aporta agua pulmonar cuando la bomba ya cayó por
+    # debajo del arribo—. Lo que cambia es sólo la magnitud, y cambia porque la anterior se midió donde nadie eligió.
+    profile = adapter.profile(fam.COMMITTED)
+    anchors = adapter.anchors("acs_70f_left_main", fam.COMMITTED)
+    writers = list(adapter.writers("acs_70f_left_main", fam.COMMITTED))
     pump = [w for w in writers if str(getattr(w, "id", w)) == "acs-pump"]
     only_pump = integration.run(anchors, pump, 20, profile).states[-1].to_dict()["L"]
     both = integration.run(anchors, writers, 20, profile).states[-1].to_dict()["L"]
     assert both > only_pump, "la congestión aporta agua pulmonar cuando la bomba ya cayó por debajo del arribo"
-    assert both - only_pump == pytest.approx(0.061781, abs=1e-5)
+    assert both - only_pump == pytest.approx(0.015445, abs=1e-5)
     assert d.diagnosis()["acs:acs-congestion"]["activation"]["holds_in_the_real_course"] is True
 
 
@@ -56,7 +65,7 @@ def test_b4_el_agua_pulmonar_de_la_embolia_vale_cero_porque_el_caso_no_la_declar
     import runtime_shadow_families as fam
     adapter = fam.REGISTERED_ADAPTERS["pulmonary_embolism"]
     for case in adapter.cases:
-        writer = [w for w in adapter.writers(case, "CENTER_REFERENCE")
+        writer = [w for w in adapter.writers(case, fam.COMMITTED)   # `TD-862`: era `"CENTER_REFERENCE"`
                   if str(getattr(w, "id", w)) == "pe-lung-water"]
         assert writer, case
         assert float(getattr(writer[0], "congestion_per_min", -1)) == 0.0, case

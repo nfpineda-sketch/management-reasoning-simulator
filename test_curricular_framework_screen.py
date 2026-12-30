@@ -10,7 +10,7 @@ Lo que estas pruebas protegen, en orden:
 - lo que **dice**: las cifras salen de la declaración del programa y se mueven con ella, y un marco provisional
   dice en la pantalla que no puede leer la evidencia de un encuentro real.
 
-POR QUÉ ESTE MÓDULO NOMBRA `MRS_TEST_POSTGRES_URL`. *[2026-12-30, `TD-853`]* El arnés importado de
+POR QUÉ ESTE MÓDULO NOMBRA `MRS_TEST_POSTGRES_URL`. *[2026-12-30, `TD-861`]* El arnés importado de
 `test_e2e_encounter_through_the_screens.py` parametriza cada prueba suya sobre los DOS motores de la tienda, SQLite y
 PostgreSQL, y el ejecutor escalonado decide a qué archivo le levanta un cluster desechable **leyendo el texto de cada
 archivo** en busca de ese nombre. Un archivo que necesita PostgreSQL a través de un arnés importado es, para esa

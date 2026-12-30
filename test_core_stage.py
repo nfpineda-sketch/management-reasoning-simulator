@@ -144,7 +144,7 @@ def stages() -> tuple:
 def through_the_newest(name: str, *args):
     """Lo que un ancestro responde, leído A TRAVÉS de la etapa más nueva, aunque ella no exponga ese nombre.
 
-    *[2026-12-30, `TD-852`]* Cada etapa expone la reconstrucción de **su predecesora** (`PHASE2_AMENDMENT_7` trae
+    *[2026-12-30, `TD-860`]* Cada etapa expone la reconstrucción de **su predecesora** (`PHASE2_AMENDMENT_7` trae
     `a6_text`) y, además, las de más atrás que su predecesora le pasa (`PHASE2_AMENDMENT_6` trae `a1_text`, que compone
     hacia abajo). La séptima **no** vuelve a exponer `a1_text`, y tres arneses la pedían a `NEWEST` directamente:
     `AttributeError`, y con él las fallas de `test_amendment_2_scale_audit`, `test_terminal_amendment_design` y

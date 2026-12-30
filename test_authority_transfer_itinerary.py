@@ -34,7 +34,7 @@ def test_a2_las_diez_condiciones_son_las_que_la_compuerta_REAL_evalua():
 def test_b1_la_brecha_tiene_veinte_celdas_con_nombre():
     """**Lo que el punto 1 manda cerrar, celda por celda:** el núcleo lo produce y nada lo lee."""
     counts = it.counts()
-    # *[2026-12-30, `TD-848`]* Eran 20. La celda que se fue es `pulmonary_edema:consciousness_level`, y **no la quitó
+    # *[2026-12-30, `TD-856`]* Eran 20. La celda que se fue es `pulmonary_edema:consciousness_level`, y **no la quitó
     # un cambio de fisiología**: la medición de la que cuelga corría en `CENTER_REFERENCE`, un punto NO declarado que
     # en los cinco adaptadores que no validan el nombre cae en silencio al extremo `upper` de una región que nadie ha
     # elegido. En el punto comprometido el escritor del edema progresa a la mitad y no alcanza el escalón. La brecha
@@ -58,7 +58,7 @@ def test_b2_ninguna_celda_esta_lista_porque_el_linaje_es_CANDIDATE():
                           if any("active_core_certified" in reason for reason in r["blocked_by"])]
     # Lo que esta prueba protege es que **todas** las celdas de la brecha caen por la misma condición, no que sean
     # veinte: se afirma contra el conteo y no contra un literal, que es lo que la hace seguir mordiendo si la brecha
-    # cambia de tamaño. El número de hoy, 19, se declara al lado (`TD-848`).
+    # cambia de tamaño. El número de hoy, 19, se declara al lado (`TD-856`).
     assert len(blocked_by_lineage) == it.counts()[it.NEEDS_READING] == 19, \
         "todas las celdas de la brecha, por la misma condición"
     import test_candidate_failure_classification as classification

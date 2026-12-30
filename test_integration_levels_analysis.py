@@ -26,7 +26,27 @@ import clinical_cases as cc
 import runtime_shadow_families as fam
 
 PROBE_MINUTES = 10
-PROBE_POINT = "CENTER_REFERENCE"
+#: *[2026-12-30, `TD-862`]* **Antes decía `"CENTER_REFERENCE"`, que NO es un punto de perfil declarado.** Los cuatro
+#: declarados son `committed_default`, `lower`, `midpoint` y `upper`; `CENTER_REFERENCE` es el nombre de un **testigo de
+#: región** de desarrollo. `_point_index` devolvía en silencio el extremo **superior** del tramo ante cualquier nombre que
+#: no reconociera, así que esta medición corría sobre una región que nadie ha elegido y lo hacía sin decirlo. Hoy
+#: `_point_index` **lanza**, y el punto es el comprometido.
+#:
+#: **QUÉ CIFRAS CAMBIAN AL MOVERSE, medido sobre el mismo árbol y escrito aquí en vez de sustituido en silencio.** De las
+#: 18 mediciones sin argumentos de este módulo cambian **tres**, y las tres **subestimaban a la misma familia**:
+#:
+#:   `level_4_specific_mechanisms()`   `gi_bleed`: mecanismos activos **0 → 53** (las otras nueve familias, idénticas)
+#:   `the_ten_levels()`                `4_families_with_active_mechanisms`: **9 → 10**
+#:   `anchorable_by_the_development_rule()`  `reachable_by_the_development_rule`: **23 → 25**, y `gi_bleed_57m` y
+#:                                     `gi_bleed_72f` salen de `refused`, donde figuraban como `ValueError`
+#:
+#: **Por qué la única familia que validó fue la única que se vio vacía.** `gi_bleed` es la **única** de las seis que
+#: comprobaba el nombre del punto por su cuenta (su propia guarda, más abajo en `runtime_shadow_families`), así que fue la
+#: única que **lanzó**; este arné atrapa la excepción por familia y la asienta como `active: ()` con su `why`. Las cinco
+#: que **no** validaban recibieron el extremo superior y se vieron sanas. El resultado publicado es el inverso del real:
+#: la familia que hizo lo correcto quedó reportada como si no tuviera ningún mecanismo activo, y es la única con autoridad
+#: viva de desarrollo. Las cifras anteriores siguen escritas arriba; no se reescribe ningún registro sellado.
+PROBE_POINT = fam.COMMITTED
 
 #: Los diez niveles del punto 4, en su orden. Cada uno es una pregunta distinta sobre el mismo paciente.
 LEVELS = (

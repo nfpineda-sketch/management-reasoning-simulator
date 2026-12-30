@@ -36,7 +36,14 @@ UNDER_DIAGNOSIS = (("acs", "acs-congestion", "acs_70f_left_main"),
                    ("pulmonary_embolism", "pe-lung-water", "pulmonary_embolism_61m"),
                    ("asthma", "p3-asthma-obstruction", "asthma_49m"))
 MINUTES = 20
-POINT = "CENTER_REFERENCE"
+#: *[2026-12-30, `TD-862`]* **Antes decía `"CENTER_REFERENCE"`, que NO es un punto de perfil declarado.** Los cuatro
+#: declarados son `committed_default`, `lower`, `midpoint` y `upper`; `CENTER_REFERENCE` es el nombre de un **testigo de
+#: región** de desarrollo. `_point_index` devolvía en silencio el extremo **superior** del tramo ante cualquier nombre que
+#: no reconociera, así que esta medición corría sobre una región que nadie ha elegido y lo hacía sin decirlo. Hoy
+#: `_point_index` **lanza**, y el punto es el comprometido.
+#: **Ninguna de las 4 mediciones sin argumentos de este módulo cambia al moverse** (comprobado una por una): el
+#: diagnóstico de los tres escritores y su conteo de defectos son los mismos antes y después.
+POINT = "committed_default"   # el literal, no `fam.COMMITTED`: este modulo importa `fam` mas abajo
 
 
 @functools.lru_cache(maxsize=1)

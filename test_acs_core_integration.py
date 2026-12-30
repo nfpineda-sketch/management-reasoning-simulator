@@ -15,7 +15,14 @@ import runtime_shadow_families as fam
 from clinical_core import derived as dv
 from clinical_core import integration
 
-POINT = "CENTER_REFERENCE"
+#: *[2026-12-30, `TD-862`]* **Antes decía `"CENTER_REFERENCE"`, que NO es un punto de perfil declarado.** Los cuatro
+#: declarados son `committed_default`, `lower`, `midpoint` y `upper`; `CENTER_REFERENCE` es el nombre de un **testigo de
+#: región** de desarrollo. `_point_index` devolvía en silencio el extremo **superior** del tramo ante cualquier nombre que
+#: no reconociera, así que esta medición corría sobre una región que nadie ha elegido y lo hacía sin decirlo. Hoy
+#: `_point_index` **lanza**, y el punto es el comprometido.
+#: Las trayectorias de los seis pacientes de ACS las calculan las pruebas de este módulo, no una función de medición: el
+#: antes y el después se ven en que **pasan**, que con el nombre no declarado dejarían de hacerlo en cuanto la guarda lanza.
+POINT = fam.COMMITTED
 MINUTES = 30
 
 #: Los seis pacientes de ACS que este arnés mide. El adaptador REGISTRADO declara uno solo: subirlo a seis es una

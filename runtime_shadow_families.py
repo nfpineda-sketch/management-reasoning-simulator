@@ -210,6 +210,8 @@ NOT_COMPARABLE = rs.NOT_COMPARABLE
 #: the committed default, which reads no band at all.
 POINTS = ("lower", "midpoint", "upper")
 COMMITTED = "committed_default"
+#: Los CUATRO nombres de punto que este repositorio declara, y los únicos que `_point_index` admite (`TD-862`).
+POINT_NAMES = (COMMITTED,) + POINTS
 
 
 @dataclass(frozen=True)
@@ -460,7 +462,28 @@ def region_notes() -> dict:
 
 
 def _point_index(point: str, span: Sequence) -> int:
-    """low / midpoint / high as the first, middle and last point of a committed Phase-2 span."""
+    """low / midpoint / high as the first, middle and last point of a committed Phase-2 span.
+
+    *[2026-12-30, `TD-862`]* **Falla cerrado ante un nombre que nadie declaró.** La última línea era
+    ``return 0 if point == "lower" else len(span) - 1``: cualquier nombre que no fuera ``lower`` —uno mal escrito, uno
+    de otra nomenclatura, o un nombre de testigo de una región como ``CENTER_REFERENCE``— devolvía **el último índice
+    del tramo**, es decir el extremo **superior** de una región de desarrollo que nadie ha elegido, y lo devolvía en
+    silencio y como si fuera una medición.
+
+    Lo que eso costó, medido: la tabla publicada de qué observable mueve cada escritor certificado corría en
+    ``POINT = "CENTER_REFERENCE"`` y afirmaba que el edema pulmonar **mueve la consciencia**. No la mueve en el punto
+    comprometido; la movía porque ese nombre caía al extremo superior, donde su escritor progresa al doble (0,01
+    frente a 0,005). Una afirmación publicada sobre un punto que no existe.
+
+    Un nombre no declarado es ahora un error, no una elección. Los cuatro que el repositorio declara son
+    ``COMMITTED`` y los tres de ``POINTS``; es la misma lista que el perfil comprometido de la hemorragia digestiva ya
+    exigía por su cuenta, y la única familia que la exigía.
+    """
+    if point not in POINT_NAMES:
+        raise ValueError(
+            f"{point!r} no es un punto de perfil declarado: usa {', '.join(repr(name) for name in POINT_NAMES)}. "
+            "Un nombre de testigo de una región NO es un punto de perfil, y un nombre no declarado ya no cae en "
+            "silencio al extremo superior del tramo")
     if point in (COMMITTED, "midpoint"):
         return len(span) // 2
     return 0 if point == "lower" else len(span) - 1

@@ -13230,3 +13230,143 @@ los trece identificadores enumerados.
 **Decisión pendiente.** Renumerar los dos nuevos a identificadores libres y regenerar lo que los cita, o declarar
 los trece por el mecanismo de `TD-496`. La primera opción es más limpia y cuesta una regeneración; la segunda es la
 que el repositorio ya eligió para los once anteriores.
+## TD-855 — un reescrito dejó sin su medición a tres consumidores, y la medición no vivía en otro sitio
+
+El reescrito `5bd5fd24` (2026-12-29) reorientó `test_concurrent_mechanisms_analysis.py` y eliminó
+`writers_that_are_silent_in_the_observables()` sin actualizar a sus **tres** consumidores. En el nivel 3 del candidato
+`93d0a100` eso explica **24 fallas** —el bloque más grande de las 226— en cuatro archivos:
+`test_integration_state_report.py` (8), `test_authority_transfer_itinerary.py` (6),
+`test_curricular_physiology_matrix.py` (6) y `test_educational_opportunity_layers.py` (4), todas con el mismo
+`AttributeError`.
+
+**Se comprobó antes de reescribir nada** que la medición no estaba en otro lado: `the_inert_mechanism()` mide
+mecanismos sintéticos y devuelve un conteo, y `test_integration_levels_analysis` mide por caso y no por escritor. Por
+eso la reparación fue **restaurarla** con sus propias constantes —el reescrito cambió `MINUTES` de 30 a 61— y no
+apuntar la llamada a lo primero que compilara.
+
+**Lo que queda abierto:** nada obliga a que un reescrito compruebe a sus consumidores. Los cuatro archivos importan la
+función por su nombre y el fallo sólo aparece al ejecutarla.
+
+## TD-856 — la tabla publicada de escritores silenciosos corría en un punto que no existe
+
+La medición restaurada en `TD-855` corría en `POINT = "CENTER_REFERENCE"`, que **no es un punto de perfil declarado**
+(ver `TD-862`), y por eso afirmaba que el edema pulmonar **mueve la consciencia**. No la mueve en el punto
+comprometido: la movía porque ese nombre caía en silencio al extremo **superior** de una región de desarrollo que
+nadie ha elegido, donde su escritor progresa al doble (0,01 frente a 0,005).
+
+Corre ahora en `committed_default`, y **las tres configuraciones de puntos declarados dan tabla idéntica**, de modo que
+no se elige ningún testigo. Dos pines bajaron con ello y en los dos se dejó la afirmación **calculada sobre los datos**
+en vez de un literal: la consciencia la esperan 5 familias y no 4 —y sigue siendo el observable más esperado—, y la
+brecha del itinerario tiene 19 celdas y no 20 —y **todas** siguen cayendo por la misma condición—.
+
+## TD-857 — el extractor de títulos del Decision File cortaba en el acento grave, y una colisión se podía declarar vacía
+
+`titulos_de` en `test_decision_file_ids_analysis.py` cortaba el título en el primer acento grave. Una fila que
+**empieza** por código daba título **vacío**, y como la comprobación de colisiones reconciliadas compara títulos, una
+colisión se podía declarar con `""`, que coincide siempre. La guarda pasaba por vacía.
+
+Cae el título entero cuando el recorte deja la cadena vacía. Primera de las tres instancias del patrón que describe
+`TD-862`.
+
+## TD-858 — 52 entradas del registro de deuda eran invisibles para su propio lector, y `_CERRADA` fallaba abierto
+
+Desde `TD-513` las entradas se escriben ``### `TD-513` · …``, con acentos graves. El patrón de
+`test_decision_register_analysis.py` admitía negrita pero **no** acentos graves, así que no veía **52** entradas: el
+lector contaba 443 donde hay **495**. De ahí las «19 deudas citadas que no existen» del nivel 3 — **existían todas**.
+No se inventó ninguna deuda ni se corrigió ninguna cita.
+
+**Lo que más importa no es el conteo.** El mismo patrón estaba en `_CERRADA`, y ahí el defecto **falla abierto**: una
+entrada `CERRADA` invisible hace que «ninguna fila se apoya en deuda ya cerrada» pase por vacía. Una fila apoyada en
+una deuda cerrada podía quedar declarada como sana. Segunda instancia del patrón de `TD-862`.
+
+## TD-859 — un bloque del registro único se leía hasta el siguiente encabezado de su mismo nivel y se tragaba una tabla ajena
+
+Los cinco bloques `TR-1` a `TR-5` **sí** tienen los seis campos del mandato: los escriben como **lista numerada** en
+vez de tabla, y el lector sólo reconocía la tabla. Además `TR-3` arrastraba una tabla de reconciliación ajena porque el
+bloque no cortaba en el siguiente encabezado de **cualquier** nivel, sino en el del suyo. Se leen las dos formas y el
+bloque corta en el siguiente encabezado, sea del nivel que sea.
+
+## TD-860 — `a1_text` no es parte del contrato de etapa, y cada enmienda nueva rompía a sus lectores
+
+`clinical_core.amendment_7` no expone `a1_text`: el contrato de etapa no lo incluye y cada enmienda expone la
+reconstrucción de **su** predecesora (la séptima trae `a6_text`). Tres arneses lo pedían a la etapa activa y se rompían
+en cada enmienda nueva.
+
+Se resolvió **fuera del núcleo**, en la indirección de pruebas: `test_core_stage.through_the_newest()` busca la etapa
+más nueva que sí expone el nombre y la envuelve en el `_through` de cada etapa por encima, con la lista resuelta desde
+el linaje. Una octava enmienda no vuelve a romperlo. **No se tocó `clinical_core/`**: hacerlo habría sido una enmienda,
+no una corrección.
+
+## TD-861 — el ejecutor decide a quién le levanta base de datos leyendo el texto del archivo, y la fixture se hereda por importación
+
+Las cuatro omisiones por configuración del nivel 3 **no** eran PostgreSQL caído: estaba `LEVANTADO` en los dos
+fragmentos. `postgres_desechable` decide a qué archivo le pasa una base buscando la cadena `MRS_TEST_POSTGRES_URL`
+**en los bytes del propio archivo** (`verificacion.py:303`), pero la fixture de dos motores se hereda **por
+importación** desde `test_e2e_encounter_through_the_screens.py:172`, que es donde vive el único `pytest.skip`.
+`test_curricular_framework_screen.py` (3 pruebas) y `test_framing_capture_in_the_encounter.py` (1) la heredaban sin
+nombrar la variable.
+
+Nombran ya la variable en su docstring, como `test_phase5_case_workshop_screen.py` hace a propósito desde `TD-482`.
+Verificado con el propio ejecutor: cluster para las dos, `omisiones_por_configuracion` **0**, manifiesto 32 = 32.
+
+**Lo que queda abierto, y merece decisión:** la heurística de texto es frágil por construcción. Un archivo que herede
+la fixture y no mencione la variable vuelve a omitirse en silencio, y el mandato exige **cero** omisiones silenciosas.
+Resolverlo de verdad pide que el ejecutor pregunte a pytest qué fixtures resuelve cada archivo —`--collect-only` o
+`--fixtures-per-test`— en vez de leer sus bytes. Eso es trabajo sobre el ejecutor, no sobre las pruebas, y no se hizo.
+
+## TD-862 — un nombre de punto no declarado caía al extremo superior, y publicó una cifra de progreso falsa
+
+**Es un patrón con tres instancias, no tres defectos sueltos.** `TD-857`, `TD-858` y esta son **comprobaciones que
+pasaban por vacías**, y en las tres el silencio se leyó como un resultado: un título vacío que coincide con cualquier
+colisión, cero deudas rotas porque el lector no veía 52 entradas, y cero mecanismos activos porque la excepción se
+asentó como una tupla vacía. La tercera es la peor de las tres porque **el silencio se leyó como una cifra de
+progreso**, y escribirlo como patrón es lo que impide la cuarta: la pregunta que hay que hacerle a cada guarda nueva no
+es «¿pasa?», sino «¿qué vería si no hubiera nada que ver, y se distingue de lo que ve ahora?».
+
+**La puerta.** `_point_index` en `runtime_shadow_families.py` terminaba en
+`return 0 if point == "lower" else len(span) - 1`: **cualquier** nombre que no fuera `lower` —mal escrito, de otra
+nomenclatura, o un nombre de testigo de región como `CENTER_REFERENCE`— devolvía el último índice del tramo, el extremo
+**superior** de una región de desarrollo que nadie ha elegido. No había lista de nombres válidos: el extremo superior
+era el destino por omisión de todo lo no reconocido.
+
+**El censo, sobre los seis adaptadores registrados.** En `profile()` validaba **1 de 6** (`gi_bleed`, con su propia
+guarda en este mismo archivo y casi la misma redacción); en `writers()`, que es por donde el punto **elige el valor**,
+validaba **0 de 6**. En `acs`, `asthma`, `pulmonary_edema` y `pulmonary_embolism` el nombre inventado cambia el valor y
+cae en `upper`; en `gi_bleed` y `opioid` los escritores no dependen del punto y el nombre se ignora sin consecuencia
+(`writers(inventado) == writers(comprometido)`).
+
+**Ocho sitios corrían sobre un punto no declarado.** Uno ya estaba corregido a mano en
+`test_phase2_amendment_6_lineage.py`, con un comentario que describe **este** defecto y dice que el adaptador «empezó a
+rechazar la cadena desconocida»: el proyecto ya lo había encontrado una vez, para una familia, y **no lo generalizó**.
+Otro se reparó en `TD-856`. Los seis restantes se movieron al punto comprometido.
+
+**Qué cifras publicadas eran falsas**, medido una por una y escrito al lado de la publicada, con el nombre del punto
+viejo y el nuevo. De las 36 mediciones sin argumentos de los cinco módulos cambian **tres**, y las tres subestimaban a
+la **misma** familia:
+
+| medición | cifra | publicado | real |
+|---|---|---|---|
+| `level_4_specific_mechanisms()` | `gi_bleed`, mecanismos activos | **0** | **53** |
+| `the_ten_levels()` | `4_families_with_active_mechanisms` | **9** | **10** |
+| `anchorable_by_the_development_rule()` | `reachable_by_the_development_rule` | **23** | **25** |
+
+y en la tercera `gi_bleed_57m` y `gi_bleed_72f` salían de `refused`, donde figuraban como `ValueError`. Las tres son
+evidencia del **punto 4 del mandato del 2026-12-29**, el que pide no confundir una cobertura de ejecución con una
+sustitución efectiva.
+
+**Por qué la única familia que validó fue la única que se vio vacía.** `gi_bleed` era la única de las seis que
+comprobaba el nombre por su cuenta, así que fue la única que **lanzó**; el arné atrapa la excepción por familia y la
+asienta como `active: ()` con su `why`. Las cinco que no validaban recibieron el extremo superior y se vieron sanas.
+**El resultado publicado es el inverso del real:** la familia que hizo lo correcto quedó reportada como si no tuviera
+ningún mecanismo activo, y es la única con autoridad viva de desarrollo.
+
+**Qué se hizo.** `POINT_NAMES` declara los cuatro nombres y `_point_index` **lanza** ante cualquier otro, sin tocar
+`clinical_core/`: generaliza al resolvedor compartido la decisión que el proyecto ya había tomado para una familia. La
+guarda y la migración de los seis sitios van **juntas**, porque una guarda que falla cerrado con llamadores que siguen
+pasando un nombre no declarado no repara nada: cambia mentira por rojo. Efecto neto sobre los cuatro archivos de prueba
+afectados: de **6 fallas a 1**, y la que queda es la trampa del `certified`, ajena a este cambio.
+
+**Lo que queda abierto.** Un pin de magnitud se movió con esto (`both - only_pump`, de 0,061781 a 0,015445, cuatro
+veces menos porque lo publicado era el extremo) y la afirmación que protege no cambió: `both > only_pump` sigue siendo
+`True` en los dos puntos. Los documentos ya publicados que citen las tres cifras falsas **no se reescribieron**: son
+registros, y corregirlos es una decisión docente, no una reparación.

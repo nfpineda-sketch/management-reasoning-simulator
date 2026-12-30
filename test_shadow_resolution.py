@@ -503,7 +503,7 @@ def test_p3r_160a_the_audit_table_is_what_the_code_holds():
     # escalera directa); se lee ese arbol por la reversion declarada y probada, no el texto vivo.
     # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): the same tree, read through the stage that knows the whole chain.
     import test_core_stage as etapa
-    # `TD-852`: a través de la etapa más nueva, que ya no expone `a1_text`.
+    # `TD-860`: a través de la etapa más nueva, que ya no expone `a1_text`.
     derived = etapa.through_the_newest("a1_text", "clinical_core/derived.py")
     assert "APNOEA_BOUNDARY_UNRESOLVED" in derived
     assert "max(anchors.consciousness_level, _level(sbp, profile.pressure_levels), _level(spo2, " in derived

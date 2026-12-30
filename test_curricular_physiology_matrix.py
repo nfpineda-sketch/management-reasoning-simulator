@@ -58,7 +58,7 @@ def test_b4_el_observable_mas_esperado_es_la_consciencia():
 
     Encaja con lo que el registro ya declara abierto: `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED`.
 
-    *[2026-12-30, `TD-848`]* Eran cuatro, y la quinta es el **edema**. No cambió la fisiología: cambió de dónde se
+    *[2026-12-30, `TD-856`]* Eran cuatro, y la quinta es el **edema**. No cambió la fisiología: cambió de dónde se
     lee. La medición de la que cuelga esta lista corría en `CENTER_REFERENCE`, que **no es un punto declarado**, y que
     en los cinco adaptadores que no validan el nombre cae en silencio al extremo **`upper`** de una región de
     desarrollo que nadie ha elegido; ahí el escritor del edema progresa al doble (0,01 frente a 0,005) y alcanzaba un

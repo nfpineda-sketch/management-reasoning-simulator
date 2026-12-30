@@ -77,7 +77,7 @@ COLISIONES_RECONCILIADAS = {
         'La Enmienda 4 añade un módulo al núcleo EJECUTABLE, y lo dec',
         'La cadena de reconstrucción histórica, cerrada.',
     ),
-    # *[2026-12-30, `TD-849`]* Ocho colisiones más de la misma consolidación, y **tres de ellas tomadas TRES veces**
+    # *[2026-12-30, `TD-857`]* Ocho colisiones más de la misma consolidación, y **tres de ellas tomadas TRES veces**
     # (`FD-CONC-01` a `FD-CONC-04`). Se declaran igual que las anteriores: las filas se quedan donde están, con su
     # texto intacto, y cada línea se cita por su orden en el documento (`FD-CONC-01#1`, `#2`, `#3`). Comprobado contra
     # el archivo, no copiado de un informe.
@@ -175,7 +175,7 @@ def titulos_de(identificador: str, texto: str | None = None) -> list:
     for m in re.finditer(patron, cuerpo, re.M):
         crudo = m.group(1).replace("**", "")
         texto = crudo.split("`")[0].strip()
-        # *[2026-12-30, `TD-849`]* **Un título NUNCA puede salir vacío.** Una fila que empieza por un fragmento de
+        # *[2026-12-30, `TD-857`]* **Un título NUNCA puede salir vacío.** Una fila que empieza por un fragmento de
         # código —`| FD-X | **`TD-613`: ...**  |`— se cortaba en el primer acento grave y daba la cadena vacía, y una
         # colisión se podía declarar entonces con `""`, que la comprobación `declarado in real` da por buena siempre.
         # Es decir: el guardián se podía satisfacer sin mirar la fila. Si el corte no deja nada, se quitan los acentos
