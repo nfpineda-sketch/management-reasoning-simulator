@@ -412,14 +412,101 @@ def successor_record() -> dict:
 
 
 def test_the_successor_record_is_sealed_and_says_what_it_succeeds():
-    """El registro de la sucesión existe, está sellado, se regenera igual y nombra el pin histórico sin tocarlo."""
+    """El registro de la sucesión existe, está sellado, dice lo que el árbol mide y nombra el pin sin tocarlo.
+
+    **La igualdad byte a byte sólo se exige bajo el MISMO código generador**, porque es lo que el contrato `P3-388`
+    manda (`docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md` §2, regla 3: «Una regeneración se compara con el registro
+    guardado sólo bajo el mismo código generador; bajo otro código, el registro guardado se verifica por lo que es»).
+    Lo que se exige **siempre** es lo que de verdad importa: que **el contenido** del registro siga siendo lo que el
+    árbol mide hoy, cifra por cifra. Si el contenido se moviera, esta prueba cae y lo que hace falta entonces es un
+    registro **sucesor**, no una reescritura.
+
+    *[2026-12-30, corrección de un defecto mío: esta prueba comparaba byte a byte sin condición, que es justo la
+    salida que la regla 3 sustituye. Al integrar la cabeza publicada se vio: `runtime_shadow_families.py` ganó 227
+    líneas del control de la fuente del laboratorio, **sin tocar ni una** del adaptador de ACS ni del mapeo del
+    arribo, y eso movió su SHA de archivo y con él la huella del código generador — mientras **los doce campos de
+    contenido quedaban idénticos**. Emitir un sucesor por cada integración habría encadenado registros sin que
+    cambiara una sola cifra.]*
+    """
     import historical_records as hr
     stored = json.loads((pathlib.Path(__file__).resolve().parent / "docs" / "revision"
                          / SUCCESSOR_RECORD).read_text(encoding="utf-8"))
+    fresh = successor_record()
     assert hr.record_problems(stored) == []
-    assert stored == successor_record(), "el registro guardado no es el que este código genera"
+    _assert_the_record_still_says_what_the_tree_measures(stored, fresh)
     pin = stored["succeeds_a_code_pin"]
     assert pin["values"] == BEFORE and pin["digest"] == BEFORE_DIGEST and pin["measured_on_candidate"] == "cc3dede"
     assert stored["classes_found"] == {"INFRASTRUCTURE": 0, "CENSUS": 1, "REPRESENTATION": 1, "PHYSIOLOGY": 0}
     assert stored["provenance"]["supersedes"] is None
     assert hr.index_problems() == []
+
+
+def _assert_the_record_still_says_what_the_tree_measures(stored: dict, fresh: dict) -> None:
+    """La regla 3 del contrato `P3-388`, aplicada: el contenido siempre; los bytes, sólo bajo el mismo código.
+
+    Vive aquí y la usan los dos registros de esta sucesión, para que la regla esté escrita una sola vez.
+    """
+    import historical_records as hr
+    body = {k: v for k, v in stored.items() if k not in ("provenance", "record_digest")}
+    assert body == {k: v for k, v in fresh.items() if k not in ("provenance", "record_digest")}, (
+        "el CONTENIDO del registro ya no es lo que el árbol mide: hace falta un registro SUCESOR, no reescribir éste")
+    if hr.same_generating_code(stored, fresh["provenance"]["generating_code"]):
+        assert stored == fresh, "mismo código generador y bytes distintos: el registro guardado no es el que genera"
+    else:
+        # Bajo otro código generador el registro guardado se verifica por lo que es, y se mide QUÉ se movió: nunca el
+        # digesto del núcleo ni los pines, que se derivan del contenido y no de los bytes de un archivo.
+        was, now = stored["provenance"]["generating_code"], fresh["provenance"]["generating_code"]
+        assert set(was) == set(now), "el código generador cambió de piezas, no sólo de contenido"
+        content_derived = [k for k in was if k == "clinical_core" or k.endswith("::pins")]
+        assert content_derived, "ninguna pieza del código generador se deriva del contenido"
+        for key in content_derived:
+            assert was[key] == now[key], f"{key} se movió: eso no es una integración inocua"
+
+
+def test_the_sealing_gate_bites_in_both_of_its_branches():
+    """Control de la regla 3: condicionar la igualdad de bytes **no** dejó la prueba sin dientes.
+
+    Se ejercitan las tres cosas que la compuerta tiene que detectar, sobre copias en memoria de los dos registros —no
+    se toca ningún archivo—:
+
+    1. **el contenido se movió** → cae, y el mensaje pide un registro SUCESOR (es el disparador correcto, y el único);
+    2. **mismo código generador, bytes distintos** → cae;
+    3. **una pieza derivada del contenido se movió** (el digesto del núcleo) → cae, aunque el contenido coincida: una
+       integración que mueve el núcleo **no** es inocua y no se cuela por la rama permisiva.
+
+    Y lo que **no** debe caer: que un archivo del código generador cambie de SHA sin que ninguna cifra se mueva. Eso
+    es lo que pasó al integrar la cabeza publicada, y es lo que la regla 3 permite.
+    """
+    import copy
+    stored = json.loads((pathlib.Path(__file__).resolve().parent / "docs" / "revision"
+                         / SUCCESSOR_RECORD).read_text(encoding="utf-8"))
+    fresh = successor_record()
+
+    # 0 · el caso real de hoy: otra SHA de archivo, mismo contenido -> pasa
+    _assert_the_record_still_says_what_the_tree_measures(stored, fresh)
+
+    # 1 · el contenido se movió -> cae, pidiendo un sucesor
+    moved = copy.deepcopy(fresh)
+    moved["values"] = {**moved["values"], "gi_bleed/gi_bleed_57m": "0" * 16}
+    with pytest.raises(AssertionError, match="SUCESOR"):
+        _assert_the_record_still_says_what_the_tree_measures(stored, moved)
+
+    # 2 · mismo código generador y bytes distintos -> cae
+    same_code = copy.deepcopy(fresh)
+    same_code["provenance"] = copy.deepcopy(stored["provenance"])
+    same_code["record_digest"] = "1" * 64
+    with pytest.raises(AssertionError, match="no es el que genera"):
+        _assert_the_record_still_says_what_the_tree_measures(stored, same_code)
+
+    # 3 · el digesto del núcleo se movió -> cae, aunque el contenido coincida
+    core_moved = copy.deepcopy(fresh)
+    core_moved["provenance"]["generating_code"] = {**fresh["provenance"]["generating_code"],
+                                                   "clinical_core": "2" * 64}
+    with pytest.raises(AssertionError, match="no es una integración inocua"):
+        _assert_the_record_still_says_what_the_tree_measures(stored, core_moved)
+
+    # 4 · y el otro registro de esta sucesión pasa por la misma compuerta, con su propia pieza derivada del contenido
+    import test_mechanism_matrix as tm
+    other = json.loads((pathlib.Path(__file__).resolve().parent / "docs" / "revision"
+                        / tm.SUCCESSOR_RECORD).read_text(encoding="utf-8"))
+    _assert_the_record_still_says_what_the_tree_measures(other, tm.successor_record())

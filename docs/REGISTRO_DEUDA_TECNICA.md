@@ -11259,6 +11259,28 @@ sin escritores de enfermedad (`cc.run(anchors, (), …)`), y sin ellos no hay d�
 los 60 minutos con pulsión simpática 0,0. Esa inercia explica también por qué `acs_70f_left_main` fue el único que se
 movió: era el único cuyo **arribo** declaraba deuda, exceso y reserva.
 
+**Añadido al integrar la cabeza publicada `7b7acd4d`, y es un defecto del contrato, no de los registros.** Las dos
+pruebas de sellado fallaron, y medido campo por campo en los dos registros se movió **una sola** pieza del
+`generating_code` —el SHA de `runtime_shadow_families.py`, porque ganó 227 líneas del control de la fuente del
+laboratorio (`0861bbe6`) sin tocar **ni una** del adaptador de ACS ni del mapeo del arribo— mientras el digesto del
+núcleo, el de los pines, los dos módulos de análisis y **los doce campos de contenido** quedaban **idénticos**. Una
+huella de archivo entero sobre un módulo que crece por razones ajenas hace que cada integración inocua pida un
+registro nuevo: es el mismo defecto que hoy tiene rojas las tres pruebas de `test_phase5_routing_priority.py`, y que
+`TD-481` resolvió encadenando sucesores.
+
+**No se emitió sucesor, porque el defecto estaba en la prueba y el contrato ya traía la regla.** §2 regla 3 de
+`docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md`: la regeneración se compara byte a byte **sólo bajo el mismo código
+generador**; bajo otro, el registro guardado se verifica por lo que es. Mi prueba comparaba sin condición. Ahora se
+exige **siempre** que el **contenido** sea lo que el árbol mide, los bytes sólo bajo el mismo código, y bajo otro
+código se mide qué se movió: las piezas derivadas del contenido —digesto del núcleo y de los pines— tienen que seguir
+iguales, así que una integración que mueva el núcleo no se cuela. El disparador de un sucesor pasa a ser **que el
+contenido cambie**. Los dos registros siguen byte por byte, el pin del índice no se tocó e `index_problems()` sigue
+`[]`. Control de que la compuerta no quedó sin dientes: cae si se mueve el contenido (pidiendo un sucesor), si hay
+mismo código y bytes distintos, y si se mueve el digesto del núcleo.
+
+**Recomendación que excede este encargo:** declarar la huella de una pieza por **lo que aporta** —una función, una
+tabla— y no por los bytes del archivo que la contiene. Cerraría también las tres rojas de enrutado.
+
 Expediente: `docs/PHASE12_TD803_MEASUREMENT_SUCCESSION.md`. Abre `TD-804`, que es la parte clínica y no se tapa.
 
 Lo que decía al abrirse, conservado:
@@ -12278,6 +12300,26 @@ Y no se relajó ninguna guarda para obtener verde: la prueba queda **roja y decl
 **Criterio de retiro:** una decisión docente elige 1 o 2; entonces `test_u25` vuelve a medir lo que dice medir.
 
 ### TD-804 — el arribo certificado de ACS no lee la severidad de llegada, y el mapeo no lo declara
+
+> **⚠ COLISIÓN DE NÚMERO, declarada y NO resuelta aquí (2026-12-30).** `TD-804` está usado **dos veces** en este
+> registro, por dos líneas de trabajo que corrieron en paralelo y se publicaron el mismo día:
+>
+> - **arriba, en la secuencia numérica:** «la comparación del inventario de lectores contra el registro almacenado no
+>   se adaptó con `TD-512`», abierta al cerrar `TD-800`. La cita así `docs/PHASE11_CERT_TRIAGE.md`, dos veces.
+> - **ésta:** la severidad de llegada de ACS, abierta al cerrar `TD-803`. La citan `test_mechanism_matrix.py`,
+>   `test_phase2_amendment_4_invariance.py`, `docs/PHASE12_TD803_MEASUREMENT_SUCCESSION.md` y —esto es lo que ata— los
+>   **dos registros sellados** `docs/revision/PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json` y
+>   `docs/revision/PHASE12_MECHANISM_MATRIX_SUCCESSOR.json`, en su campo `open_finding`.
+>
+> **Ninguna de las dos entradas se reescribe**, porque las dos están publicadas y porque los dos registros que citan
+> ésta son inmutables y están fijados por sus bytes en el índice: renumerar no los puede alcanzar. Cuál de las dos
+> conserva el número es una **decisión de quien integra**, no mía, y por eso no la tomo en silencio.
+>
+> **Recomendación, con su coste medido:** que la de arriba conserve `TD-804` —está en la secuencia y la cita el
+> documento de triaje— y que **ésta** pase a `TD-822`, que está libre en todo el repositorio publicado (0 menciones).
+> El coste de esa opción es que los dos registros sellados seguirán diciendo `TD-804`; no se pierde nada, porque
+> **llevan dentro el texto completo del hallazgo** y no sólo el número, y esta nota es la que redirige a quien lea.
+> Aplicarlo es un cambio de una línea en el encabezado y cuatro citas en texto; los registros sellados no se tocan.
 
 **ABIERTA (2026-12-30), rama `phase-12-td803`. Es la mitad clínica de `TD-803`, y se deja abierta a propósito: no es
 una cifra que reajustar.**

@@ -773,14 +773,22 @@ def successor_record() -> dict:
 
 
 def test_i1_the_successor_record_is_sealed_and_says_what_it_succeeds():
-    """El registro de la sucesión existe, está sellado, se regenera igual y nombra los pines sin tocarlos."""
+    """El registro de la sucesión existe, está sellado, dice lo que el árbol mide y nombra los pines sin tocarlos.
+
+    La igualdad byte a byte está condicionada al **mismo código generador**, que es la regla 3 del contrato `P3-388`;
+    lo que se exige siempre es que **el contenido** siga siendo lo que el árbol mide — aquí, las diez cifras
+    superadas, recalculadas en cada corrida. Ver la nota de
+    `test_phase2_amendment_4_invariance._assert_the_record_still_says_what_the_tree_measures`, que es la misma regla
+    escrita una sola vez.
+    """
     import json
     import pathlib
     import historical_records as hr
+    import test_phase2_amendment_4_invariance as inv
     stored = json.loads((pathlib.Path(__file__).resolve().parent / "docs" / "revision"
                          / SUCCESSOR_RECORD).read_text(encoding="utf-8"))
     assert hr.record_problems(stored) == []
-    assert stored == successor_record(), "el registro guardado no es el que este código genera"
+    inv._assert_the_record_still_says_what_the_tree_measures(stored, successor_record())
     assert stored["provenance"]["supersedes"] is None
     assert stored["classes_found"] == {"INFRASTRUCTURE": 0, "CENSUS": 2, "ARRIVAL_REPRESENTATION": 8, "PHYSIOLOGY": 0}
     assert len(stored["superseded_figures"]) == 10
