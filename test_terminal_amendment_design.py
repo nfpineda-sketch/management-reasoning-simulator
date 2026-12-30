@@ -34,7 +34,7 @@ def _source(name):
     """P3-173: este paquete es de DISENO (el nucleo era la Enmienda 1 y no cambio en aquel ciclo). El nucleo vivo es hoy
     su sucesor certificado, que declara sus inserciones: lo que el diseno describe se lee en el arbol de la Enmienda 1,
     reconstruido por esa reversion declarada y probada."""
-    # `TD-852`: la etapa más nueva ya no expone `a1_text`; la indirección compone la cadena desde el linaje.
+    # `TD-860`: la etapa más nueva ya no expone `a1_text`; la indirección compone la cadena desde el linaje.
     return etapa.through_the_newest("a1_text", f"clinical_core/{name}")
 
 

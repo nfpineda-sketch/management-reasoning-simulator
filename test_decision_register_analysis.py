@@ -33,7 +33,7 @@ _FILA_LARGA = re.compile(r"^### ([A-Z]+-[A-Z0-9]+) · ", re.M)
 _FILA_TABLA = re.compile(r"^\| `([A-Z]+-[A-Z0-9]+)` ", re.M)
 _TD = re.compile(r"`(TD-\d+)`")
 _DOCUMENTO = re.compile(r"`(docs/[A-Za-z0-9_/.-]+\.(?:md|json))`")
-# *[2026-12-30, `TD-850`]* **El patrón no veía lo que decía ver, que es el defecto que esta capa existe para cerrar.**
+# *[2026-12-30, `TD-858`]* **El patrón no veía lo que decía ver, que es el defecto que esta capa existe para cerrar.**
 # Admitía el identificador a secas (`### TD-510 — ...`) y en negrita, pero **no entre acentos graves**, y desde
 # `TD-513` el registro los escribe así: ``### `TD-513` · ...``. Resultado medido: **52** entradas del registro de deuda
 # eran invisibles para esta lectura, y con ellas las 19 citas que `test_a1` daba por rotas. Las deudas estaban
@@ -65,7 +65,7 @@ def bloques_largos(texto: str | None = None) -> dict:
     t = texto if texto is not None else _texto()
     salida = {}
     posiciones = [(m.group(1), m.start()) for m in _FILA_LARGA.finditer(t)]
-    # *[2026-12-30, `TD-851`]* El bloque termina en **el siguiente encabezado, sea del nivel que sea**, y no en la
+    # *[2026-12-30, `TD-859`]* El bloque termina en **el siguiente encabezado, sea del nivel que sea**, y no en la
     # siguiente fila. Antes sólo cortaba en la siguiente `### X-Y · `, así que un bloque seguido de una sección `##`
     # se tragaba esa sección entera: `TR-3` absorbía la tabla de «Reconciliación de las tres filas anteriores», cuya
     # primera columna son `**TR-1**`, `**TR-2**` y `**TR-3**`, y esos tres pasaban por ser sus nombres de campo.
@@ -87,9 +87,9 @@ _CAMPO_EN_LISTA = re.compile(r"^\d+\. \*\*([^*]+)\*\*", re.M)
 def _campos_del_bloque(trozo: str) -> list:
     """Los nombres de campo de un bloque, en su orden, sea cual sea de las dos formas en que esté escrito.
 
-    *[2026-12-30, `TD-851`]* Antes sólo leía la tabla. Los cinco bloques `TR-1` a `TR-5` escriben los seis campos como
+    *[2026-12-30, `TD-859`]* Antes sólo leía la tabla. Los cinco bloques `TR-1` a `TR-5` escriben los seis campos como
     **lista numerada**, así que se leían como bloques **sin ningún campo** y `test_b1` los daba por incompletos: están
-    completos, en su orden y con sus nombres. Tercera lectura de la misma familia de defectos que `TD-850`: el patrón
+    completos, en su orden y con sus nombres. Tercera lectura de la misma familia de defectos que `TD-858`: el patrón
     no veía lo que decía ver.
 
     El nombre se normaliza porque la lista lo escribe con el punto dentro de la negrita (`**Problema.**`) y, cuando la

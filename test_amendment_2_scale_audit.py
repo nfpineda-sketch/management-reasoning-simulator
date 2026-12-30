@@ -47,7 +47,7 @@ def test_a2_011_the_scales_of_the_committed_profile():
     # PHASE2_AMENDMENT_2: this audit documents the tree BEFORE the amendment (the first amendment's), so it reads that text
     # (PHASE2_AMENDMENT_3: through the newest stage, which reverses its own insertions first).
     import test_core_stage as etapa
-    # `TD-852`: `PHASE2_AMENDMENT_7` ya no expone `a1_text` —sólo la de su predecesora—, así que la cadena se
+    # `TD-860`: `PHASE2_AMENDMENT_7` ya no expone `a1_text` —sólo la de su predecesora—, así que la cadena se
     # pide a la indirección, que la compone desde el linaje. El texto reconstruido es el mismo.
     source = etapa.through_the_newest("a1_text", "clinical_core/derived.py")
     assert ("level = max(anchors.consciousness_level, _level(sbp, profile.pressure_levels), "

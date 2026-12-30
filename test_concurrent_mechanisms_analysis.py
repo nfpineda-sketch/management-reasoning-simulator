@@ -267,7 +267,7 @@ def the_inert_mechanism() -> dict:
 
 
 # -- la medicion por ESCRITOR CERTIFICADO, restaurada --------------------------------------------------------------
-#: *[2026-12-30, `TD-847`]* El reescrito del 2026-12-29 (`5bd5fd24`) reorientó este módulo de «arribos prestados de
+#: *[2026-12-30, `TD-855`]* El reescrito del 2026-12-29 (`5bd5fd24`) reorientó este módulo de «arribos prestados de
 #: familias reales» a «pacientes experimentales con mecanismos declarados», y al hacerlo **eliminó**
 #: `writers_that_are_silent_in_the_observables()` sin actualizar a sus tres consumidores, que la siguen importando de
 #: aquí: `test_curricular_physiology_matrix_analysis.py`, `test_authority_transfer_itinerary_analysis.py` y
@@ -282,7 +282,7 @@ def the_inert_mechanism() -> dict:
 #:
 #: Se restaura con **sus propias constantes**: el reescrito cambió `MINUTES` de 30 a 61, así que reutilizarlas habría
 #: cambiado la medición publicada en vez de devolverla.
-#: *[2026-12-30, `TD-848`]* **El punto se corrige, y esto es un hallazgo, no una formalidad.** La medición publicada
+#: *[2026-12-30, `TD-856`]* **El punto se corrige, y esto es un hallazgo, no una formalidad.** La medición publicada
 #: corría en `POINT = "CENTER_REFERENCE"`, que **no es un punto declarado**. Hoy `gi_bleed` lo rechaza de plano («un
 #: nombre de testigo de una region NO es un punto de perfil: usa 'committed_default', 'midpoint', 'lower' o 'upper'»),
 #: pero los otros cinco adaptadores **no lo validan**: cualquier nombre desconocido —`CENTER_REFERENCE` o
