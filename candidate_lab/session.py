@@ -295,6 +295,40 @@ class LabSession:
             return {}
         return salida.get("by_minute") or {}
 
+    #: P13-05: la PALABRA del estado mental viaja por el mismo canal, bajo su propia bandera, porque lo que queda
+    #: abierto de `C-D4` es distinto de lo que queda abierto de las etiquetas del relleno --allí nada-- y una
+    #: persona docente tiene que poder encender una cosa sin la otra.
+    CONSCIOUSNESS_FLAG = "MRS_CANDIDATE_LAB_CONSCIOUSNESS_WORD"
+
+    def consciousness_word_declared(self) -> bool:
+        import os
+        return str(os.environ.get(self.CONSCIOUSNESS_FLAG, "")).strip().lower() == self.LABELS_ON
+
+    def consciousness_words(self) -> dict:
+        """La palabra por minuto, pedida por atributo a la sombra igual que los otros canales, o `{}`."""
+        if not self.consciousness_word_declared():
+            return {}
+        lector = getattr(getattr(self, "enc", None), "shadow", None)
+        lector = getattr(lector, "consciousness_word_witness", None)
+        if lector is None:
+            return {}
+        try:
+            salida = lector()
+        except Exception:
+            return {}
+        if not isinstance(salida, dict) or salida.get("refused"):
+            return {}
+        return salida.get("by_minute") or {}
+
+    @staticmethod
+    def _merged_labels(etiquetas, palabras, minuto):
+        """Las etiquetas de un minuto más su palabra, si las dos banderas están puestas. Nunca lanza."""
+        fila = dict(etiquetas.get(int(minuto)) or {})
+        palabra = (palabras.get(int(minuto)) or {}) if palabras else {}
+        if palabra.get("mental_status"):
+            fila["mental_status"] = palabra["mental_status"]
+        return fila or None
+
     def panel(self, minute: int | None = None) -> dict:
         """El panel del paciente para un minuto del núcleo, o para el último. Nunca el estado heredado."""
         from . import bedside
@@ -304,10 +338,10 @@ class LabSession:
         chosen = minutes[-1] if minute is None else next(
             (item for item in minutes if int(item.minute) == int(minute)), minutes[-1])
         channels, gas = self.state_channels(), self.blood_gas()
-        etiquetas = self.perfusion_labels()
+        etiquetas, palabras = self.perfusion_labels(), self.consciousness_words()
         return bedside.panel(dict(chosen.derived), channels=channels.get(int(chosen.minute)),
                              gas=gas.get(int(chosen.minute)),
-                             labels=etiquetas.get(int(chosen.minute)))
+                             labels=self._merged_labels(etiquetas, palabras, chosen.minute))
 
     # -- P11-02: el testigo ácido-base, que NO es el gas de este paciente ----------------------------------
     def acid_base_witness(self) -> dict:
@@ -553,7 +587,7 @@ class LabSession:
         from . import identity as identity_module
         record = dict(self.enc.shadow.record())
         channels, gas = self.state_channels(), self.blood_gas()
-        etiquetas = self.perfusion_labels()
+        etiquetas, palabras = self.perfusion_labels(), self.consciousness_words()
         identity = self.identity()
         trajectory = self.trajectory(path_id)
         published = dt.coherence(trajectory)
@@ -576,7 +610,8 @@ class LabSession:
             "minutes": [{"minute": int(item.minute), "state_digest": item.state_digest,
                          "panel": bedside.panel(dict(item.derived), channels=channels.get(int(item.minute)),
                                                 gas=gas.get(int(item.minute)),
-                                                labels=etiquetas.get(int(item.minute)))}
+                                                labels=self._merged_labels(etiquetas, palabras,
+                                                                           item.minute))}
                         for item in self.core_minutes],
             "source_control": self.source_control(),
             "source_control_effect": self.source_control_effect(),

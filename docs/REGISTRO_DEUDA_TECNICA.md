@@ -13009,3 +13009,29 @@ aparte, en `governed_now_including_pinned_labels`.
 a qué nivel entero, y ésa es la diferencia con estas etiquetas —aquí los cortes existían, allí no—. `work_of_breathing`
 sigue sin producirse y no es derivable de ningún número que el núcleo ya gobierne. Y **ninguna persona docente ha
 revisado una trayectoria de etiquetas**.
+
+## TD-848 — `C-D4` se estrecha: la palabra del estado mental no era lo que había que inventar
+
+**Qué cambió.** El campo `mental_status` pasa de `CORE_PRODUCES_ANOTHER_QUANTITY` a publicar la palabra, con el
+mapeo que el motor heredado **ya declara** uno a uno (`family_engine._NAME_OF`) y el índice de categoría que el núcleo
+publica en el **mismo rango y el mismo orden**: cuatro escalones a cada lado, con **dos coincidiendo literalmente**
+(`OBTUNDED`, `UNRESPONSIVE`). Las dos constantes se copian y se **fijan contra su fuente por el AST**, en los dos
+sentidos. Apagado por omisión, con **su propia bandera** (`MRS_CANDIDATE_LAB_CONSCIOUSNESS_WORD`), distinta de la de
+las etiquetas del relleno, porque lo que queda abierto aquí no es lo que queda abierto allí —que es nada—. Detalle en
+`docs/PHASE13_GI_CONSCIOUSNESS_WORD.md`; arnés `test_gi_consciousness_word.py` (16 pruebas, sólo lectura).
+
+**La decisión no se cierra: cambia de pregunta.** De «qué palabra corresponde a qué nivel» pasa a **«¿el índice que el
+núcleo deriva de la carga (cortes 0,25 / 0,50 / 0,80) y el nivel que el motor deriva de sus escaleras de presión,
+saturación y glucosa son el mismo nivel clínico?»**. Que los dos sean ordinales de cuatro escalones **no demuestra**
+que el escalón 2 de uno sea el 2 del otro, y la capa **no lo declara**. La pregunta está escrita en el código
+(`CONSCIOUSNESS_OPEN_QUESTION`), no sólo en el documento, y una prueba lo exige.
+
+**Lo que se protegió al moverlo.** Sin su bandera la celda vuelve a `CORE_PRODUCES_ANOTHER_QUANTITY` y **no** a
+`NOT_PRODUCED_BY_THE_CORE`, porque el núcleo sí produce el entero: cada campo vuelve a lo que era, no a un valor
+común. La palabra sólo acepta los cuatro índices exactos —un 1,5 truncado a 1 sería inventar un nivel que el núcleo no
+publicó, y un `True` no es el nivel 1—. Y hay control positivo de que una etiqueta con otro nombre no entra por esta
+puerta, de modo que la celda nunca se rellena con el estado mental del motor.
+
+**Lo que queda.** Dos campos del panel sin ninguna ruta: `respiratory_support` y `work_of_breathing`, que el núcleo no
+publica y no son derivables de ningún número que ya gobierne. Y **ninguna persona docente ha revisado una trayectoria
+de consciencia del núcleo**.

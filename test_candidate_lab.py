@@ -315,7 +315,14 @@ def test_d1_the_seventeen_fields_are_the_published_count_and_nine_come_from_the_
     assert coverage["fields"] == 17 and coverage["sustained"] == 9 and coverage["fraction"] == "9 / 17"
     assert sorted(bedside.SUSTAINED) == sorted(
         ["sbp", "dbp", "map", "hr", "spo2", "respiratory_rate", "crt", "lactate_mmol_l", "hemoglobin_g_dl"])
-    assert coverage["by_class"]["CORE_PRODUCES_ANOTHER_QUANTITY"] == ["mental_status"]
+    # P13-05: la palabra del estado mental pasa a la clase de la regla fijada, por el mismo motivo que las dos del
+    # relleno: el motor heredado declara el mapeo nivel -> palabra uno a uno y la capa lo copia FIJADO contra su
+    # fuente, así que la palabra nunca fue lo que había que inventar. `CORE_PRODUCES_ANOTHER_QUANTITY` sigue siendo
+    # su clase cuando la palabra NO viaja --y no `NOT_PRODUCED`, porque el núcleo sí produce el entero--, que es lo
+    # que esta línea protegía y se comprueba en `test_gi_consciousness_word.py`.
+    assert "CORE_PRODUCES_ANOTHER_QUANTITY" not in coverage["by_class"]
+    assert sorted(coverage["by_class"]["CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE"]) == sorted(
+        ["extremities", "peripheral_perfusion", "mental_status"])
     # P13-03: de las cuatro etiquetas quedan DOS en «no producido». Las dos del relleno pasan a la clase que dice
     # la verdad --el número es del núcleo, la regla de la etiqueta es la del motor heredado, copiada y FIJADA contra
     # su fuente por el AST (`test_gi_perfusion_labels.test_a1`)--, por el mismo motivo que las tres del gas dejaron
@@ -324,8 +331,7 @@ def test_d1_the_seventeen_fields_are_the_published_count_and_nine_come_from_the_
     # estado mental sigue en su propia clase, que es la decisión docente abierta.
     assert sorted(coverage["by_class"]["NOT_PRODUCED_BY_THE_CORE"]) == sorted(
         ["respiratory_support", "work_of_breathing"])
-    assert sorted(coverage["by_class"]["CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE"]) == sorted(
-        ["extremities", "peripheral_perfusion"])
+
     # P11-02: las tres del gas dejan de estar en «no producido» y pasan a la clase que dice la verdad: el núcleo
     # tiene la física entera y se NIEGA para este perfil. Es más información, no menos.
     assert sorted(coverage["by_class"]["CORE_REFUSES_FOR_THIS_PROFILE"]) == ["bicarbonate_mmol_l", "pco2_mm_hg", "ph"]
@@ -763,7 +769,11 @@ def test_i2_every_field_the_panel_names_exists_where_it_says_it_does(played):
             # la capa publica, y no puede estar en `derived`.
             import runtime_shadow_families as fam
             nombre = field.core[len(bedside.LABEL_PREFIX):]
+            # Las etiquetas vienen de DOS lecturas de la capa, cada una con su bandera: las dos del relleno y la
+            # palabra del estado mental. La guarda acepta las dos fuentes y no una lista escrita a mano, de modo que
+            # una clave que ninguna de las dos publique se sigue viendo.
             publicadas = set(fam.perfusion_labels({"crt_s": 3.0}) or ())
+            publicadas |= set(fam.consciousness_reading({"consciousness_level": 1}) or ())
             assert nombre in publicadas, (field.key, field.core, sorted(publicadas))
             assert field.core not in derived and nombre not in derived, (field.key, field.core)
         elif field.core.startswith(bedside.GAS_PREFIX):
@@ -990,9 +1000,16 @@ def test_j6_the_consciousness_moves_with_the_management_and_the_neurologic_chann
         assert reading["the_neurologic_channel_moved"] is False
         assert reading["neurologic_channel_range"] == [0.0, 0.0], reading["neurologic_channel_range"]
     assert untreated["declared_cuts"]["pressure_levels"] and untreated["declared_cuts"]["oxygen_levels"]
-    # La palabra no se inventa: la celda sigue enseñando el nivel y diciendo cuál es la decisión abierta.
+    # La palabra no se inventa: sin su bandera la celda sigue en la clase que dice que el núcleo produce OTRA
+    # cantidad, y la decisión abierta sigue nombrada. P13-05 cambió la clave por la del canal de etiquetas, así que
+    # lo que se comprueba es que detrás sigue estando `consciousness_level` --por la lectura de la capa, no por una
+    # lista escrita aquí-- y que la clave nombra el mismo campo.
     cell = {item["key"]: item for item in arms["untreated"].panel()["cells"]}["mental_status"]
-    assert cell["provenance"] == bedside.ANOTHER_QUANTITY and cell["core_key"] == "consciousness_level"
+    assert cell["provenance"] == bedside.ANOTHER_QUANTITY, cell["provenance"]
+    assert cell["core_key"] == f"{bedside.LABEL_PREFIX}mental_status", cell["core_key"]
+    import runtime_shadow_families as fam
+    lectura = fam.consciousness_reading({"consciousness_level": 1})
+    assert lectura["consciousness_level"] == 1 and lectura["mental_status"] == "Drowsy", lectura
     assert "C-D4" in controlled["the_word_is_not_invented"]
 
 

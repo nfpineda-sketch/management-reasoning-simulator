@@ -2021,6 +2021,83 @@ def perfusion_labels(derived_minute, *, arrival_crt_s=None, declared_perfusion=N
     }
 
 
+# == P13-05: la PALABRA del estado mental, por el mapeo que el motor heredado ya declara ===========================
+#
+# QUÉ ESTRECHA, Y QUÉ NO CIERRA. `C-D4` se venía enunciando como «qué palabra corresponde a qué nivel», y el
+# laboratorio hacía bien en no inventarla. Medido, **la palabra no hay que inventarla**: el motor heredado declara el
+# mapeo nivel ↔ palabra de forma explícita y uno a uno (`family_engine._NAME_OF`), y el núcleo publica un índice de
+# categoría en el **mismo rango y el mismo orden**:
+#
+#     índice | núcleo (`systemic_consciousness.CATEGORIES`)  | sala (`family_engine._NAME_OF`)
+#     ------ | -------------------------------------------- | ------------------------------
+#        0   | NO_MATERIAL_OBSERVABLE_IMPAIRMENT             | Alert
+#        1   | SOMNOLENT                                     | Drowsy
+#        2   | OBTUNDED                                      | Obtunded      <- literal
+#        3   | UNRESPONSIVE                                  | Unresponsive  <- literal
+#
+# Dos de los cuatro **coinciden literalmente**, y los otros dos son el mismo escalón dicho de dos maneras. Así que lo
+# que queda de `C-D4` ya no es «qué palabra», sino una pregunta mucho más contestable para una persona docente:
+# **¿el índice que el núcleo deriva de la carga y el nivel que el motor deriva de sus escaleras son el mismo nivel
+# clínico?** El núcleo lo saca de la carga de consciencia con cortes 0,25 / 0,50 / 0,80; el motor, de escaleras de
+# presión, saturación y glucosa. Que los dos sean ordinales de cuatro escalones **no demuestra** que el escalón 2 de
+# uno sea el escalón 2 del otro, y esta capa **no lo declara**: publica la palabra con una procedencia que dice de
+# dónde sale cada mitad y deja la pregunta abierta con su nombre.
+#
+# LO QUE ESTO **NO** ES. No es equivalencia clínica declarada --el mandato prohíbe declararla por la magnitud de una
+# diferencia, y aquí ni siquiera se compara una magnitud--, no es autoridad, no cambia la sala del residente, y no
+# mapea de vuelta: la palabra de la sala la sigue produciendo el motor con su propia escalera.
+
+#: El mapeo índice → palabra, copiado de `family_engine._NAME_OF` y **fijado contra su fuente por el AST**.
+CONSCIOUSNESS_WORD_OF = {0: "Alert", 1: "Drowsy", 2: "Obtunded", 3: "Unresponsive"}
+#: Las categorías del núcleo, en el mismo orden, copiadas de `clinical_core.systemic_consciousness.CATEGORIES` y
+#: fijadas igual. Se guardan para que el arnés pueda comprobar que los dos rangos son el mismo.
+CONSCIOUSNESS_CATEGORIES = ("NO_MATERIAL_OBSERVABLE_IMPAIRMENT", "SOMNOLENT", "OBTUNDED", "UNRESPONSIVE")
+#: Los dos índices cuya palabra coincide **literalmente** entre las dos escalas, medidos y no supuestos.
+CONSCIOUSNESS_LITERAL_MATCHES = (2, 3)
+#: Y lo que queda abierto, por su nombre, para que viaje con la celda.
+CONSCIOUSNESS_OPEN_DECISION = "C-D4"
+CONSCIOUSNESS_OPEN_QUESTION = (
+    "si el índice que el núcleo deriva de la carga de consciencia (cortes 0,25 / 0,50 / 0,80) y el nivel que el "
+    "motor heredado deriva de sus escaleras de presión, saturación y glucosa son el mismo nivel clínico. La PALABRA "
+    "ya no está en discusión: la declara el motor, uno a uno, y dos de los cuatro escalones coinciden literalmente")
+
+
+def consciousness_word(level) -> str | None:
+    """La palabra del estado mental para un índice de categoría del núcleo, o `None` si no es uno de los cuatro.
+
+    No interpola, no redondea y no inventa: un índice fuera de rango devuelve `None`, que la celda publica como
+    ausente en vez de como la palabra más cercana. Tampoco acepta un valor que **no sea** uno de los cuatro índices:
+    un 1,5 no es una categoría a medio camino y truncarlo a 1 sería inventar un nivel que el núcleo no publicó, y un
+    `True` no es el nivel 1 aunque Python los sume igual.
+    """
+    if isinstance(level, bool) or not isinstance(level, int):
+        return None
+    return CONSCIOUSNESS_WORD_OF.get(int(level))
+
+
+def consciousness_reading(derived_minute) -> dict | None:
+    """La palabra para un minuto ya calculado por el núcleo, con su índice y su categoría al lado.
+
+    Lee **sólo** `consciousness_level`, que es lo que el núcleo publica donde la enmienda está declarada. Nunca
+    lanza y nunca rellena la celda con el estado mental del motor heredado.
+    """
+    try:
+        nivel = (derived_minute.get("consciousness_level") if hasattr(derived_minute, "get")
+                 else getattr(derived_minute, "consciousness_level", None))
+    except Exception:
+        return None
+    if nivel is None:
+        return None
+    palabra = consciousness_word(nivel)
+    if palabra is None:
+        return None
+    indice = int(nivel)
+    return {"mental_status": palabra, "consciousness_level": indice,
+            "core_category": CONSCIOUSNESS_CATEGORIES[indice],
+            "word_matches_the_core_category_literally": indice in CONSCIOUSNESS_LITERAL_MATCHES,
+            "open_decision": CONSCIOUSNESS_OPEN_DECISION}
+
+
 # == P11-04: la SENSIBILIDAD DEL LACTATO a su propia constante, sin elegirla ======================================
 #
 # QUÉ PROBLEMA MIDE. `docs/PHASE9_LACTATE_AND_PACO2.md` §4 dejó medido que **el signo de la respuesta del lactato a

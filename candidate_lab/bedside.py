@@ -84,6 +84,9 @@ GAS_OPEN_DECISION = "GI-D3"
 #: no hay que inventarla. No es una decisión docente abierta, a diferencia del gas: no se elige nada.
 FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE = "CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE"
 LABEL_PREFIX = "label:"
+#: P13-05: el nombre de la decisión que sigue abierta sobre la palabra del estado mental. Se **copia** del sitio
+#: donde la capa la declara, y el arnés exige que las dos coincidan, para que no haya dos nombres de lo mismo.
+CONSCIOUSNESS_OPEN_DECISION = "C-D4"
 LABELS_MISSING = ("the declared layer did not publish this minute's perfusion labels, so the cell stays empty and "
                   "says so: it is NEVER filled with the legacy engine's own label")
 
@@ -138,9 +141,14 @@ FIELDS = (
           "it into a label is the legacy engine's, copied into the declared layer and PINNED against its source by "
           "the AST. Inside the declared band (0.75 s of the arrival refill) the case's own label wins, which is the "
           "engine's rule too and is kept whole: a small change of the refill does not reclassify a patient"),
-    Field("mental_status", "Mental status", "word", PANEL, "consciousness_level", ANOTHER_QUANTITY,
-          "the core publishes an integer level 0-3; which word belongs to which level is the open faculty "
-          "decision C-D4 and this lab does not invent it"),
+    Field("mental_status", "Mental status", "word", PANEL, "label:mental_status",
+          FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE,
+          "P13-05: the level is the CORE's (an integer 0-3) and the WORD is the legacy engine's own one-to-one "
+          "mapping (`family_engine._NAME_OF`), copied and PINNED against its source by the AST -- so the word was "
+          "never the thing to invent. What stays open as C-D4 is narrower and far more answerable: whether the "
+          "index the core derives from the consciousness burden (cuts 0.25 / 0.50 / 0.80) and the level the engine "
+          "derives from its pressure, saturation and glucose ladders are the SAME clinical level. Two of the four "
+          "steps match literally (OBTUNDED, UNRESPONSIVE); this lab does not declare the other two equivalent"),
     Field("peripheral_perfusion", "Peripheral perfusion", "label", EXAM, "label:peripheral_perfusion",
           FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE,
           "the same number and the same pinned rule as the extremities, with its own cascade of cuts"),
@@ -251,10 +259,13 @@ def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapp
         procedencia = field.provenance
         if del_gas and raw is not None:
             procedencia = FROM_THE_CORE_UNDER_AN_OPEN_DECISION
-        # Una etiqueta que no viajó vuelve a decir que el núcleo no la produce: la celda NUNCA se rellena con la
-        # etiqueta del motor heredado, que es lo que esta clase existe para impedir.
+        # Una etiqueta que no viajó vuelve a su clase de antes: la celda NUNCA se rellena con la etiqueta del motor
+        # heredado, que es lo que esta clase existe para impedir. Y la clase de antes **no es la misma para las
+        # tres**: de las etiquetas del relleno el núcleo no produce nada, pero del estado mental sí produce el
+        # entero, así que decir «no producido» ahí perdería la información que la clase anterior daba. Cada campo
+        # vuelve a lo que era, no a un valor común.
         if de_etiqueta and raw is None:
-            procedencia = NOT_PRODUCED
+            procedencia = ANOTHER_QUANTITY if field.key == "mental_status" else NOT_PRODUCED
         shown = _round(field.key, raw)
         con_motor = procedencia in (FROM_THE_CORE, FROM_THE_CORE_UNDER_AN_OPEN_DECISION,
                                     FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE)
@@ -268,7 +279,13 @@ def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapp
             "from_a_state_channel": bool(field.core and field.core.startswith(STATE_PREFIX)),
             "from_the_blood_gas": del_gas,
             "from_a_pinned_label_rule": de_etiqueta and raw is not None,
-            "open_decision": GAS_OPEN_DECISION if procedencia == FROM_THE_CORE_UNDER_AN_OPEN_DECISION else None,
+            # P13-05: la decisión abierta es del CAMPO, no de una clase. El gas la tiene por su perfil (GI-D3) y la
+            # palabra del estado mental por la correspondencia de los dos niveles (C-D4); las dos etiquetas del
+            # relleno NO tienen ninguna, porque ahí no se decide nada. Una celda que use una clase con decisión y no
+            # la nombre es un problema de presentación, y hay un control que lo comprueba.
+            "open_decision": (GAS_OPEN_DECISION if procedencia == FROM_THE_CORE_UNDER_AN_OPEN_DECISION
+                              else (CONSCIOUSNESS_OPEN_DECISION if field.key == "mental_status" and raw is not None
+                                    else None)),
             "unavailable_because": (CHANNELS_MISSING if field.core and field.core.startswith(STATE_PREFIX)
                                     and raw is None else (GAS_MISSING if del_gas and raw is None and gas
                                                           else (LABELS_MISSING if de_etiqueta and raw is None
