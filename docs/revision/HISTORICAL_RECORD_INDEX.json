@@ -395,6 +395,12 @@
       "record_id": "HUMAN_REVIEW_PACKAGE_V1",
       "record_digest": "290c0a973d629ed5649ca3d6cf779900594cce9834550a6ee02f35db067b5131"
     },
+    "PHASE13_HUMAN_REVIEW_PACKAGE_V2.json": {
+      "class": "VERSIONED",
+      "file_sha256": "cf6f68c5db97fa5666141c8889ee8abec03dfb8e2c847ed40f71ee2d6575d9e7",
+      "record_id": "HUMAN_REVIEW_PACKAGE_V2",
+      "record_digest": "8ea21391363acefc26af9c056a82962045bd60124591e141424a72a1f7b43e38"
+    },
     "PHASE2_AMENDMENT_1.json": {
       "class": "LEGACY_UNVERSIONED",
       "file_sha256": "6e28a06613784c267bc08bb8ad423f06be73c29d7f38cc4baf12af1056967ee0"

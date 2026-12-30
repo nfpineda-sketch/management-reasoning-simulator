@@ -29,8 +29,22 @@ VERSION = "P13-RP"
 ROOT = Path(__file__).resolve().parent.parent
 REVISION = ROOT / "docs" / "revision"
 DOCUMENTO = ROOT / "docs" / "PAQUETE_REVISION_CLINICA_HUMANA.md"
-RECORD_PATH = REVISION / "PHASE13_HUMAN_REVIEW_PACKAGE_V1.json"
-PACKAGE_ID = "HUMAN_REVIEW_PACKAGE_V1"
+RECORD_PATH = REVISION / "PHASE13_HUMAN_REVIEW_PACKAGE_V2.json"
+PACKAGE_ID = "HUMAN_REVIEW_PACKAGE_V2"
+
+#: El registro ANTECESOR, que no se reescribe. La V1 midió la ruta de cada conjunto **sólo** sobre los módulos raíz, como
+#: hace el censo de P10-TP, y por eso declaraba que las 18 del opioide no se podían abrir. Es falso: `trajectory_package`
+#: las dibuja detrás de ``MRS_TRAJECTORY_PACKAGE`` derivándolas por medición, sin nombrar el archivo en ninguna línea. La
+#: V2 añade esa segunda medición. Un registro generado es inmutable y una representación nueva es un **sucesor** que
+#: nombra al anterior (FD-RECORD-01 a FD-RECORD-04); la V1 sigue donde está, byte por byte.
+ANTECESOR = "PHASE13_HUMAN_REVIEW_PACKAGE_V1.json"
+ANTECESOR_ID = "HUMAN_REVIEW_PACKAGE_V1"
+ANTECESOR_SHA256 = "3f2955f210579f3df86b4dfc6926d55231ef8e1d0c30d4cc7afa5a8fb9056332"
+ANTECESOR_WHY = ("la V1 midió la ruta de cada conjunto sólo sobre los módulos raíz y declaraba que las 18 trayectorias "
+                 "del opioide no se podían abrir hoy. Es falso: `trajectory_package` las dibuja detrás de "
+                 "`MRS_TRAJECTORY_PACKAGE`, derivándolas por medición y sin nombrar el archivo en ninguna línea, de modo "
+                 "que el censo de módulos raíz no puede verlo. La V2 añade esa segunda medición de la ruta y corrige el "
+                 "grupo abrible y la cifra de trayectorias abribles hoy; el ORDEN de desbloqueo no cambia.")
 GENERATED_ON = "2026-12-30"
 
 #: Lo que este paquete afirma de sí mismo, y que ninguna de sus partes puede contradecir.

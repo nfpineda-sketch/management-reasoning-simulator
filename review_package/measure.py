@@ -11,6 +11,8 @@ from typing import Any, Mapping, Sequence
 
 from trajectory_package import census, groups, index as tp_index
 
+ROOT_DIR = census.ROOT
+
 from . import (BRIDGE_EXTRA, BRIDGE_ORDER_EXTRA, BRIDGE_SCOPE, FEATURES_EXTRA, SOURCE_CONTROL_ACTIONS,
                SOURCE_CONTROL_DENIALS, order_of)
 
@@ -151,7 +153,7 @@ def trajectories_of(entry: Mapping) -> list:
             "features": {"present": present, "base": base, "extra": extra, "source_control": control},
             "not_reached": list(item.get("not_reached") or ()),
             "same_course_as": item.get("same_course_as"),
-            "route": bool((entry.get("route") or {}).get("has_a_route")),
+            "route": bool((entry.get("route") or {}).get("has_a_route")) or route_through_a_package(entry["file"])["has_a_route"],
             "candidate": (entry.get("candidate") or {}).get("candidate"),
             "candidate_certification_at_lineage": (entry.get("candidate") or {}).get("certification_at_lineage"),
             "ran_against_a_noncertified_core": bool((entry.get("preview") or {}).get("ran_against_a_noncertified_core")),
@@ -226,6 +228,48 @@ def decisions_informed_by(trajectories: Sequence[Mapping], *, file_name: str) ->
     return out
 
 
+def route_through_a_package(file_name: str) -> dict:
+    """Si alguna PÁGINA alcanzable desde ``app.py`` dibuja las trayectorias de este conjunto, aunque el conjunto no las
+    tenga por su cuenta.
+
+    POR QUÉ ESTA MEDICIÓN EXISTE. El censo de P10-TP mide la ruta sobre los **módulos raíz**: quién fija el archivo como
+    su conjunto (``SET_PATH``) y si ``app.py`` entrega su página. Eso deja fuera una ruta real: un **paquete de
+    directorio** puede dibujar trayectorias que **deriva por medición** sin nombrar el archivo en ninguna línea. Es
+    exactamente lo que pasa con las 18 del opioide, que `trajectory_package` admite midiendo y dibuja detrás de
+    ``MRS_TRAJECTORY_PACKAGE``. Decir que hoy nadie puede abrirlas sería falso, y mandaría a cablear algo ya cableado.
+
+    Se mide en tres pasos, ninguno declarado: (1) qué registro sellado lista trayectorias cuyo identificador empieza por
+    ``<archivo>::``; (2) qué paquete de directorio fija ese registro en su código; (3) si ``app.py`` nombra ese paquete.
+    """
+    out = {"packages": [], "records": [], "has_a_route": False, "flag": None}
+    app = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
+    prefix = f"{file_name}::"
+    for path in sorted(census.REVISION.glob("*.json")):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:                                              # pragma: no cover - no ocurre hoy
+            continue
+        listed = record.get("trajectories")
+        if not isinstance(listed, list):
+            continue
+        if not any(isinstance(part, Mapping) and str(part.get("trajectory_id") or "").startswith(prefix)
+                   for part in listed):
+            continue
+        for package in sorted(child for child in ROOT_DIR.iterdir() if child.is_dir() and (child / "__init__.py").exists()):
+            pins = any(path.name.replace(".json", "") in module.read_text(encoding="utf-8")
+                       for module in sorted(package.glob("*.py")))
+            if pins and package.name in app:
+                out["packages"].append(package.name)
+                out["records"].append(path.name)
+                flag = [line.split('"')[1] for line in (package / "__init__.py").read_text(encoding="utf-8").splitlines()
+                        if line.startswith("FLAG = ")]
+                out["flag"] = flag[0] if flag else None
+    out["packages"] = sorted(set(out["packages"]))
+    out["records"] = sorted(set(out["records"]))
+    out["has_a_route"] = bool(out["packages"])
+    return out
+
+
 def _limitations_of(file_name: str) -> list:
     """Las limitaciones del registro con su TEXTO. El censo sólo guarda sus identificadores, y el identificador no explica."""
     record = json.loads((census.REVISION / file_name).read_text(encoding="utf-8"))
@@ -252,7 +296,8 @@ def groups_awaiting_review() -> list:
         decisions = decisions_informed_by(trajectories, file_name=entry["file"])
         informing = [decision for decision in decisions if decision["informs"]]
         candidate = entry.get("candidate") or {}
-        route = bool((entry.get("route") or {}).get("has_a_route"))
+        through = route_through_a_package(entry["file"])
+        route = bool((entry.get("route") or {}).get("has_a_route")) or through["has_a_route"]
         declares_candidate = candidate.get("how") not in (None, "NOT_DECLARED", "SEVERAL_NAMED")
         blockers = []
         if not route:
@@ -271,7 +316,8 @@ def groups_awaiting_review() -> list:
             "compuertas_aguas_abajo": len(blockers) + (1 if any(d["decision"] == "C-L1" and d["informs"] for d in decisions) else 0),
             "revisable_hoy": not blockers,
             "blockers": blockers,
-            "candidate": candidate, "route": entry.get("route"), "preview": entry.get("preview"),
+            "candidate": candidate, "route": entry.get("route"), "route_through_a_package": through,
+            "preview": entry.get("preview"),
             "limitations": _limitations_of(entry["file"]),
             "decisions": decisions,
             "trajectories": trajectories,

@@ -12985,3 +12985,27 @@ modo que corregirlos no reescribe ningún registro.
 escribieron esos documentos. Quitarlos de ahí exige reescribir el historial, que no es reversible y que no está
 autorizado por ningún encargo: queda planteado y **no hecho**. Mientras tanto, el árbol de trabajo ya no los contiene y
 ningún documento nuevo los escribe.
+
+### TD-862 · El censo de P10-TP mide la ruta sólo sobre los módulos raíz y no ve las rutas por paquete de directorio
+
+**Qué pasa.** `trajectory_package.census.sets()` decide si un conjunto de revisión tiene **ruta** mirando qué módulo raíz
+lo fija como suyo (`SET_PATH`) y si `app.py` entrega su página. Un **paquete de directorio** puede dibujar trayectorias
+que **deriva por medición**, sin nombrar el archivo del conjunto en ninguna línea de código, y entonces el censo
+responde `has_a_route: False` aunque la pantalla exista y funcione.
+
+**Dónde muerde hoy, medido.** En las **18** trayectorias de `PHASE4_OPIOID_REVIEW_SET.json`. El censo dice que no tienen
+ruta —`owned_by` y `page_in_app` vacíos—, mientras `trajectory_package` las admite midiendo y las dibuja detrás de
+`MRS_TRAJECTORY_PACKAGE`, con su registro `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json` listando exactamente esas 18. Es
+decir: el paquete que construyó la ruta es el mismo cuyo censo no la ve.
+
+**Por qué importa, y no es cosmético.** Leído sólo con el censo, cualquier capa que priorice trabajo concluye que esas
+18 **no se pueden abrir hoy** y manda a cablear una pantalla que ya está cableada. Le pasó a la primera representación
+del paquete único de revisión humana (`PHASE13_HUMAN_REVIEW_PACKAGE_V1.json`), que por eso tiene un **sucesor**
+(`…_V2.json`) con una segunda medición de la ruta: qué registro sellado lista trayectorias con el prefijo del archivo,
+qué paquete de directorio fija ese registro, y si `app.py` nombra ese paquete.
+
+**Qué no se hizo, y por qué.** `trajectory_package/census.py` **no se tocó**. Su registro P10-TP lleva la huella de sus
+fuentes, así que cambiar la función exige un registro sucesor de ese paquete, y la medición de la ruta es suya, no de
+quien la consume. Queda planteado: **o** el censo incorpora la segunda medición y emite su sucesor, **o** se declara que
+`route` significa «ruta por módulo raíz» y cada consumidor añade la suya. Hoy la segunda medición vive en
+`review_package.measure.route_through_a_package`, con control positivo y negativo en `test_review_package.py` (bloque j).

@@ -377,6 +377,9 @@ def build() -> dict:
         "gates": [dict(gate) for gate in rp.GATES],
         "measured_tonight_and_cited_not_remeasured": [dict(part) for part in rp.MEASURED_TONIGHT],
         "limitations": [dict(part) for part in LIMITATIONS],
+        "supersedes": {"record": rp.ANTECESOR, "record_id": rp.ANTECESOR_ID, "file_sha256": rp.ANTECESOR_SHA256,
+                       "why": rp.ANTECESOR_WHY,
+                       "the_antecedent_is_not_rewritten": "un registro generado es inmutable; esta representación es un sucesor"},
         "no_human_review_has_occurred": True,
         "nothing_here_is_clinically_validated": True,
     }
@@ -388,6 +391,7 @@ def build() -> dict:
             "review_package/render.py": hr.file_sha256(ROOT / "review_package" / "render.py"),
             "test_review_package.py::declarations": hr.digest_of({"version": VERSION, "limitations": LIMITATIONS}),
         },
+        supersedes={"record": rp.ANTECESOR, "file_sha256": rp.ANTECESOR_SHA256},
         source_data={"census": census.summary(), "sets": sorted(entry["file"] for entry in census.sets()),
                      "document_sha256": hr.file_sha256(rp.DOCUMENTO)})
     return hr.seal(body)
@@ -417,6 +421,65 @@ def test_i3_el_registro_esta_indexado_y_el_indice_no_tiene_problemas():
 def test_i4_el_registro_fija_el_documento_que_describe():
     stored = json.loads(rp.RECORD_PATH.read_text(encoding="utf-8"))
     assert stored["document_sha256"] == hr.file_sha256(rp.DOCUMENTO)
+
+
+def test_i5_el_sucesor_nombra_al_antecesor_y_no_lo_reescribe():
+    antecedent = ROOT / "docs" / "revision" / rp.ANTECESOR
+    assert antecedent.exists(), "el antecesor no se borra"
+    assert hr.file_sha256(antecedent) == rp.ANTECESOR_SHA256, "el antecesor no se reescribe: sus bytes son los fijados"
+    stored = json.loads(rp.RECORD_PATH.read_text(encoding="utf-8"))
+    assert stored["supersedes"]["record"] == rp.ANTECESOR
+    assert stored["supersedes"]["file_sha256"] == rp.ANTECESOR_SHA256
+    assert stored["provenance"]["supersedes"]["record"] == rp.ANTECESOR
+    assert stored["supersedes"]["why"]
+
+
+def test_i6_el_antecesor_sigue_indexado_junto_al_sucesor():
+    records = hr.load_index()["records"]
+    assert rp.ANTECESOR in records and rp.RECORD_PATH.name in records
+    assert records[rp.ANTECESOR]["file_sha256"] == rp.ANTECESOR_SHA256
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# j) La segunda medición de la ruta, que es lo que el sucesor añade
+# ---------------------------------------------------------------------------------------------------------------------
+def test_j1_el_censo_de_modulos_raiz_no_ve_la_ruta_del_opioide():
+    """Lo que motivó el sucesor, medido y no supuesto."""
+    entry = [part for part in census.sets() if part["file"] == "PHASE4_OPIOID_REVIEW_SET.json"][0]
+    assert entry["route"]["has_a_route"] is False
+    assert entry["route"]["owned_by"] == [] and entry["route"]["page_in_app"] == []
+
+
+def test_j2_la_ruta_existe_por_un_paquete_de_directorio():
+    through = measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET.json")
+    assert through["has_a_route"] is True
+    assert through["packages"] == ["trajectory_package"]
+    assert through["records"] == ["PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json"]
+    assert through["flag"] == "MRS_TRAJECTORY_PACKAGE"
+
+
+def test_j3_control_negativo_un_conjunto_sin_ninguna_ruta():
+    through = measure.route_through_a_package("PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json")
+    assert through["has_a_route"] is False and through["packages"] == []
+
+
+def test_j4_el_opioide_queda_abrible_y_la_region_conjunta_no():
+    rows = {group["file"]: group for group in measure.groups_awaiting_review()}
+    assert rows["PHASE4_OPIOID_REVIEW_SET.json"]["revisable_hoy"] is True
+    assert rows["PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json"]["revisable_hoy"] is False
+    assert measure.summary()["trajectories_reviewable_today"] == 38
+
+
+def test_j5_el_orden_no_cambio_al_corregir_la_ruta():
+    """La corrección mueve una cifra, no la prioridad: la hemorragia digestiva sigue primera por decisiones."""
+    assert [group["set_id"] for group in measure.groups_awaiting_review()][0].startswith("GI_STAGE_3B")
+
+
+def test_j6_el_documento_dice_como_se_abre_cada_grupo():
+    text = rp.DOCUMENTO.read_text(encoding="utf-8")
+    assert text.count("* **Cómo se abre:**") == len(measure.groups_awaiting_review())
+    assert "MRS_TRAJECTORY_PACKAGE" in text
+    assert "**de ninguna manera hoy**" in text
 
 
 def write_package() -> str:

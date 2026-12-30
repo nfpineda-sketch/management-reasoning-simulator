@@ -62,8 +62,8 @@ Review* que ya existe; este texto no la reemplaza y no la simula.
 | de ellas, con un veredicto humano sellado | 31 |
 | **de ellas, esperando revisión humana** | **50** |
 | grupos que esperan revisión | **3** |
-| de esos grupos, abribles hoy por una persona docente | 1 |
-| trayectorias abribles hoy | **20** |
+| de esos grupos, abribles hoy por una persona docente | 2 |
+| trayectorias abribles hoy | **38** |
 | digestos de registro que no recomputan | 0 |
 
 Las cifras salen del censo de `trajectory_package.census`, que lee `docs/revision/` y no declara ningún número a
@@ -93,12 +93,12 @@ Aplicada, da esto, y las cinco cantidades van a la vista para que puedas rehacer
 | Orden | Expediente | ¿Abrible hoy? | Decisiones que informaría | Compuertas aguas abajo | Trayectorias sin veredicto |
 |---:|---|---|---:|---:|---:|
 | A | `GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_2` | **sí** | 7 | 1 | 20 |
-| B | `OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_V1` | no | 4 | 1 | 18 |
+| B | `OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_V1` | **sí** | 4 | 0 | 18 |
 | C | `JOINT_REGION_V1_CANDIDATE` | no | 0 | 3 | 12 |
 
 **La cadena que de verdad desbloquea, medida.** Hoy la hemorragia digestiva es el primero no porque sea la
-familia favorita, sino porque es el único grupo que una persona docente puede abrir hoy y el que más decisiones
-informa: **7** a la vez. Detrás de él, la cadena medida es: certificar el
+familia favorita, sino porque se puede abrir y es el grupo que más decisiones informa:
+**7** a la vez, frente a **4** de `OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_V1` y **0** de `JOINT_REGION_V1_CANDIDATE`. Detrás de él, la cadena medida es: certificar el
 núcleo activo → declarar el lector del tono común en el adaptador de la familia → autoridad sobre más
 observables (`TD-843`, dos puertas **en serie**). Las trayectorias con una orden de norepinefrina son las que
 alimentan esa cadena, y están todas en el expediente A.
@@ -111,6 +111,7 @@ alimentan esa cadena, y están todas en el expediente A.
 
 * **Registro sellado:** `docs/revision/PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json`
 * **Tipo de registro:** `PHASE3_GI_STAGE_3B_REVIEW_SET`
+* **Cómo se abre:** la pantalla de `faculty_gi_review.py`, que `app.py` ya entrega al lanzador docente
 
 ### 3.1 Contexto
 
@@ -664,12 +665,12 @@ piezas.
 
 ## 4. Expediente B — `OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_V1`
 
-**18 trayectorias · HOY NADIE PUEDE ABRIRLO · 4 decisiones del registro único**
+**18 trayectorias · abrible hoy · 4 decisiones del registro único**
 
 * **Registro sellado:** `docs/revision/PHASE4_OPIOID_REVIEW_SET.json`
 * **Tipo de registro:** `PHASE4_OPIOID_REVIEW_SET`
 * **Estado que el registro declara de sí mismo:** `PROPOSED_DEVELOPMENT_TRAJECTORIES_NOT_REVIEWED_BY_FACULTY`
-* **Bloqueos para poder revisarlo:** `A_ROUTE_EXISTS_FOR_THE_SET`
+* **Cómo se abre:** la página de `trajectory_package`, detrás de `MRS_TRAJECTORY_PACKAGE` —apagada por omisión y con su propia puerta de once condiciones—, que dibuja estas trayectorias porque las **deriva por medición**: ningún módulo nombra el archivo, y por eso el censo de módulos raíz no ve esta ruta (`PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json`)
 
 ### 4.1 Contexto
 
@@ -775,7 +776,6 @@ no declarado por conjunto:
 |---|---:|---|
 | `A_STEP_OF_THE_PLAN_NEVER_OCCURRED` | 2 | El plan de esta trayectoria declara un paso que el encuentro no dio, así que su título promete un manejo que el curso no contiene: Give naloxone 0.4 mg IV.. |
 | `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD` | 18 | Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia. |
-| `NO_AUTHORITY_OWNS_THESE_VALUES` | 18 | Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad. |
 | `SOME_OBSERVABLES_NEVER_MOVE` | 18 | Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2. |
 | `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST` | 18 | La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato. |
 | `THIS_SCREEN_REPEATS_ANOTHER_COURSE` | 2 | Esta pantalla repite el curso de opioid_35m:B: un juicio sobre ella es un juicio sobre esa otra, no sobre un manejo distinto. |
@@ -847,7 +847,7 @@ piezas.
 * **Cronología:** 6 pasos, en los minutos 0, 10, 20, 30, 40, 50
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 64 → 64 (**no se mueve**); `hr` 71,33 → 71,33 (**no se mueve**); `map` 78 → 78 (**no se mueve**); `respiratory_rate` 6,97 → 15,23; `sbp` 106 → 106 (**no se mueve**); `spo2` 80 → 80 (**no se mueve**)
 * **Las dos consciencias difieren en 4 de 6 lecturas**, la primera en el minuto 10: la sala dice «Alert» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_35m:B` — 35-year-old man · Sólo ventilar
@@ -860,7 +860,7 @@ piezas.
 * **Cronología:** 6 pasos, en los minutos 0, 10, 20, 30, 40, 50
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 64 → 64 (**no se mueve**); `hr` 71,33 → 71,33 (**no se mueve**); `map` 78 → 78 (**no se mueve**); `respiratory_rate` 5,97 → 4,44; `sbp` 106 → 106 (**no se mueve**); `spo2` 80 → 80 (**no se mueve**)
 * **Las dos consciencias difieren en 6 de 6 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_35m:C` — 35-year-old man · Ventilar y después revertir
@@ -873,7 +873,7 @@ piezas.
 * **Cronología:** 6 pasos, en los minutos 0, 10, 20, 30, 40, 50
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 64 → 64 (**no se mueve**); `hr` 71,33 → 71,33 (**no se mueve**); `map` 78 → 78 (**no se mueve**); `respiratory_rate` 5,97 → 15,2; `sbp` 106 → 106 (**no se mueve**); `spo2` 80 → 80 (**no se mueve**)
 * **Las dos consciencias difieren en 4 de 6 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_35m:D` — 35-year-old man · Dosis alta
@@ -886,7 +886,7 @@ piezas.
 * **Cronología:** 6 pasos, en los minutos 0, 10, 20, 30, 40, 50
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 64 → 64 (**no se mueve**); `hr` 71,33 → 71,33 (**no se mueve**); `map` 78 → 78 (**no se mueve**); `respiratory_rate` 6,97 → 15,23; `sbp` 106 → 106 (**no se mueve**); `spo2` 80 → 80 (**no se mueve**)
 * **Las dos consciencias difieren en 6 de 6 lecturas**, la primera en el minuto 10: la sala dice «Agitated» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_35m:E` — 35-year-old man · Segunda dosis al desvanecerse
@@ -899,7 +899,7 @@ piezas.
 * **Cronología:** 6 pasos, en los minutos 0, 10, 20, 30, 40, 50
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 64 → 64 (**no se mueve**); `hr` 71,33 → 71,33 (**no se mueve**); `map` 78 → 78 (**no se mueve**); `respiratory_rate` 6,97 → 15,23; `sbp` 106 → 106 (**no se mueve**); `spo2` 80 → 80 (**no se mueve**)
 * **Las dos consciencias difieren en 4 de 6 lecturas**, la primera en el minuto 10: la sala dice «Alert» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_35m:F` — 35-year-old man · Oxígeno solo
@@ -913,7 +913,7 @@ piezas.
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 64 → 64 (**no se mueve**); `hr` 71,01 → 69,57; `map` 78 → 78 (**no se mueve**); `respiratory_rate` 5,97 → 5,43; `sbp` 106 → 106 (**no se mueve**); `spo2` 83,6 → 83,6 (**no se mueve**)
 * **Las dos consciencias difieren en 2 de 2 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
 * **Fundamento · el relleno capilar de los dos motores difiere** en 1 minutos
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `canales_consciencia`, `C-D18`
 
 #### `opioid_35m:G` — 35-year-old man · CPAP sola
@@ -927,7 +927,7 @@ piezas.
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 64 → 64 (**no se mueve**); `hr` 71,33 → 71,33 (**no se mueve**); `map` 78 → 78 (**no se mueve**); `respiratory_rate` 5,97 → 5,43; `sbp` 106 → 106 (**no se mueve**); `spo2` 80 → 80 (**no se mueve**)
 * **Las dos consciencias difieren en 2 de 2 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
 * **Fundamento · el relleno capilar de los dos motores difiere** en 1 minutos
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `canales_consciencia`, `C-D18`
 
 #### `opioid_35m:H` — 35-year-old man · Sólo reevaluar
@@ -941,7 +941,7 @@ piezas.
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 64 → 64 (**no se mueve**); `hr` 71,33 → 71,33 (**no se mueve**); `map` 78 → 78 (**no se mueve**); `respiratory_rate` 5,97 → 5,43; `sbp` 106 → 106 (**no se mueve**); `spo2` 80 → 80 (**no se mueve**)
 * **Las dos consciencias difieren en 2 de 2 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
 * **Fundamento · el relleno capilar de los dos motores difiere** en 1 minutos
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `canales_consciencia`, `C-D18`
 
 #### `opioid_35m:K` — 35-year-old man · Ventilar, y revertir sólo si no alcanza
@@ -956,7 +956,7 @@ piezas.
 * **Esta pantalla repite el curso de** `opioid_35m:B`
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 64 → 64 (**no se mueve**); `hr` 71,33 → 71,33 (**no se mueve**); `map` 78 → 78 (**no se mueve**); `respiratory_rate` 5,97 → 4,44; `sbp` 106 → 106 (**no se mueve**); `spo2` 80 → 80 (**no se mueve**)
 * **Las dos consciencias difieren en 6 de 6 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `A_STEP_OF_THE_PLAN_NEVER_OCCURRED`, `THIS_SCREEN_REPEATS_ANOTHER_COURSE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `A_STEP_OF_THE_PLAN_NEVER_OCCURRED`, `THIS_SCREEN_REPEATS_ANOTHER_COURSE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_67f:A` — 67-year-old woman · Reversión sola
@@ -969,7 +969,7 @@ piezas.
 * **Cronología:** 6 pasos, en los minutos 0, 10, 20, 30, 40, 50
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 62 → 62 (**no se mueve**); `hr` 65,89 → 65,89 (**no se mueve**); `map` 76 → 76 (**no se mueve**); `respiratory_rate` 8,76 → 15,23; `sbp` 104 → 104 (**no se mueve**); `spo2` 84 → 84 (**no se mueve**)
 * **Las dos consciencias difieren en 4 de 6 lecturas**, la primera en el minuto 10: la sala dice «Alert» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_67f:B` — 67-year-old woman · Sólo ventilar
@@ -982,7 +982,7 @@ piezas.
 * **Cronología:** 6 pasos, en los minutos 0, 10, 20, 30, 40, 50
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 62 → 62 (**no se mueve**); `hr` 65,89 → 65,89 (**no se mueve**); `map` 76 → 76 (**no se mueve**); `respiratory_rate` 7,96 → 5,92; `sbp` 104 → 104 (**no se mueve**); `spo2` 84 → 84 (**no se mueve**)
 * **Las dos consciencias difieren en 6 de 6 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_67f:C` — 67-year-old woman · Ventilar y después revertir
@@ -995,7 +995,7 @@ piezas.
 * **Cronología:** 6 pasos, en los minutos 0, 10, 20, 30, 40, 50
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 62 → 62 (**no se mueve**); `hr` 65,89 → 65,89 (**no se mueve**); `map` 76 → 76 (**no se mueve**); `respiratory_rate` 7,96 → 15,21; `sbp` 104 → 104 (**no se mueve**); `spo2` 84 → 84 (**no se mueve**)
 * **Las dos consciencias difieren en 4 de 6 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_67f:D` — 67-year-old woman · Dosis alta
@@ -1008,7 +1008,7 @@ piezas.
 * **Cronología:** 6 pasos, en los minutos 0, 10, 20, 30, 40, 50
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 62 → 62 (**no se mueve**); `hr` 65,89 → 65,89 (**no se mueve**); `map` 76 → 76 (**no se mueve**); `respiratory_rate` 8,76 → 15,23; `sbp` 104 → 104 (**no se mueve**); `spo2` 84 → 84 (**no se mueve**)
 * **Las dos consciencias difieren en 6 de 6 lecturas**, la primera en el minuto 10: la sala dice «Agitated» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_67f:E` — 67-year-old woman · Segunda dosis al desvanecerse
@@ -1021,7 +1021,7 @@ piezas.
 * **Cronología:** 6 pasos, en los minutos 0, 10, 20, 30, 40, 50
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 62 → 62 (**no se mueve**); `hr` 65,89 → 65,89 (**no se mueve**); `map` 76 → 76 (**no se mueve**); `respiratory_rate` 8,76 → 15,23; `sbp` 104 → 104 (**no se mueve**); `spo2` 84 → 84 (**no se mueve**)
 * **Las dos consciencias difieren en 5 de 6 lecturas**, la primera en el minuto 10: la sala dice «Alert» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 #### `opioid_67f:F` — 67-year-old woman · Oxígeno solo
@@ -1035,7 +1035,7 @@ piezas.
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 62 → 62 (**no se mueve**); `hr` 65,56 → 64,12; `map` 76 → 76 (**no se mueve**); `respiratory_rate` 7,96 → 7,24; `sbp` 104 → 104 (**no se mueve**); `spo2` 87,6 → 87,6 (**no se mueve**)
 * **Las dos consciencias difieren en 2 de 2 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
 * **Fundamento · el relleno capilar de los dos motores difiere** en 1 minutos
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `canales_consciencia`, `C-D18`
 
 #### `opioid_67f:G` — 67-year-old woman · CPAP sola
@@ -1049,7 +1049,7 @@ piezas.
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 62 → 62 (**no se mueve**); `hr` 65,89 → 65,89 (**no se mueve**); `map` 76 → 76 (**no se mueve**); `respiratory_rate` 7,96 → 7,24; `sbp` 104 → 104 (**no se mueve**); `spo2` 84 → 84 (**no se mueve**)
 * **Las dos consciencias difieren en 2 de 2 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
 * **Fundamento · el relleno capilar de los dos motores difiere** en 1 minutos
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `canales_consciencia`, `C-D18`
 
 #### `opioid_67f:H` — 67-year-old woman · Sólo reevaluar
@@ -1063,7 +1063,7 @@ piezas.
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 62 → 62 (**no se mueve**); `hr` 65,89 → 65,89 (**no se mueve**); `map` 76 → 76 (**no se mueve**); `respiratory_rate` 7,96 → 7,24; `sbp` 104 → 104 (**no se mueve**); `spo2` 84 → 84 (**no se mueve**)
 * **Las dos consciencias difieren en 2 de 2 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
 * **Fundamento · el relleno capilar de los dos motores difiere** en 1 minutos
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `canales_consciencia`, `C-D18`
 
 #### `opioid_67f:K` — 67-year-old woman · Ventilar, y revertir sólo si no alcanza
@@ -1078,7 +1078,7 @@ piezas.
 * **Esta pantalla repite el curso de** `opioid_67f:B`
 * **Respuesta:** `crt_s` 2 → 2 (**no se mueve**); `dbp` 62 → 62 (**no se mueve**); `hr` 65,89 → 65,89 (**no se mueve**); `map` 76 → 76 (**no se mueve**); `respiratory_rate` 7,96 → 5,92; `sbp` 104 → 104 (**no se mueve**); `spo2` 84 → 84 (**no se mueve**)
 * **Las dos consciencias difieren en 6 de 6 lecturas**, la primera en el minuto 10: la sala dice «Obtunded» y el mecanismo compartido «Drowsy»
-* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `A_STEP_OF_THE_PLAN_NEVER_OCCURRED`, `THIS_SCREEN_REPEATS_ANOTHER_COURSE`, `NO_AUTHORITY_OWNS_THESE_VALUES`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
+* **Incertidumbre:** `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`, `SOME_OBSERVABLES_NEVER_MOVE`, `A_STEP_OF_THE_PLAN_NEVER_OCCURRED`, `THIS_SCREEN_REPEATS_ANOTHER_COURSE`, `NEITHER_ENGINE_IS_A_REFERENCE_STANDARD`
 * **Decisión concreta que informa:** `M-4`, `M-5`, `canales_consciencia`, `C-D18`
 
 ---
@@ -1090,6 +1090,7 @@ piezas.
 * **Registro sellado:** `docs/revision/PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json`
 * **Tipo de registro:** `JOINT_REGION_V1_CANDIDATE_REVIEW_SET`
 * **Bloqueos para poder revisarlo:** `A_ROUTE_EXISTS_FOR_THE_SET`, `THE_SET_DECLARES_ITS_PROVENANCE`, `THE_SET_DECLARES_ITS_CORE_CANDIDATE`
+* **Cómo se abre:** **de ninguna manera hoy**; los bloqueos de arriba dicen qué falta
 
 ### 5.1 Contexto
 
@@ -1367,7 +1368,7 @@ que hoy está certificado depende de resolverla, y por eso no bloquea ninguna l�
 | Las trayectorias que ya llevan un veredicto humano | no esperan revisión: lo que de ellas queda abierto está en el apartado 3, y es otra pregunta. |
 | Cualquier magnitud suelta | el mandato prohíbe pedir magnitudes aisladas, y este paquete no pide ninguna: cada decisión va con la trayectoria completa que la informa. |
 
-Sumado: de las **81** trayectorias vivas, **31** ya llevan veredicto y **50** lo esperan. Este paquete trae esas 50, y de ellas **20** se pueden abrir hoy.
+Sumado: de las **81** trayectorias vivas, **31** ya llevan veredicto y **50** lo esperan. Este paquete trae esas 50, y de ellas **38** se pueden abrir hoy.
 
 ## 8. Las compuertas aguas abajo, y dónde se lee su estado
 
@@ -1403,12 +1404,17 @@ aprobada. Cablear el lector sigue siendo una decisión clínica, y es la que el 
 |---|---|
 | versión de esta capa | `P13-RP` |
 | generado el | 2026-12-30 |
-| registro sellado de este paquete | `docs/revision/PHASE13_HUMAN_REVIEW_PACKAGE_V1.json` (`HUMAN_REVIEW_PACKAGE_V1`) |
+| registro sellado de este paquete | `docs/revision/PHASE13_HUMAN_REVIEW_PACKAGE_V2.json` (`HUMAN_REVIEW_PACKAGE_V2`) |
+| registro **antecesor**, que no se reescribe | `docs/revision/PHASE13_HUMAN_REVIEW_PACKAGE_V1.json` (`HUMAN_REVIEW_PACKAGE_V1`) |
 | escritor | `review_package.render.write()`; `render_all()` sólo devuelve el texto |
 | grupos que recorre | 3 |
 | trayectorias que recorre | 50 |
 | decisiones declaradas en el puente | 13 (7 reutilizadas de P10-TP, 6 nuevas) |
 | rasgos medibles | 14 (8 reutilizados, 6 nuevos) |
+
+**Por qué hay un sucesor.** la V1 midió la ruta de cada conjunto sólo sobre los módulos raíz y declaraba que las 18 trayectorias del opioide no se podían abrir hoy. Es falso: `trajectory_package` las dibuja detrás de `MRS_TRAJECTORY_PACKAGE`, derivándolas por medición y sin nombrar el archivo en ninguna línea, de modo que el censo de módulos raíz no puede verlo. La V2 añade esa segunda medición de la ruta y corrige el grupo abrible y la cifra de trayectorias abribles hoy; el ORDEN de desbloqueo no cambia. El antecesor sigue donde está, byte por byte, y este registro lo
+nombra con su digesto: un registro generado es inmutable y una representación nueva es un **sucesor**, nunca una
+corrección en el sitio.
 
 **Lo reutilizado, y no vuelto a escribir.** El censo de `docs/revision/`, la medición de rasgos por trayectoria,
 la resolución del candidato del núcleo y la lista de lo que una revisión no podría concluir vienen de
@@ -1424,6 +1430,15 @@ contiene la frase y no contiene la negación que esa heurística busca, mientras
 `baseline_facts` que «No definitive control of the bleeding occurs in any of these trajectories». Esta capa no
 propaga el falso positivo: exige un paso **ejecutado** que nombre la hemostasia y lee la negación en todo el
 texto declarado del ítem. El módulo ajeno **no se tocó** y el defecto queda declarado en `TD-860`.
+
+**Una segunda medición de la ruta, y por qué hizo falta.** El censo de P10-TP mide la ruta sobre los **módulos**
+**raíz**: quién fija el archivo como su conjunto y si `app.py` entrega su página. Eso deja fuera una ruta real,
+porque un **paquete de directorio** puede dibujar trayectorias que **deriva por medición** sin nombrar el archivo
+en ninguna línea. Es el caso de las 18 del opioide: `trajectory_package` las admite midiendo y las dibuja detrás
+de `MRS_TRAJECTORY_PACKAGE`. Leído sólo con el censo, este paquete habría dicho que **hoy nadie puede abrirlas**,
+que es falso y habría mandado a cablear algo ya cableado. La segunda medición es de tres pasos y ninguno
+declarado: qué registro sellado lista trayectorias con el prefijo del archivo, qué paquete de directorio fija ese
+registro, y si `app.py` nombra ese paquete.
 
 **Aislamiento.** Este paquete es un **directorio**, no un módulo raíz: el censo de módulos raíz no se mueve.
 Ninguna pantalla lo importa, `app.py` no lo nombra, y no importa `clinical_core`, el motor, el lector ni ningún

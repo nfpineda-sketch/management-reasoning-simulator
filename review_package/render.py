@@ -12,8 +12,8 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping, Sequence
 
-from . import (DOCUMENTO, GATES, GENERATED_ON, MEASURED_TONIGHT, ORDER_IS_NOT, ORDER_RULE, PACKAGE_ID, RECORD_PATH,
-               STATEMENT, VERSION, FEATURES_EXTRA, BRIDGE_SCOPE)
+from . import (ANTECESOR, ANTECESOR_ID, ANTECESOR_WHY, DOCUMENTO, GATES, GENERATED_ON, MEASURED_TONIGHT, ORDER_IS_NOT,
+               ORDER_RULE, PACKAGE_ID, RECORD_PATH, STATEMENT, VERSION, FEATURES_EXTRA, BRIDGE_SCOPE)
 from .measure import bridge, dossiers, already_judged, summary
 from trajectory_package import groups as tp_groups
 
@@ -153,8 +153,10 @@ def _orden(expedientes: Sequence[Mapping]) -> list:
     out += [
         "",
         "**La cadena que de verdad desbloquea, medida.** Hoy la hemorragia digestiva es el primero no porque sea la",
-        "familia favorita, sino porque es el único grupo que una persona docente puede abrir hoy y el que más decisiones",
-        f"informa: **{expedientes[0]['decisiones_que_informaria']}** a la vez. Detrás de él, la cadena medida es: certificar el",
+        "familia favorita, sino porque se puede abrir y es el grupo que más decisiones informa:",
+        f"**{expedientes[0]['decisiones_que_informaria']}** a la vez, frente a "
+        + " y ".join(f"**{group['decisiones_que_informaria']}** de `{group['set_id']}`" for group in expedientes[1:])
+        + ". Detrás de él, la cadena medida es: certificar el",
         "núcleo activo → declarar el lector del tono común en el adaptador de la familia → autoridad sobre más",
         "observables (`TD-843`, dos puertas **en serie**). Las trayectorias con una orden de norepinefrina son las que",
         "alimentan esa cadena, y están todas en el expediente A.",
@@ -181,6 +183,19 @@ def _piezas_de_grupo(letter: str, number: int, group: Mapping) -> list:
         out.append(f"* **Estado que el registro declara de sí mismo:** `{group['state']}`")
     if group["blockers"]:
         out.append("* **Bloqueos para poder revisarlo:** " + ", ".join(f"`{name}`" for name in group["blockers"]))
+    direct = (group.get("route") or {}).get("owned_by") or []
+    through = group.get("route_through_a_package") or {}
+    if direct:
+        out.append("* **Cómo se abre:** la pantalla de " + ", ".join(f"`{name}`" for name in direct)
+                   + ", que `app.py` ya entrega al lanzador docente")
+    elif through.get("has_a_route"):
+        out.append("* **Cómo se abre:** la página de " + ", ".join(f"`{name}`" for name in through["packages"])
+                   + (f", detrás de `{through['flag']}`" if through.get("flag") else "")
+                   + " —apagada por omisión y con su propia puerta de once condiciones—, que dibuja estas trayectorias "
+                   + "porque las **deriva por medición**: ningún módulo nombra el archivo, y por eso el censo de "
+                   + "módulos raíz no ve esta ruta (" + ", ".join(f"`{name}`" for name in through["records"]) + ")")
+    else:
+        out.append("* **Cómo se abre:** **de ninguna manera hoy**; los bloqueos de arriba dicen qué falta")
     out += ["", f"### {number}.1 Contexto", ""]
     if primera.get("context"):
         out += [f"> {primera['context']}", ""]
@@ -577,6 +592,7 @@ def _verificacion(resumen: Mapping, expedientes: Sequence[Mapping], number: int)
         f"| versión de esta capa | `{VERSION}` |",
         f"| generado el | {GENERATED_ON} |",
         f"| registro sellado de este paquete | `docs/revision/{RECORD_PATH.name}` (`{PACKAGE_ID}`) |",
+        f"| registro **antecesor**, que no se reescribe | `docs/revision/{ANTECESOR}` (`{ANTECESOR_ID}`) |",
         "| escritor | `review_package.render.write()`; `render_all()` sólo devuelve el texto |",
         f"| grupos que recorre | {len(expedientes)} |",
         f"| trayectorias que recorre | {resumen['trajectories_awaiting_review']} |",
@@ -584,6 +600,10 @@ def _verificacion(resumen: Mapping, expedientes: Sequence[Mapping], number: int)
         f"{len(declared) - len(tp_groups.BRIDGE)} nuevas) |",
         f"| rasgos medibles | {len(tp_groups.FEATURES) + len(FEATURES_EXTRA)} "
         f"({len(tp_groups.FEATURES)} reutilizados, {len(FEATURES_EXTRA)} nuevos) |",
+        "",
+        f"**Por qué hay un sucesor.** {ANTECESOR_WHY} El antecesor sigue donde está, byte por byte, y este registro lo",
+        "nombra con su digesto: un registro generado es inmutable y una representación nueva es un **sucesor**, nunca una",
+        "corrección en el sitio.",
         "",
         "**Lo reutilizado, y no vuelto a escribir.** El censo de `docs/revision/`, la medición de rasgos por trayectoria,",
         "la resolución del candidato del núcleo y la lista de lo que una revisión no podría concluir vienen de",
@@ -599,6 +619,15 @@ def _verificacion(resumen: Mapping, expedientes: Sequence[Mapping], number: int)
         "`baseline_facts` que «No definitive control of the bleeding occurs in any of these trajectories». Esta capa no",
         "propaga el falso positivo: exige un paso **ejecutado** que nombre la hemostasia y lee la negación en todo el",
         "texto declarado del ítem. El módulo ajeno **no se tocó** y el defecto queda declarado en `TD-860`.",
+        "",
+        "**Una segunda medición de la ruta, y por qué hizo falta.** El censo de P10-TP mide la ruta sobre los **módulos**",
+        "**raíz**: quién fija el archivo como su conjunto y si `app.py` entrega su página. Eso deja fuera una ruta real,",
+        "porque un **paquete de directorio** puede dibujar trayectorias que **deriva por medición** sin nombrar el archivo",
+        "en ninguna línea. Es el caso de las 18 del opioide: `trajectory_package` las admite midiendo y las dibuja detrás",
+        "de `MRS_TRAJECTORY_PACKAGE`. Leído sólo con el censo, este paquete habría dicho que **hoy nadie puede abrirlas**,",
+        "que es falso y habría mandado a cablear algo ya cableado. La segunda medición es de tres pasos y ninguno",
+        "declarado: qué registro sellado lista trayectorias con el prefijo del archivo, qué paquete de directorio fija ese",
+        "registro, y si `app.py` nombra ese paquete.",
         "",
         "**Aislamiento.** Este paquete es un **directorio**, no un módulo raíz: el censo de módulos raíz no se mueve.",
         "Ninguna pantalla lo importa, `app.py` no lo nombra, y no importa `clinical_core`, el motor, el lector ni ningún",
