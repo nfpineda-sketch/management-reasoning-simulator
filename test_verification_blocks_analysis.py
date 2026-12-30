@@ -51,7 +51,12 @@ CONTENIDO = {
                         "test_curricular_formative_reading.py", "test_contextual_opportunities.py",
                         # FD-CURR10 (punto 9): la reconciliación del registro único, cuya guarda compara el
                         # documento generado byte a byte con su generador. Por eso `GUARDA_DE` lo manda aquí.
-                        "test_decision_reconciliation.py"),
+                        "test_decision_reconciliation.py",
+                        # Apartado 1 del mandato del 2026-12-30: la reconciliación **sucesora**, que cubre también
+                        # las deudas técnicas que el mandato nombra. Su guarda compara su documento generado byte a
+                        # byte con su generador y reconstruye el documento del antecesor, así que va en el mismo
+                        # bloque que la del antecesor.
+                        "test_decision_reconciliation_successor.py"),
     BLOQUE_AISLAMIENTO: ("test_shadow_core_isolation.py", "test_phase3_site_isolation.py"),
     BLOQUE_REGRESIONES: ("run_regressions.py",),
 }
@@ -70,6 +75,7 @@ GENERADOS = {
     "docs/PHASE3_INTEGRATION_COST.md": "test_integration_cost_analysis.render_all",
     "docs/PHASE4_FAMILY_PRIORITIES.md": "test_family_priorities_analysis.render_all",
     "docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md": "test_decision_reconciliation_analysis.render",
+    "docs/PHASE12_RECONCILIACION_SUCESORA.md": "test_decision_reconciliation_successor_analysis.render_sucesor",
 }
 
 #: Dónde vive la guarda byte a byte de un documento generado, cuando NO es el bloque caro. Es una adición, nunca una
@@ -78,6 +84,7 @@ GENERADOS = {
 #: y **no** correría la prueba que lo habría cazado.
 GUARDA_DE = {
     "docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md": BLOQUE_CURRICULAR,
+    "docs/PHASE12_RECONCILIACION_SUCESORA.md": BLOQUE_CURRICULAR,
 }
 
 RAZON_MODULO_RAIZ = "anade o quita un modulo raiz: mueve el censo de 369"
