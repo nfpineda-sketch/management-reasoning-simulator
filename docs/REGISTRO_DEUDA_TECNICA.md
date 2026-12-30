@@ -11490,11 +11490,24 @@ fuentes construido con `rglob`).
 `lactate_slice`) y `test_phase3_amendment_2_integration::test_pi1_both_freeze_digests_recompute_exactly_under_the_closure_view_of_the_stage_that_knows_the_whole_chain`
 —ésta **ya** preguntaba por la cadena, que es la prueba de que repuntar no la arregla—.
 
-**Por qué no se arregló aquí, y qué haría falta.** El remedio es de **tres líneas dentro de `clinical_core/`**: que
-`_own_hidden` devuelva `_A6File(relative)` para los archivos de `REVERSAL`, como ya hace `__truediv__`. Eso **mueve el
-digesto del candidato de la séptima enmienda**, que es el que las concesiones acaban de re-ligar (`FD-A7-12`), así que
-obliga a una re-ligación más y a rehacer la certificación. Se **declara** en vez de hacerse: el encargo prohíbe tocar
-`clinical_core/` y manda pararse si una reparación obligara a mover una instantánea o un candidato.
+**CORRECCIÓN del 2026-12-30 (FD-A7-20): mi estimación de «tres líneas» era FALSA, y lo dice la medición.** Con la
+autorización para repararlo, escribí esas tres líneas —`_own_hidden` devolviendo `_A6File(relative)` para los archivos
+de `REVERSAL`, más los reflejados de orden que un listado mixto necesita— y **no cambió ninguno de los tres digestos**.
+La causa, medida eslabón por eslabón: dentro de `newest.closure_view()` el `ROOT` del lector **no** se queda con el
+envoltorio de la séptima. La cadena de la puerta del listado es `_TreeDir` → `_A3Dir` → **el sistema de archivos
+real**, porque cada envoltorio que ES un `Path` resuelve su `rglob` con `super().rglob()`, que lee el disco y no
+delega en el envoltorio de la etapa de abajo. El de la séptima (`_A6Dir`) **nunca se consulta** por esa puerta: lo
+reemplazan los instaladores de las etapas más profundas, que corren después. Por eso el cambio se **revirtió**:
+costaba una séptima re-ligación y un candidato nuevo a cambio de **cero** mejora medida.
+
+**El remedio verdadero.** Componer la puerta del **listado** a lo largo de la cadena, como `_bytes_of` compone la de
+los **bytes** un peldaño más abajo: cada envoltorio tendría que delegar su `glob`/`rglob`/`iterdir` en el de la etapa
+inmediatamente anterior en vez de en `Path`, y llevar las declaraciones de **toda** la cadena, porque el cierre
+necesita las de todas y **una etapa sólo conoce las suyas** (`TD-577`). Eso toca `amendment_1.py`, `amendment_3.py`,
+`amendment_5.py`, `amendment_6.py` y `amendment_7.py` —cinco módulos de etapa—, mueve el digesto del candidato y
+obliga a probar de nuevo la invariancia sobre pacientes en **toda** la cadena, no sólo en la séptima. Es un cambio de
+diseño de la maquinaria de vistas, no una reparación de tres líneas, y por eso se **declara** otra vez en vez de
+hacerse a la carrera.
 
 **Lo que NO se hizo, a propósito:** no se excluyeron los tres nombres, no se aflojó ninguna aserción, no se recalculó
 ningún digesto sellado y no se reconstruyó la vista desde el arnés —eso sería que la prueba afirme una reversión que
@@ -11528,3 +11541,50 @@ desenlace y el AST no lo ve, porque no ejecuta nada. `test_tree_collection_sweep
 **20 033 pruebas recolectadas, 0 errores, 145 s** sobre la cabeza de esta rama. Falla cerrado en tres formas y trae
 cuatro controles, incluido el que demuestra la complementariedad: un módulo con `import un_modulo_que_no_existe` pasa
 el barrido de AST **limpio** y la colección lo **rechaza**.
+
+---
+
+### TD-764 · La renuncia de la etapa de perfusión medía su línea de base contra un commit anterior a la séptima enmienda · **CERRADA** el 2026-12-30
+
+`test_perfusion_grant::test_r3_no_sealed_module_was_edited_by_this_stage` exigía
+`git diff --name-only 01e61a07 -- clinical_core validation docs/revision == []`. `01e61a07` es **anterior** a la
+apertura de la séptima enmienda, así que desde entonces `clinical_core/` cambia con todo derecho —la enmienda **es**
+ese cambio— y la guarda afirmaba «nada del núcleo se movió desde antes de la enmienda», que no es lo que quiere decir.
+Lo que quiere decir es que **esta etapa** no editó nada sellado.
+
+Ahora exige que cada ruta cambiada esté **declarada por el linaje** (el `OWN`, la `REVERSAL` y el registro de cada
+miembro) y que `validation/` siga intacto. Medido: **23** rutas cambiadas, **23** declaradas, **0** fuera, `validation/`
+vacío. La comprobación de los cinco módulos sellados (`family_engine.py`, `cognitive_generator.py`, `family_parser.py`,
+`active_order_context.py`, `clinical_cases.py`) **no se tocó**: sigue siendo `== []` contra el mismo commit.
+
+**Controles positivos, los dos sobre el árbol, en un worktree desechable y restaurado:** un cambio en
+`clinical_core/acid_base.py` —una fuente del núcleo que el linaje **no** declara— hace fallar la guarda nombrándola; un
+cambio en `family_parser.py` —sellado— la hace fallar por la otra aserción. Además queda `test_r3b`, un control que no
+toca el árbol: le quita al conjunto declarado una ruta que sí cambió y comprueba que la comprobación la señala.
+
+---
+
+### TD-760 · continuación · **diagnosticada el 2026-12-30, y sigue ABIERTA a propósito**
+
+**No es la causa de ninguno de los 17 rojos** que se le atribuyeron: medido, 16 son de
+`test_phase3_pressure_promotion.py` y **pasan con la vista previa de certificación** (son la parada de autoridad, la
+séptima en `CANDIDATE`), y el 17º era `TD-764`.
+
+**Lo que sí hace el digesto viejo, medido.** `perfusion_view.grant.permits()` juzgado contra el linaje **vivo** devuelve
+`False` con **un** motivo, `PERFUSION_GRANT_NAMES_ANOTHER_CORE_LINEAGE`; juzgado contra el linaje que ella misma nombra
+devuelve `False` con **nueve**, ocho de los cuales son condiciones de activación pendientes —la primera,
+`CERTIFIED_ACTIVE_CORE_LINEAGE (TECHNICAL_CERTIFICATION)`—. El control negativo del linaje, por tanto, **muerde**.
+
+**Por qué NO se emite la V2 ahora, que es una decisión y no un olvido.** La concesión no puede activarse sin un cuerpo
+nuevo de todos modos: su `perfusion_snapshot.id` es `UNSET_NO_FACULTY_APPROVED_PERFUSION_SNAPSHOT` y su `status` es
+`PREPARED_NOT_ACTIVE…`, y cambiar cualquiera de los dos **es** emitir una versión. Una V2 cuyo único contenido fuera el
+digesto sería una versión registrada que nadie usará nunca, y obligaría además a que `grant_problems` lea el
+`extends` **por versión** desde `_SPECS` en vez de desde las constantes del módulo (hoy, con las constantes, una de las
+dos versiones fallaría `EARLIER_GRANT_MUTATED`): código nuevo en un módulo cuya garantía es ser **sólo datos**, para
+nada. Lo barato y lo correcto es **plegar el re-ligado dentro de la versión que la activación va a exigir igualmente**,
+con el digesto vivo, el estado real de certificación y la instantánea aprobada, todo en un solo cuerpo.
+
+**Qué queda dicho, entonces:** `perfusion_view/grant.py` nombra `091a6445…`, `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V11`
+y `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V9`, que son un árbol y dos versiones que el repositorio vivo ya no
+construye ni abre. **Ninguna guarda falla por ello** y `permits()` devuelve `False` por los dos caminos. Quien emita la
+versión de activación tiene que re-ligar los tres valores en ella.
