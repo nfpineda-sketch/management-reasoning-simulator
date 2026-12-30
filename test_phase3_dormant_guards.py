@@ -2,8 +2,9 @@
 
 What is proved, by AST, by differential execution and by negative controls:
 
-* the reader graph is REPRODUCED from the source (54 modules, 119 sites, 32 executable readers) and every reader has a class, a consequence row
-  and a guard type;
+* the reader graph is REPRODUCED from the source -- in BOTH directions since 2026-12-30 (TD-800): no site without a class and no declared function
+  without a site -- (59 modules, 130 sites, 32 executable readers; it was 54/119/32 when this was written, and the test names every move since) and
+  every reader has a class, a consequence row and a guard type;
 * the readers that change something other than a sentence are FROZEN to the legacy word, by a view the transaction owns and no global mutation;
 * a common-core word carried by the overlay, even one forced into the live field with the legacy word preserved, changes the engine's order
   outcomes, the page's snapshots, update cards and available actions, the trace, both AI payloads and the faculty's retention of an AI suggestion
@@ -64,7 +65,11 @@ def without_overlay(state):
 def test_the_reader_graph_is_reproduced_from_the_source():
     audit = review.reader_audit(str(ROOT))
     rows = [row for row in audit["rows"] if row["module"] not in review.MECHANISM_MODULES]      # mechanisms, not readers of an encounter (P3-248: the two modules of the real pressure authority join the view and the pair)
-    assert audit["unclassified"] == []
+    # REPRODUCED FROM THE SOURCE IS TWO DIRECTIONS, and until 2026-12-30 only one was checked (TD-800): every site the
+    # scan finds has a class (``unclassified``), AND every function the census names is still a site of the source
+    # (``census_problems``'s second half). Each problem NAMES its site, so a reader that appears, moves or vanishes
+    # fails here by name and not only as a count that moved.
+    assert review.census_problems(str(ROOT)) == [] and audit["unclassified"] == []
     # ADAPTED on 2026-12-22 (TD-456): 54 -> 56 modules and 119 -> 123 rows. The four new sites are
     # ``phase5_families/arrival.py`` (its authored-arrival field list, its anchor and its refusal) and
     # ``curricular_chain/candidates.py`` (a synthetic candidate's authored arrival, in a dict literal). All four read
@@ -78,14 +83,97 @@ def test_the_reader_graph_is_reproduced_from_the_source():
     # separately, not declared, in ``test_synthetic_generator_reads_no_live_word.py``. The number that matters says
     # so: THE LIVE READERS STAY AT 32, unchanged, which the next assertion pins and which is the guarantee this test
     # exists for. A site that appears or disappears still fails here.
-    assert (len({row["module"] for row in rows} - set(audit["modules_text_only"])), len([name for name in audit["modules_text_only"] if name not in review.MECHANISM_MODULES])) == (57, 7)
-    assert len(rows) == 126
+    # ADAPTED on 2026-12-30 (TD-800): 57 -> 59 modules, 7 -> 8 text-only and 126 -> 130 rows. FOUR divergences from
+    # THREE independent events, measured one by one against ``fc4160eb`` (the tree where 57/7/126 was written) and not
+    # assumed:
+    #   * ``candidate_lab/bedside.py::<module>`` (+1 row, +1 module): the faculty-only, off-by-default candidate lab
+    #     entered with ``6e595f8c``. Its one site is the provenance ROW of the panel field; the cell itself reads the
+    #     core's integer ``consciousness_level``, never the live word.
+    #   * ``perfusion_view/grant.py::<module>`` (+1 row, +1 module) and ``perfusion_view/wiring.py::<text>`` (+1 row,
+    #     +1 text-only), which entered with ``191112bf``: a data-only grant that names the word to EXCLUDE it and the
+    #     wiring that names it to forbid a write from moving another domain's gate. Same case, word for word, as
+    #     ``runtime_pressure_grant.py`` and ``runtime_ne_grant.py``; they stay out of ``MECHANISM_MODULES`` for a
+    #     naming reason the census writes down, so their rows are counted here and their class is MECHANISM.
+    #   * the declared repair of TD-597 (``1e74fed4``) MOVED the certified arrival anchoring out of
+    #     ``phase5_families/arrival.py`` (-2 rows) into ``runtime_shadow_families.py`` (+3 rows), where a wildcard
+    #     absorbed it in silence. Net +1 row, 0 modules: this, and NOT the three unclassified sites, is the whole of the
+    #     126 -> 127 that the triage read as one cause.
+    # THE LIVE READERS STAY AT 32, which the next assertion pins and which is the guarantee this test exists for, and
+    # none of the four is a live reader. A site that appears or disappears still fails here, and from 2026-12-30 one
+    # that appears in a module whose functions are declared by name, or that vanishes from one, fails NAMED.
+    assert (len({row["module"] for row in rows} - set(audit["modules_text_only"])), len([name for name in audit["modules_text_only"] if name not in review.MECHANISM_MODULES])) == (59, 8)
+    assert len(rows) == 130
     live = sorted(f"{row['module']}::{row['function']}" for row in rows if row["where"] in review.LIVE and row["executable_read"])
     assert len(live) == 32 and live == guards.live_reader_ids(str(ROOT)) == sorted(guards.READER_GUARDS)
     # the mechanism module itself is the only new site, and it is told apart from a reader
     assert {row["function"] for row in audit["rows"] if row["module"] == "observable_view.py"} == {"<module>", "structure_problems"}
     assert all(row["class"] == review.MECHANISM and not row["executable_read"]
                for row in audit["rows"] if row["module"] in review.MECHANISM_MODULES)
+
+
+def _runtime_copy(root: Path) -> Path:
+    """Una copia DESECHABLE de los 519 modulos que el escaneo abre. El arbol real nunca se toca: las inyecciones del
+    control adversarial se hacen aqui, y por eso ``git diff --numstat -- clinical_core/`` queda en 0 lineas."""
+    for path in review.runtime_files(str(ROOT)):
+        source = Path(path)
+        target = root / source.relative_to(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes())
+    return root
+
+
+def test_210b_the_census_bites_by_name_when_a_reader_site_appears_or_vanishes(tmp_path):
+    """TD-800, control adversarial PERMANENTE: la guarda de arriba muerde, y nombra al sitio.
+
+    Tres inyecciones sobre una copia desechable, cada una medida y deshecha. La tercera es la que justifica la
+    direccion nueva: una MUDANZA de un sitio deja el conteo de filas EXACTAMENTE donde estaba, asi que el pin solo no
+    la veria, y la segunda direccion la nombra igual.
+    """
+    copy = _runtime_copy(tmp_path / "tree")
+
+    def rows_of(root) -> int:
+        return len([row for row in review.reader_audit(str(root))["rows"] if row["module"] not in review.MECHANISM_MODULES])
+
+    # el control del control: la copia intacta reproduce el censo y cuenta lo mismo que el arbol real
+    assert review.census_problems(str(copy)) == [] and rows_of(copy) == rows_of(ROOT) == 130
+    base = rows_of(copy)
+
+    # 1. APARECE en un modulo que el censo no nombra (el caso de `candidate_lab/` y `perfusion_view/`): nombrado
+    appeared = copy / "injected_reader.py"
+    appeared.write_text('def read(state):\n    return state["observable"]["mental_status"]\n', encoding="utf-8")
+    assert review.census_problems(str(copy)) == [f"{review.UNCLASSIFIED_SITE} injected_reader.py::read"]
+    appeared.unlink()
+    assert review.census_problems(str(copy)) == []
+
+    # 2. APARECE en un modulo cuyas funciones el censo declara UNA POR UNA, sin comodin `*`: nombrado tambien. Es lo
+    #    que el comodin de `runtime_shadow_families.py` se tragaba en silencio hasta el 2026-12-30.
+    layer = copy / "runtime_shadow_families.py"
+    intact_layer = layer.read_bytes()
+    layer.write_bytes(intact_layer + b'\n\ndef injected_arrival_reader(truth):\n    return truth["mental_status"]\n')
+    assert review.census_problems(str(copy)) == [f"{review.UNCLASSIFIED_SITE} runtime_shadow_families.py::injected_arrival_reader"]
+    layer.write_bytes(intact_layer)
+    assert review.census_problems(str(copy)) == []
+
+    # 3. SE MUDA: desaparece de una funcion declarada por su nombre y reaparece bajo un comodin. El conteo de filas no
+    #    se mueve --y eso se mide, no se promete--, de modo que el pin solo no lo veria; la segunda direccion nombra el
+    #    extremo que se fue. Que el extremo que llega no salga nombrado es la limitacion declarada del comodin.
+    arrival = copy / "phase5_families" / "arrival.py"
+    intact_arrival = arrival.read_text(encoding="utf-8")
+    assert intact_arrival.count('"mental_status"') == 1
+    arrival.write_text(intact_arrival.replace('"mental_status",', "", 1), encoding="utf-8")
+    assert rows_of(copy) == base - 1
+    record = copy / "second_live_family_record.py"
+    intact_record = record.read_bytes()
+    record.write_bytes(intact_record + b'\n\ndef injected_record_reader(row):\n    return row["mental_status"]\n')
+    moved = review.reader_audit(str(copy))
+    assert rows_of(copy) == base, "una mudanza neta a cero: el conteo no la ve"
+    assert moved["unclassified"] == []
+    assert review.census_problems(str(copy)) == [f"{review.DECLARED_BUT_ABSENT} phase5_families/arrival.py::<module>"]
+    arrival.write_text(intact_arrival, encoding="utf-8")
+    record.write_bytes(intact_record)
+
+    # restaurado: vuelve a pasar, por las dos direcciones y por el conteo
+    assert review.census_problems(str(copy)) == [] and rows_of(copy) == base == 130
 
 
 def test_every_reader_has_a_class_a_consequence_row_and_a_guard_type():

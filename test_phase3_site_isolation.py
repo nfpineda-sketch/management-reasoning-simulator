@@ -39,6 +39,10 @@ def test_k1_the_executable_reader_audit_is_reproduced_from_the_source_with_the_d
     audit = review.reader_audit(str(ROOT))
     rows = [row for row in audit["rows"] if row["module"] not in review.MECHANISM_MODULES]
     live = sorted(f"{row['module']}::{row['function']}" for row in rows if row["where"] in review.LIVE and row["executable_read"])
+    # TD-800: reproducirse desde la fuente son DOS direcciones, y hasta el 2026-12-30 esta guarda solo pedia una. La
+    # segunda --que toda funcion que el censo nombra siga siendo un sitio de la fuente-- NOMBRA al culpable, igual que
+    # `unclassified`, en vez de dejar que un sitio que se muda solo mueva un conteo de la otra guarda.
+    assert review.census_problems(str(ROOT)) == []
     assert audit["unclassified"] == [] and len(live) == 32 and live == guards.live_reader_ids(str(ROOT)) == sorted(guards.READER_GUARDS)
     by_mechanism = Counter(row["mechanism"] for row in guards.READER_GUARDS.values())
     assert by_mechanism[guards.ROUTED] == 5 and by_mechanism[guards.LIVE_FIELD] == 13, by_mechanism
