@@ -121,3 +121,72 @@ ni fecha inventada, y **no se interrumpió a nadie para pedirlo**.
 `app.py`, `CLAUDE.md`, `demo-estable`. **Ningún registro sellado se reescribió**: el índice histórico sólo creció.
 Ninguna autoridad se amplió, lo que ve un residente no cambió en nada, no se envió ninguna comunicación externa y no
 se simuló ninguna revisión humana.
+
+---
+
+## 8. Cierre: las siete líneas integradas y el reparto final de las 226
+
+Añadido tras el informe anterior, con los dos últimos agentes ya entregados.
+
+**`phase-13-integration` = `49093494`**, con **siete** ramas: las cinco del informe más
+`phase-13-families-ff` (`9b664efd`, cuatro commits que la rama publicada antes no tenía) y
+`phase-13-point-guard` (`6755a5df`). Esta última **sustituye** a `phase-13-cert-triage`, que ya estaba integrada:
+renumera a 855–862 once citas de deuda que apuntaban a `TD-845`–`TD-849`, que son de la línea de GI y dicen otra
+cosa. El defecto lo introduje yo al integrar la rama equivocada, y queda reparado.
+
+**Integrar dejó dos pruebas rojas, y las dos se repararon por su vía legítima:** el documento sucesor se regeneró con
+su propio escritor, y el pin del índice histórico se movió **declarando qué entró** —de 161 a 165 registros, cinco
+sucesores nuevos, ninguna entrada anterior reescrita, con el valor previo escrito al lado—. Lo que esa constante
+protege no cambia: cualquier movimiento posterior vuelve a romperla.
+
+### El reparto final de las 226, que cambia la decisión de promoción
+
+**208 son defectos reales, y ninguna de las 226 se resuelve certificando.** La clase circular es **0 por
+construcción**: la vista previa ya la había resuelto antes de la corrida, y los cuatro archivos de linaje salieron
+verdes. Las causas, con cuántas explica cada una:
+
+| nº | causa |
+|---:|---|
+| 27 | la matriz nombra una `AMENDMENT_8_INTRAVASCULAR_BALANCE` que el linaje no tiene — **un** archivo, **una** clave |
+| 24 | una función eliminada en una reescritura sin avisar a sus tres consumidores — **reparada** |
+| 12 | se pasa el **adaptador** donde va el nombre del punto — **un** archivo, y lo cazó la guarda que `gi_bleed` ya tenía |
+| 11 | el conjunto publicado era de diez corridas y hoy son quince |
+| 6 | documento publicado desincronizado de su código |
+| 5 + 3 | `a1_text` y el lector del registro de deuda — **reparadas** |
+| 61 | cifras, conjuntos y nombres de enmienda fijados contra un árbol que después creció |
+| 59 | pendientes de leer una por una, en ~40 archivos (32 con **una** sola) |
+
+**Qué pasó en esos 180 commits, medido y no supuesto:** se reescribieron arneses sin actualizar a sus consumidores, y
+se fijaron cifras y conjuntos contra un banco y un linaje que después crecieron. **No es física rota: es acoplamiento
+no comprobado entre capas de prueba.** Entre 10 y 15 reparaciones cubren del orden de 150 de las 208.
+
+### Los 13 controles negativos: la lista de verificación de la promoción
+
+Trece pruebas **pasan sin la vista previa y fallan con ella**, y sus nombres lo dicen solos: afirman que el linaje
+**no** está certificado y que la compuerta sigue cerrada. Tras la promoción real **fallan igual, pero de verdad**. O
+llevan el marcador `real_core_lineage` —que el propio proyecto creó para esto, ya en 19 archivos— o hay que
+invertirlas. No son defectos: son el contrato de la promoción, y están nombradas una a una en el informe del triaje.
+
+### Las tres cifras publicadas que eran falsas
+
+El resolvedor del punto de región devolvía **el extremo superior** ante cualquier nombre no declarado, sin validar, en
+cinco de seis adaptadores. Las tres cifras afectadas **subestiman a la misma familia**, la única con autoridad viva:
+
+| medición | publicado | real |
+|---|---:|---:|
+| mecanismos específicos activos de `gi_bleed` | **0** | **53** |
+| familias con mecanismos activos | 9 | 10 |
+| alcanzables por la regla de desarrollo | 23 | 25 |
+
+La guarda que falla cerrado y la migración de los seis sitios **están integradas**: el efecto neto en los cuatro
+archivos afectados es **de 6 fallas a 1**, y la que queda es la trampa del `certified`, anterior y ajena. **Corregir
+las tres cifras en los documentos ya publicados es decisión docente**, no reparación, y no se hizo.
+
+### El hallazgo de familias que reordena la cola
+
+De las siete familias de la cola, **seis fallan el mismo observable** (`pulse_rate_bpm`) y la séptima lo reproduce por
+una razón medible: **no son once problemas, es uno**. El núcleo acierta la frecuencia exacta en 7 de 29 casos, y en
+los 7 porque la observada **es** la intrínseca —no hay taquicardia que explicar—; en los otros 22 la brecha **es
+exactamente el incremento declarado**. La ruta viable está demostrada sin tocar `clinical_core/` ni abrir enmienda: la
+infección febril declara el par y el canal se enciende, cerrando un 28,2 % y un 21,2 % de la brecha. Lo que falta son
+**diez declaraciones de dos campos que el núcleo ya tiene**, no once fisiologías nuevas.
