@@ -286,9 +286,19 @@ def test_g2_ninguna_pantalla_importa_este_paquete():
 
 
 def test_g3_el_paquete_es_un_directorio_y_no_mueve_el_censo_de_modulos_raiz():
+    """Lo que esta guarda protege es la afirmación de ESTE paquete, no una cifra compartida.
+
+    El censo cuenta los ``*.py`` de la raíz que no empiezan por ``test_``. Fijar su total aquí pondría roja esta prueba
+    cada vez que otra línea añade un módulo, que no es lo que este paquete afirma. Lo que afirma —y lo que se
+    comprueba— es que **no aporta ninguno**: su código vive en un directorio y su arnés empieza por ``test_``. El total
+    medido el 2026-12-30 era **370**, y va en el informe, no en un `assert` que no es suyo.
+    """
     import test_physiology_provenance as provenance
-    census_of_modules = provenance.reader_census()["application_root_modules"]
-    assert census_of_modules == 370, census_of_modules
+    counted = sorted(path.name for path in ROOT.glob("*.py") if not path.name.startswith("test_"))
+    assert provenance.reader_census()["application_root_modules"] == len(counted)
+    assert [name for name in counted if name.startswith("review_package")] == []
+    assert (ROOT / "review_package").is_dir() and not (ROOT / "review_package.py").exists()
+    assert Path(__file__).name.startswith("test_")
 
 
 def test_g4_el_documento_no_copia_el_estado_de_ninguna_compuerta():
