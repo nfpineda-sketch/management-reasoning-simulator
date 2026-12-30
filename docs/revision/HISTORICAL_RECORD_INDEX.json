@@ -377,6 +377,18 @@
       "record_digest": "fe4c58a168eb39b6e8bd4fb3388c17dadad1f842277948467e71f7ceb31ea928",
       "record_id": "TRAJECTORY_REVIEW_PACKAGE_V1"
     },
+    "PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "21e11164e3f9be1e02f678ebfef353600e8bf4a544375d4c8e8f4809cf22625f",
+      "record_id": "PHASE2_AMENDMENT_4_INVARIANCE_V2",
+      "record_digest": "acc56147dda46065f13d9d622ec9681365fe1da2ec8e1d7291280b416605ea5d"
+    },
+    "PHASE12_MECHANISM_MATRIX_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "c5e85b93c2d886e90bc59723c09cd05600705e7f66e6c0314090bd6e51118c74",
+      "record_id": "MECHANISM_MATRIX_MEASURED_V2",
+      "record_digest": "6a2bde93af9ca0c4118d9381fdd60550932e88c648260fc36ab0fcccc9ffc01f"
+    },
     "PHASE2_AMENDMENT_1.json": {
       "class": "LEGACY_UNVERSIONED",
       "file_sha256": "6e28a06613784c267bc08bb8ad423f06be73c29d7f38cc4baf12af1056967ee0"

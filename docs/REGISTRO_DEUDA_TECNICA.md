@@ -10111,6 +10111,21 @@ Desde entonces se abrieron las Enmiendas 5, 6 y 7.
    **`acs_70f_left_main` cambió de digesto**: la línea base declara `59be7ffcbe2c9e2c` y hoy deriva
    `77c7cae87b6f2c55…`. Ése es el hallazgo material, y es el único caso del banco con reserva de bomba 0,5.
 
+**RECONCILIADA el 2026-12-30 por `TD-803` (rama `phase-12-td803`), sin reescribir nada de lo que sigue.** Las dos
+preguntas que esta deuda dejaba abiertas tienen respuesta medida. (a) «¿Cuál de las tres enmiendas posteriores movió a
+ese paciente?»: **ninguna**. Lo movió `1e74fed4`, la reparación de `TD-597`, que cambió las **entradas** del núcleo y
+no su código; con el arribo histórico el núcleo de hoy reproduce el `BEFORE` entero byte a byte. (b) «¿Re-anclar a un
+árbol posterior o reparar un defecto?»: **ni lo uno ni lo otro**. El `BEFORE` se conserva y se **reconstruye**, y la
+medición de hoy se publica como **sucesora** junto a él. La prueba decía la verdad, y la línea base también: lo que
+estaba desfasado era compararlas entre sí con entradas distintas.
+
+**Corrección de una afirmación de esta misma entrada.** Dice que `acs_70f_left_main` «es el único caso del banco con
+reserva de bomba 0,5». Esa frase describe la **referencia fija de la Fase 2**, no al paciente: el caso nunca declaró
+una reserva de bomba, y desde `1e74fed4` el adaptador entrega 1,0. Medido sobre los 15 casos del censo de hoy,
+**ninguno** declara una reserva distinta de 1,0. `CLAUDE.md` repite la misma frase, y las mediciones que se apoyan en
+ella —entre ellas la de la séptima familia, que funda en ese 0,5 la congestión por precarga— están describiendo algo
+que el árbol ya no entrega. **Es una contradicción documental que señalo y no resuelvo en silencio**: va a `TD-804`.
+
 **Qué NO hacer, y por qué se deja abierta:** actualizar `BEFORE` a los valores de hoy haría la prueba verde
 borrando justo lo que protege. Lo que hace falta es **explicar** qué cambió en ese paciente y cuál de las tres
 enmiendas posteriores lo cambió; hasta entonces la prueba está diciendo la verdad y la línea base es la que está
@@ -11122,6 +11137,49 @@ medida y un control que distinga «una definición» de «una definición en tal
 
 ### TD-803 — la reparación de TD-597 dejó atrás dos mediciones que fijaban el árbol anterior
 
+**CERRADA (2026-12-30), rama `phase-12-td803`, por el punto 2 del mandato docente de ese día.** Las dos mediciones
+tienen **versión sucesora** y los `BEFORE` **no se tocaron**: siguen en sus módulos byte por byte y se **reconstruyen**
+en cada corrida. Las diez pruebas están en verde sin haber cambiado una sola expectativa para que lo estuvieran.
+
+**El hallazgo va primero: ninguna de las diez es un cambio de fisiología, y está medido de dos maneras.** (1) Con el
+**arribo histórico**, el núcleo de HOY —el candidato de la Enmienda 7, cuatro enmiendas después de `cc3dede`— devuelve
+el `BEFORE` entero **byte a byte**: los diez digestos por caso y el del conjunto
+(`da37e103384f9a1c906929c05be06d498f871acae4da95068774c0e30d5d136a`). No hubo que copiar ni fijar nada, porque
+`clinical_core/acs_reference.py` tiene **0 líneas de diff** contra `cc3dede`: la reconstrucción llama a la misma
+función que llamaba el adaptador de entonces. (2) Revertir **sólo** el adaptador de ACS en memoria, sin tocar el
+núcleo, deja los dos archivos enteros en verde (51 aprobadas, 0 fallas). Así que las Enmiendas 4, 5, 6 y 7 **no
+movieron a ningún paciente**, que es justo lo que el encabezado de la prueba afirma; lo desfasado era la medición.
+
+**Las cuatro clases del mandato:** censo **3** (el censo de casos y, con él, el paciente que `cases[0]` nombra),
+representación del arribo **7**, infraestructura **0** —la vista previa no causa ninguna: las dos fallas de la
+invariancia salen igual con ella y sin ella, y las ocho de la matriz sólo son *visibles* con ella porque sin ella el
+portón de linaje salta el archivo entero—, fisiología **0**.
+
+**El motivo exacto de la única diferencia que no es de censo:** el arribo de `acs_70f_left_main` cambió en **cinco**
+campos y en ninguno más (`pump_reserve` 0,5 → 1,0; `arrival_oxygen_debt` 20,0 → 0,0; `arrival_lactate_excess` 2,1 →
+0,0; `arrival_delivery_ratio` 0,34 → 1,0; `intrinsic_respiratory_rate` 16,0 → `None`). Los quince valores que el caso
+sí declara, `sbp` 104 incluida, son **idénticos**. De ahí cuelgan las seis diferencias de la matriz por **una** causa
+aguas arriba. Alcance clínico en los 61 minutos de ese paciente: presión, PAM, SpO₂, relleno, gasto y entrega
+**idénticos** (0,0); se mueven la FC (hasta 10,9 /min), la FR (hasta 10,0 /min) y el lactato (hasta 0,54 mmol/L).
+
+**Los sucesores** son dos registros sellados `VERSIONED` del contrato `P3-388`, indexados (159 → **161** entradas, diff
+del índice de 12 líneas añadidas y 0 quitadas): `docs/revision/PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json` y
+`docs/revision/PHASE12_MECHANISM_MATRIX_SUCCESSOR.json`. Llevan `supersedes: null` **a propósito y declarado**: el
+contrato exige que ese campo nombre un registro ya indexado y `index_problems` lo comprueba, y aquí los antecesores no
+son archivos sino **pines en código**; van enteros, con sus valores literales, en `succeeds_a_code_pin`.
+
+**Control adversarial, las dos mitades por separado:** +0,1 mmHg de sistólica en el arribo mueve los **15** digestos;
+una parte por millón en el retorno de `arterial_pressures`, inyectada **sobre una copia** de `clinical_core/` en un
+subproceso, mueve `c4e96b6c4bce35e2` → `0704c10abd4a6e4f` dejando el árbol con **0 líneas** de diff en el núcleo. No
+se usó una ganancia del perfil como control porque está **medido** que la mayoría es inerte en esta medición: corre
+sin escritores de enfermedad (`cc.run(anchors, (), …)`), y sin ellos no hay déficit que escalar — `gi_bleed_57m` cierra
+los 60 minutos con pulsión simpática 0,0. Esa inercia explica también por qué `acs_70f_left_main` fue el único que se
+movió: era el único cuyo **arribo** declaraba deuda, exceso y reserva.
+
+Expediente: `docs/PHASE12_TD803_MEASUREMENT_SUCCESSION.md`. Abre `TD-804`, que es la parte clínica y no se tapa.
+
+Lo que decía al abrirse, conservado:
+
 **ABIERTA (2026-12-30).** `1e74fed4` reparó un defecto real y declarado: el adaptador de ACS declaraba un caso y
 devolvía una referencia fija de la Fase 2 cuya sbp 104 es exactamente la de `acs_70f_left_main`. Tras la reparación los
 seis casos anclan con su propio arribo. **Bisección sobre árboles reales:** en `085cfd78` las dos mediciones están
@@ -12116,3 +12174,39 @@ estado ni de lo que ve el residente —el texto visible de un encuentro completo
 Y no se relajó ninguna guarda para obtener verde: la prueba queda **roja y declarada**.
 
 **Criterio de retiro:** una decisión docente elige 1 o 2; entonces `test_u25` vuelve a medir lo que dice medir.
+
+### TD-804 — el arribo certificado de ACS no lee la severidad de llegada, y el mapeo no lo declara
+
+**ABIERTA (2026-12-30), rama `phase-12-td803`. Es la mitad clínica de `TD-803`, y se deja abierta a propósito: no es
+una cifra que reajustar.**
+
+La reparación de `TD-597` (`1e74fed4`) hizo bien en dejar de devolver una referencia fija de la Fase 2 y pasar a leer
+el caso. Al hacerlo, el paciente de ACS **dejó de llegar con la severidad** que esa referencia llevaba: reserva de
+bomba 0,5 → 1,0, deuda de oxígeno 20,0 → 0,0, exceso de lactato 2,1 → 0,0, razón de entrega 0,34 → 1,0 y frecuencia
+respiratoria intrínseca 16,0 → `None`. Un ACS de tronco izquierdo llega hoy, a los ojos del núcleo, **con la bomba
+normal y sin deuda**.
+
+**Lo que no está declarado.** `CERTIFIED_ARRIVAL_MAPPINGS["acs"]["does_not_cover"]` nombra sólo la reserva cronotrópica
+y los arribos no sinusales; **no** dice que el mapeo no cubra la severidad de llegada. `ARRIVAL_AUTHORED_ITEMS` no la
+incluye, y el caso del banco no la declara por ninguna ruta: medido, **ninguno** de los 15 casos del censo declara una
+reserva de bomba distinta de 1,0, y sólo `pulmonary_embolism_61m` declara deuda de oxígeno y razón de entrega < 1.
+
+**Consecuencias medidas, ya visibles en mediciones publicadas.** La pulsión simpática del ACS pasó de llegada a causal;
+su oxígeno dejó de mover ninguna vía común; la compuerta específica del lactato se quedó sin nada que compuertar en ese
+paciente —la demostración de `test_d6` tuvo que re-anclarse en `gi_bleed_57m`, `gi_bleed_72f` y
+`pulmonary_embolism_61m`, de dos familias, con lo que queda **más amplia** que antes—; y el agua pulmonar del ACS dejó
+de ser el ejemplo de «dispara y no alcanza nada», clase que conserva **exactamente un** ejemplo
+(`aux.mechanics_efficiency <- respiratory_mechanics @ asthma`).
+
+**Contradicción documental que arrastra.** `TD-623` y `CLAUDE.md` llaman a `acs_70f_left_main` «el único caso del banco
+con reserva de bomba 0,5», y la medición de la séptima familia funda en ese 0,5 que la congestión por precarga alcanza
+a un paciente. Esa lectura describía la referencia fija, no al paciente, y el árbol ya no la entrega.
+
+**Por qué no la cierro yo.** Declarar una severidad de llegada para un caso de ACS es **elegir magnitudes** —reserva de
+bomba, deuda de oxígeno, exceso de lactato, razón de entrega—, que es exactamente lo que el mandato reserva a la
+decisión clínica. Es la misma pregunta que `C-D0` ya tenía abierta para la hemorragia digestiva, ahora también para
+ACS.
+
+**Criterio de retiro:** que una decisión clínica diga si los casos de ACS declaran severidad de llegada —y con qué
+magnitudes— o si el mapeo certificado **declara** que no la cubre; y, en cualquiera de los dos casos, que las
+mediciones que se apoyaban en la reserva de bomba 0,5 se vuelvan a leer con su nueva procedencia.

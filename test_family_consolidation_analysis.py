@@ -288,3 +288,17 @@ MEASURED = {
     "pathways": 11,
     "exercise_ceiling": 2,
 }
+
+#: **Versión sucesora (`TD-803`, mandato docente del 2026-12-30).** `MEASURED` de arriba no se toca: es el valor
+#: original, medido cuando el adaptador de ACS devolvía la referencia fija de la Fase 2. La reparación de `TD-597`
+#: (`1e74fed4`) hizo que ACS lea el caso que se está atendiendo, y con eso **ACS pasó de traer la pulsión simpática en
+#: la llegada a ejercerla causalmente**: `aux.sympathetic_drive <- sympathetic_drive` sube de 2 a 3 familias y el techo
+#: con él. `pathways` no se mueve. Es una diferencia de **representación del arribo**, no de fisiología: el núcleo no
+#: cambió (se mide en `test_phase2_amendment_4_invariance.py`). Motivo y clase por cifra, en
+#: `docs/revision/PHASE12_MECHANISM_MATRIX_SUCCESSOR.json`.
+MEASURED_SUCCESSOR_1 = {
+    "pathways": 11,
+    "exercise_ceiling": 3,
+    "pathway_at_the_ceiling": "aux.sympathetic_drive <- sympathetic_drive",
+    "supersedes": "MEASURED",
+}

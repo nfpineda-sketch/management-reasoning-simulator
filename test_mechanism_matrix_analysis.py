@@ -962,6 +962,21 @@ MEASURED = {
     "chosen_owner": None,
 }
 
+#: **Versión sucesora (`TD-803`, mandato docente del 2026-12-30).** `MEASURED` de arriba **no se toca**: son los valores
+#: originales, medidos cuando el adaptador de ACS devolvía una referencia fija de la Fase 2 en vez del caso. La
+#: reparación de `TD-597` (`1e74fed4`) declaró los seis pacientes de ACS del banco y les dio su propio arribo; el núcleo
+#: no cambió. De las cifras de `MEASURED` **sólo se mueve el censo**, y las otras nueve se vuelven a medir igual.
+#:
+#: Lo que esto NO es: ni una certificación, ni una magnitud aprobada, ni una autoridad ampliada, ni una validación
+#: clínica. El motivo exacto de cada diferencia, con su clase, está en
+#: `docs/revision/PHASE12_MECHANISM_MATRIX_SUCCESSOR.json`.
+MEASURED_SUCCESSOR_1 = {
+    **MEASURED,
+    "cases": 15,
+    "supersedes": "MEASURED",
+    "superseded_figures": ("cases",),
+}
+
 
 def measure(minutes: int = HORIZON_MIN) -> dict:
     """Todo lo medido, en una sola lectura reproducible."""

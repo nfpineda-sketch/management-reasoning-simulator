@@ -1,0 +1,165 @@
+# `TD-803` · Las dos mediciones que la reparación de `TD-597` dejó atrás, y sus versiones sucesoras
+
+Fecha: 2026-12-30. Rama: `phase-12-td803`, desde la cabeza publicada de `clinical-encounter-v0.13` (`1771791d`).
+Decisión que lo autoriza: **mandato docente del 2026-12-30, punto 2** («Autorizo medir primero el alcance de las
+diferencias y, cuando estén justificadas, emitir versiones sucesoras de las dos mediciones. No reescribas ni elimines
+los BEFORE históricos»). Deuda: cierra `TD-803`, reconcilia `TD-623`, abre `TD-804`.
+
+Distingo en todo el documento: **implementado** · **efectivamente probado** · **pendiente**.
+
+Lo que esto **no** es: ni una certificación, ni una magnitud aprobada, ni una autoridad ampliada, ni una validación
+clínica o educativa. `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y `PHASE2_AMENDMENT_7` sigue `CANDIDATE`.
+`clinical_core/` no se editó: **0 líneas de diff**, comprobado con `git diff --numstat -- clinical_core/` y fijado por
+una prueba.
+
+---
+
+## 1 · El hallazgo que va primero: **ninguna de las diez es un cambio de fisiología**
+
+Las diez pruebas rojas venían de **un solo commit** y de **ninguna enmienda**.
+
+La prueba decisiva es una reconstrucción: se le da al núcleo de **hoy** —el candidato de la Enmienda 7, cuatro
+enmiendas después de `cc3dede`— el **arribo histórico**, y devuelve el `BEFORE` entero **byte a byte**: los diez
+digestos por caso y el digesto del conjunto
+(`da37e103384f9a1c906929c05be06d498f871acae4da95068774c0e30d5d136a`). No hay que copiar nada ni fijar una tabla a
+mano, porque `clinical_core/acs_reference.py` tiene **0 líneas de diff** contra `cc3dede`: la reconstrucción llama a
+la misma función que llamaba el adaptador de entonces.
+
+La segunda medición, independiente: revertir **sólo** el adaptador de ACS en memoria, sin tocar el núcleo, deja los
+dos archivos enteros en verde — **51 aprobadas, 0 fallas** sobre el candidato de la Enmienda 7 con la vista previa.
+
+Así que las Enmiendas 4, 5, 6 y 7 **no movieron a ningún paciente de ninguna familia**, que es exactamente lo que el
+encabezado de `test_phase2_amendment_4_invariance.py` afirma. Lo que estaba desfasado era la medición, no el núcleo.
+
+## 2 · Qué pasó, medido sobre los árboles donde se escribió cada cifra
+
+`1e74fed4` («El punto de extensión del arribo») reparó un defecto real y declarado (`TD-597`): el adaptador de ACS
+**ignoraba el `case_id`** y devolvía una referencia fija de la Fase 2. La `sbp` 104 de esa referencia es exactamente
+la de `acs_70f_left_main`, y esa coincidencia tapaba el defecto. Tras la reparación el adaptador lee el caso que se
+está atendiendo y declara los **seis** pacientes de ACS del banco en vez de uno.
+
+| Árbol | Qué entregaba el adaptador de ACS | Las dos mediciones |
+|---|---|---|
+| `cc3dede` | la referencia fija de la Fase 2 | `BEFORE` se midió aquí |
+| `085cfd78` | la referencia fija de la Fase 2 | las dos **verdes** |
+| `1e74fed4` | el arribo del propio caso, seis casos | **diez** rojas |
+| `1771791d` (base de esta rama) | ídem | las mismas diez rojas |
+
+## 3 · Las cuatro clases del mandato, con cada diferencia en la suya
+
+| # | Aserción | Antes | Ahora | Clase |
+|---|---|---|---|---|
+| 1 | `invariance::test_no_case_…_declares_a_reserve` | `seen == 10` | 15 | **censo** |
+| 2 | `invariance::…derives_exactly_what_it_derived…` (cinco claves nuevas) | 10 claves | 15 claves | **censo** |
+| 3 | `invariance::…` · `acs_70f_left_main` | `59be7ffcbe2c9e2c` | `77c7cae87b6f2c55` | **representación del arribo** |
+| 4 | `matrix::test_h1` · `M["cases"]` | 10 | 15 | **censo** |
+| 5 | `matrix::test_c2` · `exercise_ceiling` | 2 | 3 | **representación del arribo** |
+| 6 | `matrix::test_d2` · veredicto del agua pulmonar del ACS | `ACTIVATED_WITH_NO_DEMONSTRATED_CONTRIBUTION` | `CONTRIBUTION_DEMONSTRATED_BY_REMOVING_ITS_OWN_WRITER` | **representación del arribo** |
+| 7 | `matrix::test_d6` · compuerta específica en `acs_70f_left_main` | 1 escritura, mueve | 0 escrituras, no mueve | **representación del arribo** |
+| 8 | `matrix::test_d7` · `written_and_not_read` | 2 vías | 1 vía | **representación del arribo** |
+| 9 | `matrix::test_e3` · órdenes sin vía común | `{asthma}` | `{acs, asthma}` | **representación del arribo** |
+| 10 | `matrix::test_g3` · `l3b_is_at_its_ceiling…` en ACS | `True` | `False` (y `l4_deficit…` `False` → `True`) | **representación** + **censo** |
+
+**Infraestructura: 0.** La vista previa de certificación no causa ninguna de estas diferencias: las dos fallas de la
+invariancia salen **igual con ella y sin ella**, y las ocho de la matriz sólo son *visibles* con ella porque sin la
+vista previa el portón de linaje salta ese archivo entero (40 saltadas). **Fisiología: 0**, por la §1.
+
+### 3.1 · El motivo exacto de la única diferencia que no es de censo
+
+El arribo de `acs_70f_left_main` cambió en **cinco** campos, y en ninguno más. Los quince valores que el caso sí
+declara —`sbp` 104 incluida— son **idénticos** en los dos árboles:
+
+| Campo | Referencia fija de la Fase 2 | El caso, por la regla certificada |
+|---|---|---|
+| `pump_reserve` | 0,5 | 1,0 |
+| `arrival_oxygen_debt` | 20,0 | 0,0 |
+| `arrival_lactate_excess` | 2,1 | 0,0 |
+| `arrival_delivery_ratio` | 0,34 | 1,0 |
+| `intrinsic_respiratory_rate` | 16,0 | `None` |
+
+De ahí cuelgan las seis diferencias de la matriz, por **una** causa aguas arriba: sin deuda de oxígeno ni exceso de
+lactato en la llegada, ese paciente pasa de **traer** la pulsión simpática a **ejercerla**, su oxígeno deja de cambiar
+ninguna escritura común, la compuerta del lactato se queda sin nada que compuertar, y retirarle su propio escritor del
+agua pulmonar **sí** mueve la trayectoria.
+
+**El alcance clínico, medido en los 61 minutos de ese paciente:** presión sistólica, diastólica, PAM, SpO₂, relleno
+capilar, gasto relativo y entrega relativa quedan **idénticos** (diferencia máxima 0,0). Se mueven la frecuencia
+cardíaca (hasta 10,9 /min: 91,8 → 83,1 al minuto 0, y la vieja derivaba hasta 94 mientras la nueva se queda plana), la
+frecuencia respiratoria (hasta 10,0 /min) y el lactato (hasta 0,54 mmol/L: la vieja aclaraba de 3,10 a 2,56, la nueva
+se queda en 3,10).
+
+## 4 · Las versiones sucesoras, con los siete elementos que el mandato enumera
+
+Los antecesores **no se tocan**. `BEFORE`, `BEFORE_DIGEST`, `mm.MEASURED` y `fca.MEASURED` siguen en sus módulos byte
+por byte, y las pruebas los vuelven a comprobar por lo que son. Lo que se añade:
+
+| Elemento del mandato | Dónde está |
+|---|---|
+| valores originales | `succeeds_a_code_pin.values` / `.pins` de cada registro, y los pines intactos en el código |
+| procedencia | bloque `provenance` del contrato `P3-388` (huella del código generador, pieza por pieza) |
+| candidatos | `cc3dede` para el antecesor; el candidato de la Enmienda 7 con su digesto para el sucesor |
+| entornos | `measured_on.environment`, incluida la razón de la vista previa |
+| digestos | el del conjunto antes y después, y `record_digest` sellando cada registro |
+| posibilidad de reconstrucción | `test_every_family_derives_exactly_what_it_derived_before_the_amendment`, que **reconstruye** el `BEFORE` en cada corrida |
+| motivo exacto de cada diferencia | `superseded_figures`, diez filas con su clase y su causa medida |
+
+Los dos registros sellados, `VERSIONED` bajo el contrato `P3-388` e indexados (159 → **161** entradas, diff del índice
+de **12 líneas añadidas y 0 quitadas**):
+
+- `docs/revision/PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json` (`PHASE2_AMENDMENT_4_INVARIANCE_V2`);
+- `docs/revision/PHASE12_MECHANISM_MATRIX_SUCCESSOR.json` (`MECHANISM_MATRIX_MEASURED_V2`).
+
+**Por qué los dos llevan `supersedes: null`, y no es un descuido.** El contrato exige que `supersedes` nombre un
+registro **ya indexado** en `docs/revision/`, y `historical_records.index_problems` lo comprueba (`SUCCESSOR_BROKEN`).
+Los antecesores de estas dos mediciones no son archivos: son **pines en código**. Usar `supersedes` para ellos rompería
+el índice. El antecesor va, entero y con sus valores literales, en el bloque `succeeds_a_code_pin` del cuerpo, que
+declara además por qué el campo va en nulo.
+
+## 5 · El control adversarial de cada sucesor
+
+Cada medición nueva tiene que **seguir mordiendo**, y las dos mitades de lo que un pin protege —las entradas y el
+código— se controlan por separado:
+
+| Control | Qué inyecta | Resultado medido |
+|---|---|---|
+| `…pin_still_bites_when_a_patient_really_moves` | +0,1 mmHg de sistólica en el arribo, en memoria | los **15** digestos se mueven |
+| `…bites_a_change_in_the_core_itself_measured_on_a_copy` | una parte por millón en el retorno de `arterial_pressures`, **sobre una copia** de `clinical_core/` en un subproceso | `c4e96b6c4bce35e2` → `0704c10abd4a6e4f`, y el árbol queda con **0 líneas** de diff en el núcleo |
+| `test_i2_…_still_bites_when_the_arrival_moves` | devolver a ACS la referencia fija, en memoria | **las diez** cifras vuelven a su valor anterior, y al salir vuelven a la sucesora |
+| `…restores_an_arrival_the_live_adapter_no_longer_gives` | nada: mide | los cinco campos difieren y **sólo** esos cinco; la reconstrucción no es una tautología |
+| `test_i3_the_core_is_not_edited_by_any_of_this` | nada: mide | `git diff --numstat -- clinical_core/` vacío |
+
+**Por qué el control del pin perturba el arribo y no una ganancia del perfil, medido y no supuesto:** la medición de
+la invariancia llama al núcleo **sin ningún escritor de enfermedad** (`cc.run(anchors, (), …)`), que es como se midió
+`BEFORE`. Sin escritores no hay déficit que las ganancias escalen, así que la mayoría es inerte aquí —`gi_bleed_57m`
+cierra los 60 minutos con pulsión simpática 0,0— y usarlas como control daría una **mordida falsa**. Esa misma inercia
+explica por qué `acs_70f_left_main` fue el único paciente que se movió: era el único cuyo **arribo** declaraba deuda,
+exceso de lactato y reserva de bomba, y por tanto el único con algo que el núcleo hiciera evolucionar.
+
+## 6 · Lo que la reparación dejó abierto, y que no se tapa (`TD-804`)
+
+El arribo certificado de ACS **no lee** la severidad de llegada que la referencia fija sí llevaba, y el mapeo
+certificado **no lo declara**: `CERTIFIED_ARRIVAL_MAPPINGS["acs"]["does_not_cover"]` nombra sólo la reserva
+cronotrópica y los arribos no sinusales. Medido sobre los 15 casos del censo de hoy: **ninguno** declara una reserva
+de bomba distinta de 1,0, y sólo `pulmonary_embolism_61m` declara deuda de oxígeno y razón de entrega < 1.
+
+**Contradicción documental que señalo y no resuelvo.** `TD-623` y `CLAUDE.md` dicen que `acs_70f_left_main` es «el
+único caso del banco con reserva de bomba 0,5». Esa frase describe la **referencia fija de la Fase 2**, no al
+paciente: el caso nunca declaró una reserva de bomba, y desde `1e74fed4` el adaptador entrega 1,0. Las mediciones que
+dependían de esa lectura —entre ellas la de la séptima familia, que apoya en ese 0,5 la congestión por precarga— están
+midiendo algo que el árbol ya no entrega. **Qué hacer con eso es una decisión clínica y docente**, no una cifra que
+reajustar: declarar una severidad de llegada para un caso de ACS significa elegir magnitudes (reserva de bomba, deuda
+de oxígeno, exceso de lactato, razón de entrega), que es exactamente lo que el mandato reserva. Es la misma pregunta
+que `C-D0` ya tenía abierta para la hemorragia digestiva, ahora también para ACS.
+
+## 7 · Implementado · efectivamente probado · pendiente
+
+**Implementado.** Los dos pines sucesores (`AFTER_TD597`/`AFTER_TD597_DIGEST`, `mm.MEASURED_SUCCESSOR_1`,
+`fca.MEASURED_SUCCESSOR_1`), la reconstrucción del `BEFORE`, los dos registros sellados e indexados, los cinco
+controles adversariales y este documento.
+
+**Efectivamente probado.** `test_mechanism_matrix.py` + `test_phase2_amendment_4_invariance.py`: **64 aprobadas, 0
+fallas** con la vista previa, y **24 aprobadas · 40 saltadas** sin ella (las dos que antes fallaban, aprobadas).
+Robusto al orden: con el control que muta el adaptador corrido **primero**, 40 aprobadas. El `BEFORE` se reconstruye
+byte a byte. `clinical_core/`: 0 líneas de diff. Censo de módulos raíz: **370**, sin cambio.
+
+**Pendiente, y no lo decido yo.** `TD-804` (la severidad de llegada de ACS) y la contradicción documental de la §6.

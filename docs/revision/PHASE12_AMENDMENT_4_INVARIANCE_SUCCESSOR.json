@@ -1,0 +1,134 @@
+{
+  "classes_found": {
+    "CENSUS": 1,
+    "INFRASTRUCTURE": 0,
+    "PHYSIOLOGY": 0,
+    "REPRESENTATION": 1
+  },
+  "date": "2026-12-30",
+  "decision_reference": "mandato docente del 2026-12-30, punto 2 (TD-803 y TD-623)",
+  "differences": {
+    "acs_70f_left_main": {
+      "class": "ARRIVAL_REPRESENTATION",
+      "core_is_unchanged": "el núcleo de hoy, con el arribo histórico, devuelve 59be7ffcbe2c9e2c y el BEFORE_DIGEST entero",
+      "fields": {
+        "arrival_delivery_ratio": {
+          "is_now": 1.0,
+          "was": 0.33999999999999997
+        },
+        "arrival_lactate_excess": {
+          "is_now": 0.0,
+          "was": 2.1
+        },
+        "arrival_oxygen_debt": {
+          "is_now": 0.0,
+          "was": 20.0
+        },
+        "intrinsic_respiratory_rate": {
+          "is_now": null,
+          "was": 16.0
+        },
+        "pump_reserve": {
+          "is_now": 1.0,
+          "was": 0.5
+        }
+      },
+      "is_now": "77c7cae87b6f2c55",
+      "open_finding": "TD-804: el arribo certificado de ACS no lee la severidad de llegada",
+      "reason": "el adaptador dejó de devolver la referencia fija de la Fase 2 y pasó a leer el caso; cambian cinco campos del arribo y ninguna línea del núcleo",
+      "was": "59be7ffcbe2c9e2c"
+    },
+    "census": {
+      "cases_added": [
+        "acs/acs_48m_wellens",
+        "acs/acs_52m_de_winter",
+        "acs/acs_54m_inferior",
+        "acs/acs_61m_posterior",
+        "acs/acs_66f_nonst"
+      ],
+      "class": "CENSUS",
+      "is_now": 15,
+      "not_physiology": "declarado ya por TD-623",
+      "reason": "1e74fed4 declaró los seis pacientes de ACS del banco en vez de uno",
+      "was": 10
+    },
+    "unchanged": {
+      "cases": [
+        "asthma/asthma_24f",
+        "asthma/asthma_49m",
+        "gi_bleed/gi_bleed_57m",
+        "gi_bleed/gi_bleed_72f",
+        "opioid/opioid_35m",
+        "opioid/opioid_67f",
+        "pulmonary_edema/pulmonary_edema_58m",
+        "pulmonary_embolism/pulmonary_embolism_33f",
+        "pulmonary_embolism/pulmonary_embolism_61m"
+      ],
+      "class": "NONE"
+    }
+  },
+  "digest": "288fb9df301b79e60aaabe2d026cf4f5b7afc81d499680729a47fb1b198de1d5",
+  "measured_on": {
+    "candidate": "the Amendment 7 candidate core",
+    "core_digest": "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08",
+    "environment": "python3.11, pytest, sin red; la vista previa de certificación no cambia ninguna de estas cifras",
+    "lineage_status": "PHASE2_AMENDMENT_7 sigue CANDIDATE: este registro no la certifica"
+  },
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-30",
+    "generating_code": {
+      "clinical_core": "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08",
+      "runtime_shadow_families.py": "520edf82dfda07b5abc84ce145fe3ef79428023f6c74c2c15d5a6283bd7f3fda",
+      "test_phase2_amendment_4_invariance.py::pins": "e9dd3fba83288ff801239914ae40185cb4a0f38b08ee1bdeaa77efc76c4ea0d4"
+    },
+    "generating_code_fingerprint": "7659c29a00bef920db5be83bca9cedb95e5d6d1f65e979884d169602b2f31f29",
+    "grant_id": null,
+    "record_id": "PHASE2_AMENDMENT_4_INVARIANCE_V2",
+    "record_schema_version": 1,
+    "source_data_digest": "dc92b38fa0ccf40e59a6469cd5718d1dba6eb5f4a4cef20b15c24d15d6ab2f1f",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "acc56147dda46065f13d9d622ec9681365fe1da2ec8e1d7291280b416605ea5d",
+  "record_type": "MEASUREMENT_SUCCESSION",
+  "statement": "La invariancia de la Enmienda 4, medida de nuevo tras la reparación de TD-597. No certifica nada, no aprueba ninguna magnitud y no amplía ninguna autoridad.",
+  "succeeds_a_code_pin": {
+    "digest": "da37e103384f9a1c906929c05be06d498f871acae4da95068774c0e30d5d136a",
+    "measured_on_candidate": "cc3dede",
+    "module": "test_phase2_amendment_4_invariance.py",
+    "pin": "BEFORE / BEFORE_DIGEST",
+    "reconstructible": "test_every_family_derives_exactly_what_it_derived_before_the_amendment",
+    "still_in_the_module_byte_for_byte": true,
+    "values": {
+      "acs/acs_70f_left_main": "59be7ffcbe2c9e2c",
+      "asthma/asthma_24f": "d91ac416d98d2405",
+      "asthma/asthma_49m": "a678f2df5c6d6d38",
+      "gi_bleed/gi_bleed_57m": "c4e96b6c4bce35e2",
+      "gi_bleed/gi_bleed_72f": "e03f29f1d3c78c3f",
+      "opioid/opioid_35m": "21627c47018113f0",
+      "opioid/opioid_67f": "4d397271c258b0a0",
+      "pulmonary_edema/pulmonary_edema_58m": "950cf64fe06fbf59",
+      "pulmonary_embolism/pulmonary_embolism_33f": "6f5b2df978f8d65a",
+      "pulmonary_embolism/pulmonary_embolism_61m": "3f827addb51bad89"
+    },
+    "why_supersedes_is_null": "El antecesor no es un archivo de docs/revision/ sino un pin en código, y el contrato exige que `supersedes` nombre un registro ya indexado. El antecesor va aquí, con sus valores literales, y no se toca."
+  },
+  "values": {
+    "acs/acs_48m_wellens": "75a4b9cee120bbb1",
+    "acs/acs_52m_de_winter": "5ef6a5b96fe58c42",
+    "acs/acs_54m_inferior": "3077ecb3fb83b25d",
+    "acs/acs_61m_posterior": "7c1b2346010c55a5",
+    "acs/acs_66f_nonst": "cd1c5a4a94e98c06",
+    "acs/acs_70f_left_main": "77c7cae87b6f2c55",
+    "asthma/asthma_24f": "d91ac416d98d2405",
+    "asthma/asthma_49m": "a678f2df5c6d6d38",
+    "gi_bleed/gi_bleed_57m": "c4e96b6c4bce35e2",
+    "gi_bleed/gi_bleed_72f": "e03f29f1d3c78c3f",
+    "opioid/opioid_35m": "21627c47018113f0",
+    "opioid/opioid_67f": "4d397271c258b0a0",
+    "pulmonary_edema/pulmonary_edema_58m": "950cf64fe06fbf59",
+    "pulmonary_embolism/pulmonary_embolism_33f": "6f5b2df978f8d65a",
+    "pulmonary_embolism/pulmonary_embolism_61m": "3f827addb51bad89"
+  }
+}
