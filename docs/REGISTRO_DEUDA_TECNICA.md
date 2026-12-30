@@ -12700,3 +12700,31 @@ otras dos sí permiten y lo que el mandato pide comprobar antes de ofrecer una c
 
 **Criterio de retiro:** que `FC-1` declare sus negativas con la misma forma que las otras dos, o que una decisión
 docente registre que para esta captura no hacen falta.
+
+### TD-841 — la docstring del laboratorio nombraba mal sus dos huecos de mapeo, en las dos mitades
+
+**Qué pasa.** `candidate_lab/session.py` declaraba que las órdenes que el mapeo del núcleo no representa en la
+hemorragia digestiva son «la norepinefrina y el procedimiento endoscópico». **Las dos mitades estaban mal**: el
+procedimiento endoscópico **sí** se representa —`runtime_shadow_families.py:646` refleja `endoscopy_at` del estado de
+la familia y se lo pasa a `gi_interventions`, con la latencia del motor y no una inventada— y el **ácido tranexámico
+no** se representa, porque el adaptador no lo menciona ni una vez (`grep -c tranexam runtime_shadow_families.py` → 0).
+De modo que la interconsulta de gastroenterología, que es como se pide el control de la fuente en la página viva,
+figuraba como hueco cuando es de lo poco que el núcleo sí mueve, y un antifibrinolítico escrito en el laboratorio se
+aceptaba sin que ningún documento dijera que el núcleo no lo ve.
+
+**Por qué importa.** El propio párrafo que estaba mal explica para qué sirve: «sin eso, la trayectoria del núcleo
+ignoraría la orden en silencio y quien revisa creería estar viendo al mismo paciente tratado con lo mismo». Una lista
+de huecos equivocada hace exactamente eso que dice evitar, y en la dirección peor: tranquiliza.
+
+**Qué se hizo.** Se corrigieron los dos nombres de la docstring, que es texto y no conducta: la detección del hueco
+nunca estuvo en esa lista, sino en que el adaptador no construya ningún escritor para la orden, y eso no se tocó. La
+página siguió publicando en rojo lo que no representa, antes y después.
+
+**Medición.** Las dos mitades se verificaron en la fuente, por separado, antes de tocar el comentario: la del
+procedimiento endoscópico leyendo el adaptador, y la del ácido tranexámico contando sus menciones. Lo halló la línea
+del laboratorio interactivo ejecutando catorce órdenes, una sesión por orden.
+
+**Qué queda abierto.** Que el ácido tranexámico se represente es una decisión clínica y de alcance, no una corrección:
+exige decidir qué le hace a la tasa de sangrado, que es una magnitud que nadie ha elegido. Queda en `C-D7` y en la
+escala de la tasa, no aquí.
+
