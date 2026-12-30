@@ -181,7 +181,7 @@ def p2x1a_text(relative: str) -> str:
 
 
 def p2x1a_bytes(relative: str) -> bytes:
-    return p2x1a_text(relative).encode("utf-8") if relative in REVERSAL else (ROOT / relative).read_bytes()
+    return p2x1a_text(relative).encode("utf-8")
 
 
 def p2x1a_sources(sources: dict) -> dict:
@@ -276,26 +276,26 @@ def _old_only(paths) -> list:
     return [p for p in paths if p.relative_to(ROOT).as_posix() not in _NEW_FILES]
 
 
-class _TreeFile:
-    """The file this stage changed as the closure left it, for a closed audit that reads it by path."""
+class _TreeFile(type(CORE_DIR)):
+    """The file this stage changed as the closure left it, for a closed audit that reads it by path.
 
-    def __init__(self, relative):
-        self.relative = relative
+    It IS a ``Path`` on purpose (``TD-762``), like the directory wrapper below: this view answers now for EVERY
+    source of the tree it rebuilds and not only for the files THIS stage declared, so a reader that LISTS the
+    package gets one of these for all of them -- and a wrapper that is not a ``Path`` has no ``str()``, no ordering
+    and none of the path operations those readers already do (``relative_to``, ``parts``, ``open``). Nothing is
+    stored: the relative name is derived from the path, so a derived path (``.parent``, ``/``) stays coherent.
+    """
+
+    @property
+    def relative(self):
+        """The name this view answers by, derived from the path instead of stored."""
+        return self.relative_to(ROOT).as_posix()
 
     def read_text(self, encoding="utf-8"):
         return p2x1a_text(self.relative)
 
     def read_bytes(self):
         return p2x1a_bytes(self.relative)
-
-    def relative_to(self, other):
-        return (ROOT / self.relative).relative_to(other)
-
-    def __getattr__(self, name):
-        return getattr(ROOT / self.relative, name)
-
-    def __fspath__(self):
-        return str(ROOT / self.relative)
 
 
 class _TreeDir:
@@ -305,18 +305,35 @@ class _TreeDir:
     def __init__(self, path=CORE_DIR):
         self.path = path
 
+    def _of_this_tree(self, relative) -> bool:
+        """A SOURCE of the tree this view rebuilds, not only a file THIS stage declared (``TD-762``).
+
+        Both doors below used to answer ``relative in REVERSAL``, so a module a LATER stage changed came back as
+        the live path and a reader that LISTED the package got its live bytes. A stage still reverses only its OWN
+        insertions: a module it did not declare is answered through the text door this view composes.
+        """
+        return (relative is not None and relative.startswith("clinical_core/")
+                and relative.endswith(".py") and relative not in _NEW_FILES)
+
+    def _as_this_tree_holds_it(self, paths):
+        kept = []
+        for item in paths:
+            relative = item.relative_to(ROOT).as_posix()
+            kept.append(_TreeFile(ROOT / relative) if self._of_this_tree(relative) else item)
+        return iter(kept)
+
     def __truediv__(self, name):
         target = self.path / name
         relative = target.relative_to(ROOT).as_posix() if ROOT in target.parents or target == ROOT else None
-        if relative in REVERSAL:
-            return _TreeFile(relative)
+        if self._of_this_tree(relative):
+            return _TreeFile(ROOT / relative)
         return _TreeDir(target) if target.is_dir() else target
 
     def glob(self, pattern):
-        return iter(_old_only(sorted(self.path.glob(pattern))))
+        return self._as_this_tree_holds_it(_old_only(sorted(self.path.glob(pattern))))
 
     def rglob(self, pattern):
-        return iter(_old_only(sorted(self.path.rglob(pattern))))
+        return self._as_this_tree_holds_it(_old_only(sorted(self.path.rglob(pattern))))
 
     def __getattr__(self, name):
         return getattr(self.path, name)

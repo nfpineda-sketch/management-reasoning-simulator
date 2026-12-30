@@ -43,7 +43,7 @@ def test_a1_la_compuerta_no_concede_y_una_de_las_razones_es_el_linaje_candidato(
 def test_a2_la_concesion_si_esta_re_ligada_correctamente_a_la_septima():
     """Re-ligar se hizo bien: el alcance está atado al núcleo nuevo. Lo que no arregla es la certificación."""
     grant = g.LIVE_GRANT
-    assert grant["grant_id"] == "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V12"
+    assert grant["grant_id"] == "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V13"
     assert grant["core_lineage"]["version_id"] == "PHASE2_AMENDMENT_7"
     assert grant["status"] == "ACTIVE_FOR_DEVELOPMENT_EXPERIMENT"
     assert grant["cases"] == ("gi_bleed_57m", "gi_bleed_72f")

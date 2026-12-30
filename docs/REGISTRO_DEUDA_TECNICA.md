@@ -11527,7 +11527,7 @@ deuda ya nombraba y que no son suyas: `test_i6[acs]` (`TD-611`), `test_d1` de la
 
 ---
 
-### TD-762 · La vista de cierre sustituye los archivos declarados **por `/` pero no por `glob`**, así que un mapa de fuentes construido con `rglob` lee los bytes reparados
+### TD-762 · La vista de cierre sustituye los archivos declarados **por `/` pero no por `glob`**, así que un mapa de fuentes construido con `rglob` lee los bytes reparados · **CERRADA** el 2026-12-30
 
 *2026-12-29, rama `phase-10-grant-rebind`. Abierta al cerrar `TD-690`: es la causa única de sus 3 rojos restantes.*
 
@@ -11574,6 +11574,40 @@ la etapa **no** hace, que es justo la excepción que el mandato prohíbe—.
 
 **Bloquea:** una certificación técnica **sin rojos** de la séptima enmienda. **No bloquea** la reconstrucción del
 linaje, que está probada por la cadena (`test_phase2_amendment_7_lineage.py`, 15 pruebas, verde).
+
+**CERRADA el 2026-12-30 (`FD-VIEW-01`), y el remedio que yo mismo prescribí era MÁS GRANDE que el necesario.** No hace
+falta delegar hacia adentro, y no hace falta que una etapa lleve las declaraciones de otra. La puerta del **texto** ya
+compone —`_widen_aN_view` parcha `_live`/`_live_text` de la etapa de abajo—, así que bastó con que las puertas del
+**listado** y de la **división** dejaran de preguntar «¿la declaré **yo**?» (`relative in REVERSAL`, sólo la tabla
+propia) y preguntaran «¿es una **fuente del árbol que esta vista reconstruye**?», respondiendo por la puerta del texto.
+Con eso, el envoltorio que **sobreviva** en la ruta responde bien y da igual cuál sea. Hizo falta una pieza más, y la halló la medición en la
+otra dirección: con las dos puertas compuestas, un lector que **lista** el paquete recibe un envoltorio de archivo para
+cada una de las 154 fuentes, y los envoltorios eran objetos llanos sin `__str__` —`str(p)` daba
+`'<…_TreeFile object at 0x…>'`—, así que se rompían `sorted()`, `relative_to` y `Path(p)`: **23 pruebas** de
+`test_clinical_core_collapse_audit.py`, `test_clinical_core_consciousness_audit.py` y
+`test_clinical_core_encephalopathy.py` se pusieron rojas. Los siete envoltorios de archivo **son** ahora `Path`, como
+los de directorio ya lo eran, con el nombre relativo **derivado** de la ruta; sobran y se fueron `__lt__`, `__gt__`,
+`relative_to`, `__getattr__` y `__fspath__`. Las 23 quedaron verdes. Alcance real: las **siete** etapas (`amendment_1.py` … `amendment_7.py`), no cinco; `closure_guard.py`
+**no** se tocó, porque su listado ya pasa los elementos tal cual.
+
+**Medido, las dos direcciones.** Los **tres** digestos que el intento anterior no movió recomputan ahora carácter por
+carácter, y los cinco van **5 / 5**: `closure_guard_P2X1A` `eca47d35…`, `lactate_slice` `3c4648e7…`,
+`tone_domain_on_the_live_tree` `a9634ffd…`. El mapa de fuentes que la vista entrega es **ya** el sellado `3afa71b2…`
+donde daba `21605c1b…`; los declarados leídos con bytes **vivos** pasaron de **14** a **0**; `common_untouched()` pasó
+de `False` con **15** tocados a **`True`** con **0**; `proofs()` va **23 / 23**, con **dos anclas únicas** por par —la viva para revertir y la de antes para **reinsertar**—, porque una guarda que ya existía mordió cuando el primer generador emitió un ancla de vuelta **vacía**: una declaración sin ella puede «funcionar» por **quitar de más**. El **control positivo exacto y los dos
+controles negativos no se tocaron y siguen mordiendo**. El digesto sellado de la sexta (`ca1481c8…`) sigue
+recomputando: **ningún digesto histórico se movió**. Las **tres rojas** de esta deuda están verdes, y la tercera
+—`test_phase3_amendment_2_integration::test_pi1_both_freeze_digests_recompute_exactly_under_the_closure_view_of_the_stage_that_knows_the_whole_chain`—
+se cerró de pasada. De las **124** del triaje: **124 → 15**, con las **109** de la causa A verdes y **0** rojas nuevas
+en esos 28 archivos.
+
+**Costo, dicho:** mover siete módulos de etapa movió el digesto del candidato sobre las **mismas 154 fuentes**, de
+`a6c97f4b…` a `a17518ca…`, y con él hizo falta la **séptima** re-ligación pura de linaje (presión **V13**,
+norepinefrina **V11**, el pin del par **en el sitio**). Nada de lo que la autoridad concede se movió y la condición
+`certified` de la compuerta no se tocó. Residuos declarados: `TD-810` (el anidamiento por la puerta de la ruta),
+`TD-811` (23 archivos declarados, de los cuales 7 son maquinaria), `TD-812` (cuatro mediciones que fijaban el defecto)
+y `TD-813` (la invariancia se midió aparte porque `test_b3` falla cerrado por la causa F). Registro:
+`docs/PHASE11_VIEW_CHAIN.md`.
 
 ---
 
@@ -11830,3 +11864,107 @@ queda declarado y **no abierto**.
 
 **Criterio de retiro:** `C-D27` decide el reparto; entonces
 `the_published_witnesses_do_not_reproduce_the_arrival_rate` deja de medir un residuo.
+
+---
+
+### TD-810 · La vista anidada de una etapa no compone por la puerta de la **ruta**, porque el instalador interior salta el envoltorio que no es un `Path`
+
+*2026-12-30, rama `phase-11-view-chain`. Hallada al reparar `TD-762`: es el residuo que la reparación **deja dicho**
+en vez de esconder.*
+
+**Qué pasa.** `amendment_1.amendment_1_tree(patch)` —y sus hermanas— instala su envoltorio reemplazando los atributos
+de módulo cuyo valor es un `Path`: `if isinstance(value, Path): patch.setattr(module, attribute, _A1Dir(value))`. Si
+el atributo ya lo ocupa el envoltorio de una etapa **exterior** que **no** es un `Path` (`_TreeDir`, `_A1Dir`,
+`_A2Dir`), el instalador lo **salta**, y la puerta de la ruta sigue respondiendo la que respondía la etapa de fuera.
+
+**Medido.** Dentro de `newest.amendment_2_tree()` y luego `a2.amendment_1_tree()` + `a1.closure_view()`, el objeto que
+responde por `bf.ROOT / 'clinical_core' / 'state.py'` es `amendment_3._A2File` —el de la **tercera** etapa—, así que
+devuelve el texto que dejó la **segunda** (`161cffa8…`). Ni el vivo (`25131908…`) ni el del cierre (`74bc9337…`). La
+puerta del **texto** de la primera enmienda, en ese mismo punto, **sí** devuelve `74bc9337…`, que es el SHA que el
+registro del cierre tiene para ese archivo: las dos puertas **discrepan**.
+
+**Por qué no bloquea.** El artefacto está **acotado y medido**: afecta exactamente a los dos archivos que la primera
+enmienda nunca supo que cambiaron (`clinical_core/state.py`, `clinical_core/integration.py`) y a ningún otro
+—`test_phase3_amendment_2_integration::test_pi1_the_nested_first_amendment_view_misreads_exactly_the_two_files_it_never_knew_were_changed`
+lo acota y esa aserción **no se tocó**—. Las vistas que el linaje usa de verdad (`closure_view()`,
+`amendment_N_tree()` desde la etapa vigente) componen bien, y los cinco digestos de congelamiento del cierre recomputan
+**5 / 5**.
+
+**Qué haría falta.** Que cada instalador reconozca los envoltorios de las etapas anteriores, como ya hacen
+`closure_guard._carries`/`_rebuilt` y los de `amendment_1`, en vez de mirar sólo `isinstance(value, Path)`. Es un
+cambio de la maquinaria de instalación, movería otra vez el digesto del candidato y obligaría a una octava
+re-ligación: **no se hizo**, y la reparación de `TD-762` no lo necesita.
+
+**Decisión pendiente:** técnica. Nadie la pidió.
+
+---
+
+### TD-811 · La séptima enmienda declara ahora **23** archivos, de los cuales 7 son módulos de etapa: la tabla de reversión mezcla fisiología, mecanismo y maquinaria de vistas
+
+*2026-12-30, rama `phase-11-view-chain`. Consecuencia declarada de la reparación de `TD-762`.*
+
+**Qué pasa.** `clinical_core/amendment_7.py::REVERSAL` es hoy la unión de **tres** tablas: `PHYSICS_REVERSAL` (2
+archivos, la fisiología de la etapa), `MECHANISM_REVERSAL` (21 archivos, la reparación en cascada de `TD-615`) y
+`LISTING_REVERSAL` (6 archivos, esta reparación). Las tres son inserciones de la **misma** etapa y las tres se prueban
+igual (`proofs()` **23 / 23**), pero sólo la primera es fisiología: las otras dos son **maquinaria**.
+
+**Por qué importa.** El digesto del núcleo cubre las 154 fuentes, y los módulos de etapa están entre ellas, así que
+cualquier reparación de la maquinaria de vistas **mueve el digesto del candidato** y cuesta una re-ligación de las tres
+piezas de autoridad. Van **siete**. Eso no es un defecto —es la garantía funcionando—, pero significa que el costo de
+tocar la maquinaria crece con cada etapa nueva, y que un lector del registro de la séptima ve 23 archivos «enmendados»
+cuando la enmienda **clínica** son 2.
+
+**Lo que NO se hizo:** no se sacó ningún módulo de etapa del digesto, no se partió la tabla en registros distintos y
+no se cambió qué cubre el digesto. Cualquiera de las tres cosas sería aflojar lo que protege.
+
+**Decisión pendiente:** técnica y de gobernanza. ¿La maquinaria de vistas debería vivir **fuera** de lo que el digesto
+del núcleo cubre, como ya vive la infraestructura de la Fase 3? No se propuso.
+
+---
+
+### TD-812 · Tres mediciones del triaje y una del arnés anidado fijaban el defecto, y la reparación las dejó obsoletas
+
+*2026-12-30, rama `phase-11-view-chain`. Dicha, no escondida.*
+
+**Qué pasó.** Cuatro pruebas verdes en `20e062e1` se pusieron **rojas** con la reparación, porque afirmaban que el
+defecto existía: `test_phase11_cert_triage::test_b2` (14 declarados con bytes vivos), `::test_c1` (el mapa **no** es el
+sellado), `::test_d1` (15 archivos tocados) y
+`test_phase3_amendment_2_integration::test_pi1_the_nested_first_amendment_view_misreads…` (el anidado lee el disco).
+Las cuatro se actualizaron a lo que **miden hoy**, con la cifra de antes dicha en el cuerpo de cada una.
+
+**Por qué no es aflojar una garantía.** Ninguna de las cuatro protege una propiedad del simulador: las tres primeras
+son la **capa de medición del triaje**, cuyo trabajo es decir qué se midió, y la cuarta **acota** un artefacto del
+arnés, y esa cota —exactamente dos archivos y ningún otro— **no se tocó**. El control positivo exacto y los dos
+controles negativos del triaje **no se tocaron** y siguen mordiendo. La clasificación de las 124 **no se tocó**: es el
+registro de la corrida 52653667866, y lo que una reparación cambia es el estado del árbol, no lo que aquella corrida
+midió.
+
+**El residuo:** `docs/PHASE11_CERT_TRIAGE.md` describe la causa A en presente y su remedio como «cinco módulos de
+etapa + delegación». La medición dice que son **siete** módulos y **sin** delegación. El dossier del triaje **no se
+reescribió** —es el registro de un diagnóstico— y la corrección vive en `docs/PHASE11_VIEW_CHAIN.md` §2, que lo
+nombra.
+
+**Decisión pendiente:** ninguna. Queda dicho.
+
+---
+
+### TD-813 · `test_phase2_amendment_6_lineage::test_b3` mide la invariancia sobre pacientes por un camino que falla cerrado, así que la de esta reparación se midió aparte
+
+*2026-12-30, rama `phase-11-view-chain`. Previa: es la **causa F** del triaje (`TD-802`), vista desde otro lado.*
+
+**Qué pasa.** El arnés de invariancia sobre pacientes de la sexta enmienda pide
+`adaptador.profile("CENTER_REFERENCE")`, y el perfil falla cerrado con «`'CENTER_REFERENCE'` no es un punto de perfil
+declarado: usa `'committed_default'`, `'midpoint'`, `'lower'` o `'upper'`. Un nombre de testigo de una región **NO** es
+un punto de perfil». Es la contradicción entre el nombre del **testigo de región** y el nombre del **punto de perfil**,
+ya declarada.
+
+**Qué se hizo en su lugar.** La invariancia obligatoria de esta reparación se midió **aparte**, con el mismo
+procedimiento y el punto de perfil que el adaptador sí declara (`committed_default`), contra el árbol de `20e062e1`
+materializado con `git archive`: **61 derivadas y 61 estados idénticos** en los dos casos de GI, y el digesto de la
+trayectoria **idéntico** (`6f9875b6…`, `be7ad89a…`), que es lo que corresponde a un cambio que no añade ningún campo
+al perfil.
+
+**Lo que NO se hizo:** no se tocó `test_b3`, no se cambió el nombre del testigo ni el del punto de perfil, y no se
+persiguió la causa F, que el encargo mandó dejar.
+
+**Decisión pendiente:** la de `TD-802`. Sin cambios.

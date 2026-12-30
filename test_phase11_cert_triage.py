@@ -65,10 +65,16 @@ def test_b1_el_recorrido_esconde_los_archivos_propios_de_la_ultima_etapa(recorri
     assert recorrido["propios_de_la_ultima_etapa_en_el_recorrido"] == []
 
 
-def test_b2_y_devuelve_los_bytes_vivos_de_todos_los_archivos_que_la_septima_declara(recorrido):
-    """La otra parte no: ninguno de los declarados se lee como lo dejó la sexta."""
-    assert recorrido["declarados_con_bytes_vivos"], "sin esto no habría nada que clasificar"
-    assert recorrido["declarados_con_bytes_historicos"] == []
+def test_b2_y_ahora_devuelve_los_bytes_de_la_sexta_de_todos_los_declarados(recorrido):
+    """La otra parte del trabajo, REPARADA (``TD-762``, 2026-12-30).
+
+    Lo que esta misma medición daba ANTES de la reparación, y por lo que la causa A existía: **14** archivos
+    declarados leídos con sus bytes VIVOS y **0** leídos como los dejó la sexta. Ahora da exactamente lo contrario.
+    No se aflojó nada: la primera aserción nombraría cualquier archivo declarado que volviera a leerse vivo, que es
+    la misma mordida en el otro sentido.
+    """
+    assert recorrido["declarados_con_bytes_vivos"] == []
+    assert len(recorrido["declarados_con_bytes_historicos"]) >= 14
 
 
 # -- 3 · el control, en las dos direcciones --------------------------------------------------------------------------
@@ -78,8 +84,11 @@ def control():
     return triaje.control_del_mapa_de_fuentes()
 
 
-def test_c1_antes_del_control_el_digesto_no_es_el_sellado(control):
-    assert control["antes"] != control["sellado"]
+def test_c1_la_vista_sola_devuelve_ya_el_digesto_sellado(control):
+    """ANTES de la reparación de ``TD-762`` la vista sola daba ``21605c1b…`` y hacía falta el control positivo para
+    llegar al sellado ``3afa71b2…``. Ahora la vista lo devuelve por sí misma. El control positivo sustituye los
+    mismos digestos y da el mismo valor, así que ``c2`` sigue probando lo que probaba, y ``c3`` sigue mordiendo."""
+    assert control["antes"] == control["sellado"]
 
 
 def test_c2_el_control_positivo_devuelve_el_digesto_sellado_exacto(control):
@@ -102,9 +111,12 @@ def segunda():
     return triaje.segunda_puerta()
 
 
-def test_d1_la_guarda_de_bytes_declara_tocados_los_archivos_de_la_reparacion_en_cascada(segunda):
-    assert segunda["common_untouched"] is False
-    assert segunda["tocados"] and segunda["todos_declarados_por_la_septima"] is True
+def test_d1_la_guarda_de_bytes_ya_no_declara_tocado_ningun_archivo_del_cierre(segunda):
+    """ANTES de la reparación de ``TD-762`` esta guarda declaraba TOCADOS exactamente los **15** archivos de cierre
+    de la reparación en cascada, los 15 declarados por la séptima. Ahora no declara ninguno, y las otras tres
+    condiciones del cierre —que ya estaban en pie— siguen en pie (``d2``)."""
+    assert segunda["common_untouched"] is True
+    assert segunda["tocados"] == []
 
 
 def test_d2_y_las_otras_tres_condiciones_del_cierre_siguen_en_pie(segunda):

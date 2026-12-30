@@ -73,7 +73,7 @@ PINNED_FINGERPRINT_ANTERIOR_000 = "8e11431c4ec3f34e233293b336b6da3e9e8c35e58930b
 #: emite la V12 de presión y la V10 de norepinefrina, y el documento cita el nombre de la vigente. No cambiaron la
 #: fisiología, ni el inventario, ni la secuencia, ni la separación, ni el alcance de ninguna concesión: cambió el
 #: nombre que se cita y el conteo de superadas (18 → 20).
-PINNED_FINGERPRINT = "e446f4b55665609b41f2ec9868f94825db3a3c50c6a518d03b5f1cc1662f4bbd"
+PINNED_FINGERPRINT = "48faad4f9928331f40d16507a458a1b9a1800d912397c27611ce1edaec09cfc0"
 
 
 # == A · la capa: un valor heredado no se puede vestir de certificado ===========================================
@@ -108,7 +108,11 @@ def test_a1b_the_grant_is_resolved_and_a_superseded_one_cannot_certify():
     # reparación de la cascada movió el digesto del candidato de la séptima enmienda sobre sus mismas 154 fuentes.
     # Añade la V11 de presión y la V9 de norepinefrina a las superadas. La cifra es un conteo declarado; lo que la
     # línea protege no se toca, y la segunda mitad lo sigue exigiendo igual.
-    assert len(MEASURED["superseded_grants"]) == 20 and not (set(MEASURED["superseded_grants"]) & live)
+    # *[2026-12-30, `TD-762`, FD-VIEW-01]* 20 -> 22: la **séptima** re-ligación pura de linaje, porque componer la
+    # puerta del LISTADO de la vista histórica movió el digesto del candidato de la séptima enmienda sobre sus mismas
+    # 154 fuentes. Añade la V12 de presión y la V10 de norepinefrina a las superadas. La cifra es un conteo declarado;
+    # lo que la línea protege no se toca, y la segunda mitad lo sigue exigiendo igual.
+    assert len(MEASURED["superseded_grants"]) == 22 and not (set(MEASURED["superseded_grants"]) & live)
     message = MEASURED["controls"]["a_superseded_grant"]
     assert "sustituida" in message and "sbp" in message, message
     # el control del control: el MISMO testigo con la concesión viva sí construye la lectura
@@ -293,6 +297,9 @@ def test_e2_the_measurement_fingerprint_is_pinned():
     # *[2026-12-29]* Huella nueva: el documento se regeneró porque el censo de módulos raíz pasó de 369 a 370
     # (`runtime_respiratory_view.py`, `TD-605`) y porque las re-ligaciones de las Enmiendas 6 y 7 añadieron cuatro
     # concesiones superadas. La guarda sigue siendo la misma: el documento publicado ES el que genera el código.
+    # *[2026-12-30, `TD-762`, FD-VIEW-01]* Huella nueva otra vez, por la **séptima** re-ligación pura de linaje: dos
+    # concesiones superadas más (presión V12, norepinefrina V10) y el digesto del candidato de la séptima sobre sus
+    # mismas 154 fuentes. El documento se regeneró con su propio generador y **no** se editó a mano.
     assert pp.measurement_fingerprint(MEASURED) == PINNED_FINGERPRINT
 
 

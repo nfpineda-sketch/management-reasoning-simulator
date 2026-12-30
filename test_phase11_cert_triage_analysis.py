@@ -19,6 +19,14 @@ Qué mide, y con qué control:
   **tocados** exactamente los 15 archivos de cierre que la reparación en cascada nombra.
 
 Fuente de la clasificación: `docs/PHASE11_CERT_TRIAGE.md`.
+
+*[2026-12-30, `TD-762` REPARADA]* Las dos puertas están cerradas y esta capa lo MIDE con los mismos
+instrumentos, sin cambiar ninguno: `puerta_del_recorrido()` devuelve 0 declarados con bytes vivos donde daba
+14, `control_del_mapa_de_fuentes()["antes"]` es ya el digesto sellado donde daba `21605c1b…`, y
+`segunda_puerta()` no declara tocado ningún archivo donde declaraba 15. El control positivo y los dos
+negativos se conservan intactos y siguen mordiendo. La CLASIFICACIÓN de las 124 no se toca: es el registro de
+la corrida 52653667866 y lo que una reparación cambia es el estado del árbol, no lo que aquella corrida midió.
+Reparación: `docs/PHASE11_VIEW_CHAIN.md`.
 """
 
 from __future__ import annotations

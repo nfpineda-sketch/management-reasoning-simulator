@@ -129,13 +129,25 @@ def test_pi1_the_nested_first_amendment_view_misreads_exactly_the_two_files_it_n
         with monkeypatch.context() as patch:
             a2.amendment_1_tree(patch)
             nested = _freeze_files(a1.closure_view)
+            # la puerta del TEXTO de la propia Enmienda 1, leida DENTRO de la vista (fuera de ella leeria el disco)
+            por_texto = {relative: hashlib.sha256(a1.p2x1a_text(relative).encode("utf-8")).hexdigest()
+                         for relative in ("clinical_core/state.py", "clinical_core/integration.py")}
     assert closure.keys() == nested.keys()
     assert sorted(path for path in closure if closure[path] != nested[path]) == ["clinical_core/integration.py",
                                                                                  "clinical_core/state.py"]
     assert "clinical_core/state.py" not in a1.REVERSAL and "clinical_core/integration.py" not in a1.REVERSAL
+    # *[2026-12-30, `TD-762` reparada]* QUE lee el anidado cambio, y la medicion lo dice en vez de esconderlo. Antes
+    # de componer la puerta del listado leia el texto CRUDO del disco -el de la etapa vigente-; ahora lo responde el
+    # envoltorio de la etapa que esta EN la ruta, que en este anidamiento es el de la TERCERA (``_A2File``), porque
+    # ``amendment_1_tree`` solo reemplaza atributos cuyo valor es un ``Path`` y ese envoltorio no lo es, asi que el
+    # instalador interior lo salta. El artefacto del arnes SIGUE siendo el mismo y sigue acotado a estos dos archivos:
+    # el anidado no responde ni el texto vivo ni el del cierre, y la puerta del TEXTO de la propia Enmienda 1 si
+    # responde el del cierre. Que las dos puertas discrepen aqui es ese artefacto, declarado y no reparado.
     for relative in ("clinical_core/state.py", "clinical_core/integration.py"):
         live = hashlib.sha256((_root() / relative).read_bytes()).hexdigest()
-        assert nested[relative] == live and closure[relative] != live        # el anidado lee el texto CRUDO del disco (hoy, el de la etapa vigente)
+        assert nested[relative] != live and closure[relative] != live        # ya no es el texto crudo del disco
+        assert nested[relative] != closure[relative]                         # y tampoco el del cierre: el artefacto sigue
+        assert por_texto[relative] == closure[relative]                      # la puerta del texto SI da el del cierre
         assert relative in a2.REVERSAL                                       # y la Enmienda 2 SI declara su reversion
 
 

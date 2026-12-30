@@ -231,7 +231,7 @@ def a3_text(relative: str) -> str:
 
 
 def a3_bytes(relative: str) -> bytes:
-    return a3_text(relative).encode("utf-8") if relative in REVERSAL else (ROOT / relative).read_bytes()
+    return a3_text(relative).encode("utf-8")
 
 
 def a3_sources(sources: dict) -> dict:
@@ -386,26 +386,26 @@ def _widen_a3_view(patch) -> None:
     _hide_the_anchor_field(patch)
 
 
-class _A3File:
-    """A file this stage changed, as the THIRD amendment left it, for a reader that reaches it by path."""
+class _A3File(type(CORE_DIR)):
+    """A file this stage changed, as the THIRD amendment left it, for a reader that reaches it by path.
 
-    def __init__(self, relative):
-        self.relative = relative
+    It IS a ``Path`` on purpose (``TD-762``), like the directory wrapper below: this view answers now for EVERY
+    source of the tree it rebuilds and not only for the files THIS stage declared, so a reader that LISTS the
+    package gets one of these for all of them -- and a wrapper that is not a ``Path`` has no ``str()``, no ordering
+    and none of the path operations those readers already do (``relative_to``, ``parts``, ``open``). Nothing is
+    stored: the relative name is derived from the path, so a derived path (``.parent``, ``/``) stays coherent.
+    """
+
+    @property
+    def relative(self):
+        """The name this view answers by, derived from the path instead of stored."""
+        return self.relative_to(ROOT).as_posix()
 
     def read_text(self, encoding="utf-8"):
         return a3_text(self.relative)
 
     def read_bytes(self):
         return a3_bytes(self.relative)
-
-    def relative_to(self, other):
-        return (ROOT / self.relative).relative_to(other)
-
-    def __getattr__(self, name):
-        return getattr(ROOT / self.relative, name)
-
-    def __fspath__(self):
-        return str(ROOT / self.relative)
 
 
 class _A3Dir(type(CORE_DIR)):
@@ -419,6 +419,16 @@ class _A3Dir(type(CORE_DIR)):
     THIS object, its own filter composes on top of ours, and each stage hides exactly its own files.
     """
 
+    def _of_this_tree(self, relative) -> bool:
+        """A SOURCE of the tree this view rebuilds, not only a file THIS stage declared (``TD-762``).
+
+        Both doors below used to answer ``relative in REVERSAL``, so a module a LATER stage changed came back as
+        the live path and a reader that LISTED the package got its live bytes. A stage still reverses only its OWN
+        insertions: a module it did not declare is answered through the text door this view composes.
+        """
+        return (relative is not None and relative.startswith("clinical_core/")
+                and relative.endswith(".py") and relative not in OWN)
+
     def _own_hidden(self, paths):
         kept = []
         for item in paths:
@@ -427,7 +437,7 @@ class _A3Dir(type(CORE_DIR)):
             except ValueError:
                 relative = None
             if relative not in OWN:
-                kept.append(item)
+                kept.append(_A3File(ROOT / relative) if self._of_this_tree(relative) else item)
         return iter(kept)
 
     def glob(self, pattern):
@@ -445,7 +455,7 @@ class _A3Dir(type(CORE_DIR)):
             relative = target.relative_to(ROOT).as_posix()
         except ValueError:
             relative = None
-        return _A3File(relative) if relative in REVERSAL else target
+        return _A3File(ROOT / relative) if self._of_this_tree(relative) else target
 
 
 def _install_a3_paths(patch) -> None:
