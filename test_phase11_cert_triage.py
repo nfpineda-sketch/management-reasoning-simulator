@@ -1,0 +1,137 @@
+"""Las 124 fallas de la certificación técnica de la Enmienda 7, con su control positivo y su control negativo.
+
+Esta capa **no repara nada**: clasifica. No relaja ninguna guarda, no excluye ningún nombre, no añade ninguna
+excepción y no toca ninguna tolerancia. La Enmienda 7 sigue `CANDIDATE` y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en
+`False`; la última prueba de este archivo lo comprueba.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+
+import pytest
+
+import test_phase11_cert_triage_analysis as triaje
+
+
+# -- 1 · la partición ----------------------------------------------------------------------------------------------
+
+def test_a1_las_124_estan_clasificadas_una_sola_vez_cada_una():
+    assert len(triaje.CLASIFICACION) == triaje.CORRIDA["fallas_unicas"] == 124
+    assert len(set(triaje.CLASIFICACION)) == 124
+
+
+def test_a2_cada_causa_declara_el_numero_de_pruebas_que_le_corresponde():
+    contado = Counter(triaje.CLASIFICACION.values())
+    assert dict(contado) == {clave: causa["pruebas"] for clave, causa in triaje.CAUSAS.items()}
+    assert sum(causa["pruebas"] for causa in triaje.CAUSAS.values()) == 124
+
+
+def test_a3_cada_causa_lleva_clase_del_encargo_y_evidencia():
+    clases = {"TD-762 (ampliada)", "regresión del candidato", "regresión del candidato, declarada",
+              "previa al candidato", "previa al candidato, declarada"}
+    for clave, causa in triaje.CAUSAS.items():
+        assert causa["clase"] in clases, (clave, causa["clase"])
+        assert causa["evidencia"] and all(isinstance(linea, str) and linea for linea in causa["evidencia"]), clave
+        assert isinstance(causa["bloquea"], bool)
+
+
+def test_a4_las_clases_vacias_del_encargo_quedan_dichas_con_su_razon():
+    assert set(triaje.CLASES_VACIAS) == {"ambiental", "de reproducibilidad u orden",
+                                         "parada de autoridad declarada"}
+    for razon in triaje.CLASES_VACIAS.values():
+        assert len(razon) > 40
+    #: ninguna de las 124 cae en una clase vacía
+    assert not set(triaje.CLASIFICACION.values()) & set(triaje.CLASES_VACIAS)
+
+
+def test_a5_cuantas_cierra_esta_ruta_y_cuantas_no():
+    """121 por la ruta técnica del linaje activo; 3 son rojas ya decididas, dos con prohibición expresa de tocarlas."""
+    bloquean = sum(c["pruebas"] for c in triaje.CAUSAS.values() if c["bloquea"])
+    no = sum(c["pruebas"] for c in triaje.CAUSAS.values() if not c["bloquea"])
+    assert (bloquean, no) == (121, 3)
+    assert bloquean + no == 124
+
+
+# -- 2 · la puerta del recorrido -------------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def recorrido():
+    return triaje.puerta_del_recorrido()
+
+
+def test_b1_el_recorrido_esconde_los_archivos_propios_de_la_ultima_etapa(recorrido):
+    """La puerta hace una parte de su trabajo: por eso el defecto no salta a la vista."""
+    assert recorrido["propios_de_la_ultima_etapa_en_el_recorrido"] == []
+
+
+def test_b2_y_devuelve_los_bytes_vivos_de_todos_los_archivos_que_la_septima_declara(recorrido):
+    """La otra parte no: ninguno de los declarados se lee como lo dejó la sexta."""
+    assert recorrido["declarados_con_bytes_vivos"], "sin esto no habría nada que clasificar"
+    assert recorrido["declarados_con_bytes_historicos"] == []
+
+
+# -- 3 · el control, en las dos direcciones --------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def control():
+    return triaje.control_del_mapa_de_fuentes()
+
+
+def test_c1_antes_del_control_el_digesto_no_es_el_sellado(control):
+    assert control["antes"] != control["sellado"]
+
+
+def test_c2_el_control_positivo_devuelve_el_digesto_sellado_exacto(control):
+    """Exacto, no «parecido»: el mismo digesto que el paquete fijó al congelarse."""
+    assert control["control_positivo"] == control["sellado"]
+    assert control["archivos_sustituidos"] >= 14
+
+
+def test_c3_el_control_negativo_muerde(control):
+    """Un byte distinto en un solo archivo, o ceros, y el digesto ya no es el sellado."""
+    assert control["control_negativo_un_archivo"] != control["sellado"]
+    assert control["control_negativo_ceros"] != control["sellado"]
+    assert control["control_negativo_un_archivo"] != control["control_negativo_ceros"]
+
+
+# -- 4 · la segunda puerta --------------------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def segunda():
+    return triaje.segunda_puerta()
+
+
+def test_d1_la_guarda_de_bytes_declara_tocados_los_archivos_de_la_reparacion_en_cascada(segunda):
+    assert segunda["common_untouched"] is False
+    assert segunda["tocados"] and segunda["todos_declarados_por_la_septima"] is True
+
+
+def test_d2_y_las_otras_tres_condiciones_del_cierre_siguen_en_pie(segunda):
+    """La causa es una lectura de bytes, no una reversión rota: lo demás del cierre verifica."""
+    assert segunda["reversal_proven"] is True
+    assert segunda["closure_digest_recomputes"] is True
+    assert segunda["closure_record_states_it"] is True
+
+
+# -- 5 · lo que el triaje NO cambia -----------------------------------------------------------------------------------
+
+@pytest.mark.real_core_lineage
+def test_e1_la_compuerta_real_sigue_negando_solo_la_certificacion():
+    """Sin vista previa y sin vistas instaladas: la única condición negada es que la séptima no está certificada."""
+    import runtime_shadow_evidence as ev
+    veredicto = ev.core_lineage_verdict()
+    assert veredicto["failed"] == ["active_core_certified"], veredicto
+    assert veredicto["active_core"] == "PHASE2_AMENDMENT_7"
+    assert veredicto["status"] == "CANDIDATE"
+
+
+def test_e2_clasificar_no_promueve_nada():
+    import runtime_shadow as shadow
+    assert shadow.COMMON_CORE_RUNTIME_AUTHORITY is False
+
+
+def test_e3_el_censo_de_modulos_raiz_no_se_mueve():
+    """Las dos capas llevan prefijo `test_`, así que el censo sellado sigue donde estaba."""
+    import test_physiology_provenance as provenance
+    assert provenance.reader_census()["application_root_modules"] == 370
