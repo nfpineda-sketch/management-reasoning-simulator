@@ -713,10 +713,10 @@ def successor_record() -> dict:
     """El registro sellado de esta sucesión, bajo el contrato `P3-388`. Determinista: no lee el reloj."""
     import pathlib
     import historical_records as hr
-    from clinical_core import amendment_7 as a7
+    from test_core_stage import NEWEST as newest
     root = pathlib.Path(__file__).resolve().parent
     figures = superseded_figures()
-    generating_code = {"clinical_core": a7.amended_core_digest_now(),
+    generating_code = {"clinical_core": newest.amended_core_digest_now(),
                        "runtime_shadow_families.py": hr.file_sha256(root / "runtime_shadow_families.py"),
                        "test_mechanism_matrix_analysis.py": hr.file_sha256(root / "test_mechanism_matrix_analysis.py"),
                        "test_family_consolidation_analysis.py": hr.file_sha256(
@@ -738,7 +738,7 @@ def successor_record() -> dict:
                      "test_mechanism_matrix.py": "los veredictos de ACS fijados en línea en las ocho pruebas"},
             "still_in_the_modules_byte_for_byte": True,
         },
-        "measured_on": {"candidate": "the Amendment 7 candidate core", "core_digest": a7.amended_core_digest_now(),
+        "measured_on": {"candidate": "the Amendment 7 candidate core", "core_digest": newest.amended_core_digest_now(),
                         "environment": "python3.11, pytest con la vista previa de certificación "
                                        "(MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_7 y "
                                        "-p test_core_certification_preview), sin red",

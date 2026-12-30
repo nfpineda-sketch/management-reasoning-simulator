@@ -355,9 +355,9 @@ def test_the_reconstruction_bites_a_change_in_the_core_itself_measured_on_a_copy
 def successor_record() -> dict:
     """El registro sellado de esta sucesión, bajo el contrato `P3-388`. Determinista: no lee el reloj."""
     import historical_records as hr
-    from clinical_core import amendment_7 as a7
+    from test_core_stage import NEWEST as newest
     root = pathlib.Path(__file__).resolve().parent
-    generating_code = {"clinical_core": a7.amended_core_digest_now(),
+    generating_code = {"clinical_core": newest.amended_core_digest_now(),
                        "runtime_shadow_families.py": hr.file_sha256(root / "runtime_shadow_families.py"),
                        "test_phase2_amendment_4_invariance.py::pins": hr.digest_of(
                            {"KEYS": KEYS, "MINUTES": MINUTES, "AFTER_TD597": AFTER_TD597,
@@ -380,7 +380,7 @@ def successor_record() -> dict:
             "still_in_the_module_byte_for_byte": True,
             "reconstructible": "test_every_family_derives_exactly_what_it_derived_before_the_amendment",
         },
-        "measured_on": {"candidate": "the Amendment 7 candidate core", "core_digest": a7.amended_core_digest_now(),
+        "measured_on": {"candidate": "the Amendment 7 candidate core", "core_digest": newest.amended_core_digest_now(),
                         "environment": "python3.11, pytest, sin red; la vista previa de certificación no cambia "
                                        "ninguna de estas cifras",
                         "lineage_status": "PHASE2_AMENDMENT_7 sigue CANDIDATE: este registro no la certifica"},
