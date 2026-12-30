@@ -265,6 +265,36 @@ class LabSession:
             return {}
         return {int(minute): dict(values) for minute, values in dict(record.get("readings") or {}).items()}
 
+    #: P13-03: las etiquetas de perfusión viajan como un canal más, por atributo, sin importar la capa.
+    LABELS_FLAG = "MRS_CANDIDATE_LAB_PERFUSION_LABELS"
+    LABELS_ON = "on"
+
+    def perfusion_labels_declared(self) -> bool:
+        """Apagado por omisión, y sólo «on» lo enciende."""
+        import os
+        return str(os.environ.get(self.LABELS_FLAG, "")).strip().lower() == self.LABELS_ON
+
+    def perfusion_labels(self) -> dict:
+        """Las etiquetas por minuto que la capa declarada publicó, o `{}`.
+
+        Se pide **por atributo** a la sombra, igual que los canales de estado y el gas: este paquete no importa la
+        capa de sombra y por eso la guarda de aislamiento no se mueve. Si no está la bandera, si la sombra no
+        publica el lector, si lanza o si rehúsa, devuelve `{}` y las celdas quedan vacías diciéndolo.
+        """
+        if not self.perfusion_labels_declared():
+            return {}
+        lector = getattr(getattr(self, "enc", None), "shadow", None)
+        lector = getattr(lector, "perfusion_labels_witness", None)
+        if lector is None:
+            return {}
+        try:
+            salida = lector()
+        except Exception:
+            return {}
+        if not isinstance(salida, dict) or salida.get("refused"):
+            return {}
+        return salida.get("by_minute") or {}
+
     def panel(self, minute: int | None = None) -> dict:
         """El panel del paciente para un minuto del núcleo, o para el último. Nunca el estado heredado."""
         from . import bedside
@@ -274,8 +304,10 @@ class LabSession:
         chosen = minutes[-1] if minute is None else next(
             (item for item in minutes if int(item.minute) == int(minute)), minutes[-1])
         channels, gas = self.state_channels(), self.blood_gas()
+        etiquetas = self.perfusion_labels()
         return bedside.panel(dict(chosen.derived), channels=channels.get(int(chosen.minute)),
-                             gas=gas.get(int(chosen.minute)))
+                             gas=gas.get(int(chosen.minute)),
+                             labels=etiquetas.get(int(chosen.minute)))
 
     # -- P11-02: el testigo ácido-base, que NO es el gas de este paciente ----------------------------------
     def acid_base_witness(self) -> dict:
@@ -521,6 +553,7 @@ class LabSession:
         from . import identity as identity_module
         record = dict(self.enc.shadow.record())
         channels, gas = self.state_channels(), self.blood_gas()
+        etiquetas = self.perfusion_labels()
         identity = self.identity()
         trajectory = self.trajectory(path_id)
         published = dt.coherence(trajectory)
@@ -542,7 +575,8 @@ class LabSession:
                       for entry in self.enc.entries],
             "minutes": [{"minute": int(item.minute), "state_digest": item.state_digest,
                          "panel": bedside.panel(dict(item.derived), channels=channels.get(int(item.minute)),
-                                                gas=gas.get(int(item.minute)))}
+                                                gas=gas.get(int(item.minute)),
+                                                labels=etiquetas.get(int(item.minute)))}
                         for item in self.core_minutes],
             "source_control": self.source_control(),
             "source_control_effect": self.source_control_effect(),

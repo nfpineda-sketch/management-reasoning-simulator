@@ -1928,6 +1928,99 @@ def acid_base_minute(state: Any, anchors: Any, profile: Any) -> dict | None:
     return {name: getattr(reading, name, None) for name in ACID_BASE_READINGS}
 
 
+# == P13-03: las dos etiquetas de perfusión, derivadas del relleno capilar que el núcleo YA gobierna ============
+#
+# QUÉ PROBLEMA CIERRA. El panel del laboratorio publica `extremities` y `peripheral_perfusion` como
+# `NOT_PRODUCED_BY_THE_CORE`, con el motivo correcto: «una etiqueta que el motor heredado deriva de su propio
+# relleno; el núcleo publica el número, no la etiqueta». Pero el relleno capilar **ya lo gobierna el núcleo** --es
+# uno de los nueve observables medidos-- y la regla que convierte ese número en etiqueta **existe, está escrita y no
+# hay que inventarla**: vive en `family_engine.py`, en el cuerpo de la función del minuto.
+#
+# POR QUÉ ESTO NO ELIGE NINGUNA MAGNITUD. Los cortes son los del propio repositorio, copiados y **fijados contra su
+# fuente por el AST** (`test_gi_perfusion_labels.py`), de modo que una copia que se desvíe pone la prueba en rojo.
+# Es el mismo contrato que `candidate_lab/source_effect.THE_FIVE_OUTCOMES` usa para los nombres de los desenlaces: se
+# copia para no importar, y se fija para que la copia no sea una segunda versión que se aparta.
+#
+# LO QUE SE CONSERVA, Y ES LO MÁS FÁCIL DE PERDER. La regla del motor **no sigue ciegamente al número**: mientras el
+# relleno no se aparte más de 0,75 s del que el caso declaró, la perfusión **conserva la etiqueta declarada por el
+# caso** y las extremidades no se recalculan. Esa banda es clínica --un cambio pequeño del relleno no reclasifica a
+# un paciente-- y se conserva entera. Quitarla haría que la etiqueta bailara con la tercera cifra decimal.
+#
+# LO QUE ESTO **NO** ES. No es autoridad: ningún adaptador registrado cambia, la sala del residente no ve nada de
+# esto y el motor heredado sigue produciendo sus propias etiquetas para la sala. No es fisiología nueva: no se añade
+# ni se toca una sola ecuación. Y no resuelve `C-D4`: la **palabra** del estado mental sigue siendo una decisión
+# docente abierta, porque ahí sí habría que elegir qué palabra corresponde a qué nivel entero.
+
+#: Los cortes de la perfusión, copiados de `family_engine` y fijados contra la fuente por el arnés. El orden es el
+#: de la cascada del motor y se lee así: por debajo del primer corte, la primera etiqueta.
+PERFUSION_CUTS = ((2.6, "preserved"), (3.5, "mildly impaired"), (5.5, "impaired"), (7.0, "severely impaired"))
+PERFUSION_LAST = "critical"
+#: Los cortes de las extremidades, de la misma fuente y con el mismo contrato.
+EXTREMITIES_CUTS = ((3.0, "Warm"), (5.5, "Cool"))
+EXTREMITIES_LAST = "Cold"
+#: La banda que conserva lo que el caso declaró. **No es un umbral de presión ni una tolerancia**: es la regla del
+#: motor, que no reclasifica a un paciente por un cambio pequeño del relleno.
+LABEL_HYSTERESIS_S = 0.75
+#: De dónde salen los tres, por su nombre, para que el arnés los busque donde están y no donde se supone.
+LABELS_READ_FROM = ("family_engine, en el cuerpo de la función del minuto: las dos cascadas de etiqueta y la banda "
+                    "de 0,75 s. Esta capa las copia y el arnés exige por AST que la copia coincida")
+#: Y lo que publicar estas dos etiquetas **no** autoriza.
+PERFUSION_LABELS_ARE_NOT = ("autoridad de ninguna clase, una etiqueta para la sala del residente, fisiología nueva, "
+                            "ni una respuesta a C-D4: la palabra del estado mental sigue siendo una decisión "
+                            "docente abierta y esta capa no la inventa")
+
+
+def perfusion_label(crt_s: float, *, arrival_crt_s: float | None = None, declared: str | None = None) -> str:
+    """La etiqueta de perfusión que corresponde a este relleno, por la regla del motor heredado.
+
+    Con `arrival_crt_s` y `declared` se conserva la banda: mientras el relleno no se aparte más de
+    `LABEL_HYSTERESIS_S` del de llegada, la etiqueta que el caso declaró **gana**. Sin ellos se aplica la cascada
+    sola, que es lo que hace el motor cuando el caso no declara ninguna.
+    """
+    valor = float(crt_s)
+    if arrival_crt_s is not None and declared and abs(valor - float(arrival_crt_s)) < LABEL_HYSTERESIS_S:
+        return str(declared)
+    for corte, etiqueta in PERFUSION_CUTS:
+        if valor < corte:
+            return etiqueta
+    return PERFUSION_LAST
+
+
+def extremities_label(crt_s: float, *, arrival_crt_s: float | None = None, declared: str | None = None) -> str:
+    """La etiqueta de las extremidades, con la misma banda y la misma procedencia.
+
+    En el motor, dentro de la banda las extremidades **no se recalculan**: se queda la que el caso declaró. Aquí es
+    lo mismo, y por eso `declared` es lo que se devuelve.
+    """
+    valor = float(crt_s)
+    if arrival_crt_s is not None and declared and abs(valor - float(arrival_crt_s)) < LABEL_HYSTERESIS_S:
+        return str(declared)
+    for corte, etiqueta in EXTREMITIES_CUTS:
+        if valor < corte:
+            return etiqueta
+    return EXTREMITIES_LAST
+
+
+def perfusion_labels(derived_minute, *, arrival_crt_s=None, declared_perfusion=None, declared_extremities=None):
+    """Las dos etiquetas para un minuto ya calculado por el núcleo, o `None` si ese minuto no trae relleno.
+
+    Lee **sólo** `crt_s`, que es un observable que el núcleo ya gobierna: no recalcula nada y nunca lanza.
+    """
+    try:
+        crt = derived_minute.get("crt_s") if hasattr(derived_minute, "get") else getattr(derived_minute, "crt_s", None)
+    except Exception:
+        return None
+    if crt is None:
+        return None
+    return {
+        "peripheral_perfusion": perfusion_label(crt, arrival_crt_s=arrival_crt_s, declared=declared_perfusion),
+        "extremities": extremities_label(crt, arrival_crt_s=arrival_crt_s, declared=declared_extremities),
+        "crt_s": float(crt),
+        "within_the_declared_band": (arrival_crt_s is not None
+                                     and abs(float(crt) - float(arrival_crt_s)) < LABEL_HYSTERESIS_S),
+    }
+
+
 # == P11-04: la SENSIBILIDAD DEL LACTATO a su propia constante, sin elegirla ======================================
 #
 # QUÉ PROBLEMA MIDE. `docs/PHASE9_LACTATE_AND_PACO2.md` §4 dejó medido que **el signo de la respuesta del lactato a

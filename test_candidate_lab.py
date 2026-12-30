@@ -316,9 +316,16 @@ def test_d1_the_seventeen_fields_are_the_published_count_and_nine_come_from_the_
     assert sorted(bedside.SUSTAINED) == sorted(
         ["sbp", "dbp", "map", "hr", "spo2", "respiratory_rate", "crt", "lactate_mmol_l", "hemoglobin_g_dl"])
     assert coverage["by_class"]["CORE_PRODUCES_ANOTHER_QUANTITY"] == ["mental_status"]
-    # Las cuatro etiquetas que ningún motor común deriva siguen donde estaban: esta etapa no las tocó.
+    # P13-03: de las cuatro etiquetas quedan DOS en «no producido». Las dos del relleno pasan a la clase que dice
+    # la verdad --el número es del núcleo, la regla de la etiqueta es la del motor heredado, copiada y FIJADA contra
+    # su fuente por el AST (`test_gi_perfusion_labels.test_a1`)--, por el mismo motivo que las tres del gas dejaron
+    # de estar aquí en P11-02: es más información, no menos. Lo que esta guarda protege se conserva entero, porque
+    # el denominador no se movió, `sustained` sigue en nueve, `governed_now` no suma las etiquetas y la palabra del
+    # estado mental sigue en su propia clase, que es la decisión docente abierta.
     assert sorted(coverage["by_class"]["NOT_PRODUCED_BY_THE_CORE"]) == sorted(
-        ["respiratory_support", "work_of_breathing", "extremities", "peripheral_perfusion"])
+        ["respiratory_support", "work_of_breathing"])
+    assert sorted(coverage["by_class"]["CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE"]) == sorted(
+        ["extremities", "peripheral_perfusion"])
     # P11-02: las tres del gas dejan de estar en «no producido» y pasan a la clase que dice la verdad: el núcleo
     # tiene la física entera y se NIEGA para este perfil. Es más información, no menos.
     assert sorted(coverage["by_class"]["CORE_REFUSES_FOR_THIS_PROFILE"]) == ["bicarbonate_mmol_l", "pco2_mm_hg", "ph"]
@@ -749,6 +756,16 @@ def test_i2_every_field_the_panel_names_exists_where_it_says_it_does(played):
             name = field.core[len(bedside.STATE_PREFIX):]
             assert name in channels, (field.key, field.core)
             assert field.core not in derived and name not in derived, (field.key, field.core)
+        elif field.core.startswith(bedside.LABEL_PREFIX):
+            # P13-03: igual que el gas, una ETIQUETA no está en los observables derivados y **no debe estarlo**: su
+            # número sí lo está (`crt_s`) y la etiqueta la produce la regla fijada de la capa. Lo que esta guarda
+            # protege --que una clave inventada se vea-- se conserva: la etiqueta tiene que ser una de las dos que
+            # la capa publica, y no puede estar en `derived`.
+            import runtime_shadow_families as fam
+            nombre = field.core[len(bedside.LABEL_PREFIX):]
+            publicadas = set(fam.perfusion_labels({"crt_s": 3.0}) or ())
+            assert nombre in publicadas, (field.key, field.core, sorted(publicadas))
+            assert field.core not in derived and nombre not in derived, (field.key, field.core)
         elif field.core.startswith(bedside.GAS_PREFIX):
             # P13-01: igual que un canal, un campo del GAS no está en los observables derivados y **no debe
             # estarlo**: `derived.respiration` es una lectura aparte de la trayectoria y su resultado no viaja en

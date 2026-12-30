@@ -12984,3 +12984,28 @@ decisión clínica.
 **La sexta intervención.** La norepinefrina no llega por ningún camino, y el motivo está fijado en la prueba: la
 compuerta de linaje rechaza un núcleo activo `CANDIDATE`. Esa cuenta se mueve sola al certificar y promover la
 Enmienda 7, sin tocar física.
+
+## TD-847 — Las etiquetas de perfusión no eran un hueco del modelo, eran una consecuencia mal sacada
+
+**Qué cambió.** `extremities` y `peripheral_perfusion` salían del panel como `NOT_PRODUCED_BY_THE_CORE`. El motivo
+publicado era correcto —el núcleo publica el número y no la etiqueta— pero la consecuencia no se seguía: el relleno
+capilar **ya lo gobierna el núcleo** y la regla que lo convierte en etiqueta **ya está escrita** en `family_engine.py`.
+Ahora las dos celdas se publican con una clase propia, `CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE`, que nombra las dos
+mitades: el número es del núcleo, la regla es del motor. Apagado por omisión
+(`MRS_CANDIDATE_LAB_PERFUSION_LABELS`), y sin la bandera las celdas quedan **idénticas** y nunca se rellenan con la
+etiqueta del motor. Detalle en `docs/PHASE13_GI_PERFUSION_LABELS.md`; arnés `test_gi_perfusion_labels.py`
+(21 pruebas, sólo lectura).
+
+**Por qué no elige ninguna magnitud.** Los cortes son los del repositorio y una prueba los **fija contra su fuente por
+el AST**, parseando `family_engine.py` sin importarlo: si el motor cambia y la copia no, la prueba se pone roja. Se
+conserva además la banda de 0,75 s que hace que un cambio pequeño del relleno **no reclasifique** a un paciente, con
+su borde exacto, que es lo primero que se pierde al copiar una cascada.
+
+**Lo que no se infla.** `governed_now` **no** suma las etiquetas, y hay una prueba que lo exige: su número es del
+núcleo y su regla no lo es, así que contarlas como gobernadas inflaría el indicador. La cifra de las etiquetas va
+aparte, en `governed_now_including_pinned_labels`.
+
+**Lo que sigue abierto.** `C-D4` no se tocó: la **palabra** del estado mental sí exige elegir qué palabra corresponde
+a qué nivel entero, y ésa es la diferencia con estas etiquetas —aquí los cortes existían, allí no—. `work_of_breathing`
+sigue sin producirse y no es derivable de ningún número que el núcleo ya gobierne. Y **ninguna persona docente ha
+revisado una trayectoria de etiquetas**.

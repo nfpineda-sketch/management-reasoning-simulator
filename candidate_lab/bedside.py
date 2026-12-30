@@ -77,6 +77,15 @@ GAS_MISSING = ("the declared layer could not replay this run's captured input, s
                "quantity is zero")
 #: Qué decisión docente es la que sigue abierta, nombrada en la propia celda.
 GAS_OPEN_DECISION = "GI-D3"
+#: P13-03: la **sexta** clase. El NÚMERO es del núcleo --el relleno capilar, uno de los observables que ya gobierna--
+#: y la REGLA que lo convierte en etiqueta es la del motor heredado, copiada a la capa y **fijada contra su fuente
+#: por el AST**. Las dos mitades se nombran porque son distintas: decir sólo «del núcleo» ocultaría que los cortes no
+#: son suyos, y decir «no producida» --que es lo que decía antes-- ocultaba que el número sí lo es y que la etiqueta
+#: no hay que inventarla. No es una decisión docente abierta, a diferencia del gas: no se elige nada.
+FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE = "CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE"
+LABEL_PREFIX = "label:"
+LABELS_MISSING = ("the declared layer did not publish this minute's perfusion labels, so the cell stays empty and "
+                  "says so: it is NEVER filled with the legacy engine's own label")
 
 #: El redondeo, copiado. `None` = no se redondea (una palabra, una etiqueta).
 ROUNDING = {"sbp": 0, "dbp": 0, "map": 0, "hr": 0, "respiratory_rate": 0, "spo2": 0,
@@ -123,13 +132,18 @@ FIELDS = (
           "the core publishes no work-of-breathing label for this family"),
     Field("crt", "Capillary refill", "s", PANEL, "crt_s", FROM_THE_CORE,
           "the arrival refill plus the output deficit: a perfusion mechanism, never a pressure threshold"),
-    Field("extremities", "Extremities", "label", PANEL, None, NOT_PRODUCED,
-          "a label the legacy engine DERIVES from its own refill; the core publishes the number, not the label"),
+    Field("extremities", "Extremities", "label", PANEL, "label:extremities",
+          FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE,
+          "P13-03: the refill is the CORE's --one of the observables it already governs-- and the rule that turns "
+          "it into a label is the legacy engine's, copied into the declared layer and PINNED against its source by "
+          "the AST. Inside the declared band (0.75 s of the arrival refill) the case's own label wins, which is the "
+          "engine's rule too and is kept whole: a small change of the refill does not reclassify a patient"),
     Field("mental_status", "Mental status", "word", PANEL, "consciousness_level", ANOTHER_QUANTITY,
           "the core publishes an integer level 0-3; which word belongs to which level is the open faculty "
           "decision C-D4 and this lab does not invent it"),
-    Field("peripheral_perfusion", "Peripheral perfusion", "label", EXAM, None, NOT_PRODUCED,
-          "the same: a label the legacy engine derives from its own refill"),
+    Field("peripheral_perfusion", "Peripheral perfusion", "label", EXAM, "label:peripheral_perfusion",
+          FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE,
+          "the same number and the same pinned rule as the extremities, with its own cascade of cuts"),
     Field("hemoglobin_g_dl", "Haemoglobin", "g/dL", LAB, "state:hb", FROM_THE_CORE,
           "the red cells left in the circulating volume, with dilution and transfusion: a STATE channel "
           "(state.hb), read per minute through the declared layer's own publication (P11-01, TD-710 closed)"),
@@ -190,13 +204,23 @@ def _from_channels(core_key: str, channels: Mapping | None) -> Any:
     return row.get(name)
 
 
+def _from_labels(core_key: str, labels: Mapping | None):
+    """La etiqueta que la capa declarada publicó para este minuto, o `None`. Nunca lanza y nunca inventa una."""
+    if not labels:
+        return None
+    try:
+        return labels.get(core_key[len(LABEL_PREFIX):])
+    except Exception:
+        return None
+
+
 def _from_gas(core_key: str, gas: Mapping | None) -> Any:
     """El valor del gas del núcleo para este minuto, o `None` cuando el gas no viajó."""
     return dict(gas or {}).get(str(core_key)[len(GAS_PREFIX):])
 
 
 def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapping | None = None,
-          reader: str = "candidate_lab::bedside") -> dict:
+          labels: Mapping | None = None, reader: str = "candidate_lab::bedside") -> dict:
     """Los 17 campos para un minuto del núcleo, cada uno con su procedencia. Nunca lanza.
 
     `derived` es el diccionario que el núcleo publicó para ese minuto (`ShadowMinute.derived`). `channels` son los
@@ -215,17 +239,25 @@ def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapp
             raw = _from_channels(field.core, channels)
         elif field.core.startswith(GAS_PREFIX):
             raw = _from_gas(field.core, gas)
+        elif field.core.startswith(LABEL_PREFIX):
+            raw = _from_labels(field.core, labels)
         else:
             raw = values.get(field.core)
         del_gas = bool(field.core and field.core.startswith(GAS_PREFIX))
+        de_etiqueta = bool(field.core and field.core.startswith(LABEL_PREFIX))
         # La procedencia EFECTIVA de la celda. Sólo el gas la mueve, y sólo cuando viajó: sin gas, la celda queda
         # exactamente como estaba, rehusada por el perfil, y con gas lo dice con su propia clase --nunca con la del
         # núcleo a secas, porque la decisión docente sigue abierta.
         procedencia = field.provenance
         if del_gas and raw is not None:
             procedencia = FROM_THE_CORE_UNDER_AN_OPEN_DECISION
+        # Una etiqueta que no viajó vuelve a decir que el núcleo no la produce: la celda NUNCA se rellena con la
+        # etiqueta del motor heredado, que es lo que esta clase existe para impedir.
+        if de_etiqueta and raw is None:
+            procedencia = NOT_PRODUCED
         shown = _round(field.key, raw)
-        con_motor = procedencia in (FROM_THE_CORE, FROM_THE_CORE_UNDER_AN_OPEN_DECISION)
+        con_motor = procedencia in (FROM_THE_CORE, FROM_THE_CORE_UNDER_AN_OPEN_DECISION,
+                                    FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE)
         cells.append({
             "key": field.key, "label": field.label, "units": field.units, "group": field.group,
             "provenance": procedencia, "declared_provenance": field.provenance,
@@ -235,9 +267,12 @@ def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapp
             "engine": engine if con_motor else None,
             "from_a_state_channel": bool(field.core and field.core.startswith(STATE_PREFIX)),
             "from_the_blood_gas": del_gas,
+            "from_a_pinned_label_rule": de_etiqueta and raw is not None,
             "open_decision": GAS_OPEN_DECISION if procedencia == FROM_THE_CORE_UNDER_AN_OPEN_DECISION else None,
             "unavailable_because": (CHANNELS_MISSING if field.core and field.core.startswith(STATE_PREFIX)
-                                    and raw is None else (GAS_MISSING if del_gas and raw is None and gas else None)),
+                                    and raw is None else (GAS_MISSING if del_gas and raw is None and gas
+                                                          else (LABELS_MISSING if de_etiqueta and raw is None
+                                                                and labels else None))),
         })
     return {"record_type": "CANDIDATE_PHYSIOLOGY_LAB_BEDSIDE", "reader": reader,
             "minute": values.get("minute"), "cells": cells,
@@ -245,10 +280,21 @@ def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapp
             "sustained_by_the_core": list(SUSTAINED), "fields": len(FIELDS),
             "state_channels_travelled": bool(channels),
             "blood_gas_travelled": bool(gas),
+            "perfusion_labels_travelled": bool(labels),
+            "by_a_pinned_label_rule": sorted(cell["key"] for cell in cells
+                                             if cell["provenance"] == FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE),
             "under_an_open_decision": sorted(cell["key"] for cell in cells
                                              if cell["provenance"] == FROM_THE_CORE_UNDER_AN_OPEN_DECISION),
+            # Las dos cifras, separadas a propósito. `governed_now` cuenta sólo lo que el núcleo produce entero,
+            # con o sin decisión abierta; las etiquetas de perfusión **no** se suman ahí, porque su número es del
+            # núcleo y su regla es del motor heredado, y contarlas como gobernadas inflaría el indicador. Quien
+            # revise ve las dos y decide cuál le sirve.
             "governed_now": len([cell for cell in cells if cell["provenance"] in
                                  (FROM_THE_CORE, FROM_THE_CORE_UNDER_AN_OPEN_DECISION)]),
+            "governed_now_including_pinned_labels": len(
+                [cell for cell in cells if cell["provenance"] in
+                 (FROM_THE_CORE, FROM_THE_CORE_UNDER_AN_OPEN_DECISION,
+                  FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE)]),
             "fraction": f"{len(SUSTAINED)} / {len(FIELDS)}"}
 
 
