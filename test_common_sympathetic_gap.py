@@ -184,6 +184,83 @@ def test_la_medicion_del_orden_declara_que_no_autoriza_derivar():
     assert "el orden no fija la escala" in found["the_caveat"]
 
 
+# -- LA GUARDA: la intrínseca y el impulso son una sola decisión ------------------------------------------------
+def test_el_impulso_de_llegada_depende_del_perfil_y_el_censo_dice_su_alcance():
+    """Corrige el alcance: «el impulso vale 0 en los 29» es cierto SÓLO en la configuración del banco."""
+    found = gap.the_two_configurations()
+    assert found["the_drive_depends_on_the_profile"] is True
+    assert len(found["nonzero_drive_under_the_committed_profile"]) == 6
+    for case in found["nonzero_drive_under_the_committed_profile"]:
+        per = found["per_case"][case]["per_configuration"]
+        assert per["banco+DEFAULT"]["arrival_drive"] == 0.0, case
+        assert per["adaptador+comprometido"]["arrival_drive"] > 0.0, case
+    assert "arrival_of" in found["the_scope_correction"]
+
+
+def test_el_estado_de_arribo_nunca_deriva_una_frecuencia_en_ninguna_configuracion():
+    """Leer `arrival_state(...).hr` como propiedad del perfil confunde lo universal con lo particular."""
+    found = gap.the_two_configurations()
+    assert found["the_state_never_derives_an_hr"] is True
+    assert "heart_rate_decomposition" in found["why_that_matters"]
+
+
+def test_el_campo_de_la_intrinseca_existe_y_el_otro_nombre_no():
+    """`intrinsic_heart_rate` NO es un campo de `Anchors`: leerlo con un valor por omisión devuelve None y engaña."""
+    import dataclasses
+    import clinical_core.derived as dv
+    names = {field.name for field in dataclasses.fields(dv.Anchors)}
+    assert gap.THE_INTRINSIC_FIELD in names
+    assert "intrinsic_heart_rate" not in names
+
+
+def test_el_impulso_vive_en_aux_y_no_en_el_estado():
+    """Leerlo del estado devuelve `None` en todo caso, que es otra forma de la misma confusión."""
+    import clinical_core.derived as dv
+    import runtime_shadow_families as fam
+    adapter = fam.ADAPTERS["acs"]
+    state = dv.arrival_state(adapter.anchors("acs_54m_inferior", "midpoint"), adapter.profile("midpoint"))
+    assert getattr(state, "sympathetic_drive", None) is None
+    assert state.aux.sympathetic_drive > 0.0
+    assert gap.THE_DRIVE_LIVES_AT.endswith("aux.sympathetic_drive")
+
+
+def test_la_pareja_esta_rota_hoy_y_es_un_defecto_abierto():
+    """La guarda que pidió la coordinación: es defecto abierto, no deuda preventiva."""
+    found = gap.the_coupling_is_violated_today()
+    assert found["it_is_an_open_defect_not_a_preventive_debt"] is True
+    assert found["limitation"] == "INTRINSIC_RATE_AND_ARRIVAL_DRIVE_ARE_ONE_DECISION"
+    assert found["cases_that_lost_an_exact_reproduction"] == ("acs_54m_inferior", "opioid_35m", "opioid_67f")
+
+
+def test_las_excepciones_de_hoy_van_nombradas_una_a_una_para_que_una_nueva_rompa_la_construccion():
+    """El corazón de la guarda: el conjunto está congelado, así que declarar una de las dos cosas la rompe."""
+    found = gap.the_coupling_is_violated_today()
+    assert found["overshoot_bpm"] == gap.COUPLING_VIOLATIONS_DECLARED
+    for case, overshoot in found["overshoot_bpm"].items():
+        assert 3.0 < overshoot < 4.0, (case, overshoot)
+        assert found["per_case"][case]["was_exact_and_is_not_any_more"] is True, case
+
+
+def test_en_los_otros_tres_el_impulso_acerca_en_vez_de_alejar():
+    """No todo impulso rompe: donde ya había brecha, la reduce. La guarda no confunde las dos cosas."""
+    found = gap.the_coupling_is_violated_today()
+    assert found["cases_where_the_drive_helps"] == ("acs_70f_left_main", "pulmonary_embolism_33f",
+                                                    "pulmonary_embolism_61m")
+    for case in found["cases_where_the_drive_helps"]:
+        row = found["per_case"][case]
+        assert abs(row["mismatch_under_the_committed_profile"]) < abs(row["mismatch_under_the_bank_profile"]), case
+
+
+def test_la_guarda_no_elige_la_salida_clinica():
+    found = gap.the_coupling_is_violated_today()
+    assert "tres salidas clínicas distintas" in found["what_it_does_not_decide"]
+    assert "decisión docente" in found["what_it_does_not_decide"]
+
+
+def test_el_numero_de_deuda_va_propuesto_y_no_dado_por_hecho():
+    assert "propuesto" in gap.PROPOSED_DEBT_ID
+
+
 # -- la huella --------------------------------------------------------------------------------------------
 def test_la_huella_es_estable_y_cubre_lo_medido():
     first, second = gap.fingerprint(), gap.fingerprint()

@@ -14,7 +14,7 @@ residente.
 
 **Dónde está la medición.** `test_common_sympathetic_gap_analysis.py` (capa de **sólo lectura**, prefijo
 `test_` a propósito para quedar fuera del censo de módulos raíz) y su arnés
-`test_common_sympathetic_gap.py`. Huella de `measured()`: `a118622a43ebb75c362eb5b9c98cb24a3e22cc4fd93f65de4e8b78b9fabb286c`.
+`test_common_sympathetic_gap.py`. Huella de `measured()`: `74aeda99781846dc46271f4f584d5954d852f8f3c99f7b002d6b4a384dd17e4d`.
 
 ---
 
@@ -27,9 +27,10 @@ reproduce por una razón que este documento mide.
 
 ## 2 · El hallazgo, sobre los 29 casos anclables de las doce familias
 
-**1. `arrival_drive` vale 0,0000 en los 29.** El canal simpático común del núcleo —el que
-convierte un estímulo de llegada en latidos por encima de la frecuencia intrínseca— **no tiene entrada en
-ningún caso del banco**.
+**1. `arrival_drive` vale 0,0000 en los 29**, en la configuración del banco con el perfil
+por omisión. El canal simpático común del núcleo —el que convierte un estímulo de llegada en latidos por
+encima de la frecuencia intrínseca— no tiene entrada ahí. **El alcance importa y está medido en el §6**:
+con el perfil comprometido de los adaptadores registrados, seis casos sí lo tienen.
 
 **2. El núcleo acierta la frecuencia exactamente en 7 casos, y en todos por la
 misma razón**: el caso declara una frecuencia intrínseca igual a la observada, así que no hay taquicardia que
@@ -160,7 +161,72 @@ banco.
 
 **La salvedad:** un acuerdo alto tampoco bastaría: el orden no fija la escala, y dos cantidades con el mismo orden dan frecuencias distintas.
 
-## 6 · Valor y costo, como dos dimensiones independientes
+## 6 · Dos configuraciones, no una · corrección del alcance de este documento
+
+**Lo que este documento afirmaba de más.** El censo del §2 dice que el impulso de llegada vale cero en los
+29 casos. Eso es cierto **en la configuración del banco con el perfil por omisión**, que es la
+que `test_phase12_families_analysis.arrival_of` declara usar en su propia documentación. **No** lo es en la
+configuración del adaptador registrado con su perfil comprometido, y esta sección la mide.
+
+De los 29 casos, **15** tienen las dos
+configuraciones (los que tienen adaptador) y 14 sólo la del
+banco. Bajo el perfil comprometido, **6 tienen
+impulso de llegada distinto de cero**:
+
+| caso | intrínseca | impulso (banco) | impulso (comprometido) | brecha (banco) | brecha (comprometido) |
+|---|---|---|---|---|---|
+| `acs_54m_inferior` | 58,0 | 0,000000 | **0,155556** | 0,00 | 3,89 |
+| `acs_70f_left_main` | 80,0 | 0,000000 | **0,125926** | -32,00 | -28,85 |
+| `opioid_35m` | 68 | 0,000000 | **0,133333** | 0,00 | 3,33 |
+| `opioid_67f` | 62 | 0,000000 | **0,155556** | 0,00 | 3,89 |
+| `pulmonary_embolism_33f` | 80,0 | 0,000000 | **0,074074** | -44,00 | -42,15 |
+| `pulmonary_embolism_61m` | 80,0 | 0,000000 | **0,631481** | -52,00 | -36,36 |
+
+### 6.1 · Dos lecturas que engañan, y cómo se comprueban
+
+**`arrival_state(...).hr` es `None` en todo caso y toda configuración** (sí),
+porque el estado de arribo no deriva frecuencia: la frecuencia sale de `heart_rate_decomposition`. Leer ese
+`None` como «el núcleo no deriva frecuencia para este perfil» confunde una propiedad universal con una del
+perfil.
+
+**`Anchors` no tiene un campo `intrinsic_heart_rate`**: el campo real es `intrinsic_sinus_rate`. Leer el
+primero con un valor por omisión devuelve `None` y parece decir que el caso no declara su frecuencia
+intrínseca. Y **el impulso vive en `arrival_state(anchors, profile).aux.sympathetic_drive`**: leerlo del estado devuelve `None` siempre. Las
+dos cosas están fijadas por pruebas contra la propia estructura del núcleo.
+
+## 7 · La guarda · la intrínseca y el impulso son una sola decisión
+
+**La regla que la guarda exige:** un caso que declara frecuencia intrínseca Y recibe impulso de llegada debe seguir reproduciendo la frecuencia autorizada; las excepciones de hoy van nombradas una a una, de modo que una nueva rompe la construcción.
+
+Medido, hoy **no se cumple**, así que esto es un **defecto abierto y no una deuda preventiva**
+(sí). Los casos que declaran las dos cosas son
+6, y se parten en dos grupos:
+
+**Pierden una reproducción exacta** (eran exactos con el perfil del banco y dejan de serlo):
+
+| caso | intrínseca | impulso | predicha de más |
+|---|---|---|---|
+| `acs_54m_inferior` | 58,0 | 0,155556 | **+3,89 /min** |
+| `opioid_35m` | 68 | 0,133333 | **+3,33 /min** |
+| `opioid_67f` | 62 | 0,155556 | **+3,89 /min** |
+
+**El impulso acerca en vez de alejar** (ya tenían brecha y la reducen):
+
+| caso | brecha antes | brecha después |
+|---|---|---|
+| `acs_70f_left_main` | -32,00 | -28,85 |
+| `pulmonary_embolism_33f` | -44,00 | -42,15 |
+| `pulmonary_embolism_61m` | -52,00 | -36,36 |
+
+**No todo impulso rompe**, y la guarda no confunde las dos cosas: nombra como excepción sólo a los que
+pierden una reproducción exacta, con su magnitud, de modo que **un caso nuevo que entre al conjunto rompe la
+construcción**. Ése es el punto de que sea una prueba y no una tabla.
+
+**Limitación:** `INTRINSIC_RATE_AND_ARRIVAL_DRIVE_ARE_ONE_DECISION`. Número de deuda: TD-585 (propuesto · a confirmar al integrar, porque este worktree no ve el registro de esta noche).
+
+**Lo que la guarda NO decide:** si la respuesta correcta es bajar el impulso, declarar otra intrínseca o que el canal no deba leer este caso: son tres salidas clínicas distintas y elegir una es decisión docente.
+
+## 8 · Valor y costo, como dos dimensiones independientes
 
 El apartado 8 autoriza «utilizar mecanismos comunes nuevos como dimensión de valor y costo de integración
 como dimensión independiente». Van separadas, y **ninguna es un puntaje**.
@@ -179,7 +245,7 @@ La magnitud de la ganancia y el estímulo de llegada de cada paciente: la preced
 
 **Por qué van separadas:** el valor se mide en casos y familias alcanzadas; el costo, en campos nuevos, enmiendas y decisiones docentes. Mezclarlos daría un número único que ninguna de las dos preguntas contesta.
 
-## 7 · Estado, sin mezclar las categorías
+## 9 · Estado, sin mezclar las categorías
 
 | categoría | qué cae aquí |
 |---|---|
@@ -190,7 +256,7 @@ La magnitud de la ganancia y el estímulo de llegada de cada paciente: la preced
 | **validado clínicamente** | **nada** |
 | **disponible para usuarios** | **nada** · lo que ve el residente no cambió |
 
-## 8 · Decisiones pendientes
+## 10 · Decisiones pendientes
 
 1. **La magnitud de la ganancia y del estímulo de llegada de cada paciente**: la precedencia febril demuestra
    que la ganancia mueve la frecuencia y **no** la cierra, así que elegirla por lo que cierra sería calibrar

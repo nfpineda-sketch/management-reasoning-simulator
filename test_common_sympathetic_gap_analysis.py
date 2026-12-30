@@ -13,8 +13,12 @@ hay detrás.
 
 EL HALLAZGO, MEDIDO SOBRE LOS 29 CASOS ANCLABLES DE LAS DOCE FAMILIAS.
 
-1. **`arrival_drive` vale 0,0000 en los 29.** El canal simpático común del núcleo —el que convierte un estímulo de
-   llegada en latidos por encima de la frecuencia intrínseca— **no tiene entrada en ningún caso del banco**.
+1. **`arrival_drive` vale 0,0000 en los 29**, en la configuración del banco con el perfil por omisión. El canal
+   simpático común del núcleo —el que convierte un estímulo de llegada en latidos por encima de la frecuencia
+   intrínseca— no tiene entrada ahí. **Ojo con el alcance**: `the_two_configurations()` mide que en la
+   configuración del adaptador registrado con su perfil comprometido **seis casos sí tienen impulso**, y en tres de
+   ellos eso **rompe una reproducción exacta** que el perfil del banco conserva. El hallazgo de este documento se
+   sostiene; lo que no se sostendría es leerlo como «el canal no tiene entrada en ninguna configuración».
 2. **El núcleo acierta la frecuencia exactamente en 7 casos, y en los 7 por la misma razón**: el caso declara una
    frecuencia intrínseca igual a la observada, así que no hay taquicardia que explicar. Son los tres de
    `bradycardia`, los dos de `opioid` y dos de `acs`. El C4 de 8 del opioide —el máximo publicado del banco— se
@@ -280,6 +284,8 @@ def measured() -> dict:
             "no_duplicated_physics": no_duplicated_physics(),
             "the_size_of_what_must_be_declared": the_size_of_what_must_be_declared(),
             "nothing_already_declared_orders_it": nothing_already_declared_orders_it(),
+            "the_two_configurations": the_two_configurations(),
+            "the_coupling_is_violated_today": the_coupling_is_violated_today(),
             "value_and_cost": value_and_cost(),
             "gap_problems": gap_problems(),
             "this_layer_does_not": THIS_LAYER_DOES_NOT}
@@ -431,6 +437,123 @@ def nothing_already_declared_orders_it() -> dict:
     }
 
 
+# == 6c · las DOS configuraciones, y la guarda de que son una sola decisión =======================================
+#: El nombre de la limitación. Asignarle un número de deuda en el registro es el paso de integración, no de aquí.
+THE_COUPLING = "INTRINSIC_RATE_AND_ARRIVAL_DRIVE_ARE_ONE_DECISION"
+PROPOSED_DEBT_ID = "TD-585 (propuesto · a confirmar al integrar, porque este worktree no ve el registro de esta noche)"
+
+#: Los casos en que la pareja YA está rota hoy, con su magnitud. Congelados a propósito: si entra uno nuevo, la
+#: prueba falla, que es exactamente lo que se pide de una guarda.
+COUPLING_VIOLATIONS_DECLARED = {
+    "acs_54m_inferior": 3.8875,
+    "opioid_35m": 3.3323,
+    "opioid_67f": 3.8874,
+}
+
+#: Dónde vive de verdad el impulso de llegada. Leerlo del estado y no de `aux` devuelve `None` y engaña.
+THE_DRIVE_LIVES_AT = "arrival_state(anchors, profile).aux.sympathetic_drive"
+
+#: El campo real de la frecuencia intrínseca. `intrinsic_heart_rate` **no existe** en `Anchors`.
+THE_INTRINSIC_FIELD = "intrinsic_sinus_rate"
+
+
+def _configurations(family, case):
+    """Las dos configuraciones en que un caso con adaptador se puede leer. Sin adaptador, sólo la primera."""
+    import clinical_core.derived as dv
+    import runtime_shadow_families as fam
+    from phase5_families import arrival as ar
+    found = {"banco+DEFAULT": (ar.anchors(family, case, "midpoint"), dv.DEFAULT_PROFILE)}
+    adapter = fam.ADAPTERS.get(family)
+    if adapter is not None and case in adapter.cases:
+        found["adaptador+comprometido"] = (adapter.anchors(case, "midpoint"), adapter.profile("midpoint"))
+    return found
+
+
+@functools.lru_cache(maxsize=1)
+def the_two_configurations() -> dict:
+    """El censo leído en LAS DOS configuraciones, porque el impulso de llegada **depende del perfil**.
+
+    Corrige el alcance de lo que esta capa publicó antes: «`arrival_drive` vale 0 en los 29» es cierto **en la
+    configuración del banco con el perfil por omisión**, que es la que `test_phase12_families_analysis.arrival_of`
+    declara usar. En la configuración del adaptador registrado con su perfil comprometido **no** lo es.
+    """
+    import clinical_core.derived as dv
+    census, rows = arrival_rate_census(), {}
+    for case, base in census["per_case"].items():
+        family = base["family"]
+        rows[case] = {"family": family, "per_configuration": {}}
+        for label, (anchors, profile) in _configurations(family, case).items():
+            state = dv.arrival_state(anchors, profile)
+            found = dv.heart_rate_decomposition(anchors, profile)
+            rows[case]["per_configuration"][label] = {
+                "intrinsic_declared": anchors.intrinsic_sinus_rate is not None,
+                "intrinsic": anchors.intrinsic_sinus_rate,
+                "arrival_drive": round(float(getattr(state.aux, "sympathetic_drive", 0.0) or 0.0), 6),
+                "predicted": round(float(found["predicted_arrival_hr"]), 4),
+                "mismatch": round(float(found["mismatch_bpm"]), 4),
+                "the_state_derives_no_hr": getattr(state, "hr", None) is None,
+            }
+    both = tuple(sorted(case for case, row in rows.items() if len(row["per_configuration"]) == 2))
+    nonzero = tuple(sorted(case for case in both
+                           if rows[case]["per_configuration"]["adaptador+comprometido"]["arrival_drive"] > 0.0))
+    return {
+        "cases": len(rows), "per_case": rows,
+        "cases_with_both_configurations": both, "cases_with_only_the_bank_configuration": len(rows) - len(both),
+        "nonzero_drive_under_the_committed_profile": nonzero,
+        "the_drive_depends_on_the_profile": bool(nonzero),
+        "the_state_never_derives_an_hr": all(configuration["the_state_derives_no_hr"]
+                                             for row in rows.values()
+                                             for configuration in row["per_configuration"].values()),
+        "why_that_matters": ("`arrival_state(...).hr` es `None` en TODO caso y TODA configuración, así que leerlo "
+                            "como «el núcleo no deriva frecuencia para este perfil» confunde una propiedad "
+                            "universal con una del perfil: la frecuencia sale de `heart_rate_decomposition`"),
+        "the_scope_correction": ("el censo de esta capa y el C4 de la cola se miden sobre banco + perfil por "
+                                 "omisión, que es lo que `arrival_of` declara en su propia documentación; existe "
+                                 "una segunda configuración y en ella el impulso NO es cero"),
+    }
+
+
+@functools.lru_cache(maxsize=1)
+def the_coupling_is_violated_today() -> dict:
+    """La guarda: declarar la frecuencia intrínseca y declarar el impulso de llegada **son una sola decisión**.
+
+    Si un caso declara las dos cosas, la frecuencia predicha tiene que seguir siendo la autorizada. Medido, hoy
+    **no** se cumple en tres casos, y por eso esto es un **defecto abierto y no una deuda preventiva**.
+    """
+    two, rows = the_two_configurations(), {}
+    for case in two["nonzero_drive_under_the_committed_profile"]:
+        committed = two["per_case"][case]["per_configuration"]["adaptador+comprometido"]
+        bank = two["per_case"][case]["per_configuration"]["banco+DEFAULT"]
+        if not committed["intrinsic_declared"]:
+            continue
+        rows[case] = {
+            "family": two["per_case"][case]["family"],
+            "intrinsic": committed["intrinsic"], "arrival_drive": committed["arrival_drive"],
+            "mismatch_under_the_bank_profile": bank["mismatch"],
+            "mismatch_under_the_committed_profile": committed["mismatch"],
+            "was_exact_and_is_not_any_more": bank["mismatch"] == 0.0 and committed["mismatch"] != 0.0,
+            "the_drive_reduces_an_existing_gap": (bank["mismatch"] != 0.0
+                                                  and abs(committed["mismatch"]) < abs(bank["mismatch"])),
+        }
+    broken = {case: row["mismatch_under_the_committed_profile"]
+              for case, row in rows.items() if row["was_exact_and_is_not_any_more"]}
+    return {
+        "limitation": THE_COUPLING, "proposed_debt_id": PROPOSED_DEBT_ID,
+        "cases_declaring_both": tuple(sorted(rows)), "per_case": rows,
+        "cases_that_lost_an_exact_reproduction": tuple(sorted(broken)),
+        "overshoot_bpm": {case: round(value, 4) for case, value in sorted(broken.items())},
+        "cases_where_the_drive_helps": tuple(sorted(case for case, row in rows.items()
+                                                    if row["the_drive_reduces_an_existing_gap"])),
+        "it_is_an_open_defect_not_a_preventive_debt": bool(broken),
+        "the_rule_the_guard_enforces": ("un caso que declara frecuencia intrínseca Y recibe impulso de llegada debe "
+                                        "seguir reproduciendo la frecuencia autorizada; las excepciones de hoy van "
+                                        "nombradas una a una, de modo que una nueva rompe la construcción"),
+        "what_it_does_not_decide": ("si la respuesta correcta es bajar el impulso, declarar otra intrínseca o que el "
+                                    "canal no deba leer este caso: son tres salidas clínicas distintas y elegir una "
+                                    "es decisión docente"),
+    }
+
+
 # == 7 · el documento publicado ===================================================================================
 def _fmt(value, digits=2):
     if value is None:
@@ -447,6 +570,7 @@ def render_all() -> str:
     census, registered = arrival_rate_census(), registered_adapters_leave_it_unset()
     precedent, duplication, dimensions = the_febrile_precedent(), no_duplicated_physics(), value_and_cost()
     sized, orders = the_size_of_what_must_be_declared(), nothing_already_declared_orders_it()
+    two, coupling = the_two_configurations(), the_coupling_is_violated_today()
     lines = [
         "# Fase 13 · la brecha de la frecuencia cardíaca es una sola, y es común",
         "",
@@ -477,9 +601,10 @@ def render_all() -> str:
         "",
         "## 2 · El hallazgo, sobre los 29 casos anclables de las doce familias",
         "",
-        f"**1. `arrival_drive` vale 0,0000 en los {census['cases']}.** El canal simpático común del núcleo —el que",
-        "convierte un estímulo de llegada en latidos por encima de la frecuencia intrínseca— **no tiene entrada en",
-        "ningún caso del banco**.",
+        f"**1. `arrival_drive` vale 0,0000 en los {census['cases']}**, en la configuración del banco con el perfil",
+        "por omisión. El canal simpático común del núcleo —el que convierte un estímulo de llegada en latidos por",
+        "encima de la frecuencia intrínseca— no tiene entrada ahí. **El alcance importa y está medido en el §6**:",
+        "con el perfil comprometido de los adaptadores registrados, seis casos sí lo tienen.",
         "",
         f"**2. El núcleo acierta la frecuencia exactamente en {len(census['exact_cases'])} casos, y en todos por la",
         "misma razón**: el caso declara una frecuencia intrínseca igual a la observada, así que no hay taquicardia que",
@@ -594,7 +719,81 @@ def render_all() -> str:
         "",
         f"**La salvedad:** {orders['the_caveat']}.",
         "",
-        "## 6 · Valor y costo, como dos dimensiones independientes",
+        "## 6 · Dos configuraciones, no una · corrección del alcance de este documento",
+        "",
+        "**Lo que este documento afirmaba de más.** El censo del §2 dice que el impulso de llegada vale cero en los",
+        f"{two['cases']} casos. Eso es cierto **en la configuración del banco con el perfil por omisión**, que es la",
+        "que `test_phase12_families_analysis.arrival_of` declara usar en su propia documentación. **No** lo es en la",
+        "configuración del adaptador registrado con su perfil comprometido, y esta sección la mide.",
+        "",
+        f"De los {two['cases']} casos, **{len(two['cases_with_both_configurations'])}** tienen las dos",
+        f"configuraciones (los que tienen adaptador) y {two['cases_with_only_the_bank_configuration']} sólo la del",
+        f"banco. Bajo el perfil comprometido, **{len(two['nonzero_drive_under_the_committed_profile'])} tienen",
+        "impulso de llegada distinto de cero**:",
+        "",
+        "| caso | intrínseca | impulso (banco) | impulso (comprometido) | brecha (banco) | brecha (comprometido) |",
+        "|---|---|---|---|---|---|",
+    ]
+    for case in two["nonzero_drive_under_the_committed_profile"]:
+        per = two["per_case"][case]["per_configuration"]
+        lines.append(f"| `{case}` | {_fmt(per['adaptador+comprometido']['intrinsic'], 1)} "
+                     f"| {_fmt(per['banco+DEFAULT']['arrival_drive'], 6)} "
+                     f"| **{_fmt(per['adaptador+comprometido']['arrival_drive'], 6)}** "
+                     f"| {_fmt(per['banco+DEFAULT']['mismatch'])} "
+                     f"| {_fmt(per['adaptador+comprometido']['mismatch'])} |")
+    lines += [
+        "",
+        "### 6.1 · Dos lecturas que engañan, y cómo se comprueban",
+        "",
+        f"**`arrival_state(...).hr` es `None` en todo caso y toda configuración** ({_fmt(two['the_state_never_derives_an_hr'])}),",
+        "porque el estado de arribo no deriva frecuencia: la frecuencia sale de `heart_rate_decomposition`. Leer ese",
+        "`None` como «el núcleo no deriva frecuencia para este perfil» confunde una propiedad universal con una del",
+        "perfil.",
+        "",
+        f"**`Anchors` no tiene un campo `intrinsic_heart_rate`**: el campo real es `{THE_INTRINSIC_FIELD}`. Leer el",
+        "primero con un valor por omisión devuelve `None` y parece decir que el caso no declara su frecuencia",
+        f"intrínseca. Y **el impulso vive en `{THE_DRIVE_LIVES_AT}`**: leerlo del estado devuelve `None` siempre. Las",
+        "dos cosas están fijadas por pruebas contra la propia estructura del núcleo.",
+        "",
+        "## 7 · La guarda · la intrínseca y el impulso son una sola decisión",
+        "",
+        f"**La regla que la guarda exige:** {coupling['the_rule_the_guard_enforces']}.",
+        "",
+        f"Medido, hoy **no se cumple**, así que esto es un **defecto abierto y no una deuda preventiva**",
+        f"({_fmt(coupling['it_is_an_open_defect_not_a_preventive_debt'])}). Los casos que declaran las dos cosas son",
+        f"{len(coupling['cases_declaring_both'])}, y se parten en dos grupos:",
+        "",
+        f"**Pierden una reproducción exacta** (eran exactos con el perfil del banco y dejan de serlo):",
+        "",
+        "| caso | intrínseca | impulso | predicha de más |",
+        "|---|---|---|---|",
+    ]
+    for case, overshoot in coupling["overshoot_bpm"].items():
+        row = coupling["per_case"][case]
+        lines.append(f"| `{case}` | {_fmt(row['intrinsic'], 1)} | {_fmt(row['arrival_drive'], 6)} "
+                     f"| **+{_fmt(overshoot)} /min** |")
+    lines += [
+        "",
+        "**El impulso acerca en vez de alejar** (ya tenían brecha y la reducen):",
+        "",
+        "| caso | brecha antes | brecha después |",
+        "|---|---|---|",
+    ]
+    for case in coupling["cases_where_the_drive_helps"]:
+        row = coupling["per_case"][case]
+        lines.append(f"| `{case}` | {_fmt(row['mismatch_under_the_bank_profile'])} "
+                     f"| {_fmt(row['mismatch_under_the_committed_profile'])} |")
+    lines += [
+        "",
+        f"**No todo impulso rompe**, y la guarda no confunde las dos cosas: nombra como excepción sólo a los que",
+        "pierden una reproducción exacta, con su magnitud, de modo que **un caso nuevo que entre al conjunto rompe la",
+        "construcción**. Ése es el punto de que sea una prueba y no una tabla.",
+        "",
+        f"**Limitación:** `{coupling['limitation']}`. Número de deuda: {coupling['proposed_debt_id']}.",
+        "",
+        f"**Lo que la guarda NO decide:** {coupling['what_it_does_not_decide']}.",
+        "",
+        "## 8 · Valor y costo, como dos dimensiones independientes",
         "",
         "El apartado 8 autoriza «utilizar mecanismos comunes nuevos como dimensión de valor y costo de integración",
         "como dimensión independiente». Van separadas, y **ninguna es un puntaje**.",
@@ -615,7 +814,7 @@ def render_all() -> str:
         "",
         f"**Por qué van separadas:** {dimensions['the_two_are_independent']}.",
         "",
-        "## 7 · Estado, sin mezclar las categorías",
+        "## 9 · Estado, sin mezclar las categorías",
         "",
         "| categoría | qué cae aquí |",
         "|---|---|",
@@ -628,7 +827,7 @@ def render_all() -> str:
         "| **validado clínicamente** | **nada** |",
         "| **disponible para usuarios** | **nada** · lo que ve el residente no cambió |",
         "",
-        "## 8 · Decisiones pendientes",
+        "## 10 · Decisiones pendientes",
         "",
         "1. **La magnitud de la ganancia y del estímulo de llegada de cada paciente**: la precedencia febril demuestra",
         "   que la ganancia mueve la frecuencia y **no** la cierra, así que elegirla por lo que cierra sería calibrar",
