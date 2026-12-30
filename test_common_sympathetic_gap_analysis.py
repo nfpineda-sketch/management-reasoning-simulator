@@ -17,8 +17,10 @@ EL HALLAZGO, MEDIDO SOBRE LOS 29 CASOS ANCLABLES DE LAS DOCE FAMILIAS.
    simpático común del núcleo —el que convierte un estímulo de llegada en latidos por encima de la frecuencia
    intrínseca— no tiene entrada ahí. **Ojo con el alcance**: `the_two_configurations()` mide que en la
    configuración del adaptador registrado con su perfil comprometido **seis casos sí tienen impulso**, y en tres de
-   ellos eso **rompe una reproducción exacta** que el perfil del banco conserva. El hallazgo de este documento se
-   sostiene; lo que no se sostendría es leerlo como «el canal no tiene entrada en ninguna configuración».
+   ellos eso **rompe una reproducción exacta** que el perfil del banco conserva —y en los otros tres **reduce una
+   brecha que ya existía**, que es el dato que impide leer esto como «hay que apagar el canal»—. El hallazgo de este
+   documento se sostiene; lo que no se sostendría es leerlo como «el canal no tiene entrada en ninguna
+   configuración».
 2. **El núcleo acierta la frecuencia exactamente en 7 casos, y en los 7 por la misma razón**: el caso declara una
    frecuencia intrínseca igual a la observada, así que no hay taquicardia que explicar. Son los tres de
    `bradycardia`, los dos de `opioid` y dos de `acs`. El C4 de 8 del opioide —el máximo publicado del banco— se
@@ -440,7 +442,7 @@ def nothing_already_declared_orders_it() -> dict:
 # == 6c · las DOS configuraciones, y la guarda de que son una sola decisión =======================================
 #: El nombre de la limitación. Asignarle un número de deuda en el registro es el paso de integración, no de aquí.
 THE_COUPLING = "INTRINSIC_RATE_AND_ARRIVAL_DRIVE_ARE_ONE_DECISION"
-PROPOSED_DEBT_ID = "TD-585 (propuesto · a confirmar al integrar, porque este worktree no ve el registro de esta noche)"
+DEBT_ID = "TD-863"
 
 #: Los casos en que la pareja YA está rota hoy, con su magnitud. Congelados a propósito: si entra uno nuevo, la
 #: prueba falla, que es exactamente lo que se pide de una guarda.
@@ -538,13 +540,16 @@ def the_coupling_is_violated_today() -> dict:
     broken = {case: row["mismatch_under_the_committed_profile"]
               for case, row in rows.items() if row["was_exact_and_is_not_any_more"]}
     return {
-        "limitation": THE_COUPLING, "proposed_debt_id": PROPOSED_DEBT_ID,
+        "limitation": THE_COUPLING, "debt_id": DEBT_ID,
         "cases_declaring_both": tuple(sorted(rows)), "per_case": rows,
         "cases_that_lost_an_exact_reproduction": tuple(sorted(broken)),
         "overshoot_bpm": {case: round(value, 4) for case, value in sorted(broken.items())},
         "cases_where_the_drive_helps": tuple(sorted(case for case, row in rows.items()
                                                     if row["the_drive_reduces_an_existing_gap"])),
         "it_is_an_open_defect_not_a_preventive_debt": bool(broken),
+        "not_every_drive_breaks": ("de los seis casos que reciben impulso, tres pierden una reproducción exacta y "
+                                   "**tres reducen una brecha que ya existía**: el canal acierta en la mitad de los "
+                                   "casos en que entra, así que la salida no es apagarlo"),
         "the_rule_the_guard_enforces": ("un caso que declara frecuencia intrínseca Y recibe impulso de llegada debe "
                                         "seguir reproduciendo la frecuencia autorizada; las excepciones de hoy van "
                                         "nombradas una a una, de modo que una nueva rompe la construcción"),
@@ -760,8 +765,12 @@ def render_all() -> str:
         f"**La regla que la guarda exige:** {coupling['the_rule_the_guard_enforces']}.",
         "",
         f"Medido, hoy **no se cumple**, así que esto es un **defecto abierto y no una deuda preventiva**",
-        f"({_fmt(coupling['it_is_an_open_defect_not_a_preventive_debt'])}). Los casos que declaran las dos cosas son",
-        f"{len(coupling['cases_declaring_both'])}, y se parten en dos grupos:",
+        f"({_fmt(coupling['it_is_an_open_defect_not_a_preventive_debt'])}).",
+        "",
+        f"**Y lo primero que hay que leer, al mismo nivel que las violaciones:** {coupling['not_every_drive_breaks']}.",
+        "",
+        f"Los {len(coupling['cases_declaring_both'])} casos que declaran las dos cosas se parten en dos grupos, y la",
+        "mitad de cada lado:",
         "",
         f"**Pierden una reproducción exacta** (eran exactos con el perfil del banco y dejan de serlo):",
         "",
@@ -789,7 +798,7 @@ def render_all() -> str:
         "pierden una reproducción exacta, con su magnitud, de modo que **un caso nuevo que entre al conjunto rompe la",
         "construcción**. Ése es el punto de que sea una prueba y no una tabla.",
         "",
-        f"**Limitación:** `{coupling['limitation']}`. Número de deuda: {coupling['proposed_debt_id']}.",
+        f"**Limitación:** `{coupling['limitation']}`. Deuda: `{coupling['debt_id']}`.",
         "",
         f"**Lo que la guarda NO decide:** {coupling['what_it_does_not_decide']}.",
         "",

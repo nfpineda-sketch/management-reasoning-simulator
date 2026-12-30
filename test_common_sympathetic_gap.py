@@ -257,8 +257,17 @@ def test_la_guarda_no_elige_la_salida_clinica():
     assert "decisión docente" in found["what_it_does_not_decide"]
 
 
-def test_el_numero_de_deuda_va_propuesto_y_no_dado_por_hecho():
-    assert "propuesto" in gap.PROPOSED_DEBT_ID
+def test_la_deuda_tiene_numero_confirmado_por_la_coordinacion():
+    assert gap.DEBT_ID == "TD-863"
+    assert gap.the_coupling_is_violated_today()["debt_id"] == "TD-863"
+
+
+def test_que_no_todo_impulso_rompa_esta_al_mismo_nivel_que_las_violaciones():
+    """Tres rompen y tres reducen: leer sólo las violaciones llevaría a «apagar el canal», que no es la salida."""
+    found = gap.the_coupling_is_violated_today()
+    assert len(found["cases_that_lost_an_exact_reproduction"]) == 3
+    assert len(found["cases_where_the_drive_helps"]) == 3
+    assert "no es apagarlo" in found["not_every_drive_breaks"]
 
 
 # -- la huella --------------------------------------------------------------------------------------------
