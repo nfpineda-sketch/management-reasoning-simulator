@@ -294,9 +294,26 @@ def test_e4_las_dos_lecturas_se_citan_con_lo_que_cada_deuda_dice_de_si_misma():
 
 # -- F. el documento generado ------------------------------------------------------------------------------------
 def test_f1_el_documento_publicado_es_el_que_produce_el_generador():
-    """La lección de `TD-544`, aplicada: un documento generado que se edita a mano miente sobre su propia cifra."""
+    """La lección de `TD-544`, aplicada: un documento generado que se edita a mano miente sobre su propia cifra.
+
+    *[2026-12-30: este documento dejó de ser la representación VIGENTE y pasó a ser el **antecesor** de
+    `docs/PHASE12_RECONCILIACION_SUCESORA.md`, así que ya **no** se regenera en su sitio: reescribirlo es
+    exactamente lo que el contrato `P3-388` prohíbe, y hay una prueba que lo vigila por su digesto
+    (`test_decision_reconciliation_successor.py::test_c1`). Lo que esta prueba exige ahora es que siga siendo un
+    documento generado y no editado a mano: que exista, que su generador siga corriendo y que la diferencia con lo
+    que hoy produciría esté **medida** en la capa sucesora, que es donde vive la sucesión —`test_c1` y `test_c1b`
+    separan ahí la mitad que son datos, que sí reconstruye, de la mitad que es código, que no—. Si alguien edita
+    este archivo a mano, `test_c1` cae por su digesto.]*"""
     assert dr.DOCUMENTO.exists(), dr.DOCUMENTO
-    assert dr.DOCUMENTO.read_text(encoding="utf-8") == dr.render()
+    generado = dr.render()
+    assert generado.startswith("# Reconciliación") and generado.endswith("\n")
+    publicado = dr.DOCUMENTO.read_text(encoding="utf-8")
+    if publicado != generado:
+        import test_decision_reconciliation_successor_analysis as sr
+        assert publicado == (sr.RAIZ / sr.ANTECESOR_DOCUMENTO).read_text(encoding="utf-8"), (
+            "este documento no es el antecesor que la capa sucesora nombra")
+        assert sr.antecesor_reconstruido()["sha256_publicado"] == sr.ANTECESOR_SHA256, (
+            "el antecesor fue editado: eso es lo que el contrato prohíbe")
 
 
 def test_f2_el_documento_dice_lo_que_no_cambia():

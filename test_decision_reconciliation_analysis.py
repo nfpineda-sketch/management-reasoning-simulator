@@ -737,6 +737,67 @@ CLASIFICACION: dict = {
                         "primitiva y su canal propio es una Enmienda del nucleo: queda dicho y NO abierto. "
                         "TD-794."),
 
+    # -- las cuatro que abrio la cola de familias el 2026-12-30 ----------------------------------------------
+    "C-D28": _e(IMPLEMENTACION, "como se lee el SEGUNDO criterio de la cola, y por tanto cual es la cola. De los "
+                                "seis criterios del mandato cinco tienen direccion obvia y este no: «mecanismos "
+                                "comunes nuevos requeridos» se puede leer como COSTE (migrar lo que menos falta) o "
+                                "como VALOR (migrar lo que mas mecanismo comun estrena), y la lectura CAMBIA la "
+                                "cola: como coste la frontera son 7 familias y trauma queda fuera, como valor son 8 "
+                                "y trauma entra. Las dos lecturas estan publicadas con su frontera y su orden, asi "
+                                "que lo que falta es elegir la direccion, no medir nada. El mandato del 2026-12-30 "
+                                "delega expresamente lo tecnico, arquitectonico y reversible.",
+                fuente="mandato del 2026-12-30, punto 20",
+                residuo="la propia fila pide una decision «docente y arquitectonica»: esta clase cubre la mitad "
+                        "arquitectonica y NO ratifica la cola ante nadie. Bajo las dos lecturas la cabeza es la "
+                        "misma (anaphylaxis), asi que elegir no desbloquea ninguna familia nueva: lo que desbloquea "
+                        "es AFIRMAR cual es la siguiente. Nada ejecutable depende de ella, porque la cola es un "
+                        "registro que ninguna pantalla lee y ningun motor consulta."),
+    "C-D29": _e(CLINICA, "la ganancia de distres a pulsion respiratoria del asma. Medido: de las dos familias que el "
+                         "motor heredado trata como insuficiencia respiratoria, el opioide publica su PaCO2 de "
+                         "llegada exacta en sus dos casos y el asma publica EL PACIENTE CONTRARIO -el banco declara "
+                         "asthma_24f hipocapnica (31 mmHg) y el nucleo la publica hipercapnica (48,69); asthma_49m "
+                         "sale a 95,63 contra 51 declarados-. La causa esta localizada: el perfil lleva la mecanica "
+                         "respiratoria encendida con distress_to_respiratory_drive_gain = None, asi que el distres "
+                         "no se traduce en pulsion y el nucleo expresa 21,6 /min donde el caso declara 34. La "
+                         "pneumonia si declara esa ganancia (1,5) y su error cae a +-1 mmHg.",
+                residuo="la fila pide dos cosas que no son la misma: (a) declarar la ganancia es una MAGNITUD -fija "
+                        "cuantos /min de pulsion produce un grado de distres, y de ahi sale toda la PaCO2 de la "
+                        "familia- y (b) declarar que el mapeo certificado NO cubre la PaCO2 de llegada del asma es "
+                        "un juicio clinico sobre una limitacion, no un numero. (c) apagar la mecanica respiratoria "
+                        "perderia trabajo ya certificado. Nada ejecutable: la compuerta RECHAZA esos dos casos en "
+                        "vez de publicarlos y la pantalla sigue mostrando el gas del motor heredado. TD-831."),
+    "C-D30": _e(EDUCATIVA, "si la PaCO2 debe llegar a una pantalla, y por que camino. Medido: el nucleo la calcula "
+                           "en clinical_core.derived.respiration() desde la Fase 7, pero Derived.to_dict() tiene 17 "
+                           "campos y ninguno es paco2 ni ph, asi que el panel del laboratorio del candidato tampoco "
+                           "la lleva; runtime_respiratory_view.py lo importan 15 modulos y LOS 15 son test_*; y "
+                           "family_engine::_diagnostic recalcula el gas a pedido. El campo nuevo del sitio de "
+                           "escritura le da destino, no lectores: 0 lectores de la aplicacion, ningun escritor "
+                           "registrado y cinco bloqueos de autoridad que nunca quedan vacios. La clase es esta "
+                           "porque la decision es, con las palabras del propio significado, «una decision docente "
+                           "sobre metodologia, curriculo o LO QUE EL RESIDENTE VE»: la fila dice que (b) y (c) "
+                           "cambian lo que ve el residente y exigen autorizacion docente que no esta concedida.",
+                residuo="lo que esta clase NO cubre es que aqui la infraestructura si falta en una de las ramas: "
+                        "(b), anadirla al derivado, exige una Enmienda del linaje con su candidato, su "
+                        "certificacion y su plan de retiro, y (c) exige una concesion que nombre un dominio de "
+                        "laboratorio. Es la mitad arquitectonica, y esta etapa no abre esa Enmienda. (a) -dejarla "
+                        "como destino sin lector, igual que la hemoglobina y el lactato- no exige nada. Nada "
+                        "ejecutable: lo que ve el residente no cambio y el valor del nucleo no sustituye al del "
+                        "motor en ninguna pantalla. TD-833."),
+    "C-D31": _e(CLINICA, "que mecanismos de una familia son comunes y cuales de la enfermedad. El mandato avisa: «no "
+                         "traslades indiscriminadamente todas las constantes especificas de una enfermedad al "
+                         "nucleo». Medido: la cifra C2 cuenta QUE FALTA y no QUE SE DEBE MOVER, y la cifra C6 "
+                         "-dependencias heredadas retiradas- mide EJECUCION: de los 33 modulos raiz que "
+                         "family_engine.py importa, 13 los ejecutan las doce familias, y entre los «exclusivos» "
+                         "aparecen language (la capa de textos, que no es fisiologia) y preload_response "
+                         "(mecanismo comun que el nucleo ya tiene). Clasificar los 33 modulo a modulo es justo la "
+                         "frontera que el mandato reserva a la revision clinica humana.",
+                residuo="la fila pide ademas la mitad arquitectonica -clasificar 33 modulos en fisiologia de la "
+                        "enfermedad, mecanismo comun y presentacion- y esa mitad no es una magnitud: no hay ningun "
+                        "numero que calibrar en ella, asi que esta entrada NO entra en las magnitudes pendientes. "
+                        "Nada ejecutable: la cifra esta publicada con su limitacion y SOBREESTIMA en dos familias, "
+                        "nunca subestima; hoy apenas discrimina, porque ocho de las once retiran exactamente una "
+                        "dependencia. TD-830."),
+
     # -- secuencia de los nueve dominios de GI ---------------------------------------------------------------
     "GI-D1": _e(CLINICA, "la caída de la hemoglobina en dos horas exige un ancla clínica de g/dL por hora de "
                          "hemorragia no controlada, **que el repositorio no tiene**. La fila además dice que "

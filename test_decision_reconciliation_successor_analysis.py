@@ -366,6 +366,15 @@ EJE_CLINICO: dict = {
                               "latidos— no tiene fundamento fuera del bloqueo nodal para el que se decidió"),
     "C-D27": (MAGNITUDES, "la fila pide el reparto de cada causa farmacológica entre las dos primitivas del eje "
                           "cronotrópico: un reparto es una magnitud"),
+    "C-D29": (AMBAS_CLINICAS, "pide dos cosas a la vez, y la propia fila las separa: (a) declarar la ganancia de "
+                              "distrés a pulsión es una **magnitud** —fija cuántos /min de pulsión produce un grado "
+                              "de distrés, y de ahí sale toda la PaCO₂ de la familia— y (b) declarar que el mapeo "
+                              "certificado **no** cubre la PaCO₂ de llegada del asma es un **juicio clínico** sobre "
+                              "una limitación, no un número"),
+    "C-D31": (REVISION_CLINICA, "clasificar los 33 módulos en fisiología de la enfermedad, mecanismo común y "
+                                "presentación es exactamente la frontera que el mandato reserva, y **no** hay "
+                                "ninguna magnitud que calibrar en ella: no entra en las magnitudes pendientes "
+                                "porque no hay ningún número que elegir, sólo una frontera que juzgar"),
     "C-L1": (REVISION_CLINICA, "las tres limitaciones están declaradas y lo que falta es que alguien las juzgue; "
                                "`CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue abierta"),
     "F-1b": (MAGNITUDES, "«exige decidir contra qué PO2 de extremo capilar se mide una extracción máxima»"),

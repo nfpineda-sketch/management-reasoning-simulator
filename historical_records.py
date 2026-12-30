@@ -22,6 +22,7 @@ inputs and carry dates, not wall-clock timestamps. Records that predate this con
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -79,6 +80,56 @@ def digest_of(value: Any) -> str:
 
 def file_sha256(path: str | Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+#: The piece of a module that a ``generating_code`` part may name, written ``module.py::name``. Added on 2026-12-30 (TD-805) after the
+#: defect this contract's own records demonstrated twice: a generator's file hash makes the fingerprint depend on EVERY byte of the
+#: containing module, so a module that grows for unrelated reasons demands a new record although nothing that produces the content moved.
+PIECE_SEPARATOR = "::"
+
+
+def piece_sha256(path: str | Path, name: str) -> str:
+    """The fingerprint of what one PIECE of a module contributes -- the text of that function, class or table -- and not the bytes of the
+    file that contains it. A part of ``generating_code`` may be declared this way instead of with ``file_sha256``.
+
+    The piece is located by parsing the file, never by importing it: this module still imports nothing of the repository. A function or
+    class carries its decorators, because a decorator changes what the piece does. The name must exist at the module's top level and
+    must be unique there; anything else raises, because a part of the generating code that silently resolves to nothing would be a
+    fingerprint that covers nothing.
+
+    Narrowing a part to a piece is a CLAIM that the pieces left out cannot move the record's content. This module cannot check that claim
+    -- only the generator knows what its content depends on -- so the claim is proven where the record is generated, by measurement.
+    """
+    source = Path(path).read_text(encoding="utf-8")
+    lines = source.splitlines(keepends=True)
+    found = []
+    for node in ast.parse(source).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == name:
+            start = min([node.lineno] + [d.lineno for d in node.decorator_list])
+            found.append((start, node.end_lineno))
+        elif isinstance(node, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            found.append((node.lineno, node.end_lineno))
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == name:
+            found.append((node.lineno, node.end_lineno))
+    if len(found) != 1:
+        raise ValueError(f"{path}{PIECE_SEPARATOR}{name}: {len(found)} definiciones en el nivel superior, hace falta exactamente una")
+    start, end = found[0]
+    return hashlib.sha256("".join(lines[start - 1:end]).encode("utf-8")).hexdigest()
+
+
+def code_pieces(base: str | Path, declared: Mapping[str, Sequence[str]]) -> dict:
+    """The parts of a ``generating_code`` declared piece by piece: ``{"m.py": ("f", "TABLE")}`` becomes ``{"m.py::f": ..., "m.py::TABLE": ...}``.
+
+    A module mapped to an empty sequence is declared by its whole file, which is what every record written before 2026-12-30 does."""
+    parts: dict = {}
+    for module, names in declared.items():
+        if not names:
+            parts[str(module)] = file_sha256(Path(base) / module)
+            continue
+        for name in names:
+            parts[f"{module}{PIECE_SEPARATOR}{name}"] = piece_sha256(Path(base) / module, name)
+    return parts
 
 
 def code_fingerprint(parts: Mapping[str, Any]) -> str:

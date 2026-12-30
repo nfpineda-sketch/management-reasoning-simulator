@@ -194,9 +194,9 @@ sobre copias en memoria, sin tocar archivos): si el **contenido** se mueve, cae 
 el mismo código generador y bytes distintos, cae; y si se mueve el **digesto del núcleo**, cae aunque el contenido
 coincida. Lo único que no cae es el caso real de hoy: otra SHA de archivo, ninguna cifra movida.
 
-**Recomendación, no aplicada porque excede este encargo:** que el contrato permita declarar la huella de una pieza
-por **lo que esa pieza aporta** (una función, una tabla) y no por los bytes del archivo que la contiene. Eso cerraría
-también las tres rojas de enrutado sin encadenar más sucesores.
+**Recomendación de este expediente, ya aplicada (2026-12-30, `TD-805`):** que el contrato permita declarar la huella
+de una pieza por **lo que esa pieza aporta** (una función, una tabla) y no por los bytes del archivo que la contiene.
+Está implementada y medida en la **§6 quater**, y cerró también las tres rojas de enrutado sin encadenar sucesores.
 
 ## 6 ter · Colisión del número `TD-804`, declarada y no resuelta
 
@@ -204,10 +204,71 @@ Al integrar la cabeza publicada apareció que **`TD-804` está usado dos veces**
 número «la comparación del inventario de lectores contra el registro almacenado», y este ciclo abrió con el mismo
 número la severidad de llegada de ACS. Las dos entradas están publicadas y **ninguna se reescribe**; los dos registros
 sellados de esta sucesión citan `TD-804` en `open_finding` y están fijados por sus bytes, así que renumerar no los
-alcanza. Cuál conserva el número es **decisión de quien integra**. Recomendación y coste, en la nota de la propia
-entrada del registro de deuda: que la de los lectores lo conserve y ésta pase a `TD-822` (libre, 0 menciones), con los
-registros sellados diciendo todavía `TD-804` — lo que no pierde nada, porque llevan dentro el **texto completo** del
-hallazgo.
+alcanza. Cuál conserva el número era **decisión de quien integra**, y quedó **resuelta al revés de lo que
+este expediente recomendaba**: `TD-804` se queda con la severidad de llegada de ACS y la comparación del inventario de
+lectores pasó a `TD-822`. El motivo que dio quien integró es mejor que el de la recomendación: las citas de `TD-804`
+de esta sucesión viven dentro del `open_finding` de dos registros **sellados y fijados por sus bytes**, así que
+renumerarlas habría cambiado el **contenido** de los dos registros y disparado —por la regla 4— una cadena de
+sucesores; las citas de la otra entrada viven sólo en prosa editable. Cambiaron dos citas de
+`docs/PHASE11_CERT_TRIAGE.md` y el encabezado de la entrada, y **ni un byte de `docs/revision/`**.
+
+## 6 quater · `TD-805`: la huella del código generador, declarada **por pieza** y no por archivo
+
+El defecto de la §6 bis es del contrato y no de un registro, así que se cerró en el contrato. `generating_code`
+nombraba sus partes con `file_sha256`: la huella dependía de **todos** los bytes del módulo que contiene al
+generador, de modo que un módulo que crece por razones ajenas la movía y `same_generating_code()` dejaba de aceptar
+la comparación aunque el contenido del registro no se hubiera movido. La salida era un sucesor por integración.
+
+**El repositorio ya lo había dejado escrito dos veces.** El bloque `SUCCESSION` de `test_routing_priority.py` dice
+desde el 2026-12-23 que lo que cambió fueron `GATES`, `gates()` y `render_gates()` de
+`test_integration_cost_analysis.py` y que «ninguna de las tres entra en el camino» de esos registros. La tercera vez
+fue el 2026-12-28: la Enmienda 6 del núcleo común volvió a tocar ese archivo.
+
+**Medido, no supuesto.** Un trazador sobre la generación de los dos registros de enrutado da:
+
+| Archivo que la huella ancha nombraba | Funciones **ejecutadas** al generar | ¿Puede mover el contenido? |
+|---|---|---|
+| `test_routing_priority.py` | **7** (`successors`, `_successor_of`, `first_execution_record`, `first_reach_record`, `reach_record`, `generating_code`, un `dictcomp`) | sí |
+| `test_integration_cost_analysis.py` | **0** | **no** (comprobado inutilizándolo entero) |
+| `physiology_view/__init__.py` | **0** | **no** (comprobado inutilizándolo entero) |
+
+Y la parte que se movió desde el sellado es exactamente una: `test_integration_cost_analysis.py`. El **contenido** de
+los dos registros es **idéntico** al almacenado, campo por campo.
+
+**Lo implementado.** `historical_records.piece_sha256(path, name)` da la huella del texto de esa función, clase o
+tabla, con sus decoradores, y `code_pieces()` arma las partes escritas `módulo.py::pieza`. La pieza se localiza
+**parseando** el archivo, nunca importándolo: el módulo sigue sin importar nada del repositorio (entra `ast`, que no
+es un reloj ni lee el entorno, y la prueba de pureza lo dice con su motivo). Un nombre que no resuelve a exactamente
+una definición del nivel superior **falla cerrado**. `test_routing_priority.generating_code()` declara desde hoy sus
+**catorce** piezas: las seis funciones del camino medido y las ocho tablas que leen.
+
+**Las dos condiciones del encargo, comprobadas con inyección.**
+
+* *(i) un cambio real de la pieza se sigue cazando* — `test_f2f`: se inyecta sobre una **copia** un cambio en cada una
+  de las catorce piezas y la huella de esa pieza se mueve en las catorce, **sin** mover la de ninguna otra. En el
+  módulo de prueba del contrato (`v1b`) se cazan además un cambio de cuerpo, uno de **decorador** y uno de **tabla**.
+  En la misma prueba va el control del defecto: 100 funciones nuevas al final del módulo mueven la huella del
+  **archivo** y no mueven la de **ninguna** pieza.
+* *(ii) estrechar no esconde un cambio del adaptador de ACS ni de nada que mueva el contenido* — `test_f2e`: se
+  **inutilizan enteros** los dos módulos excluidos (cualquier atributo suyo revienta) y los dos registros salen con el
+  **mismo contenido**. No es «estas funciones no se llaman en esta corrida»: es que los módulos pueden no existir.
+  Por qué basta: el contenido de estos dos sucesores se **copia** de la primera representación sellada y se vuelve a
+  sellar, así que el camino que lo produce no pasa por la capa de coste ni por la vista. El adaptador de ACS no entra
+  en la huella de estos registros ni entraba antes.
+
+**Qué cierra cada cosa, dicho sin mezclarlo.** La huella por pieza es lo que impide que el defecto **vuelva** a pasar;
+no puede arreglar lo ya sellado, porque los dos registros llevan dentro la huella **ancha** con que se sellaron y eso
+no se reescribe. Lo que deja verificables a los dos registros almacenados es la **regla 3 del propio contrato**,
+aplicada donde faltaba: el contenido se compara siempre —si se mueve, hace falta un sucesor— y los bytes sólo bajo el
+mismo código generador. **No** se emitió un tercer sucesor y **no** se tocó un byte de `docs/revision/`.
+
+**La tercera roja de enrutado no era este defecto.** `test_d1` compara el documento publicado con lo que su función
+genera, y difería en **dos líneas**: «**21** sitios del censo en el nivel de los bytes fijados» contra los **22** que
+el árbol mide. Es **censo**, no fisiología, y es **previa**: el mismo diff de dos líneas sale en la base `1771791d`.
+El sitio número 22 es `family_engine.py::_pe_attributable`, que **no** mueve ningún literal al enrutar y **no**
+comparte línea con ninguna lectura, así que las dos tablas del documento no cambian: sólo la cuenta. Se cerró
+regenerando el documento con su propia función (`test_routing_priority.write_document()`), que es lo que el mensaje
+de la propia prueba manda hacer, y el diff es de **2 líneas**, las dos de la cifra.
 
 ## 7 · Implementado · efectivamente probado · pendiente
 

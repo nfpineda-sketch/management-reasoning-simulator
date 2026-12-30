@@ -706,14 +706,29 @@ def reach_record(root: pathlib.Path | None = None) -> dict:
     return json.loads((pathlib.Path(root or ROOT) / REACH_SUCCESSOR).read_text(encoding="utf-8"))
 
 
+#: Las PIEZAS que generan estos dos registros, nombradas una a una en vez de por los bytes de los archivos que las
+#: contienen (TD-805, 2026-12-30). Hasta hoy esta huella eran los tres archivos enteros, y eso tenía un defecto
+#: medido: `test_integration_cost_analysis.py` cambió el 2026-12-28 por la Enmienda 6 del núcleo común, que no tiene
+#: nada que ver con estos registros, y la huella dejó de coincidir aunque el CONTENIDO de los dos siguiera siendo
+#: idéntico al almacenado. La lista de abajo es el camino que de verdad produce el contenido, medido con un trazador
+#: y no supuesto; que las piezas que quedan fuera no puedan moverlo se comprueba vivo inutilizando los dos módulos
+#: excluidos enteros (`test_phase5_routing_priority.py`, sección F). Estrechar la huella NO reescribe ningún
+#: registro: los dos sellados siguen donde están, con la huella ancha con que se sellaron.
+GENERATING_PIECES = {
+    "test_routing_priority.py": ("_successor_of", "successors", "first_execution_record", "first_reach_record",
+                                 "reach_record", "generating_code", "SUCCESSION", "SUCCESSOR_ON", "RECORD", "REACH",
+                                 "EXECUTION_SUCCESSOR", "REACH_SUCCESSOR", "EXECUTION_SUCCESSOR_ID",
+                                 "REACH_SUCCESSOR_ID"),
+}
+
+
 def generating_code(root: pathlib.Path | None = None) -> dict:
     """Las partes que nombran al código que generó estos dos registros, para que su huella se pueda recomputar.
 
-    No es la versión del commit: son los archivos que miden y los que enrutan. Si cambia uno, la huella cambia y
-    `historical_records.same_generating_code()` deja de aceptar una comparación con el registro almacenado.
+    No es la versión del commit ni los archivos enteros: son las PIEZAS que producen estos dos registros. Si cambia
+    una, la huella cambia y `historical_records.same_generating_code()` deja de aceptar una comparación con el
+    registro almacenado; si crece un módulo por razones ajenas, no.
     """
     import historical_records as hr
 
-    base = pathlib.Path(root or ROOT)
-    return {name: hr.file_sha256(base / name) for name in
-            ("test_routing_priority.py", "test_integration_cost_analysis.py", "physiology_view/__init__.py")}
+    return hr.code_pieces(pathlib.Path(root or ROOT), GENERATING_PIECES)

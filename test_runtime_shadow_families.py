@@ -27,6 +27,23 @@ CERTIFIED = {
     "opioid": ("opioid_35m", "opioid_67f"),
 }
 
+#: El censo SUCESOR, del 2026-12-30 (`TD-806`, por la misma causa que `TD-803`). El de arriba no se reescribe: es
+#: el censo que este árbol medía mientras el adaptador de ACS ignoraba el `case_id` y devolvía siempre una
+#: referencia fija de la Fase 2. `1e74fed4` reparó ese defecto (`TD-597`) y desde entonces el adaptador LEE el caso,
+#: así que declara los seis pacientes de ACS del banco en vez de uno. La diferencia es de CENSO y no de fisiología:
+#: ninguna cifra de ningún paciente cambió, y la prueba de abajo mide exactamente en qué se diferencian los dos.
+#: `acs_70f_left_main` va primero a propósito, porque hay pruebas que miden `cases[0]` y ese caso sigue siendo el
+#: mismo que medían.
+CERTIFIED_AFTER_TD597 = {
+    "gi_bleed": CERTIFIED["gi_bleed"],
+    "acs": ("acs_70f_left_main", "acs_48m_wellens", "acs_52m_de_winter", "acs_54m_inferior", "acs_61m_posterior",
+            "acs_66f_nonst"),
+    "pulmonary_edema": CERTIFIED["pulmonary_edema"],
+    "pulmonary_embolism": CERTIFIED["pulmonary_embolism"],
+    "asthma": CERTIFIED["asthma"],
+    "opioid": CERTIFIED["opioid"],
+}
+
 
 def _runner(family, case, point=fam.COMMITTED, minutes=30):
     runner = fam.ShadowPhysiologyRunner.open(family, case, point=point)
@@ -84,7 +101,7 @@ def test_h4_gi_live_equals_its_offline_replay(paired):
     assert replayed == live, "the live shadow and its replay diverged"
 
 
-@pytest.mark.parametrize("family,case", [(family, case) for family, cases in CERTIFIED.items()
+@pytest.mark.parametrize("family,case", [(family, case) for family, cases in CERTIFIED_AFTER_TD597.items()
                                          for case in cases])
 def test_h5_to_h9_every_certified_family_replays_deterministically(family, case):
     first, second = _runner(family, case), _runner(family, case)
@@ -189,7 +206,7 @@ def test_the_witnesses_of_a_region_are_different_trajectories():
     Until P3-11 GI read no band and its three points coincided. It now reads the declared region of the
     frozen calibration registry (29 profile magnitudes), so every certified family has three trajectories.
     """
-    for family, cases in CERTIFIED.items():
+    for family, cases in CERTIFIED_AFTER_TD597.items():
         case = cases[0]
         digests = {point: _runner(family, case, point=point, minutes=60).digests()[-1] for point in fam.POINTS}
         assert len(set(digests.values())) == 3, (family, digests)
@@ -277,17 +294,42 @@ def test_the_family_matrix_covers_every_certified_family_and_case():
     `REGISTERED_ADAPTERS`, con la autoridad de
     ejecución apagada, y **no** entran aquí: sus contribuyentes no están en el registro del núcleo, así que una
     corrida suya no se reconstruye desde su especificación. Medido en `test_family_registration.py`.
+
+    *[TD-806, 2026-12-30: las FAMILIAS siguen siendo seis y esa es la cifra que esta prueba fija. Lo que cambió es
+    el censo de CASOS de una de ellas: desde que `1e74fed4` reparó el adaptador de ACS (`TD-597`), ACS declara sus
+    seis pacientes y no uno solo, así que las comparaciones por caso van contra `CERTIFIED_AFTER_TD597`. El censo
+    anterior se conserva arriba y la prueba siguiente mide en qué se diferencian.]*
     """
     matrix = fam.family_matrix()
     assert sorted(matrix) == sorted(CERTIFIED) == sorted(fam.CERTIFIED_FAMILIES)
     assert sorted(set(fam.REGISTERED_ADAPTERS) - set(CERTIFIED)) == sorted(fam.PHASE5_REGISTERED_FAMILIES)
-    for family, cases in CERTIFIED.items():
+    for family, cases in CERTIFIED_AFTER_TD597.items():
         assert sorted(matrix[family]) == sorted(cases)
         for case, row in matrix[family].items():
             assert row["offline_replay"] is True, (family, case, row)
             assert row["failures"] == [], (family, case, row)
             # P3-141: el opioide es la segunda familia en sombra en vivo; ninguna otra entro.
             assert row["live_shadow"] is (family in ("gi_bleed", "opioid"))
+
+
+def test_the_successor_census_differs_from_the_historical_one_only_in_the_acs_patients_the_repair_declared():
+    """`TD-806`: la diferencia entre los dos censos, medida, y por qué no es fisiología.
+
+    El censo histórico se conserva entero. Lo único que lo separa del sucesor son los cinco pacientes de ACS que el
+    adaptador no podía declarar mientras ignoraba el `case_id`; las familias, las demás familias y el caso de ACS que
+    ya estaba son los mismos. Y los cinco que entran no entran rotos: cada uno se repite fuera de línea sin un solo
+    fallo, que es la condición para estar en la matriz."""
+    assert set(CERTIFIED) == set(CERTIFIED_AFTER_TD597)
+    added = {family: sorted(set(CERTIFIED_AFTER_TD597[family]) - set(cases)) for family, cases in CERTIFIED.items()}
+    assert {family: cases for family, cases in added.items() if cases} == {
+        "acs": ["acs_48m_wellens", "acs_52m_de_winter", "acs_54m_inferior", "acs_61m_posterior", "acs_66f_nonst"]}
+    for family, cases in CERTIFIED.items():
+        assert not set(cases) - set(CERTIFIED_AFTER_TD597[family]), f"{family}: el sucesor perdió un caso histórico"
+        assert cases[0] == CERTIFIED_AFTER_TD597[family][0], f"{family}: `cases[0]` dejó de ser el que se medía"
+    matrix = fam.family_matrix()
+    for case in added["acs"]:
+        assert matrix["acs"][case]["failures"] == [] and matrix["acs"][case]["offline_replay"] is True, case
+        assert matrix["acs"][case]["live_shadow"] is False, case
 
 
 def test_a_family_declares_the_treatments_it_cannot_represent():
