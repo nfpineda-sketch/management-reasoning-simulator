@@ -11269,3 +11269,121 @@ y actualizarlo es tocar las **instrucciones del proyecto**: se señala.
 **Qué haría falta:** una decisión sobre si el resumen fija digestos de **candidatos** (que se mueven con cada
 reparación declarada, y ya van tres en la séptima) o sólo de miembros **certificados**, con los candidatos nombrados
 por su registro. Mientras tanto, el número de `CLAUDE.md` está **desfasado y no es la fuente**.
+
+---
+
+### TD-690 · continuación · **CERRADA en 33 de 36** el 2026-12-29, rama `phase-10-grant-rebind`
+
+*Autorizado por el mandato del 2026-12-29, punto 10, y por el alcance textual que el mandato fija para esta deuda.*
+
+**Clasificación, antes de tocar nada.** Las 36 no son una sola cosa, y el mandato pide tocar **«las que deban»**:
+
+| grupo | cuántas | asunto | qué se hizo |
+|---|---:|---|---|
+| **A** · el veredicto del **cierre** preguntado a un eslabón suelto | 6 | la reconstrucción completa | repuntado a la etapa **activa** |
+| **B** · la compuerta del núcleo **vivo** preguntada bajo una vista histórica | 30 | el núcleo vivo | marcadas `live_core_tree`; la vista no se instala para ellas |
+| — · comprobaciones de **etapa histórica** | 0 de las 36 | su propio eslabón | **no se tocaron** (ver abajo) |
+
+De las 36: **33 cerradas**, **3 rojas y dichas** (`TD-762`).
+
+**Lo que NO se cambió, y comprobado por los dos lados.** Ninguna guarda cuyo asunto es una etapa histórica pasó a la
+cadena. Medido sobre `test_phase2_amendment_3_lineage.py` desactivando la vista para **todas** sus pruebas: **4**
+dejan de pasar (`test_the_amended_digest_is_new_and_is_what_the_files_recompute_to`,
+`test_the_three_earlier_cores_still_recompute_from_the_live_tree`, `nc3c`, `nc3d`), así que la vista sigue haciendo
+falta y la exención es estrecha. En `test_phase2_amendment_4_lineage.py`, en cambio, las **16** pasan sin la vista:
+hoy ese archivo **no depende** de su vista histórica, lo cual se **declara** y no se toca (retirarla es decisión del
+proyecto).
+
+**La causa del grupo B, medida y no inferida.** Bajo cualquier `amendment_N_tree`, `newest.amended_core_digest_now()`
+devuelve `ca1481c80956…` —el digesto de la **sexta**— en vez del vivo `a6c97f4b…`, porque la vista compone sobre la
+etapa activa y le revierte sus propias inserciones. Con eso `active_core_recomputes` falla y con él el **control del
+control** de cada `nc*` (`assert ev.core_lineage_ok() is True`), que es lo que se veía como 29 rojos de compuerta.
+Antes de la reparación en cascada no pasaba porque la séptima declaraba 2 archivos y no 23.
+
+**Controles positivos, todos corridos DESPUÉS del cambio, en un árbol desechable y restaurado:**
+
+| control | resultado |
+|---|---|
+| neutralizar la compuerta (`conditions` siempre verdaderas) | **30 de 31** marcadas saltan; la 31ª es la del cierre y tiene el suyo |
+| reescribir una fuente del cierre **no declarada** (`clinical_core/acid_base.py`) | la guarda de bytes falla **nombrando el archivo** |
+| reescribir una fuente del cierre **declarada** (`clinical_core/state.py`) | la guarda de la cadena falla con `reversal_proven: False` y `closure_digest_recomputes: False` |
+| desactivar la vista histórica para todas las pruebas de un archivo | 4 de la tercera saltan: la exención no se comió nada |
+
+**Medición, con el mismo método en los dos árboles** (`python3.11 -m pytest -q --continue-on-collection-errors`):
+
+| archivo | base `98d25453` | después |
+|---|---:|---:|
+| `test_phase2_amendment_3_lineage.py` | 15 | **0** (35 pasan) |
+| `test_phase2_amendment_4_lineage.py` | 14 | **0** (16 pasan) |
+| `test_phase2_amendment_lineage.py` | 4 | **2** (`TD-762`) |
+| `test_phase2_amendment_2_lineage.py` | 1 | **0** (14 pasan) |
+| `test_phase2_amendment_6_lineage.py` | 1 | **0** (queda `test_b3`, roja previa) |
+| `test_phase3_amendment_2_integration.py` | 1 | **1** (`TD-762`) |
+| **total de las 36** | **36** | **3** |
+
+**Lo que sigue rojo y por qué, sin excepción ninguna:** las tres de `TD-762`, y las tres rojas **previas** que esta
+deuda ya nombraba y que no son suyas: `test_i6[acs]` (`TD-611`), `test_d1` de la quinta y `test_b3` de la sexta —esta
+última es el rincón `TD-660`/`TD-680`, que el encargo dice explícitamente no resolver—.
+
+---
+
+### TD-762 · La vista de cierre sustituye los archivos declarados **por `/` pero no por `glob`**, así que un mapa de fuentes construido con `rglob` lee los bytes reparados
+
+*2026-12-29, rama `phase-10-grant-rebind`. Abierta al cerrar `TD-690`: es la causa única de sus 3 rojos restantes.*
+
+**Qué pasa.** `clinical_core/amendment_7.py::_A6Dir` —la clase que hace que la vista de cierre se vea por **ruta**—
+implementa `glob`, `rglob` e `iterdir` para **ocultar** los archivos propios de la etapa, y `__truediv__` para
+**sustituir** por su texto revertido los archivos que la etapa declara. `glob`, `rglob` e `iterdir` **no** sustituyen:
+devuelven `Path` normales. Por eso `a1.common_untouched()`, que lee cada archivo como `ROOT / relative`, quedó bien al
+declarar la reparación, y `blood_fluid_calibration.freeze_sources()`, que los **recorre** con `rglob`, sigue leyendo
+los bytes vivos.
+
+**Medido.** Dentro de `newest.closure_view()`, `bf.freeze_sources()` devuelve **96** entradas de las que **15** —y
+exactamente las 15 fuentes del cierre que la reparación declara— tienen los bytes **reparados** y no los del cierre.
+De los cinco digestos de congelamiento del cierre, **dos recomputan** (`calibration`, `decision_pack`, que hashean
+valores) y **tres no** (`closure_guard_P2X1A`, `tone_domain_on_the_live_tree`, `lactate_slice`, que hashean un mapa de
+fuentes construido con `rglob`).
+
+**Las tres guardas que quedan rojas por esto:** `test_phase2_amendment_lineage::test_every_closure_freeze_digest_recomputes_under_the_closure_view`,
+`test_phase2_amendment_lineage::test_the_closure_freeze_digests_have_recorded_successor_values` (la fila
+`lactate_slice`) y `test_phase3_amendment_2_integration::test_pi1_both_freeze_digests_recompute_exactly_under_the_closure_view_of_the_stage_that_knows_the_whole_chain`
+—ésta **ya** preguntaba por la cadena, que es la prueba de que repuntar no la arregla—.
+
+**Por qué no se arregló aquí, y qué haría falta.** El remedio es de **tres líneas dentro de `clinical_core/`**: que
+`_own_hidden` devuelva `_A6File(relative)` para los archivos de `REVERSAL`, como ya hace `__truediv__`. Eso **mueve el
+digesto del candidato de la séptima enmienda**, que es el que las concesiones acaban de re-ligar (`FD-A7-12`), así que
+obliga a una re-ligación más y a rehacer la certificación. Se **declara** en vez de hacerse: el encargo prohíbe tocar
+`clinical_core/` y manda pararse si una reparación obligara a mover una instantánea o un candidato.
+
+**Lo que NO se hizo, a propósito:** no se excluyeron los tres nombres, no se aflojó ninguna aserción, no se recalculó
+ningún digesto sellado y no se reconstruyó la vista desde el arnés —eso sería que la prueba afirme una reversión que
+la etapa **no** hace, que es justo la excepción que el mandato prohíbe—.
+
+**Bloquea:** una certificación técnica **sin rojos** de la séptima enmienda. **No bloquea** la reconstrucción del
+linaje, que está probada por la cadena (`test_phase2_amendment_7_lineage.py`, 15 pruebas, verde).
+
+---
+
+### TD-763 · Cuatro pines del censo de módulos raíz quedaron en 369 cuando el árbol pasó a 370 · **CERRADA** el 2026-12-29
+
+*Rojas en el árbol base y también en `01e61a07`, antes de la reparación en cascada: no son de `TD-690` ni de `TD-692`.*
+
+`runtime_respiratory_view.py`, módulo raíz de **producción**, entró el 2026-12-29 con el lote de observables
+respiratorios y dejó el censo en **370** (`git log --diff-filter=A` lo señala como el más nuevo de los 370). Cuatro
+guardas seguían fijando **369**: `test_retrospective_capture::test_h3`, `test_phase5_measured::test_p5_m08`,
+`test_phase5_sixth_family::test_c5` y `test_phase4_pressure_view::test_e3` —las dos del medio sólo se ven con la vista
+previa de certificación, que es la invocación con la que se certifica—. Actualizadas a 370 con la razón medida; lo que
+protegen (que **su** paquete no añada ningún módulo raíz) no cambia, y el control positivo —un módulo raíz de más en un
+árbol desechable— las hace fallar a las cuatro.
+
+---
+
+### TD-691 · continuación · **CERRADA del todo** el 2026-12-29: faltaba la mitad de colección
+
+`FD-A7-13` cerró el barrido de **sintaxis**. El mandato del 2026-12-29 pide el control preventivo «de sintaxis **y
+colección completa**», que son dos cosas: un `SyntaxError` es la causa más común, pero **cualquier** error de
+colección —un import que revienta, un `conftest` roto, un decorador que falla al recolectar— produce el mismo
+desenlace y el AST no lo ve, porque no ejecuta nada. `test_tree_collection_sweep.py` mide la consecuencia:
+**20 033 pruebas recolectadas, 0 errores, 145 s** sobre la cabeza de esta rama. Falla cerrado en tres formas y trae
+cuatro controles, incluido el que demuestra la complementariedad: un módulo con `import un_modulo_que_no_existe` pasa
+el barrido de AST **limpio** y la colección lo **rechaza**.
