@@ -974,6 +974,35 @@ class ShadowSession:
             return {"record_type": "CANDIDATE_LAB_ACID_BASE_WITNESS", "case_id": self.case_id, "readings": {},
                     "refused": f"{type(error).__name__}: {error}"}
 
+    # -- P13-07: los dos lectores que las piezas de P13-03 y P13-05 necesitaban para llegar a una sesión real --
+    def perfusion_labels_witness(self) -> dict:
+        """Minuto -> las dos etiquetas de perfusión del número del núcleo. Nunca lanza.
+
+        `TD-847`: el relleno capilar ya lo gobierna el núcleo en el laboratorio; lo que faltaba eran las palabras
+        que lo nombran, y la regla que las produce es la del motor heredado **fijada contra su fuente**. El número
+        es del núcleo, la palabra es del motor, y ninguna de las dos es el observable vivo de un paciente.
+        """
+        import runtime_shadow_families
+        try:
+            return runtime_shadow_families.perfusion_labels_witness_from_runner(self.runner)
+        except Exception as error:
+            return {"record_type": "CANDIDATE_LAB_PERFUSION_LABEL_WITNESS", "readings": {},
+                    "refused": f"{type(error).__name__}: {error}"}
+
+    def consciousness_word_witness(self) -> dict:
+        """Minuto -> la palabra del estado mental del nivel del núcleo. Nunca lanza.
+
+        `TD-848` / `C-D4`: el mapeo nivel -> palabra ya está declarado uno a uno en el motor heredado, y el rango y
+        el orden coinciden con los del núcleo. Esta lectura lo transporta; si el índice del núcleo y el nivel del
+        motor son **el mismo nivel clínico** sigue siendo una decisión docente abierta, y eso viaja dentro del dato.
+        """
+        import runtime_shadow_families
+        try:
+            return runtime_shadow_families.consciousness_word_witness_from_runner(self.runner)
+        except Exception as error:
+            return {"record_type": "CANDIDATE_LAB_CONSCIOUSNESS_WORD_WITNESS", "readings": {},
+                    "refused": f"{type(error).__name__}: {error}"}
+
     def lactate_sensitivity(self) -> dict:
         """La serie de lactato de esta corrida en cada posición DECLARADA de la banda de `τ_L`. Nunca lanza.
 

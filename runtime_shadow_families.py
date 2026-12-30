@@ -3440,3 +3440,102 @@ def artifact_sizes(runner: ShadowPhysiologyRunner) -> dict:
         "why": "the verbose trace keeps every derived value of every minute; the minimal one keeps the "
                "digest, the divergences and the replay input, which reproduces everything else exactly",
     }
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# P13-07: los dos lectores que faltaban para que las piezas de P13-03 y P13-05 LLEGUEN a una sesión real.
+#
+# QUÉ ARREGLA. `candidate_lab.session` pide `perfusion_labels_witness` y `consciousness_word_witness` **por
+# atributo** a la sesión de sombra, igual que pide `minutes`, `state_channels` y `acid_base_witness`. Esos dos
+# atributos **no existían**: las dos piezas estaban probadas sobre diccionarios del arnés y en una sesión real las
+# celdas caían al texto de «no viajaron». Medido, no supuesto, y por eso esto se añade en vez de declararse hecho.
+#
+# QUÉ NO HACE. No calcula ninguna etiqueta ni ninguna palabra: las dos reglas ya están fijadas contra su fuente por
+# AST en `perfusion_label`, `extremities_label` y `consciousness_word`. Esto **transporta** lo que esas funciones
+# devuelven, minuto a minuto, por la misma primitiva de repetición que usa todo lo demás. Es una LECTURA: no avanza
+# ningún minuto, no escribe ningún estado, no concede autoridad y no cambia lo que ve un residente.
+# ---------------------------------------------------------------------------------------------------------------
+
+#: Lo que estos dos lectores **no** son, escrito dentro del propio dato para que viaje con él.
+PINNED_LABEL_WITNESS_IS_NOT = (
+    "These are the LEGACY engine's label rules applied to the COMMON CORE's numbers. The number is the core's; the "
+    "word that names it is the rule the legacy engine already had, copied and pinned to its source. Neither is a "
+    "patient's live observable, neither is certified, neither is clinically validated and no resident sees them.")
+
+
+def _derived_minutes_of(runner: ShadowPhysiologyRunner | None) -> dict | None:
+    """Minuto -> los observables DERIVADOS de esta corrida, por la única primitiva de repetición. `None` si no hay.
+
+    Las dos etiquetas y la palabra leen `crt_s` y `consciousness_level`, que son **derivados** y no canales de
+    estado: `state_channels_from_runner` publica el estado crudo (`V`, `T`, `hb`, `blood`, `aux`, ...) y ahí esas
+    dos claves **no están**. Medido en una sesión real del laboratorio, no supuesto: la primera versión de estos dos
+    lectores buscaba `crt_s` entre los canales y devolvía cero lecturas con el dato viajando perfectamente.
+    """
+    captured = None if runner is None else runner.replay_input()
+    if captured is None:
+        return None
+    try:
+        trajectory, _anchors, _profile = _replay_trajectory(captured.to_dict()["scenario"])
+        filas = trajectory.derived()
+    except Exception:
+        return None
+    salida = {}
+    for indice, fila in enumerate(filas):
+        if isinstance(fila, dict):
+            salida[int(indice)] = dict(fila)
+        else:
+            salida[int(indice)] = {name: getattr(fila, name, None)
+                                   for name in ("crt_s", "consciousness_level", "map", "hr", "rr", "spo2")}
+    return salida
+
+def perfusion_labels_witness_from_runner(runner: ShadowPhysiologyRunner | None) -> dict:
+    """Minuto -> las dos etiquetas de perfusión del número del núcleo. Nunca lanza; falla cerrado y dice por qué.
+
+    `TD-847` / P13-03: el relleno capilar ya lo gobierna el núcleo en el laboratorio, y lo que faltaba no era física
+    sino las dos palabras que lo nombran. Esta lectura las produce con la regla del motor heredado **fijada contra su
+    fuente**, y declara la banda de histéresis que conserva.
+    """
+    out = {"record_type": "CANDIDATE_LAB_PERFUSION_LABEL_WITNESS", "by_minute": {}, "refused": None,
+           "is_not": PINNED_LABEL_WITNESS_IS_NOT, "hysteresis_s": LABEL_HYSTERESIS_S, "debt": "TD-847"}
+    minutos = _derived_minutes_of(runner)
+    if minutos is None:
+        out["refused"] = "the replay input of this run could not be rebuilt, so there is no crt_s to label"
+        return out
+    llegada = None
+    for minuto in sorted(minutos):
+        fila = minutos[minuto] or {}
+        crt = fila.get("crt_s")
+        if crt is None:
+            continue
+        if llegada is None:
+            llegada = float(crt)
+        etiquetas = perfusion_labels(fila, arrival_crt_s=llegada)
+        if etiquetas:
+            out["by_minute"][int(minuto)] = dict(etiquetas)
+    if not out["by_minute"]:
+        out["refused"] = "the run was rebuilt but none of its minutes published crt_s"
+    return out
+
+
+def consciousness_word_witness_from_runner(runner: ShadowPhysiologyRunner | None) -> dict:
+    """Minuto -> la palabra del estado mental del nivel del núcleo. Nunca lanza; falla cerrado y dice por qué.
+
+    `TD-848` / P13-05: `C-D4` se estrechó al medir que el mapeo nivel -> palabra ya está declarado uno a uno en el
+    motor heredado y que el rango y el orden coinciden con los del núcleo, con dos coincidencias literales. Esta
+    lectura transporta esa palabra; la pregunta que queda abierta —si el índice del núcleo y el nivel del motor son
+    el mismo nivel clínico— viaja dentro del dato y **no** se responde aquí.
+    """
+    out = {"record_type": "CANDIDATE_LAB_CONSCIOUSNESS_WORD_WITNESS", "by_minute": {}, "refused": None,
+           "is_not": PINNED_LABEL_WITNESS_IS_NOT, "open_decision": CONSCIOUSNESS_OPEN_DECISION,
+           "open_question": CONSCIOUSNESS_OPEN_QUESTION, "debt": "TD-848"}
+    minutos = _derived_minutes_of(runner)
+    if minutos is None:
+        out["refused"] = "the replay input of this run could not be rebuilt, so there is no level to name"
+        return out
+    for minuto in sorted(minutos):
+        lectura = consciousness_reading(minutos[minuto] or {})
+        if lectura:
+            out["by_minute"][int(minuto)] = dict(lectura)
+    if not out["by_minute"]:
+        out["refused"] = "the run was rebuilt but none of its minutes published a consciousness level"
+    return out

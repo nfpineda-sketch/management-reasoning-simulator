@@ -13063,3 +13063,28 @@ prueba que lo exige.
 alguien que está sangrando?** —no «cuánta deuda trae», que es la pregunta que pesa menos—. (2) De modelado, anterior a
 cualquier número: **¿debe la entrega de oxígeno ser parte del estado de esta familia?** Hoy no lo es, y si la
 respuesta es que sí, es una **enmienda del núcleo**, no un parámetro.
+
+## TD-850 — Dos piezas del laboratorio estaban probadas y no llegaban a una sesión real
+
+**Qué pasaba.** Las etiquetas de perfusión (`TD-847`) y la palabra del estado mental (`TD-848`) pasaban sus arneses y
+el panel las mostraba, pero al abrir una **sesión real** del laboratorio devolvían cero lecturas. Dos defectos, los
+dos medidos y los dos reparados: (1) `candidate_lab.session` pide los dos lectores **por atributo** a la sesión de
+sombra y esos dos atributos **no existían**, así que la sesión caía a `{}`; (2) la primera versión de los lectores
+buscaba `crt_s` y `consciousness_level` entre los **canales de estado**, donde no están porque son **derivados** —el
+lector devolvía cero con el dato viajando perfectamente—. Tercera discrepancia menor: el consumidor lee la clave
+`by_minute` y los lectores publicaban `readings`; se alineó la capa al consumidor.
+
+**Por qué importa más que el arreglo.** Es el caso exacto que el mandato prohíbe contar: «no contabilices como
+integrado aquello que existe únicamente como cálculo, candidato, destino de escritura, prueba o documento». Las dos
+piezas existían como prueba y como documento, y la cifra del panel se había medido sobre diccionarios del arnés.
+Medido ahora sobre la sesión: **9 → 12 campos gobernados**, 15 contando las etiquetas de regla fijada, y los campos
+sin ruta bajan de **4 a 2** (`respiratory_support` y `work_of_breathing`). El denominador sigue en 17.
+
+**Lo que queda.** La forma del defecto —una pieza que pasa sus pruebas y no llega a la pantalla porque el atributo
+que el consumidor pide no existe— **no tiene hoy una guarda genérica**: `test_candidate_lab_witness_reach.py` la
+cubre para estos tres lectores abriendo una sesión real, pero un cuarto lector nuevo podría repetirla. Una guarda que
+exija que todo lector declarado en la sesión del laboratorio exista en la sesión de sombra es **decisión
+arquitectónica pendiente**, no un número.
+
+**Qué no se tocó.** `clinical_core/`, el lector, los baselines, `validation/`, las instantáneas, las concesiones,
+ningún registro sellado ni `app.py`. Ninguna autoridad se amplió y lo que ve un residente no cambió.
