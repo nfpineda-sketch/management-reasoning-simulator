@@ -58,6 +58,25 @@ NOT_PRODUCED = "NOT_PRODUCED_BY_THE_CORE"
 #: `NOT_PRODUCED_BY_THE_CORE` —que dice que no existe nada— y la diferencia es la información que le falta a quien
 #: revisa: una es un hueco del modelo, la otra es una **decisión docente abierta** con nombre.
 REFUSED_FOR_THIS_PROFILE = "CORE_REFUSES_FOR_THIS_PROFILE"
+#: P13-01: el núcleo produce la cantidad entera **con el candidato de la decisión abierta declarado**. No es
+#: `COMMON_CORE_SHADOW`, porque el perfil comprometido de la familia sigue sin declarar la vía y la negativa de
+#: arriba sigue en pie; y no es `CORE_REFUSES_FOR_THIS_PROFILE`, porque la celda **sí** trae el número que el núcleo
+#: calcula cuando la vía se le declara. La diferencia es exactamente la que le falta a quien revisa: este número
+#: depende de una decisión docente **abierta**, y la clase lo dice en la propia celda. Las magnitudes del candidato
+#: se leen del núcleo (`clinical_core.acid_base.VALIDATION_CANDIDATE`) y el bicarbonato y la PaCO2 de llegada los
+#: escribe el banco de casos: **ninguna se elige aquí**. Apagado por omisión: sin el gas, la celda vuelve a
+#: `CORE_REFUSES_FOR_THIS_PROFILE`, idéntica a como estaba.
+FROM_THE_CORE_UNDER_AN_OPEN_DECISION = "COMMON_CORE_SHADOW_UNDER_AN_OPEN_FACULTY_DECISION"
+#: El prefijo con el que un campo declara que su número viene del GAS del núcleo, que no viaja en `derived` para
+#: ninguna de las seis familias --ni siquiera para las cinco que declaran la vía-- porque `derived.respiration` es
+#: una lectura aparte de la trayectoria. Medido: `trajectory.derived()` publica 16 claves y ninguna es del gas.
+GAS_PREFIX = "gas:"
+#: Por qué una celda del gas puede salir rehusada aun con la vía declarada: la capa no pudo repetir el insumo.
+GAS_MISSING = ("the declared layer could not replay this run's captured input, so the core's blood gas did not "
+               "travel for this minute: the cell is refused because the reading is missing, not because the "
+               "quantity is zero")
+#: Qué decisión docente es la que sigue abierta, nombrada en la propia celda.
+GAS_OPEN_DECISION = "GI-D3"
 
 #: El redondeo, copiado. `None` = no se redondea (una palabra, una etiqueta).
 ROUNDING = {"sbp": 0, "dbp": 0, "map": 0, "hr": 0, "respiratory_rate": 0, "spo2": 0,
@@ -116,12 +135,12 @@ FIELDS = (
           "(state.hb), read per minute through the declared layer's own publication (P11-01, TD-710 closed)"),
     Field("lactate_mmol_l", "Lactate", "mmol/L", LAB, "lactate", FROM_THE_CORE,
           "the oxygen debt and its clearance"),
-    Field("ph", "pH", "", LAB, None, REFUSED_FOR_THIS_PROFILE,
+    Field("ph", "pH", "", LAB, "gas:ph", REFUSED_FOR_THIS_PROFILE,
           "the core computes this quantity whole (clinical_core.derived.respiration publishes ten of them) and REFUSES it for this profile: the committed GI profile declares none of the three P2K-2 gains (deficit_to_acid_gain, acid_clearance_tau_min, acid_to_drive_gain), which the core demands together or not at all, so respiration() raises CoreInvariantError instead of returning a gas with no physics behind it. Declaring them for this family is the open faculty decision GI-D3; this lab does not. Measured: readable in 13 of the bank's 15 cases, refused in exactly these two (TD-671)"),
-    Field("pco2_mm_hg", "PaCO2", "mmHg", LAB, None, REFUSED_FOR_THIS_PROFILE,
+    Field("pco2_mm_hg", "PaCO2", "mmHg", LAB, "gas:paco2", REFUSED_FOR_THIS_PROFILE,
           "the same refusal, from the same three undeclared gains: the PaCO2 is algebraic in the effective "
           "ventilation and anchored to the arrival PaCO2 the case already has written; GI-D3, open"),
-    Field("bicarbonate_mmol_l", "Bicarbonate", "mmol/L", LAB, None, REFUSED_FOR_THIS_PROFILE,
+    Field("bicarbonate_mmol_l", "Bicarbonate", "mmol/L", LAB, "gas:bicarbonate", REFUSED_FOR_THIS_PROFILE,
           "the same refusal: the bicarbonate is the arrival HCO3 the case declares less the metabolic acid "
           "burden, and the burden has no kinetics without the three gains; GI-D3, open"),
 )
@@ -171,7 +190,12 @@ def _from_channels(core_key: str, channels: Mapping | None) -> Any:
     return row.get(name)
 
 
-def panel(derived: Mapping | None, *, channels: Mapping | None = None,
+def _from_gas(core_key: str, gas: Mapping | None) -> Any:
+    """El valor del gas del núcleo para este minuto, o `None` cuando el gas no viajó."""
+    return dict(gas or {}).get(str(core_key)[len(GAS_PREFIX):])
+
+
+def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapping | None = None,
           reader: str = "candidate_lab::bedside") -> dict:
     """Los 17 campos para un minuto del núcleo, cada uno con su procedencia. Nunca lanza.
 
@@ -189,24 +213,42 @@ def panel(derived: Mapping | None, *, channels: Mapping | None = None,
             raw = None
         elif field.core.startswith(STATE_PREFIX):
             raw = _from_channels(field.core, channels)
+        elif field.core.startswith(GAS_PREFIX):
+            raw = _from_gas(field.core, gas)
         else:
             raw = values.get(field.core)
+        del_gas = bool(field.core and field.core.startswith(GAS_PREFIX))
+        # La procedencia EFECTIVA de la celda. Sólo el gas la mueve, y sólo cuando viajó: sin gas, la celda queda
+        # exactamente como estaba, rehusada por el perfil, y con gas lo dice con su propia clase --nunca con la del
+        # núcleo a secas, porque la decisión docente sigue abierta.
+        procedencia = field.provenance
+        if del_gas and raw is not None:
+            procedencia = FROM_THE_CORE_UNDER_AN_OPEN_DECISION
         shown = _round(field.key, raw)
+        con_motor = procedencia in (FROM_THE_CORE, FROM_THE_CORE_UNDER_AN_OPEN_DECISION)
         cells.append({
             "key": field.key, "label": field.label, "units": field.units, "group": field.group,
-            "provenance": field.provenance, "core_key": field.core, "why": field.why,
-            "value": _carry(field.key, shown, reader) if field.provenance == FROM_THE_CORE else shown,
+            "provenance": procedencia, "declared_provenance": field.provenance,
+            "core_key": field.core, "why": field.why,
+            "value": _carry(field.key, shown, reader) if con_motor else shown,
             "raw": raw,
-            "engine": engine if field.provenance == FROM_THE_CORE else None,
+            "engine": engine if con_motor else None,
             "from_a_state_channel": bool(field.core and field.core.startswith(STATE_PREFIX)),
+            "from_the_blood_gas": del_gas,
+            "open_decision": GAS_OPEN_DECISION if procedencia == FROM_THE_CORE_UNDER_AN_OPEN_DECISION else None,
             "unavailable_because": (CHANNELS_MISSING if field.core and field.core.startswith(STATE_PREFIX)
-                                    and raw is None else None),
+                                    and raw is None else (GAS_MISSING if del_gas and raw is None and gas else None)),
         })
     return {"record_type": "CANDIDATE_PHYSIOLOGY_LAB_BEDSIDE", "reader": reader,
             "minute": values.get("minute"), "cells": cells,
             "rounding": dict(ROUNDING), "rounding_provenance": ROUNDING_PROVENANCE,
             "sustained_by_the_core": list(SUSTAINED), "fields": len(FIELDS),
             "state_channels_travelled": bool(channels),
+            "blood_gas_travelled": bool(gas),
+            "under_an_open_decision": sorted(cell["key"] for cell in cells
+                                             if cell["provenance"] == FROM_THE_CORE_UNDER_AN_OPEN_DECISION),
+            "governed_now": len([cell for cell in cells if cell["provenance"] in
+                                 (FROM_THE_CORE, FROM_THE_CORE_UNDER_AN_OPEN_DECISION)]),
             "fraction": f"{len(SUSTAINED)} / {len(FIELDS)}"}
 
 
@@ -251,7 +293,8 @@ def presentation_problems(cells: Any) -> list:
             problems.append("a cell is not a record")
             continue
         key, provenance, value = str(cell.get("key")), str(cell.get("provenance")), cell.get("value")
-        if provenance == FROM_THE_CORE and isinstance(value, (int, float)) and not isinstance(value, bool):
+        if (provenance in (FROM_THE_CORE, FROM_THE_CORE_UNDER_AN_OPEN_DECISION)
+                and isinstance(value, (int, float)) and not isinstance(value, bool)):
             engine = getattr(value, "engine", None)
             if engine != _engine_name():
                 problems.append(f"{key}: a value the core produced is shown without the core inside it")
@@ -259,6 +302,10 @@ def presentation_problems(cells: Any) -> list:
             problems.append(f"{key}: the core produces nothing for this field and the cell carries a value")
         if provenance == REFUSED_FOR_THIS_PROFILE and value is not None:
             problems.append(f"{key}: the core REFUSES this quantity for this profile and the cell carries a value")
+        if provenance == FROM_THE_CORE_UNDER_AN_OPEN_DECISION and not cell.get("open_decision"):
+            problems.append(f"{key}: the cell depends on an open faculty decision and does not name it")
+        if provenance == FROM_THE_CORE_UNDER_AN_OPEN_DECISION and not cell.get("from_the_blood_gas"):
+            problems.append(f"{key}: only the blood gas may carry this class today, and this cell is not the gas")
         if provenance == ANOTHER_QUANTITY and cell.get("core_key") is None:
             problems.append(f"{key}: the related quantity the core produces is not named")
         if cell.get("from_a_state_channel") and value is None and not cell.get("unavailable_because"):

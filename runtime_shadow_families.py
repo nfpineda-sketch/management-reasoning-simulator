@@ -1819,6 +1819,115 @@ def acid_base_witness_from_runner(runner: ShadowPhysiologyRunner | None, case_id
     return out
 
 
+# == P13-01: la vía ÁCIDO-BASE de la hemorragia digestiva, CONECTADA y no sólo atestiguada =========================
+#
+# QUÉ PROBLEMA CIERRA. El testigo de arriba dice lo que el gas **haría**, y su propia ficha declara que «ningún
+# adaptador registrado lo lee». El mandato de la jornada prohíbe exactamente eso: «no mantengas un mecanismo
+# experimental indefinidamente desconectado si existe una ruta técnicamente viable para integrarlo», y «no
+# contabilices como integrado aquello que existe únicamente como cálculo, candidato, destino de escritura, prueba o
+# documento». Esto es la ruta: una COPIA del adaptador de la familia que declara la vía, de modo que las tres celdas
+# del gas del laboratorio dejen de estar rehusadas y pasen a venir del núcleo.
+#
+# POR QUÉ NO ELIGE NINGUNA MAGNITUD, QUE ES LO QUE IMPORTA. Medido sobre los 15 casos con adaptador registrado:
+#
+#   - las tres ganancias que el núcleo exige juntas valen **lo mismo en las 13 familias que las declaran**
+#     (`deficit_to_acid_gain` 0,16166666666666665 = 19,4/120, `acid_clearance_tau_min` 120,0, `acid_to_drive_gain`
+#     2,0): no hay región que recorrer ni punto que escoger, son la física común y la hemorragia digestiva es la
+#     ÚNICA excepción. Y las tres coinciden dígito a dígito con `clinical_core.acid_base.VALIDATION_CANDIDATE`, que
+#     el núcleo reconstruyó por su cuenta contra corridas completas: dos caminos independientes, un solo valor;
+#   - el bicarbonato y la PaCO2 de llegada **los escribe el banco de casos** y no esta capa. En 13 de los 15 casos
+#     el ancla `arrival_bicarbonate` es EXACTAMENTE el HCO3 que el banco calcula de su propio gas por
+#     Henderson-Hasselbalch, y `arrival_paco2` exactamente su PaCO2: la regla de traslado ya existe y ya se aplica.
+#     Los dos casos de hemorragia digestiva son los únicos con las dos anclas en `None` mientras el banco sí declara
+#     su gas (7,37/31 -> HCO3 17,3 y 7,40/33 -> HCO3 19,8), de modo que el núcleo les imponía la referencia
+#     universal de 24,0 y 40,0 donde el paciente tiene la suya. Esto corrige ese hueco, que es justo lo que el
+#     mandato pide: «conserva las variables individuales declaradas por cada paciente, incluyendo bicarbonato,
+#     PaCO2 y frecuencia sinusal intrínseca»; «no impongas valores universales de familia cuando corresponden a
+#     características individuales»;
+#   - la ida y vuelta está comprobada: con el HCO3 y la PaCO2 del banco, `carbonic_ph` devuelve 7,3696 contra el
+#     7,37 que el banco declara, y 7,4007 contra 7,40. La misma ecuación por los dos lados.
+#
+# QUÉ SIGUE SIN DECIDIRSE, Y NO LO DECIDE ESTO. Que el valor sea común en el repositorio no demuestra que una
+# hemorragia digestiva produzca ácido por el MISMO acoplamiento déficit -> ácido que un infarto o una crisis
+# asmática. Eso es `GI-D3` y es clínico: sigue abierto a decisión docente. Lo que esto hace es construir el
+# mecanismo, conectarlo y poder probarlo, que es lo que el mandato autoriza mientras la calibración no esté cerrada.
+#
+# QUÉ NO TOCA. El adaptador registrado y su perfil quedan como están: la copia NUNCA se registra, de modo que la
+# autoridad viva de desarrollo de presión de GI, sus concesiones y sus instantáneas no la ven. No cambia
+# `clinical_core/`, ni el lector, ni ningún registro sellado, ni la sala del residente.
+
+#: Lo que la copia declara de más, por su nombre del núcleo. Ninguno se escribe aquí: los cuatro se leen de
+#: `clinical_core.acid_base`, por `acid_base_candidate()`.
+ACID_BASE_DECLARED = ("deficit_to_acid_gain", "acid_clearance_tau_min", "acid_to_drive_gain", "ventilation_efficiency")
+#: Por qué una copia se niega. Cada motivo basta por sí solo y ninguno se completa con un valor.
+ACID_BASE_COPY_NOT_AN_ADAPTER = "ACID_BASE_IS_DECLARED_ON_A_FAMILYS_SHADOW_ADAPTER"
+ACID_BASE_COPY_ALREADY = "THIS_ADAPTER_ALREADY_DECLARES_THE_ACID_BASE_PHYSIOLOGY"
+ACID_BASE_COPY_UNCOVERED = "THE_CORES_ACID_BASE_REFERENCE_DOES_NOT_COVER_THIS_FAMILYS_CASES"
+
+
+class AcidBaseDevelopment:
+    """Mezcla que declara la vía ácido-base del núcleo sobre un adaptador de familia, en una copia no registrada.
+
+    Sobreescribe las DOS cosas que la vía necesita y nada más: el perfil, que declara las cuatro cantidades que el
+    núcleo exige juntas, y las anclas, que recuperan el gas de llegada y la frecuencia respiratoria intrínseca que
+    el propio caso tiene escritos. El resto del adaptador --sus escritores, su mapeo, su instantánea, su familia y
+    sus casos-- no se toca, porque lo hereda sin cambios.
+    """
+
+    #: Marca legible desde fuera sin importar nada: `getattr(adapter, "acid_base_declared", False)`.
+    acid_base_declared = True
+
+    def profile(self, point: str):
+        import dataclasses
+        base, values = super().profile(point), acid_base_candidate()
+        return dataclasses.replace(base, **{name: values[name] for name in ACID_BASE_DECLARED})
+
+    def anchors(self, case_id: str, point: str, state: Mapping | None = None):
+        import dataclasses
+        from clinical_core import acid_base
+        base = super().anchors(case_id, point, state)
+        gas, values = acid_base.authored_gas(str(case_id)), acid_base_candidate()
+        return dataclasses.replace(
+            base, arrival_bicarbonate=float(gas["hco3"]), arrival_paco2=float(gas["paco2"]),
+            intrinsic_respiratory_rate=values["intrinsic_respiratory_rate"][str(case_id)])
+
+
+def with_acid_base(adapter: Any) -> Any:
+    """Una COPIA de desarrollo de `adapter` (misma familia, mismos casos, mismo mapeo) que además declara la vía
+    ácido-base del núcleo con el candidato que el núcleo mismo validó. El adaptador dado no se modifica, la copia no
+    se registra nunca, y se rehúsa a un adaptador que ya declara la vía o cuyos casos el núcleo no cubre."""
+    import copy as _copy
+    from clinical_core import acid_base, derived as dv
+    if not isinstance(adapter, RuntimeFamilyAdapter):
+        raise TypeError(ACID_BASE_COPY_NOT_AN_ADAPTER)
+    if dv.acid_base_active(adapter.profile(COMMITTED)) or getattr(adapter, "acid_base_declared", False):
+        raise ValueError(ACID_BASE_COPY_ALREADY)
+    faltan = sorted(case for case in adapter.cases if case not in tuple(acid_base.CASES))
+    if faltan:
+        raise ValueError(f"{ACID_BASE_COPY_UNCOVERED}: {faltan}")
+    base = type(adapter)
+    cls = type(f"{base.__name__}WithAcidBase", (AcidBaseDevelopment, base),
+               {"__doc__": f"{base.__name__} como copia de desarrollo que declara la via acido-base del nucleo."})
+    made = _copy.copy(adapter)
+    made.__class__ = cls
+    made.version = f"{adapter.version}+acid_base/{ACID_BASE_WITNESS_ID}"
+    return made
+
+
+def acid_base_minute(state: Any, anchors: Any, profile: Any) -> dict | None:
+    """Las diez cantidades del gas para UN minuto, por su propio nombre del núcleo, o `None` si el perfil no declara
+    la vía. Nunca lanza: un perfil sin la vía no es un error, es la configuración de hoy de cinco de las seis
+    familias registradas, y quien llama distingue «no viajó» de «vale cero» por ese `None`."""
+    from clinical_core import derived as dv
+    if not dv.acid_base_active(profile):
+        return None
+    try:
+        reading = dv.respiration(state, anchors, profile)
+    except Exception:
+        return None
+    return {name: getattr(reading, name, None) for name in ACID_BASE_READINGS}
+
+
 # == P11-04: la SENSIBILIDAD DEL LACTATO a su propia constante, sin elegirla ======================================
 #
 # QUÉ PROBLEMA MIDE. `docs/PHASE9_LACTATE_AND_PACO2.md` §4 dejó medido que **el signo de la respuesta del lactato a

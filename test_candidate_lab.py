@@ -749,6 +749,16 @@ def test_i2_every_field_the_panel_names_exists_where_it_says_it_does(played):
             name = field.core[len(bedside.STATE_PREFIX):]
             assert name in channels, (field.key, field.core)
             assert field.core not in derived and name not in derived, (field.key, field.core)
+        elif field.core.startswith(bedside.GAS_PREFIX):
+            # P13-01: igual que un canal, un campo del GAS no está en los observables derivados y **no debe
+            # estarlo**: `derived.respiration` es una lectura aparte de la trayectoria y su resultado no viaja en
+            # `trajectory.derived()` para ninguna de las seis familias, ni siquiera para las cinco que declaran la
+            # vía. Donde sí tiene que estar su nombre es entre las diez cantidades que esa lectura publica, que la
+            # capa no renombra: así, un campo que invente una clave del gas se ve aquí igual que antes.
+            import runtime_shadow_families as fam
+            name = field.core[len(bedside.GAS_PREFIX):]
+            assert name in fam.ACID_BASE_READINGS, (field.key, field.core)
+            assert field.core not in derived and name not in derived, (field.key, field.core)
         else:
             assert field.core in derived, (field.key, field.core)
 

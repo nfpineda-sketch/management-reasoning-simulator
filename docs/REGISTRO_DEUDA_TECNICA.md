@@ -12935,3 +12935,23 @@ que **no había diferencia fisiológica entre etapas**: había una vía equivoca
 defecto del núcleo** y repararlo allí exige una enmienda, con su invariancia y su reconstrucción histórica; no se hace
 desde una prueba. Mientras tanto, cualquier llamador nuevo que bifurque por esa bandera repetirá el error, de modo que
 la regla práctica es: **el arribo de un caso es `derived.arrival_state`, siempre**.
+
+## TD-845 — La vía ácido-base de GI quedó conectada, y lo que falta ya no es una magnitud
+
+**Qué cambió.** Las tres celdas del gas del laboratorio dejaron de estar sólo atestiguadas: con la vía declarada, el
+núcleo las produce y el panel las publica con una clase de procedencia propia que nombra la decisión abierta. El
+panel pasa de **9 / 17** a **12 / 17** campos gobernados. Apagado por omisión (`MRS_CANDIDATE_LAB_ACID_BASE`), y sin
+la bandera las tres celdas quedan **idénticas** a como estaban. Detalle y mediciones en
+`docs/PHASE13_GI_ACID_BASE.md`; arnés `test_gi_acid_base_integration.py` (13 pruebas, sólo lectura).
+
+**Lo que la medición cambió del problema.** `GI-D3` se venía tratando como una calibración pendiente. Medido, no lo
+es: las tres ganancias valen **lo mismo en las 13 familias que las declaran**, coinciden dígito a dígito con el
+candidato que el núcleo validó por su cuenta, y el bicarbonato y la PaCO₂ de llegada **los escribe el banco de casos**
+con una regla de traslado que ya se aplicaba en 13 de los 15 casos. Lo que queda por decidir es **clínico y de una
+sola pregunta**: si una hemorragia digestiva produce ácido por el mismo acoplamiento déficit → ácido que un infarto o
+una crisis asmática. Ninguna magnitud.
+
+**Lo que queda abierto, por su nombre.** `GI-D3` (la pregunta clínica de arriba); la PaCO₂ de reposo y el techo de la
+compensación, no revisados para esta familia; el exceso de base, que el núcleo no representa (`TD-844`); y que
+**ninguna persona docente ha revisado una trayectoria del gas**. La tasa que haría progresar la acidosis pertenece a
+`TD-148`, no a esto.
