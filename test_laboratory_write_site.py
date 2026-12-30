@@ -24,7 +24,14 @@ import laboratory_site as lab
 import runtime_shadow as rs
 
 ROOT = Path(__file__).resolve().parent
-BASE = "2d8292ca7e4887fbf602703f6639f6f53baf7353"
+#: La línea de base contra la que E1 comprueba que este ciclo no editó nada sellado.
+#: *[2026-12-30: estaba fijada en `2d8292ca`, la cabeza de la etapa que creó este sitio, y desde entonces las
+#: Enmiendas 6 y 7 tocaron 25 archivos de `clinical_core/` y de `docs/revision/`, así que E1 llevaba **rojo en la
+#: cabeza publicada**, no por un cambio de este sitio. Es el mismo desfase que `TD-764` cerró re-fijando la base:
+#: se re-fija a la cabeza publicada desde la que esta rama parte (`14378078`), de modo que la guarda vuelve a medir lo que
+#: promete —que el ciclo en curso no edita rutas selladas— en vez de acumular las de los ciclos anteriores
+#: (`TD-832`).]*
+BASE = "14378078"
 CASES = ("gi_bleed_57m", "gi_bleed_72f")
 PROVENANCE = {"engine": "common_core", "minute": 1, "evidence": "PHASE2_AMENDMENT_7"}
 
@@ -123,10 +130,15 @@ def test_c3_the_displayed_number_is_rounded_as_the_legacy_laboratory_rounds_it()
     assert lab.displayed("lactate_mmol_l", 4.4455) == 4.4
     assert lab.displayed("hemoglobin_g_dl", None) is None
     assert lab.displayed("not_a_field", 1.0) is None
+    # *[2026-12-30: el campo nuevo `paco2_mm_hg` se muestra con CERO decimales, porque así lo redondea el motor
+    #   heredado. La comprobación pasa de «todos a un decimal» a «cada uno con el decimal de su propio sitio
+    #   heredado», que es lo que el módulo promete y lo que no se desfasa al añadir un campo.]*
+    assert lab.displayed("paco2_mm_hg", 95.625) == 96
     source = (ROOT / "family_engine.py").read_text(encoding="utf-8")
     assert 'round(f["hemoglobin"], 1)' in source, "la procedencia del decimal, leída del motor"
-    for field, spec in lab.FIELDS.items():
-        assert int(spec["displayed_decimals"]) == 1, field
+    assert "round(pco2)" in source, "la procedencia del cero decimal de la PaCO2, leída del motor"
+    expected = {"hemoglobin_g_dl": 1, "lactate_mmol_l": 1, "paco2_mm_hg": 0}
+    assert {field: int(spec["displayed_decimals"]) for field, spec in lab.FIELDS.items()} == expected
 
 
 # == D · la separación: tener destino no es tener autoridad ========================================================
@@ -207,11 +219,15 @@ def test_e1_no_sealed_module_was_edited_and_no_record_was_emitted():
     assert added == [], added
 
 
-def test_e2_the_site_resolves_two_domains_and_says_why_the_third_is_not_here():
-    assert lab.DOMAINS_WITH_A_DESTINATION == ("volumen y hemoglobina", "lactato")
+def test_e2_the_site_resolves_three_domains_and_says_for_which_family_the_third_is_empty():
+    """*[2026-12-30: el tercer dominio recibe destino —el criterio de retiro que `TD-670` le escribió quedó
+    cumplido— y la razón de su ausencia pasa a estar donde siempre estuvo: en `gi_bleed`, que sigue sin valor.]*"""
+    assert lab.DOMAINS_WITH_A_DESTINATION == ("volumen y hemoglobina", "lactato",
+                                              "respiración y equilibrio ácido-base")
     assert set(spec["domain"] for spec in lab.FIELDS.values()) == set(lab.DOMAINS_WITH_A_DESTINATION)
-    assert "TD-671" in lab.WHY_THE_THIRD_IS_NOT_HERE
-    assert lab.DOMAIN_WITHOUT_A_VALUE_TO_PUT_IN_IT not in lab.DOMAINS_WITH_A_DESTINATION
+    assert "TD-671" in lab.WHY_THE_THIRD_IS_EMPTY_FOR_THAT_FAMILY
+    assert lab.FAMILY_WITH_NO_ACID_BASE_VALUE == "gi_bleed"
+    assert "TD-831" in lab.THE_FIELD_DOES_NOT_FIX_THE_ASTHMA
     assert len(lab.what_this_site_does_not_do()) == 6
 
 

@@ -283,6 +283,18 @@ un paso. **Ninguno de los tres está elegido, y elegir el segundo sin el primero
 
 ## 4. La dirección elegida: la cadena de la conducción
 
+> **⚠ AVISO DEL 2026-12-30 (Fase 12).** El criterio de esta sección **no cambió**; cambió su **entrada**. Al declarar
+> `paco2_mm_hg` en `laboratory_site.FIELDS` —cumpliendo el criterio de retiro que `TD-670` escribió para el tercer
+> dominio de laboratorio—, la dirección `insuficiencia_respiratoria_cuatro` dejó de estar `SIN_DONDE_ATERRIZAR` y pasó
+> a `ALCANZABLE`. Medido antes y después sobre el mismo árbol: las direcciones alcanzables pasan de **4 a 5** y el
+> criterio elegiría **`insuficiencia_respiratoria_cuatro`** (3 de 3 rutas de su entrada en un mismo paciente) en vez de
+> la cadena de la conducción (3 de 4). **El trabajo de la cadena de la conducción —Enmienda 6— no se deshace, no se
+> recalcula y no se pone en duda**: lo que queda desfasado es la frase que dice cuál elegiría el criterio hoy. **No se
+> re-eligió la dirección**: es decisión docente. Las tres mediciones del arnés (`test_b2`, `test_b3`, `test_b5`) se
+> actualizaron con su anotación, conservando el control en los dos sentidos. Ver `TD-833` y
+> `docs/PHASE12_FAMILY_QUEUE_AND_PACO2.md` §7.
+
+
 ### 4.1 Lo que el banco declara, y lo que no
 
 | caso | causa | bloqueo estructural | localización | escape | objetivo | potasio | acciones definitivas |
