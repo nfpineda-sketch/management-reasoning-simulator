@@ -12955,3 +12955,32 @@ una crisis asmática. Ninguna magnitud.
 compensación, no revisados para esta familia; el exceso de base, que el núcleo no representa (`TD-844`); y que
 **ninguna persona docente ha revisado una trayectoria del gas**. La tasa que haría progresar la acidosis pertenece a
 `TD-148`, no a esto.
+
+## TD-846 — La matriz publicada subcuenta el control de la fuente, y los cinco desenlaces están a una mudanza de distancia
+
+**La corrección de lectura.** `docs/PHASE12_GI_EFFECTIVE_MATRIX.md` publica «4 de las 6 órdenes probadas llegan al
+mecanismo» y pone la hemostasia endoscópica entre las que el adaptador no representa. Medido por los dos caminos,
+eso es cierto del camino de la **orden** y falso del **mecanismo**: la hemostasia llega al núcleo por la logística
+(`family_state.endoscopy_at` → `gi_interventions` → `EndoscopicHemostasis`) y mueve cantidades reales —sangre perdida
+150,0 → 80,2 mL y déficit de volumen −134,3 → −68,5 en `gi_bleed_57m` con el procedimiento al minuto 30—. El
+indicador del mandato es **5 / 6**, no 4 / 6. Fijado en `test_gi_source_control_reach.py` (8 pruebas, sólo lectura);
+detalle en `docs/PHASE13_GI_SOURCE_CONTROL_REACH.md`.
+
+**Por qué el documento no se regeneró.** `test_phase12_gi_matrix_analysis.py` está dentro del candidato inmutable
+`93d0a100` que se está certificando, y el mandato prohíbe introducir modificaciones en un candidato en
+certificación. Añadir el campo que distingue los dos caminos y regenerar el documento se hace sobre la cabeza
+siguiente. **Las dos lecturas quedan vivas y con su procedencia**: la publicada, que cuenta órdenes, y la nueva, que
+cuenta mecanismo.
+
+**Lo que esto destapó, y es más importante.** `candidate_lab/source_effect.py` declara que cuatro de los cinco
+desenlaces del procedimiento no tienen observable porque tendrían que «elegir una magnitud». Medido, **la magnitud ya
+está declarada**: el calendario del cierre fija 0,1 / 0,4 / 1,0 con sus minutos, los cinco desenlaces **corren hoy** y
+sus cifras salen clínicamente ordenadas (fallida 0 < resangrado 101,25 < parcial 309 < resangrado con repetición
+418,5 < exitosa 463,5 mL de sangre no perdida). Lo que los separa del laboratorio es la **ubicación**: el cierre vive
+en un arnés `test_*` que el paquete no puede importar. **Siguiente entregable ejecutable**: mover ese calendario a una
+capa importable, con su bandera y su clase de procedencia, como se hizo con la vía ácido-base. No requiere ninguna
+decisión clínica.
+
+**La sexta intervención.** La norepinefrina no llega por ningún camino, y el motivo está fijado en la prueba: la
+compuerta de linaje rechaza un núcleo activo `CANDIDATE`. Esa cuenta se mueve sola al certificar y promover la
+Enmienda 7, sin tocar física.
