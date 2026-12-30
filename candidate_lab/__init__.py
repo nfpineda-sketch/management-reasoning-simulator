@@ -36,8 +36,11 @@ LAS ONCE CONDICIONES DEL ENCARGO, Y DÓNDE SE CUMPLE CADA UNA:
      parámetros con su procedencia línea por línea, los 78 campos del perfil con su valor y las anclas de llegada.
   4. *procedencia de los observables* -- `bedside.panel`: los 17 campos que el residente ve, cada uno con el motor
      que lo produjo DENTRO del valor, por los portadores que ya existen (`physiology_view.carry`,
-     `perfusion_view.carry`). Un campo que el núcleo no produce se declara `NOT_PRODUCED_BY_THE_CORE`: nunca se
-     rellena en silencio con el heredado.
+     `perfusion_view.carry`). Cuatro clases: del núcleo, otra cantidad, **el núcleo se niega para este perfil**
+     (P11-02, las tres del gas, `GI-D3` abierta) y no producido. Un campo que el núcleo no produce nunca se rellena
+     en silencio con el heredado. Desde P11-01 la hemoglobina sale de un **canal de estado** que la capa declarada
+     publica por minuto, y el **control de la fuente** se lee del registro propio del módulo de enfermedad
+     (`session.source_control`), que ningún observable derivado publica.
   5. *reloj fisiológico coherente* -- `session.LabSession.clock_problems`: el minuto del núcleo y el del encuentro
      se comprueban iguales en cada turno, y un retroceso del reloj es una falla que la primitiva ya rechaza.
   6. *intervenciones, reevaluación y revisión posterior* -- `order()`, la relectura del panel tras cada turno y

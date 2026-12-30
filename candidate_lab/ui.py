@@ -74,7 +74,22 @@ def _bedside_rows(panel: Mapping) -> list:
             "Units": _cell(cell.get("units")),
             "Comes from": _cell(cell.get("provenance")),
             "Core publishes": _cell(cell.get("core_key")),
-            "Why": _cell(cell.get("why")),
+            "Why": _cell(cell.get("unavailable_because") or cell.get("why")),
+        })
+    return rows
+
+
+def _source_control_rows(record: Mapping) -> list:
+    """El control de la fuente, módulo por módulo. Ningún observable del panel lo publica: por eso va aparte."""
+    rows = []
+    for name, module in sorted((record.get("modules") or {}).items()):
+        rows.append({
+            "Disease module": _cell(name),
+            "Controlled at": _cell(module.get("controlled_at")),
+            "Share of the source left": _cell(module.get("remaining_share_of_the_source")),
+            "Blood lost per minute, before": _cell(module.get("rate_ml_per_min_before")),
+            "…and after": _cell(module.get("rate_ml_per_min_after")),
+            "Total shed (mL)": _cell(module.get("shed_ml_at_the_last_minute")),
         })
     return rows
 
@@ -103,7 +118,7 @@ def page(st: Any, decision: Mapping) -> None:
         st.write(f"Of the **{coverage['fields']} fields a resident sees**, this lab shows "
                  f"**{coverage['fraction']}** computed by the candidate common core. The rest say so, cell by "
                  f"cell, and are never filled in with the legacy engine's value.")
-        st.caption(coverage["not_the_same_eight"])
+        st.caption(coverage["not_the_same_count"])
         chosen = st.radio("Case", list(CASES), key="_candidate_lab_case")
         if st.button("Open the encounter", key="_candidate_lab_open"):
             from . import session as session_module
@@ -136,6 +151,19 @@ def page(st: Any, decision: Mapping) -> None:
     else:
         st.table(_bedside_rows(panel))
     st.caption(f"Rounding: {panel.get('rounding_provenance')}")
+
+    # -- 2b · el control de la fuente, que ninguna celda del panel publica ---------------------------------
+    source = session.source_control()
+    if source.get("modules"):
+        st.subheader("The source, and what controlling it did")
+        st.caption(source.get("no_derived_observable_publishes_it") or "")
+        st.table(_source_control_rows(source))
+        for module in source["modules"].values():
+            st.warning(module.get("what_control_does_not_mean") or "")
+            break
+    elif session.core_minutes:
+        st.info("THE CORE'S STATE CHANNELS DID NOT TRAVEL FOR THIS RUN: the source's own record is missing, which "
+                "is not the same as a source that was never controlled. " + str(source.get("why") or ""))
 
     # -- 3 · las intervenciones ----------------------------------------------------------------------------
     st.subheader("Orders")

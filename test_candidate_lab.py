@@ -308,33 +308,47 @@ def test_c4_a_lineage_record_that_is_not_there_is_said_and_never_assumed_certifi
 
 # == d · condición 4: la procedencia de los observables ============================================================
 
-def test_d1_the_seventeen_fields_are_the_published_count_and_eight_come_from_the_core():
+def test_d1_the_seventeen_fields_are_the_published_count_and_nine_come_from_the_core():
+    """P11-01: la hemoglobina entró. El denominador NO se movió: sigue siendo lo que el residente ve."""
     coverage = bedside.coverage()
-    assert coverage["fields"] == 17 and coverage["sustained"] == 8 and coverage["fraction"] == "8 / 17"
+    assert coverage["fields"] == 17 and coverage["sustained"] == 9 and coverage["fraction"] == "9 / 17"
     assert sorted(bedside.SUSTAINED) == sorted(
-        ["sbp", "dbp", "map", "hr", "spo2", "respiratory_rate", "crt", "lactate_mmol_l"])
+        ["sbp", "dbp", "map", "hr", "spo2", "respiratory_rate", "crt", "lactate_mmol_l", "hemoglobin_g_dl"])
     assert coverage["by_class"]["CORE_PRODUCES_ANOTHER_QUANTITY"] == ["mental_status"]
+    # Las cuatro etiquetas que ningún motor común deriva siguen donde estaban: esta etapa no las tocó.
     assert sorted(coverage["by_class"]["NOT_PRODUCED_BY_THE_CORE"]) == sorted(
-        ["respiratory_support", "work_of_breathing", "extremities", "peripheral_perfusion",
-         "hemoglobin_g_dl", "ph", "pco2_mm_hg", "bicarbonate_mmol_l"])
-    # Las dos cuentas dan ocho y NO son el mismo ocho: el techo de la transferencia lleva las dos etiquetas del
-    # relleno, la perfusión del examen y la palabra de la consciencia; el laboratorio lleva el lactato y la FR.
+        ["respiratory_support", "work_of_breathing", "extremities", "peripheral_perfusion"])
+    # P11-02: las tres del gas dejan de estar en «no producido» y pasan a la clase que dice la verdad: el núcleo
+    # tiene la física entera y se NIEGA para este perfil. Es más información, no menos.
+    assert sorted(coverage["by_class"]["CORE_REFUSES_FOR_THIS_PROFILE"]) == ["bicarbonate_mmol_l", "pco2_mm_hg", "ph"]
+    assert coverage["refused_for_this_profile"]
+    # La hemoglobina es el único campo del panel que sale de un CANAL DE ESTADO y no de un observable derivado.
+    assert coverage["from_a_state_channel"] == ["hemoglobin_g_dl"]
+    # El techo de la TRANSFERENCIA sigue en ocho y sigue sin ser éste: lleva las dos etiquetas del relleno, la
+    # perfusión del examen y la palabra de la consciencia, que necesitan un sitio de escritura; el laboratorio
+    # lleva el lactato, la FR y ahora la hemoglobina, que no tienen ninguno.
     ceiling = {"sbp", "dbp", "map", "hr", "crt", "extremities", "peripheral_perfusion", "mental_status"}
-    assert len(ceiling) == 8 and set(bedside.SUSTAINED) != ceiling
+    assert len(ceiling) == 8 and set(bedside.SUSTAINED) != ceiling and coverage["not_the_same_count"]
 
 
 def test_d2_every_value_the_panel_shows_is_the_core_s_own_number(played):
     """La prueba de que esta capa no es un segundo motor: el panel es el número del núcleo, redondeado y nada más."""
     lab, _turns = played
+    channels = lab.state_channels()
+    assert channels, "the declared layer published no state channels: the haemoglobin cell cannot be judged"
     for minute in lab.core_minutes[-5:]:
         derived = dict(minute.derived)
-        panel = bedside.panel(derived)
+        panel = bedside.panel(derived, channels=channels.get(int(minute.minute)))
         assert bedside.presentation_problems(panel["cells"]) == []
         for cell in panel["cells"]:
             field = bedside.BY_KEY[cell["key"]]
             if cell["provenance"] != bedside.FROM_THE_CORE:
                 continue
-            expected = derived[field.core]
+            if field.core.startswith(bedside.STATE_PREFIX):
+                # Un canal de estado: el número es el del núcleo leído del canal, no un segundo cálculo.
+                expected = channels[int(minute.minute)][field.core[len(bedside.STATE_PREFIX):]]
+            else:
+                expected = derived[field.core]
             assert cell["raw"] == expected
             digits = bedside.ROUNDING[cell["key"]]
             assert cell["value"] == (int(round(expected)) if digits == 0 else round(float(expected), digits))
@@ -381,9 +395,27 @@ def test_d5_a_cell_that_claims_the_core_without_carrying_it_is_refused():
     assert any("without the core inside it" in item for item in bedside.presentation_problems(broken))
     filled = [dict(cell) for cell in panel["cells"]]
     for cell in filled:
-        if cell["key"] == "hemoglobin_g_dl":
-            cell["value"] = 6.7                               # rellenado con el valor heredado
+        if cell["key"] == "extremities":
+            cell["value"] = "cool"                            # rellenado con la etiqueta heredada
     assert any("produces nothing for this field" in item for item in bedside.presentation_problems(filled))
+    # P11-02: y la clase nueva tiene su propio control. Una celda que el núcleo NIEGA para este perfil tampoco
+    # puede llevar un número: rellenarla con el gas que el caso declara sería presentar como física lo que
+    # `GI-D3` deja abierto.
+    gas = [dict(cell) for cell in panel["cells"]]
+    for cell in gas:
+        if cell["key"] == "ph":
+            cell["value"] = 7.33                              # el pH inmóvil del motor heredado
+    assert any("REFUSES this quantity for this profile" in item for item in bedside.presentation_problems(gas))
+    # P11-01: una celda de canal que sale vacía tiene que DECIR que la lectura falta, no dejar el hueco.
+    silent = [dict(cell) for cell in panel["cells"]]
+    for cell in silent:
+        if cell["key"] == "hemoglobin_g_dl":
+            cell["unavailable_because"] = None
+    assert any("did not travel and the cell does not say so" in item
+               for item in bedside.presentation_problems(silent))
+    # Y sin canales, la celda de la hemoglobina sale vacía y lo dice: el panel de arriba se construyó así.
+    empty = next(cell for cell in panel["cells"] if cell["key"] == "hemoglobin_g_dl")
+    assert empty["value"] is None and empty["from_a_state_channel"] and empty["unavailable_because"]
 
 
 # == e · condición 5: el reloj fisiológico =========================================================================
@@ -408,26 +440,33 @@ def test_e2_a_clock_that_does_not_match_is_reported(played, monkeypatch):
 
 # == f · condición 6: intervenciones, y lo que el núcleo no representa =============================================
 
-def test_f1_the_patient_moves_because_of_the_management_and_four_of_the_eight_do_not(played):
-    """Y la mitad de lo que el núcleo sostiene **no se mueve**, que es el hallazgo y no se esconde.
+def test_f1_the_patient_moves_because_of_the_management_and_three_of_the_nine_do_not(played):
+    """Y tres de lo que el núcleo sostiene **no se mueve**, que es el hallazgo y no se esconde.
 
     Medido al decimal que el residente leería, con este manejo (cristaloide, glóbulos y reevaluación) y en los dos
-    casos: la presión y el relleno se mueven; la frecuencia cardíaca, la saturación, la frecuencia respiratoria y el
-    lactato no cambian el número en ningún minuto. Es la medición de `docs/PHASE9_GI_DOMAIN_SEQUENCE.md` §5,
-    reproducida aquí de forma interactiva en vez de sólo medida.
+    casos: la presión, el relleno y, desde P11-01, la **hemoglobina** se mueven; la frecuencia cardíaca apenas, y la
+    saturación, la frecuencia respiratoria y el lactato no cambian el número en ningún minuto. Es la medición de
+    `docs/PHASE9_GI_DOMAIN_SEQUENCE.md` §5, reproducida aquí de forma interactiva en vez de sólo medida.
     """
     lab, turns = played
-    panels = [bedside.panel(dict(item.derived)) for item in lab.core_minutes]
+    channels = lab.state_channels()
+    panels = [bedside.panel(dict(item.derived), channels=channels.get(int(item.minute)))
+              for item in lab.core_minutes]
     distinct = {}
     for key in bedside.SUSTAINED:
         index = bedside.FIELD_KEYS.index(key)
         distinct[key] = len({panel["cells"][index]["value"] for panel in panels})
     moved = sorted(key for key, count in distinct.items() if count > 5)
     barely = sorted(key for key, count in distinct.items() if count <= 2)
-    assert moved == sorted(["sbp", "dbp", "map", "crt"]), distinct
+    assert moved == sorted(["sbp", "dbp", "map", "crt", "hemoglobin_g_dl"]), distinct
     assert barely == sorted(["hr", "spo2", "respiratory_rate", "lactate_mmol_l"]), distinct
-    assert len(moved) + len(barely) == len(bedside.SUSTAINED) == 8
+    assert len(moved) + len(barely) == len(bedside.SUSTAINED) == 9
     assert distinct["spo2"] == 1 and distinct["respiratory_rate"] == 1 and distinct["lactate_mmol_l"] == 1, distinct
+    # EL CONTROL NEGATIVO DE LA HEMOGLOBINA, que es lo que separa «se mueve» de «aparece». Sin los canales la
+    # misma corrida da UN solo valor, y es `None`: lo que la hace moverse es la lectura, no un número nuevo.
+    without = [bedside.panel(dict(item.derived), channels=None) for item in lab.core_minutes]
+    index = bedside.FIELD_KEYS.index("hemoglobin_g_dl")
+    assert {panel["cells"][index]["value"] for panel in without} == {None}
 
 
 def test_f2_an_order_the_core_does_not_represent_is_published_as_a_gap(played):
@@ -481,9 +520,17 @@ def test_g2_the_trajectory_says_which_invariants_could_not_run(played):
     trajectory = lab.trajectory()
     assert trajectory["case_id"] == CASE and trajectory["horizon_min"] == lab.minute
     assert len(trajectory["minutes"]) == lab.minute
-    # Los canales de estado no viajan: el laboratorio no repite el insumo capturado, y lo dice.
-    assert all(not row.get("state") for row in trajectory["minutes"])
-    assert "state channels" in lab.trajectory.__doc__ or "canales de estado" in lab.trajectory.__doc__
+    # P11-01: los canales de estado **sí** viajan ahora, porque la capa declarada los publica y el laboratorio los
+    # pide por atributo. `TD-710` cerrada.
+    assert all(row.get("state") for row in trajectory["minutes"]), "the state channels did not travel"
+    assert all(row["state"].get("hb") is not None for row in trajectory["minutes"])
+    assert all(row["state"].get("blood") and row["state"].get("aux") for row in trajectory["minutes"])
+    # Y el control negativo del camino: con `replay=None` —lo que el laboratorio hacía en la Fase 10— la MISMA
+    # corrida vuelve a quedarse sin canales. Lo que los trae es la primitiva, no un cálculo nuevo de esta capa.
+    import development_trajectory as dt
+    without = dt.trajectory(case_id=lab.case_id, path_id="control", shadow=lab.enc.shadow, overlay_rows=None,
+                            entries=list(lab.enc.entries), replay=None)
+    assert all(not row.get("state") for row in without["minutes"])
 
 
 def test_g3_the_dossier_carries_what_reproduces_the_run(played):
@@ -562,7 +609,11 @@ def test_h1_both_gi_patients_run_on_the_common_physiology_in_this_environment(st
         assert lab.minute >= 60 and lab.clock_problems() == []
         panel = lab.panel()
         assert bedside.presentation_problems(panel["cells"]) == []
-        assert panel["fraction"] == "8 / 17"
+        assert panel["fraction"] == "9 / 17" and panel["state_channels_travelled"] is True
+        # P11-01: la hemoglobina del CANAL, y se mueve en los dos pacientes con este manejo.
+        haemoglobin = {lab.panel(int(item.minute))["cells"][bedside.FIELD_KEYS.index("hemoglobin_g_dl")]["value"]
+                       for item in lab.core_minutes}
+        assert len(haemoglobin) > 5 and None not in haemoglobin, sorted(haemoglobin)
         inlab = lab.coherence_in_the_lab()
         assert inlab["violations"] == 0, inlab["findings"]
         dossier = lab.dossier()
@@ -575,8 +626,16 @@ def test_h1_both_gi_patients_run_on_the_common_physiology_in_this_environment(st
 # == i · lo que el laboratorio NO puede proteger, medido con controles positivos ===================================
 #: Qué le hace falta a cada invariante de la capa publicada para poder hablar, y la ROTURA con la que se comprueba
 #: que sabe hablar. La medición de abajo corre cada una **sobre la trayectoria real del laboratorio** y sobre esa
-#: misma trayectoria con la rotura inyectada: el invariante que sólo habla con la rotura **y** con los datos que el
-#: laboratorio no tiene, no protege nada aquí, y se nombra en vez de contarse como «0 violaciones».
+#: misma trayectoria con la rotura inyectada.
+#:
+#: EL DISCRIMINADOR, Y POR QUÉ HUBO QUE AFINARLO EN P11-01. Hasta la Fase 10 la trayectoria del laboratorio no
+#: llevaba **ningún** canal de estado, así que «callar sobre la trayectoria y hablar sobre la rotura» bastaba: la
+#: rotura traía la rotura **y los datos**. Con los canales viajando esa regla dejaría de distinguir un invariante
+#: sin datos de uno **satisfecho**, que también calla y también habla ante una rotura. De modo que la pregunta que
+#: se mide ahora es la correcta: **¿tuvo el control positivo que AÑADIR un dato que la trayectoria real no llevaba?**
+#: Si tuvo que añadirlo, el invariante no tenía con qué hablar; si sólo tuvo que cambiar números que ya estaban, el
+#: invariante sí protege y lo que pasa es que no hay nada roto. Se mide comparando las claves de datos de las dos
+#: trayectorias, no leyendo el código.
 def _with_state(trajectory: dict, **patch) -> dict:
     """La misma trayectoria con un canal de estado FABRICADO, para el control positivo. Nunca es una medición."""
     rows = [dict(row) for row in trajectory["minutes"]]
@@ -588,12 +647,28 @@ def _with_state(trajectory: dict, **patch) -> dict:
     return {**trajectory, "minutes": rows}
 
 
-def test_i1_six_of_the_eleven_invariants_protect_nothing_in_the_lab_and_each_one_is_named(played):
-    """`TD-710`: los canales de estado y la superposición de la Enmienda 2 no viajan por el cruce declarado."""
+def _data_the_control_had_to_add(real: dict, control: dict) -> set:
+    """Qué datos tuvo que AÑADIR el control positivo que la trayectoria real no llevaba. Medido, no leído."""
+    added = set()
+    for left, right in zip(real["minutes"], control["minutes"]):
+        for key in ("state", "overlay"):
+            if not left.get(key) and right.get(key):
+                added.add(key)
+    return added
+
+
+def test_i1_one_of_the_eleven_invariants_protects_nothing_in_the_lab_and_it_is_named(played):
+    """P11-01: los canales de estado **sí** viajan; la superposición de la Enmienda 2 sigue sin viajar.
+
+    `TD-710` cerrada en su mitad medible: cinco de los seis invariantes que no protegían nada ya corren con los
+    datos del propio núcleo. El sexto no necesita un canal sino un **registro de autoridad**, y la compuerta del
+    laboratorio prohíbe que ninguna bandera de autoridad esté nombrada en su proceso: es su razón de ser, no un
+    hueco que se pueda tapar aquí.
+    """
     import development_trajectory as dt
     lab, _turns = played
     real = lab.trajectory()
-    assert all(not row.get("state") for row in real["minutes"]), "the lab carries no state channels"
+    assert all(row.get("state") for row in real["minutes"]), "the state channels did not travel"
     assert all(not row.get("overlay") for row in real["minutes"]), "the lab carries no Amendment-2 overlay"
 
     broken = {
@@ -615,7 +690,9 @@ def test_i1_six_of_the_eleven_invariants_protect_nothing_in_the_lab_and_each_one
         "source_control_is_recorded": _with_state(
             real, disease=lambda i: {"gi": {"controlled_at": 1 if i < 3 else None}}),
     }
-    # la hemoglobina del control positivo tiene que estar en los observables: el laboratorio la deja en None
+    # P11-01: la hemoglobina del control positivo ya NO hay que fabricarla en los observables: la trayectoria real
+    # la lleva, leída del canal. Se comprueba, para que el control no se apoye en un dato inventado.
+    assert all(row["observables"].get("hb") is not None for row in real["minutes"])
     rows = [dict(row) for row in broken["haemoglobin_follows_red_cells_and_volume"]["minutes"]]
     for index, row in enumerate(rows):
         row["observables"] = {**dict(row.get("observables") or {}), "hb": 6.0 + index * 0.1}
@@ -628,7 +705,7 @@ def test_i1_six_of_the_eleven_invariants_protect_nothing_in_the_lab_and_each_one
     broken["consciousness_follows_a_mechanism"] = {**real, "minutes": rows}
 
     by_name = {check.name: check for check in dt.CHECKS}
-    vacuous, live = [], []
+    vacuous, live, added_by = [], [], {}
     for name, check in by_name.items():
         on_the_lab = check.run(real)
         if on_the_lab:
@@ -639,12 +716,18 @@ def test_i1_six_of_the_eleven_invariants_protect_nothing_in_the_lab_and_each_one
             live.append(name)                 # habla con los datos del laboratorio: no hizo falta control
             continue
         assert check.run(control), f"{name}: the positive control did not fire, so this census says nothing"
-        vacuous.append(name)
-    assert sorted(vacuous) == sorted([
-        "no_effect_before_its_cause", "loss_is_not_undone", "debt_follows_delivery",
-        "haemoglobin_follows_red_cells_and_volume", "consciousness_follows_a_mechanism",
-        "source_control_is_recorded"]), sorted(vacuous)
-    assert len(vacuous) == 6 and len(live) == 5 and len(vacuous) + len(live) == len(dt.CHECKS)
+        # EL DISCRIMINADOR: ¿el control tuvo que traer un dato que la trayectoria real no llevaba?
+        added = _data_the_control_had_to_add(real, control)
+        added_by[name] = sorted(added)
+        (vacuous if added else live).append(name)
+    assert sorted(vacuous) == ["consciousness_follows_a_mechanism"], (sorted(vacuous), added_by)
+    assert added_by["consciousness_follows_a_mechanism"] == ["overlay"], added_by
+    # Y los cinco que P11-01 rescató hablan ahora **sin** que el control añada ningún dato: lo que les faltaba eran
+    # los canales, y los canales llegaron.
+    for name in ("no_effect_before_its_cause", "loss_is_not_undone", "debt_follows_delivery",
+                 "haemoglobin_follows_red_cells_and_volume", "source_control_is_recorded"):
+        assert name in live and added_by.get(name) == [], (name, added_by.get(name))
+    assert len(vacuous) == 1 and len(live) == 10 and len(vacuous) + len(live) == len(dt.CHECKS)
 
 
 def test_i2_every_field_the_panel_names_exists_where_it_says_it_does(played):
@@ -655,8 +738,17 @@ def test_i2_every_field_the_panel_names_exists_where_it_says_it_does(played):
         if field.group in (bedside.PANEL, bedside.EXAM):
             assert field.key in legacy, field.key
     derived = dict(lab.core_minutes[-1].derived)
+    channels = lab.state_channels()[int(lab.core_minutes[-1].minute)]
     for field in bedside.FIELDS:
-        if field.core is not None:
+        if field.core is None:
+            continue
+        if field.core.startswith(bedside.STATE_PREFIX):
+            # P11-01: un campo de canal no está en los observables derivados y **no debe estarlo**: está donde la
+            # capa declarada lo publica. Las dos mitades se comprueban, para que un campo mal declarado se vea.
+            name = field.core[len(bedside.STATE_PREFIX):]
+            assert name in channels, (field.key, field.core)
+            assert field.core not in derived and name not in derived, (field.key, field.core)
+        else:
             assert field.core in derived, (field.key, field.core)
 
 
@@ -666,12 +758,17 @@ def test_i3_the_lab_s_coherence_record_names_what_it_cannot_protect(played):
     lab, _turns = played
     inlab = lab.coherence_in_the_lab()
     assert set(inlab["invariants_that_protect_nothing_here"]) == set(session_module.VACUOUS_INVARIANTS)
-    assert len(inlab["invariants_that_protect_nothing_here"]) == 6
-    assert len(inlab["invariants_that_do_protect"]) == 5
+    # P11-01: de los seis que no protegían nada quedan UNO, y los cinco rescatados se nombran uno a uno.
+    assert len(inlab["invariants_that_protect_nothing_here"]) == 1
+    assert len(inlab["invariants_that_do_protect"]) == 10
+    assert set(inlab["invariants_rescued_by_the_state_channels"]) == {
+        "no_effect_before_its_cause", "loss_is_not_undone", "debt_follows_delivery",
+        "haemoglobin_follows_red_cells_and_volume", "source_control_is_recorded"}
+    assert inlab["state_channels_travelled"] is True
     assert set(inlab["invariants_that_protect_nothing_here"]) | set(inlab["invariants_that_do_protect"]) == set(
         dt.CHECK_NAMES)
-    assert "declared crossing" in inlab["why_the_channels_do_not_travel"]
-    assert "test_candidate_lab.py::test_i1" in inlab["why_the_channels_do_not_travel"]
+    assert "state_channels" in inlab["why_the_channels_do_not_travel"]
+    assert "BY ATTRIBUTE" in inlab["why_the_channels_do_not_travel"]
 
 
 def test_i4_before_the_first_turn_the_core_has_no_minute_and_nothing_is_filled_in(store):

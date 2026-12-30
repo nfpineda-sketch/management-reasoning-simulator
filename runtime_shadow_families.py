@@ -1558,6 +1558,16 @@ def _replay_trajectory(scenario: Mapping, minutes: int | None = None):
                            captured_minutes if minutes is None else minutes, profile), anchors, profile
 
 
+def replay_trajectory(scenario: Mapping, minutes: int | None = None):
+    """El nombre público de la ÚNICA primitiva de repetición, para un lector de fuera de la capa.
+
+    No es una segunda primitiva ni un segundo camino: es `_replay_trajectory`, y nada más. Existe para que
+    `ShadowSession.replay_primitive()` pueda entregarla sin que quien la recibe tenga que nombrar un privado, y
+    para que siga habiendo **un** sitio donde un insumo capturado se repite.
+    """
+    return _replay_trajectory(scenario, minutes)
+
+
 def replay_shadow_encounter(data: Mapping | ShadowReplayInput) -> dict:
     """Deterministically replay a captured immutable input. Same input, same digests, always.
 
@@ -1584,6 +1594,85 @@ def replay_from_runner(runner: ShadowPhysiologyRunner) -> dict:
     if captured is None:
         return {"results": [], "why": "the adapter could not map this arrival"}
     return replay_shadow_encounter(captured)
+
+
+# == P11-01: los CANALES DE ESTADO por minuto, publicados por la capa declarada ==================================
+#
+# QUÉ CIERRA. `TD-710`: el laboratorio del candidato (`candidate_lab/`) muestra los observables DERIVADOS que el
+# núcleo publica por minuto, y no sus CANALES DE ESTADO -- la hemoglobina entre ellos--, porque los canales se leen
+# repitiendo el insumo capturado y la primitiva que lo repite vive **aquí**, detrás del cruce declarado, que ese
+# paquete no importa y no debe importar (la guarda de aislamiento fija por nombre quién puede). Consecuencia medida y
+# publicada en `docs/PHASE10_CANDIDATE_LAB.md` §4 y Apéndice B: la hemoglobina no se podía mostrar y **seis de los
+# once invariantes de coherencia no protegían nada**.
+#
+# CÓMO LO CIERRA, Y POR QUÉ ASÍ. La capa declarada **publica la lectura**, y quien está fuera de ella la pide por
+# atributo a la sesión de sombra (`ShadowSession.state_channels()`), igual que ya pide `minutes`. No se abre ningún
+# cruce nuevo, no se añade ningún importador de la capa y no se toca `clinical_core/`.
+#
+# QUÉ **NO** ES. No es una segunda forma de avanzar un minuto: usa `_replay_trajectory`, la ÚNICA primitiva de
+# repetición desde un artefacto, sin reimplementar nada. No calcula fisiología, no escribe en ningún estado, no
+# concede autoridad sobre ningún canal y no cambia lo que ve el residente: es una **lectura**.
+
+#: Los canales de estado del núcleo, por nombre y leídos de `clinical_core.state.CoreState`. La lista se **declara**
+#: aquí y se **comprueba** contra el dataclass (`test_candidate_lab.py`), para que un canal nuevo del núcleo no quede
+#: fuera en silencio. `R` (el ritmo) no está: es un estado compuesto, no un canal numérico, y ya viaja derivado.
+STATE_CHANNELS = ("V", "T", "P", "D", "N", "G", "L", "W", "hb", "glucose", "k", "fio2")
+#: El libro de sangre compartido (`clinical_core.state.BloodState`): cualquier familia que sangre o reciba volumen
+#: lo usa. Es lo que hace comprobable «el efecto no precede a su causa» y «lo perdido no se deshace».
+BLOOD_LEDGER_FIELDS = ("shed_ml", "shed_red_cells", "crystalloid_in_ml", "crystalloid_out_ml", "transfused_ml",
+                       "transfused_red_cells", "refill_ml")
+#: El estado auxiliar dinámico (`clinical_core.state.AuxiliaryState`): la deuda de oxígeno vive en `D`, pero el
+#: exceso de lactato, el impulso simpático, la demanda, la carga del colapso y la carga ácida viven aquí.
+AUXILIARY_FIELDS = ("lactate_excess_mmol_l", "sympathetic_drive", "oxygen_demand", "collapse_burden",
+                    "metabolic_acid_burden")
+#: Cómo cada módulo de enfermedad se registra a sí mismo dentro de `state.internal`. Se lee genéricamente: lo que el
+#: núcleo haya corrido, sea el que sea. Para la hemorragia digestiva es donde vive el CONTROL DE LA FUENTE
+#: (`controlled_at`, `bleeding_fraction`), que ningún observable derivado publica.
+DISEASE_RECORD_PREFIX = "disease_module:"
+
+
+def _channel_number(value: Any) -> float | None:
+    """Un canal como número, o `None`. Un booleano no es un canal y un no-finito no se publica."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return None if number != number or number in (float("inf"), float("-inf")) else number
+
+
+def _plain(value: Any) -> Any:
+    """Una copia llana y escribible: los registros del núcleo son mapas congelados."""
+    if isinstance(value, Mapping):
+        return {str(key): _plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(item) for item in value]
+    return value
+
+
+def state_channels_from_runner(runner: ShadowPhysiologyRunner | None) -> dict:
+    """Minuto -> los canales de estado del núcleo, por la ÚNICA primitiva de repetición. Nunca lanza.
+
+    Devuelve `{}` cuando el adaptador no pudo mapear la llegada o cuando la repetición no se pudo construir: un
+    lector que recibe `{}` sabe que no tiene los canales, que es justo lo que `TD-710` pedía poder distinguir de
+    «los canales valen cero».
+    """
+    captured = None if runner is None else runner.replay_input()
+    if captured is None:
+        return {}
+    try:
+        trajectory, _anchors, _profile = _replay_trajectory(captured.to_dict()["scenario"])
+    except Exception:
+        return {}
+    out: dict = {}
+    for index, state in enumerate(trajectory.states):
+        blood, aux = getattr(state, "blood", None), getattr(state, "aux", None)
+        row = {name: _channel_number(getattr(state, name, None)) for name in STATE_CHANNELS}
+        row["blood"] = {name: _channel_number(getattr(blood, name, None)) for name in BLOOD_LEDGER_FIELDS}
+        row["aux"] = {name: _channel_number(getattr(aux, name, None)) for name in AUXILIARY_FIELDS}
+        row["disease"] = {name[len(DISEASE_RECORD_PREFIX):]: _plain(record)
+                          for name, record in dict(getattr(state, "internal", {}) or {}).items()
+                          if str(name).startswith(DISEASE_RECORD_PREFIX)}
+        out[int(index)] = row
+    return out
 
 
 def family_matrix(point: str = COMMITTED) -> dict:

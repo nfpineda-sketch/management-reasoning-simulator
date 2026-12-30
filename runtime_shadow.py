@@ -938,6 +938,36 @@ class ShadowSession:
                                         if item["minute"] == 0), None),
                 "final_digest": replayed["final_digest"]}
 
+    # -- P11-01: los canales de estado, publicados para quien está FUERA de la capa ----------------------
+    def state_channels(self) -> dict:
+        """Minuto -> los canales de estado del núcleo de esta corrida. Nunca lanza; `{}` = no se pudieron leer.
+
+        `TD-710`: la sesión guarda por minuto el digesto del estado y sus observables DERIVADOS; los CANALES
+        —el volumen, el tono, la deuda, la hemoglobina, el libro de sangre y el registro propio de cada módulo de
+        enfermedad— se leen repitiendo el insumo capturado, y la primitiva que lo repite vive dentro de la capa.
+        Un lector de fuera (hoy `candidate_lab`) la pide **por atributo**, igual que pide `minutes`, en vez de
+        importar la capa: la guarda de aislamiento fija por nombre quién puede importarla, y esto no la mueve.
+
+        Es una LECTURA: no avanza ningún minuto, no escribe en ningún estado, no concede autoridad sobre ningún
+        canal y no cambia lo que ve el residente.
+        """
+        import runtime_shadow_families
+        try:
+            return runtime_shadow_families.state_channels_from_runner(self.runner)
+        except Exception:
+            return {}
+
+    def replay_primitive(self):
+        """La ÚNICA primitiva de repetición desde un artefacto, entregada a un lector de fuera de la capa.
+
+        Existe por la misma razón que `state_channels`: `development_trajectory.trajectory` pide que el LLAMADOR le
+        entregue la primitiva, precisamente para no importar la capa él mismo. Con `None` esa capa lee los
+        observables derivados y **no** los canales, y seis de sus once invariantes se quedan sin datos. Entregarla
+        no abre ningún cruce nuevo: el camino sigue siendo éste, el declarado.
+        """
+        import runtime_shadow_families
+        return runtime_shadow_families.replay_trajectory
+
     def digests(self) -> tuple[str, ...]:
         return tuple(item.state_digest for item in self.minutes)
 

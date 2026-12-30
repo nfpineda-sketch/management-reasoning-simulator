@@ -30,24 +30,34 @@ from . import (CASES, FAMILY, PROCESS_CONDITIONS, LabRefused, decide)
 #: que es la razón de existir de este entorno, y su estado se publica en la cabecera.
 HARD_FAILURES = ("TimeOrder", "HistoryRewritten")
 
-#: `TD-710`: los invariantes de la capa publicada que en el laboratorio **no protegen nada**, y la razón exacta.
-#: No se deduce de una lectura del código: se **mide** con un control positivo por invariante
-#: (`test_candidate_lab.py::test_i1`), que inyecta la rotura que cada uno busca y comprueba que sabe hablar. Un
-#: invariante que calla sobre la trayectoria del laboratorio y habla sobre la rotura inyectada no estaba
-#: protegiendo: estaba sin datos. Contarlos como «0 violaciones» sería el error que este campo impide.
+#: Los invariantes de la capa publicada que en el laboratorio **no protegen nada**, y la razón exacta. No se deduce
+#: de una lectura del código: se **mide** con un control positivo por invariante (`test_candidate_lab.py::test_i1`),
+#: que inyecta la rotura que cada uno busca y comprueba que sabe hablar. Un invariante que calla sobre la
+#: trayectoria del laboratorio y habla sobre la rotura inyectada no estaba protegiendo: estaba sin datos.
+#:
+#: P11-01 (`TD-710` cerrada): los **canales de estado** ya viajan, así que cinco de los seis que estaban sin datos
+#: —el libro de sangre, la deuda, la hemoglobina y el registro de cada módulo de enfermedad— ya corren. El que
+#: queda es el único que no depende de un canal sino de un **registro de autoridad** que el laboratorio, por su
+#: propia compuerta, no puede tener.
 VACUOUS_INVARIANTS = {
-    "no_effect_before_its_cause": "reads the blood ledger (state.blood), which does not travel",
-    "loss_is_not_undone": "reads the blood ledger (state.blood), which does not travel",
-    "debt_follows_delivery": "reads the oxygen debt channel (state.D) and the demand (state.aux)",
-    "haemoglobin_follows_red_cells_and_volume": "reads the haemoglobin and volume channels (state.hb, state.V)",
-    "consciousness_follows_a_mechanism": "reads the Amendment-2 overlay, which only an authority record carries",
-    "source_control_is_recorded": "reads each disease module's own record (state.disease)",
+    "consciousness_follows_a_mechanism": "reads the Amendment-2 overlay, which only an authority record carries, "
+                                         "and the lab refuses to run in a process that names an authority flag",
+}
+#: Los que P11-01 **rescató**, con el canal que les faltaba. Se nombran para que la diferencia con la Fase 10 se
+#: pueda leer sin diff, y una prueba comprueba que los cinco hablan ahora sobre la trayectoria del laboratorio.
+RESCUED_BY_THE_CHANNELS = {
+    "no_effect_before_its_cause": "the blood ledger (state.blood) travels since P11-01",
+    "loss_is_not_undone": "the blood ledger (state.blood) travels since P11-01",
+    "debt_follows_delivery": "the oxygen debt (state.D) and the demand (state.aux) travel since P11-01",
+    "haemoglobin_follows_red_cells_and_volume": "the haemoglobin and the volume (state.hb, state.V) travel",
+    "source_control_is_recorded": "each disease module's own record (state.disease) travels since P11-01",
 }
 WHY_THE_CHANNELS_DO_NOT_TRAVEL = (
-    "the core keeps only each minute's digest and its DERIVED observables; its state channels are read by replaying "
-    "the run's captured input, and the primitive that replays it lives behind the declared crossing this package "
-    "does not import. Five of the eleven invariants still protect; the other six are named here instead of being "
-    "counted as zero violations. Measured by test_candidate_lab.py::test_i1, with one positive control each."
+    "Until P11-01 the lab handed development_trajectory replay=None, so it read the DERIVED observables of each "
+    "minute and not the core's state channels, and six of the eleven invariants had no data. The declared layer now "
+    "publishes the channels per minute (ShadowSession.state_channels / replay_primitive) and the lab asks for them "
+    "BY ATTRIBUTE, without importing the layer: five of the six run. The sixth needs an authority record, not a "
+    "channel, and the lab's own gate forbids an authority flag in its process."
 )
 
 #: El único invariante de la capa publicada cuya PREMISA no se cumple en el laboratorio, y por qué.
@@ -57,6 +67,23 @@ PREMISE_REASON = ("this invariant asks the core's pressure and the room's to be 
                   "AUTHORITY OWNS. The lab refuses to run in a process that names any authority flag, so no minute "
                   "is owned and the two pressures may differ: the difference is the measurement, not a defect. The "
                   "published reading is kept whole beside this one.")
+
+
+#: Lo que controlar la fuente **nunca** significa, copiado de la frontera de desarrollo ya publicada
+#: (`docs/PHASE3_GI_MANAGEMENT_TRACE.md`). Viaja DENTRO de la lectura para que no se pueda leer sin ello.
+SOURCE_CONTROL_IS_NOT = ("controlling the source never means the patient is cured, the bleeding is over, the "
+                         "management is complete or the discharge is safe: it is the development boundary, and "
+                         "what the record says is that this disease module stopped contributing its share")
+#: Por qué el control de la fuente no se ve en ninguna celda del panel. Es el hallazgo, no una disculpa.
+NO_OBSERVABLE_SHOWS_CONTROL = ("none of the core's derived observables publishes the source's state: a reader sees "
+                               "the haemoglobin stop falling and the refill come back, and never sees that the "
+                               "bleeding stopped. Only the disease module's own record says it, and until P11-01 "
+                               "that record did not travel to this lab at all (TD-710)")
+
+
+def bedside_channels_missing() -> str:
+    from . import bedside
+    return bedside.CHANNELS_MISSING
 
 
 class LabSession:
@@ -152,15 +179,113 @@ class LabSession:
         }
 
     # -- lo que se lee ------------------------------------------------------------------------------------
+    def replay_primitive(self):
+        """La primitiva de repetición que la capa declarada entrega, o `None` si no la entrega.
+
+        Este paquete no importa la capa; la pide **por atributo**, igual que los canales. `None` deja la
+        trayectoria con los observables derivados y sin los canales, que es el estado de la Fase 10.
+        """
+        hand = getattr(self.enc.shadow, "replay_primitive", None)
+        if hand is None:
+            return None
+        try:
+            return hand()
+        except Exception:
+            return None
+
+    def state_channels(self) -> dict:
+        """Minuto -> los canales de estado del núcleo, **publicados por la capa declarada** (P11-01).
+
+        Se piden **por atributo** a la sesión de sombra, igual que `minutes`: este paquete no importa la capa, que
+        es lo que la guarda de aislamiento fija por nombre. Vacío = no viajaron, y el panel lo dice en la celda en
+        vez de dejar un hueco que se leería como «el canal vale cero». Cierra `TD-710`.
+        """
+        reader = getattr(self.enc.shadow, "state_channels", None)
+        if reader is None:
+            return {}
+        try:
+            return dict(reader() or {})
+        except Exception:
+            return {}
+
     def panel(self, minute: int | None = None) -> dict:
         """El panel del paciente para un minuto del núcleo, o para el último. Nunca el estado heredado."""
         from . import bedside
         minutes = self.core_minutes
         if not minutes:
-            return bedside.panel(None)
+            return bedside.panel(None, channels=None)
         chosen = minutes[-1] if minute is None else next(
             (item for item in minutes if int(item.minute) == int(minute)), minutes[-1])
-        return bedside.panel(dict(chosen.derived))
+        channels = self.state_channels()
+        return bedside.panel(dict(chosen.derived), channels=channels.get(int(chosen.minute)))
+
+    # -- P11-03: el CONTROL DE LA FUENTE y sus efectos -----------------------------------------------------
+    def source_control(self) -> dict:
+        """Lo que cada módulo de enfermedad registra de sí mismo, minuto a minuto, y el EFECTO medido del control.
+
+        No añade ninguna cantidad ni ningún parámetro: lee `state.disease`, que la capa declarada ya publica desde
+        P11-01, y mide sobre el libro de sangre del propio núcleo lo que el control de la fuente hizo. Es el único
+        sitio del laboratorio donde el control de la fuente es visible, porque **ningún observable derivado lo
+        publica**: un residente ve caer la hemoglobina, no ve que el sangrado se detuvo.
+
+        `rate_ml_per_min_before` / `_after` son la pendiente real de `shed_ml` a cada lado del minuto del control,
+        calculada de los dos extremos del tramo; no son un parámetro, son una **lectura** de la trayectoria. Con
+        menos de dos minutos a un lado, ese lado sale `None` en vez de una cifra inventada de un solo punto.
+        """
+        channels = self.state_channels()
+        if not channels:
+            return {"record_type": "CANDIDATE_PHYSIOLOGY_LAB_SOURCE_CONTROL", "modules": {},
+                    "why": bedside_channels_missing()}
+        minutes = sorted(int(key) for key in channels)
+        names: list = []
+        for minute in minutes:
+            for name in (channels[minute].get("disease") or {}):
+                if name not in names:
+                    names.append(str(name))
+        modules: dict = {}
+        for name in names:
+            series = [(minute, dict((channels[minute].get("disease") or {}).get(name) or {}))
+                      for minute in minutes if (channels[minute].get("disease") or {}).get(name) is not None]
+            controlled = next((minute for minute, row in series if row.get("controlled_at") is not None), None)
+            fractions = [(minute, row.get("bleeding_fraction")) for minute, row in series
+                         if row.get("bleeding_fraction") is not None]
+            changes = [(minute, value) for index, (minute, value) in enumerate(fractions)
+                       if index == 0 or value != fractions[index - 1][1]]
+            modules[name] = {
+                "controlled_at": (None if controlled is None
+                                  else series[[m for m, _ in series].index(controlled)][1].get("controlled_at")),
+                "first_minute_the_record_shows_control": controlled,
+                "remaining_share_of_the_source": dict(series[-1][1]).get("bleeding_fraction") if series else None,
+                "every_change_of_the_remaining_share": [{"minute": minute, "share": value}
+                                                        for minute, value in changes],
+                "shed_ml_at_the_last_minute": (channels[minutes[-1]].get("blood") or {}).get("shed_ml"),
+                **self._shed_rates(channels, minutes, controlled),
+                "what_control_does_not_mean": SOURCE_CONTROL_IS_NOT,
+            }
+        return {"record_type": "CANDIDATE_PHYSIOLOGY_LAB_SOURCE_CONTROL", "modules": modules,
+                "read_from": "clinical_core state.internal['disease_module:<name>'], published per minute by the "
+                             "declared layer (P11-01); no quantity is computed here",
+                "no_derived_observable_publishes_it": NO_OBSERVABLE_SHOWS_CONTROL}
+
+    @staticmethod
+    def _shed_rates(channels: Mapping, minutes: list, controlled: int | None) -> dict:
+        """La pendiente de `shed_ml` antes y después del minuto del control. Dos puntos por lado o `None`."""
+        def shed(minute):
+            value = (channels[minute].get("blood") or {}).get("shed_ml")
+            return None if value is None else float(value)
+
+        def slope(first, last):
+            if last - first < 1:
+                return None
+            start, end = shed(first), shed(last)
+            return None if start is None or end is None else round((end - start) / (last - first), 4)
+
+        if controlled is None:
+            return {"rate_ml_per_min_before": slope(minutes[0], minutes[-1]), "rate_ml_per_min_after": None,
+                    "the_source_was_never_controlled_in_this_run": True}
+        return {"rate_ml_per_min_before": slope(minutes[0], controlled),
+                "rate_ml_per_min_after": slope(controlled, minutes[-1]),
+                "the_source_was_never_controlled_in_this_run": False}
 
     def identity(self) -> dict:
         from . import identity as identity_module
@@ -178,15 +303,16 @@ class LabSession:
     def trajectory(self, path_id: str = "interactive") -> dict:
         """La trayectoria completa, por la capa ya publicada de la etapa 3B.
 
-        `replay=None` a propósito: los **canales de estado** del núcleo (el volumen, el tono, la hemoglobina) se
-        leen repitiendo el insumo capturado, y la primitiva que lo hace vive detrás del cruce declarado, que este
-        paquete no importa. De modo que la trayectoria del laboratorio lleva los **observables derivados** de cada
-        minuto y **no** los canales, y `coherence()` dice cuáles de sus once invariantes no pudieron correr por
-        eso: un invariante que no corrió no protegió nada, y se nombra.
+        `replay` es la ÚNICA primitiva de repetición, que la capa declarada **entrega** (P11-01,
+        `ShadowSession.replay_primitive()`). Hasta la Fase 10 iba `None`, y por eso la trayectoria del laboratorio
+        llevaba los observables derivados y **no** los canales de estado, de modo que seis de los once invariantes
+        se quedaban sin datos (`TD-710`). Ahora los canales viajan y esos seis sí corren; cuáles protegen de verdad
+        se **mide**, no se declara (`test_candidate_lab.py`).
         """
         import development_trajectory as dt
         return dt.trajectory(case_id=self.case_id, path_id=str(path_id), shadow=self.enc.shadow,
-                             overlay_rows=None, entries=list(self.enc.entries), replay=None)
+                             overlay_rows=None, entries=list(self.enc.entries),
+                             replay=self.replay_primitive())
 
     def coherence(self, path_id: str = "interactive") -> dict:
         """Los once invariantes **tal como la capa publicada los devuelve**, sin tocar ni una cifra."""
@@ -229,6 +355,8 @@ class LabSession:
             "invariants_that_protect_nothing_here": dict(VACUOUS_INVARIANTS),
             "why_the_channels_do_not_travel": WHY_THE_CHANNELS_DO_NOT_TRAVEL,
             "invariants_that_do_protect": [name for name in dt.CHECK_NAMES if name not in VACUOUS_INVARIANTS],
+            "invariants_rescued_by_the_state_channels": dict(RESCUED_BY_THE_CHANNELS),
+            "state_channels_travelled": bool(self.state_channels()),
         }
 
     def dossier(self, path_id: str = "interactive") -> dict:
@@ -237,6 +365,7 @@ class LabSession:
         from . import bedside
         from . import identity as identity_module
         record = dict(self.enc.shadow.record())
+        channels = self.state_channels()
         identity = self.identity()
         trajectory = self.trajectory(path_id)
         published = dt.coherence(trajectory)
@@ -257,7 +386,9 @@ class LabSession:
                                    "order_id": order.get("order_id")} for order in entry.get("orders") or ()]}
                       for entry in self.enc.entries],
             "minutes": [{"minute": int(item.minute), "state_digest": item.state_digest,
-                         "panel": bedside.panel(dict(item.derived))} for item in self.core_minutes],
+                         "panel": bedside.panel(dict(item.derived), channels=channels.get(int(item.minute)))}
+                        for item in self.core_minutes],
+            "source_control": self.source_control(),
             "trajectory": trajectory,
             "coherence": published,
             "coherence_in_the_lab": self.coherence_in_the_lab(path_id, published=published),
