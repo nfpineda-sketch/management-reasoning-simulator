@@ -34,6 +34,7 @@ import test_phase3_site_page as page_tests
 from test_phase3_clock_routes import BEST, CASE, OTHER_GI, TEST_ONLY_SNAPSHOT, approved, bound  # noqa: F401 (fixtures)
 from test_phase3_pair_gate import _all_the_flags, _arm, _fake_grant, _grant  # noqa: F401
 from test_phase3_pair_site import _feed, infusion  # noqa: F401 (fixture)
+from test_tree_sources import python_files
 
 ROOT = Path(__file__).resolve().parent
 DEVELOPER = {ra.AUTHORITY_FLAG: ra.MODE_LIMITED_COMMON_AUTHORITY, ra.ENVIRONMENT_FLAG: "development", rs.FLAG: rs.MODE_SHADOW_COMPARE}
@@ -160,7 +161,7 @@ def _clock_mentions(root):
     key (as an argument, inside a dict literal, or as a keyword), ``dict(state, sim_time=...)`` and a copy ``{**state, "sim_time": ...}``. (The older inventory sees only the first.)
     A key held in a variable cannot be resolved statically; the dynamic tripwire below covers it on the real page."""
     found = set()
-    for path in sorted(root.rglob("*.py")):
+    for path in python_files(root):
         parts = path.relative_to(root).parts
         if parts[0] in ("validation", "docs", "scripts", ".git", "clinical_physiology", "clinical_core") or path.name.startswith(("test_", "regression_")):
             continue
@@ -215,7 +216,7 @@ def test_f4_the_repository_has_exactly_the_known_clock_mentions_and_the_known_ca
     callers = {}
     for target in ("advance_clinical_time", "execute_family_bundle"):
         found = set()
-        for path in sorted(ROOT.rglob("*.py")):
+        for path in python_files(ROOT):
             parts = path.relative_to(ROOT).parts
             if parts[0] in ("validation", "docs", ".git", "clinical_physiology") or path.name.startswith(("test_", "regression_")):
                 continue

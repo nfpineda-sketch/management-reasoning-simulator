@@ -28,6 +28,7 @@ import curricular_sources as cs
 import curricular_view as cv
 import observation_opportunities as oo
 import test_competency_case_candidates as ccc
+from test_tree_sources import python_files
 
 #: Explicit ids: pytest puts a parameter's VALUE in the test id, a manifest collects the ids and the output
 #: reviewer reads them, so a parameter is never given to it raw.
@@ -543,7 +544,7 @@ def test_k12_no_runtime_module_imports_this_line_and_no_screen_shows_it():
     root = pathlib.Path(__file__).resolve().parent
     mine = {"test_competency_case_candidates", "test_phase3_competency_cases"}
     importers = []
-    for path in root.rglob("*.py"):
+    for path in python_files(root):
         if path.relative_to(root).parts[0] in {".venv", ".claude", "clinical_core"} or path.name.startswith("test_"):
             continue
         names = set()

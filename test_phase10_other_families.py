@@ -22,6 +22,7 @@ import pathlib
 import pytest
 
 import test_phase10_other_families_analysis as of
+from test_tree_sources import python_files
 
 AQUI = pathlib.Path(__file__).resolve().parent
 CAPAS = ("test_phase10_other_families_analysis.py", "test_phase10_other_families.py")
@@ -64,7 +65,7 @@ def test_a3_el_censo_de_modulos_raiz_no_se_mueve():
 
 def test_a4_ningun_modulo_de_la_aplicacion_importa_esta_capa():
     """La frontera medida: si alguien la cablea, esto cae el mismo día."""
-    lectores = sorted(ruta.relative_to(AQUI).as_posix() for ruta in AQUI.rglob("*.py")
+    lectores = sorted(ruta.relative_to(AQUI).as_posix() for ruta in python_files(AQUI)
                       if ruta.relative_to(AQUI).parts[0] not in {".venv", ".claude"}
                       and not ruta.name.startswith("test_")
                       and "test_phase10_other_families" in ruta.read_text(encoding="utf-8"))

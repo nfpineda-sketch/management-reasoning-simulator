@@ -28,6 +28,7 @@ from clinical_core import tone_domain as x1
 from clinical_core.integration import step
 from clinical_core.provenance import DistressChange, ProvenanceError, Source, SourceKind, SystemicStressChange
 from clinical_core.state import AUXILIARY_FIELDS, AuxiliaryState, CoreInvariantError, RhythmCode, RhythmState
+from test_tree_sources import python_files
 
 #: The P2V-1 freeze: the core insertions, the probes, the synthetic values, the readiness rule, the proof and every
 #: clinical_core source but the downstream reports, committed before the evaluation run.
@@ -529,7 +530,7 @@ def test_only_the_declared_modules_build_the_stress_change():
                "phase5_families/febrile_infection.py"}
     development_only = "phase5_families/"
     found, mentions = set(), set()
-    for path in sorted(ss.ROOT.rglob("*.py")):
+    for path in python_files(ss.ROOT):
         relative = path.relative_to(ss.ROOT).as_posix()
         if relative.startswith("validation/") or "__pycache__" in relative:
             continue
