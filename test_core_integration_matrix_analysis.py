@@ -24,7 +24,15 @@ from clinical_core import integration
 #: Minutos del curso de prueba. Diez bastan para separar «corre» de «no corre», que es lo que la matriz mide; no
 #: pretende ser una trayectoria clínica ni se usa para juzgar ninguna fisiología.
 PROBE_MINUTES = 10
-PROBE_POINT = "CENTER_REFERENCE"
+#: *[2026-12-30, `TD-862`]* **Antes decía `"CENTER_REFERENCE"`, que NO es un punto de perfil declarado.** Los cuatro
+#: declarados son `committed_default`, `lower`, `midpoint` y `upper`; `CENTER_REFERENCE` es el nombre de un **testigo de
+#: región** de desarrollo. `_point_index` devolvía en silencio el extremo **superior** del tramo ante cualquier nombre que
+#: no reconociera, así que esta medición corría sobre una región que nadie ha elegido y lo hacía sin decirlo. Hoy
+#: `_point_index` **lanza**, y el punto es el comprometido.
+#: **Ninguna de las 14 mediciones sin argumentos de este módulo cambia al moverse** (comprobado una por una): lo que la
+#: matriz reporta —si un caso corre, si se ancla, cuántas intervenciones mapea— no depende del punto. La cifra de cabecera
+#: `patients_on_the_core()` es la misma antes y después.
+PROBE_POINT = fam.COMMITTED
 
 RUNS = "RUNS_A_COURSE_ON_THE_COMMON_CORE"
 DECLARED_BUT_FAILS = "DECLARED_BY_AN_ADAPTER_BUT_THE_COURSE_FAILS"
