@@ -12887,3 +12887,51 @@ muestra, y por eso no se hace aquí.
 
 **Qué queda abierto.** Certificar (bloqueada por la decisión clínica de `TD-842`) y, después, la decisión de declarar
 el lector en el adaptador de la hemorragia digestiva.
+
+## TD-844 — `declares_arrival_references` no mira la gasometría, y por eso dos pacientes corrían desde el estado anclado
+
+**Qué pasa.** `clinical_core.state.declares_arrival_references(anchors)` decide si el arribo de un caso necesita el
+perfil, y mira **cuatro** anclas: frecuencia sinusal intrínseca distinta de la observada, demanda metabólica basal
+distinta de 1,0, exceso de lactato de llegada distinto de 0 y deuda de oxígeno de llegada distinta de 0. **No mira la
+gasometría.** Pero la carga ácida de llegada es `max(0, bicarbonato de referencia del perfil − bicarbonato del caso)`,
+leída del bicarbonato declarado y **nunca del lactato** (`derived.arrival_acid_burden`), así que un caso que declara su
+bicarbonato tiene por fuerza un arribo distinto del anclado **y necesita el perfil para construirlo**, mientras la
+función responde `False`.
+
+**Por qué importa.** Quien crea a esa función le da al caso el estado **crudo** (`state.initial_state`), que es el
+estado anclado con todos los canales de desviación en cero. Para `acs_54m_inferior` eso significaba carga ácida **0,0**
+y pulsión simpática **0,0**, cuando su propia gasometría y su hemodinámica piden **1,6** y **0,1556**: dos pacientes
+distintos bajo el mismo nombre. `integration.run` lo detecta y lo rehúsa —«a minute-0 initial state is the case's
+arrival»—, que es la garantía que impidió que pasara inadvertido.
+
+**Coherencia del arribo adoptado**, verificada contra las cuatro fuentes que la decisión pedía:
+
+| fuente | medición |
+|---|---|
+| gasometría | el caso **declara** HCO3 22,4 y PaCO₂ 35,0; la referencia del perfil es 24,0, luego 24,0 − 22,4 = **1,6** |
+| hemodinámica | `sympathetic_target` de la fisiología de arribo = **0,155556**, que es el `sympathetic_drive` del arribo |
+| descomposición cronotrópica | FC observada 58,0 = intrínseca 58,0, reserva cronotrópica no declarada: coherente con que esa vía no active la bandera |
+| contrato canónico | `derived.arrival_state` ≡ `integration.arrival_state` en los seis casos de ACS |
+
+Ninguno de los dos valores es una constante nueva: los dos salen de mecanismos y anclas que ya existían.
+
+**Alcance, medido sobre los 15 casos con adaptador registrado: 2**, los dos de ACS.
+
+| caso | HCO3 declarado | carga ácida | diferencia con el estado crudo |
+|---|---|---|---|
+| `acs_54m_inferior` | 22,4 | **1,6** | sí: carga ácida y pulsión simpática |
+| `acs_48m_wellens` | 24,4 | 0,0 | no |
+
+El segundo no daba diferencia porque declara un bicarbonato **por encima** de la referencia y el `max(0, …)` lo trunca:
+**el núcleo no representa el exceso de base**, sólo el déficit. Eso es un hallazgo clínico, no un defecto a reparar en
+silencio, y queda declarado aquí sin tocarlo.
+
+**Qué se hizo.** Se reparó la **causa raíz de la falla**, no la expectativa: `_arrival` en
+`test_phase2_amendment_5_unset_invariance.py` usa ahora **siempre** el contrato canónico `derived.arrival_state` y ya
+no bifurca por la bandera. Con eso `test_i6[acs]` pasa, y pasa comparando las dos implementaciones, lo que demuestra
+que **no había diferencia fisiológica entre etapas**: había una vía equivocada.
+
+**Qué queda abierto.** Que `declares_arrival_references` diga `False` de un caso cuyo arribo necesita el perfil **es un
+defecto del núcleo** y repararlo allí exige una enmienda, con su invariancia y su reconstrucción histórica; no se hace
+desde una prueba. Mientras tanto, cualquier llamador nuevo que bifurque por esa bandera repetirá el error, de modo que
+la regla práctica es: **el arribo de un caso es `derived.arrival_state`, siempre**.

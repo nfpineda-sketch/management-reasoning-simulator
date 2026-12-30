@@ -116,11 +116,24 @@ def _rebuild(foreign, instance):
 
 
 def _arrival(package, anchors, profile):
-    """La llegada por la misma via en los dos paquetes: los casos que declaran referencias de llegada no pasan por
-    ``initial_state`` sino por ``derived.arrival_state``, y el nucleo lo rehusa explicitamente."""
-    if package.state.declares_arrival_references(anchors):
-        return package.derived.arrival_state(anchors, profile)
-    return package.initial_state(anchors)
+    """La llegada por la misma via en los dos paquetes: SIEMPRE el contrato canonico, ``derived.arrival_state``.
+
+    Antes bifurcaba por ``declares_arrival_references`` y daba el estado CRUDO (``initial_state``) a los casos que esa
+    funcion declaraba sin referencias. Eso era incorrecto y la correccion es de causa raiz, no de expectativa: el
+    invariante del propio nucleo dice que «a minute-0 initial state is the case's arrival (derived.arrival_state)», y
+    ``integration.run`` compara contra ``arrival_state`` SIEMPRE, declare el caso lo que declare. El estado crudo no es
+    el arribo de un caso: es el estado anclado, con todos los canales de desviacion en cero.
+
+    Lo que lo destapo: ``declares_arrival_references`` mira cuatro anclas --frecuencia sinusal intrinseca, demanda
+    basal, exceso de lactato de llegada y deuda de oxigeno de llegada-- y NO mira la gasometria. Un caso que declara su
+    bicarbonato tiene por fuerza un arribo distinto del anclado, porque la carga acida de llegada es
+    max(0, bicarbonato de referencia del perfil - bicarbonato del caso), leida del bicarbonato declarado y nunca del
+    lactato. `acs_54m_inferior` declara HCO3 22,4 contra una referencia de 24,0, asi que su arribo lleva carga acida 1,6
+    y el impulso simpatico 0,1556 que su propia hemodinamica pide, mientras que el estado crudo los dejaba en cero: dos
+    pacientes distintos bajo el mismo nombre. Que la funcion diga `False` de un caso cuyo arribo necesita el perfil es
+    un defecto del nucleo, medido y declarado en `TD-844`; repararlo alli exige una enmienda y no se hace desde aqui.
+    """
+    return package.derived.arrival_state(anchors, profile)
 
 
 # -- I1: los campos nuevos están apagados por omisión -------------------------------------------------------
