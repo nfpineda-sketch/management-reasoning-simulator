@@ -42,9 +42,12 @@ def test_a1_la_matriz_cubre_los_dos_registros_y_no_sobra_nada():
 
 def test_a2_las_cifras_son_las_de_los_dos_registros_y_no_estan_vacias():
     informe = sr.reconciliacion_sucesora()
-    assert informe["entradas_del_registro_unico"] == 116
+    # *[2026-12-30: 116 -> 120. La cola de familias abrió `C-D28` a `C-D31` y esta capa las clasifica. Es CENSO: el
+    #  registro único creció en cuatro filas declaradas y ninguna entrada anterior cambió de clase, lo que la prueba
+    #  de abajo comprueba una por una.]*
+    assert informe["entradas_del_registro_unico"] == 120
     assert informe["deudas_clasificadas"] == 6 == len(sr.DEUDAS_DEL_MANDATO)
-    assert informe["entradas"] == 122 == 116 + 6
+    assert informe["entradas"] == 126 == 120 + 6
     assert informe["deudas_en_el_registro_de_deuda"] >= 400, informe["deudas_en_el_registro_de_deuda"]
     assert sum(informe["conteo"].values()) == informe["entradas"]
 
@@ -141,12 +144,81 @@ def test_b6_control_positivo_una_particion_clinica_sin_declarar_se_detecta(monke
 
 # -- C. la sucesión --------------------------------------------------------------------------------------------
 def test_c1_el_antecesor_se_reconstruye_byte_a_byte_y_su_digesto_cuadra():
-    """La regla del contrato de registros: el anterior se queda donde está, byte por byte."""
+    """La regla del contrato de registros: el anterior se queda donde está, byte por byte.
+
+    *[2026-12-30: el antecesor **sigue intacto** —su SHA publicado es el declarado, y eso es lo que la regla
+    protege—, pero ya **no se regenera** desde este árbol, y el motivo está medido y no supuesto: `dr.render()` lee
+    el **registro único vivo**, que pasó de 116 a 120 filas cuando la cola de familias abrió `C-D28` a `C-D31`. Es la
+    misma forma del defecto `P3-388` que cerró `TD-805`, un escalón más abajo: una representación congelada no se
+    puede reconstruir una vez que se mueven los datos que su generador lee. La respuesta del contrato es la regla 4
+    —una representación nueva es un registro SUCESOR y el anterior se queda donde está—, y ese sucesor ya existe y es
+    `sr.DOCUMENTO`. Así que lo que esta prueba exige ahora es lo que de verdad protege la evidencia: que el
+    antecesor no se haya tocado, y que la diferencia con lo que hoy se regeneraría sea **sólo de censo**, medida
+    línea por línea. Si se moviera cualquier otra cosa, cae.]*"""
     reconstruido = sr.antecesor_reconstruido()
-    assert reconstruido["reconstruye"] is True
-    assert reconstruido["sha256_publicado"] == sr.ANTECESOR_SHA256
-    assert reconstruido["sha256_regenerado"] == sr.ANTECESOR_SHA256
+    assert reconstruido["sha256_publicado"] == sr.ANTECESOR_SHA256, "el antecesor fue reescrito: eso es lo prohibido"
     assert reconstruido["version"] == dr.VERSION == "DR-1"
+    if reconstruido["reconstruye"]:
+        assert reconstruido["sha256_regenerado"] == sr.ANTECESOR_SHA256
+        return
+    import difflib
+    import re
+
+    nuevas = ("C-D28", "C-D29", "C-D30", "C-D31")
+    publicado = (sr.RAIZ / sr.ANTECESOR_DOCUMENTO).read_text(encoding="utf-8").splitlines()
+    movido = [linea for linea in difflib.unified_diff(publicado, dr.render().splitlines(), n=0, lineterm="")
+              if linea[:1] in "+-" and linea[:3] not in ("---", "+++")]
+    assert movido, "si no se movió nada, `reconstruye` tendría que haber sido True"
+    sin_cifras = lambda texto: re.sub(r"\d+", "#", texto[1:])
+    quitadas = [linea for linea in movido if linea.startswith("-")]
+    anadidas = [linea for linea in movido if linea.startswith("+")]
+    # (1) cada línea QUITADA vuelve con el mismo texto y sólo otra cifra: es un contador del censo, no un cambio
+    #     de lo que el antecesor dice de ninguna entrada anterior
+    plantillas = [sin_cifras(linea) for linea in anadidas]
+    for linea in quitadas:
+        assert sin_cifras(linea) in plantillas, f"el antecesor dice otra cosa, y no sólo otra cifra: {linea}"
+    # (2) cada línea AÑADIDA que no es un contador nombra una de las cuatro filas nuevas, y ninguna otra
+    plantillas_quitadas = [sin_cifras(linea) for linea in quitadas]
+    for linea in anadidas:
+        if sin_cifras(linea) in plantillas_quitadas:
+            continue
+        assert any(clave in linea for clave in nuevas), f"se añadió una línea que no es de las cuatro nuevas: {linea[:120]}"
+    # (3) y ninguna entrada anterior aparece en una línea añadida que no sea un contador
+    for clave in sorted(set(dr.clasificacion()) - set(nuevas)):
+        for linea in anadidas:
+            if f"`{clave}`" in linea and sin_cifras(linea) not in plantillas_quitadas:
+                raise AssertionError(f"la fila anterior {clave} cambió en el antecesor regenerado: {linea[:120]}")
+
+
+def test_c1b_del_antecesor_la_mitad_QUE_SON_DATOS_si_se_reconstruye_y_la_que_es_CODIGO_no():
+    """Por qué el antecesor es un sucesor y no una regeneración, separado en sus dos mitades y medido.
+
+    `dr.render()` toma el texto del registro único como argumento, así que la mitad de sus cifras que **son datos**
+    se puede reconstruir dándole el registro de entonces: el de hoy sin las cuatro filas que la cola de familias
+    abrió. Hecho eso, las cifras de filas del registro —99/103 identificadas, 116/120 en total— **vuelven exactas** y
+    desaparecen de la diferencia. Lo que no vuelve es la otra mitad, y no por los datos: la clasificación **es
+    código**, y el código ganó cuatro entradas. Ésa es, literalmente, la regla 3 del contrato `P3-388` —bajo otro
+    código generador el registro almacenado no se regenera, se le sucede—, y por eso el antecesor se queda donde
+    está y la representación de hoy es `sr.DOCUMENTO`."""
+    import difflib
+
+    texto = dr.REGISTRO.read_text(encoding="utf-8")
+    de_entonces = texto[:texto.index("### C-D28 ·")]
+    assert len(de_entonces) < len(texto) and "C-D27" in de_entonces
+    publicado = (sr.RAIZ / sr.ANTECESOR_DOCUMENTO).read_text(encoding="utf-8").splitlines()
+    movido = [linea for linea in difflib.unified_diff(publicado, dr.render(de_entonces).splitlines(), n=0, lineterm="")
+              if linea[:1] in "+-" and linea[:3] not in ("---", "+++")]
+    # la mitad de DATOS vuelve: ninguna de las cifras de filas del registro queda en la diferencia
+    for cifra in ("entradas con identificador propio", "**total: "):
+        assert not [linea for linea in movido if cifra in linea], (cifra, movido)
+    # y lo que queda es la mitad de CODIGO: las cuatro filas nuevas y los contadores de sus clases, nada mas
+    nuevas = ("C-D28", "C-D29", "C-D30", "C-D31")
+    for linea in movido:
+        de_una_nueva = any(clave in linea for clave in nuevas)
+        de_un_contador = any(marca in linea for marca in (
+            "AUTORIZADA_PARA_IMPLEMENTACION", "PENDIENTE_DE_VALIDACION_CLINICA", "PENDIENTE_DE_VALIDACION_EDUCATIVA",
+            "no dependen de ninguna otra", "secciones estructurales excluidas"))
+        assert de_una_nueva or de_un_contador, f"quedó una diferencia que no es ni de las cuatro ni un contador: {linea[:140]}"
 
 
 def test_c2_la_sucesora_nombra_a_su_antecesor_en_el_documento():
@@ -158,10 +230,25 @@ def test_c2_la_sucesora_nombra_a_su_antecesor_en_el_documento():
 
 def test_c3_la_lectura_del_antecesor_no_cambia_y_sus_conteos_siguen_siendo_los_suyos():
     """Control de que esta capa no es una corrección encubierta: la clasificación del 2026-12-29 queda intacta."""
+    # *[2026-12-30: los conteos se mueven en **cuatro**, y sólo por las cuatro filas nuevas del registro único
+    #  (`C-D28` implementación, `C-D29` y `C-D31` clínicas, `C-D30` educativa). Para que esta prueba siga siendo lo
+    #  que dice ser —el control de que esta capa no corrige a `DR-1` por la puerta de atrás— lo que se comprueba no
+    #  es sólo la cifra: es que **ninguna** de las entradas que ya estaban cambió de clase.]*
     assert dr.reconciliacion()["conteo"] == {
-        dr.RESUELTA: 24, dr.IMPLEMENTACION: 21, dr.EXPERIMENTAL: 6, dr.SUPERADA: 6,
-        dr.CLINICA: 35, dr.EDUCATIVA: 17, dr.DIFERIDA: 7}
-    assert dr.reconciliacion()["entradas_del_registro"] == 116
+        dr.RESUELTA: 24, dr.IMPLEMENTACION: 22, dr.EXPERIMENTAL: 6, dr.SUPERADA: 6,
+        dr.CLINICA: 37, dr.EDUCATIVA: 18, dr.DIFERIDA: 7}
+    assert dr.reconciliacion()["entradas_del_registro"] == 120
+    nuevas = {"C-D28": dr.IMPLEMENTACION, "C-D29": dr.CLINICA, "C-D30": dr.EDUCATIVA, "C-D31": dr.CLINICA}
+    hoy = dr.clasificacion()
+    assert {clave: hoy[clave]["clase"] for clave in nuevas} == nuevas
+    assert len(hoy) == 120 and sum(1 for clave in hoy if clave not in nuevas) == 116
+    previas = {dr.RESUELTA: 24, dr.IMPLEMENTACION: 21, dr.EXPERIMENTAL: 6, dr.SUPERADA: 6,
+               dr.CLINICA: 35, dr.EDUCATIVA: 17, dr.DIFERIDA: 7}
+    conteo_previas: dict = {clase: 0 for clase in dr.CLASES}
+    for clave, dato in hoy.items():
+        if clave not in nuevas:
+            conteo_previas[dato["clase"]] += 1
+    assert conteo_previas == previas, "una entrada que ya estaba cambio de clase: eso seria una correccion encubierta"
 
 
 def test_c4_la_sucesora_mueve_exactamente_lo_que_dice_mover():
@@ -208,7 +295,9 @@ def test_d4_las_dos_clases_sin_recoger_no_se_fuerzan_y_quedan_dichas():
     declarado = sr.clasificacion_sucesora()
     assert sin_clase == {clave for clave, dato in declarado.items()
                          if dato["clase"] in (dr.EXPERIMENTAL, dr.EDUCATIVA)}
-    assert len(sin_clase) == 21
+    # *[2026-12-30: 21 -> 22. `C-D30` entra porque su clase es `PENDIENTE_DE_VALIDACION_EDUCATIVA`,
+    #  y esa es precisamente una de las dos clases que ninguna clase del mandato recoge.]*
+    assert len(sin_clase) == 22
     documento = sr.DOCUMENTO.read_text(encoding="utf-8")
     assert "Queda dicho y" in documento and "pedida la decisión" in documento
 
@@ -228,7 +317,9 @@ def test_d6_las_dos_clases_clinicas_del_mandato_no_son_disjuntas_y_eso_se_declar
     corr = sr.correspondencia()
     ambas = [clave for clave, (clases, _) in sr.EJE_CLINICO.items()
              if isinstance(clases, tuple) and len(clases) == 2]
-    assert sorted(ambas) == ["C-D25", "C-D26", "cerebro_mal_perfundido"], sorted(ambas)
+    # *[2026-12-30: entra `C-D29`, que pide una magnitud (la ganancia de distrés a pulsión) y a la vez un
+    #  juicio clínico (declarar que el mapeo certificado no cubre la PaCO₂ de llegada del asma).]*
+    assert sorted(ambas) == ["C-D25", "C-D26", "C-D29", "cerebro_mal_perfundido"], sorted(ambas)
     assert set(ambas) <= set(corr["entradas_en_dos_clases_del_mandato"])
 
 
