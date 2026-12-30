@@ -14,7 +14,7 @@ residente.
 
 **Dónde está la medición.** `test_common_sympathetic_gap_analysis.py` (capa de **sólo lectura**, prefijo
 `test_` a propósito para quedar fuera del censo de módulos raíz) y su arnés
-`test_common_sympathetic_gap.py`. Huella de `measured()`: `74aeda99781846dc46271f4f584d5954d852f8f3c99f7b002d6b4a384dd17e4d`.
+`test_common_sympathetic_gap.py`. Huella de `measured()`: `96bec0c03ae6cc53cd5c2c9ca3ea9550f2a8dc893d8ac3f8fb2b7308c62bfb54`.
 
 ---
 
@@ -199,8 +199,12 @@ dos cosas están fijadas por pruebas contra la propia estructura del núcleo.
 **La regla que la guarda exige:** un caso que declara frecuencia intrínseca Y recibe impulso de llegada debe seguir reproduciendo la frecuencia autorizada; las excepciones de hoy van nombradas una a una, de modo que una nueva rompe la construcción.
 
 Medido, hoy **no se cumple**, así que esto es un **defecto abierto y no una deuda preventiva**
-(sí). Los casos que declaran las dos cosas son
-6, y se parten en dos grupos:
+(sí).
+
+**Y lo primero que hay que leer, al mismo nivel que las violaciones:** de los seis casos que reciben impulso, tres pierden una reproducción exacta y **tres reducen una brecha que ya existía**: el canal acierta en la mitad de los casos en que entra, así que la salida no es apagarlo.
+
+Los 6 casos que declaran las dos cosas se parten en dos grupos, y la
+mitad de cada lado:
 
 **Pierden una reproducción exacta** (eran exactos con el perfil del banco y dejan de serlo):
 
@@ -222,7 +226,7 @@ Medido, hoy **no se cumple**, así que esto es un **defecto abierto y no una deu
 pierden una reproducción exacta, con su magnitud, de modo que **un caso nuevo que entre al conjunto rompe la
 construcción**. Ése es el punto de que sea una prueba y no una tabla.
 
-**Limitación:** `INTRINSIC_RATE_AND_ARRIVAL_DRIVE_ARE_ONE_DECISION`. Número de deuda: TD-585 (propuesto · a confirmar al integrar, porque este worktree no ve el registro de esta noche).
+**Limitación:** `INTRINSIC_RATE_AND_ARRIVAL_DRIVE_ARE_ONE_DECISION`. Deuda: `TD-863`.
 
 **Lo que la guarda NO decide:** si la respuesta correcta es bajar el impulso, declarar otra intrínseca o que el canal no deba leer este caso: son tres salidas clínicas distintas y elegir una es decisión docente.
 
