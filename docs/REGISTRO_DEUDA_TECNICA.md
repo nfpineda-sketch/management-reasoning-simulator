@@ -11050,6 +11050,44 @@ muevan con esa razón escrita, con los lectores vivos comprobados en 32.
 
 ### TD-801 — la guarda de linaje de la quinta fija a la sexta como núcleo activo, y la promoción no la repara
 
+**CERRADA (2026-12-30), rama `phase-11-lineage-d`.** Eran **dos** causas, no una, y la medición las separó antes de
+tocar nada. Ninguna es un defecto del verificador: `core_lineage_verdict()` mide el árbol real, que es lo que mide en
+producción, y por eso **no se tocó** `runtime_shadow_evidence.py`.
+
+**Causa 1 · `active_core_recomputes`: la pregunta se hacía bajo una vista histórica.** Es la causa del **grupo B** de
+`TD-690`, verbatim, en el único archivo de linaje que se quedó sin su exención. Medido tramo por tramo en esta rama:
+el accesor de la etapa ACTIVA (`amended_core_digest_now`) devuelve el digesto vivo `b941a298…` sin vista, y
+`ca1481c80956…` —el de su **predecesora**, la sexta— bajo la vista; aislado, `_widen_a6_view` **sola** devuelve el
+vivo y `_install_a6_paths` **sola** ya devuelve el de la sexta, porque el accesor lee el paquete por los atributos de
+ruta de los módulos cerrados y esa mitad de la vista los sustituye por `_A6Dir`. Fuera de pytest la condición es
+`True` porque nadie instala la vista. Reparación: la misma exención `live_core_tree` que ya llevan los archivos de la
+segunda, la tercera, la cuarta y la sexta; la fixture pasa a alcance de función para poder leer el marcador y limpia
+la caché de linaje por los dos lados también en la rama exenta, porque `_successor_digest_for` se indexa por los
+archivos, que la vista no cambia. **La exención es estrecha y está medida:** desactivando la vista para TODAS las
+pruebas del archivo caen **4** (`a1`, `c1`, `c2`, `c3`), así que la vista sigue haciendo falta y no se la comió nada.
+
+**Causa 2 · el pin del nombre de etapa, que es lo que la promoción no reparaba.** Resuelto por el **criterio de
+retiro primero**: la guarda lee del linaje la etapa que le corresponde. `ACTIVE = rs.CORE_LINEAGE[-1]` y el estado se
+lee del **registro del núcleo activo**, de modo que el nombre `"PHASE2_AMENDMENT_6"` desaparece de la aserción. Es la
+forma que la **sexta** ya había adoptado para su propia `d1` (`rs.CORE_LINEAGE[-1].version_id in motivo`), así que no
+se crea una tercera versión. **No se afloja, se endurece**: se añade la aserción que faltaba —que `verdict["status"]`
+sea EXACTAMENTE el que el registro declara— y las dos direcciones, con el motivo nombrando el estado y la etapa
+cuando rechaza y vacío cuando acepta. Hoy, medido: la séptima es `CANDIDATE`, el veredicto la rechaza con
+`failed == ["active_core_certified"]` y **su estado no se cambia**.
+
+**Control adversarial, corrido y permanente** (`test_d1b`): las tres direcciones en que `d1` podría dar verde a lo que
+no lo está, cada una inyectada sobre la capa de pruebas y restaurada —`clinical_core/` con 0 líneas de diff—: una
+compuerta que da por buena una etapa candidata (`successor_status → CERTIFIED`: abre la compuerta y `d1` la caza
+igual), cuatro motivos que dejan de nombrar el estado o la etapa, y un núcleo que **de verdad** no recomputa por la
+definición de su propia etapa (`amended_core_digest_now → "cd"*32`: `active_core_recomputes` es `False`, entra en
+`failed` y `d1` cae). El control del control pasa antes y después de retirar las inyecciones.
+
+**Observación declarada, no reparada aquí:** `test_integration_cost.py::test_i3` ya remitía en su prosa a
+`test_phase2_amendment_5_lineage.py::test_d1b`, que **no existía** en el árbol base; el control nuevo lleva ese nombre
+y la referencia deja de colgar, pero el texto de `test_i3` no se tocó.
+
+**Diagnóstico original, tal como se escribió:**
+
 **ABIERTA (2026-12-30).** `test_phase2_amendment_5_lineage.py::test_d1…` está **verde en `498b9c7c` y roja en el
 candidato** de la Enmienda 7. Bajo su propia vista `amendment_5_tree`, con la séptima activa, la compuerta añade
 `active_core_recomputes` a las condiciones negadas y `core_lineage_reason()` nombra a la **séptima**, mientras la prueba

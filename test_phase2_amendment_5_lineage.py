@@ -24,8 +24,8 @@ ROOT = Path(__file__).resolve().parent
 RECORD = ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_5.json"
 
 
-@pytest.fixture(autouse=True, scope="module")
-def _fifth_amendment_tree():
+@pytest.fixture(autouse=True)
+def _fifth_amendment_tree(request):
     """PHASE2_AMENDMENT_6: este archivo prueba lo que la QUINTA enmienda dejó, así que lee el árbol tal como ella lo
     dejó —las inserciones de la sexta etapa revertidas y su campo de perfil y sus archivos ocultos—. El árbol vivo
     tiene sus propias pruebas, en el archivo de la sexta. Es la misma adaptación que la apertura de la quinta obligó
@@ -34,12 +34,44 @@ def _fifth_amendment_tree():
 
     El árbol se le pide a la etapa MÁS NUEVA, resuelta desde el linaje (TD-185), y no a una etapa nombrada.
     """
+    # *[2026-12-30, `TD-801`, continuación de `TD-690` / FD-A7-17]* No se instala para las pruebas marcadas
+    # `live_core_tree`, cuyo asunto es el núcleo VIVO —la compuerta del linaje— y no el árbol de esta enmienda. Es la
+    # misma exención que ya llevan los archivos de la segunda, la tercera, la cuarta y la sexta; este archivo quedó
+    # fuera porque su `test_d1` ya estaba roja por la OTRA causa (el nombre de etapa fijado a mano), así que el cierre
+    # de `TD-690` la declaró roja previa en vez de darle la exención.
+    #
+    # POR QUÉ, MEDIDO en esta rama y no inferido: la distorsión la introduce `_install_a6_paths`, el tramo de la vista
+    # que sustituye los atributos de ruta de los módulos cerrados por `_A6Dir`. El accesor de la etapa ACTIVA
+    # (`amended_core_digest_now`) lee el paquete por esos atributos, así que bajo la vista devuelve `ca1481c8…` —el
+    # digesto de su PREDECESORA, la sexta— en vez del vivo `b941a298…`, y con eso `active_core_recomputes` cae.
+    # Aislado tramo por tramo: `_widen_a6_view` sola devuelve el digesto VIVO; `_install_a6_paths` sola ya devuelve el
+    # de la sexta. No es un defecto del verificador —fuera de la vista mide el árbol real, que es lo que mide en
+    # producción—: es una pregunta sobre el árbol vivo hecha bajo una vista histórica, que no habla de lo que dice
+    # hablar. Lo que lee el árbol de ESTA enmienda no cambia en nada: sigue bajo la vista, prueba por prueba.
+    if request.node.get_closest_marker("live_core_tree"):
+        # La caché de `_successor_digest_for` se indexa por los archivos, que la vista NO cambia, así que una entrada
+        # calculada bajo la vista sobreviviría a la vista. Se limpia por los dos lados también en esta rama.
+        ev.core_lineage_cache_clear()
+        yield
+        ev.core_lineage_cache_clear()
+        return
     from test_core_stage import NEWEST as newest
     with pytest.MonkeyPatch.context() as patch:
         newest.amendment_5_tree(patch)
         ev.core_lineage_cache_clear()
         yield
         ev.core_lineage_cache_clear()
+
+
+#: El núcleo ACTIVO, resuelto DEL LINAJE y no escrito a mano (`TD-801`): es de quien habla la compuerta, y fijar aquí
+#: el nombre de una etapa caduca en la apertura de la enmienda siguiente —fue exactamente lo que pasó al abrirse la
+#: séptima— y, peor, haría pasar por verde una compuerta que habla de otra etapa.
+ACTIVE = rs.CORE_LINEAGE[-1]
+
+
+def _active_record() -> dict:
+    """El registro del núcleo VIVO: el estado que la compuerta tiene que obedecer sale de ahí, no de esta prueba."""
+    return json.loads((ROOT / ACTIVE.record).read_text(encoding="utf-8"))
 
 
 def record() -> dict:
@@ -150,6 +182,37 @@ def test_c3_el_linaje_la_lleva_como_quinto_miembro_con_su_registro():
 #: regresiones sin fallidas—, de modo que la aserción pasó de comprobar una palabra a comprobar una corrida. El
 #: estado anterior no se borra del registro: vive en `the_candidate_window` y `what_certifying_required`, y `d3` lo
 #: comprueba. Es la misma forma en que la Enmienda 4 adaptó sus dos pruebas al certificarse.
+def _la_compuerta_obedece_al_registro_del_nucleo_activo() -> dict:
+    """Lo que `d1` protege, en una función para que el control negativo pueda demostrar que MUERDE.
+
+    Lo que exige, con el núcleo activo que haya hoy y sin nombrar ninguna etapa a mano: que el estado del veredicto
+    sea EXACTAMENTE el que el registro del núcleo activo declara; que las otras tres condiciones —el cierre, la
+    pertenencia al linaje y la recomputación por la definición de la propia etapa— se cumplan sobre el árbol VIVO; y
+    que la compuerta obedezca ese estado en las dos direcciones, nombrando en su motivo el estado y la etapa cuando
+    rechaza. No es una tolerancia: ninguna condición se da por buena, y una etapa candidata aceptada, un motivo que
+    deja de nombrar el estado o un núcleo que de verdad no recomputa la hacen caer (ver `d1b`).
+    """
+    estado = _active_record()["certification"]["status"]
+    assert estado in (rs.CANDIDATE, rs.CERTIFIED), estado
+    veredicto = ev.core_lineage_verdict()
+    assert veredicto["active_core"] == ACTIVE.version_id, (veredicto["active_core"], ACTIVE.version_id)
+    assert veredicto["status"] == estado, "el estado de la compuerta SALE del registro del núcleo activo"
+    assert veredicto["historical_closure_verifies"], "el cierre sigue recomputando a través de todas las etapas"
+    assert veredicto["active_core_in_lineage"] and veredicto["active_core_recomputes"]
+    motivo = ev.core_lineage_reason()
+    if estado == rs.CANDIDATE:
+        # Lo único que falta es la certificación: ni el cierre ni la reconstrucción, y el motivo tiene que decirlo.
+        assert veredicto["ok"] is False and veredicto["failed"] == ["active_core_certified"]
+        assert ev.core_lineage_ok() is False
+        assert rs.CANDIDATE in motivo and ACTIVE.version_id in motivo, motivo
+        assert "does not recompute" not in motivo, "el cierre SÍ recalcula: el motivo no puede decir lo contrario"
+    else:
+        assert veredicto["ok"] is True and veredicto["failed"] == [] and ev.core_lineage_ok() is True
+        assert motivo == "", motivo
+    return veredicto
+
+
+@pytest.mark.live_core_tree       # TD-801 (TD-690): el asunto de la segunda mitad es el nucleo VIVO, no el arbol de esta enmienda
 @pytest.mark.real_core_lineage
 def test_d1_el_estado_sale_del_registro_y_hoy_es_certificado_con_su_evidencia():
     """Esta prueba lee el estado REAL, nunca la vista previa: el registro manda y la compuerta lo obedece."""
@@ -157,15 +220,55 @@ def test_d1_el_estado_sale_del_registro_y_hoy_es_certificado_con_su_evidencia():
     # CERTIFIED aquí no es la palabra: `successor_status` devuelve CERTIFIED_WITHOUT_EVIDENCE si el bloque no trae
     # la corrida que dice tener, así que esta sola aserción cubre el digesto, la cabeza, la suite y las regresiones.
     assert ev.successor_status(rs.CORE_LINEAGE[5]) == "CERTIFIED"
-    # PHASE2_AMENDMENT_6: la compuerta habla del núcleo ACTIVO, y desde la apertura de la sexta ése ya no es la
-    # quinta. Lo que esta prueba protege —que el estado sale del registro y la compuerta lo obedece— se endurece en
-    # vez de aflojarse: se comprueba que la compuerta OBEDECE a la sexta, cuyo registro dice CANDIDATE, y que por
-    # eso rechaza nombrando la condición y el estado, en lugar de dar por buena a la quinta porque antes lo era.
-    veredicto = ev.core_lineage_verdict()
-    assert veredicto["ok"] is False and veredicto["failed"] == ["active_core_certified"]
-    assert veredicto["historical_closure_verifies"], "el cierre sigue recomputando a través de las dos etapas"
-    assert veredicto["active_core_in_lineage"] and veredicto["active_core_recomputes"]
-    assert "CANDIDATE" in ev.core_lineage_reason() and "PHASE2_AMENDMENT_6" in ev.core_lineage_reason()
+    # `TD-801`: la compuerta habla del núcleo ACTIVO, que desde la apertura de la séptima ya no es ni la quinta ni la
+    # sexta. Lo que esta prueba protege —que el estado sale del registro y la compuerta lo obedece— se endurece en vez
+    # de aflojarse: el nombre de la etapa y su estado ya no se escriben aquí, se LEEN del linaje y de su registro, y
+    # además se exige que el `status` del veredicto sea el del registro, que es la aserción que antes faltaba.
+    veredicto = _la_compuerta_obedece_al_registro_del_nucleo_activo()
+    # Y lo que `TD-801` deja garantizado: el nombre de la etapa activa NO está escrito en esta aserción —sale del
+    # linaje, así que la apertura de la enmienda siguiente no vuelve a caducarla— y ya no es ESTA enmienda, que es
+    # justo la confusión que la hacía pasar por verde hablando de otra etapa.
+    assert veredicto["active_core"] == ACTIVE.version_id != rs.CORE_LINEAGE[5].version_id
+
+
+@pytest.mark.live_core_tree
+@pytest.mark.real_core_lineage
+def test_d1b_control_adversarial_la_compuerta_de_d1_muerde_en_las_tres_direcciones():
+    """Control negativo de `d1`: que lo que protege no se pueda satisfacer por accidente.
+
+    Las tres direcciones son las tres formas de dar verde a lo que no lo está: aceptar una etapa CANDIDATA, dejar de
+    nombrar el estado o la etapa en el motivo, y un núcleo que de verdad NO recomputa por su propia definición. Las
+    tres inyecciones se hacen sobre la capa de pruebas —`runtime_shadow_evidence` y el módulo de etapa resueltos por
+    monkeypatch, restaurados al salir—: `clinical_core/` no se toca.
+    """
+    assert _la_compuerta_obedece_al_registro_del_nucleo_activo(), "el control del control: con todo en regla, pasa"
+    # (i) una compuerta que da por buena una etapa candidata
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(ev, "successor_status", lambda entry: rs.CERTIFIED)
+        ev.core_lineage_cache_clear()
+        assert ev.core_lineage_verdict()["ok"] is True, "la inyección sí abre la compuerta..."
+        with pytest.raises(AssertionError):
+            _la_compuerta_obedece_al_registro_del_nucleo_activo()        # ...y d1 la caza igual
+    ev.core_lineage_cache_clear()
+    # (ii) un motivo que deja de nombrar el estado, y uno que deja de nombrar la etapa
+    for falso in ("", "the live common core is not certified", f"{ACTIVE.version_id} is not certified",
+                  f"the live common core X is not a certified member: {rs.CANDIDATE} (active_core_certified)"):
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(ev, "core_lineage_reason", lambda texto=falso: texto)
+            with pytest.raises(AssertionError):
+                _la_compuerta_obedece_al_registro_del_nucleo_activo()
+    # (iii) un núcleo que de verdad no recomputa por la definición de su propia etapa: la condición que esta
+    # reparación NO silencia. La caché se indexa por los archivos, que no cambian, así que se limpia a mano.
+    from test_core_stage import NEWEST as _etapa_viva
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(_etapa_viva, "amended_core_digest_now", lambda: "cd" * 32)
+        ev.core_lineage_cache_clear()
+        veredicto = ev.core_lineage_verdict()
+        assert veredicto["active_core_recomputes"] is False and "active_core_recomputes" in veredicto["failed"]
+        with pytest.raises(AssertionError):
+            _la_compuerta_obedece_al_registro_del_nucleo_activo()
+    ev.core_lineage_cache_clear()
+    assert _la_compuerta_obedece_al_registro_del_nucleo_activo(), "y al retirar las inyecciones vuelve a pasar"
 
 
 def test_d2_el_indice_la_lleva_como_registro_de_linaje_con_su_pin_de_bytes():
