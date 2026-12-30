@@ -10913,7 +10913,9 @@ sería elegir una magnitud.
 restauración itera sobre ellos en vez de negarse.
 ### TD-710 — los canales de estado del núcleo no llegan al laboratorio del candidato, y seis invariantes se quedan sin datos
 
-**ABIERTA (2026-12-29).** `candidate_lab` (`docs/PHASE10_CANDIDATE_LAB.md`) alcanza la fisiología por
+**CERRADA (2026-12-30, Fase 11, bloque P11-01).** La salida **no** fue un cruce nuevo: la capa declarada **publica** la lectura (`runtime_shadow_families.state_channels_from_runner`, por `_replay_trajectory`, la única primitiva de repetición) y el laboratorio la pide **por atributo** sobre `self.enc.shadow`, sin importar la capa, lo que una prueba fija. Los invariantes vacíos bajan de **seis a uno**; la repetición cuesta 47 ms para 121 minutos, de modo que no hizo falta caché. Queda, del texto de abajo, lo que lo describía:
+
+~~**ABIERTA (2026-12-29).**~~ `candidate_lab` (`docs/PHASE10_CANDIDATE_LAB.md`) alcanza la fisiología por
 `pilot_acceptance.Encounter`, que es uno de los dos importadores permitidos del puente declarado, y lee de la sesión
 de sombra su expediente por minuto. Ese expediente lleva el digesto del estado y sus **observables derivados**; los
 **canales de estado** —el volumen `V`, el tono `T`, la deuda `D`, la hemoglobina, el libro de sangre y el registro de
@@ -10978,6 +10980,59 @@ para que quien revise no crea estar viendo al mismo paciente tratado con lo mism
 **Criterio de retiro:** el mapeo del escritor vasoconstrictor común en el adaptador registrado (línea de la vía común
 de tono) y el del control de la fuente (`C-D6`). Ninguno de los dos es trabajo de esta etapa, y hacerlo aquí sería
 inventar fisiología.
+
+### TD-780 — el equilibrio ácido-base del perfil de GI está **negado**, no ausente, y el testigo no lo sustituye
+
+**ABIERTA (2026-12-30).** `ph`, `pco2_mm_hg` y `bicarbonate_mmol_l` pasaron en el laboratorio de `NOT_PRODUCED` a la
+clase nueva `CORE_REFUSES_FOR_THIS_PROFILE`: P2K-2 exige **juntas** `deficit_to_acid_gain`,
+`acid_clearance_tau_min` y `acid_to_drive_gain`, el perfil comprometido de GI no las declara y pedir la respiración
+lanza `CoreInvariantError`. La PaCO₂ existe entera y es legible en 13 de 15 casos, y está **negada en los dos de
+GI** (`TD-671`, `GI-D3`). El testigo del bloque P11-02 corre el candidato de estudio ya publicado y **no rellena las
+celdas del paciente**, por diseño y con prueba: enseñar su gas como el del paciente sería declarar magnitudes que
+nadie ha decidido.
+
+**Criterio de retiro:** la decisión clínica `GI-D3`, que declare las tres ganancias para el perfil de GI. Entonces
+las tres celdas pasan a `CORE_PRODUCES_IT` y el testigo sobra.
+
+### TD-781 — dentro del encuentro, `τ_L` no es lo que bloquea el lactato: lo es la parte reversible del lactato de llegada
+
+**ABIERTA (2026-12-30).** Medido en el laboratorio sobre las **cuatro** posiciones declaradas de la banda de
+`lactate_clearance_tau_min` (45, 60 canónica, 120, 240): a un decimal —la cifra que un residente lee— el número **no
+cambia en ninguna**, y el signo tampoco. Lo publicado en `docs/PHASE9_LACTATE_AND_PACO2.md` §4 —que `τ_L` decide el
+signo— vale en el horizonte en que se midió (240 minutos, balance restituido) y **no** en los 120 del encuentro. Lo
+que decide es el segundo eje: el aclaramiento tiende al lactato de llegada **menos** la parte que el caso declara
+reversible, y los dos casos la declaran en **0,0**. Medido por bisección sobre el propio núcleo, con la cota de
+arriba leída del caso y la sonda declarada sonda: la parte más pequeña que movería el número es **0,0622 mmol/L**,
+**la misma en los dos pacientes**, de modo que la fija el mecanismo común y no el paciente.
+
+**Criterio de retiro:** la decisión clínica `GI-D4` sobre qué parte del lactato de llegada es reversible. `TD-701`
+(el punto fuera de la banda) sigue aparte y **no** se resuelve con esto.
+
+### TD-782 — la consciencia de esta familia la mueve la presión, y el canal neurológico compartido vale cero
+
+**ABIERTA (2026-12-30).** El nivel **sí** se mueve y en la dirección correcta: sin tratar va 0 → 1 → 2 (minutos 31 y
+91) y reanimado con la fuente controlada queda plano en 0. Pero lo que lo mueve es la **escalera leída de la presión
+y de la saturación** —los cortes que el perfil declara—, y el **canal neurológico compartido** `N`, que es la vía de
+la Enmienda 2 y de la 7, vale **0,0000 en los 120 minutos de los dos brazos y de los dos casos**. Confirma sobre
+pacientes lo que `docs/PHASE3_GI_E4_AI_PRELIMINARY_REVIEW.md` midió sobre las veinte trayectorias. Que la
+consciencia de esta familia pase por ese canal es fisiología que **nadie ha autorizado**, y el piso de llegada de la
+Enmienda 7 sigue sin recuperación ni recaída implementadas.
+
+**Criterio de retiro:** una decisión docente que diga si la consciencia de la hemorragia digestiva debe pasar por el
+canal común, y el tramo de recuperación del itinerario de la Enmienda 7.
+
+### TD-783 — el laboratorio enseña nueve de diecisiete campos, y lo que falta no es plomería
+
+**ABIERTA (2026-12-30).** Tras la Fase 11 el panel tiene **9 de 17** campos con procedencia del núcleo y **cinco**
+que se mueven (tres presiones, relleno capilar y hemoglobina). De los ocho que quedan, **tres** están negados por
+`GI-D3` (`TD-780`), **cuatro** son etiquetas que el núcleo no produce —y que el laboratorio deja en blanco en vez de
+rellenar con la sala, con prueba— y **uno** es el nivel de consciencia, que el núcleo produce como otra magnitud
+(`TD-712`). Ninguno de los ocho se desbloquea con más plomería: **todos** esperan una decisión clínica. Dicho de
+otro modo, el techo de esta familia ya no es técnico.
+
+**Criterio de retiro:** que `GI-D3` y `C-D4` se decidan, o que el registro deje constancia de que las cuatro
+etiquetas no corresponden a esta familia.
+
 ### TD-680 — nueve llamadas pedían «el perfil comprometido» y recibían el rincón superior de la región
 
 **Hecho explícito el 2026-12-29, sin cambiar ninguna cifra.** Y corrige una conclusión mía anterior.

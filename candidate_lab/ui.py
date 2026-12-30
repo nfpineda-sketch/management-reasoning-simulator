@@ -65,6 +65,11 @@ def _cell(value: Any) -> str:
     return str(value)
 
 
+def _round3(value: Any) -> Any:
+    """Tres decimales para las lecturas de los testigos. No es el redondeo de la sala: no son valores del paciente."""
+    return round(float(value), 3) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
+
+
 def _bedside_rows(panel: Mapping) -> list:
     rows = []
     for cell in panel.get("cells") or ():
@@ -164,6 +169,58 @@ def page(st: Any, decision: Mapping) -> None:
     elif session.core_minutes:
         st.info("THE CORE'S STATE CHANNELS DID NOT TRAVEL FOR THIS RUN: the source's own record is missing, which "
                 "is not the same as a source that was never controlled. " + str(source.get("why") or ""))
+
+    # -- 2c · la consciencia: el nivel, su mecanismo y el canal que no la mueve ----------------------------
+    mind = session.consciousness()
+    if mind.get("minutes"):
+        st.subheader("Consciousness · the level, and what moves it")
+        st.caption(mind.get("what_moves_it_today") or "")
+        st.write(f"Levels seen in this run: **{mind.get('levels_seen')}** · "
+                 f"it moves: **{'yes' if mind.get('it_moves') else 'no'}** · "
+                 f"the shared neurologic channel moved: "
+                 f"**{'yes' if mind.get('the_neurologic_channel_moved') else 'no'}** "
+                 f"(range {mind.get('neurologic_channel_range')})")
+        st.caption(mind.get("the_word_is_not_invented") or "")
+
+    # -- 2d · el testigo ácido-base, que NO es el gas de este paciente -------------------------------------
+    gas = session.acid_base_witness()
+    st.subheader("Acid-base · the candidate the core already validated, which is NOT this patient's gas")
+    st.error(gas.get("is_not") or "")
+    if gas.get("refused"):
+        st.info(f"NO WITNESS FOR THIS RUN: {gas['refused']}")
+    else:
+        readings = dict(gas.get("readings") or {})
+        chosen = sorted(readings)[-1] if readings else None
+        st.write(f"Decision **{gas.get('decision')}** · debt `{gas.get('debt')}` · "
+                 f"arrival gas the case already has written: "
+                 f"{_cell(gas.get('arrival_gas_the_case_already_has_written'))}")
+        if chosen is not None:
+            st.table([{"Reading": name, "At minute 0": _cell(_round3(readings.get(0, {}).get(name))),
+                       f"At minute {chosen}": _cell(_round3(readings[chosen].get(name)))}
+                      for name in ("ph", "paco2", "bicarbonate", "acid_burden", "respiratory_rate", "ventilation")])
+        st.caption(f"The five figures are read from the core: {gas.get('candidate', {}).get('read_from')}")
+
+    # -- 2e · el lactato y la constante que decide su signo ------------------------------------------------
+    lactate = session.lactate_sensitivity()
+    if not lactate.get("refused"):
+        st.subheader("Lactate · the field is here, and this is why it does not move")
+        st.error(lactate.get("is_not") or "")
+        st.write(f"The committed profile runs at **{lactate.get('the_profile_runs_at')} min**; "
+                 f"band {_cell(lactate.get('band'))} (`{lactate.get('band_status')}`). "
+                 f"Moves at one decimal in ANY position: "
+                 f"**{'yes' if lactate.get('moves_at_one_decimal_in_any_position') else 'no'}**.")
+        st.table([{"Position": name, "tau (min)": _cell(row.get("tau_min")),
+                   "Arrival": _cell(_round3(row.get("arrival"))), "Last": _cell(_round3(row.get("last"))),
+                   "Change": _cell(_round3(row.get("change"))), "Direction": _cell(row.get("direction")),
+                   "Distinct values at 1 dp": _cell(row.get("distinct_values_at_one_decimal"))}
+                  for name, row in lactate.get("positions", {}).items()])
+        axis = dict(lactate.get("second_axis") or {})
+        st.write(f"**The second axis, and the one that decides it.** The case declares "
+                 f"`{axis.get('field')}` = **{axis.get('declared_by_the_case')}**. The smallest share that would "
+                 f"move the number a resident reads, measured on this run: "
+                 f"**{axis.get('smallest_that_moves_the_number')}**"
+                 + (f" — {axis.get('refused')}" if axis.get("refused") else "") + ".")
+        st.caption(str(axis.get("why_it_matters") or "") + " " + str(axis.get("is_not") or ""))
 
     # -- 3 · las intervenciones ----------------------------------------------------------------------------
     st.subheader("Orders")

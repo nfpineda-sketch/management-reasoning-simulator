@@ -81,6 +81,18 @@ NO_OBSERVABLE_SHOWS_CONTROL = ("none of the core's derived observables publishes
                                "that record did not travel to this lab at all (TD-710)")
 
 
+#: Qué mueve hoy el nivel de consciencia del núcleo en esta familia, y qué **no**. Medido, no declarado.
+CONSCIOUSNESS_LADDER = (
+    "today the level is a ladder read from the pressure and the saturation, with the cuts the profile declares "
+    "(pressure_levels, oxygen_levels). The SHARED NEUROLOGIC CHANNEL (N) -- the Amendment 2 and Amendment 7 route -- "
+    "travels beside it so that a reader can see whether it takes part. Measured in this lab over 120 minutes of both "
+    "cases and both arms: it does not. The level therefore moves with the pressure, not with a neurologic mechanism.")
+#: Y la palabra, que el laboratorio no inventa.
+CONSCIOUSNESS_WORD_IS_C_D4 = (
+    "the core publishes an integer level 0-3 and the room shows a WORD. Which word belongs to which level is the open "
+    "faculty decision C-D4, and this lab does not invent it: the cell shows the level and says so (TD-712).")
+
+
 def bedside_channels_missing() -> str:
     from . import bedside
     return bedside.CHANNELS_MISSING
@@ -218,6 +230,77 @@ class LabSession:
             (item for item in minutes if int(item.minute) == int(minute)), minutes[-1])
         channels = self.state_channels()
         return bedside.panel(dict(chosen.derived), channels=channels.get(int(chosen.minute)))
+
+    # -- P11-02: el testigo ácido-base, que NO es el gas de este paciente ----------------------------------
+    def acid_base_witness(self) -> dict:
+        """Lo que el gas **haría** si `GI-D3` declarara el candidato que el núcleo ya validó. Pedido por atributo.
+
+        Las tres celdas del gas del panel siguen **vacías** y siguen diciendo que el núcleo se niega: esta lectura va
+        **aparte** y nunca las rellena. Es la alternativa transparente que el mandato pide cuando falta una decisión,
+        no la decisión.
+        """
+        reader = getattr(self.enc.shadow, "acid_base_witness", None)
+        if reader is None:
+            return {"record_type": "CANDIDATE_LAB_ACID_BASE_WITNESS", "readings": {},
+                    "refused": "the declared layer does not publish an acid-base witness"}
+        try:
+            return dict(reader() or {})
+        except Exception as error:
+            return {"record_type": "CANDIDATE_LAB_ACID_BASE_WITNESS", "readings": {},
+                    "refused": f"{type(error).__name__}: {error}"}
+
+    # -- P11-05: la consciencia, su mecanismo y el canal que no la mueve -----------------------------------
+    def consciousness(self) -> dict:
+        """El nivel de consciencia por minuto, **con qué lo movió** y con el canal neurológico al lado.
+
+        El panel muestra el nivel entero que el núcleo publica y **no inventa la palabra** (`C-D4`, abierta). Lo que
+        esta lectura añade es el mecanismo, que es lo que hace falta para juzgarlo: hoy el nivel es una **escalera
+        leída de la presión y de la saturación** —los cortes que el perfil declara—, y el **canal neurológico
+        compartido** (`N`, la vía de la Enmienda 2 y de la 7) viaja al lado para que se vea si participa o no.
+
+        No calcula ningún nivel ni elige ningún corte: lee el nivel que el núcleo publicó, los cortes que el perfil
+        declara y el canal que la capa publica.
+        """
+        channels = self.state_channels()
+        profile = getattr(getattr(self.enc.shadow, "runner", None), "profile", None)
+        cuts = {"pressure_levels": [list(item) for item in (getattr(profile, "pressure_levels", ()) or ())],
+                "oxygen_levels": [list(item) for item in (getattr(profile, "oxygen_levels", ()) or ())]}
+        rows = []
+        for item in self.core_minutes:
+            derived = dict(item.derived)
+            minute = int(item.minute)
+            rows.append({"minute": minute, "level": derived.get("consciousness_level"),
+                         "map": derived.get("map"), "sbp": derived.get("sbp"), "spo2": derived.get("spo2"),
+                         "neurologic_channel_N": (channels.get(minute) or {}).get("N")})
+        levels = sorted({row["level"] for row in rows if row["level"] is not None})
+        neurologic = [row["neurologic_channel_N"] for row in rows if row["neurologic_channel_N"] is not None]
+        return {
+            "record_type": "CANDIDATE_PHYSIOLOGY_LAB_CONSCIOUSNESS",
+            "minutes": rows, "levels_seen": levels, "it_moves": len(levels) > 1,
+            "declared_cuts": cuts,
+            "the_neurologic_channel_moved": bool(neurologic) and len({round(value, 9)
+                                                                      for value in neurologic}) > 1,
+            "neurologic_channel_range": ([min(neurologic), max(neurologic)] if neurologic else None),
+            "what_moves_it_today": CONSCIOUSNESS_LADDER,
+            "the_word_is_not_invented": CONSCIOUSNESS_WORD_IS_C_D4,
+        }
+
+    # -- P11-04: el lactato y la constante que decide su signo ---------------------------------------------
+    def lactate_sensitivity(self) -> dict:
+        """Qué haría el lactato de esta corrida en cada posición declarada de la banda de `τ_L`. Por atributo.
+
+        El lactato **ya** es un campo del núcleo en el panel y **no se mueve**: lo que esta lectura añade es por
+        qué, y que su dirección la decide una constante que nadie ha elegido. No elige ninguna.
+        """
+        reader = getattr(self.enc.shadow, "lactate_sensitivity", None)
+        if reader is None:
+            return {"record_type": "CANDIDATE_LAB_LACTATE_SENSITIVITY", "positions": {},
+                    "refused": "the declared layer does not publish a lactate sensitivity"}
+        try:
+            return dict(reader() or {})
+        except Exception as error:
+            return {"record_type": "CANDIDATE_LAB_LACTATE_SENSITIVITY", "positions": {},
+                    "refused": f"{type(error).__name__}: {error}"}
 
     # -- P11-03: el CONTROL DE LA FUENTE y sus efectos -----------------------------------------------------
     def source_control(self) -> dict:
@@ -389,6 +472,9 @@ class LabSession:
                          "panel": bedside.panel(dict(item.derived), channels=channels.get(int(item.minute)))}
                         for item in self.core_minutes],
             "source_control": self.source_control(),
+            "acid_base_witness": self.acid_base_witness(),
+            "lactate_sensitivity": self.lactate_sensitivity(),
+            "consciousness": self.consciousness(),
             "trajectory": trajectory,
             "coherence": published,
             "coherence_in_the_lab": self.coherence_in_the_lab(path_id, published=published),

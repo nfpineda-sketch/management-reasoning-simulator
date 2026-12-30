@@ -786,3 +786,217 @@ def _i4_body(session_module):
     panel = opened.panel()
     assert all(cell["value"] is None for cell in panel["cells"]), panel["cells"]
     assert bedside.presentation_problems(panel["cells"]) == []
+
+
+# == j · P11: los campos que el mandato nombra, cada uno con su control positivo y su negativo =====================
+#
+# LA REGLA DE ESTE BLOQUE. Un campo cuenta como entregado cuando **se mueve cuando la fisiología dice que debe** y
+# **no se mueve cuando no debe**, con los dos controles medidos de uno en uno. Un campo que aparece y no se mueve es
+# peor que un campo ausente, porque promete algo que no cumple; y un campo que se mueve cuando no debería es un
+# defecto, no un avance. Las dos mitades se prueban aquí.
+
+@pytest.fixture(scope="module")
+def arms(store):
+    """Cuatro brazos del MISMO arribo, jugados una vez: sin tratar, cristaloide solo, glóbulos solos y controlado."""
+    from candidate_lab import session as session_module
+    played_arms = {}
+    with _process(_complete(store)):
+        for name, turns in (
+                ("untreated", ("Reassess in 120 minutes.",)),
+                ("crystalloid_only", ("Give 1 L of normal saline over 20 minutes.", "Reassess in 100 minutes.")),
+                ("blood_only", ("Transfuse 2 units of packed red cells.", "Reassess in 60 minutes.")),
+                ("source_controlled", ("Consult gastroenterology for urgent endoscopy. Reassess in 10 minutes.",
+                                       "Give 1 L of normal saline over 20 minutes.",
+                                       "Transfuse 2 units of packed red cells.", "Reassess in 30 minutes."))):
+            lab = session_module.LabSession(CASE)
+            for text in turns:
+                lab.order(text)
+            played_arms[name] = lab
+    return played_arms
+
+
+def _haemoglobin(lab):
+    channels = lab.state_channels()
+    return [channels[minute]["hb"] for minute in sorted(channels)]
+
+
+def test_j1_the_haemoglobin_moves_when_it_must_and_not_when_it_must_not(arms):
+    """P11-01. Transfundir la sube, diluir la baja, y **sangrar sangre entera casi no la mueve**: lo tercero es la
+    fisiología correcta, no un defecto, y por eso va como control negativo y no como hallazgo a reparar."""
+    blood, crystalloid, untreated = (_haemoglobin(arms[name])
+                                     for name in ("blood_only", "crystalloid_only", "untreated"))
+    # CONTROL POSITIVO 1: los glóbulos la suben, y mucho.
+    assert blood[-1] - blood[0] > 1.0, (blood[0], blood[-1])
+    # CONTROL POSITIVO 2: el cristaloide la baja, y se ve dentro de la ventana de entrega.
+    assert min(crystalloid) < crystalloid[0] - 0.1, (crystalloid[0], min(crystalloid))
+    # CONTROL NEGATIVO: sin ninguna orden, en dos horas, la concentración apenas cambia, porque una hemorragia se
+    # lleva volumen Y glóbulos a la vez: lo único que la diluye es el relleno de plasma del propio núcleo.
+    assert abs(untreated[-1] - untreated[0]) < 0.2, (untreated[0], untreated[-1])
+    ledger = arms["untreated"].state_channels()[max(arms["untreated"].state_channels())]["blood"]
+    assert ledger["shed_ml"] > 200 and ledger["shed_red_cells"] > 0, ledger
+    assert ledger["refill_ml"] > 0, "nothing diluted the concentration, so the control says nothing"
+    # Y el campo del panel es el del canal, redondeado como el laboratorio heredado lo redondearía.
+    index = bedside.FIELD_KEYS.index("hemoglobin_g_dl")
+    cell = arms["blood_only"].panel()["cells"][index]
+    assert cell["provenance"] == bedside.FROM_THE_CORE and cell["value"] == round(blood[-1], 1)
+
+
+def test_j2_the_saturation_does_not_fall_because_the_haemoglobin_falls(arms):
+    """D3, y es obligatorio: en una hemorragia digestiva AISLADA no debe existir una caída de saturación sólo porque
+    baje la hemoglobina. Se mide sobre el brazo sin tratar, que es donde la hemoglobina sólo puede bajar."""
+    lab = arms["untreated"]
+    haemoglobin = _haemoglobin(lab)
+    assert haemoglobin[-1] < haemoglobin[0], "the haemoglobin did not fall, so this control says nothing"
+    index = bedside.FIELD_KEYS.index("spo2")
+    saturation = {lab.panel(int(item.minute))["cells"][index]["value"] for item in lab.core_minutes}
+    assert len(saturation) == 1, sorted(saturation)
+    # Y en los cuatro brazos a la vez: ninguna orden de esta familia mueve la saturación del núcleo.
+    everywhere = {value for name in arms
+                  for value in {arms[name].panel(int(item.minute))["cells"][index]["value"]
+                                for item in arms[name].core_minutes}}
+    assert len(everywhere) == 1, sorted(everywhere)
+
+
+def test_j3_the_source_and_what_controlling_it_did(arms):
+    """P11-03. El control de la fuente es visible, con la pendiente real a cada lado, y una corrida sin interconsulta
+    dice que la fuente **nunca se controló** en vez de callar."""
+    controlled = arms["source_controlled"].source_control()
+    module = controlled["modules"]["gi_haemorrhage"]
+    assert module["controlled_at"] is not None and module["the_source_was_never_controlled_in_this_run"] is False
+    assert module["remaining_share_of_the_source"] < 1.0
+    # CONTROL POSITIVO: la pérdida por minuto cae de verdad a partir del minuto del control.
+    assert module["rate_ml_per_min_after"] < module["rate_ml_per_min_before"] / 5.0, module
+    shares = [row["share"] for row in module["every_change_of_the_remaining_share"]]
+    assert shares == sorted(shares, reverse=True) and shares[0] == 1.0, shares
+    # CONTROL NEGATIVO: sin interconsulta no hay control, y la lectura lo DICE en vez de dejar un hueco.
+    never = arms["untreated"].source_control()["modules"]["gi_haemorrhage"]
+    assert never["controlled_at"] is None and never["the_source_was_never_controlled_in_this_run"] is True
+    assert never["rate_ml_per_min_after"] is None and never["rate_ml_per_min_before"] > 0
+    assert never["remaining_share_of_the_source"] == 1.0
+    # Y lo que controlar la fuente nunca significa viaja DENTRO del dato.
+    assert "never means the patient is cured" in module["what_control_does_not_mean"]
+    assert controlled["no_derived_observable_publishes_it"]
+
+
+def test_j4_the_acid_base_witness_moves_and_is_never_the_patients_gas(arms):
+    """P11-02. El testigo se mueve; las tres celdas del paciente siguen **vacías** y siguen diciendo que el núcleo se
+    niega. Las cinco cifras son las de la declaración de estudio ya publicada, leídas del núcleo."""
+    lab = arms["source_controlled"]
+    witness = lab.acid_base_witness()
+    assert witness["refused"] is None, witness["refused"]
+    readings = witness["readings"]
+    first, last = readings[min(readings)], readings[max(readings)]
+    # CONTROL POSITIVO: el gas se mueve, y la carga ácida del paciente reanimado se ACLARA.
+    assert abs(last["paco2"] - first["paco2"]) > 1.0, (first["paco2"], last["paco2"])
+    assert last["acid_burden"] < first["acid_burden"] / 2.0, (first["acid_burden"], last["acid_burden"])
+    assert len({round(row["ph"], 2) for row in readings.values()}) > 1
+    # Y arranca EXACTAMENTE en la gasometría que el caso ya tiene escrita: el testigo no inventa un arribo.
+    arrival = witness["arrival_gas_the_case_already_has_written"]
+    assert round(first["paco2"], 6) == round(arrival["paco2"], 6)
+    assert round(first["bicarbonate"], 6) == round(arrival["hco3"], 6)
+    # CONTROL NEGATIVO 1: las celdas del PACIENTE no se rellenan con esto. Siguen vacías y siguen clasificadas.
+    cells = {cell["key"]: cell for cell in lab.panel()["cells"]}
+    for key in ("ph", "pco2_mm_hg", "bicarbonate_mmol_l"):
+        assert cells[key]["value"] is None and cells[key]["provenance"] == bedside.REFUSED_FOR_THIS_PROFILE
+    # CONTROL NEGATIVO 2: un perfil que YA declara la física no tiene nada que atestiguar, y el testigo lo dice.
+    import runtime_shadow_families as rsf
+    assert rsf.ACID_BASE_ALREADY_DECLARED and rsf.ACID_BASE_NOT_A_COVERED_CASE
+    assert rsf.acid_base_witness_from_runner(None, CASE)["refused"] == rsf.ACID_BASE_NO_RUN
+    assert rsf.ACID_BASE_NOT_A_COVERED_CASE in str(
+        rsf.acid_base_witness_from_runner(lab.enc.shadow.runner, "asthma_49m")["refused"])
+    # NINGUNA CIFRA SE ESCRIBE AQUÍ: son las de la declaración de estudio ya publicada, y se comprueba.
+    import test_gi_acid_base_candidate as study
+    published, layer = study.candidate(), rsf.acid_base_candidate()
+    for name in ("acid_to_drive_gain", "acid_clearance_tau_min", "deficit_to_acid_gain", "ventilation_efficiency"):
+        assert layer[name] == published[name], (name, layer[name], published[name])
+    assert layer["intrinsic_respiratory_rate"] == published["intrinsic_respiratory_rate"]
+    assert "GI-D3" in witness["decision"] and witness["debt"] == "TD-671"
+    assert "NOT the patient's gas" in witness["is_not"]
+    # Y lo que `GI-D3` deja fuera sigue apagado en el perfil del testigo.
+    assert sorted(witness["what_stays_off"]) == sorted(rsf.ACID_BASE_MUST_STAY_OFF)
+
+
+def test_j5_the_lactate_is_flat_in_every_declared_position_of_its_own_band(arms):
+    """P11-04. La sensibilidad recorre la banda **declarada** y no elige ninguna posición. Medido: a un decimal el
+    número no cambia en NINGUNA de las cuatro, de modo que dentro del encuentro `τ_L` no es lo que lo bloquea."""
+    sensitivity = arms["source_controlled"].lactate_sensitivity()
+    assert sensitivity["refused"] is None, sensitivity["refused"]
+    from clinical_core import calibration
+    entry = dict(calibration.REGISTRY)["lactate_clearance_tau_min"]
+    assert sensitivity["band"]["lower"] == float(entry.lower)
+    assert sensitivity["band"]["upper"] == float(entry.upper)
+    assert sensitivity["band"]["midpoint"] == float(entry.midpoint)
+    assert sensitivity["band_status"] == entry.status == "CANDIDATE"
+    assert sorted(sensitivity["positions"]) == sorted(["lower", "midpoint", "upper", "canonical"])
+    # El punto en el que el perfil corre, nombrado, y si pertenece a la banda: es `TD-701`.
+    assert sensitivity["the_profile_runs_at"] == float(entry.canonical) == 60.0
+    assert [row["tau_min"] for row in sensitivity["positions"].values()].count(60.0) == 1
+    # MEDIDO: a un decimal, ninguna posición mueve el número, y el signo no cambia dentro del encuentro.
+    assert sensitivity["moves_at_one_decimal_in_any_position"] is False, sensitivity["the_number_a_resident_reads"]
+    assert all(value == 1 for value in sensitivity["the_number_a_resident_reads"].values())
+    assert sensitivity["the_sign_changes_across_the_band"] is False and sensitivity["signs"] == ["RISES"]
+    # EL SEGUNDO EJE, que es el que decide: medido por bisección sobre el propio núcleo, con la cota de arriba
+    # leída del caso y la sonda DECLARADA sonda. No propone ningún valor.
+    axis = sensitivity["second_axis"]
+    assert axis["declared_by_the_case"] == 0.0 and axis["refused"] is None, axis
+    assert 0.0 < axis["smallest_that_moves_the_number"] < 0.2, axis
+    assert axis["searched"][1] == float(arms["source_controlled"].enc.shadow.runner.anchors.lactate)
+    assert axis["probe_source"] == "synthetic_probe"
+    assert "not a proposal and not a calibration" in axis["is_not"]
+    # CONTROL NEGATIVO: sin una corrida, la lectura falla cerrado y no inventa una serie.
+    import runtime_shadow_families as rsf
+    assert rsf.lactate_sensitivity_from_runner(None)["positions"] == {}
+
+
+def test_j6_the_consciousness_moves_with_the_management_and_the_neurologic_channel_does_not(arms):
+    """P11-05. El nivel se mueve —y en la dirección correcta— y lo que lo mueve **no** es el canal neurológico
+    compartido, que vale lo mismo en los 120 minutos de los dos brazos. La palabra sigue sin inventarse (`C-D4`)."""
+    untreated = arms["untreated"].consciousness()
+    controlled = arms["source_controlled"].consciousness()
+    # CONTROL POSITIVO: sin tratar, el nivel empeora.
+    assert untreated["it_moves"] is True and untreated["levels_seen"] == [0, 1, 2], untreated["levels_seen"]
+    # CONTROL NEGATIVO: reanimado y con la fuente controlada, el nivel NO se mueve.
+    assert controlled["it_moves"] is False and controlled["levels_seen"] == [0], controlled["levels_seen"]
+    # Y EL HALLAZGO: el canal neurológico compartido no participa en ninguno de los dos.
+    for reading in (untreated, controlled):
+        assert reading["the_neurologic_channel_moved"] is False
+        assert reading["neurologic_channel_range"] == [0.0, 0.0], reading["neurologic_channel_range"]
+    assert untreated["declared_cuts"]["pressure_levels"] and untreated["declared_cuts"]["oxygen_levels"]
+    # La palabra no se inventa: la celda sigue enseñando el nivel y diciendo cuál es la decisión abierta.
+    cell = {item["key"]: item for item in arms["untreated"].panel()["cells"]}["mental_status"]
+    assert cell["provenance"] == bedside.ANOTHER_QUANTITY and cell["core_key"] == "consciousness_level"
+    assert "C-D4" in controlled["the_word_is_not_invented"]
+
+
+def test_j7_the_layer_s_channel_declaration_leaves_no_channel_of_the_core_out():
+    """Un canal nuevo del núcleo no puede quedarse fuera en silencio: la lista se comprueba contra el dataclass."""
+    import dataclasses
+    import runtime_shadow_families as rsf
+    from clinical_core.state import AuxiliaryState, BloodState, CoreState
+    numeric = {item.name for item in dataclasses.fields(CoreState)
+               if item.type in ("float", "int") or item.name in rsf.STATE_CHANNELS}
+    assert set(rsf.STATE_CHANNELS) <= numeric, sorted(set(rsf.STATE_CHANNELS) - numeric)
+    missing = numeric - set(rsf.STATE_CHANNELS) - {"minute"}
+    assert missing == set(), sorted(missing)
+    assert set(rsf.BLOOD_LEDGER_FIELDS) == {item.name for item in dataclasses.fields(BloodState)}
+    assert set(rsf.AUXILIARY_FIELDS) <= {item.name for item in dataclasses.fields(AuxiliaryState)}
+
+
+def test_j8_none_of_the_new_readings_grants_anything_or_touches_the_registered_adapter(arms):
+    """Todo esto es LECTURA: ni autoridad, ni escritura, ni un perfil del adaptador registrado tocado."""
+    import runtime_shadow as rs
+    import runtime_shadow_families as rsf
+    lab = arms["source_controlled"]
+    assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
+    # El perfil del adaptador registrado sigue SIN la física ácido-base después de haber corrido el testigo.
+    from clinical_core import derived as dv
+    adapter = rsf.adapter_for("gi_bleed")
+    assert dv.acid_base_active(adapter.profile(rsf.COMMITTED)) is False
+    assert dv.acid_base_active(lab.enc.shadow.runner.profile) is False
+    # Y la constante del lactato sigue donde estaba tras haber recorrido su banda.
+    assert lab.enc.shadow.runner.profile.lactate_clearance_tau_min == 60.0
+    # Las tres lecturas nuevas se piden POR ATRIBUTO y este paquete no importa la capa.
+    assert "runtime_shadow" not in _imports(PACKAGE / "session.py")
+    assert "runtime_shadow_families" not in _imports(PACKAGE / "session.py")
+    for name in ("state_channels", "acid_base_witness", "lactate_sensitivity", "replay_primitive"):
+        assert hasattr(lab.enc.shadow, name), name
