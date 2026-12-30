@@ -39,9 +39,14 @@ PREFIX = "tp"
 
 def gate(st: Any, account_context: Any, accounts: bool, environ: Mapping[str, str] | None = None) -> dict:
     """Evalúa el modo y detiene la página salvo configuración completa **y** cuenta docente. Nunca abre nada."""
-    role = ((account_context or {}).get("user") or {}).get("role")
+    user = ((account_context or {}).get("user") or {})
+    role = user.get("role")
     decision = decide(environ, accounts=bool(accounts), role=role, on_cloud=_on_cloud(),
                       in_secrets=_in_secrets(st, FLAG))
+    #: La referencia opaca de la cuenta, con la MISMA función que el entorno docente publicado: ni el nombre ni el
+    #: identificador de la cuenta llegan a un registro de revisión. Va en la decisión para que la página no vuelva a
+    #: mirar el contexto de la cuenta por su cuenta.
+    decision["reviewer_ref"] = ftr.reviewer_ref(user.get("id")) if user.get("id") else None
     st.session_state[DECISION_KEY] = dict(decision)
     if not decision["requested"] or decision["enabled"]:
         return decision
@@ -267,8 +272,10 @@ def page(st: Any, decision: Mapping) -> None:
             st.write("• " + str(problem))
         return
     _header(st, loaded)
-    context = st.session_state.get("account_context") or {}
-    reviewer = ftr.reviewer_ref(((context or {}).get("user") or {}).get("id") or decision.get("role") or "unknown")
+    reviewer = decision.get("reviewer_ref")
+    if not reviewer:
+        st.error("This session has no account reference, so no answer could be kept. Sign in again.")
+        return
     store = Path(str(decision.get("store_path")))
     logs = {identifier: review.PackageReviewLog(store, reviewer, loaded["items"][identifier],
                                                 set_digest=loaded["digest"],

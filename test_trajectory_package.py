@@ -773,3 +773,13 @@ def test_j3_the_three_debts_are_registered_with_their_measurement():
         assert "2026-12-30" in section, debt
     header = DEBT[:DEBT.index("\n## ")]
     assert "`TD-770`" in header and "`TD-772`" in header and "P10-TP" in header
+
+
+def test_h8_the_gate_carries_an_opaque_account_reference_and_never_the_account_itself():
+    """La misma función del entorno docente publicado: ni el nombre ni el identificador llegan a un registro."""
+    import trajectory_package.ui as package_ui
+    source = (PACKAGE / "ui.py").read_text(encoding="utf-8")
+    assert "ftr.reviewer_ref(user.get(\"id\"))" in source
+    assert package_ui.DECISION_KEY and "account_context" not in source.split("def page")[1]
+    reference = ftr.reviewer_ref("some-account-id")
+    assert len(reference) == 12 and "some-account-id" not in reference

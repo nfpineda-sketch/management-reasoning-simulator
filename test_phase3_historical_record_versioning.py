@@ -108,7 +108,7 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 # 2026-12-30 (P10-TP, el paquete unico de trayectorias para revision humana): 158 -> **159**. La entrada nueva es
 # `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json`, el INDICE del paquete: no reescribe ni sustituye a ningun conjunto de
 # revision, y no copia ninguna trayectoria. Los nombra por archivo, digesto de archivo y escenario, de modo que el
-# contrato de succesion no se toca: los conjuntos de origen siguen byte a byte donde estaban y ningun digesto
+# contrato de sucesion no se toca: los conjuntos de origen siguen byte a byte donde estaban y ningun digesto
 # historico se recalculo como propio. El valor anterior,
 # e2e04c494085b3e96550bab331d033c91f364960cee0a0d6e54bb854da8f6f64, es el de esas mismas 158 entradas.
 # `LEGACY_ENTRIES_DIGEST` no se movio y ningun pin anterior se edito: el indice solo crecio.
