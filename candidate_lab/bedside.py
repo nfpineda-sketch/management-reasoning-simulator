@@ -4,23 +4,30 @@ EL DENOMINADOR ES LO QUE EL RESIDENTE VE. Los mismos **17 campos** que `docs/PHA
 contó —once del panel de constantes, uno del examen y cinco del laboratorio—, no las cantidades que el núcleo
 calcula: contar sobre el núcleo daría un porcentaje más alto y mediría otra cosa.
 
-TRES CLASES DE PROCEDENCIA, Y LA TERCERA ES LA HONESTA:
+CUATRO CLASES DE PROCEDENCIA, Y LAS DOS ÚLTIMAS SON LAS HONESTAS:
 
-  * `COMMON_CORE_SHADOW` -- el núcleo produce **esta misma cantidad**; el puente de nombres viaja declarado.
+  * `COMMON_CORE_SHADOW` -- el núcleo produce **esta misma cantidad**; el puente de nombres viaja declarado. El
+    número sale de los observables derivados del minuto o, desde P11-01, de un **canal de estado** que la capa
+    declarada publica (`state:<canal>`; hoy, la hemoglobina).
   * `CORE_PRODUCES_ANOTHER_QUANTITY` -- el núcleo produce algo **emparentado pero distinto** de lo que el
     residente lee. Hoy hay exactamente uno: el estado de consciencia, que el núcleo publica como un **nivel entero**
     (`consciousness_level`, 0 a 3) y que la sala muestra como una **palabra** (`mental_status`). El laboratorio
     enseña el nivel y **no inventa la palabra**: qué palabra corresponde a qué nivel es la decisión docente `C-D4`,
     que sigue abierta, y el repositorio no la declara.
+  * `CORE_REFUSES_FOR_THIS_PROFILE` (P11-02) -- el núcleo **tiene la física entera** de esta cantidad y se **niega**
+    a producirla para ESTE perfil, porque el perfil comprometido de la familia no declara las ganancias que esa
+    física exige. Hoy son las tres del gas: pH, PaCO₂ y bicarbonato. No es un hueco del modelo, es una **decisión
+    docente abierta con nombre** (`GI-D3`), y distinguir las dos cosas es la información que le falta a quien revisa.
   * `NOT_PRODUCED_BY_THE_CORE` -- el núcleo no produce nada para este campo. **No se rellena en silencio con el
-    valor heredado**: la celda dice que el núcleo no lo produce, que es la información que le falta a quien revisa.
+    valor heredado**: la celda dice que el núcleo no lo produce. Hoy son cuatro etiquetas que ningún motor común
+    deriva.
 
-POR QUÉ NO SON LOS MISMOS OCHO DEL TECHO PUBLICADO. El techo de la **transferencia** es 8 de 17 (presión,
+POR QUÉ NO ES EL MISMO CONJUNTO DEL TECHO PUBLICADO. El techo de la **transferencia** es 8 de 17 (presión,
 frecuencia cardíaca, relleno con sus dos etiquetas, perfusión del examen y consciencia) porque una autoridad sólo
-sabe escribir en `state["observable"]` y el laboratorio del laboratorio no está ahí. El laboratorio **no escribe
-nada**: lee el valor del núcleo y lo muestra. Por eso entran el **lactato** y la **frecuencia respiratoria**, que
-la transferencia no puede llevar, y salen las **dos etiquetas** del relleno, la **perfusión del examen** y la
-**palabra** de la consciencia, que el núcleo no deriva. Las dos cuentas dan ocho y **no son el mismo ocho**.
+sabe escribir en `state["observable"]` y el laboratorio no está ahí. El laboratorio **no escribe nada**: lee el
+valor del núcleo y lo muestra. Por eso entran el **lactato**, la **frecuencia respiratoria** y, desde P11-01, la
+**hemoglobina**, que la transferencia no puede llevar, y salen las **dos etiquetas** del relleno, la **perfusión del
+examen** y la **palabra** de la consciencia, que el núcleo no deriva. Las dos cuentas **no son el mismo conjunto**.
 
 EL REDONDEO ES COPIADO Y SE DICE. Entero para presión, frecuencia cardíaca y frecuencia respiratoria; un decimal
 para el relleno, el lactato y la hemoglobina; dos para el pH. Viene del motor heredado y de su laboratorio
@@ -42,10 +49,15 @@ def _engine_name() -> str:
         raise RuntimeError("the two published views disagree about the common core's engine name")
     return str(physiology_view.COMMON_CORE_SHADOW)
 
-#: Las tres clases de procedencia de una celda.
+#: Las CUATRO clases de procedencia de una celda.
 FROM_THE_CORE = "COMMON_CORE_SHADOW"
 ANOTHER_QUANTITY = "CORE_PRODUCES_ANOTHER_QUANTITY"
 NOT_PRODUCED = "NOT_PRODUCED_BY_THE_CORE"
+#: P11-02: el núcleo **tiene** la física entera de esta cantidad y se **niega** a producirla para ESTE perfil,
+#: porque el perfil comprometido de la familia no declara las ganancias que esa física exige. No es lo mismo que
+#: `NOT_PRODUCED_BY_THE_CORE` —que dice que no existe nada— y la diferencia es la información que le falta a quien
+#: revisa: una es un hueco del modelo, la otra es una **decisión docente abierta** con nombre.
+REFUSED_FOR_THIS_PROFILE = "CORE_REFUSES_FOR_THIS_PROFILE"
 
 #: El redondeo, copiado. `None` = no se redondea (una palabra, una etiqueta).
 ROUNDING = {"sbp": 0, "dbp": 0, "map": 0, "hr": 0, "respiratory_rate": 0, "spo2": 0,
@@ -99,16 +111,19 @@ FIELDS = (
           "decision C-D4 and this lab does not invent it"),
     Field("peripheral_perfusion", "Peripheral perfusion", "label", EXAM, None, NOT_PRODUCED,
           "the same: a label the legacy engine derives from its own refill"),
-    Field("hemoglobin_g_dl", "Haemoglobin", "g/dL", LAB, None, NOT_PRODUCED,
-          "the core computes it as a STATE channel (state.hb), which the declared crossing does not publish per "
-          "minute: the lab reads the core's derived observables, and the haemoglobin is not one of them"),
+    Field("hemoglobin_g_dl", "Haemoglobin", "g/dL", LAB, "state:hb", FROM_THE_CORE,
+          "the red cells left in the circulating volume, with dilution and transfusion: a STATE channel "
+          "(state.hb), read per minute through the declared layer's own publication (P11-01, TD-710 closed)"),
     Field("lactate_mmol_l", "Lactate", "mmol/L", LAB, "lactate", FROM_THE_CORE,
           "the oxygen debt and its clearance"),
-    Field("ph", "pH", "", LAB, None, NOT_PRODUCED,
-          "the core REFUSES the acid-base physiology of this family (the profile declares acid_base_active False) "
-          "and the legacy engine returns the gas the case declares, unchanged: GI-D3, open"),
-    Field("pco2_mm_hg", "PaCO2", "mmHg", LAB, None, NOT_PRODUCED, "the same refusal: GI-D3, open"),
-    Field("bicarbonate_mmol_l", "Bicarbonate", "mmol/L", LAB, None, NOT_PRODUCED, "the same refusal: GI-D3, open"),
+    Field("ph", "pH", "", LAB, None, REFUSED_FOR_THIS_PROFILE,
+          "the core computes this quantity whole (clinical_core.derived.respiration publishes ten of them) and REFUSES it for this profile: the committed GI profile declares none of the three P2K-2 gains (deficit_to_acid_gain, acid_clearance_tau_min, acid_to_drive_gain), which the core demands together or not at all, so respiration() raises CoreInvariantError instead of returning a gas with no physics behind it. Declaring them for this family is the open faculty decision GI-D3; this lab does not. Measured: readable in 13 of the bank's 15 cases, refused in exactly these two (TD-671)"),
+    Field("pco2_mm_hg", "PaCO2", "mmHg", LAB, None, REFUSED_FOR_THIS_PROFILE,
+          "the same refusal, from the same three undeclared gains: the PaCO2 is algebraic in the effective "
+          "ventilation and anchored to the arrival PaCO2 the case already has written; GI-D3, open"),
+    Field("bicarbonate_mmol_l", "Bicarbonate", "mmol/L", LAB, None, REFUSED_FOR_THIS_PROFILE,
+          "the same refusal: the bicarbonate is the arrival HCO3 the case declares less the metabolic acid "
+          "burden, and the burden has no kinetics without the three gains; GI-D3, open"),
 )
 FIELD_KEYS = tuple(field.key for field in FIELDS)
 BY_KEY = {field.key: field for field in FIELDS}
@@ -138,17 +153,44 @@ def _carry(key: str, value: Any, reader: str) -> Any:
     return physiology_view.carry(value, engine=physiology_view.COMMON_CORE_SHADOW, field=key, reader=reader)
 
 
-def panel(derived: Mapping | None, *, reader: str = "candidate_lab::bedside") -> dict:
+#: El prefijo con el que un campo declara que su número es un CANAL DE ESTADO del núcleo y no un observable
+#: derivado. Los canales no viajan en `ShadowMinute.derived`: los publica la capa declarada por minuto
+#: (`ShadowSession.state_channels()`, P11-01), y el laboratorio los pide por atributo.
+STATE_PREFIX = "state:"
+#: Por qué una celda de canal puede salir vacía: la capa no pudo repetir el insumo capturado. Se dice, en vez de
+#: dejar un hueco que se leería como «el canal vale cero».
+CHANNELS_MISSING = ("the declared layer could not replay this run's captured input, so the core's state channels "
+                    "did not travel for this minute: the cell is empty because the reading is missing, not "
+                    "because the channel is zero")
+
+
+def _from_channels(core_key: str, channels: Mapping | None) -> Any:
+    """El valor de un canal de estado para este minuto, o `None` cuando los canales no viajaron."""
+    name = str(core_key)[len(STATE_PREFIX):]
+    row = dict(channels or {})
+    return row.get(name)
+
+
+def panel(derived: Mapping | None, *, channels: Mapping | None = None,
+          reader: str = "candidate_lab::bedside") -> dict:
     """Los 17 campos para un minuto del núcleo, cada uno con su procedencia. Nunca lanza.
 
-    `derived` es el diccionario que el núcleo publicó para ese minuto (`ShadowMinute.derived`). Un campo que el
-    núcleo no produce sale con `value = None` y su clase de procedencia: **nunca** con el valor heredado.
+    `derived` es el diccionario que el núcleo publicó para ese minuto (`ShadowMinute.derived`). `channels` son los
+    CANALES DE ESTADO de ese mismo minuto, tal como la capa declarada los publica (`ShadowSession.state_channels()`):
+    hacen falta para los campos cuyo número el núcleo no deriva sino que mantiene como estado —hoy, la hemoglobina—.
+    Sin ellos esas celdas salen vacías **y lo dicen**. Un campo que el núcleo no produce sale con `value = None` y su
+    clase de procedencia: **nunca** con el valor heredado.
     """
     values = dict(derived or {})
     engine = _engine_name()
     cells = []
     for field in FIELDS:
-        raw = None if field.core is None else values.get(field.core)
+        if field.core is None:
+            raw = None
+        elif field.core.startswith(STATE_PREFIX):
+            raw = _from_channels(field.core, channels)
+        else:
+            raw = values.get(field.core)
         shown = _round(field.key, raw)
         cells.append({
             "key": field.key, "label": field.label, "units": field.units, "group": field.group,
@@ -156,11 +198,15 @@ def panel(derived: Mapping | None, *, reader: str = "candidate_lab::bedside") ->
             "value": _carry(field.key, shown, reader) if field.provenance == FROM_THE_CORE else shown,
             "raw": raw,
             "engine": engine if field.provenance == FROM_THE_CORE else None,
+            "from_a_state_channel": bool(field.core and field.core.startswith(STATE_PREFIX)),
+            "unavailable_because": (CHANNELS_MISSING if field.core and field.core.startswith(STATE_PREFIX)
+                                    and raw is None else None),
         })
     return {"record_type": "CANDIDATE_PHYSIOLOGY_LAB_BEDSIDE", "reader": reader,
             "minute": values.get("minute"), "cells": cells,
             "rounding": dict(ROUNDING), "rounding_provenance": ROUNDING_PROVENANCE,
             "sustained_by_the_core": list(SUSTAINED), "fields": len(FIELDS),
+            "state_channels_travelled": bool(channels),
             "fraction": f"{len(SUSTAINED)} / {len(FIELDS)}"}
 
 
@@ -175,10 +221,16 @@ def coverage() -> dict:
         "sustained": len(SUSTAINED),
         "fraction": f"{len(SUSTAINED)} / {len(FIELDS)}",
         "by_class": {name: sorted(keys) for name, keys in by_class.items()},
-        "not_the_same_eight": ("the transfer order's ceiling is also 8 of 17 and it is NOT the same eight: it "
+        "from_a_state_channel": sorted(field.key for field in FIELDS
+                                       if field.core and field.core.startswith(STATE_PREFIX)),
+        "not_the_same_count": ("the transfer order's published ceiling is 8 of 17 and it is NOT this count: it "
                                "carries the two refill labels, the examination's perfusion and the consciousness "
-                               "word, which need a write site; the lab carries the lactate and the respiratory "
-                               "rate, which have none. See docs/PHASE9_GI_DOMAIN_SEQUENCE.md section 3."),
+                               "word, which need a write site; the lab carries the lactate, the respiratory rate "
+                               "and the haemoglobin, which have none. See docs/PHASE9_GI_DOMAIN_SEQUENCE.md "
+                               "section 3 and docs/PHASE11_LAB_FIELDS.md."),
+        "refused_for_this_profile": ("the three blood-gas cells are not holes in the model: the core computes the "
+                                     "whole quantity and refuses it for this profile because GI-D3 is open. The "
+                                     "class says which of the two it is."),
     }
 
 
@@ -205,6 +257,10 @@ def presentation_problems(cells: Any) -> list:
                 problems.append(f"{key}: a value the core produced is shown without the core inside it")
         if provenance == NOT_PRODUCED and value is not None:
             problems.append(f"{key}: the core produces nothing for this field and the cell carries a value")
+        if provenance == REFUSED_FOR_THIS_PROFILE and value is not None:
+            problems.append(f"{key}: the core REFUSES this quantity for this profile and the cell carries a value")
         if provenance == ANOTHER_QUANTITY and cell.get("core_key") is None:
             problems.append(f"{key}: the related quantity the core produces is not named")
+        if cell.get("from_a_state_channel") and value is None and not cell.get("unavailable_because"):
+            problems.append(f"{key}: a state channel did not travel and the cell does not say so")
     return problems

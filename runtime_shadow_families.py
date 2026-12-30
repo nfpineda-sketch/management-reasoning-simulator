@@ -1558,6 +1558,16 @@ def _replay_trajectory(scenario: Mapping, minutes: int | None = None):
                            captured_minutes if minutes is None else minutes, profile), anchors, profile
 
 
+def replay_trajectory(scenario: Mapping, minutes: int | None = None):
+    """El nombre público de la ÚNICA primitiva de repetición, para un lector de fuera de la capa.
+
+    No es una segunda primitiva ni un segundo camino: es `_replay_trajectory`, y nada más. Existe para que
+    `ShadowSession.replay_primitive()` pueda entregarla sin que quien la recibe tenga que nombrar un privado, y
+    para que siga habiendo **un** sitio donde un insumo capturado se repite.
+    """
+    return _replay_trajectory(scenario, minutes)
+
+
 def replay_shadow_encounter(data: Mapping | ShadowReplayInput) -> dict:
     """Deterministically replay a captured immutable input. Same input, same digests, always.
 
@@ -1584,6 +1594,382 @@ def replay_from_runner(runner: ShadowPhysiologyRunner) -> dict:
     if captured is None:
         return {"results": [], "why": "the adapter could not map this arrival"}
     return replay_shadow_encounter(captured)
+
+
+# == P11-01: los CANALES DE ESTADO por minuto, publicados por la capa declarada ==================================
+#
+# QUÉ CIERRA. `TD-710`: el laboratorio del candidato (`candidate_lab/`) muestra los observables DERIVADOS que el
+# núcleo publica por minuto, y no sus CANALES DE ESTADO -- la hemoglobina entre ellos--, porque los canales se leen
+# repitiendo el insumo capturado y la primitiva que lo repite vive **aquí**, detrás del cruce declarado, que ese
+# paquete no importa y no debe importar (la guarda de aislamiento fija por nombre quién puede). Consecuencia medida y
+# publicada en `docs/PHASE10_CANDIDATE_LAB.md` §4 y Apéndice B: la hemoglobina no se podía mostrar y **seis de los
+# once invariantes de coherencia no protegían nada**.
+#
+# CÓMO LO CIERRA, Y POR QUÉ ASÍ. La capa declarada **publica la lectura**, y quien está fuera de ella la pide por
+# atributo a la sesión de sombra (`ShadowSession.state_channels()`), igual que ya pide `minutes`. No se abre ningún
+# cruce nuevo, no se añade ningún importador de la capa y no se toca `clinical_core/`.
+#
+# QUÉ **NO** ES. No es una segunda forma de avanzar un minuto: usa `_replay_trajectory`, la ÚNICA primitiva de
+# repetición desde un artefacto, sin reimplementar nada. No calcula fisiología, no escribe en ningún estado, no
+# concede autoridad sobre ningún canal y no cambia lo que ve el residente: es una **lectura**.
+
+#: Los canales de estado del núcleo, por nombre y leídos de `clinical_core.state.CoreState`. La lista se **declara**
+#: aquí y se **comprueba** contra el dataclass (`test_candidate_lab.py`), para que un canal nuevo del núcleo no quede
+#: fuera en silencio. `R` (el ritmo) no está: es un estado compuesto, no un canal numérico, y ya viaja derivado.
+STATE_CHANNELS = ("V", "T", "P", "D", "N", "G", "L", "W", "hb", "glucose", "k", "fio2")
+#: El libro de sangre compartido (`clinical_core.state.BloodState`): cualquier familia que sangre o reciba volumen
+#: lo usa. Es lo que hace comprobable «el efecto no precede a su causa» y «lo perdido no se deshace».
+#: `outside_v` y `outside_hb` son los desplazamientos de `BLOOD_OFFSETS`: lo que sondas y cotas declaradas movieron
+#: FUERA del libro. Van aquí para que las identidades que el núcleo mantiene comprobables —`V = kappa x C +
+#: outside_v` y `Hb = composición + outside_hb`— se puedan comprobar también desde fuera. Sin sonda ni cota, 0.
+BLOOD_LEDGER_FIELDS = ("shed_ml", "shed_red_cells", "crystalloid_in_ml", "crystalloid_out_ml", "transfused_ml",
+                       "transfused_red_cells", "refill_ml", "outside_v", "outside_hb")
+#: El estado auxiliar dinámico (`clinical_core.state.AuxiliaryState`): la deuda de oxígeno vive en `D`, pero el
+#: exceso de lactato, el impulso simpático, la demanda, la carga del colapso y la carga ácida viven aquí.
+AUXILIARY_FIELDS = ("lactate_excess_mmol_l", "sympathetic_drive", "oxygen_demand", "collapse_burden",
+                    "metabolic_acid_burden")
+#: Cómo cada módulo de enfermedad se registra a sí mismo dentro de `state.internal`. Se lee genéricamente: lo que el
+#: núcleo haya corrido, sea el que sea. Para la hemorragia digestiva es donde vive el CONTROL DE LA FUENTE
+#: (`controlled_at`, `bleeding_fraction`), que ningún observable derivado publica.
+DISEASE_RECORD_PREFIX = "disease_module:"
+
+
+def _channel_number(value: Any) -> float | None:
+    """Un canal como número, o `None`. Un booleano no es un canal y un no-finito no se publica."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return None if number != number or number in (float("inf"), float("-inf")) else number
+
+
+def _plain(value: Any) -> Any:
+    """Una copia llana y escribible: los registros del núcleo son mapas congelados."""
+    if isinstance(value, Mapping):
+        return {str(key): _plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(item) for item in value]
+    return value
+
+
+def state_channels_from_runner(runner: ShadowPhysiologyRunner | None) -> dict:
+    """Minuto -> los canales de estado del núcleo, por la ÚNICA primitiva de repetición. Nunca lanza.
+
+    Devuelve `{}` cuando el adaptador no pudo mapear la llegada o cuando la repetición no se pudo construir: un
+    lector que recibe `{}` sabe que no tiene los canales, que es justo lo que `TD-710` pedía poder distinguir de
+    «los canales valen cero».
+    """
+    captured = None if runner is None else runner.replay_input()
+    if captured is None:
+        return {}
+    try:
+        trajectory, _anchors, _profile = _replay_trajectory(captured.to_dict()["scenario"])
+    except Exception:
+        return {}
+    out: dict = {}
+    for index, state in enumerate(trajectory.states):
+        blood, aux = getattr(state, "blood", None), getattr(state, "aux", None)
+        row = {name: _channel_number(getattr(state, name, None)) for name in STATE_CHANNELS}
+        row["blood"] = {name: _channel_number(getattr(blood, name, None)) for name in BLOOD_LEDGER_FIELDS}
+        row["aux"] = {name: _channel_number(getattr(aux, name, None)) for name in AUXILIARY_FIELDS}
+        row["disease"] = {name[len(DISEASE_RECORD_PREFIX):]: _plain(record)
+                          for name, record in dict(getattr(state, "internal", {}) or {}).items()
+                          if str(name).startswith(DISEASE_RECORD_PREFIX)}
+        out[int(index)] = row
+    return out
+
+
+# == P11-02: el TESTIGO ÁCIDO-BASE, que NO es el gas de este paciente ============================================
+#
+# QUÉ PROBLEMA MIDE, Y CUÁL NO RESUELVE. `TD-671`: el equilibrio ácido-base de la hemorragia digestiva **no existe
+# en ninguno de los dos motores**. El heredado devuelve el gas que el caso declara, idéntico en 117 lecturas; el
+# núcleo se **niega** (`CoreInvariantError: the acid-base physiology is off in this profile`) porque el perfil
+# comprometido de la familia deja sin declarar las tres ganancias de P2K-2, que el núcleo exige **juntas o
+# ninguna**. Declararlas para esta familia es `GI-D3`, decisión docente **abierta**. Este testigo **no la toma**.
+#
+# QUÉ ES. La **misma** corrida, repetida por la **misma** primitiva, con el perfil al que se le declaran esas tres
+# ganancias y las anclas a las que se les declara la gasometría que el caso **ya tiene escrita**. Lo que devuelve es
+# lo que el gas **haría** si `GI-D3` declarara este candidato. No es el valor del paciente, y lo dice dentro del
+# propio dato.
+#
+# DE DÓNDE SALEN LAS CIFRAS, Y POR QUÉ NINGUNA SE ELIGE AQUÍ. Las cinco del candidato se **leen** de
+# `clinical_core.acid_base.VALIDATION_CANDIDATE`, que es el candidato que el propio núcleo validó reconstruyendo
+# R1–R4 contra corridas completas; la gasometría de llegada se **lee** de `clinical_core.acid_base.authored_gas`,
+# que es la del inventario del caso. Ni una magnitud se escribe en esta capa, y una prueba lo comprueba contra la
+# declaración de estudio ya publicada (`test_gi_acid_base_candidate.py`), que lee exactamente las mismas dos cosas.
+#
+# QUÉ NO ES. No es un segundo motor —toda la fisiología sale de `clinical_core.integration.run` por la primitiva
+# única—, no es una calibración, no es un parámetro aprobado, no es autoridad, no escribe en ningún estado, no toca
+# el perfil del adaptador registrado (el testigo construye el suyo con `dataclasses.replace` y lo descarta) y no es
+# visible para ningún residente.
+
+#: Lo que el testigo publica por minuto. Son las diez cantidades que `clinical_core.derived.respiration` devuelve,
+#: por su propio nombre: esta capa no renombra ninguna.
+ACID_BASE_READINGS = ("intrinsic_rr", "acid_burden", "bicarbonate", "drive", "respiratory_rate", "efficiency",
+                      "ventilation", "resting_paco2", "paco2", "ph")
+ACID_BASE_WITNESS_ID = "GI_ACID_BASE_DEVELOPMENT_CANDIDATE_V1"
+#: Lo que un testigo **no** es, dentro del propio dato, para que no se pueda leer la lectura sin leer esto.
+ACID_BASE_WITNESS_IS_NOT = (
+    "this is NOT the patient's gas and NOT the core's answer for this profile: the committed profile of this family "
+    "declares none of the three P2K-2 gains and the core REFUSES the quantity, which is correct. This is what the "
+    "gas WOULD do if the open faculty decision GI-D3 declared the candidate the core itself validated. Nothing is "
+    "chosen here, nothing is calibrated, nothing is approved and no registered adapter reads it.")
+#: Por qué un testigo se niega. Cada motivo basta por sí solo y ninguno se completa con un valor.
+ACID_BASE_NO_RUN = "THE_RUN_COULD_NOT_BE_REPLAYED"
+ACID_BASE_NOT_A_COVERED_CASE = "THE_CORES_ACID_BASE_REFERENCE_DOES_NOT_COVER_THIS_CASE"
+ACID_BASE_ALREADY_DECLARED = "THIS_PROFILE_ALREADY_DECLARES_THE_ACID_BASE_PHYSIOLOGY_SO_THERE_IS_NOTHING_TO_WITNESS"
+ACID_BASE_OUT_OF_SCOPE = "THE_CANDIDATE_WOULD_TURN_ON_SOMETHING_GI_D3_LEAVES_OUT"
+#: Lo que `GI-D3` deja **fuera** y que el testigo no puede encender por descuido. Copiado de la declaración de
+#: estudio ya publicada: la mecánica respiratoria común y el enlace hipoventilación -> oxigenación.
+ACID_BASE_MUST_STAY_OFF = ("respiratory_mechanics", "respiratory_quotient", "distress_to_respiratory_drive_gain")
+
+
+def acid_base_candidate() -> dict:
+    """Las cinco cifras del candidato, **leídas del núcleo** y no escritas aquí. Nunca lanza con un valor a medias."""
+    from clinical_core import acid_base
+    gain, intrinsic_57, intrinsic_72, burden, tau = acid_base.VALIDATION_CANDIDATE
+    return {"witness": ACID_BASE_WITNESS_ID,
+            "acid_to_drive_gain": float(gain), "acid_clearance_tau_min": float(tau),
+            "steady_burden_per_unit_of_deficit": float(burden),
+            "deficit_to_acid_gain": float(burden) / float(tau),
+            "ventilation_efficiency": float(acid_base.EFFICIENCY),
+            "intrinsic_respiratory_rate": {case: float(value) for case, value
+                                           in zip(acid_base.CASES, (intrinsic_57, intrinsic_72))},
+            "read_from": "clinical_core.acid_base.VALIDATION_CANDIDATE and .EFFICIENCY: the candidate the core "
+                         "itself validated by reconstructing R1-R4 against complete runs. Not written here.",
+            "is_not": ACID_BASE_WITNESS_IS_NOT}
+
+
+def acid_base_witness_from_runner(runner: ShadowPhysiologyRunner | None, case_id: str) -> dict:
+    """Lo que el gas **haría** con el candidato que el núcleo ya validó. Nunca lanza; falla cerrado y dice por qué.
+
+    No toca la corrida viva: repite su insumo capturado con un perfil y unas anclas **nuevos**, que se construyen
+    aquí y se descartan aquí. El adaptador registrado y su perfil quedan exactamente como estaban.
+    """
+    import dataclasses
+    from clinical_core import acid_base, derived as dv, integration
+    out = {"record_type": "CANDIDATE_LAB_ACID_BASE_WITNESS", "case_id": str(case_id),
+           "candidate": acid_base_candidate(), "readings": {}, "refused": None,
+           "is_not": ACID_BASE_WITNESS_IS_NOT, "decision": "GI-D3, open", "debt": "TD-671"}
+    if str(case_id) not in tuple(acid_base.CASES):
+        out["refused"] = f"{ACID_BASE_NOT_A_COVERED_CASE}: {case_id!r} (covered: {list(acid_base.CASES)})"
+        return out
+    captured = None if runner is None else runner.replay_input()
+    if captured is None:
+        out["refused"] = ACID_BASE_NO_RUN
+        return out
+    try:
+        anchors, contributors, minutes, profile = integration.scenario_from_dict(captured.to_dict()["scenario"])
+    except Exception as error:
+        out["refused"] = f"{ACID_BASE_NO_RUN}: {type(error).__name__}"
+        return out
+    if dv.acid_base_active(profile):
+        out["refused"] = ACID_BASE_ALREADY_DECLARED
+        return out
+    values, gas = acid_base_candidate(), acid_base.authored_gas(str(case_id))
+    out["arrival_gas_the_case_already_has_written"] = {"ph": float(gas["ph"]), "paco2": float(gas["paco2"]),
+                                                       "hco3": float(gas["hco3"]), "source": gas["source"]}
+    try:
+        witness_profile = dataclasses.replace(
+            profile, deficit_to_acid_gain=values["deficit_to_acid_gain"],
+            acid_clearance_tau_min=values["acid_clearance_tau_min"],
+            acid_to_drive_gain=values["acid_to_drive_gain"],
+            ventilation_efficiency=values["ventilation_efficiency"])
+    except Exception as error:
+        out["refused"] = f"{ACID_BASE_NO_RUN}: the witness profile could not be built: {type(error).__name__}"
+        return out
+    off = sorted(name for name in ACID_BASE_MUST_STAY_OFF
+                 if getattr(witness_profile, name, None) not in (None, False))
+    if off:
+        out["refused"] = f"{ACID_BASE_OUT_OF_SCOPE}: {off}"
+        return out
+    witness_anchors = dataclasses.replace(
+        anchors, arrival_bicarbonate=float(gas["hco3"]), arrival_paco2=float(gas["paco2"]),
+        intrinsic_respiratory_rate=values["intrinsic_respiratory_rate"][str(case_id)])
+    try:
+        trajectory = integration.run(witness_anchors, contributors, minutes, witness_profile)
+    except Exception as error:
+        out["refused"] = f"{ACID_BASE_NO_RUN}: {type(error).__name__}: {error}"
+        return out
+    readings = {}
+    for index, state in enumerate(trajectory.states):
+        try:
+            reading = dv.respiration(state, witness_anchors, witness_profile)
+        except Exception:
+            continue
+        readings[int(index)] = {name: getattr(reading, name, None) for name in ACID_BASE_READINGS}
+    out["readings"] = readings
+    out["minutes"] = len(readings)
+    out["what_stays_off"] = list(ACID_BASE_MUST_STAY_OFF)
+    return out
+
+
+# == P11-04: la SENSIBILIDAD DEL LACTATO a su propia constante, sin elegirla ======================================
+#
+# QUÉ PROBLEMA MIDE. `docs/PHASE9_LACTATE_AND_PACO2.md` §4 dejó medido que **el signo de la respuesta del lactato a
+# una reanimación completa lo decide `τ_L`**, una constante declarada `CANDIDATE` y **sin valor elegido**, y que el
+# perfil comprometido corre en **60**, que **no es ninguna de las tres posiciones de su propia banda** (`TD-701`).
+# De modo que el lactato que el laboratorio enseña es el de un punto que su banda no contempla, y quien juega con el
+# entorno no tiene cómo saberlo.
+#
+# QUÉ HACE, Y QUÉ NO. Repite **esta misma corrida** en las posiciones que la banda **declara** —el inferior, el
+# medio y el superior— y en el punto **canónico** en el que el perfil corre, y devuelve la serie de lactato de cada
+# una. Las cuatro posiciones se **leen** de `clinical_core.calibration.REGISTRY`: ninguna se escribe aquí. **No
+# elige `τ_L`**, no propone un valor, no calibra nada y no cambia el perfil del adaptador registrado: construye uno
+# por posición con `dataclasses.replace` y lo descarta. Es exactamente lo que el mandato pide cuando falta una
+# magnitud fundamentada: análisis de sensibilidad y alternativas transparentes, con la dirección declarada.
+
+#: La magnitud cuya banda se recorre. Una sola, nombrada: esta función no es un mando general de parámetros.
+LACTATE_TAU = "lactate_clearance_tau_min"
+LACTATE_SENSITIVITY_IS_NOT = (
+    "none of these positions is chosen, proposed or approved: tau_L is declared CANDIDATE with no faculty value, and "
+    "the committed profile runs at its canonical 60, which is not one of the three positions of its own declared "
+    "band (TD-701). This reading says what the lactate WOULD do at each declared position, so that the number the "
+    "lab shows can be read knowing that its direction is a consequence of an undecided constant, not of the patient.")
+
+
+def lactate_sensitivity_from_runner(runner: ShadowPhysiologyRunner | None) -> dict:
+    """La serie de lactato de esta corrida en cada posición DECLARADA de la banda de `τ_L`. Nunca lanza.
+
+    Devuelve, por posición, el lactato de cada minuto y lo que importa clínicamente: si sube o baja respecto de la
+    llegada, el primer minuto en que desciende y el primero en que queda por debajo de la cifra de llegada.
+    """
+    import dataclasses
+    from clinical_core import calibration, integration
+    out = {"record_type": "CANDIDATE_LAB_LACTATE_SENSITIVITY", "magnitude": LACTATE_TAU, "positions": {},
+           "refused": None, "is_not": LACTATE_SENSITIVITY_IS_NOT, "decision": "GI-D4, open", "debt": "TD-701"}
+    entry = dict(calibration.REGISTRY).get(LACTATE_TAU)
+    if entry is None:
+        out["refused"] = f"{LACTATE_TAU} is not declared in clinical_core.calibration.REGISTRY"
+        return out
+    band = {name: getattr(entry, name, None) for name in ("lower", "midpoint", "upper", "canonical")}
+    out["band"] = {name: (None if value is None else float(value)) for name, value in band.items()}
+    out["band_status"] = getattr(entry, "status", None)
+    out["band_rationale"] = getattr(entry, "rationale", None)
+    out["read_from"] = "clinical_core.calibration.REGISTRY['lactate_clearance_tau_min']: the band the repository "\
+                       "already declares. No position is written here."
+    captured = None if runner is None else runner.replay_input()
+    if captured is None:
+        out["refused"] = ACID_BASE_NO_RUN
+        return out
+    try:
+        anchors, contributors, minutes, profile = integration.scenario_from_dict(captured.to_dict()["scenario"])
+    except Exception as error:
+        out["refused"] = f"{ACID_BASE_NO_RUN}: {type(error).__name__}"
+        return out
+    out["the_profile_runs_at"] = float(getattr(profile, LACTATE_TAU))
+    out["and_that_is_in_the_band"] = out["the_profile_runs_at"] in {
+        value for value in out["band"].values() if value is not None}
+    for name, value in out["band"].items():
+        if value is None:
+            continue
+        try:
+            trajectory = integration.run(anchors, contributors, minutes,
+                                         dataclasses.replace(profile, **{LACTATE_TAU: float(value)}))
+            series = [float(item.lactate) for item in trajectory.derived()]
+        except Exception as error:
+            out["positions"][name] = {"tau_min": float(value), "refused": f"{type(error).__name__}: {error}"}
+            continue
+        arrival = series[0]
+        first_fall = next((index for index in range(1, len(series)) if series[index] < series[index - 1]), None)
+        first_below = next((index for index in range(1, len(series)) if series[index] < arrival), None)
+        out["positions"][name] = {
+            "tau_min": float(value), "series": series, "arrival": arrival, "last": series[-1],
+            "change": series[-1] - arrival,
+            "direction": "RISES" if series[-1] > arrival else ("FALLS" if series[-1] < arrival else "FLAT"),
+            "first_minute_it_falls": first_fall, "first_minute_below_arrival": first_below,
+            "distinct_values_at_one_decimal": len({round(value, 1) for value in series}),
+            "is_the_position_the_profile_runs_at": float(value) == out["the_profile_runs_at"],
+        }
+    signs = {row.get("direction") for row in out["positions"].values() if row.get("direction")}
+    out["the_sign_changes_across_the_band"] = len(signs) > 1
+    out["signs"] = sorted(signs)
+    out["the_number_a_resident_reads"] = {
+        name: row.get("distinct_values_at_one_decimal") for name, row in out["positions"].items()}
+    out["moves_at_one_decimal_in_any_position"] = any(
+        (row.get("distinct_values_at_one_decimal") or 0) > 1 for row in out["positions"].values())
+    out["second_axis"] = _arrival_excess_that_moves_the_lactate(anchors, contributors, minutes, profile)
+    return out
+
+
+#: El segundo eje, y el que de verdad decide si el campo se mueve: **cuánto del lactato de llegada declara el caso
+#: que es reversible**. `lactate_baseline = lactate − arrival_lactate_excess`, y los dos casos declaran el exceso en
+#: **cero**, de modo que el valor al que tiende el aclaramiento **es** la cifra de llegada y el lactato sólo puede
+#: subir. Esto **no elige** un exceso: **mide** cuál sería el más pequeño que haría moverse el número que el
+#: residente lee, que es la cifra que la decisión docente abierta tendría que conceder para que el campo sirva.
+ARRIVAL_EXCESS_FIELD = "arrival_lactate_excess"
+#: El extremo superior de la búsqueda **no es un número elegido**: es la propia cifra de llegada del caso. El núcleo
+#: rechaza por encima («the clearable arrival lactate is between 0 and the arrival lactate»), que es la cota
+#: estructural, y por debajo de ella no hay nada que decidir.
+ARRIVAL_EXCESS_STEPS = 24
+#: La fuente con la que el núcleo admite un parámetro de caso que no es el neutro. Se declara **sonda**, que es lo
+#: que es: sin declararla, el núcleo la rechaza, y hace bien.
+ARRIVAL_EXCESS_PROBE_SOURCE = "synthetic_probe"
+
+
+def _arrival_excess_that_moves_the_lactate(anchors, contributors, minutes, profile) -> dict:
+    """El exceso de llegada más pequeño con el que el lactato cambia a UN decimal dentro de este encuentro.
+
+    Por bisección sobre el propio núcleo, sin reimplementar nada y sin proponer ningún valor. `None` cuando ni el
+    extremo superior de la búsqueda lo mueve: entonces lo que falta no es este eje.
+    """
+    import dataclasses
+    from clinical_core import integration
+    out = {"field": ARRIVAL_EXCESS_FIELD, "declared_by_the_case": float(getattr(anchors, ARRIVAL_EXCESS_FIELD, 0.0)),
+           "smallest_that_moves_the_number": None, "refused": None,
+           "why_it_matters": ("the clearance tends to the arrival lactate LESS the share the case declares can "
+                              "clear; with that share at zero the baseline IS the arrival figure, so the lactate "
+                              "can only rise. What part of a patient's arrival lactate is reversible is an open "
+                              "faculty decision, and nothing is chosen here"),
+           "is_not": "not a proposal and not a calibration: a measurement of what the open decision would have to "
+                     "grant for this field to move at the decimal a resident reads",
+           "probe_source": ARRIVAL_EXCESS_PROBE_SOURCE,
+           "the_probe_declares_itself": ("the core refuses a case parameter that is not the neutral value and names "
+                                         "no source; this probe declares itself a synthetic_probe, so it can never "
+                                         "be mistaken for something the case states")}
+
+    def probe(excess: float):
+        """Las mismas anclas con el exceso puesto y su fuente DECLARADA como sonda sintética.
+
+        El núcleo rechaza un parámetro de caso que no sea el neutro y no nombre su fuente, y hace bien: una sonda
+        que no se declara sonda sería indistinguible de una declaración del caso. Es el mecanismo que el propio
+        núcleo publica para esto (`DECLARED_SOURCES`), no un rodeo.
+        """
+        from clinical_core.state import FrozenRecord
+        declared = dict(getattr(anchors, "declared", {}) or {})
+        declared[ARRIVAL_EXCESS_FIELD] = ARRIVAL_EXCESS_PROBE_SOURCE
+        return dataclasses.replace(anchors, declared=FrozenRecord(declared),
+                                   **{ARRIVAL_EXCESS_FIELD: float(excess)})
+
+    def moves(excess: float) -> bool | None:
+        try:
+            trajectory = integration.run(probe(excess), contributors, minutes, profile)
+        except Exception:
+            return None
+        return len({round(float(item.lactate), 1) for item in trajectory.derived()}) > 1
+
+    # La cota de arriba es la cifra de llegada del caso: el núcleo no admite más, y es lo máximo que la decisión
+    # podría conceder. Leída del caso, no escrita aquí.
+    low, high = 0.0, float(getattr(anchors, "lactate", 0.0) or 0.0)
+    out["searched"] = [low, high]
+    out["search_top_is"] = "the case's own arrival lactate: the core refuses a clearable share above it"
+    if high <= low:
+        out["refused"] = "the case declares no arrival lactate to be clearable from"
+        return out
+    if moves(high) is not True:
+        out["refused"] = "not even the top of the search moves the number: this axis is not what is missing"
+        return out
+    if moves(low) is True:
+        out["smallest_that_moves_the_number"] = float(low)
+        return out
+    for _ in range(ARRIVAL_EXCESS_STEPS):
+        middle = (low + high) / 2.0
+        if moves(middle) is True:
+            high = middle
+        else:
+            low = middle
+    out["smallest_that_moves_the_number"] = round(high, 4)
+    out["and_the_case_declares"] = out["declared_by_the_case"]
+    return out
 
 
 def family_matrix(point: str = COMMITTED) -> dict:

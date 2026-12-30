@@ -938,6 +938,67 @@ class ShadowSession:
                                         if item["minute"] == 0), None),
                 "final_digest": replayed["final_digest"]}
 
+    # -- P11-01: los canales de estado, publicados para quien está FUERA de la capa ----------------------
+    def state_channels(self) -> dict:
+        """Minuto -> los canales de estado del núcleo de esta corrida. Nunca lanza; `{}` = no se pudieron leer.
+
+        `TD-710`: la sesión guarda por minuto el digesto del estado y sus observables DERIVADOS; los CANALES
+        —el volumen, el tono, la deuda, la hemoglobina, el libro de sangre y el registro propio de cada módulo de
+        enfermedad— se leen repitiendo el insumo capturado, y la primitiva que lo repite vive dentro de la capa.
+        Un lector de fuera (hoy `candidate_lab`) la pide **por atributo**, igual que pide `minutes`, en vez de
+        importar la capa: la guarda de aislamiento fija por nombre quién puede importarla, y esto no la mueve.
+
+        Es una LECTURA: no avanza ningún minuto, no escribe en ningún estado, no concede autoridad sobre ningún
+        canal y no cambia lo que ve el residente.
+        """
+        import runtime_shadow_families
+        try:
+            return runtime_shadow_families.state_channels_from_runner(self.runner)
+        except Exception:
+            return {}
+
+    def acid_base_witness(self) -> dict:
+        """Lo que el gas **haría** con el candidato ácido-base que el núcleo ya validó. Nunca lanza.
+
+        `TD-671` / `GI-D3`: el núcleo se **niega** a producir el gas de esta familia porque su perfil comprometido no
+        declara las tres ganancias de P2K-2, y eso es correcto. Esta lectura **no cambia la negativa** y **no es el
+        valor del paciente**: repite el insumo capturado de esta misma corrida con un perfil al que se le declaran
+        esas tres ganancias, leídas del propio núcleo, y devuelve las diez cantidades por minuto con esa condición
+        escrita dentro del dato. Nada se elige, nada se calibra, el adaptador registrado no se toca y ningún
+        residente lo ve.
+        """
+        import runtime_shadow_families
+        try:
+            return runtime_shadow_families.acid_base_witness_from_runner(self.runner, self.case_id)
+        except Exception as error:
+            return {"record_type": "CANDIDATE_LAB_ACID_BASE_WITNESS", "case_id": self.case_id, "readings": {},
+                    "refused": f"{type(error).__name__}: {error}"}
+
+    def lactate_sensitivity(self) -> dict:
+        """La serie de lactato de esta corrida en cada posición DECLARADA de la banda de `τ_L`. Nunca lanza.
+
+        `TD-701`: el signo de la respuesta del lactato a una reanimación lo decide esa constante, que está
+        declarada `CANDIDATE` **sin valor elegido**, y el perfil comprometido corre en un punto que su propia banda
+        no contempla. Esta lectura **no elige** ninguna posición: recorre las que el repositorio ya declara.
+        """
+        import runtime_shadow_families
+        try:
+            return runtime_shadow_families.lactate_sensitivity_from_runner(self.runner)
+        except Exception as error:
+            return {"record_type": "CANDIDATE_LAB_LACTATE_SENSITIVITY", "positions": {},
+                    "refused": f"{type(error).__name__}: {error}"}
+
+    def replay_primitive(self):
+        """La ÚNICA primitiva de repetición desde un artefacto, entregada a un lector de fuera de la capa.
+
+        Existe por la misma razón que `state_channels`: `development_trajectory.trajectory` pide que el LLAMADOR le
+        entregue la primitiva, precisamente para no importar la capa él mismo. Con `None` esa capa lee los
+        observables derivados y **no** los canales, y seis de sus once invariantes se quedan sin datos. Entregarla
+        no abre ningún cruce nuevo: el camino sigue siendo éste, el declarado.
+        """
+        import runtime_shadow_families
+        return runtime_shadow_families.replay_trajectory
+
     def digests(self) -> tuple[str, ...]:
         return tuple(item.state_digest for item in self.minutes)
 
