@@ -94,6 +94,11 @@ commit y la huella de build, que la propia portada escribe y puedes comprobar si
 
 ## 2 · Dar acceso a las dos personas docentes
 
+*[2026-12-30: el procedimiento de acceso de esta sección sigue siendo el vigente y no cambia. Lo que se añadió ese día
+es el **estado medido** del despliegue —la aplicación responde y sirve su armazón; la huella servida y la rama que
+apunta **no** se pueden leer sin navegador— en `docs/revision/RUNBOOK_DESPLIEGUE_DEMO_ESTABLE.md` §4 bis. Las
+invitaciones **siguen sin enviarse**, por instrucción expresa.]*
+
 Dentro de la aplicación, sin tocar Git ni mandar contraseñas:
 
 1. Entra con tu cuenta de administración.
