@@ -11233,3 +11233,116 @@ mueven sólo la pendiente: **cada lectura explora el eje que la otra deja quieto
 
 **Criterio de retiro:** la nota publicada deja de decir «tres» y `C-D19` elige un punto de la región; entonces
 `the_two_readings_are_one_family` deja de tener dos filas que comparar.
+
+### TD-790 — la banda de entrega de llegada de GI es de la familia y no del paciente: no separa a los dos casos que la anclan
+
+**ABIERTA (2026-12-30, Fase 11, las cinco direcciones clínicas.)** `clinical_core.gi_reference.delivery_ratio_band`
+es lo que el núcleo publica de la mitad del producto que el mandato manda resolver primero, y lo publica como
+**banda**: `[0,6; 1,0]` con punto medio 0,85 y estado `CANDIDATE`, anclada por **ocho** filas del inventario —cuatro
+por paciente: relleno capilar, extremidades, perfusión periférica y hemoglobina—.
+
+**[MEDIDO]** la banda es **idéntica para los dos casos** aunque sus ocho filas difieran (relleno 5 s contra 4 s,
+hemoglobina 6,7 contra 6,4 g/dL), y la consecuencia se ve al declarar el punto medio en los dos: la deuda de oxígeno
+del minuto 60 queda en **13,486880445 en ambos**, con hemoglobinas de llegada distintas. De modo que resolver la
+entrega de llegada con la banda publicada **le pone a los dos pacientes el mismo número** y la diferencia que su
+propia evidencia muestra no llega a ninguna parte.
+
+**[MEDIDO]** y el punto que el código corre hoy es **1,0**, el **borde superior** de esa banda, con `declared`
+**vacío** en los dos casos del adaptador registrado: es el extremo que la propia banda llama «a compensated
+arrival», en dos pacientes cuyos cuatro observables la banda lee como «at or below adequacy». Moverse dentro de la
+banda multiplica por **5,1** la deuda de oxígeno (5,278683 a 27,167210) y mueve **4,45 lpm** la frecuencia, sin
+mover la PAM.
+
+**Consecuencia:** cualquier informe que diga «la entrega de llegada de GI vale X» publica un número de familia, no
+de paciente. Lo que la evidencia del caso sostiene es la banda; el punto, no.
+
+**Criterio de retiro:** `C-D24` sitúa el punto dentro de la banda y la banda pasa a construirse por caso; entonces
+`the_band_does_not_separate_the_two_patients` deja de tener dos filas idénticas que comparar.
+
+### TD-791 — la variante de paciente que desplaza el límite de autorregulación está declarada en el banco y no la lee nada
+
+**ABIERTA (2026-12-30, Fase 11, las cinco direcciones clínicas.)** `test_core_cerebral_oxygen.CEREBRAL_IDENTIFIABILITY`
+declara el límite inferior de autorregulación como `WEAKLY_IDENTIFIED` por estar «desplazado en el hipertenso
+crónico, **que ninguna familia declara**».
+
+**[MEDIDO]** lo que ninguna familia declara es el **límite**; la **hipertensión crónica sí está declarada**, como
+comorbilidad del paciente, en **5 de los 15** casos de los adaptadores registrados —`acs_54m_inferior`,
+`acs_66f_nonst`, `acs_61m_posterior`, `acs_70f_left_main` y `pulmonary_edema_58m`— y **nada la lee**.
+
+**[MEDIDO]** y el dato que lo vuelve material: de esos cinco, `acs_54m_inferior` a los 60 minutos, y
+`acs_54m_inferior` más `acs_70f_left_main` a los 120, caen **dentro** de la ventana de 50–70 mmHg en que los tres
+testigos discrepan. Los pacientes cuya clasificación decide el límite **incluyen justamente a aquellos cuyo límite
+estaría desplazado**, y la dirección del error —declarada antes de medirla— es consistente: un límite de población
+**subestima** cuánto ha caído por debajo del suyo un hipertenso crónico, nunca lo exagera.
+
+**Consecuencia:** un límite por paciente **no sería una cifra universal**, sería la lectura de un dato que el banco
+ya tiene. Cuál es ese límite para un hipertenso crónico sigue sin estar en el árbol.
+
+**Criterio de retiro:** la nota de identificabilidad deja de decir que ninguna familia lo declara, y `C-D25` decide
+si el límite se lee por paciente; entonces `patient_variants_that_shift_the_limit` deja de medir una discrepancia.
+
+### TD-792 — qué compra la atropina en una bradicardia sin bloqueo estructural declarado no está en el árbol
+
+**ABIERTA (2026-12-30, Fase 11, las cinco direcciones clínicas.)** Resuelta `C-D20`, `bradycardia_support.location`
+ya no devuelve una localización donde el caso declara que no hay bloqueo, y `atropine_gain` devuelve 0,0 por un
+motivo nombrado (`NO_MAGNITUDE_FOR_A_BRADYCARDIA_WITHOUT_A_DECLARED_STRUCTURAL_BLOCK`) en vez de por una premisa
+que el caso niega.
+
+**[MEDIDO]** la única magnitud que el módulo tiene es `NODAL_FIRST_DOSE_BEATS` = 18,0, decidida para el bloqueo
+nodal de un infarto inferior (decisión docente 5 del 2026-09-21), y **no tiene fundamento fuera de él**. Darle a la
+atropina un efecto en una intoxicación por bloqueante beta o de canal de calcio habría sido inventar una magnitud,
+que es lo que el mandato prohíbe, así que **ninguna cifra de ningún paciente se movió**.
+
+**Consecuencia:** la consecuencia clínica que `C-D20` anotaba sigue en pie —en las dos intoxicaciones por fármaco la
+atropina es un primer paso razonable y no contribuye nada—, pero ahora está donde pertenece: en una decisión
+clínica, y no en un campo del banco que describía algo que el caso niega. Ninguno de los tres casos la lleva entre
+sus acciones definitivas.
+
+**Criterio de retiro:** `C-D26` decide qué compra la atropina sin bloqueo estructural declarado, o declara que no
+compra nada como conducta elegida y no como ausencia de magnitud.
+
+### TD-793 — las lecturas vivas del deterioro de conducción por potasio son siete, no dos, y la séptima es la única que un residente ve
+
+**ABIERTA (2026-12-30, Fase 11, las cinco direcciones clínicas.)** `clinical_core/conduction.py` declara que «the
+two live readings of how hyperkalaemia impairs conduction are still unreconciled», y la etapa anterior midió que las
+dos publicadas son la **misma** forma de dos parámetros en seis testigos.
+
+**[MEDIDO]** hay una **séptima**, y es la del motor heredado: `bradycardia_toxicology` lleva `K_THRESHOLD` 5,5 y
+`K_SEVERE` 7,5, es decir inicio 5,5 y pendiente **0,500 /mmol**. Coincide con la misma forma de dos parámetros
+(error máximo por debajo de 1 × 10⁻¹² sobre la rejilla de 76 puntos, con su control positivo), **no es ninguna de
+las seis** —empareja el inicio del testigo central con el bloqueo del testigo bajo—, es **la más empinada de las
+siete**, y es la **única autoridad en tiempo de ejecución**: es la que un residente ve.
+
+**[MEDIDO]** en el único potasio que el banco declara (7,6 mmol/L, `bradycardia_hyperk_63m`) el deterioro de
+conducción del **mismo paciente** va de **0,2100** (membrana `LOW`) a **1,0000** (rampa `LOW` y el motor), una
+dispersión de **4,8 veces**; y la lectura que corre lo pone **ya en el tope de su escala** desde la llegada:
+deterioro 1,0, pérdida de 34 lpm y QRS de 180 ms. Cuatro de las siete lo pondrían a media progresión.
+
+**Consecuencia:** reconciliar «las dos lecturas» no basta, porque la que gobierna lo que se ve no es ninguna de las
+dos. Y el paciente del banco está **fuera** del tramo en que la lectura viva todavía progresa.
+
+**Criterio de retiro:** la nota publicada deja de decir «dos», y una decisión clínica sitúa la progresión; entonces
+`the_engine_reading_is_a_seventh` deja de tener una séptima fila que añadir.
+
+### TD-794 — ningún testigo publicado de bloqueo farmacológico reproduce la frecuencia de llegada que el caso declara
+
+**ABIERTA (2026-12-30, Fase 11, las cinco direcciones clínicas.)** El eje cronotrópico del núcleo tiene **dos**
+parámetros de caso —`beta_blockade`, que escala la respuesta simpática, e `intrinsic_sinus_rate`, que fija la base—
+y están **medidos como identificables**: igualadas en el impulso de llegada del propio paciente, las dos rutas
+divergen hasta **17,13 lpm** (`bradycardia_bb_54f`) y **19,61 lpm** (`bradycardia_ccb_68m`) al triplicar el impulso.
+No son una degeneración como el producto de GI.
+
+**[MEDIDO]** y al mirar las dos primitivas a la vez aparece un residuo que nadie había contado: con la frecuencia
+intrínseca puesta en la de llegada —que es lo que `phase5_families.bradycardia.BradycardiaAdapter` hace hoy—
+**ninguno** de los tres testigos publicados de cada causa reproduce la frecuencia que el caso declara.
+`bradycardia_bb_54f` (40 lpm) queda en 45,22 / 43,48 / 41,74 con los testigos `LOW` / `CENTER_REFERENCE` / `HIGH`, y
+`bradycardia_ccb_68m` (38 lpm) en 44,50 / 42,50 / 40,50. El único bloqueo beta que cierra el residuo es el
+**completo**.
+
+**Consecuencia:** el reparto de cada causa farmacológica entre las dos primitivas está sin decidir, y mientras lo
+esté los testigos publicados y el anclaje de la frecuencia intrínseca son **conjuntamente** inconsistentes con el
+arribo declarado. Diferenciar las dos causas no exige ninguna enmienda del núcleo; el **glucagón** sí la exigiría y
+queda declarado y **no abierto**.
+
+**Criterio de retiro:** `C-D27` decide el reparto; entonces
+`the_published_witnesses_do_not_reproduce_the_arrival_rate` deja de medir un residuo.
