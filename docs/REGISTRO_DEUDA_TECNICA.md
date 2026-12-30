@@ -12499,6 +12499,31 @@ hace falta un sucesor— y los BYTES sólo bajo el mismo código generador. La h
 vuelva a pasar; la regla 3 es lo que deja verificable lo ya sellado.
 
 ### TD-806 — las demás pruebas que fijaban el censo del adaptador de ACS anterior a TD-597
+
+**ABIERTA (2026-12-30), rama `phase-12-td803`.** `TD-803` cerró las **diez** pruebas que el encargo nombraba, pero la
+causa —el adaptador de ACS declaraba **un** paciente mientras ignoraba el `case_id`, y desde `1e74fed4` declara los
+**seis** del banco— alcanza a más pruebas que fijaban aquel censo. No son fisiología: **ninguna cifra de ningún
+paciente cambió**, y eso está medido dos veces en `TD-803` (el arribo histórico reproduce el `BEFORE` byte a byte, y
+revertir sólo el adaptador en memoria deja los dos archivos en verde).
+
+**Cerrada hasta ahora: una.** `test_runtime_shadow_families.py::test_the_family_matrix_covers_every_certified_family_and_case`,
+con el patrón de sucesión ya probado: `CERTIFIED` se conserva byte por byte como el censo anterior a `TD-597`, se
+añade `CERTIFIED_AFTER_TD597` —con `acs_70f_left_main` primero, porque hay pruebas que miden `cases[0]`— y una prueba
+nueva **mide** la diferencia: son exactamente los cinco pacientes que el adaptador no podía declarar, ninguna familia
+cambia, ningún caso histórico se pierde y los cinco que entran se repiten fuera de línea sin un solo fallo.
+
+**El censo del árbol entero está pendiente de rehacerse.** El cierre de linaje de la jornada (la certificación bajó de
+124 fallas a 1) y la cabeza `8c7339d7` dejaron **sin valor** el conteo que esta rama estaba midiendo sobre
+`da3ee798`: una parte grande de aquellas rojas eran de linaje candidato y de la propia vista previa, no de esta causa.
+El método de atribución sí sirve y queda escrito: revertir **en memoria** el adaptador de ACS a su estado anterior a
+`1e74fed4` y ver qué rojas pasan; eso excluye por construcción tanto las de linaje como las que la vista previa causa
+por sí misma (las que afirman que el linaje es `CANDIDATE`).
+
+**Criterio de retiro:** que el censo se rehaga sobre la cabeza vigente y que cada roja de esta causa quede cerrada con
+el patrón de sucesión —censo histórico conservado, sucesor añadido y la diferencia medida— o, si alguna resulta ser
+una diferencia de **fisiología** o no se puede explicar, que se quede **roja** y se diga, que es la regla que el
+mandato fija.
+
 ### TD-830 — la traza de dependencias heredadas mide ejecución, no fisiología
 
 **ABIERTA (2026-12-30, Fase 12.)** El sexto criterio de la cola —«dependencias heredadas retiradas»— se mide trazando
