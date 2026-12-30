@@ -13213,7 +13213,13 @@ quien la consume. Queda planteado: **o** el censo incorpora la segunda medición
 
 **Medido** sobre la rama de consolidación `phase-13-integration`: el registro tiene **521 entradas** y **13
 identificadores aparecen dos veces**: `TD-440`, `TD-441`, `TD-465`, `TD-481`, `TD-615`, `TD-616`, `TD-680`,
-`TD-690`, `TD-691`, `TD-692`, `TD-760`, `TD-842`, `TD-843`.
+`TD-690`, `TD-691`, `TD-692`, `TD-760`, `TD-842`, `TD-843`, `TD-860`, `TD-861` y `TD-862`.
+
+**Actualización tras integrar las siete líneas** (la medición anterior se tomó con cinco): son **16**, no 13,
+sobre **530** entradas. Las tres que se añaden —`TD-860`, `TD-861`, `TD-862`— son el **mismo** fenómeno y no un
+descuido de nadie: dos líneas que trabajaron en paralelo, sin ver el registro de la otra, eligieron el mismo
+tramo libre. Es un coste de la paralelización, medible y previsible, y la forma de evitarlo no es pedir
+cuidado sino **reservar el tramo al abrir la línea**.
 
 **Dos clases distintas, y por eso no se tratan igual.** Once son **pre-existentes**: ya estaban repetidos antes de
 esta noche, en ramas que no se tocaron, y el proyecto ya tiene para eso el mecanismo de declaración de `TD-496`
@@ -13370,3 +13376,32 @@ afectados: de **6 fallas a 1**, y la que queda es la trampa del `certified`, aje
 veces menos porque lo publicado era el extremo) y la afirmación que protege no cambió: `both > only_pump` sigue siendo
 `True` en los dos puntos. Los documentos ya publicados que citen las tres cifras falsas **no se reescribieron**: son
 registros, y corregirlos es una decisión docente, no una reparación.
+
+
+## TD-863 — La intrínseca y el impulso de llegada son una sola decisión, y hoy no son compatibles
+
+**Registrado al integrar**, con el número que la propia prueba exige por su valor (`gap.DEBT_ID == "TD-863"`), de modo
+que renumerarlo en silencio rompe la construcción.
+
+**El conflicto es real hoy, no hipotético.** Con el adaptador registrado y el perfil comprometido, tres casos que
+reproducían exacto su frecuencia autorizada dejan de hacerlo cuando el canal simpático entra: `acs_54m_inferior`
+**+3,89 /min** sobre los 58 autorizados —el caso del punto 1 del mandato—, `opioid_35m` +3,33 y `opioid_67f` +3,89.
+Y la otra mitad del dato va al mismo nivel, no como nota al pie: de los **seis** casos que reciben impulso, **tres
+reducen** una brecha que ya existía (−32,00 → −28,85; −44,00 → −42,15; −52,00 → −36,36). El canal acierta en la mitad
+de los casos en que entra, **así que la salida no es apagarlo**.
+
+**La contradicción entre dos fuentes, señalada y no resuelta.** El mandato ordena adoptar un estímulo de 0,156 en
+`acs_54m_inferior` **y** verificar su coherencia con la descomposición cronotrópica. En la configuración que mide la
+sombra esas dos cosas no son compatibles, y la regla del proyecto es señalarlo en vez de elegir en silencio.
+
+**Las tres salidas no cuestan lo mismo**, y conviene no leerlas como equivalentes: bajar el impulso toca **un** caso;
+declarar otra intrínseca toca **un** caso; que el canal no lea ese caso es una regla que, con el banco de hoy,
+afectaría a los **seis** que reciben impulso, **incluidos los tres donde ayuda**.
+
+**Lo que sostiene esto mientras tanto**: una guarda que exige que un caso que declara intrínseca y recibe impulso siga
+reproduciendo su frecuencia autorizada, con las excepciones de hoy **congeladas una a una y con su magnitud**, de modo
+que un caso nuevo que entre al conjunto rompe la construcción. **No elige ninguna de las tres salidas.**
+
+**Corrección de una lectura mía que era falsa**, porque cambia la conclusión: medí este caso leyendo
+`intrinsic_heart_rate`, que **no es un campo de `Anchors`** —el real es `intrinsic_sinus_rate`, y vale 58,0, no
+`None`—, y de ahí concluí que el canal de la frecuencia «no existe para este perfil». No era cierto.

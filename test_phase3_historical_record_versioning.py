@@ -127,7 +127,14 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 # becf4178148062bf9ddfdb68d900d45cf4aa21b44cae93f4b7015f0e11a33645, es el de esas mismas 159 entradas.
 # `LEGACY_ENTRIES_DIGEST` no se movio, ningun registro sellado se reescribio y el indice solo crecio: el diff del
 # archivo es de 12 lineas anadidas y 0 quitadas.
-ALL_ENTRIES_DIGEST = "af33858f6b792cef36fef22251b684c8abaa5c26378af268a4b61350f83d8e6b"
+#: *[2026-12-30, `TD-851`]* El digesto se movió al integrar las siete líneas de la jornada, y se mueve
+#: **declarando qué entró**: el índice pasó de 161 a **165** registros con cinco sucesores nuevos
+#: (`CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2`, `_10` y `_11`, y `PHASE13_HUMAN_REVIEW_PACKAGE_V1`
+#: y `_V2`). Ninguna entrada anterior se reescribió —el índice sólo creció, `index_problems()` sigue
+#: vacío— y lo que esta constante protege no cambia: cualquier movimiento POSTERIOR vuelve a romperla.
+#: El valor anterior, por si hay que reconstruir la jornada:
+#:     af33858f6b792cef36fef22251b684c8abaa5c26378af268a4b61350f83d8e6b
+ALL_ENTRIES_DIGEST = "5c2a0da39cd9d97b34f27a687285f1210a74ad0a0b0f9195396e0449a4cd8a9c"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 
