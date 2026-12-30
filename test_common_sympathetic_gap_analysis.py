@@ -265,6 +265,9 @@ def gap_problems() -> list:
         problems.append("la precedencia no enciende el canal: la ruta no estaría demostrada")
     if not precedent["it_does_not_close_the_gap"]:
         problems.append("la precedencia cierra la brecha: habría que decir que la magnitud SÍ queda identificada")
+    if not nothing_already_declared_orders_it()["none_reaches_full_agreement"]:
+        problems.append("una cantidad ya declarada ordena exactamente como el estímulo necesario: habría que "
+                        "decir que existe una fuente, aunque derivarla siguiera siendo calibrar")
     return problems
 
 
@@ -275,6 +278,8 @@ def measured() -> dict:
             "registered_adapters_leave_it_unset": registered_adapters_leave_it_unset(),
             "the_febrile_precedent": the_febrile_precedent(),
             "no_duplicated_physics": no_duplicated_physics(),
+            "the_size_of_what_must_be_declared": the_size_of_what_must_be_declared(),
+            "nothing_already_declared_orders_it": nothing_already_declared_orders_it(),
             "value_and_cost": value_and_cost(),
             "gap_problems": gap_problems(),
             "this_layer_does_not": THIS_LAYER_DOES_NOT}
@@ -284,6 +289,146 @@ def fingerprint(found: Mapping | None = None) -> str:
     body = measured() if found is None else found
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
                                      default=str).encode("utf-8")).hexdigest()
+
+
+# == 6b · el tamaño de lo que habría que declarar, y si algo ya declarado lo ordena ===============================
+#: Las cantidades de llegada que los casos ya declaran, contra las que se compara el orden del producto necesario.
+DECLARED_QUANTITIES = ("lactate", "spo2", "crt_s", "hb", "sbp", "dbp", "glucose", "k",
+                       "arrival_oxygen_debt", "arrival_delivery_ratio", "arrival_lactate_excess",
+                       "metabolic_demand_baseline", "preload_fraction", "fio2")
+
+#: El dígito con que el monitor muestra la frecuencia: un latido por minuto.
+DISPLAYED_BEAT = 1.0
+
+
+def _predicted(family, case, product, point="midpoint"):
+    """La frecuencia predicha poniendo el **producto** `ganancia × estímulo` como estímulo y la ganancia en 1."""
+    import dataclasses
+    import clinical_core.derived as dv
+    from phase5_families import arrival as ar
+    anchors = dataclasses.replace(ar.anchors(family, case, point), arrival_systemic_stress=float(product))
+    profile = dataclasses.replace(dv.DEFAULT_PROFILE, systemic_stress_to_sympathetic_gain=1.0)
+    return float(dv.heart_rate_decomposition(anchors, profile)["predicted_arrival_hr"])
+
+
+def _product_for(family, case, target, point="midpoint"):
+    """Bisección del producto que lleva la frecuencia predicha al objetivo. `None` si el techo no lo alcanza."""
+    high = 1.0e6
+    if _predicted(family, case, high, point) < target:
+        return None
+    low = 0.0
+    for _ in range(200):
+        middle = (low + high) / 2
+        if _predicted(family, case, middle, point) < target:
+            low = middle
+        else:
+            high = middle
+    return (low + high) / 2
+
+
+def _kendall(xs, ys):
+    """Acuerdo de orden: (concordantes − discordantes) / pares comparables. Los empates no se cuentan.
+
+    Aritmética pura y declarada, para no depender de una biblioteca por una cifra que se publica.
+    """
+    import itertools
+    concordant = discordant = 0
+    for i, j in itertools.combinations(range(len(xs)), 2):
+        dx, dy = xs[i] - xs[j], ys[i] - ys[j]
+        if dx == 0 or dy == 0:
+            continue
+        if dx * dy > 0:
+            concordant += 1
+        else:
+            discordant += 1
+    comparable = concordant + discordant
+    return ((concordant - discordant) / comparable if comparable else None), comparable
+
+
+@functools.lru_cache(maxsize=1)
+def the_size_of_what_must_be_declared() -> dict:
+    """Cuánto producto necesita cada caso para entrar en el latido mostrado, y si el techo lo permite.
+
+    A diferencia del candidato del asma —donde el piso de saturación prohíbe un objetivo—, aquí el techo es la
+    reserva cronotrópica, y la pregunta es si alguno queda fuera.
+    """
+    import clinical_core.derived as dv
+    from phase5_families import arrival as ar
+    census, rows = arrival_rate_census(), {}
+    for case in census["missed_cases"]:
+        family = census["per_case"][case]["family"]
+        anchors = ar.anchors(family, case, "midpoint")
+        rows[case] = {
+            "family": family,
+            "observed": float(anchors.hr),
+            "ceiling_hr": round(_predicted(family, case, 1.0e6), 4),
+            "product_for_the_displayed_beat": _product_for(family, case, float(anchors.hr) - DISPLAYED_BEAT),
+        }
+    needed = [row["product_for_the_displayed_beat"] for row in rows.values()
+              if row["product_for_the_displayed_beat"] is not None]
+    # La envolvente que los propios valores de sonda del núcleo abarcan.
+    from clinical_core import respiratory_distress as probes
+    envelope = max(probes.SYMPATHETIC_GAIN, probes.OTHER_GAINS[1]) * max(probes.DISTRESS_GRID)
+    return {
+        "per_case": rows, "cases": len(rows),
+        "unreachable": tuple(sorted(case for case, row in rows.items()
+                                    if row["product_for_the_displayed_beat"] is None)),
+        "every_case_is_reachable": all(row["product_for_the_displayed_beat"] is not None for row in rows.values()),
+        "why_reachable": ("el techo de la reserva cronotrópica queda muy por encima de toda frecuencia observada "
+                          "del banco, así que ningún caso es inalcanzable: lo contrario de lo que pasa con el piso "
+                          "de saturación del candidato del asma"),
+        "product_range": (round(min(needed), 4), round(max(needed), 4)) if needed else None,
+        "spread_factor": round(max(needed) / min(needed), 4) if needed else None,
+        "core_probe_envelope": round(envelope, 6),
+        "inside_the_core_probe_envelope": sum(1 for value in needed if value <= envelope),
+        "what_the_spread_means": ("una sola ganancia puede servir para todas las familias, pero el estímulo de "
+                                  "llegada tiene que ser por paciente: entre el menor y el mayor hay un factor de "
+                                  "ocho, y eso no lo absorbe una constante"),
+    }
+
+
+@functools.lru_cache(maxsize=1)
+def nothing_already_declared_orders_it() -> dict:
+    """¿Alguna cantidad que los casos ya declaran ordena como el estímulo que haría falta? Medido: ninguna.
+
+    **Para qué se mide esto.** Por su resultado NEGATIVO. Derivar el estímulo de la cantidad que mejor correlaciona
+    seguiría siendo calibrar contra la respuesta del banco, que está prohibido. Lo que la medición contesta es si
+    existe una fuente ya declarada que sirva de entrada sin inventar nada, y la respuesta es que no.
+    """
+    from phase5_families import arrival as ar
+    sized = the_size_of_what_must_be_declared()
+    cases = tuple(case for case, row in sized["per_case"].items()
+                  if row["product_for_the_displayed_beat"] is not None)
+    needed = [sized["per_case"][case]["product_for_the_displayed_beat"] for case in cases]
+    anchors = {case: ar.anchors(sized["per_case"][case]["family"], case, "midpoint") for case in cases}
+    rows = {}
+    for name in DECLARED_QUANTITIES:
+        values = [getattr(anchors[case], name, None) for case in cases]
+        missing = tuple(case for case, value in zip(cases, values) if value is None)
+        if missing:
+            rows[name] = {"agreement": None, "comparable_pairs": 0, "cases_that_do_not_declare_it": len(missing),
+                          "constant_across_the_cases": False}
+            continue
+        agreement, comparable = _kendall(needed, [float(value) for value in values])
+        rows[name] = {"agreement": None if agreement is None else round(agreement, 4),
+                      "comparable_pairs": comparable, "cases_that_do_not_declare_it": 0,
+                      "constant_across_the_cases": comparable == 0}
+    usable = {name: row for name, row in rows.items() if row["agreement"] is not None}
+    best = max(usable, key=lambda name: abs(usable[name]["agreement"])) if usable else None
+    return {
+        "cases": len(cases), "per_quantity": rows,
+        "quantities_that_every_case_declares": tuple(sorted(usable)),
+        "quantities_constant_across_the_cases": tuple(sorted(name for name, row in rows.items()
+                                                             if row["constant_across_the_cases"])),
+        "best": best, "best_agreement": usable[best]["agreement"] if best else None,
+        "none_reaches_full_agreement": all(abs(row["agreement"]) < 1.0 for row in usable.values()),
+        "why_it_is_measured": ("por su resultado negativo: si ninguna cantidad ya declarada ordena como el estímulo "
+                               "necesario, el estímulo hay que declararlo y no se puede derivar"),
+        "what_it_would_not_license": ("derivar el estímulo de la cantidad mejor correlacionada: seguiría siendo "
+                                      "calibrar contra la respuesta del banco"),
+        "the_caveat": ("un acuerdo alto tampoco bastaría: el orden no fija la escala, y dos cantidades con el mismo "
+                       "orden dan frecuencias distintas"),
+    }
 
 
 # == 7 · el documento publicado ===================================================================================
@@ -301,6 +446,7 @@ def render_all() -> str:
     """El texto del documento. **Sólo devuelve texto**: no escribe nada."""
     census, registered = arrival_rate_census(), registered_adapters_leave_it_unset()
     precedent, duplication, dimensions = the_febrile_precedent(), no_duplicated_physics(), value_and_cost()
+    sized, orders = the_size_of_what_must_be_declared(), nothing_already_declared_orders_it()
     lines = [
         "# Fase 13 · la brecha de la frecuencia cardíaca es una sola, y es común",
         "",
@@ -404,7 +550,51 @@ def render_all() -> str:
         "",
         f"**El límite de la cuenta:** {duplication['the_limit']}.",
         "",
-        "## 5 · Valor y costo, como dos dimensiones independientes",
+        "## 5 · El tamaño de lo que habría que declarar, y si algo ya declarado lo ordena",
+        "",
+        "La pregunta que decide la arquitectura no es si el canal se puede alimentar, sino **cuánto** haría falta y",
+        "**de dónde** saldría. Las dos se miden poniendo el producto `ganancia × estímulo` como única variable libre",
+        "y buscando por bisección el que deja la frecuencia predicha dentro del latido que el monitor muestra.",
+        "",
+        f"**Todos los {sized['cases']} casos son alcanzables.** {sized['why_reachable'].capitalize()}.",
+        "",
+        f"**El producto necesario va de {_fmt(sized['product_range'][0], 4)} a {_fmt(sized['product_range'][1], 4)},",
+        f"un factor de {_fmt(sized['spread_factor'])}.** De los {sized['cases']}, sólo",
+        f"**{sized['inside_the_core_probe_envelope']}** cae dentro de la envolvente que abarcan los propios valores de",
+        f"sonda del núcleo ({_fmt(sized['core_probe_envelope'], 2)}). La magnitud queda, entonces, **fuera de lo que",
+        "las constantes del propio núcleo sugieren**: es un hueco declarado, no una elección.",
+        "",
+        f"**Lo que la dispersión significa:** {sized['what_the_spread_means']}.",
+        "",
+        "### 5.1 · Ninguna cantidad ya declarada ordena como el estímulo que haría falta",
+        "",
+        f"**Para qué se mide esto:** {orders['why_it_is_measured']}. El acuerdo de orden es",
+        "`(concordantes − discordantes) / pares comparables`, con los empates fuera, en aritmética declarada.",
+        "",
+        "| cantidad ya declarada | acuerdo de orden | pares comparables |",
+        "|---|---|---|",
+    ]
+    for name in DECLARED_QUANTITIES:
+        row = orders["per_quantity"][name]
+        if row["cases_that_do_not_declare_it"]:
+            lines.append(f"| `{name}` | — | {row['cases_that_do_not_declare_it']} casos no la declaran |")
+        elif row["constant_across_the_cases"]:
+            lines.append(f"| `{name}` | — | **constante en los {orders['cases']}**: no ordena nada |")
+        else:
+            lines.append(f"| `{name}` | {_fmt(row['agreement'], 3)} | {row['comparable_pairs']} |")
+    lines += [
+        "",
+        f"**El mejor acuerdo es `{orders['best']}`, con {_fmt(orders['best_agreement'], 3)}**, y **ninguna llega a 1**.",
+        f"Cinco de las catorce candidatas son **constantes** en los {orders['cases']} casos",
+        f"({', '.join(f'`{name}`' for name in orders['quantities_constant_across_the_cases'])}), así que por",
+        "construcción no pueden ordenar nada: es el mismo hallazgo de la deuda compartida que vale cero en todo el",
+        "banco.",
+        "",
+        f"**Lo que esta medición NO autoriza:** {orders['what_it_would_not_license']}.",
+        "",
+        f"**La salvedad:** {orders['the_caveat']}.",
+        "",
+        "## 6 · Valor y costo, como dos dimensiones independientes",
         "",
         "El apartado 8 autoriza «utilizar mecanismos comunes nuevos como dimensión de valor y costo de integración",
         "como dimensión independiente». Van separadas, y **ninguna es un puntaje**.",
@@ -425,7 +615,7 @@ def render_all() -> str:
         "",
         f"**Por qué van separadas:** {dimensions['the_two_are_independent']}.",
         "",
-        "## 6 · Estado, sin mezclar las categorías",
+        "## 7 · Estado, sin mezclar las categorías",
         "",
         "| categoría | qué cae aquí |",
         "|---|---|",
@@ -438,7 +628,7 @@ def render_all() -> str:
         "| **validado clínicamente** | **nada** |",
         "| **disponible para usuarios** | **nada** · lo que ve el residente no cambió |",
         "",
-        "## 7 · Decisiones pendientes",
+        "## 8 · Decisiones pendientes",
         "",
         "1. **La magnitud de la ganancia y del estímulo de llegada de cada paciente**: la precedencia febril demuestra",
         "   que la ganancia mueve la frecuencia y **no** la cierra, así que elegirla por lo que cierra sería calibrar",

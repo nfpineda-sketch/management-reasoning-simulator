@@ -14,7 +14,7 @@ residente.
 
 **Dónde está la medición.** `test_common_sympathetic_gap_analysis.py` (capa de **sólo lectura**, prefijo
 `test_` a propósito para quedar fuera del censo de módulos raíz) y su arnés
-`test_common_sympathetic_gap.py`. Huella de `measured()`: `db0c73c6c231c1383e386cd9a4a4da96b17bc3bf310f612b2865e5fc5652ffe5`.
+`test_common_sympathetic_gap.py`. Huella de `measured()`: `a118622a43ebb75c362eb5b9c98cb24a3e22cc4fd93f65de4e8b78b9fabb286c`.
 
 ---
 
@@ -112,7 +112,55 @@ enciende:
 
 **El límite de la cuenta:** esta cuenta dice que la física no hace falta duplicarla; NO dice que una sola ganancia sirva para las once familias, que es una pregunta clínica y no de arquitectura.
 
-## 5 · Valor y costo, como dos dimensiones independientes
+## 5 · El tamaño de lo que habría que declarar, y si algo ya declarado lo ordena
+
+La pregunta que decide la arquitectura no es si el canal se puede alimentar, sino **cuánto** haría falta y
+**de dónde** saldría. Las dos se miden poniendo el producto `ganancia × estímulo` como única variable libre
+y buscando por bisección el que deja la frecuencia predicha dentro del latido que el monitor muestra.
+
+**Todos los 22 casos son alcanzables.** El techo de la reserva cronotrópica queda muy por encima de toda frecuencia observada del banco, así que ningún caso es inalcanzable: lo contrario de lo que pasa con el piso de saturación del candidato del asma.
+
+**El producto necesario va de 0,2805 a 2,2789,
+un factor de 8,12.** De los 22, sólo
+**1** cae dentro de la envolvente que abarcan los propios valores de
+sonda del núcleo (0,50). La magnitud queda, entonces, **fuera de lo que
+las constantes del propio núcleo sugieren**: es un hueco declarado, no una elección.
+
+**Lo que la dispersión significa:** una sola ganancia puede servir para todas las familias, pero el estímulo de llegada tiene que ser por paciente: entre el menor y el mayor hay un factor de ocho, y eso no lo absorbe una constante.
+
+### 5.1 · Ninguna cantidad ya declarada ordena como el estímulo que haría falta
+
+**Para qué se mide esto:** por su resultado negativo: si ninguna cantidad ya declarada ordena como el estímulo necesario, el estímulo hay que declararlo y no se puede derivar. El acuerdo de orden es
+`(concordantes − discordantes) / pares comparables`, con los empates fuera, en aritmética declarada.
+
+| cantidad ya declarada | acuerdo de orden | pares comparables |
+|---|---|---|
+| `lactate` | 0,528 | 212 |
+| `spo2` | -0,443 | 201 |
+| `crt_s` | 0,427 | 157 |
+| `hb` | -0,224 | 214 |
+| `sbp` | -0,311 | 212 |
+| `dbp` | -0,317 | 208 |
+| `glucose` | 0,080 | 213 |
+| `k` | 0,524 | 21 |
+| `arrival_oxygen_debt` | — | **constante en los 22**: no ordena nada |
+| `arrival_delivery_ratio` | — | **constante en los 22**: no ordena nada |
+| `arrival_lactate_excess` | — | **constante en los 22**: no ordena nada |
+| `metabolic_demand_baseline` | — | **constante en los 22**: no ordena nada |
+| `preload_fraction` | — | 22 casos no la declaran |
+| `fio2` | — | **constante en los 22**: no ordena nada |
+
+**El mejor acuerdo es `lactate`, con 0,528**, y **ninguna llega a 1**.
+Cinco de las catorce candidatas son **constantes** en los 22 casos
+(`arrival_delivery_ratio`, `arrival_lactate_excess`, `arrival_oxygen_debt`, `fio2`, `metabolic_demand_baseline`), así que por
+construcción no pueden ordenar nada: es el mismo hallazgo de la deuda compartida que vale cero en todo el
+banco.
+
+**Lo que esta medición NO autoriza:** derivar el estímulo de la cantidad mejor correlacionada: seguiría siendo calibrar contra la respuesta del banco.
+
+**La salvedad:** un acuerdo alto tampoco bastaría: el orden no fija la escala, y dos cantidades con el mismo orden dan frecuencias distintas.
+
+## 6 · Valor y costo, como dos dimensiones independientes
 
 El apartado 8 autoriza «utilizar mecanismos comunes nuevos como dimensión de valor y costo de integración
 como dimensión independiente». Van separadas, y **ninguna es un puntaje**.
@@ -131,7 +179,7 @@ La magnitud de la ganancia y el estímulo de llegada de cada paciente: la preced
 
 **Por qué van separadas:** el valor se mide en casos y familias alcanzadas; el costo, en campos nuevos, enmiendas y decisiones docentes. Mezclarlos daría un número único que ninguna de las dos preguntas contesta.
 
-## 6 · Estado, sin mezclar las categorías
+## 7 · Estado, sin mezclar las categorías
 
 | categoría | qué cae aquí |
 |---|---|
@@ -142,7 +190,7 @@ La magnitud de la ganancia y el estímulo de llegada de cada paciente: la preced
 | **validado clínicamente** | **nada** |
 | **disponible para usuarios** | **nada** · lo que ve el residente no cambió |
 
-## 7 · Decisiones pendientes
+## 8 · Decisiones pendientes
 
 1. **La magnitud de la ganancia y del estímulo de llegada de cada paciente**: la precedencia febril demuestra
    que la ganancia mueve la frecuencia y **no** la cierra, así que elegirla por lo que cierra sería calibrar
