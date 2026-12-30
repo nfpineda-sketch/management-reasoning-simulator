@@ -156,6 +156,24 @@ if os.environ.get("MRS_CANDIDATE_LAB", "").strip():
         _candidate_lab_ui.page(st, _CANDIDATE_LAB)
         st.stop()
 
+# Punto 11 del mandato del 2026-12-29, CUARTO ENTREGABLE: el PAQUETE UNICO DE TRAYECTORIAS PARA REVISION HUMANA. Cierra la
+# limitacion con la que terminan todas las lineas de la jornada --hay trayectorias repartidas en muchas etapas y ninguna ruta
+# por la que una persona las revise de una sentada--. Apagado salvo que un operador lo nombre, y con la bandera ausente
+# --todo despliegue ordinario, `demo-estable`, el primer piloto, toda prueba que no la nombre-- esto es UNA consulta del
+# entorno: no se importa nada y el texto visible de esta aplicacion no cambia. Nombrado, reemplaza el tablero de una cuenta
+# docente y FALLA CERRADO ante cada una de sus once condiciones, entre ellas que NINGUNA bandera de autoridad, NINGUN otro
+# entorno docente y NINGUNA vista previa de certificacion esten nombrados en este proceso, y que el registro sellado del
+# paquete VERIFIQUE.
+# No alcanza `clinical_core` por ningun camino: `trajectory_package` dibuja material ALMACENADO --lee JSON sellado-- y no
+# importa `clinical_core`, `runtime_shadow`, `runtime_authority` ni ningun modulo de analisis con prefijo `test_` (que es lo
+# que `TD-446` enseno y `TD-505` invirtio): el constructor del registro vive en un arnes y el paquete solo LO LEE.
+if os.environ.get("MRS_TRAJECTORY_PACKAGE", "").strip():
+    import trajectory_package.ui as _trajectory_package_ui
+    _TRAJECTORY_PACKAGE = _trajectory_package_ui.gate(st, ACCOUNT_CONTEXT, accounts_enabled())
+    if _TRAJECTORY_PACKAGE.get("enabled"):
+        _trajectory_package_ui.page(st, _TRAJECTORY_PACKAGE)
+        st.stop()
+
 
 def _gi_pilot_encounter():
     """True while this session runs (or has just closed) a pilot encounter."""
