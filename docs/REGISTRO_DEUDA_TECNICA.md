@@ -12728,3 +12728,45 @@ del laboratorio interactivo ejecutando catorce órdenes, una sesión por orden.
 exige decidir qué le hace a la tasa de sangrado, que es una magnitud que nadie ha elegido. Queda en `C-D7` y en la
 escala de la tasa, no aquí.
 
+
+## TD-842 — la severidad de llegada pendiente es de UN paciente y dos números, no de dos familias
+
+**Qué pasa.** La única falla que le queda a la certificación técnica de la Enmienda 7 es
+`test_phase2_amendment_5_unset_invariance.py::test_i6…[acs]`, y venía clasificada como «la severidad de llegada de
+ACS», es decir, como una decisión del tamaño de una familia. Medida, no lo es. El núcleo distingue dos vías al estado
+de minuto 0: `derived.arrival_state(anchors, profile)`, el arribo derivado, que es el que `integration.run()` exige
+cuando se le pasa un `initial` de minuto 0 y el que usa por omisión; y `state.initial_state(anchors)`, el estado crudo
+de las anclas, que el núcleo **rehúsa** a todo caso que declare referencias de llegada. La prueba toma la segunda vía
+para los casos que no las declaran, y en un paciente las dos vías ya no coinciden.
+
+**Por qué importa.** El mandato prohíbe «utilizar un número uniforme de familia como si fuera una magnitud individual
+demostrada», así que mientras la pregunta tenga forma de familia no se puede contestar sin violarlo. Con la medición,
+la pregunta cabe en una línea: **¿llega `acs_54m_inferior` con carga ácida metabólica 1,6 y pulsión simpática 0,156, o
+con las dos en cero?** Ambos lados son valores reales de la medición: ninguna rama inventa un número.
+
+**Medición** (`test_arrival_reference_census_analysis.py`, 6 pruebas, sólo lectura, sobre los seis adaptadores
+registrados y sus 15 casos):
+
+| familia | casos | sin referencias de llegada | con diferencia entre las dos vías |
+|---|---|---|---|
+| `acs` | 6 | `acs_54m_inferior`, `acs_48m_wellens` | **`acs_54m_inferior`** |
+| `gi_bleed` | 2 | `gi_bleed_57m`, `gi_bleed_72f` | ninguno |
+| `asthma` | 2 | ninguno | — |
+| `opioid` | 2 | ninguno | — |
+| `pulmonary_edema` | 1 | ninguno | — |
+| `pulmonary_embolism` | 2 | ninguno | — |
+
+De 15 pacientes, **4** no declaran referencias de llegada y de esos cuatro **uno solo** tiene diferencia. Los dos casos
+de GI —los únicos que hoy tienen autoridad viva de desarrollo— dan **idénticos** por las dos vías, de modo que su
+severidad de llegada no bloquea nada ejecutable. Las otras cuatro familias las declaran enteras.
+
+**Qué se hizo.** Se midió y se escribió el censo. **No se eligió ninguna magnitud, no se tocó `clinical_core/`, no se
+tocó la prueba y no se cambió ninguna expectativa**: cambiar la vía que usa `test_i6` movería el arribo de ese paciente
+de 0 a 1,6 sin que nadie lo haya decidido, y eso es exactamente lo que el mandato llama modificar la expectativa de una
+prueba ante una diferencia fisiológica material. La guarda de alcance del propio arnés se mide sobre el árbol de
+sintaxis y no sobre el texto, porque sobre texto se dispararía contra sí misma.
+
+**Qué queda abierto.** La decisión clínica, que es de `C-D0` y `TD-804` y ahora tiene esta forma concreta. Mientras no
+se tome, la certificación técnica de la Enmienda 7 se queda en **1 falla** sobre 3 039 pruebas, con el manifiesto
+cerrado y 0 omisiones por configuración. Que esa falla sea la única también es un dato de la decisión: nada más la
+separa de 0.
