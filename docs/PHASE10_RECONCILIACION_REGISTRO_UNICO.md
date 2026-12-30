@@ -13,9 +13,9 @@ qué clase queda cada fila.
 
 ## El inventario, leído del registro
 
-- entradas con identificador propio: **95**
+- entradas con identificador propio: **99**
 - secciones con los seis campos y sin identificador: **17**
-- **total: 112**, todas clasificadas
+- **total: 116**, todas clasificadas
 - secciones estructurales excluidas, por no llevar ni identificador ni campos de decisión: 5
 
 El inventario se **lee** del documento y no se escribe a mano: una entrada nueva que esta capa no clasifique
@@ -25,17 +25,17 @@ deja la reconciliación incompleta y su prueba roja. Es la única forma de que e
 
 | Clase | Entradas | Qué dice | Qué **no** se sigue de ella |
 |---|---|---|---|
-| `RESUELTA_EXPLICITAMENTE` (resuelta explícitamente) | **23** | una decisión nombrada la resolvió, y el registro conserva la fila con su nueva clase. | Que esté implementada, certificada o validada clínicamente. Resolver una dirección no aprueba ninguna magnitud. |
+| `RESUELTA_EXPLICITAMENTE` (resuelta explícitamente) | **24** | una decisión nombrada la resolvió, y el registro conserva la fila con su nueva clase. | Que esté implementada, certificada o validada clínicamente. Resolver una dirección no aprueba ninguna magnitud. |
 | `AUTORIZADA_PARA_IMPLEMENTACION` (autorizada para implementación) | **21** | el trabajo está autorizado y no requiere volver a preguntar; lo que falta es hacerlo. | Que su resultado esté aprobado, ni que activarlo esté concedido. La autorización es del trabajo, no de su efecto sobre lo que el residente ve. |
 | `AUTORIZADA_PARA_INTEGRACION_EXPERIMENTAL` (autorizada para integración experimental) | **6** | puede construirse, encenderse en desarrollo y medirse, con sus magnitudes marcadas como candidatas. | UNA DECISIÓN EXPERIMENTAL NO EQUIVALE A UNA APROBACIÓN CLÍNICA. No valida ninguna magnitud, no amplía ninguna autoridad y no llega a ningún residente. |
 | `SUPERADA_POR_EVIDENCIA_POSTERIOR` (superada por evidencia posterior) | **6** | una medición o una decisión posterior cambió su premisa o la repartió en otras entradas. | Que la pregunta haya desaparecido: la fila sigue, y dice qué entrada la sustituye. |
-| `PENDIENTE_DE_VALIDACION_CLINICA` (pendiente de validación clínica) | **32** | exige elegir una magnitud fisiológica, un ancla clínica o un juicio clínico que nadie ha dado. | Que el desarrollo esté detenido: cada fila declara qué sigue siendo posible sin ella. |
+| `PENDIENTE_DE_VALIDACION_CLINICA` (pendiente de validación clínica) | **35** | exige elegir una magnitud fisiológica, un ancla clínica o un juicio clínico que nadie ha dado. | Que el desarrollo esté detenido: cada fila declara qué sigue siendo posible sin ella. |
 | `PENDIENTE_DE_VALIDACION_EDUCATIVA` (pendiente de validación educativa) | **17** | exige una decisión docente sobre metodología, currículo o lo que el residente ve. | Que la infraestructura falte: en casi todas está hecha, probada y apagada. |
 | `DIFERIDA_POR_DECISION_INSTITUCIONAL` (diferida por decisión institucional) | **7** | se posterga por indicación expresa, y NO SE ELIMINA DEL REGISTRO. | Que detenga ninguna línea independiente. Diferida es diferida, no cancelada. |
 
 ## Lo que el mandato de hoy mueve
 
-De las 112 entradas, **38** cambian de clase por un
+De las 116 entradas, **38** cambian de clase por un
 apartado del mandato de hoy. Por apartado:
 
 - **mandato del 2026-12-29 (cierre de decisiones e integración efectiva del motor fisiológico)**: `C-D12`, `C-D13`, `C-D14`, `C-D16`, `C-D22`, `P-1`
@@ -62,7 +62,7 @@ esta capa no tiene delante.
 
 ## La clasificación, entrada por entrada
 
-### Resuelta explícitamente — `RESUELTA_EXPLICITAMENTE` (23)
+### Resuelta explícitamente — `RESUELTA_EXPLICITAMENTE` (24)
 
 | Entrada | Clase | Por qué, y qué deja fuera | Depende de |
 |---|---|---|---|
@@ -72,6 +72,7 @@ esta capa no tiene delante.
 | `C-D13` | `RESUELTA_EXPLICITAMENTE` | el encargo de hoy declara C-D13 resuelta. La fila recomendaba (a) —enseñar el deterioro alargando el reloj—, la única que no elige ninguna cifra y no reabre C-D7. **Lo que su clase no cubre:** el literal no se leyó; qué horizonte muestra el paquete docente sigue siendo lo que cambia, no la fisiología. | — |
 | `C-D14` | `RESUELTA_EXPLICITAMENTE` | el encargo de hoy declara C-D14 resuelta. La fila recomendaba (b) —adoptar el lector sucesor con `DELIBERATE_PHYSIOLOGICAL_DIFFERENCE` y declarar exactamente dos entradas— sin tocar la garantía histórica ni el *golden* sellado. **Lo que su clase no cubre:** el literal no se leyó; cada diferencia declarada sigue exigiendo su dirección comprometida de antemano, su fundamento y la referencia de una revisión de trayectoria. | `C-D3` |
 | `C-D2` | `RESUELTA_EXPLICITAMENTE` | el apartado 3 resuelve D2: desarrollar la respiración desde la fisiología ácido-base y ventilatoria, respetando las demás causas de taquipnea —que es exactamente la fracción de la taquipnea de llegada que esta fila pedía decidir. **Lo que su clase no cubre:** la fracción atribuible a la acidemia queda acotada por la instrucción, no numerada. | `C-D0`, `GI-D3` |
+| `C-D20` | `RESUELTA_EXPLICITAMENTE` | **cambia de clase el 2026-12-30**. Lo que media la lectura anterior sigue en pie: la localizacion esta declarada donde no hay bloqueo -infranodal en los cuatro pacientes, tres de ellos con bloqueo en falso- y de ese campo depende si la atropina contribuye. La direccion del usuario es la alternativa (b): no usar una localizacion de bloqueo estructural como si existiera bloqueo cuando el caso declara que no existe. Implementada en la capa, con tres estados y no dos -un spec que NO declara la clave conserva su lectura nodal-, y medido que no mueve ninguna cifra de ningun paciente: los cuatro siguen en su frecuencia de escape declarada. **Lo que su clase no cubre:** lo que compra la atropina sin bloqueo estructural declarado NO esta en el arbol: el cero pasa a llevar un motivo nombrado en vez de una premisa que el caso niega, y que compre algo es C-D26. La unica magnitud del modulo se decidio para el bloqueo nodal de un infarto inferior y no tiene fundamento fuera de el. | — |
 | `C-D22` | `RESUELTA_EXPLICITAMENTE` | cual mitad del producto de GI se declara primero. El mandato de hoy ya fija el orden: resolver la entrega de llegada antes de fijar la reserva de extraccion. **Lo que su clase no cubre:** la medicion respalda ese orden en vez de solo obedecerlo: el inventario ancla la entrega de llegada con 8 filas y la reserva con 0, que no esta ni entre los 17 parametros. Con el producto fijo, mover la reserva de 1,0 a 3,0 deja deficit, deuda y presion media identicos en los 61 minutos y cambia UNA etiqueta en UN minuto. El valor sigue siendo clinico. | `C-D0` |
 | `C-D3` | `RESUELTA_EXPLICITAMENTE` | el apartado 3 resuelve D3: separar saturación, contenido arterial y entrega tisular, y «en GI aislada no debe existir una caída de saturación simplemente porque disminuya la hemoglobina». Es lo que la fila recomendaba y lo que el ciclo `phase-5-gi` ya había dejado `RESUELTO_EFECTIVAMENTE`: la SpO₂ no se tocó. **Lo que su clase no cubre:** ninguno; es la única de las nueve que no depende de magnitud ni aprobación. | — |
 | `C-D4` | `RESUELTA_EXPLICITAMENTE` | el apartado 3 resuelve D4: una lectura común de consciencia basada en mecanismos específicos por causa. El apartado 2 añade que el destino es que perfusión y consciencia emerjan del estado fisiológico común por sus respectivos mecanismos. **Lo que su clase no cubre:** `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue abierta, y la unificación no se puede juzgar sobre la paciente de 72 años, que no mueve la consciencia en ninguna condición. | `C-L1`, `TR-4` |
@@ -138,7 +139,7 @@ esta capa no tiene delante.
 | `TR-1` | `SUPERADA_POR_EVIDENCIA_POSTERIOR` | el ciclo del 2026-12-29 midió que su premisa era parcialmente falsa —reciben 4 de 6, no los seis— y la repartió: queda reconciliada dentro de TR-5. Sustituida por `TR-5`. | — |
 | `TR-2` | `SUPERADA_POR_EVIDENCIA_POSTERIOR` | el aislamiento está construido y medido como `GATE_NEUTRALITY_RESTORATION`; la pregunta que quedaba es clínica y se trasladó a TR-4. Sustituida por `TR-4`. | — |
 
-### Pendiente de validación clínica — `PENDIENTE_DE_VALIDACION_CLINICA` (32)
+### Pendiente de validación clínica — `PENDIENTE_DE_VALIDACION_CLINICA` (35)
 
 | Entrada | Clase | Por qué, y qué deja fuera | Depende de |
 |---|---|---|---|
@@ -147,9 +148,12 @@ esta capa no tiene delante.
 | `C-D15` | `PENDIENTE_DE_VALIDACION_CLINICA` | cual de los dos nucleos de retencion es el de esta familia. Medido: el punto anterior del par retiene 5,000 % asintotico y el de la instantanea que la autoridad viva de presion de GI ejecuta retiene 3,516 %, de modo que lo publicado en la etapa anterior mide el nucleo que la autoridad NO corre. **Lo que su clase no cubre:** la consecuencia clinica es PAM 33 frente a PAM 72 a las dos horas tras la misma orden. Alinear el estudio con el nucleo ratificado parece inocuo y moveria el 5,00 % publicado de los informes de la etapa anterior sin revision humana. | `C-D16` |
 | `C-D17` | `PENDIENTE_DE_VALIDACION_CLINICA` | si la fraccion residual tras la hemostasia debe permitir una estabilizacion verdadera. Medido: con la fraccion actual la perdida nunca se detiene y la estabilizacion salio 0 veces en 288 corridas, mientras las otras cuatro clases si emergieron. **Lo que su clase no cubre:** lo que el mecanismo produce hoy es el contraste entre una pantalla quieta una hora y un libro que sigue drenando: 9 de 50 y 15 de 64 cursos que terminan peor que su llegada. | `C-D7` |
 | `C-D19` | `PENDIENTE_DE_VALIDACION_CLINICA` | el punto de la conduccion por potasio, dicho en dos potasios y no en milivoltios por milimol. Medido: las dos lecturas del nucleo no son dos mecanismos irreconciliables sino la MISMA forma de dos parametros -rejilla de 76 puntos, error por debajo de 4e-16-, donde cada una explora el eje que la otra deja quieto. **Lo que su clase no cubre:** dicho como frase clinica, la discrepancia es 'la conduccion se detiene a 8,0 mmol/L' frente a 'a 15,5'. Los tres testigos de una capa caen dentro de la region y los tres de la otra fuera, por el alcance y no por el inicio. Ningun punto elegido. | `C-D20` |
-| `C-D20` | `PENDIENTE_DE_VALIDACION_CLINICA` | la localizacion del bloqueo esta declarada donde no hay bloqueo: infranodal en los cuatro pacientes, tres de ellos con bloqueo en falso, y de ese campo depende si la atropina contribuye. **Lo que su clase no cubre:** hoy la atropina no contribuye nada en las dos intoxicaciones. La contradiccion es entre el banco y la capa, no dentro de una de las dos. | — |
 | `C-D21` | `PENDIENTE_DE_VALIDACION_CLINICA` | dos causas farmacologicas escriben el mismo campo y las distingue un testigo, no un mecanismo; el glucagon no tiene canal; y el calcio es accion definitiva de tres causas con tres mecanismos, de los que la capa de membrana modela uno. **Lo que su clase no cubre:** darle canal propio al glucagon es una Enmienda del nucleo: queda dicho y NO abierto. | `C-D19` |
 | `C-D23` | `PENDIENTE_DE_VALIDACION_CLINICA` | el limite inferior de autorregulacion. Es el eslabon que la precedencia del mandato no nombra y que va DELANTE de los dos que si nombra: las tres reglas de reserva vasodilatadora son indistinguibles en 15 de 15 casos a los 60 minutos, y cuantos pacientes las distinguen lo decide este limite, que el candidato declara debilmente identificado. **Lo que su clase no cubre:** sin desaturar a nadie las tres coinciden en 44 de 45 lecturas; en la unica que las separa dos de las tres ponen a un paciente hipoxemico e hipotenso por encima de su propio basal. La cadena tiene tres eslabones, no dos, y ninguno esta elegido. | — |
+| `C-D24` | `PENDIENTE_DE_VALIDACION_CLINICA` | el punto DENTRO de la banda de entrega de llegada de GI, que es mas estrecho que C-D22. Medido: lo que el arbol tiene de esa mitad es una banda -[0,6; 1,0], punto medio 0,85, CANDIDATE- y es IDENTICA para los dos pacientes aunque sus ocho filas de evidencia difieran, de modo que declarar su punto medio en los dos deja la deuda de oxigeno identica a nueve decimales con hemoglobinas distintas. El punto que corre es 1,0, el borde superior, con el adaptador registrado sin declarar nada. **Lo que su clase no cubre:** moverse de un borde al otro multiplica por 5,1 la deuda de oxigeno y mueve 4,45 lpm la frecuencia, y NO mueve la presion. Resuelta la entrega, la reserva es aritmetica y deja de preguntar nada: por eso la precedencia del mandato se sostiene medida. TD-790. | `C-D22` |
+| `C-D25` | `PENDIENTE_DE_VALIDACION_CLINICA` | el TRAMO del limite inferior de autorregulacion, y si el limite se lee por paciente. Medido sin parametro libre: un paciente distingue las tres reglas exactamente cuando su propia PAM esta por debajo del limite, asi que los seis conteos publicados se reproducen contando PAM -dos rutas independientes, la misma cuenta- y el punto de quiebre de un paciente es su propia PAM. **Lo que su clase no cubre:** la respuesta es constante dentro de cada tramo, y los tres testigos caen en tramos de 53,91 / 6,68 / 2,40 mmHg: elegir un numero dentro de un tramo no elige nada y el testigo alto es el mas fragil de los tres. La hipertension cronica esta declarada en 5 de 15 casos y no la lee nada, con uno a los 60 minutos y dos a los 120 dentro de la ventana en que los testigos discrepan. Cuanto desplaza el limite NO esta en el arbol. TD-791. | `C-D23` |
+| `C-D26` | `PENDIENTE_DE_VALIDACION_CLINICA` | que compra la atropina en una bradicardia sin bloqueo estructural declarado. C-D20 queda cerrada sin mover ninguna cifra, y lo que cambia es el motivo: el cero pasa a llevar un nombre en vez de una premisa que el caso niega. **Lo que su clase no cubre:** la unica magnitud del modulo son los 18 latidos de la primera dosis, decididos para el bloqueo nodal de un infarto inferior y sin fundamento fuera de el: reutilizarlos seria precision artificial. En las dos intoxicaciones por farmaco la atropina ES un primer paso razonable y hoy no contribuye nada, y ninguno de los tres casos la lleva entre sus acciones definitivas. TD-792. | `C-D20` |
+| `C-D27` | `PENDIENTE_DE_VALIDACION_CLINICA` | el reparto de cada causa farmacologica entre las DOS primitivas del eje cronotropico. Medido: el nucleo ya tiene beta_blockade, que escala la respuesta simpatica, e intrinsic_sinus_rate, que fija la base, y son IDENTIFICABLES -igualadas en el impulso de llegada divergen hasta 17,13 y 19,61 lpm al triplicarlo, y con impulso cero el bloqueo beta es invisible mientras la base se ve entera-, asi que diferenciar las dos causas NO exige ninguna enmienda. **Lo que su clase no cubre:** un bloqueante no dihidropiridinico de calcio hace las DOS cosas, asi que el reparto no es uno por causa. Residuo nuevo: con la frecuencia intrinseca puesta en la de llegada, ningun testigo publicado reproduce el arribo declarado -+5,22/+3,48/+1,74 en bb y +6,50/+4,50/+2,50 en ccb- y solo el bloqueo completo lo cierra. El glucagon no tiene primitiva y su canal propio es una Enmienda del nucleo: queda dicho y NO abierto. TD-794. | `C-D21` |
 | `C-D9` | `PENDIENTE_DE_VALIDACION_CLINICA` | bajar la rodilla de la congestión por precarga es elegir una magnitud fisiológica, y la fila pide pedirla **antes** de cualquier promoción, nunca junto con ella. | — |
 | `C-L1` | `PENDIENTE_DE_VALIDACION_CLINICA` | las tres limitaciones siguen declaradas y ninguna autoridad depende de ellas. `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue **abierta** en `CLAUDE.md` al 2026-12-29, y las otras dos, monitoreadas y sin recalibración. | `C-D4`, `TR-4` |
 | `F-1b` | `PENDIENTE_DE_VALIDACION_CLINICA` | la magnitud del tramo saturado exige decidir contra qué PO2 de extremo capilar se mide una extracción máxima. Alcanza sólo a los 122 minutos del ACS de tronco y la embolia de 61 años. | `F-1c` |
@@ -225,9 +229,9 @@ campo **Requisito** de su propia fila. Las más dependidas, con cuántas entrada
 | `TR-4` | 4 |
 | `M-7` | 3 |
 | `C-D13` | 2 |
+| `C-D20` | 2 |
 | `E-5` | 2 |
 | `C-D1` | 1 |
-| `C-D11` | 1 |
 
 Entradas que no dependen de ninguna otra: **49**. Son las que se pueden tomar
 en cualquier orden.
