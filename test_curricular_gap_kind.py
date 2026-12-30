@@ -37,9 +37,16 @@ def test_a1_los_dos_huecos_del_encuadre_se_cerraron_y_los_que_quedan_son_otros_t
     mecanismo. Por eso el censo es 3/3/0 y no 4/2/2.
     """
     said = gk.classify_program(_program())
-    assert said["gaps"] == 3 and said["mechanism"] == 3 and said["vocabulary"] == 0
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    assert said["gaps"] == 4 and said["mechanism"] == 4 and said["vocabulary"] == 0
     mecanismo = [row for row in said["classified"] if row["kind"] == gk.MECHANISM]
-    assert sorted(row["behavior_id"] for row in mecanismo) == ["R1-06·b1", "R1-06·b2", "R2-04·b3"], mecanismo
+    assert sorted(row["behavior_id"] for row in mecanismo) == ["R1-06·b1", "R1-06·b2", "R2-04·b3",
+                                                               "R3-01·b2"], mecanismo
     # y en la otra dirección, que es lo que esta prueba hereda: los dos del encuadre salieron del censo porque se
     # CERRARON, y su declaración lo dice en vez de desaparecer
     assert sorted(cb.CLOSED_GAPS) == ["R1-07·b1", "R2-03·b2"]

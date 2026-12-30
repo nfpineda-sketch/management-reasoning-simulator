@@ -44,8 +44,8 @@ origen no es el año de formación de la persona**.
 
 ## 3. Las competencias y sus comportamientos observables
 
-Once competencias (los once desafíos del currículo), 33 comportamientos observables, **30 vinculados** a campos del
-registro del encuentro y **3 huecos** (§5). Un nivel incluye los anteriores.
+Once competencias (los once desafíos del currículo), 33 comportamientos observables, **29 vinculados** a campos del
+registro del encuentro y **4 huecos** (§5). Un nivel incluye los anteriores.
 
 *Actualizado el 2026-12-28 (`TD-250` resuelta, decisión docente del mismo día):* la cobertura **bajó** de 29 a 23, y
 bajó a propósito. Cada comportamiento declara ahora qué **pretende observar** —ejecución de una acción, priorización,
@@ -104,6 +104,7 @@ que cada motivo nombre un comportamiento que de verdad no se vincula.
 | R1-06·b1 | Distinguishes an immediate response from resolution of the patient's needs. | la evidencia estaría en la **reflexión posterior** |
 | R1-06·b2 | Checks remaining abnormalities and states what could recur. | la evidencia estaría en la **reflexión posterior** |
 | R2-04·b3 | Protects immediate patient needs while working through uncertainty. | sus campos son **de otra clase de observación** |
+| R3-01·b2 | Compares that action with monitored reassessment using the actual response. | sus campos son **de otra clase de observación** |
 
 **De diez a tres, sin una sola pregunta nueva (2026-12-28, tarde).** Por la mañana la cuarta clase dejó diez huecos;
 la decisión docente de la tarde —«prioriza la vinculación con evidencia ya disponible… evita aumentar
@@ -137,6 +138,24 @@ Lo que lo cerraría **no** es añadir una pregunta: `R2-04·b1` ya pide al resid
 presentación esperada. Sería una decisión docente —que un modelo de trabajo sin resolver pueda inferirse de una
 representación del problema que nombre lo que sigue abierto— o una ranura donde el residente diga qué **no** ha
 resuelto. Ninguna de las dos se toma aquí.
+
+**El cuarto hueco, y por qué los huecos suben (2026-12-30).** `R3-01·b2` («Compares that action with monitored
+reassessment using the actual response») **pasó** de observado a hueco, por la tercera afirmación del mandato:
+«registrar una decisión o una reevaluación no demuestra que el residente comprende sus consecuencias». La frase pide
+que el residente **compare**; los dos únicos campos que lleva son las casillas de la reevaluación, que dicen **qué**
+va a volver a mirar y **cuándo**, y no que haya comparado nada. Es el mismo argumento, palabra por palabra, con el
+que la decisión del 2026-12-28 retiró `priority` y `action.orders`.
+
+La regla ya no es una lista escrita a mano: es débil para razonamiento **todo** campo declarado para una clase que no
+exige razonamiento (`curricular_behaviors.WEAK_FOR_REASONING`, derivado de `EVIDENCE_OF_THE_KIND`). Medido antes de
+aplicarlo, derivar la regla da el mismo resultado —comportamiento por comportamiento— que añadir los dos campos a
+mano, así que lo que cambió es el fundamento y no el criterio. **Los huecos suben de 3 a 4, y se dice así**: es la
+única dirección en la que esta regla puede mover el conteo, y el mandato prohíbe inflar la cobertura para reducirlos.
+
+Lo que **no** hace: no retira la evidencia de un comportamiento que pretende sólo reevaluación —la casilla de la
+reevaluación sigue siendo la evidencia de su clase—. Lo que lo cerraría es evidencia en un campo de la clase que la
+frase pretende (`reasoning.problem_representation`, `reasoning.rationale`), que el encuentro ya pide en cada
+decisión: si este comportamiento debe leerse ahí es decisión docente y no se toma aquí.
 
 **Precisión nueva: la cobertura por clase.** Que un comportamiento esté vinculado ya no significa que **todas** las
 clases que su frase pretende tengan dónde leerse. `uncovered_kinds` lo dice en vez de taparlo: un comportamiento

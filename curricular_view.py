@@ -50,6 +50,23 @@ READABLE = ("state_before", "state_after", "available_information", "context", "
             "action", "expected_by_resident", "expected_by_model", "observed", "reassessment", "links")
 
 
+#: 2026-12-30: las rutas de una captura que **no** son evidencia de nadie, excluidas por su nombre y con su razón.
+#: No son campos vacíos ni ausencias: son texto fijo del módulo o metadatos de la propia captura, y un criterio que
+#: los nombrara quedaría `OBSERVED` por una constante que siempre está. Lo que se excluye es esto y nada más: las
+#: palabras del residente, el minuto en que las escribió y a qué decisión se refieren siguen disponibles.
+NOT_EVIDENCE_OF_ANYONE = {
+    "observed_by_resident.answers": "es el texto de la pregunta, no la respuesta",
+    "non_intervention.answers": "es el texto de la pregunta, no la respuesta",
+    "non_intervention.is_not": "es la leyenda fija de lo que esa casilla no significa",
+    "observed_by_resident.stands_in_place_of": "dice qué lectura ajena sustituye la casilla, no qué dijo nadie",
+}
+#: Asimetría declarada, no un olvido: `framing_use.handover_impression.answers` y su pareja son también el texto de
+#: una pregunta, y **siguen disponibles** porque entraron con `CT-4` y retirarlas cambiaría un conteo ya publicado por
+#: una razón que es un criterio y no un defecto. Ninguna entrada del léxico las nombra. Unificarlo es una decisión
+#: docente pendiente, y se deja a la vista en vez de resolverla en silencio.
+THE_FRAMING_QUESTION_TEXT_STAYS = ("framing_use.handover_impression.answers", "framing_use.recent_case_context.answers")
+
+
 def _paths_of_a_step() -> frozenset:
     """Every path a criterion may name, taken from a REAL step of this version of the record -- not from a list
     kept by hand, which would drift. A typo in a declaration must fail when the framework is declared, not read as
@@ -70,7 +87,8 @@ def _paths_of_a_step() -> frozenset:
                 walk(item, f"{path}.{key}" if path else str(key))
 
     walk(sample)
-    return frozenset(path for path in found if path.split(".")[0] in READABLE)
+    return frozenset(path for path in found
+                     if path.split(".")[0] in READABLE and path not in NOT_EVIDENCE_OF_ANYONE)
 
 
 #: Computed once, from the record itself.

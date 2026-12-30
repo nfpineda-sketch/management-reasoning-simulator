@@ -43,7 +43,10 @@ FRAMING_GAPS = ("R1-07·b1", "R2-03·b2")
 REFLECTION_GAPS = ("R1-06·b1", "R1-06·b2")
 #: El hueco de la cuarta clase, que la decisión docente del 2026-12-28 sobre `TD-250` **derivó** del propio
 #: comportamiento: tiene campos ligados y son de otra clase de observación que la que su frase pretende.
-EVIDENCE_CLASS_GAPS = ("R2-04·b3",)
+#: 2026-12-30: entra `R3-01·b2`. Pretende `CAUSAL_REASONING` y `REASSESSMENT`, y los unicos campos que lleva son
+#: las dos casillas de la reevaluacion, que son evidencia de SU clase y no de la comprension. Es la tercera
+#: afirmacion del mandato, aplicada como regla derivada; los huecos suben de 3 a 4 y se dice asi.
+EVIDENCE_CLASS_GAPS = ("R2-04·b3", "R3-01·b2")
 
 EVENT = {"trace_schema": "management_trace_v1", "decision_time_min": 0, "response_time_min": 5,
          "learner_input": "Give 250 mL of crystalloid and reassess in five minutes.",
@@ -75,7 +78,13 @@ def test_h1_the_remaining_gaps_are_three_and_each_one_says_what_it_lacks():
     De 29 ligados de 33 se pasa a 30, y de cuatro huecos a tres.
     """
     program = cr.emergency_medicine()
-    assert program["behaviors"] == 33 and program["bound"] == 30
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    assert program["behaviors"] == 33 and program["bound"] == 29
     gaps = program["mechanism_gaps"]
     assert sorted(item["behavior_id"] for item in gaps) == sorted(REFLECTION_GAPS + EVIDENCE_CLASS_GAPS)
     # cada hueco dice de QUÉ clase de problema se trata, de dónde se leyó y qué lo cerraría

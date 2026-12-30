@@ -75,9 +75,26 @@ def test_a_probe_of_an_undeclared_strategy_or_slot_is_refused():
 # -- dirección 1: manejos distintos, misma evidencia de competencia ----------------------------------------------
 @pytest.mark.parametrize("challenge", space.MEASURED_ON)
 def test_different_defensible_managements_give_evidence_of_the_same_competency(challenge):
+    """2026-12-30: `R3-01` deja de demostrarse ENTERA, y se dice por qué en vez de aflojar el veredicto.
+
+    La tercera afirmación del mandato --«registrar una decisión o una reevaluación no demuestra que el residente
+    comprende sus consecuencias»-- quitó a `R3-01·b2` su única evidencia exigible, que eran las dos casillas de la
+    reevaluación. En los cuatro manejos defendibles queda `NOT_ASSESSABLE_IN_THIS_ENCOUNTER`, **el mismo estado en
+    todos**, que es distinto de no haberlo hecho. Así que sobre lo que este encuentro puede evaluar la igualdad
+    sigue entera (2 de 2 en `R3-01`, 3 de 3 en los otros dos desafíos), y la competencia **como un todo** ya no la
+    demuestra este material. Bajar el umbral para que volviera a salir verde sería inflar la cobertura.
+    """
     found = space.equifinality(challenge)
-    assert found["verdict"] == "SAME_COMPETENCY_EVIDENCE_FROM_DIFFERENT_MANAGEMENTS"
-    assert found["behaviors_observed_in_every_strategy"] == found["behaviors_total"] >= 1
+    if challenge == "R3-01":
+        assert found["verdict"] == "NOT_DEMONSTRATED"
+        assert (found["behaviors_observed_in_every_strategy"], found["behaviors_total"]) == (2, 3)
+        falta = found["behaviors_that_are_not_observed"]
+        assert [item["behavior_id"] for item in falta] == ["R3-01·b2"]
+        assert falta[0]["state"] == cb.NOT_ASSESSABLE and falta[0]["the_same_in_every_strategy"] is True
+    else:
+        assert found["verdict"] == "SAME_COMPETENCY_EVIDENCE_FROM_DIFFERENT_MANAGEMENTS"
+        assert found["behaviors_observed_in_every_strategy"] == found["behaviors_total"] >= 1
+        assert found["behaviors_that_are_not_observed"] == []
     # y los manejos son de verdad distintos: si no lo fueran, la igualdad no diría nada
     assert found["the_managements_differ"]["differ_in_the_sequence"]
     assert found["the_managements_differ"]["distinct_order_sequences"] >= 2
@@ -186,7 +203,12 @@ def test_the_disjunctive_attribution_is_closed_and_the_closure_is_measured_in_bo
         callado = space.reading(challenge, space.defensible()[0], express=())
         expresado = space.reading(challenge, space.defensible()[0])
         assert [item for item in callado["behaviors"] if item["state"] == cb.OBSERVED] == [], challenge
-        assert all(item["state"] == cb.OBSERVED for item in expresado["behaviors"]), challenge
+        # 2026-12-30: con la evidencia expresada se observan todos los que este encuentro PUEDE evaluar. El único
+        # que no es `R3-01·b2`, que quedó sin evidencia exigible por la tercera afirmación del mandato y queda
+        # `NOT_ASSESSABLE_IN_THIS_ENCOUNTER` --nunca «no observado»-- (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`).
+        no_observados = [item for item in expresado["behaviors"] if item["state"] != cb.OBSERVED]
+        assert [item["behavior_id"] for item in no_observados] == ([] if challenge != "R3-01" else ["R3-01·b2"])
+        assert all(item["state"] == cb.NOT_ASSESSABLE for item in no_observados), challenge
     # y los tres comportamientos que el hallazgo nombraba siguen existiendo: no se cerró borrándolos
     nombrados = {"R1-04·b1", "R3-01·b2", "R2-01·b2"}
     vistos = {item["behavior_id"] for challenge in space.MEASURED_ON
@@ -249,5 +271,9 @@ def test_the_report_is_deterministic_and_approves_nothing():
     assert found["deterministic"] == {"model_calls": 0, "random": False, "clock": False}
     assert found["usable_with_residents"] is False
     assert found["approval"] == cb.PROPOSED
-    assert all(item["equifinality"]["verdict"] == "SAME_COMPETENCY_EVIDENCE_FROM_DIFFERENT_MANAGEMENTS"
-               for item in found["per_competency"].values())
+    # 2026-12-30: dos de los tres siguen demostrados y `R3-01` no, por `R3-01·b2`. Ver la prueba de la
+    # equifinalidad, que lo mide comportamiento por comportamiento.
+    veredictos = {key: item["equifinality"]["verdict"] for key, item in found["per_competency"].items()}
+    assert veredictos == {"R1-04": "SAME_COMPETENCY_EVIDENCE_FROM_DIFFERENT_MANAGEMENTS",
+                          "R2-01": "SAME_COMPETENCY_EVIDENCE_FROM_DIFFERENT_MANAGEMENTS",
+                          "R3-01": "NOT_DEMONSTRATED"}, veredictos

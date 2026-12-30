@@ -41,7 +41,15 @@ PATRON = "CLINICAL_MANAGEMENT_TRACE_EXAMPLE*.json"
 #: conteo que se calculara solo dejaría de delatar un sello que nadie declaró. Lo que el arnés protege --una sola
 #: raíz, cada eslabón con su archivo, sin ciclos, la misma evidencia debajo y la única colisión conservada-- se exige
 #: igual más abajo y no depende de este número.
-PUBLICADOS = 11
+#: 2026-12-30 (`TD-837`), conteo actualizado: 11 -> **12**. El que entra es
+#:   · `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_10.json` -- la versión `CT-5` del lector, que lleva al
+#:     registro las tres capturas del encuentro. El ejemplo publicado **no gana ninguna palabra de un
+#:     residente** --su encuentro no ofreció ninguna de las tres casillas--, y el sucesor se sella igual,
+#:     porque el contrato liga una representación a SU código y no a si el resultado cambió.
+#: Y **13** el mismo día: `CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_11.json`, que no lo trae un lector nuevo
+#: --la versión sigue en `CT-5`-- sino que `curricular_view.py` dejó fuera cuatro rutas de las capturas que no
+#: son evidencia de nadie, y su digesto es parte de lo que el registro dice de sí mismo.
+PUBLICADOS = 13
 
 #: El par cuya identidad colisiona a propósito: dos representaciones de la misma sucesión, conservadas íntegras.
 PAR_EN_PARALELO = ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_3.json",

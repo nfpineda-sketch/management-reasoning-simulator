@@ -328,7 +328,13 @@ def test_c5_the_reference_programme_reads_at_every_level_it_declares():
     # completo, con su clase y en las dos direcciones, se exige en `test_curricular_gap_closure.test_h1`. Lo que
     # esta prueba protege es otra cosa y no se movió: que el programa de referencia **lea en todos los niveles que
     # declara**, que es el bucle de abajo.
-    assert program["bound"] == 30 and len(program["mechanism_gaps"]) == 3
+    # 2026-12-30: 30 -> 29 vinculados y 3 -> 4 huecos. Lo movio la tercera afirmacion del mandato --«registrar
+    # una decision o una reevaluacion no demuestra que el residente comprende sus consecuencias»--, aplicada
+    # como regla derivada: es debil para razonamiento todo campo declarado para una clase que no exige
+    # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
+    # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
+    assert program["bound"] == 29 and len(program["mechanism_gaps"]) == 4
     for level in program["training_levels"]:
         framework = cr.framework_for(program, level=level)
         assert framework.source["may_read_evidence"] is True

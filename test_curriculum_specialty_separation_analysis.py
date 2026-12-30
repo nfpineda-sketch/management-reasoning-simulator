@@ -278,11 +278,25 @@ def attest(candidate_number: int, attestation: Mapping, *, specialty: str | None
                 "why": (f"una atestación de verificación necesita {', '.join(absent)}: sin eso no hay nada que "
                         f"declarar, y declararlo a medias sería decir que alguien lo verificó"),
                 "registered": False, "document_state": chosen["document_state"]}
+    # 2026-12-30 (`SP-1`): antes de construir nada, las precomprobaciones que **no** necesitan el documento. Medido
+    # antes de escribirlas: una atestación cuya versión era el nombre del archivo --la trampa que la propia
+    # recopilación anotó-- salía de aquí como «declaración preparada». Una precomprobación no verifica nada y no
+    # sustituye a nadie; sólo impide que una hoja mal rellenada llegue a parecerse a una verificación.
+    import test_curriculum_source_prechecks_analysis as prechecks
+    previas = prechecks.precheck(chosen["n"], attestation, specialty=specialty)
+    if previas["problems"]:
+        return {"schema": "curriculum_source_attestation_v1", "state": REFUSED, "candidate": chosen["n"],
+                "specialty": chosen["specialty"], "missing": [],
+                "prechecks": previas,
+                "why": ("la atestación no pasa las precomprobaciones que no necesitan el documento: "
+                        + "; ".join(f"{item['check']} ({item['field']})" for item in previas["problems"])),
+                "registered": False, "document_state": chosen["document_state"]}
     declared = cp.declare_document(specialty=chosen["specialty"], document_state=cp.VERIFIED, **said)
     return {
         "schema": "curriculum_source_attestation_v1", "state": PREPARED,
         "candidate": chosen["n"], "specialty": chosen["specialty"],
         "prepared_declaration": declared,
+        "prechecks": previas,
         "registered": False,
         "registry_unchanged": {key: item["document_state"] for key, item in cr.programs().items()},
         "what_would_still_be_needed": ("Al menos una competencia localizada en el documento, con su código, su "

@@ -17,6 +17,7 @@ competencia y una vacía no demuestra su falta; que el registro **lleve** el cam
 from __future__ import annotations
 
 import json
+import pathlib
 from typing import Any
 
 import pytest
@@ -254,7 +255,107 @@ def report() -> dict:
             "screen": what_the_screen_gains()}
 
 
-# == 5 · las guardas ================================================================================================
+# == 5 · el documento, escrito desde la medición y nunca a mano ====================================================
+ROOT = pathlib.Path(__file__).resolve().parent
+DOCUMENT = "docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md"
+#: El apéndice: lo que este documento **no** es, dicho al pie y no en el cuerpo, para que no se lea como un permiso.
+APPENDIX = ("---\n\n"
+            "**Lo que este documento no es.** Ni una aprobación de marco, ni una concesión de etapa, ni una lectura "
+            "curricular de nadie, ni un puntaje, ni una validación clínica o educativa. Las seis etapas siguen "
+            "`NOT_GRANTED` y la sexta explícitamente no concedida. Ninguna de las tres casillas se abrió: las tres "
+            "compuertas siguen **apagadas por omisión** y, con ellas apagadas, lo que ve el residente **no cambia**.\n")
+
+
+def render_all() -> str:
+    """El documento entero, desde `report()` y desde la reconciliación. Ningún número se escribe a mano."""
+    import test_curricular_coverage_reconciliation_analysis as cr
+    said, tercera = report(), None
+    try:
+        tercera = cr.the_third_claim()
+    except Exception:                                     # pragma: no cover - la capa vecina no es una dependencia
+        tercera = None
+    parts = ["# Fase 13 · Las capturas del encuentro llegan al registro, y la reevaluación deja de bastar", "",
+             "**Fecha:** 2026-12-30 · **Lector:** `" + ct.VERSION + "` · **Capa de análisis:** `" + VERSION + "`", "",
+             "Dos reparaciones de una misma raíz: el registro determinista **no leía** lo que el residente escribía "
+             "en las tres casillas del encuentro, y el currículo contaba como evidencia de comprensión causal unos "
+             "campos que sólo muestran qué se vuelve a mirar y cuándo. Ninguna de las dos añade una casilla, una "
+             "pregunta ni un cuestionario: la primera **lee** lo que ya se escribía y la segunda **deriva** una "
+             "regla que ya estaba dicha en la documentación de la función que la aplica.", "",
+             "## 1 · ANTES y DESPUÉS de las tres capturas", "",
+             "| captura | de dónde sale | ANTES (" + said["before"]["source"] + ") | DESPUÉS |", "|---|---|---|---|"]
+    por_ranura = {row["slot"]: row for row in said["slots"]["slots"]}
+    for path, module, key, origin in CAPTURE_SLOTS:
+        fila = por_ranura[path]
+        antes = "no llegaba" if module.__name__ in said["before"]["captures_that_did_not"] else "llegaba"
+        ahora = ("la ranura existe" if fila["the_record_has_the_slot"] else "la ranura NO existe")
+        ahora += (" y lleva las palabras del residente" if fila["and_it_carries_words_here"]
+                  else ", y las palabras llegan por el puente de la pantalla (abajo)")
+        ahora += "; un marco puede nombrarla" if fila["a_curriculum_may_name_it"] else "; NINGÚN marco puede nombrarla"
+        parts.append(f"| `{path}` | {origin} (`{module.__name__}.{key}`) | {antes} | {ahora} |")
+    extremo = said["end_to_end"]
+    parts += ["",
+              "De extremo a extremo, por la pantalla real (`" + extremo["read_through"] + "`) y con las tres "
+              "compuertas encendidas en el arnés, las tres frases centinela caen **cada una en su ranura** —"
+              + ", ".join(f"`{name}`" for name in sorted(extremo["and_in_which_slot"])
+                          if extremo["and_in_which_slot"][name]) +
+              "—, el minuto en que se escribió **viaja con ellas** "
+              f"(`written_at_min == {extremo['the_minute_travels']['retrospective']['written_at_min']}`, y la "
+              "respuesta de encuadre se reconoce como escrita **después** de la primera decisión: "
+              f"`{extremo['the_minute_travels']['framing_was_written_after_the_first_decision']}`), y lo que la "
+              "pantalla lee no lleva ningún valor "
+              f"derivado del modelo (`model_derived_values_in_what_the_screen_reads == "
+              f"{extremo['model_derived_values_in_what_the_screen_reads']}`). El control: la lectura que hace el "
+              "propio simulador **no** lleva palabras de nadie "
+              f"(`{extremo['the_simulators_own_reading_carries_no_resident_words']}`).", "",
+              "## 2 · Qué gana la pantalla, y qué no", ""]
+    pantalla = said["screen"]
+    parts += [f"Con las compuertas apagadas la pantalla escribe **{pantalla['count']}** de estas líneas: lo que ve "
+              f"el residente **no cambia**. Con una captura escrita escribe **{pantalla['count_with_a_capture']}**, y "
+              "son las de sus propias palabras. Ninguna de las nuevas dice que la casilla quedara vacía "
+              f"(`no_line_says_the_box_was_empty == {pantalla['no_line_says_the_box_was_empty']}`): una ausencia no "
+              "debe parecerse a una omisión.", ""]
+    if tercera:
+        parts += ["## 3 · La reevaluación deja de bastar para la comprensión causal", "",
+                  "El mandato del 2026-12-30 dice que «registrar una decisión o una reevaluación no demuestra que el "
+                  "residente comprende sus consecuencias». Estaba implementado para las órdenes y la priorización, y "
+                  "**no** para la reevaluación. Se aplicó **derivando** la regla de las propias declaraciones del "
+                  "repositorio —es débil para razonamiento todo campo de una clase que no exige razonamiento— en vez "
+                  "de añadir dos nombres a una lista escrita a mano.", "",
+                  "| | ANTES | DESPUÉS |", "|---|---|---|",
+                  f"| comportamientos vinculados | {tercera['bound_before']} | {tercera['bound_today']} |",
+                  f"| huecos declarados | {tercera['gaps_before']} | {tercera['gaps_today']} |", "",
+                  "**Los huecos suben de " + str(tercera["gaps_before"]) + " a " + str(tercera["gaps_today"]) +
+                  "**, y se dice así: es la única dirección en la que esta regla puede mover el conteo, y el mandato "
+                  "prohíbe inflar la cobertura. El comportamiento que se movió es "
+                  f"`{tercera['behaviors_that_changed'][0]}`, y se movió por la razón que la regla mide y no por una "
+                  "lista: sus únicos campos requeridos eran "
+                  f"{', '.join('`' + name + '`' for name in tercera['why_each_changed'][0]['its_only_required_fields_before'])}"
+                  f", y lo que pretende observar incluye {tercera['why_each_changed'][0]['missing_evidence_for'][0]}.",
+                  "",
+                  "Lo que **no** hace: no retira la evidencia de un comportamiento que pretende sólo reevaluación. La "
+                  "casilla de la reevaluación sigue siendo la evidencia de su clase; lo que no es, es evidencia de "
+                  "haber comprendido la consecuencia.", ""]
+    parts += ["## 4 · Lo que queda abierto", "",
+              "* **`TD-838`** · `curricular_linkage.link()` sigue informando el comportamiento movido como vinculado "
+              "y como alcanzando el registro, porque llega por una **segunda ruta** —una capacidad declarada— que no "
+              "pasa por `requirement_of`. Las dos capas discrepan sobre el mismo comportamiento. Está **medido y no "
+              "reparado**: cuál de las dos rutas manda es una decisión docente.", "",
+              "* **`non_intervention_capture` no está cableada a ninguna pantalla.** El lector existe y la ranura "
+              "del registro también; la casilla, no. Cablearla pondría una casilla nueva en el encuentro, que es "
+              "exactamente lo que el mandato acota: queda declarada y sin hacer.", "",
+              "* **La regla conjuntiva de `TD-250`** sigue medida y sin adoptar; su alcance bajó de 12 a 10 "
+              "comportamientos al pasar los dos campos de la reevaluación a corroborantes.", "",
+              APPENDIX]
+    return "\n".join(parts).rstrip("\n") + "\n"
+
+
+def write_document(root=None) -> pathlib.Path:
+    path = pathlib.Path(root or ROOT) / DOCUMENT
+    path.write_text(render_all(), encoding="utf-8")
+    return path
+
+
+# == 6 · las guardas ================================================================================================
 def test_a1_las_cuatro_ranuras_existen_y_un_curriculo_puede_nombrarlas():
     said = slots_of_the_record()
     assert said["reader_version"] == "CT-5", said["reader_version"]
@@ -338,3 +439,28 @@ def test_a6_nada_de_esto_es_un_puntaje():
 def test_a7_las_compuertas_siguen_apagadas_por_omision(name):
     module = {"retrospective_capture": rc, "framing_capture": fc, "non_intervention_capture": ni}[name]
     assert ep._gate_is_off(module) is True
+
+
+# == 7 · el documento se regenera desde la medición ==================================================================
+def test_a8_el_documento_publicado_es_el_que_esta_medicion_escribe():
+    """Un documento generado nunca se edita a mano: si el árbol y la medición difieren, esto falla.
+
+    No compara prosa: compara el archivo con lo que el escritor produce **ahora**, que es la única forma de que una
+    cifra del documento no pueda quedarse atrás de lo que el código mide.
+    """
+    publicado = (ROOT / DOCUMENT).read_text(encoding="utf-8")
+    assert publicado == render_all(), "regenera con write_document(): el documento no se edita a mano"
+
+
+def test_a9_el_documento_dice_los_dos_antes_y_los_dos_despues():
+    texto = (ROOT / DOCUMENT).read_text(encoding="utf-8")
+    import test_curricular_coverage_reconciliation_analysis as cr
+    said = cr.the_third_claim()
+    assert f"| comportamientos vinculados | {said['bound_before']} | {said['bound_today']} |" in texto
+    assert f"| huecos declarados | {said['gaps_before']} | {said['gaps_today']} |" in texto
+    # y lo dice sin adorno, en la dirección que el mandato obliga a declarar
+    assert f"**Los huecos suben de {said['gaps_before']} a {said['gaps_today']}**" in texto
+    assert said["behaviors_that_changed"][0] in texto
+    # los tres residuos abiertos, por nombre
+    for nombre in ("TD-838", "non_intervention_capture", "TD-250"):
+        assert nombre in texto

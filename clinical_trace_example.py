@@ -101,6 +101,17 @@ CHAIN = (
      "La representacion cambia porque la version del lector es parte de lo que el registro dice de si mismo, y el "
      "contrato de versionado manda un sucesor, no una correccion. Las diez representaciones anteriores siguen byte "
      "por byte bajo su propia version."),
+    ("CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_11.json", "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_11",
+     "2026-12-30",
+     "la capa de lectura curricular dejo FUERA cuatro rutas de las capturas nuevas que no son evidencia de nadie: "
+     "el texto de la pregunta de dos de ellas, la leyenda fija de lo que la casilla de no-intervencion NO significa, "
+     "y el campo que dice que lectura ajena sustituye la retrospectiva. Un criterio que nombrara una de esas cuatro "
+     "quedaria OBSERVED por una constante que siempre esta, que es justo la degeneracion que `TD-250` prohibe. Lo "
+     "que el residente escribio, el minuto en que lo escribio y a que decision se refiere siguen disponibles: lo que "
+     "se retira es metadato, no una palabra de nadie. ESTE ejemplo no cambia ni un valor --su encuentro no ofrecio "
+     "ninguna de las tres casillas-- y la representacion cambia porque el digesto de `curricular_view.py` es parte "
+     "de lo que el registro dice de si mismo. El contrato de versionado manda un sucesor, no una correccion: las "
+     "once representaciones anteriores siguen byte por byte bajo su propio codigo."),
 )
 #: La cadena resuelta a rutas, en el mismo orden.
 RECORDS = tuple((ROOT / "docs" / "revision" / name, record_id) for name, record_id, _, _ in CHAIN)

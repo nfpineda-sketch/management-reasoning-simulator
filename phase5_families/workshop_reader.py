@@ -13,16 +13,21 @@ La aplicación corre **sin** él, y el taller declara entonces que la fisiologí
 """
 from __future__ import annotations
 
-from . import arrival, draft_course
+from . import arrival, draft_course, draft_evolution
 
-__all__ = ["arrival", "draft_course", "reader"]
+__all__ = ["arrival", "draft_course", "draft_evolution", "reader"]
 
 
 class _Reader:
-    """Los dos módulos que el taller necesita, y nada más."""
+    """Los módulos que el taller necesita, y nada más.
+
+    `evolution` se añadió el 2026-12-30 con el quinto verbo: correr la enfermedad del borrador y sus alternativas de
+    manejo. Como los otros dos, es **sólo** un lector: no decide, no concede y no cambia lo que ve un residente.
+    """
 
     arrival = arrival
     draft_course = draft_course
+    evolution = draft_evolution
 
 
 def reader() -> _Reader:

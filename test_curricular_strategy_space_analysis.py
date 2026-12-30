@@ -306,6 +306,13 @@ def equifinality(challenge_id: str, strategy_ids: Sequence[str] | None = None, *
         "behaviors": per_behavior,
         "behaviors_with_one_state": len(same), "behaviors_observed_in_every_strategy": len(observed),
         "behaviors_total": len(per_behavior),
+        # 2026-12-30: POR QUÉ no se demuestra, cuando no se demuestra. Se añade al lado del veredicto y no se
+        # afloja el veredicto: un comportamiento que el encuentro no puede evaluar no se cuenta como observado, y
+        # decir cuál es y en qué estado quedó es lo que permite leer el resultado sin suponerlo.
+        "behaviors_that_are_not_observed": [
+            {"behavior_id": item["behavior_id"], "state": item["state"],
+             "the_same_in_every_strategy": item["one_state_across_the_strategies"]}
+            for item in per_behavior if item not in observed],
         "verdict": ("SAME_COMPETENCY_EVIDENCE_FROM_DIFFERENT_MANAGEMENTS"
                     if len(observed) == len(per_behavior) and len(sequences) > 1
                     else "NOT_DEMONSTRATED"),
