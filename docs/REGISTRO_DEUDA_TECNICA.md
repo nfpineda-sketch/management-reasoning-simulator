@@ -11130,7 +11130,7 @@ compara las filas vivas contra el registro almacenado y está **roja desde `fc41
 existiera cualquiera de los tres paquetes nuevos—, porque `TD-512` adaptó la guarda del grafo y no adaptó esa comparación;
 sigue roja después de este cambio, ahora con 7 filas de diferencia en vez de 4 (las 3 nuevas más las 3 reclasificadas).
 **No se tocó**: su adaptación es la de otro cierre, y hacerla aquí sería adoptar una posición sobre la omisión de `TD-512`.
-Queda en `TD-804`.
+Queda en `TD-822`.
 
 **Diagnóstico original, tal como se escribió:**
 
@@ -11259,6 +11259,28 @@ sin escritores de enfermedad (`cc.run(anchors, (), …)`), y sin ellos no hay d�
 los 60 minutos con pulsión simpática 0,0. Esa inercia explica también por qué `acs_70f_left_main` fue el único que se
 movió: era el único cuyo **arribo** declaraba deuda, exceso y reserva.
 
+**Añadido al integrar la cabeza publicada `7b7acd4d`, y es un defecto del contrato, no de los registros.** Las dos
+pruebas de sellado fallaron, y medido campo por campo en los dos registros se movió **una sola** pieza del
+`generating_code` —el SHA de `runtime_shadow_families.py`, porque ganó 227 líneas del control de la fuente del
+laboratorio (`0861bbe6`) sin tocar **ni una** del adaptador de ACS ni del mapeo del arribo— mientras el digesto del
+núcleo, el de los pines, los dos módulos de análisis y **los doce campos de contenido** quedaban **idénticos**. Una
+huella de archivo entero sobre un módulo que crece por razones ajenas hace que cada integración inocua pida un
+registro nuevo: es el mismo defecto que hoy tiene rojas las tres pruebas de `test_phase5_routing_priority.py`, y que
+`TD-481` resolvió encadenando sucesores.
+
+**No se emitió sucesor, porque el defecto estaba en la prueba y el contrato ya traía la regla.** §2 regla 3 de
+`docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md`: la regeneración se compara byte a byte **sólo bajo el mismo código
+generador**; bajo otro, el registro guardado se verifica por lo que es. Mi prueba comparaba sin condición. Ahora se
+exige **siempre** que el **contenido** sea lo que el árbol mide, los bytes sólo bajo el mismo código, y bajo otro
+código se mide qué se movió: las piezas derivadas del contenido —digesto del núcleo y de los pines— tienen que seguir
+iguales, así que una integración que mueva el núcleo no se cuela. El disparador de un sucesor pasa a ser **que el
+contenido cambie**. Los dos registros siguen byte por byte, el pin del índice no se tocó e `index_problems()` sigue
+`[]`. Control de que la compuerta no quedó sin dientes: cae si se mueve el contenido (pidiendo un sucesor), si hay
+mismo código y bytes distintos, y si se mueve el digesto del núcleo.
+
+**Recomendación que excede este encargo:** declarar la huella de una pieza por **lo que aporta** —una función, una
+tabla— y no por los bytes del archivo que la contiene. Cerraría también las tres rojas de enrutado.
+
 Expediente: `docs/PHASE12_TD803_MEASUREMENT_SUCCESSION.md`. Abre `TD-804`, que es la parte clínica y no se tapa.
 
 Lo que decía al abrirse, conservado:
@@ -11279,7 +11301,7 @@ prohíbe actualizar a los valores de hoy.
 **Criterio de retiro:** que la decisión diga si la medición publicada se regenera contra el árbol reparado —y con qué
 registro sucesor— o si el censo de casos del adaptador de ACS vuelve a uno.
 
-### TD-804 — la comparación del inventario de lectores contra el registro almacenado no se adaptó con TD-512
+### TD-822 — la comparación del inventario de lectores contra el registro almacenado no se adaptó con TD-512
 
 **ABIERTA (2026-12-30).** `test_phase3_gi_preauthority_review.py::test_the_reader_inventory_is_the_live_ast_scan_and_every_site_is_classified`
 compara las filas vivas de `reader_audit` contra las **119** del registro almacenado de P3-201, parcheadas a mano con las
@@ -12278,6 +12300,26 @@ Y no se relajó ninguna guarda para obtener verde: la prueba queda **roja y decl
 **Criterio de retiro:** una decisión docente elige 1 o 2; entonces `test_u25` vuelve a medir lo que dice medir.
 
 ### TD-804 — el arribo certificado de ACS no lee la severidad de llegada, y el mapeo no lo declara
+
+> **COLISIÓN DE NÚMERO, RESUELTA el 2026-12-30 al integrar, y al revés de la recomendación.** `TD-804` estuvo usado
+> **dos veces** durante unas horas, por dos líneas de trabajo que corrieron en paralelo y se publicaron el mismo día:
+> la comparación del inventario de lectores contra el registro almacenado, abierta al cerrar `TD-800`, y ésta, la
+> severidad de llegada de ACS, abierta al cerrar `TD-803`.
+>
+> **Esta entrada conserva `TD-804` y la de los lectores pasó a `TD-822`**, que estaba libre en todo el repositorio
+> publicado. La línea que corrió la medición recomendaba lo contrario —que lo conservara la de los lectores, por estar
+> en la secuencia numérica y citada en el documento de triaje—, y quien integra decidió al revés por una razón que
+> pesa más que el orden: **las citas de esta entrada están dentro de dos registros sellados e inmutables**,
+> `docs/revision/PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json` y `docs/revision/PHASE12_MECHANISM_MATRIX_SUCCESSOR.json`,
+> en su campo `open_finding`, fijados por sus bytes en el índice; las de los lectores viven sólo en prosa editable
+> (`docs/PHASE11_CERT_TRIAGE.md` y el encabezado de `TD-822`, aquí arriba). Renumerar la de los lectores **no toca
+> nada sellado y no obliga a emitir ningún registro sucesor**; renumerar ésta habría cambiado el `open_finding` que
+> los dos generadores producen, y por tanto el contenido de los dos registros, que es justamente lo que la regla 3
+> del contrato `P3-388` define como el disparador de un sucesor. Se evitó así una cadena de sucesores causada por una
+> renumeración, que no mueve ninguna cifra.
+>
+> **Ninguna de las dos entradas se reescribió** y los dos registros sellados no se tocaron: siguen byte por byte, con
+> su `open_finding` intacto y correcto, porque llevan dentro el texto completo del hallazgo y no sólo su número.
 
 **ABIERTA (2026-12-30), rama `phase-12-td803`. Es la mitad clínica de `TD-803`, y se deja abierta a propósito: no es
 una cifra que reajustar.**

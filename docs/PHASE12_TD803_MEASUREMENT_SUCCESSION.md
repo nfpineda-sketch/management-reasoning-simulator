@@ -151,14 +151,72 @@ reajustar: declarar una severidad de llegada para un caso de ACS significa elegi
 de oxígeno, exceso de lactato, razón de entrega), que es exactamente lo que el mandato reserva. Es la misma pregunta
 que `C-D0` ya tenía abierta para la hemorragia digestiva, ahora también para ACS.
 
+## 6 bis · Un defecto del contrato que la integración destapó, con su medición (y por qué **no** hay sucesor)
+
+Al integrar la cabeza publicada (`7b7acd4d`) en esta rama, las dos pruebas de sellado fallaron con «el registro
+guardado no es el que este código genera». **Medido campo por campo, en los dos registros:**
+
+| Pieza del `generating_code` | Antes | Después |
+|---|---|---|
+| `clinical_core` (digesto del núcleo) | `b941a298…` | **igual** |
+| `test_phase2_amendment_4_invariance.py::pins` | `e9dd3fba…` | **igual** |
+| `test_mechanism_matrix_analysis.py` | `d611dd99…` | **igual** |
+| `test_family_consolidation_analysis.py` | `93a82dc0…` | **igual** |
+| `runtime_shadow_families.py` | `520edf82…` | **`9414146…` — se movió** |
+
+Y **los doce campos de contenido quedaron idénticos**: las quince trayectorias, el digesto del conjunto, las diez
+cifras superadas con su clase y su motivo, todo. Lo que movió el SHA fue que `runtime_shadow_families.py` ganó 227
+líneas del **control de la fuente del laboratorio** (`0861bbe6`), sin tocar **ni una** del adaptador de ACS, de
+`bank_arrival`, de `anchors_from_truth` ni de `arrival_truth`: medido, 0 líneas del diff tocan esos nombres.
+
+**Es decir: una huella de archivo entero sobre un módulo que crece por razones ajenas hace que cada integración
+inocua pida un registro nuevo.** Es el mismo defecto que hoy tiene rojas las tres pruebas de
+`test_phase5_routing_priority.py` (`TD-481` ya lo vio una vez, y lo resolvió encadenando sucesores).
+
+**Lo que hice, y por qué no es emitir un sucesor.** El defecto estaba en **mi prueba**, no en los registros: el
+contrato ya trae la regla y yo no la había aplicado. `docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md` §2, regla 3: «Una
+regeneración se compara con el registro guardado **sólo bajo el mismo código generador** (`same_generating_code`);
+bajo otro código, el registro guardado se verifica por lo que es». Mi prueba comparaba byte a byte sin condición, que
+es exactamente la salida que la regla 3 sustituye. Ahora:
+
+- **siempre** se exige que **el contenido** del registro sea lo que el árbol mide hoy, cifra por cifra;
+- la igualdad **byte a byte** se exige sólo bajo el mismo código generador;
+- bajo otro código se mide **qué** se movió, y las piezas que se derivan del *contenido* y no de los bytes de un
+  archivo —el digesto del núcleo y el digesto de los pines— tienen que seguir iguales: una integración que mueve el
+  núcleo **no** se cuela por esa rama.
+
+Así, el disparador de un sucesor pasa a ser **que el contenido cambie**, que es lo que el contrato quiere decir, y no
+que alguien añada una función a un módulo vecino. Los dos registros siguen **byte por byte** donde estaban, el pin del
+índice no se tocó y `index_problems()` sigue `[]`.
+
+**El control de que esto no dejó la prueba sin dientes** (`test_the_sealing_gate_bites_in_both_of_its_branches`,
+sobre copias en memoria, sin tocar archivos): si el **contenido** se mueve, cae y el mensaje pide un **sucesor**; con
+el mismo código generador y bytes distintos, cae; y si se mueve el **digesto del núcleo**, cae aunque el contenido
+coincida. Lo único que no cae es el caso real de hoy: otra SHA de archivo, ninguna cifra movida.
+
+**Recomendación, no aplicada porque excede este encargo:** que el contrato permita declarar la huella de una pieza
+por **lo que esa pieza aporta** (una función, una tabla) y no por los bytes del archivo que la contiene. Eso cerraría
+también las tres rojas de enrutado sin encadenar más sucesores.
+
+## 6 ter · Colisión del número `TD-804`, declarada y no resuelta
+
+Al integrar la cabeza publicada apareció que **`TD-804` está usado dos veces**: la línea de `TD-800` abrió con ese
+número «la comparación del inventario de lectores contra el registro almacenado», y este ciclo abrió con el mismo
+número la severidad de llegada de ACS. Las dos entradas están publicadas y **ninguna se reescribe**; los dos registros
+sellados de esta sucesión citan `TD-804` en `open_finding` y están fijados por sus bytes, así que renumerar no los
+alcanza. Cuál conserva el número es **decisión de quien integra**. Recomendación y coste, en la nota de la propia
+entrada del registro de deuda: que la de los lectores lo conserve y ésta pase a `TD-822` (libre, 0 menciones), con los
+registros sellados diciendo todavía `TD-804` — lo que no pierde nada, porque llevan dentro el **texto completo** del
+hallazgo.
+
 ## 7 · Implementado · efectivamente probado · pendiente
 
 **Implementado.** Los dos pines sucesores (`AFTER_TD597`/`AFTER_TD597_DIGEST`, `mm.MEASURED_SUCCESSOR_1`,
 `fca.MEASURED_SUCCESSOR_1`), la reconstrucción del `BEFORE`, los dos registros sellados e indexados, los cinco
 controles adversariales y este documento.
 
-**Efectivamente probado.** `test_mechanism_matrix.py` + `test_phase2_amendment_4_invariance.py`: **64 aprobadas, 0
-fallas** con la vista previa, y **24 aprobadas · 40 saltadas** sin ella (las dos que antes fallaban, aprobadas).
+**Efectivamente probado.** `test_mechanism_matrix.py` + `test_phase2_amendment_4_invariance.py`: **65 aprobadas, 0
+fallas** con la vista previa sobre la cabeza integrada `7b7acd4d`, y **24 aprobadas · 40 saltadas** sin ella (las dos que antes fallaban, aprobadas).
 Robusto al orden: con el control que muta el adaptador corrido **primero**, 40 aprobadas. El `BEFORE` se reconstruye
 byte a byte. `clinical_core/`: 0 líneas de diff. Censo de módulos raíz: **370**, sin cambio.
 

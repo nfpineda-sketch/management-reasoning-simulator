@@ -216,7 +216,7 @@ que **otra rama** tiene en curso, así que aquí se declara y no se toca (`TD-80
 > alcanza a **más de una prueba**: `test_phase3_site_isolation.py::test_k1` falla por lo mismo y no está entre las 124
 > porque la corrida `52653667866` no incluyó ese archivo; y
 > `test_phase3_gi_preauthority_review.py::test_the_reader_inventory_is_the_live_ast_scan_and_every_site_is_classified`
-> está roja desde `fc4160eb` por una omisión de `TD-512` (`TD-804`). Lo que sí se confirma tal cual: **los lectores vivos
+> está roja desde `fc4160eb` por una omisión de `TD-512` (`TD-822`). Lo que sí se confirma tal cual: **los lectores vivos
 > siguen en 32** y el pin de 57 módulos se cumplía.]*
 
 **D · el pin de etapa de la quinta** (`test_phase2_amendment_5_lineage.py::test_d1…`). Verde en la base, roja en el
@@ -275,5 +275,5 @@ Tampoco toca `CLAUDE.md`, las guardas de aislamiento ni la contradicción `TD-66
 
 **Deudas abiertas por este triaje:** `TD-800` (los tres sitios lectores sin clasificar), `TD-801` (el pin de etapa de la
 quinta), `TD-802` (el número de línea fijado, previo) y `TD-803` (las dos mediciones que dejó atrás la reparación de
-`TD-597`). *[2026-12-30: `TD-800`, `TD-801` y `TD-802` **cerradas**; al cerrar `TD-800` se abrió `TD-804`, la comparación
+`TD-597`). *[2026-12-30: `TD-800`, `TD-801` y `TD-802` **cerradas**; al cerrar `TD-800` se abrió `TD-822`, la comparación
 del inventario de lectores contra el registro almacenado, roja desde `fc4160eb` y fuera de las 124.]*
