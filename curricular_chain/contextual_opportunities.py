@@ -21,7 +21,8 @@ caen sobre una clase existente; tres no caen sobre ninguna, y eso es el hallazgo
 LA PROHIBICIÓN DEL MANDATO VIAJA EN CADA FILA
 -----------------------------------------------
 «La evidencia de ejecución no demuestra por sí sola razonamiento o comprensión.» El repositorio ya mide qué campos
-son débiles para eso (`WEAK_FOR_REASONING`: `priority` y `action.orders`), y cada oportunidad dice si su evidencia
+son débiles para eso (`WEAK_FOR_REASONING`, que desde el 2026-12-30 se **deriva** de las clases de observación
+y cubre también las dos casillas de la reevaluación), y cada oportunidad dice si su evidencia
 descansa sólo en ellos. La más débil de las siete no descansa en un campo flojo: descansa en la **ausencia** de uno,
 que es menos aún, y por eso es la única para la que esta capa concluye que hace falta una casilla.
 

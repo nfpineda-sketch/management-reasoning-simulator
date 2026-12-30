@@ -307,6 +307,13 @@ def render_all() -> str:
               f"{extremo['model_derived_values_in_what_the_screen_reads']}`). El control: la lectura que hace el "
               "propio simulador **no** lleva palabras de nadie "
               f"(`{extremo['the_simulators_own_reading_carries_no_resident_words']}`).", "",
+              "Un marco curricular puede **nombrar** estas ranuras (`curricular_view.READABLE`), y cuatro rutas de "
+              "las capturas quedaron **fuera** a propósito (`NOT_EVIDENCE_OF_ANYONE`): el texto de la pregunta de "
+              "dos de ellas, la leyenda fija de lo que la casilla de no-intervención no significa, y el campo que "
+              "dice qué lectura ajena sustituye la retrospectiva. Un criterio que nombrara una de esas cuatro "
+              "quedaría observado por una constante que siempre está, que es la degeneración que `TD-250` prohíbe. "
+              "Que una ranura esté disponible **no** declara ninguna oportunidad ni liga nada: el léxico compartido "
+              "no ganó ni una entrada, y declarar una para «lo que dijo que vio» es una decisión docente.", "",
               "## 2 · Qué gana la pantalla, y qué no", ""]
     pantalla = said["screen"]
     parts += [f"Con las compuertas apagadas la pantalla escribe **{pantalla['count']}** de estas líneas: lo que ve "
@@ -336,7 +343,7 @@ def render_all() -> str:
                   "casilla de la reevaluación sigue siendo la evidencia de su clase; lo que no es, es evidencia de "
                   "haber comprendido la consecuencia.", ""]
     parts += ["## 4 · Lo que queda abierto", "",
-              "* **`TD-838`** · `curricular_linkage.link()` sigue informando el comportamiento movido como vinculado "
+              "* **`TD-842`** · `curricular_linkage.link()` sigue informando el comportamiento movido como vinculado "
               "y como alcanzando el registro, porque llega por una **segunda ruta** —una capacidad declarada— que no "
               "pasa por `requirement_of`. Las dos capas discrepan sobre el mismo comportamiento. Está **medido y no "
               "reparado**: cuál de las dos rutas manda es una decisión docente.", "",
@@ -345,6 +352,9 @@ def render_all() -> str:
               "exactamente lo que el mandato acota: queda declarada y sin hacer.", "",
               "* **La regla conjuntiva de `TD-250`** sigue medida y sin adoptar; su alcance bajó de 12 a 10 "
               "comportamientos al pasar los dos campos de la reevaluación a corroborantes.", "",
+              "* **Asimetría declarada**, no un olvido: `framing_use.*.answers` es también el texto de una pregunta y "
+              "**sigue disponible**, porque entró con `CT-4` y retirarla cambiaría un conteo ya publicado por un "
+              "criterio y no por un defecto. Ninguna entrada del léxico la nombra. Unificarlo es decisión docente.", "",
               APPENDIX]
     return "\n".join(parts).rstrip("\n") + "\n"
 
@@ -462,5 +472,5 @@ def test_a9_el_documento_dice_los_dos_antes_y_los_dos_despues():
     assert f"**Los huecos suben de {said['gaps_before']} a {said['gaps_today']}**" in texto
     assert said["behaviors_that_changed"][0] in texto
     # los tres residuos abiertos, por nombre
-    for nombre in ("TD-838", "non_intervention_capture", "TD-250"):
+    for nombre in ("TD-842", "non_intervention_capture", "TD-250"):
         assert nombre in texto

@@ -206,7 +206,7 @@ def test_c1_quedan_veinticinco_vinculados_y_ocho_no():
     # `RECENT_CASE_CONTEXT`, cuyos caminos estan cableados. Es una SEGUNDA ruta que no pasa por
     # `curricular_behaviors.requirement_of`, asi que las dos capas discrepan sobre el mismo comportamiento.
     # Se declara y NO se arregla aqui: si un camino de capacidad cuenta como la evidencia de la clase que la
-    # frase pretende es decision docente (`TD-838`, `docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`).
+    # frase pretende es decision docente (`TD-842`, `docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`).
     assert said["behaviors"] == 33 and said["linked"] == 30 and said["unlinked"] == 3
     assert said["through_the_record"] == 29 and said["through_a_capability"] == 5
 
@@ -350,7 +350,7 @@ def test_d5_la_vinculacion_tecnica_llega_al_registro_en_los_veinticinco():
     # `RECENT_CASE_CONTEXT`, cuyos caminos estan cableados. Es una SEGUNDA ruta que no pasa por
     # `curricular_behaviors.requirement_of`, asi que las dos capas discrepan sobre el mismo comportamiento.
     # Se declara y NO se arregla aqui: si un camino de capacidad cuenta como la evidencia de la clase que la
-    # frase pretende es decision docente (`TD-838`, `docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`).
+    # frase pretende es decision docente (`TD-842`, `docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`).
     assert dicho["linked"] == 30 and dicho["reaching_the_record"] == 30
     assert dicho["linked_without_a_path"] == []
     assert dicho["through_the_record"] == 29 and dicho["through_a_capability"] == 5

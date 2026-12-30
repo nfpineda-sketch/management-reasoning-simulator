@@ -366,7 +366,13 @@ def test_e3_la_evidencia_de_las_dos_reclasificaciones_esta_en_el_arbol():
     """Una reclasificación que sólo se apoya en un documento sería una afirmación; ésta se apoya en código."""
     import curricular_behaviors as cb
     import curricular_gap_kind as gk
-    assert cb.WEAK_FOR_REASONING == ("priority", "action.orders")
+    # 2026-12-30: el conjunto débil dejó de ser esa pareja escrita a mano y pasa a **derivarse** de
+    # `EVIDENCE_OF_THE_KIND`, por la tercera afirmación del mandato sobre la reevaluación. Lo que esta prueba
+    # protege --que las dos reclasificaciones se apoyen en código y no en un documento-- no cambia: los dos
+    # campos siguen declarados débiles, y ahora por la regla en vez de por la lista
+    # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, `TD-836`).
+    assert {"priority", "action.orders"} <= set(cb.WEAK_FOR_REASONING)
+    assert not (set(cb.WEAK_FOR_REASONING) & set(cb.STRONG_FOR_REASONING))
     assert hasattr(gk, "classify_binding")
     assert "`TD-531`" in (gk.classify_binding.__doc__ or "")
 

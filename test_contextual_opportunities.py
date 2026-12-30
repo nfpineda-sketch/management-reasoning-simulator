@@ -125,10 +125,17 @@ def test_b4_las_tres_sin_campo_que_no_son_relacion_estan_contestadas_cada_una_en
             assert dato["what_would_decide_it"], clave
 
 
-def test_b5_priorizar_descansa_solo_en_evidencia_debil_y_se_dice():
-    """La prohibición permanente viaja en la fila: `priority` ya está declarado débil para razonamiento."""
-    assert co.measured()["field_rests_only_on_weak_evidence"] == (co.PRIORITIZE,)
-    assert set(co.DECLARED[co.PRIORITIZE]["evidence_would_be"]) <= set(cb.WEAK_FOR_REASONING)
+def test_b5_priorizar_y_reevaluar_descansan_solo_en_evidencia_debil_y_se_dice():
+    """La prohibición permanente viaja en la fila: `priority` ya estaba declarado débil para razonamiento.
+
+    2026-12-30: **reevaluar** se le une, y es exactamente lo que dice la tercera afirmación del mandato --«registrar
+    una decisión o una reevaluación no demuestra que el residente comprende sus consecuencias»--. Las dos casillas
+    de la reevaluación siguen siendo la evidencia de SU clase (`REASSESSMENT`); lo que no son es evidencia de
+    razonamiento causal, y esta fila lo dice ahora de las dos oportunidades en vez de una.
+    """
+    assert co.measured()["field_rests_only_on_weak_evidence"] == (co.PRIORITIZE, co.REASSESS)
+    for clave in (co.PRIORITIZE, co.REASSESS):
+        assert set(co.DECLARED[clave]["evidence_would_be"]) <= set(cb.WEAK_FOR_REASONING), clave
 
 
 def test_b6_un_hueco_del_registro_no_es_un_desempeno_insuficiente():

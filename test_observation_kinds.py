@@ -262,7 +262,7 @@ def test_d3_lo_corroborante_viaja_en_su_propio_campo_en_los_cinco_desenlaces():
 # -- E · una sola fuente de vinculación (`TD-531`) ----------------------------------------------------------------
 
 def test_e1_las_tres_capas_coinciden_salvo_la_segunda_ruta_de_la_vinculacion():
-    """2026-12-30 (`TD-838`): las tres capas dejaron de dar el mismo número, y el sitio exacto se deja medido.
+    """2026-12-30 (`TD-842`): las tres capas dejaron de dar el mismo número, y el sitio exacto se deja medido.
 
     `curricular_linkage.link()` sigue contando **30** porque `R3-01·b2` le llega por una **segunda ruta** --una
     capacidad declarada cuyas rutas del registro sí están cableadas-- que no pasa por `requirement_of`. Las dos
@@ -275,7 +275,7 @@ def test_e1_las_tres_capas_coinciden_salvo_la_segunda_ruta_de_la_vinculacion():
     assert len([x for x in _todos().values() if x["bound"]]) == 29
     assert len(programa["mechanism_gaps"]) == 4
     # la discrepancia, declarada por sus números y no escondida: la lectura por campos baja con las demás, y las
-    # dos que cuentan la CAPACIDAD declarada se quedan en 30, que es la segunda ruta de `TD-838`.
+    # dos que cuentan la CAPACIDAD declarada se quedan en 30, que es la segunda ruta de `TD-842`.
     enlazado = cl.link(programa)
     assert enlazado["through_the_record"] == 29
     assert (enlazado["linked"], enlazado["reaching_the_record"]) == (30, 30)

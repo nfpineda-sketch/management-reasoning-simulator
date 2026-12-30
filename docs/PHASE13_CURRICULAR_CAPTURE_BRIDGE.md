@@ -15,6 +15,8 @@ Dos reparaciones de una misma raíz: el registro determinista **no leía** lo qu
 
 De extremo a extremo, por la pantalla real (`clinical_trace_view.trace_of (lo que llama la pantalla)`) y con las tres compuertas encendidas en el arnés, las tres frases centinela caen **cada una en su ranura** —`framing`, `non_intervention`, `retrospective`—, el minuto en que se escribió **viaja con ellas** (`written_at_min == 15`, y la respuesta de encuadre se reconoce como escrita **después** de la primera decisión: `True`), y lo que la pantalla lee no lleva ningún valor derivado del modelo (`model_derived_values_in_what_the_screen_reads == 0`). El control: la lectura que hace el propio simulador **no** lleva palabras de nadie (`True`).
 
+Un marco curricular puede **nombrar** estas ranuras (`curricular_view.READABLE`), y cuatro rutas de las capturas quedaron **fuera** a propósito (`NOT_EVIDENCE_OF_ANYONE`): el texto de la pregunta de dos de ellas, la leyenda fija de lo que la casilla de no-intervención no significa, y el campo que dice qué lectura ajena sustituye la retrospectiva. Un criterio que nombrara una de esas cuatro quedaría observado por una constante que siempre está, que es la degeneración que `TD-250` prohíbe. Que una ranura esté disponible **no** declara ninguna oportunidad ni liga nada: el léxico compartido no ganó ni una entrada, y declarar una para «lo que dijo que vio» es una decisión docente.
+
 ## 2 · Qué gana la pantalla, y qué no
 
 Con las compuertas apagadas la pantalla escribe **11** de estas líneas: lo que ve el residente **no cambia**. Con una captura escrita escribe **14**, y son las de sus propias palabras. Ninguna de las nuevas dice que la casilla quedara vacía (`no_line_says_the_box_was_empty == True`): una ausencia no debe parecerse a una omisión.
@@ -34,11 +36,13 @@ Lo que **no** hace: no retira la evidencia de un comportamiento que pretende só
 
 ## 4 · Lo que queda abierto
 
-* **`TD-838`** · `curricular_linkage.link()` sigue informando el comportamiento movido como vinculado y como alcanzando el registro, porque llega por una **segunda ruta** —una capacidad declarada— que no pasa por `requirement_of`. Las dos capas discrepan sobre el mismo comportamiento. Está **medido y no reparado**: cuál de las dos rutas manda es una decisión docente.
+* **`TD-842`** · `curricular_linkage.link()` sigue informando el comportamiento movido como vinculado y como alcanzando el registro, porque llega por una **segunda ruta** —una capacidad declarada— que no pasa por `requirement_of`. Las dos capas discrepan sobre el mismo comportamiento. Está **medido y no reparado**: cuál de las dos rutas manda es una decisión docente.
 
 * **`non_intervention_capture` no está cableada a ninguna pantalla.** El lector existe y la ranura del registro también; la casilla, no. Cablearla pondría una casilla nueva en el encuentro, que es exactamente lo que el mandato acota: queda declarada y sin hacer.
 
 * **La regla conjuntiva de `TD-250`** sigue medida y sin adoptar; su alcance bajó de 12 a 10 comportamientos al pasar los dos campos de la reevaluación a corroborantes.
+
+* **Asimetría declarada**, no un olvido: `framing_use.*.answers` es también el texto de una pregunta y **sigue disponible**, porque entró con `CT-4` y retirarla cambiaría un conteo ya publicado por un criterio y no por un defecto. Ninguna entrada del léxico la nombra. Unificarlo es decisión docente.
 
 ---
 
