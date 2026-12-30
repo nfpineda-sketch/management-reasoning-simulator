@@ -38,8 +38,12 @@ import test_physiology_decisions_analysis as pda
 
 HORIZONTE = 60
 
-#: Las diez corridas del censo de mecanismos, en su orden publicado. No se enumeran a mano.
+#: Las corridas del censo de mecanismos, en su orden publicado. No se enumeran a mano.
+#: *[TD-806, 2026-12-30: eran **diez** y son **quince** desde que `1e74fed4` reparó el adaptador de ACS (`TD-597`) y
+#: el censo declara los seis pacientes de ACS del banco en vez de uno. Es CENSO: ninguna cifra de ningún paciente
+#: cambió, medido dos veces en `TD-803`. El número histórico queda dicho aquí y no se reescribe el hecho.]*
 CORRIDAS = tuple(pda._runs())
+CORRIDAS_ANTES_DE_TD597 = 10
 
 
 def _curso(family: str, case_id: str):
@@ -49,8 +53,17 @@ def _curso(family: str, case_id: str):
 
 
 # == 1 · el canal primario no tiene escritor =======================================================================
-def test_a1_son_diez_corridas():
-    assert len(CORRIDAS) == 10, CORRIDAS
+def test_a1_son_quince_corridas_y_antes_de_la_reparacion_de_ACS_eran_diez():
+    """*[TD-806, 2026-12-30: 10 -> 15, y es CENSO, no fisiología. Desde que `1e74fed4` reparó el adaptador de ACS
+    (`TD-597`), el censo declara los **seis** pacientes de ACS del banco en vez de uno: antes `anchors` devolvía una
+    referencia fija de la Fase 2 cuya presión sistólica, 104, resulta ser exactamente la de `acs_70f_left_main`, y
+    esa coincidencia tapaba el defecto. Ninguna cifra de ningún paciente cambió, y eso está medido dos veces en
+    `TD-803`.]*"""
+    assert len(CORRIDAS) == 15, CORRIDAS
+    assert CORRIDAS_ANTES_DE_TD597 == 10
+    acs = sorted(case for familia, case in CORRIDAS if familia == "acs")
+    assert len(acs) == 6 and "acs_70f_left_main" in acs, acs
+    assert len(CORRIDAS) - CORRIDAS_ANTES_DE_TD597 == len(acs) - 1 == 5
 
 
 def test_a2_la_lesion_neurologica_primaria_vale_cero_en_las_diez_y_en_los_sesenta():
@@ -165,12 +178,21 @@ def test_d4_el_edema_pulmonar_sube_DOS_peldanos_y_los_dos_son_de_saturacion():
     assert (llegada, presion, saturacion) == (0, 0, 2)
 
 
-def test_d5_cuatro_corridas_no_se_mueven_en_absoluto():
-    """1 por presión + 5 por saturación = 6 que se mueven, de diez. Las otras cuatro quedan donde llegaron."""
+def test_d5_nueve_corridas_no_se_mueven_en_absoluto():
+    """1 por presión + 5 por saturación = 6 que se mueven, de quince. Las otras nueve quedan donde llegaron.
+
+    *[TD-806, 2026-12-30: eran cuatro de diez y son nueve de quince. Las **cinco** que entran son exactamente los
+    cinco pacientes de ACS que el adaptador no podía declarar antes de `TD-597`, y entran **todas en el grupo
+    quieto**, que es lo coherente con el resto del archivo: en ACS el canal neurológico vale cero y el deterioro es
+    sólo el piso de la llegada. Las cuatro de antes siguen las cuatro de antes, y eso se exige abajo.]*"""
     quietas = sorted(f"{f}/{c}" for f, c in CORRIDAS
                      if _escaleras_maximas(f, c)[1] == 0 and _escaleras_maximas(f, c)[2] == 0)
-    assert quietas == ["acs/acs_70f_left_main", "asthma/asthma_24f", "asthma/asthma_49m",
-                       "gi_bleed/gi_bleed_72f"], quietas
+    antes_de_td597 = ["acs/acs_70f_left_main", "asthma/asthma_24f", "asthma/asthma_49m", "gi_bleed/gi_bleed_72f"]
+    assert quietas == sorted(antes_de_td597 + ["acs/acs_48m_wellens", "acs/acs_52m_de_winter",
+                                               "acs/acs_54m_inferior", "acs/acs_61m_posterior",
+                                               "acs/acs_66f_nonst"]), quietas
+    assert not set(antes_de_td597) - set(quietas), "una corrida que estaba quieta dejó de estarlo"
+    assert len(quietas) == 9 and len(CORRIDAS) - len(quietas) == 6
 
 
 # == 5 · el único parámetro cerebral está sin valor ================================================================
