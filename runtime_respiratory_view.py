@@ -30,6 +30,15 @@ LO QUE LA MEDICIÓN ENCONTRÓ, Y ES EL FONDO DEL 0/11 DEL ASMA:
   minutos medidos, con la frecuencia pegada a la intrínseca (16,00) desde el minuto 0.
 
 Esta capa **sólo lee**. No declara ninguna ganancia, no elige ninguna magnitud y no cambia lo que ve el residente.
+
+*[2026-12-30, apartado de las familias restantes del mandato («Para la insuficiencia respiratoria, publica la PaCO₂
+donde el mecanismo ya la calcula»): se añade la COMPUERTA DE FIDELIDAD DEL ARRIBO, porque medir dónde se calcula no
+basta para publicarla. `arrival_fidelity` compara la PaCO2 publicada al minuto 0 con el gas que el caso declara y
+`acid_base_publication` **falla cerrado** cuando no coinciden por encima del dígito que el laboratorio heredado
+muestra. Es lo que impide «sustituir en silencio un valor del núcleo por el del motor heredado»: en el asma el valor
+publicado no es el paciente autorizado (+17,69 y +44,63 mmHg, con el signo invertido en el caso compensado), y
+arreglarlo exige una ganancia que el perfil no declara, que **no se elige aquí**. El campo de destino
+(`laboratory_site.paco2_mm_hg`) se declara por su nombre y **no se importa**.]*
 """
 
 from __future__ import annotations
@@ -131,9 +140,102 @@ def exhaustion(course: Sequence) -> dict:
             "no_new_time_constant": True}
 
 
+# == La PaCO2 publicable: el arribo tiene que ser el del paciente que el banco autoriza =============================
+# *[2026-12-30, apartado de las familias restantes del mandato: «Para la insuficiencia respiratoria, publica la PaCO₂
+# donde el mecanismo ya la calcula», con su límite literal: «no cuentes como integración efectiva un observable que el
+# núcleo calcula pero que la aplicación no lee» y «no sustituyas en silencio un valor del núcleo por el del motor
+# heredado». Esta sección es la compuerta que impide lo segundo: publicar un número **sin** comprobar que su arribo es
+# el que el caso declara sería sustituir un paciente por otro. Medido (`test_phase12_families_analysis.paco2_census`):
+# en 18 casos del banco el arribo publicado es, al milésimo, el gas declarado; en 1 difiere por menos del dígito que el
+# laboratorio heredado muestra; y en 3 —las dos asmas y un caso de la neumonía— **no es el paciente autorizado**.]*
+
+#: Las tres clases de fidelidad del arribo, más la ausencia de valor. Ninguna es una tolerancia clínica: la del medio
+#: sale del dígito con que `family_engine::_diagnostic` muestra la PaCO2 (`round(pco2)`, cero decimales).
+ARRIVAL_IS_THE_AUTHORED_ONE = "THE_PUBLISHED_ARRIVAL_IS_THE_VALUE_THE_CASE_DECLARES"
+ARRIVAL_WITHIN_THE_DISPLAYED_DIGIT = "THE_DIFFERENCE_IS_BELOW_THE_DIGIT_THE_LEGACY_LABORATORY_DISPLAYS"
+ARRIVAL_IS_A_DIFFERENT_PATIENT = "THE_PUBLISHED_ARRIVAL_IS_NOT_THE_PATIENT_THE_BANK_AUTHORISES"
+NO_ARRIVAL_TO_COMPARE = "THE_CASE_DECLARES_NO_ARRIVAL_PACO2_TO_COMPARE_AGAINST"
+ARRIVAL_FIDELITY_CLASSES = (ARRIVAL_IS_THE_AUTHORED_ONE, ARRIVAL_WITHIN_THE_DISPLAYED_DIGIT,
+                            ARRIVAL_IS_A_DIFFERENT_PATIENT, NO_ARRIVAL_TO_COMPARE)
+
+#: El dígito con que el laboratorio heredado muestra la PaCO2. **No se elige aquí**: se lee de su propio redondeo,
+#: `family_engine::_diagnostic` → `result[...] = round(pco2)`, cero decimales, de modo que una diferencia menor que
+#: 1 mmHg no cambia el número que el residente lee. No es una tolerancia clínica.
+LEGACY_DISPLAYED_DIGIT_MM_HG = 1.0
+LEGACY_DISPLAYED_DIGIT_SOURCE = "family_engine::_diagnostic (`round(pco2)`: cero decimales, mmHg)"
+
+#: El campo del sitio de escritura del laboratorio al que esta publicación va destinada. Declarado como texto: esta
+#: capa **no importa** `laboratory_site` ni ningún otro módulo del repositorio, por la misma razón por la que no
+#: importa el núcleo.
+LABORATORY_FIELD = "paco2_mm_hg"
+
+
+class AcidBasePublicationRefused(Exception):
+    """Una PaCO2 que esta capa no publica. Falla cerrado y dice con su nombre por qué."""
+
+
+def arrival_fidelity(view: Mapping, declared_paco2: Any) -> dict:
+    """Si la PaCO2 publicada al minuto 0 es la que el caso declara. **Recibe** las dos: no busca ninguna.
+
+    `declared_paco2` es el valor del gas arterial que el propio caso del banco declara, que es lo que el núcleo lee
+    como `anchors.arrival_paco2`. Quien ya tiene permiso para alcanzar el banco y el núcleo lo pasa; esta capa sólo
+    compara, de modo que sigue sin importar nada.
+    """
+    published = view.get("paco2")
+    if published is None:
+        return {"fidelity": NO_ARRIVAL_TO_COMPARE, "published": None, "declared": None, "error_mm_hg": None,
+                "the_authored_patient": False, "why": "el núcleo no publica PaCO2 en este minuto"}
+    if declared_paco2 is None:
+        return {"fidelity": NO_ARRIVAL_TO_COMPARE, "published": round(float(published), 3), "declared": None,
+                "error_mm_hg": None, "the_authored_patient": False,
+                "why": "el caso no declara una PaCO2 de llegada contra la que comparar"}
+    error = round(float(published) - float(declared_paco2), 6)
+    fidelity = (ARRIVAL_IS_THE_AUTHORED_ONE if error == 0.0 else
+                ARRIVAL_WITHIN_THE_DISPLAYED_DIGIT if abs(error) < LEGACY_DISPLAYED_DIGIT_MM_HG else
+                ARRIVAL_IS_A_DIFFERENT_PATIENT)
+    return {"fidelity": fidelity, "published": round(float(published), 3),
+            "declared": round(float(declared_paco2), 3), "error_mm_hg": error,
+            "the_authored_patient": fidelity != ARRIVAL_IS_A_DIFFERENT_PATIENT,
+            "displayed_digit_mm_hg": LEGACY_DISPLAYED_DIGIT_MM_HG,
+            "displayed_digit_source": LEGACY_DISPLAYED_DIGIT_SOURCE,
+            "why": None if fidelity != ARRIVAL_IS_A_DIFFERENT_PATIENT else
+            ("el arribo publicado difiere del que el caso declara en más de lo que la pantalla distingue: "
+             "publicarlo sería mostrar un paciente que el banco no autoriza")}
+
+
+def acid_base_publication(view: Mapping, *, declared_paco2: Any, minute: int, engine: str) -> dict:
+    """La PaCO2 lista para el campo `paco2_mm_hg` del laboratorio común, **sólo** si el arribo es el autorizado.
+
+    Levanta `AcidBasePublicationRefused` cuando el arribo publicado no es el del paciente que el banco autoriza, que
+    es el caso del asma. Fallar cerrado es lo contrario de elegir una ganancia para taparlo: la ganancia que
+    arreglaría el asma no está declarada en su perfil y **no se elige aquí** (`TD-606`, `TD-831`).
+
+    No redondea: el redondeo al dígito del laboratorio es de `laboratory_site.displayed`, y hacerlo dos veces sería
+    tener dos verdades del mismo número.
+    """
+    found = arrival_fidelity(view, declared_paco2)
+    if found["fidelity"] == NO_ARRIVAL_TO_COMPARE:
+        raise AcidBasePublicationRefused(f"{NO_ARRIVAL_TO_COMPARE}: {found['why']}")
+    if found["fidelity"] == ARRIVAL_IS_A_DIFFERENT_PATIENT:
+        raise AcidBasePublicationRefused(
+            f"{ARRIVAL_IS_A_DIFFERENT_PATIENT}: publicada {found['published']} mmHg contra la declarada "
+            f"{found['declared']} mmHg ({found['error_mm_hg']:+} mmHg)")
+    return {"field": LABORATORY_FIELD, "value": float(view["paco2"]), "unit": "mmHg",
+            "arrival_fidelity": found,
+            "provenance": {"engine": str(engine), "minute": int(minute),
+                           "source": "clinical_core.derived.respiration (recibido, no importado)",
+                           "view_version": VERSION},
+            "is_the_patients_value": False,
+            "why_not": ("ninguna concesión registrada nombra un dominio de laboratorio",
+                        "ningún lector de la aplicación consume la región del laboratorio común",
+                        "`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`")}
+
+
 def what_this_does_not_do() -> tuple:
     return ("no edita `clinical_core/`: lee lo que el núcleo ya calcula",
             "no abre ninguna enmienda del linaje ni altera el candidato en certificación",
             "no declara ninguna ganancia ni elige ninguna magnitud",
             "no concede autoridad: ninguna pantalla lee todavía la PaCO2",
-            "no cambia lo que ve el residente, ni la puntuación, ni el Management Trace")
+            "no cambia lo que ve el residente, ni la puntuación, ni el Management Trace",
+            "no escribe en el sitio del laboratorio: devuelve lo publicable y quien tenga permiso escribe",
+            "no arregla el arribo del asma: lo RECHAZA, porque arreglarlo exige una ganancia no declarada")

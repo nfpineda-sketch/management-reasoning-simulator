@@ -12312,3 +12312,144 @@ ACS.
 **Criterio de retiro:** que una decisión clínica diga si los casos de ACS declaran severidad de llegada —y con qué
 magnitudes— o si el mapeo certificado **declara** que no la cubre; y, en cualquiera de los dos casos, que las
 mediciones que se apoyaban en la reserva de bomba 0,5 se vuelvan a leer con su nueva procedencia.
+
+### TD-830 — la traza de dependencias heredadas mide ejecución, no fisiología
+
+**ABIERTA (2026-12-30, Fase 12.)** El sexto criterio de la cola —«dependencias heredadas retiradas»— se mide trazando
+con `sys.setprofile` un encuentro real de cada una de las doce familias y quedándose con los módulos raíz que
+`family_engine.py` importa y que **sólo** esa familia ejecuta. La traza es correcta como traza y es independiente del
+orden (el control `legacy_census_is_order_independent` re-traza una familia después del censo y da el mismo conjunto),
+pero **lo que cuenta es ejecución, no fisiología migrable**:
+
+| familia | módulo exclusivo | qué es de verdad |
+|---|---|---|
+| `hypoglycemia` | `language` | **no es fisiología**: es la capa de textos en español |
+| `acs` | `preload_response` | mecanismo común que el núcleo ya tiene, no una dependencia de la enfermedad |
+
+Las otras seis coincidencias (`asthma_complications`, `opioid_reversal`, `anaphylaxis_reaction`, `pe_obstruction`,
+`bradycardia_toxicology`, `trauma_hemorrhage`) sí son fisiología propia de su familia. Así que la cifra de `C6` está
+medida, pero **sobreestima** en dos familias y nunca subestima: ninguna familia aparece con una dependencia exclusiva
+que no ejecute.
+
+**Por qué no la corrijo.** Separar «módulo que sólo ejecuta esta familia» de «módulo cuya fisiología migra al núcleo»
+exige decidir, módulo a módulo, qué cuenta como fisiología de la enfermedad y qué como mecanismo común. Eso es
+exactamente la frontera que el mandato del 2026-12-30 reserva («no traslades indiscriminadamente todas las constantes
+específicas de una enfermedad al núcleo»), y no la cruza una traza.
+
+**Criterio de retiro:** que una decisión clínica o arquitectónica clasifique los 33 módulos raíz de `family_engine.py`
+en fisiología de la enfermedad, mecanismo común y capa de presentación; entonces `C6` se vuelve a contar sobre la
+clase «fisiología de la enfermedad» y la cifra deja de depender de qué se ejecuta.
+
+### TD-831 — el arribo de PaCO₂ que el núcleo publica para el asma no es el paciente que el banco autoriza
+
+**ABIERTA (2026-12-30, Fase 12.)** Publicar la PaCO₂ en `laboratory_site` no exigió elegir ninguna magnitud, y el censo
+de los 31 casos del banco dice que **18 salen exactos** (error 0,000 mmHg contra el gas que el caso declara) y uno cae
+por debajo del dígito que la pantalla muestra. Pero **tres no son el paciente autorizado**, y dos de los tres son
+justamente las dos variantes de asma, que es la familia que el motor heredado trata como insuficiencia respiratoria:
+
+| caso | el banco declara | el núcleo publica | error |
+|---|---|---|---|
+| `asthma_24f` | 31 mmHg (hipocápnica) | 48,69 mmHg (hipercápnica) | +17,69 — **el signo clínico está invertido** |
+| `asthma_49m` | 51 mmHg | 95,63 mmHg | +44,63 |
+| `pneumonia_83m` | 33 mmHg | 31,91 mmHg | −1,09 |
+
+**La causa está medida y es anterior a la publicación.** El perfil comprometido del asma lleva el candidato de mecánica
+respiratoria **encendido**, con `paco2_ref = 40.0`, `hypoxaemic_drive_mapping = None` y
+`distress_to_respiratory_drive_gain = None`. Sin esa ganancia el núcleo no traduce el distrés del asma en pulsión
+respiratoria, así que expresa 21,6 /min donde `asthma_24f` declara 34 y, con la ventilación baja, la PaCO₂ sube en vez
+de bajar. `pneumonia` sí declara `distress_to_respiratory_drive_gain = 1.5` y su error cae a −1,09 y +0,41 mmHg. El
+opioide, con la misma mecánica encendida y sin esa ganancia, sale **exacto** en sus dos casos: su hipercapnia la
+produce la depresión del centro respiratorio, que sí está mapeada.
+
+**Qué se hizo en vez de elegirla.** La publicación **falla cerrado**: `runtime_respiratory_view.acid_base_publication`
+compara el valor con el gas que el caso declara y, cuando el arribo no es el del paciente autorizado, **rechaza** en
+vez de publicar. De los 31 casos del banco, 19 son publicables y 12 quedan rechazados, los dos asmas entre ellos y con
+su nombre. El campo nuevo del laboratorio **no arregla el asma y no la tapa**.
+
+**Por qué no la cierro.** Declarar `distress_to_respiratory_drive_gain` para el asma es **elegir una magnitud clínica**:
+fija cuántos /min de pulsión respiratoria produce un grado de distrés, y de ahí sale toda la PaCO₂ de la familia. El
+mandato del 2026-12-30 lo reserva expresamente, y el patrón del repositorio —que una ganancia no declarada haga fallar
+el núcleo— es la garantía que lo sostiene.
+
+**Criterio de retiro:** que una decisión clínica declare la ganancia de distrés a pulsión respiratoria del asma (o
+declare que el mapeo certificado **no** cubre su PaCO₂ de llegada); entonces el censo se vuelve a correr y los dos
+casos pasan o no a publicables sin tocar la compuerta.
+
+### TD-832 — la guarda del sitio del laboratorio medía su línea de base contra un commit anterior a las Enmiendas 6 y 7
+
+**CERRADA (2026-12-30, Fase 12.)** `test_laboratory_write_site.py::test_e1` comprueba que el ciclo en curso no editó
+`clinical_core/`, el motor, el lector, `validation/` ni `docs/revision/`, y lo hacía contra `BASE = 2d8292ca`, la
+cabeza de la etapa que creó el sitio. Entre ese commit y la cabeza publicada, las Enmiendas 6 y 7 tocaron **25**
+archivos de esas rutas, así que la guarda llevaba **rojo en la cabeza publicada**, por acumulación de ciclos ajenos y
+no por nada del sitio. Es el mismo desfase que `TD-764` cerró re-fijando su base. Reparado re-fijando `BASE` a
+`14378078`, con la anotación fechada que dice por qué: la guarda vuelve a medir lo que promete.
+
+### TD-833 — darle destino a la PaCO₂ deja desfasada la dirección que el criterio del punto 6 eligió
+
+**ABIERTA (2026-12-30, Fase 12.)** El criterio de alcanzabilidad de `docs/PHASE10_OTHER_FAMILIES.md` §4 **no cambió**;
+cambió su entrada. `TD-670` escribió para el tercer dominio de laboratorio un criterio de retiro explícito —«que el
+núcleo produzca un valor ácido-base que un adaptador registrado pueda leer; entonces el campo se declara en
+`laboratory_site.FIELDS` con su unidad leída del laboratorio heredado»—, y esta etapa lo cumplió. Medido antes y
+después sobre el mismo árbol, quitando y poniendo el campo en una copia de `FIELDS`:
+
+| | antes | después |
+|---|---|---|
+| campos del sitio | 2 | 3 |
+| `insuficiencia_respiratoria_cuatro` | `SIN_DONDE_ATERRIZAR` | `ALCANZABLE` |
+| direcciones alcanzables | 4 | 5 |
+| dirección que el criterio elige | `bradicardia_ritmo_bloqueo_farmaco_escape` (3 de 4 rutas) | `insuficiencia_respiratoria_cuatro` (3 de 3) |
+
+**Qué NO se deshace.** El trabajo de la cadena de la conducción (Enmienda 6) está hecho y sigue `CANDIDATE`; nada de él
+se revierte, se recalcula ni se pone en duda. Lo que queda desfasado es la **frase** de §4 que dice cuál elegiría el
+criterio hoy.
+
+**Qué se hizo.** Se actualizaron las tres mediciones del arnés (`test_b2`, `test_b3`, `test_b5`) con su anotación
+fechada, se conservó el control en los dos sentidos —con el campo quitado, G4 vuelve a morder— y se puso un aviso en
+el documento. **No se re-eligió la dirección**: elegir qué se migra después es una decisión docente y arquitectónica.
+
+**Criterio de retiro:** que una decisión docente diga si la siguiente dirección sigue siendo la cadena de la conducción
+o pasa a ser la insuficiencia respiratoria; o que `docs/PHASE10_OTHER_FAMILIES.md` §4 declare que su elección se
+congeló con la entrada de aquel día y no se vuelve a leer.
+
+### TD-834 — la cola de familias anterior excluía antes de ordenar, y su lista de familias sin adaptador está desfasada
+
+**CERRADA PARCIALMENTE (2026-12-30, Fase 12.)** `docs/PHASE4_FAMILY_PRIORITIES.md` ordena la cola **entre las familias
+con adaptador** y deja las demás fuera antes de comparar, que es justo lo que el mandato del 2026-12-30 prohíbe («la
+cola de familias no debe excluir automáticamente a una familia porque todavía no tenga adaptador»). Además su cifra de
+familias sin adaptador está desfasada en dos sentidos: la tabla del documento dice tres (`bradycardia`, `renal_colic`,
+`trauma`) y el resumen de `CLAUDE.md` dice seis, y **hoy son dos** —`bradycardia` recibió el suyo el 2026-12-28—.
+
+**Qué se hizo.** La cola nueva mide las seis cifras de las **once** familias, `trauma` y `renal_colic` incluidas, y la
+prohibición queda comprobada en tres pasos: las seis cifras de las dos familias sin adaptador están todas medidas;
+`trauma` **llega a la frontera** bajo una de las dos lecturas declaradas del segundo criterio; y cada familia que queda
+fuera queda fuera porque **otra familia nombrada** la gana o la empata en los seis criterios a la vez.
+
+**Qué queda abierto.** El documento anterior **no se reescribe** —es el registro de su etapa— y su cola por vías
+comunes sigue siendo una lectura válida de otro criterio. Queda a decisión docente cuál de las dos ordena el trabajo.
+
+**Criterio de retiro:** que una decisión docente diga qué cola rige, o que `docs/PHASE4_FAMILY_PRIORITIES.md` declare
+que su orden sólo vale dentro del conjunto con adaptador.
+
+### TD-835 — el documento del coste de integración está desfasado respecto de su propio generador
+
+**ABIERTA (2026-12-30, Fase 12. No es de esta etapa: se demuestra en la base.)**
+`test_integration_cost.py::test_k1` comprueba que `docs/PHASE3_INTEGRATION_COST.md` es byte por byte lo que
+`render_all()` produce. **Falla en árbol limpio sobre la cabeza publicada `14378078`**, medido sobre una copia
+prístina del commit extraída con `git archive`:
+
+| | nodos | aristas |
+|---|---:|---:|
+| documento publicado | 2814 | 7751 |
+| `render_all()` sobre la base prístina `14378078` | **2819** | **7760** |
+| `render_all()` sobre esta rama | 2820 | 7762 |
+
+Esta rama añade **exactamente un nodo**, `runtime_respiratory_view.py::acid_base_publication`, y dos aristas; el resto
+del desfase —5 nodos y 9 aristas— es anterior y viene de los ciclos de `TD-820` y `TD-821`, que quitaron el arnés de
+análisis del camino de la aplicación.
+
+**Por qué no lo regenero.** Regenerar el documento aquí absorbería en silencio el desfase de otra línea y publicaría
+como de esta etapa una cifra que no es suya. El documento es el registro de su etapa y su generador es de quien lo
+mantiene.
+
+**Criterio de retiro:** que la línea que mantiene `docs/PHASE3_INTEGRATION_COST.md` lo regenere con `render_all()` tras
+cerrar `TD-821`, dejando constancia de qué parte del salto es de cada ciclo.
