@@ -101,8 +101,25 @@ def test_the_reader_graph_is_reproduced_from_the_source():
     # THE LIVE READERS STAY AT 32, which the next assertion pins and which is the guarantee this test exists for, and
     # none of the four is a live reader. A site that appears or disappears still fails here, and from 2026-12-30 one
     # that appears in a module whose functions are declared by name, or that vanishes from one, fails NAMED.
-    assert (len({row["module"] for row in rows} - set(audit["modules_text_only"])), len([name for name in audit["modules_text_only"] if name not in review.MECHANISM_MODULES])) == (59, 8)
-    assert len(rows) == 130
+    # ADAPTED on 2026-12-30 (`TD-864`): 59 -> 60 modules, 8 text-only unchanged, 130 -> 133 rows. THREE sites from ONE
+    # event, the GI line of this night's work, each measured against the tree where 59/8/130 was written and not
+    # assumed:
+    #   * ``candidate_lab/bedside.py::panel`` (+1 row, 0 modules): the function now NAMES the panel key, to label the
+    #     cell's provenance (``ANOTHER_QUANTITY`` where the core produces no such field) and to mark the open faculty
+    #     decision ``C-D4``. Measured in the code: the value comes from ``values.get(field.core)``, and for this field
+    #     ``field.core`` is ``"label:mental_status"`` -- the word derived from the core's integer, never the live word.
+    #   * ``candidate_lab/session.py::LabSession._merged_labels`` (+1 row, +1 module): merges the word the core already
+    #     derived into the minute's label row. Declared BY NAME and not behind a wildcard, on purpose: this package is
+    #     where the read has been moving, and a wildcard would absorb a new function in silence -- the very limit
+    #     ``census_problems`` writes down about itself.
+    #   * ``runtime_shadow_families.py::consciousness_reading`` (+1 row, 0 modules): turns the core's ALREADY-COMPUTED
+    #     ``consciousness_level`` into the room's word. What it reads is the integer; the key travels only as the output
+    #     cell's name, and the function never falls back to the legacy engine's mental status.
+    # THE LIVE READERS STAY AT 32, which the next assertion pins and which is the guarantee this test exists for, and
+    # none of the three is a live reader. The guard caught all three on the day they entered, by name, which is what
+    # the second direction added on 2026-12-30 was built to do.
+    assert (len({row["module"] for row in rows} - set(audit["modules_text_only"])), len([name for name in audit["modules_text_only"] if name not in review.MECHANISM_MODULES])) == (60, 8)
+    assert len(rows) == 133
     live = sorted(f"{row['module']}::{row['function']}" for row in rows if row["where"] in review.LIVE and row["executable_read"])
     assert len(live) == 32 and live == guards.live_reader_ids(str(ROOT)) == sorted(guards.READER_GUARDS)
     # the mechanism module itself is the only new site, and it is told apart from a reader
@@ -135,7 +152,7 @@ def test_210b_the_census_bites_by_name_when_a_reader_site_appears_or_vanishes(tm
         return len([row for row in review.reader_audit(str(root))["rows"] if row["module"] not in review.MECHANISM_MODULES])
 
     # el control del control: la copia intacta reproduce el censo y cuenta lo mismo que el arbol real
-    assert review.census_problems(str(copy)) == [] and rows_of(copy) == rows_of(ROOT) == 130
+    assert review.census_problems(str(copy)) == [] and rows_of(copy) == rows_of(ROOT) == 133   # 130 -> 133 on 2026-12-30 (`TD-864`): the three GI sites above; the live readers stay at 32
     base = rows_of(copy)
 
     # 1. APARECE en un modulo que el censo no nombra (el caso de `candidate_lab/` y `perfusion_view/`): nombrado
@@ -173,7 +190,7 @@ def test_210b_the_census_bites_by_name_when_a_reader_site_appears_or_vanishes(tm
     record.write_bytes(intact_record)
 
     # restaurado: vuelve a pasar, por las dos direcciones y por el conteo
-    assert review.census_problems(str(copy)) == [] and rows_of(copy) == base == 130
+    assert review.census_problems(str(copy)) == [] and rows_of(copy) == base == 133   # 130 -> 133 on 2026-12-30 (`TD-864`), same three GI sites
 
 
 def test_every_reader_has_a_class_a_consequence_row_and_a_guard_type():

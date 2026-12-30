@@ -13405,3 +13405,34 @@ que un caso nuevo que entre al conjunto rompe la construcción. **No elige ningu
 **Corrección de una lectura mía que era falsa**, porque cambia la conclusión: medí este caso leyendo
 `intrinsic_heart_rate`, que **no es un campo de `Anchors`** —el real es `intrinsic_sinus_rate`, y vale 58,0, no
 `None`—, y de ahí concluí que el canal de la frecuencia «no existe para este perfil». No era cierto.
+
+## TD-864 — La guarda del censo de lectores cazó mis tres sitios el día en que entraron
+
+**No es un defecto: es la guarda funcionando**, y vale la pena dejarlo escrito porque es el primer caso en que la
+segunda dirección añadida por `TD-800` —«censo → fuente», que nombra el sitio en vez de mover un conteo— atrapa algo
+de la misma jornada en que se escribió.
+
+**Qué entró.** Los tres sitios que la línea de GI añadió nombran la clave `mental_status`:
+`candidate_lab/bedside.py::panel`, `candidate_lab/session.py::LabSession._merged_labels` y
+`runtime_shadow_families.py::consciousness_reading`. El censo los declaró `UNCLASSIFIED_SITE_IN_THE_SOURCE` y la
+certificación los trajo como dos fallas en el fragmento 0.
+
+**Ninguno LEE la palabra, y eso se midió en su código, no se supuso.** Los tres la **producen** o la **rotulan** a
+partir de `consciousness_level`, el entero 0 a 3 que el núcleo publica. `panel` nombra la clave sólo para decidir la
+procedencia de la celda y marcar la decisión docente abierta `C-D4`; el valor sale de `values.get(field.core)`, y para
+ese campo `field.core` es `"label:mental_status"`. `_merged_labels` funde la palabra ya derivada en la fila del
+minuto. `consciousness_reading` traduce el entero y nunca cae de vuelta al estado mental del motor heredado.
+
+**La cifra que importa no se movió: los lectores vivos siguen en 32.** Eso es lo que esa prueba existe para
+garantizar, y es lo que se comprobó antes de tocar ningún pin. Lo que creció es el total: **59 → 60** módulos y
+**130 → 133** filas, con las tres divergencias declaradas una a una, como el propio archivo venía haciendo desde
+`TD-456`.
+
+**`LabSession._merged_labels` se declaró por su nombre y no con comodín**, a propósito: `candidate_lab/` es donde la
+lectura se ha estado mudando, y un comodín absorbería una función nueva en silencio —que es justo el límite que
+`census_problems` declara de sí misma—.
+
+**Lo que esto enseña sobre el orden de trabajo:** las piezas P13-01 a P13-07 se verificaron con sus propios arneses y
+con el bloque del laboratorio, y los tres sitios pasaron igual. La guarda que los vio vive en un archivo que ninguna
+de esas verificaciones toca. **Una pieza que añade un sitio de lectura debe correr el censo**, y ése es trabajo de
+una línea.

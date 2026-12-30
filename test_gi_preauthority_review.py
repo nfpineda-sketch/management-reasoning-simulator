@@ -436,6 +436,10 @@ READER_TABLE = {
         "OpioidAdapter": _row(WRITER, OTHER_FAMILY, "the opioid adapter's arrival identity (shadow layer, another family)"),
         "anchors_from_truth": _row(BRANCHING, ARRIVAL, "the common core's arrival anchor of the consciousness level, for a family study in shadow"),
         "arrival_refusals": _row(BRANCHING, ARRIVAL, "refuses an authored arrival whose level the core's scale does not have"),
+        # 2026-12-30 (`TD-864`): traduce a palabra el `consciousness_level` de un minuto YA calculado por el nucleo. Lo
+        # que lee es el entero, no la palabra; la clave viaja solo como nombre de la celda de salida. Nunca lanza y
+        # nunca rellena la celda con el estado mental del motor heredado --lo fija `test_gi_consciousness_word.py`--.
+        "consciousness_reading": _row(MENTION, COMPARISON, "turns the core's already-computed integer level into the room's word; the key is only the output cell's name"),
         "<module>": _row(MENTION, ARRIVAL, "the field list of the authored arrival")},
     "second_live_family_record.py": {"*": _row(MENTION, OFFLINE, "a committed record's field list")},
     "clinical_core/legacy_adapter.py": {
@@ -491,8 +495,22 @@ READER_TABLE = {
     # cual corresponde a cual es la decision docente `C-D4`, abierta. Medido en el codigo, no supuesto: `bedside.panel`
     # lee `values.get(field.core)`, y para este campo `field.core` es `consciousness_level`; la clave `mental_status`
     # viaja solo como nombre de la celda de salida. Ningun otro modulo del paquete nombra la clave.
+    # 2026-12-30 (`TD-864`): los TRES sitios que la linea de GI de esta jornada anadio, clasificados por una lectura de
+    # su propio codigo, como dice el contrato de esta tabla. Ninguno LEE la palabra: los tres la PRODUCEN o la rotulan a
+    # partir de `consciousness_level`, el entero 0 a 3 que el nucleo publica, y ninguno toca el estado mental del motor
+    # heredado. La guarda los cazo el mismo dia en que entraron, que es exactamente para lo que esta.
     "candidate_lab/bedside.py": {
-        "<module>": _row(MENTION, COMPARISON, "the candidate lab's provenance table names the panel field the room shows; the cell reads the core's integer level, never the live word")},
+        "<module>": _row(MENTION, COMPARISON, "the candidate lab's provenance table names the panel field the room shows; the cell reads the core's integer level, never the live word"),
+        # Nombra la clave en DOS sitios y ninguno es una lectura: decide la procedencia de la celda
+        # (`ANOTHER_QUANTITY` cuando el nucleo no produce ese campo) y marca la decision docente abierta `C-D4`. Medido
+        # en el codigo: el valor sale de `values.get(field.core)` y para este campo `field.core` es
+        # `"label:mental_status"`, la palabra que `consciousness_word` deriva del entero del nucleo.
+        "panel": _row(MENTION, COMPARISON, "names the panel key to label the cell's provenance and to mark the open faculty decision; the value itself comes from the core's integer level")},
+    "candidate_lab/session.py": {
+        # Funde en la fila del minuto la palabra que ya derivo el nucleo. Declarada POR SU NOMBRE y no con comodin, a
+        # proposito: este paquete es donde la lectura se ha estado mudando, y con comodin una funcion nueva heredaria la
+        # clase en silencio --que es el limite que `census_problems` declara de si misma--.
+        "LabSession._merged_labels": _row(MENTION, COMPARISON, "merges the word the core already derived into the minute's label row; never reads the legacy mental status")},
     # `perfusion_view/` entro con `191112bf`. Los dos sitios son el caso de `runtime_pressure_grant.py` y
     # `runtime_ne_grant.py`, palabra por palabra: una concesion de solo datos que nombra la palabra para EXCLUIRLA, y el
     # cableado que la nombra para decir que una escritura no puede mover la compuerta de otro dominio. La concesion esta
