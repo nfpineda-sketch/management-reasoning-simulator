@@ -28,6 +28,12 @@ LAS CUATRO PROPIEDADES, Y CADA UNA SE COMPRUEBA SOBRE LOS ESTADOS
    paciente, y hoy **nunca está vacía**. Tener dónde escribir y tener permiso para escribir son dos cosas, y esta
    capa cierra la primera y **no** la segunda.
 
+*[2026-12-30: el TERCER dominio —respiración y equilibrio ácido-base— recibe destino, porque el criterio de retiro
+que `TD-670` le había escrito quedó cumplido: el núcleo produce la PaCO2 y un adaptador registrado la puede leer.
+El campo nuevo es `paco2_mm_hg`, con la unidad y los cero decimales LEÍDOS de `family_engine::_diagnostic`. Lo que
+sigue sin estar: un escritor registrado, un lector de la aplicación y una decisión docente. Y el campo **no** vuelve
+bueno el valor del asma: ver `THE_FIELD_DOES_NOT_FIX_THE_ASTHMA`.]*
+
 QUÉ NO HACE. No concede autoridad sobre la hemoglobina, el lactato ni el gas. No cambia lo que ve el residente:
 ninguna pantalla lee esta región y una prueba lo comprueba por AST sobre el árbol. No edita `family_engine.py`, el
 lector, `clinical_core/`, `clinical_cases.py` ni ningún registro sellado. No elige ninguna magnitud: las unidades y
@@ -65,17 +71,42 @@ FIELDS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "unit": "mmol/L", "displayed_decimals": 1, "core_field": "lactate",
         "legacy_site": "family_engine::_diagnostic (lactate)",
         "domain": "lactato"}),
+    # *[2026-12-30, apartado de las familias restantes del mandato: «Para la insuficiencia respiratoria, publica la
+    # PaCO₂ donde el mecanismo ya la calcula.» Es el CRITERIO DE RETIRO que `TD-670` escribió para este tercer
+    # dominio, cumplido: «el núcleo produce un valor ácido-base que un adaptador registrado pueda leer; entonces el
+    # campo se declara en `laboratory_site.FIELDS` con su unidad leída del laboratorio heredado». Medido en
+    # `test_phase12_families_analysis.paco2_census`: en 22 de los 31 casos del banco el núcleo produce la PaCO2 por
+    # el adaptador registrado de su familia, y en **18** el arribo publicado es, al milésimo, el gas que el caso
+    # declara. La unidad y los cero decimales **se leen** de `family_engine::_diagnostic` (`round(pco2)`): aquí no
+    # se elige ninguna magnitud, igual que con la hemoglobina y el lactato.]*
+    "paco2_mm_hg": MappingProxyType({
+        "unit": "mmHg", "displayed_decimals": 0, "core_field": "paco2",
+        "legacy_site": "family_engine::_diagnostic (paco2_mm_hg en la gasometría arterial, `round(pco2)`)",
+        "domain": "respiración y equilibrio ácido-base"}),
 })
-#: Los dos dominios que esta capa **resuelve** —les da destino— y el tercero que `GI-D5` nombra y que **no** se
-#: resuelve aquí, porque ninguno de los dos motores produce el equilibrio ácido-base de esta familia (`TD-671`): un
-#: destino para un valor que nadie calcula sería un campo vacío presentado como una integración.
-DOMAINS_WITH_A_DESTINATION = ("volumen y hemoglobina", "lactato")
-DOMAIN_WITHOUT_A_VALUE_TO_PUT_IN_IT = "respiración y equilibrio ácido-base"
-WHY_THE_THIRD_IS_NOT_HERE = (
+#: Los TRES dominios que esta capa **resuelve** —les da destino—. El tercero se declaró el 2026-12-30, cuando el
+#: criterio de retiro que `TD-670` le había escrito quedó cumplido: el núcleo produce el valor y un adaptador
+#: registrado lo puede leer. **Tener destino sigue sin ser tener autoridad** (`authority_problems()`).
+DOMAINS_WITH_A_DESTINATION = ("volumen y hemoglobina", "lactato", "respiración y equilibrio ácido-base")
+#: Y la familia para la que ese tercer campo sigue **vacío**, con su razón medida. La ausencia del dominio nunca fue
+#: del dominio: era de esta familia, y sigue siéndolo.
+FAMILY_WITH_NO_ACID_BASE_VALUE = "gi_bleed"
+WHY_THE_THIRD_IS_EMPTY_FOR_THAT_FAMILY = (
     "`TD-671`: el motor heredado devuelve el gas que el caso declara, idéntico en los 117 minutos medidos de los "
-    "ocho brazos, y el núcleo se niega (`CoreInvariantError: the acid-base physiology is off in this profile`). "
-    "Declarar un destino para un valor que ninguno de los dos motores produce contaría como un dominio resuelto sin "
-    "que nada cambiara para el paciente, que es exactamente lo que el mandato prohíbe al medir la integración.")
+    "ocho brazos, y el núcleo se niega para esta familia (`CoreInvariantError: the acid-base physiology is off in "
+    "this profile`). Declarar un destino para un valor que ninguno de los dos motores produce contaría como un "
+    "dominio resuelto sin que nada cambiara para el paciente, que es exactamente lo que el mandato prohíbe al "
+    "medir la integración; por eso el campo existe desde el 2026-12-30 —otras ocho familias sí producen el valor— y "
+    "para `gi_bleed` sigue sin tener nada que poner.")
+#: Y lo que el campo nuevo **no** arregla, dicho donde se declara: en el asma, que es justamente la insuficiencia
+#: respiratoria hipercápnica, el arribo que el núcleo publica NO es el que el caso declara (+17,69 y +44,63 mmHg), y
+#: corregirlo exige una ganancia que el perfil no declara. Tener destino no vuelve bueno un valor.
+THE_FIELD_DOES_NOT_FIX_THE_ASTHMA = (
+    "`TD-831`: el perfil del asma no declara la ganancia de distrés a pulsión respiratoria, así que el núcleo "
+    "expresa 21,65 /min donde `asthma_24f` declara 34, y la PaCO2 sale escalada por el cociente de las dos "
+    "frecuencias —hasta invertir el signo clínico: 48,69 mmHg contra los 31 declarados—. Quien escriba este campo "
+    "tiene que comprobar antes la fidelidad del arribo (`runtime_respiratory_view.acid_base_publication`), que "
+    "falla cerrado en los dos casos de la familia.")
 
 # -- las negativas, cada una con su nombre (una negativa sin nombre no se puede probar sola) ----------------------
 NOT_A_STATE = "THE_LABORATORY_WRITE_DID_NOT_RECEIVE_A_STATE"
@@ -197,8 +228,9 @@ def authority_problems() -> list:
     dejara de ser cierto. Declarar aquí y medir allí es lo que mantiene este paquete sin un solo cruce.
     """
     return [
-        f"{NO_GRANT_NAMES_THE_LAB}: ninguna concesión registrada nombra `hemoglobin_g_dl` ni `lactate_mmol_l`",
-        f"{THE_ENGINE_RECOMPUTES_ON_DEMAND}: `family_engine::_diagnostic` recalcula los dos desde el estado "
+        f"{NO_GRANT_NAMES_THE_LAB}: ninguna concesión registrada nombra `hemoglobin_g_dl`, `lactate_mmol_l` ni "
+        "`paco2_mm_hg`",
+        f"{THE_ENGINE_RECOMPUTES_ON_DEMAND}: `family_engine::_diagnostic` recalcula los tres desde el estado "
         "oculto cada vez que alguien pide el examen, y no lee esta región",
         f"{NO_READER_IS_ROUTED}: ninguna pantalla ni ningún informe la lee",
         f"{NO_RUNTIME_AUTHORITY}: `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`",

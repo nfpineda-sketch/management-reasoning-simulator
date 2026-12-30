@@ -25,6 +25,7 @@ from pathlib import Path
 import historical_records as hr
 import test_decision_reconciliation_analysis as dr
 from trajectory_package import census, groups, index
+from test_tree_sources import python_files
 
 ROOT = Path(__file__).resolve().parent
 REGISTRO = ROOT / "docs" / "REGISTRO_UNICO_DECISIONES_PENDIENTES.md"
@@ -207,7 +208,7 @@ def _imports(path: Path) -> set:
 def _module_imports() -> dict:
     """Qué importa cada módulo y cada paquete del árbol, por nombre de módulo raíz o de paquete."""
     graph: dict = {}
-    for path in sorted(ROOT.rglob("*.py")):
+    for path in python_files(ROOT):
         relative = path.relative_to(ROOT)
         if relative.parts[0] in {".venv", ".claude"}:
             continue

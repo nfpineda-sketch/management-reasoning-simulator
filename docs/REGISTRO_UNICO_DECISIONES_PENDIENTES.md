@@ -1479,3 +1479,58 @@ la recomendación publicada se retira o se reformula.
 
 **Quién decide.** Clínico/docente: `C-D24`, `C-D25`, `C-D26`, `C-D27`. Ninguna metodológica.
 **Estado:** las cuatro abiertas. **Revisión docente: cero trayectorias.**
+
+---
+
+## La cola de las demás familias y la PaCO₂ publicada (2026-12-30, `docs/PHASE12_FAMILY_QUEUE_AND_PACO2.md`)
+
+Las seis cifras de las once familias están **medidas**; la PaCO₂ quedó **publicada** en el sitio de escritura del
+laboratorio **sin elegir ninguna magnitud**, y la compuerta de fidelidad **rechaza** los casos cuyo arribo no es el del
+paciente que el banco autoriza. Nada de esto elige una familia, calibra un parámetro ni amplía ninguna autoridad.
+
+### C-D28 · Cómo se lee el segundo criterio de la cola, y por tanto cuál es la cola
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** De los seis criterios del mandato, cinco tienen dirección obvia y uno **no**: «mecanismos comunes nuevos requeridos» puede leerse como **coste** (cuantos menos falten, antes se migra) o como **valor** (migrar lo que más fisiología común estrena). El mandato no lo fija, y la lectura **cambia la cola**: como coste la frontera son 7 familias y `trauma` queda fuera, dominada **sólo** por `asthma`; como valor son 8 y **`trauma` entra**, aunque no tenga adaptador. |
+| **Alternativas** | (a) leerlo como coste y migrar primero lo que menos falta; (b) leerlo como valor y migrar primero lo que más mecanismo común estrena; (c) declarar que la cola se ordena por otro criterio y que éste sólo informa. |
+| **Recomendada** | Ninguna por parte de esta línea: elegir la dirección **es** elegir la cola, y la cola es la prioridad de desarrollo de la Fase 3/4. Las dos lecturas están publicadas con su frontera y su orden. |
+| **Efecto** | Decide por dónde sigue la migración de familias. Bajo las dos lecturas la cabeza es `anaphylaxis`; la diferencia está en si `trauma` —sin adaptador, 5 mecanismos por estrenar, tres cursos distinguibles— es la siguiente prioridad o la última. |
+| **Sin resolverla** | Nada ejecutable: la cola es un registro que ninguna pantalla lee y ningún motor consulta. Lo que queda bloqueado es **afirmar** cuál es la siguiente familia. |
+| **Requisito** | Decisión docente y arquitectónica. No necesita ninguna magnitud clínica. |
+
+### C-D29 · La ganancia de distrés a pulsión respiratoria del asma
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** De las dos familias que el motor heredado trata como insuficiencia respiratoria —`asthma` y `opioid`, leído por árbol sintáctico de `family_engine::_diagnostic`—, el opioide publica su PaCO₂ de llegada **exacta** en sus dos casos y el asma publica **el paciente contrario**: el banco declara `asthma_24f` hipocápnica (31 mmHg) y el núcleo la publica hipercápnica (48,69); `asthma_49m` sale a 95,63 contra 51 declarados. La causa es que el perfil lleva la mecánica respiratoria encendida con `distress_to_respiratory_drive_gain = None`, así que el distrés no se traduce en pulsión y el núcleo expresa 21,6 /min donde el caso declara 34. `pneumonia` sí declara esa ganancia (1,5) y su error cae a ±1 mmHg. |
+| **Alternativas** | (a) declarar la ganancia para el asma, con fundamento publicado; (b) declarar que el mapeo certificado **no** cubre la PaCO₂ de llegada del asma, como limitación nombrada; (c) apagar la mecánica respiratoria en el perfil del asma. |
+| **Recomendada** | **(a) o (b)**, y conviene saber la diferencia: **(a)** hace publicable la PaCO₂ de la familia que el motor llama respiratoria; **(b)** deja el mecanismo donde está y lo dice. **(c)** perdería trabajo ya certificado. |
+| **Efecto** | Clínico y enseñable: la hipocapnia del asma compensada y la hipercapnia del asma agotada son **el** signo de la familia, y hoy el núcleo invierte el primero. |
+| **Sin resolverla** | Nada ejecutable: la compuerta **rechaza** esos dos casos en vez de publicarlos, y la pantalla sigue mostrando el gas del motor heredado. |
+| **Requisito** | Decisión clínica. Es elegir una magnitud: fija cuántos /min de pulsión produce un grado de distrés, y de ahí sale toda la PaCO₂ de la familia. |
+
+### C-D30 · Si la PaCO₂ debe llegar a una pantalla, y por qué camino
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** El núcleo la calcula en `clinical_core.derived.respiration()` desde la Fase 7, pero `Derived.to_dict()` tiene 17 campos y **ninguno es `paco2` ni `ph`**, así que el panel del laboratorio del candidato —que copia esos 17— tampoco la lleva; `runtime_respiratory_view.py` lo importan 15 módulos y **los 15 son `test_*`**; y `family_engine::_diagnostic` recalcula el gas a pedido. El campo nuevo del sitio de escritura le da **destino**, no lectores: **0 lectores de la aplicación**, ningún escritor registrado y cinco bloqueos de autoridad que nunca quedan vacíos. |
+| **Alternativas** | (a) dejarla como destino sin lector, igual que la hemoglobina y el lactato; (b) añadirla al derivado, lo que exige una **Enmienda del linaje** con su candidato, su certificación y su plan de retiro; (c) que un adaptador registrado la escriba en el sitio y una pantalla la lea, lo que exige una concesión que nombre un dominio de laboratorio. |
+| **Recomendada** | Ninguna por parte de esta línea. **(b)** y **(c)** cambian lo que ve el residente y exigen autorización docente que no está concedida. |
+| **Efecto** | Decide si la PaCO₂ del núcleo es observable para alguien o se queda como medición de desarrollo. |
+| **Sin resolverla** | Nada ejecutable: lo que ve el residente **no cambió** y el valor del núcleo **no sustituye** al del motor en ninguna pantalla. |
+| **Requisito** | Decisión docente y arquitectónica. Para **(b)**, una Enmienda del núcleo, que esta etapa **no abre**. |
+
+### C-D31 · Qué mecanismos de una familia son comunes y cuáles de la enfermedad
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** El mandato avisa: «no traslades indiscriminadamente todas las constantes específicas de una enfermedad al núcleo». La cifra `C2` cuenta **qué falta** (observables con arribo declarado que el núcleo no reproduce exacto), no **qué se debe mover**. Y la cifra `C6` —dependencias heredadas retiradas— mide **ejecución**: de los 33 módulos raíz que `family_engine.py` importa, 13 los ejecutan las doce familias, y entre los «exclusivos» aparecen `language` (la capa de textos, que **no es fisiología**) y `preload_response` (mecanismo común que el núcleo ya tiene). |
+| **Alternativas** | (a) clasificar los 33 módulos en fisiología de la enfermedad, mecanismo común y presentación, y volver a contar `C6` sobre la primera clase; (b) dejar `C6` como está, declarando que mide ejecución; (c) sustituir `C6` por otro criterio. |
+| **Recomendada** | **(a)**, porque es la única que hace de `C6` una cifra de fisiología; pero la clasificación es justo la frontera que el mandato reserva. |
+| **Efecto** | Decide si el sexto criterio informa de verdad sobre lo que se retira. Hoy apenas discrimina: ocho de las once retiran exactamente una dependencia. |
+| **Sin resolverla** | Nada ejecutable: la cifra está publicada con su limitación y **sobreestima** en dos familias, nunca subestima. |
+| **Requisito** | Decisión clínica y arquitectónica, módulo a módulo. |
+
+**Quién decide.** Docente/arquitectónica: `C-D28`, `C-D30`, `C-D31`. Clínica: `C-D29`.
+**Estado:** las cuatro abiertas. **Revisión docente de esta cola: cero.**

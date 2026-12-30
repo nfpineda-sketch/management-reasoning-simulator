@@ -27,6 +27,7 @@ from intravascular import balance as ivb
 from intravascular import divergence as ivd
 from intravascular import gate as ivg
 from intravascular import quantities as ivq
+from test_tree_sources import python_files
 
 ROOT = pathlib.Path(__file__).resolve().parent
 
@@ -358,7 +359,7 @@ def test_e5_el_control_positivo_no_puede_quitar_un_motivo_que_no_sea_permanente(
 
 def test_e6_ningun_camino_de_ejecucion_usa_el_atajo_del_control_positivo():
     users = []
-    for path in ROOT.rglob("*.py"):
+    for path in python_files(ROOT):
         if path.relative_to(ROOT).parts[0] in {".venv", ".claude"} or path.name.startswith("test_"):
             continue
         if "skip_permanent=" in path.read_text(encoding="utf-8") and path.name != "gate.py":
@@ -635,7 +636,7 @@ def test_g1_el_paquete_no_importa_nada_del_repositorio():
 def test_g2_ningun_modulo_de_la_aplicacion_importa_esta_capa():
     import ast
     users = []
-    for path in ROOT.rglob("*.py"):
+    for path in python_files(ROOT):
         relative = path.relative_to(ROOT)
         if relative.parts[0] in {".venv", ".claude", "intravascular"} or path.name.startswith("test_"):
             continue

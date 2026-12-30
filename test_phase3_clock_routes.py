@@ -28,6 +28,7 @@ import runtime_authority_store as store
 import runtime_shadow as rs
 import runtime_shadow_evidence as ev
 from family_engine import advance_clinical_time
+from test_tree_sources import python_files
 
 ROOT = Path(__file__).resolve().parent
 CASE, OTHER_GI, NOT_GI = "gi_bleed_57m", "gi_bleed_72f", "opioid_35m"
@@ -98,7 +99,7 @@ def _writers_of_the_clock():
     """Every (file, function) that assigns ``<x>["sim_time"]`` in the repository's own source (tests, the validation corpus and the docs excluded)."""
     found = set()
     skip = ("validation", "docs", "scripts", ".git", "clinical_physiology")
-    for path in sorted(ROOT.rglob("*.py")):
+    for path in python_files(ROOT):
         relative = path.relative_to(ROOT).parts
         if relative[0] in skip or path.name.startswith(("test_", "regression_")) or relative[0] == "clinical_core":
             continue

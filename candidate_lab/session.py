@@ -15,7 +15,7 @@ ESTA CAPA NO CALCULA NADA FISIOLÓGICO. Lo único que decide es: cuándo pedirle
 enseña a quien revisa y qué se guarda. Si se borra, no desaparece ni una ecuación.
 
 LO QUE SE DICE EN VOZ ALTA CUANDO PASA. Una orden que el mapeo del núcleo **no representa** (hoy, en esta familia:
-la norepinefrina y el procedimiento endoscópico) se publica como **hueco**, con el motivo que el propio adaptador
+la norepinefrina y el ácido tranexámico) se publica como **hueco**, con el motivo que el propio adaptador
 declara. Sin eso, la trayectoria del núcleo ignoraría la orden en silencio y quien revisa creería estar viendo al
 mismo paciente tratado con lo mismo. No lo está, y la página lo dice donde se ve.
 """

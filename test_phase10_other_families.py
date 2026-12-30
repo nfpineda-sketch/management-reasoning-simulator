@@ -22,6 +22,7 @@ import pathlib
 import pytest
 
 import test_phase10_other_families_analysis as of
+from test_tree_sources import python_files
 
 AQUI = pathlib.Path(__file__).resolve().parent
 CAPAS = ("test_phase10_other_families_analysis.py", "test_phase10_other_families.py")
@@ -64,7 +65,7 @@ def test_a3_el_censo_de_modulos_raiz_no_se_mueve():
 
 def test_a4_ningun_modulo_de_la_aplicacion_importa_esta_capa():
     """La frontera medida: si alguien la cablea, esto cae el mismo día."""
-    lectores = sorted(ruta.relative_to(AQUI).as_posix() for ruta in AQUI.rglob("*.py")
+    lectores = sorted(ruta.relative_to(AQUI).as_posix() for ruta in python_files(AQUI)
                       if ruta.relative_to(AQUI).parts[0] not in {".venv", ".claude"}
                       and not ruta.name.startswith("test_")
                       and "test_phase10_other_families" in ruta.read_text(encoding="utf-8"))
@@ -107,13 +108,21 @@ def test_b1_las_diez_direcciones_del_punto_6_estan_medidas():
 
 @necesita_nucleo
 def test_b2_el_criterio_elige_y_dice_con_que_cifra():
+    """*[2026-12-30: el criterio no cambió; cambió su ENTRADA. Al declarar `paco2_mm_hg` en
+    `laboratory_site.FIELDS` —el criterio de retiro que `TD-670` escribió para el tercer dominio de laboratorio—,
+    la dirección de la insuficiencia respiratoria deja de estar `SIN_DONDE_ATERRIZAR` y pasa a `ALCANZABLE`, y con
+    ella el criterio elige otra: declara 3 de 3 rutas de su entrada en un mismo paciente. El trabajo de la cadena de
+    la conducción (Enmienda 6) **no se deshace**; lo que queda desfasado es la elección publicada en
+    `docs/PHASE10_OTHER_FAMILIES.md` §4, y **re-elegir es una decisión docente** (`TD-833`). Medido en
+    `test_phase12_families_analysis.publication_before_and_after`.]*"""
     eleccion = of.the_choice()
-    assert eleccion["chosen"] == "bradicardia_ritmo_bloqueo_farmaco_escape"
-    assert "3 de 4" in eleccion["chosen_because"]
-    # Y las cuatro alcanzables son las que son, con su motivo de descarte para las seis restantes.
-    assert len(eleccion["reachable"]) == 4
-    assert len(eleccion["rejected"]) == 6
-    assert set(eleccion["rejected"].values()) == {of.NOT_SHARED, of.NO_ENTRY, of.NO_LANDING}
+    assert eleccion["chosen"] == "insuficiencia_respiratoria_cuatro"
+    assert "3 de 3" in eleccion["chosen_because"]
+    # Y las cinco alcanzables son las que son, con su motivo de descarte para las cinco restantes.
+    assert len(eleccion["reachable"]) == 5
+    assert len(eleccion["rejected"]) == 5
+    assert set(eleccion["rejected"].values()) == {of.NOT_SHARED, of.NO_ENTRY}
+    assert of.NO_LANDING not in set(eleccion["rejected"].values()), "ya no queda ninguna sin dónde aterrizar"
 
 
 @necesita_nucleo
@@ -125,8 +134,11 @@ def test_b3_control_negativo_g2_relajada_sola():
     assert nuevas == {"potasio_calcio_membrana", "trauma_balance_drenaje_control",
                       "colico_renal_infectado_control_fuente"}, nuevas
     # Las que fallaban por OTRA compuerta siguen fallando: la relajación muerde donde debe y no más.
-    for nombre in ("congestion_una_autoridad_por_canal", "colapso_especifico_y_concurrente",
-                   "insuficiencia_respiratoria_cuatro"):
+    # *[2026-12-30: la insuficiencia respiratoria sale de esta lista porque desde hoy **ya no falla ninguna
+    #   compuerta**: tiene dónde aterrizar. Quitarla de aquí no debilita el control —las dos que quedan siguen
+    #   fallando por G3— y se comprueba aparte que está en la base.]*
+    assert "insuficiencia_respiratoria_cuatro" in base["reachable"]
+    for nombre in ("congestion_una_autoridad_por_canal", "colapso_especifico_y_concurrente"):
         assert nombre not in relajada["reachable"], nombre
 
 
@@ -141,13 +153,18 @@ def test_b4_control_negativo_g3_relajada_sola():
 
 @necesita_nucleo
 def test_b5_control_negativo_g4_relajada_sola():
-    """Relajar SÓLO «hay dónde aterrizar» admite la insuficiencia respiratoria, que es la de mejor entrada."""
+    """Relajar SÓLO «hay dónde aterrizar» ya no admite a nadie, porque nadie falla por eso.
+
+    *[2026-12-30: era la insuficiencia respiratoria la única que fallaba G4, y desde hoy tiene destino
+    (`laboratory_site.paco2_mm_hg`). El control se conserva en los dos sentidos: con el campo quitado de una copia
+    de `FIELDS`, G4 vuelve a morder y la dirección vuelve a `SIN_DONDE_ATERRIZAR`; eso se mide en
+    `test_phase12_families_analysis.publication_before_and_after` y en `test_phase12_families.test_f4`.]*
+    """
     base = of.direction_census()
     relajada = of.direction_census(("G4",))
-    nuevas = set(relajada["reachable"]) - set(base["reachable"])
-    assert nuevas == {"insuficiencia_respiratoria_cuatro"}, nuevas
-    # Y es la que mejor declara su entrada en un mismo paciente: la regla la descarta por el ATERRIZAJE y no por
-    # falta de material, que es justamente la lección del plan de retiro.
+    assert set(relajada["reachable"]) - set(base["reachable"]) == set()
+    assert all(fila["gates"]["G4_aterrizaje"] for fila in base["directions"].values())
+    # Y sigue siendo la que mejor declara su entrada en un mismo paciente, que es la lección del plan de retiro.
     fila = base["directions"]["insuficiencia_respiratoria_cuatro"]["entry_together"]
     assert fila["best_case_declares"] == fila["routes"] == 3
 

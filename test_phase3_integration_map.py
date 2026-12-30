@@ -24,6 +24,7 @@ import runtime_pair_site as site
 import runtime_shadow as rs
 import runtime_shadow_evidence as ev
 import runtime_shadow_families as fam
+from test_tree_sources import python_files
 
 pytestmark = pytest.mark.ordinary_configuration
 
@@ -252,7 +253,7 @@ def test_m6_the_three_amendment_5_modules_are_built_and_unread():
         assert row.in_the_layer_digest is False, name
         assert name not in rs.LAYER_SOURCES
         # Ningún módulo que no sea de pruebas los importa.
-        readers = sorted(path.name for path in ROOT.rglob("*.py")
+        readers = sorted(path.name for path in python_files(ROOT)
                          if path.relative_to(ROOT).parts[0] not in {".venv", ".claude", "clinical_core"}
                          and not path.name.startswith("test_") and Path(name).stem in _imports(path))
         assert readers == [], (name, readers)
@@ -301,7 +302,7 @@ def test_p1b_the_map_module_names_no_file_of_the_shadow_layer():
 
 
 def test_p2_nothing_outside_the_tests_imports_the_map():
-    readers = sorted(path.relative_to(ROOT).as_posix() for path in ROOT.rglob("*.py")
+    readers = sorted(path.relative_to(ROOT).as_posix() for path in python_files(ROOT)
                      if path.relative_to(ROOT).parts[0] not in {".venv", ".claude"}
                      and not path.name.startswith("test_")
                      and "runtime_integration_map" in _imports(path))

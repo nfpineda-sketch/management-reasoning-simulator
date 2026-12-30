@@ -12259,7 +12259,7 @@ Era falso: `_anchor_state` le pedía `load_engine`. Queda corregido en su sitio,
 **Criterio de retiro:** ninguno. La guarda nueva es la que mantiene la propiedad; si alguien vuelve a cablear un
 arnés a un módulo alcanzable, cae antes de que el camino llegue al núcleo.
 
-### TD-821 — el umbral de coste del doble recorrido se cumplía gracias a trabajo desperdiciado
+### TD-821 — el umbral de coste del doble recorrido se cumplía gracias a trabajo desperdiciado — **CERRADA (2026-12-30)**
 
 **ABIERTA (2026-12-30, Fase 11. Es el residuo de `TD-820` y no se tapó.)** Al quitar el arnés de análisis del camino
 de la aplicación, `pilot_acceptance.Encounter` dejó de volver a leer y ejecutar `app.py` **en cada construcción**
@@ -12298,6 +12298,106 @@ estado ni de lo que ve el residente —el texto visible de un encuentro completo
 Y no se relajó ninguna guarda para obtener verde: la prueba queda **roja y declarada**.
 
 **Criterio de retiro:** una decisión docente elige 1 o 2; entonces `test_u25` vuelve a medir lo que dice medir.
+
+**CÓMO SE CERRÓ (2026-12-30, rama `phase-12-measurement`).** El mandato docente del 2026-12-30 no eligió ni 1 ni 2:
+pidió una tercera salida —«reformula las mediciones de rendimiento distinguiendo: tiempo absoluto del motor
+heredado, tiempo absoluto de ejecución con el núcleo, costo incremental de la sombra, latencia percibida por el
+usuario, costo de arranque y carga, variabilidad entre ejecuciones. Conserva la medición histórica. No adoptes
+automáticamente el cociente 5,384 como límite nuevo ni restaures operaciones innecesarias para que vuelva a
+cumplirse el cociente anterior. Establece garantías que detecten regresiones reales de rendimiento»—. Eso es lo que
+se hizo, en `test_shadow_performance.py` (11 pruebas, 9 s).
+
+**[MEDIDO] Las seis cantidades, separadas** (`gi_bleed_72f`, 17 escenarios, 19 turnos, 802 minutos simulados y 802
+espejados; mínimo de 3 corridas, con la dispersión al lado):
+
+| cantidad | mínimo | mediana | máximo | dispersión |
+|---|---|---|---|---|
+| tiempo absoluto del motor heredado | 0,311 s | 0,313 s | 0,588 s | 1,89 |
+| tiempo absoluto con el núcleo | 1,579 s | 1,591 s | 1,836 s | 1,16 |
+| costo incremental de la sombra | 1,247 s | 1,268 s | 1,278 s | **1,02** |
+| latencia percibida por turno, con el núcleo | 25 ms | 25 ms | 26 ms | 1,04 |
+| latencia percibida por turno, sin él | 9 ms | 10 ms | 10 ms | 1,11 |
+| costo de arranque y carga (`app.py` → `INITIAL_STATE`) | 0,253 s | 0,261 s | 0,282 s | 1,12 |
+| costo de construir un encuentro | **0,9 ms** | 0,9 ms | 1,4 ms | 1,50 |
+
+Por unidad de trabajo: **0,39 ms por minuto simulado** el recorrido heredado, **1,56 ms por minuto espejado** lo que
+la sombra añade, 1,97 ms por minuto simulado el doble recorrido. El cociente histórico de esta corrida: **5,08**.
+
+**Hallazgo que decide la forma de la garantía.** La cantidad **estable** es la que la sombra AÑADE (dispersión 1,02
+entre corridas); la **ruidosa** es el recorrido heredado solo (1,89), que es justamente el denominador del cociente.
+Un cociente con un denominador de tres décimas de segundo que varía el doble entre corridas no mide coste: mide
+ruido. Y la separación deja ver lo que el cociente escondía: **el arranque cuesta 253 ms y construir un encuentro
+0,9 ms**, 280 veces menos; eso es exactamente lo que `TD-820` sacó del camino.
+
+**Las cuatro garantías, cada una con la regresión que caza y su holgura de hoy.** Son techos de ingeniería sobre
+tiempo de máquina —ni magnitudes clínicas ni parámetros—, se evalúan sobre el **mínimo** de 3 corridas porque el
+ruido sólo suma tiempo, y ninguna es 5,384:
+
+1. **G1 · el arranque se paga una vez y no por encuentro**: construir un encuentro × 10 < cargar la aplicación desde
+   su fuente. Es un cociente entre dos costes del **mismo proceso**, así que no depende de la máquina. Holgura 28×.
+2. **G2 · el recorrido heredado no se vuelve caro**: ≤ 2,5 ms por minuto simulado. Antes de `TD-820` la misma
+   batería del mismo caso costaba 4,738 s sobre esos 802 minutos, o sea **5,9 ms/minuto**: este techo habría puesto
+   rojo aquel desperdicio el día que entró. Holgura hoy 6×.
+3. **G3 · lo que la sombra añade no crece**: ≤ 8 ms por minuto espejado. Holgura 5×.
+4. **G4 · la latencia percibida por turno**: ≤ 0,25 s con el núcleo corriendo. Holgura 10×.
+
+**[MEDIDO] Los controles adversariales, en las dos direcciones.** (a) Reintroducido el re-parseo de `app.py` en cada
+`Encounter` —la regresión real que `TD-820` quitó—, **G1 falla**; retirado, pasa. (b) Inyectado un coste de 10 ms por
+minuto espejado dentro de `ShadowSession.observe`, el cociente de G3 sube de 1,28 a **11,21 ms/minuto espejado** y
+**G3 falla**; retirado, vuelve a 1,28 y pasa. (c) La mejora que ya ocurrió **no** hace fallar ninguna de las cuatro.
+
+**Qué se conservó.** `runtime_shadow_evidence.battery_evidence` **no se tocó**: `legacy_s`, `legacy_and_shadow_s` y
+`ratio` se siguen calculando y publicando exactamente igual, y `test_u25` ahora comprueba que siguen ahí y que el
+cociente es el de siempre, sin ponerle techo —ni el 4 viejo ni el 5,38 nuevo—. No se restauró ninguna operación
+innecesaria: al revés, G1 **falla** si el desperdicio vuelve.
+
+### TD-840 — las guardas que barren el árbol se tragaban `.claude/worktrees/` — **CERRADA (2026-12-30)**
+
+**Qué pasaba.** Dieciséis arneses barren el árbol entero con `ROOT.rglob("*.py")` para preguntar quién escribe, quién
+lee o quién importa algo. Mientras un agente trabaja, su copia del repositorio vive **dentro** del árbol, en
+`.claude/worktrees/<nombre>/`, y el barrido la contaba: la misma guarda pasaba en un árbol limpio y fallaba en el
+árbol principal nombrando rutas como `.claude/worktrees/agent-XXXX/clinical_core/closure_guard.py`. Consecuencia
+práctica: **nadie podía verificar localmente sin aprender a distinguir rojas espurias a mano**.
+
+**[MEDIDO] Cuántas guardas lo necesitaban de verdad: tres.** Se corrieron los dieciséis archivos (747 pruebas) con un
+worktree anidado vivo y sin él, sobre la misma cabeza. La diferencia son **exactamente tres** pruebas, y ninguna más:
+
+| prueba | qué nombraba |
+|---|---|
+| `test_clinical_core_distributive_tone.py::test_nothing_anywhere_in_the_repository_writes_the_burden` | 7 rutas dentro del worktree |
+| `test_clinical_core_systemic_stress.py::test_only_the_declared_modules_build_the_stress_change` | ídem |
+| `test_phase3_site_review.py::test_f4_...clock_mentions_and_the_known_callers...` | ídem |
+
+Las otras trece ya se protegían **cada una por su cuenta**, con `.claude` escrito a mano dentro de su propio filtro
+por archivo: no estaban rotas, pero repetían trece veces una regla que no se decía en ningún sitio.
+
+**Cómo se cerró: un enumerador, y la razón escrita una vez.** `test_tree_sources.py` (nuevo, prefijo `test_`, no
+mueve el censo de módulos raíz) enumera el árbol saltando **un directorio** —`.claude/`, que el propio `.gitignore`
+ignora entero salvo las dos skills versionadas, y dentro del cual lo que hay es *otra copia del repositorio*—. No es
+una lista de excepciones por archivo, no es un `skip` y no cambia el alcance de ninguna guarda dentro del proyecto.
+Las 25 enumeraciones recursivas desde la raíz, en 16 archivos, pasan por él; los filtros propios de cada guarda
+**no se tocaron**.
+
+**[MEDIDO] Los controles adversariales, en las dos direcciones.** (a) Inyectado un módulo raíz real que las tres
+guardas deben cazar —con `VasodilationChange(`, `SystemicStressChange(` y una escritura de `sim_time`—, **las tres lo
+cazan** y lo nombran; retirado, vuelven a verde. (b) Con un worktree anidado vivo, los dieciséis archivos dan un
+conjunto de rojas **idéntico** al del árbol limpio (155 = 155, ninguna nueva y ninguna que desaparezca). (c) El
+enumerador mismo se prueba en las dos direcciones sobre un árbol de juguete, y se comprueba que `rglob` crudo **sí**
+cuenta los worktrees, que es el defecto que esto cierra.
+
+**La guarda del arreglo.** `test_a4` lee el AST de cada `test_*.py` de la raíz y falla si alguien vuelve a barrer el
+árbol entero con `rglob` crudo. Distingue la raíz del repositorio de un subpaquete —`clinical_core.rglob("*.py")` no
+se persigue— por cómo está ligado el nombre, no por una lista, y tiene su propio control. Al escribirla apareció un
+decimosexto archivo que el censo textual no había visto (`test_phase10_other_families.py`, con `AQUI.rglob`).
+
+**Lo que NO es.** No es `test_integration_cost.py::test_k1`: **medido**, esa roja no la mueven los worktrees —el
+documento publicado dice 2814 nodos / 7751 aristas y el generador produce 2819 / 7760 en un árbol limpio del mismo
+commit, dentro y fuera de pytest, con y sin worktrees anidados—. Es un defecto distinto y previo, y esta rama no lo
+toca: su `render_all()` es **byte por byte** el mismo que el de la cabeza base.
+> **Nota de integración (2026-12-30).** Tercera colisión del día, resuelta por el mismo criterio: esta entrada
+> se publicó como `TD-822`, número que unas horas antes ya se había asignado a la comparación del inventario de
+> lectores (arriba, en la secuencia). Conserva el número lo que ya estaba publicado en la rama; esta entrada pasa
+> a `TD-840`, renumerada también en la cabecera de `test_tree_sources.py`, su única cita en código.
 
 ### TD-804 — el arribo certificado de ACS no lee la severidad de llegada, y el mapeo no lo declara
 
@@ -12399,3 +12499,318 @@ hace falta un sucesor— y los BYTES sólo bajo el mismo código generador. La h
 vuelva a pasar; la regla 3 es lo que deja verificable lo ya sellado.
 
 ### TD-806 — las demás pruebas que fijaban el censo del adaptador de ACS anterior a TD-597
+### TD-830 — la traza de dependencias heredadas mide ejecución, no fisiología
+
+**ABIERTA (2026-12-30, Fase 12.)** El sexto criterio de la cola —«dependencias heredadas retiradas»— se mide trazando
+con `sys.setprofile` un encuentro real de cada una de las doce familias y quedándose con los módulos raíz que
+`family_engine.py` importa y que **sólo** esa familia ejecuta. La traza es correcta como traza y es independiente del
+orden (el control `legacy_census_is_order_independent` re-traza una familia después del censo y da el mismo conjunto),
+pero **lo que cuenta es ejecución, no fisiología migrable**:
+
+| familia | módulo exclusivo | qué es de verdad |
+|---|---|---|
+| `hypoglycemia` | `language` | **no es fisiología**: es la capa de textos en español |
+| `acs` | `preload_response` | mecanismo común que el núcleo ya tiene, no una dependencia de la enfermedad |
+
+Las otras seis coincidencias (`asthma_complications`, `opioid_reversal`, `anaphylaxis_reaction`, `pe_obstruction`,
+`bradycardia_toxicology`, `trauma_hemorrhage`) sí son fisiología propia de su familia. Así que la cifra de `C6` está
+medida, pero **sobreestima** en dos familias y nunca subestima: ninguna familia aparece con una dependencia exclusiva
+que no ejecute.
+
+**Por qué no la corrijo.** Separar «módulo que sólo ejecuta esta familia» de «módulo cuya fisiología migra al núcleo»
+exige decidir, módulo a módulo, qué cuenta como fisiología de la enfermedad y qué como mecanismo común. Eso es
+exactamente la frontera que el mandato del 2026-12-30 reserva («no traslades indiscriminadamente todas las constantes
+específicas de una enfermedad al núcleo»), y no la cruza una traza.
+
+**Criterio de retiro:** que una decisión clínica o arquitectónica clasifique los 33 módulos raíz de `family_engine.py`
+en fisiología de la enfermedad, mecanismo común y capa de presentación; entonces `C6` se vuelve a contar sobre la
+clase «fisiología de la enfermedad» y la cifra deja de depender de qué se ejecuta.
+
+### TD-831 — el arribo de PaCO₂ que el núcleo publica para el asma no es el paciente que el banco autoriza
+
+**ABIERTA (2026-12-30, Fase 12.)** Publicar la PaCO₂ en `laboratory_site` no exigió elegir ninguna magnitud, y el censo
+de los 31 casos del banco dice que **18 salen exactos** (error 0,000 mmHg contra el gas que el caso declara) y uno cae
+por debajo del dígito que la pantalla muestra. Pero **tres no son el paciente autorizado**, y dos de los tres son
+justamente las dos variantes de asma, que es la familia que el motor heredado trata como insuficiencia respiratoria:
+
+| caso | el banco declara | el núcleo publica | error |
+|---|---|---|---|
+| `asthma_24f` | 31 mmHg (hipocápnica) | 48,69 mmHg (hipercápnica) | +17,69 — **el signo clínico está invertido** |
+| `asthma_49m` | 51 mmHg | 95,63 mmHg | +44,63 |
+| `pneumonia_83m` | 33 mmHg | 31,91 mmHg | −1,09 |
+
+**La causa está medida y es anterior a la publicación.** El perfil comprometido del asma lleva el candidato de mecánica
+respiratoria **encendido**, con `paco2_ref = 40.0`, `hypoxaemic_drive_mapping = None` y
+`distress_to_respiratory_drive_gain = None`. Sin esa ganancia el núcleo no traduce el distrés del asma en pulsión
+respiratoria, así que expresa 21,6 /min donde `asthma_24f` declara 34 y, con la ventilación baja, la PaCO₂ sube en vez
+de bajar. `pneumonia` sí declara `distress_to_respiratory_drive_gain = 1.5` y su error cae a −1,09 y +0,41 mmHg. El
+opioide, con la misma mecánica encendida y sin esa ganancia, sale **exacto** en sus dos casos: su hipercapnia la
+produce la depresión del centro respiratorio, que sí está mapeada.
+
+**Qué se hizo en vez de elegirla.** La publicación **falla cerrado**: `runtime_respiratory_view.acid_base_publication`
+compara el valor con el gas que el caso declara y, cuando el arribo no es el del paciente autorizado, **rechaza** en
+vez de publicar. De los 31 casos del banco, 19 son publicables y 12 quedan rechazados, los dos asmas entre ellos y con
+su nombre. El campo nuevo del laboratorio **no arregla el asma y no la tapa**.
+
+**Por qué no la cierro.** Declarar `distress_to_respiratory_drive_gain` para el asma es **elegir una magnitud clínica**:
+fija cuántos /min de pulsión respiratoria produce un grado de distrés, y de ahí sale toda la PaCO₂ de la familia. El
+mandato del 2026-12-30 lo reserva expresamente, y el patrón del repositorio —que una ganancia no declarada haga fallar
+el núcleo— es la garantía que lo sostiene.
+
+**Criterio de retiro:** que una decisión clínica declare la ganancia de distrés a pulsión respiratoria del asma (o
+declare que el mapeo certificado **no** cubre su PaCO₂ de llegada); entonces el censo se vuelve a correr y los dos
+casos pasan o no a publicables sin tocar la compuerta.
+
+### TD-832 — la guarda del sitio del laboratorio medía su línea de base contra un commit anterior a las Enmiendas 6 y 7
+
+**CERRADA (2026-12-30, Fase 12.)** `test_laboratory_write_site.py::test_e1` comprueba que el ciclo en curso no editó
+`clinical_core/`, el motor, el lector, `validation/` ni `docs/revision/`, y lo hacía contra `BASE = 2d8292ca`, la
+cabeza de la etapa que creó el sitio. Entre ese commit y la cabeza publicada, las Enmiendas 6 y 7 tocaron **25**
+archivos de esas rutas, así que la guarda llevaba **rojo en la cabeza publicada**, por acumulación de ciclos ajenos y
+no por nada del sitio. Es el mismo desfase que `TD-764` cerró re-fijando su base. Reparado re-fijando `BASE` a
+`14378078`, con la anotación fechada que dice por qué: la guarda vuelve a medir lo que promete.
+
+### TD-833 — darle destino a la PaCO₂ deja desfasada la dirección que el criterio del punto 6 eligió
+
+**ABIERTA (2026-12-30, Fase 12.)** El criterio de alcanzabilidad de `docs/PHASE10_OTHER_FAMILIES.md` §4 **no cambió**;
+cambió su entrada. `TD-670` escribió para el tercer dominio de laboratorio un criterio de retiro explícito —«que el
+núcleo produzca un valor ácido-base que un adaptador registrado pueda leer; entonces el campo se declara en
+`laboratory_site.FIELDS` con su unidad leída del laboratorio heredado»—, y esta etapa lo cumplió. Medido antes y
+después sobre el mismo árbol, quitando y poniendo el campo en una copia de `FIELDS`:
+
+| | antes | después |
+|---|---|---|
+| campos del sitio | 2 | 3 |
+| `insuficiencia_respiratoria_cuatro` | `SIN_DONDE_ATERRIZAR` | `ALCANZABLE` |
+| direcciones alcanzables | 4 | 5 |
+| dirección que el criterio elige | `bradicardia_ritmo_bloqueo_farmaco_escape` (3 de 4 rutas) | `insuficiencia_respiratoria_cuatro` (3 de 3) |
+
+**Qué NO se deshace.** El trabajo de la cadena de la conducción (Enmienda 6) está hecho y sigue `CANDIDATE`; nada de él
+se revierte, se recalcula ni se pone en duda. Lo que queda desfasado es la **frase** de §4 que dice cuál elegiría el
+criterio hoy.
+
+**Qué se hizo.** Se actualizaron las tres mediciones del arnés (`test_b2`, `test_b3`, `test_b5`) con su anotación
+fechada, se conservó el control en los dos sentidos —con el campo quitado, G4 vuelve a morder— y se puso un aviso en
+el documento. **No se re-eligió la dirección**: elegir qué se migra después es una decisión docente y arquitectónica.
+
+**Criterio de retiro:** que una decisión docente diga si la siguiente dirección sigue siendo la cadena de la conducción
+o pasa a ser la insuficiencia respiratoria; o que `docs/PHASE10_OTHER_FAMILIES.md` §4 declare que su elección se
+congeló con la entrada de aquel día y no se vuelve a leer.
+
+### TD-834 — la cola de familias anterior excluía antes de ordenar, y su lista de familias sin adaptador está desfasada
+
+**CERRADA PARCIALMENTE (2026-12-30, Fase 12.)** `docs/PHASE4_FAMILY_PRIORITIES.md` ordena la cola **entre las familias
+con adaptador** y deja las demás fuera antes de comparar, que es justo lo que el mandato del 2026-12-30 prohíbe («la
+cola de familias no debe excluir automáticamente a una familia porque todavía no tenga adaptador»). Además su cifra de
+familias sin adaptador está desfasada en dos sentidos: la tabla del documento dice tres (`bradycardia`, `renal_colic`,
+`trauma`) y el resumen de `CLAUDE.md` dice seis, y **hoy son dos** —`bradycardia` recibió el suyo el 2026-12-28—.
+
+**Qué se hizo.** La cola nueva mide las seis cifras de las **once** familias, `trauma` y `renal_colic` incluidas, y la
+prohibición queda comprobada en tres pasos: las seis cifras de las dos familias sin adaptador están todas medidas;
+`trauma` **llega a la frontera** bajo una de las dos lecturas declaradas del segundo criterio; y cada familia que queda
+fuera queda fuera porque **otra familia nombrada** la gana o la empata en los seis criterios a la vez.
+
+**Qué queda abierto.** El documento anterior **no se reescribe** —es el registro de su etapa— y su cola por vías
+comunes sigue siendo una lectura válida de otro criterio. Queda a decisión docente cuál de las dos ordena el trabajo.
+
+**Criterio de retiro:** que una decisión docente diga qué cola rige, o que `docs/PHASE4_FAMILY_PRIORITIES.md` declare
+que su orden sólo vale dentro del conjunto con adaptador.
+
+### TD-835 — el documento del coste de integración está desfasado respecto de su propio generador
+
+**ABIERTA (2026-12-30, Fase 12. No es de esta etapa: se demuestra en la base.)**
+`test_integration_cost.py::test_k1` comprueba que `docs/PHASE3_INTEGRATION_COST.md` es byte por byte lo que
+`render_all()` produce. **Falla en árbol limpio sobre la cabeza publicada `14378078`**, medido sobre una copia
+prístina del commit extraída con `git archive`:
+
+| | nodos | aristas |
+|---|---:|---:|
+| documento publicado | 2814 | 7751 |
+| `render_all()` sobre la base prístina `14378078` | **2819** | **7760** |
+| `render_all()` sobre esta rama | 2820 | 7762 |
+
+Esta rama añade **exactamente un nodo**, `runtime_respiratory_view.py::acid_base_publication`, y dos aristas; el resto
+del desfase —5 nodos y 9 aristas— es anterior y viene de los ciclos de `TD-820` y `TD-821`, que quitaron el arnés de
+análisis del camino de la aplicación.
+
+**Por qué no lo regenero.** Regenerar el documento aquí absorbería en silencio el desfase de otra línea y publicaría
+como de esta etapa una cifra que no es suya. El documento es el registro de su etapa y su generador es de quien lo
+mantiene.
+
+**Criterio de retiro:** que la línea que mantiene `docs/PHASE3_INTEGRATION_COST.md` lo regenere con `render_all()` tras
+cerrar `TD-821`, dejando constancia de qué parte del salto es de cada ciclo.
+
+> **Nota de integración (2026-12-30).** Estas cuatro entradas se publicaron el mismo día que las de la
+> cola de familias, que ya estaban integradas, y las dos líneas usaron `TD-830` a `TD-833`. Al integrar se
+> renumeraron **éstas**, de `TD-836` a `TD-839`, por el mismo criterio con que se resolvió la colisión de
+> `TD-804`: conservan el número las entradas cuyas citas ya están publicadas en la rama, y se mueven las que
+> sólo viven en prosa y arneses que esta misma integración trae. `docs/PHASE12_CURRICULAR_RECONCILIATION.md`
+> y sus dos arneses se renumeraron con ellas, de modo que no queda ninguna cita cruzada.
+
+
+### TD-836 — la tercera afirmación del mandato sobre la cobertura no está implementada, y las dos fuentes se contradicen
+
+**ABIERTA (2026-12-30), rama `phase-12-curriculum`. Se declara y no se resuelve: elegir en silencio no corresponde.**
+
+El mandato del 2026-12-30 enuncia **tres** cosas en la misma frase y con la misma forma: «las órdenes demuestran
+ejecución pero no comprensión causal; la priorización no equivale a razonamiento; **la reevaluación no equivale a
+comprensión**». `TD-559` y `TD-560` declararon resueltas `TD-250` y `TD-531`, y el código cubre las **dos primeras**:
+`curricular_behaviors.WEAK_FOR_REASONING = ("priority", "action.orders")`.
+
+**Lo medido** (`test_curricular_coverage_reconciliation_analysis.claims`, derivado de
+`EVIDENCE_OF_THE_KIND` y `REQUIRES_REASONING`, no de una tabla): `REASSESSMENT` no está en `REQUIRES_REASONING` y sus
+dos campos —`reassessment.resident`, `reassessment.timing`— **no** están en el conjunto débil, así que un
+comportamiento que pretende observar razonamiento causal puede quedar observado sólo por la casilla de la
+reevaluación.
+
+**La contradicción.** El propio `curricular_behaviors` dice lo contrario del mandato, por su nombre: «todo lo demás
+que el registro lleva son palabras del residente sobre el problema, su expectativa o **su reevaluación**, y ésas sí
+evidencian lo suyo». Las dos son fuentes del proyecto.
+
+**Lo que costaría aplicarla, medido y no adoptado.** La cobertura de Urgencia pasa de **30 vinculados y 3 huecos** a
+**29 y 4**, y cambia **exactamente un** comportamiento: `R3-01·b2` («Compares that action with monitored reassessment
+using the actual response.»), cuyos únicos campos exigidos hoy son los dos de la reevaluación y que pasaría a hueco
+derivado de clase `GAP_EVIDENCE_CLASS`, con `reasoning.problem_representation` y `reasoning.rationale` como lo que lo
+cerraría. **Los huecos suben**, que es la dirección que el mandato permite: prohíbe inflar la cobertura, no bajarla.
+
+**Por qué no la aplico.** Qué conjunto de campos es débil para razonamiento mueve conteos publicados (`TD-559`,
+`TD-560`, `TD-566`) y es la misma clase de decisión que `TD-250` dejó medida y sin adoptar.
+
+**Criterio de retiro:** que una decisión docente diga si los campos de la reevaluación acompañan o sustituyen a los de
+razonamiento, o si la frase del mandato describe otra cosa; y, en el primer caso, que los conteos publicados se
+vuelvan a leer. Arnés: `test_curricular_coverage_reconciliation.py` (`test_a2`, `test_a6`, `test_a8`).
+
+### TD-837 — las tres casillas de captura existen y ninguna llega al registro determinista
+
+**ABIERTA (2026-12-30), rama `phase-12-curriculum`.**
+
+**Lo medido** (`test_management_trace_eight_pieces_analysis.captures_that_reach_the_record`, construyendo un turno con
+las tres claves puestas y **leyendo** el registro, no buscando texto): de `retrospective_capture` (`RC-1`),
+`framing_capture` (`FC-1`) y `non_intervention_capture` (`NI-1`), **ninguna** aparece en el registro tal como lo lee la
+pantalla real. Son dos problemas distintos:
+
+1. **`clinical_trace` no tiene lector** para `retrospective_comparison` ni para `non_intervention`. El único lector de
+   una captura es `clinical_trace._framing_use`, que lee `context["framing_responses"]`;
+2. **la pantalla no arma ese puente**: `clinical_trace_view.clinical_context_of`, medido sobre `acs_54m_inferior` —un
+   caso que sí entrega material de encuadre—, devuelve `("handover",)` y nunca `framing_responses`. Arma el
+   **material** que el encuentro entregó, no la **respuesta** del residente.
+
+**Por qué importa.** `framing_use.handover_impression.words` y `framing_use.recent_case_context.words` son los dos
+caminos con los que `CLOSED_GAPS` cerró `R1-07·b1` y `R2-03·b2`. El léxico los nombra y el lector `CT-4` existe —eso
+`TD-566` lo informó bien—, pero el camino que va de la casilla al registro no está completo, así que esos dos campos
+están **vacíos en todo encuentro**. Y las piezas 6 y 7 del mandato del 2026-12-30 —qué observa después, cómo lo
+interpreta— tienen su casilla escrita (`RC-1`) y **ningún** campo del registro que la recoja.
+
+**No reparada a propósito:** un lector nuevo de `clinical_trace` es una **versión nueva** del registro y un registro
+**sucesor**, nunca una corrección (`FD-RECORD-01..04`). Es decisión docente y de arquitectura.
+
+**Criterio de retiro:** que una decisión docente y de arquitectura diga si el registro gana lectores para las dos
+claves sin lector y si la pantalla entrega la respuesta del encuadre; entonces `framing_use` deja de medirse vacío.
+
+### TD-838 — «qué intenta conseguir» tiene campo, ninguna casilla lo pregunta y es un campo débil
+
+**ABIERTA (2026-12-30), rama `phase-12-curriculum`.**
+
+De las **ocho** piezas de evidencia que el mandato del 2026-12-30 enumera, siete corresponden una a una con las siete
+dimensiones que el repositorio ya declara (`test_reasoning_evidence.DIMENSIONS`). La que **no** tiene dimensión es
+«qué intenta conseguir»: `priority` (`management_priority`) aparece sólo *dentro* de `INTERPRETATION` y de
+`NEW_DECISION`, que son de otro momento.
+
+**Lo medido.** El encuentro pone **cuatro** casillas en pantalla (`reasoning_questions.QUESTIONS`) y el registro lleva
+**seis** ranuras de razonamiento. Las tres que ninguna casilla pregunta son `rationale`, `management_priority` y
+`preservation_goal`: la aplicación las **compone** del texto libre, y el registro lo dice en la procedencia
+(`reasoning_provenance.COMPOSED`). Componer no es preguntar. Y `priority` está además en `WEAK_FOR_REASONING`, así que
+el objetivo de la intervención no es hoy ni una pieza propia del registro ni evidencia suficiente de razonamiento.
+
+**Lo que NO se propone:** una casilla nueva. El mandato prohíbe convertir el encuentro en un cuestionario, y una
+quinta pregunta sobre el objetivo se ofrecería en **todos** los turnos, que es exactamente el filtro que
+`curricular_chain.contextual_opportunities` ya aplicó para descartar «expresar incertidumbre».
+
+**Criterio de retiro:** que una decisión docente diga si el objetivo de la intervención necesita campo propio —y si la
+procedencia `COMPOSED` basta para leerlo— o si queda declarado como una pieza que el registro no observa.
+
+### TD-839 — `framing_capture` no declara negativas medibles, y es la única de las tres que no las tiene
+
+**ABIERTA (2026-12-30), rama `phase-12-curriculum`. Residuo declarado, no un defecto nuevo.**
+
+Al medir las cuatro condiciones que el mandato del 2026-12-30 pone a cualquier casilla nueva sobre las tres capturas
+que ya existen, `framing_capture` (`FC-1`) cumple tres y no la primera: `retrospective_capture` y
+`non_intervention_capture` declaran un vocabulario de negativas (`REFUSALS`) con una condición medible por cada una, y
+`FC-1` no declara ninguna —su `record` devuelve el evento sin tocar cuando ya hay algo escrito, sin decir por qué—.
+
+**Por qué importa y por qué es pequeño.** No la vuelve inválida: su ocasión la decide `offered_for` sobre lo que el
+caso entregó, que es una condición medible. Lo que falta es poder **auditarla razón por razón**, que es lo que las
+otras dos sí permiten y lo que el mandato pide comprobar antes de ofrecer una casilla.
+
+**Criterio de retiro:** que `FC-1` declare sus negativas con la misma forma que las otras dos, o que una decisión
+docente registre que para esta captura no hacen falta.
+
+### TD-841 — la docstring del laboratorio nombraba mal sus dos huecos de mapeo, en las dos mitades
+
+**Qué pasa.** `candidate_lab/session.py` declaraba que las órdenes que el mapeo del núcleo no representa en la
+hemorragia digestiva son «la norepinefrina y el procedimiento endoscópico». **Las dos mitades estaban mal**: el
+procedimiento endoscópico **sí** se representa —`runtime_shadow_families.py:646` refleja `endoscopy_at` del estado de
+la familia y se lo pasa a `gi_interventions`, con la latencia del motor y no una inventada— y el **ácido tranexámico
+no** se representa, porque el adaptador no lo menciona ni una vez (`grep -c tranexam runtime_shadow_families.py` → 0).
+De modo que la interconsulta de gastroenterología, que es como se pide el control de la fuente en la página viva,
+figuraba como hueco cuando es de lo poco que el núcleo sí mueve, y un antifibrinolítico escrito en el laboratorio se
+aceptaba sin que ningún documento dijera que el núcleo no lo ve.
+
+**Por qué importa.** El propio párrafo que estaba mal explica para qué sirve: «sin eso, la trayectoria del núcleo
+ignoraría la orden en silencio y quien revisa creería estar viendo al mismo paciente tratado con lo mismo». Una lista
+de huecos equivocada hace exactamente eso que dice evitar, y en la dirección peor: tranquiliza.
+
+**Qué se hizo.** Se corrigieron los dos nombres de la docstring, que es texto y no conducta: la detección del hueco
+nunca estuvo en esa lista, sino en que el adaptador no construya ningún escritor para la orden, y eso no se tocó. La
+página siguió publicando en rojo lo que no representa, antes y después.
+
+**Medición.** Las dos mitades se verificaron en la fuente, por separado, antes de tocar el comentario: la del
+procedimiento endoscópico leyendo el adaptador, y la del ácido tranexámico contando sus menciones. Lo halló la línea
+del laboratorio interactivo ejecutando catorce órdenes, una sesión por orden.
+
+**Qué queda abierto.** Que el ácido tranexámico se represente es una decisión clínica y de alcance, no una corrección:
+exige decidir qué le hace a la tasa de sangrado, que es una magnitud que nadie ha elegido. Queda en `C-D7` y en la
+escala de la tasa, no aquí.
+
+
+## TD-842 — la severidad de llegada pendiente es de UN paciente y dos números, no de dos familias
+
+**Qué pasa.** La única falla que le queda a la certificación técnica de la Enmienda 7 es
+`test_phase2_amendment_5_unset_invariance.py::test_i6…[acs]`, y venía clasificada como «la severidad de llegada de
+ACS», es decir, como una decisión del tamaño de una familia. Medida, no lo es. El núcleo distingue dos vías al estado
+de minuto 0: `derived.arrival_state(anchors, profile)`, el arribo derivado, que es el que `integration.run()` exige
+cuando se le pasa un `initial` de minuto 0 y el que usa por omisión; y `state.initial_state(anchors)`, el estado crudo
+de las anclas, que el núcleo **rehúsa** a todo caso que declare referencias de llegada. La prueba toma la segunda vía
+para los casos que no las declaran, y en un paciente las dos vías ya no coinciden.
+
+**Por qué importa.** El mandato prohíbe «utilizar un número uniforme de familia como si fuera una magnitud individual
+demostrada», así que mientras la pregunta tenga forma de familia no se puede contestar sin violarlo. Con la medición,
+la pregunta cabe en una línea: **¿llega `acs_54m_inferior` con carga ácida metabólica 1,6 y pulsión simpática 0,156, o
+con las dos en cero?** Ambos lados son valores reales de la medición: ninguna rama inventa un número.
+
+**Medición** (`test_arrival_reference_census_analysis.py`, 6 pruebas, sólo lectura, sobre los seis adaptadores
+registrados y sus 15 casos):
+
+| familia | casos | sin referencias de llegada | con diferencia entre las dos vías |
+|---|---|---|---|
+| `acs` | 6 | `acs_54m_inferior`, `acs_48m_wellens` | **`acs_54m_inferior`** |
+| `gi_bleed` | 2 | `gi_bleed_57m`, `gi_bleed_72f` | ninguno |
+| `asthma` | 2 | ninguno | — |
+| `opioid` | 2 | ninguno | — |
+| `pulmonary_edema` | 1 | ninguno | — |
+| `pulmonary_embolism` | 2 | ninguno | — |
+
+De 15 pacientes, **4** no declaran referencias de llegada y de esos cuatro **uno solo** tiene diferencia. Los dos casos
+de GI —los únicos que hoy tienen autoridad viva de desarrollo— dan **idénticos** por las dos vías, de modo que su
+severidad de llegada no bloquea nada ejecutable. Las otras cuatro familias las declaran enteras.
+
+**Qué se hizo.** Se midió y se escribió el censo. **No se eligió ninguna magnitud, no se tocó `clinical_core/`, no se
+tocó la prueba y no se cambió ninguna expectativa**: cambiar la vía que usa `test_i6` movería el arribo de ese paciente
+de 0 a 1,6 sin que nadie lo haya decidido, y eso es exactamente lo que el mandato llama modificar la expectativa de una
+prueba ante una diferencia fisiológica material. La guarda de alcance del propio arnés se mide sobre el árbol de
+sintaxis y no sobre el texto, porque sobre texto se dispararía contra sí misma.
+
+**Qué queda abierto.** La decisión clínica, que es de `C-D0` y `TD-804` y ahora tiene esta forma concreta. Mientras no
+se tome, la certificación técnica de la Enmienda 7 se queda en **1 falla** sobre 3 039 pruebas, con el manifiesto
+cerrado y 0 omisiones por configuración. Que esa falla sea la única también es un dato de la decisión: nada más la
+separa de 0.

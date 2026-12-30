@@ -28,6 +28,7 @@ que ser **inalcanzable**, y eso lo mide `test_a2`, no lo promete un comentario.
 import pytest
 
 import test_shadow_core_isolation as iso
+from test_tree_sources import python_files
 
 ROOT = iso.ROOT
 #: El censo es el del proyecto, no uno propio: se reutilizan `_imports` y las cinco raíces del tiempo de ejecución
@@ -87,7 +88,7 @@ def test_a2_a_production_module_that_imports_a_harness_must_be_unreachable():
     modules, graph = _modules(), _graph()
     alcanzables = _reachable(graph)
     importadores = {}
-    for path in sorted(ROOT.rglob("*.py")):
+    for path in python_files(ROOT):
         rel = path.relative_to(ROOT)
         if rel.parts[0] in {".venv", ".claude", "clinical_core"} or path.name.startswith(("test_", "regression_")):
             continue
