@@ -11893,3 +11893,43 @@ Era falso: `_anchor_state` le pedía `load_engine`. Queda corregido en su sitio,
 
 **Criterio de retiro:** ninguno. La guarda nueva es la que mantiene la propiedad; si alguien vuelve a cablear un
 arnés a un módulo alcanzable, cae antes de que el camino llegue al núcleo.
+
+### TD-821 — el umbral de coste del doble recorrido se cumplía gracias a trabajo desperdiciado
+
+**ABIERTA (2026-12-30, Fase 11. Es el residuo de `TD-820` y no se tapó.)** Al quitar el arnés de análisis del camino
+de la aplicación, `pilot_acceptance.Encounter` dejó de volver a leer y ejecutar `app.py` **en cada construcción**
+—eso hacía `load_engine()`— y pasó a pedirle el estado inicial a `catalog_trajectories.initial_state()`, que lo
+cachea y entrega una copia. El encuentro no cambió: 31 de 31 variantes dan un estado idéntico. Lo que cambió es el
+**coste**, y con él un número que estaba fijado.
+
+**[MEDIDO]** La batería de aceptación de GI (`runtime_shadow_evidence.gi_evidence()`), misma máquina, en reposo:
+
+| caso | `legacy_s` base | `legacy_s` hoy | total base | total hoy | ratio base | ratio hoy |
+|---|---|---|---|---|---|---|
+| `gi_bleed_57m` | 4,423 s | 0,589 s | 6,281 s | 1,785 s | 1,42 | **2,93–3,03** |
+| `gi_bleed_72f` | 4,738 s | 0,238 s | 5,661 s | 1,250 s | 1,20 | **4,56–5,47** |
+
+**En absoluto el doble recorrido es 3 a 5 veces más barato**, y el recorrido heredado solo, de 7 a 20 veces. Pero
+`test_runtime_shadow_evidence.py::test_u25_the_double_run_costs_what_it_costs_and_nothing_pathological` no mide el
+coste absoluto: mide `legacy_and_shadow_s / legacy_s < 4`. El re-parseo de `app.py` era una **constante grande
+sumada a los dos lados** del cociente, así que lo empujaba hacia 1 y **enmascaraba la sobrecarga real de la
+sombra**. Quitada la constante, el cociente que aparece es el verdadero, y en `gi_bleed_72f` queda por encima de 4
+en las **tres** corridas medidas (4,56 · 5,47 · 4,56; `gi_bleed_57m` pasa holgado). El árbol base pasa 3 de 3.
+
+**Por qué no se toca el umbral, y qué se pide.** El propio comentario del `assert` dice que **no hay umbral
+elegido** —«No threshold is chosen here (none is authorized): only a pathological order of magnitude fails»—, así
+que moverlo es una decisión metodológica que este encargo no tiene. Y bajar el rendimiento a propósito para que el
+4 vuelva a cumplirse sería reinstalar el desperdicio. Las dos salidas honestas son **decisión docente**:
+
+1. **Reencuadrar la guarda sobre el coste absoluto** (que mejoró) o sobre la sobrecarga añadida
+   `legacy_and_shadow_s - legacy_s`, que es **casi la misma** (1,86 s → 1,20 s en `gi_bleed_57m`, y 0,92 s →
+   1,01 s en `gi_bleed_72f`: baja en uno y sube 0,09 s en el otro), en vez de sobre un cociente cuyo denominador
+   ahora es de décimas de segundo y es sensible al ruido. Dicho de otro modo: **lo que la sombra añade no creció**;
+   lo que se encogió es aquello contra lo que se comparaba.
+2. **Fijar un cociente nuevo** con el número ya medido, diciendo que es el primero que no está diluido.
+
+**Lo que esto NO es.** No es una regresión de rendimiento: todo es más rápido. No es un cambio de fisiología, de
+estado ni de lo que ve el residente —el texto visible de un encuentro completo es byte por byte el del árbol base—.
+Y no se relajó ninguna guarda para obtener verde: la prueba queda **roja y declarada**.
+
+**Criterio de retiro:** una decisión docente elige 1 o 2; entonces `test_u25` vuelve a medir lo que dice medir.
