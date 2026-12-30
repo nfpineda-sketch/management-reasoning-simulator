@@ -1,0 +1,159 @@
+{
+  "cause": {
+    "commit": "1e74fed4",
+    "debt": "TD-597",
+    "what": "el adaptador de ACS dejó de devolver una referencia fija de la Fase 2 y pasó a leer el caso que se está atendiendo",
+    "why_it_hid": "la sbp 104 de la referencia fija es exactamente la de acs_70f_left_main"
+  },
+  "classes_found": {
+    "ARRIVAL_REPRESENTATION": 8,
+    "CENSUS": 2,
+    "INFRASTRUCTURE": 0,
+    "PHYSIOLOGY": 0
+  },
+  "date": "2026-12-30",
+  "decision_reference": "mandato docente del 2026-12-30, punto 2 (TD-803 y TD-623)",
+  "measured_on": {
+    "candidate": "the Amendment 7 candidate core",
+    "core_digest": "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08",
+    "environment": "python3.11, pytest con la vista previa de certificación (MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_7 y -p test_core_certification_preview), sin red",
+    "lineage_status": "PHASE2_AMENDMENT_7 sigue CANDIDATE: este registro no la certifica",
+    "why_the_preview": "sin ella el portón de linaje salta este archivo entero: las ocho fallas sólo son visibles con la vista previa, que no las causa"
+  },
+  "open_finding": "TD-804: el arribo certificado de ACS no lee la severidad de llegada que la referencia fija llevaba; es una decisión clínica, no una cifra que reajustar",
+  "physiology_is_unchanged": {
+    "how_it_was_measured": "con el arribo histórico, el núcleo del candidato de la Enmienda 7 reproduce el BEFORE de cc3dede byte a byte, los diez casos y el digesto del conjunto",
+    "second_measurement": "revertir SÓLO el adaptador de ACS en memoria deja los dos archivos en verde, sin tocar clinical_core/",
+    "where": "test_phase2_amendment_4_invariance.py::test_every_family_derives_exactly_what_it_derived_before_the_amendment"
+  },
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-30",
+    "generating_code": {
+      "clinical_core": "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08",
+      "runtime_shadow_families.py": "520edf82dfda07b5abc84ce145fe3ef79428023f6c74c2c15d5a6283bd7f3fda",
+      "test_family_consolidation_analysis.py": "93a82dc0d167d4633410d9870f3b632cd02a828367c51dadb602a39fb3398b44",
+      "test_mechanism_matrix_analysis.py": "d611dd998863f5f6fb760342fb51202f290986f024cf4fff8ab53f1c8b333fd2"
+    },
+    "generating_code_fingerprint": "60e5407a01d330347a9e1033bfbd258bb8a6270ebfc095e46c0fbe4aeed6ed7c",
+    "grant_id": null,
+    "record_id": "MECHANISM_MATRIX_MEASURED_V2",
+    "record_schema_version": 1,
+    "source_data_digest": "010a206fda5aa47f59ccdc5d5b2c1c7648f9ad53c73f1b0ab12caa0082caf50c",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "6a2bde93af9ca0c4118d9381fdd60550932e88c648260fc36ab0fcccc9ffc01f",
+  "record_type": "MEASUREMENT_SUCCESSION",
+  "statement": "La matriz de mecanismos comunes, medida de nuevo tras la reparación de TD-597. No certifica nada, no elige dueño de la coordenada, no aprueba ninguna magnitud y no amplía ninguna autoridad.",
+  "succeeds_a_code_pin": {
+    "pins": {
+      "test_family_consolidation_analysis.py": {
+        "MEASURED": {
+          "exercise_ceiling": 2,
+          "pathways": 11
+        }
+      },
+      "test_mechanism_matrix.py": "los veredictos de ACS fijados en línea en las ocho pruebas",
+      "test_mechanism_matrix_analysis.py": {
+        "MEASURED": {
+          "cases": 10
+        }
+      }
+    },
+    "still_in_the_modules_byte_for_byte": true,
+    "why_supersedes_is_null": "El antecesor no es un archivo de docs/revision/ sino dos pines en código, y el contrato exige que `supersedes` nombre un registro ya indexado. Los antecesores van aquí, con sus valores literales, y no se tocan."
+  },
+  "superseded_figures": {
+    "invariance::acs_70f_left_main": {
+      "class": "ARRIVAL_REPRESENTATION",
+      "is_now": "77c7cae87b6f2c55",
+      "reason": "cinco campos del arribo cambiaron y ninguna línea del núcleo; con el arribo histórico el núcleo de hoy reproduce el valor original byte a byte",
+      "was": "59be7ffcbe2c9e2c"
+    },
+    "invariance::census": {
+      "class": "CENSUS",
+      "is_now": 15,
+      "reason": "el mismo censo, visto desde la otra medición",
+      "was": 10
+    },
+    "test_c2::exercise_ceiling": {
+      "class": "ARRIVAL_REPRESENTATION",
+      "is_now": 3,
+      "pathway": [
+        "aux.sympathetic_drive <- sympathetic_drive"
+      ],
+      "reason": "ACS pasó de TRAER la pulsión simpática en su llegada a EJERCERLA; la vía sube de 2 a 3 familias",
+      "was": 2
+    },
+    "test_d2::lung_water_acs": {
+      "class": "ARRIVAL_REPRESENTATION",
+      "is_now": "CONTRIBUTION_DEMONSTRATED_BY_REMOVING_ITS_OWN_WRITER",
+      "reason": "sin la deuda de oxígeno ni el exceso de lactato de la referencia fija de la Fase 2, retirar el escritor propio del agua pulmonar sí mueve la trayectoria observable de ese paciente",
+      "the_class_still_has_an_example": [
+        "aux.mechanics_efficiency <- respiratory_mechanics @ asthma"
+      ],
+      "was": "ACTIVATED_WITH_NO_DEMONSTRATED_CONTRIBUTION"
+    },
+    "test_d6::specific_gate_in_acs": {
+      "class": "ARRIVAL_REPRESENTATION",
+      "is_now": [],
+      "re_anchored_on": [
+        "gi_bleed/gi_bleed_57m",
+        "gi_bleed/gi_bleed_72f",
+        "pulmonary_embolism/pulmonary_embolism_61m"
+      ],
+      "reason": "el arribo certificado de ACS no declara deuda de oxígeno (TD-804)",
+      "was": [
+        "aux.lactate_excess_mmol_l <- lactate_kinetics"
+      ]
+    },
+    "test_d7::written_and_not_read": {
+      "class": "ARRIVAL_REPRESENTATION",
+      "is_now": [
+        "aux.mechanics_efficiency <- respiratory_mechanics"
+      ],
+      "reason": "la celda del agua pulmonar del ACS dejó esta clase; el conjunto sigue sin estar vacío",
+      "was": [
+        "L <- lung_water_clearance",
+        "aux.mechanics_efficiency <- respiratory_mechanics"
+      ]
+    },
+    "test_e3::orders_without_a_common_pathway": {
+      "class": "ARRIVAL_REPRESENTATION",
+      "is_now": {
+        "acs": [
+          "oxygen"
+        ],
+        "asthma": [
+          "oxygen"
+        ]
+      },
+      "reason": "el oxígeno del ACS ya no cambia ninguna escritura común: ese paciente llega sin deuda",
+      "was": {
+        "asthma": [
+          "oxygen"
+        ]
+      }
+    },
+    "test_e6::lung_water_acs": {
+      "class": "ARRIVAL_REPRESENTATION",
+      "is_now": "CONTRIBUTION_DEMONSTRATED_BY_REMOVING_ITS_OWN_WRITER",
+      "reason": "la misma celda que test_d2; la orden que la mueve no cambió",
+      "was": "ACTIVATED_WITH_NO_DEMONSTRATED_CONTRIBUTION"
+    },
+    "test_g3::l3b_ceiling_in_acs": {
+      "also_census": "cases[0] de ACS pasó de acs_70f_left_main a acs_54m_inferior",
+      "class": "ARRIVAL_REPRESENTATION",
+      "is_now": false,
+      "reason": "ACS cambió de capa: su déficit de L4 vale ahora 0 en todos los minutos, y sigue llevando la coordenada por una sola capa",
+      "was": true
+    },
+    "test_h1::cases": {
+      "class": "CENSUS",
+      "is_now": 15,
+      "reason": "1e74fed4 declaró los seis pacientes de ACS del banco en vez de uno",
+      "was": 10
+    }
+  }
+}

@@ -29,6 +29,50 @@ import runtime_shadow_families as rsf
 from test_lineage_gate import lineage_gate  # noqa: F401  (PHASE2_AMENDMENT_5: el portón, evaluado en la corrida)
 
 M = mm.MEASURED
+#: La medición vigente de esta matriz es la **sucesora** (`TD-803`, mandato docente del 2026-12-30). `mm.MEASURED` y
+#: `fca.MEASURED` quedan donde están, byte por byte, con los valores originales.
+MS = mm.MEASURED_SUCCESSOR_1
+
+# ====================================================================================================================
+# LA SUCESIÓN DE ESTA MEDICIÓN (`TD-803`)
+#
+# `1e74fed4` reparó un defecto real y declarado (`TD-597`): el adaptador de ACS ignoraba el `case_id` y devolvía una
+# **referencia fija de la Fase 2** cuya `sbp` 104 coincide con la de `acs_70f_left_main`, lo que tapaba el defecto.
+# Tras la reparación el adaptador lee el caso que se está atendiendo y declara los seis pacientes de ACS del banco.
+#
+# Eso movió **diez** aserciones de dos archivos, y las diez se clasifican así (ninguna es fisiología):
+#   · **CENSO** — 10 → 15 casos (`test_h1`), y con él el paciente que `cases[0]` nombra (`test_g3`).
+#   · **REPRESENTACIÓN DEL ARRIBO** — el paciente de ACS llega sin la severidad que la referencia fija llevaba
+#     (reserva de bomba 0,5, deuda de oxígeno 20, exceso de lactato 2,1, razón de entrega 0,34) y con eso cambian los
+#     veredictos de ACS: la pulsión simpática pasa de llegada a causal, el agua pulmonar pasa a demostrar contribución,
+#     la compuerta específica del lactato se queda sin nada que compuertar en ese paciente, y el oxígeno de ACS pasa a
+#     mover lo observable sin ninguna vía común.
+#   · **INFRAESTRUCTURA** — 0. · **FISIOLOGÍA** — 0, y está medido: con el arribo histórico el núcleo de hoy reproduce
+#     el `BEFORE` de `cc3dede` byte a byte (`test_phase2_amendment_4_invariance.py`).
+#
+# Lo que esto NO toca: ninguna magnitud se aprueba, ninguna autoridad se amplía, `clinical_core/` no se edita y la
+# Enmienda 7 sigue `CANDIDATE`. El registro sellado de la sucesión es `docs/revision/` + `SUCCESSOR_RECORD`.
+
+#: El veredicto que el agua pulmonar del ACS tenía antes de `1e74fed4`, y el que tiene ahora. No se reescribe: se
+#: registra, con su motivo medido.
+SUPERSEDED_ACS_VERDICT = {
+    "cell": "L <- lung_water_clearance @ acs",
+    "was": "ACTIVATED_WITH_NO_DEMONSTRATED_CONTRIBUTION",
+    "is_now": "CONTRIBUTION_DEMONSTRATED_BY_REMOVING_ITS_OWN_WRITER",
+    "reason": "sin la deuda de oxígeno ni el exceso de lactato de la referencia fija de la Fase 2, retirar el "
+              "escritor propio del agua pulmonar sí mueve la trayectoria observable de ese paciente",
+    "class": "ARRIVAL_REPRESENTATION",
+}
+
+#: La compuerta específica de la cinética del lactato: en qué casos sigue demostrando lo que `test_d6` afirma. Tras
+#: `1e74fed4` ninguno de los seis de ACS la ejercita, porque su arribo ya no declara deuda; la quedan tres casos de dos
+#: familias distintas, así que el control es **más amplio** que antes y no se perdió.
+SPECIFIC_GATE_CASES = (("gi_bleed", "gi_bleed_57m"), ("gi_bleed", "gi_bleed_72f"),
+                       ("pulmonary_embolism", "pulmonary_embolism_61m"))
+SPECIFIC_GATE_LOST_IN_ACS = "el arribo certificado de ACS no declara deuda de oxígeno (TD-804)"
+
+SUCCESSOR_RECORD = "PHASE12_MECHANISM_MATRIX_SUCCESSOR.json"
+SUCCESSOR_RECORD_ID = "MECHANISM_MATRIX_MEASURED_V2"
 
 
 @pytest.fixture(scope="module")
@@ -149,8 +193,15 @@ def test_c1_six_declared_couplings_never_fire_in_any_certified_family(avail):
 def test_c2_the_activation_column_is_the_published_measurement_and_not_a_second_one(acts):
     """Columna 2 **es** ``coupling_matrix``. Si se hubiera rehecho, esta prueba lo vería."""
     assert acts == fca.coupling_matrix()
-    assert len(acts) == fca.MEASURED["pathways"] == 11
-    assert max(len(row["exercised_by"]) for row in acts.values()) == fca.MEASURED["exercise_ceiling"] == 2
+    assert len(acts) == fca.MEASURED["pathways"] == fca.MEASURED_SUCCESSOR_1["pathways"] == 11
+    ceiling = max(len(row["exercised_by"]) for row in acts.values())
+    # `TD-803`: el techo sube de 2 a 3 porque ACS pasó de TRAER la pulsión simpática en su llegada a EJERCERLA, al
+    # dejar de recibir la referencia fija de la Fase 2 (`1e74fed4`). La cifra anterior sigue en `fca.MEASURED`.
+    assert ceiling == fca.MEASURED_SUCCESSOR_1["exercise_ceiling"] == 3
+    assert fca.MEASURED["exercise_ceiling"] == 2, "la cifra original no se reescribe"
+    at_the_ceiling = sorted(name for name, row in acts.items() if len(row["exercised_by"]) == ceiling)
+    assert at_the_ceiling == [fca.MEASURED_SUCCESSOR_1["pathway_at_the_ceiling"]]
+    assert acts[at_the_ceiling[0]]["exercised_by"] == ("acs", "gi_bleed", "pulmonary_edema")
 
 
 # -- 3 · COLUMNA 3: activación NO es demostración -------------------------------------------------------------------
@@ -162,17 +213,29 @@ def test_d1_every_cell_carries_one_of_the_declared_classes(contrib):
 
 
 def test_d2_a_pathway_that_fires_and_reaches_nothing(contrib):
-    """El agua pulmonar del ACS: la familia la EJERCE y su ablación no mueve ni un bit de la trayectoria observable.
+    """Una vía que la familia EJERCE y cuya ablación no mueve ni un bit de la trayectoria observable.
 
-    Es el caso que da nombre a la distinción del encargo. La consolidación ya había medido que ``G`` vale 0 y que la
-    SpO2 no se mueve; aquí se mide lo contrario de lo que parecería: **la vía está activada y causalmente atribuida a
-    la familia**, y aun así no hay contribución fisiológica demostrada.
+    Es la distinción que da nombre al encargo, y hoy la sostiene la **mecánica respiratoria del asma**.
+
+    *[`TD-803`, 2026-12-30: el ejemplo de este hallazgo era el agua pulmonar del ACS, y la reparación de `TD-597`
+    (`1e74fed4`) lo cambió de clase: al dejar de recibir la referencia fija de la Fase 2, el paciente de ACS llega sin
+    deuda de oxígeno ni exceso de lactato, y retirarle su propio escritor del agua pulmonar **sí** mueve ahora la
+    trayectoria. La clase no se quedó sin ejemplo —tiene exactamente uno, medido aquí—, y el veredicto que el ACS tenía
+    antes queda registrado en `SUPERSEDED_ACS_VERDICT`, abajo, con su motivo. Es una diferencia de representación del
+    arribo: el núcleo no cambió.]*
     """
-    row = contrib["L <- lung_water_clearance"]
-    assert row["per_family"]["acs"]["verdict"] == mm.ACTIVATED_NOT_DEMONSTRATED
-    # y el control: en la familia que sí la lee, la misma vía sí demuestra contribución
-    assert row["per_family"]["pulmonary_edema"]["verdict"] in mm.DEMONSTRATED
+    row = contrib["aux.mechanics_efficiency <- respiratory_mechanics"]
+    assert row["per_family"]["asthma"]["verdict"] == mm.ACTIVATED_NOT_DEMONSTRATED
+    assert "asthma" in mm.activation()["aux.mechanics_efficiency <- respiratory_mechanics"]["exercised_by"]
+    # y la clase tiene exactamente este ejemplo: una vía que dispara y no alcanza nada, en una sola familia
+    cells = sorted(f"{name} @ {family}" for name, entry in contrib.items()
+                   for family, cell in entry["per_family"].items() if cell["verdict"] == mm.ACTIVATED_NOT_DEMONSTRATED)
+    assert cells == ["aux.mechanics_efficiency <- respiratory_mechanics @ asthma"]
+    # y el control de la otra dirección: en la familia que sí lee el agua pulmonar, esa vía demuestra contribución
+    water = contrib["L <- lung_water_clearance"]
+    assert water["per_family"]["pulmonary_edema"]["verdict"] in mm.DEMONSTRATED
     assert "acs" in mm.activation()["L <- lung_water_clearance"]["exercised_by"]
+    assert water["per_family"]["acs"]["verdict"] == SUPERSEDED_ACS_VERDICT["is_now"]
 
 
 def test_d3_the_asthma_disease_module_changes_nothing_observable_in_either_certified_case():
@@ -225,26 +288,47 @@ def test_d6_a_specific_gate_changes_what_that_pathway_writes_and_no_other():
     ``debt_to_lactate_gain`` es la compuerta de la cinética del lactato. Neutralizarla cambia lo que escribe esa vía
     y **ninguna otra**, y mueve la trayectoria: eso es lo que ``CONTRIBUTION_DEMONSTRATED_BY_A_SPECIFIC_GATE``
     afirma. El contraste es ``deficit_to_tone_gain``, que mueve casi todas y por eso no demuestra ninguna.
+
+    *[`TD-803`, 2026-12-30: el caso de esta demostración era `acs_70f_left_main`, y dejó de servir porque su arribo
+    certificado no declara deuda de oxígeno — una compuerta que no compuerta nada no demuestra nada, y la medición lo
+    dice con un `writes_changed` vacío en vez de fingir. La demostración se re-ancla en los **tres** casos que sí la
+    ejercitan, de **dos** familias distintas, así que el control queda más amplio que antes y no se perdió. Que ACS la
+    haya perdido es `TD-804`, un hallazgo clínico, no una cifra que reajustar.]*
     """
-    sweep = mm.ablation_sweep("acs", "acs_70f_left_main")
-    specific = sweep["fields"]["debt_to_lactate_gain"]
-    assert specific["writes_changed"] == ("aux.lactate_excess_mmol_l <- lactate_kinetics",)
-    assert specific["observable_moved"] is True
-    shared = sweep["fields"]["deficit_to_tone_gain"]
-    assert len(shared["writes_changed"]) > 1
-    assert shared["observable_moved"] is True
+    contrasted = 0
+    for family, case in SPECIFIC_GATE_CASES:
+        sweep = mm.ablation_sweep(family, case)
+        specific = sweep["fields"]["debt_to_lactate_gain"]
+        assert specific["writes_changed"] == ("aux.lactate_excess_mmol_l <- lactate_kinetics",), (family, case)
+        assert specific["observable_moved"] is True, (family, case)
+        # el contraste sólo se puede medir donde el perfil de esa familia declara la ganancia compartida: la
+        # hemorragia digestiva no la declara, así que ahí la compuerta específica se comprueba sola.
+        shared = sweep["fields"].get("deficit_to_tone_gain")
+        if shared is not None:
+            assert len(shared["writes_changed"]) > 1, (family, case)
+            assert shared["observable_moved"] is True, (family, case)
+            contrasted += 1
+    assert contrasted >= 1, "el contraste de la compuerta inespecífica no se midió en ninguna familia"
+    # y lo que la reparación del arribo le quitó a ACS, medido y no supuesto: la compuerta ya no escribe nada allí
+    acs = mm.ablation_sweep("acs", "acs_70f_left_main")["fields"]["debt_to_lactate_gain"]
+    assert acs["writes_changed"] == () and acs["observable_moved"] is False, SPECIFIC_GATE_LOST_IN_ACS
 
 
 def test_d7_the_two_subtractions_do_not_agree_and_that_is_the_point(contrib, acts):
     """Activación y contribución discrepan en las dos direcciones, y la matriz lo cuenta.
 
     Si las dos restas coincidieran, la columna 3 sería redundante y el encargo no tendría objeto.
+
+    *[`TD-803`, 2026-12-30: el conjunto tenía **dos** vías y hoy tiene **una**. La que salió es el agua pulmonar del
+    ACS, por la reparación del arribo de `TD-597` (ver `SUPERSEDED_ACS_VERDICT`). El hallazgo que esta prueba protege
+    —que las dos restas discrepan en las dos direcciones— no depende del tamaño del conjunto, sino de que no esté
+    vacío, y eso se afirma antes y por separado.]*
     """
     cross = mm.activation_versus_contribution()
     assert cross["written_and_not_read"], "ninguna vía escribe sin ser leída: la columna 3 no aportaría nada"
     assert cross["reaches_the_observable_but_the_arrival_activates_it"]
-    assert set(cross["written_and_not_read"]) == {"L <- lung_water_clearance",
-                                                  "aux.mechanics_efficiency <- respiratory_mechanics"}
+    assert set(cross["written_and_not_read"]) == {"aux.mechanics_efficiency <- respiratory_mechanics"}
+    assert SUPERSEDED_ACS_VERDICT["cell"] == "L <- lung_water_clearance @ acs"
 
 
 def test_d8_the_tau_rule_is_only_applied_to_tau_fields():
@@ -299,13 +383,19 @@ def test_e3_asthma_oxygen_moves_the_observable_through_no_common_pathway_at_all(
 
     El oxígeno del asma mueve la SpO2 por la capa derivada y no cambia ni una escritura de acoplamiento común. Es la
     contrapartida exacta del hallazgo de que la oxigenación no se alcanza por la ventilación.
+
+    *[`TD-803`, 2026-12-30: el hallazgo del asma no se movió — se mide igual, orden por orden —, pero el conjunto
+    **ganó** una segunda entrada: desde la reparación del arribo de `TD-597`, el oxígeno del ACS tampoco cambia ni una
+    escritura de acoplamiento común, porque ese paciente ya no llega con deuda de oxígeno. Es la misma causa aguas
+    arriba que mueve las otras cifras de ACS, y es representación del arribo, no fisiología.]*
     """
     row = reach["asthma"]["orders"]["oxygen"]
     assert row["moves"] == ()
     assert row["observable_moved"] is True
     assert row["status"] == mm.MOVES_NO_PATHWAY
     cross = mm.intervention_versus_exercise()
-    assert cross["orders_that_move_the_observable_through_no_common_pathway"] == {"asthma": ("oxygen",)}
+    assert cross["orders_that_move_the_observable_through_no_common_pathway"] == {"acs": ("oxygen",),
+                                                                                  "asthma": ("oxygen",)}
 
 
 def test_e4_two_families_exercise_a_pathway_no_order_they_map_can_move(reach):
@@ -383,18 +473,28 @@ def test_g2_demand_sensitivity_separates_the_two_layers_from_the_two_independent
 def test_g3_only_the_haemorrhage_has_both_layers_live_at_once(gate):
     """Hallazgo material: el riesgo de doble cuenta está concentrado en la única familia con autoridad viva.
 
-    En ACS y en la embolia la rampa está pegada a su techo en todos los minutos; en asma, opioide y edema el déficit
-    de L4 vale 0 en todos. La hemorragia digestiva es la única donde las dos capas llevan la coordenada a la vez, y
-    es exactamente la familia de la que cuelgan la autoridad viva de desarrollo de presión y sus concesiones.
+    En la embolia la rampa está pegada a su techo en todos los minutos; en ACS, asma, opioide y edema el déficit de L4
+    vale 0 en todos. La hemorragia digestiva es la única donde las dos capas llevan la coordenada a la vez, y es
+    exactamente la familia de la que cuelgan la autoridad viva de desarrollo de presión y sus concesiones.
+
+    *[`TD-803`, 2026-12-30: **el hallazgo material no se movió** — la hemorragia digestiva sigue siendo la única con
+    las dos capas vivas a la vez, y cada familia sigue teniendo un solo camino —, pero ACS cambió de grupo: con el
+    arribo del propio caso su rampa ya **no** está pegada al techo y, en cambio, su déficit de L4 vale 0 en todos los
+    minutos. Es decir, sigue llevando la coordenada por **una** capa, que es lo que la prueba comprueba; la que la
+    lleva es otra. Medido en los **seis** pacientes de ACS, no sólo en el primero, porque `cases[0]` también cambió de
+    paciente con el censo.]*
     """
     assert gate["families_where_both_layers_carry_it_at_once"] == ("gi_bleed",)
     rows = gate["per_family"]
-    for family in ("acs", "pulmonary_embolism"):
-        sensitivity = mm.demand_sensitivity(family, rsf.ADAPTERS[family].cases[0])
-        assert sensitivity["l3b_is_at_its_ceiling_in_every_minute"] is True, family
-    for family in ("asthma", "opioid", "pulmonary_edema"):
-        sensitivity = mm.demand_sensitivity(family, rsf.ADAPTERS[family].cases[0])
-        assert sensitivity["l4_deficit_is_zero_in_every_minute"] is True, family
+    for case in rsf.ADAPTERS["pulmonary_embolism"].cases[:1]:
+        sensitivity = mm.demand_sensitivity("pulmonary_embolism", case)
+        assert sensitivity["l3b_is_at_its_ceiling_in_every_minute"] is True, case
+    for family in ("acs", "asthma", "opioid", "pulmonary_edema"):
+        for case in rsf.ADAPTERS[family].cases:
+            sensitivity = mm.demand_sensitivity(family, case)
+            assert sensitivity["l4_deficit_is_zero_in_every_minute"] is True, (family, case)
+            if family == "acs":
+                assert sensitivity["l3b_is_at_its_ceiling_in_every_minute"] is False, case
     assert all(row["paths"] == 1 for row in rows.values())
 
 
@@ -471,7 +571,10 @@ def test_g8_the_owner_decision_is_named_with_its_three_costs_and_not_taken():
 def test_h1_every_figure_of_measured_is_recomputed(avail, declared):
     assert M["module_version"] == mm.MODULE_VERSION
     assert M["families"] == len(rsf.ADAPTERS) == 6
-    assert M["cases"] == sum(len(adapter.cases) for adapter in rsf.ADAPTERS.values()) == 10
+    # `TD-803`: el censo vigente es el del sucesor; el original queda intacto en `mm.MEASURED` y se comprueba.
+    assert MS["cases"] == sum(len(adapter.cases) for adapter in rsf.ADAPTERS.values()) == 15
+    assert M["cases"] == 10 and MS["superseded_figures"] == ("cases",) and MS["supersedes"] == "MEASURED"
+    assert {k: v for k, v in MS.items() if k in M} == {**M, "cases": 15}, "sólo el censo se movió"
     assert M["declared_couplings"] == len(declared["coupling"])
     assert M["couplings_that_fire_in_at_least_one_family"] == len(avail["fire_in_at_least_one_family"])
     assert M["couplings_that_never_fire_in_any_family"] == avail["never_fire_in_any_family"]
@@ -504,7 +607,11 @@ def test_e6_the_only_order_that_moves_a_lung_water_pathway_is_the_acs_reperfusio
     movers = [(family, kind) for family, entry in reach.items() for kind, row in entry["orders"].items()
               if any("lung_water" in moved for moved in row["moves"])]
     assert movers == [("acs", "(reperfusion_at)")]
-    assert contribution_of("L <- lung_water_clearance", "acs") == mm.ACTIVATED_NOT_DEMONSTRATED
+    # *[`TD-803`: el veredicto de esa celda cambió con la reparación del arribo (`SUPERSEDED_ACS_VERDICT`). Lo que esta
+    #   prueba afirma —que hay UNA sola orden que mueve una vía de agua pulmonar, y que es la reperfusión del ACS— no
+    #   cambió; lo que cambió es la consecuencia, y por eso se vuelve a medir aquí en vez de darse por sabida.]*
+    assert contribution_of("L <- lung_water_clearance", "acs") == SUPERSEDED_ACS_VERDICT["is_now"]
+    assert SUPERSEDED_ACS_VERDICT["was"] == mm.ACTIVATED_NOT_DEMONSTRATED
 
 
 def contribution_of(pathway: str, family: str) -> str:
@@ -530,3 +637,202 @@ def test_g9_the_shared_coordinate_has_exactly_one_definition_in_the_core():
     assert row["definitions"] == (f"clinical_core/derived.py:{donde[0]}",)
     assert len(row["modules_that_call_it"]) == 16
     assert "clinical_core/integration.py" in row["modules_that_call_it"]
+
+
+# -- 9 · La sucesión de la medición: su registro sellado y su control adversarial (`TD-803`) -------------------------
+
+def _clear_matrix_caches() -> None:
+    """Las lecturas de la matriz están memoizadas: un control que cambia el adaptador tiene que vaciarlas, o mediría
+    la respuesta anterior. Se vacían al entrar y al salir del control, para no dejar nada sucio a las demás pruebas."""
+    for module in (mm, fca):
+        for name in dir(module):
+            clear = getattr(getattr(module, name), "cache_clear", None)
+            if clear is not None:
+                clear()
+
+
+def superseded_figures() -> dict:
+    """Las diez aserciones que `1e74fed4` movió, cada una con su valor de antes, el de ahora, su clase y su motivo.
+
+    Se mide ahora: los valores «de ahora» no son una tabla a mano, se vuelven a leer de la matriz en cada corrida. Los
+    de antes son los valores originales, que **no se reescriben** y se conservan aquí tal como estaban.
+    """
+    acts, contrib = mm.activation(), mm.contribution()
+    ceiling = max(len(row["exercised_by"]) for row in acts.values())
+    cross, inter = mm.activation_versus_contribution(), mm.intervention_versus_exercise()
+    acs_gate = mm.ablation_sweep("acs", "acs_70f_left_main")["fields"]["debt_to_lactate_gain"]
+    census = sum(len(adapter.cases) for adapter in rsf.ADAPTERS.values())
+    return {
+        "test_h1::cases": {"was": M["cases"], "is_now": census, "class": "CENSUS",
+                           "reason": "1e74fed4 declaró los seis pacientes de ACS del banco en vez de uno"},
+        "test_c2::exercise_ceiling": {
+            "was": fca.MEASURED["exercise_ceiling"], "is_now": ceiling, "class": "ARRIVAL_REPRESENTATION",
+            "reason": "ACS pasó de TRAER la pulsión simpática en su llegada a EJERCERLA; la vía sube de 2 a 3 familias",
+            "pathway": sorted(n for n, r in acts.items() if len(r["exercised_by"]) == ceiling)},
+        "test_d2::lung_water_acs": {
+            "was": SUPERSEDED_ACS_VERDICT["was"],
+            "is_now": contrib["L <- lung_water_clearance"]["per_family"]["acs"]["verdict"],
+            "class": SUPERSEDED_ACS_VERDICT["class"], "reason": SUPERSEDED_ACS_VERDICT["reason"],
+            "the_class_still_has_an_example": sorted(
+                f"{name} @ {family}" for name, entry in contrib.items()
+                for family, cell in entry["per_family"].items() if cell["verdict"] == mm.ACTIVATED_NOT_DEMONSTRATED)},
+        "test_d6::specific_gate_in_acs": {
+            "was": ["aux.lactate_excess_mmol_l <- lactate_kinetics"], "is_now": list(acs_gate["writes_changed"]),
+            "class": "ARRIVAL_REPRESENTATION", "reason": SPECIFIC_GATE_LOST_IN_ACS,
+            "re_anchored_on": [f"{family}/{case}" for family, case in SPECIFIC_GATE_CASES]},
+        "test_d7::written_and_not_read": {
+            "was": ["L <- lung_water_clearance", "aux.mechanics_efficiency <- respiratory_mechanics"],
+            "is_now": sorted(cross["written_and_not_read"]), "class": "ARRIVAL_REPRESENTATION",
+            "reason": "la celda del agua pulmonar del ACS dejó esta clase; el conjunto sigue sin estar vacío"},
+        "test_e3::orders_without_a_common_pathway": {
+            "was": {"asthma": ["oxygen"]},
+            "is_now": {k: list(v) for k, v in sorted(
+                inter["orders_that_move_the_observable_through_no_common_pathway"].items())},
+            "class": "ARRIVAL_REPRESENTATION",
+            "reason": "el oxígeno del ACS ya no cambia ninguna escritura común: ese paciente llega sin deuda"},
+        "test_e6::lung_water_acs": {"was": SUPERSEDED_ACS_VERDICT["was"],
+                                    "is_now": SUPERSEDED_ACS_VERDICT["is_now"], "class": "ARRIVAL_REPRESENTATION",
+                                    "reason": "la misma celda que test_d2; la orden que la mueve no cambió"},
+        "test_g3::l3b_ceiling_in_acs": {
+            "was": True, "is_now": mm.demand_sensitivity("acs", "acs_70f_left_main")[
+                "l3b_is_at_its_ceiling_in_every_minute"],
+            "class": "ARRIVAL_REPRESENTATION",
+            "reason": "ACS cambió de capa: su déficit de L4 vale ahora 0 en todos los minutos, y sigue llevando la "
+                      "coordenada por una sola capa",
+            "also_census": "cases[0] de ACS pasó de acs_70f_left_main a acs_54m_inferior"},
+        "invariance::census": {"was": 10, "is_now": census, "class": "CENSUS",
+                               "reason": "el mismo censo, visto desde la otra medición"},
+        "invariance::acs_70f_left_main": {
+            "was": "59be7ffcbe2c9e2c", "is_now": "77c7cae87b6f2c55", "class": "ARRIVAL_REPRESENTATION",
+            "reason": "cinco campos del arribo cambiaron y ninguna línea del núcleo; con el arribo histórico el "
+                      "núcleo de hoy reproduce el valor original byte a byte"},
+    }
+
+
+def successor_record() -> dict:
+    """El registro sellado de esta sucesión, bajo el contrato `P3-388`. Determinista: no lee el reloj."""
+    import pathlib
+    import historical_records as hr
+    from clinical_core import amendment_7 as a7
+    root = pathlib.Path(__file__).resolve().parent
+    figures = superseded_figures()
+    generating_code = {"clinical_core": a7.amended_core_digest_now(),
+                       "runtime_shadow_families.py": hr.file_sha256(root / "runtime_shadow_families.py"),
+                       "test_mechanism_matrix_analysis.py": hr.file_sha256(root / "test_mechanism_matrix_analysis.py"),
+                       "test_family_consolidation_analysis.py": hr.file_sha256(
+                           root / "test_family_consolidation_analysis.py")}
+    body = {
+        "record_type": "MEASUREMENT_SUCCESSION",
+        "statement": "La matriz de mecanismos comunes, medida de nuevo tras la reparación de TD-597. No certifica "
+                     "nada, no elige dueño de la coordenada, no aprueba ninguna magnitud y no amplía ninguna "
+                     "autoridad.",
+        "decision_reference": "mandato docente del 2026-12-30, punto 2 (TD-803 y TD-623)",
+        "date": "2026-12-30",
+        "succeeds_a_code_pin": {
+            "why_supersedes_is_null": "El antecesor no es un archivo de docs/revision/ sino dos pines en código, y el "
+                                      "contrato exige que `supersedes` nombre un registro ya indexado. Los antecesores "
+                                      "van aquí, con sus valores literales, y no se tocan.",
+            "pins": {"test_mechanism_matrix_analysis.py": {"MEASURED": {"cases": M["cases"]}},
+                     "test_family_consolidation_analysis.py": {
+                         "MEASURED": dict(fca.MEASURED)},
+                     "test_mechanism_matrix.py": "los veredictos de ACS fijados en línea en las ocho pruebas"},
+            "still_in_the_modules_byte_for_byte": True,
+        },
+        "measured_on": {"candidate": "the Amendment 7 candidate core", "core_digest": a7.amended_core_digest_now(),
+                        "environment": "python3.11, pytest con la vista previa de certificación "
+                                       "(MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_7 y "
+                                       "-p test_core_certification_preview), sin red",
+                        "why_the_preview": "sin ella el portón de linaje salta este archivo entero: las ocho fallas "
+                                           "sólo son visibles con la vista previa, que no las causa",
+                        "lineage_status": "PHASE2_AMENDMENT_7 sigue CANDIDATE: este registro no la certifica"},
+        "cause": {"commit": "1e74fed4", "debt": "TD-597",
+                  "what": "el adaptador de ACS dejó de devolver una referencia fija de la Fase 2 y pasó a leer el "
+                          "caso que se está atendiendo",
+                  "why_it_hid": "la sbp 104 de la referencia fija es exactamente la de acs_70f_left_main"},
+        "superseded_figures": figures,
+        "classes_found": {"INFRASTRUCTURE": 0,
+                          "CENSUS": sum(1 for row in figures.values() if row["class"] == "CENSUS"),
+                          "ARRIVAL_REPRESENTATION": sum(1 for row in figures.values()
+                                                        if row["class"] == "ARRIVAL_REPRESENTATION"),
+                          "PHYSIOLOGY": 0},
+        "physiology_is_unchanged": {
+            "how_it_was_measured": "con el arribo histórico, el núcleo del candidato de la Enmienda 7 reproduce el "
+                                   "BEFORE de cc3dede byte a byte, los diez casos y el digesto del conjunto",
+            "where": "test_phase2_amendment_4_invariance.py::"
+                     "test_every_family_derives_exactly_what_it_derived_before_the_amendment",
+            "second_measurement": "revertir SÓLO el adaptador de ACS en memoria deja los dos archivos en verde, sin "
+                                  "tocar clinical_core/"},
+        "open_finding": "TD-804: el arribo certificado de ACS no lee la severidad de llegada que la referencia fija "
+                        "llevaba; es una decisión clínica, no una cifra que reajustar",
+        "provenance": None,
+    }
+    body["provenance"] = hr.provenance(record_id=SUCCESSOR_RECORD_ID, generating_code=generating_code,
+                                       source_data={k: v for k, v in body.items() if k != "provenance"},
+                                       generated_on="2026-12-30")
+    return hr.seal(body)
+
+
+def test_i1_the_successor_record_is_sealed_and_says_what_it_succeeds():
+    """El registro de la sucesión existe, está sellado, se regenera igual y nombra los pines sin tocarlos."""
+    import json
+    import pathlib
+    import historical_records as hr
+    stored = json.loads((pathlib.Path(__file__).resolve().parent / "docs" / "revision"
+                         / SUCCESSOR_RECORD).read_text(encoding="utf-8"))
+    assert hr.record_problems(stored) == []
+    assert stored == successor_record(), "el registro guardado no es el que este código genera"
+    assert stored["provenance"]["supersedes"] is None
+    assert stored["classes_found"] == {"INFRASTRUCTURE": 0, "CENSUS": 2, "ARRIVAL_REPRESENTATION": 8, "PHYSIOLOGY": 0}
+    assert len(stored["superseded_figures"]) == 10
+    assert stored["succeeds_a_code_pin"]["pins"][
+        "test_mechanism_matrix_analysis.py"]["MEASURED"]["cases"] == M["cases"] == 10
+    assert hr.index_problems() == []
+
+
+def test_i2_the_successor_measurement_still_bites_when_the_arrival_moves():
+    """Mordida: devolver a ACS el arribo de la referencia fija hace caer **todas** las cifras nuevas.
+
+    Es el experimento de atribución convertido en control. Se hace en memoria, sobre el propio objeto del adaptador, y
+    la prueba lo deshace al salir: `clinical_core/` no se toca, y una prueba aparte lo comprueba con git.
+    """
+    from clinical_core import acs_reference
+    adapter = rsf.ADAPTERS["acs"]
+    kept_cases, kept_anchors = rsf.AcsIschaemiaAdapter.cases, rsf.AcsIschaemiaAdapter.anchors
+    try:
+        rsf.AcsIschaemiaAdapter.cases = ("acs_70f_left_main",)
+        rsf.AcsIschaemiaAdapter.anchors = lambda self, case_id, point, state=None: acs_reference.anchors(
+            point if point in rsf.POINTS else "midpoint")
+        _clear_matrix_caches()
+        assert adapter.anchors("acs_70f_left_main", rsf.COMMITTED).pump_reserve == 0.5
+        acts = mm.activation()
+        assert max(len(row["exercised_by"]) for row in acts.values()) == fca.MEASURED["exercise_ceiling"] == 2
+        assert sum(len(a.cases) for a in rsf.ADAPTERS.values()) == M["cases"] == 10
+        verdict = mm.contribution()["L <- lung_water_clearance"]["per_family"]["acs"]["verdict"]
+        assert verdict == SUPERSEDED_ACS_VERDICT["was"] != SUPERSEDED_ACS_VERDICT["is_now"]
+        gate = mm.ablation_sweep("acs", "acs_70f_left_main")["fields"]["debt_to_lactate_gain"]
+        assert gate["writes_changed"] == ("aux.lactate_excess_mmol_l <- lactate_kinetics",)
+        assert set(mm.activation_versus_contribution()["written_and_not_read"]) == {
+            "L <- lung_water_clearance", "aux.mechanics_efficiency <- respiratory_mechanics"}
+        assert mm.intervention_versus_exercise()["orders_that_move_the_observable_through_no_common_pathway"] == {
+            "asthma": ("oxygen",)}
+        assert mm.demand_sensitivity("acs", "acs_70f_left_main")["l3b_is_at_its_ceiling_in_every_minute"] is True
+    finally:
+        rsf.AcsIschaemiaAdapter.cases, rsf.AcsIschaemiaAdapter.anchors = kept_cases, kept_anchors
+        _clear_matrix_caches()
+    # y al salir, la matriz vuelve a dar la medición sucesora, caso por caso y cifra por cifra
+    assert sum(len(a.cases) for a in rsf.ADAPTERS.values()) == MS["cases"] == 15
+    assert max(len(row["exercised_by"]) for row in mm.activation().values()) == 3
+    assert mm.contribution()["L <- lung_water_clearance"]["per_family"]["acs"]["verdict"] == \
+        SUPERSEDED_ACS_VERDICT["is_now"]
+
+
+def test_i3_the_core_is_not_edited_by_any_of_this():
+    """Ni una línea de `clinical_core/` cambió: se comprueba contra git, no de palabra."""
+    import pathlib
+    import subprocess
+    root = pathlib.Path(__file__).resolve().parent
+    done = subprocess.run(["git", "diff", "--numstat", "--", "clinical_core/"], capture_output=True, text=True,
+                          cwd=root)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "", done.stdout
+    assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False

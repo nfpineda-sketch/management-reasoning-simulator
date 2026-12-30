@@ -112,7 +112,22 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 # historico se recalculo como propio. El valor anterior,
 # e2e04c494085b3e96550bab331d033c91f364960cee0a0d6e54bb854da8f6f64, es el de esas mismas 158 entradas.
 # `LEGACY_ENTRIES_DIGEST` no se movio y ningun pin anterior se edito: el indice solo crecio.
-ALL_ENTRIES_DIGEST = "becf4178148062bf9ddfdb68d900d45cf4aa21b44cae93f4b7015f0e11a33645"
+#
+# 2026-12-30 (`TD-803`, mandato docente del 2026-12-30): 159 -> **161**. Las dos entradas nuevas son los registros
+# sucesores de las dos mediciones que la reparacion de `TD-597` (`1e74fed4`) dejo atras:
+#   · `PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json` -- la invariancia de la Enmienda 4 sobre los quince casos del
+#     censo de hoy;
+#   · `PHASE12_MECHANISM_MATRIX_SUCCESSOR.json` -- las diez cifras de la matriz de mecanismos que se movieron, cada
+#     una con su clase y su motivo medido.
+# Los dos llevan `supersedes: null` **a proposito**: sus antecesores no son archivos de `docs/revision/` sino pines en
+# codigo (`BEFORE`, `BEFORE_DIGEST`, `mm.MEASURED`, `fca.MEASURED`), y el contrato exige que `supersedes` nombre un
+# registro ya indexado -- `index_problems` lo comprueba. El antecesor va dentro del cuerpo, en
+# `succeeds_a_code_pin`, con sus valores literales, y ningun pin se reescribio: los `BEFORE` siguen en sus modulos
+# byte por byte y se reconstruyen en cada corrida. El valor anterior,
+# becf4178148062bf9ddfdb68d900d45cf4aa21b44cae93f4b7015f0e11a33645, es el de esas mismas 159 entradas.
+# `LEGACY_ENTRIES_DIGEST` no se movio, ningun registro sellado se reescribio y el indice solo crecio: el diff del
+# archivo es de 12 lineas anadidas y 0 quitadas.
+ALL_ENTRIES_DIGEST = "af33858f6b792cef36fef22251b684c8abaa5c26378af268a4b61350f83d8e6b"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 
