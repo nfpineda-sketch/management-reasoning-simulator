@@ -20,6 +20,7 @@ from clinical_core.legacy_adapter import (anchors_from_legacy, bank_case, contri
                                           snapshot)
 from clinical_core.shadow import SCENARIOS, main, run_shadow
 from clinical_core.state import digest
+from test_tree_sources import python_files
 
 ROOT = Path(__file__).resolve().parent
 PACKAGE = ROOT / "clinical_core"
@@ -172,7 +173,7 @@ DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms", "
 
 
 def test_no_runtime_module_but_the_declared_shadow_bridge_imports_the_core():
-    for path in ROOT.rglob("*.py"):
+    for path in python_files(ROOT):
         relative = path.relative_to(ROOT)
         if relative.parts[0] in {"clinical_core", ".venv", ".claude"} or path.name.startswith("test_"):
             continue
@@ -191,7 +192,7 @@ def test_the_development_only_packages_are_reachable_only_from_test_code():
     """
     for paquete in sorted(DEVELOPMENT_ONLY_PACKAGES):
         assert (ROOT / paquete / "__init__.py").exists(), paquete
-        lectores = sorted(path.relative_to(ROOT).as_posix() for path in ROOT.rglob("*.py")
+        lectores = sorted(path.relative_to(ROOT).as_posix() for path in python_files(ROOT)
                           if path.relative_to(ROOT).parts[0] not in {".venv", ".claude", paquete}
                           and not path.name.startswith("test_")
                           and paquete in _imports(path))
@@ -213,7 +214,7 @@ def test_cutting_the_shadow_bridge_restores_the_phase2_isolation_exactly():
         "the runtime reaches the core by a path that is not one of the declared crossings"
     assert runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY is False
     assert runtime_shadow.mode({}) == runtime_shadow.MODE_OFF
-    users = sorted(path.relative_to(ROOT).as_posix() for path in ROOT.rglob("*.py")
+    users = sorted(path.relative_to(ROOT).as_posix() for path in python_files(ROOT)
                    if path.relative_to(ROOT).parts[0] not in {".venv", ".claude"} | DEVELOPMENT_ONLY_PACKAGES
                    and not path.name.startswith("test_") and path.stem not in SHADOW_LAYER
                    and SHADOW_BRIDGE in _imports(path))
@@ -226,7 +227,7 @@ def test_cutting_the_shadow_bridge_restores_the_phase2_isolation_exactly():
     # test_code` comprueba que nada fuera del conjunto los importa y que no son alcanzables desde ninguna raíz del
     # tiempo de ejecución. Lo que esta prueba sigue defendiendo —que **de la aplicación** sólo `app.py` cruza— no
     # se tocó.
-    authority_users = sorted(path.relative_to(ROOT).as_posix() for path in ROOT.rglob("*.py")
+    authority_users = sorted(path.relative_to(ROOT).as_posix() for path in python_files(ROOT)
                              if path.relative_to(ROOT).parts[0] not in {".venv", ".claude"}
                              | DEVELOPMENT_ONLY_PACKAGES
                              and not path.name.startswith("test_") and path.stem not in SHADOW_LAYER
@@ -245,7 +246,7 @@ def test_cutting_the_shadow_bridge_restores_the_phase2_isolation_exactly():
     assert missing == [], missing
     # The evidence harness is one-directional: the declared layer may read it (P3-15 reads the GI battery to
     # decide eligibility), and nothing outside that one declaration reads it, at module or at function level.
-    harness_readers = sorted(path.name for path in ROOT.rglob("*.py")
+    harness_readers = sorted(path.name for path in python_files(ROOT)
                              if path.relative_to(ROOT).parts[0] not in {".venv", ".claude"}
                              and not path.name.startswith("test_") and path.stem not in SHADOW_LAYER
                              and HARNESS in _imports(path))

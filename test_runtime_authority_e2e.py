@@ -27,6 +27,7 @@ import pytest
 import runtime_authority as ra
 import runtime_authority_store as store
 import runtime_shadow as rs
+from test_tree_sources import python_files, tree_files
 
 ROOT = Path(__file__).resolve().parent
 CASE = "gi_bleed_57m"
@@ -177,7 +178,7 @@ def test_e3_the_test_only_approval_cannot_exist_in_production(injected, gi_state
         return None
 
     writers = []
-    for path in sorted(ROOT.rglob("*.py")):
+    for path in python_files(ROOT):
         relative = path.relative_to(ROOT)
         if path.name.startswith("test_") or relative.parts[0] in {".venv", ".claude", "__pycache__"}:
             continue
@@ -212,7 +213,7 @@ def test_e3_the_test_only_approval_cannot_exist_in_production(injected, gi_state
             seen.append(node.lineno)
     assert sorted(seen) == [2, 3, 4], seen
     # No artifact, and no approval recorded anywhere.
-    assert not list(ROOT.glob("**/*authority_snapshot*.json"))
+    assert not tree_files(ROOT, "*authority_snapshot*.json")
     decision_file = (ROOT / "docs" / "COLA_DECISIONES_AI_ADVISOR.md").read_text(encoding="utf-8")
     assert TEST_ONLY_SNAPSHOT["id"] not in decision_file
     assert "FACULTY_APPROVED_AUTHORITY_SNAPSHOT" not in decision_file

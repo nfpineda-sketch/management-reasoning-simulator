@@ -33,6 +33,7 @@ import runtime_shadow_observer as obs
 import runtime_shadow_store as store
 import shadow_observability_record as rec
 from clinical_core import legacy_adapter
+from test_tree_sources import python_files
 
 ROOT = Path(__file__).resolve().parent
 GI, OPIOID = "gi_bleed_57m", "opioid_35m"
@@ -570,7 +571,7 @@ def _imports(path: Path) -> set:
 def test_p3o_148h_nothing_resident_facing_reads_the_store_or_the_observer():
     faculty_only = {"runtime_shadow_store", "runtime_shadow_observer"}
     readers = {}
-    for path in sorted(ROOT.rglob("*.py")):
+    for path in python_files(ROOT):
         relative = path.relative_to(ROOT)
         if relative.parts[0] in {".venv", ".claude", "validation"} or path.name.startswith("test_"):
             continue

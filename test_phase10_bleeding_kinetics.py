@@ -26,6 +26,7 @@ from intravascular import deliberate as ivdl
 from intravascular import divergence as ivd
 from intravascular import kinetics as ivk
 from intravascular import scenarios as ivs
+from test_tree_sources import python_files
 
 ROOT = pathlib.Path(__file__).resolve().parent
 
@@ -526,7 +527,7 @@ def test_f1_los_tres_modulos_nuevos_no_importan_nada_del_repositorio():
 
 def test_f2_ningun_modulo_de_la_aplicacion_importa_esta_capa():
     users = []
-    for path in ROOT.rglob("*.py"):
+    for path in python_files(ROOT):
         relative = path.relative_to(ROOT)
         if relative.parts[0] in {".venv", ".claude", "intravascular"} or path.name.startswith("test_"):
             continue

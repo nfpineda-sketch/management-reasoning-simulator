@@ -20,6 +20,7 @@ import pytest
 
 import candidate_lab
 from candidate_lab import bedside, evidence, identity as identity_module
+from test_tree_sources import python_files
 
 ROOT = Path(__file__).resolve().parent
 PACKAGE = ROOT / "candidate_lab"
@@ -213,7 +214,7 @@ def test_b2_cutting_the_two_declared_crossings_still_leaves_the_core_out_of_reac
 def test_b3_the_declared_bridge_keeps_its_two_importers():
     import runtime_shadow
     layer = {Path(name).stem for name in runtime_shadow.LAYER_SOURCES}
-    users = sorted(path.relative_to(ROOT).as_posix() for path in ROOT.rglob("*.py")
+    users = sorted(path.relative_to(ROOT).as_posix() for path in python_files(ROOT)
                    if path.relative_to(ROOT).parts[0] not in {".venv", ".claude", "phase5_families",
                                                               "phase6_mechanisms"}
                    and not path.name.startswith("test_") and path.stem not in layer
