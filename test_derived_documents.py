@@ -138,10 +138,27 @@ def test_c4_el_indicador_dinamico_que_no_mide_el_arbol_mide_el_linaje():
 
 def test_c5_el_documento_del_linaje_dice_hoy_que_el_nucleo_es_un_candidato():
     """La medición que sostiene `TD-868` y el paso del runbook: hoy el documento publica el estado del linaje, así
-    que promover la Enmienda 7 lo desincroniza. Si algún día dejara de publicarlo, esta prueba lo dice."""
+    que mover el linaje lo desincroniza. Si algún día dejara de publicarlo, esta prueba lo dice.
+
+    *[`TD-1305`, 2026-12-31: aquí estaba escrito el literal `PHASE2_AMENDMENT_7`, y de eso salía una contradicción
+    **medida**: el documento publica el NOMBRE del miembro activo, así que al abrirse la octava enmienda las dos
+    pruebas que lo tocan quedaron excluyéndose --regenerado caía ésta, sin regenerar caía
+    `test_next_family_opportunity.py::test_a1`--, que es lo que la línea anterior de trabajo dejó medido y no
+    resolvió. Se resuelve en la dirección que `TD-868` ordena: el documento se **regenera** con su propio generador
+    (`test_next_family_analysis.write_document()`, una línea de diferencia) y aquí se lee el miembro activo del
+    linaje en vez de escribirlo. Lo que la prueba protege --que el documento publique el estado del linaje, que es
+    por qué `TD-868` existe-- es idéntico, y ahora es **más estrecho**: antes bastaba con que apareciera un nombre
+    cualquiera de etapa; ahora tiene que ser el de la etapa ACTIVA. Hallazgo de paso: lo que desincroniza este
+    documento no es sólo **promover** una enmienda, como decía `AL_PROMOVER_UNA_ENMIENDA`, sino también **abrirla**;
+    el texto de esa entrada lo dice ahora.]*
+    """
+    import runtime_shadow as rs
     texto = (ROOT / "docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md").read_text(encoding="utf-8")
     assert "CoreLineageNotCertified" in texto and "CANDIDATE" in texto
-    assert "PHASE2_AMENDMENT_7" in texto
+    assert rs.CORE_LINEAGE[-1].version_id in texto, rs.CORE_LINEAGE[-1].version_id
+    # y no se quedó también el nombre del miembro anterior, que sería la desincronización a medias
+    anteriores = {version.version_id for version in rs.CORE_LINEAGE[:-1]}
+    assert [name for name in sorted(anteriores) if name in texto] == [], "el documento nombra una etapa que ya no es la activa"
 
 
 # == D · tocar lo que un generador lee mueve su guarda, medido tocándolo =========================================

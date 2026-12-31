@@ -14,6 +14,8 @@ replayable and must not be selectable for new sessions. This file defends that, 
 Tests marked ``ordinary_configuration`` run without the session-wide declaration ``conftest.py`` installs for the older suites.
 """
 import copy
+import pathlib
+import re
 
 import pytest
 
@@ -23,6 +25,9 @@ import runtime_pressure_snapshot as ps
 import runtime_shadow as rs
 import runtime_shadow_evidence as ev
 import test_runtime_authority as base
+
+#: La raiz del arbol, para leer el Decision File (`TD-1302`).
+ROOT = pathlib.Path(__file__).resolve().parent
 
 V1_POINT, V2_POINT = grants.PRESSURE_SNAPSHOT_ID, grants.PRESSURE_SNAPSHOT_ID_V2
 A2 = {"version_id": "PHASE2_AMENDMENT_2", "digest": "a0af7d08fec3aaf93606b5635cad9f26980428a5ab8d8f66afb1317bb4586ce2"}
@@ -109,8 +114,27 @@ def test_six_grants_are_registered_and_the_five_older_ones_are_what_they_were():
     for earlier, later in zip(walk, walk[1:]):
         assert dict(grants.SUPERSEDED[earlier])["by"] == later, (earlier, later)
     assert set(grants.SUPERSEDED) == set(walk[:-1])
-    assert all(any(tag in entry["decision_reference"] for tag in ("FD-TONE", "FD-A4", "FD-A5", "FD-A6", "FD-A7", "FD-VIEW"))
-               for entry in grants.SUPERSEDED.values())
+    # *[`TD-1302`, 2026-12-31: aqui habia una LISTA CERRADA de prefijos de decision -- `FD-TONE`, `FD-A4`, `FD-A5`,
+    # `FD-A6`, `FD-A7`, `FD-VIEW` -- que cada re-ligacion obliga a editar: la OCTAVA enmienda cito `FD-A8-01` y la
+    # prueba se puso roja sin que la cadena, el alcance ni la inmutabilidad de ninguna version cambiaran. Lo que la
+    # linea protege es que **cada supersesion cite una decision docente**, no que la decision pertenezca a una de seis
+    # familias. Eso se comprueba estructuralmente: el Decision File por su ruta, y una etiqueta BIEN FORMADA. Y se
+    # anade lo que la lista cerrada no comprobaba nunca -- si la etiqueta citada EXISTE como fila del Decision File --,
+    # que es mas estrecho, no mas flojo.]*
+    tags_of = {}
+    for name, entry in grants.SUPERSEDED.items():
+        reference = entry["decision_reference"]
+        assert "docs/COLA_DECISIONES_AI_ADVISOR.md" in reference, (name, reference)
+        tags = tuple(re.findall(r"FD-[A-Z0-9]+-\d+", reference))
+        assert tags, (name, "una supersesion sin etiqueta de decision bien formada", reference)
+        tags_of[name] = tags
+    # Y de las etiquetas citadas, CUALES estan de verdad en el Decision File. Hoy falta UNA y se declara en vez de
+    # pasar por protegida (`TD-1302`): `FD-A8-01`, que las tres concesiones de la octava re-ligacion citan y que no
+    # tiene fila. Escribir esa fila es un acto docente y no se inventa aqui. Si apareciera otra etiqueta sin fila,
+    # esta prueba lo dice; y el dia que `FD-A8-01` se registre, tambien -- y entonces este conjunto se vacia.
+    decision_file = (ROOT / "docs" / "COLA_DECISIONES_AI_ADVISOR.md").read_text(encoding="utf-8")
+    sin_fila = sorted({tag for tags in tags_of.values() for tag in tags if tag not in decision_file})
+    assert sin_fila == ["FD-A8-01"], sin_fila
     assert grants.LIVE_GRANT_ID == walk[-1] and grants.LIVE_GRANT["grant_id"] == walk[-1]
     assert grants.LIVE_GRANT_FINGERPRINT == grants.LIVE_GRANT["fingerprint"]
     assert [item["grant_id"] for item in grants.REGISTERED_GRANTS if not grants.is_superseded(item["grant_id"])] == [walk[-1]]

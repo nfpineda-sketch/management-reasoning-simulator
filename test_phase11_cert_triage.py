@@ -130,11 +130,19 @@ def test_d2_y_las_otras_tres_condiciones_del_cierre_siguen_en_pie(segunda):
 
 @pytest.mark.real_core_lineage
 def test_e1_la_compuerta_real_sigue_negando_solo_la_certificacion():
-    """Sin vista previa y sin vistas instaladas: la única condición negada es que la séptima no está certificada."""
+    """Sin vista previa y sin vistas instaladas: la única condición negada es que la etapa activa no está certificada.
+
+    *[`TD-1301`, 2026-12-31: antes esta prueba fijaba `active_core == "PHASE2_AMENDMENT_7"`, un pin al miembro **más
+    nuevo** del linaje, que la OCTAVA enmienda rompió sin que la compuerta real cambiara ni una condición. Lo que la
+    prueba protege --que de las condiciones de la compuerta la **única** negada sea la certificación, y que lo esté
+    porque la etapa activa es un candidato-- es idéntico; lo que deja de haber es un literal que cada etapa nueva
+    vuelve falso. El miembro activo se lee del linaje, y que el veredicto hable de ESE miembro se exige igual.]*
+    """
+    import runtime_shadow as rs
     import runtime_shadow_evidence as ev
     veredicto = ev.core_lineage_verdict()
     assert veredicto["failed"] == ["active_core_certified"], veredicto
-    assert veredicto["active_core"] == "PHASE2_AMENDMENT_7"
+    assert veredicto["active_core"] == rs.CORE_LINEAGE[-1].version_id
     assert veredicto["status"] == "CANDIDATE"
 
 

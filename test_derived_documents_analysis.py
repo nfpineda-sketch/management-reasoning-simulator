@@ -540,7 +540,10 @@ AL_PROMOVER_UNA_ENMIENDA = {
     "docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md": (
         "publica el fallo `CoreLineageNotCertified` que la sombra registra al abrirse, con el NOMBRE del miembro "
         "activo y su estado `CANDIDATE`. Al promover, el fallo desaparece o cambia de texto y el documento queda "
-        "desincronizado de su generador: hay que regenerarlo en el mismo cambio que promueve"),
+        "desincronizado de su generador: hay que regenerarlo en el mismo cambio que promueve. *[`TD-1305`, "
+        "2026-12-31: y medido, no sólo al PROMOVER: **abrir** una etapa nueva lo desincroniza igual, porque lo que "
+        "el documento publica es el NOMBRE del miembro activo. Lo hizo la octava enmienda y dejó una línea "
+        "desincronizada]*"),
 }
 
 

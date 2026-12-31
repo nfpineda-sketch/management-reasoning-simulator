@@ -6,6 +6,8 @@ banco ni amplía ninguna autoridad.
 
 from __future__ import annotations
 
+import pytest
+
 import pathlib
 
 import test_concurrent_mechanisms_analysis as m
@@ -93,8 +95,19 @@ def test_d2_la_sonda_deriva_pero_no_elige_nada():
     assert "no qué debe salir" in r["why_copying_is_not_a_choice"]
 
 
+@pytest.mark.real_core_lineage
 def test_d3_no_toca_el_nucleo_ni_amplia_autoridad():
+    """*[`TD-1301`, 2026-12-31: aqui estaba escrito `rs.CORE_LINEAGE[-1].version_id == "PHASE2_AMENDMENT_7"`. Es un pin
+    al **miembro mas nuevo** del linaje --la forma que `TD-1000` ya midio-- y la OCTAVA enmienda lo rompio sin que esta
+    capa tocara el nucleo ni ampliara nada. Lo que el titulo afirma, y lo unico que esta prueba necesita, es que esta
+    capa **no mueve** el nucleo: o sea que el activo sigue siendo un CANDIDATO, sin autoridad en tiempo de ejecucion. Se
+    comprueba sobre el estado REAL (marca `real_core_lineage`, porque la vista previa hace leer `CERTIFIED` justamente
+    esa version). La etapa sobre la que se midio, la septima, se sigue comprobando **como miembro** del linaje.]*"""
     import runtime_shadow as rs
+    import runtime_shadow_evidence as ev
     assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
-    assert rs.CORE_LINEAGE[-1].version_id == "PHASE2_AMENDMENT_7"
+    veredicto = ev.core_lineage_verdict()
+    assert veredicto["active_core"] == rs.CORE_LINEAGE[-1].version_id
+    assert veredicto["status"] == rs.CANDIDATE and veredicto["active_core_certified"] is False
+    assert "PHASE2_AMENDMENT_7" in {version.version_id for version in rs.CORE_LINEAGE}
     assert any("no edita `clinical_core/`" in t for t in m.what_this_does_not_do())

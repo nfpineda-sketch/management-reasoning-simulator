@@ -408,7 +408,13 @@ def test_g4_los_cursos_publicados_de_w4_solo_se_recalculan_con_la_vista_previa_y
     assert regen.profile() is not None
     activo = rs.CORE_LINEAGE[-1]
     assert activo.version_id in data["courses_need_the_preview"], data["courses_need_the_preview"]
-    assert activo.version_id == "PHASE2_AMENDMENT_7"       # antes PHASE2_AMENDMENT_5; FD-A6 y FD-A7 lo sucedieron
+    # *[`TD-1301`, 2026-12-31: y la OCTAVA lo sucedio, asi que el literal se va. `TD-1000` ya habia nombrado ESTE
+    # sitio como el pin al miembro mas nuevo que seguia en pie. La linea era ademas redundante: la de arriba exige que
+    # la declaracion nombre al miembro activo y la de abajo que ese miembro sea un candidato sobre el linaje REAL, que
+    # juntas son la propiedad entera. Lo que queda en su lugar es la **pertenencia** al linaje, la forma de `TD-1000`,
+    # y la septima se sigue comprobando como miembro: la cadena no se saltea ninguna etapa.]*
+    assert activo.version_id in {version.version_id for version in rs.CORE_LINEAGE}
+    assert "PHASE2_AMENDMENT_7" in {version.version_id for version in rs.CORE_LINEAGE}
     # Y el estado se lee del linaje REAL, no del previsualizado: la vista previa hace que esta misma versión se lea
     # CERTIFIED en las pruebas sin marca, y lo que aquí hay que comprobar es lo contrario -- que sin ella sigue siendo
     # un candidato, que es LA razón por la que estos cursos no se recalculan solos.
