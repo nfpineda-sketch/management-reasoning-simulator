@@ -109,8 +109,16 @@ AFTER_TD597 = {
 AFTER_TD597_DIGEST = "288fb9df301b79e60aaabe2d026cf4f5b7afc81d499680729a47fb1b198de1d5"
 
 #: El registro sellado de esta sucesión. Lo escribe `successor_record()`; vive en `docs/revision/` y está indexado.
-SUCCESSOR_RECORD = "PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json"
-SUCCESSOR_RECORD_ID = "PHASE2_AMENDMENT_4_INVARIANCE_V2"
+#: *[2026-12-31, `TD-902`, PHASE2_AMENDMENT_8]* La V2 midió sobre el candidato de la SÉPTIMA enmienda y escribió su
+#: digesto del núcleo en el cuerpo (`measured_on.core_digest`) y en la huella del código generador. Al abrir la
+#: OCTAVA ese digesto se movió —el árbol vivo es otro—, de modo que el contenido del registro dejó de ser lo que el
+#: árbol mide. El contrato lo resuelve de una sola manera: un registro SUCESOR, nunca una reescritura. La V2 sigue
+#: indexada con sus bytes y no se tocó; esta V3 la NOMBRA en `supersedes`, que ahora sí puede, porque su antecesor ya
+#: es un registro indexado y no un pin en código. **Las quince cifras medidas son IDÉNTICAS**: eso es la invariancia
+#: de la octava etapa sobre los quince casos, no un efecto colateral del cambio de registro.
+SUCCESSOR_RECORD_V2 = "PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json"
+SUCCESSOR_RECORD = "PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR_2.json"
+SUCCESSOR_RECORD_ID = "PHASE2_AMENDMENT_4_INVARIANCE_V3"
 
 
 def _run(anchors, profile):
@@ -380,10 +388,11 @@ def successor_record() -> dict:
             "still_in_the_module_byte_for_byte": True,
             "reconstructible": "test_every_family_derives_exactly_what_it_derived_before_the_amendment",
         },
-        "measured_on": {"candidate": "the Amendment 7 candidate core", "core_digest": newest.amended_core_digest_now(),
+        "measured_on": {"candidate": f"the {newest.REVISION} candidate core",
+                        "core_digest": newest.amended_core_digest_now(),
                         "environment": "python3.11, pytest, sin red; la vista previa de certificación no cambia "
                                        "ninguna de estas cifras",
-                        "lineage_status": "PHASE2_AMENDMENT_7 sigue CANDIDATE: este registro no la certifica"},
+                        "lineage_status": f"{newest.REVISION} sigue CANDIDATE: este registro no la certifica"},
         "values": dict(AFTER_TD597),
         "digest": AFTER_TD597_DIGEST,
         "differences": {
@@ -405,9 +414,13 @@ def successor_record() -> dict:
         "classes_found": {"INFRASTRUCTURE": 0, "CENSUS": 1, "REPRESENTATION": 1, "PHYSIOLOGY": 0},
         "provenance": None,
     }
-    body["provenance"] = hr.provenance(record_id=SUCCESSOR_RECORD_ID, generating_code=generating_code,
-                                       source_data={k: v for k, v in body.items() if k != "provenance"},
-                                       generated_on="2026-12-30")
+    body["provenance"] = hr.provenance(
+        record_id=SUCCESSOR_RECORD_ID, generating_code=generating_code,
+        source_data={k: v for k, v in body.items() if k != "provenance"}, generated_on="2026-12-31",
+        # La V2 SÍ se puede nombrar: es un registro indexado, y el contrato lo exige así. Su antecesor seguía siendo
+        # un pin en código, que es por lo que la V2 llevaba `supersedes: null`.
+        supersedes={"record": SUCCESSOR_RECORD_V2,
+                    "file_sha256": hr.file_sha256(root / "docs" / "revision" / SUCCESSOR_RECORD_V2)})
     return hr.seal(body)
 
 
@@ -437,7 +450,16 @@ def test_the_successor_record_is_sealed_and_says_what_it_succeeds():
     pin = stored["succeeds_a_code_pin"]
     assert pin["values"] == BEFORE and pin["digest"] == BEFORE_DIGEST and pin["measured_on_candidate"] == "cc3dede"
     assert stored["classes_found"] == {"INFRASTRUCTURE": 0, "CENSUS": 1, "REPRESENTATION": 1, "PHYSIOLOGY": 0}
-    assert stored["provenance"]["supersedes"] is None
+    # *[2026-12-31, `TD-902`]* Esta representación NOMBRA a la anterior, y la anterior sigue donde estaba con sus
+    # bytes: se comprueban las dos cosas, que es lo que el contrato pide de una sucesión.
+    assert stored["provenance"]["supersedes"] == {
+        "record": SUCCESSOR_RECORD_V2,
+        "file_sha256": hr.file_sha256(pathlib.Path(__file__).resolve().parent / "docs" / "revision"
+                                      / SUCCESSOR_RECORD_V2)}
+    previous = json.loads((pathlib.Path(__file__).resolve().parent / "docs" / "revision"
+                           / SUCCESSOR_RECORD_V2).read_text(encoding="utf-8"))
+    assert hr.record_problems(previous) == [] and previous["values"] == stored["values"] == dict(AFTER_TD597), \
+        "las quince cifras no se movieron: eso es la invariancia, y por eso la sucesión es sólo de procedencia"
     assert hr.index_problems() == []
 
 

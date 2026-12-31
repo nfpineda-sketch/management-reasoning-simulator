@@ -71,8 +71,14 @@ SPECIFIC_GATE_CASES = (("gi_bleed", "gi_bleed_57m"), ("gi_bleed", "gi_bleed_72f"
                        ("pulmonary_embolism", "pulmonary_embolism_61m"))
 SPECIFIC_GATE_LOST_IN_ACS = "el arribo certificado de ACS no declara deuda de oxígeno (TD-804)"
 
-SUCCESSOR_RECORD = "PHASE12_MECHANISM_MATRIX_SUCCESSOR.json"
-SUCCESSOR_RECORD_ID = "MECHANISM_MATRIX_MEASURED_V2"
+#: *[2026-12-31, `TD-902`, PHASE2_AMENDMENT_8]* La V2 escribió el digesto del núcleo de la SÉPTIMA enmienda en la
+#: huella de su código generador. Al abrir la OCTAVA ese digesto se movió, así que el contrato pide un registro
+#: SUCESOR y nunca una reescritura. La V2 sigue indexada con sus bytes y no se tocó; esta V3 la NOMBRA en
+#: `supersedes`, que ahora sí puede, porque su antecesor ya es un registro indexado. **Las diez cifras superadas son
+#: IDÉNTICAS**: eso es la invariancia de la octava etapa sobre esta matriz.
+SUCCESSOR_RECORD_V2 = "PHASE12_MECHANISM_MATRIX_SUCCESSOR.json"
+SUCCESSOR_RECORD = "PHASE12_MECHANISM_MATRIX_SUCCESSOR_2.json"
+SUCCESSOR_RECORD_ID = "MECHANISM_MATRIX_MEASURED_V3"
 
 
 @pytest.fixture(scope="module")
@@ -766,9 +772,11 @@ def successor_record() -> dict:
                         "llevaba; es una decisión clínica, no una cifra que reajustar",
         "provenance": None,
     }
-    body["provenance"] = hr.provenance(record_id=SUCCESSOR_RECORD_ID, generating_code=generating_code,
-                                       source_data={k: v for k, v in body.items() if k != "provenance"},
-                                       generated_on="2026-12-30")
+    body["provenance"] = hr.provenance(
+        record_id=SUCCESSOR_RECORD_ID, generating_code=generating_code,
+        source_data={k: v for k, v in body.items() if k != "provenance"}, generated_on="2026-12-31",
+        supersedes={"record": SUCCESSOR_RECORD_V2,
+                    "file_sha256": hr.file_sha256(root / "docs" / "revision" / SUCCESSOR_RECORD_V2)})
     return hr.seal(body)
 
 
@@ -789,7 +797,14 @@ def test_i1_the_successor_record_is_sealed_and_says_what_it_succeeds():
                          / SUCCESSOR_RECORD).read_text(encoding="utf-8"))
     assert hr.record_problems(stored) == []
     inv._assert_the_record_still_says_what_the_tree_measures(stored, successor_record())
-    assert stored["provenance"]["supersedes"] is None
+    # *[2026-12-31, `TD-902`]* Nombra a la representación anterior, que sigue indexada con sus bytes.
+    root = pathlib.Path(__file__).resolve().parent
+    assert stored["provenance"]["supersedes"] == {
+        "record": SUCCESSOR_RECORD_V2,
+        "file_sha256": hr.file_sha256(root / "docs" / "revision" / SUCCESSOR_RECORD_V2)}
+    previous = json.loads((root / "docs" / "revision" / SUCCESSOR_RECORD_V2).read_text(encoding="utf-8"))
+    assert hr.record_problems(previous) == [] and previous["superseded_figures"] == stored["superseded_figures"], \
+        "las diez cifras no se movieron: la sucesión es sólo de procedencia"
     assert stored["classes_found"] == {"INFRASTRUCTURE": 0, "CENSUS": 2, "ARRIVAL_REPRESENTATION": 8, "PHYSIOLOGY": 0}
     assert len(stored["superseded_figures"]) == 10
     assert stored["succeeds_a_code_pin"]["pins"][

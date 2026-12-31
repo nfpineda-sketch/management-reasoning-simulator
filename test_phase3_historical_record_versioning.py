@@ -134,7 +134,20 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: vacío— y lo que esta constante protege no cambia: cualquier movimiento POSTERIOR vuelve a romperla.
 #: El valor anterior, por si hay que reconstruir la jornada:
 #:     af33858f6b792cef36fef22251b684c8abaa5c26378af268a4b61350f83d8e6b
-ALL_ENTRIES_DIGEST = "5c2a0da39cd9d97b34f27a687285f1210a74ad0a0b0f9195396e0449a4cd8a9c"
+#: *[2026-12-31, PHASE2_AMENDMENT_8, `TD-902`]* El digesto se mueve de 165 a **168** entradas, y las tres nuevas son
+#: exactamente éstas:
+#:   · `PHASE2_AMENDMENT_8.json` — el registro de linaje de la OCTAVA enmienda (la cascada de entrega de oxígeno al
+#:     lactato), `LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED` y por tanto sin bytes fijados: `CANDIDATE`;
+#:   · `PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR_2.json` y `PHASE12_MECHANISM_MATRIX_SUCCESSOR_2.json` — las
+#:     representaciones SUCESORAS de las dos mediciones cuyo código generador incluye el digesto del núcleo vivo.
+#:     Abrir la octava etapa lo movió, así que el contrato pide un sucesor y nunca una reescritura. Las dos V2 siguen
+#:     indexadas con sus bytes, y las dos V3 las NOMBRAN en `supersedes` —lo cual la V2 no podía hacer, porque su
+#:     antecesor era un pin en código—. **Ninguna cifra medida se movió**: las quince de la invariancia y las diez de
+#:     la matriz son idénticas, que es precisamente la invariancia de la octava etapa.
+#: Ningún pin anterior se editó, ningún registro sellado se reescribió y `LEGACY_ENTRIES_DIGEST` no se movió: el
+#: índice sólo creció. El valor anterior, por si hay que reconstruir esta tanda:
+#:     5c2a0da39cd9d97b34f27a687285f1210a74ad0a0b0f9195396e0449a4cd8a9c
+ALL_ENTRIES_DIGEST = "362f1fc9920fdde15e95de632ec28e6e08db4b1d0abe51f3b5d9fda09109e278"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

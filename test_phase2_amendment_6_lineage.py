@@ -74,11 +74,15 @@ def test_a1_la_etapa_declara_su_predecesor_sus_archivos_y_su_registro():
     assert a6.REVISION == "PHASE2_AMENDMENT_6" and a6.PREDECESSOR == "PHASE2_AMENDMENT_5"
     # PHASE2_AMENDMENT_7: bajo la fixture de árbol de arriba, la séptima ENSANCHA `a6.OWN` con sus dos archivos, para
     # que la vista de esta etapa los oculte; lo propio de esta etapa son los dos primeros y lo añadido es exactamente
-    # lo de la séptima, que es lo que se comprueba en vez de aflojar la igualdad.
-    from test_core_stage import NEWEST as _newest
+    # lo de las etapas de encima, que es lo que se comprueba en vez de aflojar la igualdad.
+    # *[2026-12-31, PHASE2_AMENDMENT_8]* Ahora hay DOS etapas por encima y `a6.OWN` lleva seis archivos: los dos
+    # suyos, los dos de la séptima y los dos de la octava. Comparar con `NEWEST.OWN` acertaba sólo mientras hubo una
+    # sola encima, así que se compara con lo propio de CADA etapa posterior, resuelto desde el linaje (`TD-901`).
+    from test_core_stage import NEWEST as _newest, own_of_stages_after
     assert a6.OWN[:2] == ("clinical_core/amendment_6.py", "clinical_core/conduction.py")
     if _newest.REVISION != "PHASE2_AMENDMENT_6":
-        assert tuple(a6.OWN[2:]) == _newest.OWN, "lo añadido por la vista es exactamente lo de la etapa más nueva"
+        assert tuple(a6.OWN[2:]) == own_of_stages_after("PHASE2_AMENDMENT_6"), \
+            "lo añadido por la vista es exactamente lo propio de cada etapa posterior"
     else:
         assert a6.OWN[2:] == ()
     assert a6.RECORD == RECORD and RECORD.exists()

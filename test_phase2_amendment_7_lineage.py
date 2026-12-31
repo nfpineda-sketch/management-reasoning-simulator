@@ -20,6 +20,8 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
+
 import runtime_shadow as rs
 import runtime_shadow_evidence as ev
 from clinical_core import amendment_7 as a7
@@ -52,11 +54,16 @@ def entry():
     return found[0]
 
 
-def test_la_etapa_esta_en_el_linaje_y_es_la_mas_nueva():
-    """Está declarada, es la última y su predecesora es la sexta."""
-    assert entry().version_id == "PHASE2_AMENDMENT_7"
-    assert rs.CORE_LINEAGE[-1].version_id == "PHASE2_AMENDMENT_7"
-    assert rs.CORE_LINEAGE[-2].version_id == "PHASE2_AMENDMENT_6"
+def test_la_etapa_esta_en_el_linaje_y_su_predecesora_es_la_sexta():
+    """Está declarada, ocupa la posición que el linaje le da y su predecesora es la sexta.
+
+    *[2026-12-31, PHASE2_AMENDMENT_8]* Ya no es la última: la octava se abrió encima. Lo que esta prueba afirma es
+    lo que no depende de eso —que la entrada existe, que su padre es la sexta y que el módulo de etapa declara lo
+    mismo—, y la posición se lee del propio linaje en vez de escribirse como `[-1]`.
+    """
+    assert entry().version_id == "PHASE2_AMENDMENT_7" and entry().parent == "PHASE2_AMENDMENT_6"
+    names = [member.version_id for member in rs.CORE_LINEAGE]
+    assert names[names.index("PHASE2_AMENDMENT_7") - 1] == "PHASE2_AMENDMENT_6"
     assert a7.REVISION == "PHASE2_AMENDMENT_7" and a7.PREDECESSOR == "PHASE2_AMENDMENT_6"
 
 
@@ -67,9 +74,21 @@ def test_el_estado_se_lee_del_registro_y_dice_candidate():
     assert ev.successor_status(entry()) in (rs.CANDIDATE, rs.CERTIFIED)
 
 
-def test_el_digesto_vivo_reproduce_el_del_registro():
-    """El digesto del núcleo vivo se recomputa y coincide con el que la entrada declara."""
-    assert a7.amended_core_digest_now() == entry().digest
+def test_el_digesto_de_esta_etapa_se_recomputa_y_coincide_con_su_entrada():
+    """El digesto de ESTA etapa se recomputa desde el árbol vivo y coincide con el que su entrada declara.
+
+    *[2026-12-31, PHASE2_AMENDMENT_8]* Mientras ésta fue la etapa activa, `amended_core_digest_now()` —el digesto del
+    árbol vivo con los archivos de la etapa dentro— ERA el suyo. Con la octava abierta el árbol vivo es el de la
+    octava, así que el digesto de ésta es el que la octava RECONSTRUYE reviertiendo sus propias inserciones, que es
+    exactamente lo que el linaje promete. Bajo la fixture de árbol de arriba las dos lecturas coinciden, y se
+    comprueban las dos.
+    """
+    from test_core_stage import NEWEST as newest
+    if newest.REVISION == "PHASE2_AMENDMENT_7":
+        assert a7.amended_core_digest_now() == entry().digest
+    else:
+        assert newest.amendment_7_digest_now() == entry().digest
+        assert a7.amended_core_digest_now() == entry().digest
 
 
 def test_las_seis_anteriores_se_reconstruyen_desde_la_septima():
@@ -104,6 +123,31 @@ def test_la_reversion_de_sus_inserciones_esta_probada():
     """Las inserciones declaradas se revierten byte a byte: es lo que hace reconstruible al predecesor."""
     proofs = a7.proofs()
     assert proofs and all(proofs.values()), proofs
+
+
+
+@pytest.fixture(autouse=True)
+def _seventh_amendment_tree(request):
+    """PHASE2_AMENDMENT_8: este archivo prueba lo que la SÉPTIMA enmienda dejó, así que lee el árbol tal como ella lo
+    dejó —las inserciones de la octava etapa revertidas y su campo de perfil y sus archivos ocultos—. El árbol vivo
+    tiene sus propias pruebas, en el archivo de la octava. Es la misma adaptación que la apertura de la séptima
+    obligó a hacerle al archivo de la sexta, y por la misma razón: una etapa sólo sabe deshacer SUS inserciones, así
+    que preguntarle directamente al árbol vivo la deja leyendo bytes que ella no escribió.
+
+    El árbol se le pide a la etapa MÁS NUEVA, resuelta desde el linaje (TD-185), y no a una etapa nombrada. No se
+    instala para las pruebas marcadas `live_core_tree`, cuyo asunto es el núcleo VIVO y no el árbol de esta enmienda:
+    una vista histórica compone sobre la etapa activa y distorsiona lo que la cadena responde (`TD-690`, FD-A7-17).
+    """
+    if request.node.get_closest_marker("live_core_tree"):
+        yield
+        return
+    from test_core_stage import NEWEST as newest
+    with pytest.MonkeyPatch.context() as patch:
+        if newest.REVISION != "PHASE2_AMENDMENT_7":
+            newest.amendment_7_tree(patch)
+        ev.core_lineage_cache_clear()
+        yield
+        ev.core_lineage_cache_clear()
 
 
 # -- TD-615: la reparación del mecanismo, declarada como inserción ---------------------------------------------------
@@ -151,9 +195,16 @@ def test_el_registro_dice_lo_que_la_etapa_declara_y_no_otra_cosa():
 def test_cada_archivo_declarado_se_revierte_byte_a_byte_y_vuelve_a_su_texto_vivo():
     """Byte a byte en los DOS sentidos: revertir da el archivo del predecesor por su SHA fijado, y volver a aplicar lo
     declarado reproduce el archivo vivo EXACTAMENTE. Lo segundo es lo que impide que una declaración 'funcione' por
-    quitar de más: un hash que cuadra no demuestra que lo quitado sea sólo lo insertado."""
+    quitar de más: un hash que cuadra no demuestra que lo quitado sea sólo lo insertado.
+
+    *[2026-12-31, PHASE2_AMENDMENT_8]* "El archivo vivo" se le pide a la propia etapa (`a7._live`) y ya no al disco.
+    Con la octava abierta, el archivo en disco lleva TAMBIÉN sus inserciones, así que reaplicar las de ésta sobre el
+    archivo de la sexta da el archivo de ÉSTA y no el del disco, y la comparación contra el disco fallaría diciendo
+    que la declaración quita de menos cuando quita exactamente lo suyo. `a7._live` es la indirección que la propia
+    etapa usa para leerse, y bajo la vista de la octava devuelve el archivo de la séptima: la garantía —reaplicar lo
+    declarado reproduce el archivo de esta etapa EXACTAMENTE— queda igual de apretada."""
     for relative, pairs in a7.REVERSAL.items():
-        vivo = (ROOT / relative).read_text(encoding="utf-8")
+        vivo = a7._live(relative)
         atras = a7.a6_text(relative)
         assert hashlib.sha256(atras.encode("utf-8")).hexdigest() == a7.CORE_AT_AMENDMENT_6[relative], relative
         adelante = atras

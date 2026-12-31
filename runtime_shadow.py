@@ -1410,6 +1410,21 @@ CORE_LINEAGE = (
     CoreVersion("PHASE2_AMENDMENT_7", "PHASE2_AMENDMENT_6",
                 "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08",
                 "docs/revision/PHASE2_AMENDMENT_7.json", reversal="clinical_core.amendment_7"),
+    # PHASE2_AMENDMENT_8 (2026-12-31, faculty mandate of that date: "La fisiologia de GI debe incorporar
+    # EFECTIVAMENTE la entrega de oxigeno a la cadena causal que determina el metabolismo y la evolucion del
+    # lactato. Autorizo construir la enmienda necesaria."): the oxygen-delivery cascade to lactate, read as SEPARATE
+    # quantities, with one profile field UNSET by default (``lactate_clearance_adequacy_rule``). The chain itself was
+    # MEASURED to exist already and to execute on the GI profile, so this stage duplicates nothing and adds NOT ONE
+    # field to the state: it factors out the three quantities the certified core computes inside something else and
+    # publishes no reading of (arterial content, lactate production, lactate clearance), each proven against the
+    # core's own value bit for bit, and it names the one structural gap the measurement found -- the clearance term
+    # is subtracted whatever the oxygen state, which is the behaviour FD-LAC-06 forbids from outside the core. It
+    # introduces NO magnitude: the rule is binary on the core's own adequacy predicate and tau_lactate is read
+    # unchanged. Its record is OPEN until a certification is written, and it stands on a CANDIDATE predecessor, so it
+    # cannot be certified before the seventh: the gate reads the record's status, not this tuple.
+    CoreVersion("PHASE2_AMENDMENT_8", "PHASE2_AMENDMENT_7",
+                "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+                "docs/revision/PHASE2_AMENDMENT_8.json", reversal="clinical_core.amendment_8"),
 )
 
 

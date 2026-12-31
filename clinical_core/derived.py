@@ -255,6 +255,13 @@ class CoreProfile:
     # certified amendment already declares, the parts sum to that floor exactly, and nothing discharges -- letting a
     # reversible arrival burden relax would need a time constant this stage does not have and does not invent.
     arrival_impairment_provenance_rule: str | None = None
+    # PHASE2_AMENDMENT_8: whether lactate CLEARANCE is gated by oxygen adequacy, UNSET (None) by default. Unset there
+    # is no clearance-adequacy reader at all and ``lactate_after_minute`` is exactly what it was. The physics lives in
+    # ``oxygen_cascade.py`` and introduces NO magnitude: the rule is BINARY and reads the certified core's own
+    # adequacy predicate (``effective_oxygen_deficit == 0``), so ``lactate_clearance_tau_min`` is read and unchanged
+    # and the only two values are the clearance the core already computes and none. A PARTIAL clearance under a
+    # deficit would need a number nobody has identified, and this stage does not invent one.
+    lactate_clearance_adequacy_rule: str | None = None
     pressure_levels: tuple[tuple[float, int], ...] = ((80.0, 1), (65.0, 2))
     oxygen_levels: tuple[tuple[float, int], ...] = ((87.0, 1), (80.0, 2))
     # P2E-3: the collapse rule is off (None) unless a profile declares it. No clinical threshold,
@@ -679,6 +686,18 @@ PARAMETERS: Mapping[str, tuple[str, str]] = {
                                           "stage. The three are measurably different (two observable categories apart "
                                           "on the same patient), so the rule is declared by a faculty decision and "
                                           "never assumed; MAXIMUM is the initial candidate and none is approved"),
+    "lactate_clearance_adequacy_rule": (PROVISIONAL, "UNSET (PHASE2_AMENDMENT_8): whether lactate CLEARANCE is "
+                                        "gated by oxygen adequacy (ADEQUACY_GATES_CLEARANCE), or None, which is no "
+                                        "reader at all and lactate_after_minute exactly as before. Measured, the "
+                                        "clearance term is subtracted every minute whatever the oxygen state, so a "
+                                        "patient whose extraction is exhausted clears lactate at exactly the rate of "
+                                        "one whose delivery is adequate -- which is the behaviour FD-LAC-06 forbids "
+                                        "from outside the core and nothing inside it prevents. It is a modelling "
+                                        "claim about hepatic and renal clearance under hypoperfusion, so it is "
+                                        "declared by a faculty decision and never assumed. It carries NO magnitude: "
+                                        "the rule is BINARY on the core's own adequacy predicate, tau_lactate is read "
+                                        "and unchanged, and a PARTIAL clearance -- probably the truer physiology -- "
+                                        "would need a number nobody has identified"),
     "arrival_impairment_provenance_rule": (PROVISIONAL, "UNSET (PHASE2_AMENDMENT_7): how an ARRIVAL "
                                            "consciousness impairment is attributed to a provenance "
                                            "(DECLARED_PROVENANCE_ATTRIBUTES), or None, which is no reader at all and "

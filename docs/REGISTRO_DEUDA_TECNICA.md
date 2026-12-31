@@ -13638,3 +13638,76 @@ tiene cómo manifestarse. Su consumidor aparente, `test_consciousness_recovery.p
 **No se reparó, a propósito.** Arreglar una llamada que nadie ejecuta no se puede verificar con nada, y el módulo
 plantea antes otra pregunta: si ninguna prueba lo usa y ninguna la importa, lo que hay que decidir es si la medición
 que describe sigue queriéndose. **Decisión docente pendiente**: ejecutarla desde un arnés, o retirarla.
+
+## TD-900 — La envolvente docente de 120 minutos es inalcanzable por construcción, y no es un defecto de código
+
+**Medido, no inferido** (`test_gi_oxygen_cascade_analysis.py::test_c1`, `::test_c2`). Con
+`arrival_lactate_excess = 0` —el valor neutro, que es el que los dos casos de GI llevan hoy— la línea base del
+lactato **es** el lactato de llegada: `lactate_baseline(anclas) == 4.4`. De ahí se sigue que el lactato **no puede
+bajar de 4,4 en ningún escenario**, por bien tratado que esté el paciente. Medido sobre los tres escenarios de
+tratamiento de la sombra publicada, el lactato final es **exactamente 4,4000** en los tres, mientras la entrega
+mejora: ×1,36 con dos unidades de glóbulos, ×1,80 con manejo definitivo, ×2,48 con volumen agresivo.
+
+**Contra qué choca.** `FD-LAC-05` fija la envolvente de 120 minutos tras el manejo definitivo en **[1,5; 4,0]** para
+`gi_bleed_57m`, y el núcleo entrega 4,4: **fuera** de lo que las personas docentes ya aprobaron. No es una diferencia
+de calibración, es una consecuencia de que el exceso reversible de llegada valga cero.
+
+**No se reparó, a propósito.** Repararlo exige **elegir** el exceso reversible de llegada, que es una de las tres
+cantidades que siguen sin identificar y una **decisión clínica**, no una cifra que ajustar. La alternativa —revisar
+la envolvente— también es clínica. La Enmienda 8 deja las dos planteadas y no toma ninguna.
+
+## TD-901 — Una prueba de linaje comparaba `OWN[2:]` contra el `OWN` de la etapa más nueva, y con dos etapas encima deja de medir
+
+**Hallazgo al abrir la octava enmienda.** `test_phase2_amendment_6_lineage.py::test_a1` comparaba `a6.OWN[2:]` con
+`_newest.OWN` para afirmar que la sexta ve, además de los suyos, los archivos de las etapas que vinieron después. Con
+**una** etapa encima la igualdad era cierta; con **dos**, `a6.OWN` lleva cuatro archivos y `_newest.OWN` dos, así que
+la prueba falla aunque la propiedad que quería afirmar siga siendo verdadera.
+
+**Reparado** con `test_core_stage.own_of_stages_after(version_id)`, que resuelve del linaje los `OWN` de **todas** las
+etapas posteriores. Lleva un detalle que costó una vuelta y queda escrito donde se lee: los `OWN` se toman **tal como
+estaban al importar** (`_OWN_AT_IMPORT`), porque bajo una vista de árbol histórico el `OWN` vivo está ensanchado y
+leerlo haría la comprobación circular — devolvía seis archivos donde debía devolver dos.
+
+**Lo que queda abierto.** El mismo patrón —una prueba de una etapa que nombra a «la más nueva» cuando lo que quiere
+decir es «las que vengan después»— puede estar en más sitios. No se buscó exhaustivamente: se reparó el que la
+apertura de esta enmienda destapó, y se deja anotado que la novena probablemente destape otro.
+
+## TD-902 — Dos registros sellados llevan el digesto del núcleo vivo en su código generador, y cada enmienda nueva los obliga a tener un sucesor
+
+**No es un defecto: es el contrato funcionando, y se anota porque tiene un costo recurrente.**
+`PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json` y `PHASE12_MECHANISM_MATRIX_SUCCESSOR.json` incluyen
+`newest.amended_core_digest_now()` en la huella de su código generador —el primero además en el cuerpo, como
+`measured_on.core_digest`—. Abrir una etapa mueve ese digesto, así que el contenido del registro deja de ser lo que el
+árbol mide y la regla 3 del contrato `P3-388` pide un registro **sucesor** y nunca una reescritura.
+
+**Hecho en esta tanda:** se sellaron e indexaron `PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR_2.json`
+(`PHASE2_AMENDMENT_4_INVARIANCE_V3`) y `PHASE12_MECHANISM_MATRIX_SUCCESSOR_2.json`
+(`MECHANISM_MATRIX_MEASURED_V3`), cada uno **nombrando** a su V2 en `supersedes` —que ahora sí puede, porque su
+antecesor ya es un registro indexado y no un pin en código, que es por lo que las V2 llevaban `supersedes: null`—.
+Las dos V2 siguen indexadas con sus bytes y no se tocaron. **Ninguna cifra medida se movió**: las quince de la
+invariancia y las diez de la matriz son idénticas, y las pruebas lo **exigen** ahora, de modo que un sucesor que
+cambiara una cifra se delataría en vez de pasar como trámite.
+
+**Lo que queda abierto.** Cada enmienda futura repetirá esto, y el índice crecerá en dos entradas por enmienda sin que
+nada de lo que los registros **dicen** cambie. Sacar el digesto del núcleo de la huella del generador de estas dos
+mediciones —o declarar una clase de registro cuya huella no lo lleve— es **decisión de proceso** y no se tomó: hacerlo
+por iniciativa propia debilitaría la guarda que hoy delata un árbol distinto.
+
+## TD-903 — La identidad de las separaciones de la cascada tiene dos re-asociaciones de punto flotante, declaradas
+
+**Medido al construir `oxygen_cascade.identity_problems`**, y resuelto **sin ninguna tolerancia**, que el mandato
+prohíbe expresamente.
+
+1. `excess + (production − clearance) ≠ lactate_after_minute` en **108 de 1530** estados (2 casos × 10 escenarios ×
+   cada minuto). La identidad que se comprueba es la asociación del **propio núcleo**,
+   `(excess + production) − clearance`, y `LactateTerms.net` queda como comodidad documentada que **no** forma parte
+   de la identidad.
+2. `flow × content ≠ delivery_rel` en **18 de 1530**, porque `output × (hb/hb_a) × (spo2/spo2_a)` asocia por la
+   izquierda y el núcleo **nunca forma** el factor del contenido. `delivery_from_factors` reconstruye la entrega en el
+   orden del núcleo; `arterial_content_rel` queda como la cantidad clínicamente significativa.
+
+**Lo que queda abierto.** Que la cantidad legible y la cantidad que cierra la identidad sean dos funciones distintas es
+una asimetría incómoda: quien lea `arterial_content_rel` y lo multiplique por el flujo obtendrá, en uno de cada
+ochenta y cinco estados, un último bit distinto del que el núcleo publica. Está **declarado** en el docstring del
+módulo con su conteo, y no se esconde. Unificarlo exigiría cambiar la asociación de `relative_delivery` **dentro** del
+núcleo certificado, que movería cifras de pacientes y es por tanto una decisión que no pertenece a esta etapa.
