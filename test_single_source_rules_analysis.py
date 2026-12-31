@@ -913,7 +913,10 @@ MEASURED = {
     "minutes_the_respiratory_rate_rule_was_measured_over": 366,
     "smallest_distance_of_the_sum_composition_breaths_per_min": 6.0,
     "minutes_the_sum_composition_coincides_with_derive": 0,
-    "minutes_the_maximum_composition_coincides_with_derive": 48,
+    # `TD-1001`, 2026-12-31: 48 -> 62. `TD-597` reparó el adaptador de ACS y `acs_54m_inferior` ancla con su propio
+    # arribo: su aporte pasa de 47 a 61 de sus 61 minutos. La SUMA sigue excluida en los 366 y su distancia mínima
+    # sigue en 6,0 /min, que es lo que la medición protege.
+    "minutes_the_maximum_composition_coincides_with_derive": 62,
     "minutes_the_mean_composition_coincides_with_derive": 1,
     "compositions_the_identity_excludes_in_every_minute": 1,
     "ladders_replaced_by_the_amendment": 2,
@@ -923,16 +926,22 @@ MEASURED = {
     "gi_derived_fields_that_the_transplant_changes": 1,
     "largest_respiratory_rate_change_57m": 1.2543,
     "largest_respiratory_rate_change_72f": 1.1966,
-    # `TD-550`, 2026-12-28: 97 -> 103, deriva previa; las cifras que importan (3 registros, 480 valores) no se movieron.
-    "sealed_records_that_name_gi_bleed": 103,      # TD-459: +3, los tres registros PHASE5 que la jornada del 2026-12-22 selló;
-                                                 # TD-481 (2026-12-23): +2, los dos SUCESORES de los registros de enrutado que
-                                                 # la promoción de la Enmienda 5 obligó a sellar. Las otras tres cifras de esta
-                                                 # medición no se movieron: ninguno de los dos lleva frecuencia respiratoria.
-    "sealed_records_that_also_carry_a_respiratory_rate": 28,   # TD-459: +1, `PHASE5_GI_CLOSURE.json`
+    # `TD-1000`, 2026-12-31: 103 -> 113 y 28 -> 34. Estas DOS son ahora un PISO y no una igualdad, y `test_coord_d1`
+    # las compara con `>=`: cuentan registros sellados que MENCIONAN la familia, y `docs/revision/` sólo crece, así
+    # que una igualdad envejece con cada ciclo sin que nada de lo que protegen cambie. Bajar sí sería un defecto.
+    # Historia de la deriva, que es la razón de cambiar la forma: 92 -> 95 (TD-459, 2026-12-22) -> 97 (TD-481,
+    # 2026-12-23) -> 103 (TD-550, 2026-12-28) -> 113 (hoy). Las dos cifras que importan siguen siendo igualdades
+    # exactas y no se han movido ni una vez: 3 registros guardan la frecuencia del núcleo y 480 valores están en
+    # riesgo.
+    "sealed_records_that_name_gi_bleed": 113,
+    "sealed_records_that_also_carry_a_respiratory_rate": 34,
     "sealed_records_that_store_the_cores_respiratory_rate": 3,
     "stored_core_rate_values_at_risk": 480,
     "compensation_bands_that_occur": 4,
-    "minutes_of_compensated_load": 120,
+    # `TD-1001`, 2026-12-31: 120 -> 480. `TD-597` llevó el censo de corridas certificadas de 10 a 15 (los seis
+    # pacientes de ACS anclan con su propio arribo) y sacó a `acs_54m_inferior` del reposo. La banda sin capacidad
+    # modelada, que es la de las dos hemorragias, sigue en 120 exactos.
+    "minutes_of_compensated_load": 480,
     "minutes_with_a_deficit_and_no_modelled_capacity": 120,
 }
 
