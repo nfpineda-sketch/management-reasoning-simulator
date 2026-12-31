@@ -189,9 +189,24 @@ def test_m3_the_real_lineage_is_certified_and_the_map_says_wired_with_developmen
     concedido y que el candidato retenía; con el linaje sin certificar siguen dormidas. Ninguna de las dos lecturas
     enciende nada: `capabilities()` recibe la condición como parámetro y no toca ninguna bandera.
     """
-    assert ev.core_lineage_ok() is True
-    assert (ev.core_lineage_reason() or "") == ""
-    assert rs.active_core()["core_version"] == "PHASE2_AMENDMENT_5"
+    # `TD-1050` (2026-12-31): antes esto afirmaba `core_lineage_ok() is True`, `core_lineage_reason() == ""` y
+    # `active_core()["core_version"] == "PHASE2_AMENDMENT_5"`. Las tres describían el estado REAL del día en que la
+    # quinta se promovió, y las tres envejecieron solas al abrir otra línea de trabajo la Enmienda 6, la 7 y la 8:
+    # el miembro activo es el más nuevo, y una etapa recién abierta nace `CANDIDATE`, así que hoy el linaje real
+    # **refusa**, que es el estado declarado de una enmienda en certificación y no un defecto. Lo que esta prueba
+    # protege --que el mapa diga lo que la condición que recibe dice, y no lo que una vista previa haría leer-- no
+    # depende de CUÁL sea hoy ese estado: se comprueba en las dos direcciones, abajo, con la condición pasada como
+    # parámetro. Lo que se exige aquí, y no envejece: que el núcleo activo esté **en** el linaje, que la razón de la
+    # negativa sea exactamente la condición de certificación cuando la hay, y que el mapa leído con la condición
+    # REAL coincida con la dirección que esa condición selecciona. Esto es **más** de lo que había.
+    real = ev.core_lineage_ok()
+    assert real is ev.core_lineage_verdict()["ok"]
+    assert rs.active_core()["core_version"] in {version.version_id for version in rs.CORE_LINEAGE}
+    assert rs.active_core()["core_version"] == rs.CORE_LINEAGE[-1].version_id
+    if real:
+        assert (ev.core_lineage_reason() or "") == ""
+    else:
+        assert "certified member of the core lineage" in (ev.core_lineage_reason() or "")
     rows = im.capabilities(
         granted_domain=ra.AUTHORITY_DOMAIN, ownership=ra.ownership(), live_families=rs.LIVE_FAMILIES,
         adapter_families=tuple(fam.ADAPTERS), layer_sources=rs.LAYER_SOURCES, lineage_certified=False,
@@ -220,6 +235,16 @@ def test_m3_the_real_lineage_is_certified_and_the_map_says_wired_with_developmen
     assert certified["gi_norepinephrine_authority"] == im.WIRED_WITH_DEVELOPMENT_AUTHORITY
     assert {key for key in states if states[key] != certified[key]} == {"gi_pressure_authority",
                                                                        "gi_norepinephrine_authority"}
+    # Y la lectura con la condición REAL de hoy, sea cual sea: el mapa no inventa ninguna tercera respuesta.
+    con_la_real = {row.capability_id: row.state for row in im.capabilities(
+        granted_domain=ra.AUTHORITY_DOMAIN, ownership=ra.ownership(), live_families=rs.LIVE_FAMILIES,
+        adapter_families=tuple(fam.ADAPTERS), layer_sources=rs.LAYER_SOURCES, lineage_certified=real,
+        pair_arming_conditions=site.ARMING_CONDITIONS, pair_grant_registry=site.GRANT_REGISTRY,
+        pair_faculty_approval=site.FACULTY_APPROVAL, pair_granted_token=site.GRANTED,
+        routed_readers=tuple(ov.ROUTED_READERS), common_view_readers=ov.COMMON_VIEW_READERS,
+        unrouted_consequential=ov.UNROUTED_CONSEQUENTIAL,
+        frozen_by_the_closure=ov.FROZEN_BY_THE_PHASE2_CLOSURE, unread_modules=UNREAD, modules=MODULES)}
+    assert con_la_real == (certified if real else states)
 
 
 def test_m4_the_consciousness_blockers_are_the_seven_the_audit_counted():

@@ -427,7 +427,20 @@ def _inject_persistence(mp):
 
 
 def _inject_invariant(mp):
-    mp.setattr(ra.AuthoritySite, "_moved", lambda self, before, after: {"sbp", "mental_status"})
+    """*[`TD-1050`, 2026-12-31: la costura era `mp.setattr(ra.AuthoritySite, "_moved", lambda self, before, after: ...)`
+    y se rompió por partida doble con `P10-01/02` (`fb6703c9`, 2026-12-29), que parametrizó el dominio de autoridad.
+    Primero por FIRMA: desde ese cambio el sitio llama `self._moved(..., allow_keys=...)` y la costura reventaba con
+    `TypeError: ... got an unexpected keyword argument 'allow_keys'`, que es lo que ponía rojas las tres pruebas de la
+    fila `invariant_failure` --aquí, en el turno y en la parada de la promoción--. Y, medido en la fuente al
+    arreglarlo, por SITIO: `_moved` ya no decide nada --su resultado sólo se registra como `moved_fields` en la
+    procedencia-- y quien decide la escritura fuera de dominio es ahora `write_containment_problems`, por NOMBRE y
+    campo a campo, con el conjunto permitido leído del registro del dominio; para la presión es exactamente sus tres
+    campos y ningún estado, es decir «su comprobación es la que siempre fue», como dice la propia función. La costura
+    inyecta por eso donde hoy se decide. Lo que estas pruebas protegen --que una invariante rota DESPUÉS del primer
+    compromiso detenga la sesión, con su razón `OUT_OF_DOMAIN_WRITE` y su clase de parada-- se comprueba igual, y
+    `runtime_authority.py` no se tocó.]*"""
+    mp.setattr(ra, "write_containment_problems",
+               lambda before, after, domain=ra.AUTHORITY_DOMAIN: ["mental_status"])
 
 
 def _inject_unprovable_zero_minute_turn(mp):
@@ -620,6 +633,13 @@ def test_t3_every_operation_the_page_gates_by_name_is_classified_and_the_buttons
         # de la misma región gated y además sólo se dibuja con `MRS_RETROSPECTIVE_COMPARISON=on`, apagada por
         # omisión: una sesión detenida no la dibuja nunca, y sin la compuerta no existe para nadie.
         "_record_words('Save what you saw')": gated_regions,
+        # `TD-1050` (2026-12-31): la casilla donde el residente dice QUÉ HIZO con el encuadre que el encuentro le
+        # entregó (`23b952e3`, 2026-12-28, punto 3 del mandato). Clasificada tras COMPROBAR dónde vive, no por
+        # parecido: su guarda envolvente es la misma región `not st.session_state.encounter_ended and not
+        # _authority_stopped and (encounter_mode in {"Tests", "Treat"} ...)` --medido sobre la indentación de
+        # `app.py`--, y además sólo se dibuja con `MRS_FRAMING_CAPTURE=on`, apagada por omisión. Una sesión detenida
+        # no la dibuja nunca; sin la compuerta no existe para nadie. Misma forma que la casilla anterior.
+        "_record_words('Save')": gated_regions,
         "_send_words('Send')": gated_regions, "_record_words('Cancel pending orders')": gated_regions,
         "_record_words('Complete Encounter & Begin Review')": "disabled while stopped", "_close_lang.say('Finish now')": "disabled while stopped",
         "_close_lang.say('Continue the encounter')": "harmless: only clears the pending close",

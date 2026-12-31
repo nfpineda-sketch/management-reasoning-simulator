@@ -28,6 +28,8 @@ import test_core_disease_stage as stage
 import test_core_prior_state_reach as audit
 
 
+import runtime_shadow as rs
+
 from test_lineage_gate import lineage_gate  # noqa: F401  (PHASE2_AMENDMENT_5: el porton del linaje, evaluado en la corrida)
 
 
@@ -60,7 +62,13 @@ def test_a2_la_vista_previa_no_levanta_un_skipif_evaluado_al_importar():
     """
     assert _lineage.core_lineage_ok() is True
     verdict = _lineage.core_lineage_verdict()
-    assert verdict["active_core"] == "PHASE2_AMENDMENT_5"
+    # `TD-1050` (2026-12-31): antes `== "PHASE2_AMENDMENT_5"`. Pin al miembro más nuevo del linaje (`TD-1000`): lo
+    # rompieron la Enmienda 6, la 7 y la 8, ninguna abierta por esta línea, sin que lo que la prueba protege --que el
+    # salto sea TARDÍO, y por tanto que la vista previa de verdad levante la medición-- cambiara. Lo que no envejece:
+    # que el veredicto nombre el miembro ACTIVO del linaje y que ese miembro esté **en** el linaje. Que el salto sea
+    # tardío lo sigue probando el `core_lineage_ok() is True` de arriba, que sólo es cierto bajo la vista previa.
+    assert verdict["active_core"] == rs.CORE_LINEAGE[-1].version_id
+    assert verdict["active_core"] in {version.version_id for version in rs.CORE_LINEAGE}
     assert verdict["historical_closure_verifies"] is True and verdict["active_core_in_lineage"] is True
 
 

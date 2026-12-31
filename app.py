@@ -4313,6 +4313,13 @@ def generate_problem_config(challenge_id):
         # Without an account store this was the only handler, and it dropped the
         # draft, the validator issues and the request ledger of a paid failure.
         from generation_diagnostics import save_failure
+        # `TD-1050` (2026-12-31): `bff48789` (2026-12-23, `TD-479`) cambió `st.error(str(exc))` por
+        # `st.error(_t(str(exc)))` en los 34 sitios de 13 módulos, pero en `app.py` --y SÓLO aquí-- no dejó el import
+        # de `_t`, así que estos tres sitios lanzaban `NameError: name '_t' is not defined` justo en el camino de
+        # error: una generación fallida no mostraba su motivo, mostraba una excepción de la aplicación. Se importa
+        # como en los demás módulos (`from screen_language import t as _t`), y en el mismo estilo local que `app.py`
+        # usa ya para `screen_words`.
+        from screen_language import t as _t
         save_failure(exc, challenge_id=challenge_id)
         st.error(_t(str(exc)))
         st.stop()
@@ -4328,6 +4335,7 @@ def begin_repeat_encounter(adaptation_plan, prior_attempt_record=None):
         choice = (st.session_state.get("encounter_assignment") or {}).get("challenge_id")
         from account_store import AccountError
         from generated_case import GeneratedCaseError
+        from screen_language import t as _t          # `TD-1050`: el import que `bff48789` no dejó en `app.py`
         try:
             start_encounter(context, INITIAL_STATE, reset_session, choice, adaptation_plan, prior_attempt_record)
         except GeneratedCaseError as exc:

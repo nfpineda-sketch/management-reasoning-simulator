@@ -375,7 +375,34 @@ def test_m6_nothing_else_moved_no_registered_adapter_no_authority_no_constant_an
     readers = [path.name for path in sorted(ROOT.glob("*.py")) if not path.name.startswith("test_") and path.name not in ("conftest.py", "runtime_tone_support.py")
                and "NorepinephrineRateHistory" in path.read_text(encoding="utf-8")]
     assert readers == ["runtime_ne_authority.py"], "FD-AUTHNE-01 (declared adaptation): only the norepinephrine authority module names the rate-history writer (to hold its version and history to the grant); no page, no engine and no scoring does"
-    assert "carried_order_ids" in (ROOT / "runtime_shadow_families.py").read_text(encoding="utf-8") and "import runtime_tone_support" not in (ROOT / "runtime_shadow_families.py").read_text(encoding="utf-8")
+    layer_source = (ROOT / "runtime_shadow_families.py").read_text(encoding="utf-8")
+    assert "carried_order_ids" in layer_source
+    # *[`TD-1050`, 2026-12-31: antes la segunda mitad era `"import runtime_tone_support" not in layer_source`. Ese
+    # texto era un PROXY de la propiedad --que la capa de orquestación no lea el soporte de tono-- y dejó de ser
+    # cierto por un cambio declarado: `ea038aa8` conectó la norepinefrina al laboratorio de candidatos y
+    # `tone_support_witness_from_runner` importa el módulo **dentro de la función** para publicar
+    # `runtime_tone_support.availability()` VERBATIM, con el veredicto de la compuerta viajando dentro del dato. La
+    # propiedad que el proxy protegía se comprueba aquí de forma estructural y más fuerte, no por texto: el import no
+    # está en el ámbito del módulo, el único sitio que lo nombra es esa función del laboratorio, y ninguna de las dos
+    # llaves de la vía --`with_tone_support` y el campo del perfil-- se usa en la capa. Que ningún adaptador
+    # registrado declare el testigo se sigue exigiendo arriba, dos veces (`adapter.tone_support_witness is None` por
+    # familia y `registered_adapters_declaring_it == []`).]*
+    tree = ast.parse(layer_source)
+    at_module_scope = [node for node in tree.body
+                       if isinstance(node, (ast.Import, ast.ImportFrom))
+                       and "runtime_tone_support" in ast.dump(node)]
+    assert at_module_scope == [], "la capa no importa el soporte de tono en el ámbito del módulo"
+    naming = sorted({node.name for node in ast.walk(tree)
+                     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                     and "runtime_tone_support" in ast.dump(node)})
+    assert naming == ["tone_support_witness_from_runner"], naming
+    # Y ninguna de las dos llaves de la vía se USA en la capa: `with_tone_support` y el campo del perfil aparecen en
+    # sus comentarios (que es donde la capa declara que no los declara), nunca como código. Se mide sobre el AST.
+    used = sorted({node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)
+                   and node.attr in ("with_tone_support", ts.PROFILE_FIELD)}
+                  | {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)
+                     and node.id in ("with_tone_support", ts.PROFILE_FIELD)})
+    assert used == [], used
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------- the GI trajectories

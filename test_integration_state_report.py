@@ -51,7 +51,13 @@ def test_c1_la_cobertura_curricular_lleva_su_correccion_de_alcance():
 
 def test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha():
     data = s.report()["certifications_done_and_pending"]
-    assert data["active_lineage"] == "PHASE2_AMENDMENT_7"
+    # `TD-1050` (2026-12-31): antes `== "PHASE2_AMENDMENT_7"`. Pin al miembro más nuevo del linaje (`TD-1000`): lo
+    # rompió la Enmienda 8, que otra línea abrió, sin que la brecha ni lo que la bloquea cambiaran. La forma que no
+    # envejece comprueba que el informe nombre el miembro ACTIVO y que ese miembro esté **en** el linaje; el estado y
+    # la condición que bloquea siguen siendo igualdades exactas, abajo.
+    import runtime_shadow as rs_
+    assert data["active_lineage"] == rs_.CORE_LINEAGE[-1].version_id
+    assert data["active_lineage"] in {version.version_id for version in rs_.CORE_LINEAGE}
     assert data["active_status"] == "CANDIDATE"
     assert "phase2_digest" in data["pending"]
     assert "20 celdas" in data["pending"]

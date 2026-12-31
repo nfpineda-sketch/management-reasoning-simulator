@@ -119,7 +119,14 @@ def test_a1_las_57_estan_clasificadas_y_cada_una_ligada_a_una_reparacion():
 def test_a2_la_compuerta_nombra_su_condicion_fallida_y_no_hay_que_interpretarla():
     """La causa la dice el sistema, no la deduce este arnés: `active_core_certified` con el núcleo `CANDIDATE`."""
     gate = the_gate_refusal()
-    assert gate["active_core"] == "PHASE2_AMENDMENT_7"
+    # `TD-1050` (2026-12-31): antes esto era `== "PHASE2_AMENDMENT_7"`, un pin al miembro MÁS NUEVO del linaje, y se
+    # rompió solo al abrir otra línea de trabajo la Enmienda 8, sin que nada de lo que esta prueba protege --que la
+    # compuerta NOMBRE su condición fallida en vez de dejarla deducir-- hubiera cambiado. Es la forma que `TD-1000`
+    # midió. Lo que no envejece: que el núcleo que la compuerta interroga sea el miembro activo del linaje, y que esté
+    # **en** el linaje. La afirmación sobre su ESTADO sigue abajo, exacta, y es la que importa.
+    import runtime_shadow as rs
+    assert gate["active_core"] == rs.CORE_LINEAGE[-1].version_id
+    assert gate["active_core"] in {version.version_id for version in rs.CORE_LINEAGE}
     assert gate["active_core_status"] == "CANDIDATE", \
         "si esto dijera CERTIFIED, estas fallas estarían resueltas y habría que volver a medirlas"
     assert gate["gate_is_available"] is True

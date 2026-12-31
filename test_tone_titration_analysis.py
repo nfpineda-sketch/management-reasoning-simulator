@@ -721,9 +721,29 @@ def edge_matrix() -> list:
 
 
 # -- P3-433: the same history in the families the faculty named ------------------------------------------------------------------------------------
-def family_run(family: str, sequence=FAMILY_SEQUENCE, witness: str | None = WITNESS) -> dict:
+def family_case(family: str) -> str:
+    """The case the CERTIFIED probe record names for this family, not «the first case the adapter declares».
+
+    *[`TD-1050`, 2026-12-31: esto era `fam.ADAPTERS[family].cases[0]`, y era un pin a un orden de declaración, de la
+    misma clase de pin que envejece sola que `TD-1000` midió. `TD-597` (`1e74fed4`, 2026-12-29) reparó el adaptador de
+    ACS --declaraba **un** caso y le devolvía una referencia fija de la Fase 2-- y desde entonces declara los **seis**
+    pacientes de ACS; con ello `cases[0]` pasó de `acs_70f_left_main` a `acs_54m_inferior`, así que la comparación
+    contra el registro certificado de ACS comparaba **otro paciente**. Lo que la comparación protege es que la vía del
+    tono no se haya movido, no cuál caso declara primero el adaptador, así que el caso se lee del propio registro
+    sellado (`docs/revision/PHASE3_COMMON_TONE_PROBES.json`, campo `case_id`), que es la única fuente que sabe sobre
+    qué paciente se midió. Medido: con `acs_70f_left_main` las observaciones de ACS vuelven a ser iguales, número por
+    número, a las del registro, y las otras tres familias no se mueven --su `case_id` sellado ya era su `cases[0]`--.
+    El registro sellado no se tocó.]*
+    """
     import runtime_shadow_families as fam
-    return ta.shadow_run(family, fam.ADAPTERS[family].cases[0], witness, events_of(sequence), EDGE_MINUTES, scenario_id=f"{PROBES_ID}::{family}")
+    stored = ta.load(ta.PROBES_PATH)
+    named = dict(dict(stored.get("family_probes") or {}).get(family) or {}).get("case_id")
+    declared = fam.ADAPTERS[family].cases
+    return named if named in declared else declared[0]
+
+
+def family_run(family: str, sequence=FAMILY_SEQUENCE, witness: str | None = WITNESS) -> dict:
+    return ta.shadow_run(family, family_case(family), witness, events_of(sequence), EDGE_MINUTES, scenario_id=f"{PROBES_ID}::{family}")
 
 
 def multifamily() -> dict:
@@ -734,7 +754,7 @@ def multifamily() -> dict:
     expected = closed_form(history, EDGE_MINUTES)
     families, series_by_family = {}, {}
     for family, role in FAMILY_CASES.items():
-        case_id = fam.ADAPTERS[family].cases[0]
+        case_id = family_case(family)
         run, reference = family_run(family), family_run(family, witness=None)
         quiet = ta.shadow_run(family, case_id, WITNESS, (), EDGE_MINUTES)
         registered = ta.shadow_run(family, case_id, None, (), EDGE_MINUTES)
