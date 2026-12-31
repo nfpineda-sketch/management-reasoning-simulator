@@ -589,11 +589,58 @@ def _modulo_de(ruta: str) -> str | None:
 
 
 @functools.lru_cache(maxsize=None)
-def cierre_de_importaciones(modulo: str, *, limite: int = 400) -> frozenset:
+def _ruta_del_modulo(modulo: str) -> pathlib.Path | None:
+    """El archivo del árbol que corresponde a `modulo`, o `None` si no es un módulo del árbol."""
+    archivo = RAIZ / (modulo.replace(".", "/") + ".py")
+    if archivo.exists():
+        return archivo
+    paquete = RAIZ / modulo.replace(".", "/") / "__init__.py"
+    return paquete if paquete.exists() else None
+
+
+@functools.lru_cache(maxsize=None)
+def _importa(modulo: str) -> tuple:
+    """Los nombres que `modulo` importa, por AST y **una sola vez por archivo**.
+
+    La caché por archivo es lo que hace que el cierre se pueda llevar hasta la convergencia: sin ella, los 19
+    generadores vuelven a parsear los mismos ~260 módulos cada uno, y la medición costaba 21 s. Con ella, el mismo
+    cierre convergido se mide en una fracción de eso, y por tanto no hay ninguna razón para truncarlo.
+    """
+    ruta = _ruta_del_modulo(modulo)
+    if ruta is None:
+        return ()
+    try:
+        arbol = ast.parse(ruta.read_text(encoding="utf-8", errors="replace"))
+    except SyntaxError:                                         # pragma: no cover
+        return ()
+    nombres = []
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.Import):
+            nombres += [alias.name for alias in nodo.names]
+        elif isinstance(nodo, ast.ImportFrom) and nodo.module and not nodo.level:
+            nombres.append(nodo.module)
+            nombres += [f"{nodo.module}.{alias.name}" for alias in nodo.names]
+    return tuple(nombres)
+
+
+#: El tope del cierre. Es un seguro contra un ciclo patológico, **no** una poda: el cierre converge muy por debajo
+#: (el generador más grande llega a 280 módulos del árbol), y `test_derived_documents.py` lo comprueba subiendo el
+#: tope diez veces y exigiendo el mismo resultado. Fue 400 contando **todos** los nombres visitados --los de la
+#: biblioteca estándar incluidos-- y por eso truncaba: `documentos_que_alimenta` devolvía de menos para 17 de los 19
+#: documentos, de modo que un diff que mueve un documento generado podía no pedir su guarda (`TD-1201`).
+TOPE_DEL_CIERRE = 20000
+
+
+def cierre_de_importaciones(modulo: str, *, limite: int = TOPE_DEL_CIERRE) -> frozenset:
     """Los módulos **del árbol** que `modulo` alcanza al importar, medido por AST y no por ejecución.
 
     Es una cota superior barata: ve los `import` de módulo y los de dentro de una función por igual, que es lo que
     hace falta para preguntar «¿este documento puede moverse si toco esa ruta?». No ejecuta nada.
+
+    Lo que **no** ve, dicho como límite y no como descuido: los `import` relativos (`from . import x`), porque
+    resolverlos pide saber el paquete del módulo. Por eso `candidate_lab.session`, que `app.py` alcanza a través de
+    `candidate_lab/ui.py`, no aparece en este cierre; `test_real_session_integration_analysis.reaches` sí los
+    resuelve y es un superconjunto de éste, comprobado en las dos direcciones.
     """
     pendientes, vistos = [modulo], set()
     while pendientes and len(vistos) < limite:
@@ -601,24 +648,8 @@ def cierre_de_importaciones(modulo: str, *, limite: int = 400) -> frozenset:
         if actual in vistos:
             continue
         vistos.add(actual)
-        ruta = RAIZ / (actual.replace(".", "/") + ".py")
-        if not ruta.exists():
-            ruta = RAIZ / actual.replace(".", "/") / "__init__.py"
-        if not ruta.exists():
-            continue
-        try:
-            arbol = ast.parse(ruta.read_text(encoding="utf-8", errors="replace"))
-        except SyntaxError:                                     # pragma: no cover
-            continue
-        for nodo in ast.walk(arbol):
-            if isinstance(nodo, ast.Import):
-                pendientes += [alias.name for alias in nodo.names]
-            elif isinstance(nodo, ast.ImportFrom) and nodo.module and not nodo.level:
-                pendientes.append(nodo.module)
-                pendientes += [f"{nodo.module}.{alias.name}" for alias in nodo.names]
-    return frozenset(m for m in vistos
-                     if (RAIZ / (m.replace(".", "/") + ".py")).exists()
-                     or (RAIZ / m.replace(".", "/") / "__init__.py").exists())
+        pendientes += list(_importa(actual))
+    return frozenset(m for m in vistos if _ruta_del_modulo(m) is not None)
 
 
 @functools.lru_cache(maxsize=None)

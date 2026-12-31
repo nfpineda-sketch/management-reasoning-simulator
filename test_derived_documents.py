@@ -188,7 +188,7 @@ def test_d2_lo_que_cada_ruta_alimenta_se_mide_por_el_cierre_de_importaciones():
 
     Para decidir qué correr, una cota superior es lo correcto —falla hacia correr de más— y por eso `app.py`, que
     ningún generador alcanza, no pide nada, mientras que `account_portal.py`, al que dos generadores llegan por su
-    cadena de importaciones, sí. Medido sobre los 237 módulos raíz que no alimentan ningún documento.
+    cadena de importaciones, sí. Medido sobre los 143 módulos raíz que no alimentan ningún documento (fueron 237 mientras el cierre truncaba).
     """
     assert "docs/PHASE4_FAMILY_PRIORITIES.md" in dd.documentos_que_alimenta("runtime_shadow_families.py")
     assert dd.documentos_que_alimenta("test_family_priorities_analysis.py") == ("docs/PHASE4_FAMILY_PRIORITIES.md",)
@@ -197,6 +197,33 @@ def test_d2_lo_que_cada_ruta_alimenta_se_mide_por_el_cierre_de_importaciones():
     sueltos = [p.name for p in sorted(ROOT.glob("*.py"))
                if not p.name.startswith("test_") and not dd.documentos_que_alimenta(p.name)]
     assert len(sueltos) > 100, len(sueltos)
+
+
+def test_d3_el_cierre_de_importaciones_converge_y_no_trunca():
+    """`TD-1201`: el tope es un seguro contra un ciclo, **no** una poda, y eso se mide subiéndolo diez veces.
+
+    Truncaba de verdad, y el daño era silencioso: con el tope anterior de 400 —que contaba **todos** los nombres
+    visitados, los de la biblioteca estándar incluidos— 17 de los 19 generadores daban un cierre más corto que el
+    convergido, de modo que `documentos_que_alimenta` devolvía de menos y el selector de bloques podía no pedir la
+    guarda byte a byte de un documento que el diff desincroniza. Es la forma exacta de `TD-544` y `TD-866`.
+    """
+    for documento, dato in dd.GENERADOS.items():
+        raiz = dato["genera"].rsplit(".", 1)[0]
+        converge = dd.cierre_de_importaciones(raiz, limite=dd.TOPE_DEL_CIERRE)
+        assert converge == dd.cierre_de_importaciones(raiz, limite=dd.TOPE_DEL_CIERRE * 10), documento
+        assert len(converge) < dd.TOPE_DEL_CIERRE, (documento, len(converge))
+    # y la otra direccion: con el tope viejo, el cierre del generador mas grande SI era mas corto
+    mayor = max(dd.GENERADOS.values(), key=lambda d: len(dd.cierre_de_importaciones(d["genera"].rsplit(".", 1)[0])))
+    raiz_mayor = mayor["genera"].rsplit(".", 1)[0]
+    assert len(dd.cierre_de_importaciones(raiz_mayor, limite=400)) < \
+        len(dd.cierre_de_importaciones(raiz_mayor)), "si el tope viejo no truncara, esta prueba no mediria nada"
+
+
+def test_d4_una_ruta_de_un_paquete_de_desarrollo_alimenta_su_documento_y_el_cierre_lo_ve():
+    """La consecuencia concreta de `TD-1201`, fijada: dos rutas de `candidate_lab/` alimentan la matriz efectiva."""
+    for ruta in ("candidate_lab/bedside.py", "candidate_lab/source_effect.py"):
+        assert "docs/PHASE12_GI_EFFECTIVE_MATRIX.md" in dd.documentos_que_alimenta(ruta), ruta
+    assert len(dd.documentos_que_alimenta("runtime_authority_pair.py")) >= 10
 
 
 # == E · la regeneración es UN paso, y no toca lo que no debe ====================================================

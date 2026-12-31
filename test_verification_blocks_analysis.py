@@ -44,8 +44,17 @@ BLOQUE_AISLAMIENTO = "aislamiento"
 #: un documento generado pedía «el bloque caro». Lo pide el selector cuando el diff toca un documento generado, su
 #: generador, un adaptador, un registro que un generador lee o una matriz de integración.
 BLOQUE_DOCUMENTOS = "documentos_generados"
+#: SEXTO bloque (`TD-850` y `TD-864`, autorizado por el mandato del 2026-12-31: «ejecuta automáticamente el censo de
+#: lectores cuando una modificación pueda afectarlo»): las siete comprobaciones de un lector o escritor **dentro de
+#: una sesión real** --existencia, disponibilidad del dato, procedencia, paso por la sesión, escritura, lectura en
+#: pantalla y persistencia de la autoridad-- y el censo de lectores que las acompaña. Nació de que un lector nuevo
+#: podía pasar su arnés aislado y no llegar a ninguna pantalla, que es la forma exacta de `TD-446`. Lo pide el
+#: selector cuando el diff toca una ruta donde vive un lector o un escritor del laboratorio, medido en las dos
+#: direcciones por `test_verification_blocks.py`.
+BLOQUE_LECTORES = "lectores_en_sesion_real"
 
-BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_DOCUMENTOS, BLOQUE_REGRESIONES)
+BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_DOCUMENTOS, BLOQUE_LECTORES,
+           BLOQUE_REGRESIONES)
 
 #: Qué corre cada bloque. Son archivos reales del árbol, comprobado por prueba.
 CONTENIDO = {
@@ -71,6 +80,8 @@ CONTENIDO = {
     #: no se escriben a mano: así, un documento generado nuevo entra solo y no queda fuera en silencio.
     BLOQUE_DOCUMENTOS: tuple(sorted({dato["guarda"].split("::")[0] for dato in dd.GENERADOS.values()
                                      if dato["bloque"] == BLOQUE_DOCUMENTOS})),
+    #: Las siete comprobaciones sobre una sesión real, y el arnés por caso del que se generalizaron.
+    BLOQUE_LECTORES: ("test_real_session_integration.py", "test_candidate_lab_witness_reach.py"),
     BLOQUE_REGRESIONES: ("run_regressions.py",),
 }
 
@@ -83,7 +94,15 @@ CONTENIDO[BLOQUE_CURRICULAR] = tuple(dict.fromkeys(
 
 #: Los prefijos de los paquetes de sólo desarrollo cuyo aislamiento vigilan esas guardas. Medidos sobre el árbol, no
 #: supuestos: son los paquetes que la aplicación NO debe alcanzar y cuyo cruce con el núcleo está declarado.
-PAQUETES_DE_SOLO_DESARROLLO = ("clinical_core/", "phase6_mechanisms/")
+#:
+#: 2026-12-31, `TD-916`: faltaba `candidate_lab/`, que es el **tercero**. Medido: antes de nombrarlo, una ruta suya
+#: caía en `RAZON_DESCONOCIDA` y pedía los cinco bloques por fallar cerrado, de modo que el selector no lo conocía
+#: --lo trataba como a cualquier ruta que no sabe clasificar--. Nombrarlo **no reduce** lo que pide: la caída por
+#: desconocimiento se conserva a propósito, porque clasificarlo del todo exigiría demostrar cuál de los cinco
+#: bloques puede dejar de correr, y eso no se ha medido. Lo que cambia es que ahora pide el bloque de aislamiento
+#: **por su razón** --es un paquete de sólo desarrollo que la aplicación alcanza por una sola puerta declarada-- y
+#: el bloque de lectores, que es el que comprueba esa puerta dentro de una sesión real.
+PAQUETES_DE_SOLO_DESARROLLO = ("clinical_core/", "phase6_mechanisms/", "candidate_lab/")
 
 #: Las rutas que **demostradamente** no afectan ninguna guarda. Nada entra aquí sin medirlo, y el mandato de cierre
 #: del 2026-12-31 mandó **retirar** las que se demostró que sí la afectan. Hoy está **vacía**: las dos que tenía
@@ -143,6 +162,30 @@ RAZON_GENERADOR = "es el generador de un documento publicado: su documento queda
 RAZON_REGISTRO_LEIDO = "un generador lee este registro y publica su conteo"
 RAZON_MATRIZ = "es una matriz de integracion generada: se compara byte a byte con su generador"
 RAZON_MUEVE_EL_CENSO = "mide el arbol entero: crece con cualquier modulo raiz nuevo, de la linea que sea"
+#: `TD-850` y `TD-864`: la razón del sexto bloque.
+RAZON_LECTOR = "declara o consume un lector del laboratorio: hay que comprobarlo dentro de una sesion real"
+RAZON_PANTALLA_DEL_REGISTRO = "dibuja o almacena el registro determinista: su lectura en pantalla se mide aparte"
+
+#: Dónde vive un lector o un escritor que el sexto bloque comprueba. **Medido**, no supuesto: son las rutas que el
+#: censo de lectores recorre (`test_real_session_integration_analysis.CONSUMERS`), las que publican lo que ese censo
+#: pide por nombre, y las dos pantallas donde el valor tiene que aparecer. Cada una está en la lista porque tocarla
+#: puede mover uno de los siete eslabones, y eso se comprueba en las dos direcciones.
+RUTAS_DE_LECTORES = (
+    "candidate_lab/",                 # el consumidor: pide los lectores por nombre a la sombra
+    "runtime_shadow.py",              # el publicador: ahi viven los testigos que el consumidor pide
+    "runtime_shadow_families.py",     # la frontera del punto del adaptador, y el efecto del control de la fuente
+    "runtime_tone_support.py",        # el escritor de norepinefrina y el soporte vasoconstrictor comun
+    "runtime_authority_pair.py",      # la autoridad por minuto: la septima comprobacion
+    "runtime_pressure_snapshot.py",   # la instantanea que esa autoridad ejecuta
+)
+#: Y las rutas del registro determinista, cuya **lectura en pantalla** y cuya **escritura** son dos de las siete.
+RUTAS_DEL_REGISTRO = ("clinical_trace.py", "clinical_trace_view.py", "clinical_trace_store.py")
+
+
+def _es_ruta_de_lector(ruta: str) -> bool:
+    """Si tocar `ruta` puede mover uno de los siete eslabones de un lector o escritor del laboratorio."""
+    return any(ruta == entrada or (entrada.endswith("/") and ruta.startswith(entrada))
+               for entrada in RUTAS_DE_LECTORES)
 
 
 def _es_modulo_raiz(ruta: str) -> bool:
@@ -212,6 +255,7 @@ def bloques_para(rutas, nuevas=()) -> dict:
         pedir(BLOQUE_CURRICULAR, f"{ruta}: {RAZON_DESCONOCIDA}")
         pedir(BLOQUE_AISLAMIENTO, f"{ruta}: {RAZON_DESCONOCIDA}")
         pedir(BLOQUE_DOCUMENTOS, f"{ruta}: {RAZON_DESCONOCIDA}")
+        pedir(BLOQUE_LECTORES, f"{ruta}: {RAZON_DESCONOCIDA}")
 
     # Las cinco clases del mandato de cierre: cada una pide la guarda de **los documentos que alimenta**, medidos
     # por el cierre de importaciones del generador o por la lectura declarada. Son adiciones, nunca restas, y por
@@ -232,6 +276,16 @@ def bloques_para(rutas, nuevas=()) -> dict:
             pedir(GUARDA_DE[documento], f"{ruta} -> {documento}: {razon}")
             if documento in MUEVE_EL_CENSO:
                 pedir(BLOQUE_CENSO, f"{ruta} -> {documento}: {RAZON_MUEVE_EL_CENSO}")
+
+    # El sexto bloque: el censo de lectores y las siete comprobaciones en una sesion real. Es una ADICION, como
+    # las cinco clases del mandato de cierre, y por eso va fuera de la cadena de `continue`.
+    for ruta in rutas:
+        if ruta in INOCUAS:
+            continue
+        if _es_ruta_de_lector(ruta):
+            pedir(BLOQUE_LECTORES, f"{ruta}: {RAZON_LECTOR}")
+        elif ruta in RUTAS_DEL_REGISTRO:
+            pedir(BLOQUE_LECTORES, f"{ruta}: {RAZON_PANTALLA_DEL_REGISTRO}")
 
     for ruta in rutas:
         if ruta.startswith(PAQUETES_DE_SOLO_DESARROLLO) or (ruta.endswith(".py") and "/" not in ruta
@@ -409,6 +463,16 @@ def bloques_para_anterior(rutas, nuevas=()) -> dict:
         pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_DESCONOCIDA}")
         pedir(BLOQUE_CURRICULAR, f"{ruta}: {RAZON_DESCONOCIDA}")
         pedir(BLOQUE_AISLAMIENTO, f"{ruta}: {RAZON_DESCONOCIDA}")
+
+    # El sexto bloque: el censo de lectores y las siete comprobaciones en una sesion real. Es una ADICION, como
+    # las cinco clases del mandato de cierre, y por eso va fuera de la cadena de `continue`.
+    for ruta in rutas:
+        if ruta in INOCUAS:
+            continue
+        if _es_ruta_de_lector(ruta):
+            pedir(BLOQUE_LECTORES, f"{ruta}: {RAZON_LECTOR}")
+        elif ruta in RUTAS_DEL_REGISTRO:
+            pedir(BLOQUE_LECTORES, f"{ruta}: {RAZON_PANTALLA_DEL_REGISTRO}")
 
     for ruta in rutas:
         if ruta.startswith(PAQUETES_DE_SOLO_DESARROLLO) or (ruta.endswith(".py") and "/" not in ruta

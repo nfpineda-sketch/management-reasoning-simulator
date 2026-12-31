@@ -107,7 +107,12 @@ BLOQUE_REGRESIONES = "regresiones"
 #: que no viven en ningún otro bloque. El selector lo pide cuando el diff toca un documento generado, su generador,
 #: un adaptador, un registro que un generador lee o una matriz de integración.
 BLOQUE_DOCUMENTOS = "documentos_generados"
-TODOS_LOS_BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_DOCUMENTOS, BLOQUE_REGRESIONES)
+#: Sexto bloque (`TD-850` y `TD-864`, mandato del 2026-12-31): las siete comprobaciones de un lector o escritor del
+#: laboratorio **dentro de una sesión real** y el censo de lectores. El selector lo pide cuando el diff toca una
+#: ruta donde vive un lector o un escritor, o cuando no puede clasificar la ruta.
+BLOQUE_LECTORES = "lectores_en_sesion_real"
+TODOS_LOS_BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_DOCUMENTOS,
+                     BLOQUE_LECTORES, BLOQUE_REGRESIONES)
 
 
 def rutas_del_candidato(lineas_de_status) -> tuple:

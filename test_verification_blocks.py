@@ -13,9 +13,9 @@ import test_verification_blocks_analysis as vb
 
 
 # == A · los bloques existen y lo que corren son archivos reales =================================================
-def test_a1_los_cinco_bloques_estan_declarados():
+def test_a1_los_seis_bloques_estan_declarados():
     assert set(vb.BLOQUES) == {vb.BLOQUE_CENSO, vb.BLOQUE_CURRICULAR, vb.BLOQUE_AISLAMIENTO, vb.BLOQUE_DOCUMENTOS,
-                               vb.BLOQUE_REGRESIONES}
+                               vb.BLOQUE_LECTORES, vb.BLOQUE_REGRESIONES}
     assert set(vb.CONTENIDO) == set(vb.BLOQUES)
     # y ninguno esta vacio: un bloque sin contenido se pediria y no correria nada, que es como `TD-866` paso
     for bloque in vb.BLOQUES:
@@ -231,8 +231,8 @@ def test_g1_el_verificador_calcula_los_bloques_el_mismo_y_no_los_lee_de_un_texto
     for nombre in ("rutas_del_candidato", "bloques_exigidos", "bloques_cubiertos"):
         assert callable(getattr(v, nombre)), nombre
     assert v.TODOS_LOS_BLOQUES == (v.BLOQUE_CENSO, v.BLOQUE_CURRICULAR, v.BLOQUE_AISLAMIENTO, v.BLOQUE_DOCUMENTOS,
-                                   v.BLOQUE_REGRESIONES)
-    # y son LOS MISMOS cinco nombres que el selector del repositorio, no una copia que pueda desviarse
+                                   v.BLOQUE_LECTORES, v.BLOQUE_REGRESIONES)
+    # y son LOS MISMOS seis nombres que el selector del repositorio, no una copia que pueda desviarse
     import test_verification_blocks_analysis as selector
     assert set(v.TODOS_LOS_BLOQUES) == set(selector.BLOQUES)
 
@@ -412,3 +412,90 @@ def test_i2_ningun_modulo_compartido_le_pasa_la_necesidad_de_base_a_otro():
     assert no_son_pruebas == [], (no_son_pruebas, "un modulo auxiliar usa la variable y otros lo importan")
     ejecutor = pathlib.Path(".claude/skills/verificar-y-entregar/scripts/verificacion.py")
     assert _VARIABLE_DE_LA_BASE in ejecutor.read_text(encoding="utf-8"), "el ejecutor dejo de leer los bytes"
+
+
+# == J · el censo de lectores entra al proceso obligatorio (`TD-850`, `TD-864`, `TD-916`) ========================
+#: Las rutas con las que se mide el sexto bloque en las DOS direcciones. Cada una es real y está en el árbol: a la
+#: izquierda, lo que debe pedirlo, con la razón por la que tocarla mueve uno de los siete eslabones; a la derecha,
+#: lo que **no** debe pedirlo, que es lo que impide que la regla sea «pídelo siempre».
+LO_PIDE = (
+    ("candidate_lab/session.py", "es el consumidor: pide los lectores por nombre a la sombra"),
+    ("candidate_lab/ui.py", "es la pantalla donde el valor tiene que aparecer"),
+    ("runtime_shadow.py", "publica los testigos que el consumidor pide por nombre"),
+    ("runtime_shadow_families.py", "declara la frontera del punto del adaptador"),
+    ("runtime_tone_support.py", "es el escritor de norepinefrina"),
+    ("runtime_authority_pair.py", "es la autoridad por minuto que la septima comprobacion mide"),
+    ("runtime_pressure_snapshot.py", "es la instantanea que esa autoridad ejecuta"),
+    ("clinical_trace_view.py", "dibuja el registro determinista en dos pantallas reales"),
+    ("clinical_trace_store.py", "es el escritor del registro determinista"),
+)
+NO_LO_PIDE = (
+    ("docs/PHASE14_REAL_SESSION_INTEGRATION.md", "un documento de prosa que ningun generador produce"),
+    ("docs/REGISTRO_DEUDA_TECNICA.md", "un registro que un generador lee, pero que no mueve ningun lector"),
+    ("test_real_session_integration.py", "la guarda misma: correrla es el bloque, no lo que lo pide"),
+    ("app.py", "la aplicacion: alcanza la pagina del laboratorio y no declara ningun lector"),
+    ("clinical_core/derived.py", "el nucleo comun, que ningun lector del laboratorio declara"),
+    ("faculty_review_kit/region_conjunta_v1/README.md", "material de revision, fuera del arbol ejecutable"),
+)
+
+
+@pytest.mark.parametrize("ruta,por_que", LO_PIDE, ids=[r for r, _ in LO_PIDE])
+def test_j1_un_diff_que_toca_un_lector_pide_el_bloque_de_lectores(ruta, por_que):
+    """La dirección que muerde: el mandato pide ejecutar el censo «cuando una modificación pueda afectarlo»."""
+    assert pathlib.Path(ruta).is_file(), ruta
+    pedidos = vb.bloques_para((ruta,))
+    assert vb.BLOQUE_LECTORES in pedidos, (ruta, por_que, sorted(pedidos))
+    assert any(vb.RAZON_LECTOR in r or vb.RAZON_PANTALLA_DEL_REGISTRO in r for r in pedidos[vb.BLOQUE_LECTORES]), \
+        pedidos[vb.BLOQUE_LECTORES]
+
+
+@pytest.mark.parametrize("ruta,por_que", NO_LO_PIDE, ids=[r for r, _ in NO_LO_PIDE])
+def test_j2_un_diff_que_no_toca_ningun_lector_no_lo_pide(ruta, por_que):
+    """La dirección que NO muerde, que es la que impide que el bloque sea gratis de pedir y caro de correr."""
+    assert pathlib.Path(ruta).exists(), ruta
+    assert vb.BLOQUE_LECTORES not in vb.bloques_para((ruta,)), (ruta, por_que)
+
+
+def test_j3_el_bloque_de_lectores_corre_las_siete_comprobaciones_y_el_arnes_por_caso():
+    """Y lo que corre es lo que mide: la primitiva de las siete, y el arnés del que se generalizó."""
+    assert vb.CONTENIDO[vb.BLOQUE_LECTORES] == ("test_real_session_integration.py",
+                                                "test_candidate_lab_witness_reach.py")
+    import test_real_session_integration_analysis as rsi
+    assert len(rsi.COMPROBACIONES) == 7 and set(rsi.CHECKERS) == set(rsi.COMPROBACIONES)
+    ordenes = vb.ordenes(("runtime_shadow.py",))
+    assert any("test_real_session_integration.py" in o for o in ordenes), ordenes
+
+
+def test_j4_una_ruta_que_no_se_sabe_clasificar_tambien_pide_el_censo_de_lectores():
+    """Fallar cerrado incluye el bloque nuevo: si no se puede demostrar que no mueve un lector, se corre."""
+    pedidos = vb.bloques_para(("algun/sitio/raro.conf",))
+    assert vb.BLOQUE_LECTORES in pedidos
+    assert any(vb.RAZON_DESCONOCIDA in r for r in pedidos[vb.BLOQUE_LECTORES])
+
+
+def test_j5_el_selector_ya_conoce_candidate_lab_y_nombrarlo_no_redujo_lo_que_pide():
+    """`TD-916`, cerrado en la dirección segura: se le da su razón **sin** dejar de pedir nada.
+
+    Las dos mitades, medidas: `candidate_lab/` es ahora uno de los paquetes de sólo desarrollo que el selector
+    nombra --así que el bloque de aislamiento se pide **por su razón** y no por desconocimiento-- y el conjunto de
+    bloques que una ruta suya pide sigue siendo **todos**, porque no se ha medido cuál podría dejar de correr.
+    """
+    assert "candidate_lab/" in vb.PAQUETES_DE_SOLO_DESARROLLO
+    pedidos = vb.bloques_para(("candidate_lab/session.py",))
+    assert set(pedidos) == set(vb.BLOQUES), sorted(pedidos)
+    razones = pedidos[vb.BLOQUE_AISLAMIENTO]
+    assert any(vb.RAZON_AISLAMIENTO in r for r in razones), razones
+    assert any(vb.RAZON_LECTOR in r for r in pedidos[vb.BLOQUE_LECTORES])
+
+
+def test_j6_las_rutas_de_lectores_declaradas_existen_y_ninguna_sobra():
+    """Una declaración que el árbol ya no tiene es una regla muerta, y aquí se mide en las dos direcciones."""
+    for entrada in vb.RUTAS_DE_LECTORES:
+        destino = pathlib.Path(entrada.rstrip("/"))
+        assert destino.exists(), entrada
+    for ruta in vb.RUTAS_DEL_REGISTRO:
+        assert pathlib.Path(ruta).is_file(), ruta
+    # y cada una pide el bloque: una entrada que no lo pidiera seria una regla que no hace nada
+    for entrada in vb.RUTAS_DE_LECTORES + vb.RUTAS_DEL_REGISTRO:
+        muestra = entrada + "session.py" if entrada.endswith("/") else entrada
+        assert vb.BLOQUE_LECTORES in vb.bloques_para((muestra,)), entrada

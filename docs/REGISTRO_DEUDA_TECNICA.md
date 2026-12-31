@@ -13086,6 +13086,14 @@ cubre para estos tres lectores abriendo una sesión real, pero un cuarto lector 
 exija que todo lector declarado en la sesión del laboratorio exista en la sesión de sombra es **decisión
 arquitectónica pendiente**, no un número.
 
+*[2026-12-31 — **CERRADA**. La guarda genérica existe: `test_real_session_integration_analysis.py` corre las siete
+comprobaciones del mandato sobre **una** sesión real y `census_of_the_readers()` cierra las dos direcciones entre lo
+que el consumidor pide por nombre y lo que está declarado, de modo que un lector nuevo sin declarar, o una
+declaración que la fuente ya no pide, ponen la guarda roja. El selector de bloques pide el sexto bloque cuando el
+diff toca una ruta donde vive un lector. Lo que las siete **no** demuestran está en `TD-1200`; la estrechez
+deliberada del censo, en `TD-1203`; las dispensas y su razón medida, en `TD-1205`.
+`docs/PHASE14_REAL_SESSION_INTEGRATION.md`]*
+
 **Qué no se tocó.** `clinical_core/`, el lector, los baselines, `validation/`, las instantáneas, las concesiones,
 ningún registro sellado ni `app.py`. Ninguna autoridad se amplió y lo que ve un residente no cambió.
 ### TD-842 — dos capas discrepan sobre el mismo comportamiento: una lo cuenta vinculado y la otra no
@@ -13427,6 +13435,13 @@ minuto. `consciousness_reading` traduce el entero y nunca cae de vuelta al estad
 garantizar, y es lo que se comprobó antes de tocar ningún pin. Lo que creció es el total: **59 → 60** módulos y
 **130 → 133** filas, con las tres divergencias declaradas una a una, como el propio archivo venía haciendo desde
 `TD-456`.
+
+*[2026-12-31 — **CERRADA** en lo que pedía automatizar. El censo ya no depende de que alguien se acuerde de correrlo:
+el selector de bloques de verificación tiene un **sexto bloque** (`BLOQUE_LECTORES`) que lo corre junto con las siete
+comprobaciones en una sesión real, y lo pide cuando el diff toca una de las rutas donde vive un lector o un escritor
+—medido en las dos direcciones por la serie J de `test_verification_blocks.py`: nueve rutas reales que lo piden y
+seis que no—. Una ruta que el selector no sabe clasificar también lo pide, porque falla cerrado.
+`docs/PHASE14_REAL_SESSION_INTEGRATION.md`]*
 
 **`LabSession._merged_labels` se declaró por su nombre y no con comodín**, a propósito: `candidate_lab/` es donde la
 lectura se ha estado mudando, y un comodín absorbería una función nueva en silencio —que es justo el límite que
@@ -15260,3 +15275,151 @@ que **no** se cumple es que el mensaje nombre la categoría recibida. Unificarlo
 las pruebas de la concesión fijan, y eso es una decisión de quien gobierna la concesión, no de esta frontera. Queda
 **declarado** en `test_adapter_point_contract.py::test_d4`, que comprueba que su `raise` sigue ahí y que es la **única**
 excepción del árbol de subclases entero.
+
+## TD-1200 — Lo que una guarda automática de integración NO puede comprobar, dicho antes de que parezca que lo comprueba
+
+**Declarada, no un defecto.** `test_real_session_integration_analysis.py` corre las **siete** comprobaciones del
+mandato del 2026-12-31 sobre una sesión real del laboratorio, y es importante decir qué **no** demuestran, porque el
+riesgo de una guarda así no es que falle: es que alguien la lea como una certificación.
+
+Las siete contestan a **«¿llega el valor?»** y a ninguna otra pregunta. Ninguna dice que la fisiología sea correcta,
+que una magnitud esté aprobada, que una persona docente haya revisado nada, ni que el número sea bueno. Un lector
+puede tener sus siete eslabones verdes y estar calculando algo clínicamente equivocado: lo único que eso significa
+es que el valor equivocado **llega de verdad** hasta la pantalla, con su procedencia, en vez de no llegar.
+
+**Lo que queda fuera del alcance de la guarda, medido:**
+
+* **El valor, no su verdad.** La segunda comprobación mide que el dato está en el estado cuando el lector pregunta;
+  no mide el dato. La tercera mide que lleva su origen; no mide que el origen sea el correcto.
+* **Dibujar no es leer.** La sexta comprueba que la pantalla existe, que la aplicación la alcanza y que el texto que
+  dibuja contiene la etiqueta del campo. No comprueba que una persona entienda lo que lee, ni que el orden o el
+  énfasis de la página sean adecuados: eso es revisión de UX y no se automatiza.
+* **La autoridad por minuto es una invariancia, no un permiso.** La séptima comprueba que la declaración de autoridad
+  **sigue** al lector vivo en cada minuto y no se congela en la apertura. No concede nada:
+  `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y el laboratorio sigue sin autoridad.
+* **Una dispensa no es un eslabón enlazado.** Siete de los setenta cruces están dispensados, cada uno con su razón
+  **medida** por `waiver_problems` y `handle_problems` (una dispensa cuya razón deja de cumplirse pone la guarda
+  roja). Un cruce dispensado no cuenta como integrado y el informe no lo suma con los enlazados.
+* **La certificación técnica no entra aquí.** La primitiva se corre con y sin la vista previa del núcleo candidato y
+  no mira el estado de certificación de ninguna enmienda.
+
+**Lo que sí queda cubierto a partir de hoy**: un lector o escritor **nuevo** del laboratorio no puede entrar sin
+declararse (el censo lo nombra en las dos direcciones) y el selector de bloques de verificación pide el sexto bloque
+cuando el diff toca una ruta donde vive uno, de modo que la comprobación no depende de que alguien se acuerde.
+
+## TD-1201 — El cierre de importaciones del censo de documentos truncaba en silencio, y 17 de los 19 documentos quedaban cortos
+
+**Defecto real, hallado con una sonda y reparado.** `test_derived_documents_analysis.cierre_de_importaciones` paraba
+en `len(vistos) < limite` contando **todos** los nombres visitados, los de la biblioteca estándar incluidos, y
+`documentos_que_alimenta` lo llamaba con el tope por omisión de **400**. El cierre no convergía: para
+`test_phase12_gi_matrix_analysis` daba 112 módulos del árbol con tope 400, 150 con 500, 237 con 800 y **263** con
+1200, y `candidate_lab.bedside` sólo aparecía a partir de los 1200.
+
+**La consecuencia, medida ruta por ruta.** `documentos_que_alimenta('candidate_lab/bedside.py')` devolvía `()` cuando
+la respuesta es `('docs/PHASE12_GI_EFFECTIVE_MATRIX.md',)`; `runtime_authority_pair.py` devolvía **0** documentos
+cuando alimenta **15**. De los 19 generadores, **17** daban un cierre distinto entre el tope de 400 y la
+convergencia. Como el selector de bloques pide la guarda byte a byte de los documentos que una ruta alimenta, un
+diff que desincroniza un documento generado podía **no pedir su guarda**: exactamente la forma de `TD-544` y
+`TD-866`, que son las dos lecciones que ese selector existe para no volver a pagar.
+
+**La reparación va en la dirección que estrecha, no en la que afloja**: se pide **más**, no menos. Se añadió una caché
+por archivo (`_importa`, `_ruta_del_modulo`) y el tope pasó a `TOPE_DEL_CIERRE = 20000`, que es un seguro contra un
+ciclo patológico y no una poda: el generador más grande llega a **280** módulos del árbol. El coste bajó de **21,0 s**
+a **1,25 s** para los 19 generadores, de modo que no hay ninguna razón para truncar. Repunte: los módulos raíz que no
+alimentan ningún documento pasan de **237** a **143**, y 152 de los 1343 archivos cambian su respuesta —todos hacia
+pedir más—. `app.py` sigue sin alimentar ningún documento, que es el contraste que hace la medición no vacua.
+
+**Lo que queda, dicho como límite.** El cierre **no resuelve los `import` relativos** (`from . import x`), así que
+`candidate_lab.session` —que `app.py` alcanza a través de `candidate_lab/ui.py`— no aparece en él.
+`test_real_session_integration_analysis.reaches` sí los resuelve y es un **superconjunto** comprobado del cierre
+publicado; unificar los dos es trabajo de refactorización, no de medición, y no se hizo aquí para no mover el censo
+de documentos derivados más de lo que esta reparación ya lo mueve.
+
+## TD-1202 — `TD-916` cerrada en la dirección segura: el selector ya conoce `candidate_lab/` y no dejó de pedir nada
+
+**Cerrada parcialmente, con su residuo medido.** `candidate_lab/` es ahora el **tercer** paquete de sólo desarrollo
+que `PAQUETES_DE_SOLO_DESARROLLO` nombra, y una ruta suya pide el bloque de aislamiento **por su razón** —es un
+paquete que la aplicación alcanza por una sola puerta declarada— en vez de por desconocimiento, y además el sexto
+bloque, que es el que comprueba esa puerta dentro de una sesión real.
+
+**Lo que a propósito NO cambió.** El conjunto de bloques que una ruta de `candidate_lab/` pide sigue siendo
+**todos**: la caída por desconocimiento se conserva. La razón es la que `TD-916` daba y sigue siendo cierta:
+clasificarlo del todo lo volvería más **estrecho**, y para hacerlo habría que demostrar, bloque por bloque, cuál
+puede dejar de correr. Hoy hay evidencia de que **no** se puede dejar de correr el de documentos generados
+—`candidate_lab/bedside.py` y `candidate_lab/source_effect.py` alimentan `docs/PHASE12_GI_EFFECTIVE_MATRIX.md`, lo
+que sólo se vio al reparar `TD-1201`— y de que el de aislamiento es justo el que esa frontera necesita. Estrechar lo
+que pide es **decisión de proceso pendiente**, y medirla exige tocar las cifras fijadas del arnés del selector.
+
+## TD-1203 — El censo de lectores sólo ve los `getattr` cuyo receptor se puede demostrar que es la sombra
+
+**Declarada, con la razón de por qué es estrecha a propósito.** `_shadow_names` resuelve el receptor por AST y cuenta
+un nombre local como «la sombra» si **alguna** de sus asignaciones en esa función lo es. La regla estricta —el valor
+actual del nombre— dejaba fuera a tres lectores reales, porque el laboratorio usa de verdad el patrón
+`lector = getattr(getattr(self, "enc", None), "shadow", None)` seguido de `lector = getattr(lector, "<nombre>", None)`:
+medido, el censo daba 6 nombres y le faltaban `perfusion_labels_witness`, `consciousness_word_witness` y
+`tone_support_witness`, que son precisamente los que `TD-850` y la línea del tono trajeron.
+
+**Por qué no se ensancha más.** La lección del 2026-12-31 está medida y es cara: una prohibición demasiado ancha
+—todo `getattr` de tres argumentos— **tapó dos defectos reales durante horas**. El control negativo de esta regla es
+real y está en el árbol: `candidate_lab/identity.py` hace `getattr` de tres argumentos sobre el *runner* y sobre el
+perfil (`snapshot_`, `profile`, `anchors`, `point`) y el censo no cuenta ninguno.
+
+**Lo que queda abierto.** Un consumidor nuevo que pida un lector de otra forma —por `dict`, por una tabla de nombres,
+por `operator.attrgetter`— no lo vería el censo. `CONSUMERS` lo acota a los archivos declarados, hoy uno. Ampliarlo
+es trabajo de medición cuando aparezca el segundo consumidor, no antes.
+
+## TD-1204 — El efecto del control de la fuente rehúsa en una sesión de laboratorio, y no es un eslabón roto
+
+**Hallazgo declarado, NO corregido: es decisión clínica y docente.** Al correr la cuarta comprobación sobre
+`source_control_effect`, el registro llega con 21 filas, los cinco desenlaces y la marca
+`THE_SOURCE_WAS_NEVER_CONTROLLED_IN_THIS_RUN`, aunque la orden de hemostasia endoscópica se escriba de tres formas
+distintas (`perform endoscopic hemostasis`, `endoscopy with hemostasis`, `consult gastroenterology for endoscopy`):
+la regla heredada no espeja el contribuidor de la hemostasia en una corrida de laboratorio, así que `controlled_at`
+es `None` y el contrafactual no tiene nada de lo que separarse.
+
+**Por qué no se tocó.** Qué orden, y en qué condiciones, cuenta como control definitivo de la fuente es exactamente
+lo que `FD-MTRACE` y `FD-PILOT` dejaron en la **frontera de desarrollo**, y lo que `docs/PHASE5_GI_CLOSURE.md`
+resolvió **experimentalmente**, no clínicamente. Hacer que el laboratorio espeje la hemostasia cambiaría lo que una
+sesión real produce, que es precisamente lo que esta línea no tiene autorizado.
+
+**Cómo se trató en la guarda, sin aflojarla.** Una negativa **vacía** no cuenta como paso por la sesión; una negativa
+**con contenido** sí, y la diferencia se mide por los campos que el sujeto declara: si no llega ninguno, la guarda
+muerde. Así, el estado honesto de una corrida sin hemostasia no se disfraza de eslabón roto ni de eslabón enlazado.
+
+## TD-1205 — Dos de los diez sujetos no tienen las siete comprobaciones, y la razón de cada dispensa está medida
+
+**Declarada.** De los 70 cruces, 63 quedan enlazados y **7** dispensados. Las dispensas no son excepciones por
+nombre: cada una lleva su razón y `waiver_problems` la comprueba contra el árbol, de modo que una dispensa cuya razón
+deja de ser cierta pone la guarda roja.
+
+* **`replay_primitive`** (3 dispensas): no es un dato del paciente sino el mecanismo por el que una trayectoria se
+  vuelve a derivar. No viaja por minuto, no lleva procedencia de campo y no se dibuja en ninguna pantalla; lo que sí
+  se comprueba de él es que exista, que atraviese la sesión y que la autoridad persista.
+* **`management_trace`** (2): no se pide por atributo a la sesión de sombra —su sesión real es un **intento
+  almacenado**— y su registro no nombra ninguna autoridad, lo que se mide buscando `runtime_authority` en su propio
+  texto.
+* **`adapter_point`** (1): la frontera del punto del adaptador no es un lector de la sombra, sino una categoría que
+  la sesión publica en su identidad.
+* **`state_channels`** (1): entrega los canales crudos del núcleo, sin envoltorio de procedencia; la procedencia de
+  cada celda la pone el panel y se mide en la sexta comprobación, no en la tercera.
+
+**Lo que queda.** Cubrir las siete para los cuatro sujetos dispensados exigiría o bien inventarles un eslabón que no
+tienen, o bien cambiar lo que publican. Ninguna de las dos cosas se hace para que una tabla quede llena.
+
+## TD-1206 — Un campo de procedencia cuyo `None` es un significado, y la guarda que lo confundió con una ausencia
+
+**Hallado por la guarda nueva, bajo la vista previa de certificación, y reparado en la guarda, no en el dato.** La
+tercera comprobación daba `tone_support::procedencia` **roto** cuando se corría con
+`MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_8`, y verde sin ella. La causa no estaba en el registro del tono:
+`core_lineage` es `runtime_tone_support.availability()`, que devuelve **`None`** cuando el linaje del núcleo no tiene
+nada que objetar y la **razón** cuando sí. Con la vista previa activa, el núcleo candidato lee como certificado, el
+campo vale `None`, y la guarda —que exigía un valor **verdadero**— lo leyó como campo ausente.
+
+**La reparación es la correcta, y va en la dirección de medir mejor, no de aflojar.** Un campo de procedencia cuenta
+como llevado cuando su **clave** está en el registro, no cuando su valor es verdadero; el valor se publica aparte
+(`carried_with_a_value`), porque los dos son información distinta. El rompedor sigue mordiendo exactamente igual,
+porque `_Stripping` **quita la clave** en vez de vaciarla: medido en las dos direcciones, con y sin vista previa.
+
+**Por qué vale la pena escribirlo.** Es la tercera vez en dos jornadas que una condición escrita como «el valor es
+verdadero» resulta no ser la propiedad que se quería comprobar. `test_f3` la fija con su material real y declara lo
+que el campo puede valer: `None` o una cadena, nunca otra cosa.
