@@ -666,7 +666,14 @@ def point_reading(adapter: Any) -> dict:
     """
     return {"family": adapter.family, "reads_point": dict(getattr(adapter, "reads_point", {})),
             "registered": _is_registered(adapter),
-            "category": categorise(adapter)}
+            "category": categorise(adapter),
+            # *[`TD-878`]* La elección del paciente representante se hace **visible** aquí y NO se decide: la frontera
+            # devuelve los casos certificados en su orden declarado y dice que `cases[0]` es una elección silenciosa
+            # de quien mide, no una decisión clínica. Elegirla es criterio clínico y este módulo no lo tiene.
+            "cases": tuple(adapter.cases),
+            "representative_not_chosen": (
+                "`cases[0]` es el paciente que un arnés mide cuando pide «la familia»; hacer crecer el censo de casos "
+                "cambia a quién se mide. Esta frontera no elige representante: es criterio clínico (`TD-878`)")}
 
 
 #: P3-174, PHASE2_AMENDMENT_2 (reversible systemic encephalopathy F, the composite consciousness level and the soft circulatory

@@ -14346,9 +14346,19 @@ código» de «otro código **en una pieza que esta medición no usa**».
 nombre no declarado lo diga. Es el único cambio a una prueba existente de este encargo, y endurece en vez de aflojar.
 
 **(c) El representante del paciente (`TD-878`) sigue sin elegirse, y ahora se puede ver sin decidirlo.**
-`point_reading(adapter)` dice la familia, la categoría, si está registrado y qué lee del punto; **no** dice ni elige
-cuál de sus casos es el representante. `adapter.cases[0]` sigue siendo la elección silenciosa que `TD-878` midió, y
-elegirla es criterio clínico: este encargo no la tocó.
+`point_reading(adapter)` devuelve **todos** los casos certificados en su orden declarado y dice, con esas palabras,
+que `cases[0]` es «el paciente que un arnés mide cuando pide la familia» y que **esta frontera no elige
+representante**. La elección queda visible donde antes era invisible, y **no** se toma: elegirla es criterio clínico.
+
+**(c-bis) Ningún módulo de análisis sin pruebas estaba midiendo sobre un punto no declarado.** Comprobado llamando:
+los **40** módulos `test_*_analysis.py` con 0 pruebas que tocan los adaptadores se ejecutaron función por función bajo
+la frontera y dieron **0 `AdapterContractError`**. Los 15 problemas que sí dieron son previos y ajenos
+(`PHASE2_AMENDMENT_8` sigue `CANDIDATE`, y dos módulos del tono piden un perfil que no se les declara). `TD-869`, el
+caso que dormía, ya estaba cerrado en el árbol base. **Efecto colateral del barrido, revertido:** llamar a toda
+función pública sin argumentos incluye a los `write_*`, y uno reescribió `docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md`
+—un documento generado de otra línea, que estaba desactualizado en una línea (`PHASE2_AMENDMENT_7` → `8`)—. Se
+revirtió: regenerarlo no es de este encargo. Queda **declarado** porque un barrido de «ejercitar todo lo que no tiene
+pruebas» puede reescribir documentos generados sin que nadie lo pida, que es la misma forma de `TD-917`.
 
 **(d) `docs/PHASE3_INTEGRATION_COST.md` se movió y se regeneró.** El grafo de llamadas pasó de **2837 nodos y 7799
 aristas** a **2852 y 7844** por la frontera y por el archivo de pruebas nuevo. Se regeneró con

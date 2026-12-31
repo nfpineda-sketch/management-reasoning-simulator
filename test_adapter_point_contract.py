@@ -290,6 +290,12 @@ def test_d2_point_reading_dice_las_tres_cosas_juntas(adapters):
         assert reading["registered"] is True
         assert reading["category"] == fam.REGISTERED_ADAPTER
         assert set(reading["reads_point"]) == set(CALLS)
+        # *[`TD-878`]* La elección del representante queda **visible y no decidida**: están todos los casos, en su
+        # orden declarado, y la lectura dice que `cases[0]` es una elección de quien mide. No nombra a ninguno.
+        assert reading["cases"] == tuple(adapter.cases)
+        assert "cases[0]" in reading["representative_not_chosen"]
+        assert "TD-878" in reading["representative_not_chosen"]
+        assert "representative" not in str(reading["cases"])
     witness = fam.GiHaemorrhageAdapter.witness("CENTER_REFERENCE")
     assert fam.point_reading(witness)["registered"] is False
     assert fam.point_reading(witness)["category"] == fam.EXPERIMENTAL_ADAPTER

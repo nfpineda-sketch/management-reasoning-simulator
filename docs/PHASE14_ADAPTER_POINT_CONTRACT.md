@@ -116,4 +116,5 @@ mismos.
 En `TD-962`: el rojo **previo** de `test_b7` del registro de figuras (medido en el árbol base, causado por la Enmienda
 8 y el contrato de versionado, y cuya resolución exigiría un sucesor que el mandato prohíbe duplicar); el censo de
 `TD-922`, reemplazado por uno más fuerte; el representante del paciente de `TD-878`, que esta frontera hace **visible**
-sin decidirlo; y el documento del coste, que se movió y se regeneró.
+sin decidirlo —`point_reading` devuelve los casos certificados y dice que `cases[0]` es una elección de quien mide, no
+una decisión clínica—; y el documento del coste, que se movió y se regeneró.
