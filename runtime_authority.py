@@ -3748,7 +3748,12 @@ def authority_turn(store: Any, *, route: str = "") -> Any:
     import runtime_authority_turn as turn
     inner = turn.begin(store, route=route)
     import substitution_site
-    outer = substitution_site.begin(store, route=route)
+    # The layer does NOT import this module: the four things it needs are INJECTED from here, which is the module
+    # that already is the declared crossing. That keeps `test_shadow_core_isolation::test_cutting_the_shadow_bridge_
+    # restores_the_phase2_isolation_exactly` true as written -- of the application, only `app.py` crosses -- and it
+    # measured exactly that when the layer imported this module: ['app.py', 'substitution_site/__init__.py'].
+    outer = substitution_site.begin(store, route=route, port=substitution_site.AuthorityPort(
+        site_key=SITE_KEY, site_for=site_for, derived_map=derived_map, registered_domain=registered_domain))
     if isinstance(outer, substitution_site._NoSubstitution):
         return inner                                                 # the object this function has always returned
     return _SubstitutedTurn(inner, outer, store)

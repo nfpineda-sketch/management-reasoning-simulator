@@ -306,20 +306,45 @@ def _rebuild(data: Mapping, owned: Sequence[str]) -> OwnedObservable:
     return OwnedObservable(data, owned)
 
 
-def display_derivation(field: str, observable: Mapping) -> Any:
+@dataclasses.dataclass(frozen=True)
+class AuthorityPort:
+    """Lo unico que esta capa necesita del sitio de autoridad, **inyectado** y no importado.
+
+    POR QUE ASI, y no con un `import runtime_authority`: la guarda de aislamiento
+    `test_shadow_core_isolation::test_cutting_the_shadow_bridge_restores_the_phase2_isolation_exactly` declara que
+    **de la aplicacion solo `app.py` cruza** hacia la autoridad, y con el segundo cruce midio exactamente eso:
+    `['app.py', 'substitution_site/__init__.py']`. La guarda tiene razon y no se afloja. Se invierte la dependencia:
+    el modulo que YA es el cruce declarado pasa las cuatro cosas, y esta capa no nombra la autoridad en ningun
+    `import`.
+
+    Y de paso queda mejor: la capa no alcanza la fisiologia por ningun camino --no importa `clinical_core`, ni nada
+    que llegue a el-- y eso se puede medir por AST sobre su propia fuente.
+    """
+    #: La clave con la que el sitio vive en el almacen de la sesion.
+    site_key: str
+    #: Abrir el sitio si todavia no existe (idempotente). Ruta de tiempo clinico.
+    site_for: Any
+    #: La derivacion de la media arterial: la MISMA funcion que el commit de la autoridad escribe.
+    derived_map: Any
+    #: La especificacion de un dominio registrado, por sus campos, o `None`.
+    registered_domain: Any
+
+
+def display_derivation(field: str, observable: Mapping, *, derived_map: Any = None) -> Any:
     """La derivacion que la PANTALLA hace de un campo a partir de los numeros con dueno, o `None` si no hay ninguna.
 
-    Hoy es una sola: la media arterial. La construye `runtime_authority.derived_map`, que es la MISMA funcion que el
-    commit de la autoridad escribe y que una prueba fija contra `app.learner_vitals_snapshot`. No se elige ninguna
-    magnitud aqui y no se lee ningun numero del motor heredado.
+    Hoy es una sola: la media arterial. La funcion que la construye llega **inyectada** en `derived_map` --es
+    `runtime_authority.derived_map`, la MISMA que el commit de la autoridad escribe y que una prueba fija contra
+    `app.learner_vitals_snapshot`-- y sin ella esta funcion devuelve `None`: la capa no nombra la autoridad en
+    ningun `import` y no inventa ninguna formula de repuesto. No se elige ninguna magnitud aqui y no se lee ningun
+    numero del motor heredado.
     """
-    if str(field) != "map":
+    if str(field) != "map" or derived_map is None:
         return None
     try:
-        import runtime_authority as ra
+        return derived_map(dict(observable).get("sbp"), dict(observable).get("dbp"))
     except Exception:                                                # pragma: no cover
         return None
-    return ra.derived_map(dict(observable).get("sbp"), dict(observable).get("dbp"))
 
 
 class _Door:
@@ -366,7 +391,8 @@ class Ownership:
                 "granted": self.granted, "reason": self.reason}
 
 
-def resolve(store: Any, *, environ: Mapping[str, str] | None = None) -> Ownership:
+def resolve(store: Any, *, port: AuthorityPort | None = None,
+            environ: Mapping[str, str] | None = None) -> Ownership:
     """La propiedad de los dominios transferidos, resuelta ANTES de que el turno evolucione.
 
     Nunca lanza: cualquier duda es «ningun dominio transferido», que es el comportamiento del cierre. Exige la MISMA
@@ -377,9 +403,10 @@ def resolve(store: Any, *, environ: Mapping[str, str] | None = None) -> Ownershi
     asked = mode(environ)
     if asked == MODE_OFF:
         return Ownership(MODE_OFF, "", (), (), "", "", NO_FLAG)
+    if port is None:
+        return Ownership(MODE_OFF, "", (), (), "", "", NO_SITE)
     try:
-        import runtime_authority as ra
-        site = store.get(ra.SITE_KEY)
+        site = store.get(port.site_key)
         if site is None and isinstance(store.get("state"), Mapping):
             # P14-SUB: en la ruta de TIEMPO CLINICO (una pregunta, una exploracion) el sitio todavia no existe
             # cuando la pagina abre el turno: lo abre `app._runtime_authority_site()` unos pasos mas adelante y
@@ -388,7 +415,7 @@ def resolve(store: Any, *, environ: Mapping[str, str] | None = None) -> Ownershi
             # AQUI es exactamente lo que el mandato pide --«la autoridad de cada dominio se determine antes de
             # calcular su evolucion»--, es idempotente (`site_for` abre uno solo, y solo en la llegada) y solo
             # ocurre cuando esta bandera nombra un modo: con la bandera apagada esta rama no se alcanza.
-            site = ra.site_for(store["state"], store, environ=environ)
+            site = port.site_for(store["state"], store, environ=environ)
         if site is None:
             return Ownership(MODE_OFF, "", (), (), "", "", NO_SITE)
         if getattr(site, "halted", False):
@@ -397,7 +424,7 @@ def resolve(store: Any, *, environ: Mapping[str, str] | None = None) -> Ownershi
             return Ownership(MODE_OFF, "", (), (), "", "", NO_GRANT)
         if not isinstance(store.get("state"), Mapping):
             return Ownership(MODE_OFF, "", (), (), "", "", NO_STATE)
-        spec = ra.registered_domain(getattr(site, "domain", ()) or ())
+        spec = port.registered_domain(getattr(site, "domain", ()) or ())
         if spec is None:
             return Ownership(MODE_OFF, "", (), (), "", "", DOMAIN_NOT_REGISTERED)
         if not spec.live:
@@ -415,8 +442,14 @@ def resolve(store: Any, *, environ: Mapping[str, str] | None = None) -> Ownershi
 class SubstitutionTurn:
     """Un turno bajo sustitucion. Se instala al entrar, antes de la evolucion, y se verifica al salir."""
 
-    def __init__(self, store: Any, ownership: Ownership, route: str = "") -> None:
+    def __init__(self, store: Any, ownership: Ownership, route: str = "",
+                 port: AuthorityPort | None = None) -> None:
         self.store = store
+        self.port = port
+        #: La derivacion de pantalla, atada al puerto de ESTE turno. Sin puerto no deriva nada: ni una formula de
+        #: repuesto ni un numero inventado. Se pasa al observable y la usa tambien el veredicto de cierre.
+        self.derive = (lambda field, observable: display_derivation(
+            field, observable, derived_map=port.derived_map)) if port is not None else None
         self.ownership = ownership
         self.route = str(route or "")
         self.baseline: dict = {}
@@ -457,14 +490,13 @@ class SubstitutionTurn:
             return self
         site = None
         try:
-            import runtime_authority as ra
-            site = self.store.get(ra.SITE_KEY)
+            site = self.store.get(self.port.site_key) if self.port is not None else None
             self.committed_before = tuple(site.minutes_committed)
         except Exception:
             self.committed_before = ()
         self.arrived_with = self._point()
         observable = OwnedObservable(state.get("observable") or {}, self.ownership.all_fields,
-                                     derive=display_derivation)
+                                     derive=self.derive)
         state["observable"] = observable
         self._observable = observable
         self.baseline = dict(self.arrived_with)
@@ -570,7 +602,7 @@ class SubstitutionTurn:
         for name in sorted(derivados):
             if self.baseline.get(name) is not None or self.baseline_present.get(name):
                 return None                                          # ya estaba: una derivacion no lo sustituye
-            esperado = display_derivation(name, point)
+            esperado = self.derive(name, point) if self.derive is not None else None
             if esperado is None or point.get(name) != esperado:
                 return None
             detalle[name] = esperado
@@ -585,8 +617,7 @@ class SubstitutionTurn:
     def _written_this_turn(self) -> dict | None:
         """El candidato que la autoridad escribio en ESTE turno, leido de su propio registro. `None` si no escribio."""
         try:
-            import runtime_authority as ra
-            site = self.store.get(ra.SITE_KEY)
+            site = self.store.get(self.port.site_key) if self.port is not None else None
             if site is None:
                 return None
             nuevos = [minute for minute in site.minutes_committed if minute not in self.committed_before]
@@ -639,16 +670,17 @@ class _NoSubstitution:
 REPORT_KEY = "phase14_substitution_report"
 
 
-def begin(store: Any, *, route: str = "", environ: Mapping[str, str] | None = None) -> Any:
+def begin(store: Any, *, port: AuthorityPort | None = None, route: str = "",
+          environ: Mapping[str, str] | None = None) -> Any:
     """El contexto de sustitucion de UN turno. Con la bandera apagada es un objeto compartido que no hace nada.
 
     Nunca lanza al abrir: una duda es el comportamiento del cierre.
     """
     try:
-        ownership = resolve(store, environ=environ)
+        ownership = resolve(store, port=port, environ=environ)
         if not ownership.granted:
             return _NoSubstitution(ownership, route)
-        return SubstitutionTurn(store, ownership, route)
+        return SubstitutionTurn(store, ownership, route, port=port)
     except Exception:                                                # pragma: no cover
         return _NoSubstitution(None, route)
 

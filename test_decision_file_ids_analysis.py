@@ -396,6 +396,11 @@ RANGOS_RESERVADOS = {
     # `TD-2050`: el tramo de la linea principal de la jornada del 2026-12-31, la sustitucion efectiva del motor
     # heredado por el nucleo comun. Son cien numeros enteros y no una mitad, porque el encargo los reserva asi.
     (2050, 2149): "phase-14-effective-substitution",   # reclamado al abrir: TD-2050..TD-2054 son suyas
+    # Libres por encima del tramo de la linea principal: `siguiente_tramo_libre()` lee el primero de estos que este
+    # por encima del mayor numero declarado, y sin ellos devolvia `None` --el tramo de cien numeros llegaba hasta el
+    # final de la tabla--, que es lo que `test_decision_file_ids::test_f5` midio.
+    (2150, 2199): None,
+    (2200, 2249): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

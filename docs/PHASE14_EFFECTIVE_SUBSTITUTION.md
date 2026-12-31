@@ -51,6 +51,15 @@ Por qué ahí y no en `app.py`: porque `app.py` ya entra en ese contexto **antes
 cuatro rutas por las que el reloj se mueve (`order_turn`, `history_question`, `history_topic`, `examination`). La
 propiedad del dominio se resuelve exactamente donde el mandato la pide, y **`app.py` no se modificó**.
 
+Y la capa **no importa la autoridad**. Las cuatro cosas que necesita —la clave del sitio, cómo abrirlo, la
+derivación de la media y la especificación del dominio registrado— llegan **inyectadas** en `AuthorityPort` desde
+`runtime_authority.authority_turn`, que es el módulo que ya *es* el cruce declarado. No es una elegancia: la guarda
+`test_shadow_core_isolation::test_cutting_the_shadow_bridge_restores_the_phase2_isolation_exactly` declara que **de la
+aplicación sólo `app.py` cruza** hacia la autoridad, y con el `import` midió exactamente eso —`['app.py',
+'substitution_site/__init__.py']`—. La guarda tiene razón: se invirtió la dependencia en vez de aflojarla, y la lista
+blanca de `import` de la capa quedó **más estricta** que antes, sin `runtime_authority`. Sin el puerto, la derivación
+devuelve `None`: no hay fórmula de repuesto ni número inventado.
+
 ### 2.1 · La sucesión declarada del contrato
 
 El contrato que cambia es quién puede escribir `state["observable"]`. Se declara como sucesión

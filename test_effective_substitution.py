@@ -24,6 +24,13 @@ import test_effective_substitution_analysis as med
 
 CASE = med.CASES[0]
 
+#: El puerto que la capa recibe INYECTADO del unico cruce declarado. Aqui se construye a mano porque estas pruebas
+#: no pasan por `runtime_authority.authority_turn`; es exactamente el mismo que ese cruce pasa.
+PUERTO = sub.AuthorityPort(site_key=ra.SITE_KEY, site_for=ra.site_for, derived_map=ra.derived_map,
+                           registered_domain=ra.registered_domain)
+#: La derivacion de pantalla atada a ese puerto, para los observables que se construyen sueltos.
+DERIVA = (lambda field, observable: sub.display_derivation(field, observable, derived_map=ra.derived_map))
+
 
 # =================================================================================================================
 # A · el contrato y su sucesion declarada. Sin sesion, sin fisiologia.
@@ -76,7 +83,7 @@ def test_a4_every_mutating_method_of_dict_is_guarded_and_the_declaration_is_comp
                                        lambda item: pickle.loads(pickle.dumps(item))])
 def test_a5_a_copy_keeps_the_owned_set_and_the_values(duplicate):
     observable = sub.OwnedObservable({"sbp": 90, "dbp": 50, "temperature_c": 37.0}, owned=("sbp", "dbp", "map"),
-                                     derive=sub.display_derivation)
+                                     derive=DERIVA)
     observable.open_window()
     clone = duplicate(observable)
     assert dict(clone) == dict(observable) and set(clone.owned) == {"sbp", "dbp", "map"}
@@ -113,10 +120,13 @@ def test_a6_the_door_is_the_only_way_in_and_it_is_reentrant():
 
 def test_a7_the_display_derivation_is_the_one_the_commit_writes_and_never_the_legacy_number():
     """`map` no es una magnitud nueva: es `runtime_authority.derived_map`, la misma que el commit escribe."""
-    assert sub.display_derivation("map", {"sbp": 101, "dbp": 61}) == ra.derived_map(101, 61)
-    assert sub.display_derivation("sbp", {"sbp": 101, "dbp": 61}) is None
+    assert sub.display_derivation("map", {"sbp": 101, "dbp": 61}, derived_map=ra.derived_map) == \
+        ra.derived_map(101, 61)
+    assert sub.display_derivation("sbp", {"sbp": 101, "dbp": 61}, derived_map=ra.derived_map) is None
+    # Y sin el puerto NO inventa una formula de repuesto: devuelve `None`.
+    assert sub.display_derivation("map", {"sbp": 101, "dbp": 61}) is None
     observable = sub.OwnedObservable({"sbp": 101, "dbp": 61}, owned=("sbp", "dbp", "map"),
-                                     derive=sub.display_derivation)
+                                     derive=DERIVA)
     observable.open_window()
     observable.update(sbp=70, dbp=40, map=50)                        # lo que el motor heredado intentaria escribir
     assert observable["map"] == ra.derived_map(101, 61) != 50
@@ -300,7 +310,7 @@ def test_d1_with_the_flag_off_nothing_is_installed_and_the_turn_is_the_one_the_p
     turn = ra.authority_turn(store, route="order_turn")
     assert turn is rat.NO_TURN, "con la bandera apagada se devuelve el objeto de siempre, sin envoltorio"
     assert sub.mode(monkeypatch.setenv and {}) == sub.MODE_OFF
-    assert sub.resolve(store, environ={}).reason == sub.NO_FLAG
+    assert sub.resolve(store, port=PUERTO, environ={}).reason == sub.NO_FLAG
 
 
 @pytest.mark.parametrize("value", ["", "on", "1", "true", "SUBSTITUTE ", "withhold", "yes"])
@@ -313,7 +323,7 @@ def test_d2_only_the_two_declared_modes_turn_it_on(value):
 def test_d3_the_flag_alone_never_grants_ownership(monkeypatch):
     """Cada eslabon de la configuracion autorizada se quita por separado y la propiedad se niega POR SU NOMBRE."""
     entorno = {sub.FLAG: sub.MODE_SUBSTITUTE}
-    assert sub.resolve({}, environ=entorno).reason == sub.NO_SITE
+    assert sub.resolve({}, port=PUERTO, environ=entorno).reason == sub.NO_SITE
 
     class _Site:
         halted = False
@@ -322,16 +332,16 @@ def test_d3_the_flag_alone_never_grants_ownership(monkeypatch):
 
     site = _Site()
     store = {ra.SITE_KEY: site, "state": {"case_id": "x"}}
-    assert sub.resolve(store, environ=entorno).reason == sub.NO_GRANT
+    assert sub.resolve(store, port=PUERTO, environ=entorno).reason == sub.NO_GRANT
     site.grant = object()
-    assert sub.resolve(store, environ=entorno).granted is True
+    assert sub.resolve(store, port=PUERTO, environ=entorno).granted is True
     site.halted = True
-    assert sub.resolve(store, environ=entorno).reason == sub.SITE_HALTED
+    assert sub.resolve(store, port=PUERTO, environ=entorno).reason == sub.SITE_HALTED
     site.halted = False
     site.domain = ("crt",)                                           # un dominio registrado pero NO vivo
-    assert sub.resolve(store, environ=entorno).reason.startswith(sub.DOMAIN_NOT_LIVE)
+    assert sub.resolve(store, port=PUERTO, environ=entorno).reason.startswith(sub.DOMAIN_NOT_LIVE)
     site.domain = ("sbp", "pain_score")                              # ningun spec registrado
-    assert sub.resolve(store, environ=entorno).reason == sub.DOMAIN_NOT_REGISTERED
+    assert sub.resolve(store, port=PUERTO, environ=entorno).reason == sub.DOMAIN_NOT_REGISTERED
 
 
 def test_d4_the_layer_does_not_widen_production_and_names_no_core_module():
@@ -345,7 +355,11 @@ def test_d4_the_layer_does_not_widen_production_and_names_no_core_module():
         elif isinstance(nodo, ast.ImportFrom) and nodo.module:
             nombres.add(nodo.module.split(".")[0])
     assert "clinical_core" not in nombres, nombres
-    assert nombres <= {"dataclasses", "os", "traceback", "copy", "typing", "runtime_authority", "__future__"}, nombres
+    # Mas estricto que antes: `runtime_authority` **ya no esta**. La capa no nombra la autoridad en ningun `import`
+    # --las cuatro cosas que necesita llegan inyectadas en `AuthorityPort` desde el unico cruce declarado--, que es
+    # lo que `test_shadow_core_isolation` exige: de la aplicacion, solo `app.py` cruza.
+    assert nombres <= {"dataclasses", "os", "traceback", "copy", "typing", "__future__"}, nombres
+    assert "runtime_authority" not in nombres, "la capa volvio a importar la autoridad: la guarda de aislamiento lo dice"
     import runtime_shadow
     assert runtime_shadow.COMMON_CORE_RUNTIME_AUTHORITY is False
     # La capa no lee ni escribe la bandera de produccion: no aparece como NOMBRE en ninguna expresion. Donde el
@@ -418,7 +432,7 @@ def _turno(ownership_mode=sub.MODE_SUBSTITUTE, arrival=None):
     store = {"state": {"observable": dict(arrival if arrival is not None else {"sbp": 88, "dbp": 54})}}
     ownership = sub.Ownership(mode=ownership_mode, domain_id="pressure", fields=("sbp", "dbp"), derived=("map",),
                               case_id=CASE, grant_id="GRANT_FOR_THE_TEST", reason="")
-    return store, sub.SubstitutionTurn(store, ownership, route="test")
+    return store, sub.SubstitutionTurn(store, ownership, route="test", port=PUERTO)
 
 
 def test_f1_el_campo_derivado_que_la_capa_crea_no_se_cuenta_como_fuga_y_se_RECOMPUTA_al_cerrar():
