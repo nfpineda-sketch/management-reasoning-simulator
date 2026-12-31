@@ -15,6 +15,49 @@ import phase6_mechanisms.membrane_excitability as mem
 AQUI = Path(__file__).resolve().parent
 
 
+# `TD-1002` (2026-12-31) · POR QUÉ CINCO PRUEBAS DE ESTA PÁGINA SE ADAPTARON, y qué sigue protegido.
+#
+# Estas pruebas se escribieron el 2026-12-28 (punto 3 del mandato) sobre un hecho del banco que **cambió de forma
+# declarada** al día siguiente: entonces ningún caso de bradicardia declaraba potasio salvo `bradycardia_hyperk_63m`,
+# así que los otros tres eran el material natural con el que medir «lo desconocido no es lo normal».
+#
+# `FD-KNOW-02` / `TD-590` (`335f022d`, 2026-12-29) cerró una contradicción que estaba declarada: `potassium_state`
+# miraba `engine.bradycardia.potassium` --los PARÁMETROS DEL MOTOR-- en vez de
+# `investigations.basic_labs.result.potassium_mmol_l` --los DATOS DEL PACIENTE--, que es donde los cuatro casos
+# siempre tuvieron su potasio (4,4 · 4,2 · 4,8 · 7,6). No eran dos verdades en conflicto: era una fuente mirando el
+# sitio equivocado. Desde esa reparación los **cuatro** casos declaran su potasio, y por eso la familia ya no tiene
+# ningún caso con el potasio desconocido.
+#
+# QUÉ SE ADAPTÓ Y QUÉ NO. La propiedad que estas cinco pruebas protegen --que un dato desconocido **no** se sustituye
+# por el valor neutro, que su vía **no se lee**, y que el estado dice qué lo haría legible-- sigue protegida, y se
+# ejercita ahora sobre una **variante de prueba derivada en memoria**, que es el mecanismo que el propio repositorio
+# declaró para esto al cerrar `TD-591` (`knowledge_state.probe_variant` con `PROBE_WITHHELD`): retiene la variable por
+# su ruta publicada, marca la variante para que nadie la confunda con un caso real y **no toca el banco histórico**.
+# No se añadió ni se inventó ningún caso, y `clinical_cases.py` no se editó. Lo que cada prueba exigía del caso real
+# se conserva al lado, con el valor anterior. Medido en un árbol aparte: en `335f022d^` las 30 pruebas de esta página
+# pasan y con `335f022d` fallan 5.
+#
+# UN RESIDUO QUE SE DECLARA: el potasio real de `bradycardia_bb_54f` es **4,2**, exactamente `NEUTRAL_K_MMOL_L`. La
+# aserción original `k_mmol_l != NEUTRAL_K_MMOL_L` habría sido ciega para ese caso, así que lo que se comprueba ahora
+# es la PROCEDENCIA --la ruta del dato del paciente y su clase de conocimiento--, que no puede coincidir por azar.
+# Queda como `TD-1003`.
+
+def _potasio_retenido(monkeypatch, case_id: str):
+    """La familia, con el potasio de UN caso retenido por su ruta publicada. El banco histórico no se modifica.
+
+    Es el mecanismo declarado por `TD-591`: una variante derivada en memoria y marcada. `monkeypatch` deja el
+    registro del banco como estaba al terminar la prueba, y `test_knowledge_state::test_c3` comprueba aparte que la
+    derivación no se filtra al banco.
+    """
+    import clinical_cases as cc
+    import phase5_families.knowledge_state as ks
+    familia = dict(cc.FAMILIES["bradycardia"])
+    familia["variants"] = [ks.probe_variant(v, "potassium_mmol_l", ks.PROBE_WITHHELD) if v["id"] == case_id else v
+                           for v in cc.FAMILIES["bradycardia"]["variants"]]
+    monkeypatch.setitem(cc.FAMILIES, "bradycardia", familia)
+    return case_id
+
+
 # -- A · los tres estados del potasio ------------------------------------------------------------------------------
 
 def test_a1_son_tres_estados_y_lo_desconocido_no_es_lo_normal():
@@ -25,23 +68,46 @@ def test_a1_son_tres_estados_y_lo_desconocido_no_es_lo_normal():
     assert "CANDIDATE" in mem.K_CANDIDATE and "NOT_A_NORMAL" in mem.K_UNKNOWN
 
 
-def test_a2_un_caso_sin_potasio_queda_desconocido_y_no_en_el_valor_neutro():
-    """El defecto que el mandato nombra, reparado: antes se sustituía por 4,2."""
+def test_a2_un_caso_sin_potasio_queda_desconocido_y_no_en_el_valor_neutro(monkeypatch):
+    """El defecto que el mandato nombra, reparado: antes se sustituía por 4,2.
+
+    *[`TD-1002`: antes esta prueba esperaba `K_UNKNOWN` en los tres casos que no son el de hiperpotasemia. Desde
+    `TD-590` los CUATRO declaran su potasio, que siempre estuvo en sus laboratorios, así que la mitad de arriba
+    comprueba eso --cada uno con su valor y su procedencia-- y la mitad de abajo comprueba lo que la prueba
+    existe para proteger, sobre un caso con el potasio retenido: desconocido no es el valor neutro.]*
+    """
+    import phase5_families.knowledge_state as ks
+    esperado = {"bradycardia_ccb_68m": 4.4, "bradycardia_bb_54f": 4.2,
+                "bradycardia_avb3_78f": 4.8, "bradycardia_hyperk_63m": 7.6}
     for case_id in fam.CASES:
         estado = fam.potassium_state(case_id)
-        if case_id == "bradycardia_hyperk_63m":
-            assert estado["state"] == fam.K_DECLARED and estado["k_mmol_l"] == 7.6
-            assert estado["readable"] is True
-        else:
-            assert estado["state"] == fam.K_UNKNOWN, case_id
-            assert estado["k_mmol_l"] is None, case_id
-            assert estado["readable"] is False, case_id
-            assert estado["k_mmol_l"] != fam.NEUTRAL_K_MMOL_L
+        assert estado["state"] == fam.K_DECLARED, case_id
+        assert estado["k_mmol_l"] == esperado[case_id], case_id
+        assert estado["readable"] is True, case_id
+        # y es un DATO DEL PACIENTE por su ruta publicada, no el valor neutro ni un parámetro del motor. Se
+        # comprueba por procedencia y no por desigualdad de valor: el potasio real de `bb_54f` es 4,2, que es
+        # exactamente `NEUTRAL_K_MMOL_L` (`TD-1003`).
+        assert estado["source"].endswith("investigations.basic_labs.result.potassium_mmol_l"), case_id
+        assert estado["knowledge_class"] == ks.PHYSIOLOGICAL_AVAILABLE_IF_REQUESTED, case_id
+        assert estado["known_to_the_resident"] is False, case_id
+    # Y con el potasio retenido por su ruta: desconocido, sin valor, no legible y NUNCA el valor neutro.
+    retenido = _potasio_retenido(monkeypatch, "bradycardia_ccb_68m")
+    estado = fam.potassium_state(retenido)
+    assert estado["state"] == fam.K_UNKNOWN
+    assert estado["k_mmol_l"] is None
+    assert estado["readable"] is False
+    assert estado["k_mmol_l"] != fam.NEUTRAL_K_MMOL_L
+    assert estado["knowledge_class"] == ks.UNDECLARED
 
 
-def test_a3_con_el_potasio_desconocido_su_via_no_se_lee():
-    """No se sustituye y no se inventa: la conducción sale sólo de las vías que tienen entrada, y se dice cuál falta."""
-    lectura = fam.conduction_reading("bradycardia_ccb_68m")
+def test_a3_con_el_potasio_desconocido_su_via_no_se_lee(monkeypatch):
+    """No se sustituye y no se inventa: la conducción sale sólo de las vías que tienen entrada, y se dice cuál falta.
+
+    *[`TD-1002`: se medía sobre `bradycardia_ccb_68m` tal como estaba en el banco, que desde `TD-590` declara su
+    potasio (4,4). Se mide ahora sobre el mismo caso con el potasio **retenido**: la conducta protegida es la
+    misma, línea por línea.]*
+    """
+    lectura = fam.conduction_reading(_potasio_retenido(monkeypatch, "bradycardia_ccb_68m"))
     assert lectura["potassium_pathway_not_read"] is True
     assert lectura["potassium_mmol_l"] is None
     assert lectura["membrane"] is None and lectura["membrane_impairment"] is None
@@ -50,19 +116,30 @@ def test_a3_con_el_potasio_desconocido_su_via_no_se_lee():
     assert "pharmacological_blockade" in lectura["pathways_read"]
 
 
-def test_a4_cada_caso_dice_que_vias_se_leyeron():
+def test_a4_cada_caso_dice_que_vias_se_leyeron(monkeypatch):
+    """*[`TD-1002`: los cuatro casos declaran su potasio desde `TD-590`, así que la vía de la membrana se lee en los
+    cuatro y se suma a la que cada uno ya tenía. Lo esperado antes, cuando tres de los cuatro lo tenían por
+    desconocido, era `("pharmacological_blockade",)`, `("pharmacological_blockade",)`, `("structural_block",)` y
+    `("potassium_membrane",)`. Lo que la prueba protege --que cada caso DIGA qué vías se leyeron, y que una vía sin
+    entrada no aparezca-- se comprueba igual, y la segunda mitad lo mide reteniendo el potasio de uno.]*"""
     esperado = {
-        "bradycardia_ccb_68m": ("pharmacological_blockade",),
-        "bradycardia_bb_54f": ("pharmacological_blockade",),
-        "bradycardia_avb3_78f": ("structural_block",),
+        "bradycardia_ccb_68m": ("potassium_membrane", "pharmacological_blockade"),
+        "bradycardia_bb_54f": ("potassium_membrane", "pharmacological_blockade"),
+        "bradycardia_avb3_78f": ("potassium_membrane", "structural_block"),
         "bradycardia_hyperk_63m": ("potassium_membrane",),
     }
     for case_id, vias in esperado.items():
         assert fam.conduction_reading(case_id)["pathways_read"] == vias, case_id
+    # y una vía sin entrada desaparece de la lista, en vez de aparecer con un valor inventado
+    retenido = _potasio_retenido(monkeypatch, "bradycardia_ccb_68m")
+    assert fam.conduction_reading(retenido)["pathways_read"] == ("pharmacological_blockade",)
 
 
-def test_a5_el_estado_desconocido_dice_que_lo_haria_legible():
-    estado = fam.potassium_state("bradycardia_ccb_68m")
+def test_a5_el_estado_desconocido_dice_que_lo_haria_legible(monkeypatch):
+    """*[`TD-1002`: medida ahora sobre el mismo caso con el potasio retenido, porque desde `TD-590` ningún caso de la
+    familia lo tiene por desconocido. Un estado DECLARADO no lleva esta clave, y es correcto que no la lleve.]*"""
+    estado = fam.potassium_state(_potasio_retenido(monkeypatch, "bradycardia_ccb_68m"))
+    assert estado["state"] == fam.K_UNKNOWN
     abre = estado["what_would_make_it_readable"]
     assert "que el caso lo declare" in abre
     assert "candidato, no dato" in abre, "un estado candidato NO es un dato"
@@ -334,10 +411,13 @@ def test_h4_la_familia_expone_el_par_y_no_solo_el_cero():
     assert agotado["conduction_impairment"] == pytest.approx(0.315, abs=5e-4)
 
 
-def test_h5_un_caso_sin_potasio_no_inventa_un_sustrato():
-    """La distinción del punto 3 se conserva: desconocido no es normal, tampoco para el sustrato."""
+def test_h5_un_caso_sin_potasio_no_inventa_un_sustrato(monkeypatch):
+    """La distinción del punto 3 se conserva: desconocido no es normal, tampoco para el sustrato.
+
+    *[`TD-1002`: con el potasio retenido, por la misma razón que `test_a3` y `test_a5`.]*
+    """
     import phase5_families.bradycardia as fam
-    lectura = fam.conduction_reading("bradycardia_ccb_68m", minute=4)
+    lectura = fam.conduction_reading(_potasio_retenido(monkeypatch, "bradycardia_ccb_68m"), minute=4)
     assert lectura["potassium_pathway_not_read"] is True
     assert lectura["substrate_deviation_mv"] is None
     assert lectura["substrate_is_corrected"] is None
