@@ -402,10 +402,17 @@ def _core_sentence(core: Mapping) -> str:
     ordinary = core.get("ordinary") or {}
     failing = list(core.get("the_one_that_fails") or ())
     if failing:
+        # `TD-900` (2026-12-31): la condición que falta se dice EN CASTELLANO y no por su nombre interno. El cuerpo de
+        # este documento lo lee una persona docente, y `test_l1` refusa --con razón-- el vocabulario del repositorio;
+        # el nombre crudo sólo aparecía cuando falla alguna, que es un estado que no existía la última vez que el
+        # documento se generó. Una condición que no sepamos nombrar en castellano se dice como «una condición de la
+        # vía certificada», nunca con su identificador.
+        EN_CASTELLANO = {"phase2_digest": "que el núcleo común activo esté certificado, y hoy hay una enmienda abierta"}
+        dichas = [EN_CASTELLANO.get(name, "una condición de la vía certificada") for name in failing]
         head = (f"De las {core['conditions_in_all']} condiciones que abrirían esa vía en este caso se cumplen "
-                f"{core['conditions_that_hold']}, y falla"
+                f"{core['conditions_that_hold']}, y falta"
                 + (" una sola: " if len(failing) == 1 else "n: ")
-                + ", ".join(f"`{name}`" for name in failing) + " (`TD-206`)")
+                + ", ".join(dichas) + " (`TD-206`)")
     else:
         head = (f"Las {core['conditions_in_all']} condiciones que abrirían esa vía en este caso se cumplen con la "
                 "configuración de desarrollo con que se mide la compuerta —lo que la decisión docente de FD-P3-203 "
@@ -704,10 +711,16 @@ def render(built_package: Mapping) -> str:
         lines.append(f"- {item['id']}: {item['says']}{where} ({item['pieces']} piezas){context}.")
         if item["example"]:
             lines.append(f"  Por ejemplo, en sus palabras: «{item['example']}»")
+    # `TD-900` (2026-12-31): el inciso «—el que se ve en las órdenes—» estaba escrito a mano y afirmaba que queda
+    # UNO. Hoy la lectura del curso en silencio da 0 observados y 3 sin observar, así que el inciso contradecía al
+    # número que acompañaba. Pasa a depender del número: con ninguno observado no se nombra ninguno.
+    observados = seventh["silent_variant"]["states"]["OBSERVED"]
+    cuales = " —el que se ve en las órdenes—" if observados == 1 else (
+        " —los que se ven en las órdenes—" if observados else "")
     lines += ["",
               ("Jugado el mismo curso con el residente en silencio, "
-               f"{seventh['silent_variant']['states']['OBSERVED']} de los comportamientos sigue conservando "
-               "evidencia —el que se ve en las órdenes— y "
+               f"{observados} de los comportamientos sigue conservando "
+               f"evidencia{cuales} y "
                f"{seventh['silent_variant']['states']['NOT_OBSERVED_DESPITE_AN_OPPORTUNITY']} pasan a «el "
                "encuentro ofreció la ocasión y el registro no guarda nada ahí». "
                + seventh["silent_variant"]["what_it_shows"]), ""]

@@ -38,9 +38,20 @@ SOURCE = (ROOT / "test_faculty_case_package.py").read_text(encoding="utf-8")
 #: núcleo común, cuya condición del linaje pasó a cumplirse, y la huella la sigue, que es para lo que está. La
 #: del edema no se movió, porque a esa familia no se le hace la pregunta. Valor anterior de GI:
 #: b08c353b0ae5ee2794178073a72c0836e1c82310924e265f42279a8b295984f3.
+# ADAPTADAS el 2026-12-31 (`TD-900`). Antes: `E2E-R1-04-PULMONARY-EDEMA` →
+# `8b8180d2ac250ab6e6d3abddb2161d0c2dabb4e1b5458b2b33b72844d04b6383`, `E2E-R2-01-GI-BLEED` →
+# `e6431f4bf405196844a2ca8e7dc7b1b54ce596f4769710c7d6b41731e760e606`. Cambiaron DOS mediciones y están dichas, que es
+# lo que la huella existe para obligar: (1) la lectura del curso con el residente EN SILENCIO pasó de 1 observado y 2
+# «el encuentro ofreció la ocasión y el registro no guarda nada ahí» a **0 y 3** --el comportamiento que se conservaba
+# por `action.orders` dejó de conservarse--, y el inciso de la prosa, que estaba escrito a mano y nombraba a ese uno,
+# pasa a depender del número; (2) el ejemplo citado en la sección 7 es otro, porque el curso de origen lleva otro
+# razonamiento expresado. Ninguna de las dos es fisiología: `test_d1` sigue comprobando que la presentación lleva el
+# arribo que el motor produjo, y `test_d3_control` que la huella sigue a la medición. El documento se regeneró con su
+# propio escritor (`python3.11 test_faculty_case_package.py`) y nunca a mano. Por qué el silencio perdió esa evidencia
+# está medido y NO rastreado a su origen: queda abierto en `TD-900`.
 PINNED_FINGERPRINTS = {
-    "E2E-R1-04-PULMONARY-EDEMA": "8b8180d2ac250ab6e6d3abddb2161d0c2dabb4e1b5458b2b33b72844d04b6383",
-    "E2E-R2-01-GI-BLEED": "e6431f4bf405196844a2ca8e7dc7b1b54ce596f4769710c7d6b41731e760e606",
+    "E2E-R1-04-PULMONARY-EDEMA": "968408ea9b3af33b552cfb23435baef9b9d304d5446059628cf18141a2a88328",
+    "E2E-R2-01-GI-BLEED": "ca980ea28f044ee892b32d88e85a24a0b13052bad166793f0cd82c197a9376b5",
 }
 
 #: Vocabulario del repositorio que el CUERPO del documento no puede llevar. El apéndice sí: para eso está.

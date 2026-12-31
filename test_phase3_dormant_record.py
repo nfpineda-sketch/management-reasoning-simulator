@@ -158,7 +158,18 @@ def test_the_dormant_record_is_what_the_source_says_today():
     # observable does not move and stays at 32, which ``test_phase3_dormant_guards`` pins. So the two counters go
     # from +2/+3 to +4/+7 and every other field is still compared byte for byte: another inventory change -- a real
     # new reader, a lost one -- still fails here.
-    for counter, more in (("modules_with_a_syntactic_use", 4), ("sites", 7)):
+    # `TD-899` (declared adaptation, the FIFTH declared delta, 2026-12-31): the nine lines integrated since then name
+    # the word in NINE more modules -- ``candidate_lab/bedside.py`` and ``candidate_lab/session.py``, plus seven
+    # harnesses (``test_candidate_lab.py``, ``test_candidate_lab_source_effect.py``,
+    # ``test_candidate_lab_witness_reach.py``, ``test_family_dependency_classes.py``,
+    # ``test_gi_consciousness_word.py``, ``test_phase10_other_families_analysis.py``,
+    # ``test_phase12_gi_matrix_analysis.py``) -- and one of them is text only. MEASURED, and this is the point: the
+    # CLASSIFICATION did not move at all. ``table``, ``routed``, ``by_mechanism``, ``common_view_readers`` and
+    # ``unrouted_consequential`` are byte for byte what the record stores, and ``executable_readers`` is still 32,
+    # which is the number the mandate protects and ``test_phase3_dormant_guards`` pins. What grew is only the
+    # syntactic census. So the three counters go from +4/+7 to +8/+17 with one more text-only module, and every other
+    # field is still compared byte for byte: a real new reader, or a lost one, still fails here.
+    for counter, more in (("modules_with_a_syntactic_use", 8), ("sites", 17), ("modules_text_only", 1)):
         adjusted["readers"]["inventory"][counter] += more
     adjusted["record_digest"] = ra.digest_of({key: value for key, value in adjusted.items() if key != "record_digest"})
     assert promotion.same_but_for_the_promotion(adjusted, live_plain, path=("authority", "approved_authority_snapshots")), promotion.delta_problems(adjusted, live_plain, path=("authority", "approved_authority_snapshots"))
