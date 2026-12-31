@@ -80,9 +80,46 @@ déficit al arribo lee entrega de oxígeno y no volumen.
 | mecanismos heredados retirados | 0 / 26 | **0 / 26** |
 | cantidades que el núcleo calcula y nada lee | 39 de 42 | **39 de 42** |
 
-Las dos que faltan siguen siendo la hemostasia endoscópica y la norepinefrina a tasa absoluta. **Ninguna
-dependencia heredada se retiró**, y conviene decirlo sin adorno: retirar una exige que el núcleo tenga autoridad
-sobre esa fila, y la autoridad está cerrada por la misma compuerta del punto 2.
+**La cifra «4 de 6» es correcta de lo que mide y le faltaba la de al lado.** Se midió que no hay dos caminos
+sino **tres**, y que el que la autoridad viva usa no es el del laboratorio:
+
+| puerta | qué es | ¿declara el lector del tono? | cantidades que mueve |
+|---|---|:-:|:-:|
+| el adaptador **registrado** | la sombra propia de **cada** encuentro; alimenta los registros certificados. **Es la que mide la foto** | no | **0** |
+| la copia del **laboratorio** | un perfil que se descarta al terminar | sí | 9 y 8 |
+| el adaptador **ligado a las instantáneas** | lo que `FD-AUTHNE` puso en la autoridad viva | sí | **9 y 9** |
+
+Por la tercera puerta, una sola orden de `start 10 mcg/min` al minuto 10 mueve nueve cantidades a 60 minutos:
+`sbp` **+13,64**, `map` +10,13, `dbp` +8,37, `hr` −3,13, `crt_s` **+0,27**, `respiratory_rate` +0,13, `lactate`
+**+0,036**, y la consciencia de 1 a 0 — **sin ninguna ecuación «fármaco → mmHg»**, por la cadena orden → espejo →
+escritor → soporte vasoconstrictor común → tono → presión.
+
+**El hallazgo clínico, que no se buscaba:** la presión **comprada con vasoconstricción** y la **recuperada al
+detener el sangrado** llegan casi al mismo número por caminos opuestos, y el núcleo las distingue. La
+norepinefrina sube la sistólica 13,64 mmHg y al mismo tiempo **empeora** el relleno capilar (+0,27 s) y **sube**
+el lactato (+0,036); la hemostasia sube 12,16 mmHg y **mejora** el relleno (−0,55 s) y **baja** el lactato
+(−0,027). **Dos presiones iguales no son el mismo paciente**, y es la misma dirección que ya se había medido en
+otra familia.
+
+**Por qué la cifra no se completó, y por qué no es una magnitud:** declarar el lector en el adaptador registrado
+**no elegiría ningún número** —la instantánea ratificada y el testigo llevan los mismos cuatro valores, campo por
+campo—. Lo que falta es la certificación del linaje (la **única** de las diez condiciones que falla; bajo vista
+previa la compuerta abre con cero) y una **decisión de alcance que es docente**: declararlo extendería esa
+instantánea de dos casos de la autoridad de desarrollo a **todos** los encuentros de la familia y a los registros
+certificados, que es un alcance distinto del que se ratificó en noviembre (`TD-1753`).
+
+**Y la cifra no se puede maquillar, porque el núcleo lo impide en dos sitios**: la norepinefrina del núcleo **no
+se construye** sin sus tres magnitudes aprobadas, y la corrida se niega si se escribe el soporte con su lector sin
+declarar, diciendo que «nada lo leería». **Representar la orden y declarar el lector son lo mismo en esta
+familia**, así que no hay forma de subir la columna sin mover nada.
+
+De la hemostasia se midió algo que la sonda declaraba mal: su cero es correcto, pero no porque una orden no
+construya la intervención, sino porque **esa orden no existe** — ni `endoscopy` ni `procedure` están en el
+vocabulario del motor. El residente pide una interconsulta, el motor fija el momento por su propio reloj, y ahí
+el adaptador registrado **sí** mueve nueve cantidades.
+
+**Ninguna dependencia heredada se retiró**, y conviene decirlo sin adorno: retirar una exige que el núcleo tenga
+autoridad sobre esa fila, y la autoridad está cerrada por la misma compuerta del punto 2.
 
 ## 5. Lo que sí avanzó, y que no es una cifra de observable
 

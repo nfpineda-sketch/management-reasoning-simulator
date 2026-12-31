@@ -95,14 +95,30 @@ def _event(kind: str, minute: int, action=None, **extra):
                                  action=action or {}, receipt={}, **extra)
 
 
-#: Las órdenes que se prueban contra el mecanismo, una por tipo. Cada una es la forma que el espejo entrega.
+#: Las órdenes que se prueban contra el mecanismo, una por tipo.
+#:
+#: *[`TD-1750`, 2026-12-31 · LA FORMA DE ESPEJO DE CADA SONDA, MEDIDA CONTRA EL VOCABULARIO DEL MOTOR. El espejo
+#: pone en `kind` el `type` de la acción que el motor ejecutó (`runtime_shadow`:
+#: `kind = str(action.get("type") or "")`), así que una sonda cuyo `kind` no está en ese vocabulario prueba una
+#: forma que **nunca llega**. La de la norepinefrina entregaba `kind = "infusion"` con el fármaco en un campo
+#: `drug`, y ni `infusion` ni ese campo existen en `family_parser.NEW_TREATMENT_ACTIONS`: el tipo del motor para
+#: este fármaco es `norepinephrine` y la tasa viaja en `rate` con sus `units`. **La cifra publicada no se movía**
+#: --el adaptador registrado no mapea ninguna de las dos formas y las dos caen en el mismo hueco declarado--, pero
+#: la sonda habría dicho «el mecanismo no responde» de cualquier adaptador que SÍ declarara el lector del tono,
+#: porque `runtime_tone_support` lee exactamente ese `kind`. Medido y reparado aquí, en la fuente;
+#: `test_phase14_norepinephrine_mechanism::test_h2` y `::test_h3` lo fijan en las dos direcciones.
+#: La de la hemostasia prueba `kind = "procedure"`, que **tampoco** existe en ese vocabulario, y eso NO se cambia:
+#: ninguna orden de hemostasia existe --el residente pide la interconsulta y el motor realiza la endoscopia por su
+#: propio reloj--, de modo que el camino de la orden está vacío y eso es la representación correcta (`TD-1751`,
+#: `test_gi_source_control_reach::test_b1`).]*
 ORDER_PROBES = {
     "sin_ninguna_orden": (),
     "dos_unidades_de_sangre": (("blood", {"units": 2}, {}),),
     "un_litro_de_cristaloide": (("fluid", {"volume_ml": 1000, "units": 1000}, {}),),
     "oxigeno_al_40_por_ciento": (("oxygen", {}, {"fio2_after": 0.4}),),
     "inhibidor_de_bomba_de_protones": (("ppi", {"drug": "pantoprazole"}, {}),),
-    "norepinefrina_a_10_mcg_min": (("infusion", {"drug": "norepinephrine", "rate_mcg_min": 10}, {}),),
+    "norepinefrina_a_10_mcg_min": (("norepinephrine", {"type": "norepinephrine", "operation": "start",
+                                                       "rate": 10.0, "units": "mcg/min"}, {}),),
     "hemostasia_endoscopica": (("procedure", {"procedure": "endoscopy"}, {}),),
 }
 #: Las cantidades del núcleo que la sonda compara. Las doce que un campo del laboratorio nombra, más la hemoglobina,

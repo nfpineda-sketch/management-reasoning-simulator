@@ -378,7 +378,7 @@ RANGOS_RESERVADOS = {
     # (`TD-1651`): asi se repartio la noche del 2026-12-31, y reclamar los cien enteros seria reclamar numeros de otra
     # linea. Partir no afloja nada, porque `problemas_de_asignacion()` exige lo mismo de cada mitad.
     (1700, 1749): "phase-14-twelfth-family-census",
-    (1750, 1799): None,
+    (1750, 1799): "phase-14-norepi-mechanism",
     (1800, 1899): None,
     (1900, 1999): None,
 }
