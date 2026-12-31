@@ -100,9 +100,20 @@ def test_an_unknown_language_falls_back_to_the_source():
 
 
 def test_the_table_translates_rather_than_repeating():
-    """A Spanish entry equal to its English key is a placeholder, not a translation."""
-    same = [key for key, value in report_language.ES.items() if key == value]
+    """A Spanish entry equal to its English key is a placeholder, not a translation.
+
+    ADAPTADA el 2026-12-31 (`TD-903`): con UNA excepción declarada, y sólo las que estén declaradas. Hay palabras que
+    se escriben igual en los dos idiomas, y `'no'` --la respuesta que `case_workshop_screen` pide junto a `'yes'`, que
+    sí cambia a `'sí'`-- es una de ellas: darla por no traducida era un falso positivo. La excepción no afloja el
+    guardián, porque cualquier entrada idéntica que nadie haya declarado lo sigue poniendo rojo, y la lista declarada
+    se mantiene pequeña y se comprueba que no sobra ninguna.
+    """
+    declaradas = set(report_language.IDENTICAL_IN_SPANISH)
+    same = [key for key, value in report_language.ES.items() if key == value and key not in declaradas]
     assert not same, f"{len(same)} entries are still their English source: {same[:5]}"
+    assert len(declaradas) <= 4, "una lista que crece es una tabla que se vuelve inglés en silencio"
+    sobran = [key for key in declaradas if report_language.ES.get(key) != key]
+    assert not sobran, f"declaradas idénticas que no están en la tabla o sí se traducen: {sobran}"
 
 
 def test_what_is_kept_untranslated_is_declared_and_small():

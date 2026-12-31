@@ -57,6 +57,14 @@ KEEP = frozenset({
     "Faculty Assessment Brief",
 })
 
+#: Las entradas cuyo castellano SE ESCRIBE IGUAL que su inglés. No son marcadores de posición sin traducir: son
+#: palabras que coinciden en los dos idiomas, y por eso se declaran una a una en vez de dejar que el guardián de
+#: `test_the_documents_speak_the_readers_language` las dé por no traducidas. `TD-903`: `'no'` es la respuesta que
+#: `case_workshop_screen` pide junto a `'yes'` --que sí cambia, a `'sí'`--, y en castellano se escribe «no».
+IDENTICAL_IN_SPANISH = frozenset({
+    "no",
+})
+
 ES = {
     'not present':
         'no presente',
@@ -2739,7 +2747,7 @@ ES = {
         'nadie y no se puntúa nada. Ningún marco está aprobado como instrumento de evaluación, y nada de esto '
         'autoriza el uso con residentes.',
     'No programme is declared.': 'No hay ningún programa declarado.',
-    'Programme': 'Programa',
+    # TD-902: entrada repetida eliminada; la que rige es la primera, idéntica, y el guardián la exige única. Era `'Programme'`.
     'Document state: {state}.': 'Estado del documento: {state}.',
     'Official document': 'Documento oficial',
     'Organization': 'Organización',
@@ -2757,7 +2765,7 @@ ES = {
     'Behaviors no field carries yet': 'Comportamientos que ningún campo lleva todavía',
     'Approval: {approval}. {why}': 'Aprobación: {approval}. {why}',
     'Declared use: {scope}.': 'Uso declarado: {scope}.',
-    'Competency': 'Competencia',
+    # TD-902: entrada repetida eliminada; la que rige es la primera, idéntica, y el guardián la exige única. Era `'Competency'`.
     'Behavior': 'Comportamiento',
     'Where its evidence would be recorded': 'Dónde quedaría registrada su evidencia',
     'Declared gap': 'Hueco declarado',
@@ -2854,8 +2862,7 @@ ES = {
     # La barrera del intento activo único (`TD-440`). Su español queda aquí porque la cadena vive en una pantalla;
     # que la aplicación muestre los `AccountError` con `st.error(str(exc))`, sin pasar por el catálogo, es un hueco
     # medido y declarado aparte: traducir la cadena no hace, por sí solo, que el residente la lea en español.
-    'Your account has more than one open encounter, which should not be possible. Ask a faculty member to close the extra one before continuing.':
-        'Tu cuenta tiene más de un encuentro abierto, y eso no debería ser posible. Pide a una persona docente que cierre el sobrante antes de continuar.',
+    # TD-902: entrada repetida eliminada; la que rige es la primera, idéntica, y el guardián la exige única. Era el aviso de los dos encuentros abiertos.
     'Framework': 'Marco',
 
     # TD-479: los mensajes de `AccountError` que una persona alcanza en operación NORMAL. Medidos, no supuestos:

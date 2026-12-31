@@ -260,11 +260,41 @@ def test_the_asthma_witness_is_not_the_no_worsening_sentinel():
 
 
 def test_no_adapter_invents_a_magnitude_as_a_fallback():
+    """ADAPTADA el 2026-12-31 (`TD-905`): la prohibición es la del NOMBRE de la prueba, que es más estrecha y más
+    exacta que «ningún `getattr` de tres argumentos». Lo que inventa una magnitud es un valor de reserva que PUEDE
+    PASAR POR UNA MEDICIÓN: un número. `None`, `{}` y `False` no pueden --dicen que no hay--, y son la forma honesta
+    de leer un campo opcional; prohibirlos también era un falso positivo que tapaba los dos que sí importaban.
+
+    Y los dos que sí importaban existían: `getattr(anchors, ARRIVAL_EXCESS_FIELD, 0.0)` y
+    `getattr(anchors, "lactate", 0.0)` leían CERO donde el ancla no tuviera el campo. Medido sobre los 15 casos de los
+    6 adaptadores, ninguno carece de ninguno de los dos, así que las reservas eran código muerto y se quitaron sin
+    cambiar una sola cifra. La prueba sigue mordiendo donde importa: un número, una cadena o una colección no vacía
+    como reserva la ponen roja nombrando la línea, y el control de abajo lo comprueba.
+    """
     import ast
-    source = (ROOT / "runtime_shadow_families.py").read_text(encoding="utf-8")
-    for node in ast.walk(ast.parse(source)):
+    for node in ast.walk(ast.parse((ROOT / "runtime_shadow_families.py").read_text(encoding="utf-8"))):
         if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "getattr" and len(node.args) == 3:
-            assert False, f"a getattr fallback could invent a magnitude: line {node.lineno}"
+            assert _cannot_be_a_magnitude(node.args[2]), (
+                f"a getattr fallback could invent a magnitude: line {node.lineno}: {ast.unparse(node)}")
+
+
+def _cannot_be_a_magnitude(default) -> bool:
+    """`None` y `False` dicen que no hay; una colección vacía también. Cualquier número o literal con contenido NO."""
+    import ast
+    if isinstance(default, ast.Constant):
+        return default.value is None or default.value is False
+    if isinstance(default, ast.Dict):
+        return not default.keys
+    return isinstance(default, (ast.List, ast.Set, ast.Tuple)) and not default.elts
+
+
+def test_no_adapter_invents_a_magnitude_as_a_fallback_control():
+    """Control: si la regla no distinguiera el número del `None`, fijarla no protegería nada."""
+    import ast
+    inocuo = lambda expr: _cannot_be_a_magnitude(ast.parse(f"getattr(x, 'y', {expr})", mode="eval").body.args[2])
+    assert inocuo("None") and inocuo("False") and inocuo("{}") and inocuo("()") and inocuo("[]")
+    for peligroso in ("0.0", "0", "1", "'5'", "[1]", "{'a': 1}", "2.5", "True"):
+        assert not inocuo(peligroso), peligroso
 
 
 def test_the_trace_carries_the_ledger_identity_it_promises_to_join_on():
