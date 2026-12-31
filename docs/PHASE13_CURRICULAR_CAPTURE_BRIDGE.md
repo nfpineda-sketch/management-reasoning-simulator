@@ -36,7 +36,7 @@ Lo que **no** hace: no retira la evidencia de un comportamiento que pretende só
 
 ## 4 · Lo que queda abierto
 
-* **`TD-842`** · `curricular_linkage.link()` sigue informando el comportamiento movido como vinculado y como alcanzando el registro, porque llega por una **segunda ruta** —una capacidad declarada— que no pasa por `requirement_of`. Las dos capas discrepan sobre el mismo comportamiento. Está **medido y no reparado**: cuál de las dos rutas manda es una decisión docente.
+* **`TD-842` · RESUELTA el 2026-12-31** (`FD-EVIDENCE-01`). Era esto: `curricular_linkage.link()` informaba el comportamiento movido como vinculado y como alcanzando el registro, porque llegaba por una **segunda ruta** —una capacidad declarada— que no pasaba por `requirement_of`. La persona docente resolvió a favor del criterio más riguroso, de modo que esa ruta pasa ahora por la misma regla: `linked` y `reaching_the_record` bajaron de 30 a 29 y se igualaron con `through_the_record`. La cobertura bajó al hacerlo, que es lo que la decisión acepta. Ver `docs/PHASE14_CURRICULAR_EVIDENCE_CLASS.md`.
 
 * **`non_intervention_capture` no está cableada a ninguna pantalla.** El lector existe y la ranura del registro también; la casilla, no. Cablearla pondría una casilla nueva en el encuentro, que es exactamente lo que el mandato acota: queda declarada y sin hacer.
 

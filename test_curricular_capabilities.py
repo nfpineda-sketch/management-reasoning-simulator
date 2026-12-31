@@ -200,15 +200,14 @@ def test_c1_quedan_veinticinco_vinculados_y_ocho_no():
     # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
     # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
     # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
-    # 2026-12-30, HALLAZGO que esta linea deja medido: `linked` sigue en 30 y `through_the_record` baja a 29.
-    # No es un redondeo: `R3-01.b2` perdio su evidencia EXIGIBLE por la tercera afirmacion del mandato, y esta
-    # capa lo sigue contando como ligado y como que llega al registro porque tiene declarada la capacidad
-    # `RECENT_CASE_CONTEXT`, cuyos caminos estan cableados. Es una SEGUNDA ruta que no pasa por
-    # `curricular_behaviors.requirement_of`, asi que las dos capas discrepan sobre el mismo comportamiento.
-    # Se declara y NO se arregla aqui: si un camino de capacidad cuenta como la evidencia de la clase que la
-    # frase pretende es decision docente (`TD-842`, `docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`).
-    assert said["behaviors"] == 33 and said["linked"] == 30 and said["unlinked"] == 3
-    assert said["through_the_record"] == 29 and said["through_a_capability"] == 5
+    # 2026-12-31, `TD-842` RESUELTA (`FD-EVIDENCE-01`): la persona docente resolvio a favor del criterio mas
+    # riguroso, de modo que la SEGUNDA ruta --una capacidad declarada-- pasa ahora por la misma regla de clases de
+    # observacion. `linked` y `reaching_the_record` bajan de 30 a 29 y se igualan con `through_the_record`; las
+    # rutas por capacidad bajan de 5 a 2, porque el emparejador anterior atribuia tres por el verbo «compares».
+    # Una capacidad declarada es el MATERIAL que el encuentro trajo, no evidencia de que la conducta ocurriera.
+    # La cobertura bajo al hacerlo, que es lo que la decision acepta (`docs/PHASE14_CURRICULAR_EVIDENCE_CLASS.md`).
+    assert said["behaviors"] == 33 and said["linked"] == 29 and said["unlinked"] == 4
+    assert said["through_the_record"] == 29 and said["through_a_capability"] == 2
 
 
 def test_c2_los_dos_de_mecanismo_se_vinculan_por_su_capacidad_y_no_por_el_registro():
@@ -344,16 +343,15 @@ def test_d5_la_vinculacion_tecnica_llega_al_registro_en_los_veinticinco():
     # razonamiento, asi que entran los dos campos de la reevaluacion. El unico comportamiento que se mueve es
     # `R3-01.b2`, y los HUECOS SUBEN: es la unica direccion en que esta regla puede mover el conteo
     # (`docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`, TD-836).
-    # 2026-12-30, HALLAZGO que esta linea deja medido: `linked` sigue en 30 y `through_the_record` baja a 29.
-    # No es un redondeo: `R3-01.b2` perdio su evidencia EXIGIBLE por la tercera afirmacion del mandato, y esta
-    # capa lo sigue contando como ligado y como que llega al registro porque tiene declarada la capacidad
-    # `RECENT_CASE_CONTEXT`, cuyos caminos estan cableados. Es una SEGUNDA ruta que no pasa por
-    # `curricular_behaviors.requirement_of`, asi que las dos capas discrepan sobre el mismo comportamiento.
-    # Se declara y NO se arregla aqui: si un camino de capacidad cuenta como la evidencia de la clase que la
-    # frase pretende es decision docente (`TD-842`, `docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md`).
-    assert dicho["linked"] == 30 and dicho["reaching_the_record"] == 30
+    # 2026-12-31, `TD-842` RESUELTA (`FD-EVIDENCE-01`): la persona docente resolvio a favor del criterio mas
+    # riguroso, de modo que la SEGUNDA ruta --una capacidad declarada-- pasa ahora por la misma regla de clases de
+    # observacion. `linked` y `reaching_the_record` bajan de 30 a 29 y se igualan con `through_the_record`; las
+    # rutas por capacidad bajan de 5 a 2, porque el emparejador anterior atribuia tres por el verbo «compares».
+    # Una capacidad declarada es el MATERIAL que el encuentro trajo, no evidencia de que la conducta ocurriera.
+    # La cobertura bajo al hacerlo, que es lo que la decision acepta (`docs/PHASE14_CURRICULAR_EVIDENCE_CLASS.md`).
+    assert dicho["linked"] == 29 and dicho["reaching_the_record"] == 29
     assert dicho["linked_without_a_path"] == []
-    assert dicho["through_the_record"] == 29 and dicho["through_a_capability"] == 5
+    assert dicho["through_the_record"] == 29 and dicho["through_a_capability"] == 2
     # 2026-12-28 (tarde): `R1-07·b1` pasó de llegar al registro SÓLO por la capacidad del traspaso a tener su propio
     # campo, la respuesta del residente (`CT-4`). La capacidad sigue declarada y sus dos caminos siguen ahí: lo que
     # cambió es que ahora hay además dónde leer lo que esta persona dijo del traspaso, que es lo que el

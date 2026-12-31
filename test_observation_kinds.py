@@ -261,25 +261,31 @@ def test_d3_lo_corroborante_viaja_en_su_propio_campo_en_los_cinco_desenlaces():
 
 # -- E · una sola fuente de vinculación (`TD-531`) ----------------------------------------------------------------
 
-def test_e1_las_tres_capas_coinciden_salvo_la_segunda_ruta_de_la_vinculacion():
-    """2026-12-30 (`TD-842`): las tres capas dejaron de dar el mismo número, y el sitio exacto se deja medido.
+def test_e1_las_tres_capas_coinciden_en_todas_las_rutas():
+    """2026-12-31 (`TD-842` RESUELTA, `FD-EVIDENCE-01`): la segunda ruta pasa ahora por la misma regla.
 
-    `curricular_linkage.link()` sigue contando **30** porque `R3-01·b2` le llega por una **segunda ruta** --una
-    capacidad declarada cuyas rutas del registro sí están cableadas-- que no pasa por `requirement_of`. Las dos
-    lecturas discrepan sobre el mismo comportamiento. No se arregla aquí: cuál de las dos rutas manda es una
-    decisión docente, y taparlo igualando el número a mano sería elegirla en silencio.
+    El 2026-12-30 esta prueba dejaba medida la discrepancia: `curricular_linkage.link()` contaba **30** porque
+    `R3-01·b2` le llegaba por una capacidad declarada cuyas rutas del registro estaban cableadas, sin pasar por
+    `requirement_of`. La persona docente resolvió a favor del criterio más riguroso --«toda ruta de vinculación
+    curricular debe respetar la clase de evidencia exigida por el comportamiento, incluidas las rutas que pasan por
+    una capacidad declarada»--, de modo que las cinco cifras vuelven a ser una sola. La cobertura **bajó** al
+    hacerlo, que es lo que la decisión acepta con todas las letras.
+
+    El ANTES y el DESPUÉS, comportamiento por comportamiento, está en
+    `test_curricular_evidence_class_analysis.before_and_after` y no se repite aquí.
     """
     import curricular_registry as cr, curricular_linkage as cl
     programa = cr.programs()["EMERGENCY_MEDICINE_REFERENCE"]
     assert programa["behaviors"] == 33 and programa["bound"] == 29
     assert len([x for x in _todos().values() if x["bound"]]) == 29
     assert len(programa["mechanism_gaps"]) == 4
-    # la discrepancia, declarada por sus números y no escondida: la lectura por campos baja con las demás, y las
-    # dos que cuentan la CAPACIDAD declarada se quedan en 30, que es la segunda ruta de `TD-842`.
     enlazado = cl.link(programa)
     assert enlazado["through_the_record"] == 29
-    assert (enlazado["linked"], enlazado["reaching_the_record"]) == (30, 30)
-    assert enlazado["through_a_capability"] == 5
+    assert (enlazado["linked"], enlazado["reaching_the_record"]) == (29, 29)
+    # y las rutas por capacidad bajan de 5 a 2: tres de las cinco las atribuía un emparejador que respondía al
+    # verbo «compares», con que empieza la frase de la capacidad de casos recientes
+    assert enlazado["through_a_capability"] == 2
+    assert enlazado["every_route_respects_the_evidence_class"] is True
 
 
 def test_e2_el_clasificador_de_huecos_lee_la_fuente_en_vez_de_releer_la_frase():
