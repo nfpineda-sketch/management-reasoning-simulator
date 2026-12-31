@@ -1,0 +1,137 @@
+{
+  "cause": {
+    "debt": "TD-862",
+    "the_guard_is_already_integrated": "`POINT_NAMES` declara los cuatro nombres y `_point_index` lanza ante cualquier otro; los seis sitios se migraron al punto comprometido",
+    "the_name_that_was_passed": "CENTER_REFERENCE, que es el nombre de un testigo de región y no de un punto",
+    "what": "`_point_index` en `runtime_shadow_families.py` terminaba en `return 0 if point == \"lower\" else len(span) - 1`: cualquier nombre no reconocido devolvía el extremo SUPERIOR del tramo",
+    "where_it_validated": "en `profile()` 1 de 6 adaptadores; en `writers()`, por donde el punto elige el valor, 0 de 6",
+    "why_the_old_value_was_what_it_was": "`gi_bleed` era la única de las seis que comprobaba el nombre del punto por su cuenta, así que fue la única que **lanzó**; el arnés atrapa la excepción por familia y la asienta como `active: ()` con su `why`. Las otras cinco no validaban, recibieron en silencio el extremo superior de una región de desarrollo que nadie ha elegido y se vieron sanas. El resultado publicado es el **inverso** del real."
+  },
+  "corrects_a_defective_measurement": true,
+  "is_a_new_integration": false,
+  "measured_on": {
+    "candidate": "d10a4249",
+    "core_digest": "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08",
+    "core_version": "PHASE2_AMENDMENT_7",
+    "environment": "python3.11, sin red",
+    "lineage_status": "PHASE2_AMENDMENT_7 sigue CANDIDATE: este registro no la certifica ni la promueve",
+    "runtime_authority": false
+  },
+  "no_human_review_has_occurred": true,
+  "nothing_here_is_clinically_validated": true,
+  "other_figures_that_moved_for_another_cause": {
+    "cause": "TD-597: el adaptador de ACS pasó de un caso a seis, de modo que el censo creció",
+    "document": "docs/PHASE7_INTEGRATION_LEVELS.md §1",
+    "figures": {
+      "2_anchorable": {
+        "is_now": 25,
+        "published": 20
+      },
+      "3_runs_a_course": {
+        "is_now": 25,
+        "published": 20
+      },
+      "6_cases_with_observables_produced": {
+        "is_now": 26,
+        "published": 21
+      }
+    },
+    "is_not_a_correction_of_this_defect": true,
+    "is_not_a_new_integration": true
+  },
+  "point_names_declared": [
+    "committed_default",
+    "lower",
+    "midpoint",
+    "upper"
+  ],
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "clinical_core": "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08",
+      "runtime_shadow_families.py": "a489d6a3c9ff9be46e9ff59dd3a87c24371281a70b0554d596e9e125ffa1c113",
+      "test_integration_level_figures_successor.py::declarations": "3ec7dfe4cf1a8cf3229f747c068f09400421c48ce92cf25511024de53e136792",
+      "test_integration_levels_analysis.py": "05638e66d982eb6784a8c2b02bad9d43ab6e3bc5994e92fbbfb13cab59b82aae"
+    },
+    "generating_code_fingerprint": "7ba9e5f6f65dea64c6d147400c3224636780489fd549bb06ea89fd2d3bff4b20",
+    "grant_id": null,
+    "record_id": "INTEGRATION_LEVEL_FIGURES_MEASURED_V2",
+    "record_schema_version": 1,
+    "source_data_digest": "9c5e9cba8b8665eaa986afededd9b78844b2ca216d2b3c0dd0c4b5a825a36db7",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "rechecked": {
+    "candidate": "d10a4249",
+    "how": "llamando a `level_4_specific_mechanisms()`, `the_ten_levels()` y `anchorable_by_the_development_rule()` sobre el árbol de hoy, no copiando el registro de deuda",
+    "measured_now": {
+      "families_with_active_mechanisms": 10,
+      "families_with_no_active_mechanism": [],
+      "gi_bleed_active_mechanisms": 53,
+      "gi_bleed_is_no_longer_refused": true,
+      "reachable_by_the_development_rule": 25,
+      "the_refusals_that_remain": {
+        "anaphylaxis_63m_betablocked": "ArrivalNotAnchorable",
+        "bradycardia_avb3_78f": "ArrivalNotAnchorable"
+      }
+    }
+  },
+  "record_digest": "0c24073e36102f8eff375ebe5c47c0f92c0340de4d64acc4e012fb76a98826e7",
+  "record_type": "MEASUREMENT_SUCCESSION",
+  "statement": "Las tres cifras de los niveles de integración que el resolvedor de puntos de región publicó mal, recomprobadas y publicadas como sucesoras. Corrige una MEDICIÓN DEFECTUOSA: no es una integración nueva, no certifica nada, no elige ninguna magnitud y no amplía ninguna autoridad.",
+  "superseded_figures": {
+    "anchorable_by_the_development_rule()::reachable_by_the_development_rule": {
+      "class": "DEFECTIVE_MEASUREMENT",
+      "is_now": 25,
+      "reason": "`gi_bleed_57m` y `gi_bleed_72f` figuraban en `refused` como `ValueError`, que era el rechazo del propio punto y no una llegada no anclable",
+      "was": 23
+    },
+    "level_4_specific_mechanisms()::gi_bleed::active": {
+      "class": "DEFECTIVE_MEASUREMENT",
+      "is_now": 53,
+      "reason": "la medición no era 0 mecanismos activos: era una excepción asentada como una tupla vacía, y el silencio se leyó como una cifra de progreso",
+      "was": 0
+    },
+    "the_ten_levels()::4_families_with_active_mechanisms": {
+      "class": "DEFECTIVE_MEASUREMENT",
+      "is_now": 10,
+      "reason": "la familia que faltaba es la misma `gi_bleed` que se veía vacía",
+      "was": 9
+    }
+  },
+  "the_antecedents_are_not_rewritten": {
+    "rule": "un registro generado es inmutable y una representación nueva es un registro sucesor; `docs/revision/` sólo crece y no se borra nada",
+    "where_the_previous_values_live": {
+      "docs/JORNADA_NOCTURNA_INFORME.md": {
+        "values": {
+          "families_with_active_mechanisms": 9,
+          "gi_bleed_active_mechanisms": 0,
+          "reachable_by_the_development_rule": 23
+        },
+        "what": "la tabla «Las tres cifras publicadas que eran falsas», con las dos columnas"
+      },
+      "docs/REGISTRO_DEUDA_TECNICA.md::TD-862": {
+        "values": {
+          "families_with_active_mechanisms": 9,
+          "gi_bleed_active_mechanisms": 0,
+          "reachable_by_the_development_rule": 23
+        },
+        "what": "la misma tabla, con el nombre de la medición que produce cada cifra"
+      },
+      "test_integration_levels_analysis.py::POINT": {
+        "values": {
+          "families_with_active_mechanisms": 9,
+          "gi_bleed_active_mechanisms": 0,
+          "reachable_by_the_development_rule": 23
+        },
+        "what": "el comentario del módulo, que ya declara las tres con su valor anterior y el nuevo"
+      }
+    },
+    "why_supersedes_is_null": "el antecesor no es un registro de `docs/revision/` sino texto publicado y comentarios de módulo, y el contrato exige que `supersedes` nombre un registro ya indexado"
+  },
+  "the_point_it_is_measured_on": "committed_default",
+  "the_three_underestimated_the_same_family": "gi_bleed",
+  "what_it_is_not": "el incremento NO es trabajo de integración hecho esta noche: la fisiología, los adaptadores y las autoridades son los mismos de antes de medir; lo que cambió es que la medición dejó de correr sobre un punto que nadie declaró",
+  "why_that_matters": "es la única familia con autoridad viva de desarrollo, de modo que la cifra publicada decía lo contrario de lo que pasa en la única familia donde el núcleo manda algo"
+}

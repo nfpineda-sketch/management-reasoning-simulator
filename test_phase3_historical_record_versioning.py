@@ -134,7 +134,16 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: vacío— y lo que esta constante protege no cambia: cualquier movimiento POSTERIOR vuelve a romperla.
 #: El valor anterior, por si hay que reconstruir la jornada:
 #:     af33858f6b792cef36fef22251b684c8abaa5c26378af268a4b61350f83d8e6b
-ALL_ENTRIES_DIGEST = "5c2a0da39cd9d97b34f27a687285f1210a74ad0a0b0f9195396e0449a4cd8a9c"
+#: *[2026-12-31, `TD-923`]* Se movió otra vez, y otra vez **declarando qué entró**: el índice pasó de 165 a **166**
+#: registros con **un** sucesor nuevo, `PHASE14_INTEGRATION_LEVEL_FIGURES_SUCCESSOR.json`
+#: (`INTEGRATION_LEVEL_FIGURES_MEASURED_V2`), que publica las tres cifras de `TD-862` recomprobadas sobre el árbol de
+#: hoy. Lleva `supersedes: null` por la misma razón que los dos de `TD-597`: su antecesor es texto publicado y
+#: comentarios de módulo, no un registro indexado, y va nombrado dentro del cuerpo con sus valores literales. Ninguna
+#: entrada anterior se reescribió —el diff del índice es de **6 líneas añadidas y 0 quitadas**—,
+#: `LEGACY_ENTRIES_DIGEST` no se movió y `index_problems()` sigue vacío.
+#: El valor anterior, el de esas mismas 165 entradas:
+#:     5c2a0da39cd9d97b34f27a687285f1210a74ad0a0b0f9195396e0449a4cd8a9c
+ALL_ENTRIES_DIGEST = "f01a6f1bf9c00f09dfeee2db9a00ee145a946a7638a5a98b3f51ebd13bd9ca88"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 
