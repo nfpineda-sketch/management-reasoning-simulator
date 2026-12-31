@@ -1,0 +1,118 @@
+{
+ "observables_the_core_effectively_governs": {
+  "in_the_resident_room": {
+   "count": 0,
+   "which": [],
+   "of": 17,
+   "fraction": "0 / 17",
+   "the_grant_names": [
+    "sbp",
+    "dbp",
+    "map"
+   ],
+   "but_the_gate_is_granted_today": false,
+   "failing_gate_conditions": [
+    "phase2_digest"
+   ],
+   "why": "con todas las banderas puestas la compuerta sigue cerrada: the live common core PHASE2_AMENDMENT_8 is not a certified member of the core lineage: CANDIDATE (active_core_certified)",
+   "and_only_in": "los minutos que la autoridad viva de desarrollo comprometiera, si pudiera armarse"
+  },
+  "in_the_faculty_lab": {
+   "count": 9,
+   "which": [
+    "crt",
+    "dbp",
+    "hemoglobin_g_dl",
+    "hr",
+    "lactate_mmol_l",
+    "map",
+    "respiratory_rate",
+    "sbp",
+    "spo2"
+   ],
+   "of": 17,
+   "fraction": "9 / 17",
+   "and_only_in": "un proceso que cumple las cinco condiciones de `candidate_lab.decide`"
+  },
+  "the_two_are_not_the_same_set": "la sala lleva `sbp`/`dbp`/`map`; el laboratorio lleva además la frecuencia cardíaca, la respiratoria, la saturación, el relleno, el lactato y la hemoglobina, y no lleva ninguna de las cuatro etiquetas ni la palabra de la consciencia"
+ },
+ "patients_the_core_sustains_entirely": {
+  "count": 0,
+  "why": "ninguno: en el mejor de los dos alcances quedan 8 de los 17 campos fuera del núcleo —cuatro etiquetas que no produce, tres celdas del gas que se niega a producir para este perfil y la palabra de la consciencia—, y la sala y el laboratorio no coexisten en un proceso",
+  "cases_with_any_core_value_at_all": [
+   "gi_bleed_57m",
+   "gi_bleed_72f"
+  ],
+  "cases_in_the_bank_with_a_registered_adapter": "15 (medido y publicado en la Fase 9; no se re-mide)"
+ },
+ "interventions_acting_on_a_real_mechanism": {
+  "orders_probed": 6,
+  "orders_that_reach_the_core_mechanism": [
+   "dos_unidades_de_sangre",
+   "inhibidor_de_bomba_de_protones",
+   "oxigeno_al_40_por_ciento",
+   "un_litro_de_cristaloide"
+  ],
+  "orders_that_move_at_least_one_quantity": [
+   "dos_unidades_de_sangre",
+   "inhibidor_de_bomba_de_protones",
+   "oxigeno_al_40_por_ciento",
+   "un_litro_de_cristaloide"
+  ],
+  "orders_the_registered_adapter_does_not_represent": [
+   "hemostasia_endoscopica",
+   "norepinefrina_a_10_mcg_min"
+  ],
+  "the_adapter_declares_it_maps": [
+   "fluid",
+   "blood",
+   "oxygen",
+   "ppi"
+  ],
+  "limit": "«actúa sobre un mecanismo real» se mide aquí sobre el NÚCLEO. Las dos que no mapea sí actúan sobre el motor heredado, y la norepinefrina además sobre la autoridad viva por su propia concesión, que no pasa por el adaptador"
+ },
+ "remaining_legacy_dependencies": {
+  "mechanisms_retired": 0,
+  "of": 26,
+  "reader_sites_per_row": {
+   "sbp": 109,
+   "dbp": 81,
+   "map": 40,
+   "hr": 44,
+   "spo2": 55,
+   "respiratory_support": 17,
+   "respiratory_rate": 32,
+   "work_of_breathing": 27,
+   "crt": 42,
+   "extremities": 27,
+   "mental_status": 67,
+   "peripheral_perfusion": 10,
+   "hemoglobin_g_dl": 7,
+   "lactate_mmol_l": 10,
+   "ph": 13,
+   "pco2_mm_hg": 9,
+   "bicarbonate_mmol_l": 9,
+   "arterial_pressure": 115,
+   "perfusion_and_capillary_refill": 51,
+   "heart_rate": 44,
+   "volume_and_haemoglobin": 7,
+   "lactate": 10,
+   "respiration_and_acid_base": 44,
+   "consciousness": 67,
+   "definitive_source_control": 11,
+   "deterioration_recovery_relapse": 5
+  },
+  "the_union_is_not_the_sum": "un sitio que lee dos campos del mismo dominio se cuenta una vez por campo: las filas no se suman entre sí"
+ },
+ "what_the_core_computes_and_nothing_reads": {
+  "in_the_room": 39,
+  "in_the_lab": 28,
+  "of": 42
+ },
+ "readers_consuming_a_common_result_through_a_view": 0,
+ "COMMON_CORE_RUNTIME_AUTHORITY": false,
+ "not_optimised": "el denominador es lo que el residente ve, no lo que el núcleo calcula: contar sobre el núcleo daría un porcentaje más alto y mediría otra cosa",
+ "status": "PROPOSED_EFFECTIVE_MATRIX_MEASUREMENT_NO_AUTHORITY_GRANTED_NO_SCREEN_CHANGED_NO_PARAMETER_CHOSEN",
+ "_cabeza": "b5579ab0efee945fd262be5b2af304d7fa4e8e87",
+ "_medido": "2026-12-31T07:4x UTC, bajo vista previa PHASE2_AMENDMENT_8"
+}
