@@ -14396,6 +14396,12 @@ encargo nombra, **los dos** se comportan igual.
 **Lo que lo cerraría**: una decisión docente sobre si la frecuencia respiratoria recuperada debe mover la saturación
 en el mapeo del opioide, o si la separación es deliberada.
 
+*[2026-12-31, `TD-2450`: medida. **Sí la mueve**, y cuánto es función de la fracción de la Enmienda 1; pero los dos
+objetivos docentes que recaen sobre ese único coeficiente **no se cortan**, así que la deuda no se cierra eligiendo
+un valor. La pregunta pasa a ser la **forma** del enlace, que es fisiología nueva:
+`docs/PHASE14_OPIOID_VENTILATION_OXYGENATION.md`. El segundo caso quedó medido y confirma lo que esta deuda
+afirmaba de los dos. Nada ejecutable cambió.]*
+
 ## TD-984 — La orden compartida de oxígeno es inerte en once casos, y eso no es una reanimación
 
 **ABIERTA (2026-12-31), hallazgo de paso de esta línea.** El oxígeno es la **única** intervención que toda familia
@@ -18259,3 +18265,110 @@ reproduce. Eso resuelve **este** caso y no el general: una línea cuya medición
 el digesto igual, y entonces hace falta decidir si la octava tanda recibe un registro **sucesor** o si esa prueba
 deja de afirmar reproducibilidad sobre una evidencia que crece. **No se decide aquí**: el registro sellado y su
 índice son de la línea de la octava tanda, y esta línea no reescribe nada sellado.
+
+## TD-2450 — `TD-983` medida hasta el fondo: un coeficiente lleva dos objetivos docentes y no se cortan
+
+**ABIERTA (2026-12-31), decisión docente pendiente sobre la FORMA del enlace, no sobre una magnitud.**
+`TD-983` dejaba como decisión docente «si la frecuencia respiratoria recuperada debe mover la saturación en el
+mapeo del opioide». Medido, esa pregunta tiene una respuesta que la deuda no podía anticipar: **sí la mueve, y
+cuánto es función de la fracción, pero ninguna fracción sirve**.
+
+Sobre el único coeficiente `hypoventilation_oxygenation_transmission_fraction` recaen dos objetivos de signo
+contrario, y la saturación es **monótona** en él en los dos regímenes (medido sobre 21 puntos: sin tratar nunca
+sube, con naloxona nunca baja):
+
+* **A**, `FD-P3-129`: en `opioid_35m`, sin tratar, SpO₂(60) ∈ [78, 88] % → **f ≤ 0,060621** (reproducido por
+  bisección, no copiado; `opioid_67f` da 0,233153, así que el varón **ata**);
+* **B**, lo que `TD-983` pide sin ponerle número: que la reversión restituya la saturación → **f ≥ 0,110859**
+  para llegar al 85 % al minuto 40, **f ≥ 0,278640** para el 90 %.
+
+En el techo de A la naloxona lleva al varón de 79,720 a **82,942 %**: sigue hipoxémico. A transmisión completa lo
+lleva a **97,449 %** y deja al paciente sin tratar en **SpO₂(60) = 25,249 %**, muy fuera de [78, 88].
+
+**Por qué, y cuál es el eslabón que falta.** El enlace es RELATIVO y SIMÉTRICO por declaración
+(`SYMMETRIC_RELATIVE_ALVEOLAR_LINK`) y está anclado al PaCO₂ de llegada, así que **toda** la hipoxemia de llegada
+—80 % y 84 %— queda sin atribuir, y la caída y la recuperación comparten magnitud. Separarlas exige una
+transmisión **asimétrica** o un componente **no ventilatorio** de la hipoxemia de llegada, es decir la ecuación
+**absoluta** del gas alveolar con su fracción de cortocircuito, y P2T-5 **excluye las dos por su nombre**.
+
+**Lo que lo cerraría**: una decisión docente sobre la forma del enlace, que es fisiología nueva, y no la
+selección de un valor. Medición y trazabilidad en `docs/PHASE14_OPIOID_VENTILATION_OXYGENATION.md`,
+`test_opioid_transmission_analysis.py` y `test_opioid_transmission.py` (24 pruebas).
+
+## TD-2451 — Declarar la transmisión del opioide cuesta **dos** campos, y el segundo es una magnitud no aprobada
+
+**ABIERTA (2026-12-31), declarada y no corregida.** `ventilated_oxygenation` necesita `respiratory_quotient`
+(P2T-5) para **existir** y lee `hypoventilation_oxygenation_transmission_fraction` (`PHASE2_AMENDMENT_1`) sólo
+para **escalarse**. Provocado, el núcleo lo dice: `CoreInvariantError: ... scales the hypoventilation ->
+oxygenation link, so it is declared only with it`. Los **dos** campos están en `None` en los **once** perfiles
+comprometidos, de modo que declarar la transmisión no es encender un interruptor: es adoptar también R, que el
+propio registro de parámetros marca «0.8 only as a `SYNTHETIC_PHYSIOLOGIC_REFERENCE` in probes; **not
+approved**». Sólo se identifica el cociente f/R, así que elegir uno fija el otro.
+
+`docs/PHASE3_MECHANISM_MATRIX.md` §3 ya midió y dijo que la compuerta es el cociente y no la fracción. Lo que
+esta línea añade es el **coste de la decisión** y la precisión que lo hace legible: la fracción `0` con el enlace
+declarado reproduce el perfil comprometido **bit a bit**, de modo que el estado comprometido de hoy es, en
+conducta, «fracción 0» y **no** «fracción 1 apagada». Las dos frases de la cabecera de `amendment_1.py` son
+ciertas y hablan de bases distintas; leerlas como una sola es lo que hace creer que hay un valor pendiente donde
+hay un enlace apagado.
+
+**Lo que lo cerraría**: que la decisión sobre el enlace nombre **los dos** campos, o que R deje de ser
+`SYNTHETIC_PHYSIOLOGIC_REFERENCE`. Ninguna de las dos es de esta línea.
+
+## TD-2452 — La consciencia del opioide no acompaña a la saturación en ninguna fracción, ni a SpO₂ 16 %
+
+**ABIERTA (2026-12-31), hallazgo de paso, declarado y NO corregido.** Medido sobre los dos casos de opioide, las
+siete fracciones y los 121 minutos de cada curso: `consciousness_level` toma **un solo valor** en toda la
+trayectoria, siempre. Con la transmisión completa y sin tratar, la saturación del varón cae a **16,272 %** al
+minuto 120 y el nivel de consciencia es el mismo que al llegar.
+
+**Lo que esto NO afirma.** No se afirma que sea un defecto: la cadena presión → flujo → entrega → carga que la
+Enmienda 7 midió tiene su propio canal, y la hipoxemia de esta familia puede no alcanzarlo por el camino que esa
+enmienda declaró —`CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue abierta y el sustrato sigue sin canal—. Se declara
+porque es la lectura que un docente vería junto a la saturación, y porque una prueba lo **fija**: si algún día la
+consciencia sí se mueve, la prueba lo dirá en vez de que pase inadvertido
+(`test_c5_la_consciencia_no_se_mueve_en_ninguna_fraccion`).
+
+**Lo que lo cerraría**: medir por dónde entra —o no entra— la hipoxemia del opioide al canal neurológico común,
+que es trabajo de la línea de los mecanismos comunes y no de ésta.
+
+## TD-2453 — El techo de la región aprobada no es robusto, y la etapa que lo reproduce lo hereda
+
+**ABIERTA (2026-12-31), declarada y no corregida; es la condición que `FD-151` ya había puesto, reproducida.**
+La región f ∈ [0; 0,060621] está clasificada `CONDITIONAL_DEVELOPMENT_REGION`: su borde se midió con la
+profundización del opioide a **una** tasa sintética comprometida (`DEEPENING_PER_MIN = 0,005`) y «is valid only
+there». Esta línea **reprodujo el borde** por bisección sobre esa misma tasa, de modo que la cifra 0,060621 que
+publica hereda entera la condición: una profundización más rápida admite una fracción menor, no hay intervalo
+declarado de la tasa, y las dos tasas exploratorias de las sondas de migración no son evidencia.
+
+**Por qué importa aquí.** El resultado de `TD-2450` —que los dos objetivos no se cortan— se apoya en un techo
+condicional. La **dirección** del resultado no depende de él (a transmisión completa el paciente sin tratar cae a
+25 %, que ningún valor de la tasa rescata), pero el **factor** publicado —1,83 ×, 4,60 ×— sí.
+
+**Lo que lo cerraría**: declarar un intervalo de la tasa de profundización y volver a derivar la región sobre él,
+que es la decisión que `FD-151` dejó abierta.
+
+## TD-2454 — Tres pruebas de `test_review_package.py` fallan en la rama de integración, y no son de esta línea
+
+**ABIERTA (2026-12-31), hallazgo de paso, declarado y NO corregido; medido en los dos sentidos.** Al correr el
+bloque de documentos generados que el selector pide, `test_review_package.py` da **3 fallas y 43 pases**. Se
+comprobó que **no son de esta línea**: las mismas tres fallan sobre el punto de partida **sin modificar**
+(`9746811c`, árbol limpio en un worktree aparte), con el mismo conteo.
+
+| prueba | qué dice |
+|---|---|
+| `test_j4_el_opioide_queda_abrible_y_la_region_conjunta_no` | `KeyError: 'PHASE4_OPIOID_REVIEW_SET.json'`: el conjunto del opioide ya **no** figura entre los que esperan revisión, porque el censo lo lee como superado o como ya revisado |
+| `test_b3_los_veredictos_existentes_conservan_su_no_verificado` | espera **4** conjuntos con registro humano no verificado y encuentra **3** |
+| `test_i4_el_registro_fija_el_documento_que_describe` | el `document_sha256` sellado (`b62f2abb…`) no es el del documento de hoy (`0c678bd8…`) |
+
+Las tres apuntan al mismo movimiento: un registro humano o un sucesor entró en `docs/revision/` y las guardas
+que cuentan conjuntos y fijan el digesto del paquete no se movieron con él. `docs/PAQUETE_REVISION_CLINICA_HUMANA.md`
+**sí** está sincronizado con su generador —el regenerador de documentos derivados lo deja intacto—, así que lo
+desalineado es el **registro sellado** respecto del documento, no el documento respecto del código.
+
+**Por qué se declara aquí y no se corrige.** `docs/revision/` sólo crece y nunca se reescribe, y el paquete de
+revisión y su registro son de la línea que los posee. Esta línea no toca ningún registro sellado y no inventa un
+conteo. Se declara para que el fallo no pase por un efecto de esta rama.
+
+**Lo que lo cerraría**: que la línea dueña del paquete de revisión publique un registro **sucesor** con el
+digesto de hoy y actualice el conteo de conjuntos con registro humano no verificado.
