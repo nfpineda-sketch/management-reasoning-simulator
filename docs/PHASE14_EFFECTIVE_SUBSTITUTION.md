@@ -221,6 +221,15 @@ El mandato lo pide con estas palabras: *«No las actualices sin evidencia de int
 * Sin el dominio en el estado el motor heredado no puede correr (`TD-2053`).
 * Ninguna de estas configuraciones es validación clínica, y ninguna persona docente ha revisado nada de esto.
 
+Rojos que **no** son de esta etapa, clasificados corriendo el mismo conjunto de 34 archivos sobre el árbol base
+`1bce2769`, con la misma vista previa y el mismo orden, y comparando: los cuatro controles negativos de
+`test_phase12_gi_matrix` (`test_d1`, `test_d2`, `test_d4`, `test_h1`), `test_phase4_opioid_consolidation::test_a3`,
+`test_phase5_routing_priority::test_d1` y `::test_d3`, y los dos errores de preparación de
+`test_phase3_site_isolation` (`test_k3`, `test_k4`), que quedan declarados en `TD-2055`. En el árbol base el conjunto
+de rojos es **el mismo**. Y los diecisiete archivos de la vía del tono, que son rojos sin la vista previa por diseño,
+dan **exactamente** lo mismo en los dos árboles: 23 fallas, 508 pasadas, 25 saltadas y 16 errores, con los mismos
+nombres.
+
 ## 7 · Dónde está la evidencia
 
 * La capa: `substitution_site/__init__.py`; el único cruce, `runtime_authority.authority_turn`.

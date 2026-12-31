@@ -17284,3 +17284,29 @@ de autoridad—, y la octava se exige exactamente al sujeto que sí lo es.
 
 **Lo que lo cerraría**: un segundo dominio con autoridad viva, que hoy no existe (`perfusion` está registrado y **no**
 vivo), y la segunda llamada sobre `gi_bleed_72f`, que sólo cuesta tiempo de ejecución.
+
+## TD-2055 — Dos pruebas del sitio del par dan error de preparación en una corrida grande y pasan en una pequeña
+
+**Estado: abierta, defecto real y medido, PREVIO a esta línea, sin reparar y sin causa identificada.** Hallado al
+verificar esta etapa, y **clasificado contra el árbol base** antes de atribuirlo:
+`test_phase3_site_isolation::test_k3_the_dormant_evaluation_leaves_the_state_the_readers_read_byte_identical_and_
+writes_no_overlay` y `::test_k4_the_candidate_word_may_differ_from_the_live_word_and_the_artifact_says_so_without_
+changing_the_live_one` dan **ERROR en la preparación** —no una falla: la excepción es de la `fixture` `infusion`, que
+`test_phase3_pair_site` comparte y que levanta un encuentro real— cuando se corren dentro de un conjunto de 34
+archivos, y **pasan** en cada conjunto más pequeño que se probó.
+
+**Lo que está medido, y lo que no.** La misma corrida de 34 archivos sobre el árbol base `1bce2769`, con la misma
+vista previa y el mismo orden, da **los mismos dos errores** y las mismas siete fallas: el defecto **no lo introduce
+esta etapa**. En la dirección contraria, los tres conjuntos que se probaron dan verde:
+
+* los dos archivos de aislamiento solos (14 pruebas);
+* con `test_phase12_gi_matrix` y `test_phase3_case_trajectories` delante (102 pasadas);
+* con `test_review_package` y `test_candidate_lab_witness_reach` delante (62 pasadas), sobre el árbol base.
+
+**No se identificó el archivo que interactúa.** Aislarlo cuesta una bisección de corridas de entre 5 y 20 minutos
+sobre 34 archivos, y el defecto es de otra línea; se declara con lo que se sabe en vez de dejarlo sin nombre. No es
+`TD-1904` —aquello es un `SyntaxError` sobre un control positivo escrito en la raíz, y aquí la corrida es secuencial y
+de un solo hilo—, aunque la forma (rojo que depende de con quién se corre) es la misma familia de problema.
+
+**Lo que lo cerraría**: la bisección, y después o bien aislar el estado global que la `fixture` hereda, o bien
+declararla de alcance de función sobre un entorno propio.
