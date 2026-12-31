@@ -14941,3 +14941,80 @@ la lista de controles negativos que se manejaba, en las dos direcciones, y ambas
   estaba en la lista.
 * **Una** más, ajena a esta línea y avisada por el coordinador, volvió a serlo: `test_phase12_gi_matrix::test_h1`.
 
+## TD-1062 — Una guarda que no miraba nada dentro de un worktree de agente
+
+**CERRADA (2026-12-31) · defecto real, reparado en la fuente, en dos sitios.** El barrido que mide «quién podría leer
+la PaCO2» (`test_phase12_families_analysis.who_could_read_it`) y la guarda que mide «ningún lector de la aplicación lee
+la región del laboratorio» (`test_laboratory_write_site::test_d4`) se saltaban las copias del repositorio que un agente
+tiene abiertas comprobando `".claude"` sobre la ruta **absoluta**. Cuando el árbol medido **es** una de esas copias
+—que es donde corre un agente— la condición es cierta para todos los archivos y el barrido no mira ninguno.
+
+Lo medido: el primero devolvía **cero** importadores de las dos capas en un árbol donde hay trece; el segundo pasaba
+**por construcción**, con las dos listas vacías porque no se miraba nada. Ahora el filtro se mide relativo a la raíz
+del árbol —que es lo que quería decir— y cada barrido lleva un control de que no se quedó vacío, de modo que una
+guarda que no mire nada vuelva a fallar en vez de pasar.
+
+**Esto explica una anomalía que otra línea ya había registrado sin explicación:** la nota del 2026-12-30 en
+`docs/PHASE12_FAMILY_QUEUE_AND_PACO2.md` dice que la huella publicada «no reproducía ni en su propia rama».
+`8e8d4d44…` es el valor del barrido **vacío** y `64f3da88…` el de un árbol limpio. Con el filtro arreglado las dos
+clases de árbol dan el mismo número, y la huella pasa a `53a1ddb3…`: la única diferencia real frente a `64f3da88…` es
+que un arnés más —de prueba, de la línea del candidato del asma— importa la capa que publica la PaCO2. Fuera del
+código de prueba siguen siendo **cero** lectores en las dos capas, que es lo que el documento afirma.
+
+## TD-1063 — Tres inventarios del estado mental que se ampliaban a mano
+
+**CERRADA (2026-12-31) por regla medida.** Tres guardas decían lo mismo de tres maneras: una lista o un contador
+escrito a mano que cada línea nueva que nombra `mental_status` obliga a ampliar, y que ya llevaba tres o cuatro
+revisiones declaradas (`P3-211`, `TD-456`, `TD-491`, `FD-AUTHNE-01`, `P3-558`).
+
+* `test_phase3_dormant_record`: el delta iba por +1/+1, +2/+3, +4/+7. Medido hoy, 66 módulos con uso sintáctico, 153
+  sitios y 10 de sólo texto frente a 58, 136 y 9 del registro sellado. El delta se **mide**: el inventario sintáctico
+  sólo puede crecer, los lectores **ejecutables** del observable vivo no se mueven (32) y la tabla de lectores se
+  compara byte a byte, que es donde un lector de verdad aparecería. Medido al cerrarlo: la tabla y las cuatro
+  secciones de lectores son idénticas al registro sellado, que **no** se regenera.
+* `test_phase3_gi_preauthority_review`: harían falta **doce** sitios más, con otros **dos** que se MOVIERON —`TD-597`
+  llevó la lectura del arribo redactado de `phase5_families/arrival.py` a `runtime_shadow_families.py`, con la misma
+  clase, el mismo sitio y la misma consecuencia palabra por palabra—. La identidad se compara por una regla: ningún
+  sitio declarado desaparece sin un gemelo idéntico, un sitio nuevo no puede ser lector del encuentro vivo (o no es
+  ejecutable, o lee el arribo **redactado** del banco), y el censo de lectores vivos no cambia ni en total ni por clase.
+* `test_phase3_tone_review_records::test_c2`: seis módulos raíz posteriores al 2026-11-18 que faltaban en la lista de
+  declarados, nombrados uno por uno con su fecha de alta en el árbol. Es el patrón de `TD-180`.
+
+## TD-1064 — El escenario de ACS de dos registros sellados ya no reproduce
+
+**ABIERTA (2026-12-31) · exigiría sellar un registro SUCESOR, que esta línea no hace.** Con el arribo propio de cada
+paciente de ACS (`TD-597`), tres registros sellados dejan de reproducirse y las cuatro pruebas que lo comprueban
+quedan rojas. En los tres el contenido medido es correcto hoy y lo que falla es que **el registro es anterior**:
+
+* `PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json` (`test_phase3_tone_review_records::test_c3`, `::test_c3b`): de
+  los cinco escenarios sólo **ACS** no reproduce; FR-F, la sonda sintética, el edema y la embolia sí.
+* `PHASE3_COMMON_TONE_PROBES.json` (`test_phase3_tone_titration::test_f1`, ver `TD-1059`): los números de ACS difieren
+  en el cuarto decimal (`map_without` 77,7489 frente a 77,9869).
+* `PHASE3_WORKSHOP_ANCHORING.json` (`test_case_workshop_anchoring::test_a1`): el contenido reproduce **entero**; lo que
+  cambió es el digesto del **código generador**, porque `TD-597` tocó `phase5_families/arrival.py`. Tres rutas de
+  diferencia y ninguna es una medición.
+* `PHASE3_TRAJECTORY_PACKAGE.json` (`test_trajectory_package::test_a1`): reproduce salvo **dos decisiones clínicas
+  nuevas** (`C-D25`, `C-D27`, de «las cinco direcciones clínicas del 2026-12-30») que otra línea registró después y
+  que el constructor recoge con razón.
+
+El propio repositorio dice qué haría falta: un registro generado es inmutable y una representación nueva es un
+**registro sucesor** (`FD-RECORD-01..04`, `docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md`); `test_c3b` lo exige
+explícitamente. Sellar un sucesor de un conjunto que **una persona docente ya revisó** no es una reparación de código:
+es una decisión de quien es dueño de ese registro. Es la misma clase que quedó fuera para
+`test_integration_level_figures_successor::test_b7`.
+
+## TD-1065 — `app.py` ya no es byte a byte el de `demo-estable`
+
+**ABIERTA (2026-12-31) · DECISIÓN DE DESPLIEGUE, no tomada aquí.** `test_deployment_runbook::test_g1` comprueba que
+los cinco archivos que el runbook cita son idénticos entre `demo-estable` (`b3c9c58a`) y la cabeza de desarrollo,
+porque el runbook describe lo que la demostración sirve. Hoy **`app.py` diverge**: 104 inserciones y 4 supresiones.
+
+La guarda está haciendo su trabajo y el aviso es correcto. Medido, para que no se confunda de dueño: **96 de esas 100
+inserciones son anteriores a esta línea** y vienen de cuatro integraciones de otras líneas (`23b952e3`, `3617afc2`,
+`6e595f8c`, `92cdc1f6`); las **8** restantes son de esta cola larga y son el import que faltaba de `TD-1054`, un
+defecto de la aplicación. Sin ese arreglo la prueba estaría roja igual.
+
+**Lo que lo cerraría**: o actualizar `demo-estable` y la huella que el runbook nombra —un **despliegue**, que esta
+línea tiene expresamente prohibido—, o una decisión docente de que el runbook describa una cabeza distinta. Mientras
+tanto conviene dejarla roja: taparla sería apagar precisamente el aviso de que la demostración y el desarrollo se
+separaron.
