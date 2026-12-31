@@ -89,6 +89,12 @@ def _document_state(said: Mapping) -> tuple:
             raise CurricularSourceError(
                 f"a framework that declares {cp.VERIFIED} must say {' and '.join(missing)}: a verification nobody "
                 f"signed and dated is not a verification")
+        # And the date has to be a date. Non-empty was not enough: "not verified" is a non-empty string, and this
+        # gate is one of the two that decide ``may_read_evidence``. Each gate protects alone, so the same narrowing
+        # lives in ``curricular_program.declare_document``; the rule itself is that module's, not a second copy.
+        problem = cp.verification_date_problem(said.get("verified_on"))
+        if problem:
+            raise CurricularSourceError(problem)
     return state, cp.may_read_evidence(state)
 
 

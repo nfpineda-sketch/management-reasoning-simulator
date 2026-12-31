@@ -25,6 +25,7 @@ generate anything.
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Mapping, Sequence
 
 import curricular_behaviors as cb
@@ -68,6 +69,30 @@ def may_read_evidence(document_state: Any) -> bool:
     return str(document_state or "") in MAY_READ_EVIDENCE
 
 
+#: The shape of a verification date. It is the SAME shape this repository already requires in two other places --
+#: ``curricular_intake._a_date`` (which is stricter still: it also refuses a date in the future) and
+#: ``curricular_registry.approval_decision_of``, which refuses a faculty decision whose ``decided_on`` is not
+#: ``AAAA-MM-DD``. It is required HERE because this is the gate that decides ``may_read_evidence``, and until
+#: 2026-12-31 it asked only that the field be non-empty: the two provisional declarations of the adaptability test
+#: carry ``verified_on="not verified"``, which is a non-empty string, so a declaration could claim ``VERIFIED``
+#: with a sentence that denies its own verification and buy the right to read a real encounter's evidence.
+#: Measured, not supposed. This narrows that claim and nothing else; it does not read the document, it does not
+#: judge who signed it, and no declaration of this repository changed state because of it.
+_VERIFICATION_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def verification_date_problem(value: Any) -> str | None:
+    """Why this is not a verification date, or ``None``. Form only: whether the date is TRUE is not measurable
+    here, and nothing in this repository pretends otherwise."""
+    said = str(value or "").strip()
+    if not said:
+        return "a verification needs its date"
+    if not _VERIFICATION_DATE.match(said):
+        return (f"verified_on is a date in AAAA-MM-DD: {said!r} is not one. A declaration that claims {VERIFIED} "
+                f"with a sentence in place of a date is claiming a verification it also denies")
+    return None
+
+
 class ProgramError(ValueError):
     """A programme that cannot be declared as this flow requires."""
 
@@ -84,6 +109,10 @@ def declare_document(*, document_state: str = NOT_VERIFIED, **fields: Any) -> di
         raise ProgramError(f"a curricular document needs {', '.join(missing)}")
     if str(document_state) not in DOCUMENT_STATES:
         raise ProgramError(f"{document_state!r} is not a document state: {', '.join(DOCUMENT_STATES)}")
+    if str(document_state) == VERIFIED:
+        problem = verification_date_problem(fields.get("verified_on"))
+        if problem:
+            raise ProgramError(problem)
     return {name: str(fields[name]).strip() for name in DOCUMENT_FIELDS} | {
         "stage": STAGES[0], "approval": NOT_APPROVED, "document_state": str(document_state),
         "may_read_evidence": may_read_evidence(document_state),

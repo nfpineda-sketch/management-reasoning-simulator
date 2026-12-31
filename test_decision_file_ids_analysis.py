@@ -411,11 +411,12 @@ RANGOS_RESERVADOS = {
     # encima del mayor declarado, y con `TD-2306` declarado el (2250, 2299) queda por debajo--, así que se añade el
     # tramo libre siguiente, que es exactamente lo que `si_no_queda_ninguno` prescribe. No afloja ninguna guarda:
     # `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna declaración.
-    (2350, 2449): None,
     # `TD-2000`: el tramo del 2000 se parte en dos mitades de cincuenta por la misma razón medida que el del 1600
     # de cada mitad. Aquí se reclamó la mitad **baja**, que es la que el encargo reservó.
     (2000, 2049): "phase-14-clean-run",   # reclamado al abrir: TD-2000..TD-2005 son suyas
     (2250, 2299): "phase-14-successor-records",
+    (2350, 2399): "phase-14-curriculum",
+    (2400, 2499): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
