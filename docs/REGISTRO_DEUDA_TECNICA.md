@@ -15437,6 +15437,28 @@ así es lo que garantiza que **este ciclo no añade ningún rojo**. La contradic
 —actualizar el literal del pin, o declarar que ese documento no se regenera hasta que el linaje se promueva— **no es de
 este encargo**, pero ahora está medida en vez de sólo anotada.
 
+**Cómo se midió que este ciclo no añade ningún rojo, y por qué el primer intento no bastó.**
+La primera comparación se hizo sobre los **34** arneses que nombran los símbolos del registro de adaptadores, y dio
+base 2 rojos / 349 verdes contra 1 rojo / 359 verdes. Era verdad y era **insuficiente**: corriendo los **163** archivos
+del radio completo en las dos ramas aparecieron **nueve** rojos más que el subconjunto no veía --ocho de
+`test_phase12_families.py` y uno de `test_trajectory_package.py`--, porque esos arneses llegan al registro por
+importación transitiva y no por su nombre. El criterio transitivo tampoco sirve de filtro: **491** de los arneses del
+árbol alcanzan alguno de los módulos tocados, que es prácticamente toda la suite. Con los nueve cerrados, la
+comparación final sobre los mismos 163 archivos da **309 rojos míos contra 310 de la base, con los mismos 136 errores,
+y la diferencia es exactamente de signo contrario**: cero rojos nuevos y uno menos
+(`test_integration_level_figures_successor.py::test_b7`, que este ciclo arregló escribiendo el sucesor). Las cifras
+absolutas de esa corrida no significan nada por sí solas --163 archivos en un mismo proceso se contaminan entre ellos--
+y sólo vale la diferencia, que es para lo que se corrió en las dos ramas con la **misma** lista y el **mismo** orden.
+
+**Cruce medido con la rama hermana `phase-14-level3-tail`.**
+Cuando empezó este ciclo esa rama no estaba publicada y el cruce no se podía medir; al cerrarlo sí. La intersección de
+los dos diffs es de **10 archivos**, y un *merge* de prueba sólo da conflicto en **2** de ellos: este registro de deuda
+--que las dos ramas sólo amplían por el final-- y `docs/PHASE12_RECONCILIACION_SUCESORA.md`, que es **generado** y se
+resuelve regenerándolo. Los otros ocho se tocan en regiones distintas. Lo que sí conviene decir antes de cualquier
+integración es que esa rama **borra `test_adapter_point_contract.py`** (+0 −416) y reescribe
+`runtime_shadow_families.py` (+34 −271), mientras este ciclo añade a los dos (+11 −6 y +11 −5): ahí no hay conflicto
+textual pero sí una decisión de orden de integración, y **no es de este encargo**.
+
 **Rojos previos que este ciclo NO tocó y que siguen en pie.**
 `test_authority_halted_by_candidate_lineage.py::test_a2` espera `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V13` y la
 concesión viva es la **V14**: falla igual en el árbol base `5af260fb`, y ni ese arnés ni el módulo de la concesión
