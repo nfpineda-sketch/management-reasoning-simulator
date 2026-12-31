@@ -157,6 +157,9 @@ class OwnedObservable(dict):
         self._window = 0
         self._door = 0
         self._refused: list = []
+        #: Los campos que LA CAPA escribio por la derivacion declarada, no el motor heredado. El veredicto de
+        #: cierre lo necesita para no acusar de fuga lo que puso ella misma, y el VALOR se recomputa al cerrar.
+        self._derived_fields: set = set()
 
     # -- la ventana y la puerta ---------------------------------------------------------------------------
     @property
@@ -201,6 +204,10 @@ class OwnedObservable(dict):
                 derived = None
             if derived is not None:
                 dict.__setitem__(self, str(field), derived)
+                # Se anota: el veredicto de cierre tiene que saber que este valor lo puso LA CAPA, por la
+                # derivacion declarada, y no el motor heredado. Si no lo supiera, lo acusaria de fuga --y lo
+                # acuso al medirlo--. Lo que se anota es el nombre; el VALOR se recomputa al cerrar.
+                self._derived_fields.add(str(field))
         self._refused.append({
             "how": how, "field": str(field), "value": value,
             "present_before": str(field) in self,
@@ -277,6 +284,7 @@ class OwnedObservable(dict):
         clone._owned, clone._window, clone._door = self._owned, self._window, self._door
         clone._derive = self._derive
         clone._refused = self._refused                               # la MISMA lista: una copia es el mismo turno
+        clone._derived_fields = self._derived_fields                 # y el mismo conjunto, por lo mismo
         return clone
 
     def __deepcopy__(self, memo: dict) -> "OwnedObservable":
@@ -412,6 +420,9 @@ class SubstitutionTurn:
         self.ownership = ownership
         self.route = str(route or "")
         self.baseline: dict = {}
+        #: Que campos del dominio ESTABAN al abrir el turno. `baseline` no lo dice: un campo ausente y uno con
+        #: valor `None` se leen igual, y la derivacion declarada solo puede CREAR un campo, nunca sustituir uno.
+        self.baseline_present: dict = {}
         self.arrived_with: dict = {}
         self.verdict: str = NOT_INSTALLED
         self.detail: str = ""
@@ -457,6 +468,7 @@ class SubstitutionTurn:
         state["observable"] = observable
         self._observable = observable
         self.baseline = dict(self.arrived_with)
+        self.baseline_present = {name: bool(presente) for name, presente in self._present().items()}
         observable.open_window()
         return self
 
@@ -525,9 +537,50 @@ class SubstitutionTurn:
                     f"el nucleo no escribio y sin embargo el dominio tiene valor: {point}")
         if point == self.baseline:
             return CARRIED, "nada se comprometio y el dominio vale lo que valia al abrir el turno"
+        derivado = self._carried_with_its_own_derivation(point)
+        if derivado is not None:
+            return CARRIED, derivado
         return (LEGACY_LEAKED,
                 f"el dominio cambio dentro del turno sin venir de la autoridad: {self.baseline} -> {point}"
                 + (f"; candidato escrito {written}" if written is not None else "; la autoridad no escribio"))
+
+    def _carried_with_its_own_derivation(self, point: Mapping) -> str | None:
+        """Si lo unico que separa al punto de la base es la derivacion que ESTA CAPA escribio. Si no, `None`.
+
+        Por que hace falta: el campo que la pantalla deriva (`map`) llega **ausente** y el motor heredado lo crea en
+        su primera escritura. Cuando esa escritura no aterriza, la capa escribe en su lugar la derivacion declarada
+        --`runtime_authority.derived_map`, la misma que el commit de la autoridad escribe-- para que el encuentro no
+        levante `KeyError` (`TD-2053`). Sin esto, el veredicto acusa de fuga un valor que puso la propia capa, y lo
+        acuso al medirlo en el brazo `substitute` del control negativo.
+
+        Que NO afloja: el valor se **recomputa** aqui sobre el punto de cierre y tiene que coincidir exactamente; el
+        campo tiene que estar en el conjunto que la capa anoto; tiene que haber estado **ausente** en la base --una
+        derivacion nunca sustituye un valor que ya estaba--; y **todos** los demas campos con dueno tienen que valer
+        lo que valian. Un `sbp` movido sigue siendo una fuga.
+        """
+        if not self._observable_derived_fields():
+            return None
+        derivados = self._observable_derived_fields()
+        for name in self.ownership.fields:
+            if name in derivados:
+                continue
+            if point.get(name) != self.baseline.get(name):
+                return None
+        detalle = {}
+        for name in sorted(derivados):
+            if self.baseline.get(name) is not None or self.baseline_present.get(name):
+                return None                                          # ya estaba: una derivacion no lo sustituye
+            esperado = display_derivation(name, point)
+            if esperado is None or point.get(name) != esperado:
+                return None
+            detalle[name] = esperado
+        return ("nada se comprometio; el dominio vale lo que valia al abrir y los campos que la pantalla DERIVA los "
+                f"escribio esta capa con la derivacion declarada, recomputada al cerrar: {detalle}")
+
+    def _observable_derived_fields(self) -> set:
+        """Los campos que la capa escribio por derivacion, leidos del observable instalado. Vacio si no hay."""
+        campos = getattr(self._observable, "_derived_fields", None)
+        return set(campos) if campos else set()
 
     def _written_this_turn(self) -> dict | None:
         """El candidato que la autoridad escribio en ESTE turno, leido de su propio registro. `None` si no escribio."""

@@ -1237,9 +1237,9 @@ def _why_the_lab_cannot_measure_the_eighth() -> dict:
                     any("authority" in text.lower() for text in problemas) or not decision.get("requested"),
                 "lab_problems": problemas[:4],
                 "registered_authority_domains": sorted(
-                    tuple(spec.fields) for spec in ra.AUTHORITY_DOMAINS.values()),
+                    [list(spec.fields) for spec in ra.AUTHORITY_DOMAINS.values()]),
                 "live_authority_domains": sorted(
-                    tuple(spec.fields) for spec in ra.AUTHORITY_DOMAINS.values() if spec.live)}
+                    [list(spec.fields) for spec in ra.AUTHORITY_DOMAINS.values() if spec.live])}
     except Exception as error:                                       # pragma: no cover
         return {"could_not_measure": f"{type(error).__name__}: {error}"}
 
@@ -1278,7 +1278,6 @@ def check_substitution(subject: Subject, probe: Probe) -> dict:
     rechazos = esa.refusal_rows(encendido)
     informes = [step["report"] for step in encendido["trail"][1:] if step.get("report")]
     sitios = sorted({str(row["written_from"]).rsplit(":", 1)[0] for row in rechazos})
-    pantalla_apagada = comparado["runs"]["off"]
     gobernados = [step for step in encendido["trail"][1:]
                   if (step.get("report") or {}).get("verdict") == "CORE_GOVERNED"]
 
@@ -1300,12 +1299,11 @@ def check_substitution(subject: Subject, probe: Probe) -> dict:
         faltan.append("the_overwrite_mechanism_stops_firing")
     if not (comparado["same_points"]["substitute"] and comparado["same_committed"]["substitute"]):
         faltan.append("the_resident_sees_the_same_patient")
-    # Y la pantalla: el numero del nucleo LLEGA a lo que el residente lee, y no vuelve a ser sobrescrito.
-    punto = encendido["trail"][-1]["point"]
-    en_pantalla = f"{punto.get('sbp')}/{punto.get('dbp')}"
-    medido["on_the_screen"] = {"looked_for": en_pantalla,
-                               "found_with_the_layer": en_pantalla in encendido["screen"],
-                               "found_without_it": en_pantalla in pantalla_apagada["screen"],
+    # Y la pantalla: el numero del nucleo LLEGA a lo que el residente lee, y no vuelve a ser sobrescrito. La medida
+    # la toma `comparison` con el `at` vivo; aqui solo se lee, porque el `at` no sobrevive a la serializacion.
+    medido["on_the_screen"] = {"looked_for": comparado["point_on_the_screen"]["substitute"]["looked_for"],
+                               "found_with_the_layer": comparado["point_on_the_screen"]["substitute"]["found"],
+                               "found_without_it": comparado["point_on_the_screen"]["off"]["found"],
                                "core_governed_turns": len(gobernados)}
     if not (medido["on_the_screen"]["found_with_the_layer"] and len(gobernados) >= 3):
         faltan.append("the_value_on_the_screen_is_the_core_s_written_candidate")

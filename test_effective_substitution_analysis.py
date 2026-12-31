@@ -236,6 +236,19 @@ def presence(run: Mapping) -> list:
 # =================================================================================================================
 # 3 · la comparacion que importa: el mismo recorrido con y sin la capa
 # =================================================================================================================
+def point_on_the_screen(run: Mapping) -> dict:
+    """Si la presion del ultimo paso LLEGA al texto que el residente lee. Se mide con el `at` vivo, aqui.
+
+    Es la mitad que el mandato pide aparte --«el valor producido por el nucleo llega a la pantalla y no vuelve a ser
+    sobrescrito silenciosamente»--: que la escritura heredada no aterrice no demuestra todavia que lo que queda se
+    vea.
+    """
+    punto = run["trail"][-1]["point"]
+    texto = f"{punto.get('sbp')}/{punto.get('dbp')}"
+    return {"looked_for": texto, "found": texto in (run.get("screen") or ""),
+            "screen_characters": len(run.get("screen") or "")}
+
+
 def comparison(monkeypatch: Any, store: Any, *, case: str = CASES[0], modes: Sequence = ("off", "substitute")) -> dict:
     """El MISMO recorrido bajo cada modo. Lo que se compara es el estado del paciente paso a paso, no un resumen."""
     runs = {}
@@ -247,7 +260,8 @@ def comparison(monkeypatch: Any, store: Any, *, case: str = CASES[0], modes: Seq
             "same_points": {name: points(run) == points(base) for name, run in runs.items()},
             "same_committed": {name: run["committed"] == base["committed"] for name, run in runs.items()},
             "counters": {name: run["counters"] for name, run in runs.items()},
-            "refusals": {name: refusals(run) for name, run in runs.items()}}
+            "refusals": {name: refusals(run) for name, run in runs.items()},
+            "point_on_the_screen": {name: point_on_the_screen(run) for name, run in runs.items()}}
 
 
 def summary(comparado: Mapping) -> dict:
@@ -300,7 +314,14 @@ def negative_control(monkeypatch: Any, store: Any, *, case: str = CASES[0], step
                      "the_value_moved_from_the_arrival": run["trail"][-1]["point"] != run["trail"][0]["point"]}
     return {"case": case, "breaker": "AuthoritySite.minute prepares no state (the core writes nothing)",
             "arms": arms, "what_each_arm_proves": dict(WHAT_EACH_ARM_PROVES),
-            "the_control_distinguishes": (arms[ARM_OFF]["the_value_moved_from_the_arrival"]
+            # HALLAZGO declarado, no supuesto: comparar los NUMEROS de los dos primeros brazos **no** distingue
+            # sustituir de corregir. En el primer turno pueden coincidir --el motor heredado no mueve la presion en
+            # esos minutos y la media sale de la misma formula--, y han coincidido al medirlo. Por eso el control
+            # necesita el TERCER brazo: lo que distingue es la AUSENCIA del campo, no su valor.
+            "numbers_alone_distinguish_off_from_substitute":
+                arms[ARM_OFF]["point"] != arms[ARM_SUBSTITUTE]["point"],
+            "what_distinguishes": "the absence of the field in the withheld arm, never the number",
+            "the_control_distinguishes": (arms[ARM_OFF]["the_domain_has_a_value"]
                                           and not arms[ARM_WITHHELD]["the_domain_has_a_value"])}
 
 

@@ -79,7 +79,15 @@ Las tres fueron hallazgos de la página real, no diseño previo:
    intacta y la sombra se niega a mapearla (`observable.map live 65 / arrival None`). Lo que se escribe en su lugar es
    `runtime_authority.derived_map`, **la misma** derivación que la pantalla hace y que el commit de la autoridad
    escribe: no se elige ni se inventa ningún número.
-3. **La propiedad se pide en la ruta de tiempo clínico también.** En esa ruta el sitio todavía no existe cuando la
+3. **El veredicto tuvo que aprender a reconocer la derivación que escribe la propia capa.** El detector acusó de
+   fuga el `map` derivado en el brazo `substitute` del control negativo —y tenía razón en sospechar: alguien había
+   escrito un campo del dominio sin que la autoridad lo comprometiera—. El camino nuevo es **estrecho a propósito**:
+   el valor se **recomputa** al cerrar y tiene que coincidir exactamente, el campo tiene que estar en el conjunto que
+   la capa anotó al escribirlo, tiene que haber estado **ausente** al abrir —una derivación nunca sustituye un valor
+   que ya existía— y todos los demás campos con dueño tienen que valer lo que valían. Las tres direcciones que
+   muerden están probadas: un número puesto a mano por la puerta, un campo con dueño movido y una media que ya venía
+   en la llegada.
+4. **La propiedad se pide en la ruta de tiempo clínico también.** En esa ruta el sitio todavía no existe cuando la
    página abre el turno, así que la primera pregunta dejaba sus dos minutos de presión heredada sin cubrir. La capa
    pide el sitio ahí, que es idempotente y sólo ocurre cuando su bandera nombra un modo.
 
@@ -131,6 +139,12 @@ toca. Tres brazos sobre la página real:
 | **capa apagada** | un número, **movido** respecto de la llegada, con el reloj avanzado | hoy el valor aparece igual: lo calculó el motor heredado. La autoridad sólo lo estaba **corrigiendo** |
 | **`substitute`** | los dos números de la llegada, más la media **derivada** de ellos | la escritura heredada no aterriza: lo que queda no es lo que el motor calculó en este turno |
 | **`withheld`** | **nada**: ningún campo del dominio está presente | la sustitución es efectiva. Es la única prueba que distingue sustituir de corregir |
+
+Y lo que el control **no** demuestra, declarado porque se midió: comparar los números de los dos primeros brazos no
+distingue nada. En el primer turno **coinciden** —el motor heredado no mueve la presión en esos dos minutos y su media
+sale de la misma fórmula que la derivación declarada—, y así salió al medirlo. Lo que distingue es la **ausencia** del
+campo en el tercer brazo, nunca su valor. El propio control lo dice de sí mismo
+(`numbers_alone_distinguish_off_from_substitute`, `what_distinguishes`) y la prueba se lo exige.
 
 ### 3.3 · El hallazgo duro del control, declarado y no reparado
 

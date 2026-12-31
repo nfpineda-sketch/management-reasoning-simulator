@@ -198,6 +198,35 @@ def test_b5_the_point_the_resident_reads_is_the_authority_s_own_written_candidat
         assert "candidato escrito de la autoridad" in step["report"]["detail"]
 
 
+def test_b6_la_familia_entera_y_no_un_caso_la_segunda_hemorragia_digestiva_tambien(tmp_path):
+    """El hito pide una FAMILIA de extremo a extremo, no un caso. El segundo caso de la concesion, por separado.
+
+    Corre su propio recorrido completo porque un caso no demuestra al otro: las presiones de llegada son distintas y
+    las fases de la propia familia son condicionales (es el defecto que `GI_STAGE_3B_WHOLE_PICTURE_..._SUCCESSOR_2`
+    tuvo que declarar). Aqui se mide, no se supone.
+    """
+    patch = pytest.MonkeyPatch()
+    try:
+        comparado = med.comparison(patch, tmp_path, case=med.CASES[1])
+    finally:
+        patch.undo()
+    run = comparado["runs"]["substitute"]
+    resumen = med.summary(comparado)
+    assert run["halted"] is False, run["halt_reason"]
+    assert run["committed"], "la autoridad viva no abrio en el segundo caso: no hay dominio transferido que medir"
+    # Las mismas cuatro cifras del titular, sobre el otro paciente.
+    assert sorted({row["written_from"].rsplit(":", 1)[0] for row in med.refusal_rows(run)}) == \
+        ["family_engine.py::_surface"]
+    assert resumen["legacy_surface_calls_on"] == resumen["legacy_surface_calls_off"] >= 20
+    assert resumen["authority_reassertions_off"] >= 1 and resumen["authority_reassertions_on"] == 0, resumen
+    assert comparado["same_points"]["substitute"] is True, (med.points(run), med.points(comparado["runs"]["off"]))
+    assert comparado["same_committed"]["substitute"] is True
+    assert sub.LEGACY_LEAKED not in med.verdicts(run), med.verdicts(run)
+    # Y el numero del nucleo llega a la pantalla del residente.
+    assert comparado["point_on_the_screen"]["substitute"]["found"] is True, \
+        comparado["point_on_the_screen"]["substitute"]
+
+
 # =================================================================================================================
 # C · el control negativo: si el nucleo no escribe, el valor no aparece
 # =================================================================================================================
@@ -229,8 +258,13 @@ def test_c2_with_the_layer_the_value_that_remains_is_not_the_one_the_legacy_engi
     # calculo: en la llegada el estado no trae `map`, y quien lo creaba era el primer `_surface`.
     assert arm["arrival"]["map"] is None
     assert arm["point"]["map"] == ra.derived_map(arm["point"]["sbp"], arm["point"]["dbp"])
-    assert arm["point"] != control["arms"][med.ARM_OFF]["point"], "si coincidiera, la capa no estaria sustituyendo"
     assert set(arm["verdicts"]) <= {sub.CARRIED}, arm["verdicts"]
+    # Y lo que este brazo NO demuestra, declarado: comparar su numero con el del brazo sin la capa no distingue
+    # sustituir de corregir, porque en el primer turno pueden COINCIDIR --y al medirlo coinciden--. Lo que distingue
+    # es el tercer brazo: la ausencia del campo. El control lo dice de si mismo y aqui se exige que lo diga.
+    assert control["what_distinguishes"] == "the absence of the field in the withheld arm, never the number"
+    assert control["numbers_alone_distinguish_off_from_substitute"] is False, (
+        "si los numeros se separasen, seguiria sin ser la prueba: es una coincidencia del minuto, no un criterio")
 
 
 def test_c3b_the_legacy_engine_cannot_run_without_the_transferred_domain_and_that_is_declared(tmp_path):
@@ -374,3 +408,53 @@ def test_e1_the_matrix_figure_is_measured_and_not_updated(comparado, control):
     assert registro["is_not"] and "una actualizacion de la cifra de la matriz" in registro["is_not"]
     assert registro["summary"]["authority_reassertions_on"] == 0
     assert registro["negative_control"]["the_control_distinguishes"] is True
+
+
+# =================================================================================================================
+# F · el veredicto conoce la derivacion que ESTA CAPA escribe, y NO por eso perdona una fuga
+# =================================================================================================================
+def _turno(ownership_mode=sub.MODE_SUBSTITUTE, arrival=None):
+    """Un turno con su propiedad concedida, sobre un almacen minimo. Sin pagina: aqui se mide el VEREDICTO."""
+    store = {"state": {"observable": dict(arrival if arrival is not None else {"sbp": 88, "dbp": 54})}}
+    ownership = sub.Ownership(mode=ownership_mode, domain_id="pressure", fields=("sbp", "dbp"), derived=("map",),
+                              case_id=CASE, grant_id="GRANT_FOR_THE_TEST", reason="")
+    return store, sub.SubstitutionTurn(store, ownership, route="test")
+
+
+def test_f1_el_campo_derivado_que_la_capa_crea_no_se_cuenta_como_fuga_y_se_RECOMPUTA_al_cerrar():
+    """La reparacion del defecto que el control negativo destapo: el valor lo puso la capa, no el motor heredado."""
+    store, turno = _turno()
+    with turno:
+        store["state"]["observable"]["map"] = 999                     # la escritura heredada: no aterriza
+        store["state"]["observable"]["sbp"] = 70                      # tampoco
+    assert turno.verdict == sub.CARRIED, (turno.verdict, turno.detail)
+    assert store["state"]["observable"]["map"] == ra.derived_map(88, 54)
+    assert "recomputada al cerrar" in turno.detail
+
+
+@pytest.mark.parametrize("sabotaje", ["un valor que no es la derivacion", "un campo con dueno movido"])
+def test_f2_la_misma_via_NO_perdona_una_fuga_de_verdad(sabotaje):
+    """La direccion que muerde: el valor se recomputa, asi que un numero puesto a mano sigue siendo una fuga."""
+    store, turno = _turno()
+    with turno:
+        store["state"]["observable"]["map"] = 999
+        if sabotaje == "un valor que no es la derivacion":
+            # Alguien escribe la media POR LA PUERTA con un numero que no es la derivacion declarada.
+            with store["state"]["observable"].through_the_door():
+                store["state"]["observable"]["map"] = 42
+        else:
+            with store["state"]["observable"].through_the_door():
+                store["state"]["observable"]["sbp"] = 70
+    assert turno.verdict == sub.LEGACY_LEAKED, (turno.verdict, turno.detail)
+
+
+def test_f3_una_derivacion_nunca_SUSTITUYE_un_campo_que_ya_estaba():
+    """Y el limite estrecho: si la media ya venia en la llegada, el camino no se abre."""
+    store, turno = _turno(arrival={"sbp": 88, "dbp": 54, "map": 70})
+    with turno:
+        store["state"]["observable"]["map"] = 999
+        store["state"]["observable"]["sbp"] = 70
+    # Nada cambio --la escritura no aterrizo y la derivacion no se escribe sobre un campo que existe--, asi que el
+    # veredicto es el de siempre y NO el camino nuevo.
+    assert turno.verdict == sub.CARRIED and "recomputada al cerrar" not in turno.detail, turno.detail
+    assert store["state"]["observable"]["map"] == 70

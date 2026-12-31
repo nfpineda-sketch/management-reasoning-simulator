@@ -81,7 +81,8 @@ def test_a2_cada_sujeto_declara_lo_que_hace_falta_para_medirlo_y_su_modulo_exist
     assert dominios[0].transferred_domain == ("sbp", "dbp", "map") and dominios[0].kind == rsi.TRANSFERRED_DOMAIN
     for subject in rsi.SUBJECTS:
         assert (RAIZ / subject.publisher).is_file(), subject.id
-        assert subject.what.strip() and subject.kind in (rsi.LAB_READER, rsi.RECORD_LAYER, rsi.BOUNDARY)
+        assert subject.what.strip() and subject.kind in (rsi.LAB_READER, rsi.RECORD_LAYER, rsi.BOUNDARY,
+                                                        rsi.TRANSFERRED_DOMAIN)
         if subject.screen:
             modulo, funcion = subject.screen.split("::", 1)
             assert (RAIZ / modulo).is_file(), subject.screen
