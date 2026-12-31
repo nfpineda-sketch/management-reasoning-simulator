@@ -91,8 +91,8 @@ nivel; ordenan dentro de uno.
 |---|---|---|---|
 | `N4_SELLADO` | `sello` | **16** | sus bytes entran en un digesto que una prueba viva exige reproducir: enrutarlo exige una sucesión declarada y una decisión docente, como la que el lector de órdenes ya tuvo dos veces |
 | `N3_PERSISTENCIA` | `persistencia` | **4** | el valor llega a lo que se almacena: cambiarlo cambia la evidencia de la que cuelgan la traza determinista, las revisiones y los registros ya escritos |
-| `N2_BYTES_FIJADOS` | `bytes_fijados` | **12** | una prueba que abre este módulo fija un literal dentro de esta función: enrutarlo rompe esa prueba y hay que decidir si el literal se mueve |
-| `N1_PANTALLA` | `pantalla` | **65** | el módulo está en el cierre de imports de una pantalla: hay que comprobar el comportamiento real y no sólo las pruebas |
+| `N2_BYTES_FIJADOS` | `bytes_fijados` | **13** | una prueba que abre este módulo fija un literal dentro de esta función: enrutarlo rompe esa prueba y hay que decidir si el literal se mueve |
+| `N1_PANTALLA` | `pantalla` | **64** | el módulo está en el cierre de imports de una pantalla: hay que comprobar el comportamiento real y no sólo las pruebas |
 | `N0_SIN_BLOQUEO_MEDIDO` | — | **18** | ninguno de los cuatro bloqueos: se podría enrutar sin tocar la persistencia, sin cambiar ninguna pantalla y sin mover ningún byte que una prueba exija |
 
 ### El orden de menor coste empieza por los 20 primeros
@@ -145,7 +145,7 @@ Fase 2 y con el mayor número de dependientes medido. El de la persistencia que 
 
 Y ese cero **no es un hallazgo**: `pantalla` es uno de los cuatro bloqueos, así que ningún lector alcanzado por una pantalla puede quedar sin bloqueo. Se dice para que el cero no se lea como una medición que no es.
 
-La respuesta que sí decide algo es el nivel siguiente: **65 sitios** cuyo único
+La respuesta que sí decide algo es el nivel siguiente: **64 sitios** cuyo único
 bloqueo medido es estar en una pantalla. No tocan la persistencia, ninguna prueba fija su texto y ningún digesto vivo cubre sus bytes. Enrutarlos exige comprobar el comportamiento real, no mover un byte sellado ni tocar un almacén.
 
 Los diez primeros de ese nivel, en el orden derivado:
@@ -155,11 +155,11 @@ Los diez primeros de ese nivel, en el orden derivado:
 - `clinical_physiology.py::cardioversion_transition`;
 - `runtime_authority_pair.py::PairAuthorityTransaction.commit`;
 - `runtime_authority_pair.py::PairDryEvaluator._shown`;
-- `runtime_authority.py::AuthoritySite._reassertion`;
 - `runtime_authority.py::AuthoritySite._no_advance`;
 - `generated_pe.py::_track_support`;
 - `runtime_authority_pair.py::legacy_point`;
 - `clinical_physiology.py::advance_beta_pharmacodynamics`;
+- `faculty_tone_review_ui.py::sensitivity_chart`;
 
 Ése es el primer lote que una decisión docente podría mirar: **no toca la persistencia, no rompe
 ninguna prueba de texto y no mueve ningún byte que un digesto vivo cubra.** Lo que sí exige es
@@ -241,7 +241,7 @@ cuántas condiciones se evalúan, no cuáles fallan: cuáles de las diez condici
 ## Apéndice · cómo se reproduce
 
 Arnés `test_integration_cost_analysis.py`; pruebas `test_integration_cost.py`. Esquema `integration_cost_v1`. Llamadas de IA:
-**0**. Huella de la medición: `7e7ef6690626ccf916a1a32ad1dd10c89b80ada7e26195845adef2afb0115a0c`.
+**0**. Huella de la medición: `7cc9298609c2bf04994c5d366051ead8b495dfe2e70ec8c75d56ecdb82ffabee`.
 
 La huella cubre lo que este documento enseña —el censo, los niveles, el orden, las compuertas y el alcance de las
 ocho piezas— y **no** la versión del código: cambia cuando cambia una medición, no cuando cambia el commit.
