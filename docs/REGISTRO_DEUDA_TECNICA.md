@@ -17266,3 +17266,140 @@ carrera lo habría cambiado, porque ese registro mide el archivo que había que 
 tocó, y sellar el sucesor de un registro ajeno mientras su línea está viva produciría dos representaciones del mismo
 cambio. Medido: las partes del código generador que difieren son exactamente dos, `runtime_shadow.py` (previa, ajena) y
 `test_eighth_certification_requirements_analysis.py` (de esta reparación).
+
+---
+
+## TD-2251 — Los dos registros históricos de la vía común del tono, sucedidos sin transferir la revisión humana
+
+**Estado:** CERRADA (2026-12-31) · **Rama:** `phase-14-successor-records` · **Autoriza:** mandato maestro del
+2026-12-31, apartado 5 («Autorizo resolver `TD-888`, `TD-1059`, `TD-1064` y otras sucesiones equivalentes mediante
+registros sucesores reproducibles… No transfieras automáticamente una aprobación clínica histórica a una representación
+cuyos resultados cambiaron»).
+
+**El problema, medido y no supuesto.** `docs/revision/PHASE3_COMMON_TONE_PROBES.json` y
+`docs/revision/PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json` dejaron de reproducirse:
+`historical_records.same_generating_code` es `False` en los dos. La causa es **una sola** y es anterior a esta línea:
+`1e74fed4` (`TD-597`, 2026-12-29) hizo que el adaptador de ACS ancle el arribo **del propio paciente** en vez de una
+referencia fija de la Fase 2. La guarda estaba haciendo su trabajo.
+
+**Lo delicado, y lo que esta línea NO hizo.** Al conjunto multiescenario **sí lo revisó una persona docente** el
+2026-11-18 (`FD-TONE-RATIFY-01` a `-09`: `ACCEPT` 1, `ACCEPT_WITH_LIMITATION` 3, `RECALIBRATE` 0, `REJECT` 1). Sellar su
+sucesor no es reparar un defecto de código, y **la ratificación no viaja**: el sucesor declara en su
+`certification_scope` que su alcance **excluye** esa revisión, que la revisión se refiere a la representación anterior
+—nombrada por su identificador y su digesto de archivo— y que **nadie ha revisado** la representación nueva. Su
+`set_id` es el del sucesor, de modo que el cargador de la pantalla docente lo **rechaza** y no puede abrirlo como si
+fuera el conjunto revisado; eso se comprueba en las dos direcciones.
+
+**La magnitud, corregida.** `TD-888` publicaba «sólo el minuto 3, 1 mmHg». Medido sobre el escenario de ACS: difieren
+**26 de los 31 minutos** mostrados (el 3, el 5, el 6 y del 8 al 30), y el último pasa de **122/77 (PAM 92)** a
+**118/75 (PAM 89)**. La ganancia de PAM del ciclo pasa de 16,41 a 14,41 mmHg al minuto 10 y de 16,48 a 14,40 al 30. Un
+resultado que se mueve 3 mmHg en la última lectura no es un resultado al que una aprobación anterior pueda seguir.
+
+**Lo entregado.**
+
+| | |
+|---|---|
+| sucesor de las sondas | `docs/revision/PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json` (`COMMON_TONE_PROBES_V2`), **78 diferencias, las 78 mediciones y las 78 de ACS**: `across_families` 1, `edge_case_matrix` 4, `family_probes` 73 |
+| sucesor del conjunto | `docs/revision/PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json` (`…FACULTY_REVIEW_SUCCESSOR_1`), **233 diferencias: 217 mediciones y 16 de identidad de origen** (4 escenarios × 4 campos que apuntan al sucesor de las sondas) |
+| constructor | `test_tone_successor_analysis.py`, con los **seis campos** que el mandato exige en un solo sitio para que los tres sucesores digan lo mismo |
+| guardas | `test_phase14_tone_successor_records.py` (20 pruebas) |
+| pruebas que vuelven a verde | `test_phase3_tone_review_records::test_c3` y `::test_c3b` (`TD-888`), y `test_phase3_tone_titration::test_f1` (`TD-1059`) |
+
+**Qué se endureció al tocarlo.** `test_c3` sigue exigiendo igualdad exacta de contenido, ahora contra la representación
+que el código de hoy produce de verdad, y **se le añadieron** tres exigencias que no tenía: que el sucesor exista
+sellado, que nombre al antecesor por su digesto de archivo y que declare que la revisión humana no viaja. `test_c3b`
+gana la dirección que faltaba: el refuso de `hr.write` también se prueba contra el **archivo real** del antecesor, con
+sus bytes comprobados antes y después. Y `test_f1` ya no compara contra el antecesor: compara contra la representación
+vigente y **registra al lado** la diferencia con la revisada, exigiendo que sea `False` para ACS y `True` para las otras
+tres familias — las dos direcciones.
+
+**Limitación declarada.** `GI_BLOOD_RESUSCITATION_LOW_END_RESPONSE` y las dos limitaciones del tono siguen donde
+estaban; esta línea no recalibra nada, no elige ningún testigo y no promueve ninguna enmienda.
+
+---
+
+## TD-2252 — El runbook de `demo-estable` describe la cabeza estable, en vez de exigir igualdad permanente
+
+**Estado:** CERRADA (2026-12-31) · **Rama:** `phase-14-successor-records` · **Autoriza:** mandato maestro del
+2026-12-31 («la separación entre `demo-estable` y desarrollo es deliberada. El runbook debe describir la cabeza estable
+correspondiente, no exigir igualdad permanente entre ambas ramas ni mantener una falla artificial»).
+
+**Lo que había.** `test_deployment_runbook::test_g1` exigía que los cinco archivos que el runbook cita fueran **byte a
+byte** los mismos en `demo-estable` (`b3c9c58a`) y en la cabeza de desarrollo, y se quedó roja a propósito desde
+`TD-916` cuando `app.py` divergió. La exigencia era un **proxy**: servía para que las otras seis pruebas del archivo
+pudieran leer el árbol de desarrollo y afirmar cosas de la demostración.
+
+**Lo que se hizo, y por qué es más estricto.** El proxy se sustituye por la cosa: `fuente(nombre)` lee el archivo **del
+objeto de git de la cabeza estable**, y las seis pruebas que leían el árbol de desarrollo pasan a leer esa cabeza. Antes,
+en cuanto las dos ramas se separaban, seis pruebas afirmaban del árbol equivocado. `test_g1` pasa a comprobar que los
+cinco archivos **existen** en esa cabeza, **qué diverge hoy medido** (`app.py`, +102 / −4; los otros cuatro byte a byte)
+y que el runbook lo **dice**; `test_g1b` comprueba que leer de la cabeza **muerde**, con un hecho inventado que no está
+y un archivo inexistente que levanta. El runbook gana la sección «0 bis», con la tabla medida y la frase de que la
+separación es deliberada; si otro de los cinco diverge, la guarda obliga a nombrarlo allí.
+
+**Lo que NO se tocó:** `demo-estable`, su despliegue y su seguimiento. Volver a desplegarla desde otra cabeza sigue
+siendo decisión docente y de despliegue, fuera de este alcance.
+
+---
+
+## TD-2253 — `FD-A8-01` y las referencias incompletas: la decisión real, documentada sin fabricar aprobaciones
+
+**Estado:** CERRADA (2026-12-31) · **Rama:** `phase-14-successor-records` · **Autoriza:** mandato maestro del
+2026-12-31 («Resuelve `FD-A8-01` y referencias incompletas mediante documentación de la decisión real, sin fabricar
+aprobaciones históricas»).
+
+**Medido.** De las **35** etiquetas de decisión que los cuerpos de concesión citan junto a la ruta del Decision File,
+**tres** no tenían fila: `FD-A8-01` (citada 6 veces en `runtime_pressure_grant.py`, `runtime_ne_grant.py` y
+`perfusion_view/grant.py`) y `FD-P9-01` y `FD-P9-10` (los dos extremos del rango que cita `perfusion_view/grant.py`).
+
+**La causa no es que falte una autorización.** Las dos decisiones **existen y están escritas**: la de la octava
+enmienda, en el campo `authorized` del registro sellado `docs/revision/PHASE2_AMENDMENT_8.json`, que cita textualmente
+el mandato docente del 2026-12-31; la del relleno capilar, en el encabezado de `docs/PHASE9_PERFUSION_GRANT.md`, que
+cita el punto 3 del mandato del 2026-12-29. Lo que faltó fue **asentarlas en el Decision File**, que dejó de recibir
+secciones el 2026-12-29 mientras el trabajo siguió.
+
+**Lo entregado.** La sección «FD-A8 y FD-P9» del Decision File, con cinco filas: `FD-A8-01` (la apertura de la enmienda,
+`CANDIDATE`), `FD-A8-02` (qué citan las tres concesiones al nombrarla: una **re-ligación pura de linaje**, no una
+aprobación de la fisiología), `FD-P9-01` (la concesión preparada y no activada), `FD-P9-10` (lo que esa preparación no
+concede y no se puede conceder por configuración) y **`FD-P9-02` a `FD-P9-09`, que no existen y no se escriben**:
+escribir ocho filas intermedias para que el rango cuadre sería fabricar ocho decisiones que nadie tomó. Cada fila dice
+de sí misma que **no certifica, no valida clínicamente, no aprueba ninguna magnitud y no amplía ninguna autoridad**.
+
+**La guarda, más estrecha.** `test_phase3_grant_supersession` declaraba que faltaba una etiqueta; ahora exige que el
+conjunto de citadas-sin-fila esté **vacío**, con su control positivo, y lo comprueba sobre los **tres** módulos de
+concesión del repositorio y no sólo sobre las versiones superadas de uno. Cierra la mitad de `TD-1302` que pedía la
+fila; la otra mitad —la lista cerrada de prefijos— ya se había cerrado antes.
+
+**No se tocó** ningún cuerpo de concesión: editarlo es emitir una versión, y las huellas están fijadas.
+
+---
+
+## TD-2254 — El sucesor del paquete de revisión del opioide: una sola cadena, y ninguna aprobación que transferir
+
+**Estado:** CERRADA (2026-12-31) · **Rama:** `phase-14-successor-records` · **Autoriza:** mandato maestro del
+2026-12-31, apartado 5 («Incluye los registros históricos del tono, sus sondas y el sucesor pendiente del opioide»).
+
+**Medido.** `docs/revision/PHASE4_OPIOID_REVIEW_SET.json` se selló con `PHASE2_AMENDMENT_5` vivo. Bajo el **mismo**
+código generador y la **misma** condición de la compuerta, la regeneración difiere en **un solo campo de contenido**:
+`summary.shadow_failures[0]`, el mensaje con que la compuerta de linaje se niega, que nombra `PHASE2_AMENDMENT_8` donde
+el sellado nombra `PHASE2_AMENDMENT_5`. Las otras dos rutas (`provenance.source_data_digest` y `record_digest`) son
+consecuencias de digesto. **Las dieciocho trayectorias son idénticas** (`differences(items, items) == []`), la
+clasificación sigue siendo `MAPPING_GAP` y ninguna cantidad clínica se movió.
+
+**Aquí no hay aprobación que no transferir, porque no la hubo.** El antecesor declara en
+`what_this_set_is_not.faculty_review` que **ninguna persona docente** revisó esas trayectorias. El sucesor **copia esa
+declaración** en vez de reescribirla y añade `the_predecessor_had_no_human_review_either: True`.
+
+**Lo entregado:** `docs/revision/PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json`
+(`OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_SUCCESSOR_1`), el constructor `test_opioid_successor_analysis.py`
+—reutiliza los seis campos y los medidores del constructor del tono, sin una segunda copia— y las guardas
+`test_phase14_opioid_successor_record.py` (6 pruebas). `test_phase4_opioid_consolidation::test_a3` vuelve a verde
+exigiendo igualdad exacta contra la representación vigente **y** que la diferencia con el antecesor esté acotada a ese
+único campo.
+
+**Detalle que importa para quien venga detrás:** este sucesor se selló **sin** la vista previa de certificación, porque
+la condición que su antecesor declara es la de la compuerta **negándose**. Por eso sus guardas viven en un archivo que
+**no** importa `lineage_gate` —ponérselo las saltaría justo en la corrida que las ejercita— y escriben las **dos** ramas:
+reproducción exacta en su condición, diferencia **acotada** en la otra. El campo
+`generated_under_the_certification_preview` del bloque de sucesión es un **hecho del sellado**, no una conveniencia:
+`False` aquí, `True` en los dos del tono.

@@ -524,6 +524,12 @@
       "record_digest": "0503574262a9786be20325f24a5f76f6190fe1a42fc08edba36920ed51d17004",
       "record_id": "COMMON_TONE_PROBES_V1"
     },
+    "PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "e67a2678296faf291cf52e655a7e621b301daee945da0f295923417f20b3fbb0",
+      "record_id": "COMMON_TONE_PROBES_V2",
+      "record_digest": "695807c550517ec4d7a40691619f6a971f2f9b6552d8867f7afa9e3f58fa4a19"
+    },
     "PHASE3_COMMON_TONE_RATIFICATION_CHECKPOINT.json": {
       "class": "VERSIONED",
       "file_sha256": "eb247570a78c665d7f8bd360b73700bba45bb1942bbeaa49f8b1323613c388d7",
@@ -541,6 +547,12 @@
       "file_sha256": "b856a479e31f86454a7b0295ab30856cca318f4f95ce51d7630e4c30e5b53855",
       "record_digest": "22ed59069e441aca96939ccf359ceec00a8bd55ddc0b182ff7bbcfcdd6e91487",
       "record_id": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW"
+    },
+    "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "38e4e73265a58d541a8fad0a06e075b943e62e25e4d7a6d952455b3bfc2d6f3c",
+      "record_id": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW_SUCCESSOR_1",
+      "record_digest": "7eb2d80a98fd50726cb695a16529f306e614a2e8968d695c1824edb391df79dc"
     },
     "PHASE3_DORMANT_PAIR_AUTHORITY.json": {
       "class": "LEGACY_UNVERSIONED",
@@ -813,6 +825,12 @@
       "file_sha256": "a1cefce0e4ec4ee480042653a43a5d5ae2f5a1d5e7673f896251fdff17a2e57c",
       "record_digest": "95925054b1ad930bc48b28e6845a26cc98ee15341bb77e70f0e457479fd6e3b0",
       "record_id": "OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_V1"
+    },
+    "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "92d72a076161ecd7658b95d931413791a68a0d9ec5731a5a66b012f967baebd0",
+      "record_id": "OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_SUCCESSOR_1",
+      "record_digest": "15f2c455381b1a51bd9d000158586f1fc61b74d5c464487a70d105bc2dc7acc3"
     },
     "PHASE5_GI_CLOSURE.json": {
       "class": "VERSIONED",

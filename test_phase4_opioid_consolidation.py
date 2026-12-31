@@ -13,6 +13,7 @@ import pytest
 
 import historical_records as hr
 import test_opioid_review_set as ors
+import test_opioid_successor_analysis as osr
 
 ROOT = Path(__file__).resolve().parent
 
@@ -48,33 +49,52 @@ def test_a2_the_record_is_sealed_and_pinned_by_the_index(loaded):
     assert entry["file_sha256"] == hr.file_sha256(ors.SET_PATH)
 
 
-def test_a3_a_regeneration_differs_only_in_what_the_preview_condition_decides(loaded):
+def test_a3_a_regeneration_equals_the_current_representation_and_differs_from_the_predecessor_in_one_field(loaded):
     """La regla del contrato, con la condición de la vista previa declarada en vez de escondida.
 
-    Bajo otro código generador, el registro almacenado es evidencia de lo que produjo aquel código y no se compara.
-    Bajo el mismo código, una regeneración es idéntica cuando la condición del linaje es la misma, y difiere
-    **exactamente** en las rutas que esa condición decide cuando no lo es. Que la diferencia esté acotada es lo que
-    se comprueba: si tocara una serie, un arribo o un título, esta prueba lo diría.
+    *[2026-12-31, `TD-2254`]* Esta prueba estaba **roja a propósito** y lo que decía era correcto: bajo el **mismo**
+    código generador y la **misma** condición de la compuerta, el registro publicado ya no es el que `build()` produce.
+    Lo medido: difiere en **un solo campo de contenido** —`summary.shadow_failures[0]`, el mensaje con que la compuerta
+    de linaje se niega, que nombra `PHASE2_AMENDMENT_8` donde el registro sellado nombra `PHASE2_AMENDMENT_5`— y de ahí
+    salen las otras dos rutas, que son consecuencias de digesto. **Las dieciocho trayectorias no se movieron.**
+
+    El mandato del 2026-12-31 autoriza sellar el sucesor, y la forma de la prueba **no se afloja**: se sigue exigiendo
+    igualdad exacta bajo el mismo código y la misma condición, sólo que contra la representación que ese código
+    produce de verdad, que es el sucesor. Y se **añade** lo que antes no se comprobaba: que el antecesor siga byte a
+    byte, que el sucesor lo nombre por su digesto de archivo, y que la diferencia esté acotada a **ese único campo**.
     """
     record = loaded["record"]
     if not hr.same_generating_code(record, ors.generating_code()):
         pytest.skip("otro código generador: una regeneración sería un registro sucesor, no una comparación")
-    built = ors.build()
-    difference = ors.regeneration_difference(record, built)
+    successor = osr.current_record()
     same_condition = (record["generated_under"]["the_lineage_gate_refused_the_active_core"]
                       == ors.current_condition())
     if same_condition:
-        assert difference == [], "el registro publicado no es el que genera build() bajo la misma condición"
+        # la igualdad exacta, contra la representación VIGENTE
+        assert ors.regeneration_difference(successor, osr.build_successor()) == []
+        # y la diferencia con el antecesor, acotada al único campo que la compuerta decide
+        medido = successor["succession"]["measured_differences"]
+        assert medido["fields_that_differ"] == 1 and medido["by_section"] == {"summary": 1}
+        assert [fila["path"] for fila in medido["every_field_that_differs"]] == ["/summary/shadow_failures[0]"]
+        mecanismo = successor["succession"]["mechanisms_or_anchors_that_changed"][0]
+        assert mecanismo["the_eighteen_trajectories_are_identical"] is True
+        assert mecanismo["no_clinical_quantity_changed"] is True
     else:
-        # La bandera de la vista previa sólo difiere si de verdad difiere: estar en la otra condición por tener el
-        # núcleo CERTIFICADO la deja igual —`None` en los dos— y entonces se mueven cuatro rutas, no cinco. Lo que
-        # esta prueba protege, que la diferencia esté ACOTADA a lo que la condición decide, se comprueba igual.
         flag = ".generated_under.core_certification_preview_requested"
         same_flag = (record["generated_under"]["core_certification_preview_requested"]
-                     == built["generated_under"]["core_certification_preview_requested"])
-        expected = sorted(path for path in ors.PREVIEW_DEPENDENT_PATHS if not (path == flag and same_flag))
-        assert difference == expected, \
-            f"una regeneración bajo la otra condición difiere en algo más que el linaje: {difference}"
+                     == (True if ors.current_condition() is False else None))
+        esperado = [".provenance.source_data_digest", ".record_digest",
+                    ".generated_under.the_lineage_gate_refused_the_active_core",
+                    ".summary.shadow_failures"] + ([] if same_flag else [flag])
+        assert sorted(ors.regeneration_difference(record, ors.build())) == sorted(esperado)
+    # el antecesor sigue siendo lo que era, y el sucesor lo nombra por su digesto de archivo
+    assert hr.record_problems(record) == [] and record["record_digest"] == ors.pinned_digest()
+    assert successor["provenance"]["supersedes"] == {"record": ors.SET_PATH.name,
+                                                     "file_sha256": hr.file_sha256(ors.SET_PATH)}
+    # y nadie revisó ninguna de las dos representaciones: no hay aprobación que haya viajado
+    alcance = successor["succession"]["certification_scope"]
+    assert alcance["the_predecessor_had_no_human_review_either"] is True
+    assert alcance["ratification_transferred"] is False and alcance["no_human_review_is_fabricated_here"] is True
 
 
 def test_a3b_the_preview_condition_is_declared_in_the_record(loaded):

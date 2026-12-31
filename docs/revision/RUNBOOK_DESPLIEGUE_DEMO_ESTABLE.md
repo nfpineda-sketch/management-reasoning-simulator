@@ -34,6 +34,38 @@ Hay además una huella que **no** pertenece a esta rama y que aparece en informe
 la de `fc4160e`, una cabeza de la rama de desarrollo. Si la ves en la portada, el despliegue está apuntando a
 desarrollo y no a `demo-estable`.
 
+## 0 bis. Qué describe este runbook, y qué **no** promete
+
+Este runbook describe **la cabeza estable**, `b3c9c58`, y nada más. Lo que dice de `app.py`, de
+`account_portal.py`, de `account_store.py`, de `build_identity.py` y de `requirements.txt` se lee **de esa cabeza**, no
+del árbol de desarrollo.
+
+**La separación entre `demo-estable` y la rama de desarrollo es deliberada.** La demostración es una versión congelada
+que se le enseña a alguien; el desarrollo es el encuentro del candidato del núcleo común. No se espera que coincidan, y
+este runbook **no** promete que coincidan: pedir igualdad permanente entre las dos ramas sería pedir lo contrario de lo
+que el proyecto quiere, y dejar una comprobación roja para recordarlo sería una falla artificial.
+
+Medido hoy, 2026-12-31, entre `b3c9c58` y la cabeza de desarrollo:
+
+| archivo que este runbook cita | ¿diverge? | medida |
+|---|---|---|
+| `app.py` | **sí** | +102 / −4 |
+| `account_portal.py` | no | byte a byte |
+| `account_store.py` | no | byte a byte |
+| `build_identity.py` | no | byte a byte |
+| `requirements.txt` | no | byte a byte |
+
+Qué significa, y qué no:
+
+- **no significa** que la demostración esté desactualizada ni que haya que desplegarla otra vez. Volver a desplegar
+  `demo-estable` desde otra cabeza es una **decisión docente y de despliegue** que este documento no toma;
+- **sí significa** que cualquier afirmación de este runbook hay que leerla contra `b3c9c58`. La guarda
+  `test_deployment_runbook` lee los cinco archivos **del objeto de git de esa cabeza** (`fuente`), de modo que lo que
+  comprueba es el árbol que la demostración sirve. Antes leía el árbol de desarrollo y exigía que los dos fueran
+  iguales: esa exigencia era un atajo, y desde que `app.py` divergió afirmaba del árbol equivocado;
+- si algún otro de los cinco archivos diverge en el futuro, la misma guarda obliga a **nombrarlo aquí**, de modo que
+  esta tabla no puede envejecer en silencio.
+
 **La huella no revela nada.** Son doce caracteres hexadecimales de un digesto: no llevan archivo, ni contenido, ni
 rama, ni commit, y no se pueden convertir de vuelta en ninguno de ellos. Por eso la portada puede escribirla **antes**
 del acceso, y por eso sirve para comprobar qué versión está servida sin entrar.

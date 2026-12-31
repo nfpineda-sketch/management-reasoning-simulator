@@ -128,13 +128,34 @@ def test_six_grants_are_registered_and_the_five_older_ones_are_what_they_were():
         tags = tuple(re.findall(r"FD-[A-Z0-9]+-\d+", reference))
         assert tags, (name, "una supersesion sin etiqueta de decision bien formada", reference)
         tags_of[name] = tags
-    # Y de las etiquetas citadas, CUALES estan de verdad en el Decision File. Hoy falta UNA y se declara en vez de
-    # pasar por protegida (`TD-1302`): `FD-A8-01`, que las tres concesiones de la octava re-ligacion citan y que no
-    # tiene fila. Escribir esa fila es un acto docente y no se inventa aqui. Si apareciera otra etiqueta sin fila,
-    # esta prueba lo dice; y el dia que `FD-A8-01` se registre, tambien -- y entonces este conjunto se vacia.
+    # Y de las etiquetas citadas, CUALES estan de verdad en el Decision File.
+    #
+    # *[`TD-1302` · `TD-2253`, 2026-12-31]* Aqui se declaraba que faltaba UNA, `FD-A8-01`, citada por las tres piezas
+    # de la octava re-ligacion. **Ya no falta**: el mandato del 2026-12-31 autorizo resolverla «mediante documentacion
+    # de la decision real, sin fabricar aprobaciones historicas», y la seccion «FD-A8 y FD-P9» del Decision File asienta
+    # la decision que de verdad existe -- el mandato docente del 2026-12-31, citado textualmente en el campo
+    # `authorized` del registro sellado de la enmienda -- diciendo que NO certifica, NO valida clinicamente, NO aprueba
+    # ninguna magnitud y NO amplia ninguna autoridad. El conjunto se vacia, y vacio es como se queda: a partir de aqui
+    # una etiqueta citada SIN fila pone esta prueba roja, que es mas estrecho que declararla.
     decision_file = (ROOT / "docs" / "COLA_DECISIONES_AI_ADVISOR.md").read_text(encoding="utf-8")
     sin_fila = sorted({tag for tags in tags_of.values() for tag in tags if tag not in decision_file})
-    assert sin_fila == ["FD-A8-01"], sin_fila
+    assert sin_fila == [], sin_fila
+    # Control positivo del recorrido, para que `== []` no pase por vacio: una etiqueta que nadie escribio nunca.
+    assert "FD-NUNCA-99" not in decision_file
+    # Y la otra mitad de `TD-1302`, que la lista cerrada tampoco cubria: las etiquetas que citan los cuerpos de
+    # concesion del repositorio ENTERO, no solo las superadas de este modulo. Eran tres sin fila -- `FD-A8-01`,
+    # `FD-P9-01` y `FD-P9-10` -- y son cero. `FD-P9-02` a `FD-P9-09` **no se fabricaron**: el cuerpo de la concesion
+    # del relleno capilar cita un rango de diez y la decision real se asento como documento de etapa, cosa que la
+    # propia seccion declara. Por eso se exige que las CITADAS esten, no que el rango cuadre.
+    citadas = {}
+    for modulo in ("runtime_pressure_grant.py", "runtime_ne_grant.py", "perfusion_view/grant.py"):
+        for linea in (ROOT / modulo).read_text(encoding="utf-8").splitlines():
+            if "COLA_DECISIONES_AI_ADVISOR.md" in linea:
+                for tag in re.findall(r"FD-[A-Z0-9]+-\d+", linea):
+                    citadas.setdefault(tag, set()).add(modulo)
+    assert {"FD-A8-01", "FD-P9-01", "FD-P9-10"} <= set(citadas), sorted(citadas)
+    assert sorted(tag for tag in citadas if tag not in decision_file) == [], sorted(
+        (tag, sorted(citadas[tag])) for tag in citadas if tag not in decision_file)
     assert grants.LIVE_GRANT_ID == walk[-1] and grants.LIVE_GRANT["grant_id"] == walk[-1]
     assert grants.LIVE_GRANT_FINGERPRINT == grants.LIVE_GRANT["fingerprint"]
     assert [item["grant_id"] for item in grants.REGISTERED_GRANTS if not grants.is_superseded(item["grant_id"])] == [walk[-1]]

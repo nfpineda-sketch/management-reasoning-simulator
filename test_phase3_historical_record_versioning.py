@@ -192,7 +192,34 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: movimiento POSTERIOR vuelve a ponerla roja, que es exactamente para lo que existe.
 #: El valor anterior, el de esas mismas 174 entradas:
 #:     7e747e7fda7f1d8c22ddb685525a3483494dad1d0d5f3aecfd7e62ca978517d8
-ALL_ENTRIES_DIGEST = "0366eea317ba7a08ec524706c5ee97a82a16dd895431ab2c830399bf58d139cb"
+#: *[2026-12-31, `TD-2251` y `TD-2254`, los registros sucesores]* Se movió otra vez, y otra vez **declarando qué
+#: entró**, medido contra `b78c0599`, que es donde se fijó el valor anterior: el índice pasa de 175 a **179** registros,
+#: con **0 entradas quitadas** y **0 entradas comunes reescritas** (comparadas una por una, no por el digesto). Se mueve
+#: **una sola vez** para las cuatro, porque las cuatro entraron el mismo día y antes de cualquier commit; publicar un
+#: valor intermedio sería publicar un estado que nunca estuvo en el historial. Las CUATRO que entran, nombradas una por
+#: una y no por un número:
+#:   · `PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json` (`COMMON_TONE_PROBES_V2`) — el sucesor de las sondas de la vía común
+#:     del tono, que `TD-597` obligó a sellar al hacer que el paciente de ACS ancle su propio arribo;
+#:   · `PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json`
+#:     (`COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW_SUCCESSOR_1`) — el sucesor del conjunto de revisión multiescenario,
+#:     construido sobre el sucesor anterior. **No lleva la revisión humana del antecesor**, y lo dice en su cuerpo;
+#:   · `PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json` (`OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_SUCCESSOR_1`) — el
+#:     sucesor del paquete de revisión del opioide. Difiere de su antecesor en **un solo campo**: el mensaje con que la
+#:     compuerta de linaje se niega nombra `PHASE2_AMENDMENT_8` donde el antecesor nombra `PHASE2_AMENDMENT_5`. Las
+#:     **dieciocho trayectorias son idénticas**, y **nadie revisó** ni el antecesor ni el sucesor, así que no hay
+#:     ninguna aprobación que pudiera viajar;
+#:   · `PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json` — **no es de esta línea**: entró en `acf35b5a` sin que esta
+#:     constante se moviera, así que esta línea la encontró ya roja en el árbol base. Se nombra porque recomputar el
+#:     digesto la cubre inevitablemente, y callarlo sería dar por propio un registro ajeno.
+#: Los tres antecesores siguen indexados con sus bytes y ningún pin anterior se editó; `LEGACY_ENTRIES_DIGEST` no se
+#: movió —sigue siendo el de las mismas 101 heredadas— e `index_problems()` sigue vacío. Lo que esta constante
+#: protege no cambia: cualquier movimiento POSTERIOR vuelve a ponerla roja.
+#: *[Defecto de esta misma línea, reparado antes de publicar]* El primer intento escribió en la CABECERA del índice una
+#: clave `entries_digest` que el contrato no tiene —`hr.entries_digest` recibe el índice **entero**, no su sección de
+#: registros, y llamarla con la sección devolvía el digesto de la cadena vacía—. La clave espuria se quitó, el índice
+#: quedó con **18 líneas añadidas y 0 quitadas**, y `index_problems()` no lo habría visto porque no valida claves de
+#: cabecera que el contrato no declara. Queda dicho en vez de corregido en silencio.
+ALL_ENTRIES_DIGEST = "17ed7a0ff50d43cc6f149c4a38efc848c00ca0d785ca69936584f7bd21d7a558"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

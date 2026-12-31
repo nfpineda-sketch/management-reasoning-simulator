@@ -819,7 +819,16 @@ def test_f1_the_same_orders_give_the_same_support_in_every_family_and_nothing_ce
         assert item["replays_exactly"] and item["support_is_the_closed_form"] and all(item["untouched_state"].values()), family
         assert item["no_tone_action_the_trajectory_is_unchanged"] is True, (family, "with no order nothing reads differently")
         certified = item["the_certified_single_start_is_unchanged"]
-        assert certified["writer"] == ["norepinephrine"] and certified["equal_to_the_certified_probe_record"] is True, (family, "the single start the faculty reviewed is the same, number by number")
+        assert certified["writer"] == ["norepinephrine"] and certified["equal_to_the_certified_probe_record"] is True, (family, "the single start is the same as the CURRENT representation, number by number")
+        # *[`TD-1059` · `TD-2251`, 2026-12-31]* La igualdad de arriba se mide contra la representación VIGENTE de las
+        # sondas -- el sucesor sellado, que es lo que el código de hoy produce -- y no contra el antecesor, que es
+        # evidencia de lo que produjo OTRO código. La diferencia con la representación que la persona docente SÍ
+        # revisó no desaparece: se registra, y esta línea exige que esté escrita y que diga la verdad. Para ACS es
+        # `False` por `TD-597` (el paciente ancla su propio arribo) y para las otras tres sigue siendo `True`.
+        assert certified["representation"] == "COMMON_TONE_PROBES_V2", family
+        assert certified["the_representation_the_faculty_reviewed"] == "COMMON_TONE_PROBES_V1", family
+        assert certified["equal_to_the_representation_the_faculty_reviewed"] is (family != "acs"), (
+            family, "el escenario de ACS SÍ se movió frente a lo revisado, y los otros tres no: las dos direcciones")
         assert item["pump_limited"] is (family in ("acs", "pulmonary_edema")) and item["educational_promotion"].startswith("BLOCKED" if item["pump_limited"] else "NOT_CLAIMED")
     low = families["low_tone_synthetic_probe"]
     assert low["support_is_the_closed_form"] and low["ordering_as_the_rates"] and low["the_certified_single_start_probe_is_unchanged"] and low["pressure_never_above_arrival"]

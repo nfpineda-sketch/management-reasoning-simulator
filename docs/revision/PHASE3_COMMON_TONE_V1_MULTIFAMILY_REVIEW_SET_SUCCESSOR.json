@@ -1,0 +1,4798 @@
+{
+  "audit": {
+    "decision_reference": "FD-TONE-01 to FD-TONE-12 (the pathway); the faculty request of 2026-11-18 (the review)",
+    "no_parameter_selected": true,
+    "no_physiology_change": true,
+    "no_witness_substituted": true,
+    "not_stored_with_the_items": [
+      "heart rate and capillary refill are not recomputed for these trajectories and are not stored with them",
+      "the tone state, flow, oxygen delivery, oxygen debt, consciousness and collapse state are model state: they are not stored with the items and never drawn"
+    ],
+    "selection": {
+      "excluded": [
+        {
+          "arrival_pressure": "106/64 mmHg",
+          "case_id": "opioid_35m",
+          "reason": "the exact certified trajectory can be generated and equals the stored probe, but it is not clinically meaningful for this question: the authored patient is normotensive (arrival 106/64 mmHg) and the case is a respiratory-depression physiology, so a vasopressor order has no indication and judging its pressure response would ask the reviewer about a response nobody would elicit",
+          "reproduced_exactly_from_the_certified_call": true,
+          "scenario": "opioid",
+          "status": "EXCLUDED"
+        },
+        {
+          "arrival_pressure": "142/86 mmHg",
+          "case_id": "asthma_49m",
+          "reason": "the exact certified trajectory can be generated and equals the stored probe, but it is not clinically meaningful for this question: the authored patient is already hypertensive (arrival 142/86 mmHg) and the case is a respiratory-failure physiology, so a vasopressor order has no indication and judging its pressure response would ask the reviewer about a response nobody would elicit",
+          "reproduced_exactly_from_the_certified_call": true,
+          "scenario": "asthma",
+          "status": "EXCLUDED"
+        }
+      ],
+      "optional_included": [],
+      "required": [
+        "FR-F",
+        "SYNTH",
+        "ACS",
+        "PULM-EDEMA",
+        "PE"
+      ]
+    },
+    "sensitivity_rule": {
+      "declared": "before any trajectory was looked at",
+      "map_span_mmhg": 10,
+      "meaning": "offered only where the pressure at the last minute, or the highest systolic pressure, differs by at least this much between the LOW and the HIGH setting",
+      "sbp_span_mmhg": 15
+    },
+    "sources": {
+      "ACS": {
+        "case_id": "acs_70f_left_main",
+        "case_id_equals_stored": true,
+        "causal_facts_equal_stored": true,
+        "family": "acs",
+        "first_point_is_the_authored_arrival": true,
+        "high_observed_equals_stored": true,
+        "low_observed_equals_stored": true,
+        "no_gap_and_no_failure": true,
+        "observed_equals_stored": true,
+        "recomputed": true,
+        "recomputed_with_the_certified_call_and_equal_to_the_stored_record": true,
+        "replays_exactly": true,
+        "source_file_sha256": "e67a2678296faf291cf52e655a7e621b301daee945da0f295923417f20b3fbb0",
+        "source_record": "docs/revision/PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json",
+        "source_record_digest": "695807c550517ec4d7a40691619f6a971f2f9b6552d8867f7afa9e3f58fa4a19",
+        "source_record_id": "COMMON_TONE_PROBES_V2",
+        "stored_run_replays_exactly": true,
+        "taken_from": "the certified harness call (test_tone_pathway_analysis.shadow_run: the family's registered mapping plus the declared reader, witness CENTER_REFERENCE, a start at 10 mcg/min at minute 5, read to minute 30), the call the stored family probe used",
+        "the_order_is_built": true,
+        "unmapped_reference_equals_stored": true
+      },
+      "FR-F": {
+        "displayed_pressure_at_the_reassessments_equals_the_stored_ones": true,
+        "first_point_is_the_authored_arrival": true,
+        "order_in_the_record": {
+          "operation": "start",
+          "rate": 10.0,
+          "type": "norepinephrine",
+          "units": "mcg/min"
+        },
+        "order_minute_in_the_record": 2,
+        "reassessment_minutes": [
+          2,
+          7,
+          17,
+          32
+        ],
+        "recomputed": false,
+        "source_file_sha256": "1178c5fee9908f838d85539d4e29fc89ca367b0f322fbc1dd8e33bf4ef8f6091",
+        "source_record": "docs/revision/PHASE3_FRF_TONE_V1_CANDIDATE.json",
+        "source_record_digest": "1d01730a69912f727046e310849927d40258e89103e0a354a2e3062586d568bd",
+        "source_record_id": "FR-F_TONE_V1_CANDIDATE",
+        "taken_from": "witnesses.CENTER_REFERENCE.per_minute, minutes 0 to 32, unchanged (nothing recomputed)",
+        "the_order_minute_and_rate_shown_are_the_record_s": true
+      },
+      "PE": {
+        "case_id": "pulmonary_embolism_61m",
+        "case_id_equals_stored": true,
+        "causal_facts_equal_stored": true,
+        "family": "pulmonary_embolism",
+        "first_point_is_the_authored_arrival": true,
+        "high_observed_equals_stored": true,
+        "low_observed_equals_stored": true,
+        "no_gap_and_no_failure": true,
+        "observed_equals_stored": true,
+        "recomputed": true,
+        "recomputed_with_the_certified_call_and_equal_to_the_stored_record": true,
+        "replays_exactly": true,
+        "source_file_sha256": "e67a2678296faf291cf52e655a7e621b301daee945da0f295923417f20b3fbb0",
+        "source_record": "docs/revision/PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json",
+        "source_record_digest": "695807c550517ec4d7a40691619f6a971f2f9b6552d8867f7afa9e3f58fa4a19",
+        "source_record_id": "COMMON_TONE_PROBES_V2",
+        "stored_run_replays_exactly": true,
+        "taken_from": "the certified harness call (test_tone_pathway_analysis.shadow_run: the family's registered mapping plus the declared reader, witness CENTER_REFERENCE, a start at 10 mcg/min at minute 5, read to minute 30), the call the stored family probe used",
+        "the_order_is_built": true,
+        "unmapped_reference_equals_stored": true
+      },
+      "PULM-EDEMA": {
+        "case_id": "pulmonary_edema_58m",
+        "case_id_equals_stored": true,
+        "causal_facts_equal_stored": true,
+        "family": "pulmonary_edema",
+        "first_point_is_the_authored_arrival": true,
+        "high_observed_equals_stored": true,
+        "low_observed_equals_stored": true,
+        "no_gap_and_no_failure": true,
+        "observed_equals_stored": true,
+        "recomputed": true,
+        "recomputed_with_the_certified_call_and_equal_to_the_stored_record": true,
+        "replays_exactly": true,
+        "source_file_sha256": "e67a2678296faf291cf52e655a7e621b301daee945da0f295923417f20b3fbb0",
+        "source_record": "docs/revision/PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json",
+        "source_record_digest": "695807c550517ec4d7a40691619f6a971f2f9b6552d8867f7afa9e3f58fa4a19",
+        "source_record_id": "COMMON_TONE_PROBES_V2",
+        "stored_run_replays_exactly": true,
+        "taken_from": "the certified harness call (test_tone_pathway_analysis.shadow_run: the family's registered mapping plus the declared reader, witness CENTER_REFERENCE, a start at 10 mcg/min at minute 5, read to minute 30), the call the stored family probe used",
+        "the_order_is_built": true,
+        "unmapped_reference_equals_stored": true
+      },
+      "SYNTH": {
+        "arrival_map_equals_stored": true,
+        "first_point_is_the_synthetic_baseline": true,
+        "map_before_the_order_equals_stored": true,
+        "map_with_support_equals_stored": true,
+        "map_without_support_equals_stored": true,
+        "recomputed": true,
+        "recomputed_with_the_certified_call_and_equal_to_the_stored_record": true,
+        "source_file_sha256": "e67a2678296faf291cf52e655a7e621b301daee945da0f295923417f20b3fbb0",
+        "source_record": "docs/revision/PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json",
+        "source_record_digest": "695807c550517ec4d7a40691619f6a971f2f9b6552d8867f7afa9e3f58fa4a19",
+        "source_record_id": "COMMON_TONE_PROBES_V2",
+        "synthetic_only": "SYNTHETIC_ONLY: clinical_core.distributive_tone probe anchors and scripted burden; no authored case and no family adapter",
+        "taken_from": "clinical_core.distributive_tone probe anchors and scripted burden (0 to 4 min), norepinephrine 10 mcg/min from minute 10, witness CENTER_REFERENCE, to minute 40: the construction of test_tone_pathway_analysis.core_distributive",
+        "the_whole_stored_probe_is_reproduced": true
+      }
+    },
+    "witness": "CENTER_REFERENCE"
+  },
+  "items": [
+    {
+      "arrival": {
+        "dbp": 54,
+        "map": 65,
+        "rr": 26,
+        "sbp": 88,
+        "spo2": 97
+      },
+      "banner": "SYNTHETIC DEVELOPMENT CASE",
+      "baseline_facts": [
+        "Abdomen: Mild epigastric tenderness without guarding. Rectal examination reveals black tarry stool.",
+        "Bedside ultrasound, left ventricle: Small cavity with hyperdynamic contraction; near-obliteration of the cavity in systole",
+        "Bedside ultrasound, inferior vena cava: 0.9 cm; near-complete inspiratory collapse",
+        "Hemoglobin 6.7 g/dL"
+      ],
+      "common": [
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 0,
+          "sbp": 88
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 1,
+          "sbp": 88
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 2,
+          "sbp": 87
+        },
+        {
+          "dbp": 53,
+          "map": 64,
+          "minute": 3,
+          "sbp": 87
+        },
+        {
+          "dbp": 60,
+          "map": 73,
+          "minute": 4,
+          "sbp": 98
+        },
+        {
+          "dbp": 62,
+          "map": 75,
+          "minute": 5,
+          "sbp": 101
+        },
+        {
+          "dbp": 62,
+          "map": 75,
+          "minute": 6,
+          "sbp": 102
+        },
+        {
+          "dbp": 63,
+          "map": 76,
+          "minute": 7,
+          "sbp": 102
+        },
+        {
+          "dbp": 63,
+          "map": 76,
+          "minute": 8,
+          "sbp": 102
+        },
+        {
+          "dbp": 62,
+          "map": 75,
+          "minute": 9,
+          "sbp": 102
+        },
+        {
+          "dbp": 62,
+          "map": 75,
+          "minute": 10,
+          "sbp": 101
+        },
+        {
+          "dbp": 62,
+          "map": 75,
+          "minute": 11,
+          "sbp": 101
+        },
+        {
+          "dbp": 62,
+          "map": 75,
+          "minute": 12,
+          "sbp": 101
+        },
+        {
+          "dbp": 62,
+          "map": 75,
+          "minute": 13,
+          "sbp": 100
+        },
+        {
+          "dbp": 61,
+          "map": 74,
+          "minute": 14,
+          "sbp": 100
+        },
+        {
+          "dbp": 61,
+          "map": 74,
+          "minute": 15,
+          "sbp": 100
+        },
+        {
+          "dbp": 61,
+          "map": 74,
+          "minute": 16,
+          "sbp": 99
+        },
+        {
+          "dbp": 61,
+          "map": 74,
+          "minute": 17,
+          "sbp": 99
+        },
+        {
+          "dbp": 61,
+          "map": 74,
+          "minute": 18,
+          "sbp": 99
+        },
+        {
+          "dbp": 60,
+          "map": 73,
+          "minute": 19,
+          "sbp": 98
+        },
+        {
+          "dbp": 60,
+          "map": 73,
+          "minute": 20,
+          "sbp": 98
+        },
+        {
+          "dbp": 60,
+          "map": 73,
+          "minute": 21,
+          "sbp": 98
+        },
+        {
+          "dbp": 60,
+          "map": 72,
+          "minute": 22,
+          "sbp": 97
+        },
+        {
+          "dbp": 60,
+          "map": 72,
+          "minute": 23,
+          "sbp": 97
+        },
+        {
+          "dbp": 59,
+          "map": 72,
+          "minute": 24,
+          "sbp": 97
+        },
+        {
+          "dbp": 59,
+          "map": 71,
+          "minute": 25,
+          "sbp": 96
+        },
+        {
+          "dbp": 59,
+          "map": 71,
+          "minute": 26,
+          "sbp": 96
+        },
+        {
+          "dbp": 59,
+          "map": 71,
+          "minute": 27,
+          "sbp": 96
+        },
+        {
+          "dbp": 58,
+          "map": 70,
+          "minute": 28,
+          "sbp": 95
+        },
+        {
+          "dbp": 58,
+          "map": 70,
+          "minute": 29,
+          "sbp": 95
+        },
+        {
+          "dbp": 58,
+          "map": 70,
+          "minute": 30,
+          "sbp": 95
+        },
+        {
+          "dbp": 58,
+          "map": 70,
+          "minute": 31,
+          "sbp": 94
+        },
+        {
+          "dbp": 58,
+          "map": 70,
+          "minute": 32,
+          "sbp": 94
+        }
+      ],
+      "context": "A 57-year-old man presents after nearly fainting when standing. He looks pale and says he feels profoundly weak. Authored diagnosis: Upper gastrointestinal bleeding with hemorrhagic hypoperfusion.",
+      "intervention": "Norepinephrine 10 mcg/min, started at minute 2 and kept at that rate to the end. Nothing else is given or changed; the underlying problem is left untreated.",
+      "kind": "AUTHORED_CASE",
+      "note": "An authored synthetic case for development, not a patient.",
+      "purpose": "Does norepinephrine produce a pressure response with an appropriate direction, timing, and magnitude in this patient with ongoing hemorrhage, without implying that vasopressor support corrects the underlying volume loss?",
+      "required": true,
+      "scenario_id": "FR-F",
+      "short": "GI hemorrhage",
+      "stopped": false,
+      "table_minutes": [
+        0,
+        2,
+        4,
+        7,
+        12,
+        17,
+        24,
+        32
+      ],
+      "timeline": [
+        {
+          "action": "Start norepinephrine 10 mcg/min",
+          "advance": 30,
+          "executed": true,
+          "intervention": true,
+          "minute": 2,
+          "n": 1,
+          "result": "Infusion kept at 10 mcg/min to minute 32 (no titration, no stop)"
+        }
+      ],
+      "title": "57-year-old man with an upper gastrointestinal bleed: norepinephrine during ongoing hemorrhage"
+    },
+    {
+      "arrival": {
+        "dbp": 75,
+        "map": 90,
+        "rr": null,
+        "sbp": 120,
+        "spo2": null
+      },
+      "banner": "SYNTHETIC DEVELOPMENT PHYSIOLOGY PROBE",
+      "baseline_facts": [
+        "The heart and the circulating volume are not changed during the probe.",
+        "There is no patient, no history and no examination: this is a physiology probe."
+      ],
+      "common": [
+        {
+          "dbp": 75,
+          "map": 90,
+          "minute": 0,
+          "sbp": 120
+        },
+        {
+          "dbp": 75,
+          "map": 90,
+          "minute": 1,
+          "sbp": 120
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 2,
+          "sbp": 102
+        },
+        {
+          "dbp": 56,
+          "map": 67,
+          "minute": 3,
+          "sbp": 89
+        },
+        {
+          "dbp": 49,
+          "map": 59,
+          "minute": 4,
+          "sbp": 79
+        },
+        {
+          "dbp": 44,
+          "map": 53,
+          "minute": 5,
+          "sbp": 71
+        },
+        {
+          "dbp": 44,
+          "map": 53,
+          "minute": 6,
+          "sbp": 71
+        },
+        {
+          "dbp": 44,
+          "map": 53,
+          "minute": 7,
+          "sbp": 71
+        },
+        {
+          "dbp": 44,
+          "map": 53,
+          "minute": 8,
+          "sbp": 71
+        },
+        {
+          "dbp": 44,
+          "map": 53,
+          "minute": 9,
+          "sbp": 71
+        },
+        {
+          "dbp": 44,
+          "map": 53,
+          "minute": 10,
+          "sbp": 71
+        },
+        {
+          "dbp": 44,
+          "map": 53,
+          "minute": 11,
+          "sbp": 71
+        },
+        {
+          "dbp": 51,
+          "map": 61,
+          "minute": 12,
+          "sbp": 82
+        },
+        {
+          "dbp": 53,
+          "map": 64,
+          "minute": 13,
+          "sbp": 85
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 14,
+          "sbp": 86
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 15,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 16,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 17,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 18,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 19,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 20,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 21,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 22,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 23,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 24,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 25,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 26,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 27,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 28,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 29,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 30,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 31,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 32,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 33,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 34,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 35,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 36,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 37,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 38,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 39,
+          "sbp": 87
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 40,
+          "sbp": 87
+        }
+      ],
+      "context": "A synthetic state, not a patient: vascular tone falls over the first 4 minutes (a scripted loss of tone) while the heart and the circulating volume are unchanged. The pressure before the fall is 120/75 mmHg (MAP 90).",
+      "intervention": "Norepinephrine 10 mcg/min, started at minute 10 and kept at that rate to the end. Nothing else is given or changed.",
+      "kind": "SYNTHETIC_PROBE",
+      "note": "This is a synthetic development physiology probe, not a clinical case.",
+      "purpose": "Does vascular-tone support move pressure toward a more plausible state without creating flow or volume?",
+      "required": true,
+      "scenario_id": "SYNTH",
+      "short": "Low-tone probe",
+      "stopped": false,
+      "table_minutes": [
+        0,
+        4,
+        10,
+        12,
+        14,
+        20,
+        30,
+        40
+      ],
+      "timeline": [
+        {
+          "action": "Start norepinephrine 10 mcg/min",
+          "advance": 30,
+          "executed": true,
+          "intervention": true,
+          "minute": 10,
+          "n": 1,
+          "result": "Infusion kept at 10 mcg/min to minute 40 (no titration, no stop)"
+        }
+      ],
+      "title": "SYNTHETIC DEVELOPMENT PHYSIOLOGY PROBE: loss of vascular tone, then norepinephrine"
+    },
+    {
+      "arrival": {
+        "dbp": 66,
+        "map": 79,
+        "rr": 26,
+        "sbp": 104,
+        "spo2": 94
+      },
+      "banner": "SYNTHETIC DEVELOPMENT CASE",
+      "baseline_facts": [
+        "Respiratory: Mildly increased effort; scattered basal crackles.",
+        "Bedside ultrasound, left ventricle: Globally mildly reduced contraction without a single focal defect",
+        "Bedside ultrasound, inferior vena cava: 1.9 cm; about 50% inspiratory collapse",
+        "Bedside ultrasound, lungs: Scattered B-lines at both bases; no diffuse B-line pattern"
+      ],
+      "common": [
+        {
+          "dbp": 66,
+          "map": 79,
+          "minute": 0,
+          "sbp": 104
+        },
+        {
+          "dbp": 66,
+          "map": 79,
+          "minute": 1,
+          "sbp": 104
+        },
+        {
+          "dbp": 66,
+          "map": 79,
+          "minute": 2,
+          "sbp": 104
+        },
+        {
+          "dbp": 66,
+          "map": 78,
+          "minute": 3,
+          "sbp": 103
+        },
+        {
+          "dbp": 66,
+          "map": 78,
+          "minute": 4,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 5,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 6,
+          "sbp": 103
+        },
+        {
+          "dbp": 74,
+          "map": 88,
+          "minute": 7,
+          "sbp": 116
+        },
+        {
+          "dbp": 76,
+          "map": 91,
+          "minute": 8,
+          "sbp": 120
+        },
+        {
+          "dbp": 77,
+          "map": 92,
+          "minute": 9,
+          "sbp": 121
+        },
+        {
+          "dbp": 77,
+          "map": 92,
+          "minute": 10,
+          "sbp": 121
+        },
+        {
+          "dbp": 77,
+          "map": 92,
+          "minute": 11,
+          "sbp": 121
+        },
+        {
+          "dbp": 77,
+          "map": 92,
+          "minute": 12,
+          "sbp": 121
+        },
+        {
+          "dbp": 77,
+          "map": 92,
+          "minute": 13,
+          "sbp": 121
+        },
+        {
+          "dbp": 77,
+          "map": 92,
+          "minute": 14,
+          "sbp": 121
+        },
+        {
+          "dbp": 77,
+          "map": 92,
+          "minute": 15,
+          "sbp": 121
+        },
+        {
+          "dbp": 77,
+          "map": 92,
+          "minute": 16,
+          "sbp": 121
+        },
+        {
+          "dbp": 76,
+          "map": 91,
+          "minute": 17,
+          "sbp": 121
+        },
+        {
+          "dbp": 76,
+          "map": 91,
+          "minute": 18,
+          "sbp": 120
+        },
+        {
+          "dbp": 76,
+          "map": 91,
+          "minute": 19,
+          "sbp": 120
+        },
+        {
+          "dbp": 76,
+          "map": 91,
+          "minute": 20,
+          "sbp": 120
+        },
+        {
+          "dbp": 76,
+          "map": 91,
+          "minute": 21,
+          "sbp": 120
+        },
+        {
+          "dbp": 76,
+          "map": 90,
+          "minute": 22,
+          "sbp": 119
+        },
+        {
+          "dbp": 76,
+          "map": 90,
+          "minute": 23,
+          "sbp": 119
+        },
+        {
+          "dbp": 76,
+          "map": 90,
+          "minute": 24,
+          "sbp": 119
+        },
+        {
+          "dbp": 75,
+          "map": 90,
+          "minute": 25,
+          "sbp": 119
+        },
+        {
+          "dbp": 75,
+          "map": 90,
+          "minute": 26,
+          "sbp": 119
+        },
+        {
+          "dbp": 75,
+          "map": 89,
+          "minute": 27,
+          "sbp": 118
+        },
+        {
+          "dbp": 75,
+          "map": 89,
+          "minute": 28,
+          "sbp": 118
+        },
+        {
+          "dbp": 75,
+          "map": 89,
+          "minute": 29,
+          "sbp": 118
+        },
+        {
+          "dbp": 75,
+          "map": 89,
+          "minute": 30,
+          "sbp": 118
+        }
+      ],
+      "context": "A 70-year-old woman presents with chest pressure, breathlessness and sweating that began an hour ago. Authored diagnosis: Left main or severe three-vessel ischemia with diffuse ST depression and ST elevation in aVR.",
+      "intervention": "Norepinephrine 10 mcg/min, started at minute 5 and kept at that rate to the end. Nothing else is given or changed; the underlying problem is left untreated.",
+      "kind": "AUTHORED_CASE",
+      "note": "An authored synthetic case for development, not a patient.",
+      "purpose": "Does the pressure response to norepinephrine remain clinically defensible in a patient whose forward flow is limited, without implying that vasoconstriction corrects pump failure?",
+      "required": true,
+      "scenario_id": "ACS",
+      "short": "ACS",
+      "stopped": false,
+      "table_minutes": [
+        0,
+        5,
+        7,
+        10,
+        15,
+        20,
+        25,
+        30
+      ],
+      "timeline": [
+        {
+          "action": "Start norepinephrine 10 mcg/min",
+          "advance": 25,
+          "executed": true,
+          "intervention": true,
+          "minute": 5,
+          "n": 1,
+          "result": "Infusion kept at 10 mcg/min to minute 30 (no titration, no stop)"
+        }
+      ],
+      "title": "70-year-old woman with a left main acute coronary syndrome: norepinephrine with limited forward flow"
+    },
+    {
+      "arrival": {
+        "dbp": 116,
+        "map": 150,
+        "rr": 38,
+        "sbp": 218,
+        "spo2": 81
+      },
+      "banner": "SYNTHETIC DEVELOPMENT CASE",
+      "baseline_facts": [
+        "Respiratory: Severe respiratory effort with widespread bilateral crackles and some expiratory wheeze.",
+        "Bedside ultrasound, left ventricle: Moderately reduced global contraction",
+        "Bedside ultrasound, inferior vena cava: 2.4 cm; <50% inspiratory collapse",
+        "Bedside ultrasound, lungs: Diffuse bilateral B-lines in the anterior and lateral zones"
+      ],
+      "common": [
+        {
+          "dbp": 116,
+          "map": 150,
+          "minute": 0,
+          "sbp": 218
+        },
+        {
+          "dbp": 116,
+          "map": 150,
+          "minute": 1,
+          "sbp": 218
+        },
+        {
+          "dbp": 116,
+          "map": 150,
+          "minute": 2,
+          "sbp": 218
+        },
+        {
+          "dbp": 116,
+          "map": 150,
+          "minute": 3,
+          "sbp": 218
+        },
+        {
+          "dbp": 116,
+          "map": 150,
+          "minute": 4,
+          "sbp": 218
+        },
+        {
+          "dbp": 116,
+          "map": 150,
+          "minute": 5,
+          "sbp": 218
+        },
+        {
+          "dbp": 116,
+          "map": 150,
+          "minute": 6,
+          "sbp": 218
+        },
+        {
+          "dbp": 131,
+          "map": 169,
+          "minute": 7,
+          "sbp": 246
+        },
+        {
+          "dbp": 135,
+          "map": 175,
+          "minute": 8,
+          "sbp": 254
+        },
+        {
+          "dbp": 137,
+          "map": 177,
+          "minute": 9,
+          "sbp": 257
+        },
+        {
+          "dbp": 138,
+          "map": 178,
+          "minute": 10,
+          "sbp": 259
+        },
+        {
+          "dbp": 138,
+          "map": 178,
+          "minute": 11,
+          "sbp": 259
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 12,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 13,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 14,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 15,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 16,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 17,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 18,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 19,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 20,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 21,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 22,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 23,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 24,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 25,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 26,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 27,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 28,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 29,
+          "sbp": 260
+        },
+        {
+          "dbp": 138,
+          "map": 179,
+          "minute": 30,
+          "sbp": 260
+        }
+      ],
+      "context": "A 58-year-old man arrives with rapidly worsening breathlessness. He remains upright and can speak only a few words at a time. Authored diagnosis: Hypertensive acute cardiogenic pulmonary edema.",
+      "intervention": "Norepinephrine 10 mcg/min, started at minute 5 and kept at that rate to the end. Nothing else is given or changed; the underlying problem is left untreated.",
+      "kind": "AUTHORED_CASE",
+      "note": "An authored synthetic case for development, not a patient.",
+      "purpose": "Does norepinephrine produce a pressure response that is directionally plausible without overstating benefit in a congested, pump-limited patient?",
+      "required": true,
+      "scenario_id": "PULM-EDEMA",
+      "short": "Pulm. edema",
+      "stopped": false,
+      "table_minutes": [
+        0,
+        5,
+        7,
+        10,
+        15,
+        20,
+        25,
+        30
+      ],
+      "timeline": [
+        {
+          "action": "Start norepinephrine 10 mcg/min",
+          "advance": 25,
+          "executed": true,
+          "intervention": true,
+          "minute": 5,
+          "n": 1,
+          "result": "Infusion kept at 10 mcg/min to minute 30 (no titration, no stop)"
+        }
+      ],
+      "title": "58-year-old man with hypertensive pulmonary edema: norepinephrine in a congested, pump-limited patient"
+    },
+    {
+      "arrival": {
+        "dbp": 54,
+        "map": 65,
+        "rr": 32,
+        "sbp": 86,
+        "spo2": 88
+      },
+      "banner": "SYNTHETIC DEVELOPMENT CASE",
+      "baseline_facts": [
+        "Bedside ultrasound, right ventricle: Larger than the LV; septal flattening with a D-shaped LV; reduced free-wall contraction with apical sparing (McConnell sign)",
+        "Bedside ultrasound, left ventricle: Small, underfilled cavity with vigorous contraction",
+        "Bedside ultrasound, inferior vena cava: 2.3 cm; minimal inspiratory collapse",
+        "Extremities: Left calf swelling and tenderness."
+      ],
+      "common": [
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 0,
+          "sbp": 86
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 1,
+          "sbp": 86
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 2,
+          "sbp": 86
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 3,
+          "sbp": 86
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 4,
+          "sbp": 86
+        },
+        {
+          "dbp": 54,
+          "map": 65,
+          "minute": 5,
+          "sbp": 86
+        },
+        {
+          "dbp": 54,
+          "map": 64,
+          "minute": 6,
+          "sbp": 85
+        },
+        {
+          "dbp": 61,
+          "map": 73,
+          "minute": 7,
+          "sbp": 96
+        },
+        {
+          "dbp": 63,
+          "map": 76,
+          "minute": 8,
+          "sbp": 101
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 9,
+          "sbp": 102
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 10,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 11,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 12,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 13,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 14,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 15,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 16,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 17,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 18,
+          "sbp": 103
+        },
+        {
+          "dbp": 65,
+          "map": 78,
+          "minute": 19,
+          "sbp": 103
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 20,
+          "sbp": 103
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 21,
+          "sbp": 102
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 22,
+          "sbp": 102
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 23,
+          "sbp": 102
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 24,
+          "sbp": 102
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 25,
+          "sbp": 102
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 26,
+          "sbp": 102
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 27,
+          "sbp": 102
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 28,
+          "sbp": 102
+        },
+        {
+          "dbp": 64,
+          "map": 77,
+          "minute": 29,
+          "sbp": 102
+        },
+        {
+          "dbp": 64,
+          "map": 76,
+          "minute": 30,
+          "sbp": 101
+        }
+      ],
+      "context": "A 61-year-old man is brought in after nearly collapsing. He is breathless and says he feels faint even while lying on the trolley. Authored diagnosis: High-risk pulmonary embolism with obstructive shock.",
+      "intervention": "Norepinephrine 10 mcg/min, started at minute 5 and kept at that rate to the end. Nothing else is given or changed; the underlying problem is left untreated.",
+      "kind": "AUTHORED_CASE",
+      "note": "An authored synthetic case for development, not a patient.",
+      "purpose": "Does norepinephrine produce a plausible pressure response in an obstructive low-flow state without implying correction of the underlying obstruction?",
+      "required": true,
+      "scenario_id": "PE",
+      "short": "Pulm. embolism",
+      "stopped": false,
+      "table_minutes": [
+        0,
+        5,
+        7,
+        10,
+        15,
+        20,
+        25,
+        30
+      ],
+      "timeline": [
+        {
+          "action": "Start norepinephrine 10 mcg/min",
+          "advance": 25,
+          "executed": true,
+          "intervention": true,
+          "minute": 5,
+          "n": 1,
+          "result": "Infusion kept at 10 mcg/min to minute 30 (no titration, no stop)"
+        }
+      ],
+      "title": "61-year-old man with a high-risk pulmonary embolism: norepinephrine in an obstructive low-flow state"
+    }
+  ],
+  "limitations": [
+    {
+      "id": "COMMON_TONE_PUMP_DEPENDENCE_NOT_YET_VALIDATED",
+      "text": "How strongly the pressure response depends on the state of the pump is not yet validated. The ACS and pulmonary-edema judgments inform whether the pathway is acceptable for development; they do not support educational promotion."
+    },
+    {
+      "id": "CONSCIOUSNESS_UNDER_TONE_UNRESOLVED",
+      "text": "Consciousness under vascular-tone support was neither shown nor judged in this review. It remains unresolved."
+    },
+    {
+      "id": "TITRATION_AND_STOP_NOT_SUPPORTED",
+      "text": "Only a single start of norepinephrine at a fixed rate is represented. Titration, rate changes and stopping the infusion are not supported."
+    }
+  ],
+  "order": [
+    "FR-F",
+    "SYNTH",
+    "ACS",
+    "PULM-EDEMA",
+    "PE"
+  ],
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "application_module_count": 367,
+      "application_modules": "9eb680424fb6b48b4f329651130fc7d0201ccb167431352a8df37159e58cefa1",
+      "clinical_core": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+      "excluded_review_modules": [
+        "faculty_tone_review.py",
+        "faculty_tone_review_ui.py"
+      ],
+      "test_tone_pathway_analysis.py": "0d83c524ecb287878e150a1c644917c83f2bc1a70233f61dc2cafb814e52e58e",
+      "test_tone_review_analysis.py": "27257888844ca6208dbaa44aef368039427de5a51411104027bdb6b774586424"
+    },
+    "generating_code_fingerprint": "a8301df9cdec95dea130437e4d099b15a5bed03d72ccac4eea47f4a47f6047d6",
+    "grant_id": null,
+    "record_id": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW_SUCCESSOR_1",
+    "record_schema_version": 1,
+    "source_data_digest": "b5206ea8e87083e311c0ccbe8b5804497a82003d29a491f415958ef9e7225c97",
+    "source_snapshot_id": null,
+    "supersedes": {
+      "file_sha256": "b856a479e31f86454a7b0295ab30856cca318f4f95ce51d7630e4c30e5b53855",
+      "record": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json"
+    }
+  },
+  "record_digest": "7eb2d80a98fd50726cb695a16529f306e614a2e8968d695c1824edb391df79dc",
+  "record_type": "PHASE3_COMMON_TONE_MULTIFAMILY_REVIEW_SET",
+  "sensitivity": {
+    "scenarios": [
+      {
+        "material": true,
+        "points": {
+          "HIGH": [
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 0,
+              "sbp": 88
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 1,
+              "sbp": 88
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 2,
+              "sbp": 87
+            },
+            {
+              "dbp": 53,
+              "map": 64,
+              "minute": 3,
+              "sbp": 87
+            },
+            {
+              "dbp": 71,
+              "map": 86,
+              "minute": 4,
+              "sbp": 116
+            },
+            {
+              "dbp": 72,
+              "map": 87,
+              "minute": 5,
+              "sbp": 117
+            },
+            {
+              "dbp": 72,
+              "map": 87,
+              "minute": 6,
+              "sbp": 117
+            },
+            {
+              "dbp": 72,
+              "map": 87,
+              "minute": 7,
+              "sbp": 117
+            },
+            {
+              "dbp": 71,
+              "map": 86,
+              "minute": 8,
+              "sbp": 116
+            },
+            {
+              "dbp": 71,
+              "map": 86,
+              "minute": 9,
+              "sbp": 116
+            },
+            {
+              "dbp": 71,
+              "map": 86,
+              "minute": 10,
+              "sbp": 115
+            },
+            {
+              "dbp": 71,
+              "map": 86,
+              "minute": 11,
+              "sbp": 115
+            },
+            {
+              "dbp": 70,
+              "map": 85,
+              "minute": 12,
+              "sbp": 115
+            },
+            {
+              "dbp": 70,
+              "map": 85,
+              "minute": 13,
+              "sbp": 114
+            },
+            {
+              "dbp": 70,
+              "map": 85,
+              "minute": 14,
+              "sbp": 114
+            },
+            {
+              "dbp": 70,
+              "map": 84,
+              "minute": 15,
+              "sbp": 113
+            },
+            {
+              "dbp": 69,
+              "map": 84,
+              "minute": 16,
+              "sbp": 113
+            },
+            {
+              "dbp": 69,
+              "map": 84,
+              "minute": 17,
+              "sbp": 113
+            },
+            {
+              "dbp": 69,
+              "map": 83,
+              "minute": 18,
+              "sbp": 112
+            },
+            {
+              "dbp": 69,
+              "map": 83,
+              "minute": 19,
+              "sbp": 112
+            },
+            {
+              "dbp": 68,
+              "map": 82,
+              "minute": 20,
+              "sbp": 111
+            },
+            {
+              "dbp": 68,
+              "map": 82,
+              "minute": 21,
+              "sbp": 111
+            },
+            {
+              "dbp": 68,
+              "map": 82,
+              "minute": 22,
+              "sbp": 111
+            },
+            {
+              "dbp": 68,
+              "map": 82,
+              "minute": 23,
+              "sbp": 110
+            },
+            {
+              "dbp": 67,
+              "map": 81,
+              "minute": 24,
+              "sbp": 110
+            },
+            {
+              "dbp": 67,
+              "map": 81,
+              "minute": 25,
+              "sbp": 109
+            },
+            {
+              "dbp": 67,
+              "map": 81,
+              "minute": 26,
+              "sbp": 109
+            },
+            {
+              "dbp": 67,
+              "map": 81,
+              "minute": 27,
+              "sbp": 109
+            },
+            {
+              "dbp": 66,
+              "map": 80,
+              "minute": 28,
+              "sbp": 108
+            },
+            {
+              "dbp": 66,
+              "map": 80,
+              "minute": 29,
+              "sbp": 108
+            },
+            {
+              "dbp": 66,
+              "map": 80,
+              "minute": 30,
+              "sbp": 108
+            },
+            {
+              "dbp": 66,
+              "map": 80,
+              "minute": 31,
+              "sbp": 107
+            },
+            {
+              "dbp": 66,
+              "map": 80,
+              "minute": 32,
+              "sbp": 107
+            }
+          ],
+          "LOW": [
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 0,
+              "sbp": 88
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 1,
+              "sbp": 88
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 2,
+              "sbp": 87
+            },
+            {
+              "dbp": 53,
+              "map": 64,
+              "minute": 3,
+              "sbp": 87
+            },
+            {
+              "dbp": 55,
+              "map": 66,
+              "minute": 4,
+              "sbp": 89
+            },
+            {
+              "dbp": 55,
+              "map": 67,
+              "minute": 5,
+              "sbp": 90
+            },
+            {
+              "dbp": 56,
+              "map": 68,
+              "minute": 6,
+              "sbp": 91
+            },
+            {
+              "dbp": 56,
+              "map": 68,
+              "minute": 7,
+              "sbp": 91
+            },
+            {
+              "dbp": 56,
+              "map": 68,
+              "minute": 8,
+              "sbp": 91
+            },
+            {
+              "dbp": 56,
+              "map": 68,
+              "minute": 9,
+              "sbp": 91
+            },
+            {
+              "dbp": 56,
+              "map": 67,
+              "minute": 10,
+              "sbp": 90
+            },
+            {
+              "dbp": 55,
+              "map": 67,
+              "minute": 11,
+              "sbp": 90
+            },
+            {
+              "dbp": 55,
+              "map": 67,
+              "minute": 12,
+              "sbp": 90
+            },
+            {
+              "dbp": 55,
+              "map": 67,
+              "minute": 13,
+              "sbp": 90
+            },
+            {
+              "dbp": 55,
+              "map": 67,
+              "minute": 14,
+              "sbp": 90
+            },
+            {
+              "dbp": 55,
+              "map": 66,
+              "minute": 15,
+              "sbp": 89
+            },
+            {
+              "dbp": 55,
+              "map": 66,
+              "minute": 16,
+              "sbp": 89
+            },
+            {
+              "dbp": 54,
+              "map": 66,
+              "minute": 17,
+              "sbp": 89
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 18,
+              "sbp": 88
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 19,
+              "sbp": 88
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 20,
+              "sbp": 88
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 21,
+              "sbp": 87
+            },
+            {
+              "dbp": 53,
+              "map": 64,
+              "minute": 22,
+              "sbp": 87
+            },
+            {
+              "dbp": 53,
+              "map": 64,
+              "minute": 23,
+              "sbp": 87
+            },
+            {
+              "dbp": 53,
+              "map": 64,
+              "minute": 24,
+              "sbp": 87
+            },
+            {
+              "dbp": 53,
+              "map": 64,
+              "minute": 25,
+              "sbp": 86
+            },
+            {
+              "dbp": 53,
+              "map": 64,
+              "minute": 26,
+              "sbp": 86
+            },
+            {
+              "dbp": 53,
+              "map": 64,
+              "minute": 27,
+              "sbp": 86
+            },
+            {
+              "dbp": 52,
+              "map": 63,
+              "minute": 28,
+              "sbp": 85
+            },
+            {
+              "dbp": 52,
+              "map": 63,
+              "minute": 29,
+              "sbp": 85
+            },
+            {
+              "dbp": 52,
+              "map": 63,
+              "minute": 30,
+              "sbp": 85
+            },
+            {
+              "dbp": 52,
+              "map": 63,
+              "minute": 31,
+              "sbp": 84
+            },
+            {
+              "dbp": 52,
+              "map": 63,
+              "minute": 32,
+              "sbp": 84
+            }
+          ]
+        },
+        "scenario_id": "FR-F"
+      },
+      {
+        "material": true,
+        "points": {
+          "HIGH": [
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 0,
+              "sbp": 120
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 1,
+              "sbp": 120
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 2,
+              "sbp": 102
+            },
+            {
+              "dbp": 56,
+              "map": 67,
+              "minute": 3,
+              "sbp": 89
+            },
+            {
+              "dbp": 49,
+              "map": 59,
+              "minute": 4,
+              "sbp": 79
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 5,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 6,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 7,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 8,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 9,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 10,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 11,
+              "sbp": 71
+            },
+            {
+              "dbp": 63,
+              "map": 76,
+              "minute": 12,
+              "sbp": 101
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 13,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 14,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 15,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 16,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 17,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 18,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 19,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 20,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 21,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 22,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 23,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 24,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 25,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 26,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 27,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 28,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 29,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 30,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 31,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 32,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 33,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 34,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 35,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 36,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 37,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 38,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 39,
+              "sbp": 102
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 40,
+              "sbp": 102
+            }
+          ],
+          "LOW": [
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 0,
+              "sbp": 120
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 1,
+              "sbp": 120
+            },
+            {
+              "dbp": 64,
+              "map": 77,
+              "minute": 2,
+              "sbp": 102
+            },
+            {
+              "dbp": 56,
+              "map": 67,
+              "minute": 3,
+              "sbp": 89
+            },
+            {
+              "dbp": 49,
+              "map": 59,
+              "minute": 4,
+              "sbp": 79
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 5,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 6,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 7,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 8,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 9,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 10,
+              "sbp": 71
+            },
+            {
+              "dbp": 44,
+              "map": 53,
+              "minute": 11,
+              "sbp": 71
+            },
+            {
+              "dbp": 45,
+              "map": 54,
+              "minute": 12,
+              "sbp": 73
+            },
+            {
+              "dbp": 46,
+              "map": 55,
+              "minute": 13,
+              "sbp": 74
+            },
+            {
+              "dbp": 47,
+              "map": 56,
+              "minute": 14,
+              "sbp": 75
+            },
+            {
+              "dbp": 47,
+              "map": 56,
+              "minute": 15,
+              "sbp": 75
+            },
+            {
+              "dbp": 47,
+              "map": 57,
+              "minute": 16,
+              "sbp": 76
+            },
+            {
+              "dbp": 47,
+              "map": 57,
+              "minute": 17,
+              "sbp": 76
+            },
+            {
+              "dbp": 47,
+              "map": 57,
+              "minute": 18,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 19,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 20,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 21,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 22,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 23,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 24,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 25,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 26,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 27,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 28,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 29,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 30,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 31,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 32,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 33,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 34,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 35,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 36,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 37,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 38,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 39,
+              "sbp": 76
+            },
+            {
+              "dbp": 48,
+              "map": 57,
+              "minute": 40,
+              "sbp": 76
+            }
+          ]
+        },
+        "scenario_id": "SYNTH"
+      },
+      {
+        "material": true,
+        "points": {
+          "HIGH": [
+            {
+              "dbp": 66,
+              "map": 79,
+              "minute": 0,
+              "sbp": 104
+            },
+            {
+              "dbp": 66,
+              "map": 79,
+              "minute": 1,
+              "sbp": 104
+            },
+            {
+              "dbp": 66,
+              "map": 79,
+              "minute": 2,
+              "sbp": 104
+            },
+            {
+              "dbp": 66,
+              "map": 78,
+              "minute": 3,
+              "sbp": 103
+            },
+            {
+              "dbp": 66,
+              "map": 78,
+              "minute": 4,
+              "sbp": 103
+            },
+            {
+              "dbp": 65,
+              "map": 78,
+              "minute": 5,
+              "sbp": 103
+            },
+            {
+              "dbp": 65,
+              "map": 78,
+              "minute": 6,
+              "sbp": 103
+            },
+            {
+              "dbp": 87,
+              "map": 104,
+              "minute": 7,
+              "sbp": 138
+            },
+            {
+              "dbp": 88,
+              "map": 105,
+              "minute": 8,
+              "sbp": 139
+            },
+            {
+              "dbp": 88,
+              "map": 105,
+              "minute": 9,
+              "sbp": 139
+            },
+            {
+              "dbp": 88,
+              "map": 105,
+              "minute": 10,
+              "sbp": 139
+            },
+            {
+              "dbp": 88,
+              "map": 105,
+              "minute": 11,
+              "sbp": 138
+            },
+            {
+              "dbp": 88,
+              "map": 105,
+              "minute": 12,
+              "sbp": 138
+            },
+            {
+              "dbp": 88,
+              "map": 105,
+              "minute": 13,
+              "sbp": 138
+            },
+            {
+              "dbp": 87,
+              "map": 104,
+              "minute": 14,
+              "sbp": 138
+            },
+            {
+              "dbp": 87,
+              "map": 104,
+              "minute": 15,
+              "sbp": 137
+            },
+            {
+              "dbp": 87,
+              "map": 104,
+              "minute": 16,
+              "sbp": 137
+            },
+            {
+              "dbp": 87,
+              "map": 104,
+              "minute": 17,
+              "sbp": 137
+            },
+            {
+              "dbp": 87,
+              "map": 104,
+              "minute": 18,
+              "sbp": 137
+            },
+            {
+              "dbp": 87,
+              "map": 104,
+              "minute": 19,
+              "sbp": 137
+            },
+            {
+              "dbp": 87,
+              "map": 103,
+              "minute": 20,
+              "sbp": 136
+            },
+            {
+              "dbp": 86,
+              "map": 103,
+              "minute": 21,
+              "sbp": 136
+            },
+            {
+              "dbp": 86,
+              "map": 103,
+              "minute": 22,
+              "sbp": 136
+            },
+            {
+              "dbp": 86,
+              "map": 103,
+              "minute": 23,
+              "sbp": 136
+            },
+            {
+              "dbp": 86,
+              "map": 102,
+              "minute": 24,
+              "sbp": 135
+            },
+            {
+              "dbp": 86,
+              "map": 102,
+              "minute": 25,
+              "sbp": 135
+            },
+            {
+              "dbp": 86,
+              "map": 102,
+              "minute": 26,
+              "sbp": 135
+            },
+            {
+              "dbp": 85,
+              "map": 102,
+              "minute": 27,
+              "sbp": 135
+            },
+            {
+              "dbp": 85,
+              "map": 101,
+              "minute": 28,
+              "sbp": 134
+            },
+            {
+              "dbp": 85,
+              "map": 101,
+              "minute": 29,
+              "sbp": 134
+            },
+            {
+              "dbp": 85,
+              "map": 101,
+              "minute": 30,
+              "sbp": 134
+            }
+          ],
+          "LOW": [
+            {
+              "dbp": 66,
+              "map": 79,
+              "minute": 0,
+              "sbp": 104
+            },
+            {
+              "dbp": 66,
+              "map": 79,
+              "minute": 1,
+              "sbp": 104
+            },
+            {
+              "dbp": 66,
+              "map": 79,
+              "minute": 2,
+              "sbp": 104
+            },
+            {
+              "dbp": 66,
+              "map": 78,
+              "minute": 3,
+              "sbp": 103
+            },
+            {
+              "dbp": 66,
+              "map": 78,
+              "minute": 4,
+              "sbp": 103
+            },
+            {
+              "dbp": 65,
+              "map": 78,
+              "minute": 5,
+              "sbp": 103
+            },
+            {
+              "dbp": 65,
+              "map": 78,
+              "minute": 6,
+              "sbp": 103
+            },
+            {
+              "dbp": 67,
+              "map": 80,
+              "minute": 7,
+              "sbp": 105
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 8,
+              "sbp": 107
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 9,
+              "sbp": 107
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 10,
+              "sbp": 108
+            },
+            {
+              "dbp": 69,
+              "map": 82,
+              "minute": 11,
+              "sbp": 108
+            },
+            {
+              "dbp": 69,
+              "map": 82,
+              "minute": 12,
+              "sbp": 108
+            },
+            {
+              "dbp": 69,
+              "map": 82,
+              "minute": 13,
+              "sbp": 108
+            },
+            {
+              "dbp": 69,
+              "map": 82,
+              "minute": 14,
+              "sbp": 108
+            },
+            {
+              "dbp": 69,
+              "map": 82,
+              "minute": 15,
+              "sbp": 108
+            },
+            {
+              "dbp": 69,
+              "map": 82,
+              "minute": 16,
+              "sbp": 108
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 17,
+              "sbp": 108
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 18,
+              "sbp": 108
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 19,
+              "sbp": 107
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 20,
+              "sbp": 107
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 21,
+              "sbp": 107
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 22,
+              "sbp": 107
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 23,
+              "sbp": 107
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 24,
+              "sbp": 107
+            },
+            {
+              "dbp": 68,
+              "map": 81,
+              "minute": 25,
+              "sbp": 106
+            },
+            {
+              "dbp": 67,
+              "map": 80,
+              "minute": 26,
+              "sbp": 106
+            },
+            {
+              "dbp": 67,
+              "map": 80,
+              "minute": 27,
+              "sbp": 106
+            },
+            {
+              "dbp": 67,
+              "map": 80,
+              "minute": 28,
+              "sbp": 106
+            },
+            {
+              "dbp": 67,
+              "map": 80,
+              "minute": 29,
+              "sbp": 106
+            },
+            {
+              "dbp": 67,
+              "map": 80,
+              "minute": 30,
+              "sbp": 106
+            }
+          ]
+        },
+        "scenario_id": "ACS"
+      },
+      {
+        "material": true,
+        "points": {
+          "HIGH": [
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 0,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 1,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 2,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 3,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 4,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 5,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 6,
+              "sbp": 218
+            },
+            {
+              "dbp": 156,
+              "map": 201,
+              "minute": 7,
+              "sbp": 292
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 8,
+              "sbp": 295
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 9,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 10,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 11,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 12,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 13,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 14,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 15,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 16,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 17,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 18,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 19,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 20,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 21,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 22,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 23,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 24,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 25,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 26,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 27,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 28,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 29,
+              "sbp": 296
+            },
+            {
+              "dbp": 157,
+              "map": 203,
+              "minute": 30,
+              "sbp": 296
+            }
+          ],
+          "LOW": [
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 0,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 1,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 2,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 3,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 4,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 5,
+              "sbp": 218
+            },
+            {
+              "dbp": 116,
+              "map": 150,
+              "minute": 6,
+              "sbp": 218
+            },
+            {
+              "dbp": 119,
+              "map": 154,
+              "minute": 7,
+              "sbp": 224
+            },
+            {
+              "dbp": 121,
+              "map": 156,
+              "minute": 8,
+              "sbp": 227
+            },
+            {
+              "dbp": 122,
+              "map": 158,
+              "minute": 9,
+              "sbp": 229
+            },
+            {
+              "dbp": 122,
+              "map": 158,
+              "minute": 10,
+              "sbp": 230
+            },
+            {
+              "dbp": 123,
+              "map": 159,
+              "minute": 11,
+              "sbp": 231
+            },
+            {
+              "dbp": 123,
+              "map": 159,
+              "minute": 12,
+              "sbp": 231
+            },
+            {
+              "dbp": 123,
+              "map": 159,
+              "minute": 13,
+              "sbp": 232
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 14,
+              "sbp": 232
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 15,
+              "sbp": 232
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 16,
+              "sbp": 232
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 17,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 18,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 19,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 20,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 21,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 22,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 23,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 24,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 25,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 26,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 27,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 28,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 29,
+              "sbp": 233
+            },
+            {
+              "dbp": 124,
+              "map": 160,
+              "minute": 30,
+              "sbp": 233
+            }
+          ]
+        },
+        "scenario_id": "PULM-EDEMA"
+      },
+      {
+        "material": true,
+        "points": {
+          "HIGH": [
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 0,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 1,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 2,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 3,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 4,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 5,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 64,
+              "minute": 6,
+              "sbp": 85
+            },
+            {
+              "dbp": 72,
+              "map": 86,
+              "minute": 7,
+              "sbp": 114
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 8,
+              "sbp": 119
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 9,
+              "sbp": 120
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 10,
+              "sbp": 120
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 11,
+              "sbp": 120
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 12,
+              "sbp": 119
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 13,
+              "sbp": 119
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 14,
+              "sbp": 119
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 15,
+              "sbp": 119
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 16,
+              "sbp": 119
+            },
+            {
+              "dbp": 75,
+              "map": 90,
+              "minute": 17,
+              "sbp": 119
+            },
+            {
+              "dbp": 74,
+              "map": 89,
+              "minute": 18,
+              "sbp": 119
+            },
+            {
+              "dbp": 74,
+              "map": 89,
+              "minute": 19,
+              "sbp": 118
+            },
+            {
+              "dbp": 74,
+              "map": 89,
+              "minute": 20,
+              "sbp": 118
+            },
+            {
+              "dbp": 74,
+              "map": 89,
+              "minute": 21,
+              "sbp": 118
+            },
+            {
+              "dbp": 74,
+              "map": 89,
+              "minute": 22,
+              "sbp": 118
+            },
+            {
+              "dbp": 74,
+              "map": 89,
+              "minute": 23,
+              "sbp": 118
+            },
+            {
+              "dbp": 74,
+              "map": 89,
+              "minute": 24,
+              "sbp": 118
+            },
+            {
+              "dbp": 74,
+              "map": 89,
+              "minute": 25,
+              "sbp": 118
+            },
+            {
+              "dbp": 74,
+              "map": 88,
+              "minute": 26,
+              "sbp": 117
+            },
+            {
+              "dbp": 74,
+              "map": 88,
+              "minute": 27,
+              "sbp": 117
+            },
+            {
+              "dbp": 74,
+              "map": 88,
+              "minute": 28,
+              "sbp": 117
+            },
+            {
+              "dbp": 73,
+              "map": 88,
+              "minute": 29,
+              "sbp": 117
+            },
+            {
+              "dbp": 73,
+              "map": 88,
+              "minute": 30,
+              "sbp": 117
+            }
+          ],
+          "LOW": [
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 0,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 1,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 2,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 3,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 4,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 65,
+              "minute": 5,
+              "sbp": 86
+            },
+            {
+              "dbp": 54,
+              "map": 64,
+              "minute": 6,
+              "sbp": 85
+            },
+            {
+              "dbp": 55,
+              "map": 66,
+              "minute": 7,
+              "sbp": 88
+            },
+            {
+              "dbp": 56,
+              "map": 67,
+              "minute": 8,
+              "sbp": 89
+            },
+            {
+              "dbp": 56,
+              "map": 67,
+              "minute": 9,
+              "sbp": 90
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 10,
+              "sbp": 90
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 11,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 12,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 13,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 14,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 15,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 16,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 17,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 18,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 19,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 20,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 21,
+              "sbp": 91
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 22,
+              "sbp": 90
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 23,
+              "sbp": 90
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 24,
+              "sbp": 90
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 25,
+              "sbp": 90
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 26,
+              "sbp": 90
+            },
+            {
+              "dbp": 57,
+              "map": 68,
+              "minute": 27,
+              "sbp": 90
+            },
+            {
+              "dbp": 56,
+              "map": 67,
+              "minute": 28,
+              "sbp": 90
+            },
+            {
+              "dbp": 56,
+              "map": 67,
+              "minute": 29,
+              "sbp": 90
+            },
+            {
+              "dbp": 56,
+              "map": 67,
+              "minute": 30,
+              "sbp": 90
+            }
+          ]
+        },
+        "scenario_id": "PE"
+      }
+    ]
+  },
+  "set_id": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW_SUCCESSOR_1",
+  "statement": "Synthetic development cases and one synthetic physiology probe. A faculty judgment of stored development trajectories of ONE norepinephrine order: not a clinical validation, not a calibrated configuration, not a score, not a resident pilot.",
+  "succession": {
+    "certification_scope": {
+      "no_authority_expanded": true,
+      "no_clinical_validation": true,
+      "no_human_review_is_fabricated_here": true,
+      "no_human_review_of_this_representation": true,
+      "no_parameter_selected": true,
+      "no_resident_deployment": true,
+      "no_witness_substituted": true,
+      "ratification_transferred": false,
+      "the_human_review_does_not_travel": true,
+      "the_human_review_refers_to": {
+        "decision_reference": "FD-TONE-RATIFY-01 a FD-TONE-RATIFY-09",
+        "record": "docs/revision/PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+        "record_digest": "22ed59069e441aca96939ccf359ceec00a8bd55ddc0b182ff7bbcfcdd6e91487",
+        "reviewed_on": "2026-11-18",
+        "set_id": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW",
+        "verdicts": "ACCEPT 1 · ACCEPT_WITH_LIMITATION 3 · RECALIBRATE 0 · REJECT 1"
+      },
+      "the_review_logs_of_the_predecessor_are_not_readable_as_this_records": true,
+      "the_set_id_is_the_successors_so_the_review_page_cannot_open_it": true,
+      "what_a_faculty_decision_would_still_have_to_resolve": [
+        "si esta representación necesita una revisión humana propia, o si la del antecesor basta para lo que el conjunto se usó",
+        "si el escenario de ACS, con el arribo propio del paciente, sigue significando lo mismo que el que se revisó -- una pregunta clínica, no una medición"
+      ],
+      "what_is_certified_here": "sólo que este contenido es el que el código de hoy produce, y que reproduce exactamente. Nada más.",
+      "why_it_does_not_travel": "los resultados de este escenario CAMBIARON. No es un empate ni un redondeo: 26 de los 31 minutos mostrados del escenario de ACS difieren, y al final la presión mostrada pasa de 122/77 (PAM 92) a 118/75 (PAM 89). Un juicio docente sobre una trayectoria no es un juicio sobre otra, y el mandato lo prohíbe expresamente: «No transfieras automáticamente una aprobación clínica histórica a una representación cuyos resultados cambiaron.»"
+    },
+    "generating_code_and_candidate": {
+      "branch": "phase-14-successor-records",
+      "core_digest": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+      "core_member": "PHASE2_AMENDMENT_8",
+      "core_member_status_in_the_real_lineage": "CANDIDATE",
+      "generated_on": "2026-12-31",
+      "generated_under_the_certification_preview": true,
+      "generating_code_parts": [
+        "application_module_count",
+        "application_modules",
+        "clinical_core",
+        "excluded_review_modules",
+        "test_tone_pathway_analysis.py",
+        "test_tone_review_analysis.py"
+      ],
+      "interpreter": "python3.11",
+      "the_candidate_commit_is_not_stored_here": "un registro no puede contener el commit que lo sella; el candidato es el commit en el que su entrada del índice queda sellada, y el documento de la etapa lo nombra",
+      "the_preview_is_not_evidence_that_the_lineage_accepts_the_member": true
+    },
+    "measured_differences": {
+      "by_path_head": {
+        "audit": 16,
+        "items[2]": 73,
+        "sensitivity": 144
+      },
+      "by_section": {
+        "audit": 16,
+        "items": 73,
+        "sensitivity": 144
+      },
+      "declared_edits_substituted_before_comparing": {
+        "set_id": {
+          "predecessor": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW",
+          "successor": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW_SUCCESSOR_1",
+          "why": "el identificador del conjunto, que un sucesor cambia por contrato y que además impide que la pantalla docente lo abra o que sus bitácoras se lean como las del revisado"
+        }
+      },
+      "every_field_that_differs": [
+        {
+          "path": "/audit/sources/ACS/source_file_sha256",
+          "predecessor": "6289c21e761c034e900e192f57ba217c3956e86a76ae35ac9425881370010ab3",
+          "successor": "e67a2678296faf291cf52e655a7e621b301daee945da0f295923417f20b3fbb0"
+        },
+        {
+          "path": "/audit/sources/ACS/source_record",
+          "predecessor": "docs/revision/PHASE3_COMMON_TONE_PROBES.json",
+          "successor": "docs/revision/PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json"
+        },
+        {
+          "path": "/audit/sources/ACS/source_record_digest",
+          "predecessor": "0503574262a9786be20325f24a5f76f6190fe1a42fc08edba36920ed51d17004",
+          "successor": "695807c550517ec4d7a40691619f6a971f2f9b6552d8867f7afa9e3f58fa4a19"
+        },
+        {
+          "path": "/audit/sources/ACS/source_record_id",
+          "predecessor": "COMMON_TONE_PROBES_V1",
+          "successor": "COMMON_TONE_PROBES_V2"
+        },
+        {
+          "path": "/audit/sources/PE/source_file_sha256",
+          "predecessor": "6289c21e761c034e900e192f57ba217c3956e86a76ae35ac9425881370010ab3",
+          "successor": "e67a2678296faf291cf52e655a7e621b301daee945da0f295923417f20b3fbb0"
+        },
+        {
+          "path": "/audit/sources/PE/source_record",
+          "predecessor": "docs/revision/PHASE3_COMMON_TONE_PROBES.json",
+          "successor": "docs/revision/PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json"
+        },
+        {
+          "path": "/audit/sources/PE/source_record_digest",
+          "predecessor": "0503574262a9786be20325f24a5f76f6190fe1a42fc08edba36920ed51d17004",
+          "successor": "695807c550517ec4d7a40691619f6a971f2f9b6552d8867f7afa9e3f58fa4a19"
+        },
+        {
+          "path": "/audit/sources/PE/source_record_id",
+          "predecessor": "COMMON_TONE_PROBES_V1",
+          "successor": "COMMON_TONE_PROBES_V2"
+        },
+        {
+          "path": "/audit/sources/PULM-EDEMA/source_file_sha256",
+          "predecessor": "6289c21e761c034e900e192f57ba217c3956e86a76ae35ac9425881370010ab3",
+          "successor": "e67a2678296faf291cf52e655a7e621b301daee945da0f295923417f20b3fbb0"
+        },
+        {
+          "path": "/audit/sources/PULM-EDEMA/source_record",
+          "predecessor": "docs/revision/PHASE3_COMMON_TONE_PROBES.json",
+          "successor": "docs/revision/PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json"
+        },
+        {
+          "path": "/audit/sources/PULM-EDEMA/source_record_digest",
+          "predecessor": "0503574262a9786be20325f24a5f76f6190fe1a42fc08edba36920ed51d17004",
+          "successor": "695807c550517ec4d7a40691619f6a971f2f9b6552d8867f7afa9e3f58fa4a19"
+        },
+        {
+          "path": "/audit/sources/PULM-EDEMA/source_record_id",
+          "predecessor": "COMMON_TONE_PROBES_V1",
+          "successor": "COMMON_TONE_PROBES_V2"
+        },
+        {
+          "path": "/audit/sources/SYNTH/source_file_sha256",
+          "predecessor": "6289c21e761c034e900e192f57ba217c3956e86a76ae35ac9425881370010ab3",
+          "successor": "e67a2678296faf291cf52e655a7e621b301daee945da0f295923417f20b3fbb0"
+        },
+        {
+          "path": "/audit/sources/SYNTH/source_record",
+          "predecessor": "docs/revision/PHASE3_COMMON_TONE_PROBES.json",
+          "successor": "docs/revision/PHASE3_COMMON_TONE_PROBES_SUCCESSOR.json"
+        },
+        {
+          "path": "/audit/sources/SYNTH/source_record_digest",
+          "predecessor": "0503574262a9786be20325f24a5f76f6190fe1a42fc08edba36920ed51d17004",
+          "successor": "695807c550517ec4d7a40691619f6a971f2f9b6552d8867f7afa9e3f58fa4a19"
+        },
+        {
+          "path": "/audit/sources/SYNTH/source_record_id",
+          "predecessor": "COMMON_TONE_PROBES_V1",
+          "successor": "COMMON_TONE_PROBES_V2"
+        },
+        {
+          "path": "/items[2]/common[3]/map",
+          "predecessor": 79,
+          "successor": 78
+        },
+        {
+          "path": "/items[2]/common[3]/sbp",
+          "predecessor": 104,
+          "successor": 103
+        },
+        {
+          "path": "/items[2]/common[5]/dbp",
+          "predecessor": 66,
+          "successor": 65
+        },
+        {
+          "path": "/items[2]/common[6]/dbp",
+          "predecessor": 66,
+          "successor": 65
+        },
+        {
+          "path": "/items[2]/common[8]/dbp",
+          "predecessor": 77,
+          "successor": 76
+        },
+        {
+          "path": "/items[2]/common[8]/map",
+          "predecessor": 92,
+          "successor": 91
+        },
+        {
+          "path": "/items[2]/common[8]/sbp",
+          "predecessor": 122,
+          "successor": 120
+        },
+        {
+          "path": "/items[2]/common[9]/dbp",
+          "predecessor": 78,
+          "successor": 77
+        },
+        {
+          "path": "/items[2]/common[9]/map",
+          "predecessor": 93,
+          "successor": 92
+        },
+        {
+          "path": "/items[2]/common[9]/sbp",
+          "predecessor": 124,
+          "successor": 121
+        },
+        {
+          "path": "/items[2]/common[10]/dbp",
+          "predecessor": 79,
+          "successor": 77
+        },
+        {
+          "path": "/items[2]/common[10]/map",
+          "predecessor": 94,
+          "successor": 92
+        },
+        {
+          "path": "/items[2]/common[10]/sbp",
+          "predecessor": 124,
+          "successor": 121
+        },
+        {
+          "path": "/items[2]/common[11]/dbp",
+          "predecessor": 79,
+          "successor": 77
+        },
+        {
+          "path": "/items[2]/common[11]/map",
+          "predecessor": 94,
+          "successor": 92
+        },
+        {
+          "path": "/items[2]/common[11]/sbp",
+          "predecessor": 125,
+          "successor": 121
+        },
+        {
+          "path": "/items[2]/common[12]/dbp",
+          "predecessor": 79,
+          "successor": 77
+        },
+        {
+          "path": "/items[2]/common[12]/map",
+          "predecessor": 94,
+          "successor": 92
+        },
+        {
+          "path": "/items[2]/common[12]/sbp",
+          "predecessor": 125,
+          "successor": 121
+        },
+        {
+          "path": "/items[2]/common[13]/dbp",
+          "predecessor": 79,
+          "successor": 77
+        },
+        {
+          "path": "/items[2]/common[13]/map",
+          "predecessor": 94,
+          "successor": 92
+        },
+        {
+          "path": "/items[2]/common[13]/sbp",
+          "predecessor": 125,
+          "successor": 121
+        },
+        {
+          "path": "/items[2]/common[14]/dbp",
+          "predecessor": 79,
+          "successor": 77
+        },
+        {
+          "path": "/items[2]/common[14]/map",
+          "predecessor": 94,
+          "successor": 92
+        },
+        {
+          "path": "/items[2]/common[14]/sbp",
+          "predecessor": 125,
+          "successor": 121
+        },
+        {
+          "path": "/items[2]/common[15]/dbp",
+          "predecessor": 79,
+          "successor": 77
+        },
+        {
+          "path": "/items[2]/common[15]/map",
+          "predecessor": 94,
+          "successor": 92
+        },
+        {
+          "path": "/items[2]/common[15]/sbp",
+          "predecessor": 124,
+          "successor": 121
+        },
+        {
+          "path": "/items[2]/common[16]/dbp",
+          "predecessor": 79,
+          "successor": 77
+        },
+        {
+          "path": "/items[2]/common[16]/map",
+          "predecessor": 94,
+          "successor": 92
+        },
+        {
+          "path": "/items[2]/common[16]/sbp",
+          "predecessor": 124,
+          "successor": 121
+        },
+        {
+          "path": "/items[2]/common[17]/dbp",
+          "predecessor": 79,
+          "successor": 76
+        },
+        {
+          "path": "/items[2]/common[17]/map",
+          "predecessor": 94,
+          "successor": 91
+        },
+        {
+          "path": "/items[2]/common[17]/sbp",
+          "predecessor": 124,
+          "successor": 121
+        },
+        {
+          "path": "/items[2]/common[18]/dbp",
+          "predecessor": 79,
+          "successor": 76
+        },
+        {
+          "path": "/items[2]/common[18]/map",
+          "predecessor": 94,
+          "successor": 91
+        },
+        {
+          "path": "/items[2]/common[18]/sbp",
+          "predecessor": 124,
+          "successor": 120
+        },
+        {
+          "path": "/items[2]/common[19]/dbp",
+          "predecessor": 79,
+          "successor": 76
+        },
+        {
+          "path": "/items[2]/common[19]/map",
+          "predecessor": 94,
+          "successor": 91
+        },
+        {
+          "path": "/items[2]/common[19]/sbp",
+          "predecessor": 124,
+          "successor": 120
+        },
+        {
+          "path": "/items[2]/common[20]/dbp",
+          "predecessor": 79,
+          "successor": 76
+        },
+        {
+          "path": "/items[2]/common[20]/map",
+          "predecessor": 94,
+          "successor": 91
+        },
+        {
+          "path": "/items[2]/common[20]/sbp",
+          "predecessor": 124,
+          "successor": 120
+        },
+        {
+          "path": "/items[2]/common[21]/dbp",
+          "predecessor": 78,
+          "successor": 76
+        },
+        {
+          "path": "/items[2]/common[21]/map",
+          "predecessor": 93,
+          "successor": 91
+        },
+        {
+          "path": "/items[2]/common[21]/sbp",
+          "predecessor": 124,
+          "successor": 120
+        },
+        {
+          "path": "/items[2]/common[22]/dbp",
+          "predecessor": 78,
+          "successor": 76
+        },
+        {
+          "path": "/items[2]/common[22]/map",
+          "predecessor": 93,
+          "successor": 90
+        },
+        {
+          "path": "/items[2]/common[22]/sbp",
+          "predecessor": 123,
+          "successor": 119
+        },
+        {
+          "path": "/items[2]/common[23]/dbp",
+          "predecessor": 78,
+          "successor": 76
+        },
+        {
+          "path": "/items[2]/common[23]/map",
+          "predecessor": 93,
+          "successor": 90
+        },
+        {
+          "path": "/items[2]/common[23]/sbp",
+          "predecessor": 123,
+          "successor": 119
+        },
+        {
+          "path": "/items[2]/common[24]/dbp",
+          "predecessor": 78,
+          "successor": 76
+        },
+        {
+          "path": "/items[2]/common[24]/map",
+          "predecessor": 93,
+          "successor": 90
+        },
+        {
+          "path": "/items[2]/common[24]/sbp",
+          "predecessor": 123,
+          "successor": 119
+        },
+        {
+          "path": "/items[2]/common[25]/dbp",
+          "predecessor": 78,
+          "successor": 75
+        },
+        {
+          "path": "/items[2]/common[25]/map",
+          "predecessor": 93,
+          "successor": 90
+        },
+        {
+          "path": "/items[2]/common[25]/sbp",
+          "predecessor": 123,
+          "successor": 119
+        },
+        {
+          "path": "/items[2]/common[26]/dbp",
+          "predecessor": 78,
+          "successor": 75
+        },
+        {
+          "path": "/items[2]/common[26]/map",
+          "predecessor": 93,
+          "successor": 90
+        },
+        {
+          "path": "/items[2]/common[26]/sbp",
+          "predecessor": 123,
+          "successor": 119
+        },
+        {
+          "path": "/items[2]/common[27]/dbp",
+          "predecessor": 78,
+          "successor": 75
+        },
+        {
+          "path": "/items[2]/common[27]/map",
+          "predecessor": 93,
+          "successor": 89
+        },
+        {
+          "path": "/items[2]/common[27]/sbp",
+          "predecessor": 123,
+          "successor": 118
+        },
+        {
+          "path": "/items[2]/common[28]/dbp",
+          "predecessor": 78,
+          "successor": 75
+        },
+        {
+          "path": "/items[2]/common[28]/map",
+          "predecessor": 93,
+          "successor": 89
+        },
+        {
+          "path": "/items[2]/common[28]/sbp",
+          "predecessor": 122,
+          "successor": 118
+        },
+        {
+          "path": "/items[2]/common[29]/dbp",
+          "predecessor": 78,
+          "successor": 75
+        },
+        {
+          "path": "/items[2]/common[29]/map",
+          "predecessor": 93,
+          "successor": 89
+        },
+        {
+          "path": "/items[2]/common[29]/sbp",
+          "predecessor": 122,
+          "successor": 118
+        },
+        {
+          "path": "/items[2]/common[30]/dbp",
+          "predecessor": 77,
+          "successor": 75
+        },
+        {
+          "path": "/items[2]/common[30]/map",
+          "predecessor": 92,
+          "successor": 89
+        },
+        {
+          "path": "/items[2]/common[30]/sbp",
+          "predecessor": 122,
+          "successor": 118
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[3]/map",
+          "predecessor": 79,
+          "successor": 78
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[3]/sbp",
+          "predecessor": 104,
+          "successor": 103
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[5]/dbp",
+          "predecessor": 66,
+          "successor": 65
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[6]/dbp",
+          "predecessor": 66,
+          "successor": 65
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[7]/dbp",
+          "predecessor": 88,
+          "successor": 87
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[7]/map",
+          "predecessor": 105,
+          "successor": 104
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[8]/dbp",
+          "predecessor": 91,
+          "successor": 88
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[8]/map",
+          "predecessor": 109,
+          "successor": 105
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[8]/sbp",
+          "predecessor": 144,
+          "successor": 139
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[9]/dbp",
+          "predecessor": 92,
+          "successor": 88
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[9]/map",
+          "predecessor": 110,
+          "successor": 105
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[9]/sbp",
+          "predecessor": 145,
+          "successor": 139
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[10]/dbp",
+          "predecessor": 92,
+          "successor": 88
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[10]/map",
+          "predecessor": 110,
+          "successor": 105
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[10]/sbp",
+          "predecessor": 145,
+          "successor": 139
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[11]/dbp",
+          "predecessor": 92,
+          "successor": 88
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[11]/map",
+          "predecessor": 109,
+          "successor": 105
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[11]/sbp",
+          "predecessor": 144,
+          "successor": 138
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[12]/dbp",
+          "predecessor": 92,
+          "successor": 88
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[12]/map",
+          "predecessor": 109,
+          "successor": 105
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[12]/sbp",
+          "predecessor": 144,
+          "successor": 138
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[13]/dbp",
+          "predecessor": 91,
+          "successor": 88
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[13]/map",
+          "predecessor": 109,
+          "successor": 105
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[13]/sbp",
+          "predecessor": 144,
+          "successor": 138
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[14]/dbp",
+          "predecessor": 91,
+          "successor": 87
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[14]/map",
+          "predecessor": 109,
+          "successor": 104
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[14]/sbp",
+          "predecessor": 144,
+          "successor": 138
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[15]/dbp",
+          "predecessor": 91,
+          "successor": 87
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[15]/map",
+          "predecessor": 109,
+          "successor": 104
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[15]/sbp",
+          "predecessor": 144,
+          "successor": 137
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[16]/dbp",
+          "predecessor": 91,
+          "successor": 87
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[16]/map",
+          "predecessor": 108,
+          "successor": 104
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[16]/sbp",
+          "predecessor": 143,
+          "successor": 137
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[17]/dbp",
+          "predecessor": 91,
+          "successor": 87
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[17]/map",
+          "predecessor": 108,
+          "successor": 104
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[17]/sbp",
+          "predecessor": 143,
+          "successor": 137
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[18]/dbp",
+          "predecessor": 91,
+          "successor": 87
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[18]/map",
+          "predecessor": 108,
+          "successor": 104
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[18]/sbp",
+          "predecessor": 143,
+          "successor": 137
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[19]/dbp",
+          "predecessor": 91,
+          "successor": 87
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[19]/map",
+          "predecessor": 108,
+          "successor": 104
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[19]/sbp",
+          "predecessor": 143,
+          "successor": 137
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[20]/dbp",
+          "predecessor": 91,
+          "successor": 87
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[20]/map",
+          "predecessor": 108,
+          "successor": 103
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[20]/sbp",
+          "predecessor": 143,
+          "successor": 136
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[21]/dbp",
+          "predecessor": 90,
+          "successor": 86
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[21]/map",
+          "predecessor": 107,
+          "successor": 103
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[21]/sbp",
+          "predecessor": 142,
+          "successor": 136
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[22]/dbp",
+          "predecessor": 90,
+          "successor": 86
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[22]/map",
+          "predecessor": 107,
+          "successor": 103
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[22]/sbp",
+          "predecessor": 142,
+          "successor": 136
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[23]/dbp",
+          "predecessor": 90,
+          "successor": 86
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[23]/map",
+          "predecessor": 107,
+          "successor": 103
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[23]/sbp",
+          "predecessor": 142,
+          "successor": 136
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[24]/dbp",
+          "predecessor": 90,
+          "successor": 86
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[24]/map",
+          "predecessor": 107,
+          "successor": 102
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[24]/sbp",
+          "predecessor": 142,
+          "successor": 135
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[25]/dbp",
+          "predecessor": 90,
+          "successor": 86
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[25]/map",
+          "predecessor": 107,
+          "successor": 102
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[25]/sbp",
+          "predecessor": 142,
+          "successor": 135
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[26]/dbp",
+          "predecessor": 90,
+          "successor": 86
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[26]/map",
+          "predecessor": 107,
+          "successor": 102
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[26]/sbp",
+          "predecessor": 141,
+          "successor": 135
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[27]/dbp",
+          "predecessor": 90,
+          "successor": 85
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[27]/map",
+          "predecessor": 107,
+          "successor": 102
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[27]/sbp",
+          "predecessor": 141,
+          "successor": 135
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[28]/dbp",
+          "predecessor": 90,
+          "successor": 85
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[28]/map",
+          "predecessor": 107,
+          "successor": 101
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[28]/sbp",
+          "predecessor": 141,
+          "successor": 134
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[29]/dbp",
+          "predecessor": 89,
+          "successor": 85
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[29]/map",
+          "predecessor": 106,
+          "successor": 101
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[29]/sbp",
+          "predecessor": 141,
+          "successor": 134
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[30]/dbp",
+          "predecessor": 89,
+          "successor": 85
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[30]/map",
+          "predecessor": 106,
+          "successor": 101
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/HIGH[30]/sbp",
+          "predecessor": 141,
+          "successor": 134
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[3]/map",
+          "predecessor": 79,
+          "successor": 78
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[3]/sbp",
+          "predecessor": 104,
+          "successor": 103
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[5]/dbp",
+          "predecessor": 66,
+          "successor": 65
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[6]/dbp",
+          "predecessor": 66,
+          "successor": 65
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[7]/sbp",
+          "predecessor": 106,
+          "successor": 105
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[9]/dbp",
+          "predecessor": 69,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[9]/map",
+          "predecessor": 82,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[9]/sbp",
+          "predecessor": 108,
+          "successor": 107
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[10]/dbp",
+          "predecessor": 69,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[10]/map",
+          "predecessor": 82,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[10]/sbp",
+          "predecessor": 109,
+          "successor": 108
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[11]/sbp",
+          "predecessor": 109,
+          "successor": 108
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[12]/dbp",
+          "predecessor": 70,
+          "successor": 69
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[12]/map",
+          "predecessor": 83,
+          "successor": 82
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[12]/sbp",
+          "predecessor": 110,
+          "successor": 108
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[13]/dbp",
+          "predecessor": 70,
+          "successor": 69
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[13]/map",
+          "predecessor": 83,
+          "successor": 82
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[13]/sbp",
+          "predecessor": 110,
+          "successor": 108
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[14]/dbp",
+          "predecessor": 70,
+          "successor": 69
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[14]/map",
+          "predecessor": 83,
+          "successor": 82
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[14]/sbp",
+          "predecessor": 110,
+          "successor": 108
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[15]/dbp",
+          "predecessor": 70,
+          "successor": 69
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[15]/map",
+          "predecessor": 83,
+          "successor": 82
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[15]/sbp",
+          "predecessor": 110,
+          "successor": 108
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[16]/dbp",
+          "predecessor": 70,
+          "successor": 69
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[16]/map",
+          "predecessor": 83,
+          "successor": 82
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[16]/sbp",
+          "predecessor": 110,
+          "successor": 108
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[17]/dbp",
+          "predecessor": 70,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[17]/map",
+          "predecessor": 83,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[17]/sbp",
+          "predecessor": 110,
+          "successor": 108
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[18]/dbp",
+          "predecessor": 69,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[18]/map",
+          "predecessor": 82,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[18]/sbp",
+          "predecessor": 109,
+          "successor": 108
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[19]/dbp",
+          "predecessor": 69,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[19]/map",
+          "predecessor": 82,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[19]/sbp",
+          "predecessor": 109,
+          "successor": 107
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[20]/dbp",
+          "predecessor": 69,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[20]/map",
+          "predecessor": 82,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[20]/sbp",
+          "predecessor": 109,
+          "successor": 107
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[21]/dbp",
+          "predecessor": 69,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[21]/map",
+          "predecessor": 82,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[21]/sbp",
+          "predecessor": 109,
+          "successor": 107
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[22]/dbp",
+          "predecessor": 69,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[22]/map",
+          "predecessor": 82,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[22]/sbp",
+          "predecessor": 109,
+          "successor": 107
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[23]/dbp",
+          "predecessor": 69,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[23]/map",
+          "predecessor": 82,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[23]/sbp",
+          "predecessor": 109,
+          "successor": 107
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[24]/dbp",
+          "predecessor": 69,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[24]/map",
+          "predecessor": 82,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[24]/sbp",
+          "predecessor": 109,
+          "successor": 107
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[25]/dbp",
+          "predecessor": 69,
+          "successor": 68
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[25]/map",
+          "predecessor": 82,
+          "successor": 81
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[25]/sbp",
+          "predecessor": 109,
+          "successor": 106
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[26]/dbp",
+          "predecessor": 69,
+          "successor": 67
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[26]/map",
+          "predecessor": 82,
+          "successor": 80
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[26]/sbp",
+          "predecessor": 108,
+          "successor": 106
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[27]/dbp",
+          "predecessor": 69,
+          "successor": 67
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[27]/map",
+          "predecessor": 82,
+          "successor": 80
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[27]/sbp",
+          "predecessor": 108,
+          "successor": 106
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[28]/dbp",
+          "predecessor": 69,
+          "successor": 67
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[28]/map",
+          "predecessor": 82,
+          "successor": 80
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[28]/sbp",
+          "predecessor": 108,
+          "successor": 106
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[29]/dbp",
+          "predecessor": 69,
+          "successor": 67
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[29]/map",
+          "predecessor": 82,
+          "successor": 80
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[29]/sbp",
+          "predecessor": 108,
+          "successor": 106
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[30]/dbp",
+          "predecessor": 68,
+          "successor": 67
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[30]/map",
+          "predecessor": 81,
+          "successor": 80
+        },
+        {
+          "path": "/sensitivity/scenarios[2]/points/LOW[30]/sbp",
+          "predecessor": 108,
+          "successor": 106
+        }
+      ],
+      "fields_that_differ": 233,
+      "grouped_by": "scenario",
+      "measurements_that_differ": 217,
+      "of_those_source_identity_and_not_a_measurement": 16,
+      "sections_that_reproduce_without_a_single_difference": [
+        "limitations",
+        "order",
+        "record_type",
+        "set_id",
+        "statement",
+        "version",
+        "what_it_is"
+      ],
+      "source_identity_fields": [
+        "/audit/sources/ACS/source_file_sha256",
+        "/audit/sources/ACS/source_record",
+        "/audit/sources/ACS/source_record_digest",
+        "/audit/sources/ACS/source_record_id",
+        "/audit/sources/PE/source_file_sha256",
+        "/audit/sources/PE/source_record",
+        "/audit/sources/PE/source_record_digest",
+        "/audit/sources/PE/source_record_id",
+        "/audit/sources/PULM-EDEMA/source_file_sha256",
+        "/audit/sources/PULM-EDEMA/source_record",
+        "/audit/sources/PULM-EDEMA/source_record_digest",
+        "/audit/sources/PULM-EDEMA/source_record_id",
+        "/audit/sources/SYNTH/source_file_sha256",
+        "/audit/sources/SYNTH/source_record",
+        "/audit/sources/SYNTH/source_record_digest",
+        "/audit/sources/SYNTH/source_record_id"
+      ]
+    },
+    "mechanisms_or_anchors_that_changed": [
+      "TD-597 (1e74fed4, 2026-12-29): el adaptador de ACS ancla el arribo del PROPIO paciente en vez de una referencia fija de la Fase 2, cuya sbp 104 coincidía con la de acs_70f_left_main y por eso tapaba el defecto",
+      "la consecuencia medida en el escenario de ACS: la ganancia de PAM que la orden compra pasa de 10,1096 a 10,0937 mmHg al minuto 7, de 16,4116 a 14,4098 al minuto 10 y de 16,4813 a 14,3982 al minuto 30",
+      "los otros cuatro escenarios --FR-F, la sonda sintética, el edema pulmonar y la embolia-- reproducen sin una sola diferencia"
+    ],
+    "provenance": {
+      "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+      "evidence_class": "MODEL_ANALYSIS",
+      "no_human_evidence_is_contained_here": true,
+      "what_this_is": "una representación NUEVA de la misma medición bajo el código de hoy, no una corrección del antecesor ni una regeneración en su sitio"
+    },
+    "relation_to_the_predecessor": {
+      "file_sha256": "b856a479e31f86454a7b0295ab30856cca318f4f95ce51d7630e4c30e5b53855",
+      "generated_on": "2026-11-18",
+      "record": "docs/revision/PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+      "record_digest": "22ed59069e441aca96939ccf359ceec00a8bd55ddc0b182ff7bbcfcdd6e91487",
+      "record_id": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW",
+      "the_predecessor_is_not_edited_and_stays_byte_for_byte": true,
+      "the_predecessor_is_still_the_representation_its_own_code_produced": true,
+      "this_record_does_not_replace_it_for_anything_that_already_cites_it": true
+    }
+  },
+  "version": "TONE-REVIEW-1",
+  "what_it_is": "Five review scenarios of ONE norepinephrine order (a start at 10 mcg/min, never changed) -- a hemorrhage, a synthetic low-tone probe, a pump-limited ACS, a congested pulmonary edema and an obstructive pulmonary embolism -- with the trajectories of the CENTER_REFERENCE setting taken from, or proven equal to, the certified common-tone records. No comparator, no earlier trajectory and no other set are part of the items."
+}
