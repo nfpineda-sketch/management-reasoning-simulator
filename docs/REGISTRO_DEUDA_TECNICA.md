@@ -17372,3 +17372,178 @@ alto de `RANGOS_RESERVADOS` —es decir, **todas las de cada noche, por turno**�
 **Lo que lo cerraría**: que `bloques_para()` derive, para cada ruta `*_analysis.py` del diff, el arnés homónimo sin el
 sufijo, y lo pida. Es derivable por nombre y no se hace aquí porque `test_verification_blocks_analysis.py` es de otra
 línea viva de esta misma jornada y tocarlo sería editar su archivo mientras trabaja.
+
+## TD-2300 — La FC de llegada escrita no es reproducible bajo ninguna severidad de llegada admisible: el incremento cronotrópico del núcleo es de unos 12 /min y la llegada implica 44
+
+**Estado: abierta, hallazgo medido. No la causa resolver `D0` y resolver `D0` no la cierra: es la fila abierta de
+`C-D1`, ahora con su cantidad limitante nombrada.**
+
+El apartado 7 del mandato del 2026-12-31 manda separar la frecuencia intrínseca, la observada y el incremento
+cronotrópico, y advierte que «una sola observación de frecuencia no identifica todas estas características». Medido en
+`test_gi_arrival_severity_resolution::test_f1` y `::test_f2`, con la severidad de llegada seleccionada por `D0`
+(`docs/PHASE14_GI_ARRIVAL_SEVERITY.md`) y usando la descomposición del propio núcleo
+(`clinical_core.derived.heart_rate_decomposition`):
+
+| caso | basal declarada | incremento que la llegada implica | incremento que las ganancias del núcleo producen | FC del modelo | diferencia con la escrita |
+|---|---|---|---|---|---|
+| `gi_bleed_57m` | 80 | **44,0** | **12,43** | 92,43 | **−31,57** |
+| `gi_bleed_57m` | 100 | 24,0 | 12,39 | 112,39 | −11,61 |
+| `gi_bleed_72f` | 80 | **32,0** | **4,16** | 84,16 | **−27,84** |
+| `gi_bleed_72f` | 100 | 12,0 | 4,16 | 104,16 | −7,84 |
+
+**Lo que la medición dice, y que no es lo que se esperaba.** La cantidad que ata **no es la frecuencia basal**: el
+incremento que el núcleo produce varía menos de 1 /min entre las tres basales exploradas (60 / 80 / 100), de modo que
+subir la basal sube la FC del modelo casi uno a uno y **ninguna** basal plausible cubre los 44 /min que la llegada
+implica. Además, de ese incremento **todo** viene de la deuda y **cero** del déficit agudo, porque
+`acute_deficit_to_sympathetic_gain` vale 0,0 en el perfil comprometido: la entrega de llegada, que es lo que `D0`
+resuelve, **no llega al corazón**.
+
+**Qué no es.** No es un argumento para elegir otra severidad de llegada: la decisión docente del 2026-10-29 congeló la
+regla ordinal **antes de cualquier conteo** y dice expresamente que «la FC de llegada (124 / 112) nunca elige `D0`, la
+entrega, un nivel ni un par». Tampoco es un argumento para ajustar la basal: hacerlo sería presentar un ajuste como una
+medición, que el apartado 7 prohíbe. Y la lectura que sí cae dentro de la regla de ±5 /min de la mujer —dejar la basal
+sin declarar— es **peor**, no mejor: con ella el incremento cronotrópico implicado vale **exactamente 0**, es decir, el
+modelo afirma que una paciente que sangra **no está taquicárdica**, porque sus 112 /min *son* su frecuencia de reposo
+(`test_b3`).
+
+**Lo que lo cerraría**: una decisión docente sobre una de las tres vías que el repositorio ya tiene medidas —elevar la
+deuda de llegada por encima del techo de alcanzabilidad de la banda, reabrir la ganancia cronotrópica (recertificación
+del núcleo, una Enmienda) o aceptar que la FC del modelo quede por debajo de la escrita y decirlo—. Ninguna se toma
+aquí: las tres son juicio clínico sobre un caso concreto.
+
+## TD-2301 — La reserva de extracción no es identificable desde el déficit de la hemorragia digestiva: sólo el producto `reserva × razón de entrega` llega a `D`
+
+**Estado: abierta, hallazgo medido que convierte una pregunta de calibración en una de estructura.**
+
+El apartado 12 del mandato ordena «resolver primero la entrega de llegada y después la reserva de extracción», y
+prohíbe «imponer a GI una reserva tomada de otras familias si elimina artificialmente el déficit de entrega». Medido en
+`test_d3` y `test_d4`, sobre las cinco reservas 1,0 / 1,25 / 1,5 / 2,0 / 2,5 y los sesenta minutos enteros:
+
+1. Con `reserva × razón` constante, la serie **completa** del déficit es idéntica a **1,11·10⁻¹⁶** en los dos casos. No
+   es que la reserva sea difícil de identificar desde la llegada: es que **no entra** en el déficit más que por ese
+   producto, porque `effective_oxygen_deficit` es `max(0, demanda − reserva × entrega)` y `effective_delivery` es
+   `arrival_delivery_ratio × entrega relativa`.
+2. Con la reserva de las otras cinco familias (2,5) y la razón de la banda **sin re-anclar**, el déficit vale
+   **exactamente cero los sesenta minutos** en los dos pacientes: la prohibición del mandato, medida.
+
+**La consecuencia de orden, que es lo útil.** El orden que el apartado 12 fija no es una preferencia de secuencia: es
+lo único que se puede hacer, porque una vez fijado el índice de entrega de llegada la reserva es **redundante** para
+todo lo que el déficit alimenta. Por eso `D0` la **conserva** en su valor neutro 1,0 en vez de elegirla.
+
+**Lo que lo cerraría**: un ancla clínica de la **entrega crítica** —el único canal por el que la reserva se separaría
+del producto son las etiquetas del propio estado de oxígeno (`required_extraction`, `critical_delivery`, `ADEQUATE` /
+`COMPENSATED` / `CRITICAL`), y ningún observable de esta familia las lee hoy—. Es decisión docente y no se toma aquí.
+
+## TD-2302 — Tres reglas del repositorio derivan la deuda de oxígeno de llegada de GI y no coinciden
+
+**Estado: abierta, desacuerdo medido y declarado en vez de escondido en un residual.**
+
+Medido en `test_e1` y `test_e2`. Para la severidad seleccionada por `D0`, las tres reglas que el propio repositorio
+tiene para derivar la deuda de llegada dan tres valores distintos por paciente:
+
+| caso | nivel de la banda (seleccionado) | estado estacionario con su propio déficit de llegada | estado estacionario con su propio exceso de lactato de llegada |
+|---|---|---|---|
+| `gi_bleed_57m` | **60,0** | 24,0 | 72,0 / 102,0 / 108,0 según el nivel |
+| `gi_bleed_72f` | **20,0** | 9,0 | 42,0 / 72,0 / 78,0 según el nivel |
+
+La tercera columna excede el **techo de alcanzabilidad** de la banda (60,0 bajo el perfil comprometido) en cinco de sus
+seis valores. La segunda es la **misma regla** que el núcleo usó para anclar la carga ácida (`B = A0 / d0`), aplicada a
+la deuda.
+
+**Por qué se selecciona el nivel de la banda de todos modos, y por qué eso no es arbitrario.** La banda **dice de sí
+misma** que «la llegada no tiene por qué estar en estado estacionario», y clínicamente es cierto: un paciente que lleva
+horas sangrando en su casa acumuló su deuda con una entrega **peor** que la que se le mide al llegar. El nivel de la
+banda es además el candidato que ya existía y no exige ningún número nuevo. Pero las tres reglas no se pueden sostener
+a la vez, y eso va dicho.
+
+**Lo que lo cerraría**: la decisión docente que la propia banda nombra —«si añadir un límite de alcanzabilidad a la
+banda es decisión docente»— junto con una posición dentro de la banda. Ninguna de las dos se toma aquí.
+
+## TD-2303 — Con la llegada declarada, el lactato de la paciente de 72 años cruza su valor de llegada en el minuto 125, fuera del encuentro
+
+**Estado: abierta, limitación clínica acotada. Es la mitad de `TD-2153` que no se arregla sola.**
+
+Medido en `test_i2`. Declarada la severidad de llegada y el exceso de lactato en el nivel inferior de la banda de cada
+paciente, el lactato mostrado hace una **U** en los dos casos, porque el exceso de llegada arranca por encima de lo que
+la deuda de llegada declarada sostiene:
+
+| caso | lactato de llegada | mínimo | minuto en que vuelve a cruzar su llegada | ¿termina por encima a los 60 min? |
+|---|---|---|---|---|
+| `gi_bleed_57m` | 4,400 | 4,324 | **50** | **sí** (4,465) |
+| `gi_bleed_72f` | 3,400 | 3,082 | **125** | **no** (3,082) |
+
+De modo que, en el horizonte del encuentro, una hemorragia digestiva no tratada **baja** su lactato en la paciente de
+72 años. Ningún nivel de su banda lo evita: el inferior (1,4) ya es el que menos pool clearable deja, y bajarlo más
+significaría declararle un lactato basal crónicamente elevado, que ningún dato del caso respalda.
+
+**Por qué esto es coherente y no una solución aislada más.** Es **exactamente la misma forma** que tiene su carga
+ácida, por la **misma** causa de aguas arriba: su déficit de llegada (0,15) está por debajo del umbral en que la
+producción iguala al aclaramiento, y lo cruza más tarde que el del varón. Un mecanismo, dos canales, la misma U.
+
+**Lo que lo cerraría**: o una posición distinta dentro de la banda de entrega de llegada de esta paciente —que la regla
+ordinal congelada permite pero su fenotipo de perfusión documentado no respalda—, o una constante de aclaramiento del
+lactato distinta de la del repago de la deuda, que es una magnitud nueva y no se inventa. Las dos son decisión docente.
+
+## TD-2304 — El canal `L` del núcleo común sigue plano en cero en GI con la llegada declarada: lo que `D0` no arregla de `TD-2153`
+
+**Estado: abierta, residuo medido de `TD-2153`, que queda `PARCIALMENTE_RESUELTA`.**
+
+`TD-2153` decía que «el lactato vale 0,0 y no se mueve» en los 61 minutos de los dos casos. Medido en `test_i1` con la
+llegada declarada, son **dos lactatos distintos** y sólo uno se mueve:
+
+- el **mostrado** (`derived.derive(...).lactate`, el que el encuentro enseña) pasa de casi plano (+0,045 en 60 minutos)
+  a seguir al déficit: 4,400 → 4,465 (57m) y 3,400 → 3,082 (72f), con la U de `TD-2303`;
+- el **canal `L` del propio núcleo común** sigue **plano en cero**, con la llegada declarada y sin ella, en los dos
+  casos, porque **nada del mapeo de esta familia lo escribe**.
+
+De modo que la comprobación que `TD-2153` dejaba «declarada y no hecha» —si el lactato y la carga ácida se separan como
+deben— se puede hacer ahora **sobre el lactato mostrado** (y se hace: las dos series tienen formas distintas), y sigue
+sin poder hacerse sobre el canal del núcleo.
+
+**Lo que lo cerraría**: que el adaptador de GI escriba el canal `L`, que es migración de fisiología más allá del
+trabajo en sombra aprobado y exige autorización expresa.
+
+## TD-2305 — Transfundido el paciente cuyo déficit se recorta a cero, el gas sigue sin distinguir el control de la fuente: lo que `D0` no arregla de `TD-2154`
+
+**Estado: abierta, residuo medido de `TD-2154`, que queda `PARCIALMENTE_RESUELTA`.**
+
+`TD-2154` medía que las filas de «sangre» y «control de fuente» eran **idénticas bit a bit** —diferencia 0,000e+00—
+aunque la hemostasia sí cambiara al paciente. Medido en `test_i3` con la llegada declarada:
+
+| caso | sin transfundir (sin tratar ↔ sólo endoscopia) | transfundido (sólo sangre ↔ sangre + endoscopia) | déficit tras 2 U solas |
+|---|---|---|---|
+| `gi_bleed_57m` | **0,1598** visible | **0,1162** visible | 0,0127 |
+| `gi_bleed_72f` | **0,2264** visible | **0,0000** invisible | 0,0000 |
+
+El control definitivo de la fuente es **visible sin transfundir en los dos pacientes** y **visible también
+transfundido** en el varón, cuyo déficit tras dos unidades no llega a cero. Queda invisible en el **único** caso en que
+el recorte `max(0, …)` lo lleva exactamente a cero: dos unidades solas cierran por completo el déficit de la paciente
+de 72 años, y un déficit recortado absorbe toda diferencia de entrega.
+
+**Qué no es.** No es un defecto del recorte: `max(0, demanda − reserva × entrega)` es correcto —una entrega que cubre
+la demanda no deja déficit—. Es que, una vez cubierta la demanda, el gas deja de tener por dónde ver la hemorragia.
+
+**Lo que lo cerraría**: un canal del gas que lea la hemorragia en curso y no sólo el déficit de oxígeno, que es
+fisiología nueva, o una posición de entrega de llegada en la que dos unidades no cierren el déficit de esta paciente.
+Las dos son decisión docente.
+
+## TD-2306 — La deuda reproductora publicada de la encuesta de severidad de llegada está por encima del techo de alcanzabilidad del perfil comprometido
+
+**Estado: abierta, fallo de vigencia medido de un candidato publicado. Consecuencia de `TD-680`.**
+
+`test_gi_arrival_severity_survey.REPRODUCING_DEBT` declara que la deuda de llegada que reproduce la FC escrita es
+**120,0** (57m) y **60,0** (72f). Medido en `test_a2`, bajo el perfil **comprometido** del adaptador registrado el
+techo de alcanzabilidad de la deuda es `debt_per_delivery_deficit × demanda × debt_clearance_tau_min` = 1,0 × 1,0 ×
+60,0 = **60,0**, de modo que **120,0 no es alcanzable desde ningún déficit**.
+
+La causa está declarada en el propio módulo: su `profile()` pide `ADAPTERS['gi_bleed'].profile('upper')` con un
+comentario que dice que antes decía `committed` y recibía el rincón superior (`TD-680`). Con el rincón superior la
+cinética es otra (ganancia de déficit 2, repago 120) y el techo es 240, dentro del cual 120 sí cabe. El valor no es un
+error aritmético: es un valor medido **contra otro perfil** del que su propio nombre no avisa.
+
+**Consecuencia para `D0`**: la caracterización de llegada **no** usa `REPRODUCING_DEBT`; usa los niveles de la banda de
+cada caso, que sí están dentro del techo. Pero cualquier lectura futura que tome esos 120 como «la deuda que reproduce
+la llegada» estará leyendo un número de otro perfil.
+
+**Lo que lo cerraría**: cerrar `TD-680` —que el módulo pida el punto comprometido— y volver a medir la deuda
+reproductora contra él, sabiendo que bajo el techo de 60 **no existe** (`TD-2300`).

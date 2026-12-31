@@ -402,7 +402,17 @@ RANGOS_RESERVADOS = {
     # por encima del mayor declarado, y con TD-2154 declarado el (1950, 1999) queda por debajo--, asi que se anade el
     # tramo libre siguiente, que es exactamente lo que `si_no_queda_ninguno` prescribe. No afloja ninguna guarda:
     # `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna declaracion.
-    (2250, 2349): None,
+    # `TD-2300`: el tramo del 2250 se parte en dos mitades de cincuenta por la misma razón medida que el del 1600
+    # (`TD-1651`), el del 1700, el del 1800 y el del 1900: así se repartió la noche del 2026-12-31, y el encargo de la
+    # línea de la severidad de llegada reservó expresamente `TD-2300` a `TD-2349`, no los cien enteros. Partir no
+    # afloja nada, porque `problemas_de_asignacion()` exige lo mismo de cada mitad.
+    (2250, 2299): None,
+    (2300, 2349): "phase-14-arrival-severity",
+    # Reclamar el tramo más alto deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE por
+    # encima del mayor declarado, y con `TD-2306` declarado el (2250, 2299) queda por debajo--, así que se añade el
+    # tramo libre siguiente, que es exactamente lo que `si_no_queda_ninguno` prescribe. No afloja ninguna guarda:
+    # `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna declaración.
+    (2350, 2449): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
