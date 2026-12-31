@@ -320,7 +320,13 @@ def test_d1_the_seventeen_fields_are_the_published_count_and_nine_come_from_the_
     # fuente, así que la palabra nunca fue lo que había que inventar. `CORE_PRODUCES_ANOTHER_QUANTITY` sigue siendo
     # su clase cuando la palabra NO viaja --y no `NOT_PRODUCED`, porque el núcleo sí produce el entero--, que es lo
     # que esta línea protegía y se comprueba en `test_gi_consciousness_word.py`.
-    assert "CORE_PRODUCES_ANOTHER_QUANTITY" not in coverage["by_class"]
+    # P14-01: `CORE_PRODUCES_ANOTHER_QUANTITY` vuelve a tener un campo, y es OTRO: el **soporte respiratorio**. La
+    # declaración anterior de ese campo («el núcleo no publica ninguna etiqueta de soporte») resultó medidamente
+    # falsa en su mitad: el soporte APLICADO sí llega al núcleo, como un **ajuste** (`SettingChange("fio2")`, que el
+    # propio núcleo distingue de un canal), y lo que no se recupera de la fracción es el **dispositivo**. La celda
+    # enseña la fracción y no inventa la palabra, igual que el estado mental enseñaba el entero. Un ajuste **no**
+    # suma a `governed_now`, y hay una regla de la compuerta que lo impide (`test_gi_respiratory_fields.py::test_a7`).
+    assert coverage["by_class"]["CORE_PRODUCES_ANOTHER_QUANTITY"] == ["respiratory_support"]
     assert sorted(coverage["by_class"]["CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE"]) == sorted(
         ["extremities", "peripheral_perfusion", "mental_status"])
     # P13-03: de las cuatro etiquetas quedan DOS en «no producido». Las dos del relleno pasan a la clase que dice
@@ -329,8 +335,12 @@ def test_d1_the_seventeen_fields_are_the_published_count_and_nine_come_from_the_
     # de estar aquí en P11-02: es más información, no menos. Lo que esta guarda protege se conserva entero, porque
     # el denominador no se movió, `sustained` sigue en nueve, `governed_now` no suma las etiquetas y la palabra del
     # estado mental sigue en su propia clase, que es la decisión docente abierta.
-    assert sorted(coverage["by_class"]["NOT_PRODUCED_BY_THE_CORE"]) == sorted(
-        ["respiratory_support", "work_of_breathing"])
+    # P14-01: de las dos que quedaban queda UNA. El trabajo respiratorio sigue sin que el núcleo produzca nada, y
+    # ahora el campo dice QUÉ MECANISMO le falta --sin escritor del canal de distrés, sin lector declarado, sin
+    # regla distrés -> esfuerzo y con la única cantidad que se mueve siendo la eficacia ventilatoria, que la
+    # decisión docente del 2026-09-21 mantiene aparte del esfuerzo visible--, medido en
+    # `test_gi_respiratory_fields.py`. La compuerta EXIGE que lo diga.
+    assert sorted(coverage["by_class"]["NOT_PRODUCED_BY_THE_CORE"]) == ["work_of_breathing"]
 
     # P11-02: las tres del gas dejan de estar en «no producido» y pasan a la clase que dice la verdad: el núcleo
     # tiene la física entera y se NIEGA para este perfil. Es más información, no menos.
@@ -504,6 +514,11 @@ def test_f3_the_frozen_reader_s_safety_barrier_still_bites(store):
 
 
 def test_f4_the_shadow_findings_are_shown_and_never_hidden(played):
+    # NOTA de medición (P14-02, `TD-915`): esta prueba AFIRMA que el linaje real rechaza al candidato, así que bajo
+    # la vista previa de certificación falla por la razón CONTRARIA a un defecto --con la vista previa el linaje lee
+    # CERTIFIED y la falla que esto busca no existe--. Medido en `d10a4249`, antes de esta línea: ya fallaba bajo la
+    # vista previa y pasaba sin ella. La marca `real_core_lineage` NO lo arregla, y se probó: el arnés `played` es de
+    # alcance de módulo y la sesión ya corrió antes de que la marca pudiera aplicarse. Se declara en vez de fingirlo.
     lab, _turns = played
     failures = lab.mapping_failures()
     assert any(str(item.get("exception")) == "CoreLineageNotCertified" for item in failures), failures
@@ -775,6 +790,13 @@ def test_i2_every_field_the_panel_names_exists_where_it_says_it_does(played):
             publicadas = set(fam.perfusion_labels({"crt_s": 3.0}) or ())
             publicadas |= set(fam.consciousness_reading({"consciousness_level": 1}) or ())
             assert nombre in publicadas, (field.key, field.core, sorted(publicadas))
+            assert field.core not in derived and nombre not in derived, (field.key, field.core)
+        elif field.core.startswith(bedside.SETTING_PREFIX):
+            # P14-01: un AJUSTE DE SOPORTE está donde el núcleo lo guarda --entre los canales que la capa publica,
+            # porque `state_channels` los copia del estado-- y **no** entre los observables derivados. La guarda es
+            # la misma de los canales y por la misma razón: una clave inventada se sigue viendo.
+            nombre = field.core[len(bedside.SETTING_PREFIX):]
+            assert nombre in channels, (field.key, field.core)
             assert field.core not in derived and nombre not in derived, (field.key, field.core)
         elif field.core.startswith(bedside.GAS_PREFIX):
             # P13-01: igual que un canal, un campo del GAS no está en los observables derivados y **no debe

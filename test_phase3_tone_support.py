@@ -280,8 +280,44 @@ def test_nothing_outside_the_shadow_layers_own_tests_reads_the_mapping():
         if (ROOT / page).exists():
             assert "runtime_tone_support" not in (ROOT / page).read_text(encoding="utf-8"), page
     assert "import runtime_tone_support" not in (ROOT / "runtime_shadow.py").read_text(encoding="utf-8")
-    assert "import runtime_tone_support" not in (ROOT / "runtime_shadow_families.py").read_text(encoding="utf-8")
     assert "runtime_tone_support.py" in rs.LAYER_SOURCES
+
+
+def test_the_layer_never_loads_the_mapping_unless_a_reader_asks_for_it():
+    """P14-02 (adaptación DECLARADA): `runtime_shadow_families.py` SÍ nombra ahora el import, y la guarda pasa de
+    ser textual a ser de conducta, que es estrictamente más fuerte.
+
+    Qué protegía la línea retirada (`"import runtime_tone_support" not in runtime_shadow_families.py`): que la capa
+    de sombra **no dependa** del mapeo de desarrollo, de modo que abrir una corrida de sombra ordinaria no lo
+    arrastre. Esa sustancia se conserva entera y aquí se **mide**, en vez de deducirse de una coincidencia de texto:
+    el import de `tone_support_witness_from_runner` está **dentro de la función**, así que el mapeo sólo se carga
+    cuando un lector pide expresamente esa lectura. Un import de módulo lo habría cargado siempre y esta prueba lo
+    vería.
+    """
+    import os
+    import subprocess
+    import sys
+    guion = (
+        "import sys\n"
+        "import runtime_shadow_families, runtime_shadow\n"
+        "assert 'runtime_tone_support' not in sys.modules, 'importing the layer loaded the development mapping'\n"
+        "import pilot_acceptance\n"
+        "enc = pilot_acceptance.Encounter('gi_bleed_57m')\n"
+        "enc.order('Reassess in 5 minutes.')\n"
+        "assert enc.shadow is not None and enc.shadow.minutes\n"
+        "assert 'runtime_tone_support' not in sys.modules, 'an ordinary shadow run loaded the development mapping'\n"
+        # Y el control POSITIVO, para que esto no sea vacuo: pedir la lectura SÍ lo carga.
+        "assert enc.shadow.tone_support_witness()['record_type']\n"
+        "assert 'runtime_tone_support' in sys.modules, 'the reading did not load the mapping: the test is vacuous'\n"
+        "print('OK')\n")
+    # El entorno del subproceso se construye aquí: la vista previa de certificación NO se hereda --el laboratorio se
+    # niega a abrir en un proceso que la nombre-- y el encuentro necesita las banderas de la sombra.
+    entorno = {name: value for name, value in os.environ.items() if "CERTIFICATION_PREVIEW" not in name}
+    entorno.update({"MRS_PHASE3_SHADOW": "shadow_compare", "MRS_OFFLINE_CASES": "1"})
+    done = subprocess.run([sys.executable, "-c", guion], cwd=str(ROOT), env=entorno,
+                          capture_output=True, text=True, timeout=600)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "OK" in done.stdout
 
 
 # -- FR-F in the shadow ---------------------------------------------------------------------------------------------------------------

@@ -86,8 +86,20 @@ def test_b1_el_camino_de_la_orden_esta_vacio_y_eso_es_la_representacion_correcta
     assert any("no core intervention for this order type yet" in str(hueco) for hueco in fila["gaps"])
 
 
+@pytest.mark.real_core_lineage
 def test_b2_contado_por_los_dos_caminos_son_cinco_de_seis_y_la_sexta_espera_la_certificacion():
-    """El indicador del mandato, medido: la publicada dice 4 / 6 y por el mecanismo son 5 / 6."""
+    """El indicador del mandato, medido: la publicada dice 4 / 6 y por el mecanismo son 5 / 6.
+
+    Marcada `real_core_lineage` (P14-02): la prueba AFIRMA que `availability()` devuelve el motivo del linaje, así
+    que es un control del linaje real y la vista previa de certificación no debe previsualizarlo. Medido en
+    `d10a4249`, antes de esta línea: con la vista previa fallaba ya --`availability()` devuelve `None`-- y sin ella
+    pasaba.
+
+    **Lo que P14-02 añadió, y no cambia esta cuenta:** el laboratorio sí lleva la sexta al mecanismo del núcleo, por
+    su propia lectura y sobre una copia del perfil que se descarta. Esta cuenta es la del **adaptador registrado** y
+    sigue en 5 / 6, porque ninguno de los seis declara el lector del tono. La diferencia entre las dos cuentas es
+    `TD-910` y está declarada; `docs/PHASE14_GI_NOREPINEPHRINE_LAB.md` §5 las publica juntas.
+    """
     import test_phase12_gi_matrix_analysis as matriz
     publicado = matriz.aggregate()["interventions_acting_on_a_real_mechanism"]
     por_la_orden = set(publicado["orders_that_move_at_least_one_quantity"])
@@ -106,6 +118,9 @@ def test_b2_contado_por_los_dos_caminos_son_cinco_de_seis_y_la_sexta_espera_la_c
     alcanzan_el_mecanismo = por_la_orden | {"hemostasia_endoscopica"}
     assert len(alcanzan_el_mecanismo) == 5
     assert "norepinefrina_a_10_mcg_min" not in alcanzan_el_mecanismo
+    # Y el control que mantiene separadas las dos cuentas: ningún adaptador REGISTRADO declara el lector del tono.
+    assert [nombre for nombre, adaptador in fam.ADAPTERS.items()
+            if adaptador.tone_support_witness is not None] == []
 
 
 @pytest.mark.skipif(str(os.environ.get(GATE, "")).strip().lower() != "on",

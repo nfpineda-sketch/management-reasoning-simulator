@@ -3562,3 +3562,213 @@ def consciousness_word_witness_from_runner(runner: ShadowPhysiologyRunner | None
     if not out["by_minute"]:
         out["refused"] = "the run was rebuilt but none of its minutes published a consciousness level"
     return out
+
+
+# == P14-02: la SEXTA intervención de la hemorragia digestiva, con sus TRES capas separadas ======================
+#
+# QUÉ PROBLEMA CIERRA. `docs/PHASE13_GI_SOURCE_CONTROL_REACH.md` §7 mide que de las seis órdenes probadas de esta
+# familia la norepinefrina «no llega por **ningún** camino hoy». Eso es cierto del CAMINO DEL NÚCLEO y falso de los
+# otros dos: el motor heredado la lee, la ejecuta y la asienta, y `runtime_tone_support` ya sabe convertir esa
+# ejecución en **un** escritor del soporte vasoconstrictor común. Lo que faltaba no era ni la física ni el mapeo:
+# era que el laboratorio pudiera **leer las tres capas por separado** en una sesión real.
+#
+# LAS TRES CAPAS, QUE NO SON LA MISMA COSA Y NO SALEN DE LA MISMA FUENTE:
+#
+#   1. **la orden solicitada** -- el texto tal como el lector congelado lo entendió (`MirroredAction.action`), con
+#      su minuto, su operación, su tasa y sus unidades. Existe aunque el núcleo no la represente;
+#   2. **la ejecución logística** -- qué hizo esa orden con la ÚNICA infusión del encuentro
+#      (`runtime_tone_support.order_log`): llevada o no llevada, con su desenlace (START, INCREASE, DECREASE, STOP,
+#      RESTART, idempotente) o su motivo de rechazo, y el intervalo sobre el que actúa por primera vez. Es la
+#      ejecución del MOTOR, espejada; no es un efecto;
+#   3. **el efecto fisiológico** -- lo que la presión del núcleo hace con ese escritor, leído como la DIFERENCIA
+#      entre dos corridas del **mismo** insumo capturado por la **misma** primitiva única: una con el escritor y
+#      otra sin él, las dos con la misma ganancia declarada. Nada se construye; se añade un escritor.
+#
+# Un contrafactual más, el que separa «declarar el lector» de «escribir en él»: la TERCERA corrida declara la
+# ganancia y **no** añade el escritor. Si esa corrida se separa de la del perfil comprometido, el lector por sí solo
+# estaría moviendo al paciente, que es justo lo que no debe pasar.
+#
+# POR QUÉ ESTO NO ELIGE NINGUNA MAGNITUD. Las cuatro cantidades del testigo (`tone_gain`, la tasa de medio efecto y
+# las dos constantes de tiempo) se leen de `clinical_core.vascular_support.WITNESSES` por
+# `runtime_tone_support.witness_values`, y la tasa la escribe el residente en su orden. Ninguna se escribe aquí y
+# ningún testigo se elige: `CENTER_REFERENCE` es el que el repositorio ya usa para ESTA lectura y se nombra dentro
+# del dato, con su región y su estado.
+#
+# LA COMPUERTA DE LINAJE, DICHA Y NO EVADIDA. `runtime_tone_support.availability()` devuelve hoy un motivo: el
+# núcleo vivo es `CANDIDATE`. Esta lectura **no la desactiva para nadie**: `with_tone_support` y `ToneSupport.profile`
+# siguen exactamente como estaban, de modo que ningún adaptador registrado y ninguna autoridad pasan de ahí. Lo que
+# hace es lo mismo que el testigo ácido-base con la negativa de `GI-D3`: declarar la cantidad que falta **en una
+# copia que se descarta**, y publicar el veredicto de la compuerta **palabra por palabra dentro del propio dato**.
+# Correr un núcleo `CANDIDATE` es la razón de existir de este laboratorio y su cabecera ya lo dice; lo que sería
+# deshonesto es no decir que lo es, y por eso viaja en `core_lineage`.
+#
+# QUÉ NO ES. No es autoridad: `runtime_authority.SUPPORTED_ACTIONS` no se toca, la concesión viva sigue sin conceder
+# la norepinefrina por esta vía y ningún adaptador registrado declara el lector. No es fisiología nueva: no se añade
+# ni se cambia una ecuación, una constante ni un lector del núcleo. No es una calibración, no es visible para ningún
+# residente y no entra en la puntuación.
+
+#: El campo del perfil que el soporte vasoconstrictor común necesita declarado. Se **lee** del mapeo ya publicado
+#: (`runtime_tone_support.PROFILE_FIELD`) y no se escribe aquí.
+TONE_SUPPORT_PROFILE_FIELD = "vasoconstrictor_support_to_tone_gain"
+#: El testigo de la región de desarrollo que ESTA lectura nombra. No es una elección: es el que el repositorio ya
+#: usa para la vía común de tono, y viaja dentro del dato con su estado.
+TONE_SUPPORT_WITNESS_ID = "CENTER_REFERENCE"
+#: Por qué una lectura se niega. Cada motivo basta por sí solo y ninguno se completa con un valor.
+TONE_SUPPORT_NO_RUN = "THE_RUN_COULD_NOT_BE_REPLAYED"
+TONE_SUPPORT_NO_ORDER = "THE_ENCOUNTER_ORDERED_NO_NOREPINEPHRINE"
+TONE_SUPPORT_NOT_CARRIED = "NO_NOREPINEPHRINE_ORDER_OF_THIS_ENCOUNTER_WAS_CARRIED_BY_THE_INFUSION"
+TONE_SUPPORT_NO_FIELD = "THE_LIVE_CORES_PROFILE_DOES_NOT_CARRY_THE_VASOCONSTRICTOR_READER"
+#: Lo que esta lectura **no** es, dentro del propio dato, para que no se pueda leer sin ello.
+TONE_SUPPORT_IS_NOT = (
+    "this is a DIFFERENCE between two courses of the same captured input, one with the encounter's norepinephrine "
+    "mirrored as ONE writer of the common vasoconstrictor support and one without it. It is not authority -- no "
+    "registered adapter declares the reader, the live grant does not grant this route and nothing a resident runs "
+    "reads it -- not new physiology, not a calibration, not a chosen witness, not a clinical dose-response and not "
+    "an mmHg target. Unsupported orders (mcg/kg/min, a MAP target, relative arithmetic, a rate with no units, a "
+    "restart with no rate) stay refused and are reported as declared gaps, never converted and never guessed.")
+#: La diferencia que el mandato exige mantener separada, dicha donde se lee.
+TONE_SUPPORT_THREE_LAYERS = (
+    "the order AS REQUESTED (what the frozen reader understood), its LOGISTIC EXECUTION (what it did to the "
+    "encounter's one infusion) and its PHYSIOLOGICAL EFFECT (what the core's pressure made of it) are three "
+    "different facts from three different sources. The first two exist whether or not the core represents the "
+    "drug; only the third needs the core. A request is never an execution and an execution is never an effect.")
+
+
+def tone_support_witness_from_runner(runner: ShadowPhysiologyRunner | None) -> dict:
+    """Las tres capas de la norepinefrina de ESTA corrida. Nunca lanza; falla cerrado y dice por qué.
+
+    `TD-910` / P14-02. Las capas 1 y 2 --la orden como se leyó y lo que hizo con la infusión-- se publican aunque
+    el núcleo no la represente, porque son hechos del motor. La capa 3 --el efecto-- se lee repitiendo el **mismo**
+    insumo capturado por la **misma** primitiva única con el escritor añadido, y se compara con la misma corrida sin
+    él. El veredicto de la compuerta de linaje viaja dentro del dato y no se desactiva para nadie.
+    """
+    import runtime_tone_support as tone
+    out = {"record_type": "CANDIDATE_LAB_TONE_SUPPORT_WITNESS", "witness": TONE_SUPPORT_WITNESS_ID,
+           "is_not": TONE_SUPPORT_IS_NOT, "three_layers": TONE_SUPPORT_THREE_LAYERS, "debt": "TD-910",
+           "ordered": [], "executed": [], "declared_gaps": [], "effect": {}, "refused": None,
+           "core_lineage": tone.availability(),
+           "the_lineage_gate_is_not_disabled": (
+               "runtime_tone_support.availability() is called and its verdict is published verbatim above. "
+               "with_tone_support and ToneSupport.profile are untouched, so no registered adapter and no authority "
+               "passes the gate. This lab runs a CANDIDATE core BY DESIGN -- that is why it exists, and its header "
+               "says so -- and declaring the reader here happens in a copy of the profile that is discarded."),
+           "counterfactual": ("the SAME captured input, replayed by the SAME single primitive with ONE writer of "
+                             "the common vasoconstrictor support added: same arrival, same profile field, same "
+                             "orders, same minutes. Nothing is constructed; one writer is added.")}
+    if runner is None:
+        out["refused"] = TONE_SUPPORT_NO_RUN
+        return out
+    mirrored = list(getattr(runner, "mirrored", ()) or ())
+    try:
+        values = tone.witness_values(TONE_SUPPORT_WITNESS_ID)
+    except Exception as error:
+        out["refused"] = f"{TONE_SUPPORT_NO_RUN}: the witness could not be read: {type(error).__name__}"
+        return out
+    out["witness_values"] = {name: float(value) for name, value in sorted(dict(values).items())}
+    # -- capa 1: la orden SOLICITADA, tal como el lector congelado la entendió -------------------------------
+    for event in mirrored:
+        if event.kind not in (tone.ORDER_KIND, tone.ROLE_KIND):
+            continue
+        action = dict(event.action or {}) if isinstance(event.action, Mapping) else {}
+        out["ordered"].append({"order_id": event.order_id, "minute": event.minute, "kind": event.kind,
+                               "as_written": action.get("_span"), "operation": action.get("operation"),
+                               "rate": action.get("rate"), "units": action.get("units"),
+                               "type_the_reader_gave_it": action.get("type")})
+    if not out["ordered"]:
+        out["refused"] = TONE_SUPPORT_NO_ORDER
+        return out
+    # -- capa 2: la EJECUCIÓN logística, espejada del motor ---------------------------------------------------
+    try:
+        out["executed"] = [dict(row) for row in tone.order_log(mirrored, values)]
+        built, gaps = tone.map_orders(mirrored, (), (), values)
+    except Exception as error:
+        out["refused"] = f"{TONE_SUPPORT_NO_RUN}: the order log could not be read: {type(error).__name__}: {error}"
+        return out
+    out["declared_gaps"] = [dict(gap) for gap in gaps]
+    out["carried"] = [row["order_id"] for row in out["executed"] if row.get("carried")]
+    out["writers"] = [{"type": type(item).__name__, "core_type_name": getattr(item, "type_name", None),
+                       "start_minute": getattr(item, "start_minute", None),
+                       "first_rate_mcg_min": getattr(item, "rate_mcg_min", None),
+                       "later_rates": [list(change) for change in (getattr(item, "changes", ()) or ())]}
+                      for item in built]
+    if not built:
+        out["refused"] = TONE_SUPPORT_NOT_CARRIED
+        return out
+    # -- capa 3: el EFECTO fisiológico, por la primitiva única -------------------------------------------------
+    captured = runner.replay_input()
+    if captured is None:
+        out["refused"] = TONE_SUPPORT_NO_RUN
+        return out
+    try:
+        scenario = dict(captured.to_dict()["scenario"])
+        profile_data = dict(scenario["profile"])
+        specs = [dict(item) for item in scenario["contributors"]]
+    except Exception as error:
+        out["refused"] = f"{TONE_SUPPORT_NO_RUN}: {type(error).__name__}"
+        return out
+    # El campo se busca en el DATACLASS vivo y no en el diccionario: un lector UNSET **no se nombra** al serializar
+    # el perfil (`CoreProfile.to_dict`, PHASE2_AMENDMENT_3), justamente para que un perfil sin él viaje y dé el mismo
+    # digesto que antes. Mirar el diccionario diría «el núcleo no lo lleva» de todos los perfiles que no lo declaran.
+    import dataclasses
+    from clinical_core.derived import CoreProfile
+    if not any(item.name == TONE_SUPPORT_PROFILE_FIELD for item in dataclasses.fields(CoreProfile)):
+        out["refused"] = TONE_SUPPORT_NO_FIELD
+        return out
+    if profile_data.get(TONE_SUPPORT_PROFILE_FIELD) is not None:
+        out["refused"] = "THIS_RUNS_PROFILE_ALREADY_DECLARES_THE_VASOCONSTRICTOR_READER"
+        return out
+    # Todo se hace al nivel del DICCIONARIO y se repite por la primitiva única, igual que el efecto del control de
+    # la fuente: esta capa no abre un segundo camino para avanzar un minuto.
+    try:
+        tone.ensure_registered()
+        added = [item.to_spec() for item in built]
+        declared = {**profile_data, TONE_SUPPORT_PROFILE_FIELD: float(values["tone_gain"])}
+        treated, _a1, _p1 = _replay_trajectory({**scenario, "profile": declared,
+                                                "contributors": specs + added})
+        untreated, _a2, _p2 = _replay_trajectory({**scenario, "profile": declared, "contributors": specs})
+        reader_only, _a3, _p3 = _replay_trajectory({**scenario, "contributors": specs})
+    except Exception as error:
+        out["refused"] = f"{TONE_SUPPORT_NO_RUN}: {type(error).__name__}: {error}"
+        return out
+    out["writer_specifications"] = added
+    out["effect"] = _tone_support_effect(treated, untreated, reader_only, out["executed"])
+    return out
+
+
+def _tone_support_effect(treated, untreated, reader_only, executed: Sequence) -> dict:
+    """Cantidad por cantidad: con el escritor, sin él, y el control de «declarar el lector no mueve al paciente»."""
+    with_writer, without = _effect_course(treated), _effect_course(untreated)
+    declared_only = _effect_course(reader_only)
+    minutes = sorted(set(with_writer) & set(without) & set(declared_only))
+    if not minutes:
+        return {"refused": TONE_SUPPORT_NO_RUN}
+    first_order = min((int(row["minute"]) for row in executed if row.get("carried")), default=None)
+    differ = [minute for minute in minutes if with_writer[minute] != without[minute]]
+    rows = {}
+    for name in sorted(set(with_writer[minutes[-1]]) | set(without[minutes[-1]])):
+        series = [(minute, with_writer[minute].get(name), without[minute].get(name)) for minute in minutes]
+        gaps = [(minute, abs(float(a) - float(b))) for minute, a, b in series
+                if isinstance(a, (int, float)) and isinstance(b, (int, float))
+                and not isinstance(a, bool) and not isinstance(b, bool)]
+        worst = max(gaps, key=lambda item: item[1]) if gaps else None
+        rows[name] = {"with_the_writer": with_writer[minutes[-1]].get(name),
+                      "without_it": without[minutes[-1]].get(name),
+                      "largest_difference": None if worst is None else worst[1],
+                      "at_minute": None if worst is None else worst[0],
+                      "ever_separates": bool(worst is not None and worst[1] > 0.0)}
+    return {
+        "refused": None,
+        "minutes": [minutes[0], minutes[-1]],
+        "first_carried_order_at_minute": first_order,
+        "first_minute_they_differ": differ[0] if differ else None,
+        # El control causal: antes de la primera orden llevada las dos corridas son la MISMA corrida.
+        "identical_before_the_first_carried_order": (
+            first_order is None or all(with_writer[minute] == without[minute]
+                                       for minute in minutes if minute <= first_order)),
+        # Y el control que separa declarar el lector de escribir en él: sin escritor, la ganancia declarada no mueve
+        # nada. Si esto fuera falso, el lector por sí solo estaría cambiando al paciente.
+        "declaring_the_reader_alone_changes_nothing": all(without[minute] == declared_only[minute]
+                                                          for minute in minutes),
+        "rows": rows,
+        "quantities_that_separate": sorted(name for name, row in rows.items() if row["ever_separates"]),
+    }

@@ -1003,6 +1003,27 @@ class ShadowSession:
             return {"record_type": "CANDIDATE_LAB_CONSCIOUSNESS_WORD_WITNESS", "readings": {},
                     "refused": f"{type(error).__name__}: {error}"}
 
+    def tone_support_witness(self) -> dict:
+        """Las TRES capas de la norepinefrina de esta corrida, separadas. Nunca lanza.
+
+        `TD-910` / P14-02: la orden **solicitada** (lo que el lector congelado entendió), su **ejecución logística**
+        (lo que hizo con la única infusión del encuentro) y su **efecto fisiológico** (lo que la presión del núcleo
+        hizo con ella) son tres hechos distintos de tres fuentes distintas. Las dos primeras existen aunque el
+        núcleo no represente el fármaco; sólo la tercera necesita al núcleo, y se lee repitiendo el mismo insumo
+        capturado por la misma primitiva única con **un** escritor del soporte vasoconstrictor común añadido.
+
+        El veredicto de la compuerta de linaje viaja dentro del dato y **no** se desactiva: `with_tone_support` y
+        `ToneSupport.profile` siguen como estaban, de modo que ningún adaptador registrado y ninguna autoridad pasan
+        de ahí. Es una LECTURA: no avanza ningún minuto, no escribe en ningún estado, no concede ninguna autoridad y
+        ningún residente la ve.
+        """
+        import runtime_shadow_families
+        try:
+            return runtime_shadow_families.tone_support_witness_from_runner(self.runner)
+        except Exception as error:
+            return {"record_type": "CANDIDATE_LAB_TONE_SUPPORT_WITNESS", "ordered": [], "executed": [], "effect": {},
+                    "refused": f"{type(error).__name__}: {error}"}
+
     def lactate_sensitivity(self) -> dict:
         """La serie de lactato de esta corrida en cada posición DECLARADA de la banda de `τ_L`. Nunca lanza.
 
