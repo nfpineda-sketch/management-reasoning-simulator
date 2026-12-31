@@ -16242,3 +16242,45 @@ nueve decimales), no una cifra elegida; la de `test_d3` es igualdad **exacta**, 
 que una **decisión docente** declare una reserva de bomba candidata para algún caso del banco —`clinical_cases.py` no
 se toca— o bien retirar `C-D9`. Es la misma frontera que `docs/PHASE5_SEVENTH_FAMILY.md` declaró y que `TD-883`
 describió; ninguna magnitud queda elegida ni aprobada.
+
+## TD-1501 — `test_a3` del barrido de sintaxis medía la carga de la máquina y no el coste del barrido
+
+**CERRADA (2026-12-31) estrechando la medida, no el techo.** `test_tree_syntax_sweep::test_a3_el_barrido_es_barato`
+afirmaba de sí mismo que comprobaba «que el barrido es barato, **no la carga de la máquina**» y hacía lo contrario:
+su única línea era `assert MEASURED["seconds"] < 10.0`. Medido en el log del trabajo «Nivel 3 · fragmento 2 de 4» de
+la corrida `52916939960` (`5af260fb`), se puso roja con:
+
+```
+E       AssertionError: 10.002
+E       assert 10.002 < 10.0
+```
+
+**Dos milisegundos.** En las dos corridas anteriores (`52903338329`, `52890315100`) la misma línea estaba verde, así
+que es intermitente, y el árbol gana archivos --1 442 el 2026-12-29, **1 501** hoy, +59 en dos días--, de modo que el
+margen se estrecha solo y la línea se pondrá roja cada vez más a menudo. Un pin que decide al azar impide que la
+certificación llegue a **0 fallas de forma reproducible**, que es lo único que se le pide. Descartado por medición que
+fuera otra cosa: el barrido de `5af260fb` reproducido en un worktree de ese commit da **1 497 archivos y 0 problemas
+de sintaxis**, así que `test_a1` y `test_b1` no eran la causa.
+
+**Qué mide ahora.** La razón entre el coste por archivo del barrido y el de **una** compilación de AST medida en el
+mismo proceso, sobre una muestra determinista (una de cada 8, 188 archivos) del mismo árbol. Un ejecutor *k* veces
+más lento infla las dos medidas por igual y la razón no se mueve. Tres piezas:
+
+* la **referencia se toma ANTES del barrido**, a propósito: tomada después, sus archivos estarían ya leídos y la
+  referencia saldría de caché caliente mientras el barrido se midió en frío, que es justo la asimetría que infló los
+  10,002 s del ejecutor. Así las dos medidas ven el árbol en el mismo estado;
+* el **techo absoluto se queda como red** (`ABSOLUTE_SECONDS_CEILING = 120 s`, doce veces el reloj del ejecutor que la
+  puso roja), porque una lentitud que afecte por igual a las dos medidas la razón no la ve. Su trabajo es cazar una
+  catástrofe, no arbitrar milisegundos;
+* **control positivo de la propia medida**, que es la exigencia de este archivo aplicada a sí mismo: sobre la misma
+  muestra, hacer el trabajo dos veces se mide como más caro (umbral 1,2, no 2,0: se comprueba que la medida responde,
+  no cuánto).
+
+**Qué caza y qué no, dicho en vez de supuesto.** Caza que el barrido pase a hacer por archivo algo que cueste mucho
+más que compilarlo una vez --importarlo en vez de compilarlo, leerlo varias veces, recorrer el árbol de nuevo--, que
+es lo que dejaría de ser barato y rompería la justificación de `TD-691` para correrlo en todas partes. **No** caza una
+regresión de factor 2: medida aquí el 2026-12-31 la razón real es **0,80** sobre 1 501 archivos y el techo está en 8.
+El margen es holgado porque **la razón en frío no se puede medir en una máquina cuya caché ya está caliente**, y
+apretar un techo sobre terreno no medido sería cambiar un pin azaroso por otro. Las cuatro líneas restantes del
+archivo (`test_a1`, `test_a2`, `test_b1`, `test_b2`) no se tocaron, el alcance del barrido no cambió y el número de
+pruebas del archivo sigue siendo **5**.
