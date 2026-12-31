@@ -107,6 +107,12 @@
       "record_digest": "a5a8f4370e240a07406111e0fedf40884e7e382dbd08643949bc82201452bab2",
       "record_id": "COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1_RATIFICATION"
     },
+    "DERIVED_DOCUMENT_PROVENANCE.json": {
+      "class": "VERSIONED",
+      "file_sha256": "e6e7d3c55da3adf82209e8054adf627df7a18ce60ad4d45c414c7cc1eb1c6830",
+      "record_id": "DERIVED_DOCUMENT_PROVENANCE_V1",
+      "record_digest": "b71b2670b2fc1bfbee78b5248acf24157c4a4fdc00af0e6710a56abc68525237"
+    },
     "GI_BLOOD_RESUSCITATION_LOW_END_RESPONSE.json": {
       "class": "LEGACY_UNVERSIONED",
       "file_sha256": "676a1763204d5a56c285a0a63eb7880c5f339558ad063983ed051b70790a3928"
@@ -425,11 +431,35 @@
       "record_digest": "8ea21391363acefc26af9c056a82962045bd60124591e141424a72a1f7b43e38",
       "record_id": "HUMAN_REVIEW_PACKAGE_V2"
     },
+    "PHASE14_COMMON_MECHANISMS_FIGURES_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "480b93555fe1cc760f178306319619255610c247efcc794779e4a3f65cf40287",
+      "record_id": "COMMON_MECHANISMS_FIGURES_SUCCESSOR_V1",
+      "record_digest": "9c7b44c5d7e9d97bba773c4ed30bd1795a49d79a141f660813de50661f18209f"
+    },
     "PHASE14_INTEGRATION_LEVEL_FIGURES_SUCCESSOR.json": {
       "class": "VERSIONED",
       "file_sha256": "4e5fce22afe0781ea941418c29aec274b1b2b17abcb2528d01bcdbae1a472b5d",
       "record_id": "INTEGRATION_LEVEL_FIGURES_MEASURED_V2",
       "record_digest": "0c24073e36102f8eff375ebe5c47c0f92c0340de4d64acc4e012fb76a98826e7"
+    },
+    "PHASE14_MECHANISM_MATRIX_PROSE_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "3d29fb9f7e9a085a04c365cc8b3996c8dbd3ec477d9763187caa917b11d84fc0",
+      "record_id": "MECHANISM_MATRIX_PROSE_FIGURES_SUCCESSOR_V1",
+      "record_digest": "193d46095b8d23b51d8a8e13a2728b295259a77e900232c26ef0c8e743db31cf"
+    },
+    "PHASE14_PHYSIOLOGY_DECISIONS_FIGURES_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "65a55a272a1600d88090c73277b72963a350e23b2c9388deec0d87d0bb241034",
+      "record_id": "PHYSIOLOGY_DECISIONS_FIGURES_SUCCESSOR_V1",
+      "record_digest": "38f7a9393e1d8ff70895734f01c0e56ff6b1ce19f1a1a459fe6cc20dcc0eb963"
+    },
+    "PHASE14_SHARED_COORDINATES_FIGURES_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "99f137dd1443d86d96bb5f57c0f3efc3341496d38754d6e1ab049f00107f8474",
+      "record_id": "SHARED_COORDINATES_FIGURES_SUCCESSOR_V1",
+      "record_digest": "fff5de36b34846d0e0b074a79b039de1a15b35c742f882e0c62ea497a5be1047"
     },
     "PHASE2_AMENDMENT_1.json": {
       "class": "LEGACY_UNVERSIONED",

@@ -23,6 +23,8 @@ existía y nadie la corrió, porque nada decía cuándo había que correrla.
 """
 from __future__ import annotations
 
+import test_derived_documents_analysis as dd
+
 #: El bloque del censo y el grafo: lo que `TD-544` dejó como lección. Caro (~80 s), así que se decide cuándo.
 BLOQUE_CENSO = "censo_y_grafo"
 #: El bloque curricular y de Management Trace que el mandato pide, complementario al nivel 2 fisiológico.
@@ -35,8 +37,15 @@ BLOQUE_REGRESIONES = "regresiones"
 #: No es obligatorio en todo cambio: lo pide el selector cuando el diff toca el núcleo, un paquete de sólo desarrollo
 #: o un módulo raíz de la aplicación -- que es, medido, donde esa propiedad se puede romper.
 BLOQUE_AISLAMIENTO = "aislamiento"
+#: QUINTO bloque (mandato de cierre del 2026-12-31, `TD-866` y `TD-867`): las guardas byte a byte de los documentos
+#: generados que **no** viven en ningún otro bloque. Nació de una contradicción medida: el bloque del censo contiene
+#: sólo `test_integration_cost.py`, así que la guarda de `docs/PHASE4_FAMILY_PRIORITIES.md` —el documento cuya
+#: desincronización abrió `TD-866`— **no estaba en ningún bloque obligatorio**, aunque el selector dijera que tocar
+#: un documento generado pedía «el bloque caro». Lo pide el selector cuando el diff toca un documento generado, su
+#: generador, un adaptador, un registro que un generador lee o una matriz de integración.
+BLOQUE_DOCUMENTOS = "documentos_generados"
 
-BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_REGRESIONES)
+BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_DOCUMENTOS, BLOQUE_REGRESIONES)
 
 #: Qué corre cada bloque. Son archivos reales del árbol, comprobado por prueba.
 CONTENIDO = {
@@ -58,34 +67,65 @@ CONTENIDO = {
                         # bloque que la del antecesor.
                         "test_decision_reconciliation_successor.py"),
     BLOQUE_AISLAMIENTO: ("test_shadow_core_isolation.py", "test_phase3_site_isolation.py"),
+    #: Las trece guardas byte a byte que no estaban en ningún bloque. Se derivan del censo de documentos derivados,
+    #: no se escriben a mano: así, un documento generado nuevo entra solo y no queda fuera en silencio.
+    BLOQUE_DOCUMENTOS: tuple(sorted({dato["guarda"].split("::")[0] for dato in dd.GENERADOS.values()
+                                     if dato["bloque"] == BLOQUE_DOCUMENTOS})),
     BLOQUE_REGRESIONES: ("run_regressions.py",),
 }
+
+# Las dos guardas curriculares que el censo de documentos derivados sitúa en el bloque curricular y que no estaban
+# en su contenido: la lista de verificación de documentos y el puente de captura del Management Trace.
+CONTENIDO[BLOQUE_CURRICULAR] = tuple(dict.fromkeys(
+    CONTENIDO[BLOQUE_CURRICULAR]
+    + tuple(sorted({dato["guarda"].split("::")[0] for dato in dd.GENERADOS.values()
+                    if dato["bloque"] == BLOQUE_CURRICULAR}))))
 
 #: Los prefijos de los paquetes de sólo desarrollo cuyo aislamiento vigilan esas guardas. Medidos sobre el árbol, no
 #: supuestos: son los paquetes que la aplicación NO debe alcanzar y cuyo cruce con el núcleo está declarado.
 PAQUETES_DE_SOLO_DESARROLLO = ("clinical_core/", "phase6_mechanisms/")
 
-#: Las rutas que **demostradamente** no afectan ninguna guarda. Nada más entra aquí sin medirlo.
-#: Un documento generado NO está aquí: `docs/PHASE3_INTEGRATION_COST.md` y `docs/PHASE4_FAMILY_PRIORITIES.md` se
-#: comparan byte a byte con su generador, así que tocarlos a mano es exactamente lo que rompió las dos guardas.
-INOCUAS = ("docs/REGISTRO_DEUDA_TECNICA.md", "docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md")
+#: Las rutas que **demostradamente** no afectan ninguna guarda. Nada entra aquí sin medirlo, y el mandato de cierre
+#: del 2026-12-31 mandó **retirar** las que se demostró que sí la afectan. Hoy está **vacía**: las dos que tenía
+#: movían una guarda, medido tocándolas una por una, y no quedó ninguna ruta que se haya demostrado inocua.
+#:
+#: Que esté vacía no significa que todo pida todo: el selector sigue teniendo clases de ruta que **no** piden el
+#: bloque caro (un arnés `test_` nuevo, un documento de `docs/` que no es generado), pero lo hacen por una regla
+#: medida y con su razón escrita, no por una lista de excepciones por nombre.
+INOCUAS: tuple = ()
 
-#: Los documentos que un generador produce: tocarlos a mano rompe su guarda. Medido, no supuesto.
-GENERADOS = {
-    "docs/PHASE3_INTEGRATION_COST.md": "test_integration_cost_analysis.render_all",
-    "docs/PHASE4_FAMILY_PRIORITIES.md": "test_family_priorities_analysis.render_all",
-    "docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md": "test_decision_reconciliation_analysis.render",
-    "docs/PHASE12_RECONCILIACION_SUCESORA.md": "test_decision_reconciliation_successor_analysis.render_sucesor",
+#: Lo que se retiró de `INOCUAS`, con la guarda que cada una mueve y cómo se midió. Es la evidencia de `TD-867`, y
+#: se conserva para que nadie la devuelva a la lista sin volver a medir.
+RETIRADAS_DE_INOCUAS = {
+    "docs/REGISTRO_DEUDA_TECNICA.md": {
+        "guarda_que_mueve": ("test_decision_reconciliation_successor.py::"
+                             "test_g1_el_documento_publicado_es_el_que_produce_el_generador"),
+        "por_que": ("`test_decision_reconciliation_successor_analysis.render_sucesor()` cuenta sus encabezados de "
+                    "deuda y los publica, y el documento se compara byte a byte con el generador"),
+        "como_se_midio": ("se le anadio un encabezado de deuda, se regenero el documento y la guarda quedo roja; "
+                          "al restaurar el archivo volvio a verde"),
+    },
+    "docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md": {
+        "guarda_que_mueve": ("test_decision_reconciliation_successor.py::"
+                             "test_g1_el_documento_publicado_es_el_que_produce_el_generador"),
+        "por_que": "el mismo generador publica su numero de entradas",
+        "como_se_midio": "se le anadio una fila, se regenero el documento y la guarda quedo rota; se restauro",
+    },
 }
 
-#: Dónde vive la guarda byte a byte de un documento generado, cuando NO es el bloque caro. Es una adición, nunca una
-#: resta: un documento generado sigue pidiendo `BLOQUE_CENSO` —ahí está la guarda de los dos primeros— y además pide
-#: el bloque que de verdad contiene la suya. Sin esto, tocar a mano el tercero correría 80 segundos del bloque caro
-#: y **no** correría la prueba que lo habría cazado.
-GUARDA_DE = {
-    "docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md": BLOQUE_CURRICULAR,
-    "docs/PHASE12_RECONCILIACION_SUCESORA.md": BLOQUE_CURRICULAR,
-}
+#: Los documentos que un generador produce: tocarlos a mano rompe su guarda. **Medido**, no supuesto, y leído de
+#: `test_derived_documents_analysis`, que lo descubre por AST sobre el árbol entero: eran cuatro declarados aquí y
+#: son **dieciocho** en el árbol. No se duplica el censo; se lee.
+GENERADOS = {documento: dato["genera"] for documento, dato in dd.GENERADOS.items()}
+
+#: Dónde vive la guarda byte a byte de cada documento generado. Es una **adición**: un documento generado pide el
+#: bloque que contiene su propia guarda, y además `BLOQUE_CENSO` **sólo si** es un indicador dinámico que mide el
+#: árbol —medido con la sonda de crecimiento, no supuesto—. Antes se pedía `BLOQUE_CENSO` para todos y ése era el
+#: engaño: ese bloque corre un solo archivo, así que para quince de los dieciocho no corría nada.
+GUARDA_DE = {documento: dato["bloque"] for documento, dato in dd.GENERADOS.items()}
+
+#: Los documentos que el crecimiento del árbol mueve, medido: por eso **éstos** sí piden el bloque del censo.
+MUEVE_EL_CENSO = tuple(sorted(dd.CRECIMIENTO_MEDIDO["un_modulo_raiz_nuevo_mueve"]))
 
 RAZON_MODULO_RAIZ = "anade o quita un modulo raiz: mueve el censo de 369"
 RAZON_GENERADO = "es un documento generado: se compara byte a byte con su generador"
@@ -95,10 +135,41 @@ RAZON_NUCLEO = "toca el nucleo o el lector: mueve el grafo y el linaje"
 RAZON_AISLAMIENTO = "puede mover el aislamiento entre la aplicacion y un paquete de solo desarrollo"
 RAZON_APP = "toca la aplicacion: puede mover el grafo de integracion"
 RAZON_DESCONOCIDA = "no se pudo clasificar: falla cerrado y se corre todo"
+#: Las cinco clases que el mandato de cierre del 2026-12-31 nombra por su nombre: «adaptadores · registro de deuda
+#: técnica · registro único de decisiones · generadores de documentos · matrices de integración». Cada una tiene su
+#: razón, porque la razón es lo que permite afinar el mapa más tarde sin adivinar.
+RAZON_ADAPTADOR = "toca un adaptador: mueve un documento generado que lo lee"
+RAZON_GENERADOR = "es el generador de un documento publicado: su documento queda desincronizado"
+RAZON_REGISTRO_LEIDO = "un generador lee este registro y publica su conteo"
+RAZON_MATRIZ = "es una matriz de integracion generada: se compara byte a byte con su generador"
+RAZON_MUEVE_EL_CENSO = "mide el arbol entero: crece con cualquier modulo raiz nuevo, de la linea que sea"
 
 
 def _es_modulo_raiz(ruta: str) -> bool:
     return ruta.endswith(".py") and "/" not in ruta and not ruta.startswith("test_")
+
+
+def _es_adaptador(ruta: str) -> bool:
+    """Si la ruta es el registro de adaptadores o declara uno. Medido sobre el árbol por `RUTAS_DE_ADAPTADORES`."""
+    return ruta in dd.RUTAS_DE_ADAPTADORES or any(ruta.startswith(prefijo) for prefijo in dd.RUTAS_DE_ADAPTADORES
+                                                  if prefijo.endswith("/"))
+
+
+def clase_del_mandato(ruta: str) -> tuple:
+    """A cuál de las cinco clases del mandato pertenece `ruta`. Puede ser a varias: una matriz de integración es
+    además un documento generado, y eso se dice en vez de elegirse."""
+    clases = []
+    if _es_adaptador(ruta):
+        clases.append(dd.CLASE_ADAPTADORES)
+    if ruta == "docs/REGISTRO_DEUDA_TECNICA.md":
+        clases.append(dd.CLASE_DEUDA)
+    if ruta == "docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md":
+        clases.append(dd.CLASE_DECISIONES)
+    if dd.generador_de(ruta):
+        clases.append(dd.CLASE_GENERADORES)
+    if ruta in dd.RUTAS_DE_MATRICES:
+        clases.append(dd.CLASE_MATRICES)
+    return tuple(clases)
 
 
 def bloques_para(rutas, nuevas=()) -> dict:
@@ -117,9 +188,11 @@ def bloques_para(rutas, nuevas=()) -> dict:
         if ruta in INOCUAS:
             continue
         if ruta in GENERADOS:
-            pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_GENERADO}")
-            if ruta in GUARDA_DE:
-                pedir(GUARDA_DE[ruta], f"{ruta}: {RAZON_GUARDA_PROPIA}")
+            pedir(GUARDA_DE[ruta], f"{ruta}: {RAZON_GENERADO}")
+            if ruta in MUEVE_EL_CENSO:
+                pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_MUEVE_EL_CENSO}")
+            if ruta in dd.RUTAS_DE_MATRICES:
+                pedir(GUARDA_DE[ruta], f"{ruta}: {RAZON_MATRIZ}")
             continue
         if ruta in nuevas and _es_modulo_raiz(ruta):
             pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_MODULO_RAIZ}")
@@ -138,6 +211,27 @@ def bloques_para(rutas, nuevas=()) -> dict:
         pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_DESCONOCIDA}")
         pedir(BLOQUE_CURRICULAR, f"{ruta}: {RAZON_DESCONOCIDA}")
         pedir(BLOQUE_AISLAMIENTO, f"{ruta}: {RAZON_DESCONOCIDA}")
+        pedir(BLOQUE_DOCUMENTOS, f"{ruta}: {RAZON_DESCONOCIDA}")
+
+    # Las cinco clases del mandato de cierre: cada una pide la guarda de **los documentos que alimenta**, medidos
+    # por el cierre de importaciones del generador o por la lectura declarada. Son adiciones, nunca restas, y por
+    # eso van fuera de la cadena de `continue`: un archivo puede ser a la vez módulo raíz y generador.
+    for ruta in rutas:
+        if ruta in INOCUAS:
+            continue
+        razon = None
+        if _es_adaptador(ruta):
+            razon = RAZON_ADAPTADOR
+        elif ruta in dd.LEIDOS_POR:
+            razon = RAZON_REGISTRO_LEIDO
+        elif dd.generador_de(ruta):
+            razon = RAZON_GENERADOR
+        if razon is None:
+            continue
+        for documento in dd.documentos_que_alimenta(ruta):
+            pedir(GUARDA_DE[documento], f"{ruta} -> {documento}: {razon}")
+            if documento in MUEVE_EL_CENSO:
+                pedir(BLOQUE_CENSO, f"{ruta} -> {documento}: {RAZON_MUEVE_EL_CENSO}")
 
     for ruta in rutas:
         if ruta.startswith(PAQUETES_DE_SOLO_DESARROLLO) or (ruta.endswith(".py") and "/" not in ruta
@@ -154,10 +248,34 @@ def bloques_para(rutas, nuevas=()) -> dict:
     return {b: tuple(exige[b]) for b in BLOQUES if b in exige}
 
 
+def documentos_afectados(rutas, nuevas=()) -> tuple:
+    """Los documentos derivados que estas rutas pueden desincronizar. Es lo que hay que **regenerar** después.
+
+    `TD-867` pedía automatizar la regeneración: lo primero que hacía falta para eso era que algo supiera **qué** hay
+    que regenerar. Una medición sellada nunca entra: regenerarla sería reescribir un registro.
+    """
+    salida = set()
+    for ruta in rutas:
+        for documento in ((ruta,) if ruta in GENERADOS else dd.documentos_que_alimenta(ruta)):
+            if dd.GENERADOS[documento]["clase"] != dd.MEDICION_SELLADA:
+                salida.add(documento)
+    if any(_es_modulo_raiz(ruta) and ruta in set(nuevas) for ruta in rutas):
+        # Un módulo raíz nuevo mueve los indicadores dinámicos que miden el árbol, de la línea que sea: medido con
+        # la sonda de crecimiento, no supuesto.
+        salida |= set(MUEVE_EL_CENSO)
+    return tuple(sorted(salida))
+
+
 def ordenes(rutas, nuevas=()) -> tuple:
-    """Los comandos concretos que hay que correr, en orden, para los bloques que el selector pide."""
+    """Los comandos concretos que hay que correr, en orden, para los bloques que el selector pide.
+
+    Si el cambio puede desincronizar un documento derivado, la **regeneración** va primero: comprobar antes de
+    regenerar sólo sirve para ver roja una guarda que ya se sabe que hay que poner verde.
+    """
     pedidos = bloques_para(rutas, nuevas)
     salida = []
+    if documentos_afectados(rutas, nuevas):
+        salida.append(dd.REGENERACION)
     for bloque in BLOQUES:
         if bloque not in pedidos:
             continue
@@ -173,27 +291,45 @@ def ordenes(rutas, nuevas=()) -> tuple:
 #: inventado: cada entrada es un cambio que ocurrió y se sabe si rompió una guarda o no.
 CASOS_REALES = (
     {"nombre": "TD-548: se anade un modulo raiz nuevo", "rutas": ("lactate_candidate.py",),
-     "nuevas": ("lactate_candidate.py",), "rompio_la_guarda": True},
+     "nuevas": ("lactate_candidate.py",), "rompio_la_guarda": True,
+     "guarda_que_rompio": "test_integration_cost.py"},
+    # `pide_el_censo: False`: medido con la sonda de crecimiento, este documento NO se mueve con el arbol, asi que
+    # pedir el bloque caro por el era gastar 80 s sin correr su guarda. Lo que hay que correr es su guarda.
     {"nombre": "TD-549: se anexa texto a mano a un documento generado",
-     "rutas": ("docs/PHASE4_FAMILY_PRIORITIES.md",), "nuevas": (), "rompio_la_guarda": True},
+     "rutas": ("docs/PHASE4_FAMILY_PRIORITIES.md",), "nuevas": (), "rompio_la_guarda": True,
+     "guarda_que_rompio": "test_phase4_family_priorities.py", "pide_el_censo": False},
     {"nombre": "TD-549: se cambia el registro de adaptadores", "rutas": ("runtime_shadow_families.py",),
-     "nuevas": (), "rompio_la_guarda": True},
+     "nuevas": (), "rompio_la_guarda": True,
+     "guarda_que_rompio": "test_phase4_family_priorities.py"},
     {"nombre": "TD-550: solo se repunta un censo en dos pruebas",
      "rutas": ("test_coord_d1.py", "test_single_source_rules_analysis.py"), "nuevas": (),
-     "rompio_la_guarda": False},
-    {"nombre": "TD-551: solo arneses con prefijo test_ y la deuda",
+     "rompio_la_guarda": False, "guarda_que_rompio": None},
+    # 2026-12-31, `TD-867`: este caso estaba etiquetado `rompio_la_guarda: False` y la etiqueta era FALSA. Medido
+    # —añadiendo un encabezado al registro de deuda y regenerando el documento sucesor—, tocar
+    # `docs/REGISTRO_DEUDA_TECNICA.md` SÍ rompe una guarda. La etiqueta venía de que la ruta estaba en `INOCUAS`, de
+    # modo que el caso real confirmaba al selector en vez de medirlo: ése es exactamente el defecto que `TD-867`
+    # describe. El caso se queda, con su verdad medida, porque es la evidencia de que pasó.
+    {"nombre": "TD-551/TD-867: arneses test_ y la deuda, que SI rompe una guarda",
      "rutas": ("test_consciousness_channels.py", "test_consciousness_channels_analysis.py",
                "docs/REGISTRO_DEUDA_TECNICA.md"),
      "nuevas": ("test_consciousness_channels.py", "test_consciousness_channels_analysis.py"),
-     "rompio_la_guarda": False},
+     "rompio_la_guarda": True, "guarda_que_rompio": "test_decision_reconciliation_successor.py",
+     "pide_el_censo": False},
     # FD-A7-02: los dos casos con los que se mide el cuarto bloque. Material real: `TD-574` fue una capa de sólo
     # desarrollo que leía el núcleo sin declararse, y la halló `test_shadow_core_isolation.py`, que ningún bloque
     # obligatorio pedía; la apertura de la séptima enmienda toca el núcleo y sí debe pedirlo.
     {"nombre": "TD-574: una capa de solo desarrollo leia el nucleo", "rutas": ("phase6_mechanisms/consciousness.py",),
-     "nuevas": (), "rompio_la_guarda": True, "pide_aislamiento": True},
+     "nuevas": (), "rompio_la_guarda": True, "pide_aislamiento": True,
+     "guarda_que_rompio": "test_shadow_core_isolation.py"},
     {"nombre": "FD-A7-01: la apertura de la septima enmienda toca el nucleo",
      "rutas": ("clinical_core/amendment_7.py", "clinical_core/derived.py", "runtime_shadow.py"),
-     "nuevas": ("clinical_core/amendment_7.py",), "rompio_la_guarda": True, "pide_aislamiento": True},
+     "nuevas": ("clinical_core/amendment_7.py",), "rompio_la_guarda": True, "pide_aislamiento": True,
+     "guarda_que_rompio": "test_shadow_core_isolation.py"},
+    # 2026-12-31, `TD-866`: el caso que el mandato de cierre nombra, medido esta jornada. Tocar el generador de un
+    # documento publicado desincroniza su documento, y la guarda no estaba en ningun bloque obligatorio.
+    {"nombre": "TD-866/cierre: se cambia el generador de un documento publicado",
+     "rutas": ("test_family_priorities_analysis.py",), "nuevas": (), "rompio_la_guarda": True,
+     "guarda_que_rompio": "test_phase4_family_priorities.py", "pide_el_censo": False},
 )
 
 
@@ -223,3 +359,105 @@ def isolation_block_problems() -> list:
         if BLOQUE_AISLAMIENTO in bloques_para(rutas, nuevas):
             problemas.append(f"{rutas}: el aislamiento se pide donde no puede romperse")
     return problemas
+
+
+# == el selector ANTERIOR, congelado, para medir las dos direcciones ==============================================
+#: Lo que el selector pedía **antes** del mandato de cierre del 2026-12-31, copiado tal cual de la cabeza
+#: `df689769`. No se usa para decidir nada: existe para que los controles positivos puedan medir **las dos**
+#: direcciones —que el selector de hoy pide la guarda y que el de ayer no la pedía— en vez de declararlo.
+#:
+#: Su `INOCUAS` y su `GENERADOS` son los de entonces, escritos aquí, porque los de arriba ya cambiaron.
+INOCUAS_ANTERIOR = ("docs/REGISTRO_DEUDA_TECNICA.md", "docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md")
+GENERADOS_ANTERIOR = ("docs/PHASE3_INTEGRATION_COST.md", "docs/PHASE4_FAMILY_PRIORITIES.md",
+                      "docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md",
+                      "docs/PHASE12_RECONCILIACION_SUCESORA.md")
+GUARDA_DE_ANTERIOR = {"docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md": BLOQUE_CURRICULAR,
+                      "docs/PHASE12_RECONCILIACION_SUCESORA.md": BLOQUE_CURRICULAR}
+BLOQUES_ANTERIOR = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_REGRESIONES)
+
+
+def bloques_para_anterior(rutas, nuevas=()) -> dict:
+    """El selector de la cabeza `df689769`, congelado. **No** se usa para decidir: sólo para medir el contraste."""
+    exige: dict = {}
+    nuevas = set(nuevas)
+
+    def pedir(bloque, razon):
+        exige.setdefault(bloque, []).append(razon)
+
+    for ruta in rutas:
+        if ruta in INOCUAS_ANTERIOR:
+            continue
+        if ruta in GENERADOS_ANTERIOR:
+            pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_GENERADO}")
+            if ruta in GUARDA_DE_ANTERIOR:
+                pedir(GUARDA_DE_ANTERIOR[ruta], f"{ruta}: {RAZON_GUARDA_PROPIA}")
+            continue
+        if ruta in nuevas and _es_modulo_raiz(ruta):
+            pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_MODULO_RAIZ}")
+            continue
+        if ruta.startswith("clinical_core/") or ruta in ("family_parser.py", "active_order_context.py"):
+            pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_NUCLEO}")
+            pedir(BLOQUE_AISLAMIENTO, f"{ruta}: {RAZON_AISLAMIENTO}")
+            continue
+        if ruta.endswith(".py") and "/" not in ruta:
+            if ruta.startswith("test_"):
+                continue
+            pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_APP}")
+            continue
+        if ruta.startswith("docs/") or ruta.startswith("faculty_review_kit/"):
+            continue
+        pedir(BLOQUE_CENSO, f"{ruta}: {RAZON_DESCONOCIDA}")
+        pedir(BLOQUE_CURRICULAR, f"{ruta}: {RAZON_DESCONOCIDA}")
+        pedir(BLOQUE_AISLAMIENTO, f"{ruta}: {RAZON_DESCONOCIDA}")
+
+    for ruta in rutas:
+        if ruta.startswith(PAQUETES_DE_SOLO_DESARROLLO) or (ruta.endswith(".py") and "/" not in ruta
+                                                            and not ruta.startswith("test_")):
+            pedir(BLOQUE_AISLAMIENTO, f"{ruta}: {RAZON_AISLAMIENTO}")
+
+    for ruta in rutas:
+        if (ruta.startswith("curricular_") or ruta.startswith("clinical_trace")
+                or ruta in ("curriculum_runtime.py", "curricular_view.py", "curricular_sources.py")):
+            pedir(BLOQUE_CURRICULAR, f"{ruta}: toca la cadena curricular o el Management Trace")
+
+    pedir(BLOQUE_REGRESIONES, "siempre antes de publicar")
+    return {b: tuple(exige[b]) for b in BLOQUES_ANTERIOR if b in exige}
+
+
+# == los cinco controles positivos: una ruta por clase, con la guarda que hoy se pide y ayer no ====================
+#: Un control por cada una de las cinco clases que el mandato nombra. Cada entrada dice la ruta, la guarda que el
+#: selector de hoy pide por ella y **el archivo** donde esa guarda vive, para que el arnés lo compruebe sobre el
+#: árbol y no sobre una etiqueta. `ayer_no_la_pedia` se **mide**, no se declara: el arnés corre el selector
+#: congelado y comprueba que ese archivo no estaba en lo que pedía.
+CONTROLES_POSITIVOS = (
+    {"clase": dd.CLASE_ADAPTADORES, "ruta": "runtime_shadow_families.py",
+     "guarda": "test_phase4_family_priorities.py",
+     "por_que": ("`TD-549` y `TD-866`: registrar un adaptador mueve `docs/PHASE4_FAMILY_PRIORITIES.md`, y nada "
+                 "pedia su guarda")},
+    {"clase": dd.CLASE_DEUDA, "ruta": "docs/REGISTRO_DEUDA_TECNICA.md",
+     "guarda": "test_decision_reconciliation_successor.py",
+     "por_que": "`TD-867`: anadir una entrada de deuda rompe la guarda del documento sucesor"},
+    {"clase": dd.CLASE_DECISIONES, "ruta": "docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md",
+     "guarda": "test_decision_reconciliation_successor.py",
+     "por_que": "`TD-867`: el mismo generador publica su numero de entradas"},
+    {"clase": dd.CLASE_GENERADORES, "ruta": "test_family_priorities_analysis.py",
+     "guarda": "test_phase4_family_priorities.py",
+     "por_que": "cambiar el generador desincroniza su documento, y su guarda no estaba en ningun bloque"},
+    {"clase": dd.CLASE_MATRICES, "ruta": "docs/PHASE12_GI_EFFECTIVE_MATRIX.md",
+     "guarda": "test_phase12_gi_matrix.py",
+     "por_que": "una matriz de integracion generada: tocarla a mano rompe su comparacion byte a byte"},
+)
+
+
+def archivos_que_pide(rutas, nuevas=(), *, selector=None) -> set:
+    """Los **archivos** que un selector haría correr por estas rutas. Es lo que un control positivo compara."""
+    pedido = (selector or bloques_para)(rutas, nuevas)
+    return {archivo for bloque in pedido for archivo in CONTENIDO.get(bloque, ())}
+
+
+def muerde(control) -> dict:
+    """Mide las dos direcciones de un control positivo: hoy pide la guarda, el selector congelado no la pedía."""
+    rutas = (control["ruta"],)
+    return {"clase": control["clase"], "ruta": control["ruta"], "guarda": control["guarda"],
+            "hoy_la_pide": control["guarda"] in archivos_que_pide(rutas),
+            "ayer_la_pedia": control["guarda"] in archivos_que_pide(rutas, selector=bloques_para_anterior)}

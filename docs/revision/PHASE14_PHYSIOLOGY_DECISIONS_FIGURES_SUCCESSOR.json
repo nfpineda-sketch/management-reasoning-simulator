@@ -1,0 +1,145 @@
+{
+  "corrects_a_defective_measurement": true,
+  "debt": "TD-877",
+  "document": "docs/PHASE3_PHYSIOLOGY_DECISIONS.md",
+  "figures_that_did_not_move": {
+    "channel_pairs": "6 medidos, 3 que disocian",
+    "channels_measured": "4, con 1 sin esfuerzo en ningun minuto certificado",
+    "el_61_por_corrida": "invariante",
+    "largest_preload_identity_gap": "0,087412966",
+    "minutes_k3_moves_with_anything": "0",
+    "minutes_of_a_preload_deficit": "120, y 2 corridas con deficit de precarga",
+    "minutes_the_other_three_channels_are_exhausted_with_effort": "0"
+  },
+  "is_a_new_integration": false,
+  "measured_on": {
+    "candidate": "df689769",
+    "core_version": "PHASE2_AMENDMENT_7",
+    "environment": "python3.11, sin red",
+    "how_the_figures_were_rechecked": "Recomprobadas sobre el arbol de hoy, no copiadas: la compuerta de fuente unica y la participacion causal se recalcularon en proceso (`sc.single_source_gate()` y `sc.causal_participation()`), y los arneses que recalculan cada cifra contra su pin corrieron en verde bajo la vista previa de certificacion.",
+    "lineage_status": "PHASE2_AMENDMENT_7 sigue CANDIDATE: este registro no la certifica ni la promueve",
+    "runtime_authority": false
+  },
+  "no_human_review_has_occurred": true,
+  "nothing_here_is_clinically_validated": true,
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "test_physiology_decisions_analysis.py": "336060c595236a453412a8d55604a31e74b59431c91ea234015608c7a0fa214a"
+    },
+    "generating_code_fingerprint": "e4b2f37d0a0c3b37c8821ffded750292649091a84152465f6101f3f2754b59c7",
+    "grant_id": null,
+    "record_id": "PHYSIOLOGY_DECISIONS_FIGURES_SUCCESSOR_V1",
+    "record_schema_version": 1,
+    "source_data_digest": "12d80f241284102e6a2e4792011cc7dc56e8ed1098b3412ef1b0f1ba5f380835",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "38f7a9393e1d8ff70895734f01c0e56ff6b1ce19f1a1a459fe6cc20dcc0eb963",
+  "record_id": "PHYSIOLOGY_DECISIONS_FIGURES_SUCCESSOR_V1",
+  "record_type": "PUBLISHED_FIGURES_SUCCESSOR",
+  "statement": "Las cifras de `docs/PHASE3_PHYSIOLOGY_DECISIONS.md` se midieron sobre 10 corridas y 610 minutos, y hoy son 15 y 915. Ninguna decision clinica de ese documento cambia de sentido: lo que cambia es el tamano del censo y lo que la sonda sintetica de ACS ejercia.",
+  "superseded_figures": {
+    "minutes_k1_moves_with_the_demand": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 732,
+      "published": 366
+    },
+    "minutes_k1_moves_with_the_preload": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 480,
+      "published": 120
+    },
+    "minutes_k1_moves_with_the_tone": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 732,
+      "published": 366
+    },
+    "minutes_measured_across_the_certified_runs": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 915,
+      "published": 610
+    },
+    "minutes_of_tone_effort": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "59 reales + 59 de la sonda sintetica",
+      "is_now": 59,
+      "published": 118
+    },
+    "minutes_the_extraction_channel_is_exhausted_with_effort": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "eran 61 reales + 61 de la sonda",
+      "is_now": 61,
+      "published": 122
+    },
+    "minutes_the_published_reading_moves_with_the_preload": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 600,
+      "published": 240
+    },
+    "minutes_the_published_reading_moves_with_the_tone": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 854,
+      "published": 488
+    },
+    "observable_fields_the_reserve_moves_in_the_acs_run": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "los ocho campos los movia la SONDA, cuya reserva de bomba es 0,5; el paciente de hoy declara 1,0 y la reserva no mueve ningun observable",
+      "is_now": 0,
+      "published": 8
+    },
+    "preload_identity_minutes_held": {
+      "cause": "1_el_censo_crecio",
+      "detail": "795 = 915 - 120: el mismo hueco de 120 minutos de GI",
+      "is_now": 795,
+      "published": 490
+    },
+    "runs_measured": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 15,
+      "published": 10
+    },
+    "runs_where_k1_and_k3_differ": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 8,
+      "published": 3
+    },
+    "runs_where_k1_is_saturated": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "is_now": 1,
+      "published": 2
+    },
+    "runs_where_moving_the_reserve_moves_an_observable": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "la cuarta era la sonda sintetica",
+      "is_now": 3,
+      "published": 4
+    },
+    "runs_with_compensated_extraction_load": {
+      "cause": "1_el_censo_crecio",
+      "detail": "entran las seis de ACS",
+      "is_now": 8,
+      "published": 2
+    },
+    "runs_with_tone_effort": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "is_now": 1,
+      "published": 2
+    },
+    "tone_identity_minutes_held": {
+      "cause": "1_el_censo_crecio",
+      "detail": "sostiene en TODOS los minutos, y hay mas minutos",
+      "is_now": 915,
+      "published": 610
+    }
+  },
+  "the_antecedent_is_not_rewritten": "El documento publicado se queda donde esta, byte por byte. Un registro generado es inmutable y una representacion nueva es un registro SUCESOR que lo nombra (docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md, FD-RECORD-01 a FD-RECORD-04).",
+  "the_three_effects": {
+    "1_el_censo_crecio": "El adaptador de ACS declara los SEIS pacientes del banco en vez de uno (`TD-597`): las corridas pasan de 10 a 15 y los minutos de 610 a 915, con 61 por corrida invariante. Mueve TAMANOS.",
+    "2_el_arribo_de_esa_corrida_cambio": "Antes el adaptador devolvia una referencia fija de la Fase 2 --una sonda sintetica comprometida: `arrival_delivery_ratio` 0,34 · `arrival_oxygen_debt` 20,0 · `arrival_lactate_excess` 2,1 · `pump_reserve` 0,5-- y hoy devuelve el arribo del paciente, que declara 1,0 · 0,0 · 0,0 · 1,0. Por eso hay cifras que BAJAN aunque el censo crezca, y restringir hoy el censo NO las devuelve.",
+    "3_la_corrida_representante_cambio_de_paciente": "`mm.intervention_reach` toma `adapter.cases[0]`, que era `acs_70f_left_main` cuando el adaptador declaraba un caso y hoy es `acs_54m_inferior`. No es un conteo ni es la sonda: es OTRO PACIENTE. El anterior es el UNICO paciente del banco con reserva de bomba 0,5, o sea el atipico de su familia, y el de hoy es el ordinario: la lectura no es peor, es de otro paciente. Queda aparte como `TD-878`, y nadie lo habia nombrado: el triaje heredado nombro los dos primeros."
+  },
+  "what_it_is_not": "No es una decision, no aprueba ninguna magnitud, no certifica ni promueve la Enmienda 7 --sigue CANDIDATE--, no amplia ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en False), no toca fisiologia, el lector, `clinical_core/`, `validation/`, los baselines, las concesiones ni las instantaneas, y no usa IA.",
+  "why_it_is_not_a_new_integration": "El incremento de los censos NO es una integracion nueva: corresponde a corregir una medicion defectuosa --el adaptador de ACS leia una sonda sintetica en vez del arribo del paciente-- y a que el adaptador declare los seis pacientes que el banco ya tenia. Ninguna familia nueva entro, ninguna fisiologia se toco y ninguna autoridad se amplio."
+}

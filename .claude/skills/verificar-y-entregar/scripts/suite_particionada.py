@@ -103,7 +103,11 @@ BLOQUE_CENSO = "censo_y_grafo"
 BLOQUE_CURRICULAR = "curricular_y_trace"
 BLOQUE_AISLAMIENTO = "aislamiento"
 BLOQUE_REGRESIONES = "regresiones"
-TODOS_LOS_BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_REGRESIONES)
+#: Quinto bloque (mandato de cierre del 2026-12-31, `TD-866`): las guardas byte a byte de los documentos generados
+#: que no viven en ningún otro bloque. El selector lo pide cuando el diff toca un documento generado, su generador,
+#: un adaptador, un registro que un generador lee o una matriz de integración.
+BLOQUE_DOCUMENTOS = "documentos_generados"
+TODOS_LOS_BLOQUES = (BLOQUE_CENSO, BLOQUE_CURRICULAR, BLOQUE_AISLAMIENTO, BLOQUE_DOCUMENTOS, BLOQUE_REGRESIONES)
 
 
 def rutas_del_candidato(lineas_de_status) -> tuple:
@@ -137,6 +141,15 @@ def bloques_exigidos(repo, rutas) -> dict:
             sys.path.pop(0)
 
 
+def _guardas_de_documentos() -> tuple:
+    """Las guardas del bloque de documentos, leídas del selector. Vacío si no se puede: entonces falla cerrado."""
+    try:
+        import test_verification_blocks_analysis as selector
+        return tuple(selector.CONTENIDO[selector.BLOQUE_DOCUMENTOS])
+    except Exception:                                          # noqa: BLE001 -- falla cerrado a propósito
+        return ()
+
+
 def bloques_cubiertos(exigidos, archivos_corridos, regresiones) -> dict:
     """Qué bloque exigido cubrió esta corrida. `regresiones` es None si no se corrieron."""
     corridos = {pathlib_name(f) for f in archivos_corridos}
@@ -145,6 +158,10 @@ def bloques_cubiertos(exigidos, archivos_corridos, regresiones) -> dict:
     cubierto[BLOQUE_CURRICULAR] = {"test_clinical_trace.py", "test_curricular_behaviors.py",
                                    "test_curricular_registry.py"}.issubset(corridos)
     cubierto[BLOQUE_AISLAMIENTO] = {"test_shadow_core_isolation.py", "test_phase3_site_isolation.py"}.issubset(corridos)
+    # El bloque de documentos se cubre cuando corrieron las guardas que el selector pide por él. No se enumeran aquí
+    # a mano: se leen del selector del repositorio, que las deriva del censo de documentos derivados. Si no se puede
+    # leer, el bloque queda SIN cubrir —falla cerrado—, nunca cubierto por omisión.
+    cubierto[BLOQUE_DOCUMENTOS] = set(_guardas_de_documentos()).issubset(corridos) if _guardas_de_documentos() else False
     cubierto[BLOQUE_REGRESIONES] = bool(regresiones) and regresiones.get("codigo_salida") == 0
     faltan = tuple(b for b in exigidos if not cubierto.get(b))
     return {"exigidos": tuple(exigidos), "cubiertos": {b: cubierto.get(b, False) for b in TODOS_LOS_BLOQUES},

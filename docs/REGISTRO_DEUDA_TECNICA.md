@@ -14509,3 +14509,135 @@ no implementada.
 33, y el nuevo (`R3-01·b2`) es de clase `ITS_FIELDS_ARE_OF_ANOTHER_OBSERVATION_KIND`: no es que falte un dato del
 runtime, es que los campos que el comportamiento tiene son de otra clase de observación. Cerrarlo exige una ranura
 donde esa comparación se exprese, que es justo lo que `TD-280` plantea.
+
+## TD-930 — `TD-867` cerrada: `INOCUAS` estaba vacía de razón y el patrón `docs/**` silenciaba 187 rutas
+
+**CERRADA (2026-12-31), rama `phase-14-verification-blocks`.** Ver `docs/PHASE14_VERIFICATION_BLOCKS.md` §1.
+
+La contradicción era exacta: `docs/REGISTRO_DEUDA_TECNICA.md` estaba declarado «demuestra que no afecta ninguna
+guarda» y a la vez `render_sucesor()` cuenta sus encabezados y compara el documento byte a byte. **Añadir una entrada
+de deuda rompía una guarda que el mapa de bloques no pedía.**
+
+**No se supuso que fueran sólo esas dos: se midió tocando cada ruta declarada inocua.** El resultado no es «dos
+archivos», es que `INOCUAS` declaraba el patrón `docs/**` entero, 705 archivos contando `faculty_review_kit/`, y
+**187** mueven una guarda: **169** bajo `docs/revision/` por su SHA fijado en el índice de registros (comprobado
+tocando `docs/revision/CASE_WORKSHOP_ANCHORING.json`: `index_problems()` cae), **18** documentos generados (comprobado
+tocando `docs/PHASE4_FAMILY_PRIORITIES.md`: su guarda byte a byte cae) y **2** con el SHA fijado fuera de
+`docs/revision/`. El contraste que hace no vacua la medición: `docs/PHASE3_SHARED_COORDINATES.md`, un `docs/*.md`
+ordinario, **no** mueve ninguna. El patrón era falso para 187 archivos, no para todos, que es peor: funcionaba casi
+siempre.
+
+`INOCUAS` quedó **vacía**. Las dos rutas retiradas pasaron a `RETIRADAS_DE_INOCUAS`, donde cada una nombra **la guarda
+que mueve**, **por qué** y **cómo se midió**: retirarlas sin dejar la medición habría repetido el defecto en la
+dirección contraria. Y un caso real del selector estaba etiquetado `rompio_la_guarda: False` **porque su ruta estaba
+en `INOCUAS`**; medido, la guarda sí cae, y la etiqueta se corrigió con su razón escrita.
+
+**Residuo declarado, no cerrado:** las 169 rutas de `docs/revision/` se cubren hoy pidiendo el bloque de documentos y
+las regresiones, que incluyen `index_problems()`. Pedir la comprobación del índice **por sí sola** cuando sólo se toca
+un registro sellado sería más barato y no se hizo: es afinar un selector que ya falla hacia correr de más.
+
+## TD-931 — `TD-866` cerrada: el bloque de documentos generados, y la demostración de que el selector muerde
+
+**CERRADA (2026-12-31), rama `phase-14-verification-blocks`.** Ver `docs/PHASE14_VERIFICATION_BLOCKS.md` §2 y §4.
+
+El selector pasa de **3** bloques de contenido a **5**: entra `documentos_generados`, con los **13** archivos de
+guarda que ningún bloque corría, y `GENERADOS` pasa de 4 documentos escritos a mano a los **18** de un censo que **se
+descubre por AST** (42 comparaciones byte a byte halladas, 25 excluidas y nombradas una a una, `faltan` y `sobran`
+vacíos). Una guarda byte a byte nueva pone el censo rojo en vez de pasar inadvertida.
+
+**Las cinco clases del mandato, con su control positivo en las dos direcciones** —el selector de hoy y el **congelado**
+de la cabeza anterior, que viaja en el mismo archivo—: adaptadores, registro de deuda, registro único, generadores y
+matrices dan los cinco `hoy_la_pide: true` · `ayer_la_pedia: false`. Y el contraste: `app.py` y
+`docs/PHASE3_SHARED_COORDINATES.md` no piden el bloque. Un selector que pidiera todo pasaría la mitad de esa tabla.
+
+**Segunda corrección del propio selector, medida:** decía que tocar un documento generado «pide el bloque caro», y eso
+**no hacía correr su guarda** en 15 de los 18, porque ese bloque corre **un** archivo. Ahora pide **la guarda del
+documento**, y el bloque caro **sólo** a los tres que la sonda de crecimiento demuestra que miden el árbol —80
+segundos que se dejan de gastar sin perder ninguna comprobación—.
+
+La skill de verificación cubre el bloque nuevo y **falla cerrado**: si su lista de guardas llegara vacía, el bloque
+cuenta como no cubierto.
+
+## TD-932 — El ejecutor sigue decidiendo por los bytes quién recibe una base de datos; medido, el defecto es latente
+
+**ABIERTA (2026-12-31). Sucede a `TD-861`, que queda acotada.** Ver `docs/PHASE14_VERIFICATION_BLOCKS.md` §5.
+
+`postgres_desechable()` lee los bytes de cada archivo buscando `MRS_TEST_POSTGRES_URL`, así que **una fixture heredada
+por importación o por `conftest.py` no se la llevaría**: la prueba se omitiría POR CONFIGURACIÓN, la corrida no sería
+satisfactoria y el motivo no apuntaría a la causa. La reparación propia es **preguntarle a pytest qué fixtures resuelve
+cada archivo** y **no se hizo aquí**: cuesta una pasada de colección sobre la partición y cambia qué archivos reciben
+base, que es comportamiento del ejecutor.
+
+Lo que sí se hizo es **medir si muerde hoy**, que es lo que decide si era urgente: la única mención de `conftest.py`
+—que todo archivo hereda— está en la **documentación** de `_no_machine_wide_streamlit_files`, y **ningún** módulo
+auxiliar usa la variable: los 16 que la usan son todos `test_*.py` que el ejecutor ve por sus propios bytes. El defecto
+es **latente**. Queda la guarda que lo dirá el día que empiece a morder —`test_verification_blocks.py` series I, con su
+control positivo sobre un archivo que sí la usa—, lo que es estrictamente mejor que dejarlo sólo escrito.
+
+**Lo que falta:** resolver por fixtures, y medir si la partición resultante coincide con la de hoy. Hay además falsos
+**positivos** conocidos y baratos (un archivo que sólo la nombra en prosa recibe una base que no necesita).
+
+## TD-933 — `TD-868` cerrada: medición sellada e indicador dinámico, separados por dónde están fijados sus bytes
+
+**CERRADA (2026-12-31), rama `phase-14-verification-blocks`.** Ver `docs/PHASE14_VERIFICATION_BLOCKS.md` §3 y
+`docs/PHASE7_CERTIFICATION_THREE_STAGES.md` §5bis.
+
+El criterio **no es la etiqueta**: es dónde están fijados los bytes, y se comprueba sobre el árbol. **1** medición
+sellada, **4** indicadores dinámicos, **13** derivados de entradas declaradas.
+
+Sobre la única medición sellada, `docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md`, se había reportado que estaba
+«desincronizada de su generador y nadie la compara». Medido: **desincronizada, cierto** (64 731 bytes publicados contra
+69 854 generados); **nadie la compara, no** —`test_decision_reconciliation_successor.py::test_c1` la compara, acepta
+expresamente `reconstruye == False` y **acota el diff línea por línea**, y `test_c2` fija su SHA dentro del sucesor; los
+dos archivos de ese flujo dan 90 aprobadas—. Regenerarla sería **reescribir un registro sellado**, que FD-RECORD-01 a
+FD-RECORD-04 prohíben, así que `regenerar()` la **rechaza por su nombre**.
+
+Las clases se separaron **con la sonda de crecimiento, en las dos direcciones**: un módulo raíz nuevo mueve **3** de
+los 18; un módulo `test_*` nuevo mueve **0**. El cuarto indicador dinámico, `docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md`,
+**no se mueve con el árbol y aun así es dinámico**: su fuente es **el linaje**, y hoy publica literalmente que
+`PHASE2_AMENDMENT_7` es `CANDIDATE`. Por eso el mandato pedía el paso de promoción, y **está escrito en el runbook**
+(etapa C), derivado del censo y no de una lista a mano.
+
+La procedencia que el mandato exige —**candidato, fecha, generador y procedencia**— va en el registro sellado
+`docs/revision/DERIVED_DOCUMENT_PROVENANCE.json` y **no dentro del texto comparado**, con la razón escrita y probada:
+un commit dentro de un documento generado lo cambiaría en cada commit y su guarda no podría estar verde nunca.
+**Ninguna tolerancia entró**, y una prueba lo comprueba sobre la fuente.
+
+**Residuo declarado:** la regeneración **no** quedó en un hook. Tres de los 18 tardan de 22 a 60 segundos, y dos
+—`docs/PHASE3_CASE_TRAJECTORIES.md` y `docs/PHASE3_FACULTY_CASE_PACKAGE.md`— tienen su guarda **en rojo** por otro
+frente: un hook que regenerara a ciegas escribiría sobre ellos. Lo que dejó de depender de la memoria es **cuáles** y
+**en qué orden**.
+
+## TD-934 — `TD-877` cerrada: cuatro sucesores de las cifras del censo de ACS, con el tercer efecto nombrado
+
+**CERRADA (2026-12-31), rama `phase-14-verification-blocks`.** Ver `docs/PHASE14_VERIFICATION_BLOCKS.md` §6.
+
+**Son tres efectos, no dos.** El censo creció (10 → 15 corridas, 610 → 915 minutos, con el 61 por corrida invariante);
+**el arribo de esa corrida cambió** (una sonda sintética de la Fase 2 —0,34 · 20,0 · 2,1 · 0,5— pasó a ser el arribo
+del paciente —1,0 · 0,0 · 0,0 · 1,0—, y por eso hay cifras que **bajan** aunque el censo crezca, sin que restringir el
+censo las devuelva); y **la corrida representante de la familia cambió de paciente** (`adapter.cases[0]` era
+`acs_70f_left_main`, el **único** paciente del banco con reserva de bomba 0,5, el atípico de su familia, y hoy es
+`acs_54m_inferior`, el ordinario). El tercero no lo había nombrado nadie y queda en `TD-878`.
+
+Cuatro registros sucesores, sellados e indexados, cada uno nombrando su antecesor y declarando
+`is_a_new_integration: false`: `SHARED_COORDINATES_FIGURES_SUCCESSOR_V1` (7 cifras y 2 afirmaciones),
+`COMMON_MECHANISMS_FIGURES_SUCCESSOR_V1` (17), `PHYSIOLOGY_DECISIONS_FIGURES_SUCCESSOR_V1` (17) y
+`MECHANISM_MATRIX_PROSE_FIGURES_SUCCESSOR_V1` (3). Los **pines de código** de la matriz ya tenían su sucesor del
+2026-12-30 y **no se repiten**: el cuarto sucede la **prosa**, donde «las diez corridas certificadas» aparece tres
+veces y no está en ningún pin.
+
+Dos afirmaciones **cambiaron de sentido** y no se suavizaron: «ninguna orden llega al residente por una sola vía
+común» pasa a **una sí** —en `acs_54m_inferior`, quitarle su escritor a `L <- lung_water_clearance` borra el efecto
+entero de la orden de reperfusión, detectado por el **mismo** método que sostenía la afirmación anterior—, y la
+asimetría publicada entre ACS y el edema **ya no existe**.
+
+**Las cifras se recomprobaron sobre el árbol de hoy, no se copiaron**: la compuerta de fuente única y la participación
+causal se recalcularon en proceso (15 corridas, 225 rutas, 23 pares, 14 demostrados, 9 con ablación aislada, 5 sólo por
+compuerta compartida) y los arneses que recalculan cada cifra corrieron verdes bajo la vista previa. Lo que **no** se
+movió va escrito también: los 488 minutos irrepresentables para H1, los 122 de agotamiento indefinido, los 29 puntos
+positivos de la extremidad convectiva, el 0 del término regional, la fracción nutritiva más baja y las once
+invariantes con 0 violaciones. **Ninguna afirmación estructural se cayó.**
+
+**Residuo de proceso, el mismo que `TD-923` dejó abierto:** los cuatro documentos en prosa siguen mostrando las cifras
+anteriores, por contrato. Añadirles una cláusula fechada que apunte al sucesor es **decisión de proceso** y no se tomó
+aquí.

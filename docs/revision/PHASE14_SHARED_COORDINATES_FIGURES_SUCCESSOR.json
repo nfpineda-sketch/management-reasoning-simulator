@@ -1,0 +1,116 @@
+{
+  "corrects_a_defective_measurement": true,
+  "debt": "TD-877",
+  "document": "docs/PHASE3_SHARED_COORDINATES.md",
+  "figures_that_did_not_move": {
+    "24_cantidades_sondeables_y_12_canales": "no dependen del censo",
+    "61_minutos_por_corrida": "invariante: 915 = 61 × 15",
+    "el_veredicto_de_la_compuerta": "EVERY_COMMON_MECHANISM_REACHES_THE_OBSERVABLE_THROUGH_ONE_SOURCE_OF_TRUTH, con 0 mecanismos con mas de una fuente de verdad",
+    "los_301_minutos_de_las_dos_hemorragias": "es una cifra de la familia de hemorragia digestiva, que este cambio no toca; no se re-derivo aqui y se declara como heredada"
+  },
+  "is_a_new_integration": false,
+  "measured_on": {
+    "candidate": "df689769",
+    "core_version": "PHASE2_AMENDMENT_7",
+    "environment": "python3.11, sin red",
+    "figures_recomputed_in_process": {
+      "ablated_by_removing_its_own_writer": 2,
+      "causal_pairs_measured": 23,
+      "demonstrated": 14,
+      "fires_and_the_ablation_changes_nothing": 0,
+      "fires_with_no_order_that_moves_it": 9,
+      "gate_routes_counted": 225,
+      "gate_runs_measured": 15,
+      "only_through_a_shared_gate": 5,
+      "whole_effect_removed_by_the_ablation": 1,
+      "with_an_isolated_ablation": 9
+    },
+    "how_the_figures_were_rechecked": "Recomprobadas sobre el arbol de hoy, no copiadas: la compuerta de fuente unica y la participacion causal se recalcularon en proceso (`sc.single_source_gate()` y `sc.causal_participation()`), y los arneses que recalculan cada cifra contra su pin corrieron en verde bajo la vista previa de certificacion.",
+    "lineage_status": "PHASE2_AMENDMENT_7 sigue CANDIDATE: este registro no la certifica ni la promueve",
+    "runtime_authority": false
+  },
+  "no_human_review_has_occurred": true,
+  "nothing_here_is_clinically_validated": true,
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "test_shared_coordinates_analysis.py": "06f494c433bb793cb7c85f792a3b9534aaf0fe0e5226e95a366d950ce43916c2"
+    },
+    "generating_code_fingerprint": "006c9bc7c2e6108fe738108aa86d54b9ff66beb3dd2e0fed39c8f9908f0a929a",
+    "grant_id": null,
+    "record_id": "SHARED_COORDINATES_FIGURES_SUCCESSOR_V1",
+    "record_schema_version": 1,
+    "source_data_digest": "f786030ab97de6ce224931522bfbfce8163b83b64812997036d3ca5c7f34b064",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "fff5de36b34846d0e0b074a79b039de1a15b35c742f882e0c62ea497a5be1047",
+  "record_id": "SHARED_COORDINATES_FIGURES_SUCCESSOR_V1",
+  "record_type": "PUBLISHED_FIGURES_SUCCESSOR",
+  "statement": "Las cifras que `docs/PHASE3_SHARED_COORDINATES.md` publica se midieron sobre un censo de 10 corridas en el que la familia de ACS aportaba UNA, y hoy son 15. Este sucesor dice cuales se movieron, en que direccion y por cual de los tres efectos.",
+  "statements_that_changed_and_are_not_softened": {
+    "la_asimetria_publicada_ya_no_existe": {
+      "cause": "3_la_corrida_representante_cambio_de_paciente",
+      "is_now": "vale 0, y `pathways_ablated_by_removing_their_own_writer` pasa de 1 a 2: las dos mediciones dicen ahora `CONTRIBUTION_DEMONSTRATED_BY_REMOVING_ITS_OWN_WRITER`",
+      "published": "esa via se ejercia en ACS y su ablacion no movia un bit, frente al edema donde si: `pathways_that_fire_and_whose_ablation_changes_nothing` valia 1",
+      "what_it_protects_is_intact": "que la matriz y esta lectura son DOS mediciones distintas y llegan a lo mismo; la prueba fija que se muevan juntas"
+    },
+    "ninguna_orden_llega_por_una_sola_via_comun": {
+      "cause": "3_la_corrida_representante_cambio_de_paciente",
+      "is_now": "Una SI: en `acs_54m_inferior`, el reloj de reperfusion del motor mueve `L <- lung_water_clearance` y quitarle su propio escritor borra el efecto entero de esa orden. `orders_whose_whole_observable_effect_one_pathway_carries` pasa de 0 a 1.",
+      "published": "«Ninguna orden de las seis familias llega al residente por una sola via comun: en los 26 pares, la ablacion de una via cambia el efecto y no lo borra»",
+      "the_method_was_not_touched": "la contraprueba sigue comparando la diferencia que la orden hace y no la trayectoria; es ese metodo el que detecta el caso nuevo en vez de taparlo"
+    }
+  },
+  "superseded_figures": {
+    "causal_pairs_measured": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "salen las tres vias que solo la sonda sintetica activaba: `D <- oxygen_debt@acs`, `T <- vascular_tone@acs` y `aux.lactate_excess_mmol_l <- lactate_kinetics@acs`",
+      "is_now": 23,
+      "published": 26
+    },
+    "causal_participation_demonstrated": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "-4 por el arribo, +1 por el representante",
+      "is_now": 14,
+      "published": 17
+    },
+    "demonstrated_with_an_isolated_ablation": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "-2 por el arribo, +1 por el representante",
+      "is_now": 9,
+      "published": 10
+    },
+    "only_through_a_shared_gate": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "is_now": 5,
+      "published": 7
+    },
+    "pathways_that_fire_with_no_order_that_moves_them": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "entra `aux.metabolic_acid_burden <- acid_base@acs`",
+      "is_now": 9,
+      "published": 8
+    },
+    "routes_counted": {
+      "cause": "1_el_censo_crecio",
+      "detail": "151 de las otras nueve corridas + 74 de las seis de ACS; antes 151 + 31",
+      "is_now": 225,
+      "published": 182
+    },
+    "runs_measured": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 15,
+      "published": 10
+    }
+  },
+  "the_antecedent_is_not_rewritten": "El documento publicado se queda donde esta, byte por byte. Un registro generado es inmutable y una representacion nueva es un registro SUCESOR que lo nombra (docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md, FD-RECORD-01 a FD-RECORD-04).",
+  "the_three_effects": {
+    "1_el_censo_crecio": "El adaptador de ACS declara los SEIS pacientes del banco en vez de uno (`TD-597`): las corridas pasan de 10 a 15 y los minutos de 610 a 915, con 61 por corrida invariante. Mueve TAMANOS.",
+    "2_el_arribo_de_esa_corrida_cambio": "Antes el adaptador devolvia una referencia fija de la Fase 2 --una sonda sintetica comprometida: `arrival_delivery_ratio` 0,34 · `arrival_oxygen_debt` 20,0 · `arrival_lactate_excess` 2,1 · `pump_reserve` 0,5-- y hoy devuelve el arribo del paciente, que declara 1,0 · 0,0 · 0,0 · 1,0. Por eso hay cifras que BAJAN aunque el censo crezca, y restringir hoy el censo NO las devuelve.",
+    "3_la_corrida_representante_cambio_de_paciente": "`mm.intervention_reach` toma `adapter.cases[0]`, que era `acs_70f_left_main` cuando el adaptador declaraba un caso y hoy es `acs_54m_inferior`. No es un conteo ni es la sonda: es OTRO PACIENTE. El anterior es el UNICO paciente del banco con reserva de bomba 0,5, o sea el atipico de su familia, y el de hoy es el ordinario: la lectura no es peor, es de otro paciente. Queda aparte como `TD-878`, y nadie lo habia nombrado: el triaje heredado nombro los dos primeros."
+  },
+  "what_it_is_not": "No es una decision, no aprueba ninguna magnitud, no certifica ni promueve la Enmienda 7 --sigue CANDIDATE--, no amplia ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en False), no toca fisiologia, el lector, `clinical_core/`, `validation/`, los baselines, las concesiones ni las instantaneas, y no usa IA.",
+  "why_it_is_not_a_new_integration": "El incremento de los censos NO es una integracion nueva: corresponde a corregir una medicion defectuosa --el adaptador de ACS leia una sonda sintetica en vez del arribo del paciente-- y a que el adaptador declare los seis pacientes que el banco ya tenia. Ninguna familia nueva entro, ninguna fisiologia se toco y ninguna autoridad se amplio."
+}

@@ -162,7 +162,25 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: fusionado en vez de elegir uno de los dos lados. Los dos valores que describian cada tanda por separado:
 #:     f01a6f1bf9c00f09dfeee2db9a00ee145a946a7638a5a98b3f51ebd13bd9ca88  (las 166 de TD-923)
 #:     362f1fc9920fdde15e95de632ec28e6e08db4b1d0abe51f3b5d9fda09109e278  (las 168 de la octava enmienda)
-ALL_ENTRIES_DIGEST = "3dde5901eb21b7c22f2670d91708e35a5e79cd9009315c0ae247cd8226d81bc0"
+#: *[2026-12-31, `TD-867`, `TD-868` y `TD-877`]* Se movió otra vez, y otra vez **declarando qué entró**: el índice
+#: pasó de 166 a **171** registros con **cinco** nuevos. Uno es la declaración de procedencia de los documentos
+#: derivados que el mandato pide de todo indicador dinámico (`DERIVED_DOCUMENT_PROVENANCE.json`,
+#: `DERIVED_DOCUMENT_PROVENANCE_V1`); los otros cuatro son los sucesores de las cifras que el censo de ACS dejó
+#: obsoletas (`PHASE14_SHARED_COORDINATES_FIGURES_SUCCESSOR.json`, `PHASE14_COMMON_MECHANISMS_FIGURES_SUCCESSOR.json`,
+#: `PHASE14_PHYSIOLOGY_DECISIONS_FIGURES_SUCCESSOR.json` y `PHASE14_MECHANISM_MATRIX_PROSE_SUCCESSOR.json`). Los cinco
+#: llevan `supersedes: null` por la misma razón que el de `TD-862`: su antecesor es **texto publicado**, no un registro
+#: indexado, y va nombrado dentro del cuerpo con sus valores literales. Ninguna entrada anterior se reescribió —el diff
+#: del índice es de **30 líneas añadidas y 0 quitadas**—, `LEGACY_ENTRIES_DIGEST` no se movió y `index_problems()`
+#: sigue vacío.
+#: El valor anterior, el de esas mismas 166 entradas:
+#:     f01a6f1bf9c00f09dfeee2db9a00ee145a946a7638a5a98b3f51ebd13bd9ca88
+#: *[2026-12-31, integración]* Las dos declaraciones de arriba son correctas **cada una para su línea** y
+#: **ninguna describe el árbol fusionado**: una contaba 169 registros (`3dde5901…`) y la otra 171
+#: (`9f9852f9…`), porque las dos líneas añadieron registros en paralelo. El valor de abajo se **recomputó**
+#: con `historical_records.entries_digest` sobre el índice ya fusionado, que tiene los **174** de ambas
+#: (169 + los 5 de los documentos derivados y las cifras sucesoras). No se eligió un lado, y el índice
+#: sigue **sólo creciendo**: 0 borrados.
+ALL_ENTRIES_DIGEST = "7e747e7fda7f1d8c22ddb685525a3483494dad1d0d5f3aecfd7e62ca978517d8"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 
