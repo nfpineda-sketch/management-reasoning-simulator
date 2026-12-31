@@ -171,13 +171,17 @@ def test_d3_el_codigo_NO_exige_una_predecesora_certificada_aunque_el_registro_lo
 
 # == E · la cola larga: 17, en tres clases, y todas bloquean ======================================================
 
-def test_e1_las_diecisiete_estan_y_suman_13_mas_3_mas_1():
-    assert len(a.LONG_TAIL) == 17
+def test_e1_son_veintiuna_y_suman_13_mas_3_mas_1_mas_4():
+    """La lectura de 17 es la de `d20bc296`. La corrida completada más reciente, sobre el PADRE de esta base, da 21."""
+    assert len(a.LONG_TAIL) == 21
     by_class = a.long_tail_by_class()
     assert len(by_class[a.NEGATIVE_CONTROL]) == 13
     assert len(by_class[a.STALE_SEALED_RECORD]) == 3
     assert len(by_class[a.DEPLOYMENT_DIVERGENCE]) == 1
-    assert sum(len(nodes) for nodes in by_class.values()) == 17
+    assert len(by_class[a.STALE_GENERATED_DOCUMENT]) == 3
+    assert len(by_class[a.AGED_PIN]) == 1
+    assert sum(len(nodes) for nodes in by_class.values()) == 21
+    assert a.LAST_RUN_MEASURED["failures"] == 17 and a.NEWER_RUN_MEASURED["failures"] == 21
 
 
 def test_e2_los_trece_controles_negativos_pasan_sin_la_vista_previa_y_fallan_con_ella():
@@ -187,31 +191,36 @@ def test_e2_los_trece_controles_negativos_pasan_sin_la_vista_previa_y_fallan_con
     assert all(item["with_preview"] == "FAILED" for item in controls), controls
 
 
-def test_e3_las_otras_cuatro_NO_son_controles_negativos_y_cada_una_lo_es_de_otra_forma():
+def test_e3_las_otras_ocho_NO_son_controles_negativos_y_cada_una_lo_es_de_otra_forma():
     others = {item["node"].split("::")[0]: item for item in a.LONG_TAIL
               if item["class"] != a.NEGATIVE_CONTROL}
-    assert len(others) == 3
+    assert len(others) == 6
     assert others["test_phase3_tone_review_records.py"]["without_preview"] == "SKIPPED"
     assert others["test_phase3_tone_titration.py"]["without_preview"] == "ERROR"
     assert others["test_deployment_runbook.py"]["without_preview"] == "FAILED"
+    for name in ("test_phase5_routing_priority.py", "test_integration_cost.py", "test_phase4_pressure_view.py"):
+        assert others[name]["without_preview"] == "FAILED", name
+        assert others[name]["pre_existing_at_the_base"] is True, name
 
 
 def test_e4_todas_bloquean_y_deseleccionar_no_es_una_salida():
     block = a.blocking()
     assert block["every_failure_blocks"] is True
-    assert block["how_many_block"] == 17
+    assert block["how_many_block"] == 21
     assert block["deselecting_is_not_an_option"] == ("not faltan",)
     assert any("fallas" in part for part in block["why_the_run"])
     assert any("failures" in part for part in block["why_the_record"])
 
 
-def test_e5_el_reparto_de_las_diecisiete_suma_exacto():
+def test_e5_el_reparto_de_las_veintiuna_suma_exacto():
     answer = a.the_answer()["of_those_failures"]
+    assert answer["how_many"] == 21
     assert answer["a_run_can_close"] == 9
     assert answer["a_human_decision_has_to_close"] == 4
     assert answer["need_more_than_the_marker_a_reversible_repair"] == 4
-    assert answer["a_run_can_close"] + answer["a_human_decision_has_to_close"] \
-        + answer["need_more_than_the_marker_a_reversible_repair"] == 17
+    assert answer["repaired_here_by_regenerating_a_generated_document"] == 3
+    assert answer["needs_the_line_that_wrote_the_pin"] == 1
+    assert sum(value for key, value in answer.items() if key != "how_many") == 21
 
 
 # == F · la sonda de la marca: lo que la adaptación declarada arregla y lo que no ==================================
@@ -326,7 +335,8 @@ def test_h3_la_respuesta_no_declara_cumplido_nada_que_exija_una_firma_humana():
     answer = a.the_answer()
     assert "firma humana" in " ".join(answer["what_is_NOT_missing"])
     assert set(answer["the_human_decisions_named"]) == {"TD-1064 / TD-1059", "TD-1065"}
-    assert answer["the_only_number_that_is_not_there_yet"] == {"failures": 17, "has_to_be": 0}
+    assert answer["the_only_number_that_is_not_there_yet"]["failures"] == 17
+    assert answer["the_only_number_that_is_not_there_yet"]["the_newer_completed_run_gives"] == 21
 
 
 # == I · el registro sellado ======================================================================================
@@ -382,3 +392,25 @@ def test_j2_los_censos_se_derivan_de_los_patrones_que_el_verificador_declara():
     assert all(name.startswith("test_") and name.endswith(".py") for name in files)
     assert "test_eighth_certification_requirements_analysis.py" not in files, \
         "este arnés no recorre el árbol de módulos: no es un censo"
+
+
+# == K · los tres documentos generados que envejecieron, regenerados aquí =========================================
+
+def test_k1_los_dos_documentos_generados_son_byte_a_byte_los_que_sus_funciones_producen():
+    """Se regeneraron en esta rama con su propia función, que es el remedio que las propias pruebas nombran."""
+    import test_routing_priority as priority
+    import test_integration_cost_analysis as cost
+    assert (ROOT / priority.DOCUMENT).read_text(encoding="utf-8") == priority.render_all()
+    assert (ROOT / cost.DOCUMENT).read_text(encoding="utf-8") == cost.render_all(ROOT)
+
+
+def test_k2_las_cuatro_de_mas_fallan_tambien_sin_la_vista_previa_y_son_previas():
+    """No son controles negativos y no son de esta línea: se comprobaron idénticas sobre un árbol limpio en la base."""
+    extras = [item for item in a.LONG_TAIL
+              if item["class"] in (a.STALE_GENERATED_DOCUMENT, a.AGED_PIN)]
+    assert len(extras) == 4
+    assert all(item["without_preview"] == "FAILED" for item in extras), extras
+    assert all(item["with_preview"] == "FAILED" for item in extras), extras
+    assert all(item["pre_existing_at_the_base"] is True for item in extras), extras
+    assert a.NEWER_RUN_MEASURED["verified_on_a_clean_base_tree"] == "7acd9ec7"
+    assert a.NEWER_RUN_MEASURED["all_four_fail_without_the_preview_too"] is True

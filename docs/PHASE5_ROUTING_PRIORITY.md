@@ -69,9 +69,9 @@ De los **118** sitios del censo, un encuentro completo ejecuta **19**. Los otros
 
 ## 4 · `N2_BYTES_FIJADOS` es también una cota superior, y medido literal por literal casi no muerde
 
-La capa de coste pone **22** sitios del censo en el nivel de los bytes fijados porque una prueba que abre su módulo fija un literal dentro de esa función. Enrutar mueve el texto de las LECTURAS del dominio y nada más, así que la pregunta se puede medir literal por literal en vez de suponerse:
+La capa de coste pone **23** sitios del censo en el nivel de los bytes fijados porque una prueba que abre su módulo fija un literal dentro de esa función. Enrutar mueve el texto de las LECTURAS del dominio y nada más, así que la pregunta se puede medir literal por literal en vez de suponerse:
 
-- sitios del censo con algún literal fijado: **22**;
+- sitios del censo con algún literal fijado: **23**;
 - sitios cuyo literal fijado **lee un canal** del dominio, de modo que enrutar lo movería: **1**;
 - sitios cuyo literal fijado **comparte línea** con una lectura, de modo que hay que comprobarlo después de enrutar: **2**;
 - y de los que enrutar movería, los que un encuentro completo **ejecuta**: **0**.
@@ -114,6 +114,6 @@ Son **13** de los 19 sitios ejecutados, y entre ellos están los dos lectores de
 ## Apéndice · cómo se reproduce
 
 Arnés `test_routing_priority.py`; pruebas `test_phase5_routing_priority.py`. Esquema `routing_priority_v1`. Llamadas de IA: **0**.
-Huella de la tabla: `c0f58fd8732120b426ca75fee9b143f4ccf18d12f4a3fb314fb7bc4655d17017`.
+Huella de la tabla: `01cbfa664000c1bf330880e3e2936e970fb214fc010c2038e9a0ab57faa3e93b`.
 
 La huella cubre lo que esta tabla enseña —las cinco columnas de cada sitio y el lote elegido—, **no** la versión del código: cambia cuando cambia una medición.

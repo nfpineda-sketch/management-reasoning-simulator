@@ -13,6 +13,11 @@ edita ningún `docs/revision/PHASE2_AMENDMENT_*.json` y no despacha ninguna corr
 el manifiesto cerrado; y luego escribir ese resultado en el bloque `certification` del registro.** Todo lo demás que
 los dos precedentes completos exigieron **ya está medido y se cumple**.
 
+**Con una corrección de partida**: la cola larga no es 17 sino **21**. La lectura de 17 es la de `d20bc296`; la corrida
+completada más reciente, sobre el **padre** de la base de esta rama, da 21, y las cuatro de más **no son controles
+negativos** —fallan también sin la vista previa—. Tres de ellas se cerraron aquí regenerando dos documentos generados;
+la cuarta es un pin de otra línea (§3 y `TD-1905`).
+
 De las cuatro condiciones de la compuerta de linaje, **tres ya valen** y falla **una**:
 
 | condición de `core_lineage_verdict` | hoy |
@@ -123,14 +128,29 @@ predicado del linaje exige `full_suite.failures == 0`. **Deseleccionar una no es
 toda prueba recolectada se vea (`not faltan`), así que una prueba deseleccionada se convierte en una prueba que falta y
 la corrida tampoco pasa.
 
-Las diecisiete se midieron aquí, en este árbol, **en las dos direcciones y un archivo por proceso**, que es como
-`verificacion.ejecutar_archivo` corre el nivel 3. Suman exacto, **13 + 3 + 1**:
+Las fallas se midieron aquí, en este árbol, **en las dos direcciones y un archivo por proceso**, que es como
+`verificacion.ejecutar_archivo` corre el nivel 3.
+
+**Y no son diecisiete, son veintiuna.** La lectura de 17 es la de `d20bc296`; la corrida **completada más reciente**
+del momento de este informe, `52972980227` sobre `aeee4918` —que es el **padre** de `7acd9ec7`, la base de esta
+rama—, da **21 669 pruebas y 21 fallas**, 0 errores y el manifiesto igual de cerrado (21 394 = 21 394). Las cuatro de
+más están en tres archivos que la lectura de 17 no contenía, **fallan también sin la vista previa** y se comprobaron
+**idénticas sobre un árbol limpio en `7acd9ec7`**: son previas y no de esta línea (`TD-1905`). Suman exacto,
+**13 + 3 + 1 + 4**:
 
 | clase | cuántas | sin vista previa | con vista previa |
 | --- | --- | --- | --- |
 | control negativo del linaje real | **13** | `PASSED` | `FAILED` |
 | registro sellado anterior a su código generador | **3** | 2 `SKIPPED`, 1 `ERROR` | `FAILED` |
 | la demostración y el desarrollo se separaron | **1** | `FAILED` | `FAILED` |
+| documento **generado** anterior a su generador | **3** | `FAILED` | `FAILED` |
+| pin contra un commit base que la medición movió | **1** | `FAILED` | `FAILED` |
+
+**Tres de esas cuatro se cerraron aquí**, regenerando `docs/PHASE5_ROUTING_PRIORITY.md` y
+`docs/PHASE3_INTEGRATION_COST.md` con su propia función, que es el remedio que las propias pruebas nombran
+(«regenerar con `render_all()`, nunca a mano»): mecánico, idempotente y reversible, con los dos archivos en verde
+(77 pruebas). **El pin no se tocó**: cambiar un pin es cambiar lo que una prueba afirma, y la línea que lo escribió es
+la que sabe si 68 es el número nuevo o si falta un sitio.
 
 ## 4. La premisa que había que comprobar: «con vista previa nunca puede dar 0»
 
@@ -225,8 +245,8 @@ Lo que **ya está medido** y puede copiarse al bloque `certification` cuando lle
   linaje;
 * `regressions` = `{"active": 56, "passed": 56, "failed": 0, "retired": 10}`, corrido hoy en este árbol;
 * el cierre y los siete ancestros recomputando, de la propia etapa viva;
-* el **manifiesto completo** de esta rama, recolectado con la misma función del verificador: **21 428 pruebas
-  en 820 archivos**, digesto `c4341dae…` (820 y no 822 porque la sonda y el arnés de análisis no declaran
+* el **manifiesto completo** de esta rama, recolectado con la misma función del verificador: **21 430 pruebas
+  en 820 archivos**, digesto `8f8b6b63…` (820 y no 822 porque la sonda y el arnés de análisis no declaran
   ninguna prueba, y el manifiesto cuenta los archivos que aportan identificadores).
 
 Lo que **sólo una corrida puede dar**: `candidate_head` (el SHA de 40 hex del candidato inmutable),

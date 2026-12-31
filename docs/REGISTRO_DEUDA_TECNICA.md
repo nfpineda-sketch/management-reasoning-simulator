@@ -17126,3 +17126,33 @@ espera entre fragmentos, no para los **cuatro hilos dentro de un fragmento**, qu
 ya acepta una raíz—, o que los censos ignoren por nombre el archivo del control. Las dos son reversibles y de una
 línea; no se hacen aquí porque el archivo es de otra línea y porque tocar un control positivo sin medir las dos
 direcciones es exactamente lo que este encargo no hace.
+
+## TD-1905 — La cola larga no es 17: la corrida completada más reciente da 21, y las cuatro de más no son controles
+
+**Estado: tres cerradas aquí regenerando, una abierta y de otra línea.** La lectura de **17** es la de la corrida
+`52964842784` sobre `d20bc296`. La corrida **completada más reciente** del momento de este informe, `52972980227`
+sobre `aeee4918` —que es el **padre** de `7acd9ec7`, la base de esta rama—, da **21 669 pruebas y 21 fallas**, 0
+errores, manifiesto cerrado (21 394 = 21 394). Las cuatro de más están en tres archivos que la lectura de 17 no
+contenía, **fallan también sin la vista previa** —así que no son controles negativos— y se comprobaron **idénticas
+sobre un árbol limpio en `7acd9ec7`**, de modo que son previas y no de esta línea:
+
+* `test_phase5_routing_priority::test_d1` y `::test_d3` — `docs/PHASE5_ROUTING_PRIORITY.md` ya no era byte a byte lo
+  que `test_routing_priority.render_all()` produce: **23 → 22** sitios del censo con algún literal fijado, y con ello
+  la huella de la tabla;
+* `test_integration_cost::test_k1` — `docs/PHASE3_INTEGRATION_COST.md` ya no era byte a byte lo que
+  `test_integration_cost_analysis.render_all()` produce: **65 → 64** en `N1_PANTALLA` y **12 → 13** en
+  `N2_BYTES_FIJADOS`, con `runtime_authority.py::AuthoritySite._reassertion` saliendo de la pantalla y
+  `faculty_tone_review_ui.py::sensitivity_chart` entrando en los bytes fijados;
+* `test_phase4_pressure_view::test_b1` — un **pin contra el commit base**: el documento publica 69 sitios en
+  `N1_PANTALLA` y la medición de hoy sobre esas mismas fuentes da **68**.
+
+**Lo hecho y lo no hecho.** Los dos documentos **generados** se regeneraron aquí con su propia función, que es el
+remedio que las propias pruebas nombran («regenerar con `render_all()`, nunca a mano»): mecánico, idempotente y
+reversible, y cierra **tres** de las cuatro (77 pruebas verdes en los dos archivos). El **pin no se tocó**: cambiar un
+pin es cambiar lo que una prueba afirma, y la línea que lo escribió es la que sabe si 68 es el número nuevo o si falta
+un sitio. Queda abierta.
+
+**Por qué importa para la certificación.** Es exactamente la clase de rojo que cuesta una ronda entera: no es un
+defecto de la fisiología ni del linaje, es un documento derivado que envejeció con un módulo raíz que otra línea movió.
+Mientras no se regenere, una certificación integral no puede dar 0 fallas, y la causa no se parece en nada a lo que la
+corrida está certificando.

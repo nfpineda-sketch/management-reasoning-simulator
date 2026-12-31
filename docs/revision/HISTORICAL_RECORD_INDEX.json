@@ -439,9 +439,9 @@
     },
     "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json": {
       "class": "VERSIONED",
-      "file_sha256": "bf4fa4140be6b14b638288a539c814eb23f97db26fc948dfacae96dbbad59a0a",
+      "file_sha256": "0f57667dd8ec1c032a5965734ecf10664c761235e3d404867c3aca8671a792cd",
       "record_id": "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1",
-      "record_digest": "38f066899b5048dadd2d43e6671d248303b3bec7b322ea246a45cfd3aa4fc459"
+      "record_digest": "c2cb6b166fdfa422dcfb0173be018a3b34fb24bbbd9d2edc3066713128ebf80e"
     },
     "PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json": {
       "class": "VERSIONED",
