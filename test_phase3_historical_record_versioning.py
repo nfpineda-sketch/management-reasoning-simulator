@@ -180,7 +180,19 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: con `historical_records.entries_digest` sobre el índice ya fusionado, que tiene los **174** de ambas
 #: (169 + los 5 de los documentos derivados y las cifras sucesoras). No se eligió un lado, y el índice
 #: sigue **sólo creciendo**: 0 borrados.
-ALL_ENTRIES_DIGEST = "7e747e7fda7f1d8c22ddb685525a3483494dad1d0d5f3aecfd7e62ca978517d8"
+#: *[2026-12-31, `TD-1700`, la duodécima familia]* Se movió otra vez, y otra vez **declarando qué entró**: el
+#: índice pasó de 174 a **175** registros con **una** entrada nueva, y una sola:
+#:   · `PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json` (`FAMILY_CENSUS_FIGURE_MEASURED_V3`) — el sucesor de la cifra
+#:     del censo de familias, que la integración de la familia del trauma (`92cce6c8`) obligó a sellar al pasar los
+#:     adaptadores **registrados** de 10 a 11. Es un sucesor y no una regeneración: el antecesor sigue donde estaba.
+#: Medido, no supuesto, contra `bfb24674`, que es donde se fijó el valor anterior: el diff del índice es de **6 líneas
+#: añadidas y 0 quitadas**; las entradas añadidas son exactamente una, las quitadas **0** y las entradas comunes
+#: reescritas **0** (comparadas una por una, no por el digesto). `LEGACY_ENTRIES_DIGEST` no se movió —sigue siendo el
+#: de las mismas 101 heredadas— e `index_problems()` sigue vacío. Lo que esta constante protege no cambia: cualquier
+#: movimiento POSTERIOR vuelve a ponerla roja, que es exactamente para lo que existe.
+#: El valor anterior, el de esas mismas 174 entradas:
+#:     7e747e7fda7f1d8c22ddb685525a3483494dad1d0d5f3aecfd7e62ca978517d8
+ALL_ENTRIES_DIGEST = "0366eea317ba7a08ec524706c5ee97a82a16dd895431ab2c830399bf58d139cb"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

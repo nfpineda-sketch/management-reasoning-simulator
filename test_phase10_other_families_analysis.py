@@ -463,7 +463,15 @@ def direction_census(relaxed: tuple = ()) -> dict:
             "names_the_core_no_longer_declares": unknown_names,
             "couplings_the_core_no_longer_declares": unknown_couplings,
             "declared_couplings_of_the_core": len(declared_couplings),
+            # *[2026-12-31, `TD-1701`]* Las tres cifras van **separadas**, porque confundirlas es justo lo que el
+            # mandato prohíbe. `registered_adapters` cuenta los adaptadores que el proyecto tiene REGISTRADOS, que es
+            # lo que G2 lee: un adaptador registrado corre en sombra y no está certificado. `certified_adapters`
+            # cuenta los que están DENTRO del digesto del núcleo certificado (`CERTIFIED_FAMILIES`), que son menos y
+            # no se mueven al registrar una familia nueva. Y `bank_families` es el banco, para que el complemento
+            # cierre sin que nadie tenga que recontarlo: registrados + sin adaptador == familias del banco.
             "registered_adapters": len(registered),
+            "certified_adapters": len(rsf.CERTIFIED_FAMILIES),
+            "bank_families": len(cc.FAMILIES),
             "families_without_an_adapter": tuple(sorted(set(cc.FAMILIES) - registered))}
 
 

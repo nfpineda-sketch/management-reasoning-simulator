@@ -98,12 +98,35 @@ def test_a6_nada_elegido_y_declarado_como_tal():
 
 @necesita_nucleo
 def test_b1_las_diez_direcciones_del_punto_6_estan_medidas():
+    """*[2026-12-31, `TD-1701`]* Aqui iba `registered_adapters == 10` y `families_without_an_adapter ==
+    ("renal_colic", "trauma")`. Las dos cifras **envejecieron** al integrarse la duodecima familia (`92cce6c8`): el
+    adaptador del trauma quedo REGISTRADO, asi que los registrados pasaron de 10 a 11 y el trauma salio de la lista de
+    familias sin adaptador. Ninguna de las dos era un defecto, y subir el 10 a 11 lo dejaria envejecer otra vez con la
+    decimotercera.
+
+    Lo que se pone en su lugar no es mas flojo, es mas estrecho, y protege **tres** cosas que el `== 10` mezclaba:
+
+    1. el complemento **cierra** —registrados + sin adaptador == familias del banco—, que es una identidad y no un
+       censo: si manana desapareciera un adaptador o una familia del banco, esta igualdad se rompe por si sola;
+    2. los registrados **nunca bajan de 10**, que es la unica direccion en la que un movimiento seria una regresion;
+    3. **registrado no es certificado**: los certificados son los que estan dentro del digesto del nucleo y siguen en
+       6, y registrar la duodecima familia no movio esa cifra. El `== 10` de antes no distinguia las dos, y es
+       exactamente la confusion que el mandato prohibe.
+    """
     censo = of.direction_census()
     assert len(censo["directions"]) == 10
     assert censo["names_the_core_no_longer_declares"] == {}
     assert censo["couplings_the_core_no_longer_declares"] == {}
-    assert censo["registered_adapters"] == 10
-    assert censo["families_without_an_adapter"] == ("renal_colic", "trauma")
+    import clinical_cases as cc
+    import runtime_shadow_families as rsf
+    assert censo["registered_adapters"] == len(rsf.REGISTERED_ADAPTERS) >= 10, "un adaptador registrado desaparecio"
+    assert censo["bank_families"] == len(cc.FAMILIES)
+    assert censo["registered_adapters"] + len(censo["families_without_an_adapter"]) == censo["bank_families"]
+    assert set(censo["families_without_an_adapter"]) == set(cc.FAMILIES) - set(rsf.REGISTERED_ADAPTERS)
+    # Y la distincion, medida y no supuesta: registrar no certifica.
+    assert censo["certified_adapters"] == len(rsf.CERTIFIED_FAMILIES) == 6
+    assert censo["certified_adapters"] < censo["registered_adapters"]
+    assert set(rsf.CERTIFIED_FAMILIES) < set(rsf.REGISTERED_ADAPTERS)
 
 
 @necesita_nucleo

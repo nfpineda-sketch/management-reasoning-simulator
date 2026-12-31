@@ -16658,3 +16658,79 @@ concreto, así que reclamar o liberar tramos ya no las mueve.
 
 **Por qué es de este encargo.** La habría roto la propia declaración de `TD-1650`: el tramo `(1650, 1699)` se reclamó
 aquí, en el mismo commit que abre la primera deuda de esta línea, como exige `como_se_reclama`.
+
+## TD-1700 — El digesto de todas las entradas del índice histórico se movió con la duodécima familia
+
+**CERRADA (2026-12-31) actualizando el pin y declarando qué entró, que es lo que el contrato pide.**
+`test_phase3_historical_record_versioning::test_v9` y `test_phase5_measured::test_p5_m03` comparaban las dos el mismo
+valor, `ALL_ENTRIES_DIGEST`, y las dos se pusieron rojas con el mismo digesto nuevo. No era un defecto y **no se
+relajó nada del contrato de versionado**: el índice **sólo creció**.
+
+**Lo que se midió**, contra `bfb24674`, que es donde se fijó el valor anterior, y no contra la memoria de nadie: el
+índice pasó de **174 a 175** registros; el diff del archivo es de **6 líneas añadidas y 0 quitadas**; las entradas
+añadidas son **una** (`PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json`, `FAMILY_CENSUS_FIGURE_MEASURED_V3`), las
+quitadas **0**, y las entradas comunes reescritas **0** —comparadas una por una, no por el digesto—.
+`LEGACY_ENTRIES_DIGEST` no se movió y `index_problems()` sigue vacío.
+
+**Qué la destapó.** La integración de la familia del trauma (`92cce6c8`) subió los adaptadores **registrados** de 10 a
+11, y esa cifra es el contenido de un registro sellado: el contrato exige entonces un **sucesor**, nunca una
+regeneración en el sitio, y esa línea lo selló correctamente. El pin de aquí es la guarda que delata el movimiento, y
+hacerlo era su trabajo. Lo que protege no cambia: cualquier movimiento posterior vuelve a ponerla roja.
+
+**Ningún registro sellado se reescribió aquí**, y no se selló ninguno nuevo.
+
+## TD-1701 — El censo de «diez adaptadores registrados» envejeció en dos sitios, y mezclaba registrado con certificado
+
+**CERRADA (2026-12-31) separando las dos cifras y derivando el censo en vez de subirlo a once.**
+Dos pruebas contaban lo mismo con un literal: `test_phase10_other_families::test_b1`
+(`censo["registered_adapters"] == 10`, y la lista `families_without_an_adapter == ("renal_colic", "trauma")`) y
+`test_consciousness_causes::test_c4` (`len(corren) == 10`). Las dos se rompieron al registrarse el adaptador del
+trauma, y ninguna de las dos era un defecto.
+
+**Por qué no se subió el 10 a 11.** Porque volvería a envejecer con la decimotercera familia, y porque la cifra
+**mezclaba tres cosas que el mandato prohíbe confundir**. Medido hoy: adaptadores **registrados** 11, adaptadores
+**certificados** 6 —`CERTIFIED_FAMILIES`, los que están dentro del digesto del núcleo—, familias del banco 12. Las
+magnitudes del trauma viven **fuera** del digesto del núcleo y su adaptador va con `live = False`.
+
+**Lo que se puso en su lugar**, que es más estrecho y no un número nuevo:
+
+- `direction_census()` devuelve ahora `registered_adapters`, `certified_adapters` y `bank_families` **por separado**;
+- la prueba comprueba una **identidad** y no un censo —registrados + familias sin adaptador == familias del banco—,
+  que se rompe sola si desapareciera un adaptador o una familia;
+- un **piso** `>= 10` cubre la única dirección en la que un movimiento sería una regresión;
+- `test_c4` exige que los dos grupos declarados del registro —los seis certificados y los cinco de la Fase 5—
+  corran **cada uno entero**, lo cual delata además un cambio que el conteo no veía: uno que entra y otro que sale a
+  la vez. Y comprueba que ninguno de los registrados está vivo.
+
+**Residuo abierto, no tocado.** `docs/PHASE14_ADAPTER_POINT_CONTRACT.md` §55 publica «los diez adaptadores
+registrados» y §129 cita el nombre anterior de `test_c4`. Ese documento es de **otra línea viva**
+(`phase-14-adapter-contract`), así que se declara y no se edita.
+
+## TD-1702 — «Los seis casos que no ejecutan» son cuatro, y el `== 6` lo contaba sin nombrarlos
+
+**CERRADA (2026-12-31) sustituyendo el conteo por un techo con nombres.**
+`test_family_consolidation::test_a1` y `::test_b1` se rompieron juntas: `consolidation_problems()` exigía
+`len(rows) == 6` y la prueba fijaba a mano la tupla de cuatro nombres del grupo sin adaptador. Al registrarse el
+adaptador del trauma, `trauma_limb_hemorrhage_27m` y `trauma_hemothorax_41m` **dejaron de estar sin adaptador y
+ejecutan**: quedan **cuatro** casos sin ejecutar y **dos** nombres en ese grupo.
+
+**Por qué no se bajó el 6 a 4.** Porque el conteo no medía una conducta: `== 6` se cumple igual con los seis nombres
+cambiados. Lo que lo sustituye es `NOT_EXECUTING_CEILING`, los seis nombres de la medición del 2026-12-29
+congelados como **techo**: un adaptador nuevo sólo puede **quitar** nombres de ahí, nunca añadirlos, de modo que un
+nombre fuera del techo es un caso que **ejecutaba y dejó de ejecutar**, que es la única dirección mala. Se añaden
+además el cierre del complemento contra el banco entero (27 ejecutan + 4 no == 31) y la comprobación de que cada
+causa es una de las tres.
+
+**Las tres guardas nuevas muerden, medido y no afirmado**, en `test_b1c_control_positivo_las_tres_guardas_nuevas_muerden`:
+un caso que deja de ejecutar sale **por nombre**, un caso del banco ausente de las dos listas sale, y una causa que no
+es ninguna de las tres sale. Ninguna de las tres la veía el `== 6`.
+
+**Dos cosas que esta capa no deja confundir, declaradas en su docstring.** Que un caso ejecute aquí quiere decir que
+un adaptador **registrado** le deja correr **tres** minutos en **sombra**: no es certificación, no es autoridad y no
+es validación clínica. Y no quiere decir que complete sesenta —la propia integración midió que sin tratar el núcleo
+**detiene** las corridas del trauma en el minuto 5/13/22 y 9/26/47, que es la enfermedad y no un defecto—.
+
+**Residuo declarado.** El nombre `the_six()` se conserva como alias porque sus consumidores lo nombran, y hoy devuelve
+cuatro casos; el nombre nuevo es `cases_that_do_not_execute()`. `MEASURED` **no se tocó**: es contenido de un registro
+sellado (`PHASE12_MECHANISM_MATRIX_SUCCESSOR_2.json`), y moverlo exigiría un sucesor, que es decisión docente.
+
