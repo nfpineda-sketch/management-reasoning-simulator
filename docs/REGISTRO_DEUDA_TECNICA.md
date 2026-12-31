@@ -15864,14 +15864,84 @@ protección:
   invocaciones**, y por la causa de `TD-1301`: las dos escriben `PHASE2_AMENDMENT_7` a mano
   (`gate["active_core"] ==` y `certification["lineage"]["newest"] ==`). Mientras eso siga así, un rojo suyo no
   distingue «el control mordió» de «el pin envejeció», que es justamente lo que un control negativo existe para
-  distinguir. Las dos fallan en las **dos** corridas de certificación, así que no son de las 16, y
-  `test_candidate_failure_classification.py` está en la rama de `phase-14-level3-tail`. **No se tocan**, porque el
-  mandato las nombra expresamente entre los controles que no hay que tocar; queda medido para quien pueda;
-* `test_phase3_tone_titration::test_f1` **da error** sin vista previa, no pasa: su fixture revienta en
-  `clinical_core/derived.py:1510` con `AttributeError: 'NoneType' object has no attribute
-  'arrival_mechanics_efficiency'`, porque sin la vista previa la compuerta no abre el perfil del soporte de tono y
-  devuelve `None`. O sea que tampoco pasa sin vista previa. El archivo está en la rama de `phase-14-level3-tail`.
+  distinguir, así que **no son controles negativos: son dos defectos reales de este retroceso**.
+  * `test_a2` **ya está reparado** en `phase-14-level3-tail` bajo `TD-1050`, y con la **misma** forma que `TD-1301`
+    (`gate["active_core"] == rs.CORE_LINEAGE[-1].version_id` más la pertenencia). Medido sobre su propio diff
+    (`git diff a0d8cddb..phase-14-level3-tail -- test_candidate_failure_classification.py`). **No lo duplico**:
+    escribir las mismas líneas en dos ramas garantiza un conflicto en las mismas líneas y no cierra nada que no esté
+    cerrado allí.
+  * `test_c3` **se repara aquí** (`TD-1301`), aunque `phase-14-next-family` sea dueña del archivo y mueva
+    `by_family` de 10 a 11 dos líneas más arriba, porque esa línea **declara en el docstring de esta misma prueba**
+    que el pin del linaje «es un rojo previo a este ciclo y ajeno a él... No se toca aquí». Es decir: la dueña del
+    archivo lo **desconoce expresamente**, así que no hay dueño. Medido después: reparado el pin, la prueba vuelve a
+    ser **exactamente** el control negativo que la lista dice (13 pasan sin vista previa; con ella sólo `test_c3`
+    falla, y falla en su afirmación de **estado** --`CERTIFIED` contra `CANDIDATE`--, que es el control mordiendo).
+    Por eso **no** se marca `real_core_lineage`: marcarla la volvería invariante a la vista previa y mataría el
+    control. Aviso de integración: mi línea y la suya quedan **adyacentes**, así que el merge pedirá resolución
+    manual; la resolución es quedarse con las dos.
+* `test_phase3_tone_titration::test_f1` **no es un control negativo y no pasa en ninguna de las dos invocaciones**:
+  sin vista previa **da error** en su fixture y con vista previa **falla** en `test_phase3_tone_titration.py:788`
+  (`no_regression is False`; las otras dos banderas son `True`). Medido entero:
+  * la mitad **con** vista previa es de `phase-14-level3-tail` y **ya está reparada** allí bajo `TD-1050`: el arnés
+    comparaba la familia `acs` contra el registro sellado usando `fam.ADAPTERS["acs"].cases[0]`, que desde `TD-597`
+    (`1e74fed4`) es `acs_54m_inferior` y no el `acs_70f_left_main` que el registro nombra, así que comparaba **otro
+    paciente**. Lo confirmé midiendo: `no_regression` es la única bandera falsa y `cases[0]` de `acs` es
+    efectivamente `acs_54m_inferior`. Su reparación lee el `case_id` del propio registro sellado. Es la misma clase
+    de pin que `TD-1000`: un pin a un **orden de declaración**. No la duplico;
+  * la mitad **sin** vista previa es un defecto distinto, del arnés compartido, y es `TD-1307`. La causa de fondo no
+    es el fixture: es que sin vista previa el soporte de tono común exige un núcleo **CERTIFICADO** y el miembro
+    activo es `CANDIDATE`, así que el runner se niega a abrir con `ToneSupportUnavailable`. El archivo de la prueba
+    está en la rama de `phase-14-level3-tail`; el arnés que reventaba, no.
 
 Y la decimocuarta observación, que ya está arriba: `test_integration_cost::test_i9` dejó de ser un control negativo
-el 2026-12-31 por reparación declarada (`TD-904`). **De los 13 de la lista, nueve siguen siendo controles negativos
-que muerden en un sentido y sólo en uno.**
+el 2026-12-31 por reparación declarada (`TD-904`). **Cuenta corregida: de los 13 de la lista, diez siguen siendo
+controles negativos que muerden en un sentido y sólo en uno** --los nueve que ya estaban más `test_c3`, que vuelve a
+serlo al repararle el pin--; uno (`test_i9`) se retiró a propósito, y dos (`test_a2`, `test_f1`) no lo son.
+
+
+## TD-1307 — El arnés del tono DESTRUÍA una negativa declarada y la convertía en un `AttributeError` dentro del núcleo
+
+**Estado:** reparado el 2026-12-31 en `phase-14-eighth-relink-tail`. Una decisión abierta, abajo.
+
+`test_tone_pathway_analysis.shadow_run` abría el runner de la sombra y pasaba `runner.anchors` directamente a
+`clinical_core.integration.run`. Cuando el runner **se niega** a abrir deja `anchors` en `None` --y hace bien: la
+sombra nunca revienta el encuentro, asienta la causa en `runner.failures` y sigue--, de modo que el arnés moría con
+
+```
+AttributeError: 'NoneType' object has no attribute 'arrival_mechanics_efficiency'
+clinical_core/derived.py:1510
+```
+
+seis cuadros por debajo, **dentro del núcleo**, sin nombrar la negativa en ninguna parte. La negativa que de verdad
+había ocurrido era `('open', 'ToneSupportUnavailable')`, con el motivo ya redactado por el propio módulo: «the live
+common core PHASE2_AMENDMENT_8 is not a certified member of the core lineage: CANDIDATE (active_core_certified)».
+
+Esto **no es** un defecto de la octava enmienda ni del núcleo: la compuerta hace exactamente lo que debe. Es el arnés
+el que tiraba el dato. Lo que lo destapó fue abrir la octava enmienda, porque es lo que puso la compuerta a negar.
+
+**Reparación:** `shadow_run` comprueba `runner.anchors is None` antes de llamar al núcleo y levanta
+`ShadowOpenRefused` nombrando la familia, el caso y la causa que el runner **ya había asentado**.
+
+**Lo que esta reparación NO hace, medido:**
+* **no afloja nada y no hace pasar nada.** La corrida sigue sin ocurrir y quien la pedía sigue en rojo; lo único que
+  cambia es que la causa llega al lector. `test_f1` sigue en error sin vista previa, ahora diciendo
+  `ShadowOpenRefused: gi_bleed/gi_bleed_57m: el runner de la sombra no abrió, y la causa que asentó es
+  [('open', 'ToneSupportUnavailable')]`;
+* **no puede haber roto a nadie**, y se midió en vez de suponerse: `anchors is None` implica que `integration.run`
+  muere **siempre**, así que ninguna prueba verde podía estar en ese camino. Comprobado además contra el árbol base,
+  archivo por archivo y en las dos invocaciones, sobre los siete consumidores de `shadow_run`: cifras **idénticas**
+  antes y después (`test_phase3_tone_support` 20F/22P/6E y 48P; `test_runtime_authority` 9F/54P y 63P;
+  `test_shadow_core_comparison` 24P y 24P; `test_shadow_core_isolation` 9P y 9P; `test_phase3_tone_titration`
+  4F/36P/10E y 2F/48P; `test_phase3_tone_review_page` 46P y 46P; `test_tone_review_analysis` sin pruebas propias);
+* **no toca `clinical_core/`.** La línea que muere es del núcleo, pero el defecto está en el llamador, y el núcleo
+  está congelado.
+
+**Dato que conviene no perder:** esos conteos dicen que la vía del tono entera está **roja sin vista previa** en el
+árbol base, por diseño de la compuerta, no por este ciclo. «Con y sin vista previa» no puede significar «verde en las
+dos» para los archivos de esta vía.
+
+**Decisión abierta (docente o de ingeniería, no la tomo):** `test_phase3_tone_review_page.py:810` afirma que el texto
+de la página no contiene `"AttributeError"` ni `"Traceback"`. Hoy pasa. Si alguna vez una página llegara a abrir un
+runner que se niega, lo que vería el residente ya no sería un `AttributeError` sino un `ShadowOpenRefused`, que esa
+afirmación **no** cubre. No la ensancho --ensanchar una prohibición por una conducta que no está demostrada es
+exactamente lo que el mandato prohíbe--, pero queda dicho.
