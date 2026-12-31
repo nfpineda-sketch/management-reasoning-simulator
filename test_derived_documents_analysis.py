@@ -300,6 +300,13 @@ DESCUBIERTAS_QUE_NO_SON_DOCUMENTOS = {
     #: no es un documento más: es la misma comparación hecha desde el otro lado del relevo.
     "segunda_comparacion_de_un_documento_ya_declarado": (
         "test_curricular_evidence_class.py::test_g3_el_documento_anterior_dice_que_td_842_quedo_resuelta",
+        #: *[2026-12-31, `TD-1951`]* La línea de integración comprueba desde su propio archivo que los **dos**
+        #: documentos que regeneró siguen siendo los que sus funciones producen. Los dos ya están declarados arriba
+        #: con su guarda propia, así que esta tercera lectura no es un documento más: es la misma comparación hecha
+        #: desde el archivo que la regeneró. El censo la descubrió por AST y el mapa no la conocía, y por eso esta
+        #: prueba se puso roja en vez de pasar inadvertida, que es para lo que el censo existe.
+        ("test_eighth_certification_requirements.py::"
+         "test_k1_los_dos_documentos_generados_son_byte_a_byte_los_que_sus_funciones_producen"),
     ),
     "bloque_de_un_registro_sellado": (
         "test_clinical_core_acs_migration.py::test_the_document_is_generated_from_the_record",

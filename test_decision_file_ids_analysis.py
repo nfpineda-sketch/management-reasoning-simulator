@@ -392,6 +392,12 @@ RANGOS_RESERVADOS = {
     # de cada mitad. Aquí se reclamó la mitad **baja**, que es la que el encargo reservó.
     (1900, 1949): "phase-14-eighth-requirements",   # reclamado al abrir: TD-1900..TD-1903 son suyas
     (1950, 1999): "phase-14-dynamic-docs",   # reclamado al abrir: TD-1950..TD-1953 son suyas
+    # `TD-1950`: reclamar el 1950 dejaba **cero** tramos libres, y eso pone rojas dos pruebas que no miden nada roto:
+    # `test_f3_control`, que necesita un tramo libre para escribir dentro de él, y `test_f5`, que exige que haya un
+    # siguiente tramo. La exigencia es correcta --una línea nueva tiene que encontrar un tramo que reclamar-- y el
+    # remedio es el que este módulo documenta: añadir un tramo es una edición de una línea. Se añade uno entero, del
+    # tamaño de `TAMANO_DE_TRAMO`, para que la invariante «siempre queda al menos uno libre» vuelva a cumplirse.
+    (2000, 2099): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
