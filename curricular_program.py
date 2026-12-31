@@ -132,6 +132,11 @@ def _bind(competency: Mapping, index: int) -> list:
                       "reads_corroborating": list(split["corroborating"]),
                       "missing_evidence_for": list(split["missing_for"]),
                       "would_carry_it": list(split["would_carry_it"]),
+                      # 2026-12-31 (`TD-842`): `requirement_of` ya lo calcula y esta derivación lo DESCARTABA,
+                      # mientras `curricular_behaviors.bindings_of` sí lo llevaba. Las dos derivaciones de la misma
+                      # partición tienen que llevar los mismos campos, o una ruta puede afirmar lo que la otra
+                      # declara sin sostén: es la clase que la frase pretende y que ningún campo ligado cubre.
+                      "uncovered_kinds": list(split.get("uncovered_kinds") or ()),
                       "bound": bool(split["required"]) if kinds else bool(evidence),
                       "source": cb.DURING_THE_ENCOUNTER, "approval": cb.PROPOSED})
     return bound

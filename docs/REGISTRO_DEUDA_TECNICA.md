@@ -13986,3 +13986,126 @@ entera como corregida por este defecto: un censo que crece no es una corrección
 mostrando las tres cifras anteriores, por contrato: son registros y no se reescriben. De modo que quien lea esos
 documentos sin seguir el sucesor sigue viendo 0 / 9 / 23. Añadir a cada uno una cláusula fechada que apunte al sucesor
 es **decisión de proceso** y no se tomó aquí.
+
+## TD-940 — `TD-842` cerrada: la ruta por capacidad pasa por la clase de evidencia, y la cobertura bajó
+
+**Qué pasaba.** Dos capas respondían distinto a la misma pregunta sobre el **mismo** comportamiento.
+`curricular_behaviors.requirement_of` aplicaba la regla de las clases de observación y `curricular_registry` contaba
+por ella —**29 vinculados y 4 huecos**—, mientras `curricular_linkage.link()` devolvía `linked 30` y
+`reaching_the_record 30` junto a `through_the_record 29`, porque `R3-01·b2` le llegaba por una **segunda ruta**: una
+capacidad declarada (`RECENT_CASE_CONTEXT`) cuyas rutas del registro están cableadas, y esa ruta **no pasaba** por
+`requirement_of`.
+
+**Qué se decidió** (2026-12-31, `FD-EVIDENCE-01`). «Resuelvo la contradicción a favor del criterio más riguroso. Toda
+ruta de vinculación curricular debe respetar la clase de evidencia exigida por el comportamiento, incluidas las rutas
+que pasan por una capacidad declarada. Registrar una reevaluación no demuestra automáticamente comprensión,
+adaptación o equifinalidad. Acepto que la cobertura curricular disminuya cuando elimina inferencias injustificadas.»
+
+**Qué se hizo.** `curricular_linkage` tiene ahora **una sola** definición de la evidencia que liga
+(`_required_evidence`), usada por todas sus rutas: `linked` y `reaches_the_record` son `bool(evidencia exigida)`, con
+capacidad o sin ella. Una capacidad declarada queda informada como **sustrato** —el material que el encuentro trajo— y
+no como evidencia de que la conducta ocurriera; sus caminos del registro son todos de `context.`, que es exactamente
+el prefijo que `curricular_behaviors` separa de la conducta antes de decidir nada.
+
+**Medición, con el ANTES y el DESPUÉS sobre `EMERGENCY_MEDICINE_REFERENCE`:**
+
+| medida | ANTES | DESPUÉS | delta |
+|---|---|---|---|
+| comportamientos vinculados | 30 | **29** | −1 |
+| que alcanzan el registro | 30 | **29** | −1 |
+| rutas por una capacidad declarada | 5 | **2** | −3 |
+| huecos declarados | 3 | **4** |  |
+
+**La cobertura bajó, y es el resultado.** Es la única dirección en la que esta regla puede mover el conteo.
+
+**Dos causas, no una, y se separan porque se reparan por sitios distintos.** Además de la regla, el emparejador
+`_capability_for` tomaba la **primera palabra** de la frase de la capacidad —`OPENS[RECENT_CASES].split(" the ")[0]`
+es «compares»— y la buscaba como subcadena, de modo que **cualquier** comportamiento que dijera «compares» quedaba
+informado como necesitado de contexto de casos recientes. Tres de las cinco rutas por capacidad eran eso
+(`R3-01·b2`, `R1-03·b3`, `R1-04·b3`), y ninguna de esas frases nombra el material de ninguna capacidad. Se deriva
+ahora de `encounter_framing.element_named_in`, con las palabras del propio currículo, que es el **mismo** mecanismo
+que `curricular_behaviors.classify` ya usaba para los huecos de encuadre.
+
+**Los tres controles positivos, sobre material real y por el lector de verdad** (`test_curricular_evidence_class.py`,
+bloque C). Cada uno corre el mismo material por los dos criterios, y el criterio anterior se conserva en el código
+como función nombrada y usada por ninguna ruta, porque un control positivo necesita el criterio que producía la
+inferencia:
+
+| inferencia | material | antes | ahora |
+|---|---|---|---|
+| comprensión | `R2-01·b3`, reevaluación registrada y nada expresado | `OBSERVED` | **`NOT_OBSERVED_DESPITE_AN_OPPORTUNITY`** |
+| adaptación | `R1-07·b3`, prioridad expresada y ninguna justificación | `OBSERVED` | **`NOT_OBSERVED_DESPITE_AN_OPPORTUNITY`** |
+| equifinalidad | `R2-01`, las sondas expresan **sólo** la reevaluación | 2 de 3 «observados en todas las sondas» | **0 de 3** |
+
+**Ninguno termina en un fracaso**: ni `NOT_OBSERVED_DESPITE_AN_OPPORTUNITY`, ni `INSUFFICIENT_INFORMATION`, ni
+`NOT_ASSESSABLE_IN_THIS_ENCOUNTER` hablan de la persona, y una guarda lo mide sobre los **valores de estado** y no
+sobre la prosa.
+
+**Hallazgo del tercer control, que conviene no leer de más.** La afirmación falsa de equifinalidad **no** vivía en el
+veredicto de la competencia: ése es conjuntivo sobre sus comportamientos y ya decía `NOT_DEMONSTRATED` bajo los dos
+criterios. Vivía en la afirmación por **comportamiento** de que dos manejos distintos sostienen la misma evidencia.
+
+**Qué no se tocó.** `clinical_core/`, el lector, `clinical_cases.py`, `validation/`, los baselines, las concesiones,
+las instantáneas, `candidate_lab/`, `runtime_shadow_families.py`, `verificacion.py`, `family_parser.py`,
+`active_order_context.py`, `family_engine.py` ni ningún registro sellado: `docs/revision/` no cambió en ningún byte.
+Ninguna casilla ni pregunta nueva en el encuentro, ninguna pantalla, ningún marco aprobado, ninguna etapa concedida,
+`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y el piloto sigue pospuesto. El aislamiento de `TD-446` se midió en
+las dos direcciones y **no se reabre**: importar `app` deja 0 módulos de `clinical_core`, y la vinculación curricular
+entera con su capa de análisis, 0.
+
+Documento: `docs/PHASE14_CURRICULAR_EVIDENCE_CLASS.md` (generado desde la medición, con su guarda).
+
+## TD-941 — La regla conjuntiva de `TD-250` sigue sin adoptar, y el encargo la describía como lo que no es
+
+**Qué pasa.** El encargo del 2026-12-31 decía que la regla conjuntiva «es exactamente una ruta que pasa por una
+capacidad declarada» y que esta línea la adopta. Medido, **no lo es**: es otro eje. La regla conjuntiva decide si un
+vínculo con **varios campos de la misma clase** exige evidencia en uno o en todos; la decisión de esta noche nombra la
+**clase** de la evidencia, no su cardinalidad. Las capacidades no intervienen en ninguno de los 10 comportamientos a
+los que esa regla alcanzaría.
+
+**Y la degeneración que iba a cerrar ya estaba cerrada.** El encargo la citaba como «tres comportamientos quedan
+`OBSERVED` por `action.orders` con nada expresado», que es la medición de `FD-CURR3` del 2026-12-22. Medido hoy sobre
+el árbol: `test_curricular_coverage_reconciliation_analysis.degeneration_today()` devuelve **0** filas y
+`test_curricular_strategy_space_analysis.disjunctive_attribution()` devuelve `closed: True`. La cerró la decisión
+docente del 2026-12-28 sobre `TD-250`, por la vía de `observation_kinds` y `requirement_of`. El control positivo bajo
+la regla anterior **sí** dispara, de modo que la medición no es vacua.
+
+**Qué NO se hizo, y por qué.** No se adoptó. Adoptarla movería conteos ya publicados por un criterio que la decisión
+de esta noche no nombra, y elegirlo aquí sería elegir en silencio. Su alcance estructural está medido —**10** de los
+33, enumerados en `the_conjunctive_rule()`— y su efecto sobre una lectura concreta ya lo mide `strict_reading`, que no
+se rehizo. **Queda como decisión docente.**
+
+## TD-942 — `framing_use.*.words` no está declarado como portador del razonamiento causal, y por eso dos comportamientos declaran su clase sin cubrir
+
+**Qué pasa.** `curricular_behaviors.EVIDENCE_OF_THE_KIND[CAUSAL_REASONING]` declara dos campos:
+`reasoning.problem_representation` y `reasoning.rationale`. `framing_use.handover_impression.words` y
+`framing_use.recent_case_context.words` —las palabras que el residente escribió sobre el encuadre que el encuentro le
+entregó, que entraron con `CT-4`— **no están** en esa lista.
+
+**Dónde muerde, medido.** `R1-07·b1` y `R2-03·b2` quedan **vinculados** por esas palabras (su evidencia exigible no
+está vacía, porque `framing_use.*` no es un campo débil), y a la vez `uncovered_kinds` nombra su `CAUSAL_REASONING`
+como clase sin campo. Las dos cosas son ciertas a la vez y el registro las dice por separado, que es lo correcto; lo
+que queda sin decidir es si son la misma.
+
+**Por qué no se decidió aquí.** Añadir `framing_use.*.words` a la clase del razonamiento causal **subiría** una
+afirmación de cobertura, que es la dirección contraria a la que esta noche autoriza, y es un juicio clínico-docente:
+si lo que una persona dijo del traspaso es razonamiento causal expresado. No cambia ningún `linked` en ninguna
+dirección —lo comprobamos—, sólo `uncovered_kinds`. **Decisión docente pendiente.**
+
+## TD-943 — Sigue sin haber una casilla donde el residente diga qué vio, y esta resolución no la añade
+
+**Qué pasa.** `TD-280` dejó abierto que el encuentro **no tiene casilla** donde el residente diga qué observó, y que
+el único mecanismo que lo pregunta es la revisión **posterior**. Esta resolución lo confirma desde el otro lado: la
+ruta laxa que se cerró era, en el fondo, una forma de suplir esa falta —leer el material que el encuentro entregó como
+si fuera lo que la persona hizo con él—.
+
+**Qué NO se hizo, por instrucción expresa.** No se añadió ninguna casilla ni pregunta. Las tres capturas que `CT-5`
+conectó al Management Trace (`retrospective_capture`, `framing_capture`, `non_intervention_capture`) **se mantienen**
+exactamente donde estaban, con sus compuertas apagadas por omisión, y una guarda lo exige
+(`test_curricular_evidence_class.py::test_e4`). Que haga falta una casilla es **decisión docente** y queda declarada,
+no implementada.
+
+**Lo que esto deja medido.** Con la regla rigurosa aplicada, los huecos del marco de Medicina de Urgencia son **4** de
+33, y el nuevo (`R3-01·b2`) es de clase `ITS_FIELDS_ARE_OF_ANOTHER_OBSERVATION_KIND`: no es que falte un dato del
+runtime, es que los campos que el comportamiento tiene son de otra clase de observación. Cerrarlo exige una ranura
+donde esa comparación se exprese, que es justo lo que `TD-280` plantea.
