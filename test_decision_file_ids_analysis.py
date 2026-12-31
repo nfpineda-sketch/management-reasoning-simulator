@@ -367,7 +367,13 @@ CORTE_DE_ASIGNACION = 1400
 RANGOS_RESERVADOS = {
     (1400, 1499): "phase-14-replacement-proof",
     (1500, 1599): None,
-    (1600, 1699): None,
+    # `TD-1651`: el tramo del 1600 se partió en dos mitades de cincuenta porque así se repartió la noche del
+    # 2026-12-31, y reclamar los cien enteros habría sido reclamar números de otra línea. Partir no afloja nada:
+    # `problemas_de_asignacion()` exige lo mismo de cada mitad --que no se solapen, que una mitad libre no contenga
+    # ninguna declaración y que la reclamada nombre su línea-- y `TAMANO_DE_TRAMO` sigue siendo el tamaño del tramo
+    # que se añade cuando no queda ninguno, no un ancho obligatorio de los que ya existen.
+    (1600, 1649): None,
+    (1650, 1699): "phase-14-third-reds",
     (1700, 1799): None,
     (1800, 1899): None,
     (1900, 1999): None,
@@ -484,12 +490,14 @@ def consumidores_de_las_colisiones() -> dict:
     la renumeración pasará a ser posible sin tocar esta capa.
     """
     import test_derived_documents_analysis as derivados
+    import test_tree_sources as ts
 
     generados = tuple(sorted(derivados.GENERADOS))
     sellados = sorted((AQUI / "docs" / "revision").glob("*"))
-    # El filtro va sobre la ruta RELATIVA: el propio árbol de trabajo puede vivir dentro de un `.claude/worktrees/…`,
-    # y filtrar por la ruta absoluta dejaba el censo en **cero módulos** sin decirlo.
-    modulos = sorted(r for r in AQUI.rglob("*.py") if ".claude" not in r.relative_to(AQUI).parts)
+    # El censo pasa por el enumerador ÚNICO del árbol (`TD-840`, `TD-1651`), que ya excluye el DIRECTORIO `.claude/`
+    # por la ruta RELATIVA. La razón no cambia: el propio árbol de trabajo puede vivir dentro de un
+    # `.claude/worktrees/…`, y filtrar por la ruta absoluta dejaba el censo en **cero módulos** sin decirlo.
+    modulos = list(ts.python_files(AQUI))
     fuera = {}
     for ident in sorted(COLISIONES_DE_DEUDA_RECONCILIADAS, key=numero_de):
         cita = lambda rutas: tuple(r.name for r in rutas

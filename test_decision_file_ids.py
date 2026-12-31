@@ -292,17 +292,31 @@ def test_f4_control_dos_tramos_solapados_se_detectan(monkeypatch):
 
 def test_f5_el_siguiente_tramo_se_deriva_del_documento_y_no_de_la_memoria_de_nadie(tmp_path, monkeypatch):
     """`siguiente_tramo_libre()` lee el mayor número que el registro ya declara. Si se lo pide con un registro que
-    llega más arriba, devuelve un tramo más arriba: no una constante escrita a mano."""
+    llega más arriba, devuelve otro tramo: no una constante escrita a mano.
+
+    *[2026-12-31, `TD-1654`]* La afirmación es la misma; lo que se deriva ahora es el control. Antes el registro falso
+    declaraba `TD-1650` y se exigía `movido["tramo"] == (1700, 1799)` y `real != movido`, lo que sólo era cierto
+    mientras el registro REAL no declarara nada por encima del 1600: al abrirse `TD-1650` los dos lados caen en el
+    mismo tramo siguiente y la prueba se ponía roja sin que nada se hubiera roto. Los dos registros falsos de ahora
+    quedan uno **por debajo** y otro **por encima** de todo lo que el registro real pueda declarar, y ninguna aserción
+    nombra un tramo concreto, así que reclamar o liberar tramos ya no las mueve.
+    """
     real = I.siguiente_tramo_libre()
     assert real["mayor_declarado"] >= 1206, real
     assert real["tramo"] is not None and real["tramo"][0] > real["mayor_declarado"]
     falso = tmp_path / "deuda.md"
-    falso.write_text("## TD-1650 — una línea que ya tomó el 1600\n", encoding="utf-8")
     monkeypatch.setattr(I, "DEUDA", falso)
-    movido = I.siguiente_tramo_libre()
-    assert movido["mayor_declarado"] == 1650
-    assert movido["tramo"] == (1700, 1799), movido
-    assert real["tramo"] != movido["tramo"], "si no se moviera, sería una constante disfrazada"
+    # por debajo: el tramo siguiente arranca por encima de lo declarado y NO es el del registro real
+    falso.write_text("## TD-1405 — una línea que sólo declaró en el primer tramo\n", encoding="utf-8")
+    abajo = I.siguiente_tramo_libre()
+    assert abajo["mayor_declarado"] == 1405, abajo
+    assert abajo["tramo"] is not None and abajo["tramo"][0] > 1405, abajo
+    assert abajo["tramo"] != real["tramo"], "si no se moviera, sería una constante disfrazada"
+    # por encima del último tramo: lo DICE en vez de inventarlo, que es la rama que `si_no_queda_ninguno` documenta
+    falso.write_text("## TD-1950 — una línea por encima del último tramo\n", encoding="utf-8")
+    arriba = I.siguiente_tramo_libre()
+    assert arriba["mayor_declarado"] == 1950 and arriba["tramo"] is None, arriba
+    assert arriba["tramos_libres"] == (), arriba
 
 
 def test_f6_las_19_colisiones_de_hoy_se_citan_sin_ambiguedad():

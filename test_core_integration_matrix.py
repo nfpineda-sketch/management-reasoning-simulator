@@ -246,12 +246,16 @@ def _modulos_de_analisis_sin_consumidor(raiz=None) -> dict:
     import pathlib
     import re
 
+    import test_tree_sources as ts
+
     raiz = pathlib.Path(__file__).resolve().parent if raiz is None else pathlib.Path(raiz)
     modulos = sorted(p.name for p in raiz.glob("*_analysis.py"))
-    # El filtro va sobre la ruta RELATIVA: el propio árbol de trabajo puede vivir dentro de un `.claude/worktrees/...`,
-    # y filtrar por la absoluta dejaría el censo en **cero** archivos sin decirlo.
-    fuentes = {p: p.read_text(encoding="utf-8", errors="replace")
-               for p in raiz.rglob("*.py") if ".claude" not in p.relative_to(raiz).parts}
+    # El censo pasa por el enumerador ÚNICO del árbol (`TD-840`, `TD-1651`) y no por un `rglob` crudo con su propio
+    # filtro. La lección que ese filtro guardaba sigue en pie y está ahí: se excluye el DIRECTORIO `.claude/` por la
+    # ruta RELATIVA, porque el propio árbol de trabajo puede vivir dentro de un `.claude/worktrees/...` y filtrar por
+    # la absoluta dejaría el censo en **cero** archivos sin decirlo. Al centralizarla, `test_tree_sources.test_a4`
+    # puede comprobar que nadie vuelve a escribirla a mano, y `test_e3` sigue midiendo que no devuelve la lista vacía.
+    fuentes = {p: p.read_text(encoding="utf-8", errors="replace") for p in ts.python_files(raiz)}
     # Un solo barrido: de cada archivo se sacan los nombres de módulo de análisis que menciona. Comparar 109 troncos
     # contra 370 archivos uno a uno cuesta 40 000 búsquedas y noventa segundos; esto cuesta una pasada.
     NOMBRE = re.compile(r"\b(\w+_analysis)\b")
@@ -306,7 +310,9 @@ def test_e3_el_censo_ve_el_arbol_y_no_devuelve_una_lista_vacia():
     de un árbol de trabajo— y por eso se comprueba."""
     import pathlib
 
+    import test_tree_sources as ts
+
     raiz = pathlib.Path(__file__).resolve().parent
     assert len(sorted(raiz.glob("*_analysis.py"))) >= 100
-    fuentes = [p for p in raiz.rglob("*.py") if ".claude" not in p.relative_to(raiz).parts]
+    fuentes = ts.python_files(raiz)
     assert len(fuentes) >= 300, len(fuentes)

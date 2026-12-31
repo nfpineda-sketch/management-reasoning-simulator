@@ -1,4 +1,4 @@
-"""La cobertura del enlace hipoventilación → oxigenación, medida sobre las diez corridas certificadas.
+"""La cobertura del enlace hipoventilación → oxigenación, medida sobre todas las corridas certificadas.
 
 Por qué este arnés existe. `docs/PHASE4_PHYSIOLOGY_MECHANISM_CHOICES.md` §5 declara dos hallazgos materiales y deja la
 regla de composición de la carga cerebral **sin elegir**, con el veredicto
@@ -8,8 +8,8 @@ qué**. Este arnés mide la causa, y resulta ser una sola, aguas arriba y ya imp
 
 Lo que mide, todo sobre las corridas publicadas y **sin tocar `clinical_core/`**:
 
-1. El enlace P2T-5 (`hypoventilation_link_active`, `ventilated_oxygenation`) está **implementado y apagado en las diez**:
-   `respiratory_quotient is None` en los diez perfiles. No es un mecanismo que falte: es uno que ninguna familia declara.
+1. El enlace P2T-5 (`hypoventilation_link_active`, `ventilated_oxygenation`) está **implementado y apagado en todas**:
+   `respiratory_quotient is None` en todos los perfiles. No es un mecanismo que falte: es uno que ninguna familia declara.
 2. La consecuencia de que esté apagado, en las dos familias que **sí** llevan la mecánica común (`respiratory_mechanics`):
    el opioide baja su frecuencia respiratoria de 6 a 4,6 /min en una hora y su SpO2 **no se mueve**; el asma empeora su
    eficiencia mecánica de 0,418 a 0,378 y su SpO2 **tampoco**. La hipoventilación no llega a la oxigenación.
@@ -78,7 +78,7 @@ def estado_del_enlace() -> dict:
             "hypoventilation_link_active": bool(dv.hypoventilation_link_active(p)),
             "respiratory_quotient": p.respiratory_quotient,
             # El enlace declarado REHÚSA el drive hipoxémico (HYPOXEMIC_FEEDBACK_LOOP_DEFERRED): se mide que esa
-            # incompatibilidad no bloquea nada hoy, porque el drive está apagado en las diez.
+            # incompatibilidad no bloquea nada hoy, porque el drive está apagado en todas.
             "hypoxaemic_drive": p.hypoxaemic_drive_mapping is not None}
     return filas
 
@@ -130,11 +130,24 @@ def extremidades(family: str, case_id: str, *, enlace: bool) -> dict:
             "minutes_where_the_two_rules_differ": tuple(separan)}
 
 
-# == 1 · el enlace está implementado y apagado en las diez =============================================================
+# == 1 · el enlace está implementado y apagado en todas ===============================================================
 
-def test_el_enlace_esta_apagado_en_las_diez_corridas_certificadas():
+def test_el_enlace_esta_apagado_en_todas_las_corridas_certificadas():
+    """`TD-1650`: el pin eran **diez** corridas y hoy el censo da **quince**. No cambió el enlace: el adaptador de ACS
+    pasó de un caso a seis en `1e74fed4` (2026-12-29) y `_runs()` creció con él, así que el número envejeció un día
+    después de que este arnés naciera (`2fc75cf4`, 2026-12-28).
+
+    Lo que la guarda protege **no** es el número: es que la medición cubra el censo ENTERO y no un subconjunto, porque
+    «el enlace está apagado en todas» no dice nada si sólo se miraron unas cuantas. Por eso se compara el CONJUNTO
+    contra `_runs()` —una corrida que no abriera se caería de `filas` y aquí se vería— y además se publica el conteo de
+    hoy, con la misma convención que ya usa `test_physiology_common_mechanisms` (`== len(list(pd._runs())) == 15`
+    `# antes 10`): el número se mueve cuando el censo se mueve, nunca solo.
+    """
     filas = estado_del_enlace()
-    assert len(filas) == 10, f"se esperaban las diez corridas publicadas, llegaron {len(filas)}"
+    esperadas = {f"{family}/{case_id}" for family, case_id in pd._runs()}
+    assert set(filas) == esperadas, f"la medición no cubre el censo: faltan {sorted(esperadas - set(filas))}"
+    assert len(filas) == len(list(pd._runs())) == 15, \
+        f"se esperaban las corridas publicadas, llegaron {len(filas)}"      # antes 10
     encendidas = [k for k, v in filas.items() if v["hypoventilation_link_active"]]
     assert encendidas == [], f"alguna corrida declara el enlace: {encendidas}"
     assert all(v["respiratory_quotient"] is None for v in filas.values())
@@ -142,7 +155,7 @@ def test_el_enlace_esta_apagado_en_las_diez_corridas_certificadas():
 
 def test_el_drive_hipoxemico_no_bloquea_el_enlace_hoy():
     # El registro congelado dice que un `respiratory_quotient` declarado REHÚSA el drive hipoxémico. Se mide que esa
-    # incompatibilidad no es hoy un obstáculo: el drive está apagado en las diez, así que el enlace se puede declarar.
+    # incompatibilidad no es hoy un obstáculo: el drive está apagado en todas, así que el enlace se puede declarar.
     filas = estado_del_enlace()
     con_drive = [k for k, v in filas.items() if v["hypoxaemic_drive"]]
     assert con_drive == [], f"estas corridas tendrían el conflicto HYPOXEMIC_FEEDBACK_LOOP_DEFERRED: {con_drive}"

@@ -16533,3 +16533,128 @@ dice explícitamente que su cabeza no propone nada. Mientras tanto el documento 
 `test_phase12_families.py` llevan la razón del cambio escrita, con las tres cifras que se movieron y por qué.
 
 **Estado:** abierta. Ninguna persona docente la ha revisado.
+
+## TD-1650 — El pin de «las diez corridas» del enlace de hipoventilación envejeció a quince
+
+**CERRADA (2026-12-31) adaptando el pin y estrechando lo que protege.**
+`test_hypoventilation_link_coverage::test_el_enlace_esta_apagado_en_las_diez_corridas_certificadas` afirmaba
+`len(filas) == 10` sobre el censo de `test_physiology_decisions_analysis._runs()`, que hoy da **quince**. Medido en las
+dos direcciones —con la vista previa de certificación y sin ella, el mismo fallo y la misma cifra—, así que **no era un
+control negativo de linaje sino un pin envejecido**.
+
+**La causa, medida.** El arnés nació en `2fc75cf4` (2026-12-28 04:29) y en ese árbol `AcsIschaemiaAdapter.cases` tenía
+**un** caso (`acs_70f_left_main`): seis adaptadores × sus casos = **10**. `1e74fed4` (2026-12-29 05:20, «El punto de
+extensión del arribo») llevó ese adaptador a **seis** casos (`acs_54m_inferior`, `acs_66f_nonst`, `acs_61m_posterior`,
+`acs_52m_de_winter`, `acs_48m_wellens`, `acs_70f_left_main`) y el censo pasó a **15**. Los adaptadores registrados son
+los mismos seis de entonces; lo que creció fue la lista de casos de uno. `test_physiology_common_mechanisms` ya se
+había adaptado a esa misma crecida (`== len(list(pd._runs())) == 15  # antes 10`, cuatro pines) y
+`test_physiology_decisions_analysis` también (`"minutes_measured_across_the_certified_runs": 915,  # antes 610`); este
+arnés es el consumidor que se quedó atrás.
+
+**Qué se estrechó, y por qué no es aflojar.** Lo que la guarda protege no es el número, sino que la medición cubra el
+censo **entero**: «el enlace está apagado en todas» no afirma nada si sólo se miraron unas cuantas. Ahora se compara el
+**conjunto** —`set(filas) == {f"{family}/{case_id}" for family, case_id in pd._runs()}`, de modo que una corrida que no
+abriera se caería de `filas` y la guarda lo diría con su nombre— y además se publica el conteo de hoy con la convención
+que el árbol ya usa, `== len(list(pd._runs())) == 15  # antes 10`: el número se mueve cuando el censo se mueve, nunca
+solo. Una sustitución que mantuviera el conteo y cambiara una corrida tampoco pasaría, y antes sí pasaba.
+
+**Lo que no se tocó.** La cita literal de `docs/PHASE4_PHYSIOLOGY_MECHANISM_CHOICES.md` §5 («la extremidad convectiva
+está muda en las diez corridas») se conserva **palabra por palabra**: es lo que ese documento dice, y decía diez.
+`docs/PHASE5_HYPOVENTILATION_LINK_COVERAGE.md` (2026-12-28) tampoco se reescribe: es el informe de esa medición, no una
+afirmación de hoy. No se eligió `R`, no se declaró el enlace en ningún adaptador y no se tocó `clinical_core/`.
+
+**Un residuo medido que se deja a propósito.** El docstring de `test_physiology_decisions_analysis._runs()` —la fuente
+del censo— sigue diciendo «Las diez corridas certificadas, en orden declarado» y devuelve quince. Ninguna prueba lo
+lee, así que no está rojo, pero es el origen de la cifra que este arnés copió. No se corrige aquí para no meter el
+diff en un módulo central que varias líneas de esta noche tocan a la vez; con el pin ya leyendo el censo vivo, el
+número publicado no depende de ese texto. Una línea basta para cerrarlo.
+
+## TD-1651 — Tres barridos del árbol entero esquivaban el enumerador único, y la guarda que lo persigue estaba roja
+
+**CERRADA (2026-12-31) en la fuente, no en la prueba.** `test_tree_sources::test_a4_ninguna_guarda_vuelve_a_barrer_el_arbol_con_rglob_crudo`
+fallaba nombrando tres sitios: `test_core_integration_matrix.py:254`, `:311` y
+`test_decision_file_ids_analysis.py:492`. Medido en las dos direcciones, con la misma lista de culpables en las dos:
+pin ni control negativo, **guarda mordiendo**.
+
+**La causa, medida.** `95ee47d4` (2026-12-30 16:19, `TD-840`/`TD-822`) centralizó la enumeración del árbol en
+`test_tree_sources.python_files()` y añadió `test_a4` para que el defecto «no vuelva por la puerta de al lado».
+`437cb7b6` (2026-12-31 08:02, «El censo de colisiones veía 379 de 619 encabezados») añadió los tres barridos, cada uno
+con su **propio** filtro escrito a mano —correcto, sobre la ruta relativa— pero con `rglob` crudo desde la raíz. Las
+dos piezas son de la misma noche y de líneas distintas: la certificación `52935444557` corrió sobre `29ffd384`
+(08:56), que es el primer árbol donde las dos coexisten, y por eso la roja aparece ahí por primera vez. En este
+worktree el barrido crudo cuenta **1 605** archivos y el enumerador **1 595**: los diez de diferencia son el
+`.claude/` del propio árbol de trabajo, así que el defecto estaba vivo y no era teórico.
+
+**Qué se hizo.** Los tres sitios pasan por `test_tree_sources.python_files(<raíz>)`, comprobado equivalente archivo por
+archivo antes de tocar nada (1 595 == 1 595, listas idénticas y en el mismo orden). La lección que cada filtro
+guardaba —se excluye el **directorio** `.claude/` por la ruta **relativa**, porque filtrar por la absoluta dentro de un
+worktree de agente deja el censo en **cero** sin decirlo— queda escrita en los tres comentarios, que es donde sigue
+haciendo falta. `test_e3` del primero sigue siendo el control de que el censo no devuelve la lista vacía, ahora sobre
+el enumerador que el censo usa de verdad.
+
+**Un residuo de la propia reparación, declarado.** La primera versión de este cambio añadía en `test_e3` una segunda
+dirección (`len(fuentes) <= len(sorted(raiz.rglob("*.py")))`) que volvía a barrer el árbol con `rglob` crudo y
+reintroducía un culpable. Se retiró: esa dirección ya la mide `test_tree_sources::test_a2` con su propio control
+plantado, y duplicarla costaba exactamente la guarda que se estaba cerrando.
+
+**Precisión de la regla, medida y no aflojada.** `test_a4` reúne los nombres ligados a la raíz **por archivo**, no por
+función, así que un `raiz` ligado en `test_e3` marcaba también el `raiz.rglob` de otra función del mismo archivo. En
+este caso los tres sitios eran barridos reales del árbol entero, así que no hubo falso positivo y la regla no se tocó.
+
+## TD-1652 — El nombre de la concesión viva que el piloto copia envejeció por cuarta vez
+
+**CERRADA (2026-12-31) moviendo el nombre, que es lo que este diseño espera que se mueva.**
+`gi_pilot.NOREPINEPHRINE_GRANT_ID` nombraba `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V11` y la concesión viva es
+la **V12**, así que `test_gi_pilot::test_u23` fallaba. Medido en las dos direcciones: falla con la vista previa y sin
+ella, luego no es un control negativo de linaje.
+
+**La causa, medida.** `d2c27094` (2026-12-31 02:38, «Enmienda 8 del núcleo común») emitió la V12 de la concesión de
+norepinefrina y la **V14** de la de presión —re-ligado puro de linaje— y en ese commit `gi_pilot.py` no aparece. El
+commit inmediatamente anterior que sí lo toca (`cdeea3fd`) lo había dejado en la V11.
+
+**Por qué el nombre se copia y no se importa.** El módulo lo declara: «The pilot modules import NOTHING of the Phase-3
+authority, store or shadow layer», y la página es el único cruce. El nombre literal es deliberado y `test_u23` es el
+mecanismo elegido para mantenerlo honesto. Por eso aquí se **mueve el nombre** y no se añade un import: cambiar esa
+frontera sería una decisión arquitectónica del piloto, que está **pospuesto**, y no hace falta para cerrar la roja.
+
+**El patrón, medido.** Es la **cuarta** vez: V4 → V7 (primera certificación integral, corrida 51058552169), V7 → V11
+(`TD-911`, Enmiendas 6 y 7) y ahora V11 → V12. El coste recae siempre en la línea que re-liga, que no corre
+`test_gi_pilot.py`. No se añadió una guarda general sobre «todo literal de concesión en un módulo raíz» por una razón
+medida, no por pereza: hoy mordería a `perfusion_view/grant.py` (`EARLIER_PRESSURE_GRANT_ID` = V11,
+`EARLIER_NE_GRANT_ID` = V9), que es el re-ligado de perfusión **en curso en otra línea**, y crearía una roja ajena.
+
+## TD-1653 — `PRESSURE_DOMAIN_SPEC` nombra la V12 y la concesión viva de presión es la V14, y nada lo guarda
+
+**Abierta. No es de este encargo y no se tocó.** `runtime_authority.PRESSURE_DOMAIN_SPEC.grant_id` vale
+`"GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V12"`; `runtime_pressure_grant.LIVE_GRANT_ID` es la **V14**. El campo se
+declara en el mismo módulo como «The grant id that would have to authorize this domain, as a plain string», de modo que
+nombrar una versión superada no es una referencia histórica: es el nombre de la concesión que autorizaría el dominio.
+
+**Lo que se midió.** Ningún `test_*.py` del árbol menciona `PRESSURE_DOMAIN_SPEC`, así que la cadena no tiene guarda y
+el desfase no sale en ninguna corrida. Es la misma clase que `TD-1652` —un literal de concesión en un módulo raíz que
+una re-ligación deja atrás— con la diferencia de que allí `test_u23` lo caza y aquí no lo caza nadie.
+
+**Por qué no se reparó aquí.** Mover la cifra exige decidir antes qué dice el campo: *o bien* nombra siempre la
+concesión **viva** —y entonces lo que corresponde es resolverlo desde `test_grant_version.live()` o desde el registro
+de sucesión, no escribir V14 a mano para que envejezca otra vez—, *o bien* nombra la versión con la que el dominio se
+declaró, y entonces hay que decirlo en el campo y dejar de leerlo como «la que autorizaría». Es un contrato de la capa
+de autoridad, `runtime_authority.py` está tocado por el re-ligado de perfusión en curso, y elegir en silencio entre las
+dos lecturas no es una decisión técnica reversible de este encargo.
+
+## TD-1654 — El control del tramo siguiente dependía de dónde cayera el mayor número del registro
+
+**CERRADA (2026-12-31) derivando el control en vez de fijar el resultado.**
+`test_decision_file_ids::test_f5_el_siguiente_tramo_se_deriva_del_documento_y_no_de_la_memoria_de_nadie` comprueba que
+`siguiente_tramo_libre()` se deriva del documento y no es «una constante disfrazada». Lo hacía comparando el tramo real
+contra el de un registro falso que declara `TD-1650`, y esa comparación sólo era desigual mientras el registro real no
+declarara nada por encima del 1600: al abrir `TD-1650` los dos lados caen en el **mismo** tramo siguiente
+—`(1700, 1799)`— y la última aserción se pone roja sin que nada se haya roto.
+
+**Qué protege ahora, y por qué es más estrecho.** La afirmación es la misma y se demuestra con **dos** registros falsos
+en vez de uno, los dos derivados: con un registro que sólo llega al 1405 el tramo siguiente arranca por encima del 1405
+y **no** es el real; con uno que llega al 1950 la función **dice que no queda ninguno** en vez de inventarlo, que es
+una rama documentada (`si_no_queda_ninguno`) y que no tenía control. Ninguna de las dos aserciones nombra un tramo
+concreto, así que reclamar o liberar tramos ya no las mueve.
+
+**Por qué es de este encargo.** La habría roto la propia declaración de `TD-1650`: el tramo `(1650, 1699)` se reclamó
+aquí, en el mismo commit que abre la primera deuda de esta línea, como exige `como_se_reclama`.
