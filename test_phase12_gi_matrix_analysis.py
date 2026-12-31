@@ -437,6 +437,76 @@ def _fields_of(row: dict) -> tuple:
     return (row["key"],) if row["kind"] == FIELD_ROW else tuple(row.get("app_fields") or ())
 
 
+#: *[`TD-1004`, 2026-12-31 · LOS CUATRO PREFIJOS CON QUE UN CAMPO DEL LABORATORIO NOMBRA SU CANTIDAD DEL NÚCLEO.
+#: Esta matriz se escribió (P12-01) cuando `candidate_lab.bedside` sólo usaba `state:` y nombres pelados, y resolvía
+#: el prefijo a mano, en una línea, con `state:` escrito dentro. Después el laboratorio creció tres prefijos más y
+#: tres clases de procedencia más --`gas:` (P11-02), `label:` (P13-03, P13-05) y `setting:` (P14-01)--, y esta capa
+#: siguió sin conocerlos: una clave prefijada nunca coincide con el nombre de lo que el núcleo publica, así que
+#: `core_produces` salía **False** para toda celda con un prefijo nuevo, aunque el núcleo sí produjera la cantidad.
+#: Efecto medido: `mental_status` salía «sólo el heredado» cuando el núcleo publica `consciousness_level`, y
+#: `substitution_watch` llegó a declarar una sustitución silenciosa en la misma fila en la que su propio campo
+#: `the_core_computes_this_quantity` decía `False` --una contradicción dentro de una fila, no un juicio clínico--.
+#: La resolución vive ahora en UN sitio, lee los prefijos **del propio laboratorio** y no los escribe aquí.]*
+def _core_prefixes() -> tuple:
+    """Los prefijos declarados por `candidate_lab.bedside`, leídos de allí. Si añade uno, esta capa falla cerrado."""
+    from candidate_lab import bedside
+    return (bedside.STATE_PREFIX, bedside.GAS_PREFIX, bedside.SETTING_PREFIX, bedside.LABEL_PREFIX)
+
+
+def _core_name(core_key: str) -> str:
+    """El nombre de la cantidad, sin el prefijo con que el campo declara de qué clase de cosa se trata."""
+    for prefix in _core_prefixes():
+        if str(core_key).startswith(prefix):
+            return str(core_key)[len(prefix):]
+    return str(core_key)
+
+
+#: Qué dicen de «¿produce el núcleo la cantidad de esta fila?» las seis clases de procedencia del laboratorio. No se
+#: decide aquí: cada una lo declara en `bedside`, con su medición al lado, y aquí sólo se lee.
+#:   * del núcleo, y del núcleo bajo una decisión abierta: sí, la cantidad entera;
+#:   * el número del núcleo con la regla de etiqueta del heredado: sí, **el número**; la palabra no es suya;
+#:   * el núcleo produce OTRA cantidad: no esta. Un ajuste de soporte no cuenta entre los observables que gobierna;
+#:   * se niega para este perfil: no, y la negativa tiene nombre;
+#:   * no producida: no, y es un hueco del modelo.
+def _core_produces_the_quantity(lab_class: str) -> bool:
+    from candidate_lab import bedside
+    return lab_class in (bedside.FROM_THE_CORE, bedside.FROM_THE_CORE_UNDER_AN_OPEN_DECISION,
+                         bedside.FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE)
+
+
+#: *[`TD-1004`: DE QUÉ NÚMERO DEL NÚCLEO SALE CADA ETIQUETA, medido y no escrito a mano. Una clave `label:` no
+#: nombra una cantidad que el núcleo publique: nombra la **palabra**, y el número que esa palabra traduce se llama
+#: de otro modo (`crt_s`, `consciousness_level`). La capa declarada que construye cada etiqueta publica ese número
+#: **al lado** de la palabra, en el mismo diccionario, así que la correspondencia se obtiene preguntándoselo a ella
+#: con una sonda: qué número de los que se le dan vuelve a salir junto a la etiqueta. Si esa capa dejara de
+#: publicarlo, o cambiara de nombre, esto devuelve `None` y `problems()` lo dice en vez de callarlo.]*
+@functools.lru_cache(maxsize=1)
+def _label_numbers() -> dict:
+    import runtime_shadow_families as rsf
+    probe = {"crt_s": 2.5, "consciousness_level": 1}
+    out: dict = {}
+    for builder in ("perfusion_labels", "consciousness_reading"):
+        make = getattr(rsf, builder, None)
+        if make is None:
+            continue
+        try:
+            payload = make(dict(probe))
+        except Exception:
+            payload = None
+        if not payload:
+            continue
+        numbers = tuple(name for name in payload if name in probe)
+        for name in payload:
+            if name in _lab_field_keys() and len(numbers) == 1:
+                out[name] = numbers[0]
+    return out
+
+
+def _lab_field_keys() -> frozenset:
+    from candidate_lab import bedside
+    return frozenset(bedside.BY_KEY)
+
+
 # == 2 · columna 1 · quién lo calcula =========================================================================
 @functools.lru_cache(maxsize=1)
 def who_computes() -> dict:
@@ -475,17 +545,34 @@ def who_computes() -> dict:
             core_where = [row["core_where"]]
             core_class = None
         for key in core_keys:
-            name = key.split(":", 1)[1] if key.startswith("state:") else key
+            name = _core_name(key)
             core_where.append("clinical_core.derived.Derived." + name if name in derived
+                              # `TD-1004`: un AJUSTE DE SOPORTE no es un canal, y el núcleo mismo lo dice
+                              # («fio2 is a support setting, not a channel», `clinical_core.state.CoreState`).
+                              else ("el ajuste de soporte `" + name + "` que la capa declarada publica por minuto, "
+                                    "que no cuenta entre los observables que el núcleo gobierna")
+                              if str(key).startswith(bedside.SETTING_PREFIX) and name in scalars
                               else "el canal de estado `" + name + "` que la capa declarada publica por minuto"
                               if name in scalars
+                              else ("la etiqueta que la capa declarada deriva de `"
+                                    + str(_label_numbers().get(name)) + "`, el número del núcleo, con la regla del "
+                                    "motor heredado fijada contra su fuente por el AST")
+                              if str(key).startswith(bedside.LABEL_PREFIX)
+                              else "el gas del núcleo, que `derived.respiration` lee aparte de la trayectoria"
+                              if str(key).startswith(bedside.GAS_PREFIX)
                               else "no lo publica ninguna de las dos vías")
         in_legacy = tuple(sorted(set(fields) & legacy_observable))
         in_diagnostics = tuple(sorted(set(fields) & legacy_diagnostics))
         in_hidden = tuple(sorted(set(fields) & legacy_hidden))
-        core_produces = bool(core_keys) and all(
-            (key.split(":", 1)[1] if key.startswith("state:") else key) in (derived | scalars)
-            for key in core_keys)
+        # `TD-1004`: quién produce la cantidad lo dice la CLASE que el laboratorio declara para el campo, no la
+        # coincidencia del nombre de una clave prefijada con lo que una corrida publica. La coincidencia se sigue
+        # midiendo, abajo, como control: `problems()` la compara con la clase y nombra el desacuerdo.
+        if row["kind"] == FIELD_ROW:
+            core_produces = _core_produces_the_quantity(core_class)
+        else:
+            core_produces = any(_core_produces_the_quantity(bedside.BY_KEY[name].provenance)
+                                for name in fields if name in bedside.BY_KEY) or (
+                bool(core_keys) and all(_core_name(key) in (derived | scalars) for key in core_keys))
         if core_produces and (in_legacy or in_diagnostics or in_hidden):
             verdict = "LOS_DOS_MOTORES"
         elif core_produces:
@@ -504,6 +591,12 @@ def who_computes() -> dict:
             "the_core_has_a_place_but_no_reachable_writer": (
                 tuple(sorted(structured.get("disease") or ())) if row["key"] in (
                     "definitive_source_control", "deterioration_recovery_relapse") else ()),
+            "the_core_publishes_the_name_this_key_resolves_to": tuple(
+                name for name in (_label_numbers().get(_core_name(key), _core_name(key)) for key in core_keys)
+                if name in (derived | scalars)),
+            "the_number_each_label_translates": tuple(
+                (_core_name(key), _label_numbers().get(_core_name(key)))
+                for key in core_keys if str(key).startswith(bedside.LABEL_PREFIX)),
             "core_refuses": published["refuses_for_this_profile"].get("acid_base")
             if (row["kind"] == FIELD_ROW and core_class == bedside.REFUSED_FOR_THIS_PROFILE)
             or row["key"] == "respiration_and_acid_base" else None,
@@ -1015,6 +1108,14 @@ def substitution_watch() -> dict:
             verdict = SUBSTITUTION_NONE
         elif field.provenance == bedside.REFUSED_FOR_THIS_PROFILE:
             verdict = SUBSTITUTION_REFUSED
+        elif field.provenance == bedside.ANOTHER_QUANTITY:
+            # `TD-1004`: la rama que faltaba, y la pide la definición de arriba. Una sustitución exige «una cantidad
+            # que el núcleo SÍ calcula»; esta clase declara exactamente lo contrario --el núcleo produce OTRA
+            # cantidad, y el propio laboratorio dice que un ajuste de soporte no cuenta entre los observables que
+            # gobierna--, así que aquí no hay nada que sustituir. Sin esta rama, `respiratory_support` caía al
+            # último `elif` y salía como sustitución silenciosa con su propio
+            # `the_core_computes_this_quantity` en `False`.
+            verdict = SUBSTITUTION_NONE
         elif engine == "CERTIFIED_DEVELOPMENT_PRESSURE_AUTHORITY":
             verdict = SUBSTITUTION_CORE
         elif shown and has_record:
@@ -1027,6 +1128,7 @@ def substitution_watch() -> dict:
             "verdict": verdict,
             "the_core_computes_this_quantity": computes[key]["verdict"] in ("LOS_DOS_MOTORES",
                                                                            "SOLO_EL_NUCLEO_COMUN"),
+            "the_lab_class": field.provenance,
             "the_app_shows_a_number": shown,
             "the_engine_of_the_number_shown": engine,
             "the_screen_names_the_engine": seen[key]["the_provenance_mark_mode_by_default"] != "off",
@@ -1327,6 +1429,20 @@ def problems() -> list:
     control = field_census()["control_pressure_domain"]
     if not control["they_agree"]:
         out.append(f"el control de fidelidad del censo no cuadra: {control}")
+    # `TD-1004`: el control que impide que la lectura por CLASE y la medición por NOMBRE se separen en silencio.
+    # Para toda fila de campo cuya clase dice que el núcleo produce la cantidad, alguna de sus claves tiene que
+    # resolver a algo que una corrida publique; y una fila que se declara sustitución no puede decir a la vez que
+    # el núcleo no calcula su cantidad.
+    computes, watch = who_computes(), substitution_watch()
+    for key, cell in computes.items():
+        if _row(key)["kind"] != FIELD_ROW:
+            continue
+        if _core_produces_the_quantity(cell["core_class_in_the_lab"]) and not cell[
+                "the_core_publishes_the_name_this_key_resolves_to"]:
+            out.append(f"{key}: la clase dice que el núcleo produce la cantidad y ninguna corrida publica su clave")
+    for key, record in watch["per_field"].items():
+        if record["verdict"] == SUBSTITUTION_SILENT and not record["the_core_computes_this_quantity"]:
+            out.append(f"{key}: se declara sustitución silenciosa y a la vez que el núcleo no calcula la cantidad")
     built = matrix()
     for entry in built["rows"]:
         for name in COLUMNS:

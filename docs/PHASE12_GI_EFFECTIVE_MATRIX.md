@@ -89,18 +89,18 @@ Columna por columna: **1** quién produce el número (los dos motores, sólo uno
 | `map` | los dos (`map`) | autoridad GI (concedida) | 40 sitios · 19 módulos · lab sí | derived from the systolic and the diastolic | 3 de 4 mueven | en la instantánea | tabla certificada: `map` | 40 lectores · retirado: no |
 | `hr` | los dos (`monitor_rate_bpm`) | heredado · hay sitio, no hay concesión | 44 sitios · 27 módulos · lab sí | the rhythm's rate with the sympathetic composition | 4 de 4 mueven | en la instantánea | tabla certificada: `hr` | 44 lectores · retirado: no |
 | `spo2` | los dos (`spo2`) | heredado · hay sitio, no hay concesión | 55 sitios · 34 módulos · lab sí | gas exchange from the lung water, with the inspired fraction | 1 de 4 mueven | en la instantánea | tabla certificada: `spo2` | 55 lectores · retirado: no |
-| `respiratory_support` | sólo el heredado | heredado · hay sitio, no hay concesión | 17 sitios · 11 módulos · lab no | **no existe** | sin cantidad del núcleo | en la instantánea | **ningún registro de los dos motores** | 17 lectores · retirado: no |
+| `respiratory_support` | sólo el heredado (`setting:fio2`) | heredado · hay sitio, no hay concesión | 17 sitios · 11 módulos · lab sí | P14-01 | sin cantidad del núcleo | en la instantánea | **ningún registro de los dos motores** | 17 lectores · retirado: no |
 | `respiratory_rate` | los dos (`respiratory_rate`) | heredado · hay sitio, no hay concesión | 32 sitios · 18 módulos · lab sí | the composed respiratory drive times the central availability | 4 de 4 mueven | en la instantánea | tabla certificada: `respiratory_rate` | 32 lectores · retirado: no |
 | `work_of_breathing` | sólo el heredado | heredado · hay sitio, no hay concesión | 27 sitios · 14 módulos · lab no | **no existe** | sin cantidad del núcleo | en la instantánea | **ningún registro de los dos motores** | 27 lectores · retirado: no |
 | `crt` | los dos (`crt_s`) | heredado · hay sitio, no hay concesión | 42 sitios · 24 módulos · lab sí | the arrival refill plus the output deficit | 3 de 4 mueven | en la instantánea | tabla certificada: `crt_s` | 42 lectores · retirado: no |
-| `extremities` | sólo el heredado | heredado · hay sitio, no hay concesión | 27 sitios · 14 módulos · lab no | **no existe** | sin cantidad del núcleo | en el estado, no en la instantánea | **ningún registro de los dos motores** | 27 lectores · retirado: no |
-| `mental_status` | los dos (`consciousness_level`) | heredado · hay sitio, no hay concesión | 67 sitios · 36 módulos · lab sí | the core publishes an integer level 0-3 | 2 de 4 mueven | en la instantánea | tabla certificada: `consciousness_level` | 67 lectores · retirado: no |
-| `peripheral_perfusion` | sólo el heredado | heredado · hay sitio, no hay concesión | 10 sitios · 8 módulos · lab no | **no existe** | sin cantidad del núcleo | en el estado, no en la instantánea | **ningún registro de los dos motores** | 10 lectores · retirado: no |
+| `extremities` | los dos (`label:extremities`) | heredado · hay sitio, no hay concesión | 27 sitios · 14 módulos · lab sí | P13-03 | sin cantidad del núcleo | en el estado, no en la instantánea | **ningún registro de los dos motores** | 27 lectores · retirado: no |
+| `mental_status` | los dos (`label:mental_status`) | heredado · hay sitio, no hay concesión | 67 sitios · 36 módulos · lab sí | P13-05 | 2 de 4 mueven | en la instantánea | tabla certificada: `consciousness_level` | 67 lectores · retirado: no |
+| `peripheral_perfusion` | los dos (`label:peripheral_perfusion`) | heredado · hay sitio, no hay concesión | 10 sitios · 8 módulos · lab sí | the same number and the same pinned rule as the extremities, with … | sin cantidad del núcleo | en el estado, no en la instantánea | **ningún registro de los dos motores** | 10 lectores · retirado: no |
 | `hemoglobin_g_dl` | los dos (`state:hb`) | heredado · **no hay sitio** | 7 sitios · 6 módulos · lab sí | the red cells left in the circulating volume, with dilution and … | 3 de 4 mueven | sólo si lo pide | tabla certificada: `hb_g_dl` | 7 lectores · retirado: no |
 | `lactate_mmol_l` | los dos (`lactate`) | heredado · **no hay sitio** | 10 sitios · 8 módulos · lab sí | the oxygen debt and its clearance | 4 de 4 mueven | sólo si lo pide | tabla certificada: `lactate_mmol_l` | 10 lectores · retirado: no |
-| `ph` | sólo el heredado | heredado · **no hay sitio** | 13 sitios · 8 módulos · lab no | **no existe** | sin cantidad del núcleo | sólo si lo pide | **ningún registro de los dos motores** | 13 lectores · retirado: no |
-| `pco2_mm_hg` | sólo el heredado | heredado · **no hay sitio** | 9 sitios · 5 módulos · lab no | **no existe** | sin cantidad del núcleo | sólo si lo pide | **ningún registro de los dos motores** | 9 lectores · retirado: no |
-| `bicarbonate_mmol_l` | sólo el heredado | heredado · **no hay sitio** | 9 sitios · 5 módulos · lab no | **no existe** | sin cantidad del núcleo | sólo si lo pide | **ningún registro de los dos motores** | 9 lectores · retirado: no |
+| `ph` | sólo el heredado (`gas:ph`) | heredado · **no hay sitio** | 13 sitios · 8 módulos · lab sí | the core computes this quantity whole … | sin cantidad del núcleo | sólo si lo pide | **ningún registro de los dos motores** | 13 lectores · retirado: no |
+| `pco2_mm_hg` | sólo el heredado (`gas:paco2`) | heredado · **no hay sitio** | 9 sitios · 5 módulos · lab sí | the same refusal, from the same three undeclared gains | sin cantidad del núcleo | sólo si lo pide | **ningún registro de los dos motores** | 9 lectores · retirado: no |
+| `bicarbonate_mmol_l` | sólo el heredado (`gas:bicarbonate`) | heredado · **no hay sitio** | 9 sitios · 5 módulos · lab sí | the same refusal | sin cantidad del núcleo | sólo si lo pide | **ningún registro de los dos motores** | 9 lectores · retirado: no |
 
 ## 4. La matriz · los nueve dominios fisiológicos de GI
 
@@ -109,12 +109,12 @@ Los nueve son los del punto 6 del mandato del 2026-12-29, en su orden literal, d
 | fila | 1 quién lo calcula | 2 quién puede escribirlo | 3 quién lo lee | 4 qué mecanismo | 5 órdenes | 6 qué ve el usuario | 7 qué queda registrado | 8 deuda heredada |
 |---|---|---|---|---|---|---|---|---|
 | `arterial_pressure` | los dos (`sbp`, `dbp`, `map`) | autoridad GI (concedida) | 115 sitios · 56 módulos · lab sí | clinical_core.derived.Derived.sbp / .dbp / .map | 3 de 4 mueven | en la instantánea | tabla certificada: `dbp`, `map`, `sbp` | 115 lectores · retirado: no |
-| `perfusion_and_capillary_refill` | los dos (`crt_s`) | heredado · hay sitio, no hay concesión | 51 sitios · 27 módulos · lab sí | clinical_core.derived.Derived.crt_s | 3 de 4 mueven | en la instantánea · en el estado, no en la instantánea | tabla certificada: `crt_s` | 51 lectores · retirado: no |
+| `perfusion_and_capillary_refill` | los dos (`crt_s`, `label:peripheral_perfusion`, `label:extremities`) | heredado · hay sitio, no hay concesión | 51 sitios · 27 módulos · lab sí | clinical_core.derived.Derived.crt_s | 3 de 4 mueven | en la instantánea · en el estado, no en la instantánea | tabla certificada: `crt_s` | 51 lectores · retirado: no |
 | `heart_rate` | los dos (`monitor_rate_bpm`) | heredado · hay sitio, no hay concesión | 44 sitios · 27 módulos · lab sí | clinical_core.derived.Derived.pulse_rate_bpm / .monitor_rate_bpm | 4 de 4 mueven | en la instantánea | tabla certificada: `hr` | 44 lectores · retirado: no |
 | `volume_and_haemoglobin` | los dos (`state:hb`) | heredado · **no hay sitio** | 7 sitios · 6 módulos · lab sí | clinical_core.derived.blood_haemoglobin(state.blood, anchors, … | 3 de 4 mueven | sólo si lo pide | tabla certificada: `hb_g_dl` | 7 lectores · retirado: no |
 | `lactate` | los dos (`lactate`) | heredado · **no hay sitio** | 10 sitios · 8 módulos · lab sí | clinical_core.derived.Derived.lactate | 4 de 4 mueven | sólo si lo pide | tabla certificada: `lactate_mmol_l` | 10 lectores · retirado: no |
-| `respiration_and_acid_base` | los dos (`respiratory_rate`) | heredado · **no hay sitio** | 44 sitios · 22 módulos · lab sí | clinical_core.derived.Derived.respiratory_rate y … | 4 de 4 mueven | en la instantánea · sólo si lo pide | tabla certificada: `respiratory_rate` | 44 lectores · retirado: no |
-| `consciousness` | los dos (`consciousness_level`) | heredado · hay sitio, no hay concesión | 67 sitios · 36 módulos · lab sí | clinical_core.derived.Derived.consciousness_level | 2 de 4 mueven | en la instantánea | tabla certificada: `consciousness_level` | 67 lectores · retirado: no |
+| `respiration_and_acid_base` | los dos (`respiratory_rate`, `gas:paco2`, `gas:ph`, `gas:bicarbonate`) | heredado · **no hay sitio** | 44 sitios · 22 módulos · lab sí | clinical_core.derived.Derived.respiratory_rate y … | 4 de 4 mueven | en la instantánea · sólo si lo pide | tabla certificada: `respiratory_rate` | 44 lectores · retirado: no |
+| `consciousness` | los dos (`label:mental_status`) | heredado · hay sitio, no hay concesión | 67 sitios · 36 módulos · lab sí | clinical_core.derived.Derived.consciousness_level | 2 de 4 mueven | en la instantánea | tabla certificada: `consciousness_level` | 67 lectores · retirado: no |
 | `definitive_source_control` | sólo el heredado | heredado · **no hay sitio** | 11 sitios · 5 módulos · lab no | ninguna cantidad de la vista `Derived` | sin cantidad del núcleo | **nunca** | **ningún registro de los dos motores** | 11 lectores · retirado: no |
 | `deterioration_recovery_relapse` | sólo el heredado | heredado · **no hay sitio** | 5 sitios · 2 módulos · lab no | ninguna | sin cantidad del núcleo | **nunca** | **ningún registro de los dos motores** | 5 lectores · retirado: no |
 
@@ -150,8 +150,8 @@ El núcleo publica **42** cantidades por minuto para esta familia, en tres sitio
 * `blood.shed_red_cells`
 * `blood.transfused_ml`
 * `blood.transfused_red_cells`
+* `consciousness_level`
 * `delivery_rel`
-* `fio2`
 * `glucose`
 * `k`
 * `output_rel`
@@ -171,10 +171,11 @@ El núcleo publica **42** cantidades por minuto para esta familia, en tres sitio
 | veredicto | campos |
 |---|---|
 | `EL_NUMERO_ES_DEL_HEREDADO_Y_EL_REGISTRO_NOMBRA_LOS_DOS_MOTORES` | `crt`, `dbp`, `hemoglobin_g_dl`, `hr`, `lactate_mmol_l`, `map`, `mental_status`, `respiratory_rate`, `sbp`, `spo2` |
-| `NADA_QUE_SUSTITUIR_EL_NUCLEO_NO_PRODUCE_ESTA_CANTIDAD` | `extremities`, `peripheral_perfusion`, `respiratory_support`, `work_of_breathing` |
+| `EL_NUMERO_ES_DEL_HEREDADO_Y_NADA_LO_DICE` | `extremities`, `peripheral_perfusion` |
+| `NADA_QUE_SUSTITUIR_EL_NUCLEO_NO_PRODUCE_ESTA_CANTIDAD` | `respiratory_support`, `work_of_breathing` |
 | `NADA_QUE_SUSTITUIR_EL_NUCLEO_SE_NIEGA_PARA_ESTE_PERFIL` | `bicarbonate_mmol_l`, `pco2_mm_hg`, `ph` |
 
-**Sustituciones silenciosas halladas: 0.** Ninguna.
+**Sustituciones silenciosas halladas: 2.** `extremities`, `peripheral_perfusion`
 
 **Pero lo que lo impide no es la pantalla.** `physiology_view.mark_mode` y `physiology_view.mode` están en `off` por omisión, así que la marca de procedencia no viaja a ninguna pantalla aunque 11 lectores estén enrutados. no es la pantalla: es el REGISTRO. La tabla de comparación certificada nombra la cantidad y la sombra escribe un registro de divergencia con el valor de los dos motores cada vez que no coinciden en un minuto comparado.
 
