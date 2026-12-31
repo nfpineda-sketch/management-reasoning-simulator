@@ -373,16 +373,27 @@ def test_i3_el_registro_se_regenera_identico_con_el_mismo_codigo():
 
 # == J · la carrera de los censos, hallada al verificar esta línea =================================================
 
-def test_j1_un_control_positivo_escribe_un_py_roto_en_la_raiz_mientras_los_censos_la_recorren():
-    """Los dos hechos son estáticos y se leen del código: dónde escribe el control positivo y que el verificador
-    corre varios archivos a la vez sobre el mismo checkout. De los dos juntos se sigue el rojo intermitente."""
+def test_j1_ningun_control_positivo_escribe_un_py_roto_en_la_raiz_que_los_censos_recorren():
+    """Los hechos del verificador son estáticos y se leen del código: corre varios archivos a la vez sobre el mismo
+    checkout y el nivel 3 pide cuatro. Lo que `TD-1904` midió es que, con eso, un `.py` roto en la raíz pone roja a
+    cualquiera de los censos que pase por allí.
+
+    *[`TD-2250`, 2026-12-31: la carrera se reprodujo y se cerró.]* Esta línea pasó de describirla a exigir que no
+    esté: ninguna función de prueba de `test_tree_syntax_sweep` escribe en la raíz un literal que no compile, la
+    detección del archivo roto se mide sobre un espejo del alcance real, y la reparación lleva su propia guarda.
+    """
     race = a.tree_probe_race()
-    assert race["the_probe_is_written_into_the_repository_root"] is True
-    assert race["the_probe_does_not_compile_on_purpose"] is True
-    assert race["the_probe_is_removed_in_a_finally"] is True
     assert race["the_verifier_runs_several_files_at_once_on_the_same_checkout"] is True
     assert race["the_level_3_job_asks_for_four"] is True
     assert race["census_files_that_walk_the_tree"] >= 50
+    assert race["no_test_writes_bytes_that_do_not_compile_into_the_root"] is True, \
+        "un control positivo volvio a escribir bytes rotos en el checkout que cuatro obreros comparten"
+    assert race["the_probe_written_into_the_root_compiles"] is True
+    assert race["a_probe_is_still_written_into_the_repository_root"] is True, \
+        "la mitad del control que necesita la raiz de verdad no se puede perder: solo sus bytes dejaron de romperse"
+    assert race["the_broken_file_is_measured_on_a_mirror_of_the_real_scope"] is True
+    assert race["the_repair_has_its_own_guard"] is True
+    assert race["closed_by"] == "TD-2250"
 
 
 def test_j2_los_censos_se_derivan_de_los_patrones_que_el_verificador_declara():

@@ -17221,3 +17221,48 @@ un sitio. Queda abierta.
 defecto de la fisiología ni del linaje, es un documento derivado que envejeció con un módulo raíz que otra línea movió.
 Mientras no se regenere, una certificación integral no puede dar 0 fallas, y la causa no se parece en nada a lo que la
 corrida está certificando.
+
+## TD-2250 — La carrera de los censos, reproducida y cerrada: el archivo sintético sale del checkout compartido
+
+**CERRADA (2026-12-31) · defecto real, reproducido antes y comprobada su ausencia después.** Cierra `TD-1904`, que la
+dejó medida por AST y sin reparar porque el archivo era de otra línea.
+
+**Reproducida, no supuesta.** Una corrida del **propio verificador** como corre CI —`--particiones 4` sobre el mismo
+checkout, cuatro archivos: `test_tree_syntax_sweep.py`, `test_shadow_core_isolation.py`, `test_phase3_dormant_guards.py`
+y `test_adapter_point_contract.py`— dio **81 pruebas y 1 falla**:
+`test_shadow_core_isolation::test_the_development_only_packages_are_reachable_only_from_test_code` con
+`SyntaxError: '(' was never closed` sobre `value = json.dumps({'a': 1}`, texto que **no está en ningún archivo del
+árbol**. La ventana no era corta: con el control positivo puesto, el barrido recorre los **1 514** archivos del
+alcance, de modo que el `.py` roto vive en la raíz unos **4 segundos** por corrida de `test_b1`. La nota de `TD-461`
+que se cita para descartarlo cubre los tiempos de espera **entre fragmentos**, no los cuatro hilos **dentro** de uno,
+que comparten el checkout (`correr` reparte una sola cola entre `particiones` hilos y el nivel 3 pide cuatro).
+
+**La reparación: aislar el archivo sintético, sin perder ninguna mitad del control.** `test_b1` se partió en tres, y
+cada parte pide **más** que el control anterior:
+
+* `test_b1` sigue escribiendo en la **raíz de verdad**, que es la mitad que la necesita, pero un archivo que **sí
+  compila**. Exige lo que el control anterior no exigía: que la lista de la raíz crezca en **exactamente uno** y
+  nombre al archivo nuevo —una exclusión silenciosa o una lista rancia se ven— y que un módulo recién nacido **no**
+  produzca un falso positivo;
+* `test_b1b` prueba la **detección** del archivo roto sobre un **espejo de enlaces simbólicos** del alcance real
+  (`mirror_of_the_scope`), cuya lista se comprueba **idéntica, archivo por archivo**, a la de la raíz antes de romper
+  nada. Así el control se ejerce sobre los mismos 1 514 archivos de producción y ni un byte roto toca el checkout
+  compartido. Son enlaces y no copias ni vínculos duros por dos razones medidas: cuesta **0,028 s** construirlo, y un
+  vínculo duro falla cuando el directorio temporal está en otro sistema de archivos;
+* `test_b1c` es la guarda de la reparación, en la dirección que importa: por AST, **ninguna** función de prueba de ese
+  archivo escribe en una ruta derivada de `ROOT` un literal que no compile. Lleva su propio control positivo —el texto
+  del control anterior **sí** lo detecta—, para que no pase por vacía.
+
+**Comprobada la ausencia.** La misma corrida del verificador, `--particiones 4` y los mismos cuatro archivos,
+**tres** veces: **83 pruebas, 0 fallas, 0 errores, 0 omisiones y 0 pruebas que falten** en las tres. Las dos pruebas
+de más son `test_b1b` y `test_b1c`.
+
+**Residuo declarado, de otra línea.** `tree_probe_race()` de `test_eighth_certification_requirements_analysis.py` pasó
+de describir la carrera a medir que no está, y `test_j1` pasó de exigirla a exigir su ausencia. Esa función es parte de
+`measured()`, así que el contenido del registro sellado
+`docs/revision/PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json` cambia con la reparación —**cualquier** reparación de la
+carrera lo habría cambiado, porque ese registro mide el archivo que había que reparar—. El registro **no se tocó** y
+**su sucesor no se sella aquí**: `test_i3` ya estaba roja en el árbol base por `runtime_shadow.py`, que esta línea no
+tocó, y sellar el sucesor de un registro ajeno mientras su línea está viva produciría dos representaciones del mismo
+cambio. Medido: las partes del código generador que difieren son exactamente dos, `runtime_shadow.py` (previa, ajena) y
+`test_eighth_certification_requirements_analysis.py` (de esta reparación).

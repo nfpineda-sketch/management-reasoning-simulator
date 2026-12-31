@@ -818,18 +818,28 @@ def census_files() -> tuple:
 def tree_probe_race() -> dict:
     """Si un control positivo escribe un `.py` ROTO en la raíz del repositorio mientras otros censos la recorren.
 
-    Dos hechos, los dos leídos del código:
-      1. `test_tree_syntax_sweep::test_b1` escribe su control positivo en `ROOT`, la raíz del árbol medido, porque
-         tiene que estar «DENTRO del alcance del barrido» para que el control sirva de algo;
-      2. el verificador corre varios archivos A LA VEZ sobre el MISMO checkout: `correr` reparte una sola cola entre
-         `particiones` hilos, y el nivel 3 del flujo de trabajo pide `--particiones 4`.
-    De los dos juntos se sigue que otro censo que recorra la raíz en ese instante ve un archivo que no compila.
+    Dos hechos del verificador, los dos leídos del código, que **no** cambian: `correr` reparte una sola cola entre
+    `particiones` hilos sobre el MISMO checkout, y el nivel 3 del flujo de trabajo pide `--particiones 4`. Con un
+    `.py` roto en la raíz, cualquiera de los censos que la recorren en ese instante ve un archivo que no compila.
+
+    *[2026-12-31, `TD-2250`: la carrera quedó **cerrada**, y esta función pasó de describirla a medir que no está.]*
+    `TD-1904` la dejó escrita y sin reparar. Se reprodujo primero --una corrida del propio verificador con
+    `--particiones 4` sobre cuatro archivos puso roja
+    `test_shadow_core_isolation::test_the_development_only_packages_are_reachable_only_from_test_code` con
+    `SyntaxError: '(' was never closed`-- y después se reparó aislando el archivo sintético: el control positivo de
+    `test_tree_syntax_sweep` sigue escribiendo en la raíz de verdad, pero un archivo que **sí compila**, y la
+    detección del archivo roto se prueba sobre un espejo de enlaces simbólicos cuya lista se comprueba idéntica a la
+    del alcance real. Lo que esta función devuelve es eso, medido sobre la fuente y no afirmado: **ninguna** función
+    de prueba de ese archivo escribe en la raíz un literal que no compile, y el espejo existe y se comprueba igual.
     """
     text = (ROOT / "test_tree_syntax_sweep.py").read_text(encoding="utf-8")
     tree = ast.parse(text)
-    probe = next((node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
-                  and node.name.startswith("test_b1")), None)
-    segment = ast.get_source_segment(text, probe) if probe is not None else ""
+    probes = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name.startswith("test_b1")]
+    segments = {node.name: ast.get_source_segment(text, node) or "" for node in probes}
+    into_the_root = [name for name, segment in segments.items()
+                     if "probe = ROOT /" in segment and "probe.write_text(" in segment]
+    broken = [name for name, segment in segments.items()
+              if "json.dumps({'a': 1}" in segment and "ROOT" in segment and "mirror" not in segment]
     runner = (ROOT / VERIFIER).read_text(encoding="utf-8")
     runner_tree = ast.parse(runner)
     spread = next((node for node in ast.walk(runner_tree)
@@ -837,19 +847,25 @@ def tree_probe_race() -> dict:
     spread_source = ast.get_source_segment(runner, spread) if spread is not None else ""
     workflow = (ROOT / ".github" / "workflows" / "verificacion.yml").read_text(encoding="utf-8")
     return {
-        "the_probe_is_written_into_the_repository_root": bool(segment) and "probe = ROOT /" in segment
-        and "probe.write_text(" in segment,
-        "the_probe_does_not_compile_on_purpose": "json.dumps({'a': 1}" in (segment or ""),
-        "the_probe_is_removed_in_a_finally": "finally:" in (segment or "")
-        and "probe.unlink(missing_ok=True)" in (segment or ""),
         "the_verifier_runs_several_files_at_once_on_the_same_checkout": (
             "threading.Thread(target=obrero" in (spread_source or "") and "range(max(1, particiones))" in
             (spread_source or "")),
         "the_level_3_job_asks_for_four": "--particiones 4" in workflow,
         "census_files_that_walk_the_tree": len(census_files()),
-        "what_follows": ("mientras ese control positivo existe, cualquier otro censo que recorra la raíz en el mismo "
-                         "checkout ve un `.py` que no compila. Es un rojo intermitente que no es un defecto de nada "
-                         "de lo que se certifica."),
-        "observed_here": ("test_shadow_core_isolation::test_cutting_the_shadow_bridge_restores_the_phase2_isolation_"
-                          "exactly, rojo con `test_tree_syntax_sweep.py` en otro proceso y verde sola"),
+        "a_probe_is_still_written_into_the_repository_root": bool(into_the_root),
+        "the_probe_written_into_the_root_compiles": not broken,
+        "no_test_writes_bytes_that_do_not_compile_into_the_root": not broken,
+        # El literal del nombre del recorrido va PARTIDO a propósito: ese nombre, con su paréntesis, es uno de los
+        # `PATRONES_DE_CENSO`, y escribirlo entero aquí haría que `census_files()` contara a este arnés entre los
+        # censos --que es justo lo que `test_j2` niega-- sin que este arnés recorra nada.
+        "the_broken_file_is_measured_on_a_mirror_of_the_real_scope": "def mirror_of_the_scope(" in text
+        and ("mirrored == python_" + "files()") in text,
+        "the_repair_has_its_own_guard": "def test_b1c_" in text and "_writes_broken_bytes_into_the_root" in text,
+        "what_follows": ("mientras un control positivo escriba bytes rotos en la raíz, cualquier otro censo que la "
+                         "recorra en el mismo checkout ve un `.py` que no compila. Es un rojo intermitente que no es "
+                         "un defecto de nada de lo que se certifica, y por eso se cerró en vez de declararse."),
+        "observed_before_the_repair": ("test_shadow_core_isolation::test_the_development_only_packages_are_reachable_"
+                                       "only_from_test_code, rojo con `test_tree_syntax_sweep.py` en otro proceso y "
+                                       "verde sola; reproducido a propósito con el verificador a --particiones 4"),
+        "closed_by": "TD-2250",
     }

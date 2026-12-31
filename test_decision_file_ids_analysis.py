@@ -392,6 +392,17 @@ RANGOS_RESERVADOS = {
     # de cada mitad. Aquí se reclamó la mitad **baja**, que es la que el encargo reservó.
     (1900, 1949): "phase-14-eighth-requirements",   # reclamado al abrir: TD-1900..TD-1903 son suyas
     (1950, 1999): None,
+    # `TD-2250`: el tramo del 2250 lo reservó el encargo de la línea de los registros sucesores. Entre el 2000 y el
+    # 2249 no hay tramo declarado y eso **no** afloja nada: `problemas_de_asignacion()` exige que toda declaración
+    # por encima del corte caiga dentro de un tramo, así que escribir un `TD-2100` sin reservarlo seguiría saliendo
+    # como `DECLARACION_FUERA_DE_TODO_TRAMO`, que es la dirección que importa.
+    (2250, 2299): "phase-14-successor-records",
+    # Y el tramo libre que queda **por encima** del mayor declarado, que es lo que `siguiente_tramo_libre()` pide por
+    # su nombre cuando no queda ninguno («añadir un tramo nuevo de 100 números por encima del mayor declarado»). Sin
+    # él esa función devuelve `None` en cuanto se declara el primer `TD-2250`, y la línea siguiente se queda sin
+    # tramo que reclamar. Añadirlo no afloja nada: sigue siendo un tramo **libre**, y escribir en él sin reclamarlo
+    # sale como `DECLARACION_EN_UN_TRAMO_LIBRE`.
+    (2300, 2399): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
