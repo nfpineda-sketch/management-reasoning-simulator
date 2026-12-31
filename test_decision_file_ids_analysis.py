@@ -392,16 +392,22 @@ RANGOS_RESERVADOS = {
     # de cada mitad. Aquí se reclamó la mitad **baja**, que es la que el encargo reservó.
     (1900, 1949): "phase-14-eighth-requirements",   # reclamado al abrir: TD-1900..TD-1903 son suyas
     (1950, 1999): None,
-    # `TD-2250`: el tramo del 2250 lo reservó el encargo de la línea de los registros sucesores. Entre el 2000 y el
-    # 2249 no hay tramo declarado y eso **no** afloja nada: `problemas_de_asignacion()` exige que toda declaración
-    # por encima del corte caiga dentro de un tramo, así que escribir un `TD-2100` sin reservarlo seguiría saliendo
-    # como `DECLARACION_FUERA_DE_TODO_TRAMO`, que es la dirección que importa.
+    # `TD-2150`: el tramo de la Línea C — Mecanismos de la jornada del 2026-12-31, reservado por su encargo
+    # (`TD-2150` a `TD-2249`) y reclamado en el mismo commit que abre su primera deuda, como el encargo exige. El
+    # hueco entre el 2000 y el 2149 queda sin declarar a propósito: es de otras líneas de la misma tanda, y
+    # `problemas_de_asignacion()` marca como DECLARACION_FUERA_DE_TODO_TRAMO cualquier número que se escriba ahí sin
+    # reclamarlo, que es justo la colisión que esto previene.
+    (2150, 2249): "phase-14-gi-mechanisms",
+    # `TD-2250`: el tramo del 2250 lo reservó el encargo de la línea de los registros sucesores, que lo reclamó en el
+    # mismo commit que abrió su primera deuda. Al fusionar las dos líneas este tramo chocaba con el tramo LIBRE que la
+    # otra había añadido por encima del suyo —`(2250, 2349)`—; se resuelve dejando la **reserva**, que es una
+    # declaración real de una línea viva, y moviendo el tramo libre por encima de las dos.
     (2250, 2299): "phase-14-successor-records",
     # Y el tramo libre que queda **por encima** del mayor declarado, que es lo que `siguiente_tramo_libre()` pide por
     # su nombre cuando no queda ninguno («añadir un tramo nuevo de 100 números por encima del mayor declarado»). Sin
-    # él esa función devuelve `None` en cuanto se declara el primer `TD-2250`, y la línea siguiente se queda sin
-    # tramo que reclamar. Añadirlo no afloja nada: sigue siendo un tramo **libre**, y escribir en él sin reclamarlo
-    # sale como `DECLARACION_EN_UN_TRAMO_LIBRE`.
+    # él esa función devuelve `None` en cuanto se declara el primer número del último tramo reservado, y la línea
+    # siguiente se queda sin tramo que reclamar. Añadirlo no afloja nada: sigue siendo un tramo **libre**, y escribir
+    # en él sin reclamarlo sale como `DECLARACION_EN_UN_TRAMO_LIBRE`.
     (2300, 2399): None,
 }
 

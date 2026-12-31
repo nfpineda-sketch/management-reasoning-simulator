@@ -328,7 +328,17 @@ def test_h2_este_modulo_no_escribe_en_el_nucleo_ni_en_ningun_registro_del_linaje
                 assert node.func.attr not in ("write_text", "write_bytes", "unlink", "rmtree"), name
     source = (ROOT / "test_eighth_certification_requirements_analysis.py").read_text(encoding="utf-8")
     assert "PHASE2_AMENDMENT_8.json" not in source.split("def write_record")[-1]
-    assert str(a.RECORD_PATH).endswith("PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json")
+    # *[2026-12-31, integración]* El registro ganó un SUCESOR, así que fijar el nombre exacto dejaría de valer. Lo
+    # que esta guarda protege --que el módulo no escriba en el núcleo ni en un registro del linaje-- se conserva, y
+    # queda más estricta: la ruta tiene que vivir en `docs/revision/`, llamarse como este registro o un sucesor suyo,
+    # y el propio contrato de registros tiene que negar que ese nombre sea de linaje.
+    import historical_records as _hr
+    assert a.RECORD_PATH.parent.name == "revision" and a.RECORD_PATH.parent.parent.name == "docs", a.RECORD_PATH
+    assert a.RECORD_PATH.name.startswith("PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS"), a.RECORD_PATH.name
+    assert a.RECORD_PATH.name.endswith(".json"), a.RECORD_PATH.name
+    assert not _hr.is_lineage_record_name(a.RECORD_PATH.name), a.RECORD_PATH.name
+    assert a.ANCESTOR_RECORD_PATH.name == "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json"
+    assert a.ANCESTOR_RECORD_PATH.exists(), "el antecesor se conserva byte a byte"
 
 
 def test_h3_la_respuesta_no_declara_cumplido_nada_que_exija_una_firma_humana():
