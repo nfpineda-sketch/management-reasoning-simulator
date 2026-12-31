@@ -151,6 +151,16 @@ def displayed(row: dict) -> dict:
     return {"minute": row["minute"], "sbp": int(sbp), "dbp": int(dbp), "map": int(round((sbp + 2 * dbp) / 3))}
 
 
+class ShadowOpenRefused(RuntimeError):
+    """El runner de la sombra se NEGÓ a abrir y asentó la causa; este arnés no puede medir una corrida que no ocurrió.
+
+    *[`TD-1307`, 2026-12-31: la negativa es legítima y la sombra la trata bien --no revienta el encuentro, deja
+    `anchors` en `None` y asienta el motivo en `runner.failures`--. Lo que estaba mal era este arnés, que pasaba ese
+    `None` a `clinical_core.integration.run`. Esta clase existe para que la causa asentada llegue al lector en vez de
+    morir como `AttributeError` dentro del núcleo. No es un estado nuevo ni una negativa nueva.]*
+    """
+
+
 def shadow_run(family: str, case_id: str, witness: str | None, mirrored, minutes, *, base=None, state=None, mapping_state=None, scenario_id=None) -> dict:
     """One shadow run through the REAL adapter and runner: the family's mapping (``base``, or the registered adapter), with the common
     vasoconstrictor reader declared when a witness is named. ``minutes`` is the sequence of turns the run is advanced through."""
@@ -162,6 +172,20 @@ def shadow_run(family: str, case_id: str, witness: str | None, mirrored, minutes
     if witness is not None:
         adapter = ts.with_tone_support(adapter, witness)
     runner = fam.ShadowPhysiologyRunner.open(family, case_id, state=state, adapter=adapter, scenario_id=scenario_id)
+    if runner.anchors is None:
+        # *[`TD-1307`, 2026-12-31: este arnés DESTRUÍA una negativa declarada. Cuando el runner se niega a abrir --hoy
+        #  porque el soporte de tono común exige un núcleo CERTIFICADO y el miembro activo del linaje es `CANDIDATE`--
+        #  la sombra hace lo correcto: no revienta el encuentro, deja `anchors` en `None` y **asienta la causa** en
+        #  `runner.failures`. El arnés pasaba ese `None` a `clinical_core.integration.run`, que moría con
+        #  `AttributeError: 'NoneType' object has no attribute 'arrival_mechanics_efficiency'` **dentro del núcleo**,
+        #  seis cuadros más abajo y sin nombrar la negativa en ninguna parte. No afloja nada y no hace pasar nada: la
+        #  corrida sigue sin ocurrir y quien la pedía sigue en rojo; lo único que cambia es que la causa que el runner
+        #  YA había asentado llega al lector. Medido: `anchors is None` implica que `integration.run` muere **siempre**,
+        #  así que ningún llamador podía depender de este camino.]*
+        raise ShadowOpenRefused(
+            f"{family}/{case_id}: el runner de la sombra no abrió"
+            + (f", y la causa que asentó es {[(item.where, item.exception) for item in runner.failures]}"
+               if runner.failures else ", y no asentó ninguna causa (eso sí sería un defecto del runner)"))
     runner.mirror(list(mirrored))
     turns = [int(minute) for minute in ((minutes,) if isinstance(minutes, int) else minutes)]
     advanced = [bool(runner.advance(minute, state=mapping_state)) for minute in turns]

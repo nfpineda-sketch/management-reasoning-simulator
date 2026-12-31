@@ -119,8 +119,17 @@ def test_c3_el_noveno_nivel_separa_certificado_de_registrado():
     certified = [name for name, state in certification["by_family"].items() if state == "CERTIFIED"]
     assert len(certified) == 6
     assert len(certification["by_family"]) == 10
-    assert certification["lineage"]["newest"] == "PHASE2_AMENDMENT_7"
-    assert certification["lineage"]["status"] == "CANDIDATE", "la séptima NO está certificada, y la fila lo dice"
+    # *[`TD-1301`, 2026-12-31: antes esto era `== "PHASE2_AMENDMENT_7"`, un pin al miembro MÁS NUEVO del linaje --la
+    #  forma que `TD-1000` midió como la que envejece sola-- y se rompió al abrir otra línea de trabajo la Enmienda 8,
+    #  sin que nada de lo que este nivel mide hubiera cambiado. Es la **misma** causa raíz que `test_concurrent_mechanisms::test_d3`,
+    #  `test_phase11_cert_triage::test_e1` y `test_physiology_common_mechanisms::test_g4`. Lo que no envejece: que la
+    #  fila nombre al miembro **activo** del linaje, y que ese miembro esté **en** el linaje. Lo reparo aquí, y no la
+    #  línea de al lado, porque `phase-14-next-family` --que sí es dueña de este archivo y mueve `by_family` de 10 a
+    #  11-- declara en el docstring de esta misma prueba que el pin del linaje «no se toca aquí».]*
+    import runtime_shadow as rs
+    assert certification["lineage"]["newest"] == rs.CORE_LINEAGE[-1].version_id
+    assert certification["lineage"]["newest"] in {version.version_id for version in rs.CORE_LINEAGE}
+    assert certification["lineage"]["status"] == "CANDIDATE", "el miembro activo NO está certificado, y la fila lo dice"
 
 
 # == D · Lo que estos niveles no dicen ============================================================================
