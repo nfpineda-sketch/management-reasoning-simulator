@@ -84,6 +84,14 @@ def test_e1_nada_de_esto_toca_el_nucleo_ni_la_autoridad():
     import runtime_shadow as rs
     import runtime_shadow_evidence as evidence
     assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
-    assert rs.CORE_LINEAGE[-1].version_id == "PHASE2_AMENDMENT_7", "no se abrió ninguna enmienda nueva"
+    # ADAPTADO el 2026-12-31 (`TD-981`). El pin era a `CORE_LINEAGE[-1]`, y un pin al ÚLTIMO miembro cambia de
+    # significado en cuanto otra línea abre una etapa: al integrar la OCTAVA enmienda quedó roto, y como `assert`
+    # corta en la primera afirmación, la SEGUNDA línea de esta prueba --que es la que debe ponerse en rojo con la
+    # vista previa activa, porque entonces el estado se lee CERTIFIED-- dejó de ejecutarse. O sea: este control
+    # negativo existía y no podía hacer su trabajo. Lo que la prueba protege es que esta capa no abra ninguna
+    # enmienda ni ninguna autoridad, no cuál sea la etapa más nueva del árbol, así que ahora se comprueba que la
+    # etapa sobre la que se escribió sigue EN el linaje (nadie la retiró) y se deja intacta la afirmación del
+    # estado, que es la que hace de control negativo.
+    assert "PHASE2_AMENDMENT_7" in [v.version_id for v in rs.CORE_LINEAGE], "la etapa sobre la que se midió sigue en el linaje"
     assert evidence.successor_status(rs.CORE_LINEAGE[-1]) == "CANDIDATE"
     assert any("no edita `clinical_core/`" in text for text in d.what_this_does_not_do())

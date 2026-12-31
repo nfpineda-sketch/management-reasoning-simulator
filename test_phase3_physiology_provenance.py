@@ -73,7 +73,15 @@ PINNED_FINGERPRINT_ANTERIOR_000 = "8e11431c4ec3f34e233293b336b6da3e9e8c35e58930b
 #: emite la V12 de presión y la V10 de norepinefrina, y el documento cita el nombre de la vigente. No cambiaron la
 #: fisiología, ni el inventario, ni la secuencia, ni la separación, ni el alcance de ninguna concesión: cambió el
 #: nombre que se cita y el conteo de superadas (18 → 20).
-PINNED_FINGERPRINT = "48faad4f9928331f40d16507a458a1b9a1800d912397c27611ce1edaec09cfc0"
+#: *[2026-12-31, PHASE2_AMENDMENT_8]* La huella se movió por **séptima** vez y, igual que las seis anteriores, es
+#: una re-ligación **pura de linaje** y nada más. Abrir la octava enmienda (la cascada de entrega de oxígeno al
+#: lactato, 156 fuentes) movió el digesto del núcleo vivo, así que las concesiones pasaban a nombrar un árbol que
+#: el vivo ya no construye; re-ligarlas emite la **V14** de presión y la **V12** de norepinefrina, y el documento
+#: cita el nombre de la vigente. No cambiaron la fisiología, ni el inventario, ni la secuencia, ni la separación,
+#: ni el alcance de ninguna concesión: cambió el nombre que se cita y el conteo de superadas (20 → 22... y de ahí
+#: el 24 de la línea de abajo, que cuenta las dos nuevas). El valor anterior:
+#:     48faad4f9928331f40d16507a458a1b9a1800d912397c27611ce1edaec09cfc0
+PINNED_FINGERPRINT = "d3e36f4410a8cc850dcb86e73f3795121f50fc6ecfb9b5edeee8ccc8d9910e81"
 
 
 # == A · la capa: un valor heredado no se puede vestir de certificado ===========================================
@@ -112,7 +120,10 @@ def test_a1b_the_grant_is_resolved_and_a_superseded_one_cannot_certify():
     # puerta del LISTADO de la vista histórica movió el digesto del candidato de la séptima enmienda sobre sus mismas
     # 154 fuentes. Añade la V12 de presión y la V10 de norepinefrina a las superadas. La cifra es un conteo declarado;
     # lo que la línea protege no se toca, y la segunda mitad lo sigue exigiendo igual.
-    assert len(MEASURED["superseded_grants"]) == 22 and not (set(MEASURED["superseded_grants"]) & live)
+    # ADAPTADO el 2026-12-31: 22 → 24, por las dos concesiones que la re-ligación de la OCTAVA enmienda superó
+    # (presión V14 y norepinefrina V12). Lo que la línea protege --que ninguna concesión superada siga viva, que
+    # es la intersección vacía de la segunda mitad-- no se tocó y se sigue comprobando igual.
+    assert len(MEASURED["superseded_grants"]) == 24 and not (set(MEASURED["superseded_grants"]) & live)
     message = MEASURED["controls"]["a_superseded_grant"]
     assert "sustituida" in message and "sbp" in message, message
     # el control del control: el MISMO testigo con la concesión viva sí construye la lectura
@@ -319,7 +330,12 @@ def test_e3_no_authority_is_opened_and_none_is_claimed():
     # protege: la capa no abre ninguna autoridad, y además el linaje candidato la retiene por sí solo.
     assert "phase2_digest" in ordinary["the_ones_that_fail"], ordinary["the_ones_that_fail"]
     import runtime_shadow as _rs
-    assert _rs.CORE_LINEAGE[-1].version_id == "PHASE2_AMENDMENT_7"
+    # ADAPTADO el 2026-12-31 (`TD-981`), por la misma razón y con la misma forma que en
+    # `test_arrival_heart_rate_decomposition.py`: un pin al ÚLTIMO miembro del linaje envejece con cada etapa que
+    # otra línea abre, y la octava lo rompió. Lo que esta línea protege --que la compuerta retiene la autoridad
+    # mientras el núcleo activo no esté certificado-- se comprueba arriba por `the_ones_that_fail`, que no depende
+    # de QUÉ etapa sea la activa, sino de que la activa sea un candidato.
+    assert _rs.CORE_LINEAGE[-1].version_id.startswith("PHASE2_AMENDMENT_"), _rs.CORE_LINEAGE[-1].version_id
     assert MEASURED["reader_census"]["what_passes_through_this_gate_today"] == 0
     # FD-ROUTE-01 (adaptación declarada): el cero de lectores enrutados era cierto el día que esta capa se escribió y
     # dejó de serlo cuando la decisión docente del 2026-12-22 abrió el primer lote experimental de enrutado. Lo que la

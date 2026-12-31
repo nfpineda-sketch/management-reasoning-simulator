@@ -14290,6 +14290,14 @@ Documento: `docs/PHASE14_HEART_RATE_THREE_RATES.md`.
 
 ## TD-981 — Dos pines al último miembro del linaje quedaron atrás al abrir la octava enmienda, y uno inutiliza un control negativo
 
+**CERRADA EN LO EJECUTABLE (2026-12-31), por la línea de integración que la recibió.** Los dos pines quedan adaptados
+con su razón escrita donde se leen, y lo que importaba se comprobó en las dos direcciones: el control negativo
+`test_e1` vuelve a **pasar sin la vista previa y fallar con ella**, que es su trabajo y que con el pin roto no podía
+hacer, porque `assert` corta en la primera afirmación y la segunda --la que se pone en rojo bajo la vista previa--
+nunca se ejecutaba. La forma adoptada es la que esta misma jornada dejó escrita: no se fija **cuál** es la etapa más
+nueva, sino que la etapa sobre la que se midió sigue **en** el linaje; así el pin no vuelve a envejecer cuando otra
+línea abra una etapa. Lo registrado abajo es el diagnóstico original, que se conserva.
+
 **ABIERTA (2026-12-31), previa a esta línea y medida contra la base `3a214f7e`.** Es otra instancia de `TD-860` —«un
 nombre de etapa no es parte del contrato de etapa, y cada enmienda nueva rompe a sus lectores»— y de la lección que
 `test_phase2_amendment_6_lineage.py` ya dejó escrita: «antes era `CORE_LINEAGE[-1]`, que al abrir la séptima pasó a
