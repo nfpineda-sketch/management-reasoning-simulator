@@ -177,9 +177,18 @@ def test_c2_the_acid_burden_does_not_hang_off_the_debt(accounts):
 
 
 def test_c3_every_coordinate_has_at_most_one_writer_per_quantity(gate):
-    """La lectura cruda de la compuerta: ningún par (cantidad, coordenada) tiene dos fuentes, en ninguna corrida."""
-    assert gate["runs_measured"] == M["gate_runs_measured"]
-    assert gate["routes_counted"] == M["gate_routes_counted"]
+    """La lectura cruda de la compuerta: ningún par (cantidad, coordenada) tiene dos fuentes, en ninguna corrida.
+
+    ADAPTADO el 2026-12-31 (TD-875): 10 -> 15 corridas por el censo de ACS de TD-597, y 182 -> 225 rutas por las dos
+    mitades a la vez -- la corrida de ACS pasó de 31 rutas con la referencia fija de la Fase 2 a 13 con el arribo del
+    paciente, y hay seis en vez de una (151 + 74 = 225, contra 151 + 31 = 182). El total de rutas deja de leerse como
+    un literal suelto y se **deriva** de la suma por corrida, que es la raíz del defecto. Lo que esta prueba protege
+    -- que ninguna corrida tenga dos fuentes para la misma coordenada -- es idéntico y se comprueba en las quince.
+    """
+    assert gate["runs_measured"] == M["gate_runs_measured"] == 15      # antes 10
+    assert gate["runs_measured"] == len(gate["per_case"]), "el censo y las corridas medidas no son el mismo número"
+    assert gate["routes_counted"] == M["gate_routes_counted"] == 225   # antes 182
+    assert gate["routes_counted"] == sum(row["routes_counted"] for row in gate["per_case"].values())
     for key, row in gate["per_case"].items():
         assert row["widest_route_count"] <= sc.MAX_ROUTES_PER_MECHANISM, (key, row["duplicate_routes_to_a_coordinate"])
 
@@ -350,13 +359,30 @@ def test_g2_participation_is_demonstrated_by_the_pair_and_not_by_activation(caus
             == len(causal["demonstrated_by_intervention_and_counterproof"]))
 
 
-def test_g3_no_single_pathway_carries_the_whole_observable_effect_of_any_order(causal):
-    """Resultado, no fallo: ninguna orden de las seis familias llega al residente por **una sola** vía común. El
-    oxígeno mueve la SpO2 por la capa derivada sin pasar por ninguna, y las órdenes de la hemorragia digestiva mueven
-    cinco vías a la vez. Por eso la contraprueba compara la **diferencia** que la orden hace y no la trayectoria."""
-    assert causal["whole_effect_removed_by_the_ablation"] == ()
+def test_g3_one_single_pathway_does_carry_the_whole_observable_effect_of_one_order(causal):
+    """**LA AFIRMACIÓN PUBLICADA CAMBIÓ, y no por un conteo.** Decía: ninguna orden de las seis familias llega al
+    residente por **una sola** vía común. Hoy **una** sí, y la causa está medida: el representante de la familia de
+    ACS dejó de ser `acs_70f_left_main` y pasó a ser `acs_54m_inferior`, porque este análisis toma
+    `adapter.cases[0]` y `TD-597` declaró los seis pacientes del banco. En el paciente nuevo, el reloj de reperfusión
+    del motor mueve `L <- lung_water_clearance` y **quitarle su propio escritor borra el efecto entero** de esa orden;
+    en el anterior, esa misma vía se ejercía y su ablación no movía un bit. No es la sonda sintética y no es el
+    tamaño del censo: es **otro paciente** (comprobado revirtiendo sólo el censo: la vía vuelve a su categoría de
+    antes).
+
+    Lo que esto NO cambia: el método. La contraprueba sigue comparando la **diferencia** que la orden hace y no la
+    trayectoria, y es justo ese método el que detecta el caso nuevo en vez de taparlo. El oxígeno sigue moviendo la
+    SpO2 por la capa derivada sin pasar por ninguna vía común y las órdenes de la hemorragia digestiva siguen moviendo
+    cinco a la vez: ninguna de las dos lecturas se tocó.
+    """
+    assert causal["whole_effect_removed_by_the_ablation"] == ("L <- lung_water_clearance@acs",)   # antes ()
     assert len(causal["whole_effect_removed_by_the_ablation"]) == M[
-        "orders_whose_whole_observable_effect_one_pathway_carries"]
+        "orders_whose_whole_observable_effect_one_pathway_carries"] == 1
+    cell = causal["per_pathway"]["L <- lung_water_clearance"]["acs"]
+    assert cell["case_id"] == "acs_54m_inferior", "antes de TD-597 el representante era acs_70f_left_main"
+    assert cell["orders_that_move_the_pathway"] == ("(reperfusion_at)",)
+    assert cell["orders_whose_effect_the_ablation_removes_entirely"] == ("(reperfusion_at)",)
+    # y las otras familias siguen sin tener ninguna: la afirmación cambió en UNA, no en el conjunto
+    assert {key.split("@")[1] for key in causal["whole_effect_removed_by_the_ablation"]} == {"acs"}
 
 
 def test_g4_the_counterproof_is_not_vacuous():
@@ -372,26 +398,49 @@ def test_g4_the_counterproof_is_not_vacuous():
 
 def test_g5_a_pathway_that_fires_with_no_order_that_moves_it_has_no_pair_to_measure(causal):
     """La contraprueba ni se plantea donde no hay intervención: se **dice**, no se da por demostrada ni por refutada."""
-    assert len(causal["fires_with_no_order_that_moves_it"]) == M["pathways_that_fire_with_no_order_that_moves_them"]
+    # ADAPTADO el 2026-12-31 (TD-875): 8 -> 9. La que entra es `aux.metabolic_acid_burden <- acid_base@acs`, y no la
+    # trae el censo: la trae el arribo. Con la referencia fija de la Fase 2 (`arrival_oxygen_debt` 20,0 ·
+    # `arrival_lactate_excess` 2,1) una orden de la familia movía esa vía; con el arribo del paciente (0,0 y 0,0) no la
+    # mueve ninguna, así que no hay par que medir -- que es exactamente lo que esta prueba existe para **decir** en vez
+    # de dar por demostrado o por refutado. Las dos vías que nombra por su nombre no se tocaron.
+    assert len(causal["fires_with_no_order_that_moves_it"]) == M[
+        "pathways_that_fire_with_no_order_that_moves_them"] == 9                       # antes 8
     assert "aux.mechanics_efficiency <- respiratory_mechanics@asthma" in causal["fires_with_no_order_that_moves_it"]
     assert "L <- lung_water_clearance@pulmonary_edema" in causal["fires_with_no_order_that_moves_it"]
+    assert "aux.metabolic_acid_burden <- acid_base@acs" in causal["fires_with_no_order_that_moves_it"]
 
 
-def test_g6_the_published_asymmetry_is_reproduced_and_not_contradicted(causal):
-    """``L <- lung_water_clearance`` en ACS: la familia la ejerce y su ablación no mueve un bit. Lo midió la matriz y
-    esta lectura, que es otra, llega a lo mismo."""
-    assert causal["fires_and_the_ablation_changes_nothing"] == ("L <- lung_water_clearance@acs",)
+def test_g6_the_two_independent_readings_still_agree_even_though_the_published_asymmetry_is_gone(causal):
+    """LO QUE ESTA PRUEBA PROTEGE, y sigue entero: la matriz y esta lectura son **dos** mediciones distintas de
+    ``L <- lung_water_clearance`` en ACS y llegan a lo **mismo**.
+
+    ADAPTADO el 2026-12-31 (TD-875). La asimetría publicada -- «la familia la ejerce y su ablación no mueve un bit» --
+    **ya no se reproduce, porque ya no es verdad del paciente que se mide**: el representante de la familia pasó de
+    `acs_70f_left_main` a `acs_54m_inferior` cuando TD-597 declaró los seis casos del banco, y en el paciente nuevo
+    quitarle su propio escritor **sí** mueve el observable. Las dos lecturas se movieron **juntas**, que es la
+    propiedad que importa: la matriz dice ahora `CONTRIBUTION_DEMONSTRATED_BY_REMOVING_ITS_OWN_WRITER` y esta lectura
+    también. Si una se hubiera movido sin la otra, esto seguiría rojo.
+    """
+    assert causal["fires_and_the_ablation_changes_nothing"] == ()     # antes ("L <- lung_water_clearance@acs",)
     assert len(causal["fires_and_the_ablation_changes_nothing"]) == M[
-        "pathways_that_fire_and_whose_ablation_changes_nothing"]
+        "pathways_that_fire_and_whose_ablation_changes_nothing"] == 0
     published = mm.contribution()["L <- lung_water_clearance"]
-    assert published["per_family"]["acs"]["verdict"] == mm.ACTIVATED_NOT_DEMONSTRATED
+    assert published["per_family"]["acs"]["verdict"] == mm.DEMONSTRATED_BY_WRITER
+    assert causal["per_pathway"]["L <- lung_water_clearance"]["acs"]["ablation_verdict"] == published[
+        "per_family"]["acs"]["verdict"], "las dos lecturas dejaron de coincidir"
     assert "pulmonary_edema" in published["demonstrated_in"]
 
 
 def test_g7_the_ablation_the_brief_names_literally_is_exercised(causal):
     """«Retirarle su propio escritor» es la única ablación posible de una coordenada auxiliar compuesta de sumas, y
     aquí se usa para la disponibilidad central del opioide, que no tiene ninguna compuerta de perfil."""
-    assert len(causal["ablated_by_removing_its_own_writer"]) == M["pathways_ablated_by_removing_their_own_writer"]
+    # ADAPTADO el 2026-12-31 (TD-875): 1 -> 2. La segunda es `L <- lung_water_clearance@acs`, que admite la misma
+    # ablación desde que el representante de la familia es `acs_54m_inferior` (ver `test_g3` y `test_g6`). La celda que
+    # esta prueba examina de verdad -- la disponibilidad central del opioide, que no tiene ninguna compuerta de perfil
+    # -- no se movió ni un campo.
+    assert len(causal["ablated_by_removing_its_own_writer"]) == M[
+        "pathways_ablated_by_removing_their_own_writer"] == 2                           # antes 1
+    assert "L <- lung_water_clearance@acs" in causal["ablated_by_removing_its_own_writer"]
     cell = causal["per_pathway"]["aux.central_availability <- central_availability"]["opioid"]
     assert cell["ablation_writer_removed"] == "disease_module:p2u1-opioid"
     assert cell["orders_that_move_the_pathway"] == ("naloxone",)
