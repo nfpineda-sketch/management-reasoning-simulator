@@ -1,0 +1,105 @@
+{
+  "corrects_a_defective_measurement": false,
+  "generating_code_difference": {
+    "moved": [
+      "runtime_shadow_families.py"
+    ],
+    "the_declarations_piece_moves_by_construction": "test_family_census_figure_successor.py::declarations",
+    "unchanged": [
+      "clinical_core",
+      "phase5_families/trauma_haemorrhage.py",
+      "test_integration_levels_analysis.py"
+    ]
+  },
+  "is_a_new_integration": false,
+  "measured_now": {
+    "families_of_the_bank_without_an_adapter": [
+      "renal_colic"
+    ],
+    "families_with_active_mechanisms": 11,
+    "live_families": [
+      "gi_bleed",
+      "opioid"
+    ],
+    "registered_adapters": 11
+  },
+  "measured_on": {
+    "core_digest": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+    "core_version": "PHASE2_AMENDMENT_8",
+    "environment": "python3.11, sin red",
+    "lineage_status": "PHASE2_AMENDMENT_8 sigue CANDIDATE: este registro no la certifica ni la promueve",
+    "runtime_authority": false
+  },
+  "measurement": {
+    "changed": false,
+    "fields_that_differ": [],
+    "now": {
+      "families_of_the_bank_without_an_adapter": [
+        "renal_colic"
+      ],
+      "families_with_active_mechanisms": 11,
+      "live_families": [
+        "gi_bleed",
+        "opioid"
+      ],
+      "registered_adapters": 11
+    },
+    "stored": {
+      "families_of_the_bank_without_an_adapter": [
+        "renal_colic"
+      ],
+      "families_with_active_mechanisms": 11,
+      "live_families": [
+        "gi_bleed",
+        "opioid"
+      ],
+      "registered_adapters": 11
+    }
+  },
+  "measurement_changed": false,
+  "no_human_review_has_occurred": true,
+  "no_human_review_is_fabricated_here": true,
+  "nothing_here_is_clinically_validated": true,
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "clinical_core": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+      "phase5_families/trauma_haemorrhage.py": "2d5ca33e7befe573b87bf345dc78f78b58b5219c60984af66462a8d5651538a7",
+      "runtime_shadow_families.py": "fb357431a4a4d35235ecd8ee2ce88c45a800917503b984babd05f1a49da87562",
+      "test_family_census_figure_successor.py::declarations": "f11e14e6ece549a3601c478d84496f0729f88edc909a6d8b69b7df524a85a0a3",
+      "test_integration_levels_analysis.py": "05638e66d982eb6784a8c2b02bad9d43ab6e3bc5994e92fbbfb13cab59b82aae"
+    },
+    "generating_code_fingerprint": "611d7d296af317f48dfe4029b5ddf2437d8df78453ec37814b5017420c56baf3",
+    "grant_id": null,
+    "record_id": "FAMILY_CENSUS_FIGURE_MEASURED_V4",
+    "record_schema_version": 1,
+    "source_data_digest": "a9cc9b36f030f3c93efb01685aaf40268901342cbe70bcfd3141f252b4923441",
+    "source_snapshot_id": null,
+    "supersedes": {
+      "file_sha256": "1b3387798c2557a2bd85d3ba813b3b4f391c1ec9f82620fa0d2d80d49ce9c7dc",
+      "record": "docs/revision/PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json"
+    }
+  },
+  "record_digest": "7d19d3af2fb23f005152b15b53a46b8c4e283249553e26faa22066b9e866da7f",
+  "record_id": "FAMILY_CENSUS_FIGURE_MEASURED_V4",
+  "record_type": "MEASUREMENT_SUCCESSION",
+  "statement": "La cifra del censo de familias sigue siendo 11. Este sucesor existe porque el código generador se movió, no porque la medición lo hiciera.",
+  "supersedes": {
+    "certification_scope": "ninguno: ni el sucesor ni su antecesor certifican, promueven ni aprueban nada, y no hay ninguna revisión humana que pudiera transferirse porque ninguno la tuvo",
+    "file_sha256": "1b3387798c2557a2bd85d3ba813b3b4f391c1ec9f82620fa0d2d80d49ce9c7dc",
+    "record": "PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json",
+    "record_id": "FAMILY_CENSUS_FIGURE_MEASURED_V3",
+    "relation": "registro sucesor: misma medición, código generador posterior",
+    "the_ancestor_is_kept": "sí, byte a byte, y no se regenera",
+    "what_changed_in_the_code": "runtime_shadow_families.py, y sólo esa pieza: otras líneas la movieron después del sellado. `clinical_core` sigue siendo el núcleo vivo y las otras tres piezas no se movieron",
+    "what_changed_in_the_measurement": "nada: 11 familias con mecanismos activos, 11 adaptadores registrados, `renal_colic` la única del banco sin adaptador y `gi_bleed`/`opioid` las vivas, igual que el antecesor"
+  },
+  "the_three_figures_of_the_ancestor_are_untouched": {
+    "gi_bleed_active_mechanisms": 53,
+    "reachable_by_the_development_rule": 25,
+    "rule": "este sucesor nombra UNA cifra; las otras dos del registro anterior siguen vigentes tal cual"
+  },
+  "what_it_is_not": "no corrige el antecesor, no lo contradice y no publica una cifra nueva: el antecesor sigue siendo la representación que su propio código produjo, y su valor sigue siendo cierto. Tampoco es una certificación",
+  "why_a_successor_at_all": "el contrato de `docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md` no permite regenerar en el sitio: una representación nueva bajo código generador distinto es un registro sucesor, aunque lo medido sea idéntico"
+}

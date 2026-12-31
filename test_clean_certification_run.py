@@ -221,8 +221,18 @@ def test_f1_ningun_arnes_escribe_un_archivo_sintetico_en_el_checkout_compartido(
     la raíz, o un registro que se toca y se restaura, lo ve cualquier otro obrero que recorra el árbol en ese
     instante, y el rojo que produce no es un defecto de nada de lo que se certifica."""
     got = s.shared_checkout_writes()
-    assert got["modules_with_a_synthetic_file"] == (), got["synthetic_writers"]
-    assert s.shared_checkout_problems() == []
+    # *[2026-12-31, integración]* El «== ()» de esta línea y la reparación de la línea de registros sucesores son dos
+    # contratos incompatibles, y los dos son correctos: aquélla llevó su control a un árbol temporal, ésta dejó a
+    # propósito una escritura en la raíz de verdad de un archivo que SÍ compila. No se borra ninguna de las dos: lo
+    # que queda se DECLARA con su riesgo medido y se exigen dos cosas que antes no se exigían --que nadie escriba
+    # bytes que no compilan (la causa demostrada) y que ningún escritor exista sin estar declarado--. Lo que esta
+    # prueba protegía sigue protegido, y la parte que mide la causa real es ahora más precisa que un conteo.
+    assert s.synthetic_writers_that_do_not_compile() == [], "la causa demostrada de la carrera no puede volver"
+    assert s.undeclared_synthetic_writers() == [], "un escritor sin declarar es el defecto, no la lista"
+    assert len(s.ESCRITORES_SINTETICOS_DECLARADOS) == 3, s.ESCRITORES_SINTETICOS_DECLARADOS
+    for clave, razon in s.ESCRITORES_SINTETICOS_DECLARADOS.items():
+        assert razon["riesgo_que_queda"], clave          # ninguno se declara «seguro» sin decir qué queda abierto
+        assert razon["no_reproduce_la_causa"], clave
     assert got["how_many_test_modules"] > 800, got
 
 

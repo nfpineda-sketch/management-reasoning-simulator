@@ -721,6 +721,22 @@ def edge_matrix() -> list:
 
 
 # -- P3-433: the same history in the families the faculty named ------------------------------------------------------------------------------------
+def current_probes_record() -> dict:
+    """La representación de las sondas del tono cuyo CONTENIDO el código de hoy reproduce.
+
+    *[`TD-1059` · `TD-2251`, 2026-12-31]* Esto leía `ta.PROBES_PATH`, el ANTECESOR, y la comparación «¿se movió la vía
+    del tono?» se hacía contra un registro que el código de hoy ya no produce: `TD-597` hizo que el paciente de ACS
+    anclara su propio arribo y los números de ACS difieren desde entonces (`map_without` 77,7489 frente a 77,9869,
+    `map_gain` 10,0937 frente a 10,1096). El contrato del repositorio dice que bajo otro código el antecesor es
+    evidencia de lo que produjo OTRO código, así que compararse con él no responde la pregunta: la responde el
+    **sucesor sellado**, que es la representación de hoy. Falla CERRADO si no existe, en vez de devolver el antecesor
+    como si nada hubiera pasado. El antecesor **no se tocó** y sigue citado donde hace falta, por
+    `the_representation_the_faculty_reviewed`.
+    """
+    import test_tone_successor_analysis as sr
+    return sr.current_probes_record()
+
+
 def family_case(family: str) -> str:
     """The case the CERTIFIED probe record names for this family, not «the first case the adapter declares».
 
@@ -749,7 +765,8 @@ def family_run(family: str, sequence=FAMILY_SEQUENCE, witness: str | None = WITN
 def multifamily() -> dict:
     import runtime_shadow_families as fam
     import runtime_tone_support as ts
-    stored = ta.load(ta.PROBES_PATH)
+    stored = current_probes_record()
+    reviewed = ta.load(ta.PROBES_PATH)
     history = tuple((minute, 0.0 if rate is None else rate) for minute, _operation, rate in FAMILY_SEQUENCE)
     expected = closed_form(history, EDGE_MINUTES)
     families, series_by_family = {}, {}
@@ -775,8 +792,14 @@ def multifamily() -> dict:
             # with the reader declared the support is TRACKED (0 instead of not tracked): every reading and every other part of the state is the same, as the certified test of P3-396 states it
             "no_tone_action_the_trajectory_is_unchanged": _readings(quiet) == _readings(registered) and all((row["support"] or 0.0) == 0.0 for row in quiet["rows"])
             and not quiet["gaps"] and not quiet["failures"],
+            # `TD-2251`: la igualdad se mide contra la representación VIGENTE, y la diferencia con la que la
+            # persona docente revisó se REGISTRA al lado en vez de desaparecer. Las dos cosas son ciertas y dicen
+            # cosas distintas: que nada se movió desde el sucesor, y que entre el sucesor y el antecesor sí se movió.
             "the_certified_single_start_is_unchanged": {"writer": [type(item).type_name for item in writers_of(single)], "observed_now": seen,
-                                                        "equal_to_the_certified_probe_record": seen == stored["family_probes"][family]["witnesses"][WITNESS]["observed"]},
+                                                        "representation": stored["provenance"]["record_id"],
+                                                        "equal_to_the_certified_probe_record": seen == stored["family_probes"][family]["witnesses"][WITNESS]["observed"],
+                                                        "the_representation_the_faculty_reviewed": reviewed["provenance"]["record_id"],
+                                                        "equal_to_the_representation_the_faculty_reviewed": seen == reviewed["family_probes"][family]["witnesses"][WITNESS]["observed"]},
             "educational_promotion": "BLOCKED (COMMON_TONE_PUMP_DEPENDENCE_NOT_YET_VALIDATED)" if family in PUMP_LIMITED else "NOT_CLAIMED (a development probe)"}
     synthetic = low_tone()
     ok = (all(item["orders"] == [ts.STARTED, ts.INCREASED, ts.DECREASED, ts.STOPPED] and item["writers"] == [ts.NorepinephrineRateHistory.type_name] and not item["gaps"] and not item["failures"]
@@ -805,7 +828,7 @@ def low_tone() -> dict:
     plain, infused = ig.run(anchors, burden, 40, declared), ig.run(anchors, burden + (writer,), 40, declared)
     a, b = plain.derived(), infused.derived()
     series = [state.aux.vasoconstrictor_support or 0.0 for state in infused.states]
-    stored = ta.load(ta.PROBES_PATH)["core_probes"]["distributive"]
+    stored = current_probes_record()["core_probes"]["distributive"]
     again = json.loads(json.dumps(ta.core_distributive(WITNESS)))
     gain = {minute: b[minute].pressure_rel - a[minute].pressure_rel for minute in (10, 17, 24, 30, 40)}
     out = {"probe": "SYNTHETIC_ONLY: clinical_core.distributive_tone probe anchors and scripted burden; no authored case and no family adapter",

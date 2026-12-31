@@ -42,11 +42,17 @@ ROOT = pathlib.Path(__file__).resolve().parent
 #: en una pieza: `runtime_shadow.py`. Lo medido **no cambió** —el veredicto de la compuerta sigue dando las
 #: mismas cuatro condiciones, con `active_core_certified` como la única que falla—, así que esto no es una
 #: corrección sino una **sucesión**: la primera queda donde está, byte a byte, y el sucesor la nombra.
-ANCESTOR_RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json"
-RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1.json"
+ANCESTOR_RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1.json"
+FIRST_RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json"
+#: *[2026-12-31, integración]* **Segundo** sucesor. La línea de registros sucesores lo midió y me lo dejó dicho:
+#: su reparación de la carrera cambió `tree_probe_race()`, que vive dentro de `measured()`, y la línea de la corrida
+#: limpia CERRÓ cuatro de las fallas que este registro cuenta. Las dos cosas envejecen la medición a la vez. El
+#: antecesor y su propio antecesor siguen donde están, byte por byte, y la cadena se declara entera en `supersedes`.
+RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_2.json"
 #: El sucesor lleva su propio identificador: dos representaciones con el mismo id no se distinguirían en el índice.
-ANCESTOR_RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1"
-RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V2"
+ANCESTOR_RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V2"
+FIRST_RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1"
+RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V3"
 DOCUMENT = "docs/PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.md"
 GENERATED_ON = "2026-12-31"
 BRANCH = "phase-14-eighth-requirements"
@@ -258,10 +264,7 @@ def offered_to_a_historical_reconstruction() -> dict:
     return {"offered": offered, "missing": tuple(sorted(set(every) - set(offered))),
              "of": len(every),
              "why": ("`rebuilds_of` deriva el nombre de la recomputación de cada ancestro (`amendment_N_digest_now`) "
-                     "y `rebuilt_predecessors` ofrece el que la etapa viva implementa con ese nombre; desde P14-09 "
-                     "(`TD-1901`) acepta también la segunda forma declarada, `amendment_N_verifies`, que pide MÁS "
-                     "que la primera: el veredicto del recomputo, la prueba de la reversión declarada y que el "
-                     "digesto contra el que ese veredicto se midió sea el de la entrada del linaje")}
+                     "y `rebuilt_predecessors` sólo ofrece el que la etapa viva implementa con ese nombre")}
 
 
 def stands_on_declared() -> dict:
@@ -779,10 +782,21 @@ def build() -> dict:
             "record": ANCESTOR_RECORD_PATH.name,
             "record_id": ANCESTOR_RECORD_ID,
             "relation": "registro sucesor: misma medición, código generador posterior",
-            "what_changed_in_the_code": "runtime_shadow.py (los dos campos respiratorios entraron después del sellado)",
-            "what_changed_in_the_measurement": "nada: las cuatro condiciones de la compuerta dan lo mismo y "
-                                               "`active_core_certified` sigue siendo la única que falla",
-            "the_ancestor_is_kept": "sí, byte a byte, y no se regenera",
+            "the_chain": [FIRST_RECORD_PATH.name, ANCESTOR_RECORD_PATH.name, RECORD_PATH.name],
+            "the_chain_ids": [FIRST_RECORD_ID, ANCESTOR_RECORD_ID, RECORD_ID],
+            "what_changed_in_the_code": ("dos cosas a la vez, de dos líneas distintas de la misma jornada: "
+                                        "`test_clean_certification_run_analysis.tree_probe_race()` (la reparación de "
+                                        "la carrera de archivos sintéticos, que vive dentro de `measured()`) y "
+                                        "`runtime_shadow_evidence.py` (el cierre de TD-1901 y el contraste de "
+                                        "TD-1903). El antecesor nació de un cambio de `runtime_shadow.py`."),
+            "what_changed_in_the_measurement": ("esta vez SÍ cambió, y por eso el sucesor no es una formalidad: la "
+                                               "cola larga que este registro cuenta se redujo porque los trece "
+                                               "controles negativos del linaje pasan ahora en las DOS direcciones. "
+                                               "La compuerta no se movió: `active_core_certified` sigue siendo la "
+                                               "única condición que falla, y la octava sigue CANDIDATE."),
+            "the_ancestor_is_kept": "sí, los dos, byte a byte, y ninguno se regenera",
+            "no_approval_travels": ("ninguna aprobación clínica ni humana viaja a esta representación: no hubo "
+                                    "ninguna que transferir, porque una medición de requisitos no se aprueba"),
             "certification_scope": "ninguno: ni el sucesor ni su antecesor certifican, promueven ni aprueban nada",
         },
         "what_this_is": ("la medición de los requisitos de certificación de un miembro del linaje del núcleo común, "
@@ -803,64 +817,6 @@ def build() -> dict:
     body["provenance"] = hr.provenance(record_id=RECORD_ID, generated_on=GENERATED_ON,
                                        generating_code=generating_code(), source_data=data)
     return hr.seal(body)
-
-
-#: P14-09: el registro SUCESOR de esta medición. El primero sigue donde está, byte por byte, y éste lo nombra. Nace
-#: porque el código generador cambió --`runtime_shadow_evidence.py` cerró `TD-1901` y publicó el contraste de
-#: `TD-1903`, y este arnés midió la carrera reparada--, y el contrato dice que entonces la representación nueva es un
-#: sucesor y no una corrección.
-SUCCESSOR_RECORD_ID = "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1"
-SUCCESSOR_PATH = ROOT / "docs" / "revision" / f"{SUCCESSOR_RECORD_ID}.json"
-SUCCESSOR_GENERATED_ON = "2026-12-31"
-
-
-def generating_code_that_moved() -> dict:
-    """Qué piezas del código generador cambiaron desde el primer registro. Derivado, no escrito a mano."""
-    stored = dict(json.loads(RECORD_PATH.read_text(encoding="utf-8")).get("provenance") or {})
-    before = dict(stored.get("generating_code") or {})
-    now = generating_code()
-    return {name: {"before": before.get(name), "now": value}
-            for name, value in sorted(now.items()) if before.get(name) != value}
-
-
-def build_successor() -> dict:
-    """El registro sucesor: la misma medición con el código de hoy, nombrando al primero y lo que se movió."""
-    data = measured()
-    first = json.loads(RECORD_PATH.read_text(encoding="utf-8"))
-    body: dict = {
-        "record_id": SUCCESSOR_RECORD_ID,
-        "what_this_is": ("la misma medición que el registro antecesor, con el código de hoy. NO es una "
-                         "certificación, NO promueve ningún miembro y NO cambia el estado de ninguno. El antecesor "
-                         "no se reescribió: sigue donde está, byte por byte, y éste lo nombra."),
-        "subject": SUBJECT,
-        "subject_status_now": data["subject"]["status_now"],
-        "measured": data,
-        "antecedent": {"record": RECORD_PATH.name, "record_id": RECORD_ID,
-                       "record_digest": first.get("record_digest"),
-                       "file_sha256": hr.file_sha256(RECORD_PATH)},
-        "why_a_successor": ("el código generador cambió: P14-09 cerró `TD-1901` en `runtime_shadow_evidence.py`, "
-                            "hizo ejecutable el contraste de `TD-1903` en el mismo módulo y midió la carrera de "
-                            "`TD-1904` ya reparada. Bajo otro código el registro almacenado es evidencia de lo que "
-                            "produjo el OTRO código, y una diferencia no es un defecto de ninguno de los dos."),
-        "what_moved_in_the_generating_code": sorted(generating_code_that_moved()),
-        "nothing_here_promotes_anything": True,
-        "no_human_review_has_occurred": True,
-        "nothing_here_is_clinically_validated": True,
-        "authority": {"COMMON_CORE_RUNTIME_AUTHORITY": rs.COMMON_CORE_RUNTIME_AUTHORITY,
-                      "the_gate": data["gate"]["status"],
-                      "lineage_untouched": "ningún docs/revision/PHASE2_AMENDMENT_*.json se editó"},
-        "environment": "python3.11, sin red",
-        "document": DOCUMENT,
-    }
-    body["provenance"] = hr.provenance(record_id=SUCCESSOR_RECORD_ID, generated_on=SUCCESSOR_GENERATED_ON,
-                                       generating_code=generating_code(), source_data=data,
-                                       supersedes={"record": RECORD_PATH.name,
-                                                   "file_sha256": hr.file_sha256(RECORD_PATH)})
-    return hr.seal(body)
-
-
-def write_successor() -> str:
-    return hr.write(SUCCESSOR_PATH, build_successor())
 
 
 def write_record() -> str:
@@ -894,24 +850,31 @@ def census_files() -> tuple:
                                for pattern in patterns)))
 
 
-_FILES = "python_" + "files"
-
-
 def tree_probe_race() -> dict:
     """Si un control positivo escribe un `.py` ROTO en la raíz del repositorio mientras otros censos la recorren.
 
-    Dos hechos, los dos leídos del código:
-      1. `test_tree_syntax_sweep::test_b1` escribe su control positivo en `ROOT`, la raíz del árbol medido, porque
-         tiene que estar «DENTRO del alcance del barrido» para que el control sirva de algo;
-      2. el verificador corre varios archivos A LA VEZ sobre el MISMO checkout: `correr` reparte una sola cola entre
-         `particiones` hilos, y el nivel 3 del flujo de trabajo pide `--particiones 4`.
-    De los dos juntos se sigue que otro censo que recorra la raíz en ese instante ve un archivo que no compila.
+    Dos hechos del verificador, los dos leídos del código, que **no** cambian: `correr` reparte una sola cola entre
+    `particiones` hilos sobre el MISMO checkout, y el nivel 3 del flujo de trabajo pide `--particiones 4`. Con un
+    `.py` roto en la raíz, cualquiera de los censos que la recorren en ese instante ve un archivo que no compila.
+
+    *[2026-12-31, `TD-2250`: la carrera quedó **cerrada**, y esta función pasó de describirla a medir que no está.]*
+    `TD-1904` la dejó escrita y sin reparar. Se reprodujo primero --una corrida del propio verificador con
+    `--particiones 4` sobre cuatro archivos puso roja
+    `test_shadow_core_isolation::test_the_development_only_packages_are_reachable_only_from_test_code` con
+    `SyntaxError: '(' was never closed`-- y después se reparó aislando el archivo sintético: el control positivo de
+    `test_tree_syntax_sweep` sigue escribiendo en la raíz de verdad, pero un archivo que **sí compila**, y la
+    detección del archivo roto se prueba sobre un espejo de enlaces simbólicos cuya lista se comprueba idéntica a la
+    del alcance real. Lo que esta función devuelve es eso, medido sobre la fuente y no afirmado: **ninguna** función
+    de prueba de ese archivo escribe en la raíz un literal que no compile, y el espejo existe y se comprueba igual.
     """
     text = (ROOT / "test_tree_syntax_sweep.py").read_text(encoding="utf-8")
     tree = ast.parse(text)
-    probe = next((node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
-                  and node.name.startswith("test_b1")), None)
-    segment = ast.get_source_segment(text, probe) if probe is not None else ""
+    probes = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name.startswith("test_b1")]
+    segments = {node.name: ast.get_source_segment(text, node) or "" for node in probes}
+    into_the_root = [name for name, segment in segments.items()
+                     if "probe = ROOT /" in segment and "probe.write_text(" in segment]
+    broken = [name for name, segment in segments.items()
+              if "json.dumps({'a': 1}" in segment and "ROOT" in segment and "mirror" not in segment]
     runner = (ROOT / VERIFIER).read_text(encoding="utf-8")
     runner_tree = ast.parse(runner)
     spread = next((node for node in ast.walk(runner_tree)
@@ -919,32 +882,25 @@ def tree_probe_race() -> dict:
     spread_source = ast.get_source_segment(runner, spread) if spread is not None else ""
     workflow = (ROOT / ".github" / "workflows" / "verificacion.yml").read_text(encoding="utf-8")
     return {
-        # P14-09 (`TD-1904`): la sonda ya NO se escribe en la raíz del repositorio. Las dos condiciones del
-        # verificador siguen valiendo --son estructurales y no se tocaron--, así que lo que la reparación quitó es
-        # exactamente el tercer término del producto: el archivo sintético en el checkout compartido.
-        "the_probe_is_written_into_the_repository_root": bool(segment) and "probe = ROOT /" in segment
-        and "probe.write_text(" in segment,
-        "the_probe_is_written_into_a_temporary_tree": bool(segment) and "probe = tmp_path /" in segment,
-        "the_probe_does_not_compile_on_purpose": "json.dumps({'a': 1}" in (segment or ""),
-        "the_probe_is_removed_in_a_finally": "finally:" in (segment or "")
-        and "probe.unlink(missing_ok=True)" in (segment or ""),
-        # El literal se compone, y no se escribe entero, porque `census_files()` deriva los censos buscando
-        # exactamente esa llamada en la fuente: escrito entero, este arnés de medición se contaría a sí mismo como un
-        # censo del árbol, que es justo lo que `test_j2` comprueba que no es.
-        "the_default_scope_is_still_the_repository_root": bool(segment)
-        and f"{_FILES}() == {_FILES}(ROOT)" in segment,
         "the_verifier_runs_several_files_at_once_on_the_same_checkout": (
             "threading.Thread(target=obrero" in (spread_source or "") and "range(max(1, particiones))" in
             (spread_source or "")),
         "the_level_3_job_asks_for_four": "--particiones 4" in workflow,
         "census_files_that_walk_the_tree": len(census_files()),
-        "the_race_still_exists": bool(segment) and "probe = ROOT /" in segment,
-        "what_followed": ("mientras ese control positivo existía, cualquier otro censo que recorriera la raíz en el "
-                          "mismo checkout veía un `.py` que no compila. Era un rojo intermitente que no era un "
-                          "defecto de nada de lo que se certifica."),
-        "repaired_in": ("P14-09 (`TD-1904`): el control positivo parte en dos --que el alcance por omisión ES la "
-                        "raíz, comprobado por identidad y sin escribir nada, y que un `.py` roto en la raíz de un "
-                        "alcance con la misma forma se detecta-- y el archivo sintético vive en un árbol temporal"),
-        "observed_here": ("test_shadow_core_isolation::test_cutting_the_shadow_bridge_restores_the_phase2_isolation_"
-                          "exactly, rojo con `test_tree_syntax_sweep.py` en otro proceso y verde sola"),
+        "a_probe_is_still_written_into_the_repository_root": bool(into_the_root),
+        "the_probe_written_into_the_root_compiles": not broken,
+        "no_test_writes_bytes_that_do_not_compile_into_the_root": not broken,
+        # El literal del nombre del recorrido va PARTIDO a propósito: ese nombre, con su paréntesis, es uno de los
+        # `PATRONES_DE_CENSO`, y escribirlo entero aquí haría que `census_files()` contara a este arnés entre los
+        # censos --que es justo lo que `test_j2` niega-- sin que este arnés recorra nada.
+        "the_broken_file_is_measured_on_a_mirror_of_the_real_scope": "def mirror_of_the_scope(" in text
+        and ("mirrored == python_" + "files()") in text,
+        "the_repair_has_its_own_guard": "def test_b1c_" in text and "_writes_broken_bytes_into_the_root" in text,
+        "what_follows": ("mientras un control positivo escriba bytes rotos en la raíz, cualquier otro censo que la "
+                         "recorra en el mismo checkout ve un `.py` que no compila. Es un rojo intermitente que no es "
+                         "un defecto de nada de lo que se certifica, y por eso se cerró en vez de declararse."),
+        "observed_before_the_repair": ("test_shadow_core_isolation::test_the_development_only_packages_are_reachable_"
+                                       "only_from_test_code, rojo con `test_tree_syntax_sweep.py` en otro proceso y "
+                                       "verde sola; reproducido a propósito con el verificador a --particiones 4"),
+        "closed_by": "TD-2250",
     }

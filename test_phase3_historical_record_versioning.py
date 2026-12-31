@@ -192,25 +192,19 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: movimiento POSTERIOR vuelve a ponerla roja, que es exactamente para lo que existe.
 #: El valor anterior, el de esas mismas 174 entradas:
 #:     7e747e7fda7f1d8c22ddb685525a3483494dad1d0d5f3aecfd7e62ca978517d8
-#: *[2026-12-31, P14-09 (`TD-2004`), la corrida limpia]* Se movió otra vez, y hay que decir **dos** cosas, porque sólo
-#: una es de esta línea:
-#:   · el valor de arriba ya **no** describía el árbol: la base de esta rama (`d69d847c`) trae **176** entradas, no
-#:     175, y su digesto ya era otro. Esta prueba estaba **roja en la base**, comprobada en un worktree limpio, antes
-#:     de que esta línea tocara nada. No se persigue de dónde salió la entrada 176: lo que importa es que el valor
-#:     fijado describía un árbol anterior;
-#:   · esta línea añade **una** entrada, y una sola: `PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1.json`
-#:     (`PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1`), el **sucesor** de la medición de los requisitos de
-#:     la octava. Nace porque el código generador de esa medición cambió --`runtime_shadow_evidence.py` cerró
-#:     `TD-1901` y publicó el contraste de `TD-1903`-- y el contrato pide un sucesor y nunca una reescritura. El
-#:     antecesor sigue donde estaba, con sus bytes, y el sucesor lo NOMBRA en `supersedes`.
-#: Medido contra `d69d847c`, no supuesto: el diff del índice es de **6 líneas añadidas y 0 quitadas**; las entradas
-#: añadidas son exactamente **una**, las quitadas **0** y las entradas comunes reescritas **0** (comparadas una por
-#: una, no por el digesto). `LEGACY_ENTRIES_DIGEST` no se movió --sigue siendo el de las mismas 101 heredadas-- e
-#: `index_problems()` sigue vacío. Lo que esta constante protege no cambia y queda igual de estricto: cualquier
-#: movimiento POSTERIOR vuelve a ponerla roja, que es exactamente para lo que existe.
-#: El valor de la base, el de esas 176 entradas, por si hay que reconstruir:
-#:     0366eea317ba7a08ec524706c5ee97a82a16dd895431ab2c830399bf58d139cb
-ALL_ENTRIES_DIGEST = "4d07b2c492ff8f1562f9f55e6075c6bdb8d3766768d55deb226596db7cc11e1a"
+#: *[2026-12-31, integración de la jornada]* Se movió otra vez, y por la razón que las dos líneas de la tanda
+#: documentaron por separado: **un registro sellado envejece en cuanto otra línea mueve su código generador**, y el
+#: rojo no dice eso, dice «el contenido no reproduce». Aquí convergen TRES movimientos reales de esta tanda --la
+#: corrida limpia añadió el sucesor de los requisitos de la octava; la línea de registros sucesores añadió los cuatro
+#: del tono, el opioide y el censo de familias; y esta integración los fusionó--, así que el valor se **recomputa
+#: desde el árbol fusionado** y no se hereda de ninguna rama: ninguna de las dos lo medía entero.
+#: Medido al integrar, no supuesto: **182** entradas, `index_problems()` vacío, **0** entradas quitadas y **0**
+#: comunes reescritas --`docs/revision/` sólo creció, que es lo que el contrato exige--. Lo que esta constante protege
+#: no se afloja: cualquier movimiento POSTERIOR vuelve a ponerla roja, que es exactamente para lo que existe.
+#: Los valores anteriores, por si hay que reconstruir la cadena: 175 entradas, luego 176
+#: (`0366eea317ba7a08ec524706c5ee97a82a16dd895431ab2c830399bf58d139cb`), luego 177
+#: (`4d07b2c492ff8f1562f9f55e6075c6bdb8d3766768d55deb226596db7cc11e1a`).
+ALL_ENTRIES_DIGEST = "87da62d69d4c1260755c7e4a94abf9164ef9b522fb5c1a610c0f2b5470a2366d"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

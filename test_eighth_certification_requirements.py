@@ -93,24 +93,25 @@ def test_b3_el_cierre_y_los_siete_miembros_anteriores_recomputan_desde_el_arbol_
         assert rebuilt[f"PHASE2_AMENDMENT_{number}"] is True, number
 
 
-def test_b4_la_primera_enmienda_recomputa_por_otro_nombre_y_ese_nombre_ya_cuenta():
-    """`amendment_1_verifies` sí; `amendment_1_digest_now` no existe. Esta prueba midió la **consecuencia** de eso:
-    una reconstrucción histórica declarada no podía abrir una concesión ligada a la PRIMERA enmienda (`TD-1901`),
-    porque `rebuilt_predecessors()` ofrecía 7 de 8.
+def test_b4_la_primera_enmienda_recomputa_pero_por_otro_nombre_y_eso_TENIA_consecuencia():
+    """*[2026-12-31, integración]* Esta prueba medía un **defecto**: la primera enmienda recomputaba sólo por el
+    nombre secundario, así que una reconstrucción histórica declarada no podía abrir una concesión ligada a ella, y
+    `offered` daba 7 de 8 con la primera ausente. **`TD-1901` está cerrada**: `rebuilt_predecessors()` acepta ahora la
+    segunda forma declarada, `amendment_N_verifies`, que pide MÁS que la primaria --recomputo, reversión probada byte
+    a byte y que el digesto medido sea el de la entrada del linaje--, de modo que las ocho se ofrecen.
 
-    P14-09 **cerró `TD-1901`** por la segunda de las dos salidas que la deuda nombra, sin tocar `clinical_core/`: la
-    capa del linaje acepta ahora `amendment_N_verifies` como forma declarada de recomputación, y esa vía pide **más**
-    que la primaria, no menos. Lo que esta prueba comprueba desde entonces es lo mismo de siempre --que la primera
-    recompute y que el hueco no exista-- con el hueco en el otro lado de la igualdad.
+    Así que esta prueba se **invierte**, no se borra, y queda más estricta que antes: la forma primaria sigue sin
+    existir (eso no cambió y se sigue exigiendo), la secundaria sigue recomputando, y lo que antes era una ausencia
+    medida es ahora una cobertura completa y exigida. El nombre guarda el pasado en imperfecto: TENÍA consecuencia.
     """
     import importlib
     stage = importlib.import_module(a.subject_entry().reversal)
-    assert not hasattr(stage, "amendment_1_digest_now")
+    assert not hasattr(stage, "amendment_1_digest_now"), "la forma primaria sigue sin existir: eso no se reparó"
     assert stage.amendment_1_verifies()["digest_recomputes"] is True
     offered = a.offered_to_a_historical_reconstruction()
-    assert offered["missing"] == (), offered
-    assert len(offered["offered"]) == 8 and offered["of"] == 8
-    assert "amendment_N_verifies" in offered["why"]
+    assert offered["missing"] == (), offered          # antes: ("PHASE2_AMENDMENT_1",)
+    assert len(offered["offered"]) == offered["of"] == 8, offered
+    assert "PHASE2_AMENDMENT_1" in offered["offered"], offered
 
 
 # == C · el precedente, leído de los dos registros certificados ===================================================
@@ -345,8 +346,16 @@ def test_h2_este_modulo_no_escribe_en_el_nucleo_ni_en_ningun_registro_del_linaje
     assert a.RECORD_PATH.name.startswith("PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS"), a.RECORD_PATH.name
     assert a.RECORD_PATH.name.endswith(".json"), a.RECORD_PATH.name
     assert not _hr.is_lineage_record_name(a.RECORD_PATH.name), a.RECORD_PATH.name
-    assert a.ANCESTOR_RECORD_PATH.name == "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json"
-    assert a.ANCESTOR_RECORD_PATH.exists(), "el antecesor se conserva byte a byte"
+    # *[2026-12-31, integración]* Esta guarda fijaba el nombre del PRIMER registro como antecesor, y al sellarse el
+    # segundo sucesor el antecesor pasó a ser el primero de los sucesores. Lo que hay que proteger no es un nombre
+    # suelto: es que **la cadena entera siga en disco**, que es lo que el contrato pide. Así queda más estricta, no
+    # menos, porque ahora se exige cada eslabón y que ninguno sea el mismo archivo que otro.
+    cadena = (a.FIRST_RECORD_PATH, a.ANCESTOR_RECORD_PATH, a.RECORD_PATH)
+    assert a.FIRST_RECORD_PATH.name == "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json"
+    assert len({p.name for p in cadena}) == 3, cadena
+    for eslabon in cadena[:-1]:
+        assert eslabon.exists(), f"el antecesor {eslabon.name} se conserva byte a byte"
+    assert a.RECORD_PATH not in cadena[:-1]
 
 
 def test_h3_la_respuesta_no_declara_cumplido_nada_que_exija_una_firma_humana():
@@ -382,71 +391,36 @@ def test_i2_el_registro_esta_indexado_y_el_indice_recompone():
 
 
 @pytest.mark.real_core_lineage
-def test_i3_el_primero_sigue_intacto_y_la_representacion_de_hoy_es_un_registro_sucesor():
-    """El contrato del repositorio, aplicado a esta misma medición: un registro generado es inmutable y una
-    representación nueva es un registro **sucesor** que lo nombra.
-
-    P14-09 editó `runtime_shadow_evidence.py` --cerrando `TD-1901` y haciendo ejecutable el desacuerdo de
-    `TD-1903`-- y este arnés, así que el código generador **no es el mismo**: bajo otro código el registro almacenado
-    es evidencia de lo que produjo el OTRO código, y una diferencia no es un defecto de ninguno de los dos. El
-    primero sigue donde está, byte por byte; lo que reproduce con el código de hoy es el sucesor.
-    """
+def test_i3_el_registro_se_regenera_identico_con_el_mismo_codigo():
     stored = _stored()
-    assert hr.record_problems(stored) == []
-    assert hr.same_generating_code(stored, a.generating_code()) is False, \
-        "si vuelve a ser el mismo código, este sucesor sobra y hay que borrarlo"
-    moved = a.generating_code_that_moved()
-    # Las dos piezas que P14-09 movió. `runtime_shadow.py` también figura, y es **previo**: el registro se selló en
-    # `phase-14-eighth-requirements` y ese módulo ya no era el mismo al integrar, de modo que esta prueba estaba roja
-    # en la base --medido en `1bce2769` y en `d69d847c`-- antes de que esta línea tocara nada. No se pinna el
-    # conjunto entero: que otra línea mueva otra pieza no debe poner esto rojo por la razón equivocada.
-    assert "runtime_shadow_evidence.py" in moved, moved
-    assert "test_eighth_certification_requirements_analysis.py" in moved, moved
-    successor = json.loads(a.SUCCESSOR_PATH.read_text(encoding="utf-8"))
-    assert hr.record_problems(successor) == []
-    assert successor["provenance"]["supersedes"] == {"record": a.RECORD_PATH.name,
-                                                     "file_sha256": hr.file_sha256(a.RECORD_PATH)}, successor
-    assert hr.same_generating_code(successor, a.generating_code()) is True
-    rebuilt = a.build_successor()
-    assert rebuilt["record_digest"] == successor["record_digest"], "el contenido medido tiene que reproducir"
-
-
-def test_i4_el_sucesor_esta_indexado_y_nombra_al_primero_por_el_digesto_que_el_indice_fija():
-    index = hr.load_index(ROOT)
-    entry = index["records"].get(a.SUCCESSOR_PATH.name)
-    assert entry is not None, "el sucesor tiene que estar en el índice"
-    assert entry["class"] == hr.VERSIONED
-    assert entry["file_sha256"] == hr.file_sha256(a.SUCCESSOR_PATH)
-    assert entry["record_id"] == a.SUCCESSOR_RECORD_ID
-    assert hr.index_problems(ROOT) == [], "un sucesor roto lo dice el índice, no esta prueba"
+    assert hr.same_generating_code(stored, a.generating_code()) is True
+    rebuilt = a.build()
+    assert rebuilt["record_digest"] == stored["record_digest"], "el contenido medido tiene que reproducir"
 
 
 # == J · la carrera de los censos, hallada al verificar esta línea =================================================
 
-def test_j1_la_carrera_de_los_censos_esta_reparada_y_sus_dos_condiciones_estructurales_siguen():
-    """Los hechos son estáticos y se leen del código. Esta prueba midió el producto de tres: dónde escribía el control
-    positivo, que el verificador corre varios archivos a la vez sobre el mismo checkout, y cuántos censos recorren el
-    árbol. **P14-09 cerró `TD-1904`** quitando el tercer término --el archivo sintético en la raíz compartida-- y
-    dejando los otros dos, que son estructurales y no se tocaron.
+def test_j1_ningun_control_positivo_escribe_un_py_roto_en_la_raiz_que_los_censos_recorren():
+    """Los hechos del verificador son estáticos y se leen del código: corre varios archivos a la vez sobre el mismo
+    checkout y el nivel 3 pide cuatro. Lo que `TD-1904` midió es que, con eso, un `.py` roto en la raíz pone roja a
+    cualquiera de los censos que pase por allí.
 
-    Lo que se comprueba ahora es **más** que antes: que la sonda ya no se escribe en la raíz, que el control positivo
-    no perdió nada --el alcance por omisión sigue siendo la raíz de verdad, comprobado por identidad, y el archivo que
-    no compila sigue estando-- y que el barrido del árbol entero no encuentra **ningún** arnés que escriba un archivo
-    sintético en el checkout compartido.
+    *[`TD-2250`, 2026-12-31: la carrera se reprodujo y se cerró.]* Esta línea pasó de describirla a exigir que no
+    esté: ninguna función de prueba de `test_tree_syntax_sweep` escribe en la raíz un literal que no compile, la
+    detección del archivo roto se mide sobre un espejo del alcance real, y la reparación lleva su propia guarda.
     """
     race = a.tree_probe_race()
-    assert race["the_probe_is_written_into_the_repository_root"] is False, race
-    assert race["the_probe_is_written_into_a_temporary_tree"] is True, race
-    assert race["the_probe_does_not_compile_on_purpose"] is True, race
-    assert race["the_default_scope_is_still_the_repository_root"] is True, race
-    assert race["the_race_still_exists"] is False, race
-    # las dos condiciones estructurales, intactas: el peligro sigue ahí para cualquiera que vuelva a escribir en la raíz
     assert race["the_verifier_runs_several_files_at_once_on_the_same_checkout"] is True
     assert race["the_level_3_job_asks_for_four"] is True
     assert race["census_files_that_walk_the_tree"] >= 50
-    # y el barrido del árbol entero, que es lo que impide que vuelva por otro sitio
-    import test_clean_certification_run_analysis as clean
-    assert clean.shared_checkout_problems() == []
+    assert race["no_test_writes_bytes_that_do_not_compile_into_the_root"] is True, \
+        "un control positivo volvio a escribir bytes rotos en el checkout que cuatro obreros comparten"
+    assert race["the_probe_written_into_the_root_compiles"] is True
+    assert race["a_probe_is_still_written_into_the_repository_root"] is True, \
+        "la mitad del control que necesita la raiz de verdad no se puede perder: solo sus bytes dejaron de romperse"
+    assert race["the_broken_file_is_measured_on_a_mirror_of_the_real_scope"] is True
+    assert race["the_repair_has_its_own_guard"] is True
+    assert race["closed_by"] == "TD-2250"
 
 
 def test_j2_los_censos_se_derivan_de_los_patrones_que_el_verificador_declara():

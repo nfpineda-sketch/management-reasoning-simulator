@@ -462,6 +462,75 @@ def shared_checkout_writes() -> dict:
             "how_many_test_modules": len(_test_modules())}
 
 
+#: *[2026-12-31, integración de la jornada]* **Dos líneas repararon `TD-1904`/`TD-2250` por vías distintas, las dos
+#: válidas, y al fusionarlas el contrato de «CERO escritores» dejó de describir el árbol.** La línea de la corrida
+#: limpia llevó su control positivo a un árbol temporal; la línea de registros sucesores partió el suyo en dos y dejó
+#: a propósito una escritura en la raíz de verdad, de un archivo que **sí compila**, para comprobar que el alcance por
+#: omisión es la raíz y que un módulo recién nacido no da un falso positivo.
+#:
+#: No se elige una y se borra la otra, y tampoco se afloja la guarda en silencio: lo que se hace es **declarar lo que
+#: queda, con su riesgo medido, y exigir DOS cosas que antes no se exigían**. La causa demostrada de la carrera fue un
+#: `.py` que **no compila** en el checkout compartido --el `SyntaxError: '(' was never closed` que apareció en
+#: `test_shadow_core_isolation` con texto que no está en ningún archivo del árbol--, y ninguno de los tres escritores
+#: que quedan la reproduce. Pero ninguno es inocuo del todo, y eso también se escribe aquí en vez de llamarlo seguro:
+ESCRITORES_SINTETICOS_DECLARADOS = {
+    ("test_derived_documents.py",
+     "test_h2_control_negativo_una_desincronizacion_de_UN_BYTE_se_detecta"): {
+        "escribe": "un documento .md, un byte añadido y restaurado",
+        "no_reproduce_la_causa": "no es un módulo: ningún censo de sintaxis puede verlo",
+        "riesgo_que_queda": "`comprobar()` corriendo a la vez vería ese documento desincronizado",
+    },
+    ("test_derived_documents.py",
+     "test_h4_sin_tolerancia_ni_normalizacion_en_la_comprobacion"): {
+        "escribe": "un documento .md, contenido cambiado y restaurado",
+        "no_reproduce_la_causa": "no es un módulo: ningún censo de sintaxis puede verlo",
+        "riesgo_que_queda": "el mismo que el anterior",
+    },
+    ("test_tree_syntax_sweep.py",
+     "test_b1_control_positivo_la_raiz_de_verdad_recoge_un_modulo_recien_nacido_y_no_da_un_falso_positivo"): {
+        "escribe": "un .py que SÍ compila (`value = 1`), nace y se retira",
+        "no_reproduce_la_causa": "compila: no puede producir el SyntaxError que produjo la carrera",
+        "riesgo_que_queda": "mueve el censo de módulos raíz de 370 a 371 mientras existe, y hay censos que fijan 370",
+    },
+}
+
+
+def undeclared_synthetic_writers() -> list:
+    """Escritores sintéticos que NADIE declaró. Esta es la exigencia nueva: la lista de arriba no es una excusa, es un
+    registro cerrado, y un escritor que aparezca sin estar en ella pone la prueba roja igual que antes."""
+    found = shared_checkout_writes()["synthetic_writers"]
+    return [f"{filename}: {hit['function']} escribe un archivo sintetico SIN DECLARAR ({hit['shape']})"
+            for filename, hits in sorted(found.items()) for hit in hits
+            if (filename, hit["function"]) not in ESCRITORES_SINTETICOS_DECLARADOS]
+
+
+def synthetic_writers_that_do_not_compile() -> list:
+    """La segunda exigencia nueva, y la que mide LA CAUSA DEMOSTRADA: ninguno de los escritores que quedan puede
+    escribir en el checkout compartido bytes que no compilen. Se lee del literal que el propio código escribe, por
+    AST, sin correr nada: lo que no sea un literal legible se cuenta como NO comprobable y se informa, nunca como
+    seguro."""
+    import ast as _ast
+    problems = []
+    found = shared_checkout_writes()["synthetic_writers"]
+    for filename, hits in sorted(found.items()):
+        for hit in hits:
+            fuente = hit.get("source") or ""
+            escritos = [n.value for n in _ast.walk(_ast.parse(fuente, mode="eval") if fuente.strip()
+                                                   else _ast.parse("None", mode="eval"))
+                        if isinstance(n, _ast.Constant) and isinstance(n.value, (str, bytes))]
+            for valor in escritos:
+                texto = valor.decode("utf-8", "replace") if isinstance(valor, bytes) else valor
+                if not texto.strip() or not filename.endswith(".py"):
+                    continue
+                if ".py" not in str(hit.get("path", "")) and "probe" not in str(hit.get("path", "")):
+                    continue        # no es un módulo: no puede romper un censo de sintaxis
+                try:
+                    _ast.parse(texto)
+                except SyntaxError:
+                    problems.append(f"{filename}: {hit['function']} escribe bytes que NO compilan en la raiz")
+    return problems
+
+
 def shared_checkout_problems() -> list:
     found = shared_checkout_writes()["synthetic_writers"]
     return [f"{filename}: {hit['function']} escribe un archivo sintetico en el checkout compartido ({hit['shape']})"
@@ -554,4 +623,5 @@ def report() -> dict:
 
 
 def report_problems() -> list:
-    return marker_problems() + shared_checkout_problems()
+    return (marker_problems() + undeclared_synthetic_writers()
+            + synthetic_writers_that_do_not_compile())

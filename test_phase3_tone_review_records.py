@@ -23,6 +23,7 @@ import faculty_tone_review as ftm
 import historical_records as hr
 import test_tone_pathway_analysis as ta
 import test_tone_review_analysis as build
+import test_tone_successor_analysis as sr
 
 ROOT = Path(__file__).resolve().parent
 RECORD = json.loads(ftm.SET_PATH.read_text(encoding="utf-8"))
@@ -119,39 +120,61 @@ def test_c2_the_generating_code_names_the_certified_core_and_leaves_out_only_the
 # una enmienda esté abierta y sin certificar se salta sola, por el ESTADO REAL del linaje y no por una variable,
 # y con la vista previa de certificación CORRE, que es donde tiene que comprobarse.
 #
-# ESTA PRUEBA Y `test_c3b` SE QUEDAN ROJAS A PROPÓSITO desde el 2026-12-31 (`TD-888`), y lo que dicen es correcto: el
-# registro sellado `docs/revision/PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json` **ya no se reproduce** desde el
-# código de hoy. La causa está medida y es la misma de `TD-882`: `1e74fed4` (`TD-597`, 2026-12-29) hizo que el
-# adaptador de ACS anclara el arribo del propio paciente en vez de una referencia fija de la Fase 2. La divergencia
-# está acotada a UN escenario de los cinco -- `ACS`; `FR-F`, `SYNTH`, `PULM-EDEMA` y `PE` reproducen sin una sola
-# diferencia -- y dentro de él a UN campo, la serie de presión del núcleo común: al minuto 3 el código de hoy da
-# 103/66 (PAM 78) donde el registro guarda 104/66 (PAM 79). El arribo, la línea de tiempo, el caso y todo lo demás
-# del escenario son idénticos, porque la `sbp` 104 de aquella referencia fija coincidía con la de
-# `acs_70f_left_main` -- que es justo la coincidencia que `TD-597` dice que tapaba el defecto.
+# *[2026-12-31, `TD-2251`: estas dos pruebas estaban rojas A PROPÓSITO desde `TD-888`, y lo que decían era correcto.]*
+# `1e74fed4` (`TD-597`, 2026-12-29) hizo que el adaptador de ACS anclara el arribo del propio paciente en vez de una
+# referencia fija de la Fase 2, así que el registro sellado
+# `docs/revision/PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json` dejó de reproducirse bajo el código de hoy. El
+# contrato del repositorio ya decía qué hacer -- un registro generado es inmutable y una representación nueva es un
+# **sucesor** (`FD-RECORD-01..04`) -- y lo que faltaba era la autorización para sellarlo, porque a ese conjunto **una
+# persona docente sí lo revisó**. El mandato del 2026-12-31 la concede y pone su límite en la misma frase: «No
+# transfieras automáticamente una aprobación clínica histórica a una representación cuyos resultados cambiaron.»
 #
-# ESA CIFRA SE DA COMO MEDICIÓN Y NO COMO EQUIVALENCIA: que la diferencia sea de 1 mmHg no dice nada sobre si el
-# escenario sigue significando lo mismo, y esta línea no lo afirma. El registro lleva la revisión humana
-# multiescenario que `FD-TONE-RATIFY-01..09` ratificó, de modo que **no se reescribe**: una representación nueva es un
-# **sucesor**, y escribirlo -- con qué revisión humana queda ligado, y si la de 2026-11-18 se transfiere o no -- es una
-# decisión docente que no se toma aquí. Por eso no se mueve ninguna cifra y no se relaja ninguna comparación: la
-# prueba se queda roja diciendo exactamente lo que pasa. `test_c3b` cae detrás porque llama a `build()`.
-def test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_content_whatever_code_generated_its_provenance():
+# QUÉ CAMBIA AQUÍ, Y POR QUÉ NO ES AFLOJAR. La forma de la prueba es la MISMA que tenía -- una comparación de
+# CONTENIDO siempre, y la del registro sellado entero sólo bajo el mismo código generador --, y lo único que se
+# redirige es contra qué representación se compara el contenido: contra la que el código de hoy produce de verdad, que
+# es el sucesor. Comparar contra el antecesor bajo otro código es justo lo que el contrato prohíbe, porque el
+# antecesor es evidencia de lo que produjo OTRO código. Y se le AÑADEN tres exigencias que antes no existían: que ese
+# sucesor **exista** sellado e indexado, que nombre al antecesor por su digesto de archivo, y que declare que la
+# revisión humana **no viaja**. El antecesor se sigue comprobando por lo que es, byte a byte.
+def test_c3_the_content_regenerated_with_the_certified_calls_equals_the_current_representation():
     stored = {key: value for key, value in RECORD.items() if key not in ("provenance", "record_digest")}
-    assert build.reproduce() == stored
-    if hr.same_generating_code(RECORD, build.generating_code()):                    # and when the code is also the same, the whole sealed record is reproduced byte for byte
-        assert build.build() == RECORD
+    successor = sr.stored_set_successor()
+    current = {key: value for key, value in successor.items() if key not in ("provenance", "record_digest", "succession")}
+    assert sr.reproduce_set_successor() == current
+    if hr.same_generating_code(successor, sr.set_generating_code()):
+        assert sr.build_set_successor() == successor                 # y bajo el mismo código, el registro sellado entero
+    # el antecesor sigue siendo lo que era, byte a byte, y el sucesor lo nombra por su digesto de archivo
+    assert hr.record_problems(RECORD) == [] and RECORD["record_digest"] == ftm.PINNED_SET_DIGEST
+    assert stored == {key: value for key, value in json.loads(ftm.SET_PATH.read_text(encoding="utf-8")).items()
+                      if key not in ("provenance", "record_digest")}
+    assert successor["provenance"]["supersedes"] == {"record": ftm.SET_PATH.name, "file_sha256": hr.file_sha256(ftm.SET_PATH)}
+    assert successor["succession"]["certification_scope"]["the_human_review_does_not_travel"] is True
+    assert successor["succession"]["certification_scope"]["ratification_transferred"] is False
+    if hr.same_generating_code(RECORD, build.generating_code()):     # y si algún día el código volviera a ser el suyo
+        assert build.reproduce() == stored and build.build() == RECORD
 
 
-# PHASE2_AMENDMENT_5: por MARCA y no por `skipif`. Esta prueba REGENERA el contenido corriendo la sombra; mientras
-# una enmienda esté abierta y sin certificar se salta sola, por el ESTADO REAL del linaje y no por una variable,
-# y con la vista previa de certificación CORRE, que es donde tiene que comprobarse.
+# PHASE2_AMENDMENT_5: por MARCA y no por `skipif`, por la misma razón que `test_c3`.
+#
+# *[2026-12-31, `TD-2251`]* Lo que esta prueba afirma no cambia: una regeneración **no** se escribe en el sitio de un
+# registro que ya existe, y una representación nueva es un sucesor con su propio nombre. Lo que cambia es el material
+# sobre el que se prueba, que pasa a ser el que el código de hoy puede construir de verdad -- antes llamaba a
+# `build.build()`, que levanta porque el escenario de ACS ya no es igual a su fuente certificada --. Y se le AÑADE la
+# dirección que faltaba: que el refuso también protege el archivo REAL del antecesor, no sólo uno temporal.
 def test_c3b_a_regeneration_is_refused_in_place_a_new_representation_is_a_successor(tmp_path):
     other = tmp_path / "set.json"
     other.write_text(json.dumps({"x": 1}), encoding="utf-8")
-    sealed = build.build()
+    sealed = sr.build_set_successor()
     with pytest.raises(FileExistsError):
         hr.write(other, sealed)
     assert hr.write(tmp_path / "fresh.json", sealed) == hr.file_sha256(tmp_path / "fresh.json")
+    # y sobre el archivo REAL del antecesor: sus bytes no son los del sucesor, así que el refuso tiene que morder ahí
+    before = hr.file_sha256(ftm.SET_PATH)
+    assert json.dumps(sealed, indent=2, sort_keys=True, ensure_ascii=False) + "\n" != ftm.SET_PATH.read_text(encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        hr.write(ftm.SET_PATH, sealed)
+    assert hr.file_sha256(ftm.SET_PATH) == before, "el refuso tiene que ocurrir ANTES de escribir un solo byte"
+    assert json.loads(ftm.SET_PATH.read_text(encoding="utf-8")) == RECORD
 
 
 # -- the sources --------------------------------------------------------------------------------------------------------------------------------------------------------------------

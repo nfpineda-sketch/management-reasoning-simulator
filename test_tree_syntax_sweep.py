@@ -13,11 +13,24 @@ tipos, no ejecuta código, no excluye ningún archivo y no tiene lista de excepc
 archivo que no compila.
 
 EL CONTROL POSITIVO. Una guarda que no ve lo que dice ver no protege nada, que es justo el defecto que esta cierra.
-Por eso la prueba **rompe un archivo a propósito**, comprueba que el barrido lo señala, lo retira y comprueba que el
-barrido vuelve a estar limpio. Desde `TD-1904` (P14-09) ese archivo se escribe en un árbol temporal con la **misma
-forma** que el alcance real, y que el alcance por omisión sea la raíz de verdad se comprueba aparte y por identidad:
-la certificación corre cuatro archivos a la vez sobre el mismo checkout, y un `.py` que no compila en la raíz
-compartida ponía rojos a otros censos por una razón que no era un defecto de nadie.
+Por eso la prueba **rompe un archivo a propósito**, comprueba que el barrido lo señala y comprueba que el barrido
+vuelve a estar limpio al retirarlo.
+
+*[2026-12-31, `TD-1904` · `TD-2250`: los bytes rotos ya **no** se escriben en el checkout compartido.* Hasta hoy el
+control positivo escribía `_syntax_sweep_positive_control_<pid>.py` --que a propósito no compila-- en `ROOT`, la raíz
+de verdad, y lo retiraba en un `finally`. La ventana no era corta: el barrido con el archivo puesto recorre los ~1 500
+archivos del alcance, de modo que el `.py` roto vive en la raíz unos **4 segundos**. El verificador reparte una sola
+cola entre `particiones` hilos **sobre el mismo checkout** y el nivel 3 pide `--particiones 4`, así que cualquiera de
+los otros **56** censos que recorren el árbol en ese instante ve un archivo que no compila. *Demostrado, no supuesto*:
+una corrida del propio verificador con `--particiones 4` sobre cuatro archivos puso roja
+`test_shadow_core_isolation::test_the_development_only_packages_are_reachable_only_from_test_code` con
+`SyntaxError: '(' was never closed` sobre `value = json.dumps({'a': 1}`, texto que no está en ningún archivo del árbol.
+*La reparación no afloja el control: lo parte en dos y cada mitad pide **más** que antes.* `test_b1` sigue escribiendo
+en la raíz de verdad, pero un archivo que **sí compila**, y exige lo que el control anterior nunca exigía --que la
+lista de la raíz crezca en exactamente uno y que un módulo recién nacido **no** produzca un falso positivo--;
+`test_b1b` prueba la detección sobre un **espejo de enlaces simbólicos del alcance real**, cuya lista se comprueba
+**idéntica** a la de la raíz de verdad antes de romper nada, así que el archivo roto se mide contra los mismos ~1 500
+archivos de siempre y ni un byte roto toca el checkout compartido.]*
 """
 from __future__ import annotations
 
@@ -42,6 +55,25 @@ def python_files(root: Path = ROOT) -> tuple:
         for path in package.rglob("*.py"):
             found.add(str(path.relative_to(root)))
     return tuple(sorted(found))
+
+
+def mirror_of_the_scope(destination: Path, root: Path = ROOT) -> tuple:
+    """Un espejo del alcance real en `destination`: un enlace simbólico por archivo, con la misma ruta relativa.
+
+    `TD-1904`: existe para que el control positivo de la detección no necesite escribir bytes rotos en el checkout
+    que los demás censos comparten. Enlaces y no copias por dos razones medidas: cuesta 0,03 s construirlo sobre los
+    ~1 500 archivos del alcance, y el barrido lee **el mismo contenido** que leería en la raíz, porque
+    `Path.read_bytes` sigue el enlace. Son enlaces y no vínculos duros porque el directorio temporal suele estar en
+    otro sistema de archivos, donde un vínculo duro falla.
+
+    Devuelve la lista de archivos del espejo, que quien lo use tiene que comprobar **igual** a la de la raíz: un
+    espejo que no reprodujera el alcance convertiría el control en una prueba de otra cosa.
+    """
+    for relative in python_files(root):
+        link = Path(destination) / relative
+        link.parent.mkdir(parents=True, exist_ok=True)
+        os.symlink(root / relative, link)
+    return python_files(Path(destination))
 
 
 def syntax_problems(root: Path = ROOT) -> list:
@@ -178,56 +210,97 @@ def test_a3_el_barrido_es_barato():
 
 # -- B. el control positivo: la guarda SÍ ve un archivo roto ----------------------------------------------------
 
-def test_b1_control_positivo_un_archivo_roto_en_la_raiz_del_alcance_es_detectado(tmp_path):
-    """El control positivo del barrido, en **dos** afirmaciones que juntas dicen lo mismo que antes y **sin escribir
-    nada en el repositorio** (`TD-1904`, P14-09).
+def test_b1_control_positivo_la_raiz_de_verdad_recoge_un_modulo_recien_nacido_y_no_da_un_falso_positivo():
+    """La mitad del control que **necesita** la raíz de verdad: que el recorrido real recoja un `.py` que no existía.
 
-    ANTES esto escribía el archivo roto en `ROOT`, la raíz de verdad, «para que el control estuviera dentro del
-    alcance real». Medido: la certificación corre **cuatro archivos a la vez sobre el MISMO checkout** y **56**
-    archivos de prueba recorren ese árbol, así que mientras la sonda existía cualquiera de los otros censos veía un
-    `.py` que no compila y un módulo raíz de más. Eso puso roja a `test_shadow_core_isolation` con un `SyntaxError`
-    sobre un texto que no está en ningún archivo del árbol. Es un rojo intermitente que no es un defecto de nada de
-    lo que se certifica, y en una certificación cuesta una ronda entera averiguarlo.
+    `TD-1904`: el archivo que se escribe aquí **compila**, así que ningún otro censo del mismo checkout puede verse
+    afectado mientras existe. Lo que se exige es MÁS que antes: que la lista de la raíz crezca en **exactamente uno**
+    y nombre al archivo nuevo (una exclusión silenciosa o una lista rancia se ven), y que un módulo recién nacido no
+    produzca un **falso positivo** --que el control anterior no comprobaba--. La detección del archivo roto la prueba
+    `test_b1b`, sobre un espejo cuya lista se comprueba idéntica a ésta.
 
-    AHORA, sin ventana y sin perder nada:
-
-      1. **el alcance por omisión es la raíz de verdad**, comprobado por identidad --`python_files()` es exactamente
-         `python_files(ROOT)`--, y cubre las dos partes del alcance: este mismo archivo y un módulo de
-         `clinical_core/`. Esto no necesita escribir ningún archivo;
-      2. **un `.py` roto en la RAÍZ de un alcance con la misma forma se detecta**, con su línea y su mensaje,
-         mientras un archivo válido a su lado no se nombra; y al retirarlo el barrido vuelve a estar limpio.
-
-    De las dos se sigue la afirmación original. `test_b2` hace lo propio con un archivo roto **dentro** de
-    `clinical_core/`, de modo que las dos partes del alcance tienen su control positivo.
+    No lleva el prefijo `test_` para que ninguna colección intente recogerlo mientras existe.
     """
-    # 1 · el alcance por omisión ES la raíz del repositorio, y cubre sus dos partes
-    assert python_files() == python_files(ROOT)
-    scope = python_files()
-    assert Path(__file__).name in scope, scope[:5]
-    assert any(name.startswith("clinical_core" + os.sep) for name in scope), scope[:5]
-    assert syntax_problems() == [], "el árbol de verdad tiene que estar limpio"
+    relative = f"_syntax_sweep_live_root_probe_{os.getpid()}.py"
+    probe = ROOT / relative
+    assert not probe.exists()
+    before = python_files()
+    assert syntax_problems() == []
+    try:
+        probe.write_text("value = 1\n", encoding="utf-8")                 # compila: el checkout compartido no se rompe
+        during = python_files()
+        assert relative in during, "el recorrido de la raíz de verdad tiene que recoger un módulo recién nacido"
+        assert len(during) == len(before) + 1 and set(during) - set(before) == {relative}, (len(before), len(during))
+        assert syntax_problems() == [], "un módulo nuevo que compila no puede dar un falso positivo"
+    finally:
+        probe.unlink(missing_ok=True)
+    assert not probe.exists()
+    assert python_files() == before
+    assert syntax_problems() == []
 
-    # 2 · un archivo roto en la RAÍZ de un alcance con la misma forma se detecta, y uno válido al lado no
-    (tmp_path / "clinical_core").mkdir()
-    (tmp_path / "clinical_core" / "bien.py").write_text("import dataclasses\n", encoding="utf-8")
-    (tmp_path / "tambien_bien.py").write_text("import json\nvalue = json.dumps({'a': 1})\n", encoding="utf-8")
-    assert syntax_problems(tmp_path) == [], "el árbol de la sonda tiene que empezar limpio"
-    relative = f"_syntax_sweep_positive_control_{os.getpid()}.py"
-    probe = tmp_path / relative
-    probe.write_text("import json\nvalue = json.dumps({'a': 1}\n", encoding="utf-8")
-    assert relative in python_files(tmp_path), "el control positivo tiene que estar DENTRO del alcance del barrido"
-    found = syntax_problems(tmp_path)
+
+def test_b1b_control_positivo_un_archivo_roto_dentro_del_alcance_real_es_detectado(tmp_path):
+    """La otra mitad: un `.py` que **no compila**, medido contra los mismos archivos del alcance real.
+
+    `TD-1904`: el espejo son enlaces simbólicos a los archivos de verdad, y su lista se comprueba **idéntica** a la de
+    la raíz ANTES de romper nada, de modo que el control se ejerce sobre los mismos ~1 500 archivos que el barrido de
+    producción recorre. Lo que cambia frente al control anterior es dónde viven los bytes rotos: aquí, en un árbol
+    que no comparte nadie, y no en el checkout por el que pasan cuatro obreros a la vez.
+    """
+    mirror = tmp_path / "scope"
+    mirror.mkdir()
+    mirrored = mirror_of_the_scope(mirror)
+    assert mirrored == python_files(), "el espejo tiene que reproducir el alcance real, archivo por archivo"
+    assert len(mirrored) > 300 and "app.py" in mirrored and os.path.join("clinical_core", "derived.py") in mirrored
+    assert syntax_problems(mirror) == [], "el espejo arranca limpio: lo que se mida después es el archivo roto"
+    relative = "_syntax_sweep_positive_control.py"
+    (mirror / relative).write_text("import json\nvalue = json.dumps({'a': 1}\n", encoding="utf-8")
+    assert relative in python_files(mirror), "el control positivo tiene que estar DENTRO del alcance del barrido"
+    found = syntax_problems(mirror)
     assert [row["file"] for row in found] == [relative], found
     assert found[0]["line"] is not None and found[0]["message"]
+    (mirror / relative).unlink()
+    assert relative not in python_files(mirror)
+    assert syntax_problems(mirror) == [], "el barrido tiene que volver a estar limpio al retirar el control positivo"
 
-    # 3 · y al retirarlo, el barrido del mismo árbol vuelve a estar limpio
-    probe.unlink()
-    assert relative not in python_files(tmp_path)
-    assert syntax_problems(tmp_path) == [], "el barrido tiene que volver a estar limpio al retirar el control positivo"
 
-    # 4 · y el repositorio no se tocó: ni el archivo existe, ni el censo de la raíz se movió
-    assert not (ROOT / relative).exists()
-    assert python_files() == scope and syntax_problems() == []
+def test_b1c_ningun_byte_roto_se_escribe_en_el_checkout_compartido(tmp_path):
+    """La guarda de la reparación de `TD-1904`, en la dirección que importa: que nadie la deshaga.
+
+    Se lee por AST la fuente de este propio archivo: ninguna función de prueba puede escribir en `ROOT` un contenido
+    que no compile. El control del control va al lado -- el mismo análisis sobre el texto que el control anterior
+    tenía **sí** lo detecta--, para que la comprobación no pase por vacía.
+    """
+    text = Path(__file__).read_text(encoding="utf-8")
+    assert _writes_broken_bytes_into_the_root(text) == [], _writes_broken_bytes_into_the_root(text)
+    previous = ('def test_b1_x():\n'
+                '    probe = ROOT / relative\n'
+                '    probe.write_text("import json\\nvalue = json.dumps({\'a\': 1}\\n", encoding="utf-8")\n')
+    assert _writes_broken_bytes_into_the_root(previous) == ["test_b1_x"], "el control del control no mide nada"
+
+
+def _writes_broken_bytes_into_the_root(source: str) -> list:
+    """Cada función de prueba de `source` que escribe en una ruta derivada de `ROOT` un literal que no compila."""
+    guilty = []
+    for node in ast.walk(ast.parse(source)):
+        if not (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_")):
+            continue
+        roots = {target.id for assign in ast.walk(node) if isinstance(assign, ast.Assign)
+                 for target in assign.targets if isinstance(target, ast.Name)
+                 and isinstance(assign.value, ast.BinOp) and isinstance(assign.value.left, ast.Name)
+                 and assign.value.left.id == "ROOT"}
+        for call in ast.walk(node):
+            if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr == "write_text"):
+                continue
+            if not (isinstance(call.func.value, ast.Name) and call.func.value.id in roots):
+                continue
+            written = call.args[0] if call.args else None
+            if isinstance(written, ast.Constant) and isinstance(written.value, str):
+                try:
+                    ast.parse(written.value)
+                except SyntaxError:
+                    guilty.append(node.name)
+    return sorted(set(guilty))
 
 
 def test_b2_control_positivo_el_mismo_defecto_real_de_td691(tmp_path):
