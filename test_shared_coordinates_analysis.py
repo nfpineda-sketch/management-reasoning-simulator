@@ -953,12 +953,37 @@ def reach_summary(minutes: int = HORIZON_MIN) -> dict:
     }
 
 
+# ADAPTADO el 2026-12-31 (`TD-875`). Las cifras de abajo se midieron sobre un censo de **10** corridas en el que la
+# familia de ACS aportaba UNA, y hoy son **15**. Lo que las mueve está medido revirtiendo EN MEMORIA las dos mitades de
+# `1e74fed4` (`TD-597`) --con las dos revertidas este archivo vuelve a dar 26 / 17 / 10 / 7 / 0 / 8 / 1 / 1 exactos--,
+# y son **TRES** efectos, no dos: el triaje heredado nombró los dos primeros.
+#
+#   1. EL CENSO CRECIÓ. El adaptador de ACS declara los **seis** pacientes del banco en vez de uno: las corridas pasan
+#      de 10 a 15. Mueve TAMAÑOS (`gate_runs_measured`, y la parte de `gate_routes_counted` que es una suma por
+#      corrida).
+#
+#   2. EL ARRIBO DE ESA CORRIDA CAMBIÓ, y esto **no** vuelve restringiendo el censo. Antes el adaptador devolvía una
+#      **referencia fija de la Fase 2**, una sonda sintética comprometida: `arrival_delivery_ratio` 0,34 ·
+#      `arrival_oxygen_debt` 20,0 · `arrival_lactate_excess` 2,1 · `pump_reserve` 0,5. `acs_70f_left_main`, el
+#      paciente, declara 1,0 · 0,0 · 0,0 · 1,0. Por eso tres vías que la familia «ejercía» -- `D <- oxygen_debt@acs`,
+#      `T <- vascular_tone@acs` y `aux.lactate_excess_mmol_l <- lactate_kinetics@acs` -- hoy salen NO ACTIVADAS (de ahí
+#      26 -> 23 pares) y `aux.metabolic_acid_burden <- acid_base@acs` se queda sin ninguna orden que la mueva (de ahí
+#      8 -> 9). Las ejercía la SONDA, no el paciente.
+#
+#   3. Y EL EFECTO QUE EL TRIAJE NO NOMBRÓ: **la corrida representante de la familia cambió de paciente**. Todo este
+#      análisis toma `adapter.cases[0]` (vía `mm.intervention_reach`), que era `acs_70f_left_main` cuando el adaptador
+#      declaraba un caso y hoy es `acs_54m_inferior`. No es un conteo ni es la sonda: es **otro paciente**, y es lo
+#      único que mueve `L <- lung_water_clearance@acs` de categoría (medido: con el censo revertido y el arribo del
+#      paciente, esa vía vuelve a `ACTIVATED_NOT_DEMONSTRATED`).
+#
+# El valor anterior queda escrito al lado de cada cifra que se mueve, como `test_phase3_dormant_guards.py` desde
+# `TD-456`. Una cifra que vuelva a moverse sigue poniendo esto rojo.
 MEASURED = {
     "probeable_quantities": 24,
     "probeable_channels": 12,
     "probeable_auxiliary_coordinates": 12,
-    "gate_runs_measured": 10,
-    "gate_routes_counted": 182,
+    "gate_runs_measured": 15,                 # antes 10: ACS aportaba 1 caso y hoy aporta 6
+    "gate_routes_counted": 225,               # antes 182 = 151 de las otras nueve + 31 de la sonda; hoy 151 + 74
     "mechanisms_with_more_than_one_source_of_truth": 0,
     "gate_verdict": ONE_SOURCE,
     "coordinates_with_more_than_one_writer_in_one_run": 3,
@@ -967,14 +992,14 @@ MEASURED = {
     "families_on_the_acid_account_of_the_respiratory_rate": 5,
     "families_on_the_lactate_account_of_the_respiratory_rate": 1,
     "families_where_the_acid_account_hangs_off_the_debt": 0,
-    "causal_pairs_measured": 26,
-    "causal_participation_demonstrated": 17,
-    "causal_participation_demonstrated_with_an_isolated_ablation": 10,
-    "causal_participation_only_through_a_shared_gate": 7,
-    "orders_whose_whole_observable_effect_one_pathway_carries": 0,
-    "pathways_that_fire_with_no_order_that_moves_them": 8,
-    "pathways_that_fire_and_whose_ablation_changes_nothing": 1,
-    "pathways_ablated_by_removing_their_own_writer": 1,
+    "causal_pairs_measured": 23,              # antes 26; salen las tres vías de ACS que sólo la sonda activaba
+    "causal_participation_demonstrated": 14,  # antes 17: -4 por el arribo, +1 por el representante
+    "causal_participation_demonstrated_with_an_isolated_ablation": 9,    # antes 10: -2 arribo, +1 representante
+    "causal_participation_only_through_a_shared_gate": 5,                # antes 7; las dos que salen son de ACS
+    "orders_whose_whole_observable_effect_one_pathway_carries": 1,       # antes 0; LA AFIRMACIÓN CAMBIÓ, ver test_g3
+    "pathways_that_fire_with_no_order_that_moves_them": 9,               # antes 8; entra la carga ácida de ACS
+    "pathways_that_fire_and_whose_ablation_changes_nothing": 0,          # antes 1; era la vía de ACS del agua pulmonar
+    "pathways_ablated_by_removing_their_own_writer": 2,                  # antes 1; entra esa misma vía
     "coordinates_that_reach_the_observable_only_across_the_horizon": 4,
     "coordinates_declared_that_reach_no_observable_field": 8,
     "coordinates_no_committed_profile_declares": 2,

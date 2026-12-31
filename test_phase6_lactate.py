@@ -46,11 +46,22 @@ def test_a2_apagado_da_una_trayectoria_identica_canal_por_canal(case):
         assert dv.lactate_excess(x) == dv.lactate_excess(y)
 
 
-def test_a3_una_familia_que_ya_declara_un_exceso_coherente_no_se_toca():
-    """El candidato no reescribe lo que ya está bien: ocho de diez familias declaran exceso = lactato − 1,00, y con
-    el testigo de esa convención el resolutor las devuelve intactas."""
+def test_a3_una_corrida_que_ya_declara_un_exceso_coherente_no_se_toca():
+    """El candidato no reescribe lo que ya está bien: las corridas que declaran exceso = lactato − 1,00 vuelven
+    **intactas** del resolutor con el testigo de esa convención.
+
+    ADAPTADO el 2026-12-31 (`TD-875`): de **8** corridas intactas a **7**, y son DOS causas superpuestas, no una.
+    **(1)** El censo: desde `1e74fed4` (`TD-597`) el adaptador de ACS declara los **seis** pacientes del banco en vez
+    de uno, así que entran cinco corridas nuevas -- y **ninguna** de las seis declara un exceso coherente, de modo que
+    el censo aporta **+0**. **(2)** El arribo: la referencia fija de la Fase 2 que ese adaptador devolvía declaraba
+    `lactate` 3,1 con `arrival_lactate_excess` 2,1, que ES la convención, y por eso `acs_70f_left_main` contaba como
+    intacta; el paciente declara 3,1 con exceso **0,0**, que no lo es. De ahí 8 - 1 = **7**.
+
+    Lo que esta prueba protege -- que donde ya hay un exceso coherente el resolutor devuelva el MISMO objeto, sin
+    copia y sin cambio -- es idéntico y sigue mordiendo en las siete.
+    """
     import test_physiology_decisions_analysis as pd
-    intactas = []
+    intactas, incoherentes = [], []
     for fam, case in pd._runs():
         if case in lc.INCONSISTENT_TODAY:
             continue
@@ -58,10 +69,24 @@ def test_a3_una_familia_que_ya_declara_un_exceso_coherente_no_se_toca():
         if lc.declares_a_consistent_excess(r.anchors, "CONVENTION"):
             assert lc.resolve(r.anchors, "CONVENTION", enabled=True) is r.anchors, case
             intactas.append(case)
-    assert len(intactas) == 8, intactas
+        else:
+            incoherentes.append(case)
+    assert len(intactas) == 7, intactas                      # antes 8; la que sale es la sonda sintética de ACS
+    # Y LO QUE ESO DESTAPA, medido y no suavizado: las seis corridas de ACS declaran una concentración de lactato por
+    # encima de la basal común y un exceso de llegada de 0,0 a la vez -- la MISMA incoherencia que `INCONSISTENT_TODAY`
+    # nombra, y nombra sólo, para los dos casos de la hemorragia digestiva. Ampliar esa lista es decisión docente y
+    # aquí no se toca: se deja medida (`TD-875`).
+    assert sorted(incoherentes) == ["acs_48m_wellens", "acs_52m_de_winter", "acs_54m_inferior",
+                                    "acs_61m_posterior", "acs_66f_nonst", "acs_70f_left_main"], sorted(incoherentes)
+    for case in incoherentes:
+        assert case not in lc.INCONSISTENT_TODAY, case
+    assert len(intactas) + len(incoherentes) + len(lc.INCONSISTENT_TODAY) == 15   # antes 10: el censo de TD-597
 
 
-def test_a4_y_las_dos_de_gi_son_las_unicas_que_no_lo_declaran():
+def test_a4_y_las_dos_de_gi_son_las_unicas_DECLARADAS_que_no_lo_declaran():
+    """*[2026-12-31, `TD-875`: el nombre decía «las únicas». Medido, ya no lo son: las seis corridas de ACS tampoco
+    declaran un exceso coherente (ver `test_a3`). Lo que sigue siendo cierto, y es lo que esta prueba comprueba, es
+    que son las únicas que la lista `INCONSISTENT_TODAY` **declara**. Ampliar la lista es decisión docente.]*"""
     for case in lc.INCONSISTENT_TODAY:
         r = _runner(case)
         assert not lc.declares_a_consistent_excess(r.anchors, "CONVENTION"), case

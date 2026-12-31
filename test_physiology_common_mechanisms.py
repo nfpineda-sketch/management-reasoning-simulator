@@ -42,11 +42,18 @@ def test_a2_solo_una_de_las_siete_no_tiene_dueno_en_el_nucleo():
 
 
 def test_a3_el_censo_de_las_siete_reproduce_las_cifras_publicadas():
+    """ADAPTADO el 2026-12-31 (`TD-875`): 610 -> 915 minutos y 366 -> 732 compensando con margen. El total de minutos
+    deja de ser un literal y se **deriva** del censo (61 por corrida, que es lo que no cambió), que es la raíz del
+    defecto: una cifra fijada contra un conjunto que puede crecer. Los 122 minutos en que el agotamiento es indefinido
+    -- las dos corridas de GI -- no se movieron, y el reparto por cantidad está en `cm.MEASURED["moved"]`, donde dos
+    cifras BAJAN porque la sonda sintética de ACS las inflaba.
+    """
     census = cm.the_seven_are_seven()
-    assert census["minutes"] == cm.MEASURED["minutes"] == 610
+    assert census["minutes"] == cm.MEASURED["minutes"] == 915          # antes 610
+    assert census["minutes"] == 61 * len(list(pd._runs())) == 61 * 15, "el total es el censo por los 61 de cada corrida"
     assert census["moved"] == cm.MEASURED["moved"]
     assert census["undefined"][cm.EXHAUSTION] == cm.MEASURED["exhaustion_undefined_minutes"] == 122
-    assert census["compensating_with_margin"] == cm.MEASURED["compensating_with_margin"] == 366
+    assert census["compensating_with_margin"] == cm.MEASURED["compensating_with_margin"] == 732   # antes 366
 
 
 def test_a4_la_demanda_metabolica_no_se_mueve_en_ningun_minuto():
@@ -60,8 +67,12 @@ def test_a5_la_unica_pareja_que_es_el_mismo_suceso_es_la_extraccion_y_su_agotami
     census = cm.the_seven_are_seven()
     assert census["same_event_pairs"] == cm.MEASURED["same_event_pairs"]
     assert census["same_event_pairs"] == (f"{cm.USED}|{cm.EXHAUSTION}",)
+    # ADAPTADO el 2026-12-31 (`TD-875`): 488 -> 793 minutos de acuerdo, **sólo** por el censo, y se deriva en vez de
+    # escribirse: son los minutos medidos menos los 122 en que el agotamiento es indefinido, que no se movieron. El 0
+    # de desacuerdos -- que es LA afirmación de esta prueba, «son el mismo suceso» -- sigue en 0.
     cell = census["pairs"][f"{cm.USED}|{cm.EXHAUSTION}"]
-    assert cell["disagree"] == 0 and cell["agree"] == 488
+    assert cell["disagree"] == 0
+    assert cell["agree"] == census["minutes"] - cm.MEASURED["exhaustion_undefined_minutes"] == 793   # antes 488
 
 
 def test_a6_las_parejas_que_coinciden_por_vacio_se_declaran_y_no_se_cuentan_como_coincidencia():
@@ -85,9 +96,13 @@ def test_a7_el_deficit_y_la_carga_reversible_no_son_el_mismo_suceso():
 def test_b1_la_extraccion_requerida_se_lee_dos_veces_con_dos_numeros():
     data = cm.the_required_extraction_has_two_readers()
     assert data["verdict"] == cm.TWO_READERS
+    # ADAPTADO el 2026-12-31 (`TD-875`): los minutos pasan de 610 a 915 y los tres conteos de la tabla con ellos
+    # (`cm.MEASURED["required_extraction_two_readers"]`, con el valor anterior al lado). La mayor brecha entre los dos
+    # lectores -- 0,148061967, que es lo que hace de esto una medición y no una declaración -- no se movió, y el 0 de
+    # desacuerdos de umbral tampoco.
     published = dict(cm.MEASURED["required_extraction_two_readers"])
-    assert data["largest_gap"] == published.pop("largest_gap")
-    assert data["totals"] == published | {"minutes": 610}
+    assert data["largest_gap"] == published.pop("largest_gap") == 0.148061967
+    assert data["totals"] == published | {"minutes": cm.MEASURED["minutes"]} | {"minutes": 915}   # antes 610
 
 
 def test_b2_el_veredicto_de_la_particion_del_ciclo_anterior_sobrevive():
@@ -131,12 +146,23 @@ def test_c3_las_tres_alternativas_llevan_su_razon_medida():
         assert len(row["why_discarded"]) > 40, name
 
 
-def test_c4_la_lectura_publicada_pone_carga_en_120_minutos_de_compensacion_con_margen():
+def test_c4_la_lectura_publicada_pone_carga_en_480_minutos_de_compensacion_con_margen():
+    """ADAPTADO el 2026-12-31 (`TD-875`): 120 -> 480 minutos y 366 -> 732 compensando con margen.
+
+    Las ocho corridas con carga mientras compensan son las dos de antes -- edema y embolia de 33 años, 60 minutos cada
+    una, **sin mover ni un minuto** -- más las seis de ACS, que con el arribo de cada paciente compensan con margen y
+    que la referencia fija de la Fase 2 ponía en 0. O sea: la lectura publicada `H0` pone MÁS carga sobre pacientes
+    que compensaban, no menos, y la conclusión del ciclo sale reforzada.
+
+    Lo que esta prueba NO toca y sigue en 0: la lectura ELEGIDA (`H2`, la extremidad difusiva agrava y nunca inicia),
+    cuya invariante protege `test_c5`.
+    """
     data = cm.compensation_is_not_deterioration()
-    assert data["totals"]["compensating_with_margin"] == 366
+    assert data["totals"]["compensating_with_margin"] == 732                         # antes 366
     assert data["burdened_while_compensating"] == cm.MEASURED["burdened_while_compensating"]
-    assert data["burdened_while_compensating"][cm.H0_AS_CHOSEN] == 120
-    # Y los 120 son exactamente los del edema y la embolia de 33 años, 60 cada uno.
+    assert data["burdened_while_compensating"][cm.H0_AS_CHOSEN] == 480               # antes 120
+    assert data["burdened_while_compensating"][cm.H2_AGGRAVATES_NEVER_INITIATES] == 0, "la elegida no está en 0"
+    # Y de los 480, los del edema y la embolia de 33 años siguen siendo 60 cada uno: 480 = 8 corridas x 60.
     per_case = data["per_case"]
     assert per_case["pulmonary_edema/pulmonary_edema_58m"]["burdened_while_compensating"][cm.H0_AS_CHOSEN] == 60
     assert per_case["pulmonary_embolism/pulmonary_embolism_33f"][
@@ -184,8 +210,10 @@ def test_c8_el_veredicto_no_depende_de_ninguno_de_los_nueve_cruces_de_testigo():
 
 def test_c9_el_control_de_discriminacion_no_mueve_ningun_candidato():
     data = cm.f1_discrimination()
+    # ADAPTADO el 2026-12-31 (`TD-875`): 610 -> 915 minutos sondeados, sólo por el censo. Los dos resultados que
+    # hacen de esto un control -- que la glucosa no mueva NINGÚN candidato -- siguen en 0, y ahora sobre 915 minutos.
     assert data["probe"] == "glucose"
-    assert data["minutes_probed"] == 610
+    assert data["minutes_probed"] == cm.MEASURED["minutes"] == 915                   # antes 610
     assert data["nothing_moves"] is True
     assert all(value == 0 for value in data["moved"].values())
 
@@ -193,8 +221,12 @@ def test_c9_el_control_de_discriminacion_no_mueve_ningun_candidato():
 # -- D · LA REGLA DE COMPOSICIÓN: la dependencia medida -----------------------------------------------------------
 
 def test_d1_la_extremidad_convectiva_si_puede_hablar_pero_solo_bajo_una_regla_de_reserva():
+    # ADAPTADO el 2026-12-31 (`TD-875`): 2700 -> 4050 puntos de sonda, **sólo** por el censo, y se deriva: son 270
+    # sondas por corrida y el 270 no cambió. Los 29 puntos positivos, la única corrida donde la extremidad convectiva
+    # habla y la disponibilidad cerebral más baja -- lo que esta prueba afirma -- no se movieron.
     data = cm.when_the_convective_limb_speaks()
-    assert data["probe_points"] == cm.MEASURED["convective_probe"]["points"] == 2700
+    assert data["probe_points"] == cm.MEASURED["convective_probe"]["points"] == 4050   # antes 2700
+    assert data["probe_points"] == 270 * len(list(pd._runs())) == 270 * 15
     assert data["convective_positive"] == cm.MEASURED["convective_probe"]["positive"] == 29
     assert data["reserve_rules_where_it_speaks"] == ("EXHAUSTED_BELOW_LIMIT",)
     assert len(data["runs_where_it_speaks"]) == cm.MEASURED["convective_probe"]["runs"] == 1
@@ -335,6 +367,9 @@ def test_g1_las_cuatro_siguen_siendo_cuatro_y_ninguna_pareja_es_un_multiplo_fijo
 
 
 def test_g2_el_termino_regional_no_anade_ningun_minuto_de_deficit():
+    """Los dos ceros -- ningún minuto de déficit sólo regional y ninguno sólo global -- son lo que esta prueba afirma y
+    **no se movieron**. Lo que se movió es el tercer número: los minutos con los dos déficits a la vez pasan de 242 a
+    181, y los 61 que faltan son los de la sonda sintética de ACS, no una corrida que el censo quitara (`TD-875`)."""
     data = cm.the_four_stay_four()
     assert data["totals"]["regional_deficit_only"] == cm.MEASURED["w4"]["regional_deficit_only"] == 0
     assert data["totals"]["both_deficits"] == cm.MEASURED["w4"]["both_deficits"]
@@ -343,22 +378,43 @@ def test_g2_el_termino_regional_no_anade_ningun_minuto_de_deficit():
 
 def test_g3_el_tono_solo_pasa_del_de_llegada_en_dos_corridas_y_la_fraccion_no_baja_de_su_minimo():
     data = cm.the_four_stay_four()
-    assert data["totals"]["tone_above_arrival"] == cm.MEASURED["w4"]["minutes_with_tone_above_arrival"] == 118
-    assert data["lowest_nutritive_fraction"] == cm.MEASURED["w4"]["lowest_nutritive_fraction"]
+    # ADAPTADO el 2026-12-31 (`TD-875`): de «dos corridas y 118 minutos» a «una corrida y 59». La que SALE no la quita
+    # el censo: era `acs_70f_left_main` con la referencia fija de la Fase 2 (`arrival_delivery_ratio` 0,34 ·
+    # `pump_reserve` 0,5), y con el arribo del paciente (1,0 · 1,0) su tono no pasa del de llegada en ningún minuto.
+    # Los 118 eran 59 reales + 59 de esa sonda. La afirmación que esta prueba existe para proteger -- que el tono
+    # sólo pasa del de llegada en muy pocas corridas y que la fracción nutritiva nunca baja de su mínimo -- sale
+    # reforzada, y la fracción más baja no se movió ni un dígito.
+    assert data["totals"]["tone_above_arrival"] == cm.MEASURED["w4"]["minutes_with_tone_above_arrival"] == 59  # 118
+    assert data["lowest_nutritive_fraction"] == cm.MEASURED["w4"]["lowest_nutritive_fraction"] == 0.979522543
     runs = [key for key, row in data["per_case"].items() if row["tone_above_arrival"] > 0]
-    assert len(runs) == cm.MEASURED["w4"]["runs_with_tone_above_arrival"] == 2
+    assert len(runs) == cm.MEASURED["w4"]["runs_with_tone_above_arrival"] == 1                    # antes 2
+    assert runs == ["pulmonary_embolism/pulmonary_embolism_61m"], runs
 
 
 def test_g4_los_cursos_publicados_de_w4_solo_se_recalculan_con_la_vista_previa_y_se_declara():
+    """ADAPTADO el 2026-12-31 (`TD-875`), y **ésta no es la causa del censo**: la prueba nombraba
+    `PHASE2_AMENDMENT_5` a mano y el núcleo activo del árbol ya es su sucesor, porque las Enmiendas 6 y 7 se abrieron
+    después (FD-A6 y FD-A7) y siguen `CANDIDATE`. Lo que la prueba protege -- que estos cursos sólo se recalculen bajo
+    la vista previa, y que la declaración lo DIGA nombrando el núcleo activo -- es idéntico; lo que deja de haber es un
+    literal que cada enmienda nueva volvía falso. Lo que sigue fijado, y es lo que importa, es que el activo sea un
+    **candidato**: si llegara a estar CERTIFICADO, esta prueba se pone roja y la declaración habría que reescribirla.
+    """
     data = cm.the_four_stay_four()
     assert "ONLY_RECOMPUTE_UNDER_THE_CERTIFICATION_PREVIEW" in data["courses_need_the_preview"]
-    assert "PHASE2_AMENDMENT_5" in data["courses_need_the_preview"]
     # Con la vista previa puesta el perfil del soporte de tono SÍ se abre; sin ella falla cerrado, y el linaje dice
     # exactamente por qué: la enmienda activa sigue siendo un candidato.
     import test_gi_integral_regeneration as regen
     import runtime_shadow as rs
     assert regen.profile() is not None
-    assert rs.CORE_LINEAGE[-1].version_id == "PHASE2_AMENDMENT_5"
+    activo = rs.CORE_LINEAGE[-1]
+    assert activo.version_id in data["courses_need_the_preview"], data["courses_need_the_preview"]
+    assert activo.version_id == "PHASE2_AMENDMENT_7"       # antes PHASE2_AMENDMENT_5; FD-A6 y FD-A7 lo sucedieron
+    # Y el estado se lee del linaje REAL, no del previsualizado: la vista previa hace que esta misma versión se lea
+    # CERTIFIED en las pruebas sin marca, y lo que aquí hay que comprobar es lo contrario -- que sin ella sigue siendo
+    # un candidato, que es LA razón por la que estos cursos no se recalculan solos.
+    import runtime_shadow_evidence as ev
+    real = getattr(ev.successor_status, "real", ev.successor_status)
+    assert real(activo) == rs.CANDIDATE, real(activo)
 
 
 def test_g6_sobre_los_cursos_publicados_la_separacion_se_ve_de_verdad():
@@ -454,8 +510,10 @@ def test_i2_la_autoridad_en_tiempo_de_ejecucion_sigue_apagada():
 
 def test_i3_los_seis_perfiles_publicados_siguen_identicos_campo_a_campo_despues_del_ciclo():
     import test_mechanism_matrix_analysis as mm
+    # ADAPTADO el 2026-12-31 (`TD-875`): 10 -> 15 perfiles, sólo por el censo. Lo que la prueba comprueba -- que cada
+    # campo de cada perfil siga EXACTAMENTE igual después del ciclo -- es lo mismo, en cinco corridas más.
     data = cm.nothing_was_written()
-    assert data["profiles_read_after_the_cycle"] == 10
+    assert data["profiles_read_after_the_cycle"] == len(list(pd._runs())) == 15        # antes 10
     for key, fields in data["profiles"].items():
         family, case_id = key.split("/")
         runner = mm._open(family, case_id)
@@ -466,8 +524,10 @@ def test_i3_los_seis_perfiles_publicados_siguen_identicos_campo_a_campo_despues_
 def test_i4_la_trayectoria_observable_de_las_diez_corridas_sigue_igual():
     from clinical_core import integration
     import test_mechanism_matrix_analysis as mm
+    # ADAPTADO el 2026-12-31 (`TD-875`): 10 -> 15 corridas, sólo por el censo. La comparación minuto a minuto de la
+    # trayectoria observable no se tocó.
     data = cm.nothing_was_written()
-    assert data["observable_runs"] == 10
+    assert data["observable_runs"] == len(list(pd._runs())) == 15                      # antes 10
     for key, expected in data["observable"].items():
         family, case_id = key.split("/")
         runner = mm._open(family, case_id)

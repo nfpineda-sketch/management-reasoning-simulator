@@ -49,7 +49,14 @@ EXTENDED_MINUTES = 120
 #: horizonte y no se lea como propiedad del mecanismo: tres familias no lo mueven en NINGUNO de los tres.
 DEEP_MINUTES = 240
 
-#: Las diez llegadas comprometidas de los seis adaptadores registrados, resueltas del registro y no escritas a mano.
+#: Las llegadas comprometidas de los seis adaptadores registrados, resueltas del registro y no escritas a mano.
+#:
+#: *[2026-12-31, `TD-875`: eran **diez** y hoy son **quince**, y el censo no es lo único que se movió. Las dos causas,
+#: medidas revirtiendo en memoria las dos mitades de `1e74fed4` (`TD-597`) y declaradas una por una donde cada cifra se
+#: mueve: **(1)** el adaptador de ACS declara los **seis** pacientes del banco en vez de uno; **(2)** el arribo de esa
+#: corrida era una **referencia fija de la Fase 2** --`arrival_delivery_ratio` 0,34 · `arrival_oxygen_debt` 20,0 ·
+#: `oxygen_extraction_reserve` 2,5-- y hoy es el del paciente, que declara 1,0 · 0,0 · 2,5. La segunda **no** se
+#: arregla restringiendo el censo, y es la que mueve las cifras que BAJAN aunque el censo crezca.]*
 COMMITTED_CASES = tuple((adapter.family, case) for _, adapter in sorted(fam.ADAPTERS.items())
                         for case in adapter.cases)
 
@@ -136,7 +143,11 @@ def test_a3_los_tres_campos_estan_unset_en_los_diez_arribos_comprometidos(runs):
         said = dc.declared_fields(profile)
         measured[case] = (said["cerebral_glucose_mapping"], said["cerebral_glucose_gain"],
                           said["reversible_load_rule"], said["reader_active"])
-    assert len(measured) == 10, sorted(measured)
+    # ADAPTADO el 2026-12-31 (`TD-875`): 10 -> 15 llegadas, sólo por el censo de ACS. El total deja de ser un literal y
+    # se **deriva** del registro de adaptadores, que es de donde ya salía la lista. Lo que esta prueba protege -- que
+    # los tres campos estén `UNSET` y el lector apagado en TODAS las llegadas, adaptador por adaptador -- es idéntico y
+    # ahora se comprueba en cinco más.
+    assert len(measured) == len(COMMITTED_CASES) == 15, sorted(measured)      # antes 10
     assert set(measured.values()) == {(None, None, None, False)}, measured
 
 
@@ -275,10 +286,15 @@ def test_c3_la_difusiva_es_la_UNICA_coordenada_que_lee_algo_en_la_sombra_publica
                        for name in (dc.DELIVERY, dc.CONVECTIVE, dc.SUBSTRATE, dc.DIFFUSIVE)}
     for case, row in reads.items():
         assert row[dc.DELIVERY] == row[dc.CONVECTIVE] == row[dc.SUBSTRATE] == 0.0, (case, row)
+    # ADAPTADO el 2026-12-31 (`TD-875`): de 6 de 10 a 11 de 15, y **sólo** por el censo -- las cinco que entran son las
+    # otras cinco de ACS, y leen lo mismo que `acs_70f_left_main`, que ya estaba. La afirmación que esta prueba existe
+    # para hacer -- que de las cuatro coordenadas sólo la difusiva es distinta de cero, y es justo la que comparte su
+    # coordenada con la reserva de extracción del núcleo -- no se movió: los tres ceros de arriba siguen en las quince.
     nonzero = sorted(case for case, row in reads.items() if row[dc.DIFFUSIVE] > 0.0)
-    assert nonzero == ["acs_70f_left_main", "gi_bleed_57m", "gi_bleed_72f", "pulmonary_edema_58m",
-                       "pulmonary_embolism_33f", "pulmonary_embolism_61m"], nonzero
-    assert len(nonzero) == 6 and len(reads) == 10
+    assert nonzero == ["acs_48m_wellens", "acs_52m_de_winter", "acs_54m_inferior", "acs_61m_posterior",
+                       "acs_66f_nonst", "acs_70f_left_main", "gi_bleed_57m", "gi_bleed_72f",
+                       "pulmonary_edema_58m", "pulmonary_embolism_33f", "pulmonary_embolism_61m"], nonzero
+    assert len(nonzero) == 11 and len(reads) == 15                            # antes 6 y 10
 
 
 def test_c4_el_horizonte_es_un_parametro_de_la_medicion_y_no_un_umbral(extended):
@@ -319,7 +335,15 @@ def test_c4b_tres_familias_no_mueven_la_coordenada_en_NINGUNO_de_los_tres_horizo
     assert sorted(case for case, value in moved.items() if value >= 0.99) == [
         "gi_bleed_57m", "gi_bleed_72f", "pulmonary_embolism_33f", "pulmonary_embolism_61m"], moved
     assert moved["gi_bleed_57m"] == moved["gi_bleed_72f"] == 1.0, moved
-    assert 0.7 < moved["acs_70f_left_main"] < 0.99, moved                 # la única que queda a media subida
+    # ADAPTADO el 2026-12-31 (`TD-875`). `acs_70f_left_main` estaba entre 0,7 y 0,99 cuando el adaptador devolvía la
+    # referencia fija de la Fase 2 (`arrival_delivery_ratio` 0,34 · `arrival_oxygen_debt` 20,0); con el arribo del
+    # paciente (1,0 y 0,0) su carga máxima a 240 minutos es 0,591999, y las SEIS de la familia dan exactamente ese
+    # mismo número. No lo mueve el censo: lo mueve el arribo. Las tres familias que no mueven la coordenada en ninguno
+    # de los tres horizontes -- asma, opioide y edema -- siguen siendo esas tres, y las cuatro que la saturan siguen
+    # siendo esas cuatro: las dos afirmaciones del título están intactas.
+    acs = sorted(case for case in moved if case.startswith("acs_"))
+    assert len(acs) == 6, acs
+    assert {moved[case] for case in acs} == {0.591999}, {case: moved[case] for case in acs}  # antes 0,7 < x < 0,99
 
 
 def test_c5_los_dos_casos_de_GI_dan_la_MISMA_serie_aunque_lleguen_con_distinta_hemoglobina(runs):
@@ -351,8 +375,14 @@ def test_c6_la_sombra_publicada_no_declara_deficit_de_llegada_en_ocho_de_las_die
     measured = {case: (round(float(anchors.arrival_delivery_ratio), 6), float(profile.oxygen_extraction_reserve),
                        float(anchors.arrival_oxygen_debt), anchors.reference_preload_fraction)
                 for case, (_runner, _trajectory, anchors, profile) in runs.items()}
+    # ADAPTADO el 2026-12-31 (`TD-875`): 8 de 10 -> 14 de 15, y son las DOS causas a la vez: +5 por el censo (las
+    # cinco corridas nuevas de ACS, todas neutras) y +1 porque `acs_70f_left_main` pasó a serlo cuando dejó de anclar
+    # en la referencia fija de la Fase 2. La única que NO es neutra es ahora `pulmonary_embolism_61m`. Lo que esta
+    # prueba afirma de verdad -- que la sombra publicada corre sobre una TERCERA parametrización, y que las tres que
+    # hay son exactamente estas tres con estos tres productos -- no se movió ni un dígito, y se comprueba abajo.
     neutral = [case for case, row in measured.items() if row[0] == 1.0 and row[2] == 0.0]
-    assert len(neutral) == 8, sorted(measured.items())
+    assert len(neutral) == 14, sorted(measured.items())                       # antes 8
+    assert sorted(set(measured) - set(neutral)) == ["pulmonary_embolism_61m"], sorted(set(measured) - set(neutral))
     assert sorted(set(measured.values())) == [(0.34, 2.5, 20.0, None), (1.0, 1.0, 0.0, None),
                                               (1.0, 2.5, 0.0, None)], sorted(set(measured.values()))
     # ninguna de las diez declara una posición de precarga de referencia, y la demanda basal es 1 en todas
@@ -387,9 +417,15 @@ def test_c7_lo_que_costaria_componer_la_difusiva_en_la_sombra_publicada(runs):
             said = dc.integrate(trajectory.states, anchors, profile, composed)
             row[rule] = (round(said["peak_burden"], 4), said["worst_level"])
         measured[case] = row
+    # ADAPTADO el 2026-12-31 (`TD-875`): de **dos** llegadas que saturan a **una**, y no la quita el censo. Las dos
+    # eran «las dos de índice de entrega 0,34», y una de ellas lo era porque el adaptador de ACS devolvía la referencia
+    # fija de la Fase 2; `acs_70f_left_main` declara índice 1,0 y con `WORST_OF_BOTH` se queda en 0,0465, igual que las
+    # otras cinco de su familia. LA AFIRMACIÓN QUE IMPORTA NO CAMBIA, y es la del bucle de abajo: la que satura es
+    # exactamente la de índice 0,34, llega alerta y alcanzaría la categoría 3 dentro del horizonte de aceptación. Lo
+    # que cambia es cuántos pacientes están hoy en esa situación: uno, no dos.
     saturated = sorted(case for case, row in measured.items()
                        if row[cerebral.WORST_OF_BOTH][0] >= 1.0)
-    assert saturated == ["acs_70f_left_main", "pulmonary_embolism_61m"], measured
+    assert saturated == ["pulmonary_embolism_61m"], measured                  # antes también acs_70f_left_main
     for case in saturated:
         assert measured[case][cerebral.WORST_OF_BOTH][1] == 3, (case, measured[case])
         assert float(runs[case][2].arrival_delivery_ratio) == pytest.approx(0.34), case
@@ -540,8 +576,13 @@ def test_e2_en_que_minutos_de_la_sombra_publicada_morderia_el_doble_conteo(runs)
         said = dc.shared_coordinate_sites(trajectory.states, anchors, profile, diffusive=_diffusive)
         assert said["composed_here"] is False and said["diffusive_was_read"] is True, case
         sites[case] = (len(said["minutes_both_live"]), len(said["minutes"]))
+    # ADAPTADO el 2026-12-31 (`TD-875`): de **cuatro** llegadas con las dos coordenadas vivas a **tres**, y las once
+    # restantes siguen en cero. No lo mueve el censo: `acs_70f_left_main` tenía las dos vivas porque la referencia fija
+    # de la Fase 2 declaraba índice de entrega 0,34 y deuda 20,0, y con el arribo del paciente (1,0 y 0,0) no tiene
+    # ninguna, igual que las otras cinco de su familia. La forma del resultado -- unas pocas llegadas con las dos vivas
+    # en TODOS sus minutos útiles y el resto en NINGUNO, sin componerlas -- es la misma.
     bite = sorted(case for case, (count, _total) in sites.items() if count)
-    assert bite == ["acs_70f_left_main", "gi_bleed_57m", "gi_bleed_72f", "pulmonary_embolism_61m"], sites
+    assert bite == ["gi_bleed_57m", "gi_bleed_72f", "pulmonary_embolism_61m"], sites   # antes con acs_70f_left_main
     for case in bite:
         count, total = sites[case]
         assert count >= total - 1, (case, sites[case])          # todos sus minutos, salvo a lo sumo el arribo
@@ -563,10 +604,20 @@ def test_e3_donde_muerde_lo_decide_el_producto_que_el_nucleo_identifica_y_no_el_
         rows[case] = (product, bool(said["minutes_both_live"]))
     assert {product for product, bites in rows.values() if bites} == {0.85, 1.0}, rows
     assert {product for product, bites in rows.values() if not bites} == {2.5}, rows
-    # y el déficit que la capa L4 lee es el del núcleo, calculado con su propia función y no con una copia
+    # Y el déficit que la capa L4 lee es el del núcleo, calculado con su propia función y no con una copia.
+    #
+    # ADAPTADO el 2026-12-31 (`TD-875`): esta comprobación corría sobre `acs_70f_left_main`, y su déficit al minuto 10
+    # es hoy **0,0** -- con el arribo del paciente (índice de entrega 1,0, reserva 2,5) no hay déficit que leer, y la
+    # comprobación habría quedado vacía en vez de rota, que es peor. Ya no se nombra una corrida a mano: se recorren
+    # TODAS las llegadas donde la coordenada muerde, que son justo aquellas donde el déficit tiene que ser positivo, y
+    # se comprueba que ninguna dé cero. Lo que protege es lo mismo y además no puede volverse vacua.
     from clinical_core import derived as dv
-    _runner, trajectory, anchors, profile = runs["acs_70f_left_main"]
-    state = trajectory.states[10]
-    index = float(dv.effective_delivery(dv._perfusion(state, anchors, profile)[3], anchors))
-    assert dv.effective_oxygen_deficit(float(state.aux.oxygen_demand), index,
-                                       float(profile.oxygen_extraction_reserve)) > 0.0
+    assert bool(rows) and any(bites for _product, bites in rows.values()), "nada muerde: la comprobación sería vacua"
+    for case, (_product, bites) in sorted(rows.items()):
+        if not bites:
+            continue
+        _runner, trajectory, anchors, profile = runs[case]
+        state = trajectory.states[10]
+        index = float(dv.effective_delivery(dv._perfusion(state, anchors, profile)[3], anchors))
+        assert dv.effective_oxygen_deficit(float(state.aux.oxygen_demand), index,
+                                           float(profile.oxygen_extraction_reserve)) > 0.0, case

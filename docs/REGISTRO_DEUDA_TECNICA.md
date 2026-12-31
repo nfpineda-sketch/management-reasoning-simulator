@@ -13515,3 +13515,156 @@ casos a uno y el arribo a la referencia fija— pasan a verde **31** de las 32 f
 `test_physiology_common_mechanisms.py` (11 de 12) y `test_phase3_cerebral_shadow.py` (7). Es decir: esta causa **no
 son 11 fallas, son del orden de 42**, y el triaje repartió el resto en su bolsa de «cifras fijadas contra un árbol
 que después creció». **Esos 31 no se tocaron en esta rama**, para no chocar con otra línea.
+
+
+## TD-875 — Las 31 fallas del arribo de ACS, reparadas: tres efectos superpuestos y no dos, y dos afirmaciones que cambiaron
+
+**CERRADA EN LO EJECUTABLE (2026-12-31), rama `phase-13-arrival-probe`.** Las **31** fallas del nivel 3 que `TD-871`
+dejó atribuidas y sin tocar —`test_shared_coordinates.py` (7), `test_lactate_production_clearance.py` (5),
+`test_phase6_lactate.py` (1), `test_physiology_common_mechanisms.py` (11 de 12) y `test_phase3_cerebral_shadow.py`
+(7)— quedan en verde, y **una más** que no era de esta causa (abajo). Los cinco archivos corren con y sin la vista
+previa.
+
+**Lo que ya estaba dicho y no se repite.** `TD-700` diagnosticó la mitad del lactato con su tabla, `TD-871` midió el
+alcance de la causa y dejó las 31 sin tocar, y `TD-806` fijó el criterio de retiro que decide cuándo una roja se queda
+roja. Esta entrada no los reescribe: los **usa**.
+
+**La atribución heredada se verificó antes de tocar nada, y se sostiene.** Revirtiendo **en memoria** las dos mitades
+de `1e74fed4` (`TD-597`) —el censo de seis casos a uno, y `AcsIschaemiaAdapter.anchors` devolviendo
+`clinical_core.acs_reference.anchors(point=...)` en vez del arribo del paciente— los cinco archivos dan **31 verdes y
+una sola roja**, que es la que no comparte la causa. Ninguna cifra se movió por suposición.
+
+**Pero los efectos son TRES, no dos, y el tercero no estaba nombrado.**
+
+1. **El censo creció**: 10 → 15 corridas, 610 → 915 minutos (61 por corrida, invariante). Mueve tamaños, y los totales
+   que sólo dependen de él quedan **derivados** en vez de escritos: `61 × 15`, `270 × 15`, `915 − 122`, la suma de
+   rutas por corrida, `len(COMMITTED_CASES)`, `len(list(pd._runs()))`.
+2. **El arribo de esa corrida cambió**: la referencia fija de la Fase 2 declaraba `arrival_delivery_ratio` 0,34 ·
+   `arrival_oxygen_debt` 20,0 · `arrival_lactate_excess` 2,1 · `pump_reserve` 0,5, y `acs_70f_left_main` declara
+   1,0 · 0,0 · 0,0 · 1,0. Por eso hay cifras que **bajan** aunque el censo crezca —déficit efectivo 242 → 181,
+   carga reversible 238 → 178, esfuerzo de tono 118 → 59, corridas con tono por encima del arribo 2 → 1, llegadas que
+   saturan la carga cerebral 2 → 1, llegadas con las dos coordenadas vivas 4 → 3, corridas que producen lactato
+   4 → 3— y restringir hoy el censo **no** las devuelve.
+3. **Y el que `TD-871` no nombró: la corrida REPRESENTANTE de la familia cambió de paciente.** `mm.intervention_reach`
+   y todo lo que cuelga de ella toman `adapter.cases[0]`, que era `acs_70f_left_main` cuando el adaptador declaraba un
+   caso y hoy es `acs_54m_inferior`. No es un conteo ni es la sonda: es **otro paciente**. Medido: con el censo
+   revertido y el arribo del paciente, `L <- lung_water_clearance@acs` vuelve a su categoría anterior. Es lo único que
+   mueve esa vía, y es la causa de las dos afirmaciones que cambiaron. Queda aparte como `TD-878`.
+
+**Las dos afirmaciones que CAMBIARON, dichas y no suavizadas.** No son pines movidos: son resultados publicados que
+hoy son falsos del paciente que se mide.
+
+* `test_shared_coordinates.py::test_g3` decía «**ninguna** orden de las seis familias llega al residente por una sola
+  vía común». Hoy **una** sí: en `acs_54m_inferior`, el reloj de reperfusión del motor mueve
+  `L <- lung_water_clearance` y quitarle su propio escritor **borra el efecto entero** de esa orden. El método no se
+  tocó —la contraprueba sigue comparando la diferencia que la orden hace y no la trayectoria— y es ese método el que
+  detecta el caso nuevo en vez de taparlo. La prueba se renombró a lo que mide y nombra el par y el paciente.
+* `test_shared_coordinates.py::test_g6` reproducía una **asimetría** publicada: esa vía se ejercía en ACS y su
+  ablación no movía un bit, frente al edema donde sí. La asimetría **ya no existe**. Lo que esa prueba protege de
+  verdad —que la matriz y esta lectura son **dos** mediciones distintas y llegan a lo **mismo**— sigue entero: las dos
+  dicen ahora `CONTRIBUTION_DEMONSTRATED_BY_REMOVING_ITS_OWN_WRITER`, y la prueba fija que se muevan **juntas**.
+
+**Qué NO se cayó, comprobado en la misma medición.** Los 61 minutos por corrida; los 122 minutos en que el agotamiento
+es indefinido; los 488 minutos irrepresentables para `H1` y sus 8 corridas enteras; la mayor brecha entre los dos
+lectores de la extracción requerida (0,148061967); la fracción nutritiva más baja (0,979522543); los 29 puntos
+positivos de la extremidad convectiva y su única corrida; la disponibilidad cerebral más baja (0,545937); el 0 del
+control de discriminación de la glucosa; el 0 del término regional y el 0 del déficit sólo global; el 0 de la lectura
+**elegida** `H2` en «compensar no es deteriorarse»; la identidad «aislada + sólo por compuerta compartida =
+demostradas»; los tres ceros de entrega, convectiva y sustrato en la sombra cerebral; las tres parametrizaciones de la
+sombra publicada y sus tres productos (0,85 · 1,0 · 2,5); y los 60 minutos de carga del edema y de la embolia de 33
+años. **Ninguna afirmación estructural se cayó.**
+
+**Dos adaptaciones que hay que mirar de frente, porque no son un número.**
+
+* `test_phase3_cerebral_shadow.py::test_e3` cerraba comprobando, sobre `acs_70f_left_main`, que el déficit que la capa
+  L4 lee es el del núcleo. Hoy ese déficit al minuto 10 vale **0,0**: la comprobación habría quedado **vacía**, que es
+  peor que rota. Ya no se nombra una corrida a mano: se recorren **todas** las llegadas donde la coordenada muerde
+  —que son justo aquellas donde el déficit tiene que ser positivo— y además se exige que haya alguna. Protege lo mismo
+  y no puede volverse vacua.
+* `test_lactate_production_clearance.py` tenía cuatro clases de corrida y las quince no caben en cuatro: las seis de
+  ACS llegan con exceso **0** y deuda **0**, así que su lactato es idénticamente nulo los 350 minutos. Se declaró la
+  quinta clase (`NI_EXCESO_NI_PRODUCCION`), el censo se **deriva** de la partición y se añadieron dos pruebas que
+  miden esa clase en vez de dejarla sin nombre. Nada se relajó: la partición exacta es lo que esta línea ya protegía.
+
+**La falla número 32, que no era de esta causa y se reparó igual.**
+`test_physiology_common_mechanisms.py::test_g4` fijaba `rs.CORE_LINEAGE[-1].version_id == "PHASE2_AMENDMENT_5"` y la
+declaración `W4_COURSES_NEED_THE_PREVIEW` escribía ese nombre a mano. El núcleo activo del árbol ya es
+`PHASE2_AMENDMENT_7`, porque las Enmiendas 6 y 7 se abrieron después (FD-A6 y FD-A7). La causa no es el censo ni el
+arribo: es un **literal que cada enmienda nueva vuelve falso**. La declaración lee ahora el identificador del linaje, y
+lo que queda fijado es lo que la frase afirma: que el activo es un **candidato**, leído del linaje **real** y no del
+previsualizado —si llegara a estar `CERTIFIED`, la prueba se pone roja, que es lo correcto—. Queda declarado aquí
+porque **estaba fuera de las 31** y porque repararlo fue una decisión mía, no del mandato.
+
+**Qué NO se tocó.** `clinical_core/`, el lector, `family_parser.py`, `active_order_context.py`, `family_engine.py`,
+`clinical_cases.py`, `cognitive_generator.py`, `validation/`, los baselines, las concesiones, las instantáneas,
+`runtime_shadow_families.py`, `phase6_mechanisms/` y **ningún** registro sellado de `docs/revision/` (0 borrados). No
+se promovió la Enmienda 7, no se tocó `COMMON_CORE_RUNTIME_AUTHORITY` (sigue en `False`), no se añadió ninguna
+tolerancia global y no se declaró ninguna equivalencia clínica por la magnitud de una diferencia. Los 13 controles
+negativos no se tocaron.
+
+**Verificado sobre CPython 3.11.** Los cinco archivos, 170 verdes con la vista previa y 47 verdes + 123 saltadas sin
+ella; regresiones **56/56**; censo de módulos raíz **370**; `historical_records.index_problems()` **[]**;
+`test_gi_preauthority_review.census_problems('.')` **[]**; `test_phase3_dormant_guards.py` **42/42** bajo la vista
+previa; guardas de aislamiento y procedencia 41/41; y **0 regresiones** en los nueve archivos consumidores (19 rojas
+antes y las **mismas** 19 después, ninguna de ellas de estos cinco archivos).
+
+## TD-876 — Las seis corridas de ACS declaran lactato por encima de la basal y exceso de llegada 0, y la lista de incoherentes no las nombra
+
+**ABIERTA (2026-12-31), rama `phase-13-arrival-probe`. Decisión docente.** Al reparar `TD-875` quedó medido que los
+seis pacientes de ACS declaran `lactate` entre **1,4 y 3,1 mmol/L** y, a la vez, `arrival_lactate_excess` **0,0**: el
+núcleo no puede leer como reversible nada de ese lactato, y en el curso no tratado el exceso vale **exactamente 0 en
+los 350 minutos** de cada una.
+
+Es la **misma** incoherencia que `phase6_mechanisms.lactate.INCONSISTENT_TODAY` nombra —y nombra **sólo**— para los dos
+casos de la hemorragia digestiva. Hasta `1e74fed4` no se veía porque la referencia fija de la Fase 2 declaraba
+`lactate` 3,1 con exceso 2,1, que **sí** es la convención; el paciente declara 3,1 con exceso 0,0, que no lo es.
+
+**Esto ya estaba diagnosticado, y aquí sólo se cierra su parte ejecutable.** `TD-700` midió exactamente esta tabla
+—referencia fija: lactato 3,10 con exceso 2,10 y basal 1,00, declarado; `bank_arrival`, los seis casos: 1,40–3,10 con
+exceso 0,00, **no** declarado— y dijo que las cinco pruebas de `TD-545` necesitaban **requalificarse** contra el arribo
+que se decidiera, no «arreglarse». Eso es lo que `TD-875` hizo: requalificarlas contra el arribo **que hay hoy**, con
+las dos causas escritas al lado de cada cifra, y **sin** decidir qué parte del lactato de llegada es reversible, que
+sigue siendo la decisión clínica del registro único y es la que cierra `TD-700` de verdad.
+
+**Qué se hizo y qué no.** La brecha queda **medida y roja si se mueve**
+(`test_phase6_lactate.py::test_a3`, `test_lactate_production_clearance.py::test_b6`), y el nombre de `test_a4` se
+corrigió para decir «las únicas **declaradas**» en vez de «las únicas». **No** se amplió `INCONSISTENT_TODAY`, **no**
+se tocó ninguna magnitud y **no** se resolvió ningún exceso: qué familias entran en esa declaración, y si el candidato
+de lactato debe corregirlas, es decisión docente y no se toma aquí.
+
+## TD-877 — Los documentos publicados siguen citando las cifras anteriores a `TD-597`
+
+**ABIERTA (2026-12-31), rama `phase-13-arrival-probe`.** `docs/PHASE3_SHARED_COORDINATES.md`,
+`docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md`, `docs/PHASE3_PHYSIOLOGY_DECISIONS.md` y
+`docs/PHASE3_MECHANISM_MATRIX.md` citan las cifras que `TD-875` movió: 610 minutos, 182 rutas, 26 pares, 2700 puntos
+de sonda, 118 minutos de esfuerzo de tono, 120 minutos de carga mientras se compensa, «dos de las diez llegadas
+saturan».
+
+**Por qué no se corrigieron aquí.** Porque un registro generado es inmutable y una representación nueva es un
+**registro sucesor**, no una corrección (`docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md`, FD-RECORD-01 a FD-RECORD-04), y
+porque los documentos sucesores son el frente de otra línea de trabajo (`phase-13-point-and-docs`). Escribir ahí habría
+sido pisarla.
+
+**Qué falta.** Un registro sucesor por documento que nombre al anterior y diga las dos causas, con el censo de hoy. El
+código ya lo dice en el sitio donde una cifra se mueve.
+
+## TD-878 — `adapter.cases[0]` elige en silencio al paciente representante, y hacer crecer un censo cambia a quién se mide
+
+**ABIERTA (2026-12-31), rama `phase-13-arrival-probe`. Hallazgo material de `TD-875`.** `mm.intervention_reach` toma
+`adapter.cases[0]` como la corrida de la familia, y de ella cuelgan `mm.contribution`, `mm.ablation_sweep` y
+`sc.causal_participation`. No hay ninguna declaración de **cuál** paciente representa a la familia: representa el
+primero de la tupla.
+
+**La consecuencia, medida.** Cuando `TD-597` declaró los seis pacientes de ACS, el representante pasó de
+`acs_70f_left_main` a `acs_54m_inferior` sin que nada lo dijera, y con él cambió de categoría
+`L <- lung_water_clearance@acs` —de «se ejerce y su ablación no mueve un bit» a «quitarle su escritor borra el efecto
+entero de la orden»—, que es lo que volvió falsas las dos afirmaciones publicadas de `TD-875`. `acs_70f_left_main` es
+además el **único** paciente del banco con reserva de bomba 0,5
+(`docs/PHASE5_SEVENTH_FAMILY.md`), así que el representante anterior era el atípico de su familia y el de hoy es el
+ordinario: la lectura no es peor, es **de otro paciente**.
+
+**Qué falta, y es decisión metodológica.** Tres opciones, ninguna elegida: **(a)** declarar el representante por
+familia, con su razón, en vez de heredarlo del orden de la tupla; **(b)** medir **todas** las corridas de la familia y
+publicar el reparto, que multiplica el coste de la barrida de ablación; o **(c)** dejarlo como está y exigir que cada
+cifra que dependa del representante lo **nombre**, que es lo único que `TD-875` hizo. Mientras no se decida, cualquier
+familia cuyo censo crezca puede mover cifras publicadas sin que el cambio se parezca a un cambio de censo.

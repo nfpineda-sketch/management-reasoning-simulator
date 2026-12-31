@@ -1025,9 +1025,20 @@ THE_SEPARATION_FAILS = "TWO_OF_THE_FOUR_MOVE_AS_ONE"
 #: con la vista previa de certificación puesta, porque el soporte de tono exige un núcleo activo CERTIFICADO y el
 #: activo de este árbol es `PHASE2_AMENDMENT_5`, que sigue `CANDIDATE`. Sin la vista previa fallan cerrado, y eso se
 #: comprueba en vez de afirmarse.
+#: *[2026-12-31, `TD-875`: la declaración nombraba `PHASE2_AMENDMENT_5` a mano y el núcleo activo de este árbol ya es
+#: su sucesor -- las Enmiendas 6 y 7 se abrieron después (FD-A6 y FD-A7) y siguen `CANDIDATE`. El nombre se **lee** del
+#: linaje en vez de escribirse, porque lo que la declaración dice no es «cuál es la quinta» sino «el activo es un
+#: candidato, y por eso estos cursos sólo se recalculan con la vista previa». Esa frase es la misma y sigue siendo
+#: cierta; lo que deja de haber es un literal que cada enmienda nueva volvía falso.]*
+def _active_core_version_id() -> str:
+    """El identificador del núcleo activo, leído del linaje. No lo elige ni lo cambia: lo lee."""
+    import runtime_shadow as rs
+    return str(rs.CORE_LINEAGE[-1].version_id)
+
+
 W4_COURSES_NEED_THE_PREVIEW = ("THE_PUBLISHED_W4_COURSES_ONLY_RECOMPUTE_UNDER_THE_CERTIFICATION_PREVIEW: "
                                "`test_gi_integral_regeneration.profile()` pide el soporte de tono, que exige un "
-                               "núcleo activo CERTIFICADO, y el activo de este árbol es PHASE2_AMENDMENT_5 "
+                               f"núcleo activo CERTIFICADO, y el activo de este árbol es {_active_core_version_id()} "
                                "(`CANDIDATE`)")
 #: Las tres posiciones del gradiente de volumen y los dos cursos con que `W4` e `Y1` se midieron. Se **reutilizan**.
 W4_POSITIONS = ("lower", "midpoint", "upper")
@@ -1408,22 +1419,50 @@ def nothing_was_written(minutes: int = HORIZON_MIN) -> dict:
 
 #: Cada una se recalcula en `test_physiology_common_mechanisms.py`. Las que son **magnitudes provisionales** van
 #: marcadas con `PROVISIONAL` en el documento y no aquí: aquí sólo hay mediciones.
+# ADAPTADO el 2026-12-31 (`TD-875`). Lo de abajo se midió sobre un censo de **10** corridas en el que la familia de ACS
+# aportaba UNA, y hoy son **15**. Las dos causas están medidas revirtiendo EN MEMORIA las dos mitades de `1e74fed4`
+# (`TD-597`) -- con las dos revertidas este archivo vuelve a dar todas las cifras de antes -- y son DOS, no una:
+#
+#   1. EL CENSO CRECIÓ: el adaptador de ACS declara los **seis** pacientes del banco en vez de uno, así que las
+#      corridas pasan de 10 a 15 y los minutos de 610 a 915 (61 por corrida, que es lo que NO cambió).
+#
+#   2. EL ARRIBO DE ESA CORRIDA CAMBIÓ, y esto **no** vuelve restringiendo el censo: el adaptador devolvía una
+#      **referencia fija de la Fase 2** con `arrival_delivery_ratio` 0,34 · `arrival_oxygen_debt` 20,0 ·
+#      `arrival_lactate_excess` 2,1 · `pump_reserve` 0,5, mientras `acs_70f_left_main` declara 1,0 · 0,0 · 0,0 · 1,0.
+#      Por eso hay cifras que BAJAN aunque el censo crezca: el déficit efectivo pasa de 242 a 181 minutos y la carga
+#      reversible de 238 a 178 (-61 y -60, los de la sonda), los minutos de esfuerzo de tono de 118 a 59 y las corridas
+#      con tono por encima del arribo de 2 a 1. Con la sonda, la corrida de ACS movía 61 minutos de entrega, extracción
+#      usada, reserva disponible y agotamiento; cada paciente real mueve 60 y **ninguno** mueve el déficit.
+#
+# Qué NO se movió, comprobado en la misma medición: los 61 minutos por corrida, los 122 minutos en que el agotamiento
+# es indefinido (las dos corridas de GI), los 488 minutos irrepresentables para `H1` y sus 8 corridas enteras, la mayor
+# brecha entre los dos lectores (0,148061967), el 0 del control de discriminación, el 0 del término regional, la
+# fracción nutritiva más baja (0,979522543), los 29 puntos positivos de la extremidad convectiva y su única corrida.
+# Es decir: **ninguna afirmación estructural de este archivo se cayó**; lo que se movió son tamaños y lo que la sonda
+# sintética fingía. El valor anterior queda al lado de cada cifra, como `test_phase3_dormant_guards.py` desde `TD-456`.
 MEASURED = MappingProxyType({
-    "minutes": 610,
+    "minutes": 915,                           # antes 610; 61 por corrida x 15, y el 61 no cambió
     "quantities_that_never_move": (DEMAND,),
     "quantities_without_a_core_owner": (EXHAUSTION,),
     "exhaustion_undefined_minutes": 122,
-    "moved": {DEMAND: 0, DELIVERY: 362, USED: 242, AVAILABLE: 242, EXHAUSTION: 242, DEFICIT: 242,
-              REVERSIBLE_LOAD: 238},
+    # antes {DEMAND: 0, DELIVERY: 362, USED: 242, AVAILABLE: 242, EXHAUSTION: 242, DEFICIT: 242, REVERSIBLE_LOAD: 238}
+    "moved": {DEMAND: 0, DELIVERY: 661, USED: 541, AVAILABLE: 541, EXHAUSTION: 541, DEFICIT: 181,
+              REVERSIBLE_LOAD: 178},
     "same_event_pairs": (f"{USED}|{EXHAUSTION}",),
     "vacuous_pairs": (f"{DEMAND}|{AVAILABLE}", f"{DEMAND}|{DELIVERY}", f"{DELIVERY}|{AVAILABLE}"),
-    "compensating_with_margin": 366,
-    "burdened_while_compensating": {H0_AS_CHOSEN: 120, H1_COMPENSATED_FLOOR: 0,
-                                    H2_AGGRAVATES_NEVER_INITIATES: 0, H3_EXHAUSTION_IS_THE_BURDEN: 120},
+    "compensating_with_margin": 732,          # antes 366; 366 + 61 por cada una de las seis corridas de ACS
+    # antes {H0: 120, H1: 0, H2: 0, H3: 120}. Los 120 eran el edema y la embolia de 33 años, 60 cada uno; hoy son
+    # OCHO corridas de 60 -- las dos de antes y las seis de ACS, que con su propio arribo compensan con margen y que
+    # la sonda sintética ponía en 0. Las dos lecturas que valen 0 son `H1` y `H2`, y `H2` es la ELEGIDA: la invariante
+    # que `test_c5` protege -- compensar no es deteriorarse -- sigue en 0 minutos y no se tocó.
+    "burdened_while_compensating": {H0_AS_CHOSEN: 480, H1_COMPENSATED_FLOOR: 0,
+                                    H2_AGGRAVATES_NEVER_INITIATES: 0, H3_EXHAUSTION_IS_THE_BURDEN: 480},
     "h1_unrepresentable_minutes": 488,
-    "required_extraction_two_readers": {"differ": 360, "ramp_over_core": 87, "core_over_ramp": 273,
+    # antes {"differ": 360, "ramp_over_core": 87, "core_over_ramp": 273, ...}; la mayor brecha no se movió
+    "required_extraction_two_readers": {"differ": 540, "ramp_over_core": 170, "core_over_ramp": 370,
                                         "threshold_disagreements": 0, "largest_gap": 0.148061967},
-    "convective_probe": {"points": 2700, "positive": 29, "runs": 1, "reserve_rules": 1,
+    # `points` antes 2700: son 270 sondas por corrida, y el 270 no cambió -- lo que cambió es el número de corridas
+    "convective_probe": {"points": 4050, "positive": 29, "runs": 1, "reserve_rules": 1,
                          "lowest_cerebral_availability": 0.545937,
                          "worst_of_both_set_by_diffusive": 28, "worst_of_both_set_by_convective": 0,
                          "ties": 1, "both_required_positive": 29},
@@ -1431,12 +1470,19 @@ MEASURED = MappingProxyType({
     "gi_lowest_delivery_reached": 0.821858594,
     "gi_tone_effect_at_the_neutral_reserve": {"tone": 1.099354221, "map": 57.5523, "map_without_it": 53.9114,
                                               "deficit": 0.201928925, "deficit_without_it": 0.178141406},
-    "five_families_quantities_exercised": {"hemorragia digestiva": 3, "síndrome coronario agudo": 6,
+    # ACS antes 6 cantidades ejercidas y 0 minutos compensando con margen: las dos cifras las producía la referencia
+    # fija de la Fase 2. Con el arribo del paciente (índice de entrega 1,0 y deuda 0,0) la familia no ejercita el
+    # déficit efectivo ni la carga reversible -- de 6 a 4 -- y pasa sus 61 minutos compensando con margen.
+    "five_families_quantities_exercised": {"hemorragia digestiva": 3, "síndrome coronario agudo": 4,
                                            "embolia pulmonar": 6, "intoxicación por opioides": 0},
-    "five_families_compensating_with_margin": {"hemorragia digestiva": 0, "síndrome coronario agudo": 0,
+    "five_families_compensating_with_margin": {"hemorragia digestiva": 0, "síndrome coronario agudo": 61,
                                                "embolia pulmonar": 61, "intoxicación por opioides": 122},
-    "w4": {"runs_with_tone_above_arrival": 2, "minutes_with_tone_above_arrival": 118,
-           "lowest_nutritive_fraction": 0.979522543, "regional_deficit_only": 0, "both_deficits": 242},
+    # antes {"runs_with_tone_above_arrival": 2, "minutes_with_tone_above_arrival": 118, "both_deficits": 242}. Las
+    # tres bajan por el ARRIBO y no por el censo: los 118 minutos eran 59 reales de la embolia de 61 años + 59 de la
+    # sonda sintética de ACS, y los 242 minutos con los dos déficits eran 181 + 61 de esa misma sonda. El 0 del término
+    # regional y la fracción nutritiva más baja -- lo que esta sección protege -- no se movieron.
+    "w4": {"runs_with_tone_above_arrival": 1, "minutes_with_tone_above_arrival": 59,
+           "lowest_nutritive_fraction": 0.979522543, "regional_deficit_only": 0, "both_deficits": 181},
     "conditional_separation": {"constant_pairs_once_the_tone_settles": 3,
                                "constant_pairs_in_every_untreated_course": 3,
                                "the_only_independent_quantity": "oxygen_delivery"},
