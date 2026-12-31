@@ -148,13 +148,23 @@ def test_d2_los_otros_tres_si_serian_aditivos():
 def test_e1_los_lectores_de_adapters_estan_contados_y_no_son_la_pantalla():
     """Para que «qué cambiaría registrarlos» sea una lista de lectores y no una impresión."""
     import pathlib
+    import re
     lectores = []
     for ruta in pathlib.Path(".").glob("*.py"):
         if ruta.name.startswith("test_") or ruta.name == "runtime_shadow_families.py":
             continue
-        if "ADAPTERS" in ruta.read_text(encoding="utf-8", errors="ignore"):
+        # ADAPTADO el 2026-12-31 (`TD-912`): se busca el REGISTRO DE LA SOMBRA y no la subcadena «ADAPTERS». Con la
+        # subcadena entraba `runtime_authority.py`, que desde `fb6703c9` (P10-01) tiene `_DOMAIN_ADAPTERS` --el
+        # registro de adaptadores de DOMINIO DE AUTORIDAD, otra cosa, que no tiene nada que ver con las familias de la
+        # sombra--. Contarlo como lector de este registro era un falso positivo, y la lista existe justamente para que
+        # «qué cambiaría registrarlos» sea una lista de lectores y no una impresión.
+        texto = ruta.read_text(encoding="utf-8", errors="ignore")
+        if re.search(r"(?<![_\w])ADAPTERS\b", texto):
             lectores.append(ruta.name)
     assert sorted(lectores) == ["runtime_shadow_evidence.py", "runtime_tone_support.py"], lectores
+    # control: la regla no puede estar vacía ni colar el otro registro
+    assert re.search(r"(?<![_\w])ADAPTERS\b", "fam.ADAPTERS[x]") and not re.search(
+        r"(?<![_\w])ADAPTERS\b", "_DOMAIN_ADAPTERS[x]")
     # Y lo que cada uno hace con el registro, medido, es la respuesta entera a «qué cambiaría registrarlos»:
     #   - `runtime_tone_support` cuenta quién declara el lector del soporte de tono, y HOY no lo declara nadie
     #     --ninguno de los seis registrados y ninguno de los cuatro escritos--, así que registrar no lo mueve;

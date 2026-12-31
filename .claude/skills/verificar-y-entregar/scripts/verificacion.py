@@ -38,7 +38,13 @@ NIVELES = ("nivel1", "nivel2", "nivel3", "censos", "consolidar")
 #: (cuántos, cuáles, quién nombra qué). Esos inventarios se mueven con cada módulo nuevo, y son la clase de falla que
 #: la certificación integral descubre tarde y cara: cinco rondas de la Enmienda 5 se gastaron en ellos, una ronda por
 #: capa. La lista NO se escribe a mano -- se deriva del propio código, de modo que un censo nuevo entra solo.
-PATRONES_DE_CENSO = ('rglob("*.py")', "rglob('*.py')", 'glob("**/*.py")', "glob('**/*.py')")
+#: `TD-914` (2026-12-31): también cuenta el AYUDANTE COMPARTIDO con que el repositorio recorre su árbol. Sin él, la
+#: promesa de «un censo nuevo entra solo» estaba rota para los 17 archivos que no escriben el glob a mano sino que
+#: llaman a `test_tree_sources.python_files(...)`: `test_clinical_core_systemic_stress.py` es uno, y lo encontró roja
+#: la ronda 3 de la Enmienda 5 -- justo lo que este nivel existe para encontrar antes. Con el ayudante la lista pasa
+#: de 39 a 50 de 958 archivos, muy por debajo del techo de un tercio que `test_o4` exige.
+PATRONES_DE_CENSO = ('rglob("*.py")', "rglob('*.py')", 'glob("**/*.py")', "glob('**/*.py')",
+                     "python_files(")
 #: `TD-463`: lo que los tres censos más caros necesitan para terminar, medido, no estimado.
 TIMEOUT_DE_CENSO = 5400
 #: El piso histórico del tiempo de espera por archivo. `TD-486`: es un piso, no un techo -- quedarse en él mató a
