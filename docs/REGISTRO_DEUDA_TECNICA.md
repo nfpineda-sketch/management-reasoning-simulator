@@ -18259,3 +18259,121 @@ reproduce. Eso resuelve **este** caso y no el general: una línea cuya medición
 el digesto igual, y entonces hace falta decidir si la octava tanda recibe un registro **sucesor** o si esa prueba
 deja de afirmar reproducibilidad sobre una evidencia que crece. **No se decide aquí**: el registro sellado y su
 índice son de la línea de la octava tanda, y esta línea no reescribe nada sellado.
+## TD-2050 — La sustitución efectiva vive detrás de una bandera apagada, así que la cifra de la matriz sigue en 0 de 26
+
+**Estado: abierta por diseño, no es un defecto.** `substitution_site` invierte el orden —la propiedad del dominio se
+resuelve antes de la evolución del turno y la escritura heredada del dominio transferido no aterriza— y está **medido
+en la página real** que con ella puesta no aterriza ni una escritura heredada de `sbp`, `dbp` y `map`, que
+`AuthoritySite._reassertion` deja de dispararse, y que el residente ve exactamente el mismo paciente
+(`test_effective_substitution.py`, `docs/PHASE14_EFFECTIVE_SUBSTITUTION.md`).
+
+Lo que **no** cambia es la cifra de `docs/PHASE12_GI_EFFECTIVE_MATRIX.md`:
+
+* la capa exige su propia bandera de proceso `MRS_PHASE14_SUBSTITUTION`, **apagada por omisión**, además de la
+  configuración de desarrollo autorizada completa de la autoridad viva de presión de GI;
+* con la bandera apagada no se instala nada, `authority_turn` devuelve el mismo objeto de siempre sin envoltorio y el
+  árbol se comporta como se comportaba;
+* por eso, **en el árbol por omisión la matriz sigue leyendo «sobrescrito, no sustituido»**, y la cifra de mecanismos
+  heredados retirados sigue en **0 de 26**. El mandato lo pide así con estas palabras: «No las actualices sin evidencia
+  de integración efectiva».
+
+Y cuando la evidencia valga para la matriz, **valdrá para cuatro filas, no para 26**: medido
+(`test_effective_substitution_analysis.matrix_rows_the_substitution_touches()`), sólo `sbp`, `dbp`, `map` y
+`arterial_pressure` declaran la sobrescritura como su motivo. Las otras 22 no tienen autoridad de ninguna clase, así
+que su motivo es otro y esta capa no las toca.
+
+**Lo que lo cerraría**: una decisión docente que encienda la configuración, y la medición repetida sobre esa
+configuración ya encendida. No es una decisión técnica reversible: cambia qué gobierna al paciente.
+
+## TD-2051 — La ventana de sustitución cubre el turno, y después del commit el estado vuelve a ser un diccionario llano
+
+**Estado: abierta, limitación medida y acotada.** Medido en la página real: en los turnos que comprometen un minuto,
+`guard_present_at_close` es **falso**, porque `AuthoritySite.minute` devuelve un estado **preparado nuevo**
+(`prepared["observable"] = dict(...)`, un diccionario llano) y la página hace `st.session_state.state = _prepared`. A
+partir de ese punto del mismo turno la guarda ya no está puesta.
+
+No es una fuga hoy, y eso **también** está medido: en el recorrido completo el motor heredado no vuelve a llamar a
+`_surface` después de que la autoridad escribe —el orden dentro de un turno es *n* llamadas del motor y luego una de la
+autoridad—, y el veredicto de cierre de cada turno comprueba que lo que queda en el dominio es exactamente el candidato
+escrito de la autoridad (`CORE_GOVERNED`) y nunca un valor heredado (`LEGACY_LEAKED` no aparece).
+
+**Lo que lo cerraría**: que el estado preparado de la autoridad conserve el observable con dueño en vez de construir
+uno llano, lo que es un cambio del contrato de `AuthoritySite.minute` y de `AuthorityTransaction.commit`, o que la capa
+lo reinstale después del commit. Las dos son reversibles; ninguna se hace aquí porque el detector ya mide la propiedad
+que importaría y porque esta etapa no toca el contrato del commit.
+
+## TD-2052 — El motor heredado sigue usando su propia presión DENTRO de `_surface`, y la sustitución no alcanza ahí
+
+**Estado: abierta, influencia heredada indirecta, medida y no reparada.** `substitution_site` consigue desde fuera que
+la presión que el motor heredado calcula **no gobierne**: no aterriza en el estado y nadie aguas abajo la lee. Lo que
+no alcanza es lo que `family_engine._surface` hace con su variable **local** `sbp` antes de intentar escribirla:
+
+* la escalera del estado mental la consulta (`spo2 < 80 or sbp < 65`, `(spo2 < 87 or sbp < 80) and mental == "Alert"`);
+* el ancla del nivel de presión se calcula con ella (`_level_with_margin(raw_sbp, ...)`).
+
+Es decir: el `mental_status` que el residente ve y el nivel de presión del motor siguen derivándose de la presión
+**heredada**, no de la del núcleo, aunque el número en pantalla sea el del núcleo. El mandato lo nombra
+—«ningún dominio heredado sobrescriba o modifique **indirectamente** un dominio transferido»— y aquí ocurre en la
+dirección contraria: un dominio heredado se deriva del número heredado de un dominio transferido.
+
+**Lo que lo cerraría**: que esas dos derivaciones lean el estado en vez de la variable local, que es una edición de
+`family_engine.py` —un módulo **sellado**— y por tanto una decisión de arquitectura, no una reparación técnica. No se
+toca aquí y se declara.
+
+## TD-2053 — Sin el dominio transferido en el estado, el motor heredado no puede correr
+
+**Estado: abierta, hallazgo material medido en la página real y no reparado.** Con el núcleo impedido de escribir y el
+modo del control negativo puesto, el primer turno cierra **sin presión** —que es lo que el control pide y lo que
+demuestra que la sustitución no es una corrección— y el **segundo turno no puede correr**:
+`family_engine._surface` deriva `state["hidden"]["effective_map"]` de `o["map"]` en la línea siguiente a escribirlo, y
+sin la clave levanta `KeyError: 'map'`. Está medido, con su excepción de página capturada, en
+`test_effective_substitution_analysis.the_legacy_engine_cannot_run_without_the_domain()`.
+
+Lo que demuestra es que el motor heredado sigue **acoplado** al dominio transferido por una **lectura del estado**, y
+que ese acoplamiento es lo que convierte a la media arterial en un campo que alguien tiene que escribir sí o sí. Por eso
+la capa, cuando la escritura heredada de un campo que la pantalla **deriva** no aterriza y el campo no existe todavía,
+escribe en su lugar la derivación declarada (`runtime_authority.derived_map`, la misma que el commit escribe): no es una
+magnitud nueva, y es lo que mantiene al encuentro en pie.
+
+**Lo que lo cerraría**: retirar esa lectura, que es trabajo de la etapa que retire el mecanismo heredado de presión
+—una edición de `family_engine.py`, sellado—, no de la que invierte el orden de la escritura.
+
+## TD-2054 — La octava comprobación corre sobre un solo dominio y un solo caso
+
+**Estado: abierta, alcance declarado.** La octava comprobación del mandato —«demostrar que el mecanismo heredado
+correspondiente dejó de gobernar el dominio transferido»— está implementada y corre **en sesiones reales**, pero sobre
+**un** dominio (la presión de GI, el único con autoridad viva) y **un** caso (`gi_bleed_57m`) de los dos que la
+concesión nombra. El segundo caso, `gi_bleed_72f`, se recorre en el arnés de la capa y **no** dentro de la octava.
+
+No es una dispensa disimulada: los once sujetos del laboratorio la dispensan con una razón que se **mide** —ninguno es
+un dominio transferido, y el laboratorio se niega por su propia compuerta a correr en un proceso que nombre una bandera
+de autoridad—, y la octava se exige exactamente al sujeto que sí lo es.
+
+**Lo que lo cerraría**: un segundo dominio con autoridad viva, que hoy no existe (`perfusion` está registrado y **no**
+vivo), y la segunda llamada sobre `gi_bleed_72f`, que sólo cuesta tiempo de ejecución.
+
+## TD-2055 — Dos pruebas del sitio del par dan error de preparación en una corrida grande y pasan en una pequeña
+
+**Estado: abierta, defecto real y medido, PREVIO a esta línea, sin reparar y sin causa identificada.** Hallado al
+verificar esta etapa, y **clasificado contra el árbol base** antes de atribuirlo:
+`test_phase3_site_isolation::test_k3_the_dormant_evaluation_leaves_the_state_the_readers_read_byte_identical_and_
+writes_no_overlay` y `::test_k4_the_candidate_word_may_differ_from_the_live_word_and_the_artifact_says_so_without_
+changing_the_live_one` dan **ERROR en la preparación** —no una falla: la excepción es de la `fixture` `infusion`, que
+`test_phase3_pair_site` comparte y que levanta un encuentro real— cuando se corren dentro de un conjunto de 34
+archivos, y **pasan** en cada conjunto más pequeño que se probó.
+
+**Lo que está medido, y lo que no.** La misma corrida de 34 archivos sobre el árbol base `1bce2769`, con la misma
+vista previa y el mismo orden, da **los mismos dos errores** y las mismas siete fallas: el defecto **no lo introduce
+esta etapa**. En la dirección contraria, los tres conjuntos que se probaron dan verde:
+
+* los dos archivos de aislamiento solos (14 pruebas);
+* con `test_phase12_gi_matrix` y `test_phase3_case_trajectories` delante (102 pasadas);
+* con `test_review_package` y `test_candidate_lab_witness_reach` delante (62 pasadas), sobre el árbol base.
+
+**No se identificó el archivo que interactúa.** Aislarlo cuesta una bisección de corridas de entre 5 y 20 minutos
+sobre 34 archivos, y el defecto es de otra línea; se declara con lo que se sabe en vez de dejarlo sin nombre. No es
+`TD-1904` —aquello es un `SyntaxError` sobre un control positivo escrito en la raíz, y aquí la corrida es secuencial y
+de un solo hilo—, aunque la forma (rojo que depende de con quién se corre) es la misma familia de problema.
+
+**Lo que lo cerraría**: la bisección, y después o bien aislar el estado global que la `fixture` hereda, o bien
+declararla de alcance de función sobre un entorno propio.

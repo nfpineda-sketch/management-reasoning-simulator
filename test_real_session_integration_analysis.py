@@ -48,9 +48,16 @@ C4_SESION = "paso_por_la_sesion"
 C5_ESCRITURA = "escritura"
 C6_PANTALLA = "lectura_en_pantalla"
 C7_AUTORIDAD = "persistencia_de_la_autoridad"
+#: La OCTAVA, que el mandato del 2026-12-31 anade a las siete en su apartado 26, con estas palabras: «Demostrar que
+#: el mecanismo heredado correspondiente dejo de gobernar el dominio transferido». No es una comprobacion de un
+#: lector: es de un DOMINIO transferido, y por eso los sujetos del laboratorio la dispensan con una razon medida.
+C8_SUSTITUCION = "sustitucion_efectiva"
 
-#: Las siete, en el orden en que el mandato las enumera.
-COMPROBACIONES = (C1_EXISTE, C2_DATO, C3_PROCEDENCIA, C4_SESION, C5_ESCRITURA, C6_PANTALLA, C7_AUTORIDAD)
+#: Las ocho, en el orden en que los mandatos las enumeran.
+COMPROBACIONES = (C1_EXISTE, C2_DATO, C3_PROCEDENCIA, C4_SESION, C5_ESCRITURA, C6_PANTALLA, C7_AUTORIDAD,
+                  C8_SUSTITUCION)
+#: Las siete del mandato anterior, conservadas porque una sucesion declarada no borra lo que sucede.
+COMPROBACIONES_DE_LAS_SIETE = COMPROBACIONES[:7]
 
 QUE_DEMUESTRA = {
     C1_EXISTE: ("el modulo que debe leer el dato existe y esta registrado donde el censo lo busca, y el atributo "
@@ -74,10 +81,16 @@ QUE_DEMUESTRA = {
                    "congelada en la apertura. Se mide de dos formas: por AST, que el lector vivo se consulta "
                    "dentro del cuerpo de la funcion por minuto; y por conducta, cambiando lo que el lector vivo "
                    "responde entre dos minutos y comprobando que la declaracion lo sigue"),
+    C8_SUSTITUCION: ("el mecanismo heredado que producia el dominio transferido dejo de GOBERNARLO: en un recorrido "
+                     "completo por las pantallas reales ni una de sus escrituras del dominio aterriza, el mecanismo "
+                     "de sobrescritura de la autoridad deja de dispararse porque no hay nada que reponer, el valor "
+                     "que llega a la pantalla es el candidato escrito del nucleo, y con el nucleo impedido de "
+                     "escribir el valor NO aparece. Lo ultimo es lo unico que distingue sustituir de corregir: sin "
+                     "ello el numero seguiria ahi porque lo calculo el motor heredado"),
 }
 
 QUE_NO_DEMUESTRA = (
-    "Ninguna de las siete dice que la fisiologia sea correcta, que una magnitud este aprobada, que una persona "
+    "Ninguna de las ocho dice que la fisiologia sea correcta, que una magnitud este aprobada, que una persona "
     "docente haya revisado nada ni que un residente pueda ver esto. Son comprobaciones de INTEGRACION: dicen que "
     "el eslabon existe y por donde pasa el valor, no que el valor sea clinicamente bueno. No confundir corregir "
     "pruebas con integrar fisiologia es justamente la razon de que estas siete se midan aparte."
@@ -95,6 +108,9 @@ DISPENSA_FALSA = "WAIVER_WHOSE_DECLARED_REASON_IS_NOT_TRUE"
 # 2 · el sujeto: lo que hay que declarar de un lector o escritor para que las siete se le puedan correr
 # =================================================================================================================
 LAB_READER, RECORD_LAYER, BOUNDARY = "LAB_READER", "RECORD_LAYER", "BOUNDARY"
+#: Y el cuarto: un DOMINIO transferido, que es el sujeto de la octava. No es un lector; es lo que la autoridad viva
+#: de desarrollo escribe y lo que el motor heredado tiene que dejar de gobernar.
+TRANSFERRED_DOMAIN = "TRANSFERRED_DOMAIN"
 
 #: Las casas en las que un lector busca su dato. `TD-850` en una palabra: un observable DERIVADO no esta entre
 #: los CANALES de estado, y declarar mal la casa devuelve cero con el dato viajando perfectamente.
@@ -147,6 +163,11 @@ class Subject:
     authority_live: str | None = None
     #: Quien escribe su evidencia. Dos capas reales, cada una con su propia idempotencia medida.
     writer: str = WRITER_LAB
+    #: Los campos del dominio transferido, cuando el sujeto ES uno. Vacio = no lo es, y entonces la octava se
+    #: dispensa con una razon que se mide. Nunca se infiere: un sujeto lo declara o no lo declara.
+    transferred_domain: tuple = ()
+    #: Cuantos pasos del recorrido corre la octava. El rompedor lo acorta; nada mas lo toca.
+    substitution_steps: int = 5
     #: Las comprobaciones dispensadas, con la razon. La razon se MIDE: una dispensa falsa es un problema.
     waivers: tuple = ()
 
@@ -332,6 +353,62 @@ SUBJECTS = (
                              "cinco categorias esten declaradas en el codigo"),),
     ),
 )
+
+#: La razon por la que un sujeto que NO es un dominio transferido dispensa la octava. Es una sola, es la misma para
+#: todos y se MIDE en `waiver_problems`: ninguno de ellos declara un dominio transferido, y el laboratorio se niega
+#: por su propia compuerta a correr en un proceso que nombre una bandera de autoridad, asi que su sesion real no
+#: puede ser la que la octava necesita.
+DISPENSA_DE_LA_OCTAVA = ("no es un dominio transferido: ninguna concesion de autoridad nombra sus campos, y el "
+                         "laboratorio se niega por su propia compuerta a correr en un proceso que nombre una "
+                         "bandera de autoridad, asi que su sesion real no es la que la octava mide. La octava se "
+                         "exige al sujeto que SI es un dominio transferido")
+
+#: El dominio transferido vivo: la presion de GI. Es el unico sujeto al que la octava se le exige, porque es el unico
+#: dominio con autoridad viva de desarrollo (`perfusion` esta registrado y NO vivo). Dispensa las siete anteriores
+#: porque no es un lector del laboratorio: no se le pide ningun atributo a la sombra, no pasa por `LabSession`, no
+#: escribe expediente y no publica declaracion de autoridad propia --la publica el sitio--. Las razones se miden en
+#: `waiver_problems`, campo por campo.
+PRESSURE_DOMAIN_SUBJECT = Subject(
+    id="gi_pressure_domain", kind=TRANSFERRED_DOMAIN,
+    what="el dominio transferido vivo: la presion arterial de la hemorragia digestiva (`sbp`, `dbp`, `map`), que la "
+         "autoridad viva de desarrollo escribe y que el motor heredado tiene que dejar de gobernar (P14-SUB)",
+    publisher="substitution_site/__init__.py", shadow_attribute=None, session_method=None,
+    flag="MRS_PHASE14_SUBSTITUTION", payload_key=None,
+    needs=(("sbp", DERIVED), ("dbp", DERIVED), ("map", DERIVED)),
+    provenance_fields=(), screen=None, entry="app.py", screen_marker=None, evidence_key=None,
+    authority_reader=None, authority_live=None,
+    transferred_domain=("sbp", "dbp", "map"),
+    waivers=((C1_EXISTE, "no es un lector: no se le pide ningun atributo por nombre a la sesion de sombra, y lo que "
+                         "la octava comprueba de su existencia es que la capa que invierte el orden este en el "
+                         "arbol y que la propiedad del dominio se resuelva antes de la evolucion del turno"),
+             (C2_DATO, "la octava mide su propia disponibilidad, y la mide mejor: no pregunta si el dato esta, "
+                       "pregunta QUIEN lo puso y si el motor heredado dejo de ponerlo"),
+             (C3_PROCEDENCIA, "su procedencia no viaja en campos de un registro de lector: es el candidato escrito "
+                              "del propio sitio de autoridad, y la octava lo compara con el valor del estado"),
+             (C4_SESION, "no pasa por `LabSession`: su sesion real es la PAGINA, y el laboratorio se niega a correr "
+                         "en un proceso que nombre una bandera de autoridad, asi que no podria ser la otra"),
+             (C5_ESCRITURA, "no escribe expediente del laboratorio: lo que escribe es el estado del encuentro, y la "
+                            "octava mide exactamente esa escritura"),
+             (C6_PANTALLA, "la octava lee la pantalla real de la pagina dentro de su propia medicion, que es mas "
+                           "estricto que buscar una marca: compara lo que la pantalla dice con y sin la capa"),
+             (C7_AUTORIDAD, "no publica declaracion de autoridad propia: la publica el sitio, y su persistencia ya "
+                            "la mide la septima sobre el sujeto que si la publica")),
+)
+
+
+def _with_the_eighth_waived(subjects: Sequence[Subject]) -> tuple:
+    """Los sujetos que NO son un dominio transferido, con la octava dispensada por la unica razon que la explica.
+
+    Se hace aqui y no a mano en cada sujeto porque la razon es **la misma** para todos y repetirla once veces
+    invitaria a que once copias se separaran. `waiver_problems` la mide igual, sujeto por sujeto.
+    """
+    return tuple(subject if subject.transferred_domain
+                 else dataclasses.replace(
+                     subject, waivers=tuple(subject.waivers) + ((C8_SUSTITUCION, DISPENSA_DE_LA_OCTAVA),))
+                 for subject in subjects)
+
+
+SUBJECTS = _with_the_eighth_waived(SUBJECTS) + (PRESSURE_DOMAIN_SUBJECT,)
 
 SUBJECTS_BY_ID = {subject.id: subject for subject in SUBJECTS}
 
@@ -1131,6 +1208,118 @@ def check_authority_persists(subject: Subject, probe: Probe) -> dict:
                 "conducta cambiando lo que ese lector responde entre dos minutos")
 
 
+# -- 8 · la sustitucion efectiva -------------------------------------------------------------------------------
+#: Lo que la octava exige del recorrido, cada condicion con su nombre. Una que falle NOMBRA cual es.
+C8_CONDITIONS = (
+    "the_layer_is_installed_on_every_turn",
+    "not_one_legacy_write_of_the_domain_lands",
+    "every_refused_write_comes_from_the_legacy_engine",
+    "the_overwrite_mechanism_stops_firing",
+    "the_resident_sees_the_same_patient",
+    "the_value_on_the_screen_is_the_core_s_written_candidate",
+    "with_the_core_unable_to_write_the_value_does_not_appear",
+)
+
+#: Las banderas del laboratorio que la octava quita de su propio proceso antes de abrir la pagina con autoridad: el
+#: laboratorio se niega a correr en un proceso que nombre una bandera de autoridad, asi que las dos no conviven.
+_LAB_FLAGS_THE_EIGHTH_TAKES_OUT = ("MRS_CANDIDATE_LAB", "MRS_CANDIDATE_LAB_STORE") + READER_FLAGS
+
+
+def _why_the_lab_cannot_measure_the_eighth() -> dict:
+    """La razon de la dispensa de la octava, MEDIDA: el laboratorio se niega con una bandera de autoridad delante."""
+    try:
+        import runtime_authority as ra
+        from candidate_lab import session as lab
+        entorno = {**BASE_ENV, ra.AUTHORITY_FLAG: ra.MODE_LIMITED_COMMON_AUTHORITY}
+        decision = lab.decide(entorno)
+        problemas = [str(item) for item in (decision.get("problems") or ())]
+        return {"the_lab_refuses_a_process_that_names_an_authority_flag":
+                    any("authority" in text.lower() for text in problemas) or not decision.get("requested"),
+                "lab_problems": problemas[:4],
+                "registered_authority_domains": sorted(
+                    [list(spec.fields) for spec in ra.AUTHORITY_DOMAINS.values()]),
+                "live_authority_domains": sorted(
+                    [list(spec.fields) for spec in ra.AUTHORITY_DOMAINS.values() if spec.live])}
+    except Exception as error:                                       # pragma: no cover
+        return {"could_not_measure": f"{type(error).__name__}: {error}"}
+
+
+def check_substitution(subject: Subject, probe: Probe) -> dict:
+    """8 · Sustitucion efectiva: el mecanismo heredado dejo de GOBERNAR el dominio transferido.
+
+    No basta con que el nucleo escriba: hay que demostrar que el heredado dejo de hacerlo. Por eso esta comprobacion
+    no mira un registro --mira un RECORRIDO COMPLETO por las pantallas reales, con la capa y sin ella, y un control
+    negativo con el nucleo impedido de escribir--. Es la unica de las ocho que corre su propia sesion: la del
+    laboratorio no sirve, porque el laboratorio se niega a correr en un proceso que nombre una bandera de autoridad.
+    """
+    medido: dict = {"transferred_domain": list(subject.transferred_domain), "flag": subject.flag}
+    waived = _waived(subject, C8_SUSTITUCION, medido)
+    if waived is not None:
+        waived["evidence"].update(_why_the_lab_cannot_measure_the_eighth())
+        return waived
+    if not subject.transferred_domain:
+        return _row(C8_SUSTITUCION, BROKEN, medido,
+                    "el sujeto no declara dominio transferido y tampoco dispensa la octava")
+    import pytest as _pytest
+    import tempfile
+    import test_effective_substitution_analysis as esa
+    faltan, resumen, control = [], {}, {}
+    with tempfile.TemporaryDirectory(prefix="eighth-check-") as carpeta:
+        with _pytest.MonkeyPatch.context() as parche:
+            # La pagina con autoridad y el laboratorio no conviven en un proceso: las banderas del laboratorio salen
+            # aqui, dentro de este contexto, y vuelven al terminar. La sonda del laboratorio no se toca.
+            for nombre in _LAB_FLAGS_THE_EIGHTH_TAKES_OUT:
+                parche.delenv(nombre, raising=False)
+            comparado = esa.comparison(parche, pathlib.Path(carpeta) / "comparison",
+                                       case=esa.CASES[0])
+            control = esa.negative_control(parche, pathlib.Path(carpeta) / "control", case=esa.CASES[0])
+    resumen = esa.summary(comparado)
+    encendido = comparado["runs"]["substitute"]
+    rechazos = esa.refusal_rows(encendido)
+    informes = [step["report"] for step in encendido["trail"][1:] if step.get("report")]
+    sitios = sorted({str(row["written_from"]).rsplit(":", 1)[0] for row in rechazos})
+    gobernados = [step for step in encendido["trail"][1:]
+                  if (step.get("report") or {}).get("verdict") == "CORE_GOVERNED"]
+
+    medido.update({"summary": resumen, "refused_writes": len(rechazos), "refusal_sites": sitios,
+                   "turns_covered": len(informes), "turns_in_the_walk": len(encendido["trail"]) - 1,
+                   "verdicts": esa.verdicts(encendido), "committed": encendido["committed"],
+                   "halted": encendido["halted"],
+                   "negative_control": {name: {k: v for k, v in arm.items() if k != "counters"}
+                                        for name, arm in control["arms"].items()},
+                   "conditions": list(C8_CONDITIONS)})
+
+    if len(informes) != len(encendido["trail"]) - 1:
+        faltan.append("the_layer_is_installed_on_every_turn")
+    if not rechazos:
+        faltan.append("not_one_legacy_write_of_the_domain_lands")
+    if sitios != ["family_engine.py::_surface"]:
+        faltan.append("every_refused_write_comes_from_the_legacy_engine")
+    if not (resumen["authority_reassertions_off"] >= 1 and resumen["authority_reassertions_on"] == 0):
+        faltan.append("the_overwrite_mechanism_stops_firing")
+    if not (comparado["same_points"]["substitute"] and comparado["same_committed"]["substitute"]):
+        faltan.append("the_resident_sees_the_same_patient")
+    # Y la pantalla: el numero del nucleo LLEGA a lo que el residente lee, y no vuelve a ser sobrescrito. La medida
+    # la toma `comparison` con el `at` vivo; aqui solo se lee, porque el `at` no sobrevive a la serializacion.
+    medido["on_the_screen"] = {"looked_for": comparado["point_on_the_screen"]["substitute"]["looked_for"],
+                               "found_with_the_layer": comparado["point_on_the_screen"]["substitute"]["found"],
+                               "found_without_it": comparado["point_on_the_screen"]["off"]["found"],
+                               "core_governed_turns": len(gobernados)}
+    if not (medido["on_the_screen"]["found_with_the_layer"] and len(gobernados) >= 3):
+        faltan.append("the_value_on_the_screen_is_the_core_s_written_candidate")
+    if not control["the_control_distinguishes"]:
+        faltan.append("with_the_core_unable_to_write_the_value_does_not_appear")
+
+    medido["missing"] = faltan
+    if faltan:
+        return _row(C8_SUSTITUCION, BROKEN, medido,
+                    "el mecanismo heredado SIGUE gobernando el dominio transferido: " + ", ".join(faltan))
+    return _row(C8_SUSTITUCION, LINKED, medido,
+                "un recorrido completo por las pantallas reales con la capa y sin ella, mas un control negativo con "
+                "el nucleo impedido de escribir: ni una escritura heredada del dominio aterriza, la sobrescritura "
+                "deja de dispararse, el residente ve el mismo paciente y sin el nucleo el valor no aparece")
+
+
 CHECKERS: dict = {
     C1_EXISTE: check_exists,
     C2_DATO: check_data_available,
@@ -1139,6 +1328,7 @@ CHECKERS: dict = {
     C5_ESCRITURA: check_write,
     C6_PANTALLA: check_on_screen,
     C7_AUTORIDAD: check_authority_persists,
+    C8_SUSTITUCION: check_substitution,
 }
 
 
@@ -1345,6 +1535,15 @@ def breaker_of(check: str, subject: Subject, probe: Probe) -> Broken:
         return Broken("la declaracion de autoridad se lee UNA VEZ, al abrir, y luego se repite",
                       probe, subject, "NO lo siguio",
                       patch=(identity_module, "candidate", CachingAuthority(identity_module.candidate)))
+    if check == C8_SUSTITUCION:
+        # El rompedor de la octava NO hay que inventarlo: es el arbol por omision. Con la capa apagada, la autoridad
+        # vuelve a escribir ENCIMA del refresco del motor y la octava tiene que decirlo. El recorrido se acorta a dos
+        # pasos porque lo que se mide es que la guarda hable, no cuantas veces.
+        import substitution_site as substitution
+        return Broken("la capa de sustitucion esta apagada, que es el arbol por omision: la autoridad vuelve a "
+                      "escribir encima en vez de sustituir",
+                      probe, dataclasses.replace(subject, substitution_steps=2), "SIGUE gobernando",
+                      patch=(substitution, "mode", lambda environ=None: substitution.MODE_OFF))
     raise KeyError(check)
 
 
@@ -1486,8 +1685,21 @@ def waiver_problems(probe: Probe) -> list:
             if check == C3_PROCEDENCIA and subject.provenance_fields:
                 salida.append(f"{DISPENSA_FALSA} {subject.id}::{check}: dispensa la procedencia y SI declara "
                               f"campos que la llevan")
+            if check == C8_SUSTITUCION and subject.transferred_domain:
+                salida.append(f"{DISPENSA_FALSA} {subject.id}::{check}: dispensa la sustitucion y SI declara un "
+                              f"dominio transferido ({list(subject.transferred_domain)})")
             if not str(razon).strip():
                 salida.append(f"{DISPENSA_FALSA} {subject.id}::{check}: la dispensa no da ninguna razon")
+    # La otra mitad de la dispensa de la octava: un sujeto que declara un dominio transferido NO puede dispensarla,
+    # y ademas la razon que todos los demas dan se mide de verdad --el laboratorio se niega con una bandera de
+    # autoridad delante, y ninguno de ellos declara un dominio--.
+    for subject in SUBJECTS:
+        if subject.transferred_domain and subject.waiver_of(C8_SUSTITUCION) is not None:
+            salida.append(f"{DISPENSA_FALSA} {subject.id}::{C8_SUSTITUCION}: declara dominio transferido y dispensa")
+    medido_lab = _why_the_lab_cannot_measure_the_eighth()
+    if not medido_lab.get("the_lab_refuses_a_process_that_names_an_authority_flag"):
+        salida.append(f"{DISPENSA_FALSA} (todos)::{C8_SUSTITUCION}: la razon declarada dice que el laboratorio se "
+                      f"niega con una bandera de autoridad, y medido NO se niega: {medido_lab}")
     # Y la razon concreta del Management Trace: que de verdad no nombre ninguna autoridad.
     texto = json.dumps(probe.trace(), default=str).lower()
     if any(word in texto for word in ("common_core_runtime_authority", "runtime_authority")):

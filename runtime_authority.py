@@ -3737,9 +3737,60 @@ def operation_allowed(decision: Mapping, operation: str) -> bool:
 def authority_turn(store: Any, *, route: str = "") -> Any:
     """P3-271: the context under which the page runs ONE turn of the encounter. When a real authority session has already committed and can continue, the turn runs on working copies of the
     encounter and is applied only if the authority holds it valid; otherwise (every flag off, the first pilot, a legacy encounter, a session before its first commit) it is a no-op context and the
-    page runs exactly as it always did. See ``runtime_authority_turn``."""
+    page runs exactly as it always did. See ``runtime_authority_turn``.
+
+    P14-SUB (mandate of 2026-12-31, section 3): this is ALSO where the ownership of each transferred domain is
+    resolved -- here, BEFORE the turn evolves anything, because the page enters this context before it calls
+    ``execute_bundle``. With ``MRS_PHASE14_SUBSTITUTION`` unset (the default, production, the pilot and every
+    legacy encounter) the composition costs one environment lookup and returns the turn this function always
+    returned, unchanged and not wrapped. See ``substitution_site``.
+    """
     import runtime_authority_turn as turn
-    return turn.begin(store, route=route)
+    inner = turn.begin(store, route=route)
+    import substitution_site
+    # The layer does NOT import this module: the four things it needs are INJECTED from here, which is the module
+    # that already is the declared crossing. That keeps `test_shadow_core_isolation::test_cutting_the_shadow_bridge_
+    # restores_the_phase2_isolation_exactly` true as written -- of the application, only `app.py` crosses -- and it
+    # measured exactly that when the layer imported this module: ['app.py', 'substitution_site/__init__.py'].
+    outer = substitution_site.begin(store, route=route, port=substitution_site.AuthorityPort(
+        site_key=SITE_KEY, site_for=site_for, derived_map=derived_map, registered_domain=registered_domain))
+    if isinstance(outer, substitution_site._NoSubstitution):
+        return inner                                                 # the object this function has always returned
+    return _SubstitutedTurn(inner, outer, store)
+
+
+class _SubstitutedTurn:
+    """P14-SUB: the page's turn with the domain substitution installed around it, and nothing else changed.
+
+    It exists only when the substitution flag names a mode AND the live development authority already granted the
+    domain: every other encounter gets the inner turn itself, not this wrapper. The inner turn is entered FIRST, so
+    the substitution installs on the working copy a transactional turn clones, and exited LAST, so a turn the
+    authority discards is unwound with the guard already removed. Every attribute the page reads (``decided``,
+    ``verdict``, ``check``) is the inner turn's.
+    """
+
+    def __init__(self, inner: Any, outer: Any, store: Any) -> None:
+        self._inner, self._outer, self._store = inner, outer, store
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+    @property
+    def substitution(self) -> Any:
+        return self._outer
+
+    def __enter__(self) -> Any:
+        self._inner.__enter__()
+        self._outer.__enter__()
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> bool:
+        import substitution_site
+        try:
+            self._outer.__exit__(exc_type, exc, tb)
+        finally:
+            substitution_site.publish(self._store, self._outer)
+        return bool(self._inner.__exit__(exc_type, exc, tb))
 
 
 def turn_applies(store: Any) -> bool:

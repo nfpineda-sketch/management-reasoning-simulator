@@ -397,6 +397,9 @@ RANGOS_RESERVADOS = {
     # hueco entre el 2000 y el 2149 queda sin declarar a propósito: es de otras líneas de la misma tanda, y
     # `problemas_de_asignacion()` marca como DECLARACION_FUERA_DE_TODO_TRAMO cualquier número que se escriba ahí sin
     # reclamarlo, que es justo la colisión que esto previene.
+    # `TD-2050`: el tramo de la linea principal de la jornada del 2026-12-31, la sustitucion efectiva del motor
+    # heredado por el nucleo comun. Son cien numeros enteros y no una mitad, porque el encargo los reserva asi.
+    (2050, 2149): "phase-14-effective-substitution",   # reclamado al abrir: TD-2050..TD-2054 son suyas
     (2150, 2249): "phase-14-gi-mechanisms",
     # Reclamar el tramo mas alto deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE
     # por encima del mayor declarado, y con TD-2154 declarado el (1950, 1999) queda por debajo--, asi que se anade el
