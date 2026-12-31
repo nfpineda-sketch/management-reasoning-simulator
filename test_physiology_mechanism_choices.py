@@ -3,7 +3,27 @@ comprueba en vez de declararse.
 
 CÓMO ESTÁN ORGANIZADAS. Un apartado por sección del arnés y, al final, el apartado que comprueba que el ciclo entero
 no eligió, no calibró, no encendió y no tocó nada: `CHOSEN_COMPOSITION_RULE is None`, ningún testigo elegido, los seis
-perfiles publicados idénticos campo a campo y la trayectoria observable de las diez corridas igual bit a bit.
+perfiles publicados idénticos campo a campo y la trayectoria observable de las quince corridas igual bit a bit.
+
+`TD-1001` (2026-12-31) · POR QUÉ LAS CIFRAS DE ESTE ARCHIVO SE REPUNTARON, UNA SOLA VEZ Y POR UNA SOLA CAUSA. Catorce
+pruebas de aquí se pusieron rojas de golpe, y no eran catorce causas: eran **una**. `TD-597` (`1e74fed4`, 2026-12-29)
+reparó un defecto declarado del adaptador de ACS, que declaraba **un** caso --`acs_70f_left_main`-- y le devolvía una
+referencia fija de la Fase 2 cuya `sbp = 104` era por coincidencia la de ese mismo paciente, así que la coincidencia
+tapaba el defecto. Desde esa reparación el adaptador declara **los seis** pacientes de ACS y cada uno ancla con **su
+propio arribo**. Consecuencias medidas, todas de esa única reparación:
+
+  * el censo de corridas certificadas pasa de **10** a **15**, y los minutos de **610** a **915** (15 x 61);
+  * los seis pacientes de ACS llegan en su basal --entrega 1,0 y deuda 0,0--, así que las corridas que llegan ya por
+    debajo de su basal pasan de **2** a **1** (sólo `pulmonary_embolism_61m`) y los minutos con déficit efectivo
+    positivo **bajan** de 242 a **181**: es la corrida de ACS con la referencia fija la que los aportaba;
+  * y las corridas donde la lectura publicada y la elegida difieren pasan de **3** a **8**, porque los seis pacientes
+    de ACS ahora extraen con su propia reserva.
+
+QUÉ NO CAMBIÓ, comprobado y no supuesto: el veredicto de `MECH-D1` es el mismo en los nueve cruces de testigo, la
+partición sigue siendo exacta con **0** desacuerdos, las dos partes siguen sin ser nunca supra-aditivas, la extremidad
+convectiva sigue muda en **todas** las corridas, las once invariantes siguen con **0** violaciones y nada se eligió,
+calibró ni encendió. Medido en un árbol aparte: en `1e74fed4^` las 50 pruebas de este archivo pasan y con `1e74fed4`
+fallan 14. Cada sitio repuntado lleva al lado el valor anterior.
 
 POR QUÉ PIDEN LA VISTA PREVIA. El arnés abre las diez corridas por los adaptadores certificados, y la compuerta de
 linaje retiene la sombra mientras la Enmienda 5 esté `CANDIDATE`. Sin la vista previa estas pruebas se **saltan**, que
@@ -56,7 +76,11 @@ def test_a4_la_sensibilidad_a_los_nueve_cruces_de_testigo_no_cambia_el_veredicto
     assert data["verdict_is_the_same_in_every_cross"] is True
     assert data["says"] == mc.THE_CHOICE_IS_ROBUST
     assert len(data["distinct_verdicts"]) == 1
-    assert data["distinct_verdicts"][0] == ("acs/acs_70f_left_main",
+    # `TD-1001`: antes eran 3 corridas (`acs_70f_left_main` y las dos embolias); con los seis pacientes de ACS
+    # anclando con su propio arribo son 8. El veredicto no se movió: sigue siendo el mismo en los nueve cruces.
+    assert data["distinct_verdicts"][0] == ("acs/acs_48m_wellens", "acs/acs_52m_de_winter",
+                                            "acs/acs_54m_inferior", "acs/acs_61m_posterior",
+                                            "acs/acs_66f_nonst", "acs/acs_70f_left_main",
                                             "pulmonary_embolism/pulmonary_embolism_33f",
                                             "pulmonary_embolism/pulmonary_embolism_61m")
     assert data["chosen_witness"] is None
@@ -69,15 +93,22 @@ def test_a5_los_dos_controles_hacen_de_esto_una_medicion():
     assert all(value == 0 for value in data["minutes_it_moves_each_reading"].values())
     assert data["positive_control_fires_on_the_chosen_reading"] is True
     assert data["positive_control_leaves_the_discarded_reading_still"] is True
-    assert data["minutes_the_positive_control_moves_each_reading"][mc.K1_READING] == 366
+    # `TD-1001`: 366 -> 732 minutos (antes 6 de las 10 corridas, ahora 12 de las 15). Lo que el control positivo
+    # demuestra no cambió: dispara sobre la lectura elegida y deja quieta la descartada, que son las dos
+    # aserciones de arriba.
+    assert data["minutes_the_positive_control_moves_each_reading"][mc.K1_READING] == 732
     assert data["minutes_the_positive_control_moves_each_reading"][mc.K3_READING] == 0
 
 
 def test_a6_la_particion_es_exacta_y_la_lectura_de_hoy_cuenta_dos_veces():
     data = mc.the_partition_is_exact()
     totals = data["totals"]
-    assert totals["minutes"] == 610
-    assert totals["required_over_reserve"] == totals["effective_deficit_positive"] == totals["both"] == 242
+    assert totals["minutes"] == 915                 # `TD-1001`: 610 -> 915, que son 15 corridas x 61 minutos
+    # `TD-1001`: 242 -> 181, y BAJA. La corrida única de ACS con la referencia fija aportaba 61 minutos con déficit;
+    # los seis pacientes reales de ACS llegan en su basal y no aportan ninguno. Quedan los 120 de las dos
+    # hemorragias y los 61 de `pulmonary_embolism_61m`. Lo que la prueba protege --que las dos mitades son el MISMO
+    # suceso, con 0 desacuerdos-- se comprueba igual en las tres igualdades de esta misma línea.
+    assert totals["required_over_reserve"] == totals["effective_deficit_positive"] == totals["both"] == 181
     assert totals["disagreements"] == 0
     assert data["the_two_halves_are_the_same_event"] is True
     assert data["verdict"] == mc.THE_PARTITION_HOLDS
@@ -117,7 +148,7 @@ def test_a8_un_testigo_fuera_de_la_region_falla_cerrado():
 
 def test_b1_las_dos_partes_nunca_son_supra_aditivas():
     data = mc.insult_decomposition()
-    assert data["totals"]["minutes"] == 610
+    assert data["totals"]["minutes"] == 915         # `TD-1001`: 610 -> 915, el censo de corridas, no la física
     assert data["totals"]["supra_additive"] == 0
     assert data["totals"]["sub_additive"] == 120
     assert data["verdict"] == mc.SUB_ADDITIVE
@@ -162,19 +193,24 @@ def test_c2_la_extraccion_requerida_no_cambia_con_la_reserva():
         assert len({row["largest_required_extraction"] for row in rows.values()}) == 1
 
 
-def test_c3_dos_de_las_diez_corridas_llegan_ya_por_debajo_de_su_basal():
+def test_c3_una_de_las_quince_corridas_llega_ya_por_debajo_de_su_basal():
+    """*[`TD-1001`, 2026-12-31: eran DOS de diez y es UNA de quince, y el cambio es el hallazgo, no el ruido. La que
+    se cayó de la lista es `acs/acs_70f_left_main`, y se cayó porque `TD-597` reparó justo eso: el adaptador de ACS
+    devolvía una REFERENCIA FIJA de la Fase 2 en vez del arribo del paciente, y era esa referencia --no el
+    paciente-- la que llegaba con la entrega en 0,34 y 20,0 de deuda. Con su propio arribo, los seis pacientes de
+    ACS llegan en su basal. El enunciado que la prueba protege sigue en pie y con el mismo caso que siempre lo
+    sostuvo: `pulmonary_embolism_61m` llega ya con lectura difusiva 1,0, y ningún caso lo declara.]*"""
     data = mc.the_arrival_is_not_always_the_baseline()
     assert data["verdict"] == mc.THE_ARRIVAL_IS_NOT_ALWAYS_THE_BASELINE
-    assert data["runs_whose_arrival_is_not_their_baseline"] == ("acs/acs_70f_left_main",
-                                                                 "pulmonary_embolism/pulmonary_embolism_61m")
+    assert data["runs_whose_arrival_is_not_their_baseline"] == ("pulmonary_embolism/pulmonary_embolism_61m",)
     for key in data["runs_whose_arrival_is_not_their_baseline"]:
         row = data["per_case"][key]
         assert row["arrival_delivery_ratio"] < 1.0 and row["arrival_oxygen_debt"] > 0.0
         assert row["diffusive_reading_at_the_arrival"] == 1.0
-    # Y las otras ocho llegan en su basal, con la entrega en 1,0 y sin deuda declarada.
+    # Y las otras catorce llegan en su basal, con la entrega en 1,0 y sin deuda declarada (antes: ocho de diez).
     rest = [row for key, row in data["per_case"].items()
             if key not in data["runs_whose_arrival_is_not_their_baseline"]]
-    assert len(rest) == 8
+    assert len(rest) == 14
     assert all(row["arrival_delivery_ratio"] == 1.0 and row["arrival_oxygen_debt"] == 0.0 for row in rest)
 
 
@@ -197,27 +233,37 @@ def test_d2_la_unica_senal_que_se_mapea_no_exige_elegir_ninguna_magnitud():
 
 
 def test_d3_la_senal_forzada_se_cuenta_una_sola_vez_con_la_particion():
-    """Una coordenada, un conteo: los minutos en que la señal aguda es positiva son los mismos 242 de la partición."""
+    """Una coordenada, un conteo: los minutos en que la señal aguda es positiva son los mismos 181 de la partición.
+
+    *[`TD-1001`, 2026-12-31: 242 -> 181, por la misma causa que en `test_a6`. Lo que esta prueba protege es la
+    IGUALDAD entre los dos conteos --una coordenada, un conteo--, no su valor, y la igualdad se cumple igual.]*
+    """
     multifactor = mc.multifactor_consciousness()
     partition = mc.the_partition_is_exact()
     positive = sum(row["minutes_the_forced_signal_is_positive"] for row in multifactor["per_case"].values())
-    assert positive == partition["totals"]["effective_deficit_positive"] == 242
+    assert positive == partition["totals"]["effective_deficit_positive"] == 181
 
 
 def test_d4_dos_senales_no_estan_disponibles_sin_el_cierre_respiratorio():
     data = mc.multifactor_consciousness()["signal_availability_over_the_runs"]
-    assert data["acidemia"]["UNAVAILABLE"] == data["hypercapnia"]["UNAVAILABLE"] == 610
-    assert data["oxygen_deficit"]["MAPPED"] == 610
+    # `TD-1001`: 610 -> 915 en las cuatro cifras, por el censo de corridas. Lo que se protege es que las DOS
+    # señales del gas sigan en `UNAVAILABLE` en **todos** los minutos y que las otras tres sigan sin mapear.
+    assert data["acidemia"]["UNAVAILABLE"] == data["hypercapnia"]["UNAVAILABLE"] == 915
+    assert data["oxygen_deficit"]["MAPPED"] == 915
     for name in ("cerebral_hypoperfusion", "hypoxaemia", "hypoglycaemia"):
-        assert data[name]["UNMAPPED"] == 610, name
+        assert data[name]["UNMAPPED"] == 915, name
 
 
 def test_d5_los_factores_disocian_y_por_eso_la_consciencia_es_multifactorial():
     data = mc.multifactor_consciousness()
     assert data["verdict"] == mc.THE_FACTORS_DISSOCIATE
     assert len(data["runs_with_a_level_and_no_deficit_signal"]) == 5
-    assert len(data["runs_with_a_deficit_signal_and_no_level"]) == 2
-    assert "acs/acs_70f_left_main" in data["runs_with_a_deficit_signal_and_no_level"]
+    # `TD-1001`: 2 -> 1, y el que se fue es `acs/acs_70f_left_main`, por la misma razón que en `test_c3`: era la
+    # referencia fija de la Fase 2, y no el paciente, la que traía la señal de déficit. La DISOCIACIÓN, que es lo
+    # que la prueba protege, sigue medida en las dos direcciones: 5 corridas con nivel y sin señal, 1 con señal y
+    # sin nivel.
+    assert len(data["runs_with_a_deficit_signal_and_no_level"]) == 1
+    assert "gi_bleed/gi_bleed_72f" in data["runs_with_a_deficit_signal_and_no_level"]
     assert "pulmonary_edema/pulmonary_edema_58m" in data["runs_with_a_level_and_no_deficit_signal"]
 
 
@@ -243,10 +289,14 @@ def test_e2_la_extremidad_convectiva_esta_muda_en_las_diez_corridas():
     assert all(row["largest_convective_burden"] == 0.0 for row in data["per_case"].values())
 
 
-def test_e3_dos_pacientes_saldrian_mas_de_una_categoria_por_debajo_de_lo_que_el_nucleo_lee():
+def test_e3_un_paciente_saldria_mas_de_una_categoria_por_debajo_de_lo_que_el_nucleo_lee():
+    """*[`TD-1001`, 2026-12-31: eran dos pacientes y es uno, y por la misma causa que en `test_c3` y `test_d5`:
+    `acs/acs_70f_left_main` salía de la referencia fija de la Fase 2 que `TD-597` reparó. El argumento de la prueba
+    --que la MAGNITUD de la rampa no es decidible, porque al menos un paciente saldría más de una categoría por
+    debajo de lo que el núcleo lee-- se sostiene con un solo caso igual que con dos.]*"""
     data = mc.why_the_composition_rule_stays_open()
     assert data["runs_where_worst_of_both_overshoots_the_core_by_more_than_one_category"] == (
-        "acs/acs_70f_left_main", "pulmonary_embolism/pulmonary_embolism_61m")
+        "pulmonary_embolism/pulmonary_embolism_61m",)
     assert data["verdict"] == mc.THE_MAGNITUDE_IS_NOT_DECIDABLE
     assert data["moves_any_core_threshold"] is False
     # Y los cortes son los publicados del núcleo, no unos propios.
@@ -332,22 +382,26 @@ def test_g2_las_de_enfermedad_declaran_donde_no_tienen_nada_que_leer():
     data = mc.invariants()["invariants"]
     for name in mc.invariants()["by_class"][mc.DISEASE_SPECIFIC]:
         assert "families_with_nothing_to_read" in data[name], name
-        assert len(data[name]["families_with_nothing_to_read"]) == 8, name
+        # `TD-1001`: 8 -> 13 de las corridas, por el censo (10 -> 15). Las dos invariantes de enfermedad siguen
+        # declarando dónde no tienen nada que leer, que es lo que la prueba exige.
+        assert len(data[name]["families_with_nothing_to_read"]) == 13, name
 
 
 def test_g3_ninguna_invariante_nombra_el_valor_de_un_campo():
     data = mc.no_invariant_fixes_a_field_value()
     assert data["every_measured_arrival_keeps_the_relational_invariants"] is True
-    assert data["arrivals_measured"] == 12
-    assert data["arrivals_refused"] == 8
+    assert data["arrivals_measured"] == 17          # `TD-1001`: 12 -> 17, cinco arribos de ACS más
+    assert data["arrivals_refused"] == 13           # `TD-1001`: 8 -> 13, los mismos cinco
     # Los rechazos se registran como rechazos del núcleo, nunca como «sin efecto».
     assert all("CoreInvariantError" in reason for reason in data["refusals"].values())
 
 
 def test_g4_y_la_lectura_de_al_lado_distingue_el_arribo_del_basal():
     data = mc.no_invariant_fixes_a_field_value()
+    # `TD-1001`: antes dos entradas; `acs/acs_70f_left_main|spo2-6` se cayó por la misma causa que en `test_c3`.
+    # La lectura de al lado sigue distinguiendo el arribo del basal, que es lo que la prueba protege.
     assert data["runs_whose_arrival_is_not_their_baseline"] == (
-        "acs/acs_70f_left_main|spo2-6", "pulmonary_embolism/pulmonary_embolism_61m|spo2-6")
+        "pulmonary_embolism/pulmonary_embolism_61m|spo2-6",)
 
 
 # -- H · las trayectorias comparativas -----------------------------------------------------------------------------------
@@ -458,11 +512,11 @@ def test_i3_los_seis_perfiles_publicados_siguen_identicos_campo_a_campo():
     assert len(before) == 6
 
 
-def test_i4_la_trayectoria_observable_de_las_diez_corridas_no_se_movio():
+def test_i4_la_trayectoria_observable_de_las_quince_corridas_no_se_movio():
     from clinical_core import derived as dv
 
     data = mc.nothing_was_written()
-    assert len(data["runs_whose_observable_was_recomputed"]) == 10
+    assert len(data["runs_whose_observable_was_recomputed"]) == 15   # `TD-1001`: 10 -> 15 corridas certificadas
     for family, case_id in pd._runs():
         opened = pd._trajectory(family, case_id)
         if opened is None:
