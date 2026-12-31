@@ -66,15 +66,21 @@ def test_b1_el_quinto_modo_de_volverse_un_motor_ya_tiene_detector():
     assert tr.transition_problems() == [], tr.transition_problems()
 
 
-def test_b2_el_detector_MUERDE_sobre_el_arbol_de_antes():
+def test_b2_el_detector_MUERDE_sobre_el_arbol_de_antes(tmp_path):
     """Un detector que no encuentra nada en el árbol donde el defecto estaba no mide nada.
 
-    Se mide sobre la cabeza real desde la que se abrió esta línea, no sobre una fuente inventada.
+    Se mide sobre la cabeza **real** desde la que se abrió esta línea, no sobre una fuente inventada, y el árbol de
+    entonces se materializa **desde git** en vez de depender de que alguien tenga un worktree abierto: una prueba que
+    se salta cuando falta un directorio de una máquina concreta no mide nada en ninguna otra.
     """
-    base = Path("/tmp/claude-0/s/218716063696/scratchpad/retire-base")
-    if not (base / "phase6_mechanisms").is_dir():
-        pytest.skip(f"el árbol base de {CABEZA_BASE} no está desplegado en esta máquina: el detector se mide "
-                    f"igualmente en `test_b3` sobre una fuente construida")
+    import subprocess
+    hecho = subprocess.run(["git", "archive", CABEZA_BASE, "clinical_core", "phase6_mechanisms"],
+                           capture_output=True, cwd=str(AQUI))
+    if hecho.returncode != 0:
+        pytest.skip(f"la cabeza {CABEZA_BASE} no está en este clon: {hecho.stderr.decode()[:120]}")
+    subprocess.run(["tar", "-x", "-C", str(tmp_path)], input=hecho.stdout, check=True)
+    base = tmp_path
+    assert (base / "phase6_mechanisms" / "bradycardia.py").is_file()
     problemas = rt.restatement_problems(base)
     assert any("RESTATES_A_CORE_MAGNITUDE" in p and "STRUCTURAL_BLOCK_DECLARED" in p for p in problemas), problemas
     assert any("DECLARED_TWICE_IN_THE_LAYER" in p and "ML_EQ_PER_ML_LOST" in p for p in problemas), problemas
