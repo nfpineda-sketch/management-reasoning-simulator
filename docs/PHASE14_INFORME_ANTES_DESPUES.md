@@ -118,8 +118,42 @@ construya la intervención, sino porque **esa orden no existe** — ni `endoscop
 vocabulario del motor. El residente pide una interconsulta, el motor fija el momento por su propio reloj, y ahí
 el adaptador registrado **sí** mueve nueve cantidades.
 
-**Ninguna dependencia heredada se retiró**, y conviene decirlo sin adorno: retirar una exige que el núcleo tenga
-autoridad sobre esa fila, y la autoridad está cerrada por la misma compuerta del punto 2.
+**Ninguna dependencia heredada se retiró, y ahora se sabe que esa cifra NO SE MOVERÁ POR CONSTRUCCIÓN**, que es
+un hallazgo distinto de «falta certificar». Se midió que las 26 son **las filas de la matriz de GI** —17 campos más 9
+dominios— y que son tres hechos los que las sostienen, no uno:
+
+1. **la autoridad escribe ENCIMA del motor heredado, no lo sustituye**: repone su valor sobre el refresco del motor,
+   así que un encuentro sin autoridad sigue viendo el mecanismo heredado entero;
+2. los lectores heredados que un encuentro real ejecuta viven en **módulos sellados** que no se tocan;
+3. el núcleo **no tiene autoridad sobre ninguna de las 26 filas** —el dominio de la única autoridad viva es
+   `sbp`, `dbp` y `map`—.
+
+El primero es el que importa: **mientras la autoridad escriba encima en vez de sustituir, esta cifra seguirá en 0
+aunque el linaje se certifique y se concedan filas**. Moverla no es una medición ni una certificación: es una
+**decisión docente** sobre si la autoridad sustituye al mecanismo heredado. Hasta hoy el informe decía que bastaba
+con abrir la compuerta; eso era incompleto.
+
+**Lo que sí se retiró son dependencias transitorias redundantes, que son otra cosa:** andamiaje que duplicaba lo que
+el núcleo ya hace. **Seis**, con la prueba que corresponde a un retiro —no que las pruebas pasen, sino que **ninguna
+cifra de paciente se mueva**—: **0 cifras movidas sobre 1 417 hojas comparadas**, las 122 derivadas y los 122 estados
+de los dos casos de GI idénticos, y **los digestos de trayectoria sin moverse**, que es justo lo que distingue un
+retiro de una enmienda. Tres eran capa contra núcleo (la declaración del bloqueo estructural y la regla del escape) y
+tres eran capa contra capa: un módulo nuevo volvió a declarar la magnitud provisional, los testigos y el interruptor
+que su predecesor ya declaraba.
+
+Dos cosas que ese trabajo dejó claras y conviene no perder:
+- **la comparación no era vacua**: reponer las cuatro magnitudes con otro número mueve 18, 78, 16 y 16 cifras. Y
+  construir ese control **destapó un defecto de la propia medición** —reponer sólo el atributo del módulo movía cero
+  en dos de los cuatro, porque Python ata el valor por omisión al definir la función—; sin eso el cero habría sido
+  cierto por la razón equivocada.
+- **faltaba el detector**: de los cinco modos de convertirse en un segundo motor, «recalcular física que el núcleo ya
+  calcula» era **el único sin detector**, y por eso entraron las dos copias sin que nada se pusiera rojo. Ahora lo
+  mide en cuatro clases, con sus exclusiones declaradas y el agujero residual dicho: una copia **renombrada** no la
+  ve.
+
+**Demostrado retirable y NO retirado:** la vía estructural entera de la capa de bradicardia, con tres bloqueos
+comprobados —la etapa sigue `CANDIDATE`, la regla sigue sin declarar, y **ninguna persona docente ha revisado a los
+cuatro pacientes completos**—.
 
 ## 5. Lo que sí avanzó, y que no es una cifra de observable
 
