@@ -109,7 +109,12 @@ def test_b1_los_tres_regimenes_se_miden_sobre_pacientes_y_no_sobre_el_minuto_cer
     """**El punto que más fácil se queda sin hacer.** 25 pacientes, 60 minutos, los tres regímenes."""
     proof = h.what_the_regimes_prove()
     assert proof["patients"] == 25 and proof["regimes"] == h.REGIMES
-    assert regimes["failed"] == {}, "ningún curso sin intervención falla"
+    # *[2026-12-31, `TD-1100`: los **dos** del trauma fallan el curso sin intervención, y es la enfermedad y no un
+    #  defecto: a 145 y 70 mL/min el núcleo llega a gasto efectivo cero antes de los 60 minutos y **detiene** la
+    #  corrida (`UnresolvedBoundary`). Son los únicos del banco a los que les pasa, y el denominador de pacientes
+    #  medidos sigue en **25** porque entran a `failed` y no al conteo. Decisión abierta: `C-D34`.]*
+    assert set(regimes["failed"]) == {"trauma_limb_hemorrhage_27m", "trauma_hemothorax_41m"}, regimes["failed"]
+    assert all("UnresolvedBoundary" in str(reason) for reason in regimes["failed"].values()), regimes["failed"]
     assert list(regimes["refused"]) == ["anaphylaxis_63m_betablocked"]
 
 
@@ -322,16 +327,22 @@ def sides():
 
 
 def test_f1_el_canal_mejora_a_unos_y_empeora_a_otros_y_se_cuentan_los_dos(sides):
-    """El encargo pide **cuántos de cada uno**: 6 pierden exactitud, 7 reducen una brecha previa."""
-    assert sides["counts"]["worse"] == 6 and sides["counts"]["better"] == 7
-    assert sides["counts"]["with_drive"] == 13
+    """El encargo pide **cuántos de cada uno**: 6 pierden exactitud, **9** reducen una brecha previa.
+
+    *[2026-12-31, `TD-1100`: 7 -> 9. Los dos del trauma entran por el lado que **mejora**, y encajan en el predicado
+    sin excepción: llegan taquicárdicos (132 y 126 /min) con una brecha de banco de −52 y −46, y el canal del
+    impulso la reduce a −45,90 y −38,42. El lado que **empeora** no se mueve: sigue en los mismos 6.]*
+    """
+    assert sides["counts"]["worse"] == 6 and sides["counts"]["better"] == 9
+    assert sides["counts"]["with_drive"] == 15
     assert sides["counts"]["unmoved"] == 0
     assert {row["case"] for row in sides["worse"]} == {
         "acs_54m_inferior", "opioid_35m", "opioid_67f",
         "bradycardia_bb_54f", "bradycardia_ccb_68m", "bradycardia_hyperk_63m"}
     assert {row["case"] for row in sides["better"]} == {
         "acs_70f_left_main", "anaphylaxis_29f", "hypoglycemia_54m_thiamine",
-        "pneumonia_46f", "pneumonia_83m", "pulmonary_embolism_33f", "pulmonary_embolism_61m"}
+        "pneumonia_46f", "pneumonia_83m", "pulmonary_embolism_33f", "pulmonary_embolism_61m",
+        "trauma_limb_hemorrhage_27m", "trauma_hemothorax_41m"}
 
 
 def test_f2_los_tres_casos_publicados_son_un_subconjunto_del_doble(sides):
@@ -356,7 +367,7 @@ def test_f3_el_predicado_que_separa_los_dos_lados_es_UNO_y_separa_perfecto(sides
     predicate = sides["the_predicate_that_separates_them"]
     assert predicate["separates_perfectly"] is True
     assert predicate["worse_with_zero_implied"] == predicate["worse_total"] == 6
-    assert predicate["better_with_zero_implied"] == 0 and predicate["better_total"] == 7
+    assert predicate["better_with_zero_implied"] == 0 and predicate["better_total"] == 9
     # Y se lee en las frecuencias: los que empeoran llegan sin taquicardia, los que mejoran llegan taquicárdicos.
     assert max(row["observed"] for row in sides["worse"]) == 68.0
     assert min(row["observed"] for row in sides["better"]) == 104.0

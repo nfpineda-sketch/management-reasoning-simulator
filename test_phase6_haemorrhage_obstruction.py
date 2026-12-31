@@ -239,9 +239,41 @@ def test_f3_la_obstruccion_es_una_sepsis_con_fuente_y_el_nucleo_YA_tiene_esa_via
 
 # -- G. nada de esto alcanza ninguna pantalla ni concede autoridad ----------------------------------------------------
 def test_g1_ningun_adaptador_registrado_lee_este_modulo():
+    """*[2026-12-31, `TD-1100`: `trauma` **sí** tiene adaptador registrado desde ese ciclo, así que «la familia no
+    está registrada» dejó de servir como sustituto de lo que esta prueba dice. Se comprueba lo que dice: que ningún
+    módulo de un adaptador registrado **importa** esta capa de mecanismos candidatos. El adaptador del trauma lee la
+    sala (`trauma_hemorrhage.py`) y el núcleo, no esta capa, y eso se mide por árbol sintáctico en vez de deducirse
+    del registro.]*"""
+    import ast
+    import importlib
+    import pathlib
+
     import runtime_shadow_families as rsf
-    assert "trauma" not in rsf.ADAPTERS and "renal_colic" not in rsf.ADAPTERS
-    assert "trauma" not in rsf.PHASE5_REGISTERED_FAMILIES
+    assert "trauma" not in rsf.ADAPTERS and "renal_colic" not in rsf.ADAPTERS   # el registro CERTIFICADO, intacto
+    lectores, otras = [], []
+    for family, adapter in rsf.REGISTERED_ADAPTERS.items():
+        origen = importlib.import_module(type(adapter).__module__).__file__
+        arbol = ast.parse(pathlib.Path(origen).read_text(encoding="utf-8"))
+        nombres = set()
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.Import):
+                nombres.update(a.name for a in nodo.names)
+            elif isinstance(nodo, ast.ImportFrom) and nodo.module:
+                nombres.add(nodo.module)
+        if any(n == "phase6_mechanisms.haemorrhage" or n.startswith("phase6_mechanisms.haemorrhage.")
+               for n in nombres):
+            lectores.append((family, origen))
+        if any(n.startswith("phase6_mechanisms") for n in nombres):
+            otras.append((family, sorted(n for n in nombres if n.startswith("phase6_mechanisms"))))
+    assert lectores == [], lectores
+    # *[Hallazgo PREVIO que el sustituto anterior escondía: **sí** hay un adaptador registrado que lee OTRO módulo de
+    #  esta capa --`phase5_families.bradycardia` importa `phase6_mechanisms.bradycardia`, `.consciousness` y `.membrane_excitability`,
+    #  y lo declara en su propia cabecera--. No es de este módulo y no lo cierra esta prueba, pero se deja medido en
+    #  vez de quedar tapado: antes la prueba sólo miraba si la familia estaba registrada.]*
+    assert otras == [("bradycardia", ["phase6_mechanisms.bradycardia", "phase6_mechanisms.consciousness",
+                                      "phase6_mechanisms.membrane_excitability"])], otras
+    # y el control en la otra dirección: este arnés sí la lee, que es lo que lo hace un arnés de sólo desarrollo
+    assert "phase6_mechanisms.haemorrhage" in pathlib.Path(__file__).read_text(encoding="utf-8")
 
 
 def test_g2_la_aplicacion_no_importa_la_capa_de_mecanismos_candidatos():
