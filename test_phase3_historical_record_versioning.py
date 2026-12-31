@@ -204,7 +204,23 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: Los valores anteriores, por si hay que reconstruir la cadena: 175 entradas, luego 176
 #: (`0366eea317ba7a08ec524706c5ee97a82a16dd895431ab2c830399bf58d139cb`), luego 177
 #: (`4d07b2c492ff8f1562f9f55e6075c6bdb8d3766768d55deb226596db7cc11e1a`).
-ALL_ENTRIES_DIGEST = "87da62d69d4c1260755c7e4a94abf9164ef9b522fb5c1a610c0f2b5470a2366d"
+#: *[2026-12-31, `TD-2403` y `TD-2406`, los dos sucesores de los paquetes de revisión]* Se movió otra vez, y otra vez
+#: **declarando qué entró**: el índice pasa de **182** a **184** registros con **dos** entradas nuevas, y sólo dos:
+#:   · `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json` (`TRAJECTORY_REVIEW_PACKAGE_V2`) — el sucesor del paquete único de
+#:     trayectorias, que el sellado de los sucesores del opioide y del conjunto multiescenario del tono obligó a
+#:     escribir: la V1 nombraba las representaciones que esos sucesores dejaron **superadas**, así que el paquete
+#:     rechazaba su propio conjunto por su regla `A_SUPERSEDED_REPRESENTATION` y la ruta de revisión ya no alcanzaba la
+#:     representación viva. Es un sucesor y no una regeneración: la V1 sigue donde estaba, byte por byte.
+#:   · `PHASE13_HUMAN_REVIEW_PACKAGE_V3.json` (`HUMAN_REVIEW_PACKAGE_V3`) — el sucesor del paquete de revisión clínica
+#:     humana, por la misma razón aguas abajo: su documento derivado se regeneró sin volver a sellar la V2, de modo que
+#:     el `document_sha256` de la V2 describía un texto que ya no existía, y sus cifras eran las de antes de esos dos
+#:     sucesores. La V1 y la V2 siguen donde estaban, byte por byte.
+#: Medido, no supuesto: el diff del índice es de **13 líneas añadidas y 1 quitada** (la quitada es esta misma cifra),
+#: las entradas añadidas son exactamente dos, las quitadas **0** y las comunes reescritas **0**;
+#: `LEGACY_ENTRIES_DIGEST` no se movió e `index_problems()` sigue vacío.
+#: El valor anterior, el de esas mismas 182 entradas:
+#:     87da62d69d4c1260755c7e4a94abf9164ef9b522fb5c1a610c0f2b5470a2366d
+ALL_ENTRIES_DIGEST = "b7cc11e86fb99280a9bb1ebed069ad9b1a646d46efb252f06a5eb93c908535e1"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

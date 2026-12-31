@@ -29,23 +29,24 @@ VERSION = "P13-RP"
 ROOT = Path(__file__).resolve().parent.parent
 REVISION = ROOT / "docs" / "revision"
 DOCUMENTO = ROOT / "docs" / "PAQUETE_REVISION_CLINICA_HUMANA.md"
-RECORD_PATH = REVISION / "PHASE13_HUMAN_REVIEW_PACKAGE_V2.json"
-PACKAGE_ID = "HUMAN_REVIEW_PACKAGE_V2"
+RECORD_PATH = REVISION / "PHASE13_HUMAN_REVIEW_PACKAGE_V3.json"
+PACKAGE_ID = "HUMAN_REVIEW_PACKAGE_V3"
 
-#: El registro ANTECESOR, que no se reescribe. La V1 midió la ruta de cada conjunto **sólo** sobre los módulos raíz, como
-#: hace el censo de P10-TP, y por eso declaraba que las 18 del opioide no se podían abrir. Es falso: `trajectory_package`
-#: las dibuja detrás de ``MRS_TRAJECTORY_PACKAGE`` derivándolas por medición, sin nombrar el archivo en ninguna línea. La
-#: V2 añade esa segunda medición. Un registro generado es inmutable y una representación nueva es un **sucesor** que
-#: nombra al anterior (FD-RECORD-01 a FD-RECORD-04); la V1 sigue donde está, byte por byte.
-ANTECESOR = "PHASE13_HUMAN_REVIEW_PACKAGE_V1.json"
-ANTECESOR_ID = "HUMAN_REVIEW_PACKAGE_V1"
-ANTECESOR_SHA256 = "3f2955f210579f3df86b4dfc6926d55231ef8e1d0c30d4cc7afa5a8fb9056332"
-ANTECESOR_WHY = ("la V1 midió la ruta de cada conjunto sólo sobre los módulos raíz y declaraba que las 18 trayectorias "
-                 "del opioide no se podían abrir hoy. Es falso: `trajectory_package` las dibuja detrás de "
-                 "`MRS_TRAJECTORY_PACKAGE`, derivándolas por medición y sin nombrar el archivo en ninguna línea, de modo "
-                 "que el censo de módulos raíz no puede verlo. La V2 añade esa segunda medición de la ruta y corrige el "
-                 "grupo abrible y la cifra de trayectorias abribles hoy; el ORDEN de desbloqueo no cambia.")
-GENERATED_ON = "2026-12-30"
+#: El registro ANTECESOR, que no se reescribe. La V2 fijó el documento por su digesto y el árbol siguió moviéndose: el
+#: documento se regeneró el 2026-12-31 sin volver a sellar el registro, así que el `document_sha256` de la V2 describe un
+#: texto que ya no está, y sus cifras son las de antes de que el conjunto del opioide y el multiescenario del tono
+#: ganaran sucesor. Un registro generado es inmutable y una representación nueva es un **sucesor** que nombra al anterior
+#: (FD-RECORD-01 a FD-RECORD-04); la V1 y la V2 siguen donde están, byte por byte. `TD-2406`.
+ANTECESOR = "PHASE13_HUMAN_REVIEW_PACKAGE_V2.json"
+ANTECESOR_ID = "HUMAN_REVIEW_PACKAGE_V2"
+ANTECESOR_SHA256 = "cf6f68c5db97fa5666141c8889ee8abec03dfb8e2c847ed40f71ee2d6575d9e7"
+ANTECESOR_WHY = ("la V2 fija el documento por su digesto, y el documento se regeneró después sin volver a sellar el "
+                 "registro: el `document_sha256` de la V2 describe un texto que ya no existe. Entretanto el conjunto "
+                 "del opioide y el multiescenario del tono ganaron registros sucesores, de modo que el censo pasa de 10 "
+                 "archivos a 12 y de 121 representaciones a 144, y la ruta del opioide se mide ahora hasta el registro "
+                 "sucesor del paquete de trayectorias. La V3 vuelve a fijar el documento de hoy y las cifras de hoy; el "
+                 "ORDEN de desbloqueo no cambia y ninguna cifra se escribe a mano.")
+GENERATED_ON = "2026-12-31"
 
 #: Lo que este paquete afirma de sí mismo, y que ninguna de sus partes puede contradecir.
 STATEMENT = (

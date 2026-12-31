@@ -419,7 +419,14 @@ RANGOS_RESERVADOS = {
     (2000, 2049): "phase-14-clean-run",   # reclamado al abrir: TD-2000..TD-2005 son suyas
     (2250, 2299): "phase-14-successor-records",
     (2350, 2399): "phase-14-curriculum",
-    (2400, 2499): None,
+    # `TD-2401`: el tramo de la linea de las once rojas del candidato de la Enmienda 8, reservado por su encargo
+    # (`TD-2400` a `TD-2499`) y reclamado en el mismo commit que abre su primera deuda, como el encargo exige.
+    (2400, 2499): "phase-14-eleven-reds",   # reclamado al abrir: TD-2401..TD-2409 son suyas
+    # Reclamar el tramo mas alto deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE por
+    # encima del mayor declarado--, asi que se anade el tramo libre siguiente, que es exactamente lo que
+    # `si_no_queda_ninguno` prescribe. No afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un
+    # tramo libre no contenga ninguna declaracion.
+    (2500, 2599): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

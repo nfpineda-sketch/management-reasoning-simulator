@@ -72,12 +72,40 @@ def lineage() -> dict:
 _CORE_NAME = re.compile(r"\bPHASE2_AMENDMENT_\d+\b")
 
 
+def declared_candidate_of(record: Mapping) -> dict:
+    """Lo que un registro SUCESOR declara sobre su propio candidato, en el bloque que el contrato del sucesor le pide.
+
+    `TD-2401`. El contrato del registro sucesor pide seis campos, y el primero es «código y candidato»: un sucesor lo
+    escribe en ``succession.generating_code_and_candidate`` con el **miembro** del linaje y su **digesto**. Esa es una
+    declaración explícita del propio registro y es más fuerte que cualquier inferencia sobre su texto.
+
+    Devuelve ``{}`` cuando el bloque no está o no nombra las dos cosas: esta vía no adivina nada.
+    """
+    succession = record.get("succession") if isinstance(record.get("succession"), Mapping) else {}
+    block = succession.get("generating_code_and_candidate")
+    if not isinstance(block, Mapping):
+        return {}
+    member, digest = block.get("core_member"), block.get("core_digest")
+    if not isinstance(member, str) or not member or not isinstance(digest, str) or not digest:
+        return {}
+    return {"core_member": member, "core_digest": digest}
+
+
 def candidate_of(record: Mapping, *, lineage_index: Mapping | None = None) -> dict:
     """De qué candidato del núcleo salió este registro, y **cómo se supo**.
 
-    Tres vías, en orden, y la vía queda escrita junto al resultado: el digesto del núcleo en la procedencia; el nombre que el
-    propio registro cita en sus fallos de sombra; o nada, y entonces el candidato es ``None`` con su motivo. Adivinar no es una
-    vía: un registro que no dice de qué candidato salió **no lo dice**, y eso es lo que el censo informa.
+    Cuatro vías, en orden, y la vía queda escrita junto al resultado: el digesto del núcleo en la procedencia; la
+    declaración explícita del bloque de sucesión; el nombre que el propio registro cita en sus fallos de sombra; o nada, y
+    entonces el candidato es ``None`` con su motivo. Adivinar no es una vía: un registro que no dice de qué candidato salió
+    **no lo dice**, y eso es lo que el censo informa.
+
+    `TD-2401`, la vía de la declaración. El motivo por el que existe está medido, no supuesto: de los tres registros
+    sucesores sellados el 2026-12-31, dos traen ``clinical_core`` en su procedencia y la vía primaria los resuelve, pero
+    ``PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json`` **no** lo trae, y como su bloque de diferencias medidas cita el candidato
+    del antecesor junto al suyo, el escaneo de nombres encontraba DOS y el censo informaba ``SEVERAL_NAMED`` de un registro
+    que dice su candidato con todas las letras. Leer la declaración no es una tolerancia: se exige además que el digesto
+    declarado sea el que el linaje tiene para ese miembro, así que una declaración que no cuadre queda con su problema
+    escrito y **no** se convierte en un candidato.
     """
     index = lineage_index or lineage()
     provenance = record.get("provenance") if isinstance(record.get("provenance"), Mapping) else {}
@@ -88,6 +116,16 @@ def candidate_of(record: Mapping, *, lineage_index: Mapping | None = None) -> di
         return {"candidate": (entry or {}).get("amendment"), "core_digest": core_digest, "how": "PROVENANCE_CORE_DIGEST",
                 "certification_at_lineage": (entry or {}).get("certification"),
                 "problem": None if entry else "the provenance names a core digest that the lineage does not hold"}
+    declared = declared_candidate_of(record)
+    if declared:
+        member, digest = declared["core_member"], declared["core_digest"]
+        entry = index["by_digest"].get(digest)
+        agrees = bool(entry) and entry.get("amendment") == member
+        return {"candidate": member if agrees else None, "core_digest": digest, "how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+                "certification_at_lineage": (entry or {}).get("certification") if agrees else None,
+                "problem": None if agrees else
+                (f"the succession block declares {member} with a core digest the lineage does not hold" if not entry else
+                 f"the succession block declares {member} with the core digest of {entry.get('amendment')}")}
     text = json.dumps(record, sort_keys=True, default=str)
     named = sorted(set(_CORE_NAME.findall(text)))
     if len(named) == 1:
