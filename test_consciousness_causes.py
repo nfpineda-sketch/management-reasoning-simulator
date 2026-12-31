@@ -143,19 +143,34 @@ def test_c3_el_potasio_del_paciente_existe_y_el_residente_no_lo_conoce_todavia()
     assert resolved["usable_by_the_core"] is True
 
 
-def test_c4_los_diez_adaptadores_registrados_corren_un_curso_por_el_nucleo():
+def test_c4_todos_los_adaptadores_registrados_corren_un_curso_por_el_nucleo():
     """Esta prueba medía una CARENCIA —«la bradicardia es el único adaptador que no corre»— y el 2026-12-29 el punto
     1 del mandato la cerró: el adaptador implementó `anchors` y `profile`, y sus cuatro pacientes corren.
 
     No se afloja el arnés: la carencia se sustituye por la pregunta siguiente, que es más estrecha. **¿Siguen
-    corriendo los diez?** Si mañana uno dejara de correr, esta prueba se pone roja igual que cuando exigía que
+    corriendo todos?** Si mañana uno dejara de correr, esta prueba se pone roja igual que cuando exigía que
     fuera exactamente la bradicardia la que faltaba. Y el paso que ahora falta —la revisión de pacientes completos—
     lo comprueba `test_d3`, para que no quede como «pendiente» sin nombre.
+
+    *[2026-12-31, `TD-1701`]* Aquí iba `len(corren) == 10`. Esa cifra no medía una conducta: `adapters_that_run_a_course`
+    **itera el registro**, así que `len(corren)` es por construcción el tamaño del registro, y la integración de la
+    duodécima familia (`92cce6c8`) lo subió a 11 al registrar el adaptador del trauma. Lo que la sustituye es más
+    estrecho y no vuelve a envejecer con la decimotercera, porque se **deriva** de los dos grupos que el propio
+    registro declara en vez de contar: los certificados y los registrados de la Fase 5, **cada uno entero**, tienen
+    que correr. Eso delata además un cambio que el conteo no veía —uno que entra y otro que sale a la vez—, y el
+    piso `>= 10` cierra la única dirección que queda, la pérdida neta. Los diez de 2026-12-29 eran los seis
+    certificados más los cuatro del 2026-12-28, y siguen ahí.
     """
+    import runtime_shadow_families as rsf
     corren = tr.adapters_that_run_a_course()
-    assert len(corren) == 10, corren
+    assert set(corren) == set(rsf.REGISTERED_ADAPTERS), "el censo dejó de ser el registro"
+    assert set(rsf.CERTIFIED_FAMILIES) | set(rsf.PHASE5_REGISTERED_FAMILIES) <= set(corren), corren
+    assert len(corren) >= 10, corren
     no_corren = sorted(nombre for nombre, puede in corren.items() if puede is not True)
     assert no_corren == [], f"dejaron de correr: {no_corren}"
+    # Y registrado NO es certificado: correr un curso por el núcleo es una respuesta de sombra, no de linaje.
+    assert set(rsf.CERTIFIED_FAMILIES) < set(corren) and len(rsf.CERTIFIED_FAMILIES) == 6
+    assert all(rsf.REGISTERED_ADAPTERS[f].live is False for f in rsf.PHASE5_REGISTERED_FAMILIES)
 
 
 # == D · punto 6: el itinerario de cada mecanismo =================================================================

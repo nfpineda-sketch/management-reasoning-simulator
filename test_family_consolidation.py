@@ -11,13 +11,74 @@ def test_a1_la_medicion_no_tiene_defectos():
     assert r.consolidation_problems() == []
 
 
-def test_b1_los_seis_casos_tienen_TRES_causas_distintas_y_solo_una_es_un_adaptador():
+def test_b1_los_casos_que_no_ejecutan_tienen_TRES_causas_distintas_y_solo_una_es_un_adaptador():
+    """*[2026-12-31, `TD-1702`]* Aquí iba la tupla de **cuatro nombres** del grupo sin adaptador y un `== 6` final.
+    Los dos envejecieron juntos al registrarse el adaptador del trauma (`92cce6c8`): `trauma_hemothorax_41m` y
+    `trauma_limb_hemorrhage_27m` salieron del grupo porque **ahora ejecutan**, y los casos que no ejecutan pasaron de
+    seis a cuatro. No era un defecto, y reescribir la tupla con dos nombres la dejaría envejecer con la decimotercera
+    familia. Lo que se pone en su lugar se **deriva** del banco y del registro, así que acompaña solo a cada familia
+    nueva, y añade dos comprobaciones que la tupla no hacía: que los que salieron del techo **ejecutan de verdad**, y
+    que el techo sólo puede bajar.
+    """
+    import clinical_cases as cc
+    import runtime_shadow_families as rsf
     grouped = r.causes()
-    assert grouped[r.NO_ADAPTER] == ("obstructive_pyelonephritis_58f", "renal_colic_34m", "trauma_hemothorax_41m",
-                                     "trauma_limb_hemorrhage_27m")
+    sin_adaptador = {item["id"] for familia, data in cc.FAMILIES.items() for item in data["variants"]
+                     if familia not in rsf.REGISTERED_ADAPTERS}
+    assert set(grouped[r.NO_ADAPTER]) == sin_adaptador, "el grupo sin adaptador ya no es el que el registro dice"
     assert grouped[r.OUTSIDE_THE_ADAPTER] == ("pulmonary_edema_75f",)
     assert grouped[r.REFUSED_BY_THE_ARRIVAL_RULE] == ("anaphylaxis_63m_betablocked",)
-    assert sum(len(v) for v in grouped.values()) == 6
+    assert len(grouped) == 3, "las tres causas distintas siguen estando las tres"
+    # El techo sólo baja: un nombre fuera de él sería un caso que ejecutaba y dejó de ejecutar.
+    assert set(r.cases_that_do_not_execute()) <= set(r.NOT_EXECUTING_CEILING)
+    assert sum(len(v) for v in grouped.values()) == len(r.cases_that_do_not_execute()) <= len(r.NOT_EXECUTING_CEILING)
+    # Y el complemento cierra contra el banco entero, sin recontar nada a mano.
+    assert len(r.cases_that_execute()) + len(r.cases_that_do_not_execute()) == len(r._bank_case_ids()) == 31
+
+
+def test_b1b_los_que_salieron_del_techo_ejecutan_de_verdad_y_no_estan_certificados():
+    """Las dos mitades de la distinción, medidas por separado y nunca sumadas.
+
+    Que el trauma ejecute en **sombra** no lo certifica: sus dos casos corren por un adaptador REGISTRADO, con
+    `live = False`, y los adaptadores certificados —los que están dentro del digesto del núcleo— siguen siendo seis.
+    """
+    salieron = r.cases_that_began_to_execute()
+    assert salieron == ("trauma_hemothorax_41m", "trauma_limb_hemorrhage_27m")
+    assert set(salieron) <= set(r.cases_that_execute()), "salieron del techo sin ejecutar"
+    assert not set(salieron) & set(r.cases_that_do_not_execute())
+    cifras = r.registration_is_not_certification()
+    assert cifras["certified_adapters"] == 6 < cifras["registered_adapters"] == 11
+    assert "trauma" in cifras["registered_but_not_certified"]
+    assert cifras["none_of_the_registered_is_live"] is True
+    import runtime_shadow as rs
+    assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
+
+
+def test_b1c_control_positivo_las_tres_guardas_nuevas_muerden(monkeypatch):
+    """Sustituir un `== 6` por un techo sólo vale si el techo **muerde**, así que se mide en vez de afirmarse.
+
+    Las tres se ejercen sobre la medición real, cambiando sólo su resultado: un caso que ejecutaba y deja de
+    ejecutar, un caso del banco que no aparece en ninguna de las dos listas, y una causa que no es ninguna de las
+    tres. Ninguna de las tres la veía el conteo que había: `== 6` se cumple igual con los seis nombres cambiados.
+    """
+    base = r._classified()
+
+    def suplantar(not_executing, executing):
+        monkeypatch.setattr(r, "_classified", lambda: {"not_executing": not_executing, "executing": executing})
+
+    assert r.consolidation_problems() == []
+
+    suplantar(dict(base["not_executing"], gi_bleed_57m={"family": "gi_bleed", "cause": r.NO_ADAPTER, "detail": "x"}),
+              tuple(c for c in base["executing"] if c != "gi_bleed_57m"))
+    assert r.consolidation_problems() == ["un caso que ejecutaba dejó de ejecutar: ['gi_bleed_57m']"]
+
+    suplantar(base["not_executing"], base["executing"][1:])
+    assert r.consolidation_problems() == ["hay casos del banco que no están ni entre los que ejecutan ni entre los "
+                                          "que no"]
+
+    suplantar(dict(base["not_executing"], renal_colic_34m={"family": "renal_colic", "cause": "OTRA", "detail": "x"}),
+              base["executing"])
+    assert "renal_colic_34m tiene una causa que no es ninguna de las tres: OTRA" in r.consolidation_problems()
 
 
 def test_b2_el_caso_de_anafilaxia_lo_rechaza_la_regla_de_llegada_y_eso_es_correcto():

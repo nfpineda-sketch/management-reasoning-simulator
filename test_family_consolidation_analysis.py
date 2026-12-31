@@ -19,6 +19,20 @@ ellas se arregla con un adaptador.
    de su familia (betabloqueado y en fibrilación auricular) y **su bloqueo es correcto**: anclarlo exigiría la
    arquitectura de ritmo de la Enmienda 8, no un adaptador.
 
+*[2026-12-31, `TD-1702`: **el 1 ya no son cuatro casos, son dos**.] La integración de la duodécima familia
+(`92cce6c8`) registró el adaptador del trauma, así que `trauma_limb_hemorrhage_27m` y `trauma_hemothorax_41m`
+**dejaron de estar sin adaptador y ejecutan**. Los seis de arriba se conservan tal como se midieron —son la lista
+histórica, y ahora el **techo**: `NOT_EXECUTING_CEILING`— y los que quedan sin ejecutar son **cuatro**. Dos avisos
+que esta capa no deja confundir:
+
+· **registrado no es certificado.** Lo que esta capa pregunta es si un caso ejecuta sobre el núcleo **en sombra**, y
+  para eso basta un adaptador REGISTRADO. Los certificados —los que están dentro del digesto del núcleo— siguen
+  siendo seis, y el trauma no es uno de ellos: su adaptador va con `live = False` y sus magnitudes viven fuera del
+  digesto. Que un caso ejecute aquí no dice nada de autoridad, de certificación ni de validación clínica.
+· **ejecuta** aquí quiere decir que el núcleo acepta su arribo y corre **tres** minutos, que es lo que esta medición
+  llama. No quiere decir que complete sesenta: la propia integración midió que sin tratar el núcleo **detiene** las
+  corridas del trauma (minuto 5/13/22 y 9/26/47), y eso es la enfermedad y no un defecto.
+
 Esta capa **sólo lee**: no añade ningún adaptador, no ancla ningún caso y no declara ninguna magnitud.
 """
 
@@ -32,6 +46,14 @@ MINUTES = 60
 NO_ADAPTER = "THE_FAMILY_HAS_NO_ADAPTER"
 OUTSIDE_THE_ADAPTER = "THE_FAMILY_HAS_ONE_BUT_THIS_CASE_IS_NOT_IN_IT"
 REFUSED_BY_THE_ARRIVAL_RULE = "THE_CERTIFIED_ARRIVAL_RULE_REFUSES_IT"
+
+#: *[2026-12-31, `TD-1702`]* El **techo** de los casos que no ejecutan: los seis que la medición del 2026-12-29
+#: encontró, con sus nombres, congelados. No es un censo y no envejece hacia arriba: un adaptador nuevo sólo puede
+#: **quitar** nombres de aquí, nunca añadirlos. Un nombre que aparezca fuera de este techo es un caso que **ejecutaba
+#: y dejó de ejecutar**, que es la única dirección en la que este número sería una mala noticia, y por eso la guarda
+#: se escribe así en vez de con un `== 6` que ya envejeció una vez.
+NOT_EXECUTING_CEILING = ("anaphylaxis_63m_betablocked", "obstructive_pyelonephritis_58f", "pulmonary_edema_75f",
+                         "renal_colic_34m", "trauma_hemothorax_41m", "trauma_limb_hemorrhage_27m")
 
 #: Las nueve dimensiones que el punto 5 pide comprobar, en su orden.
 DIMENSIONS = ("arrival_state", "specific_mechanisms", "deterioration_without_treatment", "partial_and_full_response",
@@ -49,13 +71,24 @@ REPRESENTATIVES = (("gi_bleed", "gi_bleed_57m"), ("acs", "acs_54m_inferior"), ("
 WATCHED = ("sbp", "map", "pulse_rate_bpm", "respiratory_rate", "spo2", "crt_s", "lactate", "consciousness_level")
 
 
+def _bank_case_ids() -> tuple:
+    """Todos los casos del banco, por identificador. La referencia contra la que cierra el complemento."""
+    import clinical_cases as cc
+    return tuple(sorted(item["id"] for data in cc.FAMILIES.values() for item in data["variants"]))
+
+
 @functools.lru_cache(maxsize=1)
-def the_six() -> dict:
-    """Los casos que no ejecutan, con **la causa de cada uno**."""
+def _classified() -> dict:
+    """Caso por caso: los que ejecutan y los que no, **con la causa de cada uno de los que no**.
+
+    `adapter` se busca en el registro de adaptadores REGISTRADOS a propósito: la pregunta de esta capa es si el caso
+    ejecuta sobre el núcleo **en sombra**, y un adaptador registrado basta para eso. No es la pregunta de si su
+    familia está certificada —seis lo están— ni de si corre con autoridad —ninguna—.
+    """
     import clinical_cases as cc
     import clinical_core.integration as integration
     import runtime_shadow_families as fam
-    rows = {}
+    rows, executing = {}, []
     for family, data in sorted(cc.FAMILIES.items()):
         adapter = fam.ADAPTERS.get(family) or fam.REGISTERED_ADAPTERS.get(family)
         for item in data["variants"]:
@@ -73,7 +106,41 @@ def the_six() -> dict:
             except Exception as error:
                 rows[case] = {"family": family, "cause": REFUSED_BY_THE_ARRIVAL_RULE,
                               "detail": f"{type(error).__name__}: {str(error)[:90]}"}
-    return rows
+            else:
+                executing.append(case)
+    return {"not_executing": rows, "executing": tuple(sorted(executing))}
+
+
+def cases_that_do_not_execute() -> dict:
+    """Los casos que no ejecutan, con **la causa de cada uno**. Hoy son cuatro; el techo son seis."""
+    return _classified()["not_executing"]
+
+
+def cases_that_execute() -> tuple:
+    """Los casos que sí ejecutan: tres minutos sobre el núcleo, en sombra. No dice nada de certificación."""
+    return _classified()["executing"]
+
+
+def cases_that_began_to_execute() -> tuple:
+    """Los nombres que salieron del techo porque ahora ejecutan. **Derivado**, no escrito a mano."""
+    return tuple(sorted(set(NOT_EXECUTING_CEILING) - set(cases_that_do_not_execute())))
+
+
+def registration_is_not_certification() -> dict:
+    """Las dos cifras que el `== 6` mezclaba, separadas y medidas cada una de su propia fuente."""
+    import runtime_shadow_families as fam
+    return {"registered_adapters": len(fam.REGISTERED_ADAPTERS),
+            "certified_adapters": len(fam.CERTIFIED_FAMILIES),
+            "registered_but_not_certified": tuple(sorted(set(fam.REGISTERED_ADAPTERS) - set(fam.CERTIFIED_FAMILIES))),
+            "none_of_the_registered_is_live": all(fam.REGISTERED_ADAPTERS[f].live is False
+                                                  for f in fam.PHASE5_REGISTERED_FAMILIES),
+            "what_executing_does_not_mean": ("ejecutar tres minutos sobre el núcleo en sombra no es estar "
+                                             "certificado, no es correr con autoridad y no es estar validado "
+                                             "clínicamente")}
+
+
+#: Nombre histórico, conservado porque sus consumidores lo nombran. Hoy devuelve cuatro casos, no seis.
+the_six = cases_that_do_not_execute
 
 
 def causes() -> dict:
@@ -183,9 +250,19 @@ def what_is_missing_per_dimension() -> dict:
 
 def consolidation_problems() -> list:
     problems = []
-    rows = the_six()
-    if len(rows) != 6:
-        problems.append(f"los casos que no ejecutan deben ser 6, no {len(rows)}")
+    rows = cases_that_do_not_execute()
+    # *[2026-12-31, `TD-1702`]* Aquí iba `len(rows) != 6`. Ese conteo envejeció al registrarse el adaptador del
+    # trauma, y subirlo a 4 lo dejaría envejecer otra vez. El techo protege lo mismo por el lado que importa, y por
+    # **nombre** en vez de por cifra.
+    escaped = sorted(set(rows) - set(NOT_EXECUTING_CEILING))
+    if escaped:
+        problems.append(f"un caso que ejecutaba dejó de ejecutar: {escaped}")
+    # Y el complemento cierra sin recontar nada: cada caso del banco o ejecuta o está aquí con su causa.
+    if sorted(set(rows) | set(cases_that_execute())) != sorted(_bank_case_ids()):
+        problems.append("hay casos del banco que no están ni entre los que ejecutan ni entre los que no")
+    for case, row in rows.items():
+        if row["cause"] not in (NO_ADAPTER, OUTSIDE_THE_ADAPTER, REFUSED_BY_THE_ARRIVAL_RULE):
+            problems.append(f"{case} tiene una causa que no es ninguna de las tres: {row['cause']}")
     grouped = causes()
     if set(grouped) != {NO_ADAPTER, OUTSIDE_THE_ADAPTER, REFUSED_BY_THE_ARRIVAL_RULE}:
         problems.append("las tres causas distintas deben estar las tres")
