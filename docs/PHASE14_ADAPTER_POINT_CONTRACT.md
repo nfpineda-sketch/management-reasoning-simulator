@@ -52,7 +52,11 @@ Dos decisiones de la tabla, dichas en voz alta:
   llamarla entrega un objeto de método cuyo `__self__` es la clase. No es ni un punto ni un adaptador, y **cinco
   sitios del árbol lo pasaban de verdad**, en verde. La frontera los trata por lo que son.
 - **`WITNESS_NAMES` no es una cuarta lista tecleada.** `test_a4` comprueba que es exactamente la unión de lo que
-  declaran los diez adaptadores registrados y las cuatro tablas de `phase5_families`.
+  declaran los **once** adaptadores registrados y las cuatro tablas de `phase5_families`.
+  *[2026-12-31, al integrar la duodécima familia: eran diez cuando se escribió esto; el trauma registró el
+  undécimo. La cifra se pone al día porque describe lo que `test_a4` comprueba contra el registro, y la prueba
+  lo deriva del registro en vez de tenerlo tecleado: **registrar no es certificar**, y los certificados siguen
+  siendo seis.]*
 
 `'midpoint'` se declara `REGION_POINT` aunque `_bundle_profile` devuelva para él el perfil comprometido: son dos
 declaraciones distintas que hoy coinciden, y `region_notes()` dice exactamente dónde se separan.
