@@ -377,6 +377,55 @@ def delivery_first() -> dict:
             "is_not": IS_NOT}
 
 
+def the_family_number_objection() -> dict:
+    """La objeción que `C-D24` levanta contra situar un punto dentro de la banda, contestada por medición.
+
+    La fila dice que la alternativa (a) —«situar el punto dentro de la banda publicada, **igual para la familia**»—
+    «publicaría un número de familia como si fuera de paciente, que es exactamente lo que `TD-790` mide», y que sólo
+    reconstruir la banda **por caso** (alternativa (b), que toca `clinical_core/gi_reference.py`) haría que la
+    evidencia del caso llegue al paciente.
+
+    La objeción es correcta y **no se aplica a esta selección**, porque esta selección no es (a): los dos pacientes
+    reciben **posiciones distintas** de la misma banda publicada, leídas de su propio fenotipo de perfusión. Medido
+    contra el número que `TD-790` publica.
+    """
+    rows = {}
+    for label, pair in (("the midpoint in both patients", ("midpoint", "midpoint")), ("this selection", None)):
+        entries = {}
+        for case in CASES:
+            chosen = SELECTED_PAIR[case] if pair is None else pair
+            trajectory, anchors, profile = _course(case, minutes=HORIZON, pair=chosen)
+            entries[case] = {"hb": anchors.hb, "arrival_delivery_ratio": anchors.arrival_delivery_ratio,
+                             "arrival_debt": trajectory.states[0].D, "debt_at_60": trajectory.states[HORIZON].D,
+                             "accrued_debt": trajectory.states[HORIZON].D - trajectory.states[0].D}
+        rows[label] = {
+            "cases": entries,
+            "the_two_patients_get_the_same_delivery": len({entry["arrival_delivery_ratio"]
+                                                           for entry in entries.values()}) == 1,
+            "their_debt_at_60_is_identical": abs(entries[CASES[0]]["debt_at_60"]
+                                                 - entries[CASES[1]]["debt_at_60"]) < 1e-9,
+            "their_haemoglobin_differs": entries[CASES[0]]["hb"] != entries[CASES[1]]["hb"],
+        }
+    published = 13.486880445
+    accrued = rows["the midpoint in both patients"]["cases"][CASES[0]]["accrued_debt"]
+    return {"record_type": "GI_D0_FAMILY_NUMBER_OBJECTION", "rows": rows,
+            "td_790_published_accrued_debt": published,
+            "td_790_reproduces": abs(accrued - published) < 1e-6,
+            "this_selection_is_not_alternative_a":
+                not rows["this selection"]["the_two_patients_get_the_same_delivery"]
+                and not rows["this selection"]["their_debt_at_60_is_identical"],
+            "finding": "declaring the midpoint in BOTH patients leaves their oxygen debt identical at 60 minutes "
+                       "despite different haemoglobins, which is TD-790's measured defect and reproduces its "
+                       "published figure exactly. This selection gives them different positions of the same "
+                       "published band, so their debts separate. It is neither C-D24's (a) --one family number-- nor "
+                       "its (b) --rebuilding the band per case, which would edit clinical_core/gi_reference.py and "
+                       "is out of this line's scope.",
+            "what_it_does_not_answer": "whether the band itself should be built per case from each patient's own four "
+                                       "observations. That is C-D24 alternative (b) and it stays open: this layer "
+                                       "reads the published band and does not rebuild it.",
+            "is_not": IS_NOT}
+
+
 # -- 5. apartado 12, segundo paso: la reserva de extracción ------------------------------------------------------
 
 def reserve_second() -> dict:
@@ -915,6 +964,9 @@ def problems() -> list:
     # 5. Ningún valor seleccionado es un número nuevo.
     if not delivery_first()["no_new_number"]:
         found.append({"what": "A_SELECTED_DELIVERY_IS_NOT_A_BAND_LEVEL"})
+    # 5b. La selección no publica un número de familia como si fuera de paciente.
+    if not the_family_number_objection()["this_selection_is_not_alternative_a"]:
+        found.append({"what": "THE_SELECTION_PUBLISHES_ONE_FAMILY_NUMBER_FOR_BOTH_PATIENTS"})
     # 6. El criterio de éxito.
     if not acid_base_direction()["no_declared_reading_improves"]:
         found.append({"what": "AN_UNTREATED_BLEED_STILL_IMPROVES_ITS_ACID_BASE"})
@@ -941,6 +993,7 @@ def everything() -> dict:
         "id": RESOLUTION_ID, "status": STATUS,
         "candidates_currency": candidates_currency(), "arrival_is_not_basal": arrival_is_not_basal(),
         "fifteen_quantities": fifteen_quantities(), "delivery_first": delivery_first(),
+        "the_family_number_objection": the_family_number_objection(),
         "reserve_second": reserve_second(), "debt_readings": debt_readings(),
         "chronotropic_decomposition": chronotropic_decomposition(),
         "intrinsic_respiratory_rate_choice": intrinsic_respiratory_rate_choice(),

@@ -23,8 +23,8 @@ No amplía ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`),
 
 **Dónde está la medición.** `test_gi_arrival_severity_resolution_analysis.py` (capa de **sólo lectura**, prefijo
 `test_` a propósito para quedar fuera del censo de módulos raíz, que sigue en **370**) y su arnés
-`test_gi_arrival_severity_resolution.py`, **41 pruebas**, verdes con la vista previa de certificación y sin ella, sin
-ningún `SALTADO`. Huella de la medición: `d1077abc867d7cb90e89c976fa6bbd2de222aa6fbc158978ac4f8e9210f57bfd`.
+`test_gi_arrival_severity_resolution.py`, **42 pruebas**, verdes con la vista previa de certificación y sin ella, sin
+ningún `SALTADO`. Huella de la medición: `7dcdfc70bab8cc9f4cc3542ebf1a7d7ee3dafa3a627b78056a55554c547c0648`.
 
 ---
 
@@ -98,6 +98,35 @@ perfusión sin FC** de cada caso; el segundo es que un paciente que se desangra 
 **Ningún número nuevo**: los dos valores son niveles de la banda del propio caso, cuyo estado es `CANDIDATE`. Y con la
 reserva en su valor neutro el déficit de llegada es `1 − razón` **exactamente**, de modo que resolver la razón resuelve
 el déficit y no hay nada más que elegir.
+
+### 3.1 · La objeción de `C-D24` no se aplica a esta selección, y está medido
+
+La fila `C-D24` del registro único rechaza la alternativa (a) —«situar el punto dentro de la banda publicada, **igual
+para la familia**»— porque «publicaría un número de familia como si fuera de paciente, que es exactamente lo que
+`TD-790` mide», y recomienda (b): reconstruir la banda **por caso**.
+
+Esta selección **no es (a)**, y la diferencia es medible:
+
+| | entrega 57m | entrega 72f | deuda a 60 min 57m | deuda a 60 min 72f | ¿idénticas? |
+|---|---|---|---|---|---|
+| el **punto medio en los dos** (la alternativa (a)) | 0,85 | 0,85 | 33,486880 | 33,486880 | **sí**, con Hb 6,7 y 6,4 |
+| **esta selección** | **0,60** | **0,85** | **87,167210** | **33,486880** | **no** |
+
+La fila superior reproduce la cifra que `TD-790` publica —13,486880445 de deuda **acumulada** sobre los 20,0 de
+llegada—, de modo que el defecto que esa deuda mide está confirmado y no supuesto. La inferior lo evita: los dos
+pacientes reciben **posiciones distintas de la misma banda publicada**, leídas de su propio fenotipo, así que la
+evidencia del caso sí llega al paciente.
+
+**Lo que esto no contesta, y va dicho:** si la **banda misma** debe construirse por caso desde las cuatro
+observaciones de cada paciente. Ésa es la alternativa (b) de `C-D24`, toca `clinical_core/gi_reference.py` y está
+fuera del alcance de esta línea: aquí la banda publicada se **lee** y no se reconstruye. `C-D24` sigue abierta en esa
+mitad.
+
+### 3.2 · `C-D22` queda contestada por una razón más fuerte que la que tenía
+
+La fila `C-D22` —«cuál de las dos mitades del producto de GI se resuelve primero»— estaba cerrada «por 8 filas de
+evidencia contra 0». La medición de §4 la cierra por **estructura y no por recuento**: la reserva no entra en el
+déficit más que por el producto, exactamente, de modo que no hay nada que resolver primero salvo la entrega.
 
 ## 4 · Apartado 12, segundo paso: la reserva, y el hallazgo que justifica el orden
 

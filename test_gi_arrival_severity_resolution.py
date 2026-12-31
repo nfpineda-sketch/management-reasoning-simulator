@@ -192,6 +192,24 @@ def test_d5_la_reserva_viva_del_adaptador_registrado_no_se_toca():
     assert registered.profile(point).oxygen_extraction_reserve == 1.0
 
 
+def test_d6_la_seleccion_no_publica_un_numero_de_familia_como_si_fuera_de_paciente():
+    """La objeción de `C-D24` contra situar un punto en la banda, contestada: los dos pacientes reciben posiciones
+    distintas, así que sus deudas se separan en vez de quedar idénticas con hemoglobinas distintas (`TD-790`)."""
+    row = d0.the_family_number_objection()
+    # El defecto que TD-790 mide se reproduce, con su cifra publicada.
+    assert row["td_790_reproduces"] is True, row["td_790_published_accrued_debt"]
+    midpoint = row["rows"]["the midpoint in both patients"]
+    assert midpoint["their_debt_at_60_is_identical"] is True
+    assert midpoint["their_haemoglobin_differs"] is True
+    # Y esta selección no lo reproduce.
+    mine = row["rows"]["this selection"]
+    assert mine["the_two_patients_get_the_same_delivery"] is False
+    assert mine["their_debt_at_60_is_identical"] is False
+    assert row["this_selection_is_not_alternative_a"] is True
+    # Lo que sigue abierto va dicho y no se presenta como cerrado.
+    assert "stays open" in row["what_it_does_not_answer"]
+
+
 # -- E. la deuda: tres reglas que no coinciden, y el desacuerdo dicho ------------------------------------------------
 
 def test_e1_la_deuda_seleccionada_es_un_nivel_de_la_banda_y_las_tres_reglas_discrepan():
