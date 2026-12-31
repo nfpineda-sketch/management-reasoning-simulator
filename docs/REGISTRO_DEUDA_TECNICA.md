@@ -16210,3 +16210,35 @@ defecto de la aplicación. Sin ese arreglo la prueba estaría roja igual.
 línea tiene expresamente prohibido—, o una decisión docente de que el runbook describa una cabeza distinta. Mientras
 tanto conviene dejarla roja: taparla sería apagar precisamente el aviso de que la demostración y el desarrollo se
 separaron.
+
+## TD-1500 — Los tres pines del estudio de congestión, estrechados a lo que hoy se puede medir
+
+**CERRADA (2026-12-31) como adaptación de prueba; la decisión clínica que la originó sigue abierta.** `TD-883` midió
+que `test_phase5_congestion_study::test_b1`, `::test_d2` y `::test_d3` se apoyaban en que `acs_70f_left_main` fuera el
+único caso del banco con la reserva de bomba en 0,5, y dejó las tres rojas a propósito. Medido de nuevo hoy sobre los
+**25** casos anclables, con la vista previa de certificación y sin ella —el resultado es el mismo en las dos
+direcciones, así que no era un control negativo de linaje sino un pin envejecido—:
+
+* `pump_reserve` vale **1,0 en los 25** y `pump_at_arrival` también, de modo que el déficit (`1 - reserva · P`) es
+  exactamente **0** en todos. `susceptible_cases` es `[]`;
+* la procedencia **no se vuelve a derivar**: `phase5_families.seventh_census.pump_reserve_census()` ya la mide y
+  devuelve `the_reduced_reserve_came_from_the_reference_and_not_from_the_case == True` (la referencia fija de la
+  Fase 2 lleva 0,5 y el caso declara 1,0 desde que `1e74fed4` / `TD-597` hizo que el adaptador de ACS anclara el
+  arribo del banco). Las tres pruebas leen el censo, que es lo que impide que los dos módulos vuelvan a divergir.
+
+**Qué se estrechó, y por qué no es aflojar.** Ninguna de las tres afirmaciones que las pruebas protegen se tocó; lo
+que se sustituyó fueron tres **ilustraciones de magnitud** que sólo valían con la reserva reducida:
+
+| prueba | antes | ahora | por qué es más estrecho |
+|---|---|---|---|
+| `test_b1` | `susceptible_cases == [acs_70f_left_main]` | `== []`, y `moving_the_knee_cannot_touch` cubre **los 25**, cada uno con déficit exactamente 0 | pasa de «exactamente este paciente» a «exactamente ninguno, y por el déficit»; declarar una reserva candidata la pone roja |
+| `test_d2` | a 2 L, `ADDS > 2 ×` lo que la enfermedad escribe | `ADDS − REPLACES ==` lo que el volumen escribiría solo, **a todos los volúmenes** | la doble contabilización como **identidad** en vez de magnitud: no depende de la reserva |
+| `test_d3` | el relevo a 2 000 mL | `UNCOVERED ==` el mayor de los dos, **exacto**, y no hay ningún volumen donde el volumen alcance a la enfermedad | igualdad exacta en vez de «ni por debajo ni por encima»; si el relevo vuelve a ocurrir, se pone roja |
+
+La tolerancia de `test_d2` es la del redondeo que el propio módulo declara (3 · 0,5e-9 sobre tres campos publicados a
+nueve decimales), no una cifra elegida; la de `test_d3` es igualdad **exacta**, porque redondear es monótono.
+
+**Lo que sigue abierto y no se toca aquí:** la premisa clínica de `C-D9` perdió su paciente. Reponerla exige o bien
+que una **decisión docente** declare una reserva de bomba candidata para algún caso del banco —`clinical_cases.py` no
+se toca— o bien retirar `C-D9`. Es la misma frontera que `docs/PHASE5_SEVENTH_FAMILY.md` declaró y que `TD-883`
+describió; ninguna magnitud queda elegida ni aprobada.

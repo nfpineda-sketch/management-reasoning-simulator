@@ -11,30 +11,42 @@ Cuatro series:
 Ninguna prueba ejecuta fisiología nueva: el núcleo no se toca, los perfiles se copian localmente y lo que se compone
 fuera del núcleo va marcado como compuesto. Nada queda aprobado.
 
-TRES PRUEBAS DE ESTE ARCHIVO SE QUEDAN ROJAS A PROPÓSITO (2026-12-31, `TD-883`), y son el hallazgo, no el defecto.
-`test_b1`, `test_d2` y `test_d3` se apoyaban en que `acs_70f_left_main` fuera el único paciente del banco con la
-reserva de bomba en 0,5, que es lo que hacía de `C-D9` «una decisión de un solo paciente». Ese 0,5 **no es del
-paciente**: venía de la referencia fija de la Fase 2 que el adaptador de ACS devolvía en lugar del arribo, y que
-`1e74fed4` (`TD-597`, 2026-12-29) sustituyó por el arribo real. Medido hoy sobre los **25** casos anclables:
+`TD-883` MIDIÓ QUE TRES PINES DE ESTE ARCHIVO HABÍAN ENVEJECIDO, y `TD-1500` (2026-12-31) los **estrecha a la
+conducta de hoy** en vez de dejarlos rojos. `test_b1`, `test_d2` y `test_d3` se apoyaban en que `acs_70f_left_main`
+fuera el único paciente del banco con la reserva de bomba en 0,5, que es lo que hacía de `C-D9` «una decisión de un
+solo paciente». Ese 0,5 **no es del paciente**: venía de la referencia fija de la Fase 2 que el adaptador de ACS
+devolvía en lugar del arribo, y que `1e74fed4` (`TD-597`, 2026-12-29) sustituyó por el arribo real. Esa procedencia
+**no se vuelve a derivar aquí**: la mide `phase5_families.seventh_census.pump_reserve_census()`, y las tres pruebas
+la leen de ahí para que los dos módulos no puedan volver a divergir.
 
-* `susceptible_cases` es `[]` y `so_the_knee_is_a_one_patient_decision` es `False`: el mecanismo de congestión por
-  precarga **no alcanza a ningún paciente del banco**, no a uno. El déficit de reserva vale exactamente 0 en los 25;
-* por eso ya no hay paciente sobre el que medir los dos errores de composición. Con la reserva plena, lo que el
-  volumen escribiría solo cae a 0,012 (1 500 mL), 0,018 (2 000 mL) y 0,029 (3 000 mL) frente a los 0,136 de la
-  enfermedad, así que a dos litros sumar **no** da más del doble de lo que la enfermedad justifica (`test_d2`) y el
-  relevo de la parte no cubierta **no** pasa al volumen a partir de 2 000 mL (`test_d3`).
+QUÉ PROTEGE CADA UNA HOY, que es lo mismo que protegía antes dicho sobre lo que se puede medir:
 
-Lo que esto dice NO se repara moviendo una cifra: la premisa clínica de `C-D9` perdió su paciente, y las dos salidas
-fáciles de la serie D dejaron de tener dónde verse mal. Reponerlo exige o bien que una decisión docente declare una
-reserva de bomba candidata para algún paciente del banco, o bien retirar `C-D9`. Las dos son decisiones docentes y
-ninguna se toma aquí. La afirmación de `test_b1` que SÍ sigue en pie, y se refuerza, es la que da nombre a la prueba:
-a quién alcanza el mecanismo lo decide el déficit de reserva y no la curva -- hoy, a nadie.
+* `test_b1` -- a quién alcanza el mecanismo lo decide el **déficit de reserva** y no la curva. Hoy, a **nadie**: los
+  **25** casos anclables tienen el déficit exactamente en 0, así que mover la rodilla no puede tocar a ninguno. El
+  pin pasa de «exactamente este paciente» a «exactamente ninguno, y por el déficit», que es más estrecho y no menos;
+* `test_d2` -- sumar las dos fuentes **moja el mismo pulmón dos veces**. Se mide como **identidad** y no como
+  magnitud: `ADDS` menos la regla vigente es exactamente lo que el volumen escribiría solo, a todos los volúmenes.
+  La ilustración anterior («a dos litros sumar da más del doble») era una afirmación de magnitud que sólo valía con
+  la reserva reducida, y se sustituye por la medición de hoy: el volumen escribe **menos** que la enfermedad;
+* `test_d3` -- la parte no cubierta **ni duplica ni borra**. Se mide como igualdad exacta con el mayor de los dos,
+  más estrecho que el «ni por debajo ni por encima» anterior. El relevo (hasta 1 500 mL manda la enfermedad, desde
+  2 000 mL el volumen) era la consecuencia observable de la reserva reducida y **hoy no ocurre en ningún volumen**,
+  lo cual queda fijado: si alguna vez ocurre, estas líneas se ponen rojas y `C-D9` vuelve a la mesa.
+
+LO QUE SIGUE SIENDO DECISIÓN DOCENTE, y aquí no se toma: declarar una reserva de bomba candidata para algún paciente
+del banco, o retirar `C-D9`. La premisa clínica de `C-D9` perdió su paciente y estas pruebas lo dicen midiéndolo; no
+eligen ninguna reserva, no tocan `clinical_cases.py` y no aprueban ninguna magnitud.
 """
 from __future__ import annotations
 
 import pytest
 
 from phase5_families import congestion_study as cs
+
+#: El módulo publica cada cifra redondeada a 9 decimales, así que una identidad entre TRES campos publicados sólo
+#: puede comprobarse hasta el redondeo de los tres: 3 · 0,5e-9. No es una tolerancia elegida, es la del redondeo que
+#: el propio módulo declara, y medirla más fina mediría el redondeo en vez de la identidad.
+REDONDEO_DE_TRES_CAMPOS = 3 * 0.5e-9
 
 
 @pytest.fixture(scope="module")
@@ -74,13 +86,31 @@ def test_a2_la_llegada_es_el_piso_y_lo_impone_el_nucleo(respuesta):
 # -- B · a quién alcanza, antes de la rodilla -----------------------------------------------------------------------
 
 def test_b1_el_deficit_de_reserva_decide_a_quien_alcanza_y_no_la_curva():
+    """Lo que el nombre afirma sigue en pie y se refuerza: el déficit decide, la curva no. Hoy no alcanza a nadie.
+
+    2026-12-31 (`TD-1500`, sobre lo que midió `TD-883`): el pin era `susceptible_cases == [cs.CASE[1]]`, y valía
+    mientras el adaptador de ACS devolviera la referencia fija de la Fase 2 (`pump_reserve = 0,5`) en lugar del
+    arribo del caso. Desde `1e74fed4` (`TD-597`) ancla el arribo real y **ningún** caso del banco declara una
+    reserva reducida. El pin se estrecha a lo medido --exactamente ninguno, y por el déficit-- en vez de aflojarse:
+    declarar una reserva candidata para algún paciente volvería a poner esta línea roja, que es lo que se quiere.
+    """
     found = cs.who_the_second_factor_already_excludes()
-    assert found["susceptible_cases"] == [cs.CASE[1]]
-    assert found["so_the_knee_is_a_one_patient_decision"] is True
     assert found["anchorable_cases"] >= 10
-    # Los demás quedan fuera por tener la reserva plena, no por la rodilla: su déficit es exactamente cero.
+    assert found["susceptible_cases"] == []
+    assert found["so_the_knee_is_a_one_patient_decision"] is False
+    # Lo que la prueba protege: a quién alcanza lo decide el déficit. Hoy la rodilla no puede tocar a NINGUNO, y de
+    # cada uno se dice por qué: su déficit es exactamente cero, no un número pequeño.
+    assert set(found["moving_the_knee_cannot_touch"]) == set(found["per_case"])
     for case_id in found["moving_the_knee_cannot_touch"]:
         assert found["per_case"][case_id]["shortfall"] == 0.0, case_id
+    # La procedencia NO se vuelve a derivar aquí: la mide el censo que el propio repositorio ya publica, y leerla de
+    # ahí es lo que impide que los dos módulos vuelvan a divergir como divergieron.
+    from phase5_families import seventh_census as sc
+    censo = sc.pump_reserve_census()
+    assert censo["with_a_reduced_pump"] == []
+    assert censo["preload_congestion_reaches_this_many_patients"] == 0
+    assert censo["the_reduced_reserve_came_from_the_reference_and_not_from_the_case"] is True
+    assert censo["the_published_cycle_measured_with"] == cs.CASE[1]
 
 
 # -- C · la rodilla ---------------------------------------------------------------------------------------------
@@ -121,21 +151,53 @@ def test_d1_hoy_el_aporte_del_volumen_desaparece(composicion):
 
 
 def test_d2_sumar_las_dos_fuentes_cuenta_dos_veces_el_mismo_pulmon(composicion):
+    """El error se mide como IDENTIDAD y no como magnitud, que es lo que lo hace independiente de la reserva.
+
+    2026-12-31 (`TD-1500`): la ilustración anterior --«a dos litros, sumar da más del doble de lo que la enfermedad
+    justifica»-- era una afirmación de magnitud que sólo valía cuando el volumen escribía tanto como la enfermedad, y
+    eso dependía de la reserva reducida que el caso nunca declaró (`TD-883`, `TD-597`). Lo que el encargo prohíbe no
+    es una magnitud: es que el mismo pulmón se moje dos veces. Eso se mide exacto.
+    """
     assert composicion["adding_double_counts"] is True
-    dos_litros = composicion["per_volume"]["2000.0"]
-    # Con dos litros, sumar da más del doble de lo que la enfermedad sola justifica.
-    assert dos_litros["ADDS"] > 2 * dos_litros["what_the_disease_writes"] * 0.99
     assert "DOBLE CONTABILIZACIÓN" in composicion["compositions"]["ADDS"]
+    for volumen, fila in composicion["per_volume"].items():
+        # La doble contabilización, dicha como lo que es: `ADDS` escribe el agua del volumen ENCIMA de un pulmón que
+        # la enfermedad ya mojó, así que su diferencia con la regla vigente es exactamente lo que el volumen
+        # escribiría solo. A todos los volúmenes, cualquiera que sea la reserva.
+        assert fila["ADDS"] == pytest.approx(fila["REPLACES"] + fila["what_the_volume_would_write_alone"],
+                                             abs=REDONDEO_DE_TRES_CAMPOS), volumen
+        assert fila["ADDS"] > max(fila["what_the_disease_writes"],
+                                  fila["what_the_volume_would_write_alone"]), volumen
+    # Y la magnitud de hoy queda fijada en lugar de la ilustración que envejeció: con la reserva plena el volumen
+    # escribe MENOS que la enfermedad a dos litros. Si un día escribe más, esta línea lo dice.
+    dos_litros = composicion["per_volume"]["2000.0"]
+    assert dos_litros["what_the_volume_would_write_alone"] < dos_litros["what_the_disease_writes"]
 
 
 def test_d3_la_parte_no_cubierta_no_duplica_ni_borra(composicion):
+    """Ni duplica ni borra, medido como igualdad exacta con el mayor de los dos: más estrecho que antes.
+
+    2026-12-31 (`TD-1500`): lo que envejeció no es la regla sino su ilustración. El relevo --hasta 1 500 mL manda la
+    enfermedad, desde 2 000 mL manda el volumen-- era la consecuencia OBSERVABLE de la reserva reducida que el caso
+    nunca declaró (`TD-883`, `TD-597`). Hoy no ocurre en ningún volumen clínico, y eso queda fijado como medición: si
+    alguna vez ocurre, estas líneas se ponen rojas y `C-D9` vuelve a la mesa.
+    """
     assert composicion["uncovered_never_below_either"] is True
     assert composicion["uncovered_never_above_the_sum"] is True
-    # Y el relevo es clínicamente legible: hasta 1 500 mL manda la enfermedad, desde 2 000 manda el volumen.
     filas = composicion["per_volume"]
-    assert filas["1500.0"]["UNCOVERED"] == filas["1500.0"]["what_the_disease_writes"]
-    assert filas["2000.0"]["UNCOVERED"] == filas["2000.0"]["what_the_volume_would_write_alone"]
-    assert filas["3000.0"]["UNCOVERED"] > filas["2000.0"]["UNCOVERED"]
+    for volumen, fila in filas.items():
+        # Igualdad EXACTA y no aproximada: redondear es monótono, así que el mayor de los dos redondeados es el
+        # redondeo del mayor. Si un día no lo fuera, sería que la regla cambió y no que el redondeo molesta.
+        assert fila["UNCOVERED"] == max(fila["what_the_disease_writes"],
+                                        fila["what_the_volume_would_write_alone"]), volumen
+    # El relevo, medido: hoy la enfermedad manda a TODOS los volúmenes y no hay ninguno donde el volumen la alcance.
+    assert all(fila["UNCOVERED"] == fila["what_the_disease_writes"] for fila in filas.values())
+    assert [volumen for volumen, fila in filas.items()
+            if fila["what_the_volume_would_write_alone"] >= fila["what_the_disease_writes"]] == []
+    # Lo que el relevo medía y sigue medido: la parte no cubierta CRECE con el volumen en cuanto el volumen manda, y
+    # hoy no manda en ninguno, así que lo que crece es lo único que se puede medir, el aporte del volumen solo.
+    por_volumen = [filas[str(v)]["what_the_volume_would_write_alone"] for v in cs.CLINICAL_VOLUMES]
+    assert por_volumen == sorted(por_volumen) and por_volumen[-1] > por_volumen[0]
 
 
 def test_d4_lo_compuesto_va_marcado_como_compuesto_y_nada_se_ejecuta(composicion):
