@@ -17221,3 +17221,94 @@ un sitio. Queda abierta.
 defecto de la fisiología ni del linaje, es un documento derivado que envejeció con un módulo raíz que otra línea movió.
 Mientras no se regenere, una certificación integral no puede dar 0 fallas, y la causa no se parece en nada a lo que la
 corrida está certificando.
+
+## TD-1950 — Una medición «sobre el commit base» que lee los arneses de hoy no es histórica: envejece sola
+
+**Estado: reparada donde la cifra se afirma (`test_phase4_pressure_view::test_b1`); declarada y no reparada donde el
+documento la publica (`docs/PHASE5_ROUTING_PRIORITY.md`), porque ese documento es de otra línea y acaba de
+republicarse.**
+
+`test_integration_cost_analysis.text_pins(sources, root)` y `test_routing_priority.pinned_literals(root)` abren los
+`test_*.py` y `regression_*.py` **del árbol que se les pasa** y comprueban si un literal de ocho caracteres o más
+aparece dentro de un módulo de la aplicación. Dos mediciones que dicen medir un commit fijo les pasaban `ROOT`, el
+árbol de hoy:
+
+* `test_phase4_pressure_view::test_b1`, que rehace sobre el commit base `75c6d06` los **69** sitios de `N1_PANTALLA`
+  que `docs/PHASE4_PRESSURE_ROUTING.md` publica;
+* `test_routing_priority.base_world()` y `crossing()`, de los que sale la tabla de `docs/PHASE5_ROUTING_PRIORITY.md`,
+  declarada «sobre el commit base `86ba95f0`».
+
+**Medido en las dos direcciones, no supuesto.** Con los arneses del propio commit base, `N1_PANTALLA` da **69**, que
+es la cifra publicada; con los de hoy da **68**. La **única** diferencia es
+`runtime_authority.py::AuthoritySite._reassertion`, que hoy queda fijado por el literal `def _reassertion` de
+`test_transitional_retirement_analysis.py` —un arnés que **no existe en el commit base**— y por eso sale del nivel de
+pantalla. No falta ningún sitio: la medición leía el árbol equivocado.
+
+En la tabla del enrutado el mismo mecanismo cuenta **23** sitios del censo con literal fijado donde el commit base
+tiene **21**; los dos de más son ese mismo `_reassertion` y `family_engine.py::_pe_attributable`, fijado por
+`float(f.get("lactate", 1.5)) + (circulation - 1) * 2`. El **orden** y la lista de elegibles no cambian: lo único que
+se mueve es la cifra publicada, de modo que ninguna decisión tomada sobre esa tabla se revisa.
+
+**Lo reparado aquí.** `test_derived_documents_analysis.base_tree(commit, root)` materializa con `git archive` los
+`.py` de la raíz de un commit, y `test_b1` le pide las fijaciones a ese directorio en vez de a `ROOT`. No es un pin
+ni una tolerancia: la cifra sigue siendo **69**, la misma que el documento publica, y ahora sale entera del commit
+que la prueba dice medir. La guarda queda **más estricta**: si alguien vuelve a pasarle el árbol de hoy, da 68 y se
+pone roja.
+
+**Lo que sigue abierto.** `docs/PHASE5_ROUTING_PRIORITY.md` publica hoy **23** donde su propio commit base da **21**.
+Regenerarlo con la medición coherente es un cambio de dos líneas en `base_world()` y `measured()` —medido: el texto
+generado pasa a diferir del publicado sólo en esas dos cifras—, pero el documento lo acaba de republicar la línea de
+integración y reescribirlo desde aquí sería pisar su trabajo. Queda como decisión de esa línea, con la medición ya
+hecha.
+
+## TD-1951 — El censo de documentos generados no cubre a los que **no tienen generador**
+
+**Estado: abierta, con el primer caso declarado en un registro propio.** El censo `GENERADOS` descubre por AST las
+guardas de la forma «el publicado **es** lo que `render()` produce». Esa no es la única forma que ata un documento al
+árbol: hay documentos escritos **a mano** cuya única guarda es que **una prueba vuelve a derivar una cifra** y la
+compara con un entero escrito en la propia prueba.
+
+`docs/PHASE4_PRESSURE_ROUTING.md` es el primero medido: publica «de los **69** sitios de `N1_PANTALLA` del commit
+base», y esos 69 se rederivan en `test_phase4_pressure_view::test_b1`. **No tiene función de escritura**: se buscó en
+el árbol entero —ningún módulo de la raíz escribe esa ruta, comprobado línea por línea en
+`test_derived_documents::test_i3`— y no existe. Por eso no entra en `GENERADOS`: declararlo ahí haría que
+`regenerar_todos()` prometiera algo que no puede hacer. Va en `MEDIDOS_EN_UNA_PRUEBA`, un registro aparte con la
+cifra, la prueba que la fija y de qué árbol sale la medición.
+
+**La consecuencia que importa.** Cuando una de esas cifras se mueve, el rojo no dice «hay un documento
+desincronizado»: dice «una aserción falló», y nadie sabe que hay un documento detrás. Eso es exactamente lo que pasó
+con `test_b1` en la certificación del nivel 3.
+
+**Lo que lo cerraría**: escribirle un generador a ese documento, o declarar las demás entradas del registro. Lo
+segundo pide recorrer el árbol buscando cifras publicadas que una prueba rederiva, y hoy no hay una forma mecánica de
+reconocerlas que no produzca falsos positivos: una cifra en un documento y un entero en una prueba se parecen a
+cualquier otro par de números. Se declara la primera, medida, y se deja dicho que el registro está **incompleto por
+construcción**.
+
+## TD-1952 — La sonda de crecimiento medía un arnés que no se parece a los que se escriben
+
+**Estado: medida aquí con una sonda honesta; el selector corregido.** `crecimiento_del_arbol(prefijo_de_prueba=True)`
+concluyó que «un módulo `test_*` nuevo no mueve ningún documento generado», y de ahí
+`test_verification_blocks_analysis.bloques_para()` dejaba que un arnés nuevo **no pidiera ningún bloque**. La
+conclusión era cierta para la sonda y falsa para la realidad: el cuerpo que la sonda escribe es
+`def test_sonda(): assert True`, que **no abre** ningún módulo de la aplicación y **no comprueba** ningún literal, de
+modo que no puede crear una fijación de texto. `test_transitional_retirement_analysis.py` es el contraejemplo real, y
+movió dos documentos publicados.
+
+`fijacion_de_un_arnes_nuevo()` escribe una sonda que **sí** cumple las dos condiciones de `text_pins` —nombra el
+archivo de un módulo de la aplicación y comprueba un literal de dentro de una de sus funciones, elegido midiendo un
+sitio del censo que hoy no está fijado— y mide qué documentos se mueven. `fija_literales(ruta)` contesta la misma
+pregunta sin escribir nada, por AST, que es lo que el selector necesita.
+
+## TD-1953 — Este mismo arnés iba a mover un documento que tiene prohibido tocar
+
+**Estado: evitada antes de ocurrir, y declarada porque la lección es el mecanismo.** Al escribir las pruebas de esta
+línea, cinco aserciones quedaron de la forma `"literal" in texto` con literales de ocho caracteres o más —entre ellos
+`comprobar` e `historica`—. `test_derived_documents.py` nombra el archivo de tres módulos de la aplicación, así que
+cumplía la primera condición de `text_pins`; medido, `comprobar` aparece dentro de `runtime_shadow_families.py` e
+`historica` dentro de `app.py`, de modo que esos dos literales habrían creado **dos fijaciones nuevas** y movido
+`docs/PHASE3_INTEGRATION_COST.md`, que este encargo tiene prohibido tocar.
+
+Los cinco nombres pasaron a constantes del módulo: la comparación es la misma, el lado izquierdo deja de ser un
+literal y la fijación no ocurre. Se declara porque muestra que el mecanismo **no** es una rareza de una línea: lo
+dispara la forma más común de escribir una aserción sobre una fuente, y nada avisa.

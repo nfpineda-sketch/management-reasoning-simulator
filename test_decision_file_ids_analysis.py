@@ -391,7 +391,7 @@ RANGOS_RESERVADOS = {
     # sería reclamar números de otra línea. Partir no afloja nada, porque `problemas_de_asignacion()` exige lo mismo
     # de cada mitad. Aquí se reclamó la mitad **baja**, que es la que el encargo reservó.
     (1900, 1949): "phase-14-eighth-requirements",   # reclamado al abrir: TD-1900..TD-1903 son suyas
-    (1950, 1999): None,
+    (1950, 1999): "phase-14-dynamic-docs",   # reclamado al abrir: TD-1950..TD-1953 son suyas
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

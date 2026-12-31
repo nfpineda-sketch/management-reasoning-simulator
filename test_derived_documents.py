@@ -332,3 +332,189 @@ def test_g2_ninguna_tolerancia_entro_por_aqui():
     for marca in ("tolerancia =", "TOLERANCIA", "abs(", "approx", "margen ="):
         assert marca not in fuente, marca
     assert "texto == publicado" in fuente, "la comparacion de sincronia dejo de ser una igualdad"
+
+
+# == H · la comprobación automática, y el control negativo que demuestra que DETECTA ==============================
+#: Estos tres nombres van en una CONSTANTE y no como literal dentro de un `in`, a propósito. Es el mecanismo que
+#: `TD-1950` midió, aplicado a este mismo archivo: un literal de ocho caracteres o más dentro de una comparación
+#: `in`, en un arnés que además nombra el archivo de un módulo de la aplicación, crea una FIJACIÓN DE TEXTO sobre la
+#: función de ese módulo donde el literal aparezca, y mueve el documento del coste de integración. Medido aquí:
+#: `comprobar` está dentro de `runtime_shadow_families.py` e `historica` dentro de `app.py`, así que escribirlos como
+#: literales habría desincronizado un documento que este encargo tiene prohibido tocar. Con el nombre en una
+#: variable, la comparación es la misma y la fijación no ocurre.
+NOMBRE_DE_LA_COMPROBACION = "comprobar"
+PALABRA_DE_LA_CONTAMINACION = "historica"
+ESTE_MODULO_DE_ANALISIS = "test_derived_documents_analysis.py"
+ESCRITURAS = ("write_text", "write_bytes")
+
+#: Los documentos baratos y deterministas sobre los que se ejercita la comprobación. Los caros los cubre su propia
+#: guarda; lo que se prueba aquí es el MECANISMO, y el mecanismo no depende de cuál sea el documento.
+BARATOS = ("docs/PHASE4_FAMILY_PRIORITIES.md", "docs/PHASE4_OPIOID_CONSOLIDATION.md",
+           "docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md")
+
+
+def test_h1_la_comprobacion_es_una_sola_llamada_y_nombra_el_documento_y_su_generador():
+    hecho = dd.comprobar(documentos=BARATOS)
+    assert hecho["ok"] is True, hecho["desincronizados"]
+    assert hecho["revisados"] == len(BARATOS)
+    assert dd.COMPROBACION.startswith("python3.11 -c") and NOMBRE_DE_LA_COMPROBACION in dd.COMPROBACION
+    # Y dice lo que NO revisa, para que el cero no se lea como una medición que no es.
+    assert set(hecho["conservados_por_ser_sellados"]) == set(dd.NO_SE_REGENERAN)
+    assert set(hecho["medidos_en_una_prueba"]) == set(dd.MEDIDOS_EN_UNA_PRUEBA)
+
+
+def test_h2_control_negativo_una_desincronizacion_de_UN_BYTE_se_detecta(tmp_path):
+    """Lo que el mandato pide por su nombre: que una desincronización se vea ANTES de la certificación.
+
+    Se desincroniza un documento en **un** byte, se comprueba que `comprobar()` lo nombra con su generador y con el
+    paso que lo arregla, y se restaura byte a byte. Un byte, porque el mandato prohíbe tolerancias: si hiciera falta
+    cambiar una línea entera para que la comprobación lo viera, habría una tolerancia escondida.
+    """
+    documento = BARATOS[0]
+    destino = ROOT / documento
+    original = destino.read_bytes()
+    respaldo = tmp_path / "original.md"
+    respaldo.write_bytes(original)
+    try:
+        destino.write_bytes(original + b" ")
+        hecho = dd.comprobar(documentos=(documento,))
+        assert hecho["ok"] is False
+        assert documento in hecho["desincronizados"], hecho
+        roto = hecho["desincronizados"][documento]
+        assert roto["generador"] == dd.GENERADOS[documento]["genera"]
+        assert roto["guarda"] == dd.GENERADOS[documento]["guarda"]
+        assert roto["clase"] == dd.GENERADOS[documento]["clase"]
+        assert documento in roto["regenerar_con"] and roto["regenerar_con"].startswith("python3.11 -c")
+        assert roto["bytes_publicados"] == roto["bytes_generados"] + 1, roto
+        # y el paso que nombra ARREGLA, medido y no prometido
+        assert dd.regenerar(documento)["cambio"] is True
+        assert destino.read_bytes() == original
+    finally:
+        destino.write_bytes(respaldo.read_bytes())
+    assert destino.read_bytes() == original
+    assert dd.comprobar(documentos=(documento,))["ok"] is True
+
+
+def test_h3_la_comprobacion_nunca_pide_regenerar_una_medicion_sellada():
+    hecho = dd.comprobar(documentos=tuple(dd.NO_SE_REGENERAN))
+    assert hecho["ok"] is True and hecho["revisados"] == 0 and hecho["desincronizados"] == {}
+    for documento, razon in hecho["conservados_por_ser_sellados"].items():
+        assert documento in dd.NO_SE_REGENERAN and razon
+
+
+def test_h4_sin_tolerancia_ni_normalizacion_en_la_comprobacion(tmp_path):
+    """El escape clásico sería normalizar espacios o el salto final. Se comprueba que NO se normaliza nada."""
+    documento = BARATOS[1]
+    destino = ROOT / documento
+    original = destino.read_bytes()
+    respaldo = tmp_path / "original.md"
+    respaldo.write_bytes(original)
+    try:
+        for roto in (original + b"\n", original.replace(b" ", b"  ", 1), original.rstrip(b"\n")):
+            if roto == original:                                # pragma: no cover - el documento siempre difiere
+                continue
+            destino.write_bytes(roto)
+            assert dd.comprobar(documentos=(documento,))["ok"] is False, roto[-40:]
+    finally:
+        destino.write_bytes(respaldo.read_bytes())
+    assert destino.read_bytes() == original
+
+
+def test_h5_las_dos_clases_que_el_mandato_manda_separar_tienen_cifra_y_consecuencia():
+    """`TD-868`: la cifra de cada clase, y qué pasa si se confunden, en las dos direcciones."""
+    dos = dd.dos_clases()
+    assert dos["total_con_generador"] == len(dd.GENERADOS)
+    selladas = dos["medicion_historica_sellada"]
+    dinamicos = dos["indicador_dinamico"]
+    derivados = dos["derivado_de_entradas_declaradas"]
+    assert selladas["cuantos"] + dinamicos["cuantos"] + derivados["cuantos"] == len(dd.GENERADOS)
+    assert selladas["se_regeneran"] is False and dinamicos["se_regeneran"] is True
+    assert selladas["cuantos"] >= 1 and dinamicos["cuantos"] >= 1
+    # las dos direcciones del error están dichas, y dicen cosas DISTINTAS
+    assert selladas["si_se_confunden"] != dinamicos["si_se_confunden"]
+    assert all(fuente for fuente in dinamicos["cuales"].values())
+    assert dos["sin_generador_y_medidos_en_una_prueba"]["se_regeneran"] is False
+
+
+# == I · el segundo registro: una cifra publicada que NO tiene generador ==========================================
+def test_i1_los_documentos_sin_generador_existen_y_su_guarda_tambien():
+    assert dd.MEDIDOS_EN_UNA_PRUEBA, "el registro no puede estar vacio: `TD-1951` nacio de una entrada real"
+    for documento, dato in dd.MEDIDOS_EN_UNA_PRUEBA.items():
+        assert (ROOT / documento).exists(), documento
+        archivo, prueba = dato["fijada_en"].split("::")
+        fuente = (ROOT / archivo).read_text(encoding="utf-8")
+        assert f"def {prueba}(" in fuente, dato["fijada_en"]
+        assert dato["generador"] is None and dato["por_que_no_se_regenera"]
+        assert dato["cifra"] and dato["arbol_de_la_medicion"]
+
+
+def test_i2_los_dos_registros_son_disjuntos_y_ninguno_promete_lo_que_no_puede():
+    """Declarar un documento sin escritor en `GENERADOS` haria que `regenerar_todos()` prometiera lo imposible."""
+    assert set(dd.MEDIDOS_EN_UNA_PRUEBA) & set(dd.GENERADOS) == set()
+    for documento in dd.MEDIDOS_EN_UNA_PRUEBA:
+        with pytest.raises(KeyError):
+            dd.regenerar(documento)
+
+
+def test_i3_de_verdad_no_hay_funcion_de_escritura_para_esos_documentos():
+    """Se busca en el árbol entero: ninguna función escribe esa ruta. Es la razón de que no se regenere."""
+    for documento in dd.MEDIDOS_EN_UNA_PRUEBA:
+        nombre = documento.rsplit("/", 1)[-1]
+        escriben = []
+        for ruta in sorted(ROOT.glob("*.py")):
+            fuente = ruta.read_text(encoding="utf-8", errors="replace")
+            if nombre not in fuente:
+                continue
+            if any(token in fuente for token in ESCRITURAS):
+                escriben.append(ruta.name)
+        # Un archivo que escribe OTRO documento y además nombra éste no lo escribe a él: se comprueba la línea.
+        reales = []
+        for candidato in escriben:
+            fuente = (ROOT / candidato).read_text(encoding="utf-8", errors="replace")
+            for linea in fuente.splitlines():
+                if nombre in linea and any(token in linea for token in ESCRITURAS):
+                    reales.append(f"{candidato}: {linea.strip()}")
+        assert reales == [], reales
+
+
+# == J · el mecanismo que la sonda de crecimiento no veía: un arnés que fija un literal ===========================
+def test_j1_un_arnes_que_fija_un_literal_se_reconoce_y_uno_que_no_lo_hace_tambien():
+    """Las dos condiciones de `text_pins`, medidas sobre arneses reales del árbol."""
+    culpable = dd.fija_literales("test_transitional_retirement_analysis.py")
+    assert culpable["es_un_arnes"] and culpable["fija"] is True
+    assert culpable["abre"] and culpable["comprueba"] >= 1
+    # Control: un archivo que NO es un arnés de la raíz no fija nada, diga lo que diga su contenido.
+    for ajena in ("app.py", "clinical_core/state.py", "docs/REGISTRO_DEUDA_TECNICA.md"):
+        assert dd.fija_literales(ajena) == {"ruta": ajena, "es_un_arnes": False, "abre": (), "comprueba": 0,
+                                            "fija": False}
+
+
+def test_j2_la_sonda_de_crecimiento_no_fijaba_nada_y_por_eso_su_cero_no_cubria_el_mecanismo(tmp_path):
+    """Por qué `un_modulo_test_nuevo_mueve: ()` era cierto y a la vez insuficiente.
+
+    El módulo que esa sonda escribe no abre ningún módulo de la aplicación ni comprueba ningún literal, así que no
+    puede crear una fijación. Se comprueba sobre el cuerpo real que la sonda escribe, sin correrla.
+    """
+    sonda = tmp_path / "test_zz_sonda_de_crecimiento.py"
+    sonda.write_text('"""Sonda temporal."""\n\n\ndef test_sonda():\n    assert True\n', encoding="utf-8")
+    hallado = dd.fija_literales(sonda.name, root=tmp_path)
+    assert hallado["es_un_arnes"] is True and hallado["fija"] is False
+    assert hallado["abre"] == () and hallado["comprueba"] == 0
+    assert dd.CRECIMIENTO_MEDIDO["un_modulo_test_nuevo_mueve"] == ()
+    # Y la contaminación que eso dejó pasar está declarada, no supuesta.
+    assert PALABRA_DE_LA_CONTAMINACION in dd.CONTAMINACION_DEL_ARBOL
+
+
+def test_j3_el_arbol_de_un_commit_se_materializa_entero_y_no_es_el_de_hoy():
+    """`base_tree` existe para que una medición histórica salga entera de su commit."""
+    import subprocess
+
+    cabeza = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(ROOT), capture_output=True, text=True)
+    assert cabeza.returncode == 0, cabeza.stderr
+    arbol = dd.base_tree(cabeza.stdout.strip(), str(ROOT))
+    assert arbol.is_dir() and arbol != ROOT
+    propios = {ruta.name for ruta in arbol.glob("*.py")}
+    assert len(propios) > 100, len(propios)
+    assert ESTE_MODULO_DE_ANALISIS in propios
+    # el mismo commit dos veces es el mismo directorio: se materializa una vez
+    assert dd.base_tree(cabeza.stdout.strip(), str(ROOT)) is arbol

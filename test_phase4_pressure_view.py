@@ -203,10 +203,19 @@ def published_order() -> list:
 
 
 def test_b1_el_lote_es_el_subconjunto_de_menor_riesgo_del_orden_publicado(published_order):
-    """Las dos condiciones se vuelven a aplicar aquí, sobre las fuentes del COMMIT BASE, y dan los mismos cuatro."""
+    """Las dos condiciones se vuelven a aplicar aquí, sobre las fuentes del COMMIT BASE, y dan los mismos cuatro.
+
+    `TD-1950`: las fijaciones de texto salen del árbol del COMMIT BASE y no del de hoy. Pasar `ROOT` aquí hacía que
+    esta medición «sobre el commit base» dependiera de los arneses de hoy: un `test_*.py` nuevo de otra línea
+    --`test_transitional_retirement_analysis.py`-- fijó un literal dentro de
+    `runtime_authority.py::AuthoritySite._reassertion`, el sitio salió de `N1_PANTALLA` y los 69 que el documento
+    publica se leyeron 68. Medido en las dos direcciones: con las fijaciones del commit base son 69 y con las de hoy
+    68, y la única diferencia es ese sitio.
+    """
     import subprocess
     import test_integration_cost_analysis as cost
     import runtime_shadow as shadow
+    import test_derived_documents_analysis as derived
     names = subprocess.run(["git", "ls-tree", "-r", "--name-only", BASE], cwd=str(ROOT),
                            capture_output=True, text=True).stdout.split()
     sources = {name: _base_source(name) for name in names
@@ -214,7 +223,8 @@ def test_b1_el_lote_es_el_subconjunto_de_menor_riesgo_del_orden_publicado(publis
     sealed = [name for group in cost.sealed_modules().values() for name in group]
     rows = cost.classification(cost.synthetic_world(sources, sealed=sealed,
                                                     screens=cost.screens_reach(sources),
-                                                    pins=cost.text_pins(sources, ROOT)))
+                                                    pins=cost.text_pins(sources,
+                                                                        derived.base_tree(BASE, str(ROOT)))))
     n1 = [row for row in rows if row["nivel"] == "N1_PANTALLA"]
     assert len(n1) == 69, "el documento publica 69 sitios en N1_PANTALLA en el commit base"
     lowest = [row["site"] for row in n1
