@@ -1125,19 +1125,27 @@ def nothing_was_written(minutes: int = HORIZON_MIN) -> dict:
 
 #: Cada cifra de aquí se recalcula en `test_physiology_mechanism_choices.py`. No se escribe a mano ninguna que el
 #: módulo pueda calcular.
+#: *[`TD-1001`, 2026-12-31 · POR QUÉ ESTAS CIFRAS SE REPUNTARON, con el valor anterior al lado de cada una. Una sola
+#: causa, declarada: `TD-597` (`1e74fed4`, 2026-12-29) reparó el adaptador de ACS, que declaraba **un** caso
+#: --`acs_70f_left_main`-- y le devolvía una referencia fija de la Fase 2 cuya `sbp = 104` era por coincidencia la de
+#: ese mismo paciente. Desde la reparación el adaptador declara los **seis** pacientes de ACS y cada uno ancla con su
+#: propio arribo. De ahí salen las dos direcciones del cambio: el censo **sube** (10 -> 15 corridas, 610 -> 915
+#: minutos) y el déficit **baja** (242 -> 181 minutos), porque era la referencia fija --no un paciente-- la que
+#: llegaba por debajo de su basal. Ninguna constante se eligió, ninguna física cambió y los veredictos son los
+#: mismos. Medido en un árbol aparte: en `1e74fed4^` las 50 pruebas del arnés pasan y con `1e74fed4` fallan 14.]*
 MEASURED = MappingProxyType({
     "mech_d1": {
         "chosen": K1_READING,
         "status": PROVISIONAL,
-        "runs_where_the_two_differ": 3,
-        "runs_where_the_two_agree": 7,
+        "runs_where_the_two_differ": 8,             # `TD-1001`: 3 -> 8 (los seis de ACS y las dos embolias)
+        "runs_where_the_two_agree": 7,              # 7 antes y 7 ahora, sobre 15 corridas en vez de 10
         "witness_crosses": 9,
         "distinct_verdicts_across_the_crosses": 1,
     },
     "partition": {
-        "minutes": 610,
-        "minutes_required_over_reserve": 242,
-        "minutes_effective_deficit_positive": 242,
+        "minutes": 915,                             # `TD-1001`: 610 -> 915 (15 corridas x 61 minutos)
+        "minutes_required_over_reserve": 181,       # `TD-1001`: 242 -> 181, y BAJA: ver la nota de arriba
+        "minutes_effective_deficit_positive": 181,  # `TD-1001`: 242 -> 181, el mismo suceso, 0 desacuerdos
         "disagreements": 0,
         "minutes_the_published_reading_double_counts": 120,
         "runs_where_it_double_counts": 2,
@@ -1151,22 +1159,22 @@ MEASURED = MappingProxyType({
         "minutes_the_choice_costs_at_the_neutral_reserve": 0,
         "minutes_it_costs_one_step_above": 60,
         "the_required_extraction_does_not_change": True,
-        "runs_whose_arrival_is_not_their_baseline": 2,
+        "runs_whose_arrival_is_not_their_baseline": 1,   # `TD-1001`: 2 -> 1, se cayó `acs_70f_left_main`
     },
     "multifactor": {
         "signals_the_core_declares": 6,
         "signals_the_committed_profile_maps": 0,
         "minutes_of_committed_acute_stress": 0,
         "signals_this_cycle_maps": 1,
-        "minutes_the_forced_signal_is_positive": 242,
+        "minutes_the_forced_signal_is_positive": 181,   # `TD-1001`: 242 -> 181, el conteo de la partición
         "signals_unavailable_without_the_respiratory_closure": 2,
         "runs_with_a_level_and_no_deficit_signal": 5,
-        "runs_with_a_deficit_signal_and_no_level": 2,
+        "runs_with_a_deficit_signal_and_no_level": 1,   # `TD-1001`: 2 -> 1, por la misma causa
     },
     "composition_rule": {
         "chosen": None,
-        "runs_where_the_convective_limb_is_silent": 10,
-        "runs_where_worst_of_both_overshoots_the_core_by_more_than_one_category": 2,
+        "runs_where_the_convective_limb_is_silent": 15,  # `TD-1001`: 10 -> 15, y sigue muda en TODAS
+        "runs_where_worst_of_both_overshoots_the_core_by_more_than_one_category": 1,   # `TD-1001`: 2 -> 1
     },
     "regional": {
         "candidate": REGIONAL_CANDIDATE_ID,

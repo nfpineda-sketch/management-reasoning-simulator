@@ -138,6 +138,15 @@ def test_c3_negative_control_every_composition_would_give_another_number(rate):
     se **declara** en vez de esconderse: un **máximo** coincide con el reemplazo en 48 de los 366 minutos --allí donde
     la cuenta del ácido resulta ser la mayor de las dos-- y en esos minutos la identidad **no** distingue reemplazo de
     máximo. En los otros 318 sí.
+
+    *[`TD-1001`, 2026-12-31: el **máximo** coincide ahora en **62** de los 366 minutos y la identidad distingue en los
+    otros **304** (antes 48 y 318). No cambió nada de lo que esta prueba protege --la SUMA sigue excluida en los 366
+    minutos y su distancia mínima sigue siendo 6,0 /min--: lo que cambió es la corrida de ACS con la que se mide.
+    `TD-597` (`1e74fed4`, 2026-12-29) reparó el adaptador de ACS, que declaraba **un** caso y devolvía una referencia
+    fija de la Fase 2 cuya sbp = 104 era por coincidencia la de `acs_70f_left_main`; desde esa reparación
+    `acs_54m_inferior` ancla con **su propio arribo**, y con él la cuenta del ácido es la mayor en los 61 minutos de la
+    corrida en vez de en 47. Los otros cinco aportes no se movieron: opioide 1, y 0 en asma, edema, embolia y
+    hemorragia digestiva. Medido, no supuesto: en `1e74fed4^` esta prueba pasa y con `1e74fed4` falla.]*
     """
     assert rate["compositions_the_identity_excludes_in_every_minute"] == ("SUM",)
     assert len(rate["compositions_the_identity_excludes_in_every_minute"]) == M[
@@ -146,7 +155,7 @@ def test_c3_negative_control_every_composition_would_give_another_number(rate):
         "smallest_distance_of_the_sum_composition_breaths_per_min"] == 6.0
     coincide = rate["minutes_each_composition_coincides_with_derive"]
     assert coincide["SUM"] == M["minutes_the_sum_composition_coincides_with_derive"] == 0
-    assert coincide["MAXIMUM"] == M["minutes_the_maximum_composition_coincides_with_derive"] == 48
+    assert coincide["MAXIMUM"] == M["minutes_the_maximum_composition_coincides_with_derive"] == 62
     assert coincide["MEAN"] == M["minutes_the_mean_composition_coincides_with_derive"] == 1
     assert coincide["MAXIMUM"] < rate["minutes_measured"], "si coincidiera siempre, la identidad sería vacua"
 
@@ -230,9 +239,18 @@ def test_e4_what_would_stop_reproducing_is_counted_and_only_read():
     # verdad GUARDAN la frecuencia del núcleo siguen siendo **3** —los tres `PHASE3_GI_STAGE_3B_REVIEW_SET*`,
     # por nombre— y los valores en riesgo siguen siendo **480**. Lo que crece es cuántos registros MENCIONAN
     # la familia, que crece con cada registro nuevo sobre la hemorragia digestiva y no pone nada en riesgo.
-    assert risk["records_that_name_the_family"] == M["sealed_records_that_name_gi_bleed"] == 103
-    assert risk["records_that_also_carry_a_respiratory_rate"] == M[
-        "sealed_records_that_also_carry_a_respiratory_rate"] == 28
+    # `TD-1000` (2026-12-31): 103 -> 113 y 28 -> 34, otra vez por lo mismo, y por quinta vez. LA FORMA ERA EL
+    # DEFECTO: estas dos cifras cuentan registros sellados que MENCIONAN la familia, y `docs/revision/` **sólo
+    # crece** --ningún registro sellado se borra ni se reescribe, que es una regla del repositorio, no una
+    # casualidad--, así que una IGUALDAD contra ellas envejece con cada ciclo que sella un registro de hemorragia
+    # digestiva, sin que nada de lo que esta prueba protege haya cambiado. Pasan a ser un PISO: lo que se exige es
+    # que no BAJEN, porque bajar sí significaría que un registro sellado desapareció. Las dos cifras que de verdad
+    # protegen la reproducibilidad siguen siendo igualdades exactas, abajo: **3** registros que guardan la
+    # frecuencia del núcleo --los mismos tres `PHASE3_GI_STAGE_3B_REVIEW_SET*`, comprobados por nombre-- y **480**
+    # valores en riesgo. Verificado hoy: 113, 34, 3 y 480.
+    assert risk["records_that_name_the_family"] >= M["sealed_records_that_name_gi_bleed"] == 113
+    assert risk["records_that_also_carry_a_respiratory_rate"] >= M[
+        "sealed_records_that_also_carry_a_respiratory_rate"] == 34
     assert len(risk["records_that_store_the_cores_respiratory_rate"]) == M[
         "sealed_records_that_store_the_cores_respiratory_rate"] == 3
     assert risk["stored_core_rate_values"] == M["stored_core_rate_values_at_risk"] == 480
@@ -247,7 +265,15 @@ def test_e5_the_live_grant_names_neither_the_respiratory_rate_nor_excludes_it():
     assert coverage["domain"] == ("sbp", "dbp", "map")
     assert coverage["respiratory_rate_is_in_the_domain"] is False
     assert coverage["respiratory_rate_is_excluded"] is False
-    assert coverage["core_lineage"]["version_id"] == "PHASE2_AMENDMENT_5"
+    # `TD-1000` (2026-12-31): antes esto era `== "PHASE2_AMENDMENT_5"`, un pin al ÚLTIMO miembro del linaje, y por
+    # eso envejeció dos veces solo --con la Enmienda 6, la 7 y la 8, ninguna de ellas abierta por esta línea de
+    # trabajo-- sin que la concesión ni su dominio cambiaran. Lo que hay que proteger no es CUÁL es el miembro más
+    # nuevo, sino que el núcleo que la concesión nombra **esté en** el linaje y con el digesto que ese miembro
+    # declara: eso es lo que la décima condición de la compuerta exige y no envejece con la etapa que otra línea
+    # abra. La condición `certified` se evalúa aparte, en la compuerta, y esta prueba no la toca.
+    miembros = {version.version_id: version.digest for version in rs.CORE_LINEAGE}
+    assert coverage["core_lineage"]["version_id"] in miembros, coverage["core_lineage"]
+    assert coverage["core_lineage"]["digest"] == miembros[coverage["core_lineage"]["version_id"]]
 
 
 # -- 5 · LAS TRES DISTINCIONES ----------------------------------------------------------------------------------------
@@ -264,15 +290,30 @@ def test_f1_the_three_are_defined_over_quantities_the_core_already_computes():
 
 
 def test_f2_all_four_compensation_bands_occur_in_the_certified_runs(bands):
-    """Y la primera advertencia de la persona docente queda **medida**: hay 120 minutos certificados con esfuerzo
+    """Y la primera advertencia de la persona docente queda **medida**: hay 480 minutos certificados con esfuerzo
     compensatorio, reserva remanente y déficit funcional CERO. Un paciente compensado **con** carga existe y no es
-    raro."""
+    raro.
+
+    *[`TD-1001`, 2026-12-31: 120 -> **480** minutos y de 2 a **8** corridas (antes `pulmonary_edema_58m` y
+    `pulmonary_embolism_33f` solas). La advertencia docente se contesta igual, y con más material, no con menos. Las
+    dos causas son una sola reparación declarada, `TD-597` (`1e74fed4`, 2026-12-29): el adaptador de ACS declaraba
+    **un** caso y devolvía una referencia fija de la Fase 2, así que (a) el censo de corridas certificadas pasó de
+    **10** a **15** --los seis pacientes de ACS anclan ahora cada uno con su propio arribo-- y (b) `acs_54m_inferior`,
+    que con la referencia fija salía 61 minutos en reposo, sale ahora 1 minuto en reposo y 60 compensando. Seis
+    corridas de ACS x 60 minutos = 360, más los 120 de antes = 480. Medido, no supuesto: en `1e74fed4^` esta prueba
+    pasa y con `1e74fed4` falla. NADA de lo que la prueba protege cambió: las cuatro bandas siguen ocurriendo, las dos
+    hemorragias siguen sin capacidad modelada (`test_f3`) y sus 120 minutos con déficit y sin capacidad siguen siendo
+    exactamente 120.]*
+    """
     assert bands["all_four_bands_occur"] is True
     assert len(bands["minutes_by_band"]) == M["compensation_bands_that_occur"] == 4
-    assert bands["minutes_by_band"][ss.COMPENSATED_WITH_LOAD] == M["minutes_of_compensated_load"] == 120
+    assert bands["minutes_by_band"][ss.COMPENSATED_WITH_LOAD] == M["minutes_of_compensated_load"] == 480
     assert bands["minutes_by_band"][ss.NO_CAPACITY_AT_ALL] == M[
         "minutes_with_a_deficit_and_no_modelled_capacity"] == 120
-    assert bands["runs_with_compensated_load"] == ("pulmonary_edema/pulmonary_edema_58m",
+    assert bands["runs_with_compensated_load"] == ("acs/acs_48m_wellens", "acs/acs_52m_de_winter",
+                                                   "acs/acs_54m_inferior", "acs/acs_61m_posterior",
+                                                   "acs/acs_66f_nonst", "acs/acs_70f_left_main",
+                                                   "pulmonary_edema/pulmonary_edema_58m",
                                                    "pulmonary_embolism/pulmonary_embolism_33f")
 
 

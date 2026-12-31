@@ -14641,3 +14641,115 @@ invariantes con 0 violaciones. **Ninguna afirmación estructural se cayó.**
 **Residuo de proceso, el mismo que `TD-923` dejó abierto:** los cuatro documentos en prosa siguen mostrando las cifras
 anteriores, por contrato. Añadirles una cláusula fechada que apunte al sucesor es **decisión de proceso** y no se tomó
 aquí.
+## TD-1000 — Un pin a «el miembro más nuevo del linaje» y un pin a un censo que sólo crece envejecen solos
+
+**CERRADA (2026-12-31) por cambio de forma, no de valor.** Dos pruebas de `test_coord_d1.py` se ponían rojas sin que
+nada de lo que protegen hubiera cambiado, y las dos por la **forma** de la aserción:
+
+* `test_e5` comprobaba `coverage["core_lineage"]["version_id"] == "PHASE2_AMENDMENT_5"`. Eso es un pin al **último**
+  miembro del linaje, y envejece con cada etapa que **otra** línea de trabajo abre: lo rompieron la Enmienda 6, la 7 y
+  la 8 sin tocar la concesión ni su dominio. La forma que no envejece comprueba que el núcleo que la concesión nombra
+  **está en** `CORE_LINEAGE` y con el digesto que ese miembro declara, que es lo que la décima condición de la
+  compuerta exige. La condición `certified` se sigue evaluando en la compuerta y esta prueba no la toca.
+* `test_e4` comprobaba con `==` dos censos de registros sellados que **sólo crecen**: `docs/revision/` no borra ni
+  reescribe. La deriva venía re-pinchándose desde hacía cuatro ciclos (92 → 95 → 97 → 103 → 113) sin que las dos
+  cifras que de verdad protegen la reproducibilidad se movieran ni una vez (**3** registros guardan la frecuencia del
+  núcleo, **480** valores en riesgo). Esos dos censos pasan a ser un **piso** (`>=`): bajar sí sería un defecto. Las
+  dos cifras que importan siguen siendo igualdades exactas.
+
+**Lo que queda abierto, y no es de esta línea:** el mismo pin al miembro más nuevo sigue en
+`test_physiology_common_mechanisms.py::test_g4`, que hoy espera `PHASE2_AMENDMENT_7` y recibe `PHASE2_AMENDMENT_8`.
+Cae en el bloque largo de fallas de la certificación, que lleva otra línea de trabajo, y aquí sólo se nombra.
+
+## TD-1001 — La reparación del adaptador de ACS movió dieciséis cifras de censo en dos arneses que no se repuntaron
+
+**CERRADA (2026-12-31).** `TD-597` (`1e74fed4`, 2026-12-29) reparó un defecto declarado: el adaptador de ACS
+declaraba **un** caso —`acs_70f_left_main`— y le devolvía una **referencia fija de la Fase 2** cuya `sbp = 104` era
+por coincidencia la de ese mismo paciente, así que la coincidencia tapaba el defecto. Desde la reparación el
+adaptador declara los **seis** pacientes de ACS y cada uno ancla con su propio arribo.
+
+La reparación no repuntó los censos de dos arneses que miden sobre «las corridas certificadas», y por eso **16**
+pruebas quedaron rojas: las **14** de `test_physiology_mechanism_choices.py` y **2** de `test_coord_d1.py`. Una sola
+causa, comprobada en un árbol aparte: en `1e74fed4^` los dos archivos pasan enteros y con `1e74fed4` fallan esas 16.
+
+Lo medido, en las dos direcciones: el censo **sube** (10 → 15 corridas, 610 → 915 minutos, 12 → 17 arribos) y el
+déficit **baja** (242 → 181 minutos con déficit efectivo positivo, 2 → 1 corridas que llegan por debajo de su basal),
+porque era la **referencia fija** —no un paciente— la que llegaba con la entrega en 0,34 y 20,0 de deuda. Ningún
+veredicto cambió: `MECH-D1` sigue igual en los nueve cruces de testigo, la partición sigue exacta con 0 desacuerdos,
+la extremidad convectiva sigue muda en **todas** las corridas y las once invariantes siguen con 0 violaciones.
+
+**Residuo declarado:** estos censos dependen del registro de adaptadores (`runtime_shadow_families.py`), que es el
+frente de otra línea de trabajo. Si esa línea añade una familia o un caso, estas cifras vuelven a moverse. Lo que lo
+cerraría de verdad es que la capa que publique el censo lo exponga como dato y que los arneses lo lean de ahí en vez
+de escribirlo; no se hizo aquí porque tocaría ese frente.
+
+## TD-1002 — Las pruebas del potasio desconocido se quedaron sin material en el banco real
+
+**CERRADA (2026-12-31) por adaptación declarada.** `test_phase6_membrane_excitability.py` se escribió el 2026-12-28
+(punto 3 del mandato) sobre un hecho del banco que cambió al día siguiente. `FD-KNOW-02` / `TD-590` (`335f022d`)
+cerró una contradicción ya declarada: `potassium_state` miraba `engine.bradycardia.potassium` —parámetros del
+motor— en vez de `investigations.basic_labs.result.potassium_mmol_l` —datos del paciente—, que es donde los cuatro
+casos siempre tuvieron su potasio. Desde esa reparación los **cuatro** declaran el suyo, y la familia se quedó sin
+ningún caso con el potasio desconocido: **5** pruebas rojas, una sola causa (en `335f022d^` las 30 pasan).
+
+La propiedad protegida —que un dato desconocido no se sustituye por el valor neutro, que su vía no se lee y que el
+estado dice qué lo haría legible— se ejercita ahora sobre una **variante de prueba derivada en memoria**, que es el
+mecanismo que el propio repositorio declaró para esto al cerrar `TD-591` (`knowledge_state.probe_variant` con
+`PROBE_WITHHELD`): retiene la variable por su ruta publicada, marca la variante y **no toca el banco histórico**.
+`clinical_cases.py` no se editó y no se añadió ningún caso.
+
+**Residuo declarado:** la vía `K_UNKNOWN` ya no se ejercita sobre ningún caso real de esta familia, sólo sobre sondas.
+Si una familia futura trae un caso que de verdad no declare potasio, conviene medirlo también sobre él.
+
+## TD-1003 — El potasio real de `bradycardia_bb_54f` es exactamente el valor neutro, y eso ciega una comprobación por valor
+
+**ABIERTA (2026-12-31), hallazgo de paso.** `bradycardia_bb_54f` declara 4,2 mmol/L, que es exactamente
+`NEUTRAL_K_MMOL_L = 4.2`. La aserción original de `test_a2` —`k_mmol_l != NEUTRAL_K_MMOL_L`— habría sido **ciega**
+para ese caso: un día en que la sustitución por el valor neutro volviera, ese paciente pasaría la prueba. Por eso lo
+que se comprueba ahora es la **procedencia** (la ruta del dato del paciente y su clase de conocimiento), que no puede
+coincidir por azar. Es la misma forma de coincidencia que tapó `TD-597` con la `sbp = 104` del adaptador de ACS.
+
+**Lo que lo cerraría**: nada ejecutable; es una advertencia para quien escriba la próxima comprobación de «no se
+sustituyó». Si una decisión docente moviera el valor neutro o el potasio del caso, deja de coincidir sola.
+
+## TD-1004 — La matriz efectiva no conocía tres de los cuatro prefijos con que el laboratorio nombra su cantidad del núcleo
+
+**CERRADA (2026-12-31).** `test_phase12_gi_matrix_analysis.py` se escribió (P12-01) cuando `candidate_lab.bedside`
+usaba sólo `state:` y nombres pelados, y resolvía el prefijo a mano, en una línea, con `state:` escrito dentro.
+Después el laboratorio creció tres prefijos y tres clases de procedencia —`gas:` (P11-02), `label:` (P13-03, P13-05)
+y `setting:` (P14-01)— y esta capa siguió sin conocerlos. Una clave prefijada nunca coincide con el nombre de lo que
+el núcleo publica, así que `core_produces` salía **False** para toda celda con un prefijo nuevo.
+
+Efectos medidos: `mental_status` salía «sólo el heredado» cuando el núcleo publica `consciousness_level`; tres celdas
+decían «no lo publica ninguna de las dos vías» sobre cantidades que sí viajan; y `substitution_watch` llegó a declarar
+una **sustitución silenciosa** en `respiratory_support` mientras su propio campo `the_core_computes_this_quantity`
+decía `False` en la misma fila —una contradicción dentro de una fila, no un juicio clínico—, porque la rama de
+`CORE_PRODUCES_ANOTHER_QUANTITY` no existía. Tres pruebas rojas: `test_c2`, `test_f4` y `test_h1`, esta última porque
+el documento generado se compara byte a byte con lo que el módulo produce.
+
+Reparado **en la fuente**: la resolución de prefijos vive en un solo sitio y **lee los prefijos del propio
+laboratorio**; «¿produce el núcleo esta cantidad?» lo contesta la **clase** que el laboratorio declara para el campo,
+con su medición al lado; de qué número sale cada etiqueta se obtiene **preguntándoselo a la capa declarada**, que
+publica el número junto a la palabra; y `problems()` lleva dos controles nuevos que ponen la medición en rojo si la
+lectura por clase y la medición por nombre se separan, o si una fila vuelve a declararse sustitución diciendo a la vez
+que el núcleo no calcula su cantidad. `docs/PHASE12_GI_EFFECTIVE_MATRIX.md` se regeneró.
+
+## TD-1005 — ¿El registro de divergencia del número cubre las dos palabras que ese número produce?
+
+**ABIERTA (2026-12-31) · DECISIÓN DOCENTE, no tomada aquí.** Con `TD-1004` reparado, las dos etiquetas de perfusión
+—`extremities` y `peripheral_perfusion`— quedan como las **únicas** sustituciones silenciosas de los diecisiete
+campos, y lo quedan por una razón exacta y medida: el número que traducen es del núcleo (el relleno capilar, uno de
+los observables que ya gobierna), la pantalla no nombra el motor (la marca de procedencia está apagada por omisión) y
+la **tabla de comparación certificada no las nombra**, porque compara números y nombra `crt_s` bajo el campo `crt`, no
+las dos palabras que ese número produce.
+
+No es un defecto de código y aquí no se decide. La pregunta es de medición clínica y tiene dos respuestas
+defendibles: (a) el registro del número **cubre** las palabras, porque la regla que las produce está copiada del motor
+heredado y **fijada contra su fuente por el AST**, de modo que mismo número implica misma palabra; o (b) **no** las
+cubre, porque el registro de divergencia lleva el número y no la palabra, y quien revisa no puede saber si la palabra
+que el residente leyó cambió al cruzar un corte. Mientras no se decida, la medición dice lo que mide y `test_f4` lo
+fija: estas dos y ninguna más.
+
+**Lo que lo cerraría**: una decisión docente sobre si cada etiqueta necesita su propio nombre en
+`clinical_core.comparison.VARIABLES`, o si basta con el del número. Tocar esa tabla está fuera del alcance de esta
+línea.
