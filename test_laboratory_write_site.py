@@ -169,9 +169,16 @@ def test_d3_no_registered_grant_names_a_laboratory_field():
 def test_d4_no_reader_of_the_application_reads_the_region():
     """Medido por AST sobre todo el árbol: nadie importa el paquete y nadie nombra la clave."""
     readers, namers = [], []
+    # *[`TD-1062`, 2026-12-31: `".claude" in str(path)` se cumplía para TODOS los archivos cuando el árbol medido es
+    # una copia que un agente tiene abierta bajo `.claude/worktrees/`, y entonces este barrido no miraba nada y las
+    # dos listas salían vacías **por construcción**: una guarda que pasa sin medir. Se filtra relativo a `ROOT` y se
+    # exige abajo que el barrido no esté vacío.]*
+    mirados = 0
     for path in sorted(ROOT.glob("*.py")) + sorted(ROOT.glob("*/*.py")):
-        if path.name.startswith("test_") or "laboratory_site" in str(path) or ".claude" in str(path):
+        relativa = path.relative_to(ROOT)
+        if path.name.startswith("test_") or "laboratory_site" in relativa.as_posix() or ".claude" in relativa.parts:
             continue
+        mirados += 1
         text = path.read_text(encoding="utf-8")
         if lab.REGION_KEY in text:
             namers.append(str(path.relative_to(ROOT)))
@@ -180,6 +187,7 @@ def test_d4_no_reader_of_the_application_reads_the_region():
                 readers.append(str(path.relative_to(ROOT)))
             if isinstance(node, ast.ImportFrom) and "laboratory_site" in str(node.module or ""):
                 readers.append(str(path.relative_to(ROOT)))
+    assert mirados >= 200, f"el barrido miró {mirados} archivos: una guarda que no mira nada no prueba nada"
     assert readers == [], readers
     assert namers == [], namers
 

@@ -80,7 +80,7 @@ Medido el 2026-12-21 sobre `3046e22`:
 | Comportamientos declarados · ofrecidos · fuera de la declaración | 18 · 15 · 3 |
 | Rutas del registro que las declaraciones nombran | 8, todas campos reales de un paso |
 | Turnos de prueba | 10 |
-| Estados alcanzados (observado · no observado pese a la oportunidad · no evaluable · información insuficiente) | **13 · 1 · 4 · 3** |
+| Estados alcanzados (observado · no observado pese a la oportunidad · no evaluable · información insuficiente) | **12 · 1 · 5 · 3** |
 
 > **2026-12-28 (`TD-556`).** La cifra era **14 · 1 · 3 · 3** y se repuntó a **13 · 1 · 5 · 2** porque un
 > comportamiento del encuentro histórico cambió de estado. No es un conteo que se ajusta: en un encuentro que
@@ -88,6 +88,18 @@ Medido el 2026-12-21 sobre `3046e22`:
 > que existen aunque el residente no haya expresado nada. Es la misma degeneración que `TD-250` midió el
 > 2026-12-22 y cuya regla conjuntiva quedó **medida y no adoptada**, a la espera de decisión docente;
 > adoptarla aquí sería elegirla en silencio. `test_k6c` deja el defecto medido y visible.
+
+> **2026-12-31 (`TD-1050`).** La cifra pasa a **12 · 1 · 5 · 3**, y los dos párrafos de abajo se conservan tal cual
+> porque son el registro de lo que se midió cada día. Lo que cambió, medido y no ajustado: **un** comportamiento,
+> `R3-01·b2`, pasó de `OBSERVED` a `NOT_ASSESSABLE_IN_THIS_ENCOUNTER`. La causa es declarada y ajena a esta página:
+> el 2026-12-30 la línea de currículo y Management Trace implementó la tercera afirmación del mandato —«registrar una
+> decisión o una reevaluación no demuestra que el residente comprende sus consecuencias»— **derivando** el conjunto
+> débil de las propias declaraciones del repositorio, en vez de añadir dos nombres a una lista escrita a mano, y midió
+> su efecto: 30 vinculados y 3 huecos → 29 y 4, con `R3-01·b2` como el único comportamiento que se mueve y con la
+> consecuencia material, declarada por esa línea, de que la equifinalidad de `R3-01` **deja de demostrarse entera**
+> (2 de 3). Bajar aquí es otra vez el efecto buscado: lo que la lectura decía antes era que el registro mostraba
+> comprensión donde sólo mostraba que algo quedó registrado. La suma de los cuatro estados no se movió (21), los
+> cuatro siguen alcanzados y **ninguno es un puntaje**.
 
 > **2026-12-29 (`FD-GREEN-31`, `FD-GREEN-34`).** La cifra pasa a **13 · 1 · 4 · 3**, y el párrafo de arriba se
 > conserva tal cual porque es el registro de lo que se midió ese día. Lo que cambió, medido y no ajustado:

@@ -704,9 +704,17 @@ def paco2_census() -> dict:
 def who_could_read_it() -> dict:
     """Quién podría leer la PaCO2, y por qué hoy no llega a ninguna pantalla. Medido por AST sobre el árbol."""
     importers = {"runtime_respiratory_view": [], "laboratory_site": []}
+    # *[`TD-1062`, 2026-12-31: el filtro decía `".claude" in path.parts` sobre la ruta **absoluta**, para saltarse las
+    # copias del repositorio que un agente tiene abiertas bajo `.claude/worktrees/`. Cuando el árbol que se mide ES
+    # una de esas copias --que es donde corren los agentes-- `ROOT` lleva `.claude` dentro, así que la condición es
+    # cierta para TODOS los archivos y el barrido no mira ninguno: devolvía cero importadores de las dos capas, en un
+    # árbol donde hay varios. No se veía como un error, sino como una huella que no coincide. Se mide ahora **relativo
+    # a `ROOT`**, que es lo que el filtro quería decir, y abajo hay un control de que el barrido no se quedó vacío.]*
+    mirados = 0
     for path in sorted(ROOT.glob("*.py")) + sorted(ROOT.glob("*/*.py")):
-        if ".claude" in path.parts:
+        if ".claude" in path.relative_to(ROOT).parts:
             continue
+        mirados += 1
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
@@ -715,6 +723,7 @@ def who_could_read_it() -> dict:
             if f"import {target}" in text and path.stem != target and path.parent.name != target:
                 importers[target].append(str(path.relative_to(ROOT)))
     import laboratory_site as lab
+    assert mirados >= 200, f"el barrido miró {mirados} archivos: un filtro que lo vacía mide cero importadores"
     return {
         "the_core_computes_it_at": "clinical_core.derived.respiration (10 cantidades, PaCO2 y pH entre ellas)",
         "the_view_that_a_screen_would_read": ("clinical_core.derived.Derived.to_dict: 17 campos y NINGUNO es la "
