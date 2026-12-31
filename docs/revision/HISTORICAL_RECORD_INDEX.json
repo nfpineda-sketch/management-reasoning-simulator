@@ -843,6 +843,12 @@
       "file_sha256": "710865c6e513a8df815cf9e8963f85eb20edaccc7a4d5e5d6e7f76078e81f69e",
       "record_digest": "c0b72173e606d7fbc0ee3b0a9666aff77f0f6a00d90901d1b71b469ee58484cb",
       "record_id": "PHASE5_ROUTING_EXECUTION_FREQUENCY_V2"
+    },
+    "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1.json": {
+      "class": "VERSIONED",
+      "record_id": "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V2",
+      "file_sha256": "8694ff8d29f712c442adebed06bbefbf486c6f2558db52b28a5995b774e58b81",
+      "record_digest": "4ec52aa81c3e082adb95e8bc11affc879775e3cf89010f15cb03f074f51ba12c"
     }
   },
   "rule": "A record listed here is immutable: its bytes are the pinned ones. It is never regenerated under new code; a newer representation is a successor record that names the one it supersedes."

@@ -4184,7 +4184,7 @@ def work_of_breathing_witness_from_runner(runner: "ShadowPhysiologyRunner | None
     out = {"record_type": "CANDIDATE_LAB_WORK_OF_BREATHING_WITNESS", "by_minute": {}, "refused": None,
            "is_not": WOB_IS_NOT, "open_question": WOB_OPEN_QUESTION, "read_from": WOB_READ_FROM,
            "support_dependent_minutes": (), "debt": "TD-1800"}
-    familia = str(family or getattr(getattr(runner, "adapter", None), "family", "") or "")
+    familia = str(family or getattr(getattr(runner, "adapter", None), "family", None) or "")
     if familia not in WOB_LOAD_IS_THE_CIRCULATION:
         out["refused"] = (f"the respiratory load of {familia!r} is not measured as a quantity the core computes: "
                           "only " + ", ".join(WOB_LOAD_IS_THE_CIRCULATION) + " is")
@@ -4194,7 +4194,7 @@ def work_of_breathing_witness_from_runner(runner: "ShadowPhysiologyRunner | None
         out["refused"] = ("the case does not declare a baseline work of breathing, and this witness never assumes "
                           "one")
         return out
-    kinds = {str(getattr(action, "kind", "") or "") for action in (getattr(runner, "mirrored", ()) or ())}
+    kinds = {str(getattr(action, "kind", None) or "") for action in (getattr(runner, "mirrored", ()) or ())}
     blocking = sorted(kinds & set(WOB_LOAD_KINDS_WITHOUT_A_CORE_TARGET))
     if blocking:
         out["refused"] = ("this run carries an order that moves the legacy load and has no core target "
