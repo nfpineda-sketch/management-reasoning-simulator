@@ -131,6 +131,19 @@ FIFTH_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_7"
 #: (presión **V13**, norepinefrina **V11**). La condición `certified` no se toca.
 FIFTH_REBOUND_CORE_DIGEST = "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08"
 
+#: SEXTA re-ligación (2026-12-31, mandato de esa fecha): la Enmienda 8 incorpora **efectivamente** la entrega de oxígeno
+#: a la cadena causal del lactato, leyendo por SEPARADO las cantidades que el núcleo certificado ya calculaba juntas —el
+#: contenido arterial, que estaba multiplicado dentro de `relative_delivery`, y los términos de producción y de
+#: aclaramiento, que estaban sumados dentro de `lactate_after_minute`— y añadiendo la regla, **UNSET y que ningún
+#: adaptador declara**, de que el aclaramiento no puede ignorar si el paciente puede aclarar. **No introduce ninguna
+#: magnitud y no añade NINGÚN campo de estado**: cada separación se prueba contra el propio valor del núcleo bit a bit,
+#: y la deuda acumulada sigue siendo el único canal conservado. Su invariancia está MEDIDA sobre los dos pacientes de
+#: esta misma familia —61 derivadas y 61 estados idénticos a los del árbol reconstruido desde la séptima—. Las
+#: instantáneas NO se editan y la condición `certified` tampoco se toca; concesiones nuevas (presión **V14**,
+#: norepinefrina **V12**), porque los cuerpos de las concesiones nunca se editan.
+SIXTH_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_8"
+SIXTH_REBOUND_CORE_DIGEST = "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b"
+
 #: Las re-ligaciones registradas, declaradas UNA vez y leídas en los tres sitios que las necesitan: la lectura viva
 #: (que añade el bloque de la predecesora sólo para un sucesor registrado), la comprobación de la lectura y la lista de
 #: digestos aceptados. Antes la misma lista estaba escrita tres veces, y al abrir la Enmienda 6 se actualizaron dos y
@@ -139,7 +152,8 @@ REBOUND_CORES: tuple = ((REBOUND_CORE_VERSION, REBOUND_CORE_DIGEST),
                         (SECOND_REBOUND_CORE_VERSION, SECOND_REBOUND_CORE_DIGEST),
                         (THIRD_REBOUND_CORE_VERSION, THIRD_REBOUND_CORE_DIGEST),
                         (FOURTH_REBOUND_CORE_VERSION, FOURTH_REBOUND_CORE_DIGEST),
-                        (FIFTH_REBOUND_CORE_VERSION, FIFTH_REBOUND_CORE_DIGEST))
+                        (FIFTH_REBOUND_CORE_VERSION, FIFTH_REBOUND_CORE_DIGEST),
+                        (SIXTH_REBOUND_CORE_VERSION, SIXTH_REBOUND_CORE_DIGEST))
 PRESSURE_POINT = "gi_pressure_committed"
 #: P3-380: the digest of the ONE core profile the ten values of version 1 build on the ratified joint pressure point (its preload scale and arrival position): what a run under the
 #: promoted snapshot must be carrying. The consciousness values are version 1's, unchanged (FD-PROMOTE-03: no consciousness change).

@@ -141,6 +141,33 @@ def stages() -> tuple:
     return tuple(resolved)
 
 
+def own_of_stages_after(version_id: str) -> tuple:
+    """Los archivos propios de **cada** etapa del linaje posterior a la nombrada, de la más antigua a la más nueva.
+
+    *[2026-12-31, `TD-901`]* Para qué: la vista de un árbol anterior ENSANCHA el `OWN` de esa etapa con los archivos
+    de las etapas de encima, para que su listado los oculte. Mientras hubo exactamente una etapa por encima, una
+    prueba podía comparar lo añadido con `NEWEST.OWN` y acertaba. Con DOS por encima —medido al abrir
+    `PHASE2_AMENDMENT_8` sobre la séptima— `a6.OWN` pasa a llevar seis archivos: los dos suyos, los dos de la
+    séptima y los dos de la octava, y la comparación contra la etapa más nueva falla diciendo que la vista añadió lo
+    que no debía, cuando añadió exactamente lo que debía.
+
+    Se resuelve desde el linaje y no desde una constante escrita, por la misma razón que `stages()`: una tercera
+    etapa por encima no obliga a tocar nada. Una versión que no es miembro falla cerrado.
+    """
+    names = [item.REVISION for item in stages()]
+    if version_id not in names:
+        raise LookupError(f"{version_id!r} is not an amendment stage of the certified lineage: {names}")
+    # El `OWN` de una etapa se LEE DEL ESTADO DE IMPORTACIÓN y no del vivo: bajo la fixture de un árbol anterior las
+    # etapas de encima tienen el suyo ENSANCHADO —es precisamente lo que esta ayuda sirve para comprobar—, así que
+    # leerlo vivo devolvería el ensanchado y la comprobación se volvería circular. Medido al abrir la octava etapa.
+    return tuple(name for revision in names[names.index(version_id) + 1:] for name in _OWN_AT_IMPORT[revision])
+
+
+#: El `OWN` de cada etapa tal como está EN DISCO, capturado al importar este módulo y antes de que ninguna fixture
+#: ensanche nada. ``own_of_stages_after`` lo lee de aquí; ver allí por qué no puede leer el vivo.
+_OWN_AT_IMPORT: dict = {item.REVISION: tuple(item.OWN) for item in stages()}
+
+
 def through_the_newest(name: str, *args):
     """Lo que un ancestro responde, leído A TRAVÉS de la etapa más nueva, aunque ella no exponga ese nombre.
 

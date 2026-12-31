@@ -32,14 +32,14 @@
     "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_10.json": {
       "class": "VERSIONED",
       "file_sha256": "59760e0ef775ea839bc442e84e534f351ed93076f4466635028381b2b14453ff",
-      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_10",
-      "record_digest": "02773d66585603190c1d89159733d099f8523d5a3ca7f53e6f1c614d49e8db56"
+      "record_digest": "02773d66585603190c1d89159733d099f8523d5a3ca7f53e6f1c614d49e8db56",
+      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_10"
     },
     "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_11.json": {
       "class": "VERSIONED",
       "file_sha256": "dbb0fb8cb375ce9d6e4faccbe868d75035a98319c790cfa1a4cbf394e1e44d5e",
-      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_11",
-      "record_digest": "6d180aa8013d451a304ef37a2aff04ad60f79fb7d78b94c5f1b1dc0fcfbd410f"
+      "record_digest": "6d180aa8013d451a304ef37a2aff04ad60f79fb7d78b94c5f1b1dc0fcfbd410f",
+      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_11"
     },
     "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_2.json": {
       "class": "VERSIONED",
@@ -86,14 +86,14 @@
     "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_8.json": {
       "class": "VERSIONED",
       "file_sha256": "3a3210e051257f887fbb8a31e48c54a44d338a5bd6ffb20642102d1e476380b8",
-      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_8",
-      "record_digest": "041eb97a6d37867894d0c7afca1d0aeae2550f8c92716558a5421568acb2fab9"
+      "record_digest": "041eb97a6d37867894d0c7afca1d0aeae2550f8c92716558a5421568acb2fab9",
+      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_8"
     },
     "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_9.json": {
       "class": "VERSIONED",
       "file_sha256": "264e71eb4ed331c08637ccff27e1621c3b1f94a0a4a48fb07a724694bc17da0b",
-      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_9",
-      "record_digest": "00d8572a6c31e47f3479bd7862130b89a09b7d5948c74c37c84016ca3538b0ff"
+      "record_digest": "00d8572a6c31e47f3479bd7862130b89a09b7d5948c74c37c84016ca3538b0ff",
+      "record_id": "CLINICAL_MANAGEMENT_TRACE_EXAMPLE_SUCCESSOR_9"
     },
     "COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1.json": {
       "class": "VERSIONED",
@@ -392,26 +392,38 @@
     "PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json": {
       "class": "VERSIONED",
       "file_sha256": "21e11164e3f9be1e02f678ebfef353600e8bf4a544375d4c8e8f4809cf22625f",
-      "record_id": "PHASE2_AMENDMENT_4_INVARIANCE_V2",
-      "record_digest": "acc56147dda46065f13d9d622ec9681365fe1da2ec8e1d7291280b416605ea5d"
+      "record_digest": "acc56147dda46065f13d9d622ec9681365fe1da2ec8e1d7291280b416605ea5d",
+      "record_id": "PHASE2_AMENDMENT_4_INVARIANCE_V2"
+    },
+    "PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR_2.json": {
+      "class": "VERSIONED",
+      "file_sha256": "89bc0aa4798dc118b5c51af8d710466fbb43e5cfa9e4eccd871131893118944e",
+      "record_digest": "01d782c12734b0676909d3c70c9ced17701cbffd0a777454ec60b1a29b275d2c",
+      "record_id": "PHASE2_AMENDMENT_4_INVARIANCE_V3"
     },
     "PHASE12_MECHANISM_MATRIX_SUCCESSOR.json": {
       "class": "VERSIONED",
       "file_sha256": "c5e85b93c2d886e90bc59723c09cd05600705e7f66e6c0314090bd6e51118c74",
-      "record_id": "MECHANISM_MATRIX_MEASURED_V2",
-      "record_digest": "6a2bde93af9ca0c4118d9381fdd60550932e88c648260fc36ab0fcccc9ffc01f"
+      "record_digest": "6a2bde93af9ca0c4118d9381fdd60550932e88c648260fc36ab0fcccc9ffc01f",
+      "record_id": "MECHANISM_MATRIX_MEASURED_V2"
+    },
+    "PHASE12_MECHANISM_MATRIX_SUCCESSOR_2.json": {
+      "class": "VERSIONED",
+      "file_sha256": "8b2e66d18094809836ef3dfcfc05d167cd7c3d439dc2f2d88d9a0169ce631a84",
+      "record_digest": "018ee54d624d24e1259c822235793357caf4fabba550132a8484b82ddb206d23",
+      "record_id": "MECHANISM_MATRIX_MEASURED_V3"
     },
     "PHASE13_HUMAN_REVIEW_PACKAGE_V1.json": {
       "class": "VERSIONED",
       "file_sha256": "3f2955f210579f3df86b4dfc6926d55231ef8e1d0c30d4cc7afa5a8fb9056332",
-      "record_id": "HUMAN_REVIEW_PACKAGE_V1",
-      "record_digest": "290c0a973d629ed5649ca3d6cf779900594cce9834550a6ee02f35db067b5131"
+      "record_digest": "290c0a973d629ed5649ca3d6cf779900594cce9834550a6ee02f35db067b5131",
+      "record_id": "HUMAN_REVIEW_PACKAGE_V1"
     },
     "PHASE13_HUMAN_REVIEW_PACKAGE_V2.json": {
       "class": "VERSIONED",
       "file_sha256": "cf6f68c5db97fa5666141c8889ee8abec03dfb8e2c847ed40f71ee2d6575d9e7",
-      "record_id": "HUMAN_REVIEW_PACKAGE_V2",
-      "record_digest": "8ea21391363acefc26af9c056a82962045bd60124591e141424a72a1f7b43e38"
+      "record_digest": "8ea21391363acefc26af9c056a82962045bd60124591e141424a72a1f7b43e38",
+      "record_id": "HUMAN_REVIEW_PACKAGE_V2"
     },
     "PHASE14_INTEGRATION_LEVEL_FIGURES_SUCCESSOR.json": {
       "class": "VERSIONED",
@@ -449,6 +461,9 @@
       "class": "LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED"
     },
     "PHASE2_AMENDMENT_7.json": {
+      "class": "LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED"
+    },
+    "PHASE2_AMENDMENT_8.json": {
       "class": "LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED"
     },
     "PHASE3_BLEED_RATE_SCALE_CHECKPOINT.json": {

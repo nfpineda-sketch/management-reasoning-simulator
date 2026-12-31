@@ -46,6 +46,7 @@ from clinical_core import amendment_6 as a6
 from clinical_core import amendment_7 as a7
 from clinical_core import cerebral_substrate as x5
 from clinical_core import derived as dv
+from test_core_stage import stages as _stages
 
 pytestmark = pytest.mark.real_core_lineage
 ROOT = Path(__file__).resolve().parent
@@ -54,8 +55,14 @@ NEW = tuple(x5.NEW_PROFILE_FIELDS)
 #: fisiología es idéntica y la única diferencia es el perfil, cuyos nombres extra están TODOS en `None`—; lo que
 #: cambia es cuántos son, porque desde la Enmienda 5 se abrieron la sexta (`conduction_block_rule`) y la séptima
 #: (`arrival_impairment_provenance_rule`). Al cubrir las tres, esta aserción protege MÁS que antes, no menos.
-NEW_OF_EVERY_OPEN_STAGE = tuple(sorted(set(a5.NEW_PROFILE_FIELDS) | set(a6.NEW_PROFILE_FIELDS)
-                                       | set(a7.NEW_PROFILE_FIELDS)))
+#: *[2026-12-31, PHASE2_AMENDMENT_8]* La unión se RESUELVE DEL LINAJE y ya no se escribe etapa por etapa: al abrir
+#: la octava (`lactate_clearance_adequacy_rule`) esta constante habría quedado corta en silencio, que es el defecto
+#: que `TD-185` nombra. Sigue protegiendo MÁS, no menos: cubre los campos de **todas** las etapas abiertas, sean las
+#: que sean, y la garantía no cambia —la fisiología es idéntica y la única diferencia es el perfil, cuyos nombres
+#: extra están TODOS en `None`—.
+NEW_OF_EVERY_OPEN_STAGE = tuple(sorted({name for stage in _stages()
+                                        for name in getattr(stage, "NEW_PROFILE_FIELDS", ())}))
+assert set(a5.NEW_PROFILE_FIELDS) <= set(NEW_OF_EVERY_OPEN_STAGE), "la quinta es una de las etapas abiertas"
 PACKAGE = "clinical_core_a4_reconstructed"
 
 
@@ -70,6 +77,12 @@ def amendment_4_package():
     la séptima devuelve para la Enmienda 4; los demás, con sus bytes vivos; los dos archivos propios de la etapa no se
     escriben. Si la reversión no fuese exacta, el digesto no daría y esta fixture fallaría antes de comparar nada.
     """
+    from test_core_stage import NEWEST as newest
+    open_stages = [stage for stage in _stages()
+                   if stage.REVISION in {"PHASE2_AMENDMENT_5", "PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7",
+                                         "PHASE2_AMENDMENT_8"} or stage is newest]
+    own_of_every_open_stage = {name for stage in open_stages for name in stage.OWN}
+    reverted_by_any_open_stage = {name for stage in open_stages for name in stage.REVERSAL}
     directory = Path(tempfile.mkdtemp(prefix="a4-reconstructed-"))
     package = directory / PACKAGE
     package.mkdir()
@@ -78,10 +91,13 @@ def amendment_4_package():
             if "__pycache__" not in path.parts and path.is_file() and not path.name.startswith(".")}
     written = {}
     for relative, path in sorted(live.items()):
-        if relative in set(a5.OWN) | set(a6.OWN) | set(a7.OWN):
+        # *[2026-12-31, PHASE2_AMENDMENT_8]* Lo propio de cada etapa posterior y lo que cada una declara haber
+        # tocado se resuelven DEL LINAJE, no de una lista escrita: con la octava abierta una lista de tres etapas
+        # habría escrito los bytes vivos de `derived.py` y el digesto reconstruido no daría. La vista se le pide a la
+        # etapa MÁS NUEVA, que es la única que sabe deshacer lo suyo y componer hacia abajo.
+        if relative in own_of_every_open_stage:
             continue
-        reverted = set(a5.REVERSAL) | set(a6.REVERSAL) | set(a7.REVERSAL)
-        data = a7.a4_bytes(relative) if relative in reverted else path.read_bytes()
+        data = newest.a4_bytes(relative) if relative in reverted_by_any_open_stage else path.read_bytes()
         target = package / Path(relative).relative_to("clinical_core")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
@@ -157,13 +173,18 @@ def test_i2_the_stage_declares_no_executable_addition():
     # deshacer lo suyo. La garantía —que la Enmienda 4 se reconstruye byte a byte y su digesto recomputa— la
     # prueba ahora la vista compuesta de la séptima, sobre el árbol correcto. Es la misma garantía, no una menor:
     # `reversal_proved` sigue exigiéndose archivo por archivo.
-    rebuilt = a7.amendment_4_verifies()
+    # *[2026-12-31, PHASE2_AMENDMENT_8]* Y se le pide a la etapa MÁS NUEVA, no a la séptima: con la octava abierta,
+    # la séptima preguntada directamente lee los bytes vivos —que la octava cambió— y su reversión no encuentra lo
+    # suyo (medido: `clinical_core/decision_pack.py is not the fifth amendment's file plus ...`). La cadena se
+    # compone, y la etapa más nueva sale del linaje (`TD-185`) en vez de escribirse.
+    from test_core_stage import NEWEST as newest
+    rebuilt = newest.amendment_4_verifies()
     assert rebuilt["verifies"] is True, rebuilt
     assert rebuilt["certified"] == rebuilt["recomputed"] == a5.AMENDMENT_4_DIGEST, rebuilt
     assert all(rebuilt["reversal_proved"].values()), rebuilt["reversal_proved"]
     assert set(rebuilt["reversal_proved"]) == set(a5.REVERSAL), rebuilt["reversal_proved"]
-    # y la propia quinta se reconstruye desde la séptima, que es lo que `a5.proofs()` ya no puede comprobar
-    fifth = a7.amendment_5_verifies()
+    # y la propia quinta se reconstruye desde arriba, que es lo que `a5.proofs()` ya no puede comprobar
+    fifth = newest.amendment_5_verifies()
     assert fifth["verifies"] is True and all(fifth["reversal_proved"].values()), fifth
 
 

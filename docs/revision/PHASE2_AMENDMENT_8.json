@@ -1,0 +1,251 @@
+{
+  "amended": {
+    "added_sources": [
+      "clinical_core/amendment_8.py",
+      "clinical_core/oxygen_cascade.py"
+    ],
+    "changed_sources": [
+      "clinical_core/decision_pack.py",
+      "clinical_core/derived.py"
+    ],
+    "changed_sources_mechanism": [],
+    "changed_sources_physics": [
+      "clinical_core/decision_pack.py",
+      "clinical_core/derived.py"
+    ],
+    "clinical_core_modules": 156,
+    "core_digest": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+    "mechanism_change": "ninguno: esta etapa no toca el mecanismo de reconstruccion"
+  },
+  "amendment": "PHASE2_AMENDMENT_8",
+  "authority": {
+    "COMMON_CORE_RUNTIME_AUTHORITY": false,
+    "lineage_rebind": "abrir la enmienda detiene la autoridad viva de desarrollo de presion de GI, porque la compuerta de linaje exige un miembro certificado; las concesiones se re-ligan por linaje PURO, sin mutar ninguna version anterior y sin tocar la condicion `certified` de la compuerta"
+  },
+  "authorized": "mandato docente del 2026-12-31: «La fisiología de GI debe incorporar EFECTIVAMENTE la entrega de oxigeno a la cadena causal que determina el metabolismo y la evolucion del lactato. Autorizo construir la enmienda necesaria.» La autorizacion incluye expresamente comprobar primero que cantidades son fundamentales y cuales derivables, y NO duplicar una cantidad que ya se calcula de forma canonica.",
+  "certification": {
+    "candidate_commit": null,
+    "certified_core_digest": null,
+    "note": "CANDIDATE es el estado declarado de una etapa recien abierta, no un defecto: la compuerta de linaje LEE este estado y rechaza el nucleo activo mientras no diga CERTIFIED. Esta etapa ademas se apoya en una predecesora CANDIDATE (la septima), asi que no puede certificarse antes que ella.",
+    "run": null,
+    "status": "CANDIDATE"
+  },
+  "declared_limits": [
+    "a new quantity of the state: not one field is added to CoreState or AuxiliaryState",
+    "a partial clearance: the rule is binary and a partial factor is a magnitude nobody has identified",
+    "a choice of arrival severity: the delivery ratio, the arrival debt and the arrival reversible excess stay regions with their testigos, none chosen",
+    "a choice of metabolic demand: 1.0 is what the cases' own declared characteristics identify, measured, and it is the neutral value",
+    "a reduction of the lactate to a cardiac-output deficit: flow is one of three factors of delivery and the demand side is its own quantity throughout",
+    "a mechanism of one family",
+    "a calibration",
+    "read by the integration step"
+  ],
+  "does_not_do": {
+    "D_untouched": "D stays the integrator's channel: this file reads it and never writes it",
+    "no_arrival_severity_chosen": "the delivery ratio, the arrival debt and the arrival reversible excess of the two GI cases stay candidate bands with their testigos, none chosen",
+    "no_demand_invented": "the metabolic demand of arrival is 1.0 for both GI cases because the case's own declared characteristics identify it uniquely, which is measured and not assumed",
+    "no_new_magnitude": "the rule is binary and reads the core's own adequacy predicate; tau_lactate, debt_to_lactate_gain, debt_per_delivery_deficit and tau_D are read and unchanged",
+    "no_new_state": "not one field is added to CoreState or AuxiliaryState: every quantity here is read from the live core or composed from quantities it already publishes, because a quantity that can be computed canonically must not be duplicated",
+    "no_partial_clearance": "a clearance that falls part-way under a deficit is probably the truer physiology and needs a number nobody has identified: it is named and not invented",
+    "nothing_executable": "`integration` does not import this file and no registered adapter declares the rule"
+  },
+  "evidence": {
+    "document": "docs/PHASE2_AMENDMENT_8_OXYGEN_CASCADE.md",
+    "measurement": "test_gi_oxygen_cascade_analysis.py",
+    "stage_tests": "test_phase2_amendment_8_lineage.py"
+  },
+  "historical_closure": {
+    "amendment_1_recomputes": true,
+    "amendment_2_recomputes": true,
+    "amendment_3_recomputes": true,
+    "amendment_4_recomputes": true,
+    "amendment_5_recomputes": true,
+    "amendment_6_recomputes": true,
+    "amendment_7_recomputes": true,
+    "clinical_core_modules": 141,
+    "digest_recomputed": "22b90a6f7f38929cc5c18aa2000579155b4d9109198e35e29ad3991e81d6ce6a",
+    "head": "d2cca46626ed5d45a792ec9456d46fb75fe87731",
+    "note": "IMMUTABLE. No se reescribe. Se verifica desde los archivos vivos reviertiendo las inserciones declaradas de esta etapa, luego las de la septima, y asi hasta el cierre.",
+    "phase2_digest": "22b90a6f7f38929cc5c18aa2000579155b4d9109198e35e29ad3991e81d6ce6a",
+    "verifies_through_this_stage": true
+  },
+  "invariance": {
+    "PHASE2_AMENDMENT_1": true,
+    "PHASE2_AMENDMENT_2": true,
+    "PHASE2_AMENDMENT_3": true,
+    "PHASE2_AMENDMENT_4": true,
+    "PHASE2_AMENDMENT_5": true,
+    "PHASE2_AMENDMENT_6": true,
+    "PHASE2_AMENDMENT_7": true,
+    "note": "cada etapa anterior se RECONSTRUYE desde la viva reviertiendo las inserciones declaradas de esta etapa y las de cada una por debajo; ningun digesto sellado se recalcula ni se reescribe, todos se VERIFICAN"
+  },
+  "magnitudes_introduced": [],
+  "not_claimed": [
+    "certificacion tecnica",
+    "validacion clinica",
+    "validacion educativa",
+    "magnitud aprobada",
+    "severidad de llegada elegida para ningun caso",
+    "aclaramiento parcial bajo deficit",
+    "regla declarada por ningun adaptador",
+    "ampliacion de ninguna autoridad",
+    "cambio de lo que ve el residente"
+  ],
+  "parent": {
+    "PHASE2_AMENDMENT_1": "10b45ce2967ea55afccb35291afb5bb1f7f1b01eb4a253e6a0736c02a5878635",
+    "PHASE2_AMENDMENT_2": "a0af7d08fec3aaf93606b5635cad9f26980428a5ab8d8f66afb1317bb4586ce2",
+    "PHASE2_AMENDMENT_3": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+    "PHASE2_AMENDMENT_4": "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0",
+    "PHASE2_AMENDMENT_5": "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
+    "PHASE2_AMENDMENT_6": "ca1481c80956d0c977effa8e225109770692803f80b4d7fd852b74c8eb2f91bd",
+    "PHASE2_AMENDMENT_7": "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08"
+  },
+  "predecessor_amendment": "PHASE2_AMENDMENT_7",
+  "reversal_proved": {
+    "clinical_core/decision_pack.py": true,
+    "clinical_core/derived.py": true
+  },
+  "rule_chosen": null,
+  "what_it_adds": {
+    "cascade_quantities": [
+      "arterial_content_rel",
+      "flow_rel",
+      "delivery_rel",
+      "delivery_index",
+      "demand_index",
+      "extraction_reserve",
+      "extraction_required",
+      "extraction_used",
+      "effective_deficit",
+      "accumulated_debt",
+      "lactate_production",
+      "lactate_clearance",
+      "arrival_reversible_excess"
+    ],
+    "conserved_quantities": [
+      "accumulated_debt"
+    ],
+    "default": null,
+    "identified_at_arrival": [
+      "metabolic_demand_baseline"
+    ],
+    "profile_fields": [
+      "lactate_clearance_adequacy_rule"
+    ],
+    "region_at_arrival": [
+      "arrival_delivery_ratio",
+      "arrival_oxygen_debt",
+      "arrival_lactate_excess"
+    ],
+    "rules": [
+      "LACTATE_CLEARANCE_SUSPENDED_WHILE_EXTRACTION_IS_EXHAUSTED"
+    ],
+    "separated_here": [
+      "arterial_content_rel",
+      "lactate_production",
+      "lactate_clearance"
+    ],
+    "state_fields_added": [],
+    "tau_lactate": {
+      "gated_not_replaced": true,
+      "read_from": "clinical_core/derived.py CoreProfile.lactate_clearance_tau_min, unchanged"
+    }
+  },
+  "what_the_measurement_found_missing": {
+    "1_arterial_content_has_no_canonical_reading": {
+      "introduces_no_magnitude": "es el mismo producto, factorizado; la identidad se prueba bit a bit",
+      "measured_split_at_minute_60": {
+        "prbc_2u_over_60_at_minute_90": {
+          "content": 1.2631,
+          "flow": 1.3624
+        },
+        "saline_2l_over_20_at_minute_60": {
+          "content": 0.9682,
+          "flow": 0.9777
+        },
+        "untreated": {
+          "content": 0.9959820905999232,
+          "flow": 0.8251740686141762
+        }
+      },
+      "was": "multiplicado dentro de relative_delivery; gas_exchange_architecture lo declara «none as a state: Hb x SpO2 inside relative_delivery»",
+      "why_it_matters": "el nucleo no puede decir si una entrega que cayo lo hizo porque la bomba movio menos sangre o porque la sangre llevaba menos oxigeno, que es lo que distingue una transfusion de un vasopresor"
+    },
+    "2_production_and_clearance_are_not_separately_readable": {
+      "introduces_no_magnitude": "son los terminos que ya estan escritos alli; su suma es el resultado de la funcion",
+      "was": "los dos terminos dentro de lactate_after_minute, devueltos como un solo numero"
+    },
+    "3_clearance_does_not_know_whether_the_patient_can_clear": {
+      "measured_with_the_candidate_arrival_severity": {
+        "accumulated_debt": [
+          20.0,
+          37.274
+        ],
+        "arrival": {
+          "arrival_delivery_ratio": 0.34,
+          "arrival_lactate_excess": 3.4,
+          "arrival_oxygen_debt": 20.0,
+          "oxygen_extraction_reserve": 2.5
+        },
+        "case": "gi_bleed_57m",
+        "delivery_index": [
+          0.34,
+          0.2287
+        ],
+        "effective_deficit": [
+          0.15,
+          0.4283
+        ],
+        "lactate": [
+          4.4,
+          3.79
+        ],
+        "minutes": 60,
+        "reading": "el paciente empeora por TODAS las cantidades de la cascada y su lactato MEJORA, porque el termino de aclaramiento (3,4/120 = 0,0283 por minuto) supera al de produccion (0,000556 x 20 = 0,0111)",
+        "scenario": "untreated"
+      },
+      "statement": "excess / tau se resta cada minuto sea cual sea el estado de oxigeno: un paciente con la extraccion agotada aclara lactato exactamente al ritmo de uno con entrega adecuada",
+      "structural": true,
+      "the_faculty_already_forbade_it": {
+        "constraint": "FD-LAC-06",
+        "today": "es una REGLA DE ACEPTACION aplicada a candidatos desde fuera del nucleo; nada dentro del nucleo la hace cierta",
+        "verbatim": "active bleeding + persistent/worsening inadequate oxygen delivery must NOT produce a sustained declining lactate trajectory",
+        "where": "clinical_core/faculty_constraints.py FACULTY_CLINICAL_CONSTRAINTS"
+      }
+    }
+  },
+  "what_was_already_there": {
+    "canonical_readings": {
+      "accumulated_debt": "clinical_core.state.CoreState.D (canal conservado), integrado en integration._oxygen_debt",
+      "delivery": "clinical_core.derived.relative_delivery (output x Hb/Hb_a x SpO2/SpO2_a) y effective_delivery",
+      "demand": "clinical_core.derived.oxygen_demand y AuxiliaryState.oxygen_demand",
+      "effective_deficit": "clinical_core.derived.effective_oxygen_deficit",
+      "extraction_required_and_critical_delivery": "clinical_core.derived.oxygen_balance",
+      "extraction_reserve": "CoreProfile.oxygen_extraction_reserve",
+      "lactate_kinetics": "clinical_core.derived.lactate_after_minute y lactate_baseline"
+    },
+    "measured_on_gi_bleed_57m_untreated_60_min_committed_profile": {
+      "accumulated_debt": [
+        0.0,
+        5.2786828758856155
+      ],
+      "delivery_index": [
+        1.0,
+        0.8218585939671916
+      ],
+      "effective_deficit": [
+        0.0,
+        0.17814140603280837
+      ],
+      "lactate": [
+        4.4,
+        4.445490136176611
+      ],
+      "map": [
+        65.33333333333333,
+        53.90818742362235
+      ]
+    },
+    "statement": "La cadena causal entrega -> metabolismo -> lactato EXISTE en el nucleo certificado y SE EJECUTA sobre el perfil de GI. Esta etapa no la construye y no la duplica: anade CERO campos de estado."
+  }
+}
