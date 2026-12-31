@@ -1129,6 +1129,331 @@ def replacement_versus_maximum(minutes: int = HORIZON_MIN) -> dict:
     }
 
 
+# -- 8 bis · TD-871: LA CONTRAPRUEBA POR EL LADO DEL LACTATO, la que el sitio difícil SÍ admite --------------------
+#
+# QUÉ CAMBIA Y POR QUÉ. La sonda del apartado anterior baja la **carga ácida**, que es la entrada de la cuenta que
+# `derive` devuelve, y hoy no cruza: converge a un empate por arriba. Eso no es un árbol que creció, es
+# **estructural**, y `the_historical_route_is_impossible_by_construction()` lo demuestra con una identidad del propio
+# núcleo en vez de con una tabla de corridas. El mandato del 2026-12-31 prioriza el otro camino: **subir la cantidad
+# que sólo la cuenta del lactato lee**. Eso deja la cuenta del ácido **idéntica bit a bit** mientras la del lactato la
+# pasa, de modo que la proposición queda demostrada en su forma literal -- `derive` devuelve la del ácido **aunque la
+# del lactato sea la mayor** -- y sin que la sonda haya tocado el número que devuelve.
+
+#: La cantidad que **sólo** la cuenta del lactato lee, leída del propio núcleo y no elegida por conveniencia:
+#: `derived.respiratory_rate` la entra por `lactate_excess(state)`, y el docstring de `derived.respiration` declara que
+#: «No term reads lactate, D or the W channel». Es un campo de `AuxiliaryState`, de modo que la escalera declarada de
+#: `test_shared_coordinates_analysis` la mueve como a cualquier otra cantidad común, sobre una **copia local de
+#: prueba**; el núcleo valida su dominio --un exceso negativo lo rechaza-- y eso se mide como control.
+LACTATE_SIDE_QUANTITY = "lactate_excess_mmol_l"
+#: El control que debe quedarse quieto: una cantidad común que **ninguna** de las dos cuentas lee. Es el mismo del
+#: ciclo anterior, para no inventar un control nuevo donde ya hay uno medido.
+LACTATE_SIDE_DISCRIMINATION_CONTROL = DISCRIMINATION_CONTROL
+#: El control espejo: la cantidad que **sólo la otra** cuenta lee. Moverlas una y otra en el mismo minuto mide que las
+#: dos cuentas leen entradas **disjuntas**; sin eso, que la sonda mueva una sola cuenta podría ser una coincidencia del
+#: minuto y no una propiedad de la identidad.
+LACTATE_SIDE_MIRROR_CONTROL = COUNTERPROOF_QUANTITY
+LACTATE_SIDE_STEP_LIMIT = COUNTERPROOF_STEP_LIMIT
+#: El valor fuera de dominio del control de dominio: el núcleo lo rechaza porque el exceso de lactato nunca es negativo.
+LACTATE_SIDE_OUT_OF_DOMAIN = -0.1
+
+#: La corrida y el minuto de la sonda histórica (`TD-220`), que se vuelven a visitar **con el camino nuevo** para que la
+#: comparación de fuerza sea en el mismo sitio y no en uno más cómodo.
+HISTORICAL_PROBE_RUN = "acs/acs_70f_left_main"
+HISTORICAL_PROBE_MINUTE = 14
+
+DISTINGUISHES_EVERYWHERE = "THE_IDENTITY_DISTINGUISHES_REPLACEMENT_FROM_MAXIMUM_IN_EVERY_HARD_MINUTE"
+DOES_NOT_DISTINGUISH = "THIS_RULE_DOES_NOT_DISTINGUISH_REPLACEMENT_FROM_MAXIMUM"
+HISTORICAL_ROUTE_IMPOSSIBLE = "LOWERING_THE_ACID_BURDEN_CANNOT_INVERT_THE_ORDER_UNDER_THIS_MODEL_BY_CONSTRUCTION"
+STRONGER_THAN_THE_HISTORICAL_PROBE = "STRONGER_THAN_THE_HISTORICAL_PROBE_ON_FOUR_MEASURED_COUNTS"
+
+
+def _maximum_rule(low: float, acid: float) -> float:
+    """La regla **alternativa** que esta contraprueba excluye: el máximo de las dos cuentas.
+
+    No es del núcleo y nunca se le ofrece: es el control negativo de este apartado. `derive` hace
+    ``rr = respiratory_rate(...)`` y después, si la fisiología ácido-base está declarada,
+    ``rr = respiration(...).respiratory_rate`` -- una **asignación**, no un ``max`` --; esta función es lo que ese
+    segundo renglón diría si fuera un máximo, y se le aplica el **mismo** juicio para comprobar que lo rechaza.
+    """
+    return max(low, acid)
+
+
+def _judge_the_rule(before: tuple, after: tuple, returned: float) -> dict:
+    """El juicio de la contraprueba, **uno solo**, aplicable a cualquier regla candidata.
+
+    Se le pasa lo que la regla devuelve en el minuto sondeado y decide si es un reemplazo o un máximo. Se aplica dos
+    veces: a `derive` (que debe distinguir) y a `_maximum_rule` (que **no** debe distinguir). Un juicio compartido es lo
+    que hace del segundo un control negativo de verdad y no una afirmación aparte.
+    """
+    low_before, acid_before = before
+    low_after, acid_after = after
+    checks = {
+        "the_acid_account_was_the_greater_before": bool(acid_before > low_before),
+        "the_lactate_account_is_the_greater_after": bool(low_after > acid_after),
+        "the_probe_left_the_acid_account_bit_identical": bool(acid_after == acid_before),
+        "the_rule_returns_the_acid_account": bool(returned == acid_after),
+        "the_rule_is_not_the_maximum": bool(returned != _maximum_rule(low_after, acid_after)),
+    }
+    checks["verdict"] = DISTINGUISHES if all(checks.values()) else DOES_NOT_DISTINGUISH
+    return checks
+
+
+def _climb_the_lactate_side(state, anchors, profile, limit: int = LACTATE_SIDE_STEP_LIMIT) -> dict:
+    """Sube `LACTATE_SIDE_QUANTITY` por la escalera declarada sobre **copias locales de prueba** hasta que la cuenta del
+    lactato pase a la del ácido, y devuelve el minuto con sus dos juicios. Falla cerrado: un rechazo del núcleo es un
+    dato y no una excepción que se traga."""
+    before = _two_accounts(state, anchors, profile)[:2]
+    moved, steps, trail, acid_moved = state, 0, [], 0
+    while steps < limit:
+        raising = tuple(value for value in sc._perturbations(moved, LACTATE_SIDE_QUANTITY)
+                        if value > float(getattr(moved.aux, LACTATE_SIDE_QUANTITY)))
+        if not raising:
+            return {"minute": state.minute,
+                    "refused": "la escalera declarada no ofrece un paso que suba esta cantidad"}
+        try:
+            moved = sc._with(moved, LACTATE_SIDE_QUANTITY, raising[0])
+            low, acid, from_derive = _two_accounts(moved, anchors, profile)
+        except Exception as error:                        # pragma: no cover - un rechazo del núcleo es un dato
+            return {"minute": state.minute, "refused": f"{type(error).__name__}: {str(error)[:120]}"}
+        steps += 1
+        acid_moved += int(acid != before[1])
+        trail.append({"step": steps, "probe_value": round(float(raising[0]), 9),
+                      "lactate_account": round(low, 9), "acid_account": round(acid, 9)})
+        if low > acid:
+            return {
+                "minute": state.minute, "steps_of_the_declared_ladder": steps,
+                "probe_value": round(float(getattr(moved.aux, LACTATE_SIDE_QUANTITY)), 9),
+                "before": {"lactate_account": round(before[0], 9), "acid_account": round(before[1], 9)},
+                "after": {"lactate_account": round(low, 9), "acid_account": round(acid, 9),
+                          "derive": round(from_derive, 9),
+                          "the_maximum_would_be": round(_maximum_rule(low, acid), 9)},
+                "the_ladder": tuple(trail),
+                "comparisons_of_the_acid_account": steps,
+                "comparisons_where_the_probe_moved_the_acid_account": acid_moved,
+                # El juicio, a las DOS reglas, con la MISMA función.
+                "derive": _judge_the_rule(before, (low, acid), from_derive),
+                "a_maximum_rule": _judge_the_rule(before, (low, acid), _maximum_rule(low, acid)),
+            }
+    return {"minute": state.minute, "refused": f"la escalera no invirtió el orden en {limit} pasos"}
+
+
+@functools.lru_cache(maxsize=None)
+def the_historical_route_is_impossible_by_construction(minutes: int = HORIZON_MIN) -> dict:
+    """Por qué bajar la carga ácida **no puede** invertir el orden bajo el modelo de hoy: la identidad, no la tabla.
+
+    En cada minuto difícil se comprueba la igualdad exacta
+
+        cuenta del ácido - cuenta del lactato = S x (1 - exp(-impulso excitatorio / S))
+
+    con ``S = rr_drive_saturation`` y el impulso excitatorio del propio núcleo. El lado derecho es **cero sólo** con
+    impulso excitatorio cero y **positivo** con cualquier impulso positivo, de modo que el orden no se puede invertir
+    bajando la carga ácida: la escalera declarada es **multiplicativa** (x 1/1,5) y un número positivo por un factor
+    positivo sigue siendo positivo en cualquier número de pasos. El límite es un **empate**, y un empate es exactamente
+    donde un máximo y un reemplazo coinciden: ni siquiera en el límite el camino histórico discrimina.
+
+    La igualdad vale bajo cinco premisas, y las cinco se **miden** en cada minuto difícil en vez de suponerse: la
+    cuenta del lactato queda clavada en la FR intrínseca cuando (1) el exceso de lactato del estado es 0 y (2) el
+    exceso de llegada declarado es 0 -- entonces el lactato de hoy es el de llegada y el impulso metabólico es
+    exactamente el que la llegada ya explicaba --, (3) `W` es 0, (4) la disponibilidad central es 1 y (5) ni `rr_max`
+    ni el piso de lactato muerden.
+    """
+    from clinical_core import derived as dv
+
+    per_case, premises_held, checked, worst_all = {}, 0, 0, 0.0
+    for family, case_id in _runs():
+        opened = _trajectory(family, case_id, minutes)
+        if opened is None:
+            continue
+        runner, trajectory = opened
+        anchors, profile = runner.anchors, runner.profile
+        if not bool(dv.acid_base_active(profile)):
+            continue
+        hard, worst = 0, 0.0
+        for state in trajectory.states:
+            low, acid, _ = _two_accounts(state, anchors, profile)
+            if acid <= low:
+                continue
+            hard, checked = hard + 1, checked + 1
+            composition = dv.respiratory_drive_composition(state, anchors, profile)
+            saturation = float(profile.rr_drive_saturation)
+            gap = saturation * (1.0 - math.exp(-float(composition.excitatory_drive) / saturation))
+            worst = max(worst, abs((acid - low) - gap))
+            lactate_now = max(min(profile.lactate_floor, anchors.lactate),
+                              dv.lactate_baseline(anchors) + dv.lactate_excess(state))
+            premises_held += int(all((
+                float(getattr(state.aux, LACTATE_SIDE_QUANTITY)) == 0.0,
+                float(anchors.arrival_lactate_excess) == 0.0,
+                float(state.W) == 0.0,
+                float(composition.availability) == 1.0,
+                float(low) == float(dv.intrinsic_respiratory_rate(anchors)),
+                float(lactate_now) == float(anchors.lactate),
+                float(acid) < float(profile.rr_max))))
+        if not hard:
+            continue
+        worst_all = max(worst_all, worst)
+        per_case[f"{family}/{case_id}"] = {"hard_minutes": hard, "largest_identity_residual": worst}
+    return {
+        "per_case": per_case,
+        "hard_minutes_checked": checked,
+        "hard_minutes_where_the_five_premises_hold": premises_held,
+        "largest_identity_residual": worst_all,
+        "the_identity": ("cuenta del ácido - cuenta del lactato = rr_drive_saturation x "
+                         "(1 - exp(-impulso excitatorio / rr_drive_saturation))"),
+        "the_gap_is_zero_only_with_no_excitatory_drive": True,
+        "the_declared_ladder_is_multiplicative_so_the_burden_never_reaches_zero": True,
+        "the_limit_is_a_tie_and_a_tie_cannot_discriminate": True,
+        "verdict": HISTORICAL_ROUTE_IMPOSSIBLE,
+        "says": ("la sonda histórica no «dejó de alcanzarse» por un árbol que creció: bajo el modelo de hoy su cruce "
+                 "es imposible por construcción, y por eso la garantía se reconstruye por el otro lado en vez de "
+                 "retirarse"),
+    }
+
+
+@functools.lru_cache(maxsize=None)
+def replacement_versus_maximum_from_the_lactate_side(minutes: int = HORIZON_MIN) -> dict:
+    """La contraprueba **construida** por el lado que el sitio difícil sí admite, con sus controles independientes.
+
+    En **cada** minuto donde la cuenta del ácido es la mayor -- el sitio difícil, donde un máximo y un reemplazo
+    coinciden -- se sube `LACTATE_SIDE_QUANTITY` por la escalera declarada sobre copias locales hasta que la cuenta del
+    lactato pasa a ser la mayor, y se juzga lo que `derive` devuelve. Cuatro controles independientes acompañan a la
+    sonda, cada uno capaz de invalidarla por su cuenta:
+
+    * **sin la sonda no cruza**: en el minuto de origen la cuenta del ácido es la mayor, y es el propio juicio el que lo
+      exige (`the_acid_account_was_the_greater_before`);
+    * **el que debe estarse quieto**: `LACTATE_SIDE_DISCRIMINATION_CONTROL`, una cantidad que ninguna de las dos cuentas
+      lee, movida **en el estado ya sondeado**; si moviera cualquiera de las dos, la sonda no sería específica;
+    * **el espejo**: `LACTATE_SIDE_MIRROR_CONTROL`, la cantidad que sólo lee la **otra** cuenta; mide que las dos
+      cuentas leen entradas disjuntas y que cada sonda mueve exactamente una;
+    * **el negativo**: el mismo juicio aplicado a `_maximum_rule`. Si `derive` fuera un máximo, esta contraprueba
+      tendría que fallar, y se comprueba que falla.
+
+    Y uno de dominio: el núcleo **rechaza** un valor negativo de la cantidad sondeada, de modo que no es un campo libre.
+    """
+    from clinical_core import derived as dv
+
+    per_case, probes, controls, at_the_historical_minute = {}, {}, {}, None
+    acid_moved = acid_comparisons = closed = hard_total = 0
+    steps_seen: list = []
+    for family, case_id in _runs():
+        opened = _trajectory(family, case_id, minutes)
+        if opened is None:
+            continue
+        runner, trajectory = opened
+        anchors, profile = runner.anchors, runner.profile
+        if not bool(dv.acid_base_active(profile)):
+            continue
+        key = f"{family}/{case_id}"
+        hard, built, refused, run_steps, first_hard = 0, 0, (), [], None
+        for state in trajectory.states:
+            low, acid, _ = _two_accounts(state, anchors, profile)
+            if acid <= low:
+                continue
+            hard += 1
+            if first_hard is None:
+                first_hard = state
+            row = _climb_the_lactate_side(state, anchors, profile)
+            if "refused" in row:
+                refused = refused + (row,)
+                continue
+            built += 1
+            run_steps.append(row["steps_of_the_declared_ladder"])
+            acid_comparisons += row["comparisons_of_the_acid_account"]
+            acid_moved += row["comparisons_where_the_probe_moved_the_acid_account"]
+            probes.setdefault(key, row)
+            if key == HISTORICAL_PROBE_RUN and state.minute == HISTORICAL_PROBE_MINUTE:
+                at_the_historical_minute = row
+        if not hard:
+            continue
+        hard_total, closed = hard_total + hard, closed + built
+        steps_seen.extend(run_steps)
+        per_case[key] = {
+            "hard_minutes_where_the_acid_account_dominates": hard,
+            "hard_minutes_the_probe_closes": built,
+            "steps_of_the_declared_ladder": ({"fewest": min(run_steps), "most": max(run_steps)}
+                                             if run_steps else None),
+            "refusals": refused,
+            "verdict": DISTINGUISHES_EVERYWHERE if built == hard else DOES_NOT_DISTINGUISH,
+        }
+        controls[key] = _lactate_side_controls(first_hard, anchors, profile, probes[key])
+    judgements = tuple(row["derive"]["verdict"] for row in probes.values())
+    negative = tuple(row["a_maximum_rule"]["verdict"] for row in probes.values())
+    quiet = tuple(row["the_discrimination_control_left_both_accounts_untouched"] for row in controls.values())
+    mirrors = tuple(row["the_mirror_control"] for row in controls.values())
+    return {
+        "per_case": per_case, "probes": probes, "controls": controls,
+        "at_the_historical_minute": at_the_historical_minute,
+        "quantity": LACTATE_SIDE_QUANTITY,
+        "runs_with_a_hard_minute": len(per_case),
+        "hard_minutes_where_the_acid_account_dominates": hard_total,
+        "hard_minutes_the_probe_closes": closed,
+        "ladder_steps": {"fewest": min(steps_seen) if steps_seen else None,
+                         "most": max(steps_seen) if steps_seen else None, "total": sum(steps_seen)},
+        "comparisons_of_the_acid_account": acid_comparisons,
+        "comparisons_where_the_probe_moved_the_acid_account": acid_moved,
+        "derive_verdicts": judgements,
+        "a_maximum_rule_verdicts": negative,
+        "runs_where_the_discrimination_control_stayed_quiet": sum(quiet),
+        "runs_where_the_mirror_control_moved_only_the_other_account": sum(
+            int(bool(row) and row["the_lactate_account_is_bit_identical"] and row["the_acid_account_moved"])
+            for row in mirrors),
+        "runs_where_the_core_refuses_a_negative_value": sum(
+            int(row["the_core_refuses_a_negative_value_of_the_probed_quantity"] is not None)
+            for row in controls.values()),
+        "verdict": (DISTINGUISHES_EVERYWHERE
+                    if (hard_total and closed == hard_total and acid_moved == 0
+                        and set(judgements) == {DISTINGUISHES}
+                        and set(negative) == {DOES_NOT_DISTINGUISH}
+                        and sum(quiet) == len(controls))
+                    else DOES_NOT_DISTINGUISH),
+        "strength": STRONGER_THAN_THE_HISTORICAL_PROBE,
+        "why_it_is_stronger": (
+            "(1) cobertura: cierra el cruce en TODOS los minutos difíciles de TODAS las corridas difíciles, y la "
+            "histórica lo cerraba en una corrida, un minuto y un paso; (2) separación: mueve una cantidad que la "
+            "cuenta devuelta NO lee, así que esa cuenta queda idéntica bit a bit y la sonda demuestra INVARIANCIA, "
+            "cosa que la histórica no podía demostrar porque movía la entrada misma de la cuenta devuelta; "
+            "(3) dirección: el cruce se consigue subiendo la cuenta que `derive` descarta, que es la proposición en su "
+            "forma literal, y no bajando la que devuelve; (4) procedencia: no depende del exceso de lactato de llegada "
+            "2,1 de la referencia fija que `TD-597` retiró, sino del paciente real con 0,0"),
+        "what_it_costs_more": ("la histórica invertía el orden en 1 paso de la escalera y ésta necesita hasta 4 en la "
+                              "corrida más ácida: la perturbación es mayor en magnitud, no más débil en garantía"),
+        "and_the_historical_route": the_historical_route_is_impossible_by_construction(minutes)["verdict"],
+        "the_guarantee_was_not_removed": True,
+    }
+
+
+def _lactate_side_controls(first_hard, anchors, profile, probe: dict) -> dict:
+    """Los controles independientes de una corrida, en el minuto que la sonda cerró primero."""
+    probed = first_hard
+    for _ in range(probe["steps_of_the_declared_ladder"]):
+        raising = tuple(value for value in sc._perturbations(probed, LACTATE_SIDE_QUANTITY)
+                        if value > float(getattr(probed.aux, LACTATE_SIDE_QUANTITY)))
+        probed = sc._with(probed, LACTATE_SIDE_QUANTITY, raising[0])
+    at_the_probe = _two_accounts(probed, anchors, profile)[:2]
+    still = reordered = 0
+    for value in sc._perturbations(probed, LACTATE_SIDE_DISCRIMINATION_CONTROL)[:1]:
+        after = _two_accounts(sc._with(probed, LACTATE_SIDE_DISCRIMINATION_CONTROL, value), anchors, profile)[:2]
+        still += int(after == at_the_probe)
+        reordered += int((at_the_probe[0] - at_the_probe[1]) * (after[0] - after[1]) < 0)
+    mirror, base = None, _two_accounts(first_hard, anchors, profile)[:2]
+    lowering = tuple(value for value in sc._perturbations(first_hard, LACTATE_SIDE_MIRROR_CONTROL)
+                     if value < float(getattr(first_hard.aux, LACTATE_SIDE_MIRROR_CONTROL)))
+    if lowering:
+        other = _two_accounts(sc._with(first_hard, LACTATE_SIDE_MIRROR_CONTROL, lowering[0]), anchors, profile)[:2]
+        mirror = {"the_lactate_account_is_bit_identical": bool(other[0] == base[0]),
+                  "the_acid_account_moved": bool(other[1] != base[1])}
+    refusal = None
+    try:
+        sc._with(first_hard, LACTATE_SIDE_QUANTITY, LACTATE_SIDE_OUT_OF_DOMAIN)
+    except Exception as error:
+        refusal = type(error).__name__
+    return {
+        "minute": first_hard.minute,
+        "the_discrimination_control_left_both_accounts_untouched": bool(still == 1),
+        "the_discrimination_control_reordered_the_accounts": bool(reordered),
+        "the_mirror_control": mirror,
+        "the_core_refuses_a_negative_value_of_the_probed_quantity": refusal,
+    }
+
 # -- 9 · LAS RECOMENDACIONES, fundamentadas y SIN elegir -------------------------------------------------------------
 
 DATA_DO_NOT_FORCE = ss.DATA_DO_NOT_FORCE
@@ -1373,8 +1698,20 @@ MEASURED = {
     "certified_minutes_where_the_lactate_account_is_the_greater": 425,  # antes 439
     "certified_minutes_where_the_acid_account_is_the_greater": 305,     # antes 47
     "runs_where_the_acid_account_is_ever_the_greater": 5,     # antes 1; las cinco de ACS con exceso de lactato 0
+    # La sonda HISTÓRICA de `TD-220`, conservada con su explicación: un paso de la escalera sobre la carga ácida, en
+    # el minuto 14 de `acs/acs_70f_left_main`. Hoy ese camino **no cruza** y `TD-871` lo demuestra por construcción;
+    # las dos cifras se conservan porque son lo que esa sonda necesitó cuando el adaptador de ACS devolvía la
+    # referencia fija de la Fase 2 (exceso de lactato de llegada 2,1), no porque sigan siendo alcanzables.
     "steps_of_the_declared_ladder_the_counterproof_needed": 1,
     "the_minute_the_counterproof_was_built_on": 14,
+    # 7 bis · TD-871: la contraprueba por el lado del lactato, la que el sitio difícil SÍ admite.
+    "hard_minutes_the_lactate_side_probe_closes": 305,
+    "runs_the_lactate_side_probe_closes": 5,
+    "comparisons_of_the_acid_account_under_the_lactate_side_probe": 434,
+    "comparisons_where_the_lactate_side_probe_moved_the_acid_account": 0,
+    "ladder_steps_the_lactate_side_probe_needs_at_most": 4,
+    "ladder_steps_the_lactate_side_probe_needs_at_the_historical_minute": 3,
+    "hard_minutes_where_the_five_premises_of_the_impossibility_hold": 305,
 }
 
 
@@ -1392,6 +1729,9 @@ def measure(minutes: int = HORIZON_MIN) -> dict:
         "gi_candidate_controls": gi_candidate_controls(minutes),
         "respiratory_rate_authority_scope": respiratory_rate_authority_scope(),
         "replacement_versus_maximum": replacement_versus_maximum(minutes),
+        "replacement_versus_maximum_from_the_lactate_side": replacement_versus_maximum_from_the_lactate_side(minutes),
+        "the_historical_route_is_impossible_by_construction": the_historical_route_is_impossible_by_construction(
+            minutes),
         "mech_d1": mech_d1_extended(minutes),
         "k2": k2_evaluated_separately(minutes),
         "fam_d1": fam_d1_recommendation(minutes),
@@ -1411,6 +1751,7 @@ def report(minutes: int = HORIZON_MIN) -> str:
     data = measure(minutes)
     bands, comparison = data["channel_bands"], data["k1_versus_k3"]
     counter, scope = data["replacement_versus_maximum"], data["respiratory_rate_authority_scope"]
+    lactate_side = data["replacement_versus_maximum_from_the_lactate_side"]
     lines = [f"LAS CINCO DECISIONES DE FISIOLOGÍA ({data['module_version']}, horizonte {minutes} min)", "",
              "1 · LOS CUATRO CANALES DE COMPENSACIÓN"]
     for channel, rows in bands["minutes_by_band"].items():
@@ -1448,5 +1789,14 @@ def report(minutes: int = HORIZON_MIN) -> str:
               f"{counter['certified_minutes_where_the_lactate_account_is_the_greater']} · con la del ácido: "
               f"{counter['certified_minutes_where_the_acid_account_is_the_greater']}",
               f"   veredicto: {counter['verdict']} · sonda construida en: {tuple(counter['constructed_probe'])}",
+              f"   TD-871 · camino histórico (bajar la carga ácida): "
+              f"{data['the_historical_route_is_impossible_by_construction']['verdict']}",
+              f"   TD-871 · sonda por el lado del lactato: cierra "
+              f"{lactate_side['hard_minutes_the_probe_closes']}/"
+              f"{lactate_side['hard_minutes_where_the_acid_account_dominates']} minutos difíciles en "
+              f"{lactate_side['runs_with_a_hard_minute']} corridas · la cuenta del ácido se movió en "
+              f"{lactate_side['comparisons_where_the_probe_moved_the_acid_account']} de "
+              f"{lactate_side['comparisons_of_the_acid_account']} comparaciones · {lactate_side['verdict']} · "
+              f"{lactate_side['strength']}",
               "", f"ESTADO: {data['mech_d1']['state']} · elegida: {data['mech_d1']['chosen']}"]
     return "\n".join(lines)

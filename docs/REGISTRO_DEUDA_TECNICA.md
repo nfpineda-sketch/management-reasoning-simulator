@@ -13790,3 +13790,199 @@ familia, con su razón, en vez de heredarlo del orden de la tupla; **(b)** medir
 publicar el reparto, que multiplica el coste de la barrida de ablación; o **(c)** dejarlo como está y exigir que cada
 cifra que dependa del representante lo **nombre**, que es lo único que `TD-875` hizo. Mientras no se decida, cualquier
 familia cuyo censo crezca puede mover cifras publicadas sin que el cambio se parezca a un cambio de censo.
+## TD-920 — `TD-871` cerrada: la contraprueba se reconstruyó por el lado del lactato, y es más fuerte que la histórica
+
+**CERRADA (2026-12-31), rama `phase-14-probe-and-figures`.** `TD-871` dejó `test_h2` roja a propósito, con dos salidas
+declaradas y ninguna elegida. Se tomó la que el mandato prioriza —subir la cantidad que **sólo** la cuenta del lactato
+lee— y la garantía **no se retiró**: se reconstruyó, y la imposibilidad de la histórica se demostró en vez de citarse.
+
+**La imposibilidad, demostrada por construcción y no por una tabla de corridas.** En los **305** minutos difíciles
+—aquéllos donde la cuenta del ácido es la mayor, que son los 61 de cada una de las cinco corridas de ACS— vale la
+identidad exacta del propio núcleo
+
+    cuenta del ácido − cuenta del lactato = rr_drive_saturation × (1 − exp(−impulso excitatorio / rr_drive_saturation))
+
+con residuo máximo **3,6 × 10⁻¹⁵**. El lado derecho es cero **sólo** con impulso excitatorio cero y positivo con
+cualquier impulso positivo; la escalera declarada es **multiplicativa** (× 1/1,5), así que la carga ácida nunca llega a
+cero y el orden **nunca** se invierte, con cualquier número de pasos. El límite es un **empate**, y un empate es
+exactamente donde un máximo y un reemplazo coinciden: ni en el límite discrimina el camino histórico. Las **cinco**
+premisas bajo las que vale la identidad se miden en los 305 minutos y se cumplen en los 305 (exceso de lactato del
+estado 0, exceso de llegada 0, `W` 0, disponibilidad central 1, y ni `rr_max` ni el piso de lactato mordiendo).
+
+**La sonda nueva.** La cantidad es `lactate_excess_mmol_l`, leída del código y no elegida por conveniencia:
+`derived.respiratory_rate` la entra por `lactate_excess(state)` y el docstring de `derived.respiration` declara que
+«No term reads lactate, D or the W channel». Es un campo de `AuxiliaryState`, de modo que la **escalera declarada** de
+`test_shared_coordinates_analysis` la mueve sobre **copias locales de prueba**.
+
+**Más fuerte que la histórica, en cuatro cuentas medidas.**
+
+| | histórica (`TD-220`) | reconstruida (`TD-920`) |
+|---|---:|---:|
+| corridas difíciles donde cierra el cruce | 1 | **5 de 5** |
+| minutos difíciles donde cierra el cruce | 1 | **305 de 305** |
+| comparaciones donde la cuenta devuelta se movió | n/a (movía su entrada) | **0 de 434** |
+| pasos de la escalera que necesita | 1 | 1 a **4** |
+
+1. **Cobertura:** 305/305 minutos y 5/5 corridas, contra 1 y 1.
+2. **Separación:** mueve una cantidad que la cuenta **devuelta no lee**, así que esa cuenta queda **idéntica bit a
+   bit** en las 434 comparaciones y la sonda demuestra **invariancia** —`derive` devuelve el **mismo** número antes y
+   después mientras el máximo cambia—. La histórica no podía demostrarlo: movía la entrada misma de la cuenta que
+   `derive` devuelve, y sólo podía decir que la otra no se movía.
+3. **Dirección:** el cruce se consigue **subiendo la cuenta que `derive` descarta**, que es la proposición en su forma
+   literal, en vez de bajando la que devuelve.
+4. **Procedencia:** no depende del `arrival_lactate_excess` 2,1 de la referencia fija que `TD-597` retiró; corre sobre
+   el paciente real, con 0,0.
+
+**Lo único que cuesta más** es la magnitud de la perturbación: hasta 4 pasos en `acs_70f_left_main` contra 1. En el
+**mismo** minuto de la sonda histórica —minuto 14 de esa corrida— la nueva necesita **3** pasos, cruza
+(34,821977 frente a 34,687343) y la cuenta del ácido no se mueve en ninguno de los tres.
+
+**Los controles independientes, cada uno capaz de invalidarla por su cuenta.** (a) *Sin la sonda no cruza*: el propio
+juicio exige que la cuenta del ácido fuera la mayor en el minuto de origen. (b) *El que debe estarse quieto*: la
+glucosa, una cantidad que **ninguna** de las dos cuentas lee, movida **en el estado ya sondeado**, no mueve ninguna de
+las dos ni las reordena, en las 5 corridas. (c) *El espejo*: la carga ácida mueve **sólo** la cuenta del ácido y deja
+la del lactato idéntica bit a bit, en las 5, de modo que las dos cuentas leen entradas **disjuntas** y cada sonda mueve
+exactamente una. (d) *El negativo*: el **mismo** juicio se aplica a `_maximum_rule`, una regla de máximo declarada en la
+capa de prueba y jamás en el núcleo, y la **reprueba** en sus dos preguntas decisivas —no devuelve la cuenta del ácido y
+sí es el máximo— mientras pasa idénticas las tres preguntas sobre la sonda: lo único que separa a las dos reglas es lo
+que devuelven. (e) *De dominio*: el núcleo **rechaza** un exceso de lactato negativo (`CoreInvariantError`), así que la
+cantidad sondeada está validada por el propio núcleo y no es un campo libre.
+
+**Lo que no se tocó.** Ninguna fisiología, ningún parámetro, ningún corte, `clinical_core/`, el lector, los baselines ni
+ningún registro sellado. La primera mitad de la contraprueba —los **425** minutos certificados donde la cuenta del
+lactato ya es la mayor y `derive` devuelve la del ácido en 425 y el máximo en 0— sigue donde estaba, sin recalcularse.
+Y las dos cifras de la sonda histórica (1 paso, minuto 14) **se conservan** en `MEASURED` con su explicación.
+
+**Lo que queda abierto.** Nada de `TD-871`. Queda la pregunta general que el patrón de `TD-862` ya planteó: una prueba
+que fija *un* sitio (una corrida, un minuto, un paso) envejece con el árbol, y una que fija una *propiedad sobre todos
+los sitios* no. La reconstruida es de las segundas, pero sus cuatro cifras agregadas (305, 5, 434, 4) sí se mueven si
+el censo crece, y entonces dirán la cifra nueva en vez de callarla.
+
+## TD-921 — `TD-869` cerrada, y la tabla publicada del hallazgo de consciencia es la del **extremo superior** de cada región
+
+**CERRADA en lo técnico, con un hallazgo material ABIERTO a decisión docente (2026-12-31), rama
+`phase-14-probe-and-figures`.**
+
+**Primero se comprobó si duplicaba, que es lo que el mandato pide antes de reparar. No duplica**, y se midió en vez de
+suponerse: ningún otro módulo del árbol calcula el minuto en que la entrega relativa cruza el umbral de fallo en las
+seis familias, ni contrasta el antídoto certificado contra el deterioro observable del mecanismo común. Lo más cercano
+es `test_consciousness_ceiling.py`, que mide **otra** cosa —que el techo del nivel es una escalera declarada, sobre
+**una** familia y con una sonda respiratoria sintética—, y `test_consciousness_causes.py`, que mide la partición del
+piso de llegada de la Enmienda 7 **sin** correr las seis familias. Por eso el camino fue conservar la medición.
+
+**Las dos reparaciones.** (1) El contrato: `_witness(adaptador)` devolvía otro **adaptador** y se entregaba donde va el
+nombre del punto; hoy `_adapter_and_point(adaptador)` devuelve el par `(adaptador registrado, punto comprometido)`, con
+la misma forma que `TD-865`. Sustituir el adaptador por el del testigo era un **subproducto** del defecto y no la
+intención —el propio docstring anterior pedía «el punto del adaptador»—, y lo que sustituirlo cambiaría está **medido**:
+de las diez familias registradas dos ofrecen testigos y en **una sola** (el opioide) el testigo cambia la lectura.
+(2) El caso de cada familia se **nombra**: se tomaba `list(adapter.cases)[0]`, y con el censo de ACS de `TD-597` esa
+expresión devuelve `acs_54m_inferior` donde lo publicado es `acs_70f_left_main`; la lectura habría cambiado de paciente
+sin decirlo.
+
+**El consumidor real.** `test_consciousness_recovery_measurement.py`, 15 pruebas, ejecuta los **ocho** mecanismos del
+módulo sobre pacientes completos, con y sin la vista previa de certificación. Una de sus pruebas comprueba que
+**todos** se ejecutan: si mañana se añade un mecanismo y no se ejercita, la prueba lo dice.
+
+**El hallazgo material, y es el motivo por el que esta entrada no es sólo un cierre.** El módulo **no se podía
+ejecutar** en cinco de las seis familias sobre el árbol de hoy: `profile(punto no declarado)` **lanza** desde la guarda
+de `TD-862`. Reparado al punto comprometido, la tabla publicada en `docs/PHASE7_CONSCIOUSNESS_RECOVERY_FINDING.md` §1
+**no se reproduce**. Contrastada contra los cuatro puntos declarados, se reproduce en `upper` —el extremo **superior**
+de cada región declarada, que es exactamente a donde caía en silencio un nombre no declarado antes de la guarda— y en
+ningún otro: **4 de 6 filas idénticas** en `upper` (`gi_bleed`, `pulmonary_edema`, `opioid`, `asthma`), frente a 2 en
+`midpoint` y 2 en `lower`. Las dos que no se reproducen son `acs` (69 → 76) y `pulmonary_embolism` (59 → 57, con F al
+minuto 60 de 0,0043 → 0,0205), las dos familias con cambios posteriores del árbol.
+
+| familia | publicado (entrega al 60 · F al 60 · cruce) | punto comprometido |
+|---|---|---|
+| `gi_bleed` | 0,9560 · 0,0000 · **331** | 0,8219 · 0,0000 · **85** |
+| `acs` | 0,7800 · 0,0000 · **69** | 0,9000 · 0,0000 · **150** |
+| `pulmonary_edema` | 0,9672 · 0,0000 · nunca | 0,9836 · 0,0000 · nunca |
+| `pulmonary_embolism` | 0,7437 · **0,0043** · **59** | 0,8465 · 0,0000 · **101** |
+| `opioid` | 1,0000 · 0,0000 · nunca | 1,0000 · 0,0000 · nunca |
+| `asthma` | 1,0000 · 0,0000 · nunca | 1,0000 · 0,0000 · nunca |
+
+**Dos frases publicadas se invierten en el punto comprometido**, y callarlas sería mantener evidencia que ya no dice lo
+que dice: (a) «la embolia enciende el canal **dentro** del encuentro de 60 minutos» — en el punto comprometido
+**ninguna** de las seis cruza dentro de los 60 y la carga sistémica al minuto 60 es 0 en las seis; (b) «la hemorragia
+digestiva es la **más lenta** de las seis» — es la **primera** de las tres que cruzan. Lo que **sí** se reproduce, y es
+el hallazgo que abrió la Enmienda 7, es la **irreversibilidad del piso de llegada**: en las seis familias el deterioro
+observable es exactamente `ARRIVAL_FLOOR[nivel de llegada]`, ninguna de las tres contribuciones se mueve, `N` vale cero
+en todas, y el **antídoto certificado** del núcleo (`opioid_migration.naloxone` al minuto 10) deja el deterioro en 0,5
+en los 61 minutos, sin mover una milésima.
+
+**Lo que NO se hizo, a propósito.** No se reescribió `docs/PHASE7_CONSCIOUSNESS_RECOVERY_FINDING.md`, que el registro
+sellado `docs/revision/PHASE2_AMENDMENT_7.json` cita como su medición, ni se tocó ese registro. Tampoco se movió ningún
+corte, ninguna magnitud ni ninguna autoridad; `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y la Enmienda 7 sigue
+`CANDIDATE`.
+
+**Decisión docente pendiente.** La Enmienda 7 se abrió sobre una medición cuya mitad cuantitativa corría en el extremo
+superior de regiones que nadie ha elegido. Su mitad **cualitativa** —la irreversibilidad del piso, que es lo que la
+enmienda trata— se sostiene en el punto comprometido y además en las seis familias. Queda por decidir si el expediente
+recibe un **sucesor** con la tabla del punto comprometido, y si eso cambia algo del itinerario de la enmienda: no se
+decidió aquí, porque es una decisión sobre un registro publicado y no una reparación.
+
+## TD-922 — Un nombre de punto no declarado ya no cae al extremo superior, pero en 5 de 10 adaptadores se **ignora** sin decirlo
+
+**ABIERTA (2026-12-31), rama `phase-14-probe-and-figures`.** Residuo medido de `TD-862`, y es exactamente la mitad que
+el mandato nombra aparte: «un punto desconocido nunca debe caer silenciosamente en el extremo superior **ni ser ignorado
+sin una razón declarada**». Lo primero está cerrado; lo segundo no.
+
+**El censo, sobre los diez adaptadores registrados y los cinco nombres no declarados que se probaron**
+(`CENTER_REFERENCE`, `LOW`, `HIGH`, `""`, `Upper`): la guarda **muerde** donde el punto **elige un valor**, que es donde
+el resolvedor se alcanza —`writers()` en `acs`, `asthma`, `pulmonary_edema` y `pulmonary_embolism`, y `profile()` en
+`gi_bleed`, que tiene su propia guarda—. En las **cinco** restantes —`anaphylaxis`, `bradycardia`, `hypoglycemia`,
+`opioid`, `pneumonia`— las **tres** llamadas aceptan cualquiera de los cinco nombres, porque nada en ellas lee el punto.
+
+**Por qué importa aunque hoy sea inerte.** Hoy el nombre se ignora sin consecuencia: ninguna de esas cinco deriva un
+valor del punto. Pero es la **misma** puerta de `TD-862` con el pestillo a medio echar: el día que una de las cinco
+empiece a leer el punto —una región nueva, un escritor nuevo— el nombre inventado volverá a entrar sin validarse, y el
+defecto reaparecerá donde nadie lo está mirando. El censo queda **fijado por una prueba**
+(`test_integration_level_figures_successor.py::test_a2`), de modo que una familia que deje de rechazar, o que empiece a
+leer el punto sin rechazarlo, lo dirá en vez de pasar por protegida.
+
+**Qué no se hizo, y por qué.** Validar el nombre en la **frontera del adaptador** —las tres llamadas de los diez, lean o
+no el punto— es la centralización que el mandato autoriza, y es un cambio con consumidores: `runtime_shadow_families.py`
+es un módulo raíz que todo el árbol de sombra lee, y hay llamadores que hoy pasan nombres que esas cinco ignoran sin
+consecuencia. Hacerlo sin volver a correr lo que los llama sería cambiar mentira por rojo, que es lo que `TD-862` ya
+declaró como forma incorrecta de reparar. Queda planteado: **o** las tres llamadas validan el nombre en las diez, **o**
+se declara por adaptador que «este adaptador no lee el punto» como la razón declarada que el mandato exige.
+
+## TD-923 — Las tres cifras de `TD-862` se publican por sucesor, y los documentos en prosa que las citan siguen como están
+
+**CERRADA en lo que el mandato autoriza, con una decisión de proceso abierta (2026-12-31), rama
+`phase-14-probe-and-figures`.**
+
+**Las tres cifras se recomprobaron sobre el árbol de hoy** (candidato `d10a4249`, núcleo `PHASE2_AMENDMENT_7` con
+digesto `b941a298…`, con y sin la vista previa), llamando a las tres mediciones y **sin copiarlas** del registro de
+deuda:
+
+| medición | publicado | recomprobado |
+|---|---:|---:|
+| `level_4_specific_mechanisms()` · `gi_bleed`, mecanismos activos | **0** | **53** |
+| `the_ten_levels()` · `4_families_with_active_mechanisms` | **9** | **10** |
+| `anchorable_by_the_development_rule()` · `reachable_by_the_development_rule` | **23** | **25** |
+
+y `gi_bleed_57m` y `gi_bleed_72f` ya **no** figuran en `refused`: los dos únicos rechazos que quedan son
+`anaphylaxis_63m_betablocked` y `bradycardia_avb3_78f`, los dos por `ArrivalNotAnchorable`, que es una llegada no
+anclable y no el rechazo del punto.
+
+**Se publican por sucesor versionado, nunca en el sitio.**
+`docs/revision/PHASE14_INTEGRATION_LEVEL_FIGURES_SUCCESSOR.json`, `record_id`
+**`INTEGRATION_LEVEL_FIGURES_MEASURED_V2`**, sellado, indexado y con `index_problems()` vacío. `supersedes` es `None`
+porque el antecesor **no** es un registro de `docs/revision/` sino texto publicado y comentarios de módulo, y el
+contrato exige que `supersedes` nombre un registro ya indexado; los tres antecesores van **nombrados dentro** del
+registro con sus valores literales, igual que hizo `PHASE12_MECHANISM_MATRIX_SUCCESSOR.json`. Ningún registro se borró
+ni se reescribió: `docs/revision/` creció en **una** entrada, de 165 a 166.
+
+**El registro dice, en su propio texto, que corrige una medición defectuosa y que no es una integración nueva**
+(`corrects_a_defective_measurement: true`, `is_a_new_integration: false`), y conserva la explicación histórica de por
+qué la familia que hizo lo correcto fue la única que se vio vacía.
+
+**Y declara aparte las cifras de la misma tabla que también se movieron por otra causa** —el censo de ACS de `TD-597`:
+casos anclables 20 → 25, que corren un curso 20 → 25, con observables producidos 21 → 26—, para que nadie lea la tabla
+entera como corregida por este defecto: un censo que crece no es una corrección y tampoco una integración.
+
+**Decisión de proceso abierta.** `docs/JORNADA_NOCTURNA_INFORME.md` y la entrada `TD-862` de este registro siguen
+mostrando las tres cifras anteriores, por contrato: son registros y no se reescriben. De modo que quien lea esos
+documentos sin seguir el sucesor sigue viendo 0 / 9 / 23. Añadir a cada uno una cláusula fechada que apunte al sucesor
+es **decisión de proceso** y no se tomó aquí.

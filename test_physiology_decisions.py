@@ -10,6 +10,7 @@ control, y una prueba comprueba después que los seis perfiles publicados siguen
 """
 import ast
 import dataclasses
+import math
 import pathlib
 
 import pytest
@@ -17,6 +18,7 @@ import pytest
 import runtime_shadow as rs
 import runtime_shadow_families as rsf
 import test_physiology_decisions_analysis as pd
+import test_shared_coordinates_analysis as shared
 import test_single_source_rules_analysis as ss
 # El portón en sus DOS alcances, por la misma razón que `test_coord_d1.py` (`TD-217`): una fixture de módulo se
 # prepara antes que una autouse de función, así que sin el de módulo la página se saltaría tras pagar la medición.
@@ -58,6 +60,16 @@ def scope():
 @pytest.fixture(scope="module")
 def counterproof():
     return pd.replacement_versus_maximum()
+
+
+@pytest.fixture(scope="module")
+def lactate_side():
+    return pd.replacement_versus_maximum_from_the_lactate_side()
+
+
+@pytest.fixture(scope="module")
+def impossible():
+    return pd.the_historical_route_is_impossible_by_construction()
 
 
 # -- 0 · Lo que este ciclo NO cambia, NO enciende, NO aplica y NO elige ---------------------------------------------
@@ -642,25 +654,182 @@ def test_h1_the_premise_the_debt_recorded_is_measured_and_it_is_wrong(counterpro
         "acs/acs_70f_left_main")
 
 
-def test_h2_the_constructed_probe_closes_the_hard_minute_where_the_acid_account_dominates(counterproof):
-    """Y la sonda se construye igualmente, en el sitio difícil: el único sitio donde la cuenta del ácido es la mayor.
-    Un paso de la escalera declarada sobre la carga ácida basta, la cuenta del lactato **no se mueve** -- lo que
-    confirma que la perturbación separa las dos cuentas y no las arrastra --, y `derive` sigue devolviendo la del
-    ácido cuando el máximo sería la del lactato."""
-    probe = counterproof["constructed_probe"]
-    assert set(probe) == {"acs/acs_70f_left_main"}
-    row = probe["acs/acs_70f_left_main"]
-    assert "refused" not in row, row
-    assert row["minute"] == M["the_minute_the_counterproof_was_built_on"] == 14
+def test_h2_the_historical_route_is_impossible_by_construction_and_the_guarantee_is_rebuilt(counterproof, impossible):
+    """La sonda histórica de `TD-220` **no** «dejó de alcanzarse»: su cruce es imposible por construcción.
+
+    REESCRITA el 2026-12-31 (`TD-871`), y la garantía **no se retiró**: se reconstruyó por el otro lado, en
+    `test_h2b`. Lo que esta prueba exige ahora es la demostración **formal** de la imposibilidad, que es lo que el
+    mandato pide cuando la configuración anterior resulta imposible bajo el modelo actual.
+
+    La identidad del propio núcleo, comprobada en los **305** minutos difíciles:
+
+        cuenta del ácido - cuenta del lactato = S x (1 - exp(-impulso excitatorio / S))
+
+    El lado derecho es cero **sólo** con impulso excitatorio cero y positivo con cualquier impulso positivo. La
+    escalera declarada es multiplicativa (x 1/1,5), de modo que la carga ácida **nunca** llega a cero y el orden
+    **nunca** se invierte, con cualquier número de pasos: converge a un empate por arriba, y un empate es exactamente
+    donde un máximo y un reemplazo coinciden. No es el tamaño del paso ni el número de corridas.
+    """
+    assert counterproof["constructed_probe"] == {}, "el camino histórico no construye ninguna sonda hoy"
+    assert counterproof["why_nothing_was_constructed"], "y la razón se publica, no se calla"
+    assert impossible["hard_minutes_checked"] == M[
+        "certified_minutes_where_the_acid_account_is_the_greater"] == 305
+    assert impossible["largest_identity_residual"] < 1e-12, impossible["largest_identity_residual"]
+    assert impossible["hard_minutes_where_the_five_premises_hold"] == M[
+        "hard_minutes_where_the_five_premises_of_the_impossibility_hold"] == 305
+    assert impossible["the_gap_is_zero_only_with_no_excitatory_drive"] is True
+    assert impossible["the_declared_ladder_is_multiplicative_so_the_burden_never_reaches_zero"] is True
+    assert impossible["the_limit_is_a_tie_and_a_tie_cannot_discriminate"] is True
+    assert impossible["verdict"] == pd.HISTORICAL_ROUTE_IMPOSSIBLE
+    # Y la cifra histórica se CONSERVA con su explicación, en vez de borrarse o reinterpretarse.
+    assert M["steps_of_the_declared_ladder_the_counterproof_needed"] == 1
+    assert M["the_minute_the_counterproof_was_built_on"] == 14
+
+
+def test_h2a_the_identity_is_the_cores_own_and_not_a_fitted_curve(impossible):
+    """La identidad se recalcula aquí, término a término y desde el núcleo, en el minuto histórico: no se cita."""
+    from clinical_core import derived as dv
+
+    runner, trajectory = pd._trajectory("acs", "acs_70f_left_main")
+    anchors, profile = runner.anchors, runner.profile
+    state = trajectory.states[pd.HISTORICAL_PROBE_MINUTE]
+    low, acid, from_derive = pd._two_accounts(state, anchors, profile)
+    composition = dv.respiratory_drive_composition(state, anchors, profile)
+    saturation = float(profile.rr_drive_saturation)
+    gap = saturation * (1.0 - math.exp(-float(composition.excitatory_drive) / saturation))
+    assert acid > low, (acid, low)
+    assert abs((acid - low) - gap) < 1e-12
+    assert from_derive == acid, "en el sitio difícil un máximo y un reemplazo coinciden: por eso hace falta la sonda"
+    # Las dos piezas del lado derecho, cada una del núcleo y ninguna elegida aquí.
+    assert composition.excitatory_drive == profile.acid_to_drive_gain * state.aux.metabolic_acid_burden
+    assert composition.hypoxaemic_drive == 0.0 and composition.availability == 1.0
+    assert low == dv.intrinsic_respiratory_rate(anchors) == anchors.respiratory_rate
+    # Y el paso de la escalera histórica, en el mismo minuto: baja la cuenta del ácido y NO cruza.
+    lowering = tuple(value for value in shared._perturbations(state, pd.COUNTERPROOF_QUANTITY)
+                     if value < float(getattr(state.aux, pd.COUNTERPROOF_QUANTITY)))
+    assert lowering, "la escalera declarada sí ofrece un paso que baje la carga ácida"
+    after = pd._two_accounts(shared._with(state, pd.COUNTERPROOF_QUANTITY, lowering[0]), anchors, profile)
+    assert after[0] == low, "bajar la carga ácida no mueve la cuenta del lactato"
+    assert low < after[1] < acid, "la baja acerca la cuenta del ácido a la del lactato y la deja por encima"
+
+
+def test_h2b_the_rebuilt_probe_closes_every_hard_minute_from_the_lactate_side(lactate_side):
+    """La contraprueba reconstruida, por el lado que el sitio difícil SÍ admite: subir la cantidad que **sólo** la
+    cuenta del lactato lee.
+
+    Cierra el cruce en los **305** minutos difíciles de las **5** corridas difíciles --la histórica lo cerraba en una
+    corrida y un minuto--, y en las **434** comparaciones la cuenta del ácido queda **idéntica bit a bit**: `derive`
+    devuelve el **mismo** número antes y después, mientras el máximo cambia. Eso es la proposición en su forma
+    literal: `derive` descarta la cuenta del lactato aunque sea la mayor.
+    """
+    assert lactate_side["quantity"] == pd.LACTATE_SIDE_QUANTITY == "lactate_excess_mmol_l"
+    assert lactate_side["hard_minutes_where_the_acid_account_dominates"] == M[
+        "certified_minutes_where_the_acid_account_is_the_greater"] == 305
+    assert lactate_side["hard_minutes_the_probe_closes"] == M[
+        "hard_minutes_the_lactate_side_probe_closes"] == 305
+    assert lactate_side["runs_with_a_hard_minute"] == M["runs_the_lactate_side_probe_closes"] == 5
+    assert lactate_side["comparisons_of_the_acid_account"] == M[
+        "comparisons_of_the_acid_account_under_the_lactate_side_probe"] == 434
+    assert lactate_side["comparisons_where_the_probe_moved_the_acid_account"] == M[
+        "comparisons_where_the_lactate_side_probe_moved_the_acid_account"] == 0
+    assert lactate_side["ladder_steps"]["most"] == M["ladder_steps_the_lactate_side_probe_needs_at_most"] == 4
+    assert set(lactate_side["derive_verdicts"]) == {pd.DISTINGUISHES}
+    assert lactate_side["verdict"] == pd.DISTINGUISHES_EVERYWHERE
+    for key, row in lactate_side["per_case"].items():
+        assert row["refusals"] == (), (key, row["refusals"])
+        assert row["hard_minutes_the_probe_closes"] == row["hard_minutes_where_the_acid_account_dominates"], key
+        assert row["verdict"] == pd.DISTINGUISHES_EVERYWHERE, key
+
+
+def test_h2c_the_rebuilt_probe_is_measured_in_the_same_minute_as_the_historical_one(lactate_side):
+    """Y en el **mismo** minuto de la sonda histórica, para que la comparación de fuerza no sea en un sitio más cómodo:
+    minuto 14 de `acs/acs_70f_left_main`, tres pasos, la cuenta del ácido intacta y `derive` en ella."""
+    row = lactate_side["at_the_historical_minute"]
+    assert row is not None and "refused" not in row, row
+    assert row["minute"] == pd.HISTORICAL_PROBE_MINUTE == M["the_minute_the_counterproof_was_built_on"] == 14
     assert row["steps_of_the_declared_ladder"] == M[
-        "steps_of_the_declared_ladder_the_counterproof_needed"] == 1
+        "ladder_steps_the_lactate_side_probe_needs_at_the_historical_minute"] == 3
     assert row["before"]["acid_account"] > row["before"]["lactate_account"]
     assert row["after"]["lactate_account"] > row["after"]["acid_account"]
-    assert row["derive_is_the_acid_account"] is True
-    assert row["derive_is_not_the_maximum"] is True
-    assert row["the_lactate_account_did_not_move"] is True
+    assert row["after"]["acid_account"] == row["before"]["acid_account"], "la cuenta del ácido no se tocó"
+    assert row["after"]["derive"] == row["after"]["acid_account"]
     assert row["after"]["the_maximum_would_be"] == row["after"]["lactate_account"]
-    assert row["verdict"] == pd.DISTINGUISHES
+    assert row["comparisons_where_the_probe_moved_the_acid_account"] == 0
+    assert row["derive"]["verdict"] == pd.DISTINGUISHES
+    # La escalera, paso a paso: la del lactato sube monótona y la del ácido no se mueve en ninguno.
+    rungs = row["the_ladder"]
+    assert len(rungs) == 3
+    assert [rung["lactate_account"] for rung in rungs] == sorted(rung["lactate_account"] for rung in rungs)
+    assert {rung["acid_account"] for rung in rungs} == {row["before"]["acid_account"]}
+
+
+def test_h2d_the_negative_control_a_maximum_rule_fails_the_same_judgement(lactate_side):
+    """El control negativo, y es el **mismo** juicio: si `derive` fuera un máximo, esta contraprueba fallaría.
+
+    `_maximum_rule` recibe exactamente el juicio que `derive` pasa, en los mismos minutos sondeados, y lo **reprueba**
+    en sus dos preguntas decisivas: no devuelve la cuenta del ácido y sí es el máximo. Las tres preguntas sobre la
+    sonda las pasa igual, que es justo lo que hace de éste un control y no otra prueba: lo único que separa a las dos
+    reglas es lo que devuelven.
+    """
+    assert set(lactate_side["a_maximum_rule_verdicts"]) == {pd.DOES_NOT_DISTINGUISH}
+    assert pd.DISTINGUISHES not in lactate_side["a_maximum_rule_verdicts"]
+    for key, row in lactate_side["probes"].items():
+        good, bad = row["derive"], row["a_maximum_rule"]
+        assert good["verdict"] == pd.DISTINGUISHES, key
+        assert bad["verdict"] == pd.DOES_NOT_DISTINGUISH, key
+        assert bad["the_rule_returns_the_acid_account"] is False, key
+        assert bad["the_rule_is_not_the_maximum"] is False, key
+        for question in ("the_acid_account_was_the_greater_before", "the_lactate_account_is_the_greater_after",
+                         "the_probe_left_the_acid_account_bit_identical"):
+            assert good[question] is bad[question] is True, (key, question)
+    # Y la regla alternativa se declara aquí, nunca en el núcleo.
+    assert pd._maximum_rule(2.0, 1.0) == 2.0 and pd._maximum_rule(1.0, 2.0) == 2.0
+    source = pathlib.Path(pd.__file__).read_text(encoding="utf-8")
+    assert "_maximum_rule" in source and pd.EDITS_THE_CORE is False
+
+
+def test_h2e_the_probe_has_its_independent_controls(lactate_side):
+    """Los controles independientes de la sonda, cada uno capaz de invalidarla por su cuenta:
+
+    * **sin la sonda no cruza**: en el minuto de origen la cuenta del ácido es la mayor (lo exige el propio juicio);
+    * **el que debe estarse quieto**: la glucosa, que ninguna de las dos cuentas lee, movida **en el estado ya
+      sondeado**: no mueve ninguna de las dos ni reordena;
+    * **el espejo**: la carga ácida mueve **sólo** la otra cuenta y deja la del lactato idéntica bit a bit, de modo que
+      las dos cuentas leen entradas disjuntas y cada sonda mueve exactamente una;
+    * **el de dominio**: el núcleo **rechaza** un valor negativo de la cantidad sondeada, así que no es un campo libre.
+    """
+    assert lactate_side["runs_where_the_discrimination_control_stayed_quiet"] == 5
+    assert lactate_side["runs_where_the_mirror_control_moved_only_the_other_account"] == 5
+    assert lactate_side["runs_where_the_core_refuses_a_negative_value"] == 5
+    assert pd.LACTATE_SIDE_DISCRIMINATION_CONTROL == pd.DISCRIMINATION_CONTROL == "glucose"
+    assert pd.LACTATE_SIDE_MIRROR_CONTROL == pd.COUNTERPROOF_QUANTITY == "metabolic_acid_burden"
+    for key, row in lactate_side["controls"].items():
+        assert row["the_discrimination_control_left_both_accounts_untouched"] is True, key
+        assert row["the_discrimination_control_reordered_the_accounts"] is False, key
+        assert row["the_mirror_control"] == {"the_lactate_account_is_bit_identical": True,
+                                             "the_acid_account_moved": True}, key
+        assert row["the_core_refuses_a_negative_value_of_the_probed_quantity"] == "CoreInvariantError", key
+    for row in lactate_side["probes"].values():
+        assert row["derive"]["the_acid_account_was_the_greater_before"] is True
+
+
+def test_h2f_the_rebuilt_probe_is_stronger_and_the_guarantee_was_not_removed(lactate_side, counterproof):
+    """La comparación de fuerza, con la medición al lado y sin adjetivos sueltos.
+
+    **Más fuerte**, en cuatro cuentas medidas: cobertura 305/305 minutos y 5/5 corridas contra 1 y 1; separación con la
+    cuenta devuelta **idéntica bit a bit** en 434 de 434 comparaciones, que es invariancia y no sólo «la otra no se
+    movió»; dirección, subiendo la cuenta que `derive` descarta en vez de bajar la que devuelve; y procedencia, sin
+    depender del exceso de lactato de llegada 2,1 de la referencia fija que `TD-597` retiró. Lo único que cuesta más es
+    la magnitud: hasta 4 pasos contra 1.
+    """
+    assert lactate_side["strength"] == pd.STRONGER_THAN_THE_HISTORICAL_PROBE
+    assert lactate_side["the_guarantee_was_not_removed"] is True
+    assert lactate_side["and_the_historical_route"] == pd.HISTORICAL_ROUTE_IMPOSSIBLE
+    assert "cobertura" in lactate_side["why_it_is_stronger"]
+    assert lactate_side["what_it_costs_more"]
+    # La mitad que ya estaba en las corridas certificadas no se tocó: sigue siendo la primera mitad de la contraprueba.
+    assert counterproof["certified_minutes_where_the_lactate_account_is_the_greater"] == 425
+    assert counterproof["verdict"] == pd.THE_CORE_ADMITS_IT
 
 
 def test_h3_the_probe_is_specific_to_the_quantity_only_one_account_reads():

@@ -413,6 +413,12 @@
       "record_id": "HUMAN_REVIEW_PACKAGE_V2",
       "record_digest": "8ea21391363acefc26af9c056a82962045bd60124591e141424a72a1f7b43e38"
     },
+    "PHASE14_INTEGRATION_LEVEL_FIGURES_SUCCESSOR.json": {
+      "class": "VERSIONED",
+      "file_sha256": "4e5fce22afe0781ea941418c29aec274b1b2b17abcb2528d01bcdbae1a472b5d",
+      "record_id": "INTEGRATION_LEVEL_FIGURES_MEASURED_V2",
+      "record_digest": "0c24073e36102f8eff375ebe5c47c0f92c0340de4d64acc4e012fb76a98826e7"
+    },
     "PHASE2_AMENDMENT_1.json": {
       "class": "LEGACY_UNVERSIONED",
       "file_sha256": "6e28a06613784c267bc08bb8ad423f06be73c29d7f38cc4baf12af1056967ee0"
