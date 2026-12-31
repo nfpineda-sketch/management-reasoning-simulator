@@ -248,7 +248,36 @@ def _module_level_mutables(path):
 def test_c8_the_layer_keeps_no_mutable_state_outside_the_page_session_beyond_declared_constants():
     """The reason a single Python process is enough for development: sessions share the interpreter, so any module-level mutable would be shared state. There is none that a session
     writes: only approved constants (read-only data) exist, no ``global`` statement, no cache."""
-    allowed = {"runtime_authority.py": {"_APPROVED_SNAPSHOT_POINTS"}, "runtime_authority_session.py": {"TRANSITIONS", "OPERATIONS"}}
+    # *[`TD-1050`, 2026-12-31: `_DOMAIN_ADAPTERS` se declara aquí porque es una **ranura**, no estado de una página.
+    # La trajo `P10-01/02` al parametrizar el dominio de autoridad: la capa de perfusión llena la ranura y este módulo
+    # nunca la llena, de modo que un dominio sin adaptador **refusa**. No se declara de palabra: abajo se mide que en
+    # este repositorio la ranura está **vacía** --nada registra un adaptador, así que ninguna sesión escribe por ahí--
+    # y que los únicos que la tocan son las dos funciones del propio módulo que la registran y la vacían. Un mutable
+    # de módulo con cualquier otro nombre sigue fallando, que es lo que esta prueba protege.]*
+    allowed = {"runtime_authority.py": {"_APPROVED_SNAPSHOT_POINTS", "_DOMAIN_ADAPTERS"},
+               "runtime_authority_session.py": {"TRANSITIONS", "OPERATIONS"}}
+    import runtime_authority as _ra
+    assert _ra._DOMAIN_ADAPTERS == {}, "en este repositorio la ranura está vacía: nada registra un adaptador"
+    assert _ra.domain_adapter() is None
+    _arbol = ast.parse((ROOT / "runtime_authority.py").read_text(encoding="utf-8"))
+
+    def _toca_la_ranura(nodo) -> bool:
+        """Escribe en la ranura: le asigna, o le llama un método que la cambia."""
+        for hijo in ast.walk(nodo):
+            if isinstance(hijo, (ast.Assign, ast.AugAssign)):
+                objetivos = hijo.targets if isinstance(hijo, ast.Assign) else [hijo.target]
+                if any(isinstance(obj, ast.Subscript) and ast.unparse(obj.value) == "_DOMAIN_ADAPTERS"
+                       for obj in objetivos):
+                    return True
+            if (isinstance(hijo, ast.Call) and isinstance(hijo.func, ast.Attribute)
+                    and ast.unparse(hijo.func.value) == "_DOMAIN_ADAPTERS"
+                    and hijo.func.attr in ("pop", "clear", "update", "setdefault", "popitem")):
+                return True
+        return False
+
+    _escritores = sorted(nodo.name for nodo in ast.walk(_arbol)
+                         if isinstance(nodo, ast.FunctionDef) and _toca_la_ranura(nodo))
+    assert _escritores == ["clear_domain_adapters", "register_domain_adapter"], _escritores
     # `runtime_pressure_grant.py` lleva un cuerpo inmutable POR VERSIÓN de la concesión, y cada ciclo emite una
     # nueva. Censarlos a mano obligaba a mover este pin en cada emisión, y el pin se quedó en `_BODY_V6` mientras
     # la V7, la V8 y la V9 ya existían: lo halló la PRIMERA certificación integral en el entorno de referencia

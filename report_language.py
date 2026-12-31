@@ -57,6 +57,18 @@ KEEP = frozenset({
     "Faculty Assessment Brief",
 })
 
+# *[`TD-1050`, 2026-12-31: LA PALABRA QUE EN ESPAÑOL SE ESCRIBE IGUAL, que no es lo mismo que una sin traducir.
+# El control de la tabla dice que una entrada cuyo español es idéntico a su inglés es un hueco, y tiene razón en
+# general: un hueco se ve exactamente así. Pero «no» es «no» en los dos idiomas, y su pareja de la misma pantalla
+# --`'yes': 'sí'`-- sí cambia, lo que muestra que la entrada se tradujo y no se olvidó. Un homógrafo así no cabe en
+# `KEEP`, que es para lo que NO se traduce y por eso no está en la tabla: éste sí está, y con razón, porque la
+# pantalla lo pide por la tabla como cualquier otra palabra. Se declara aparte, en una lista que el control exige
+# **pequeña** y cuyo único miembro debe estar de verdad en la tabla: así, olvidar una traducción sigue sin pasar
+# inadvertido, y la excepción no se puede conceder callando.]*
+SAME_IN_BOTH_LANGUAGES = frozenset({
+    "no",
+})
+
 ES = {
     'not present':
         'no presente',

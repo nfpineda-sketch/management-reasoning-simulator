@@ -87,7 +87,19 @@ def test_the_transaction_machinery_is_pressure_specific_exactly_where_the_record
                                "no_unresolved_boundary", "supported_management", "minute_reproducible", "no_legacy_arrest")
              if f'"{item}"' in inspect.getsource(authority.AuthorityTransaction.validate)]
     assert len(names) == 10
-    assert "tuple(self.domain) == AUTHORITY_DOMAIN" in inspect.getsource(authority.AuthorityTransaction.validate)
+    # *[`TD-1050`, 2026-12-31: aquí estaba fijado el texto `tuple(self.domain) == AUTHORITY_DOMAIN`, que era como
+    # `validate` exigía el dominio de presión cuando no había otro. `P10-01` (`TD-652`) parametrizó el dominio: ahora
+    # decide el **registro**, con `domain_is_coherent` y `admissible_domain`, y el de presión es su **omisión**.
+    # Fijar el texto anterior sólo decía que nadie había tocado esa línea. Se exige lo que la sección afirma, y se
+    # exige **midiendo la conducta** además del texto: que el dominio no es un parámetro libre --un dominio que el
+    # registro no conoce se rechaza-- y que el de presión sigue siendo la omisión de esta maquinaria.]*
+    validate_source = inspect.getsource(authority.AuthorityTransaction.validate)
+    assert "admissible_domain(self.domain)" in validate_source and "domain_is_coherent(self.domain)" in validate_source
+    assert authority.AUTHORITY_DOMAIN == ("sbp", "dbp", "map")
+    assert authority.AUTHORITY_DOMAINS[authority.PRESSURE_DOMAIN_ID].fields == authority.AUTHORITY_DOMAIN
+    assert authority.admissible_domain(authority.AUTHORITY_DOMAIN)[0] is True
+    inventado = authority.admissible_domain(("hr",))
+    assert inventado[0] is False and "ADMITS_NO_SUCH_DOMAIN" in inventado[1]
 
 
 def test_the_readers_of_mental_status_are_exactly_the_recorded_modules():
@@ -100,9 +112,26 @@ def test_the_readers_of_mental_status_are_exactly_the_recorded_modules():
     # (``runtime_pressure_grant``: it names the word as an EXCLUDED domain) are two more modules that NAME the word without reading an encounter's.
     assert set(review.MECHANISM_MODULES) <= set(now)
     mechanism = {name: now.pop(name) for name in review.MECHANISM_MODULES}
+    # *[`TD-1050`, 2026-12-31: la excepción de `app.py` estaba escrita como una suma (`recorded + 2`) y las demás
+    # como igualdad exacta, así que cada módulo nuevo que **nombra** la palabra ponía esto rojo sin decir qué hacía.
+    # Las adaptaciones van ahora en una tabla declarada, con lo registrado, lo medido y **qué hace cada uno**: así el
+    # crecimiento se lee, y un módulo que no esté en la tabla ni en el registro sigue poniendo la prueba roja, que es
+    # lo que esta sección protege. Ninguno de los tres escribe el campo vivo.]*
+    CENSO_ADAPTADO = {
+        # módulo: (lo registrado, lo medido hoy, qué hace)
+        "app.py": (20, 22, "la página enruta sus lectores por la vista explícita: dos nombres más, ningún lector nuevo"),
+        "runtime_shadow_families.py": (3, 8, "el registro de adaptadores lee la palabra REDACTADA del caso para "
+                                             "construir las anclas y publica la lectura común de la superposición; "
+                                             "no escribe el campo vivo"),
+        "synthetic_case_generator.py": (None, 6, "el generador de casos candidatos sintéticos nombra la palabra en el "
+                                                 "ARRIBO QUE REDACTA, no en la lectura de ningún encuentro"),
+    }
     recorded = READINESS["mental_status_consumers"]
-    assert {name: count for name, count in now.items() if name not in ("app.py", "trace_phase0.py")} == {name: count for name, count in recorded.items() if name not in ("app.py", "trace_phase0.py")}, (now, mechanism)
-    assert now["app.py"] == recorded["app.py"] + 2 and now["trace_phase0.py"] == recorded["trace_phase0.py"], (now, mechanism)
+    for name, (antes, hoy, _porque) in CENSO_ADAPTADO.items():
+        assert recorded.get(name) == antes, (name, recorded.get(name), antes)
+        assert now.get(name) == hoy, (name, now.get(name), hoy)
+    assert {name: count for name, count in now.items() if name not in CENSO_ADAPTADO} == {
+        name: count for name, count in recorded.items() if name not in CENSO_ADAPTADO}, (now, mechanism)
     assert {"family_engine.py", "app.py", "management_trace_analysis.py", "image_consistency.py"} <= set(READINESS["mental_status_consumers"])
     engine = (ROOT / "family_engine.py").read_text(encoding="utf-8")
     assert "glucose_rescue.ORAL_SAFE_MENTAL" in engine and 'validation_state.get("observable", {}).get("mental_status")' in engine

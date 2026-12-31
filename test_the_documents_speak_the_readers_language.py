@@ -100,9 +100,21 @@ def test_an_unknown_language_falls_back_to_the_source():
 
 
 def test_the_table_translates_rather_than_repeating():
-    """A Spanish entry equal to its English key is a placeholder, not a translation."""
-    same = [key for key, value in report_language.ES.items() if key == value]
+    """A Spanish entry equal to its English key is a placeholder, not a translation.
+
+    *[`TD-1050`, 2026-12-31: con una excepción declarada, el homógrafo. Antes esto era `assert not same` a secas, y
+    se puso rojo cuando una pantalla añadió `'no': 'no'` --que en español es la traducción correcta, no un hueco: su
+    pareja `'yes': 'sí'` de la misma pantalla sí cambia--. La excepción se lee de `SAME_IN_BOTH_LANGUAGES`, no se
+    escribe aquí, y abajo se exige que sea pequeña y que cada miembro esté de verdad en la tabla: conceder la
+    excepción cuesta declararla, y olvidar una traducción sigue poniéndose rojo.]*
+    """
+    declarados = report_language.SAME_IN_BOTH_LANGUAGES
+    same = [key for key, value in report_language.ES.items() if key == value and key not in declarados]
     assert not same, f"{len(same)} entries are still their English source: {same[:5]}"
+    assert len(declarados) <= 3, "una lista de homógrafos que crece es una tabla que se vuelve inglesa en silencio"
+    for text in declarados:
+        assert text in report_language.ES, f"{text!r} no está en la tabla: eso sería KEEP, no un homógrafo"
+        assert report_language.ES[text] == text
 
 
 def test_what_is_kept_untranslated_is_declared_and_small():

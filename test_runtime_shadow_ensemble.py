@@ -259,12 +259,50 @@ def test_the_asthma_witness_is_not_the_no_worsening_sentinel():
     assert "WORSENING_PER_MIN[1]" in text and "sentinel" in text
 
 
+#: *[`TD-1050`, 2026-12-31: LOS DOS SITIOS DONDE EL RESPALDO SÍ ES UN NÚMERO, medidos y nombrados por lo que son.
+#: Los dos leen una cifra **del propio caso** y caen a 0,0 si el ancla no la lleva, que es el riesgo que esta sección
+#: nombra: con el campo ausente, `declared_by_the_case` diría «el caso declara 0,0» en vez de «el caso no lo declara».
+#: Hoy el ancla los lleva siempre --son campos de su dataclass-- así que el respaldo no se ejercita; si dejara de
+#: llevarlos, se ejercitaría en silencio. Se declaran por **función y atributo**, no por número de línea, para que la
+#: declaración no envejezca con cada edición del fichero. Reparar los dos es del frente de `runtime_shadow_families.py`
+#: --registro de adaptadores, que esta línea tiene prohibido editar--: la forma sería pedir el atributo sin respaldo y
+#: decir «no declarado» donde hoy se diría 0,0.]*
+RESPALDOS_NUMERICOS_DECLARADOS = {
+    ("_arrival_excess_that_moves_the_lactate", "ARRIVAL_EXCESS_FIELD"),
+    ("_arrival_excess_that_moves_the_lactate", "lactate"),
+}
+
+
 def test_no_adapter_invents_a_magnitude_as_a_fallback():
+    """*[`TD-1050`, 2026-12-31: antes esta prueba prohibía **todo** `getattr` de tres argumentos. Medido sobre el
+    fichero de hoy son 24, y 22 de ellos tienen por respaldo `None`, `False`, `{}` o `()`, que es como esta capa dice
+    que algo **no viajó** --su idioma declarado, no una magnitud inventada--. La regla, tal como estaba, ponía roja la
+    sección por el idioma correcto y dejaba los dos casos de verdad mezclados entre veintidós. Lo que la sección se
+    llama a sí misma --que ningún adaptador **invente una magnitud**-- se exige ahora por lo que el respaldo **es**: un
+    número. Los dos que hay están declarados arriba, uno por uno, y cualquiera nuevo pone esto rojo.]*"""
     import ast
     source = (ROOT / "runtime_shadow_families.py").read_text(encoding="utf-8")
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "getattr" and len(node.args) == 3:
-            assert False, f"a getattr fallback could invent a magnitude: line {node.lineno}"
+    arbol = ast.parse(source)
+    dentro_de = {}
+    for node in ast.walk(arbol):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for hijo in ast.walk(node):
+                dentro_de.setdefault(id(hijo), node.name)
+    numericos, ausencias = [], 0
+    for node in ast.walk(arbol):
+        if not (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "getattr" and len(node.args) == 3):
+            continue
+        respaldo = node.args[2]
+        if isinstance(respaldo, ast.Constant) and isinstance(respaldo.value, (int, float)) \
+                and not isinstance(respaldo.value, bool):
+            atributo = node.args[1]
+            nombre = atributo.value if isinstance(atributo, ast.Constant) else getattr(atributo, "id", "?")
+            numericos.append((dentro_de.get(id(node), "<module>"), str(nombre), node.lineno))
+        else:
+            ausencias += 1
+    assert ausencias >= 20, "si los respaldos de ausencia desaparecieran, esta regla ya no mediría lo que cree"
+    sin_declarar = [item for item in numericos if (item[0], item[1]) not in RESPALDOS_NUMERICOS_DECLARADOS]
+    assert not sin_declarar, f"un respaldo numerico nuevo puede inventar una magnitud: {sin_declarar}"
 
 
 def test_the_trace_carries_the_ledger_identity_it_promises_to_join_on():

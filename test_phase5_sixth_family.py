@@ -260,8 +260,16 @@ def test_c3_esta_etapa_no_edita_el_nucleo_ni_mueve_su_digesto():
     verdict = ev.core_lineage_verdict()
     assert verdict["active_core_recomputes"] is True
     assert verdict["historical_closure_verifies"] is True
+    # *[`TD-1050`, 2026-12-31: era `len(sources) == 150`, la cifra del día de esta etapa, y hoy son **156** porque
+    # las Enmiendas 6, 7 y 8 añadieron dos fuentes cada una. La igualdad se mantiene en la forma que no envejece: la
+    # cifra de esta etapa **más** exactamente lo que el linaje declara haber añadido desde la Enmienda 5, que es la
+    # que corría cuando se escribió. Una fuente del núcleo que nadie declare sigue poniendo esto rojo, y eso es lo
+    # que la sección protege; la cifra de la etapa se conserva donde se lee.]*
+    import test_stage_scope as _scope
     sources = sorted(path.as_posix() for path in pathlib.Path("clinical_core").rglob("*.py"))
-    assert len(sources) == 150, len(sources)
+    desde = _scope.sources_added_since("PHASE2_AMENDMENT_5")
+    assert len(sources) == 150 + len(desde), (len(sources), 150, len(desde))
+    assert set(desde) <= set(sources), sorted(set(desde) - set(sources))
 
 
 #: Los registros sellados bajo `docs/revision/` que ya existían en el árbol base de este ciclo. Esta etapa no añade

@@ -233,7 +233,12 @@ def test_h1_the_core_the_closed_region_the_human_review_and_every_earlier_record
     # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): THIS cycle produced no V2 candidate and opened no amendment, and that still holds of what it left. An Amendment 3 was opened LATER, by an explicit
     # faculty decision (FD-TONE-10) and for another purpose -- the common vascular tone: what exists under that name is that amendment's own record, which names that decision, and
     # norepinephrine lives only in the two core files that amendment owns.
-    assert not list(REVISION.glob("*V2*")), "no V2 candidate"
+    # *[`TD-1050`, 2026-12-31: era `not list(REVISION.glob("*V2*"))`, que prohibía la **letra** V2 en el nombre de
+    # cualquier registro sellado y envejeció con el primero que otra línea selló por otra razón
+    # (`PHASE13_HUMAN_REVIEW_PACKAGE_V2.json`, la segunda versión de un paquete de revisión humana). La regla se
+    # mide ahora por lo que el registro **dice ser**, en un solo sitio y con su razón: `test_stage_scope`.]*
+    import test_stage_scope as _scope
+    assert _scope.v2_records_that_are_a_candidate_of("FR-G", REVISION) == [], "no FR-G V2 artifact was fabricated"
     third = sorted(path.name for path in list(REVISION.glob("*AMENDMENT_3*")) + list((ROOT / "docs").glob("*AMENDMENT_3*")))
     assert third == ["PHASE2_AMENDMENT_3.json", "PHASE2_AMENDMENT_3.md"] and "FD-TONE" in json.loads((REVISION / "PHASE2_AMENDMENT_3.json").read_text(encoding="utf-8"))["authorized"]
     named = sorted(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "clinical_core").rglob("*.py")) if "norepinephrine" in path.read_text(encoding="utf-8").lower())

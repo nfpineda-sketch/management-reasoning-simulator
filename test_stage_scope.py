@@ -170,3 +170,56 @@ def test_a4_la_regla_falla_cerrado_si_el_linaje_o_el_indice_estuvieran_vacios():
         drift(_A_REAL_BASE, declared=set())
     with pytest.raises(AssertionError):
         drift(_A_REAL_BASE, records=set())
+
+# == 2 · «nadie fabricó un candidato V2 de este escenario» =========================================================
+
+def v2_records_that_are_a_candidate_of(scenario: str, revision=None) -> list:
+    """Los registros sellados con `V2` en el nombre que SÍ serían un candidato de ese escenario.
+
+    *[`TD-1050`, 2026-12-31: dos arneses escribían esto como `not list(REVISION.glob("*V2*"))`, es decir «que no
+    exista ningún registro sellado con V2 en el nombre». Lo que querían decir es más estrecho y es lo que importa:
+    que **nadie fabricó un candidato V2 de FR-G**, el escenario que su revisión dejó abierto. La forma de antes
+    envejece con el primer registro de otra línea que lleve «V2» por otra razón --hoy
+    `PHASE13_HUMAN_REVIEW_PACKAGE_V2.json`, que es la **segunda versión de un paquete de revisión humana** y nombra
+    FR-G sólo como una de las trayectorias que ese paquete lista--. Se mide por lo que el registro **dice ser**: su
+    nombre no junta el escenario con la versión, y su propio `record_type` no se declara candidato de nada. Si
+    alguien sella de verdad un candidato V2 del escenario, con cualquiera de las dos formas, esto lo nombra.]*
+    """
+    import json
+    from pathlib import Path
+    revision = Path(revision) if revision is not None else Path(__file__).resolve().parent / "docs" / "revision"
+    corto = scenario.replace("-", "").replace("_", "").upper()
+    culpables = []
+    for path in sorted(revision.glob("*V2*")):
+        nombre = path.name.replace("-", "").replace("_", "").upper()
+        try:
+            tipo = str(json.loads(path.read_text(encoding="utf-8")).get("record_type") or "")
+        except Exception:
+            tipo = ""
+        declarado = tipo.replace("-", "").replace("_", "").upper()
+        if corto in nombre or (corto in declarado and "CANDIDATE" in declarado):
+            culpables.append(path.name)
+    return culpables
+
+# == 3 · «las fuentes del núcleo son las de mi etapa más lo que el linaje declara» =================================
+
+def sources_added_since(version_id: str) -> tuple:
+    """Las fuentes que el linaje declara añadidas por los miembros **posteriores** a ése, en orden.
+
+    *[`TD-1050`, 2026-12-31: varios arneses fijan «el núcleo tiene N fuentes» para decir que su etapa no lo editó.
+    Ese número sube con cada enmienda que otra línea abre, y entonces el arnés queda rojo por un crecimiento que su
+    propia etapa no causó. La forma que no envejece: la cifra de la etapa **más** lo que el linaje declara haber
+    añadido desde entonces (`amended.added_sources` de cada miembro posterior). Así una fuente nueva que nadie
+    declara sigue poniendo la prueba roja, que es lo que esas secciones protegen de verdad.]*
+    """
+    import json
+    from pathlib import Path
+    import runtime_shadow as rs
+    raiz = Path(__file__).resolve().parent
+    ids = [member.version_id for member in rs.CORE_LINEAGE]
+    assert version_id in ids, f"{version_id} no es un miembro del linaje: {ids}"
+    salida = []
+    for member in rs.CORE_LINEAGE[ids.index(version_id) + 1:]:
+        datos = json.loads((raiz / member.record).read_text(encoding="utf-8"))
+        salida.extend((datos.get("amended") or {}).get("added_sources") or ())
+    return tuple(salida)

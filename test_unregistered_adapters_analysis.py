@@ -147,14 +147,39 @@ def test_d2_los_otros_tres_si_serian_aditivos():
 # -- §5. qué lee el registro ---------------------------------------------------------------------------------------
 def test_e1_los_lectores_de_adapters_estan_contados_y_no_son_la_pantalla():
     """Para que «qué cambiaría registrarlos» sea una lista de lectores y no una impresión."""
+    # *[`TD-1050`, 2026-12-31: antes esto buscaba la **cadena** «ADAPTERS» en el texto del fichero, y eso dejó de
+    # medir lo que dice en cuanto otra línea escribió un registro distinto con un nombre parecido: `P10-01/02`
+    # parametrizó el dominio de autoridad y `runtime_authority.py` tiene ahora su propio `_DOMAIN_ADAPTERS`, que no
+    # es el registro de familias ni lo lee. Un lector del registro se reconoce por **lo que importa y lo que toca**,
+    # no por las letras: se lee con AST el acceso `<módulo>.ADAPTERS` y el `from runtime_shadow_families import
+    # ADAPTERS`. El falso positivo se comprueba abajo por su nombre, para que la distinción quede medida y no
+    # supuesta.]*
+    import ast
     import pathlib
     lectores = []
-    for ruta in pathlib.Path(".").glob("*.py"):
+    for ruta in sorted(pathlib.Path(".").glob("*.py")):
         if ruta.name.startswith("test_") or ruta.name == "runtime_shadow_families.py":
             continue
-        if "ADAPTERS" in ruta.read_text(encoding="utf-8", errors="ignore"):
+        try:
+            arbol = ast.parse(ruta.read_text(encoding="utf-8", errors="ignore"))
+        except SyntaxError:
+            continue
+        lee = False
+        for node in ast.walk(arbol):
+            if isinstance(node, ast.Attribute) and node.attr == "ADAPTERS":
+                lee = True
+            if isinstance(node, ast.ImportFrom) and node.module == "runtime_shadow_families" \
+                    and any(alias.name == "ADAPTERS" for alias in node.names):
+                lee = True
+        if lee:
             lectores.append(ruta.name)
     assert sorted(lectores) == ["runtime_shadow_evidence.py", "runtime_tone_support.py"], lectores
+    # El registro de dominios de la autoridad lleva un nombre parecido y es OTRA cosa: ni importa el registro de
+    # familias ni lo indexa. Medido, para que «no es un lector» sea una medición y no una impresión.
+    autoridad = ast.parse(pathlib.Path("runtime_authority.py").read_text(encoding="utf-8"))
+    assert any(isinstance(node, ast.Name) and node.id == "_DOMAIN_ADAPTERS" for node in ast.walk(autoridad))
+    assert not [node for node in ast.walk(autoridad)
+                if isinstance(node, ast.Attribute) and node.attr == "ADAPTERS"]
     # Y lo que cada uno hace con el registro, medido, es la respuesta entera a «qué cambiaría registrarlos»:
     #   - `runtime_tone_support` cuenta quién declara el lector del soporte de tono, y HOY no lo declara nadie
     #     --ninguno de los seis registrados y ninguno de los cuatro escritos--, así que registrar no lo mueve;

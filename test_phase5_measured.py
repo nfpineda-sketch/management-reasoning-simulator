@@ -136,7 +136,13 @@ def test_p5_m09_el_nucleo_activo_sigue_siendo_el_que_el_linaje_declara_y_se_reca
     import runtime_shadow as rs
     import runtime_shadow_evidence as ev
     verdict = ev.core_lineage_verdict()
-    assert verdict["active_core"] == "PHASE2_AMENDMENT_5"
+    # *[`TD-1050`, 2026-12-31: era `== "PHASE2_AMENDMENT_5"` y hoy el núcleo activo es la Enmienda 8. Un pin al
+    # miembro más nuevo del linaje envejece con cada etapa que otra línea abre; la forma que no envejece es la de
+    # `TD-1000`: que el núcleo activo SEA el que el linaje declara, comprobando además su pertenencia. Lo que la
+    # sección exige --que ese núcleo **recalcule** su digesto y que el cierre histórico verifique-- sigue entero,
+    # abajo, que es lo que hace que esto no sea una igualdad vacía.]*
+    assert verdict["active_core"] == rs.CORE_LINEAGE[-1].version_id
+    assert verdict["active_core"] in {member.version_id for member in rs.CORE_LINEAGE}
     assert verdict["active_core_recomputes"] is True            # las fuentes del núcleo dan su digesto declarado
     assert verdict["historical_closure_verifies"] is True
     assert rs.LIVE_FAMILIES == ("gi_bleed", "opioid")

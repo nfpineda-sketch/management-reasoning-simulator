@@ -235,7 +235,12 @@ def test_i1_the_verdict_is_B_the_rate_alone_does_not_resolve_and_no_v2_candidate
     assert decision["fr_g_v2_candidate"]["generated"] is False
     stored = json.loads((REVISION / "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json").read_text(encoding="utf-8"))
     assert [item["scenario_id"] for item in stored["items"]] == ["FR-A", "FR-B", "FR-C", "FR-D", "FR-E", "FR-F", "FR-G"] and stored["record_digest"] == ftr.PINNED_SET_DIGEST
-    assert not list(REVISION.glob("*V2*")), "no FR-G V2 artifact was fabricated"
+    # *[`TD-1050`, 2026-12-31: era `not list(REVISION.glob("*V2*"))`, que prohibía la **letra** V2 en el nombre de
+    # cualquier registro sellado y envejeció con el primero que otra línea selló por otra razón
+    # (`PHASE13_HUMAN_REVIEW_PACKAGE_V2.json`, la segunda versión de un paquete de revisión humana). La regla se
+    # mide ahora por lo que el registro **dice ser**, en un solo sitio y con su razón: `test_stage_scope`.]*
+    import test_stage_scope as _scope
+    assert _scope.v2_records_that_are_a_candidate_of("FR-G", REVISION) == [], "no FR-G V2 artifact was fabricated"
 
 
 # -- nothing human was reinterpreted, nothing executable moved -------------------------------------------------------------------------------------------
