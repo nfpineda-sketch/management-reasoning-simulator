@@ -15945,3 +15945,268 @@ de la página no contiene `"AttributeError"` ni `"Traceback"`. Hoy pasa. Si algu
 runner que se niega, lo que vería el residente ya no sería un `AttributeError` sino un `ShadowOpenRefused`, que esa
 afirmación **no** cubre. No la ensancho --ensanchar una prohibición por una conducta que no está demostrada es
 exactamente lo que el mandato prohíbe--, pero queda dicho.
+
+## TD-1050 — Los pines a «el miembro más nuevo del linaje» en la cola larga del nivel 3
+
+**CERRADA (2026-12-31) por adaptación declarada.** Nueve fallas de la cola larga eran el mismo defecto de forma que
+`TD-1000` nombró: una prueba fijaba por igualdad de texto la versión del núcleo activo (`== "PHASE2_AMENDMENT_7"`,
+`== "PHASE2_AMENDMENT_5"`), la ruta de su registro, o un censo que sólo crece. Un pin así envejece con **cada** etapa
+que otra línea abre, y abrir la Enmienda 8 las puso rojas todas a la vez sin que nada se rompiera.
+
+Reparadas con las dos formas de `TD-1000`, reusadas y no reinventadas: **pertenencia** al linaje más el digesto o el
+registro que ESE miembro declara (`runtime_shadow.CORE_LINEAGE[-1]`, `member.record`), y **piso** (`>=`) con la
+igualdad medida contra la fuente para un censo monótono. Archivos: `test_authority_halted_by_candidate_lineage.py`
+(a2, a3), `test_candidate_failure_classification.py` (a2), `test_integration_state_report.py` (c2),
+`test_phase3_prior_state_reach.py` (a2), `test_phase3_integration_map.py` (m3), `test_candidate_lab.py` (c1, c2) y
+`test_phase3_tone_titration.py` (m6, que fijaba por texto un import y pasó a comprobación por AST de **uso real**,
+porque el nombre aparecía en un comentario).
+
+Medido al cerrar: el conteo de campos de `CoreProfile` pasó de 78 a **79** con la Enmienda 8, y la igualdad contra
+`dataclasses.fields(CoreProfile)` mantiene la exigencia de que el perfil viaje entero.
+
+**Hallazgo que vale decir:** dos de esas reparaciones convirtieron la prueba en un **control negativo puro** —pasa
+sin la vista previa de certificación y falla con ella—, porque lo que ahora comprueban es el estado real del linaje:
+`test_candidate_failure_classification::test_a2` y `test_integration_state_report::test_c2`. La segunda **no** estaba
+en la lista de controles negativos conocidos.
+
+## TD-1051 — Las guardas de «esta etapa no tocó nada sellado» medían contra el árbol de hoy
+
+**CERRADA (2026-12-31).** Cinco fallas eran una sola: una prueba de etapa comprobaba que su cambio no había tocado el
+núcleo, `validation/` ni un registro sellado midiendo `git diff BASE HEAD` con `HEAD` **el árbol de ahora**, de modo
+que cada etapa posterior que tocara legítimamente cualquiera de esos sitios la ponía roja. La guarda no protegía su
+etapa: protegía el tiempo.
+
+La regla vive ahora en **un** sitio, `test_stage_scope.py` (prefijo `test_`, luego fuera del censo de módulos raíz),
+con las tres maneras legítimas en que el árbol crece escritas donde se leen: el rango **propio** e inmutable de la
+etapa, lo que el **linaje declara** (`OWN`, `REVERSAL` y el `record` de cada miembro, el precedente de `TD-764`) y los
+registros que el índice llama abiertos hasta certificar, que sí se mueven. `drift()` devuelve las ocho clases por
+separado y `problems()` nombra las tres que son falla; falla cerrado si el linaje o el índice llegan vacíos, con
+cuatro controles propios —uno de hoy y tres positivos— que lo comprueban.
+
+Repuntadas: `test_laboratory_write_site.py` (e1), `test_perfusion_authority_domain.py` (h4),
+`test_phase10_bleeding_kinetics.py` (e5, f8) y `test_perfusion_grant.py` (r3, r3b). Medido desde `01e61a07`: 26 rutas
+del núcleo, **26** declaradas por el linaje, 15 registros añadidos, **1** abierto movido
+(`PHASE2_AMENDMENT_7.json`), `validation/` sin tocar y **0** problemas.
+
+## TD-1052 — Los censos de ACS que `TD-1001` no cubrió
+
+**CERRADA (2026-12-31) por repunte declarado.** Misma causa que `TD-1001`, en otros siete archivos: `TD-597`
+(`1e74fed4`) reparó el adaptador de ACS —declaraba **un** caso y le devolvía una referencia fija de la Fase 2— y
+desde entonces los seis pacientes anclan con su propio arribo. Donde la prueba contaba corridas o nombraba casos, la
+cifra se repuntó con el valor anterior y su razón al lado.
+
+Lo medido: `test_consciousness_ceiling.py` (10 → **15** corridas, todas topan en 2, ninguna alcanza 3);
+`test_lactate_oxygen_decoupling.py` (8 exceso / 2 basal → **7** exceso / **8** basal, con los seis casos de ACS
+nombrados uno por uno); `test_consciousness_channels.py` (ACS sale del `F` completo —su máximo es 0,985— y de la
+conjunción en cero, y el testigo de «el máximo separa lo que el mínimo junta» pasa a `pulmonary_embolism_61m`,
+mínimo 0,000 y máximo 1,000, medido); `test_opioid_live_shadow.py` y `test_management_generalization.py` (el
+contraste que mantiene a ACS fuera no es cuántos casos declare su adaptador, sino que la familia **no está viva** y
+que el adaptador **no lee el encuentro**: las dos cosas se siguen exigiendo); y
+`management_generalization_record.py`, cuyo propio encabezado dice que el registro «no puede quedar viejo» porque la
+prueba lo recalcula (cinco parámetros de sonda sintética → **uno**; cinco canales movidos por ACS → **tres**,
+`['L', 'P', 'sympathetic_drive']`).
+
+**Residuo declarado, el mismo de `TD-1001`:** estos censos dependen del registro de adaptadores
+(`runtime_shadow_families.py`), que es frente de otra línea. Lo que lo cerraría es que el censo se publique como dato
+y los arneses lo lean de ahí.
+
+## TD-1053 — El oxígeno ya no baja el lactato en ACS porque ese arribo declara su lactato como la basal
+
+**ABIERTA (2026-12-31) · DECISIÓN CLÍNICA, no tomada aquí.** Con el arribo propio del paciente, los seis casos de ACS
+declaran el lactato de llegada como la **basal del aclaramiento** (`arrival_lactate_excess = 0,0`; basal 3,1 =
+llegada 3,1), así que no hay exceso que aclarar y el lactato **no se mueve** con oxígeno: 3,1 en los dos brazos a los
+120 minutos. La referencia fija de la Fase 2 sí traía un exceso, y por eso antes bajaba.
+
+No es una regresión de la vía: la cadena entrega → lactato está intacta y las dos hemorragias digestivas siguen
+aclarando. `test_management_causality.py::test_c8` exige ahora lo que el modelo sostiene —que el lactato **no
+empeora** con oxígeno— y **comprueba la razón en el dato** (`arrival_lactate_excess == 0` y basal = llegada), en vez
+de suponerla; las demás mitades de la sección —SpO₂ y entrega suben, la presión no sube, y la huella en la presión es
+un orden de magnitud menor que la de la reperfusión— se siguen exigiendo enteras.
+
+**Lo que lo cerraría**: una decisión docente sobre si los seis casos de ACS deben declarar un exceso de lactato de
+llegada. Declararlo exige **elegir una magnitud por paciente**, que no se inventa aquí. La misma pregunta está medida
+en `test_lactate_oxygen_decoupling.py`, que la deja escrita con las quince corridas al lado.
+
+## TD-1054 — `_t` usado sin import en dos sitios de `app.py`
+
+**CERRADA (2026-12-31) · defecto real de la aplicación.** `bff48789` (2026-12-23, `TD-479`) cambió `st.error(str(exc))`
+por `st.error(_t(str(exc)))` en 34 sitios de 13 módulos y en `app.py` **no dejó el import**: los otros doce lo tenían a
+nivel de módulo. Los dos sitios de `app.py` —dentro de `generate_problem_config` y de `begin_repeat_encounter`— son
+funciones que importan sus dependencias dentro, así que el `NameError` sólo salta cuando el error que se quería
+traducir **ocurre**: una pantalla que falla al generar un problema o al repetir un encuentro mostraba una traza en vez
+del mensaje. Reparado en la fuente, con el import junto a los que ya había en cada función.
+
+## TD-1055 — El selector de bloques de verificación no reconocía el enumerador compartido del árbol
+
+**CERRADA (2026-12-31).** `TD-822` (`95ee47d4`, 2026-12-30) centralizó la enumeración del árbol en
+`test_tree_sources.python_files` para no contar los worktrees de los agentes, y dieciséis arneses dejaron de escribir
+`rglob("*.py")` en su texto. El selector derivaba la lista de arneses de censo buscando esos patrones, así que once
+archivos **salieron** de la lista sin que nadie lo decidiera, entre ellos los dos que su propio control exige.
+
+Reparado donde se lee: `PATRONES_DE_CENSO` pasa de 4 a 5 patrones añadiendo el enumerador compartido, con su razón al
+lado. Medido: la lista derivada pasa de **41** a **52** de 970 archivos, y los 11 que vuelven son exactamente los que
+enumeran el árbol por el enumerador compartido.
+
+## TD-1056 — La resolución de la cantidad del laboratorio sólo quitaba `state:`
+
+**CERRADA (2026-12-31) · defecto real, reparado en la fuente.** Mismo defecto que `TD-1004` cerró en la matriz, y en
+otra capa: `candidate_lab/source_effect._quantity_of` quitaba un único prefijo, escrito a mano, cuando el laboratorio
+declara **cuatro** (`state:`, `gas:`, `setting:`, `label:`). Una clave prefijada nunca coincide con el nombre con que
+la capa declarada publica la cantidad, así que la celda del panel decía «no publicó serie para esta cantidad»
+**aunque la publicara** —un enunciado falso en un panel que alguien revisa—. Medido sobre el par de la hemorragia
+digestiva: le pasaba a `respiratory_support` (`setting:fio2`), cuya serie `fio2` sí viaja. Los prefijos se leen ahora
+de `bedside`; si el laboratorio añade uno, esta capa lo quita sin tocarse.
+
+**Residuo declarado · DECISIÓN DE DISEÑO del laboratorio, no tomada aquí:** una clave `label:` **no** nombra una
+cantidad publicada, sino la **palabra**, y el número que esa palabra traduce se llama de otro modo
+(`consciousness_level`, `crt_s`). Hacer que el panel compare ese número exige el puente palabra → número, que esta
+capa no tiene y que no se inventa aquí; el precedente de cómo se mide está en `TD-1004`, con una sonda al constructor
+de etiquetas. Mientras no se decida, la celda lo **dice**: que el campo es una palabra, que la capa publica el número
+bajo otro nombre, y que comparar ese número está por decidir.
+
+## TD-1057 — La concesión de perfusión no se re-ligó al abrirse la Enmienda 8
+
+**ABIERTA (2026-12-31) · frente ajeno, diagnosticada y no tocada.** `perfusion_view/grant.py` declara
+`CORE_VERSION = "PHASE2_AMENDMENT_7"` y el núcleo activo es la Enmienda 8, así que
+`test_perfusion_authority_domain.py::test_g1` queda roja. Las aperturas anteriores sí re-ligaron sus concesiones —la
+Enmienda 6 llevó la de presión a V10, la de norepinefrina a V8 y el par a su cuarta re-ligación; la Enmienda 7, a V11,
+V9 y la quinta—, y ésta no re-ligó la de perfusión.
+
+Aquí **no** se repara: re-ligar una concesión está fuera del alcance de esta línea, que tiene prohibido tocar
+concesiones, y además es la clase de cambio que pide decisión docente. Lo que lo cerraría es una **re-ligación pura de
+linaje** de la concesión de perfusión, igual que las anteriores: misma instantánea, mismos casos, sólo el linaje.
+
+## TD-1058 — La capa de tono revienta en vez de saltar cuando el linaje refusa
+
+**ABIERTA (2026-12-31) · previa a esta línea, declarada y no reparada.** Sin la vista previa de certificación,
+`test_phase3_tone_titration.py` no deja **tres** pruebas saltadas sino tres **errores**: `with_tone_support` devuelve
+`ToneSupportUnavailable` cuando el linaje activo no está certificado, `runner.anchors` queda `None` y la prueba muere
+con `AttributeError: 'NoneType' object has no attribute 'arrival_mechanics_efficiency'` antes de llegar a su propia
+compuerta. Pruebas hermanas de otros archivos sí saltan limpio con la razón declarada («declared state of an amendment
+under certification and not a defect»).
+
+Importa porque un error y un salto no se leen igual: el error parece un defecto del simulador y no lo es. Lo que lo
+cerraría es que esas tres pidan el soporte por la misma compuerta que las demás, o que la capa devuelva el refuso
+donde la prueba lo pueda leer. No se hizo aquí: son pruebas de un archivo cuyo `test_f1` es además el caso de
+`TD-1059`.
+
+## TD-1059 — Los números de ACS de la sonda de tono difieren del registro sellado
+
+**ABIERTA (2026-12-31) · exigiría sellar un registro sucesor, que esta línea no hace.**
+`test_phase3_tone_titration.py::test_f1` compara la sonda multiescenario con el registro sellado
+`docs/revision/PHASE3_COMMON_TONE_PROBES.json`. Media causa se cerró aquí: el arnés medía ACS sobre `cases[0]` del
+adaptador, que con `TD-597` dejó de ser `acs_70f_left_main` —el caso que el registro declara— y pasó a ser
+`acs_54m_inferior`; ahora el caso se **lee del propio registro sellado** (`family_probes[familia]["case_id"]`), con
+respaldo al primero.
+
+Con el caso correcto los números **siguen** difiriendo: `map_without` 77,7489 frente a 77,9869 y `map_gain` 10,0937
+frente a 10,1096, con los minutos 10 y 30 más separados. Es la consecuencia esperada de que el paciente ancle con su
+propio arribo en lugar de con la referencia fija. Cerrarlo exige **sellar un registro sucesor** de esa sonda, que es
+la misma clase de cambio excluida para `test_integration_level_figures_successor::test_b7`: no se hace aquí.
+
+## TD-1060 — El entorno instalado se adelantó al `requirements-lock.txt`
+
+**ABIERTA (2026-12-31) · deriva de entorno, NO un defecto del repositorio.**
+`test_verificacion_executor.py::test_n4` compara lo instalado con el lock y hoy más de veinte paquetes son más nuevos
+(altair 6.3.0 → 6.4.0, pandas 3.1.1 → 3.1.2, starlette 1.10.0 → 1.11.2, uvicorn 0.54.0 → 0.58.0, entre otros). El lock
+es el entorno de referencia **congelado** y re-pincharlo al entorno de hoy sería invertir la dirección de la
+comprobación: el mecanismo declarado para una máquina que no es la de referencia es
+`MRS_NUMERIC_REFERENCE_ENVIRONMENT=no`, ya listado en las omisiones por configuración del verificador. Se deja
+nombrada para que nadie la lea como regresión.
+
+## TD-1061 — Lo que la lista de controles negativos conocidos no decía
+
+**CERRADA (2026-12-31) por medición.** Antes de reparar nada, las 60 fallas de la cola larga se corrieron **sin** la
+vista previa de certificación, que es lo que distingue un defecto de un control negativo. El resultado no coincide con
+la lista de controles negativos que se manejaba, en las dos direcciones, y ambas cosas valen decirse:
+
+* **Cinco** pasan sin la vista previa y fallan con ella, luego su rojo es su trabajo y no se tocan:
+  `test_arrival_heart_rate_decomposition::test_e1`, `test_authority_halted_by_candidate_lineage::test_a1`, `::test_b1`
+  y `::test_b2`, y `test_authority_transfer_itinerary::test_b2`.
+* **Cuatro** quedan **saltadas** sin la vista previa, porque su propia compuerta refusa con la razón declarada: no son
+  controles negativos, son pruebas que sólo corren bajo la vista previa y bajo ella fallan de verdad
+  (`test_phase3_prior_state_reach::test_a2`, `test_phase3_tone_review_records::test_c2`, `::test_c3`, `::test_c3b`).
+* **Una** que la lista daba por control negativo **no lo es**: `test_phase3_tone_titration::test_f1` no pasa sin la
+  vista previa, **revienta** (`TD-1058`), y su contenido es el de `TD-1059`.
+* **Dos** se **volvieron** controles negativos puros al repararlas, porque pasaron a comprobar el estado real del
+  linaje: `test_candidate_failure_classification::test_a2` y `test_integration_state_report::test_c2`. La segunda no
+  estaba en la lista.
+* **Una** más, ajena a esta línea y avisada por el coordinador, volvió a serlo: `test_phase12_gi_matrix::test_h1`.
+
+## TD-1062 — Una guarda que no miraba nada dentro de un worktree de agente
+
+**CERRADA (2026-12-31) · defecto real, reparado en la fuente, en dos sitios.** El barrido que mide «quién podría leer
+la PaCO2» (`test_phase12_families_analysis.who_could_read_it`) y la guarda que mide «ningún lector de la aplicación lee
+la región del laboratorio» (`test_laboratory_write_site::test_d4`) se saltaban las copias del repositorio que un agente
+tiene abiertas comprobando `".claude"` sobre la ruta **absoluta**. Cuando el árbol medido **es** una de esas copias
+—que es donde corre un agente— la condición es cierta para todos los archivos y el barrido no mira ninguno.
+
+Lo medido: el primero devolvía **cero** importadores de las dos capas en un árbol donde hay trece; el segundo pasaba
+**por construcción**, con las dos listas vacías porque no se miraba nada. Ahora el filtro se mide relativo a la raíz
+del árbol —que es lo que quería decir— y cada barrido lleva un control de que no se quedó vacío, de modo que una
+guarda que no mire nada vuelva a fallar en vez de pasar.
+
+**Esto explica una anomalía que otra línea ya había registrado sin explicación:** la nota del 2026-12-30 en
+`docs/PHASE12_FAMILY_QUEUE_AND_PACO2.md` dice que la huella publicada «no reproducía ni en su propia rama».
+`8e8d4d44…` es el valor del barrido **vacío** y `64f3da88…` el de un árbol limpio. Con el filtro arreglado las dos
+clases de árbol dan el mismo número, y la huella pasa a `53a1ddb3…`: la única diferencia real frente a `64f3da88…` es
+que un arnés más —de prueba, de la línea del candidato del asma— importa la capa que publica la PaCO2. Fuera del
+código de prueba siguen siendo **cero** lectores en las dos capas, que es lo que el documento afirma.
+
+## TD-1063 — Tres inventarios del estado mental que se ampliaban a mano
+
+**CERRADA (2026-12-31) por regla medida.** Tres guardas decían lo mismo de tres maneras: una lista o un contador
+escrito a mano que cada línea nueva que nombra `mental_status` obliga a ampliar, y que ya llevaba tres o cuatro
+revisiones declaradas (`P3-211`, `TD-456`, `TD-491`, `FD-AUTHNE-01`, `P3-558`).
+
+* `test_phase3_dormant_record`: el delta iba por +1/+1, +2/+3, +4/+7. Medido hoy, 66 módulos con uso sintáctico, 153
+  sitios y 10 de sólo texto frente a 58, 136 y 9 del registro sellado. El delta se **mide**: el inventario sintáctico
+  sólo puede crecer, los lectores **ejecutables** del observable vivo no se mueven (32) y la tabla de lectores se
+  compara byte a byte, que es donde un lector de verdad aparecería. Medido al cerrarlo: la tabla y las cuatro
+  secciones de lectores son idénticas al registro sellado, que **no** se regenera.
+* `test_phase3_gi_preauthority_review`: harían falta **doce** sitios más, con otros **dos** que se MOVIERON —`TD-597`
+  llevó la lectura del arribo redactado de `phase5_families/arrival.py` a `runtime_shadow_families.py`, con la misma
+  clase, el mismo sitio y la misma consecuencia palabra por palabra—. La identidad se compara por una regla: ningún
+  sitio declarado desaparece sin un gemelo idéntico, un sitio nuevo no puede ser lector del encuentro vivo (o no es
+  ejecutable, o lee el arribo **redactado** del banco), y el censo de lectores vivos no cambia ni en total ni por clase.
+* `test_phase3_tone_review_records::test_c2`: seis módulos raíz posteriores al 2026-11-18 que faltaban en la lista de
+  declarados, nombrados uno por uno con su fecha de alta en el árbol. Es el patrón de `TD-180`.
+
+## TD-1064 — El escenario de ACS de dos registros sellados ya no reproduce
+
+**ABIERTA (2026-12-31) · exigiría sellar un registro SUCESOR, que esta línea no hace.** Con el arribo propio de cada
+paciente de ACS (`TD-597`), tres registros sellados dejan de reproducirse y las cuatro pruebas que lo comprueban
+quedan rojas. En los tres el contenido medido es correcto hoy y lo que falla es que **el registro es anterior**:
+
+* `PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json` (`test_phase3_tone_review_records::test_c3`, `::test_c3b`): de
+  los cinco escenarios sólo **ACS** no reproduce; FR-F, la sonda sintética, el edema y la embolia sí.
+* `PHASE3_COMMON_TONE_PROBES.json` (`test_phase3_tone_titration::test_f1`, ver `TD-1059`): los números de ACS difieren
+  en el cuarto decimal (`map_without` 77,7489 frente a 77,9869).
+* `PHASE3_WORKSHOP_ANCHORING.json` (`test_case_workshop_anchoring::test_a1`): el contenido reproduce **entero**; lo que
+  cambió es el digesto del **código generador**, porque `TD-597` tocó `phase5_families/arrival.py`. Tres rutas de
+  diferencia y ninguna es una medición.
+* `PHASE3_TRAJECTORY_PACKAGE.json` (`test_trajectory_package::test_a1`): reproduce salvo **dos decisiones clínicas
+  nuevas** (`C-D25`, `C-D27`, de «las cinco direcciones clínicas del 2026-12-30») que otra línea registró después y
+  que el constructor recoge con razón.
+
+El propio repositorio dice qué haría falta: un registro generado es inmutable y una representación nueva es un
+**registro sucesor** (`FD-RECORD-01..04`, `docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md`); `test_c3b` lo exige
+explícitamente. Sellar un sucesor de un conjunto que **una persona docente ya revisó** no es una reparación de código:
+es una decisión de quien es dueño de ese registro. Es la misma clase que quedó fuera para
+`test_integration_level_figures_successor::test_b7`.
+
+## TD-1065 — `app.py` ya no es byte a byte el de `demo-estable`
+
+**ABIERTA (2026-12-31) · DECISIÓN DE DESPLIEGUE, no tomada aquí.** `test_deployment_runbook::test_g1` comprueba que
+los cinco archivos que el runbook cita son idénticos entre `demo-estable` (`b3c9c58a`) y la cabeza de desarrollo,
+porque el runbook describe lo que la demostración sirve. Hoy **`app.py` diverge**: 104 inserciones y 4 supresiones.
+
+La guarda está haciendo su trabajo y el aviso es correcto. Medido, para que no se confunda de dueño: **96 de esas 100
+inserciones son anteriores a esta línea** y vienen de cuatro integraciones de otras líneas (`23b952e3`, `3617afc2`,
+`6e595f8c`, `92cdc1f6`); las **8** restantes son de esta cola larga y son el import que faltaba de `TD-1054`, un
+defecto de la aplicación. Sin ese arreglo la prueba estaría roja igual.
+
+**Lo que lo cerraría**: o actualizar `demo-estable` y la huella que el runbook nombra —un **despliegue**, que esta
+línea tiene expresamente prohibido—, o una decisión docente de que el runbook describa una cabeza distinta. Mientras
+tanto conviene dejarla roja: taparla sería apagar precisamente el aviso de que la demostración y el desarrollo se
+separaron.

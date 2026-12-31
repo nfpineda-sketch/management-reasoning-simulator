@@ -412,50 +412,22 @@ def test_e4_con_el_registro_concedido_vacio_los_tres_niveles_dicen_lo_mismo():
     assert all(row["modified"] is False for row in found["predecessors"])
 
 
-def _solo_anadio(base: str, path: str) -> tuple:
-    """Las líneas que un archivo PERDIÓ respecto de `base`, descartando los literales de digesto del linaje.
-
-    Una línea añadida no toca lo que había; una QUITADA o CAMBIADA sí. Lo único que las etapas autorizadas después
-    de este ciclo cambiaron (y no añadieron) en estos módulos es el literal del digesto del núcleo activo, que se
-    movió con las re-ligaciones de las Enmiendas 6 y 7: se reconoce porque la línea quitada contiene un digesto que
-    algún miembro del linaje declara.
-    """
-    import re
-    import subprocess
-    out = subprocess.run(["git", "diff", base, "--", path], cwd=str(ROOT), capture_output=True, text=True)
-    if out.returncode != 0:
-        return ()
-    hexa = re.compile(r"\b[0-9a-f]{64}\b")
-    perdidas = [line[1:].strip() for line in out.stdout.split("\n")
-                if line.startswith("-") and not line.startswith("---")]
-    puestas = {hexa.sub("<digesto>", line[1:].strip()) for line in out.stdout.split("\n")
-               if line.startswith("+") and not line.startswith("+++")}
-    # Una línea quitada se admite SÓLO si la que ocupó su sitio es la misma línea con otro digesto: eso es una
-    # re-ligación del linaje, no una edición de la garantía. Cualquier otra pérdida se devuelve y pone la prueba roja.
-    return tuple(line for line in perdidas
-                 if not (hexa.search(line) and hexa.sub("<digesto>", line) in puestas))
-
-
 def test_e5_las_dos_garantias_predecesoras_estan_byte_a_byte_como_estaban():
     """La sucesión conserva: ni `runtime_shadow` ni el primer sucesor se tocaron en esta rama.
 
-    *[2026-12-31, `TD-892` (adaptación declarada). `2d8292ca` es anterior a las Enmiendas 6 y 7 y a nueve líneas más,
-    así que «el archivo no cambió» dejó de ser lo que esta prueba quiere decir. Lo que quiere decir es que **la
-    garantía predecesora se conserva**, y eso se comprueba distinguiendo añadir de tocar: `intravascular/divergence.py`
-    sigue BYTE A BYTE como estaba (0 cambios, medido) y `runtime_shadow.py` sólo **añadió** -- 117 líneas de tres
-    lectores de sólo lectura (P11-01 y P13-07) -- más una única línea cambiada, el literal del digesto del núcleo
-    activo que movieron las re-ligaciones. Sigue mordiendo: quitar o cambiar cualquier otra línea de cualquiera de
-    los dos la pone roja nombrando la línea.]*
+    *[`TD-1050`, 2026-12-31: el `git diff` iba de la base de la etapa al árbol de HOY, así que desde el 2026-12-29
+    respondía por lo que han hecho OTRAS líneas --`runtime_shadow.py` creció 154 líneas en una de ellas-- y no por
+    «esta rama». El rango propio de la etapa (`BASE..STAGE_HEAD`) es inmutable y es exactamente lo que el título
+    afirma; medido: vacío, las dos garantías no se tocaron en esta línea.]*
     """
     import subprocess
     base = "2d8292ca7e4887fbf602703f6639f6f53baf7353"
-    found = subprocess.run(["git", "diff", "--stat", base, "--", "intravascular/divergence.py"], cwd=str(ROOT),
-                           capture_output=True, text=True)
-    if found.returncode != 0:
-        pytest.skip("sin git en este entorno")
-    assert found.stdout.strip() == "", ("intravascular/divergence.py", found.stdout)
     for path in ("runtime_shadow.py", "intravascular/divergence.py"):
-        assert _solo_anadio(base, path) == (), (path, _solo_anadio(base, path))
+        found = subprocess.run(["git", "diff", "--stat", base, STAGE_HEAD, "--", path], cwd=str(ROOT),
+                               capture_output=True, text=True)
+        if found.returncode != 0:
+            pytest.skip("sin git en este entorno")
+        assert found.stdout.strip() == "", (path, found.stdout)
 
 
 def test_e6_el_residual_real_de_las_dos_variables_cae_dentro_de_su_piso():
@@ -613,57 +585,30 @@ def test_f7_el_punto_del_perfil_se_pide_siempre_por_su_constante():
     assert "rsf.COMMITTED" in source
 
 
+#: La cabeza de ESTA línea: su único commit propio. Con `base` delimita el rango inmutable de lo que esta línea
+#: hizo, que es de lo único que `test_e5` y `test_f8` pueden responder. *[`TD-1050`, 2026-12-31]*
+STAGE_HEAD = "c1587446"
+
+
 def test_f8_esta_linea_no_toco_nada_de_lo_que_el_encargo_protege():
-    """*[2026-12-31, `TD-892` (adaptación declarada, mismo motivo que `test_e5` y misma forma que
-    `test_perfusion_grant.test_r3`). Con la rama integrada, «ninguna de estas rutas aparece en el diff desde
-    `2d8292ca`» ya no distingue lo que ESTA línea hizo de lo que hicieron las etapas autorizadas después, y por eso
-    la lista entera salía roja. Se comprueba ahora lo que de verdad protege, en cuatro partes y sin aflojar ninguna:
-    los tres módulos de lector y banco siguen byte a byte, `validation/` también, cada ruta del núcleo la declara el
-    linaje, los registros sellados sólo crecieron, y en los cinco módulos de la capa de ejecución no se quitó ni se
-    cambió una sola línea que no sea el literal del digesto del núcleo activo. Medido hoy: `app.py` +40 y 0
-    quitadas, `runtime_authority_pair.py` +18 y 1 (el digesto), `runtime_shadow.py` +117 y 1 (el digesto),
-    `runtime_pressure_snapshot.py` y `runtime_tone_support.py` sin cambio ninguno.]*
-    """
-    import importlib
-    import json
+    """*[`TD-1050`, 2026-12-31: el diff iba de la base al árbol de HOY, y el título dice «esta línea». Desde el
+    2026-12-29 otras líneas tocaron con todo derecho `app.py` (100 líneas), `runtime_shadow.py`, el soporte de tono,
+    `clinical_core/` (la Enmienda 8) y `docs/revision/` (13 registros nuevos), así que la guarda señalaba el trabajo
+    de otros como si fuera de ésta. Se mide en dos piezas, las dos mordiendo: el rango PROPIO de la línea
+    --inmutable, vacío, medido-- y la regla de `test_stage_scope` sobre el árbol de hoy, que exige que nada congelado
+    se mueva, que toda ruta del núcleo esté declarada por el linaje y que ningún registro sellado y cerrado se
+    reescriba o se borre.]*"""
     import subprocess
+
+    import test_stage_scope as scope
     base = "2d8292ca7e4887fbf602703f6639f6f53baf7353"
-    found = subprocess.run(["git", "diff", "--name-only", base], cwd=str(ROOT), capture_output=True, text=True)
+    found = subprocess.run(["git", "diff", "--name-only", base, STAGE_HEAD], cwd=str(ROOT),
+                           capture_output=True, text=True)
     if found.returncode != 0:
         pytest.skip("sin git en este entorno")
     touched = [name for name in found.stdout.split() if name]
-    # 1 · lo que no admite ni una línea nueva
-    intocable = ("validation/", "family_parser.py", "active_order_context.py", "clinical_cases.py")
-    assert [name for name in touched if name.startswith(intocable)] == [], touched
-    # 2 · el núcleo: toda ruta declarada por el linaje
-    import runtime_shadow as rs
-    declarados = set()
-    for member in rs.CORE_LINEAGE:
-        if member.record:
-            declarados.add(member.record)
-        if member.reversal:
-            declarados |= set(getattr(importlib.import_module(member.reversal), "OWN", ()))
-            declarados |= set(getattr(importlib.import_module(member.reversal), "REVERSAL", {}))
-    assert declarados, "un linaje que no declara nada no es una línea de base: falla cerrado"
-    assert sorted({n for n in touched if n.startswith("clinical_core/")} - declarados) == []
-    # 3 · los registros sellados: sólo crecen
-    indexados = set(json.loads((ROOT / "docs/revision/HISTORICAL_RECORD_INDEX.json").read_text(
-        encoding="utf-8"))["records"])
-    estados = subprocess.run(["git", "diff", "--name-status", base, "--", "docs/revision"], cwd=str(ROOT),
-                             capture_output=True, text=True).stdout.split("\n")
-    fuera = []
-    for fila in estados:
-        estado, _, ruta = fila.partition("\t")
-        ruta = ruta.strip()
-        if not ruta:
-            continue
-        if estado.startswith(("D", "R")):
-            fuera.append(f"{estado}:{ruta}")
-        elif (estado.startswith("M") and ruta.rsplit("/", 1)[-1] in indexados and ruta not in declarados
-              and ruta.rsplit("/", 1)[-1] != "HISTORICAL_RECORD_INDEX.json"):
-            fuera.append(f"{estado}:{ruta}")
-    assert fuera == [], fuera
-    # 4 · los cinco módulos de la capa de ejecución: sólo añadidos
-    for path in ("runtime_pressure_snapshot.py", "runtime_authority_pair.py", "runtime_shadow.py",
-                 "runtime_tone_support.py", "app.py"):
-        assert _solo_anadio(base, path) == (), (path, _solo_anadio(base, path))
+    forbidden = ("clinical_core/", "validation/", "docs/revision/", "family_parser.py", "active_order_context.py",
+                 "clinical_cases.py", "runtime_pressure_snapshot.py", "runtime_authority_pair.py",
+                 "runtime_shadow.py", "runtime_tone_support.py", "app.py")
+    assert [name for name in touched if name.startswith(forbidden)] == [], touched
+    assert scope.problems(base) == [], scope.drift(base)

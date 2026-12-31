@@ -252,8 +252,18 @@ def test_k6_the_four_states_are_all_reached_and_each_one_is_named_with_its_candi
     # no es «no evaluable en este encuentro» --no había campo-- sino «el registro no lleva nada donde estaría»,
     # porque el campo existe y nadie lo llena (`FD-GREEN-26`). Las cuatro siguen alcanzadas, que es lo que esta
     # prueba protege, y **ninguna es un puntaje**; la suma de las cuatro no se movió.
-    assert report["behavior_states_reached"] == {cb.OBSERVED: 13, cb.NOT_OBSERVED_WITH_OPPORTUNITY: 1,
-                                                 cb.NOT_ASSESSABLE: 4, cb.INSUFFICIENT: 3}
+    # 2026-12-31 (`TD-1050`), conteo actualizado: **12** · 1 · **5** · 3, y eran 13 · 1 · 4 · 3. UN comportamiento
+    # pasó de `OBSERVED` a `NOT_ASSESSABLE`, y es `R3-01·b2`. La causa es declarada y ajena: `a1f8ac25` (2026-12-30),
+    # de la línea de currículo y Management Trace, implementó la tercera afirmación del mandato --«registrar una
+    # decisión o una reevaluación no demuestra que el residente comprende sus consecuencias»-- **derivando** el
+    # conjunto débil de las propias declaraciones del repositorio, y midió su efecto en su propio mensaje: «30
+    # vinculados y 3 huecos → 29 y 4», «el único comportamiento que se mueve es R3-01·b2», con la consecuencia
+    # material de que «la equifinalidad de R3-01 deja de demostrarse entera (2 de 3), con el tercero
+    # NOT_ASSESSABLE_IN_THIS_ENCOUNTER en los cuatro manejos». Bajar aquí vuelve a ser el efecto buscado y no una
+    # pérdida. Las cuatro siguen alcanzadas, que es lo que esta prueba protege, **ninguna es un puntaje**, y la suma
+    # de las cuatro no se movió.
+    assert report["behavior_states_reached"] == {cb.OBSERVED: 12, cb.NOT_OBSERVED_WITH_OPPORTUNITY: 1,
+                                                 cb.NOT_ASSESSABLE: 5, cb.INSUFFICIENT: 3}
     assert sum(report["behavior_states_reached"].values()) == 21
     where = {}
     for found in report["flows"]:
@@ -273,8 +283,11 @@ def test_k6_the_four_states_are_all_reached_and_each_one_is_named_with_its_candi
     #     campo EXIGIDO y que la orden acompañe sin sustituirlo;
     #   · `CC-R2-04-PULMONARY-EMBOLISM:R2-04·b3` entra, y es el mismo movimiento que `test_k6c` mide: pretende
     #     observar razonamiento y sus campos son de otra clase de observación.
+    # `TD-1050` (2026-12-31): `CC-R3-01-BRADYCARDIA:R3-01·b2` se suma a este conjunto por la causa declarada y ajena
+    # que explica el conteo de arriba (`a1f8ac25`). Los tres que ya estaban siguen estando, cada uno con su candidato.
     assert where[cb.NOT_ASSESSABLE] == {"CC-R1-06-HYPOGLYCEMIA:R1-06·b1", "CC-R1-06-HYPOGLYCEMIA:R1-06·b2",
-                                        "CC-R2-04-PULMONARY-EMBOLISM:R2-04·b3"}
+                                        "CC-R2-04-PULMONARY-EMBOLISM:R2-04·b3",
+                                        "CC-R3-01-BRADYCARDIA:R3-01·b2"}
     assert where[cb.INSUFFICIENT] == {"CC-R2-03-ACS:R2-03·b2"}
     # y las dos que volvieron lo hicieron por la casilla del razonamiento, no por el libro de órdenes
     gi_vuelto = next(item for item in report["flows"] if item["candidate"] == "CC-R2-01-GI-BLEED")

@@ -11,7 +11,24 @@ cambia lo que ve el residente, no toca el lector, `clinical_core/`, `family_engi
 
 **Dónde está la medición.** `test_phase12_families_analysis.py` (capa de **sólo lectura**, prefijo `test_` a
 propósito para quedar fuera del censo de módulos raíz) y su arnés `test_phase12_families.py` (40 pruebas).
-Huella de `measured()`: `64f3da88084501a167c5bbe2089b860f880d49cedf0f48bcb2a8b5b36c9d70b1
+Huella de `measured()`: `53a1ddb38b772b20d56cee2d7380d94a30e2b48600b79716cd8aa4f94fdcca53
+>
+> *[2026-12-31, `TD-1062` · POR QUÉ LA HUELLA SE MOVIÓ Y POR QUÉ LA ANOMALÍA DE ABAJO QUEDA EXPLICADA. La huella
+> anterior era `64f3da88…`. Dos cosas, medidas y separadas:
+>
+> 1. **Un defecto de medición, reparado en la fuente.** El barrido de «quién podría leer la PaCO2» se saltaba las
+>    copias del repositorio que un agente tiene abiertas con `".claude" in path.parts` sobre la ruta **absoluta**.
+>    Cuando el árbol medido ES una de esas copias —que es donde corre un agente— esa condición es cierta para TODOS
+>    los archivos, así que el barrido no miraba ninguno y devolvía **cero** importadores de las dos capas. Eso es
+>    exactamente la anomalía que la nota de abajo registró sin explicación: `8e8d4d44…` es el valor que da el barrido
+>    **vacío** y `64f3da88…` el que daba un árbol limpio. Ahora el filtro se mide relativo a la raíz del árbol y un
+>    control exige que el barrido no se quede vacío, así que las dos clases de árbol dan el mismo número.
+> 2. **Un importador más, y es de prueba.** Con el barrido arreglado, la única diferencia real frente a `64f3da88…` es
+>    que `test_asthma_distress_candidate_analysis.py` —de la línea del candidato del asma, que esta página ya cita en
+>    §6.2— importa ahora la capa que publica la PaCO2. Lo que este documento afirma **no cambia**: fuera del código de
+>    prueba sigue habiendo **cero** lectores, en las dos capas, y por eso la PaCO2 no llega a ninguna pantalla.
+>
+> Ninguna de las seis cifras de ninguna familia se movió: las otras 16 claves de `measured()` son idénticas.]*
 >
 > *[2026-12-30, al integrar: la huella publicada al escribir este documento era `8e8d4d44aeac…`, que **no reproducia ni en su propia rama** --medido en un worktree limpio de `8169d389`, donde `fingerprint()` ya daba la de arriba: se midio, se siguio trabajando y no se actualizo--. La de arriba es la que el arbol mide. Que no tapa ninguna cifra esta medido aparte: las **17** claves de `measured()` son identicas byte a byte entre esa rama y el arbol integrado, asi que la integracion no movio ninguna de las seis cifras de ninguna familia.]*`.
 

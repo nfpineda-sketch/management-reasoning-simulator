@@ -169,9 +169,16 @@ def test_d3_no_registered_grant_names_a_laboratory_field():
 def test_d4_no_reader_of_the_application_reads_the_region():
     """Medido por AST sobre todo el árbol: nadie importa el paquete y nadie nombra la clave."""
     readers, namers = [], []
+    # *[`TD-1062`, 2026-12-31: `".claude" in str(path)` se cumplía para TODOS los archivos cuando el árbol medido es
+    # una copia que un agente tiene abierta bajo `.claude/worktrees/`, y entonces este barrido no miraba nada y las
+    # dos listas salían vacías **por construcción**: una guarda que pasa sin medir. Se filtra relativo a `ROOT` y se
+    # exige abajo que el barrido no esté vacío.]*
+    mirados = 0
     for path in sorted(ROOT.glob("*.py")) + sorted(ROOT.glob("*/*.py")):
-        if path.name.startswith("test_") or "laboratory_site" in str(path) or ".claude" in str(path):
+        relativa = path.relative_to(ROOT)
+        if path.name.startswith("test_") or "laboratory_site" in relativa.as_posix() or ".claude" in relativa.parts:
             continue
+        mirados += 1
         text = path.read_text(encoding="utf-8")
         if lab.REGION_KEY in text:
             namers.append(str(path.relative_to(ROOT)))
@@ -180,6 +187,7 @@ def test_d4_no_reader_of_the_application_reads_the_region():
                 readers.append(str(path.relative_to(ROOT)))
             if isinstance(node, ast.ImportFrom) and "laboratory_site" in str(node.module or ""):
                 readers.append(str(path.relative_to(ROOT)))
+    assert mirados >= 200, f"el barrido miró {mirados} archivos: una guarda que no mira nada no prueba nada"
     assert readers == [], readers
     assert namers == [], namers
 
@@ -208,12 +216,28 @@ def test_d6_the_region_carries_its_own_denial_inside_the_data(states):
 
 
 # == E · sin sucesión, y el alcance declarado ======================================================================
+#: La cabeza de ESTA etapa: su último commit propio. Con `BASE` abajo delimita el rango inmutable de lo que esta
+#: etapa hizo, que es de lo único que esta prueba puede responder. *[`TD-1050`, 2026-12-31]*
+STAGE_HEAD = "8169d389"
+
+
 def test_e1_no_sealed_module_was_edited_and_no_record_was_emitted():
-    changed = subprocess.run(["git", "diff", "--name-only", BASE, "--", "clinical_core", "family_engine.py",
-                              "family_parser.py", "active_order_context.py", "clinical_cases.py", "validation",
-                              "docs/revision", "development_trajectory.py"],
+    # *[`TD-1050`, 2026-12-31: antes el `git diff` era `BASE` contra el árbol de HOY y `== []`. Esa forma envejece
+    # sola, porque desde `BASE` el árbol crece con todo derecho de maneras que no son «esta etapa editó algo
+    # sellado»: la Enmienda 8 abrió `clinical_core/amendment_8.py` y `oxygen_cascade.py` y tocó sus dos puntos de
+    # inserción declarados, y `docs/revision/` ganó 13 registros sellados nuevos --sólo crece, 0 borrados--. Medido
+    # hoy: 20 rutas cambiadas desde `BASE`, ninguna de esta etapa. Se mide ahora en dos piezas, y las dos muerden:
+    # (a) el rango PROPIO de la etapa, `BASE..STAGE_HEAD`, que es inmutable y es exactamente lo que la prueba
+    # afirma; y (b) la regla de `test_stage_scope`, sobre el árbol de HOY, que sigue exigiendo que nada congelado se
+    # mueva, que toda ruta del núcleo esté declarada por el linaje y que ningún registro sellado y cerrado se
+    # reescriba o se borre. (b) es MÁS de lo que había, porque no caduca con la próxima etapa.]*
+    import test_stage_scope as scope
+    changed = subprocess.run(["git", "diff", "--name-only", BASE, STAGE_HEAD, "--", "clinical_core",
+                              "family_engine.py", "family_parser.py", "active_order_context.py", "clinical_cases.py",
+                              "validation", "docs/revision", "development_trajectory.py"],
                              cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
     assert changed == [], changed
+    assert scope.problems(BASE) == [], scope.drift(BASE)
     added = subprocess.run(["git", "status", "--porcelain", "docs/revision"],
                            cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
     assert added == [], added

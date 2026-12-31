@@ -270,13 +270,22 @@ def test_b7_the_entry_point_in_the_app_is_one_guarded_block_and_nothing_else():
 def test_c1_the_candidate_says_which_core_ran_and_whether_it_is_certified(played):
     lab, _turns = played
     identity = lab.identity()
-    assert identity["core_version"] == "PHASE2_AMENDMENT_7"
+    # *[`TD-1050`, 2026-12-31: aquí estaba escrito `"PHASE2_AMENDMENT_7"` tres veces --la versión, la ruta del
+    # registro y el propio fichero que se lee--. Un pin al miembro más nuevo del linaje envejece con cada etapa que
+    # otra línea abre: hoy el núcleo activo es la Enmienda 8. La forma que no envejece es la de `TD-1000`:
+    # **pertenencia** al linaje y el registro que ESE miembro declara, leído de él. Lo que la sección protege sigue
+    # entero, y es lo que importa: el laboratorio dice qué núcleo corrió, con su digesto de 64, y su estado se LEE
+    # del registro del miembro --hoy `CANDIDATE`-- en vez de declararse aquí.]*
+    import runtime_shadow as rs
+    activo = rs.CORE_LINEAGE[-1]
+    assert identity["core_version"] == activo.version_id
+    assert identity["core_version"] in {member.version_id for member in rs.CORE_LINEAGE}
     assert identity["core_digest"] and len(str(identity["core_digest"])) == 64
     # El estado se LEE del registro del propio miembro del linaje, no se declara aquí.
-    record = json.loads((ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_7.json").read_text(encoding="utf-8"))
+    assert identity["lineage"]["record"] == activo.record
+    record = json.loads((ROOT / activo.record).read_text(encoding="utf-8"))
     assert identity["core_certification_status"] == record["certification"]["status"]
     assert identity["core_certification_status"] != "CERTIFIED", "today the live core is a CANDIDATE and says so"
-    assert identity["lineage"]["record"] == "docs/revision/PHASE2_AMENDMENT_7.json"
     assert identity["lineage"]["not_claimed"], "the record's own 'not claimed' list travels with the identity"
 
 
@@ -285,7 +294,14 @@ def test_c2_the_parameters_travel_whole_with_their_provenance(played):
     identity = lab.identity()
     assert identity["parameter_snapshot_id"] == "gi_committed_default"
     assert identity["parameter_point"] == "committed_default"
-    assert identity["profile_type"] == "CoreProfile" and identity["profile_field_count"] == 78
+    # *[`TD-1050`, 2026-12-31: era `== 78` y hoy el perfil tiene **79** campos: la Enmienda 8 añadió el suyo. El
+    # conteo de campos del perfil sólo crece con cada enmienda --quitar uno sería una reversión, y el linaje declara
+    # sus reversiones--, así que la forma que no envejece es un **piso**, la segunda de `TD-1000`. Lo que la sección
+    # exige no cambia: que el perfil viaje **entero**, con su tipo y con su procedencia.]*
+    assert identity["profile_type"] == "CoreProfile" and identity["profile_field_count"] >= 78
+    import dataclasses as _dc
+    from clinical_core.derived import CoreProfile as _CP
+    assert identity["profile_field_count"] == len(_dc.fields(_CP)), "entero: ni un campo menos que el perfil"
     assert identity["profile"]["preload_curve_scale_ml"] is not None
     assert any("DEFAULT_PROFILE" in line for line in identity["parameter_provenance"])
     assert identity["arrival_anchors"]["case_id"] == CASE
