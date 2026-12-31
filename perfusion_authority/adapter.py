@@ -42,9 +42,11 @@ MODULE_VERSION = "P10-02"
 
 #: El dominio que este adaptador sirve, con el identificador que el registro de la capa de autoridad declara.
 DOMAIN_ID = "perfusion"
-#: La concesión que tendría que autorizarlo. El registro de la capa de autoridad fija este mismo identificador y se
-#: niega a registrar un adaptador que nombre otro.
-GRANT_ID = _grant.GRANT_ID
+#: La concesión que tendría que autorizarlo: la **vigente**, resuelta por la indirección del módulo de la concesión y
+#: nunca por una constante de versión. El registro de la capa de autoridad fija este mismo identificador y se niega a
+#: registrar un adaptador que nombre otro, de modo que una re-ligación que no mueva el pin del registro **falla
+#: ruidosamente** en vez de dejar el adaptador atado a una versión superada.
+GRANT_ID = _grant.LIVE_GRANT_ID
 #: El campo que la autoridad escribiría, y los dos que la pantalla deriva de él.
 FIELDS = _grant.DOMAIN
 DERIVED_LABELS = _grant.DERIVED_LABELS

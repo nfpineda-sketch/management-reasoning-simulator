@@ -372,7 +372,7 @@ RANGOS_RESERVADOS = {
     # `problemas_de_asignacion()` exige lo mismo de cada mitad --que no se solapen, que una mitad libre no contenga
     # ninguna declaración y que la reclamada nombre su línea-- y `TAMANO_DE_TRAMO` sigue siendo el tamaño del tramo
     # que se añade cuando no queda ninguno, no un ancho obligatorio de los que ya existen.
-    (1600, 1649): None,
+    (1600, 1649): "phase-14-perfusion-relink",   # reclamado al integrar: TD-1600..TD-1604 son suyas
     (1650, 1699): "phase-14-third-reds",
     # `TD-1700`: el tramo del 1700 se parte en dos mitades de cincuenta por la misma razon medida que el del 1600
     # (`TD-1651`): asi se repartio la noche del 2026-12-31, y reclamar los cien enteros seria reclamar numeros de otra

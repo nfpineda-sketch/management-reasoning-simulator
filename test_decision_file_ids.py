@@ -297,21 +297,33 @@ def test_f5_el_siguiente_tramo_se_deriva_del_documento_y_no_de_la_memoria_de_nad
     *[2026-12-31, `TD-1654`]* La afirmación es la misma; lo que se deriva ahora es el control. Antes el registro falso
     declaraba `TD-1650` y se exigía `movido["tramo"] == (1700, 1799)` y `real != movido`, lo que sólo era cierto
     mientras el registro REAL no declarara nada por encima del 1600: al abrirse `TD-1650` los dos lados caen en el
-    mismo tramo siguiente y la prueba se ponía roja sin que nada se hubiera roto. Los dos registros falsos de ahora
-    quedan uno **por debajo** y otro **por encima** de todo lo que el registro real pueda declarar, y ninguna aserción
-    nombra un tramo concreto, así que reclamar o liberar tramos ya no las mueve.
+    mismo tramo siguiente y la prueba se ponía roja sin que nada se hubiera roto.
+
+    *[2026-12-31, al integrar la re-ligación de perfusión: la aserción «por debajo» TAMBIÉN se movía, y la nota
+    anterior afirmaba que no. Al reclamarse `(1600, 1649)` los tramos entre el 1405 del control y el real quedaron
+    todos ocupados, así que los dos lados volvieron a caer en el mismo siguiente y `abajo != real` se puso roja sin
+    que nada se hubiera roto — el mismo defecto que esa nota creía haber cerrado, una vuelta más abajo. La causa de
+    fondo es que el control dependía de CUÁNTOS tramos estuvieran reclamados, que es estado del repositorio y cambia
+    cada noche. Ahora la prueba declara ella misma el conjunto de tramos, de modo que mide la REGLA —el primer tramo
+    libre por encima de lo declarado— y no el estado; sobre el registro real sólo se exige lo que es cierto sea cual
+    sea ese conjunto.]*
     """
     real = I.siguiente_tramo_libre()
     assert real["mayor_declarado"] >= 1206, real
     assert real["tramo"] is not None and real["tramo"][0] > real["mayor_declarado"]
     falso = tmp_path / "deuda.md"
     monkeypatch.setattr(I, "DEUDA", falso)
-    # por debajo: el tramo siguiente arranca por encima de lo declarado y NO es el del registro real
+    # La regla, con los tramos que declara LA PRUEBA: el resultado se mueve con el material y es siempre el primer
+    # tramo libre por encima de lo declarado. Con el conjunto del repositorio esto no era medible, porque depende de
+    # cuántos tramos estén reclamados ese día.
+    monkeypatch.setattr(I, "RANGOS_RESERVADOS", {(1400, 1499): "a", (1500, 1599): None, (1600, 1699): None})
     falso.write_text("## TD-1405 — una línea que sólo declaró en el primer tramo\n", encoding="utf-8")
     abajo = I.siguiente_tramo_libre()
-    assert abajo["mayor_declarado"] == 1405, abajo
-    assert abajo["tramo"] is not None and abajo["tramo"][0] > 1405, abajo
-    assert abajo["tramo"] != real["tramo"], "si no se moviera, sería una constante disfrazada"
+    assert abajo["mayor_declarado"] == 1405 and abajo["tramo"] == (1500, 1599), abajo
+    falso.write_text("## TD-1505 — la misma pregunta, un tramo más arriba\n", encoding="utf-8")
+    movido = I.siguiente_tramo_libre()
+    assert movido["mayor_declarado"] == 1505 and movido["tramo"] == (1600, 1699), movido
+    assert movido["tramo"] != abajo["tramo"], "si no se moviera, sería una constante disfrazada"
     # por encima del último tramo: lo DICE en vez de inventarlo, que es la rama que `si_no_queda_ninguno` documenta
     falso.write_text("## TD-1950 — una línea por encima del último tramo\n", encoding="utf-8")
     arriba = I.siguiente_tramo_libre()

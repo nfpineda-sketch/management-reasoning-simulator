@@ -625,13 +625,25 @@ class AuthorityDomainSpec:
 
 PRESSURE_DOMAIN_SPEC = AuthorityDomainSpec(
     domain_id=PRESSURE_DOMAIN_ID, fields=AUTHORITY_DOMAIN,
-    grant_id="GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V12", grant_module_is_routed=True, live=True,
+    # *[`TD-1600`, 2026-12-31: decía `..._V12` y el vigente era el `..._V14`. El pin se escribió a mano cuando la V12
+    #   era la viva y envejeció en las dos re-ligaciones siguientes sin que nada fallara, porque el dominio de presión
+    #   no toma adaptador y este identificador no se lee en ninguna ruta viva: sólo aparece en el mensaje de
+    #   `NO_GRANT_MODULE_ROUTED` de **otro** dominio. Lo que lo protege ahora no es haberlo corregido, sino
+    #   `test_grant_lineage_census.py`, que mide la regla: el pin del registro tiene que ser la versión que el propio
+    #   módulo de la concesión declara viva.]*
+    grant_id="GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V14", grant_module_is_routed=True, live=True,
     note=("the live development authority of GI pressure: `map` carries DERIVED_IN_DISPLAY inside the "
           "ownership contract and the commit derives it from the two pressures it writes"))
 PERFUSION_DOMAIN_SPEC = AuthorityDomainSpec(
     domain_id=PERFUSION_DOMAIN_ID, fields=("crt",), derived_in_display=PERFUSION_DERIVED_LABELS,
     derived_hidden=PERFUSION_HIDDEN_DERIVATIONS, protected_state_fields=PERFUSION_PROTECTED_STATE_FIELDS,
-    grant_id="GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V1", grant_module_is_routed=False, live=False,
+    # *[`TD-1600`, 2026-12-31: la versión 2 es el re-ligado puro de linaje de la 1 sobre `PHASE2_AMENDMENT_8`. Este
+    #   pin **sí** se lee en una ruta viva: `register_domain_adapter` se niega a registrar un adaptador cuyo
+    #   `GRANT_ID` no sea éste, así que una re-ligación que no lo mueva falla ruidosamente. Esta capa no puede
+    #   importar el módulo que publica esa concesión —hay una guarda textual que se lo prohíbe a todo módulo raíz
+    #   de la aplicación, y por eso este comentario tampoco lo nombra—, así que el pin es un literal a propósito y
+    #   lo que lo protege por regla es `test_grant_lineage_census.py`.]*
+    grant_id="GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V2", grant_module_is_routed=False, live=False,
     note=("the capillary refill: its grant is PREPARED and NOT ACTIVE, no grant module is routed for it "
           "here, and no parameter snapshot for it has ever been approved"))
 #: The registry. A domain outside it is refused by name, which is what keeps this from being a widening.

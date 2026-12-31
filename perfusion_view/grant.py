@@ -1,5 +1,10 @@
 """FD-P9-02: la concesión de desarrollo del RELLENO CAPILAR, construida y **no activada**
-(``GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V1``).
+(vigente: ``GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V2``; la versión 1 sigue registrada, superada y legible).
+
+*[FD-A8-01, 2026-12-31: la versión 1 nombraba ``PHASE2_AMENDMENT_7`` (``091a6445…``) y se quedó **tres**
+re-ligaciones atrás mientras las otras tres concesiones —presión, norepinefrina y el par— se re-ligaban en cada
+una. La versión 2 es un **re-ligado puro de linaje** sobre el miembro activo, ``PHASE2_AMENDMENT_8``: no muta la
+versión 1, no activa nada, no cierra ninguna condición y no toca la condición ``certified`` de la compuerta.]*
 
 QUÉ AUTORIZA ESTE MÓDULO. El mandato docente del 2026-12-29 (punto 3) manda «**preparar desde ahora** la concesión de
 desarrollo del relleno capilar para los dos casos de hemorragia digestiva» y añade que «podrá activarse en el entorno
@@ -193,6 +198,8 @@ FORBIDDEN_CLAIM = "PERFUSION_GRANT_CARRIES_A_CLAIM_NO_FACULTY_DECISION_GRANTED"
 NO_DECISION = "PERFUSION_GRANT_HAS_NO_DECISION_REFERENCE"
 NOT_IN_REGISTRY_ID = "PERFUSION_GRANT_ID_OR_VERSION_IS_NOT_THE_REGISTERED_ONE"
 RUN_DIMENSION_NOT_NAMED = "THE_RUN_DOES_NOT_NAME_EVERY_DIMENSION_THE_PERFUSION_GRANT_BINDS"
+#: Una versión que otra posterior reemplazó no abre una sesión nueva, y se niega por su propio nombre.
+SUPERSEDED_FOR_NEW_SESSIONS = "PERFUSION_GRANT_IS_SUPERSEDED_AND_CANNOT_OPEN_A_NEW_SESSION"
 #: Cada condición de activación pendiente se niega por su propio nombre.
 ACTIVATION_PENDING = "PERFUSION_GRANT_ACTIVATION_CONDITION_PENDING"
 
@@ -203,7 +210,8 @@ REFUSALS = (NOT_A_GRANT, TEST_ONLY_GRANT_NOT_LOADABLE, WRONG_KIND, WRONG_MODE, W
             CORE_MISMATCH, READER_WRONG, MENTAL_GATE_WRONG, MENTAL_GATE_CLAIMS_AUTHORITY, RELATION_REMOVED,
             COHERENCE_WRONG, FAILURE_POLICY_WRONG, EARLIER_GRANT_MUTATED, NOT_GRANTED_INCOMPLETE,
             ACTIVATION_CONDITIONS_WRONG, ACTIVATION_CLAIMED_SATISFIED, FINGERPRINT_MISMATCH, FINGERPRINT_NOT_PINNED,
-            FORBIDDEN_CLAIM, NO_DECISION, NOT_IN_REGISTRY_ID, RUN_DIMENSION_NOT_NAMED, ACTIVATION_PENDING)
+            FORBIDDEN_CLAIM, NO_DECISION, NOT_IN_REGISTRY_ID, RUN_DIMENSION_NOT_NAMED,
+            SUPERSEDED_FOR_NEW_SESSIONS, ACTIVATION_PENDING)
 
 
 def _canonical(value: Any) -> str:
@@ -298,20 +306,136 @@ GRANT_FINGERPRINT = "1a8d741bef4f19b22460baa7cf7ca3e1ed4c3b77702653df1410559665d
 
 GRANT: Mapping[str, Any] = _freeze({**_BODY, "fingerprint": fingerprint_of(_BODY)})
 
+
+# -- versión 2: el MISMO alcance, re-ligado al miembro ACTIVO del linaje (PHASE2_AMENDMENT_8) ----------------------
+# POR QUÉ. La versión 1 se emitió el 2026-12-29 nombrando el miembro de linaje que entonces era el activo
+# (`PHASE2_AMENDMENT_7`, digesto `091a6445…`, el mismo que la concesión de presión nombraba en su versión 11). Desde
+# entonces el linaje se movió **tres** veces —el candidato reparado de la séptima (`a6c97f4b…`), la composición de la
+# puerta del listado histórico (`b941a298…`) y la octava enmienda (`ddb54618…`)— y las otras tres concesiones se
+# re-ligaron en cada una: la de presión hasta la V14, la de norepinefrina hasta la V12 y el par hasta su sexta
+# re-ligación. Ésta se quedó atrás en las tres, porque **nada la enumeraba**: su propio `grant_problems` compara el
+# linaje contra la constante de su propio módulo, de modo que un puntero obsoleto es, por construcción, invisible
+# desde dentro de la concesión. Una concesión no se edita nunca —otro cuerpo es otra versión—, así que el miembro
+# activo llega como la VERSIÓN 2.
+# QUÉ CONCEDE. **Nada nuevo.** El mismo observable (`crt` y sus dos etiquetas derivadas), los mismos dos casos, el
+# mismo entorno, la misma ventana, la misma política de fallo, la misma restauración de neutralidad de la compuerta
+# del estado mental y la misma instantánea de parámetros, que **sigue sin existir**. El estado sigue siendo
+# `PREPARED_NOT_ACTIVE`, `permits()` sigue devolviendo `False` por tres vías independientes y las ocho condiciones de
+# activación siguen declaradas `satisfied: False`: re-ligar **no cierra ninguna** y no toca la condición `certified`
+# de la compuerta, que sigue negándose porque la octava enmienda está `CANDIDATE`.
+# QUÉ SE MOVIÓ, dicho entero y sin omitir nada: el miembro de linaje y su digesto; los dos identificadores del bloque
+# `extends`, porque las dos concesiones que esta extendería también se re-ligaron y nombrar sus versiones superadas
+# sería el mismo defecto que esta versión repara; y **una sola frase**, la de la condición
+# `CERTIFIED_ACTIVE_CORE_LINEAGE`, que cita entre paréntesis al miembro que la concesión nombra y por eso se
+# re-deriva de él. La frase `today` de esa condición no cambia, porque sigue siendo cierta: el miembro activo está en
+# `CANDIDATE` y la compuerta se niega por `phase2_digest`. Nada más del cuerpo se tocó.
+GRANT_ID_V2 = "GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V2"
+GRANT_VERSION_V2 = 2
+CORE_VERSION_V2 = "PHASE2_AMENDMENT_8"
+CORE_DIGEST_V2 = "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b"
+#: Las versiones VIGENTES de las dos concesiones que ésta extendería, re-ligadas por la misma cadena de enmiendas.
+EARLIER_PRESSURE_GRANT_ID_V2 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V14"
+EARLIER_NE_GRANT_ID_V2 = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V12"
+
+
+def _conditions_bound_to(core_version: str) -> tuple:
+    """Las MISMAS ocho condiciones, con la única frase que cita al miembro de linaje re-derivada de él.
+
+    No se satisface ninguna, no se añade ni se quita ninguna y no se reescribe ninguna frase ``today``: lo único que
+    se re-deriva es el paréntesis de ``CERTIFIED_ACTIVE_CORE_LINEAGE``, que nombra al miembro que la concesión liga.
+    """
+    out = []
+    for item in ACTIVATION_CONDITIONS:
+        row = dict(item)
+        if row["id"] == "CERTIFIED_ACTIVE_CORE_LINEAGE":
+            row["what"] = (f"el miembro de linaje que la concesión nombra ({core_version}) tiene que estar "
+                           "CERTIFICADO")
+        out.append(MappingProxyType(row))
+    return tuple(out)
+
+
+ACTIVATION_CONDITIONS_V2: tuple = _conditions_bound_to(CORE_VERSION_V2)
+_BODY_V2 = {
+    **{key: value for key, value in _BODY.items()
+       if key not in ("grant_id", "grant_version", "core_lineage", "extends", "activation_conditions",
+                      "lineage_rebind", "decision_reference", "issued_on")},
+    "grant_id": GRANT_ID_V2, "grant_version": GRANT_VERSION_V2,
+    "core_lineage": {"version_id": CORE_VERSION_V2, "digest": CORE_DIGEST_V2,
+                     "certification_today": CORE_CERTIFICATION_TODAY},
+    "extends": {"pressure_grant_id": EARLIER_PRESSURE_GRANT_ID_V2,
+                "norepinephrine_grant_id": EARLIER_NE_GRANT_ID_V2,
+                "mutates_an_earlier_grant": False, "supersedes_an_earlier_grant": False,
+                "pressure_scope_unchanged": True},
+    "activation_conditions": tuple(dict(item) for item in ACTIVATION_CONDITIONS_V2),
+    "lineage_rebind": {
+        "of": GRANT_ID, "kind": "PURE_LINEAGE_REBIND",
+        "from_core": {"version_id": CORE_VERSION, "digest": CORE_DIGEST},
+        "to_core": {"version_id": CORE_VERSION_V2, "digest": CORE_DIGEST_V2},
+        "lineage_members_crossed_without_a_rebind": ("PHASE2_AMENDMENT_7 (a6c97f4b…, el candidato reparado)",
+                                                     "PHASE2_AMENDMENT_7 (b941a298…, la puerta del listado "
+                                                     "histórico compuesta)",
+                                                     "PHASE2_AMENDMENT_8 (ddb54618…, la enmienda nueva)"),
+        "observable_unchanged": True, "cases_unchanged": True, "domain_unchanged": True,
+        "environments_unchanged": True, "window_unchanged": True, "reader_unchanged": True,
+        "policies_unchanged": True, "mental_status_gate_unchanged": True,
+        "perfusion_snapshot_still_unset": True, "new_calibration": False, "new_authority": False,
+        "status_unchanged": True, "activation_conditions_still_all_unsatisfied": True,
+        "mutates_the_earlier_version": False, "widens_what_is_granted": False,
+        "the_only_other_fields_that_moved": ("extends.pressure_grant_id", "extends.norepinephrine_grant_id",
+                                             "activation_conditions[CERTIFIED_ACTIVE_CORE_LINEAGE].what"),
+        "why_those_moved": ("las dos concesiones que ésta extendería se re-ligaron por la misma cadena de "
+                            "enmiendas, y la frase de la condición del linaje cita entre paréntesis al miembro que "
+                            "la concesión nombra: las tres se derivan del linaje y de nada más"),
+        "the_superseded_version_names_a_core_the_live_tree_no_longer_builds": GRANT_ID,
+        "the_gate_certified_condition_is_untouched": True,
+        "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A8-01"},
+    "decision_reference": ("docs/COLA_DECISIONES_AI_ADVISOR.md FD-P9-01 a FD-P9-10 (el alcance, sin cambios) y "
+                           "FD-A8-01 (el núcleo común ganó PHASE2_AMENDMENT_8, así que la versión 2 liga el mismo "
+                           "alcance sobre él)"),
+    "issued_on": "2026-12-31",
+}
+#: La huella fijada del cuerpo de la versión 2. Igual que la de la 1: otro cuerpo sería otra versión.
+GRANT_FINGERPRINT_V2 = "264f75ab2cf3ded01f8245800dc4a41055bc543a7e4f992d81661a3e87e49bd1"
+
+GRANT_V2: Mapping[str, Any] = _freeze({**_BODY_V2, "fingerprint": fingerprint_of(_BODY_V2)})
+
 _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     GRANT_ID: MappingProxyType({"version": GRANT_VERSION, "fingerprint": GRANT_FINGERPRINT,
                                 "status": STATUS_PREPARED, "snapshot_id": PERFUSION_SNAPSHOT_UNSET,
-                                "core": (CORE_VERSION, CORE_DIGEST)}),
+                                "core": (CORE_VERSION, CORE_DIGEST),
+                                # Las dos concesiones que esta VERSIÓN nombra en su `extends`, leídas de su propia
+                                # entrada y nunca de una constante del módulo: así una re-ligación posterior se
+                                # juzga tan estrictamente como ésta y no puede aflojar la regla.
+                                "earlier": (EARLIER_PRESSURE_GRANT_ID, EARLIER_NE_GRANT_ID),
+                                "rebinds": None}),
+    GRANT_ID_V2: MappingProxyType({"version": GRANT_VERSION_V2, "fingerprint": GRANT_FINGERPRINT_V2,
+                                   "status": STATUS_PREPARED, "snapshot_id": PERFUSION_SNAPSHOT_UNSET,
+                                   "core": (CORE_VERSION_V2, CORE_DIGEST_V2),
+                                   "earlier": (EARLIER_PRESSURE_GRANT_ID_V2, EARLIER_NE_GRANT_ID_V2),
+                                   "rebinds": (GRANT_ID, (CORE_VERSION, CORE_DIGEST))}),
 })
-#: El registro: hoy una sola versión, preparada y no activa. Sólo lectura.
-REGISTERED_GRANTS: tuple = (GRANT,)
+#: El registro: dos versiones, las dos preparadas y ninguna activa. Sólo lectura.
+REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2)
 GRANTS_BY_ID: Mapping[str, Mapping[str, Any]] = MappingProxyType({item["grant_id"]: item
                                                                   for item in REGISTERED_GRANTS})
-#: Ninguna versión está superada: no hay una anterior a la que suceder.
-SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({})
-LIVE_GRANT_ID = GRANT_ID
-LIVE_GRANT: Mapping[str, Any] = GRANT
-LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT
+#: Las versiones que una posterior reemplazó. Una versión superada no se borra ni se edita: sigue registrada y
+#: legible, y lo que ligaba sigue verificándose bajo ella. Por configuración ordinaria no abre nada —y ésta, además,
+#: nunca abrió nada, porque nació preparada y no activa.
+SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
+    GRANT_ID: MappingProxyType({"by": GRANT_ID_V2, "since": "2026-12-31",
+                                "why": "PURE_LINEAGE_REBIND_TO_PHASE2_AMENDMENT_8",
+                                "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A8-01"}),
+})
+LIVE_GRANT_ID = GRANT_ID_V2
+LIVE_GRANT: Mapping[str, Any] = GRANT_V2
+LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT_V2
+#: El miembro de linaje que la versión VIGENTE nombra. Quien necesite «el linaje de la concesión» lee esto y no una
+#: constante de versión: escribir `CORE_VERSION` para decir «el vigente» es exactamente el pin que envejece solo y que
+#: dejó esta concesión tres re-ligaciones atrás.
+LIVE_CORE_VERSION = CORE_VERSION_V2
+LIVE_CORE_DIGEST = CORE_DIGEST_V2
+#: Las ocho condiciones de la versión VIGENTE. Las de la versión 1 siguen en `ACTIVATION_CONDITIONS`, sin tocar.
+LIVE_ACTIVATION_CONDITIONS: tuple = ACTIVATION_CONDITIONS_V2
 
 
 def registered_grant(grant_id: Any, fingerprint: Any = None) -> Mapping[str, Any] | None:
@@ -340,7 +464,7 @@ def activation_problems(assume_satisfied: Sequence[str] = ()) -> list:
     """
     assumed = {str(name) for name in (assume_satisfied or ())}
     return [f"{ACTIVATION_PENDING}: {item['id']} ({item['kind']})"
-            for item in ACTIVATION_CONDITIONS
+            for item in LIVE_ACTIVATION_CONDITIONS
             if not item["satisfied"] and item["id"] not in assumed]
 
 
@@ -443,8 +567,8 @@ def grant_problems(grant: Any, *, case_id: str | None = None, environment: str |
         if (extends.get("mutates_an_earlier_grant") is not False
                 or extends.get("supersedes_an_earlier_grant") is not False
                 or extends.get("pressure_scope_unchanged") is not True
-                or extends.get("pressure_grant_id") != EARLIER_PRESSURE_GRANT_ID
-                or extends.get("norepinephrine_grant_id") != EARLIER_NE_GRANT_ID):
+                or (extends.get("pressure_grant_id"),
+                    extends.get("norepinephrine_grant_id")) != tuple(spec["earlier"])):
             problems.append(EARLIER_GRANT_MUTATED)
         if not set(NOT_GRANTED) <= set(tuple(grant.get("not_granted") or ())):
             problems.append(NOT_GRANTED_INCOMPLETE)
@@ -479,12 +603,14 @@ def permits(*, case_id: str | None, environment: str | None, family: str | None,
         if value is None or (isinstance(value, str) and not value.strip()):
             return False, [f"{RUN_DIMENSION_NOT_NAMED}: {name}"]
     reasons: list = []
-    for grant in REGISTERED_GRANTS:
-        found = grant_problems(grant, case_id=case_id, environment=environment, family=family, domain=domain,
-                               snapshot_id=snapshot_id, lineage=lineage)
-        if found:
-            reasons.extend(found)
-            continue
+    grant = LIVE_GRANT
+    if LIVE_GRANT_ID in SUPERSEDED:                 # no puede pasar por construcción, y se comprueba igual
+        return False, [f"{SUPERSEDED_FOR_NEW_SESSIONS}: {LIVE_GRANT_ID}"]
+    found = grant_problems(grant, case_id=case_id, environment=environment, family=family, domain=domain,
+                           snapshot_id=snapshot_id, lineage=lineage)
+    if found:
+        reasons.extend(found)
+    else:
         if grant.get("status") != STATUS_ACTIVE:
             reasons.append(f"{IS_NOT_ACTIVE}: {grant.get('grant_id')} lleva {grant.get('status')}")
         reasons.extend(activation_problems(assume_satisfied))
@@ -522,9 +648,12 @@ def what_this_grant_does_not_do() -> tuple:
 
 def _guard_the_grant() -> None:
     """Se niega a importar una concesión que haya derivado: su cuerpo tiene que casar con la huella fijada aquí."""
-    if fingerprint_of(_BODY) != GRANT_FINGERPRINT:
-        raise RuntimeError(f"el cuerpo de la concesión de perfusión cambió (huella {fingerprint_of(_BODY)}): una "
-                           "concesión no se edita; emite una versión nueva y fija su huella")
+    for body, pinned in ((_BODY, GRANT_FINGERPRINT), (_BODY_V2, GRANT_FINGERPRINT_V2)):
+        if fingerprint_of(body) != pinned:
+            raise RuntimeError(f"el cuerpo de una concesión de perfusión cambió (huella {fingerprint_of(body)}): una "
+                               "concesión no se edita; emite una versión nueva y fija su huella")
+    if set(SUPERSEDED) != {item["grant_id"] for item in REGISTERED_GRANTS} - {LIVE_GRANT_ID}:
+        raise RuntimeError("toda versión registrada menos la vigente tiene que estar declarada superada")
     for registered in REGISTERED_GRANTS:
         found = grant_problems(registered)
         if found:
