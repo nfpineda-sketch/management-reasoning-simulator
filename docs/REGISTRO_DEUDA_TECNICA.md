@@ -15423,3 +15423,216 @@ porque `_Stripping` **quita la clave** en vez de vaciarla: medido en las dos dir
 **Por qué vale la pena escribirlo.** Es la tercera vez en dos jornadas que una condición escrita como «el valor es
 verdadero» resulta no ser la propiedad que se quería comprobar. `test_f3` la fija con su material real y declara lo
 que el campo puede valer: `None` o una cadena, nunca otra cosa.
+
+## TD-1400 — `TD-851` cerrada: el censo de colisiones era ciego a 240 de los 619 encabezados, y hay un tramo reservado por línea
+
+**CERRADA (2026-12-31), rama `phase-14-replacement-proof`.** `TD-851` quedó con una decisión pendiente —«renumerar
+los dos nuevos o declarar los trece por el mecanismo de `TD-496`»— y con una cifra. Las dos cosas estaban mal medidas,
+y la causa raíz es **una**: la comprobación que debía ver las colisiones no veía el archivo.
+
+**El defecto, medido.** `ENTRADA` exigía un medio punto **justo detrás** del número
+(`^(#{2,3})\s*(TD-\d+)\s*·`). El registro escribe sus encabezados de tres formas, y el patrón sólo veía una:
+
+| forma | ejemplo | encabezados |
+|---|---|---:|
+| medio punto | `## TD-900 · ...` | 379 |
+| **raya** | `## TD-900 — ...` | 186 |
+| **acento grave** | `` ### `TD-513` · ... `` | 52 |
+| otro adorno | | 2 |
+
+Es decir: **240 de 619 invisibles**. Con esa venda el censo decía «ningún identificador repetido» mientras el archivo
+tenía **19 colisiones**, y daba **911** como mayor número declarado cuando el registro ya llegaba a **1206**. Es el
+mismo defecto que esta capa vino a cerrar el 2026-12-22 en el lado del Decision File —era ciega a 127 filas en
+negrita—, **en el otro lado del mismo archivo**, y nadie lo vio porque el veredicto que publicaba era el cómodo.
+
+**Un segundo defecto, y éste inventaba y ocultaba a la vez.** Siete encabezados abren **varias** deudas a la vez
+(`## TD-909 · TD-910 — Dos censos de lectores`), y el patrón sólo leía la primera: `TD-910`, `TD-912` y `TD-913`
+quedaban **sin declaración** mientras otra línea los volvía a tomar. Leer la cadena entera sin más destapa el
+problema contrario: `` ### TD-427 · `TD-367` no mordió... `` **cita** a `TD-367`, no lo declara, y contarlo inventaba
+tres colisiones que no existen. La regla que separa las dos, y que está probada en las dos direcciones: **una cadena
+cuenta entera sólo si termina en raya**; si lo que sigue al segundo número es prosa, el sujeto es el primero.
+
+**Las cifras de verdad, hoy.** 619 encabezados · 614 declaraciones · 595 números distintos · 14 continuaciones ·
+**19 colisiones**. No son las 13 ni las 16 de `TD-851`: aquella lista mezclaba dos cosas que el propio registro ya
+distingue. De sus 16 nombres, **11 son continuaciones declaradas** (`TD-440`, `TD-441`, `TD-465`, `TD-481`, `TD-615`,
+`TD-616`, `TD-690`, `TD-691`, `TD-692`, `TD-760`, y `TD-680` en una de sus dos) —la **misma** deuda continuada, no dos
+ciclos tomando el mismo número— y las colisiones reales de hoy son otras: `TD-680`, `TD-842`, `TD-843`, `TD-860`,
+`TD-861`, `TD-862`, `TD-900` a `TD-904`, y `TD-910` a `TD-917`.
+
+**Ninguna se renumera, y el porqué está MEDIDO y no afirmado.** El mandato autoriza renombrar «las entradas nuevas
+**cuando sea seguro**», así que «seguro» se mide: `consumidores_de_las_colisiones()` cuenta, para cada número, quién
+lo cita en tres clases —registros sellados de `docs/revision/`, documentos generados con guarda byte a byte, y
+módulos `.py` del árbol— y devuelve `renumerables`. Hoy devuelve **la tupla vacía**: las 19 tienen entre **2 y 19**
+módulos que las citan, cuatro se citan dentro de documentos generados (`TD-680`, `TD-842`, `TD-843`, `TD-860`) y dos
+dentro de registros sellados (`TD-843`, `TD-862`). Los dos lados de cada pareja están publicados en la cabeza
+integrada, así que renumerar cualquiera reescribiría la historia de uno de los dos ciclos. Si mañana una colisión
+queda sin consumidores, la función lo dirá y la renumeración pasará a ser posible **sin tocar** esta capa: el
+veredicto se calcula, no se escribe.
+
+**La reconciliación, con el mecanismo de `TD-496`.** Cada una de las 19 se declara con los **dos títulos reales** de
+sus encabezados, en el orden en que el archivo los trae, y recibe un nombre por entrada (`TD-900#1`, `TD-900#2`) para
+quien necesite citar una sin ambigüedad. Lo que **no** afloja: una colisión sin declarar sigue siendo una falla, y una
+declarada cuyos títulos no estén en el documento también —los títulos se comparan contra el archivo—. Las dos rutas
+tienen su control: `test_c2` con un número no reconciliado y `test_c5` con uno reconciliado al que se le cambian los
+títulos y al que se le añade un tercer encabezado. `TD-911`, `TD-912` y `TD-913` comparten su segundo título porque su
+segunda declaración es **un** encabezado con tres sujetos: no es un error de copia, es lo que el archivo dice.
+
+**El mecanismo de asignación central, que es la parte que vale a futuro.** Las 19 no salieron de descuido: salieron de
+cinco líneas en paralelo repartiéndose tramos **a mano** y sin verse, y dos de ellas eligieron el mismo tramo libre del
+900 y abrieron `TD-900` a `TD-917` **cada una**. Pedir cuidado no lo arregla. Lo que se implementa:
+
+* un **corte** (`CORTE_DE_ASIGNACION = 1400`): desde ahí, toda declaración nueva debe caer dentro de un tramo
+  reservado a **una sola** línea. Por debajo está la historia, que no se renumera: el mecanismo mira hacia adelante;
+* `RANGOS_RESERVADOS`, tramo → línea, de cien números cada uno y **sin solapes**, con cinco tramos **libres** por
+  delante. Un tramo libre existe para que una línea lo **reclame** escribiendo su nombre, y mientras esté libre
+  **ninguna** declaración puede caer dentro: escribir en un tramo sin reclamarlo es exactamente la colisión que esto
+  previene, y la guarda lo dice con ese nombre (`DECLARACION_EN_UN_TRAMO_LIBRE`);
+* `siguiente_tramo_libre()`, que **deriva del documento** el tramo que una línea nueva debe tomar —lee el mayor número
+  ya declarado— en vez de que alguien lo recuerde. Su control lo comprueba moviendo el documento: con un registro que
+  llega más arriba, devuelve un tramo más arriba;
+* `problemas_de_asignacion()`, con las cuatro condiciones y **cada una con su control**: tramos solapados, tramo al
+  revés, tramo reclamado sin línea, declaración fuera de todo tramo, y declaración dentro de un tramo libre.
+
+**Lo que no se tocó.** Ningún identificador publicado, ningún registro sellado, ninguna fisiología, ningún parámetro,
+`clinical_core/`, el lector, los baselines ni `validation/`. El registro de deuda **crece** y no se reescribe: las 19
+parejas se quedan donde están, con su texto intacto.
+
+**Lo que queda abierto.** Reclamar un tramo sigue siendo una edición manual de una línea del diccionario, hecha en el
+mismo commit que abre la primera deuda de la línea. No hay nada que **obligue** a una línea nueva a hacerlo antes de
+escribir —la guarda lo detecta después, no lo impide antes—, y automatizarlo pide un paso de arranque de subagente que
+este repositorio no tiene. Es la forma más fuerte disponible sin inventar infraestructura: la colisión deja de ser
+silenciosa y pasa a ser una falla con nombre.
+
+## TD-1401 — `TD-869` cerrada en la regla, no sólo en el caso: quedaba un módulo de análisis que nadie ejecutaba, y era la matriz del punto 5
+
+**CERRADA (2026-12-31), rama `phase-14-replacement-proof`.** `TD-869` ya estaba cerrada **en su caso**
+(`test_consciousness_recovery_analysis.py`, por `TD-921`: contrato reparado, consumidor real de 15 pruebas, y una
+prueba que exige que **todos** sus mecanismos se ejecuten). Lo que seguía abierto era la **regla** que el mandato
+escribió al lado: «no mantengas código de análisis que aparenta aportar evidencia pero nunca se ejecuta».
+
+**El censo.** De los **109** módulos `*_analysis.py` de la raíz, **uno** seguía sin pruebas propias y sin ningún
+consumidor: `test_core_integration_matrix_analysis.py`. Y no es uno cualquiera —es exactamente el caso que la regla
+describe—: el Decision File lo cita como «la matriz única de integración» del **punto 5** del mandato del 2026-12-29,
+cuya cifra de cabecera es *«la cantidad de pacientes y trayectorias que efectivamente pueden funcionar sobre el núcleo
+común»*. **15 mecanismos, 0 pruebas, 0 consumidores**: la medición con la que el proyecto dice priorizar su desarrollo
+no la ejecutaba nadie, nada fijaba sus cifras y nada habría dicho que se movieran.
+
+**Primero se comprobó si duplicaba**, que es lo que el mandato pide antes de reparar. No duplica: ningún otro módulo
+del árbol cuenta pacientes del banco por estado de ejecución sobre el núcleo común. Lo más cercano mide otra cosa
+—`test_integration_levels_analysis` mide por caso y no la partición del banco, y `test_next_family_analysis` mide la
+familia siguiente—. Por eso el camino fue **conservar** la medición y darle consumidor, no retirarla.
+
+**El consumidor.** `test_core_integration_matrix.py`, **25 pruebas**, con y sin la vista previa de certificación.
+Ejecuta los 15 mecanismos —una prueba enumera y lo comprueba, así que un mecanismo nuevo sin ejercitar lo dice— y fija
+**propiedades sobre todos los sitios**, que es la lección de `TD-920`: las tres categorías **parten** el banco sin hueco
+ni solape, la proporción es el cociente y no un número aparte, cada prioridad nombra casos que de verdad no corren y
+van ordenadas por pacientes ganados, una familia sin adaptador no tiene ningún caso corriendo, y ningún adaptador
+declara un caso que el banco no tenga. La **única** cifra absoluta es un **piso** de pacientes que corren
+(**25 de 31**, 12 familias), y un piso sólo se mueve hacia arriba: si otra línea migra una familia más, sube y esta
+capa sigue verde; si algo se rompe, baja y lo dice.
+
+**Los cinco controles, cada uno rompiendo a propósito lo que su guarda protege:** una partición que no suma, un
+adaptador que declara un caso inventado, la bandera de autoridad encendida, prioridades que no explican lo pendiente,
+y el curso que de verdad se **ejecuta** —hay al menos un caso de cada estado en el árbol real, así que la clasificación
+no es hipotética—.
+
+**Y la regla queda como guarda, no como anécdota.** `test_e1` censa el árbol entero y falla si **cualquier** módulo
+`*_analysis.py` se queda sin quien lo ejecute, con la lista de nombres en el mensaje y una tabla de excepciones
+declaradas que hoy está **vacía a propósito**: añadir una es una decisión escrita, no un silencio. El censo es
+**estático** —sólo lee el texto de los archivos— porque un barrido que llamara a toda función pública alcanzaría un
+`write_*` y reescribiría un documento generado sin que nadie lo pida; le pasó a otra línea esta misma noche. Sus dos
+controles: un árbol de juguete donde el huérfano sale y el importado y el que tiene pruebas propias no, y una
+comprobación de que el censo ve de verdad el árbol (≥ 100 módulos, ≥ 300 archivos) en vez de devolver una lista vacía.
+
+## TD-1402 — La fila de autoridad de la matriz leía la concesión viva por atributos siendo un mapeo, y decía que nadie tiene autoridad
+
+**REPARADA (2026-12-31), rama `phase-14-replacement-proof`.** Hallazgo de la primera ejecución real de
+`test_core_integration_matrix_analysis.py` (`TD-1401`), y es el **mismo** defecto de `TD-865` y `TD-869` dormido por
+falta de consumidor: una llamada con la forma equivocada que nadie podía ver porque nadie la ejecutaba.
+
+**Qué era.** `authority_per_family()` leía `runtime_pressure_grant.LIVE_GRANT` con
+`getattr(live, "cases", ())`, `getattr(live, "variables", ())` y `getattr(live, "grant_id", None)`. `LIVE_GRANT` es un
+**`mappingproxy`**: no tiene esos atributos. Las dos primeras devolvían `()` y la tercera `None`, y el resultado era
+que la fila —la fila cuyo propósito declarado es separar «corre en sombra» de «tiene autoridad», *«porque confundirlas
+haría que la matriz dijera que diez familias funcionan sobre el núcleo»*— decía `grant: None` y **ninguna** familia con
+autoridad viva. El proyecto tiene la autoridad de desarrollo de presión de GI **viva** sobre `gi_bleed_57m` y
+`gi_bleed_72f` para `sbp`, `dbp` y `map`.
+
+**Reparado en la llamada**, como `TD-865`, y con los nombres de clave que usa el resto del árbol: `cases` y `domain`,
+nunca `variables` —que no existe en la concesión—. La fila devuelve hoy `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V14`,
+`gi_bleed` con sus dos casos y su dominio de tres variables, y **ninguna** otra familia.
+
+**La guarda y su control.** `test_a6` exige que la fila **nombre** la concesión y su dominio contra
+`runtime_pressure_grant`, no que no reviente —una lectura rota no revienta: devuelve vacío—. `test_a7` rompe la
+concesión a propósito, dejándola con `variables` en vez de `domain`, y comprueba que la fila sale vacía y que la
+aserción muerde. La concesión, la instantánea y `COMMON_CORE_RUNTIME_AUTHORITY = False` **no se tocaron**: lo único
+que cambió es cómo las lee un módulo de análisis de sólo desarrollo.
+
+**Lo que esto no es.** No amplía ninguna autoridad ni cambia ninguna: la matriz **informa** cuál hay. Lo que cambia es
+que ahora informa la que hay en vez de informar que no hay ninguna.
+
+## TD-1403 — `TD-871` verificada cerrada, y la contraprueba reproducida sin leer sus cifras
+
+**VERIFICADA (2026-12-31), rama `phase-14-replacement-proof`; cerrada por `TD-920` en `phase-14-probe-and-figures`.**
+El encargo pedía cerrar `TD-871`; sobre la base `phase-13-integration` (`b5579ab0`) ya estaba cerrada, y lo que esta
+rama añade es **comprobarlo sin creérselo**: la medición se rehízo desde el núcleo, sin leer ninguna cifra publicada
+de la deuda ni del módulo, y sale la misma.
+
+| | re-medición independiente |
+|---|---:|
+| corridas del censo | 15 |
+| minutos duros (la cuenta del **ácido** es la mayor) | **305** |
+| corridas con un minuto duro | **5** (las cinco de ACS) |
+| residuo máximo de la identidad del núcleo | **3,55 × 10⁻¹⁵** |
+| minutos donde **bajar** la carga ácida invierte el orden | **0** |
+| minutos donde **subir** el exceso de lactato cierra el cruce | **305** (como mucho 4 pasos) |
+| comparaciones de la cuenta del ácido · en las que se movió | 434 · **0** |
+
+Y la propiedad que importa, comprobada como aserción en cada uno de los 305: en el minuto sondeado `derive` devuelve
+la cuenta del **ácido**, que es la **menor**, mientras la del lactato es la mayor y un máximo devolvería esa otra. Esa
+es la configuración que distingue un reemplazo de un máximo, y la histórica no la tenía: en el sitio difícil las dos
+reglas coinciden.
+
+**Los dos pacientes de GI no entran en el censo duro**, y conviene decirlo porque su ausencia podría leerse como un
+hueco: su perfil **rehúsa** la fisiología ácido-base (`CoreInvariantError: the acid-base physiology is off in this
+profile`), así que no tienen cuenta del ácido que comparar. Los 305 son 5 × 61 minutos de ACS.
+
+**Lo que queda frágil, y ya estaba declarado en `TD-920`.** Las cuatro cifras agregadas (305, 5, 434, 4) se mueven si
+el censo de corridas crece, y entonces las pruebas dirán la cifra nueva en vez de callarla. No se tocó nada de esto:
+la garantía está donde estaba.
+
+## TD-1404 — El mismo archivo se cuenta en dos sitios, y el segundo también veía de menos: 8 deudas de 599
+
+**REPARADA (2026-12-31), rama `phase-14-replacement-proof`.** Hallazgo de agrupar por causa raíz al cerrar `TD-1400`:
+el registro de deuda **no se cuenta en un sitio, se cuenta en dos**, con dos patrones escritos por separado, y los dos
+veían de menos. El primero era ciego a 240 de 619 encabezados (`TD-1400`); éste, el de
+`test_decision_reconciliation_successor_analysis._ID_DEUDA`, a **8 deudas de 599**, y publicaba el número corto en un
+documento generado: *«encabezados de deuda que el registro de deuda tiene hoy: 591»*.
+
+**Las tres formas que no veía**, cada una presente en el archivo real:
+
+1. el **sufijo de letra** —`### TD-480b · ...`—, porque exigía el separador pegado a los dígitos;
+2. el encabezado **sin separador** —`### TD-602 *[2026-12-29, PARCIALMENTE CERRADA...`—, que el registro también
+   escribe;
+3. la **cadena de sujetos** —`## TD-909 · TD-910 — Dos censos de lectores`—, donde sólo leía el primero, de modo que
+   `TD-885`, `TD-892`, `TD-894`, `TD-898`, `TD-907` y `TD-908` **no estaban en el inventario de nadie**: ni en éste ni
+   en el otro censo, hasta que `TD-1400` reparó aquél.
+
+**Reparada hacia pedir más**, nunca menos: el inventario pasa de 591 a **599** y el documento generado se regeneró con
+la cifra nueva. Sus otras **50** pruebas pasan sin tocarlas, así que el ensanche no aflojó nada de lo que ya vigilaban
+—incluida la que exige que el encabezado de cada una de las seis deudas del mandato esté en el registro **byte por
+byte**—. La cadena se lee entera **sólo si termina en raya**, por la misma razón que en `TD-1400`: la otra forma
+—`` ### TD-427 · `TD-367` no mordió ``— **cita** a `TD-367` y no lo declara, y contarla inventaría deudas. Las dos
+direcciones tienen su prueba: `test_b7` con las tres formas que faltaban y `test_b8` con la mención que no debe
+contar, comprobando además que las dos formas están de verdad en el archivo.
+
+**Y el sufijo, en el censo de identificadores.** `TD-480b` se leía como `TD-480`: eso habría inventado una colisión con
+una deuda que no es la suya y rompía el orden al convertir `"480b"` a entero. Hoy el sufijo forma parte del
+identificador y el número se obtiene con `numero_de()`, que tolera las dos formas.
+
+**Lo que queda abierto, y es lo que importa de esta entrada.** Siguen siendo **dos** censos del mismo archivo, con dos
+patrones que hay que mantener en paralelo; lo único que cambió es que hoy los dos ven lo mismo. Unificarlos —que el
+segundo **reutilice** el lector reparado— no se hizo porque su inventario publica el encabezado completo byte por byte
+y el campo cambiaría de forma, con una prueba suya apoyada en él: es un cambio con consumidores y pide su propio
+ciclo. Que los dos coincidan **no está fijado por ninguna prueba**: hoy dan 599 los dos, y si mañana sólo uno se
+arregla, nada lo dirá.

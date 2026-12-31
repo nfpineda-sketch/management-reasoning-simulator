@@ -25,16 +25,44 @@ DEUDA = AQUI / "docs" / "REGISTRO_DEUDA_TECNICA.md"
 #: quede fuera.
 FILA = re.compile(r"^\|\s*[`*\s]*(FD-[A-Z0-9]+(?:-[A-Z]+)*-\d+[a-z]?)[`*\s]*\|", re.M)
 
-#: Una entrada del registro de deuda: `## TD-123 ·` o `### TD-123 ·`. El registro usa los dos niveles —70 entradas
-#: con `##` y 27 con `###` al 2026-12-22— y esta capa lo **informa** sin unificarlo: el nivel es forma, y reescribir
-#: decenas de entradas selladas por ciclos anteriores sólo por la forma no es trabajo de una comprobación.
+#: Una entrada del registro de deuda: `## TD-123 ·` o `### TD-123 —`, con el identificador desnudo, entre acentos
+#: graves o en negrita. El registro usa los dos niveles de encabezado, y esta capa lo **informa** sin unificarlo: el
+#: nivel es forma, y reescribir decenas de entradas selladas por ciclos anteriores sólo por la forma no es trabajo de
+#: una comprobación.
 #:
-#: El tercer grupo es la CONTINUACIÓN. Una deuda que se reabre o se cierra ciclos después lleva un segundo
-#: encabezado con el mismo número, y eso **no** es que dos ciclos tomaran el mismo número: es la misma deuda
-#: continuada. La diferencia no se puede adivinar del texto, así que se declara: el número se toma **una vez**, y
-#: todo encabezado posterior con ese número dice `· continuación`. Un segundo encabezado SIN esa marca sigue siendo
-#: una colisión, y una continuación de un número que nadie declaró es un problema aparte que también se informa.
-ENTRADA = re.compile(r"^(#{2,3})\s*(TD-\d+)\s*·\s*(continuación\b)?", re.M)
+#: *[2026-12-31, `TD-851`]* **El patrón anterior exigía un medio punto justo detrás del número y era ciego a 240 de
+#: los 619 encabezados**: 186 escriben una raya (`## TD-900 — ...`), 52 llevan el número entre acentos graves
+#: (`### \u0060TD-513\u0060 · ...`) y dos más usan otro adorno. Con esa venda el censo decía «ningún identificador
+#: repetido» mientras el archivo tenía **19 colisiones**, y el mayor número declarado salía 911 cuando el registro
+#: ya llegaba a 1206. Es el mismo defecto que esta capa vino a cerrar en el lado del Decision File el 2026-12-22,
+#: en el otro lado del mismo archivo: una comprobación que no ve lo que dice ver no protege nada.
+#:
+#: Tres piezas, y cada una existe porque el archivo real la trae:
+#:
+#: 1. **Los adornos** van en una clase de caracteres alrededor del número, no en una alternativa, para que ningún
+#:    orden entre `**` y `` ` `` se quede fuera.
+#: 2. **La cadena de sujetos.** Siete encabezados abren **varias** deudas a la vez (`## TD-909 · TD-910 — ...`), y
+#:    el patrón anterior sólo veía la primera: `TD-910`, `TD-912` y `TD-913` quedaban sin declaración mientras otra
+#:    línea los volvía a tomar. Una cadena cuenta **entera** sólo si termina en raya; si lo que sigue al segundo
+#:    número es prosa, el sujeto es el primero y el resto son **menciones** —`### TD-427 · \u0060TD-367\u0060 no
+#:    mordió...` cita a `TD-367`, no lo declara—. Sin esa condición el censo inventaba tres colisiones que no
+#:    existen.
+#: 3. **La CONTINUACIÓN.** Una deuda que se reabre o se cierra ciclos después lleva un segundo encabezado con el
+#:    mismo número, y eso **no** es que dos ciclos tomaran el mismo número: es la misma deuda continuada. La marca
+#:    se exige **justo detrás** del número, porque un encabezado de apertura que dice «(ver la continuación al final
+#:    de este registro)» en su prosa no es una continuación.
+NIVEL_Y_SUJETOS = re.compile(
+    r"^(#{2,3})\s+([`*\s]*TD-\d+[a-z]?[`*\s]*(?:·[`*\s]*TD-\d+[a-z]?[`*\s]*)*)(.*)$")
+#: El número dentro de la cadena de sujetos. El **sufijo de letra forma parte del identificador**: `TD-480b` es una
+#: entrada propia y leerla como `TD-480` inventaría una colisión con una deuda que no es la suya.
+NUMERO = re.compile(r"TD-\d+[a-z]?")
+#: La marca de continuación, exigida inmediatamente detrás de la cadena.
+MARCA_DE_CONTINUACION = re.compile(r"·\s*continuación\b")
+
+
+def numero_de(identificador: str) -> int:
+    """El número de un identificador, con o sin sufijo de letra: `TD-480b` ordena con el 480 y no revienta."""
+    return int(re.sub(r"[^0-9]", "", identificador.split("-")[1]))
 
 
 def _texto(ruta: Path) -> str:
@@ -45,9 +73,45 @@ def filas_del_decision_file() -> list:
     return FILA.findall(_texto(COLA))
 
 
+def encabezados_de_la_deuda(texto: str | None = None) -> list:
+    """Cada encabezado del registro: su nivel, **todos** sus sujetos, si es una continuación, y su título.
+
+    Devuelve una lista de `(nivel, (identificadores,), es_continuacion, titulo)`. Un encabezado con varios sujetos
+    aparece **una** vez con todos ellos, y no una vez por número: el encabezado es uno, aunque abra tres deudas.
+    """
+    cuerpo = _texto(DEUDA) if texto is None else texto
+    fuera = []
+    for linea in cuerpo.splitlines():
+        m = NIVEL_Y_SUJETOS.match(linea)
+        if m is None:
+            continue
+        sujetos = NUMERO.findall(m.group(2))
+        resto = m.group(3)
+        if len(sujetos) > 1 and not resto.lstrip().startswith("—"):
+            sujetos = sujetos[:1]
+        continuacion = bool(MARCA_DE_CONTINUACION.match(resto.strip()))
+        fuera.append((m.group(1), tuple(sujetos), continuacion, _titulo(resto)))
+    return fuera
+
+
+def _titulo(resto: str) -> str:
+    """El comienzo del título, sin adornos y **nunca vacío**.
+
+    *[2026-12-31, `TD-851`]* La lección de `TD-857`, aplicada aquí antes de que muerda: un título que saliera vacío
+    haría que una colisión se pudiera declarar con `""`, y `declarado in real` da por buena la cadena vacía siempre.
+    Si cortar en el primer acento grave no deja nada, se quitan los acentos en vez de cortar por ellos.
+    """
+    crudo = resto.lstrip(" ·—").replace("**", "")
+    texto = crudo.split("`")[0].strip()
+    if not texto:
+        texto = crudo.replace("`", "").strip()
+    return texto[:60]
+
+
 def entradas_de_la_deuda() -> list:
-    """Cada encabezado del registro: su nivel, su número y si se declara como continuación del mismo número."""
-    return [(nivel, ident, bool(marca)) for nivel, ident, marca in ENTRADA.findall(_texto(DEUDA))]
+    """Compatibilidad con la forma anterior: una tupla por **sujeto**, no por encabezado."""
+    return [(nivel, ident, continuacion)
+            for nivel, sujetos, continuacion, _t in encabezados_de_la_deuda() for ident in sujetos]
 
 
 def _repetidos(items) -> list:
@@ -186,6 +250,267 @@ def titulos_de(identificador: str, texto: str | None = None) -> list:
     return fuera
 
 
+# -- El registro de deuda: colisiones reconciliadas y asignación central ---------------------------------------------
+#: *[2026-12-31, `TD-851`]* Las colisiones del **registro de deuda**, reconciliadas igual que las del Decision File y
+#: por el mismo motivo: **ningún identificador ya publicado se renumera**. Las 19 están publicadas en la cabeza
+#: integrada, las 19 tienen consumidores —de 1 a 18 módulos cada una—, cuatro se citan dentro de documentos generados
+#: con guarda byte a byte (`TD-680`, `TD-842`, `TD-843`, `TD-860`) y dos dentro de registros sellados de
+#: `docs/revision/` (`TD-843`, `TD-862`). Renumerar cualquiera de los dos lados reescribiría la historia de uno de los
+#: dos ciclos, que es justo lo que este registro existe para impedir.
+#:
+#: El mecanismo es el de `TD-496`: una **declaración con nombre propio**. Cada colisión se nombra aquí con los dos
+#: títulos reales de sus encabezados, en el orden en que el archivo los trae, y recibe un nombre reconciliado por
+#: entrada (`TD-900#1`, `TD-900#2`) para quien necesite citar una sin ambigüedad. Los dos encabezados se quedan donde
+#: están, con su texto intacto.
+#:
+#: Lo que esto **no** afloja: una colisión que NO esté declarada aquí sigue siendo una falla, y una declarada cuyos
+#: títulos no coincidan con los del documento también —`colisiones_de_deuda()` los compara contra el archivo, no se
+#: los cree—. La única forma de «arreglar» una colisión nueva es mirarla y escribirla.
+#:
+#: `TD-911`, `TD-912` y `TD-913` comparten su segundo título porque su segunda declaración es **un** encabezado con
+#: tres sujetos. Eso no es un error de copia: es lo que el archivo dice.
+COLISIONES_DE_DEUDA_RECONCILIADAS = {
+    'TD-680': (
+        'nueve llamadas pedían el punto comprometido y recibían el ri',
+        'nueve llamadas pedían «el perfil comprometido» y recibían el',
+    ),
+    'TD-842': (
+        'la severidad de llegada pendiente es de UN paciente y dos nú',
+        'dos capas discrepan sobre el mismo comportamiento: una lo cu',
+    ),
+    'TD-843': (
+        'la norepinefrina sí tiene física: lo que falta son dos puert',
+        'attest aceptaba la trampa que la propia recopilación de fuen',
+    ),
+    'TD-860': (
+        'el rasgo de control de la fuente sale PRESENTE al revés en l',
+        'a1_text no es parte del contrato de etapa, y cada enmienda n',
+    ),
+    'TD-861': (
+        'dos documentos del repositorio escriben los nombres de pila ',
+        'el ejecutor decide a quién le levanta base de datos leyendo ',
+    ),
+    'TD-862': (
+        'El censo de P10-TP mide la ruta sólo sobre los módulos raíz ',
+        'un nombre de punto no declarado caía al extremo superior, y ',
+    ),
+    'TD-900': (
+        'La envolvente docente de 120 minutos es inalcanzable por con',
+        'El silencio dejó de conservar evidencia, y dos frases escrit',
+    ),
+    'TD-901': (
+        'Una prueba de linaje comparaba',
+        'El documento de la cola de familias está escrito a mano con ',
+    ),
+    'TD-902': (
+        'Dos registros sellados llevan el digesto del núcleo vivo en ',
+        'Tres claves repetidas en el catálogo de traducción',
+    ),
+    'TD-903': (
+        'La identidad de las separaciones de la cascada tiene dos re-',
+        'Una palabra que se escribe igual en los dos idiomas',
+    ),
+    'TD-904': (
+        'Una prueba que exige leer el estado «nunca a través de una v',
+        'El registro de adaptadores de dominio, el único mutable de m',
+    ),
+    'TD-910': (
+        'La sexta intervención de GI llega al mecanismo sólo por una ',
+        'Dos censos de lectores, declarados por módulo y por fila',
+    ),
+    'TD-911': (
+        'El trabajo respiratorio no es alcanzable, y lo que falta no ',
+        'La concesión viva, un registro homónimo y una pantalla aisla',
+    ),
+    'TD-912': (
+        'El laboratorio enseña la fracción de oxígeno donde la sala e',
+        'La concesión viva, un registro homónimo y una pantalla aisla',
+    ),
+    'TD-913': (
+        'El efecto del soporte vasoconstrictor llega a la presión un ',
+        'La concesión viva, un registro homónimo y una pantalla aisla',
+    ),
+    'TD-914': (
+        'Un campo del panel cuyo nombre lleva el prefijo de etiqueta ',
+        'La derivación de censos no veía el ayudante compartido',
+    ),
+    'TD-915': (
+        'Dos pruebas afirman el estado REAL del linaje y la vista pre',
+        'El fichero congelado describe el entorno de referencia, no c',
+    ),
+    'TD-916': (
+        'El selector de bloques de verificación no conoce el laborato',
+        'La alarma del runbook de la demostración disparó',
+    ),
+    'TD-917': (
+        'Un documento generado se desincroniza con dos nodos nuevos d',
+        'El botón de la casilla de encuadre, sin clasificar',
+    ),
+}
+
+#: *[2026-12-31, `TD-851`]* **La asignación central**, que es la parte del mandato que mira hacia adelante: «reserva
+#: rangos o utiliza un mecanismo de asignación central para las nuevas líneas de subagentes».
+#:
+#: El problema medido no es descuido. Las 19 colisiones salieron de líneas paralelas que se repartieron los tramos
+#: **a mano** y sin verse: dos de ellas eligieron el mismo tramo libre del 900 y abrieron `TD-900` a `TD-917` cada
+#: una. Pedir cuidado no lo arregla; declarar el tramo al abrir la línea, sí.
+#:
+#: **El corte.** Desde `CORTE_DE_ASIGNACION`, toda declaración nueva tiene que caer dentro de un tramo reservado a
+#: **una sola** línea. Por debajo del corte está la historia, que no se renumera: el mecanismo mira hacia adelante y
+#: no reescribe nada publicado. Un tramo `None` está **libre**: existe para que una línea lo reclame escribiendo su
+#: nombre, y mientras esté libre **ninguna** declaración puede caer dentro —escribir en un tramo sin reclamarlo es
+#: exactamente la colisión que esto previene, y la guarda lo dice—.
+CORTE_DE_ASIGNACION = 1400
+
+#: Tramo → la línea que lo reclamó, o `None` si está libre. Los tramos son cerrados por los dos extremos y **no se
+#: solapan**: una prueba lo comprueba, porque dos tramos solapados son la misma colisión con otro nombre.
+RANGOS_RESERVADOS = {
+    (1400, 1499): "phase-14-replacement-proof",
+    (1500, 1599): None,
+    (1600, 1699): None,
+    (1700, 1799): None,
+    (1800, 1899): None,
+    (1900, 1999): None,
+}
+
+#: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
+#: sobra sin que los tramos se agoten: seis tramos cubren seis líneas en paralelo, que es más de las cinco que la
+#: noche del 2026-12-22 corrió a la vez.
+TAMANO_DE_TRAMO = 100
+
+
+def tramo_de(numero: int):
+    """El tramo reservado que contiene ese número, o `None` si ninguno lo contiene."""
+    for (desde, hasta) in RANGOS_RESERVADOS:
+        if desde <= numero <= hasta:
+            return (desde, hasta)
+    return None
+
+
+def siguiente_tramo_libre() -> dict:
+    """El tramo que una línea nueva debe reclamar, **derivado del documento** y no de la memoria de nadie.
+
+    Mide el número más alto que el registro ya declara y devuelve el primer tramo libre que empieza por encima de él.
+    Si no queda ninguno, lo dice en vez de inventarlo: añadir tramos a `RANGOS_RESERVADOS` es una edición de una
+    línea, y hacerla a ciegas es lo que produjo las 19.
+    """
+    usados = [numero_de(i) for i in _declaraciones_de_la_deuda()]
+    mayor = max(usados, default=0)
+    libres = sorted(t for t, linea in RANGOS_RESERVADOS.items() if linea is None and t[0] > mayor)
+    return {"mayor_declarado": mayor,
+            "tramo": libres[0] if libres else None,
+            "tramos_libres": tuple(libres),
+            "como_se_reclama": ("escribir el nombre de la rama en `RANGOS_RESERVADOS` para ese tramo, en el mismo "
+                                "commit que abre la primera deuda de la línea"),
+            "si_no_queda_ninguno": ("añadir un tramo nuevo de %d números por encima del mayor declarado; la guarda "
+                                    "`problemas_de_asignacion()` rechaza un tramo que se solape con otro"
+                                    % TAMANO_DE_TRAMO)}
+
+
+def problemas_de_asignacion() -> list:
+    """Lo que la asignación central exige, en los dos sentidos. Lista vacía = todo en su sitio.
+
+    1. Dos tramos **no** se solapan.
+    2. Toda declaración por encima del corte cae dentro de **un** tramo.
+    3. Un tramo **libre** no contiene ninguna declaración: escribir en él sin reclamarlo es la colisión que esto
+       previene.
+    4. Un tramo reclamado nombra su línea con una cadena no vacía.
+    """
+    problemas = []
+    tramos = sorted(RANGOS_RESERVADOS)
+    for (desde, hasta) in tramos:
+        if desde > hasta:
+            problemas.append({"que": "TRAMO_AL_REVES", "tramo": (desde, hasta)})
+    for anterior, siguiente in zip(tramos, tramos[1:]):
+        if siguiente[0] <= anterior[1]:
+            problemas.append({"que": "TRAMOS_SOLAPADOS", "tramos": (anterior, siguiente)})
+    for tramo, linea in sorted(RANGOS_RESERVADOS.items()):
+        if linea is not None and not str(linea).strip():
+            problemas.append({"que": "TRAMO_RECLAMADO_SIN_LINEA", "tramo": tramo})
+    for ident in sorted(set(_declaraciones_de_la_deuda()), key=numero_de):
+        numero = numero_de(ident)
+        if numero < CORTE_DE_ASIGNACION:
+            continue
+        tramo = tramo_de(numero)
+        if tramo is None:
+            problemas.append({"que": "DECLARACION_FUERA_DE_TODO_TRAMO", "id": ident})
+        elif RANGOS_RESERVADOS[tramo] is None:
+            problemas.append({"que": "DECLARACION_EN_UN_TRAMO_LIBRE", "id": ident, "tramo": tramo})
+    return problemas
+
+
+def _declaraciones_de_la_deuda() -> list:
+    return [ident for _n, sujetos, continuacion, _t in encabezados_de_la_deuda() if not continuacion
+            for ident in sujetos]
+
+
+def colisiones_de_deuda() -> dict:
+    """Cada número de deuda declarado dos veces, partido en DECLARADO —con sus títulos comprobados contra el
+    documento— y SIN DECLARAR, que sigue siendo una falla."""
+    encabezados = encabezados_de_la_deuda()
+    titulos = collections.defaultdict(list)
+    for _n, sujetos, continuacion, titulo in encabezados:
+        if continuacion:
+            continue
+        for ident in sujetos:
+            titulos[ident].append(titulo)
+    repetidos = sorted((i for i, t in titulos.items() if len(t) > 1), key=numero_de)
+    declaradas, sin_declarar, mal_declaradas = {}, [], []
+    for ident in repetidos:
+        esperados = COLISIONES_DE_DEUDA_RECONCILIADAS.get(ident)
+        reales = titulos[ident]
+        if esperados is None:
+            sin_declarar.append(ident)
+        elif len(esperados) != len(reales) or not all(e in r for e, r in zip(esperados, reales)):
+            mal_declaradas.append({"id": ident, "declarado": list(esperados), "en_el_documento": reales})
+        else:
+            declaradas[ident] = [{"cita": nombre_reconciliado(ident, i), "titulo": r} for i, r in enumerate(reales)]
+    return {"reconciliadas": declaradas, "sin_declarar": sin_declarar,
+            "declaradas_que_no_coinciden": mal_declaradas, "repetidas_todas": repetidos}
+
+
+def consumidores_de_las_colisiones() -> dict:
+    """*[2026-12-31, `TD-851`]* **Por qué ninguna de las 19 se renumera, medido y no afirmado.**
+
+    El mandato autoriza renombrar «las entradas nuevas **cuando sea seguro**», y «seguro» es una condición que se
+    mide, no una impresión. Para cada número colisionado esta función cuenta quién lo cita, en tres clases:
+
+    * `sellados`: archivos de `docs/revision/`, que **sólo crecen** y nunca se reescriben;
+    * `generados`: documentos con guarda byte a byte, donde cambiar una letra rompe su prueba;
+    * `modulos`: módulos `.py` del árbol, que es lo que habría que reescribir en el mismo commit.
+
+    Una renumeración es segura sólo si las tres clases están vacías para ese número. Lo que la medición dice hoy se
+    publica en `verdicto`, y no se decide aquí: si mañana una colisión queda sin consumidores, esta función lo dirá y
+    la renumeración pasará a ser posible sin tocar esta capa.
+    """
+    import test_derived_documents_analysis as derivados
+
+    generados = tuple(sorted(derivados.GENERADOS))
+    sellados = sorted((AQUI / "docs" / "revision").glob("*"))
+    # El filtro va sobre la ruta RELATIVA: el propio árbol de trabajo puede vivir dentro de un `.claude/worktrees/…`,
+    # y filtrar por la ruta absoluta dejaba el censo en **cero módulos** sin decirlo.
+    modulos = sorted(r for r in AQUI.rglob("*.py") if ".claude" not in r.relative_to(AQUI).parts)
+    fuera = {}
+    for ident in sorted(COLISIONES_DE_DEUDA_RECONCILIADAS, key=numero_de):
+        cita = lambda rutas: tuple(r.name for r in rutas
+                                   if r.is_file() and ident in r.read_text(encoding="utf-8", errors="replace"))
+        en_sellados = cita(sellados)
+        en_generados = tuple(d for d in generados if ident in (AQUI / d).read_text(encoding="utf-8"))
+        en_modulos = cita(modulos)
+        fuera[ident] = {"sellados": en_sellados, "generados": en_generados, "modulos": en_modulos,
+                        "renumerable": not (en_sellados or en_generados or en_modulos)}
+    renumerables = sorted(i for i, dato in fuera.items() if dato["renumerable"])
+    return {"por_identificador": fuera, "renumerables": tuple(renumerables),
+            "verdicto": (RENUMERAR_NINGUNA if not renumerables else RENUMERAR_ALGUNA),
+            "la_regla": ("una renumeración es segura sólo si el número no se cita en ningún registro sellado, en "
+                         "ningún documento generado con guarda byte a byte y en ningún módulo del árbol")}
+
+
+#: Los dos veredictos de `consumidores_de_las_colisiones()`. No se elige: se mide.
+RENUMERAR_NINGUNA = "EVERY_COLLIDING_IDENTIFIER_HAS_CONSUMERS_SO_RECONCILIATION_IS_THE_ONLY_SAFE_ROUTE"
+RENUMERAR_ALGUNA = "AT_LEAST_ONE_COLLIDING_IDENTIFIER_HAS_NO_CONSUMER_AND_COULD_BE_RENUMBERED"
+
+
 def colisiones(filas) -> dict:
     """Cada identificador repetido, partido en DECLARADO (con sus dos títulos comprobados contra el documento) y
     NO DECLARADO, que sigue siendo una falla."""
@@ -209,11 +534,13 @@ def informe() -> dict:
     """Las dos fuentes, con sus cifras y sus repetidos. Es lo que se mira después de cada merge."""
     filas = filas_del_decision_file()
     _colisiones = colisiones(filas)
+    encabezados = encabezados_de_la_deuda()
     entradas = entradas_de_la_deuda()
     identificadores = [i for _n, i, _c in entradas]
     declaraciones = [i for _n, i, continuacion in entradas if not continuacion]
     continuaciones = [i for _n, i, continuacion in entradas if continuacion]
-    niveles = collections.Counter(n for n, _i, _c in entradas)
+    _colisiones_deuda = colisiones_de_deuda()
+    niveles = collections.Counter(n for n, _s, _c, _t in encabezados)
     prefijos = collections.Counter(re.match(r"FD-([A-Z0-9]+(?:-[A-Z]+)*)-\d+", f).group(1) for f in filas)
     return {
         "decision_file": {"filas": len(filas), "distintas": len(set(filas)),
@@ -223,14 +550,24 @@ def informe() -> dict:
                           "repetidas_todas": _repetidos(filas),
                           "colisiones": _colisiones,
                           "prefijos": len(prefijos), "los_cinco_mayores": prefijos.most_common(5)},
-        "registro_de_deuda": {"entradas": len(entradas), "declaraciones": len(declaraciones),
+        "registro_de_deuda": {"encabezados": len(encabezados), "entradas": len(entradas),
+                              "declaraciones": len(declaraciones),
                               "distintas": len(set(declaraciones)),
-                              "repetidas": _repetidos(declaraciones),
+                              # Como en el lado del Decision File: `repetidas` es lo que NO está declarado. Una
+                              # colisión reconciliada no es una falla; una sin declarar lo sigue siendo.
+                              "repetidas": _colisiones_deuda["sin_declarar"],
+                              "repetidas_todas": _colisiones_deuda["repetidas_todas"],
+                              "colisiones": _colisiones_deuda,
+                              "asignacion": {"corte": CORTE_DE_ASIGNACION,
+                                             "problemas": problemas_de_asignacion(),
+                                             "siguiente_tramo_libre": siguiente_tramo_libre(),
+                                             "reclamados": {f"{d}-{h}": linea for (d, h), linea
+                                                            in sorted(RANGOS_RESERVADOS.items())}},
                               "continuaciones": len(continuaciones),
                               "continuadas": sorted(set(continuaciones)),
                               "continuaciones_sin_declaracion": sorted(set(continuaciones) - set(declaraciones)),
                               "niveles_de_encabezado": dict(sorted(niveles.items())),
-                              "mayor": max((int(i.split("-")[1]) for i in identificadores), default=None)},
+                              "mayor": max((numero_de(i) for i in identificadores), default=None)},
         "significa": ("un identificador repetido en cualquiera de las dos fuentes significa que dos ciclos tomaron "
                       "el mismo número y que una decisión o una deuda quedó tapada por otra. Un segundo encabezado "
                       "marcado `· continuación` es la MISMA deuda continuada y no una colisión; uno sin la marca sí "

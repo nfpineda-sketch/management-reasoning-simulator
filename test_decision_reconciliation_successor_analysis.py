@@ -176,7 +176,21 @@ CORRESPONDENCIA: dict = {
 DEUDAS_DEL_MANDATO = ("TD-250", "TD-531", "TD-623", "TD-690", "TD-803", "TD-821")
 
 #: Un encabezado de deuda, leído del registro: `#{2,4} TD-NNN · título` o `— título`, con o sin comillas invertidas.
-_ID_DEUDA = re.compile(r"^(#{2,4})\s+`?(TD-\d+)`?\s*(?:·|—|-)\s*(.*)$")
+#:
+#: *[2026-12-31, `TD-1404`]* **Tres cosas que este patrón no veía**, las mismas que `TD-1400` destapó en el censo de
+#: identificadores, aquí en el segundo sitio donde el mismo archivo se cuenta:
+#:
+#: 1. el **sufijo de letra** (`### TD-480b · ...`): el separador se exigía pegado a los dígitos;
+#: 2. el encabezado **sin separador** (`### TD-602 *[2026-12-29, ...`), que el registro también escribe;
+#: 3. la **cadena de sujetos** (`## TD-909 · TD-910 — ...`), donde sólo se leía el primero, de modo que `TD-885`,
+#:    `TD-892`, `TD-894`, `TD-898`, `TD-907` y `TD-908` no estaban en el inventario de nadie.
+#:
+#: Eran **8 deudas de 599** invisibles, y el documento publicaba 591 como «las que el registro tiene hoy». La cadena
+#: se lee entera sólo si termina en raya, por la misma razón que allí: `` ### TD-427 · `TD-367` no mordió `` **cita**
+#: a `TD-367`, no lo declara.
+_ID_DEUDA = re.compile(r"^(#{2,4})\s+`?(TD-\d+[a-z]?)`?((?:\s*·\s*`?TD-\d+[a-z]?`?)*)\s*(?:·|—|-)?\s*(.*)$")
+#: Los sujetos adicionales de una cadena, cuando la cadena termina en raya.
+_SUJETOS_MAS = re.compile(r"TD-\d+[a-z]?")
 
 
 def inventario_de_deuda(texto: str | None = None) -> dict:
@@ -189,9 +203,14 @@ def inventario_de_deuda(texto: str | None = None) -> dict:
     encontrados: dict = {}
     for numero, linea in enumerate(lineas, start=1):
         hallado = _ID_DEUDA.match(linea.strip())
-        if hallado:
-            encontrados.setdefault(hallado.group(2), []).append({"linea": numero, "titulo": hallado.group(3),
-                                                                 "encabezado": hallado.group(0)})
+        if not hallado:
+            continue
+        sujetos = [hallado.group(2)]
+        if hallado.group(3) and linea.strip()[len(hallado.group(1)):].split(hallado.group(3))[-1].lstrip().startswith("—"):
+            sujetos += _SUJETOS_MAS.findall(hallado.group(3))
+        for sujeto in sujetos:
+            encontrados.setdefault(sujeto, []).append({"linea": numero, "titulo": hallado.group(4),
+                                                       "encabezado": hallado.group(0)})
     return {"deudas": encontrados, "cuantas": len(encontrados)}
 
 

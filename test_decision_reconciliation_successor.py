@@ -112,6 +112,30 @@ def test_b2_control_negativo_el_patron_no_inventa_deudas(linea):
     assert sr._ID_DEUDA.match(linea.strip()) is None
 
 
+def test_b7_las_tres_formas_que_el_patron_no_veia(tmp_path):
+    """*[2026-12-31, `TD-1404`]* El sufijo de letra, el encabezado sin separador y la cadena de sujetos. Eran **8
+    deudas de 599** invisibles y el documento publicaba 591 como «las que el registro tiene hoy»."""
+    texto = ("### TD-480b · con sufijo de letra\n"
+             "### TD-602 *[2026-12-29, sin separador]*\n"
+             "## TD-909 · TD-910 — dos sujetos en un encabezado\n"
+             "## TD-906 · TD-907 · TD-908 — tres sujetos\n")
+    deudas = sr.inventario_de_deuda(texto)["deudas"]
+    assert sorted(deudas) == ["TD-480b", "TD-602", "TD-906", "TD-907", "TD-908", "TD-909", "TD-910"], sorted(deudas)
+    # El sufijo forma parte del identificador: `TD-480b` **no** es `TD-480`.
+    assert "TD-480" not in deudas
+
+
+def test_b8_control_una_mencion_dentro_de_la_cadena_NO_declara_esa_deuda():
+    """La otra dirección, y sin ella la cadena inventaría deudas: una cadena cuenta entera **sólo** si termina en
+    raya. `` ### TD-427 · `TD-367` no mordió `` cita a `TD-367`; no lo declara."""
+    deudas = sr.inventario_de_deuda("### TD-427 · `TD-367` no mordió, y eso depende de dónde\n"
+                                    "### `TD-544` · `TD-367` se cumplió hoy\n")["deudas"]
+    assert sorted(deudas) == ["TD-427", "TD-544"], sorted(deudas)
+    # Y el archivo real trae las dos formas, para que este control no sea hipotético.
+    real = sr.DEUDA.read_text(encoding="utf-8")
+    assert "### TD-427 · `TD-367`" in real and "## TD-909 · TD-910 —" in real
+
+
 def test_b3_una_deuda_con_dos_encabezados_conserva_los_dos():
     """`TD-690` lleva su «continuación»: decir que tiene uno escondería la mitad de su historia."""
     inventario = sr.inventario_de_deuda()

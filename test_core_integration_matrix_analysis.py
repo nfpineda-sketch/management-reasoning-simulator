@@ -145,15 +145,23 @@ def authority_per_family() -> dict:
     """
     import runtime_pressure_grant as grant
 
-    live = grant.LIVE_GRANT
-    cases = tuple(sorted(getattr(live, "cases", ()) or ()))
-    variables = tuple(sorted(getattr(live, "variables", ()) or ()))
+    # *[2026-12-31, `TD-1402`]* **La concesión es un MAPEO, no un objeto con atributos.** Esta función la leía con
+    # `getattr(live, "cases", ())` y `getattr(live, "variables", ())`, y un `mappingproxy` no tiene esos atributos:
+    # las dos devolvían `()` y `grant_id` devolvía `None`. El resultado era que la fila de autoridad --la fila cuyo
+    # propósito es justamente separar «corre en sombra» de «tiene autoridad»-- decía que **ninguna** familia tiene
+    # autoridad viva y que no hay concesión, mientras el proyecto tiene la autoridad de desarrollo de presión de GI
+    # viva sobre sus dos casos. Nadie lo vio porque nadie ejecutaba este módulo: es el mismo defecto de `TD-865` y
+    # `TD-869`, dormido por falta de consumidor. Se repara **en la llamada**, como aquéllas, y el nombre de la clave
+    # es el que usa el resto del árbol: `cases` y `domain`, nunca `variables`.
+    live = dict(grant.LIVE_GRANT)
+    cases = tuple(sorted(live.get("cases") or ()))
+    variables = tuple(sorted(live.get("domain") or ()))
     rows = {name: {"live_authority": False, "cases": (), "variables": ()} for name in fam.REGISTERED_ADAPTERS}
     for name in rows:
         own = tuple(case for case in cases if case in (getattr(fam.REGISTERED_ADAPTERS[name], "cases", ()) or ()))
         if own:
             rows[name] = {"live_authority": True, "cases": own, "variables": variables}
-    return {"grant": getattr(live, "grant_id", None), "by_family": rows,
+    return {"grant": live.get("grant_id"), "by_family": rows,
             "runtime_authority_flag": _runtime_authority_flag()}
 
 
