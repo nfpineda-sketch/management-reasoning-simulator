@@ -67,6 +67,12 @@ CONTENIDO = {
                         # casilla de no-intervención. Todas viven en la cadena curricular, así que su guarda va en
                         # este bloque y no en el caro.
                         "test_curricular_formative_reading.py", "test_contextual_opportunities.py",
+                        # FD-CURR11 (apartado 27 del mandato del 2026-12-31): la lectura formativa **en ejercicio**
+                        # sobre encuentros reales, la prohibición del guion sobre la lectura ofrecida y el caso
+                        # sintético, y la guarda de la fecha de verificación, que vive en las dos puertas de
+                        # `curricular_program` y `curricular_sources`. Todo en la cadena curricular, así que su
+                        # guarda va en este bloque y no en el caro.
+                        "test_curricular_formative_exercise.py",
                         # FD-CURR10 (punto 9): la reconciliación del registro único, cuya guarda compara el
                         # documento generado byte a byte con su generador. Por eso `GUARDA_DE` lo manda aquí.
                         "test_decision_reconciliation.py",

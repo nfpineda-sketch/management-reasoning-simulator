@@ -17584,3 +17584,126 @@ ningún nivel de su banda termina por encima de su llegada en 60 minutos (`TD-23
 
 **Lo que lo cerraría**: una decisión clínica sobre cuánto del lactato de llegada de cada uno de los dos pacientes es
 atribuible al choque, que es exactamente lo que la banda dice que el caso no declara. No se inventa aquí.
+
+## TD-2350 — La estrechez de la fecha de verificación no cubre la **firma**: `verified_by` sigue aceptando un marcador
+
+**Qué pasaba, y qué se reparó.** `curricular_program.declare_document` y `curricular_sources._document_state` son las
+**dos** puertas que deciden `may_read_evidence`, y hasta el 2026-12-31 las dos pedían sólo que `verified_on` y
+`verified_by` fuesen cadenas **no vacías**. «not verified» es una cadena no vacía: medido sobre el árbol, una
+declaración podía reclamar `VERIFIED_AGAINST_THE_OFFICIAL_DOCUMENT` llevando `verified_on="not verified"` y
+`verified_by="nobody: the verification procedure is prepared and has not been carried out"` —que es literalmente lo
+que llevan las dos declaraciones provisionales de la prueba de adaptabilidad— y **comprar con ello el derecho a leer
+la evidencia de un encuentro real**. El apartado 27 del mandato del 2026-12-31 lo prohíbe con todas las letras: «No
+inventes citas ni declares verificada una fuente que no hayas obtenido».
+
+Las dos puertas exigen ahora que `verified_on` tenga la **forma** de fecha `AAAA-MM-DD`. No es un criterio nuevo: es
+el mismo que este repositorio ya aplica en otros dos sitios —`curricular_intake._a_date`, que además rechaza una fecha
+futura, y `curricular_registry.approval_decision_of`, que rechaza una decisión docente cuyo `decided_on` no tenga esa
+forma—. La regla vive en `curricular_program.verification_date_problem`; la segunda puerta la **llama**, no la copia, y
+cada puerta protege sola (`test_curricular_formative_exercise.py::test_e4`, siete valores por las dos puertas).
+
+**Radio medido, no supuesto.** Ninguna declaración del repositorio cambió de estado: Medicina de Urgencia lleva
+`verified_on = "2026-09-13"` y las tres fuentes de `competency_mapping.SOURCES` llevan fechas con forma; las dos
+provisionales **no reclaman** la verificación, así que la guarda no las mira. 1 048 pruebas del frente curricular y del
+registro determinista pasan sin tocar ninguna (3 saltadas, las de PostgreSQL del entorno).
+
+**Lo que la estrechez NO cubre, y por eso esta entrada queda abierta.** La **firma**. `verified_by` sigue siendo
+cualquier cadena no vacía, y «nobody: …» lo es: con una fecha bien formada, una declaración todavía puede reclamar
+`VERIFIED` firmada por nadie. `curricular_intake.PLACEHOLDERS` **ya tiene** la lista de marcadores que lo detectaría
+—`_is_a_placeholder` marca hoy `verified_by`, `verified_on` y `version` de las dos declaraciones provisionales— y
+`declare_document` no la mira. Medido en
+`test_curricular_formative_exercise_analysis.promotion_cost()`.
+
+**Por qué no se cerró aquí.** Llevar el detector de marcadores a la puerta del documento alcanzaría a toda declaración
+que alguien construya, incluidas las de las pruebas que usan nombres de relleno a propósito, y decidir qué palabras
+descalifican una firma es una decisión curricular, no una técnica reversible. **Decisión docente pendiente.**
+
+## TD-2351 — La lectura formativa ya se **ofrece**, y hoy la ofrece una capa de análisis y nadie más
+
+**Qué se midió.** El apartado 27 del mandato del 2026-12-31 aprueba el marco de Medicina de Urgencia como marco de
+lectura formativa experimental. La concesión **ya estaba firmada** en el árbol desde el 2026-12-29
+(`curricular_chain.formative_grant`, `FD-CURR10-01`, `EM_FORMATIVE_READING_GRANT_V1`), con su digesto de procedencia y
+su `when_it_is_shown` apuntando a una regla comprobable. Lo que **nunca se había ejercido** es la concesión:
+`granted_program()` lo importaba sólo su propia prueba, y
+`test_competency_e2e_chain.formative_feedback(..., offer=True)` fallaba cerrado en todo el árbol porque el programa
+que la cadena usa es `curricular_registry.emergency_medicine()`, que sigue sin aprobación.
+
+**Qué se hizo.** `test_curricular_formative_exercise_analysis.offered_reading()` la ejerce por primera vez sobre los
+**dos** encuentros que el motor real juega en la cadena de siete eslabones (`pulmonary_edema_58m` · `R1-04` y
+`gi_bleed_57m` · `R2-01`), con la compuerta del momento educativo delante y las dos mitades negando por su cuenta. Los
+dos devuelven 3 comportamientos `OBSERVED` y 0 en los otros tres estados, con `judgment_problems == []`,
+`total_problems == []` y `score_problems == []`.
+
+**El límite, medido sobre el grafo de importación que la guarda de aislamiento ya arma**
+(`test_the_application_reaches_no_analysis_harness._modules` y `_reachable`; recorrer el árbol otra vez desde un
+arnés nuevo sería un censo más para contestar algo ya enumerado, y `TD-1651` cerró ese defecto).
+`production_modules_that_name_the_grant == []`, `production_modules_that_call_it == []` —nadie llama a
+`curricular_chain.moment.may_show_now` fuera de los arneses— y `production_modules_that_offer_it == []`. **Ninguna
+pantalla la ofrece.** `TD-365` sigue abierta por la misma razón del lado del caso candidato.
+
+**Y un matiz que importa decir:** el paquete que lleva la concesión **sí es alcanzable** desde las cinco raíces del
+tiempo de ejecución (`is_it_reachable_from_the_runtime_roots: True`), porque `TD-505` hizo del cargador de
+`curricular_chain` un módulo de producción **a propósito**, para invertir la dependencia que `TD-446` había
+cortado. De modo que la afirmación «nadie la ofrece» **no descansa en el aislamiento**: descansa en que ningún
+módulo de producción nombra la concesión, llama a la regla del momento ni ofrece la lectura. Los arneses
+alcanzables desde la aplicación siguen siendo **0**.
+
+**Qué haría falta.** Cablearla a una pantalla es decisión docente y arquitectónica, y va con la **política de retención
+y de datos**, que sigue pendiente por indicación expresa (`TD-361`, `TD-173`). Lo que esta entrada deja listo es que,
+cuando se decida, la compuerta ya existe, está probada en las dos direcciones y el orden que impone —registro,
+comparación, lectura curricular— está comprobado con control positivo.
+
+## TD-2352 — Cuatro de las ocho piezas declaradas del Management Trace no llegan a la lectura curricular, por una razón declarada
+
+**Qué pasa.** El apartado 28 del mandato del 2026-12-31 enumera **doce** cosas observables. **Esa lista no está en el
+repositorio**: lo que el árbol declara son las **ocho** piezas del mandato del 2026-12-30
+(`test_management_trace_eight_pieces_analysis.EIGHT_PIECES`) y las **siete** dimensiones del razonamiento
+(`test_reasoning_evidence.DIMENSIONS`). No se inventan doce nombres para parecer completo: se mide sobre lo declarado
+y se dice qué no se pudo medir.
+
+**Lo medido, que es una pregunta nueva.** La capa de las ocho piezas mide qué campo del **registro** lleva cada una.
+`test_curricular_formative_exercise_analysis.pieces_that_reach_the_offered_reading()` mide otra cosa: cuáles aparecen
+de verdad como **evidencia en la lectura que se ofrece**. Sobre los dos encuentros reales, la lectura toca **tres**
+rutas del registro —`reasoning.problem_representation`, `expected_by_resident`, `reassessment.resident`— de modo que
+**cuatro** de las ocho piezas llegan («qué cree que está pasando», «qué espera que ocurra», «cuándo planea reevaluar»,
+«cómo lo interpreta») y **cuatro no** («qué intenta conseguir», «qué interviene», «qué observa después», «qué
+mantiene, detiene o modifica»).
+
+**Por qué no es un hueco de cobertura.** Es la frontera entre el **registro**, que conserva todo lo que pasó, y la
+**lectura**, que sólo mira lo que el comportamiento pide observar: `priority` y `action.orders` están declarados
+débiles para razonamiento desde `TD-559`, y lo que el reloj observó después lo produjo el simulador, no el residente.
+Medirlo es lo que impide leer la lectura formativa como un inventario del encuentro.
+
+**Qué queda abierto.** Si alguna de las cuatro debe llegar a la lectura —y con qué campo— es la misma decisión docente
+que `TD-559` dejó planteada desde el otro lado y que `TD-943` nombra: el encuentro **no tiene casilla** donde el
+residente diga qué vio. Y la enumeración de los doce observables del apartado 28 **no se puede verificar contra el
+árbol** mientras la lista no esté en el repositorio: esta entrada lo deja dicho en vez de suponer cuáles son.
+
+### `TD-2353` · Un módulo nuevo que recorra el árbol mueve el digesto de un registro sellado, y eso lo paga la línea que lo añada
+
+**Estado: abierta · decisión de integración.** Hallada al verificar esta línea, medida, y **no** es de la cadena
+curricular: es una trampa que cualquiera de las líneas vivas puede pisar hoy.
+
+**Qué se midió.** `test_eighth_certification_requirements_analysis.census_files()` deriva, por AST y con los mismos
+patrones que el verificador declara en `PATRONES_DE_CENSO`, qué arneses recorren el árbol —hoy `rglob("*.py")`,
+`glob("**/*.py")` y `python_files(`—, y ese censo entra en el registro sellado de la octava tanda. Un arnés nuevo
+que llame al enumerador único entra en el censo **por su texto**: con uno más, el censo pasó de **56** a **57** y el
+digesto reproducido por `build()` se separó del sellado
+(`4ec52aa81c3e…` contra `b5c5b43f763b…`), de modo que `test_i3_el_registro_se_regenera_identico_con_el_mismo_codigo`
+falla **con el código idéntico**: `same_generating_code(stored, generating_code())` sigue devolviendo `True`.
+
+**Por qué importa, y por qué no es un defecto del registro.** El registro mide el árbol entero, y el árbol crece. La
+reproducibilidad que esa prueba afirma es reproducibilidad **del mismo código sobre la misma evidencia**, y una
+evidencia que es «el árbol» cambia cuando cualquiera de las cinco líneas añade un módulo. El contrato de versionado
+dice qué hacer cuando cambia el **código** —una representación nueva es una sucesora que nombra a su antecesora— y
+**no** dice qué hacer cuando sólo cambia el árbol medido. Es el mismo acoplamiento que `TD-1700` registró para el
+digesto del índice histórico, en otro sitio.
+
+**Cómo se resolvió aquí, y lo que eso no resuelve.** En esta línea no hacía falta un censo nuevo: la pregunta era
+quién puede ofrecer la lectura formativa, y la guarda de aislamiento ya tiene enumerados los módulos y su grafo
+(`test_the_application_reaches_no_analysis_harness._modules` y `_reachable`), así que se **llaman** en vez de barrer
+el árbol otra vez —que es, además, el defecto que `TD-1651` cerró—. El censo volvió a **56** y el registro sellado
+reproduce. Eso resuelve **este** caso y no el general: una línea cuya medición **sí** exija recorrer el árbol moverá
+el digesto igual, y entonces hace falta decidir si la octava tanda recibe un registro **sucesor** o si esa prueba
+deja de afirmar reproducibilidad sobre una evidencia que crece. **No se decide aquí**: el registro sellado y su
+índice son de la línea de la octava tanda, y esta línea no reescribe nada sellado.
