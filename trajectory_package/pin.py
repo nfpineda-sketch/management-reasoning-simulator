@@ -10,4 +10,4 @@ que cambia esta línea.
 """
 from __future__ import annotations
 
-RECORD_DIGEST = "fe4c58a168eb39b6e8bd4fb3388c17dadad1f842277948467e71f7ceb31ea928"
+RECORD_DIGEST = "1b4b56f396da1dba2c807c43c77c64c0fef7d3ca3cd72211ff94ac75f5251755"

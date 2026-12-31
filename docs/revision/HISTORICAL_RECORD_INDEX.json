@@ -395,6 +395,12 @@
    "record_digest": "fe4c58a168eb39b6e8bd4fb3388c17dadad1f842277948467e71f7ceb31ea928",
    "record_id": "TRAJECTORY_REVIEW_PACKAGE_V1"
   },
+  "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json": {
+   "class": "VERSIONED",
+   "file_sha256": "c7ffd0689da559f3ca0000a490932744a6d08c26d8a07c40ca78b287d55ddd14",
+   "record_digest": "1b4b56f396da1dba2c807c43c77c64c0fef7d3ca3cd72211ff94ac75f5251755",
+   "record_id": "TRAJECTORY_REVIEW_PACKAGE_V2"
+  },
   "PHASE12_AMENDMENT_4_INVARIANCE_SUCCESSOR.json": {
    "class": "VERSIONED",
    "file_sha256": "21e11164e3f9be1e02f678ebfef353600e8bf4a544375d4c8e8f4809cf22625f",
@@ -430,6 +436,12 @@
    "file_sha256": "cf6f68c5db97fa5666141c8889ee8abec03dfb8e2c847ed40f71ee2d6575d9e7",
    "record_digest": "8ea21391363acefc26af9c056a82962045bd60124591e141424a72a1f7b43e38",
    "record_id": "HUMAN_REVIEW_PACKAGE_V2"
+  },
+  "PHASE13_HUMAN_REVIEW_PACKAGE_V3.json": {
+   "class": "VERSIONED",
+   "file_sha256": "ff3af44b5768378e699cf3ff496ab968cda23c20518bb64abf558229016a6ee2",
+   "record_digest": "f6fcd97f77d3facc2c8c3bc95d4abba637c18e03d5074bd235c33e476200fc21",
+   "record_id": "HUMAN_REVIEW_PACKAGE_V3"
   },
   "PHASE14_COMMON_MECHANISMS_FIGURES_SUCCESSOR.json": {
    "class": "VERSIONED",
@@ -882,5 +894,5 @@
   }
  },
  "rule": "A record listed here is immutable: its bytes are the pinned ones. It is never regenerated under new code; a newer representation is a successor record that names the one it supersedes.",
- "entries_digest": "87da62d69d4c1260755c7e4a94abf9164ef9b522fb5c1a610c0f2b5470a2366d"
+ "entries_digest": "b7cc11e86fb99280a9bb1ebed069ad9b1a646d46efb252f06a5eb93c908535e1"
 }

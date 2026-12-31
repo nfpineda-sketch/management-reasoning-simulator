@@ -308,26 +308,53 @@ def test_the_live_core_offers_every_ancestor_it_rebuilds_and_only_while_the_line
     active = rs.CORE_LINEAGE[-1].version_id
     ancestors = [{"version_id": version.version_id, "digest": version.digest}
                  for version in reversed(rs.CORE_LINEAGE[:names.index(active)])]
+    # PHASE2_AMENDMENT_8 (`TD-2407`, adaptacion declarada): lo esperado se deriva de las DOS formas declaradas en que
+    # una etapa dice que reconstruye un ancestro, no de una sola. La afirmacion de antes --"el unico ancestro que la
+    # etapa viva no sabe recomputar hoy es el primero"-- describia el arbol de antes de `TD-1901`: la octava enmienda
+    # comprueba a la primera por la via de VERIFICACION (`amendment_1_verifies`), porque nunca definio
+    # `amendment_1_digest_now`, y ese hueco se cerro dentro de esta misma linea. Lo que la prueba protege no se afloja:
+    # sigue exigiendo que lo ofrecido sea un subconjunto ORDENADO de los ancestros, con el digesto certificado de cada
+    # uno, que la etapa viva pueda NOMBRAR cada uno --la cadena es tan honda como alcancen sus funciones, nunca mas-- y
+    # que el hueco, si lo hubiera, quede declarado. Lo que cambia es que ahora cuentan las dos vias, y se anade la
+    # afirmacion nueva: hoy NO hay hueco, y la primera se cierra por la via de verificacion y no por la primaria.
+    def _declared_route(version_id):
+        """Como la etapa VIVA declara que reconstruye este ancestro, o ``None`` si no lo declara de ninguna forma."""
+        primaria = ev._recomputation_name(version_id)
+        if primaria and hasattr(live_stage, primaria):
+            return ("RECOMPUTATION", primaria)
+        verificacion = ev._verification_name(version_id)
+        if verificacion and hasattr(live_stage, verificacion):
+            return ("VERIFICATION", verificacion)
+        return None
+
     offered = list(ev.rebuilt_predecessors())
-    # Lo ofrecido es un SUBCONJUNTO ordenado de los ancestros, nunca algo que no sea miembro ni un digesto que no sea
-    # el certificado, y la etapa viva tiene que poder nombrar cada uno: la cadena es tan honda como alcancen sus
-    # funciones, nunca mas. El hueco se DECLARA en vez de taparse -- hoy la etapa viva no nombra la recomputacion de
-    # PHASE2_AMENDMENT_1, igual que no la nombraba la cuarta, asi que ese miembro no se ofrece.
-    assert offered == [item for item in ancestors if hasattr(live_stage, ev._recomputation_name(item["version_id"]) or "")]
+    assert offered == [item for item in ancestors if _declared_route(item["version_id"])]
     assert all(item in ancestors for item in offered) and offered[-1] == {"version_id": "PHASE2_CLOSURE", "digest": rs.PHASE2_DIGEST}
     assert len(offered) >= 3 and A3 in offered and A2 in offered, \
         "los dos ancestros que las concesiones superadas nombran siguen ofreciendose"
-    assert [item["version_id"] for item in ancestors if item not in offered] == ["PHASE2_AMENDMENT_1"], \
-        "el unico ancestro que la etapa viva no sabe recomputar hoy es el primero, y queda declarado"
+    assert [item["version_id"] for item in ancestors if item not in offered] == [], \
+        "hoy la etapa viva reconstruye TODOS sus ancestros; si alguno dejara de estarlo, aqui se declara"
+    assert _declared_route("PHASE2_AMENDMENT_1") == ("VERIFICATION", "amendment_1_verifies"), \
+        "la primera enmienda se cierra por la segunda forma declarada, no por la primaria (`TD-1901`)"
+    assert not hasattr(live_stage, "amendment_1_digest_now"), \
+        "si la etapa viva ganara la via primaria para la primera, esta prueba lo tiene que decir en vez de callarlo"
     monkeypatch.setattr(ev, "core_lineage_verdict", lambda: {"ok": False, "active_core": rs.CORE_LINEAGE[-1].version_id})
     assert ev.rebuilt_predecessors() == ()
     monkeypatch.undo()
     # la etapa VIVA es quien recalcula a cada ancestro: se rompe el recomputo del mas cercano y deja de ofrecerse
     nearest = offered[0]["version_id"]
-    accessor = ev._recomputation_name(nearest)
-    assert accessor and hasattr(live_stage, accessor), (nearest, accessor)
-    monkeypatch.setattr(live_stage, accessor, lambda: "f" * 64)
+    via, accessor = _declared_route(nearest)
+    # Se rompe por la via que la etapa declara para ESE ancestro, y la respuesta rota es la que esa via no acepta:
+    # un digesto que no es el certificado, o un veredicto que no prueba la reversion.
+    roto = (lambda: "f" * 64) if via == "RECOMPUTATION" else (lambda: {"digest_recomputes": False, "reversal_proven": False})
+    monkeypatch.setattr(live_stage, accessor, roto)
     assert [item["version_id"] for item in ev.rebuilt_predecessors()] == [item["version_id"] for item in offered[1:]]
+    monkeypatch.undo()
+    # y el control que `TD-1901` hace falta: se rompe la via de VERIFICACION del ancestro que solo tiene esa, y ese
+    # ancestro --y solo ese-- deja de ofrecerse. Sin este control la segunda via podria no estar midiendo nada.
+    monkeypatch.setattr(live_stage, "amendment_1_verifies", lambda: {"digest_recomputes": True, "reversal_proven": False})
+    assert [item["version_id"] for item in ev.rebuilt_predecessors()] == \
+        [item["version_id"] for item in offered if item["version_id"] != "PHASE2_AMENDMENT_1"]
     monkeypatch.undo()
 
     def broken():

@@ -24,9 +24,27 @@ from . import census, groups, pin
 
 VERSION = "P10-TP-INDEX"
 ROOT = Path(__file__).resolve().parent.parent
-RECORD_PATH = ROOT / "docs" / "revision" / "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json"
+RECORD_PATH = ROOT / "docs" / "revision" / "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json"
 RECORD_TYPE = "PHASE10_TRAJECTORY_REVIEW_PACKAGE"
-PACKAGE_ID = "TRAJECTORY_REVIEW_PACKAGE_V1"
+PACKAGE_ID = "TRAJECTORY_REVIEW_PACKAGE_V2"
+
+#: El registro ANTECESOR, que no se reescribe (`TD-2403`). La V1 nombraba las 18 trayectorias del opioide y las 5 del
+#: conjunto multiescenario del tono **en sus representaciones de entonces**. El 2026-12-31 esas dos representaciones
+#: ganaron un sucesor sellado (`PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json` y
+#: `PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json`), así que las que la V1 nombra quedaron **superadas** y
+#: la propia regla `A_SUPERSEDED_REPRESENTATION` del paquete las rechaza: el paquete había dejado de poder formar su
+#: propio conjunto, y la ruta de revisión apuntaba a una representación superada. Un registro generado es inmutable y una
+#: representación nueva es un **sucesor** que nombra al anterior (FD-RECORD-01 a FD-RECORD-04): la V1 sigue donde está,
+#: byte por byte, y la V2 nombra las representaciones VIVAS.
+ANTECESOR = "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json"
+ANTECESOR_ID = "TRAJECTORY_REVIEW_PACKAGE_V1"
+ANTECESOR_SHA256 = "dea201de6fa65d98a514920724b2d897a9b9e11a6222c599da1dd5eb206b34cd"
+ANTECESOR_WHY = ("la V1 nombraba las representaciones del opioide y del conjunto multiescenario del tono que había el "
+                 "2026-12-30. El 2026-12-31 las dos ganaron un sucesor sellado, así que las que la V1 admite quedaron "
+                 "superadas y el paquete las rechazaba por su propia regla `A_SUPERSEDED_REPRESENTATION`: ni podía formar "
+                 "su conjunto de revisión ni la ruta alcanzaba ya la representación viva. La V2 nombra las vivas -- 18 + 5 "
+                 "= 23 trayectorias de `PHASE2_AMENDMENT_8` -- y no cambia ninguna trayectoria, ningún digesto histórico "
+                 "ni ninguna autoridad.")
 #: El digesto del registro del paquete, fijado en código y **fuera** de la huella del código que lo genera (ver ``pin.py``).
 PINNED_RECORD_DIGEST = pin.RECORD_DIGEST
 _PIN = object()
@@ -37,7 +55,24 @@ ANOTHER_CANDIDATE = "ANOTHER_CANDIDATE"
 HAS_A_VERDICT = "ALREADY_CARRIES_A_HUMAN_VERDICT"
 HAS_A_ROUTE = "ALREADY_HAS_A_ROUTE"
 SUPERSEDED = "A_SUPERSEDED_REPRESENTATION"
-REASONS = (NO_PROVENANCE, NO_CANDIDATE, ANOTHER_CANDIDATE, HAS_A_VERDICT, HAS_A_ROUTE, SUPERSEDED)
+#: `TD-2405`. La sexta razón, y la única que mira el ÍTEM y no el conjunto: un ítem almacenado al que le falte alguno de
+#: los campos que la revisión dibuja **no se admite**. Antes el contrato de campos vivía sólo en `review.load`, que al
+#: encontrarlo lo informaba como problema del paquete ENTERO y dejaba la página sin abrir (la condición `package` de la
+#: compuerta falla cerrado). Medido sobre el árbol: el conjunto multiescenario del tono guarda sus ítems con otra forma
+#: --`common`, `intervention`, `table_minutes`, `baseline_facts`-- y no trae `series`, `room`, `consciousness`,
+#: `markers`, `boundary`, `not_reached` ni `same_course_as`, así que la revisión no puede dibujarlo. Mientras su
+#: representación llevaba veredicto humano la regla `ALREADY_CARRIES_A_HUMAN_VERDICT` lo mantenía fuera y esto no se
+#: notaba; su sucesor, que declara que el veredicto **no viaja**, lo dejó admisible y el paquete entero dejó de abrirse.
+#: La razón no es una deselección: es el MISMO contrato de campos, aplicado una trayectoria a la vez y con su motivo
+#: escrito en el registro, en vez de tumbar el conjunto completo.
+NOT_DRAWABLE = "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+REASONS = (NO_PROVENANCE, NO_CANDIDATE, ANOTHER_CANDIDATE, HAS_A_VERDICT, HAS_A_ROUTE, SUPERSEDED, NOT_DRAWABLE)
+
+#: Los campos que un ítem tiene que traer para que la revisión lo dibuje. Viven aquí, y no en ``review``, porque la
+#: admisión los necesita y ``review`` importa a ``index`` (``review.REQUIRED_FIELDS`` los lee de aquí): un solo contrato
+#: de campos, leído por los dos.
+DRAWABLE_FIELDS = ("scenario_id", "short", "title", "banner", "note", "purpose", "arrival", "timeline", "series", "room",
+                   "consciousness", "markers", "boundary", "not_reached", "same_course_as")
 
 STATEMENT = ("Casos sintéticos de desarrollo. Un paquete de trayectorias ya almacenadas para que una persona docente las "
              "revise de una sentada: no es validación clínica, no es una certificación, no es una calibración, no es un "
@@ -79,6 +114,7 @@ def trajectories(census_entries: Sequence | None = None) -> list:
                 "features": groups.features_of(item, observables),
                 "case_id": item.get("case_id") or _case_of(item, scenario),
                 "title": item.get("title"), "short": item.get("short"),
+                "missing_fields": [field for field in DRAWABLE_FIELDS if field not in item],
             })
     return out
 
@@ -114,6 +150,8 @@ def refusals(trajectory: Mapping, *, candidate: Any) -> list:
         reasons.append(HAS_A_ROUTE)
     if trajectory.get("superseded_representation"):
         reasons.append(SUPERSEDED)
+    if trajectory.get("missing_fields"):
+        reasons.append(NOT_DRAWABLE)
     return reasons
 
 
@@ -142,6 +180,9 @@ def admission_problems(selected: Sequence) -> list:
     stale = sorted(str(entry.get("trajectory_id")) for entry in selected if entry.get("superseded_representation"))
     if stale:
         problems.append(f"{SUPERSEDED}: " + ", ".join(stale))
+    blank = sorted(str(entry.get("trajectory_id")) for entry in selected if entry.get("missing_fields"))
+    if blank:                                                          # `TD-2405`: lo que la revisión no puede dibujar no entra
+        problems.append(f"{NOT_DRAWABLE}: " + ", ".join(blank))
     return problems
 
 

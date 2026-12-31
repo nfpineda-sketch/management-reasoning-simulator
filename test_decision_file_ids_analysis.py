@@ -419,17 +419,14 @@ RANGOS_RESERVADOS = {
     (2000, 2049): "phase-14-clean-run",   # reclamado al abrir: TD-2000..TD-2005 son suyas
     (2250, 2299): "phase-14-successor-records",
     (2350, 2399): "phase-14-curriculum",
-    # `TD-2450`: el tramo del 2400 se parte en dos mitades de cincuenta por la misma razón medida que el del 1600
-    # (`TD-1651`), el del 1700, el del 1800, el del 1900 y el del 2250: así se repartió la noche, y el encargo de la
-    # línea de la transmisión del opioide reservó expresamente `TD-2450` a `TD-2499`, no los cien enteros. Partir no
-    # afloja nada, porque `problemas_de_asignacion()` exige lo mismo de cada mitad: que no se solapen, que una mitad
-    # libre no contenga ninguna declaración y que la reclamada nombre su línea.
-    (2400, 2449): None,
-    (2450, 2499): "phase-14-opioid-transmission",
-    # Reclamar el tramo más alto deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE
-    # por encima del mayor declarado, y con `TD-2453` declarado el (2400, 2449) queda por debajo--, así que se añade
-    # el tramo libre siguiente, que es exactamente lo que `si_no_queda_ninguno` prescribe. No afloja ninguna guarda:
-    # `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna declaración.
+    # `TD-2401`: el tramo del 2400 se parte en dos mitades de cincuenta por la misma razón medida que el del 1600,
+    # el 1700, el 1800, el 1900 y el 2250. Aquí la partición resuelve además una colisión REAL: a la línea de las
+    # once rojas de la certificación se le reservó `(2400, 2499)` entero y a la del opioide `(2450, 2499)`, y las dos
+    # reclamaron de buena fe lo que se les dijo. Encaja partido porque los números que cada una abrió caen en su
+    # mitad: `TD-2401` a `TD-2410` en la baja, `TD-2450` a `TD-2454` en la alta. Partir no afloja nada:
+    # `problemas_de_asignacion()` exige lo mismo de cada mitad.
+    (2400, 2449): "phase-14-eleven-reds",   # reclamado al abrir: TD-2401..TD-2410 son suyas
+    (2450, 2499): "phase-14-opioid-transmission",   # reclamado al abrir: TD-2450..TD-2454 son suyas
     (2500, 2599): None,
 }
 

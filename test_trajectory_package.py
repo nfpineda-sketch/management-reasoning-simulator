@@ -29,8 +29,8 @@ from test_tree_sources import python_files
 
 ROOT = Path(__file__).resolve().parent
 REGISTRO = ROOT / "docs" / "REGISTRO_UNICO_DECISIONES_PENDIENTES.md"
-VERSION = "P10-TP-1"
-GENERATED_ON = "2026-12-30"
+VERSION = "P10-TP-2"
+GENERATED_ON = "2026-12-31"
 
 #: Las palabras con las que una fila del registro único pide **una revisión docente de trayectorias**. Se miden sobre el
 #: bloque de cada entrada, no se declaran a mano: una fila nueva que lo pida entra sola en la cuenta.
@@ -94,6 +94,24 @@ def candidate_derivation(descriptors: list) -> dict:
                     "más de un candidato las tiene, o ninguno: el paquete no puede ser uno solo sin una decisión docente")}
 
 
+def generating_code() -> dict:
+    """El código que genera este registro, con su huella por pieza. Es lo que `build` escribe en la procedencia.
+
+    `TD-2404`. Vive en una función propia porque `test_a1` tiene que poder preguntar «¿sigue siendo el mismo código?»
+    antes de comparar: la rama estricta de esa guarda era **inalcanzable** -- preguntaba por un `index.GENERATING_CODE`
+    que nunca existió -- y por eso la guarda sólo corría su rama de diferencia acotada, cualquiera que fuese el estado
+    del código. `pin.py` no entra aquí a propósito (`test_a3`).
+    """
+    return {
+        "trajectory_package/census.py": hr.file_sha256(ROOT / "trajectory_package" / "census.py"),
+        "trajectory_package/groups.py": hr.file_sha256(ROOT / "trajectory_package" / "groups.py"),
+        "trajectory_package/index.py": hr.file_sha256(ROOT / "trajectory_package" / "index.py"),
+        "test_trajectory_package.py::declarations": hr.digest_of(
+            {"version": VERSION, "limitations": LIMITATIONS, "bridge": groups.BRIDGE,
+             "group_order": groups.GROUP_ORDER, "features": groups.FEATURES}),
+    }
+
+
 def build() -> dict:
     """El registro sellado del paquete. Todo lo que trae está medido o declarado en `groups`; nada se inventa aquí."""
     entries = census.sets()
@@ -149,17 +167,17 @@ def build() -> dict:
         } for entry in sorted(selected, key=lambda entry: entry["trajectory_id"])],
         "limitations": [dict(part) for part in LIMITATIONS],
         "bridge_problems": groups.bridge_problems(classification),
+        "supersedes": {"record": index.ANTECESOR, "record_id": index.ANTECESOR_ID,
+                       "file_sha256": index.ANTECESOR_SHA256, "why": index.ANTECESOR_WHY,
+                       "the_antecedent_is_not_rewritten": "un registro generado es inmutable; esta representación es un sucesor",
+                       "no_trajectory_is_regenerated_here": True,
+                       "no_human_review_travels": "ninguna de las representaciones que esta V2 nombra lleva veredicto humano, "
+                                                  "así que no hay nada que transferir y nada se fabrica"},
     }
     body["provenance"] = hr.provenance(
         record_id=index.PACKAGE_ID, generated_on=GENERATED_ON,
-        generating_code={
-            "trajectory_package/census.py": hr.file_sha256(ROOT / "trajectory_package" / "census.py"),
-            "trajectory_package/groups.py": hr.file_sha256(ROOT / "trajectory_package" / "groups.py"),
-            "trajectory_package/index.py": hr.file_sha256(ROOT / "trajectory_package" / "index.py"),
-            "test_trajectory_package.py::declarations": hr.digest_of(
-                {"version": VERSION, "limitations": LIMITATIONS, "bridge": groups.BRIDGE,
-                 "group_order": groups.GROUP_ORDER, "features": groups.FEATURES}),
-        },
+        generating_code=generating_code(),
+        supersedes={"record": index.ANTECESOR, "file_sha256": index.ANTECESOR_SHA256},
         source_data={"census": census.summary(entries), "sources": sources,
                      "admitted": sorted(entry["trajectory_id"] for entry in selected)})
     return hr.seal(body)
@@ -289,13 +307,25 @@ def test_a1_the_stored_package_is_exactly_what_its_builder_produces(stored):
 
     No se afloja nada: cuando el código es el mismo se exige igualdad total; cuando ha cambiado se exige que el
     registro almacenado siga siendo un SUBCONJUNTO EXACTO del de hoy --ninguna fila modificada, ninguna perdida-- y
-    que lo añadido esté nombrado. Un cambio de clase de una decisión ya registrada, o una que desapareciera, ponen la
-    prueba roja. Escribir el **sucesor** es lo que el contrato pide a continuación y queda como decisión pendiente.
+    que lo añadido esté clasificado por el registro único. Un cambio de clase de una decisión ya registrada, o una que
+    desapareciera, ponen la prueba roja.
+
+    ADAPTADA otra vez el 2026-12-31 (`TD-2404`), con DOS cosas que la dejan más estricta y no menos:
+
+    * la rama estricta era **inalcanzable**: preguntaba por `index.GENERATING_CODE`, un atributo que el paquete nunca
+      declaró, así que `code` era siempre `{}` y la guarda corría SIEMPRE la rama de diferencia acotada, aunque el
+      código no se hubiera movido. Ahora pregunta por el mismo mapa que escribe el constructor
+      (`generating_code()`), de modo que con el código quieto se exige **igualdad total**, que es lo que hoy ocurre
+      sobre el registro sucesor.
+    * el literal `["C-D25", "C-D27", "C-D34"]` de la rama acotada describía lo añadido **sobre la V1**, y la V1 ya es
+      el antecesor: sobre el sucesor no describe nada. Lo sustituye lo que de verdad protegía esa línea -- que una fila
+      no aparezca de la nada --: toda fila añadida tiene que ser una entrada que la reconciliación del registro único
+      clasifica.
     """
     assert stored["ok"], stored["problems"]
     rebuilt = build()
-    code = hr.code_pieces(hr.ROOT, index.GENERATING_CODE) if hasattr(index, "GENERATING_CODE") else {}
-    if code and hr.same_generating_code(stored["record"], code):
+    code = generating_code()
+    if hr.same_generating_code(stored["record"], code):
         assert rebuilt == stored["record"], "the stored package is not what this builder produces today"
         return
     clave = lambda row: (row["entry"], row["section"])
@@ -304,16 +334,13 @@ def test_a1_the_stored_package_is_exactly_what_its_builder_produces(stored):
     assert set(antes) <= set(hoy), sorted(set(antes) - set(hoy))          # ninguna fila se perdió
     for key, row in antes.items():
         assert hoy[key] == row, (key, row, hoy[key])                      # ninguna fila cambió
-    # *[2026-12-31, `TD-1100`: entra una tercera, `C-D34`, de la integración de la familia del trauma. La admite el
-    #  mismo selector y por su propio texto --su fila «Sin resolverla» dice que las trayectorias **tratadas** sí
-    #  completan los 60 minutos en los tres testigos, que es justamente lo que una revisión docente miraría--, no por
-    #  un texto vecino. `C-D32` y `C-D33` de ese mismo ciclo **no** entran, y eso es lo que hace que el selector siga
-    #  discriminando. Al escribirlas se midió además una fuga del propio selector: corta por ENTRADA y no por sección,
-    #  así que una frase con las palabras que busca, puesta en el preámbulo de una sección, cae dentro del bloque de
-    #  la entrada anterior y la admite por un texto que no es suyo (pasó con `C-D31`). Queda declarado en el propio
-    #  registro y el preámbulo se reescribió; corregir el selector para que corte por sección es decisión pendiente.]*
-    assert sorted(entry for entry, _ in set(hoy) - set(antes)) == ["C-D25", "C-D27", "C-D34"], \
-        sorted(set(hoy) - set(antes))
+    # *[2026-12-31, `TD-1100`: el selector corta por ENTRADA y no por sección, así que una frase con las palabras que
+    #  busca, puesta en el preámbulo de una sección, cae dentro del bloque de la entrada anterior y la admite por un
+    #  texto que no es suyo (pasó con `C-D31`). Queda declarado en el propio registro y el preámbulo se reescribió;
+    #  corregir el selector para que corte por sección es decisión pendiente.]*
+    clasificadas = set(dr.clasificacion())
+    anadidas = sorted({entry for entry, _ in set(hoy) - set(antes)})
+    assert [entry for entry in anadidas if entry not in clasificadas] == [], anadidas
     # y todo lo demás del registro -- el censo, los grupos, lo que el paquete afirma -- se reproduce exacto
     aparte = ("decisions_that_ask_for_a_trajectory_review", "provenance", "record_digest")
     assert ({k: v for k, v in rebuilt.items() if k not in aparte}
@@ -346,11 +373,29 @@ def test_a4_a_record_whose_digest_is_not_the_pinned_one_is_refused(tmp_path, sto
 # == b · LOS DOS CONTROLES NEGATIVOS OBLIGATORIOS, cada uno con su control positivo ===============================
 
 def _admitted(descriptors) -> list:
-    return [entry for entry in descriptors if not index.refusals(entry, candidate="PHASE2_AMENDMENT_5")]
+    """Las trayectorias que entran hoy, con el candidato **derivado** y no escrito por su nombre (`TD-2402`).
+
+    ADAPTADA el 2026-12-31. Antes nombraba el literal ``PHASE2_AMENDMENT_5``, que era el candidato de las dieciocho del
+    opioide cuando se escribió. Al sellarse ``PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json`` esa representación quedó
+    **superada** y el propio paquete la rechaza por su regla `A_SUPERSEDED_REPRESENTATION`, así que el literal seleccionaba
+    cero trayectorias y los seis controles negativos dejaban de medir nada: reventaban en ``selected[0]``.
+
+    Lo que protege es **lo mismo y más**: el candidato sale ahora de `candidate_derivation`, que es exactamente el que usa
+    el constructor del registro, de modo que los controles negativos atacan el conjunto que el paquete realmente formaría.
+    Si la derivación dejara de dar un solo candidato, `test_b1` lo ve.
+    """
+    return [entry for entry in descriptors
+            if not index.refusals(entry, candidate=candidate_derivation(descriptors)["candidate"])]
 
 
 def test_b1_positive_control_the_admitted_trajectories_do_form_one_review_set(descriptors):
+    derivation = candidate_derivation(descriptors)
     selected = _admitted(descriptors)
+    # El candidato es uno solo y DERIVADO, y las admitidas son las 18 del opioide en su representación VIVA -- la
+    # sucesora, que declara su candidato en el bloque de sucesión --. Siguen siendo 18, como cuando el paquete se
+    # escribió, pero de la representación que hoy no está superada. Medido, no declarado.
+    assert derivation["candidate"] == "PHASE2_AMENDMENT_8" and derivation["eligible_candidates"] == ["PHASE2_AMENDMENT_8"]
+    assert sorted({entry["set_file"] for entry in selected}) == ["PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json"]
     assert len(selected) == 18
     assert index.admission_problems(selected) == [], "the positive control must pass, or the negative ones say nothing"
 
@@ -364,10 +409,14 @@ def test_b2_negative_control_a_trajectory_with_no_declared_provenance_is_refused
 
 def test_b3_negative_control_two_different_candidates_are_never_one_review_set(descriptors):
     selected = _admitted(descriptors)
-    other = dict(selected[0], trajectory_id="MADE_UP::Y", candidate="PHASE2_AMENDMENT_3")
+    intruso = "PHASE2_AMENDMENT_3"
+    other = dict(selected[0], trajectory_id="MADE_UP::Y", candidate=intruso)
     problems = index.admission_problems(selected + [other])
+    # Los dos nombres que el rechazo enumera son el del intruso y el candidato DERIVADO del conjunto, en el orden
+    # ordenado en que la guarda los escribe; antes el segundo era el literal `PHASE2_AMENDMENT_5` (`TD-2402`).
+    esperados = ", ".join(sorted({intruso, candidate_derivation(descriptors)["candidate"]}))
     assert problems == [f"{index.ANOTHER_CANDIDATE}: one review set is one candidate, and these are "
-                        f"PHASE2_AMENDMENT_3, PHASE2_AMENDMENT_5"], problems
+                        f"{esperados}"], problems
 
 
 def test_b4_negative_control_a_trajectory_with_no_named_candidate_is_refused(descriptors):
@@ -405,17 +454,23 @@ def test_b8_every_refusal_reason_bites_on_real_material(reason, descriptors):
 # == c · el censo, medido y no declarado =========================================================================
 
 def test_c1_the_census_counts_what_the_tree_holds(stored):
+    """Las cifras del registro SUCESOR (`TD-2403`). Las de la V1 --10 archivos, 121 trayectorias, 51/30, 31/50-- siguen
+    en la V1, byte por byte: lo que se mueve aquí es a qué representación apunta el paquete, no una tolerancia. Entraron
+    dos archivos sucesores (el del opioide y el del conjunto multiescenario del tono), así que los archivos pasan de 10 a
+    12, los superados de 2 a 4 y las representaciones de 121 a 144; las VIVAS siguen siendo 81."""
     summary = stored["record"]["census"]["summary"]
     assert summary == {
-        "files": 10,
-        "superseded_files": ["PHASE3_GI_STAGE_3B_REVIEW_SET.json", "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json"],
+        "files": 12,
+        "superseded_files": ["PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+                             "PHASE3_GI_STAGE_3B_REVIEW_SET.json", "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+                             "PHASE4_OPIOID_REVIEW_SET.json"],
         "live_files": 8,
-        "trajectories_in_every_representation": 121,
+        "trajectories_in_every_representation": 144,
         "trajectories_live": 81,
-        "with_a_route": 51, "without_a_route": 30,
+        "with_a_route": 46, "without_a_route": 35,
         "with_provenance": 58, "without_provenance": 23,
-        "with_a_human_verdict": 31, "without_a_human_verdict": 50,
-        "candidates": ["None", "PHASE2_AMENDMENT_3", "PHASE2_AMENDMENT_5"],
+        "with_a_human_verdict": 26, "without_a_human_verdict": 55,
+        "candidates": ["None", "PHASE2_AMENDMENT_3", "PHASE2_AMENDMENT_8"],
         "digests_that_do_not_recompute": [],
     }, summary
 
@@ -433,9 +488,12 @@ def test_c2_the_route_is_measured_on_the_modules_and_not_declared(stored):
 
 def test_c3_the_candidate_is_derived_and_not_chosen(stored):
     derivation = stored["record"]["admission"]["candidate_derivation"]
-    assert derivation["admitted_by_candidate"] == {"PHASE2_AMENDMENT_3": 0, "PHASE2_AMENDMENT_5": 18}
-    assert derivation["eligible_candidates"] == ["PHASE2_AMENDMENT_5"]
-    assert derivation["candidate"] == "PHASE2_AMENDMENT_5"
+    # `TD-2403`: las 18 del opioide son las de su representación VIVA, que declara `PHASE2_AMENDMENT_8` en su bloque de
+    # sucesión; la quinta sigue nombrada y con 0, porque su representación quedó superada.
+    assert derivation["admitted_by_candidate"] == {"PHASE2_AMENDMENT_3": 0, "PHASE2_AMENDMENT_5": 0,
+                                                   "PHASE2_AMENDMENT_8": 18}
+    assert derivation["eligible_candidates"] == ["PHASE2_AMENDMENT_8"]
+    assert derivation["candidate"] == "PHASE2_AMENDMENT_8"
 
 
 def test_c4_which_values_come_from_the_core_and_which_from_the_legacy_engine_is_measured(stored):
@@ -447,8 +505,10 @@ def test_c4_which_values_come_from_the_core_and_which_from_the_legacy_engine_is_
 
 def test_c5_the_candidate_of_each_trajectory_says_how_it_was_known(stored):
     hows = {entry["candidate_how"] for entry in stored["record"]["trajectories"]}
-    assert hows == {"NAMED_IN_THE_RECORD"}, hows
-    assert {entry["candidate"] for entry in stored["record"]["trajectories"]} == {"PHASE2_AMENDMENT_5"}
+    # `TD-2401`: la representación viva del opioide no trae `clinical_core` en su procedencia y lo DECLARA en el bloque
+    # de sucesión, que es la vía que el censo lee ahora. La V1 lo sabía por el nombre citado (`NAMED_IN_THE_RECORD`).
+    assert hows == {"DECLARED_BY_THE_SUCCESSION_BLOCK"}, hows
+    assert {entry["candidate"] for entry in stored["record"]["trajectories"]} == {"PHASE2_AMENDMENT_8"}
 
 
 def test_c6_a_record_that_does_not_declare_its_candidate_is_said_and_never_assumed():
@@ -561,7 +621,8 @@ def test_f2_a_decision_no_trajectory_informs_is_declared_and_not_hidden(stored):
 
 def test_f3_the_registry_entries_that_ask_for_a_faculty_trajectory_review_are_measured(stored):
     asked = stored["record"]["decisions_that_ask_for_a_trajectory_review"]
-    assert len(asked) == 13, [entry["entry"] for entry in asked]
+    # 13 en la V1; 16 en el sucesor, por las tres filas que el registro único ganó después (`C-D25`, `C-D27`, `C-D34`).
+    assert len(asked) == 16, [entry["entry"] for entry in asked]
     assert sum(1 for entry in asked if entry["in_the_bridge"]) == 5, asked
     assert "M-4" in [entry["entry"] for entry in asked]
 
@@ -582,7 +643,7 @@ def test_g1_the_review_offers_exactly_the_admitted_trajectories(loaded):
     assert loaded["ok"], loaded["problems"]
     assert len(loaded["items"]) == len(loaded["order"]) == 18
     assert sorted(loaded["items"]) == sorted(loaded["order"])
-    assert loaded["candidate"] == "PHASE2_AMENDMENT_5"
+    assert loaded["candidate"] == "PHASE2_AMENDMENT_8"
 
 
 def test_g2_negative_control_a_source_set_whose_bytes_moved_offers_nothing(tmp_path, monkeypatch, loaded):
@@ -593,7 +654,12 @@ def test_g2_negative_control_a_source_set_whose_bytes_moved_offers_nothing(tmp_p
         copy.joinpath(path.name).write_bytes(path.read_bytes())
     monkeypatch.setattr(census, "REVISION", copy)
     assert review.load()["ok"], "the positive control must pass with an untouched copy"
-    target = copy / "PHASE4_OPIOID_REVIEW_SET.json"
+    # El conjunto que se estropea se DERIVA de los que el paquete nombra, en vez de escribirse por su nombre: antes se
+    # tocaba `PHASE4_OPIOID_REVIEW_SET.json`, que desde el sucesor ya no es fuente del paquete, así que el control
+    # negativo habría dejado de morder sin decirlo (`TD-2403`).
+    fuentes = sorted(index.load()["record"]["package"]["sources"])
+    assert fuentes, "el paquete tiene que nombrar al menos un conjunto de origen"
+    target = copy / fuentes[0]
     body = json.loads(target.read_text(encoding="utf-8"))
     body["statement"] = str(body.get("statement", "")) + " "
     target.write_text(json.dumps(body, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")

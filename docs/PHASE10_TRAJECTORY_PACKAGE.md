@@ -21,22 +21,28 @@ autoridad**: `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. Empaquetar **no**
 `trajectory_package/census.py` lee `docs/revision/` —sólo lectura, sólo biblioteca estándar— y cuenta los registros con
 forma de conjunto de revisión (los que declaran `record_type` terminado en `REVIEW_SET` y traen `items`).
 
+*[2026-12-31, `TD-2403`: las cifras de abajo son las del registro **sucesor** `…_PACKAGE_V2.json`. Las de la V1 —10
+archivos, 121 representaciones, 51/30 de ruta y 31/50 de veredicto— siguen en la V1, byte por byte. Lo que cambió es el
+árbol: el mismo día se sellaron los sucesores del conjunto del opioide y del conjunto multiescenario del tono, así que
+los archivos pasan de 10 a 12 y los superados de 2 a 4. Las trayectorias **vivas** siguen siendo 81.]*
+
 | | |
 |---|---|
-| archivos sellados con forma de conjunto de revisión | **10** |
-| representaciones de trayectoria en todos ellos | **121** |
-| archivos vivos (2 superados por un sucesor) | **8** |
+| archivos sellados con forma de conjunto de revisión | **12** |
+| representaciones de trayectoria en todos ellos | **144** |
+| archivos vivos (4 superados por un sucesor) | **8** |
 | **trayectorias vivas** | **81** |
-| con ruta de revisión / sin ella | **51 / 30** |
+| con ruta de revisión / sin ella | **46 / 35** |
 | con procedencia declarada / sin ella | **58 / 23** |
-| con veredicto humano / sin él | **31 / 50** |
+| con veredicto humano / sin él | **26 / 55** |
 | digestos que no recomputan | **0** |
 
 Por archivo, con todo medido y nada declarado:
 
 | archivo (`docs/revision/`) | n | ruta | procedencia | candidato | veredicto humano |
 |---|---|---|---|---|---|
-| `PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json` | 5 | sí | sí | `PHASE2_AMENDMENT_3` | sí |
+| `PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json` *(superado)* | 5 | sí | sí | `PHASE2_AMENDMENT_3` | sí |
+| `PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json` | 5 | **no** | sí | `PHASE2_AMENDMENT_8` | no |
 | `PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json` | 7 | sí | **no** | — | sí |
 | `PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json` | 10 | sí | sí | `PHASE2_AMENDMENT_3` | sí |
 | `PHASE3_GI_STAGE_3B_REVIEW_SET.json` *(superado)* | 20 | sí | sí | `PHASE2_AMENDMENT_3` | no |
@@ -45,34 +51,49 @@ Por archivo, con todo medido y nada declarado:
 | `PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json` | 12 | **no** | **no** | — | no |
 | `PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json` | 4 | sí | **no** | — | sí |
 | `PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json` | 5 | sí | sí | `PHASE2_AMENDMENT_3` | sí |
-| **`PHASE4_OPIOID_REVIEW_SET.json`** | **18** | **no** | **sí** | **`PHASE2_AMENDMENT_5`** | **no** |
+| `PHASE4_OPIOID_REVIEW_SET.json` *(superado)* | 18 | **no** | sí | `PHASE2_AMENDMENT_5` | no |
+| **`PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json`** | **18** | **no** | **sí** | **`PHASE2_AMENDMENT_8`** | **no** |
 
 **La ruta se mide, no se declara.** Para cada archivo se busca en el texto de los módulos raíz quién lo carga, quién lo
 fija como **su** conjunto (`^SET_PATH\s*=.*<archivo>`) y si `app.py` importa su página. El conjunto del opioide no
 aparece en ninguno de los tres sitios: `loaded_by: []`, `owned_by: []`, `page_in_app: []`.
 
-**La procedencia se resuelve de tres maneras y nunca se adivina**: por el digesto del núcleo que el registro declara en
-su procedencia (`PROVENANCE_CORE_DIGEST`), por el nombre de la enmienda que el registro escribe de sí mismo
-(`NAMED_IN_THE_RECORD`), o `NOT_DECLARED` / `SEVERAL_NAMED`, que no entran.
+**La procedencia se resuelve de cuatro maneras y nunca se adivina**: por el digesto del núcleo que el registro declara en
+su procedencia (`PROVENANCE_CORE_DIGEST`), por la **declaración explícita** del bloque de sucesión, con su digesto
+cotejado contra el linaje (`DECLARED_BY_THE_SUCCESSION_BLOCK`, `TD-2401`), por el nombre de la enmienda que el registro
+escribe de sí mismo (`NAMED_IN_THE_RECORD`), o `NOT_DECLARED` / `SEVERAL_NAMED`, que no entran. La tercera vía existe
+porque la representación viva del opioide **no** trae `clinical_core` en su procedencia y su bloque de diferencias
+medidas cita el candidato del antecesor junto al suyo: el escaneo de nombres encontraba dos y el censo informaba
+`SEVERAL_NAMED` de un registro que dice su candidato con todas las letras.
 
 ## 2. Quién entra, y por qué el paquete honesto es pequeño
 
-Seis razones de rechazo, cada una medida sobre las 121 descripciones (una trayectoria puede caer en varias):
+Siete razones de rechazo, cada una medida sobre las 144 descripciones (una trayectoria puede caer en varias):
 
 | razón | cuántas rechaza |
 |---|---|
+| `ANOTHER_CANDIDATE` | 98 |
 | `ALREADY_HAS_A_ROUTE` | 91 |
-| `ANOTHER_CANDIDATE` | 80 |
-| `A_SUPERSEDED_REPRESENTATION` | 40 |
+| `THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY` | 88 |
+| `A_SUPERSEDED_REPRESENTATION` | 63 |
 | `ALREADY_CARRIES_A_HUMAN_VERDICT` | 31 |
 | `NO_DECLARED_PROVENANCE` | 23 |
 | `THE_CANDIDATE_IS_NOT_DECLARED` | 23 |
 
-**103 rechazadas, 18 admitidas.** Las 18 son las del opioide, y son las únicas que cumplen a la vez las cuatro
-condiciones que importan: selladas, con procedencia completa, **sin revisar** y **sin ruta**.
+**126 rechazadas, 18 admitidas.** Las 18 son las del opioide **en su representación viva**, y son las únicas que cumplen
+a la vez las condiciones que importan: selladas, con procedencia completa, **sin revisar**, **sin ruta**, no superadas y
+con los campos que la revisión dibuja.
+
+*[2026-12-31, `TD-2405`: la séptima razón, `THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY`, es la única que mira el ítem
+y no el conjunto. El contrato de campos vivía sólo en `review.load`, que al encontrar un ítem incompleto lo informaba
+como problema del paquete **entero** y dejaba la página sin abrir. Se notó al quedar admisible el sucesor del conjunto
+multiescenario del tono, que guarda sus ítems con otra forma y no trae `series`, `room`, `consciousness`, `markers`,
+`boundary`, `not_reached` ni `same_course_as`. No es una deselección: es el mismo contrato, aplicado una trayectoria a
+la vez y con su motivo escrito en el registro.]*
 
 **El candidato se deriva, no se elige.** Se prueba cada candidato presente y se cuenta cuántas admite:
-`PHASE2_AMENDMENT_3` → **0**; `PHASE2_AMENDMENT_5` → **18**. Queda uno solo, y por medición.
+`PHASE2_AMENDMENT_3` → **0**; `PHASE2_AMENDMENT_5` → **0** (su representación quedó superada);
+`PHASE2_AMENDMENT_8` → **18**. Queda uno solo, y por medición.
 
 Dicho sin adornos: **el paquete correcto es más pequeño de lo que parecía.** De 81 trayectorias vivas, 51 ya tienen por
 dónde revisarse y 31 ya llevan un veredicto humano; lo que de verdad falta es una ruta para **18**. Un paquete honesto

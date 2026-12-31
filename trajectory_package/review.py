@@ -36,9 +36,10 @@ SUBDIR, RECORDS_SUBDIR = "trajectory_package", "trajectory_package_reviews"
 #: juzgarla.
 EXTRA_QUESTIONS = ("Q6",)
 STATEMENT = index.STATEMENT
-#: Los campos de un ítem que esta revisión dibuja. Un ítem al que le falte uno no se ofrece: se informa.
-REQUIRED_FIELDS = ("scenario_id", "short", "title", "banner", "note", "purpose", "arrival", "timeline", "series", "room",
-                   "consciousness", "markers", "boundary", "not_reached", "same_course_as")
+#: Los campos de un ítem que esta revisión dibuja. Un ítem al que le falte uno no se ofrece: se informa. Desde `TD-2405`
+#: el contrato vive en ``index.DRAWABLE_FIELDS``, porque la ADMISIÓN también lo necesita y no puede importar este módulo
+#: (es éste el que importa a ``index``). Es el mismo contrato, leído por los dos y escrito una sola vez.
+REQUIRED_FIELDS = index.DRAWABLE_FIELDS
 #: Las variables que el panel dibuja, en su orden. Se **leen** del conjunto de origen cuando éste las declara
 #: (``shown_variables``), que es el caso del conjunto del opioide: el paquete no reordena ni renombra nada.
 FALLBACK_VARIABLES = ({"key": "sbp", "label": "Systolic pressure", "units": "mmHg"},

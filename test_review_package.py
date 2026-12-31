@@ -83,10 +83,35 @@ def test_b2_los_grupos_del_paquete_no_llevan_veredicto():
 
 
 def test_b3_los_veredictos_existentes_conservan_su_no_verificado():
+    """ADAPTADA el 2026-12-31 (`TD-2406`), e INVERTIDA donde medía algo que dejó de ser cierto.
+
+    Antes afirmaba `len(not_verified) == 4` sobre los grupos vivos ya juzgados. El 2026-12-31 el conjunto
+    multiescenario del tono ganó un sucesor sellado, así que su representación juzgada quedó **superada** y
+    `already_judged()` --que por contrato sólo nombra los grupos VIVOS-- bajó de 5 filas a 4, y de 4 con limitación
+    declarada a 3. El literal no describía un defecto: describía el árbol de antes.
+
+    Lo que protege sigue siendo lo mismo, y ahora en los dos sentidos: **nada se borra** --los cinco registros humanos
+    conservan íntegra su lista de lo no verificado, el superado incluido-- y **nada se presenta como verificado** --cada
+    limitación de cada grupo vivo aparece en el documento, verbatim--. Se añade el control positivo que faltaba: la única
+    fila con la lista vacía la tiene vacía porque su propio registro no declara ninguna, no porque la lectura la pierda.
+    """
     judged = measure.already_judged()
     assert judged, "el paquete debe nombrar los veredictos que ya existen"
+    # 1. Nada se borra: los registros humanos del censo conservan su lista, estén vivos o superados.
+    todos = {review["record"]: list(review.get("not_verified") or ()) for review in census.human_reviews()}
+    assert len(todos) == 5 and sum(1 for parts in todos.values() if parts) == 4, todos
+    assert todos["PHASE3_HUMAN_COMMON_TONE_MULTIFAMILY_REVIEW.json"],         "el veredicto del conjunto superado conserva lo que declaró no verificado, aunque su grupo ya no esté vivo"
+    # 2. Los grupos VIVOS son los que `already_judged` nombra, y ninguno pierde ni una línea de su registro.
+    vivos = {entry["file"] for entry in census.sets()} - set(census.superseded_files())
+    assert {row["file"] for row in judged} <= vivos
+    for row in judged:
+        assert row["not_verified"] == todos[row["record"]], row["record"]
     not_verified = [row for row in judged if row["not_verified"]]
-    assert len(not_verified) == 4
+    assert len(not_verified) == 3 and len(judged) == 4
+    # 3. Control positivo de la lista vacía: es la palabra del registro, no una pérdida de la lectura.
+    vacias = [row["record"] for row in judged if not row["not_verified"]]
+    assert vacias == ["PHASE3_FIRST_HUMAN_FACULTY_REVIEW.json"], vacias
+    assert todos[vacias[0]] == []
     text = rp.DOCUMENTO.read_text(encoding="utf-8")
     for row in not_verified:
         assert row["record"] in text
@@ -464,8 +489,18 @@ def test_j3_control_negativo_un_conjunto_sin_ninguna_ruta():
 
 
 def test_j4_el_opioide_queda_abrible_y_la_region_conjunta_no():
+    """ADAPTADA el 2026-12-31 (`TD-2403`): el conjunto del opioide que se abre hoy es su representación **viva**.
+
+    `groups_awaiting_review` sólo nombra grupos vivos, y el 2026-12-31 la representación que esta prueba nombraba quedó
+    superada por `PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json`. Lo que la prueba afirma no se afloja --el opioide se abre y
+    la región conjunta no, y la cifra sigue siendo 38--, pero ahora lo afirma del archivo que una persona docente
+    abriría de verdad, y la ruta se comprueba hasta el registro sucesor del paquete, que es quien la da.
+    """
     rows = {group["file"]: group for group in measure.groups_awaiting_review()}
-    assert rows["PHASE4_OPIOID_REVIEW_SET.json"]["revisable_hoy"] is True
+    assert "PHASE4_OPIOID_REVIEW_SET.json" not in rows, "la representación superada no es un grupo vivo"
+    vivo = rows["PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json"]
+    assert vivo["revisable_hoy"] is True and vivo["blockers"] == []
+    assert vivo["route_through_a_package"]["records"] == ["PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json"]
     assert rows["PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json"]["revisable_hoy"] is False
     assert measure.summary()["trajectories_reviewable_today"] == 38
 

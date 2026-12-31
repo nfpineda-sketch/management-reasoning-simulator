@@ -18466,9 +18466,19 @@ condicional. La **dirección** del resultado no depende de él (a transmisión c
 **Lo que lo cerraría**: declarar un intervalo de la tasa de profundización y volver a derivar la región sobre él,
 que es la decisión que `FD-151` dejó abierta.
 
+### Nota de integración · `TD-2406` y `TD-2454` son la misma deuda
+
+**CERRADA (2026-12-31, integración de la jornada).** `TD-2406` y `TD-2454` son **la misma deuda**, abierta por dos líneas que la encontraron el mismo día sin saber la una de la otra: la del opioide la halló de paso y la declaró sin corregirla (`TD-2454`), y la de las once rojas la reparó bajo su propio número (`TD-2406`), que es el que quedó escrito en `test_review_package.py`, `test_phase3_historical_record_versioning.py` y `review_package/__init__.py`. Se conservan **las dos entradas**: ésta para que ninguna referencia del código quede colgando, y `TD-2454` con su medición original, que es la que probó que las tres eran previas. La colisión de numeración fue de quien repartió los tramos, no de las líneas: a una se le reservó `(2400, 2499)` entero y a la otra `(2450, 2499)`; quedó partido en `(2400, 2449)` y `(2450, 2499)`, y encaja porque los números que cada una abrió caen en su mitad.
+
+**Cómo se cerró, y lo que importa de la forma**: `test_b3` quedó **invertida, no borrada** --nada se borra, los cinco registros conservan su lista con el superado incluido, nada se presenta como verificado, y se añadió el control positivo que faltaba--; `test_i4` se cerró **sellando un sucesor** (`PHASE13_HUMAN_REVIEW_PACKAGE_V3.json`) que nombra a la V2 por su digesto, con la V1 y la V2 **intactas byte a byte**; y `test_j4` se reparó haciendo que la prueba nombre la representación **viva** en vez de una superada, con lo que su cifra volvió a 38 **sin tocarla**. Ni un `skip`, `xfail`, deselección ni tolerancia, y ningún registro sellado reescrito.
+
+---
+
 ## TD-2454 — Tres pruebas de `test_review_package.py` fallan en la rama de integración, y no son de esta línea
 
-**ABIERTA (2026-12-31), hallazgo de paso, declarado y NO corregido; medido en los dos sentidos.** Al correr el
+**CERRADA (2026-12-31) por `TD-2406`, que es esta misma deuda bajo el número de la otra línea.** La medición de abajo es la que probó que las tres eran previas, y se conserva tal como se escribió.
+
+**Lo que decía al abrirse:** hallazgo de paso, declarado y NO corregido; medido en los dos sentidos. Al correr el
 bloque de documentos generados que el selector pide, `test_review_package.py` da **3 fallas y 43 pases**. Se
 comprobó que **no son de esta línea**: las mismas tres fallan sobre el punto de partida **sin modificar**
 (`9746811c`, árbol limpio en un worktree aparte), con el mismo conteo.
@@ -18490,3 +18500,135 @@ conteo. Se declara para que el fallo no pase por un efecto de esta rama.
 
 **Lo que lo cerraría**: que la línea dueña del paquete de revisión publique un registro **sucesor** con el
 digesto de hoy y actualice el conteo de conjuntos con registro humano no verificado.
+---
+
+## Las once rojas del candidato `517360128bdbd276b5de207a78aff3805c1d8816` (2026-12-31, `phase-14-eleven-reds`)
+
+Las deudas de abajo salen de cerrar las once fallas que separaban a la Enmienda 8 de una certificación técnica verde:
+7 de `test_trajectory_package.py`, 3 de `test_review_package.py` y 1 de `test_phase3_grant_supersession.py`. Ninguna se
+cerró con una deselección, un `skip`, un `xfail`, una tolerancia ni una normalización, y **ningún registro sellado se
+reescribió**: donde hacía falta una representación nueva se escribió un registro **sucesor** que nombra al anterior.
+
+### `TD-2401` · El censo no leía el candidato que un registro sucesor declara de sí mismo
+
+**Estado: cerrada (defecto real del producto, reparado en el producto).**
+
+**Qué se midió.** `trajectory_package.census.candidate_of` resolvía el candidato del núcleo por tres vías: el digesto
+que la procedencia declara, el nombre que el registro escribe de sí mismo, o nada. Sobre
+`PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json` las tres fallaban: ese registro **no** trae `clinical_core` en su
+procedencia —sus dos hermanos sellados el mismo día sí— y su bloque de diferencias medidas cita el candidato del
+**antecesor** (`PHASE2_AMENDMENT_5`) al lado del suyo, de modo que el escaneo de nombres encontraba dos y el censo
+contestaba `SEVERAL_NAMED` con candidato `None` sobre un registro que dice su candidato con todas las letras, en
+`succession.generating_code_and_candidate.core_member` y con su `core_digest`.
+
+**Qué se cambió.** Una cuarta vía, `DECLARED_BY_THE_SUCCESSION_BLOCK`, entre la de la procedencia y el escaneo de
+nombres: lee el bloque que el contrato del sucesor le pide y **coteja su digesto contra el linaje**, de modo que un
+bloque que nombre una enmienda con el digesto de otra, o con uno que el linaje no tiene, sigue sin dar candidato y lo
+dice. Medido sobre los 12 conjuntos del árbol: cambia **uno solo** —el del opioide, de `None`/`SEVERAL_NAMED` a
+`PHASE2_AMENDMENT_8`/`DECLARED_BY_THE_SUCCESSION_BLOCK`— y los otros 11 no se mueven.
+
+### `TD-2402` · El arnés del paquete escribía el candidato a mano en vez de derivarlo
+
+**Estado: cerrada.** `_admitted()` pasaba `candidate="PHASE2_AMENDMENT_5"` escrito a mano. Al quedar superada esa
+representación, las 18 trayectorias pasaron a rechazarse por `A_SUPERSEDED_REPRESENTATION`, la lista quedó vacía y seis
+pruebas reventaron con `IndexError` sobre `selected[0]` —un fallo que no decía nada del defecto—. Ahora deriva el
+candidato con la misma función que el producto usa, que es lo que esas pruebas afirman del producto.
+
+### `TD-2403` · El registro del paquete de trayectorias necesitaba un sucesor, y el índice con él
+
+**Estado: cerrada.** Sellar los sucesores del conjunto del opioide y del multiescenario del tono dejó al registro V1 del
+paquete nombrando representaciones **superadas**: el paquete rechazaba su propio conjunto y la ruta de revisión ya no
+alcanzaba la representación viva. Se escribió `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json`, que nombra a la V1 con su
+digesto; la V1 sigue donde estaba, byte por byte. El índice pasa de 182 a 184 entradas (la otra es la del `TD-2406`),
+con **0** entradas quitadas y **0** comunes reescritas, y `ALL_ENTRIES_DIGEST` se movió en el mismo cambio.
+
+### `TD-2404` · La rama estricta de la guarda del paquete estaba muerta
+
+**Estado: cerrada.** `test_a1` comparaba las filas del registro con las de hoy en dos modos: estricto si el código
+generador es el mismo, laxo si no. La comparación leía `index.GENERATING_CODE`, un nombre que **nunca existió**, así
+que el diccionario era siempre vacío, `same_generating_code` siempre falso y la rama estricta **nunca se ejecutaba**.
+Ahora el arnés expone `generating_code()` —el mismo que `build()` sella— y la rama estricta es alcanzable. Lo que
+protege es más que antes, no menos.
+
+### `TD-2405` · El contrato de campos dibujables vivía sólo en la carga, y tumbaba el paquete entero
+
+**Estado: cerrada.** Al quedar admisible el sucesor del conjunto multiescenario del tono —su antecesor se rechazaba por
+llevar veredicto humano y el sucesor declara que la revisión **no** viaja—, el paquete admitió 23 trayectorias de dos
+formas distintas. Las 5 nuevas no traen `series`, `room`, `consciousness`, `markers`, `boundary`, `not_reached` ni
+`same_course_as`, y `review.load` las informaba como problema del paquete **entero**: la página docente no abría. El
+contrato pasó a `index.DRAWABLE_FIELDS`, que leen la admisión y la carga, con una séptima razón de rechazo
+`THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY`. No es una deselección: es el mismo contrato, aplicado una trayectoria a
+la vez y con su motivo escrito en el registro. Medido: muerde en 9 de los 12 conjuntos y **no** en los dos que sí traen
+los campos, así que no es una regla ancha.
+
+### `TD-2406` · El registro del paquete de revisión humana fijaba un documento que ya no existía
+
+**Estado: cerrada.** Declarada en paralelo por otra línea de la jornada como `TD-2454`, con el mismo diagnóstico y la
+misma reparación prescrita. El documento derivado `docs/PAQUETE_REVISION_CLINICA_HUMANA.md` se regeneró sin volver a
+sellar el registro V2, cuyo `document_sha256` quedó describiendo un texto que ya no estaba, y sus cifras eran las de
+antes de los dos sucesores de conjunto. Se escribió `PHASE13_HUMAN_REVIEW_PACKAGE_V3.json`, que nombra a la V2 con su
+digesto; la V1 y la V2 siguen donde están, byte por byte. **Medido: las tres fallas de `test_review_package.py` son
+PREVIAS** —no de la Enmienda 8— y ninguna se tapó aflojando una guarda.
+
+### `TD-2407` · La guarda de los ancestros reconstruidos conocía una sola de las dos formas declaradas
+
+**Estado: cerrada (obsoleta por una reparación anterior de esta misma línea).** `TD-1901` enseñó a
+`rebuilt_predecessors()` la **segunda** forma en que una etapa declara que reconstruye un ancestro
+(`amendment_N_verifies`), que es la única por la que la octava enmienda cierra a la primera. La guarda derivaba lo
+esperado sólo de la primaria y afirmaba además que «el único ancestro que la etapa viva no sabe recomputar hoy es el
+primero»: dejó de ser cierto en cuanto ese hueco se cerró. Se **invirtió** —cuenta las dos vías, exige que hoy no haya
+hueco y que la primera se cierre por la vía de verificación y no por la primaria— y se le añadió el control negativo
+que a `TD-1901` le faltaba: romper la vía de verificación del único ancestro que sólo tiene esa lo saca de la lista, y
+sólo a él. Los controles negativos anteriores siguen intactos.
+
+### `TD-2408` · Dar ruta a un conjunto hace desaparecer una limitación que sigue siendo cierta
+
+**Estado: abierta · decisión de la línea dueña del paquete.** Hallada al reparar `TD-2403`, medida, y **no** cerrada
+aquí porque cambiarla es cambiar el disparador de una afirmación publicada. `index.cannot_conclude` emite
+`NO_AUTHORITY_OWNS_THESE_VALUES` cuando la trayectoria **no tiene ruta de revisión**, dos cosas que no tienen relación:
+que alguien pueda revisarla no dice nada de si una autoridad posee sus variables. Al recuperar el opioide su ruta, esa
+frase dejó de aparecer trayectoria por trayectoria en el documento, aunque sigue siendo verdadera
+(`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`). No se borró del árbol: la función la sigue emitiendo para toda
+trayectoria sin ruta, y el documento sigue diciéndolo a nivel de paquete, que es lo que `test_a3` exige. **Lo que lo
+cerraría**: que el disparador mire la autoridad de la familia y no la ruta.
+
+### `TD-2409` · La ruta se sigue midiendo sobre la representación superada
+
+**Estado: abierta · decisión de la línea dueña del paquete.** `measure.route_through_a_package` mide qué registro
+sellado lista las trayectorias de un archivo y qué paquete de directorio fija ese registro **como texto de su código**.
+`trajectory_package/index.py` sigue nombrando el registro V1 —es su `ANTECESOR` declarado—, así que la representación
+**superada** del opioide sigue midiendo «tiene ruta» aunque el paquete ya no la dibuje. Hoy es inocuo: las cifras que
+alguien lee salen sólo de los grupos vivos. **Lo que lo cerraría**: que la medición distinga nombrar un registro de
+cargarlo.
+
+### `TD-2410` · Un rojo que sólo existe cuando dos archivos se corren juntos, y es PREVIO
+
+**Estado: abierta · decisión de integración.** Hallada al correr el bloque de documentos generados de la verificación
+obligatoria, y **no** es de las once rojas de esta línea ni de ningún cambio suyo.
+
+**Qué se midió, con un comando y en dos árboles.**
+`test_phase4_opioid_consolidation.py::test_a3_a_regeneration_equals_the_current_representation_and_differs_from_the_predecessor_in_one_field`
+está **verde en proceso propio** (28 pruebas, 0 fallas) y **roja** cuando se corre después de
+`test_next_family_opportunity.py` en el mismo proceso:
+
+```
+MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_8 python3.11 -m pytest -q -p no:cacheprovider \
+  -p test_core_certification_preview test_next_family_opportunity.py test_phase4_opioid_consolidation.py
+# 1 failed, 71 passed
+```
+
+El par se aisló por bisección: de los cinco archivos anteriores del bloque, `test_real_session_integration.py` y
+`test_candidate_lab_witness_reach.py` **no** la ponen roja, y `test_next_family_opportunity.py` sí, él solo.
+
+**Es previa, no de esta línea.** El mismo comando da exactamente la misma falla sobre la cabeza `3bd1df75`
+**sin ninguna modificación**, en un worktree aparte. No se clasifica como regresión.
+
+**Qué dice la falla.** `regeneration_difference(successor, build_successor())` devuelve 9 campos en vez de ninguno, y
+el primero es `.generated_under.core_certification_preview_requested`: la regeneración posterior se construye con una
+condición de vista previa distinta de la que el registro sellado declara, de modo que la comparación exacta —que es lo
+que esa prueba protege, y bien— compara dos representaciones generadas bajo condiciones distintas. El estado que
+sobrevive al primer archivo es de **proceso**, no del árbol: nada en `docs/revision/` cambia entre las dos corridas.
+
+**Lo que lo cerraría**: encontrar qué deja puesto el primer archivo y, o bien restaurarlo, o bien hacer que la
+condición de la vista previa se lea en el momento de comparar y no se herede. Es la misma familia que `TD-1904` y que
+la nota de contaminación entre archivos de esta tanda: un rojo que depende de con quién se corre.
