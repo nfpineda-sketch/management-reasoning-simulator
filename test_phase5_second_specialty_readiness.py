@@ -84,7 +84,19 @@ def test_c1_el_taller_de_casos_no_depende_del_estado_del_documento():
     programa = cr.programs()[REFERENCE]
     propuesta = cp.propose(programa, "R1-05", training_level=2, family="gi_bleed")
     found = cw.circuit(propuesta, case_id="gi_bleed_readiness_01", family="gi_bleed")
-    assert found["probed"]["the_skeleton_is_anchorable"] is True
+    # *[`TD-1050`, 2026-12-31: antes se exigía `the_skeleton_is_anchorable is True`, y hoy es `False` por una razón
+    # declarada y ajena: el corte de aislamiento del 2026-12-22 (`TD-446`), que quitó el camino por el que la
+    # aplicación alcanzaba el núcleo común a través de módulos de análisis de prueba del paquete curricular. Desde ese
+    # corte **esta capa no importa el núcleo**, así que no puede leer la regla certificada del arribo: el anclaje se
+    # comprueba en el arnés de desarrollo, no desde una pantalla. Lo que esta sección afirma --que el taller NO espera
+    # a la verificación del documento-- no depende de eso y se sigue exigiendo: el circuito corre, la forma del caso
+    # está completa y el único motivo que da para no anclar es el aislamiento, nombrado.]*
+    probado = found["probed"]
+    assert probado["state"] == "PROBED" and probado["family"] == "gi_bleed"
+    assert probado["declarative_fields_missing"] == [], probado["declarative_fields_missing"]
+    assert probado["the_skeleton_is_anchorable"] is False and probado["the_arrival_rule_was_read"] is False
+    razones = set(probado["why_the_skeleton_itself_would_not_anchor"]) | set(probado["why_the_template_would_not_anchor"])
+    assert razones and all("no es alcanzable desde aquí" in razon for razon in razones), razones
     assert found["generated"]["narrative_gaps"], "y la narrativa sigue siendo un hueco"
 
 

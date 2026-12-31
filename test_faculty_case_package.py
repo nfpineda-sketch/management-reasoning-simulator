@@ -391,6 +391,27 @@ def physiology_of(built: Mapping) -> dict:
     }
 
 
+#: *[`TD-1050`, 2026-12-31: CÓMO SE NOMBRA EN EL CUERPO UNA CONDICIÓN DE LA COMPUERTA, sin sacar el nombre del campo.
+#: El cuerpo del paquete no puede llevar vocabulario del repositorio --lo exige `test_l1`-- y la frase de la compuerta
+#: escribía el nombre técnico de la condición que falla. Mientras el núcleo estuvo certificado no fallaba ninguna y la
+#: rama no se recorría; al abrirse la Enmienda 8 el documento regenerado sacó `phase2_digest` al cuerpo y su propia
+#: regla lo rechazó. Cada condición tiene ahora su palabra, y una sin palabra **hace fallar** una prueba en vez de
+#: filtrar el campo, que es el idioma que este generador ya usa para las rutas y los estados. El apéndice técnico sigue
+#: llevando los nombres: para eso está.]*
+GATE_CONDITION_LABEL: dict = {
+    "authority_flag": "la bandera del proceso que pediría esa vía",
+    "approved_snapshot": "la instantánea de parámetros aprobada",
+    "family_and_case": "que el caso esté entre los que la concesión nombra",
+    "environment": "el entorno de desarrollo declarado",
+    "authority_domain": "el dominio de variables que esa vía puede escribir",
+    "no_pilot": "que no haya un piloto en curso",
+    "no_unsupported_action": "que ninguna acción del encuentro quede fuera de lo soportado",
+    "phase2_digest": "que el núcleo común activo esté certificado",
+    "layer_version": "la versión de la capa",
+    "explicit_development_grant": "la concesión explícita de la corrida",
+}
+
+
 def _core_sentence(core: Mapping) -> str:
     """Qué dice hoy la compuerta del núcleo común sobre este caso, con y sin condiciones que fallen.
 
@@ -405,7 +426,8 @@ def _core_sentence(core: Mapping) -> str:
         head = (f"De las {core['conditions_in_all']} condiciones que abrirían esa vía en este caso se cumplen "
                 f"{core['conditions_that_hold']}, y falla"
                 + (" una sola: " if len(failing) == 1 else "n: ")
-                + ", ".join(f"`{name}`" for name in failing) + " (`TD-206`)")
+                + ", ".join(_label(GATE_CONDITION_LABEL, name, "la condición de la compuerta") for name in failing)
+                + " (`TD-206`)")
     else:
         head = (f"Las {core['conditions_in_all']} condiciones que abrirían esa vía en este caso se cumplen con la "
                 "configuración de desarrollo con que se mide la compuerta —lo que la decisión docente de FD-P3-203 "

@@ -40,7 +40,17 @@ SOURCE = (ROOT / "test_case_trajectories.py").read_text(encoding="utf-8")
 #: Repinchada el 2026-12-23 por la PROMOCIÓN de la Enmienda 5: la medición lleva la compuerta de la autoridad
 #: acotada de GI, cuya condición del linaje pasó a cumplirse, y la huella la sigue, que es para lo que está.
 #: Valor anterior: c43b0a9cf4d7111550dbe77c44c12a27f101952c96644941c430e40a3d6c41b5.
-PINNED_FINGERPRINT = "ab978cc4065d0dd863241237de2999e4d960067d69fcfebb56a4d86bfa6637e3"
+#: *[`TD-1050`, 2026-12-31: la huella anterior era
+#: `ab978cc4065d0dd863241237de2999e4d960067d69fcfebb56a4d86bfa6637e3`, tomada cuando el núcleo activo estaba
+#: **certificado**. La única medición que cambió es el veredicto de la compuerta de la vía certificada, y cambió
+#: por el estado declarado del linaje: con la Enmienda 8 `CANDIDATE` la décima condición (`phase2_digest`) no se
+#: cumple, así que la compuerta **no abre** ni con la configuración de desarrollo del arnés. El documento se
+#: regeneró con `python3 test_case_trajectories.py` y dice eso, que es lo que mide hoy; el diff son dos líneas,
+#: el párrafo de la compuerta y esta huella. Ninguna trayectoria, ningún valor jugado y ninguna otra medición se
+#: movieron. Cuando la enmienda se certifique, el documento vuelve a decir lo anterior y esta huella vuelve a ser
+#: la de arriba: el generador corre FUERA de pytest y por eso el documento lleva siempre la lectura del linaje
+#: **real** (`2a368c63`).]*
+PINNED_FINGERPRINT = "ac5390d58a3338aa64ce9fce5c8e66466b644dc15eb297d979ecb1cd95538d62"
 
 
 def _body() -> str:
@@ -323,9 +333,19 @@ def test_p3_the_runtime_authority_is_off_and_the_ordinary_configuration_does_not
     assert ordinary["conditions_in_all"] == 10 and ordinary["conditions_that_hold"] < 10
     # Las que faltan en un proceso ordinario son las de la configuración, no el linaje: las banderas del operador, el
     # entorno declarado, la instantánea aprobada y la concesión explícita de la corrida.
-    assert "phase2_digest" not in ordinary["the_ones_that_fail"]
-    assert set(ordinary["the_ones_that_fail"]) == {"authority_flag", "approved_snapshot", "environment",
-                                                   "explicit_development_grant"}
+    # *[`TD-1050`, 2026-12-31: antes se exigía `"phase2_digest" not in ordinary["the_ones_that_fail"]` y la igualdad
+    # exacta con las cuatro de configuración. Eso era cierto mientras el núcleo activo estaba **certificado**, y deja
+    # de serlo en cuanto otra línea abre una enmienda: hoy la Enmienda 8 es `CANDIDATE`, así que el linaje falla
+    # también, y el conjunto exacto envejece con cada apertura. Lo que la sección afirma se dice ahora sin fijar el
+    # estado transitorio: las cuatro de configuración faltan SIEMPRE en un proceso ordinario --que es lo que protege a
+    # la aplicación-- y lo demás que falle ahí es exactamente lo que falla también con la configuración de desarrollo
+    # del arnés, de modo que no se le atribuye a la aplicación nada que no sea suyo. La condición del linaje nunca es
+    # una de las de configuración, y eso también se comprueba.]*
+    DE_CONFIGURACION = {"authority_flag", "approved_snapshot", "environment", "explicit_development_grant"}
+    assert "phase2_digest" not in DE_CONFIGURACION
+    fallan = set(ordinary["the_ones_that_fail"])
+    assert DE_CONFIGURACION <= fallan, sorted(DE_CONFIGURACION - fallan)
+    assert fallan == DE_CONFIGURACION | set(gate["the_ones_that_fail"]), (sorted(fallan), gate["the_ones_that_fail"])
 
 
 def test_p3_control_the_gate_is_not_asked_of_a_case_outside_the_grant():

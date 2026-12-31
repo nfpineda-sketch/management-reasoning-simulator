@@ -38,9 +38,25 @@ SOURCE = (ROOT / "test_faculty_case_package.py").read_text(encoding="utf-8")
 #: núcleo común, cuya condición del linaje pasó a cumplirse, y la huella la sigue, que es para lo que está. La
 #: del edema no se movió, porque a esa familia no se le hace la pregunta. Valor anterior de GI:
 #: b08c353b0ae5ee2794178073a72c0836e1c82310924e265f42279a8b295984f3.
+#: *[`TD-1050`, 2026-12-31: las huellas anteriores eran
+#: `8b8180d2ac250ab6e6d3abddb2161d0c2dabb4e1b5458b2b33b72844d04b6383` (edema) y
+#: `e6431f4bf405196844a2ca8e7dc7b1b54ce596f4769710c7d6b41731e760e606` (hemorragia digestiva), y el documento se
+#: regeneró con `python3 test_faculty_case_package.py`. Dos mediciones distintas se movieron, y ninguna es de este
+#: trabajo:
+#:   * **la atribución de la evidencia**, que es de la línea de currículo y Management Trace: `a1f8ac25` (2026-12-30)
+#:     implementó «registrar una decisión o una reevaluación no demuestra que el residente comprende sus
+#:     consecuencias» derivando el conjunto débil de las propias declaraciones del repositorio, y lo midió en su
+#:     propio mensaje (30 vinculados y 3 huecos → 29 y 4; «los huecos SUBEN y se dice así»). En el paquete eso se ve
+#:     como comportamientos que pasan a verse en «cómo explicó el problema» en vez de «en las órdenes que dio», como
+#:     4 piezas → 2 en `R1-04·b1`, y como 1 → 0 comportamientos que conservan evidencia con el residente **en
+#:     silencio**. Esa línea no regeneró este documento derivado; aquí sólo se pone al día, sin tocar su capa;
+#:   * **el veredicto de la compuerta**, por el estado declarado del linaje: con la Enmienda 8 `CANDIDATE` la décima
+#:     condición (`phase2_digest`) no se cumple. Cuando la enmienda se certifique, ese párrafo vuelve a decir lo
+#:     anterior, porque el generador corre FUERA de pytest y el documento lleva siempre la lectura real (`2a368c63`).
+#: Ningún valor jugado, ninguna trayectoria y ninguna palabra del residente cambiaron.]*
 PINNED_FINGERPRINTS = {
-    "E2E-R1-04-PULMONARY-EDEMA": "8b8180d2ac250ab6e6d3abddb2161d0c2dabb4e1b5458b2b33b72844d04b6383",
-    "E2E-R2-01-GI-BLEED": "e6431f4bf405196844a2ca8e7dc7b1b54ce596f4769710c7d6b41731e760e606",
+    "E2E-R1-04-PULMONARY-EDEMA": "968408ea9b3af33b552cfb23435baef9b9d304d5446059628cf18141a2a88328",
+    "E2E-R2-01-GI-BLEED": "ca980ea28f044ee892b32d88e85a24a0b13052bad166793f0cd82c197a9376b5",
 }
 
 #: Vocabulario del repositorio que el CUERPO del documento no puede llevar. El apéndice sí: para eso está.

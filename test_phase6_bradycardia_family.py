@@ -48,17 +48,42 @@ def test_b1_un_solo_caso_de_cuatro_declara_potasio():
     assert len(fam.CASES) == 4
 
 
-def test_b2_un_caso_sin_potasio_declarado_no_recibe_ninguna_cifra_inventada():
+def test_b2_un_caso_sin_potasio_declarado_no_recibe_ninguna_cifra_inventada(monkeypatch):
+    """*[`TD-1050`, 2026-12-31: esta prueba se quedó **sin material**, exactamente como las cinco de
+    `test_phase6_membrane_excitability.py` que `TD-1002` adaptó. Se escribió cuando tres de los cuatro casos no
+    declaraban potasio en `engine.bradycardia.potassium`, y `FD-KNOW-02` / `TD-590` (`335f022d`, 2026-12-29) cerró
+    una contradicción declarada: esa fuente miraba los **parámetros del motor** en vez de
+    `investigations.basic_labs.result.potassium_mmol_l`, los **datos del paciente**, donde los cuatro siempre
+    tuvieron el suyo (4,4 · 4,2 · 4,8 · 7,6). Desde entonces los cuatro declaran, y «un caso sin potasio declarado»
+    no existe en el banco real.
+
+    Lo que la prueba protege --que un dato que no está **no** se sustituye por el valor neutro y que sin entrada el
+    mecanismo queda mudo-- sigue protegido, y se ejercita sobre el mismo mecanismo declarado que usó `TD-1002`:
+    `knowledge_state.probe_variant` con `PROBE_WITHHELD`, una variante derivada **en memoria** y marcada, que retiene
+    la variable por su ruta publicada y **no toca el banco histórico**. Lo que la prueba exigía del caso real se
+    conserva al lado, con sus valores medidos. No se añadió ningún caso y `clinical_cases.py` no se editó.]*"""
+    import phase5_families.knowledge_state as ks
+    # lo que el banco declara HOY, caso por caso: era `None` en tres de los cuatro, por mirar los parámetros del motor
+    esperado = {"bradycardia_ccb_68m": 4.4, "bradycardia_bb_54f": 4.2,
+                "bradycardia_avb3_78f": 4.8, "bradycardia_hyperk_63m": 7.6}
     for case_id in fam.CASES:
-        variante = next(v for v in cc.FAMILIES[fam.FAMILY]["variants"] if v["id"] == case_id)
-        dicho = fam.declared_potassium(variante.get("engine"))
-        if case_id != "bradycardia_hyperk_63m":
-            assert dicho is None, case_id
-            # y por eso no recibe escritor: el mecanismo queda MUDO por falta de entrada, no de mecanismo
-            assert fam.writers_for(case_id) == ()
-        else:
-            assert dicho == 7.6
-            assert len(fam.writers_for(case_id)) == 1
+        lectura = fam.conduction_reading(case_id)
+        assert lectura["potassium_is_declared"] is True, case_id
+        assert lectura["potassium_mmol_l"] == esperado[case_id], case_id
+        escritores = fam.writers_for(case_id)
+        assert len(escritores) == 1 and escritores[0].k_mmol_l == esperado[case_id], case_id
+
+    # y la mitad que la prueba existe para proteger, sobre un caso con el potasio RETENIDO por su ruta publicada
+    retenido = "bradycardia_ccb_68m"
+    familia = dict(cc.FAMILIES[fam.FAMILY])
+    familia["variants"] = [ks.probe_variant(v, "potassium_mmol_l", ks.PROBE_WITHHELD) if v["id"] == retenido else v
+                           for v in cc.FAMILIES[fam.FAMILY]["variants"]]
+    monkeypatch.setitem(cc.FAMILIES, fam.FAMILY, familia)
+    lectura = fam.conduction_reading(retenido)
+    assert lectura["potassium_is_declared"] is False
+    assert lectura["potassium_mmol_l"] is None, "desconocido no es el valor neutro"
+    # y por eso no recibe escritor: el mecanismo queda MUDO por falta de entrada, no de mecanismo
+    assert fam.writers_for(retenido) == ()
 
 
 def test_b3_un_potasio_fuera_de_los_limites_del_canal_falla_cerrado():

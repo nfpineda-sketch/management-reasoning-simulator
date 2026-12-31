@@ -69,14 +69,14 @@ Que la respuesta venga de la decisión y no esté escrita se mide con el curso B
 
 **7 · Evidencia capturada.** Lo que el registro de ese encuentro conserva:
 
-- R1-04·b1: el registro conserva palabras o acciones suyas donde esto se vería en las órdenes que dio, lo que dijo que esperaba de la intervención (4 piezas).
+- R1-04·b1: el registro conserva palabras o acciones suyas donde esto se vería en lo que dijo que esperaba de la intervención (2 piezas).
   Por ejemplo, en sus palabras: «I expect the oxygen saturation to rise and the respiratory rate to fall inside ten minutes, with the work of breathing easing; if none of the three mo…»
 - R1-04·b2: el registro conserva palabras o acciones suyas donde esto se vería en lo que dijo que reevaluaría (2 piezas).
   Por ejemplo, en sus palabras: «Oxygen saturation, respiratory rate and work of breathing at ten minutes»
 - R1-04·b3: el registro conserva palabras o acciones suyas donde esto se vería en lo que dijo que esperaba de la intervención (2 piezas).
   Por ejemplo, en sus palabras: «I expect the oxygen saturation to rise and the respiratory rate to fall inside ten minutes, with the work of breathing easing; if none of the three mo…»
 
-Jugado el mismo curso con el residente en silencio, 1 de los comportamientos sigue conservando evidencia —el que se ve en las órdenes— y 2 pasan a «el encuentro ofreció la ocasión y el registro no guarda nada ahí». Jugado el mismo curso sin que el residente escriba una palabra, el motor hace lo mismo y el registro conserva igualmente sus órdenes. Una ocasión ofrecida no demuestra desempeño, y lo que falta en el registro no es una falta de la persona.
+Jugado el mismo curso con el residente en silencio, 0 de los comportamientos sigue conservando evidencia —el que se ve en las órdenes— y 3 pasan a «el encuentro ofreció la ocasión y el registro no guarda nada ahí». Jugado el mismo curso sin que el residente escriba una palabra, el motor hace lo mismo y el registro conserva igualmente sus órdenes. Una ocasión ofrecida no demuestra desempeño, y lo que falta en el registro no es una falta de la persona.
 
 
 ## Hemorragia digestiva alta con hipoperfusión
@@ -86,8 +86,8 @@ Jugado el mismo curso con el residente en silencio, 1 de los comportamientos sig
 **2 · Competencia y comportamientos observables.** R2-01 · «Distinguish pressure, flow, and perfusion», que el currículo sitúa en el año 2. 3 comportamientos, en las palabras del currículo:
 
 - «Integrates several circulatory observations rather than the pressure alone.» — se vería en cómo explicó el problema. Al lado, y nunca como la conducta: lo que la sala le mostraba al decidir.
-- «Proposes a mechanism and an action directed at it.» — se vería en las órdenes que dio.
-- «Revisits the mechanism and the priority after the response to treatment.» — se vería en la prioridad que enunció.
+- «Proposes a mechanism and an action directed at it.» — se vería en las órdenes que dio / cómo explicó el problema.
+- «Revisits the mechanism and the priority after the response to treatment.» — se vería en la prioridad que enunció / cómo explicó el problema / lo que dijo que reevaluaría / la lectura que el encuentro hizo de sus palabras de tiempo.
 
 **3 · Oportunidad clínica declarada.** Measured in this repository, not assumed: the preliminary reading of stage 3B found that in this family the pressure is a single source and the capillary refill is the common core's own signal, so several circulatory variables move differently before and after treatment. That is the curriculum's own opportunity sentence for R2-01: circulatory compromise that the pressure alone does not explain, observable in several variables before and after treatment.
 
@@ -127,17 +127,18 @@ Qué hacer con esta sección —usarla, reescribirla o quitarla— es una decisi
 
 Que la respuesta venga de la decisión y no esté escrita se mide con el curso B: el mismo arribo, los mismos minutos y otra decisión dan 6 lecturas distintas (relleno capilar, presión diastólica, frecuencia cardíaca, presión media, frecuencia respiratoria, presión sistólica).
 
-**No es la fisiología del núcleo común.** Las 10 condiciones que abrirían esa vía en este caso se cumplen con la configuración de desarrollo con que se mide la compuerta —lo que la decisión docente de FD-P3-203 ya autorizaba—, y esta página no la enciende. En el proceso ORDINARIO con que corre la aplicación se cumplen 6 de 10: la respuesta de la sección 6 es la del motor heredado y no la del núcleo común.
+**No es la fisiología del núcleo común.** De las 10 condiciones que abrirían esa vía en este caso se cumplen 9, y falla una sola: que el núcleo común activo esté certificado (`TD-206`). En el proceso ORDINARIO con que corre la aplicación se cumplen 5 de 10: la respuesta de la sección 6 es la del motor heredado y no la del núcleo común.
 
 **7 · Evidencia capturada.** Lo que el registro de ese encuentro conserva:
 
 - R2-01·b1: el registro conserva palabras o acciones suyas donde esto se vería en cómo explicó el problema (2 piezas); y 2 de lo que la sala le mostraba, al lado y nunca como su conducta.
   Por ejemplo, en sus palabras: «Haemorrhagic shock: I am integrating the pressure with the capillary refill and the heart rate in front of me, and together they say the flow is worse…»
-- R2-01·b2: el registro conserva palabras o acciones suyas donde esto se vería en las órdenes que dio (2 piezas).
-- R2-01·b3: el registro conserva palabras o acciones suyas donde esto se vería en la prioridad que enunció (2 piezas).
-  Por ejemplo, en sus palabras: «Restore circulating volume and oxygen carriage, not the pressure number»
+- R2-01·b2: el registro conserva palabras o acciones suyas donde esto se vería en cómo explicó el problema (2 piezas).
+  Por ejemplo, en sus palabras: «Haemorrhagic shock: I am integrating the pressure with the capillary refill and the heart rate in front of me, and together they say the flow is worse…»
+- R2-01·b3: el registro conserva palabras o acciones suyas donde esto se vería en cómo explicó el problema (2 piezas).
+  Por ejemplo, en sus palabras: «Haemorrhagic shock: I am integrating the pressure with the capillary refill and the heart rate in front of me, and together they say the flow is worse…»
 
-Jugado el mismo curso con el residente en silencio, 1 de los comportamientos sigue conservando evidencia —el que se ve en las órdenes— y 2 pasan a «el encuentro ofreció la ocasión y el registro no guarda nada ahí». Jugado el mismo curso sin que el residente escriba una palabra, el motor hace lo mismo y el registro conserva igualmente sus órdenes. Una ocasión ofrecida no demuestra desempeño, y lo que falta en el registro no es una falta de la persona.
+Jugado el mismo curso con el residente en silencio, 0 de los comportamientos sigue conservando evidencia —el que se ve en las órdenes— y 3 pasan a «el encuentro ofreció la ocasión y el registro no guarda nada ahí». Jugado el mismo curso sin que el residente escriba una palabra, el motor hace lo mismo y el registro conserva igualmente sus órdenes. Una ocasión ofrecida no demuestra desempeño, y lo que falta en el registro no es una falta de la persona.
 
 
 ## Qué les falta a los dos casos para usarse con residentes
@@ -175,8 +176,8 @@ Para quien quiera comprobar una cifra. Nada de esto hace falta para leer las dos
   aprobar), `TD-206` (la fisiología del núcleo común), `TD-207` (la firma docente de la oportunidad).
 - **Huella de lo medido**, para que un cambio de medición no pase inadvertido:
 
-  - `E2E-R1-04-PULMONARY-EDEMA` → `8b8180d2ac250ab6e6d3abddb2161d0c2dabb4e1b5458b2b33b72844d04b6383`
-  - `E2E-R2-01-GI-BLEED` → `e6431f4bf405196844a2ca8e7dc7b1b54ce596f4769710c7d6b41731e760e606`
+  - `E2E-R1-04-PULMONARY-EDEMA` → `968408ea9b3af33b552cfb23435baef9b9d304d5446059628cf18141a2a88328`
+  - `E2E-R2-01-GI-BLEED` → `ca980ea28f044ee892b32d88e85a24a0b13052bad166793f0cd82c197a9376b5`
 
 **Sin:** fisiología nueva, parámetro elegido o calibrado, cambios en `clinical_core/`, el lector, los baselines,
 `validation/` ni ningún registro sellado de `docs/revision/`; sin ampliar ninguna autoridad; sin aprobar ningún
