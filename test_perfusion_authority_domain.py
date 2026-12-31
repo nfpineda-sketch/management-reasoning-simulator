@@ -126,7 +126,7 @@ def test_a1_the_registry_declares_two_domains_and_the_pressure_one_is_still_the_
     assert ra.AUTHORITY_DOMAINS["pressure"].live is True
     assert ra.AUTHORITY_DOMAINS["perfusion"].fields == PERFUSION == ("crt",)
     assert ra.AUTHORITY_DOMAINS["perfusion"].live is False
-    assert ra.AUTHORITY_DOMAINS["perfusion"].grant_id == grant.GRANT_ID
+    assert ra.AUTHORITY_DOMAINS["perfusion"].grant_id == grant.LIVE_GRANT_ID
     assert ra.AUTHORITY_DOMAINS["perfusion"].grant_module_is_routed is False
     # La firma por omisión de cada función pública del dominio sigue siendo la presión.
     for function in (ra.ownership, ra.domain_is_coherent, ra.admissible_domain, ra.registered_domain):
@@ -314,7 +314,7 @@ def test_d2_registering_an_adapter_the_registry_does_not_admit_is_refused(domain
 def test_d3_an_adapter_that_declares_another_domain_or_another_grant_is_refused():
     class _WrongDomain:
         DOMAIN_ID = "pressure"
-        GRANT_ID = grant.GRANT_ID
+        GRANT_ID = grant.LIVE_GRANT_ID
 
     class _WrongGrant:
         DOMAIN_ID = adapter.DOMAIN_ID
@@ -325,20 +325,20 @@ def test_d3_an_adapter_that_declares_another_domain_or_another_grant_is_refused(
     assert "declares" in str(first.value)
     with pytest.raises(ra.AuthorityDomainRefused) as second:
         ra.register_domain_adapter(adapter.DOMAIN_ID, _WrongGrant)
-    assert grant.GRANT_ID in str(second.value)
+    assert grant.LIVE_GRANT_ID in str(second.value)
     assert ra.domain_adapter(PERFUSION) is None
     # El adaptador real sí se registra, y registrarlo no concede nada.
     ra.register_domain_adapter(adapter.DOMAIN_ID, adapter)
     assert ra.domain_adapter(PERFUSION) is adapter
     assert adapter.grant_permits(case_id=CASE, environment="development", family=grant.FAMILY,
-                                 domain=PERFUSION, lineage={"version_id": grant.CORE_VERSION,
-                                                            "digest": grant.CORE_DIGEST})[0] is False
+                                 domain=PERFUSION, lineage={"version_id": grant.LIVE_CORE_VERSION,
+                                                            "digest": grant.LIVE_CORE_DIGEST})[0] is False
 
 
 def test_d4_the_real_adapter_refuses_by_the_three_routes_of_its_own_grant():
     ok, reasons = adapter.grant_permits(case_id=CASE, environment="development", family=grant.FAMILY,
-                                        domain=PERFUSION, lineage={"version_id": grant.CORE_VERSION,
-                                                                   "digest": grant.CORE_DIGEST})
+                                        domain=PERFUSION, lineage={"version_id": grant.LIVE_CORE_VERSION,
+                                                                   "digest": grant.LIVE_CORE_DIGEST})
     assert ok is False
     assert any(grant.IS_NOT_ACTIVE in reason for reason in reasons), reasons
     assert len([reason for reason in reasons if grant.ACTIVATION_PENDING in reason]) == 8, reasons
@@ -571,7 +571,14 @@ def test_g1_three_of_the_four_technical_requirements_are_closed_in_the_tree_and_
         found["technical_closed"]
     assert len(found["faculty_pending"]) == 4
     lineage = next(row for row in found["conditions"] if row["id"] == "CERTIFIED_ACTIVE_CORE_LINEAGE")
-    assert lineage["measured"]["active_core"] == grant.CORE_VERSION
+    # *[`TD-1600`, 2026-12-31: antes esto comparaba contra `grant.CORE_VERSION`, la constante de la VERSIÓN 1 de
+    #   la concesión. Esa constante no se mueve nunca —una concesión no se edita— y la concesión se había quedado
+    #   tres re-ligaciones atrás del miembro activo, así que la prueba falló al abrirse la octava enmienda y lo que
+    #   medía era el pin, no la condición. Lo que la condición pide es que el miembro ACTIVO esté certificado, y la
+    #   re-ligación es que la concesión VIVA lo nombre: se comprueban las dos cosas, por su regla.]*
+    assert lineage["measured"]["active_core"] == rs.CORE_LINEAGE[-1].version_id
+    assert (grant.LIVE_CORE_VERSION, grant.LIVE_CORE_DIGEST) == (rs.CORE_LINEAGE[-1].version_id,
+                                                                 rs.CORE_LINEAGE[-1].digest)
     certified = lineage_module.core_lineage_ok()
     assert lineage["measured"]["gate_accepts_it"] is certified
     assert (found["technical_open"] == []) is certified, found["technical_open"]
@@ -585,10 +592,11 @@ def test_g2_measuring_a_requirement_as_closed_does_not_satisfy_it_in_the_grant(g
     assert found["the_grant_record_is_unchanged"] is True
     assert found["activation_problems_still_names_all_eight"] == 8
     assert found["permits_is_still_false"] is True
-    assert grant.LIVE_GRANT["fingerprint"] == grant.GRANT_FINGERPRINT == found["grant_fingerprint"]
+    assert grant.LIVE_GRANT["fingerprint"] == grant.LIVE_GRANT_FINGERPRINT == found["grant_fingerprint"]
     assert grant.LIVE_GRANT["status"] == grant.STATUS_PREPARED != grant.STATUS_ACTIVE
-    for item in grant.ACTIVATION_CONDITIONS:
-        assert dict(item)["satisfied"] is False, dict(item)["id"]
+    for registered in grant.REGISTERED_GRANTS:
+        for item in registered["activation_conditions"]:
+            assert dict(item)["satisfied"] is False, (registered["grant_id"], dict(item)["id"])
 
 
 def test_g3_the_reading_says_what_moved_since_the_record_instead_of_rewriting_it():

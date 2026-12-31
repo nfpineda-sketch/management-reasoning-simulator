@@ -16294,3 +16294,109 @@ El margen es holgado porque **la razón en frío no se puede medir en una máqui
 apretar un techo sobre terreno no medido sería cambiar un pin azaroso por otro. Las cuatro líneas restantes del
 archivo (`test_a1`, `test_a2`, `test_b1`, `test_b2`) no se tocaron, el alcance del barrido no cambió y el número de
 pruebas del archivo sigue siendo **5**.
+
+## TD-1600 — la concesión de perfusión se quedó **tres** re-ligaciones atrás, y nada enumeraba las concesiones
+
+**CERRADA (2026-12-31) emitiendo la versión 2 y midiendo la regla, no escribiendo la lista.** Al abrirse la
+**Enmienda 8** se re-ligaron tres de las cuatro concesiones de autoridad —presión `V14`, norepinefrina `V12` y el par,
+sexta re-ligación— y la del **relleno capilar no**: `perfusion_view/grant.py` seguía declarando
+`CORE_VERSION = "PHASE2_AMENDMENT_7"` con el digesto `091a6445…`. Medido sobre el historial, no fue **una** omisión
+sino **tres**: la concesión se emitió el 2026-12-29 a las 19:42 (`191112bf`) nombrando el miembro que entonces era el
+activo —el mismo que la concesión de presión ligaba en su versión 11— y después cruzó sin re-ligarse el candidato
+reparado de la séptima (`844b4deb`, `a6c97f4b…`), la composición de la puerta del listado histórico (`11c54172`,
+`b941a298…`) y la octava enmienda (`d2c27094`, `ddb54618…`). El síntoma era
+`test_perfusion_authority_domain::test_g1_…`, una de las fallas abiertas de la certificación del nivel 3.
+
+**El defecto de fondo no era la omisión: era que nada la enumeraba.** La regla que la habría detectado **ya existía**
+desde `TD-185`: `test_grant_version.live(module)` comprueba cinco vínculos, y el quinto es «liga el núcleo VIVO». Su
+**único** llamador, `test_physiology_provenance.published_grants()`, enumera **dos** módulos escritos a mano, y la
+concesión no podía notarlo por sí sola porque su `grant_problems` compara el linaje contra `spec["core"]`, que sale de
+las constantes de su propio módulo: un puntero obsoleto es **invisible desde dentro de la concesión**. Medido con la
+regla sobre el árbol de `355b80b1`:
+
+```
+perfusion_view/grant.py: GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V1 binds 'PHASE2_AMENDMENT_7' (091a6445728d…)
+and the live common core is 'PHASE2_AMENDMENT_8' (ddb546186e49…): the rebind is missing or incomplete
+```
+
+**Qué se hizo.** `GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V2`, **re-ligado puro de linaje** por el precedente exacto
+de las ocho anteriores: la versión 1 no se muta —sigue registrada, superada y legible, con su huella `1a8d741b…` sin
+mover— y la 2 la nombra. Se movieron el miembro de linaje, los dos identificadores de `extends` —porque las dos
+concesiones que ésta extendería también se re-ligaron, y nombrar sus versiones superadas sería este mismo defecto— y
+**una sola frase**, la de la condición `CERTIFIED_ACTIVE_CORE_LINEAGE`, que cita entre paréntesis al miembro que la
+concesión nombra. Nada más. El estado sigue `PREPARED_NOT_ACTIVE`, las ocho condiciones siguen `satisfied: False`,
+`permits()` sigue negándose por tres vías y la condición `certified` de la compuerta **no se tocó**: la octava enmienda
+sigue `CANDIDATE` y la compuerta sigue negándose por `phase2_digest`.
+
+**Y un segundo pin, medido de paso:** `runtime_authority.PRESSURE_DOMAIN_SPEC.grant_id` pinaba
+`…GRANT_V12` cuando la versión viva era la `…GRANT_V14`. Envejeció en dos re-ligaciones sin que nada fallara porque el
+dominio de presión **no toma adaptador** y ese identificador no se lee en ninguna ruta viva: sólo aparece en el mensaje
+`NO_GRANT_MODULE_ROUTED` de **otro** dominio. El del relleno sí es load-bearing —`register_domain_adapter` se niega a
+registrar un adaptador cuyo `GRANT_ID` no sea el pin—, así que ése falla ruidosamente. Los dos pines son literales a
+propósito: ningún módulo raíz de la aplicación puede importar el módulo que publica la concesión del relleno.
+
+**La guarda nueva, `test_grant_lineage_census.py` (14 pruebas).** Descubre los módulos de concesión **por su forma**
+—un módulo que publica `LIVE_GRANT_ID` y un registro de versiones— sobre el enumerador único del árbol (`TD-840`), y le
+aplica a cada uno la regla que ya existía; exige además que el barrido no esté vacío, y que cada pin del registro de
+dominios sea la versión que el propio módulo declara viva y **nunca** una superada. Medida sobre `355b80b1` se pone
+roja por los **dos** defectos, cada uno con su nombre. Una quinta concesión no pide tocar ninguna lista.
+
+**Lo que queda declarado y no cerrado:** `TD-1601`, `TD-1602` y `TD-1603`.
+
+## TD-1601 — `published_grants()` sigue siendo una lista escrita a mano, **a propósito**
+
+**ABIERTA, declarada y medida.** `test_physiology_provenance.published_grants()` enumera dos módulos por su nombre y el
+censo encuentra tres. **No se cerró metiendo el tercero**, y la razón es de seguridad: la salida de esa función valida
+testigos —un testigo que nombre una concesión de esa lista **certifica** una lectura de su dominio— de modo que añadir
+una concesión `PREPARED_NOT_ACTIVE` abriría algo que hoy está cerrado, que es exactamente lo que un re-ligado de linaje
+no puede hacer. Lo que se hizo en su lugar es **medir la diferencia y declararla**:
+`test_grant_lineage_census::test_c1` exige que los módulos que la lista no cubre sean exactamente aquéllos cuya
+concesión viva no está activa, leído del estado de cada concesión y no de una excepción por nombre. Si mañana una
+concesión preparada se activara y nadie la añadiera a esa lista, la prueba se pone roja. **Qué sigue pendiente:**
+decidir si `published_grants()` debe pasar a derivarse del censo filtrando por estado, en vez de enumerar. Es una
+decisión de arquitectura reversible y no se tomó aquí para no tocar, en el mismo cambio, la función que valida la
+procedencia de los valores certificados.
+
+## TD-1602 — nada mide que una concesión nueva se **registre** en el sitio donde la capa de autoridad la busca
+
+**ABIERTA.** `test_grant_lineage_census::test_c2` comprueba que todo pin del registro de dominios nombra una versión
+viva, pero no lo contrario: una concesión nueva, con su módulo bien formado y su linaje al día, puede existir sin que
+ningún `AuthorityDomainSpec` la nombre y sin que nada lo note —que es precisamente el estado en que vivió la del
+relleno hasta `FD-P10-01`—. Hoy el censo encuentra **3** concesiones y el registro de dominios declara **2** dominios,
+y la diferencia (las dos de presión y norepinefrina comparten el mismo dominio `('sbp','dbp','map')`) hace que la
+relación no sea uno a uno, así que la regla simétrica no se puede escribir como una igualdad de conteos. **Qué haría
+falta:** que cada módulo de concesión declarara el `domain_id` del registro al que pertenece, lo cual es un campo
+nuevo en el cuerpo de una concesión y, por tanto, **una versión nueva de las tres**. No se hizo: emitir tres versiones
+para cerrar una guarda es más caro que la guarda, y es una decisión que conviene tomar con la próxima re-ligación, que
+ya emitirá versiones de todas formas.
+
+## TD-1603 — el par presión + consciencia no es un registro de concesiones y el censo no lo alcanza por forma
+
+**ABIERTA, acotada por medición.** `runtime_authority_pair.py` es el cuarto titular de linaje y no publica
+`LIVE_GRANT_ID` ni un registro de versiones: lleva una tupla `REBOUND_CORES` con los miembros a los que se ha
+re-ligado, numerados a mano (`REBOUND_CORE_*`, `SECOND_…`, …, `SIXTH_REBOUND_CORE_VERSION`). El censo no lo descubre
+por su forma, así que `test_grant_lineage_census::test_c4` lo mide por su propia regla: el miembro **activo** tiene que
+estar entre sus núcleos re-ligados, y si algún día publica un registro de concesiones el censo lo alcanzará —eso
+también se comprueba—. **Qué sigue pendiente:** las constantes ordinales (`SIXTH_…`) crecen de una en una con cada
+enmienda y nada obliga a que exista la séptima; lo que hoy lo protege es que abrir una enmienda **detiene** la
+autoridad viva y obliga a re-ligar. Unificar la forma del par con la de las concesiones es una decisión de
+arquitectura, no de linaje, y no se tomó aquí.
+
+## TD-1604 — tres guardas siguen barriendo el árbol con `rglob` crudo (hallada al medir, **no reparada**)
+
+**ABIERTA, hallada de paso y declarada.** Al escribir `test_grant_lineage_census.py` hubo que elegir enumerador del
+árbol, y al correr `test_tree_sources.py` para comprobar la elección resultó que su propia guarda
+`test_a4_ninguna_guarda_vuelve_a_barrer_el_arbol_con_rglob_crudo` está **roja** y lo estaba ya: medida en un worktree
+de `355b80b1`, antes de tocar nada, da los **mismos tres** culpables que después de este trabajo, byte por byte:
+
+```
+['test_core_integration_matrix.py:254', 'test_core_integration_matrix.py:311',
+ 'test_decision_file_ids_analysis.py:492']
+```
+
+Es la regla de `TD-840`: quien barre el árbol entero desde su raíz tiene que pasar por `test_tree_sources` o volverá a
+contar los worktrees de los agentes como código del proyecto. **No se reparó aquí**: son tres recorridos de dos arneses
+que este encargo no toca, y cambiarlos en el mismo paso que un re-ligado de linaje mezclaría dos cosas que conviene
+poder revisar por separado. El arnés nuevo de este encargo **sí** usa `test_tree_sources.python_files(ROOT)`, así que
+no añade un cuarto culpable, y eso se ve en que la lista no se movió. **Qué haría falta:** sustituir los tres
+`ROOT.rglob("*.py")` por el enumerador único y comprobar que las guardas de esos dos arneses siguen midiendo lo mismo.

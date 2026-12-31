@@ -258,7 +258,7 @@ def write_problems(before: Any, after: Any, *, value: Any = None, arrival: Mappi
     problems = list(earlier(before, after, value=value, environ=environ))
     ok, _why = _grant.permits(case_id=_grant.CASES[0], environment=_grant.ENVIRONMENTS[0], family=_grant.FAMILY,
                               domain=_grant.DOMAIN, snapshot_id=_grant.PERFUSION_SNAPSHOT_UNSET,
-                              lineage={"version_id": _grant.CORE_VERSION, "digest": _grant.CORE_DIGEST},
+                              lineage={"version_id": _grant.LIVE_CORE_VERSION, "digest": _grant.LIVE_CORE_DIGEST},
                               assume_satisfied=assume_satisfied)
     if not ok:
         problems.append(f"{GRANT_NOT_ACTIVE}: {_grant.LIVE_GRANT_ID} lleva {_grant.LIVE_GRANT['status']}")

@@ -1,7 +1,8 @@
 """FD-P10-05: los OCHO requisitos de activación de la concesión del relleno capilar, **medidos** contra el árbol.
 
 POR QUÉ ESTE MÓDULO EXISTE, y por qué no es una edición de la concesión. El cuerpo de
-``GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V1`` está congelado y su huella fijada: declara sus ocho condiciones con
+``GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V2`` —y el de la versión 1 que re-ligó— está congelado y su huella
+fijada: declara sus ocho condiciones con
 ``satisfied: False`` y, en el campo ``today`` de cada una, **el estado del árbol el día que se emitió**. Una concesión
 no se edita —otro cuerpo es otra versión— y el contrato de versionado de registros históricos del repositorio dice que
 «un registro generado es inmutable y una representación nueva es un **registro sucesor**». De modo que cuando el árbol
@@ -164,7 +165,7 @@ def status() -> dict:
     posibles en este registro.
     """
     rows = []
-    for item in _grant.ACTIVATION_CONDITIONS:
+    for item in _grant.LIVE_ACTIVATION_CONDITIONS:
         condition = dict(item)
         technical = condition["kind"] == _grant.TECHNICAL_CERTIFICATION
         measurement = TECHNICAL_MEASUREMENTS.get(condition["id"]) if technical else None
@@ -187,7 +188,7 @@ def status() -> dict:
     technical = [row for row in rows if row["kind"] == _grant.TECHNICAL_CERTIFICATION]
     faculty = [row for row in rows if row["kind"] == _grant.FACULTY_OR_CLINICAL_APPROVAL]
     return {
-        "layer_version": MODULE_VERSION, "grant_id": _grant.GRANT_ID,
+        "layer_version": MODULE_VERSION, "grant_id": _grant.LIVE_GRANT_ID,
         "grant_status": _grant.LIVE_GRANT["status"],
         "grant_fingerprint": _grant.LIVE_GRANT["fingerprint"],
         "conditions": rows,
@@ -195,14 +196,17 @@ def status() -> dict:
         "technical_open": sorted(row["id"] for row in technical if row["verdict"] != CLOSED),
         "faculty_pending": sorted(row["id"] for row in faculty),
         # Lo que esta lectura NO hace, dicho dentro de su propia salida para que no se pueda citar sin ello.
-        "the_grant_record_is_unchanged": all(dict(item)["satisfied"] is False
-                                             for item in _grant.ACTIVATION_CONDITIONS),
+        # Toda condición de TODA versión registrada, no sólo las de la vigente: re-ligar emite una versión nueva
+        # y la anterior sigue registrada, así que la afirmación se mide sobre las dos.
+        "the_grant_record_is_unchanged": all(dict(row)["satisfied"] is False
+                                             for registered in _grant.REGISTERED_GRANTS
+                                             for row in registered["activation_conditions"]),
         "activation_problems_still_names_all_eight": len(_grant.activation_problems()),
         "permits_is_still_false": _grant.permits(case_id=_grant.CASES[0], environment=_grant.ENVIRONMENTS[0],
                                                  family=_grant.FAMILY, domain=_grant.DOMAIN,
                                                  snapshot_id=_grant.PERFUSION_SNAPSHOT_UNSET,
-                                                 lineage={"version_id": _grant.CORE_VERSION,
-                                                          "digest": _grant.CORE_DIGEST})[0] is False,
+                                                 lineage={"version_id": _grant.LIVE_CORE_VERSION,
+                                                          "digest": _grant.LIVE_CORE_DIGEST})[0] is False,
     }
 
 

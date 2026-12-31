@@ -39,9 +39,10 @@ def _variant(reseal: bool = True, **changes) -> dict:
     que es justo lo que se quiere —una concesión editada nunca pasa—, y por eso cada prueba comprueba que la negativa
     **suya** aparece y que la concesión intacta **no** la da.
     """
-    body = {key: _plain(item) for key, item in dict(grant.GRANT).items() if key != "fingerprint"}
+    body = {key: _plain(item) for key, item in dict(grant.LIVE_GRANT).items() if key != "fingerprint"}
     body.update({key: _plain(item) for key, item in changes.items()})
-    return {**body, "fingerprint": grant.fingerprint_of(body) if reseal else dict(grant.GRANT)["fingerprint"]}
+    return {**body, "fingerprint": (grant.fingerprint_of(body) if reseal
+                                    else dict(grant.LIVE_GRANT)["fingerprint"])}
 
 
 def _refuses(variant, name: str) -> bool:
@@ -50,9 +51,14 @@ def _refuses(variant, name: str) -> bool:
 
 # == G · la concesión: registrada, inmutable, con huella y negada ===============================================
 def test_g1_the_grant_is_registered_immutable_and_fingerprinted():
-    assert grant.LIVE_GRANT_ID == "GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V1"
+    # *[`TD-1600`, 2026-12-31: antes esto fijaba `LIVE_GRANT_ID == "..._V1"`, un literal al miembro más nuevo que
+    #   envejece solo en cuanto se emite una versión. Lo que hay que proteger es la REGLA: la versión viva es una
+    #   registrada, con su huella fijada, a la que ninguna otra supera, y toda otra registrada está superada.]*
+    assert grant.LIVE_GRANT_ID in grant.GRANTS_BY_ID and grant.LIVE_GRANT_ID not in grant.SUPERSEDED
+    assert set(grant.SUPERSEDED) == set(grant.GRANTS_BY_ID) - {grant.LIVE_GRANT_ID}
     assert grant.registered_grant(grant.LIVE_GRANT_ID, grant.LIVE_GRANT_FINGERPRINT) is not None
-    assert grant.fingerprint_of(dict(grant.GRANT)) == dict(grant.GRANT)["fingerprint"] == grant.GRANT_FINGERPRINT
+    for body, pinned in ((grant.GRANT, grant.GRANT_FINGERPRINT), (grant.GRANT_V2, grant.GRANT_FINGERPRINT_V2)):
+        assert grant.fingerprint_of(dict(body)) == dict(body)["fingerprint"] == pinned
     with pytest.raises(TypeError):
         grant.GRANT["status"] = grant.STATUS_ACTIVE                      # el cuerpo está congelado
     with pytest.raises(TypeError):
@@ -82,7 +88,7 @@ def test_g3_the_grant_is_prepared_and_permits_refuses_by_three_independent_route
     assert dict(grant.GRANT)["status"] == grant.STATUS_PREPARED != grant.STATUS_ACTIVE
     ok, why = grant.permits(case_id="gi_bleed_57m", environment="development", family="gi_bleed",
                             domain=grant.DOMAIN, snapshot_id=grant.PERFUSION_SNAPSHOT_UNSET,
-                            lineage={"version_id": grant.CORE_VERSION, "digest": grant.CORE_DIGEST})
+                            lineage={"version_id": grant.LIVE_CORE_VERSION, "digest": grant.LIVE_CORE_DIGEST})
     assert ok is False
     assert any(item.startswith(grant.IS_NOT_ACTIVE) for item in why), "el estado basta por sí solo"
     assert any(item.startswith(grant.ACTIVATION_PENDING) for item in why), "y las condiciones también"
@@ -92,7 +98,7 @@ def test_g3_the_grant_is_prepared_and_permits_refuses_by_three_independent_route
     every = [item["id"] for item in grant.ACTIVATION_CONDITIONS]
     ok, why = grant.permits(case_id="gi_bleed_57m", environment="development", family="gi_bleed",
                             domain=grant.DOMAIN, snapshot_id=grant.PERFUSION_SNAPSHOT_UNSET,
-                            lineage={"version_id": grant.CORE_VERSION, "digest": grant.CORE_DIGEST},
+                            lineage={"version_id": grant.LIVE_CORE_VERSION, "digest": grant.LIVE_CORE_DIGEST},
                             assume_satisfied=every)
     assert ok is False and [item for item in why if item.startswith(grant.IS_NOT_ACTIVE)]
 
@@ -104,7 +110,10 @@ def test_g3_the_grant_is_prepared_and_permits_refuses_by_three_independent_route
     ({"status": grant.STATUS_ACTIVE}, grant.NOT_PREPARED),
     ({"decision_reference": "   "}, grant.NO_DECISION),
     ({"grant_id": "GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V9"}, grant.NOT_IN_REGISTRY_ID),
-    ({"grant_version": 2}, grant.NOT_IN_REGISTRY_ID),
+    # *[`TD-1600`: era `{"grant_version": 2}`, y la versión 2 pasó a ser la registrada y viva, así que la
+    #   negativa dejó de morder. Se mide por la regla: un número de versión que NINGUNA registrada lleva.]*
+    ({"grant_version": 1 + max(dict(item)["grant_version"] for item in grant.REGISTERED_GRANTS)},
+     grant.NOT_IN_REGISTRY_ID),
     ({"domain": ("crt", "sbp")}, grant.DOMAIN_NOT_PERFUSION),
     ({"observable": {"application_field": "crt_s", "core_field": "crt_s", "unit": "s", "displayed_decimals": 1,
                      "the_two_names_differ": True, "derived_labels": grant.DERIVED_LABELS}}, grant.CORE_FIELD_WRONG),
@@ -193,7 +202,7 @@ def test_g8_the_fingerprint_the_forbidden_claims_and_a_non_grant_each_refuse_on_
 def test_g9_permits_refuses_a_run_that_does_not_name_every_dimension_it_binds():
     full = {"case_id": "gi_bleed_57m", "environment": "development", "family": "gi_bleed", "domain": grant.DOMAIN,
             "snapshot_id": grant.PERFUSION_SNAPSHOT_UNSET,
-            "lineage": {"version_id": grant.CORE_VERSION, "digest": grant.CORE_DIGEST}}
+            "lineage": {"version_id": grant.LIVE_CORE_VERSION, "digest": grant.LIVE_CORE_DIGEST}}
     for name in ("case_id", "environment", "family", "lineage"):
         ok, why = grant.permits(**{**full, name: None})
         assert ok is False and why == [f"{grant.RUN_DIMENSION_NOT_NAMED}: {name}"], name
