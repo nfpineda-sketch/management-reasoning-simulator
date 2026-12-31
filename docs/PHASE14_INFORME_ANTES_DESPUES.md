@@ -15,6 +15,7 @@ se dice, con la razón medida: el mandato prohíbe presentar como integración l
 | `52929302777` | `4fce8529` | 21 532 | 41 |
 | `52935444557` | `29ffd384` | 21 536 | 25 |
 | `52944503332` | `65f248e2` | 21 597 | 28 |
+| `52964842784` | `d20bc296` | 21 645 | **17** |
 
 **103 → 25.** Las dos subidas **no son retrocesos de calidad** y las dos tienen causa medida: las 16 del pico de
 119 son el costo de que la Enmienda 8 entrara en `clinical_core/` entre las dos corridas (seis de sus siete
@@ -22,10 +23,18 @@ causas eran pines que envejecieron ese mismo día), y las 3 de la última son el
 familia, que mueve censos que cuentan familias. **Integrar sube el número antes de bajarlo**, y es la tercera vez
 en la noche que se mide el mismo patrón.
 
-Desglose de las 28, medido y no estimado: **13** son controles negativos mordiendo bajo la vista previa —es su
-trabajo—, **4** ya están cerradas en integraciones posteriores que esa corrida no vio, **1** está en curso,
-**3** son decisión docente declarada, **6** las destapó la duodécima familia y tienen línea abierta, y **1**
-tiene dueño conocido. **Lo que queda del nivel 3 es casi todo decisiones, no defectos.**
+**Y la última lectura cierra la cuenta: las 17 que quedan no contienen ni un solo defecto.** El desglose suma
+exacto y está medido archivo por archivo:
+
+- **13 son los controles negativos mordiendo** bajo la vista previa, que es precisamente su trabajo: pasan sin
+  ella y fallan con ella. Un control negativo rojo es una guarda funcionando.
+- **3 son decisión docente declarada**: dos piden sellar un registro sucesor del tono y una avisa de que la
+  demostración y el desarrollo se separaron —esa conviene que siga roja—.
+- **1 tiene dueño conocido** y no es una falla propiamente: sin la vista previa da **error**, no falla, porque la
+  compuerta del tono se niega a abrir con el núcleo activo en `CANDIDATE`.
+
+**13 + 3 + 1 = 17.** De 103 a cero defectos, en seis lecturas. Lo que queda del nivel 3 **son decisiones, no
+trabajo técnico**.
 
 ## 2. Observables de GI: las cinco clases, que no son lo mismo
 
