@@ -219,7 +219,22 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: registros, y llamarla con la sección devolvía el digesto de la cadena vacía—. La clave espuria se quitó, el índice
 #: quedó con **18 líneas añadidas y 0 quitadas**, y `index_problems()` no lo habría visto porque no valida claves de
 #: cabecera que el contrato no declara. Queda dicho en vez de corregido en silencio.
-ALL_ENTRIES_DIGEST = "17ed7a0ff50d43cc6f149c4a38efc848c00ca0d785ca69936584f7bd21d7a558"
+#: *[2026-12-31, al fusionar `origin/phase-13-integration` (`05e74e70`)]* La fusión trajo **una quinta** entrada, de
+#: otra línea, y la constante vuelve a moverse una sola vez para el total: **175 → 180**, con **0 quitadas** y **0
+#: comunes reescritas** (comparadas una por una contra el índice de `b78c0599`, donde se fijó el valor anterior). La
+#: que entra con la fusión:
+#:   · `PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1.json` — **no es de esta línea**: es el sucesor que la
+#:     línea de la octava certificación selló en `9f8359c7` para el registro que ella misma había encontrado
+#:     envejecido. Se nombra porque recomputar el digesto la cubre inevitablemente.
+#: El pin que esta rama trae de `origin` también estaba atrasado (fijaba el de 174 entradas), así que esta línea lo
+#: encontró rojo en el árbol base **y** en el de origen: medido, los dos. `LEGACY_ENTRIES_DIGEST` sigue sin moverse.
+#: *[2026-12-31, `TD-2255`]* Y una **sexta**, de esta misma línea: **175 → 181**, con **0 quitadas** y **0 comunes
+#: reescritas**. La que entra: `PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR_2.json`
+#: (`FAMILY_CENSUS_FIGURE_MEASURED_V4`), el sucesor de la cifra del censo de familias, que envejeció porque otras
+#: líneas movieron `runtime_shadow_families.py` y cuya **medición no cambió** (11 y 11, comprobado). Se insertó
+#: **detrás de su antecesor y sin reordenar** las entradas de otras líneas, y `entries_digest` es insensible al orden:
+#: medido, el mismo valor con las entradas ordenadas y sin ordenar.
+ALL_ENTRIES_DIGEST = "5b2dba5fb8e6db98ad1721a9034e40a5bead34b4b5d92bcd16adc7399e518e09"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

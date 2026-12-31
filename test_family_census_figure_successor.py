@@ -30,6 +30,19 @@ ROOT = pathlib.Path(__file__).resolve().parent
 RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json"
 RECORD_ID = "FAMILY_CENSUS_FIGURE_MEASURED_V3"
 GENERATED_ON = "2026-12-31"
+
+#: *[2026-12-31, `TD-2255`]* El registro de arriba **envejeció** —`same_generating_code` da `False`— y su sucesor es
+#: éste. La causa está medida y es **una sola pieza**: `runtime_shadow_families.py`, que otras líneas movieron después
+#: del sellado (los dos campos respiratorios, y dos reparaciones del ensemble el mismo día). `clinical_core` sigue
+#: siendo el mismo `ddb54618…` del núcleo vivo, y las otras tres piezas no se movieron.
+#: **Y la cifra no cambió**, comprobado y no supuesto: 11 familias con mecanismos activos, 11 adaptadores registrados,
+#: `renal_colic` como única familia del banco sin adaptador y `gi_bleed`/`opioid` como las vivas. Por eso este sucesor
+#: es del tipo que **no** mueve ninguna medición: su `measurement_changed` es `False`, y aun así se sella, porque el
+#: contrato exige que una representación nueva sea un sucesor y no una regeneración en el sitio.
+SUCCESSOR_PATH = ROOT / "docs" / "revision" / "PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR_2.json"
+SUCCESSOR_RECORD_ID = "FAMILY_CENSUS_FIGURE_MEASURED_V4"
+SUCCESSOR_BRANCH = "phase-14-successor-records"
+SUCCESSOR_DEBT = "TD-2255"
 #: La rama y el motivo. El candidato no se fija aquí: la cifra se recomputa en cada verificación.
 BRANCH = "phase-14-next-family"
 DEBT = "TD-1100"
@@ -121,6 +134,103 @@ def write_record() -> str:
     return hr.write(RECORD_PATH, build())
 
 
+# == El sucesor del sucesor: misma medición, código generador posterior ==========================================
+def generating_code_pieces() -> dict:
+    """Las cinco piezas que este módulo declara como su código generador, medidas hoy."""
+    return {
+        "clinical_core": rs.active_core()["core_digest"],
+        "runtime_shadow_families.py": hr.file_sha256(ROOT / "runtime_shadow_families.py"),
+        "phase5_families/trauma_haemorrhage.py": hr.file_sha256(ROOT / "phase5_families" / "trauma_haemorrhage.py"),
+        "test_integration_levels_analysis.py": hr.file_sha256(ROOT / "test_integration_levels_analysis.py"),
+        "test_family_census_figure_successor.py::declarations": hr.digest_of(
+            {"record_id": SUCCESSOR_RECORD_ID, "debt": SUCCESSOR_DEBT, "branch": SUCCESSOR_BRANCH}),
+    }
+
+
+def code_pieces_that_moved() -> dict:
+    """Qué piezas del código generador difieren entre el antecesor y hoy, una por una y por su nombre."""
+    stored = _stored()["provenance"]["generating_code"]
+    now = {key: value for key, value in generating_code_pieces().items()
+           if not key.endswith("::declarations")}
+    return {"moved": sorted(key for key in now if stored.get(key) != now[key]),
+            "unchanged": sorted(key for key in now if stored.get(key) == now[key]),
+            "the_declarations_piece_moves_by_construction": "test_family_census_figure_successor.py::declarations"}
+
+
+def measurement_difference() -> dict:
+    """Si la MEDICIÓN cambió, comprobado por valor y no por identidad de tipos.
+
+    El antecesor vive en JSON, donde una tupla vuelve como lista: comparar los objetos sin normalizar el tipo de
+    contenedor diría «cambió» por una diferencia que no es de medición. Normalizar aquí **no** oculta ninguna
+    diferencia de valor; lo que se compara es el JSON de los dos lados, que es lo que el registro contiene.
+    """
+    stored = _stored()["measured_now"]
+    now = json.loads(json.dumps(measured_now()))
+    return {"stored": stored, "now": now, "changed": stored != now,
+             "fields_that_differ": sorted(key for key in set(stored) | set(now) if stored.get(key) != now.get(key))}
+
+
+def build_successor() -> dict:
+    """El registro sucesor. Misma medición, código generador posterior, antecesor intacto."""
+    difference = measurement_difference()
+    moved = code_pieces_that_moved()
+    body: dict = {
+        "record_type": "MEASUREMENT_SUCCESSION",
+        "record_id": SUCCESSOR_RECORD_ID,
+        "supersedes": {
+            "record": RECORD_PATH.name,
+            "record_id": RECORD_ID,
+            "file_sha256": hr.file_sha256(RECORD_PATH),
+            "relation": "registro sucesor: misma medición, código generador posterior",
+            "what_changed_in_the_code": ("runtime_shadow_families.py, y sólo esa pieza: otras líneas la movieron "
+                                         "después del sellado. `clinical_core` sigue siendo el núcleo vivo y las "
+                                         "otras tres piezas no se movieron"),
+            "what_changed_in_the_measurement": ("nada: 11 familias con mecanismos activos, 11 adaptadores "
+                                                "registrados, `renal_colic` la única del banco sin adaptador y "
+                                                "`gi_bleed`/`opioid` las vivas, igual que el antecesor"),
+            "the_ancestor_is_kept": "sí, byte a byte, y no se regenera",
+            "certification_scope": ("ninguno: ni el sucesor ni su antecesor certifican, promueven ni aprueban nada, "
+                                    "y no hay ninguna revisión humana que pudiera transferirse porque ninguno la "
+                                    "tuvo"),
+        },
+        "statement": ("La cifra del censo de familias sigue siendo 11. Este sucesor existe porque el código "
+                      "generador se movió, no porque la medición lo hiciera."),
+        "measurement_changed": difference["changed"],
+        "corrects_a_defective_measurement": False,
+        "is_a_new_integration": False,
+        "what_it_is_not": ("no corrige el antecesor, no lo contradice y no publica una cifra nueva: el antecesor "
+                           "sigue siendo la representación que su propio código produjo, y su valor sigue siendo "
+                           "cierto. Tampoco es una certificación"),
+        "why_a_successor_at_all": ("el contrato de `docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md` no permite "
+                                    "regenerar en el sitio: una representación nueva bajo código generador distinto "
+                                    "es un registro sucesor, aunque lo medido sea idéntico"),
+        "generating_code_difference": moved,
+        "measurement": difference,
+        "measured_now": measured_now(),
+        "the_three_figures_of_the_ancestor_are_untouched": _stored()["the_other_two_figures_are_untouched"],
+        "measured_on": {
+            "core_version": rs.active_core()["core_version"],
+            "core_digest": rs.active_core()["core_digest"],
+            "lineage_status": "PHASE2_AMENDMENT_8 sigue CANDIDATE: este registro no la certifica ni la promueve",
+            "runtime_authority": rs.COMMON_CORE_RUNTIME_AUTHORITY,
+            "environment": "python3.11, sin red",
+        },
+        "nothing_here_is_clinically_validated": True,
+        "no_human_review_has_occurred": True,
+        "no_human_review_is_fabricated_here": True,
+    }
+    body["provenance"] = hr.provenance(
+        record_id=SUCCESSOR_RECORD_ID, generated_on=GENERATED_ON, generating_code=generating_code_pieces(),
+        supersedes={"record": f"{hr.RECORD_DIR}/{RECORD_PATH.name}", "file_sha256": hr.file_sha256(RECORD_PATH)},
+        source_data={"measured_now": measured_now()})
+    return hr.seal(body)
+
+
+def write_successor() -> str:
+    """Herramienta. Ninguna prueba la llama, y un registro con otros bytes NO se sobrescribe."""
+    return hr.write(SUCCESSOR_PATH, build_successor())
+
+
 # == Las pruebas =================================================================================================
 
 def _stored() -> dict:
@@ -168,11 +278,62 @@ def test_a4_el_registro_esta_sellado_y_su_digesto_recomputa():
 
 
 def test_a5_lo_escrito_es_lo_que_el_generador_produce_hoy():
-    rebuilt = build()
+    """*[2026-12-31, `TD-2255`]* Esta prueba estaba **roja a propósito** y lo que decía era correcto: el antecesor se
+    generó con otro código y el remedio que su propio mensaje nombra es «un sucesor nuevo, no una regeneración en el
+    sitio». El sucesor está sellado, así que la exigencia se traslada **a él**, que es la representación que el código
+    de hoy produce. Lo que la prueba protege no se afloja: se sigue exigiendo igualdad **exacta** de digesto bajo el
+    mismo código generador, sólo que de la representación vigente; y se **añade** la comprobación de las dos
+    direcciones —qué pieza se movió y qué pieza no—, que antes no existía.
+    """
     stored = _stored()
-    assert hr.same_generating_code(stored, rebuilt["provenance"]["generating_code"]), (
-        "el registro se generó con otro código: hace falta un sucesor nuevo, no una regeneración en el sitio")
-    assert rebuilt["record_digest"] == stored["record_digest"]
+    successor = json.loads(SUCCESSOR_PATH.read_text(encoding="utf-8"))
+    rebuilt = build_successor()
+    assert hr.same_generating_code(successor, rebuilt["provenance"]["generating_code"]), (
+        "el sucesor se generó con otro código: hace falta otro sucesor, no una regeneración en el sitio")
+    assert rebuilt["record_digest"] == successor["record_digest"]
+    # y el antecesor sigue siendo lo que era: ni se regenera ni se reescribe
+    assert hr.record_problems(stored) == [] and stored["provenance"]["record_id"] == RECORD_ID
+    assert not hr.same_generating_code(stored, rebuilt["provenance"]["generating_code"])
+
+
+def test_a6_el_sucesor_nombra_la_unica_pieza_que_se_movio_y_dice_que_la_medicion_no_cambio():
+    """Las dos direcciones, medidas: qué se movió y qué no. Si algún día se moviera `clinical_core`, esto lo diría."""
+    successor = json.loads(SUCCESSOR_PATH.read_text(encoding="utf-8"))
+    moved = successor["generating_code_difference"]
+    assert moved["moved"] == ["runtime_shadow_families.py"], moved
+    assert moved["unchanged"] == sorted(["clinical_core", "phase5_families/trauma_haemorrhage.py",
+                                         "test_integration_levels_analysis.py"]), moved
+    assert successor["measurement_changed"] is False
+    assert successor["measurement"]["fields_that_differ"] == []
+    assert successor["measurement"]["now"]["families_with_active_mechanisms"] == 11
+    # el sucesor NO se presenta como una corrección ni como una integración nueva: no es ninguna de las dos
+    assert successor["corrects_a_defective_measurement"] is False
+    assert successor["is_a_new_integration"] is False
+    assert successor["no_human_review_is_fabricated_here"] is True
+
+
+def test_a7_el_sucesor_esta_sellado_indexado_y_el_antecesor_sigue_fijado_por_el_indice():
+    successor = json.loads(SUCCESSOR_PATH.read_text(encoding="utf-8"))
+    assert hr.record_problems(successor) == []
+    index = hr.load_index(ROOT)
+    entry = index["records"][SUCCESSOR_PATH.name]
+    assert entry["class"] == hr.VERSIONED and entry["record_id"] == SUCCESSOR_RECORD_ID
+    assert entry["record_digest"] == successor["record_digest"]
+    assert entry["file_sha256"] == hr.file_sha256(SUCCESSOR_PATH)
+    # el antecesor, intacto y fijado como estaba
+    assert index["records"][RECORD_PATH.name]["file_sha256"] == hr.file_sha256(RECORD_PATH)
+    assert successor["supersedes"]["file_sha256"] == hr.file_sha256(RECORD_PATH)
+    assert hr.index_problems(ROOT) == []
+
+
+def test_a8_el_nombre_del_archivo_vive_en_docs_revision_y_no_es_un_nombre_de_linaje():
+    """La guarda del nombre, conservada y más estricta: el sucesor vive en `docs/revision/`, se llama como el registro
+    al que sucede más un sufijo, y el contrato **niega** que su nombre sea de linaje."""
+    for path, name in ((RECORD_PATH, RECORD_PATH.name), (SUCCESSOR_PATH, SUCCESSOR_PATH.name)):
+        assert path.parent == ROOT / hr.RECORD_DIR, path
+        assert name.endswith(".json") and name.startswith("PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR"), name
+        assert hr.index_entry(path, kind=hr.VERSIONED)["class"] != hr.LINEAGE_RECORD, name
+    assert SUCCESSOR_PATH.name == RECORD_PATH.name.replace(".json", "_2.json")
 
 
 def test_a6_no_certifica_ni_amplia_ninguna_autoridad():

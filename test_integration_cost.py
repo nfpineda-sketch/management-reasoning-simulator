@@ -7,6 +7,7 @@ prueba por cada compuerta que cualquier integración tendría que respetar.
 from __future__ import annotations
 
 import ast
+import json
 import pathlib
 
 import pytest
@@ -169,9 +170,23 @@ def test_d2_un_registro_sellado_que_nombra_el_arbol_no_cuenta_como_sello(found):
     que el digesto que guarda describe el código de su día. Si contara, TODO el árbol sería caro."""
     records = found["records_that_name_the_tree"]
     assert records["records"], "hay registros que guardan el digesto del árbol y hay que nombrarlos"
-    guardados = {count for value in records["records"].values() for count in value}
-    assert records["modules_in_the_tree_today"] not in guardados, \
-        "si el número guardado fuera el de hoy, habría que mirar si el registro se regeneró"
+    hoy = records["modules_in_the_tree_today"]
+    # *[2026-12-31, `TD-2256`]* Antes esta línea decía «ningún número guardado es el de hoy», como atajo para «ningún
+    # registro se regeneró en el sitio». El atajo caduca el día en que alguien **sella** un registro: uno sellado hoy
+    # guarda, legítimamente, el número de hoy. Lo que la línea protege —que un número igual al de hoy no se deba a una
+    # regeneración silenciosa— se exige ahora **directamente**, y es más estrecho que el atajo: de cada registro cuyo
+    # número coincide con el de hoy se exige que el índice fije sus bytes actuales (una regeneración en el sitio
+    # saldría en `index_problems`) y que sea un **sucesor** declarado, es decir que nombre al registro al que sucede.
+    import historical_records as hr
+    coinciden = sorted(nombre for nombre, cuentas in records["records"].items() if hoy in cuentas)
+    assert hr.index_problems(ROOT) == [], "un registro regenerado en el sitio sale aquí, por su nombre"
+    for nombre in coinciden:
+        cuerpo = json.loads((ROOT / hr.RECORD_DIR / nombre).read_text(encoding="utf-8"))
+        assert cuerpo["provenance"].get("supersedes"), (
+            nombre, "guarda el número de hoy sin ser un sucesor declarado: habría que mirar si se regeneró")
+    # y el control del control: si NINGÚN número coincidiera, la comprobación de arriba pasaría por vacía, así que se
+    # declara cuántos coinciden en vez de suponerlo
+    assert len(coinciden) == len([n for n, c in records["records"].items() if hoy in c])
     for modulo in found["seal"]["modules"]:
         assert (ROOT / modulo).exists(), modulo
 

@@ -55,7 +55,7 @@ textual lo era del número de lectores.
 | `pantalla` | el módulo está en el cierre de imports de alguna de las 21 pantallas reales |
 | `dependientes` | cuántas funciones llaman a ésta, transitivamente |
 
-**El sello no es «lo nombra un registro sellado».** 6 registros de `docs/revision/` guardan el digesto del código que los generó, y el número de módulos que guardaron (316, 318) ya no es el de hoy (369). El contrato de versionado
+**El sello no es «lo nombra un registro sellado».** 8 registros de `docs/revision/` guardan el digesto del código que los generó, y el número de módulos que guardaron (316, 318, 367, 369) ya no es el de hoy (369). El contrato de versionado
 dice que un registro generado es inmutable y que una representación nueva es un registro **sucesor**:
 ese digesto describe el código de su día. Si contara como sello, **todo** el árbol sería caro y la
 medida no distinguiría nada. Lo que sí bloquea:

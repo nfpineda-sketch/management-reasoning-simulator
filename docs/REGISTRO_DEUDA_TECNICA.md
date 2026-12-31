@@ -17554,3 +17554,114 @@ la condición que su antecesor declara es la de la compuerta **negándose**. Por
 reproducción exacta en su condición, diferencia **acotada** en la otra. El campo
 `generated_under_the_certification_preview` del bloque de sucesión es un **hecho del sellado**, no una conveniencia:
 `False` aquí, `True` en los dos del tono.
+
+---
+
+## TD-2255 — La cifra del censo de familias, sucedida: el código generador se movió y la medición no
+
+**Estado:** CERRADA (2026-12-31) · **Rama:** `phase-14-successor-records` · **Autoriza:** mandato maestro del
+2026-12-31, apartado 5 (sucesiones equivalentes mediante registros sucesores reproducibles).
+
+**Lo medido.** `docs/revision/PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json`
+(`FAMILY_CENSUS_FIGURE_MEASURED_V3`) dejó de reproducirse, y
+`test_family_census_figure_successor::test_a5` lo decía con el remedio en su propio mensaje: «el registro se generó con
+otro código: hace falta un sucesor nuevo, no una regeneración en el sitio». La pieza que difiere es **una sola**:
+`runtime_shadow_families.py`, que otras líneas movieron después del sellado. `clinical_core` sigue siendo el mismo
+`ddb54618…` del núcleo vivo, y `phase5_families/trauma_haemorrhage.py` y `test_integration_levels_analysis.py` no se
+movieron.
+
+**Y la cifra NO cambió, comprobado y no supuesto.** 11 familias con mecanismos activos, 11 adaptadores registrados,
+`renal_colic` como la única familia del banco sin adaptador y `gi_bleed`/`opioid` como las vivas: idéntico al
+antecesor. La comparación se hace **por valor y no por identidad de tipos**, porque el antecesor vive en JSON, donde
+una tupla vuelve como lista: sin normalizar el tipo de contenedor, dos listas iguales habrían salido como «cambió».
+Normalizar el contenedor no oculta ninguna diferencia de valor — lo que se compara es el JSON de los dos lados, que es
+lo que el registro contiene.
+
+**Lo entregado:** `docs/revision/PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR_2.json`
+(`FAMILY_CENSUS_FIGURE_MEASURED_V4`), con `measurement_changed: False`, `corrects_a_defective_measurement: False` e
+`is_a_new_integration: False` — **no es ninguna de las dos cosas** que el antecesor y su propio antecesor sí eran— y
+con el motivo escrito: el contrato no permite regenerar en el sitio, así que una representación nueva bajo código
+generador distinto es un sucesor **aunque lo medido sea idéntico**. Se insertó en el índice **detrás de su antecesor y
+sin reordenar** las entradas de otras líneas; medido, `entries_digest` es insensible al orden (el mismo valor con las
+entradas ordenadas y sin ordenar).
+
+**Guardas, más estrictas.** `test_a5` traslada la exigencia de reproducción a la representación vigente y **añade** que
+el antecesor siga sellado y que **no** reproduzca —las dos direcciones—. Tres guardas nuevas: `test_a6` exige que el
+sucesor nombre la **única** pieza que se movió y las tres que no (si algún día se moviera `clinical_core`, lo diría);
+`test_a7`, el sellado, el índice y el pin del antecesor; `test_a8`, la guarda del nombre del archivo, conservada y
+endurecida — vive en `docs/revision/`, se llama como su antecesor más un sufijo, y el contrato **niega** que su nombre
+sea de linaje.
+
+---
+
+## TD-2256 — Un módulo compartido envejece de golpe todos los registros que lo declaran, y hoy sólo se ve en la certificación
+
+**Estado:** MEDIDA Y CON COMPROBACIÓN BARATA CONSTRUIDA (2026-12-31); la **reclasificación** de guardas queda abierta ·
+**Rama:** `phase-14-successor-records` · **Autoriza:** mandato maestro del 2026-12-31 («comprobación automática»,
+«controles negativos que demuestren que una desincronización se detecta antes de certificar»).
+
+**El patrón, visto tres veces en un día.** Alguien toca `runtime_shadow.py` o `runtime_shadow_families.py` y envejecen
+de golpe todos los registros sellados que lo declaran como código generador, sin que nada clínico cambie. El rojo sólo
+aparece al correr la suite entera o en la certificación, que es donde más caro cuesta.
+
+**1 · Cuántos registros arrastra cada módulo, medido.** De los **181** registros de `docs/revision/`, **74** declaran un
+código generador, con **121** claves distintas. Las que más arrastran:
+
+| registros | clave |
+|---|---|
+| 40 | `clinical_core` |
+| 18 | `development_management_trace.py` |
+| 13 | `clinical_trace.py`, `clinical_trace_example.py`, `curricular_view.py`, `historical_records.py`, `reasoning_provenance.py`, `trace_phase0.py` |
+| 11 | `runtime_shadow_families.py`, `test_tone_pathway_analysis.py` |
+| 9 | `family_parser.py` |
+| 8 | `application_module_count`, `application_modules` |
+
+Esto dice **de antemano** qué cambio va a envejecer qué: tocar el núcleo mueve 40 registros; tocar
+`runtime_shadow_families.py`, 11. Las claves que **no** son un archivo del árbol —el digesto del núcleo, un conteo de
+módulos, una declaración— van aparte, porque envejecen por una razón distinta: el árbol creció, no un archivo cambió.
+
+**2 · La comprobación barata, construida porque no existía.** `test_generating_code_coupling_analysis.py` responde, en
+menos de un segundo y **sin correr ninguna prueba**, a «acabo de tocar este módulo, ¿qué registros acabo de
+envejecer?»:
+
+```
+python3.11 test_generating_code_coupling_analysis.py runtime_shadow_families.py
+python3.11 test_generating_code_coupling_analysis.py --diff
+```
+
+Es barata por construcción, y está **comprobado** que lo es: importa sólo `ast`, `collections`, `json`, `pathlib`,
+`subprocess`, `sys` y `typing` — ningún módulo de la aplicación, ninguna fisiología, ningún registro escrito (guarda de
+AST sobre sus propias llamadas). **No sustituye la suite**: dice qué mirar antes de pagarla.
+
+**Los controles negativos que el mandato pide, sobre las dos direcciones.** Un registro **sintético** en un directorio
+temporal se sella con su código generador y: con el mismo código reproduce; con **una** pieza movida, no; con la clave
+que no es un archivo movida, tampoco; y quitando una pieza entera, tampoco. Y sobre material **real y ya ocurrido**: la
+comprobación barata nombra `PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json` al declarar `runtime_shadow_families.py` —el
+caso de `TD-2255`, de antemano—, el antecesor **no** reproduce y el sucesor **sí**. Un módulo que ningún registro
+declara no nombra nada, que es el control sin el cual la comprobación podría devolverlo todo y parecer que funciona.
+
+**3 · La distinción de `TD-868`, con cifras y medida por estructura, no por etiqueta.** Lo que separa las dos clases no
+es un campo del registro: es **lo que su guarda exige**, y eso se lee por AST:
+
+| clase | qué exige su guarda | cuántas guardas |
+|---|---|---|
+| **indicador vivo** | reproducción, en un `assert` suelto: cada cambio del generador la pone roja y pide un sucesor **aunque lo medido no se mueva** | **3** |
+| **medición histórica sellada** | admite envejecer: la llamada va dentro de un `if` o negada, y lo que protege es el pin del índice y la diferencia acotada | **18** |
+
+Las tres de la primera clase, nombradas: `test_eighth_certification_requirements::test_i3`,
+`test_phase3_gi_pilot_records::test_r1` y `test_phase3_historical_record_versioning::test_v6`. El clasificador se
+prueba sobre texto sintético en las dos direcciones, para que no pase por vacío.
+
+**Lo que esta deuda NO hace, y por qué queda abierta.** No reclasifica ninguna guarda y no propone cuál debería ser de
+qué clase: cambiar lo que una guarda exige toca el contrato de un registro sellado y es de quien lo posee. Tampoco se
+enchufa la comprobación a `run_regressions.py`: eso movería el conteo de **56** regresiones que otras líneas fijan, y
+es decisión de quien integre.
+
+**Residuo medido y declarado, que es el ejemplo vivo del propio hallazgo.** La reparación de `TD-2250` cambió
+`tree_probe_race()`, que vive dentro de `measured()` de `test_eighth_certification_requirements_analysis.py`, de modo
+que el sucesor que **otra línea** acababa de sellar (`PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1.json`,
+`EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V2`) envejeció: **50 campos de contenido**, todos en `blocking`,
+`long_tail` y `gate`, porque esta línea **cerró** cuatro de las fallas que ese registro cuenta. No se sella aquí su
+sucesor: ese registro es un **indicador vivo** del triaje de una corrida, su línea sigue viva, y dos líneas sellando el
+sucesor del mismo antecesor producirían dos representaciones del mismo cambio. Queda dicho, con la medida, para quien
+lo posee. `test_i3` sigue roja por eso y por nada más.

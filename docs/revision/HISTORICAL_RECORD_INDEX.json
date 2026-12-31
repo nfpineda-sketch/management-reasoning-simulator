@@ -449,6 +449,12 @@
       "record_id": "FAMILY_CENSUS_FIGURE_MEASURED_V3",
       "record_digest": "661eae4a307f5bc959237434356140c107a8e5713de5bd80aecd1906a1e79cc1"
     },
+    "PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR_2.json": {
+      "class": "VERSIONED",
+      "record_id": "FAMILY_CENSUS_FIGURE_MEASURED_V4",
+      "file_sha256": "7b47272f56d11f7b20fa89762dd513cf80e1019744fb8c0a7e5471c69a40c66d",
+      "record_digest": "7d19d3af2fb23f005152b15b53a46b8c4e283249553e26faa22066b9e866da7f"
+    },
     "PHASE14_INTEGRATION_LEVEL_FIGURES_SUCCESSOR.json": {
       "class": "VERSIONED",
       "file_sha256": "4e5fce22afe0781ea941418c29aec274b1b2b17abcb2528d01bcdbae1a472b5d",
