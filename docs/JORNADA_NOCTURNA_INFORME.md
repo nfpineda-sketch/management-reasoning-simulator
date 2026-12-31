@@ -190,3 +190,34 @@ los 7 porque la observada **es** la intrínseca —no hay taquicardia que explic
 exactamente el incremento declarado**. La ruta viable está demostrada sin tocar `clinical_core/` ni abrir enmienda: la
 infección febril declara el par y el canal se enciende, cerrando un 28,2 % y un 21,2 % de la brecha. Lo que falta son
 **diez declaraciones de dos campos que el núcleo ya tiene**, no once fisiologías nuevas.
+
+---
+
+## 9. El nivel 2, verde sobre la cabeza integrada
+
+**Corrida `52864463214`, candidato `f5a78764`, rama `phase-13-integration`, los cuatro fragmentos en `success`:**
+
+| fragmento | pruebas | fallas | errores | omisiones por configuración | candidato |
+|---|---:|---:|---:|---:|---|
+| 0 | 981 | **0** | 0 | 0 | inmutable |
+| 1 | 1023 | **0** | 0 | 0 | inmutable |
+| 2 | 981 | **0** | 0 | 0 | inmutable |
+| 3 | 57 | **0** | 0 | 0 | inmutable |
+
+Son **3042 pruebas** del manifiesto del nivel 2, con **0 fallas, 0 errores y 0 omisiones silenciosas por configuración**
+sobre un candidato inmutable. Las siete líneas integradas no rompieron nada que ese nivel cubra.
+
+**Cómo se llegó, en tres pasos y ninguno aflojando una garantía:**
+
+1. La corrida sobre `9bde0e18` (cinco líneas) dio **3 fallas**.
+2. La corrida sobre `49093494` (siete líneas) dio **2**: habían caído el pin del índice histórico y el documento
+   sucesor, reparados por su vía —el pin movido **declarando los cinco registros que entraron**, el documento
+   regenerado con **su propio escritor**—.
+3. La corrida sobre `f5a78764` dio **0**: las dos que quedaban eran del **censo de sitios de lectura**, que cazó por
+   su nombre los tres sitios que la línea de GI había añadido sin declarar. Clasificados leyendo su código, con los
+   pines adaptados (59 → 60 módulos, 130 → 133 filas) y **los lectores vivos quietos en 32**, que es lo que esa
+   guarda existe para proteger.
+
+**Lo que esto NO dice**, y conviene no confundirlo: el nivel 2 no es la certificación. El **nivel 3** sigue con sus
+**208 defectos reales** sobre `93d0a100`, ninguno de los cuales se resuelve certificando, y la **Enmienda 7 sigue
+`CANDIDATE`**. Un nivel 2 verde dice que la integración está sana, no que la etapa esté lista.
