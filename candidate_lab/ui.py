@@ -80,6 +80,9 @@ def _bedside_rows(panel: Mapping) -> list:
             "Comes from": _cell(cell.get("provenance")),
             "Core publishes": _cell(cell.get("core_key")),
             "Why": _cell(cell.get("unavailable_because") or cell.get("why")),
+            # P14-01: un campo que el núcleo no produce dice QUÉ MECANISMO le falta, en la misma fila. Sin esto la
+            # celda dice «no producido» y quien revisa no sabe si falta un escritor, una regla o la física entera.
+            "What is missing": _cell(cell.get("missing_mechanism")),
         })
     return rows
 
@@ -275,6 +278,54 @@ def page(st: Any, decision: Mapping) -> None:
                  f"**{axis.get('smallest_that_moves_the_number')}**"
                  + (f" — {axis.get('refused')}" if axis.get("refused") else "") + ".")
         st.caption(str(axis.get("why_it_matters") or "") + " " + str(axis.get("is_not") or ""))
+
+    # -- 2f · P14-02: la SEXTA intervención, con sus tres capas separadas ----------------------------------
+    norepinephrine = session.norepinephrine()
+    st.subheader("Norepinephrine · the order, its execution and its effect, which are three different things")
+    st.error(norepinephrine.get("is_not") or "")
+    st.caption(norepinephrine.get("three_layers") or "")
+    lineage = norepinephrine.get("core_lineage")
+    if lineage:
+        st.warning(f"THE CORE LINEAGE GATE SAYS: {lineage}. "
+                   + str(norepinephrine.get("the_lineage_gate_is_not_disabled") or ""))
+    if norepinephrine.get("refused"):
+        st.info(f"NO NOREPINEPHRINE READING FOR THIS RUN: {norepinephrine['refused']}")
+    else:
+        st.write("**1 · The order as requested** — what the frozen reader understood, before any engine completed it.")
+        st.table([{"Minute": _cell(row.get("minute")), "As written": _cell(row.get("as_written")),
+                   "Operation": _cell(row.get("operation")), "Rate": _cell(row.get("rate")),
+                   "Units": _cell(row.get("units")), "Read as": _cell(row.get("type_the_reader_gave_it"))}
+                  for row in norepinephrine.get("ordered") or ()])
+        st.write("**2 · Its logistic execution** — what it did to the encounter's ONE infusion. This is the engine's "
+                 "execution, mirrored; it is not an effect.")
+        st.table([{"Minute": _cell(row.get("minute")), "Outcome": _cell(row.get("outcome")),
+                   "Carried": _cell("yes" if row.get("carried") else "no"),
+                   "Rate ordered (mcg/min)": _cell(row.get("ordered_rate_mcg_min")),
+                   "First acts over": _cell(row.get("first_acts_over")), "Why not": _cell(row.get("why"))}
+                  for row in norepinephrine.get("executed") or ()])
+        for gap in norepinephrine.get("declared_gaps") or ():
+            st.caption(f"• DECLARED GAP `{gap.get('order_id')}` — {gap.get('why')}")
+        effect = dict(norepinephrine.get("effect") or {})
+        st.write("**3 · Its physiological effect** — what the core's pressure made of it, as the difference between "
+                 "two courses of the same captured input.")
+        st.caption(norepinephrine.get("counterfactual") or "")
+        if effect.get("refused") or not effect:
+            st.info(f"NO EFFECT TO READ: {effect.get('refused') or 'the courses could not be compared'}")
+        else:
+            st.write(f"First carried order at minute **{effect.get('first_carried_order_at_minute')}** · the two "
+                     f"courses are identical until it: "
+                     f"**{'yes' if effect.get('identical_before_the_first_carried_order') else 'no'}** · they first "
+                     f"differ at minute **{effect.get('first_minute_they_differ')}** · declaring the reader WITHOUT "
+                     f"the writer changes nothing: "
+                     f"**{'yes' if effect.get('declaring_the_reader_alone_changes_nothing') else 'no'}**")
+            st.table([{"Quantity": _cell(name), "With the writer": _cell(_round3(row.get("with_the_writer"))),
+                       "Without it": _cell(_round3(row.get("without_it"))),
+                       "Largest difference": _cell(_round3(row.get("largest_difference"))),
+                       "At minute": _cell(row.get("at_minute"))}
+                      for name, row in sorted(effect.get("rows", {}).items())
+                      if row.get("ever_separates")])
+            st.caption(f"The witness of the development region is `{norepinephrine.get('witness')}` with "
+                       f"{_cell(norepinephrine.get('witness_values'))}: read from the core, chosen here by nobody.")
 
     # -- 3 · las intervenciones ----------------------------------------------------------------------------
     st.subheader("Orders")

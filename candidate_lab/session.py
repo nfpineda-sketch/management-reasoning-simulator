@@ -320,6 +320,61 @@ class LabSession:
             return {}
         return salida.get("by_minute") or {}
 
+    #: P14-01: el SOPORTE APLICADO. El núcleo lo lleva como un **ajuste** y no como un canal --lo dice el propio
+    #: núcleo: «``fio2`` is a support setting, not a channel»-- y la sala muestra un **dispositivo**. La bandera
+    #: existe para que esa celda se pueda encender aparte, y está **apagada por omisión** como las otras tres.
+    SUPPORT_FLAG = "MRS_CANDIDATE_LAB_RESPIRATORY_SUPPORT"
+
+    def applied_support_declared(self) -> bool:
+        import os
+        return str(os.environ.get(self.SUPPORT_FLAG, "")).strip().lower() == self.LABELS_ON
+
+    def applied_support(self) -> dict:
+        """Minuto -> el ajuste de soporte que el núcleo recibió, o `{}`. Nunca lanza y nunca inventa un dispositivo.
+
+        Viene de los CANALES DE ESTADO que la capa ya publica (`fio2`): no hay plomería nueva, porque el ajuste ya
+        viajaba y lo que faltaba era declararlo en la tabla de procedencia del panel. Es la **ejecución logística**
+        del oxígeno, no una respuesta fisiológica, y la celda lo dice.
+        """
+        if not self.applied_support_declared():
+            return {}
+        try:
+            return {int(minuto): {"fio2": dict(fila or {}).get("fio2")}
+                    for minuto, fila in self.state_channels().items()}
+        except Exception:
+            return {}
+
+    #: P14-02: la SEXTA intervención. Apagada por omisión, y sólo «on» la enciende.
+    NOREPINEPHRINE_FLAG = "MRS_CANDIDATE_LAB_NOREPINEPHRINE"
+
+    def norepinephrine_declared(self) -> bool:
+        import os
+        return str(os.environ.get(self.NOREPINEPHRINE_FLAG, "")).strip().lower() == self.LABELS_ON
+
+    def norepinephrine(self) -> dict:
+        """Las TRES capas de la norepinefrina, separadas. Pedida **por atributo**, igual que los otros testigos.
+
+        `TD-910`: la **orden solicitada**, su **ejecución logística** y su **efecto fisiológico** son tres hechos de
+        tres fuentes distintas, y el mandato exige no confundirlos. Las dos primeras son hechos del motor heredado y
+        existen aunque el núcleo no represente el fármaco; la tercera es la diferencia entre dos corridas del mismo
+        insumo capturado, una con el escritor del soporte vasoconstrictor común y otra sin él.
+
+        Sin la bandera devuelve el motivo y **nada más**: ni orden, ni ejecución, ni efecto.
+        """
+        if not self.norepinephrine_declared():
+            return {"record_type": "CANDIDATE_LAB_TONE_SUPPORT_WITNESS", "ordered": [], "executed": [], "effect": {},
+                    "refused": f"{self.NOREPINEPHRINE_FLAG} is not set in this process"}
+        lector = getattr(getattr(self, "enc", None), "shadow", None)
+        lector = getattr(lector, "tone_support_witness", None)
+        if lector is None:
+            return {"record_type": "CANDIDATE_LAB_TONE_SUPPORT_WITNESS", "ordered": [], "executed": [], "effect": {},
+                    "refused": "the declared layer does not publish a tone-support witness"}
+        try:
+            return dict(lector() or {})
+        except Exception as error:
+            return {"record_type": "CANDIDATE_LAB_TONE_SUPPORT_WITNESS", "ordered": [], "executed": [], "effect": {},
+                    "refused": f"{type(error).__name__}: {error}"}
+
     @staticmethod
     def _merged_labels(etiquetas, palabras, minuto):
         """Las etiquetas de un minuto más su palabra, si las dos banderas están puestas. Nunca lanza."""
@@ -338,9 +393,10 @@ class LabSession:
         chosen = minutes[-1] if minute is None else next(
             (item for item in minutes if int(item.minute) == int(minute)), minutes[-1])
         channels, gas = self.state_channels(), self.blood_gas()
-        etiquetas, palabras = self.perfusion_labels(), self.consciousness_words()
+        etiquetas, palabras, ajustes = self.perfusion_labels(), self.consciousness_words(), self.applied_support()
         return bedside.panel(dict(chosen.derived), channels=channels.get(int(chosen.minute)),
                              gas=gas.get(int(chosen.minute)),
+                             settings=ajustes.get(int(chosen.minute)),
                              labels=self._merged_labels(etiquetas, palabras, chosen.minute))
 
     # -- P11-02: el testigo ácido-base, que NO es el gas de este paciente ----------------------------------
@@ -587,7 +643,7 @@ class LabSession:
         from . import identity as identity_module
         record = dict(self.enc.shadow.record())
         channels, gas = self.state_channels(), self.blood_gas()
-        etiquetas, palabras = self.perfusion_labels(), self.consciousness_words()
+        etiquetas, palabras, ajustes = self.perfusion_labels(), self.consciousness_words(), self.applied_support()
         identity = self.identity()
         trajectory = self.trajectory(path_id)
         published = dt.coherence(trajectory)
@@ -610,12 +666,14 @@ class LabSession:
             "minutes": [{"minute": int(item.minute), "state_digest": item.state_digest,
                          "panel": bedside.panel(dict(item.derived), channels=channels.get(int(item.minute)),
                                                 gas=gas.get(int(item.minute)),
+                                                settings=ajustes.get(int(item.minute)),
                                                 labels=self._merged_labels(etiquetas, palabras,
                                                                            item.minute))}
                         for item in self.core_minutes],
             "source_control": self.source_control(),
             "source_control_effect": self.source_control_effect(),
             "acid_base_witness": self.acid_base_witness(),
+            "norepinephrine": self.norepinephrine(),
             "lactate_sensitivity": self.lactate_sensitivity(),
             "consciousness": self.consciousness(),
             "trajectory": trajectory,

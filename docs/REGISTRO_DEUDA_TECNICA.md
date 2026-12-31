@@ -13638,3 +13638,174 @@ tiene cómo manifestarse. Su consumidor aparente, `test_consciousness_recovery.p
 **No se reparó, a propósito.** Arreglar una llamada que nadie ejecuta no se puede verificar con nada, y el módulo
 plantea antes otra pregunta: si ninguna prueba lo usa y ninguna la importa, lo que hay que decidir es si la medición
 que describe sigue queriéndose. **Decisión docente pendiente**: ejecutarla desde un arnés, o retirarla.
+
+## TD-910 — La sexta intervención de GI llega al mecanismo sólo por una copia del perfil, no por el adaptador registrado
+
+**Estado: abierta, declarada, con el camino medido.** P14-02 conecta la norepinefrina al laboratorio y demuestra sus
+tres capas separadas en una sesión real: la orden solicitada, su ejecución logística y su efecto fisiológico (MAP
+69,2 con el escritor contra 56,1 sin él sobre `gi_bleed_57m`, mayor diferencia 13,6 mmHg al minuto 33). El camino es
+`orden → MirroredAction → runtime_tone_support.map_orders → NorepinephrineRateHistory → aux.vasoconstrictor_support
+→ T → presión`.
+
+**Lo que queda debiendo.** Ese camino existe **sólo dentro de la lectura del laboratorio**, sobre una copia del
+perfil que se construye y se descarta. **Ningún adaptador registrado declara el lector**
+(`vasoconstrictor_support_to_tone_gain` sigue `None` en los seis), de modo que la corrida de sombra propia de un
+encuentro, el conjunto de regiones y los registros certificados **no cambian**. La cuenta honesta es: la
+norepinefrina actúa sobre un mecanismo real del núcleo **en el laboratorio**, y **no** en la corrida registrada.
+
+**Lo que lo cerraría, y por qué no se hizo ahora.** Declarar el lector en el adaptador registrado de la familia
+exige (a) que el núcleo vivo sea un miembro **certificado** del linaje —hoy `PHASE2_AMENDMENT_7` es `CANDIDATE`, y
+`runtime_tone_support.availability()` lo dice palabra por palabra— y (b) una decisión docente sobre qué testigo de
+la región de desarrollo se declara, que **nadie ha tomado**: `CENTER_REFERENCE` es el que el repositorio ya usa para
+esta vía y esta lectura lo nombra, pero nombrarlo no es elegirlo. Ninguna de las dos la puede dar esta línea.
+
+**La compuerta no se desactivó.** `with_tone_support` y `ToneSupport.profile` siguen exactamente como estaban y
+siguen deteniéndose ante el linaje (control en `test_gi_norepinephrine_lab.py::test_d2`, marcado
+`real_core_lineage`). La lectura del laboratorio **publica el veredicto** de la compuerta dentro del propio dato
+(`core_lineage`) en vez de evadirlo, porque correr un núcleo `CANDIDATE` es la razón de existir de este entorno y su
+cabecera ya lo declara.
+
+## TD-911 — El trabajo respiratorio no es alcanzable, y lo que falta no es una magnitud sino tres piezas y una decisión
+
+**Estado: abierta, medida, con los cuatro motivos separados.** P14-01 midió qué le falta a `work_of_breathing` para
+que el núcleo común lo produzca, sobre las corridas reales de los dos casos de GI (101 estados cada una):
+
+1. **no hay escritor**: `arrival_respiratory_distress` vale 0,0 en los dos casos y **ningún** contribuidor de la
+   familia escribe un `DistressChange`, así que `aux.respiratory_distress` vale **0,0 en los 101 estados** de cada
+   corrida. La cantidad que llevaría la carga respiratoria no tiene entrada;
+2. **no hay lector**: el perfil comprometido deja `distress_to_respiratory_drive_gain` y
+   `distress_to_sympathetic_gain` en `None`, de modo que un distrés distinto de cero no llegaría a nada;
+3. **no hay regla**: el propio núcleo lo declara con sus palabras —«no WOB mapping exists»,
+   `clinical_core/respiratory_distress.py`—. Inventar los cortes sería elegir magnitudes, que este laboratorio no
+   hace;
+4. **la cantidad que sí se mueve es otra**: la única cantidad respiratoria del núcleo que se mueve aquí es la
+   **ventilación alveolar efectiva** (y sólo con el candidato de `GI-D3` declarado), que es **eficacia
+   ventilatoria** — y la decisión docente del 2026-09-21 que creó este campo mantiene expresamente apartados la
+   carga respiratoria, el esfuerzo visible y la eficacia ventilatoria (`work_of_breathing.py`). Enseñar la eficacia
+   aquí sería rotular mal, no integrar. La eficiencia mecánica vale 1,0 en todos los estados y el núcleo **rehúsa**
+   cualquier otro valor sin el candidato P2S-2.
+
+**Y hay dos piezas más, fuera del núcleo**: la etiqueta heredada necesita además la **palabra de autoría del caso**
+—que manda mientras el paciente está donde el caso lo dejó— y un **reloj de agotamiento** (25 minutos cargando una
+carga ≥ 1,25), y ninguna de las dos tiene canal, ancla ni campo de perfil en el núcleo.
+
+**Lo que lo cerraría**: un escritor del canal de distrés para esta familia, un lector declarado para él y una
+**decisión docente** sobre la regla distrés → esfuerzo. Las tres son decisiones, no implementaciones, y esta línea
+no toma ninguna. La celda del panel declara los cuatro motivos **dentro del propio dato**
+(`missing_mechanism`), y la compuerta de presentación **exige** que lo haga.
+
+## TD-912 — El laboratorio enseña la fracción de oxígeno donde la sala enseña un dispositivo, y el dispositivo no se recupera
+
+**Estado: abierta por medición, no por defecto.** La declaración anterior de `respiratory_support` —«ningún dominio
+de los nueve lo reclama: el núcleo no publica ninguna etiqueta de soporte»— resultó **medidamente falsa en una de
+sus dos mitades**, y las dos mitades son justo la distinción que el mandato pide mantener:
+
+* el **soporte aplicado sí llega al núcleo**: el adaptador registrado de la familia lleva una orden de oxígeno a
+  `clinical_core.interventions.oxygen.Oxygen`, que escribe un `SettingChange` sobre `fio2`, y el propio núcleo lo
+  llama por su nombre —«``fio2`` is a support setting, not a channel», `clinical_core.state.CoreState`—. Medido en
+  sesión real: una cánula nasal a 4 L/min deja el ajuste del núcleo en **0,37**, que es exactamente lo que la orden
+  aplicó;
+* la **palabra no se recupera de la fracción**. Sobre la regla del propio motor heredado: 0,85 lo alcanzan la
+  mascarilla con reservorio, el balón-mascarilla y un ventilador al 85 %; y 0,45 lo alcanza una cánula nasal a
+  **cualquier** flujo de 7 L/min en adelante, por el tope. Y **tres de las cuatro ramas** que la sala muestra
+  —ventilación invasiva, VNI y balón-mascarilla— **no tienen destino en el núcleo** en absoluto: lo declara con sus
+  palabras un adaptador registrado («bag-mask has no core target (P2K-3 recruitment is off)»).
+
+**Lo que queda abierto.** Que la celda enseñe la fracción y no el dispositivo es la lectura correcta de hoy, no una
+solución. Que el núcleo represente el soporte ventilatorio —invasivo, VNI, balón-mascarilla— exige el reclutamiento
+P2K-3, que está **apagado**, y encenderlo es una decisión que esta línea no toma. Mientras tanto un ajuste de
+soporte **no se cuenta** entre los observables gobernados, y hay una regla de la compuerta de presentación que lo
+impide: lo que el paciente recibe no es lo que su fisiología hace con ello.
+
+## TD-913 — El efecto del soporte vasoconstrictor llega a la presión un minuto después del estado
+
+**Hallazgo de paso, declarado y no corregido.** Medido en P14-02: una orden de norepinefrina del minuto 10 actúa por
+primera vez sobre el intervalo `[10, 11]` —el escritor del núcleo contribuye en `start_minute + 1`— y la presión que
+un lector vería se separa en el minuto **12**, no en el 11. Es la estructura ordinaria del integrador —el cambio del
+soporte cierra el minuto 11 y el observable derivado lo recoge al siguiente— y **no** un defecto de esta capa.
+
+Se declara por dos razones: porque la cifra está **fijada** en `test_gi_norepinephrine_lab.py::test_c3` y un cambio
+del integrador la movería sin avisar; y porque quien revise una trayectoria clínica va a leer «orden al minuto 10,
+respuesta al minuto 12» y tiene que poder saber de dónde sale ese minuto. **No se cambió nada** para adelantarlo:
+hacerlo sería tocar el integrador del núcleo.
+
+## TD-914 — Un campo del panel cuyo nombre lleva el prefijo de etiqueta nunca encuentra su serie en el efecto del control de la fuente
+
+**Defecto previo, medido y NO reparado aquí.** `test_candidate_lab_source_effect.py::test_b3` falla en los dos casos
+de GI y **ya fallaba en la base `d10a4249`** (comprobado en un árbol aparte, con y sin la vista previa de
+certificación): el campo `mental_status`, cuya procedencia es `CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE`, deja su
+diferencia en `None` y declara «the declared layer published no series for this quantity in this run».
+
+**La causa, leída del código.** `candidate_lab/source_effect._quantity_of` deriva el nombre de la cantidad de
+`Field.core` y quita **sólo** el prefijo de estado:
+
+```python
+return name[len(bedside.STATE_PREFIX):] if name.startswith(bedside.STATE_PREFIX) else name
+```
+
+Así, el campo cuyo `core` es `label:mental_status` busca una cantidad llamada literalmente `label:mental_status`, que
+la capa nunca publica con ese nombre. El campo **no** cae en la rama de «no producido» —su procedencia no es ninguna
+de las dos que esa rama cubre—, de modo que llega a la rama de medición y sale vacío. Por eso la prueba espera
+`0.0` y recibe `None`: la celda está vacía **por el nombre**, no porque el control de la fuente no la mueva.
+
+**Por qué no se reparó aquí.** El arreglo —que `_quantity_of` también quite el prefijo de etiqueta, o que los campos
+de etiqueta declaren su cantidad— cambia lo que `source_effect` compara y, con ello, cifras fijadas de la línea
+P13-05, que no es esta. Y hay una pregunta anterior: si `mental_status` **se mueve** con el control de la fuente, la
+lista `NO_SEPARATION_AT_ALL` de esa prueba dejaría de ser cierta, y eso es una medición clínica, no una corrección de
+nombre. Esta línea lo **declara** con la causa exacta en vez de taparlo.
+
+## TD-915 — Dos pruebas afirman el estado REAL del linaje y la vista previa de certificación las pone en rojo
+
+**Hallazgo de la verificación de P14, previo y no reparado.** El mandato pide verificar los arneses del laboratorio
+**bajo** la vista previa de certificación (`MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_7`). Dos pruebas fallan
+en esa corrida y **pasan sin ella**, y las dos ya lo hacían en la base `d10a4249` (comprobado en un árbol aparte):
+
+* `test_gi_source_control_reach.py::test_b2…` — afirma que `runtime_tone_support.availability()` devuelve el motivo
+  del linaje; con la vista previa devuelve `None`. **Reparada aquí** con la marca `real_core_lineage`, que es el
+  mecanismo que el propio plugin de la vista previa declara para los controles del linaje real;
+* `test_candidate_lab.py::test_f4…` — afirma que la sombra registró una falla `CoreLineageNotCertified`; con la vista
+  previa esa falla no existe porque el linaje lee CERTIFIED. **No reparada**, y se probó por qué: la marca
+  `real_core_lineage` **no** la arregla, porque el arnés `played` es de alcance de módulo y la sesión ya corrió antes
+  de que la marca pudiera aplicarse. Se dejó la prueba como estaba, con una nota de medición en su cuerpo, en vez de
+  ponerle una marca que parece un arreglo y no lo es.
+
+**Lo que lo cerraría**: que `played` pase a alcance de función, o que la prueba lea el veredicto del linaje por sí
+misma en vez de buscarlo en las fallas que el arnés ya registró. Las dos tocan un arnés de otra línea.
+
+**Lo que esto NO es**: no es una regresión de P14. Las cinco fallas que halló la verificación de esta línea —ésta,
+las dos de `TD-914` y la del aislamiento del mapeo, más la cuenta 5/6— se midieron todas contra `d10a4249` antes de
+atribuirlas.
+
+## TD-916 — El selector de bloques de verificación no conoce el laboratorio de candidatos y falla cerrado
+
+**Hallazgo de la verificación de P14, declarado y NO corregido.** Al preguntar al selector qué bloques pide este
+diff, los tres archivos de `candidate_lab/` responden **«no se pudo clasificar: falla cerrado y se corre todo»**:
+`test_verification_blocks_analysis.PAQUETES_DE_SOLO_DESARROLLO` nombra `clinical_core/` y `phase6_mechanisms/`, y
+`candidate_lab/` —que es exactamente eso, un paquete de sólo desarrollo, apagado por omisión y sólo para personas
+docentes— **no está en la lista**.
+
+**Por qué no se corrigió.** Fallar cerrado es la conducta **más segura**: pide todos los bloques, incluido el de
+aislamiento, que es justo el que este diff necesita. Clasificarlo lo volvería más **estrecho**, no más fuerte, y
+tocar esa tabla mueve las cifras fijadas del propio arnés del selector, que es de otra línea. Se declara en vez de
+estrecharlo.
+
+**Lo que sí se verificó.** Los cuatro bloques que el selector pidió para este diff se corrieron enteros, incluido el
+de documentos generados, que halló una desincronización **real** (ver abajo).
+
+## TD-917 — Un documento generado se desincroniza con dos nodos nuevos del grafo, y nada lo regenera solo
+
+**Hallazgo, reparado en esta línea y con la causa viva.** `docs/PHASE3_INTEGRATION_COST.md` se compara **byte a
+byte** con `test_integration_cost_analysis.render_all` y quedó en rojo al añadir esta línea dos lecturas nuevas: el
+grafo de llamadas pasó de **2834 nodos y 7790 aristas** a **2837 y 7799**. Se regeneró y la prueba vuelve a pasar.
+
+**Lo que queda abierto.** Es la misma forma de `TD-866` a `TD-868`: un documento derivado que **cualquier** cambio de
+código puede desincronizar, y cuya regeneración depende de que quien hace el cambio se acuerde. El selector de
+bloques lo pide bien —fue él quien lo encontró—, pero **no lo regenera**.
+
+**Y un contraste medido, que vale como control del contrato de versionado.** El mismo barrido halló
+`docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md` «desincronizado» con su generador (99 → 103 entradas). Regenerarlo
+puso **tres** pruebas en rojo, y por la razón correcta: ese documento es el **antecesor DR-1**, una representación
+**sellada** que el sucesor DR-2 nombra y reconstruye byte a byte. Se revirtió. Un barrido automático de «regenerar
+todo lo generado» habría reescrito un registro sellado, que es lo único que este repositorio no permite: la lista
+de generados **no distingue** una medición histórica sellada de un indicador dinámico, que es exactamente la
+separación que pide `TD-868`.

@@ -128,15 +128,20 @@ def test_c1_el_panel_de_la_sesion_real_cuenta_9_sin_banderas_y_12_con_ellas(sesi
     assert len(con["cells"]) == len(sin["cells"]) == 17
 
 
-def test_c2_los_campos_sin_ruta_bajan_de_cuatro_a_dos(sesion):
-    """Lo que el mandato llama reducir dependencias: dos campos siguen sin que el núcleo produzca nada."""
+def test_c2_los_campos_sin_ruta_bajan_de_cuatro_a_uno(sesion):
+    """Lo que el mandato llama reducir dependencias: UN campo sigue sin que el núcleo produzca nada.
+
+    P14-01 bajó la cuenta de dos a uno sin tocar ninguna física: el **soporte respiratorio** salió de esta clase
+    porque el soporte APLICADO sí llega al núcleo, como un ajuste (`setting:fio2`), y el campo que queda es el
+    **trabajo respiratorio**, que dice cuál de los cuatro mecanismos le falta.
+    """
     ses = sesion(**TRES)
     canales, derivados = ses.state_channels(), fam._derived_minutes_of(ses.enc.shadow.runner)
     minuto = sorted(derivados)[0]
     fusion = ses._merged_labels(ses.perfusion_labels(), ses.consciousness_words(), minuto)
-    for panel, esperado in ((bedside.panel(derivados[minuto], channels=canales.get(minuto) or {}), 4),
+    for panel, esperado in ((bedside.panel(derivados[minuto], channels=canales.get(minuto) or {}), 3),
                             (bedside.panel(derivados[minuto], channels=canales.get(minuto) or {},
-                                           gas=ses.blood_gas().get(minuto), labels=fusion), 2)):
+                                           gas=ses.blood_gas().get(minuto), labels=fusion), 1)):
         sin_ruta = [c["key"] for c in panel["cells"] if c.get("provenance") == bedside.NOT_PRODUCED]
         assert len(sin_ruta) == esperado, (esperado, sin_ruta)
 
