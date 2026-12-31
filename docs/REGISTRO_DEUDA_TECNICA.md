@@ -14304,7 +14304,8 @@ rojo midiendo lo mismo, que es justo la forma de reparar que `TD-862` declaró i
 ## TD-961 — Cinco mediciones corrían sobre algo que no es un punto, y una de ellas era el censo de las diez familias
 
 **Hallazgo del encargo de `TD-960`, reparado en la llamada y con la identidad medida.** Al centralizar, la frontera
-rechazó **nueve pruebas de seis archivos**. Ninguna era un defecto de la frontera: las nueve medían con un argumento
+rechazó **diez pruebas de siete archivos** (nueve halladas al correr los seis archivos directos, y la décima al
+comparar las 165 pruebas de los llamadores contra el mismo barrido sobre el árbol base). Ninguna era un defecto de la frontera: las nueve medían con un argumento
 que no es un punto y corrían en verde porque `anchors()` no lo leía. Es exactamente la forma de `TD-865`, que el
 mandato pedía buscar, y apareció **cuatro veces más**.
 
@@ -14315,6 +14316,21 @@ mandato pedía buscar, y apareció **cuatro veces más**.
 | `test_phase2_amendment_6_lineage.py` | `"CENTER_REFERENCE"` | un nombre de **testigo** |
 | `test_phase2_amendment_8_lineage.py` | `"CENTER_REFERENCE"` | lo mismo, en el linaje de la Enmienda **8**, `CANDIDATE` |
 | `test_phase6_transition_analysis.py` | **un adaptador** en 2 de 10 familias, `None` en las otras 8 | ni punto ni nada |
+| `test_phase5_reconstruction.py` | `adaptador.witness`, que en hipoglucemia es **la cadena `'CENTER_REFERENCE'`** | el **nombre** de un testigo |
+
+**Y el hallazgo que más vale: `adapter.witness` es tres cosas distintas.** Medido sobre los diez adaptadores
+registrados, la **misma expresión** devuelve:
+
+| qué es | en qué familias | categoría |
+|---|---|---|
+| la **fábrica** de un adaptador de desarrollo (un `classmethod`) | `gi_bleed`, `opioid` | `EXPERIMENTAL_ADAPTER` |
+| el **nombre** de un testigo, una cadena | `anaphylaxis`, `hypoglycemia`, `pneumonia` | `EXPERIMENTAL_WITNESS` |
+| **no existe** | `acs`, `asthma`, `bradycardia`, `pulmonary_edema`, `pulmonary_embolism` | — |
+
+Ninguna de las tres es un punto, y las tres se pasaron donde va un punto. La del nombre es la más difícil de ver:
+pasaba la **única** validación que existía, porque `profile()` de esas familias no lee el punto y porque la coerción
+convertía el nombre en el punto medio antes de que la regla de arribo lo viera. El censo queda fijado en
+`test_adapter_point_contract.py::test_b5`, para que una familia que cambie de columna lo diga.
 
 **La más valiosa es la última, y conviene decir por qué.** `adapters_that_run_a_course()` publica la cifra «los **diez**
 adaptadores registrados corren un curso por el núcleo», que `test_consciousness_causes.py::test_c4` pincha. La medía
@@ -14327,9 +14343,11 @@ punto. La cifra era correcta por casualidad, porque `anchors()` no lo leía; el 
 la mitad de `profile()` creyó que la de `anchors()` estaba bien, y como `anchors()` no leía el punto, nada lo
 desmintió. El comentario quedó corregido.
 
-**Lo que está medido de la reparación.** Las nueve pasaron a pedir el **punto comprometido** y las nueve vuelven a
+**Lo que está medido de la reparación.** Las diez pasaron a pedir el **punto comprometido** y las diez vuelven a
 pasar **sin que se moviera un número**: las dos pruebas de linaje comparan el curso de los dos pacientes contra
-digestos pinchados, y pasan con los mismos; `adapters_that_run_a_course()` devuelve las mismas diez respuestas. No se
+digestos pinchados, y pasan con los mismos; `adapters_that_run_a_course()` devuelve las mismas diez respuestas; y la
+de la reconstrucción se midió **en el árbol base antes de tocarla**, con el nombre del testigo y con el punto
+comprometido: los 61 estados son idénticos. No se
 aflojó ningún arnés: la pregunta de cada uno quedó igual y sólo cambió el argumento con el que se la hace.
 
 ## TD-962 — Lo que la centralización deja abierto, y un rojo que ya estaba

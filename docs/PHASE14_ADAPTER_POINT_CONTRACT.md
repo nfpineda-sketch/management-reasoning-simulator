@@ -106,8 +106,10 @@ El mensaje **nombra la categoría recibida**, de modo que el error dice qué se 
 
 ## 6 · Lo que apareció al centralizar
 
-Nueve pruebas de seis archivos medían con algo que no es un punto y corrían en verde porque `anchors()` no lo leía.
-Las cinco formas están en `TD-961`. La más cara de las nueve: **`adapters_that_run_a_course()`**, que publica «los diez
+Diez pruebas de siete archivos medían con algo que no es un punto y corrían en verde. Las seis formas están en
+`TD-961`, con el hallazgo que más vale: **`adapter.witness` es tres cosas distintas** según la familia —una fábrica de
+adaptador en dos, el nombre de un testigo en tres, y nada en absoluto en cinco—, y las tres se pasaron donde va un
+punto. La del nombre pasaba incluso la única validación que existía. La más cara de las nueve: **`adapters_that_run_a_course()`**, que publica «los diez
 adaptadores registrados corren un curso por el núcleo», lo medía pasando **un adaptador** en 2 de las 10 familias y
 `None` en las otras 8. La cifra era correcta por casualidad. Las nueve se repararon **en la llamada**, y las nueve
 vuelven a pasar sin que se moviera un número: las dos de linaje comparan contra digestos pinchados y pasan con los

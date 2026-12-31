@@ -193,6 +193,44 @@ def test_b3_el_nombre_desconocido_NO_devuelve_el_extremo_superior(adapters):
     assert fam._point_index("upper", (1, 2, 3)) == 2 and fam._point_index(fam.COMMITTED, (1, 2, 3)) == 1
 
 
+#: *[2026-12-31, `TD-961`]* Lo que `adapter.witness` ES, por familia, medido y no supuesto. La **misma expresión**
+#: significa tres cosas distintas en los diez adaptadores, y las tres se pasaron donde va un punto:
+#: una FÁBRICA de adaptador en dos familias, el NOMBRE de un testigo en tres, y **nada en absoluto** en cinco.
+#: Ninguna de las tres es un punto. Este censo queda fijado para que, si una familia cambia de columna, lo diga.
+WITNESS_ATTRIBUTE_IS = {
+    "a factory (classmethod)": ("gi_bleed", "opioid"),
+    "a witness NAME (str)": ("anaphylaxis", "hypoglycemia", "pneumonia"),
+    "absent": ("acs", "asthma", "bradycardia", "pulmonary_edema", "pulmonary_embolism"),
+}
+
+
+def test_b5_la_misma_expresion_adapter_witness_es_tres_cosas_distintas(adapters):
+    """**El hallazgo que más vale de este encargo.**
+
+    `adapter.witness` no es una cosa: en `gi_bleed` y en `opioid` es la **fábrica** de un adaptador de desarrollo; en
+    `anaphylaxis`, `hypoglycemia` y `pneumonia` es el **nombre** de un testigo, una cadena; y en las otras cinco **no
+    existe**. Seis sitios del árbol la pasaban donde va un punto, y las tres formas corrían en verde: la fábrica
+    porque `anchors()` no leía el punto, y el nombre porque la coerción lo convertía en el punto medio antes de que la
+    regla lo viera. Ninguna de las tres es un punto, y ahora las tres fallan.
+    """
+    sentinel = object()
+    for what, families in WITNESS_ATTRIBUTE_IS.items():
+        for family in families:
+            value = getattr(adapters[family], "witness", sentinel)
+            if what == "absent":
+                assert value is sentinel, (family, value)
+                continue
+            assert value is not sentinel, family
+            expected = fam.EXPERIMENTAL_ADAPTER if "factory" in what else fam.EXPERIMENTAL_WITNESS
+            assert fam.categorise(value) == expected, (family, what, value)
+            # y en ninguna de las dos formas pasa por la puerta del punto
+            with pytest.raises(fam.AdapterContractError):
+                fam.require_point(value, family=family, call="anchors")
+    # el censo cubre las diez, sin repetir ninguna
+    covered = [family for families in WITNESS_ATTRIBUTE_IS.values() for family in families]
+    assert sorted(covered) == sorted(adapters) and len(covered) == len(set(covered)) == 10
+
+
 def test_b4_un_punto_donde_va_un_testigo_tambien_falla(adapters):
     """La dirección contraria, para que la frontera no sea de un solo sentido."""
     for name in fam.POINT_NAMES:
