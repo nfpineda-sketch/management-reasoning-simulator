@@ -24,14 +24,17 @@ CON_HUECO_DE_MAPEO = ("anaphylaxis", "anaphylaxis_63m_betablocked")
 #: magnitudes aprobadas de la sala y en documentos. Es decir: sus parámetros **no están cubiertos por el digesto del
 #: núcleo**. Certificarlos como a los seis exige mover o citar esas magnitudes desde el núcleo, que es una decisión
 #: de fisiología y de gobernanza, no de registro.
-SIN_TRAMO_COMPROMETIDO = ("anaphylaxis", "bradycardia", "hypoglycemia", "pneumonia")
+SIN_TRAMO_COMPROMETIDO = ("anaphylaxis", "bradycardia", "hypoglycemia", "pneumonia", "trauma")
 
 
-# == A · el registro tiene nueve y los dos conjuntos están nombrados =============================================
-def test_a1_son_diez_y_los_dos_conjuntos_los_cubren():
-    """`ADAPTERS` sigue con los **seis** del núcleo; `REGISTERED_ADAPTERS` tiene los **nueve**."""
+# == A · el registro tiene once y los dos conjuntos están nombrados =============================================
+def test_a1_son_once_y_los_dos_conjuntos_los_cubren():
+    """`ADAPTERS` sigue con los **seis** del núcleo; `REGISTERED_ADAPTERS` tiene los **once**.
+
+    *[2026-12-31, `TD-1100`]* El trauma con shock entró como quinto de `phase5_families`, con `live = False`.
+    """
     assert len(fam.ADAPTERS) == 6, sorted(fam.ADAPTERS)
-    assert len(fam.REGISTERED_ADAPTERS) == 10, sorted(fam.REGISTERED_ADAPTERS)
+    assert len(fam.REGISTERED_ADAPTERS) == 11, sorted(fam.REGISTERED_ADAPTERS)
     assert sorted(fam.REGISTERED_ADAPTERS) == sorted(fam.CERTIFIED_FAMILIES + fam.PHASE5_REGISTERED_FAMILIES)
     assert not set(fam.CERTIFIED_FAMILIES) & set(fam.PHASE5_REGISTERED_FAMILIES)
 

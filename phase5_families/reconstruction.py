@@ -40,12 +40,15 @@ LAYER_ID = "PHASE5_FAMILY_RECONSTRUCTION"
 #: otro arnés la había importado antes: un fallo que dependía del orden de los archivos. Se declara.
 FAMILY_MODULES = ("phase5_families.distributive", "phase5_families.hypoglycaemia",
                   "phase5_families.febrile_infection", "phase5_families.edema_support",
-                  "phase5_families.bradycardia")
+                  "phase5_families.bradycardia", "phase5_families.trauma_haemorrhage")
 
 #: Los tipos que estos módulos inscriben, declarados para que una prueba pueda comprobar que están todos y sólo ellos.
+#: 2026-12-31 (`TD-1100`): los tres del trauma se declaran **en el mismo cambio** que los inscribe, que es
+#: exactamente lo que la bradicardia no hizo y por lo que el informe dependía del orden de los archivos.
 DECLARED_TYPES = ("p5_adrenaline_vasoconstrictor_support", "p5_anaphylactic_reaction", "p5_antipyretic",
                   "p5_declared_potassium", "p5_dextrose_bolus", "p5_febrile_infection", "p5_glycaemic_fall",
-                  "p5_intramuscular_adrenaline", "p5_non_invasive_ventilation", "p5_potassium_correction")
+                  "p5_haemorrhage_control", "p5_intramuscular_adrenaline", "p5_non_invasive_ventilation",
+                  "p5_potassium_correction", "p5_tranexamic_acid", "p5_trauma_haemorrhage")
 
 PROVENANCE = {
     "mechanism": "THE_CORES_OWN_PUBLIC_register_DECORATOR_NO_PARALLEL_DESERIALIZER",

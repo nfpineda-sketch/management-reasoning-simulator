@@ -27,7 +27,7 @@ publicada. Ninguna se teclea.
 | edema pulmonar agudo (`pulmonary_edema`) | 2 | 3 | sí | no | 1 | corridas, sin revisar |
 | embolia pulmonar (`pulmonary_embolism`) | 2 | 3 | sí | no | 5 | ninguna |
 | cólico renal y pielonefritis obstructiva (`renal_colic`) | 2 | 6 | **no** | no | — | ninguna |
-| trauma con shock (`trauma`) | 2 | 5 | **no** | no | — | ninguna |
+| trauma con shock (`trauma`) | 2 | 5 | sí | no | — | ninguna |
 
 **Lo que la matriz dice de cada una de las que midió**, citado:
 
@@ -73,7 +73,7 @@ El encargo lo pide con esas palabras. Cada grupo con la razón medida, no con un
 
 ### `NO_TIENE_ADAPTADOR_DE_SOMBRA`
 
-* *Familias:* cólico renal y pielonefritis obstructiva, trauma con shock.
+* *Familias:* cólico renal y pielonefritis obstructiva.
 * *Por qué:* No hay adaptador de sombra: el primer paso no son las trayectorias sino decidir si la familia entra, y
   escribir el adaptador que no existe.
 
@@ -91,7 +91,8 @@ El encargo lo pide con esas palabras. Cada grupo con la razón medida, no con un
 
 ### `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO`
 
-* *Familias:* anafilaxia, bradicardia con mala perfusión, hipoglucemia, infección con compromiso respiratorio.
+* *Familias:* anafilaxia, bradicardia con mala perfusión, hipoglucemia, infección con compromiso respiratorio, trauma
+  con shock.
 * *Por qué:* La matriz de mecanismos no la midió, así que no hay cifra que citar y no se inventa una.
 
 ## 4 · Lo que esta línea no hizo
@@ -116,7 +117,7 @@ aun así quedan fuera:
 |---|---|---|
 | `anaphylaxis` | 3 | `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO` |
 | `asthma` | 3 | `NINGUNA_VIA_COMUN_MUEVEN_SUS_ORDENES` |
-| `trauma` | 3 | `NO_TIENE_ADAPTADOR_DE_SOMBRA` |
+| `trauma` | 3 | `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO` |
 | `bradycardia` | 2 | `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO` |
 | `pneumonia` | 2 | `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO` |
 
@@ -137,7 +138,6 @@ modo que tener adaptador no oculte los huecos y no tenerlo no los borre. Recorre
 |---|---|---|---|---|
 | `bradycardia` | sí | 6 | 6 | **no** |
 | `renal_colic` | **no** | 6 | 6 | — (sin adaptador) |
-| `trauma` | **no** | 5 | 5 | — (sin adaptador) |
 | `acs` | sí | 3 | 3 | sí |
 | `pulmonary_edema` | sí | 3 | 3 | sí |
 | `asthma` | sí | 3 | 2 | sí |
@@ -147,6 +147,7 @@ modo que tener adaptador no oculte los huecos y no tenerlo no los borre. Recorre
 | `anaphylaxis` | sí | 4 | 1 | **no** |
 | `gi_bleed` | sí | 3 | 1 | sí |
 | `pneumonia` | sí | 3 | 1 | **no** |
+| `trauma` | sí | 5 | 1 | **no** |
 
 **El hallazgo.** `acs` encabeza la cola por vías comunes y, medido aparte, 3 de 3 de sus acciones definitivas **no
 llegan a ningún contribuyente del núcleo**. Tener adaptador estaba ocultando exactamente eso.
@@ -169,7 +170,7 @@ no recalculado; las trayectorias ya corridas, de
   de lectura.
 - **Huella de lo medido:**
 
-  - `family_priorities_v1` → `4dfbabc018483cabcdfdadc33d054498afc6c3ec73142313817813f184d52d96`
+  - `family_priorities_v1` → `9fb3dc8a425ede5ddb2249cee0288d224404f66c9e73a7cad33a0a01506832ea`
 
 **Sin:** familia nueva abierta a la sombra, adaptador nuevo, orden nueva mapeada, trayectoria nueva, fisiología
 nueva, parámetro elegido, autoridad ampliada, pantalla cambiada, IA, puntaje ni piloto.

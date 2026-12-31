@@ -16294,3 +16294,242 @@ El margen es holgado porque **la razón en frío no se puede medir en una máqui
 apretar un techo sobre terreno no medido sería cambiar un pin azaroso por otro. Las cuatro líneas restantes del
 archivo (`test_a1`, `test_a2`, `test_b1`, `test_b2`) no se tocaron, el alcance del barrido no cambió y el número de
 pruebas del archivo sigue siendo **5**.
+## TD-1100 — La séptima familia sí existía: el trauma con shock entra al núcleo común, y por medición
+
+**Abierta y en parte cerrada el 2026-12-31, rama `phase-14-next-family`**, por el encargo de «conseguir la
+integración fisiológica efectiva del simulador […] desarrolla las demás familias», con su primera tarea literal:
+**medir antes de elegir**.
+
+**La premisa que había que comprobar, y era falsa.** `docs/PHASE5_SEVENTH_FAMILY.md` cerró el 2026-12-23 con «no hay
+séptima familia», y clasificó a `trauma` como `NO_ESTRENA_NINGUN_MECANISMO_COMUN`. El censo de adaptadores del
+briefing hablaba de **seis** familias sin adaptador. Medido hoy, llamando: el banco tiene **doce** familias, había
+**diez** adaptadores registrados y las familias sin adaptador eran **dos** —`renal_colic` y `trauma`—. Las otras
+cuatro se registraron el 2026-12-28, después de aquel cierre. De modo que la pregunta «¿cuál sigue?» no tenía doce
+candidatas ni seis: tenía **dos**.
+
+**Cuál de las dos, medido y no preferido.** La compuerta de la secuencia única
+(`test_next_family_analysis.distinguishable_managements`) sobre las doce familias:
+
+| familia | manejos distinguibles | veredicto |
+|---|---|---|
+| `trauma` | **3** (`trauma_limb_hemorrhage_27m`; el hemotórax, 1) | **aceptada**, y es el máximo del banco |
+| `anaphylaxis`, `asthma` | 3 | ya migradas |
+| `bradycardia`, `gi_bleed`, `opioid`, `pneumonia`, `pulmonary_edema` | 2 | ya migradas |
+| `hypoglycemia`, `pulmonary_embolism`, `renal_colic` | 1 | `renal_colic` **rechazada** en sus dos arribos |
+| `acs` | 0 | — |
+
+Así que la elección no fue una preferencia: de las dos candidatas, la compuerta acepta a una y rechaza a la otra, y la
+aceptada tiene **más** pluralidad de manejos que la propia `gi_bleed` (3 contra 2), que era la única familia donde la
+pluralidad estaba demostrada y la razón por la que 121 de 132 planos de oportunidad quedaban incompletos.
+
+**Qué estrena, y es lo que la clasificación anterior no vio.** El **déficit de volumen de llegada explícito** del
+núcleo. `clinical_core.derived.arrival_volume_deficit` devolvía `None` para **todos** los casos anclables del banco,
+porque ninguno declaraba `Anchors.reference_preload_fraction` —el propio núcleo lo escribe: «not declared: no
+euvolemic reference, so no explicit volume deficit»—. El trauma es la **primera** familia del banco que lo declara, y
+lo declara porque su sala **sí** tiene una cifra de llegada que nadie inventó: `trauma_hemorrhage.py` publica
+`arrival_deficit` (0,14 y 0,16). Con la referencia derivada por álgebra sobre la propia curva del núcleo
+(`R = 1 − (1−p)·exp(−déficit_mL / escala)`) el déficit cierra en **700,0 mL** y **800,0 mL** exactos, con ida y vuelta.
+De las doce familias, `trauma.arrival_deficit` es el **único** déficit de volumen de llegada escrito por un autor en
+todo el banco (barridos los bloques de motor de las doce).
+
+**Qué NO estrena, dicho porque sería fácil dar a entender que sí.** El hueco de la **frecuencia cardíaca de llegada**
+sigue exactamente igual. `heart_rate_decomposition` para `trauma_limb_hemorrhage_27m` predice **86,10 /min** contra
+los **132** que el caso declara (`mismatch_bpm = −45,90`) y `acute_deficit_signal` vale **0,0**: la señal aguda lee la
+**entrega de oxígeno**, no el volumen, así que declarar un déficit de volumen no la mueve, y
+`arrival_delivery_ratio`/`arrival_oxygen_debt` siguen sin declararse. La frecuencia de llegada **no es promovible por
+declaración**, igual que ya estaba medido para GI.
+
+**Qué se integró.** `phase5_families/trauma_haemorrhage.py`: un módulo de enfermedad (`TraumaHaemorrhage`) que emite
+**un** flujo `BloodFlow(BloodProcess.WHOLE_BLOOD_LOSS, …)` y dos contribuyentes de señal (`HaemorrhageControl`,
+`TranexamicAcid`) que no escriben nada. Las cifras son **todas de la sala** y ninguna se eligió aquí: las cuatro tasas
+por fuente, los cuatro residuales tras el control, las tres medidas de control, la reducción y la ventana del ácido
+tranexámico. La regla de `TD-31` se conserva entera: **cuenta el mejor control, nunca una suma**. El adaptador
+`TraumaAdapter` está registrado con `live = False`, sus cuatro llamadas pasan por `fam.require_point` y el censo por
+AST de `test_adapter_point_contract.py::test_d3` subió de **40** a **44** llamadas guardadas.
+
+**Lo que el núcleo no reproduce, y es correcto que no reproduzca.** La sala calcula el shock por una regla de tres
+sobre un déficit fraccional (`SHOCK_SBP_AT_FULL`, `SHOCK_HR_AT_FULL`, `SHOCK_CRT_AT_FULL`). El núcleo no la copia: la
+presión sale de la bomba y el tono, el relleno de la perfusión. Una invariante lo **exige** (`check_the_room_equation_is_not_reproduced`).
+
+**Las siete invariantes de coherencia dan 0 violaciones** —**cinco** comunes y **dos** de la enfermedad; no son las
+once de la etapa 3B, que son de otra familia y de otro ciclo—, con un control
+positivo construido a mano que las hace disparar, y se comprueba que **no imponen una presentación clínica**: ninguna
+nombra una magnitud de shock de la sala y ninguna fija un valor flotante.
+
+**La magnitud que queda SIN identificar, con su región y sus testigos.** Dónde se sienta un arribo hipovolémico de
+trauma en la curva de precarga del núcleo. El punto comprometido del núcleo (`arrival_preload_fraction = 0,5`,
+declarado `PROVISIONAL`/`TBD` por el propio núcleo) da ~577 mL-eq de llenado, y a 145 mL/min una herida arterial lo
+vacía en **4 minutos**, mientras la sala llega al paro con un déficit del **50 %** (2500 mL). Las dos escalas son
+inconmensurables: GI pierde **2,5 mL/min** y el trauma **145**, un factor de **58**. Por eso se declara
+`TRAUMA_ARRIVAL_PRELOAD_REGION` con tres testigos transparentes —`LOW`, `CENTER_REFERENCE`, `HIGH`— y
+`REGION_STATUS` dice, con esas palabras, que **ningún testigo está elegido**. Medido, con torniquete al minuto 4 en
+`trauma_limb_hemorrhage_27m`: el **arribo es idéntico en los tres** (sbp 96,0 · FC 86,1 · relleno 4,0 s · lactato 4,4
+· Hb 10,2) y al minuto 4 la sistólica vale **0,3 / 83,5 / 95,4** —unos **95 mmHg** de separación—. Los tres completan
+60 minutos. Elegir uno es **decisión docente**: no se tomó.
+
+**Dos hallazgos que son la enfermedad y no un defecto.** (1) **Sin tratar**, el núcleo **detiene** la corrida con
+«effective output reached zero while a pulse is present…» al minuto 5 / 13 / 22 (`27m`) y 9 / 26 / 47 (`41m`); por eso
+`anchorable_by_the_development_rule` suma dos rechazos `UnresolvedBoundary` y `reachable_by_the_development_rule`
+sigue en **25** y no en 27 —el sondeo corre 5 minutos sin tratar—. (2) **Con drenaje al minuto 8**, el hemotórax
+**no se salva: gana tiempo**, porque `RESIDUAL_AFTER_CONTROL["thoracic"] = 0,55` de la propia sala deja la fuente
+abierta. El drenaje **mueve el reloj** y no lo detiene: `LOW` cae igual al minuto 9, `CENTER_REFERENCE` pasa de **26 a
+42** y `HIGH` **completa los 60**. Es el punto docente que la sala ya enseña («el tratamiento es un teatro que este
+motor no tiene»), y aquí con número: drenar reexpande y **no** controla la fuente. En los tres testigos sin tratar la
+razón de la detención tampoco es la misma: `LOW` y `CENTER_REFERENCE` caen por gasto efectivo en cero y `HIGH` aguanta
+**más** y cae por la guarda del volumen compartido. Ninguna de las dos es una transición terminal.
+
+**Lo que el registro y el índice ganaron, sin reescribir nada.** `docs/revision/` creció en **uno** y el índice en una
+entrada (175). La cifra «familias con mecanismos activos» pasó de **10** a **11**, y como el registro sellado que la
+publica (`PHASE14_INTEGRATION_LEVEL_FIGURES_SUCCESSOR.json`) **corrige una medición defectuosa** y esto **no** lo es,
+se publicó un **sucesor** (`PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json`, `FAMILY_CENSUS_FIGURE_MEASURED_V3`) que lo
+nombra por su digesto y declara `corrects_a_defective_measurement: False` e `is_a_new_integration: True`. Esto **cierra
+la mitad abierta de `TD-962` (a)**: la pregunta era si un cambio de un módulo raíz debe obligar a un registro sucesor,
+y la respuesta que este ciclo da por construcción es **sí, un sucesor, nunca una regeneración en el sitio**;
+`test_b7` del registro anterior se reescribió para **exigir el sucesor** en vez de comparar una regeneración que, por
+la propia docstring de `same_generating_code`, «no diría nada de ninguno de los dos».
+
+**Defecto previo cerrado de paso.** `phase5_families/reconstruction.py` no declaraba los tipos del trauma —el mismo
+fallo que la bradicardia tuvo el 2026-12-28 y que hacía depender el informe del orden de los archivos—. Se declaran
+**en el mismo cambio** que los inscribe: de **10** a **13** tipos, con el ida y vuelta de los tres medido, incluidos
+los mapeos, que es lo que esta familia añade al formato.
+
+**Lo que NO se hizo, y queda abierto a decisión docente.** La **compresión pulmonar** del hemotórax y su reexpansión:
+el escritor emite un solo flujo y el agua pulmonar no tiene escritor, así que la SpO₂ del núcleo **no se mueve** con
+el drenaje. La fila `AMENDMENT_6_THORACIC` de la matriz de promoción decía «no como paciente completo: la familia
+`trauma` no tiene adaptador»; la razón cambió y la respuesta no, y se reescribió para decir lo que ahora es cierto.
+Tampoco se tocó `clinical_core/`, ni el lector, ni ninguna concesión, ni `COMMON_CORE_RUNTIME_AUTHORITY`.
+
+## TD-1101 — `GI-D3` no es una región: es un punto que ya corre en diez familias
+
+**Medida el 2026-12-31, rama `phase-14-next-family`** (`test_gi_observables_reach.py`, sólo lectura), por la tercera
+tarea del encargo: «los observables de GI que faltan […] si alguna más es alcanzable, ciérrala; si no, di cuál y por
+qué».
+
+**El panel sigue en 9 / 12 / 15 y este ciclo no lo movió.** Las cinco clases de `candidate_lab/bedside.py` son las
+mismas: **9** gobernados enteros por el núcleo, **3** número del núcleo con etiqueta heredada, **3** que el núcleo
+calcula entero y **rechaza para este perfil**, **1** que es otra cantidad y **1** que no se produce. Una prueba lo
+exige, para que medir no se confunda con declarar.
+
+**El gas (pH, PaCO₂, bicarbonato): alcanzable, y lo único que falta es la decisión.** Medido sobre los **once**
+adaptadores registrados: **diez** declaran la terna de P2K-2 con **exactamente los mismos tres números**
+—`deficit_to_acid_gain` 0,16166666666666665 · `acid_clearance_tau_min` 120,0 · `acid_to_drive_gain` 2,0— y
+`gi_bleed` es el **único** que los deja en `None`. Y el candidato que el **propio núcleo** validó para los dos casos
+de GI (`clinical_core.acid_base.VALIDATION_CANDIDATE`, leído y no escrito) es **bit a bit** esa misma terna. El gas se
+**lee** en **25 de los 28** casos que los adaptadores declaran, y se rechaza con `CoreInvariantError` en **exactamente
+los dos de GI** (el tercer rechazo es un arribo que no ancla, otra causa que no se promedia con éstos). De modo que
+`GI-D3` deja de ser «tres ganancias sin declarar»: la región tiene **un solo punto**, el punto **ya corre en diez
+familias** y declararlo movería **tres** campos y **ninguno más** —de 9/12/15 a **12 / 15 / 15**—. No se declaró:
+el mismo número en otra familia sigue siendo una **elección para ésta**, la declaración de estudio ya publicada dice
+qué deja `GI-D3` **fuera** (mecánica respiratoria, enlace hipoventilación → oxigenación), y elegir es **decisión
+docente**.
+
+**El trabajo respiratorio: no alcanzable, y el hueco no es de esta familia.** Medido sobre 60 minutos **sin tratar** de
+cada caso de cada adaptador: el canal común `aux.respiratory_distress` vale **idénticamente 0,0 en 23 de los 25** casos
+que corren y sólo se mueve en **neumonía** (0,5, sus dos casos). De los dos lectores del canal,
+`distress_to_respiratory_drive_gain` lo declara **una sola** familia —neumonía, 1,5— y
+`distress_to_sympathetic_gain` **ninguna**. Escritor y lector **coinciden**, y coinciden en una sola familia que no es
+ésta. Aun ahí el campo seguiría sin ser alcanzable, porque el núcleo **no declara ninguna regla** distrés → esfuerzo
+visible —lo dice su propio módulo: «no WOB mapping exists»—. Lo que cerraría el campo es, en este orden: un escritor
+del canal en la familia, un lector declarado y una **decisión docente** sobre la regla. Ninguna de las tres es una
+medición.
+
+**`respiratory_support` no se movió y no debía moverse.** Sigue siendo `CORE_PRODUCES_ANOTHER_QUANTITY`: el **soporte
+aplicado** sí llega al núcleo, como un **ajuste** de `fio2` y no como un canal, y el **dispositivo no se recupera de la
+fracción** (0,85 lo alcanzan la mascarilla sin reinhalación, la bolsa-válvula-mascarilla y un ventilador al 85 %). Un
+ajuste **no** se cuenta entre los observables que el núcleo gobierna: lo que el paciente recibe no es lo que el
+paciente hace con ello.
+
+**Conclusión de la tarea, sin forzar ninguna cifra.** De los **cinco** campos que no son `COMMON_CORE_SHADOW`,
+**tres** son alcanzables hoy sin inventar nada y están **a una decisión docente** (`GI-D3`), y **dos** no son
+alcanzables por falta de mecanismo —uno porque el núcleo no tiene la regla, el otro porque la cantidad pedida no es la
+que el núcleo produce—. 17/17 **no** es alcanzable en este ciclo; **12/17 gobernados enteros** sí lo es, y la llave
+no está en este repositorio.
+
+**Dónde quedaron escritas las tres decisiones.** `C-D32` (el testigo de la región de precarga del trauma), `C-D33`
+(la compresión pulmonar sin escritor) y `C-D34` (si el núcleo debe detener un arribo sin tratar) están en
+`docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md` con los seis campos del mandato, clasificadas en las dos capas de
+reconciliación —las tres `PENDIENTE_DE_VALIDACION_CLINICA`; en el eje del mandato, `C-D32` magnitud, `C-D33` **las
+dos** y `C-D34` revisión clínica— y el registro único pasó de **120** a **123** filas, **sin** reclasificar ninguna
+anterior (el conteo de las 116 que ya estaban no se tocó, y una prueba lo exige). Las mediciones de este ciclo que
+**informan** a `C-D28` y a `GI-D3` van bajo esas decisiones ya existentes, **sin abrir una cuarta**.
+
+**Un documento generado se regeneró, y otro se dejó como estaba a propósito.**
+`docs/PHASE12_RECONCILIACION_SUCESORA.md` se regeneró porque cuenta los encabezados de este registro y las filas del
+registro único, que es exactamente para lo que existe la advertencia de `TD-867`.
+
+`docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md`, en cambio, **se revirtió a su estado del árbol base**, y la razón es una
+medición nueva que vale la pena dejar escrita. El bloque obligatorio `regenerar_todos()` lo reescribe con **una sola
+línea de diferencia** —`PHASE2_AMENDMENT_7` → `PHASE2_AMENDMENT_8` dentro del mensaje de un `ShadowFailure`—, que es el
+desajuste **previo** que `TD-962` había medido y revertido «porque regenerarlo no es de este encargo». Hecho aquí, se
+ve **el costo que aquella nota no nombraba**: `test_derived_documents.py::test_c5` **fija el literal
+`PHASE2_AMENDMENT_7`** en ese documento, a propósito, como la medición que sostiene `TD-868` («hoy el documento publica
+el estado del linaje, así que promover la Enmienda 7 lo desincroniza»). Es decir que las dos pruebas se excluyen: con
+el documento regenerado cae `test_c5`, y sin regenerar cae
+`test_next_family_opportunity.py::test_a1`. El árbol base tiene **`test_a1` en rojo y `test_c5` en verde**, y dejarlo
+así es lo que garantiza que **este ciclo no añade ningún rojo**. La contradicción es de `TD-868`/`TD-962` y la decisión
+—actualizar el literal del pin, o declarar que ese documento no se regenera hasta que el linaje se promueva— **no es de
+este encargo**, pero ahora está medida en vez de sólo anotada.
+
+**Cómo se midió que este ciclo no añade ningún rojo, y por qué el primer intento no bastó.**
+La primera comparación se hizo sobre los **34** arneses que nombran los símbolos del registro de adaptadores, y dio
+base 2 rojos / 349 verdes contra 1 rojo / 359 verdes. Era verdad y era **insuficiente**: corriendo los **163** archivos
+del radio completo en las dos ramas aparecieron **nueve** rojos más que el subconjunto no veía --ocho de
+`test_phase12_families.py` y uno de `test_trajectory_package.py`--, porque esos arneses llegan al registro por
+importación transitiva y no por su nombre. El criterio transitivo tampoco sirve de filtro: **491** de los arneses del
+árbol alcanzan alguno de los módulos tocados, que es prácticamente toda la suite. Con los nueve cerrados, la
+comparación final sobre los mismos 163 archivos da **309 rojos míos contra 310 de la base, con los mismos 136 errores,
+y la diferencia es exactamente de signo contrario**: cero rojos nuevos y uno menos
+(`test_integration_level_figures_successor.py::test_b7`, que este ciclo arregló escribiendo el sucesor). Las cifras
+absolutas de esa corrida no significan nada por sí solas --163 archivos en un mismo proceso se contaminan entre ellos--
+y sólo vale la diferencia, que es para lo que se corrió en las dos ramas con la **misma** lista y el **mismo** orden.
+
+**Cruce medido con la rama hermana `phase-14-level3-tail`.**
+Cuando empezó este ciclo esa rama no estaba publicada y el cruce no se podía medir; al cerrarlo sí. La intersección de
+los dos diffs es de **10 archivos**, y un *merge* de prueba sólo da conflicto en **2** de ellos: este registro de deuda
+--que las dos ramas sólo amplían por el final-- y `docs/PHASE12_RECONCILIACION_SUCESORA.md`, que es **generado** y se
+resuelve regenerándolo. Los otros ocho se tocan en regiones distintas. Lo que sí conviene decir antes de cualquier
+integración es que esa rama **borra `test_adapter_point_contract.py`** (+0 −416) y reescribe
+`runtime_shadow_families.py` (+34 −271), mientras este ciclo añade a los dos (+11 −6 y +11 −5): ahí no hay conflicto
+textual pero sí una decisión de orden de integración, y **no es de este encargo**.
+
+**Rojos previos que este ciclo NO tocó y que siguen en pie.**
+`test_authority_halted_by_candidate_lineage.py::test_a2` espera `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V13` y la
+concesión viva es la **V14**: falla igual en el árbol base `5af260fb`, y ni ese arnés ni el módulo de la concesión
+están en este diff. `test_phase4_opioid_consolidation.py::test_a3` es, por su propio nombre, la prueba que «difiere
+sólo en lo que decide la condición de vista previa», y pasa **28/28 bajo la vista previa**.
+
+---
+
+## TD-1102 · La cola de familias no excluye a la que ya se integró, así que su cabeza no es una recomendación
+
+**Dónde:** `test_phase12_families_analysis.the_queue`, `pareto_front` y `single_criterion_heads`;
+`docs/PHASE12_FAMILY_QUEUE_AND_PACO2.md` §3; pines en `test_phase12_families.py`.
+
+**Qué se midió.** Al registrar el adaptador del trauma (`TD-1100`), la cola de la Fase 12 **cambió de cabeza**:
+`anaphylaxis` (4 de 6 criterios encabezados) salió de la frontera de Pareto y la encabeza ahora `trauma`, también con
+4 de 6. No se recalibró nada y ninguna otra fila se movió: lo que cambió son las tres cifras que la propia integración
+mueve por construcción —`C1` «tiene adaptador» de **no** a **sí**, `C2` «mecanismos comunes que faltan» de **5** a
+**1**, y `C3` «intervenciones conectables» de **0** a **4**, porque el adaptador mapea sangre, fluido, oxígeno y
+control de la hemorragia—. Con esas tres, `trauma` pasa a dominar en los seis criterios a la vez a `anaphylaxis`, a
+`asthma` y a `pneumonia`, que estaban en la frontera, y la cola de coste encoge de siete familias a cinco.
+
+**Por qué es deuda y no una cifra que actualizar.** La cola se construyó con una prohibición explícita del mandato,
+comprobada y publicada en §3.1: **no excluir a una familia por no tener todavía adaptador**
+(`no_family_is_excluded_for_lacking_an_adapter`). Esa prohibición sigue cumpliéndose y este ciclo no la toca. Lo que
+nunca se declaró es la simétrica: la cola tampoco excluye a una familia por **sí** tenerlo, de modo que la que acaba de
+integrarse puede encabezarla. Y entonces la cabeza deja de responder a la pregunta para la que la cola existe —«¿cuál
+conviene integrar a continuación?»—, porque las cifras de esa cabeza son las de una familia **ya integrada**. La cola
+sigue siendo correcta como medición y deja de serlo como recomendación.
+
+**Lo que NO se hizo, a propósito.** No se añadió un filtro por `C1`: decidir si la cola mide «qué falta por integrar»
+o «cómo quedó cada familia» es una decisión de alcance, y elegirla en silencio cambiaría el sentido de un documento
+publicado y de la prohibición que lo sostiene. Tampoco se recalibró ningún criterio ni se tocó `renal_colic`, que
+sigue fuera de la frontera y cuya salida está nombrada: la dominan **siete** familias en los seis criterios a la vez,
+no su `C1`.
+
+**Qué haría falta.** Una decisión docente/arquitectónica de una línea: o la cola excluye a las familias con adaptador
+registrado y su cabeza vuelve a ser una recomendación, o se declara que la cola es un censo comparativo y el documento
+dice explícitamente que su cabeza no propone nada. Mientras tanto el documento lo declara en su §3 y los pines de
+`test_phase12_families.py` llevan la razón del cambio escrita, con las tres cifras que se movieron y por qué.
+
+**Estado:** abierta. Ninguna persona docente la ha revisado.

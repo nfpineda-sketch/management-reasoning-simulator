@@ -45,9 +45,11 @@ def test_a2_las_cifras_son_las_de_los_dos_registros_y_no_estan_vacias():
     # *[2026-12-30: 116 -> 120. La cola de familias abrió `C-D28` a `C-D31` y esta capa las clasifica. Es CENSO: el
     #  registro único creció en cuatro filas declaradas y ninguna entrada anterior cambió de clase, lo que la prueba
     #  de abajo comprueba una por una.]*
-    assert informe["entradas_del_registro_unico"] == 120
+    # *[2026-12-31, `TD-1100`: 120 -> 123. La integración del trauma abrió `C-D32` a `C-D34`, las tres CLINICA. Es
+    #  censo por la misma razón y por el mismo camino: tres filas declaradas, cero reclasificaciones.]*
+    assert informe["entradas_del_registro_unico"] == 123
     assert informe["deudas_clasificadas"] == 6 == len(sr.DEUDAS_DEL_MANDATO)
-    assert informe["entradas"] == 126 == 120 + 6
+    assert informe["entradas"] == 129 == 123 + 6
     assert informe["deudas_en_el_registro_de_deuda"] >= 400, informe["deudas_en_el_registro_de_deuda"]
     assert sum(informe["conteo"].values()) == informe["entradas"]
 
@@ -188,7 +190,7 @@ def test_c1_el_antecesor_se_reconstruye_byte_a_byte_y_su_digesto_cuadra():
     import difflib
     import re
 
-    nuevas = ("C-D28", "C-D29", "C-D30", "C-D31")
+    nuevas = ("C-D28", "C-D29", "C-D30", "C-D31", "C-D32", "C-D33", "C-D34")
     publicado = (sr.RAIZ / sr.ANTECESOR_DOCUMENTO).read_text(encoding="utf-8").splitlines()
     movido = [linea for linea in difflib.unified_diff(publicado, dr.render().splitlines(), n=0, lineterm="")
               if linea[:1] in "+-" and linea[:3] not in ("---", "+++")]
@@ -206,7 +208,7 @@ def test_c1_el_antecesor_se_reconstruye_byte_a_byte_y_su_digesto_cuadra():
     for linea in anadidas:
         if sin_cifras(linea) in plantillas_quitadas:
             continue
-        assert any(clave in linea for clave in nuevas), f"se añadió una línea que no es de las cuatro nuevas: {linea[:120]}"
+        assert any(clave in linea for clave in nuevas), f"se añadió una línea que no es de las siete nuevas: {linea[:120]}"
     # (3) y ninguna entrada anterior aparece en una línea añadida que no sea un contador
     for clave in sorted(set(dr.clasificacion()) - set(nuevas)):
         for linea in anadidas:
@@ -236,13 +238,13 @@ def test_c1b_del_antecesor_la_mitad_QUE_SON_DATOS_si_se_reconstruye_y_la_que_es_
     for cifra in ("entradas con identificador propio", "**total: "):
         assert not [linea for linea in movido if cifra in linea], (cifra, movido)
     # y lo que queda es la mitad de CODIGO: las cuatro filas nuevas y los contadores de sus clases, nada mas
-    nuevas = ("C-D28", "C-D29", "C-D30", "C-D31")
+    nuevas = ("C-D28", "C-D29", "C-D30", "C-D31", "C-D32", "C-D33", "C-D34")
     for linea in movido:
         de_una_nueva = any(clave in linea for clave in nuevas)
         de_un_contador = any(marca in linea for marca in (
             "AUTORIZADA_PARA_IMPLEMENTACION", "PENDIENTE_DE_VALIDACION_CLINICA", "PENDIENTE_DE_VALIDACION_EDUCATIVA",
             "no dependen de ninguna otra", "secciones estructurales excluidas"))
-        assert de_una_nueva or de_un_contador, f"quedó una diferencia que no es ni de las cuatro ni un contador: {linea[:140]}"
+        assert de_una_nueva or de_un_contador, f"quedó una diferencia que no es ni de las siete ni un contador: {linea[:140]}"
 
 
 def test_c2_la_sucesora_nombra_a_su_antecesor_en_el_documento():
@@ -258,14 +260,17 @@ def test_c3_la_lectura_del_antecesor_no_cambia_y_sus_conteos_siguen_siendo_los_s
     #  (`C-D28` implementación, `C-D29` y `C-D31` clínicas, `C-D30` educativa). Para que esta prueba siga siendo lo
     #  que dice ser —el control de que esta capa no corrige a `DR-1` por la puerta de atrás— lo que se comprueba no
     #  es sólo la cifra: es que **ninguna** de las entradas que ya estaban cambió de clase.]*
+    # *[2026-12-31, `TD-1100`: +3 clínicas (`C-D32`, `C-D33`, `C-D34`). `previas` NO se toca: sigue siendo el
+    #  conteo de las 116 que ya estaban, y es lo que de verdad protege esta prueba.]*
     assert dr.reconciliacion()["conteo"] == {
         dr.RESUELTA: 24, dr.IMPLEMENTACION: 22, dr.EXPERIMENTAL: 6, dr.SUPERADA: 6,
-        dr.CLINICA: 37, dr.EDUCATIVA: 18, dr.DIFERIDA: 7}
-    assert dr.reconciliacion()["entradas_del_registro"] == 120
-    nuevas = {"C-D28": dr.IMPLEMENTACION, "C-D29": dr.CLINICA, "C-D30": dr.EDUCATIVA, "C-D31": dr.CLINICA}
+        dr.CLINICA: 40, dr.EDUCATIVA: 18, dr.DIFERIDA: 7}
+    assert dr.reconciliacion()["entradas_del_registro"] == 123
+    nuevas = {"C-D28": dr.IMPLEMENTACION, "C-D29": dr.CLINICA, "C-D30": dr.EDUCATIVA, "C-D31": dr.CLINICA,
+              "C-D32": dr.CLINICA, "C-D33": dr.CLINICA, "C-D34": dr.CLINICA}
     hoy = dr.clasificacion()
     assert {clave: hoy[clave]["clase"] for clave in nuevas} == nuevas
-    assert len(hoy) == 120 and sum(1 for clave in hoy if clave not in nuevas) == 116
+    assert len(hoy) == 123 and sum(1 for clave in hoy if clave not in nuevas) == 116
     previas = {dr.RESUELTA: 24, dr.IMPLEMENTACION: 21, dr.EXPERIMENTAL: 6, dr.SUPERADA: 6,
                dr.CLINICA: 35, dr.EDUCATIVA: 17, dr.DIFERIDA: 7}
     conteo_previas: dict = {clase: 0 for clase in dr.CLASES}
@@ -337,13 +342,15 @@ def test_d5_la_particion_clinica_esta_declarada_entrada_por_entrada_y_no_sale_de
 
 
 def test_d6_las_dos_clases_clinicas_del_mandato_no_son_disjuntas_y_eso_se_declara():
-    """Tres entradas piden magnitud **y** mirada humana: forzarlas a una sola sería elegir por ellas."""
+    """Cuatro entradas piden magnitud **y** mirada humana: forzarlas a una sola sería elegir por ellas."""
     corr = sr.correspondencia()
     ambas = [clave for clave, (clases, _) in sr.EJE_CLINICO.items()
              if isinstance(clases, tuple) and len(clases) == 2]
     # *[2026-12-30: entra `C-D29`, que pide una magnitud (la ganancia de distrés a pulsión) y a la vez un
     #  juicio clínico (declarar que el mapeo certificado no cubre la PaCO₂ de llegada del asma).]*
-    assert sorted(ambas) == ["C-D25", "C-D26", "C-D29", "cerebro_mal_perfundido"], sorted(ambas)
+    # *[2026-12-31, `TD-1100`: entra `C-D33`, que pide una magnitud (la velocidad de reexpansión del pulmón
+    #  comprimido) y a la vez un juicio clínico (declarar que el mapeo cubre la pérdida y no la compresión).]*
+    assert sorted(ambas) == ["C-D25", "C-D26", "C-D29", "C-D33", "cerebro_mal_perfundido"], sorted(ambas)
     assert set(ambas) <= set(corr["entradas_en_dos_clases_del_mandato"])
 
 

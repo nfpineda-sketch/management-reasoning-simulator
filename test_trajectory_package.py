@@ -304,7 +304,16 @@ def test_a1_the_stored_package_is_exactly_what_its_builder_produces(stored):
     assert set(antes) <= set(hoy), sorted(set(antes) - set(hoy))          # ninguna fila se perdió
     for key, row in antes.items():
         assert hoy[key] == row, (key, row, hoy[key])                      # ninguna fila cambió
-    assert sorted(entry for entry, _ in set(hoy) - set(antes)) == ["C-D25", "C-D27"], sorted(set(hoy) - set(antes))
+    # *[2026-12-31, `TD-1100`: entra una tercera, `C-D34`, de la integración de la familia del trauma. La admite el
+    #  mismo selector y por su propio texto --su fila «Sin resolverla» dice que las trayectorias **tratadas** sí
+    #  completan los 60 minutos en los tres testigos, que es justamente lo que una revisión docente miraría--, no por
+    #  un texto vecino. `C-D32` y `C-D33` de ese mismo ciclo **no** entran, y eso es lo que hace que el selector siga
+    #  discriminando. Al escribirlas se midió además una fuga del propio selector: corta por ENTRADA y no por sección,
+    #  así que una frase con las palabras que busca, puesta en el preámbulo de una sección, cae dentro del bloque de
+    #  la entrada anterior y la admite por un texto que no es suyo (pasó con `C-D31`). Queda declarado en el propio
+    #  registro y el preámbulo se reescribió; corregir el selector para que corte por sección es decisión pendiente.]*
+    assert sorted(entry for entry, _ in set(hoy) - set(antes)) == ["C-D25", "C-D27", "C-D34"], \
+        sorted(set(hoy) - set(antes))
     # y todo lo demás del registro -- el censo, los grupos, lo que el paquete afirma -- se reproduce exacto
     aparte = ("decisions_that_ask_for_a_trajectory_review", "provenance", "record_digest")
     assert ({k: v for k, v in rebuilt.items() if k not in aparte}

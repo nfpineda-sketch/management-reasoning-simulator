@@ -165,10 +165,10 @@ def test_h16_every_common_core_failure_is_captured_and_classified(monkeypatch, e
 
 def test_an_unmappable_case_opens_no_runner():
     assert fam.ShadowPhysiologyRunner.open("gi_bleed", "gi_bleed_nonexistent") is None
-    # `TD-549`: `pneumonia` ya tiene adaptador registrado (sin autoridad de ejecución), así que la familia sin
-    # adaptador de esta prueba es `trauma`, que sigue sin tenerlo.
-    assert fam.ShadowPhysiologyRunner.open("trauma", "trauma_31m") is None
-    assert fam.adapter_for("trauma") is None
+    # `TD-549`: `pneumonia` ya tiene adaptador registrado (sin autoridad de ejecución), y `TD-1100` registró el del
+    # trauma, así que la familia sin adaptador de esta prueba es `renal_colic`, la única que queda sin uno.
+    assert fam.ShadowPhysiologyRunner.open("renal_colic", "renal_colic_34m") is None
+    assert fam.adapter_for("renal_colic") is None
 
 
 # -- H18, H24: the snapshot and its provenance ---------------------------------------------------------------

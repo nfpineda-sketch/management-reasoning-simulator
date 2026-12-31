@@ -11,7 +11,7 @@ cambia lo que ve el residente, no toca el lector, `clinical_core/`, `family_engi
 
 **Dónde está la medición.** `test_phase12_families_analysis.py` (capa de **sólo lectura**, prefijo `test_` a
 propósito para quedar fuera del censo de módulos raíz) y su arnés `test_phase12_families.py` (40 pruebas).
-Huella de `measured()`: `53a1ddb38b772b20d56cee2d7380d94a30e2b48600b79716cd8aa4f94fdcca53
+Huella de `measured()`: `853419707187c63c1254dd9aac9c4c02c86938001154fea9a8e2429e550a95c9
 >
 > *[2026-12-31, `TD-1062` · POR QUÉ LA HUELLA SE MOVIÓ Y POR QUÉ LA ANOMALÍA DE ABAJO QUEDA EXPLICADA. La huella
 > anterior era `64f3da88…`. Dos cosas, medidas y separadas:
@@ -72,7 +72,7 @@ salen exactos en **todos** los casos; C2, los que no. No hay tolerancia que eleg
 | `bradycardia` | sí | 3 | 6 | 0 | 7 | 2 | 1 |
 | `anaphylaxis` | sí | 1 | **1** | **3** | 7 | **3** | 1 |
 | `pneumonia` | sí | 2 | **1** | 2 | 7 | 2 | 0 |
-| `trauma` | **no** | 2 | 5 | 0 | 7 | **3** | 1 |
+| `trauma` | sí | 2 | **1** | **4** | 7 | **3** | 1 |
 | `renal_colic` | **no** | 2 | 6 | 0 | 7 | 1 | 0 |
 
 **Cabeza de cada criterio, por separado:** C1 `acs` (6) · C2 `anaphylaxis` y `pneumonia` (1, empatadas) · C3
@@ -95,20 +95,27 @@ criterios a la vez— y dentro de ella el orden es por en cuántos criterios cad
 
 | orden | familia | encabeza en | por qué está |
 |---|---|---|---|
-| 1 | `anaphylaxis` | **4** de 6 | la única que encabeza C2, C3, C5 y C6 a la vez |
+| 1 | `trauma` | **4** de 6 | encabeza C3 y empata la cabeza de C2, C5 y C6 |
 | 2 | `acs` | 2 | seis pacientes, el doble que ninguna otra |
-| 3 | `asthma` | 2 | tres cursos distinguibles y siete observables exactos |
-| 4 | `opioid` | 2 | ocho observables exactos, el máximo del banco |
-| 5 | `bradycardia` | 1 | tres pacientes y dos cursos |
-| 6 | `hypoglycemia` | 1 | tres pacientes, una intervención conectable |
-| 7 | `pneumonia` | 1 | empata la cabeza de C2 con un solo mecanismo faltante |
+| 3 | `opioid` | 2 | ocho observables exactos, el máximo del banco |
+| 4 | `bradycardia` | 1 | tres pacientes y dos cursos |
+| 5 | `hypoglycemia` | 1 | tres pacientes, una intervención conectable |
 
-Fuera de la frontera, cada una con quién la domina: `pulmonary_edema` (la ganan `asthma`, `opioid` y `pneumonia`),
-`pulmonary_embolism` (`asthma`, `hypoglycemia`, `opioid`), `trauma` (**sólo** `asthma`), `renal_colic` (siete).
+Fuera de la frontera, cada una con quién la domina: `anaphylaxis`, `asthma` y `pneumonia` (**sólo** `trauma` a cada
+una), `pulmonary_edema` (`asthma`, `opioid`, `pneumonia`, `trauma`), `pulmonary_embolism` (`asthma`, `hypoglycemia`,
+`opioid`, `trauma`), `renal_colic` (siete).
 
-**Lectura de C2 como valor** (migrar lo que más fisiología común estrena): `anaphylaxis`, `acs`, `asthma`,
-`bradycardia`, `opioid`, **`trauma`**, `hypoglycemia`, `pneumonia`. Sólo `pulmonary_edema`, `pulmonary_embolism` y
-`renal_colic` quedan fuera.
+**Lectura de C2 como valor** (migrar lo que más fisiología común estrena): **`trauma`**, `acs`, `asthma`, `bradycardia`,
+`opioid`, `hypoglycemia`. Las otras cinco quedan fuera.
+
+*[2026-12-31, `TD-1102`: esta cola cambió de cabeza **porque la familia que la encabeza ya se integró**. La fila de
+`trauma` pasó de «no» a «sí» en C1 y, con su adaptador registrado, sus mecanismos comunes faltantes bajaron de 5 a 1 y
+sus intervenciones conectables subieron de 0 a 4; con eso domina a `anaphylaxis`, a `asthma` y a `pneumonia`, que
+antes estaban en la frontera. La cola se diseñó para **no** excluir a una familia por no tener adaptador (§3.1), y esa
+prohibición sigue comprobada; lo que no se declaró nunca es la simétrica: tampoco excluye a una familia por **sí**
+tenerlo, así que la que acaba de integrarse puede encabezarla. Mientras eso no se decida, la cabeza de esta cola **no
+es una recomendación de qué integrar a continuación**: las cifras de `trauma` son las de una familia ya integrada.
+Nada se recalibró y ninguna otra fila se movió por este ciclo.]*
 
 ### 3.1 · La prohibición del mandato, comprobada y no prometida
 
@@ -297,3 +304,9 @@ elegiría el criterio hoy. **No se re-eligió la dirección**: es decisión doce
    linaje.
 7. **La clasificación de los 33 módulos raíz** del motor en fisiología de la enfermedad, mecanismo común y
    presentación, que es lo que haría de C6 una cifra de fisiología y no de ejecución (`TD-830`).
+
+*[2026-12-31, al integrar la familia del trauma: la huella pasa de `53a1ddb3…` a `85341970…` porque
+`measured()` cubre la tabla de los seis criterios y la fila de esa familia cambió al registrarse su adaptador.
+**Las cinco cifras de cabecera se comprobaron una a una y las cinco siguen coincidiendo**: la divergencia está en un
+bloque que este documento no muestra. Se edita a mano porque este análisis **no tiene escritor**, que es justamente lo
+que `TD-901` dejó dicho que seguiría pasando; la medición no se tocó, sólo se pone al día la huella que la nombra.]*

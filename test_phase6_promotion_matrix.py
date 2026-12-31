@@ -148,15 +148,32 @@ def test_d3_la_trayectoria_de_la_conduccion_es_reproducible_y_dice_lo_que_dice()
     assert "7,6" in texto and "minuto 40" in texto
 
 
-def test_d4_las_familias_sin_adaptador_no_pueden_tener_paciente_completo():
-    """Coherencia medida: `trauma` no tiene adaptador, así que su enmienda no puede decir que sí."""
+def test_d4_un_mecanismo_sin_escritor_no_puede_tener_paciente_completo():
+    """Coherencia medida. *[2026-12-31, `TD-1100`]* `trauma` **ya** tiene adaptador, así que la razón de esta fila
+    ya no puede ser «no tiene adaptador»: lo que falta es el escritor del mecanismo torácico. Se mide sobre el
+    paciente del hemotórax, que es el único que lo tendría: su saturación no se mueve con el drenaje."""
     import runtime_shadow_families as rsf
-    sin_adaptador = [f for f in ("trauma", "renal_colic") if f not in rsf.REGISTERED_ADAPTERS]
-    assert "trauma" in sin_adaptador
+    import phase5_families.trauma_haemorrhage as tr
+    assert "trauma" in rsf.REGISTERED_ADAPTERS
+    assert [f for f in ("trauma", "renal_colic") if f not in rsf.REGISTERED_ADAPTERS] == ["renal_colic"]
     fila = pm.amendments()["AMENDMENT_6_THORACIC"]
     assert fila["families"] == ("trauma",)
     assert fila["trajectories"].startswith("NO")
-    assert "no tiene adaptador" in fila["trajectories"]
+    assert "no tienen escritor" in fila["trajectories"]
+    # la medición que lo sostiene: con la fuente torácica cerrada del todo, la saturación es la misma con y sin drenaje
+    writer = rsf.REGISTERED_ADAPTERS["trauma"].writers("trauma_hemothorax_41m", rsf.COMMITTED)[0]
+    assert set(writer.rates_ml_per_min) == {"thoracic"}
+    probe = writer.contribute(_arrival_state(), 1, (), None, None)
+    assert probe.deltas == () and [flow.process.value for flow in probe.blood] == ["whole_blood_loss"]
+
+
+def _arrival_state():
+    """El estado de llegada del paciente del hemotórax, para pinchar al escritor sin correr una trayectoria."""
+    import runtime_shadow_families as rsf
+    from clinical_core import derived as dv
+    adapter = rsf.REGISTERED_ADAPTERS["trauma"]
+    anchors = adapter.anchors("trauma_hemothorax_41m", rsf.COMMITTED)
+    return dv.arrival_state(anchors, adapter.profile(rsf.COMMITTED))
 
 
 # -- E · dependencias y orden --------------------------------------------------------------------------------------

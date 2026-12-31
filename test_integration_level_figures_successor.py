@@ -199,15 +199,28 @@ def _stored() -> dict:
 
 
 def test_a1_las_tres_cifras_se_recomprueban_aqui_y_no_se_copian():
-    """La condición que el encargo pone: recomprobarlas sobre el árbol de hoy antes de publicarlas."""
+    """La condición que el encargo pone: recomprobarlas sobre el árbol de hoy antes de publicarlas.
+
+    *[2026-12-31, `TD-1100`]* La segunda cifra pasó de **10** a **11** al registrarse el adaptador del trauma. No es
+    una corrección de esta medición --la medición es la misma y el valor de este registro era cierto en su árbol--,
+    así que el 11 se publica en un **sucesor** (`PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json`) y aquí se recomprueba
+    nombrándolo, que es lo contrario de dejar envejecer el registro callado.
+    """
     now = measured_now()
     assert now["gi_bleed_active_mechanisms"] == 53
-    assert now["families_with_active_mechanisms"] == 10
+    assert now["families_with_active_mechanisms"] == 11
     assert now["reachable_by_the_development_rule"] == 25
     assert now["gi_bleed_is_no_longer_refused"] is True
     assert now["families_with_no_active_mechanism"] == ()
+    #: *[2026-12-31, `TD-1100`]* Los dos del trauma se suman a los rechazos, y por una razón **distinta** que vale la
+    #: pena no promediar: las dos primeras llegan con un ritmo que no es sinusal y la regla de arribo del banco no las
+    #: ancla; las dos del trauma **sí** anclan, y lo que las rechaza es que el núcleo **detiene la corrida** --el
+    #: sondeo corre 5 minutos SIN tratar y un paciente que pierde 145 mL/min llega a gasto efectivo cero--. Es la
+    #: enfermedad, no un defecto del adaptador, y por eso `reachable_by_the_development_rule` sigue en 25 en vez de 27.
     assert now["the_refusals_that_remain"] == {"anaphylaxis_63m_betablocked": "ArrivalNotAnchorable",
-                                               "bradycardia_avb3_78f": "ArrivalNotAnchorable"}
+                                               "bradycardia_avb3_78f": "ArrivalNotAnchorable",
+                                               "trauma_hemothorax_41m": "UnresolvedBoundary",
+                                               "trauma_limb_hemorrhage_27m": "UnresolvedBoundary"}
 
 
 #: Los nombres que **no** son puntos declarados, con los que se prueba la guarda. `CENTER_REFERENCE` es el que el
@@ -222,12 +235,12 @@ NOT_POINT_NAMES = ("CENTER_REFERENCE", "LOW", "HIGH", "", "Upper")
 #: frontera común (`runtime_shadow_families.require_point`): la validación ya no vive en el resolvedor, sino en las
 #: cuarenta llamadas de los diez adaptadores. `IGNORES_THE_NAME` queda **vacío**, y el censo que lo reemplaza es más
 #: fuerte, no más flojo. Las tres cifras de `TD-862` (53 / 10 / 25) no se tocaron: `test_a1` las recomprueba igual.]*
-GUARD_BITES = {"anchors": ("acs", "anaphylaxis", "asthma", "bradycardia", "gi_bleed", "hypoglycemia", "opioid",
-                           "pneumonia", "pulmonary_edema", "pulmonary_embolism"),
-               "writers": ("acs", "anaphylaxis", "asthma", "bradycardia", "gi_bleed", "hypoglycemia", "opioid",
-                           "pneumonia", "pulmonary_edema", "pulmonary_embolism"),
-               "profile": ("acs", "anaphylaxis", "asthma", "bradycardia", "gi_bleed", "hypoglycemia", "opioid",
-                           "pneumonia", "pulmonary_edema", "pulmonary_embolism")}
+#: *[2026-12-31, `TD-1100`]* Las **once**: el adaptador del trauma entró con sus cuatro guardas, así que muerde en
+#: las tres llamadas como las otras diez. Si hubiera entrado sin ellas, esta prueba y el censo por AST de
+#: `test_adapter_point_contract.py::test_d3` lo dirían.
+_GUARDED = ("acs", "anaphylaxis", "asthma", "bradycardia", "gi_bleed", "hypoglycemia", "opioid",
+            "pneumonia", "pulmonary_edema", "pulmonary_embolism", "trauma")
+GUARD_BITES = {"anchors": _GUARDED, "writers": _GUARDED, "profile": _GUARDED}
 IGNORES_THE_NAME = ()
 
 
@@ -331,14 +344,29 @@ def test_b6_el_registro_no_certifica_ni_amplia_ninguna_autoridad():
     assert stored["no_human_review_has_occurred"] is True
 
 
-def test_b7_lo_escrito_es_lo_que_el_generador_produce_hoy():
-    """Si la medición cambiara sin un sucesor nuevo, esta prueba lo dice en vez de que el registro envejezca callado."""
-    rebuilt = build()
+def test_b7_si_la_medicion_cambia_hay_un_sucesor_y_no_una_regeneracion():
+    """Si la medición cambiara sin un sucesor nuevo, esta prueba lo dice en vez de que el registro envejezca callado.
+
+    *[2026-12-31, `TD-1100`]* Y eso es exactamente lo que pasó. El código generador de este registro incluye el
+    digesto de `runtime_shadow_families.py`, que cambió al registrarse el adaptador del trauma, así que
+    `same_generating_code` devuelve `False` --y su propia docstring dice que entonces comparar una regeneración con lo
+    guardado **no diría nada de ninguno de los dos**--. La respuesta que el contrato manda no es regenerar en el
+    sitio: es un **sucesor**, y aquí se exige que exista, que esté indexado y que nombre a éste por su digesto.
+    """
     stored = _stored()
-    assert hr.same_generating_code(stored, rebuilt["provenance"]["generating_code"]), (
-        "el registro se generó con otro código: compararlo con una regeneración no diría nada de ninguno de los dos")
-    assert rebuilt["superseded_figures"] == stored["superseded_figures"]
-    assert rebuilt["record_digest"] == stored["record_digest"]
+    rebuilt = build()
+    import test_family_census_figure_successor as newer
+    if hr.same_generating_code(stored, rebuilt["provenance"]["generating_code"]):
+        assert rebuilt["superseded_figures"] == stored["superseded_figures"]
+        assert rebuilt["record_digest"] == stored["record_digest"]
+        return
+    # El código generador cambió: no se compara una regeneración, se exige el sucesor.
+    successor = json.loads(newer.RECORD_PATH.read_text(encoding="utf-8"))
+    assert successor["provenance"]["supersedes"]["record"].endswith(RECORD_PATH.name)
+    assert successor["provenance"]["supersedes"]["file_sha256"] == hr.file_sha256(RECORD_PATH)
+    assert hr.index_problems(ROOT) == []
+    # y los bytes de ESTE registro siguen siendo los que el índice fija: nada se reescribió
+    assert hr.load_index(ROOT)["records"][RECORD_PATH.name]["file_sha256"] == hr.file_sha256(RECORD_PATH)
 
 
 if __name__ == "__main__":                             # pragma: no cover - el punto de entrada de la herramienta

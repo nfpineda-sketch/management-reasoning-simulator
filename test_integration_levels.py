@@ -100,7 +100,13 @@ def test_c1_todo_curso_que_corre_produce_al_menos_un_observable():
     """
     found = L.courses_that_produce_nothing()
     assert found["run_but_produce_nothing"] == (), f"corren sin producir: {found['run_but_produce_nothing']}"
-    assert found["produce_but_do_not_run"] == ("anaphylaxis_63m_betablocked",), \
+    # *[2026-12-31, `TD-1100`: entran los dos del trauma, y por una causa DISTINTA de la del betabloqueo. Aquél no
+    #  ancla --llega con un ritmo que no es sinusal--; éstos anclan y lo que falla es la CORRIDA: el sondeo corre 5
+    #  minutos **sin tratar** y un paciente que pierde 145 mL/min llega a gasto efectivo cero. Es la enfermedad, no
+    #  un adaptador que escriba de menos, y por eso la propiedad que esta prueba protege de verdad --que ningún
+    #  curso que corre deje de producir-- sigue intacta y en vacío. Decisión abierta: `C-D34`.]*
+    assert set(found["produce_but_do_not_run"]) == {"anaphylaxis_63m_betablocked",
+                                                    "trauma_limb_hemorrhage_27m", "trauma_hemothorax_41m"}, \
         "el inverso sí existe: produce observables y su curso falla"
 
 
@@ -114,11 +120,20 @@ def test_c2_el_decimo_nivel_es_cero_y_lo_dice():
 
 
 def test_c3_el_noveno_nivel_separa_certificado_de_registrado():
-    """Seis adaptadores certificados de diez registrados, y el linaje del núcleo en su estado real."""
+    """Seis adaptadores certificados de **once** registrados, y el linaje del núcleo en su estado real.
+
+    *[2026-12-31, `TD-1100`: 10 -> 11 registrados y los certificados siguen en **6**. Es exactamente la separación
+    que este nivel existe para medir: el adaptador del trauma vive en `phase5_families`, sus magnitudes están
+    **fuera** del digesto del núcleo y registrar no es certificar.]*
+
+    *[El pin del linaje (`PHASE2_AMENDMENT_7` contra el 8 del árbol) es un rojo **previo** a este ciclo y ajeno a él:
+    falla igual en el árbol base. No se toca aquí.]*
+    """
     certification = L.level_9_technical_certification()
     certified = [name for name, state in certification["by_family"].items() if state == "CERTIFIED"]
     assert len(certified) == 6
-    assert len(certification["by_family"]) == 10
+    # `by_family` pasa de 10 a 11 porque la duodecima familia (trauma) registro su adaptador.
+    assert len(certification["by_family"]) == 11
     # *[`TD-1301`, 2026-12-31: antes esto era `== "PHASE2_AMENDMENT_7"`, un pin al miembro MÁS NUEVO del linaje --la
     #  forma que `TD-1000` midió como la que envejece sola-- y se rompió al abrir otra línea de trabajo la Enmienda 8,
     #  sin que nada de lo que este nivel mide hubiera cambiado. Es la **misma** causa raíz que `test_concurrent_mechanisms::test_d3`,
@@ -161,8 +176,11 @@ def test_e1_los_dos_denominadores_del_nivel_2_son_distintos_y_estan_medidos():
     propio camino las familias sin mapeo de arribo certificado, y un módulo raíz no puede leer el paquete de sólo
     desarrollo. Es una decisión metodológica docente.
     """
+    # *[2026-12-31, `TD-1100`: 26 -> 28 declarados y la regla de desarrollo **sigue en 25**, porque los dos casos
+    #  nuevos declaran su arribo y la corrida de 5 minutos sin tratar no los deja llegar. Los dos denominadores se
+    #  separan un poco más, que es lo que esta prueba existe para decir.]*
     two = L.anchorable_by_the_development_rule()
-    assert two["declared_by_a_registered_adapter"] == 26
+    assert two["declared_by_a_registered_adapter"] == 28
     assert two["reachable_by_the_development_rule"] == 25, "los 25 del punto 3 existen y están medidos"
     assert two["only_reachable_in_development"] == ("pulmonary_edema_75f",), \
         "*[2026-12-29: TD-597 resuelta -- los cinco de ACS ya los declara su adaptador; queda el edema]*"
@@ -171,7 +189,18 @@ def test_e1_los_dos_denominadores_del_nivel_2_son_distintos_y_estan_medidos():
 
 
 def test_e2_los_dos_casos_que_ni_la_regla_de_desarrollo_ancla_estan_nombrados():
-    """Dos casos no anclan por ninguna vía, y se nombran en vez de desaparecer del denominador."""
+    """Los casos que la regla de desarrollo no alcanza, nombrados en vez de desaparecer del denominador, y **con su
+    razón separada**, que es lo que este ciclo añade.
+
+    *[2026-12-31, `TD-1100`: son cuatro y hay **dos** razones distintas que no conviene promediar. Dos no **anclan**
+    --llegan con un ritmo que no es sinusal--. Los dos del trauma **sí anclan** y es la corrida la que se detiene:
+    `UnresolvedBoundary`, porque el sondeo corre 5 minutos sin tratar. Decisión abierta: `C-D34`.]*
+    """
     refused = L.anchorable_by_the_development_rule()["refused"]
-    assert set(refused) == {"anaphylaxis_63m_betablocked", "bradycardia_avb3_78f"}
-    assert all(reason == "ArrivalNotAnchorable" for reason in refused.values()), refused
+    assert set(refused) == {"anaphylaxis_63m_betablocked", "bradycardia_avb3_78f",
+                            "trauma_limb_hemorrhage_27m", "trauma_hemothorax_41m"}
+    no_anclan = {case for case, reason in refused.items() if reason == "ArrivalNotAnchorable"}
+    no_corren = {case for case, reason in refused.items() if reason == "UnresolvedBoundary"}
+    assert no_anclan == {"anaphylaxis_63m_betablocked", "bradycardia_avb3_78f"}, refused
+    assert no_corren == {"trauma_limb_hemorrhage_27m", "trauma_hemothorax_41m"}, refused
+    assert no_anclan | no_corren == set(refused), refused     # ninguna tercera razón escondida

@@ -394,6 +394,19 @@ EJE_CLINICO: dict = {
                                 "presentación es exactamente la frontera que el mandato reserva, y **no** hay "
                                 "ninguna magnitud que calibrar en ella: no entra en las magnitudes pendientes "
                                 "porque no hay ningún número que elegir, sólo una frontera que juzgar"),
+    # *[2026-12-31, `TD-1100`: las tres filas de la rama `phase-14-next-family`.]*
+    "C-D32": (MAGNITUDES, "«dónde se sienta un arribo hipovolémico de trauma en la curva de precarga»: la región "
+                          "está declarada con tres testigos y **ninguno elegido**, y el efecto de elegir está "
+                          "medido en unos 95 mmHg al minuto 4; elegir el testigo es elegir un punto"),
+    "C-D33": (AMBAS_CLINICAS, "pide dos cosas a la vez, y la propia fila las separa: (a) un escritor de agua "
+                              "pulmonar exige una **magnitud** que nadie ha fundamentado —la velocidad de "
+                              "reexpansión— y (b) declarar que el mapeo cubre la pérdida y **no** la compresión es "
+                              "un **juicio clínico** sobre una limitación, no un número"),
+    "C-D34": (REVISION_CLINICA, "que el núcleo detenga un arribo de trauma sin tratar **es la enfermedad**, y lo "
+                                "que la fila pide es juzgarlo: declarar la regla de colapso elegiría las dos `TBD` "
+                                "del propio mensaje —umbral y permanencia— y **no se recomienda**, así que lo que "
+                                "queda es un juicio sobre una limitación y, aparte, una decisión arquitectónica "
+                                "sobre el sondeo, que no es una magnitud"),
     "C-L1": (REVISION_CLINICA, "las tres limitaciones están declaradas y lo que falta es que alguien las juzgue; "
                                "`CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue abierta"),
     "F-1b": (MAGNITUDES, "«exige decidir contra qué PO2 de extremo capilar se mide una extracción máxima»"),
