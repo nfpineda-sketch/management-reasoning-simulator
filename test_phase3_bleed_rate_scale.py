@@ -237,15 +237,24 @@ def test_i1_the_verdict_is_B_the_rate_alone_does_not_resolve_and_no_v2_candidate
     assert [item["scenario_id"] for item in stored["items"]] == ["FR-A", "FR-B", "FR-C", "FR-D", "FR-E", "FR-F", "FR-G"] and stored["record_digest"] == ftr.PINNED_SET_DIGEST
     # ADAPTADO el 2026-12-31 (`TD-907`): el patrón `*V2*` era DEMASIADO ANCHO. Lo que esta línea prohíbe es que se
     # fabricara un candidato V2 de FR-G --y eso lo sigue diciendo `fr_g_v2_candidate["generated"] is False`, y lo dice
-    # de lo medido, no del nombre de un archivo--. El único registro de `docs/revision/` cuyo nombre lleva «V2» es
-    # `PHASE13_HUMAN_REVIEW_PACKAGE_V2.json`, que es la segunda versión de un paquete de revisión de la Fase 13, de
-    # otra línea y de otro propósito, y no un candidato de ésta. Se declara por nombre y por tipo: cualquier OTRO
-    # archivo con «V2», o que ése dejara de ser lo que es, siguen poniendo la prueba roja.
+    # de lo medido, no del nombre de un archivo--.
+    # SEGUNDA ADAPTACIÓN, el 2026-12-31 (`TD-2500`): la lista blanca de UN nombre envejeció **el mismo día** en que se
+    # escribió. A las 03:31 se fijó «el único registro con V2 es `PHASE13_HUMAN_REVIEW_PACKAGE_V2.json`»; a las 20:47
+    # otra línea selló `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json`, que es el paquete de revisión de la Fase 10 y no un
+    # candidato de nada, y la guarda se puso roja por un registro ajeno. Entretanto, a las 07:20, una línea hermana
+    # había escrito la forma que NO envejece --`test_stage_scope.v2_records_that_are_a_candidate_of`, que mide lo que
+    # el registro **dice ser**: el escenario en su nombre, o su `record_type` declarándose candidato de él-- y nadie la
+    # usaba. Es la que se usa aquí. QUÉ PROTEGÍA ANTES: que `docs/revision/` tuviera exactamente un archivo con «V2» en
+    # el nombre. QUÉ PROTEGE AHORA: que ninguno de los que haya sea un candidato V2 de FR-G, por cualquiera de las dos
+    # formas de serlo. Sigue mordiendo --el control positivo está en `test_stage_scope.test_a5`-- y deja de romperse
+    # cuando otra línea sella un «V2» por otra razón, que es lo que esta guarda nunca quiso decir.
+    import test_stage_scope as scope
     con_v2 = sorted(path.name for path in REVISION.glob("*V2*"))
-    assert con_v2 == ["PHASE13_HUMAN_REVIEW_PACKAGE_V2.json"], con_v2
-    ajeno = json.loads((REVISION / con_v2[0]).read_text(encoding="utf-8"))
-    assert ajeno["record_type"] == "PHASE13_HUMAN_REVIEW_PACKAGE", ajeno["record_type"]
-    assert "CANDIDATE" not in ajeno["record_type"], ajeno["record_type"]
+    assert con_v2, "sin ningún registro con «V2» en el nombre esta comprobación no mide nada"
+    assert scope.v2_records_that_are_a_candidate_of("FR-G", REVISION) == [], con_v2
+    for nombre in con_v2:
+        ajeno = json.loads((REVISION / nombre).read_text(encoding="utf-8"))
+        assert "CANDIDATE" not in str(ajeno.get("record_type") or ""), (nombre, ajeno.get("record_type"))
 
 
 # -- nothing human was reinterpreted, nothing executable moved -------------------------------------------------------------------------------------------

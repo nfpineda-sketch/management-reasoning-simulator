@@ -456,12 +456,26 @@ def test_j2_un_diff_que_no_toca_ningun_lector_no_lo_pide(ruta, por_que):
     assert vb.BLOQUE_LECTORES not in vb.bloques_para((ruta,)), (ruta, por_que)
 
 
-def test_j3_el_bloque_de_lectores_corre_las_siete_comprobaciones_y_el_arnes_por_caso():
-    """Y lo que corre es lo que mide: la primitiva de las siete, y el arnés del que se generalizó."""
+def test_j3_el_bloque_de_lectores_corre_todas_las_comprobaciones_y_el_arnes_por_caso():
+    """Y lo que corre es lo que mide: la primitiva de las comprobaciones, y el arnés del que se generalizó.
+
+    *[`TD-2500`, 2026-12-31: esta guarda fijaba la CIFRA siete, y el 2026-12-31 a las 16:03 otra línea añadió la
+    **octava** comprobación que el apartado 26 del mandato pide («demostrar que el mecanismo heredado correspondiente
+    dejó de gobernar el dominio transferido»), con su sucesión declarada y sin borrar las siete. La guarda se puso roja
+    por un crecimiento que el mandato ordenó. QUÉ PROTEGÍA ANTES: que las comprobaciones fueran siete y que cada una
+    tuviera su verificador. QUÉ PROTEGE AHORA: que **cada** comprobación declarada tenga su verificador y ninguna
+    sobre --la mitad que de verdad importa, porque es la que impide que el bloque prometa algo que no corre-- y que
+    las siete del mandato anterior sigan siendo **el prefijo** de la lista, que es lo que una sucesión declarada
+    significa. Una comprobación nueva sin verificador, o un verificador sin comprobación, o reordenar las siete, la
+    siguen poniendo roja; fijar la cifra no añadía nada que esto no diga.]*
+    """
     assert vb.CONTENIDO[vb.BLOQUE_LECTORES] == ("test_real_session_integration.py",
                                                 "test_candidate_lab_witness_reach.py")
     import test_real_session_integration_analysis as rsi
-    assert len(rsi.COMPROBACIONES) == 7 and set(rsi.CHECKERS) == set(rsi.COMPROBACIONES)
+    assert set(rsi.CHECKERS) == set(rsi.COMPROBACIONES)
+    assert rsi.COMPROBACIONES[:7] == rsi.COMPROBACIONES_DE_LAS_SIETE
+    assert len(rsi.COMPROBACIONES) >= len(rsi.COMPROBACIONES_DE_LAS_SIETE) == 7
+    assert len(set(rsi.COMPROBACIONES)) == len(rsi.COMPROBACIONES), rsi.COMPROBACIONES
     ordenes = vb.ordenes(("runtime_shadow.py",))
     assert any("test_real_session_integration.py" in o for o in ordenes), ordenes
 

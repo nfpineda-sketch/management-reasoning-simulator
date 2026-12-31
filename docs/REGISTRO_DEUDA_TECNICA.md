@@ -18632,3 +18632,64 @@ sobrevive al primer archivo es de **proceso**, no del árbol: nada en `docs/revi
 **Lo que lo cerraría**: encontrar qué deja puesto el primer archivo y, o bien restaurarlo, o bien hacer que la
 condición de la vista previa se lea en el momento de comparar y no se herede. Es la misma familia que `TD-1904` y que
 la nota de contaminación entre archivos de esta tanda: un rojo que depende de con quién se corre.
+
+---
+
+## `TD-2500` · Las seis rojas de la corrida `53038495025`: una por archivo, ninguna de contaminación
+
+**Estado: cerrada (reparadas las seis).** Rama `phase-14-six-reds`, sobre el candidato
+`01f1b54a7505b5e0c40705421d80a0f9247a525b`. Las seis se reprodujeron **antes de tocar nada**, y cada una se corrió
+además **en proceso propio**: las seis fallan también solas, así que **ninguna es contaminación entre archivos** (no
+son de la familia de `TD-2410`). Las seis fallan igual **con y sin** vista previa en el árbol base, de modo que la
+vista previa no es lo que las pone rojas.
+
+| prueba | causa raíz medida | clasificación |
+|---|---|---|
+| `test_transitional_retirement::test_e1` | el diff iba de la cabeza base de la línea al árbol de **hoy**; desde `d20bc296` la única ruta prohibida que el árbol movió es `runtime_authority.py`, y la movió la línea de la sustitución efectiva (P14-SUB) el 2026-12-31 a las 15:38 y 17:37, con autorización. En el rango **propio** de la línea (`d20bc296..0ea7337e`, nueve archivos) no hay ninguna ruta prohibida | guarda cuyo alcance se rompió al integrar; no es un defecto del producto |
+| `test_heart_rate_three_rates::test_b5` | asentaba el defecto de `TD-982` («`'MirroredAction' object is not iterable`»), que **otra línea reparó** el 2026-12-31 a las 18:13. Los cuatro casos de bradicardia ya leen la orden compartida y pasaron a `cases_where_the_order_is_inert` (de 11 a 15) | obsoleta por una reparación anterior → **invertida** |
+| `test_phase3_bleed_rate_scale::test_i1` | lista blanca de **un** nombre para `docs/revision/*V2*`, fijada a las 03:31; a las 20:47 otra línea selló `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json`, que es un paquete de revisión de la Fase 10 y no un candidato de nada | regresión de una integración de hoy sobre una guarda que cuenta un conjunto que crece |
+| `test_phase3_joint_feasibility::test_h1` | la misma lista blanca, copiada en el segundo arnés por la misma línea | ídem |
+| `test_phase5_second_specialty_readiness::test_b1` | la copia volteaba sólo `document_state` y dejaba dentro del documento `verified_on: 'not verified'`; la compuerta nueva del 2026-12-31 a las 17:43 exige fecha AAAA-MM-DD y firma, y rechazó con razón una verificación que el propio documento niega | la **simulación** de la prueba estaba incompleta; la compuerta es correcta |
+| `test_verification_blocks::test_j3` | fijaba la cifra **siete**; el apartado 26 del mandato añadió la **octava** comprobación el 2026-12-31 a las 16:03, con su sucesión declarada | regresión de una integración de hoy sobre una cifra que el mandato ordenó crecer |
+
+**Ninguna guarda se aflojó, y de cada una se dice qué protegía y qué protege.** No se introdujo ningún `skip`,
+`xfail`, deselección, tolerancia ni normalización, no se regeneró ningún registro sellado y los trece controles
+negativos siguen dando lo mismo con y sin vista previa.
+
+### `TD-2501` · La regla del candidato V2 se escribió **dos veces el mismo día**, y la general quedó sin un solo uso
+
+**Estado: cerrada en la dirección útil (la general pasa a usarse y gana su control); queda la nota de proceso.**
+
+Medido sobre el historial, con hora: a las **03:31** la línea de los cinco pines (`4d6e6f45`) sustituyó
+`not list(REVISION.glob("*V2*"))` por una lista blanca de **un** nombre en los dos arneses; a las **07:20** una línea
+hermana (`98caf9b5`) escribió en `test_stage_scope.py` la forma que **no** envejece —
+`v2_records_that_are_a_candidate_of`, que mide lo que el registro *dice ser*: el escenario en su nombre, o su
+`record_type` declarándose candidato de él — y **nadie la usaba**: `grep` daba un solo acierto, su propia definición, y
+**ningún control** medía si muerde. A las **20:47** (`11dc5aa5`) se selló el segundo «V2» y la lista blanca se rompió a
+las diecisiete horas de escribirse.
+
+Cerrado así: los dos arneses usan ahora la regla general, y `test_stage_scope::test_a5` es su control positivo — sobre
+el árbol real no señala ninguno de los dos registros que hoy llevan «V2» por otra razón, y sobre un directorio de
+prueba señala **las dos** formas de fabricar un candidato, la del nombre y la del `record_type`.
+
+**Lo que queda, y no es de código:** dos líneas de la misma jornada repararon el mismo problema de dos maneras válidas
+y ninguna supo de la otra. Es la misma clase que la nota de integración de `TD-2406` / `TD-2454`. No se propone un
+mecanismo: es una decisión de quien reparte el trabajo.
+
+### `TD-2502` · Cuarta vez que una guarda de «esta línea no tocó X» envejece al integrarse
+
+**Estado: cerrada para esta guarda; declarada para las que quedan.**
+
+La forma `git diff --name-only <base-de-la-etapa> == []` afirma «esta línea no tocó X» y mide «nadie tocó X desde que
+esta línea se abrió». Las dos frases coinciden sólo hasta que la línea se integra. Ya pasó con `TD-764` (`2026-12-30`),
+`TD-891` y `TD-1050` (`2026-12-31`), y ésta es la cuarta.
+
+Censo de hoy, medido sobre los `test_*.py` del árbol: **tres** arneses usan ya la forma del **rango propio**
+(`BASE..STAGE_HEAD`) — `test_laboratory_write_site.py`, `test_phase10_bleeding_kinetics.py` y, desde este cambio,
+`test_transitional_retirement.py` —; **dos** fijan una base contra el árbol de hoy pero la median con la regla del
+linaje de `test_stage_scope` (`test_perfusion_grant.py`, `test_perfusion_authority_domain.py`), que es la otra forma
+que no envejece; y el resto diffea contra `"HEAD"`, que mide ediciones sin commitear y no envejece con la jornada.
+
+**Lo que lo cerraría del todo**: que la pieza del rango propio viva también en `test_stage_scope` en vez de copiarse,
+como ya vive la del árbol de hoy. No se hace aquí porque son tres llamadas con tres bases distintas y el encargo de
+esta línea son las seis rojas; queda nombrado para quien toque la cuarta.

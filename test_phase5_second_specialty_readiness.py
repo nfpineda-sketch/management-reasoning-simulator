@@ -59,9 +59,35 @@ def test_b1_verificado_el_documento_el_camino_entero_corre_sin_cambiar_un_modulo
 
     Se cambia el estado **en una copia** y se recorre el camino hasta el taller. Ninguna línea de ningún módulo se
     toca: si hiciera falta tocar alguna, esta prueba fallaría aquí.
+
+    *[`TD-2500`, 2026-12-31: la simulación de «alguien verificó el documento» estaba INCOMPLETA, y el 2026-12-31 a las
+    17:43 otra línea lo hizo notar al exigir que una declaración que afirma `VERIFIED` diga **quién** la verificó y
+    **cuándo**, con la fecha en AAAA-MM-DD. La copia volteaba sólo `document_state` y dejaba dentro del documento el
+    `verified_on: 'not verified'` y el `verified_by: 'nobody: ...'` que el marco provisional declara de sí mismo: es
+    decir, afirmaba una verificación que el mismo documento negaba, y la compuerta la rechazó con razón. No es el
+    producto el que falla; es la copia la que no simulaba una verificación. QUÉ PROTEGÍA ANTES: que con el estado en
+    `VERIFIED` el camino entero corriera sin tocar un módulo. QUÉ PROTEGE AHORA: eso mismo, declarando la verificación
+    **como el repositorio la exige de cualquiera** --estado, firma y fecha, igual que el marco de referencia, que trae
+    `2026-09-13` y `competency_mapping.SOURCES`--, y además la compuerta nueva: voltear sólo el estado se **rechaza**,
+    nombrando la razón. Si algo distinto del documento bloqueara el camino, esta prueba lo seguiría diciendo aquí.]*
     """
+    # La compuerta nueva, primero: un estado volteado a mano, sin firma ni fecha, NO es una verificación.
+    a_medias = copy.deepcopy(dict(programas[PROVISIONAL[0]]))
+    a_medias["document_state"] = cp.VERIFIED
+    assert cp.may_read_evidence(a_medias["document_state"]) is True, "el estado, por sí solo, sí permite leer"
+    import curricular_sources as cs
+    with pytest.raises(cs.CurricularSourceError) as rechazo:
+        cp.framework_of(a_medias, training_stage="PGY2")
+    assert "verified_on" in str(rechazo.value), str(rechazo.value)
+
+    # Y ahora la verificación declarada entera, en una copia local y rotulada por lo que es: ninguna verificación real
+    # ocurre aquí, y `test_b2` comprueba que el registro sigue diciendo provisional.
     copia = copy.deepcopy(dict(programas[PROVISIONAL[0]]))
     copia["document_state"] = cp.VERIFIED
+    copia["document"] = dict(copia["document"]) | {
+        "document_state": cp.VERIFIED, "verified_on": "2026-12-31",
+        "verified_by": "la copia local de esta prueba: NINGUNA verificación documental real ocurrió"}
+    assert cp.verification_date_problem(copia["document"]["verified_on"]) is None
     assert cp.may_read_evidence(copia["document_state"]) is True
 
     # El marco se arma para una etapa, que es el paso que la lectura curricular necesita.

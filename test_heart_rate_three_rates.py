@@ -154,20 +154,45 @@ def test_b4_reanimacion_y_recuperacion_la_compensada_se_devuelve_por_la_via_de_d
     assert course[h.RESUSCITATION]["rows"][0][h.BASAL] == course[h.RESUSCITATION]["rows"][-1][h.BASAL] == 68.0
 
 
+#: Los cuatro casos de la familia que `TD-982` dejaba sin leer la orden compartida. Ver `test_b5`.
+BRADICARDIA = ("bradycardia_avb3_78f", "bradycardia_bb_54f", "bradycardia_ccb_68m", "bradycardia_hyperk_63m")
+
+
 def test_b5_siete_casos_recuperan_y_de_los_demas_se_dice_por_que_no(regimes):
-    """Un régimen que no ocurre se **declara**: ni se cuenta como medido ni se deja en silencio."""
+    """Un régimen que no ocurre se **declara**: ni se cuenta como medido ni se deja en silencio.
+
+    *[`TD-2500`, 2026-12-31: INVERTIDA, porque una reparación anterior cerró lo que medía. Esta prueba asentaba el
+    defecto de `TD-982` --la familia de la bradicardia era la única de las diez registradas que leía cada evento
+    espejado como un diccionario, así que cualquier orden compartida moría con `'MirroredAction' object is not
+    iterable`-- y lo reparó otra línea el 2026-12-31 a las 18:13, leyendo por atributo como hacen las otras nueve. Así
+    que `cases_whose_family_cannot_read_the_shared_order` es hoy `{}` y los cuatro casos pasaron a
+    `cases_where_the_order_is_inert`, que subió de 11 a 15. Borrarla perdería lo que protege; se invierte para que mida
+    la conducta nueva. QUÉ PROTEGÍA ANTES: que de la familia que NO podía leer la orden se midiera el deterioro y se
+    declararan por su nombre los dos regímenes que no ocurrían. QUÉ PROTEGE AHORA: que **ninguna** familia registrada
+    deje de leer la orden compartida --si una volviera a no leerla, el diccionario deja de estar vacío y la nombra--,
+    que los cuatro casos se declaren con la clase honesta (la orden se lee y **no mueve nada**: inerte, ni contada como
+    reanimación ni callada) y que la reparación **no movió ninguna cifra de ningún paciente**, que es lo que de verdad
+    había que comprobar de ella: la compensada de los cuatro es exactamente la de antes.]*
+    """
     assert len(regimes["cases_that_recover_after_the_order"]) == 7
-    # La familia que no sabe leer la orden compartida: su deterioro SÍ se mide, los otros dos no.
-    cannot = regimes["cases_whose_family_cannot_read_the_shared_order"]
-    assert set(cannot) == {"bradycardia_ccb_68m", "bradycardia_avb3_78f", "bradycardia_bb_54f",
-                           "bradycardia_hyperk_63m"}
-    assert all("not iterable" in reason for reason in cannot.values()), "el defecto previo de `TD-982`"
-    brady = h.regimes("bradycardia", "bradycardia_ccb_68m")
-    assert brady["regimes_measured"] == (h.DETERIORATION,)
-    assert brady[h.DETERIORATION]["compensated_first"] == pytest.approx(9.9823, abs=5e-5)
+    # Ninguna familia registrada se queda sin leer la orden compartida: el defecto de `TD-982`, cerrado.
+    assert regimes["cases_whose_family_cannot_read_the_shared_order"] == {}, (
+        "si una familia volviera a no leer la orden espejada, aparecería aquí con su error")
     # Y la orden que la familia SÍ lee pero que no mueve nada: inerte, dicho y no disfrazado de reanimación.
-    assert "acs_54m_inferior" in regimes["cases_where_the_order_is_inert"]
-    assert len(regimes["cases_where_the_order_is_inert"]) == 11
+    inerte = regimes["cases_where_the_order_is_inert"]
+    assert "acs_54m_inferior" in inerte
+    assert set(BRADICARDIA) <= set(inerte), inerte
+    assert len(inerte) == 15
+    # La cifra que la reparación NO movió: la misma compensada de antes, caso por caso, y ahora con los tres
+    # regímenes medidos en vez de uno declarado y dos ausentes.
+    antes = {"bradycardia_avb3_78f": 0.0, "bradycardia_bb_54f": 8.6917, "bradycardia_ccb_68m": 9.9823,
+             "bradycardia_hyperk_63m": 7.9540}
+    for caso in BRADICARDIA:
+        brady = h.regimes("bradycardia", caso)
+        assert brady["intervention_error"] is None, caso
+        assert brady["regimes_measured"] == h.REGIMES, caso
+        assert brady[h.DETERIORATION]["compensated_first"] == pytest.approx(antes[caso], abs=5e-5), caso
+        assert brady[h.RESUSCITATION]["the_order_changed_the_course"] is False, caso
 
 
 # == C · la intrínseca inferida: un candidato explícito, rotulado por lo que es ===============================

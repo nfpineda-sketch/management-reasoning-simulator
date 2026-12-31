@@ -201,6 +201,26 @@ def v2_records_that_are_a_candidate_of(scenario: str, revision=None) -> list:
             culpables.append(path.name)
     return culpables
 
+
+def test_a5_la_regla_del_candidato_v2_no_senala_nada_hoy_y_senala_las_dos_formas():
+    """*[`TD-2500`, 2026-12-31]* El control que faltaba: esta regla se escribió el 2026-12-31 y **nadie la usaba**,
+    así que nada medía si muerde. Sobre el árbol real no señala ninguno de los registros que hoy llevan «V2» en el
+    nombre por otra razón, y sobre un directorio de prueba señala las dos formas de fabricar un candidato: el nombre
+    y el `record_type` declarado."""
+    import json
+    import tempfile
+    assert sorted(path.name for path in (ROOT / "docs" / "revision").glob("*V2*")), (
+        "sin ningún registro con «V2» en el nombre el control no mide nada")
+    assert v2_records_that_are_a_candidate_of("FR-G") == []
+    with tempfile.TemporaryDirectory() as carpeta:
+        prueba = pathlib.Path(carpeta)
+        (prueba / "UN_PAQUETE_AJENO_V2.json").write_text(json.dumps({"record_type": "UN_PAQUETE_AJENO"}),
+                                                         encoding="utf-8")
+        assert v2_records_that_are_a_candidate_of("FR-G", prueba) == []
+        (prueba / "FR_G_V2_CANDIDATE.json").write_text(json.dumps({"record_type": "X"}), encoding="utf-8")
+        (prueba / "OTRO_V2.json").write_text(json.dumps({"record_type": "FR_G_V2_CANDIDATE"}), encoding="utf-8")
+        assert v2_records_that_are_a_candidate_of("FR-G", prueba) == ["FR_G_V2_CANDIDATE.json", "OTRO_V2.json"]
+
 # == 3 · «las fuentes del núcleo son las de mi etapa más lo que el linaje declara» =================================
 
 def sources_added_since(version_id: str) -> tuple:

@@ -427,7 +427,14 @@ RANGOS_RESERVADOS = {
     # `problemas_de_asignacion()` exige lo mismo de cada mitad.
     (2400, 2449): "phase-14-eleven-reds",   # reclamado al abrir: TD-2401..TD-2410 son suyas
     (2450, 2499): "phase-14-opioid-transmission",   # reclamado al abrir: TD-2450..TD-2454 son suyas
-    (2500, 2599): None,
+    # `TD-2500`: el tramo del 2500 se parte en dos mitades de cincuenta por la misma razón medida que el del 1600
+    # (`TD-1651`), el del 1700, el del 1800, el del 1900, el del 2250 y el del 2400: así se repartió la jornada del
+    # 2026-12-31, y el encargo de la línea de las seis rojas reservó expresamente `TD-2500` a `TD-2549`, no los cien
+    # enteros. Partir no afloja nada, porque `problemas_de_asignacion()` exige lo mismo de cada mitad, y deja la mitad
+    # alta libre para la línea siguiente en vez de reclamar números de otra. No hace falta añadir un tramo nuevo:
+    # `(2550, 2599)` sigue libre y por encima del mayor declarado, así que `siguiente_tramo_libre()` tiene qué ofrecer.
+    (2500, 2549): "phase-14-six-reds",   # reclamado al abrir: TD-2500..TD-2502 son suyas
+    (2550, 2599): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

@@ -17,6 +17,10 @@ AQUI = Path(__file__).resolve().parent
 #: La cabeza desde la que se abrió esta línea. El «antes» del detector se mide sobre un árbol de verdad cuando hay
 #: uno a mano, y la prueba se salta —declarándolo— cuando no lo hay, en vez de fingir que midió.
 CABEZA_BASE = "d20bc296"
+#: La cabeza PROPIA de esta línea: su último commit antes de integrarse. Con `CABEZA_BASE` delimita el rango
+#: inmutable de lo que esta línea hizo, que es de lo único que un título que dice «este ciclo» puede responder.
+#: *[`TD-2500`, 2026-12-31]*
+CABEZA_ETAPA = "0ea7337e"
 
 
 # -- A · las dos clases están separadas, y no se mezclan en el conteo ----------------------------------------------
@@ -308,19 +312,50 @@ def test_d5_la_cifra_heredada_sigue_en_cero_y_este_ciclo_no_la_toco():
 
 # -- E · este ciclo no tocó nada de lo prohibido ---------------------------------------------------------------------
 
+#: Lo que el encargo de esta línea prohíbe tocar. Se mide en dos piezas; ver `test_e1`.
+PROHIBIDOS = ("clinical_core/", "validation/", "family_parser.py", "active_order_context.py", "family_engine.py",
+              "clinical_cases.py", "cognitive_generator.py", "runtime_authority.py", "perfusion_view/grant.py",
+              "runtime_pressure_snapshot.py", "runtime_tone_snapshot.py", "docs/PHASE14_FOTO_ANTES_GI.json")
+#: De esa lista, lo que ninguna línea puede mover **sobre el árbol de hoy** y que `test_stage_scope` no cubre ya por
+#: su cuenta (el núcleo por el linaje, `validation/`, el lector, el motor y el banco por congelados).
+CONGELADO_ADEMAS = ("perfusion_view/grant.py", "runtime_pressure_snapshot.py", "runtime_tone_snapshot.py",
+                    "docs/PHASE14_FOTO_ANTES_GI.json")
+
+
 def test_e1_no_se_toco_el_nucleo_ni_el_lector_ni_ninguna_concesion():
+    """*[`TD-2500`, 2026-12-31: el diff iba de la cabeza base al árbol de HOY, y el título dice «este ciclo». Una vez
+    integrada la línea, ese rango contiene el trabajo de **todas** las demás, así que la guarda señalaba como propio lo
+    ajeno: hoy señalaba `runtime_authority.py`, que cambió el 2026-12-31 a las 15:38 y a las 17:37 por la línea de la
+    sustitución efectiva (P14-SUB, apartado 3 del mandato), con todo derecho y con su bandera apagada por omisión.
+    Medido: en el rango PROPIO de esta línea (`d20bc296..0ea7337e`, nueve archivos) no hay **ninguna** ruta prohibida, y
+    desde `d20bc296` la única de la lista que el árbol movió es ésa.
+    QUÉ PROTEGÍA ANTES: que ninguna ruta prohibida apareciera en el diff de la cabeza base al árbol de hoy --lo que, ya
+    integrada la línea, deja de ser una afirmación sobre esta línea--. QUÉ PROTEGE AHORA, en dos piezas que muerden las
+    dos: (1) el rango propio e inmutable de la línea no toca ninguna ruta prohibida, ni una; (2) sobre el árbol de hoy,
+    la regla de `test_stage_scope` --nada congelado se movió, toda ruta del núcleo está declarada por el linaje, ningún
+    registro sellado se reescribió ni se borró-- más las concesiones y las instantáneas que esa regla no nombra. Lo
+    único que pierde la protección sobre el árbol entero es `runtime_authority.py`, que es exactamente la ruta que otra
+    línea cambió con autorización; sigue protegida sobre el rango propio.]*"""
     import subprocess
-    salida = subprocess.run(["git", "diff", "--name-only", CABEZA_BASE], capture_output=True, text=True,
-                            cwd=str(AQUI)).stdout
-    tocados = [linea for linea in salida.split() if linea]
-    assert tocados, "la comparación con la cabeza base tiene que ver algo, o no está midiendo"
-    prohibidos = ("clinical_core/", "validation/", "family_parser.py", "active_order_context.py", "family_engine.py",
-                  "clinical_cases.py", "cognitive_generator.py", "runtime_authority.py", "perfusion_view/grant.py",
-                  "runtime_pressure_snapshot.py", "runtime_tone_snapshot.py",
-                  "docs/PHASE14_FOTO_ANTES_GI.json")
-    for ruta in tocados:
-        for prohibido in prohibidos:
+
+    import test_stage_scope as scope
+
+    def tocadas(*rango):
+        hecho = subprocess.run(["git", "diff", "--name-only", *rango], capture_output=True, text=True, cwd=str(AQUI))
+        if hecho.returncode != 0:
+            pytest.skip(f"la cabeza {' '.join(rango)} no está en este clon: {hecho.stderr[:120]}")
+        return [linea for linea in hecho.stdout.split() if linea]
+
+    # (1) el rango propio de la línea: inmutable, y es de lo único que el título puede responder
+    propias = tocadas(CABEZA_BASE, CABEZA_ETAPA)
+    assert propias, "el rango propio tiene que ver algo, o no está midiendo"
+    for ruta in propias:
+        for prohibido in PROHIBIDOS:
             assert not (ruta == prohibido or ruta.startswith(prohibido.rstrip("/") + "/")), ruta
+
+    # (2) el árbol de hoy: la regla que no envejece con la etapa que otra línea abra, y las concesiones
+    assert scope.problems(CABEZA_BASE, extra_frozen=CONGELADO_ADEMAS) == [], scope.drift(
+        CABEZA_BASE, extra_frozen=CONGELADO_ADEMAS)
 
 
 def test_e2_la_capa_sigue_sin_ser_alcanzable_por_la_aplicacion():
