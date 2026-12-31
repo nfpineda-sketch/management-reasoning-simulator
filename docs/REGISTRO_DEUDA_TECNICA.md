@@ -17547,3 +17547,40 @@ la llegada» estará leyendo un número de otro perfil.
 
 **Lo que lo cerraría**: cerrar `TD-680` —que el módulo pida el punto comprometido— y volver a medir la deuda
 reproductora contra él, sabiendo que bajo el techo de 60 **no existe** (`TD-2300`).
+
+## TD-2307 — El exceso de lactato de llegada de GI es la coordenada peor fundamentada de `D0`, y una de sus dos razones es una métrica
+
+**Estado: abierta, declarada por la propia línea que la seleccionó. No es un defecto encontrado: es una debilidad
+publicada para que nadie la lea como si estuviera resuelta.**
+
+La caracterización de `D0` declara cinco coordenadas por paciente y cuatro tienen un fundamento independiente del
+resultado. La quinta —el exceso de lactato de llegada— tiene **dos** razones, y la segunda no vale sola. Medido en
+`test_gi_arrival_severity_resolution::test_e3`, con los tres niveles de la banda de cada paciente a 60 minutos sin
+tratar:
+
+| caso · nivel | exceso | línea de aclaramiento implicada | lactato | ¿termina por encima de su llegada? |
+|---|---|---|---|---|
+| 57m · **`lower`** (seleccionado) | 2,4 | **2,0** | 4,400 → 4,465 | **sí**, cruza en el minuto 50 |
+| 57m · `midpoint` | 3,4 | 1,0 | 4,400 → 3,830 | no |
+| 57m · `upper` | 3,6 | 0,8 | 4,400 → 3,703 | no |
+| 72f · **`lower`** (seleccionado) | 1,4 | **2,0** | 3,400 → 3,082 | **no** |
+| 72f · `midpoint` | 2,4 | 1,0 | 3,400 → 2,447 | no |
+| 72f · `upper` | 2,6 | 0,8 | 3,400 → 2,320 | no |
+
+**La razón que vale**: el nivel `lower` del exceso es el extremo **superior** de la línea de aclaramiento que la banda
+declara (0,8–2,0 mmol/L), de modo que es la atribución **más conservadora** al mecanismo que se está estudiando: la que
+menos afirma sobre cuánto del lactato de llegada es choque.
+
+**La razón que no vale sola, y que por eso va publicada**: `lower` es también el único nivel con el que el lactato del
+varón no tratado termina por encima del de llegada dentro del encuentro. El apartado 24 del mandato prohíbe elegir un
+parámetro «exclusivamente porque mejora una métrica», y la forma de no hacerlo es decir las dos razones en vez de
+quedarse con la que suena mejor.
+
+**Por qué es débil, medido y no supuesto.** Una línea de base situada exactamente en el límite superior de lo normal en
+**los dos** pacientes es, ella misma, una suposición que ningún caso declara; y para un varón con PAM 65, relleno de 5
+s y VCI casi colapsada probablemente **subestima** cuánto de sus 4,4 mmol/L es choque, que es el sentido contrario al
+que un lector esperaría de una elección «conservadora». Además la selección **no rescata** a la paciente de 72 años:
+ningún nivel de su banda termina por encima de su llegada en 60 minutos (`TD-2303`).
+
+**Lo que lo cerraría**: una decisión clínica sobre cuánto del lactato de llegada de cada uno de los dos pacientes es
+atribuible al choque, que es exactamente lo que la banda dice que el caso no declara. No se inventa aquí.

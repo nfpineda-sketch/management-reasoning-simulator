@@ -532,6 +532,57 @@ def debt_readings() -> dict:
             "is_not": IS_NOT}
 
 
+def lactate_excess_levels() -> dict:
+    """El nivel del exceso de lactato de llegada, con **los tres** medidos y el fundamento de la selección dicho entero.
+
+    Es la coordenada peor fundamentada de la caracterización y eso va escrito, no insinuado. La banda es «el lactato de
+    llegada menos una línea de aclaramiento de no-choque de 0,8 a 2,0 mmol/L, que el caso no declara», de modo que el
+    nivel `lower` del exceso corresponde al extremo **superior** de esa línea: es la atribución **más conservadora** al
+    mecanismo que se está estudiando, la que menos afirma. Ése es el fundamento independiente.
+
+    Y hay una segunda razón que **no se oculta**: `lower` es también el único nivel con el que el lactato del varón no
+    tratado termina por encima del de llegada dentro del encuentro. Decirlo es obligatorio: elegir un parámetro
+    «exclusivamente porque mejora una métrica» está prohibido, y la forma de no hacerlo es publicar las dos razones y
+    el nivel de incertidumbre, no quedarse con la que suena mejor.
+    """
+    _, _, derived, gi_reference, _ = _mods()
+    rows = {}
+    for case in CASES:
+        band = gi_reference.case_bands(case)["arrival_lactate_excess"]
+        entries = {}
+        for level in ("lower", "midpoint", "upper"):
+            trajectory, anchors, profile = _course(case, minutes=HORIZON, lactate=level)
+            series = [derived.derive(state, anchors, profile).lactate for state in trajectory.states]
+            entries[level] = {
+                "arrival_lactate_excess": getattr(band, level),
+                "implied_clearance_baseline": anchors.lactate - getattr(band, level),
+                "lactate": [series[0], series[-1]], "shape": mech._shape(series),
+                "ends_above_its_arrival_value": series[-1] > series[0] + 1e-9,
+                "minute_it_crosses_its_arrival_value": next(
+                    (i for i, value in enumerate(series) if value > series[0] + 1e-9), None)}
+        rows[case] = {
+            "band": {"lower": band.lower, "midpoint": band.midpoint, "upper": band.upper, "units": band.units,
+                     "status": band.status, "rationale": band.rationale},
+            "levels": entries, "selected": SELECTED_LACTATE_LEVEL[case],
+            "levels_that_end_above_arrival": [level for level, entry in entries.items()
+                                              if entry["ends_above_its_arrival_value"]],
+        }
+    return {"record_type": "GI_D0_LACTATE_EXCESS_LEVELS", "cases": rows,
+            "independent_ground": "the lower level of the excess is the upper end of the clearance baseline the band "
+                                  "declares, so it is the most conservative attribution to the mechanism under study: "
+                                  "it claims the least about how much of the arrival lactate is shock",
+            "the_other_reason_said_openly": "lower is also the only level at which the untreated 57-year-old's "
+                                           "lactate ends above its arrival value inside the encounter. That alone "
+                                           "would not be a ground --choosing a parameter because it improves a "
+                                           "metric is forbidden-- and it is published instead of hidden",
+            "how_weak_it_is": "this is the weakest-grounded coordinate of the characterization. A basal lactate at "
+                              "exactly the upper limit of normal in BOTH patients is itself an assumption, and for a "
+                              "man with MAP 65 and a refill of 5 s it probably understates how much of his 4.4 is "
+                              "shock. No level of the 72-year-old's band ends above her arrival value within 60 "
+                              "minutes, so the selection does not rescue her: TD-2303 states that and stays open.",
+            "is_not": IS_NOT}
+
+
 # -- 7. la frecuencia: intrínseca, observada e incremento -----------------------------------------------------------
 
 def chronotropic_decomposition() -> dict:
@@ -994,6 +1045,7 @@ def everything() -> dict:
         "candidates_currency": candidates_currency(), "arrival_is_not_basal": arrival_is_not_basal(),
         "fifteen_quantities": fifteen_quantities(), "delivery_first": delivery_first(),
         "the_family_number_objection": the_family_number_objection(),
+        "lactate_excess_levels": lactate_excess_levels(),
         "reserve_second": reserve_second(), "debt_readings": debt_readings(),
         "chronotropic_decomposition": chronotropic_decomposition(),
         "intrinsic_respiratory_rate_choice": intrinsic_respiratory_rate_choice(),

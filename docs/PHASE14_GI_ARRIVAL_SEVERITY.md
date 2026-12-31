@@ -23,8 +23,8 @@ No amplía ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`),
 
 **Dónde está la medición.** `test_gi_arrival_severity_resolution_analysis.py` (capa de **sólo lectura**, prefijo
 `test_` a propósito para quedar fuera del censo de módulos raíz, que sigue en **370**) y su arnés
-`test_gi_arrival_severity_resolution.py`, **42 pruebas**, verdes con la vista previa de certificación y sin ella, sin
-ningún `SALTADO`. Huella de la medición: `7dcdfc70bab8cc9f4cc3542ebf1a7d7ee3dafa3a627b78056a55554c547c0648`.
+`test_gi_arrival_severity_resolution.py`, **43 pruebas**, verdes con la vista previa de certificación y sin ella, sin
+ningún `SALTADO`. Huella de la medición: `a6feb744637baaff8e4fb49633785b90224ef8f789751d37e73b9085f2f71fb2`.
 
 ---
 
@@ -202,6 +202,35 @@ no escondido en un residual. Deuda: `TD-2302`.
 **La prohibición del apartado 6 se cumple y está comprobada**: la deuda seleccionada **no** es ninguno de los valores
 que el lactato implicaría, en ninguno de los dos pacientes.
 
+## 6.1 · El exceso de lactato de llegada: la coordenada peor fundamentada, dicha entera
+
+Es la más débil de las cinco y va escrito, no insinuado. La banda es «el lactato de llegada menos una línea de
+aclaramiento de no-choque de 0,8 a 2,0 mmol/L, que el caso no declara». Los tres niveles, medidos a 60 minutos sin
+tratar:
+
+| caso · nivel | exceso | línea de aclaramiento implicada | lactato | forma | ¿termina por encima de su llegada? |
+|---|---|---|---|---|---|
+| 57m · **`lower`** | **2,4** | **2,0** | 4,400 → **4,465** | U, cruza en el min. 50 | **sí** |
+| 57m · `midpoint` | 3,4 | 1,0 | 4,400 → 3,830 | U, no cruza | no |
+| 57m · `upper` | 3,6 | 0,8 | 4,400 → 3,703 | cae | no |
+| 72f · **`lower`** | **1,4** | **2,0** | 3,400 → **3,082** | U, no cruza | **no** |
+| 72f · `midpoint` | 2,4 | 1,0 | 3,400 → 2,447 | cae | no |
+| 72f · `upper` | 2,6 | 0,8 | 3,400 → 2,320 | cae | no |
+
+**El fundamento independiente**: el nivel `lower` del exceso es el extremo **superior** de la línea de aclaramiento, de
+modo que es la atribución **más conservadora** al mecanismo que se está estudiando: la que menos afirma sobre cuánto
+del lactato de llegada es choque.
+
+**La segunda razón, dicha abiertamente**: `lower` es también el único nivel con el que el lactato del varón no tratado
+termina por encima del de llegada dentro del encuentro. Eso **solo** no sería un fundamento —el apartado 24 prohíbe
+elegir un parámetro «exclusivamente porque mejora una métrica»— y por eso se publica en vez de quedarse con la razón
+que suena mejor.
+
+**Cuán débil es, medido.** Una línea de base situada exactamente en el límite superior de lo normal en **los dos**
+pacientes es, ella misma, una suposición; y para un varón con PAM 65 y relleno de 5 s probablemente **subestima**
+cuánto de sus 4,4 es choque. Y la selección **no rescata** a la paciente de 72 años: **ningún** nivel de su banda
+termina por encima de su llegada en 60 minutos (`TD-2303`). Deuda: `TD-2307`.
+
 ## 7 · Las tres frecuencias, y la cantidad que resulta atar
 
 > «No presentes una frecuencia inferida por ajuste como una medición independiente. No disminuyas artificialmente el
@@ -348,7 +377,9 @@ incertidumbre, y ninguna posición dentro de ella está clínicamente aprobada. 
 ningún caso declara una duración previa al arribo; tres reglas la derivan y discrepan. (3) Una sola observación de
 llegada no separa una frecuencia intrínseca del impulso que ya está encima, ni para el corazón ni para la respiración.
 (4) **La FC de llegada escrita no se reproduce** bajo esta caracterización, y eso es la fila abierta de `C-D1`, no algo
-que ésta cierre.
+que ésta cierre. (5) De las cinco coordenadas, **cuatro tienen un fundamento independiente del resultado y la quinta
+no**: el exceso de lactato de llegada tiene dos razones y la segunda es una métrica, lo cual va publicado y no
+insinuado (§6.1, `TD-2307`).
 
 **Reversibilidad.** Nada ejecutable se encendió: la llegada se declara sobre la **copia de desarrollo no registrada**
 que el repositorio ya construía, cada campo declarado lleva la procedencia `synthetic_probe` —y un control positivo
@@ -368,4 +399,9 @@ pacientes concretos.
 Lo que esta línea **no** cierra y deja medido: la FC de llegada (`TD-2300`, la fila de `C-D1`), la identificabilidad de
 la reserva (`TD-2301`), el desacuerdo de las tres reglas de la deuda (`TD-2302`), la U del lactato de la paciente de 72
 años dentro del encuentro (`TD-2303`), el canal `L` del núcleo (`TD-2304`), el control de la fuente bajo transfusión
-completa (`TD-2305`) y la deuda reproductora publicada medida contra otro perfil (`TD-2306`).
+completa (`TD-2305`), la deuda reproductora publicada medida contra otro perfil (`TD-2306`) y la debilidad del nivel
+del exceso de lactato (`TD-2307`).
+
+**Las entradas de `TD-2150` a `TD-2155` no se tocan.** Pertenecen al tramo reservado de la línea anterior, que sigue
+viva esta misma noche, y el registro no se reescribe hacia atrás: la referencia cruzada va desde las deudas de esta
+línea —`TD-2304` y `TD-2305` nombran a `TD-2153` y `TD-2154` como `PARCIALMENTE_RESUELTA`— y desde este documento.

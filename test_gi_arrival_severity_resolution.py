@@ -233,6 +233,26 @@ def test_e2_el_lactato_no_determina_la_deuda():
     assert "forbids determining the debt from the lactate alone" in row["lactate_is_not_the_debt"]
 
 
+def test_e3_el_nivel_del_exceso_de_lactato_publica_sus_tres_alternativas_y_su_debilidad():
+    """La coordenada peor fundamentada, dicha entera: los tres niveles medidos, las dos razones y la incertidumbre."""
+    row = d0.lactate_excess_levels()
+    for case in CASES:
+        entry = row["cases"][case]
+        assert set(entry["levels"]) == {"lower", "midpoint", "upper"}
+        assert entry["selected"] == "lower"
+        assert entry["band"]["status"] == "CANDIDATE"
+        # El nivel inferior del exceso es el extremo SUPERIOR de la línea de aclaramiento: la atribución más
+        # conservadora al mecanismo que se estudia.
+        baselines = {level: reading["implied_clearance_baseline"] for level, reading in entry["levels"].items()}
+        assert baselines["lower"] == max(baselines.values()), baselines
+    # La segunda razón va publicada, no escondida, y la debilidad también.
+    assert "forbidden" in row["the_other_reason_said_openly"]
+    assert "weakest-grounded coordinate" in row["how_weak_it_is"]
+    # Y no rescata a la paciente de 72 años: ningún nivel de su banda termina por encima de su llegada.
+    assert row["cases"]["gi_bleed_57m"]["levels_that_end_above_arrival"] == ["lower"]
+    assert row["cases"]["gi_bleed_72f"]["levels_that_end_above_arrival"] == []
+
+
 # -- F. la frecuencia: intrínseca, observada e incremento, separadas ---------------------------------------------
 
 def test_f1_ninguna_intrinseca_explorada_reproduce_la_FC_escrita():
