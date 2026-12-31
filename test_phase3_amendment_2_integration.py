@@ -225,7 +225,20 @@ def test_pi2_the_default_off_schema_difference_is_exactly_one_profile_key_and_no
     # `NEW_PROFILE_FIELDS` de su etapa. La cifra NO es lo que la prueba protege —eso sigue abajo, entero— y se deja
     # dicha para que el próximo movimiento siga siendo legible. Esta prueba es ROJA PREVIA a esta deuda (ya lo era en
     # `01e61a07`, antes de la reparación en cascada) y no es una de las 36 de `TD-690`.
-    assert len(profile) == 77 and profile["amendment_2"] is None
+    # *[2026-12-31, `TD-1300`]* Y la OCTAVA la movio de 77 a 78, con la misma forma: UNA regla de etapa en el perfil
+    # comun (`lactate_clearance_adequacy_rule`, UNSET). Es la cuarta vez que esta cifra se re-pinnea sin que nada de lo
+    # que la prueba protege se mueva, asi que deja de escribirse: se DERIVA del perfil que el nucleo declara y queda un
+    # PISO, que es la unica direccion en la que moverse seria un defecto. Que la cifra siga siendo legible se consigue
+    # mejor que con un literal, nombrando de donde sale cada clave nueva: `NEW_PROFILE_FIELDS` de cada etapa.
+    import dataclasses as _dc
+    campos = {f.name for f in _dc.fields(dv.CoreProfile)}
+    # El diccionario es el perfil entero MENOS la unica omision que el propio `to_dict` declara: un lector UNSET de la
+    # Enmienda 3 no se nombra, para que un perfil sin el viaje y digeste exactamente como viajaba. Se exige asi -- la
+    # diferencia exacta, no un `<=` -- para que una omision NUEVA ponga roja esta prueba en vez de pasar inadvertida.
+    assert campos - set(profile) == {"vasoconstrictor_support_to_tone_gain"}, sorted(campos - set(profile))
+    assert set(profile) - campos == set(), sorted(set(profile) - campos)
+    assert len(profile) >= 77, len(profile)
+    assert profile["amendment_2"] is None
     assert len(st.AUXILIARY_FIELDS) == 10 and "systemic_encephalopathy_burden" not in st.AUXILIARY_FIELDS
     state = _all_runs()["gi_bleed_72f/untreated_ig_run"][0]().states[-1]
     assert sorted(state.aux.to_dict()) == sorted(st.AUXILIARY_FIELDS)

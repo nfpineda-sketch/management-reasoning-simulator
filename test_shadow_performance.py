@@ -201,6 +201,30 @@ LEGACY_MS_PER_SIMULATED_MINUTE = 2.5
 #: a los dos lados. Holgura hoy: 5 veces.
 SHADOW_INCREMENT_MS_PER_MIRRORED_MINUTE = 8.0
 
+#: LA VELOCIDAD DE LA MÁQUINA, medida en el mismo proceso, para que G3 sea un techo del TRABAJO y no de la máquina.
+#:
+#: *[`TD-1304`, 2026-12-31: G3 se puso roja en la certificación del nivel 3 (corrida `52903338329`, 9,4327 contra
+#: 8,0) y **no** porque la sombra hiciera más trabajo. Medido en las dos direcciones: (1) en una batería espejada
+#: completa hay **cero** llamadas a cualquier función de la octava enmienda —la etapa que entró entre las dos
+#: corridas—, así que no pudo añadir ni un microsegundo por minuto espejado; (2) este mismo árbol, sin cambiar una
+#: línea, mide entre 1,45 y 3,02 ms/min en seis repeticiones en la máquina de desarrollo, y el ejecutor de la
+#: certificación recorre el motor heredado a ~1,95 ms/min contra los 0,39 sobre los que el techo se calibró: es
+#: **cinco veces más lento**. Un techo en milisegundos absolutos es, por tanto, un pin a la máquina, igual que
+#: `TD-1000` midió para los pines al miembro más nuevo del linaje. La forma que no envejece es la que G1 ya usa y
+#: declara en su propio comentario: **un cociente entre dos costes medidos en el MISMO proceso y en la misma
+#: máquina**, «así que no depende de lo rápida que sea». El denominador es el recorrido heredado, que es el mismo
+#: trabajo sin sombra. No afloja la guarda por dos razones medidas: nunca escala hacia ABAJO (piso 1,0), de modo que
+#: en una máquina a la velocidad de calibración el techo es exactamente el de antes; y no puede dispararse, porque
+#: **G2 acota el denominador** a 2,5 ms/min, así que el factor no pasa de 2,5/0,39 ≈ 6,4 sin que G2 se ponga roja
+#: primero. El control adversarial `test_c2` inyecta su coste escalado por el MISMO factor, de modo que sigue
+#: mordiendo en las dos máquinas; comprobado bajo carga artificial.]*
+LEGACY_MS_AT_CALIBRATION = 0.39
+
+
+def machine_factor(legacy_ms_per_simulated_minute: float) -> float:
+    """Cuántas veces más lento es el recorrido heredado de ESTA máquina que el de la calibración. Nunca baja de 1."""
+    return max(1.0, legacy_ms_per_simulated_minute / LEGACY_MS_AT_CALIBRATION)
+
 #: G4. La latencia percibida por turno. Medido hoy: 25 ms con el núcleo corriendo, 9 ms sin él. El techo está donde
 #: una espera dejaría de ser invisible para quien escribe una orden. Holgura hoy: 10 veces.
 PERCEIVED_LATENCY_S = 0.25
@@ -261,9 +285,13 @@ def test_g2_el_recorrido_heredado_no_se_vuelve_caro(measured):
 
 
 def test_g3_lo_que_la_sombra_anade_no_crece(measured):
+    """*[`TD-1304`]* El techo se escala por la velocidad de la máquina medida en el mismo proceso, nunca hacia abajo."""
     valor = measured["per_unit"]["shadow_increment_ms_per_mirrored_minute"]
-    assert valor <= SHADOW_INCREMENT_MS_PER_MIRRORED_MINUTE, {
-        "medido": valor, "techo": SHADOW_INCREMENT_MS_PER_MIRRORED_MINUTE}
+    factor = machine_factor(measured["per_unit"]["legacy_ms_per_simulated_minute"])
+    assert valor <= SHADOW_INCREMENT_MS_PER_MIRRORED_MINUTE * factor, {
+        "medido": valor, "techo_base": SHADOW_INCREMENT_MS_PER_MIRRORED_MINUTE, "factor_de_maquina": round(factor, 3),
+        "techo": round(SHADOW_INCREMENT_MS_PER_MIRRORED_MINUTE * factor, 3),
+        "heredado_ms_por_minuto": measured["per_unit"]["legacy_ms_per_simulated_minute"]}
 
 
 def test_g4_la_latencia_percibida_por_turno_sigue_siendo_invisible(measured):
@@ -320,6 +348,9 @@ def encounter_increment_per_mirrored_minute(burn_s_per_minute: float = 0.0, repe
     mirrored = max(1, runs[0][1])
     increment = min(elapsed for elapsed, _ in runs) - off
     return {"legacy_s": round(off, 4), "mirrored_minutes": mirrored,
+            # *[`TD-1304`]* la velocidad de la máquina, en la misma unidad que G2 y medida en el mismo proceso, para
+            # que el control pueda escalar su techo y su coste inyectado igual que lo hace G3.
+            "legacy_ms_per_simulated_minute": round(off * 1000 / mirrored, 4),
             "shadow_increment_ms_per_mirrored_minute": round(increment * 1000 / mirrored, 3)}
 
 
@@ -352,11 +383,21 @@ def test_c1b_y_sin_la_regresion_la_misma_garantia_pasa():
 
 
 def test_c2_la_garantia_de_la_sombra_muerde_ante_un_coste_real_por_minuto_espejado():
-    """Un coste artificial de 10 ms por minuto espejado cruza el techo; retirado, el cociente vuelve a su sitio."""
-    sucio = encounter_increment_per_mirrored_minute(burn_s_per_minute=0.010)
-    assert sucio["shadow_increment_ms_per_mirrored_minute"] > SHADOW_INCREMENT_MS_PER_MIRRORED_MINUTE, sucio
+    """Un coste artificial por minuto espejado, del orden del techo, lo cruza; retirado, el cociente vuelve a su sitio.
+
+    *[`TD-1304`, 2026-12-31: el coste inyectado eran 10 ms fijos y el techo 8,0 ms fijos. Desde que G3 escala su techo
+    por la velocidad de la máquina, el control escala el suyo y su inyección por el MISMO factor: si no lo hiciera,
+    en el ejecutor de la certificación --cinco veces más lento-- 10 ms dejarían de cruzar un techo de ~40 y el control
+    pasaría sin morder, que es peor que una falla. Lo que el control mide no cambia: que un coste real **por minuto
+    espejado** aparece en la cantidad, es decir que la inyección llega de verdad a donde la sombra trabaja. Si no
+    llegara, `sucio` saldría igual que `limpio` y esta prueba caería.]*
+    """
     limpio = encounter_increment_per_mirrored_minute()
-    assert limpio["shadow_increment_ms_per_mirrored_minute"] <= SHADOW_INCREMENT_MS_PER_MIRRORED_MINUTE, limpio
+    factor = machine_factor(limpio["legacy_ms_per_simulated_minute"])
+    techo = SHADOW_INCREMENT_MS_PER_MIRRORED_MINUTE * factor
+    assert limpio["shadow_increment_ms_per_mirrored_minute"] <= techo, (limpio, techo)
+    sucio = encounter_increment_per_mirrored_minute(burn_s_per_minute=0.010 * factor)
+    assert sucio["shadow_increment_ms_per_mirrored_minute"] > techo, (sucio, techo, factor)
     # y el coste se retiró de verdad: el objeto de la sombra es el mismo de siempre
     assert rs.ShadowSession.observe.__qualname__ == "ShadowSession.observe"
 

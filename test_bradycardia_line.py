@@ -85,10 +85,16 @@ def test_c1_la_conduccion_YA_esta_en_el_nucleo_y_solo_por_la_enmienda_que_la_dec
     aquellos en los que declara haber insertado algo y cuya reversión prueba byte a byte. Si mañana apareciera en un
     quinto archivo sin declararlo, esta prueba se pone roja igual que cuando exigía cero.
     """
+    import importlib
     import pathlib
+
+    import runtime_shadow as rs
 
     from clinical_core import amendment_6 as a6
     from clinical_core import amendment_7 as a7
+    # La etapa ACTIVA se resuelve del linaje, no se nombra: `PHASE2_AMENDMENT_8` -> `clinical_core.amendment_8`.
+    activa = importlib.import_module(
+        "clinical_core." + rs.CORE_LINEAGE[-1].version_id.replace("PHASE2_AMENDMENT_", "amendment_").lower())
     assert br.conduccion_en_el_nucleo() > 0, "la Enmienda 6 debería haberla puesto"
     nombran = {f.as_posix() for f in sorted(pathlib.Path("clinical_core").glob("*.py"))
                if "conduction" in f.read_text(encoding="utf-8").lower()}
@@ -98,18 +104,40 @@ def test_c1_la_conduccion_YA_esta_en_el_nucleo_y_solo_por_la_enmienda_que_la_dec
     # los admisibles tomados sólo de la sexta, la cadena no podía crecer sin poner roja esta prueba; tomándolos de la
     # cadena, la pregunta sigue siendo la misma y se vuelve MÁS estrecha, porque ahora cada eslabón tiene que
     # declarar sus propias inserciones. Es el mismo defecto que `TD-577` halló en el mapa de fuentes del cierre.
-    admisibles = set(a6.OWN) | set(a6.REVERSAL) | set(a7.OWN) | set(a7.REVERSAL)
+    admisibles = set(a6.OWN) | set(a6.REVERSAL) | set(a7.OWN) | set(a7.REVERSAL) \
+        | set(activa.OWN) | set(activa.REVERSAL)
     assert nombran <= admisibles, sorted(nombran - admisibles)
     # y los cinco son exactamente los esperados: los dos propios de la sexta, sus dos inserciones declaradas, y el
     # módulo de etapa de la séptima, que la nombra sólo dentro de su propia tabla de reversión
     assert nombran == {"clinical_core/amendment_6.py", "clinical_core/conduction.py",
                        "clinical_core/decision_pack.py", "clinical_core/derived.py",
                        "clinical_core/amendment_7.py"}, sorted(nombran)
-    # La séptima prueba sus inserciones sobre el texto VIVO; la sexta, sobre el texto que la séptima devuelve al
-    # revertirse. Pedirle a la sexta que se pruebe contra el vivo sería pedirle que reconozca su propio archivo con
-    # la séptima encima, que es el defecto que `TD-577` halló: la cadena se compone, no se saltea.
-    assert all(a7.proofs().values()), "la séptima prueba sus propias inserciones byte a byte"
-    assert {relative: a6.proved(relative, a7.a6_text(relative)) for relative in a6.REVERSAL} == \
+    # La etapa ACTIVA prueba sus inserciones sobre el texto VIVO; cada ancestro, sobre el texto que la de encima
+    # devuelve al revertirse. Pedirle a un ancestro que se pruebe contra el vivo sería pedirle que reconozca su propio
+    # archivo con las etapas posteriores encima, que es el defecto que `TD-577` halló: la cadena se compone, no se
+    # saltea.
+    #
+    # *[`TD-1303`, 2026-12-31: aquí estaba `all(a7.proofs().values())` y la línea siguiente entraba por `a7.a6_text`.
+    # Las dos pedían a la SÉPTIMA que se probara contra el texto vivo, lo cual sólo era cierto mientras la séptima era
+    # la etapa activa: la OCTAVA insertó su campo de perfil y su nombre en la lista de exclusión del paquete de
+    # decisión --los dos archivos que la séptima declara-- y `a7.proofs()` pasó a dar `False` en los dos. La cadena
+    # **no** está rota: medido, `activa.amendment_7_verifies()` y `activa.amendment_6_verifies()` dan `verifies: True`
+    # con todas sus reversiones probadas y los digestos `b941a298…` y `ca1481c8…` recomputados a su valor certificado.
+    # O sea que este pin era exactamente el defecto que su propio comentario describe, cometido un eslabón más arriba.
+    # La forma nueva es más estrecha por dos razones: entra por la puerta **pública** de cada ancestro, que además del
+    # byte a byte recomputa su digesto certificado, y resuelve la etapa activa del linaje en vez de nombrarla.]*
+    assert all(activa.proofs().values()), ("la etapa activa prueba sus propias inserciones byte a byte",
+                                           activa.REVISION, activa.proofs())
+    septima = activa.amendment_7_verifies() if activa is not a7 else {"member": a7.REVISION, "verifies": True,
+                                                                      "reversal_proved": a7.proofs()}
+    assert septima["member"] == "PHASE2_AMENDMENT_7" and septima["verifies"] is True, septima
+    assert all(septima["reversal_proved"].values()), septima["reversal_proved"]
+    sexta = activa.amendment_6_verifies()
+    assert sexta["member"] == "PHASE2_AMENDMENT_6" and sexta["verifies"] is True, sexta
+    assert {relative: sexta["reversal_proved"][relative] for relative in a6.REVERSAL} == \
+        {"clinical_core/decision_pack.py": True, "clinical_core/derived.py": True}
+    # y la sexta sigue reconociendo sus DOS archivos de física a partir del texto que la cadena le devuelve
+    assert {relative: a6.proved(relative, activa.a6_text(relative)) for relative in a6.REVERSAL} == \
         {"clinical_core/decision_pack.py": True, "clinical_core/derived.py": True}
 
 

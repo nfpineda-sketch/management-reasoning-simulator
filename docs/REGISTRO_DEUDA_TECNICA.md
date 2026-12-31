@@ -15260,3 +15260,243 @@ que **no** se cumple es que el mensaje nombre la categoría recibida. Unificarlo
 las pruebas de la concesión fijan, y eso es una decisión de quien gobierna la concesión, no de esta frontera. Queda
 **declarado** en `test_adapter_point_contract.py::test_d4`, que comprueba que su `raise` sigue ahí y que es la **única**
 excepción del árbol de subclases entero.
+
+## TD-1300 — El único campo de perfil de la octava enmienda movió cinco cifras de censo en dos arneses
+
+**CERRADA (2026-12-31) por cambio de forma, no de valor.** `PHASE2_AMENDMENT_8` añadió **un** campo al perfil común,
+`lactate_clearance_adequacy_rule`, `None` por omisión, y con eso puso rojas **cuatro** pruebas en dos archivos que
+cuentan ese mismo perfil:
+
+* `test_unchosen_magnitudes.py::test_a1` (el censo de apagados en las seis familias, **18 → 19**, y el total de campos
+  del perfil, **78 → 79**), `::test_a2` (los de GI, **25 → 26**) y `::test_b1` (`UNCLASSIFIED` dejó de estar vacío y la
+  clase `RULE` pasó de **4** a **5**);
+* `test_phase3_amendment_2_integration.py::test_pi2` (las claves del diccionario del perfil, **77 → 78**), que es la
+  **cuarta** vez que esa cifra se re-pincha: 72 → 75 con la cuarta y la quinta enmiendas, 75 → 77 con la sexta y la
+  séptima (`TD-690`), y ahora 77 → 78.
+
+Las cinco cifras son **derivadas** de dos cosas —la tabla de clases de `test_unchosen_magnitudes_analysis.py` y el
+propio `CoreProfile`—, así que una etapa nueva las mueve todas a la vez sin que nada de lo que los arneses protegen
+haya cambiado. La forma que no envejece, y que además es **más estrecha**:
+
+* el inventario se escribe **por nombre y por clase** en un solo sitio (`test_unchosen_magnitudes.INVENTARIO`) y las
+  cifras se leen de ahí, en vez de repetirse como literales en `test_b1` y otra vez en `test_d1`. Un nombre dice cuál
+  campo entró y en qué clase; una cifra no;
+* el total de campos se compara contra `len(dataclasses.fields(CoreProfile))` —la forma «entero» que `TD-1050` usó para
+  el laboratorio— y queda además un **piso**, que es la única dirección en que moverse sería un defecto;
+* `test_pi2` exige ahora la **diferencia exacta** entre el diccionario y el perfil: el diccionario es el perfil entero
+  menos la única omisión que `to_dict` declara (`vasoconstrictor_support_to_tone_gain` cuando es `None`, de la Enmienda
+  3). Antes eso no se comprobaba nunca, así que una omisión NUEVA habría pasado inadvertida;
+* lo que no se toca y es el guarda de verdad: `UNCLASSIFIED == ()`. Un campo apagado sin clasificar sigue poniendo roja
+  la prueba, con un mensaje que dice qué hay que hacer. Es **un** sitio por etapa, y el acto que pide —clasificar— es
+  justamente aquello para lo que este arnés existe.
+
+La clase del campo nuevo **no se eligió aquí**: se lee de lo que la propia etapa declara de él en
+`clinical_core/amendment_8.py` —«the rule is BINARY», «`lactate_clearance_tau_min` is READ and unchanged», y una
+depuración PARCIAL «would need a number nobody has identified»—. O sea, ningún número que elegir y sí una decisión de a
+quién se le aplica, que es la definición de `RULE` que la propia capa de análisis escribe. **Qué perfil declara
+`ADEQUACY_GATES_CLEARANCE` sigue sin decidir**, y es decisión docente.
+
+## TD-1301 — Tres pines más a «el miembro más nuevo del linaje», exactamente la forma que `TD-1000` midió
+
+**CERRADA (2026-12-31) por cambio de forma, no de valor.** Tres pruebas escribían `PHASE2_AMENDMENT_7` a mano y la
+octava enmienda las puso rojas sin que ninguna de las propiedades que afirman cambiara:
+
+* `test_concurrent_mechanisms.py::test_d3` («no toca el núcleo ni amplía autoridad»);
+* `test_phase11_cert_triage.py::test_e1` («la compuerta real sigue negando sólo la certificación»);
+* `test_physiology_common_mechanisms.py::test_g4`, que `TD-1000` ya había **nombrado** como el pin de esa forma que
+  seguía en pie.
+
+En las tres, lo que el título afirma es una propiedad del **miembro activo**, no de cuál es: que el núcleo activo sea
+un **candidato** sin autoridad en tiempo de ejecución (`test_d3`), que la única condición negada de la compuerta sea la
+certificación de ese miembro (`test_e1`), y que la declaración de los cursos nombre al miembro activo y ése sea
+candidato (`test_g4`, donde la línea era además **redundante**: las dos líneas que la rodean ya afirman la propiedad
+entera). Las tres pasan a leer el miembro del linaje y a comprobar **pertenencia**, y las dos primeras se marcan
+`real_core_lineage` porque la vista previa de certificación hace leer `CERTIFIED` justamente esa versión. La séptima se
+sigue comprobando **como miembro** del linaje en las tres: la cadena no se saltea ninguna etapa.
+
+## TD-1302 — Una lista cerrada de familias de decisión envejece con cada re-ligación, y `FD-A8-01` no tiene fila
+
+**CERRADA EN PARTE (2026-12-31); queda ABIERTO un hallazgo que es un acto docente.**
+`test_phase3_grant_supersession.py::test_six_grants_are_registered_and_the_five_older_ones_are_what_they_were` exigía
+que la referencia de decisión de **cada** supersesión contuviera uno de seis prefijos escritos a mano —`FD-TONE`,
+`FD-A4`, `FD-A5`, `FD-A6`, `FD-A7`, `FD-VIEW`—. La octava re-ligación emitió la versión 14 de la concesión de presión
+citando `FD-A8-01`, y la prueba se puso roja sin que la cadena, el alcance, la huella ni la inmutabilidad de ninguna
+versión cambiaran. Es la misma forma de `TD-1000`: una lista que hay que editar cada vez que ocurre la cosa que la
+lista describe.
+
+Lo que la línea protege es que **cada supersesión cite una decisión docente**, no que la decisión pertenezca a una de
+seis familias. Eso pasa a comprobarse estructuralmente —la ruta del Decision File y una etiqueta `FD-…-nn` bien
+formada— y se le **añade** lo que la lista cerrada no comprobaba nunca: si la etiqueta citada existe de verdad como
+fila del Decision File.
+
+**El hallazgo, y por qué no se repara aquí.** Medido: de las 13 referencias de supersesión, **una** cita una etiqueta
+que no tiene fila, `FD-A8-01`, y la citan las tres piezas de la octava re-ligación (`runtime_pressure_grant.py` dos
+veces y `runtime_ne_grant.py` una). Las decisiones de la octava enmienda están registradas como `FD-LAC-…` y el
+Decision File **sí** tiene `FD-A6-01` y `FD-A7-01` para las dos aperturas anteriores, así que lo que falta es la fila de
+esta apertura. Escribirla es registrar una decisión docente y **no se inventa**; editar el cuerpo de la concesión
+tampoco se puede, porque una concesión emitida es inmutable. Así que el conjunto de etiquetas citadas sin fila queda
+**declarado y fijado** en la prueba —hoy exactamente `["FD-A8-01"]`—: si apareciera otra, la prueba lo dice, y el día
+que esa fila se escriba, también, y entonces el conjunto se vacía. **Decisión docente pendiente:** escribir la fila
+`FD-A8-01` en `docs/COLA_DECISIONES_AI_ADVISOR.md`, o decidir que la octava re-ligación cite las filas `FD-LAC-…` que sí
+existen en una re-ligación posterior.
+
+## TD-1303 — Pedirle a la séptima enmienda que se pruebe contra el texto vivo es el defecto que su propio comentario describe
+
+**CERRADA (2026-12-31) por cambio de forma, no de valor.**
+`test_bradycardia_line.py::test_c1` comprobaba `all(a7.proofs().values())` y entraba por `a7.a6_text(...)`. Las dos
+pedían a la **séptima** etapa que reconociera sus inserciones sobre el texto **vivo** del núcleo, y eso sólo era cierto
+mientras la séptima era la etapa activa. La octava insertó su campo de perfil en `derived.py` y su nombre en la lista de
+exclusión de `decision_pack.py` —los dos archivos que la séptima declara—, así que `a7.proofs()` pasó a dar `False` en
+los dos. Es **exactamente** el defecto que el comentario de la propia prueba describe tres líneas más arriba («pedirle a
+la sexta que se pruebe contra el vivo sería pedirle que reconozca su propio archivo con la séptima encima»), cometido un
+eslabón más arriba.
+
+**La cadena no está rota**, y se midió antes de tocar nada: `amendment_8.amendment_7_verifies()` y
+`amendment_6_verifies()` devuelven `verifies: True` con **todas** sus reversiones probadas byte a byte y los digestos
+`b941a298…` y `ca1481c8…` recomputados a su valor certificado. La prueba pasa a resolver la etapa **activa** desde
+`CORE_LINEAGE` —`PHASE2_AMENDMENT_8` → `clinical_core.amendment_8`, sin nombrarla— y a entrar por la puerta **pública**
+de cada ancestro, que además del byte a byte recomputa su digesto certificado: más estrecho que `proofs()` sola. El
+censo de los cinco archivos del núcleo que nombran la conducción **no se tocó** y sigue siendo una igualdad exacta: si
+apareciera en un sexto, la prueba se pone roja igual que cuando exigía cero.
+
+## TD-1304 — Un techo del coste de la sombra en milisegundos absolutos es un pin a la máquina, no al trabajo
+
+**CERRADA (2026-12-31) por cambio de forma; queda declarado un residuo en la garantía vecina.**
+`test_shadow_performance.py::test_g3` («lo que la sombra añade no crece») se puso roja en la certificación del nivel 3
+—corrida `52903338329`, **9,4327** ms por minuto espejado contra un techo de **8,0**— y **no** porque la sombra hiciera
+más trabajo. Medido en las dos direcciones y no supuesto:
+
+1. en una batería espejada completa hay **cero** llamadas a cualquier función de la octava enmienda —la etapa que entró
+   entre las dos corridas de certificación—: sus módulos se importan una vez y ninguna de sus funciones se ejecuta por
+   minuto espejado (`cProfile` sobre `_play_battery` con la sombra puesta). La enmienda no pudo añadir ni un
+   microsegundo a esta cantidad;
+2. este mismo árbol, sin cambiar una línea, mide entre **1,45 y 3,02** ms/min en seis repeticiones en la máquina de
+   desarrollo —una dispersión de 2,1 veces—, y el ejecutor de la certificación recorre el **motor heredado** a ~1,95
+   ms/min contra los 0,39 sobre los que el techo se calibró el 2026-12-30: es **cinco veces más lento**.
+
+Un techo en milisegundos absolutos es, por tanto, un pin a la máquina. La forma que no envejece es la que `G1` ya usa y
+**declara en su propio comentario**: un cociente entre dos costes medidos en el **mismo proceso** y en la misma máquina,
+«así que no depende de lo rápida que sea». El denominador es el recorrido heredado, que es el mismo trabajo sin sombra.
+Por qué **no afloja la guarda**, medido:
+
+* el factor tiene **piso 1,0**: nunca escala hacia abajo, así que en una máquina a la velocidad de calibración el techo
+  es exactamente el de antes;
+* no puede dispararse, porque **`G2` acota el denominador** a 2,5 ms/min: el factor no pasa de 2,5/0,39 ≈ **6,41** sin
+  que `G2` se ponga roja primero (comprobado: bajo seis procesos de carga artificial el factor llega a 14,4 y `G2` cae);
+* el control adversarial `test_c2` escala su techo **y su coste inyectado** por el mismo factor, de modo que sigue
+  mordiendo en las dos máquinas. Si la inyección dejara de llegar a donde la sombra trabaja, `sucio` saldría igual que
+  `limpio` y el control caería, que es para lo que existe. Comprobado bajo carga artificial: muerde (156,2 contra un
+  techo de 115,2). Sin escalar la inyección, en el ejecutor de la certificación 10 ms fijos habrían dejado de cruzar un
+  techo de ~40 y el control habría pasado **sin morder**, que es peor que una falla;
+* contra el dato real de la certificación: con la forma nueva, 9,4327 contra un techo de 39,90 (factor 4,99) **pasa**, y
+  en la máquina de calibración el techo sigue siendo 8,0.
+
+**Segundo residuo declarado, hallado al verificar y NO reparado:**
+`test_shadow_performance.py::test_p2` compara `min(incremento)` con `min(núcleo) − min(heredado)` con una tolerancia
+**absoluta** de 0,15 s, que es un pin a la máquina de la misma familia. Cayó **una** vez durante la verificación de esta
+línea, con la máquina saturada por otras corridas (5,548 contra 5,769, diferencia 0,22 s, con el recorrido con núcleo en
+6,13 s frente a los ~2,5 habituales), y pasa 4 de 4 veces con la máquina tranquila. Medido y no supuesto: `measurement()`
+es **byte a byte idéntica** a la del árbol base (`diff` sobre la función completa), así que el cambio de esta línea no
+puede haberla movido, y la prueba estuvo **verde en las dos corridas de certificación**. Medido después con más
+cuidado: es **intermitente** ya con carga media (dos corridas seguidas con `load average` 4,3: una entera verde, la
+siguiente con `test_p2` roja por 0,207 s de diferencia), mientras `test_g3` —la que esta línea reparó— pasa en **las
+dos** y también con la máquina saturada. No se toca: ensanchar una tolerancia por una falla que la certificación
+todavía no ha visto sería aflojar una guarda, y lo que `test_p2` afirma es descriptivo —que la cantidad es una
+diferencia en segundos y no un cociente—, no una garantía con control adversarial. **Lo que lo cerraría**, si una
+corrida de certificación llega a verlo: escalar esa tolerancia por el mismo `machine_factor`, que es la forma que esta
+deuda ya introdujo y probó, o alinear los dos estimadores (comparar `min(núcleo) − min(heredado)` contra sí mismo en
+vez de contra `min(núcleo − heredado)`, que son dos estimadores distintos del mismo número).
+
+**Residuo declarado, no reparado:** `G2` (`LEGACY_MS_PER_SIMULATED_MINUTE = 2,5`) tiene el mismo problema de forma y en
+el ejecutor de la certificación le quedaba **1,28 veces** de holgura (1,95 medido contra 2,5). Un ejecutor algo más
+lento la pondrá roja. No se tocó aquí porque esa garantía **pasó** en las dos corridas y porque es el denominador que
+acota el factor de `G3`: cambiarle la forma a la vez quitaría esa cota. Lo que lo cerraría es calibrar `G2` contra una
+medición del ejecutor de referencia, o darle un normalizador de máquina que no sea ella misma.
+
+## TD-1305 — Dos pruebas del documento del linaje se excluían, y **abrir** una enmienda lo desincroniza igual que promoverla
+
+**CERRADA (2026-12-31).** `docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md` publica el fallo `CoreLineageNotCertified` que la
+sombra registra al abrirse, **con el nombre del miembro activo**. Al abrirse la octava enmienda, las dos pruebas que lo
+tocan quedaron excluyéndose: con el documento regenerado caía `test_derived_documents.py::test_c5`, que fija el literal
+`PHASE2_AMENDMENT_7`; sin regenerar caía `test_next_family_opportunity.py::test_a1`, que compara el documento con
+`render_all()` byte a byte. `TD-962` lo revirtió «porque regenerarlo no es de este encargo» y la línea de la familia del
+trauma lo midió y lo dejó escrito sin resolverlo, por la misma razón.
+
+Resuelto en la dirección que `TD-868` ordena por su nombre («Incluye expresamente la actualización de
+`docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md`»): el documento se **regenera con su propio generador**
+(`test_next_family_analysis.write_document()`, **una** línea de diferencia, `PHASE2_AMENDMENT_7` → `8` dentro del
+mensaje del `ShadowFailure`, ninguna cifra) y `test_c5` pasa a leer el miembro activo del linaje. La prueba queda **más
+estrecha**: antes bastaba con que el documento nombrara una etapa cualquiera; ahora tiene que nombrar **la activa** y
+**ninguna anterior**, que es la desincronización a medias.
+
+**Hallazgo de paso, corregido en el texto:** `test_derived_documents_analysis.AL_PROMOVER_UNA_ENMIENDA` decía que lo que
+desincroniza este documento es **promover** una enmienda. Medido, también lo desincroniza **abrirla**, porque lo que
+publica es el nombre del miembro activo, y eso es lo que acaba de pasar. El texto de la entrada lo dice ahora; la
+estructura del registro no se tocó.
+
+## TD-1306 — Lo que esta línea no tocó: cinco archivos de otras líneas, y un control negativo que dejó de morder a propósito
+
+**DECLARATIVA (2026-12-31).** Del retroceso de 16 fallas que la certificación del nivel 3 midió entre `df689769` y
+`bfb24674`, esta línea cerró **11** y dejó **cinco archivos** sin tocar porque ya estaban en la rama de otra línea de
+trabajo, con sus propias deudas:
+
+* `phase-14-level3-tail` (`TD-1050`) tiene `test_authority_halted_by_candidate_lineage.py` (`test_a2`, `test_a3`),
+  `test_candidate_lab.py` (`test_c1`, `test_c2`), `test_phase3_tone_titration.py` (`test_m6`) y
+  `test_perfusion_authority_domain.py` (`test_g1`, `test_h4`) — es decir, **los cuatro archivos cuyas fallas subieron**,
+  y el excedente sobre sus controles negativos conocidos es exactamente lo que esa rama adapta;
+* `phase-14-next-family` (`TD-1100`) tiene `test_integration_level_figures_successor.py::test_b7`, y lo resolvió por la
+  ruta que `TD-862` autoriza: un **registro sucesor** (`docs/revision/PHASE14_FAMILY_CENSUS_FIGURE_SUCCESSOR.json`) que
+  nombra al anterior por su digesto, sin reescribir ni un byte del sellado. Ésa era la pregunta que este encargo dejaba
+  abierta, y la respuesta medida es que el sucesor **sí** es la ruta autorizada y que ya existe.
+
+**Los dos rojos que desaparecieron, y por qué ninguno es un guarda roto.** Los dos se repararon a propósito entre las
+dos corridas, con su commit y su razón:
+
+* `test_gi_source_control_reach.py::test_b2` lo cerró `ea038aa8`. Su único omitido —el cierre de los cinco desenlaces
+  tras `MRS_PHASE5_GI_SOURCE_CONTROL`— es el de siempre, apagado por omisión y declarado;
+* `test_integration_cost.py::test_i9`, que figuraba en la lista de los 13 controles negativos, lo cerró `e1541382`
+  (`TD-904`). **No se rompió: dejó de ser un control negativo.** Caía bajo la vista previa porque comparaba dos lecturas
+  del mismo requisito —una por el lector real y otra por `core_lineage_ok()`, que sí pasa por la vista previa—, así que
+  discrepaban justo cuando la vista previa nombra a la etapa activa, que es la invocación que el mandato exige. La
+  reparación hace que los dos lados lean el **registro sellado** del miembro activo, con lo que la prueba queda
+  invariante a la vista previa, que es lo correcto: las compuertas que deben seguir cerradas no tienen nada que ver con
+  la previsualización. Lo que la prueba protege —`all_closed is True`, y que el linaje figure como **requisito** y no
+  como compuerta— sigue entero, y que la compuerta real siga negando sólo la certificación lo comprueba
+  `test_phase11_cert_triage.py::test_e1`, marcada `real_core_lineage`. **La lista de los 13 controles negativos está
+  desactualizada en una entrada**, y conviene corregirla en el próximo mandato en vez de seguir esperando que `test_i9`
+  muerda.
+
+**Un rojo PREVIO de la misma causa que esta línea no tocó, y por qué.** `test_phase5_sixth_family.py::test_c3` falla en
+las **dos** corridas de certificación, así que no es una de las 16 y no es de este encargo. Su causa es exactamente la de
+`TD-1300`: cuenta las fuentes de `clinical_core/` contra `150 + len(posteriores)`, donde `posteriores` es una lista
+escrita a mano de las fuentes que las etapas posteriores declaran como propias. En la corrida anterior fallaba con la
+forma vieja (`== 150`, recibiendo 154) y `TD-893` la adaptó a `150 + 4`; la octava enmienda declara **dos** fuentes
+propias más —`clinical_core/amendment_8.py` y `clinical_core/oxygen_cascade.py`—, así que hoy recibe **156** y vuelve a
+fallar. Se cierra con **una** edición: añadir esas dos al conjunto `posteriores`, o mejor, derivarlo del `OWN` de cada
+miembro del linaje posterior a esta etapa, que es lo que la propia prueba ya hace para `propias` dos líneas más arriba.
+No se hace aquí porque es una falla dispersa y previa del nivel 3, que es el frente de `phase-14-level3-tail`, y el
+archivo no está en esta rama.
+
+**Los 13 controles negativos, medidos uno a uno en las dos invocaciones, y TRES que ya no pueden hacer su trabajo.**
+La premisa de la lista es «pasan sin vista previa, fallan con ella», y eso es lo que hace que un rojo bajo la vista
+previa signifique algo. Medido sobre esta rama, **diez** se comportan como la lista dice
+—`test_arrival_heart_rate_decomposition::test_e1`, `test_authority_halted_by_candidate_lineage::test_a1`, `::test_b1`,
+`::test_b2`, `test_candidate_lab::test_f4`, `test_phase12_gi_matrix::test_d1`, `::test_d2`, `::test_d4`, `::test_h1` y
+`test_authority_transfer_itinerary::test_b2`—. Los otros tres **no**, y conviene decirlo en vez de contarlos como
+protección:
+
+* `test_candidate_failure_classification::test_a2` y `test_integration_levels::test_c3` **fallan en las dos
+  invocaciones**, y por la causa de `TD-1301`: las dos escriben `PHASE2_AMENDMENT_7` a mano
+  (`gate["active_core"] ==` y `certification["lineage"]["newest"] ==`). Mientras eso siga así, un rojo suyo no
+  distingue «el control mordió» de «el pin envejeció», que es justamente lo que un control negativo existe para
+  distinguir. Las dos fallan en las **dos** corridas de certificación, así que no son de las 16, y
+  `test_candidate_failure_classification.py` está en la rama de `phase-14-level3-tail`. **No se tocan**, porque el
+  mandato las nombra expresamente entre los controles que no hay que tocar; queda medido para quien pueda;
+* `test_phase3_tone_titration::test_f1` **da error** sin vista previa, no pasa: su fixture revienta en
+  `clinical_core/derived.py:1510` con `AttributeError: 'NoneType' object has no attribute
+  'arrival_mechanics_efficiency'`, porque sin la vista previa la compuerta no abre el perfil del soporte de tono y
+  devuelve `None`. O sea que tampoco pasa sin vista previa. El archivo está en la rama de `phase-14-level3-tail`.
+
+Y la decimocuarta observación, que ya está arriba: `test_integration_cost::test_i9` dejó de ser un control negativo
+el 2026-12-31 por reparación declarada (`TD-904`). **De los 13 de la lista, nueve siguen siendo controles negativos
+que muerden en un sentido y sólo en uno.**

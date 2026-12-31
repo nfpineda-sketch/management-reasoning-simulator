@@ -36,6 +36,12 @@ CLASSES = {
     # Reglas de etapa: deciden a quién se le aplica algo, sin ningún número que elegir.
     "amendment_2": "RULE", "conduction_block_rule": "RULE",
     "arrival_impairment_provenance_rule": "RULE", "reversible_load_rule": "RULE",
+    # *[`TD-1300`, 2026-12-31: la OCTAVA enmienda anadio su regla de etapa, y aqui se clasifica leyendo lo que la
+    #   propia etapa declara de ella, sin elegir nada: `clinical_core/amendment_8.py` dice que la regla «is BINARY and
+    #   reads a predicate the certified core already computes», que `lactate_clearance_tau_min` «is READ and
+    #   unchanged» y que una depuracion PARCIAL «would need a number nobody has identified». Es decir: no hay numero
+    #   que elegir y si hay que decidir a quien se le aplica, que es exactamente la definicion de `RULE` de arriba.]*
+    "lactate_clearance_adequacy_rule": "RULE",
     # Mapeos: estructura, no número.
     "cerebral_glucose_mapping": "MAPPING", "hypoxaemic_drive_mapping": "MAPPING",
     # Magnitudes: un número que hay que elegir con fundamento.
@@ -59,6 +65,7 @@ ALREADY_NAMED = {
     "acid_to_drive_gain": "TD-613 / FD-CONC-07: una de las tres ganancias P2K-2",
     "conduction_block_rule": "Enmienda 6 (TD-574 a TD-577): la regla está definida y no elegida",
     "arrival_impairment_provenance_rule": "Enmienda 7 (TD-582 a TD-584): UNSET, qué caso declara qué",
+    "lactate_clearance_adequacy_rule": "Enmienda 8 (TD-1300): UNSET, qué perfil declara `ADEQUACY_GATES_CLEARANCE`",
     "cerebral_glucose_gain": "Enmienda 5",
     "cerebral_glucose_mapping": "Enmienda 5",
     "reversible_load_rule": "Enmienda 5",
@@ -98,7 +105,7 @@ def by_class() -> dict:
 
 
 def the_amendments_nobody_uses() -> dict:
-    """**Hallazgo.** Las reglas y ganancias de las Enmiendas 5, 6 y 7 están `None` en **las seis** familias.
+    """**Hallazgo.** Las reglas y ganancias de las Enmiendas 5, 6, 7 y 8 están `None` en **las seis** familias.
 
     El punto 8 pide no mantener dos implementaciones activas del mismo mecanismo. Aquí pasa lo contrario y
     conviene decirlo con esa claridad: hay mecanismos abiertos, probados y certificados o candidatos que **ninguna
@@ -110,6 +117,7 @@ def the_amendments_nobody_uses() -> dict:
         "amendment_5": ("cerebral_glucose_mapping", "cerebral_glucose_gain", "reversible_load_rule"),
         "amendment_6": ("conduction_block_rule",),
         "amendment_7": ("arrival_impairment_provenance_rule",),
+        "amendment_8": ("lactate_clearance_adequacy_rule",),
     }
     everywhere = set(unset_in_every_family())
     out = {}
