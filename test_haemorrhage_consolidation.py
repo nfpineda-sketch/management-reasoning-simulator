@@ -23,15 +23,26 @@ UNIT_ML, UNIT_HB, UNIT_MIN = 300.0, 19.0, 30.0
 
 
 def _gi():
-    adapter = fam.ADAPTERS["gi_bleed"]
-    return adapter, adapter.witness("CENTER_REFERENCE")
+    """El adaptador de la hemorragia digestiva y el PUNTO de perfil con que se le pregunta.
+
+    *[2026-12-31, `TD-865`]* **Aquí se pasaba el adaptador donde va el nombre del punto.** `witness(nombre)` NO
+    devuelve un punto: devuelve **otro adaptador**, el de desarrollo que lleva ese testigo de la región de la
+    Enmienda 2. Este archivo lo recibía en la segunda posición y se lo entregaba a `anchors`, `writers` y `profile`
+    como si fuera el punto, de modo que las **12** pruebas del archivo morían en el `ValueError` del propio perfil
+    (`_bundle_profile`), la única de las tres llamadas que mira el punto. Se arregla **en la llamada**: el adaptador
+    del testigo va donde van los adaptadores y el punto es el comprometido, que es el que esta capa quiere
+    («la fisiología publicada» de su propio encabezado). Medido antes de elegir: con el testigo y sin él, el curso
+    del balance da los MISMOS números en los dos casos, así que conservar el testigo declarado no afloja nada.
+    """
+    adapter = fam.ADAPTERS["gi_bleed"].witness("CENTER_REFERENCE")
+    return adapter, fam.COMMITTED
 
 
 def _course(extras=(), case=CASE, minutes=MINUTES):
-    adapter, witness = _gi()
-    trajectory = integration.run(adapter.anchors(case, witness),
-                                 tuple(adapter.writers(case, witness)) + tuple(extras),
-                                 minutes, adapter.profile(witness))
+    adapter, point = _gi()
+    trajectory = integration.run(adapter.anchors(case, point),
+                                 tuple(adapter.writers(case, point)) + tuple(extras),
+                                 minutes, adapter.profile(point))
     return ib.course(trajectory.states), trajectory
 
 
@@ -182,8 +193,8 @@ def test_c3_ningun_adaptador_registrado_declara_esta_capa():
 def test_c4_no_es_la_identidad_que_el_nucleo_ya_tiene():
     """Las dos valen a la vez y ninguna implica la otra: se comprueba que el núcleo acepta cada estado del curso."""
     rows, trajectory = _course((_one_unit(),))
-    adapter, witness = _gi()
-    anchors, profile = adapter.anchors(CASE, witness), adapter.profile(witness)
+    adapter, point = _gi()
+    anchors, profile = adapter.anchors(CASE, point), adapter.profile(point)
     for state in trajectory.states:
         integration.check_blood_identity(state, anchors, profile)   # no lanza: el estado es coherente consigo mismo
     assert rows[-1]["missing_ml"] < 0.0, "y aun así la cuenta del CURSO dice otra cosa, que es la pregunta de esta capa"
