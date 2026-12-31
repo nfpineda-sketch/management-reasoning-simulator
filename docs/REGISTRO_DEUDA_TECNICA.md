@@ -14347,7 +14347,17 @@ estado **antes** que la de identidad para que la vista previa siga siendo lo que
 
 ## TD-982 — El adaptador de bradicardia lee la orden espejada como un diccionario y la frontera la entrega como objeto
 
-**ABIERTA (2026-12-31), previa a esta línea.** `phase5_families/bradycardia.py:497` implementa
+**CERRADA (2026-12-31, integración de la jornada).** Reproducida primero con la clase REAL de la frontera y el
+adaptador real --`TypeError: 'MirroredAction' object is not iterable`--, y reparada como la propia deuda proponía:
+leer por atributo, como las otras nueve familias, aceptando el mapeo en **un** solo sitio (`_campo`) por si un
+llamador de prueba pasa un diccionario. Fijada con tres pruebas en `test_phase6_bradycardia_family.py`, con la clase
+real y no un doble --un doble con `__getitem__` habría pasado con el código roto, que es lo que dejó entrar el
+defecto--, y con las dos lecturas comprobadas idénticas y cada mitad protegiendo sola. Un evento sin `kind` sigue sin
+mapearse y sin declararse hueco, igual que antes: la lectura nueva **no inventa ningún valor**. Verificado: 83
+pruebas verdes en los cuatro archivos de la familia y del contrato de adaptadores, censos `370 [] []`. El adaptador
+sigue con `live = False` y esto **no** amplía ninguna autoridad ni alcanza a ningún residente.
+
+**Lo que decía al abrirse:** `phase5_families/bradycardia.py:497` implementa
 `interventions(mirrored, state)` leyendo cada evento con `dict(item or {}).get("kind")`; los otros nueve adaptadores
 registrados leen `item.kind`. La frontera entrega `runtime_shadow.MirroredAction`, que **no** es iterable como
 mapeo, así que cualquier orden espejada que llegue a esta familia muere con

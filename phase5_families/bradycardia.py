@@ -398,6 +398,29 @@ def writers_for(case_id: str, *, witness: str = DEFAULT_WITNESS) -> tuple:
     return (DeclaredPotassium(id=f"{case_id}:k", k_mmol_l=lectura["potassium_mmol_l"]),)
 
 
+def _campo(item, nombre: str, por_omision=None):
+    """Un campo de una orden espejada, leído como la frontera la entrega.
+
+    *[2026-12-31, `TD-982`]* Esta familia era la **única** de las diez registradas que leía cada evento con
+    `dict(item or {}).get(...)`. La frontera entrega `runtime_shadow.MirroredAction`, que es un dataclass y **no** es
+    iterable como mapeo, así que cualquier orden espejada que llegara aquí moría con
+    `TypeError: 'MirroredAction' object is not iterable`. Reproducido antes de tocar nada, con la clase real de la
+    frontera y el adaptador real, y afectaba a los cuatro casos de la familia.
+
+    Se lee por atributo, que es lo que hacen las otras nueve, y se acepta el mapeo **en este único sitio** por si un
+    llamador de prueba pasa un diccionario: la deuda proponía exactamente esta forma o declararlo en la frontera, y la
+    frontera es el frente de otra línea. No se inventa ningún valor: lo que no está devuelve `por_omision`, y un
+    evento sin `kind` sigue cayendo en el `elif clase:` que ya existía, es decir, no se mapea y tampoco se declara
+    hueco, igual que antes.
+    """
+    if hasattr(item, nombre):
+        return getattr(item, nombre)
+    try:
+        return dict(item or {}).get(nombre, por_omision)
+    except (TypeError, ValueError):
+        return por_omision
+
+
 class BradycardiaAdapter(fam.RuntimeFamilyAdapter):
     """La familia de la bradicardia, en sombra y sin autoridad.
 
@@ -506,14 +529,14 @@ class BradycardiaAdapter(fam.RuntimeFamilyAdapter):
         """Las intervenciones que esta familia mapea. Lo que no mapea queda declarado como hueco, nunca silenciado."""
         hechas, huecos = [], []
         for item in mirrored or ():
-            clase = str(dict(item or {}).get("kind") or "")
+            clase = str(_campo(item, "kind") or "")
             if clase in MEMBRANE_STABILISERS:
                 # estabiliza la membrana y NO baja el potasio: su efecto sobre la conducción es decisión no tomada
                 huecos.append((clase, "MEMBRANE_STABILISER_WITHOUT_A_CHOSEN_CONDUCTION_EFFECT"))
             elif clase in POTASSIUM_MOVERS:
                 dicho = POTASSIUM_MOVERS[clase]
-                hechas.append(PotassiumCorrection(id=f"{clase}:{dict(item).get('minute', 0)}",
-                                                  start_minute=int(dict(item).get("minute", 0)),
+                hechas.append(PotassiumCorrection(id=f"{clase}:{_campo(item, 'minute', 0)}",
+                                                  start_minute=int(_campo(item, "minute", 0) or 0),
                                                   mmol_per_min=dicho["mmol_per_min"],
                                                   duration_min=dicho["duration_min"]))
             elif clase:

@@ -253,3 +253,59 @@ def test_f5_esta_capa_no_edita_clinical_core_ni_el_lector():
     # linaje declara; el lector y el motor heredado siguen prohibidos sin excepción.
     assert tr.undeclared_edits(tocados, forbidden=("family_parser.py", "active_order_context.py",
                                                   "family_engine.py")) == [], tocados
+
+
+# == TD-982 · la orden espejada se lee como la frontera la entrega =================================================
+
+def test_td_982_la_orden_espejada_llega_como_objeto_y_la_familia_la_lee():
+    """*[2026-12-31]* `TD-982`, reproducida antes de repararla y fijada aquí.
+
+    Esta familia era la **única** de las diez registradas que leía cada evento con `dict(item or {}).get("kind")`. La
+    frontera entrega `runtime_shadow.MirroredAction`, un dataclass que **no** es iterable como mapeo, así que
+    cualquier orden espejada que llegara aquí moría con `TypeError: 'MirroredAction' object is not iterable` --en los
+    cuatro casos de la familia, y sólo por esta vía: el curso sin intervención corría perfecto--.
+
+    Se fija con la clase REAL de la frontera, no con un doble: un doble con `__getitem__` habría pasado con el código
+    roto, que es justo lo que dejó entrar el defecto.
+    """
+    import runtime_shadow as rsh
+    import phase5_families.bradycardia as brady
+    adapter = brady.BradycardiaAdapter()
+    estabilizador = sorted(brady.MEMBRANE_STABILISERS)[0]
+    movedor = sorted(brady.POTASSIUM_MOVERS)[0]
+
+    hechas, huecos = adapter.interventions([rsh.MirroredAction(
+        order_id="o1", minute=10, kind=estabilizador, action={}, receipt={}, fio2_after=0.21)])
+    assert hechas == () and len(huecos) == 1, (hechas, huecos)
+    assert huecos[0] == (estabilizador, "MEMBRANE_STABILISER_WITHOUT_A_CHOSEN_CONDUCTION_EFFECT")
+
+    hechas, huecos = adapter.interventions([rsh.MirroredAction(
+        order_id="o2", minute=7, kind=movedor, action={}, receipt={}, fio2_after=0.21)])
+    assert huecos == () and len(hechas) == 1, (hechas, huecos)
+    assert hechas[0].start_minute == 7, hechas[0]          # el minuto sale del objeto, no de un diccionario
+    assert hechas[0].id == f"{movedor}:7", hechas[0].id
+
+
+def test_td_982_control_el_mapeo_sigue_leyendose_y_las_dos_formas_coinciden():
+    """El mapeo se acepta en UN solo sitio, por si un llamador de prueba pasa un diccionario, y las dos lecturas dan
+    exactamente lo mismo. Si alguien vuelve a leer sólo por mapeo, la prueba de arriba se pone roja; si alguien lee
+    sólo por atributo y rompe el diccionario, se pone roja ésta. **Cada mitad protege sola.**"""
+    import runtime_shadow as rsh
+    import phase5_families.bradycardia as brady
+    adapter = brady.BradycardiaAdapter()
+    movedor = sorted(brady.POTASSIUM_MOVERS)[0]
+    por_objeto = adapter.interventions([rsh.MirroredAction(
+        order_id="o3", minute=12, kind=movedor, action={}, receipt={}, fio2_after=0.21)])
+    por_mapeo = adapter.interventions([{"kind": movedor, "minute": 12}])
+    assert por_objeto == por_mapeo, (por_objeto, por_mapeo)
+
+
+def test_td_982_un_evento_sin_clase_no_inventa_nada():
+    """Lo que no trae `kind` no se mapea y tampoco se declara hueco, exactamente igual que antes de la reparación: la
+    lectura nueva no inventa ningún valor por omisión que el evento no traiga."""
+    import runtime_shadow as rsh
+    import phase5_families.bradycardia as brady
+    adapter = brady.BradycardiaAdapter()
+    hechas, huecos = adapter.interventions([rsh.MirroredAction(
+        order_id="o4", minute=3, kind="", action={}, receipt={}, fio2_after=0.21)])
+    assert hechas == () and huecos == (), (hechas, huecos)
