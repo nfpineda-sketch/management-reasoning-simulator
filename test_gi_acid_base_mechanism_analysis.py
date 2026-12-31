@@ -590,6 +590,128 @@ def problems() -> list:
     return found
 
 
+# -- 6. apartado 9: la hemoglobina es una CONCENTRACIÓN, y el gramo por unidad es referencia ----------------------
+
+#: Los siete términos que el apartado 9 manda separar. Los siete **ya existen** en `clinical_core.state.BloodState`
+#: (P2I-2T) y esta capa sólo los lee por su nombre: ninguno se añade y ninguno se renombra.
+BLOOD_TERMS = ("shed_ml", "shed_red_cells", "transfused_ml", "transfused_red_cells", "refill_ml",
+               "crystalloid_in_ml", "volume_ml")
+#: La comprobación de referencia que el mandato nombra, y que **no** es un efecto obligatorio de toda transfusión.
+UNIT_REFERENCE_G_DL = 1.0
+
+
+def _hb(state, anchors, profile) -> float:
+    _, _, dv, _ = _mods()
+    return float(dv.blood_haemoglobin(state.blood, anchors, profile))
+
+
+def haemoglobin_reference(minutes: int = HORIZON) -> dict:
+    """El incremento por unidad, medido, contra la referencia de ~1 g/dL en un adulto sin pérdidas ni dilución.
+
+    El mandato lo dice así: ese incremento es «comprobación fisiológica de referencia, no efecto obligatorio de toda
+    transfusión». Esta función mide las dos mitades de esa frase: que la referencia **se cumple** con una unidad sin
+    dilución, y que **no se cumple** multiplicada por dos unidades ni con cristaloide al lado.
+    """
+    import runtime_shadow as rs
+    registered, declared, point = _pair()
+    plans = {
+        "untreated": (),
+        "one_unit": (rs.MirroredAction("p14c-u1", 10, "blood", {"units": 1}, {}, 0.21),),
+        "two_units": (rs.MirroredAction("p14c-u2", 10, "blood", {"units": 2}, {}, 0.21),),
+        "one_unit_with_crystalloid": (rs.MirroredAction("p14c-u1", 10, "blood", {"units": 1}, {}, 0.21),
+                                      rs.MirroredAction("p14c-f1", 10, "fluid", {"volume_ml": 1000}, {}, 0.21)),
+    }
+    rows = {}
+    for case in registered.cases:
+        per_case, baseline = {}, None
+        for label, mirrored in plans.items():
+            built, gaps = declared.interventions(mirrored, None)
+            trajectory, anchors, profile = _course(declared, case, point, minutes=minutes, built=built)
+            final = trajectory.states[-1]
+            arrival_hb, final_hb = _hb(trajectory.states[0], anchors, profile), _hb(final, anchors, profile)
+            if baseline is None:
+                baseline = final_hb
+            per_case[label] = {
+                "arrival_hb_g_dl": arrival_hb, "final_hb_g_dl": final_hb,
+                "gain_over_untreated_g_dl": final_hb - baseline, "gaps": list(gaps),
+                "blood_terms": {name: float(getattr(final.blood, name, 0.0)) for name in BLOOD_TERMS},
+            }
+        one, two = per_case["one_unit"], per_case["two_units"]
+        diluted = per_case["one_unit_with_crystalloid"]
+        rows[case] = {
+            "arms": per_case,
+            "one_unit_matches_the_reference": abs(one["gain_over_untreated_g_dl"] - UNIT_REFERENCE_G_DL) < 0.1,
+            "two_units_are_not_twice_one": abs(two["gain_over_untreated_g_dl"]
+                                               - 2.0 * one["gain_over_untreated_g_dl"]) > 0.1,
+            "crystalloid_reduces_the_concentration_gain":
+                diluted["gain_over_untreated_g_dl"] < one["gain_over_untreated_g_dl"] - 1e-9,
+            "untreated_concentration_is_nearly_flat":
+                abs(per_case["untreated"]["final_hb_g_dl"] - per_case["untreated"]["arrival_hb_g_dl"]) < 0.1,
+        }
+    return {"record_type": "GI_HAEMOGLOBIN_MASS_AND_VOLUME_REFERENCE", "cases": rows,
+            "reference_g_dl_per_unit": UNIT_REFERENCE_G_DL,
+            "read_from": "clinical_core.derived.blood_haemoglobin over clinical_core.state.BloodState: haemoglobin is "
+                         "red-cell content over circulating volume (P2I-2T). The seven terms apartado 9 asks to "
+                         "separate already exist there; this layer reads them and writes none.",
+            "finding": "the ~1 g/dL per unit reference HOLDS without being imposed --it emerges from mass over "
+                       "volume-- and it is NOT an obligatory effect: two units give less than twice one, crystalloid "
+                       "beside the unit gives less than the unit alone, and losing whole blood leaves the "
+                       "concentration nearly where it was, because content and volume go in the same proportion.",
+            "is_not": IS_NOT}
+
+
+# -- 7. recaída: la quinta forma que el encargo pide medir --------------------------------------------------------
+
+def relapse(minutes: int = HORIZON) -> dict:
+    """Las dos recaídas que el árbol de hoy permite medir, y lo que el gas registra de cada una.
+
+    No hay resangrado ni hemostasia incompleta implementados, así que una recaída por la enfermedad **no es
+    construible** sin inventar fisiología, y no se inventa. Las dos que sí existen son: **retirar la reanimación**
+    (el `stop` del cristaloide, que la familia ya mapea) y la forma en U del paciente **no tratado** en horizontes
+    largos, que es una recaída del propio mecanismo y no de una intervención.
+    """
+    import runtime_shadow as rs
+    registered, declared, point = _pair()
+    rows = {}
+    for case in registered.cases:
+        mirrored = (rs.MirroredAction("p14c-f1", 10, "fluid", {"volume_ml": 1000}, {}, 0.21),
+                    rs.MirroredAction("p14c-f1s", 30, "fluid", {"operation": "stop"}, {}, 0.21))
+        built, gaps = declared.interventions(mirrored, None)
+        trajectory, anchors, profile = _course(declared, case, point, minutes=minutes, built=built)
+        gas = _gas(trajectory, anchors, profile)
+        crystalloid = [float(state.blood.crystalloid_in_ml) for state in trajectory.states]
+        frozen = next((i for i in range(31, len(crystalloid))
+                       if abs(crystalloid[i] - crystalloid[i - 1]) < 1e-9), None)
+        burden = [row["acid_burden"] for row in gas]
+        rows[f"{case} · withdrawal_of_resuscitation"] = {
+            "case": case, "gaps": list(gaps),
+            "the_withdrawal_reaches_the_patient": crystalloid[-1] < 1000.0 and frozen is not None,
+            "crystalloid_in_ml_stops_growing_at_minute": frozen,
+            "crystalloid_in_ml": [crystalloid[10], crystalloid[30], crystalloid[-1]],
+            "burden_shape": _shape(burden), "burden": [burden[0], burden[-1]],
+            "ph_peaks_at_minute": max(range(len(gas)), key=lambda i: gas[i]["ph"]),
+            "the_gas_registers_the_withdrawal": _shape(burden) != "FALLS",
+        }
+    long_run = horizon_sensitivity()
+    for case in registered.cases:
+        entry = long_run["rows"][f"{case} · 240"]
+        rows[f"{case} · untreated_u_shape"] = {
+            "case": case, "minutes": 240, "burden_shape": entry["burden_shape"],
+            "burden": entry["burden"], "bicarbonate": entry["bicarbonate"],
+            "the_relapse_is_the_mechanisms_own": entry["burden_shape"] in ("FALLS_THEN_RISES", "RISES"),
+            "minute_the_deficit_crosses_break_even": entry["minute_the_deficit_crosses_break_even"],
+        }
+    return {"record_type": "GI_RELAPSE", "rows": rows,
+            "not_constructible": "a relapse OF THE DISEASE --re-bleeding, incomplete haemostasis-- is not "
+                                 "implemented in either engine, so it is not measurable without inventing "
+                                 "physiology, and none is invented here",
+            "finding": "withdrawing the resuscitation reaches the patient --the crystalloid delivered stops "
+                       "growing-- and the acid burden keeps falling monotonically all the same: within the "
+                       "encounter the gas does not register the withdrawal. Same root cause as TD-2154. The only "
+                       "relapse the gas does show is the mechanism's own U shape, outside the encounter horizon.",
+            "is_not": IS_NOT}
+
+
 def _plain(value):
     if isinstance(value, dict):
         return {str(k): _plain(v) for k, v in value.items()}
@@ -609,6 +731,7 @@ def everything() -> dict:
             "horizon_sensitivity": horizon_sensitivity(), "arrival_dependency": arrival_dependency(),
             "coherence_invariants": coherence_invariants(),
             "lactate_is_not_the_acid_burden": lactate_is_not_the_acid_burden(),
+            "haemoglobin_reference": haemoglobin_reference(), "relapse": relapse(),
             "resolution": resolution(), "what_this_does_not_do": list(what_this_does_not_do()),
             "problems": problems()}
 

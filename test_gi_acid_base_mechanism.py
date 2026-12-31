@@ -246,3 +246,83 @@ def test_e4_la_capa_no_amplia_ninguna_autoridad():
 def test_e5_la_huella_es_estable_y_la_capa_es_de_solo_lectura():
     assert mech.fingerprint() == mech.fingerprint()
     assert len(mech.fingerprint()) == 64
+
+
+# -- F. apartado 9: la hemoglobina es una concentración -------------------------------------------------------------
+
+def test_f1_el_gramo_por_unidad_se_cumple_sin_estar_impuesto():
+    """La referencia del mandato: ~1 g/dL por unidad en un adulto sin pérdidas ni dilución significativas."""
+    row = mech.haemoglobin_reference()
+    for case in CASES:
+        entry = row["cases"][case]
+        assert entry["one_unit_matches_the_reference"] is True, entry["arms"]["one_unit"]
+        gain = entry["arms"]["one_unit"]["gain_over_untreated_g_dl"]
+        assert 0.9 < gain < 1.1, gain
+
+
+def test_f2_no_es_un_efecto_obligatorio_de_toda_transfusion():
+    """La otra mitad de la frase del mandato, que es la que importa para `C-D13`."""
+    row = mech.haemoglobin_reference()
+    for case in CASES:
+        entry = row["cases"][case]
+        # Dos unidades NO dan el doble: la segunda entra en un volumen mayor.
+        assert entry["two_units_are_not_twice_one"] is True, entry["arms"]["two_units"]
+        uno = entry["arms"]["one_unit"]["gain_over_untreated_g_dl"]
+        dos = entry["arms"]["two_units"]["gain_over_untreated_g_dl"]
+        assert uno < dos < 2.0 * uno, (uno, dos)
+        # Y el cristaloide al lado REDUCE la ganancia de concentración.
+        assert entry["crystalloid_reduces_the_concentration_gain"] is True
+
+
+def test_f3_perder_sangre_entera_deja_la_concentracion_casi_donde_estaba():
+    """«La hemoglobina es una concentración. No impongas una caída universal por hora.» Medido: no la hay."""
+    row = mech.haemoglobin_reference()
+    for case in CASES:
+        entry = row["cases"][case]
+        assert entry["untreated_concentration_is_nearly_flat"] is True, entry["arms"]["untreated"]
+        terms = entry["arms"]["untreated"]["blood_terms"]
+        # Se perdió sangre de verdad: la concentración queda igual porque masa y volumen van en la misma proporción.
+        assert terms["shed_ml"] > 0.0 and terms["shed_red_cells"] > 0.0, terms
+        assert terms["transfused_ml"] == 0.0
+
+
+def test_f4_los_siete_terminos_del_apartado_9_existen_y_esta_capa_no_escribe_ninguno():
+    from clinical_core import state as st
+    campos = {item.name for item in dataclasses.fields(st.BloodState)}
+    # Seis son campos declarados del estado de la sangre y el séptimo, el volumen circulante, es una propiedad
+    # DERIVADA de ellos: justo la distinción que el apartado 9 pide entre lo que se conserva y lo que se calcula.
+    for name in mech.BLOOD_TERMS:
+        assert name in campos or isinstance(getattr(st.BloodState, name, None), property), name
+    assert "volume_ml" not in campos
+    assert isinstance(getattr(st.BloodState, "volume_ml", None), property)
+    row = mech.haemoglobin_reference()
+    for case in CASES:
+        for arm in row["cases"][case]["arms"].values():
+            assert set(arm["blood_terms"]) == set(mech.BLOOD_TERMS)
+            assert arm["gaps"] == []
+
+
+# -- G. recaída, la quinta forma -------------------------------------------------------------------------------------
+
+def test_g1_retirar_la_reanimacion_llega_al_paciente_y_el_gas_no_lo_registra():
+    row = mech.relapse()
+    for case in CASES:
+        entry = row["rows"][f"{case} · withdrawal_of_resuscitation"]
+        assert entry["gaps"] == [], entry
+        # La retirada SÍ llega: el cristaloide entregado deja de crecer.
+        assert entry["the_withdrawal_reaches_the_patient"] is True, entry
+        assert entry["crystalloid_in_ml_stops_growing_at_minute"] is not None
+        assert entry["crystalloid_in_ml"][2] == entry["crystalloid_in_ml"][1], entry["crystalloid_in_ml"]
+        # Y el gas NO la registra: la carga sigue bajando de forma monótona.
+        assert entry["burden_shape"] == "FALLS", entry
+        assert entry["the_gas_registers_the_withdrawal"] is False
+
+
+def test_g2_la_unica_recaida_que_el_gas_muestra_es_la_del_propio_mecanismo():
+    row = mech.relapse()
+    for case in CASES:
+        entry = row["rows"][f"{case} · untreated_u_shape"]
+        assert entry["the_relapse_is_the_mechanisms_own"] is True, entry
+        assert entry["burden_shape"] == "FALLS_THEN_RISES"
+        assert entry["minute_the_deficit_crosses_break_even"] > mech.HORIZON, entry
+    assert "not implemented in either engine" in row["not_constructible"]

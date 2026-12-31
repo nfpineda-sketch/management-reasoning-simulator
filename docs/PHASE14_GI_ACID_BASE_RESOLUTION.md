@@ -18,8 +18,8 @@ una revisión docente: **nadie ha revisado nada de esto**.
 
 **Dónde está la medición.** `test_gi_acid_base_mechanism_analysis.py` (capa de **sólo lectura**, prefijo `test_` a
 propósito para quedar fuera del censo de módulos raíz, que sigue en **370**) y su arnés
-`test_gi_acid_base_mechanism.py`, **19 pruebas**, verdes con la vista previa de certificación y sin ella. Huella de la
-medición: `42347e4798eaaa391d363683adabc1fe1f734919909e7f8d055481e4216cf33f`.
+`test_gi_acid_base_mechanism.py`, **25 pruebas**, verdes con la vista previa de certificación y sin ella. Huella de la
+medición: `67d595afe2715cedd98d4c7893329a4f8e06fda544ef642eb1b269a4aa74cf91`.
 
 ---
 
@@ -193,7 +193,52 @@ mientras la carga ácida sí. Nada del gas lee el lactato y la propia fuente lo 
 puede comprobar en GI si las dos cantidades se separan como deberían, porque una de las dos nunca arranca. La
 comprobación queda **declarada y no hecha**. Deuda: `TD-2153`.
 
-## 5 · La resolución, con su procedencia, su incertidumbre y su reversibilidad
+## 5 · Apartado 9: la hemoglobina es una concentración, y el gramo por unidad es referencia
+
+Los **siete** términos que el apartado 9 manda separar **ya existen** en `clinical_core.state.BloodState` (P2I-2T):
+seis son campos declarados —sangre vertida en mL y en masa eritrocitaria, transfundida en mL y en masa, relleno
+transcapilar, cristaloide entrado— y el séptimo, el volumen circulante, es una propiedad **derivada** de ellos. Esta
+capa los **lee** y no escribe ninguno. La hemoglobina sale de `derived.blood_haemoglobin`: contenido eritrocitario
+sobre volumen circulante.
+
+Medido a 60 minutos, con la ganancia de cada brazo contra el mismo paciente sin intervenir:
+
+| brazo | Hb del 57m | ganancia | Hb del 72f | ganancia |
+|---|---|---|---|---|
+| sin intervenir | 6,70 → 6,67 | — | 6,40 → 6,37 | — |
+| **1 unidad** al min 10 | 6,70 → 7,64 | **+0,967** | 6,40 → 7,36 | **+0,987** |
+| 2 unidades al min 10 | 6,70 → 8,21 | +1,532 | 6,40 → 7,94 | +1,565 |
+| 1 unidad **+ 1000 mL** de cristaloide | 6,70 → 7,52 | +0,845 | 6,40 → 7,24 | +0,869 |
+
+**Las dos mitades de la frase del mandato se cumplen, y la segunda es la que importa.**
+
+1. **La referencia se cumple sin estar impuesta**: una unidad da **+0,97 y +0,99 g/dL**, y nadie escribió ese número
+   en ninguna parte — emerge de masa sobre volumen.
+2. **No es un efecto obligatorio de toda transfusión**: dos unidades dan **+1,53**, no +1,93, porque la segunda entra
+   en un volumen mayor; y una unidad **con cristaloide al lado** da **menos** que la unidad sola (+0,85 contra +0,97),
+   porque la dilución se lleva parte de la ganancia de concentración. Eso es `C-D13` comportándose como `C-D13` dice.
+3. **No hay caída universal por hora**: sin intervenir la concentración queda **casi donde estaba** (6,70 → 6,67) pese
+   a haber perdido sangre de verdad (150 mL y su masa eritrocitaria), porque perder **sangre entera** se lleva
+   contenido y volumen en la misma proporción.
+
+Este tramo del apartado 9 **no deja deuda**: `GI-D1`, `GI-D2` y `C-D13`, en lo que toca a la conservación de masa y
+volumen, están resueltas en el núcleo y aquí quedan **comprobadas** y no sólo afirmadas.
+
+## 6 · Recaída: la quinta forma, con lo que no es construible dicho
+
+Una recaída **de la enfermedad** —resangrado, hemostasia incompleta— **no está implementada en ninguno de los dos
+motores**, de modo que no es medible sin inventar fisiología, y no se inventa. Las dos que sí existen:
+
+| recaída | ¿llega al paciente? | ¿la registra el gas? |
+|---|---|---|
+| **retirar la reanimación** (el `stop` del cristaloide, que la familia ya mapea) | **sí**: el cristaloide entregado deja de crecer en el minuto 31 y se queda en 125,0 mL | **no**: la carga ácida sigue bajando de forma monótona en los dos casos |
+| la **forma en U del no tratado** a 240 minutos | no es una intervención | **sí**: `FALLS_THEN_RISES`, pero el cruce ocurre en el minuto 118 y 74, **fuera** del encuentro |
+
+La retirada de la reanimación llega al paciente y es invisible para el gas por la **misma causa** que el control
+definitivo de la fuente lo es (§3, `TD-2154`): el déficit está recortado en cero y absorbe toda diferencia de entrega.
+La única recaída que el gas muestra es la del **propio mecanismo**, y está fuera del horizonte del encuentro.
+
+## 7 · La resolución, con su procedencia, su incertidumbre y su reversibilidad
 
 `GI_D3_ACID_BASE_DEVELOPMENT_RESOLUTION_V1`, estado
 `PROVISIONAL_DEVELOPMENT_CONFIGURATION_NOT_CLINICALLY_VALIDATED`:
@@ -213,7 +258,7 @@ estacionaria **no reproduce** en el estado de llegada del adaptador registrado.
 el repositorio ya construía, la compuerta del laboratorio sigue **apagada por omisión**, y revertir es **borrar esta
 capa**.
 
-### 5.1 · Por qué la compuerta se conserva apagada, que es una decisión y va dicha
+### 7.1 · Por qué la compuerta se conserva apagada, que es una decisión y va dicha
 
 El mandato ordena no dejar mecanismos apagados «porque nadie ha elegido una constante provisional». La constante **está
 elegida y declarada**: ése era el motivo original de la compuerta y ya no existe. Lo que la conserva ahora es
@@ -221,7 +266,7 @@ elegida y declarada**: ése era el motivo original de la compuerta y ya no exist
 digestiva no tratada mejore. Esa es una razón clínica, no una decisión sin tomar, y por eso la compuerta queda con
 `TD-2151` como su motivo declarado en vez de con un hueco.
 
-## 6 · Dependencia declarada, y lo que sigue
+## 8 · Dependencia declarada, y lo que sigue
 
 Todo lo que bloquea este tramo converge en **un** punto de aguas arriba: **`D0`, la severidad de llegada no declarada**
 de `gi_bleed_57m` y `gi_bleed_72f`. Es el mismo hueco que ya se había medido como causa única de que otros cuatro
