@@ -1,8 +1,8 @@
-# Matriz única de promoción de las ocho enmiendas de la Fase 6
+# Matriz única de promoción de las diez enmiendas de destino de la Fase 6
 
 **Generado** por `test_phase6_promotion_matrix_analysis.render()`. **No editar a mano:** se regenera.
 
-**Fecha:** 2026-12-28 · **Mandato:** punto 1 · **Estado:** recomendación razonada, **ninguna decisión tomada** (`decided: False` en las ocho filas)
+**Fecha:** 2026-12-28 · **Mandato:** punto 1 · **Estado:** recomendación razonada, **ninguna decisión tomada** (`decided: False` en las diez filas)
 
 ## 1. El orden recomendado
 
@@ -21,9 +21,11 @@ Los tres criterios del mandato, cada uno medido y no opinado:
 | 5 | `AMENDMENT_6_SOURCE_CONTROL` | 3 | 2 | **sí** | 1 | no |
 | 6 | `AMENDMENT_6_CIRCULATORY_COLLAPSE` | 5 | 2 | no | 2 | no |
 | 7 | `AMENDMENT_6_LACTATE` | 5 | 3 | no | 2 | no |
-| 8 | `AMENDMENT_6_THORACIC` | 1 | 2 | no | 2 | no |
+| 8 | `AMENDMENT_9_CONSCIOUSNESS_RECOVERY` | 2 | 2 | no | 2 | no |
+| 9 | `AMENDMENT_6_THORACIC` | 1 | 2 | no | 2 | no |
+| 10 | `AMENDMENT_8_INTRAVASCULAR_BALANCE` | 2 | 2 | **sí** | 3 | no |
 
-**Recomiendo promover 3 de 8**, no las ocho: `AMENDMENT_6_CONSCIOUSNESS`, `AMENDMENT_6_HAEMORRHAGE`, `AMENDMENT_6_CONDUCTION`. Las tres tienen **cero dependencias** y un **paciente completo** con el que juzgarlas; las dos primeras no piden **ninguna** magnitud nueva.
+**Recomiendo promover 3 de 10**, no todas: `AMENDMENT_6_CONSCIOUSNESS`, `AMENDMENT_6_HAEMORRHAGE`, `AMENDMENT_6_CONDUCTION`. Las tres tienen **cero dependencias** y un **paciente completo** con el que juzgarlas; las dos primeras no piden **ninguna** magnitud nueva.
 
 ## 2. El paciente completo que se puede recorrer aquí mismo
 
@@ -65,7 +67,7 @@ El potasio **no se mueve en ninguna fila** y el reposo tampoco: sólo el umbral.
 
 **Dependencias:** ninguna.
 
-**Recomendación razonada.** Promover PRIMERO, y es la única de las ocho que recomendaría promover ya. No pide ninguna magnitud nueva —su tabla de decisiones de modelado está vacía—, beneficia a seis de las familias migradas, y su bloqueo no es un número sino una unificación: hoy conviven tres lecturas de la consciencia y el canal común vale cero en las veinte trayectorias. Promoverla ES resolver `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED`, no esperarla.
+**Recomendación razonada.** Promover PRIMERO, y es la única de las diez que recomendaría promover ya. No pide ninguna magnitud nueva —su tabla de decisiones de modelado está vacía—, beneficia a seis de las familias migradas, y su bloqueo no es un número sino una unificación: hoy conviven tres lecturas de la consciencia y el canal común vale cero en las veinte trayectorias. Promoverla ES resolver `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED`, no esperarla.
 
 **Criterio de aceptación.** que las tres lecturas que hoy conviven queden reducidas a una; que el canal neurológico común deje de valer cero donde la fisiología dice que no debería; y que ninguna familia cambie su presentación clínica sin que una persona docente lo revise
 
@@ -326,7 +328,49 @@ El potasio **no se mueve en ninguna fila** y el reposo tampoco: sólo el umbral.
 - la basal común elevada es una decisión clínica NO tomada (mandato del 2026-12-28)
 - la fórmula heredada no debe constituir la referencia fisiológica
 
-### 8. `AMENDMENT_6_THORACIC`
+### 8. `AMENDMENT_9_CONSCIOUSNESS_RECOVERY`
+
+**Módulos:** `consciousness_recovery` · **Canales:** N · **Familias (2):** `opioid`, `hypoglycemia`
+
+**Mecanismo que incorpora**
+- los cuatro momentos de la recuperación —causa corregida, fisiología recuperada, función observable recuperada y lesión estructural que persiste— y la recaída por una corrección que termina antes que la causa
+
+**Fundamento fisiológico y evidencia**
+
+- *Mecanismo establecido:*
+  - la consciencia empieza a perderse unos 8 s después del último latido, y en una asistolia súbita el proceso puede tomar unos 7 s
+  - la naloxona empieza a actuar en 2 min por vía intravenosa, 5 intramuscular y 10 nasal, y dura del orden de 30 a 90 min, menos que muchos opioides
+  - la toxicidad opioide puede recurrir y exigir una reversión nueva hasta 187 min después de la primera dosis
+  - corregir la causa, recuperar la fisiología y recuperar la función observable son tres momentos distintos, y la lesión estructural es un cuarto que no se recupera
+- *Inferencia razonada:*
+  - que una corrección activa levante SÓLO el pedazo del piso de llegada de su propia procedencia, de modo que la recuperación, la parcial, la persistente y la recaída emerjan de dos duraciones publicadas en vez de una constante de retorno
+- *Decisión de modelado — **no** evidencia:*
+  - la constante de tiempo del RETORNO de la consciencia, que ninguna fuente consultada mide para ninguna de las cinco causas
+  - cuál de los tres candidatos comparables vale, si se decidiera usar uno
+
+**Parámetros pendientes:** 2
+
+- la constante de tiempo del RETORNO de la consciencia, que ninguna fuente consultada mide para ninguna de las cinco causas
+- cuál de los tres candidatos comparables vale, si se decidiera usar uno
+
+**Rango de sensibilidad estudiado.** Recorrido: los tres candidatos comparables, expresados como el minuto en que la mitad de la carga reversible habría desaparecido —`CAUSE_SPECIFIC` entre 2 y 10 según la vía, `SYNCOPE_SCALE` del orden de 1, `SYMMETRIC_WITH_THE_LOSS` del orden de 0,13—. Resultado: difieren entre sí por casi DOS órdenes de magnitud, así que elegir uno no es calibración sino una decisión docente; y el análisis dimensional cierra con cualquier valor, de modo que NO elige ninguno. De las 5 causas, 1 tiene duración publicada de su corrección.
+
+**Trayectorias representativas.** NO como paciente completo. La capa recorre un curso y nada de él llega al núcleo ni a ninguna pantalla, y ningún caso del banco declara la procedencia de su piso de llegada, así que la partición que esta capa consume no tiene entrada en ningún paciente real: haría falta una variante que declare esa procedencia.
+
+**Dependencias:** `AMENDMENT_6_CONSCIOUSNESS`, `AMENDMENT_6_ARRIVAL_STATE`
+
+**Recomendación razonada.** NO promover, y es la única de las diez cuyo bloqueo es del estado del CONOCIMIENTO y no del repositorio: la constante de la pérdida está publicada y la del retorno no lo está para ninguna de las 5 causas. Promoverla hoy obligaría a elegir entre 3 candidatos que difieren por dos órdenes de magnitud, que es exactamente lo que el mandato prohíbe. Lo que SÍ recomiendo adelantar sin decidir nada: la recaída, que es la parte con mejor respaldo y no pide constante nueva —se sigue de que la corrección termine antes que la causa, con las dos duraciones publicadas de la naloxona—.
+
+**Criterio de aceptación.** que la procedencia estructural NO descargue nunca, por mucho que la causa se corrija; que lo levantado y lo que queda sigan sumando el piso original; y que ninguna mejoría de la presión se lea como una recuperación de la consciencia
+
+**Criterio de retiro de la capa experimental**
+- el núcleo descarga la carga reversible con una constante que una decisión docente eligió, y la recaída se deriva de las dos duraciones en vez de esta capa
+
+**Qué la bloquea hoy**
+- la constante de tiempo de la RECUPERACIÓN no está publicada para ninguna de las cinco causas, mientras que la de la PÉRDIDA sí lo está (unos 8 s tras el último latido): la asimetría es del estado del conocimiento y no del modelo
+- los tres candidatos comparables difieren entre sí por casi dos órdenes de magnitud, así que elegir uno no es calibración sino una decisión docente
+
+### 9. `AMENDMENT_6_THORACIC`
 
 **Módulos:** `thoracic_haemorrhage` · **Canales:** V, W · **Familias (1):** `trauma`
 
@@ -366,6 +410,48 @@ El potasio **no se mueve en ninguna fila** y el reposo tampoco: sólo el umbral.
 **Qué la bloquea hoy**
 - el residual torácico NO se adopta: ninguna de las tres magnitudes (mandato del 2026-12-28)
 - las fronteras de arresto son resultados experimentales, no clínicamente validados
+
+### 10. `AMENDMENT_8_INTRAVASCULAR_BALANCE`
+
+**Módulos:** `intravascular_balance` · **Canales:** Hb, V · **Familias (2):** `gi_bleed`, `trauma`
+
+**Mecanismo que incorpora**
+- las cinco piezas del volumen intravascular en una sola cuenta: el déficit de llegada, la pérdida persistente, la reposición, el relleno transcapilar y el control de la fuente, que no es un término sino el que CORTA el de la pérdida
+
+**Fundamento fisiológico y evidencia**
+
+- *Mecanismo establecido:*
+  - el volumen que le falta a un paciente es el que le faltaba al llegar más el perdido desde entonces menos el retenido de lo que se le dio, y esa cuenta tiene que cerrar
+  - controlar la fuente no añade volumen: corta el término de la pérdida
+  - el cristaloide se retiene en una fracción pequeña y los glóbulos enteros: las dos rutas no son intercambiables
+  - el relleno transcapilar repone volumen sin reponer capacidad de transporte
+- *Inferencia razonada:*
+  - que las cinco piezas del mandato basten para describir el curso del volumen sin un sexto término, lo cual es lo que la identidad comprueba en vez de suponerlo
+- *Decisión de modelado — **no** evidencia:*
+  - el equivalente de volumen por mL perdido (`ML_EQ_PER_ML_LOST` = 1,0, PROVISIONAL): no es una magnitud de esta cuenta, que no introduce ninguna, sino la que bloquea a tres de sus cinco piezas fuera del núcleo (TD-585)
+  - el efecto del drenaje sobre el foco (`ABX_EFFECT_DRAINED` = 0,007), provisional por la misma razón y en la misma deuda
+
+**Parámetros pendientes:** 2
+
+- el equivalente de volumen por mL perdido (`ML_EQ_PER_ML_LOST` = 1,0, PROVISIONAL): no es una magnitud de esta cuenta, que no introduce ninguna, sino la que bloquea a tres de sus cinco piezas fuera del núcleo (TD-585)
+- el efecto del drenaje sobre el foco (`ABX_EFFECT_DRAINED` = 0,007), provisional por la misma razón y en la misma deuda
+
+**Rango de sensibilidad estudiado.** Recorrido: los cinco brazos (`untreated`, `crystalloid_1l`, `one_unit`, `two_units`, `combined`) sobre los dos pacientes de GI hasta el minuto 240, con los tres rincones del perfil como control de robustez. Resultado: la identidad cierra al mililitro con tolerancia de redondeo (1e-6 mL) y la retención del cristaloide va del 10,80 % al minuto 15 al 5,00 % asintótico mientras la de los glóbulos es del 100 %; la cuenta cierra hoy con CUATRO piezas y no con cinco, porque ningún caso declara su déficit de llegada (TD-586).
+
+**Trayectorias representativas.** SÍ, pacientes completos: las diez trayectorias de `GI_INTRAVASCULAR_BALANCE_TRAJECTORIES_V1` (dos pacientes × cinco brazos), cada una como un cuadro clínico entero y agrupadas en tres preguntas que no piden ninguna cifra aislada. Ninguna persona docente ha revisado ninguna de las diez.
+
+**Dependencias:** `AMENDMENT_6_HAEMORRHAGE`, `AMENDMENT_6_ARRIVAL_STATE`, `AMENDMENT_6_SOURCE_CONTROL`
+
+**Recomendación razonada.** NO promover como enmienda propia, y puede que no haga falta ninguna. Lo que esta capa aporta es un CRUCE —el volumen administrado vive en el registro del contribuyente y el retenido en el libro de la sangre, y ningún módulo los leía juntos—, no una cantidad: las 8 del inventario ya están en el núcleo. Promoverla antes que las 3 enmiendas de las que depende integraría una cuenta cuyos términos siguen fuera. Lo que SÍ recomiendo adelantar sin decidir nada: la revisión docente de las diez trayectorias, que está en 0 y es lo único que falta para juzgar el cuadro clínico que la cuenta produce.
+
+**Criterio de aceptación.** que la identidad cierre con las CINCO piezas a la vez sobre un paciente real, lo que exige que al menos un caso declare su déficit de llegada; y que las dos magnitudes provisionales salgan de una decisión docente antes de que las tres piezas entren al núcleo
+
+**Criterio de retiro de la capa experimental**
+- el núcleo lleva la cuenta completa y el banco declara el déficit de llegada de al menos un caso, de modo que los cinco términos se ejerciten sobre un paciente real
+
+**Qué la bloquea hoy**
+- tres de las cinco piezas están fuera del núcleo y las bloquea `ML_EQ_PER_ML_LOST`, una magnitud provisional que nadie eligió (TD-585)
+- ningún caso del banco declara su déficit de llegada, así que ese término vale cero por falta de entrada y no por falta de mecanismo (TD-586)
 
 ## 4. Lo que esta matriz no es
 

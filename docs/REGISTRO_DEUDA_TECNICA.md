@@ -13436,3 +13436,82 @@ lectura se ha estado mudando, y un comodín absorbería una función nueva en si
 con el bloque del laboratorio, y los tres sitios pasaron igual. La guarda que los vio vive en un archivo que ninguna
 de esas verificaciones toca. **Una pieza que añade un sitio de lectura debe correr el censo**, y ése es trabajo de
 una línea.
+
+## TD-870 — La matriz de promoción derivaba sus filas de una tabla que crece, y la ausencia salía como `KeyError`
+
+**CERRADA (2026-12-31), rama `phase-13-amendment8-key`.** Era una de las ocho causas de las 208 fallas reales del
+nivel 3 sobre `93d0a100`, y la más grande: **27 fallas, medidas hoy sobre `f5a78764`**, todas en
+`test_phase6_promotion_matrix.py` y todas del mismo `KeyError`.
+
+**Lo que el triaje leyó, y lo que de verdad pasaba.** El triaje lo describió como «la matriz nombra una
+`AMENDMENT_8_INTRAVASCULAR_BALANCE` que el linaje no tiene — un archivo, una clave». Las dos mitades son inexactas:
+
+1. **La matriz no la nombraba: fallaba precisamente porque NO la nombraba.** `MATRIX` tenía 8 filas y
+   `amendments()` indexa esa tabla con las claves de `test_phase6_transition_analysis.amendments()`, que son 10.
+2. **Eran DOS claves, no una.** Faltaban `AMENDMENT_8_INTRAVASCULAR_BALANCE` y
+   `AMENDMENT_9_CONSCIOUSNESS_RECOVERY`. El mensaje del `KeyError` sólo nombraba la primera **en orden
+   alfabético**, así que un triaje por mensaje de error no podía ver la segunda.
+3. **El linaje no viene al caso.** Las claves de `MATRIX` y de `DESTINATIONS` **no son etapas del linaje** —conviven
+   `AMENDMENT_6_LACTATE`, `AMENDMENT_6_THORACIC` y `AMENDMENT_6_SOURCE_CONTROL`, que tampoco lo son—: son el destino
+   que **contendría** a cada mecanismo. Que el linaje llegue a `PHASE2_AMENDMENT_7` es justamente lo que esas filas
+   dicen, y `MECHANISM_ITINERARY` ya lo escribía: «PHASE2_AMENDMENT_9_CONSCIOUSNESS_RECOVERY (no abierta)». Por eso
+   la reparación correcta **no** era dejar de nombrarla ni tolerar su ausencia: era **escribir las dos filas**.
+
+**Causa raíz.** Los dos mecanismos del mandato del 2026-12-29 (`intravascular_balance`, punto 3, y
+`consciousness_recovery`, punto 2) llegaron con su fila en `DESTINATIONS` —por eso `test_b1` siguió verde— y sin la
+suya en `MATRIX`. La guarda que debía cazarlo no existía: el acoplamiento entre las dos tablas se comprobaba
+**ejecutándolo**, y un `KeyError` no dice qué falta ni en qué dirección.
+
+**Reparado.** Las dos filas, con las nueve cosas del mandato y sus cifras leídas de lo ya publicado
+(`GI_INTRAVASCULAR_BALANCE_TRAJECTORIES_V1`, `ML_EQ_PER_ML_LOST`, la bibliografía de la naloxona, los tres candidatos
+de la constante de recuperación). Y `matrix_problems()`, que nombra las dos direcciones —`MISSING_MATRIX_ROW` y
+`ORPHAN_MATRIX_ROW`—, con `amendments()` levantando ya con el nombre de lo que falta. Los conteos del documento
+generado se derivan del propio conjunto en vez de escribirse, que es la mitad de la causa; los tres pines que
+quedaron se movieron declarando qué entró, con el valor anterior al lado.
+
+**Lo que no cambió:** ninguna cifra de las ocho filas anteriores, ninguna recomendación, ninguna decisión
+(`decided: False` en las diez), el orden de las tres recomendadas, y `COMMON_CORE_RUNTIME_AUTHORITY` en `False`.
+
+## TD-871 — La contraprueba de `TD-220` se construyó sobre el arribo defectuoso de ACS y hoy no se puede construir
+
+**ABIERTA (2026-12-31), rama `phase-13-amendment8-key`.** De las **11** fallas que el triaje del nivel 3 atribuyó a
+«el conjunto publicado era de diez corridas y hoy son quince», diez se cierran moviendo pines; **ésta no**, y no es
+un pin.
+
+**Qué es.** `test_physiology_decisions.py::test_h2` exige que la sonda de desarrollo de `TD-220` se construya «en el
+sitio difícil»: un minuto donde la cuenta **del ácido** de la frecuencia respiratoria es la mayor, bajando la carga
+ácida por la escalera declarada hasta que la cuenta **del lactato** pase a ser la mayor, para demostrar que `derive`
+es un **reemplazo** y no un **máximo**. Lo publicado decía: una corrida (`acs/acs_70f_left_main`), minuto 14, **un**
+paso.
+
+**Por qué ya no se construye, medido y no supuesto.** Hoy las corridas donde la cuenta del ácido domina son las
+**cinco** de ACS, y en las cinco la del lactato es la mayor en **0 de 61** minutos. Bajando la carga ácida en
+`acs_70f_left_main` al minuto 14, la cuenta del ácido va de 34,687 a 26,0032 en los 20 pasos de la escalera mientras
+la del lactato queda clavada en 26,0: **converge a un empate por arriba y nunca cruza**, porque es la del lactato
+**más** un término no negativo. No es el tamaño del paso: con cualquier número de pasos el resultado es el mismo.
+
+**La sonda publicada se construía sobre el defecto que `TD-597` reparó.** Antes de `1e74fed4` el adaptador de ACS
+devolvía una **referencia fija de la Fase 2** en vez del paciente, y esa referencia declaraba
+`arrival_lactate_excess` 2,1 · `arrival_oxygen_debt` 20,0 · `arrival_delivery_ratio` 0,34 · `pump_reserve` 0,5. El
+paciente real declara 0,0 · 0,0 · 1,0 · 1,0. Con 2,1 de exceso de lactato la inversión costaba un paso; con 0,0 es
+imposible.
+
+**Qué sigue demostrado, y qué no.** La propiedad que la sonda demostraba **sigue medida sobre corridas
+certificadas**: en los **425** minutos donde la cuenta del lactato es la mayor, `derive` devuelve la del ácido en
+**425** y el máximo en **0**. Lo que ya no existe es la demostración **en el sitio difícil**, donde la del ácido
+domina y un máximo y un reemplazo coinciden.
+
+**Por qué se queda roja.** Porque la regla que el propio proyecto fijó para esto (criterio de retiro de `TD-806`) dice
+que una roja que resulte ser una **diferencia de fisiología** se queda roja y se dice. Volverla verde exigiría una de
+dos cosas, y las dos son decisión docente: **(a)** construir la sonda por el otro lado —subiendo la cantidad que sólo
+la cuenta del lactato lee—, que es un método nuevo y pide sus propios controles; o **(b)** declarar que la
+demostración en el sitio difícil ya no es exigible y dejar la de las corridas certificadas, que es más débil en el
+sitio que importaba. **No se eligió ninguna**, y la medición de por qué queda publicada en
+`replacement_versus_maximum()["why_nothing_was_constructed"]`.
+
+**Y el alcance real de la causa, medido.** Revirtiendo **en memoria** las dos mitades de `1e74fed4` —el censo de seis
+casos a uno y el arribo a la referencia fija— pasan a verde **31** de las 32 fallas que quedaban en
+`test_shared_coordinates.py` (7), `test_lactate_production_clearance.py` (5), `test_phase6_lactate.py` (1),
+`test_physiology_common_mechanisms.py` (11 de 12) y `test_phase3_cerebral_shadow.py` (7). Es decir: esta causa **no
+son 11 fallas, son del orden de 42**, y el triaje repartió el resto en su bolsa de «cifras fijadas contra un árbol
+que después creció». **Esos 31 no se tocaron en esta rama**, para no chocar con otra línea.
