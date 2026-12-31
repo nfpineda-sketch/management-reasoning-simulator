@@ -66,8 +66,13 @@ direcciones de la distinción soporte/respuesta: `docs/PHASE14_GI_RESPIRATORY_FI
   ganancias y GI es la única que la deja en nada; declararla movería **exactamente tres** campos y ninguno más.
   **No se declaró porque copiar el número de otra familia es elegir una magnitud para ésta**, y eso es `GI-D3`,
   una decisión clínica que el mandato reserva. Es la diferencia entre integrar fisiología y rellenar una casilla.
-- **`work_of_breathing` no es alcanzable hoy, y ahora con la cifra:** el distrés respiratorio vale **0,0 en 23 de
-  los 25** casos anclables y sólo se mueve en neumonía, así que escritor y lector coinciden en una sola familia.
+- **El canal de distrés sigue vacío, y ahora con la cifra:** el distrés respiratorio vale **0,0 en 23 de los 25**
+  casos anclables y sólo se mueve en neumonía, así que escritor y lector coinciden en una sola familia. *[P14-03,
+  2026-12-31: la **cifra de esta viñeta sigue siendo cierta y no se tocó**; lo que caducó es la conclusión que
+  antes colgaba de ella —«`work_of_breathing` no es alcanzable hoy»—, que la nota fechada de arriba supera: el
+  campo **sí** resultó alcanzable, por una vía distinta de este canal. Se deja la medición y se retira la
+  conclusión, en vez de reescribir la viñeta, porque **el canal vacío y el campo inalcanzable eran dos cosas que
+  este informe trataba como una sola**, y ése era justamente el error.]*
 
 En la **sala del residente** la cifra sigue siendo **0 / 17** en las dos fotos, y no por falta de mecanismos: la
 compuerta de linaje falla en `phase2_digest` porque el núcleo activo `PHASE2_AMENDMENT_8` es `CANDIDATE` y la
