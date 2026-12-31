@@ -245,6 +245,9 @@ class HypoglycaemiaAdapter(fam.RuntimeFamilyAdapter):
 
     family = FAMILY
     version = "hypoglycemia/P5-1D"
+    #: *[`TD-960`]* Si el punto de desarrollo **elige un valor** en cada llamada. Medido, no afirmado:
+    #: `test_adapter_point_contract.py` lo vuelve a derivar llamando con los cuatro nombres declarados.
+    reads_point = {"anchors": True, "writers": False, "profile": False}
     cases = CASES
     live = False
     maps = ("dextrose", "oxygen")
@@ -287,6 +290,7 @@ class HypoglycaemiaAdapter(fam.RuntimeFamilyAdapter):
         return adapter
 
     def snapshot(self, point: str = fam.COMMITTED) -> fam.ShadowParameterSnapshot:
+        point = fam.require_point(point, family=self.family, call="snapshot")
         values = witnesses(self.witness)
         provenance = tuple(f"{name}: {value} ({source})" for name, (value, source) in ROOM_APPROVED.items()) + (
             f"phase5_families.hypoglycaemia.witnesses({self.witness!r}) = {values}: a sensitivity witness of the "
@@ -302,15 +306,18 @@ class HypoglycaemiaAdapter(fam.RuntimeFamilyAdapter):
             self.family, fam.COMMITTED, provenance)
 
     def anchors(self, case_id: str, point: str, state: Mapping | None = None):
-        return arrival.anchors(self.family, case_id, point if point in arrival.POINTS else "midpoint")
+        point = fam.require_point(point, family=self.family, call="anchors")
+        return arrival.anchors(self.family, case_id, fam.arrival_point(point, family=self.family, call="anchors"))
 
     def profile(self, point: str):
+        point = fam.require_point(point, family=self.family, call="profile")
         if self.mapping is None:
             return common_profile()
         return candidate_profile(self.mapping, rule=self.rule)
 
     def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
         """La causa del caso, a la tasa aprobada que le corresponde: el banco dice cuál es cada una."""
+        point = fam.require_point(point, family=self.family, call="writers")
         case = arrival.bank_case(self.family, case_id)
         engine = case.get("engine") or {}
         values = witnesses(self.witness)

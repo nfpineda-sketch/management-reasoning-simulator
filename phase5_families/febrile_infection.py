@@ -425,6 +425,9 @@ class FebrileInfectionAdapter(fam.RuntimeFamilyAdapter):
 
     family = FAMILY
     version = "pneumonia/P5-1F"
+    #: *[`TD-960`]* Si el punto de desarrollo **elige un valor** en cada llamada. Medido, no afirmado:
+    #: `test_adapter_point_contract.py` lo vuelve a derivar llamando con los cuatro nombres declarados.
+    reads_point = {"anchors": True, "writers": False, "profile": False}
     cases = CASES
     live = False
     maps = ("antipyretic", "oxygen", "fluid")
@@ -501,7 +504,8 @@ class FebrileInfectionAdapter(fam.RuntimeFamilyAdapter):
         Ni la temperatura ni el trabajo respiratorio son números de esta capa: los escribe el banco. Lo que esta capa
         pone es la escala, y va en la región.
         """
-        return arrival.anchors(self.family, case_id, point if point in arrival.POINTS else "midpoint",
+        point = fam.require_point(point, family=self.family, call="anchors")
+        return arrival.anchors(self.family, case_id, fam.arrival_point(point, family=self.family, call="anchors"),
                                arrival_systemic_stress=self.arrival_stress(case_id),
                                arrival_respiratory_distress=self.arrival_distress(case_id))
 
@@ -515,6 +519,7 @@ class FebrileInfectionAdapter(fam.RuntimeFamilyAdapter):
         candidato común de mecánica para que un distrés de llegada lea el impulso respiratorio (P2T-1A, M1), y eso
         **no cambia nada por sí solo**: una prueba lo mide.
         """
+        point = fam.require_point(point, family=self.family, call="profile")
         values = witness(self.witness)
         changes = {"systemic_stress_to_sympathetic_gain": values["stress_to_sympathetic_gain"],
                    "distress_to_respiratory_drive_gain": values["distress_to_respiratory_drive_gain"],
@@ -524,6 +529,7 @@ class FebrileInfectionAdapter(fam.RuntimeFamilyAdapter):
         return dataclasses.replace(ar.common_profile(), **changes)
 
     def snapshot(self, point: str = fam.COMMITTED) -> fam.ShadowParameterSnapshot:
+        point = fam.require_point(point, family=self.family, call="snapshot")
         values = witness(self.witness)
         provenance = (
             f"phase5_families.febrile_infection.witness({self.witness!r}) = {values}: a test witness of the "
@@ -544,6 +550,7 @@ class FebrileInfectionAdapter(fam.RuntimeFamilyAdapter):
     # -- los escritores y el mapeo de órdenes ----------------------------------------------------------------------
 
     def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
+        point = fam.require_point(point, family=self.family, call="writers")
         values = witness(self.witness)
         return (FebrileInfection(f"p5-pneumonia-{case_id}", self.authored_temperature(case_id), fever_threshold_c(),
                                  values["stress_per_degree_c"], values["demand_factor_per_degree_c"],

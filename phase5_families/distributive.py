@@ -361,6 +361,9 @@ class DistributiveAdapter(fam.RuntimeFamilyAdapter):
 
     family = FAMILY
     version = "anaphylaxis/P5-1D"
+    #: *[`TD-960`]* Si el punto de desarrollo **elige un valor** en cada llamada. Medido, no afirmado:
+    #: `test_adapter_point_contract.py` lo vuelve a derivar llamando con los cuatro nombres declarados.
+    reads_point = {"anchors": True, "writers": False, "profile": False}
     cases = CASES
     live = False
     maps = ("epinephrine_im", "fluid", "oxygen")
@@ -414,9 +417,10 @@ class DistributiveAdapter(fam.RuntimeFamilyAdapter):
         como la composición del núcleo está normalizada en el arribo, declararla **no cambia** la presión de llegada:
         la presión autorizada sigue siendo la escala del mapeo aceptado.
         """
+        point = fam.require_point(point, family=self.family, call="anchors")
         values = witness(self.witness)
         severity = self.authored_severity(case_id)
-        return arrival.anchors(self.family, case_id, point if point in arrival.POINTS else "midpoint",
+        return arrival.anchors(self.family, case_id, fam.arrival_point(point, family=self.family, call="anchors"),
                                arrival_vasodilatory_burden=severity * values["burden_per_severity"])
 
     def authored_severity(self, case_id: str) -> float:
@@ -435,6 +439,7 @@ class DistributiveAdapter(fam.RuntimeFamilyAdapter):
 
     def profile(self, point: str):
         """El punto de referencia común con el lector de la carga declarado, y el del soporte si la vía lo pide."""
+        point = fam.require_point(point, family=self.family, call="profile")
         values = witness(self.witness)
         changes = {"vasodilatory_burden_to_tone_gain": values["burden_to_tone_gain"]}
         if self.drug_path == "ADDS_VASOCONSTRICTOR_SUPPORT":
@@ -444,6 +449,7 @@ class DistributiveAdapter(fam.RuntimeFamilyAdapter):
         return dataclasses.replace(ar.common_profile(), **changes)
 
     def snapshot(self, point: str = fam.COMMITTED) -> fam.ShadowParameterSnapshot:
+        point = fam.require_point(point, family=self.family, call="snapshot")
         values, room = witness(self.witness), _room()
         provenance = (
             f"phase5_families.distributive.WITNESSES[{self.witness!r}] = {values}: a test witness of the "
@@ -464,6 +470,7 @@ class DistributiveAdapter(fam.RuntimeFamilyAdapter):
     # -- los escritores y el mapeo de órdenes --------------------------------------------------------------------
 
     def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
+        point = fam.require_point(point, family=self.family, call="writers")
         values, room = witness(self.witness), _room()
         responsiveness = 1.0 if self.drug_path == "ADDS_VASOCONSTRICTOR_SUPPORT" \
             else self.responsiveness(case_id)

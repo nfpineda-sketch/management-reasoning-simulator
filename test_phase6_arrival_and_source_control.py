@@ -69,7 +69,8 @@ def test_f6_apagado_devuelve_EL_MISMO_objeto_y_no_una_copia_igual():
     import runtime_shadow_families
     caso = clinical_cases.FAMILIES["gi_bleed"]["variants"][0]
     adaptador = runtime_shadow_families.adapter_for("gi_bleed")
-    anclas = adaptador.anchors("gi_bleed_57m", adaptador.witness)
+    # `TD-960`: iba `adaptador.witness`, el `classmethod` sin llamar. Mismas anclas con el punto comprometido.
+    anclas = adaptador.anchors("gi_bleed_57m", runtime_shadow_families.COMMITTED)
     assert ad.anchors_with_the_declared_deficit(anclas, caso, dv.DEFAULT_PROFILE, enabled=False) is anclas
     # y encendido SÍ rellena la casilla que el núcleo dice que nadie leía
     con = ad.anchors_with_the_declared_deficit(anclas, caso, dv.DEFAULT_PROFILE, enabled=True)

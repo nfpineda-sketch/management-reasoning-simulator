@@ -407,12 +407,16 @@ class BradycardiaAdapter(fam.RuntimeFamilyAdapter):
     """
 
     family = FAMILY
+    #: *[`TD-960`]* Si el punto de desarrollo **elige un valor** en cada llamada. Medido, no afirmado:
+    #: `test_adapter_point_contract.py` lo vuelve a derivar llamando con los cuatro nombres declarados.
+    reads_point = {"anchors": True, "writers": False, "profile": False}
     cases = CASES
     live = False
     order_kinds = ORDER_KINDS
     declared_gaps = DECLARED_GAPS
 
     def snapshot(self, point: str = fam.COMMITTED) -> fam.ShadowParameterSnapshot:
+        point = fam.require_point(point, family=self.family, call="snapshot")
         return fam.ShadowParameterSnapshot(
             id=f"{FAMILY}:{point}", family=FAMILY, point=str(point),
             provenance=tuple(sorted(PROVENANCE.items())))
@@ -430,6 +434,7 @@ class BradycardiaAdapter(fam.RuntimeFamilyAdapter):
         No cambia ninguna otra entrada del perfil: la única diferencia con el perfil común es el nombre de la regla,
         que sin declarar deja al lector sin consultar y al ritmo viniendo del anclaje, igual que antes.
         """
+        point = fam.require_point(point, family=self.family, call="profile")
         return dataclasses.replace(ar.common_profile(),
                                    conduction_block_rule=self.conduction_block_rule)
 
@@ -465,6 +470,7 @@ class BradycardiaAdapter(fam.RuntimeFamilyAdapter):
 
         Ninguna magnitud nueva: el escape es el que el paciente declara, o la referencia que el núcleo ya declaraba.
         """
+        point = fam.require_point(point, family=self.family, call="anchors")
         truth = dict(arrival.truth(FAMILY, case_id))
         declared = self.declared_block(case_id)
         reading = conduction.rhythm_under_block(block_is_declared=declared["block"],
@@ -472,12 +478,12 @@ class BradycardiaAdapter(fam.RuntimeFamilyAdapter):
                                                 rule=self.conduction_block_rule)
         if not reading.get("consulted") or reading.get("rhythm") is None:
             # Sin bloqueo declarado, o con la regla apagada: el arribo manda, tal cual, con su regla intacta.
-            return arrival.anchors(FAMILY, case_id, point if point in arrival.POINTS else "midpoint")
+            return arrival.anchors(FAMILY, case_id, fam.arrival_point(point, family=self.family, call="anchors"))
         # Con el bloqueo declarado el ritmo lo pone el lector. El resto del arribo sigue siendo el autorizado, así
         # que se le pide al anclaje con el ritmo puesto en el sinusal de su propia frecuencia -- que es lo que el
         # anclaje escribiría -- y se reemplaza DESPUÉS por el derivado, sin tocar ningún otro valor.
         truth["rhythm"] = "Sinus bradycardia"
-        anchored = arrival.anchors_of_truth(case_id, truth, point if point in arrival.POINTS else "midpoint")
+        anchored = arrival.anchors_of_truth(case_id, truth, fam.arrival_point(point, family=self.family, call="anchors"))
         # Y la frecuencia sinusal intrínseca deja de declararse, porque en este paciente NO es una cantidad
         # observada: el núcleo ya exige que una frecuencia sinusal intrínseca venga con un arribo sinusal a la
         # frecuencia observada (`state.py`, «an intrinsic sinus rate needs a sinus arrival at the observed HR»), y
@@ -493,6 +499,7 @@ class BradycardiaAdapter(fam.RuntimeFamilyAdapter):
         return CAUSE_OF[case_id]
 
     def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
+        point = fam.require_point(point, family=self.family, call="writers")
         return writers_for(case_id)
 
     def interventions(self, mirrored: Sequence, state: Mapping | None = None) -> tuple:

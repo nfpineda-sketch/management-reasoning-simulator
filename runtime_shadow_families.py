@@ -145,7 +145,8 @@ def anchors_from_truth(case_id: str, truth: "Mapping", point: str = "midpoint", 
     if problems:
         raise on_refusal("; ".join(problems))
     intrinsic = changes.pop("intrinsic_sinus_rate",
-                            intrinsic_sinus_rate(truth, point if point in points else "midpoint"))
+                            intrinsic_sinus_rate(truth, arrival_point(point, call="anchors_from_truth",
+                                                                       points=points)))
     declared = {name: "synthetic_probe" for name in ("intrinsic_sinus_rate", *changes) if name in CASE_PARAMETERS}
     return Anchors(case_id=case_id, sbp=float(truth["sbp"]), dbp=float(truth["dbp"]), hr=float(truth["hr"]),
                    spo2=float(truth["spo2"]), respiratory_rate=float(truth["respiratory_rate"]),
@@ -333,6 +334,13 @@ class RuntimeFamilyAdapter:
     #: Declared here so that a reader of any family's adapter asks for it by name (P3-396: tone support is not declared on such a witness).
     amendment_2_witness: str | None = None
 
+    #: *[2026-12-31, `TD-960`]* **La razón declarada que el mandato exige**, por llamada: si el punto de desarrollo
+    #: ELIGE un valor en `anchors`, `writers` y `profile`. `False` dice «este adaptador no lee el punto en esta
+    #: llamada», que es la segunda salida que `TD-922` plantea. No sustituye a la validación: la frontera valida en
+    #: las diez igualmente, porque una declaración no se mantiene sola. `test_adapter_point_contract.py` la **mide**
+    #: llamando con los cuatro nombres declarados, y una declaración que no coincida con lo medido es una falla.
+    reads_point: Mapping[str, bool] = {"anchors": False, "writers": False, "profile": False}
+
     def supports(self, case_id: str) -> str | None:
         """None when the case is one this adapter certifies, else the reason it is refused."""
         return None if case_id in self.cases else f"{case_id!r} is not a certified {self.family} case"
@@ -430,17 +438,17 @@ def _bundle_profile(point: str):
     """
     import dataclasses
     from clinical_core.derived import DEFAULT_PROFILE
+    # FALLA CERRADO. Antes esta linea era `edge = "lower" if point == "lower" else "upper"`, de modo que
+    # CUALQUIER cadena desconocida -- una errata, o un nombre de testigo como "CENTER_REFERENCE", que no es un
+    # punto de perfil -- devolvia en silencio el rincon SUPERIOR de la region. Quien la pasara media el rincon
+    # upper creyendo medir otra cosa, y lo hacia sin ningun aviso. Medido: `esto_no_existe`, `CENTER_REFERENCE`
+    # y `MIDDLE` devolvian los mismos campos que `upper`, y ninguno los del perfil comprometido.
+    # *[2026-12-31, `TD-960`: la comprobacion ya no se reimplementa aqui. Delega en `require_point`, la UNICA
+    # validacion de la frontera, que ademas nombra la categoria que recibio. El valor devuelto no cambia para
+    # ninguno de los cuatro nombres declarados, medido byte a byte.]*
+    point = require_point(point, call="_bundle_profile")
     if point in (COMMITTED, "midpoint"):
         return DEFAULT_PROFILE
-    if point not in ("lower", "upper"):
-        # FALLA CERRADO. Antes esta linea era `edge = "lower" if point == "lower" else "upper"`, de modo que
-        # CUALQUIER cadena desconocida -- una errata, o un nombre de testigo como "CENTER_REFERENCE", que no es un
-        # punto de perfil -- devolvia en silencio el rincon SUPERIOR de la region. Quien la pasara media el rincon
-        # upper creyendo medir otra cosa, y lo hacia sin ningun aviso. Medido: `esto_no_existe`, `CENTER_REFERENCE`
-        # y `MIDDLE` devolvian los mismos campos que `upper`, y ninguno los del perfil comprometido.
-        raise ValueError(
-            f"{point!r} no es un punto de perfil declarado: usa {COMMITTED!r}, 'midpoint', 'lower' o 'upper'. "
-            "Un nombre de testigo de una region NO es un punto de perfil.")
     edge = point
     return dataclasses.replace(DEFAULT_PROFILE,
                                **{name: float(getattr(entry, edge))
@@ -479,14 +487,186 @@ def _point_index(point: str, span: Sequence) -> int:
     ``COMMITTED`` y los tres de ``POINTS``; es la misma lista que el perfil comprometido de la hemorragia digestiva ya
     exigía por su cuenta, y la única familia que la exigía.
     """
-    if point not in POINT_NAMES:
-        raise ValueError(
-            f"{point!r} no es un punto de perfil declarado: usa {', '.join(repr(name) for name in POINT_NAMES)}. "
-            "Un nombre de testigo de una región NO es un punto de perfil, y un nombre no declarado ya no cae en "
-            "silencio al extremo superior del tramo")
+    # *[2026-12-31, `TD-960`: delega en `require_point`, la ÚNICA validación de la frontera. El mensaje ahora
+    # nombra además la CATEGORÍA del valor recibido, de modo que el error dice qué se confundió con qué.]*
+    point = require_point(point, call="_point_index")
     if point in (COMMITTED, "midpoint"):
         return len(span) // 2
     return 0 if point == "lower" else len(span) - 1
+
+
+# == La frontera común de los adaptadores: las CINCO categorías ===============================================
+#
+# *[2026-12-31, `TD-960`. Mandato: «centralizar la validación de los puntos de desarrollo en la frontera común de
+# los adaptadores», distinguiendo **adaptador registrado · adaptador experimental · punto de región · testigo
+# experimental · configuración comprometida**, de modo que «un adaptador no debe poder recibir otro adaptador donde
+# corresponde un punto» y «un punto desconocido nunca debe caer silenciosamente en el extremo superior ni ser
+# ignorado sin una razón declarada».]*
+#
+# **Por qué existe esto, medido y no supuesto.** `TD-862` midió que el resolvedor de índices devolvía el extremo
+# SUPERIOR ante cualquier nombre no declarado, y eso publicó tres cifras falsas y corrió la mitad cuantitativa de un
+# expediente en un punto que nadie eligió. `TD-865` midió la cara que faltaba: `GiHaemorrhageAdapter.witness(nombre)`
+# **devuelve otro adaptador**, no un punto, y de las tres llamadas que lo recibían **sólo `profile()` validaba**.
+# `TD-922` midió el residuo: en 5 de los 10 adaptadores registrados las tres llamadas aceptaban cualquier nombre.
+#
+# **Las cinco categorías, en el código y no sólo en la prosa.** Cada una tiene un tipo y una prueba de pertenencia, y
+# `categorise` devuelve exactamente una. Un valor de una categoría **no puede pasar por otra**: ésa es la propiedad
+# que `require_point` hace cumplir y que el control negativo del mandato ejercita en las diez familias.
+REGISTERED_ADAPTER = "REGISTERED_ADAPTER"
+EXPERIMENTAL_ADAPTER = "EXPERIMENTAL_ADAPTER"
+REGION_POINT = "REGION_POINT"
+EXPERIMENTAL_WITNESS = "EXPERIMENTAL_WITNESS"
+COMMITTED_CONFIGURATION = "COMMITTED_CONFIGURATION"
+#: Las cinco, en el orden en que el mandato las nombra.
+CATEGORIES = (REGISTERED_ADAPTER, EXPERIMENTAL_ADAPTER, REGION_POINT, EXPERIMENTAL_WITNESS,
+              COMMITTED_CONFIGURATION)
+#: Lo que no es ninguna de las cinco. No es una sexta categoría: es la ausencia de categoría, y nunca se acepta.
+UNCLASSIFIED = "UNCLASSIFIED"
+
+#: Qué ES cada categoría, dicho una vez, para que un mensaje de error y un informe lean la misma frase.
+CATEGORY_MEANING = {
+    REGISTERED_ADAPTER: ("uno de los adaptadores que `REGISTERED_ADAPTERS` tiene por su familia, por IDENTIDAD: "
+                         "registrar no es certificar ni conceder autoridad"),
+    EXPERIMENTAL_ADAPTER: ("una copia de desarrollo de un adaptador --`witness()`, `configured()`, "
+                           "`development()`--, que el registro NUNCA tiene y que lleva sus propias magnitudes"),
+    REGION_POINT: (f"uno de los nombres de punto que este repositorio declara: {', '.join(repr(n) for n in POINTS)}; "
+                   "un borde o el medio de una región ya comprometida de la Fase 2"),
+    EXPERIMENTAL_WITNESS: ("el NOMBRE de un testigo de una región de desarrollo (`LOW`, `CENTER_REFERENCE`, "
+                           "`HIGH`): se parece a un punto y no lo es, y ninguno está elegido ni aprobado"),
+    COMMITTED_CONFIGURATION: (f"la configuración comprometida: el punto {COMMITTED!r}, que no lee ninguna banda, o "
+                              "un objeto de configuración fijado (`runtime_pressure_snapshot.PressureConfiguration`)"),
+}
+
+#: Los tres nombres de testigo que TODA región declarada de este repositorio usa. No se teclea una cuarta lista: una
+#: prueba comprueba que ésta es exactamente la unión de los testigos que declaran los diez adaptadores registrados y
+#: las tablas de `phase5_families`. Un nombre de aquí NUNCA es un punto.
+WITNESS_NAMES = ("LOW", "CENTER_REFERENCE", "HIGH")
+
+
+class AdapterContractError(ValueError):
+    """Un valor cruzó la frontera del adaptador por la categoría equivocada.
+
+    `ValueError` a propósito: los tres sitios que ya fallaban cerrado ante un punto no declarado
+    (`_point_index`, `_bundle_profile`, `ShadowParameterSnapshot.__post_init__`) levantaban `ValueError`, y
+    `test_phase9_intravascular_balance.py` ya lo pincha. Centralizar no cambia el tipo que un llamador espera.
+    """
+
+    def __init__(self, message: str, *, got: str = UNCLASSIFIED, expected: str = REGION_POINT,
+                 family: str | None = None, call: str | None = None):
+        super().__init__(message)
+        self.got, self.expected, self.family, self.call = got, expected, family, call
+
+
+def _is_adapter(value: Any) -> bool:
+    """Un adaptador, su clase, o la FÁBRICA de uno. Las tres se han pasado donde va un punto.
+
+    `witness` y `configured` son `classmethod`s: pasar `adaptador.witness` **sin llamarla** entrega un objeto de
+    método ligado cuyo `__self__` es la CLASE del adaptador. No es ni un adaptador ni un punto. Medido: cinco sitios
+    del árbol lo hacían (`test_phase6_haemorrhage_obstruction.py`, `test_phase6_arrival_and_source_control.py`), y
+    como `anchors()` no leía el punto, corrían en verde. La frontera los trata por lo que son: no un punto.
+    """
+    if isinstance(value, RuntimeFamilyAdapter):
+        return True
+    if isinstance(value, type) and issubclass(value, RuntimeFamilyAdapter):
+        return True
+    bound = getattr(value, "__self__", None)          # un método o `classmethod` ya ligado
+    if isinstance(bound, RuntimeFamilyAdapter):
+        return True
+    return isinstance(bound, type) and issubclass(bound, RuntimeFamilyAdapter)
+
+
+def _is_registered(adapter: Any) -> bool:
+    """Por IDENTIDAD, nunca por igualdad: `REGISTERED_ADAPTERS` tiene los MISMOS objetos que `ADAPTERS`, y la
+    plomería del tono y la sombra viva del opioide ya comparan adaptadores por identidad."""
+    try:
+        return any(adapter is held for held in REGISTERED_ADAPTERS.values())
+    except Exception:
+        return False
+
+
+def _is_committed_configuration(value: Any) -> bool:
+    """Un objeto de configuración comprometida y fijado. Se reconoce por su forma declarada, sin importar el módulo
+    de la Fase 3 (importarlo aquí sería un ciclo: `runtime_pressure_snapshot` importa esta capa)."""
+    return (not isinstance(value, str)
+            and hasattr(value, "snapshot_id") and hasattr(value, "configuration_digest"))
+
+
+def categorise(value: Any) -> str:
+    """La categoría de un valor, exactamente una de las cinco, o `UNCLASSIFIED`.
+
+    El orden importa y es el que impide que una categoría se confunda con otra: primero los objetos (un adaptador
+    nunca es una cadena), luego la configuración comprometida, y sólo al final las cadenas. `'midpoint'` se declara
+    `REGION_POINT` aunque el perfil comprometido de `_bundle_profile` coincida con él: son dos declaraciones
+    distintas que hoy dan el mismo perfil, y `region_notes()` dice exactamente dónde se separan.
+    """
+    if _is_adapter(value):
+        return REGISTERED_ADAPTER if _is_registered(value) else EXPERIMENTAL_ADAPTER
+    if _is_committed_configuration(value):
+        return COMMITTED_CONFIGURATION
+    if isinstance(value, str):
+        if value == COMMITTED:
+            return COMMITTED_CONFIGURATION
+        if value in POINTS:
+            return REGION_POINT
+        if value in WITNESS_NAMES:
+            return EXPERIMENTAL_WITNESS
+    return UNCLASSIFIED
+
+
+def _where(family: str | None, call: str | None) -> str:
+    place = f"{family}.{call}()" if family and call else (call or family or "la frontera del adaptador")
+    return place
+
+
+def require_point(value: Any, *, family: str | None = None, call: str | None = None,
+                  names: "Sequence[str]" = POINT_NAMES) -> str:
+    """**La única validación de un punto de desarrollo.** Devuelve un nombre declarado, o falla cerrado.
+
+    Las dos direcciones que el mandato pide demostrar:
+
+    - **muerde** ante un adaptador (registrado o experimental), ante un nombre de testigo, ante una configuración
+      comprometida pasada donde va un nombre, ante `None` y ante cualquier cadena que nadie declaró. El mensaje
+      **nombra la categoría que recibió**, de modo que el error dice qué se confundió con qué;
+    - **no muerde** ante los cuatro nombres que el repositorio declara (`POINT_NAMES`), que devuelve tal cual. Un
+      punto válido pasa por aquí sin cambiar de valor, así que centralizar no mueve ninguna medición.
+
+    Deliberadamente NO acepta la configuración comprometida como objeto: una configuración se entrega por su propio
+    parámetro (`GiHaemorrhageAdapter.configured`), nunca por el del punto.
+    """
+    if isinstance(value, str) and value in tuple(names):
+        return value
+    got = categorise(value)
+    shown = value if isinstance(value, str) else f"{type(value).__name__}"
+    raise AdapterContractError(
+        f"{_where(family, call)}: {shown!r} no es un punto de desarrollo declarado. Recibido: {got} "
+        f"({CATEGORY_MEANING.get(got, 'ninguna de las cinco categorías de la frontera')}). "
+        f"Se esperaba uno de {', '.join(repr(name) for name in tuple(names))}. "
+        "Un nombre no declarado NO cae al extremo superior del tramo y NO se ignora en silencio.",
+        got=got, expected=REGION_POINT, family=family, call=call)
+
+
+def arrival_point(value: Any, *, family: str | None = None, call: str | None = None,
+                  points: "Sequence[str]" = POINTS) -> str:
+    """El punto que la regla de arribo lee: `COMMITTED` **se traduce a `'midpoint'`**, declarado y no por descarte.
+
+    Sustituye a `point if point in POINTS else 'midpoint'`, que era la MISMA puerta de `TD-862` con el pestillo a
+    medio echar: hacía bien su trabajo con los cuatro nombres declarados y además tragaba cualquier otro. Para los
+    cuatro declarados devuelve exactamente lo mismo que esa expresión; para todo lo demás falla cerrado.
+    """
+    point = require_point(value, family=family, call=call, names=(COMMITTED,) + tuple(points))
+    return "midpoint" if point == COMMITTED else point
+
+
+def point_reading(adapter: Any) -> dict:
+    """Qué dice un adaptador de sí mismo sobre el punto, y qué hace: la «razón declarada» que el mandato exige.
+
+    `reads_point` es una DECLARACIÓN del adaptador. No se cree sola: `test_adapter_point_contract.py` la mide
+    llamando a las tres con los cuatro nombres declarados y comparando los resultados, y una declaración que no
+    coincida con lo medido es una falla. Por eso la frontera valida en las DIEZ en vez de confiar en la frase.
+    """
+    return {"family": adapter.family, "reads_point": dict(getattr(adapter, "reads_point", {})),
+            "registered": _is_registered(adapter),
+            "category": categorise(adapter)}
 
 
 #: P3-174, PHASE2_AMENDMENT_2 (reversible systemic encephalopathy F, the composite consciousness level and the soft circulatory
@@ -533,6 +713,9 @@ class GiHaemorrhageAdapter(RuntimeFamilyAdapter):
 
     family = "gi_bleed"
     version = "gi_haemorrhage/P3-4"
+    #: *[`TD-960`]* Si el punto de desarrollo **elige un valor** en cada llamada. Medido, no afirmado:
+    #: `test_adapter_point_contract.py` lo vuelve a derivar llamando con los cuatro nombres declarados.
+    reads_point = {"anchors": False, "writers": False, "profile": True}
     cases = ("gi_bleed_57m", "gi_bleed_72f")
     live = True
     maps = ("fluid", "blood", "oxygen", "ppi")
@@ -594,6 +777,7 @@ class GiHaemorrhageAdapter(RuntimeFamilyAdapter):
             ("PHASE2_AMENDMENT_2",), _gi_amendment_2_extras)
 
     def profile(self, point: str):
+        point = require_point(point, family=self.family, call="profile")
         base = _bundle_profile(point)
         if self.pressure_configuration is not None:
             import runtime_pressure_snapshot as pressure
@@ -605,6 +789,7 @@ class GiHaemorrhageAdapter(RuntimeFamilyAdapter):
         return dataclasses.replace(base, **{GI_AMENDMENT_2_FIELD: sc.development_profile(self.amendment_2_witness)})
 
     def snapshot(self, point: str = COMMITTED) -> ShadowParameterSnapshot:
+        point = require_point(point, family=self.family, call="snapshot")
         from clinical_core import calibration
         arrival = ("clinical_core.legacy_adapter: the arrival and the haemorrhage module are read from "
                    "the case",)
@@ -618,14 +803,14 @@ class GiHaemorrhageAdapter(RuntimeFamilyAdapter):
             if self.amendment_2_witness is not None:
                 from clinical_core import systemic_consciousness as sc
                 run = run + (f"clinical_core.systemic_consciousness.WITNESSES[{self.amendment_2_witness!r}]: {sc.STATUS}, a development witness, not a selection and not clinical truth",)
-                return ShadowParameterSnapshot(f"gi_amendment_2_{self.amendment_2_witness.lower()}+{pressure.RUNTIME_SNAPSHOT_ID}", self.family, point if point in POINTS else COMMITTED, run)
-            return ShadowParameterSnapshot(pressure.RUNTIME_SNAPSHOT_ID, self.family, point if point in POINTS else COMMITTED, run)
+                return ShadowParameterSnapshot(f"gi_amendment_2_{self.amendment_2_witness.lower()}+{pressure.RUNTIME_SNAPSHOT_ID}", self.family, point, run)
+            return ShadowParameterSnapshot(pressure.RUNTIME_SNAPSHOT_ID, self.family, point, run)
         if self.amendment_2_witness is not None:
             from clinical_core import systemic_consciousness as sc
             name = self.amendment_2_witness
             values = sc.WITNESSES[name].to_dict()
             return ShadowParameterSnapshot(
-                f"gi_amendment_2_{name.lower()}", self.family, point if point in POINTS else COMMITTED,
+                f"gi_amendment_2_{name.lower()}", self.family, point,
                 arrival + ("clinical_core.derived.DEFAULT_PROFILE: the committed default profile, plus ONE declared "
                            "field, amendment_2 (the committed profile leaves it OFF)",
                            f"clinical_core.systemic_consciousness.WITNESSES[{name!r}]: {sc.STATUS}, a development "
@@ -650,12 +835,14 @@ class GiHaemorrhageAdapter(RuntimeFamilyAdapter):
                        "witness reads the region and does not select a value"))
 
     def anchors(self, case_id: str, point: str, state: Mapping | None = None):
+        point = require_point(point, family=self.family, call="anchors")
         from clinical_core import legacy_adapter
         if state is None:
             state = legacy_adapter.bank_case(case_id)
         return legacy_adapter.anchors_from_legacy(state)
 
     def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
+        point = require_point(point, family=self.family, call="writers")
         from clinical_core import legacy_adapter
         if state is None:
             state = legacy_adapter.bank_case(case_id)
@@ -679,6 +866,9 @@ class AcsIschaemiaAdapter(RuntimeFamilyAdapter):
 
     family = "acs"
     version = "acs_ischaemia/P3-122"
+    #: *[`TD-960`]* Si el punto de desarrollo **elige un valor** en cada llamada. Medido, no afirmado:
+    #: `test_adapter_point_contract.py` lo vuelve a derivar llamando con los cuatro nombres declarados.
+    reads_point = {"anchors": True, "writers": True, "profile": False}
     #: *[2026-12-29, punto 3 del mandato: los SEIS casos de la familia, no uno. El adaptador declaraba sólo
     #: `acs_70f_left_main` porque ``anchors`` devolvía una referencia fija de la Fase 2 cuya presión sistólica, 104,
     #: resulta ser **exactamente** la de ese paciente: por eso era el único que parecía funcionar. Medido, los seis
@@ -704,15 +894,16 @@ class AcsIschaemiaAdapter(RuntimeFamilyAdapter):
                      "opioid_analgesia": "opiate analgesia has no ACS core target"}
 
     def snapshot(self, point: str = COMMITTED) -> ShadowParameterSnapshot:
+        point = require_point(point, family=self.family, call="snapshot")
         from clinical_core import acs_migration as am
         loss = am.LOSS_PER_MIN[_point_index(point, am.LOSS_PER_MIN)]
         share = am.CONGESTION_SHARES[_point_index(point, am.CONGESTION_SHARES)]
         return ShadowParameterSnapshot(
-            f"acs_{point}", self.family, point if point in POINTS else COMMITTED,
+            f"acs_{point}", self.family, point,
             (f"clinical_core.acs_migration.LOSS_PER_MIN[{_point_index(point, am.LOSS_PER_MIN)}] = {loss}",
              f"clinical_core.acs_migration.CONGESTION_SHARES[{_point_index(point, am.CONGESTION_SHARES)}] "
              f"= {share}",
-             f"clinical_core.acs_reference.anchors(point={point if point in POINTS else 'midpoint'!r})"))
+             f"clinical_core.acs_reference.anchors(point={arrival_point(point, family=self.family, call='anchors')!r})"))
 
     def anchors(self, case_id: str, point: str, state: Mapping | None = None):
         """El arribo que **el caso declara**, por el punto de extensión del anclaje certificado.
@@ -726,14 +917,17 @@ class AcsIschaemiaAdapter(RuntimeFamilyAdapter):
         regla de desarrollo **llama** a la misma construcción. Un caso que no fuera anclable falla con el motivo
         escrito, en vez de devolver un arribo que no es el del paciente.]*
         """
+        point = require_point(point, family=self.family, call="anchors")
         del state  # el arribo es lo que el caso declara, no lo que el motor lleva andado
-        return bank_arrival("acs", case_id, point if point in POINTS else "midpoint")
+        return bank_arrival("acs", case_id, arrival_point(point, family=self.family, call="anchors"))
 
     def profile(self, point: str):
+        point = require_point(point, family=self.family, call="profile")
         from clinical_core import acs_reference
         return acs_reference.common_profile()
 
     def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
+        point = require_point(point, family=self.family, call="writers")
         from clinical_core import acs_migration as am
         return am.writers(loss=am.LOSS_PER_MIN[_point_index(point, am.LOSS_PER_MIN)],
                           share=am.CONGESTION_SHARES[_point_index(point, am.CONGESTION_SHARES)],
@@ -797,6 +991,9 @@ class PulmonaryEdemaAdapter(RuntimeFamilyAdapter):
 
     family = "pulmonary_edema"
     version = "pulmonary_edema/P3-141"
+    #: *[`TD-960`]* Si el punto de desarrollo **elige un valor** en cada llamada. Medido, no afirmado:
+    #: `test_adapter_point_contract.py` lo vuelve a derivar llamando con los cuatro nombres declarados.
+    reads_point = {"anchors": True, "writers": True, "profile": False}
     cases = ("pulmonary_edema_58m",)
     live = False
     maps = ("oxygen",)
@@ -830,29 +1027,33 @@ class PulmonaryEdemaAdapter(RuntimeFamilyAdapter):
                      "niv": NIV_GAP, "bag_mask": NIV_GAP, "intubation": NIV_GAP}
 
     def snapshot(self, point: str = COMMITTED) -> ShadowParameterSnapshot:
+        point = require_point(point, family=self.family, call="snapshot")
         from clinical_core import edema_migration as em
         index = _point_index(point, em.PROGRESSION)
         provenance = (f"clinical_core.edema_migration.PROGRESSION[{index}] = {em.PROGRESSION[index]}",
-                      f"clinical_core.edema_reference.anchors(point={point if point in POINTS else 'midpoint'!r})")
+                      f"clinical_core.edema_reference.anchors(point={arrival_point(point, family=self.family, call='anchors')!r})")
         if self.decongestion_witness is None:
             return ShadowParameterSnapshot(f"edema_{point}", self.family,
-                                           point if point in POINTS else COMMITTED, provenance)
+                                           point, provenance)
         return ShadowParameterSnapshot(
             f"edema_{point}_decongestion_{self.decongestion_witness.lower()}", self.family,
-            point if point in POINTS else COMMITTED,
+            point,
             provenance + (f"runtime_shadow_families.EDEMA_DECONGESTION_WITNESSES[{self.decongestion_witness!r}] = "
                           f"{self.decongestion_per_min} per minute: DEVELOPMENT_TEST_REGION "
                           f"{EDEMA_DECONGESTION_REGION}, a test witness, not a selection and not approved",))
 
     def anchors(self, case_id: str, point: str, state: Mapping | None = None):
+        point = require_point(point, family=self.family, call="anchors")
         from clinical_core import edema_reference
-        return edema_reference.anchors(point if point in POINTS else "midpoint")
+        return edema_reference.anchors(arrival_point(point, family=self.family, call="anchors"))
 
     def profile(self, point: str):
+        point = require_point(point, family=self.family, call="profile")
         from clinical_core import edema_migration
         return edema_migration.profile()
 
     def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
+        point = require_point(point, family=self.family, call="writers")
         from clinical_core import edema_migration as em
         return (em.writer(em.PROGRESSION[_point_index(point, em.PROGRESSION)], self.decongestion_per_min),)
 
@@ -897,6 +1098,9 @@ class PulmonaryEmbolismAdapter(RuntimeFamilyAdapter):
 
     family = "pulmonary_embolism"
     version = "pulmonary_embolism/P3-141"
+    #: *[`TD-960`]* Si el punto de desarrollo **elige un valor** en cada llamada. Medido, no afirmado:
+    #: `test_adapter_point_contract.py` lo vuelve a derivar llamando con los cuatro nombres declarados.
+    reads_point = {"anchors": True, "writers": True, "profile": False}
     cases = ("pulmonary_embolism_61m", "pulmonary_embolism_33f")
     live = False
     maps = ("oxygen",)
@@ -907,23 +1111,27 @@ class PulmonaryEmbolismAdapter(RuntimeFamilyAdapter):
                      "fluid": "no certified PE fluid mapping in the shadow adapter"}
 
     def snapshot(self, point: str = COMMITTED) -> ShadowParameterSnapshot:
+        point = require_point(point, family=self.family, call="snapshot")
         from clinical_core import embolism_migration as pm
         span = tuple(pm.LOSS_PER_MIN)
         index = _point_index(point, span)
         return ShadowParameterSnapshot(
-            f"pe_{point}", self.family, point if point in POINTS else COMMITTED,
+            f"pe_{point}", self.family, point,
             (f"clinical_core.embolism_migration.LOSS_PER_MIN[{index}] = {span[index]}",
-             f"clinical_core.embolism_reference.anchors(point={point if point in POINTS else 'midpoint'!r})"))
+             f"clinical_core.embolism_reference.anchors(point={arrival_point(point, family=self.family, call='anchors')!r})"))
 
     def anchors(self, case_id: str, point: str, state: Mapping | None = None):
+        point = require_point(point, family=self.family, call="anchors")
         from clinical_core import embolism_reference
-        return embolism_reference.anchors(case_id, point if point in POINTS else "midpoint")
+        return embolism_reference.anchors(case_id, arrival_point(point, family=self.family, call="anchors"))
 
     def profile(self, point: str):
+        point = require_point(point, family=self.family, call="profile")
         from clinical_core import embolism_migration
         return embolism_migration.profile()
 
     def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
+        point = require_point(point, family=self.family, call="writers")
         from clinical_core import embolism_migration as pm
         span = tuple(pm.LOSS_PER_MIN)
         return pm.writers(loss=span[_point_index(point, span)], name=case_id)
@@ -934,6 +1142,9 @@ class AsthmaAdapter(RuntimeFamilyAdapter):
 
     family = "asthma"
     version = "asthma/P3-141"
+    #: *[`TD-960`]* Si el punto de desarrollo **elige un valor** en cada llamada. Medido, no afirmado:
+    #: `test_adapter_point_contract.py` lo vuelve a derivar llamando con los cuatro nombres declarados.
+    reads_point = {"anchors": True, "writers": True, "profile": False}
     cases = ("asthma_49m", "asthma_24f")
     live = False
     maps = ("oxygen",)
@@ -952,23 +1163,27 @@ class AsthmaAdapter(RuntimeFamilyAdapter):
         return tuple(sm.WORSENING_PER_MIN[1:])
 
     def snapshot(self, point: str = COMMITTED) -> ShadowParameterSnapshot:
+        point = require_point(point, family=self.family, call="snapshot")
         span = self._span()
         index = _point_index(point, span)
         return ShadowParameterSnapshot(
-            f"asthma_{point}", self.family, point if point in POINTS else COMMITTED,
+            f"asthma_{point}", self.family, point,
             (f"clinical_core.asthma_migration.WORSENING_PER_MIN[{index + 1}] = {span[index]} "
              "(index 0 of that tuple is the 'no worsening' sentinel, not a witness)",
-             f"clinical_core.asthma_reference.anchors(point={point if point in POINTS else 'midpoint'!r})"))
+             f"clinical_core.asthma_reference.anchors(point={arrival_point(point, family=self.family, call='anchors')!r})"))
 
     def anchors(self, case_id: str, point: str, state: Mapping | None = None):
+        point = require_point(point, family=self.family, call="anchors")
         from clinical_core import asthma_reference
-        return asthma_reference.anchors(case_id, point if point in POINTS else "midpoint")
+        return asthma_reference.anchors(case_id, arrival_point(point, family=self.family, call="anchors"))
 
     def profile(self, point: str):
+        point = require_point(point, family=self.family, call="profile")
         from clinical_core import asthma_migration
         return asthma_migration.profile()
 
     def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
+        point = require_point(point, family=self.family, call="writers")
         from clinical_core.modules.asthma import AirwayObstruction
         span = self._span()
         return (AirwayObstruction("p3-asthma-obstruction", span[_point_index(point, span)]),)
@@ -1035,6 +1250,9 @@ class OpioidAdapter(RuntimeFamilyAdapter):
 
     family = "opioid"
     version = "opioid/P3-141L"
+    #: *[`TD-960`]* Si el punto de desarrollo **elige un valor** en cada llamada. Medido, no afirmado:
+    #: `test_adapter_point_contract.py` lo vuelve a derivar llamando con los cuatro nombres declarados.
+    reads_point = {"anchors": True, "writers": False, "profile": False}
     cases = ("opioid_35m", "opioid_67f")
     live = True
     maps = ("oxygen", "naloxone")
@@ -1077,6 +1295,7 @@ class OpioidAdapter(RuntimeFamilyAdapter):
             lambda profile: {"declared_respiratory_quotient": None if profile is None else profile.respiratory_quotient})
 
     def snapshot(self, point: str = COMMITTED) -> ShadowParameterSnapshot:
+        point = require_point(point, family=self.family, call="snapshot")
         from clinical_core import opioid_migration as om
         provenance = (f"clinical_core.opioid_migration.DEEPENING_PER_MIN = {om.DEEPENING_PER_MIN} "
                       "(a committed point, no span is declared)",
@@ -1099,8 +1318,9 @@ class OpioidAdapter(RuntimeFamilyAdapter):
 
     def anchors(self, case_id: str, point: str, state: Mapping | None = None):
         """P2U-1's certified reference arrival; with a live arrival, only after its identity is checked."""
+        point = require_point(point, family=self.family, call="anchors")
         from clinical_core import opioid_reference
-        anchors = opioid_reference.anchors(case_id, point if point in POINTS else "midpoint")
+        anchors = opioid_reference.anchors(case_id, arrival_point(point, family=self.family, call="anchors"))
         if state is not None:
             try:
                 differences = self.arrival_identity(anchors, state)
@@ -1183,6 +1403,7 @@ class OpioidAdapter(RuntimeFamilyAdapter):
     def profile(self, point: str):
         """The committed opioid profile; on a witness adapter, that profile with the link declared and ONE
         fraction. Nothing else differs between two witnesses, and the committed profile is never changed."""
+        point = require_point(point, family=self.family, call="profile")
         from clinical_core import opioid_migration
         committed = opioid_migration.profile()
         if self.transmission_witness is None:
@@ -1192,6 +1413,7 @@ class OpioidAdapter(RuntimeFamilyAdapter):
                                    **{TRANSMISSION_FIELD: TRANSMISSION_WITNESSES[self.transmission_witness]})
 
     def writers(self, case_id: str, point: str, state: Mapping | None = None) -> tuple:
+        point = require_point(point, family=self.family, call="writers")
         from clinical_core import opioid_migration as om
         return (om.depression(),)
 

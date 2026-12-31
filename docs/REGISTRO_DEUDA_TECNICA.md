@@ -14250,3 +14250,107 @@ puso **tres** pruebas en rojo, y por la razón correcta: ese documento es el **a
 todo lo generado» habría reescrito un registro sellado, que es lo único que este repositorio no permite: la lista
 de generados **no distingue** una medición histórica sellada de un indicador dinámico, que es exactamente la
 separación que pide `TD-868`.
+
+## TD-960 — La frontera común de los adaptadores: cinco categorías en el código, y `TD-865` y `TD-922` cerradas
+
+**Cerrada el 2026-12-31, rama `phase-14-adapter-contract`, por el mandato del 2026-12-31** («centralizar la
+validación de los puntos de desarrollo en la frontera común de los adaptadores»). Es el cierre de las dos mitades que
+`TD-862` dejó abiertas: la de `TD-865` —`witness()` devuelve **otro adaptador**, no un punto, y de las tres llamadas
+sólo `profile()` validaba— y la de `TD-922` —un nombre no declarado ya no caía al extremo superior, pero en 5 de 10
+adaptadores se **ignoraba sin razón declarada**—.
+
+**Dónde quedó la frontera.** En `runtime_shadow_families.py`, el módulo que define `RuntimeFamilyAdapter`, y **no** en
+un módulo nuevo: `reader_census()['application_root_modules']` sigue en **370** justamente porque no se añadió uno.
+Cinco constantes con su significado escrito una sola vez (`CATEGORY_MEANING`), un clasificador (`categorise`), un
+validador (`require_point`), la traducción declarada del punto de arribo (`arrival_point`) y una lectura por adaptador
+(`point_reading`). `_point_index` y `_bundle_profile` **dejaron de reimplementar** la comprobación y delegan en
+`require_point`: hay **una** validación, no tres.
+
+| categoría | qué es | ejemplo real |
+|---|---|---|
+| `REGISTERED_ADAPTER` | lo que `REGISTERED_ADAPTERS` tiene, **por identidad** | `ADAPTERS["gi_bleed"]` |
+| `EXPERIMENTAL_ADAPTER` | una copia de desarrollo que el registro nunca tiene, su clase, o **la fábrica sin llamar** | `GiHaemorrhageAdapter.witness("LOW")`, `adaptador.witness` |
+| `REGION_POINT` | `'lower'`, `'midpoint'`, `'upper'` | el borde de una región ya comprometida |
+| `EXPERIMENTAL_WITNESS` | el **nombre** de un testigo: `LOW`, `CENTER_REFERENCE`, `HIGH` | lo que `TD-862` confundía con un punto |
+| `COMMITTED_CONFIGURATION` | `'committed_default'`, o un objeto de configuración fijado | `PressureConfiguration` |
+
+**La decisión entre las dos salidas que `TD-922` planteaba, y su número.** Se eligió **validar en las diez**, no
+declarar «este adaptador no lee el punto», y la razón es una medición, no una preferencia: `test_adapter_point_contract
+.py::test_d1` vuelve a derivar la lectura llamando con los cuatro nombres declarados y encuentra que **`anchors()` sí
+elige un valor del punto en 9 de los 10 adaptadores** —las **cinco** que `TD-922` contaba como «ninguna llamada lee el
+punto» incluidas—. La declaración habría sido **falsa**. Lo que esas cinco ignoraban era el nombre **no declarado**,
+que la coerción `point if point in arrival.POINTS else "midpoint"` convertía en el punto medio antes de que la regla lo
+viera: un punto declarado sí las mueve. Esa coerción —**la misma puerta de `TD-862` con el pestillo a medio echar**—
+era además la que **defendía** a `ShadowParameterSnapshot.__post_init__`, que ya validaba el punto y nunca llegaba a
+verlo. Se conserva de todos modos `reads_point` por adaptador, como la «razón declarada» que el mandato pide, pero
+**medida y no creída**: una declaración que no coincida con lo medido es una falla.
+
+**El control negativo del mandato, en las diez familias.** Un adaptador registrado, una copia de desarrollo, la clase
+y la fábrica sin llamar **fallan** en `anchors`, `writers` y `profile` de las diez; un nombre no declarado —ocho
+sondas, `None` incluido— falla en las **cuatro** llamadas de las diez, con un mensaje que **nombra la categoría
+recibida**. La dirección contraria también: un nombre de punto pasado a `witness()` falla en GI y en opioide.
+
+**Compatibilidad, medida y no declarada.** Las cuatro rutas declaradas devuelven **exactamente** lo de antes:
+`require_point(p) is p` para los cuatro nombres, `arrival_point(p) == (p if p in POINTS else "midpoint")` para los
+cuatro, y el barrido de 10 familias × 4 puntos × todos los casos certificados × 4 llamadas, más los testigos de GI y de
+opioide, da el **mismo digesto** en el árbol base y en el candidato: `be67e794a49718540739db4d9bfc9b300687f96fe44ffd9
+6027d20d266c2cd1e`. `AdapterContractError` es `ValueError`, que es lo que los llamadores ya pinchaban.
+
+## TD-961 — Cinco mediciones corrían sobre algo que no es un punto, y una de ellas era el censo de las diez familias
+
+**Hallazgo del encargo de `TD-960`, reparado en la llamada y con la identidad medida.** Al centralizar, la frontera
+rechazó **nueve pruebas de seis archivos**. Ninguna era un defecto de la frontera: las nueve medían con un argumento
+que no es un punto y corrían en verde porque `anchors()` no lo leía. Es exactamente la forma de `TD-865`, que el
+mandato pedía buscar, y apareció **cuatro veces más**.
+
+| dónde | qué pasaba como punto | qué era |
+|---|---|---|
+| `test_phase6_haemorrhage_obstruction.py` (×4) | `adaptador.witness` | el `classmethod` **sin llamar**: ni punto ni adaptador |
+| `test_phase6_arrival_and_source_control.py` | `adaptador.witness` | lo mismo |
+| `test_phase2_amendment_6_lineage.py` | `"CENTER_REFERENCE"` | un nombre de **testigo** |
+| `test_phase2_amendment_8_lineage.py` | `"CENTER_REFERENCE"` | lo mismo, en el linaje de la Enmienda **8**, `CANDIDATE` |
+| `test_phase6_transition_analysis.py` | **un adaptador** en 2 de 10 familias, `None` en las otras 8 | ni punto ni nada |
+
+**La más valiosa es la última, y conviene decir por qué.** `adapters_that_run_a_course()` publica la cifra «los **diez**
+adaptadores registrados corren un curso por el núcleo», que `test_consciousness_causes.py::test_c4` pincha. La medía
+llamando a `adapter.anchors(case_id, witness)`, donde `witness` era `adapter.witness("CENTER_REFERENCE")` —**un
+adaptador**— en `gi_bleed` y en `opioid`, y `None` en los otros ocho. Las **diez** se medían con algo que no es un
+punto. La cifra era correcta por casualidad, porque `anchors()` no lo leía; el arnés no probaba nada sobre el punto.
+
+**Una confusión escrita, además.** El comentario de `test_phase2_amendment_6_lineage.py` decía que `CENTER_REFERENCE`
+«es el nombre de un TESTIGO, que es lo que `witness` **y `anchors`** piden». `anchors` pide un **punto**. Quien reparó
+la mitad de `profile()` creyó que la de `anchors()` estaba bien, y como `anchors()` no leía el punto, nada lo
+desmintió. El comentario quedó corregido.
+
+**Lo que está medido de la reparación.** Las nueve pasaron a pedir el **punto comprometido** y las nueve vuelven a
+pasar **sin que se moviera un número**: las dos pruebas de linaje comparan el curso de los dos pacientes contra
+digestos pinchados, y pasan con los mismos; `adapters_that_run_a_course()` devuelve las mismas diez respuestas. No se
+aflojó ningún arnés: la pregunta de cada uno quedó igual y sólo cambió el argumento con el que se la hace.
+
+## TD-962 — Lo que la centralización deja abierto, y un rojo que ya estaba
+
+**(a) `test_b7` de `test_integration_level_figures_successor.py` estaba en rojo ANTES de este encargo.** Medido sobre
+el árbol base `3a214f7e`, sin ningún cambio: falla igual. La causa es el contrato de versionado, no un defecto de la
+medición: `provenance.generating_code` del registro sellado `PHASE14_INTEGRATION_LEVEL_FIGURES_SUCCESSOR.json` fija el
+digesto de `clinical_core`, y la Enmienda 8 entró en el núcleo después de sellarlo, así que `same_generating_code` es
+`False` y comparar la regeneración con lo almacenado «no diría nada de ninguno de los dos», que es lo que el propio
+contrato declara. Este encargo lo empeora en la forma esperada —también cambió `runtime_shadow_families.py`, que ese
+bloque fija— y **no lo resuelve**: resolverlo es escribir un registro **sucesor**, y el mandato dice explícitamente de
+las tres cifras «no las toques ni las dupliques». **Las tres cifras no se tocaron**: `test_a1` las recomprueba sobre
+el árbol de hoy y siguen en 53 / 10 / 25. Queda **abierto a decisión**: si un cambio del núcleo o de un módulo raíz
+debe obligar a un registro sucesor de cada registro que los fije, o si `same_generating_code` debe distinguir «otro
+código» de «otro código **en una pieza que esta medición no usa**».
+
+**(b) El censo de `TD-922` quedó reemplazado por uno más fuerte, no retirado.** `GUARD_BITES` pasó de 5 de 30 cruces a
+**30 de 30** y `IGNORES_THE_NAME` quedó **vacío**, con la prueba invertida para que una familia que **acepte** un
+nombre no declarado lo diga. Es el único cambio a una prueba existente de este encargo, y endurece en vez de aflojar.
+
+**(c) El representante del paciente (`TD-878`) sigue sin elegirse, y ahora se puede ver sin decidirlo.**
+`point_reading(adapter)` dice la familia, la categoría, si está registrado y qué lee del punto; **no** dice ni elige
+cuál de sus casos es el representante. `adapter.cases[0]` sigue siendo la elección silenciosa que `TD-878` midió, y
+elegirla es criterio clínico: este encargo no la tocó.
+
+**(d) `docs/PHASE3_INTEGRATION_COST.md` se movió y se regeneró.** El grafo de llamadas pasó de **2837 nodos y 7799
+aristas** a **2852 y 7844** por la frontera y por el archivo de pruebas nuevo. Se regeneró con
+`test_integration_cost_analysis.render_all` y la comprobación byte a byte vuelve a pasar. Es la misma forma de
+`TD-917`: el selector lo pide y no lo regenera.
