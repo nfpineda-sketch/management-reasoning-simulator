@@ -14986,6 +14986,16 @@ observados con nada expresado— y conviene leerlas juntas. **No se reparó, a p
 18 arribos autorizados con error 0,000 mmHg, 29 casos anclables, 33 módulos raíz y 13 que los ejecutan—. Lo único que
 diverge es la huella: el documento lleva `64f3da88…` y la medición de hoy da `8e8d4d44…`.
 
+*[2026-12-31, cerrada por `TD-903`/`15f5c9f2`: **la huella publicada nunca estuvo mal; lo que estaba mal era la medición**.
+El barrido que la calculaba filtraba con `".claude" in str(path)` sobre la ruta **absoluta**, condición que se cumple para
+**todos** los archivos cuando el árbol medido es un worktree de agente, así que `8e8d4d44…` era la huella de un barrido
+**vacío** y no una divergencia del documento. Con el filtro hecho relativo a la raíz y un control de que el barrido no se
+queda vacío, `test_phase12_families::test_i2` **pasa** —comprobado por separado al integrar— y la huella medida coincide
+con la publicada. Esta entrada deja de describir una deuda: su «se queda roja» está **obsoleto** y no hay que retirar
+ninguna prueba ni editar el documento a mano. Lo que sí sigue en pie de esta entrada es la observación de fondo: ese
+documento **no tiene escritor** y su huella vive escrita a mano dentro de él, de modo que una divergencia futura seguirá
+exigiendo una edición manual en vez de una regeneración.]*
+
 **Por qué no se cierra aquí:** `test_phase12_families_analysis` **no tiene escritor**, así que
 `docs/PHASE12_FAMILIES.md` está escrito **a mano** con la huella dentro. No es un «documento generado
 desincronizado», que se regeneraría con su propio escritor: cerrarla exige **editar a mano un documento publicado**,
