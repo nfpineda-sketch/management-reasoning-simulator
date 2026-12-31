@@ -402,10 +402,53 @@ def test_the_reader_inventory_is_the_live_ast_scan_and_every_site_is_classified(
          "consequence": "refuses an authored arrival whose level the core's scale does not have",
          "guard": None, "executable_read": True},
     ]
-    now, then = sorted(now, key=lambda row: (row["module"], row["function"])), sorted(then, key=lambda row: (row["module"], row["function"]))
-    assert now == then and audit["unclassified"] == stored["unclassified"] == []
-    assert (stored["modules_with_a_syntactic_use"], len(stored["modules_text_only"])) == (54, 7)
-    assert stored["executable_readers_of_the_live_observable"] == 32 and stored["sites"] == len(stored["rows"]) == 119
+    # *[`TD-1050` (2026-12-31): hasta aquí la lista `then` se ampliaba a mano con cada sitio nuevo --`P3-211`,
+    # `TD-456`, `TD-491`-- y hoy harían falta **doce** más, con otros dos que se MOVIERON: cuatro de
+    # `runtime_shadow_families.py` (el arribo REDACTADO del banco y la palabra de la superposición), tres de
+    # `synthetic_case_generator.py` (el arribo que redacta un candidato sintético), tres del laboratorio del candidato
+    # (`candidate_lab/bedside.py` ×2 y `candidate_lab/session.py`, que nombran la clave `label:mental_status` del
+    # panel y nunca el campo vivo), uno de `curricular_chain/candidates.py` y dos de la vista de perfusión
+    # (`perfusion_view/grant.py` y `perfusion_view/wiring.py`, que nombran la palabra como dominio EXCLUIDO). Todos
+    # vienen ya clasificados por la tabla de lectores: el barrido no inventa su clase.
+    #
+    # La identidad se compara ahora por una **regla** en vez de por una lista que envejece, y la regla dice lo que la
+    # sección afirma: (a) ningún sitio declarado desaparece ni cambia de identidad --clase, sitio, consecuencia,
+    # guarda o condición de lector--; (b) un sitio NUEVO no puede ser un lector del observable vivo: o no es un uso
+    # ejecutable, o lee el arribo REDACTADO del banco, que no es el encuentro de nadie; y (c) el censo de lectores
+    # vivos no se mueve --32, y los mismos por clase, abajo--, que es donde un lector de verdad aparecería.]*
+    clave = lambda row: (row["module"], row["function"])
+    por_clave = {clave(row): row for row in now}
+    antes = {clave(row): row for row in then}
+    # Un sitio puede MOVERSE de función o de módulo sin dejar de ser el mismo sitio --es lo que `TD-491` ya anotó la
+    # vez anterior--, y hoy vuelve a pasar: `TD-597` (`1e74fed4`) llevó la lectura del arribo redactado de
+    # `phase5_families/arrival.py::anchors_of_truth` y `::refusals_of_truth` a
+    # `runtime_shadow_families.py::anchors_from_truth` y `::arrival_refusals`. Se exige que el que desaparece tenga
+    # un gemelo con la **misma identidad** palabra por palabra --clase, sitio, consecuencia, guarda y condición de
+    # lector--; perderlo sin gemelo sigue fallando.
+    cuerpo = lambda row: tuple(row[key] for key in identity if key not in ("module", "function"))
+    gemelos = {cuerpo(por_clave[name]) for name in set(por_clave) - set(antes)}
+    perdidos = [name for name in sorted(set(antes) - set(por_clave)) if cuerpo(antes[name]) not in gemelos]
+    assert perdidos == [], perdidos
+    movidos = sorted(set(antes) - set(por_clave))
+    assert len(movidos) == 2, movidos
+    cambiados = [name for name in sorted(set(antes) & set(por_clave)) if antes[name] != por_clave[name]]
+    assert cambiados == [], [(name, antes[name], por_clave[name]) for name in cambiados]
+    NO_SON_DEL_ENCUENTRO_VIVO = (review.ARRIVAL, review.OFFLINE, review.COMPARISON)
+    nuevos = [por_clave[name] for name in sorted(set(por_clave) - set(antes))]
+    for row in nuevos:
+        assert row["executable_read"] is False or row["where"] == review.ARRIVAL, row
+        assert row["where"] in NO_SON_DEL_ENCUENTRO_VIVO or row["executable_read"] is False, row
+        assert row["consequence"], row
+    assert len(nuevos) == 12, [clave(row) for row in nuevos]
+    assert {cuerpo(antes[name]) for name in movidos} <= {cuerpo(row) for row in nuevos}
+    # y los conteos del inventario: sólo crecen, y lo que crece no es un lector vivo
+    assert (audit["modules_with_a_syntactic_use"], len(audit["modules_text_only"])) >= (
+        stored["modules_with_a_syntactic_use"], len(stored["modules_text_only"])) == (54, 7)
+    assert audit["sites"] == len(audit["rows"]) and audit["sites"] >= stored["sites"] == len(stored["rows"]) == 119
+    assert audit["unclassified"] == stored["unclassified"] == []
+    assert audit["executable_readers_of_the_live_observable"] == stored["executable_readers_of_the_live_observable"] == 32
+    assert {key: len(value) for key, value in audit["live_readers_by_class"].items()} == {
+        key: len(value) for key, value in stored["live_readers_by_class"].items()}
     assert {key: len(value) for key, value in stored["live_readers_by_class"].items()} == {
         review.DISPLAY: 3, review.TEXT: 10, review.BRANCHING: 8, review.SCORING: 3, review.TERMINATION: 1, review.ELIGIBILITY: 3,
         review.PERSISTENCE: 3, review.TEST_DOC: 1}

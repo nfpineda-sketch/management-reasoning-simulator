@@ -158,8 +158,30 @@ def test_the_dormant_record_is_what_the_source_says_today():
     # observable does not move and stays at 32, which ``test_phase3_dormant_guards`` pins. So the two counters go
     # from +2/+3 to +4/+7 and every other field is still compared byte for byte: another inventory change -- a real
     # new reader, a lost one -- still fails here.
-    for counter, more in (("modules_with_a_syntactic_use", 4), ("sites", 7)):
-        adjusted["readers"]["inventory"][counter] += more
+    # *[`TD-1050` (2026-12-31, la QUINTA adaptación declarada, y la última escrita a mano): el delta del inventario
+    # llevaba cuatro revisiones --+1/+1, +2/+3, +4/+7-- y cada línea que nombra la palabra en un sitio nuevo obliga a
+    # otra. Medido hoy: el inventario vivo cuenta **66** módulos con uso sintáctico, **153** sitios y **10** módulos
+    # que sólo la mencionan en texto, frente a 58, 136 y 9 del registro sellado. Los cuatro módulos que aparecieron
+    # desde la cuarta revisión son `synthetic_case_generator.py` (el arribo que REDACTA un candidato sintético),
+    # `candidate_lab/bedside.py` y `candidate_lab/session.py` (la clave `label:mental_status` del panel del
+    # laboratorio, que nombra la PALABRA y no el campo vivo) y `perfusion_view/grant.py` (la palabra como dominio
+    # EXCLUIDO de esa concesión), más sitios nuevos en módulos que ya estaban.
+    #
+    # Lo que importa **no** es el conteo, y por eso el delta pasa a MEDIRSE en vez de escribirse: el inventario
+    # sintáctico puede crecer, pero (a) sólo crecer --perder un módulo sigue fallando--, (b) el número de lectores
+    # EJECUTABLES del observable vivo no se mueve, y (c) la tabla de lectores completa se compara byte a byte, que es
+    # donde un lector de verdad aparecería. Medido al escribir esto: la tabla, `by_mechanism`, `routed`,
+    # `unrouted_consequential` y `common_view_readers` son **idénticos** al registro sellado, y los lectores
+    # ejecutables siguen siendo 32. El registro sellado no se regenera.]*
+    inventario_vivo = live_plain["readers"]["inventory"]
+    for counter in ("modules_with_a_syntactic_use", "sites", "modules_text_only"):
+        sellado = adjusted["readers"]["inventory"][counter]
+        crecido = inventario_vivo[counter]
+        assert crecido >= sellado, (counter, crecido, sellado)
+        adjusted["readers"]["inventory"][counter] = crecido
+    assert inventario_vivo["executable_readers"] == stored["readers"]["inventory"]["executable_readers"] == 32
+    assert inventario_vivo["unclassified"] == [] == stored["readers"]["inventory"]["unclassified"]
+    assert live_plain["readers"]["table"] == stored["readers"]["table"], "un lector de verdad aparecería aquí"
     adjusted["record_digest"] = ra.digest_of({key: value for key, value in adjusted.items() if key != "record_digest"})
     assert promotion.same_but_for_the_promotion(adjusted, live_plain, path=("authority", "approved_authority_snapshots")), promotion.delta_problems(adjusted, live_plain, path=("authority", "approved_authority_snapshots"))
     assert stored["authority"] == {"granted": False, "common_core_runtime_authority": False, "approved_authority_snapshots": ["gi_pressure_committed"],

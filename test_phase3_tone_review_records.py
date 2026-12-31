@@ -93,7 +93,15 @@ def test_c2_the_generating_code_names_the_certified_core_and_leaves_out_only_the
              "demo_route.py", "demo_route_screen.py", "demo_route_attribution.py", "demo_route_feedback.py",
              "curricular_capabilities.py", "curricular_case_draft.py", "curricular_circuit.py",
              "curricular_gap_kind.py", "curricular_intake.py", "curricular_internal_medicine.py",
-             "curricular_linkage.py")   # FD-MANDATE-06 (declared adaptation): the three root modules of the later specialty-independent management trace and its curricular layer; they did not exist when this set was generated           # P3-558 (declared adaptation): the three root modules of the later stage-3B whole-picture review; they did not exist when this set was generated           # P3-532 (declared adaptation): the two modules of the later controlled development pilot (FD-PILOT-01..08); they did not exist when this set was generated           # P3-505/P3-514 (declared adaptation): the three root modules of the later management-trace package           # (declared adaptations: P3-440, the two modules of the later titration review; P3-473/FD-TARGET-01, the reader-succession tool; none of them existed when this set was generated)
+             "curricular_linkage.py",
+             # `TD-1050` (2026-12-31, adaptación declarada): los SEIS módulos raíz posteriores que faltaban, medidos
+             # por su fecha de alta en el árbol (`git log --diff-filter=A`) frente al 2026-11-18, que es cuando se
+             # generó este conjunto sellado. Ninguno existía entonces y el registro **no se cambia**, que es el patrón
+             # que `TD-180` dejó escrito. Cinco son de la línea de currículo, taller y casos sintéticos del 2026-12-27
+             # --ninguno toca el tono ni la autoridad-- y el sexto es la vista respiratoria del 2026-12-29, que publica
+             # la PaCO2 y que ninguna pantalla lee (`COMMON_VIEW_READERS` vacío).
+             "case_opportunity_blueprint.py", "case_workshop_anchoring.py", "curricular_framework_screen.py",
+             "curricular_source_verification.py", "synthetic_case_generator.py", "runtime_respiratory_view.py")   # FD-MANDATE-06 (declared adaptation): the three root modules of the later specialty-independent management trace and its curricular layer; they did not exist when this set was generated           # P3-558 (declared adaptation): the three root modules of the later stage-3B whole-picture review; they did not exist when this set was generated           # P3-532 (declared adaptation): the two modules of the later controlled development pilot (FD-PILOT-01..08); they did not exist when this set was generated           # P3-505/P3-514 (declared adaptation): the three root modules of the later management-trace package           # (declared adaptations: P3-440, the two modules of the later titration review; P3-473/FD-TARGET-01, the reader-succession tool; none of them existed when this set was generated)
     modules = {name for name in ta.application_modules() if name not in build.REVIEW_MODULES and name not in newer}
     assert parts["application_module_count"] == len(modules)
     from test_core_stage import NEWEST as newest
