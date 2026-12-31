@@ -48,6 +48,18 @@ El mandato prohíbe tratar como equivalentes cuatro cosas. La medición las sepa
 | el núcleo produce **otra** cantidad | 1 | **1** | `respiratory_support` |
 | **no representado** por el núcleo | 1 | **1** | `work_of_breathing` |
 
+*[P14-03, 2026-12-31 · `TD-1800`: **la última fila quedó vacía y la segunda pasó a cuatro.** `work_of_breathing` se
+midió de nuevo y resultó alcanzable **por otra vía**: no por el canal de distrés del núcleo --que sigue vacío, con
+sus cuatro mecanismos ausentes y la cifra de abajo intacta-- sino porque la carga respiratoria de **esta** familia es
+su circulación, que la tabla de comparación certificada del núcleo declara `exact` contra `state.V`. El número es del
+núcleo, la regla que lo vuelve palabra es la del motor heredado --llamada, no copiada-- y la palabra de autoría es la
+del banco de casos. La clase es por tanto la misma que la de las otras tres etiquetas. **El denominador no se
+maquilló**: `governed_now` sigue en **9** y los 17 campos siguen siendo 17; lo que sube de 9 a 10 es
+`governed_now_including_pinned_labels`, que es otra cifra y se llama distinto a propósito. `respiratory_support`
+**sigue sin ser alcanzable**, y ahora con su propia cifra: de las cuatro ramas de la fila **una** llega al núcleo, y
+con una orden de VNI el motor heredado lleva su FiO₂ a 0,60 mientras el núcleo se queda en 0,21. Detalle y las dos
+direcciones de la distinción soporte/respuesta: `docs/PHASE14_GI_RESPIRATORY_FIELDS.md` §5 y §6.]*
+
 **El censo de GI no se movió, y la razón está medida en los dos casos que el mandato nombra:**
 
 - **El tripleto ácido-base es alcanzable.** Diez de las once familias con adaptador declaran la misma terna de

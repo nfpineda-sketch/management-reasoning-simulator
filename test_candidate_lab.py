@@ -343,20 +343,25 @@ def test_d1_the_seventeen_fields_are_the_published_count_and_nine_come_from_the_
     # enseña la fracción y no inventa la palabra, igual que el estado mental enseñaba el entero. Un ajuste **no**
     # suma a `governed_now`, y hay una regla de la compuerta que lo impide (`test_gi_respiratory_fields.py::test_a7`).
     assert coverage["by_class"]["CORE_PRODUCES_ANOTHER_QUANTITY"] == ["respiratory_support"]
+    # P14-03: el trabajo respiratorio entra en esta MISMA clase, y por la misma razón medida. La carga respiratoria
+    # de esta familia no es el canal de distrés del núcleo --que sigue sin escritor ni lector-- sino su CIRCULACIÓN,
+    # que la tabla de comparación certificada del núcleo declara `exact` contra `state.V`: el número es del núcleo y
+    # la regla que lo convierte en palabra es la del motor heredado, LLAMADA y no reimplementada. Lo que esta guarda
+    # protege se conserva: el denominador no se movió, `sustained` sigue en nueve y `governed_now` no suma esto.
     assert sorted(coverage["by_class"]["CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE"]) == sorted(
-        ["extremities", "peripheral_perfusion", "mental_status"])
+        ["extremities", "peripheral_perfusion", "mental_status", "work_of_breathing"])
     # P13-03: de las cuatro etiquetas quedan DOS en «no producido». Las dos del relleno pasan a la clase que dice
     # la verdad --el número es del núcleo, la regla de la etiqueta es la del motor heredado, copiada y FIJADA contra
     # su fuente por el AST (`test_gi_perfusion_labels.test_a1`)--, por el mismo motivo que las tres del gas dejaron
     # de estar aquí en P11-02: es más información, no menos. Lo que esta guarda protege se conserva entero, porque
     # el denominador no se movió, `sustained` sigue en nueve, `governed_now` no suma las etiquetas y la palabra del
     # estado mental sigue en su propia clase, que es la decisión docente abierta.
-    # P14-01: de las dos que quedaban queda UNA. El trabajo respiratorio sigue sin que el núcleo produzca nada, y
-    # ahora el campo dice QUÉ MECANISMO le falta --sin escritor del canal de distrés, sin lector declarado, sin
-    # regla distrés -> esfuerzo y con la única cantidad que se mueve siendo la eficacia ventilatoria, que la
-    # decisión docente del 2026-09-21 mantiene aparte del esfuerzo visible--, medido en
-    # `test_gi_respiratory_fields.py`. La compuerta EXIGE que lo diga.
-    assert sorted(coverage["by_class"]["NOT_PRODUCED_BY_THE_CORE"]) == ["work_of_breathing"]
+    # P14-01 y P14-03: de las dos que quedaban no queda NINGUNA en «no producido». El campo del trabajo respiratorio
+    # conserva su texto de qué mecanismo le falta --el del canal de distrés del núcleo, que sigue sin escritor, sin
+    # lector y sin regla-- porque su celda vuelve a esa clase cuando la palabra no viaja, y la compuerta EXIGE que
+    # no lo pierda ahí (`test_gi_work_of_breathing::test_b6`).
+    assert coverage["by_class"].get("NOT_PRODUCED_BY_THE_CORE") is None, coverage["by_class"]
+    assert bedside.BY_KEY["work_of_breathing"].missing, "el texto de lo que falta no se pierde al reclasificar"
 
     # P11-02: las tres del gas dejan de estar en «no producido» y pasan a la clase que dice la verdad: el núcleo
     # tiene la física entera y se NIEGA para este perfil. Es más información, no menos.
@@ -805,6 +810,9 @@ def test_i2_every_field_the_panel_names_exists_where_it_says_it_does(played):
             # una clave que ninguna de las dos publique se sigue viendo.
             publicadas = set(fam.perfusion_labels({"crt_s": 3.0}) or ())
             publicadas |= set(fam.consciousness_reading({"consciousness_level": 1}) or ())
+            # P14-03: la tercera lectura, la del esfuerzo respiratorio, con su propia bandera y su propia fuente.
+            publicadas |= set(fam.work_of_breathing_reading({"V": -300.0}, family="gi_bleed",
+                                                           authored_word="Normal") or ())
             assert nombre in publicadas, (field.key, field.core, sorted(publicadas))
             assert field.core not in derived and nombre not in derived, (field.key, field.core)
         elif field.core.startswith(bedside.SETTING_PREFIX):

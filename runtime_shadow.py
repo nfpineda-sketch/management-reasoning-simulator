@@ -1003,6 +1003,24 @@ class ShadowSession:
             return {"record_type": "CANDIDATE_LAB_CONSCIOUSNESS_WORD_WITNESS", "readings": {},
                     "refused": f"{type(error).__name__}: {error}"}
 
+    def work_of_breathing_witness(self) -> dict:
+        """Minuto -> la palabra del esfuerzo respiratorio del número del núcleo. Nunca lanza.
+
+        `TD-1800` / P14-03: la carga respiratoria de esta familia **no** es el canal de distrés del núcleo —que
+        sigue sin escritor ni lector, `S-3` / `TD-453`— sino su **circulación**, que la tabla de comparación
+        certificada del núcleo declara `exact` contra `state.V`. Esta lectura convierte ese volumen a la coordenada
+        de carga con el factor que el propio núcleo publica y llama a la regla del motor heredado, sin
+        reimplementarla. Rehúsa el minuto en el que la palabra dependería del soporte ventilatorio, que el núcleo no
+        recibe.
+        """
+        import runtime_shadow_families
+        try:
+            return runtime_shadow_families.work_of_breathing_witness_from_runner(
+                self.runner, case_id=self.case_id, family=self.family)
+        except Exception as error:
+            return {"record_type": "CANDIDATE_LAB_WORK_OF_BREATHING_WITNESS", "by_minute": {},
+                    "refused": f"{type(error).__name__}: {error}"}
+
     def tone_support_witness(self) -> dict:
         """Las TRES capas de la norepinefrina de esta corrida, separadas. Nunca lanza.
 

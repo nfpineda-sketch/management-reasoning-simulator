@@ -17003,3 +17003,68 @@ los dos módulos es el dueño del mecanismo**, y con ello a cuál apuntan sus le
 módulos y no está medido contra pacientes, que es la única prueba que este ciclo acepta. Lo que sí está medido es que
 hoy no divergen: los cuatro casos que declaran su déficit dan las **mismas** cifras por los dos caminos
 (`test_transitional_retirement::test_c1`).
+## TD-1800 — Si la carga respiratoria de la hemorragia digestiva puede leerse como su carga circulatoria
+
+**Estado: decisión docente abierta, nombrada y no tomada.** P14-03 conecta `work_of_breathing` al laboratorio por la
+clase `CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE`: el **número** es del núcleo (`state.V`, convertido con el factor que
+el propio núcleo publica, `clinical_core.derived.LEGACY_ML_PER_CIRCULATION_UNIT`) y la **regla** que lo convierte en
+palabra es la del motor heredado, **llamada y no reimplementada** (`work_of_breathing.describe`, con su coeficiente
+por familia 3,0 y su escalera de cinco palabras). Ninguna magnitud se elige.
+
+Lo que **no** se decide con eso es la premisa de modelado. El núcleo pone la carga respiratoria en **su propio
+canal** (`aux.respiratory_distress`, P2T-1), que en esta familia no tiene ni escritor ni lector —es `S-3` /
+`TD-453`— y que está medido en **0,0 en 23 de los 25 casos anclables**, moviéndose sólo en neumonía. Que el esfuerzo
+de **esta** familia se derive de la **circulación** es una decisión de modelado del motor heredado, la número 9 del
+2026-09-21 («the determinants belong to each pathophysiology rather than to one generic variable»), y esta capa la
+**transporta con su procedencia dentro** en vez de declararla equivalente a la del núcleo.
+
+Las dos salidas, sin recomendar ninguna: (a) aceptar la lectura heredada para esta familia, con lo cual la celda se
+queda como está; (b) escribir el canal de distrés de la familia y declarar su lector, que es `S-3` y exige una
+magnitud que nadie ha escrito. La celda nombra la pregunta y el dato la lleva dentro
+(`work_of_breathing_witness.open_question`). Medición: `test_gi_work_of_breathing.py`,
+`docs/PHASE14_GI_RESPIRATORY_FIELDS.md` §6.
+
+## TD-1801 — La palabra del núcleo y la de la sala se separan en una corrida larga sin tratar, y la causa ya estaba declarada
+
+**Estado: declarada y medida, sin cambio de fisiología.** Sobre los dos casos de GI, 120 minutos sin tratar: la sala
+reporta **«Exhausted: shallow and ineffective effort»** (su `circulation` llega a 1,36 y su reloj a 36 minutos) y la
+palabra que sale del número del núcleo es **«Mildly increased»** (carga 1,2943, con **22** minutos por encima del
+umbral de 1,25 y nunca los **25 consecutivos** que el reloj exige). A 180 minutos la separación persiste: la sala
+sigue en «Exhausted» con `circulation` 1,54 y el núcleo llega a 1,4104.
+
+**La causa no es la regla de la etiqueta: es el volumen.** La coordenada de carga sale de `state.V`, y la tabla de
+comparación **certificada** del núcleo declara `V_ml_eq` `exact` contra la circulación del motor y **ya registra la
+diferencia** en estas corridas, clasificada por el propio golden como `PARTIALLY_EXPLAINED_DIVERGENCE` («the golden
+declares this difference in 10 of its 20 scenarios»): 1,9 mL-eq al minuto 20 y 3,4 mL-eq al 80, que al final de la
+corrida larga valen ~0,066 unidades de circulación, y 0,066 unidades son **tres minutos de reloj**. No se repara
+aquí: reparar esa divergencia es tocar el volumen del núcleo o el del motor, y las dos cosas están fuera de este
+alcance. Lo que esta deuda exige es que la separación **no se esconda**, y `test_gi_work_of_breathing::test_e3` se
+pone rojo si las dos palabras vuelven a coincidir sin que nadie lo haya medido.
+
+**Y hay una segunda consecuencia, que es la frontera del mandato.** En la corrida de 180 minutos **58 de 181**
+minutos se **rehúsan** porque ahí la palabra dependería de si hay **soporte ventilatorio puesto** —el reloj se pone a
+cero con soporte— y el núcleo no recibe ninguna de las tres ramas ventilatorias. La celda lo dice con su propio texto,
+que no es el de «no viajó». Mientras la ventana del reloj no esté llena la palabra es **demostrablemente**
+independiente del soporte, porque el soporte sólo pone el reloj a cero y nunca lo sube.
+
+## TD-1802 — `respiratory_support` no es alcanzable, y la medición que lo prueba no es la de la palabra: es la de la fracción
+
+**Estado: declarada, sin reparar; repararla es fisiología nueva.** La fila que la sala muestra en `respiratory_support`
+lee **cuatro** campos del estado del encuentro —`invasive`, `niv`, `bag_mask` y `oxygen_device`—, escritos por
+exactamente **cuatro** clases de orden (`bag_mask`, `intubation`, `niv`, `oxygen`), barridas del árbol sintáctico de
+`family_engine` y no copiadas a mano. De las cuatro ramas, **una** llega al núcleo: la del oxígeno, como un **ajuste**
+(`fio2`). Las otras tres no llegan a nada, y ninguno de los seis adaptadores registrados mapea ninguna ventilación.
+
+**Lo que P14-01 no había medido.** La declaración anterior era que «el dispositivo no se recupera de la fracción», lo
+cual es cierto y es poco: medido sobre una sesión real, con una orden de VNI el **propio motor heredado** lleva su
+`oxygen_fio2` a **0,60**, el núcleo se queda en **0,21** y la tabla de comparación **certificada** registra una
+divergencia de `fio2`, que declara `exact`. Es decir: no se pierde sólo la palabra, se pierde la **fracción**, y la
+celda enseñaría aire ambiente para un paciente con mascarilla puesta.
+
+**Lo que sí se reparó, que es de presentación.** La celda del ajuste nombra ahora las clases de orden de soporte que
+el encuentro aplicó y el núcleo **no** recibió, y dice qué significa eso para su número
+(`support_not_received_by_the_core`, `support_incomplete_because`); la compuerta de presentación lo **exige**, con
+control positivo. Lo que **no** se hizo, y es decisión aparte: mapear la VNI, la ventilación invasiva o el
+balón-mascarilla al núcleo, que es fisiología nueva (`M-6` del registro único ya la nombra: «la intersección entre lo
+que la sala muestra y lo que el núcleo mapea es vacía»). Medición: `test_gi_work_of_breathing.py` §a,
+`docs/PHASE14_GI_RESPIRATORY_FIELDS.md` §5.

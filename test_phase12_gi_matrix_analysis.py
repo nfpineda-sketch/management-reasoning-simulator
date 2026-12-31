@@ -499,14 +499,21 @@ def _core_produces_the_quantity(lab_class: str) -> bool:
 @functools.lru_cache(maxsize=1)
 def _label_numbers() -> dict:
     import runtime_shadow_families as rsf
-    probe = {"crt_s": 2.5, "consciousness_level": 1}
+    #: *[`TD-1800`, 2026-12-31: la sonda gana el canal `V` y la tercera lectura de etiqueta. El trabajo respiratorio
+    #: pasó a `CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE` (P14-03) porque la carga respiratoria de esta familia es su
+    #: circulación, que la tabla certificada del núcleo declara `exact` contra `state.V`; sin esta entrada,
+    #: `problems()` decía que la clase afirma que el núcleo produce la cantidad y ninguna corrida publica su clave,
+    #: que es exactamente la contradicción que esta capa existe para encontrar --y aquí la encontró.]*
+    probe = {"crt_s": 2.5, "consciousness_level": 1, "V": -300.0}
+    #: Los argumentos que cada lectura necesita además del minuto. Las dos primeras no necesitan ninguno.
+    extra = {"work_of_breathing_reading": {"family": "gi_bleed", "authored_word": "Normal"}}
     out: dict = {}
-    for builder in ("perfusion_labels", "consciousness_reading"):
+    for builder in ("perfusion_labels", "consciousness_reading", "work_of_breathing_reading"):
         make = getattr(rsf, builder, None)
         if make is None:
             continue
         try:
-            payload = make(dict(probe))
+            payload = make(dict(probe), **extra.get(builder, {}))
         except Exception:
             payload = None
         if not payload:
