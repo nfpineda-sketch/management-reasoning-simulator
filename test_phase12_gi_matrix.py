@@ -110,10 +110,17 @@ def test_c2_las_tres_celdas_del_gas_no_se_cuentan_como_huecos_del_modelo():
     for key in ("ph", "pco2_mm_hg", "bicarbonate_mmol_l"):
         assert computes[key]["core_class_in_the_lab"] == bedside.REFUSED_FOR_THIS_PROFILE, key
         assert computes[key]["core_refuses"], key
-    # el único hueco del modelo que queda, y no se niega: no existe
-    assert computes["work_of_breathing"]["core_class_in_the_lab"] == bedside.NOT_PRODUCED
+    # *[`TD-1800`, 2026-12-31: **ya no queda ninguno**. P14-03 midió que la carga respiratoria de esta familia no es
+    # el canal de distrés del núcleo --que sigue vacío, sin lector y sin regla-- sino su circulación, que el núcleo
+    # calcula y la tabla certificada declara `exact` contra `state.V`, así que el campo pasó a la clase de la regla
+    # de etiqueta fijada. Lo que esta prueba protege se conserva y se amplía: comprueba la partición entera, y el
+    # campo **conserva** el texto de qué mecanismo le falta al canal de distrés, porque su celda vuelve a «no
+    # producido» cuando la palabra no viaja.]*
+    assert computes["work_of_breathing"]["core_class_in_the_lab"] == (
+        bedside.FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE)
     assert computes["work_of_breathing"]["core_refuses"] is None
     assert bedside.BY_KEY["work_of_breathing"].missing, "un hueco sin decir QUÉ falta es un problema de presentación"
+    assert computes["work_of_breathing"]["the_number_each_label_translates"] == (("work_of_breathing", "V"),)
     # y los otros tres ya no son huecos: cada uno está en su propia clase, que dice algo distinto
     assert computes["respiratory_support"]["core_class_in_the_lab"] == bedside.ANOTHER_QUANTITY
     for key in ("extremities", "peripheral_perfusion"):
@@ -127,10 +134,9 @@ def test_c2_las_tres_celdas_del_gas_no_se_cuentan_como_huecos_del_modelo():
         bedside.FROM_THE_CORE: ("crt", "dbp", "hemoglobin_g_dl", "hr", "lactate_mmol_l", "map",
                                 "respiratory_rate", "sbp", "spo2"),
         bedside.FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE: ("extremities", "mental_status",
-                                                              "peripheral_perfusion"),
+                                                              "peripheral_perfusion", "work_of_breathing"),
         bedside.ANOTHER_QUANTITY: ("respiratory_support",),
         bedside.REFUSED_FOR_THIS_PROFILE: ("bicarbonate_mmol_l", "pco2_mm_hg", "ph"),
-        bedside.NOT_PRODUCED: ("work_of_breathing",),
     }, por_clase
 
 
@@ -265,9 +271,19 @@ def test_f4_las_dos_etiquetas_de_perfusion_son_las_unicas_sustituciones_silencio
     LO QUE QUEDA ES UNA DECISIÓN DOCENTE, nombrada y no tomada (`TD-1005`): si el registro de divergencia del
     NÚMERO (`crt_s`, que sí se compara y sí se escribe) cubre a las dos PALABRAS que ese número traduce por una
     regla fijada, o si cada palabra necesita su propio nombre en la tabla certificada. Mientras no se decida, la
-    medición dice lo que mide y esta prueba lo fija: estas dos y ninguna más.]*"""
+    medición dice lo que mide y esta prueba lo fija: estas dos y ninguna más.]*
+
+    *[`TD-1800`, 2026-12-31: son **TRES**. `work_of_breathing` entró en la misma clase y por la misma razón medida
+    --P14-03: la carga respiratoria de esta familia es su circulación, que la tabla certificada del núcleo declara
+    `exact` contra `state.V`, y la regla que la convierte en palabra es la del motor heredado--, así que la sala
+    enseña la palabra del heredado bajo el nombre clínico de una cantidad que el núcleo **sí** calcula y nada de lo
+    que se ve ni de lo que queda registrado dice de qué motor viene. **No es un defecto de este ciclo y tampoco se
+    repara aquí**: es la misma decisión docente de `TD-1005`, con un tercer campo dentro, y la palabra del esfuerzo
+    está además un paso más lejos del número que la tabla compara --`V`, no `crt_s`--. La prueba sigue fijando la
+    lista entera, de modo que un cuarto campo que entre en silencio se sigue viendo.]*"""
     watch = mx.substitution_watch()
-    assert watch["silent_substitutions"] == ("extremities", "peripheral_perfusion"), watch["silent_substitutions"]
+    assert watch["silent_substitutions"] == ("extremities", "peripheral_perfusion",
+                                             "work_of_breathing"), watch["silent_substitutions"]
     # y las dos lo son por la razón dicha, no por otra: el núcleo sí calcula el número, la pantalla no nombra el
     # motor y la tabla certificada no nombra la etiqueta
     for key in watch["silent_substitutions"]:
@@ -277,8 +293,13 @@ def test_f4_las_dos_etiquetas_de_perfusion_son_las_unicas_sustituciones_silencio
         assert row["the_screen_names_the_engine"] is False, key
         assert row["named_in_the_certified_comparison_table"] == (), key
         assert row["the_lab_class"] == "CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE", key
-    # el número que las dos traducen sí está en la tabla, bajo el campo del número
+    # el número que dos de las tres traducen sí está en la tabla, bajo el campo del número; el de la tercera es el
+    # volumen, que la tabla también compara pero bajo su propio nombre y no bajo ningún campo del panel
     assert watch["per_field"]["crt"]["named_in_the_certified_comparison_table"] == ("crt_s",)
+    from clinical_core import comparison
+    assert "V_ml_eq" in {item.name for item in comparison.VARIABLES}
+    assert "V_ml_eq" not in {name for row in watch["per_field"].values()
+                             for name in row["named_in_the_certified_comparison_table"]}
     # y un ajuste de soporte no es una sustitución: el núcleo produce OTRA cantidad
     assert "respiratory_support" not in watch["silent_substitutions"]
     assert watch["per_field"]["respiratory_support"]["verdict"] == mx.SUBSTITUTION_NONE

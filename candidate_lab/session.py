@@ -100,6 +100,15 @@ CONSCIOUSNESS_WORD_IS_C_D4 = (
     "faculty decision C-D4, and this lab does not invent it: the cell shows the level and says so (TD-712).")
 
 
+#: P14-03: las clases de orden con las que la sala pone SOPORTE RESPIRATORIO. Las cuatro ramas que
+#: `family_engine` muestra en esa fila son la ventilación invasiva, la VNI, el balón-mascarilla y el dispositivo de
+#: oxígeno; de las cuatro, **sólo** la del oxígeno tiene destino en el núcleo, y por eso una orden de cualquiera de
+#: las otras tres deja la celda del soporte enseñando un ajuste que no incluye lo que el paciente está recibiendo.
+#: Los nombres son los `kind` de las órdenes que **escriben** esos cuatro campos, leídos de `family_engine` por
+#: árbol sintáctico y no supuestos: el arnés repite ese barrido y pone esto en rojo si aparece un quinto.
+RESPIRATORY_SUPPORT_KINDS = ("bag_mask", "intubation", "niv", "oxygen")
+
+
 def bedside_channels_missing() -> str:
     from . import bedside
     return bedside.CHANNELS_MISSING
@@ -344,6 +353,36 @@ class LabSession:
         except Exception:
             return {}
 
+    #: P14-03: la RESPUESTA FISIOLÓGICA del par del mandato. Va en su propia bandera, apagada por omisión, porque
+    #: lo que queda abierto de ella —si la carga respiratoria de esta familia puede leerse como su carga
+    #: circulatoria— es distinto de lo que queda abierto de las otras tres, y una persona docente tiene que poder
+    #: encender una cosa sin la otra.
+    WORK_OF_BREATHING_FLAG = "MRS_CANDIDATE_LAB_WORK_OF_BREATHING"
+
+    def work_of_breathing_declared(self) -> bool:
+        import os
+        return str(os.environ.get(self.WORK_OF_BREATHING_FLAG, "")).strip().lower() == self.LABELS_ON
+
+    def work_of_breathing_words(self) -> dict:
+        """Minuto -> la palabra del esfuerzo, pedida por atributo a la sombra igual que las otras tres, o `{}`.
+
+        Un minuto que la sombra **rehúsa** porque ahí la palabra dependería del soporte ventilatorio no aparece: la
+        celda queda vacía y dice por qué, en vez de rellenarse suponiendo que no hay soporte puesto.
+        """
+        if not self.work_of_breathing_declared():
+            return {}
+        lector = getattr(getattr(self, "enc", None), "shadow", None)
+        lector = getattr(lector, "work_of_breathing_witness", None)
+        if lector is None:
+            return {}
+        try:
+            salida = lector()
+        except Exception:
+            return {}
+        if not isinstance(salida, dict) or salida.get("refused"):
+            return {}
+        return salida.get("by_minute") or {}
+
     #: P14-02: la SEXTA intervención. Apagada por omisión, y sólo «on» la enciende.
     NOREPINEPHRINE_FLAG = "MRS_CANDIDATE_LAB_NOREPINEPHRINE"
 
@@ -376,12 +415,19 @@ class LabSession:
                     "refused": f"{type(error).__name__}: {error}"}
 
     @staticmethod
-    def _merged_labels(etiquetas, palabras, minuto):
-        """Las etiquetas de un minuto más su palabra, si las dos banderas están puestas. Nunca lanza."""
+    def _merged_labels(etiquetas, palabras, minuto, esfuerzo=None):
+        """Las etiquetas de un minuto más sus palabras, si sus banderas están puestas. Nunca lanza.
+
+        Cada palabra entra sólo si su propia lectura la trajo para **este** minuto: un minuto que un testigo rehúsa
+        no deja la clave puesta, y por eso la celda sale vacía diciéndolo en vez de con la del minuto anterior.
+        """
         fila = dict(etiquetas.get(int(minuto)) or {})
         palabra = (palabras.get(int(minuto)) or {}) if palabras else {}
         if palabra.get("mental_status"):
             fila["mental_status"] = palabra["mental_status"]
+        trabajo = (esfuerzo.get(int(minuto)) or {}) if esfuerzo else {}
+        if trabajo.get("work_of_breathing"):
+            fila["work_of_breathing"] = trabajo["work_of_breathing"]
         return fila or None
 
     def panel(self, minute: int | None = None) -> dict:
@@ -394,10 +440,48 @@ class LabSession:
             (item for item in minutes if int(item.minute) == int(minute)), minutes[-1])
         channels, gas = self.state_channels(), self.blood_gas()
         etiquetas, palabras, ajustes = self.perfusion_labels(), self.consciousness_words(), self.applied_support()
+        esfuerzo = self.work_of_breathing_words()
         return bedside.panel(dict(chosen.derived), channels=channels.get(int(chosen.minute)),
                              gas=gas.get(int(chosen.minute)),
                              settings=ajustes.get(int(chosen.minute)),
-                             labels=self._merged_labels(etiquetas, palabras, chosen.minute))
+                             support_gaps=self.support_not_received_by_the_core(),
+                             label_refusals=self._label_refusals(int(chosen.minute)),
+                             labels=self._merged_labels(etiquetas, palabras, chosen.minute, esfuerzo))
+
+    def _label_refusals(self, minuto: int) -> dict:
+        """Por qué la capa declarada **rehusó** la etiqueta de un campo en ESTE minuto, cuando lo sabe. Nunca lanza.
+
+        Hoy sólo uno: el minuto en que la palabra del esfuerzo dependería de si hay soporte ventilatorio puesto, que
+        el núcleo no recibe. Distinguirlo de «no viajó» es exactamente lo que el mandato pide no confundir.
+        """
+        if not self.work_of_breathing_declared():
+            return {}
+        lector = getattr(getattr(self, "enc", None), "shadow", None)
+        lector = getattr(lector, "work_of_breathing_witness", None)
+        if lector is None:
+            return {}
+        try:
+            salida = lector() or {}
+            if int(minuto) in {int(item) for item in (salida.get("support_dependent_minutes") or ())}:
+                return {"work_of_breathing": str(salida.get("support_dependent_because") or "")}
+        except Exception:
+            return {}
+        return {}
+
+    def support_not_received_by_the_core(self) -> tuple:
+        """Las clases de orden de SOPORTE RESPIRATORIO que este encuentro aplicó y el núcleo **no** recibió.
+
+        P14-03, medido sobre una sesión real: una orden de VNI en un caso de GI se ejecuta, la sala pasa a mostrar
+        «NIV», el propio motor lleva su FiO₂ a 0,60 y el núcleo se queda en 0,21 —hueco de mapeo declarado, `kind =
+        "niv"`—, de modo que la tabla de comparación certificada registra una divergencia de `fio2`, que declara
+        `exact`. Sin esto la celda del soporte enseñaría 0,21 mientras el paciente respira al 60 %. Nunca lanza.
+        """
+        try:
+            huecos = list(self.unrepresented_orders() or ())
+        except Exception:
+            return ()
+        return tuple(sorted({str(hueco.get("kind")) for hueco in huecos
+                             if str(hueco.get("kind")) in RESPIRATORY_SUPPORT_KINDS}))
 
     # -- P11-02: el testigo ácido-base, que NO es el gas de este paciente ----------------------------------
     def acid_base_witness(self) -> dict:
@@ -644,6 +728,7 @@ class LabSession:
         record = dict(self.enc.shadow.record())
         channels, gas = self.state_channels(), self.blood_gas()
         etiquetas, palabras, ajustes = self.perfusion_labels(), self.consciousness_words(), self.applied_support()
+        esfuerzo, huecos = self.work_of_breathing_words(), self.support_not_received_by_the_core()
         identity = self.identity()
         trajectory = self.trajectory(path_id)
         published = dt.coherence(trajectory)
@@ -667,8 +752,10 @@ class LabSession:
                          "panel": bedside.panel(dict(item.derived), channels=channels.get(int(item.minute)),
                                                 gas=gas.get(int(item.minute)),
                                                 settings=ajustes.get(int(item.minute)),
+                                                support_gaps=huecos,
+                                                label_refusals=self._label_refusals(int(item.minute)),
                                                 labels=self._merged_labels(etiquetas, palabras,
-                                                                           item.minute))}
+                                                                           item.minute, esfuerzo))}
                         for item in self.core_minutes],
             "source_control": self.source_control(),
             "source_control_effect": self.source_control_effect(),

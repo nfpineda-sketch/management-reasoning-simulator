@@ -236,23 +236,32 @@ def test_b5_la_etiqueta_heredada_necesita_ademas_dos_cosas_sin_representacion_en
 
 
 def test_b6_el_campo_dice_que_mecanismo_le_falta_y_la_compuerta_lo_exige(sesion):
-    """Un «no producido» a secas no le sirve a quien revisa. La compuerta lo rechaza, con control positivo."""
+    """Un «no producido» a secas no le sirve a quien revisa. La compuerta lo rechaza, con control positivo.
+
+    *[P14-03, 2026-12-31: el campo **cambió de clase declarada** --la carga respiratoria de esta familia resultó ser
+    su circulación, que el núcleo sí calcula, y no su canal de distrés, que sigue vacío-- así que lo que esta prueba
+    protege se mide donde ahora vive: el texto de los CUATRO mecanismos que le faltan al canal de distrés sigue en el
+    campo, la celda vuelve a `NOT_PRODUCED_BY_THE_CORE` cuando la palabra no viaja, y la compuerta exige que **no
+    pierda el texto ahí**, que es justo cuando quien revisa lo necesita. Los cuatro mecanismos siguen medidos en
+    `test_b1` a `test_b4` de este mismo archivo.]*
+    """
     campo = bedside.BY_KEY["work_of_breathing"]
-    assert campo.provenance == bedside.NOT_PRODUCED and campo.core is None
     assert campo.missing and "NO WRITER" in campo.missing and "NO READER" in campo.missing
-    assert "NO RULE" in campo.missing and "WRONG ONE" in campo.missing
+    assert "NO RULE" in campo.missing and "EFFICACY" in campo.missing
     ses = sesion()
     ses.order("Reassess in 10 minutes.")
     panel = ses.panel()
-    assert panel["not_produced_with_the_missing_mechanism_named"] == ["work_of_breathing"]
-    assert panel["with_no_core_quantity_at_all"] == ["work_of_breathing"]
-    # CONTROL POSITIVO: si el campo dejara de decirlo, la presentación se rechaza.
+    celda = {item["key"]: item for item in panel["cells"]}["work_of_breathing"]
+    assert celda["value"] is None and celda["provenance"] == bedside.NOT_PRODUCED
+    assert celda["missing_mechanism"] == campo.missing
+    assert panel["with_no_core_quantity_at_all"] == []
+    # CONTROL POSITIVO: si la celda dejara de decirlo al caer a «no producido», la presentación se rechaza.
     celdas = [dict(item) for item in panel["cells"]]
-    for celda in celdas:
-        if celda["key"] == "work_of_breathing":
-            celda["missing_mechanism"] = None
-    assert any("does not say which mechanism is missing" in item
-               for item in bedside.presentation_problems(celdas))
+    for item in celdas:
+        if item["key"] == "work_of_breathing":
+            item["missing_mechanism"] = None
+    assert any("dropped the missing mechanism its field declares" in problema
+               for problema in bedside.presentation_problems(celdas))
 
 
 def test_b7_el_denominador_no_se_movio_y_la_cifra_gobernada_tampoco(sesion):

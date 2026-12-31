@@ -379,7 +379,11 @@ RANGOS_RESERVADOS = {
     # linea. Partir no afloja nada, porque `problemas_de_asignacion()` exige lo mismo de cada mitad.
     (1700, 1749): "phase-14-twelfth-family-census",
     (1750, 1799): "phase-14-norepi-mechanism",
-    (1800, 1899): None,
+    # `TD-1800`: el tramo del 1800 se parte en dos mitades de cincuenta por la misma razón medida que el del 1600
+    # (`TD-1651`) y el del 1700: así se repartió la noche del 2026-12-31, y reclamar los cien enteros sería reclamar
+    # números de otra línea. Partir no afloja nada, porque `problemas_de_asignacion()` exige lo mismo de cada mitad.
+    (1800, 1849): "phase-14-respiratory-fields",
+    (1850, 1899): None,
     (1900, 1999): None,
 }
 

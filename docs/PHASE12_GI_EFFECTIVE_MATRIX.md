@@ -91,7 +91,7 @@ Columna por columna: **1** quién produce el número (los dos motores, sólo uno
 | `spo2` | los dos (`spo2`) | heredado · hay sitio, no hay concesión | 55 sitios · 34 módulos · lab sí | gas exchange from the lung water, with the inspired fraction | 1 de 4 mueven | en la instantánea | tabla certificada: `spo2` | 55 lectores · retirado: no |
 | `respiratory_support` | sólo el heredado (`setting:fio2`) | heredado · hay sitio, no hay concesión | 17 sitios · 11 módulos · lab sí | P14-01 | sin cantidad del núcleo | en la instantánea | **ningún registro de los dos motores** | 17 lectores · retirado: no |
 | `respiratory_rate` | los dos (`respiratory_rate`) | heredado · hay sitio, no hay concesión | 32 sitios · 18 módulos · lab sí | the composed respiratory drive times the central availability | 4 de 4 mueven | en la instantánea | tabla certificada: `respiratory_rate` | 32 lectores · retirado: no |
-| `work_of_breathing` | sólo el heredado | heredado · hay sitio, no hay concesión | 27 sitios · 14 módulos · lab no | **no existe** | sin cantidad del núcleo | en la instantánea | **ningún registro de los dos motores** | 27 lectores · retirado: no |
+| `work_of_breathing` | los dos (`label:work_of_breathing`) | heredado · hay sitio, no hay concesión | 28 sitios · 15 módulos · lab sí | P14-03 | sin cantidad del núcleo | en la instantánea | **ningún registro de los dos motores** | 28 lectores · retirado: no |
 | `crt` | los dos (`crt_s`) | heredado · hay sitio, no hay concesión | 42 sitios · 24 módulos · lab sí | the arrival refill plus the output deficit | 3 de 4 mueven | en la instantánea | tabla certificada: `crt_s` | 42 lectores · retirado: no |
 | `extremities` | los dos (`label:extremities`) | heredado · hay sitio, no hay concesión | 27 sitios · 14 módulos · lab sí | P13-03 | sin cantidad del núcleo | en el estado, no en la instantánea | **ningún registro de los dos motores** | 27 lectores · retirado: no |
 | `mental_status` | los dos (`label:mental_status`) | heredado · hay sitio, no hay concesión | 67 sitios · 36 módulos · lab sí | P13-05 | 2 de 4 mueven | en la instantánea | tabla certificada: `consciousness_level` | 67 lectores · retirado: no |
@@ -171,11 +171,11 @@ El núcleo publica **42** cantidades por minuto para esta familia, en tres sitio
 | veredicto | campos |
 |---|---|
 | `EL_NUMERO_ES_DEL_HEREDADO_Y_EL_REGISTRO_NOMBRA_LOS_DOS_MOTORES` | `crt`, `dbp`, `hemoglobin_g_dl`, `hr`, `lactate_mmol_l`, `map`, `mental_status`, `respiratory_rate`, `sbp`, `spo2` |
-| `EL_NUMERO_ES_DEL_HEREDADO_Y_NADA_LO_DICE` | `extremities`, `peripheral_perfusion` |
-| `NADA_QUE_SUSTITUIR_EL_NUCLEO_NO_PRODUCE_ESTA_CANTIDAD` | `respiratory_support`, `work_of_breathing` |
+| `EL_NUMERO_ES_DEL_HEREDADO_Y_NADA_LO_DICE` | `extremities`, `peripheral_perfusion`, `work_of_breathing` |
+| `NADA_QUE_SUSTITUIR_EL_NUCLEO_NO_PRODUCE_ESTA_CANTIDAD` | `respiratory_support` |
 | `NADA_QUE_SUSTITUIR_EL_NUCLEO_SE_NIEGA_PARA_ESTE_PERFIL` | `bicarbonate_mmol_l`, `pco2_mm_hg`, `ph` |
 
-**Sustituciones silenciosas halladas: 2.** `extremities`, `peripheral_perfusion`
+**Sustituciones silenciosas halladas: 3.** `extremities`, `peripheral_perfusion`, `work_of_breathing`
 
 **Pero lo que lo impide no es la pantalla.** `physiology_view.mark_mode` y `physiology_view.mode` están en `off` por omisión, así que la marca de procedencia no viaja a ninguna pantalla aunque 11 lectores estén enrutados. no es la pantalla: es el REGISTRO. La tabla de comparación certificada nombra la cantidad y la sombra escribe un registro de divergencia con el valor de los dos motores cada vez que no coinciden en un minuto comparado.
 

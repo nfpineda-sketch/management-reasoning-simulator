@@ -80,6 +80,14 @@ GAS_PREFIX = "gas:"
 SETTING_PREFIX = "setting:"
 SETTING_MISSING = ("the declared layer did not publish this minute's support settings, so the cell stays empty and "
                    "says so: it is NEVER filled with the legacy engine's device label")
+#: P14-03: por qué un ajuste que SÍ viajó puede no ser todo el soporte que el paciente está recibiendo. Medido en
+#: una sesión real: con una orden de VNI la sala pasa a «NIV», el propio motor heredado lleva su FiO₂ a 0,60 y el
+#: núcleo se queda en 0,21, porque ningún adaptador registrado mapea la VNI; la tabla de comparación certificada
+#: registra ahí una divergencia de `fio2`, que declara `exact`. Decir el número sin decir esto sería enseñar aire
+#: ambiente para un paciente con mascarilla puesta.
+SETTING_INCOMPLETE = ("this encounter applied respiratory support the core did NOT receive, so this setting is not "
+                      "the whole support in place: the orders named here have no core target, and the core's "
+                      "setting carries only what reached it")
 #: Por qué una celda del gas puede salir rehusada aun con la vía declarada: la capa no pudo repetir el insumo.
 GAS_MISSING = ("the declared layer could not replay this run's captured input, so the core's blood gas did not "
                "travel for this minute: the cell is refused because the reading is missing, not because the "
@@ -158,27 +166,37 @@ FIELDS = (
           "with it"),
     Field("respiratory_rate", "Respiratory rate", "/min", PANEL, "respiratory_rate", FROM_THE_CORE,
           "the composed respiratory drive times the central availability"),
-    Field("work_of_breathing", "Work of breathing", "label", PANEL, None, NOT_PRODUCED,
-          "P14-01: the PHYSIOLOGICAL RESPONSE half of the mandate's distinction, and it is NOT reachable today. "
-          "The core has the architecture -- one common auxiliary input, aux.respiratory_distress (P2T-1) -- and "
-          "four things are missing between it and this field, each measured on this family's runs, not assumed. "
-          "The core's own module says the third one in as many words: \"no WOB mapping exists\"",
-          "(1) NO WRITER: the two GI cases declare arrival_respiratory_distress = 0.0 and no contributor of the "
-          "family writes a DistressChange, so the channel is identically 0.0 in every minute of both cases -- the "
-          "quantity that would carry the respiratory load has no input. (2) NO READER: the committed profile "
-          "leaves both of the channel's readers UNSET (distress_to_respiratory_drive_gain and "
-          "distress_to_sympathetic_gain are None), so even a non-zero distress would reach nothing. (3) NO RULE: "
-          "the core declares no mapping from distress to visible effort at all, and inventing the cuts would be "
-          "choosing magnitudes, which this lab does not do. (4) THE QUANTITY THAT DOES MOVE IS THE WRONG ONE: the "
-          "one respiratory quantity of the core that moves here is the effective alveolar ventilation (derived."
-          "respiration().ventilation, and only with GI-D3's candidate declared), which is ventilatory EFFICACY -- "
-          "and the faculty decision of 2026-09-21 that created this field keeps the respiratory load, the visible "
-          "effort and the ventilatory efficacy explicitly apart (work_of_breathing.py), so showing efficacy here "
-          "would be mislabelling, not integrating. The mechanics efficiency is 1.0 in every minute and the core "
-          "REFUSES any other value without the P2S-2 candidate. Beyond the core, the legacy label also needs the "
-          "case's AUTHORED baseline word and an exhaustion clock (25 minutes carrying a load at or above 1.25), "
-          "and neither has any core representation. What would close it: a family writer of the distress channel, "
-          "a declared reader for it, and a faculty decision on the distress -> effort rule"),
+    Field("work_of_breathing", "Work of breathing", "label", PANEL, "label:work_of_breathing",
+          FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE,
+          "P14-03: the PHYSIOLOGICAL RESPONSE half of the mandate's distinction. The four mechanisms P14-01 "
+          "measured as missing are all still missing -- and they were all measured on the core's DISTRESS channel "
+          "(aux.respiratory_distress, P2T-1): it is 0.0 in every minute of both cases, both of its readers are "
+          "None in the committed profile, the core declares \"no WOB mapping exists\", and it is 0.0 in 23 of the "
+          "25 anchorable cases, moving only in pneumonia. What was NOT measured is that the respiratory load of "
+          "THIS family is not the distress channel at all: faculty decision 9 of 2026-09-21 put each family's "
+          "determinant in its own pathophysiology, and for the gastrointestinal bleed the determinant is the "
+          "CIRCULATION -- `effort = 1 + (circulation - 1)`, one line of family_engine, pinned here by the AST. And "
+          "the legacy circulation IS a core quantity: the core's own certified comparison table declares it "
+          "`exact` against state.V, converted by the factor the core itself publishes "
+          "(clinical_core.derived.LEGACY_ML_PER_CIRCULATION_UNIT). So the NUMBER is the core's and the rule that "
+          "turns it into a word is the legacy engine's -- called, not reimplemented, with its per-family "
+          "coefficient (3.0) and its five-word ladder -- and the baseline word is the case's. Nothing is chosen "
+          "here. What stays OPEN, and is not answered: whether this family's respiratory load may be read as its "
+          "circulatory burden at all; the core puts respiratory load in its own channel, which in this family has "
+          "neither writer nor reader (S-3 / TD-453). And the cell is REFUSED for any minute in which the exhaustion "
+          "clock's window is full, because the word would then depend on whether ventilatory support is applied and "
+          "the core receives none of the three ventilatory branches: measured, no registered adapter maps invasive "
+          "ventilation, NIV or bag-mask",
+          "(1) NO WRITER for the core's own distress channel: the two GI cases declare "
+          "arrival_respiratory_distress = 0.0 and no contributor of the family writes a DistressChange, so that "
+          "channel is identically 0.0 in every minute of both cases. (2) NO READER: the committed profile leaves "
+          "both of its readers UNSET (distress_to_respiratory_drive_gain and distress_to_sympathetic_gain are "
+          "None). (3) NO RULE from distress to visible effort: the core declares none, and inventing the cuts "
+          "would be choosing magnitudes. (4) The core's one respiratory quantity that moves here is the effective "
+          "alveolar ventilation, which is ventilatory EFFICACY and which the faculty decision that created this "
+          "field keeps explicitly apart from the load and the visible effort. None of that changed; what changed "
+          "is that this family's load is not that channel. This text is what the cell says when the declared "
+          "layer's word does not travel"),
     Field("crt", "Capillary refill", "s", PANEL, "crt_s", FROM_THE_CORE,
           "the arrival refill plus the output deficit: a perfusion mechanism, never a pressure threshold"),
     Field("extremities", "Extremities", "label", PANEL, "label:extremities",
@@ -280,6 +298,7 @@ def _from_gas(core_key: str, gas: Mapping | None) -> Any:
 
 def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapping | None = None,
           labels: Mapping | None = None, settings: Mapping | None = None,
+          support_gaps: Any = None, label_refusals: Mapping | None = None,
           reader: str = "candidate_lab::bedside") -> dict:
     """Los 17 campos para un minuto del núcleo, cada uno con su procedencia. Nunca lanza.
 
@@ -291,6 +310,11 @@ def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapp
     """
     values = dict(derived or {})
     engine = _engine_name()
+    huecos_de_soporte = tuple(sorted(str(item) for item in (support_gaps or ())))
+    # P14-03: por qué la capa declarada NO publicó la etiqueta de un campo en ESTE minuto, cuando lo sabe. Un hueco
+    # que la capa puede explicar se explica: «no viajó» y «se rehusó porque la respuesta dependería de un dato que
+    # el núcleo no tiene» son cosas distintas, y la segunda es la que el mandato pide no confundir.
+    rechazos = {str(name): str(reason) for name, reason in dict(label_refusals or {}).items() if reason}
     cells = []
     for field in FIELDS:
         if field.core is None:
@@ -333,6 +357,13 @@ def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapp
             "from_a_state_channel": bool(field.core and field.core.startswith(STATE_PREFIX)),
             # P14-01: el soporte APLICADO, que no es una respuesta fisiológica y no se cuenta como gobernado.
             "from_a_support_setting": bool(field.core and field.core.startswith(SETTING_PREFIX)),
+            # P14-03: el soporte que el encuentro aplicó y el núcleo **no** recibió. Sin esto la celda enseñaría
+            # 0,21 mientras el paciente respira al 60 % por una VNI, que es lo que se midió en una sesión real.
+            "support_not_received_by_the_core": (huecos_de_soporte
+                                                 if field.core and field.core.startswith(SETTING_PREFIX) else ()),
+            "support_incomplete_because": (SETTING_INCOMPLETE
+                                           if huecos_de_soporte and field.core
+                                           and field.core.startswith(SETTING_PREFIX) else None),
             "missing_mechanism": field.missing,
             "from_the_blood_gas": del_gas,
             "from_a_pinned_label_rule": de_etiqueta and raw is not None,
@@ -348,8 +379,9 @@ def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapp
                                     (SETTING_MISSING if field.core and field.core.startswith(SETTING_PREFIX)
                                      and raw is None else
                                      (GAS_MISSING if del_gas and raw is None and gas
-                                      else (LABELS_MISSING if de_etiqueta and raw is None
-                                            and labels else None)))),
+                                      else (rechazos.get(field.key)
+                                            or (LABELS_MISSING if de_etiqueta and raw is None
+                                                and labels else None)) if de_etiqueta and raw is None else None))),
         })
     return {"record_type": "CANDIDATE_PHYSIOLOGY_LAB_BEDSIDE", "reader": reader,
             "minute": values.get("minute"), "cells": cells,
@@ -357,6 +389,7 @@ def panel(derived: Mapping | None, *, channels: Mapping | None = None, gas: Mapp
             "sustained_by_the_core": list(SUSTAINED), "fields": len(FIELDS),
             "state_channels_travelled": bool(channels),
             "support_settings_travelled": bool(settings),
+            "support_not_received_by_the_core": list(huecos_de_soporte),
             "blood_gas_travelled": bool(gas),
             "perfusion_labels_travelled": bool(labels),
             "by_a_pinned_label_rule": sorted(cell["key"] for cell in cells
@@ -455,4 +488,22 @@ def presentation_problems(cells: Any) -> list:
         if str(cell.get("declared_provenance")) == NOT_PRODUCED and not cell.get("missing_mechanism"):
             problems.append(f"{key}: the core produces nothing for this field and the cell does not say which "
                             "mechanism is missing")
+        # P14-03, las dos reglas nuevas, cada una estrechada a una conducta MEDIDA.
+        #
+        # (a) Un campo que DECLARA qué mecanismo le falta tiene que seguir diciéndolo cuando su celda cae a «no
+        #     producido», que es justo cuando quien revisa lo necesita. La regla de arriba mira la clase DECLARADA
+        #     del campo y dejó de cubrir `work_of_breathing` al reclasificarse a la regla de etiqueta fijada: ésta
+        #     mira la clase EFECTIVA de la celda, así que cubre las dos situaciones y no afloja la anterior.
+        if (provenance == NOT_PRODUCED and not cell.get("missing_mechanism")
+                and getattr(BY_KEY.get(key), "missing", None)):
+            problems.append(f"{key}: the cell fell back to 'not produced' and dropped the missing mechanism its "
+                            "field declares")
+        # (b) Una celda de AJUSTE DE SOPORTE que enseña un número mientras el encuentro aplicó un soporte que el
+        #     núcleo no recibió tiene que decirlo. Medido en una sesión real: con una orden de VNI la sala muestra
+        #     «NIV», el propio motor heredado lleva su FiO2 a 0,60 y el núcleo se queda en 0,21, de modo que la
+        #     celda enseñaría aire ambiente para un paciente que respira al 60 %.
+        if (cell.get("from_a_support_setting") and cell.get("support_not_received_by_the_core")
+                and not cell.get("support_incomplete_because")):
+            problems.append(f"{key}: the encounter applied respiratory support the core did not receive and the "
+                            "cell names the orders without saying what that means for its number")
     return problems

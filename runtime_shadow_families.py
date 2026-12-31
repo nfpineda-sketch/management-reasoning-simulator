@@ -4015,3 +4015,214 @@ def _tone_support_effect(treated, untreated, reader_only, executed: Sequence) ->
         "rows": rows,
         "quantities_that_separate": sorted(name for name, row in rows.items() if row["ever_separates"]),
     }
+
+
+# == P14-03: el TRABAJO RESPIRATORIO de la hemorragia digestiva, del número que el núcleo YA calcula ==============
+#
+# QUÉ PROBLEMA CIERRA, Y QUÉ MEDICIÓN LO ABRIÓ. `work_of_breathing` era la **única** fila de las diecisiete que salía
+# como `NOT_PRODUCED_BY_THE_CORE`, con cuatro mecanismos ausentes medidos uno por uno (P14-01). Los cuatro se midieron
+# sobre el **canal de distrés** del núcleo (`aux.respiratory_distress`, P2T-1), que es donde la arquitectura del
+# núcleo pone la carga respiratoria, y los cuatro siguen ciertos: el canal vale 0,0 en los 101 estados de los dos
+# casos, sus dos lectores siguen `None` en el perfil comprometido, el núcleo declara «no WOB mapping exists», y está
+# medido que el canal vale 0,0 en **23 de los 25 casos anclables** y sólo se mueve en neumonía
+# (`test_gi_observables_reach.py`). Nada de eso cambia aquí.
+#
+# LO QUE FALTABA MEDIR es que **la carga respiratoria de ESTA familia no es el distrés**. El motor heredado la
+# declara con sus propias palabras —decisión docente 9 del 2026-09-21: «the determinants belong to each
+# pathophysiology rather than to one generic variable»— y para la hemorragia digestiva el determinante es la
+# **circulación**: `effort = 1 + (circulation - 1)`, una sola línea del cuerpo del minuto, que este arnés fija por
+# AST contra su fuente. Y la circulación del motor **es** una cantidad del núcleo: la tabla de comparación
+# certificada la declara `exact` contra `state.V` con el factor que el propio núcleo publica
+# (`clinical_core.derived.LEGACY_ML_PER_CIRCULATION_UNIT`).
+#
+# POR QUÉ ESTO NO ELIGE NINGUNA MAGNITUD. Ninguna de las cuatro piezas se escribe aquí:
+#
+#   * el **número** es `state.V`, que el núcleo calcula y la capa ya publica por minuto como canal de estado;
+#   * la **conversión** a la coordenada de carga es el factor que el núcleo declara y que la tabla certificada usa;
+#   * la **regla** carga → palabra **no se reimplementa**: se llama a `work_of_breathing.describe`, el módulo de la
+#     propia decisión docente, con su coeficiente por familia (3,0) y su escalera de cinco palabras;
+#   * la **palabra de autoría** se lee del banco de casos, que es un hecho del caso, igual que la banda declarada de
+#     las etiquetas de perfusión lee la del caso. Si el caso no la declara, esto **rehúsa** en vez de suponer
+#     «Normal».
+#
+# DÓNDE SE ENCUENTRAN LAS DOS MITADES DEL MANDATO, Y POR QUÉ AHÍ SE FALLA CERRADO. El **soporte aplicado** y la
+# **respuesta fisiológica** se tocan en exactamente un sitio: el **reloj de agotamiento**. `count_minute` pone el
+# reloj a cero cuando hay soporte ventilatorio, y `describe` devuelve `EXHAUSTED` cuando el reloj llega a
+# `EXHAUSTION_MIN`. El soporte ventilatorio del motor son `invasive`, `niv` y `bag_mask`, y está medido que **ninguno
+# de los seis adaptadores registrados mapea ninguno de los tres**: el núcleo no sabe si hay soporte puesto. De modo
+# que hay minutos en los que la palabra **depende de una información que el núcleo no tiene**, y esos minutos se
+# **rehúsan**, nombrando el motivo, en vez de suponer que no hay soporte. Mientras la ventana del reloj no esté
+# llena, la palabra es **demostrablemente** independiente del soporte: el soporte sólo pone el reloj a cero, nunca lo
+# sube, así que con un solo minuto por debajo del umbral dentro de la ventana el reloj no puede estar lleno.
+#
+# LO QUE ESTO **NO** ES. No es autoridad: ningún adaptador registrado cambia, la sala del residente no ve nada de
+# esto y el motor heredado sigue produciendo su propia palabra para la sala. No es fisiología nueva. No escribe el
+# canal de distrés ni declara sus lectores —eso sigue siendo `S-3` / `TD-453`, decisión docente abierta—. Y **no
+# declara** que la carga respiratoria de esta familia deba ser su carga circulatoria: eso es del motor heredado, se
+# transporta con su procedencia dentro y queda nombrado como decisión docente no tomada.
+
+#: El factor del motor que la **carga** heredada de esta familia **no** modela desde el núcleo: el alivio de carga que
+#: una inotropía en marcha se lleva (`inotrope_support.burden_relief`, que lee `dobutamine_effect`). Medido sobre una
+#: sesión real: una orden de dobutamina en un caso de GI **se ejecuta** en el motor, construye el alivio y separa
+#: `respiratory_load` de `circulation` (1,0457 contra 1,0630 a los diez minutos), mientras el núcleo no recibe nada
+#: —hueco de mapeo declarado, `kind = "dobutamine"`—. Por eso una corrida con esa orden se rehúsa entera.
+WOB_LOAD_KINDS_WITHOUT_A_CORE_TARGET = ("dobutamine",)
+#: El soporte ventilatorio del motor, que es lo que el reloj de agotamiento consulta y lo que el núcleo no recibe.
+WOB_VENTILATORY_SUPPORT_FIELDS = ("invasive", "niv", "bag_mask")
+#: De dónde sale cada pieza, por su nombre, para que el arnés la busque donde está y no donde se supone.
+WOB_READ_FROM = ("family_engine, en el cuerpo de la función del minuto: `effort = 1 + (circulation - 1)` para "
+                 "gi_bleed; work_of_breathing.describe para la regla carga -> palabra; "
+                 "clinical_core.comparison.VARIABLES['V_ml_eq'] y clinical_core.derived."
+                 "LEGACY_ML_PER_CIRCULATION_UNIT para la conversión; clinical_cases para la palabra de autoría")
+#: Qué familias tienen su carga respiratoria MEDIDA como una cantidad que el núcleo calcula. Sólo una, y se dice.
+WOB_LOAD_IS_THE_CIRCULATION = ("gi_bleed",)
+WOB_SUPPORT_DEPENDENT_REFUSAL = (
+    "the exhaustion clock's window is full at this minute, so the word depends on whether ventilatory support is "
+    "applied -- invasive, NIV or bag-mask -- and the core receives none of the three: no registered adapter maps "
+    "them. The cell is refused for this minute instead of assuming no support")
+WOB_IS_NOT = (
+    "This is the LEGACY engine's effort rule applied to the COMMON CORE's volume coordinate. The number is the "
+    "core's (state.V, converted by the factor the core itself declares); the load coordinate, the per-family "
+    "coefficient and the five-word ladder are the legacy engine's, called and not reimplemented; and the baseline "
+    "word is the case's. It is not a patient's live observable, it is not certified, it is not clinically "
+    "validated, no resident sees it, and it does NOT declare that this family's respiratory load must be its "
+    "circulatory burden: that reading is the legacy engine's and stays a faculty decision that nobody has taken")
+#: Lo que queda abierto, por su nombre, para que viaje con la celda. No se responde aquí.
+WOB_OPEN_QUESTION = (
+    "si la carga respiratoria de esta familia debe leerse como su carga circulatoria. El núcleo pone la carga "
+    "respiratoria en su propio canal (`aux.respiratory_distress`), que en esta familia no tiene escritor ni lector "
+    "-decisión docente abierta `S-3` / `TD-453`- y vale 0,0 en 23 de los 25 casos anclables. Que el motor heredado "
+    "derive el esfuerzo de la circulación es su decisión de modelado, del 2026-09-21, y esta capa la transporta con "
+    "su procedencia dentro en vez de declararla equivalente")
+
+
+def legacy_load_from_core_volume(v_ml_eq) -> float | None:
+    """La coordenada de carga del motor heredado a partir del volumen del núcleo, o `None` si no es un número.
+
+    `circulation = 1 - V / LEGACY_ML_PER_CIRCULATION_UNIT`, que es exactamente la inversa de la conversión que la
+    tabla de comparación **certificada** del núcleo usa para declarar las dos cantidades `exact` la una contra la
+    otra. El factor se **lee** del núcleo: no se escribe aquí.
+    """
+    from clinical_core.derived import LEGACY_ML_PER_CIRCULATION_UNIT
+    if isinstance(v_ml_eq, bool) or not isinstance(v_ml_eq, (int, float)):
+        return None
+    return 1.0 - float(v_ml_eq) / float(LEGACY_ML_PER_CIRCULATION_UNIT)
+
+
+def authored_work_of_breathing(family: str, case_id: str) -> str | None:
+    """La palabra que el CASO declara, leída del banco. `None` si el caso no la declara: nunca se supone «Normal».
+
+    Es un hecho del caso, no una salida del motor: la misma clase de lectura que la banda declarada de las etiquetas
+    de perfusión. Nunca lanza.
+    """
+    import clinical_cases
+    try:
+        variants = clinical_cases.FAMILIES[str(family)]["variants"]
+        case = next((item for item in variants if item["id"] == case_id), None)
+        word = (case or {}).get("observable", {}).get("work_of_breathing")
+    except Exception:
+        return None
+    return str(word) if word else None
+
+
+def work_of_breathing_reading(channel_row, *, family: str, authored_word: str) -> dict | None:
+    """La palabra del esfuerzo para un minuto ya calculado por el núcleo, o `None`. Nunca lanza.
+
+    Lee **sólo** `V`, que es el canal de estado que la capa ya publica, y lo convierte a la coordenada de carga con
+    el factor que el propio núcleo declara. La firma es la de las otras dos lecturas de etiqueta
+    (`perfusion_labels`, `consciousness_reading`) a propósito: así hay **una** lectura por campo y no dos versiones
+    de lo mismo, y la capa que pregunta «qué número traduce esta etiqueta» lo averigua igual para las tres.
+
+    **No reimplementa la regla**: llama a `work_of_breathing.describe` sin el estado del motor (`f = None`), de modo
+    que la rama del agotamiento no entra y el reloj se decide fuera, donde se puede demostrar si el soporte importa.
+    """
+    import work_of_breathing as wob
+    try:
+        volumen = (channel_row.get("V") if hasattr(channel_row, "get")
+                   else getattr(channel_row, "V", None))
+    except Exception:
+        return None
+    load = legacy_load_from_core_volume(volumen)
+    if load is None or not authored_word:
+        return None
+    try:
+        word = wob.describe(str(family), str(authored_word), float(load))
+    except Exception:
+        return None
+    return {"work_of_breathing": str(word), "V": float(volumen), "respiratory_load": float(load),
+            "authored_word": str(authored_word), "authored_index": wob.load_index(authored_word),
+            "levels_per_unit": wob.LEVELS_PER_UNIT.get(str(family)),
+            "word_is_the_authored_one": str(word) == str(authored_word),
+            "exhaustion_load": wob.EXHAUSTION_LOAD, "exhaustion_min": wob.EXHAUSTION_MIN}
+
+
+def _clock_window_is_full(loads: "Sequence[float | None]", minute: int) -> bool:
+    """Si la ventana del reloj de agotamiento está llena en este minuto, y por tanto el soporte decide la palabra.
+
+    El reloj sube un minuto por cada minuto con carga a partir del umbral y el soporte sólo lo pone a **cero**: nunca
+    lo sube. Así que con un solo minuto de la ventana por debajo del umbral —o con la ventana incompleta porque la
+    corrida no es tan larga— el reloj **no puede** estar lleno, y la palabra es independiente del soporte.
+    """
+    import work_of_breathing as wob
+    start = int(minute) - int(wob.EXHAUSTION_MIN) + 1
+    if start < 0:
+        return False
+    window = loads[start:int(minute) + 1]
+    if len(window) < int(wob.EXHAUSTION_MIN):
+        return False
+    return all(value is not None and float(value) >= wob.EXHAUSTION_LOAD for value in window)
+
+
+def work_of_breathing_witness_from_runner(runner: "ShadowPhysiologyRunner | None", case_id: str = "",
+                                          family: str = "") -> dict:
+    """Minuto -> la palabra del esfuerzo del número del núcleo. Nunca lanza; falla cerrado y dice por qué.
+
+    Rehúsa la corrida entera cuando la carga heredada de esta familia no es una cantidad que el núcleo calcule,
+    cuando el caso no declara su palabra, o cuando la corrida trae una orden que mueve esa carga y que el núcleo no
+    representa. Rehúsa **un minuto** cuando la ventana del reloj de agotamiento está llena ahí.
+    """
+    out = {"record_type": "CANDIDATE_LAB_WORK_OF_BREATHING_WITNESS", "by_minute": {}, "refused": None,
+           "is_not": WOB_IS_NOT, "open_question": WOB_OPEN_QUESTION, "read_from": WOB_READ_FROM,
+           "support_dependent_minutes": (), "debt": "TD-1800"}
+    familia = str(family or getattr(getattr(runner, "adapter", None), "family", "") or "")
+    if familia not in WOB_LOAD_IS_THE_CIRCULATION:
+        out["refused"] = (f"the respiratory load of {familia!r} is not measured as a quantity the core computes: "
+                          "only " + ", ".join(WOB_LOAD_IS_THE_CIRCULATION) + " is")
+        return out
+    palabra = authored_work_of_breathing(familia, str(case_id))
+    if not palabra:
+        out["refused"] = ("the case does not declare a baseline work of breathing, and this witness never assumes "
+                          "one")
+        return out
+    kinds = {str(getattr(action, "kind", "") or "") for action in (getattr(runner, "mirrored", ()) or ())}
+    blocking = sorted(kinds & set(WOB_LOAD_KINDS_WITHOUT_A_CORE_TARGET))
+    if blocking:
+        out["refused"] = ("this run carries an order that moves the legacy load and has no core target "
+                          f"({', '.join(blocking)}): the legacy relieves the circulation burden by "
+                          "inotrope_support.burden_relief and the core receives nothing, so the load coordinate "
+                          "would not be the one the rule expects")
+        return out
+    channels = state_channels_from_runner(runner)
+    if not channels:
+        out["refused"] = "the replay input of this run could not be rebuilt, so there is no volume to convert"
+        return out
+    minutes = sorted(int(minute) for minute in channels)
+    loads = [legacy_load_from_core_volume((channels.get(minute) or {}).get("V")) for minute in minutes]
+    dependent = []
+    for position, minute in enumerate(minutes):
+        load = loads[position]
+        if load is None:
+            continue
+        if _clock_window_is_full(loads, position):
+            dependent.append(int(minute))
+            continue
+        reading = work_of_breathing_reading(channels.get(minute) or {}, family=familia, authored_word=palabra)
+        if reading:
+            out["by_minute"][int(minute)] = dict(reading)
+    out["support_dependent_minutes"] = tuple(dependent)
+    if dependent:
+        out["support_dependent_because"] = WOB_SUPPORT_DEPENDENT_REFUSAL
+    if not out["by_minute"]:
+        out["refused"] = ("the run was rebuilt but no minute produced a support-independent word"
+                          if dependent else "the run was rebuilt but none of its minutes published a volume")
+    return out

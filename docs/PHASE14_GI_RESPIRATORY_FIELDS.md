@@ -1,8 +1,21 @@
 # Fase 14 · Los dos campos ausentes del panel: el soporte aplicado y la respuesta fisiológica
 
-**Estado:** medición y conexión parcial. **No se cambió ninguna física, ningún parámetro, ningún adaptador y ninguna
-autoridad.** Uno de los dos campos queda **conectado**; el otro queda **declarado no alcanzable**, con los cuatro
-mecanismos que le faltan medidos uno por uno.
+**Estado:** medición y conexión. **No se cambió ninguna física, ningún parámetro, ningún adaptador y ninguna
+autoridad.** De los dos campos, **uno queda conectado por el número que el núcleo ya calcula** y el otro queda
+**declarado no alcanzable, con la cifra que lo prueba**.
+
+*[P14-03, 2026-12-31 · **LOS DOS VEREDICTOS SE INVIRTIERON AL MEDIRLOS DE NUEVO, Y ÉSTA ES LA VERSIÓN VIGENTE.** Las
+secciones 2 y 3 de abajo son el ciclo anterior (P14-01) y se conservan porque su medición sigue siendo cierta; lo que
+cambió es lo que esa medición **significa**, y eso está en las secciones **5** y **6**:*
+
+* *`respiratory_support` **no es alcanzable**, y lo que lo prueba no es que el dispositivo no se recupere de la
+  fracción: es que de las **cuatro** ramas de esa fila **una** llega al núcleo, y que con una orden de VNI el propio
+  motor heredado lleva su FiO₂ a **0,60** mientras el núcleo se queda en **0,21**, con la tabla de comparación
+  **certificada** registrando una divergencia de `fio2`, que declara `exact`;*
+* *`work_of_breathing` **sí es alcanzable**, y **no por el canal que P14-01 midió**: los cuatro mecanismos que le
+  faltan al canal de distrés del núcleo siguen faltando, pero la carga respiratoria de **esta** familia no es ese
+  canal, es su **circulación**, que la misma tabla certificada declara `exact` contra `state.V`. El número es del
+  núcleo; la regla que lo convierte en palabra es la del motor heredado, **llamada y no reimplementada**.]*
 
 **Encargo que lo autoriza:** «Desarrolla también los dos campos todavía ausentes: `respiratory_support` y
 `work_of_breathing`, **distinguiendo el soporte aplicado de la respuesta fisiológica**.»
@@ -92,3 +105,143 @@ control positivo que lo comprueba.
 `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. El laboratorio sigue **apagado por omisión** y el campo nuevo
 tiene además su propia bandera, `MRS_CANDIDATE_LAB_RESPIRATORY_SUPPORT`, también apagada por omisión. Ningún
 residente ve nada de esto y nada de esto entra en la puntuación.
+
+
+---
+
+## 5. `respiratory_support` · NO alcanzable, y la cifra es 1 de 4 (P14-03)
+
+### La fila es logística, y se lee entera del motor
+
+```python
+o["respiratory_support"] = ("Invasive ventilation" if f["invasive"] else "NIV" if f["niv"]
+                            else "Bag-mask ventilation" if f["bag_mask"] else f["oxygen_device"])
+```
+
+Cuatro campos del **estado del encuentro**, ninguno una variable del paciente. Barridos del árbol sintáctico de
+`family_engine`, los escriben exactamente **cuatro** clases de orden —`bag_mask`, `intubation`, `niv`, `oxygen`—, y
+esa lista **no se copia a mano**: el arnés repite el barrido y se pone rojo si aparece una quinta.
+
+### Lo que P14-01 no había medido: no se pierde la palabra, se pierde la fracción
+
+| comprobación, en una sesión real de `gi_bleed_57m` | resultado |
+|---|---|
+| la sala tras `Start NIV, BiPAP, IPAP 12, EPAP 5, FiO2 60%` | `respiratory_support = "NIV"` |
+| el **propio motor heredado** | `oxygen_fio2 = 0,60` |
+| el **ajuste que el núcleo recibió** | `fio2 = 0,21` — aire ambiente |
+| la orden en la sombra | hueco declarado, `kind = "niv"`, «no core intervention for this order type yet» |
+| la tabla de comparación **certificada** | divergencia de `fio2` (0,60 contra 0,21) en los minutos comparados, y `fio2` está declarada **`exact`** |
+
+De las cuatro ramas, **una** llega al núcleo: la del oxígeno, como un **ajuste**. Las otras tres no llegan a nada, y
+ninguno de los seis adaptadores registrados mapea una ventilación, invasiva o no.
+
+**Veredicto: no alcanzable, y no por un mecanismo que falte afinar.** La fila nombra un **hecho del encuentro**;
+mapear la VNI, la ventilación invasiva o el balón-mascarilla al núcleo es **fisiología nueva** y ya tiene su fila en
+el registro único (`M-6`: «la intersección entre lo que la sala muestra y lo que el núcleo mapea es vacía»). La clase
+`CORE_PRODUCES_ANOTHER_QUANTITY` se **mantiene**, que es lo que el campo es. Deuda: `TD-1802`.
+
+### Lo único que sí se reparó, y es de presentación
+
+La celda del ajuste **nombra** ahora las clases de orden de soporte que el encuentro aplicó y el núcleo no recibió, y
+**dice qué significa eso para su número** (`support_not_received_by_the_core`, `support_incomplete_because`). Sin eso
+la celda enseñaba `0,21` para un paciente con mascarilla al 60 %. La compuerta de presentación lo **exige**, con
+control positivo.
+
+## 6. `work_of_breathing` · SÍ alcanzable, y por la cantidad que el núcleo ya calcula (P14-03)
+
+### Los cuatro mecanismos de la §3 siguen ausentes, y se midieron sobre OTRA vía
+
+Todo lo de la §3 sigue siendo cierto, y se vuelve a comprobar: `aux.respiratory_distress` vale 0,0 en los 101 estados
+de los dos casos, sus dos lectores siguen `None`, el núcleo declara «no WOB mapping exists», y el canal vale 0,0 en
+**23 de los 25 casos anclables**, moviéndose sólo en **neumonía** (0,5), la única familia que declara un lector.
+
+Lo que faltaba medir es que **la carga respiratoria de esta familia no es ese canal**. La decisión docente 9 del
+2026-09-21 puso el determinante en cada fisiopatología —«the determinants belong to each pathophysiology rather than
+to one generic variable»— y para la hemorragia digestiva el determinante es la **circulación**:
+
+```python
+elif family == "gi_bleed":
+    effort = 1 + (circulation - 1)
+...
+f["respiratory_load"] = float(effort)
+wob = work_of_breathing.describe(family, baseline_wob, effort, f, support)
+```
+
+### Y la circulación del motor es una cantidad del núcleo, por la tabla CERTIFICADA
+
+```python
+Variable("V_ml_eq", "exact", "mL-eq",
+         lambda s: (1.0 - s["circulation"]) * LEGACY_ML_PER_CIRCULATION_UNIT,
+         lambda c, d, p: c.V, ...)
+```
+
+La correspondencia **no se declara en esta capa**: la declara el núcleo, con tipo `exact`, y con **su propio** factor
+(`clinical_core.derived.LEGACY_ML_PER_CIRCULATION_UNIT`). La conversión del laboratorio es su inversa exacta.
+
+### Las cuatro piezas, y ninguna se elige aquí
+
+| pieza | de dónde sale |
+|---|---|
+| el **número** | `state.V`, canal de estado que la capa ya publica por minuto |
+| la **conversión** | el factor que el núcleo declara y que su tabla certificada usa |
+| la **regla** carga → palabra | `work_of_breathing.describe`, **llamada**: su coeficiente por familia (3,0) y su escalera de cinco palabras no se copian |
+| la **palabra de autoría** | el banco de casos (`Normal` en los dos). Sin ella se **rehúsa**: nunca se supone |
+
+La clase es `CORE_NUMBER_WITH_THE_LEGACY_LABEL_RULE`, la misma que las dos etiquetas de perfusión y la palabra del
+estado mental. **`governed_now` no se mueve** (9); `governed_now_including_pinned_labels` pasa de 9 a 10 con esta sola
+bandera puesta, y el denominador sigue en 17.
+
+### Donde las dos mitades del mandato se tocan: el reloj, que falla cerrado
+
+`count_minute` pone el reloj a **cero** cuando hay soporte ventilatorio y `describe` devuelve `EXHAUSTED` cuando el
+reloj llega a 25 minutos. El soporte del motor son `invasive`, `niv` y `bag_mask`, y **el núcleo no recibe ninguno**.
+De modo que:
+
+* mientras la ventana de 25 minutos **no** esté llena, la palabra es **demostrablemente** independiente del soporte,
+  porque el soporte sólo pone el reloj a cero y nunca lo sube;
+* en cuanto la ventana se llena, la palabra **depende de un dato que el núcleo no tiene**, y ese minuto se **rehúsa**
+  nombrando el motivo —no «no viajó»—.
+
+No es una guarda vacua: en una corrida real de 180 minutos sin tratar se rehúsan **58 de 181** minutos.
+
+### Las dos direcciones de la distinción, medidas
+
+| sentido | medición |
+|---|---|
+| **soporte sin cambio de trabajo** | una orden de oxígeno lleva el ajuste de 0,21 a 0,37 y la palabra del esfuerzo **no cambia** |
+| **cambio de trabajo sin cambio de soporte** | sin ninguna orden de soporte la palabra pasa de `Normal` a `Mildly increased` en el minuto **63**, con el ajuste fijo en 0,21 |
+
+### El hallazgo que no se esconde: la palabra del núcleo puede no ser la de la sala
+
+En 120 minutos sin tratar la sala reporta **«Exhausted: shallow and ineffective effort»** (su circulación llega a
+1,36 y su reloj a 36 minutos) y el número del núcleo da **«Mildly increased»** (carga 1,2943, con **22** minutos por
+encima del umbral y nunca los **25 consecutivos**). **La causa no es la regla de la etiqueta: es el volumen**, y la
+divergencia de `V_ml_eq` ya está **declarada por el propio golden** del repositorio como
+`PARTIALLY_EXPLAINED_DIVERGENCE`. Al final de la corrida larga valen ~0,066 unidades de circulación, que son **tres
+minutos de reloj**. No se repara aquí. Deuda: `TD-1801`, con una prueba que se pone roja si las dos palabras vuelven
+a coincidir sin que nadie lo haya medido.
+
+### Y una consecuencia aguas abajo, medida y declarada
+
+El vigía de sustitución de `docs/PHASE12_GI_EFFECTIVE_MATRIX.md` pasa de **2** sustituciones silenciosas a **3**: la
+sala enseña ahora la palabra del heredado bajo el nombre clínico de una cantidad que el núcleo **sí** calcula, y nada
+de lo que se ve ni de lo que queda registrado dice de qué motor viene. Es la **misma** decisión docente que `TD-1005`,
+con un tercer campo dentro. No se repara aquí.
+
+### Lo que queda abierto, y no se responde
+
+Si la carga respiratoria de esta familia **debe** leerse como su carga circulatoria (`TD-1800`). El núcleo pone la
+carga respiratoria en su propio canal, que en esta familia no tiene escritor ni lector —`S-3` / `TD-453`— y vale 0,0
+en 23 de los 25 casos anclables. Que el motor heredado derive el esfuerzo de la circulación es **su** decisión de
+modelado; esta capa la **transporta con su procedencia dentro** y la pregunta viaja en el propio dato
+(`work_of_breathing_witness.open_question`).
+
+## 7. Lo que no se tocó (P14-03)
+
+`clinical_core/`, el lector, `family_engine.py`, `family_parser.py`, `active_order_context.py`, `clinical_cases.py`,
+`cognitive_generator.py`, `validation/`, los baselines, las concesiones, las instantáneas, `runtime_authority.py`,
+`perfusion_view/grant.py`, `docs/PHASE14_FOTO_ANTES_GI.json` y los registros sellados de `docs/revision/`.
+`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. Ninguna enmienda se abrió ni se promovió. La bandera del campo
+nuevo, `MRS_CANDIDATE_LAB_WORK_OF_BREATHING`, está **apagada por omisión** como las otras cuatro del laboratorio.
+Ningún residente ve nada de esto y nada de esto entra en la puntuación. Medición: `test_gi_work_of_breathing.py`
+(25 pruebas).

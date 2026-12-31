@@ -26,6 +26,7 @@ Ninguna de las dos mediciones cierra nada por sí sola, y por eso aquí no se ci
 from __future__ import annotations
 
 import collections
+import pathlib
 
 import pytest
 
@@ -33,6 +34,7 @@ import runtime_shadow_families as fam
 from candidate_lab import bedside
 from clinical_core import derived as dv, integration
 
+ROOT = pathlib.Path(__file__).resolve().parent
 #: La terna de P2K-2 que el núcleo exige junta o no exige nada.
 ACID_TRIPLET = ("deficit_to_acid_gain", "acid_clearance_tau_min", "acid_to_drive_gain")
 #: Los dos lectores del canal de distrés. El segundo no lo declara ninguna familia.
@@ -161,8 +163,12 @@ def test_a4_declararla_moveria_tres_campos_y_ninguno_mas():
     now = measured()
     assert (now["governed_entirely_by_the_core"], now["lab_fields"]) == (9, 17)
     # 9 + 3 del gas = 12 gobernados enteros; los otros cinco campos NO se mueven con esta decisión
-    assert now["core_number_with_a_legacy_label"] == 3
-    assert now["another_quantity"] == 1 and now["not_produced"] == 1
+    # *[P14-03, 2026-12-31: cuatro, no tres, y ninguno en «no producido». El trabajo respiratorio pasó a la clase de
+    # la regla fijada al medirse que la carga de ESTA familia es su circulación --una cantidad del núcleo-- y no el
+    # canal de distrés, que sigue vacío. El tamaño de `GI-D3` **no cambia**: sigue siendo tres campos y los tres del
+    # gas, que es lo que esta prueba mide.]*
+    assert now["core_number_with_a_legacy_label"] == 4
+    assert now["another_quantity"] == 1 and now["not_produced"] == 0
 
 
 # == B · el trabajo respiratorio: el hueco no es de esta familia ====================================================
@@ -192,11 +198,17 @@ def test_b3_escritor_y_lector_coinciden_en_la_misma_familia_y_en_una_sola():
     assert writes == {"pneumonia"}
     now = measured()
     assert set(now["families_that_declare_a_distress_reader"]) == writes
-    # y aun coincidiendo, el núcleo no declara ninguna regla distrés -> esfuerzo visible: el campo sigue sin ser
-    # alcanzable ni siquiera ahí, y esta prueba no la inventa
+    # y aun coincidiendo, el núcleo no declara ninguna regla distrés -> esfuerzo visible: por ESTA vía el campo
+    # sigue sin ser alcanzable ni siquiera ahí, y esta prueba no la inventa.
+    # *[P14-03, 2026-12-31: el campo SÍ se alcanzó, y **no por esta vía**: la carga respiratoria de la hemorragia
+    # digestiva es su circulación, que el núcleo calcula, y no su distrés, que sigue en 0,0 en estos 23 casos. Lo que
+    # esta prueba mide --dónde empezaría el mecanismo del canal de distrés-- no cambia, y el campo conserva el texto
+    # de los cuatro mecanismos que a ese canal le faltan.]*
     field = bedside.BY_KEY["work_of_breathing"]
-    assert field.provenance == bedside.NOT_PRODUCED
-    assert "no WOB mapping exists" in field.why
+    assert field.provenance == bedside.FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE
+    assert "no WOB mapping exists" in str(field.missing) or "NO RULE" in str(field.missing)
+    assert "no WOB mapping exists" in (ROOT / "clinical_core" / "respiratory_distress.py").read_text(
+        encoding="utf-8")
 
 
 # == C · lo que este arnés NO hace ==================================================================================
@@ -205,10 +217,13 @@ def test_c1_no_mueve_ninguna_cifra_del_laboratorio():
     """Las cinco clases del panel son exactamente las que ya estaban: medir no es declarar."""
     counts = collections.Counter(field.provenance for field in bedside.FIELDS)
     assert counts[bedside.FROM_THE_CORE] == 9
-    assert counts[bedside.FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE] == 3
+    # *[P14-03, 2026-12-31: cuatro por la regla fijada y cero sin producir, por lo que mide
+    # `test_gi_work_of_breathing.py`. Lo que esta prueba protege --que ESTE arnés no mueva ninguna cifra-- se conserva
+    # entero: la partición se comprueba igual, sólo que contra la que el laboratorio declara hoy.]*
+    assert counts[bedside.FROM_THE_CORE_NUMBER_BY_A_LEGACY_LABEL_RULE] == 4
     assert counts[bedside.REFUSED_FOR_THIS_PROFILE] == 3
     assert counts[bedside.ANOTHER_QUANTITY] == 1
-    assert counts[bedside.NOT_PRODUCED] == 1
+    assert counts[bedside.NOT_PRODUCED] == 0
     assert sum(counts.values()) == 17
 
 

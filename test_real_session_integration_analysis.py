@@ -221,6 +221,22 @@ SUBJECTS = (
         authority_live="candidate_lab.identity.lineage_record",
     ),
     Subject(
+        id="work_of_breathing", kind=LAB_READER,
+        what="la palabra del esfuerzo respiratorio que sale del volumen del nucleo, que es la RESPUESTA "
+             "FISIOLOGICA del par del mandato y no el soporte aplicado (P14-03 / TD-1800)",
+        publisher="runtime_shadow_families.py", shadow_attribute="work_of_breathing_witness",
+        session_method="work_of_breathing_words", flag="MRS_CANDIDATE_LAB_WORK_OF_BREATHING",
+        payload_key="by_minute",
+        # La casa del numero es el CANAL de estado `V` y no un observable derivado: la circulacion del motor no
+        # viaja en `derived`, y la tabla de comparacion certificada del nucleo la declara `exact` contra `state.V`.
+        needs=(("V", CHANNELS),),
+        provenance_fields=("record_type", "is_not", "open_question", "read_from"),
+        screen="candidate_lab/ui.py::page", entry="app.py", screen_marker="Work of breathing",
+        evidence_key="minutes[].panel.work_of_breathing",
+        authority_reader="candidate_lab/identity.py::candidate",
+        authority_live="candidate_lab.identity.lineage_record",
+    ),
+    Subject(
         id="state_channels", kind=LAB_READER,
         what="los canales de estado del nucleo por minuto, que es lo que rescato cinco invariantes (P11-01 / "
              "TD-710) y de donde sale tambien el soporte APLICADO (P14-01)",
@@ -426,7 +442,7 @@ def calls_in(path: str, function: str, needles: Sequence[str]) -> dict:
 BASE_ENV = {"MRS_CANDIDATE_LAB": "on", "MRS_PHASE3_SHADOW": "shadow_compare", "MRS_OFFLINE_CASES": "1"}
 READER_FLAGS = ("MRS_CANDIDATE_LAB_ACID_BASE", "MRS_CANDIDATE_LAB_PERFUSION_LABELS",
                 "MRS_CANDIDATE_LAB_CONSCIOUSNESS_WORD", "MRS_CANDIDATE_LAB_RESPIRATORY_SUPPORT",
-                "MRS_CANDIDATE_LAB_NOREPINEPHRINE")
+                "MRS_CANDIDATE_LAB_NOREPINEPHRINE", "MRS_CANDIDATE_LAB_WORK_OF_BREATHING")
 CASE = "gi_bleed_57m"
 #: Las dos ordenes con las que se avanza. Las dos las entiende el lector congelado tal como estan escritas, y una de
 #: ellas es la que hace que la capa del tono tenga algo que decir.
