@@ -427,7 +427,17 @@ def _inject_persistence(mp):
 
 
 def _inject_invariant(mp):
-    mp.setattr(ra.AuthoritySite, "_moved", lambda self, before, after: {"sbp", "mental_status"})
+    """TD-881: esta fila inyecta una escritura FUERA DEL DOMINIO y exige que el sitio pare con
+    `OUT_OF_DOMAIN_WRITE_REFUSED`. Inyectaba parchando `AuthoritySite._moved`, y desde `fb6703c9`
+    (P10-01/02, el dominio de autoridad parametrizado) `_moved` ya **no decide** nada: la decision la
+    toma `write_containment_problems(after, prepared, self.domain)` y `_moved` solo rellena
+    `moved_fields` en la procedencia. Por eso el doble habia dejado de medir lo que dice que mide
+    --primero con un TypeError por la firma nueva (`allow_keys`), y aun con la firma corregida sin
+    parar el sitio--. Se inyecta ahora donde esta la decision. Lo que la fila protege es lo mismo, y
+    con el mismo campo: `mental_status` no pertenece al dominio de presion.
+    """
+    mp.setattr(ra, "write_containment_problems",
+               lambda before, after, domain=ra.AUTHORITY_DOMAIN: ["mental_status"])
 
 
 def _inject_unprovable_zero_minute_turn(mp):

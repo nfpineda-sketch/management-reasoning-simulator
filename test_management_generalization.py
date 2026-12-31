@@ -768,14 +768,19 @@ def test_p3_142_no_existing_certified_mapping_expresses_a_live_acs_arrival():
     with pytest.raises(legacy_adapter.UnsupportedScenario) as refused:
         legacy_adapter.anchors_from_legacy({"engine_family": "acs"})
     assert "no case mapping or approved default rule" in str(refused.value)
-    # y la referencia de ACS no lee el encuentro: da la llegada de UN caso redactado, con cinco parametros de caso
-    # declarados sonda sintetica en bandas de ese caso
+    # y la referencia de ACS no lee el encuentro: da la llegada que el CASO declara, y desde `TD-597` sólo
+    # `intrinsic_sinus_rate` queda declarado sonda sintética (antes eran cinco; ver `TD-882`)
+    import clinical_cases
     adapter = fam.ADAPTERS["acs"]
+    acs_ids = tuple(variant["id"] for variant in clinical_cases.FAMILIES["acs"]["variants"])
     fixed = adapter.anchors("acs_70f_left_main", fam.COMMITTED, None)
     assert fixed == adapter.anchors("acs_70f_left_main", fam.COMMITTED, {"family_state": {"baseline": {"sbp": 60.0}}})
     assert sorted(name for name, how in fixed.declared.items() if how == "synthetic_probe") == sorted(
         rec.ACS["case_parameters_with_no_live_rule"])
-    assert adapter.cases == ("acs_70f_left_main",) and adapter.live is False
+    # ADAPTADO el 2026-12-31 (`TD-882`): el adaptador declara SEIS casos desde `1e74fed4` (`TD-597`). Lo que esta
+    # prueba afirma -- que ningun mapeo certificado expresa una llegada VIVA de ACS -- no depende del conteo y esta
+    # arriba: el ancla no lee el encuentro (la igualdad con un estado vivo distinto) y la familia no es viva.
+    assert sorted(adapter.cases) == sorted(acs_ids) and adapter.live is False
     assert "acs" not in rs.LIVE_FAMILIES and "ARRIVAL_MAPPING" in fam.ACS_LIVE_GAP
     assert rec.ACS["verdict"] == "ACS_ARRIVAL_MAPPING_REQUIRES_NEW_SEMANTICS"
     assert rec.ACS["offline_management_chain"] == mc.CAUSALLY_READY

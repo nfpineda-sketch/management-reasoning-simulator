@@ -153,6 +153,19 @@ def test_c8_acs_oxygen_acts_through_gas_exchange_and_gives_no_pump_benefit():
     El camino es el correcto —mejor oxigenación tisular, menos impulso simpático— así que su efecto sobre
     la presión es una consecuencia aguas abajo y de signo OPUESTO a un beneficio de bomba, y un orden de
     magnitud menor que la reperfusión. Exigir inmovilidad sería exigir que el oxígeno no haga nada.
+
+    SE QUEDA ROJA A PROPÓSITO desde el 2026-12-31 (`TD-886`), y es el hallazgo, no el defecto. Sólo falla el tramo
+    del LACTATO: la SpO2 sube, la entrega sube, la presión no sube y la huella en la presión sigue siendo un orden de
+    magnitud menor que la de la reperfusión -- las cuatro afirmaciones del nombre de la prueba se comprueban igual.
+    Lo que ya no se puede demostrar es que el oxígeno BAJE el lactato en este paciente, porque el paciente no tiene
+    lactato que bajar: `1e74fed4` (`TD-597`, 2026-12-29) sustituyó la referencia fija de la Fase 2 -- una sonda con
+    `arrival_lactate_excess` 2,1 -- por el arribo que el caso declara, y los SEIS pacientes de ACS del banco declaran
+    `arrival_lactate_excess` 0,0, `arrival_oxygen_debt` 0,0, `arrival_delivery_ratio` 1,0 y `pump_reserve` 1,0
+    (medido). No hay ningún paciente de ACS al que mover el testigo, así que no se mueve ninguna cifra ni se invierte
+    la afirmación: el lactato queda plano en 3,1 en los dos brazos. Es la misma causa que `TD-883` midió en el estudio
+    de congestión. Reponer la demostración exige que una decisión docente declare severidad de llegada para algún
+    paciente de ACS -- el mismo hueco que `FD-E4-16` ya tiene abierto para la hemorragia digestiva --, y esa decisión
+    no se toma aquí.
     """
     plain = _series("acs", "acs_70f_left_main", state={"family_state": {}})[0]
     with_o2 = _series("acs", "acs_70f_left_main", [_oxygen("o1", 10, 0.40)],

@@ -10,6 +10,25 @@ Cuatro series:
 
 Ninguna prueba ejecuta fisiología nueva: el núcleo no se toca, los perfiles se copian localmente y lo que se compone
 fuera del núcleo va marcado como compuesto. Nada queda aprobado.
+
+TRES PRUEBAS DE ESTE ARCHIVO SE QUEDAN ROJAS A PROPÓSITO (2026-12-31, `TD-883`), y son el hallazgo, no el defecto.
+`test_b1`, `test_d2` y `test_d3` se apoyaban en que `acs_70f_left_main` fuera el único paciente del banco con la
+reserva de bomba en 0,5, que es lo que hacía de `C-D9` «una decisión de un solo paciente». Ese 0,5 **no es del
+paciente**: venía de la referencia fija de la Fase 2 que el adaptador de ACS devolvía en lugar del arribo, y que
+`1e74fed4` (`TD-597`, 2026-12-29) sustituyó por el arribo real. Medido hoy sobre los **25** casos anclables:
+
+* `susceptible_cases` es `[]` y `so_the_knee_is_a_one_patient_decision` es `False`: el mecanismo de congestión por
+  precarga **no alcanza a ningún paciente del banco**, no a uno. El déficit de reserva vale exactamente 0 en los 25;
+* por eso ya no hay paciente sobre el que medir los dos errores de composición. Con la reserva plena, lo que el
+  volumen escribiría solo cae a 0,012 (1 500 mL), 0,018 (2 000 mL) y 0,029 (3 000 mL) frente a los 0,136 de la
+  enfermedad, así que a dos litros sumar **no** da más del doble de lo que la enfermedad justifica (`test_d2`) y el
+  relevo de la parte no cubierta **no** pasa al volumen a partir de 2 000 mL (`test_d3`).
+
+Lo que esto dice NO se repara moviendo una cifra: la premisa clínica de `C-D9` perdió su paciente, y las dos salidas
+fáciles de la serie D dejaron de tener dónde verse mal. Reponerlo exige o bien que una decisión docente declare una
+reserva de bomba candidata para algún paciente del banco, o bien retirar `C-D9`. Las dos son decisiones docentes y
+ninguna se toma aquí. La afirmación de `test_b1` que SÍ sigue en pie, y se refuerza, es la que da nombre a la prueba:
+a quién alcanza el mecanismo lo decide el déficit de reserva y no la curva -- hoy, a nadie.
 """
 from __future__ import annotations
 

@@ -146,7 +146,11 @@ def test_c3_negative_control_every_composition_would_give_another_number(rate):
         "smallest_distance_of_the_sum_composition_breaths_per_min"] == 6.0
     coincide = rate["minutes_each_composition_coincides_with_derive"]
     assert coincide["SUM"] == M["minutes_the_sum_composition_coincides_with_derive"] == 0
-    assert coincide["MAXIMUM"] == M["minutes_the_maximum_composition_coincides_with_derive"] == 48
+    # ADAPTADO el 2026-12-31 (`TD-882`): 48 -> 62. `1e74fed4` (`TD-597`) cambió qué caso representa a ACS en la regla
+    # de la FR -- una corrida por familia -- al pasar el adaptador de un caso con referencia fija de la Fase 2 a seis
+    # anclados a su propio arribo. El control que esta prueba ES no se tocó: SUM queda excluida en CADA minuto (0
+    # coincidencias, abajo) y MAXIMUM sigue sin coincidir siempre, que es lo que impide que la identidad sea vacua.
+    assert coincide["MAXIMUM"] == M["minutes_the_maximum_composition_coincides_with_derive"] == 62
     assert coincide["MEAN"] == M["minutes_the_mean_composition_coincides_with_derive"] == 1
     assert coincide["MAXIMUM"] < rate["minutes_measured"], "si coincidiera siempre, la identidad sería vacua"
 
@@ -230,9 +234,11 @@ def test_e4_what_would_stop_reproducing_is_counted_and_only_read():
     # verdad GUARDAN la frecuencia del núcleo siguen siendo **3** —los tres `PHASE3_GI_STAGE_3B_REVIEW_SET*`,
     # por nombre— y los valores en riesgo siguen siendo **480**. Lo que crece es cuántos registros MENCIONAN
     # la familia, que crece con cada registro nuevo sobre la hemorragia digestiva y no pone nada en riesgo.
-    assert risk["records_that_name_the_family"] == M["sealed_records_that_name_gi_bleed"] == 103
+    # `TD-884` (2026-12-31): 103 -> 109 y 28 -> 33, por los registros que las nueve líneas de la jornada sellaron bajo
+    # `docs/revision/`, que sólo crece. Otra vez LAS DOS CIFRAS QUE IMPORTAN SIGUEN IGUAL, verificado abajo: 3 y 480.
+    assert risk["records_that_name_the_family"] == M["sealed_records_that_name_gi_bleed"] == 109
     assert risk["records_that_also_carry_a_respiratory_rate"] == M[
-        "sealed_records_that_also_carry_a_respiratory_rate"] == 28
+        "sealed_records_that_also_carry_a_respiratory_rate"] == 33
     assert len(risk["records_that_store_the_cores_respiratory_rate"]) == M[
         "sealed_records_that_store_the_cores_respiratory_rate"] == 3
     assert risk["stored_core_rate_values"] == M["stored_core_rate_values_at_risk"] == 480
@@ -247,7 +253,13 @@ def test_e5_the_live_grant_names_neither_the_respiratory_rate_nor_excludes_it():
     assert coverage["domain"] == ("sbp", "dbp", "map")
     assert coverage["respiratory_rate_is_in_the_domain"] is False
     assert coverage["respiratory_rate_is_excluded"] is False
-    assert coverage["core_lineage"]["version_id"] == "PHASE2_AMENDMENT_5"
+    # ADAPTADO el 2026-12-31 (`TD-885`): el miembro activo del linaje pasó de `PHASE2_AMENDMENT_5` a
+    # `PHASE2_AMENDMENT_7` al abrirse las Enmiendas 6 (bloqueo AV) y 7 (procedencia del deterioro de consciencia de
+    # llegada). El hallazgo que esta prueba publica -- que el dominio de la concesión viva es una lista de permiso de
+    # tres campos de presión y que la FR no está ni en ella ni en las exclusiones -- no depende del miembro, y se
+    # comprueba en las cuatro líneas de arriba. Se exige además que sea el miembro ACTIVO y no un literal nuevo.
+    import runtime_shadow as _rs
+    assert coverage["core_lineage"]["version_id"] == _rs.CORE_LINEAGE[-1].version_id == "PHASE2_AMENDMENT_7"
 
 
 # -- 5 · LAS TRES DISTINCIONES ----------------------------------------------------------------------------------------
@@ -269,10 +281,17 @@ def test_f2_all_four_compensation_bands_occur_in_the_certified_runs(bands):
     raro."""
     assert bands["all_four_bands_occur"] is True
     assert len(bands["minutes_by_band"]) == M["compensation_bands_that_occur"] == 4
-    assert bands["minutes_by_band"][ss.COMPENSATED_WITH_LOAD] == M["minutes_of_compensated_load"] == 120
+    # ADAPTADO el 2026-12-31 (`TD-882`): 120 -> 480 minutos y de 2 corridas a 8, por las seis corridas de ACS que
+    # `TD-597` trajo al censo (60 minutos cada una). La advertencia docente que esta prueba deja MEDIDA -- que un
+    # paciente compensado CON carga existe y no es raro -- sale reforzada: de dos corridas a ocho. La banda del
+    # déficit sin capacidad modelada sigue en 120 y las cuatro bandas siguen ocurriendo.
+    assert bands["minutes_by_band"][ss.COMPENSATED_WITH_LOAD] == M["minutes_of_compensated_load"] == 480
     assert bands["minutes_by_band"][ss.NO_CAPACITY_AT_ALL] == M[
         "minutes_with_a_deficit_and_no_modelled_capacity"] == 120
-    assert bands["runs_with_compensated_load"] == ("pulmonary_edema/pulmonary_edema_58m",
+    assert bands["runs_with_compensated_load"] == ("acs/acs_48m_wellens", "acs/acs_52m_de_winter",
+                                                   "acs/acs_54m_inferior", "acs/acs_61m_posterior",
+                                                   "acs/acs_66f_nonst", "acs/acs_70f_left_main",
+                                                   "pulmonary_edema/pulmonary_edema_58m",
                                                    "pulmonary_embolism/pulmonary_embolism_33f")
 
 

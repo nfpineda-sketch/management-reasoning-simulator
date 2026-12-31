@@ -1125,19 +1125,26 @@ def nothing_was_written(minutes: int = HORIZON_MIN) -> dict:
 
 #: Cada cifra de aquí se recalcula en `test_physiology_mechanism_choices.py`. No se escribe a mano ninguna que el
 #: módulo pueda calcular.
+#: *[2026-12-31, `TD-882`: las cifras marcadas se MOVIERON, con su valor anterior al lado, por el commit `1e74fed4`
+#: (`TD-597`), que cambió dos cosas en la capa de sombra: el adaptador de ACS pasó de declarar un caso a declarar seis
+#: (el censo: 10 -> 15 corridas, 610 -> 915 minutos) y pasó de devolver una referencia fija de la Fase 2 a anclar el
+#: arribo del propio paciente (el arribo: `acs_70f_left_main` dejó de llegar deteriorado, y con él salieron los 61
+#: minutos de déficit efectivo que esa sonda aportaba). Ninguna cifra de forma -- 0 desacuerdos, 0 supra-aditivos, 120
+#: de doble cuenta en las dos corridas de GI, 0 de estrés agudo comprometido, 1 señal mapeada, 9 invariantes comunes y
+#: 2 de enfermedad, 0 violaciones -- cambió. Cada una se recalcula en `test_i7`.]*
 MEASURED = MappingProxyType({
     "mech_d1": {
         "chosen": K1_READING,
         "status": PROVISIONAL,
-        "runs_where_the_two_differ": 3,
+        "runs_where_the_two_differ": 8,                                     # TD-882 (censo): era 3
         "runs_where_the_two_agree": 7,
         "witness_crosses": 9,
         "distinct_verdicts_across_the_crosses": 1,
     },
     "partition": {
-        "minutes": 610,
-        "minutes_required_over_reserve": 242,
-        "minutes_effective_deficit_positive": 242,
+        "minutes": 915,                                                     # TD-882 (censo): era 610
+        "minutes_required_over_reserve": 181,                               # TD-882 (arribo): era 242
+        "minutes_effective_deficit_positive": 181,                          # TD-882 (arribo): era 242
         "disagreements": 0,
         "minutes_the_published_reading_double_counts": 120,
         "runs_where_it_double_counts": 2,
@@ -1151,22 +1158,22 @@ MEASURED = MappingProxyType({
         "minutes_the_choice_costs_at_the_neutral_reserve": 0,
         "minutes_it_costs_one_step_above": 60,
         "the_required_extraction_does_not_change": True,
-        "runs_whose_arrival_is_not_their_baseline": 2,
+        "runs_whose_arrival_is_not_their_baseline": 1,                      # TD-882 (arribo): era 2
     },
     "multifactor": {
         "signals_the_core_declares": 6,
         "signals_the_committed_profile_maps": 0,
         "minutes_of_committed_acute_stress": 0,
         "signals_this_cycle_maps": 1,
-        "minutes_the_forced_signal_is_positive": 242,
+        "minutes_the_forced_signal_is_positive": 181,                       # TD-882 (arribo): era 242
         "signals_unavailable_without_the_respiratory_closure": 2,
         "runs_with_a_level_and_no_deficit_signal": 5,
-        "runs_with_a_deficit_signal_and_no_level": 2,
+        "runs_with_a_deficit_signal_and_no_level": 1,                       # TD-882 (arribo): era 2
     },
     "composition_rule": {
         "chosen": None,
-        "runs_where_the_convective_limb_is_silent": 10,
-        "runs_where_worst_of_both_overshoots_the_core_by_more_than_one_category": 2,
+        "runs_where_the_convective_limb_is_silent": 15,                     # TD-882 (censo): era 10
+        "runs_where_worst_of_both_overshoots_the_core_by_more_than_one_category": 1,   # TD-882 (arribo): era 2
     },
     "regional": {
         "candidate": REGIONAL_CANDIDATE_ID,

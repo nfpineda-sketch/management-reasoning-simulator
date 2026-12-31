@@ -134,9 +134,14 @@ def test_p3l_139a_the_engine_authors_exactly_the_variants_the_adapter_certifies(
     import clinical_cases
     authored = tuple(variant["id"] for variant in clinical_cases.FAMILIES["opioid"]["variants"])
     assert authored == fam.ADAPTERS["opioid"].cases == rec.ARRIVAL_MAPPING["variants_authored_by_the_engine"]
-    # el contraste que mantiene a ACS fuera: seis variantes redactadas, una certificada
+    # ADAPTADO el 2026-12-31 (`TD-882`): el contraste que mantenía a ACS fuera era «seis variantes redactadas, UNA
+    # certificada». `1e74fed4` (`TD-597`, 2026-12-29) certificó las seis, así que ese contraste **ya no existe** y
+    # escribirlo aquí sería falso. Lo que de verdad mantiene a ACS fuera de la autoridad viva no era nunca el conteo:
+    # es que la familia no está en `LIVE_FAMILIES` y que su adaptador declara `live = False`, que es la línea de abajo
+    # y no se tocó. Se exige ahora que el conjunto certificado sea EXACTAMENTE el redactado, que es lo que el nombre
+    # de esta prueba afirma, y la ausencia de autoridad por separado.
     acs = tuple(variant["id"] for variant in clinical_cases.FAMILIES["acs"]["variants"])
-    assert len(acs) == 6 and fam.ADAPTERS["acs"].cases == ("acs_70f_left_main",)
+    assert len(acs) == 6 and sorted(fam.ADAPTERS["acs"].cases) == sorted(acs)
     assert "acs" not in rs.LIVE_FAMILIES and fam.ADAPTERS["acs"].live is False
 
 

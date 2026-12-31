@@ -913,7 +913,11 @@ MEASURED = {
     "minutes_the_respiratory_rate_rule_was_measured_over": 366,
     "smallest_distance_of_the_sum_composition_breaths_per_min": 6.0,
     "minutes_the_sum_composition_coincides_with_derive": 0,
-    "minutes_the_maximum_composition_coincides_with_derive": 48,
+    # `TD-882`, 2026-12-31: 48 -> 62. La regla de la FR mide UNA corrida por familia, y `1e74fed4` (`TD-597`) cambió
+    # cuál representa a ACS: el adaptador declaraba sólo `acs_70f_left_main` -- con una referencia fija de la Fase 2
+    # por arribo -- y declara seis, así que ahora representa a la familia el primero de los seis, anclado a su propio
+    # arribo. Los 366 minutos medidos NO cambiaron (6 familias x 61), ni el 0 de SUM, ni la distancia mínima de 6,0.
+    "minutes_the_maximum_composition_coincides_with_derive": 62,
     "minutes_the_mean_composition_coincides_with_derive": 1,
     "compositions_the_identity_excludes_in_every_minute": 1,
     "ladders_replaced_by_the_amendment": 2,
@@ -924,15 +928,22 @@ MEASURED = {
     "largest_respiratory_rate_change_57m": 1.2543,
     "largest_respiratory_rate_change_72f": 1.1966,
     # `TD-550`, 2026-12-28: 97 -> 103, deriva previa; las cifras que importan (3 registros, 480 valores) no se movieron.
-    "sealed_records_that_name_gi_bleed": 103,      # TD-459: +3, los tres registros PHASE5 que la jornada del 2026-12-22 selló;
+    # `TD-884`, 2026-12-31: 103 -> 109 y 28 -> 33, por los registros sellados que las nueve líneas de la jornada
+    # añadieron bajo `docs/revision/` (el directorio sólo CRECE). LAS DOS CIFRAS QUE IMPORTAN SIGUEN IGUAL, medido:
+    # los registros que de verdad GUARDAN la frecuencia del núcleo siguen siendo **3** -- los tres
+    # `PHASE3_GI_STAGE_3B_REVIEW_SET*`, por nombre -- y los valores en riesgo siguen siendo **480**.
+    "sealed_records_that_name_gi_bleed": 109,      # TD-459: +3, los tres registros PHASE5 que la jornada del 2026-12-22 selló;
                                                  # TD-481 (2026-12-23): +2, los dos SUCESORES de los registros de enrutado que
                                                  # la promoción de la Enmienda 5 obligó a sellar. Las otras tres cifras de esta
                                                  # medición no se movieron: ninguno de los dos lleva frecuencia respiratoria.
-    "sealed_records_that_also_carry_a_respiratory_rate": 28,   # TD-459: +1, `PHASE5_GI_CLOSURE.json`
+    "sealed_records_that_also_carry_a_respiratory_rate": 33,   # TD-459: +1, `PHASE5_GI_CLOSURE.json`; TD-884: 28 -> 33
     "sealed_records_that_store_the_cores_respiratory_rate": 3,
     "stored_core_rate_values_at_risk": 480,
     "compensation_bands_that_occur": 4,
-    "minutes_of_compensated_load": 120,
+    # `TD-882`, 2026-12-31: 120 -> 480, por las seis corridas de ACS que `TD-597` trajo al censo; cada una aporta
+    # 60 minutos de esfuerzo compensatorio con reserva remanente y sin déficit. La banda del déficit SIN capacidad
+    # modelada sigue en 120, y las cuatro bandas siguen ocurriendo.
+    "minutes_of_compensated_load": 480,
     "minutes_with_a_deficit_and_no_modelled_capacity": 120,
 }
 

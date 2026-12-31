@@ -79,9 +79,19 @@ def test_b3_la_fuente_farmacologica_esta_declarada_como_necesitada_de_escritor_p
 
 # == C · hallazgo 2 · el flujo y el contenido no se distinguen ===================================================
 def test_c1_las_corridas_con_F_completo_son_todas_de_flujo(canales):
+    """ADAPTADO el 2026-12-31 (`TD-882`): `acs_70f_left_main` sale del conjunto, y no por el censo.
+
+    `1e74fed4` (`TD-597`) hizo que el adaptador de ACS anclara el arribo del propio paciente en vez de una referencia
+    fija de la Fase 2 que era una sonda comprometida (`arrival_delivery_ratio` 0,34). Ese paciente llevaba `F`
+    completo por la sonda, y hoy llega en 1,0. Los cinco pacientes de ACS que ENTRARON con el mismo commit tampoco lo
+    alcanzan, así que el conjunto baja de cinco corridas a cuatro. Lo que la prueba afirma -- que toda corrida con `F`
+    completo es de FLUJO, nunca de contenido -- es exactamente lo que el conjunto de abajo sigue diciendo: las dos de
+    GI y las dos embolias, y ni rastro del edema pulmonar, que es la familia de contenido (`test_c2`).
+    """
     completas = {case for case, v in canales.items() if v["F_maximo"] >= 0.999}
-    assert completas == {"acs_70f_left_main", "gi_bleed_57m", "gi_bleed_72f",
+    assert completas == {"gi_bleed_57m", "gi_bleed_72f",
                          "pulmonary_embolism_61m", "pulmonary_embolism_33f"}
+    assert "pulmonary_edema_58m" not in completas, "la familia de contenido no mueve el canal de flujo"
 
 
 def test_c2_el_edema_pulmonar_es_de_contenido_y_su_F_vale_cero(canales):
@@ -143,10 +153,16 @@ def test_g2_la_entrega_llega_a_fallo_completo_con_la_conjuncion_en_cero(colapso)
     """Y no es que la entrega no falle: falla del todo en cuatro corridas, y en dos de ellas la conjunción se queda
     exactamente en 0,000. Un paciente cuya entrega de oxígeno ha fallado por completo no aporta nada a la señal de
     colapso si la perfusión no falla también."""
+    # ADAPTADO el 2026-12-31 (`TD-882`): de «cuatro corridas, dos en cero» a «diez corridas, una en cero». Las seis
+    # que entran son las de ACS del censo de `TD-597`, y la que sale del cero es `acs_70f_left_main`, cuya conjunción
+    # pasó de 0,000 a 0,250 al dejar de anclar la sonda comprometida de la Fase 2 y anclar su propio arribo. La
+    # afirmación que la prueba sostiene se comprueba igual y se refuerza: hay MÁS corridas con la entrega fallada del
+    # todo, y sigue habiendo al menos una en la que la conjunción vale exactamente 0.
     completas = {c for c, v in colapso.items() if v["fallo_de_entrega_maximo"] >= 0.999}
     assert len(completas) >= 4, sorted(completas)
     en_cero = {c for c in completas if colapso[c]["pico_por_regla"][cc.REGLA_VIGENTE] == pytest.approx(0.0, abs=1e-9)}
-    assert {"acs_70f_left_main", "pulmonary_embolism_61m"} <= en_cero, sorted(en_cero)
+    assert {"pulmonary_embolism_61m"} <= en_cero, sorted(en_cero)
+    assert en_cero, "sin una sola corrida en cero, el hallazgo dejaría de estar medido"
 
 
 def test_g3_las_cuatro_reglas_se_comparan_y_ninguna_se_elige(colapso):
@@ -164,9 +180,16 @@ def test_g4_el_maximo_separa_lo_que_el_minimo_junta(colapso):
     """Lo que cambiaría, dicho en números y no elegido: donde el mínimo da 0,000 el máximo da 1,000. Esa es
     exactamente la discriminación que el mandato pide poder comparar, y la razón de no sustituir una regla por otra
     sin decisión clínica: el máximo llamaría colapso a un fallo de entrega aislado."""
-    v = colapso["acs_70f_left_main"]
+    # ADAPTADO el 2026-12-31 (`TD-882`): el testigo pasa de `acs_70f_left_main` a `pulmonary_embolism_61m`. No es un
+    # testigo elegido para que pase: es el único que queda con el mínimo exactamente en 0,000, porque el de ACS subió
+    # a 0,250 cuando `TD-597` le quitó la sonda comprometida de la Fase 2 y le puso su propio arribo. La
+    # discriminación que la prueba mide -- 0,000 con el mínimo y 1,000 con el máximo en el MISMO paciente -- se
+    # demuestra igual, y se comprueba además que el testigo es uno cuya entrega falla del todo.
+    testigo = "pulmonary_embolism_61m"
+    v = colapso[testigo]
     assert v["pico_por_regla"]["min (hoy)"] == pytest.approx(0.0, abs=1e-9)
     assert v["pico_por_regla"]["max"] == pytest.approx(1.0, abs=1e-9)
+    assert v["fallo_de_entrega_maximo"] >= 0.999, "el testigo tiene que ser uno cuya entrega falle del todo"
 
 
 # == H · la frontera del minuto 349 ES la regla de colapso =======================================================
