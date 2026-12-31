@@ -643,11 +643,21 @@ def test_h3_this_stage_calls_no_ai_touches_no_network_and_reads_no_clock():
 
 
 def test_h4_no_sealed_module_was_edited_by_this_stage():
+    """*[`TD-1050`, 2026-12-31: el `git diff` iba de la base de la etapa al árbol de HOY, así que afirmaba «nada
+    sellado se movió desde antes de esta etapa», que no es lo que el título dice. Desde esa base la Enmienda 8 abrió
+    dos fuentes del núcleo y tocó sus dos puntos de inserción declarados, y `docs/revision/` ganó 13 registros
+    sellados: crecer no es editar. Se mide en dos piezas: el rango PROPIO de la etapa --inmutable, es lo que la
+    prueba afirma-- y la regla de `test_stage_scope` sobre el árbol de hoy, que sigue mordiendo y no caduca.]*"""
     import subprocess
+
+    import test_stage_scope as scope
     changed = subprocess.run(["git", "diff", "--name-only",
-                              "2d8292ca7e4887fbf602703f6639f6f53baf7353", "--",
+                              "2d8292ca7e4887fbf602703f6639f6f53baf7353",
+                              "fb6703c9", "--",
                               "clinical_core", "family_parser.py", "active_order_context.py",
                               "family_engine.py", "clinical_cases.py", "validation",
                               "docs/revision", "development_trajectory.py"],
                              cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
     assert changed == [], changed
+    base = "2d8292ca7e4887fbf602703f6639f6f53baf7353"
+    assert scope.problems(base) == [], scope.drift(base)

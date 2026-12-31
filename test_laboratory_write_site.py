@@ -208,12 +208,28 @@ def test_d6_the_region_carries_its_own_denial_inside_the_data(states):
 
 
 # == E · sin sucesión, y el alcance declarado ======================================================================
+#: La cabeza de ESTA etapa: su último commit propio. Con `BASE` abajo delimita el rango inmutable de lo que esta
+#: etapa hizo, que es de lo único que esta prueba puede responder. *[`TD-1050`, 2026-12-31]*
+STAGE_HEAD = "8169d389"
+
+
 def test_e1_no_sealed_module_was_edited_and_no_record_was_emitted():
-    changed = subprocess.run(["git", "diff", "--name-only", BASE, "--", "clinical_core", "family_engine.py",
-                              "family_parser.py", "active_order_context.py", "clinical_cases.py", "validation",
-                              "docs/revision", "development_trajectory.py"],
+    # *[`TD-1050`, 2026-12-31: antes el `git diff` era `BASE` contra el árbol de HOY y `== []`. Esa forma envejece
+    # sola, porque desde `BASE` el árbol crece con todo derecho de maneras que no son «esta etapa editó algo
+    # sellado»: la Enmienda 8 abrió `clinical_core/amendment_8.py` y `oxygen_cascade.py` y tocó sus dos puntos de
+    # inserción declarados, y `docs/revision/` ganó 13 registros sellados nuevos --sólo crece, 0 borrados--. Medido
+    # hoy: 20 rutas cambiadas desde `BASE`, ninguna de esta etapa. Se mide ahora en dos piezas, y las dos muerden:
+    # (a) el rango PROPIO de la etapa, `BASE..STAGE_HEAD`, que es inmutable y es exactamente lo que la prueba
+    # afirma; y (b) la regla de `test_stage_scope`, sobre el árbol de HOY, que sigue exigiendo que nada congelado se
+    # mueva, que toda ruta del núcleo esté declarada por el linaje y que ningún registro sellado y cerrado se
+    # reescriba o se borre. (b) es MÁS de lo que había, porque no caduca con la próxima etapa.]*
+    import test_stage_scope as scope
+    changed = subprocess.run(["git", "diff", "--name-only", BASE, STAGE_HEAD, "--", "clinical_core",
+                              "family_engine.py", "family_parser.py", "active_order_context.py", "clinical_cases.py",
+                              "validation", "docs/revision", "development_trajectory.py"],
                              cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
     assert changed == [], changed
+    assert scope.problems(BASE) == [], scope.drift(BASE)
     added = subprocess.run(["git", "status", "--porcelain", "docs/revision"],
                            cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
     assert added == [], added

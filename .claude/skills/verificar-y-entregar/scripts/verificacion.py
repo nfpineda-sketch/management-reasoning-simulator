@@ -38,7 +38,18 @@ NIVELES = ("nivel1", "nivel2", "nivel3", "censos", "consolidar")
 #: (cuántos, cuáles, quién nombra qué). Esos inventarios se mueven con cada módulo nuevo, y son la clase de falla que
 #: la certificación integral descubre tarde y cara: cinco rondas de la Enmienda 5 se gastaron en ellos, una ronda por
 #: capa. La lista NO se escribe a mano -- se deriva del propio código, de modo que un censo nuevo entra solo.
-PATRONES_DE_CENSO = ('rglob("*.py")', "rglob('*.py')", 'glob("**/*.py")', "glob('**/*.py')")
+#: `TD-1050` (2026-12-31): faltaba el quinto patrón y por eso la lista derivada había DEJADO DE VER a los censos más
+#: caros. `TD-822` (`95ee47d4`, 2026-12-30) centralizó la enumeración del árbol en `test_tree_sources.python_files`
+#: --para que el barrido no contara la copia del repositorio que vive dentro de `.claude/worktrees/` mientras un
+#: agente trabaja--, y desde entonces los 16 arneses que recorren el árbol ya NO escriben `rglob("*.py")` en su
+#: texto: lo llaman. El selector, que se deriva del texto, se quedó sin reconocerlos. Medido hoy: con el patrón
+#: nuevo la lista pasa de 41 a 52 archivos, y los 11 que vuelven son exactamente los que enumeran el árbol por el
+#: enumerador compartido, entre ellos los dos que las rondas 3 y 4 de la Enmienda 5 encontraron rojos
+#: (`test_clinical_core_systemic_stress.py` y `test_clinical_core_distributive_tone.py`), que es lo que
+#: `test_verificacion_executor::test_o4` exige. Sigue sin escribirse a mano y sigue sin ser el repositorio entero
+#: (52 de 970).
+PATRONES_DE_CENSO = ('rglob("*.py")', "rglob('*.py')", 'glob("**/*.py")', "glob('**/*.py')",
+                     "test_tree_sources")
 #: `TD-463`: lo que los tres censos más caros necesitan para terminar, medido, no estimado.
 TIMEOUT_DE_CENSO = 5400
 #: El piso histórico del tiempo de espera por archivo. `TD-486`: es un piso, no un techo -- quedarse en él mató a

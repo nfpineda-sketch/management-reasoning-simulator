@@ -413,11 +413,17 @@ def test_e4_con_el_registro_concedido_vacio_los_tres_niveles_dicen_lo_mismo():
 
 
 def test_e5_las_dos_garantias_predecesoras_estan_byte_a_byte_como_estaban():
-    """La sucesión conserva: ni `runtime_shadow` ni el primer sucesor se tocaron en esta rama."""
+    """La sucesión conserva: ni `runtime_shadow` ni el primer sucesor se tocaron en esta rama.
+
+    *[`TD-1050`, 2026-12-31: el `git diff` iba de la base de la etapa al árbol de HOY, así que desde el 2026-12-29
+    respondía por lo que han hecho OTRAS líneas --`runtime_shadow.py` creció 154 líneas en una de ellas-- y no por
+    «esta rama». El rango propio de la etapa (`BASE..STAGE_HEAD`) es inmutable y es exactamente lo que el título
+    afirma; medido: vacío, las dos garantías no se tocaron en esta línea.]*
+    """
     import subprocess
     base = "2d8292ca7e4887fbf602703f6639f6f53baf7353"
     for path in ("runtime_shadow.py", "intravascular/divergence.py"):
-        found = subprocess.run(["git", "diff", "--stat", base, "--", path], cwd=str(ROOT),
+        found = subprocess.run(["git", "diff", "--stat", base, STAGE_HEAD, "--", path], cwd=str(ROOT),
                                capture_output=True, text=True)
         if found.returncode != 0:
             pytest.skip("sin git en este entorno")
@@ -579,10 +585,25 @@ def test_f7_el_punto_del_perfil_se_pide_siempre_por_su_constante():
     assert "rsf.COMMITTED" in source
 
 
+#: La cabeza de ESTA línea: su único commit propio. Con `base` delimita el rango inmutable de lo que esta línea
+#: hizo, que es de lo único que `test_e5` y `test_f8` pueden responder. *[`TD-1050`, 2026-12-31]*
+STAGE_HEAD = "c1587446"
+
+
 def test_f8_esta_linea_no_toco_nada_de_lo_que_el_encargo_protege():
+    """*[`TD-1050`, 2026-12-31: el diff iba de la base al árbol de HOY, y el título dice «esta línea». Desde el
+    2026-12-29 otras líneas tocaron con todo derecho `app.py` (100 líneas), `runtime_shadow.py`, el soporte de tono,
+    `clinical_core/` (la Enmienda 8) y `docs/revision/` (13 registros nuevos), así que la guarda señalaba el trabajo
+    de otros como si fuera de ésta. Se mide en dos piezas, las dos mordiendo: el rango PROPIO de la línea
+    --inmutable, vacío, medido-- y la regla de `test_stage_scope` sobre el árbol de hoy, que exige que nada congelado
+    se mueva, que toda ruta del núcleo esté declarada por el linaje y que ningún registro sellado y cerrado se
+    reescriba o se borre.]*"""
     import subprocess
+
+    import test_stage_scope as scope
     base = "2d8292ca7e4887fbf602703f6639f6f53baf7353"
-    found = subprocess.run(["git", "diff", "--name-only", base], cwd=str(ROOT), capture_output=True, text=True)
+    found = subprocess.run(["git", "diff", "--name-only", base, STAGE_HEAD], cwd=str(ROOT),
+                           capture_output=True, text=True)
     if found.returncode != 0:
         pytest.skip("sin git en este entorno")
     touched = [name for name in found.stdout.split() if name]
@@ -590,3 +611,4 @@ def test_f8_esta_linea_no_toco_nada_de_lo_que_el_encargo_protege():
                  "clinical_cases.py", "runtime_pressure_snapshot.py", "runtime_authority_pair.py",
                  "runtime_shadow.py", "runtime_tone_support.py", "app.py")
     assert [name for name in touched if name.startswith(forbidden)] == [], touched
+    assert scope.problems(base) == [], scope.drift(base)

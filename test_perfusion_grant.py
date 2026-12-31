@@ -589,11 +589,16 @@ def test_r3_no_sealed_module_was_edited_by_this_stage():
     # miembro) y que `validation/` siga intacto. Medido hoy: 23 rutas cambiadas, **23 declaradas**, 0 fuera, `validation/`
     # vacío. Sigue mordiendo: un cambio en el núcleo que el linaje no declare hace fallar la prueba nombrándolo, y el
     # control positivo está en `test_r3b`.
-    core = subprocess.run(["git", "diff", "--name-only", "01e61a07", "--", "clinical_core", "validation",
-                           "docs/revision"],
-                          cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
-    assert [path for path in core if path.startswith("validation")] == [], core
-    assert sorted(set(core) - _declared_by_the_core_lineage()) == [], sorted(set(core) - _declared_by_the_core_lineage())
+    # *[`TD-1050`, 2026-12-31]* Y volvió a ponerse roja un ciclo después, porque a la regla de `TD-764` le faltaba la
+    # tercera parte: `docs/revision/` **sólo crece**, y 15 registros sellados nuevos --añadidos, no reescritos-- no
+    # los declara el linaje ni tienen por qué. La regla entera, con sus controles, vive ahora en `test_stage_scope`:
+    # lo congelado no se mueve, toda ruta del núcleo está declarada por el linaje, ningún registro sellado y CERRADO
+    # se reescribe ni se borra, y un registro de linaje **abierto hasta su certificación** --la clase que el propio
+    # índice le pone-- sí puede moverse, que es lo que le pasó a `PHASE2_AMENDMENT_7.json` al abrirse la octava.
+    # Medido hoy desde `01e61a07`: 26 rutas del núcleo, 26 declaradas, 15 registros añadidos, 1 abierto movido,
+    # `validation/` vacío, 0 problemas.
+    import test_stage_scope as scope
+    assert scope.problems("01e61a07") == [], scope.drift("01e61a07")
 
 
 def _declared_by_the_core_lineage() -> set:
@@ -615,13 +620,14 @@ def test_r3b_control_positivo_un_cambio_del_nucleo_que_el_linaje_NO_declara_hace
     """*[2026-12-30, `TD-764`]* El control de la guarda de arriba, sin tocar el árbol: se le quita al conjunto declarado
     una ruta que SÍ cambió, y la comprobación tiene que señalarla. Si no señalara, la guarda no estaría mordiendo."""
     import subprocess
-    core = subprocess.run(["git", "diff", "--name-only", "01e61a07", "--", "clinical_core", "validation",
-                           "docs/revision"],
-                          cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
-    assert core, "sin rutas cambiadas el control no mide nada"
+    import test_stage_scope as scope
     declared = _declared_by_the_core_lineage()
-    intruso = sorted(set(core) & declared)[0]
-    assert sorted(set(core) - (declared - {intruso})) == [intruso]
+    movidas = scope.drift("01e61a07")["core_paths_the_lineage_declares"]
+    assert movidas, "sin rutas cambiadas el control no mide nada"
+    intruso = movidas[0]
+    # *[`TD-1050`, 2026-12-31]* Mismo control, ahora sobre la regla entera: quitarle al conjunto declarado una ruta
+    # que SÍ cambió tiene que hacer que la regla la nombre, y sólo a ella.
+    assert scope.problems("01e61a07", declared=declared - {intruso}) == [intruso]
 
 
 # == E · el sobre: lo que esta etapa no hace ====================================================================
