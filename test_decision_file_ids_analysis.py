@@ -379,7 +379,15 @@ RANGOS_RESERVADOS = {
     # linea. Partir no afloja nada, porque `problemas_de_asignacion()` exige lo mismo de cada mitad.
     (1700, 1749): "phase-14-twelfth-family-census",
     (1750, 1799): "phase-14-norepi-mechanism",
-    (1800, 1899): None,
+    # `TD-1850`: el tramo del 1800 se parte en dos mitades de cincuenta por la misma razón medida que el del 1600
+    # (`TD-1651`) y el del 1700: así se repartió la noche, y reclamar los cien enteros sería reclamar números de otra
+    # línea. Partir no afloja nada, porque `problemas_de_asignacion()` exige lo mismo de cada mitad. Aquí se reclamó
+    # la mitad **alta**, que es la que el encargo reservó, así que la baja queda libre y **por debajo** del mayor
+    # declarado: `siguiente_tramo_libre()` ya no la ofrecerá, y la línea que venga irá al 1900. Eso es lo correcto
+    # —ofrecer un tramo por debajo del mayor declarado es justo lo que produjo las 19 colisiones—, y se dice aquí
+    # para que nadie la lea como un tramo perdido por descuido.
+    (1800, 1849): None,
+    (1850, 1899): "phase-14-transitional-retirement",
     (1900, 1999): None,
 }
 

@@ -78,6 +78,12 @@ PROVENANCE = {
 }
 
 
+def _core_conduction():
+    """El módulo de conducción del núcleo común. Se lee; no se reimplementa y no se copia su número."""
+    from clinical_core import conduction
+    return conduction
+
+
 def _ramp(value: float, normal: float, severe: float, side: str) -> float:
     """La rampa del núcleo, con su propio tipo de mapeo. No se reimplementa."""
     from clinical_core.encephalopathy import HIGH, LOW, SignalMapping, ramp
@@ -104,11 +110,26 @@ def potassium_signals(k_mmol_l: float, witness: str = DEFAULT_WITNESS) -> dict:
 #: mecanismo compusiera mal: es que la vía estructural no tenía entrada. Un bloqueo anatómico no es ni una
 #: concentración ni un fármaco, y por eso entra aparte y no se suma a ninguno. Este módulo sigue sin nombrar ningún
 #: caso: quién declara el bloqueo lo dice la capa de la familia, que es la que lee el banco.
-STRUCTURAL_BLOCK_NONE = 0.0
+#:
+#: RETIRO DE LA RESTATEMENT, 2026-12-31. Estos dos valores los declaraba ESTA capa cuando la vía estructural no
+#: existía en ninguna otra parte. Desde la Enmienda 6 el núcleo común los **posee** —`clinical_core/conduction.py`
+#: declara `STRUCTURAL_BLOCK_DECLARED = 1.0` y `STRUCTURAL_BLOCK_NOT_DECLARED = 0.0`, y una prueba de AST comprueba
+#: sobre su fuente que son las dos ÚNICAS constantes numéricas que ese módulo declara—, así que mantener aquí una
+#: segunda declaración del mismo número es andamiaje: dos copias de una definición que, si alguna vez divergieran,
+#: harían que la capa y el núcleo dijeran cosas distintas de lo mismo sin que nada lo delatara.
+#:
+#: Lo que se retira es la DECLARACIÓN, no la vía: los nombres siguen existiendo con el mismo valor y la vía
+#: estructural sigue entera en esta capa. Sacarla de aquí es el paso 4 de `CONDUCTION_RETIREMENT`, que sigue
+#: bloqueado por la certificación y por una decisión docente, y NO es lo que este retiro hace.
+#:
+#: Que no mueve ninguna cifra no se promete: se mide por identidad —son el mismo objeto que el del núcleo— y por la
+#: fotografía de las cifras de los cuatro pacientes del banco, en `test_transitional_retirement.py`.
+STRUCTURAL_BLOCK_NONE = _core_conduction().STRUCTURAL_BLOCK_NOT_DECLARED
 #: Lo que un bloqueo estructural DECLARADO aporta al deterioro. No es un candidato con tres testigos porque no es una
 #: magnitud a calibrar: el caso dice `block: True` o no lo dice, y cuando lo dice la conducción está interrumpida por
 #: definición. Que el valor sea 1,0 no es una elección de escala: es lo que «interrumpida» significa en esta escala.
-STRUCTURAL_BLOCK_DECLARED = 1.0
+#: LEÍDO del núcleo desde el 2026-12-31: ver el párrafo de arriba.
+STRUCTURAL_BLOCK_DECLARED = _core_conduction().STRUCTURAL_BLOCK_DECLARED
 
 
 def conduction_impairment(k_mmol_l: float, beta_blockade: float = 0.0, witness: str = DEFAULT_WITNESS,
@@ -168,7 +189,20 @@ def sustained_rate_bpm(intrinsic_sinus_bpm: float, state: str, witness: str = DE
         # nombre, y el banco declara el del paciente concreto (32 /min donde el testigo decía 38). Un escape
         # declarado es un dato del paciente y gana siempre: el del testigo es el que se usa cuando no hay ninguno.
         # Un testigo nunca sobrescribe lo que el caso dice de sí mismo.
-        return float(declared_escape_bpm) if declared_escape_bpm is not None else w["escape_bpm"]
+        #
+        # RETIRO DE LA RESTATEMENT, 2026-12-31. Esa precedencia —«el escape del paciente manda»— la posee desde la
+        # Enmienda 6 el núcleo común, en `conduction.escape_rate_bpm`, que además DICE de dónde salió el número.
+        # Reescribirla aquí era andamiaje: la misma regla en dos sitios. Se LEE, y la rama declarada devuelve el
+        # mismo valor que devolvía —medido, no prometido—. De paso la lectura del núcleo es más estricta que la de
+        # aquí, porque un escape declarado no positivo falla cerrado; ninguna llamada del árbol pasa uno.
+        #
+        # Lo que NO se retira: el respaldo del testigo. El núcleo cae en su bloqueo de referencia ya declarado
+        # (30 /min) y esta capa cae en el testigo (45 / 38 / 30), que son dos cosas distintas y sólo una de ellas
+        # es del núcleo. Delegar también el respaldo movería la cifra de los testigos LOW y CENTER_REFERENCE, así
+        # que no se delega: lo que mueve una cifra no es un retiro.
+        if declared_escape_bpm is None:
+            return w["escape_bpm"]
+        return float(_core_conduction().escape_rate_bpm(declared_escape_bpm)["rate_bpm"])
     return float(intrinsic_sinus_bpm) * w[state]
 
 

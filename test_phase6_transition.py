@@ -143,7 +143,14 @@ def test_c4_los_bloqueos_citan_las_decisiones_del_mandato_y_no_las_reabren():
 # -- D · lo que convertiría la capa en un motor, enumerado y comprobado ------------------------------------------------
 
 def test_d1_los_cinco_modos_de_volverse_un_motor_estan_enumerados_y_cada_uno_tiene_guarda():
-    """No basta enumerar los riesgos: cada uno tiene una prueba que lo detecta."""
+    """No basta enumerar los riesgos: cada uno tiene una prueba que lo detecta.
+
+    *[2026-12-31: el quinto —«que recalcule física que el núcleo ya calcula, en vez de leerla»— estaba enunciado
+    aquí y **sin detector**: los cuatro primeros tenían el suyo en `transition_problems()` y éste no tenía ninguno,
+    de modo que una segunda copia de un número del núcleo podía entrar sin que nada se pusiera rojo, y entró dos
+    veces. Su detector vive ahora en `test_transitional_retirement_analysis.restatement_problems()`, que es un
+    medidor aparte porque mide otro criterio; los cinco quedan cubiertos y ninguno se aflojó.]*
+    """
     assert len(tr.WHAT_WOULD_MAKE_IT_AN_ENGINE) == 5
     fuente = (AQUI / __file__).read_text(encoding="utf-8") if False else Path(__file__).read_text(encoding="utf-8")
     for clave in ("REACHED_BY_THE_APPLICATION", "WRITES_STATE", "NO_DESTINATION", "NO_RETIREMENT_CRITERION"):
@@ -152,6 +159,12 @@ def test_d1_los_cinco_modos_de_volverse_un_motor_estan_enumerados_y_cada_uno_tie
     assert "test_a3_ningun_modulo_escribe_estado" in fuente
     assert "test_b1_cada_modulo_del_arbol_tiene_enmienda" in fuente
     assert "test_b2_cada_modulo_declara_que_lo_retiraria" in fuente
+    # el quinto: su detector existe, está verde y MUERDE, y su prueba está en el árbol
+    import test_transitional_retirement_analysis as rt
+    assert rt.restatement_problems() == [], rt.restatement_problems()
+    assert (AQUI / "test_transitional_retirement.py").is_file()
+    assert "test_b1_el_quinto_modo_de_volverse_un_motor_ya_tiene_detector" in (
+        AQUI / "test_transitional_retirement.py").read_text(encoding="utf-8")
 
 
 def test_d2_la_guarda_muerde_de_verdad():

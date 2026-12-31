@@ -44,16 +44,32 @@ from __future__ import annotations
 import math
 from typing import Any, Callable, Mapping
 
-SWITCH = "haemorrhage_declared_deficit"
+
+def _predecessor():
+    """El módulo del que este mecanismo es la generalización. Se lee; sus magnitudes no se vuelven a declarar."""
+    from phase6_mechanisms import haemorrhage
+    return haemorrhage
+
+
+#: RETIRO DE LA RESTATEMENT, 2026-12-31. Este módulo es la generalización de `phase6_mechanisms/haemorrhage.py`
+#: —mismo interruptor, misma cuenta, misma inversa de la curva del núcleo— y al nacer **volvió a declarar** el
+#: interruptor, la magnitud provisional y los tres testigos de sensibilidad que su predecesor ya declaraba. `TD-585`
+#: habla de `ML_EQ_PER_ML_LOST` como de UNA magnitud provisional, y de una magnitud hay un número: dos declaraciones
+#: del mismo número son andamiaje, porque el día que una decisión docente lo elija habría que acertarle a las dos y
+#: nada delataría el olvido. Se LEEN del predecesor, con el mismo valor y por la misma dirección de dependencia que
+#: este módulo ya tenía (`deficit_ml` ya leía su puente al motor heredado). Que no mueve ninguna cifra está medido
+#: en `test_transitional_retirement.py` sobre los cuatro casos del banco que declaran su déficit.
+SWITCH = _predecessor().SWITCH
 STATUS = "EXPERIMENTAL_CANDIDATE_OFF_BY_DEFAULT_NOT_CLINICALLY_VALIDATED"
 
 #: Las tres fuentes que el núcleo acepta para un parámetro no neutro. Una declaración con cualquier otra falla.
 ACCEPTED_SOURCES = ("approved_family_default", "explicit_case", "synthetic_probe")
 
 #: Equivalencia de volumen por mililitro perdido. PROVISIONAL, de esta capa, **no elegida**: la sensibilidad se mide
-#: con los tres testigos y ninguno está ratificado.
-ML_EQ_PER_ML_LOST = 1.0
-SENSITIVITY_WITNESSES = (0.7, 1.0, 1.3)
+#: con los tres testigos y ninguno está ratificado. LEÍDAS del predecesor desde el 2026-12-31, para que la magnitud
+#: provisional de la que habla `TD-585` tenga una sola declaración en el árbol: ver el párrafo del interruptor.
+ML_EQ_PER_ML_LOST = _predecessor().ML_EQ_PER_ML_LOST
+SENSITIVITY_WITNESSES = _predecessor().SENSITIVITY_WITNESSES
 
 #: Estados de llegada CANDIDATOS para la hemorragia digestiva (decisión docente del 2026-12-28, punto 6: «investiga
 #: su aplicación a GI mediante estados de llegada candidatos explícitos, conservando los casos originales»).

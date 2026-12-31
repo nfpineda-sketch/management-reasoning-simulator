@@ -16933,3 +16933,73 @@ decisión de alcance no se puede eludir con una versión inerte.
 Efecto medido si la decisión se tomara y el linaje lo permitiera: la orden mueve **nueve** cantidades del núcleo en
 los dos pacientes de GI (`sbp` +13,64 · `map` +10,13 · `crt_s` +0,27 · `lactate` +0,036 · `consciousness_level` 1 → 0
 en `gi_bleed_57m`), sin ninguna ecuación «fármaco → mmHg». `docs/PHASE14_NOREPINEPHRINE_MECHANISM.md` §4.
+
+## TD-1850 — el detector de restatements ve nombre y valor, y una copia renombrada se le escapa
+
+**Estado: abierta, con el límite medido y los dos ejes declarados.** `restatement_problems()` cierra el quinto modo de
+volverse un segundo motor que `WHAT_WOULD_MAKE_IT_AN_ENGINE` enumeraba sin detector, y sobre el árbol base `d20bc296`
+devuelve **2** problemas frente a **0** en el árbol de hoy. Su criterio es **nombre y valor**, a propósito: un número
+igual con otro nombre puede ser coincidencia —`obstructed_source.ENCOUNTER_MINUTES = 60` y
+`clinical_core.opioid_migration.COURSE_MINUTES = 60` no son la misma cantidad— y contarlo llenaría la guarda de falsos
+positivos hasta que nadie la mirara.
+
+**El agujero, medido:** una copia **renombrada** es invisible. Así escapó `phase6_mechanisms.bradycardia.
+STRUCTURAL_BLOCK_NONE`, que llevaba el 0,0 del núcleo bajo otro nombre (`STRUCTURAL_BLOCK_NOT_DECLARED`): el detector
+no la vio nunca y la encontró leer la tabla de cobertura de `PHASE2_AMENDMENT_6_CONDUCTION.md` §6. El segundo eje
+—`reads_its_owner()`, que exige **identidad de objeto** y no igualdad— la cubre, pero sólo para los **cinco pares
+declarados a mano**: un par nuevo no entra solo.
+
+**Lo que haría falta, y por qué no se hizo aquí.** Un tercer eje tendría que comparar *qué calcula* cada símbolo, no
+cómo se llama, y eso es análisis semántico o una tabla de equivalencias que alguien mantiene. Lo primero no es barato;
+lo segundo traslada el problema. Mientras tanto el riesgo está acotado y dicho: la capa son **11 módulos** y
+**13 constantes numéricas** de nivel de módulo en total, así que el eje manual es revisable a ojo.
+Fijada en `test_transitional_retirement::test_b3` y `::test_b4`.
+
+## TD-1851 — el selector de bloques de verificación no sabe clasificar `phase6_mechanisms/` y falla cerrado a los seis
+
+**Estado: abierta, medida en las dos direcciones.** `test_verification_blocks_analysis.bloques_para()` clasifica
+`clinical_core/`, los módulos raíz, los documentos generados y `docs/`. Una ruta de `phase6_mechanisms/` no cae en
+ninguna rama y termina en el cajón `RAZON_DESCONOCIDA`, que pide **los cinco bloques más las regresiones**. Medido con
+el diff de esta línea: los dos archivos de la capa piden `censo_y_grafo`, `curricular_y_trace`, `aislamiento`,
+`documentos_generados` y `lectores_en_sesion_real`, cada uno con la razón «no se pudo clasificar».
+
+**Fallar cerrado es correcto y no es gratis.** El paquete ya está nombrado en el propio módulo
+(`PAQUETES_DE_SOLO_DESARROLLO = ('clinical_core/', 'phase6_mechanisms/', 'candidate_lab/')`) y el selector lo usa para
+**añadir** la razón del aislamiento, pero sin `continue`: la ruta sigue cayendo al cajón. El resultado es que todo
+cambio en la capa transitoria paga la verificación completa, lo que empuja a no tocarla —que es lo contrario de lo que
+el apartado 7 pide—.
+
+**Por qué no se arregla aquí.** Darle rama propia a `phase6_mechanisms/` es decidir **qué bloques** exige de verdad un
+cambio de un paquete de sólo desarrollo, y esa elección necesita la medición de qué guardas puede mover, que esta
+línea no hizo. Reducirlo a ojo sería aflojar el selector.
+
+## TD-1852 — el respaldo del escape sin declarar: el núcleo dice 30 y la capa dice 45 / 38 / 30
+
+**Estado: abierta, decisión docente.** Cuando **ningún** caso declara su frecuencia de escape, el núcleo cae en su
+bloqueo de referencia ya declarado —`collapse_architecture.AVB`, **30 /min**— y `phase6_mechanisms.bradycardia` cae en
+el testigo: **45** (`LOW`), **38** (`CENTER_REFERENCE`), **30** (`HIGH`). Son dos respuestas distintas a la misma
+pregunta y sólo una es del núcleo.
+
+**Por eso el retiro de la precedencia se detuvo donde se detuvo.** La regla «el escape del paciente manda» sí se
+delegó al núcleo, porque la rama declarada da el mismo número; el **respaldo** no, porque delegarlo movería la cifra
+de `LOW` y de `CENTER_REFERENCE`, y lo que mueve una cifra no es un retiro. Medido en
+`test_transitional_retirement::test_b5`.
+
+**Está acotado y no es urgente:** los **cuatro** casos del banco declaran su escape (38, 32, 40, 38 /min), así que hoy
+ninguna trayectoria de ningún paciente pasa por ese respaldo. Reconciliar los dos es elegir cuál vale cuando un caso
+calle, y eso es una decisión docente, no una medición.
+
+## TD-1853 — `arrival_deficit` y `haemorrhage` ya comparten la magnitud, y siguen escribiendo la cuenta dos veces
+
+**Estado: abierta, no medida.** `phase6_mechanisms/arrival_deficit.py` es la generalización de
+`phase6_mechanisms/haemorrhage.py`. Desde este ciclo comparten la magnitud provisional, sus tres testigos y el nombre
+del interruptor —una sola declaración, leída—, pero las **tres funciones** siguen escritas en los dos módulos:
+`deficit_ml`, `reference_preload_fraction` y `anchors_with_the_declared_deficit`. Medido por AST, sus cuerpos difieren
+sólo en la forma: la del módulo nuevo llega al motor heredado a través del viejo (`haemorrhage._legacy()`) y la del
+viejo lo importa ella misma; la aritmética —la inversa exacta de la curva de precarga del núcleo— es la misma.
+
+**Por qué no entró en este ciclo.** Retirar una de las dos copias no es de-duplicar un número: es decidir **cuál de
+los dos módulos es el dueño del mecanismo**, y con ello a cuál apuntan sus lectores. Eso cambia la forma de los dos
+módulos y no está medido contra pacientes, que es la única prueba que este ciclo acepta. Lo que sí está medido es que
+hoy no divergen: los cuatro casos que declaran su déficit dan las **mismas** cifras por los dos caminos
+(`test_transitional_retirement::test_c1`).
