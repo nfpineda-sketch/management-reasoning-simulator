@@ -1,0 +1,70 @@
+{
+  "cause": {
+    "branch": "phase-14-next-family",
+    "debt": "TD-1100",
+    "what": "`phase5_families.trauma_haemorrhage.TraumaAdapter` se registró como undécimo adaptador: es la familia del trauma con shock, una de las DOS del banco que no tenían adaptador",
+    "what_it_does_not_premiere": "el hueco de la frecuencia cardíaca de llegada: la señal aguda lee la entrega de oxígeno y no el volumen, así que sigue exactamente igual",
+    "what_it_premieres": "el déficit de volumen de llegada EXPLÍCITO del núcleo: es la primera familia que declara `Anchors.reference_preload_fraction`, de modo que `derived.arrival_volume_deficit` deja de devolver `None` para un caso del banco",
+    "why_this_family": "medido y no elegido: de las dos sin adaptador, la compuerta de la secuencia única acepta al trauma (3 manejos distinguibles en `trauma_limb_hemorrhage_27m`, el máximo del banco) y RECHAZA al cólico renal (1 en sus dos arribos)"
+  },
+  "corrects_a_defective_measurement": false,
+  "figure": {
+    "the_ten_levels()::4_families_with_active_mechanisms": {
+      "class": "MEASURED_ON_A_DIFFERENT_TREE",
+      "is_now": 11,
+      "reason": "una familia más tiene adaptador registrado; la medición no cambió",
+      "was": 10
+    }
+  },
+  "is_a_new_integration": true,
+  "measured_now": {
+    "families_of_the_bank_without_an_adapter": [
+      "renal_colic"
+    ],
+    "families_with_active_mechanisms": 11,
+    "live_families": [
+      "gi_bleed",
+      "opioid"
+    ],
+    "registered_adapters": 11
+  },
+  "measured_on": {
+    "core_digest": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+    "core_version": "PHASE2_AMENDMENT_8",
+    "environment": "python3.11, sin red",
+    "lineage_status": "PHASE2_AMENDMENT_8 sigue CANDIDATE: este registro no la certifica ni la promueve",
+    "runtime_authority": false
+  },
+  "no_human_review_has_occurred": true,
+  "nothing_here_is_clinically_validated": true,
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "clinical_core": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+      "phase5_families/trauma_haemorrhage.py": "2d5ca33e7befe573b87bf345dc78f78b58b5219c60984af66462a8d5651538a7",
+      "runtime_shadow_families.py": "41b8f6beade1121b00d32ca89cedb1ac4bef26026feb1556b36f95d0767cbe53",
+      "test_family_census_figure_successor.py::declarations": "2c45f62f63f6c5b36e445e711e2895ac00dd5937f1d683a46e11e0d99534f361",
+      "test_integration_levels_analysis.py": "05638e66d982eb6784a8c2b02bad9d43ab6e3bc5994e92fbbfb13cab59b82aae"
+    },
+    "generating_code_fingerprint": "a720ca77ef4a865ae8d295b9385ac6c6283a81897ade2cc0b22ec9515ede65f4",
+    "grant_id": null,
+    "record_id": "FAMILY_CENSUS_FIGURE_MEASURED_V3",
+    "record_schema_version": 1,
+    "source_data_digest": "a9cc9b36f030f3c93efb01685aaf40268901342cbe70bcfd3141f252b4923441",
+    "source_snapshot_id": null,
+    "supersedes": {
+      "file_sha256": "4e5fce22afe0781ea941418c29aec274b1b2b17abcb2528d01bcdbae1a472b5d",
+      "record": "docs/revision/PHASE14_INTEGRATION_LEVEL_FIGURES_SUCCESSOR.json"
+    }
+  },
+  "record_digest": "661eae4a307f5bc959237434356140c107a8e5713de5bd80aecd1906a1e79cc1",
+  "record_type": "MEASUREMENT_SUCCESSION",
+  "statement": "La cifra «familias con mecanismos activos» pasa de 10 a 11 porque el trauma con shock entró al registro de adaptadores (TD-1100), sin autoridad de ejecución. El valor anterior NO era falso: era el del árbol en que se midió.",
+  "the_other_two_figures_are_untouched": {
+    "gi_bleed_active_mechanisms": 53,
+    "reachable_by_the_development_rule": 25,
+    "rule": "este sucesor nombra UNA cifra; las otras dos del registro anterior siguen vigentes tal cual"
+  },
+  "what_it_is_not": "no es una corrección del registro anterior y no lo contradice: aquél corrigió una medición que corría sobre un punto no declarado; aquí la medición es la misma y lo que cambió es el árbol. Tampoco es una certificación: el adaptador nuevo vive en `phase5_families`, sus magnitudes están FUERA del digesto del núcleo y `live` es False"
+}

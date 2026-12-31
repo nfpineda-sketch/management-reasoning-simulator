@@ -14,6 +14,7 @@ import phase5_families.edema_support as ed
 import phase5_families.bradycardia as bc
 import phase5_families.febrile_infection as fe
 import phase5_families.hypoglycaemia as hy
+import phase5_families.trauma_haemorrhage as tr
 from phase5_families import reconstruction as rc
 
 #: Un ejemplar válido de cada tipo, con los valores que las pruebas de cada familia ya usan.
@@ -35,6 +36,12 @@ MUESTRAS = (
     #: La corrección por una intervención. 0,05 mmol/min durante 30 es un valor de prueba del ida y vuelta, no una
     #: cinética aprobada; el calcio, que es el caso que importa, declara 0,0 porque estabiliza y no baja el potasio.
     bc.PotassiumCorrection("p5-j", 10, 0.05, 30),
+    #: El trauma (`TD-1100`). Las tres cifras son de la sala y no de aquí: la tasa de la fuente externa, su residual
+    #: tras el control y la reducción del ácido tranexámico. El ida y vuelta pasa por mapeos, que es lo que esta
+    #: familia añade al formato y la razón por la que conviene medirlo.
+    tr.TraumaHaemorrhage("p5-k", {"external": 145.0}, {"external": 0.0}, {"tourniquet": 1.0}, 0.12, 180),
+    tr.HaemorrhageControl("p5-l", 4, "external", "tourniquet"),
+    tr.TranexamicAcid("p5-m", 6),
 )
 
 
@@ -42,7 +49,7 @@ MUESTRAS = (
 def test_a1_los_ocho_tipos_estan_en_el_registro_del_nucleo():
     r = rc.reconstruction_report()
     assert r["missing"] == () and r["unexpected"] == ()
-    assert len(r["registered"]) == len(rc.DECLARED_TYPES) == 10
+    assert len(r["registered"]) == len(rc.DECLARED_TYPES) == 13
 
 
 def test_a2_y_estan_en_el_registro_del_propio_nucleo_no_en_uno_aparte():

@@ -197,10 +197,14 @@ def test_b3_el_nombre_desconocido_NO_devuelve_el_extremo_superior(adapters):
 #: significa tres cosas distintas en los diez adaptadores, y las tres se pasaron donde va un punto:
 #: una FÁBRICA de adaptador en dos familias, el NOMBRE de un testigo en tres, y **nada en absoluto** en cinco.
 #: Ninguna de las tres es un punto. Este censo queda fijado para que, si una familia cambia de columna, lo diga.
+#:
+#: *[2026-12-31, `TD-1100`]* El adaptador del trauma entra en la columna **`absent`**, y a propósito: su testigo de
+#: región se llama `preload_witness` para no añadir un CUARTO significado al nombre que este censo midió. Un nombre
+#: que significa tres cosas se arregla no dándole una cuarta.
 WITNESS_ATTRIBUTE_IS = {
     "a factory (classmethod)": ("gi_bleed", "opioid"),
     "a witness NAME (str)": ("anaphylaxis", "hypoglycemia", "pneumonia"),
-    "absent": ("acs", "asthma", "bradycardia", "pulmonary_edema", "pulmonary_embolism"),
+    "absent": ("acs", "asthma", "bradycardia", "pulmonary_edema", "pulmonary_embolism", "trauma"),
 }
 
 
@@ -228,7 +232,7 @@ def test_b5_la_misma_expresion_adapter_witness_es_tres_cosas_distintas(adapters)
                 fam.require_point(value, family=family, call="anchors")
     # el censo cubre las diez, sin repetir ninguna
     covered = [family for families in WITNESS_ATTRIBUTE_IS.values() for family in families]
-    assert sorted(covered) == sorted(adapters) and len(covered) == len(set(covered)) == 10
+    assert sorted(covered) == sorted(adapters) and len(covered) == len(set(covered)) == 11
 
 
 def test_b4_un_punto_donde_va_un_testigo_tambien_falla(adapters):
@@ -314,7 +318,7 @@ def test_d1_reads_point_se_vuelve_a_derivar_llamando(adapters):
         measured[family] = row
         assert dict(adapter.reads_point) == row, (family, dict(adapter.reads_point), row)
     # y las cifras que justifican la elección, fijadas para que un cambio se note
-    assert sum(1 for row in measured.values() if row["anchors"]) == 9
+    assert sum(1 for row in measured.values() if row["anchors"]) == 10
     assert sum(1 for row in measured.values() if row["writers"]) == 4
     assert sum(1 for row in measured.values() if row["profile"]) == 1
     assert [family for family, row in measured.items() if not any(row.values())] == []
@@ -350,7 +354,8 @@ def test_d3_la_frontera_es_una_sola_y_todas_las_llamadas_pasan_por_ella():
                "phase5_families/distributive.py": ("DistributiveAdapter",),
                "phase5_families/hypoglycaemia.py": ("HypoglycaemiaAdapter",),
                "phase5_families/febrile_infection.py": ("FebrileInfectionAdapter",),
-               "phase5_families/bradycardia.py": ("BradycardiaAdapter",)}
+               "phase5_families/bradycardia.py": ("BradycardiaAdapter",),
+               "phase5_families/trauma_haemorrhage.py": ("TraumaAdapter",)}
     guarded = 0
     for path, classes in sources.items():
         tree = ast.parse(pathlib.Path(path).read_text(encoding="utf-8"))
@@ -363,7 +368,7 @@ def test_d3_la_frontera_es_una_sola_y_todas_las_llamadas_pasan_por_ella():
                 calls = {ast.unparse(sub.func) for sub in ast.walk(item) if isinstance(sub, ast.Call)}
                 assert {"require_point", "fam.require_point"} & calls, f"{path}:{node.name}.{item.name}"
                 guarded += 1
-    assert guarded == 40, guarded
+    assert guarded == 44, guarded
 
 
 def test_d4_no_queda_ninguna_subclase_de_adaptador_con_una_llamada_sin_guarda():
@@ -382,7 +387,7 @@ def test_d4_no_queda_ninguna_subclase_de_adaptador_con_una_llamada_sin_guarda():
     for module in ("runtime_authority_pair", "runtime_tone_support", "runtime_ne_authority",
                    "phase5_families.edema_support", "phase5_families.distributive",
                    "phase5_families.hypoglycaemia", "phase5_families.febrile_infection",
-                   "phase5_families.bradycardia"):
+                   "phase5_families.bradycardia", "phase5_families.trauma_haemorrhage"):
         importlib.import_module(module)
 
     #: La única excepción, con su razón declarada: es una guarda MÁS estrecha, no la ausencia de una.

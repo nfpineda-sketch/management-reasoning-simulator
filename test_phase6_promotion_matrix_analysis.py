@@ -236,8 +236,15 @@ MATRIX: dict = {
         "sensitivity": ("Recorrido: tres magnitudes candidatas del residual torácico y las fronteras de arresto. "
                         "Resultado: por decisión docente del 2026-12-28, NINGUNA de las tres se adopta, y las "
                         "fronteras de arresto son resultados experimentales, no clínicamente validados."),
-        "trajectories": ("NO como paciente completo: la familia `trauma` no tiene adaptador, así que no hay ningún "
-                         "paciente del banco que corra por el núcleo común con este mecanismo."),
+        # *[2026-12-31, `TD-1100`]* La razón cambió y la respuesta no. La familia `trauma` **sí** tiene adaptador
+        # registrado desde este ciclo y sus dos casos corren por el núcleo común, pero lo que corre es la PÉRDIDA de
+        # sangre, no la compresión pulmonar ni la reexpansión: el escritor de la capa escribe un solo flujo
+        # (`BloodProcess.WHOLE_BLOOD_LOSS`) y el agua pulmonar del hemotórax no tiene escritor. Medido: en
+        # `trauma_hemothorax_41m` la SpO2 del núcleo no se mueve por el drenaje.
+        "trajectories": ("NO como paciente completo: la familia `trauma` ya tiene adaptador y corre por el núcleo "
+                         "común, pero lo que corre es la pérdida de sangre; la compresión pulmonar del hemotórax y "
+                         "su reexpansión no tienen escritor, así que no hay ningún paciente del banco que corra por "
+                         "el núcleo común con ESTE mecanismo."),
         "depends_on": ("AMENDMENT_6_HAEMORRHAGE", "AMENDMENT_6_CIRCULATORY_COLLAPSE"),
         "recommendation": ("NO promover. La decisión docente del 2026-12-28 dice expresamente que no se adopte "
                            "ninguna de las tres magnitudes, y la familia no tiene adaptador: hay mecanismo y no hay "

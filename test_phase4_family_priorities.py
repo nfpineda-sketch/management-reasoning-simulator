@@ -15,7 +15,10 @@ import test_family_priorities_analysis as fp
 
 ROOT = Path(__file__).resolve().parent
 
-PINNED_FINGERPRINT = "4dfbabc018483cabcdfdadc33d054498afc6c3ec73142313817813f184d52d96"
+#: *[2026-12-31, `TD-1100`]* Se recomputó al registrar el adaptador del trauma: la entrada de esta
+#: medición es el registro de adaptadores y el banco, y el registro cambió. La anterior era
+#: `4dfbabc018483cabcdfdadc33d054498afc6c3ec73142313817813f184d52d96`.
+PINNED_FINGERPRINT = "9fb3dc8a425ede5ddb2249cee0288d224404f66c9e73a7cad33a0a01506832ea"
 
 #: Las familias del banco que NO tienen adaptador de sombra, por su nombre y no por su número.
 #:
@@ -24,7 +27,7 @@ PINNED_FINGERPRINT = "4dfbabc018483cabcdfdadc33d054498afc6c3ec73142313817813f184
 #: de potasio del núcleo— y nadie volvió a este arnés, así que la medición daba 2 contra un 3 fijado. Se pinchan
 #: los **nombres**, que es estrictamente más fuerte que el conteo: un adaptador nuevo, o una familia nueva del
 #: banco, siguen rompiendo la prueba, y además dicen *cuál*.
-WITHOUT_AN_ADAPTER = ("renal_colic", "trauma")
+WITHOUT_AN_ADAPTER = ("renal_colic",)
 
 
 @pytest.fixture(scope="module")

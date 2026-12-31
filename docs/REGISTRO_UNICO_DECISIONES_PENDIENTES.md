@@ -1534,3 +1534,86 @@ paciente que el banco autoriza. Nada de esto elige una familia, calibra un pará
 
 **Quién decide.** Docente/arquitectónica: `C-D28`, `C-D30`, `C-D31`. Clínica: `C-D29`.
 **Estado:** las cuatro abiertas. **Revisión docente de esta cola: cero.**
+
+---
+
+## Lo que la Fase 14 añade a `C-D28` y a `GI-D3` — **sin abrir ninguna decisión nueva**
+
+**Fuente:** `docs/PHASE14_TRAUMA_FAMILY.md`; arneses `test_trauma_family.py` (25 pruebas),
+`test_remaining_families_analysis.py` (9) y `test_gi_observables_reach.py` (10), verdes; deudas `TD-1100` y `TD-1101`.
+
+Esta entrada **no es una decisión**: es la medición de la rama `phase-14-next-family` colocada bajo las decisiones que
+**ya existen**. No abre una `C-D32` por ninguna de las dos.
+
+### Para `C-D28` — cuál es la siguiente familia
+
+`C-D28` mide la cola por los seis criterios del mandato y deja abierta la dirección de uno de ellos: como **coste** el
+trauma queda fuera de la frontera, como **valor** entra. Medido ahora por un criterio **distinto** y ya publicado —la
+compuerta de la secuencia única— la pregunta se estrecha mucho: al 2026-12-31 el banco tiene **doce** familias y
+**once** adaptadores, así que las candidatas eran **dos**, y de esas dos la compuerta **acepta** al trauma (3 manejos
+distinguibles, el máximo del banco, por encima de los 2 de `gi_bleed`) y **rechaza** al cólico renal (1 en sus dos
+arribos). El trauma se integró; **el cólico renal es la única familia del banco que sigue sin adaptador**.
+
+Esto **no resuelve `C-D28`**: la dirección del sexto criterio sigue sin fijarse y la cola de prioridades sigue
+ordenada como está. Lo que cambia es que la pregunta «cuál sigue» ya no tiene dos candidatas sino **una**, y abrirla
+exige o una segunda intervención que la sala distinga en el cólico renal, o una decisión docente sobre la compuerta.
+
+### Para `GI-D3` — si la hemorragia digestiva declara ganancias ácido-base
+
+**La decisión no cambia de naturaleza, pero cambia de tamaño, y conviene saberlo antes de tomarla.** `GI-D3` se
+plantea como declarar **tres ganancias** que el perfil comprometido de la familia deja sin declarar. Medido sobre los
+**once** adaptadores registrados, llamando:
+
+* **diez** declaran la terna de P2K-2 con **exactamente los mismos tres números** —`deficit_to_acid_gain`
+  0,16166666666666665 · `acid_clearance_tau_min` 120,0 · `acid_to_drive_gain` 2,0—;
+* **`gi_bleed` es la única** que los deja en `None`;
+* el candidato que el **propio núcleo** validó para los dos casos de GI (`clinical_core.acid_base.VALIDATION_CANDIDATE`,
+  leído y no escrito) es **bit a bit** esa misma terna;
+* el gas se **lee** en **25 de los 28** casos que los adaptadores declaran y se rechaza con `CoreInvariantError` en
+  **exactamente los dos de GI** (el tercer rechazo es un arribo que no ancla: otra causa, que no se promedia con éstos).
+
+De modo que la región de `GI-D3` **no es una región**: es un **punto**, y es un punto que **ya corre en diez
+familias**. Declararlo movería **tres** campos del panel y ninguno más —de 9/12/15 a **12 / 15 / 15**—.
+
+**Sigue siendo una decisión clínica y docente, y no se tomó.** El mismo número en otra familia sigue siendo una
+elección **para ésta**; la declaración de estudio ya publicada dice qué deja `GI-D3` **fuera** (mecánica respiratoria
+común, enlace hipoventilación → oxigenación); y el testigo ya construido dice de sí mismo, dentro del propio dato, que
+**no es el gas del paciente**.
+
+---
+
+### C-D32 · Dónde se sienta un arribo hipovolémico de trauma en la curva de precarga
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** La familia del trauma estrena el **déficit de volumen de llegada explícito** del núcleo —es la primera del banco que declara `Anchors.reference_preload_fraction`, y lo hace desde la cifra que su sala ya tenía escrita (`arrival_deficit` 0,14 y 0,16), que cierra en **700,0** y **800,0 mL** exactos—. Lo que **no** está identificado es dónde cae ese arribo en la curva de precarga: el punto comprometido del núcleo (`arrival_preload_fraction` 0,5, que el núcleo declara `PROVISIONAL`/`TBD`) da ~577 mL-eq de llenado, y a 145 mL/min una herida arterial lo vacía en **4 minutos**, mientras la sala llega al paro con un déficit del **50 %** (2500 mL). Las escalas son inconmensurables: GI pierde **2,5 mL/min** y el trauma **145**, un factor de **58**. |
+| **Alternativas** | (a) elegir uno de los tres testigos declarados de `TRAUMA_ARRIVAL_PRELOAD_REGION` (`LOW`, `CENTER_REFERENCE`, `HIGH`); (b) declarar una referencia de euvolemia **por familia** en vez de por caso; (c) dejar la región abierta y el trauma en sombra sin punto elegido, como está hoy. |
+| **Recomendada** | Ninguna por parte de esta línea: elegir el testigo **es** elegir una magnitud clínica, y es exactamente lo que el encargo prohíbe. Los tres están construidos, corridos y publicados con sus cifras. |
+| **Efecto** | Grande y medible. Con torniquete al minuto 4 en `trauma_limb_hemorrhage_27m` el **arribo es idéntico en los tres** (sbp 96,0 · FC 86,1 · relleno 4,0 s · lactato 4,4 · Hb 10,2) y al minuto 4 la sistólica vale **0,3 / 83,5 / 95,5**: unos **95 mmHg** de separación. Los tres completan 60 minutos. |
+| **Sin resolverla** | Nada ejecutable: `live = False`, ninguna pantalla lee esta familia y la puntuación no cambia. Lo que queda bloqueado es **afirmar** qué presión ve un paciente de trauma en el núcleo común. |
+| **Requisito** | Decisión clínica. Es elegir una magnitud. |
+
+### C-D33 · La compresión pulmonar del hemotórax no tiene escritor
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** Un hemotórax pierde sangre **y** comprime el pulmón, y son dos consecuencias distintas: así lo declara la propia fila `AMENDMENT_6_THORACIC` de la matriz de promoción. El escritor de la familia emite **un solo** flujo (`BloodProcess.WHOLE_BLOOD_LOSS`) y el **agua pulmonar no tiene escritor**, de modo que la SpO₂ del núcleo **no se mueve** con el drenaje torácico. Medido sobre `trauma_hemothorax_41m`. La fila decía «no como paciente completo: la familia `trauma` no tiene adaptador»; **la razón cambió y la respuesta no**, y la fila se reescribió para decir lo que hoy es cierto. |
+| **Alternativas** | (a) un escritor de agua pulmonar en la capa de la familia, con la velocidad de reexpansión como magnitud nueva; (b) declarar que el mapeo cubre **la pérdida y no la compresión**, como limitación nombrada; (c) dejarlo como está. |
+| **Recomendada** | Ninguna. **(a)** exige una magnitud que nadie ha fundamentado —la velocidad de reexpansión— y el residual torácico de la sala (0,55) ya dice que el control de la fuente y la recuperación posterior son **dos momentos**; **(b)** es lo que el registro hace hoy, sin llamarlo limitación aprobada. |
+| **Efecto** | Clínico y enseñable: drenar un hemotórax reexpande el pulmón **sin** controlar la fuente, y hoy el núcleo no muestra ni una cosa ni la otra. |
+| **Sin resolverla** | Nada ejecutable: la saturación que ve cualquiera sigue siendo la del motor heredado. |
+| **Requisito** | Decisión clínica. **(a)** elige una magnitud; **(b)** no. |
+
+### C-D34 · Si un arribo de trauma sin tratar debe detener la corrida del núcleo
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** Sin tratar, el núcleo **detiene** la corrida con «effective output reached zero while a pulse is present and no declared terminal transition applied (the collapse rule is off or its criterion is not met; threshold and dwell are TBD)» al minuto **5 / 13 / 22** (`trauma_limb_hemorrhage_27m`) y **9 / 26 / 47** (`trauma_hemothorax_41m`), para `LOW` / `CENTER_REFERENCE` / `HIGH`. Con drenaje al minuto 8 el hemotórax **sigue detenido**, porque `RESIDUAL_AFTER_CONTROL["thoracic"] = 0,55` de la propia sala deja la fuente abierta. Consecuencia aguas abajo, medida: `anchorable_by_the_development_rule` suma **dos** rechazos `UnresolvedBoundary` y `reachable_by_the_development_rule` sigue en **25** y no en 27, porque ese sondeo corre 5 minutos **sin tratar**. |
+| **Alternativas** | (a) declarar la regla de colapso para esta familia, con su umbral y su permanencia —las dos `TBD` del propio mensaje—; (b) declarar que un arribo de trauma sin tratar **no** es un escenario que el núcleo represente, como limitación nombrada; (c) cambiar el sondeo de la regla de desarrollo para que trate antes de medir. |
+| **Recomendada** | **(b)** o **(c)**, no **(a)**: la detención es **la enfermedad**, no un defecto, y declarar umbral y permanencia es elegir dos magnitudes. **(c)** es de arquitectura del arnés y no toca fisiología, pero cambia una cifra publicada. |
+| **Efecto** | Decide si el trauma puede correr sin tratamiento en la regla de desarrollo, y si las dos cifras del nivel 2 cuentan a esta familia. |
+| **Sin resolverla** | Nada ejecutable: las trayectorias **tratadas** completan sus 60 minutos en los tres testigos, que es el caso que una revisión docente miraría. |
+| **Requisito** | **(a)** y **(b)**, decisión clínica; **(c)**, arquitectónica. |
+
+**Quién decide.** Clínica: `C-D32`, `C-D33`, `C-D34` (a) y (b). Arquitectónica: `C-D34` (c).
+**Estado:** las tres abiertas. **Revisión docente de estas tres: cero.**
