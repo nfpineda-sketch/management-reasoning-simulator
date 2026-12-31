@@ -392,6 +392,10 @@ RANGOS_RESERVADOS = {
     # de cada mitad. Aquí se reclamó la mitad **baja**, que es la que el encargo reservó.
     (1900, 1949): "phase-14-eighth-requirements",   # reclamado al abrir: TD-1900..TD-1903 son suyas
     (1950, 1999): None,
+    (2000, 2049): None,
+    # `TD-2050`: el tramo de la linea principal de la jornada del 2026-12-31, la sustitucion efectiva del motor
+    # heredado por el nucleo comun. Son cien numeros enteros y no una mitad, porque el encargo los reserva asi.
+    (2050, 2149): "phase-14-effective-substitution",   # reclamado al abrir: TD-2050..TD-2054 son suyas
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

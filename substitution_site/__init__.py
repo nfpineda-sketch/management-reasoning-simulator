@@ -1,0 +1,616 @@
+"""La SUSTITUCION efectiva de la fisiologia heredada por el nucleo comun, dominio a dominio.
+
+POR QUE EXISTE ESTA CAPA
+========================
+La cifra «dependencias heredadas retiradas: 0 de 26» de `docs/PHASE12_GI_EFFECTIVE_MATRIX.md` **no esperaba a la
+certificacion**. Lo que la sostenia esta medido y escrito en la propia matriz, fila por fila:
+
+    «ningun mecanismo heredado de esta familia se ha retirado: donde hay autoridad, esta ESCRIBE ENCIMA del
+    refresco del motor (`runtime_authority.AuthoritySite._reassertion`) y no lo sustituye»
+
+Medido en la pagina real, con la autoridad viva de desarrollo de presion de GI y la vista previa de certificacion,
+sobre `gi_bleed_57m` (ver `test_effective_substitution_analysis.traza_de_un_turno`):
+
+* el motor heredado calcula y escribe `sbp`, `dbp` y `map` **una vez por minuto simulado** -- 38 escrituras en un
+  recorrido de cinco turnos;
+* la autoridad comprometio **tres** minutos (12, 17, 37) y repuso **uno** mas sobre un turno sin avance;
+* es decir: **38 escrituras heredadas contra 4 de la autoridad**, y las 34 restantes son valores que el motor
+  heredado calculo, escribio y otros mecanismos heredados leyeron del estado dentro del mismo turno.
+
+El mandato del 2026-12-31 resuelve esa arquitectura **en contra** de si misma, con estas palabras: «la autoridad de
+cada dominio se determine **antes** de calcular su evolucion; el motor heredado **deje de calcular y escribir** los
+dominios transferidos; cada intervencion alcance **una sola vez** el mecanismo correspondiente». Y autoriza
+«modificar los contratos e interfaces necesarios mediante **sucesiones declaradas**».
+
+LO QUE ESTA CAPA HACE
+=====================
+Invierte el orden. La propiedad del dominio se resuelve **al abrir el turno**, antes de que el motor heredado
+evolucione nada, y mientras el turno corre una escritura heredada de un campo transferido **no aterriza**: se
+descarta y se **registra** con su sitio de llamada. El valor que el campo puede tener al cerrar el turno es, y solo
+es, uno de estos tres:
+
+* el que tenia al abrir el turno (que ya venia del nucleo, o de la llegada), o
+* el que la autoridad comprometio en este turno y que coincide **exactamente** con su candidato escrito, o
+* **ninguno**, en el control negativo.
+
+Cualquier otra cosa es `LEGACY_LEAKED`, que es el detector honesto de que la sustitucion esta incompleta: no se
+promete, se mide en cada cierre de turno.
+
+LO QUE ESTA CAPA **NO** HACE
+============================
+* **No edita `family_engine.py`**, que es un modulo sellado. El motor heredado sigue CALCULANDO su presion en sus
+  variables locales; lo que esta capa consigue desde fuera es que esa presion **no gobierne** -- no aterriza en el
+  estado, no la lee nadie aguas abajo y no vuelve a sobrescribir al nucleo. Lo que el motor hace con su `sbp` local
+  **dentro** de `_surface` (la escalera del estado mental y el ancla del nivel de presion) sigue siendo influencia
+  heredada indirecta: esta **declarada y medida**, no reparada, y es la deuda `TD-2052`.
+* No calcula fisiologia, no elige ninguna magnitud y no valida nada clinicamente.
+* No amplia ninguna autoridad: exige la MISMA configuracion de desarrollo autorizada que la autoridad viva (bandera,
+  instantanea aprobada, entorno de desarrollo, los dos casos de GI y un dominio registrado y vivo), mas su propia
+  bandera, **apagada por omision**. `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y esta capa no lo lee para
+  decidir nada: con la bandera apagada no se instala nada y el turno corre exactamente como corria.
+* No toca `clinical_core/`, el lector, las concesiones ni las instantaneas, y no importa ningun modulo del nucleo.
+
+LA SUCESION DECLARADA DEL CONTRATO
+==================================
+El contrato que cambia es quien puede escribir `state["observable"]`. Se declara como sucesion, no se muta en
+silencio (`OBSERVABLE_WRITE_CONTRACT`):
+
+* **V1**, el del cierre: `state["observable"]` es un diccionario llano; cualquier capa escribe cualquier campo y
+  **gana el ultimo que escribe**. La autoridad escribia DESPUES del motor heredado, y por eso ganaba.
+* **V2**, esta etapa: dentro de una **ventana de evolucion declarada** y solo para los campos de un dominio
+  transferido, la unica escritura que aterriza es la que pasa por la **puerta** (`through_the_door`). Fuera de la
+  ventana V2 se comporta **exactamente** como V1, campo por campo y metodo por metodo.
+
+V1 se reconstruye desde V2 sin ambiguedad: `OwnedObservable` con `owned=()` o con la ventana cerrada es un `dict`.
+Eso se prueba, no se afirma (`test_effective_substitution.py::test_a*`).
+"""
+from __future__ import annotations
+
+import dataclasses
+import os
+import traceback
+from copy import deepcopy
+from typing import Any, Mapping, Sequence
+
+# =================================================================================================================
+# 1 · la sucesion declarada del contrato de escritura del observable
+# =================================================================================================================
+CONTRACT_V1 = "OBSERVABLE_WRITE_CONTRACT_V1_LAST_WRITER_WINS"
+CONTRACT_V2 = "OBSERVABLE_WRITE_CONTRACT_V2_OWNED_FIELDS_ONLY_THROUGH_THE_DOOR"
+
+OBSERVABLE_WRITE_CONTRACT = {
+    "succession": (CONTRACT_V1, CONTRACT_V2),
+    "live": CONTRACT_V2,
+    CONTRACT_V1: ("state['observable'] es un dict llano: cualquier capa escribe cualquier campo y gana el ultimo "
+                  "que escribe. La autoridad escribia DESPUES del motor heredado."),
+    CONTRACT_V2: ("dentro de una ventana de evolucion declarada, un campo de un dominio transferido solo acepta la "
+                  "escritura que pasa por la puerta; toda otra se descarta y se registra con su sitio de llamada. "
+                  "Fuera de la ventana, identico a V1."),
+    "reconstructs_v1": "OwnedObservable con owned=() o con la ventana cerrada ES V1, metodo por metodo",
+    "decided_by": "mandato del 2026-12-31, apartado 3: «Autorizo modificar los contratos e interfaces necesarios "
+                  "mediante sucesiones declaradas»",
+    "does_not_change": ("family_engine.py (sellado, no editado)", "el lector congelado",
+                        "clinical_core/ (no importado por esta capa)", "las concesiones", "las instantaneas",
+                        "COMMON_CORE_RUNTIME_AUTHORITY"),
+}
+
+# =================================================================================================================
+# 2 · la bandera, apagada por omision, y los modos
+# =================================================================================================================
+#: La bandera de PROCESO de esta capa. Ausente o cualquier otro valor = apagada.
+FLAG = "MRS_PHASE14_SUBSTITUTION"
+MODE_OFF = "off"
+#: El dominio transferido lo escribe solo el nucleo; la escritura heredada no aterriza.
+MODE_SUBSTITUTE = "substitute"
+#: El control negativo del mandato: ademas, la escritura del nucleo se RETIENE. Si el nucleo no escribe, el valor
+#: no aparece. Es un experimento, no una configuracion de uso: deja al encuentro sin presion a proposito.
+MODE_WITHHELD = "withheld"
+MODES = (MODE_OFF, MODE_SUBSTITUTE, MODE_WITHHELD)
+
+#: Los veredictos de cierre de turno. `LEGACY_LEAKED` es el unico que acusa; los tres primeros son los admisibles.
+CORE_GOVERNED = "CORE_GOVERNED"
+CARRIED = "CARRIED_FROM_THE_START_OF_THE_TURN"
+WITHHELD_ABSENT = "WITHHELD_AND_ABSENT"
+LEGACY_LEAKED = "LEGACY_VALUE_LEAKED_INTO_A_TRANSFERRED_DOMAIN"
+NOT_INSTALLED = "NOT_INSTALLED"
+VERDICTS = (CORE_GOVERNED, CARRIED, WITHHELD_ABSENT, LEGACY_LEAKED, NOT_INSTALLED)
+
+#: Por que una resolucion no concedio la propiedad de ningun dominio. Nunca un silencio.
+NO_FLAG = "THE_SUBSTITUTION_FLAG_IS_NOT_SET_TO_A_MODE"
+NO_SITE = "NO_AUTHORITY_SITE_IN_THE_STORE"
+SITE_HALTED = "THE_AUTHORITY_SITE_IS_HALTED"
+NO_GRANT = "THE_SITE_STANDS_UNDER_NO_GRANT"
+DOMAIN_NOT_LIVE = "THE_DOMAIN_IS_REGISTERED_BUT_NOT_LIVE"
+DOMAIN_NOT_REGISTERED = "THE_DOMAIN_IS_NOT_A_REGISTERED_SPEC"
+NO_STATE = "THE_STORE_HOLDS_NO_ENCOUNTER_STATE"
+
+
+def mode(environ: Mapping[str, str] | None = None) -> str:
+    """El modo que la bandera de proceso declara. Cualquier cosa que no sea un modo conocido es `off`."""
+    live = os.environ if environ is None else environ
+    asked = str(live.get(FLAG, "") or "").strip().lower()
+    return asked if asked in (MODE_SUBSTITUTE, MODE_WITHHELD) else MODE_OFF
+
+
+# =================================================================================================================
+# 3 · el observable con dueno: V2 del contrato
+# =================================================================================================================
+class OwnedObservable(dict):
+    """`state["observable"]` bajo el contrato V2. Un `dict` en todo lo demas.
+
+    Con `owned=()` o con la ventana cerrada es V1 exacto. Con la ventana abierta, un campo de `owned` solo acepta la
+    escritura que entra por `through_the_door`; toda otra se descarta y queda en `refused`, con su sitio de llamada.
+    """
+
+    #: Los metodos de `dict` que ESCRIBEN. Declarados aqui para que una guarda pueda comprobar que estan todos.
+    #: `__ior__` esta aqui por una razon medida: `dict.__ior__` esta implementado en C y NO llama al `update` de
+    #: Python de la subclase, asi que `o |= {...}` se saltaba la guarda entera. Lo encontro `test_a4`.
+    WRITING_METHODS = ("__setitem__", "__delitem__", "update", "setdefault", "pop", "popitem", "clear", "__ior__")
+
+    def __init__(self, data: Mapping | None = None, owned: Sequence[str] = (),
+                 derive: Any = None) -> None:
+        super().__init__(dict(data or {}))
+        self._owned = frozenset(str(name) for name in (owned or ()))
+        #: La derivacion declarada de un campo que la PANTALLA deriva de los numeros con dueno. No es una magnitud
+        #: nueva y no es el valor heredado: ver `display_derivation`.
+        self._derive = derive
+        self._window = 0
+        self._door = 0
+        self._refused: list = []
+
+    # -- la ventana y la puerta ---------------------------------------------------------------------------
+    @property
+    def owned(self) -> frozenset:
+        return self._owned
+
+    @property
+    def window_open(self) -> bool:
+        return self._window > 0 and self._door == 0
+
+    @property
+    def refused(self) -> tuple:
+        return tuple(dict(item) for item in self._refused)
+
+    def open_window(self) -> None:
+        self._window += 1
+
+    def close_window(self) -> None:
+        self._window = max(0, self._window - 1)
+
+    def through_the_door(self) -> "_Door":
+        """El contexto en el que una escritura de un campo con dueno SI aterriza. Es la unica."""
+        return _Door(self)
+
+    def _blocked(self, how: str, field: str, value: Any) -> bool:
+        if not self.window_open or str(field) not in self._owned:
+            return False
+        stack = [frame for frame in traceback.extract_stack()[:-2]
+                 if "substitution_site" not in str(frame.filename)]
+        # Un campo que la pantalla DERIVA de los numeros con dueno y que todavia no existe en el estado: la
+        # escritura heredada no aterriza, y en su lugar se escribe la derivacion declarada sobre los numeros con
+        # dueno que ya estan aqui. Medido: `state["observable"]` llega SIN `map` --quien lo crea es el primer
+        # `_surface`-- y `family_engine._surface` deriva `state["hidden"]["effective_map"]` de `o["map"]` en su
+        # linea siguiente, asi que sin la clave levanta `KeyError`. Se deriva en el momento del intento, y no al
+        # abrir el turno, porque sembrarlo al abrir deja de ser una llegada intacta y la sombra se niega a mapearla
+        # (`observable.map live 65 / arrival None`): medido en la pagina real, no supuesto.
+        derived = None
+        if how in ("__setitem__", "update", "setdefault") and str(field) not in self and self._derive is not None:
+            try:
+                derived = self._derive(str(field), dict(self))
+            except Exception:                                        # pragma: no cover
+                derived = None
+            if derived is not None:
+                dict.__setitem__(self, str(field), derived)
+        self._refused.append({
+            "how": how, "field": str(field), "value": value,
+            "present_before": str(field) in self,
+            "value_before": dict.get(self, str(field)),
+            "display_derivation_written_instead": derived,
+            # El sitio de llamada que intento escribir, tal como el interprete lo ve. Es la TRAZA DE EJECUCION
+            # que el mandato pide: no una lectura de la fuente, sino quien escribio de verdad.
+            "written_from": f"{os.path.basename(stack[-1].filename)}::{stack[-1].name}:{stack[-1].lineno}"
+                            if stack else "unknown",
+            "stack": [f"{os.path.basename(frame.filename)}::{frame.name}:{frame.lineno}" for frame in stack[-6:]],
+        })
+        return True
+
+    # -- los siete metodos que escriben -------------------------------------------------------------------
+    def __setitem__(self, key: Any, value: Any) -> None:
+        if self._blocked("__setitem__", key, value):
+            return
+        super().__setitem__(key, value)
+
+    def __delitem__(self, key: Any) -> None:
+        if self._blocked("__delitem__", key, None):
+            return
+        super().__delitem__(key)
+
+    def update(self, *args: Any, **kwargs: Any) -> None:            # type: ignore[override]
+        incoming: dict = {}
+        for item in args:
+            incoming.update(dict(item) if not hasattr(item, "keys") else {k: item[k] for k in item.keys()})
+        incoming.update(kwargs)
+        for key, value in incoming.items():
+            self[key] = value                                       # cada uno por la misma puerta
+
+    def __ior__(self, other: Any) -> "OwnedObservable":              # type: ignore[override]
+        self.update(other)
+        return self
+
+    def setdefault(self, key: Any, default: Any = None) -> Any:     # type: ignore[override]
+        if key in self:
+            return super().__getitem__(key)
+        if self._blocked("setdefault", key, default):
+            return default
+        super().__setitem__(key, default)
+        return default
+
+    def pop(self, key: Any, *default: Any) -> Any:                  # type: ignore[override]
+        if self._blocked("pop", key, None):
+            return super().get(key) if not default else default[0]
+        return super().pop(key, *default)
+
+    def popitem(self) -> tuple:                                     # type: ignore[override]
+        if self and str(next(reversed(self))) in self._owned and self._blocked("popitem", next(reversed(self)), None):
+            return (next(reversed(self)), super().__getitem__(next(reversed(self))))
+        return super().popitem()
+
+    def clear(self) -> None:                                        # type: ignore[override]
+        kept = {name: super(OwnedObservable, self).__getitem__(name) for name in list(self)
+                if str(name) in self._owned and self._blocked("clear", name, None)}
+        super().clear()
+        super().update(kept)
+
+    # -- copiar sin pasar por la guarda, y SIN perder la ventana --------------------------------------------
+    # Dos razones medidas, las dos del motor heredado y ninguna supuesta:
+    #
+    # 1. `copy.deepcopy` de una subclase de `dict` pone el `__dict__` PRIMERO y luego los items uno a uno, con
+    #    `y[key] = value`. Sin `__deepcopy__`, una copia profunda hecha dentro de la ventana perderia los campos con
+    #    dueno. Copiar no es escribir, asi que la copia entra por `dict.update` y no por la guarda.
+    # 2. El turno heredado **no evoluciona el estado real**: `execute_family_bundle` hace `candidate = deepcopy(state)`,
+    #    evoluciona el candidato llamando `_surface(candidate)` una vez por minuto y termina con
+    #    `state.clear(); state.update(candidate)` (`family_engine.py`, los tres sitios de `_surface`). Por eso la
+    #    ventana y el registro de rechazos **viajan con la copia**: el objeto que el motor escribe es un descendiente
+    #    del que esta capa instalo, y es el mismo turno. Con la ventana puesta a cero en la copia, la primera medicion
+    #    en la pagina real dio **0 escrituras rechazadas** y la sustitucion no sustituia nada.
+    def _clone_into(self, clone: "OwnedObservable") -> "OwnedObservable":
+        clone._owned, clone._window, clone._door = self._owned, self._window, self._door
+        clone._derive = self._derive
+        clone._refused = self._refused                               # la MISMA lista: una copia es el mismo turno
+        return clone
+
+    def __deepcopy__(self, memo: dict) -> "OwnedObservable":
+        clone = self._clone_into(OwnedObservable.__new__(OwnedObservable))
+        memo[id(self)] = clone
+        dict.update(clone, {deepcopy(key, memo): deepcopy(value, memo) for key, value in self.items()})
+        return clone
+
+    def __copy__(self) -> "OwnedObservable":
+        clone = self._clone_into(OwnedObservable.__new__(OwnedObservable))
+        dict.update(clone, dict(self))
+        return clone
+
+    def __reduce__(self):
+        return (_rebuild, (dict(self), sorted(self._owned)))
+
+
+def _rebuild(data: Mapping, owned: Sequence[str]) -> OwnedObservable:
+    return OwnedObservable(data, owned)
+
+
+def display_derivation(field: str, observable: Mapping) -> Any:
+    """La derivacion que la PANTALLA hace de un campo a partir de los numeros con dueno, o `None` si no hay ninguna.
+
+    Hoy es una sola: la media arterial. La construye `runtime_authority.derived_map`, que es la MISMA funcion que el
+    commit de la autoridad escribe y que una prueba fija contra `app.learner_vitals_snapshot`. No se elige ninguna
+    magnitud aqui y no se lee ningun numero del motor heredado.
+    """
+    if str(field) != "map":
+        return None
+    try:
+        import runtime_authority as ra
+    except Exception:                                                # pragma: no cover
+        return None
+    return ra.derived_map(dict(observable).get("sbp"), dict(observable).get("dbp"))
+
+
+class _Door:
+    """Mientras este contexto esta abierto, los campos con dueno aceptan escritura. Reentrante."""
+
+    def __init__(self, observable: OwnedObservable) -> None:
+        self._observable = observable
+
+    def __enter__(self) -> OwnedObservable:
+        self._observable._door += 1
+        return self._observable
+
+    def __exit__(self, *exc: Any) -> bool:
+        self._observable._door = max(0, self._observable._door - 1)
+        return False
+
+
+# =================================================================================================================
+# 4 · la propiedad del dominio, resuelta ANTES de la evolucion del turno
+# =================================================================================================================
+@dataclasses.dataclass(frozen=True)
+class Ownership:
+    """Quien es el dueno de cada dominio transferido en ESTE turno, decidido antes de calcular nada."""
+
+    mode: str
+    domain_id: str
+    fields: tuple
+    derived: tuple
+    case_id: str
+    grant_id: str
+    reason: str = ""
+
+    @property
+    def granted(self) -> bool:
+        return bool(self.fields) and self.mode in (MODE_SUBSTITUTE, MODE_WITHHELD)
+
+    @property
+    def all_fields(self) -> tuple:
+        return tuple(self.fields) + tuple(self.derived)
+
+    def to_dict(self) -> dict:
+        return {"mode": self.mode, "domain_id": self.domain_id, "fields": list(self.fields),
+                "derived": list(self.derived), "case_id": self.case_id, "grant_id": self.grant_id,
+                "granted": self.granted, "reason": self.reason}
+
+
+def resolve(store: Any, *, environ: Mapping[str, str] | None = None) -> Ownership:
+    """La propiedad de los dominios transferidos, resuelta ANTES de que el turno evolucione.
+
+    Nunca lanza: cualquier duda es «ningun dominio transferido», que es el comportamiento del cierre. Exige la MISMA
+    configuracion de desarrollo autorizada que la autoridad viva -- el sitio abierto, no detenido, bajo una concesion,
+    sobre un dominio REGISTRADO y VIVO -- mas su propia bandera. No amplia nada: si el sitio no abrio, aqui no hay
+    dueno.
+    """
+    asked = mode(environ)
+    if asked == MODE_OFF:
+        return Ownership(MODE_OFF, "", (), (), "", "", NO_FLAG)
+    try:
+        import runtime_authority as ra
+        site = store.get(ra.SITE_KEY)
+        if site is None and isinstance(store.get("state"), Mapping):
+            # P14-SUB: en la ruta de TIEMPO CLINICO (una pregunta, una exploracion) el sitio todavia no existe
+            # cuando la pagina abre el turno: lo abre `app._runtime_authority_site()` unos pasos mas adelante y
+            # antes de `advance_clinical_time`. Medido: por eso la primera pregunta dejaba sus dos minutos de
+            # presion heredada sin cubrir y su primer compromiso seguia siendo una sobrescritura. Pedir el sitio
+            # AQUI es exactamente lo que el mandato pide --«la autoridad de cada dominio se determine antes de
+            # calcular su evolucion»--, es idempotente (`site_for` abre uno solo, y solo en la llegada) y solo
+            # ocurre cuando esta bandera nombra un modo: con la bandera apagada esta rama no se alcanza.
+            site = ra.site_for(store["state"], store, environ=environ)
+        if site is None:
+            return Ownership(MODE_OFF, "", (), (), "", "", NO_SITE)
+        if getattr(site, "halted", False):
+            return Ownership(MODE_OFF, "", (), (), "", "", SITE_HALTED)
+        if not getattr(site, "grant", None):
+            return Ownership(MODE_OFF, "", (), (), "", "", NO_GRANT)
+        if not isinstance(store.get("state"), Mapping):
+            return Ownership(MODE_OFF, "", (), (), "", "", NO_STATE)
+        spec = ra.registered_domain(getattr(site, "domain", ()) or ())
+        if spec is None:
+            return Ownership(MODE_OFF, "", (), (), "", "", DOMAIN_NOT_REGISTERED)
+        if not spec.live:
+            return Ownership(MODE_OFF, "", (), (), "", "", f"{DOMAIN_NOT_LIVE}: {spec.domain_id}")
+        return Ownership(asked, spec.domain_id, tuple(spec.fields), tuple(spec.derived_in_display),
+                         str(dict(store["state"]).get("case_id") or ""), str(spec.grant_id),
+                         "resolved before the turn evolved anything")
+    except Exception as problem:                                     # pragma: no cover - una duda es el cierre
+        return Ownership(MODE_OFF, "", (), (), "", "", f"{NO_SITE}: {type(problem).__name__}")
+
+
+# =================================================================================================================
+# 5 · el turno: instalar antes de la evolucion, verificar al cerrar
+# =================================================================================================================
+class SubstitutionTurn:
+    """Un turno bajo sustitucion. Se instala al entrar, antes de la evolucion, y se verifica al salir."""
+
+    def __init__(self, store: Any, ownership: Ownership, route: str = "") -> None:
+        self.store = store
+        self.ownership = ownership
+        self.route = str(route or "")
+        self.baseline: dict = {}
+        self.arrived_with: dict = {}
+        self.verdict: str = NOT_INSTALLED
+        self.detail: str = ""
+        self.refused: tuple = ()
+        self.guard_present_at_close: bool | None = None
+        self.withheld_at_close: tuple = ()
+        self.committed_before: tuple = ()
+        self._observable: OwnedObservable | None = None
+
+    # -- el estado vivo, releido cada vez (la pagina lo reemplaza a mitad de turno) -------------------------
+    def _state(self) -> dict | None:
+        try:
+            state = self.store.get("state")
+        except Exception:
+            return None
+        return state if isinstance(state, dict) else None
+
+    def _point(self) -> dict:
+        state = self._state() or {}
+        observable = dict(state.get("observable") or {})
+        return {name: observable.get(name) for name in self.ownership.all_fields}
+
+    def _present(self) -> dict:
+        state = self._state() or {}
+        observable = dict(state.get("observable") or {})
+        return {name: (name in observable) for name in self.ownership.all_fields}
+
+    # -- entrar: la propiedad ya esta resuelta; aqui solo se instala ----------------------------------------
+    def __enter__(self) -> "SubstitutionTurn":
+        state = self._state()
+        if state is None or not self.ownership.granted:
+            return self
+        site = None
+        try:
+            import runtime_authority as ra
+            site = self.store.get(ra.SITE_KEY)
+            self.committed_before = tuple(site.minutes_committed)
+        except Exception:
+            self.committed_before = ()
+        self.arrived_with = self._point()
+        observable = OwnedObservable(state.get("observable") or {}, self.ownership.all_fields,
+                                     derive=display_derivation)
+        state["observable"] = observable
+        self._observable = observable
+        self.baseline = dict(self.arrived_with)
+        observable.open_window()
+        return self
+
+    # -- salir: cerrar la ventana, VERIFICAR y desinstalar --------------------------------------------------
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> bool:
+        if self._observable is None:
+            return False
+        self._observable.close_window()
+        self.refused = self._observable.refused
+        state = self._state()
+        live = state.get("observable") if isinstance(state, dict) else None
+        self.guard_present_at_close = isinstance(live, OwnedObservable)
+        if isinstance(live, OwnedObservable):
+            self.refused = tuple(list(self.refused) + [item for item in live.refused
+                                                       if item not in self.refused])
+        self.withheld_at_close = self._withhold(state)
+        self.verdict, self.detail = self._judge()
+        # Desinstalar SIEMPRE: la capa es reversible turno a turno y no deja nada instalado fuera de su ventana.
+        if isinstance(state, dict) and isinstance(state.get("observable"), OwnedObservable):
+            state["observable"] = dict(state["observable"])
+        return False
+
+    def _withhold(self, state: Any) -> tuple:
+        """El control negativo, aplicado AL CERRAR: los campos que el nucleo no escribio este turno se retiran.
+
+        Se retiran al cerrar y no al abrir, por una razon **medida y no supuesta**: dentro del turno el propio motor
+        heredado LEE el dominio transferido del estado --`family_engine._surface` deriva `state["hidden"]`
+        `effective_map` de `o["map"]` justo despues de escribirlo-- y sin la clave levanta `KeyError`. Esa lectura
+        es una dependencia heredada real del dominio transferido, esta medida aparte
+        (`test_effective_substitution_analysis.legacy_reads_of_the_domain`) y queda declarada en `TD-2053`; no se
+        repara aqui. Retirar al cerrar deja sin numero **lo que la pantalla lee**, que es la pregunta del control.
+        """
+        if self.ownership.mode != MODE_WITHHELD or not isinstance(state, dict):
+            return ()
+        written = self._written_this_turn()
+        if written is not None:
+            return ()                                                # el nucleo SI escribio: no hay nada que retener
+        observable = state.get("observable")
+        removed = []
+        if isinstance(observable, OwnedObservable):
+            with observable.through_the_door():
+                for name in self.ownership.all_fields:
+                    if name in observable:
+                        observable.pop(name, None)
+                        removed.append(name)
+        elif isinstance(observable, dict):
+            for name in self.ownership.all_fields:
+                if name in observable:
+                    observable.pop(name, None)
+                    removed.append(name)
+        return tuple(removed)
+
+    def _judge(self) -> tuple:
+        """El veredicto del turno, derivado del estado real y del registro de la autoridad. Nunca de una promesa."""
+        point, present = self._point(), self._present()
+        written = self._written_this_turn()
+        if written is not None and all(point.get(name) == written.get(name)
+                                       for name in self.ownership.fields):
+            return CORE_GOVERNED, f"el dominio vale exactamente el candidato escrito de la autoridad: {written}"
+        if self.ownership.mode == MODE_WITHHELD:
+            # El control negativo: el nucleo no escribio este turno. Si la sustitucion es efectiva, el campo NO
+            # aparece; si solo fuera una correccion, aqui habria el numero que el motor heredado calculo.
+            if not any(present.values()):
+                return WITHHELD_ABSENT, "el nucleo no escribio y ningun campo del dominio esta presente al cerrar"
+            return (LEGACY_LEAKED,
+                    f"el nucleo no escribio y sin embargo el dominio tiene valor: {point}")
+        if point == self.baseline:
+            return CARRIED, "nada se comprometio y el dominio vale lo que valia al abrir el turno"
+        return (LEGACY_LEAKED,
+                f"el dominio cambio dentro del turno sin venir de la autoridad: {self.baseline} -> {point}"
+                + (f"; candidato escrito {written}" if written is not None else "; la autoridad no escribio"))
+
+    def _written_this_turn(self) -> dict | None:
+        """El candidato que la autoridad escribio en ESTE turno, leido de su propio registro. `None` si no escribio."""
+        try:
+            import runtime_authority as ra
+            site = self.store.get(ra.SITE_KEY)
+            if site is None:
+                return None
+            nuevos = [minute for minute in site.minutes_committed if minute not in self.committed_before]
+            for record in reversed(list(site.records)):
+                if record.get("committed") and int(record.get("minute", -1)) in (nuevos or list(site.minutes_committed)):
+                    written = dict(record.get("written_candidate") or {})
+                    return written or None
+            return None
+        except Exception:
+            return None
+
+    # -- lo que la traza de ejecucion entrega ----------------------------------------------------------------
+    def report(self) -> dict:
+        return {"route": self.route, "ownership": self.ownership.to_dict(), "verdict": self.verdict,
+                "detail": self.detail, "baseline": dict(self.baseline), "closed_with": self._point(),
+                "arrived_with": dict(self.arrived_with),
+                "display_derivations_written": [item["field"] for item in self.refused
+                                                if item.get("display_derivation_written_instead") is not None],
+                "guard_present_at_close": self.guard_present_at_close,
+                "withheld_at_close": list(self.withheld_at_close),
+                "legacy_writes_refused": len(self.refused),
+                "refused": [dict(item) for item in self.refused],
+                "contract": CONTRACT_V2}
+
+
+class _NoSubstitution:
+    """Ningun dominio transferido en este turno: el encuentro corre exactamente como corria. Cuesta nada."""
+
+    verdict = NOT_INSTALLED
+    refused: tuple = ()
+    guard_present_at_close = None
+
+    def __init__(self, ownership: Ownership | None = None, route: str = "") -> None:
+        self.ownership = ownership or Ownership(MODE_OFF, "", (), (), "", "", NO_FLAG)
+        self.route = str(route or "")
+
+    def __enter__(self) -> "_NoSubstitution":
+        return self
+
+    def __exit__(self, *exc: Any) -> bool:
+        return False
+
+    def report(self) -> dict:
+        return {"route": self.route, "ownership": self.ownership.to_dict(), "verdict": NOT_INSTALLED,
+                "detail": self.ownership.reason, "legacy_writes_refused": 0, "refused": [],
+                "contract": CONTRACT_V1}
+
+
+#: Donde la capa deja la traza del ultimo turno, para que una pantalla docente o un arnes la lea sin reejecutar.
+REPORT_KEY = "phase14_substitution_report"
+
+
+def begin(store: Any, *, route: str = "", environ: Mapping[str, str] | None = None) -> Any:
+    """El contexto de sustitucion de UN turno. Con la bandera apagada es un objeto compartido que no hace nada.
+
+    Nunca lanza al abrir: una duda es el comportamiento del cierre.
+    """
+    try:
+        ownership = resolve(store, environ=environ)
+        if not ownership.granted:
+            return _NoSubstitution(ownership, route)
+        return SubstitutionTurn(store, ownership, route)
+    except Exception:                                                # pragma: no cover
+        return _NoSubstitution(None, route)
+
+
+def publish(store: Any, turn: Any) -> None:
+    """Deja la traza del turno en el almacen de la pagina. Nunca lanza y nunca escribe nada clinico."""
+    try:
+        store[REPORT_KEY] = turn.report()
+    except Exception:                                                # pragma: no cover
+        pass
+
+
+def report_of(store: Any) -> dict | None:
+    try:
+        found = store.get(REPORT_KEY)
+    except Exception:
+        return None
+    return dict(found) if isinstance(found, Mapping) else None

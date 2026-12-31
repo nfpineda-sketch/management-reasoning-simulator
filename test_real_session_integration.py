@@ -1,4 +1,9 @@
-"""Las SIETE comprobaciones, corridas sobre una sesion real, **con las dos direcciones medidas** (`TD-850`, `TD-864`).
+"""Las OCHO comprobaciones, corridas sobre una sesion real, **con las dos direcciones medidas** (`TD-850`, `TD-864`).
+
+La octava la anade el mandato del 2026-12-31 en su apartado 26: «Demostrar que el mecanismo heredado correspondiente
+dejo de gobernar el dominio transferido». No es de un lector sino de un DOMINIO, corre su propia sesion real --la del
+laboratorio no sirve, porque el laboratorio se niega a correr en un proceso que nombre una bandera de autoridad-- y
+los once sujetos del laboratorio la dispensan con una razon que se mide. Ver `test_effective_substitution.py`.
 
 QUE PROTEGE ESTE ARNES, en una frase: que una pieza del laboratorio no se pueda dar por integrada porque su propio
 arnes este verde. El mandato lo exige con estas palabras --«no basta con que pase su arnes aislado»-- y este
@@ -53,9 +58,14 @@ EXIGIBLES = [(sid, check) for sid, check in CRUCES
 # A · la estructura de la primitiva
 # =================================================================================================================
 def test_a1_las_siete_comprobaciones_del_mandato_estan_declaradas_y_cada_una_tiene_su_funcion():
-    """Las siete que el mandato enumera, ni seis ni ocho, cada una con lo que demuestra y con su comprobador."""
-    assert rsi.COMPROBACIONES == (rsi.C1_EXISTE, rsi.C2_DATO, rsi.C3_PROCEDENCIA, rsi.C4_SESION,
-                                  rsi.C5_ESCRITURA, rsi.C6_PANTALLA, rsi.C7_AUTORIDAD)
+    """Las ocho que los mandatos enumeran, cada una con lo que demuestra y con su comprobador.
+
+    Las siete anteriores se conservan **en su orden** y la octava va detras: una sucesion declarada no reordena ni
+    borra lo que sucede.
+    """
+    assert rsi.COMPROBACIONES_DE_LAS_SIETE == (rsi.C1_EXISTE, rsi.C2_DATO, rsi.C3_PROCEDENCIA, rsi.C4_SESION,
+                                               rsi.C5_ESCRITURA, rsi.C6_PANTALLA, rsi.C7_AUTORIDAD)
+    assert rsi.COMPROBACIONES == rsi.COMPROBACIONES_DE_LAS_SIETE + (rsi.C8_SUSTITUCION,)
     assert set(rsi.CHECKERS) == set(rsi.COMPROBACIONES)
     for name in rsi.COMPROBACIONES:
         assert callable(rsi.CHECKERS[name]), name
@@ -65,6 +75,10 @@ def test_a1_las_siete_comprobaciones_del_mandato_estan_declaradas_y_cada_una_tie
 
 def test_a2_cada_sujeto_declara_lo_que_hace_falta_para_medirlo_y_su_modulo_existe():
     assert len(rsi.SUBJECTS) == len(rsi.SUBJECTS_BY_ID) >= 10
+    # Y exactamente UNO de ellos es un dominio transferido: el unico con autoridad viva de desarrollo.
+    dominios = [s for s in rsi.SUBJECTS if s.transferred_domain]
+    assert [s.id for s in dominios] == ["gi_pressure_domain"], [s.id for s in dominios]
+    assert dominios[0].transferred_domain == ("sbp", "dbp", "map") and dominios[0].kind == rsi.TRANSFERRED_DOMAIN
     for subject in rsi.SUBJECTS:
         assert (RAIZ / subject.publisher).is_file(), subject.id
         assert subject.what.strip() and subject.kind in (rsi.LAB_READER, rsi.RECORD_LAYER, rsi.BOUNDARY)
@@ -105,8 +119,13 @@ def test_b2_no_hay_ningun_eslabon_roto_y_el_informe_lo_nombraria_si_lo_hubiera(m
 # =================================================================================================================
 # C · LA DIRECCION QUE MUERDE: se rompe el eslabon a proposito, uno por uno
 # =================================================================================================================
-@pytest.mark.parametrize("sid,check", [(s, c) for s, c in EXIGIBLES if c != rsi.C7_AUTORIDAD],
-                         ids=[f"{s}-{c}" for s, c in EXIGIBLES if c != rsi.C7_AUTORIDAD])
+#: La septima y la OCTAVA tienen su propia prueba de la direccion que muerde (`test_c2`/`test_c3` y `test_f3`), que
+#: exige lo mismo que esta y ademas mira su evidencia por dentro. La octava se saca de aqui porque su rompedor abre
+#: dos sesiones reales mas, y correrlo dos veces no mide nada nuevo.
+_C1_CRUCES = [(s, c) for s, c in EXIGIBLES if c not in (rsi.C7_AUTORIDAD, rsi.C8_SUSTITUCION)]
+
+
+@pytest.mark.parametrize("sid,check", _C1_CRUCES, ids=[f"{s}-{c}" for s, c in _C1_CRUCES])
 def test_c1_romper_el_eslabon_pone_la_guarda_a_hablar(probe, sid, check, monkeypatch):
     """La otra direccion. Se quita UN eslabon y la guarda tiene que decirlo, nombrando cual."""
     subject = rsi.SUBJECTS_BY_ID[sid]
@@ -340,3 +359,61 @@ def test_g2_esta_capa_es_solo_lectura_sobre_el_arbol_y_no_hay_modelo_ni_red():
             elif isinstance(node, ast.ImportFrom) and node.module:
                 nombres.add(node.module)
         assert not (nombres & set(prohibidos)), (archivo, sorted(nombres & set(prohibidos)))
+
+
+# =================================================================================================================
+# F · la OCTAVA comprobacion: el mecanismo heredado dejo de gobernar el dominio transferido
+# =================================================================================================================
+def test_f1_la_octava_se_exige_al_dominio_transferido_y_la_dispensan_los_demas_con_razon_medida(medido):
+    """Quien la debe y quien no, y por que. La razon de la dispensa se MIDE: el laboratorio se niega de verdad."""
+    filas = {sid: informe["rows"][rsi.C8_SUSTITUCION] for sid, informe in medido["reports"].items()}
+    exigidas = [sid for sid, fila in filas.items() if fila["verdict"] != rsi.WAIVED]
+    assert exigidas == ["gi_pressure_domain"], exigidas
+    assert filas["gi_pressure_domain"]["verdict"] == rsi.LINKED, filas["gi_pressure_domain"]
+    for sid, fila in filas.items():
+        if sid == "gi_pressure_domain":
+            continue
+        assert fila["verdict"] == rsi.WAIVED
+        assert fila["evidence"]["the_lab_refuses_a_process_that_names_an_authority_flag"] is True
+        assert fila["evidence"]["live_authority_domains"] == [["sbp", "dbp", "map"]]
+
+
+def test_f2_las_siete_condiciones_de_la_octava_se_cumplen_en_una_sesion_real(medido):
+    """El recorrido completo, condicion por condicion, con las cifras que lo sostienen."""
+    fila = medido["reports"]["gi_pressure_domain"]["rows"][rsi.C8_SUSTITUCION]
+    evidencia = fila["evidence"]
+    assert evidencia["missing"] == [], evidencia["missing"]
+    assert evidencia["turns_covered"] == evidencia["turns_in_the_walk"] >= 4
+    assert evidencia["refusal_sites"] == ["family_engine.py::_surface"]
+    assert evidencia["refused_writes"] >= 3 * evidencia["turns_covered"]
+    assert evidencia["summary"]["authority_reassertions_off"] >= 1
+    assert evidencia["summary"]["authority_reassertions_on"] == 0
+    assert evidencia["summary"]["the_resident_sees_the_same"] is True
+    assert evidencia["on_the_screen"]["found_with_the_layer"] is True
+    assert evidencia["negative_control"]["withheld"]["present"] == []
+    assert evidencia["negative_control"]["off"]["the_value_moved_from_the_arrival"] is True
+
+
+def test_f3_con_la_capa_apagada_la_octava_dice_que_el_heredado_sigue_gobernando(probe, monkeypatch):
+    """La direccion que muerde, y su rompedor NO hay que inventarlo: es el arbol por omision."""
+    subject = rsi.SUBJECTS_BY_ID["gi_pressure_domain"]
+    roto = rsi.breaker_of(rsi.C8_SUSTITUCION, subject, probe)
+    modulo, nombre, valor = roto.patch
+    monkeypatch.setattr(modulo, nombre, valor)
+    fila = rsi.check_substitution(roto.subject, roto.probe)
+    assert fila["verdict"] == rsi.BROKEN, fila
+    assert roto.expected_in_the_reason in fila["how"], fila["how"]
+    # Y nombra QUE falta, no un conteo: con la capa apagada no aterriza ni una sola negativa y la sobrescritura vuelve.
+    assert "not_one_legacy_write_of_the_domain_lands" in fila["evidence"]["missing"]
+    assert "the_overwrite_mechanism_stops_firing" in fila["evidence"]["missing"]
+
+
+def test_f4_un_sujeto_que_declara_dominio_y_dispensa_la_octava_pone_la_dispensa_roja(probe, monkeypatch):
+    """La otra direccion de la dispensa: declarar el dominio y dispensarla a la vez es una dispensa falsa."""
+    import dataclasses
+    tramposo = dataclasses.replace(rsi.SUBJECTS_BY_ID["gi_pressure_domain"],
+                                   waivers=rsi.SUBJECTS_BY_ID["gi_pressure_domain"].waivers
+                                   + ((rsi.C8_SUSTITUCION, "una razon cualquiera"),))
+    monkeypatch.setattr(rsi, "SUBJECTS", tuple(s for s in rsi.SUBJECTS if s.id != tramposo.id) + (tramposo,))
+    problemas = rsi.waiver_problems(probe)
+    assert any(p.startswith(rsi.DISPENSA_FALSA) and rsi.C8_SUSTITUCION in p for p in problemas), problemas
