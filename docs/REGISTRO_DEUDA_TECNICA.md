@@ -17283,7 +17283,11 @@ con `test_b1` en la certificación del nivel 3.
 segundo pide recorrer el árbol buscando cifras publicadas que una prueba rederiva, y hoy no hay una forma mecánica de
 reconocerlas que no produzca falsos positivos: una cifra en un documento y un entero en una prueba se parecen a
 cualquier otro par de números. Se declara la primera, medida, y se deja dicho que el registro está **incompleto por
-construcción**.
+construcción**, con la cota puesta en cifra por `cobertura_del_censo()`: **399** documentos en `docs/`, **19** con
+generador declarado, **1** en este segundo registro, **54** nombrados por su ruta dentro de un arnés que además lee
+archivos —que es el conjunto donde una guarda de sincronización puede esconderse— y **33** de esos fuera de los dos
+registros. No es una lista de huecos: la mayoría de esos arneses leen un documento para comprobar que una frase está,
+no para compararlo byte a byte, y separarlos pide leer cada uno.
 
 ## TD-1952 — La sonda de crecimiento medía un arnés que no se parece a los que se escriben
 
@@ -17299,6 +17303,24 @@ movió dos documentos publicados.
 archivo de un módulo de la aplicación y comprueba un literal de dentro de una de sus funciones, elegido midiendo un
 sitio del censo que hoy no está fijado— y mide qué documentos se mueven. `fija_literales(ruta)` contesta la misma
 pregunta sin escribir nada, por AST, que es lo que el selector necesita.
+
+**Medido, y la cifra cambia la regla del selector.** Una sonda trivial mueve **0 de 18** documentos —la medición
+anterior cubría sólo los cuatro indicadores dinámicos; repetida sobre los dieciocho da lo mismo—. Una sonda que **sí**
+fija un literal mueve **2 de 18**: `docs/PHASE3_INTEGRATION_COST.md` y `docs/PHASE5_ROUTING_PRIORITY.md`, que son
+exactamente los dos cuyos generadores leen las fijaciones. Por eso `bloques_para()` pide ahora la guarda de esos dos
+cuando el diff toca un arnés que fija, y no la pide cuando no fija.
+
+**Cuidado de medición, declarado porque me mordió.** La sonda compara el texto **generado** antes y después, así que
+cualquier entrada de un generador que cambie durante la corrida sale como falso positivo: la primera corrida dio
+**tres** porque esta misma línea escribió cuatro entradas en el registro de deuda mientras la sonda corría, y el
+generador de la reconciliación sucesora cuenta sus encabezados. Sobre un árbol quieto da dos.
+
+**Y la sonda se escapó al árbol.** `fijacion_de_un_arnes_nuevo()` escribe su sonda en la raíz y la borra en un
+`finally`; un `git add -A` dentro de esa ventana la dejó **versionada y publicada**, y como la sonda es un `test_*`
+que fija un literal, versionarla desincroniza el documento del coste de integración —el que este encargo tiene
+prohibido tocar—. Los tres nombres de sonda están ahora en `.gitignore` y
+`test_derived_documents::test_j4` lo comprueba en las dos direcciones: que no están en el árbol de trabajo y que git
+no las sigue.
 
 ## TD-1953 — Este mismo arnés iba a mover un documento que tiene prohibido tocar
 

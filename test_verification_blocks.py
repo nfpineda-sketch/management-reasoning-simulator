@@ -499,3 +499,69 @@ def test_j6_las_rutas_de_lectores_declaradas_existen_y_ninguna_sobra():
     for entrada in vb.RUTAS_DE_LECTORES + vb.RUTAS_DEL_REGISTRO:
         muestra = entrada + "session.py" if entrada.endswith("/") else entrada
         assert vb.BLOQUE_LECTORES in vb.bloques_para((muestra,)), entrada
+
+
+# == K · lo que la cadena de `continue` dejaba salir sin pedir nada (`TD-1951`, `TD-1952`) ========================
+#: Los nombres largos van en constantes, no como literal dentro de un `in`: este archivo nombra módulos de la
+#: aplicación, así que un literal de ocho caracteres o más dentro de una comparación `in` crearía una fijación de
+#: texto y movería el documento del coste de integración. Es el mismo mecanismo que esta serie mide (`TD-1953`).
+ARNES_QUE_FIJA = "test_transitional_retirement_analysis.py"
+DOCUMENTO_SIN_GENERADOR = "docs/PHASE4_PRESSURE_ROUTING.md"
+GUARDA_DE_LA_CIFRA = "test_phase4_pressure_view.py"
+
+
+def test_k1_un_arnes_que_fija_un_literal_pide_la_guarda_de_los_dos_documentos_que_mueve():
+    """Las dos direcciones. Antes, cualquier `test_*` salía del selector sin pedir nada más que las regresiones."""
+    pedidos = vb.bloques_para((ARNES_QUE_FIJA,), (ARNES_QUE_FIJA,))
+    assert vb.dd.fija_literales(ARNES_QUE_FIJA)["fija"] is True
+    for documento in vb.DOCUMENTOS_QUE_MUEVE_UNA_FIJACION:
+        assert vb.GUARDA_DE[documento] in pedidos, (documento, pedidos)
+    razones = [r for grupo in pedidos.values() for r in grupo]
+    assert any(vb.RAZON_FIJACION in r for r in razones), razones
+    # y ayer no lo pedía: el selector congelado no conoce la regla
+    ayer = vb.bloques_para_anterior((ARNES_QUE_FIJA,), (ARNES_QUE_FIJA,))
+    assert set(pedidos) - set(ayer), (sorted(pedidos), sorted(ayer))
+
+
+def test_k1_control_un_arnes_que_NO_fija_nada_no_pide_el_bloque():
+    """El contraste que hace no vacuo lo anterior: si lo pidiera cualquier `test_*`, no distinguiría nada."""
+    inventado = "test_un_arnes_que_no_existe.py"
+    assert vb.dd.fija_literales(inventado)["fija"] is False
+    pedidos = vb.bloques_para((inventado,), (inventado,))
+    assert set(pedidos) == {vb.BLOQUE_REGRESIONES}, pedidos
+
+
+def test_k2_los_dos_documentos_que_mueve_una_fijacion_estan_medidos_y_son_los_que_leen_fijaciones():
+    medido = vb.dd.FIJACION_MEDIDA
+    assert vb.DOCUMENTOS_QUE_MUEVE_UNA_FIJACION == tuple(sorted(medido["un_arnes_que_fija_un_literal_mueve"]))
+    assert len(vb.DOCUMENTOS_QUE_MUEVE_UNA_FIJACION) == 2, vb.DOCUMENTOS_QUE_MUEVE_UNA_FIJACION
+    assert medido["de_cuantos"] == 18 and medido["medido_el"] and medido["como"] and medido["cuidado"]
+    # y cada uno es un documento generado real, con su guarda en un bloque
+    for documento in vb.DOCUMENTOS_QUE_MUEVE_UNA_FIJACION:
+        assert documento in vb.dd.GENERADOS and vb.GUARDA_DE[documento] in vb.BLOQUES
+    # la sonda trivial sigue midiendo cero, y ahora sobre los dieciocho: las dos sondas miden cosas distintas
+    assert vb.dd.CRECIMIENTO_MEDIDO["un_modulo_test_nuevo_mueve_de_los_dieciocho"] == ()
+
+
+def test_k3_un_documento_sin_generador_pide_la_guarda_donde_su_cifra_esta_escrita():
+    pedidos = vb.bloques_para((DOCUMENTO_SIN_GENERADOR,), ())
+    assert vb.BLOQUE_DOCUMENTOS in pedidos, pedidos
+    razones = [r for grupo in pedidos.values() for r in grupo]
+    assert any(vb.RAZON_CIFRA_EN_UNA_PRUEBA in r for r in razones), razones
+    # y el archivo donde la cifra vive también lo pide, porque tocarlo mueve la otra mitad de la comparación
+    assert vb.BLOQUE_DOCUMENTOS in vb.bloques_para((GUARDA_DE_LA_CIFRA,), ())
+    # ayer, una ruta de `docs/` que no fuera un documento generado salía por `continue`
+    assert vb.BLOQUE_DOCUMENTOS not in vb.bloques_para_anterior((DOCUMENTO_SIN_GENERADOR,), ())
+
+
+def test_k3_control_otro_documento_de_docs_que_no_publica_ninguna_cifra_rederivada_no_lo_pide():
+    assert vb.BLOQUE_DOCUMENTOS not in vb.bloques_para(("docs/PHASE3_SHARED_COORDINATES.md",), ())
+
+
+def test_k4_la_guarda_de_la_cifra_esta_en_el_contenido_del_bloque_y_el_archivo_existe():
+    """`TD-866` pedía que ninguna guarda byte a byte quedara fuera de un bloque. Ésta no se descubre por AST."""
+    assert GUARDA_DE_LA_CIFRA in vb.CONTENIDO[vb.BLOQUE_DOCUMENTOS], vb.CONTENIDO[vb.BLOQUE_DOCUMENTOS]
+    assert pathlib.Path(GUARDA_DE_LA_CIFRA).is_file()
+    for documento, dato in vb.dd.MEDIDOS_EN_UNA_PRUEBA.items():
+        assert pathlib.Path(documento).is_file(), documento
+        assert dato["fijada_en"].split("::")[0] in vb.CONTENIDO[vb.BLOQUE_DOCUMENTOS], dato

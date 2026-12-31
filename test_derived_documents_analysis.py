@@ -435,6 +435,29 @@ CRECIMIENTO_MEDIDO = {
     "medido_el": "2026-12-31",
     "como": ("se anade un modulo a la raiz, se regenera cada documento y se compara su digesto con el de antes; la "
              "sonda se borra y los generadores se recargan"),
+    # `TD-1952`: el alcance de la medicion de arriba eran los CUATRO indicadores dinamicos, no los dieciocho. Repetida
+    # sobre los dieciocho, el resultado es el mismo y ahora cubre lo que la frase dice.
+    "un_modulo_test_nuevo_mueve_de_los_dieciocho": (),
+    "alcance": "los dieciocho documentos regenerables, medido el 2026-12-31",
+}
+
+#: Lo que mide la sonda HONESTA: un arnés que cumple las dos condiciones de `text_pins` --nombra el archivo de un
+#: módulo de la aplicación y comprueba un literal de ocho caracteres o más de dentro de una de sus funciones--.
+#: Es la pregunta que la sonda trivial no hacía, y la respuesta es distinta: **dos** de los dieciocho se mueven.
+#:
+#: Son exactamente los dos cuyos generadores leen las fijaciones: el del coste de integración, que publica cuántos
+#: sitios están en el nivel de los bytes fijados, y el del criterio de enrutado, que las cruza en su tabla.
+FIJACION_MEDIDA = {
+    "un_arnes_que_fija_un_literal_mueve": ("docs/PHASE3_INTEGRATION_COST.md", "docs/PHASE5_ROUTING_PRIORITY.md"),
+    "de_cuantos": 18,
+    "medido_el": "2026-12-31",
+    "como": ("se elige midiendo un sitio del censo que hoy no esta fijado y un literal largo de dentro de su propia "
+             "funcion, se escribe un arnes que nombra ese modulo y comprueba ese literal, se regenera cada documento "
+             "y se compara su digesto con el de antes; la sonda se borra y los generadores se recargan"),
+    "cuidado": ("la medicion compara el texto GENERADO antes y despues, asi que cualquier entrada de un generador que "
+                "cambie durante la corrida sale como un falso positivo. La primera corrida dio tres porque esta misma "
+                "linea escribio cuatro entradas en el registro de deuda mientras corria, y el generador de la "
+                "reconciliacion sucesora cuenta sus encabezados; repetida sobre un arbol quieto, da dos"),
 }
 
 
@@ -934,3 +957,43 @@ def fijacion_de_un_arnes_nuevo(documentos=None, root: str | pathlib.Path | None 
     return {"sonda": SONDA_DE_FIJACION, "fija": f"{modulo} :: {literal}",
             "se_mueven": tuple(sorted(d for d in antes if antes[d] != despues[d])),
             "no_se_mueven": tuple(sorted(d for d in antes if antes[d] == despues[d]))}
+
+
+# == 12 · hasta dónde llega el censo, medido y no prometido ========================================================
+def cobertura_del_censo(root: str | pathlib.Path | None = None) -> dict:
+    """Cuántos documentos de `docs/` cubre cada registro, y cuántos quedan fuera. La cota de `TD-1951`, con cifra.
+
+    No pretende decir cuáles **deberían** estar: dice cuántos hay, cuántos tienen guarda declarada y cuántos un arnés
+    nombra **por su ruta** y además lee archivos, que es el conjunto donde una guarda de sincronización puede
+    esconderse. El resto queda declarado como **incompleto por construcción**: una cifra en un documento y un entero
+    en una prueba se parecen a cualquier otro par de números, y no hay forma mecánica de distinguirlos sin falsos
+    positivos.
+    """
+    base = pathlib.Path(root or RAIZ)
+    documentos = sorted(p.name for p in (base / "docs").glob("*.md"))
+    nombrados_y_leidos: dict = {}
+    for ruta in sorted(base.glob("test_*.py")):
+        texto = ruta.read_text(encoding="utf-8", errors="replace")
+        try:
+            arbol = ast.parse(texto)
+        except SyntaxError:                                     # pragma: no cover - hoy no hay ninguno
+            continue
+        rutas = {n.value for n in ast.walk(arbol) if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                 and n.value.startswith("docs/") and n.value.endswith(".md")}
+        if not rutas or not _lee_un_archivo(arbol):
+            continue
+        for nombrada in rutas:
+            nombrados_y_leidos.setdefault(nombrada, []).append(ruta.name)
+    declarados = set(GENERADOS) | set(MEDIDOS_EN_UNA_PRUEBA)
+    fuera = tuple(sorted(d for d in nombrados_y_leidos if d not in declarados and "*" not in d))
+    return {
+        "documentos_en_docs": len(documentos),
+        "con_generador_declarado": len(GENERADOS),
+        "en_el_segundo_registro": len(MEDIDOS_EN_UNA_PRUEBA),
+        "nombrados_por_ruta_y_leidos": len(nombrados_y_leidos),
+        "fuera_de_los_dos_registros": len(fuera),
+        "cuales_fuera": fuera,
+        "limite": ("no es una lista de huecos: es la COTA donde una guarda de sincronizacion puede esconderse. La "
+                   "mayoria de esos arneses leen un documento para comprobar que una frase esta, no para compararlo "
+                   "byte a byte, y distinguirlos pide leer cada uno"),
+    }

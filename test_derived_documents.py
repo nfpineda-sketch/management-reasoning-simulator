@@ -518,3 +518,39 @@ def test_j3_el_arbol_de_un_commit_se_materializa_entero_y_no_es_el_de_hoy():
     assert ESTE_MODULO_DE_ANALISIS in propios
     # el mismo commit dos veces es el mismo directorio: se materializa una vez
     assert dd.base_tree(cabeza.stdout.strip(), str(ROOT)) is arbol
+
+
+def test_j4_ninguna_sonda_de_medicion_quedo_en_el_arbol_ni_esta_versionada():
+    """Lo que falló de verdad: un `git add -A` durante la ventana de la sonda la dejó versionada (`TD-1952`).
+
+    La sonda es un `test_*` que FIJA un literal, así que versionarla mueve el documento del coste de integración y
+    deja roja una guarda que este encargo tiene prohibido tocar. Se comprueba en las dos direcciones: que no está en
+    el árbol de trabajo y que git no la sigue.
+    """
+    import subprocess
+
+    nombres = (dd.SONDA_DE_FIJACION, "test_zz_sonda_de_crecimiento.py", "zz_sonda_de_crecimiento.py")
+    for nombre in nombres:
+        assert not (ROOT / nombre).exists(), nombre
+    seguidos = subprocess.run(["git", "ls-files"] + list(nombres), cwd=str(ROOT), capture_output=True, text=True)
+    assert seguidos.returncode == 0, seguidos.stderr
+    assert seguidos.stdout.strip() == "", seguidos.stdout
+    # y git las ignora, de modo que el proximo `add -A` no las puede recoger
+    for nombre in nombres:
+        comprobado = subprocess.run(["git", "check-ignore", nombre], cwd=str(ROOT), capture_output=True, text=True)
+        assert comprobado.returncode == 0, (nombre, "no esta en .gitignore")
+
+
+def test_i4_la_cobertura_del_censo_tiene_cifra_y_declara_su_cota():
+    """`TD-1951`: cuánto cubre cada registro y cuánto queda fuera, medido sobre el árbol y no prometido."""
+    medido = dd.cobertura_del_censo()
+    assert medido["con_generador_declarado"] == len(dd.GENERADOS)
+    assert medido["en_el_segundo_registro"] == len(dd.MEDIDOS_EN_UNA_PRUEBA)
+    assert medido["documentos_en_docs"] > medido["nombrados_por_ruta_y_leidos"]
+    # la cota existe y no es cero: decir que el censo está completo sería falso
+    assert medido["fuera_de_los_dos_registros"] > 0
+    assert len(medido["cuales_fuera"]) == medido["fuera_de_los_dos_registros"]
+    assert all(nombre.startswith("docs/") for nombre in medido["cuales_fuera"])
+    # y ninguno de los declarados sale en la cota: los dos registros y la cota son disjuntos
+    assert set(medido["cuales_fuera"]) & (set(dd.GENERADOS) | set(dd.MEDIDOS_EN_UNA_PRUEBA)) == set()
+    assert medido["limite"]

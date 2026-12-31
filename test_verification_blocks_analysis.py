@@ -85,6 +85,14 @@ CONTENIDO = {
     BLOQUE_REGRESIONES: ("run_regressions.py",),
 }
 
+# `TD-1951`: la guarda de un documento **sin generador**, cuya cifra vive en una aserción. No se descubre por AST
+# --no hay ninguna comparación con un `render()`-- y por eso no estaba en ningún bloque: su rojo decía «una aserción
+# falló» y nadie sabía que había un documento detrás. Encarece el bloque (ese archivo tarda ~160 s), y ése es
+# exactamente el precio de que la guarda esté en un bloque: es lo que `TD-866` pedía.
+CONTENIDO[BLOQUE_DOCUMENTOS] = tuple(dict.fromkeys(
+    CONTENIDO[BLOQUE_DOCUMENTOS]
+    + tuple(sorted({dato["fijada_en"].split("::")[0] for dato in dd.MEDIDOS_EN_UNA_PRUEBA.values()}))))
+
 # Las dos guardas curriculares que el censo de documentos derivados sitúa en el bloque curricular y que no estaban
 # en su contenido: la lista de verificación de documentos y el puente de captura del Management Trace.
 CONTENIDO[BLOQUE_CURRICULAR] = tuple(dict.fromkeys(
@@ -146,6 +154,10 @@ GUARDA_DE = {documento: dato["bloque"] for documento, dato in dd.GENERADOS.items
 #: Los documentos que el crecimiento del árbol mueve, medido: por eso **éstos** sí piden el bloque del censo.
 MUEVE_EL_CENSO = tuple(sorted(dd.CRECIMIENTO_MEDIDO["un_modulo_raiz_nuevo_mueve"]))
 
+#: Los documentos que una FIJACIÓN DE TEXTO mueve, medido con la sonda honesta de `TD-1952` y no supuesto: son los
+#: dos cuyos generadores leen las fijaciones. Se leen del censo, no se escriben aquí.
+DOCUMENTOS_QUE_MUEVE_UNA_FIJACION = tuple(sorted(dd.FIJACION_MEDIDA["un_arnes_que_fija_un_literal_mueve"]))
+
 RAZON_MODULO_RAIZ = "anade o quita un modulo raiz: mueve el censo de 369"
 RAZON_GENERADO = "es un documento generado: se compara byte a byte con su generador"
 RAZON_GUARDA_PROPIA = "su guarda byte a byte vive en este bloque, no en el caro"
@@ -162,6 +174,15 @@ RAZON_GENERADOR = "es el generador de un documento publicado: su documento queda
 RAZON_REGISTRO_LEIDO = "un generador lee este registro y publica su conteo"
 RAZON_MATRIZ = "es una matriz de integracion generada: se compara byte a byte con su generador"
 RAZON_MUEVE_EL_CENSO = "mide el arbol entero: crece con cualquier modulo raiz nuevo, de la linea que sea"
+#: `TD-1952`: la razón que faltaba. Un arnés que nombra el archivo de un módulo de la aplicación y comprueba un
+#: literal de ocho caracteres o más de dentro de él crea una FIJACIÓN DE TEXTO sobre la función donde ese literal
+#: aparece. Antes, cualquier ruta `test_*` salía del selector por `continue` sin pedir nada, porque la sonda de
+#: crecimiento había medido que «un módulo `test_*` nuevo no mueve ningún documento»: cierto para la sonda, que no
+#: abre nada ni comprueba nada, y falso para los arneses que de verdad se escriben.
+RAZON_FIJACION = "fija el texto de un modulo de la aplicacion: mueve un documento generado que cuenta fijaciones"
+#: `TD-1951`: un documento de `docs/` que **no** es generado también salía por `continue`. Si su cifra se rederiva en
+#: una prueba, tocarlo exige correr esa prueba, porque nada más compara las dos.
+RAZON_CIFRA_EN_UNA_PRUEBA = "publica una cifra que una prueba rederiva, y no tiene generador que lo sincronice"
 #: `TD-850` y `TD-864`: la razón del sexto bloque.
 RAZON_LECTOR = "declara o consume un lector del laboratorio: hay que comprobarlo dentro de una sesion real"
 RAZON_PANTALLA_DEL_REGISTRO = "dibuja o almacena el registro determinista: su lectura en pantalla se mide aparte"
@@ -276,6 +297,26 @@ def bloques_para(rutas, nuevas=()) -> dict:
             pedir(GUARDA_DE[documento], f"{ruta} -> {documento}: {razon}")
             if documento in MUEVE_EL_CENSO:
                 pedir(BLOQUE_CENSO, f"{ruta} -> {documento}: {RAZON_MUEVE_EL_CENSO}")
+
+    # `TD-1952`: un arnés que fija el texto de un módulo de la aplicación. Es una ADICION y va fuera de la cadena de
+    # `continue`, porque la cadena deja salir a cualquier `test_*` sin pedir nada. Los documentos que una fijación
+    # mueve están MEDIDOS con una sonda que sí fija (`dd.fijacion_de_un_arnes_nuevo`), no supuestos.
+    for ruta in rutas:
+        if ruta in INOCUAS or not dd.fija_literales(ruta)["fija"]:
+            continue
+        for documento in DOCUMENTOS_QUE_MUEVE_UNA_FIJACION:
+            pedir(GUARDA_DE[documento], f"{ruta} -> {documento}: {RAZON_FIJACION}")
+            if documento in MUEVE_EL_CENSO:
+                pedir(BLOQUE_CENSO, f"{ruta} -> {documento}: {RAZON_MUEVE_EL_CENSO}")
+
+    # `TD-1951`: un documento publicado cuya cifra vive en una aserción, y el archivo donde esa cifra está escrita.
+    for ruta in rutas:
+        if ruta in INOCUAS:
+            continue
+        if (ruta not in dd.MEDIDOS_EN_UNA_PRUEBA
+                and ruta not in {d["fijada_en"].split("::")[0] for d in dd.MEDIDOS_EN_UNA_PRUEBA.values()}):
+            continue
+        pedir(BLOQUE_DOCUMENTOS, f"{ruta}: {RAZON_CIFRA_EN_UNA_PRUEBA}")
 
     # El sexto bloque: el censo de lectores y las siete comprobaciones en una sesion real. Es una ADICION, como
     # las cinco clases del mandato de cierre, y por eso va fuera de la cadena de `continue`.

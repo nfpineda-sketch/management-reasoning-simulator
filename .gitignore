@@ -22,3 +22,10 @@ local-data/
 .claude/skills/*
 !.claude/skills/verificar-y-entregar/
 !.claude/skills/ux-antes-despues/
+
+# Sondas temporales de medicion: `test_derived_documents_analysis.crecimiento_del_arbol()` y
+# `fijacion_de_un_arnes_nuevo()` las escriben en la raiz y las borran en `finally`. Un `git add -A` en esa ventana
+# las commitea: paso una vez (TD-1952) y el arnes nuevo ahora lo comprueba.
+test_zz_sonda_de_crecimiento.py
+test_zz_sonda_de_fijacion.py
+zz_sonda_de_crecimiento.py
