@@ -40,12 +40,20 @@
         "not faltan"
       ],
       "every_failure_blocks": true,
-      "how_many_block": 17,
+      "how_many_block": 21,
       "needs_more_than_the_marker": [
         "test_candidate_lab.py::test_f4_the_shadow_findings_are_shown_and_never_hidden",
         "test_phase12_gi_matrix.py::test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion",
         "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado",
         "test_integration_state_report.py::test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha"
+      ],
+      "needs_the_line_that_wrote_the_pin": [
+        "test_phase4_pressure_view.py::test_b1_el_lote_es_el_subconjunto_de_menor_riesgo_del_orden_publicado"
+      ],
+      "repaired_here": [
+        "test_phase5_routing_priority.py::test_d1_el_documento_publicado_es_el_que_su_funcion_genera",
+        "test_phase5_routing_priority.py::test_d3_la_huella_cubre_lo_que_la_tabla_ensena_y_no_la_version_del_codigo",
+        "test_integration_cost.py::test_k1_el_documento_es_byte_por_byte_lo_que_la_medida_produce"
       ],
       "why_the_record": [
         "_count(suite.get(\"failures\")) == 0",
@@ -98,11 +106,11 @@
           "from": "la recolección del verificador",
           "have_it": true,
           "value": {
-            "digest": "c4341dae2f0ea902f70a75bd820d6ae8bb5a9aacf3cdf669c04dc7c1ed939091",
+            "digest": "8f8b6b63308a44d2bd75cf058ef704f03ebdce79f01629461ef188e17da10829",
             "files": 820,
             "note": "recolección, no ejecución: es la lista contra la que se cuenta al final. 820 archivos y no 822 porque `test_eighth_marker_probe.py` y el propio arnés de análisis no declaran ninguna prueba, y el manifiesto cuenta los archivos que aportan identificadores",
             "on_branch": "phase-14-eighth-requirements",
-            "tests": 21428
+            "tests": 21430
           }
         },
         "regressions": {
@@ -171,6 +179,11 @@
         "DEMONSTRATION_AND_DEVELOPMENT_HAVE_SEPARATED": [
           "test_deployment_runbook.py::test_g1_los_archivos_que_el_runbook_cita_son_identicos_en_las_dos_ramas"
         ],
+        "GENERATED_DOCUMENT_OLDER_THAN_ITS_GENERATOR": [
+          "test_integration_cost.py::test_k1_el_documento_es_byte_por_byte_lo_que_la_medida_produce",
+          "test_phase5_routing_priority.py::test_d1_el_documento_publicado_es_el_que_su_funcion_genera",
+          "test_phase5_routing_priority.py::test_d3_la_huella_cubre_lo_que_la_tabla_ensena_y_no_la_version_del_codigo"
+        ],
         "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE": [
           "test_arrival_heart_rate_decomposition.py::test_e1_nada_de_esto_toca_el_nucleo_ni_la_autoridad",
           "test_authority_halted_by_candidate_lineage.py::test_a1_la_compuerta_no_concede_y_una_de_las_razones_es_el_linaje_candidato",
@@ -185,6 +198,9 @@
           "test_phase12_gi_matrix.py::test_d2_y_lo_unico_que_la_cierra_es_el_linaje",
           "test_phase12_gi_matrix.py::test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion",
           "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado"
+        ],
+        "PIN_AGAINST_A_BASE_COMMIT_THAT_THE_MEASUREMENT_MOVED": [
+          "test_phase4_pressure_view.py::test_b1_el_lote_es_el_subconjunto_de_menor_riesgo_del_orden_publicado"
         ],
         "SEALED_RECORD_OLDER_THAN_ITS_GENERATING_CODE": [
           "test_phase3_tone_review_records.py::test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_content_whatever_code_generated_its_provenance",
@@ -335,6 +351,46 @@
           "debt": "TD-1065",
           "marker_makes_it_green": false,
           "node": "test_deployment_runbook.py::test_g1_los_archivos_que_el_runbook_cita_son_identicos_en_las_dos_ramas",
+          "with_preview": "FAILED",
+          "without_preview": "FAILED"
+        },
+        {
+          "class": "GENERATED_DOCUMENT_OLDER_THAN_ITS_GENERATOR",
+          "debt": "TD-1905",
+          "marker_makes_it_green": false,
+          "node": "test_phase5_routing_priority.py::test_d1_el_documento_publicado_es_el_que_su_funcion_genera",
+          "pre_existing_at_the_base": true,
+          "repaired_here": true,
+          "with_preview": "FAILED",
+          "without_preview": "FAILED"
+        },
+        {
+          "class": "GENERATED_DOCUMENT_OLDER_THAN_ITS_GENERATOR",
+          "debt": "TD-1905",
+          "marker_makes_it_green": false,
+          "node": "test_phase5_routing_priority.py::test_d3_la_huella_cubre_lo_que_la_tabla_ensena_y_no_la_version_del_codigo",
+          "pre_existing_at_the_base": true,
+          "repaired_here": true,
+          "with_preview": "FAILED",
+          "without_preview": "FAILED"
+        },
+        {
+          "class": "GENERATED_DOCUMENT_OLDER_THAN_ITS_GENERATOR",
+          "debt": "TD-1905",
+          "marker_makes_it_green": false,
+          "node": "test_integration_cost.py::test_k1_el_documento_es_byte_por_byte_lo_que_la_medida_produce",
+          "pre_existing_at_the_base": true,
+          "repaired_here": true,
+          "with_preview": "FAILED",
+          "without_preview": "FAILED"
+        },
+        {
+          "class": "PIN_AGAINST_A_BASE_COMMIT_THAT_THE_MEASUREMENT_MOVED",
+          "debt": "TD-1905",
+          "marker_makes_it_green": false,
+          "node": "test_phase4_pressure_view.py::test_b1_el_lote_es_el_subconjunto_de_menor_riesgo_del_orden_publicado",
+          "pre_existing_at_the_base": true,
+          "repaired_here": false,
           "with_preview": "FAILED",
           "without_preview": "FAILED"
         }
@@ -652,7 +708,10 @@
       "of_those_failures": {
         "a_human_decision_has_to_close": 4,
         "a_run_can_close": 9,
-        "need_more_than_the_marker_a_reversible_repair": 4
+        "how_many": 21,
+        "need_more_than_the_marker_a_reversible_repair": 4,
+        "needs_the_line_that_wrote_the_pin": 1,
+        "repaired_here_by_regenerating_a_generated_document": 3
       },
       "subject": "PHASE2_AMENDMENT_8",
       "the_certification_block_is_empty": true,
@@ -669,8 +728,10 @@
         "TD-1065": "actualizar `demo-estable` y la huella que el runbook nombra --un despliegue-- o decidir que el runbook describa otra cabeza."
       },
       "the_only_number_that_is_not_there_yet": {
+        "and_that_is_the_number_to_beat": true,
         "failures": 17,
-        "has_to_be": 0
+        "has_to_be": 0,
+        "the_newer_completed_run_gives": 21
       },
       "the_record_is_bound": true,
       "what_is_NOT_missing": [
@@ -710,19 +771,19 @@
       "declarations": "653a19b8035c55a71042f2a1d8beff073d7678163dff837557beece8733bf619",
       "runtime_shadow.py": "c229f07584a0a393c9b9b4b8fb5c2cb7a10a6c7a14d8a2c6ec261703f8287979",
       "runtime_shadow_evidence.py": "2180f1cd7517510c41fe543ae1fc509858a738e349d0f134445a8191b37a0d15",
-      "test_eighth_certification_requirements_analysis.py": "7cd2eaab9dcab3b76dbbe92c6803ec47e92ebe60f60420bb8395d032a402dc81",
+      "test_eighth_certification_requirements_analysis.py": "576c68e1ee6e1aa0d9d9185d2498267ee8052e15e458797a4eb3826ccc06f723",
       "test_eighth_marker_probe.py": "16dc9c53efa4542fcedb35d7e5d36cbed50dcf8468ccf43ebb200a85080daadf",
       "verificacion.py": "4fb51e5151839b567dec507296663fd2aad5228a574d7e9a73414970cdbb5412"
     },
-    "generating_code_fingerprint": "39e0bbc52e2d01dc09d269019b44ab8401e175f63a102f11eb9dd9c502dfd810",
+    "generating_code_fingerprint": "af98c8c9067aa489ca2e93e3621ee555c82cd1fb44f59e29f420c54f17a7d0a2",
     "grant_id": null,
     "record_id": "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1",
     "record_schema_version": 1,
-    "source_data_digest": "73f6abaab63cf9d653a478f0279c7c7529d17f11490569eaadfd925fa7b0227c",
+    "source_data_digest": "c5d9f37fe06894b8d2ee06cfd30d7264c44797aa0f2894b563be58d6b87cbc91",
     "source_snapshot_id": null,
     "supersedes": null
   },
-  "record_digest": "38f066899b5048dadd2d43e6671d248303b3bec7b322ea246a45cfd3aa4fc459",
+  "record_digest": "c2cb6b166fdfa422dcfb0173be018a3b34fb24bbbd9d2edc3066713128ebf80e",
   "record_id": "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1",
   "subject": "PHASE2_AMENDMENT_8",
   "subject_status_now": "CANDIDATE",

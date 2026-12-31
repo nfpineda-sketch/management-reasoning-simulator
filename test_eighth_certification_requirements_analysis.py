@@ -289,6 +289,12 @@ STALE_SEALED_RECORD = "SEALED_RECORD_OLDER_THAN_ITS_GENERATING_CODE"
 #: La demostración y el desarrollo se separaron. Cerrarlo es un despliegue o una decisión docente sobre qué cabeza
 #: describe el runbook.
 DEPLOYMENT_DIVERGENCE = "DEMONSTRATION_AND_DEVELOPMENT_HAVE_SEPARATED"
+#: Un documento GENERADO que ya no es byte a byte lo que su generador produce. El propio mensaje de la prueba dice el
+#: remedio: regenerarlo con su función, nunca a mano. Es mecánico y reversible, y aquí se hizo.
+STALE_GENERATED_DOCUMENT = "GENERATED_DOCUMENT_OLDER_THAN_ITS_GENERATOR"
+#: Un pin contra un commit base que la medición movió. Cambiar un pin es cambiar lo que una prueba afirma, así que
+#: es de la línea que lo escribió.
+AGED_PIN = "PIN_AGAINST_A_BASE_COMMIT_THAT_THE_MEASUREMENT_MOVED"
 
 CI_RUN_READ = "52964842784"
 CI_CANDIDATE_READ = "d20bc296edac842f9490c2e7d3edca235ad3182b"
@@ -345,6 +351,21 @@ LONG_TAIL = (
     {"node": "test_deployment_runbook.py::test_g1_los_archivos_que_el_runbook_cita_son_identicos_en_las_dos_ramas",
      "without_preview": "FAILED", "with_preview": "FAILED", "class": DEPLOYMENT_DIVERGENCE,
      "marker_makes_it_green": False, "debt": "TD-1065"},
+    # Las CUATRO que la lectura de 17 no contenía y que la corrida 52972980227 sobre `aeee4918` --el padre de la base
+    # de esta rama-- sí trae: 21 fallas, no 17. Las cuatro fallan TAMBIÉN sin la vista previa y se comprobaron
+    # idénticas sobre un árbol limpio en `7acd9ec7`, así que son previas y no de esta línea.
+    {"node": "test_phase5_routing_priority.py::test_d1_el_documento_publicado_es_el_que_su_funcion_genera",
+     "without_preview": "FAILED", "with_preview": "FAILED", "class": STALE_GENERATED_DOCUMENT,
+     "marker_makes_it_green": False, "pre_existing_at_the_base": True, "repaired_here": True, "debt": "TD-1905"},
+    {"node": "test_phase5_routing_priority.py::test_d3_la_huella_cubre_lo_que_la_tabla_ensena_y_no_la_version_del_codigo",
+     "without_preview": "FAILED", "with_preview": "FAILED", "class": STALE_GENERATED_DOCUMENT,
+     "marker_makes_it_green": False, "pre_existing_at_the_base": True, "repaired_here": True, "debt": "TD-1905"},
+    {"node": "test_integration_cost.py::test_k1_el_documento_es_byte_por_byte_lo_que_la_medida_produce",
+     "without_preview": "FAILED", "with_preview": "FAILED", "class": STALE_GENERATED_DOCUMENT,
+     "marker_makes_it_green": False, "pre_existing_at_the_base": True, "repaired_here": True, "debt": "TD-1905"},
+    {"node": "test_phase4_pressure_view.py::test_b1_el_lote_es_el_subconjunto_de_menor_riesgo_del_orden_publicado",
+     "without_preview": "FAILED", "with_preview": "FAILED", "class": AGED_PIN,
+     "marker_makes_it_green": False, "pre_existing_at_the_base": True, "repaired_here": False, "debt": "TD-1905"},
 )
 
 #: Cómo se vuelve a medir la cola larga, para que nadie tenga que creerse la tabla. Un archivo por proceso, que es
@@ -389,6 +410,9 @@ def blocking() -> dict:
         "needs_more_than_the_marker": tuple(item["node"] for item in LONG_TAIL
                                             if item["class"] == NEGATIVE_CONTROL
                                             and not item["marker_makes_it_green"]),
+        "repaired_here": tuple(item["node"] for item in LONG_TAIL if item.get("repaired_here")),
+        "needs_the_line_that_wrote_the_pin": tuple(item["node"] for item in LONG_TAIL
+                                                   if item["class"] == AGED_PIN),
     }
 
 
@@ -436,8 +460,8 @@ def stale_records_measured() -> dict:
 MANIFEST_COMMAND = ("python3.11 -c \"import sys,pathlib; "
                     "sys.path.insert(0,'.claude/skills/verificar-y-entregar/scripts'); import verificacion as v; "
                     "print(v.manifiesto(pathlib.Path('.'), 'test_*.py'))\"")
-MANIFEST_MEASURED = {"on_branch": BRANCH, "tests": 21428, "files": 820,
-                     "digest": "c4341dae2f0ea902f70a75bd820d6ae8bb5a9aacf3cdf669c04dc7c1ed939091",
+MANIFEST_MEASURED = {"on_branch": BRANCH, "tests": 21430, "files": 820,
+                     "digest": "8f8b6b63308a44d2bd75cf058ef704f03ebdce79f01629461ef188e17da10829",
                      "note": ("recolección, no ejecución: es la lista contra la que se cuenta al final. 820 archivos y "
                               "no 822 porque `test_eighth_marker_probe.py` y el propio arnés de análisis no declaran "
                               "ninguna prueba, y el manifiesto cuenta los archivos que aportan identificadores")}
@@ -457,6 +481,20 @@ LAST_RUN_MEASURED = {
     "fallen_workers": 0, "consolidation_problems": 0,
     "preview": "PHASE2_AMENDMENT_8",
     "runner": "ubuntu-24.04, CPython 3.11.18 (el entorno de referencia)",
+}
+
+
+#: La corrida COMPLETADA más reciente del momento de este informe, sobre `aeee4918`, que es el PADRE de la base de
+#: esta rama. Da 21, no 17: las cuatro de más fallan también sin la vista previa y se comprobaron idénticas sobre un
+#: árbol limpio en `7acd9ec7`.
+NEWER_RUN_MEASURED = {
+    "ci_run": "52972980227", "candidate": "aeee4918", "fragments": 4,
+    "tests": 21669, "failures": 21, "errors": 0, "skipped": 67,
+    "manifest": {"expected": 21394, "seen": 21394, "missing": 0, "duplicated": 0, "unexpected": 0},
+    "the_four_the_earlier_reading_did_not_have": ("test_phase5_routing_priority.py", "test_integration_cost.py",
+                                                  "test_phase4_pressure_view.py"),
+    "all_four_fail_without_the_preview_too": True,
+    "verified_on_a_clean_base_tree": "7acd9ec7",
 }
 
 
@@ -528,11 +566,16 @@ def the_answer() -> dict:
         "what_is_missing": ("UNA corrida de nivel 3 con la vista previa, sobre un candidato inmutable, con 0 fallas "
                             "y 0 errores y el manifiesto cerrado; y luego escribir ese resultado en el bloque "
                             "`certification` del registro. Todo lo demás que el precedente exige ya está medido."),
-        "the_only_number_that_is_not_there_yet": {"failures": LAST_RUN_MEASURED["failures"], "has_to_be": 0},
+        "the_only_number_that_is_not_there_yet": {"failures": LAST_RUN_MEASURED["failures"], "has_to_be": 0,
+                                                  "the_newer_completed_run_gives": NEWER_RUN_MEASURED["failures"],
+                                                  "and_that_is_the_number_to_beat": True},
         "of_those_failures": {
+            "how_many": len(LONG_TAIL),
             "a_run_can_close": len(block["closed_by_a_run"]),
             "a_human_decision_has_to_close": len(block["closed_by_a_human_decision"]),
             "need_more_than_the_marker_a_reversible_repair": len(block["needs_more_than_the_marker"]),
+            "repaired_here_by_regenerating_a_generated_document": len(block["repaired_here"]),
+            "needs_the_line_that_wrote_the_pin": len(block["needs_the_line_that_wrote_the_pin"]),
         },
         "the_human_decisions_named": ({
             "TD-1064 / TD-1059": ("sellar un registro SUCESOR de PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json y "
