@@ -68,7 +68,10 @@ def test_b1_el_nucleo_tiene_la_casilla_y_su_propia_documentacion_dice_que_nadie_
 def test_b2_el_lector_candidato_rellena_la_casilla_desde_el_caso_y_apagado_no_toca_nada():
     import clinical_core.state as st
     adaptador = __import__("runtime_shadow_families").adapter_for("gi_bleed")
-    anclas = adaptador.anchors("gi_bleed_57m", adaptador.witness)
+    # `TD-960`: aqui iba `adaptador.witness` --el `classmethod`, SIN llamar--, que no es un punto ni un
+    # adaptador. `anchors()` no leia el punto, asi que corria en verde. El punto comprometido da las MISMAS
+    # anclas, medido byte a byte antes de tocarlo.
+    anclas = adaptador.anchors("gi_bleed_57m", __import__("runtime_shadow_families").COMMITTED)
     assert anclas.reference_preload_fraction is None            # hoy nadie la declara
     mismo = hm.anchors_with_the_declared_deficit(anclas, caso(LIMB), PERFIL, enabled=False)
     assert mismo is anclas                                      # apagado: EL MISMO objeto, no una copia igual
@@ -81,7 +84,10 @@ def test_b2_el_lector_candidato_rellena_la_casilla_desde_el_caso_y_apagado_no_to
 def test_b3_el_euvolemico_queda_POR_ENCIMA_de_la_llegada_en_la_curva():
     """Un paciente que llega con déficit tiene que sentarse MÁS ABAJO que su propio euvolémico. Signo, no magnitud."""
     adaptador = __import__("runtime_shadow_families").adapter_for("gi_bleed")
-    anclas = adaptador.anchors("gi_bleed_57m", adaptador.witness)
+    # `TD-960`: aqui iba `adaptador.witness` --el `classmethod`, SIN llamar--, que no es un punto ni un
+    # adaptador. `anchors()` no leia el punto, asi que corria en verde. El punto comprometido da las MISMAS
+    # anclas, medido byte a byte antes de tocarlo.
+    anclas = adaptador.anchors("gi_bleed_57m", __import__("runtime_shadow_families").COMMITTED)
     llegada = dv.arrival_preload(anclas, PERFIL)
     for case_id in (LIMB, CHEST):
         referencia = hm.reference_preload_fraction(llegada, hm.declared_deficit_fraction(caso(case_id)), PERFIL)
@@ -93,7 +99,10 @@ def test_b4_es_la_inversa_EXACTA_de_la_cuenta_del_nucleo_y_no_una_aproximacion()
     """Si el núcleo vuelve a calcular el déficit desde la referencia, sale el número del caso."""
     import dataclasses
     adaptador = __import__("runtime_shadow_families").adapter_for("gi_bleed")
-    anclas = adaptador.anchors("gi_bleed_57m", adaptador.witness)
+    # `TD-960`: aqui iba `adaptador.witness` --el `classmethod`, SIN llamar--, que no es un punto ni un
+    # adaptador. `anchors()` no leia el punto, asi que corria en verde. El punto comprometido da las MISMAS
+    # anclas, medido byte a byte antes de tocarlo.
+    anclas = adaptador.anchors("gi_bleed_57m", __import__("runtime_shadow_families").COMMITTED)
     for case_id in (LIMB, CHEST):
         con = hm.anchors_with_the_declared_deficit(anclas, caso(case_id), PERFIL, enabled=True)
         devuelto = dv.arrival_volume_deficit(con, PERFIL)
@@ -172,7 +181,10 @@ def test_d4_la_sangre_y_el_cristaloide_no_cuestan_lo_mismo_contra_un_deficit():
 @pytest.mark.parametrize("case_id", [LIMB, CHEST])
 def test_e1_el_unico_parametro_no_cambia_el_signo_de_ninguna_respuesta(case_id):
     adaptador = __import__("runtime_shadow_families").adapter_for("gi_bleed")
-    anclas = adaptador.anchors("gi_bleed_57m", adaptador.witness)
+    # `TD-960`: aqui iba `adaptador.witness` --el `classmethod`, SIN llamar--, que no es un punto ni un
+    # adaptador. `anchors()` no leia el punto, asi que corria en verde. El punto comprometido da las MISMAS
+    # anclas, medido byte a byte antes de tocarlo.
+    anclas = adaptador.anchors("gi_bleed_57m", __import__("runtime_shadow_families").COMMITTED)
     llegada = dv.arrival_preload(anclas, PERFIL)
     medido = hm.sensitivity(caso(case_id), PERFIL, llegada)
     assert medido["declared"] and medido["monotonic"] and medido["all_above_arrival"]

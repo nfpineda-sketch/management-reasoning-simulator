@@ -101,7 +101,12 @@ def test_c1_una_trayectoria_reconstruida_es_identica_canal_por_canal():
     from clinical_core import integration as ig
     adaptador = fam.adapter_for("hypoglycemia")
     caso = sorted(adaptador.cases)[0]
-    punto = adaptador.witness
+    # *[2026-12-31, `TD-961`]* Aquí iba `punto = adaptador.witness`, que en esta familia **no** es una fábrica sino el
+    # NOMBRE de su testigo (`'CENTER_REFERENCE'`, una cadena), y se entregaba a `anchors` y a `profile` como si fuera
+    # el nombre del punto. No lo es. Corría en verde porque la coerción lo convertía en el punto medio antes de que la
+    # regla lo viera y porque `profile()` de esta familia no lee el punto. Medido en el árbol base antes de tocarlo:
+    # con el nombre del testigo y con el punto comprometido, los 61 estados son **idénticos**.
+    punto = fam.COMMITTED
     anclas = adaptador.anchors(caso, punto)
     perfil = adaptador.profile(punto)
     originales = (hy.GlycaemicFall("p5-d", 0.08),)

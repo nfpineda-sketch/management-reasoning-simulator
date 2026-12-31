@@ -213,12 +213,22 @@ def test_a1_las_tres_cifras_se_recomprueban_aqui_y_no_se_copian():
 #: Los nombres que **no** son puntos declarados, con los que se prueba la guarda. `CENTER_REFERENCE` es el que el
 #: defecto pasaba de verdad; los otros cuatro cubren mayúsculas, vacío y una mayúscula de más.
 NOT_POINT_NAMES = ("CENTER_REFERENCE", "LOW", "HIGH", "", "Upper")
-#: El censo medido el 2026-12-31 de **dónde** muerde la guarda, por adaptador registrado y por llamada. Muerde donde el
-#: punto **elige un valor**, que es donde el resolvedor se alcanza: `writers()` en las cuatro familias cuyos escritores
-#: lo leen, y `profile()` en `gi_bleed`, que tiene su propia guarda. En las cinco restantes el nombre se **ignora**
-#: porque nada en ellas lo lee, y eso queda declarado como residuo (`TD-922`) en vez de pasar por protegido.
-GUARD_BITES = {"writers": ("acs", "asthma", "pulmonary_edema", "pulmonary_embolism"), "profile": ("gi_bleed",)}
-IGNORES_THE_NAME = ("anaphylaxis", "bradycardia", "hypoglycemia", "opioid", "pneumonia")
+#: El censo de **dónde** muerde la guarda, por adaptador registrado y por llamada.
+#:
+#: *[2026-12-31, `TD-960`: **las diez familias y las tres llamadas**. Antes de centralizar, este censo decía que la
+#: guarda mordía sólo en 5 de los 30 cruces --`writers()` en las cuatro familias cuyos escritores leen el punto, y
+#: `profile()` en `gi_bleed`, que tenía su propia guarda-- y que en cinco familias el nombre se **ignoraba** porque
+#: nada en ellas lo leía. Eso era el residuo que `TD-922` dejó abierto, y el mandato del 2026-12-31 lo cerró con la
+#: frontera común (`runtime_shadow_families.require_point`): la validación ya no vive en el resolvedor, sino en las
+#: cuarenta llamadas de los diez adaptadores. `IGNORES_THE_NAME` queda **vacío**, y el censo que lo reemplaza es más
+#: fuerte, no más flojo. Las tres cifras de `TD-862` (53 / 10 / 25) no se tocaron: `test_a1` las recomprueba igual.]*
+GUARD_BITES = {"anchors": ("acs", "anaphylaxis", "asthma", "bradycardia", "gi_bleed", "hypoglycemia", "opioid",
+                           "pneumonia", "pulmonary_edema", "pulmonary_embolism"),
+               "writers": ("acs", "anaphylaxis", "asthma", "bradycardia", "gi_bleed", "hypoglycemia", "opioid",
+                           "pneumonia", "pulmonary_edema", "pulmonary_embolism"),
+               "profile": ("acs", "anaphylaxis", "asthma", "bradycardia", "gi_bleed", "hypoglycemia", "opioid",
+                           "pneumonia", "pulmonary_edema", "pulmonary_embolism")}
+IGNORES_THE_NAME = ()
 
 
 def _accepts(adapter, call: str, name) -> bool:
@@ -235,18 +245,19 @@ def _accepts(adapter, call: str, name) -> bool:
 def test_a2_la_guarda_que_cerro_el_defecto_sigue_fallando_cerrado_donde_el_punto_elige_un_valor():
     """El control que debe disparar, y **dónde** dispara, medido en vez de afirmado en general.
 
-    La guarda vive en el resolvedor (`_point_index`), así que muerde exactamente donde el nombre del punto **elige un
-    valor**. Esta prueba fija ese censo: si una familia dejara de rechazar, o empezara a leer el punto sin rechazarlo,
-    lo dice en vez de pasar por protegida.
+    *[`TD-960`]* La guarda ya no vive sólo en el resolvedor (`_point_index`), donde mordía nada más que allí donde el
+    nombre del punto **elegía un valor**: vive en la **frontera común de los adaptadores**, así que muerde en las diez
+    familias y en las tres llamadas. Esta prueba fija ese censo: si una familia dejara de rechazar, lo dice en vez de
+    pasar por protegida. `test_adapter_point_contract.py` mide lo mismo por categoría y con los controles negativos.
     """
     assert fam.POINT_NAMES == (fam.COMMITTED, "lower", "midpoint", "upper"), fam.POINT_NAMES
     for call, families in GUARD_BITES.items():
         bites = tuple(sorted(family for family, adapter in fam.REGISTERED_ADAPTERS.items()
                              if not any(_accepts(adapter, call, name) for name in NOT_POINT_NAMES)))
         assert bites == tuple(sorted(families)), (call, bites)
-    # Las cinco que ignoran el nombre en las TRES llamadas: hoy es inerte, y por eso se declara.
+    # Las que ignoran el nombre en las TRES llamadas: **ninguna** desde que la frontera es común (`TD-960`).
     ignores = tuple(sorted(family for family, adapter in fam.REGISTERED_ADAPTERS.items()
-                           if all(_accepts(adapter, call, name)
+                           if any(_accepts(adapter, call, name)
                                   for call in ("profile", "writers", "anchors") for name in NOT_POINT_NAMES)))
     assert ignores == IGNORES_THE_NAME, ignores
     # Y el punto declarado no levanta nada en ninguna de las tres llamadas de ninguna familia.

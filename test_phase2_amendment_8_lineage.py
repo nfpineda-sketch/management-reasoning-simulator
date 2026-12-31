@@ -200,7 +200,7 @@ def test_c1_el_curso_de_los_dos_pacientes_es_IDENTICO_al_del_arbol_sin_esta_etap
         adaptador = rsf.ADAPTERS["gi_bleed"].witness("CENTER_REFERENCE")
         salida = []
         for case_id in adaptador.cases:
-            trayectoria = integration.run(adaptador.anchors(case_id, "CENTER_REFERENCE"), (), 60,
+            trayectoria = integration.run(adaptador.anchors(case_id, rsf.COMMITTED), (), 60,
                                           adaptador.profile(rsf.COMMITTED))
             salida.append({"case_id": case_id, "digest": trayectoria.digest(),
                            "derived": [str(fila) for fila in trayectoria.derived()],

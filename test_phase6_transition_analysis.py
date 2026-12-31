@@ -507,10 +507,13 @@ def adapters_that_run_a_course() -> dict:
     out = {}
     for name, adapter in sorted(rsf.REGISTERED_ADAPTERS.items()):
         case_id = list(adapter.cases)[0] if adapter.cases else None
-        take = getattr(adapter, "witness", None)
-        witness = take(getattr(adapter, "amendment_2_witness", None) or "CENTER_REFERENCE") if callable(take) else None
+        # *[2026-12-31, `TD-960`]* Aquí iba `adapter.anchors(case_id, witness)`, donde `witness` era **un adaptador**
+        # (`adapter.witness("CENTER_REFERENCE")`) en `gi_bleed` y en `opioid`, y `None` en los otros ocho: los DIEZ se
+        # medían con algo que no es un punto, y pasaba porque `anchors()` no lo leía. Lo que esta función mide es si
+        # el adaptador corre un curso, no qué punto corre, así que pide el **punto comprometido**. Medido: las diez
+        # respuestas son las mismas que antes.
         try:
-            adapter.anchors(case_id, witness)
+            adapter.anchors(case_id, rsf.COMMITTED)
         except NotImplementedError:
             out[name] = False
         except Exception as error:  # una causa distinta de la que se mide: se declara en vez de contarse como falsa
