@@ -87,7 +87,20 @@ def test_the_transaction_machinery_is_pressure_specific_exactly_where_the_record
                                "no_unresolved_boundary", "supported_management", "minute_reproducible", "no_legacy_arrest")
              if f'"{item}"' in inspect.getsource(authority.AuthorityTransaction.validate)]
     assert len(names) == 10
-    assert "tuple(self.domain) == AUTHORITY_DOMAIN" in inspect.getsource(authority.AuthorityTransaction.validate)
+    # ADAPTADO el 2026-12-31 (`TD-908`): la comprobación era un TROZO DE TEXTO del código, y `fb6703c9` (P10-01,
+    # `TD-652`) lo reescribió: el dominio ya no se compara con una tupla literal sino que pasa por dos funciones del
+    # registro --coherencia y admisibilidad--, y admitir un dominio no es autorizarlo. Lo que esta prueba quiere decir
+    # --que la maquinaria transaccional es ESPECÍFICA DE LA PRESIÓN-- se mide ahora en vez de leerse del texto, y en
+    # las dos direcciones: la presión pasa las dos puertas, un dominio ajeno no es admisible, y una presión incompleta
+    # ni siquiera es coherente. El nombre de las dos funciones se sigue exigiendo en la fuente, para que quitarlas se
+    # note.
+    fuente = inspect.getsource(authority.AuthorityTransaction.validate)
+    assert "domain_is_coherent(self.domain)" in fuente and "admissible_domain(self.domain)" in fuente
+    assert authority.AUTHORITY_DOMAIN == ("sbp", "dbp", "map")
+    assert authority.domain_is_coherent(authority.AUTHORITY_DOMAIN)[0] is True
+    assert authority.admissible_domain(authority.AUTHORITY_DOMAIN)[0] is True
+    assert authority.admissible_domain(("mental_status",))[0] is False, "un dominio ajeno no es admisible"
+    assert authority.domain_is_coherent(("sbp",))[0] is False, "una presión incompleta no es un dominio coherente"
 
 
 def test_the_readers_of_mental_status_are_exactly_the_recorded_modules():
@@ -101,8 +114,23 @@ def test_the_readers_of_mental_status_are_exactly_the_recorded_modules():
     assert set(review.MECHANISM_MODULES) <= set(now)
     mechanism = {name: now.pop(name) for name in review.MECHANISM_MODULES}
     recorded = READINESS["mental_status_consumers"]
-    assert {name: count for name, count in now.items() if name not in ("app.py", "trace_phase0.py")} == {name: count for name, count in recorded.items() if name not in ("app.py", "trace_phase0.py")}, (now, mechanism)
-    assert now["app.py"] == recorded["app.py"] + 2 and now["trace_phase0.py"] == recorded["trace_phase0.py"], (now, mechanism)
+    # ADAPTADO el 2026-12-31 (`TD-909`): tres diferencias más con el registro, medidas una a una y DECLARADAS aquí,
+    # porque el registro sellado no se reescribe. (1) `synthetic_case_generator.py` es un módulo nuevo que NOMBRA la
+    # palabra 6 veces, y lo hace para COMPONER el arribo de un caso candidato sintético --está entre sus cuatro
+    # categorías de arribo y compara el `observable` del borrador con el de su configuración--, no para leer el
+    # `mental_status` de un encuentro vivo; además, ese caso está marcado como no autorizado para residentes y ninguna
+    # pantalla puede abrirlo. (2) `runtime_shadow_families.py` pasa de 3 sitios a 8: son los lectores de sólo lectura
+    # que P11-01 y P13-07 añadieron a la capa de sombra, que repiten el insumo capturado y no escriben ningún canal.
+    # (3) `app.py` sigue con los +2 que ya estaban declarados. LO QUE IMPORTA Y NO SE MUEVE: el número de lectores
+    # EJECUTABLES del observable vivo, que es lo que el mandato protege y `test_phase3_dormant_guards` fija aparte.
+    DECLARADOS = {"app.py": 2, "runtime_shadow_families.py": 5, "synthetic_case_generator.py": 6}
+    aparte = tuple(DECLARADOS) + ("trace_phase0.py",)
+    assert {name: count for name, count in now.items() if name not in aparte} == {
+        name: count for name, count in recorded.items() if name not in aparte}, (now, mechanism)
+    for name, more in DECLARADOS.items():
+        assert now[name] == recorded.get(name, 0) + more, (name, now.get(name), recorded.get(name))
+    assert now["trace_phase0.py"] == recorded["trace_phase0.py"], (now, mechanism)
+    assert "synthetic_case_generator.py" not in recorded, "el módulo nuevo no estaba en el registro: por eso se declara"
     assert {"family_engine.py", "app.py", "management_trace_analysis.py", "image_consistency.py"} <= set(READINESS["mental_status_consumers"])
     engine = (ROOT / "family_engine.py").read_text(encoding="utf-8")
     assert "glucose_rescue.ORAL_SAFE_MENTAL" in engine and 'validation_state.get("observable", {}).get("mental_status")' in engine

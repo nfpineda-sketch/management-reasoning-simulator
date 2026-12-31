@@ -233,7 +233,17 @@ def test_h1_the_core_the_closed_region_the_human_review_and_every_earlier_record
     # PHASE2_AMENDMENT_3 (declared adaptation, 2026-11-17): THIS cycle produced no V2 candidate and opened no amendment, and that still holds of what it left. An Amendment 3 was opened LATER, by an explicit
     # faculty decision (FD-TONE-10) and for another purpose -- the common vascular tone: what exists under that name is that amendment's own record, which names that decision, and
     # norepinephrine lives only in the two core files that amendment owns.
-    assert not list(REVISION.glob("*V2*")), "no V2 candidate"
+    # ADAPTADO el 2026-12-31 (`TD-907`): el patrón `*V2*` era DEMASIADO ANCHO. Lo que esta línea prohíbe es que se
+    # fabricara un candidato V2 de FR-G --y eso lo sigue diciendo `fr_g_v2_candidate["generated"] is False`, y lo dice
+    # de lo medido, no del nombre de un archivo--. El único registro de `docs/revision/` cuyo nombre lleva «V2» es
+    # `PHASE13_HUMAN_REVIEW_PACKAGE_V2.json`, que es la segunda versión de un paquete de revisión de la Fase 13, de
+    # otra línea y de otro propósito, y no un candidato de ésta. Se declara por nombre y por tipo: cualquier OTRO
+    # archivo con «V2», o que ése dejara de ser lo que es, siguen poniendo la prueba roja.
+    con_v2 = sorted(path.name for path in REVISION.glob("*V2*"))
+    assert con_v2 == ["PHASE13_HUMAN_REVIEW_PACKAGE_V2.json"], con_v2
+    ajeno = json.loads((REVISION / con_v2[0]).read_text(encoding="utf-8"))
+    assert ajeno["record_type"] == "PHASE13_HUMAN_REVIEW_PACKAGE", ajeno["record_type"]
+    assert "CANDIDATE" not in ajeno["record_type"], ajeno["record_type"]
     third = sorted(path.name for path in list(REVISION.glob("*AMENDMENT_3*")) + list((ROOT / "docs").glob("*AMENDMENT_3*")))
     assert third == ["PHASE2_AMENDMENT_3.json", "PHASE2_AMENDMENT_3.md"] and "FD-TONE" in json.loads((REVISION / "PHASE2_AMENDMENT_3.json").read_text(encoding="utf-8"))["authorized"]
     named = sorted(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "clinical_core").rglob("*.py")) if "norepinephrine" in path.read_text(encoding="utf-8").lower())
