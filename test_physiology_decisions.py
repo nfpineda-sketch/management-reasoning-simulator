@@ -156,24 +156,37 @@ def test_b2_the_tone_ceiling_is_derived_from_the_core_and_not_chosen():
                 assert 0.0 <= signal <= 1.0, (demand, delivery, reserve, signal)
 
 
-def test_b3_the_two_new_channels_are_measured_over_the_ten_certified_runs(bands):
-    assert len(bands["per_case"]) == M["runs_measured"] == 10
-    assert sum(row["minutes"] for row in bands["per_case"].values()) == M[
-        "minutes_measured_across_the_ten_runs"] == 610
+def test_b3_the_two_new_channels_are_measured_over_the_certified_runs(bands):
+    # ADAPTADO el 2026-12-31 (TD-870): 10 -> 15 corridas y 610 -> 915 minutos, por el censo de ACS de TD-597. El
+    # total de minutos deja de ser un literal y se DERIVA del censo (61 por corrida, que es lo que no cambió), que es
+    # la raíz del defecto: una cifra fijada contra un conjunto que puede crecer. Lo que esta prueba protege es lo
+    # mismo y sigue mordiendo igual: que los cuatro canales cubran TODOS los minutos medidos, sin un solo minuto
+    # fuera de banda.
+    assert len(bands["per_case"]) == M["runs_measured"] == 15
+    minutos = sum(row["minutes"] for row in bands["per_case"].values())
+    assert minutos == M["minutes_measured_across_the_certified_runs"] == 915
+    assert {row["minutes"] for row in bands["per_case"].values()} == {61}, bands["per_case"]
+    assert minutos == 61 * len(bands["per_case"]), "el total es el censo por los minutos de cada corrida"
     for channel in pd.CHANNELS:
-        # Los cuatro canales cubren los 610 minutos: un minuto sin pulso quedaría fuera del cronotrópico, y ninguno
-        # de los diez lo tiene. Si alguno lo tuviera, esta cifra lo diría en vez de pasar.
-        assert sum(bands["minutes_by_band"][channel].values()) == 610, channel
+        # Los cuatro canales cubren los 915 minutos: un minuto sin pulso quedaría fuera del cronotrópico, y ninguna
+        # de las quince lo tiene. Si alguna lo tuviera, esta cifra lo diría en vez de pasar.
+        assert sum(bands["minutes_by_band"][channel].values()) == minutos, channel
 
 
-def test_b4_the_tone_channel_is_inert_in_eight_of_the_ten_runs_and_neutral_in_the_live_family(bands):
+def test_b4_the_tone_channel_is_inert_in_fourteen_of_the_fifteen_runs_and_neutral_in_the_live_family(bands):
     """La medición que importa para MECH-D1 y para FAM-D1 a la vez, y llega **medida**: el canal del tono sólo mueve
-    el tono en dos corridas, y en la familia con autoridad viva su ganancia vale 0, así que allí el canal **no modela
+    el tono en una corrida, y en la familia con autoridad viva su ganancia vale 0, así que allí el canal **no modela
     compensación ninguna** -- exactamente como la reserva de extracción en 1,0."""
-    assert bands["minutes_by_band"][pd.TONE_CHANNEL][pd.COMPENSATED_WITH_LOAD] == M["minutes_of_tone_effort"] == 118
-    assert len(bands["runs_with_tone_effort"]) == M["runs_with_tone_effort"] == 2
-    assert bands["runs_with_tone_effort"] == ("acs/acs_70f_left_main",
-                                              "pulmonary_embolism/pulmonary_embolism_61m")
+    # ADAPTADO el 2026-12-31 (TD-870): de «2 de 10» a «1 de 15», y 118 -> 59 minutos. La corrida que SALE no la quita
+    # el censo: es `acs/acs_70f_left_main`, que tenía esfuerzo de tono cuando el adaptador devolvía una referencia
+    # fija de la Fase 2 con `arrival_delivery_ratio` 0,34 y `pump_reserve` 0,5, y no lo tiene desde que ancla el
+    # arribo del paciente (1,0 y 1,0). Los 118 minutos eran 59 reales + 59 de esa sonda. La afirmación que esta
+    # prueba existe para proteger -- que el canal del tono está inerte en casi todas y NEUTRO en la familia con
+    # autoridad viva -- sale reforzada, no debilitada, y las dos corridas de GI siguen siendo las mismas.
+    assert bands["minutes_by_band"][pd.TONE_CHANNEL][pd.COMPENSATED_WITH_LOAD] == M["minutes_of_tone_effort"] == 59
+    assert len(bands["runs_with_tone_effort"]) == M["runs_with_tone_effort"] == 1
+    assert bands["runs_with_tone_effort"] == ("pulmonary_embolism/pulmonary_embolism_61m",)
+    assert len(bands["per_case"]) - len(bands["runs_with_tone_effort"]) == 14, "inerte en catorce de las quince"
     assert len(bands["runs_where_the_tone_channel_models_no_compensation"]) == M[
         "runs_where_the_tone_channel_models_no_compensation"] == 2
     assert bands["runs_where_the_tone_channel_models_no_compensation"] == ("gi_bleed/gi_bleed_57m",
@@ -200,9 +213,15 @@ def test_b6_the_tone_channel_is_downstream_of_the_extraction_compensation_not_pa
     EFECTIVO -- el que la reserva de extracción no cubrió -- y no la razón demanda/entrega. El tono no es una segunda
     compensación en paralelo a la extracción: está **aguas abajo** de ella, y es un llamador de la misma definición
     única de déficit, no una segunda fuente."""
+    # ADAPTADO el 2026-12-31 (TD-870): 2 -> 8 corridas de carga compensada; las seis que entran son las de ACS, que
+    # el censo de TD-597 añadió y que compensan con margen (esfuerzo de extracción 0,111111111 y déficit 0,0 en las
+    # seis). El HALLAZGO que esta prueba protege se comprueba ahora en ocho corridas en vez de dos y es el mismo en
+    # todas: el canal del tono TIENE capacidad (0,5) y gasta CERO mientras la extracción cubre.
     runs = bands["runs_with_compensated_extraction_load"]
-    assert len(runs) == M["runs_with_compensated_extraction_load"] == 2
-    assert runs == ("pulmonary_edema/pulmonary_edema_58m", "pulmonary_embolism/pulmonary_embolism_33f")
+    assert len(runs) == M["runs_with_compensated_extraction_load"] == 8
+    assert runs == ("acs/acs_48m_wellens", "acs/acs_52m_de_winter", "acs/acs_54m_inferior",
+                    "acs/acs_61m_posterior", "acs/acs_66f_nonst", "acs/acs_70f_left_main",
+                    "pulmonary_edema/pulmonary_edema_58m", "pulmonary_embolism/pulmonary_embolism_33f")
     for key, row in bands["the_tone_spends_nothing_while_the_extraction_covers"].items():
         assert row["extraction_effort_max"] > 0.0, key
         assert row["extraction_deficit_max"] == 0.0, key
@@ -221,10 +240,15 @@ def test_c1_within_a_channel_three_of_the_four_are_one_degree_of_freedom_and_one
         held, checked = within[channel]["identity_effort_plus_remaining_equals_the_capacity"].split("/")
         assert held == checked and int(checked) > 0, (channel, within[channel])
         assert within[channel]["verdict"] == pd.ONE_DEGREE_OF_FREEDOM, channel
+    # ADAPTADO el 2026-12-31 (TD-870): el denominador pasa de 610 a 915 por el censo, y se DERIVA en vez de
+    # escribirse, que es la raíz del defecto. Los dos veredictos no se tocan y el hueco de la precarga sigue siendo
+    # exactamente el de las dos corridas de GI: 915 - 795 = 120, los mismos 120 minutos de antes.
+    minutos = M["minutes_measured_across_the_certified_runs"]
     assert within[pd.TONE_CHANNEL]["identity_effort_plus_remaining_equals_the_capacity"] == (
-        f"{M['tone_identity_minutes_held']}/610")
+        f"{M['tone_identity_minutes_held']}/{minutos}")
     assert within[pd.PRELOAD_CHANNEL]["identity_effort_plus_remaining_equals_the_capacity"] == (
-        f"{M['preload_identity_minutes_held']}/610")
+        f"{M['preload_identity_minutes_held']}/{minutos}")
+    assert minutos - M["preload_identity_minutes_held"] == M["minutes_of_a_preload_deficit"] == 120
     assert within[pd.PRELOAD_CHANNEL]["largest_gap"] == M["largest_preload_identity_gap"] == 0.087412966
     assert within[pd.PRELOAD_CHANNEL]["verdict"] == pd.BELOW_ITS_ARRIVAL
 
@@ -242,7 +266,11 @@ def test_c2_across_channels_three_of_the_six_pairs_dissociate_and_the_others_can
             assert row["verdict"] == pd.NO_DISSOCIATION_OBSERVED, key
             assert row["minutes_one_is_exhausted_while_the_other_has_reserve"] == 0, key
     exhausted = separable["minutes_each_channel_is_exhausted_with_effort"]
-    assert exhausted[pd.EXTRACTION_CHANNEL] == M["minutes_the_extraction_channel_is_exhausted_with_effort"] == 122
+    # ADAPTADO el 2026-12-31 (TD-870): 122 -> 61. No lo mueve el censo: los 122 eran 61 de
+    # `pulmonary_embolism_61m` + 61 de la referencia fija de la Fase 2 que el adaptador de ACS devolvía antes de
+    # TD-597. Lo que la cifra sostiene -- que sólo el canal de extracción llega a su techo con esfuerzo y los otros
+    # tres nunca -- es idéntico, y los tres ceros de la línea siguiente no se movieron.
+    assert exhausted[pd.EXTRACTION_CHANNEL] == M["minutes_the_extraction_channel_is_exhausted_with_effort"] == 61
     for channel in (pd.CHRONOTROPIC_CHANNEL, pd.TONE_CHANNEL, pd.PRELOAD_CHANNEL):
         assert exhausted[channel] == M["minutes_the_other_three_channels_are_exhausted_with_effort"] == 0, channel
     assert separable["why_some_pairs_show_no_dissociation"]
@@ -321,8 +349,14 @@ def test_d4_in_the_pulmonary_embolism_they_do_differ_and_by_how_much(comparison)
     assert heavy["k1_is_at_its_ceiling_in_every_minute"] is True
     assert len(comparison["runs_where_the_two_agree_in_every_minute"]) == M[
         "runs_where_k1_and_k3_agree_in_every_minute"] == 7
-    assert len(comparison["runs_where_the_two_differ"]) == M["runs_where_k1_and_k3_differ"] == 3
-    assert len(comparison["runs_where_k1_is_saturated"]) == M["runs_where_k1_is_saturated"] == 2
+    # ADAPTADO el 2026-12-31 (TD-870): las que difieren pasan de 3 a 8 -- entran las cinco corridas de ACS que el
+    # censo de TD-597 añadió, y la sexta ya estaba -- y las saturadas de 2 a 1, porque la que estaba saturada era la
+    # referencia fija de la Fase 2 y no `acs_70f_left_main`. Las que COINCIDEN en todos los minutos siguen siendo 7 y
+    # las mismas 7, que es la afirmación que esta prueba comparte con `test_d3`; las dos corridas de embolia, que son
+    # de lo que la prueba habla, no movieron ni un minuto ni una brecha.
+    assert len(comparison["runs_where_the_two_differ"]) == M["runs_where_k1_and_k3_differ"] == 8
+    assert len(comparison["runs_where_k1_is_saturated"]) == M["runs_where_k1_is_saturated"] == 1
+    assert comparison["runs_where_k1_is_saturated"] == ("pulmonary_embolism/pulmonary_embolism_61m",)
 
 
 def test_d5_the_sensitivity_gate_with_its_two_controls(comparison):
@@ -333,21 +367,25 @@ def test_d5_the_sensitivity_gate_with_its_two_controls(comparison):
     * **el control de discriminación**: la glucosa, una cantidad común que ninguna de las tres lecturas lee. Si se
       moviera, la sonda estaría disparando con cualquier perturbación.
 
-    Y entre los dos, el resultado: **K3 no se mueve con nada**, en ninguno de los 610 minutos; K1 se mueve con el tono
+    Y entre los dos, el resultado: **K3 no se mueve con nada**, en ninguno de los 915 minutos; K1 se mueve con el tono
     y con la precarga donde la rampa no está saturada.
     """
+    # ADAPTADO el 2026-12-31 (TD-870): los cuatro totales de minutos se duplican largo (366 -> 732, 120 -> 480,
+    # 488 -> 854, 240 -> 600) porque el censo pasó de 10 a 15 corridas. Los DOS controles de la compuerta, que es lo
+    # que esta prueba protege, dan exactamente lo mismo: el que debe disparar dispara (> 0) y el de discriminación
+    # sigue en 0, igual que el 0 de K3 con cualquier cosa y el 0 de perturbaciones rechazadas por el núcleo.
     moved_by_demand = sum(row["minutes_each_reading_moves"]["oxygen_demand"][pd.K1_READING]
                           for row in comparison["per_case"].values())
     assert moved_by_demand > 0, "el control que debe disparar no disparó: la sonda no detecta nada"
     assert comparison["minutes_any_reading_moves_with_the_discrimination_control"] == M[
         "minutes_any_reading_moves_with_the_discrimination_control"] == 0
     assert comparison["minutes_k3_moves_with_anything"] == M["minutes_k3_moves_with_anything"] == 0
-    assert comparison["minutes_k1_moves_with_the_tone"] == M["minutes_k1_moves_with_the_tone"] == 366
-    assert comparison["minutes_k1_moves_with_the_preload"] == M["minutes_k1_moves_with_the_preload"] == 120
+    assert comparison["minutes_k1_moves_with_the_tone"] == M["minutes_k1_moves_with_the_tone"] == 732
+    assert comparison["minutes_k1_moves_with_the_preload"] == M["minutes_k1_moves_with_the_preload"] == 480
     totals = comparison["minutes_each_reading_moves_in_total"]
-    assert totals["oxygen_demand"][pd.K1_READING] == M["minutes_k1_moves_with_the_demand"] == 366
-    assert totals["T"][pd.AS_PUBLISHED] == M["minutes_the_published_reading_moves_with_the_tone"] == 488
-    assert totals["V"][pd.AS_PUBLISHED] == M["minutes_the_published_reading_moves_with_the_preload"] == 240
+    assert totals["oxygen_demand"][pd.K1_READING] == M["minutes_k1_moves_with_the_demand"] == 732
+    assert totals["T"][pd.AS_PUBLISHED] == M["minutes_the_published_reading_moves_with_the_tone"] == 854
+    assert totals["V"][pd.AS_PUBLISHED] == M["minutes_the_published_reading_moves_with_the_preload"] == 600
     assert all(value == 0 for value in totals[pd.DISCRIMINATION_CONTROL].values()), totals
     for row in comparison["per_case"].values():
         assert row["perturbations_the_core_refused"] == (), row
@@ -356,9 +394,12 @@ def test_d5_the_sensitivity_gate_with_its_two_controls(comparison):
 def test_d5b_the_zero_of_k3_is_structural_and_not_a_matter_of_step_size(comparison):
     """Y el 0 de `K3` **no** es un artefacto del tamaño del paso. `K3` lee un multiplicador **constante**, así que lo
     único que podría moverlo es la saturación arterial, y ni el tono ni la precarga la alcanzan: no la mueven en
-    **ninguno** de los 610 minutos. La misma perturbación **sí** mueve la capacidad convectiva, que es lo que `K1`
+    **ninguno** de los 915 minutos. La misma perturbación **sí** mueve la capacidad convectiva, que es lo que `K1`
     lee, así que la sonda no está inerte y la comprobación no es vacua.
     """
+    # ADAPTADO el 2026-12-31 (TD-870): 1220 -> 1830 comprobaciones, que son dos cantidades por minuto en 915 minutos
+    # en vez de 610, por el censo de TD-597. Se DERIVA del censo en vez de escribirse. Los dos resultados que la
+    # prueba protege no se mueven: la saturación arterial sigue sin moverse ni una vez y la capacidad convectiva sí.
     import test_shared_coordinates_analysis as shared
 
     saturation_moved, capacity_moved, checked = 0, 0, 0
@@ -378,7 +419,7 @@ def test_d5b_the_zero_of_k3_is_structural_and_not_a_matter_of_step_size(comparis
                     if now["convective_capacity"] != base["convective_capacity"]:
                         capacity_moved += 1
                     break
-    assert checked == 1220, checked
+    assert checked == 2 * M["minutes_measured_across_the_certified_runs"] == 1830, checked
     assert saturation_moved == 0, "el tono o la precarga movieron la saturación arterial: K3 podría verlos"
     assert capacity_moved > 0, "la sonda no movió la capacidad convectiva: no está midiendo nada"
     assert comparison["minutes_k3_moves_with_anything"] == 0
@@ -401,18 +442,26 @@ def test_d6_the_recommendation_recommends_without_choosing():
 def test_e1_the_k2_radius_gate_with_its_two_controls(radius):
     """LA SEGUNDA COMPUERTA NUEVA, con sus dos controles:
 
-    * **el que debe disparar**: la reserva de extracción misma, que mueve campos observables en cuatro de las diez
+    * **el que debe disparar**: la reserva de extracción misma, que mueve campos observables en tres de las quince
       corridas. Si no moviera ninguno, la sonda no estaría viendo nada;
     * **el de discriminación**: un campo del perfil que el propio núcleo declara **no leído** desde P2J-1. No mueve un
-      solo campo observable en ninguna de las diez corridas.
+      solo campo observable en ninguna de las quince corridas.
     """
+    # ADAPTADO el 2026-12-31 (TD-870): «4 de 10» -> «3 de 15», y los campos de la corrida de ACS de 8 a 0. Las dos
+    # cifras las mueve el MISMO hecho y no el censo: los 8 campos los movía la referencia fija de la Fase 2
+    # (`arrival_delivery_ratio` 0,34 · `pump_reserve` 0,5), y el paciente real `acs_70f_left_main` (1,0 · 1,0) no
+    # mueve ninguno, de modo que la cuarta corrida que disparaba era esa sonda. Los dos controles de la compuerta
+    # siguen dando lo que la hace una medición: el que debe disparar dispara en 3 corridas y el de discriminación
+    # sigue en 0, y las dos corridas de GI conservan sus 4 campos exactos con la presión fuera.
     assert len(radius["runs_where_the_reserve_moves_an_observable"]) == M[
-        "runs_where_moving_the_reserve_moves_an_observable"] == 4
+        "runs_where_moving_the_reserve_moves_an_observable"] == 3
+    assert radius["runs_where_the_reserve_moves_an_observable"] == (
+        "gi_bleed/gi_bleed_57m", "gi_bleed/gi_bleed_72f", "pulmonary_embolism/pulmonary_embolism_61m")
     assert radius["runs_where_the_negative_control_moves_an_observable"] == ()
     assert len(radius["runs_where_the_negative_control_moves_an_observable"]) == M[
         "runs_where_the_negative_control_moves_an_observable"] == 0
     moved = radius["observables_the_reserve_moves"]
-    assert len(moved["acs/acs_70f_left_main"]) == M["observable_fields_the_reserve_moves_in_the_acs_run"] == 8
+    assert len(moved["acs/acs_70f_left_main"]) == M["observable_fields_the_reserve_moves_in_the_acs_run"] == 0
     for case_id in ("gi_bleed/gi_bleed_57m", "gi_bleed/gi_bleed_72f"):
         assert len(moved[case_id]) == M["observable_fields_the_reserve_moves_in_each_gi_run"] == 4
         assert "respiratory_rate" in moved[case_id], "la FR es justamente el campo que la concesión no nombra"
@@ -568,20 +617,29 @@ def test_g4_the_coherence_check_is_not_the_scope_barrier_and_the_difference_is_d
 # -- 7 · TD-220: la contraprueba de reemplazo contra máximo -------------------------------------------------------------
 
 def test_h1_the_premise_the_debt_recorded_is_measured_and_it_is_wrong(counterproof):
-    """La deuda dice que «ninguna de las diez corridas certificadas» tiene un estado donde la cuenta del lactato sea la
-    mayor. Medido: lo tiene en **439** de los 488 minutos con fisiología ácido-base, y en ocho de las ocho corridas que
-    la declaran. La contraprueba no hay que inventarla."""
+    """La deuda dice que «ninguna de las corridas certificadas» tiene un estado donde la cuenta del lactato sea la
+    mayor. Medido: lo tiene en **425** de los 793 minutos con fisiología ácido-base, y en siete de las trece corridas
+    que la declaran. La contraprueba no hay que inventarla."""
+    # ADAPTADO el 2026-12-31 (TD-870): 488 -> 793 minutos con fisiología ácido-base (915 menos los 122 de las dos
+    # corridas de GI, que no la declaran: el mismo hueco de antes), 439 -> 425 minutos con la cuenta del lactato por
+    # delante, 47 -> 305 con la del ácido, y de 1 a 5 las corridas donde la del ácido es alguna vez la mayor. Las
+    # cinco son las de ACS y la razón está medida: su exceso de lactato de llegada es 0, mientras que la referencia
+    # fija de la Fase 2 que el adaptador devolvía antes de TD-597 declaraba 2,1. LA PREMISA DE LA DEUDA SIGUE SIENDO
+    # FALSA, que es lo único que esta prueba afirma, y por más corridas que antes: la cuenta del lactato es la mayor
+    # en 425 minutos certificados, y en esos 425 `derive` devuelve la del ácido y el máximo en 0 (medido aparte).
     assert counterproof["minutes_with_the_acid_base_physiology"] == M[
-        "minutes_with_the_acid_base_physiology"] == 488
+        "minutes_with_the_acid_base_physiology"] == 793
     assert counterproof["certified_minutes_where_the_lactate_account_is_the_greater"] == M[
-        "certified_minutes_where_the_lactate_account_is_the_greater"] == 439
+        "certified_minutes_where_the_lactate_account_is_the_greater"] == 425
     assert counterproof["certified_minutes_where_the_acid_account_is_the_greater"] == M[
-        "certified_minutes_where_the_acid_account_is_the_greater"] == 47
+        "certified_minutes_where_the_acid_account_is_the_greater"] == 305
     assert counterproof["verdict"] == pd.THE_CORE_ADMITS_IT
-    assert len(counterproof["runs_where_the_lactate_account_is_ever_the_greater"]) == 8
+    assert len(counterproof["runs_where_the_lactate_account_is_ever_the_greater"]) == 7
     assert len(counterproof["runs_where_the_acid_account_is_ever_the_greater"]) == M[
-        "runs_where_the_acid_account_is_ever_the_greater"] == 1
-    assert counterproof["runs_where_the_acid_account_is_ever_the_greater"] == ("acs/acs_70f_left_main",)
+        "runs_where_the_acid_account_is_ever_the_greater"] == 5
+    assert counterproof["runs_where_the_acid_account_is_ever_the_greater"] == (
+        "acs/acs_52m_de_winter", "acs/acs_54m_inferior", "acs/acs_61m_posterior", "acs/acs_66f_nonst",
+        "acs/acs_70f_left_main")
 
 
 def test_h2_the_constructed_probe_closes_the_hard_minute_where_the_acid_account_dominates(counterproof):
