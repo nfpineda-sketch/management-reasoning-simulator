@@ -344,7 +344,14 @@ def crossing(root: pathlib.Path | None = None, state=None, record=None) -> list:
     calls = execution_calls(record)
     per_encounter = record["calls"]
     layer = frozenset(runtime_shadow.LAYER_SOURCES)
-    literals = pinned_literals(base)
+    # *[2026-12-31, integración]* Las fijaciones de una medición que dice ser «sobre el commit base» tienen que salir
+    # DE ESE COMMIT. Pasarle `base` --el árbol de hoy-- contaba como fijados sitios que sólo fijan arneses que en ese
+    # commit no existen, y publicaba 23 donde el commit da 21 (los dos de más: `runtime_authority.py::_reassertion` y
+    # `family_engine.py::_pe_attributable`). No es un pin ni una tolerancia: la cifra pasa a salir entera del commit
+    # que la prueba declara medir, y el orden y la lista de elegibles son IDÉNTICOS con las dos lecturas, así que
+    # ninguna decisión tomada sobre esta tabla se revisa.
+    import test_derived_documents_analysis as _dd
+    literals = pinned_literals(_dd.base_tree(record["measured_on"], base))
     trees = {}
     rows = []
     for row in cost.classification(state):

@@ -391,7 +391,7 @@ RANGOS_RESERVADOS = {
     # sería reclamar números de otra línea. Partir no afloja nada, porque `problemas_de_asignacion()` exige lo mismo
     # de cada mitad. Aquí se reclamó la mitad **baja**, que es la que el encargo reservó.
     (1900, 1949): "phase-14-eighth-requirements",   # reclamado al abrir: TD-1900..TD-1903 son suyas
-    (1950, 1999): None,
+    (1950, 1999): "phase-14-dynamic-docs",   # reclamado al abrir: TD-1950..TD-1953 son suyas
     # `TD-2150`: el tramo de la Línea C — Mecanismos de la jornada del 2026-12-31, reservado por su encargo
     # (`TD-2150` a `TD-2249`) y reclamado en el mismo commit que abre su primera deuda, como el encargo exige. El
     # hueco entre el 2000 y el 2149 queda sin declarar a propósito: es de otras líneas de la misma tanda, y

@@ -54,8 +54,11 @@ import ast
 import functools
 import hashlib
 import importlib
+import io
 import pathlib
 import subprocess
+import tarfile
+import tempfile
 
 RAIZ = pathlib.Path(__file__).resolve().parent
 
@@ -302,7 +305,8 @@ DESCUBIERTAS_QUE_NO_SON_DOCUMENTOS = {
     #: segunda prueba, y excluirla no deja a ninguno de los dos sin guarda.
     "segunda_comparacion_de_un_documento_ya_declarado": (
         "test_curricular_evidence_class.py::test_g3_el_documento_anterior_dice_que_td_842_quedo_resuelta",
-        "test_eighth_certification_requirements.py::test_k1_los_dos_documentos_generados_son_byte_a_byte_los_que_sus_funciones_producen",
+        ("test_eighth_certification_requirements.py::"
+         "test_k1_los_dos_documentos_generados_son_byte_a_byte_los_que_sus_funciones_producen"),
     ),
     "bloque_de_un_registro_sellado": (
         "test_clinical_core_acs_migration.py::test_the_document_is_generated_from_the_record",
@@ -438,6 +442,29 @@ CRECIMIENTO_MEDIDO = {
     "medido_el": "2026-12-31",
     "como": ("se anade un modulo a la raiz, se regenera cada documento y se compara su digesto con el de antes; la "
              "sonda se borra y los generadores se recargan"),
+    # `TD-1952`: el alcance de la medicion de arriba eran los CUATRO indicadores dinamicos, no los dieciocho. Repetida
+    # sobre los dieciocho, el resultado es el mismo y ahora cubre lo que la frase dice.
+    "un_modulo_test_nuevo_mueve_de_los_dieciocho": (),
+    "alcance": "los dieciocho documentos regenerables, medido el 2026-12-31",
+}
+
+#: Lo que mide la sonda HONESTA: un arnés que cumple las dos condiciones de `text_pins` --nombra el archivo de un
+#: módulo de la aplicación y comprueba un literal de ocho caracteres o más de dentro de una de sus funciones--.
+#: Es la pregunta que la sonda trivial no hacía, y la respuesta es distinta: **dos** de los dieciocho se mueven.
+#:
+#: Son exactamente los dos cuyos generadores leen las fijaciones: el del coste de integración, que publica cuántos
+#: sitios están en el nivel de los bytes fijados, y el del criterio de enrutado, que las cruza en su tabla.
+FIJACION_MEDIDA = {
+    "un_arnes_que_fija_un_literal_mueve": ("docs/PHASE3_INTEGRATION_COST.md", "docs/PHASE5_ROUTING_PRIORITY.md"),
+    "de_cuantos": 18,
+    "medido_el": "2026-12-31",
+    "como": ("se elige midiendo un sitio del censo que hoy no esta fijado y un literal largo de dentro de su propia "
+             "funcion, se escribe un arnes que nombra ese modulo y comprueba ese literal, se regenera cada documento "
+             "y se compara su digesto con el de antes; la sonda se borra y los generadores se recargan"),
+    "cuidado": ("la medicion compara el texto GENERADO antes y despues, asi que cualquier entrada de un generador que "
+                "cambie durante la corrida sale como un falso positivo. La primera corrida dio tres porque esta misma "
+                "linea escribio cuatro entradas en el registro de deuda mientras corria, y el generador de la "
+                "reconciliacion sucesora cuenta sus encabezados; repetida sobre un arbol quieto, da dos"),
 }
 
 
@@ -695,3 +722,285 @@ LEIDOS_POR = {
     "docs/REGISTRO_DEUDA_TECNICA.md": ("docs/PHASE12_RECONCILIACION_SUCESORA.md",),
     "docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md": ("docs/PHASE12_RECONCILIACION_SUCESORA.md",),
 }
+
+
+# == 8 · la otra clase de desincronización: una cifra publicada que NO tiene generador ============================
+#: `TD-1951`. El censo de arriba descubre por AST las guardas de la forma «el publicado **es** lo que `render()`
+#: produce». Esa forma **no es la única** que sincroniza un documento con el árbol, y por eso el censo no las cubría
+#: a todas: hay documentos escritos a mano cuya única guarda es que **una prueba vuelve a derivar una cifra** y la
+#: compara con un entero escrito en la propia prueba. Si la cifra se mueve, el rojo no dice «el documento está
+#: desincronizado»: dice «una aserción falló», y nadie sabe que hay un documento detrás.
+#:
+#: No se pueden regenerar: **no tienen función de escritura**. Se buscó y no existe. Por eso van en un registro
+#: aparte y no en `GENERADOS`: declararlas ahí haría que `regenerar_todos()` prometiera algo que no puede hacer.
+#:
+#: Cada entrada dice: el documento, la cifra que publica, dónde está escrita esa misma cifra en una prueba, y de qué
+#: ÁRBOL sale la medición que la prueba rehace. Ese último campo es el que importa: una medición que dice «sobre el
+#: commit X» y lee el árbol de hoy envejece sola.
+MEDIDOS_EN_UNA_PRUEBA = {
+    "docs/PHASE4_PRESSURE_ROUTING.md": {
+        "cifra": "69 sitios en `N1_PANTALLA` del commit base 75c6d06",
+        "fijada_en": ("test_phase4_pressure_view.py::"
+                      "test_b1_el_lote_es_el_subconjunto_de_menor_riesgo_del_orden_publicado"),
+        "generador": None,
+        "arbol_de_la_medicion": "el commit base 75c6d06, entero, desde TD-1950",
+        "por_que_no_se_regenera": ("no tiene funcion de escritura: se busco en el arbol y no existe. El documento "
+                                   "esta escrito a mano y su cifra se vuelve a derivar en la prueba"),
+    },
+}
+
+
+# == 9 · de qué árbol sale una medición histórica: la contaminación que midió `TD-1950` ===========================
+#: Por qué una medición «sobre el commit base» tiene que salir **entera** de ese commit. No es purismo: `text_pins`
+#: y `pinned_literals` abren los `test_*.py` y `regression_*.py` del árbol que se les pasa, así que pasarles el
+#: árbol de HOY cruza el censo de un commit con los arneses de otro. Medido: con los arneses del commit base salen
+#: 21 sitios del censo con literal fijado y con los de hoy salen 23, y los dos de más los fijan arneses que **no
+#: existen en el commit base**.
+CONTAMINACION_DEL_ARBOL = (
+    "una medicion historica que lee los arneses de hoy no es historica: cualquier linea que anada un test_*.py que "
+    "abra un modulo de la aplicacion y compruebe un literal dentro de el mueve esa medicion, sin tocar nada suyo"
+)
+
+
+@functools.lru_cache(maxsize=None)
+def base_tree(commit: str, root: str | None = None) -> pathlib.Path:
+    """Los `.py` de la RAÍZ de `commit`, materializados en un directorio temporal. Sin red: `git archive`.
+
+    Es lo que hace falta para que una medición «sobre el commit base» salga entera de ese commit: `text_pins` y
+    `pinned_literals` necesitan un DIRECTORIO con los arneses, no un diccionario de fuentes.
+
+    Un `git archive` por commit, cacheado. El directorio es de sólo lectura para esta capa: nada escribe en él.
+    """
+    base = pathlib.Path(root or RAIZ)
+    listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", commit], cwd=str(base),
+                            capture_output=True, text=True)
+    assert listed.returncode == 0, listed.stderr
+    names = [name for name in listed.stdout.split() if name.endswith(".py") and "/" not in name]
+    assert names, commit
+    destino = pathlib.Path(tempfile.mkdtemp(prefix=f"mrs-arbol-{commit[:7]}-"))
+    archivo = subprocess.run(["git", "archive", commit, "--"] + names, cwd=str(base), capture_output=True)
+    assert archivo.returncode == 0, archivo.stderr[:400]
+    with tarfile.open(fileobj=io.BytesIO(archivo.stdout)) as paquete:
+        paquete.extractall(destino)
+    return destino
+
+
+def fija_literales(ruta: str, root: str | pathlib.Path | None = None) -> dict:
+    """Si tocar `ruta` --un arnés-- crea o quita una FIJACIÓN DE TEXTO, que es el mecanismo medido de `TD-1950`.
+
+    Un arnés fija texto cuando cumple las dos condiciones que `test_integration_cost_analysis.text_pins` exige:
+    nombra el archivo de un módulo de la aplicación (`abre`) y comprueba que un literal largo está dentro de algo
+    (`comprueba`). Las dos a la vez, porque una sola no fija nada.
+
+    Esto es lo que la sonda de crecimiento **no** veía: su módulo `test_*` de prueba no abre ningún módulo ni
+    comprueba ningún literal, así que medía que «un arnés nuevo no mueve ningún documento» y la conclusión era
+    cierta sólo para arneses triviales. `test_transitional_retirement_analysis.py` es el contraejemplo real.
+    """
+    base = pathlib.Path(root or RAIZ)
+    archivo = base / ruta
+    vacio = {"ruta": ruta, "es_un_arnes": False, "abre": (), "comprueba": 0, "fija": False}
+    if not (ruta.endswith(".py") and "/" not in ruta
+            and (ruta.startswith("test_") or ruta.startswith("regression_"))):
+        return vacio
+    if not archivo.exists():
+        return dict(vacio, es_un_arnes=True)
+    try:
+        arbol = ast.parse(archivo.read_text(encoding="utf-8", errors="replace"))
+    except SyntaxError:                                         # pragma: no cover - hoy no hay ninguno
+        return dict(vacio, es_un_arnes=True)
+    constantes = [nodo.value for nodo in ast.walk(arbol)
+                  if isinstance(nodo, ast.Constant) and isinstance(nodo.value, str)]
+    # El mismo conjunto que `text_pins` llama `sources`: `application_modules` --raíz, sin prefijo de prueba y sin
+    # `conftest`--. Se deriva por nombre y no se importa aquel arnés sólo por una lista.
+    modulos = {nombre for nombre in constantes
+               if nombre.endswith(".py") and "/" not in nombre and not nombre.startswith("test_")
+               and nombre != "conftest.py" and (base / nombre).exists()}
+    comprueba = [nodo for nodo in ast.walk(arbol)
+                 if isinstance(nodo, ast.Compare) and len(nodo.ops) == 1 and isinstance(nodo.ops[0], ast.In)
+                 and isinstance(nodo.left, ast.Constant) and isinstance(nodo.left.value, str)
+                 and len(nodo.left.value) >= 8]
+    return {"ruta": ruta, "es_un_arnes": True, "abre": tuple(sorted(modulos)), "comprueba": len(comprueba),
+            "fija": bool(modulos) and bool(comprueba)}
+
+
+# == 10 · la comprobación automática: UNA llamada que nombra el documento y su generador ==========================
+#: Lo que el mandato pide automatizar, en una sola línea. No es una tolerancia ni un pin: compara byte a byte y
+#: NOMBRA lo que hay que correr.
+COMPROBACION = "python3.11 -c \"import test_derived_documents_analysis as d; print(d.comprobar())\""
+
+
+def comprobar(root: str | pathlib.Path | None = None, *, documentos=None) -> dict:
+    """Qué documentos derivados están desincronizados hoy, con su generador y el paso que los arregla.
+
+    Es la llamada que va **después de cada integración**. Devuelve, sin ninguna tolerancia:
+
+      * `desincronizados`: documento -> generador, clase y el `python3.11 -c` que lo regenera;
+      * `conservados_por_ser_sellados`: los que NO se regeneran nunca, con la razón;
+      * `medidos_en_una_prueba`: los que no tienen generador y cuya cifra vive en una aserción;
+      * `no_se_pudieron_generar`: el generador reventó, con el error.
+
+    `ok` es verdadero sólo si no hay ninguno desincronizado y ninguno que no se pueda generar.
+    """
+    base = pathlib.Path(root or RAIZ)
+    rotos, fallaron = {}, {}
+    for documento in sorted(documentos or GENERADOS):
+        dato = GENERADOS[documento]
+        if dato["clase"] == MEDICION_SELLADA:
+            continue
+        estado = sincronia(documento)
+        if estado.get("error"):
+            fallaron[documento] = {"generador": dato["genera"], "error": estado["error"]}
+        elif estado["sincronizado"] is not True:
+            rotos[documento] = {
+                "generador": dato["genera"], "clase": dato["clase"], "guarda": dato["guarda"],
+                "bloque": dato["bloque"], "fuente": dato["fuente"],
+                "bytes_publicados": estado["bytes_publicados"], "bytes_generados": estado["bytes_generados"],
+                "regenerar_con": (f"python3.11 -c \"import test_derived_documents_analysis as d; "
+                                  f"print(d.regenerar('{documento}'))\""),
+            }
+    return {
+        "ok": not rotos and not fallaron,
+        "revisados": len([d for d in (documentos or GENERADOS) if GENERADOS[d]["clase"] != MEDICION_SELLADA]),
+        "desincronizados": rotos,
+        "conservados_por_ser_sellados": {d: GENERADOS[d]["por_que"] for d in NO_SE_REGENERAN},
+        "medidos_en_una_prueba": {d: dato["fijada_en"] for d, dato in MEDIDOS_EN_UNA_PRUEBA.items()},
+        "no_se_pudieron_generar": fallaron,
+        "arbol": str(base),
+        "como_se_arregla": REGENERACION,
+    }
+
+
+def dos_clases() -> dict:
+    """Las dos clases que `TD-868` manda separar, con la cifra de cada una y lo que pasa si se confunden.
+
+    Confundirlas falla en las DOS direcciones y por razones opuestas: tratar un indicador dinámico como una
+    medición sellada deja un documento obsoleto que nadie regenera; tratar una medición sellada como un indicador
+    dinámico **reescribe un registro**, que es lo que el contrato de versionado prohíbe.
+    """
+    selladas = {d: GENERADOS[d]["por_que"] for d in NO_SE_REGENERAN}
+    dinamicos = {d: GENERADOS[d]["fuente"] for d in indicadores_dinamicos()}
+    derivados = tuple(sorted(d for d, dato in GENERADOS.items()
+                             if dato["clase"] == DERIVADO_DE_ENTRADAS_DECLARADAS))
+    return {
+        "total_con_generador": len(GENERADOS),
+        "medicion_historica_sellada": {"cuantos": len(selladas), "cuales": selladas,
+                                       "se_regeneran": False,
+                                       "si_se_confunden": "regenerarlas REESCRIBE un registro sellado"},
+        "indicador_dinamico": {"cuantos": len(dinamicos), "cuales": dinamicos, "se_regeneran": True,
+                               "si_se_confunden": "no regenerarlos deja un documento obsoleto hasta la "
+                                                  "certificacion"},
+        "derivado_de_entradas_declaradas": {"cuantos": len(derivados), "cuales": derivados, "se_regeneran": True},
+        "sin_generador_y_medidos_en_una_prueba": {"cuantos": len(MEDIDOS_EN_UNA_PRUEBA),
+                                                  "cuales": tuple(sorted(MEDIDOS_EN_UNA_PRUEBA)),
+                                                  "se_regeneran": False,
+                                                  "por_que": "no tienen funcion de escritura"},
+    }
+
+
+# == 11 · la sonda honesta: un arnés que SÍ fija un literal ========================================================
+#: El arnés de prueba que `crecimiento_del_arbol(prefijo_de_prueba=True)` escribe no abre ningún módulo ni comprueba
+#: ningún literal, así que medía la pregunta equivocada: «¿un archivo `test_*` más mueve algo?» en vez de «¿un arnés
+#: como los que de verdad se escriben mueve algo?». La respuesta a la primera es no; la de la segunda la midió la
+#: realidad antes que esta capa, y es que sí.
+SONDA_DE_FIJACION = "test_zz_sonda_de_fijacion.py"
+
+
+def _sitio_sin_fijar(root: pathlib.Path) -> tuple:
+    """Un sitio del censo que hoy NO está fijado, y un literal largo de dentro de su función. Medido, no elegido.
+
+    Devuelve `(módulo, literal)`. Sirve para escribir una sonda que fija exactamente un sitio más, que es lo que un
+    arnés nuevo hace sin querer.
+    """
+    import test_integration_cost_analysis as cost
+
+    fuentes = cost.application_modules(root)
+    fijados = set(cost.text_pins(fuentes, root))
+    for sitio in cost.classification(cost.world(root)):
+        if sitio["site"] in fijados:
+            continue
+        fuente = fuentes[sitio["module"]]
+        arbol = ast.parse(fuente)
+        definiciones = cost._definitions(arbol)
+        for nodo in ast.walk(arbol):
+            if not (isinstance(nodo, ast.Constant) and isinstance(nodo.value, str) and len(nodo.value) >= 8):
+                continue
+            if "\n" in nodo.value or '"' in nodo.value or "\\" in nodo.value:
+                continue
+            indice = fuente.find(nodo.value)
+            if indice < 0:
+                continue
+            linea = fuente.count("\n", 0, indice) + 1
+            if f"{sitio['module']}::{cost._owner(definiciones, linea)}" == sitio["site"]:
+                return sitio["module"], nodo.value
+    raise AssertionError("no se hallo ningun sitio del censo sin fijar con un literal largo propio")
+
+
+def fijacion_de_un_arnes_nuevo(documentos=None, root: str | pathlib.Path | None = None) -> dict:
+    """Escribe un arnés que FIJA un literal de un sitio del censo y mide qué documentos se mueven. No deja nada.
+
+    Es la misma forma que `crecimiento_del_arbol`, con la diferencia que importa: la sonda cumple las dos
+    condiciones de `text_pins`, así que mide el mecanismo real y no un archivo vacío.
+    """
+    base = pathlib.Path(root or RAIZ)
+    objetivo = sorted(documentos or GENERADOS)
+    modulo, literal = _sitio_sin_fijar(base)
+    antes = {d: digesto_generado(d) for d in objetivo if GENERADOS[d]["clase"] != MEDICION_SELLADA}
+    cuerpo = ('"""Sonda temporal de medicion: `fijacion_de_un_arnes_nuevo()` la crea y la borra."""\n'
+              "import pathlib\n\n\n"
+              "def test_sonda():\n"
+              f"    fuente = (pathlib.Path(__file__).resolve().parent / {modulo!r}).read_text(encoding='utf-8')\n"
+              f"    assert {literal!r} in fuente\n")
+    sonda = base / SONDA_DE_FIJACION
+    try:
+        sonda.write_text(cuerpo, encoding="utf-8")
+        despues = {}
+        for d in antes:
+            importlib.reload(importlib.import_module(GENERADOS[d]["genera"].rsplit(".", 1)[0]))
+            despues[d] = digesto_generado(d)
+    finally:
+        sonda.unlink(missing_ok=True)
+        for d in antes:
+            importlib.reload(importlib.import_module(GENERADOS[d]["genera"].rsplit(".", 1)[0]))
+    return {"sonda": SONDA_DE_FIJACION, "fija": f"{modulo} :: {literal}",
+            "se_mueven": tuple(sorted(d for d in antes if antes[d] != despues[d])),
+            "no_se_mueven": tuple(sorted(d for d in antes if antes[d] == despues[d]))}
+
+
+# == 12 · hasta dónde llega el censo, medido y no prometido ========================================================
+def cobertura_del_censo(root: str | pathlib.Path | None = None) -> dict:
+    """Cuántos documentos de `docs/` cubre cada registro, y cuántos quedan fuera. La cota de `TD-1951`, con cifra.
+
+    No pretende decir cuáles **deberían** estar: dice cuántos hay, cuántos tienen guarda declarada y cuántos un arnés
+    nombra **por su ruta** y además lee archivos, que es el conjunto donde una guarda de sincronización puede
+    esconderse. El resto queda declarado como **incompleto por construcción**: una cifra en un documento y un entero
+    en una prueba se parecen a cualquier otro par de números, y no hay forma mecánica de distinguirlos sin falsos
+    positivos.
+    """
+    base = pathlib.Path(root or RAIZ)
+    documentos = sorted(p.name for p in (base / "docs").glob("*.md"))
+    nombrados_y_leidos: dict = {}
+    for ruta in sorted(base.glob("test_*.py")):
+        texto = ruta.read_text(encoding="utf-8", errors="replace")
+        try:
+            arbol = ast.parse(texto)
+        except SyntaxError:                                     # pragma: no cover - hoy no hay ninguno
+            continue
+        rutas = {n.value for n in ast.walk(arbol) if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                 and n.value.startswith("docs/") and n.value.endswith(".md")}
+        if not rutas or not _lee_un_archivo(arbol):
+            continue
+        for nombrada in rutas:
+            nombrados_y_leidos.setdefault(nombrada, []).append(ruta.name)
+    declarados = set(GENERADOS) | set(MEDIDOS_EN_UNA_PRUEBA)
+    fuera = tuple(sorted(d for d in nombrados_y_leidos if d not in declarados and "*" not in d))
+    return {
+        "documentos_en_docs": len(documentos),
+        "con_generador_declarado": len(GENERADOS),
+        "en_el_segundo_registro": len(MEDIDOS_EN_UNA_PRUEBA),
+        "nombrados_por_ruta_y_leidos": len(nombrados_y_leidos),
+        "fuera_de_los_dos_registros": len(fuera),
+        "cuales_fuera": fuera,
+        "limite": ("no es una lista de huecos: es la COTA donde una guarda de sincronizacion puede esconderse. La "
+                   "mayoria de esos arneses leen un documento para comprobar que una frase esta, no para compararlo "
+                   "byte a byte, y distinguirlos pide leer cada uno"),
+    }
