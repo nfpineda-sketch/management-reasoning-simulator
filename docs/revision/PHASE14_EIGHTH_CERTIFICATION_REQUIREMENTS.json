@@ -1,0 +1,730 @@
+{
+  "authority": {
+    "COMMON_CORE_RUNTIME_AUTHORITY": false,
+    "lineage_untouched": "ningún docs/revision/PHASE2_AMENDMENT_*.json se editó",
+    "the_gate": "CANDIDATE"
+  },
+  "document": "docs/PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.md",
+  "environment": "python3.11, sin red",
+  "measured": {
+    "ancestors_recompute": {
+      "PHASE2_AMENDMENT_1": true,
+      "PHASE2_AMENDMENT_2": true,
+      "PHASE2_AMENDMENT_3": true,
+      "PHASE2_AMENDMENT_4": true,
+      "PHASE2_AMENDMENT_5": true,
+      "PHASE2_AMENDMENT_6": true,
+      "PHASE2_AMENDMENT_7": true,
+      "all": true,
+      "historical_closure": true
+    },
+    "blocking": {
+      "closed_by_a_human_decision": [
+        "test_phase3_tone_review_records.py::test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_content_whatever_code_generated_its_provenance",
+        "test_phase3_tone_review_records.py::test_c3b_a_regeneration_is_refused_in_place_a_new_representation_is_a_successor",
+        "test_phase3_tone_titration.py::test_f1_the_same_orders_give_the_same_support_in_every_family_and_nothing_certified_moved",
+        "test_deployment_runbook.py::test_g1_los_archivos_que_el_runbook_cita_son_identicos_en_las_dos_ramas"
+      ],
+      "closed_by_a_run": [
+        "test_arrival_heart_rate_decomposition.py::test_e1_nada_de_esto_toca_el_nucleo_ni_la_autoridad",
+        "test_authority_halted_by_candidate_lineage.py::test_a1_la_compuerta_no_concede_y_una_de_las_razones_es_el_linaje_candidato",
+        "test_authority_halted_by_candidate_lineage.py::test_b1_la_condicion_del_linaje_no_se_arregla_con_configuracion",
+        "test_authority_halted_by_candidate_lineage.py::test_b2_el_punto_1_es_precondicion_del_punto_2",
+        "test_phase12_gi_matrix.py::test_d1_la_compuerta_de_autoridad_no_se_abre_hoy",
+        "test_phase12_gi_matrix.py::test_d2_y_lo_unico_que_la_cierra_es_el_linaje",
+        "test_authority_transfer_itinerary.py::test_b2_ninguna_celda_esta_lista_porque_el_linaje_es_CANDIDATE",
+        "test_integration_levels.py::test_c3_el_noveno_nivel_separa_certificado_de_registrado",
+        "test_candidate_failure_classification.py::test_a2_la_compuerta_nombra_su_condicion_fallida_y_no_hay_que_interpretarla"
+      ],
+      "deselecting_is_not_an_option": [
+        "not faltan"
+      ],
+      "every_failure_blocks": true,
+      "how_many_block": 17,
+      "needs_more_than_the_marker": [
+        "test_candidate_lab.py::test_f4_the_shadow_findings_are_shown_and_never_hidden",
+        "test_phase12_gi_matrix.py::test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion",
+        "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado",
+        "test_integration_state_report.py::test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha"
+      ],
+      "why_the_record": [
+        "_count(suite.get(\"failures\")) == 0",
+        "_count(suite.get(\"errors\")) == 0"
+      ],
+      "why_the_run": [
+        "cifras[\"fallas\"] == 0",
+        "not faltan"
+      ]
+    },
+    "evidence_predicate_bites": {
+      "answers": {
+        "complete": "CERTIFIED",
+        "with a failed regression": "CERTIFIED_WITHOUT_EVIDENCE",
+        "with a short candidate head": "CERTIFIED_WITHOUT_EVIDENCE",
+        "with another digest": "CERTIFIED_WITHOUT_EVIDENCE",
+        "with one error": "CERTIFIED_WITHOUT_EVIDENCE",
+        "with one failure": "CERTIFIED_WITHOUT_EVIDENCE",
+        "with zero tests": "CERTIFIED_WITHOUT_EVIDENCE",
+        "without candidate_head": "CERTIFIED_WITHOUT_EVIDENCE",
+        "without certified_core_digest": "CERTIFIED_WITHOUT_EVIDENCE",
+        "without full_suite": "CERTIFIED_WITHOUT_EVIDENCE",
+        "without regressions": "CERTIFIED_WITHOUT_EVIDENCE"
+      },
+      "the_word_alone_is_not_enough": true
+    },
+    "evidence_the_run_would_need": {
+      "measured_now": {
+        "certified_core_digest": {
+          "from": "la entrada del linaje",
+          "have_it": true,
+          "value": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b"
+        },
+        "historical_closure_and_every_ancestor_recompute": {
+          "from": "la propia etapa viva",
+          "have_it": true,
+          "value": {
+            "PHASE2_AMENDMENT_1": true,
+            "PHASE2_AMENDMENT_2": true,
+            "PHASE2_AMENDMENT_3": true,
+            "PHASE2_AMENDMENT_4": true,
+            "PHASE2_AMENDMENT_5": true,
+            "PHASE2_AMENDMENT_6": true,
+            "PHASE2_AMENDMENT_7": true,
+            "all": true,
+            "historical_closure": true
+          }
+        },
+        "manifest": {
+          "from": "la recolección del verificador",
+          "have_it": true,
+          "value": {
+            "digest": "c4341dae2f0ea902f70a75bd820d6ae8bb5a9aacf3cdf669c04dc7c1ed939091",
+            "files": 820,
+            "note": "recolección, no ejecución: es la lista contra la que se cuenta al final. 820 archivos y no 822 porque `test_eighth_marker_probe.py` y el propio arnés de análisis no declaran ninguna prueba, y el manifiesto cuenta los archivos que aportan identificadores",
+            "on_branch": "phase-14-eighth-requirements",
+            "tests": 21428
+          }
+        },
+        "regressions": {
+          "from": "run_regressions.py en este árbol",
+          "have_it": true,
+          "value": {
+            "active": 56,
+            "command": "python3.11 run_regressions.py",
+            "failed": 0,
+            "passed": 56,
+            "retired": 10
+          }
+        }
+      },
+      "only_a_run_can_give": {
+        "candidate_head": "el SHA de 40 hex del candidato inmutable sobre el que corra la certificación",
+        "full_suite.candidate_unchanged": "la huella del candidato al final igual a la del principio",
+        "full_suite.errors": "tiene que ser 0, y hoy la corrida leída ya da 0",
+        "full_suite.failures": "tiene que ser 0, y hoy la corrida leída da 17",
+        "full_suite.tests": "el conteo de la corrida consolidada",
+        "full_suite.valid": "la conciliación contra el manifiesto completo, sin problemas"
+      },
+      "the_last_run_already_gave": {
+        "candidate": "d20bc296edac842f9490c2e7d3edca235ad3182b",
+        "candidate_immutable_in_every_fragment": true,
+        "ci_run": "52964842784",
+        "configuration_omissions_in_every_fragment": 0,
+        "consolidation_problems": 0,
+        "errors": 0,
+        "fallen_workers": 0,
+        "fragments": 4,
+        "manifest": {
+          "duplicated": 0,
+          "expected": 21370,
+          "missing": 0,
+          "seen": 21370,
+          "unexpected": 0
+        },
+        "preview": "PHASE2_AMENDMENT_8",
+        "runner": "ubuntu-24.04, CPython 3.11.18 (el entorno de referencia)",
+        "skipped": 67,
+        "tests": 21645
+      },
+      "what_the_last_run_lacked": {
+        "failures": 17,
+        "has_to_be": 0
+      }
+    },
+    "gate": {
+      "active_core": "PHASE2_AMENDMENT_8",
+      "failed": [
+        "active_core_certified"
+      ],
+      "measured": {
+        "active_core_certified": false,
+        "active_core_in_lineage": true,
+        "active_core_recomputes": true,
+        "historical_closure_verifies": true
+      },
+      "ok": false,
+      "reason": "the live common core PHASE2_AMENDMENT_8 is not a certified member of the core lineage: CANDIDATE (active_core_certified)",
+      "status": "CANDIDATE"
+    },
+    "long_tail": {
+      "by_class": {
+        "DEMONSTRATION_AND_DEVELOPMENT_HAVE_SEPARATED": [
+          "test_deployment_runbook.py::test_g1_los_archivos_que_el_runbook_cita_son_identicos_en_las_dos_ramas"
+        ],
+        "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE": [
+          "test_arrival_heart_rate_decomposition.py::test_e1_nada_de_esto_toca_el_nucleo_ni_la_autoridad",
+          "test_authority_halted_by_candidate_lineage.py::test_a1_la_compuerta_no_concede_y_una_de_las_razones_es_el_linaje_candidato",
+          "test_authority_halted_by_candidate_lineage.py::test_b1_la_condicion_del_linaje_no_se_arregla_con_configuracion",
+          "test_authority_halted_by_candidate_lineage.py::test_b2_el_punto_1_es_precondicion_del_punto_2",
+          "test_authority_transfer_itinerary.py::test_b2_ninguna_celda_esta_lista_porque_el_linaje_es_CANDIDATE",
+          "test_candidate_failure_classification.py::test_a2_la_compuerta_nombra_su_condicion_fallida_y_no_hay_que_interpretarla",
+          "test_candidate_lab.py::test_f4_the_shadow_findings_are_shown_and_never_hidden",
+          "test_integration_levels.py::test_c3_el_noveno_nivel_separa_certificado_de_registrado",
+          "test_integration_state_report.py::test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha",
+          "test_phase12_gi_matrix.py::test_d1_la_compuerta_de_autoridad_no_se_abre_hoy",
+          "test_phase12_gi_matrix.py::test_d2_y_lo_unico_que_la_cierra_es_el_linaje",
+          "test_phase12_gi_matrix.py::test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion",
+          "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado"
+        ],
+        "SEALED_RECORD_OLDER_THAN_ITS_GENERATING_CODE": [
+          "test_phase3_tone_review_records.py::test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_content_whatever_code_generated_its_provenance",
+          "test_phase3_tone_review_records.py::test_c3b_a_regeneration_is_refused_in_place_a_new_representation_is_a_successor",
+          "test_phase3_tone_titration.py::test_f1_the_same_orders_give_the_same_support_in_every_family_and_nothing_certified_moved"
+        ]
+      },
+      "how_it_was_measured": [
+        "python3.11 -m pytest -q -p no:cacheprovider -rs <archivo>",
+        "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_8 python3.11 -m pytest -q -p no:cacheprovider -p test_core_certification_preview <archivo>",
+        "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_8 MRS_EIGHTH_MARKER_PROBE=<ids> python3.11 -m pytest -q -p no:cacheprovider -p test_core_certification_preview -p test_eighth_marker_probe <archivo>"
+      ],
+      "items": [
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": null,
+          "marker_makes_it_green": true,
+          "node": "test_arrival_heart_rate_decomposition.py::test_e1_nada_de_esto_toca_el_nucleo_ni_la_autoridad",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": null,
+          "marker_makes_it_green": true,
+          "node": "test_authority_halted_by_candidate_lineage.py::test_a1_la_compuerta_no_concede_y_una_de_las_razones_es_el_linaje_candidato",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": null,
+          "marker_makes_it_green": true,
+          "node": "test_authority_halted_by_candidate_lineage.py::test_b1_la_condicion_del_linaje_no_se_arregla_con_configuracion",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": null,
+          "marker_makes_it_green": true,
+          "node": "test_authority_halted_by_candidate_lineage.py::test_b2_el_punto_1_es_precondicion_del_punto_2",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": "TD-1902",
+          "marker_makes_it_green": false,
+          "marker_makes_it_green_alone": false,
+          "node": "test_candidate_lab.py::test_f4_the_shadow_findings_are_shown_and_never_hidden",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": null,
+          "marker_makes_it_green": true,
+          "node": "test_phase12_gi_matrix.py::test_d1_la_compuerta_de_autoridad_no_se_abre_hoy",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": null,
+          "marker_makes_it_green": true,
+          "node": "test_phase12_gi_matrix.py::test_d2_y_lo_unico_que_la_cierra_es_el_linaje",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": "TD-1902",
+          "marker_makes_it_green": false,
+          "marker_makes_it_green_alone": true,
+          "node": "test_phase12_gi_matrix.py::test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": "TD-1902",
+          "marker_makes_it_green": false,
+          "marker_makes_it_green_alone": true,
+          "node": "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": null,
+          "marker_makes_it_green": true,
+          "node": "test_authority_transfer_itinerary.py::test_b2_ninguna_celda_esta_lista_porque_el_linaje_es_CANDIDATE",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": null,
+          "marker_makes_it_green": true,
+          "node": "test_integration_levels.py::test_c3_el_noveno_nivel_separa_certificado_de_registrado",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": null,
+          "marker_makes_it_green": true,
+          "node": "test_candidate_failure_classification.py::test_a2_la_compuerta_nombra_su_condicion_fallida_y_no_hay_que_interpretarla",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE",
+          "debt": "TD-1902",
+          "marker_makes_it_green": false,
+          "marker_makes_it_green_alone": true,
+          "node": "test_integration_state_report.py::test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha",
+          "with_preview": "FAILED",
+          "without_preview": "PASSED"
+        },
+        {
+          "class": "SEALED_RECORD_OLDER_THAN_ITS_GENERATING_CODE",
+          "debt": "TD-1064",
+          "marker_makes_it_green": false,
+          "node": "test_phase3_tone_review_records.py::test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_content_whatever_code_generated_its_provenance",
+          "with_preview": "FAILED",
+          "without_preview": "SKIPPED"
+        },
+        {
+          "class": "SEALED_RECORD_OLDER_THAN_ITS_GENERATING_CODE",
+          "debt": "TD-1064",
+          "marker_makes_it_green": false,
+          "node": "test_phase3_tone_review_records.py::test_c3b_a_regeneration_is_refused_in_place_a_new_representation_is_a_successor",
+          "with_preview": "FAILED",
+          "without_preview": "SKIPPED"
+        },
+        {
+          "class": "SEALED_RECORD_OLDER_THAN_ITS_GENERATING_CODE",
+          "debt": "TD-1059",
+          "marker_makes_it_green": false,
+          "node": "test_phase3_tone_titration.py::test_f1_the_same_orders_give_the_same_support_in_every_family_and_nothing_certified_moved",
+          "with_preview": "FAILED",
+          "without_preview": "ERROR"
+        },
+        {
+          "class": "DEMONSTRATION_AND_DEVELOPMENT_HAVE_SEPARATED",
+          "debt": "TD-1065",
+          "marker_makes_it_green": false,
+          "node": "test_deployment_runbook.py::test_g1_los_archivos_que_el_runbook_cita_son_identicos_en_las_dos_ramas",
+          "with_preview": "FAILED",
+          "without_preview": "FAILED"
+        }
+      ]
+    },
+    "marker_probe": {
+      "every_residual_has_a_measured_cause": true,
+      "how": "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_8 MRS_EIGHTH_MARKER_PROBE=<ids> python3.11 -m pytest -q -p no:cacheprovider -p test_core_certification_preview -p test_eighth_marker_probe <archivo>",
+      "residual_cause": {
+        "test_candidate_lab.py::test_f4_the_shadow_findings_are_shown_and_never_hidden": "el arnés `played` es un fixture de ámbito de MÓDULO: la sesión del laboratorio se construye antes de que el fixture `_real_core_lineage`, de ámbito de función, pueda aplicar la marca. El propio archivo lo declara medido en `d10a4249`.",
+        "test_integration_state_report.py::test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha": "`test_integration_state_report_analysis.report()` está decorada con `functools.lru_cache(maxsize=1)` y `test_a1`, sin marcar, la llama primero bajo la vista previa. Sola en su proceso, con la marca, pasa.",
+        "test_phase12_gi_matrix.py::test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion": "`test_phase12_gi_matrix_analysis` memoiza su medición con `functools.lru_cache`: una prueba anterior del mismo archivo, sin marcar, la calculó bajo la vista previa y la dejó en la caché del proceso. Sola en su proceso, con la marca, pasa.",
+        "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado": "la misma caché de proceso de `test_phase12_gi_matrix_analysis`. Sola en su proceso, con la marca, pasa."
+      },
+      "residuals": [
+        "test_candidate_lab.py::test_f4_the_shadow_findings_are_shown_and_never_hidden",
+        "test_phase12_gi_matrix.py::test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion",
+        "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado",
+        "test_integration_state_report.py::test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha"
+      ],
+      "the_granularity_is_not_a_choice": "`verificacion.ejecutar_archivo` corre UN proceso de pytest POR ARCHIVO, así que la cifra que vale para una certificación es la de un archivo por proceso: 9 de 13.",
+      "the_residual_is_one_cause": "una caché de proceso --`functools.lru_cache` de un módulo de análisis, o un fixture de ámbito de módulo-- poblada por una llamada ANTERIOR sin marcar bajo la vista previa. La marca es de ámbito de función y llega tarde.",
+      "with_the_preview": {
+        "failed": 13,
+        "of": 13,
+        "passed": 0
+      },
+      "with_the_preview_and_the_marker_alone_in_its_process": {
+        "failed": 1,
+        "of": 13,
+        "passed": 12
+      },
+      "with_the_preview_and_the_marker_one_file_per_process": {
+        "failed": 4,
+        "of": 13,
+        "passed": 9
+      },
+      "without_the_preview": {
+        "failed": 0,
+        "of": 13,
+        "passed": 13
+      }
+    },
+    "offered_to_a_historical_reconstruction": {
+      "missing": [
+        "PHASE2_AMENDMENT_1"
+      ],
+      "of": 8,
+      "offered": [
+        "PHASE2_AMENDMENT_7",
+        "PHASE2_AMENDMENT_6",
+        "PHASE2_AMENDMENT_5",
+        "PHASE2_AMENDMENT_4",
+        "PHASE2_AMENDMENT_3",
+        "PHASE2_AMENDMENT_2",
+        "PHASE2_CLOSURE"
+      ],
+      "why": "`rebuilds_of` deriva el nombre de la recomputación de cada ancestro (`amendment_N_digest_now`) y `rebuilt_predecessors` sólo ofrece el que la etapa viva implementa con ese nombre"
+    },
+    "precedent": {
+      "PHASE2_AMENDMENT_4": {
+        "blocks": [
+          "candidate_fingerprint",
+          "candidate_head",
+          "candidate_tree",
+          "certified_core_digest",
+          "certified_on",
+          "earlier_runs",
+          "focused_evidence_before_the_suite",
+          "full_suite",
+          "ran_through_a_container_restart",
+          "regressions",
+          "status"
+        ],
+        "candidate_head": "38090a2aa0c82079d0e94da888081e670ce6dadd",
+        "earlier_runs": 3,
+        "focused_evidence_first": true,
+        "full_suite": {
+          "candidate_unchanged": true,
+          "ci_run": null,
+          "errors": 0,
+          "failures": 0,
+          "files": 627,
+          "skipped": 102,
+          "tests": 15558,
+          "valid": true
+        },
+        "manifest": {
+          "duplicated": 0,
+          "expected": 15283,
+          "missing": 0,
+          "seen": 15283,
+          "unexpected": 0
+        },
+        "regressions": {
+          "active": 56,
+          "failed": 0,
+          "passed": 56,
+          "retired": 10
+        },
+        "status": "CERTIFIED",
+        "what_certifying_required": []
+      },
+      "PHASE2_AMENDMENT_5": {
+        "blocks": [
+          "candidate_fingerprint",
+          "candidate_head",
+          "candidate_tree",
+          "certified_core_digest",
+          "certified_on",
+          "earlier_runs",
+          "focused_evidence_before_the_suite",
+          "full_suite",
+          "ran_through_a_container_restart",
+          "regressions",
+          "status",
+          "the_candidate_window",
+          "what_certifying_required"
+        ],
+        "candidate_head": "1f1d13e4b7653128bfb9cd6c41ed99516bab3a9f",
+        "earlier_runs": 4,
+        "focused_evidence_first": true,
+        "full_suite": {
+          "candidate_unchanged": true,
+          "ci_run": "51166027810",
+          "errors": 0,
+          "failures": 0,
+          "files": 779,
+          "skipped": 65,
+          "tests": 17756,
+          "valid": true
+        },
+        "manifest": {
+          "duplicated": 0,
+          "expected": 17481,
+          "missing": 0,
+          "seen": 17481,
+          "unexpected": 0
+        },
+        "regressions": {
+          "active": 56,
+          "failed": 0,
+          "passed": 56,
+          "retired": 10
+        },
+        "status": "CERTIFIED",
+        "what_certifying_required": [
+          "a level-3 run over an immutable candidate with 0 failures and 0 errors and the manifest closed",
+          "the active regression scripts passing",
+          "the historical closure and amendments 1 to 4 recomputing from the live tree through this stage",
+          "no omission by configuration: PostgreSQL raised by the runner and every required test executed"
+        ]
+      }
+    },
+    "predecessor_rule": {
+      "predecessors_still_candidate": [
+        "PHASE2_AMENDMENT_6",
+        "PHASE2_AMENDMENT_7"
+      ],
+      "the_code_requires_a_certified_predecessor": false,
+      "the_record_declares_it_anyway": true,
+      "why_it_matters": "si el código no lo exige, certificar la octava con la sexta y la séptima CANDIDATE abriría la compuerta: que no se haga es entonces una decisión, no una consecuencia, y conviene que esté dicha.",
+      "with_a_complete_certification_the_code_says": "CERTIFIED"
+    },
+    "requirements_read_from_the_code": {
+      "certification_evidence": [
+        "certification.get(\"certified_core_digest\") == entry.digest",
+        "isinstance(head, str)",
+        "len(head) == 40",
+        "all(c in \"0123456789abcdef\" for c in head)",
+        "(_count(suite.get(\"tests\")) or 0) > 0",
+        "_count(suite.get(\"failures\")) == 0",
+        "_count(suite.get(\"errors\")) == 0",
+        "(_count(regressions.get(\"passed\")) or 0) > 0",
+        "_count(regressions.get(\"failed\")) == 0"
+      ],
+      "record_binding": [
+        "record.get(\"amendment\") == entry.version_id",
+        "_block(record, \"amended\").get(\"core_digest\") == entry.digest",
+        "closure.get(\"phase2_digest\") == rs.PHASE2_DIGEST",
+        "closure.get(\"head\") == rs.PHASE2_CLOSURE_HEAD"
+      ],
+      "the_run": {
+        "consolidated": [
+          "not problemas",
+          "all(f[\"ok\"] for f in fragmentos)",
+          "not faltan",
+          "not duplicadas",
+          "not inesperadas",
+          "cifras[\"fallas\"] == 0",
+          "cifras[\"errores\"] == 0"
+        ],
+        "fragment": [
+          "informe[\"candidato_inmutable\"]",
+          "not sin_terminar",
+          "cifras[\"fallas\"] == 0",
+          "cifras[\"errores\"] == 0",
+          "not faltan",
+          "not duplicadas",
+          "not inesperadas",
+          "cifras[\"omitidas_por_configuracion\"] == 0",
+          "not caidas"
+        ]
+      }
+    },
+    "stale_sealed_records": {
+      "PHASE3_COMMON_TONE_PROBES.json": {
+        "parts_that_differ": [
+          "application_module_count",
+          "application_modules",
+          "clinical_core",
+          "test_tone_pathway_analysis.py"
+        ],
+        "pins_a_lineage_member": "PHASE2_AMENDMENT_3",
+        "pins_the_core": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+        "same_generating_code": false,
+        "the_live_core": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b"
+      },
+      "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json": {
+        "parts_that_differ": [
+          "application_module_count",
+          "application_modules",
+          "clinical_core",
+          "test_tone_pathway_analysis.py"
+        ],
+        "pins_a_lineage_member": "PHASE2_AMENDMENT_3",
+        "pins_the_core": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+        "same_generating_code": false,
+        "the_live_core": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b"
+      }
+    },
+    "stands_on_declared": {
+      "PHASE2_AMENDMENT_1": {
+        "readable": false
+      },
+      "PHASE2_AMENDMENT_2": {
+        "readable": false
+      },
+      "PHASE2_AMENDMENT_3": {
+        "readable": false
+      },
+      "PHASE2_AMENDMENT_4": {
+        "absent": [
+          "PHASE2_CLOSURE"
+        ],
+        "declared": 3,
+        "readable": true,
+        "wrong": []
+      },
+      "PHASE2_AMENDMENT_5": {
+        "absent": [
+          "PHASE2_CLOSURE"
+        ],
+        "declared": 4,
+        "readable": true,
+        "wrong": []
+      },
+      "PHASE2_AMENDMENT_6": {
+        "absent": [
+          "PHASE2_CLOSURE"
+        ],
+        "declared": 5,
+        "readable": true,
+        "wrong": []
+      },
+      "PHASE2_AMENDMENT_7": {
+        "absent": [
+          "PHASE2_AMENDMENT_5",
+          "PHASE2_CLOSURE"
+        ],
+        "declared": 5,
+        "readable": true,
+        "wrong": [
+          "PHASE2_AMENDMENT_1",
+          "PHASE2_AMENDMENT_2",
+          "PHASE2_AMENDMENT_3",
+          "PHASE2_AMENDMENT_4"
+        ]
+      },
+      "PHASE2_AMENDMENT_8": {
+        "absent": [
+          "PHASE2_CLOSURE"
+        ],
+        "declared": 7,
+        "readable": true,
+        "wrong": []
+      }
+    },
+    "subject": {
+      "certification_evidence": {
+        "the certification names a 40-hex candidate commit": false,
+        "the certification names this digest": false,
+        "the full suite had zero errors": false,
+        "the full suite had zero failures": false,
+        "the full suite ran at least one test": false,
+        "the regressions passed and none failed": false
+      },
+      "certification_evidence_met": 0,
+      "certification_evidence_of": 6,
+      "digest": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+      "record": "docs/revision/PHASE2_AMENDMENT_8.json",
+      "record_binding": {
+        "the record names the Phase-2 closure digest": true,
+        "the record names the Phase-2 closure head": true,
+        "the record names this amendment": true,
+        "the record names this digest": true
+      },
+      "record_binding_all_met": true,
+      "status_in_the_record": "CANDIDATE",
+      "status_now": "CANDIDATE",
+      "the_record_says_why": "CANDIDATE es el estado declarado de una etapa recien abierta, no un defecto: la compuerta de linaje LEE este estado y rechaza el nucleo activo mientras no diga CERTIFIED. Esta etapa ademas se apoya en una predecesora CANDIDATE (la septima), asi que no puede certificarse antes que ella.",
+      "version_id": "PHASE2_AMENDMENT_8"
+    },
+    "the_answer": {
+      "of_those_failures": {
+        "a_human_decision_has_to_close": 4,
+        "a_run_can_close": 9,
+        "need_more_than_the_marker_a_reversible_repair": 4
+      },
+      "subject": "PHASE2_AMENDMENT_8",
+      "the_certification_block_is_empty": true,
+      "the_gate_already_holds": [
+        "active_core_in_lineage",
+        "active_core_recomputes",
+        "historical_closure_verifies"
+      ],
+      "the_gate_fails_in": [
+        "active_core_certified"
+      ],
+      "the_human_decisions_named": {
+        "TD-1064 / TD-1059": "sellar un registro SUCESOR de PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json y de PHASE3_COMMON_TONE_PROBES.json, cuyo escenario de ACS ya no reproduce. Es dueño de ese registro quien lo revisó: una persona docente lo revisó, así que sellar su sucesor no es una reparación de código.",
+        "TD-1065": "actualizar `demo-estable` y la huella que el runbook nombra --un despliegue-- o decidir que el runbook describa otra cabeza."
+      },
+      "the_only_number_that_is_not_there_yet": {
+        "failures": 17,
+        "has_to_be": 0
+      },
+      "the_record_is_bound": true,
+      "what_is_NOT_missing": [
+        "una decisión clínica: la octava no introduce ninguna magnitud y su regla está UNSET",
+        "una validación clínica o educativa: el registro declara expresamente que no las reclama",
+        "certificar antes la sexta y la séptima: el código NO lo exige (medido), aunque el registro lo declare",
+        "una firma humana sobre la certificación TÉCNICA: ninguno de los diez requisitos del linaje la pide"
+      ],
+      "what_is_missing": "UNA corrida de nivel 3 con la vista previa, sobre un candidato inmutable, con 0 fallas y 0 errores y el manifiesto cerrado; y luego escribir ese resultado en el bloque `certification` del registro. Todo lo demás que el precedente exige ya está medido.",
+      "what_this_line_did_not_do": [
+        "promover la séptima o la octava",
+        "editar un registro del linaje",
+        "despachar una corrida",
+        "tocar un control negativo",
+        "sellar un registro sucesor de un conjunto revisado por docentes"
+      ]
+    },
+    "tree_probe_race": {
+      "census_files_that_walk_the_tree": 56,
+      "observed_here": "test_shadow_core_isolation::test_cutting_the_shadow_bridge_restores_the_phase2_isolation_exactly, rojo con `test_tree_syntax_sweep.py` en otro proceso y verde sola",
+      "the_level_3_job_asks_for_four": true,
+      "the_probe_does_not_compile_on_purpose": true,
+      "the_probe_is_removed_in_a_finally": true,
+      "the_probe_is_written_into_the_repository_root": true,
+      "the_verifier_runs_several_files_at_once_on_the_same_checkout": true,
+      "what_follows": "mientras ese control positivo existe, cualquier otro censo que recorra la raíz en el mismo checkout ve un `.py` que no compila. Es un rojo intermitente que no es un defecto de nada de lo que se certifica."
+    }
+  },
+  "no_human_review_has_occurred": true,
+  "nothing_here_is_clinically_validated": true,
+  "nothing_here_promotes_anything": true,
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "clinical_core": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+      "declarations": "653a19b8035c55a71042f2a1d8beff073d7678163dff837557beece8733bf619",
+      "runtime_shadow.py": "c229f07584a0a393c9b9b4b8fb5c2cb7a10a6c7a14d8a2c6ec261703f8287979",
+      "runtime_shadow_evidence.py": "2180f1cd7517510c41fe543ae1fc509858a738e349d0f134445a8191b37a0d15",
+      "test_eighth_certification_requirements_analysis.py": "7cd2eaab9dcab3b76dbbe92c6803ec47e92ebe60f60420bb8395d032a402dc81",
+      "test_eighth_marker_probe.py": "16dc9c53efa4542fcedb35d7e5d36cbed50dcf8468ccf43ebb200a85080daadf",
+      "verificacion.py": "4fb51e5151839b567dec507296663fd2aad5228a574d7e9a73414970cdbb5412"
+    },
+    "generating_code_fingerprint": "39e0bbc52e2d01dc09d269019b44ab8401e175f63a102f11eb9dd9c502dfd810",
+    "grant_id": null,
+    "record_id": "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1",
+    "record_schema_version": 1,
+    "source_data_digest": "73f6abaab63cf9d653a478f0279c7c7529d17f11490569eaadfd925fa7b0227c",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "38f066899b5048dadd2d43e6671d248303b3bec7b322ea246a45cfd3aa4fc459",
+  "record_id": "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1",
+  "subject": "PHASE2_AMENDMENT_8",
+  "subject_status_now": "CANDIDATE",
+  "what_this_is": "la medición de los requisitos de certificación de un miembro del linaje del núcleo común, leídos del código, contra el árbol de esta rama. NO es una certificación, NO promueve ningún miembro y NO cambia el estado de ninguno."
+}

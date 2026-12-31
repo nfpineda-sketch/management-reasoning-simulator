@@ -388,7 +388,12 @@ RANGOS_RESERVADOS = {
     # para que nadie la lea como un tramo perdido por descuido.
     (1800, 1849): None,
     (1850, 1899): "phase-14-transitional-retirement",
-    (1900, 1999): None,
+    # `TD-1900`: el tramo del 1900 se parte en dos mitades de cincuenta por la misma razón medida que el del 1600
+    # (`TD-1651`), el del 1700 y el del 1800: así se repartió la noche del 2026-12-31, y reclamar los cien enteros
+    # sería reclamar números de otra línea. Partir no afloja nada, porque `problemas_de_asignacion()` exige lo mismo
+    # de cada mitad. Aquí se reclamó la mitad **baja**, que es la que el encargo reservó.
+    (1900, 1949): "phase-14-eighth-requirements",   # reclamado al abrir: TD-1900..TD-1903 son suyas
+    (1950, 1999): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

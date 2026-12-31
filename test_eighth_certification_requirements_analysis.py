@@ -1,0 +1,812 @@
+"""P14-08: QUÉ EXIGE certificar un miembro del linaje, leído del código, y cuánto de eso cumple el árbol de hoy.
+
+POR QUÉ EXISTE. Mientras `PHASE2_AMENDMENT_8` sea `CANDIDATE`, la compuerta de linaje falla en su condición
+`active_core_certified`, la sala del residente queda sin observables por razón estructural y ninguna transferencia de
+autoridad autorizada puede darse. La pregunta que destraba el resto no es «¿cuándo llega la certificación a cero
+fallas?» sino **«¿qué exigen exactamente los requisitos, y cuáles cumple ya el árbol?»**. Este módulo la contesta
+midiendo, y **no promueve nada**: no cambia el estado de ningún miembro, no edita ningún `docs/revision/
+PHASE2_AMENDMENT_*.json` y no despacha ninguna corrida.
+
+CÓMO SE LEEN LOS REQUISITOS. No de la memoria de nadie y no de una lista escrita a mano:
+
+  * los del **registro** y los de la **evidencia** se extraen por AST de `runtime_shadow_evidence.successor_status` y
+    `_carries_its_evidence`, que son las dos funciones que deciden si un miembro cuenta como `CERTIFIED`;
+  * los de la **compuerta** se leen llamando a `core_lineage_verdict()`, que informa sus cuatro condiciones;
+  * los de la **corrida** se extraen por AST de la expresión `informe["ok"]` del verificador
+    (`.claude/skills/verificar-y-entregar/scripts/verificacion.py`), que es quien decide si una certificación integral
+    está completa;
+  * la **forma de la evidencia** se lee de los dos precedentes completos: los registros de la cuarta (2026-12-20) y la
+    quinta (2026-12-22), que son los únicos sucesores certificados con su corrida escrita.
+
+Si una de esas funciones cambia de condiciones, la lista cambia con ella y las pruebas lo dicen: ése es el punto de
+leerlas en vez de copiarlas.
+
+LO QUE ESTE MÓDULO NO HACE. No promueve la séptima ni la octava, no afloja ninguna guarda, no toca `clinical_core/`,
+el lector, los baselines, las concesiones ni las instantáneas, no declara cumplido ningún requisito que exija una
+firma humana, y no escribe nada fuera de su propio registro sellado.
+"""
+from __future__ import annotations
+
+import ast
+import json
+import pathlib
+from typing import Any
+
+import historical_records as hr
+import runtime_shadow as rs
+import runtime_shadow_evidence as ev
+
+ROOT = pathlib.Path(__file__).resolve().parent
+RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json"
+RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1"
+DOCUMENT = "docs/PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.md"
+GENERATED_ON = "2026-12-31"
+BRANCH = "phase-14-eighth-requirements"
+VERIFIER = pathlib.Path(".claude/skills/verificar-y-entregar/scripts/verificacion.py")
+
+#: El miembro que se mide. No se escribe en ningún sitio: se comprueba que es el último del linaje.
+SUBJECT = "PHASE2_AMENDMENT_8"
+
+#: Las dos clases de requisito que importan al decidir qué sigue. Ninguna tercera: o lo cierra una corrida, o lo
+#: cierra una persona. «Ya cumplido» no es una clase de requisito, es un estado.
+CLOSED_BY_A_RUN = "CLOSED_BY_A_CI_RUN"
+CLOSED_BY_A_HUMAN = "CLOSED_BY_A_HUMAN_DECISION"
+
+
+# == Los requisitos, leídos del código ===========================================================================
+
+def _function_source(module_path: pathlib.Path, name: str) -> tuple:
+    """(nodo, texto) de una función del módulo, por AST. No importa el módulo: lee su fuente."""
+    text = module_path.read_text(encoding="utf-8")
+    tree = ast.parse(text)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
+            return node, text
+    raise LookupError(f"{module_path.name} no define {name}")
+
+
+def _operands(expression: ast.AST, text: str) -> tuple:
+    """Los operandos de un `and` encadenado, como texto fuente, aplanando los `and` anidados."""
+    if isinstance(expression, ast.BoolOp) and isinstance(expression.op, ast.And):
+        out: list = []
+        for value in expression.values:
+            out.extend(_operands(value, text))
+        return tuple(out)
+    segment = ast.get_source_segment(text, expression) or ""
+    return (" ".join(segment.split()),)
+
+
+def record_binding_conditions() -> tuple:
+    """Las condiciones con que `successor_status` LIGA un registro a su entrada del linaje, por AST."""
+    node, text = _function_source(ROOT / "runtime_shadow_evidence.py", "successor_status")
+    for statement in ast.walk(node):
+        if (isinstance(statement, ast.Assign) and len(statement.targets) == 1
+                and isinstance(statement.targets[0], ast.Name) and statement.targets[0].id == "bound"):
+            return _operands(statement.value, text)
+    raise LookupError("successor_status ya no liga el registro con un `bound = (...)`")
+
+
+def evidence_conditions() -> tuple:
+    """Las condiciones con que `_carries_its_evidence` exige que un `CERTIFIED` traiga su certificación, por AST."""
+    node, text = _function_source(ROOT / "runtime_shadow_evidence.py", "_carries_its_evidence")
+    for statement in ast.walk(node):
+        if isinstance(statement, ast.Return) and statement.value is not None:
+            return _operands(statement.value, text)
+    raise LookupError("_carries_its_evidence ya no devuelve una conjunción")
+
+
+def run_conditions() -> dict:
+    """Las condiciones con que el verificador declara COMPLETA una certificación integral, por AST.
+
+    Dos expresiones: la del fragmento (`correr`) y la de la conciliación (`consolidar`). Se distinguen porque la
+    segunda es la única que habla de `problemas` y de `fragmentos`.
+    """
+    path = ROOT / VERIFIER
+    text = path.read_text(encoding="utf-8")
+    tree = ast.parse(text)
+    found: list = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Subscript)
+                and isinstance(node.targets[0].value, ast.Name) and node.targets[0].value.id == "informe"
+                and isinstance(node.targets[0].slice, ast.Constant) and node.targets[0].slice.value == "ok"
+                and isinstance(node.value, ast.Call)):
+            found.append(_operands(node.value.args[0], text))
+    fragment = [item for item in found if any("candidato_inmutable" in part for part in item)]
+    consolidated = [item for item in found if any("problemas" in part for part in item)]
+    if not fragment or not consolidated:
+        raise LookupError("el verificador ya no decide `informe[\"ok\"]` con esas dos expresiones")
+    return {"fragment": fragment[0], "consolidated": consolidated[0]}
+
+
+def gate_conditions() -> dict:
+    """Las cuatro condiciones de la compuerta de linaje, medidas sobre el árbol de HOY."""
+    verdict = ev.core_lineage_verdict()
+    names = ("historical_closure_verifies", "active_core_in_lineage", "active_core_certified",
+             "active_core_recomputes")
+    return {"measured": {name: bool(verdict[name]) for name in names},
+            "ok": bool(verdict["ok"]), "status": str(verdict["status"]),
+            "active_core": verdict["active_core"], "failed": tuple(verdict["failed"]),
+            "reason": ev.core_lineage_reason()}
+
+
+# == El precedente: qué forma tiene la evidencia que hace falta ===================================================
+
+#: Los dos únicos sucesores certificados con su corrida escrita. De ellos se LEE la forma, no se inventa.
+PRECEDENTS = ("PHASE2_AMENDMENT_4", "PHASE2_AMENDMENT_5")
+
+
+def _record(name: str) -> dict:
+    return json.loads((ROOT / "docs" / "revision" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def precedent_shape() -> dict:
+    """Qué campos trae la certificación de cada precedente, y qué dijo cada uno que certificar exigió."""
+    out: dict = {}
+    for name in PRECEDENTS:
+        certification = dict(_record(name).get("certification") or {})
+        suite = dict(certification.get("full_suite") or {})
+        out[name] = {
+            "status": certification.get("status"),
+            "blocks": tuple(sorted(certification)),
+            "candidate_head": certification.get("candidate_head"),
+            "full_suite": {key: suite.get(key) for key in ("tests", "failures", "errors", "files", "valid",
+                                                           "candidate_unchanged", "ci_run", "skipped")},
+            "manifest": dict(suite.get("manifest") or {}),
+            "regressions": dict(certification.get("regressions") or {}),
+            "earlier_runs": len(certification.get("earlier_runs") or ()),
+            "focused_evidence_first": "focused_evidence_before_the_suite" in certification,
+            "what_certifying_required": tuple(_record(name).get("certification", {}).get(
+                "what_certifying_required") or ()),
+        }
+    return out
+
+
+# == El sujeto: el registro de la octava, medido ==================================================================
+
+def subject_entry():
+    entry = next((version for version in rs.CORE_LINEAGE if version.version_id == SUBJECT), None)
+    if entry is None or entry is not rs.CORE_LINEAGE[-1]:
+        raise LookupError(f"{SUBJECT} ya no es el último miembro del linaje")
+    return entry
+
+
+def subject_record() -> dict:
+    return json.loads((ROOT / subject_entry().record).read_text(encoding="utf-8"))
+
+
+def subject_measured() -> dict:
+    """Cada requisito del registro y de la evidencia, medido contra el registro REAL de la octava."""
+    entry, record = subject_entry(), subject_record()
+    closure = dict(record.get("historical_closure") or {})
+    certification = dict(record.get("certification") or {})
+    suite = dict(certification.get("full_suite") or {})
+    regressions = dict(certification.get("regressions") or {})
+    head = certification.get("candidate_head")
+    binding = {
+        "the record names this amendment": record.get("amendment") == entry.version_id,
+        "the record names this digest": dict(record.get("amended") or {}).get("core_digest") == entry.digest,
+        "the record names the Phase-2 closure digest": closure.get("phase2_digest") == rs.PHASE2_DIGEST,
+        "the record names the Phase-2 closure head": closure.get("head") == rs.PHASE2_CLOSURE_HEAD,
+    }
+    evidence = {
+        "the certification names this digest": certification.get("certified_core_digest") == entry.digest,
+        "the certification names a 40-hex candidate commit": (
+            isinstance(head, str) and len(head) == 40 and all(c in "0123456789abcdef" for c in head)),
+        "the full suite ran at least one test": (ev._count(suite.get("tests")) or 0) > 0,
+        "the full suite had zero failures": ev._count(suite.get("failures")) == 0,
+        "the full suite had zero errors": ev._count(suite.get("errors")) == 0,
+        "the regressions passed and none failed": ((ev._count(regressions.get("passed")) or 0) > 0
+                                                   and ev._count(regressions.get("failed")) == 0),
+    }
+    return {"version_id": entry.version_id, "digest": entry.digest, "record": entry.record,
+            "status_now": ev.successor_status(entry), "status_in_the_record": certification.get("status"),
+            "record_binding": binding, "record_binding_all_met": all(binding.values()),
+            "certification_evidence": evidence, "certification_evidence_met": sum(evidence.values()),
+            "certification_evidence_of": len(evidence),
+            "the_record_says_why": certification.get("note")}
+
+
+def ancestors_recompute() -> dict:
+    """Si el cierre y cada miembro anterior se reconstruyen desde el árbol vivo a través de esta etapa.
+
+    Es la tercera de las cuatro cosas que la quinta dijo que certificar exigió, y se mide llamando a la propia etapa.
+    """
+    import importlib
+    entry = subject_entry()
+    stage = importlib.import_module(entry.reversal)
+    standing = stage.historical_closure_verifies()
+    out = {"historical_closure": bool(standing["reversal_proven"] and standing["common_untouched"]
+                                     and standing["closure_digest_recomputes"]
+                                     and stage.historical_closure_digest_now() == rs.PHASE2_DIGEST)}
+    for version in rs.CORE_LINEAGE[1:-1]:
+        number = version.version_id.rsplit("_", 1)[-1]
+        digest_now = getattr(stage, f"amendment_{number}_digest_now", None)
+        verifies = getattr(stage, f"amendment_{number}_verifies", None)
+        if callable(digest_now):
+            out[version.version_id] = digest_now() == version.digest
+        elif callable(verifies):          # la primera se comprueba por `amendment_1_verifies`, no por un digesto suelto
+            out[version.version_id] = bool(verifies().get("digest_recomputes"))
+        else:
+            out[version.version_id] = False
+    out["all"] = all(value for key, value in out.items() if key != "all")
+    return out
+
+
+def offered_to_a_historical_reconstruction() -> dict:
+    """Qué ancestros ofrecería `rebuilt_predecessors()` si la octava estuviera certificada, y cuáles NO.
+
+    Se mide bajo la vista previa que el propio repositorio define, porque sin ella el veredicto no es `ok` y la
+    función devuelve `()` por diseño. Es una medición, no una promoción.
+    """
+    real = ev.successor_status
+    try:
+        ev.successor_status = (lambda version, _r=real: rs.CERTIFIED
+                               if version.version_id == SUBJECT and _r(version) == rs.CANDIDATE else _r(version))
+        offered = tuple(item["version_id"] for item in ev.rebuilt_predecessors())
+    finally:
+        ev.successor_status = real
+    every = tuple(version.version_id for version in rs.CORE_LINEAGE[:-1])
+    return {"offered": offered, "missing": tuple(sorted(set(every) - set(offered))),
+             "of": len(every),
+             "why": ("`rebuilds_of` deriva el nombre de la recomputación de cada ancestro (`amendment_N_digest_now`) "
+                     "y `rebuilt_predecessors` sólo ofrece el que la etapa viva implementa con ese nombre")}
+
+
+def stands_on_declared() -> dict:
+    """Lo que cada etapa viva DECLARA que la sostiene, contra lo que el linaje fija. Declarativo, no de reconstrucción."""
+    import importlib
+    by_id = {version.version_id: version.digest for version in rs.CORE_LINEAGE}
+    out: dict = {}
+    for version in rs.CORE_LINEAGE[1:]:
+        try:
+            declared = dict(importlib.import_module(version.reversal).statement().get("stands_on") or {})
+        except Exception:
+            out[version.version_id] = {"readable": False}
+            continue
+        wrong = {name: value for name, value in declared.items() if by_id.get(name) != value}
+        out[version.version_id] = {"readable": True, "declared": len(declared), "wrong": tuple(sorted(wrong)),
+                                   "absent": tuple(sorted(set(list(by_id)[:list(by_id).index(version.version_id)])
+                                                          - set(declared)))}
+    return out
+
+
+# == La cola larga: las 17 fallas de la última certificación leída, medidas en las dos direcciones ================
+#
+# La corrida leída es la 52964842784 sobre el candidato `d20bc296`: 21 645 pruebas, **17 fallas**, 0 errores,
+# manifiesto cerrado (21 370 esperadas = 21 370 vistas, 0 faltan, 0 duplicadas, 0 inesperadas), `candidato_inmutable`
+# verdadero en los cuatro fragmentos, `omitidas_por_configuracion` 0 en los cuatro, 0 obreros caídos y `problemas: []`
+# en la conciliación. Las 17 se midieron aquí, en este árbol, en las DOS direcciones, un archivo por proceso, que es
+# como el verificador las corre.
+
+#: Un control negativo del linaje REAL: afirma que la compuerta rechaza al núcleo activo, así que bajo la vista previa
+#: falla por la razón contraria a un defecto. El precedente de las Enmiendas 3, 4 y 5 llama a su arreglo «adaptación
+#: declarada de esas pruebas, no una compuerta aflojada», y el mecanismo es la marca `real_core_lineage`.
+NEGATIVE_CONTROL = "NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE"
+#: Un registro sellado anterior al código que hoy lo regeneraría: el contenido medido es correcto y lo que envejeció
+#: es el registro. Cerrarlo exige sellar un registro SUCESOR de un conjunto que una persona docente ya revisó.
+STALE_SEALED_RECORD = "SEALED_RECORD_OLDER_THAN_ITS_GENERATING_CODE"
+#: La demostración y el desarrollo se separaron. Cerrarlo es un despliegue o una decisión docente sobre qué cabeza
+#: describe el runbook.
+DEPLOYMENT_DIVERGENCE = "DEMONSTRATION_AND_DEVELOPMENT_HAVE_SEPARATED"
+
+CI_RUN_READ = "52964842784"
+CI_CANDIDATE_READ = "d20bc296edac842f9490c2e7d3edca235ad3182b"
+
+LONG_TAIL = (
+    {"node": "test_arrival_heart_rate_decomposition.py::test_e1_nada_de_esto_toca_el_nucleo_ni_la_autoridad",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": True, "debt": None},
+    {"node": "test_authority_halted_by_candidate_lineage.py::test_a1_la_compuerta_no_concede_y_una_de_las_razones_es_el_linaje_candidato",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": True, "debt": None},
+    {"node": "test_authority_halted_by_candidate_lineage.py::test_b1_la_condicion_del_linaje_no_se_arregla_con_configuracion",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": True, "debt": None},
+    {"node": "test_authority_halted_by_candidate_lineage.py::test_b2_el_punto_1_es_precondicion_del_punto_2",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": True, "debt": None},
+    {"node": "test_candidate_lab.py::test_f4_the_shadow_findings_are_shown_and_never_hidden",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": False, "marker_makes_it_green_alone": False, "debt": "TD-1902"},
+    {"node": "test_phase12_gi_matrix.py::test_d1_la_compuerta_de_autoridad_no_se_abre_hoy",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": True, "debt": None},
+    {"node": "test_phase12_gi_matrix.py::test_d2_y_lo_unico_que_la_cierra_es_el_linaje",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": True, "debt": None},
+    {"node": "test_phase12_gi_matrix.py::test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": False, "marker_makes_it_green_alone": True, "debt": "TD-1902"},
+    {"node": "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": False, "marker_makes_it_green_alone": True, "debt": "TD-1902"},
+    {"node": "test_authority_transfer_itinerary.py::test_b2_ninguna_celda_esta_lista_porque_el_linaje_es_CANDIDATE",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": True, "debt": None},
+    {"node": "test_integration_levels.py::test_c3_el_noveno_nivel_separa_certificado_de_registrado",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": True, "debt": None},
+    {"node": "test_candidate_failure_classification.py::test_a2_la_compuerta_nombra_su_condicion_fallida_y_no_hay_que_interpretarla",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": True, "debt": None},
+    {"node": "test_integration_state_report.py::test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha",
+     "without_preview": "PASSED", "with_preview": "FAILED", "class": NEGATIVE_CONTROL,
+     "marker_makes_it_green": False, "marker_makes_it_green_alone": True, "debt": "TD-1902"},
+    {"node": "test_phase3_tone_review_records.py::test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_content_whatever_code_generated_its_provenance",
+     "without_preview": "SKIPPED", "with_preview": "FAILED", "class": STALE_SEALED_RECORD,
+     "marker_makes_it_green": False, "debt": "TD-1064"},
+    {"node": "test_phase3_tone_review_records.py::test_c3b_a_regeneration_is_refused_in_place_a_new_representation_is_a_successor",
+     "without_preview": "SKIPPED", "with_preview": "FAILED", "class": STALE_SEALED_RECORD,
+     "marker_makes_it_green": False, "debt": "TD-1064"},
+    {"node": "test_phase3_tone_titration.py::test_f1_the_same_orders_give_the_same_support_in_every_family_and_nothing_certified_moved",
+     "without_preview": "ERROR", "with_preview": "FAILED", "class": STALE_SEALED_RECORD,
+     "marker_makes_it_green": False, "debt": "TD-1059"},
+    {"node": "test_deployment_runbook.py::test_g1_los_archivos_que_el_runbook_cita_son_identicos_en_las_dos_ramas",
+     "without_preview": "FAILED", "with_preview": "FAILED", "class": DEPLOYMENT_DIVERGENCE,
+     "marker_makes_it_green": False, "debt": "TD-1065"},
+)
+
+#: Cómo se vuelve a medir la cola larga, para que nadie tenga que creerse la tabla. Un archivo por proceso, que es
+#: como el verificador corre el nivel 3 (`ejecutar_archivo`), y las dos direcciones.
+HOW_IT_WAS_MEASURED = (
+    "python3.11 -m pytest -q -p no:cacheprovider -rs <archivo>",
+    "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_8 python3.11 -m pytest -q -p no:cacheprovider "
+    "-p test_core_certification_preview <archivo>",
+    "MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_8 MRS_EIGHTH_MARKER_PROBE=<ids> python3.11 -m pytest -q "
+    "-p no:cacheprovider -p test_core_certification_preview -p test_eighth_marker_probe <archivo>",
+)
+
+
+def long_tail_by_class() -> dict:
+    out: dict = {}
+    for item in LONG_TAIL:
+        out.setdefault(item["class"], []).append(item["node"])
+    return {name: tuple(sorted(nodes)) for name, nodes in sorted(out.items())}
+
+
+def blocking() -> dict:
+    """Si cada falla bloquea la certificación, y por qué. La respuesta no es una opinión: es la expresión del
+    verificador, que exige `cifras["fallas"] == 0`, y el predicado del linaje, que exige `full_suite.failures == 0`.
+
+    No hay forma de dejar una fuera: el manifiesto exige que TODA prueba recolectada se vea (`faltan` == 0), así que
+    deseleccionarla la convertiría en una prueba que falta y la corrida tampoco pasaría.
+    """
+    conditions = run_conditions()
+    counts_failures = any("fallas" in part for part in conditions["fragment"])
+    evidence = evidence_conditions()
+    record_wants_zero = any("failures" in part for part in evidence)
+    return {
+        "every_failure_blocks": bool(counts_failures and record_wants_zero),
+        "why_the_run": tuple(part for part in conditions["fragment"] if "fallas" in part or "faltan" in part),
+        "why_the_record": tuple(part for part in evidence if "failures" in part or "errors" in part),
+        "deselecting_is_not_an_option": tuple(part for part in conditions["fragment"] if "faltan" in part),
+        "how_many_block": len(LONG_TAIL),
+        "closed_by_a_run": tuple(item["node"] for item in LONG_TAIL if item["class"] == NEGATIVE_CONTROL
+                                 and item["marker_makes_it_green"]),
+        "closed_by_a_human_decision": tuple(item["node"] for item in LONG_TAIL
+                                            if item["class"] in (STALE_SEALED_RECORD, DEPLOYMENT_DIVERGENCE)),
+        "needs_more_than_the_marker": tuple(item["node"] for item in LONG_TAIL
+                                            if item["class"] == NEGATIVE_CONTROL
+                                            and not item["marker_makes_it_green"]),
+    }
+
+
+# == Los registros sellados que envejecieron: medido por el propio contrato =======================================
+
+#: Los dos registros sellados cuyas comparaciones fallan, con el módulo que los genera.
+STALE_RECORDS = (("PHASE3_COMMON_TONE_PROBES.json", "test_tone_pathway_analysis"),
+                 ("PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json", "test_tone_review_analysis"))
+
+
+def stale_records_measured() -> dict:
+    """Si el código que hoy regeneraría cada registro es el MISMO que lo generó, por `same_generating_code`.
+
+    El contrato lo dice en su propia docstring: sólo entonces puede compararse una regeneración con el registro, porque
+    bajo otro código el registro almacenado es evidencia de lo que produjo el OTRO código y una diferencia no es un
+    defecto de ninguno de los dos. Medirlo es lo que distingue «el árbol tiene un defecto» de «el registro es anterior».
+    """
+    import importlib
+    out: dict = {}
+    for name, module_name in STALE_RECORDS:
+        stored = json.loads((ROOT / "docs" / "revision" / name).read_text(encoding="utf-8"))
+        pinned = dict(dict(stored.get("provenance") or {}).get("generating_code") or {})
+        live = dict(importlib.import_module(module_name).generating_code())
+        differ = tuple(sorted(key for key in set(pinned) | set(live)
+                             if str(pinned.get(key)) != str(live.get(key))))
+        out[name] = {
+            "same_generating_code": hr.same_generating_code(stored, live),
+            "parts_that_differ": differ,
+            "pins_the_core": pinned.get("clinical_core"),
+            "the_live_core": live.get("clinical_core"),
+            "pins_a_lineage_member": next((version.version_id for version in rs.CORE_LINEAGE
+                                           if version.digest == pinned.get("clinical_core")), None),
+        }
+    return out
+
+
+# == La evidencia que la corrida certificadora necesitaría =========================================================
+#
+# Construida, no lanzada: las corridas las despacha quien integra. Lo que sigue es lo que el precedente exige que el
+# bloque `certification` del registro traiga, con lo que YA está medido y lo que sólo una corrida puede dar.
+
+#: El manifiesto completo de este árbol, medido con la MISMA función del verificador (`manifiesto(repo, "test_*.py")`),
+#: que recolecta sin ejecutar. Se declara porque recolectar 800 archivos cuesta minutos y una prueba no debe pagarlos;
+#: el comando queda escrito para que cualquiera lo recompute.
+MANIFEST_COMMAND = ("python3.11 -c \"import sys,pathlib; "
+                    "sys.path.insert(0,'.claude/skills/verificar-y-entregar/scripts'); import verificacion as v; "
+                    "print(v.manifiesto(pathlib.Path('.'), 'test_*.py'))\"")
+MANIFEST_MEASURED = {"on_branch": BRANCH, "tests": 21428, "files": 820,
+                     "digest": "c4341dae2f0ea902f70a75bd820d6ae8bb5a9aacf3cdf669c04dc7c1ed939091",
+                     "note": ("recolección, no ejecución: es la lista contra la que se cuenta al final. 820 archivos y "
+                              "no 822 porque `test_eighth_marker_probe.py` y el propio arnés de análisis no declaran "
+                              "ninguna prueba, y el manifiesto cuenta los archivos que aportan identificadores")}
+
+#: Las regresiones activas, corridas en este árbol el día del informe.
+REGRESSIONS_MEASURED = {"passed": 56, "active": 56, "failed": 0, "retired": 10,
+                        "command": "python3.11 run_regressions.py"}
+
+#: Lo que la corrida 52964842784 dejó demostrado de todo lo que NO es el conteo de fallas. Leído de los registros de
+#: los cuatro fragmentos y de la conciliación, no supuesto.
+LAST_RUN_MEASURED = {
+    "ci_run": CI_RUN_READ, "candidate": CI_CANDIDATE_READ, "fragments": 4,
+    "tests": 21645, "failures": 17, "errors": 0, "skipped": 67,
+    "manifest": {"expected": 21370, "seen": 21370, "missing": 0, "duplicated": 0, "unexpected": 0},
+    "candidate_immutable_in_every_fragment": True,
+    "configuration_omissions_in_every_fragment": 0,
+    "fallen_workers": 0, "consolidation_problems": 0,
+    "preview": "PHASE2_AMENDMENT_8",
+    "runner": "ubuntu-24.04, CPython 3.11.18 (el entorno de referencia)",
+}
+
+
+def evidence_the_run_would_need() -> dict:
+    """Campo por campo: qué pondría el bloque `certification` de la octava, de dónde sale y si ya se tiene.
+
+    `candidate_head`, `tests`, `failures` y `errors` sólo pueden venir de una corrida sobre un candidato inmutable:
+    aquí se dice qué forma tienen y de dónde, nunca con qué valor se rellenarían.
+    """
+    measured_now = {
+        "certified_core_digest": {"value": subject_entry().digest, "from": "la entrada del linaje", "have_it": True},
+        "regressions": {"value": dict(REGRESSIONS_MEASURED), "from": "run_regressions.py en este árbol",
+                        "have_it": True},
+        "historical_closure_and_every_ancestor_recompute": {"value": ancestors_recompute(),
+                                                            "from": "la propia etapa viva", "have_it": True},
+        "manifest": {"value": dict(MANIFEST_MEASURED), "from": "la recolección del verificador", "have_it": True},
+    }
+    only_a_run = {
+        "candidate_head": "el SHA de 40 hex del candidato inmutable sobre el que corra la certificación",
+        "full_suite.tests": "el conteo de la corrida consolidada",
+        "full_suite.failures": "tiene que ser 0, y hoy la corrida leída da 17",
+        "full_suite.errors": "tiene que ser 0, y hoy la corrida leída ya da 0",
+        "full_suite.candidate_unchanged": "la huella del candidato al final igual a la del principio",
+        "full_suite.valid": "la conciliación contra el manifiesto completo, sin problemas",
+    }
+    return {"measured_now": measured_now, "only_a_run_can_give": only_a_run,
+            "the_last_run_already_gave": {key: value for key, value in LAST_RUN_MEASURED.items()
+                                          if key != "failures"},
+            "what_the_last_run_lacked": {"failures": LAST_RUN_MEASURED["failures"], "has_to_be": 0}}
+
+
+# == La respuesta ==================================================================================================
+
+def requirements() -> tuple:
+    """Todos los requisitos en una tabla, con su fuente, su medida y quién los cierra. Ésta es la respuesta."""
+    gate, subject = gate_conditions(), subject_measured()
+    conditions = run_conditions()
+    rows: list = []
+    for name, met in gate["measured"].items():
+        rows.append({"requirement": name, "source": "runtime_shadow_evidence.core_lineage_verdict",
+                     "met": bool(met),
+                     "closed_by": None if met else (CLOSED_BY_A_RUN if name == "active_core_certified" else
+                                                    CLOSED_BY_A_HUMAN)})
+    for name, met in subject["record_binding"].items():
+        rows.append({"requirement": name, "source": "runtime_shadow_evidence.successor_status (bound)",
+                     "met": bool(met), "closed_by": None if met else CLOSED_BY_A_HUMAN})
+    for name, met in subject["certification_evidence"].items():
+        rows.append({"requirement": name, "source": "runtime_shadow_evidence._carries_its_evidence",
+                     "met": bool(met), "closed_by": None if met else CLOSED_BY_A_RUN})
+    for part in conditions["fragment"]:
+        rows.append({"requirement": part, "source": f"{VERIFIER.name} informe['ok'] (fragmento)",
+                     "met": None, "closed_by": CLOSED_BY_A_RUN})
+    for part in conditions["consolidated"]:
+        rows.append({"requirement": part, "source": f"{VERIFIER.name} informe['ok'] (conciliación)",
+                     "met": None, "closed_by": CLOSED_BY_A_RUN})
+    return tuple(rows)
+
+
+def the_answer() -> dict:
+    """Qué falta EXACTAMENTE para que la octava pueda certificarse, con la cifra de cada cosa."""
+    gate, subject = gate_conditions(), subject_measured()
+    block = blocking()
+    return {
+        "subject": SUBJECT,
+        "the_gate_fails_in": gate["failed"],
+        "the_gate_already_holds": tuple(sorted(name for name, met in gate["measured"].items() if met)),
+        "the_record_is_bound": subject["record_binding_all_met"],
+        "the_certification_block_is_empty": subject["certification_evidence_met"] == 0,
+        "what_is_missing": ("UNA corrida de nivel 3 con la vista previa, sobre un candidato inmutable, con 0 fallas "
+                            "y 0 errores y el manifiesto cerrado; y luego escribir ese resultado en el bloque "
+                            "`certification` del registro. Todo lo demás que el precedente exige ya está medido."),
+        "the_only_number_that_is_not_there_yet": {"failures": LAST_RUN_MEASURED["failures"], "has_to_be": 0},
+        "of_those_failures": {
+            "a_run_can_close": len(block["closed_by_a_run"]),
+            "a_human_decision_has_to_close": len(block["closed_by_a_human_decision"]),
+            "need_more_than_the_marker_a_reversible_repair": len(block["needs_more_than_the_marker"]),
+        },
+        "the_human_decisions_named": ({
+            "TD-1064 / TD-1059": ("sellar un registro SUCESOR de PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json y "
+                                  "de PHASE3_COMMON_TONE_PROBES.json, cuyo escenario de ACS ya no reproduce. Es dueño "
+                                  "de ese registro quien lo revisó: una persona docente lo revisó, así que sellar su "
+                                  "sucesor no es una reparación de código."),
+            "TD-1065": ("actualizar `demo-estable` y la huella que el runbook nombra --un despliegue-- o decidir que "
+                        "el runbook describa otra cabeza."),
+        }),
+        "what_is_NOT_missing": (
+            "una decisión clínica: la octava no introduce ninguna magnitud y su regla está UNSET",
+            "una validación clínica o educativa: el registro declara expresamente que no las reclama",
+            "certificar antes la sexta y la séptima: el código NO lo exige (medido), aunque el registro lo declare",
+            "una firma humana sobre la certificación TÉCNICA: ninguno de los diez requisitos del linaje la pide",
+        ),
+        "what_this_line_did_not_do": ("promover la séptima o la octava", "editar un registro del linaje",
+                                      "despachar una corrida", "tocar un control negativo",
+                                      "sellar un registro sucesor de un conjunto revisado por docentes"),
+    }
+
+
+def predecessor_rule() -> dict:
+    """Si el CÓDIGO exige que la predecesora esté certificada, o sólo lo declara el registro. Medido, no leído.
+
+    Se le pasa a `successor_status` un registro sintético EN MEMORIA, con la certificación completa que el precedente
+    exige, y se mira qué contesta mientras la sexta y la séptima siguen `CANDIDATE`. No se escribe ningún archivo.
+    """
+    entry = subject_entry()
+    record = dict(subject_record())
+    record["certification"] = {"status": rs.CERTIFIED, "certified_core_digest": entry.digest,
+                               "candidate_head": "0" * 40,
+                               "full_suite": {"tests": 1, "failures": 0, "errors": 0},
+                               "regressions": {"passed": 1, "failed": 0}}
+    real = ev._record_of
+    try:
+        ev._record_of = lambda version, _r=record, _o=real: _r if version is entry else _o(version)
+        answer = ev.successor_status(entry)
+    finally:
+        ev._record_of = real
+    candidates = tuple(version.version_id for version in rs.CORE_LINEAGE[:-1]
+                       if ev.successor_status(version) == rs.CANDIDATE)
+    return {"with_a_complete_certification_the_code_says": answer,
+            "predecessors_still_candidate": candidates,
+            "the_code_requires_a_certified_predecessor": answer != rs.CERTIFIED,
+            "the_record_declares_it_anyway": "no puede certificarse antes" in str(
+                dict(subject_record().get("certification") or {}).get("note") or ""),
+            "why_it_matters": ("si el código no lo exige, certificar la octava con la sexta y la séptima "
+                              "CANDIDATE abriría la compuerta: que no se haga es entonces una decisión, no una "
+                              "consecuencia, y conviene que esté dicha.")}
+
+
+def evidence_predicate_bites() -> dict:
+    """Las dos direcciones del predicado de la evidencia: con la certificación completa dice CERTIFIED, y quitando
+    o torciendo CUALQUIERA de sus seis piezas dice CERTIFIED_WITHOUT_EVIDENCE. Una palabra no es una promoción."""
+    entry = subject_entry()
+    base = dict(subject_record())
+    full = {"status": rs.CERTIFIED, "certified_core_digest": entry.digest, "candidate_head": "0" * 40,
+            "full_suite": {"tests": 1, "failures": 0, "errors": 0}, "regressions": {"passed": 1, "failed": 0}}
+
+    def answer(certification: dict) -> str:
+        record = {**base, "certification": certification}
+        real = ev._record_of
+        try:
+            ev._record_of = lambda version, _r=record, _o=real: _r if version is entry else _o(version)
+            return ev.successor_status(entry)
+        finally:
+            ev._record_of = real
+
+    bites = {
+        "complete": answer(full),
+        "without certified_core_digest": answer({k: v for k, v in full.items() if k != "certified_core_digest"}),
+        "without candidate_head": answer({k: v for k, v in full.items() if k != "candidate_head"}),
+        "without full_suite": answer({k: v for k, v in full.items() if k != "full_suite"}),
+        "without regressions": answer({k: v for k, v in full.items() if k != "regressions"}),
+        "with one failure": answer({**full, "full_suite": {"tests": 1, "failures": 1, "errors": 0}}),
+        "with one error": answer({**full, "full_suite": {"tests": 1, "failures": 0, "errors": 1}}),
+        "with zero tests": answer({**full, "full_suite": {"tests": 0, "failures": 0, "errors": 0}}),
+        "with a failed regression": answer({**full, "regressions": {"passed": 1, "failed": 1}}),
+        "with a short candidate head": answer({**full, "candidate_head": "abc"}),
+        "with another digest": answer({**full, "certified_core_digest": "f" * 64}),
+    }
+    return {"answers": bites,
+            "the_word_alone_is_not_enough": all(value == "CERTIFIED_WITHOUT_EVIDENCE"
+                                                for key, value in bites.items() if key != "complete")}
+
+
+# == La sonda de la marca: lo que la adaptación declarada del precedente arregla, y lo que no ======================
+#
+# Medido con `test_eighth_marker_probe`, que pone `real_core_lineage` a los trece SIN editarlos, **un archivo por
+# proceso**, que es como `ejecutar_archivo` corre el nivel 3. Los tres números que importan y que no coinciden:
+#
+#   * 13 de 13 pasan **sin** la vista previa y fallan **con** ella: su rojo es su trabajo;
+#   * con la marca y un archivo por proceso pasan **9 de 13**;
+#   * con la marca y la prueba **sola** en su proceso pasan **12 de 13**.
+#
+# La diferencia entre 9 y 12 no es la marca: son tres pruebas que leen un valor que una prueba ANTERIOR del mismo
+# archivo, sin marcar, ya calculó bajo la vista previa y dejó en una caché de proceso. La cuarta, `test_f4`, es roja en
+# las tres formas y su propio archivo ya declara por qué.
+
+#: Por qué queda roja cada residual, medido sobre el código y no supuesto.
+RESIDUAL_CAUSE = {
+    "test_candidate_lab.py::test_f4_the_shadow_findings_are_shown_and_never_hidden":
+        ("el arnés `played` es un fixture de ámbito de MÓDULO: la sesión del laboratorio se construye antes de que el "
+         "fixture `_real_core_lineage`, de ámbito de función, pueda aplicar la marca. El propio archivo lo declara "
+         "medido en `d10a4249`."),
+    "test_phase12_gi_matrix.py::test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion":
+        ("`test_phase12_gi_matrix_analysis` memoiza su medición con `functools.lru_cache`: una prueba anterior del "
+         "mismo archivo, sin marcar, la calculó bajo la vista previa y la dejó en la caché del proceso. Sola en su "
+         "proceso, con la marca, pasa."),
+    "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado":
+        ("la misma caché de proceso de `test_phase12_gi_matrix_analysis`. Sola en su proceso, con la marca, pasa."),
+    "test_integration_state_report.py::test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha":
+        ("`test_integration_state_report_analysis.report()` está decorada con `functools.lru_cache(maxsize=1)` y "
+         "`test_a1`, sin marcar, la llama primero bajo la vista previa. Sola en su proceso, con la marca, pasa."),
+}
+
+MARKER_PROBE_MEASURED = {
+    "without_the_preview": {"passed": 13, "failed": 0, "of": 13},
+    "with_the_preview": {"passed": 0, "failed": 13, "of": 13},
+    "with_the_preview_and_the_marker_one_file_per_process": {"passed": 9, "failed": 4, "of": 13},
+    "with_the_preview_and_the_marker_alone_in_its_process": {"passed": 12, "failed": 1, "of": 13},
+    "the_granularity_is_not_a_choice": ("`verificacion.ejecutar_archivo` corre UN proceso de pytest POR ARCHIVO, así "
+                                        "que la cifra que vale para una certificación es la de un archivo por "
+                                        "proceso: 9 de 13."),
+    "the_residual_is_one_cause": ("una caché de proceso --`functools.lru_cache` de un módulo de análisis, o un fixture "
+                                  "de ámbito de módulo-- poblada por una llamada ANTERIOR sin marcar bajo la vista "
+                                  "previa. La marca es de ámbito de función y llega tarde."),
+}
+
+
+def marker_probe() -> dict:
+    """Lo medido con la sonda, con su causa por residual. No aplica ninguna marca: sólo informa lo medido."""
+    residuals = tuple(item["node"] for item in LONG_TAIL
+                      if item["class"] == NEGATIVE_CONTROL and not item["marker_makes_it_green"])
+    return {**MARKER_PROBE_MEASURED, "residuals": residuals,
+            "residual_cause": {node: RESIDUAL_CAUSE[node] for node in residuals},
+            "every_residual_has_a_measured_cause": set(residuals) == set(RESIDUAL_CAUSE),
+            "how": HOW_IT_WAS_MEASURED[2]}
+
+
+# == El registro sellado ==========================================================================================
+
+def generating_code() -> dict:
+    """El código que genera este registro. Si cambia, una representación nueva es un SUCESOR, no una corrección."""
+    return {
+        "clinical_core": rs.active_core()["core_digest"],
+        "runtime_shadow.py": hr.file_sha256(ROOT / "runtime_shadow.py"),
+        "runtime_shadow_evidence.py": hr.file_sha256(ROOT / "runtime_shadow_evidence.py"),
+        "verificacion.py": hr.file_sha256(ROOT / VERIFIER),
+        "test_eighth_certification_requirements_analysis.py": hr.file_sha256(pathlib.Path(__file__)),
+        "test_eighth_marker_probe.py": hr.file_sha256(ROOT / "test_eighth_marker_probe.py"),
+        "declarations": hr.digest_of({"record_id": RECORD_ID, "branch": BRANCH, "subject": SUBJECT,
+                                      "ci_run_read": CI_RUN_READ}),
+    }
+
+
+def measured() -> dict:
+    """Todo lo medido, en un solo objeto. Es lo que el registro sella y lo que el documento redacta."""
+    return {
+        "subject": subject_measured(),
+        "gate": gate_conditions(),
+        "requirements_read_from_the_code": {
+            "record_binding": list(record_binding_conditions()),
+            "certification_evidence": list(evidence_conditions()),
+            "the_run": {key: list(value) for key, value in run_conditions().items()},
+        },
+        "precedent": precedent_shape(),
+        "ancestors_recompute": ancestors_recompute(),
+        "offered_to_a_historical_reconstruction": offered_to_a_historical_reconstruction(),
+        "stands_on_declared": stands_on_declared(),
+        "predecessor_rule": predecessor_rule(),
+        "evidence_predicate_bites": evidence_predicate_bites(),
+        "long_tail": {"items": [dict(item) for item in LONG_TAIL], "by_class": long_tail_by_class(),
+                      "how_it_was_measured": list(HOW_IT_WAS_MEASURED)},
+        "marker_probe": marker_probe(),
+        "stale_sealed_records": stale_records_measured(),
+        "tree_probe_race": tree_probe_race(),
+        "blocking": blocking(),
+        "evidence_the_run_would_need": evidence_the_run_would_need(),
+        "the_answer": the_answer(),
+    }
+
+
+def build() -> dict:
+    """El registro sellado. Nada aquí promueve, certifica ni aprueba: es una MEDICIÓN de los requisitos."""
+    data = measured()
+    body: dict = {
+        "record_id": RECORD_ID,
+        "what_this_is": ("la medición de los requisitos de certificación de un miembro del linaje del núcleo común, "
+                         "leídos del código, contra el árbol de esta rama. NO es una certificación, NO promueve "
+                         "ningún miembro y NO cambia el estado de ninguno."),
+        "subject": SUBJECT,
+        "subject_status_now": data["subject"]["status_now"],
+        "measured": data,
+        "nothing_here_promotes_anything": True,
+        "no_human_review_has_occurred": True,
+        "nothing_here_is_clinically_validated": True,
+        "authority": {"COMMON_CORE_RUNTIME_AUTHORITY": rs.COMMON_CORE_RUNTIME_AUTHORITY,
+                      "the_gate": data["gate"]["status"],
+                      "lineage_untouched": "ningún docs/revision/PHASE2_AMENDMENT_*.json se editó"},
+        "environment": "python3.11, sin red",
+        "document": DOCUMENT,
+    }
+    body["provenance"] = hr.provenance(record_id=RECORD_ID, generated_on=GENERATED_ON,
+                                       generating_code=generating_code(), source_data=data)
+    return hr.seal(body)
+
+
+def write_record() -> str:
+    """Herramienta. Ninguna prueba la llama, y un registro con otros bytes NO se sobrescribe."""
+    return hr.write(RECORD_PATH, build())
+
+
+# == Una carrera que puede poner roja una certificación sin que haya un defecto ====================================
+#
+# Hallada al verificar esta propia línea: `test_shadow_core_isolation::test_cutting_the_shadow_bridge_restores_the_
+# phase2_isolation_exactly` falló con un `SyntaxError` sobre `value = json.dumps({'a': 1}` --que no es texto de ningún
+# archivo del árbol-- mientras `test_tree_syntax_sweep.py` corría en otro proceso. Sola, la prueba pasa. La causa no es
+# una hipótesis: es estática y se mide por AST.
+
+def census_files() -> tuple:
+    """Los archivos de prueba que recorren el árbol, derivados con los MISMOS patrones que el verificador declara.
+
+    Los patrones se leen por AST de su fuente (`PATRONES_DE_CENSO`), nunca importándola: un módulo del verificador
+    importado podría hacer cualquier cosa, y `test_a4` comprueba que no se importa.
+    """
+    runner = (ROOT / VERIFIER).read_text(encoding="utf-8")
+    for node in ast.walk(ast.parse(runner)):
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id == "PATRONES_DE_CENSO"):
+            patterns = tuple(ast.literal_eval(node.value))
+            break
+    else:
+        raise LookupError("el verificador ya no declara PATRONES_DE_CENSO")
+    return tuple(sorted(path.name for path in ROOT.glob("test_*.py")
+                        if any(pattern in path.read_text(encoding="utf-8", errors="ignore")
+                               for pattern in patterns)))
+
+
+def tree_probe_race() -> dict:
+    """Si un control positivo escribe un `.py` ROTO en la raíz del repositorio mientras otros censos la recorren.
+
+    Dos hechos, los dos leídos del código:
+      1. `test_tree_syntax_sweep::test_b1` escribe su control positivo en `ROOT`, la raíz del árbol medido, porque
+         tiene que estar «DENTRO del alcance del barrido» para que el control sirva de algo;
+      2. el verificador corre varios archivos A LA VEZ sobre el MISMO checkout: `correr` reparte una sola cola entre
+         `particiones` hilos, y el nivel 3 del flujo de trabajo pide `--particiones 4`.
+    De los dos juntos se sigue que otro censo que recorra la raíz en ese instante ve un archivo que no compila.
+    """
+    text = (ROOT / "test_tree_syntax_sweep.py").read_text(encoding="utf-8")
+    tree = ast.parse(text)
+    probe = next((node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+                  and node.name.startswith("test_b1")), None)
+    segment = ast.get_source_segment(text, probe) if probe is not None else ""
+    runner = (ROOT / VERIFIER).read_text(encoding="utf-8")
+    runner_tree = ast.parse(runner)
+    spread = next((node for node in ast.walk(runner_tree)
+                   if isinstance(node, ast.FunctionDef) and node.name == "correr"), None)
+    spread_source = ast.get_source_segment(runner, spread) if spread is not None else ""
+    workflow = (ROOT / ".github" / "workflows" / "verificacion.yml").read_text(encoding="utf-8")
+    return {
+        "the_probe_is_written_into_the_repository_root": bool(segment) and "probe = ROOT /" in segment
+        and "probe.write_text(" in segment,
+        "the_probe_does_not_compile_on_purpose": "json.dumps({'a': 1}" in (segment or ""),
+        "the_probe_is_removed_in_a_finally": "finally:" in (segment or "")
+        and "probe.unlink(missing_ok=True)" in (segment or ""),
+        "the_verifier_runs_several_files_at_once_on_the_same_checkout": (
+            "threading.Thread(target=obrero" in (spread_source or "") and "range(max(1, particiones))" in
+            (spread_source or "")),
+        "the_level_3_job_asks_for_four": "--particiones 4" in workflow,
+        "census_files_that_walk_the_tree": len(census_files()),
+        "what_follows": ("mientras ese control positivo existe, cualquier otro censo que recorra la raíz en el mismo "
+                         "checkout ve un `.py` que no compila. Es un rojo intermitente que no es un defecto de nada "
+                         "de lo que se certifica."),
+        "observed_here": ("test_shadow_core_isolation::test_cutting_the_shadow_bridge_restores_the_phase2_isolation_"
+                          "exactly, rojo con `test_tree_syntax_sweep.py` en otro proceso y verde sola"),
+    }

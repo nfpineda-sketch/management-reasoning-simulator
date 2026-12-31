@@ -17003,3 +17003,126 @@ los dos módulos es el dueño del mecanismo**, y con ello a cuál apuntan sus le
 módulos y no está medido contra pacientes, que es la única prueba que este ciclo acepta. Lo que sí está medido es que
 hoy no divergen: los cuatro casos que declaran su déficit dan las **mismas** cifras por los dos caminos
 (`test_transitional_retirement::test_c1`).
+
+## TD-1900 — El código no exige una predecesora certificada; el registro lo declara igual
+
+**Estado: abierta, decisión docente. No es un defecto: es una diferencia entre lo que el código exige y lo que el
+registro promete, y conviene que esté dicha antes de certificar y no después.**
+
+El registro de la octava dice: «esta etapa además se apoya en una predecesora CANDIDATE (la séptima), así que no puede
+certificarse antes que ella». Medido en `test_eighth_certification_requirements::test_d3`, el código **no lo exige**:
+pasándole a `runtime_shadow_evidence.successor_status` un registro sintético en memoria con la certificación completa
+que el precedente pide, contesta `CERTIFIED` mientras la sexta y la séptima siguen `CANDIDATE`, y con eso las cuatro
+condiciones de `core_lineage_verdict` valen y la compuerta abriría.
+
+**Qué significa y qué no.** No significa que la compuerta esté floja: el cierre histórico y los **siete** miembros
+anteriores se reconstruyen desde el árbol vivo a través de la octava y sus digestos recomputan, así que un árbol que
+certificara la octava con la sexta y la séptima abiertas no estaría certificando nada no reconstruible. Significa que
+**certificar en orden es una decisión, no una consecuencia**: si la intención es que la sexta y la séptima se
+certifiquen primero, hoy eso lo sostiene una frase de un registro y no una condición ejecutable.
+
+**Lo que lo cerraría**: o una decisión docente de que el orden es sólo una convención y la frase se redacta como tal,
+o una condición nueva en la compuerta. Ninguna de las dos se toma aquí: la primera no es técnica y la segunda cambiaría
+la compuerta, que este encargo tiene prohibido tocar.
+
+## TD-1901 — La primera enmienda recomputa por otro nombre, y por eso no se ofrecería a una reconstrucción histórica
+
+**Estado: abierta, defecto acotado y medido, no reparado aquí.** `runtime_shadow_evidence.rebuilds_of` deriva el
+nombre de la recomputación de cada ancestro por convención (`amendment_N_digest_now`) y `rebuilt_predecessors` sólo
+ofrece el ancestro cuya función exista con ese nombre en la etapa viva. La etapa de la octava
+(`clinical_core/amendment_8.py`) **no define** `amendment_1_digest_now`: comprueba la primera por
+`amendment_1_verifies()`, que devuelve `{"digest_recomputes": True, "reversal_proven": True}`.
+
+Medido bajo la vista previa, con el veredicto en `ok`: `rebuilt_predecessors()` ofrece **7 de los 8** ancestros —la
+séptima, la sexta, la quinta, la cuarta, la tercera, la segunda y el cierre— y **falta `PHASE2_AMENDMENT_1`**
+(`test_eighth_certification_requirements::test_b4`).
+
+**La consecuencia es estrecha y real**: una reconstrucción histórica declarada (`MRS_PHASE3_HISTORICAL_RECONSTRUCTION`)
+de una concesión ligada a la **primera** enmienda no podría abrirse, porque `runtime_authority` exige que el miembro
+esté entre los que `rebuilt_predecessors()` ofrece. Hoy ninguna concesión viva se liga a la primera, así que nada está
+roto en el árbol; lo que está es una capacidad que el linaje promete y que esta etapa no entrega.
+
+**Lo que lo cerraría**: o que la etapa viva nombre la recomputación de la primera con la convención —una edición de
+`clinical_core/`, prohibida en este encargo—, o que `rebuilds_of` acepte también `amendment_N_verifies` como forma de
+recomputación, que es una edición de la capa del linaje y cambia qué se ofrece. Las dos mueven una garantía, así que
+ninguna se hace sin decidirlo.
+
+## TD-1902 — La adaptación declarada arregla nueve de trece: los otros cuatro son cachés de proceso
+
+**Estado: abierta, medida, reparación reversible no hecha aquí (los controles negativos están fuera de alcance).**
+
+Los trece controles negativos del linaje pasan **sin** la vista previa de certificación y fallan **con** ella: su rojo
+es su trabajo. El precedente de las Enmiendas 3, 4 y 5 llama a su arreglo «adaptaciones declaradas de esas pruebas, no
+una compuerta aflojada», y el mecanismo es la marca `real_core_lineage`, que hace que una prueba vea siempre el estado
+real. Medido con `test_eighth_marker_probe`, que pone la marca **sin editar ninguno de los trece**, y con un archivo
+por proceso, que es como `verificacion.ejecutar_archivo` corre el nivel 3:
+
+* sin la vista previa: **13 de 13** pasan;
+* con la vista previa: **0 de 13**;
+* con la vista previa y la marca, un archivo por proceso: **9 de 13**;
+* con la vista previa y la marca, cada prueba **sola** en su proceso: **12 de 13**.
+
+**La diferencia entre 9 y 12 no es la marca.** Son tres pruebas que leen un valor que una prueba **anterior del mismo
+archivo**, sin marcar, ya calculó bajo la vista previa y dejó en una caché de proceso:
+
+* `test_integration_state_report::test_c2` — `test_integration_state_report_analysis.report()` lleva
+  `functools.lru_cache(maxsize=1)` y `test_a1`, sin marcar, la llama primero;
+* `test_phase12_gi_matrix::test_d4` y `::test_h1` — la misma clase de caché en
+  `test_phase12_gi_matrix_analysis` (diez funciones memoizadas).
+
+**El cuarto es de otra clase y su archivo ya lo declara**: `test_candidate_lab::test_f4` queda rojo también solo,
+porque el arnés `played` es un fixture de ámbito de **módulo** y la sesión se construye antes de que el fixture
+`_real_core_lineage`, de ámbito de función, pueda aplicar la marca.
+
+**Por qué importa**: la lectura de que «una corrida con vista previa nunca puede dar 0» es falsa como afirmación sobre
+el mecanismo —el repositorio tiene la adaptación declarada y las Enmiendas 3, 4 y 5 la usaron—, y es cierta hoy sólo
+porque los trece no están marcados. Pero marcarlos **no basta**: quedan cuatro, y los cuatro tienen una causa medida
+que no es el linaje. **Lo que lo cerraría**: la marca en los trece, más una adaptación declarada para los cuatro
+residuales (vaciar la caché, marcar también a la prueba que la puebla, o pedir el valor sin memoizar). Es reversible y
+técnica, y no se hace aquí porque el encargo deja los trece expresamente fuera de alcance.
+
+## TD-1903 — El `stands_on` de la séptima está corrido un lugar y omite a la quinta
+
+**Estado: abierta, defecto declarativo, no reparado aquí (está en `clinical_core/`, fuera de alcance).**
+`clinical_core/amendment_7.py::statement()["stands_on"]` declara cinco miembros y **cuatro** nombran el digesto de
+**otro**: `PHASE2_AMENDMENT_4` lleva el digesto de la quinta, `_3` el de la cuarta, `_2` el de la tercera y `_1` el de
+la segunda; `PHASE2_AMENDMENT_5` **no aparece**. Medido en
+`test_eighth_certification_requirements_analysis.stands_on_declared()`.
+
+**Qué no es.** No es un defecto de la reconstrucción: las funciones `amendment_N_digest_now` de la séptima recomputan
+cada ancestro a su digesto correcto, y el cierre y las seis anteriores verifican. Es el **enunciado** de la etapa sobre
+qué la sostiene, que es lo que un registro copia cuando se escribe. La octava no lo hereda: su propio `stands_on`
+declara los **siete** ancestros y los siete coinciden con el linaje.
+
+**Lo que lo cerraría**: corregir las cuatro entradas y añadir la quinta, que es una edición de `clinical_core/` y por
+tanto exigiría abrir el linaje otra vez o entrar en la etapa que corresponda. No se toca aquí.
+
+## TD-1904 — Un control positivo escribe un `.py` roto en la raíz mientras cuatro censos la recorren
+
+**Estado: abierta, defecto real y medido, reparación reversible no hecha aquí (está en un archivo ajeno a esta
+línea).** Hallado al verificar esta propia línea: `test_shadow_core_isolation::test_cutting_the_shadow_bridge_restores_
+the_phase2_isolation_exactly` quedó roja con un `SyntaxError` sobre `value = json.dumps({'a': 1}`, texto que **no está
+en ningún archivo del árbol**, mientras `test_tree_syntax_sweep.py` corría en otro proceso. Sola, la prueba pasa.
+
+**La causa es estática y se mide por AST** (`test_eighth_certification_requirements::test_j1`), sin reproducir la
+carrera:
+
+* `test_tree_syntax_sweep::test_b1` escribe su control positivo —`import json\nvalue = json.dumps({'a': 1}\n`, que a
+  propósito **no compila**— en `ROOT`, la raíz del repositorio, porque el propio comentario dice que tiene que estar
+  «DENTRO del alcance del barrido» para que el control sirva de algo. Lo retira en un `finally`, así que la ventana es
+  corta pero existe;
+* el verificador corre **varios archivos a la vez sobre el MISMO checkout**: `correr` reparte una sola cola entre
+  `particiones` hilos, y el trabajo de nivel 3 del flujo de trabajo pide `--particiones 4`;
+* **56** archivos de prueba recorren el árbol de módulos, derivados con los mismos patrones que el verificador
+  declara.
+
+De los tres juntos se sigue que, mientras ese control positivo existe, cualquiera de los otros 55 censos que recorra la
+raíz en ese instante ve un `.py` que no compila. **Es un rojo intermitente que no es un defecto de nada de lo que se
+certifica**, y en una certificación cuesta una ronda entera averiguarlo. La nota de `TD-461` dice que «en la
+certificación de CI cada fragmento tiene su propio ejecutor y no se dan esa carrera»: eso vale para los tiempos de
+espera entre fragmentos, no para los **cuatro hilos dentro de un fragmento**, que comparten el checkout.
+
+**Lo que lo cerraría**: que el control positivo viva en un directorio temporal al que el barrido se apunte —el barrido
+ya acepta una raíz—, o que los censos ignoren por nombre el archivo del control. Las dos son reversibles y de una
+línea; no se hacen aquí porque el archivo es de otra línea y porque tocar un control positivo sin medir las dos
+direcciones es exactamente lo que este encargo no hace.
