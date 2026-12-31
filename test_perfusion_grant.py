@@ -589,11 +589,51 @@ def test_r3_no_sealed_module_was_edited_by_this_stage():
     # miembro) y que `validation/` siga intacto. Medido hoy: 23 rutas cambiadas, **23 declaradas**, 0 fuera, `validation/`
     # vacío. Sigue mordiendo: un cambio en el núcleo que el linaje no declare hace fallar la prueba nombrándolo, y el
     # control positivo está en `test_r3b`.
-    core = subprocess.run(["git", "diff", "--name-only", "01e61a07", "--", "clinical_core", "validation",
-                           "docs/revision"],
+    # *[2026-12-31, `TD-891`: SEGUNDA adaptación declarada, por la misma razón y tampoco aflojando. Meter
+    # `docs/revision` en la misma bolsa que `clinical_core` exigía que el LINAJE declarara cada registro sellado, y el
+    # linaje sólo declara los suyos. Pero la regla de la casa para ese directorio no es «no cambia»: es que **sólo
+    # puede crecer** -- un registro generado es inmutable y una representación nueva es un sucesor --, de modo que un
+    # registro AÑADIDO no es una edición de nada. Medido hoy desde `01e61a07`: 7 registros añadidos, 0 borrados, y 4
+    # modificados, de los cuales `PHASE2_AMENDMENT_7.json` lo declara el linaje, `HISTORICAL_RECORD_INDEX.json` es el
+    # índice -- que por contrato se recomputa cuando el directorio crece, y cuya integridad la comprueba
+    # `historical_records.index_problems()` -- y los otros dos (`PAQUETE_REGRESO_2026-12-27.md` y
+    # `RUNBOOK_DESPLIEGUE_DEMO_ESTABLE.md`) NO son registros sellados: no están en el índice, son documentos que viven
+    # en esa carpeta. La prueba pasa a medir eso, que es lo que de verdad protege, y SIGUE MORDIENDO en las tres
+    # direcciones: un borrado, la modificación de un registro INDEXADO que el linaje no declare, o cualquier cambio en
+    # `clinical_core` o `validation` fuera del linaje la ponen roja nombrando la ruta.]*
+    core = subprocess.run(["git", "diff", "--name-only", "01e61a07", "--", "clinical_core", "validation"],
                           cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
     assert [path for path in core if path.startswith("validation")] == [], core
     assert sorted(set(core) - _declared_by_the_core_lineage()) == [], sorted(set(core) - _declared_by_the_core_lineage())
+    assert sorted(_sealed_records_touched_outside_the_contract()) == []
+
+
+def _sealed_records_touched_outside_the_contract() -> set:
+    """Lo que `docs/revision/` sí prohíbe: borrar un registro, o MODIFICAR uno indexado que el linaje no declare.
+
+    Añadir no es editar -- el directorio sólo crece -- y el índice se recomputa por contrato cuando crece.
+    """
+    import json
+    import subprocess
+    estados = subprocess.run(["git", "diff", "--name-status", "01e61a07", "--", "docs/revision"],
+                             cwd=ROOT, capture_output=True, text=True, check=False).stdout.split("\n")
+    indexados = set(json.loads((ROOT / "docs/revision/HISTORICAL_RECORD_INDEX.json").read_text(
+        encoding="utf-8"))["records"])
+    declarados = _declared_by_the_core_lineage()
+    fuera = set()
+    for fila in estados:
+        if not fila.strip():
+            continue
+        estado, _, ruta = fila.partition("\t")
+        ruta = ruta.strip()
+        if not ruta:
+            continue
+        if estado.startswith("D") or estado.startswith("R"):
+            fuera.add(f"{estado}:{ruta}")                      # un registro sellado nunca se borra ni se renombra
+        elif estado.startswith("M") and ruta.rsplit("/", 1)[-1] in indexados and ruta not in declarados:
+            if ruta.rsplit("/", 1)[-1] != "HISTORICAL_RECORD_INDEX.json":
+                fuera.add(f"{estado}:{ruta}")
+    return fuera
 
 
 def _declared_by_the_core_lineage() -> set:
@@ -615,8 +655,7 @@ def test_r3b_control_positivo_un_cambio_del_nucleo_que_el_linaje_NO_declara_hace
     """*[2026-12-30, `TD-764`]* El control de la guarda de arriba, sin tocar el árbol: se le quita al conjunto declarado
     una ruta que SÍ cambió, y la comprobación tiene que señalarla. Si no señalara, la guarda no estaría mordiendo."""
     import subprocess
-    core = subprocess.run(["git", "diff", "--name-only", "01e61a07", "--", "clinical_core", "validation",
-                           "docs/revision"],
+    core = subprocess.run(["git", "diff", "--name-only", "01e61a07", "--", "clinical_core", "validation"],
                           cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
     assert core, "sin rutas cambiadas el control no mide nada"
     declared = _declared_by_the_core_lineage()

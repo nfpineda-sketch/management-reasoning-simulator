@@ -643,11 +643,52 @@ def test_h3_this_stage_calls_no_ai_touches_no_network_and_reads_no_clock():
 
 
 def test_h4_no_sealed_module_was_edited_by_this_stage():
+    """*[2026-12-31, `TD-891` (adaptación declarada, misma forma que `test_perfusion_grant.test_r3` el 2026-12-30).
+    `2d8292ca` es anterior a la apertura de las Enmiendas 6 y 7, así que desde entonces `clinical_core/` cambia con
+    todo derecho -- las enmiendas SON ese cambio -- y `docs/revision/` crece, que es lo único que ese directorio puede
+    hacer. `changed == []` afirmaba «nada sellado se movió desde antes de las enmiendas», que no es lo que esta prueba
+    quiere decir; lo que quiere decir es que **esta etapa** no editó nada sellado. Se comprueba ahora en tres partes y
+    sigue mordiendo en las tres: los cinco módulos de motor, lector y banco siguen BYTE A BYTE intactos (medido: 0
+    rutas), cada ruta de `clinical_core/` que cambió está DECLARADA por un miembro del linaje y `validation/` vacío,
+    y en `docs/revision/` no hay un solo borrado ni la modificación de un registro indexado que el linaje no declare
+    -- medido hoy: 7 añadidos, 0 borrados, 4 modificados y los 4 explicados.]*
+    """
+    import importlib
+    import json
     import subprocess
-    changed = subprocess.run(["git", "diff", "--name-only",
-                              "2d8292ca7e4887fbf602703f6639f6f53baf7353", "--",
-                              "clinical_core", "family_parser.py", "active_order_context.py",
-                              "family_engine.py", "clinical_cases.py", "validation",
-                              "docs/revision", "development_trajectory.py"],
-                             cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
-    assert changed == [], changed
+
+    def diff(*paths, status=False):
+        flag = "--name-status" if status else "--name-only"
+        out = subprocess.run(["git", "diff", flag, "2d8292ca7e4887fbf602703f6639f6f53baf7353", "--", *paths],
+                             cwd=ROOT, capture_output=True, text=True, check=False).stdout
+        return out.split("\n") if status else out.split()
+
+    # 1 · el motor heredado, el lector, el banco y la capa de trayectorias: intactos, sin excepción ninguna
+    assert diff("family_parser.py", "active_order_context.py", "family_engine.py", "clinical_cases.py",
+                "validation", "development_trajectory.py") == []
+    # 2 · el núcleo: toda ruta que cambió la declara un miembro del linaje (su `OWN`, su `REVERSAL` o su registro)
+    import runtime_shadow as rs
+    declarados = set()
+    for member in rs.CORE_LINEAGE:
+        if member.record:
+            declarados.add(member.record)
+        if member.reversal:
+            stage = importlib.import_module(member.reversal)
+            declarados |= set(getattr(stage, "OWN", ())) | set(getattr(stage, "REVERSAL", {}))
+    assert declarados, "un linaje que no declara nada no es una línea de base: falla cerrado"
+    assert sorted(set(diff("clinical_core")) - declarados) == []
+    # 3 · los registros sellados: 0 borrados, y ninguna modificación de un registro indexado fuera del linaje
+    indexados = set(json.loads((ROOT / "docs/revision/HISTORICAL_RECORD_INDEX.json").read_text(
+        encoding="utf-8"))["records"])
+    fuera = []
+    for fila in diff("docs/revision", status=True):
+        estado, _, ruta = fila.partition("\t")
+        ruta = ruta.strip()
+        if not ruta:
+            continue
+        if estado.startswith(("D", "R")):
+            fuera.append(f"{estado}:{ruta}")
+        elif (estado.startswith("M") and ruta.rsplit("/", 1)[-1] in indexados
+              and ruta not in declarados and ruta.rsplit("/", 1)[-1] != "HISTORICAL_RECORD_INDEX.json"):
+            fuera.append(f"{estado}:{ruta}")
+    assert fuera == [], fuera

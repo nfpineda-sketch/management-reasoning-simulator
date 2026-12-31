@@ -48,17 +48,38 @@ def test_b1_un_solo_caso_de_cuatro_declara_potasio():
     assert len(fam.CASES) == 4
 
 
-def test_b2_un_caso_sin_potasio_declarado_no_recibe_ninguna_cifra_inventada():
+def test_b2_un_caso_sin_potasio_declarado_no_recibe_ninguna_cifra_inventada(monkeypatch):
+    """ADAPTADO el 2026-12-31 (`TD-889`). `335f022d` (`TD-590`, 2026-12-29) unificó la fuente del potasio: la familia
+    ya no lo busca en `engine.bradycardia.potassium` -- los parámetros del motor -- sino en
+    `investigations.basic_labs.result.potassium_mmol_l`, que es el dato del paciente, y por eso los CUATRO casos
+    tienen potasio y los cuatro reciben escritor. Ésa es la reparación, no una regresión: un caso cuyo potasio está
+    en el laboratorio no es un caso sin potasio.
+
+    `declared_potassium(engine)` sigue siendo `None` en tres de los cuatro, y eso es correcto, pero ya no implica
+    «sin escritor»: las dos preguntas son distintas (ver `TD-890`). Lo que esta prueba existe para proteger -- que un
+    caso sin potasio por NINGUNA ruta no recibe escritor, porque el mecanismo queda mudo por falta de ENTRADA y no de
+    mecanismo -- se comprueba abajo sobre el banco con el potasio retenido en memoria, que es el material derivado que
+    `TD-591` dejó hecho, y sigue mordiendo igual.
+    """
+    import copy
+    import phase5_families.knowledge_state as ks
     for case_id in fam.CASES:
         variante = next(v for v in cc.FAMILIES[fam.FAMILY]["variants"] if v["id"] == case_id)
         dicho = fam.declared_potassium(variante.get("engine"))
-        if case_id != "bradycardia_hyperk_63m":
-            assert dicho is None, case_id
-            # y por eso no recibe escritor: el mecanismo queda MUDO por falta de entrada, no de mecanismo
-            assert fam.writers_for(case_id) == ()
-        else:
-            assert dicho == 7.6
-            assert len(fam.writers_for(case_id)) == 1
+        assert (dicho == 7.6) is (case_id == "bradycardia_hyperk_63m"), case_id
+        # y el escritor lo decide la resolución única, que lee el dato del paciente: los cuatro tienen uno
+        assert len(fam.writers_for(case_id)) == 1, case_id
+        assert fam.writers_for(case_id)[0].k_mmol_l == fam.potassium_state(case_id)["k_mmol_l"], case_id
+    # el caso sin potasio por ninguna ruta: retenido en memoria, el banco no se toca
+    objetivo = "bradycardia_ccb_68m"
+    familias = copy.deepcopy(dict(cc.FAMILIES))
+    familias[fam.FAMILY] = dict(familias[fam.FAMILY])
+    familias[fam.FAMILY]["variants"] = [
+        (ks.probe_variant(v, "potassium_mmol_l", ks.PROBE_WITHHELD) if v["id"] == objetivo else v)
+        for v in cc.FAMILIES[fam.FAMILY]["variants"]]
+    monkeypatch.setattr(cc, "FAMILIES", familias)
+    assert fam.potassium_state(objetivo)["state"] == fam.K_UNKNOWN
+    assert fam.writers_for(objetivo) == (), "sin entrada por ninguna ruta, el mecanismo queda MUDO"
 
 
 def test_b3_un_potasio_fuera_de_los_limites_del_canal_falla_cerrado():
