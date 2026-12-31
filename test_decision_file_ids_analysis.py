@@ -366,7 +366,7 @@ CORTE_DE_ASIGNACION = 1400
 #: solapan**: una prueba lo comprueba, porque dos tramos solapados son la misma colisión con otro nombre.
 RANGOS_RESERVADOS = {
     (1400, 1499): "phase-14-replacement-proof",
-    (1500, 1599): None,
+    (1500, 1599): "phase-14-unowned-reds",   # reclamado al integrar: TD-1500 y TD-1501 son suyas
     # `TD-1651`: el tramo del 1600 se partió en dos mitades de cincuenta porque así se repartió la noche del
     # 2026-12-31, y reclamar los cien enteros habría sido reclamar números de otra línea. Partir no afloja nada:
     # `problemas_de_asignacion()` exige lo mismo de cada mitad --que no se solapen, que una mitad libre no contenga
