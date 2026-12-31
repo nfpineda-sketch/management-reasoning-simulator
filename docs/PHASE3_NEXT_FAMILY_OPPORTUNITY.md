@@ -329,7 +329,7 @@ no lo produce: el núcleo vivo de este árbol es un **candidato** del linaje y l
 un lector tiene que saber con qué núcleo se midió.
 
 * `ShadowFailure(minute=0, where='ensemble:lineage', exception='CoreLineageNotCertified', message='the live common
-  core PHASE2_AMENDMENT_8 is not a certified member of the core lineage: CANDIDATE (active_core_certified)',
+  core PHASE2_AMENDMENT_7 is not a certified member of the core lineage: CANDIDATE (active_core_certified)',
   classification='MAPPING_GAP')`
 
 

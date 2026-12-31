@@ -15318,7 +15318,8 @@ AST de `test_adapter_point_contract.py::test_d3` subió de **40** a **44** llama
 sobre un déficit fraccional (`SHOCK_SBP_AT_FULL`, `SHOCK_HR_AT_FULL`, `SHOCK_CRT_AT_FULL`). El núcleo no la copia: la
 presión sale de la bomba y el tono, el relleno de la perfusión. Una invariante lo **exige** (`check_the_room_equation_is_not_reproduced`).
 
-**Las once invariantes de coherencia dan 0 violaciones**, separadas en **comunes** y **de enfermedad**, con un control
+**Las siete invariantes de coherencia dan 0 violaciones** —**cinco** comunes y **dos** de la enfermedad; no son las
+once de la etapa 3B, que son de otra familia y de otro ciclo—, con un control
 positivo construido a mano que las hace disparar, y se comprueba que **no imponen una presentación clínica**: ninguna
 nombra una magnitud de shock de la sala y ninguna fija un valor flotante.
 
@@ -15415,14 +15416,22 @@ dos** y `C-D34` revisión clínica— y el registro único pasó de **120** a **
 anterior (el conteo de las 116 que ya estaban no se tocó, y una prueba lo exige). Las mediciones de este ciclo que
 **informan** a `C-D28` y a `GI-D3` van bajo esas decisiones ya existentes, **sin abrir una cuarta**.
 
-**Dos documentos generados se regeneraron por el bloque obligatorio, y conviene decir cuál es cuál.**
+**Un documento generado se regeneró, y otro se dejó como estaba a propósito.**
 `docs/PHASE12_RECONCILIACION_SUCESORA.md` se regeneró porque cuenta los encabezados de este registro y las filas del
-registro único, que es exactamente para lo que existe la advertencia de `TD-867`. Y
-`docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md` se regeneró con **una sola línea de diferencia**
-—`PHASE2_AMENDMENT_7` → `PHASE2_AMENDMENT_8` dentro del mensaje de un `ShadowFailure`—, que es el desajuste **previo**
-que `TD-962` había medido y revertido por no ser de aquel encargo. Aquí **sí** lo pide el selector de bloques
-obligatorios para este diff, y se conserva: la línea no habla de la familia del trauma, habla de la versión del núcleo
-activo, que ya era la octava en el árbol base.
+registro único, que es exactamente para lo que existe la advertencia de `TD-867`.
+
+`docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md`, en cambio, **se revirtió a su estado del árbol base**, y la razón es una
+medición nueva que vale la pena dejar escrita. El bloque obligatorio `regenerar_todos()` lo reescribe con **una sola
+línea de diferencia** —`PHASE2_AMENDMENT_7` → `PHASE2_AMENDMENT_8` dentro del mensaje de un `ShadowFailure`—, que es el
+desajuste **previo** que `TD-962` había medido y revertido «porque regenerarlo no es de este encargo». Hecho aquí, se
+ve **el costo que aquella nota no nombraba**: `test_derived_documents.py::test_c5` **fija el literal
+`PHASE2_AMENDMENT_7`** en ese documento, a propósito, como la medición que sostiene `TD-868` («hoy el documento publica
+el estado del linaje, así que promover la Enmienda 7 lo desincroniza»). Es decir que las dos pruebas se excluyen: con
+el documento regenerado cae `test_c5`, y sin regenerar cae
+`test_next_family_opportunity.py::test_a1`. El árbol base tiene **`test_a1` en rojo y `test_c5` en verde**, y dejarlo
+así es lo que garantiza que **este ciclo no añade ningún rojo**. La contradicción es de `TD-868`/`TD-962` y la decisión
+—actualizar el literal del pin, o declarar que ese documento no se regenera hasta que el linaje se promueva— **no es de
+este encargo**, pero ahora está medida en vez de sólo anotada.
 
 **Rojos previos que este ciclo NO tocó y que siguen en pie.**
 `test_authority_halted_by_candidate_lineage.py::test_a2` espera `GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V13` y la

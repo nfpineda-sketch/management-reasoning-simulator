@@ -113,6 +113,21 @@ Una invariante lo **exige** (`check_the_room_equation_is_not_reproduced`), y una
 invariante nombra una magnitud de shock de la sala ni fija un valor flotante — es decir, que las invariantes **no
 imponen una presentación clínica**.
 
+### Las siete invariantes, separadas
+
+**0 violaciones** sobre cada corrida que el núcleo deja completar, y un control positivo construido a mano que las
+hace disparar. Son **siete**, no las once de la etapa 3B: aquéllas son de otra familia y de otro ciclo.
+
+| invariante | clase |
+|---|---|
+| `pressure_follows_volume` | común |
+| `refill_follows_perfusion` | común |
+| `the_room_equation_is_not_reproduced` | común |
+| `no_effect_before_its_cause` | común (lleva su causa aparte: el minuto del control) |
+| `loss_is_not_undone` | común (lleva su causa aparte: el minuto de la transfusión) |
+| `only_the_declared_sources_bleed` | de la enfermedad |
+| `control_only_reduces` | de la enfermedad |
+
 ---
 
 ## 4 · La magnitud que queda sin identificar
