@@ -91,6 +91,16 @@ frase que nadie mantiene es exactamente lo que acaba publicando una cifra falsa.
 
 El mensaje **nombra la categoría recibida**, de modo que el error dice qué se confundió con qué.
 
+**Las dos direcciones, en una sola cuenta.** Barriendo las diez familias por las **cuatro** llamadas:
+
+| dirección | qué se pasa | cruces | resultado |
+|---|---|---|---|
+| **muerde donde debe** | el adaptador, su clase y su fábrica de testigo | 100 | **100 fallan cerrado** |
+| | nueve nombres no declarados (`'CENTER_REFERENCE'`, `'LOW'`, `'HIGH'`, `'UPPER'`, `'upper_end'`, `'committed'`, `'gi_pressure_committed'`, `''`, `None`) | 360 | **360 fallan cerrado** |
+| **no muerde donde no debe** | los cuatro nombres declarados (`committed_default`, `lower`, `midpoint`, `upper`) | 160 | **0 fallan** por la frontera |
+
+Ningún cruce cae al extremo superior y ninguno se ignora en silencio.
+
 **Y la cobertura no se queda en los diez.** Recorriendo `RuntimeFamilyAdapter.__subclasses__()` en profundidad y por
 el AST —un comentario que nombre `require_point` no es una guarda—, **0** llamadas quedan sin guarda. La única que no
 llama a `super()` ni al validador es `BoundSnapshotAdapter.profile`, que es **más estricta**: acepta sólo el punto
