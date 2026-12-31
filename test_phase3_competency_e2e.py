@@ -277,12 +277,24 @@ def test_l5_the_live_development_gi_authority_does_not_open_on_this_branch(monke
     # configuración de DESARROLLO que este arnés suministra, no falla ninguna. Lo que la línea protege —que la cadena
     # mide la compuerta sin abrirla y que la aplicación no abre ninguna autoridad— se comprueba en las dos lecturas:
     # la de desarrollo, completa, y la ORDINARIA, que es la del proceso de la aplicación y sigue sin abrir.
+    # *[2026-12-31, `TD-896`: la condición del LINAJE se lee en vez de afirmarse, igual y por lo mismo que
+    # `test_phase3_case_trajectories.test_p3`. La adaptación de FD-A5-PROMO-01 fijó «con la Enmienda 5 promovida no
+    # falla ninguna», y eso vale mientras la cabeza del linaje esté certificada: hoy la Enmienda 7 está abierta y es
+    # `CANDIDATE`, de modo que `phase2_digest` falla **por diseño** (FD-A7 re-ligó las concesiones sin tocar la
+    # condición `certified` de la compuerta). Lo que esta línea protege --que la cadena MIDE la compuerta sin abrirla,
+    # que la aplicación no abre ninguna autoridad y que medirla no deja una bandera puesta-- se comprueba igual, y la
+    # única condición que puede fallar con la configuración de desarrollo es la del linaje: cualquier otra la pone
+    # roja nombrándola.]*
     failed = [name for name, value in gate["conditions"].items() if not value]
-    assert failed == [], f"con la configuración de desarrollo ya no falla ninguna: {failed}"
-    assert gate["conditions_that_hold"] == gate["conditions_in_all"] == 10
+    assert set(failed) <= {"phase2_digest"}, f"con la configuración de desarrollo sólo puede faltar el linaje: {failed}"
+    assert gate["conditions_in_all"] == 10
+    assert gate["conditions_that_hold"] == 10 - len(failed)
     ordinary = gate["with_the_ordinary_configuration"]
-    assert ordinary["opens"] is False and "phase2_digest" not in ordinary["the_ones_that_fail"], ordinary
-    assert not any("not a certified member of the core lineage" in reason for reason in gate["reasons"])
+    assert ordinary["opens"] is False
+    # la del linaje es la misma en las dos lecturas: ninguna bandera del operador la arregla
+    assert ("phase2_digest" in ordinary["the_ones_that_fail"]) is ("phase2_digest" in failed), ordinary
+    if not failed:
+        assert not any("not a certified member of the core lineage" in reason for reason in gate["reasons"])
     assert dict(__import__("os").environ) == before, "medir la compuerta no deja ninguna bandera puesta"
 
 

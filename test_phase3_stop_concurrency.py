@@ -249,6 +249,14 @@ def test_c8_the_layer_keeps_no_mutable_state_outside_the_page_session_beyond_dec
     """The reason a single Python process is enough for development: sessions share the interpreter, so any module-level mutable would be shared state. There is none that a session
     writes: only approved constants (read-only data) exist, no ``global`` statement, no cache."""
     allowed = {"runtime_authority.py": {"_APPROVED_SNAPSHOT_POINTS"}, "runtime_authority_session.py": {"TRANSITIONS", "OPERATIONS"}}
+    # `TD-904` (2026-12-31): `_DOMAIN_ADAPTERS` es el ÚNICO mutable de módulo de la capa que de verdad se escribe en
+    # ejecución, y lo añadió `fb6703c9` (P10-01/02, el dominio de autoridad parametrizado). No es estado de SESIÓN,
+    # que es lo que esta prueba protege, y aquí se exige en vez de suponerse: es una ranura de CABLEADO que sólo
+    # rellena la capa del dominio --ningún módulo raíz de la aplicación la nombra, comprobado por AST abajo-- y los
+    # únicos que la escriben son las funciones de registro de este mismo módulo. Un mutable con cualquier otro
+    # nombre, o una escritura desde fuera de esas funciones, siguen poniendo la prueba roja.
+    RANURA = "_DOMAIN_ADAPTERS"
+    allowed["runtime_authority.py"] = allowed["runtime_authority.py"] | {RANURA}
     # `runtime_pressure_grant.py` lleva un cuerpo inmutable POR VERSIÓN de la concesión, y cada ciclo emite una
     # nueva. Censarlos a mano obligaba a mover este pin en cada emisión, y el pin se quedó en `_BODY_V6` mientras
     # la V7, la V8 y la V9 ya existían: lo halló la PRIMERA certificación integral en el entorno de referencia
@@ -268,6 +276,27 @@ def test_c8_the_layer_keeps_no_mutable_state_outside_the_page_session_beyond_dec
         assert "lru_cache" not in text and "functools.cache" not in text, path
         tree = ast.parse(text)
         assert not [node for node in ast.walk(tree) if isinstance(node, ast.Global)], f"{path} writes a module global"
+        if RANURA in found:
+            # quién puede escribir la ranura: sólo funciones de registro de este módulo, y nadie de la aplicación
+            def _escribe(node):
+                if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) \
+                        and node.value.id == RANURA and node.attr in ("pop", "clear", "update", "setdefault"):
+                    return True
+                return (isinstance(node, (ast.Assign, ast.AugAssign)) and any(
+                    isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name)
+                    and target.value.id == RANURA
+                    for target in (node.targets if isinstance(node, ast.Assign) else [node.target])))
+            escritores = sorted({function.name for function in ast.walk(tree)
+                                 if isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef))
+                                 and any(_escribe(node) for node in ast.walk(function))})
+            assert escritores == ["clear_domain_adapters", "register_domain_adapter"], escritores
+            # y fuera de esas funciones, a nivel de módulo, sólo está la asignación inicial
+            fuera = [node for node in tree.body if _escribe(node)]
+            assert fuera == [], [ast.unparse(node) for node in fuera]
+            for root in sorted(ROOT.glob("*.py")):
+                if root.name.startswith("test_") or root.name in LAYER:
+                    continue
+                assert "register_domain_adapter" not in root.read_text(encoding="utf-8"), root.name
 
 
 def test_c9_the_declared_constants_are_never_written_by_a_session():

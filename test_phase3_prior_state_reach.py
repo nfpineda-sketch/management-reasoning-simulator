@@ -60,7 +60,12 @@ def test_a2_la_vista_previa_no_levanta_un_skipif_evaluado_al_importar():
     """
     assert _lineage.core_lineage_ok() is True
     verdict = _lineage.core_lineage_verdict()
-    assert verdict["active_core"] == "PHASE2_AMENDMENT_5"
+    # *[2026-12-31, `TD-894`: ATADA a la cabeza del linaje en vez de escrita. Lo que esta prueba mide es que el salto
+    # es tardío y la medición real, no QUÉ enmienda está abierta: clavar `PHASE2_AMENDMENT_5` la ponía roja cada vez
+    # que se abre una enmienda, que es exactamente lo que el linaje existe para permitir. Sigue mordiendo: si el
+    # núcleo activo dejara de ser el que el linaje declara en su cabeza, falla.]*
+    import runtime_shadow as rs
+    assert verdict["active_core"] == rs.CORE_LINEAGE[-1].version_id
     assert verdict["historical_closure_verifies"] is True and verdict["active_core_in_lineage"] is True
 
 

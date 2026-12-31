@@ -93,7 +93,18 @@ def test_c2_the_generating_code_names_the_certified_core_and_leaves_out_only_the
              "demo_route.py", "demo_route_screen.py", "demo_route_attribution.py", "demo_route_feedback.py",
              "curricular_capabilities.py", "curricular_case_draft.py", "curricular_circuit.py",
              "curricular_gap_kind.py", "curricular_intake.py", "curricular_internal_medicine.py",
-             "curricular_linkage.py")   # FD-MANDATE-06 (declared adaptation): the three root modules of the later specialty-independent management trace and its curricular layer; they did not exist when this set was generated           # P3-558 (declared adaptation): the three root modules of the later stage-3B whole-picture review; they did not exist when this set was generated           # P3-532 (declared adaptation): the two modules of the later controlled development pilot (FD-PILOT-01..08); they did not exist when this set was generated           # P3-505/P3-514 (declared adaptation): the three root modules of the later management-trace package           # (declared adaptations: P3-440, the two modules of the later titration review; P3-473/FD-TARGET-01, the reader-succession tool; none of them existed when this set was generated)
+             "curricular_linkage.py",
+             # `TD-887`, 2026-12-31 (adaptación declarada, mismo patrón de `TD-180` y `TD-498`): los SEIS módulos raíz
+             # que entraron después de la declaración del 2026-12-27, medidos comparando el árbol de hoy con
+             # `5766551392df3771d617010405f9a25200b1d8f2` -- son exactamente la diferencia, ni uno más. Se nombran uno
+             # por uno y no por un número. Ninguno existía cuando este conjunto se generó (2026-11-18) y ninguno toca
+             # fisiología, autoridad ni registro: cuatro son la inversión de `TD-446` (el plano de observación, la
+             # recopilación de fuentes curriculares con su verificación **preparada y no hecha**, el generador de
+             # casos candidatos sintéticos y la lectura sellada del anclaje del taller, que sólo lee un JSON), uno es
+             # una sección del portal docente apagada por omisión y el último publica PaCO2 y pH **entre los
+             # observables de la capa, sin tocar el núcleo** (`TD-605`).
+             "case_opportunity_blueprint.py", "case_workshop_anchoring.py", "curricular_framework_screen.py",
+             "curricular_source_verification.py", "runtime_respiratory_view.py", "synthetic_case_generator.py")   # FD-MANDATE-06 (declared adaptation): the three root modules of the later specialty-independent management trace and its curricular layer; they did not exist when this set was generated           # P3-558 (declared adaptation): the three root modules of the later stage-3B whole-picture review; they did not exist when this set was generated           # P3-532 (declared adaptation): the two modules of the later controlled development pilot (FD-PILOT-01..08); they did not exist when this set was generated           # P3-505/P3-514 (declared adaptation): the three root modules of the later management-trace package           # (declared adaptations: P3-440, the two modules of the later titration review; P3-473/FD-TARGET-01, the reader-succession tool; none of them existed when this set was generated)
     modules = {name for name in ta.application_modules() if name not in build.REVIEW_MODULES and name not in newer}
     assert parts["application_module_count"] == len(modules)
     from test_core_stage import NEWEST as newest
@@ -107,6 +118,23 @@ def test_c2_the_generating_code_names_the_certified_core_and_leaves_out_only_the
 # PHASE2_AMENDMENT_5: por MARCA y no por `skipif`. Esta prueba REGENERA el contenido corriendo la sombra; mientras
 # una enmienda esté abierta y sin certificar se salta sola, por el ESTADO REAL del linaje y no por una variable,
 # y con la vista previa de certificación CORRE, que es donde tiene que comprobarse.
+#
+# ESTA PRUEBA Y `test_c3b` SE QUEDAN ROJAS A PROPÓSITO desde el 2026-12-31 (`TD-888`), y lo que dicen es correcto: el
+# registro sellado `docs/revision/PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json` **ya no se reproduce** desde el
+# código de hoy. La causa está medida y es la misma de `TD-882`: `1e74fed4` (`TD-597`, 2026-12-29) hizo que el
+# adaptador de ACS anclara el arribo del propio paciente en vez de una referencia fija de la Fase 2. La divergencia
+# está acotada a UN escenario de los cinco -- `ACS`; `FR-F`, `SYNTH`, `PULM-EDEMA` y `PE` reproducen sin una sola
+# diferencia -- y dentro de él a UN campo, la serie de presión del núcleo común: al minuto 3 el código de hoy da
+# 103/66 (PAM 78) donde el registro guarda 104/66 (PAM 79). El arribo, la línea de tiempo, el caso y todo lo demás
+# del escenario son idénticos, porque la `sbp` 104 de aquella referencia fija coincidía con la de
+# `acs_70f_left_main` -- que es justo la coincidencia que `TD-597` dice que tapaba el defecto.
+#
+# ESA CIFRA SE DA COMO MEDICIÓN Y NO COMO EQUIVALENCIA: que la diferencia sea de 1 mmHg no dice nada sobre si el
+# escenario sigue significando lo mismo, y esta línea no lo afirma. El registro lleva la revisión humana
+# multiescenario que `FD-TONE-RATIFY-01..09` ratificó, de modo que **no se reescribe**: una representación nueva es un
+# **sucesor**, y escribirlo -- con qué revisión humana queda ligado, y si la de 2026-11-18 se transfiere o no -- es una
+# decisión docente que no se toma aquí. Por eso no se mueve ninguna cifra y no se relaja ninguna comparación: la
+# prueba se queda roja diciendo exactamente lo que pasa. `test_c3b` cae detrás porque llama a `build()`.
 def test_c3_the_content_regenerated_with_the_certified_calls_equals_the_stored_content_whatever_code_generated_its_provenance():
     stored = {key: value for key, value in RECORD.items() if key not in ("provenance", "record_digest")}
     assert build.reproduce() == stored

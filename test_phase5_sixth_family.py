@@ -260,8 +260,23 @@ def test_c3_esta_etapa_no_edita_el_nucleo_ni_mueve_su_digesto():
     verdict = ev.core_lineage_verdict()
     assert verdict["active_core_recomputes"] is True
     assert verdict["historical_closure_verifies"] is True
+    # *[2026-12-31, `TD-893`: la cifra se DERIVA en vez de escribirse. 150 era el censo del día de esta etapa, y
+    # desde entonces se abrieron las Enmiendas 6 y 7, cada una con DOS fuentes propias: `150 + 4 = 154`. Lo que la
+    # prueba afirma --que esta etapa no edita el núcleo-- se comprueba mejor así: toda fuente que hay de más la tiene
+    # que declarar un miembro del linaje como SUYA, y si aparece una que nadie declara la prueba se pone roja
+    # nombrándola. Una fuente de menos también, porque la resta se compara igual.]*
+    import importlib
+    import runtime_shadow as rs
     sources = sorted(path.as_posix() for path in pathlib.Path("clinical_core").rglob("*.py"))
-    assert len(sources) == 150, len(sources)
+    propias = set()
+    for member in rs.CORE_LINEAGE:
+        if member.reversal:
+            propias |= set(getattr(importlib.import_module(member.reversal), "OWN", ()))
+    posteriores = {"clinical_core/amendment_6.py", "clinical_core/conduction.py",
+                   "clinical_core/amendment_7.py", "clinical_core/arrival_consciousness.py"}
+    assert posteriores <= propias, "las fuentes de más tienen que estar declaradas por el linaje"
+    assert len(sources) == 150 + len(posteriores) == 154, len(sources)
+    assert sorted(posteriores - set(sources)) == [], "y tienen que estar en el árbol"
 
 
 #: Los registros sellados bajo `docs/revision/` que ya existían en el árbol base de este ciclo. Esta etapa no añade

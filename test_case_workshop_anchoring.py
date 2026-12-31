@@ -32,8 +32,33 @@ def _arnes():
 # --- A · el registro se recalcula ------------------------------------------------------------------------------
 
 def test_a1_el_registro_publicado_es_el_que_el_arnes_vuelve_a_calcular():
+    """ADAPTADA el 2026-12-31 (`TD-897`), aplicando el contrato que la propia API escribe.
+
+    `historical_records.same_generating_code` lo dice literalmente: «ONLY then may a regeneration be compared with it:
+    under other code the stored record is evidence of what the OTHER code produced, and **a difference is not a defect
+    of either**». Comparar sin comprobarlo era saltarse ese contrato, y por eso esta prueba se puso roja cuando
+    `1e74fed4` (`TD-597`, 2026-12-29) tocó `phase5_families/arrival.py`, que es una de las dos piezas que este
+    registro declara como código generador.
+
+    MEDIDO: el CONTENIDO del registro --lo que de verdad afirma-- se reproduce **exacto**; lo único que difiere es la
+    huella de ese código y, por tanto, el sello. El registro no se reescribe (es inmutable) y la comparación no se
+    afloja: cuando el código es el mismo se exige igualdad total, y cuando ha cambiado se exige igualdad de todo el
+    contenido y se dice qué pieza se movió. Escribir el **sucesor** es lo que el contrato pide a continuación y queda
+    como decisión pendiente, porque el registro está indexado.
+    """
     wa = _arnes()
-    assert wa.reproduce() == json.loads(wa.RECORD_PATH.read_text(encoding="utf-8"))
+    publicado = json.loads(wa.RECORD_PATH.read_text(encoding="utf-8"))
+    vivo = wa.reproduce()
+    if hr.same_generating_code(publicado, wa.generating_code()):
+        assert vivo == publicado
+        return
+    sin_sello = lambda record: {k: v for k, v in record.items() if k not in ("provenance", "record_digest")}
+    assert sin_sello(vivo) == sin_sello(publicado), "el contenido tiene que reproducirse aunque el código se mueva"
+    movidas = sorted(name for name, digest in wa.generating_code().items()
+                     if publicado["provenance"]["generating_code"].get(name) != digest)
+    assert movidas == ["phase5_families/arrival.py"], movidas
+    assert publicado["provenance"]["generating_code_fingerprint"] != vivo["provenance"][
+        "generating_code_fingerprint"], "si la huella no se moviera, no habría nada que declarar"
 
 
 def test_a2_el_registro_esta_sellado_y_su_procedencia_no_tiene_problemas():

@@ -189,9 +189,23 @@ def test_m3_the_real_lineage_is_certified_and_the_map_says_wired_with_developmen
     concedido y que el candidato retenía; con el linaje sin certificar siguen dormidas. Ninguna de las dos lecturas
     enciende nada: `capabilities()` recibe la condición como parámetro y no toca ninguna bandera.
     """
-    assert ev.core_lineage_ok() is True
-    assert (ev.core_lineage_reason() or "") == ""
-    assert rs.active_core()["core_version"] == "PHASE2_AMENDMENT_5"
+    # *[2026-12-31, `TD-896`: las DOS direcciones se comprueban igual, y la premisa se lee en vez de afirmarse. Esta
+    # prueba lee el linaje REAL (`real_core_lineage`, la vista previa no la toca) y afirmaba que está certificado y
+    # que es la Enmienda 5. Hoy la cabeza es la Enmienda 7 y es `CANDIDATE`, así que el linaje real **no** está
+    # certificado -- por diseño, y FD-A7 lo dice --, y eso es precisamente la segunda dirección que esta prueba ya
+    # medía con `lineage_certified=False`. Lo que protege --que el mapa diga lo que el linaje REAL dice y no lo que
+    # una vista previa haría leer, en las dos direcciones, sin encender nada-- se comprueba sin la premisa: se mide
+    # el estado real, se afirma que el núcleo activo es la cabeza que el linaje declara, y las dos lecturas del mapa
+    # se piden con la condición como PARÁMETRO, que es como `capabilities()` la recibe.]*
+    certificado = ev.core_lineage_ok()
+    verdict = ev.core_lineage_verdict()
+    assert rs.active_core()["core_version"] == rs.CORE_LINEAGE[-1].version_id, \
+        "el núcleo activo tiene que ser la cabeza que el linaje declara"
+    assert verdict["active_core_recomputes"] is True and verdict["historical_closure_verifies"] is True
+    # y las dos lecturas tienen que COINCIDIR: `ok` es cierto exactamente cuando la cabeza está certificada, y hay
+    # razón escrita exactamente cuando no lo está
+    assert certificado is bool(verdict["active_core_certified"])
+    assert bool(ev.core_lineage_reason()) is (not certificado), ev.core_lineage_reason()
     rows = im.capabilities(
         granted_domain=ra.AUTHORITY_DOMAIN, ownership=ra.ownership(), live_families=rs.LIVE_FAMILIES,
         adapter_families=tuple(fam.ADAPTERS), layer_sources=rs.LAYER_SOURCES, lineage_certified=False,

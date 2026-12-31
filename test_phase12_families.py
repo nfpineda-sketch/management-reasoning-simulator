@@ -420,6 +420,22 @@ def test_i1_la_tabla_del_documento_es_la_tabla_medida():
 
 
 def test_i2_las_cifras_de_cabecera_del_documento_coinciden():
+    """SE QUEDA ROJA A PROPÓSITO desde el 2026-12-31 (`TD-901`), y cerrarla NO es una decisión de este encargo.
+
+    MEDIDO, una a una: las **cinco** cifras de cabecera que esta prueba comprueba siguen coincidiendo exactamente
+    --19 publicables y 12 rechazados, 18 arribos autorizados con error 0,000 mmHg, 29 casos anclables, 33 módulos raíz
+    importados por `family_engine.py` y 13 que los ejecutan--. Lo único que diverge es la HUELLA: el documento lleva
+    `64f3da88084501a167c5bbe2089b860f880d49cedf0f48bcb2a8b5b36c9d70b1` y la medición de hoy da
+    `8e8d4d44aeac756bc6b3802ad7bdd8f24b84564a98541061cfd7a7d3a5304211`.
+
+    POR QUÉ no se cierra aquí: `test_phase12_families_analysis` **no tiene escritor** --no hay `write_document` ni
+    `render`--, así que `docs/PHASE12_FAMILIES.md` está escrito A MANO con la huella pinchada dentro. No es, por tanto,
+    un «documento generado desincronizado», que se regeneraría con su propio escritor: cerrarla exige editar a mano un
+    documento publicado, que es otra clase de decisión. Y la huella cubre 17 bloques de medición mientras el documento
+    publica sólo algunos, así que la divergencia está en un bloque que el documento **no muestra**: por eso ninguna
+    cifra visible se movió. Qué bloque exactamente no está medido --haría falta correr el análisis sobre el árbol de
+    entonces-- y queda abierto.
+    """
     texto = (AQUI / DOCUMENTO).read_text(encoding="utf-8")
     gate = p12.publication_gate()
     censo = p12.paco2_census()

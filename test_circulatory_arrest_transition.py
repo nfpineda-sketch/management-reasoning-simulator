@@ -184,7 +184,20 @@ def test_la_ruta_dura_no_tiene_escritor_en_el_nucleo():
         for n, linea in enumerate(ruta.read_text(encoding="utf-8").splitlines(), 1):
             if "pulse_present=False" in linea.replace(" ", ""):
                 escritores.append(f"{ruta.name}:{n}")
-    assert escritores == ["derived.py:1994"], escritores
+    # ADAPTADO el 2026-12-31 (`TD-906`): antes `["derived.py:1994"]`, un NÚMERO DE LÍNEA absoluto. La línea no se
+    # movió: la empujaron hacia abajo las inserciones de las Enmiendas 6 y 7, y hoy es la 2025. Lo que esta prueba
+    # afirma --que hay UNA sola línea que apaga el pulso y que está en el LECTOR-- no depende de en qué renglón caiga,
+    # así que se deriva: un escritor en cualquier otro archivo del núcleo, o un segundo en `derived.py`, la siguen
+    # poniendo roja nombrándolo. Y se añade lo que el número de línea nunca comprobó: que esa única línea está dentro
+    # de la rama de pulso ausente del lector, y no en cualquier sitio de `derived.py`.
+    assert [sitio.split(":")[0] for sitio in escritores] == ["derived.py"], escritores
+    import ast
+    arbol = ast.parse(pathlib.Path("clinical_core/derived.py").read_text(encoding="utf-8"))
+    linea = int(escritores[0].split(":")[1])
+    ramas = [node for node in ast.walk(arbol)
+             if isinstance(node, ast.If) and "pulse_present" in ast.unparse(node.test)
+             and node.lineno < linea <= (node.end_lineno or node.lineno)]
+    assert ramas, f"la línea {linea} no está dentro de una rama que pregunte por el pulso"
 
 
 # == 4 · la presion es una sola fuente escalada por el arribo ==========================================================

@@ -812,7 +812,16 @@ def test_n3_el_fichero_no_esta_vacio_ni_es_un_resto():
                     reason="sólo tiene sentido donde el fichero se congeló")
 def test_n4_cada_version_fijada_es_la_que_este_interprete_declara():
     """Sólo donde el fichero se congeló: si una versión fijada no es la que el intérprete resuelve, el congelado
-    leyó un `dist-info` que no es el que se importa, que es exactamente el defecto de pillow."""
+    leyó un `dist-info` que no es el que se importa, que es exactamente el defecto de pillow.
+
+    SE QUEDA ROJA FUERA DEL ENTORNO DE REFERENCIA, y eso NO se arregla aquí (2026-12-31, `TD-915`). Medido en este
+    contenedor: 19 paquetes declaran una versión más nueva que la fijada --altair 6.4.0 por 6.3.0, markdown-it-py
+    4.4.0 por 4.3.0, cryptography, y así--. `requirements-lock.txt` dice de sí mismo que se generó DESDE el entorno de
+    referencia (Ubuntu 24.04.5, glibc 2.39, CPython 3.11.18) y que existe para que dos corridas de la misma
+    certificación instalen lo mismo; este contenedor no es ese entorno. Volver a congelarlo con los números de
+    cualquier máquina cambiaría lo que instala toda certificación exacta, así que es una decisión sobre el entorno de
+    referencia y sus dependencias, no una reparación de una prueba: se mide, se dice y se deja.
+    """
     import importlib.metadata as md
     desajustes = []
     for nombre, versiones in sorted(_fijadas().items()):
@@ -886,6 +895,13 @@ def test_o4_los_censos_del_repositorio_real_son_los_que_el_dia_midio():
     assert 10 < len(derivada) < len(todas) / 3, (len(derivada), len(todas))
     for encontrado_rojo in ("test_clinical_core_systemic_stress.py", "test_clinical_core_distributive_tone.py"):
         assert encontrado_rojo in derivada, encontrado_rojo
+    # `TD-914`: y el ayudante compartido cuenta. `test_clinical_core_systemic_stress.py` no escribe el glob a mano:
+    # recorre el árbol con `test_tree_sources.python_files(...)`, y por eso la derivación no lo veía. La prueba de
+    # abajo es el control de que el patrón nuevo es el que lo trae, y no otra cosa.
+    con_ayudante = [path.name for path in sorted(real.glob("test_*.py"))
+                    if "python_files(" in path.read_text(encoding="utf-8", errors="ignore")]
+    assert "test_clinical_core_systemic_stress.py" in con_ayudante
+    assert set(con_ayudante) <= set(derivada), sorted(set(con_ayudante) - set(derivada))
 
 
 def test_o6_el_nivel_censos_sube_el_tiempo_de_espera_por_omision_y_respeta_el_pedido(repo, tmp_path, capsys):

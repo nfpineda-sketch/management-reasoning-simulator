@@ -402,8 +402,41 @@ def test_the_reader_inventory_is_the_live_ast_scan_and_every_site_is_classified(
          "consequence": "refuses an authored arrival whose level the core's scale does not have",
          "guard": None, "executable_read": True},
     ]
-    now, then = sorted(now, key=lambda row: (row["module"], row["function"])), sorted(then, key=lambda row: (row["module"], row["function"]))
-    assert now == then and audit["unclassified"] == stored["unclassified"] == []
+    # ADAPTADO el 2026-12-31 (`TD-910`): el censo se compara POR MÓDULO en vez de como una lista entera escrita a
+    # mano, declarando qué entró. Medido: seis módulos que no existían cuando se escribió la lista aparecen hoy en el
+    # barrido --`candidate_lab/bedside.py`, `candidate_lab/session.py`, `perfusion_view/grant.py`,
+    # `perfusion_view/wiring.py`, `runtime_shadow_families.py` y `synthetic_case_generator.py`-- y en
+    # `phase5_families/arrival.py` desaparecieron dos filas porque la lectura SE MUDÓ a la capa de sombra:
+    # `anchors_of_truth` y `refusals_of_truth` siguen existiendo pero ya no nombran la palabra, y quienes la nombran
+    # son `anchors_from_truth` y `arrival_refusals` de `runtime_shadow_families.py`. LO QUE NO SE MUEVE y es lo que
+    # importa: `executable_readers_of_the_live_observable` sigue en 32 y la tabla por clase es la misma, las dos
+    # comprobadas abajo. La mordida se conserva donde estaba: para cada módulo que la lista ya nombraba, las filas
+    # tienen que ser EXACTAMENTE las de la lista --una fila nueva, perdida o reclasificada ahí la pone roja--, y un
+    # módulo nuevo que nadie haya declarado aquí también.
+    DECLARADOS_DESPUES = ("candidate_lab/bedside.py", "candidate_lab/session.py", "perfusion_view/grant.py",
+                          "perfusion_view/wiring.py", "synthetic_case_generator.py")
+    # `runtime_shadow_families.py` ya estaba en la lista (con `OpioidAdapter`), así que de él se declaran las filas
+    # NUEVAS una por una y las que ya estaban se siguen comparando exactas.
+    FILAS_NUEVAS = tuple(("runtime_shadow_families.py", name) for name in
+                         ("<module>", "anchors_from_truth", "arrival_refusals", "consciousness_reading"))
+    MUDADAS = (("phase5_families/arrival.py", "anchors_of_truth"), ("phase5_families/arrival.py", "refusals_of_truth"))
+    orden = lambda rows: sorted(rows, key=lambda row: (row["module"], row["function"]))
+    clave = lambda row: (row["module"], row["function"])
+    then = [row for row in then if clave(row) not in MUDADAS]
+    nuevos = [row for row in now if row["module"] in DECLARADOS_DESPUES or clave(row) in FILAS_NUEVAS]
+    assert {row["module"] for row in nuevos if row["module"] in DECLARADOS_DESPUES} == set(DECLARADOS_DESPUES), \
+        sorted({r["module"] for r in nuevos})
+    assert {clave(row) for row in nuevos} >= set(FILAS_NUEVAS), sorted(set(FILAS_NUEVAS) - {clave(r) for r in nuevos})
+    resto = [row for row in now if row not in nuevos]
+    assert orden(resto) == orden(then)
+    for module, function in MUDADAS:
+        assert function in (ROOT / module).read_text(encoding="utf-8"), f"{function} dejó de existir, no se mudó"
+    assert {("runtime_shadow_families.py", "anchors_from_truth"),
+            ("runtime_shadow_families.py", "arrival_refusals")} <= {(r["module"], r["function"]) for r in nuevos}
+    assert audit["unclassified"] == stored["unclassified"] == []
+    assert audit["executable_readers_of_the_live_observable"] == 32, "el número que el mandato protege"
+    assert {key: len(value) for key, value in audit["live_readers_by_class"].items()} == {
+        key: len(value) for key, value in stored["live_readers_by_class"].items()}
     assert (stored["modules_with_a_syntactic_use"], len(stored["modules_text_only"])) == (54, 7)
     assert stored["executable_readers_of_the_live_observable"] == 32 and stored["sites"] == len(stored["rows"]) == 119
     assert {key: len(value) for key, value in stored["live_readers_by_class"].items()} == {

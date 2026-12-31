@@ -136,7 +136,10 @@ def test_p5_m09_el_nucleo_activo_sigue_siendo_el_que_el_linaje_declara_y_se_reca
     import runtime_shadow as rs
     import runtime_shadow_evidence as ev
     verdict = ev.core_lineage_verdict()
-    assert verdict["active_core"] == "PHASE2_AMENDMENT_5"
+    # *[2026-12-31, `TD-894`: ATADA a la cabeza del linaje, igual y por lo mismo que
+    # `test_phase3_prior_state_reach.test_a2`. Lo que la prueba dice en su propio nombre es «el núcleo activo sigue
+    # siendo EL QUE EL LINAJE DECLARA», no «sigue siendo la Enmienda 5»; escrito a mano decía lo segundo.]*
+    assert verdict["active_core"] == rs.CORE_LINEAGE[-1].version_id
     assert verdict["active_core_recomputes"] is True            # las fuentes del núcleo dan su digesto declarado
     assert verdict["historical_closure_verifies"] is True
     assert rs.LIVE_FAMILIES == ("gi_bleed", "opioid")

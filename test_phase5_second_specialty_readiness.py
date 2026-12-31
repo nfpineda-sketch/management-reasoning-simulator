@@ -84,7 +84,20 @@ def test_c1_el_taller_de_casos_no_depende_del_estado_del_documento():
     programa = cr.programs()[REFERENCE]
     propuesta = cp.propose(programa, "R1-05", training_level=2, family="gi_bleed")
     found = cw.circuit(propuesta, case_id="gi_bleed_readiness_01", family="gi_bleed")
-    assert found["probed"]["the_skeleton_is_anchorable"] is True
+    # ADAPTADO el 2026-12-31 (`TD-913`): el taller ya NO contesta si el esqueleto se ancla, y la razón es la que esta
+    # prueba quiere oír. `the_skeleton_is_anchorable` pasó a `False` cuando se cerró el aislamiento de la pantalla: el
+    # taller no importa el núcleo común --la regla certificada del arribo y la corrida viven en el arnés de
+    # desarrollo--, así que no puede DECIR si se ancla, y lo declara en vez de inventarlo. Lo que esta prueba afirma
+    # --que el taller no espera a la verificación del documento-- se comprueba igual y mejor: el circuito corre, da
+    # sus verbos declarativos y su hueco de narrativa, y entre las razones por las que no contesta el anclaje NO está
+    # el estado del documento ni nada curricular; está el aislamiento, declarado. Si el estado del documento llegara a
+    # aparecer entre las razones, la prueba se pone roja, que es exactamente lo que vino a proteger.
+    probado = found["probed"]
+    assert probado["the_skeleton_is_anchorable"] is False
+    razones = " ".join(probado["why_the_skeleton_itself_would_not_anchor"])
+    assert "no importa el núcleo común" in razones and "arnés de desarrollo" in razones, razones
+    for palabra in ("documento", "document_state", "verificaci", "currícul", "curricular"):
+        assert palabra not in razones, (palabra, razones)
     assert found["generated"]["narrative_gaps"], "y la narrativa sigue siendo un hueco"
 
 

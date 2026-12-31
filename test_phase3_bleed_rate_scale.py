@@ -235,7 +235,17 @@ def test_i1_the_verdict_is_B_the_rate_alone_does_not_resolve_and_no_v2_candidate
     assert decision["fr_g_v2_candidate"]["generated"] is False
     stored = json.loads((REVISION / "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json").read_text(encoding="utf-8"))
     assert [item["scenario_id"] for item in stored["items"]] == ["FR-A", "FR-B", "FR-C", "FR-D", "FR-E", "FR-F", "FR-G"] and stored["record_digest"] == ftr.PINNED_SET_DIGEST
-    assert not list(REVISION.glob("*V2*")), "no FR-G V2 artifact was fabricated"
+    # ADAPTADO el 2026-12-31 (`TD-907`): el patrón `*V2*` era DEMASIADO ANCHO. Lo que esta línea prohíbe es que se
+    # fabricara un candidato V2 de FR-G --y eso lo sigue diciendo `fr_g_v2_candidate["generated"] is False`, y lo dice
+    # de lo medido, no del nombre de un archivo--. El único registro de `docs/revision/` cuyo nombre lleva «V2» es
+    # `PHASE13_HUMAN_REVIEW_PACKAGE_V2.json`, que es la segunda versión de un paquete de revisión de la Fase 13, de
+    # otra línea y de otro propósito, y no un candidato de ésta. Se declara por nombre y por tipo: cualquier OTRO
+    # archivo con «V2», o que ése dejara de ser lo que es, siguen poniendo la prueba roja.
+    con_v2 = sorted(path.name for path in REVISION.glob("*V2*"))
+    assert con_v2 == ["PHASE13_HUMAN_REVIEW_PACKAGE_V2.json"], con_v2
+    ajeno = json.loads((REVISION / con_v2[0]).read_text(encoding="utf-8"))
+    assert ajeno["record_type"] == "PHASE13_HUMAN_REVIEW_PACKAGE", ajeno["record_type"]
+    assert "CANDIDATE" not in ajeno["record_type"], ajeno["record_type"]
 
 
 # -- nothing human was reinterpreted, nothing executable moved -------------------------------------------------------------------------------------------

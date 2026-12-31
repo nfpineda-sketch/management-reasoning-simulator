@@ -427,7 +427,17 @@ def _inject_persistence(mp):
 
 
 def _inject_invariant(mp):
-    mp.setattr(ra.AuthoritySite, "_moved", lambda self, before, after: {"sbp", "mental_status"})
+    """TD-881: esta fila inyecta una escritura FUERA DEL DOMINIO y exige que el sitio pare con
+    `OUT_OF_DOMAIN_WRITE_REFUSED`. Inyectaba parchando `AuthoritySite._moved`, y desde `fb6703c9`
+    (P10-01/02, el dominio de autoridad parametrizado) `_moved` ya **no decide** nada: la decision la
+    toma `write_containment_problems(after, prepared, self.domain)` y `_moved` solo rellena
+    `moved_fields` en la procedencia. Por eso el doble habia dejado de medir lo que dice que mide
+    --primero con un TypeError por la firma nueva (`allow_keys`), y aun con la firma corregida sin
+    parar el sitio--. Se inyecta ahora donde esta la decision. Lo que la fila protege es lo mismo, y
+    con el mismo campo: `mental_status` no pertenece al dominio de presion.
+    """
+    mp.setattr(ra, "write_containment_problems",
+               lambda before, after, domain=ra.AUTHORITY_DOMAIN: ["mental_status"])
 
 
 def _inject_unprovable_zero_minute_turn(mp):
@@ -620,6 +630,14 @@ def test_t3_every_operation_the_page_gates_by_name_is_classified_and_the_buttons
         # de la misma región gated y además sólo se dibuja con `MRS_RETROSPECTIVE_COMPARISON=on`, apagada por
         # omisión: una sesión detenida no la dibuja nunca, y sin la compuerta no existe para nadie.
         "_record_words('Save what you saw')": gated_regions,
+        # `TD-917` (2026-12-31): la casilla del ENCUADRE --qué hizo el residente del material que se le dio--, que
+        # entró con `MRS_FRAMING_CAPTURE`. Se CLASIFICA, que es lo que esta prueba pide de un botón nuevo, y la
+        # clasificación está medida, no declarada: por AST, su `form_submit_button` cae dentro de la MISMA región
+        # gated por `not _authority_stopped` que la casilla retrospectiva (la de la línea del modo Tests/Treat), así
+        # que una sesión detenida no la dibuja nunca; además sólo se dibuja con la compuerta abierta, que está apagada
+        # por omisión, y lo que guarda son las palabras del residente con su minuto y su procedencia: no mueve el
+        # reloj, no retiene una orden y no puntúa.
+        "_record_words('Save')": gated_regions,
         "_send_words('Send')": gated_regions, "_record_words('Cancel pending orders')": gated_regions,
         "_record_words('Complete Encounter & Begin Review')": "disabled while stopped", "_close_lang.say('Finish now')": "disabled while stopped",
         "_close_lang.say('Continue the encounter')": "harmless: only clears the pending close",
@@ -627,6 +645,18 @@ def test_t3_every_operation_the_page_gates_by_name_is_classified_and_the_buttons
         "'Reset scenario'": "leaves the session",
     }
     assert labels == set(known), (sorted(labels - set(known)), sorted(set(known) - labels))
+    # `TD-917`: y la clasificación de los dos botones de captura se MIDE, no se cree. Los dos tienen que caer dentro
+    # de una región que el paro no dibuja: si alguno saliera de ella, la prueba se pone roja aunque la etiqueta
+    # siguiera declarada arriba.
+    for etiqueta in ("_record_words('Save')", "_record_words('Save what you saw')"):
+        sitios = [node for node in ast.walk(workspace)
+                  if isinstance(node, ast.Call) and node.args and ast.unparse(node.args[0]) == etiqueta]
+        assert sitios, etiqueta
+        for sitio in sitios:
+            dentro = [region for region in ast.walk(workspace)
+                      if isinstance(region, ast.If) and "not _authority_stopped" in ast.unparse(region.test)
+                      and region.lineno < sitio.lineno <= (region.end_lineno or region.lineno)]
+            assert dentro, f"{etiqueta} no está dentro de una región que el paro deje de dibujar"
     source = _source("_clinical_encounter_workspace")
     # the gated regions are exactly the Talk / Examine / orders blocks; the ones disabled are exactly two
     assert source.count("not _authority_stopped") >= 3 and source.count("disabled=_authority_stopped") == 1 and source.count("or _authority_stopped") == 1

@@ -2232,7 +2232,11 @@ def _arrival_excess_that_moves_the_lactate(anchors, contributors, minutes, profi
     """
     import dataclasses
     from clinical_core import integration
-    out = {"field": ARRIVAL_EXCESS_FIELD, "declared_by_the_case": float(getattr(anchors, ARRIVAL_EXCESS_FIELD, 0.0)),
+    # `TD-905` (2026-12-31): se LEE el campo, sin valor de reserva. Un `0.0` de reserva inventaba una magnitud donde
+    # el ancla no la tuviera --justo lo que `test_runtime_shadow_ensemble` prohíbe--, y medido sobre los 15 casos de
+    # los 6 adaptadores ninguno carece del campo, así que la reserva era código muerto: quitarla no cambia ninguna
+    # cifra de ningún paciente y, si un ancla llegara sin el campo, ahora se nota en vez de leerse como cero.
+    out = {"field": ARRIVAL_EXCESS_FIELD, "declared_by_the_case": float(getattr(anchors, ARRIVAL_EXCESS_FIELD)),
            "smallest_that_moves_the_number": None, "refused": None,
            "why_it_matters": ("the clearance tends to the arrival lactate LESS the share the case declares can "
                               "clear; with that share at zero the baseline IS the arrival figure, so the lactate "
@@ -2267,7 +2271,7 @@ def _arrival_excess_that_moves_the_lactate(anchors, contributors, minutes, profi
 
     # La cota de arriba es la cifra de llegada del caso: el núcleo no admite más, y es lo máximo que la decisión
     # podría conceder. Leída del caso, no escrita aquí.
-    low, high = 0.0, float(getattr(anchors, "lactate", 0.0) or 0.0)
+    low, high = 0.0, float(getattr(anchors, "lactate") or 0.0)   # `TD-905`: sin valor de reserva, por lo mismo
     out["searched"] = [low, high]
     out["search_top_is"] = "the case's own arrival lactate: the core refuses a clearable share above it"
     if high <= low:

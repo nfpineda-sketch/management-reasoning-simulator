@@ -40,7 +40,13 @@ SOURCE = (ROOT / "test_case_trajectories.py").read_text(encoding="utf-8")
 #: Repinchada el 2026-12-23 por la PROMOCIÓN de la Enmienda 5: la medición lleva la compuerta de la autoridad
 #: acotada de GI, cuya condición del linaje pasó a cumplirse, y la huella la sigue, que es para lo que está.
 #: Valor anterior: c43b0a9cf4d7111550dbe77c44c12a27f101952c96644941c430e40a3d6c41b5.
-PINNED_FINGERPRINT = "ab978cc4065d0dd863241237de2999e4d960067d69fcfebb56a4d86bfa6637e3"
+# ADAPTADA el 2026-12-31 (`TD-895`): antes `ab978cc4065d0dd863241237de2999e4d960067d69fcfebb56a4d86bfa6637e3`.
+# Lo que cambió es UNA medición y está dicho: la compuerta de la vía certificada vuelve a fallar por
+# `phase2_digest`, porque el núcleo activo es la Enmienda 7 y es `CANDIDATE`. No es una medición clínica ni una
+# trayectoria distinta --`test_d1_control` comprueba que el documento sigue llevando el primer turno real de GI,
+# 88 -> 98 mmHg y el relleno de 5 a 5,2 s--: es el ESTADO DEL LINAJE, que es lo que la compuerta mide. El
+# documento se regeneró con su propio escritor (`python3.11 test_case_trajectories.py`) y nunca a mano.
+PINNED_FINGERPRINT = "ac5390d58a3338aa64ce9fce5c8e66466b644dc15eb297d979ecb1cd95538d62"
 
 
 def _body() -> str:
@@ -321,11 +327,25 @@ def test_p3_the_runtime_authority_is_off_and_the_ordinary_configuration_does_not
     ordinary = gate["with_the_ordinary_configuration"]
     assert ordinary["opens"] is False, ordinary
     assert ordinary["conditions_in_all"] == 10 and ordinary["conditions_that_hold"] < 10
-    # Las que faltan en un proceso ordinario son las de la configuración, no el linaje: las banderas del operador, el
-    # entorno declarado, la instantánea aprobada y la concesión explícita de la corrida.
-    assert "phase2_digest" not in ordinary["the_ones_that_fail"]
-    assert set(ordinary["the_ones_that_fail"]) == {"authority_flag", "approved_snapshot", "environment",
-                                                   "explicit_development_grant"}
+    # Las que faltan en un proceso ordinario son las de la configuración: las banderas del operador, el entorno
+    # declarado, la instantánea aprobada y la concesión explícita de la corrida.
+    #
+    # *[2026-12-31, `TD-896`: la condición del LINAJE se lee en vez de afirmarse. `phase2_digest` se cumple cuando el
+    # núcleo activo está CERTIFICADO y no se cumple cuando es un candidato, y hoy la Enmienda 7 está abierta y es
+    # `CANDIDATE`, así que falla -- por diseño: FD-A7 dice que abrir la enmienda detuvo la autoridad viva y que las
+    # concesiones se re-ligaron **sin tocar la condición `certified` de la compuerta**. Afirmar «phase2_digest no
+    # falla» era afirmar que no hay ninguna enmienda abierta, que no es lo que esta prueba protege. Lo que protege
+    # --que la compuerta NO abre en un proceso ordinario, y que lo que le falta son las cuatro de la configuración--
+    # se comprueba igual y además con la razón del linaje explícita: si `phase2_digest` fallara con el núcleo
+    # certificado, o se cumpliera con uno candidato, la prueba se pone roja.]*
+    de_la_configuracion = {"authority_flag", "approved_snapshot", "environment", "explicit_development_grant"}
+    del_linaje = {"phase2_digest"}
+    # lo que la CONFIGURACIÓN pierde es exactamente esas cuatro, ni una más: se mide restando las dos lecturas, de
+    # modo que la afirmación no depende de qué enmienda esté abierta el día que se corre
+    assert set(ordinary["the_ones_that_fail"]) - set(gate["the_ones_that_fail"]) == de_la_configuracion
+    # y la del LINAJE es la misma en las dos lecturas, porque ninguna bandera del operador la arregla
+    assert (set(gate["the_ones_that_fail"]) & del_linaje) == (set(ordinary["the_ones_that_fail"]) & del_linaje)
+    assert set(ordinary["the_ones_that_fail"]) <= de_la_configuracion | del_linaje, ordinary
 
 
 def test_p3_control_the_gate_is_not_asked_of_a_case_outside_the_grant():

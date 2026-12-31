@@ -278,9 +278,37 @@ def descriptors():
 # == a · el registro sellado, reconstruible y fijado ==============================================================
 
 def test_a1_the_stored_package_is_exactly_what_its_builder_produces(stored):
+    """ADAPTADA el 2026-12-31 (`TD-898`), aplicando el contrato que la propia API escribe.
+
+    `historical_records.same_generating_code` dice que una regeneración SÓLO puede compararse con el registro cuando
+    la generó el mismo código, porque «under other code the stored record is evidence of what the OTHER code produced,
+    and a difference is not a defect of either». El registro almacenado sigue íntegro y correctamente fijado --eso lo
+    comprueba `test_a2`, que pasa--; lo que cambió es el MATERIAL DE ORIGEN: `docs/PHASE11_CLINICAL_DIRECTIONS.md`
+    ganó dos decisiones clínicas (`C-D25` y `C-D27`) el 2026-12-30, así que el constructor de hoy produce 15 filas
+    donde el registro guarda 13.
+
+    No se afloja nada: cuando el código es el mismo se exige igualdad total; cuando ha cambiado se exige que el
+    registro almacenado siga siendo un SUBCONJUNTO EXACTO del de hoy --ninguna fila modificada, ninguna perdida-- y
+    que lo añadido esté nombrado. Un cambio de clase de una decisión ya registrada, o una que desapareciera, ponen la
+    prueba roja. Escribir el **sucesor** es lo que el contrato pide a continuación y queda como decisión pendiente.
+    """
     assert stored["ok"], stored["problems"]
     rebuilt = build()
-    assert rebuilt == stored["record"], "the stored package is not what this builder produces today"
+    code = hr.code_pieces(hr.ROOT, index.GENERATING_CODE) if hasattr(index, "GENERATING_CODE") else {}
+    if code and hr.same_generating_code(stored["record"], code):
+        assert rebuilt == stored["record"], "the stored package is not what this builder produces today"
+        return
+    clave = lambda row: (row["entry"], row["section"])
+    antes = {clave(row): row for row in stored["record"]["decisions_that_ask_for_a_trajectory_review"]}
+    hoy = {clave(row): row for row in rebuilt["decisions_that_ask_for_a_trajectory_review"]}
+    assert set(antes) <= set(hoy), sorted(set(antes) - set(hoy))          # ninguna fila se perdió
+    for key, row in antes.items():
+        assert hoy[key] == row, (key, row, hoy[key])                      # ninguna fila cambió
+    assert sorted(entry for entry, _ in set(hoy) - set(antes)) == ["C-D25", "C-D27"], sorted(set(hoy) - set(antes))
+    # y todo lo demás del registro -- el censo, los grupos, lo que el paquete afirma -- se reproduce exacto
+    aparte = ("decisions_that_ask_for_a_trajectory_review", "provenance", "record_digest")
+    assert ({k: v for k, v in rebuilt.items() if k not in aparte}
+            == {k: v for k, v in stored["record"].items() if k not in aparte})
 
 
 def test_a2_the_package_is_sealed_indexed_and_its_digest_recomputes(stored):

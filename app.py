@@ -4312,7 +4312,11 @@ def generate_problem_config(challenge_id):
     except GeneratedCaseError as exc:
         # Without an account store this was the only handler, and it dropped the
         # draft, the validator issues and the request ledger of a paid failure.
+        # TD-880: `_t` never existed in this module -- TD-479 added the call here and the
+        # import only to the portals -- so this handler raised NameError instead of showing
+        # the person the reason their encounter could not be generated.
         from generation_diagnostics import save_failure
+        from screen_language import t as _t
         save_failure(exc, challenge_id=challenge_id)
         st.error(_t(str(exc)))
         st.stop()
@@ -4328,6 +4332,8 @@ def begin_repeat_encounter(adaptation_plan, prior_attempt_record=None):
         choice = (st.session_state.get("encounter_assignment") or {}).get("challenge_id")
         from account_store import AccountError
         from generated_case import GeneratedCaseError
+        # TD-880: el mismo `_t` que faltaba, para los dos manejadores de abajo.
+        from screen_language import t as _t
         try:
             start_encounter(context, INITIAL_STATE, reset_session, choice, adaptation_plan, prior_attempt_record)
         except GeneratedCaseError as exc:

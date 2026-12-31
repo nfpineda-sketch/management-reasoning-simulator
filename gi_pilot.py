@@ -69,7 +69,7 @@ TONE_SNAPSHOT_ID = "COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1"                    # ru
 # environment found it (run 51058552169, test_u23): the rebind to the fifth amendment issued V5, V6 and V7 and this
 # name stayed at V4. Naming it here is deliberate -- the pilot imports nothing of the authority layer -- so the name
 # is what moves, and `test_u23` is what keeps it honest. It only moves when the LIVE grant moves, never on its own.
-NOREPINEPHRINE_GRANT_ID = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V7"  # runtime_ne_grant.LIVE_GRANT_ID (FD-AUTHNE-01; rebound to PHASE2_AMENDMENT_4 by FD-A4-03, to its repaired candidate by FD-A4-05 and to PHASE2_AMENDMENT_5 by FD-A5-10)
+NOREPINEPHRINE_GRANT_ID = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V11"  # runtime_ne_grant.LIVE_GRANT_ID (FD-AUTHNE-01; rebound to PHASE2_AMENDMENT_4 by FD-A4-03, to its repaired candidate by FD-A4-05, to PHASE2_AMENDMENT_5 by FD-A5-10 y, el 2026-12-31 (`TD-911`), a las Enmiendas 6 y 7 por FD-A6-08 y FD-A7-09: antes la V7. Re-ligado PURO de linaje -- misma instantánea, mismos casos, misma semántica manual--, y `test_gi_pilot.test_u23` es quien obliga a que este nombre siga siendo el de la concesión viva.)
 AUTHORITY_STORE_FLAG = "MRS_PHASE3_AUTHORITY_STORE"                         # runtime_authority_store.STORE_FLAG
 DEVELOPMENT_ENVIRONMENT = "development"
 

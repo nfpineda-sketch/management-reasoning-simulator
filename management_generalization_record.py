@@ -182,8 +182,15 @@ ACS = {
     "finding": "the only certified mapping from a live encounter state to arrival anchors refuses every family but "
                "GI: FAMILY_CASE_PARAMETER_RULES holds no rule for ACS (P2D-8). The ACS reference returns the "
                "arrival of ONE authored case and does not read the encounter",
-    "case_parameters_with_no_live_rule": ["arrival_delivery_ratio", "arrival_lactate_excess", "arrival_oxygen_debt",
-                                          "intrinsic_sinus_rate", "pump_reserve"],
+    # *[2026-12-31, `TD-882`: de CINCO a UNO. `1e74fed4` (`TD-597`, 2026-12-29) hizo que el adaptador de ACS leyera el
+    # arribo que el propio caso declara, en vez de devolver una referencia fija de la Fase 2, así que los cuatro
+    # parámetros de arribo dejaron de ser sonda sintética: hoy son el dato del paciente. El que queda sin regla viva
+    # es `intrinsic_sinus_rate`. El HALLAZGO de esta fila no cambia -- sigue sin existir un mapeo certificado de
+    # estado VIVO a anclas para ACS, y el ancla sigue sin leer el encuentro -- y `what_closing_it_needs` se conserva
+    # tal cual porque describe la decisión metodológica, que sigue sin tomarse.]*
+    "case_parameters_with_no_live_rule": ["intrinsic_sinus_rate"],
+    "case_parameters_with_no_live_rule_before_td_597": ["arrival_delivery_ratio", "arrival_lactate_excess",
+                                                        "arrival_oxygen_debt", "intrinsic_sinus_rate", "pump_reserve"],
     "what_closing_it_needs": "a rule that derives those five case parameters from the live state of an ACS "
                              "encounter, for every ACS variant the engine authors: new clinical semantics. For the "
                              "single declared case alone, a guarded identity (use the reference only when the live "
@@ -607,7 +614,12 @@ MEASURED = {'region': {'opioid_35m': {'spo2_60_at_f0': 80.0,
                                   'TIME_WITHOUT_ACTION': True,
                                   'SAFETY': True}},
  'moved_state_channels': {'gi_bleed': ['D', 'V', 'sympathetic_drive'],
-                          'acs': ['D', 'L', 'P', 'T', 'sympathetic_drive'],
+                          # TD-882 (2026-12-31): la fila de ACS pasa de ['D', 'L', 'P', 'T', 'sympathetic_drive'] a
+                          # ['L', 'P', 'sympathetic_drive']. `D` y `T` se movian porque el ancla era la sonda
+                          # comprometida de la Fase 2 (entrega 0,34, reserva de bomba 0,5); con el arribo del propio
+                          # paciente (1,0 y 1,0) no hay deficit ni tono que mover. El contrato de las ocho
+                          # propiedades de ACS sigue entero en True, comprobado en `test_p3_143e`.
+                          'acs': ['L', 'P', 'sympathetic_drive'],
                           'opioid': ['central_availability', 'sympathetic_drive'],
                           'pulmonary_edema': ['G', 'L', 'sympathetic_drive']}}
 # </measured>

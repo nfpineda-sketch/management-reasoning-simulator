@@ -126,6 +126,13 @@ def test_g1_los_archivos_que_el_runbook_cita_son_identicos_en_las_dos_ramas():
     """La prueba lee el árbol de **desarrollo**, pero el runbook describe `demo-estable`. Vale porque los cinco
     archivos que cita son **byte a byte los mismos** en las dos cabezas. Si alguna vez divergen, esta prueba se pone
     roja y avisa de que el runbook puede haber dejado de describir lo que la demostración sirve.
+
+    SE QUEDA ROJA A PROPÓSITO desde el 2026-12-31 (`TD-916`), porque la alarma DISPARÓ y está haciendo su trabajo:
+    cuatro de los cinco archivos siguen byte a byte, y `app.py` divergió --102 líneas añadidas y 4 cambiadas entre
+    `b3c9c58` y la cabeza de desarrollo--. Silenciarla sería desactivar justo el aviso que este archivo existe para
+    dar. Lo que hay que decidir --si `demo-estable` se vuelve a desplegar desde la cabeza de hoy, o si el runbook pasa
+    a describir otra cosa-- es una decisión docente y de despliegue, y `CLAUDE.md` deja `demo-estable` y su despliegue
+    expresamente fuera de este alcance. Medido y dicho, no reparado.
     """
     import subprocess
     archivos = ["account_portal.py", "account_store.py", "app.py", "build_identity.py", "requirements.txt"]
