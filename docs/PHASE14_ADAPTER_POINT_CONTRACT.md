@@ -91,6 +91,12 @@ frase que nadie mantiene es exactamente lo que acaba publicando una cifra falsa.
 
 El mensaje **nombra la categoría recibida**, de modo que el error dice qué se confundió con qué.
 
+**Y la cobertura no se queda en los diez.** Recorriendo `RuntimeFamilyAdapter.__subclasses__()` en profundidad y por
+el AST —un comentario que nombre `require_point` no es una guarda—, **0** llamadas quedan sin guarda. La única que no
+llama a `super()` ni al validador es `BoundSnapshotAdapter.profile`, que es **más estricta**: acepta sólo el punto
+comprometido. Su `snapshot()`, que no leía el punto, era el último agujero y está cerrado; es el camino de la
+autoridad viva de desarrollo de presión, y la concesión no se tocó.
+
 ## 5 · Compatibilidad, medida y no declarada
 
 - **Identidad de valor.** `require_point(p) is p` para los cuatro nombres declarados; `arrival_point(p)` da

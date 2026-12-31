@@ -495,12 +495,23 @@ class BoundSnapshotAdapter(fam.GiHaemorrhageAdapter):
     def region_witnesses(self) -> dict:
         return {}
 
+    #: *[2026-12-31, `TD-960`]* Esta copia es **más estricta** que la frontera común: `profile()` acepta sólo el punto
+    #: comprometido y nada más, así que el punto no elige ningún valor en ninguna de sus llamadas.
+    reads_point = {"anchors": False, "writers": False, "profile": False}
+
     def profile(self, point: str):
+        # Más estricto que `fam.require_point`, a propósito y sin cambiarlo: esta copia está ligada a UN perfil, el de
+        # la instantánea, así que ni siquiera los otros tres nombres declarados valen. El código del rechazo
+        # (`PRESSURE_POINT_MISMATCH`) está pinchado por las pruebas de la concesión y no se toca.
         if point != fam.COMMITTED:
             raise SnapshotBindingError([PRESSURE_POINT_MISMATCH])
         return self.bound.profile
 
     def snapshot(self, point: str = fam.COMMITTED):
+        # *[2026-12-31, `TD-960`]* Esta llamada **no lee** el punto --su instantánea nombra `fam.COMMITTED` fijo--, así
+        # que antes se tragaba cualquier nombre en silencio. Ahora pasa por la frontera común como las cuarenta de los
+        # diez adaptadores: un valor que no sea un punto declarado falla cerrado y el mensaje dice qué categoría era.
+        point = fam.require_point(point, family=self.family, call="snapshot")
         if self.bound.pressure_configuration is not None:
             cfg = self.bound.pressure_configuration
             return fam.ShadowParameterSnapshot(

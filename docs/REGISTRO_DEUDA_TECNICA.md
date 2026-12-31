@@ -14285,6 +14285,15 @@ era además la que **defendía** a `ShadowParameterSnapshot.__post_init__`, que 
 verlo. Se conserva de todos modos `reads_point` por adaptador, como la «razón declarada» que el mandato pide, pero
 **medida y no creída**: una declaración que no coincida con lo medido es una falla.
 
+**Y la frontera cubre el árbol de subclases entero, no sólo los diez registrados.** Medido recorriendo
+`RuntimeFamilyAdapter.__subclasses__()` en profundidad y **por el AST, no por el texto** (un comentario que nombre
+`require_point` no es una guarda): de las copias de desarrollo que heredan de un adaptador, las que llaman a `super()`
+heredan la guarda, y la única que define una llamada por su cuenta sin llamarla es
+`runtime_authority_pair.BoundSnapshotAdapter.profile`, que es **más estricta** que la frontera —acepta sólo el punto
+comprometido y nada más, con el código `PRESSURE_POINT_MISMATCH` que las pruebas de la concesión pinchan—. Su
+`snapshot()`, que **no** leía el punto y se tragaba cualquier nombre en silencio, sí pasa ahora por la frontera: era
+el último agujero, y estaba en el camino de la **autoridad viva de desarrollo de presión**. La concesión no se tocó.
+
 **El control negativo del mandato, en las diez familias.** Un adaptador registrado, una copia de desarrollo, la clase
 y la fábrica sin llamar **fallan** en `anchors`, `writers` y `profile` de las diez; un nombre no declarado —ocho
 sondas, `None` incluido— falla en las **cuatro** llamadas de las diez, con un mensaje que **nombra la categoría
@@ -14384,6 +14393,6 @@ revirtió: regenerarlo no es de este encargo. Queda **declarado** porque un barr
 pruebas» puede reescribir documentos generados sin que nadie lo pida, que es la misma forma de `TD-917`.
 
 **(d) `docs/PHASE3_INTEGRATION_COST.md` se movió y se regeneró.** El grafo de llamadas pasó de **2837 nodos y 7799
-aristas** a **2852 y 7844** por la frontera y por el archivo de pruebas nuevo. Se regeneró con
+aristas** a **2852 y 7845** por la frontera y por el archivo de pruebas nuevo. Se regeneró con
 `test_integration_cost_analysis.render_all` y la comprobación byte a byte vuelve a pasar. Es la misma forma de
 `TD-917`: el selector lo pide y no lo regenera.

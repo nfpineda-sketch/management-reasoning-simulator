@@ -364,3 +364,53 @@ def test_d3_la_frontera_es_una_sola_y_todas_las_llamadas_pasan_por_ella():
                 assert {"require_point", "fam.require_point"} & calls, f"{path}:{node.name}.{item.name}"
                 guarded += 1
     assert guarded == 40, guarded
+
+
+def test_d4_no_queda_ninguna_subclase_de_adaptador_con_una_llamada_sin_guarda():
+    """La frontera cubre **todo** el arbol de subclases, no sólo los diez registrados.
+
+    Medido recorriendo `RuntimeFamilyAdapter.__subclasses__()` en profundidad: cada `anchors`, `writers`, `profile` o
+    `snapshot` que una subclase **define** por su cuenta, o llama a `super()` --y entonces hereda la guarda--, o
+    valida ella misma. La única que no hace ni lo uno ni lo otro es `BoundSnapshotAdapter.profile`, que es **más
+    estricta** que la frontera: acepta sólo el punto comprometido y nada más. Si mañana una subclase nueva definiera
+    una de las cuatro sin guarda y sin `super()`, esta prueba lo diría.
+    """
+    import ast
+    import importlib
+    import inspect
+    import textwrap
+    for module in ("runtime_authority_pair", "runtime_tone_support", "runtime_ne_authority",
+                   "phase5_families.edema_support", "phase5_families.distributive",
+                   "phase5_families.hypoglycaemia", "phase5_families.febrile_infection",
+                   "phase5_families.bradycardia"):
+        importlib.import_module(module)
+
+    #: La única excepción, con su razón declarada: es una guarda MÁS estrecha, no la ausencia de una.
+    STRICTER = {("runtime_authority_pair", "BoundSnapshotAdapter", "profile")}
+    unguarded = []
+    seen = set()
+
+    def walk(cls):
+        for sub in cls.__subclasses__():
+            if sub in seen:
+                continue
+            seen.add(sub)
+            for name in ALL_CALLS:
+                own = vars(sub).get(name)
+                if own is None:
+                    continue
+                # Por el AST y no por el texto: un **comentario** que nombre `require_point` no es una guarda.
+                tree = ast.parse(textwrap.dedent(inspect.getsource(own)))
+                calls = {ast.unparse(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call)}
+                if {"require_point", "fam.require_point"} & calls or any(c.startswith("super()") for c in calls):
+                    continue
+                if (sub.__module__, sub.__name__, name) in STRICTER:
+                    raises = [node for node in ast.walk(tree) if isinstance(node, ast.Raise)]
+                    assert raises, (sub.__name__, name)               # la guarda más estrecha SIGUE ahí
+                    continue
+                unguarded.append(f"{sub.__module__}.{sub.__name__}.{name}")
+            walk(sub)
+
+    walk(fam.RuntimeFamilyAdapter)
+    assert unguarded == [], unguarded
+    assert len(seen) >= 12, len(seen)        # las diez registradas más las copias de desarrollo
