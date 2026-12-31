@@ -15,7 +15,16 @@ import test_family_priorities_analysis as fp
 
 ROOT = Path(__file__).resolve().parent
 
-PINNED_FINGERPRINT = "41a1879e20f736128eaf6e9b2a0baa55bd51f3865803b6688a359489ce0004fa"
+PINNED_FINGERPRINT = "4dfbabc018483cabcdfdadc33d054498afc6c3ec73142313817813f184d52d96"
+
+#: Las familias del banco que NO tienen adaptador de sombra, por su nombre y no por su número.
+#:
+#: *[2026-12-31, `TD-866`]* Antes aquí se afirmaba `len(without) == 3`, y el literal quedó **desincronizado del
+#: árbol**: `bradycardia` se registró el 2026-12-28 por el punto 1 de su mandato —es el primer escritor del canal
+#: de potasio del núcleo— y nadie volvió a este arnés, así que la medición daba 2 contra un 3 fijado. Se pinchan
+#: los **nombres**, que es estrictamente más fuerte que el conteo: un adaptador nuevo, o una familia nueva del
+#: banco, siguen rompiendo la prueba, y además dicen *cuál*.
+WITHOUT_AN_ADAPTER = ("renal_colic", "trauma")
 
 
 @pytest.fixture(scope="module")
@@ -36,6 +45,11 @@ def test_a3_the_fingerprint_is_pinned(found):
     """`TD-549`, 2026-12-28: la huella cambió porque la medición cambió —tres adaptadores registrados y la lectura
     de huecos añadida al documento—, no porque se haya relajado nada. La anterior,
     `4254e4fa…1fbc`, es la de las seis familias con adaptador.
+
+    *[2026-12-31, `TD-866`]* Vuelve a cambiar, y otra vez porque la medición cambió y no porque se afloje nada:
+    `bradycardia` quedó registrada el 2026-12-28 y pasa de «sin adaptador» a «con adaptador», con lo que cambian
+    su fila, su grupo de exclusión y la huella. La anterior es `41a1879e…04fa`, la de las nueve con adaptador. El
+    control de al lado sigue comprobando que una medición distinta da una huella distinta.
     """
     assert fp.measurement_fingerprint(found) == PINNED_FINGERPRINT
 
@@ -114,12 +128,18 @@ def test_c4_every_family_left_out_has_a_measured_reason(found):
 
 def test_c5_the_families_without_an_adapter_are_the_ones_that_have_none(found):
     """`TD-549`, 2026-12-28: tres de las seis que no tenían adaptador ya lo tienen registrado, con la autoridad de
-    ejecución apagada, así que quedan **tres** sin adaptador: `bradycardia`, `renal_colic` y `trauma`. Lo que la
-    prueba garantiza no cambió: el grupo que el documento rotula sin adaptador es exactamente el conjunto medido.
+    ejecución apagada. Lo que la prueba garantiza no cambió: el grupo que el documento rotula sin adaptador es
+    exactamente el conjunto medido.
+
+    *[2026-12-31, `TD-866`]* El conteo fijado (`3`) se sustituye por los **nombres** de `WITHOUT_AN_ADAPTER`:
+    `bradycardia` se registró el 2026-12-28 y el literal se quedó atrás. Pinchar los nombres no afloja la prueba,
+    la endurece —una familia que entre o salga del grupo falla, y dice cuál—, y las dos afirmaciones estructurales
+    que esta prueba existe para sostener siguen enteras.
     """
     import runtime_shadow_families as rsf
     without = {row["words"] for row in found["families"] if not row["has_an_adapter"]}
-    assert len(without) == 3
+    assert {row["family"] for row in found["families"]
+            if not row["has_an_adapter"]} == set(WITHOUT_AN_ADAPTER)
     assert {row["family"] for row in found["families"] if row["has_an_adapter"]} == set(rsf.REGISTERED_ADAPTERS)
     group = next(row for row in found["left"] if row["reason"] == fp.NO_ADAPTER)
     assert set(group["families"]) == without

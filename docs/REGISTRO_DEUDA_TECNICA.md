@@ -13436,3 +13436,127 @@ lectura se ha estado mudando, y un comodín absorbería una función nueva en si
 con el bloque del laboratorio, y los tres sitios pasaron igual. La guarda que los vio vive en un archivo que ninguna
 de esas verificaciones toca. **Una pieza que añade un sitio de lectura debe correr el censo**, y ése es trabajo de
 una línea.
+
+
+## TD-865 — `witness()` devuelve un adaptador, no un punto, y sólo una de las tres llamadas lo mira
+
+**Doce fallas del nivel 3, un archivo, y una sola llamada con los argumentos cambiados.** En
+`test_haemorrhage_consolidation.py` el ayudante `_gi()` devolvía `(adapter, adapter.witness("CENTER_REFERENCE"))` y el
+archivo entregaba el segundo valor a `anchors(case, point)`, `writers(case, point)` y `profile(point)` **como si fuera
+el nombre del punto**. No lo es: `GiHaemorrhageAdapter.witness(nombre)` construye y devuelve **otro adaptador**, el de
+desarrollo que lleva ese testigo de la región de la Enmienda 2. Medido sobre la cabeza integrada: **12 fallas de 15
+pruebas** en ese archivo, con y sin la vista previa de certificación, de modo que es un defecto real y no un control
+negativo.
+
+**El orden de los parámetros invita al error, y conviene decirlo.** `witness(nombre)` y `profile(punto)` toman las dos
+una cadena corta de desarrollo y devuelven cosas de naturaleza distinta, y el nombre del testigo
+(`"CENTER_REFERENCE"`) **se parece** a un nombre de punto sin serlo —es exactamente la confusión que `TD-862` ya había
+cazado en el resolvedor de índices—. Un ayudante que devuelve la pareja `(adaptador, punto)` y un testigo que devuelve
+un adaptador se mezclan en una línea sin que nada lo note.
+
+**Lo que SÍ está medido de la reparación.** Se arregló **en la llamada**, como pide el mandato: el adaptador del
+testigo va donde van los adaptadores y el punto es el comprometido. Antes de elegir entre conservar el testigo o
+dejar el adaptador registrado se midió la diferencia: con el testigo y sin él, el curso del balance intravascular da
+los **mismos** números en los dos pacientes y en las tres configuraciones de intervención (6 comparaciones, **0
+diferencias**), así que conservar el testigo declarado no afloja nada y tampoco lo cambia.
+
+**Lo que queda abierto, y es la parte que vale.** De las tres llamadas, **sólo `profile()` valida el punto**:
+`GiHaemorrhageAdapter.anchors()` y `writers()` reciben `point` y **no lo leen** —leen el caso del banco—, así que un
+punto imposible pasa por ellas sin una palabra. Si este archivo no hubiera llamado a `profile()`, las doce pruebas
+habrían corrido **en verde** midiendo con un argumento absurdo. Esto es la cara que falta de `TD-862`, que midió lo
+mismo por el otro lado: «1 de 6 adaptadores validaba en `profile()` y **0 de 6** en `writers()`». Poner la validación
+en la frontera del adaptador —o quitar un parámetro que dos de las tres llamadas ignoran— es **decisión
+arquitectónica, no reparación**, y no se tomó aquí.
+
+## TD-866 — Dos pines del documento de prioridades de familias quedaron atrás de su propio árbol
+
+**Tres fallas del nivel 3 en `test_phase4_family_priorities.py`, de una sola causa aguas arriba:** `bradycardia` se
+registró el **2026-12-28** por el punto 1 de su mandato —es el primer escritor del canal de potasio del núcleo— y
+nadie volvió a este arnés ni regeneró su documento. Los adaptadores registrados pasaron de 9 a **10** y la familia
+cambió de grupo de exclusión: de `NO_TIENE_ADAPTADOR_DE_SOMBRA` a `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO`.
+
+| falla | qué decía | qué mide el árbol |
+|---|---|---|
+| `test_a1` · el documento publicado es el que genera la medición | documento del 2026-12-28 | 6 líneas distintas |
+| `test_a3` · la huella está pinchada | `41a1879e…04fa` | `4dfbabc0…2d96` |
+| `test_c5` · las familias sin adaptador | `len(without) == 3` | **2**: `renal_colic` y `trauma` |
+
+**Cómo se reparó, y qué protección se movió.** El documento se regeneró con **su propio escritor**
+(`test_family_priorities_analysis.write_document`), nunca a mano. La huella se volvió a pinchar con su razón escrita
+al lado y su valor anterior; el control de al lado, que exige que una medición distinta dé una huella distinta, sigue
+en pie y pasa. El conteo `3` se sustituyó por los **nombres** en `WITHOUT_AN_ADAPTER`: es estrictamente más fuerte
+que el conteo —una familia que entre o salga del grupo falla y además dice cuál— y las dos afirmaciones
+estructurales que esa prueba existe para sostener (el conjunto con adaptador es el registro, y el grupo que el
+documento rotula es el conjunto medido) **no se tocaron**.
+
+**La lección, que no es de esta familia.** Registrar un adaptador mueve **documentos generados de otras líneas**. Hoy
+nada avisa de eso: ni el registro de adaptadores lista a sus lectores, ni los bloques de verificación piden la guarda
+del documento de prioridades cuando el cambio toca `runtime_shadow_families.py`. Ése es el mecanismo que produjo las
+seis fallas de documentos desincronizados, y no se reparó aquí.
+
+## TD-867 — El registro de deuda está declarado inocuo y un documento generado cuenta sus encabezados
+
+**Contradicción medida, no supuesta.** `test_verification_blocks_analysis.INOCUAS` declara
+`docs/REGISTRO_DEUDA_TECNICA.md` entre «las rutas que **demostradamente** no afectan ninguna guarda», y
+`bloques_para(["docs/REGISTRO_DEUDA_TECNICA.md"])` devuelve sólo el bloque de regresiones. Pero
+`test_decision_reconciliation_successor_analysis.render_sucesor()` **lee ese archivo y publica cuántos encabezados de
+deuda tiene hoy**, y `test_decision_reconciliation_successor.py::test_g1` compara el documento generado byte a byte
+con su generador.
+
+**El resultado es que añadir una entrada de deuda rompe una guarda que el mapa de bloques no pide.** Es lo que pasó:
+el documento publicado decía **508** y el árbol tenía **510** cuando se midió esta jornada, y añadir las cinco
+entradas de este ciclo lo volvería a mover. La `INOCUAS` de al lado, `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`,
+está en la misma situación: el mismo generador publica su número de entradas.
+
+**Lo que esto cuesta de verdad.** Cualquier línea que registre deuda —es decir, casi todas— deja una falla del nivel 3
+detrás de sí sin que nada se lo diga, y la encuentra el peor lector posible: una corrida de ocho fragmentos.
+
+**Las tres salidas, ninguna elegida aquí.** (a) Sacar las dos rutas de `INOCUAS` y declararle a cada una el bloque que
+contiene su guarda, como ya se hace en `GUARDA_DE` con los dos documentos de reconciliación. (b) Que el generador deje
+de publicar un conteo vivo de un archivo que cambia cada día, y publique la lista que clasifica, que es lo que la
+matriz usa. (c) Dejarlo como está y aceptar que regenerar el documento sucesor es el último paso de cada línea.
+Elegir es **decisión de proceso**; esta línea sólo regeneró el documento con su escritor y lo dejó escrito.
+
+## TD-868 — Un documento generado mide el árbol entero, así que envejece con cualquier crecimiento
+
+**La causa común de las seis fallas de «documento publicado desincronizado de su código», medida una por una.** No es
+una errata de edición a mano: los cuatro documentos que se desincronizaron publican **mediciones del árbol completo**,
+de modo que crecen con él y nadie se entera hasta la certificación.
+
+| documento | qué envejeció | medido |
+|---|---|---|
+| `docs/PHASE3_INTEGRATION_COST.md` | nodos y aristas del grafo de llamadas | 2820 → **2834** nodos, 7762 → **7790** aristas |
+| `docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md` | el fallo que la sombra registra al abrirse | una sección de 10 líneas que el generador produce y el documento no tenía |
+| `docs/PHASE4_FAMILY_PRIORITIES.md` | la tabla de familias y su huella | 6 líneas (`TD-866`) |
+| `docs/PHASE12_RECONCILIACION_SUCESORA.md` | encabezados del registro de deuda | 508 → **510** (`TD-867`) |
+
+**Dos de los cuatro envejecen por razones que nadie controla.** El grafo de llamadas se mueve con **cualquier** módulo
+nuevo del árbol, de la línea que sea; y la sección nueva de `PHASE3_NEXT_FAMILY_OPPORTUNITY.md` dice que el núcleo
+vivo es un **candidato** del linaje, de modo que **promover la Enmienda 7 volverá a desincronizar ese documento** el
+día que se promueva. Se comprobó que esa sección **no** depende de la vista previa: el documento que el generador
+produce con la bandera y sin ella es idéntico byte a byte.
+
+**Lo que esto NO es.** No es física rota ni una medición mal hecha: las cuatro mediciones de hoy son correctas y los
+cuatro documentos ya son lo que su generador produce. Es acoplamiento entre capas de prueba, igual que el resto del
+reparto del nivel 3.
+
+**Lo que queda abierto.** Que un documento generado dependa del árbol entero lo vuelve ingobernable por el mapa de
+bloques: ninguna clasificación de un diff puede saber que añadir un módulo mueve el conteo de nodos de un documento
+de otra línea. Publicar la cifra viva **con su fecha de medición y una tolerancia declarada**, o sacarla del texto que
+se compara byte a byte, es **decisión de proceso** y no se tomó.
+
+## TD-869 — Un módulo de análisis con la misma llamada cambiada, que nadie ejecuta
+
+**Hallazgo de paso al reparar `TD-865`, declarado porque es el mismo defecto durmiendo.**
+`test_consciousness_recovery_analysis.py` repite exactamente la confusión de `TD-865`: su `_witness(adapter)` devuelve
+`adapter.witness(nombre)` —**otro adaptador**— y se lo pasa a `anchors(case_id, point)`, `writers(case_id, point)` y
+`profile(point)` en cuatro sitios, y para los adaptadores sin testigos devuelve `None`, que tampoco es un punto
+declarado.
+
+**Por qué no aparece en las 226:** el módulo tiene **6 funciones y 0 pruebas**, y **ningún** módulo del árbol lo
+importa (medido con una búsqueda sobre todo el repositorio). Sus funciones no se ejecutan nunca, así que el defecto no
+tiene cómo manifestarse. Su consumidor aparente, `test_consciousness_recovery.py`, pasa sus 23 pruebas sin tocarlo.
+
+**No se reparó, a propósito.** Arreglar una llamada que nadie ejecuta no se puede verificar con nada, y el módulo
+plantea antes otra pregunta: si ninguna prueba lo usa y ninguna la importa, lo que hay que decidir es si la medición
+que describe sigue queriéndose. **Decisión docente pendiente**: ejecutarla desde un arnés, o retirarla.

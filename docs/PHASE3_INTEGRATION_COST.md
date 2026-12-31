@@ -28,7 +28,7 @@ La diferencia es de **0 módulos y 33 lecturas**, y tiene dos causas que convien
   siguen siendo un sitio porque la **escritura** en el campo vivo también es un subíndice, y esta
   medida cuenta nodos y no contextos de lectura.
 
-El grafo de llamadas tiene **2820 nodos** y **7762 aristas** resueltas, y no
+El grafo de llamadas tiene **2834 nodos** y **7790 aristas** resueltas, y no
 resuelve:
 
 > Las cifras de arriba se re-midieron el 2026-12-27 sobre el árbol fusionado. Las anteriores --2704

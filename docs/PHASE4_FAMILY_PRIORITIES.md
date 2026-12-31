@@ -19,7 +19,7 @@ publicada. Ninguna se teclea.
 | síndrome coronario agudo (`acs`) | 6 | 3 | sí | no | 6 | ninguna |
 | anafilaxia (`anaphylaxis`) | 2 | 4 | sí | no | — | ninguna |
 | asma con limitación al flujo aéreo (`asthma`) | 2 | 3 | sí | no | 0 | ninguna |
-| bradicardia con mala perfusión (`bradycardia`) | 4 | 6 | **no** | no | — | corridas, sin revisar |
+| bradicardia con mala perfusión (`bradycardia`) | 4 | 6 | sí | no | — | corridas, sin revisar |
 | hemorragia digestiva alta (`gi_bleed`) | 2 | 3 | sí | sí | 5 | corridas y revisadas |
 | hipoglucemia (`hypoglycemia`) | 3 | 3 | sí | no | — | ninguna |
 | intoxicación por opioides (`opioid`) | 2 | 3 | sí | sí | 2 | ninguna |
@@ -73,7 +73,7 @@ El encargo lo pide con esas palabras. Cada grupo con la razón medida, no con un
 
 ### `NO_TIENE_ADAPTADOR_DE_SOMBRA`
 
-* *Familias:* bradicardia con mala perfusión, cólico renal y pielonefritis obstructiva, trauma con shock.
+* *Familias:* cólico renal y pielonefritis obstructiva, trauma con shock.
 * *Por qué:* No hay adaptador de sombra: el primer paso no son las trayectorias sino decidir si la familia entra, y
   escribir el adaptador que no existe.
 
@@ -91,7 +91,7 @@ El encargo lo pide con esas palabras. Cada grupo con la razón medida, no con un
 
 ### `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO`
 
-* *Familias:* anafilaxia, hipoglucemia, infección con compromiso respiratorio.
+* *Familias:* anafilaxia, bradicardia con mala perfusión, hipoglucemia, infección con compromiso respiratorio.
 * *Por qué:* La matriz de mecanismos no la midió, así que no hay cifra que citar y no se inventa una.
 
 ## 4 · Lo que esta línea no hizo
@@ -117,7 +117,7 @@ aun así quedan fuera:
 | `anaphylaxis` | 3 | `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO` |
 | `asthma` | 3 | `NINGUNA_VIA_COMUN_MUEVEN_SUS_ORDENES` |
 | `trauma` | 3 | `NO_TIENE_ADAPTADOR_DE_SOMBRA` |
-| `bradycardia` | 2 | `NO_TIENE_ADAPTADOR_DE_SOMBRA` |
+| `bradycardia` | 2 | `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO` |
 | `pneumonia` | 2 | `LA_MATRIZ_DE_MECANISMOS_NO_LA_MIDIO` |
 
 **Lo que esto muestra.** Entrar en la cola exige **tener adaptador de sombra**, y el criterio de orden
@@ -135,7 +135,7 @@ modo que tener adaptador no oculte los huecos y no tenerlo no los borre. Recorre
 
 | familia | ¿adaptador? | acciones declaradas | sin contribuyente del núcleo | ¿magnitudes dentro del digesto? |
 |---|---|---|---|---|
-| `bradycardia` | **no** | 6 | 6 | — (sin adaptador) |
+| `bradycardia` | sí | 6 | 6 | **no** |
 | `renal_colic` | **no** | 6 | 6 | — (sin adaptador) |
 | `trauma` | **no** | 5 | 5 | — (sin adaptador) |
 | `acs` | sí | 3 | 3 | sí |
@@ -169,7 +169,7 @@ no recalculado; las trayectorias ya corridas, de
   de lectura.
 - **Huella de lo medido:**
 
-  - `family_priorities_v1` → `41a1879e20f736128eaf6e9b2a0baa55bd51f3865803b6688a359489ce0004fa`
+  - `family_priorities_v1` → `4dfbabc018483cabcdfdadc33d054498afc6c3ec73142313817813f184d52d96`
 
 **Sin:** familia nueva abierta a la sombra, adaptador nuevo, orden nueva mapeada, trayectoria nueva, fisiología
 nueva, parámetro elegido, autoridad ampliada, pantalla cambiada, IA, puntaje ni piloto.
