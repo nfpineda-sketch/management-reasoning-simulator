@@ -14250,3 +14250,131 @@ puso **tres** pruebas en rojo, y por la razón correcta: ese documento es el **a
 todo lo generado» habría reescrito un registro sellado, que es lo único que este repositorio no permite: la lista
 de generados **no distingue** una medición histórica sellada de un indicador dinámico, que es exactamente la
 separación que pide `TD-868`.
+
+## TD-980 — La frecuencia intrínseca no se identifica de forma única, y no es por falta de datos
+
+**ABIERTA (2026-12-31), rama `phase-14-heart-rate-decomposition`.** Es el resultado del encargo de `TD-863`, y se
+declara como deuda porque **ninguna de sus tres salidas está elegida** y elegir es decisión docente.
+
+**Qué se midió.** La frecuencia de llegada de un paciente es **una** observación. Las palancas del propio paciente
+que la reproducen, todas certificadas y todas ya en `Anchors`, son **tres**: `intrinsic_sinus_rate`,
+`chronotropic_reserve_bpm` (Enmienda 4) y `beta_blockade`. Un sistema de una ecuación con tres incógnitas está
+subdeterminado **por construcción**, así que lo que se publica es la región admisible y sus testigos, no un punto.
+
+**Los tres testigos de `acs_54m_inferior`, ninguno elegido, los tres con el MISMO estímulo de 0,155556:**
+
+| testigo | palanca | valor | reproduce | lectura clínica |
+|---|---|---|---|---|
+| `W_SLOWER_NODE` | `intrinsic_sinus_rate` | **54,1125** | 58,000 exacto | un nodo genuinamente más lento, con capacidad conservada |
+| `W_EXHAUSTED_RESERVE` | `chronotropic_reserve_bpm` | **→ 0⁺** | 58,001 y nunca 58,000 | un nodo que corre a lo que el caso declara y **no puede acelerar** |
+| `W_COMPLETE_BLOCKADE` | `beta_blockade` | **1,0** | 58,000 exacto | bloqueo cronotrópico farmacológico completo |
+
+Y el interior es una **curva**, no tres puntos sueltos: para cada reserva hay **una** intrínseca que reproduce la
+observada, monótona, de 54,1125 con la reserva de la familia a 57,500 con reserva 0,5.
+
+**El 54,1125 salió de ajustar a la frecuencia observada**, dicho con esas palabras, y por eso viaja en el código con
+la etiqueta `INFERRED_BY_FITTING_THE_OBSERVED_RATE_NOT_AN_INDEPENDENT_MEASUREMENT` y no con otra. No es una medición
+de la frecuencia intrínseca de este paciente: es el número que hace falta para que el modelo devuelva 58.
+
+**Lo que la mediría de verdad, y es lo que falta.** El minuto 0 **no** separa los tres testigos; el **deterioro sí**
+separa dos clases (a los 60 minutos `W_SLOWER_NODE` llega a 60,11 y los otros dos siguen en 58,00). Dentro de la
+clase que no compensa, una reserva que tiende a cero y un bloqueo completo **anulan el mismo término** y producen la
+misma serie en todo régimen: **ninguna observación de frecuencia los separa**, y eso es estructura, no un hueco de
+medición. Separarlos exigiría una observación que no sea una frecuencia.
+
+**Lo que NO se hizo, porque el mandato lo prohíbe**: no se bajó el estímulo simpático de ningún caso, no se excluyó a
+ningún paciente del mecanismo y la declaración de los 58 lpm sigue en `clinical_cases.py`, intacta.
+
+**Medición**: `test_heart_rate_three_rates_analysis.py` y `test_heart_rate_three_rates.py` (31 pruebas).
+Documento: `docs/PHASE14_HEART_RATE_THREE_RATES.md`.
+
+## TD-981 — Dos pines al último miembro del linaje quedaron atrás al abrir la octava enmienda, y uno inutiliza un control negativo
+
+**ABIERTA (2026-12-31), previa a esta línea y medida contra la base `3a214f7e`.** Es otra instancia de `TD-860` —«un
+nombre de etapa no es parte del contrato de etapa, y cada enmienda nueva rompe a sus lectores»— y de la lección que
+`test_phase2_amendment_6_lineage.py` ya dejó escrita: «antes era `CORE_LINEAGE[-1]`, que al abrir la séptima pasó a
+nombrar a otra etapa».
+
+**Los dos sitios, con su línea:**
+
+| sitio | lo que afirma | estado en `3a214f7e` |
+|---|---|---|
+| `test_arrival_heart_rate_decomposition.py:87` | `CORE_LINEAGE[-1].version_id == "PHASE2_AMENDMENT_7"` | **rojo**, con y sin la vista previa |
+| `test_phase3_physiology_provenance.py:322` | lo mismo | **rojo**, y arrastra otras tres del mismo archivo |
+
+Son **5 fallas** en los dos archivos, todas presentes en la base y **ninguna de esta línea**: se comprobaron antes de
+atribuirlas, corriendo los dos archivos sobre `3a214f7e` sin ningún cambio aplicado.
+
+**Lo material, y es lo que eleva esto por encima de un pin viejo.** `test_arrival_heart_rate_decomposition::test_e1`
+es uno de los **controles negativos** de la vista previa de certificación: su segunda afirmación,
+`successor_status(CORE_LINEAGE[-1]) == "CANDIDATE"`, es la que debe ponerse en rojo **cuando la vista previa está
+activa**. Con el pin roto esa línea **nunca se ejecuta**: `assert` corta en la primera. De modo que el control
+negativo **existe y no puede hacer su trabajo**, y una corrida con la vista previa activa lo pondría en rojo por la
+razón equivocada. Un control negativo que falla por otro motivo no distingue nada.
+
+**Por qué no se reparó aquí.** El pin pertenece al contrato de etapa de otras dos líneas, y la forma correcta —que
+la etapa se nombre **por su nombre** en vez de por `[-1]`— cambia lo que cada prueba afirma de sí misma. Tocar eso
+para ponerlo en verde desde fuera es exactamente el «verde artificial» que el encargo prohíbe. Lo que sí se hizo fue
+**usar la forma correcta** en el arnés nuevo: `test_heart_rate_three_rates::test_g1` nombra `PHASE2_AMENDMENT_8` por
+su nombre, comprueba que la novena **no** está en el linaje y no envejece cuando otra línea abra una etapa.
+
+**Lo que lo cerraría**: en los dos sitios, sustituir el pin al último miembro por la pareja «esta etapa está en el
+linaje» + «la etapa que esta prueba NO abre no está en el linaje», y, en el control negativo, poner la afirmación de
+estado **antes** que la de identidad para que la vista previa siga siendo lo que lo pone en rojo.
+
+## TD-982 — El adaptador de bradicardia lee la orden espejada como un diccionario y la frontera la entrega como objeto
+
+**ABIERTA (2026-12-31), previa a esta línea.** `phase5_families/bradycardia.py:497` implementa
+`interventions(mirrored, state)` leyendo cada evento con `dict(item or {}).get("kind")`; los otros nueve adaptadores
+registrados leen `item.kind`. La frontera entrega `runtime_shadow.MirroredAction`, que **no** es iterable como
+mapeo, así que cualquier orden espejada que llegue a esta familia muere con
+`TypeError: 'MirroredAction' object is not iterable`.
+
+**Alcance medido.** Afecta a los **cuatro** casos de la familia (`bradycardia_bb_54f`, `bradycardia_ccb_68m`,
+`bradycardia_hyperk_63m`, `bradycardia_avb3_78f`) y **sólo** por esa vía: el curso **sin** intervención corre
+perfecto en los cuatro, y por eso el régimen de deterioro de esta línea sí los mide y los otros dos quedan
+declarados como no medidos. No alcanza a ningún residente: el adaptador tiene `live = False`.
+
+**Por qué no se reparó aquí.** La frontera de adaptadores y `runtime_shadow_families.py` son el frente de otra línea,
+y el encargo de `TD-863` lo excluye por su nombre. Se declara con el sitio exacto y el alcance exacto.
+
+**Lo que lo cerraría**: leer el evento por atributo, como los otros nueve, o declarar en la frontera que un adaptador
+puede recibir la orden como mapeo y convertirla en un solo sitio.
+
+## TD-983 — La naloxona devuelve la ventilación y no la saturación, así que la compensada no se recupera con ella
+
+**ABIERTA (2026-12-31), hallazgo de paso de esta línea, declarado y NO corregido.** Medido sobre `opioid_35m` con el
+adaptador registrado y su perfil comprometido, horizonte de 60 minutos y la orden al minuto 10:
+
+| orden | FR al minuto 10 → 40 | SpO₂ al minuto 40 | compensada al minuto 40 |
+|---|---|---|---|
+| sólo naloxona | 5,7 → **14,9** | **80,0** | 3,3323 (sin mover) |
+| sólo oxígeno | 5,7 → 4,9 | **100,0** | **0,0083** |
+
+La naloxona **sí** revierte la depresión respiratoria —la frecuencia respiratoria pasa de 5,7 a 14,9— y la saturación
+se queda clavada en 80,0, de modo que el déficit agudo no baja y el impulso simpático no decae. Quien devuelve la
+compensada en esta familia es el **oxígeno**, no el antídoto.
+
+**Lo que esto NO afirma.** No se afirma que sea un defecto de la fisiología: puede ser el acoplamiento que la
+migración de la familia declaró, y leer el acoplamiento ventilación → saturación es trabajo de otra línea. Se declara
+porque es contraintuitivo en la pantalla de una revisión docente y porque, de los dos casos de opioide que este
+encargo nombra, **los dos** se comportan igual.
+
+**Lo que lo cerraría**: una decisión docente sobre si la frecuencia respiratoria recuperada debe mover la saturación
+en el mapeo del opioide, o si la separación es deliberada.
+
+## TD-984 — La orden compartida de oxígeno es inerte en once casos, y eso no es una reanimación
+
+**ABIERTA (2026-12-31), hallazgo de paso de esta línea.** El oxígeno es la **única** intervención que toda familia
+mapea igual, por la vía común, y por eso es la que deja comparar los tres regímenes entre familias. Medido: de los
+**25** pacientes con curso medible, la orden **no cambia una sola cifra de la compensada** en **11** —los seis de
+`acs`, los dos de `asthma` y los tres de `hypoglycemia`—, la familia de bradicardia **no la sabe leer** (`TD-982`) y
+sólo en **7** la compensada cae.
+
+**Por qué importa y por qué se declara en vez de disfrazarse.** `acs` declara `maps = ('oxygen',)`: es su **única**
+intervención mapeada. De modo que la familia del caso del mandato **no tiene, hoy, ninguna intervención en la sombra
+que baje su impulso simpático**, y el régimen de reanimación de `acs_54m_inferior` no existe. La capa lo dice con esas
+palabras (`cases_where_the_order_is_inert`) en vez de contar un régimen que no ocurrió.
+
+**Lo que lo cerraría**: mapear en `acs` una intervención que toque la entrega de oxígeno o la demanda, que es
+decisión de la línea de la frontera de adaptadores y no de ésta.
