@@ -1108,6 +1108,24 @@ def replacement_versus_maximum(minutes: int = HORIZON_MIN) -> dict:
                                           "del lactato sea la mayor"),
         "says": ("la contraprueba no hay que inventarla: ya está en las corridas certificadas, y donde no está se "
                  "construye moviendo una sola cantidad auxiliar sobre una copia local de prueba"),
+        # 2026-12-31 (TD-871). Por qué, en el censo de hoy, no se construye NINGUNA sonda, dicho con el dato y no con
+        # una excusa: las corridas donde la cuenta del ácido domina son las cinco de ACS, y en las cinco la cuenta del
+        # lactato es la mayor en CERO minutos. Bajar la carga ácida por la escalera declarada hace que la cuenta del
+        # ácido converja a la del lactato por arriba -- medido sobre `acs_70f_left_main` al minuto 14: de 34,687 a
+        # 26,0032 en los 20 pasos, con la del lactato clavada en 26,0 -- y nunca la cruza, porque es la del lactato
+        # MÁS un término no negativo. No es el tamaño del paso: con cualquier número de pasos el resultado es un
+        # empate en el límite, nunca una inversión. La sonda que `TD-220` construyó al minuto 14 con UN paso se
+        # construía sobre la referencia fija de la Fase 2 que el adaptador de ACS devolvía antes de `1e74fed4`, cuyo
+        # `arrival_lactate_excess` era 2,1; el paciente real declara 0,0.
+        "why_nothing_was_constructed": (() if constructed else tuple(
+            f"{key}: la cuenta del lactato es la mayor en 0 de {row['minutes']} minutos, así que bajar la carga "
+            f"ácida converge a un empate y no puede invertir el orden"
+            for key, row in sorted(per_case.items()) if row.get("minutes_the_acid_account_is_the_greater"))),
+        "and_the_property_the_probe_demonstrated_is_still_measurable": (
+            "sí, y en las propias corridas certificadas: en los minutos donde la cuenta del lactato ES la mayor, "
+            "`derive` devuelve la del ácido y no el máximo. Eso es la primera mitad de este apartado y no necesita "
+            "sonda; lo que ya no se puede construir es la demostración EN EL SITIO DIFÍCIL, donde la del ácido "
+            "domina, y eso queda abierto a decisión docente (TD-871)"),
     }
 
 
@@ -1264,25 +1282,51 @@ def fam_d1_recommendation(minutes: int = HORIZON_MIN) -> dict:
     }
 
 
+# ADAPTADO el 2026-12-31 (TD-870, TD-871). Las cifras de abajo se midieron sobre un censo de **10** corridas en el que
+# la familia de ACS aportaba UNA, y hoy son **15**. Los dos cambios que las mueven están medidos aquí y no supuestos, y
+# son DOS, no uno -- el triaje leyó sólo el primero:
+#
+#   1. EL CENSO CRECIÓ. Desde `1e74fed4` (TD-597) el adaptador de ACS declara los **seis** pacientes del banco en vez
+#      de uno, así que las corridas pasan de 10 a 15 y los minutos de 610 a 915 (61 por corrida, sin cambiar). Esto
+#      mueve TAMAÑOS: totales de minutos, identidades sostenidas y el número de elementos de un conjunto.
+#
+#   2. EL ARRIBO DE ESA CORRIDA CAMBIÓ, y esto NO vuelve restringiendo el censo. Antes de `1e74fed4` el adaptador
+#      devolvía una **referencia fija de la Fase 2** en vez del paciente, y esa referencia era una sonda sintética
+#      comprometida: `arrival_delivery_ratio` 0,34 · `arrival_oxygen_debt` 20,0 · `arrival_lactate_excess` 2,1 ·
+#      `pump_reserve` 0,5. `acs_70f_left_main`, el paciente real, declara 1,0 · 0,0 · 0,0 · 1,0 (medido: 28 de 34
+#      campos del arribo coinciden y difieren esos cuatro más dos). Por eso las cifras publicadas decían que «la
+#      corrida de ACS» tenía esfuerzo de tono, extracción agotada, `K1` saturada y 8 campos observables movidos por la
+#      reserva: lo tenía la SONDA, no el paciente. Restringir hoy el censo a las 10 históricas devuelve 59 minutos de
+#      esfuerzo de tono y no 118, 61 de extracción agotada y no 122, 1 corrida saturada y no 2, y 0 campos observables
+#      y no 8 -- es decir, la mitad de estas cifras NO es un problema de conteo.
+#
+# Qué NO cambió, comprobado en la misma medición: los minutos por corrida (61), el déficit de precarga (120 minutos,
+# las dos corridas de GI), las corridas donde el canal del tono no modela compensación (las dos de GI), los pares que
+# disocian (los mismos tres), el 0 de `K3` con cualquier perturbación, el 0 del control de discriminación, el 0 del
+# control negativo de K2 y los 4 campos observables de cada corrida de GI con la presión fuera. Es decir: **ninguna
+# afirmación estructural de este archivo se cayó**; lo que se movió son tamaños y lo que la sonda sintética fingía.
+#
+# El valor anterior queda escrito al lado de cada cifra que se mueve, como `test_phase3_dormant_guards.py` desde
+# TD-456. Una cifra que vuelva a moverse sigue poniendo esto rojo.
 MEASURED = {
     # 1 · los cuatro canales
-    "runs_measured": 10,
-    "minutes_measured_across_the_ten_runs": 610,
+    "runs_measured": 15,                                      # antes 10 (censo: ACS aportaba 1 caso)
+    "minutes_measured_across_the_certified_runs": 915,       # antes 610; 61 por corrida × 15, el 61 no cambió
     "channels_measured": 4,
     "channels_with_no_effort_in_any_certified_minute": 1,
-    "minutes_of_tone_effort": 118,
-    "runs_with_compensated_extraction_load": 2,
+    "minutes_of_tone_effort": 59,                            # antes 118 = 59 reales + 59 de la sonda sintética
+    "runs_with_compensated_extraction_load": 8,              # antes 2; entran las seis de ACS
     "tone_capacity_in_those_runs": 0.5,
     "tone_effort_in_those_runs": 0.0,
     "minutes_of_a_preload_deficit": 120,
-    "runs_with_tone_effort": 2,
+    "runs_with_tone_effort": 1,                              # antes 2; la que sale es la sonda sintética de ACS
     "runs_where_the_tone_channel_models_no_compensation": 2,
     "runs_with_a_preload_deficit": 2,
-    "minutes_the_extraction_channel_is_exhausted_with_effort": 122,
+    "minutes_the_extraction_channel_is_exhausted_with_effort": 61,   # antes 122 = 61 + 61 de la sonda
     "minutes_the_other_three_channels_are_exhausted_with_effort": 0,
     # 2 · distinguibilidad
-    "tone_identity_minutes_held": 610,
-    "preload_identity_minutes_held": 490,
+    "tone_identity_minutes_held": 915,                       # antes 610: sostiene en todos, y hay más minutos
+    "preload_identity_minutes_held": 795,                    # antes 490; 795 = 915 - 120, el mismo hueco de GI
     "largest_preload_identity_gap": 0.087412966,
     "channel_pairs_measured": 6,
     "channel_pairs_that_dissociate": 3,
@@ -1290,8 +1334,8 @@ MEASURED = {
     "k1_readings_the_published_cost_reproduces": 1,
     "largest_k1_reading_b_in_the_gi_runs": 0.185662628,
     "runs_where_k1_and_k3_agree_in_every_minute": 7,
-    "runs_where_k1_and_k3_differ": 3,
-    "runs_where_k1_is_saturated": 2,
+    "runs_where_k1_and_k3_differ": 8,                        # antes 3; entran las cinco de ACS que el censo añade
+    "runs_where_k1_is_saturated": 1,                         # antes 2; la que sale es la sonda sintética de ACS
     "minutes_k1_differs_from_k3_in_the_edema": 0,
     "largest_k1_k3_gap_in_the_edema": 0.0,
     "largest_reading_in_the_edema": 0.061813268,
@@ -1300,15 +1344,15 @@ MEASURED = {
     "minutes_k1_differs_from_k3_in_the_embolism_61m": 61,
     "largest_k1_k3_gap_in_the_embolism_61m": 1.0,
     "minutes_k3_moves_with_anything": 0,
-    "minutes_k1_moves_with_the_tone": 366,
-    "minutes_k1_moves_with_the_preload": 120,
+    "minutes_k1_moves_with_the_tone": 732,                   # antes 366
+    "minutes_k1_moves_with_the_preload": 480,                # antes 120
     "minutes_any_reading_moves_with_the_discrimination_control": 0,
-    "minutes_the_published_reading_moves_with_the_tone": 488,
-    "minutes_the_published_reading_moves_with_the_preload": 240,
-    "minutes_k1_moves_with_the_demand": 366,
+    "minutes_the_published_reading_moves_with_the_tone": 854,        # antes 488
+    "minutes_the_published_reading_moves_with_the_preload": 600,      # antes 240
+    "minutes_k1_moves_with_the_demand": 732,                 # antes 366
     # 4 · K2
-    "runs_where_moving_the_reserve_moves_an_observable": 4,
-    "observable_fields_the_reserve_moves_in_the_acs_run": 8,
+    "runs_where_moving_the_reserve_moves_an_observable": 3,  # antes 4; la cuarta era la sonda sintética
+    "observable_fields_the_reserve_moves_in_the_acs_run": 0,  # antes 8: los movía la sonda, no el paciente
     "observable_fields_the_reserve_moves_in_each_gi_run": 4,
     "runs_where_the_negative_control_moves_an_observable": 0,
     "runs_where_the_core_refuses_to_lower_the_reserve": 2,
@@ -1325,10 +1369,10 @@ MEASURED = {
     "comparison_variables_the_ownership_contract_assigns": 22,
     "comparison_variables_with_no_owner": 0,
     # 7 · TD-220
-    "minutes_with_the_acid_base_physiology": 488,
-    "certified_minutes_where_the_lactate_account_is_the_greater": 439,
-    "certified_minutes_where_the_acid_account_is_the_greater": 47,
-    "runs_where_the_acid_account_is_ever_the_greater": 1,
+    "minutes_with_the_acid_base_physiology": 793,            # antes 488; 915 - 122 de las dos de GI
+    "certified_minutes_where_the_lactate_account_is_the_greater": 425,  # antes 439
+    "certified_minutes_where_the_acid_account_is_the_greater": 305,     # antes 47
+    "runs_where_the_acid_account_is_ever_the_greater": 5,     # antes 1; las cinco de ACS con exceso de lactato 0
     "steps_of_the_declared_ladder_the_counterproof_needed": 1,
     "the_minute_the_counterproof_was_built_on": 14,
 }

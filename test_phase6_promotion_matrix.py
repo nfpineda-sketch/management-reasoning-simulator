@@ -20,10 +20,17 @@ NUEVE = ("mechanism", "families", "pending_parameters", "grounding", "sensitivit
 # -- A · la matriz está completa y es única ------------------------------------------------------------------------
 
 def test_a1_hay_una_fila_por_enmienda_y_ninguna_de_mas():
+    # ADAPTADO el 2026-12-31 (TD-870): 8 -> 10 filas. Las DOS que entran son los destinos que `DESTINATIONS` ya
+    # declaraba para los dos mecanismos del mandato del 2026-12-29 —`intravascular_balance` (punto 3) y
+    # `consciousness_recovery` (punto 2)—, que llegaron con su fila allí y sin la suya aquí. Lo que este archivo
+    # protege NO cambia: la igualdad de conjuntos de las dos líneas que rodean al conteo es la guarda real, y es la
+    # que siempre valió; el conteo sólo dice cuántas hay. Una fila que aparezca o desaparezca sigue poniendo esto
+    # rojo, y desde hoy `pm.matrix_problems()` dice CUÁL y en qué dirección, en vez de un `KeyError` sin nombre.
     filas = pm.amendments()
     assert sorted(filas) == sorted(tr.amendments()), "la matriz cubre exactamente las enmiendas del árbol"
-    assert len(filas) == 8
+    assert len(filas) == 10
     assert sorted(pm.MATRIX) == sorted(tr.amendments()), "ninguna fila huérfana"
+    assert pm.matrix_problems() == [], pm.matrix_problems()
 
 
 def test_a2_cada_fila_trae_las_nueve_cosas_que_el_mandato_pide():
@@ -114,10 +121,17 @@ def test_d1_cada_fila_dice_si_hay_paciente_completo_y_no_se_lo_inventa():
             assert "haría falta" in texto or "no tiene adaptador" in texto or "no hay" in texto, nombre
 
 
-def test_d2_cuatro_de_ocho_tienen_paciente_completo_hoy():
+def test_d2_cinco_de_diez_tienen_paciente_completo_hoy():
+    # ADAPTADO el 2026-12-31 (TD-870): de 4 de 8 a 5 de 10. La que entra a la lista es UNA,
+    # `AMENDMENT_8_INTRAVASCULAR_BALANCE`, y entra porque sus diez trayectorias de
+    # `GI_INTRAVASCULAR_BALANCE_TRAJECTORIES_V1` son dos pacientes enteros × cinco brazos, ya publicadas y con su
+    # huella; `AMENDMENT_9_CONSCIOUSNESS_RECOVERY` NO entra y su fila dice por qué. Las cuatro anteriores están las
+    # cuatro, con el mismo nombre: ninguna salió. Lo que esto protege sigue siendo que la lista se derive del texto
+    # declarado y no de un juicio aparte, y que una fila no pueda decir «sí» sin decir cuál es el paciente.
     con = sorted(n for n in pm.amendments() if pm.has_a_complete_patient(n))
     assert con == ["AMENDMENT_6_CONDUCTION", "AMENDMENT_6_CONSCIOUSNESS",
-                   "AMENDMENT_6_HAEMORRHAGE", "AMENDMENT_6_SOURCE_CONTROL"], con
+                   "AMENDMENT_6_HAEMORRHAGE", "AMENDMENT_6_SOURCE_CONTROL",
+                   "AMENDMENT_8_INTRAVASCULAR_BALANCE"], con
 
 
 def test_d3_la_trayectoria_de_la_conduccion_es_reproducible_y_dice_lo_que_dice():
@@ -236,10 +250,15 @@ def test_f5_cada_fila_trae_criterio_de_aceptacion_y_de_retiro():
         assert all(len(r) > 20 for r in fila["retired_when"]), nombre
 
 
-def test_f6_no_se_promueven_las_ocho_a_la_vez():
+def test_f6_no_se_promueven_todas_a_la_vez():
     """El mandato lo dice: «No es necesario promover las ocho simultáneamente»."""
+    # ADAPTADO el 2026-12-31 (TD-870): el total pasa de 8 a 10 por las dos filas que faltaban. Lo que esta prueba
+    # protege es la DESIGUALDAD, no el total: se recomiendan 3 y hay más de 3, así que la recomendación sigue sin
+    # ser «todas». Las recomendadas siguen siendo exactamente 3 y son las mismas tres, lo que `test_e5` fija por
+    # nombre: ninguna de las dos filas nuevas se recomienda promover.
     assert len(pm.recommended_now()) == 3
-    assert len(pm.amendments()) == 8
+    assert len(pm.amendments()) == 10
+    assert len(pm.recommended_now()) < len(pm.amendments())
 
 
 # -- G · esta capa no toca nada ----------------------------------------------------------------------------------
@@ -290,11 +309,15 @@ def test_h4_el_documento_trae_las_nueve_cosas_de_cada_enmienda():
                      "**Parámetros pendientes:**", "**Rango de sensibilidad estudiado.**",
                      "**Trayectorias representativas.**", "**Dependencias:**", "**Recomendación razonada.**",
                      "**Criterio de aceptación.**", "**Criterio de retiro de la capa "):
-        assert publicado.count(etiqueta) == 8, (etiqueta, publicado.count(etiqueta))
+        # ADAPTADO el 2026-12-31 (TD-870): 8 -> 10, una por fila. El conteo se deriva del propio conjunto para que
+        # una fila nueva no deje nueve etiquetas y un número viejo; lo que protege —que las nueve cosas del mandato
+        # estén en TODAS las filas del documento, sin faltar en ninguna— es lo mismo y se comprueba igual.
+        assert publicado.count(etiqueta) == len(pm.amendments()), (etiqueta, publicado.count(etiqueta))
 
 
 def test_h5_el_documento_no_presenta_una_decision_de_modelado_como_evidencia():
     publicado = (AQUI / pm.DOCUMENT).read_text(encoding="utf-8")
-    assert publicado.count("Decisión de modelado — **no** evidencia") == 8
+    # ADAPTADO el 2026-12-31 (TD-870): 8 -> 10, por la misma razón y derivado igual.
+    assert publicado.count("Decisión de modelado — **no** evidencia") == len(pm.amendments())
     assert "Recomendar no es elegir" in publicado
     assert "`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`" in publicado

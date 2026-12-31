@@ -1,4 +1,4 @@
-"""La matriz única de promoción de las ocho enmiendas de la Fase 6.
+"""La matriz única de promoción de las diez enmiendas de destino de la Fase 6.
 
 POR QUÉ EXISTE. El mandato del 2026-12-28 pide «una matriz única» con nueve cosas por enmienda —mecanismo, familias
 beneficiadas, parámetros pendientes, fundamento fisiológico y evidencia publicada, rango de sensibilidad estudiado,
@@ -89,7 +89,7 @@ MATRIX: dict = {
         "trajectories": ("SÍ, pacientes completos: las veinte trayectorias de la etapa 3B leen la consciencia en las "
                          "tres lecturas que conviven. Ninguna persona docente las ha revisado con esta pregunta."),
         "depends_on": (),
-        "recommendation": ("Promover PRIMERO, y es la única de las ocho que recomendaría promover ya. No pide "
+        "recommendation": ("Promover PRIMERO, y es la única de las diez que recomendaría promover ya. No pide "
                            "ninguna magnitud nueva —su tabla de decisiones de modelado está vacía—, beneficia a seis "
                            "de las familias migradas, y su bloqueo no es un número sino una unificación: hoy "
                            "conviven tres lecturas de la consciencia y el canal común vale cero en las veinte "
@@ -246,6 +246,98 @@ MATRIX: dict = {
         "acceptance": ("que la familia tenga adaptador y al menos un paciente completo; que las cuatro cosas se lean "
                        "por separado en su trayectoria; y que el residual salga de una decisión docente"),
     },
+    # ADAPTADA el 2026-12-31 (TD-870): de **8** filas a **10**. Las dos que entran no son enmiendas nuevas de esta
+    # capa: son los destinos que `DESTINATIONS` ya declaraba para los DOS mecanismos que el mandato del 2026-12-29
+    # añadió —`intravascular_balance` (punto 3) y `consciousness_recovery` (punto 2)—, y que llegaron con su fila
+    # allí y SIN su fila aquí. La matriz deriva su conjunto de filas de `tr.amendments()`, así que la ausencia no se
+    # leía como una fila que falta sino como un `KeyError` en `amendments()`, y por eso ponía rojo el archivo entero.
+    # Lo que la matriz protege no cambia: sigue habiendo UNA fila por enmienda y ninguna huérfana, y eso es lo que
+    # `test_a1` comprueba. Nada de lo que ya estaba se tocó: los números de las ocho filas anteriores son los mismos.
+    #
+    # Por qué estas enmiendas se NOMBRAN aunque el linaje llegue sólo a `PHASE2_AMENDMENT_7`: las claves de esta
+    # tabla y de `DESTINATIONS` **no son etapas del linaje**, son el destino que CONTENDRÍA a cada mecanismo —por eso
+    # conviven `AMENDMENT_6_LACTATE`, `AMENDMENT_6_THORACIC` o `AMENDMENT_6_SOURCE_CONTROL`, que tampoco son etapas—.
+    # Que el linaje no tenga una octava enmienda es precisamente lo que estas dos filas dicen, y `MECHANISM_ITINERARY`
+    # lo escribe con todas sus letras: «PHASE2_AMENDMENT_9_CONSCIOUSNESS_RECOVERY (no abierta)».
+    "AMENDMENT_8_INTRAVASCULAR_BALANCE": {
+        "families": ("gi_bleed", "trauma"),
+        "grounding": {
+            ESTABLISHED: ("el volumen que le falta a un paciente es el que le faltaba al llegar más el perdido "
+                          "desde entonces menos el retenido de lo que se le dio, y esa cuenta tiene que cerrar",
+                          "controlar la fuente no añade volumen: corta el término de la pérdida",
+                          "el cristaloide se retiene en una fracción pequeña y los glóbulos enteros: las dos rutas "
+                          "no son intercambiables",
+                          "el relleno transcapilar repone volumen sin reponer capacidad de transporte"),
+            REASONED: ("que las cinco piezas del mandato basten para describir el curso del volumen sin un sexto "
+                       "término, lo cual es lo que la identidad comprueba en vez de suponerlo",),
+            MODELLING: ("el equivalente de volumen por mL perdido (`ML_EQ_PER_ML_LOST` = 1,0, PROVISIONAL): no es "
+                        "una magnitud de esta cuenta, que no introduce ninguna, sino la que bloquea a tres de sus "
+                        "cinco piezas fuera del núcleo (TD-585)",
+                        "el efecto del drenaje sobre el foco (`ABX_EFFECT_DRAINED` = 0,007), provisional por la "
+                        "misma razón y en la misma deuda"),
+        },
+        "sensitivity": ("Recorrido: los cinco brazos (`untreated`, `crystalloid_1l`, `one_unit`, `two_units`, "
+                        "`combined`) sobre los dos pacientes de GI hasta el minuto 240, con los tres rincones del "
+                        "perfil como control de robustez. Resultado: la identidad cierra al mililitro con tolerancia "
+                        "de redondeo (1e-6 mL) y la retención del cristaloide va del 10,80 % al minuto 15 al 5,00 % "
+                        "asintótico mientras la de los glóbulos es del 100 %; la cuenta cierra hoy con CUATRO piezas "
+                        "y no con cinco, porque ningún caso declara su déficit de llegada (TD-586)."),
+        "trajectories": ("SÍ, pacientes completos: las diez trayectorias de "
+                         "`GI_INTRAVASCULAR_BALANCE_TRAJECTORIES_V1` (dos pacientes × cinco brazos), cada una como "
+                         "un cuadro clínico entero y agrupadas en tres preguntas que no piden ninguna cifra "
+                         "aislada. Ninguna persona docente ha revisado ninguna de las diez."),
+        "depends_on": ("AMENDMENT_6_HAEMORRHAGE", "AMENDMENT_6_ARRIVAL_STATE", "AMENDMENT_6_SOURCE_CONTROL"),
+        "recommendation": ("NO promover como enmienda propia, y puede que no haga falta ninguna. Lo que esta capa "
+                           "aporta es un CRUCE —el volumen administrado vive en el registro del contribuyente y el "
+                           "retenido en el libro de la sangre, y ningún módulo los leía juntos—, no una cantidad: "
+                           "las 8 del inventario ya están en el núcleo. Promoverla antes que las 3 enmiendas de las "
+                           "que depende integraría una cuenta cuyos términos siguen fuera. Lo que SÍ recomiendo "
+                           "adelantar sin decidir nada: la revisión docente de las diez trayectorias, que está en 0 "
+                           "y es lo único que falta para juzgar el cuadro clínico que la cuenta produce."),
+        "acceptance": ("que la identidad cierre con las CINCO piezas a la vez sobre un paciente real, lo que exige "
+                       "que al menos un caso declare su déficit de llegada; y que las dos magnitudes provisionales "
+                       "salgan de una decisión docente antes de que las tres piezas entren al núcleo"),
+    },
+    "AMENDMENT_9_CONSCIOUSNESS_RECOVERY": {
+        "families": ("opioid", "hypoglycemia"),
+        "grounding": {
+            ESTABLISHED: ("la consciencia empieza a perderse unos 8 s después del último latido, y en una asistolia "
+                          "súbita el proceso puede tomar unos 7 s",
+                          "la naloxona empieza a actuar en 2 min por vía intravenosa, 5 intramuscular y 10 nasal, y "
+                          "dura del orden de 30 a 90 min, menos que muchos opioides",
+                          "la toxicidad opioide puede recurrir y exigir una reversión nueva hasta 187 min después "
+                          "de la primera dosis",
+                          "corregir la causa, recuperar la fisiología y recuperar la función observable son tres "
+                          "momentos distintos, y la lesión estructural es un cuarto que no se recupera"),
+            REASONED: ("que una corrección activa levante SÓLO el pedazo del piso de llegada de su propia "
+                       "procedencia, de modo que la recuperación, la parcial, la persistente y la recaída emerjan "
+                       "de dos duraciones publicadas en vez de una constante de retorno",),
+            MODELLING: ("la constante de tiempo del RETORNO de la consciencia, que ninguna fuente consultada mide "
+                        "para ninguna de las cinco causas",
+                        "cuál de los tres candidatos comparables vale, si se decidiera usar uno"),
+        },
+        "sensitivity": ("Recorrido: los tres candidatos comparables, expresados como el minuto en que la mitad de "
+                        "la carga reversible habría desaparecido —`CAUSE_SPECIFIC` entre 2 y 10 según la vía, "
+                        "`SYNCOPE_SCALE` del orden de 1, `SYMMETRIC_WITH_THE_LOSS` del orden de 0,13—. Resultado: "
+                        "difieren entre sí por casi DOS órdenes de magnitud, así que elegir uno no es calibración "
+                        "sino una decisión docente; y el análisis dimensional cierra con cualquier valor, de modo "
+                        "que NO elige ninguno. De las 5 causas, 1 tiene duración publicada de su corrección."),
+        "trajectories": ("NO como paciente completo. La capa recorre un curso y nada de él llega al núcleo ni a "
+                         "ninguna pantalla, y ningún caso del banco declara la procedencia de su piso de llegada, "
+                         "así que la partición que esta capa consume no tiene entrada en ningún paciente real: "
+                         "haría falta una variante que declare esa procedencia."),
+        "depends_on": ("AMENDMENT_6_CONSCIOUSNESS", "AMENDMENT_6_ARRIVAL_STATE"),
+        "recommendation": ("NO promover, y es la única de las diez cuyo bloqueo es del estado del CONOCIMIENTO y no "
+                           "del repositorio: la constante de la pérdida está publicada y la del retorno no lo está "
+                           "para ninguna de las 5 causas. Promoverla hoy obligaría a elegir entre 3 candidatos que "
+                           "difieren por dos órdenes de magnitud, que es exactamente lo que el mandato prohíbe. Lo "
+                           "que SÍ recomiendo adelantar sin decidir nada: la recaída, que es la parte con mejor "
+                           "respaldo y no pide constante nueva —se sigue de que la corrección termine antes que la "
+                           "causa, con las dos duraciones publicadas de la naloxona—."),
+        "acceptance": ("que la procedencia estructural NO descargue nunca, por mucho que la causa se corrija; que "
+                       "lo levantado y lo que queda sigan sumando el piso original; y que ninguna mejoría de la "
+                       "presión se lea como una recuperación de la consciencia"),
+    },
 }
 
 #: Lo que decide el orden. Tres criterios, como pide el mandato, y cada uno se MIDE en vez de opinarse.
@@ -254,9 +346,29 @@ PRIORITY_CRITERIA = ("utilidad transversal: a cuántas familias del banco alcanz
                      "dependencia: de cuántas otras enmiendas depende")
 
 
+def matrix_problems() -> list:
+    """Los desajustes entre esta tabla y la de destinos, NOMBRADOS. Lista vacía = la matriz cubre el árbol.
+
+    Existe por un defecto demostrado (TD-870): los dos mecanismos del mandato del 2026-12-29 llegaron con su fila en
+    `DESTINATIONS` y sin la suya aquí, y como `amendments()` indexa esta tabla con las claves de aquélla, la ausencia
+    salía como un `KeyError` que ponía rojo el archivo entero sin decir qué faltaba. Un conteo no habría bastado:
+    sobraba y faltaba a la vez sería invisible. Esta función nombra las dos direcciones por separado.
+    """
+    import test_phase6_transition_analysis as tr
+    del_arbol = set(tr.amendments())
+    problemas = [f"MISSING_MATRIX_ROW: {nombre} tiene mecanismos en `DESTINATIONS` y ninguna fila en `MATRIX`"
+                 for nombre in sorted(del_arbol - set(MATRIX))]
+    problemas += [f"ORPHAN_MATRIX_ROW: {nombre} tiene fila en `MATRIX` y ningún mecanismo que la nombre"
+                  for nombre in sorted(set(MATRIX) - del_arbol)]
+    return problemas
+
+
 def amendments() -> dict:
     """La matriz completa: lo que `DESTINATIONS` ya dice, más lo que esta capa añade. Una fila por enmienda."""
     import test_phase6_transition_analysis as tr
+    faltan = matrix_problems()
+    if faltan:
+        raise AssertionError("la matriz no cubre el árbol: " + " · ".join(faltan))
     por_enmienda = tr.amendments()
     salida = {}
     for nombre, modulos in por_enmienda.items():
@@ -318,6 +430,7 @@ def recommended_now() -> tuple:
 def summary() -> dict:
     return {
         "amendments": amendments(),
+        "problems": matrix_problems(),
         "priority": priority(),
         "priority_criteria": PRIORITY_CRITERIA,
         "recommended_now": recommended_now(),
@@ -341,14 +454,23 @@ def _patient_course() -> list:
     return filas
 
 
+#: Los números en palabras que el documento usa. Se deriva del conjunto, no se teclea: así una fila nueva mueve el
+#: texto con ella en vez de dejar un «ocho» que ya no es cierto, que es la mitad de TD-870.
+_NUMERALES = {8: "ocho", 9: "nueve", 10: "diez", 11: "once", 12: "doce"}
+
+
+def _cuantas(cuantas: int) -> str:
+    return _NUMERALES.get(int(cuantas), str(int(cuantas)))
+
+
 def render() -> str:
     """El documento, generado desde la medición. Nunca se edita a mano: se regenera."""
     filas = amendments()
     orden = priority()
-    out = ["# Matriz única de promoción de las ocho enmiendas de la Fase 6", "",
+    out = [f"# Matriz única de promoción de las {_cuantas(len(filas))} enmiendas de destino de la Fase 6", "",
            "**Generado** por `test_phase6_promotion_matrix_analysis.render()`. **No editar a mano:** se regenera.",
            "", "**Fecha:** 2026-12-28 · **Mandato:** punto 1 · **Estado:** recomendación razonada, "
-           "**ninguna decisión tomada** (`decided: False` en las ocho filas)", "",
+           f"**ninguna decisión tomada** (`decided: False` en las {_cuantas(len(filas))} filas)", "",
            "## 1. El orden recomendado", "",
            "Los tres criterios del mandato, cada uno medido y no opinado:", ""]
     for criterio in PRIORITY_CRITERIA:
@@ -360,7 +482,7 @@ def render() -> str:
             f["rank"], f["amendment"], f["families_reached"], f["pending_parameters"],
             "**sí**" if f["has_a_complete_patient"] else "no", f["depends_on"],
             "**SÍ**" if f["recommended"] else "no"))
-    out += ["", f"**Recomiendo promover {len(recommended_now())} de 8**, no las ocho: "
+    out += ["", f"**Recomiendo promover {len(recommended_now())} de {len(filas)}**, no todas: "
             + ", ".join(f"`{n}`" for n in recommended_now()) + ". Las tres tienen **cero dependencias** y un "
             "**paciente completo** con el que juzgarlas; las dos primeras no piden **ninguna** magnitud nueva.", ""]
     out += ["## 2. El paciente completo que se puede recorrer aquí mismo", "",
