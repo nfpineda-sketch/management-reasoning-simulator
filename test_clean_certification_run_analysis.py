@@ -1,0 +1,557 @@
+"""P14-09: lo que hacía falta para que una corrida de certificación **pueda dar cero**, medido y no narrado.
+
+*[Mandato del 2026-12-31, apartado 4: «Los trece controles negativos **deben observar el estado que realmente
+corresponde a su propósito**. Corrige los cuatro casos residuales: tres afectados por cachés compartidas, uno
+afectado por el ámbito de un fixture construido antes de aplicar la marca. No aceptes fallas de controles negativos
+como sustituto de una certificación verde. No introduzcas deselecciones, `skip`, `xfail` indiscriminados ni
+excepciones para fabricar un resultado satisfactorio.» Y: «Resuelve `TD-1901`, `TD-1903` y `TD-1904`.»]*
+
+QUÉ MIDE ESTA CAPA. **Sólo lectura.** No promueve ninguna enmienda, no escribe ningún bloque `certification`, no
+edita ningún `docs/revision/PHASE2_AMENDMENT_*.json`, no despacha ninguna corrida y no toca `clinical_core/`, el
+lector, `validation/`, los baselines, las concesiones ni las instantáneas.
+
+LAS CUATRO COSAS QUE MIDE.
+
+1. **La marca.** Los trece controles negativos del linaje llevan `real_core_lineage`, que es la adaptación declarada
+   del precedente (Enmiendas 3, 4 y 5: «declared adaptations of those two tests, not a loosened gate»). Bajo ella una
+   prueba ve **siempre** el estado real, que es el **más estricto** de los dos: el núcleo activo sigue sin estar
+   certificado, que es exactamente lo que los trece afirman.
+2. **Que siguen mordiendo.** Un control negativo que pasa pase lo que pase ya no es un control. Con la condición
+   falseada --la lectura del linaje forzada a `CERTIFIED`, y **sin** el atributo `real`, de modo que ni la marca ni
+   el fixture puedan deshacerlo-- cada uno de los trece se pone rojo.
+3. **Las dos adaptaciones que la marca sola no da** (`TD-1902`): una caché de proceso cuya clave no incluía la
+   lectura del linaje, y un arnés de ámbito de módulo construido antes de que una marca de ámbito de función pueda
+   aplicarse.
+4. **Las tres deudas del apartado 4**: la reconstrucción histórica de **todos** los ancestros aplicables
+   (`TD-1901`), la precedencia declarada contrastada con el linaje (`TD-1903`) y el **aislamiento de los archivos
+   sintéticos** que varios arneses escribían en el checkout compartido (`TD-1904`).
+"""
+from __future__ import annotations
+
+import ast
+import importlib
+import inspect
+import pathlib
+
+import runtime_shadow as rs
+import runtime_shadow_evidence as ev
+import test_core_certification_preview as preview
+
+ROOT = pathlib.Path(__file__).resolve().parent
+
+#: Los trece controles negativos del linaje real, como identificadores completos. Es la misma lista que
+#: `test_eighth_certification_requirements_analysis.LONG_TAIL` clasifica como `NEGATIVE_CONTROL_OF_THE_REAL_LINEAGE`,
+#: y una prueba comprueba que las dos coinciden para que no puedan separarse.
+NEGATIVE_CONTROLS = (
+    "test_arrival_heart_rate_decomposition.py::test_e1_nada_de_esto_toca_el_nucleo_ni_la_autoridad",
+    "test_authority_halted_by_candidate_lineage.py::test_a1_la_compuerta_no_concede_y_una_de_las_razones_es_el_linaje_candidato",
+    "test_authority_halted_by_candidate_lineage.py::test_b1_la_condicion_del_linaje_no_se_arregla_con_configuracion",
+    "test_authority_halted_by_candidate_lineage.py::test_b2_el_punto_1_es_precondicion_del_punto_2",
+    "test_authority_transfer_itinerary.py::test_b2_ninguna_celda_esta_lista_porque_el_linaje_es_CANDIDATE",
+    "test_candidate_failure_classification.py::test_a2_la_compuerta_nombra_su_condicion_fallida_y_no_hay_que_interpretarla",
+    "test_candidate_lab.py::test_f4_the_shadow_findings_are_shown_and_never_hidden",
+    "test_integration_levels.py::test_c3_el_noveno_nivel_separa_certificado_de_registrado",
+    "test_integration_state_report.py::test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha",
+    "test_phase12_gi_matrix.py::test_d1_la_compuerta_de_autoridad_no_se_abre_hoy",
+    "test_phase12_gi_matrix.py::test_d2_y_lo_unico_que_la_cierra_es_el_linaje",
+    "test_phase12_gi_matrix.py::test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion",
+    "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado",
+)
+
+#: El único de los trece que no se puede invocar sin su arnés caro (un encuentro de laboratorio de varios minutos de
+#: núcleo). Su mordida se mide en el mecanismo del que depende, que es el mismo y cuesta milisegundos.
+NOT_CALLABLE_WITHOUT_ITS_HARNESS = "test_candidate_lab.py::test_f4_the_shadow_findings_are_shown_and_never_hidden"
+
+MARKER = "real_core_lineage"
+
+
+# == 1 · la marca, leída del árbol =================================================================================
+
+def _function_markers(path: pathlib.Path, name: str) -> tuple:
+    """Los decoradores `pytest.mark.X` de una función, leídos por AST del archivo. No importa nada."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
+            found = []
+            for decorator in node.decorator_list:
+                target = decorator.func if isinstance(decorator, ast.Call) else decorator
+                if isinstance(target, ast.Attribute):
+                    found.append(target.attr)
+            return tuple(found)
+    return ()
+
+
+def marker_census() -> dict:
+    """Cuáles de los trece llevan la marca en el árbol, y cuáles no. Leído, no supuesto."""
+    carries, missing = [], []
+    for node in NEGATIVE_CONTROLS:
+        filename, name = node.split("::")
+        (carries if MARKER in _function_markers(ROOT / filename, name) else missing).append(node)
+    return {"carries_the_marker": tuple(carries), "missing_the_marker": tuple(missing),
+            "how_many": len(NEGATIVE_CONTROLS)}
+
+
+def marker_problems() -> list:
+    return [f"sin la marca `{MARKER}`: {node}" for node in marker_census()["missing_the_marker"]]
+
+
+# == 2 · que siguen mordiendo: la condición falseada ===============================================================
+
+class _ForcedCertified:
+    """La lectura del linaje FALSEADA: contesta `CERTIFIED` para el miembro activo.
+
+    Deliberadamente **sin** el atributo `real`: así ni el fixture de la marca ni `real_core_lineage_reading()` pueden
+    deshacerla, y el control positivo mide lo que dice medir --qué pasa si la condición que los trece afirman deja de
+    ser cierta-- en vez de medir el fixture.
+    """
+
+    def __init__(self, active: str):
+        self.active = active
+
+    def __call__(self, entry):
+        return rs.CERTIFIED if entry.version_id == self.active else rs.CERTIFIED
+
+
+def active_member() -> str:
+    return rs.CORE_LINEAGE[-1].version_id
+
+
+def bites(node: str) -> dict:
+    """Si el control negativo `node` se pone rojo cuando su condición se falsea. Nunca deja la lectura cambiada."""
+    filename, name = node.split("::")
+    module = importlib.import_module(filename[:-3])
+    function = getattr(module, name)
+    if list(inspect.signature(function).parameters):
+        return {"node": node, "called": False,
+                "why": "needs a fixture; its bite is measured on the mechanism it depends on"}
+    before = ev.successor_status
+    ev.successor_status = _ForcedCertified(active_member())
+    try:
+        function()
+    except AssertionError as error:
+        return {"node": node, "called": True, "red": True, "raised": "AssertionError",
+                "message": str(error)[:160]}
+    except Exception as error:                      # cualquier otro fallo también es rojo, y se nombra tal cual
+        return {"node": node, "called": True, "red": True, "raised": type(error).__name__,
+                "message": str(error)[:160]}
+    else:
+        return {"node": node, "called": True, "red": False, "raised": None, "message": ""}
+    finally:
+        ev.successor_status = before
+
+
+def ensemble_refusal_under_each_reading() -> dict:
+    """La mordida del que no se puede invocar: el conjunto de testigos del que su laboratorio saca la falla.
+
+    `RegionEnsemble.open` falla cerrado sobre el linaje: con la lectura real **se niega** y nombra la razón, que es la
+    que el laboratorio publica como `CoreLineageNotCertified`; con la condición falseada **no se niega** y abre sus
+    testigos. Cuesta milisegundos: no avanza ningún minuto.
+    """
+    import runtime_shadow_families as fam
+    real = fam.RegionEnsemble.open("gi_bleed", "gi_bleed_57m")
+    before = ev.successor_status
+    ev.successor_status = _ForcedCertified(active_member())
+    try:
+        falsified = fam.RegionEnsemble.open("gi_bleed", "gi_bleed_57m")
+    finally:
+        ev.successor_status = before
+    return {
+        "real_refuses": bool(real is not None and real.refused),
+        "real_reason": (real.refused or "")[:200] if real is not None else "",
+        "real_witnesses": 0 if real is None else len(real.runners),
+        "falsified_refuses": bool(falsified is not None and falsified.refused),
+        "falsified_witnesses": 0 if falsified is None else len(falsified.runners),
+        "the_failure_it_publishes": "CoreLineageNotCertified",
+    }
+
+
+# == 3 · las dos adaptaciones que la marca sola no da (`TD-1902`) ==================================================
+
+#: Los arneses cuya memoización pasó a ser sensible a la lectura del linaje, y cuántas funciones memoizadas tiene
+#: cada uno. Si una vuelve a `functools.lru_cache` desnudo, el censo lo ve.
+CACHED_HARNESSES = ("test_integration_state_report_analysis", "test_phase12_gi_matrix_analysis")
+
+
+def cache_census() -> dict:
+    """Cuántas cachés de esos arneses son sensibles a la lectura y cuántas quedaron desnudas, leído por AST."""
+    out = {}
+    for name in CACHED_HARNESSES:
+        source = (ROOT / f"{name}.py").read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=name)
+        sensitive, bare = [], []
+        for node in tree.body:
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            for decorator in node.decorator_list:
+                target = decorator.func if isinstance(decorator, ast.Call) else decorator
+                text = ast.unparse(target)
+                if text.endswith("lineage_sensitive_cache"):
+                    sensitive.append(node.name)
+                elif text.endswith("lru_cache"):
+                    bare.append(node.name)
+        out[name] = {"lineage_sensitive": tuple(sensitive), "bare_lru_cache": tuple(bare)}
+    return out
+
+
+def cache_keys_on_the_reading() -> dict:
+    """El control positivo de la caché: dos lecturas distintas, dos entradas distintas, y el valor NO se reusa."""
+    import test_integration_state_report_analysis as report
+
+    report.report.cache_clear()
+    first = report.report()["certifications_done_and_pending"]["active_status"]
+    size_after_first = report.report.cache_info().currsize
+    before = ev.successor_status
+    ev.successor_status = _ForcedCertified(active_member())
+    try:
+        second = report.report()["certifications_done_and_pending"]["active_status"]
+        size_after_second = report.report.cache_info().currsize
+    finally:
+        ev.successor_status = before
+    third = report.report()["certifications_done_and_pending"]["active_status"]
+    return {"real_reading": first, "falsified_reading": second, "real_reading_again": third,
+            "entries_after_one_reading": size_after_first, "entries_after_two_readings": size_after_second,
+            "the_value_moved": first != second, "the_first_reading_came_back": first == third}
+
+
+def module_scoped_harness_adaptation() -> dict:
+    """La cuarta residual: un arnés de ámbito de módulo pide la lectura real él mismo, porque la marca llega tarde."""
+    source = (ROOT / "test_candidate_lab.py").read_text(encoding="utf-8")
+    tree = ast.parse(source, filename="test_candidate_lab.py")
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "played":
+            text = ast.get_source_segment(source, node) or ""
+            return {"fixture": "played",
+                    "scope_is_module": any("module" in ast.unparse(d) for d in node.decorator_list),
+                    "asks_for_the_real_reading": "real_core_lineage_reading()" in text,
+                    "why": ("pytest construye un arnés de ámbito de módulo ANTES que cualquier fixture de ámbito de "
+                            "función, así que la marca de la prueba no llega a tiempo")}
+    return {"fixture": None}
+
+
+# == 4 · TD-1901: la reconstrucción histórica de todos los ancestros aplicables ====================================
+
+def ancestors_offered() -> dict:
+    """Qué ancestros ofrece la etapa viva, y por cuál de las dos vías declaradas gana cada uno.
+
+    Se mide **bajo la lectura que haga falta** para que el veredicto del linaje valga: `rebuilt_predecessors()`
+    devuelve `()` en cuanto la compuerta rechaza, que es lo que hace hoy con el núcleo activo `CANDIDATE`. El
+    recuento de ancestros no depende de esa lectura; lo que depende es si la compuerta deja llegar a contarlos.
+    """
+    entry = rs.CORE_LINEAGE[-1]
+    expected = [version.version_id for version in rs.CORE_LINEAGE if version.version_id != entry.version_id]
+    before = ev.successor_status
+    ev.successor_status = _ForcedCertified(entry.version_id)
+    try:
+        offered = ev.rebuilt_predecessors()
+        stage = importlib.import_module(entry.reversal)
+        routes = {}
+        for version_id, function_name in ev.rebuilds_of(entry.reversal, entry.version_id):
+            primary = getattr(stage, function_name, None)
+            routes[version_id] = "amendment_N_digest_now" if callable(primary) else "amendment_N_verifies"
+    finally:
+        ev.successor_status = before
+    got = [item["version_id"] for item in offered]
+    return {"active": entry.version_id, "expected": tuple(sorted(expected)), "offered": tuple(got),
+            "how_many": len(got), "of": len(expected), "missing": tuple(sorted(set(expected) - set(got))),
+            "by_route": routes,
+            "digests_are_the_lineage_s": all(
+                item["digest"] == next(v.digest for v in rs.CORE_LINEAGE if v.version_id == item["version_id"])
+                for item in offered)}
+
+
+def verification_route_refuses() -> dict:
+    """El control positivo de la vía de verificación: cada una de sus tres condiciones, quitada por separado.
+
+    Ninguna se supone. La vía exige que el veredicto diga que el digesto recomputa, que diga que la reversión
+    declarada está probada --algo que la vía primaria ni mira-- y que el digesto contra el que ese veredicto se midió
+    sea el de la entrada del linaje.
+    """
+    ancestor = next(v for v in rs.CORE_LINEAGE if v.version_id == "PHASE2_AMENDMENT_1")
+
+    class _Stage:
+        def __init__(self, verdict):
+            self._verdict = verdict
+
+        def amendment_1_verifies(self):
+            return self._verdict
+
+    complete = {"digest_recomputes": True, "reversal_proven": True}
+    out = {"complete": ev._verifies_the_ancestor(_Stage(complete), ancestor)}
+    out["without_digest_recomputes"] = ev._verifies_the_ancestor(
+        _Stage({"digest_recomputes": False, "reversal_proven": True}), ancestor)
+    out["without_reversal_proven"] = ev._verifies_the_ancestor(
+        _Stage({"digest_recomputes": True, "reversal_proven": False}), ancestor)
+    out["not_a_mapping"] = ev._verifies_the_ancestor(_Stage(True), ancestor)
+    out["raises"] = ev._verifies_the_ancestor(object(), ancestor)
+
+    class _Truthy:
+        def amendment_1_verifies(self):
+            return {"digest_recomputes": "yes", "reversal_proven": "yes"}
+
+    out["truthy_but_not_true"] = ev._verifies_the_ancestor(_Truthy(), ancestor)
+
+    class _OtherMember:
+        version_id = "PHASE2_AMENDMENT_1"
+        digest = "0" * 64
+
+    out["declared_digest_is_not_the_lineage_s"] = ev._verifies_the_ancestor(_Stage(complete), _OtherMember())
+    return out
+
+
+# == 5 · TD-1903: la precedencia declarada, contrastada con el linaje ==============================================
+
+def standing_census() -> dict:
+    """Qué miembros declaran su precedencia, y cuáles la declaran de acuerdo con el linaje."""
+    problems = ev.stands_on_problems_by_member()
+    return {"declare_a_standing": ev.members_declaring_standing(),
+            "agree_with_the_lineage": tuple(name for name, found in problems.items() if not found),
+            "disagree": {name: found for name, found in problems.items() if found}}
+
+
+def standing_detector_bites() -> dict:
+    """El control positivo del detector: sobre el linaje de verdad, la octava está limpia y la séptima no."""
+    eighth = ev.stands_on_problems("PHASE2_AMENDMENT_8")
+    seventh = ev.stands_on_problems("PHASE2_AMENDMENT_7")
+    return {
+        "eighth": tuple(eighth),
+        "seventh_problems": len(seventh),
+        "seventh_wrong_digest": tuple(item["member"] for item in seventh if item["problem"] == "WRONG_DIGEST"),
+        "seventh_names_instead": tuple(item.get("names_instead") for item in seventh
+                                       if item["problem"] == "WRONG_DIGEST"),
+        "seventh_not_declared": tuple(item["member"] for item in seventh if item["problem"] == "NOT_DECLARED"),
+        "derived_standing_of_the_eighth": ev.standing_from_the_lineage("PHASE2_AMENDMENT_8"),
+    }
+
+
+# == 6 · TD-1904: los archivos sintéticos del checkout compartido ==================================================
+
+#: Los nombres por los que una ruta puede ser la raíz del repositorio dentro de un arnés.
+ROOT_NAMES = ("ROOT", "RAIZ", "_ROOT")
+#: Los métodos de `pathlib.Path` que escriben, y los que retiran.
+WRITING_METHODS = ("write_text", "write_bytes", "mkdir", "touch", "symlink_to", "hardlink_to")
+REMOVING_METHODS = ("unlink", "rmdir", "rename", "replace")
+
+
+class _RootWrites(ast.NodeVisitor):
+    """Las escrituras y los borrados sobre una ruta derivada de la raíz del repositorio, por función.
+
+    QUÉ VE: una llamada a un método de escritura o de borrado de `pathlib.Path` sobre una variable que, en el ámbito
+    del módulo o en el de la propia función, se asignó desde `ROOT / ...` (o `RAIZ`, `_ROOT`), o sobre la expresión
+    `ROOT / x` directamente. QUÉ NO VE, y se dice en vez de suponerlo: una ruta que llega como argumento, una que se
+    compone en otra función y se devuelve, una escritura por `os`/`shutil`/`open`, y el texto dentro de una cadena.
+    Para eso está el control positivo: lo que el barrido **sí** ve, lo ve.
+    """
+
+    def __init__(self, module_roots):
+        self.module_roots = set(module_roots)
+        self.stack = [set(module_roots)]
+        self.function = []
+        self.hits = []
+
+    def _roots(self):
+        return self.stack[-1]
+
+    def _is_root_path(self, node):
+        if isinstance(node, ast.Name):
+            return node.id in self._roots()
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            return self._is_root_path(node.left)
+        return False
+
+    def visit_Assign(self, node):
+        if self._is_root_path(node.value):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    self._roots().add(target.id)
+        self.generic_visit(node)
+
+    def _visit_function(self, node):
+        self.stack.append(set(self._roots()))
+        self.function.append(node.name)
+        self.generic_visit(node)
+        self.function.pop()
+        self.stack.pop()
+
+    visit_FunctionDef = _visit_function
+    visit_AsyncFunctionDef = _visit_function
+
+    def visit_Call(self, node):
+        target = node.func
+        if isinstance(target, ast.Attribute) and self._is_root_path(target.value):
+            if target.attr in WRITING_METHODS or target.attr in REMOVING_METHODS:
+                self.hits.append({"function": self.function[-1] if self.function else "<module>",
+                                  "method": target.attr, "path": ast.unparse(target.value)[:60],
+                                  "source": ast.unparse(node)[:120]})
+        self.generic_visit(node)
+
+
+def _module_root_names(tree) -> set:
+    names = set(ROOT_NAMES)
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, (ast.Name, ast.BinOp)):
+            text = ast.unparse(node.value)
+            if any(text == name or text.startswith(f"{name} /") for name in names):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        names.add(target.id)
+    return names
+
+
+def root_writes_in(source: str, filename: str = "<probe>") -> tuple:
+    tree = ast.parse(source, filename=filename)
+    visitor = _RootWrites(_module_root_names(tree))
+    visitor.visit(tree)
+    return tuple(visitor.hits)
+
+
+def synthetic_writers_in(source: str, filename: str = "<probe>") -> tuple:
+    """Las funciones que escriben un archivo SINTÉTICO en el checkout compartido: la forma que produce la carrera.
+
+    No es «escribe en el árbol»: publicar de nuevo el propio registro de un módulo, con el mismo contenido, no deja
+    ninguna ventana. Lo que la deja es un archivo que nace y muere, o un contenido que se cambia y se restaura:
+
+      * una **escritura y un borrado** de la misma ruta en la misma función --un archivo que no estaba y que vuelve a
+        no estar--, que es la forma del control positivo de un barrido;
+      * **dos escrituras** de la misma ruta en la misma función --se cambia y se restaura--, que es la forma de una
+        sonda que toca un registro para ver qué se mueve.
+
+    Mientras cualquiera de las dos existe, los otros tres obreros de la corrida están leyendo ese mismo checkout.
+    """
+    by_function: dict = {}
+    for hit in root_writes_in(source, filename):
+        by_function.setdefault((hit["function"], hit["path"]), []).append(hit)
+    found = []
+    for (function, path), hits in sorted(by_function.items()):
+        writes = [hit for hit in hits if hit["method"] in WRITING_METHODS]
+        removals = [hit for hit in hits if hit["method"] in REMOVING_METHODS]
+        if writes and removals:
+            found.append({"function": function, "path": path, "shape": "WRITTEN_AND_REMOVED",
+                          "source": writes[0]["source"]})
+        elif len(writes) > 1:
+            found.append({"function": function, "path": path, "shape": "WRITTEN_AND_RESTORED",
+                          "source": writes[0]["source"]})
+    return tuple(found)
+
+
+def _test_modules() -> tuple:
+    return tuple(sorted(path for path in ROOT.glob("test_*.py")))
+
+
+def shared_checkout_writes() -> dict:
+    """Qué arneses escriben un archivo sintético en el checkout compartido.
+
+    Es la medición de `TD-1904`, generalizada: la corrida de certificación reparte **cuatro** archivos a la vez sobre
+    el **mismo** checkout, así que un archivo sintético escrito en la raíz o en `docs/` lo ve cualquier otro obrero
+    que recorra el árbol en ese instante. Un rojo así no es un defecto de nada de lo que se certifica, y en una
+    certificación cuesta una ronda entera averiguarlo.
+
+    Se informan las dos cifras, porque significan cosas distintas: cuántos módulos escriben en el árbol --publicar un
+    registro propio es escribir, y no es una carrera-- y cuántos escriben un archivo **sintético**, que sí lo es.
+    """
+    writers, synthetic = {}, {}
+    for path in _test_modules():
+        source = path.read_text(encoding="utf-8")
+        if root_writes_in(source, path.name):
+            writers[path.name] = True
+        found = synthetic_writers_in(source, path.name)
+        if found:
+            synthetic[path.name] = found
+    return {"modules_that_write_in_the_tree": tuple(sorted(writers)),
+            "modules_with_a_synthetic_file": tuple(sorted(synthetic)),
+            "synthetic_writers": synthetic,
+            "how_many_test_modules": len(_test_modules())}
+
+
+def shared_checkout_problems() -> list:
+    found = shared_checkout_writes()["synthetic_writers"]
+    return [f"{filename}: {hit['function']} escribe un archivo sintetico en el checkout compartido ({hit['shape']})"
+            for filename, hits in sorted(found.items()) for hit in hits]
+
+
+#: El control positivo del barrido: las DOS formas que producían la carrera, tal como estaban en el árbol antes de
+#: esta línea --un `.py` que no compila escrito en la raíz y retirado, y un registro tocado y restaurado--. Nunca se
+#: escribe en disco: se le pasa como texto.
+POSITIVE_CONTROL_SOURCE = '''
+import os, pathlib
+ROOT = pathlib.Path(__file__).resolve().parent
+
+def test_control_positivo_un_archivo_roto_en_la_raiz_de_verdad_es_detectado():
+    relative = f"_syntax_sweep_positive_control_{os.getpid()}.py"
+    probe = ROOT / relative
+    try:
+        probe.write_text("import json\\nvalue = json.dumps({'a': 1}\\n", encoding="utf-8")
+    finally:
+        probe.unlink(missing_ok=True)
+
+def test_tocar_un_registro_lo_desincroniza(ruta, sufijo):
+    archivo = ROOT / ruta
+    antes = archivo.read_bytes()
+    try:
+        archivo.write_bytes(antes + sufijo.encode("utf-8"))
+    finally:
+        archivo.write_bytes(antes)
+
+def publica_su_propio_registro():
+    """La forma que NO es una carrera: una sola escritura idempotente del registro propio del modulo."""
+    (ROOT / "docs" / "revision" / "UN_REGISTRO.json").write_text("{}", encoding="utf-8")
+'''
+
+#: Lo que el control positivo tiene que dar: las dos formas, y **no** la tercera.
+POSITIVE_CONTROL_EXPECTED = (("test_control_positivo_un_archivo_roto_en_la_raiz_de_verdad_es_detectado",
+                              "WRITTEN_AND_REMOVED"),
+                             ("test_tocar_un_registro_lo_desincroniza", "WRITTEN_AND_RESTORED"))
+
+
+# == 6b · lo que esta línea deja superado de la medición publicada (`TD-2000`) =====================================
+
+def supersedes_the_published_long_tail() -> dict:
+    """La relación entre la cola larga publicada y este árbol, medida y no recordada.
+
+    `test_eighth_certification_requirements_analysis.LONG_TAIL` dice que los trece controles negativos **fallan con la
+    vista previa**. Era cierto sobre la cabeza que lo midió y en este árbol ya no lo es. El registro sellado no se
+    reescribe --el contrato dice que una representación nueva es un registro **sucesor**-- así que lo que queda es que
+    la relación entre las dos lecturas sea ejecutable: la tabla misma nombra los cuatro residuales y su causa, y aquí
+    se comprueba que las cuatro causas están reparadas.
+    """
+    import test_eighth_certification_requirements_analysis as eighth
+    published = {item["node"]: item for item in eighth.LONG_TAIL if item["class"] == eighth.NEGATIVE_CONTROL}
+    residuals = tuple(sorted(node for node, item in published.items() if not item["marker_makes_it_green"]))
+    caches = cache_census()
+    harness = module_scoped_harness_adaptation()
+    repaired = {
+        "the_three_caches": all(found["bare_lru_cache"] == () and found["lineage_sensitive"]
+                                for found in caches.values()),
+        "the_module_scoped_harness": harness.get("asks_for_the_real_reading") is True,
+    }
+    return {
+        "published_with_preview": tuple(sorted({item["with_preview"] for item in published.values()})),
+        "published_residuals": residuals,
+        "how_many_residuals": len(residuals),
+        "all_thirteen_carry_the_marker": marker_census()["missing_the_marker"] == (),
+        "residual_causes_repaired": repaired,
+        "the_published_reading_no_longer_describes_this_tree": bool(
+            marker_census()["missing_the_marker"] == () and all(repaired.values())),
+        "what_closes_it": ("un registro SUCESOR de la línea dueña de esa medición, no una edición de la tabla ni del "
+                          "registro sellado (`TD-2000`)"),
+    }
+
+
+# == 7 · el informe ================================================================================================
+
+def report() -> dict:
+    return {
+        "marker": marker_census(),
+        "caches": cache_census(),
+        "cache_keys_on_the_reading": cache_keys_on_the_reading(),
+        "module_scoped_harness": module_scoped_harness_adaptation(),
+        "ancestors": ancestors_offered(),
+        "verification_route": verification_route_refuses(),
+        "standing": standing_census(),
+        "shared_checkout": {k: v for k, v in shared_checkout_writes().items() if k != "synthetic_writers"},
+        "supersedes_the_published_long_tail": supersedes_the_published_long_tail(),
+        "preview_marker_is_the_declared_one": MARKER in (preview.__doc__ or ""),
+    }
+
+
+def report_problems() -> list:
+    return marker_problems() + shared_checkout_problems()

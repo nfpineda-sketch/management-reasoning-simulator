@@ -55,8 +55,12 @@ import functools
 import hashlib
 import importlib
 import io
+import json
+import os
 import pathlib
+import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 
@@ -298,15 +302,17 @@ DESCUBIERTAS_QUE_NO_SON_DOCUMENTOS = {
     #: desde su propio archivo que el documento ANTERIOR (el puente de captura) nombra al nuevo y sigue siendo el que
     #: su generador escribe. El documento ya está declarado arriba con su guarda propia, así que esta segunda lectura
     #: no es un documento más: es la misma comparación hecha desde el otro lado del relevo.
-    #: *[2026-12-31, integración]* Igual caso, desde otro lado: la medición de los requisitos de certificación de la
-    #: octava comprueba que los DOS documentos que ella misma regeneró (la prioridad de enrutado y el costo de
-    #: integración) siguen siendo byte a byte los que sus funciones producen. Los dos ya están declarados arriba con
-    #: su guarda propia, así que esta lectura no añade ningún documento: es la misma igualdad comprobada por una
-    #: segunda prueba, y excluirla no deja a ninguno de los dos sin guarda.
+    #: *[2026-12-31, integración]* Igual caso, desde otro lado, y DOS LÍNEAS LLEGARON A ESTA MISMA DECLARACIÓN POR
+    #: SEPARADO: la medición de los requisitos de certificación de la octava comprueba que los dos documentos que ella
+    #: regeneró --`docs/PHASE5_ROUTING_PRIORITY.md` y `docs/PHASE3_INTEGRATION_COST.md`-- siguen siendo byte a byte los
+    #: que sus funciones producen. Los dos ya están declarados arriba con su guarda propia
+    #: (`test_phase5_routing_priority::test_d1` y `test_integration_cost::test_k1`), así que esta lectura no añade
+    #: ningún documento: es la misma igualdad comprobada por una segunda prueba, y excluirla no deja a ninguno de los
+    #: dos sin guarda. `test_a1` estaba **roja en la base** por este hueco, comprobado en un worktree limpio.
     "segunda_comparacion_de_un_documento_ya_declarado": (
         "test_curricular_evidence_class.py::test_g3_el_documento_anterior_dice_que_td_842_quedo_resuelta",
-        ("test_eighth_certification_requirements.py::"
-         "test_k1_los_dos_documentos_generados_son_byte_a_byte_los_que_sus_funciones_producen"),
+        "test_eighth_certification_requirements.py::"
+        "test_k1_los_dos_documentos_generados_son_byte_a_byte_los_que_sus_funciones_producen",
     ),
     "bloque_de_un_registro_sellado": (
         "test_clinical_core_acs_migration.py::test_the_document_is_generated_from_the_record",
@@ -401,6 +407,103 @@ def desincronizados(documentos=None) -> tuple:
     return tuple(salida)
 
 
+
+def _copia_por_enlaces_duros(destino: pathlib.Path) -> pathlib.Path:
+    """El árbol del repositorio en `destino`, por enlaces duros y sin `.git`. Leer no cuesta y escribir crea archivos
+    nuevos: la copia no puede tocar un archivo del repositorio, y borrarla sólo quita enlaces."""
+    destino.mkdir(parents=True, exist_ok=True)
+    for entrada in RAIZ.iterdir():
+        if entrada.name in {".git", "__pycache__", ".pytest_cache"}:
+            continue
+        objetivo = destino / entrada.name
+        if entrada.is_dir():
+            shutil.copytree(entrada, objetivo, copy_function=os.link, dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        else:
+            os.link(entrada, objetivo)
+    return destino
+
+
+#: El guion que corre DENTRO de la copia: mide los digestos, escribe la sonda, vuelve a medir y los imprime.
+_GUION_CRECIMIENTO = """
+import importlib, json, pathlib, sys
+objetivo, nombre, cuerpo = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
+import test_derived_documents_analysis as dd
+antes = {d: dd.digesto_generado(d) for d in objetivo}
+sonda = dd.RAIZ / nombre
+sonda.write_text(cuerpo, encoding="utf-8")
+try:
+    for d in objetivo:
+        importlib.reload(importlib.import_module(dd.GENERADOS[d]["genera"].rsplit(".", 1)[0]))
+    despues = {d: dd.digesto_generado(d) for d in objetivo}
+finally:
+    sonda.unlink(missing_ok=True)
+print(json.dumps({"antes": antes, "despues": despues}))
+"""
+
+
+def _crecimiento_en_una_copia(objetivo, nombre: str, prefijo_de_prueba: bool) -> dict:
+    """Los dos digestos de cada documento --sin la sonda y con ella-- medidos en una copia del árbol, en otro proceso."""
+    cuerpo = ('"""Sonda temporal de medicion: `crecimiento_del_arbol()` la crea y la borra."""\n\n\n'
+              + ("def test_sonda():\n    assert True\n" if prefijo_de_prueba else "def sonda() -> int:\n    return 0\n"))
+    with tempfile.TemporaryDirectory(prefix="mrs_crecimiento_") as carpeta:
+        copia = _copia_por_enlaces_duros(pathlib.Path(carpeta) / "arbol")
+        entorno = dict(os.environ)
+        entorno["PYTHONPATH"] = str(copia)
+        entorno.pop("MRS_CORE_CERTIFICATION_PREVIEW", None)
+        hecho = subprocess.run([sys.executable, "-c", _GUION_CRECIMIENTO, json.dumps(list(objetivo)), nombre, cuerpo],
+                               cwd=str(copia), env=entorno, capture_output=True, text=True)
+    if hecho.returncode != 0:
+        raise RuntimeError(f"la medicion en la copia fallo: {hecho.stderr[-800:]}")
+    return json.loads(hecho.stdout.strip().splitlines()[-1])
+
+
+#: El guion que corre DENTRO de la copia para medir que tocar un archivo desincroniza un documento (`TD-1904`).
+_GUION_TOCAR = """
+import json, sys
+ruta, sufijo, objetivo = sys.argv[1], sys.argv[2], sys.argv[3]
+import test_derived_documents_analysis as dd
+archivo = dd.RAIZ / ruta
+antes_bytes = archivo.read_bytes()
+antes = dd.sincronia(objetivo).get("sincronizado")
+try:
+    archivo.write_bytes(antes_bytes + sufijo.encode("utf-8"))
+    roto = dd.sincronia(objetivo).get("sincronizado")
+finally:
+    archivo.write_bytes(antes_bytes)
+despues = dd.sincronia(objetivo).get("sincronizado")
+print(json.dumps({"antes": antes, "roto": roto, "despues": despues,
+                  "vuelve_byte_a_byte": archivo.read_bytes() == antes_bytes}))
+"""
+
+
+def tocar_en_una_copia(ruta: str, sufijo: str, objetivo: str) -> dict:
+    """Si tocar `ruta` desincroniza el documento `objetivo`, medido **en una copia del árbol y en otro proceso**.
+
+    `TD-1904` (P14-09): antes esto se medía tocando el archivo de verdad y restaurándolo en `finally`. Los archivos
+    que se tocan son `docs/REGISTRO_DEUDA_TECNICA.md` y `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`, que muchas
+    otras pruebas leen; la certificación corre **cuatro archivos a la vez sobre el MISMO checkout**, así que mientras
+    la sonda existía otro obrero podía leer un registro con una deuda inventada dentro. Ahora la sonda vive y muere
+    en una copia por enlaces duros y el repositorio no se toca en ningún momento. Devuelve el estado de sincronía
+    antes, con la sonda puesta y después, más si el archivo de la copia volvió byte a byte.
+    """
+    with tempfile.TemporaryDirectory(prefix="mrs_tocar_") as carpeta:
+        copia = _copia_por_enlaces_duros(pathlib.Path(carpeta) / "arbol")
+        # El archivo a tocar deja de ser un enlace duro al del repositorio: escribir en la copia no puede tocarlo.
+        objetivo_fisico = copia / ruta
+        contenido = objetivo_fisico.read_bytes()
+        objetivo_fisico.unlink()
+        objetivo_fisico.write_bytes(contenido)
+        entorno = dict(os.environ)
+        entorno["PYTHONPATH"] = str(copia)
+        entorno.pop("MRS_CORE_CERTIFICATION_PREVIEW", None)
+        hecho = subprocess.run([sys.executable, "-c", _GUION_TOCAR, ruta, sufijo, objetivo],
+                               cwd=str(copia), env=entorno, capture_output=True, text=True)
+    if hecho.returncode != 0:
+        raise RuntimeError(f"la medicion en la copia fallo: {hecho.stderr[-800:]}")
+    return json.loads(hecho.stdout.strip().splitlines()[-1])
+
+
 # == 3 · la medición de TD-868: qué se mueve cuando el árbol crece en un módulo ====================================
 def crecimiento_del_arbol(documentos=None, *, prefijo_de_prueba: bool = False) -> dict:
     """Hace crecer el árbol en **un** módulo y mide qué documentos generados se mueven. No deja nada detrás.
@@ -408,27 +511,22 @@ def crecimiento_del_arbol(documentos=None, *, prefijo_de_prueba: bool = False) -
     `prefijo_de_prueba` mide la otra dirección: un módulo `test_*` nuevo. Es la pregunta que decide si una línea que
     sólo añade arneses puede desincronizar el documento de otra línea.
 
-    Escribe un archivo temporal en la raíz y lo borra en `finally`. Es cara —regenera cada documento dos veces— y
-    toca el árbol, así que la suite obligatoria la corre sólo sobre los indicadores dinámicos baratos; lo que midió
-    está fijado en `CRECIMIENTO_MEDIDO`.
+    `TD-1904` (P14-09): **no escribe nada en el árbol del repositorio**. Antes escribía el módulo de la sonda en la
+    raíz y lo borraba en `finally`; medido, la certificación corre **cuatro archivos a la vez sobre el MISMO
+    checkout**, y mientras esa sonda existía cualquier censo de otro obrero veía un **módulo raíz de más** --ocho
+    pruebas del árbol afirman `application_root_modules == 370`--, de modo que un rojo intermitente podía no ser un
+    defecto de nada. Ahora la medición ocurre en una **copia por enlaces duros** del árbol y en **otro proceso**: la
+    sonda nace y muere dentro de la copia, los dos digestos se comparan dentro de la copia (que es lo único que la
+    medición necesita) y el repositorio no se toca. Sigue siendo cara —regenera cada documento dos veces—, así que la
+    suite obligatoria la corre sólo sobre los indicadores dinámicos baratos; lo que midió está fijado en
+    `CRECIMIENTO_MEDIDO`.
     """
     objetivo = sorted(documentos or indicadores_dinamicos())
-    antes = {d: digesto_generado(d) for d in objetivo}
     nombre = "test_zz_sonda_de_crecimiento.py" if prefijo_de_prueba else "zz_sonda_de_crecimiento.py"
-    cuerpo = ('"""Sonda temporal de medicion: `crecimiento_del_arbol()` la crea y la borra."""\n\n\n'
-              + ("def test_sonda():\n    assert True\n" if prefijo_de_prueba else "def sonda() -> int:\n    return 0\n"))
-    sonda = RAIZ / nombre
-    try:
-        sonda.write_text(cuerpo, encoding="utf-8")
-        despues = {}
-        for d in objetivo:
-            importlib.reload(importlib.import_module(GENERADOS[d]["genera"].rsplit(".", 1)[0]))
-            despues[d] = digesto_generado(d)
-    finally:
-        sonda.unlink(missing_ok=True)
-        for d in objetivo:
-            importlib.reload(importlib.import_module(GENERADOS[d]["genera"].rsplit(".", 1)[0]))
+    medido = _crecimiento_en_una_copia(objetivo, nombre, prefijo_de_prueba)
+    antes, despues = medido["antes"], medido["despues"]
     return {"modulo_anadido": nombre, "prefijo_de_prueba": prefijo_de_prueba,
+            "medido_en": "una copia por enlaces duros del arbol, en otro proceso",
             "se_mueven": tuple(sorted(d for d in objetivo if antes[d] != despues[d])),
             "no_se_mueven": tuple(sorted(d for d in objetivo if antes[d] == despues[d]))}
 

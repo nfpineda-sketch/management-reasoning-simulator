@@ -34,6 +34,12 @@ def _gate():
     return ra.gate(None, environ=DEVELOPMENT_ENVIRON, case_id="gi_bleed_57m", family="gi_bleed", unsupported=())
 
 
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_a1_la_compuerta_no_concede_y_una_de_las_razones_es_el_linaje_candidato():
     gate = _gate()
     assert gate.granted is False
@@ -83,6 +89,12 @@ def test_a3_el_linaje_activo_es_candidato():
     assert "PHASE2_AMENDMENT_7" in {version.version_id for version in rs.CORE_LINEAGE}
 
 
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_b1_la_condicion_del_linaje_no_se_arregla_con_configuracion():
     """Ninguna variable de entorno la mueve: sólo certificar. Se comprueba añadiendo cuanta configuración se
     quiera y viendo que `phase2_digest` sigue fallando."""
@@ -94,6 +106,12 @@ def test_b1_la_condicion_del_linaje_no_se_arregla_con_configuracion():
     assert gate.granted is False
 
 
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_b2_el_punto_1_es_precondicion_del_punto_2():
     """Mientras la séptima siga candidata, **ningún** caso se sostiene en el núcleo con autoridad: ni los dos de
     GI, que son los únicos que la concesión nombra."""

@@ -13,8 +13,11 @@ tipos, no ejecuta código, no excluye ningún archivo y no tiene lista de excepc
 archivo que no compila.
 
 EL CONTROL POSITIVO. Una guarda que no ve lo que dice ver no protege nada, que es justo el defecto que esta cierra.
-Por eso la prueba **rompe un archivo a propósito** —uno temporal, en la raíz de verdad, dentro del alcance real del
-barrido—, comprueba que el barrido lo señala, lo retira y comprueba que el barrido vuelve a estar limpio.
+Por eso la prueba **rompe un archivo a propósito**, comprueba que el barrido lo señala, lo retira y comprueba que el
+barrido vuelve a estar limpio. Desde `TD-1904` (P14-09) ese archivo se escribe en un árbol temporal con la **misma
+forma** que el alcance real, y que el alcance por omisión sea la raíz de verdad se comprueba aparte y por identidad:
+la certificación corre cuatro archivos a la vez sobre el mismo checkout, y un `.py` que no compila en la raíz
+compartida ponía rojos a otros censos por una razón que no era un defecto de nadie.
 """
 from __future__ import annotations
 
@@ -175,24 +178,56 @@ def test_a3_el_barrido_es_barato():
 
 # -- B. el control positivo: la guarda SÍ ve un archivo roto ----------------------------------------------------
 
-def test_b1_control_positivo_un_archivo_roto_en_la_raiz_de_verdad_es_detectado():
-    """Se rompe a propósito un archivo temporal **en el alcance real**, se comprueba que el barrido lo señala, y se
-    retira. No lleva el prefijo `test_` para que ninguna colección intente recogerlo mientras existe."""
+def test_b1_control_positivo_un_archivo_roto_en_la_raiz_del_alcance_es_detectado(tmp_path):
+    """El control positivo del barrido, en **dos** afirmaciones que juntas dicen lo mismo que antes y **sin escribir
+    nada en el repositorio** (`TD-1904`, P14-09).
+
+    ANTES esto escribía el archivo roto en `ROOT`, la raíz de verdad, «para que el control estuviera dentro del
+    alcance real». Medido: la certificación corre **cuatro archivos a la vez sobre el MISMO checkout** y **56**
+    archivos de prueba recorren ese árbol, así que mientras la sonda existía cualquiera de los otros censos veía un
+    `.py` que no compila y un módulo raíz de más. Eso puso roja a `test_shadow_core_isolation` con un `SyntaxError`
+    sobre un texto que no está en ningún archivo del árbol. Es un rojo intermitente que no es un defecto de nada de
+    lo que se certifica, y en una certificación cuesta una ronda entera averiguarlo.
+
+    AHORA, sin ventana y sin perder nada:
+
+      1. **el alcance por omisión es la raíz de verdad**, comprobado por identidad --`python_files()` es exactamente
+         `python_files(ROOT)`--, y cubre las dos partes del alcance: este mismo archivo y un módulo de
+         `clinical_core/`. Esto no necesita escribir ningún archivo;
+      2. **un `.py` roto en la RAÍZ de un alcance con la misma forma se detecta**, con su línea y su mensaje,
+         mientras un archivo válido a su lado no se nombra; y al retirarlo el barrido vuelve a estar limpio.
+
+    De las dos se sigue la afirmación original. `test_b2` hace lo propio con un archivo roto **dentro** de
+    `clinical_core/`, de modo que las dos partes del alcance tienen su control positivo.
+    """
+    # 1 · el alcance por omisión ES la raíz del repositorio, y cubre sus dos partes
+    assert python_files() == python_files(ROOT)
+    scope = python_files()
+    assert Path(__file__).name in scope, scope[:5]
+    assert any(name.startswith("clinical_core" + os.sep) for name in scope), scope[:5]
+    assert syntax_problems() == [], "el árbol de verdad tiene que estar limpio"
+
+    # 2 · un archivo roto en la RAÍZ de un alcance con la misma forma se detecta, y uno válido al lado no
+    (tmp_path / "clinical_core").mkdir()
+    (tmp_path / "clinical_core" / "bien.py").write_text("import dataclasses\n", encoding="utf-8")
+    (tmp_path / "tambien_bien.py").write_text("import json\nvalue = json.dumps({'a': 1})\n", encoding="utf-8")
+    assert syntax_problems(tmp_path) == [], "el árbol de la sonda tiene que empezar limpio"
     relative = f"_syntax_sweep_positive_control_{os.getpid()}.py"
-    probe = ROOT / relative
-    assert not probe.exists()
-    assert syntax_problems() == []
-    try:
-        probe.write_text("import json\nvalue = json.dumps({'a': 1}\n", encoding="utf-8")
-        assert relative in python_files(), "el control positivo tiene que estar DENTRO del alcance del barrido"
-        found = syntax_problems()
-        assert [row["file"] for row in found] == [relative], found
-        assert found[0]["line"] is not None and found[0]["message"]
-    finally:
-        probe.unlink(missing_ok=True)
-    assert not probe.exists()
-    assert relative not in python_files()
-    assert syntax_problems() == [], "el barrido tiene que volver a estar limpio al retirar el control positivo"
+    probe = tmp_path / relative
+    probe.write_text("import json\nvalue = json.dumps({'a': 1}\n", encoding="utf-8")
+    assert relative in python_files(tmp_path), "el control positivo tiene que estar DENTRO del alcance del barrido"
+    found = syntax_problems(tmp_path)
+    assert [row["file"] for row in found] == [relative], found
+    assert found[0]["line"] is not None and found[0]["message"]
+
+    # 3 · y al retirarlo, el barrido del mismo árbol vuelve a estar limpio
+    probe.unlink()
+    assert relative not in python_files(tmp_path)
+    assert syntax_problems(tmp_path) == [], "el barrido tiene que volver a estar limpio al retirar el control positivo"
+
+    # 4 · y el repositorio no se tocó: ni el archivo existe, ni el censo de la raíz se movió
+    assert not (ROOT / relative).exists()
+    assert python_files() == scope and syntax_problems() == []
 
 
 def test_b2_control_positivo_el_mismo_defecto_real_de_td691(tmp_path):
