@@ -630,6 +630,14 @@ def test_t3_every_operation_the_page_gates_by_name_is_classified_and_the_buttons
         # de la misma región gated y además sólo se dibuja con `MRS_RETROSPECTIVE_COMPARISON=on`, apagada por
         # omisión: una sesión detenida no la dibuja nunca, y sin la compuerta no existe para nadie.
         "_record_words('Save what you saw')": gated_regions,
+        # `TD-917` (2026-12-31): la casilla del ENCUADRE --qué hizo el residente del material que se le dio--, que
+        # entró con `MRS_FRAMING_CAPTURE`. Se CLASIFICA, que es lo que esta prueba pide de un botón nuevo, y la
+        # clasificación está medida, no declarada: por AST, su `form_submit_button` cae dentro de la MISMA región
+        # gated por `not _authority_stopped` que la casilla retrospectiva (la de la línea del modo Tests/Treat), así
+        # que una sesión detenida no la dibuja nunca; además sólo se dibuja con la compuerta abierta, que está apagada
+        # por omisión, y lo que guarda son las palabras del residente con su minuto y su procedencia: no mueve el
+        # reloj, no retiene una orden y no puntúa.
+        "_record_words('Save')": gated_regions,
         "_send_words('Send')": gated_regions, "_record_words('Cancel pending orders')": gated_regions,
         "_record_words('Complete Encounter & Begin Review')": "disabled while stopped", "_close_lang.say('Finish now')": "disabled while stopped",
         "_close_lang.say('Continue the encounter')": "harmless: only clears the pending close",
@@ -637,6 +645,18 @@ def test_t3_every_operation_the_page_gates_by_name_is_classified_and_the_buttons
         "'Reset scenario'": "leaves the session",
     }
     assert labels == set(known), (sorted(labels - set(known)), sorted(set(known) - labels))
+    # `TD-917`: y la clasificación de los dos botones de captura se MIDE, no se cree. Los dos tienen que caer dentro
+    # de una región que el paro no dibuja: si alguno saliera de ella, la prueba se pone roja aunque la etiqueta
+    # siguiera declarada arriba.
+    for etiqueta in ("_record_words('Save')", "_record_words('Save what you saw')"):
+        sitios = [node for node in ast.walk(workspace)
+                  if isinstance(node, ast.Call) and node.args and ast.unparse(node.args[0]) == etiqueta]
+        assert sitios, etiqueta
+        for sitio in sitios:
+            dentro = [region for region in ast.walk(workspace)
+                      if isinstance(region, ast.If) and "not _authority_stopped" in ast.unparse(region.test)
+                      and region.lineno < sitio.lineno <= (region.end_lineno or region.lineno)]
+            assert dentro, f"{etiqueta} no está dentro de una región que el paro deje de dibujar"
     source = _source("_clinical_encounter_workspace")
     # the gated regions are exactly the Talk / Examine / orders blocks; the ones disabled are exactly two
     assert source.count("not _authority_stopped") >= 3 and source.count("disabled=_authority_stopped") == 1 and source.count("or _authority_stopped") == 1

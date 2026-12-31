@@ -13638,3 +13638,343 @@ tiene cómo manifestarse. Su consumidor aparente, `test_consciousness_recovery.p
 **No se reparó, a propósito.** Arreglar una llamada que nadie ejecuta no se puede verificar con nada, y el módulo
 plantea antes otra pregunta: si ninguna prueba lo usa y ninguna la importa, lo que hay que decidir es si la medición
 que describe sigue queriéndose. **Decisión docente pendiente**: ejecutarla desde un arnés, o retirarla.
+
+## TD-880 — `_t` llamado en tres manejadores de error donde el nombre nunca existió
+
+**Defecto real, reparado.** `app.py` llamaba `_t(...)` en los tres manejadores de error de la generación de un caso y
+del reinicio de un encuentro, y el nombre **nunca existió en ese módulo**: `bff48789` (`TD-479`) añadió la llamada ahí
+y el import sólo a los portales. Los tres levantaban `NameError` en vez de mostrarle a la persona por qué su
+encuentro no se pudo generar. Reparado con el import de la casa (`from screen_language import t as _t`).
+
+**Lo que queda abierto.** Que un `NameError` en un manejador de error de la aplicación llegara al nivel 3 significa
+que ninguna prueba recorre esos tres caminos con un fallo real. Cubrirlos es trabajo de prueba, no de código.
+
+## TD-881 — El doble de una prueba parchaba un punto de decisión que se movió
+
+**Defecto real del arnés, reparado.** `test_phase3_stop_page._inject_invariant` inyectaba una escritura fuera de
+dominio parchando `AuthoritySite._moved`, y desde `fb6703c9` (P10-01/02, el dominio de autoridad parametrizado)
+`_moved` **ya no decide** nada: la decisión la toma `write_containment_problems(after, prepared, domain)` y `_moved`
+sólo rellena `moved_fields`. La fila exigía que el sitio parara con `OUT_OF_DOMAIN_WRITE_REFUSED` y el sitio no
+paraba, porque la inyección ya no inyectaba nada. Se parchea el punto que decide. Cierra también
+`test_phase3_turn_page::test_t2[invariant_failure]`, que comparte `stop.MATRIX`.
+
+## TD-882 — El arribo de ACS y el censo de corridas: una causa en ocho archivos
+
+**Causa compartida que el agrupamiento por mensaje no vio.** `1e74fed4` (`TD-597`, 2026-12-29) hizo dos cosas: el
+adaptador de ACS pasó de **un** caso a los **seis** del banco (10 → 15 corridas, 610 → 915 minutos) y dejó de anclar
+el arribo en `clinical_core.acs_reference.anchors(...)` —una sonda sintética comprometida— para anclar el arribo del
+propio paciente. Medido revirtiendo las dos mitades **en memoria**, sin tocar el árbol: **28** de las fallas del
+nivel 3 pasan a verde, repartidas en ocho archivos y bajo cinco mensajes de error distintos.
+
+Antes: `pump_reserve 0.5`, `arrival_lactate_excess 2.1`, `arrival_oxygen_debt 20.0`, `arrival_delivery_ratio 0.34`.
+Hoy, y en los **seis** casos: `1.0 / 0.0 / 0.0 / 1.0` — **ningún paciente de ACS declara severidad de llegada**, que
+es el hallazgo que `FD-E4-05..20` ya había descrito y que esta causa confirma desde otro ángulo.
+
+**Lo que queda abierto.** Que la severidad de llegada de ACS valga cero en los seis casos es una **decisión clínica**
+(la `D0` propuesta), no un defecto de estas pruebas, y no se tocó.
+
+## TD-883 — La rodilla de congestión por precarga es una decisión de un solo paciente
+
+**Tres pruebas de `test_phase5_congestion_study.py` se quedan rojas a propósito**, porque lo que dicen es correcto y
+medirlo de nuevo lo confirma: `susceptible_cases == []`,
+`so_the_knee_is_a_one_patient_decision == False` y el déficit vale 0 en los 25 casos anclables. A 1 500, 2 000 y
+3 000 mL el volumen escribe 0,012 / 0,018 / 0,029 frente a 0,136 de la enfermedad. Es la misma frontera que
+`docs/PHASE5_SEVENTH_FAMILY.md` declaró y no se reabre aquí.
+
+## TD-884 · TD-885 — Los censos de `test_coord_d1` y su analista, movidos con su causa
+
+Cuatro cifras fijadas se mueven declarando qué entró: la composición máxima coincide con `derive` en 62 minutos (era
+48), 109 registros sellados nombran `gi_bleed` (103) y 33 de ellos llevan frecuencia respiratoria (28), y los minutos
+de carga compensada pasan de 120 a 480 sobre 8 corridas en vez de 2. Las dos afirmaciones que importan **no se
+movieron**: siguen siendo 3 registros con 480 valores en riesgo. El linaje de `test_e5` queda atado a
+`CORE_LINEAGE[-1].version_id` en vez de nombrar la Enmienda 5.
+
+## TD-886 — El tramo del lactato de `test_management_causality::test_c8`
+
+**Se queda roja a propósito.** Sólo falla ese tramo, y por la causa de `TD-882`: los **seis** pacientes de ACS
+declaran `arrival_lactate_excess 0,0`, `arrival_oxygen_debt 0,0`, `arrival_delivery_ratio 1,0` y `pump_reserve 1,0`.
+La afirmación causal que la prueba hace sobre el lactato de llegada era cierta de la sonda sintética y no lo es de los
+pacientes. Qué severidad de llegada declara cada caso de ACS es decisión clínica pendiente.
+
+## TD-887 — Los seis módulos raíz que entraron después de la declaración del 2026-12-27
+
+El conteo de módulos raíz de `test_phase3_tone_review_records::test_c2` pasa de 316 a 322, con los seis **declarados
+por nombre** (medidos contra `5766551392df3771d617010405f9a25200b1d8f2`, son exactamente la diferencia):
+`case_opportunity_blueprint.py`, `case_workshop_anchoring.py`, `curricular_framework_screen.py`,
+`curricular_source_verification.py`, `runtime_respiratory_view.py`, `synthetic_case_generator.py`. Es el patrón que
+`TD-180` y `TD-498` fijaron para ese conteo, que mide el código que generó un registro sellado del 2026-11-18.
+
+## TD-888 — El registro sellado del paquete de tono ya no se reproduce
+
+**Dos pruebas se quedan rojas a propósito** (`test_phase3_tone_review_records::test_c3` y `test_c3b`), y lo que dicen
+es correcto. Medido campo a campo: de los cinco escenarios de
+`docs/revision/PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json`, **cuatro reproducen sin una sola diferencia** y en
+el quinto —`ACS`— el arribo, la línea de tiempo y todo lo demás son idénticos; lo único que diverge es la serie de
+presión del núcleo común, que al minuto 3 da 103/66 (PAM 78) donde el registro guarda 104/66 (PAM 79). La causa es la
+de `TD-882`: la `sbp` 104 de la referencia fija coincidía con la de `acs_70f_left_main`.
+
+**Esa cifra va como medición y no como equivalencia:** que la diferencia sea de 1 mmHg no dice nada sobre si el
+escenario sigue significando lo mismo, y no se afirma. El registro lleva atada la revisión humana multiescenario que
+`FD-TONE-RATIFY-01..09` ratificó, así que **no se reescribe**: una representación nueva es un **sucesor**, y
+escribirlo —con qué revisión humana queda ligado, y si la de 2026-11-18 se transfiere— es **decisión docente**.
+
+## TD-889 — La fuente del potasio, unificada, y seis pruebas apoyadas en la lectura defectuosa
+
+**Causa compartida, reparada.** `335f022d` (`TD-590`, punto 1 del mandato del 2026-12-29) encontró que
+`potassium_state` miraba `engine.bradycardia.potassium` —los parámetros del motor— y por eso llamaba «desconocido» a
+un potasio que el caso declara en `investigations.basic_labs.result.potassium_mmol_l`, el dato del paciente. Desde esa
+reparación los **cuatro** casos declaran su potasio (4,4 · 4,8 · 4,2 · 7,6) y ninguno queda en `K_UNKNOWN`, así que
+las cinco pruebas de `test_phase6_membrane_excitability.py` y `test_b2` de `test_phase6_bradycardia_family.py` usaban
+`bradycardia_ccb_68m` como «el caso sin potasio», que era exactamente la lectura defectuosa.
+
+La distinción que el mandato del 2026-12-28 exige conservar —que lo desconocido no es lo normal, que la vía del
+potasio no se lee sin entrada y que no se sustituye por el neutro de 4,2— **no se afloja**: se ejercita sobre la
+**variante de prueba derivada en memoria** que esa misma reparación dejó hecha (`knowledge_state.probe_variant` con
+`PROBE_WITHHELD`, que cerró `TD-591`), recorriendo la misma `potassium_state` y la misma `conduction_reading`, sin
+parchear la función que se mide y sin tocar el banco. `test_a2` toma la sonda de `bradycardia_bb_54f`, que declara
+4,2 —**exactamente** el valor neutro—, porque si la capa sustituyera no se notaría la diferencia en ningún otro caso.
+
+## TD-890 — «Declarar potasio» significa hoy dos cosas que no concuerdan
+
+**Residuo medido de `TD-889`, no reparado.** `cases_that_declare_potassium()` y `declared_potassium(engine)` siguen
+leyendo los **parámetros del motor** y devuelven `('bradycardia_hyperk_63m',)`, mientras `potassium_state` y
+`writers_for` leen el **dato del paciente** y devuelven los cuatro. Las dos respuestas son correctas para su pregunta,
+pero el nombre `cases_that_declare_potassium` no dice cuál contesta, y `test_b1` sigue verde afirmando el sentido del
+motor con un nombre que suena al del paciente. Unificar el nombre, o partirlo en dos, es **decisión pendiente**.
+
+## TD-891 · TD-892 — «Esta etapa no tocó nada», medido desde un commit anterior a dos enmiendas
+
+**Causa compartida, seis fallas en cuatro archivos y bajo cuatro mensajes distintos.** Las guardas de
+`test_perfusion_grant`, `test_perfusion_authority_domain` y `test_phase10_bleeding_kinetics` miden **todo** lo que
+cambió desde un commit fijo, y ese commit es anterior a las Enmiendas 6 y 7 y a nueve líneas más: lo que ven es el
+trabajo autorizado de después y no el de su propia etapa. Repuntarlas no es aflojarlas, y es el patrón que
+`test_perfusion_grant::test_r3` ya había aplicado el 2026-12-30 por esta misma razón.
+
+Cada una pasa a medir lo que de verdad protege, en partes: `family_parser.py`, `active_order_context.py`,
+`clinical_cases.py`, `family_engine.py`, `cognitive_generator.py`, `validation/` y `development_trajectory.py` siguen
+**byte a byte** (0 rutas); toda ruta de `clinical_core/` la declara un miembro del linaje; `docs/revision/` **sólo
+creció** —7 añadidos, 0 borrados, 4 modificados y los cuatro explicados: el registro de la Enmienda 7 lo declara el
+linaje, el índice se recomputa por contrato, y `PAQUETE_REGRESO_2026-12-27.md` y
+`RUNBOOK_DESPLIEGUE_DEMO_ESTABLE.md` **no son registros sellados**, no están en el índice—; y en los cinco módulos de
+la capa de ejecución no se quitó ni se cambió una sola línea que no sea el literal del digesto que movieron las
+re-ligaciones (`app.py` +40 y 0 quitadas, `runtime_authority_pair.py` +18 y 1, `runtime_shadow.py` +117 y 1, los otros
+dos sin cambio). **La distinción entre añadir y tocar es la que repone la mordida.**
+
+**Lo que queda abierto.** Una guarda que dice «esta etapa» y mide «desde un commit» vuelve a quedarse obsoleta en la
+etapa siguiente. Medir el diff de **los commits de la propia línea** exigiría que la prueba conociera su rango, que es
+un cambio de diseño del arnés: **no se hizo**.
+
+## TD-893 · TD-894 — El censo del núcleo y la cabeza del linaje, derivados
+
+`test_phase5_sixth_family::test_c3` fijaba 150 fuentes de `clinical_core/`. Se **deriva**: toda fuente de más la tiene
+que declarar un miembro del linaje como suya, y son las cuatro de las Enmiendas 6 y 7 (`amendment_6`, `conduction`,
+`amendment_7`, `arrival_consciousness`), así que `150 + 4 = 154`, y una fuente que nadie declare —de más o de menos—
+la pone roja nombrándola. `test_phase3_prior_state_reach::test_a2` y `test_phase5_measured::test_p5_m09` clavaban
+`PHASE2_AMENDMENT_5` y quedan atadas a `rs.CORE_LINEAGE[-1].version_id`, que es lo que la segunda dice en su propio
+nombre.
+
+## TD-895 — El documento de trayectorias y su huella se mueven al abrir una enmienda
+
+`docs/PHASE3_CASE_TRAJECTORIES.md` estaba desincronizado y se **regeneró con su propio escritor**
+(`python3.11 test_case_trajectories.py`), nunca a mano. Cambió **una** medición y está dicha: la vía certificada
+vuelve a no abrir por `phase2_digest`, porque el núcleo activo es la Enmienda 7 y es `CANDIDATE`. No es una
+trayectoria distinta ni una medición clínica —`test_d1_control` comprueba que el documento sigue llevando el primer
+turno real de GI, 88 → 98 mmHg y el relleno de 5 a 5,2 s—, así que la huella se movió con el valor anterior al lado.
+
+**Lo que queda abierto.** El documento y su huella **se mueven solas** cada vez que se abre o se certifica una
+enmienda, y volverán a moverse cuando la Enmienda 7 se certifique. Eso es fragilidad de la huella, no de la
+trayectoria: sacar el estado de la compuerta del texto que se compara byte a byte es **decisión de proceso**.
+
+## TD-896 — La condición de linaje de la compuerta, afirmada en vez de leída
+
+**Causa compartida, tres pruebas en tres archivos.** `phase2_digest` se cumple cuando el núcleo activo está
+**certificado** y no se cumple cuando es un candidato. Hoy la Enmienda 7 está abierta y es `CANDIDATE`, así que falla
+**por diseño**: `FD-A7` dice que abrir la enmienda detuvo la autoridad viva de presión de GI y que las tres
+concesiones se re-ligaron «sin tocar la condición `certified` de la compuerta». Afirmar «`phase2_digest` no falla»
+era afirmar que no hay ninguna enmienda abierta, que no es lo que ninguna de las tres protege.
+
+Las tres leen ahora esa condición: `test_phase3_case_trajectories::test_p3` mide lo que la **configuración** pierde
+restando las dos lecturas de la compuerta —exactamente las cuatro banderas, ni una más— y exige que la condición del
+linaje sea la **misma** en las dos; `test_phase3_competency_e2e::test_l5` exige que con la configuración de desarrollo
+la **única** condición que puede faltar sea la del linaje; y `test_phase3_integration_map::test_m3`, que lee el linaje
+real, comprueba que el núcleo activo es la cabeza que el linaje declara, que recalcula, que el cierre histórico
+verifica y que las dos lecturas **coinciden**. De paso quedó medido que `MEASURED` se calcula **al importar**, antes
+de que exista la vista previa, así que leer el linaje en vivo dentro de la prueba daba la respuesta de la otra
+configuración: es el mismo fenómeno que `test_phase3_prior_state_reach::test_a2` documenta.
+
+## TD-897 · TD-898 — El contrato del código generador, que la propia API escribe y no estaba aplicado
+
+`historical_records.same_generating_code` lo dice en su propio docstring: «ONLY then may a regeneration be compared
+with it: under other code the stored record is evidence of what the OTHER code produced, **and a difference is not a
+defect of either**». Dos pruebas comparaban sin comprobarlo.
+
+- `test_case_workshop_anchoring::test_a1`: medido campo a campo, el **contenido** del registro se reproduce exacto; lo
+  único que difiere es la huella del código generador, y de sus dos piezas la que se movió es
+  `phase5_families/arrival.py`, **otra vez por `TD-597`**. Es el noveno archivo de esa causa, y el agrupamiento por
+  mensaje no podía verlo porque aquí se manifiesta como una huella y no como una cifra.
+- `test_trajectory_package::test_a1`: el registro almacenado sigue íntegro y bien fijado —`test_a2` pasa—; lo que
+  cambió es el **material de origen**, porque `docs/PHASE11_CLINICAL_DIRECTIONS.md` ganó dos decisiones (`C-D25` y
+  `C-D27`) el 2026-12-30, así que el constructor produce 15 filas donde el registro guarda 13.
+
+Las dos aplican el contrato y quedan **más estrictas**: con el mismo código, igualdad total; con otro código,
+igualdad exacta del contenido y —en el paquete— que lo almacenado siga siendo un **subconjunto exacto**, ninguna fila
+modificada y ninguna perdida, con lo añadido nombrado.
+
+**Lo que queda abierto.** Escribir el **sucesor** de los dos registros es lo que el contrato pide a continuación, y no
+se hizo: los dos están indexados, y un sucesor es un registro nuevo con su entrada en el índice. **Decisión
+pendiente.**
+
+## TD-899 — La quinta delta declarada del registro del par dormido
+
+Nueve módulos más nombran `mental_status` —`candidate_lab/bedside.py`, `candidate_lab/session.py` y siete arneses— y
+uno de ellos es sólo texto, así que los tres contadores del censo sintáctico van de +4/+7 a +8/+17 con uno más de sólo
+texto, en el patrón que ese archivo ya trae cuatro veces. **Lo que importa está medido y no se movió:** la
+clasificación es byte por byte la del registro (`table`, `routed`, `by_mechanism`, `common_view_readers`,
+`unrouted_consequential`) y `executable_readers` sigue en **32**.
+
+## TD-900 — El silencio dejó de conservar evidencia, y dos frases escritas a mano lo contradecían
+
+`test_phase3_faculty_case_package::test_d3`: dos mediciones cambiaron y están dichas. (1) La lectura del curso con el
+residente **en silencio** pasó de 1 observado y 2 «el encuentro ofreció la ocasión y el registro no guarda nada ahí» a
+**0 y 3**: el comportamiento que se conservaba por `action.orders` dejó de conservarse. (2) El ejemplo citado en la
+sección 7 es otro, porque el curso de origen lleva otro razonamiento expresado.
+
+El documento se regeneró con su propio escritor, y la regeneración destapó **dos defectos de prosa** que sólo
+aparecen en estados que no existían la última vez que se generó: el inciso «—el que se ve en las órdenes—» estaba
+escrito a mano y nombraba a **uno**, contradiciendo al número que acompañaba (pasa a depender del número); y la
+condición que falta se imprimía por su **nombre interno** (`phase2_digest`) en el **cuerpo** del documento, que lee
+una persona docente, y `test_l1` lo refusa con razón (pasa a decirse en castellano, y una condición que no sepamos
+nombrar así se dice «una condición de la vía certificada» y nunca con su identificador).
+
+**Lo que queda abierto.** **Por qué** el silencio perdió esa evidencia está **medido y no rastreado a su origen**. Es
+la pregunta que `TD-250` dejó abierta desde el otro lado —allí la degeneración era que tres comportamientos quedaban
+observados con nada expresado— y conviene leerlas juntas. **No se reparó, a propósito.**
+
+## TD-901 — El documento de la cola de familias está escrito a mano con su huella pinchada dentro
+
+**`test_phase12_families::test_i2` se queda roja**, y cerrarla no era decisión de este encargo. Medidas una a una, las
+**cinco** cifras de cabecera que la prueba comprueba siguen coincidiendo exactamente —19 publicables y 12 rechazados,
+18 arribos autorizados con error 0,000 mmHg, 29 casos anclables, 33 módulos raíz y 13 que los ejecutan—. Lo único que
+diverge es la huella: el documento lleva `64f3da88…` y la medición de hoy da `8e8d4d44…`.
+
+**Por qué no se cierra aquí:** `test_phase12_families_analysis` **no tiene escritor**, así que
+`docs/PHASE12_FAMILIES.md` está escrito **a mano** con la huella dentro. No es un «documento generado
+desincronizado», que se regeneraría con su propio escritor: cerrarla exige **editar a mano un documento publicado**,
+que es otra clase de decisión. Y la huella cubre 17 bloques mientras el documento publica sólo algunos, así que la
+divergencia está en un bloque que el documento **no muestra**; cuál, no está medido —haría falta correr el análisis
+sobre el árbol de entonces—.
+
+## TD-902 — Tres claves repetidas en el catálogo de traducción
+
+**Defecto real, reparado.** `report_language.py` repetía `'Programme'`, `'Competency'` y el aviso de los dos
+encuentros abiertos en un diccionario de 1 511 entradas. Medido: los tres pares traducen a lo mismo, así que **hoy no
+cambia ninguna pantalla**; lo que habría cambiado es mañana, porque la última gana en silencio, y para eso existe el
+guardián. Se elimina la repetida y rige la primera; comprobado después de editar que las tres traducciones siguen en
+la tabla y que las 801 pruebas de los 21 archivos de idioma pasan.
+
+## TD-903 — Una palabra que se escribe igual en los dos idiomas
+
+`test_the_documents_speak_the_readers_language` daba por no traducida la entrada `'no'`. No es un marcador de
+posición: es la respuesta que `case_workshop_screen` pide junto a `'yes'` —que sí cambia, a `'sí'`— y en castellano se
+escribe «no». Queda **una** excepción declarada por nombre (`report_language.IDENTICAL_IN_SPANISH`), con el guardián
+intacto para cualquier entrada idéntica que nadie haya declarado, un tope de cuatro y la comprobación de que no sobra
+ninguna.
+
+## TD-904 — El registro de adaptadores de dominio, el único mutable de módulo que sí se escribe
+
+`test_phase3_stop_concurrency::test_c8` afirmaba que la capa no tiene ningún mutable de módulo que una sesión escriba,
+y `fb6703c9` (P10-01/02) añadió `_DOMAIN_ADAPTERS`, que **sí** se escribe. No es estado de **sesión**, que es lo que
+la prueba protege, y ahora se **exige** en vez de suponerse: es una ranura de cableado cuyos únicos escritores son
+`register_domain_adapter` y `clear_domain_adapters` —comprobado por AST, atribuyendo cada escritura a su función
+envolvente— y ningún módulo raíz de la aplicación la nombra, comprobado leyendo los módulos raíz.
+
+**Lo que queda abierto.** En un solo proceso, un registro de proceso **es** estado compartido entre sesiones aunque lo
+rellene el cableado: hoy no lo rellena nadie en la aplicación, y por eso no muerde. Si alguna vez un adaptador de
+dominio se registrara en tiempo de ejecución, la pregunta vuelve. **Declarado, no resuelto.**
+
+## TD-905 — Dos valores de reserva numéricos, y una prohibición demasiado ancha que los tapaba
+
+**Defecto real, reparado.** `runtime_shadow_families.py` tenía dos `getattr(..., 0.0)` —sobre
+`arrival_lactate_excess` y sobre `lactate` del ancla— que leían **cero** donde el ancla no tuviera el campo, que es
+exactamente inventar una magnitud. Medido sobre los 15 casos de los 6 adaptadores: ninguno carece de ninguno de los
+dos, así que las reservas eran **código muerto** y quitarlas no cambia una sola cifra de ningún paciente.
+
+Y la guarda que debía cazarlos prohibía **todo** `getattr` de tres argumentos: de los 20 que hay, 18 tienen por
+reserva `None`, `False` o una colección vacía, que no pueden pasar por una medición. Esa prohibición demasiado ancha
+es la que los tapaba. La regla pasa a ser la del nombre de la prueba —un valor de reserva que **pueda pasar por una
+medición**— con su control positivo.
+
+## TD-906 · TD-907 · TD-908 — Un número de línea, un patrón de archivo y un trozo de código
+
+Tres afirmaciones escritas contra una forma del árbol que cambió, las tres medidas ahora en vez de leídas de un
+literal: `test_circulatory_arrest_transition` fijaba `derived.py:1994` para la única línea que apaga el pulso, que las
+inserciones de las Enmiendas 6 y 7 empujaron a la 2025 (se deriva el archivo y se añade, por AST, que esa línea está
+dentro de la rama de pulso ausente); `test_phase3_bleed_rate_scale::test_i1` y `test_phase3_joint_feasibility::test_h1`
+prohibían cualquier `*V2*` en `docs/revision/` para decir «no se fabricó un candidato V2 de FR-G», y el único que
+existe es `PHASE13_HUMAN_REVIEW_PACKAGE_V2.json`, de otra línea (se declara por nombre y por tipo, y la protección de
+fondo —`fr_g_v2_candidate["generated"] is False`, que mide— no se tocó); y
+`test_phase3_gi_authority_readiness` exigía el texto `tuple(self.domain) == AUTHORITY_DOMAIN`, que P10-01 reescribió
+(la especificidad de presión se **mide** en las dos direcciones).
+
+## TD-909 · TD-910 — Dos censos de lectores, declarados por módulo y por fila
+
+El censo de módulos que nombran la palabra gana tres diferencias con el registro sellado, declaradas porque el
+registro no se reescribe: `synthetic_case_generator.py` con 6 sitios —que la nombra para **componer** el arribo de un
+caso candidato sintético, no para leer el de un encuentro vivo, y ese caso no es alcanzable desde ninguna pantalla—,
+`runtime_shadow_families.py` de 3 a 8 por los lectores de sólo lectura de P11-01 y P13-07, y `app.py` con los +2 ya
+declarados. El inventario de `test_phase3_gi_preauthority_review` se comparaba como una **lista entera escrita a
+mano**: seis módulos nuevos aparecen hoy y en `phase5_families/arrival.py` desaparecieron dos filas porque la lectura
+**se mudó** a la capa de sombra —`anchors_of_truth` y `refusals_of_truth` siguen existiendo pero ya no nombran la
+palabra—, lo cual se comprueba en vez de suponerse. **En los dos, `executable_readers_of_the_live_observable` sigue
+en 32 y la tabla por clase es la misma.**
+
+## TD-911 · TD-912 · TD-913 — La concesión viva, un registro homónimo y una pantalla aislada
+
+`gi_pilot.py` nombraba la concesión V7 de norepinefrina y la viva es la **V11**, re-ligada por las Enmiendas 6 y 7
+(re-ligado puro de linaje). `test_unregistered_adapters_analysis::test_e1` contaba como lector del registro de la
+sombra a `runtime_authority.py`, por la subcadena «ADAPTERS»: lo que ese módulo tiene es `_DOMAIN_ADAPTERS`, **otro
+registro** (se busca el identificador, con su control). Y
+`test_phase5_second_specialty_readiness::test_c1` exigía que el taller dijera que el esqueleto **se ancla**, y el
+taller ya no lo dice porque al cerrarse el aislamiento dejó de importar el núcleo común: lo que la prueba afirma —que
+el taller no espera a la verificación del documento— se comprueba mejor exigiendo que entre las razones del «no
+contesta» **no** esté el estado del documento ni nada curricular.
+
+## TD-914 — La derivación de censos no veía el ayudante compartido
+
+**Defecto real, reparado.** La promesa de la capa de censos —«la lista de qué correr se deriva del texto de las
+propias pruebas para que un censo nuevo entre solo»— estaba **rota** para 17 archivos: `PATRONES_DE_CENSO` sólo
+reconocía el glob escrito a mano, y `test_clinical_core_systemic_stress.py` recorre el árbol con
+`test_tree_sources.python_files(...)`. Por eso la derivación no lo veía y la ronda 3 de la Enmienda 5 lo encontró rojo
+tarde y caro, que es justo lo que esa capa existe para evitar. Con el ayudante la lista pasa de 39 a 50 de 958
+archivos, muy por debajo del techo de un tercio que `test_o4` exige.
+
+## TD-915 — El fichero congelado describe el entorno de referencia, no cualquier contenedor
+
+**`test_verificacion_executor::test_n4` se queda roja fuera del entorno de referencia.** Medido en este contenedor: 19
+paquetes declaran una versión más nueva que la fijada —`altair` 6.4.0 por 6.3.0, `markdown-it-py` 4.4.0 por 4.3.0,
+`cryptography`, y así—. `requirements-lock.txt` dice de sí mismo que se generó **desde** el entorno de referencia
+(Ubuntu 24.04.5, glibc 2.39, CPython 3.11.18) y que existe para que dos corridas de la misma certificación instalen lo
+mismo. Volver a congelarlo con los números de cualquier máquina cambiaría lo que instala **toda** certificación
+exacta: es una **decisión sobre el entorno de referencia y sus dependencias**, no la reparación de una prueba.
+
+## TD-916 — La alarma del runbook de la demostración disparó
+
+**`test_deployment_runbook::test_g1` se queda roja a propósito**, y su propio docstring dice por qué: se pone roja si
+los cinco archivos que el runbook cita divergen entre `demo-estable` y la cabeza de desarrollo. Cuatro siguen byte a
+byte y **`app.py` divergió** —102 líneas añadidas y 4 cambiadas desde `b3c9c58`—. Silenciarla sería desactivar el
+aviso. Si `demo-estable` se vuelve a desplegar desde la cabeza de hoy, o si el runbook pasa a describir otra cosa, es
+**decisión docente y de despliegue**, y `CLAUDE.md` deja `demo-estable` y su despliegue expresamente fuera de alcance.
+
+## TD-917 — El botón de la casilla de encuadre, sin clasificar
+
+El inventario de lo que un residente puede pulsar en el espacio de trabajo
+(`test_phase3_stop_page::test_t3`) dice en su propio docstring que **un botón nuevo falla ahí hasta que se clasifica**:
+o está gated —puede mover o alterar el encuentro— o se declara de sólo lectura, de salida de la sesión, o inocuo. El
+`Save` de la **casilla del encuadre** (la que pregunta qué hizo el residente del material que se le dio, entrada con
+`MRS_FRAMING_CAPTURE`) no estaba clasificado. Se clasifica, y la clasificación está **medida y no declarada**: por AST,
+su `form_submit_button` cae dentro de la **misma** región gated por `not _authority_stopped` que la casilla
+retrospectiva, así que una sesión detenida no la dibuja nunca; además sólo se dibuja con la compuerta abierta, apagada
+por omisión, y lo que guarda son las palabras del residente con su minuto y su procedencia: no mueve el reloj, no
+retiene una orden y no puntúa. De paso, la prueba gana la comprobación de que **las dos** casillas de captura siguen
+dentro de una región que el paro deja de dibujar: si alguna saliera, se pone roja aunque su etiqueta siguiera
+declarada.
