@@ -1,0 +1,260 @@
+{
+  "classes": {
+    "DERIVADO_DE_ENTRADAS_DECLARADAS": "su entrada es un conjunto declarado y no el arbol; se regenera cuando su generador o ese conjunto cambian",
+    "INDICADOR_DINAMICO": "su entrada es el repositorio tal como esta hoy, asi que no tiene un valor fijo y DEBE regenerarse cuando su fuente cambia",
+    "MEDICION_SELLADA": "sus bytes estan fijados fuera del documento y su guarda acota la diferencia con el generador de hoy; NO se regenera, una representacion nueva es un registro sucesor"
+  },
+  "documents": {
+    "docs/PAQUETE_REVISION_CLINICA_HUMANA.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PAQUETE_REVISION_CLINICA_HUMANA.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "0c678bd8f2c5f559ae51907317e86fec2a3f4233f50e7bb9994c9f3d37f9753c",
+      "fuente": null,
+      "generador": "review_package.render.render_all",
+      "guarda": "test_review_package.py::test_a1_documento_byte_a_byte",
+      "por_que": "su entrada es el paquete de revision clinica humana, declarado"
+    },
+    "docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md": {
+      "bloque": "curricular_y_trace",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "MEDICION_SELLADA",
+      "documento": "docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "072248c7455cf11310454ea5e30fb468d5fe905654bbc9caa97c5f2ef60d747b",
+      "fuente": null,
+      "generador": "test_decision_reconciliation_analysis.render",
+      "guarda": "test_decision_reconciliation_successor.py::test_c1_el_antecesor_se_reconstruye_byte_a_byte_y_su_digesto_cuadra",
+      "por_que": "es el ANTECESOR de la reconciliacion: su SHA-256 esta fijado en `test_decision_reconciliation_successor_analysis.ANTECESOR_SHA256`, su guarda acota la diferencia con el generador de hoy linea por linea, y regenerarlo seria reescribir un registro"
+    },
+    "docs/PHASE12_GI_EFFECTIVE_MATRIX.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "INDICADOR_DINAMICO",
+      "documento": "docs/PHASE12_GI_EFFECTIVE_MATRIX.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "177ec5910feb508b3a7408455eba2155093d3fab5380e8014a89a86878f9b8c9",
+      "fuente": "el arbol de modulos del repositorio, de la linea que sea",
+      "generador": "test_phase12_gi_matrix_analysis.render",
+      "guarda": "test_phase12_gi_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado",
+      "por_que": "recorre los modulos raiz del arbol para medir el alcance de la matriz"
+    },
+    "docs/PHASE12_RECONCILIACION_SUCESORA.md": {
+      "bloque": "curricular_y_trace",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE12_RECONCILIACION_SUCESORA.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "b7f09639b73878f74546b80cb2b3ef2bf97da6d318c17d124723ae0be1b61763",
+      "fuente": null,
+      "generador": "test_decision_reconciliation_successor_analysis.render_sucesor",
+      "guarda": "test_decision_reconciliation_successor.py::test_g1_el_documento_publicado_es_el_que_produce_el_generador",
+      "por_que": "cuenta los encabezados de `docs/REGISTRO_DEUDA_TECNICA.md` y las entradas de `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`: por aqui entra `TD-867`"
+    },
+    "docs/PHASE13_CASE_WORKSHOP_EVOLUTION.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE13_CASE_WORKSHOP_EVOLUTION.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "a4f3d8a539eef2826871a7c2a75a8748134352823f56f2630559de55801bc348",
+      "fuente": null,
+      "generador": "test_phase5_case_workshop_evolution.render_all",
+      "guarda": "test_phase5_case_workshop_evolution.py::test_e5_el_documento_publicado_es_el_que_esta_medicion_escribe",
+      "por_que": "su entrada es el taller de casos, declarado"
+    },
+    "docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md": {
+      "bloque": "curricular_y_trace",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE13_CURRICULAR_CAPTURE_BRIDGE.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "ff3ec6947bf2ba21556a5163eeb08384cefefc3a2bd139e8e71ce6ee36cd3a81",
+      "fuente": null,
+      "generador": "test_trace_capture_bridge_analysis.render_all",
+      "guarda": "test_trace_capture_bridge_analysis.py::test_a8_el_documento_publicado_es_el_que_esta_medicion_escribe",
+      "por_que": "su entrada es el puente de captura del Management Trace"
+    },
+    "docs/PHASE3_CASE_TRAJECTORIES.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE3_CASE_TRAJECTORIES.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "ccd826ad03d0091a2d36462864d06024c35a780e0181afdb82a1f0cbd96d9c9e",
+      "fuente": null,
+      "generador": "test_case_trajectories.render_all",
+      "guarda": "test_phase3_case_trajectories.py::test_d1_the_published_document_is_exactly_what_the_code_generates",
+      "por_que": "su entrada son las trayectorias de los casos candidatos, declaradas"
+    },
+    "docs/PHASE3_FACULTY_CASE_PACKAGE.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE3_FACULTY_CASE_PACKAGE.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "55c9e1caed9f33690631f68aa0fb5052d6c55afb7a2a3d0387bdb6937ad7315f",
+      "fuente": null,
+      "generador": "test_faculty_case_package.render_all",
+      "guarda": "test_phase3_faculty_case_package.py::test_d1_the_published_document_is_exactly_what_the_code_generates",
+      "por_que": "su entrada es el paquete de casos docente, declarado"
+    },
+    "docs/PHASE3_INTEGRATION_COST.md": {
+      "bloque": "censo_y_grafo",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "INDICADOR_DINAMICO",
+      "documento": "docs/PHASE3_INTEGRATION_COST.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "d4a2e182fbae1cb56d38bbfade8a98f07273c30767c2612e8e9145e6ef9d2d1c",
+      "fuente": "el arbol de modulos del repositorio, de la linea que sea",
+      "generador": "test_integration_cost_analysis.render_all",
+      "guarda": "test_integration_cost.py::test_k1_el_documento_es_byte_por_byte_lo_que_la_medida_produce",
+      "por_que": "mide el censo de modulos raiz y el grafo de llamadas del arbol entero"
+    },
+    "docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "INDICADOR_DINAMICO",
+      "documento": "docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "c8e1df3b654553e2d630aca384d7ae982c29f0ba55d191db3e8304c8ec121c0b",
+      "fuente": "el estado de certificacion del nucleo comun vivo",
+      "generador": "test_next_family_analysis.render_all",
+      "guarda": "test_next_family_opportunity.py::test_a1_the_published_document_is_exactly_what_the_code_generates",
+      "por_que": "publica el fallo que la sombra registra al abrirse, que NOMBRA al miembro activo del linaje y dice que es un candidato: promover la Enmienda 7 lo desincroniza"
+    },
+    "docs/PHASE3_PHYSIOLOGY_PROVENANCE.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "INDICADOR_DINAMICO",
+      "documento": "docs/PHASE3_PHYSIOLOGY_PROVENANCE.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "9eb586282dbb1a929e5deb0e8c7b04080f39ba36d36fe2654d2610ce8bcfd627",
+      "fuente": "el arbol de modulos del repositorio, de la linea que sea",
+      "generador": "test_physiology_provenance.render_all",
+      "guarda": "test_phase3_physiology_provenance.py::test_e1_the_published_document_is_exactly_what_the_code_generates",
+      "por_que": "publica `reader_census()`, que cuenta los modulos raiz de la aplicacion"
+    },
+    "docs/PHASE4_EDEMA_R1_04.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE4_EDEMA_R1_04.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "4a7c3258d11ce6dfb52ac126dd4826828ad5fe6e1fbfbc22539306f04dc14523",
+      "fuente": null,
+      "generador": "test_edema_r1_04_analysis.render_all",
+      "guarda": "test_phase4_edema_r1_04.py::test_a1_the_published_document_is_the_one_the_measurement_generates",
+      "por_que": "su entrada son los adaptadores de la familia del edema"
+    },
+    "docs/PHASE4_FAMILY_PRIORITIES.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE4_FAMILY_PRIORITIES.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "21e268030101ce30c29f9dbb5ca6b0ec9a270661316acfbab9eb4948fef955db",
+      "fuente": null,
+      "generador": "test_family_priorities_analysis.render_all",
+      "guarda": "test_phase4_family_priorities.py::test_a1_the_published_document_is_the_one_the_measurement_generates",
+      "por_que": "su entrada es el registro de adaptadores y el banco de casos, no el arbol. Su guarda NO estaba en ningun bloque: el bloque del censo solo contiene `test_integration_cost.py`, y esa es exactamente la falla que `TD-866` describe y que seguia abierta"
+    },
+    "docs/PHASE4_OPIOID_CONSOLIDATION.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE4_OPIOID_CONSOLIDATION.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "9e1ee1d051cf109616ef31cd7f1ff63821d427b0f975959f582c954164e84a27",
+      "fuente": null,
+      "generador": "test_opioid_review_set.render_all",
+      "guarda": "test_phase4_opioid_consolidation.py::test_f1_the_published_document_is_the_one_the_measurement_generates",
+      "por_que": "su entrada son las dieciocho trayectorias selladas del opioide"
+    },
+    "docs/PHASE4_R2_01_OPPORTUNITY.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE4_R2_01_OPPORTUNITY.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "9350b9dc4eeec70c13e1d13c506947a2798e9ad42c9ec90194cbedd7943b11f2",
+      "fuente": null,
+      "generador": "test_r2_01_opportunity_analysis.render_all",
+      "guarda": "test_phase4_r2_01_opportunity.py::test_a3_the_published_document_is_the_one_the_measurement_generates",
+      "por_que": "su entrada son las corridas de la oportunidad `R2-01`"
+    },
+    "docs/PHASE5_DOCUMENT_VERIFICATION_CHECKLIST.md": {
+      "bloque": "curricular_y_trace",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE5_DOCUMENT_VERIFICATION_CHECKLIST.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "21da20ee3dd20cfefb035eb8444c797e54de686196dc36a90e2a5631894ae84a",
+      "fuente": null,
+      "generador": "test_curricular_chain_analysis.render_all",
+      "guarda": "test_curricular_chain.py::test_the_published_checklist_is_the_one_render_all_produces",
+      "por_que": "su entrada son los documentos curriculares candidatos y su estado de verificacion"
+    },
+    "docs/PHASE5_ROUTING_PRIORITY.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE5_ROUTING_PRIORITY.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "4cbb07b3403d16a229ca03ee244a47c0e59137af2e483782fa4498fc7214ea7b",
+      "fuente": null,
+      "generador": "test_routing_priority.render_all",
+      "guarda": "test_phase5_routing_priority.py::test_d1_el_documento_publicado_es_el_que_su_funcion_genera",
+      "por_que": "su generador SI recorre el arbol, pero lo que mide no entra en el texto publicado: la sonda de crecimiento no lo mueve. Clasificarlo de dinamico por el `glob` habria sido suponer"
+    },
+    "docs/PHASE6_PROMOTION_MATRIX.md": {
+      "bloque": "documentos_generados",
+      "candidato": "df689769edc3e0684e7032ba2ccacb1208df52c7",
+      "clase": "DERIVADO_DE_ENTRADAS_DECLARADAS",
+      "documento": "docs/PHASE6_PROMOTION_MATRIX.md",
+      "fecha_de_la_medicion": "2026-12-31",
+      "file_sha256": "86eda1916e1f6db3960b1d6b2dd517a56827fadc2ee16dc3d22befe797de6989",
+      "fuente": null,
+      "generador": "test_phase6_promotion_matrix_analysis.render",
+      "guarda": "test_phase6_promotion_matrix.py::test_h1_el_documento_publicado_es_exactamente_el_generado",
+      "por_que": "su entrada son las familias y los mecanismos declarados de la matriz de promocion"
+    }
+  },
+  "how_the_classes_were_separated": {
+    "como": "se anade un modulo a la raiz, se regenera cada documento y se compara su digesto con el de antes; la sonda se borra y los generadores se recargan",
+    "medido_el": "2026-12-31",
+    "un_modulo_raiz_nuevo_mueve": [
+      "docs/PHASE12_GI_EFFECTIVE_MATRIX.md",
+      "docs/PHASE3_INTEGRATION_COST.md",
+      "docs/PHASE3_PHYSIOLOGY_PROVENANCE.md"
+    ],
+    "un_modulo_test_nuevo_mueve": []
+  },
+  "never_regenerated": [
+    "docs/PHASE10_RECONCILIACION_REGISTRO_UNICO.md"
+  ],
+  "on_promoting_an_amendment": {
+    "docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md": "publica el fallo `CoreLineageNotCertified` que la sombra registra al abrirse, con el NOMBRE del miembro activo y su estado `CANDIDATE`. Al promover, el fallo desaparece o cambia de texto y el documento queda desincronizado de su generador: hay que regenerarlo en el mismo cambio que promueve"
+  },
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "test_derived_documents_analysis.py": "4878469dc71d6f7ad5ed40febaaf77df5efc94543d932ba99675c6ab0079bb32"
+    },
+    "generating_code_fingerprint": "fe3968ebc691c40686c339ff70e0e029ca1f4d62ad6491163d1ea7a80c21bfc9",
+    "grant_id": null,
+    "record_id": "DERIVED_DOCUMENT_PROVENANCE_V1",
+    "record_schema_version": 1,
+    "source_data_digest": "f04557d73a516e3b5e4d2e45f35226cdd27069956b7ea800142d60900f9407ea",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "b71b2670b2fc1bfbee78b5248acf24157c4a4fdc00af0e6710a56abc68525237",
+  "regeneration_command": "python3.11 -c \"import test_derived_documents_analysis as d; print(d.regenerar_todos())\"",
+  "what_this_is": "La declaracion de procedencia de los documentos derivados del repositorio: que clase es cada uno, que lee su generador, donde vive su guarda byte a byte y, para los indicadores dinamicos, el candidato y la fecha de la medicion. Lo pide el mandato de cierre del 2026-12-31 (TD-868): «Los indicadores dinamicos deben declarar candidato, fecha, generador y procedencia».",
+  "what_this_is_not": "No es una medicion clinica, no aprueba nada, no amplia ninguna autoridad, no elige ningun parametro y no usa IA. No introduce ninguna tolerancia: una comparacion byte a byte sigue siendo byte a byte.",
+  "why_the_candidate_is_not_inside_the_document": "el texto que la guarda compara byte a byte tiene que ser funcion solo de la medicion: si llevara el commit, cambiaria en cada commit y la guarda no podria estar verde nunca. El candidato, la fecha, el generador y la procedencia van en el registro sellado `docs/revision/DERIVED_DOCUMENT_PROVENANCE.json`, que si puede nombrarlos, y la clase de cada documento se lee de este censo."
+}

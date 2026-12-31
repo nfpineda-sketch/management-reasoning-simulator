@@ -143,7 +143,19 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: `LEGACY_ENTRIES_DIGEST` no se movió y `index_problems()` sigue vacío.
 #: El valor anterior, el de esas mismas 165 entradas:
 #:     5c2a0da39cd9d97b34f27a687285f1210a74ad0a0b0f9195396e0449a4cd8a9c
-ALL_ENTRIES_DIGEST = "f01a6f1bf9c00f09dfeee2db9a00ee145a946a7638a5a98b3f51ebd13bd9ca88"
+#: *[2026-12-31, `TD-867`, `TD-868` y `TD-877`]* Se movió otra vez, y otra vez **declarando qué entró**: el índice
+#: pasó de 166 a **171** registros con **cinco** nuevos. Uno es la declaración de procedencia de los documentos
+#: derivados que el mandato pide de todo indicador dinámico (`DERIVED_DOCUMENT_PROVENANCE.json`,
+#: `DERIVED_DOCUMENT_PROVENANCE_V1`); los otros cuatro son los sucesores de las cifras que el censo de ACS dejó
+#: obsoletas (`PHASE14_SHARED_COORDINATES_FIGURES_SUCCESSOR.json`, `PHASE14_COMMON_MECHANISMS_FIGURES_SUCCESSOR.json`,
+#: `PHASE14_PHYSIOLOGY_DECISIONS_FIGURES_SUCCESSOR.json` y `PHASE14_MECHANISM_MATRIX_PROSE_SUCCESSOR.json`). Los cinco
+#: llevan `supersedes: null` por la misma razón que el de `TD-862`: su antecesor es **texto publicado**, no un registro
+#: indexado, y va nombrado dentro del cuerpo con sus valores literales. Ninguna entrada anterior se reescribió —el diff
+#: del índice es de **30 líneas añadidas y 0 quitadas**—, `LEGACY_ENTRIES_DIGEST` no se movió y `index_problems()`
+#: sigue vacío.
+#: El valor anterior, el de esas mismas 166 entradas:
+#:     f01a6f1bf9c00f09dfeee2db9a00ee145a946a7638a5a98b3f51ebd13bd9ca88
+ALL_ENTRIES_DIGEST = "9f9852f95bef4a2316b4212983bccd48c4053d1fdd3c1ed10707d7fb818932f9"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

@@ -85,6 +85,35 @@ Sin ella, la corrida mide la **etapa A** (que el candidato se rechaza) y cuenta 
 que no pueden correr: es decir, informa rojo por diseño. Con ella, mide la **etapa B**. Las dos son necesarias y
 **no son la misma corrida**.
 
+## 5bis. La etapa C, escrita: qué hay que regenerar al promover
+
+*[2026-12-31, `TD-868`. El mandato lo pide expreso: «Incluye expresamente la actualización de
+`docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md` cuando se promueva la Enmienda 7». Va **aquí**, en el runbook, y no en la
+memoria de nadie, porque la etapa C es la corrida que se hace **después** de promover y es el único momento en que
+esto se puede comprobar.]*
+
+**Por qué hace falta, medido y no supuesto.** `docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md` es un **indicador dinámico**
+cuya fuente es **el linaje del núcleo**: su generador consulta el soporte de tono común y hoy publica, literalmente,
+`ShadowFailure(… 'the live common core PHASE2_AMENDMENT_7 is not a certified member of the core lineage: CANDIDATE …')`.
+En el momento en que la Enmienda 7 deje de ser `CANDIDATE`, esa frase deja de ser cierta y el documento queda
+desincronizado de su generador **sin que nada lo toque**. No es una posibilidad teórica: la comprobación byte a byte
+que lo guarda (`test_phase3_next_family_opportunity.py`) se pondría roja en la etapa C.
+
+**El paso.** Tras promover, y **antes** de dar la etapa C por buena:
+
+```
+python3.11 -c "import test_derived_documents_analysis as d; print(d.al_promover())"   # dice qué regenerar y por qué
+python3.11 -c "import test_derived_documents_analysis as d; print(d.regenerar_todos())"
+```
+
+La lista no está escrita a mano: `al_promover()` la deriva del censo de documentos derivados, de modo que si algún día
+otro documento pasa a depender del linaje, aparece solo. `regenerar_todos()` **conserva** las mediciones selladas y
+**no** las reescribe, que es lo que separa este paso de una reescritura retrospectiva.
+
+**Lo que este paso NO es.** No promueve nada, no certifica nada y no autoriza la promoción: es lo que hay que hacer
+**si** una decisión docente la autoriza. Regenerar un indicador dinámico no es tocar un registro sellado, y la
+distinción está medida en `docs/PHASE14_VERIFICATION_BLOCKS.md` §3.
+
 ## 6. Lo que esta línea NO hizo
 
 No tocó ninguna de las 78 mediciones de autoridad; no tocó la compuerta, las concesiones, las instantáneas,

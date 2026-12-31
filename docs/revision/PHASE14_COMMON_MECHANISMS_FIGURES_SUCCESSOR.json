@@ -1,0 +1,150 @@
+{
+  "corrects_a_defective_measurement": true,
+  "debt": "TD-877",
+  "document": "docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md",
+  "figures_that_did_not_move": {
+    "convective_probe_positive": "29 puntos positivos, 1 corrida, 1 regla de reserva",
+    "exhaustion_undefined_minutes": "122",
+    "h1_unrepresentable_minutes": "488, con sus 8 corridas enteras",
+    "largest_gap_between_the_two_readers": "0,148061967",
+    "las_once_invariantes": "0 violaciones, 9 de mecanismo comun y 2 de enfermedad",
+    "lowest_cerebral_availability": "0,545937",
+    "lowest_nutritive_fraction": "0,979522543",
+    "regional_deficit_only": "0",
+    "worst_of_both_set_by_convective": "0 (la extremidad convectiva sigue muda)"
+  },
+  "is_a_new_integration": false,
+  "measured_on": {
+    "candidate": "df689769",
+    "core_version": "PHASE2_AMENDMENT_7",
+    "environment": "python3.11, sin red",
+    "how_the_figures_were_rechecked": "Recomprobadas sobre el arbol de hoy, no copiadas: la compuerta de fuente unica y la participacion causal se recalcularon en proceso (`sc.single_source_gate()` y `sc.causal_participation()`), y los arneses que recalculan cada cifra contra su pin corrieron en verde bajo la vista previa de certificacion.",
+    "lineage_status": "PHASE2_AMENDMENT_7 sigue CANDIDATE: este registro no la certifica ni la promueve",
+    "runtime_authority": false
+  },
+  "no_human_review_has_occurred": true,
+  "nothing_here_is_clinically_validated": true,
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "test_physiology_common_mechanisms_analysis.py": "80ddc89eb020a68ea4101997bd3759f54da6094b927a5c3f1a6ae9c28e2fee60"
+    },
+    "generating_code_fingerprint": "e01d936b4bf466172960cdab1ed848bbbe7647bf3466999e9aa84cdc4b8677cc",
+    "grant_id": null,
+    "record_id": "COMMON_MECHANISMS_FIGURES_SUCCESSOR_V1",
+    "record_schema_version": 1,
+    "source_data_digest": "fb2f06bffa2ef544683d318b94335f978867babd9f750dcd2b27258c700dae21",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "9c7b44c5d7e9d97bba773c4ed30bd1795a49d79a141f660813de50661f18209f",
+  "record_id": "COMMON_MECHANISMS_FIGURES_SUCCESSOR_V1",
+  "record_type": "PUBLISHED_FIGURES_SUCCESSOR",
+  "statement": "Las cifras de `docs/PHASE4_PHYSIOLOGY_COMMON_MECHANISMS.md` se midieron sobre 10 corridas y 610 minutos, y hoy el censo son 15 corridas y 915 minutos. Ninguna afirmacion ESTRUCTURAL de ese documento se cayo: lo que se movio son tamanos y lo que la sonda sintetica fingia.",
+  "superseded_figures": {
+    "acs_minutes_compensating_with_margin": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "is_now": 61,
+      "published": 0
+    },
+    "acs_quantities_exercised": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "con indice de entrega 1,0 y deuda 0,0 la familia no ejercita el deficit efectivo ni la carga reversible",
+      "is_now": 4,
+      "published": 6
+    },
+    "burdened_while_compensating_H0_and_H3": {
+      "cause": "1_el_censo_crecio",
+      "detail": "los 120 eran el edema y la embolia de 33 anos, 60 cada uno; hoy son OCHO corridas de 60 --esas dos y las seis de ACS, que con su propio arribo compensan con margen y que la sonda sintetica ponia en 0--. H1 y H2 siguen en 0, y H2 es LA ELEGIDA",
+      "is_now": 480,
+      "published": 120
+    },
+    "compensating_with_margin": {
+      "cause": "1_el_censo_crecio",
+      "detail": "366 + 61 por cada una de las seis corridas de ACS",
+      "is_now": 732,
+      "published": 366
+    },
+    "convective_probe_points": {
+      "cause": "1_el_censo_crecio",
+      "detail": "270 sondas por corrida; el 270 no cambio",
+      "is_now": 4050,
+      "published": 2700
+    },
+    "minutes": {
+      "cause": "1_el_censo_crecio",
+      "detail": "61 por corrida x 15; el 61 no cambio",
+      "is_now": 915,
+      "published": 610
+    },
+    "minutes_with_tone_above_arrival": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "eran 59 reales de la embolia de 61 anos + 59 de la sonda",
+      "is_now": 59,
+      "published": 118
+    },
+    "moved_delivery": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 661,
+      "published": 362
+    },
+    "moved_effective_deficit": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "BAJA aunque el censo crezca: 61 de los 242 los ponia la sonda",
+      "is_now": 181,
+      "published": 242
+    },
+    "moved_reversible_load": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "is_now": 178,
+      "published": 238
+    },
+    "moved_used_available_exhaustion": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 541,
+      "published": 242
+    },
+    "required_extraction_two_readers_differ": {
+      "cause": "1_el_censo_crecio",
+      "detail": "ramp_over_core 87 -> 170, core_over_ramp 273 -> 370; la mayor brecha no se movio",
+      "is_now": 540,
+      "published": 360
+    },
+    "runs": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 15,
+      "published": 10
+    },
+    "runs_where_k1_and_k3_differ": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 8,
+      "published": 3
+    },
+    "runs_where_k1_is_saturated": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "la afirmacion publicada «dos de las diez llegadas saturan K1» pasa a UNA de quince, y la que sale es la sonda sintetica: ningun paciente de ACS satura",
+      "is_now": 1,
+      "published": 2
+    },
+    "runs_with_tone_above_arrival": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "detail": "la que sale es la sonda sintetica, no una corrida de paciente",
+      "is_now": 1,
+      "published": 2
+    },
+    "w4_both_deficits": {
+      "cause": "2_el_arribo_de_esa_corrida_cambio",
+      "is_now": 181,
+      "published": 242
+    }
+  },
+  "the_antecedent_is_not_rewritten": "El documento publicado se queda donde esta, byte por byte. Un registro generado es inmutable y una representacion nueva es un registro SUCESOR que lo nombra (docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md, FD-RECORD-01 a FD-RECORD-04).",
+  "the_three_effects": {
+    "1_el_censo_crecio": "El adaptador de ACS declara los SEIS pacientes del banco en vez de uno (`TD-597`): las corridas pasan de 10 a 15 y los minutos de 610 a 915, con 61 por corrida invariante. Mueve TAMANOS.",
+    "2_el_arribo_de_esa_corrida_cambio": "Antes el adaptador devolvia una referencia fija de la Fase 2 --una sonda sintetica comprometida: `arrival_delivery_ratio` 0,34 · `arrival_oxygen_debt` 20,0 · `arrival_lactate_excess` 2,1 · `pump_reserve` 0,5-- y hoy devuelve el arribo del paciente, que declara 1,0 · 0,0 · 0,0 · 1,0. Por eso hay cifras que BAJAN aunque el censo crezca, y restringir hoy el censo NO las devuelve.",
+    "3_la_corrida_representante_cambio_de_paciente": "`mm.intervention_reach` toma `adapter.cases[0]`, que era `acs_70f_left_main` cuando el adaptador declaraba un caso y hoy es `acs_54m_inferior`. No es un conteo ni es la sonda: es OTRO PACIENTE. El anterior es el UNICO paciente del banco con reserva de bomba 0,5, o sea el atipico de su familia, y el de hoy es el ordinario: la lectura no es peor, es de otro paciente. Queda aparte como `TD-878`, y nadie lo habia nombrado: el triaje heredado nombro los dos primeros."
+  },
+  "what_it_is_not": "No es una decision, no aprueba ninguna magnitud, no certifica ni promueve la Enmienda 7 --sigue CANDIDATE--, no amplia ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en False), no toca fisiologia, el lector, `clinical_core/`, `validation/`, los baselines, las concesiones ni las instantaneas, y no usa IA.",
+  "why_it_is_not_a_new_integration": "El incremento de los censos NO es una integracion nueva: corresponde a corregir una medicion defectuosa --el adaptador de ACS leia una sonda sintetica en vez del arribo del paciente-- y a que el adaptador declare los seis pacientes que el banco ya tenia. Ninguna familia nueva entro, ninguna fisiologia se toco y ninguna autoridad se amplio."
+}

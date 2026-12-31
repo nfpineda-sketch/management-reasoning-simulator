@@ -1,0 +1,73 @@
+{
+  "corrects_a_defective_measurement": true,
+  "debt": "TD-877",
+  "document": "docs/PHASE3_MECHANISM_MATRIX.md",
+  "figures_that_did_not_move": {
+    "diecisiete_acoplamientos_declarados_y_once_que_disparan": "17 y 11",
+    "la_coordenada_compartida": "729 de 848 minutos con error maximo < 1e-4; `SHARED_COORDINATE` declara `re_measured_here: False`, o sea que es una cita de una medicion anterior y no una medicion de este censo"
+  },
+  "is_a_new_integration": false,
+  "measured_on": {
+    "candidate": "df689769",
+    "core_version": "PHASE2_AMENDMENT_7",
+    "environment": "python3.11, sin red",
+    "how_the_figures_were_rechecked": "Recomprobadas sobre el arbol de hoy, no copiadas: la compuerta de fuente unica y la participacion causal se recalcularon en proceso (`sc.single_source_gate()` y `sc.causal_participation()`), y los arneses que recalculan cada cifra contra su pin corrieron en verde bajo la vista previa de certificacion.",
+    "lineage_status": "PHASE2_AMENDMENT_7 sigue CANDIDATE: este registro no la certifica ni la promueve",
+    "runtime_authority": false
+  },
+  "no_human_review_has_occurred": true,
+  "nothing_here_is_clinically_validated": true,
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "test_mechanism_matrix_analysis.py": "d611dd998863f5f6fb760342fb51202f290986f024cf4fff8ab53f1c8b333fd2"
+    },
+    "generating_code_fingerprint": "8baf7ee993e513da438b020f162dcd71975b020752b40dbd64c313c1d7f28757",
+    "grant_id": null,
+    "record_id": "MECHANISM_MATRIX_PROSE_FIGURES_SUCCESSOR_V1",
+    "record_schema_version": 1,
+    "source_data_digest": "0f8dd336b0957cfc39e0992cabefb23dae7d8b9851fa6d7796de1e1697a967a2",
+    "source_snapshot_id": null,
+    "supersedes": null
+  },
+  "record_digest": "193d46095b8d23b51d8a8e13a2728b295259a77e900232c26ef0c8e743db31cf",
+  "record_id": "MECHANISM_MATRIX_PROSE_FIGURES_SUCCESSOR_V1",
+  "record_type": "PUBLISHED_FIGURES_SUCCESSOR",
+  "statement": "La PROSA de `docs/PHASE3_MECHANISM_MATRIX.md` dice «las diez corridas certificadas» y cita «182 rutas». Hoy son quince corridas y 225 rutas. Los PINES de codigo de ese mismo documento ya tienen su sucesor y este no los repite.",
+  "superseded_figures": {
+    "couplings_that_do_not_fire_in_any_run": {
+      "cause": "ninguna",
+      "detail": "el conteo no se movio, pero la frase «en ninguna de las diez corridas» ahora se lee sobre quince: la afirmacion es MAS fuerte, no mas debil",
+      "is_now": 6,
+      "published": 6
+    },
+    "routes_cited_from_the_shared_coordinates": {
+      "cause": "1_el_censo_crecio",
+      "detail": "es una CITA de `docs/PHASE3_SHARED_COORDINATES.md`, no una medicion de este documento; su sucesor es `SHARED_COORDINATES_FIGURES_SUCCESSOR_V1`",
+      "is_now": 225,
+      "published": 182
+    },
+    "runs_in_the_prose": {
+      "cause": "1_el_censo_crecio",
+      "is_now": 15,
+      "published": 10,
+      "where": "tres lugares: «ninguna de las diez corridas certificadas», «seis que no disparan en ninguna de las diez corridas» y «lo comprueba sobre 182 rutas en las diez corridas»"
+    }
+  },
+  "the_antecedent_is_not_rewritten": "El documento publicado se queda donde esta, byte por byte. Un registro generado es inmutable y una representacion nueva es un registro SUCESOR que lo nombra (docs/PHASE3_HISTORICAL_RECORD_VERSIONING.md, FD-RECORD-01 a FD-RECORD-04).",
+  "the_code_pins_already_have_a_successor": {
+    "covers": "las diez cifras de `test_mechanism_matrix_analysis.MEASURED` y de la invariancia, en dos clases: 2 de censo y 8 de representacion del arribo",
+    "generated_on": "2026-12-30",
+    "record": "docs/revision/PHASE12_MECHANISM_MATRIX_SUCCESSOR.json",
+    "record_id": "MECHANISM_MATRIX_MEASURED_V2",
+    "why_this_record_exists_anyway": "aquel sucede PINES DE CODIGO y este sucede las cifras del TEXTO publicado, que son otras: «las diez corridas» aparece tres veces en la prosa y no esta en ningun pin"
+  },
+  "the_three_effects": {
+    "1_el_censo_crecio": "El adaptador de ACS declara los SEIS pacientes del banco en vez de uno (`TD-597`): las corridas pasan de 10 a 15 y los minutos de 610 a 915, con 61 por corrida invariante. Mueve TAMANOS.",
+    "2_el_arribo_de_esa_corrida_cambio": "Antes el adaptador devolvia una referencia fija de la Fase 2 --una sonda sintetica comprometida: `arrival_delivery_ratio` 0,34 · `arrival_oxygen_debt` 20,0 · `arrival_lactate_excess` 2,1 · `pump_reserve` 0,5-- y hoy devuelve el arribo del paciente, que declara 1,0 · 0,0 · 0,0 · 1,0. Por eso hay cifras que BAJAN aunque el censo crezca, y restringir hoy el censo NO las devuelve.",
+    "3_la_corrida_representante_cambio_de_paciente": "`mm.intervention_reach` toma `adapter.cases[0]`, que era `acs_70f_left_main` cuando el adaptador declaraba un caso y hoy es `acs_54m_inferior`. No es un conteo ni es la sonda: es OTRO PACIENTE. El anterior es el UNICO paciente del banco con reserva de bomba 0,5, o sea el atipico de su familia, y el de hoy es el ordinario: la lectura no es peor, es de otro paciente. Queda aparte como `TD-878`, y nadie lo habia nombrado: el triaje heredado nombro los dos primeros."
+  },
+  "what_it_is_not": "No es una decision, no aprueba ninguna magnitud, no certifica ni promueve la Enmienda 7 --sigue CANDIDATE--, no amplia ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en False), no toca fisiologia, el lector, `clinical_core/`, `validation/`, los baselines, las concesiones ni las instantaneas, y no usa IA.",
+  "why_it_is_not_a_new_integration": "El incremento de los censos NO es una integracion nueva: corresponde a corregir una medicion defectuosa --el adaptador de ACS leia una sonda sintetica en vez del arribo del paciente-- y a que el adaptador declare los seis pacientes que el banco ya tenia. Ninguna familia nueva entro, ninguna fisiologia se toco y ninguna autoridad se amplio."
+}
