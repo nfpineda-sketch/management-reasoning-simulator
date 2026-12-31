@@ -182,8 +182,15 @@ ACS = {
     "finding": "the only certified mapping from a live encounter state to arrival anchors refuses every family but "
                "GI: FAMILY_CASE_PARAMETER_RULES holds no rule for ACS (P2D-8). The ACS reference returns the "
                "arrival of ONE authored case and does not read the encounter",
-    "case_parameters_with_no_live_rule": ["arrival_delivery_ratio", "arrival_lactate_excess", "arrival_oxygen_debt",
-                                          "intrinsic_sinus_rate", "pump_reserve"],
+    # `TD-1050` (2026-12-31): eran CINCO --["arrival_delivery_ratio", "arrival_lactate_excess",
+    # "arrival_oxygen_debt", "intrinsic_sinus_rate", "pump_reserve"]--, y hoy es UNO. Lo movió una reparación
+    # declarada y ajena, `TD-597` (`1e74fed4`, 2026-12-29): el adaptador de ACS declaraba **un** caso y le devolvía
+    # una referencia fija de la Fase 2 --cuya `sbp = 104` coincidía por azar con la de `acs_70f_left_main`, que es
+    # lo que tapaba el defecto--; desde la reparación cada uno de los seis pacientes de ACS ancla con SU propio
+    # arribo, así que cuatro de esos cinco parámetros ya salen del caso y dejan de ser sonda sintética. El hallazgo
+    # de fondo NO cambió y la prueba lo sigue exigiendo: no hay regla certificada que derive las anclas de ACS del
+    # estado VIVO del encuentro, y el adaptador sigue sin leerlo (anclas idénticas con y sin estado vivo).
+    "case_parameters_with_no_live_rule": ["intrinsic_sinus_rate"],
     "what_closing_it_needs": "a rule that derives those five case parameters from the live state of an ACS "
                              "encounter, for every ACS variant the engine authors: new clinical semantics. For the "
                              "single declared case alone, a guarded identity (use the reference only when the live "
@@ -607,7 +614,13 @@ MEASURED = {'region': {'opioid_35m': {'spo2_60_at_f0': 80.0,
                                   'TIME_WITHOUT_ACTION': True,
                                   'SAFETY': True}},
  'moved_state_channels': {'gi_bleed': ['D', 'V', 'sympathetic_drive'],
-                          'acs': ['D', 'L', 'P', 'T', 'sympathetic_drive'],
+                          # `TD-1050` (2026-12-31): ACS era ['D', 'L', 'P', 'T', 'sympathetic_drive'] y hoy mueve
+                          # tres. Misma causa medida que arriba (`TD-597`, `1e74fed4`): la referencia fija de la
+                          # Fase 2 llegaba con la entrega en 0,34 y 20,0 de deuda de oxígeno --era la referencia, no
+                          # el paciente--, y con ella se movían también los canales D y T. Con el arribo propio del
+                          # paciente no se mueven. Lo que la prueba de la matriz exige sigue cumpliéndose: 'L' está
+                          # entre los canales de ACS y 'P' no está entre los del edema.
+                          'acs': ['L', 'P', 'sympathetic_drive'],
                           'opioid': ['central_availability', 'sympathetic_drive'],
                           'pulmonary_edema': ['G', 'L', 'sympathetic_drive']}}
 # </measured>

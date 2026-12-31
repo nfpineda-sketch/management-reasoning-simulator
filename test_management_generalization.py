@@ -775,7 +775,11 @@ def test_p3_142_no_existing_certified_mapping_expresses_a_live_acs_arrival():
     assert fixed == adapter.anchors("acs_70f_left_main", fam.COMMITTED, {"family_state": {"baseline": {"sbp": 60.0}}})
     assert sorted(name for name, how in fixed.declared.items() if how == "synthetic_probe") == sorted(
         rec.ACS["case_parameters_with_no_live_rule"])
-    assert adapter.cases == ("acs_70f_left_main",) and adapter.live is False
+    # *[`TD-1050`, 2026-12-31: antes `adapter.cases == ("acs_70f_left_main",)`. `TD-597` (`1e74fed4`) reparó el
+    # adaptador y hoy declara los seis pacientes de ACS. Lo que mantiene a ACS fuera no es cuántos declare, sino que
+    # la familia **no está viva** y que el adaptador **no lee el encuentro** --las dos cosas se siguen exigiendo,
+    # aquí y en la igualdad de anclas con y sin estado vivo, arriba--.]*
+    assert adapter.cases and adapter.live is False
     assert "acs" not in rs.LIVE_FAMILIES and "ARRIVAL_MAPPING" in fam.ACS_LIVE_GAP
     assert rec.ACS["verdict"] == "ACS_ARRIVAL_MAPPING_REQUIRES_NEW_SEMANTICS"
     assert rec.ACS["offline_management_chain"] == mc.CAUSALLY_READY

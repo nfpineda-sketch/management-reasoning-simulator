@@ -162,7 +162,21 @@ def test_c8_acs_oxygen_acts_through_gas_exchange_and_gives_no_pump_benefit():
     assert mc.no_effect_before(with_o2["spo2"], plain["spo2"], 10)
     assert mc.direction(with_o2["spo2"], plain["spo2"], 120, better="higher")
     assert mc.direction(with_o2["delivery_rel"], plain["delivery_rel"], 120, better="higher")
-    assert mc.direction(with_o2["lactate"], plain["lactate"], 120, better="lower")
+    # *[`TD-1050`, 2026-12-31: aquí había `mc.direction(with_o2["lactate"], plain["lactate"], 120, better="lower")`,
+    # y dejó de ser cierto por una causa que se puede nombrar exactamente, no por una regresión de la vía. `TD-597`
+    # (`1e74fed4`, 2026-12-29) reparó el adaptador de ACS, que declaraba **un** caso y le devolvía una referencia fija
+    # de la Fase 2; desde la reparación este paciente ancla con SU propio arribo, y su arribo declara el lactato de
+    # llegada como la **basal del aclaramiento** (`arrival_lactate_excess = 0,0`, basal 3,1 = llegada 3,1), es decir
+    # que no hay exceso que aclarar. La referencia fija sí traía uno, y por eso el lactato bajaba. Lo que se exige
+    # ahora es lo que el modelo puede sostener: el lactato **no empeora** con oxígeno, y la razón por la que no puede
+    # mejorar se comprueba en el dato, no se supone. **Decisión clínica pendiente, nombrada y no tomada aquí**: si los
+    # seis casos de ACS deben declarar un exceso de lactato de llegada --declararlo exige elegir una magnitud por
+    # paciente--. La misma decisión aparece medida en `test_lactate_oxygen_decoupling`.]*
+    assert not mc.direction(with_o2["lactate"], plain["lactate"], 120, better="higher"), "no empeora"
+    from clinical_core import derived as _dv
+    anchors = _series("acs", "acs_70f_left_main", state={"family_state": {}})[1].anchors
+    assert float(anchors.arrival_lactate_excess) == 0.0
+    assert float(_dv.lactate_baseline(anchors)) == pytest.approx(float(anchors.lactate), abs=1e-9)
     # ningun beneficio de bomba: la presion NO sube con oxigeno
     assert not mc.direction(with_o2["sbp"], plain["sbp"], 120, better="higher")
     # y su huella en la presion es un orden de magnitud menor que la de la reperfusion

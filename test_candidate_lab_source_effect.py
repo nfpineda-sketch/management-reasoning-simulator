@@ -193,6 +193,18 @@ def test_b3_five_fields_do_not_separate_at_all_and_one_separates_below_the_round
         row = rows[key]
         assert row["separates_in_the_core"] is False, f"{key} separates and it was not expected to"
         assert row["the_reader_sees_a_difference"] is False
+        # *[`TD-1050`, 2026-12-31: `mental_status` sale de la comparación numérica y se exige por separado, abajo.
+        # Su clave del núcleo es `label:mental_status`: nombra la PALABRA, y la capa declarada publica el número que
+        # esa palabra traduce con otro nombre (`consciousness_level`), así que no hay serie de la etiqueta que
+        # comparar y su diferencia es `None`, no 0,0. Antes el bucle la incluía y exigía `difference == 0.0`, que
+        # pasaba cuando el campo era «no producido» y dejó de pasar cuando P13-05 lo convirtió en número del núcleo
+        # con la regla de etiqueta del heredado. Lo que la sección afirma --que el control no separa nada que el
+        # residente vea en estos cinco-- se sigue exigiendo para los cinco, y para éste con el enunciado que le
+        # corresponde.]*
+        if key == "mental_status":
+            assert row["difference"] is None and row["largest_absolute_difference"] is None
+            assert "WORD" in (row["nothing_to_compare_because"] or "")
+            continue
         assert row["difference"] == 0.0
         assert row["largest_absolute_difference"] is None
     assert sorted(effect["the_core_separates_but_the_reader_does_not_see_it_in"]) == sorted(
@@ -474,12 +486,22 @@ def test_g2_the_declared_fields_are_the_panels_plus_the_sources_own():
 
 
 def test_g3_the_quantity_of_each_field_is_derived_from_the_panel_and_not_a_second_table():
+    # *[`TD-1050`, 2026-12-31: antes se exigía `name == str(field.core).removeprefix(bedside.STATE_PREFIX)`, que
+    # escribía aquí el único prefijo que esta capa conocía. El laboratorio declara CUATRO --`state:`, `gas:`,
+    # `setting:` y `label:`-- y la resolución los lee ahora de `bedside`. Lo que la sección protege no cambia: el
+    # nombre sale del propio campo y no de una segunda tabla; por eso los prefijos se leen de allí también aquí, y
+    # la clave de etiqueta se exige aparte, porque NO nombra una cantidad publicada.]*
+    numericos = (bedside.STATE_PREFIX, bedside.GAS_PREFIX, bedside.SETTING_PREFIX)
     for field in bedside.FIELDS:
         name = source_effect._quantity_of(field)
-        if field.core is None:
+        if field.core is None or str(field.core).startswith(bedside.LABEL_PREFIX):
             assert name is None
-        else:
-            assert name == str(field.core).removeprefix(bedside.STATE_PREFIX)
+            continue
+        esperado = str(field.core)
+        for prefix in numericos:
+            esperado = esperado.removeprefix(prefix)
+        assert name == esperado
+    assert any(str(f.core or "").startswith(bedside.LABEL_PREFIX) for f in bedside.FIELDS), "sin campo de etiqueta la rama anterior no se ejercita"
 
 
 # == h · la página: los efectos se VEN, y una página que revienta es peor que una sección ausente ==================

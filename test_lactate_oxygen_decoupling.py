@@ -138,14 +138,29 @@ def test_la_reserva_es_la_misma_decision_de_F1_y_F2_y_no_un_defecto():
 
 # == 3 · la convención de autoría, que es lo que de verdad hace bajar el lactato ========================================
 
-def test_ocho_de_diez_declaran_el_lactato_de_llegada_como_exceso_que_aclara():
+def test_siete_de_quince_declaran_el_lactato_de_llegada_como_exceso_que_aclara():
+    """*[`TD-1050`, 2026-12-31: antes se llamaba «ocho de diez» y fijaba 10 corridas, 8 con exceso y 2 con basal, y
+    afirmaba que las dos de la convención basal eran **exactamente** las de hemorragia digestiva. Lo movió una
+    reparación declarada y ajena, `TD-597` (`1e74fed4`, 2026-12-29): el adaptador de ACS declaraba **un** caso y le
+    devolvía una referencia fija de la Fase 2 --cuya `sbp = 104` coincidía por azar con la de ese paciente--, y desde
+    la reparación declara los **seis**, cada uno anclando con su propio arribo. Medido hoy: 15 corridas, **7** con
+    exceso y **8** con basal, y las ocho de la convención basal son las dos de hemorragia digestiva **más las seis de
+    ACS**, que con su propio arribo no declaran ningún exceso de lactato de llegada --la referencia fija sí lo
+    traía--. Lo que esta prueba protege se comprueba igual y en el mismo sitio: la convención se LEE de las anclas
+    publicadas (`arrival_lactate_excess`), no se inventa, y las dos de hemorragia digestiva siguen en la basal.
+    **Decisión clínica pendiente, nombrada y no tomada aquí**: si los seis casos de ACS deben declarar un exceso de
+    lactato de llegada. Declararlo exige elegir una magnitud por paciente, que esta línea no inventa.]*"""
     filas = convencion_del_lactato()
-    assert len(filas) == 10
+    assert len(filas) == 15
     exceso = sorted(k for k, v in filas.items() if v["convention"] == CONVENCION_EXCESO)
     basal = sorted(k for k, v in filas.items() if v["convention"] == CONVENCION_BASAL)
-    assert len(exceso) == 8 and len(basal) == 2, (len(exceso), len(basal))
-    # Y las DOS que usan la otra convención son exactamente las de hemorragia digestiva.
-    assert basal == ["gi_bleed/gi_bleed_57m", "gi_bleed/gi_bleed_72f"], basal
+    assert len(exceso) == 7 and len(basal) == 8, (len(exceso), len(basal))
+    # Las dos de hemorragia digestiva siguen en la convención basal, que es lo que la sección mide; las otras seis
+    # son las de ACS, nombradas una por una para que un cambio futuro en ellas no pase inadvertido.
+    assert [k for k in basal if k.startswith("gi_bleed/")] == ["gi_bleed/gi_bleed_57m", "gi_bleed/gi_bleed_72f"]
+    assert [k for k in basal if not k.startswith("gi_bleed/")] == [
+        "acs/acs_48m_wellens", "acs/acs_52m_de_winter", "acs/acs_54m_inferior",
+        "acs/acs_61m_posterior", "acs/acs_66f_nonst", "acs/acs_70f_left_main"], basal
     # En las ocho el basal es el mismo 1,00: lo autorizado por encima de 1 se declara exceso. Se compara con
     # tolerancia porque el basal es una RESTA de dos flotantes autorizados y no un valor declarado.
     for k in exceso:

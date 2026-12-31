@@ -134,9 +134,14 @@ def test_p3l_139a_the_engine_authors_exactly_the_variants_the_adapter_certifies(
     import clinical_cases
     authored = tuple(variant["id"] for variant in clinical_cases.FAMILIES["opioid"]["variants"])
     assert authored == fam.ADAPTERS["opioid"].cases == rec.ARRIVAL_MAPPING["variants_authored_by_the_engine"]
-    # el contraste que mantiene a ACS fuera: seis variantes redactadas, una certificada
+    # *[`TD-1050`, 2026-12-31: el contraste decía «seis variantes redactadas, **una** certificada» y fijaba
+    # `ADAPTERS["acs"].cases == ("acs_70f_left_main",)`. `TD-597` (`1e74fed4`, 2026-12-29) reparó ese adaptador
+    # --declaraba un caso y le devolvía una referencia fija de la Fase 2-- y desde entonces declara los **seis**,
+    # cada uno anclando con su propio arribo. Lo que de verdad mantiene a ACS fuera NO es cuántos casos declare su
+    # adaptador, sino que la familia **no está viva**, y eso se comprueba igual, abajo. Medido hoy: las seis
+    # redactadas y las seis del adaptador son la misma tupla y en el mismo orden, que es más de lo que había.]*
     acs = tuple(variant["id"] for variant in clinical_cases.FAMILIES["acs"]["variants"])
-    assert len(acs) == 6 and fam.ADAPTERS["acs"].cases == ("acs_70f_left_main",)
+    assert len(acs) == 6 and fam.ADAPTERS["acs"].cases == acs
     assert "acs" not in rs.LIVE_FAMILIES and fam.ADAPTERS["acs"].live is False
 
 

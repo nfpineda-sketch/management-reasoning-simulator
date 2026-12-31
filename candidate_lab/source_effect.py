@@ -129,7 +129,23 @@ def _quantity_of(field: bedside.Field) -> str | None:
     if field.core is None:
         return None
     name = str(field.core)
-    return name[len(bedside.STATE_PREFIX):] if name.startswith(bedside.STATE_PREFIX) else name
+    # *[`TD-1050`, 2026-12-31: aquí había UNA línea que quitaba sólo `state:`, escrito a mano. El laboratorio creció
+    # después tres prefijos más --`gas:` (P11-02), `label:` (P13-03, P13-05) y `setting:` (P14-01)--, y esta capa
+    # siguió sin conocerlos: una clave prefijada nunca coincide con el nombre con que la capa declarada publica la
+    # cantidad, así que la celda decía «no publicó serie para esta cantidad» AUNQUE la publicara. Medido sobre el par
+    # de la hemorragia digestiva: le pasaba a `respiratory_support` (`setting:fio2`), cuya serie `fio2` sí viaja --un
+    # enunciado falso en un panel que alguien revisa--. Es el mismo defecto que `TD-1004` cerró en la matriz, y aquí
+    # se cierra igual: los prefijos se LEEN de `bedside`, no se escriben aquí. Si el laboratorio añade uno, esta capa
+    # lo quita sin tocarse.
+    # El `label:` es el caso aparte, y no se resuelve aquí: esa clave NO nombra una cantidad que la capa publique
+    # --nombra la **palabra**, y el número que esa palabra traduce se llama de otro modo (`consciousness_level`,
+    # `crt_s`)--. Hacer que el panel compare ese número exige el puente palabra -> número, que esta capa no tiene y
+    # que no se inventa: **decisión de diseño del laboratorio, nombrada y no tomada aquí** (el precedente de cómo se
+    # mide está en `TD-1004`, con una sonda al constructor de etiquetas).]*
+    for prefix in (bedside.STATE_PREFIX, bedside.GAS_PREFIX, bedside.SETTING_PREFIX):
+        if name.startswith(prefix):
+            return name[len(prefix):]
+    return None if name.startswith(bedside.LABEL_PREFIX) else name
 
 
 def the_five_outcomes() -> dict:
@@ -176,7 +192,13 @@ def panel(reading: Mapping | None) -> dict:
             rows.append(row)
             continue
         if name is None or name not in quantities:
+            # `TD-1050`: para un campo de etiqueta la razón es OTRA y decirla mal sería el mismo enunciado falso que
+            # se acaba de reparar arriba: la capa sí publica el número, lo que no publica es una serie de la palabra.
             row["nothing_to_compare_because"] = (
+                "this field is a WORD and the declared layer publishes the core NUMBER it translates under another "
+                "name, so there is no series of the label itself to compare: whether this panel should compare that "
+                "number is a lab design decision, named and not taken"
+                if field.core and str(field.core).startswith(bedside.LABEL_PREFIX) else
                 "the declared layer published no series for this quantity in this run: the cell is empty because "
                 "the reading is missing, not because the control changed nothing")
             rows.append(row)

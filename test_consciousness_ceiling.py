@@ -103,7 +103,12 @@ def test_ninguna_corrida_puede_alcanzar_el_nivel_3_por_mucho_que_empeore():
         if runner is None:
             continue
         techos[f"{family}/{case_id}"] = techo_de(runner)
-    assert len(techos) == 10
+    # `TD-1050` (2026-12-31): antes **10**. Censo repuntado por una reparación declarada y ajena, `TD-597`
+    # (`1e74fed4`, 2026-12-29): el adaptador de ACS declaraba **un** caso y le devolvía una referencia fija de la
+    # Fase 2, y desde la reparación declara los **seis** pacientes de ACS, cada uno anclando con su propio arribo.
+    # Lo que esta prueba protege NO cambió y se verificó en las dos direcciones: las **15** corridas siguen
+    # topando en 2, ninguna alcanza el 3, y el conjunto de techos sigue siendo exactamente `{2}`.
+    assert len(techos) == 15
     assert set(techos.values()) == {2}, techos
     assert sc.CATEGORIES[2] == "OBTUNDED", "el techo de hoy"
     assert sc.CATEGORIES[3] == "UNRESPONSIVE", "el nivel que nadie puede alcanzar"
