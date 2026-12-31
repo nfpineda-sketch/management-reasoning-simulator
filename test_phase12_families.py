@@ -94,24 +94,41 @@ def test_a6_control_positivo_del_detector_de_escrituras():
 # == B · la prohibición del mandato: no excluir por no tener adaptador =============================================
 
 def test_b1_las_dos_familias_sin_adaptador_tienen_los_seis_criterios_medidos():
+    """*[2026-12-31, `TD-1100`: queda **una**, `renal_colic`: `trauma` se integró en la sombra ese día. Lo que esta
+    prueba protege --que a una familia sin adaptador no se le salte ninguna de las seis cifras-- no cambia, y se
+    comprueba sobre la que queda.]*"""
     found = p12.families_without_an_adapter()
-    assert found["without_an_adapter"] == ("trauma", "renal_colic")
+    assert found["without_an_adapter"] == ("renal_colic",)
     assert all(found["all_six_criteria_are_measured_for_them"].values()), found
 
 
 def test_b2_una_familia_sin_adaptador_llega_a_la_frontera():
-    """La prueba de que no se la excluyó antes de comparar: `trauma` entra bajo la lectura de valor de `C2`."""
+    """ADAPTADA el 2026-12-31 (`TD-1100`). La que llegaba a la frontera sin adaptador era `trauma`, **y ya se
+    integró**: la única que queda, `renal_colic`, no llega bajo ninguna de las dos lecturas de `C2`, y eso es
+    coherente con lo que ya estaba medido --la compuerta de secuencia única la rechaza con 1 manejo distinguible--.
+
+    No se afloja nada: lo que esta prueba existe para impedir es que una familia salga de la comparación **por no
+    tener adaptador**, y eso se sigue comprobando con el control negativo de `test_b3` --queda fuera porque otras seis
+    familias nombradas la dominan en los seis criterios a la vez, no por su `C1`-- y con el conteo de abajo, que exige
+    que sus seis cifras estén medidas y que la cola la liste explícitamente.
+    """
     found = p12.families_without_an_adapter()
-    assert found["at_least_one_reaches_the_front"], found["reaches_the_front_under"]
-    assert found["reaches_the_front_under"]["trauma"] == ("value",), found["reaches_the_front_under"]
+    assert found["without_an_adapter"] == ("renal_colic",)
+    assert found["reaches_the_front_under"]["renal_colic"] == (), found["reaches_the_front_under"]
+    assert found["at_least_one_reaches_the_front"] is False, "hoy no llega ninguna, y la razón NO es su C1"
+    # la razón, nombrada y medida: seis familias la dominan en los seis criterios a la vez
+    assert len(p12.the_queue("cost")["outside_the_front"]["renal_colic"]) == 7
+    assert "renal_colic" in p12.the_queue("cost")["no_family_is_excluded_for_lacking_an_adapter"]
 
 
 def test_b3_quien_queda_fuera_queda_fuera_porque_otra_familia_nombrada_la_domina():
     """Control negativo de la cola: ninguna familia sale sin que se diga QUIÉN la gana en los seis a la vez."""
     found = p12.families_without_an_adapter()
     assert all(found["everyone_outside_is_outside_because_a_named_family_dominates"].values()), found
-    # Y en la lectura de coste, a `trauma` la domina `asthma` y nada más: una familia, nombrada.
-    assert found["who_dominates_them"]["cost"]["trauma"] == ("asthma",)
+    # *[2026-12-31, `TD-1100`: a `renal_colic` la dominan siete, todas nombradas. `trauma` ya no está en este
+    #  conjunto porque se integró, y pasó de estar dominada por `asthma` a dominarla.]*
+    assert found["who_dominates_them"]["cost"]["renal_colic"] == (
+        "asthma", "bradycardia", "hypoglycemia", "opioid", "pneumonia", "pulmonary_embolism", "trauma")
 
 
 def test_b4_la_direccion_de_c2_no_la_fija_el_mandato_y_eso_cambia_la_frontera():
@@ -121,7 +138,10 @@ def test_b4_la_direccion_de_c2_no_la_fija_el_mandato_y_eso_cambia_la_frontera():
     coste = p12.pareto_front("cost")["front"]
     valor = p12.pareto_front("value")["front"]
     assert set(coste) != set(valor), (coste, valor)
-    assert "trauma" in valor and "trauma" not in coste
+    # *[2026-12-31, `TD-1100`: la familia que separaba las dos lecturas era `trauma` y ahora está en las DOS, porque
+    #  al integrarla su `C2` bajó de 5 mecanismos faltantes a 1. La que las separa hoy es `asthma`.]*
+    assert "trauma" in valor and "trauma" in coste
+    assert "asthma" in valor and "asthma" not in coste
 
 
 def test_b5_una_lectura_de_c2_que_no_existe_falla_cerrado():
@@ -140,7 +160,10 @@ def test_b7_la_sensibilidad_por_criterio_dice_que_la_cabeza_no_es_la_misma():
     assert not heads["the_head_is_the_same_under_every_criterion"]
     assert heads["heads"]["patients_covered"]["head"] == "acs"
     assert heads["heads"]["transferable_observables"]["head"] == "opioid"
-    assert heads["heads"]["connectable_interventions"]["head"] == "anaphylaxis"
+    # *[2026-12-31, `TD-1100`: la cabeza de C3 pasó de `anaphylaxis` a `trauma`, de 3 a 4 intervenciones
+    #  conectables, porque el adaptador del trauma mapea sangre, fluido, oxígeno y control de la hemorragia. Es la
+    #  consecuencia de integrarla, no una recalibración: ver `TD-1102`.]*
+    assert heads["heads"]["connectable_interventions"]["head"] == "trauma"
 
 
 # == C · la vigencia de lo que el encargo manda reutilizar =========================================================
@@ -153,10 +176,12 @@ def test_c1_la_cita_de_los_cursos_distinguibles_sigue_vigente():
 
 
 def test_c2_la_lista_de_familias_sin_adaptador_de_la_cola_anterior_esta_desfasada():
-    """`docs/PHASE4_FAMILY_PRIORITIES.md` midió tres sin adaptador; hoy son dos: `bradycardia` ya tiene uno."""
+    """`docs/PHASE4_FAMILY_PRIORITIES.md` midió tres sin adaptador; hoy es **una**: `bradycardia` ganó el suyo, y
+    `trauma` el 2026-12-31 (`TD-1100`). El documento anterior se regeneró en ese mismo ciclo."""
     import runtime_shadow_families as fam
     assert fam.adapter_for("bradycardia") is not None
-    assert p12.families_without_an_adapter()["without_an_adapter"] == ("trauma", "renal_colic")
+    assert fam.adapter_for("trauma") is not None
+    assert p12.families_without_an_adapter()["without_an_adapter"] == ("renal_colic",)
 
 
 def test_c3_el_criterio_con_que_se_eligio_la_sexta_familia_esta_agotado():
@@ -426,7 +451,13 @@ def test_i2_las_cifras_de_cabecera_del_documento_coinciden():
     --19 publicables y 12 rechazados, 18 arribos autorizados con error 0,000 mmHg, 29 casos anclables, 33 módulos raíz
     importados por `family_engine.py` y 13 que los ejecutan--. Lo único que diverge es la HUELLA: el documento lleva
     `64f3da88084501a167c5bbe2089b860f880d49cedf0f48bcb2a8b5b36c9d70b1` y la medición de hoy da
-    `8e8d4d44aeac756bc6b3802ad7bdd8f24b84564a98541061cfd7a7d3a5304211`.
+    `2ae1f7a2c0b340a5b8da18107c8cdb821ed6a730930b2b550c2a38f0128cf4c9`.
+
+    *[2026-12-31, `TD-1100`: la huella de hoy se movió otra vez --era `8e8d4d44...` cuando se escribió esta nota-- al
+    registrarse el adaptador del trauma, porque `measured()` incluye la tabla de los seis criterios y la fila de esa
+    familia cambió. Las cinco cifras de cabecera se volvieron a comprobar una a una sobre el documento y **las cinco
+    siguen coincidiendo**: la divergencia sigue estando en un bloque que el documento no muestra. Las filas y la cola
+    que el documento SÍ muestra se pusieron al día a mano en este ciclo, y `test_i1` y `test_i3` lo comprueban.]*
 
     POR QUÉ no se cierra aquí: `test_phase12_families_analysis` **no tiene escritor** --no hay `write_document` ni
     `render`--, así que `docs/PHASE12_FAMILIES.md` está escrito A MANO con la huella pinchada dentro. No es, por tanto,

@@ -15442,3 +15442,39 @@ este encargo**, pero ahora está medida en vez de sólo anotada.
 concesión viva es la **V14**: falla igual en el árbol base `5af260fb`, y ni ese arnés ni el módulo de la concesión
 están en este diff. `test_phase4_opioid_consolidation.py::test_a3` es, por su propio nombre, la prueba que «difiere
 sólo en lo que decide la condición de vista previa», y pasa **28/28 bajo la vista previa**.
+
+---
+
+## TD-1102 · La cola de familias no excluye a la que ya se integró, así que su cabeza no es una recomendación
+
+**Dónde:** `test_phase12_families_analysis.the_queue`, `pareto_front` y `single_criterion_heads`;
+`docs/PHASE12_FAMILY_QUEUE_AND_PACO2.md` §3; pines en `test_phase12_families.py`.
+
+**Qué se midió.** Al registrar el adaptador del trauma (`TD-1100`), la cola de la Fase 12 **cambió de cabeza**:
+`anaphylaxis` (4 de 6 criterios encabezados) salió de la frontera de Pareto y la encabeza ahora `trauma`, también con
+4 de 6. No se recalibró nada y ninguna otra fila se movió: lo que cambió son las tres cifras que la propia integración
+mueve por construcción —`C1` «tiene adaptador» de **no** a **sí**, `C2` «mecanismos comunes que faltan» de **5** a
+**1**, y `C3` «intervenciones conectables» de **0** a **4**, porque el adaptador mapea sangre, fluido, oxígeno y
+control de la hemorragia—. Con esas tres, `trauma` pasa a dominar en los seis criterios a la vez a `anaphylaxis`, a
+`asthma` y a `pneumonia`, que estaban en la frontera, y la cola de coste encoge de siete familias a cinco.
+
+**Por qué es deuda y no una cifra que actualizar.** La cola se construyó con una prohibición explícita del mandato,
+comprobada y publicada en §3.1: **no excluir a una familia por no tener todavía adaptador**
+(`no_family_is_excluded_for_lacking_an_adapter`). Esa prohibición sigue cumpliéndose y este ciclo no la toca. Lo que
+nunca se declaró es la simétrica: la cola tampoco excluye a una familia por **sí** tenerlo, de modo que la que acaba de
+integrarse puede encabezarla. Y entonces la cabeza deja de responder a la pregunta para la que la cola existe —«¿cuál
+conviene integrar a continuación?»—, porque las cifras de esa cabeza son las de una familia **ya integrada**. La cola
+sigue siendo correcta como medición y deja de serlo como recomendación.
+
+**Lo que NO se hizo, a propósito.** No se añadió un filtro por `C1`: decidir si la cola mide «qué falta por integrar»
+o «cómo quedó cada familia» es una decisión de alcance, y elegirla en silencio cambiaría el sentido de un documento
+publicado y de la prohibición que lo sostiene. Tampoco se recalibró ningún criterio ni se tocó `renal_colic`, que
+sigue fuera de la frontera y cuya salida está nombrada: la dominan **siete** familias en los seis criterios a la vez,
+no su `C1`.
+
+**Qué haría falta.** Una decisión docente/arquitectónica de una línea: o la cola excluye a las familias con adaptador
+registrado y su cabeza vuelve a ser una recomendación, o se declara que la cola es un censo comparativo y el documento
+dice explícitamente que su cabeza no propone nada. Mientras tanto el documento lo declara en su §3 y los pines de
+`test_phase12_families.py` llevan la razón del cambio escrita, con las tres cifras que se movieron y por qué.
+
+**Estado:** abierta. Ninguna persona docente la ha revisado.

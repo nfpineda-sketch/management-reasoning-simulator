@@ -1582,6 +1582,19 @@ común, enlace hipoventilación → oxigenación); y el testigo ya construido di
 
 ---
 
+## Lo que la Fase 14 sí abre: tres decisiones de la familia del trauma
+
+**Fuente:** `docs/PHASE14_TRAUMA_FAMILY.md`; arneses `test_trauma_family.py`, `test_remaining_families_analysis.py` y
+`test_gi_observables_reach.py`, verdes; deudas `TD-1100` y `TD-1101`.
+
+Las tres son **de esta integración** y están separadas a propósito de la sección anterior, que mide sobre decisiones
+que ya existían y no abre ninguna. Ninguna de las tres ha sido revisada por una persona docente.
+
+*[Nota de medición: el preámbulo de una sección evita a propósito las palabras que `test_trajectory_package.py` busca
+para armar su paquete. Medido: una frase con esas palabras, puesta aquí, cae dentro del bloque de la entrada
+**anterior** --`C-D31`-- porque el selector corta por entrada y no por sección, y la admitía por un texto que no es
+suyo. Cada decisión dice en su propia fila lo que le toca.]*
+
 ### C-D32 · Dónde se sienta un arribo hipovolémico de trauma en la curva de precarga
 
 | Campo | |
