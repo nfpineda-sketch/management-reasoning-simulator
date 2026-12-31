@@ -398,6 +398,11 @@ RANGOS_RESERVADOS = {
     # `problemas_de_asignacion()` marca como DECLARACION_FUERA_DE_TODO_TRAMO cualquier número que se escriba ahí sin
     # reclamarlo, que es justo la colisión que esto previene.
     (2150, 2249): "phase-14-gi-mechanisms",
+    # Reclamar el tramo mas alto deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE
+    # por encima del mayor declarado, y con TD-2154 declarado el (1950, 1999) queda por debajo--, asi que se anade el
+    # tramo libre siguiente, que es exactamente lo que `si_no_queda_ninguno` prescribe. No afloja ninguna guarda:
+    # `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna declaracion.
+    (2250, 2349): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

@@ -17319,3 +17319,27 @@ prohíbe («no impongas a GI una reserva tomada de otras familias si elimina art
 
 **Lo que lo cerraría**: resolver la entrega de llegada antes de seleccionar la reserva, que es el orden que el propio
 apartado 12 fija, y con ella `D0`. No se toca la reserva aquí y no se elige ninguna.
+
+## TD-2155 — El selector de bloques de verificación no pide el arnés del módulo que el diff edita
+
+**Estado: abierta, defecto de proceso medido sobre un caso real — el mío.**
+
+`test_verification_blocks_analysis.bloques_para()` responde qué bloques exige un diff. Consultado con
+`test_decision_file_ids_analysis.py` entre las rutas cambiadas, devolvió **sólo** el bloque de la reconciliación
+sucesora (por el registro de deuda) y **no** pidió correr `test_decision_file_ids.py`, que es el arnés de ese mismo
+módulo. Resultado: reclamar el tramo `(2150, 2249)` y declarar `TD-2150` dejó
+`test_decision_file_ids::test_el_siguiente_tramo_libre_se_deriva_del_documento` en rojo —`siguiente_tramo_libre()`
+mide el primer tramo **libre por encima del mayor declarado**, y al pasar a ser el tramo más alto no quedaba ninguno—
+y **ese rojo se publicó** en el primer commit de esta línea antes de detectarse.
+
+**Lo reparado aquí** es la causa inmediata y es lo que el propio contrato prescribe en `si_no_queda_ninguno`: se añadió
+`(2250, 2349): None`, el tramo libre siguiente. No afloja ninguna guarda — `problemas_de_asignacion()` sigue exigiendo
+que un tramo libre no contenga ninguna declaración, y lo comprueba en 0 problemas.
+
+**Lo que queda abierto** es el selector: una línea que edita un módulo con arnés propio no recibe ese arnés en su lista
+de bloques, de modo que el rojo sólo aparece si quien edita se acuerda de correrlo. Toda línea que reclame el tramo más
+alto de `RANGOS_RESERVADOS` —es decir, **todas las de cada noche, por turno**— reproduce exactamente este rojo.
+
+**Lo que lo cerraría**: que `bloques_para()` derive, para cada ruta `*_analysis.py` del diff, el arnés homónimo sin el
+sufijo, y lo pida. Es derivable por nombre y no se hace aquí porque `test_verification_blocks_analysis.py` es de otra
+línea viva de esta misma jornada y tocarlo sería editar su archivo mientras trabaja.
