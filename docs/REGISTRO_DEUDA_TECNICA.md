@@ -14396,3 +14396,13 @@ pruebas» puede reescribir documentos generados sin que nadie lo pida, que es la
 aristas** a **2852 y 7845** por la frontera y por el archivo de pruebas nuevo. Se regeneró con
 `test_integration_cost_analysis.render_all` y la comprobación byte a byte vuelve a pasar. Es la misma forma de
 `TD-917`: el selector lo pide y no lo regenera.
+
+**(e) En un sitio la frontera habla con dos voces, a propósito.** `BoundSnapshotAdapter.profile` rechaza con
+`SnapshotBindingError([PRESSURE_POINT_MISMATCH])` y no con `AdapterContractError`, porque su regla es **más estrecha**
+—acepta sólo el punto comprometido, ni siquiera los otros tres nombres declarados— y porque ese código de rechazo está
+pinchado por las pruebas de la concesión de la autoridad viva de presión. La propiedad de seguridad se cumple: un
+adaptador, un nombre de testigo o un nombre no declarado se rechazan ahí igual que en las otras cuarenta llamadas. Lo
+que **no** se cumple es que el mensaje nombre la categoría recibida. Unificarlo exige tocar un código de rechazo que
+las pruebas de la concesión fijan, y eso es una decisión de quien gobierna la concesión, no de esta frontera. Queda
+**declarado** en `test_adapter_point_contract.py::test_d4`, que comprueba que su `raise` sigue ahí y que es la **única**
+excepción del árbol de subclases entero.
