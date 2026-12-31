@@ -92,9 +92,19 @@ def store(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def played(store):
-    """UN encuentro del laboratorio, jugado una vez y reutilizado: abrirlo cuesta minutos de núcleo de verdad."""
+    """UN encuentro del laboratorio, jugado una vez y reutilizado: abrirlo cuesta minutos de núcleo de verdad.
+
+    P14-09 (`TD-1902`): el encuentro se juega con la lectura REAL del linaje. La marca `real_core_lineage` es de
+    ámbito de función y pytest construye este arnés antes, así que la marca de `test_f4` no llegaba a tiempo; la
+    adaptación declarada equivalente, para un arnés de ámbito de módulo, es pedir aquí la lectura real. No afloja
+    nada: la lectura real es la **más estricta** de las dos --bajo ella el núcleo activo sigue sin estar
+    certificado y el laboratorio registra su falla de linaje-- y es la que este archivo ejercita sin la vista
+    previa, de modo que la vista previa deja de cambiar lo que el laboratorio observa. Fuera de la vista previa
+    `real_core_lineage_reading()` no cambia nada en absoluto.
+    """
     from candidate_lab import session as session_module
-    with _process(_complete(store)):
+    import test_core_certification_preview as _preview
+    with _process(_complete(store)), _preview.real_core_lineage_reading():
         lab = session_module.LabSession(CASE)
         turns = [lab.order(text) for text in (
             "Reassess in 10 minutes.",
@@ -534,12 +544,20 @@ def test_f3_the_frozen_reader_s_safety_barrier_still_bites(store):
     assert any("HELD" in fate or "UNRECOGNIZED" in fate for fate in fates), fates
 
 
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_f4_the_shadow_findings_are_shown_and_never_hidden(played):
-    # NOTA de medición (P14-02, `TD-915`): esta prueba AFIRMA que el linaje real rechaza al candidato, así que bajo
-    # la vista previa de certificación falla por la razón CONTRARIA a un defecto --con la vista previa el linaje lee
-    # CERTIFIED y la falla que esto busca no existe--. Medido en `d10a4249`, antes de esta línea: ya fallaba bajo la
-    # vista previa y pasaba sin ella. La marca `real_core_lineage` NO lo arregla, y se probó: el arnés `played` es de
-    # alcance de módulo y la sesión ya corrió antes de que la marca pudiera aplicarse. Se declara en vez de fingirlo.
+    # NOTA de medición (P14-02, `TD-915`; CERRADA en P14-09 por `TD-1902`): esta prueba AFIRMA que el linaje real
+    # rechaza al candidato, así que bajo la vista previa de certificación fallaba por la razón CONTRARIA a un
+    # defecto --con la vista previa el linaje leía CERTIFIED y la falla que esto busca no existía--. La marca sola
+    # no bastaba, y la razón estaba medida: el arnés `played` es de alcance de módulo y la sesión corría antes de
+    # que una marca de alcance de función pudiera aplicarse. Lo arregla la adaptación declarada equivalente, en el
+    # propio arnés (`real_core_lineage_reading()`), de modo que la sesión se juega con la lectura real. Desde
+    # entonces esto pasa en las dos direcciones, y sigue rojo si el linaje llegara a certificar al candidato.
     lab, _turns = played
     failures = lab.mapping_failures()
     assert any(str(item.get("exception")) == "CoreLineageNotCertified" for item in failures), failures

@@ -80,6 +80,12 @@ def test_d2_un_caso_que_no_declara_el_basal_no_recibe_uno_normal():
     assert any("no inventa un basal normal" in text for text in d.what_this_does_not_do())
 
 
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_e1_nada_de_esto_toca_el_nucleo_ni_la_autoridad():
     import runtime_shadow as rs
     import runtime_shadow_evidence as evidence

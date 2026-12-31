@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import pathlib
 
+import pytest
+
 import test_phase12_gi_matrix_analysis as mx
 
 AQUI = pathlib.Path(__file__).resolve().parent
@@ -165,12 +167,24 @@ def test_c5_un_dominio_toma_sus_claves_del_nucleo_de_sus_campos_y_no_de_core_fie
 
 
 # -- D · la compuerta de autoridad, que decide la primera cifra -----------------------------------------------
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_d1_la_compuerta_de_autoridad_no_se_abre_hoy():
     gate = mx.the_authority_gate_today()
     assert gate["granted"] is False
     assert gate["the_grant_names"] == ("sbp", "dbp", "map"), gate["the_grant_names"]
 
 
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_d2_y_lo_unico_que_la_cierra_es_el_linaje():
     """Con las diez banderas puestas y las acciones declaradas, falla UNA condición y es la del núcleo candidato."""
     gate = mx.the_authority_gate_today()
@@ -191,6 +205,12 @@ def test_d3_consultar_la_compuerta_no_enciende_ninguna_bandera():
     assert not os.environ.get(ra.AUTHORITY_FLAG)
 
 
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion():
     room = mx.aggregate()["observables_the_core_effectively_governs"]["in_the_resident_room"]
     assert room["but_the_gate_is_granted_today"] is False
@@ -489,6 +509,12 @@ def test_g3_la_segunda_contradiccion_nombra_los_tres_sitios_que_declaran_la_pala
 
 
 # -- H · el documento se genera, no se escribe --------------------------------------------------------------------
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_h1_el_documento_publicado_es_exactamente_el_generado():
     """Como los otros documentos generados del repositorio: editarlo a mano pone esta prueba roja."""
     publicado = (AQUI / mx.DOCUMENT).read_text(encoding="utf-8")

@@ -49,6 +49,12 @@ def test_c1_la_cobertura_curricular_lleva_su_correccion_de_alcance():
     assert "TD-602" in data["structured_opportunity_declaration"]
 
 
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha():
     data = s.report()["certifications_done_and_pending"]
     # `TD-1050` (2026-12-31): antes `== "PHASE2_AMENDMENT_7"`. Pin al miembro más nuevo del linaje (`TD-1000`): lo

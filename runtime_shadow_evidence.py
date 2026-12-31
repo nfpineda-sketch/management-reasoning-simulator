@@ -319,6 +319,66 @@ def _recomputation_name(version_id: str) -> str | None:
     return None
 
 
+#: TD-1901 (P14-09, mandato del 2026-12-31): la SEGUNDA forma en que una etapa declara que reconstruye un ancestro.
+#: La convencion `amendment_N_digest_now` es la primaria y devuelve el digesto; esta devuelve el VEREDICTO de ese
+#: mismo recomputo mas la prueba de la reversion declarada. La octava enmienda comprueba asi la primera --nunca
+#: definio `amendment_1_digest_now`--, de modo que `rebuilt_predecessors()` ofrecia 7 de 8 ancestros y una
+#: reconstruccion historica declarada de una concesion ligada a la PRIMERA no podia abrirse.
+def _verification_name(version_id: str) -> str | None:
+    if version_id.startswith("PHASE2_AMENDMENT_"):
+        return f"amendment_{version_id.rsplit('_', 1)[-1]}_verifies"
+    return None
+
+
+def _declared_digest_of(version_id: str) -> str | None:
+    """El digesto que las etapas del linaje DECLARAN para `version_id`, y solo si TODAS declaran el mismo.
+
+    Es lo que convierte un booleano en una prueba sobre el linaje: `amendment_N_verifies()` contesta `True` cuando
+    el recomputo iguala la constante `AMENDMENT_N_DIGEST` de la etapa que la reversa, no cuando iguala el digesto de
+    la entrada del linaje. Exigir que las dos cosas coincidan -- y que ninguna etapa declare otra -- hace que el
+    booleano afirme exactamente lo mismo que `recompute() == ancestor.digest`. Devuelve ``None`` en cuanto haya
+    desacuerdo, ninguna declaracion, o un modulo que no se pueda importar: entonces la via no se ofrece.
+    """
+    if not version_id.startswith("PHASE2_AMENDMENT_"):
+        return None
+    name = f"AMENDMENT_{version_id.rsplit('_', 1)[-1]}_DIGEST"
+    import importlib
+    seen = set()
+    for version in rs.CORE_LINEAGE:
+        if not version.reversal:
+            continue
+        try:
+            module = importlib.import_module(version.reversal)
+        except Exception:
+            return None
+        value = getattr(module, name, None)
+        if isinstance(value, str) and value:
+            seen.add(value)
+    return seen.pop() if len(seen) == 1 else None
+
+
+def _verifies_the_ancestor(stage, ancestor) -> bool:
+    """Si la etapa viva declara, por la via de verificacion, que reconstruye `ancestor`. Mas estricta que la primaria.
+
+    Pide las TRES cosas, y ninguna se supone: que el veredicto diga que el digesto recomputa, que diga que la
+    reversion declarada esta probada --algo que la via primaria ni siquiera mira-- y que el digesto contra el que ese
+    veredicto se midio sea el de la entrada del linaje. Cualquier otra forma de respuesta se rechaza.
+    """
+    name = _verification_name(ancestor.version_id)
+    verify = getattr(stage, name, None) if name else None
+    if not callable(verify):
+        return False
+    try:
+        verdict = verify()
+    except Exception:
+        return False
+    if not isinstance(verdict, Mapping):
+        return False
+    if verdict.get("digest_recomputes") is not True or verdict.get("reversal_proven") is not True:
+        return False
+    return _declared_digest_of(ancestor.version_id) == ancestor.digest
+
+
 def rebuilds_of(stage_name: str, active_version_id: str) -> tuple:
     """Los ancestros que la etapa ACTIVA puede nombrar, del mas cercano al mas lejano.
 
@@ -337,6 +397,79 @@ def rebuilds_of(stage_name: str, active_version_id: str) -> tuple:
     ancestors = list(reversed(names[:names.index(active_version_id)]))      # del mas cercano al mas lejano
     return tuple((version_id, _recomputation_name(version_id)) for version_id in ancestors
                  if _recomputation_name(version_id))
+
+
+#: TD-1903 (P14-09, mandato del 2026-12-31): QUE SOSTIENE A UNA ETAPA, derivado del linaje y no copiado de su
+#: enunciado. Una etapa declara en `statement()["stands_on"]` los miembros que la sostienen y el digesto de cada uno,
+#: y eso es lo que un registro copia cuando se escribe. Medido: el enunciado de la SEPTIMA esta corrido un lugar
+#: --cuatro de sus cinco entradas llevan el digesto de otro miembro-- y omite a la quinta. No es un defecto de la
+#: reconstruccion, que recomputa bien; es el enunciado. Lo que esto anade es que la precedencia correcta se pueda
+#: DERIVAR, y que el desacuerdo entre lo declarado y el linaje se pueda ver antes de copiarlo a un registro.
+def standing_from_the_lineage(version_id: str) -> dict:
+    """Los ancestros de `version_id` en el linaje, con su digesto CERTIFICADO. Vacio si no es miembro.
+
+    La convencion que las etapas siguen: todas las ENMIENDAS anteriores, de la mas nueva a la mas antigua, sin el
+    cierre historico, que no es una enmienda y se comprueba por su propia via.
+    """
+    names = [version.version_id for version in rs.CORE_LINEAGE]
+    if version_id not in names:
+        return {}
+    before = names[:names.index(version_id)]
+    return {version.version_id: version.digest for version in rs.CORE_LINEAGE
+            if version.version_id in before and version.version_id.startswith("PHASE2_AMENDMENT_")}
+
+
+def declared_standing(version_id: str) -> dict | None:
+    """Lo que la etapa de `version_id` DECLARA que la sostiene, tal cual.
+
+    ``None`` cuando la etapa no sigue la convencion: no se puede leer, o su `statement()` no trae la clave. Las tres
+    primeras enmiendas son de antes de la convencion y no la traen; de la cuarta en adelante, todas.
+    """
+    entry = next((version for version in rs.CORE_LINEAGE if version.version_id == version_id), None)
+    if entry is None or not entry.reversal:
+        return None
+    try:
+        import importlib
+        statement = importlib.import_module(entry.reversal).statement()
+    except Exception:
+        return None
+    declared = statement.get("stands_on") if isinstance(statement, Mapping) else None
+    return dict(declared) if isinstance(declared, Mapping) else None
+
+
+def members_declaring_standing() -> tuple:
+    """Los miembros cuyo enunciado SI trae `stands_on`. Que uno deje de traerlo es un cambio, no un silencio."""
+    return tuple(version.version_id for version in rs.CORE_LINEAGE
+                 if version.reversal and declared_standing(version.version_id) is not None)
+
+
+def stands_on_problems(version_id: str) -> tuple:
+    """El desacuerdo entre lo que la etapa declara que la sostiene y lo que el linaje dice. Vacio cuando coinciden.
+
+    Cada problema dice el miembro, su clase y, cuando el digesto declarado es el de OTRO miembro del linaje, cual:
+    esa es la forma de un enunciado corrido un lugar, y nombrarla evita tener que deducirla. No lanza nunca.
+    """
+    expected = standing_from_the_lineage(version_id)
+    declared = declared_standing(version_id)
+    if declared is None:            # de antes de la convencion: `members_declaring_standing()` dice quien la sigue
+        return ()
+    owner = {version.digest: version.version_id for version in rs.CORE_LINEAGE}
+    problems = []
+    for member in sorted(expected, key=lambda name: list(expected).index(name)):
+        if member not in declared:
+            problems.append({"member": member, "problem": "NOT_DECLARED", "expected": expected[member]})
+        elif declared[member] != expected[member]:
+            problems.append({"member": member, "problem": "WRONG_DIGEST", "expected": expected[member],
+                             "declared": declared[member], "names_instead": owner.get(declared[member])})
+    for member in sorted(set(declared) - set(expected)):
+        problems.append({"member": member, "problem": "NOT_AN_ANCESTOR", "declared": declared[member]})
+    return tuple(problems)
+
+
+def stands_on_problems_by_member() -> dict:
+    """Lo mismo para cada miembro del linaje que declara un enunciado, para que nadie tenga que creerse una tabla."""
+    return {version.version_id: stands_on_problems(version.version_id) for version in rs.CORE_LINEAGE
+            if version.reversal}
 
 
 def rebuilt_predecessors() -> tuple:
@@ -362,7 +495,11 @@ def rebuilt_predecessors() -> tuple:
         offered = []
         for version_id, function_name in rebuilds_of(entry.reversal, entry.version_id):
             ancestor, recompute = by_id.get(version_id), getattr(stage, function_name, None)
-            if ancestor is not None and callable(recompute) and recompute() == ancestor.digest:
+            if ancestor is None:
+                continue
+            if callable(recompute) and recompute() == ancestor.digest:
+                offered.append({"version_id": ancestor.version_id, "digest": ancestor.digest})
+            elif _verifies_the_ancestor(stage, ancestor):           # TD-1901: la segunda forma declarada
                 offered.append({"version_id": ancestor.version_id, "digest": ancestor.digest})
         return tuple(offered)
     except Exception:

@@ -44,8 +44,15 @@ prefijo y un registro sellado fija ese número (370).
 """
 from __future__ import annotations
 
-import functools
 import pathlib
+
+# P14-09 (`TD-1902`): la memoizacion de este arnes es SENSIBLE A LA LECTURA DEL LINAJE. Varias de estas
+# funciones leen, directa o indirectamente, si el nucleo comun activo esta certificado, y esa lectura cambia
+# DENTRO del proceso: una prueba marcada `real_core_lineage` ve el estado real y las demas, bajo la vista
+# previa de certificacion, ven el previsualizado. Una cache cuya clave no incluye ese estado devuelve el
+# valor de la otra lectura, y eso ponia rojos tres controles negativos por una razon que no era el linaje.
+# `lineage_sensitive_cache` memoiza igual que `functools.lru_cache` con la lectura dentro de la clave.
+import test_core_certification_preview as _preview
 
 #: Lo que esta medición es, hasta que una decisión docente diga otra cosa. Viaja con cada estructura que construye.
 PROPOSED = "PROPOSED_EFFECTIVE_MATRIX_MEASUREMENT_NO_AUTHORITY_GRANTED_NO_SCREEN_CHANGED_NO_PARAMETER_CHOSEN"
@@ -127,7 +134,7 @@ PROBE_QUANTITIES = ("sbp", "dbp", "map", "monitor_rate_bpm", "pulse_rate_bpm", "
                     "crt_s", "lactate", "consciousness_level", "hb")
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def order_response() -> dict:
     """**Qué mueve cada orden en el núcleo, cantidad por cantidad, con el adaptador REGISTRADO.**
 
@@ -162,7 +169,7 @@ def order_response() -> dict:
             "status": PROPOSED}
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def quantities_moved_by_each_order() -> dict:
     """`orden -> cantidades que mueve`, derivado de `order_response()`. Un cambio de 0 es que no la mueve."""
     response = order_response()
@@ -188,7 +195,7 @@ def quantities_moved_by_each_order() -> dict:
     return out
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def core_publication() -> dict:
     """**Todo lo que el núcleo publica por minuto para esta familia**, leído de una corrida y no de una lista.
 
@@ -227,7 +234,7 @@ def core_publication() -> dict:
     }
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def live_run() -> dict:
     """**Un encuentro real por caso, por el camino de órdenes de la página, con los dos motores corriendo.**
 
@@ -290,7 +297,7 @@ def live_run() -> dict:
 
 
 # == 1 · cuántos campos declara el laboratorio, contados y no copiados ========================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def the_labs_declared_fields() -> dict:
     """**Cuántos campos declara el laboratorio hoy**, contados aquí y no copiados del mandato.
 
@@ -334,7 +341,7 @@ def the_labs_declared_fields() -> dict:
 
 
 # == 1b · de dónde viene cada número del arribo, comprobado en la fuente ======================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def provenance_of_the_arrival_numbers() -> dict:
     """**Quién calcula el arribo de un paciente de GI: el caso, o una referencia de la familia.**
 
@@ -421,7 +428,7 @@ def provenance_of_the_arrival_numbers() -> dict:
 
 
 # == 2 · las filas: los 17 campos y los nueve dominios ========================================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def the_rows() -> tuple:
     """Las 26 filas, declaradas desde su fuente y no escritas aquí: 17 campos + 9 dominios."""
     from candidate_lab import bedside
@@ -496,7 +503,7 @@ def _core_produces_the_quantity(lab_class: str) -> bool:
 #: **al lado** de la palabra, en el mismo diccionario, así que la correspondencia se obtiene preguntándoselo a ella
 #: con una sonda: qué número de los que se le dan vuelve a salir junto a la etiqueta. Si esa capa dejara de
 #: publicarlo, o cambiara de nombre, esto devuelve `None` y `problems()` lo dice en vez de callarlo.]*
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def _label_numbers() -> dict:
     import runtime_shadow_families as rsf
     #: *[`TD-1800`, 2026-12-31: la sonda gana el canal `V` y la tercera lectura de etiqueta. El trabajo respiratorio
@@ -531,7 +538,7 @@ def _lab_field_keys() -> frozenset:
 
 
 # == 2 · columna 1 · quién lo calcula =========================================================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def who_computes() -> dict:
     """**Quién produce el número de cada fila**: el núcleo común, el motor heredado, los dos, o nadie.
 
@@ -630,7 +637,7 @@ def who_computes() -> dict:
 
 
 # == 3 · columna 2 · quién tiene autoridad para escribirlo ====================================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def who_may_write() -> dict:
     """**Quién puede escribir el valor de cada fila hoy**, y dónde tendría que escribirlo.
 
@@ -682,7 +689,7 @@ def who_may_write() -> dict:
 EXTRA_DOMAIN_FIELDS = ("endoscopy_at", "hemostasis_relief", "perfusion_recovered_min")
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def field_census() -> dict:
     """El censo de lectores **por campo**, con la máquina publicada y sin cambiarla.
 
@@ -720,7 +727,7 @@ def field_census() -> dict:
             "status": PROPOSED}
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def who_reads() -> dict:
     """**Quién lee cada fila**: el censo del árbol, los lectores enrutados y los que pueden ver el valor COMÚN.
 
@@ -772,7 +779,7 @@ QUANTITY_OF_FIELD = {"sbp": "sbp", "dbp": "dbp", "map": "map", "hr": "monitor_ra
                      "hemoglobin_g_dl": "hb", "mental_status": "consciousness_level"}
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def what_moves_it() -> dict:
     """**Qué mecanismos mueven cada fila y con qué órdenes**, medido sobre el núcleo y sobre el motor heredado.
 
@@ -819,7 +826,7 @@ def what_moves_it() -> dict:
     return out
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def run_legacy_surface_fields() -> tuple:
     """Los campos que `family_engine::_surface` escribe en `state["observable"]`, medidos sobre un encuentro real.
 
@@ -830,7 +837,7 @@ def run_legacy_surface_fields() -> tuple:
 
 
 # == 6 · columna 6 · qué ve el usuario ========================================================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def what_the_user_sees() -> dict:
     """**Qué ve el residente de cada fila, y de qué motor es el número que ve.** Medido sobre un encuentro real.
 
@@ -870,7 +877,7 @@ def what_the_user_sees() -> dict:
     return out
 
 
-@functools.lru_cache(maxsize=2)
+@_preview.lineage_sensitive_cache(maxsize=2)
 def run_state_for(case: str) -> dict:
     """El estado heredado tal como quedó en la corrida medida, para preguntarle a la vista por su motor."""
     run = live_run()["per_case"][case]
@@ -878,7 +885,7 @@ def run_state_for(case: str) -> dict:
 
 
 # == 7 · columna 7 · qué queda registrado =====================================================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def what_is_recorded() -> dict:
     """**Qué queda registrado de cada fila**: la tabla de comparación CERTIFICADA y lo que una corrida escribió.
 
@@ -914,7 +921,7 @@ def what_is_recorded() -> dict:
 
 
 # == 8 · columna 8 · qué dependencias heredadas persisten =====================================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def legacy_dependencies() -> dict:
     """**Qué del motor heredado sigue en pie para cada fila.** Tres cosas que no se suman.
 
@@ -949,7 +956,7 @@ def legacy_dependencies() -> dict:
 
 
 # == 9 · la matriz ============================================================================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def matrix() -> dict:
     """Las 26 filas por las ocho columnas, cada celda con su procedencia. Nada se copia a mano."""
     columns = {
@@ -980,7 +987,7 @@ READ_BY_THE_ROOM = "la_sala_del_residente"
 READ_BY_THE_FACULTY_LAB = "el_laboratorio_docente"
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def lab_reads_outside_the_panel() -> frozenset:
     """Qué cantidades del núcleo lee el laboratorio **fuera** del panel de 17 celdas, medido en su propio código.
 
@@ -1026,7 +1033,7 @@ def lab_reads_outside_the_panel() -> frozenset:
                              "la sangre derramada. Se publican los dos en vez de elegir uno")}
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def computed_but_not_read() -> dict:
     """**Qué calcula el núcleo para esta familia que la aplicación NO lee.** Lo que el mandato prohíbe contar.
 
@@ -1104,7 +1111,7 @@ SUBSTITUTION_SILENT = "EL_NUMERO_ES_DEL_HEREDADO_Y_NADA_LO_DICE"
 SUBSTITUTION_CORE = "EL_NUMERO_ES_DEL_NUCLEO_EN_UN_MINUTO_COMPROMETIDO"
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def substitution_watch() -> dict:
     """**¿Se sustituye en silencio un valor del núcleo por el del motor heredado?** Campo por campo, medido.
 
@@ -1187,7 +1194,7 @@ def substitution_watch() -> dict:
     }
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def default_configuration_watch() -> dict:
     """Lo mismo en la configuración POR OMISIÓN, que es la de producción: sin sombra el núcleo no corre.
 
@@ -1226,7 +1233,7 @@ def default_configuration_watch() -> dict:
 
 
 # == 12 · las contradicciones entre fuentes, señaladas y no resueltas ==========================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def contradictions() -> tuple:
     """**Dónde dos fuentes del repositorio se contradicen.** Se señalan y se pide decisión: no se eligen aquí.
 
@@ -1299,7 +1306,7 @@ def contradictions() -> tuple:
     return tuple(found)
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def the_authority_gate_today() -> dict:
     """**¿Puede la autoridad viva armarse hoy?** Se le pide la compuerta con todas sus banderas puestas y se anota.
 
@@ -1346,7 +1353,7 @@ def the_authority_gate_today() -> dict:
 
 
 # == 13 · las cifras agregadas que el mandato pide =============================================================
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def aggregate() -> dict:
     """**Las cifras de avance, sin optimizarlas.** Cada una dice qué cuenta y qué deja fuera.
 

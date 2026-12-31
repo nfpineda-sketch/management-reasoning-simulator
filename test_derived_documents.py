@@ -171,32 +171,37 @@ _TOCADAS = (("docs/REGISTRO_DEUDA_TECNICA.md", "\n## TD-000 — sonda temporal d
 @pytest.mark.parametrize("ruta,sufijo", _TOCADAS, ids=lambda v: v.split("/")[-1] if isinstance(v, str) else "")
 def test_d1_tocar_un_registro_que_un_generador_lee_desincroniza_su_documento(ruta, sufijo):
     """`TD-867`, medido y no supuesto: se le añade una línea, se mira si el documento queda desincronizado, y se
-    restaura. La comprobación de que vuelve a estar sincronizado es lo que hace que la medición no sea vacua."""
+    restaura. La comprobación de que vuelve a estar sincronizado es lo que hace que la medición no sea vacua.
+
+    `TD-1904` (P14-09): la sonda vive **en una copia por enlaces duros del árbol y en otro proceso**, no en el
+    repositorio. Los dos archivos que se tocan son registros que muchas otras pruebas leen, y la certificación corre
+    cuatro archivos a la vez sobre el mismo checkout: tocarlos aquí ponía a otro obrero a leer un registro con una
+    deuda inventada dentro. Lo que se mide no cambió; lo que cambió es dónde.
+    """
     objetivo = dd.LEIDOS_POR[ruta][0]
     archivo = ROOT / ruta
     antes = archivo.read_bytes()
-    assert dd.sincronia(objetivo)["sincronizado"] is True, (objetivo, "no estaba sincronizado de entrada")
-    try:
-        archivo.write_bytes(antes + sufijo.encode("utf-8"))
-        roto = dd.sincronia(objetivo)["sincronizado"]
-    finally:
-        archivo.write_bytes(antes)
-    assert roto is False, (ruta, objetivo, "tocar este registro no movio su documento: `LEIDOS_POR` miente")
+    medido = dd.tocar_en_una_copia(ruta, sufijo, objetivo)
+    assert medido["antes"] is True, (objetivo, "no estaba sincronizado de entrada")
+    assert medido["roto"] is False, (ruta, objetivo, "tocar este registro no movio su documento: `LEIDOS_POR` miente")
+    assert medido["vuelve_byte_a_byte"] is True
+    assert medido["despues"] is True, (objetivo, "no volvio a su sitio")
+    # y el repositorio no se tocó en ningún momento
     assert archivo.read_bytes() == antes
-    assert dd.sincronia(objetivo)["sincronizado"] is True, (objetivo, "no volvio a su sitio")
+    assert dd.sincronia(objetivo)["sincronizado"] is True
 
 
 def test_d1_control_tocar_un_documento_que_nadie_lee_no_mueve_nada():
-    """El contraste: si cualquier archivo moviera el documento, `test_d1` no mediría la dependencia."""
+    """El contraste: si cualquier archivo moviera el documento, `test_d1` no mediría la dependencia. También en una
+    copia (`TD-1904`): el archivo que esta sonda tocaba es un documento publicado del repositorio."""
     objetivo = "docs/PHASE12_RECONCILIACION_SUCESORA.md"
-    archivo = ROOT / "docs/PHASE3_SHARED_COORDINATES.md"
+    ruta = "docs/PHASE3_SHARED_COORDINATES.md"
+    archivo = ROOT / ruta
     antes = archivo.read_bytes()
-    try:
-        archivo.write_bytes(antes + b"\n<!-- sonda temporal -->\n")
-        sigue = dd.sincronia(objetivo)["sincronizado"]
-    finally:
-        archivo.write_bytes(antes)
-    assert sigue is True
+    medido = dd.tocar_en_una_copia(ruta, "\n<!-- sonda temporal -->\n", objetivo)
+    # `roto` es el estado de sincronía CON la sonda puesta: aquí tiene que seguir siendo `True`.
+    assert medido["antes"] is True and medido["roto"] is True, medido
+    assert medido["vuelve_byte_a_byte"] is True and medido["despues"] is True, medido
     assert archivo.read_bytes() == antes
 
 

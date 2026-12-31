@@ -17112,6 +17112,9 @@ roto en el árbol; lo que está es una capacidad que el linaje promete y que est
 recomputación, que es una edición de la capa del linaje y cambia qué se ofrece. Las dos mueven una garantía, así que
 ninguna se hace sin decidirlo.
 
+
+*[2026-12-31, P14-09 (`phase-14-clean-run`): **RESUELTA**, por la segunda de las dos salidas que esta deuda nombra y sin tocar `clinical_core/`. `runtime_shadow_evidence._verifies_the_ancestor` acepta también `amendment_N_verifies` como forma declarada de recomputación, y la vía **pide más** que la primaria, no menos: que el veredicto diga que el digesto recomputa, que diga que la reversión declarada está probada —algo que la primaria ni mira— y que el digesto contra el que ese veredicto se midió sea el de la entrada del linaje (`_declared_digest_of`, que exige que TODAS las etapas del linaje declaren el mismo y devuelve `None` al primer desacuerdo). Medido: `rebuilt_predecessors()` ofrece **8 de 8** ancestros, la primera por esa vía y las otras siete por la primaria, con los digestos del linaje; y la vía **refusa** cuando se le quita cualquiera de sus tres condiciones, cuando la respuesta no es un mapa, cuando es verdadera pero no `True` y cuando la etapa lanza (`test_clean_certification_run::test_d1` a `test_d3`)]*
+
 ## TD-1902 — La adaptación declarada arregla nueve de trece: los otros cuatro son cachés de proceso
 
 **Estado: abierta, medida, reparación reversible no hecha aquí (los controles negativos están fuera de alcance).**
@@ -17145,6 +17148,9 @@ porque los trece no están marcados. Pero marcarlos **no basta**: quedan cuatro,
 que no es el linaje. **Lo que lo cerraría**: la marca en los trece, más una adaptación declarada para los cuatro
 residuales (vaciar la caché, marcar también a la prueba que la puebla, o pedir el valor sin memoizar). Es reversible y
 técnica, y no se hace aquí porque el encargo deja los trece expresamente fuera de alcance.
+
+
+*[2026-12-31, P14-09 (`phase-14-clean-run`): **RESUELTA**, por lo que esta deuda nombra —la marca en los trece más una adaptación declarada para los cuatro residuales—, **sin un solo `skip`, `xfail` ni deselección**. Los trece llevan `real_core_lineage`. Los tres de caché se arreglaron **en la caché**: `lineage_sensitive_cache` memoiza igual que `functools.lru_cache` pero con la lectura del linaje **dentro de la clave**, de modo que una prueba marcada no recibe el valor que calculó una prueba sin marcar (27 funciones memoizadas de los dos arneses; 0 quedan con `lru_cache` desnudo). El cuarto se arregló **en el arnés**: el fixture `played`, de ámbito de módulo, pide él mismo la lectura real (`real_core_lineage_reading()`), porque una marca de ámbito de función llega tarde. Medido un archivo por proceso y en las dos direcciones: **13 de 13 pasan sin la vista previa y 13 de 13 con ella**. Y siguen mordiendo: con la condición falseada —la lectura del linaje forzada a `CERTIFIED` y **sin** el atributo `real`, de modo que ni la marca ni el fixture puedan deshacerla— los doce invocables se ponen rojos y el decimotercero lo hace en el mecanismo del que depende (`RegionEnsemble.open`: con la lectura real se niega y abre 0 testigos; falseada, abre 3). `test_clean_certification_run.py`]*
 
 ## TD-1903 — El `stands_on` de la séptima está corrido un lugar y omite a la quinta
 
@@ -17192,6 +17198,8 @@ ya acepta una raíz—, o que los censos ignoren por nombre el archivo del contr
 línea; no se hacen aquí porque el archivo es de otra línea y porque tocar un control positivo sin medir las dos
 direcciones es exactamente lo que este encargo no hace.
 
+*[2026-12-31, P14-09 (`phase-14-clean-run`): **RESUELTA, y era más ancha de lo que esta deuda decía**. El barrido AST de esta línea encontró **tres** arneses que escribían un archivo sintético en el checkout compartido, no uno: (1) `test_tree_syntax_sweep::test_b1`, el `.py` que no compila en la raíz; (2) `test_derived_documents_analysis.crecimiento_del_arbol`, que escribía en la raíz un **módulo raíz** nuevo mientras **ocho** pruebas del árbol afirman `application_root_modules == 370`; y (3) `test_derived_documents::test_d1` y su control, que **tocaban y restauraban** `docs/REGISTRO_DEUDA_TECNICA.md`, `docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md` y `docs/PHASE3_SHARED_COORDINATES.md`, que muchas otras pruebas leen. Las tres se arreglaron **sin perder una sola afirmación**: el control del barrido parte en dos —que el alcance por omisión ES la raíz, comprobado por identidad y sin escribir nada, y que un `.py` roto en la raíz de un alcance con la misma forma se detecta—, y las otras dos miden en una **copia por enlaces duros del árbol y en otro proceso**, donde la sonda nace y muere. El barrido (`synthetic_writers_in`) distingue las dos formas que producen la carrera —escrito y retirado, escrito y restaurado— de una publicación idempotente del registro propio de un módulo, que no la produce; sobre el árbol de `phase-13-integration` señala exactamente esas cuatro funciones, y sobre éste **cero**. `test_clean_certification_run::test_f1` y `::test_f2`]*
+
 ## TD-1905 — La cola larga no es 17: la corrida completada más reciente da 21, y las cuatro de más no son controles
 
 **Estado: tres cerradas aquí regenerando, una abierta y de otra línea.** La lectura de **17** es la de la corrida
@@ -17221,3 +17229,132 @@ un sitio. Queda abierta.
 defecto de la fisiología ni del linaje, es un documento derivado que envejeció con un módulo raíz que otra línea movió.
 Mientras no se regenere, una certificación integral no puede dar 0 fallas, y la causa no se parece en nada a lo que la
 corrida está certificando.
+
+## TD-2000 — La cola larga publicada de la octava queda superada por este árbol, y su registro sellado no se reescribe
+
+**Estado: abierta, de registro, no es un defecto. Lo que la cierra es un registro SUCESOR de otra línea, no una
+edición.** `test_eighth_certification_requirements_analysis.LONG_TAIL` dice, y
+`docs/revision/PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json` sella, que los trece controles negativos del linaje
+pasan **sin** la vista previa y **fallan con ella**. Era cierto sobre `phase-13-integration` (`7acd9ec7`) y en este
+árbol ya **no** lo es: los trece pasan en las dos direcciones, medido un archivo por proceso.
+
+**Por qué no se arregla aquí.** El contrato del repositorio dice que un registro generado es inmutable y que una
+representación nueva es un registro **sucesor** que lo nombra; y el encargo de esta línea prohíbe reescribir ningún
+registro sellado. Editar la tabla sin su registro dejaría a los dos en desacuerdo, y además pondría roja
+`test_eighth_certification_requirements::test_e2`, que la pinna. La tabla sigue siendo verdadera **como medición de
+la cabeza que midió**, que es exactamente lo que un registro sellado es.
+
+**Lo que lo cerraría**: que la línea dueña de esa medición selle un registro sucesor con la lectura de hoy y actualice
+su tabla y su `test_e2` en el mismo paso. Mientras tanto, la relación entre las dos lecturas está **medida y es
+ejecutable** en `test_clean_certification_run_analysis.supersedes_the_published_long_tail()`, de modo que nadie tiene
+que creerse ninguna de las dos de memoria.
+
+## TD-2001 — `TD-1903` queda detectable y sigue sin corregir en la fuente
+
+**Estado: abierta, hereda a `TD-1903`. Lo que falta exige abrir el linaje.** El `stands_on` de la séptima enmienda
+sigue corrido un lugar y sigue omitiendo a la quinta: eso está en `clinical_core/amendment_7.py`, y corregirlo cambia
+el digesto del núcleo, que es lo que el linaje sella.
+
+**Lo que esta línea sí hizo**, que es lo que estaba a su alcance: la precedencia correcta se **deriva** del linaje
+(`runtime_shadow_evidence.standing_from_the_lineage`) y el desacuerdo entre lo declarado y el linaje es **ejecutable**
+(`stands_on_problems`, `stands_on_problems_by_member`), de modo que un registro no pueda copiar una precedencia
+equivocada sin que algo lo diga. Medido sobre el linaje de verdad: la octava coincide en sus siete entradas, la
+séptima tiene **cinco** problemas —cuatro `WRONG_DIGEST`, cada uno nombrando al miembro siguiente, y la quinta
+`NOT_DECLARED`— y las demás que declaran precedencia coinciden. Las tres primeras enmiendas son de antes de la
+convención y no la declaran; que una dejara de declararla se vería, porque `members_declaring_standing()` lo cuenta.
+
+**Lo que lo cerraría**: corregir las cuatro entradas y añadir la quinta en la etapa, dentro de la enmienda que
+corresponda. `test_clean_certification_run::test_e2` se pondrá roja ese día: entonces lo que hay que hacer es
+**borrarla**, no relajarla.
+
+## TD-2002 — El barrido de archivos sintéticos ve lo que ve, y lo dice
+
+**Estado: abierta, limitación declarada del alcance de una medición, no un defecto.** `synthetic_writers_in` encuentra
+una escritura sobre una ruta derivada de la raíz del repositorio cuando esa ruta se asignó desde `ROOT / ...` en el
+ámbito del módulo o de la propia función, o cuando se escribe sobre `ROOT / x` directamente. **No ve**: una ruta que
+llega como argumento, una que se compone en otra función y se devuelve, una escritura por `os`, `shutil` u `open`, y
+el texto dentro de una cadena. Su control positivo comprueba que lo que **sí** ve lo ve, en las dos formas que
+producen la carrera, y que no confunde con ellas una publicación idempotente del registro propio de un módulo.
+
+**Lo que lo cerraría**: seguir el valor de una ruta entre funciones, que es análisis de flujo y no de sintaxis. No se
+hace aquí porque las tres carreras reales del árbol caen dentro de lo que el barrido ya ve, y porque un barrido que
+promete más de lo que mide es peor que uno que dice su alcance.
+
+## TD-2003 — Medir en una copia del árbol cuesta una copia, y la copia no lleva `.git`
+
+**Estado: abierta, consecuencia declarada de la reparación de `TD-1904`.** `crecimiento_del_arbol` y
+`tocar_en_una_copia` miden ahora en una copia por enlaces duros del árbol, en otro proceso. El costo medido es
+aceptable —`test_derived_documents.py` pasa de ~42 s a ~38 s, porque la copia es barata y el trabajo caro sigue
+siendo regenerar los documentos—, pero hay dos consecuencias que conviene tener escritas:
+
+* la copia **excluye `.git`**, a propósito: enlazar duro el índice de git y escribir desde otro proceso podría
+  corromper el repositorio. Un generador que leyera git no se podría medir así, y hoy ninguno de los indicadores
+  dinámicos baratos lo hace;
+* los dos digestos se comparan **dentro** de la copia, que es lo único que la medición necesita (lo que mide es si el
+  documento se mueve, no cuál es su valor absoluto). Una medición que necesitara el valor absoluto tendría que
+  comprobar antes que la copia lo reproduce.
+
+**Lo que lo cerraría**: nada, mientras no aparezca un generador que lea git. Si aparece, lo que hace falta es copiar
+`.git` de verdad —no por enlaces duros— sólo para esa medición.
+## TD-2004 — La cola larga de la octava tampoco es 21: `test_i3` llevaba roja desde la integración, y se cerró con un registro sucesor
+
+**Estado: RESUELTA aquí con un registro sucesor; el hallazgo de conteo queda escrito.** `TD-1905` corrigió la cifra de
+**17** a **21** leyendo la corrida `52972980227`. Al medir sobre el árbol integrado aparece **una más**, que ninguna de
+las dos lecturas trae: `test_eighth_certification_requirements::test_i3`, que afirmaba que su propio registro sellado
+*«se regenera idéntico con el mismo código»*. Está roja **en la base**, comprobado en dos cabezas distintas —`1bce2769`
+y `d69d847c`, con un worktree limpio de `origin/phase-13-integration`— y por una razón que no es de esta línea: el
+registro se selló en `phase-14-eighth-requirements` y su bloque `generating_code` fija el digesto de
+`runtime_shadow.py`, que **otra línea movió** antes de la integración. Es exactamente la clase que `TD-1064` describe:
+bajo otro código el registro almacenado es evidencia de lo que produjo el **otro** código, y una diferencia no es un
+defecto de ninguno de los dos.
+
+**Qué se hizo.** Lo que el propio contrato manda y lo que `historical_records.write` dice en su mensaje de error:
+**un registro sucesor**, no una edición. `PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1.json` trae la misma
+medición con el código de hoy, nombra al antecesor por el digesto que el índice fija, declara **derivadas** las piezas
+del código generador que se movieron y queda indexado (`index_problems() == []`). El antecesor **no se tocó**:
+`test_i1` y `test_i2` lo siguen comprobando byte por byte sobre sus mismos bytes. `test_i3` pasa de afirmar que el
+código es el mismo a afirmar lo contrario —y **por qué**—, más que el sucesor reproduce; `test_i4` comprueba el
+índice. La prueba quedó **más** estricta: antes comprobaba una igualdad, ahora comprueba la desigualdad, las dos
+piezas que esta línea movió, la cadena `supersedes` y la reproducción del sucesor.
+
+**Lo que no se hizo y por qué.** No se pinna el conjunto entero de piezas movidas: `runtime_shadow.py` figura por lo
+anterior a esta línea, y que mañana otra mueva otra pieza no debe poner esto rojo por la razón equivocada. Tampoco se
+regeneró el antecesor en su sitio: eso es la reescritura silenciosa que el contrato prohíbe.
+
+**Por qué importa para la certificación.** Es la tercera vez seguida que una corrida integral no puede dar 0 por un
+**artefacto de medición** —un documento derivado, un pin, un registro sellado— y no por la fisiología ni por el
+linaje. Las tres se parecen: una línea publica una medición contra su propia cabeza, otra mueve la fuente, y la
+afirmación envejece al integrar. **Lo que lo cerraría de raíz**: que una medición que fija el digesto de un módulo
+raíz declare en la propia prueba qué cabeza midió, de modo que al integrar el rojo diga «esto se midió en otra rama» y
+no «el contenido no reproduce». Es una decisión de contrato sobre `historical_records`, no un arreglo de esta línea.
+
+## TD-2005 — Otras dos afirmaciones que envejecieron al integrar, y por qué el patrón importa más que las dos
+
+**Estado: las dos RESUELTAS aquí; el patrón queda abierto como decisión de contrato.** Además de `TD-2004`, la medición
+sobre el árbol integrado encontró otras dos pruebas rojas **en la base**, comprobadas en un worktree limpio de
+`origin/phase-13-integration` antes de que esta línea tocara nada, y las dos por la misma razón de fondo:
+
+* `test_phase3_historical_record_versioning::test_v9` — `ALL_ENTRIES_DIGEST` fijaba el índice de registros
+  históricos con **175** entradas y la base trae **176**. Se actualizó siguiendo la convención que el propio archivo
+  lleva desde hace tandas: declarar **qué entró**, medir el diff del índice (**6 líneas añadidas, 0 quitadas**; **1**
+  entrada añadida, **0** quitadas, **0** comunes reescritas, comparadas una por una y no por el digesto), comprobar que
+  `LEGACY_ENTRIES_DIGEST` no se movió y conservar el valor anterior por si hay que reconstruir. Lo que la constante
+  protege no cambia: cualquier movimiento posterior vuelve a ponerla roja;
+* `test_derived_documents::test_a1` — el censo de guardas byte a byte **se descubre solo**, a propósito, para que una
+  guarda nueva rompa esta prueba en vez de pasar inadvertida. La resolución de `TD-1905` añadió una
+  (`test_eighth_certification_requirements::test_k1`) y no la registró. Se registró en la categoría que ya existía
+  para esto —*segunda comparación de un documento ya declarado*—, porque los dos documentos que esa guarda compara ya
+  están declarados arriba con su guarda propia: no es un documento más, es la misma comparación hecha desde el
+  informe que la pidió.
+
+**El patrón, que es lo que vale la pena.** Con `TD-2004` son **tres** en una sola jornada, y las tres tienen la misma
+forma: una línea publica una afirmación contra **su propia cabeza** —un digesto de módulo raíz, un conteo de entradas,
+un censo de guardas—, otra línea mueve la fuente, y al integrar la afirmación envejece. El rojo que produce **no dice
+lo que pasó**: dice «el contenido no reproduce» o «una entrada se movió», cuando lo que pasó es «esto se midió en otra
+rama». Sumadas a las cuatro de `TD-1905`, la cola larga real de este árbol no era 17 ni 21, sino **24**, y las siete
+de más **no son controles negativos**: son artefactos de medición.
+
+**Lo que lo cerraría de raíz**: que una afirmación que fija el estado del árbol —digesto de un módulo, conteo de un
+índice, censo de guardas— declare en la propia prueba **qué cabeza midió**, de modo que al integrar el mensaje diga
+eso. Es una decisión de contrato sobre `historical_records` y sobre la convención de los pines, no un arreglo de esta
+línea, y afecta a varias líneas a la vez.

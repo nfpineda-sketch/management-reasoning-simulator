@@ -46,6 +46,12 @@ def test_b1_la_brecha_tiene_veinte_celdas_con_nombre():
     assert transferred == ["gi_bleed:dbp", "gi_bleed:map", "gi_bleed:sbp"]
 
 
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_b2_ninguna_celda_esta_lista_porque_el_linaje_es_CANDIDATE():
     """**El hallazgo del itinerario: la prioridad principal está bloqueada por la certificación del linaje.**
 

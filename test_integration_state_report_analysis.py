@@ -11,7 +11,13 @@ cifras distintas de lo mismo. Es de **sólo lectura**.
 
 from __future__ import annotations
 
-import functools
+# P14-09 (`TD-1902`): la memoizacion de este arnes es SENSIBLE A LA LECTURA DEL LINAJE. Varias de estas
+# funciones leen, directa o indirectamente, si el nucleo comun activo esta certificado, y esa lectura cambia
+# DENTRO del proceso: una prueba marcada `real_core_lineage` ve el estado real y las demas, bajo la vista
+# previa de certificacion, ven el previsualizado. Una cache cuya clave no incluye ese estado devuelve el
+# valor de la otra lectura, y eso ponia rojos tres controles negativos por una razon que no era el linaje.
+# `lineage_sensitive_cache` memoiza igual que `functools.lru_cache` con la lectura dentro de la clave.
+import test_core_certification_preview as _preview
 
 CATEGORIES = ("executable_on_the_core", "domains_effectively_transferred", "cases_with_partial_authority",
               "cases_held_entirely_by_the_core", "experimental_mechanisms_retired",
@@ -19,7 +25,7 @@ CATEGORIES = ("executable_on_the_core", "domains_effectively_transferred", "case
               "certifications_done_and_pending")
 
 
-@functools.lru_cache(maxsize=1)
+@_preview.lineage_sensitive_cache(maxsize=1)
 def report() -> dict:
     import test_authority_transfer_itinerary_analysis as itinerary
     import test_curricular_physiology_matrix_analysis as bridge

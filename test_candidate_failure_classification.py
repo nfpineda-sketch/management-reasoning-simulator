@@ -116,6 +116,12 @@ def test_a1_las_57_estan_clasificadas_y_cada_una_ligada_a_una_reparacion():
         assert THE_FAILING_CONDITION in row["verified_by"], name
 
 
+# P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
+# nucleo comun activo NO esta certificado, y eso sigue siendo cierto bajo la vista previa de certificacion,
+# que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
+# del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
+# aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+@pytest.mark.real_core_lineage
 def test_a2_la_compuerta_nombra_su_condicion_fallida_y_no_hay_que_interpretarla():
     """La causa la dice el sistema, no la deduce este arnés: `active_core_certified` con el núcleo `CANDIDATE`."""
     gate = the_gate_refusal()
