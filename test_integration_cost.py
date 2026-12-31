@@ -390,8 +390,19 @@ def test_i9_todas_las_compuertas_que_deben_seguir_cerradas_lo_estan(found):
     # CERTIFIED, y no se cumple mientras una etapa recién abierta dice CANDIDATE. Se deriva en vez de escribirse, por
     # la misma razón que en `test_i3`: escribirlo obliga a tocar la prueba en cada apertura y en cada promoción, y lo
     # que protege —que el requisito figure como tal y no entre las compuertas que deben seguir cerradas— no cambia.
-    import runtime_shadow_evidence
-    esperado = ["core_lineage_ok"] if runtime_shadow_evidence.core_lineage_ok() else []
+    # *[2026-12-31, `TD-904`]* Se lee del REGISTRO SELLADO del miembro activo, no de `core_lineage_ok()`. Antes esta
+    # línea llamaba a `core_lineage_ok()`, que SÍ pasa por `successor_status` y por tanto por la vista previa de
+    # certificación, mientras `found` mide con el lector real — así que bajo la invocación que el propio mandato
+    # exige (la vista previa nombrando a la etapa activa) los dos lados discrepaban y la prueba caía. Medido: el
+    # árbol base falla esta misma prueba con `MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_7`, así que el defecto
+    # es previo y no de la octava enmienda. Leer el registro es además lo que el propio comentario de arriba y el
+    # documento que esta prueba guarda dicen que hay que hacer: «leído del registro REAL y nunca a través de una
+    # vista previa».
+    import json
+    import pathlib
+    import runtime_shadow
+    declarado = json.loads(pathlib.Path(runtime_shadow.CORE_LINEAGE[-1].record).read_text(encoding="utf-8"))
+    esperado = ["core_lineage_ok"] if declarado["certification"]["status"] == runtime_shadow.CERTIFIED else []
     assert found["gates"]["requirements_met"] == esperado
     assert "core_lineage_ok" not in nombres, "el linaje es un REQUISITO, no una compuerta que deba seguir cerrada"
 

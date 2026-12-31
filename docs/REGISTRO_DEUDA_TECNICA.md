@@ -13711,3 +13711,25 @@ una asimetría incómoda: quien lea `arterial_content_rel` y lo multiplique por 
 ochenta y cinco estados, un último bit distinto del que el núcleo publica. Está **declarado** en el docstring del
 módulo con su conteo, y no se esconde. Unificarlo exigiría cambiar la asociación de `relative_delivery` **dentro** del
 núcleo certificado, que movería cifras de pacientes y es por tanto una decisión que no pertenece a esta etapa.
+
+## TD-904 — Una prueba que exige leer el estado «nunca a través de una vista previa» lo leía a través de ella
+
+**Defecto PREVIO, medido sobre el árbol base y no supuesto.** `test_integration_cost.py::test_i9` comparaba dos
+lecturas del mismo requisito: `found["gates"]["requirements_met"]`, que `test_integration_cost_analysis.measured()`
+calcula con el lector **real**, contra `runtime_shadow_evidence.core_lineage_ok()`, que pasa por
+`successor_status` y por tanto **sí** la atraviesa. Mientras la vista previa nombre a una etapa que **no** es la
+activa los dos lados coinciden; cuando nombra a la **activa** —que es justo la invocación que el mandato exige para
+una etapa `CANDIDATE`— discrepan y la prueba cae.
+
+**Medido:** el árbol base (`HEAD~1`, antes de la Enmienda 8) falla esta misma prueba con
+`MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_7`, en la misma línea. No es un efecto de la octava enmienda: es que
+el defecto sólo se manifiesta bajo esa combinación, y la línea de la séptima la encontró verde porque nunca corrió
+esa combinación sobre este archivo.
+
+**Reparado leyendo el registro sellado del miembro activo**, que es literalmente lo que el comentario de la línea de
+arriba y el documento que esta prueba guarda ya decían que hay que hacer: «leído del registro REAL y nunca a través de
+una vista previa de certificación». Verde ahora en las **dos** invocaciones, con y sin vista previa.
+
+**Lo que queda abierto.** El mismo par de lecturas —una por el lector real, otra por `core_lineage_ok()`— puede
+repetirse en más sitios, y una vista previa que alcanza a una de las dos es exactamente la clase de defecto que no
+aparece hasta que alguien corre la combinación que el mandato exige. No se buscó exhaustivamente.
