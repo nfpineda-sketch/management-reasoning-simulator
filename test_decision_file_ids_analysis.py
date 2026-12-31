@@ -392,6 +392,12 @@ RANGOS_RESERVADOS = {
     # de cada mitad. Aquí se reclamó la mitad **baja**, que es la que el encargo reservó.
     (1900, 1949): "phase-14-eighth-requirements",   # reclamado al abrir: TD-1900..TD-1903 son suyas
     (1950, 1999): None,
+    # `TD-2150`: el tramo de la Línea C — Mecanismos de la jornada del 2026-12-31, reservado por su encargo
+    # (`TD-2150` a `TD-2249`) y reclamado en el mismo commit que abre su primera deuda, como el encargo exige. El
+    # hueco entre el 2000 y el 2149 queda sin declarar a propósito: es de otras líneas de la misma tanda, y
+    # `problemas_de_asignacion()` marca como DECLARACION_FUERA_DE_TODO_TRAMO cualquier número que se escriba ahí sin
+    # reclamarlo, que es justo la colisión que esto previene.
+    (2150, 2249): "phase-14-gi-mechanisms",
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

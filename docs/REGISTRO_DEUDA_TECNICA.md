@@ -17191,3 +17191,131 @@ espera entre fragmentos, no para los **cuatro hilos dentro de un fragmento**, qu
 ya acepta una raíz—, o que los censos ignoren por nombre el archivo del control. Las dos son reversibles y de una
 línea; no se hacen aquí porque el archivo es de otra línea y porque tocar un control positivo sin medir las dos
 direcciones es exactamente lo que este encargo no hace.
+
+## TD-2150 — El ancla de la terna ácido-base de GI no reproduce: `B = A0 / d0` con un `d0` que el adaptador no produce
+
+**Estado: abierta, hallazgo medido. La terna que el mandato del 2026-12-31 fija reproduce dígito a dígito; su ancla,
+no. Las dos cosas son distintas y la segunda es la que importa.**
+
+El mandato resuelve `GI-D3` fijando `deficit_to_acid_gain` 0,16166666666666665, `acid_clearance_tau_min` 120,0 y
+`acid_to_drive_gain` 2,0, y pide expresamente «comprueba unidades, procedencia y vigencia». Comprobado en
+`test_gi_acid_base_mechanism::test_a1`, los tres **reproducen exactamente** contra
+`clinical_core.acid_base.VALIDATION_CANDIDATE`. Pero `deficit_to_acid_gain` es un **cociente**, `B / tau`, y su
+numerador se ancló por la regla que el propio núcleo declara (`CANDIDATE_RULE`): «la carga que el déficit de llegada
+sostendría en estado estacionario es igual a la carga escrita, `B = A0 / d0`», sobre los déficits de llegada de la
+región acarreada de P2K-1.
+
+**Lo medido** (`test_a2`, `anchor_currency()`): esos `d0` valen 0,40 y 0,50 para el varón de 57 y 0,15 y 0,25 para la
+mujer de 72. El déficit de llegada que el **adaptador registrado produce hoy** vale **exactamente 0,0** en los dos
+casos, porque su `arrival_delivery_ratio` es 1,0. De modo que la llegada no es un estado estacionario de la terna: el
+déficit de llegada está por debajo del umbral en el que la producción iguala al aclaramiento (0,3454 y 0,2165), y la
+carga ácida de llegada **sólo puede bajar**.
+
+**Qué no es.** No es un defecto de la terna ni un error aritmético del candidato: con el déficit de llegada sobre el
+que se ancló, el mecanismo corre en la dirección clínicamente esperada dentro de los 60 minutos (`test_c3`). Tampoco
+es un defecto del cableado: las ocho invariantes de coherencia dan **0 violaciones** sobre 488 minutos.
+
+**Lo que lo cerraría**: `D0`, la severidad de llegada no declarada de `gi_bleed_57m` y `gi_bleed_72f` — el mismo hueco
+de aguas arriba que ya se midió como causa única de que otros cuatro observables no se movieran. No se declara aquí
+porque elegir la severidad de llegada de un paciente es una decisión clínica y es de otra línea.
+
+## TD-2151 — Con la terna declarada, una hemorragia digestiva no tratada mejora su equilibrio ácido-base en 60 minutos
+
+**Estado: abierta, limitación clínica bloqueante. Es la razón **medida** por la que la compuerta del laboratorio se
+conserva apagada aunque la magnitud ya esté elegida.**
+
+Consecuencia directa de `TD-2150`, medida en `horizon_sensitivity()` y fijada en `test_c2`. Con la vía declarada y sin
+ninguna intervención, en los 60 minutos del horizonte del encuentro:
+
+| caso | carga ácida | HCO₃ | ¿mejora sin tratar? |
+|---|---|---|---|
+| `gi_bleed_57m` | 6,700 → 4,786 (cae) | 17,30 → 19,21 | **sí** |
+| `gi_bleed_72f` | 4,200 → 3,273 | 19,80 → 20,73 | **sí** |
+
+A **240 minutos** el mismo candidato corre al derecho (carga 6,700 → 8,554, HCO₃ 17,30 → 15,45, pH 7,370 → 7,352), que
+es el régimen en el que se validó. El déficit que el sangrado produce sólo alcanza el umbral de llegada en el minuto
+118 (varón) y 74 (mujer), fuera del encuentro. Es exactamente lo que el apartado 14 del mandato manda comprobar: «no
+adoptes los candidatos de 240 minutos sin comprobar su comportamiento en encuentros de 60 y 120 minutos». Comprobado:
+a 60 falla, a 120 queda casi plano en forma de U.
+
+**Por qué no se calibra `tau` para arreglarlo.** Porque sería inventar una magnitud y porque el mandato lo prohíbe
+expresamente: «no calibres para que cambie artificialmente el número redondeado que la pantalla muestra». La dirección
+no se arregla eligiendo otra constante de aclaramiento: se arregla resolviendo la llegada, que es `TD-2150`.
+
+**Lo que lo cerraría**: `D0`. Mientras tanto la vía queda declarada, medida y **conectada sobre la copia de desarrollo
+no registrada**, con la compuerta del laboratorio apagada por omisión y esta deuda como su motivo declarado.
+
+## TD-2152 — La vía ácido-base mueve la frecuencia respiratoria de llegada, por una cuarta cantidad que el mandato no fijó
+
+**Estado: abierta, decisión clínica. Dos lecturas medidas, ninguna adoptada por omisión.**
+
+Se esperaba que declarar la terna moviera **exactamente tres** campos: `ph`, `pco2_mm_hg` y `bicarbonate_mmol_l`, los
+tres que el núcleo hoy rehúsa. Medido en `what_declaring_moves()` y fijado en `test_b1`, son **cuatro**: los tres del
+gas, que pasan de rehusados a producidos, **y `respiratory_rate`**, que ya viajaba y se mueve hasta 2,2–2,5 /min,
+**incluida la de llegada** (26,0 → 26,37 en el varón; 24,0 → 23,13 en la mujer).
+
+No lo mueven las tres ganancias que el mandato fija. Lo mueve una **cuarta cantidad que el mismo candidato arrastra**:
+la frecuencia respiratoria intrínseca de 16,0, **igual en los dos casos**, donde el mandato pide «conserva las
+variables individuales declaradas por cada paciente» y «no impongas valores universales de familia cuando corresponden
+a características individuales». El bicarbonato y la PaCO₂ de llegada sí son individuales y se leen del banco; la
+intrínseca no.
+
+**La alternativa, medida y conservada** (`inferred_intrinsic_rr()`): como `RR = intrínseca + S(1 − e^(−impulso/S))` es
+monótona en la intrínseca y el impulso no depende de ella, la intrínseca que reproduce **exactamente** la frecuencia de
+llegada que el caso declara es `observada − compensación`, sin resolver nada numéricamente: **15,627098** (varón) y
+**16,865578** (mujer). Deja el desacuerdo de llegada en cero y no mueve ninguna otra cantidad.
+
+**Por qué no se adopta por omisión.** Porque hacerlo deja la llegada exacta **por construcción** y con eso deja de
+reportarse un desacuerdo que el núcleo reporta a propósito (`respiratory_rate_decomposition`, «reported, never absorbed
+by a residual»), y porque una sola observación de llegada **no identifica** por separado la intrínseca y el impulso
+ácido: cualquier par que sume la observada reproduce la llegada. Es la misma incertidumbre que el apartado 7 nombra
+para la frecuencia cardíaca, y la procedencia es la misma: **inferida por ajuste, no una medición independiente**.
+
+**Lo que lo cerraría**: una decisión clínica entre las dos lecturas. Las dos están declaradas y reproducibles.
+
+## TD-2153 — El canal del lactato está plano en cero en los dos casos de GI mientras la carga ácida se mueve
+
+**Estado: abierta, hallazgo medido. Sostiene una prohibición del mandato y expone el mismo cero de aguas arriba.**
+
+El apartado 13 prohíbe «usar el lactato como sustituto universal de toda la carga ácida». Medido en
+`lactate_is_not_the_acid_burden()` y fijado en `test_d3`, en los 61 minutos de los dos casos el lactato vale **0,0 y no
+se mueve**, mientras la carga ácida sí (6,700 → 4,786 y 4,200 → 3,273). La prohibición se cumple de forma trivial
+—nada del gas lee el lactato, y `clinical_core.derived.respiration` lo declara de sí misma—, pero el cero es el
+hallazgo: es **el mismo cero de aguas arriba** de `TD-2150`, porque el lactato también se produce del déficit efectivo
+de oxígeno.
+
+**Qué significa.** Que hoy no se puede comprobar en GI si el lactato y la carga ácida se separan como deberían, porque
+uno de los dos nunca arranca. La comprobación queda **declarada y no hecha**, y no se fuerza con una sonda que elija
+una severidad de llegada.
+
+**Lo que lo cerraría**: `D0`, otra vez.
+
+## TD-2154 — Transfundido el paciente, el gas no distingue el control definitivo de la fuente de seguir sangrando
+
+**Estado: abierta, hallazgo medido. Toca `C-D13` de frente y no se resuelve aquí.**
+
+Medido sobre los dos casos con dos unidades al minuto 10, comparando «transfusión y sigue sangrando» contra
+«transfusión más hemostasia endoscópica al minuto 25». La hemostasia **sí** cambia al paciente: la sangre vertida pasa
+de 150,00 a 69,00 mL y el volumen de 350,91 a 431,91 mL, 81 mL de diferencia en cada uno. El gas, en cambio, es
+**idéntico bit a bit** en las cuatro cantidades, con diferencia exactamente `0,000e+00`:
+
+| cantidad | sólo transfusión | con control de la fuente | diferencia |
+|---|---|---|---|
+| carga ácida (57m) | 4,074409765 | 4,074409765 | **0** |
+| HCO₃ (57m) | 19,925590235 | 19,925590235 | **0** |
+| pH (57m) | 7,370629045 | 7,370629045 | **0** |
+| FR (57m) | 22,954018225 | 22,954018225 | **0** |
+
+**Por qué.** El déficit efectivo es `max(0, demanda − reserva × entrega)`. Con la transfusión la entrega vuelve por
+encima de la demanda y el déficit queda **clavado en 0** al minuto 60 en los dos brazos; a partir de ahí toda
+diferencia de entrega es invisible para la producción de ácido, porque el recorte en cero la absorbe entera. El gas
+deja de responder no porque los mecanismos no estén conectados, sino porque están **saturados por abajo**.
+
+**Qué cuestiona.** `C-D13` dice que «transfundir no garantiza mejoría; el resultado debe surgir de la relación entre
+aporte, pérdidas, retención, transporte de oxígeno y demanda». Medido, hoy transfundir sí garantiza una cosa: que el
+equilibrio ácido-base **deje de informar sobre las pérdidas**. Con la reserva de extracción en su valor neutro de 1,0
+no hay banda de compensación donde la diferencia pudiera verse, y subirla la empeoraría, que es lo que el apartado 12
+prohíbe («no impongas a GI una reserva tomada de otras familias si elimina artificialmente el déficit de entrega»).
+
+**Lo que lo cerraría**: resolver la entrega de llegada antes de seleccionar la reserva, que es el orden que el propio
+apartado 12 fija, y con ella `D0`. No se toca la reserva aquí y no se elige ninguna.
