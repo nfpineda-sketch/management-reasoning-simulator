@@ -16734,3 +16734,97 @@ es validación clínica. Y no quiere decir que complete sesenta —la propia int
 cuatro casos; el nombre nuevo es `cases_that_do_not_execute()`. `MEASURED` **no se tocó**: es contenido de un registro
 sellado (`PHASE12_MECHANISM_MATRIX_SUCCESSOR_2.json`), y moverlo exigiría un sucesor, que es decisión docente.
 
+
+## TD-1750 — La sonda de norepinefrina de la matriz de GI probaba una forma que el espejo nunca entrega
+
+**Estado: reparada en la fuente.** `ORDER_PROBES["norepinefrina_a_10_mcg_min"]` entregaba
+`kind = "infusion"` con el fármaco en un campo `drug`. El espejo pone en `kind` el `type` de la acción que el motor
+ejecutó (`runtime_shadow`: `kind = str(action.get("type") or "")`), y ni `infusion` ni ese campo existen en
+`family_parser.NEW_TREATMENT_ACTIONS`: el tipo del motor para este fármaco es `norepinephrine` y la tasa viaja en
+`rate` con sus `units`. El comentario de la sonda decía «cada una es la forma que el espejo entrega», y de esa fila
+era falso.
+
+**Qué no se movió, y por qué la reparación es de procedencia y no de cifra.** El adaptador registrado no mapea
+ninguna de las dos formas y las dos caen en el mismo hueco declarado (`no core intervention for this order type
+yet`), así que `quantities_moved_by_each_order()` sigue diciendo `reaches_the_mechanism = False`, `writers_built = 0`
+y `quantities_moved = ()`, y `docs/PHASE12_GI_EFFECTIVE_MATRIX.md` es **byte por byte el mismo** (comprobado antes de
+reparar y después).
+
+**Qué sí habría roto si no se reparaba.** `runtime_tone_support` lee exactamente ese `kind`
+(`ORDER_KIND = "norepinephrine"`). Un adaptador que declarara el lector del tono habría seguido dando **cero** bajo
+esta sonda, y la matriz habría publicado «el mecanismo no responde» de una puerta abierta: la sonda estaba midiendo
+su propia forma, no el mecanismo. Fijado en las dos direcciones en
+`test_phase14_norepinephrine_mechanism::test_h2` y `::test_h3`.
+
+## TD-1751 — La sonda de la hemostasia prueba una orden que no existe, y el cero es correcto por otra razón
+
+**Estado: declarada, sin cambio.** `ORDER_PROBES["hemostasia_endoscopica"]` prueba `kind = "procedure"`, que
+**tampoco** está en el vocabulario de acciones del motor: medido, ni `procedure` ni `endoscopy` están en
+`family_parser.NEW_TREATMENT_ACTIONS`, y `family_parser` no emite ninguna acción de ese tipo. **No existe ninguna
+orden de hemostasia**: el residente pide `consult gastroenterology` y `family_engine` fija
+`family_state['endoscopy_at']` cuando la interconsulta ha tenido tiempo y la presión y la hemoglobina lo permiten.
+
+`test_gi_source_control_reach::test_b1` ya declara que el camino de la orden vacío **es la representación correcta**
+(«el procedimiento no lo realiza quien lo pide»), y eso sigue siendo cierto: la conclusión no cambia. Lo que esta
+deuda añade es la **premisa medida**: el cero no es «una orden de tipo `procedure` que no construye la intervención»,
+es que esa orden no llega nunca porque no existe. La forma de la sonda **no se cambia**, porque cambiarla a la orden
+real (`consult`) la haría caer en `NOT_PHYSIOLOGICAL` sin hueco declarado y perdería la declaración que `test_b1`
+fija.
+
+**Lo que esto explica, y es la razón de que haya dos cifras.** El adaptador **registrado** sí construye
+`EndoscopicHemostasis` y mueve nueve cantidades cuando se le pasa el estado del motor; la sonda le pasa `state=None`
+y por eso no lo ve. De ahí la diferencia entre «4 de 6» (camino de la orden) y «5 de 6» (mecanismo), que
+`PHASE14_GI_NOREPINEPHRINE_LAB.md` §5 ya publicaba y que aquí queda medida por su causa.
+
+## TD-1752 — Las dos lecturas independientes de la orden de norepinefrina difieren en una forma alcanzable
+
+**Estado: abierta, medida, y es una decisión que esta línea no toma.** El mapeo del espejo
+(`runtime_tone_support.order_disposition`) lee **cuatro** operaciones --`start`, `adjust`, `continue`, `stop`
+(P3-431, `FD-TITRATE`)-- y la autoridad (`runtime_ne_authority.read_order`) hace cumplir las **cinco formas
+ratificadas** por `FD-NR-01`, todas con tasa absoluta explícita. Las dos lecturas son independientes a propósito y el
+repositorio dice que se comparan.
+
+**Medido sobre `start 10 mcg/min` (minuto 10) y `continue norepinephrine` (minuto 20):** el espejo **lleva** la
+segunda como `IDEMPOTENT_NO_CHANGE` con **0** huecos declarados, y la autoridad la **rechaza** con
+`NE_CONTINUATION_WITHOUT_AN_EXPLICIT_RATE`. Las dos respuestas son seguras y **no son la misma**.
+
+**Y es alcanzable:** `continue norepinephrine` es un texto que el lector congelado --el segundo sucesor-- entrega como
+acción de norepinefrina con `operation = "continue"` y sin tasa ni unidades, medido en
+`the_frozen_reader_on_each_text()`. No es un caso construido.
+
+**Por qué no se alinea aquí.** Estrechar el espejo a las cinco formas cambiaría el contrato del **espejo compartido**,
+cuya frontera (la orden cruda es la correcta) es una decisión docente ya tomada y no se toca; ensanchar la autoridad
+para que lleve la continuación pelada **ampliaría la semántica ratificada** por `FD-NR-01`. Las dos son decisiones y
+ninguna es técnica. Fijada en `test_phase14_norepinephrine_mechanism::test_c2`.
+
+## TD-1753 — Cerrar `TD-910` no necesita elegir una magnitud: necesita el linaje y una decisión de alcance
+
+**Estado: abierta, con las dos condiciones separadas y medidas.** `TD-910` dice que declarar el lector del tono en el
+adaptador **registrado** exige dos cosas: un núcleo vivo **certificado** y «una **decisión docente** sobre qué testigo
+de la región se declara». La segunda está **nombrada de más**, y medirlo lo demuestra: la instantánea ratificada
+`COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1` (`FD-TONE-RATIFY-01` a `-09`) y el testigo `CENTER_REFERENCE` del núcleo llevan
+los **mismos cuatro números** --`tone_gain` 0,6 · `half_effect_rate_mcg_min` 10,0 · `onset_tau_min` 1,5 ·
+`offset_tau_min` 2,5--, campo por campo, y `runtime_ne_authority.bound_adapter` ya los ejecuta leyéndolos del
+registro. Declarar el lector **con la instantánea** no elige ninguna magnitud.
+
+**Lo que de verdad falta, y de quién es cada cosa.**
+
+1. **El linaje** (condición `phase2_digest` de la compuerta): que el núcleo común vivo sea un miembro **CERTIFICADO**.
+   Hoy `PHASE2_AMENDMENT_8` es `CANDIDATE`; medido, es la **única** de las diez condiciones que falla, y bajo la vista
+   previa de certificación la compuerta se abre con **cero** fallando. No es una decisión clínica: es una corrida de
+   certificación, y está fuera de lo que el apartado 5 del mandato autoriza.
+2. **El alcance de la ratificación**, que **sí** es una decisión docente: la instantánea se ratificó para la
+   **autoridad viva de desarrollo**, sobre **dos** casos y en el entorno de desarrollo. Declararla en el adaptador
+   **registrado** la extendería a la sombra propia de **todos** los encuentros de la familia y a los **registros
+   certificados**, que es un alcance distinto del que se ratificó. **No se tomó, y esta línea no la toma.**
+
+**Y no hay atajo.** Medido: representar la orden en el adaptador registrado **sin** declarar el lector --el mapeo
+no-op que subiría la columna sin mover nada-- lo rechaza el propio núcleo en dos sitios: el escritor
+`vascular_support.Norepinephrine` no se construye sin sus tres magnitudes (`CoreInvariantError`, «no value is
+approved») y la corrida lanza `ProvenanceError` si se escribe el soporte vasoconstrictor con su lector UNSET
+(«nothing would read it»). Representar la orden y declarar el lector son **lo mismo** en esta familia, así que la
+decisión de alcance no se puede eludir con una versión inerte.
+
+Efecto medido si la decisión se tomara y el linaje lo permitiera: la orden mueve **nueve** cantidades del núcleo en
+los dos pacientes de GI (`sbp` +13,64 · `map` +10,13 · `crt_s` +0,27 · `lactate` +0,036 · `consciousness_level` 1 → 0
+en `gi_bleed_57m`), sin ninguna ecuación «fármaco → mmHg». `docs/PHASE14_NOREPINEPHRINE_MECHANISM.md` §4.
