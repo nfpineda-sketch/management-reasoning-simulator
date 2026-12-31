@@ -98,8 +98,10 @@ El mensaje **nombra la categoría recibida**, de modo que el error dice qué se 
 - **Identidad de resultado.** El barrido de 10 familias × 4 puntos × todos los casos certificados × 4 llamadas, más los
   tres testigos de GI y los tres del opioide, da el **mismo digesto** en el árbol base `3a214f7e` y en el candidato:
   `be67e794a49718540739db4d9bfc9b300687f96fe44ffd96027d20d266c2cd1e`.
-- **Tipo del error.** `AdapterContractError` hereda de `ValueError`, que es lo que los tres sitios que ya fallaban
-  cerrado lanzaban y lo que `test_phase9_intravascular_balance.py` pincha.
+- **Tipo del error, y su texto.** `AdapterContractError` hereda de `ValueError`, que es lo que los tres sitios que ya
+  fallaban cerrado lanzaban y lo que `test_phase9_intravascular_balance.py` pincha. El mensaje **conserva literal** la
+  frase «no es un punto de perfil declarado», porque
+  `test_consciousness_recovery_measurement.py::test_a2` la pincha con `match=`; la categoría recibida se añade detrás. Conservar compatibilidad incluye el texto por el que un control negativo pregunta.
 - **Los llamadores.** Corridos, no declarados: ver el informe de cierre y `TD-961`.
 
 ## 6 · Lo que apareció al centralizar

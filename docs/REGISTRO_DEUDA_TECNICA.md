@@ -14294,7 +14294,12 @@ recibida**. La dirección contraria también: un nombre de punto pasado a `witne
 `require_point(p) is p` para los cuatro nombres, `arrival_point(p) == (p if p in POINTS else "midpoint")` para los
 cuatro, y el barrido de 10 familias × 4 puntos × todos los casos certificados × 4 llamadas, más los testigos de GI y de
 opioide, da el **mismo digesto** en el árbol base y en el candidato: `be67e794a49718540739db4d9bfc9b300687f96fe44ffd9
-6027d20d266c2cd1e`. `AdapterContractError` es `ValueError`, que es lo que los llamadores ya pinchaban.
+6027d20d266c2cd1e`. `AdapterContractError` es `ValueError`, que es lo que los llamadores ya pinchaban, y el mensaje
+**conserva literal** la frase «no es un punto de perfil declarado» de los dos mensajes que sustituye, porque hay un
+control negativo que la pincha con `pytest.raises(..., match=...)`
+(`test_consciousness_recovery_measurement.py::test_a2`): conservar compatibilidad incluye el texto por el que un
+control pregunta, y la categoría recibida se añade **detrás**, no en su lugar. Sin eso, ese control pasaba de verde a
+rojo midiendo lo mismo, que es justo la forma de reparar que `TD-862` declaró incorrecta.
 
 ## TD-961 — Cinco mediciones corrían sobre algo que no es un punto, y una de ellas era el censo de las diez familias
 

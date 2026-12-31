@@ -638,7 +638,11 @@ def require_point(value: Any, *, family: str | None = None, call: str | None = N
     got = categorise(value)
     shown = value if isinstance(value, str) else f"{type(value).__name__}"
     raise AdapterContractError(
-        f"{_where(family, call)}: {shown!r} no es un punto de desarrollo declarado. Recibido: {got} "
+        # La frase «no es un punto de perfil declarado» se conserva **literal** de los dos mensajes que esta
+        # frontera sustituye: hay controles negativos que la pinchan con `pytest.raises(..., match=...)`
+        # (`test_consciousness_recovery_measurement.py`), y conservar compatibilidad incluye el texto por el que un
+        # control pregunta. Lo nuevo --la categoría recibida-- se añade detrás, no en lugar de ella.
+        f"{_where(family, call)}: {shown!r} no es un punto de perfil declarado. Recibido: {got} "
         f"({CATEGORY_MEANING.get(got, 'ninguna de las cinco categorías de la frontera')}). "
         f"Se esperaba uno de {', '.join(repr(name) for name in tuple(names))}. "
         "Un nombre no declarado NO cae al extremo superior del tramo y NO se ignora en silencio.",
