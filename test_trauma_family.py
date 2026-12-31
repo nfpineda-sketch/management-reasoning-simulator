@@ -393,15 +393,60 @@ def test_d2_las_invariantes_muerden_sobre_un_contraejemplo_construido():
 
 def test_e1_la_region_mueve_la_presentacion_noventa_mmhg_y_ninguna_invariante_cae():
     """La prueba de que las invariantes protegen relaciones causales y no un cuadro: los tres testigos dan
-    presentaciones muy distintas del **mismo** paciente con el **mismo** manejo, y las seis pasan en los tres."""
+    presentaciones muy distintas del **mismo** paciente con el **mismo** manejo, y las **siete** pasan en los tres."""
     seen = {}
     for name in trauma.WITNESS_NAMES:
         found = trauma.course("trauma_limb_hemorrhage_27m", [trauma.tourniquet(4)], witness_name=name)
         assert found["stopped"] is False, (name, found["stopped_because"])
         seen[name] = round(found["rows"][4]["sbp"], 2)
+        assert round(found["rows"][0]["sbp"], 1) == 96.0, (name, found["rows"][0])   # el arribo, idéntico en los tres
     assert len(set(seen.values())) == 3, seen
     spread = max(seen.values()) - min(seen.values())
     assert spread > 90.0, seen        # 95 mmHg de diferencia al cuarto minuto entre dos esquinas de la región
+    # Las cifras que los documentos publican, fijadas aquí para que no se desvíen en silencio. Se redondean **una**
+    # vez desde el crudo: redondear a dos y luego a uno convierte 95,447 en 95,5, que fue justo el error que esta
+    # línea viene a impedir.
+    crudo = {name: trauma.course("trauma_limb_hemorrhage_27m", [trauma.tourniquet(4)],
+                                 witness_name=name)["rows"][4]["sbp"] for name in trauma.WITNESS_NAMES}
+    assert [round(crudo[name], 1) for name in ("LOW", "CENTER_REFERENCE", "HIGH")] == [0.3, 83.5, 95.4], crudo
+
+
+def test_e1b_sin_tratar_los_tres_se_detienen_y_no_por_la_misma_razon():
+    """Un matiz que es fácil promediar y no hay que promediar: `HIGH` aguanta **más** y cae por **otra** guarda.
+
+    Ninguna de las dos razones es una transición terminal: son el final de la **corrida**, no la muerte del paciente.
+    """
+    minutos, razones = {}, {}
+    for case in trauma.CASES:
+        for name in trauma.WITNESS_NAMES:
+            found = trauma.course(case, [], witness_name=name)
+            assert found["stopped"] is True, (case, name)
+            texto = str(found["stopped_because"])
+            minutos[(case, name)] = int(texto.split(":")[0].replace("minute", "").strip())
+            razones[(case, name)] = ("OUTPUT_ZERO" if "effective output reached zero" in texto
+                                     else "V_GUARD" if "outside its guard" in texto else "OTRA")
+    assert [minutos[("trauma_limb_hemorrhage_27m", n)] for n in trauma.WITNESS_NAMES] == [5, 13, 22], minutos
+    assert [minutos[("trauma_hemothorax_41m", n)] for n in trauma.WITNESS_NAMES] == [9, 26, 47], minutos
+    for case in trauma.CASES:
+        assert razones[(case, "LOW")] == razones[(case, "CENTER_REFERENCE")] == "OUTPUT_ZERO", razones
+        assert razones[(case, "HIGH")] == "V_GUARD", razones
+        # y el que cae por la guarda del volumen es el que **más** aguanta, no el que menos
+        assert minutos[(case, "HIGH")] > minutos[(case, "CENTER_REFERENCE")] > minutos[(case, "LOW")]
+
+
+def test_e1c_el_drenaje_del_hemotorax_mueve_el_reloj_y_no_lo_detiene():
+    """El punto docente de la sala, con número: drenar reexpande y **no** controla la fuente (residual 0,55)."""
+    sin_tratar = {name: trauma.course("trauma_hemothorax_41m", [], witness_name=name)
+                  for name in trauma.WITNESS_NAMES}
+    con_drenaje = {name: trauma.course("trauma_hemothorax_41m", [trauma.chest_drain(8)], witness_name=name)
+                   for name in trauma.WITNESS_NAMES}
+    minuto = lambda found: (None if not found["stopped"]
+                            else int(str(found["stopped_because"]).split(":")[0].replace("minute", "").strip()))
+    assert minuto(sin_tratar["LOW"]) == minuto(con_drenaje["LOW"]) == 9        # el más bajo cae igual
+    assert (minuto(sin_tratar["CENTER_REFERENCE"]), minuto(con_drenaje["CENTER_REFERENCE"])) == (26, 42)
+    assert con_drenaje["HIGH"]["stopped"] is False and len(con_drenaje["HIGH"]["rows"]) == 61
+    # y la razón de que no se salve está en la sala, no aquí
+    assert trauma._room().RESIDUAL_AFTER_CONTROL["thoracic"] == 0.55
 
 
 def test_e2_ninguna_invariante_nombra_un_valor_de_un_observable():

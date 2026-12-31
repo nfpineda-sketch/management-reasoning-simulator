@@ -15331,15 +15331,19 @@ inconmensurables: GI pierde **2,5 mL/min** y el trauma **145**, un factor de **5
 `TRAUMA_ARRIVAL_PRELOAD_REGION` con tres testigos transparentes —`LOW`, `CENTER_REFERENCE`, `HIGH`— y
 `REGION_STATUS` dice, con esas palabras, que **ningún testigo está elegido**. Medido, con torniquete al minuto 4 en
 `trauma_limb_hemorrhage_27m`: el **arribo es idéntico en los tres** (sbp 96,0 · FC 86,1 · relleno 4,0 s · lactato 4,4
-· Hb 10,2) y al minuto 4 la sistólica vale **0,3 / 83,5 / 95,5** —unos **95 mmHg** de separación—. Los tres completan
+· Hb 10,2) y al minuto 4 la sistólica vale **0,3 / 83,5 / 95,4** —unos **95 mmHg** de separación—. Los tres completan
 60 minutos. Elegir uno es **decisión docente**: no se tomó.
 
 **Dos hallazgos que son la enfermedad y no un defecto.** (1) **Sin tratar**, el núcleo **detiene** la corrida con
 «effective output reached zero while a pulse is present…» al minuto 5 / 13 / 22 (`27m`) y 9 / 26 / 47 (`41m`); por eso
 `anchorable_by_the_development_rule` suma dos rechazos `UnresolvedBoundary` y `reachable_by_the_development_rule`
 sigue en **25** y no en 27 —el sondeo corre 5 minutos sin tratar—. (2) **Con drenaje al minuto 8**, el hemotórax
-**sigue detenido**, porque `RESIDUAL_AFTER_CONTROL["thoracic"] = 0,55` de la propia sala deja la fuente abierta: es el
-punto docente que la sala ya enseña («el tratamiento es un teatro que este motor no tiene»).
+**no se salva: gana tiempo**, porque `RESIDUAL_AFTER_CONTROL["thoracic"] = 0,55` de la propia sala deja la fuente
+abierta. El drenaje **mueve el reloj** y no lo detiene: `LOW` cae igual al minuto 9, `CENTER_REFERENCE` pasa de **26 a
+42** y `HIGH` **completa los 60**. Es el punto docente que la sala ya enseña («el tratamiento es un teatro que este
+motor no tiene»), y aquí con número: drenar reexpande y **no** controla la fuente. En los tres testigos sin tratar la
+razón de la detención tampoco es la misma: `LOW` y `CENTER_REFERENCE` caen por gasto efectivo en cero y `HIGH` aguanta
+**más** y cae por la guarda del volumen compartido. Ninguna de las dos es una transición terminal.
 
 **Lo que el registro y el índice ganaron, sin reescribir nada.** `docs/revision/` creció en **uno** y el índice en una
 entrada (175). La cifra «familias con mecanismos activos» pasó de **10** a **11**, y como el registro sellado que la

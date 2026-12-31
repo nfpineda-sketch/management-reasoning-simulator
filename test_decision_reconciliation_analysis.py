@@ -812,7 +812,7 @@ CLASIFICACION: dict = {
                         "TRAUMA_ARRIVAL_PRELOAD_REGION estan construidos, corridos y publicados con sus cifras, y "
                         "REGION_STATUS dice con esas palabras que ninguno esta elegido. El efecto esta medido: con "
                         "torniquete al minuto 4 el arribo es IDENTICO en los tres y al minuto 4 la sistolica vale "
-                        "0,3 / 83,5 / 95,5, unos 95 mmHg de separacion, y los tres completan 60 minutos. Nada "
+                        "0,3 / 83,5 / 95,4, unos 95 mmHg de separacion, y los tres completan 60 minutos. Nada "
                         "ejecutable: live = False, ninguna pantalla lee esta familia y la puntuacion no cambia. "
                         "TD-1100."),
     "C-D33": _e(CLINICA, "la compresion pulmonar del hemotorax no tiene escritor. Medido: un hemotorax pierde sangre "
@@ -833,9 +833,11 @@ CLASIFICACION: dict = {
                          "el nucleo DETIENE la corrida -«effective output reached zero while a pulse is present and "
                          "no declared terminal transition applied (the collapse rule is off or its criterion is not "
                          "met; threshold and dwell are TBD)»- al minuto 5 / 13 / 22 en el primer caso y 9 / 26 / 47 "
-                         "en el segundo, para LOW / CENTER_REFERENCE / HIGH; y con drenaje al minuto 8 el hemotorax "
-                         "SIGUE detenido, porque RESIDUAL_AFTER_CONTROL[«thoracic»] = 0,55 de la propia sala deja la "
-                         "fuente abierta. Aguas abajo, anchorable_by_the_development_rule suma dos rechazos "
+                         "en el segundo, para LOW / CENTER_REFERENCE / HIGH, y no por la misma razon: LOW y "
+                         "CENTER_REFERENCE caen por gasto efectivo en cero y HIGH aguanta MAS y cae por la guarda del "
+                         "volumen compartido. Con drenaje al minuto 8 el hemotorax NO SE SALVA, gana tiempo: LOW cae "
+                         "igual al minuto 9, CENTER_REFERENCE pasa de 26 a 42 y HIGH completa los 60, porque "
+                         "RESIDUAL_AFTER_CONTROL[«thoracic»] = 0,55 de la propia sala deja la fuente abierta. Aguas abajo, anchorable_by_the_development_rule suma dos rechazos "
                          "UnresolvedBoundary y reachable_by_the_development_rule sigue en 25 y no en 27, porque ese "
                          "sondeo corre 5 minutos SIN tratar.",
                 residuo="la detencion es LA ENFERMEDAD y no un defecto, asi que (a) declarar la regla de colapso "

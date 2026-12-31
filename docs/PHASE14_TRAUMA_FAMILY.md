@@ -148,7 +148,7 @@ Medido, con torniquete al minuto 4 en `trauma_limb_hemorrhage_27m`:
 |---|---|---|---|
 | `LOW` | sbp 96,0 · FC 86,1 · relleno 4,0 s · lactato 4,4 · Hb 10,2 | **0,3** | completa |
 | `CENTER_REFERENCE` | *idéntico* | **83,5** | completa |
-| `HIGH` | *idéntico* | **95,5** | completa |
+| `HIGH` | *idéntico* | **95,4** | completa |
 
 El arribo es **el mismo en los tres** y al minuto 4 hay **unos 95 mmHg** de separación. Elegir uno es **decisión
 docente**: no se tomó. El volumen deja de caer en −576,41 y se recupera a −469,6; la Hb baja de 10,2 a 9,88 por
@@ -159,14 +159,17 @@ dilución del relleno transcapilar, que es lo que debe pasar.
 ## 5 · Dos hallazgos que son la enfermedad, no un defecto
 
 **(1) Sin tratar, el núcleo detiene la corrida.** «effective output reached zero while a pulse is present…» al minuto
-**5 / 13 / 22** (`27m`) y **9 / 26 / 47** (`41m`) para LOW / CENTER_REFERENCE / HIGH. `HIGH` falla antes con el
-volumen fuera de límites. Consecuencia medida aguas abajo: `anchorable_by_the_development_rule` suma **dos** rechazos
+**5 / 13 / 22** (`27m`) y **9 / 26 / 47** (`41m`) para LOW / CENTER_REFERENCE / HIGH. `HIGH` aguanta **más** y cae
+por **otra** razón: no el gasto efectivo en cero, sino la guarda del volumen compartido (V fuera de [−3000, 3000]).
+Las dos razones son del núcleo y ninguna es terminal: son el final de la corrida, no la muerte del paciente. Consecuencia medida aguas abajo: `anchorable_by_the_development_rule` suma **dos** rechazos
 `UnresolvedBoundary` y `reachable_by_the_development_rule` sigue en **25** y no en 27 — ese sondeo corre 5 minutos
 **sin tratar**, y un paciente que pierde 145 mL/min no llega.
 
-**(2) Con drenaje al minuto 8, el hemotórax sigue detenido.** Porque `RESIDUAL_AFTER_CONTROL["thoracic"] = 0,55` de la
-propia sala deja la fuente abierta. Es el punto docente que la sala ya enseña: «el tratamiento es un teatro que este
-motor no tiene».
+**(2) Con drenaje al minuto 8, el hemotórax no se salva: gana tiempo.** Porque
+`RESIDUAL_AFTER_CONTROL["thoracic"] = 0,55` de la propia sala deja la fuente abierta. Medido, el drenaje **sí mueve el
+reloj** y no lo detiene: `LOW` sigue cayendo al minuto 9 (igual que sin tratar), `CENTER_REFERENCE` pasa de **26 a 42**
+—dieciséis minutos ganados— y `HIGH` **completa los 60**. Es el punto docente que la sala ya enseña: «el tratamiento es
+un teatro que este motor no tiene», y aquí se ve con número: drenar reexpande y **no** controla la fuente.
 
 Ninguno de los dos se «arregló». Arreglarlos sería elegir una magnitud o inventar una hemostasia.
 
