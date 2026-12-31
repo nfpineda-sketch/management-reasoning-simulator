@@ -37,8 +37,16 @@ import runtime_shadow as rs
 import runtime_shadow_evidence as ev
 
 ROOT = pathlib.Path(__file__).resolve().parent
-RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json"
-RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1"
+#: *[2026-12-31, integración]* La primera representación se selló sobre una base que todavía no tenía los dos
+#: campos respiratorios, así que al integrarse en la cabeza de la línea su `generating_code` dejó de coincidir
+#: en una pieza: `runtime_shadow.py`. Lo medido **no cambió** —el veredicto de la compuerta sigue dando las
+#: mismas cuatro condiciones, con `active_core_certified` como la única que falla—, así que esto no es una
+#: corrección sino una **sucesión**: la primera queda donde está, byte a byte, y el sucesor la nombra.
+ANCESTOR_RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json"
+RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1.json"
+#: El sucesor lleva su propio identificador: dos representaciones con el mismo id no se distinguirían en el índice.
+ANCESTOR_RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1"
+RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V2"
 DOCUMENT = "docs/PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.md"
 GENERATED_ON = "2026-12-31"
 BRANCH = "phase-14-eighth-requirements"
@@ -764,6 +772,16 @@ def build() -> dict:
     data = measured()
     body: dict = {
         "record_id": RECORD_ID,
+        "supersedes": {
+            "record": ANCESTOR_RECORD_PATH.name,
+            "record_id": ANCESTOR_RECORD_ID,
+            "relation": "registro sucesor: misma medición, código generador posterior",
+            "what_changed_in_the_code": "runtime_shadow.py (los dos campos respiratorios entraron después del sellado)",
+            "what_changed_in_the_measurement": "nada: las cuatro condiciones de la compuerta dan lo mismo y "
+                                               "`active_core_certified` sigue siendo la única que falla",
+            "the_ancestor_is_kept": "sí, byte a byte, y no se regenera",
+            "certification_scope": "ninguno: ni el sucesor ni su antecesor certifican, promueven ni aprueban nada",
+        },
         "what_this_is": ("la medición de los requisitos de certificación de un miembro del linaje del núcleo común, "
                          "leídos del código, contra el árbol de esta rama. NO es una certificación, NO promueve "
                          "ningún miembro y NO cambia el estado de ninguno."),

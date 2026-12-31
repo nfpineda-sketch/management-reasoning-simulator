@@ -295,8 +295,14 @@ DESCUBIERTAS_QUE_NO_SON_DOCUMENTOS = {
     #: desde su propio archivo que el documento ANTERIOR (el puente de captura) nombra al nuevo y sigue siendo el que
     #: su generador escribe. El documento ya está declarado arriba con su guarda propia, así que esta segunda lectura
     #: no es un documento más: es la misma comparación hecha desde el otro lado del relevo.
+    #: *[2026-12-31, integración]* Igual caso, desde otro lado: la medición de los requisitos de certificación de la
+    #: octava comprueba que los DOS documentos que ella misma regeneró (la prioridad de enrutado y el costo de
+    #: integración) siguen siendo byte a byte los que sus funciones producen. Los dos ya están declarados arriba con
+    #: su guarda propia, así que esta lectura no añade ningún documento: es la misma igualdad comprobada por una
+    #: segunda prueba, y excluirla no deja a ninguno de los dos sin guarda.
     "segunda_comparacion_de_un_documento_ya_declarado": (
         "test_curricular_evidence_class.py::test_g3_el_documento_anterior_dice_que_td_842_quedo_resuelta",
+        "test_eighth_certification_requirements.py::test_k1_los_dos_documentos_generados_son_byte_a_byte_los_que_sus_funciones_producen",
     ),
     "bloque_de_un_registro_sellado": (
         "test_clinical_core_acs_migration.py::test_the_document_is_generated_from_the_record",
