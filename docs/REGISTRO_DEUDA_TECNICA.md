@@ -18940,3 +18940,82 @@ lee. Eso es lo que hace válida la comparación del texto.
 **Qué lo cerraría.** Que el arnés de página admita fijar la semilla y el identificador del encuentro, como ya fija
 el caso. No se hace aquí porque `test_phase3_pair_page` es el arnés de página compartido de varias líneas y
 cambiarle la firma es suyo; queda nombrado con la medición y con el método que sí sostiene la afirmación.
+
+### `TD-2752` · La huella de las trayectorias de caso se movió, y lo único que se movió fue el estado del linaje
+
+**Estado: cerrada · la huella se volvió a fijar con la medición que lo justifica, no con el número nuevo.**
+
+`test_phase3_case_trajectories::test_d2` fijaba
+`ac5390d58a3338aa64ce9fce5c8e66466b644dc15eb297d979ecb1cd95538d62` y el mensaje de la propia prueba dice «mira cuál
+antes de volver a fijar la huella». `TD-2605` la dejó declarada y **sin reparar** porque identificarlo «exige bisecar
+`phase-13-integration`» y volver a fijarla a ciegas «sería fabricar un resultado». No hizo falta bisecar: la causa
+estaba **a la vista en el propio árbol** y se comprueba en milisegundos.
+
+**Qué medición se movió, medido campo por campo.** Volviendo a medir `test_case_trajectories.measured()` con la
+lectura del linaje forzada a `CANDIDATE` —el único estado que cambió el 2027-01-01, cuando la Enmienda 8 quedó
+certificada técnicamente— la huella vuelve **exactamente** al valor anterior, y las únicas claves que difieren entre
+las dos mediciones son las de la compuerta de la vía certificada de GI:
+
+| clave | con el linaje candidato | hoy |
+|---|---:|---:|
+| `certified_gates.gi_bleed_57m.conditions_that_hold` | 9 | 10 |
+| `certified_gates.gi_bleed_57m.opens` | `False` | `True` |
+| `certified_gates.gi_bleed_57m.the_ones_that_fail` | `["phase2_digest"]` | `[]` |
+| `…with_the_ordinary_configuration.conditions_that_hold` | 5 | 6 |
+| `…with_the_ordinary_configuration.the_ones_that_fail` | lleva `phase2_digest` | sin él |
+
+**Ninguna cifra clínica se movió**: ni un minuto de divergencia, ni un campo que diverge, ni una procedencia. Y el
+valor de hoy es el mismo que `TD-895` dejó escrito como «anterior» el 2026-12-31, cuando la **apertura** de la
+séptima lo sacó de ahí: la medición volvió al estado del que esa adaptación la había sacado, por la razón simétrica.
+
+**Lo que se hizo, y lo que no.** La huella se volvió a fijar **diciendo qué cambió**, el documento se regeneró con su
+propio escritor (`python3.11 test_case_trajectories.py`) y nunca a mano, y la explicación quedó **ejecutable** en
+`test_d2_control_el_unico_cambio_es_el_estado_del_linaje`, que vuelve a medir con la lectura falseada y exige que la
+diferencia siga acotada a la compuerta: si algún día se moviera una medición clínica de verdad, esa prueba se pone
+roja y la huella ya no se puede refijar con esta explicación. No se tocó ninguna trayectoria, ningún parámetro y
+ningún registro sellado.
+
+### `TD-2753` · La sexta intervención de GI ya no espera la certificación: espera una decisión docente de alcance
+
+**Estado: cerrada la afirmación caducada; la decisión docente sigue abierta en `TD-910` y `TD-1753`.**
+
+`test_gi_source_control_reach::test_b2` afirmaba que `runtime_tone_support.availability()` devolvía el motivo del
+linaje y que por eso la norepinefrina no llegaba al mecanismo del núcleo por ningún camino. La certificación técnica
+de la Enmienda 8 hizo que `availability()` devuelva `None`: **el lector del tono ya puede correr**.
+
+**Lo que NO cambió, medido:** las dos cuentas siguen donde estaban —**4 / 6** por el camino de la orden y **5 / 6**
+por el mecanismo—, las dos órdenes que el adaptador registrado no representa siguen siendo `hemostasia_endoscopica` y
+`norepinefrina_a_10_mcg_min`, y **ningún adaptador registrado declara el lector del tono**
+(`[a for a in ADAPTERS if a.tone_support_witness is not None] == []`). O sea que certificar **no movió el
+denominador ni el numerador**, y decir que la sexta «espera la certificación» habría pasado de ser cierto a ser falso
+sin que ninguna cifra se moviera.
+
+**Qué queda.** Lo que retiene a la sexta por la puerta registrada es el **alcance de la ratificación**, que es una
+decisión docente: la instantánea `COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1` se ratificó para la autoridad viva de
+desarrollo sobre **dos** casos, y declararla en el adaptador **registrado** la extendería a la sombra de todos los
+encuentros de la familia. Ése es `TD-1753` y **no se toma aquí**.
+
+### `TD-2754` · La compuerta de la norepinefrina ya no falla por ninguna condición, y el documento lo decía al revés
+
+**Estado: cerrada · invertidas las dos pruebas y corregido el documento; ninguna autoridad se amplió.**
+
+`test_phase14_norepinephrine_mechanism::test_g1` fijaba `granted is False` con `phase2_digest` como única condición
+fallida, y `test_j3` exigía que `docs/PHASE14_NOREPINEPHRINE_MECHANISM.md` citara **palabra por palabra** el motivo
+del rechazo. Con la Enmienda 8 certificada las **diez** condiciones se cumplen con el entorno de desarrollo que el
+arnés construye, no hay motivo que citar, y el documento seguía publicando como estado de hoy un rechazo que ya no
+ocurre.
+
+**Que la compuerta conceda aquí no enciende nada, y se comprueba:** el entorno es un diccionario local que se pasa
+como argumento, `os.environ` no se toca y ninguna bandera queda encendida (`test_g3`), la clase de acción sigue fuera
+de `runtime_authority.SUPPORTED_ACTIONS` (`test_g2`) y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
+
+**Qué sigue protegiendo cada una.** `test_g1` exige ahora las diez condiciones cumplidas **y**, con la lectura del
+linaje falseada a `CANDIDATE`, que la compuerta vuelva a fallar en `phase2_digest` nombrando su motivo: la mordida
+original está entera, sólo que medida donde la condición falla. `test_j3` pasa de una dirección a **las dos**: si hay
+motivo tiene que estar citado entero y el documento no puede decir que concede; si no lo hay, el documento tiene que
+publicar el veredicto y el cero, y el texto del rechazo sólo puede aparecer rotulado como contrafactual. Su predicado
+es una función con **dos controles de no vacuidad** que lo ponen rojo si deja de mirar el veredicto o el motivo.
+
+**Hallazgo de paso, material:** de las dos cosas que `docs/PHASE14_NOREPINEPHRINE_MECHANISM.md` §4 declaraba
+pendientes para cerrar la conexión por la puerta registrada, la primera —el linaje— **queda resuelta** y la segunda
+—el alcance docente de la ratificación, `TD-1753`— es la única que queda. La cifra publicada **no se movió** por eso.

@@ -46,7 +46,19 @@ SOURCE = (ROOT / "test_case_trajectories.py").read_text(encoding="utf-8")
 # trayectoria distinta --`test_d1_control` comprueba que el documento sigue llevando el primer turno real de GI,
 # 88 -> 98 mmHg y el relleno de 5 a 5,2 s--: es el ESTADO DEL LINAJE, que es lo que la compuerta mide. El
 # documento se regeneró con su propio escritor (`python3.11 test_case_trajectories.py`) y nunca a mano.
-PINNED_FINGERPRINT = "ac5390d58a3338aa64ce9fce5c8e66466b644dc15eb297d979ecb1cd95538d62"
+# REPINCHADA el 2027-01-01 (`TD-2752`) por la CERTIFICACIÓN TÉCNICA de la Enmienda 8: antes
+# `ac5390d58a3338aa64ce9fce5c8e66466b644dc15eb297d979ecb1cd95538d62`, y el valor de hoy es **exactamente** el que la
+# adaptación de `TD-895` dejó escrito arriba como anterior, porque la medición volvió al estado del que esa
+# adaptación la sacó. Qué medición se movió, medido campo por campo y no deducido: **sólo la compuerta de la vía
+# certificada de GI**, y sólo su condición del linaje. Comparando `tr.measured()` bajo la lectura real con el mismo
+# `tr.measured()` bajo una lectura forzada a `CANDIDATE`, las únicas claves que difieren son las de
+# `certified_gates.gi_bleed_57m`: `conditions_that_hold` 9 -> 10, `opens` false -> true, `the_ones_that_fail`
+# `["phase2_digest"]` -> `[]`, y en `with_the_ordinary_configuration` `conditions_that_hold` 5 -> 6 con
+# `phase2_digest` saliendo de la lista. **Ninguna cifra clínica se movió**: ni un minuto, ni un campo que diverge, ni
+# una procedencia. `test_d2_control_el_unico_cambio_es_el_estado_del_linaje` lo comprueba de forma ejecutable, de
+# modo que volver a fijar la huella no es aceptar el número nuevo a ciegas. El documento se regeneró con su propio
+# escritor (`python3.11 test_case_trajectories.py`) y nunca a mano.
+PINNED_FINGERPRINT = "ab978cc4065d0dd863241237de2999e4d960067d69fcfebb56a4d86bfa6637e3"
 
 
 def _body() -> str:
@@ -80,6 +92,68 @@ def test_d2_the_fingerprint_is_pinned_and_measures_only_what_the_document_shows(
     assert tr.measurement_fingerprint(MEASURED) == PINNED_FINGERPRINT, (
         "cambió una medición: mira cuál antes de volver a fijar la huella")
     assert PINNED_FINGERPRINT in DOCUMENT
+
+
+def test_d2_control_el_unico_cambio_es_el_estado_del_linaje():
+    """`TD-2752`: POR QUÉ la huella se volvió a fijar, comprobado y no narrado.
+
+    Lo que el propio mensaje de `test_d2` exige --«mira cuál antes de volver a fijar la huella»-- se contesta aquí de
+    forma ejecutable: se vuelve a medir con la lectura del linaje forzada a `CANDIDATE`, que es el único estado que
+    cambió el 2027-01-01, y se comprueba que (1) la huella vuelve **exactamente** al valor anterior, (2) las únicas
+    claves que difieren son las de la compuerta de autoridad y (3) **ninguna** cifra clínica se mueve.
+
+    Si algún día se moviera de verdad una medición clínica, esta prueba se pondría roja y la de arriba también: la
+    huella anterior dejaría de reaparecer y la diferencia dejaría de estar acotada a la compuerta.
+    """
+    import runtime_shadow as rs
+    import runtime_shadow_evidence as ev
+
+    def _aplanar(valor, prefijo=""):
+        if isinstance(valor, dict):
+            for clave, dentro in valor.items():
+                yield from _aplanar(dentro, f"{prefijo}.{clave}")
+        elif isinstance(valor, (list, tuple)):
+            for indice, dentro in enumerate(valor):
+                yield from _aplanar(dentro, f"{prefijo}[{indice}]")
+        else:
+            yield prefijo, valor
+
+    activo = rs.CORE_LINEAGE[-1].version_id
+    anterior = ev.successor_status
+
+    def candidato(entry):
+        return rs.CANDIDATE if entry.version_id == activo else anterior(entry)
+
+    ev.successor_status = candidato
+    ev.core_lineage_cache_clear()
+    try:
+        con_candidato = tr.measured()
+    finally:
+        ev.successor_status = anterior
+        ev.core_lineage_cache_clear()
+
+    # (1) la huella vuelve al valor que `TD-895` dejó escrito como anterior
+    assert tr.measurement_fingerprint(con_candidato) == \
+        "ac5390d58a3338aa64ce9fce5c8e66466b644dc15eb297d979ecb1cd95538d62"
+    # (2) y las únicas claves que difieren son las de la compuerta de autoridad
+    ahora = dict(_aplanar(MEASURED))
+    antes = dict(_aplanar(con_candidato))
+    assert set(ahora) - set(antes) == set() and set(antes) - set(ahora) == {
+        ".certified_gates.gi_bleed_57m.the_ones_that_fail[0]",
+        ".certified_gates.gi_bleed_57m.with_the_ordinary_configuration.the_ones_that_fail[4]",
+    }, (sorted(set(ahora) - set(antes)), sorted(set(antes) - set(ahora)))
+    difieren = sorted(clave for clave in set(ahora) & set(antes) if ahora[clave] != antes[clave])
+    assert difieren == [
+        ".certified_gates.gi_bleed_57m.conditions_that_hold",
+        ".certified_gates.gi_bleed_57m.opens",
+        ".certified_gates.gi_bleed_57m.with_the_ordinary_configuration.conditions_that_hold",
+        ".certified_gates.gi_bleed_57m.with_the_ordinary_configuration.the_ones_that_fail[3]",
+    ], difieren
+    # (3) ninguna cifra clínica: ni trayectorias, ni horizontes, ni procedencias
+    for clave in difieren:
+        assert clave.startswith(".certified_gates."), clave
+    assert ahora[".certified_gates.gi_bleed_57m.opens"] is True
+    assert antes[".certified_gates.gi_bleed_57m.opens"] is False
 
 
 def test_d2_control_a_changed_measurement_changes_the_fingerprint():

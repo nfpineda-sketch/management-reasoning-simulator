@@ -459,7 +459,16 @@ RANGOS_RESERVADOS = {
     # del mayor declarado, y con `TD-2702` declarado el (2550, 2599) queda por debajo—, así que la mitad alta se
     # declara libre, que es exactamente lo que `si_no_queda_ninguno` prescribe. No afloja ninguna guarda:
     # `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna declaración.
-    (2750, 2799): None,
+    # `TD-2752`: el tramo del 2750 lo reclama la línea del cambio de estado del linaje de la jornada del 2027-01-01
+    # --las pruebas que la certificación técnica de la Enmienda 8 dejó afirmando el estado anterior--, en el mismo
+    # commit que abre su primera deuda, como el encargo exige. Son cincuenta números y no cien porque así estaba ya
+    # partido el tramo cuando esta línea llegó, y reclamar la mitad alta sería reclamar números de otra línea.
+    (2750, 2799): "phase-15-state-change",   # reclamado al abrir: TD-2750..TD-2754 son suyas
+    # Reclamar el tramo más alto deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE
+    # por encima del mayor declarado--, así que se añade el tramo libre siguiente, que es exactamente lo que
+    # `si_no_queda_ninguno` prescribe. No afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un
+    # tramo libre no contenga ninguna declaración.
+    (2800, 2849): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

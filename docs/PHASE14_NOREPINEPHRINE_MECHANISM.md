@@ -133,16 +133,28 @@ capilar hay que protegerlo: dos presiones iguales no son el mismo paciente.
 
 ---
 
-## 4. La compuerta: una sola condición, y no es una magnitud
+## 4. La compuerta: ya no la cierra ninguna condición, y ninguna era una magnitud
 
 Se le pregunta a `runtime_authority.gate` con el entorno que nombra **las dos** instantáneas, de modo que juzgue por
 la concesión de norepinefrina y no por la de presión. El diccionario es local y `os.environ` no se toca.
 
-| | hoy | bajo la vista previa de certificación |
+*[2027-01-01, `TD-2754`: esta sección decía que la compuerta fallaba por **una** condición, `phase2_digest`, y citaba
+su motivo palabra por palabra. Era cierto mientras el núcleo común activo fuera `CANDIDATE`. La **certificación
+técnica** de la Enmienda 8 (2027-01-01, corrida `53053992665` sobre el candidato `27cb445e`) cerró esa condición, así
+que la tabla se vuelve a medir. Lo demás de este documento **no se tocó**: las dos cuentas del §7 siguen en 4 / 6 y
+5 / 6, medidas de nuevo, y ninguna cifra clínica cambió.]*
+
+| | hoy | con el linaje leído como `CANDIDATE` |
 |---|---|---|
-| concedida | **no** | sí |
-| condiciones que fallan, de **diez** | **1**: `phase2_digest` | **0** |
-| motivo, palabra por palabra | «the live common core PHASE2_AMENDMENT_8 is not a certified member of the core lineage: CANDIDATE (active_core_certified)» | — |
+| concedida | **sí**, con el entorno de desarrollo que el arnés construye | no |
+| condiciones que fallan, de **diez** | **0** | **1**: `phase2_digest` |
+| motivo, palabra por palabra | — | «the live common core PHASE2_AMENDMENT_8 is not a certified member of the core lineage: CANDIDATE (active_core_certified)» |
+
+**Que la compuerta conceda aquí no enciende nada.** El entorno es un diccionario local que se pasa como argumento;
+`os.environ` no se toca y ninguna bandera queda encendida (`test_g3`), la concesión sigue fuera de
+`runtime_authority.SUPPORTED_ACTIONS` (`test_g2`), `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False` y **ningún
+adaptador registrado declara el lector del tono**, que es lo que de verdad mantiene la sexta intervención fuera de la
+cuenta por la puerta registrada.
 
 Concesión viva: `GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V12`. La concesión **lleva** la clase de acción
 `norepinephrine`; **no** está en `runtime_authority.SUPPORTED_ACTIONS` y esta línea no cambió ninguna de las dos.
@@ -164,15 +176,19 @@ testigo de la región se declara»; medido, ese número **ya está ratificado** 
 declarar el lector con la instantánea **no elige ninguna magnitud**: la lee de un registro. Lo que sigue faltando son
 otras dos cosas, y ninguna es un número:
 
-1. **el linaje**: que el núcleo común vivo sea un miembro **CERTIFICADO**. Hoy `PHASE2_AMENDMENT_8` es `CANDIDATE`, y
-   certificarlo está **fuera** de lo que este encargo autoriza (prohibición expresa);
+1. ~~**el linaje**: que el núcleo común vivo sea un miembro **CERTIFICADO**.~~ **Resuelto el 2027-01-01**
+   (`TD-2754`): `PHASE2_AMENDMENT_8` quedó **certificada técnicamente** y `runtime_tone_support.availability()`
+   devuelve `None`, o sea que el lector del tono ya puede correr. Certificar es **técnico**: no valida la fisiología
+   clínicamente, no valida nada educativamente, no aprueba ninguna magnitud y no amplía ninguna autoridad;
 2. **el alcance de la ratificación**, que es una decisión **docente** y no técnica: la instantánea se ratificó para la
    **autoridad viva de desarrollo** sobre **dos** casos y en el entorno de desarrollo. Declararla en el adaptador
    **registrado** la extendería a la sombra propia de **todos** los encuentros de la familia y a los **registros
    certificados**, que es un alcance distinto del que se ratificó. **No se tomó.** Residuo: `TD-1753`.
 
 **Por eso la conexión no se completa hoy por la puerta registrada, y la respuesta correcta es decirlo con la cifra en
-vez de maquillar el denominador.**
+vez de maquillar el denominador.** *[2027-01-01: de las dos cosas que faltaban queda **una**, y es la docente. La
+cifra **no se movió** por certificar: sigue siendo 5 / 6 por el mecanismo, porque lo que la retiene es el alcance de
+la ratificación y no el estado del linaje.]*
 
 ---
 
