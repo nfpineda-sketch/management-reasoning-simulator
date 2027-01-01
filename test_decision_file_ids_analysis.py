@@ -530,7 +530,17 @@ RANGOS_RESERVADOS = {
     # tramo nombra a las dos. La colisión de identificador se resolvió renumerando: la `TD-3000` de esta línea pasó
     # a `TD-3004`, porque la de la integración ya estaba publicada en `699adf9e`.]*
     (3000, 3049): "phase-16-degraded-mode + phase-13-integration",
-    (3050, 3099): None,
+    # *[2027-01-01, mandato de continuidad nocturna: los tramos de las cinco líneas de la integración efectiva de GI
+    # se declaran **por adelantado y de una vez**, desde la rama de integración, en vez de dejando que cada línea
+    # reclame el suyo al abrir. La razón es medida, no estética: hoy dos líneas llegaron al mismo tramo y dos abrieron
+    # el mismo identificador, y las dos colisiones se resolvieron a mano al integrar. Declararlos antes cuesta una
+    # línea y quita ese trabajo.]*
+    (3050, 3099): "phase-17-gi-arrival",          # llegada, severidad, balance intravascular y hemoglobina
+    (3100, 3149): "phase-17-gi-acid-lactate",     # lactato, ventilación, gasometría y ácido-base
+    (3150, 3199): "phase-17-gi-consciousness",    # consciencia, perfusión, relleno capilar y vasopresores
+    (3200, 3249): "phase-17-gi-source-control",   # laboratorio, control de la fuente y colapso
+    (3250, 3299): "phase-17-degraded-semantics",  # la semántica del modo degradado que el mandato resuelve
+    (3300, 3349): None,
     (3050, 3099): None,
 }
 
