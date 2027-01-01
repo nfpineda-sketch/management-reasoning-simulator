@@ -226,9 +226,23 @@ def measured() -> dict:
 CAPTURE_VERDICT: dict = {
     DECIDE_NOT_TO_INTERVENE: {
         "verdict": "A_CAPTURE_FIELD_IS_JUSTIFIED",
+        # El texto de 2026-12-29, CONSERVADO byte a byte: `TD-2701` midió que sus dos mitades no se sostienen, y un
+        # texto publicado no se reescribe, se supera. Lo que lo sustituye va en `why_as_measured`, debajo.
         "why": ("su evidencia no está en ningún otro campo —es la ausencia de uno— y su ocasión se mide sin un "
                  "gramo de juicio clínico: un turno que movió el reloj y no ordenó nada. Una casilla así no se "
                  "ofrece en todos los turnos, de modo que no es un cuestionario paralelo."),
+        # `TD-2701` (2027-01-01): las dos mitades de `why`, medidas sobre la página real, NO se sostienen --la forma
+        # estructural de una no-intervención declarada SÍ está en el libro de órdenes, con su clase, y la ocasión
+        # escrita selecciona los turnos de información--. El veredicto sobrevive por otra razón, y es ésta.
+        "why_superseded": True,
+        "why_superseded_by": "TD-2701",
+        "why_as_measured": ("lo que no está en ningún otro campo no es la no-intervención --el libro de órdenes la "
+                             "lleva como una orden de clase `reassessment` con `timing.wait` cierto y ninguna "
+                             "terapéutica-- sino las PALABRAS del residente sobre por qué esperó. Su ocasión se "
+                             "mide sin un gramo de juicio clínico, pero no es «un turno que no ordenó nada»: es un "
+                             "turno cuya única orden es una espera, o uno sin orden que tampoco obtuvo "
+                             "información. Una casilla así no se ofrece en todos los turnos, de modo que no es un "
+                             "cuestionario paralelo."),
     },
     RECOGNIZE_STABILITY: {
         "verdict": "DECLARED_AS_A_GAP_WITH_ITS_REASON",

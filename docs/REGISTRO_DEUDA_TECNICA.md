@@ -18693,3 +18693,114 @@ que no envejece; y el resto diffea contra `"HEAD"`, que mide ediciones sin commi
 **Lo que lo cerraría del todo**: que la pieza del rango propio viva también en `test_stage_scope` en vez de copiarse,
 como ya vive la del árbol de hoy. No se hace aquí porque son tres llamadas con tres bases distintas y el encargo de
 esta línea son las seis rojas; queda nombrado para quien toque la cuarta.
+
+### `TD-2700` · La ocasión de la tercera casilla selecciona turnos de información, no no-intervenciones
+
+**Estado: abierta · defecto medido, reparado en el módulo de la captura; el residuo del registro queda declarado.**
+
+De las tres capturas con compuerta del repositorio, dos están cableadas a la página (`retrospective_capture` con
+`MRS_RETROSPECTIVE_COMPARISON`, `framing_capture` con `MRS_FRAMING_CAPTURE`) y la tercera,
+`non_intervention_capture` —la pieza «qué mantiene, detiene o modifica» del apartado 28—, no: `app.py` no la importa.
+`clinical_trace._non_intervention` lo dice con todas sus letras, y añade que el campo «rinde `UNKNOWN` en todo
+encuentro real hasta que una decisión docente cablee la página». Esa frase presupone que lo único que falta es el
+cableado. **Medido, no**.
+
+**Qué se midió** (`test_non_intervention_occasion_analysis.py`, jugando la página real con `AppTest`, sin inyectar
+nada): la ocasión escrita es `ordered_nothing(entry) and clock_moved(entry)`, y en un encuentro real la cumplen
+**sólo** los turnos de información —una pregunta de historia, una exploración—, que son las **dos únicas** rutas por
+las que el reloj avanza sin libro de órdenes (`app.spend_clinical_time`, un solo escritor, dos etiquetas). De las
+cuatro maneras en que un residente dice en la casilla de texto que no va a intervenir —«Wait 15 minutes.», «I will
+observe for 15 minutes without intervening.», «Observe for 15 minutes.», «I am not going to intervene right now; I
+will watch the patient for 15 minutes.»— **ninguna** la cumple.
+
+**Por qué importa, y por qué no es un defecto del cableado.** Cableada tal como estaba escrita, la casilla habría
+preguntado «You ordered nothing this turn. Was that a decision, and what is it?» justo después de que el residente
+pasara dos minutos tomando la historia: le habría atribuido una decisión de no intervenir a un turno en el que sí
+hizo algo. Es exactamente la atribución que el apartado 28 prohíbe, y la habría producido la regla de ocasión, no la
+pantalla.
+
+**Cómo se reparó, y dónde NO se tocó.** La reparación vive **sólo** en `non_intervention_capture`: `ordered_nothing`
+y `clock_moved` quedan **byte a byte** como estaban —`clinical_trace` (`CT-5`) las llama y lee exactamente lo que
+leía—, y lo que cambia es `offered_for`, que ahora exige además que el turno **no** haya obtenido información y
+admite el turno cuya **única** orden es una espera. Las dos condiciones nuevas son hechos del propio registro: la
+etiqueta `execution_status == "information"` que escribe el único escritor de turnos sin libro de órdenes, y la clase
+`reassessment` con `timing.wait` cierto que escribe el lector congelado. **Ninguna magnitud nueva, ningún juicio
+clínico y ninguna palabra del paciente.**
+
+**El residuo, declarado y no escondido.** En un turno que declara una espera, el campo
+`non_intervention.the_turn_carried_no_order_and_the_clock_moved` del registro vale `False` mientras la captura está
+presente: el campo dice la verdad estructural —ese turno **sí** llevó una orden— y la captura dice lo que el
+residente escribió. Reconciliarlos dentro del registro exigiría que `clinical_trace` leyera la ocasión corregida, y
+eso es un **lector nuevo**, es decir `CT-6` y una representación sucesora (`FD-RECORD-01..04`). No se abre aquí: es
+una decisión de versión del registro, no de esta casilla.
+
+### `TD-2701` · La premisa escrita de la decisión de capturar la no-intervención no se sostiene en sus dos mitades
+
+**Estado: abierta · decisión docente; el veredicto sobrevive por una razón distinta de la escrita.**
+
+`curricular_chain.contextual_opportunities.CAPTURE_VERDICT["DECIDE_NOT_TO_INTERVENE"]` justifica la casilla con dos
+afirmaciones medibles, citadas y no parafraseadas: «su evidencia no está en ningún otro campo —es la ausencia de
+uno—» y «su ocasión se mide sin un gramo de juicio clínico: un turno que movió el reloj y no ordenó nada». **Las dos
+se midieron por separado y ninguna se sostiene**:
+
+* la **forma estructural** de una no-intervención declarada sí está en otro campo: las cuatro maneras de decirla
+  aterrizan como **una** orden de clase `reassessment` con `timing.wait` cierto y **ninguna** orden terapéutica, de
+  modo que el libro de órdenes la lleva con una clase propia;
+* la **ocasión** no selecciona lo que su nombre dice: `TD-2700`.
+
+**Lo que sigue sin estar en ningún campo, y es lo que salva el veredicto.** No la no-intervención, sino **por qué**
+esperó: las palabras del residente sobre su razón. La conclusión —que una casilla de captura está justificada— se
+mantiene; lo que cambia es el porqué y la ocasión. La redacción de `why` se corrigió para que diga lo medido, y el
+`verdict` **no** se tocó.
+
+**Qué queda abierto a decisión docente.** Si la ocasión corregida —el turno cuya única orden es una espera— es la
+ocasión que las personas docentes quieren, o si prefieren que la casilla se ofrezca también tras un turno de
+información bajo **otra** pregunta, que sería otra casilla y no ésta. No se elige aquí.
+
+### `TD-2702` · Ninguna de las ocho piezas nombra una ruta de captura, así que la cifra «4 de 8» no puede moverse
+
+**Estado: abierta · acoplamiento entre dos capas de épocas distintas, medido y no corregido.**
+
+`TD-2352` publica que, de las ocho piezas que el árbol declara del Management Trace, **cuatro** llegan a la lectura
+curricular ofrecida y cuatro no, y lo explica por la frontera entre el registro y la lectura. Medido, hay además una
+razón **mecánica** que esa lectura no nombra: el mapa pieza→campo que `test_management_trace_eight_pieces_analysis.pieces()`
+devuelve sale de `test_reasoning_evidence.DIMENSIONS`, que es la capa de **dimensiones del razonamiento**, anterior a
+los tres lectores de captura que `CT-5` añadió. Resultado: de las **8** piezas, **0** nombran entre sus campos
+ninguna de las **3** cabezas de captura del registro (`observed_by_resident`, `non_intervention`, `framing_use`), que
+la capa curricular **sí** declara legibles (`curricular_view.READABLE`).
+
+**La consecuencia, que es la que importa:** la cifra de cobertura mediría 4 de 8 aunque un residente llenara las tres
+casillas en todos los turnos de todos los encuentros, porque no hay por dónde llegar. La cifra mide lo que ese mapa
+puede ver, no lo que el registro lleva.
+
+**Lo que esto no es.** Ni un hueco de cobertura del residente, ni un defecto del registro: el control positivo
+comprueba que el registro **sí** lleva las tres cabezas en cada paso. Son dos capas midiendo con mapas de épocas
+distintas.
+
+**Qué lo cerraría.** Que el mapa pieza→campo declare, para «qué observa después» y «qué mantiene, detiene o
+modifica», la ruta de captura además de la dimensión. Eso cambia una cifra publicada de otra línea y **no se hace
+aquí**: queda nombrado con su medición.
+
+### `TD-2703` · Un ANTES/DESPUÉS del **estado** del encuentro no puede ser byte a byte: el identificador y la semilla se sortean por corrida
+
+**Estado: abierta · limitación del método de comparación, medida y acotada.**
+
+Al comprobar que, con la compuerta apagada, este candidato deja el encuentro igual que el árbol base, el texto
+visible salió **idéntico por `sha256` en los seis turnos** y el digesto del **estado** no. Medido antes de atribuirlo
+al cambio: comparando **dos corridas del mismo árbol base**, los campos del estado que difieren son
+`case_id`, `seed` y `encounter_spec` —y dentro de éste, `seed` y `content_sha256`—, que son **exactamente los mismos
+tres** que difieren entre ANTES y DESPUÉS. `case_id` es un identificador de instancia del encuentro (`CE-…`) y
+`seed` se sortea al abrir la página; `content_sha256` se deriva de la semilla.
+
+**Lo que esto permite afirmar, y lo que no.** Permite afirmar que **ningún campo del estado cambia por el cambio**,
+porque el conjunto que difiere es idéntico al que difiere entre dos corridas del mismo árbol. **No** permite
+publicar un digesto del estado como evidencia de equivalencia, y cualquier informe que lo haga estará comparando
+dos sorteos.
+
+**El corolario medido, que juega a favor:** las dos corridas del árbol base salieron con semillas distintas y el
+texto visible de los seis turnos fue **el mismo**, así que en este guion la semilla no alcanza lo que el residente
+lee. Eso es lo que hace válida la comparación del texto.
+
+**Qué lo cerraría.** Que el arnés de página admita fijar la semilla y el identificador del encuentro, como ya fija
+el caso. No se hace aquí porque `test_phase3_pair_page` es el arnés de página compartido de varias líneas y
+cambiarle la firma es suyo; queda nombrado con la medición y con el método que sí sostiene la afirmación.

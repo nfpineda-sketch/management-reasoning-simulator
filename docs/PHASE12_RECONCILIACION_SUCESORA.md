@@ -25,7 +25,7 @@ autoridad, el lector, `clinical_core/`, `validation/`, los baselines ni ningún 
 - entradas del registro único (`docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`): **123**, todas clasificadas por el antecesor
 - deudas que el mandato nombra y el antecesor no clasificaba: **6** (`TD-250`, `TD-531`, `TD-623`, `TD-690`, `TD-803`, `TD-821`)
 - **total de esta matriz: 129**
-- encabezados de deuda que el registro de deuda tiene hoy: 718; esta
+- encabezados de deuda que el registro de deuda tiene hoy: 722; esta
   matriz clasifica sólo los que el mandato nombra, y no duplica el contenido de ninguno
 
 Los encabezados de las seis se **leen** del registro de deuda, no se copian: si uno se renombra o
