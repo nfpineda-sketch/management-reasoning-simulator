@@ -435,6 +435,17 @@ RANGOS_RESERVADOS = {
     # `(2550, 2599)` sigue libre y por encima del mayor declarado, así que `siguiente_tramo_libre()` tiene qué ofrecer.
     (2500, 2549): "phase-14-six-reds",   # reclamado al abrir: TD-2500..TD-2502 son suyas
     (2550, 2599): None,
+    # `TD-2600`: el tramo del 2600 se parte en dos mitades de cincuenta por la misma razón medida que el del 1600
+    # (`TD-1651`), el del 1700, el del 1800, el del 1900, el del 2250, el del 2400 y el del 2500: así se reparte la
+    # jornada del 2027-01-01, y el encargo de la línea de la sustitución efectiva reservó expresamente `TD-2600` a
+    # `TD-2649`, no los cien enteros. Partir no afloja nada, porque `problemas_de_asignacion()` exige lo mismo de
+    # cada mitad. La mitad alta queda libre para la línea siguiente en vez de reclamar números de otra.
+    (2600, 2649): "phase-15-substitution",   # reclamado al abrir: TD-2600..TD-2604 son suyas
+    # Reclamar el tramo más alto deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE
+    # por encima del mayor declarado, y con `TD-2600` declarado el (2550, 2599) queda por debajo--, así que se añade
+    # el tramo libre siguiente, que es exactamente lo que `si_no_queda_ninguno` prescribe. No afloja ninguna guarda:
+    # `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna declaración.
+    (2650, 2699): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

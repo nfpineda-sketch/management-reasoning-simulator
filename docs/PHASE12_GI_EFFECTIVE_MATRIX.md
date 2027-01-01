@@ -16,7 +16,7 @@ python3.11 -c "import pathlib, test_phase12_gi_matrix_analysis as m; pathlib.Pat
 
 ## 0. Las cinco frases que esta medición cambia
 
-1. **Hoy, en ninguna configuración, el residente ve un número calculado por el núcleo común.** La concesión nombra `sbp`, `dbp`, `map`, pero con las diez banderas puestas la compuerta de autoridad **sigue cerrada** por una sola condición: ``. La cifra honesta de la sala es **3 / 17**, no 3 / 17.
+1. **Por omisión —sin ninguna bandera— el residente no ve ningún número calculado por el núcleo común: la cifra honesta de la sala es 0 / 17.** La concesión nombra `sbp`, `dbp`, `map`, y desde que la Enmienda 8 se certificó técnicamente la compuerta de autoridad **sí se abriría** con las diez banderas puestas: sus 10 condiciones pasan y ninguna falla. Por eso la cifra de la sala tiene **tres** valores y cada uno dice su configuración: **0 / 17 por omisión**, **3 / 17 sobrescritos** con la configuración de desarrollo autorizada sin la capa de sustitución —que el apartado 33 del mandato prohíbe contabilizar como integración fisiológica— y **3 / 17 gobernados** con `MRS_PHASE14_SUBSTITUTION` puesta, medidos en encuentros reales en `docs/PHASE15_EFFECTIVE_GOVERNANCE.md`. «3 / 17 gobernados» **a secas** afirmaría una integración que no ocurrió: ninguna de las diez banderas está puesta por omisión.
 2. **El laboratorio docente sí lee nueve de los diecisiete** (9 / 17) —y 4 campos más del control de la fuente que el residente no ve, 21 declarados en total—, y es el **único** sitio de la aplicación donde un observable del núcleo se presenta. Los dos alcances **no coexisten en un proceso**: la compuerta del laboratorio rechaza un proceso que nombre una bandera de autoridad.
 3. **El núcleo publica 42 cantidades por minuto para esta familia y la aplicación lee 14.** Las otras 28 son las que el mandato prohíbe contar como integración efectiva.
 4. **No hay ninguna sustitución silenciosa entre los 17 campos**, y lo que lo impide **no es la pantalla sino el registro**: la marca de procedencia está en `off` por omisión en las dos vistas, y lo que nombra los dos motores es la tabla de comparación certificada. Con la sombra apagada —la configuración por omisión— no hay registro **porque no hay núcleo**: 0 minutos calculados.
@@ -202,7 +202,9 @@ Siete sondas —seis órdenes y la corrida sin ninguna, que es el control— sob
 
 | indicador del mandato | cifra | qué cuenta y qué deja fuera |
 |---|---|---|
-| observables que el núcleo gobierna efectivamente · **sala** | **3 / 17** | la compuerta de autoridad no está concedida hoy: `` |
+| observables que el núcleo gobierna efectivamente · **sala**, por omisión | **0 / 17** | por omisión ninguna de las diez banderas está puesta y la compuerta está cerrada: `approved_snapshot`, `authority_flag`, `environment`, `explicit_development_grant` |
+| la misma cifra · **con las diez banderas y sin la capa de sustitución** | **3 / 17** | **sobrescritos, no sustituidos**: el apartado 33 del mandato prohíbe contabilizarlo como integración fisiológica |
+| la misma cifra · **con la capa de sustitución** | **3 / 17** | ninguna escritura heredada del dominio aterriza; medido en encuentros reales en `docs/PHASE15_EFFECTIVE_GOVERNANCE.md` |
 | observables que el núcleo gobierna efectivamente · **laboratorio** | **9 / 17** | un proceso que cumple las cinco condiciones de `candidate_lab.decide` |
 | pacientes sostenidos íntegramente por el núcleo | **0** | ninguno: en el mejor de los dos alcances quedan 8 de los 17 campos fuera del núcleo —cuatro etiquetas que no produce, tres celdas del gas que se niega a producir para este perfil y la palabra de la consciencia—, y la sala y el laboratorio no coexisten en un proceso |
 | intervenciones que actúan sobre un mecanismo real | **4 de 6** | medido sobre el NÚCLEO; las dos que no mapea sí actúan sobre el motor heredado |

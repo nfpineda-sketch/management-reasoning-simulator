@@ -172,11 +172,24 @@ def test_c5_un_dominio_toma_sus_claves_del_nucleo_de_sus_campos_y_no_de_core_fie
 # que solo cambia como lo LEE una prueba sin marcar. La marca `real_core_lineage` es la adaptacion declarada
 # del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
 # aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
+# P15-01: esta prueba afirmaba `granted is False`, y dejo de ser cierto el 2026-12-31, cuando la Enmienda 8 se
+# certifico tecnicamente y la condicion del linaje --la unica que quedaba-- paso. Lo que se conserva es el control
+# negativo que SIGUE mordiendo, que es el que de verdad protege la cifra: la consulta es un HIPOTETICO sobre un
+# entorno construido, y la compuerta de la configuracion POR OMISION sigue cerrada. Si alguien abriera la
+# compuerta por omision, esta prueba lo diria.
 @pytest.mark.real_core_lineage
-def test_d1_la_compuerta_de_autoridad_no_se_abre_hoy():
+def test_d1_la_compuerta_con_las_diez_banderas_es_un_hipotetico_y_por_omision_sigue_cerrada():
     gate = mx.the_authority_gate_today()
-    assert gate["granted"] is False
+    assert gate["granted"] is True, gate["failing_conditions"]
+    assert gate["it_is_a_hypothetical"] is True
     assert gate["the_grant_names"] == ("sbp", "dbp", "map"), gate["the_grant_names"]
+    por_omision = mx.the_authority_gate_by_default()
+    assert por_omision["granted"] is False, por_omision
+    assert por_omision["environment_passed_is_empty"] is True
+    # Las cuatro que la cierran por omision son de CONFIGURACION DE PROCESO, no aprobaciones que falten.
+    assert por_omision["failing_conditions"] == (
+        "approved_snapshot", "authority_flag", "environment", "explicit_development_grant"
+    ), por_omision["failing_conditions"]
 
 
 # P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
@@ -185,12 +198,20 @@ def test_d1_la_compuerta_de_autoridad_no_se_abre_hoy():
 # del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
 # aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
 @pytest.mark.real_core_lineage
-def test_d2_y_lo_unico_que_la_cierra_es_el_linaje():
-    """Con las diez banderas puestas y las acciones declaradas, falla UNA condición y es la del núcleo candidato."""
+def test_d2_la_condicion_del_linaje_dejo_de_cerrarla_y_la_de_las_acciones_sigue_fallando_cerrado():
+    """Lo que cerraba la compuerta era `phase2_digest` con el núcleo en `CANDIDATE`. Ya no.
+
+    P15-01: la condición del linaje pasa porque el núcleo activo está **certificado**, y eso se comprueba aquí
+    --si volviera a `CANDIDATE` esta prueba lo diría--. El control negativo que se conserva entero es el otro: la
+    compuerta sigue **fallando cerrado** cuando la corrida no declara que ninguna acción no soportada ocurrió.
+    """
     gate = mx.the_authority_gate_today()
-    assert gate["failing_conditions"] == ("phase2_digest",), gate["failing_conditions"]
-    assert any("not a certified member of the core lineage" in reason for reason in gate["reasons"]), gate["reasons"]
-    assert any("CANDIDATE" in reason for reason in gate["reasons"]), gate["reasons"]
+    assert gate["failing_conditions"] == (), gate["failing_conditions"]
+    assert gate["conditions"]["phase2_digest"] is True, gate["conditions"]
+    assert gate["without_declaring_actions_it_also_fails"] == ("no_unsupported_action",), gate
+    import runtime_authority as ra
+    verdict = dict(ra.lineage_verdict())
+    assert verdict.get("ok") is True and str(verdict.get("status")) == "CERTIFIED", verdict
 
 
 def test_d3_consultar_la_compuerta_no_enciende_ninguna_bandera():
@@ -211,10 +232,23 @@ def test_d3_consultar_la_compuerta_no_enciende_ninguna_bandera():
 # del precedente (Enmiendas 3, 4 y 5) --ver la lectura real, nunca la previsualizada--, no una compuerta
 # aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
 @pytest.mark.real_core_lineage
-def test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion():
+def test_d4_la_cifra_de_la_sala_dice_su_configuracion_y_la_de_por_omision_sigue_en_cero():
+    """P15-01: la cifra de la sala tiene **tres** valores, uno por configuración, y `fraction` es la de por omisión.
+
+    Un solo número afirmaría una integración que no ocurrió: con las diez banderas y **sin** la capa de
+    sustitución el motor heredado calcula y escribe la presión 38 veces y la autoridad sólo repone la última, que
+    es exactamente lo que el apartado 33 del mandato prohíbe contabilizar.
+    """
     room = mx.aggregate()["observables_the_core_effectively_governs"]["in_the_resident_room"]
-    assert room["but_the_gate_is_granted_today"] is False
+    assert room["the_gate_is_open_by_default"] is False, room
+    assert room["but_the_gate_would_be_granted_with_the_ten_flags"] is True, room
     assert room["count"] == 0 and room["fraction"] == "0 / 17", room
+    por_config = room["by_configuration"]
+    assert por_config["por_omision"]["fraction"] == "0 / 17", por_config
+    assert por_config["desarrollo_autorizado_sin_la_capa_de_sustitucion"]["fraction"] == "3 / 17", por_config
+    assert "apartado 33" in por_config["desarrollo_autorizado_sin_la_capa_de_sustitucion"][
+        "the_mandate_forbids_counting_it"]
+    assert por_config["desarrollo_autorizado_con_la_capa_de_sustitucion"]["fraction"] == "3 / 17", por_config
 
 
 # -- E · las órdenes contra el mecanismo ------------------------------------------------------------------------
@@ -539,10 +573,25 @@ def test_h3_el_documento_trae_las_dos_tablas_con_sus_veintiseis_filas():
 
 def test_h4_el_documento_no_promete_lo_que_la_corrida_no_mide():
     publicado = (AQUI / mx.DOCUMENT).read_text(encoding="utf-8")
-    assert "La cifra honesta de la sala es **0 / 17**" in publicado
+    assert "la cifra honesta de la sala es 0 / 17" in publicado
     assert "`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`" in publicado
     for forbidden in ("CLINICALLY_VALIDATED", "validado clínicamente", "aprobado para residentes"):
         assert forbidden not in publicado, forbidden
+
+
+# P15-01: el DEFECTO del generador, fijado como prueba para que no vuelva. La frase 1 tenía cosido a mano «no
+# 3 / 17» y la lista de condiciones fallidas se imprimía tal cual, así que al certificarse la Enmienda 8 el
+# documento publicó «la cifra honesta de la sala es **3 / 17**, no 3 / 17» y «por una sola condición: ``».
+def test_h5_el_documento_no_se_contradice_ni_deja_la_condicion_en_blanco():
+    publicado = (AQUI / mx.DOCUMENT).read_text(encoding="utf-8")
+    assert "la cifra honesta de la sala es 3 / 17" not in publicado
+    assert ", no 3 / 17" not in publicado
+    assert "por una sola condición: ``" not in publicado
+    assert "condición(es): ``" not in publicado
+    assert "concedida hoy: ``" not in publicado
+    # Y dice, con esas palabras, que la cifra de la capa a secas afirmaría lo que no ocurrió.
+    assert "afirmaría una integración que no ocurrió" in publicado, publicado[:200]
+    assert "sobrescritos, no sustituidos" in publicado
 
 
 # -- I · lo que esta capa no hace ------------------------------------------------------------------------------

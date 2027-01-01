@@ -1333,23 +1333,56 @@ def the_authority_gate_today() -> dict:
     body, first = body["declarando_ninguna_no_soportada"], body["sin_declarar_acciones"]
     conditions = dict(body.get("conditions") or {})
     failing = tuple(sorted(name for name, value in conditions.items() if not value))
+    granted = bool(body.get("granted"))
+    # P15-01: la frase se DERIVA del veredicto. Antes afirmaba «sigue CERRADA por la condición del linaje, porque
+    # el núcleo activo está en CANDIDATE», que dejó de ser cierto el día que la Enmienda 8 se certificó
+    # técnicamente, y el generador siguió imprimiéndola con la lista de condiciones fallidas **vacía**.
+    what = (("con las diez banderas puestas y declarando que ninguna acción no soportada ocurrió, las diez "
+             "condiciones de la compuerta pasan y ninguna falla: la compuerta SE ABRIRÍA. Es un HIPOTÉTICO sobre un "
+             "entorno construido aquí, no una medición de ningún encuentro: por omisión ninguna de esas banderas "
+             "está puesta y la compuerta de este proceso no está abierta")
+            if granted else
+            ("con las diez banderas puestas y declarando que ninguna acción no soportada ocurrió, la compuerta "
+             f"sigue CERRADA por {len(failing)} condición(es): `{'`, `'.join(failing)}`"))
     return {
-        "granted": bool(body.get("granted")),
+        "granted": granted,
         "conditions": conditions,
         "failing_conditions": failing,
         "reasons": tuple(str(item) for item in (body.get("reasons") or ())),
         "without_declaring_actions_it_also_fails": tuple(
             sorted(name for name, value in dict(first.get("conditions") or {}).items() if not value)),
         "the_grant_names": tuple(__import__("runtime_authority").AUTHORITY_DOMAIN),
-        "what_it_means": ("con las diez banderas puestas y declarando que ninguna acción no soportada ocurrió, la "
-                          "compuerta sigue CERRADA por UNA sola condición: la del linaje, porque el núcleo activo "
-                          "está en `CANDIDATE`. Esa condición **no la puede abrir un encargo de medición**: exige "
-                          "certificación técnica sobre un candidato inmutable"),
+        # P15-01: lo que esta consulta es, dicho en el propio registro. Es la distinción que el apartado 33 del
+        # mandato obliga a hacer: «si alguien pusiera las diez banderas» no es «hoy el residente ve».
+        "it_is_a_hypothetical": True,
+        "the_ten_flags_are_not_set_by_default": True,
+        "what_it_means": what,
         "environment_passed_is_local": ("el diccionario se construye aquí y se pasa como argumento; `os.environ` "
                                         "no se toca y ninguna bandera queda encendida"),
         "provenance": "runtime_authority.gate(None, environ=<local>, case_id, family)",
         "status": PROPOSED,
     }
+
+
+@_preview.lineage_sensitive_cache(maxsize=1)
+def the_authority_gate_by_default() -> dict:
+    """**¿Está abierta la compuerta en la configuración POR OMISIÓN?** Se le pregunta con un entorno **vacío**.
+
+    Es la medición que la cifra honesta de la sala necesita, y no la hipotética: `the_authority_gate_today()`
+    construye las diez banderas y pregunta «¿se abriría?»; esto pregunta «¿está abierta cuando nadie pone nada?».
+    Determinista a propósito —el entorno es `{}`, no `os.environ`—, así que la cifra no depende de con qué
+    variables se lance una prueba.
+    """
+    import runtime_authority as ra
+    result = ra.gate(None, environ={}, case_id=CASES[0], family=FAMILY, unsupported=())
+    body = result.to_dict() if hasattr(result, "to_dict") else dict(vars(result))
+    conditions = dict(body.get("conditions") or {})
+    return {"granted": bool(body.get("granted")),
+            "failing_conditions": tuple(sorted(name for name, value in conditions.items() if not value)),
+            "reasons": tuple(str(item) for item in (body.get("reasons") or ())),
+            "environment_passed_is_empty": True,
+            "provenance": "runtime_authority.gate(None, environ={}, case_id, family)",
+            "status": PROPOSED}
 
 
 # == 13 · las cifras agregadas que el mandato pide =============================================================
@@ -1365,6 +1398,7 @@ def aggregate() -> dict:
     from candidate_lab import bedside
     computes = who_computes()
     gate = the_authority_gate_today()
+    by_default = the_authority_gate_by_default()
     moved = quantities_moved_by_each_order()
     seen = what_the_user_sees()
     not_read = computed_but_not_read()
@@ -1379,18 +1413,51 @@ def aggregate() -> dict:
     retired = [key for key, record in legacy.items() if record["the_legacy_mechanism_was_retired"]]
     return {
         "observables_the_core_effectively_governs": {
+            # P15-01: la cifra de la sala tiene **tres** valores y cada uno nombra su configuración. Un solo
+            # número afirmaría una integración que no ocurrió, que es exactamente lo que el apartado 33 del
+            # mandato prohíbe. `fraction` es el valor POR OMISIÓN --el que cualquiera ve hoy sin poner nada--
+            # medido con la compuerta preguntada con un entorno vacío, no con el de este proceso.
             "in_the_resident_room": {
-                "count": len(ra.AUTHORITY_DOMAIN) if gate["granted"] else 0,
-                "which": tuple(ra.AUTHORITY_DOMAIN) if gate["granted"] else (),
+                "count": len(ra.AUTHORITY_DOMAIN) if by_default["granted"] else 0,
+                "which": tuple(ra.AUTHORITY_DOMAIN) if by_default["granted"] else (),
                 "of": len(bedside.FIELDS),
-                "fraction": (f"{len(ra.AUTHORITY_DOMAIN)} / {len(bedside.FIELDS)}" if gate["granted"]
+                "fraction": (f"{len(ra.AUTHORITY_DOMAIN)} / {len(bedside.FIELDS)}" if by_default["granted"]
                              else f"0 / {len(bedside.FIELDS)}"),
                 "the_grant_names": tuple(ra.AUTHORITY_DOMAIN),
-                "but_the_gate_is_granted_today": gate["granted"],
-                "failing_gate_conditions": gate["failing_conditions"],
-                "why": ("con todas las banderas puestas la compuerta sigue cerrada: "
-                        + "; ".join(gate["reasons"])),
-                "and_only_in": "los minutos que la autoridad viva de desarrollo comprometiera, si pudiera armarse",
+                "the_gate_is_open_by_default": by_default["granted"],
+                "failing_gate_conditions_by_default": by_default["failing_conditions"],
+                "but_the_gate_would_be_granted_with_the_ten_flags": gate["granted"],
+                "failing_gate_conditions_with_the_ten_flags": gate["failing_conditions"],
+                "by_configuration": {
+                    "por_omision": {
+                        "fraction": f"0 / {len(bedside.FIELDS)}" if not by_default["granted"]
+                                    else f"{len(ra.AUTHORITY_DOMAIN)} / {len(bedside.FIELDS)}",
+                        "what_it_is": ("sin ninguna bandera: el núcleo común no corre, la sesión no tiene sitio de "
+                                       "autoridad y los 17 campos los calcula y los escribe el motor heredado"),
+                        "the_gate_says": ("cerrada: " + "; ".join(by_default["reasons"])) if not by_default["granted"]
+                                         else "abierta",
+                    },
+                    "desarrollo_autorizado_sin_la_capa_de_sustitucion": {
+                        "fraction": (f"{len(ra.AUTHORITY_DOMAIN)} / {len(bedside.FIELDS)}" if gate["granted"]
+                                     else f"0 / {len(bedside.FIELDS)}"),
+                        "what_it_is": ("con las diez banderas: la autoridad comprometida reescribe la presión al "
+                                       "cerrar cada turno, y el motor heredado la calculó y la escribió igual, una "
+                                       "vez por minuto"),
+                        "the_mandate_forbids_counting_it": ("apartado 33: «No contabilices como integración "
+                                                            "fisiológica … Sobrescribir resultados del heredado»"),
+                    },
+                    "desarrollo_autorizado_con_la_capa_de_sustitucion": {
+                        "fraction": (f"{len(ra.AUTHORITY_DOMAIN)} / {len(bedside.FIELDS)}" if gate["granted"]
+                                     else f"0 / {len(bedside.FIELDS)}"),
+                        "what_it_is": ("con `MRS_PHASE14_SUBSTITUTION` además: ninguna escritura heredada del "
+                                       "dominio aterriza y el número del núcleo es el único que existe"),
+                        "measured_in": "docs/PHASE15_EFFECTIVE_GOVERNANCE.md (encuentros reales, los dos casos)",
+                    },
+                },
+                "why": (("por omisión la compuerta está cerrada: " + "; ".join(by_default["reasons"]))
+                        if not by_default["granted"] else
+                        "por omisión la compuerta está abierta, lo que esta medición no esperaba"),
+                "and_only_in": "los minutos que la autoridad viva de desarrollo comprometa",
             },
             "in_the_faculty_lab": {
                 "count": len(sustained), "which": tuple(sorted(sustained)),
@@ -1604,11 +1671,28 @@ def render() -> str:
         "",
         "## 0. Las cinco frases que esta medición cambia",
         "",
-        f"1. **Hoy, en ninguna configuración, el residente ve un número calculado por el núcleo común.** La "
-        f"concesión nombra `{'`, `'.join(room['the_grant_names'])}`, pero con las diez banderas puestas la "
-        f"compuerta de autoridad **sigue cerrada** por una sola condición: "
-        f"`{'`, `'.join(gate['failing_conditions'])}`. La cifra honesta de la sala es **{room['fraction']}**, no "
-        f"3 / 17.",
+        # P15-01: la frase se genera **entera**. La versión anterior tenía cosido a mano «no 3 / 17», de modo que
+        # cuando la cifra medida pasó a 3 / 17 el documento publicaba «la cifra honesta es 3 / 17, no 3 / 17», y la
+        # condición que falta salía como cadena vacía porque daba por hecho que siempre quedaría alguna.
+        f"1. **Por omisión —sin ninguna bandera— el residente no ve ningún número calculado por el núcleo común: "
+        f"la cifra honesta de la sala es {room['fraction']}.** La concesión nombra "
+        f"`{'`, `'.join(room['the_grant_names'])}`, y "
+        + (f"desde que la Enmienda 8 se certificó técnicamente la compuerta de autoridad **sí se abriría** con las "
+           f"diez banderas puestas: sus {len(gate['conditions'])} condiciones pasan y ninguna falla. Por eso la "
+           f"cifra de la sala tiene **tres** valores y cada uno dice su configuración: **"
+           + room["by_configuration"]["por_omision"]["fraction"] + " por omisión**, **"
+           + room["by_configuration"]["desarrollo_autorizado_sin_la_capa_de_sustitucion"]["fraction"]
+           + " sobrescritos** con la configuración de desarrollo autorizada sin la capa de sustitución —que el "
+           "apartado 33 del mandato prohíbe contabilizar como integración fisiológica— y **"
+           + room["by_configuration"]["desarrollo_autorizado_con_la_capa_de_sustitucion"]["fraction"]
+           + " gobernados** con `MRS_PHASE14_SUBSTITUTION` puesta, medidos en encuentros reales en "
+           "`docs/PHASE15_EFFECTIVE_GOVERNANCE.md`. «"
+           + room["by_configuration"]["desarrollo_autorizado_con_la_capa_de_sustitucion"]["fraction"]
+           + " gobernados» **a secas** afirmaría una integración que no ocurrió: ninguna de las diez banderas está "
+           "puesta por omisión."
+           if gate["granted"] else
+           f"con las diez banderas puestas la compuerta de autoridad **sigue cerrada** por "
+           f"{len(gate['failing_conditions'])} condición(es): `{'`, `'.join(gate['failing_conditions'])}`."),
         f"2. **El laboratorio docente sí lee nueve de los diecisiete** ({lab['fraction']}) —y "
         f"{counted['how_many_extra']} campos más del control de la fuente que el residente no ve, "
         f"{counted['what_the_lab_declares_in_total']} declarados en total—, y es el **único** "
@@ -1839,8 +1923,21 @@ def render() -> str:
         "",
         "| indicador del mandato | cifra | qué cuenta y qué deja fuera |",
         "|---|---|---|",
-        f"| observables que el núcleo gobierna efectivamente · **sala** | **{room['fraction']}** | "
-        f"la compuerta de autoridad no está concedida hoy: `{'`, `'.join(gate['failing_conditions'])}` |",
+        # P15-01: la celda dice la configuración de la cifra. Antes afirmaba «no está concedida hoy» y pegaba una
+        # lista de condiciones fallidas que desde la certificación de la Enmienda 8 está vacía.
+        f"| observables que el núcleo gobierna efectivamente · **sala**, por omisión | **{room['fraction']}** | "
+        + ("por omisión ninguna de las diez banderas está puesta y la compuerta está cerrada: "
+           f"`{'`, `'.join(room['failing_gate_conditions_by_default'])}`"
+           if not room["the_gate_is_open_by_default"] else "la compuerta está abierta por omisión")
+        + " |",
+        f"| la misma cifra · **con las diez banderas y sin la capa de sustitución** | "
+        f"**{room['by_configuration']['desarrollo_autorizado_sin_la_capa_de_sustitucion']['fraction']}** | "
+        "**sobrescritos, no sustituidos**: el apartado 33 del mandato prohíbe contabilizarlo como integración "
+        "fisiológica |",
+        f"| la misma cifra · **con la capa de sustitución** | "
+        f"**{room['by_configuration']['desarrollo_autorizado_con_la_capa_de_sustitucion']['fraction']}** | "
+        "ninguna escritura heredada del dominio aterriza; medido en encuentros reales en "
+        "`docs/PHASE15_EFFECTIVE_GOVERNANCE.md` |",
         f"| observables que el núcleo gobierna efectivamente · **laboratorio** | **{lab['fraction']}** | "
         f"{lab['and_only_in']} |",
         f"| pacientes sostenidos íntegramente por el núcleo | **{totals['patients_the_core_sustains_entirely']['count']}** | "

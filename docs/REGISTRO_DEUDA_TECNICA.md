@@ -18693,3 +18693,93 @@ que no envejece; y el resto diffea contra `"HEAD"`, que mide ediciones sin commi
 **Lo que lo cerraría del todo**: que la pieza del rango propio viva también en `test_stage_scope` en vez de copiarse,
 como ya vive la del árbol de hoy. No se hace aquí porque son tres llamadas con tres bases distintas y el encargo de
 esta línea son las seis rojas; queda nombrado para quien toque la cuarta.
+
+## `TD-2600` · La cifra de la sala necesitaba **tres** valores, y el generador publicaba uno contradictorio
+
+**Estado: cerrada.** Rama `phase-15-substitution`, sobre `19b7425f`.
+
+Al certificarse técnicamente la Enmienda 8, la condición `phase2_digest` —la única que cerraba la compuerta de
+autoridad de desarrollo de presión de GI— pasó, y la cifra derivada de la matriz saltó de `0 / 17` a `3 / 17` **sin
+que ninguna integración ocurriera**. El generador tenía cosido a mano el final de su primera frase y no se
+preguntaba si la lista de condiciones fallidas estaba vacía, así que publicó:
+
+> «la compuerta de autoridad **sigue cerrada** por una sola condición: ``. La cifra honesta de la sala es
+> **3 / 17**, no 3 / 17.»
+
+Cerrado así, **sin mover ninguna bandera ni concesión**: `the_authority_gate_today()` declara de sí misma que es un
+**hipotético** y deriva su frase del veredicto; se añade `the_authority_gate_by_default()`, que pregunta a la
+compuerta con un entorno **vacío** y es determinista; y la cifra de la sala pasa a llevar `by_configuration` con sus
+tres valores —`0 / 17` por omisión, `3 / 17` **sobrescritos** sin la capa de sustitución y `3 / 17` **gobernados**
+con ella—, cada uno nombrando su configuración. La medición de respaldo es un encuentro real ejecutado, no una
+lectura de código: `docs/PHASE15_EFFECTIVE_GOVERNANCE.md` §1.
+
+**Los cuatro controles negativos que se volvieron falsos se conservan, no se borran**, reescritos para que sigan
+mordiendo en la dirección que ahora importa: `test_d1` exige que la compuerta **por omisión** siga cerrada y que la
+de las diez banderas se declare hipotética; `test_d2` exige que el linaje pase **porque el núcleo está certificado**
+—si volviera a `CANDIDATE` se pondría roja— y conserva entero el control de que la compuerta falla cerrado sin la
+declaración de acciones; `test_d4` exige los tres valores; y `test_h5` fija las dos formas del defecto del generador.
+Ningún `skip`, `xfail`, deselección, tolerancia ni normalización.
+
+## `TD-2601` · La atribución de procedencia **no** distingue sustituir de sobrescribir, y es correcta en los dos casos
+
+**Estado: declarada, no reparada. No es un defecto de `physiology_view`.**
+
+Medido sobre encuentros reales: `physiology_view.engine_of_state` devuelve `CERTIFIED_DEVELOPMENT_PRESSURE_AUTHORITY`
+para `sbp`, `dbp` y `map` **en los dos** regímenes de autoridad —con la capa de sustitución y sin ella—, de modo que
+la cifra `3 / 17` es la misma en los dos. Y la atribución tiene razón en los dos: el ancla de procedencia dice que la
+autoridad comprometió ese minuto y que su valor es el que el estado tiene. Lo que el ancla **no** dice, y no puede
+decir, es si el motor heredado calculó y escribió ese mismo campo 38 veces antes de que la autoridad lo repusiera.
+
+La consecuencia de proceso, que es la deuda: **ninguna cifra derivada de la atribución puede usarse sola** como
+evidencia de integración efectiva bajo el apartado 33 del mandato. Lo que distingue es el experimento del centinela
+(`docs/PHASE15_EFFECTIVE_GOVERNANCE.md` §3) o la ausencia del campo en el control negativo. No se propone cambiar
+`engine_of_state`: añadirle la pregunta «¿y el heredado escribió también?» lo haría depender de la capa de
+sustitución, que está apagada por omisión, y un lector de procedencia que cambia de respuesta según una bandera de
+proceso es peor que uno que contesta menos. **Queda a decisión de arquitectura.**
+
+## `TD-2602` · Catorce de los diecisiete observables no tienen **ningún** mecanismo que pudiera atribuirlos al núcleo
+
+**Estado: declarada, medida, no reparada.**
+
+`physiology_view.FIELDS` son exactamente `('sbp', 'dbp', 'map')` y `engine_of_state` devuelve el motor heredado para
+cualquier otro campo **por construcción**. De los 17 campos de la sala, **14** caen ahí: que el núcleo publique una
+cantidad para `hr`, para el lactato o para la hemoglobina no los atribuye, porque no hay ancla de procedencia que los
+cubra. La tabla completa, con lo que cada uno necesitaría, está en `docs/PHASE15_EFFECTIVE_GOVERNANCE.md` §2.
+
+Lo que importa de esta deuda es que **no se cierra ampliando la vista**: un ancla de procedencia para un campo cuyo
+dominio no está registrado atribuiría un número que nadie escribe con autoridad. El orden es el inverso —dominio
+registrado, concesión, instantánea aprobada, y entonces procedencia—, y los tres primeros pasos son decisiones
+docentes. Se deja nombrado para que nadie cuente «el núcleo lo calcula» como «el núcleo lo gobierna».
+
+## `TD-2603` · Los brazos de un experimento comparten el `monkeypatch` de la prueba, y los envoltorios se encadenan
+
+**Estado: cerrada en la capa nueva; declarada para la anterior.**
+
+`monkeypatch` pertenece a la **prueba**, no al recorrido, y `monkeypatch.setattr` sobre `family_engine._surface`
+encadena un envoltorio sobre el anterior en vez de sustituirlo. Con cuatro brazos de un experimento en una sola
+prueba, el rompedor del segundo brazo sigue en la cadena durante el tercero y el cuarto.
+
+Se midió, y por eso está aquí: la primera corrida del centinela dio para `gi_bleed_72f` un brazo «sin capa · limpio»
+que ya recorría los 8 minutos cortos, y un brazo «con capa · limpio» con 190 escrituras rechazadas donde el recorrido
+aislado da **114**. Las 76 de más son exactamente las del centinela filtrado (38 minutos × 2 campos). Reparado en
+`test_substitution_governance_analysis.walk()`: cada recorrido abre su propio `monkeypatch.context()` y lo cierra.
+
+**Queda declarado para `test_effective_substitution_analysis.drive()`**, que tiene la misma forma. Ahí no corrompe la
+medición —todos los brazos de cada experimento usan el mismo rompedor, y sus contadores son por envoltorio— pero es
+la misma clase de fragilidad, y una línea que le añada un brazo con un rompedor distinto se encontrará con esto.
+
+## `TD-2604` · El cuarto observable tiene lo técnico cerrado y lo humano abierto, y nadie lo ha dicho en un sitio
+
+**Estado: declarada. No es trabajo de código.**
+
+Medido llamando a `perfusion_authority.requirements.status()`: de los ocho requisitos de activación de
+`GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V2`, los **cuatro técnicos están cerrados en el árbol** —el último lo cerró
+la certificación de la Enmienda 8— y `technical_open` está **vacío**. Las cuatro que quedan son decisiones humanas:
+una instantánea de parámetros aprobada, trayectorias revisadas por una persona docente, la decisión sobre la
+compuerta del estado mental y la renuncia a las sucesiones.
+
+Es decir: **el relleno capilar está a cuatro decisiones docentes de ser el cuarto observable gobernado por el núcleo
+común, y a ninguna condición técnica.** Ninguna de las cuatro puede darla una línea de desarrollo, y esta línea no
+las da. Se registra aquí porque la jornada pidió «avanzar de los tres observables a los restantes» y la respuesta
+medida es que el siguiente paso **no es técnico**: es el paquete de revisión docente del relleno capilar, que ya
+existe en parte y que nadie ha revisado.
