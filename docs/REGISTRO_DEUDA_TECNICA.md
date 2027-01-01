@@ -19952,3 +19952,31 @@ sustitución instalada en el turno; corridas solas la encuentran.
 siguiente, y eso es bisecar el orden de recolección de un bloque de 34 ficheros. Hacerlo «reordenando» o marcando
 las rojas sería exactamente lo que el mandato prohíbe. Se deja con su medición, sus dos direcciones y la forma
 exacta del error, para que quien la tome no empiece de cero. **Nada se marcó, nada se desactivó, nada se reordenó.**
+
+### `TD-2950` · **cerrada el mismo día**: 51 pruebas obligatorias que no corrían por una razón ya falsa
+
+**Qué pasaba.** La certificación integral sin vista previa sobre `b66973f1` devolvió, en su fragmento 0, **fallas 0 y
+errores 0** y aun así el job quedó en `failure`: **51 omisiones por configuración**, que el propio conciliador define
+como «una prueba obligatoria que no corrió porque al entorno le faltaba algo: mientras haya una, la corrida NO es
+satisfactoria». El motivo que imprimía era «el linaje activo está en `CANDIDATE`: esta serie exige
+`MRS_CORE_CERTIFICATION_PREVIEW`».
+
+**Por qué era falso.** El linaje activo es `PHASE2_AMENDMENT_8` y está **`CERTIFIED`**, medido **sin** vista previa y
+con cero miembros fallidos. La guarda de `test_phase10_other_families.py` y `test_phase11_clinical_directions.py`
+**no leía** el estado: lo **deducía** de que faltara la variable de entorno. Mientras la octava fue candidata la
+frase era cierta por coincidencia; al certificarse dejó de serlo y las series siguieron saltándose. Es el mismo
+defecto que `TD-2410`, en otro sitio.
+
+**Qué se cambió.** La guarda **lee** `runtime_shadow_evidence.core_lineage_verdict()`, y la vista previa conserva el
+papel que es suyo: aceptar un núcleo **candidato**. La razón del salto ya no es una frase fija sino el estado medido
+y el miembro que falla.
+
+**Medido en las dos direcciones.** Con el linaje real: **75 pasadas, 0 saltadas** --las 51 que se omitían **pasan
+todas**, así que no eran rojas escondidas--. Con el veredicto falseado a `CANDIDATE` sobre el miembro activo: el
+salto **vuelve** y nombra `'CANDIDATE'` y el miembro fallido. Si mañana se abre una enmienda nueva, el salto vuelve
+solo y con su razón medida.
+
+**Criterio de retiro:** esta deuda queda cerrada. Lo que no cierra es la clase: un `skipif` que predice el estado del
+linaje en vez de leerlo puede existir en otro sitio, y la capa `test_lineage_dependent_guards_analysis.py` mide
+precisamente eso --67 guardas dependientes, 33 módulos--. Añadir los dos módulos reparados a esa lista es trabajo de
+la próxima barrida.

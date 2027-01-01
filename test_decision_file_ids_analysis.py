@@ -497,7 +497,8 @@ RANGOS_RESERVADOS = {
     # `si_no_queda_ninguno` prescribe. No afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un
     # tramo libre no contenga ninguna declaración.
     (2900, 2949): "phase-16-trace-curriculum",   # reclamado al abrir: TD-2900..TD-2905 son suyas
-    (2950, 2999): None,
+    (2950, 2999): "phase-13-integration",
+    (3000, 3049): None,
     # `TD-2800`: el tramo que el encargo de la línea del ALCANCE OBSERVABLE de la jornada del 2027-01-01 reserva
     # expresamente, `(2800, 2849)`. Son cincuenta números y no cien porque así estaba ya partido el tramo cuando
     # esta línea llegó, y reclamar la mitad alta sería reclamar números de otra línea. Reclamar el tramo más alto

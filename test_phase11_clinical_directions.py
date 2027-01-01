@@ -21,15 +21,28 @@ import pathlib
 
 import pytest
 
+import runtime_shadow_evidence as _rs
+
 import test_phase11_clinical_directions_analysis as cd
 
 AQUI = pathlib.Path(__file__).resolve().parent
 CAPAS = ("test_phase11_clinical_directions_analysis.py", "test_phase11_clinical_directions.py")
 
-#: Las series que leen el núcleo quedan saltadas sin la vista previa: nunca verdes por omisión.
+#: Las series que leen el núcleo quedan saltadas cuando el núcleo activo NO es utilizable: nunca verdes por
+#: omisión. `TD-2950` (2027-01-01): esto **predecía** en vez de leer. La razón decía «el linaje activo está en
+#: CANDIDATE» y nadie lo comprobaba: se deducía de que faltara la vista previa. Mientras la octava fue candidata la
+#: frase era cierta por coincidencia; al certificarse, el linaje activo pasó a `CERTIFIED` **sin** vista previa y
+#: estas series siguieron saltándose, de modo que la certificación integral contaba **51 omisiones por
+#: configuración** --pruebas obligatorias que no corren-- con el motivo ya falso. Es el mismo defecto que `TD-2410`.
+#: Ahora se LEE el veredicto del linaje, y la vista previa sigue sirviendo para el caso que es suyo: aceptar un
+#: núcleo candidato. Si mañana se abre una enmienda nueva, el salto vuelve solo y con su razón medida.
 _PREVIEW = os.environ.get("MRS_CORE_CERTIFICATION_PREVIEW", "").strip()
+_VEREDICTO = _rs.core_lineage_verdict()
+_NUCLEO_UTILIZABLE = bool(_PREVIEW) or bool(_VEREDICTO.get("ok"))
 necesita_nucleo = pytest.mark.skipif(
-    not _PREVIEW, reason="el linaje activo está en CANDIDATE: esta serie exige MRS_CORE_CERTIFICATION_PREVIEW")
+    not _NUCLEO_UTILIZABLE,
+    reason=(f"el núcleo activo no es utilizable: el linaje dice {_VEREDICTO.get('status')!r}"
+            f" y falla {sorted(_VEREDICTO.get('failed') or ())}; esta serie exige MRS_CORE_CERTIFICATION_PREVIEW"))
 
 
 # == A · la capa misma ============================================================================================
