@@ -242,6 +242,28 @@ def test_d7_la_capacidad_del_relleno_no_es_identificable_por_encima_de_500_ml():
     assert lay.untreated_fall("REFERENCE")["capacity_is_identifiable_above_500_ml"] is False
 
 
+def test_d8_la_capacidad_es_identificable_en_una_base_y_por_debajo_de_lo_observable():
+    """La segunda corrección de esta línea: «no identificable» valía para una sola de las dos bases.
+
+    Sobre la base en sombra lo vertido (300 mL) deja la meta en 150 y la capacidad de 500 no muerde nunca. Sobre la
+    base entera lo vertido es 1076,50 mL, la meta 538,25, y la capacidad **sí** muerde —pero por 0,0024 g/dL, y el
+    canal de la hemoglobina publica con un decimal. Identificable en la aritmética, no en nada que nadie pueda ver.
+    """
+    assert lay.untreated_fall("REFERENCE")["capacity_is_identifiable_above_500_ml"] is False
+    assert lay.untreated_fall("SNAPSHOT")["capacity_is_identifiable_above_500_ml"] is True
+    caidas = {}
+    for cap in (500.0, 1000.0, 2000.0):
+        t = lay.course(CASES[0], "SNAPSHOT", minutes=lay.PUBLISHED_HORIZON_MIN,
+                       refill={"plasma_refill_capacity_ml": cap})
+        caidas[cap] = t.states[0].hb - t.states[lay.PUBLISHED_HORIZON_MIN].hb
+    # muerde entre 500 y 1000 ...
+    assert caidas[1000.0] > caidas[500.0]
+    # ... por menos de lo que el canal de un decimal puede mostrar ...
+    assert caidas[1000.0] - caidas[500.0] < 0.005
+    # ... y por encima de 1000 vuelve a saturar, porque el relleno nunca alcanza su objetivo
+    assert caidas[2000.0] == caidas[1000.0]
+
+
 # -- E · la selección ------------------------------------------------------------------------------------------------
 
 def test_e1_los_ocho_criterios_estan_en_su_orden_y_cada_uno_tiene_veredicto():

@@ -20,7 +20,7 @@ deselección, ni una tolerancia nueva.
 
 **Dónde está la medición.** `test_gi_arrival_balance_analysis.py` (capa de **sólo lectura**, con prefijo `test_` a
 propósito para quedar fuera del censo de módulos de la raíz, que sigue en **370**) y su arnés
-`test_gi_arrival_balance.py`, **44 pruebas**, verdes con la vista previa de certificación y sin ella, sin ningún
+`test_gi_arrival_balance.py`, **45 pruebas**, verdes con la vista previa de certificación y sin ella, sin ningún
 `SALTADO`. Huella de la medición:
 `3bd103f42ebcc14319d16f6114d4d7a7e317c7a7cc71ffe70f1f2e3b6c6711c8`.
 
@@ -162,12 +162,17 @@ y la identidad de conservación del propio núcleo se comprueba en cada lectura.
 
 | | `gi_bleed_57m` | `gi_bleed_72f` |
 |---|---|---|
-| minuto del horizonte alcanzable | **73** | **73** |
-| sangre perdida | 654,87 mL | 654,87 mL |
-| relleno transcapilar | 81,11 mL | 81,11 mL |
-| contenido eritrocitario | 0,837495 | 0,837495 |
-| hemoglobina | **6,5509 g/dL** | **6,2576 g/dL** |
-| volumen neto | −573,76 mL | −573,76 mL |
+| minuto | **120**, el horizonte publicado (alcanzable: 291) | **120** |
+| 1 · volumen de llegada | 4000 mL, desviación 0,0 | 4000 mL, desviación 0,0 |
+| 2 · sangre perdida | 1076,50 mL | 1076,50 mL |
+| 3 · contenido eritrocitario | 0,736078 (vertido 0,263922) | 0,736078 (vertido 0,263922) |
+| 3 · hemoglobina (concentración) | **6,3225 g/dL** | **6,0394 g/dL** |
+| 4 · volumen administrado | 0 mL | 0 mL |
+| 5 · fracción intravascular retenida | 0 mL | 0 mL |
+| 6 · relleno transcapilar | 196,59 mL | 196,59 mL |
+| 7 · control de la hemorragia | 8,970853509 mL/min · 0,8 con IBP · 0,1 tras hemostasia | ídem |
+| volumen neto | −879,91 mL | −879,91 mL |
+| identidad de conservación | **se cumple** | **se cumple** |
 | rama del balance | `DETERIORATED` | `DETERIORATED` |
 
 ### 4.1 · `C-D13` queda contestada sin mover ningún término
@@ -278,11 +283,26 @@ forma.
 La relación no se promete monótona: sobre los 27 puntos hay **2 inversiones**, la mayor de **3,42 × 10⁻³ g/dL**, muy
 por debajo de cualquier resolución observable. Se publica el número en vez de un booleano.
 
-### 5.5 · Una no-identificabilidad más, de la misma familia que la de la reserva
+### 5.5 · Una no-identificabilidad más, y la segunda vez que rehacerla cambió la respuesta
 
-La **capacidad** del relleno no es identificable por encima de 500 mL con esta tasa y este horizonte: los puntos con
-capacidad 500 y 1000 dan la caída **idéntica al dígito**, porque la meta (`share × perdido`) nunca llega a 500. No se
-elige: se conserva en su valor comprometido y se declara. `TD-3054`.
+La **capacidad** del relleno no es identificable por encima de 500 mL **en nada observable**, y la frase tiene dos
+mitades porque las dos bases contestan distinto:
+
+| | base `REFERENCE` | base `SNAPSHOT` entera |
+|---|---|---|
+| vertido a 120 min | 300,00 mL | **1076,50 mL** |
+| meta del relleno (`0,5 × vertido`) | 150,00 mL | **538,25 mL** |
+| ¿la capacidad de 500 muerde? | **no**, ni de lejos | **sí**, por 38,25 mL |
+| caída con capacidad 500 | 0,095095 | 0,375085 |
+| caída con capacidad 1000 | 0,095095 (**idéntica**) | **0,377458** |
+| caída con capacidad 2000 | 0,095095 | 0,377458 (vuelve a saturar) |
+
+Sobre la base en sombra es **estrictamente** no identificable: 500, 1000 y 2000 dan la misma cifra al sexto decimal.
+Sobre la base entera **sí** es identificable, y ahí está la segunda corrección de esta línea: la redacción anterior
+decía «no identificable» a secas y sólo valía para una de las dos bases. Pero lo que la capacidad mueve son
+**0,0024 g/dL**, y el canal de la hemoglobina se publica con **un decimal**: identificable en la aritmética, **no** en
+nada que nadie pueda ver. Por encima de 1000 vuelve a saturar, porque con `τ` 120 el relleno sólo llega a 196,59 mL en
+dos horas y nunca alcanza su objetivo. No se elige: se conserva en su valor comprometido y se declara. `TD-3054`.
 
 ## 6 · Apartado 31 · Las seis pruebas causales, sin prometer ninguna
 
@@ -336,7 +356,7 @@ control negativo `test_g4` lo diría y la reutilización dejaría de ser válida
 | retención del cristaloide | `e` 0,213115961 · `s` 0,835 · `τ` 60,624 | el punto ratificado que la autoridad viva ya ejecuta |
 | tasa de pérdida | 8,970853509 mL-eq/min | **viaja con el núcleo**; no es coordenada independiente (`FD-RATE-17`) |
 | escala de precarga | 2697,136369656 mL-eq | **viaja con la tasa**: `c = 0,003326`, un 10,87 % sobre la de `REFERENCE` |
-| relleno de plasma | `share` 0,5 · `τ` 120 · capacidad 1000 mL | **conservado** en su punto comprometido: no identificable |
+| relleno de plasma | `share` 0,5 · `τ` 120 · capacidad 1000 mL | **conservado** en su punto comprometido: la capacidad mueve 0,0024 g/dL, bajo la resolución del canal |
 | unidad de concentrado | 300 mL · 20,0 g/dL | `blood_anchors.REFERENCE`, **PROVISIONAL**, no aprobada |
 | reserva de extracción | 1,0 | **conservada**: `D0` §4 la midió no identificable; no se reabre |
 | conservadas para sensibilidad | `REFERENCE` y `LEGACY` | no se borran ni se promedian |
@@ -359,7 +379,7 @@ estado, no registra ningún adaptador y revertirla es **borrarla**.
 | la cuenta de volumen no es por paciente: 1 de 7 cantidades difiere | `TD-3051` |
 | la cifra «0,05 g/dL por unidad» de `GI-D2` es un artefacto de medición | `TD-3052` |
 | la base viaja entera: mezclar tasa y escala detiene al paciente en el minuto 74 | `TD-3053` |
-| la capacidad del relleno no es identificable por encima de 500 mL | `TD-3054` |
+| la capacidad del relleno no es identificable en nada observable (mueve 0,0024 g/dL) | `TD-3054` |
 | la hemoglobina tiene destino paralelo y sigue sin escritor registrado ni lector | `TD-3055` |
 | las dos formulaciones conservadas siguen coexistiendo en el árbol | `TD-3056` |
 

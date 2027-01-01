@@ -20277,10 +20277,10 @@ cualquiera que sea el orden de sus dos entradas.
 
 **Estado: abierta · medida; es el empate del criterio 4 del apartado 3 y no se resuelve con una medición.**
 
-**[MEDIDO]** sobre los dos casos al minuto 73 con la base seleccionada: sangre perdida 654,87 mL, relleno
-transcapilar 81,11 mL, contenido eritrocitario 0,837495 y volumen neto −573,76 mL salen **idénticos al mililitro** en
+**[MEDIDO]** sobre los dos casos al minuto 120 con la base seleccionada entera: sangre perdida 1076,50 mL, relleno
+transcapilar 196,59 mL, contenido eritrocitario 0,736078 y volumen neto −879,91 mL salen **idénticos al mililitro** en
 `gi_bleed_57m` y en `gi_bleed_72f`. La **única** de las siete cantidades del apartado 10 que los distingue es la
-hemoglobina (6,5509 contra 6,2576 g/dL), y sólo porque sus concentraciones de llegada difieren.
+hemoglobina (6,3225 contra 6,0394 g/dL), y sólo porque sus concentraciones de llegada difieren.
 
 La causa es estructural y está nombrada: la tasa de pérdida y el núcleo del cristaloide son **de familia**, y
 **ningún caso declara su propio volumen circulante** (`D0`, fila 3 de las quince cantidades: «la referencia
@@ -20347,9 +20347,11 @@ Una guarda que exija las tres o ninguna cerraría la clase entera, y pertenece a
 
 **Criterio de retiro:** que aplicar un punto de desarrollo a medias sea imposible o ruidoso, no silencioso.
 
-### `TD-3054` · La capacidad del relleno de plasma no es identificable por encima de 500 mL
+### `TD-3054` · La capacidad del relleno de plasma no es identificable por encima de 500 mL en nada observable
 
-**Estado: abierta · medida no identificable; se conserva en su valor comprometido y no se elige.**
+**Estado: abierta · identificable sobre la base entera pero por debajo de la resolución del canal; se conserva en su
+valor comprometido y no se elige.** La primera redacción de esta deuda decía «no identificable» a secas y **era
+incompleta**: lo era sobre la base en sombra, no sobre la base seleccionada entera. Las dos mediciones van abajo.
 
 **[MEDIDO]** sobre los 27 puntos de la rejilla publicada (`plasma_refill_target_share` 0,25/0,5/0,75 ×
 `plasma_refill_tau_min` 60/120/240 × `plasma_refill_capacity_ml` 100/500/1000), los puntos con capacidad 500 y 1000
@@ -20361,13 +20363,21 @@ Es la misma clase de hallazgo que la no identificabilidad de la reserva de extra
 degeneración del producto `reserva × entrega` de `D0` §4: el parámetro no es difícil de identificar, **no entra** en
 lo que se observa. Conservarlo en 1000 mL no es una elección: es dejar quieto lo que no se puede resolver.
 
-**Lo que cambia bajo la base seleccionada, y no está medido aquí.** Con 8,970853509 mL-eq/min el perdido a 73 minutos
-es 654,87 mL, de modo que `0,5 × 654,87 = 327` sigue por debajo de 500 y la capacidad sigue sin morder; pero el
-horizonte es otro y la medición de esta línea se hizo sobre la base `REFERENCE`, donde el horizonte de 120 minutos es
-alcanzable.
+**Lo que cambia bajo la base seleccionada. [MEDIDO, Y ESTO CAMBIÓ AL REHACERLO]** sobre esa base **entera**
+—tasa y escala de precarga juntas, como `FD-RATE-17` exige— lo vertido en el horizonte publicado no es 654,87 mL sino **1076,50**, de modo que
+`0,5 × 1076,50 = 538,25` **sí** pasa de 500 y la capacidad **sí** muerde: la caída a 120 minutos es 0,375085 g/dL con
+capacidad 500 y **0,377458** con capacidad 1000. O sea que la capacidad pasó de no ser identificable a serlo.
 
-**Criterio de retiro:** un escenario de esta familia en el que la meta del relleno pase de 500 mL dentro del
-horizonte, que lo haría identificable; o una decisión docente que declare la capacidad fuera del alcance de GI.
+Pero lo que la mueve son **0,0024 g/dL**, y el canal de la hemoglobina se publica con **un decimal**: la capacidad es
+identificable en la aritmética y **no** en nada que nadie pueda observar. Y por encima de 1000 vuelve a saturar
+(1000 y 2000 dan la misma cifra al sexto decimal), porque con `τ` 120 el relleno sólo llega a 196,59 mL en dos horas
+y nunca alcanza su objetivo. Sobre la base en sombra (`REFERENCE`) sigue sin ser identificable de ninguna manera:
+lo vertido es 300 mL, el objetivo 150, y 500, 1000 y 2000 dan cifras idénticas.
+
+**Criterio de retiro:** que el canal de la hemoglobina publique con resolución suficiente para que los 0,0024 g/dL
+entre capacidad 500 y 1000 se distingan, lo que haría la capacidad identificable **también** en lo observable; o una
+decisión docente que declare la capacidad fuera del alcance de GI. El criterio anterior —«un escenario en el que la
+meta pase de 500 mL»— **ya se cumple** sobre la base seleccionada entera y por eso se sustituye.
 
 ### `TD-3055` · La hemoglobina tiene destino paralelo y sigue sin escritor registrado ni lector de la aplicación
 
