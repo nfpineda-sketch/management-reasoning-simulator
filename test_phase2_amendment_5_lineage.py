@@ -242,17 +242,37 @@ def test_d1b_control_adversarial_la_compuerta_de_d1_muerde_en_las_tres_direccion
     monkeypatch, restaurados al salir—: `clinical_core/` no se toca.
     """
     assert _la_compuerta_obedece_al_registro_del_nucleo_activo(), "el control del control: con todo en regla, pasa"
-    # (i) una compuerta que da por buena una etapa candidata
+    # (i) una compuerta que DESOBEDECE al registro del núcleo activo.
+    # *[2027-01-01, `TD-2550`]* Aquí se inyectaba `CERTIFIED` fijo, porque mientras el núcleo activo era un candidato
+    # ésa era la dirección que contradecía al registro. Al certificarse la octava esa inyección dejó de contradecir
+    # nada y el control dejó de morder: pasaba a medir lo que el registro ya dice. Lo que falsea es el **desacuerdo**
+    # con el registro, así que se inyecta el estado CONTRARIO al que el registro declara, sea cual sea. Muerde en las
+    # dos direcciones y no fija ninguna palabra.
+    declarado = _active_record()["certification"]["status"]
+    contrario = rs.CANDIDATE if declarado == rs.CERTIFIED else rs.CERTIFIED
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(ev, "successor_status", lambda entry: rs.CERTIFIED)
+        patch.setattr(ev, "successor_status", lambda entry, _v=contrario: _v)
         ev.core_lineage_cache_clear()
-        assert ev.core_lineage_verdict()["ok"] is True, "la inyección sí abre la compuerta..."
+        assert ev.core_lineage_verdict()["ok"] is (contrario == rs.CERTIFIED), "la inyección sí mueve la compuerta..."
+        assert ev.core_lineage_verdict()["status"] == contrario != declarado
         with pytest.raises(AssertionError):
             _la_compuerta_obedece_al_registro_del_nucleo_activo()        # ...y d1 la caza igual
     ev.core_lineage_cache_clear()
-    # (ii) un motivo que deja de nombrar el estado, y uno que deja de nombrar la etapa
-    for falso in ("", "the live common core is not certified", f"{ACTIVE.version_id} is not certified",
-                  f"the live common core X is not a certified member: {rs.CANDIDATE} (active_core_certified)"):
+    # (ii) un motivo que no dice lo que el veredicto dice.
+    # *[2027-01-01, `TD-2550`]* Los cuatro falseados de antes eran los de la dirección de RECHAZO: motivos que dejan
+    # de nombrar el estado o la etapa. Con el núcleo activo certificado la compuerta acepta y `d1` exige el motivo
+    # **vacío**, así que el primero de los cuatro --la cadena vacía-- pasó a ser el valor verdadero y el control
+    # dejó de morder por ahí. Los falseados se eligen ahora por la dirección en que está la compuerta. Ninguno se
+    # quita: los cuatro siguen midiéndose cuando el núcleo activo es un candidato.
+    if declarado == rs.CANDIDATE:
+        falsos = ("", "the live common core is not certified", f"{ACTIVE.version_id} is not certified",
+                  f"the live common core X is not a certified member: {rs.CANDIDATE} (active_core_certified)")
+    else:
+        # Aceptando, el motivo tiene que estar vacío: cualquier texto es un motivo que el veredicto no sostiene.
+        falsos = ("the live common core is not certified", f"{ACTIVE.version_id} is not certified",
+                  f"the live common core X is not a certified member: {rs.CANDIDATE} (active_core_certified)")
+    assert falsos, "la lista de falseados nunca puede quedar vacía: sin ella el control no mide nada"
+    for falso in falsos:
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(ev, "core_lineage_reason", lambda texto=falso: texto)
             with pytest.raises(AssertionError):

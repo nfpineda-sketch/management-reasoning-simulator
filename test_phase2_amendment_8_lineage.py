@@ -64,20 +64,38 @@ def test_a1_la_etapa_esta_en_el_linaje_con_su_registro_y_su_predecesora():
 
 
 def test_a2_el_estado_se_lee_del_registro_y_dice_candidate():
-    """El estado NO es una constante de este archivo: sale del registro, que es lo que la compuerta lee."""
-    assert record()["certification"]["status"] == "CANDIDATE"
-    assert record()["certification"]["certified_core_digest"] is None
-    assert record()["certification"]["candidate_commit"] is None
+    """El estado NO es una constante de este archivo: sale del registro, que es lo que la compuerta lee.
+
+    *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El apartado 4 del mandato del 2026-12-31 autorizó la
+    certificación técnica de esta etapa y el registro la lleva escrita. Lo que la prueba protege --que el estado salga
+    del registro y no de una constante de este archivo-- es idéntico, y queda más estricto: antes exigía tres campos
+    vacíos y ahora exige que los tres estén llenos y que sean los de la corrida real, con el digesto del núcleo vivo.
+    """
+    certification = record()["certification"]
+    assert certification["status"] == "CERTIFIED"
+    assert certification["certified_core_digest"] == entry().digest == a8.amended_core_digest_now()
+    assert len(certification["candidate_head"]) == 40 and certification["ci_run"]
+    suite = certification["full_suite"]
+    assert suite["failures"] == 0 and suite["errors"] == 0 and suite["tests"] > 0
+    assert certification["regressions"]["failed"] == 0
+    # El alcance es TÉCNICO, y el registro lo dice: certificar no valida nada clínica ni educativamente.
+    assert "TÉCNICA" in str(certification["scope"]) or "TECNICA" in str(certification["scope"])
 
 
 @pytest.mark.real_core_lineage
 def test_a3_la_compuerta_lee_candidate_del_registro_real_y_no_amplia_ninguna_autoridad():
     """Marcada `real_core_lineage` A PROPÓSITO: la vista previa de certificación hace que un `CANDIDATE` se lea como
-    `CERTIFIED` en las pruebas sin marcar, y lo que ESTA prueba afirma es justo lo contrario —que sobre la evidencia
-    REAL la etapa es candidata—. Sin la marca la prueba mediría la vista previa y no el linaje."""
+    `CERTIFIED` en las pruebas sin marcar, y lo que ESTA prueba afirma es el estado REAL de la etapa, no el de la
+    vista previa. Sin la marca la prueba mediría la vista previa y no el linaje.
+
+    *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* La etapa quedó certificada. La marca sigue siendo necesaria
+    por la razón contraria y la prueba sigue midiendo lo mismo: que la compuerta lee el estado del **registro real**.
+    Lo que no cambia, y es la mitad que importa, es que certificar **no amplía ninguna autoridad**:
+    `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. Se exige además que lo leído coincida con lo escrito en el
+    registro, para que la prueba no pueda pasar sobre un estado que el registro no declare."""
     ev.core_lineage_cache_clear()
-    assert ev.successor_status(entry()) == rs.CANDIDATE
-    assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False, "esta etapa no amplía ninguna autoridad"
+    assert ev.successor_status(entry()) == rs.CERTIFIED == record()["certification"]["status"]
+    assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False, "certificar no amplía ninguna autoridad"
 
 
 def test_a4_la_etapa_no_introduce_ninguna_magnitud():
@@ -326,8 +344,17 @@ def test_e1_el_registro_no_reclama_nada_que_la_etapa_no_haga():
 def test_e2_el_registro_esta_indexado_y_el_indice_no_tiene_problemas():
     import historical_records as hr
     indice = hr.load_index(ROOT)
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* La entrada abierta se **cerró** al certificarse la etapa,
+    # que es para lo que `LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED` existe: un registro de linaje no lleva huella mientras
+    # su bloque de certificación pueda cambiar. Lo que la prueba protege --que el registro esté indexado y que el
+    # índice no tenga problemas-- es idéntico, y queda más estricto: ahora se exige la clase cerrada Y que la huella
+    # indexada sea la del archivo que hay en disco.
+    import hashlib
     assert "PHASE2_AMENDMENT_8.json" in indice["records"]
-    assert indice["records"]["PHASE2_AMENDMENT_8.json"]["class"] == "LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED"
+    entrada_indice = indice["records"]["PHASE2_AMENDMENT_8.json"]
+    assert entrada_indice["class"] == "LINEAGE_RECORD"
+    bytes_en_disco = (ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_8.json").read_bytes()
+    assert entrada_indice["file_sha256"] == hashlib.sha256(bytes_en_disco).hexdigest()
     assert hr.index_problems(ROOT) == []
 
 

@@ -108,6 +108,13 @@ def test_d3_no_toca_el_nucleo_ni_amplia_autoridad():
     assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
     veredicto = ev.core_lineage_verdict()
     assert veredicto["active_core"] == rs.CORE_LINEAGE[-1].version_id
-    assert veredicto["status"] == rs.CANDIDATE and veredicto["active_core_certified"] is False
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* La octava enmienda quedó certificada por el apartado 4
+    # del mandato, así que «el activo sigue siendo un CANDIDATO» caducó. Lo que el título afirma --que esta capa no
+    # mueve el núcleo ni amplía autoridad-- no depende de ese estado y lo sostiene la aserción de la bandera, que no
+    # se toca. Lo que se exige ahora es que el estado del veredicto sea el que el REGISTRO del miembro activo dice,
+    # leído de él, que es la forma que no envejece con la etapa siguiente.
+    import runtime_shadow_evidence as ev2
+    assert veredicto["status"] == ev2.successor_status(rs.CORE_LINEAGE[-1])
+    assert veredicto["active_core_certified"] is (veredicto["status"] == rs.CERTIFIED)
     assert "PHASE2_AMENDMENT_7" in {version.version_id for version in rs.CORE_LINEAGE}
     assert any("no edita `clinical_core/`" in t for t in m.what_this_does_not_do())

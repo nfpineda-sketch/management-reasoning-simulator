@@ -24,9 +24,9 @@ from . import census, groups, pin
 
 VERSION = "P10-TP-INDEX"
 ROOT = Path(__file__).resolve().parent.parent
-RECORD_PATH = ROOT / "docs" / "revision" / "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json"
+RECORD_PATH = ROOT / "docs" / "revision" / "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V3.json"
 RECORD_TYPE = "PHASE10_TRAJECTORY_REVIEW_PACKAGE"
-PACKAGE_ID = "TRAJECTORY_REVIEW_PACKAGE_V2"
+PACKAGE_ID = "TRAJECTORY_REVIEW_PACKAGE_V3"
 
 #: El registro ANTECESOR, que no se reescribe (`TD-2403`). La V1 nombraba las 18 trayectorias del opioide y las 5 del
 #: conjunto multiescenario del tono **en sus representaciones de entonces**. El 2026-12-31 esas dos representaciones
@@ -36,15 +36,24 @@ PACKAGE_ID = "TRAJECTORY_REVIEW_PACKAGE_V2"
 #: propio conjunto, y la ruta de revisión apuntaba a una representación superada. Un registro generado es inmutable y una
 #: representación nueva es un **sucesor** que nombra al anterior (FD-RECORD-01 a FD-RECORD-04): la V1 sigue donde está,
 #: byte por byte, y la V2 nombra las representaciones VIVAS.
-ANTECESOR = "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json"
-ANTECESOR_ID = "TRAJECTORY_REVIEW_PACKAGE_V1"
-ANTECESOR_SHA256 = "dea201de6fa65d98a514920724b2d897a9b9e11a6222c599da1dd5eb206b34cd"
-ANTECESOR_WHY = ("la V1 nombraba las representaciones del opioide y del conjunto multiescenario del tono que había el "
-                 "2026-12-30. El 2026-12-31 las dos ganaron un sucesor sellado, así que las que la V1 admite quedaron "
-                 "superadas y el paquete las rechazaba por su propia regla `A_SUPERSEDED_REPRESENTATION`: ni podía formar "
-                 "su conjunto de revisión ni la ruta alcanzaba ya la representación viva. La V2 nombra las vivas -- 18 + 5 "
-                 "= 23 trayectorias de `PHASE2_AMENDMENT_8` -- y no cambia ninguna trayectoria, ningún digesto histórico "
-                 "ni ninguna autoridad.")
+#: *[2027-01-01, `TD-2556`]* **Tercera** representación. La V2 guarda, por cada una de sus 23 trayectorias, el estado
+#: del candidato en el linaje (`candidate_certification_at_lineage`) y la limitación que de ahí sale. La certificación
+#: técnica de `PHASE2_AMENDMENT_8` (apartado 4 del mandato del 2026-12-31) cambió ese estado, así que el constructor de
+#: hoy ya no produce lo que la V2 guarda: eso es exactamente una **sucesión** y no una corrección. La V1 y la V2 siguen
+#: donde están, byte por byte.
+ANTECESOR = "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json"
+ANTECESOR_ID = "TRAJECTORY_REVIEW_PACKAGE_V2"
+ANTECESOR_SHA256 = "c7ffd0689da559f3ca0000a490932744a6d08c26d8a07c40ca78b287d55ddd14"
+ANTECESOR_WHY = ("la V2 guarda en cada una de sus 23 trayectorias el estado del candidato en el linaje, y lo guardaba "
+                 "como CANDIDATE. La certificación técnica de `PHASE2_AMENDMENT_8` (apartado 4 del mandato del "
+                 "2026-12-31, corrida 53053992665) lo pasó a CERTIFIED, de modo que la limitación "
+                 "`THE_CANDIDATE_IS_NOT_A_CERTIFIED_MEMBER_TODAY` deja de acompañar a esas trayectorias. La V3 guarda "
+                 "el estado de hoy. Lo que NO cambia: las mismas 23 trayectorias, las mismas representaciones vivas, "
+                 "ninguna trayectoria regenerada, ningún digesto histórico recalculado, ninguna autoridad ampliada y "
+                 "ninguna revisión humana registrada. La limitación "
+                 "`THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST` se conserva, porque la sesión de sombra de "
+                 "esas trayectorias se abrió de verdad con la compuerta rechazando y certificar después no borra cómo "
+                 "corrieron.")
 #: El digesto del registro del paquete, fijado en código y **fuera** de la huella del código que lo genera (ver ``pin.py``).
 PINNED_RECORD_DIGEST = pin.RECORD_DIGEST
 _PIN = object()

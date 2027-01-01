@@ -24,6 +24,14 @@ leerlas en vez de copiarlas.
 LO QUE ESTE MÓDULO NO HACE. No promueve la séptima ni la octava, no afloja ninguna guarda, no toca `clinical_core/`,
 el lector, los baselines, las concesiones ni las instantáneas, no declara cumplido ningún requisito que exija una
 firma humana, y no escribe nada fuera de su propio registro sellado.
+
+*[2027-01-01, `TD-2550`]* **El primer párrafo describe el árbol de entonces.** La pregunta que este módulo planteó se
+contestó: el apartado 4 del mandato del 2026-12-31 autorizó la certificación técnica de la octava enmienda, que salió
+verde (corrida `53053992665` sobre el candidato `27cb445e`), y el integrador escribió su bloque `certification`. Hoy
+la compuerta de linaje **no falla en ninguna** de sus cuatro condiciones. Este módulo sigue midiendo lo mismo y sigue
+sin promover nada; lo que cambió es el estado del sujeto, y por eso su registro sellado ganó un **tercer sucesor** en
+vez de regenerarse. La sexta y la séptima siguen `CANDIDATE`: el apartado 4 resolvió expresamente certificar la
+octava **sin** exigir sus certificaciones y **sin** marcarlas retrospectivamente (`TD-1900`).
 """
 from __future__ import annotations
 
@@ -42,17 +50,29 @@ ROOT = pathlib.Path(__file__).resolve().parent
 #: en una pieza: `runtime_shadow.py`. Lo medido **no cambió** —el veredicto de la compuerta sigue dando las
 #: mismas cuatro condiciones, con `active_core_certified` como la única que falla—, así que esto no es una
 #: corrección sino una **sucesión**: la primera queda donde está, byte a byte, y el sucesor la nombra.
-ANCESTOR_RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1.json"
 FIRST_RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json"
 #: *[2026-12-31, integración]* **Segundo** sucesor. La línea de registros sucesores lo midió y me lo dejó dicho:
 #: su reparación de la carrera cambió `tree_probe_race()`, que vive dentro de `measured()`, y la línea de la corrida
 #: limpia CERRÓ cuatro de las fallas que este registro cuenta. Las dos cosas envejecen la medición a la vez. El
 #: antecesor y su propio antecesor siguen donde están, byte por byte, y la cadena se declara entera en `supersedes`.
-RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_2.json"
+#: *[2027-01-01, `TD-2550`]* **Tercer** sucesor. El apartado 4 del mandato autorizó certificar la octava y el
+#: integrador escribió su bloque `certification`, así que el SUJETO de esta medición cambió de estado: el registro
+#: anterior midió los requisitos con la octava `CANDIDATE` y éste los mide con la octava `CERTIFIED`. Es el caso
+#: exacto que el contrato llama sucesión y no corrección: los tres antecesores siguen donde están, byte por byte, y
+#: la cadena entera se declara en `supersedes`. El código generador también cambió, que por sí solo ya lo exigiría.
+RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_3.json"
 #: El sucesor lleva su propio identificador: dos representaciones con el mismo id no se distinguirían en el índice.
-ANCESTOR_RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V2"
+#: `ANCESTOR_*` nombra siempre al antecesor DIRECTO, que con el tercer sucesor es el segundo; el primero y el
+#: segundo sucesor se conservan en `CHAIN_PATHS`, que es la cadena entera y la que las pruebas recorren.
+ANCESTOR_RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_2.json"
+SECOND_RECORD_PATH = ROOT / "docs" / "revision" / "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_1.json"
+ANCESTOR_RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V3"
+SECOND_RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V2"
 FIRST_RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V1"
-RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V3"
+RECORD_ID = "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V4"
+#: La cadena entera, de la primera representación a la viva. Ningún eslabón se regenera ni se borra.
+CHAIN_PATHS = (FIRST_RECORD_PATH, SECOND_RECORD_PATH, ANCESTOR_RECORD_PATH, RECORD_PATH)
+CHAIN_IDS = (FIRST_RECORD_ID, SECOND_RECORD_ID, ANCESTOR_RECORD_ID, RECORD_ID)
 DOCUMENT = "docs/PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.md"
 GENERATED_ON = "2026-12-31"
 BRANCH = "phase-14-eighth-requirements"
@@ -218,7 +238,14 @@ def subject_measured() -> dict:
             "record_binding": binding, "record_binding_all_met": all(binding.values()),
             "certification_evidence": evidence, "certification_evidence_met": sum(evidence.values()),
             "certification_evidence_of": len(evidence),
-            "the_record_says_why": certification.get("note")}
+            # *[2027-01-01, `TD-2550`]* Al escribirse la certificación, la nota que explicaba el estado `CANDIDATE`
+            # pasó a `note_superseded`, que es como este repositorio conserva una declaración que dejó de valer sin
+            # reescribirla. Se leen las dos, y la que haya se declara por su nombre: una medición que sólo mirara
+            # `note` diría «el registro no dice nada» justo cuando el registro dice más que antes.
+            "the_record_says_why": certification.get("note") or certification.get("note_superseded"),
+            "the_reason_field_it_came_from": ("note" if certification.get("note") is not None
+                                              else "note_superseded" if certification.get("note_superseded") is not None
+                                              else None)}
 
 
 def ancestors_recompute() -> dict:
@@ -631,11 +658,19 @@ def predecessor_rule() -> dict:
         ev._record_of = real
     candidates = tuple(version.version_id for version in rs.CORE_LINEAGE[:-1]
                        if ev.successor_status(version) == rs.CANDIDATE)
+    stored = dict(subject_record().get("certification") or {})
+    # *[2027-01-01, `TD-2550`]* La declaración del registro se mide en los DOS sitios donde puede estar: la nota que
+    # decía que la octava «no puede certificarse antes» que su predecesora quedó en `note_superseded` al escribirse
+    # la certificación, y lo que el registro declara ahora es lo contrario --que la sexta y la séptima siguen
+    # `CANDIDATE` y no se marcan retrospectivamente--. Las dos cosas importan y van por separado.
+    declared_before = "no puede certificarse antes" in str(stored.get("note") or stored.get("note_superseded") or "")
+    remain = str(stored.get("predecessors_remain_candidate") or "")
     return {"with_a_complete_certification_the_code_says": answer,
             "predecessors_still_candidate": candidates,
             "the_code_requires_a_certified_predecessor": answer != rs.CERTIFIED,
-            "the_record_declares_it_anyway": "no puede certificarse antes" in str(
-                dict(subject_record().get("certification") or {}).get("note") or ""),
+            "the_record_declares_it_anyway": declared_before,
+            "the_record_now_states_predecessors_remain_candidate": bool(remain) and "CANDIDATE" in remain,
+            "and_that_they_are_not_marked_retrospectively": "retrospectivamente" in remain,
             "why_it_matters": ("si el código no lo exige, certificar la octava con la sexta y la séptima "
                               "CANDIDATE abriría la compuerta: que no se haga es entonces una decisión, no una "
                               "consecuencia, y conviene que esté dicha.")}
@@ -781,23 +816,28 @@ def build() -> dict:
         "supersedes": {
             "record": ANCESTOR_RECORD_PATH.name,
             "record_id": ANCESTOR_RECORD_ID,
-            "relation": "registro sucesor: misma medición, código generador posterior",
-            "the_chain": [FIRST_RECORD_PATH.name, ANCESTOR_RECORD_PATH.name, RECORD_PATH.name],
-            "the_chain_ids": [FIRST_RECORD_ID, ANCESTOR_RECORD_ID, RECORD_ID],
-            "what_changed_in_the_code": ("dos cosas a la vez, de dos líneas distintas de la misma jornada: "
-                                        "`test_clean_certification_run_analysis.tree_probe_race()` (la reparación de "
-                                        "la carrera de archivos sintéticos, que vive dentro de `measured()`) y "
-                                        "`runtime_shadow_evidence.py` (el cierre de TD-1901 y el contraste de "
-                                        "TD-1903). El antecesor nació de un cambio de `runtime_shadow.py`."),
-            "what_changed_in_the_measurement": ("esta vez SÍ cambió, y por eso el sucesor no es una formalidad: la "
-                                               "cola larga que este registro cuenta se redujo porque los trece "
-                                               "controles negativos del linaje pasan ahora en las DOS direcciones. "
-                                               "La compuerta no se movió: `active_core_certified` sigue siendo la "
-                                               "única condición que falla, y la octava sigue CANDIDATE."),
-            "the_ancestor_is_kept": "sí, los dos, byte a byte, y ninguno se regenera",
+            "relation": "registro sucesor: el SUJETO medido cambió de estado, y el código generador con él",
+            "the_chain": [path.name for path in CHAIN_PATHS],
+            "the_chain_ids": list(CHAIN_IDS),
+            "what_changed_in_the_code": ("`test_eighth_certification_requirements_analysis.py` (la cadena de "
+                                        "registros, la lectura de la nota del registro en `note_superseded` y la "
+                                        "regla de la predecesora) y `test_clean_certification_run_analysis.py` con "
+                                        "`test_phase12_gi_matrix_analysis.py`, que `measured()` lee. Los dos "
+                                        "antecesores anteriores nacieron de cambios de `runtime_shadow.py` y de "
+                                        "`tree_probe_race()`."),
+            "what_changed_in_the_measurement": ("el SUJETO: la octava enmienda pasó de `CANDIDATE` a `CERTIFIED` "
+                                               "(apartado 4 del mandato del 2026-12-31; corrida 53053992665 sobre el "
+                                               "candidato 27cb445e). La compuerta de linaje ya no falla en ninguna "
+                                               "de sus cuatro condiciones y su bloque de certificación trae las seis "
+                                               "piezas de evidencia. Lo que NO cambió: la sexta y la séptima siguen "
+                                               "`CANDIDATE`, sin marca retrospectiva, y "
+                                               "`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`."),
+            "the_ancestor_is_kept": "sí, los tres, byte a byte, y ninguno se regenera",
             "no_approval_travels": ("ninguna aprobación clínica ni humana viaja a esta representación: no hubo "
                                     "ninguna que transferir, porque una medición de requisitos no se aprueba"),
-            "certification_scope": "ninguno: ni el sucesor ni su antecesor certifican, promueven ni aprueban nada",
+            "certification_scope": ("ninguno: este registro MIDE los requisitos y no certifica nada. La "
+                                    "certificación técnica de la octava vive en su propio registro de linaje, y es "
+                                    "técnica: no valida nada clínica ni educativamente"),
         },
         "what_this_is": ("la medición de los requisitos de certificación de un miembro del linaje del núcleo común, "
                          "leídos del código, contra el árbol de esta rama. NO es una certificación, NO promueve "

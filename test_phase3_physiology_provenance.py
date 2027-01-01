@@ -323,21 +323,25 @@ def test_e3_no_authority_is_opened_and_none_is_claimed():
     gate = MEASURED["certified_gate"]
     ordinary = gate["with_the_ordinary_configuration"]
     assert ordinary["opens"] is False and ordinary["conditions_that_hold"] < ordinary["conditions_in_all"], ordinary
-    # *[2026-12-29]* Con la Enmienda 5 promovida esta condición se cumplía y por eso no figuraba aquí. Cuando el
-    # linaje activo era un **`CANDIDATE`** la compuerta exigía un miembro certificado y `phase2_digest` volvía a
-    # estar entre las que fallan.
-    # *[2027-01-01, `TD-2600`]* La Enmienda 8 se certificó técnicamente y `phase2_digest` dejó de fallar. Fijar que
-    # falle afirmaba que el núcleo activo es un candidato, y ya no lo es. Lo que la línea protege se conserva
-    # **entero** y con las dos direcciones medidas, que es lo que hace que esto siga mordiendo:
-    #   * la compuerta ordinaria NO abre (se comprueba arriba), y
-    #   * lo único que la cierra son condiciones de CONFIGURACIÓN DE PROCESO, no el linaje: si el núcleo activo
-    #     volviera a `CANDIDATE`, `phase2_digest` reaparecería en la lista y esta prueba lo diría.
-    assert sorted(ordinary["the_ones_that_fail"]) == [
-        "approved_snapshot", "authority_flag", "environment", "explicit_development_grant"
-    ], ordinary["the_ones_that_fail"]
-    import runtime_authority as _ra
-    _verdict = dict(_ra.lineage_verdict())
-    assert _verdict.get("ok") is True and str(_verdict.get("status")) == "CERTIFIED", _verdict
+    # *[2026-12-29]* Con la Enmienda 5 promovida esta condición se cumplía y por eso no figuraba aquí. Con un linaje
+    # activo `CANDIDATE` la compuerta exige un miembro **certificado** y `phase2_digest` vuelve a estar entre las que
+    # fallan. Es el comportamiento declarado («abrir la enmienda detuvo la autoridad viva de desarrollo de presión de
+    # GI»), no un defecto.
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El apartado 4 del mandato certificó la octava, así que
+    # `phase2_digest` vuelve a cumplirse y el linaje ya no retiene la autoridad por sí solo. Lo que esta línea
+    # protege --que ESTA capa no abre ninguna autoridad de la aplicación-- no dependía de eso y se sostiene con la
+    # aserción de arriba, que no se toca: con la configuración ORDINARIA la compuerta **no** concede. Lo que se exige
+    # ahora es que la condición del linaje figure entre las que fallan cuando, y sólo cuando, el núcleo activo no
+    # esté certificado, que es la regla y no el resultado de hoy; y se nombran las que de verdad la retienen.
+    import runtime_shadow as _rs
+    import runtime_shadow_evidence as _ev
+    certificado = _ev.successor_status(_rs.CORE_LINEAGE[-1]) == _rs.CERTIFIED
+    assert ("phase2_digest" in ordinary["the_ones_that_fail"]) is (not certificado), ordinary["the_ones_that_fail"]
+    if certificado:
+        # Hoy la retienen las CUATRO banderas del entorno de desarrollo, que la aplicación no pone.
+        assert set(ordinary["the_ones_that_fail"]) == {"authority_flag", "approved_snapshot", "environment",
+                                                       "explicit_development_grant"}, ordinary["the_ones_that_fail"]
+        assert _rs.COMMON_CORE_RUNTIME_AUTHORITY is False
     import runtime_shadow as _rs
     # ADAPTADO el 2026-12-31 (`TD-981`), por la misma razón y con la misma forma que en
     # `test_arrival_heart_rate_decomposition.py`: un pin al ÚLTIMO miembro del linaje envejece con cada etapa que

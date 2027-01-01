@@ -49,9 +49,22 @@ SOURCE = (ROOT / "test_faculty_case_package.py").read_text(encoding="utf-8")
 # arribo que el motor produjo, y `test_d3_control` que la huella sigue a la medición. El documento se regeneró con su
 # propio escritor (`python3.11 test_faculty_case_package.py`) y nunca a mano. Por qué el silencio perdió esa evidencia
 # está medido y NO rastreado a su origen: queda abierto en `TD-900`.
+# REPINCHADA el 2027-01-01 (`TD-2550`) por la **certificación técnica de la octava enmienda** (apartado 4 del mandato,
+# corrida 53053992665). Antes: `E2E-R2-01-GI-BLEED` →
+# `ca980ea28f044ee892b32d88e85a24a0b13052bad166793f0cd82c197a9376b5`. La del edema **no se movió**, porque a esa
+# familia no se le hace la pregunta. Qué medición cambió, medida campo por campo y no supuesta: **una sola**, y es
+# `physiology.common_core`, la compuerta del núcleo común. Con la configuración de DESARROLLO que el arnés suministra
+# pasa de cerrada por la condición del linaje a **abierta**, 10 de 10 condiciones y ninguna que falle. Lo que **no**
+# cambió: con la configuración ORDINARIA --la de la aplicación-- sigue cerrada, 6 de 10, retenida por las cuatro
+# banderas del entorno de desarrollo (`authority_flag`, `approved_snapshot`, `environment`,
+# `explicit_development_grant`); las seis cosas que al paquete le faltan siguen siendo las mismas seis, firma docente
+# y decisión del piloto incluidas; ninguna trayectoria ganó ni perdió limitaciones; y ninguna cifra de fisiología se
+# movió. No es fisiología y no es integración efectiva: `test_d1` sigue comprobando que la presentación lleva el
+# arribo que el motor produjo, y `test_d3_control` que la huella sigue a la medición. El documento se regeneró con su
+# propio escritor (`python3.11 test_faculty_case_package.py`) y nunca a mano.
 PINNED_FINGERPRINTS = {
     "E2E-R1-04-PULMONARY-EDEMA": "968408ea9b3af33b552cfb23435baef9b9d304d5446059628cf18141a2a88328",
-    "E2E-R2-01-GI-BLEED": "ca980ea28f044ee892b32d88e85a24a0b13052bad166793f0cd82c197a9376b5",
+    "E2E-R2-01-GI-BLEED": "0ff0fdd63132166244db17f205218a734b74a56665edfde3e670a3b59d29ec85",
 }
 
 #: Vocabulario del repositorio que el CUERPO del documento no puede llevar. El apéndice sí: para eso está.

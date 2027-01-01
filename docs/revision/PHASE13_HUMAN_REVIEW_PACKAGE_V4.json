@@ -1,0 +1,698 @@
+{
+  "document": "docs/PAQUETE_REVISION_CLINICA_HUMANA.md",
+  "document_sha256": "a4161c7ca5ce56d0918a09f0c7372dea9704adbd30e7aaeb115d5b960c708438",
+  "gates": [
+    {
+      "id": "ACTIVE_CORE_IS_A_CERTIFIED_MEMBER_OF_THE_LINEAGE",
+      "source": "TD-843, puerta 1 de 2",
+      "what": "la compuerta de linaje exige que el núcleo activo sea un miembro certificado; mientras no lo sea, `runtime_tone_support.availability()` rehúsa y el mapeo del tono no se puede ni probar",
+      "where": "docs/revision/PHASE2_AMENDMENT_7.json · certification.status"
+    },
+    {
+      "id": "THE_TONE_WITNESS_IS_DECLARED_IN_THE_FAMILY_ADAPTER",
+      "source": "TD-843, puerta 2 de 2",
+      "what": "`tone_support_witness` debe estar declarado en el adaptador registrado de la familia para que el lector del tono común entre en esa familia",
+      "where": "runtime_tone_support.summary() · adapters_declaring_the_witness"
+    },
+    {
+      "id": "A_ROUTE_EXISTS_FOR_THE_SET",
+      "source": "P10-TP §5",
+      "what": "que exista una pantalla por la que una persona docente abra el conjunto; sin ruta, el conjunto está sellado y nadie lo puede revisar",
+      "where": "trajectory_package.census.sets() · route.has_a_route, y `MRS_TRAJECTORY_PACKAGE` para el paquete de P10-TP"
+    },
+    {
+      "id": "THE_SET_DECLARES_ITS_CORE_CANDIDATE",
+      "source": "P10-TP §7.3, TD-770",
+      "what": "un conjunto que no declara de qué candidato del núcleo salió no puede entrar en ningún paquete: declararlo exige un registro sucesor",
+      "where": "trajectory_package.census.sets() · candidate.how"
+    },
+    {
+      "id": "COMMON_CORE_RUNTIME_AUTHORITY",
+      "source": "Decision File",
+      "what": "la bandera general de autoridad del núcleo común, que ninguna revisión de trayectorias mueve",
+      "where": "CLAUDE.md · «Restricciones vigentes de esta etapa»; hoy `False`"
+    }
+  ],
+  "groups": [
+    {
+      "blockers": [],
+      "candidate": {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "certification_at_lineage": "CERTIFIED",
+        "core_digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+        "how": "PROVENANCE_CORE_DIGEST",
+        "problem": null
+      },
+      "cannot_conclude": [
+        {
+          "id": "A_STEP_OF_THE_PLAN_NEVER_OCCURRED",
+          "trajectories": [
+            "3B-F-B",
+            "3B-F-D",
+            "3B-F-E",
+            "3B-F-J"
+          ]
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "trajectories": [
+            "3B-F-A",
+            "3B-F-B",
+            "3B-F-C",
+            "3B-F-D",
+            "3B-F-E",
+            "3B-F-F",
+            "3B-F-G",
+            "3B-F-H",
+            "3B-F-I",
+            "3B-F-J",
+            "3B-M-A",
+            "3B-M-B",
+            "3B-M-C",
+            "3B-M-D",
+            "3B-M-E",
+            "3B-M-F",
+            "3B-M-G",
+            "3B-M-H",
+            "3B-M-I",
+            "3B-M-J"
+          ]
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "trajectories": [
+            "3B-F-A",
+            "3B-F-B",
+            "3B-F-C",
+            "3B-F-D",
+            "3B-F-E",
+            "3B-F-F",
+            "3B-F-G",
+            "3B-F-H",
+            "3B-F-I",
+            "3B-F-J",
+            "3B-M-A",
+            "3B-M-B",
+            "3B-M-C",
+            "3B-M-D",
+            "3B-M-E",
+            "3B-M-F",
+            "3B-M-G",
+            "3B-M-H",
+            "3B-M-I",
+            "3B-M-J"
+          ]
+        },
+        {
+          "id": "THIS_SCREEN_REPEATS_ANOTHER_COURSE",
+          "trajectories": [
+            "3B-F-B",
+            "3B-F-D",
+            "3B-F-E",
+            "3B-F-J"
+          ]
+        }
+      ],
+      "decisions_it_would_inform": [
+        "C-L1",
+        "GI-D3",
+        "M-3",
+        "GI-D1",
+        "GI-D2",
+        "GI-D4",
+        "canales_consciencia"
+      ],
+      "decisions_it_would_not_inform": {
+        "C-D17": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D18": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D19": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D23": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "M-4": "la fila del registro único nombra ella misma «las 18 trayectorias del opioide»: su alcance no se deduce de un rasgo",
+        "M-5": "la fila habla del «control más allá del minuto 20 del opioide», que es un límite medido de esa familia y de ninguna otra"
+      },
+      "file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+      "limitations": [
+        "BLEEDING_NOT_CONTROLLED",
+        "ONLY_THE_BLOOD_PRESSURE_IS_AUTHORITATIVE",
+        "SOME_FINDINGS_DO_NOT_MOVE",
+        "TWO_ENGINES_IN_ONE_ROOM",
+        "CONSCIOUSNESS_HAS_TWO_READINGS",
+        "SOURCE_CONTROL_NOT_REPRESENTED",
+        "RED_CELL_RESPONSE_AT_THE_LOW_END",
+        "SCRIPTED_PATHS"
+      ],
+      "record_type": "PHASE3_GI_STAGE_3B_REVIEW_SET",
+      "reviewable_today": true,
+      "set_id": "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_2",
+      "trajectories": 20,
+      "trajectory_ids": [
+        "3B-M-A",
+        "3B-M-B",
+        "3B-M-C",
+        "3B-M-D",
+        "3B-M-E",
+        "3B-M-F",
+        "3B-M-G",
+        "3B-M-H",
+        "3B-M-I",
+        "3B-M-J",
+        "3B-F-A",
+        "3B-F-B",
+        "3B-F-C",
+        "3B-F-D",
+        "3B-F-E",
+        "3B-F-F",
+        "3B-F-G",
+        "3B-F-H",
+        "3B-F-I",
+        "3B-F-J"
+      ]
+    },
+    {
+      "blockers": [],
+      "candidate": {
+        "candidate": "PHASE2_AMENDMENT_8",
+        "certification_at_lineage": "CERTIFIED",
+        "core_digest": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+        "how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+        "problem": null
+      },
+      "cannot_conclude": [
+        {
+          "id": "A_STEP_OF_THE_PLAN_NEVER_OCCURRED",
+          "trajectories": [
+            "opioid_35m:K",
+            "opioid_67f:K"
+          ]
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "trajectories": [
+            "opioid_35m:A",
+            "opioid_35m:B",
+            "opioid_35m:C",
+            "opioid_35m:D",
+            "opioid_35m:E",
+            "opioid_35m:F",
+            "opioid_35m:G",
+            "opioid_35m:H",
+            "opioid_35m:K",
+            "opioid_67f:A",
+            "opioid_67f:B",
+            "opioid_67f:C",
+            "opioid_67f:D",
+            "opioid_67f:E",
+            "opioid_67f:F",
+            "opioid_67f:G",
+            "opioid_67f:H",
+            "opioid_67f:K"
+          ]
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "trajectories": [
+            "opioid_35m:A",
+            "opioid_35m:B",
+            "opioid_35m:C",
+            "opioid_35m:D",
+            "opioid_35m:E",
+            "opioid_35m:F",
+            "opioid_35m:G",
+            "opioid_35m:H",
+            "opioid_35m:K",
+            "opioid_67f:A",
+            "opioid_67f:B",
+            "opioid_67f:C",
+            "opioid_67f:D",
+            "opioid_67f:E",
+            "opioid_67f:F",
+            "opioid_67f:G",
+            "opioid_67f:H",
+            "opioid_67f:K"
+          ]
+        },
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "trajectories": [
+            "opioid_35m:A",
+            "opioid_35m:B",
+            "opioid_35m:C",
+            "opioid_35m:D",
+            "opioid_35m:E",
+            "opioid_35m:F",
+            "opioid_35m:G",
+            "opioid_35m:H",
+            "opioid_35m:K",
+            "opioid_67f:A",
+            "opioid_67f:B",
+            "opioid_67f:C",
+            "opioid_67f:D",
+            "opioid_67f:E",
+            "opioid_67f:F",
+            "opioid_67f:G",
+            "opioid_67f:H",
+            "opioid_67f:K"
+          ]
+        },
+        {
+          "id": "THIS_SCREEN_REPEATS_ANOTHER_COURSE",
+          "trajectories": [
+            "opioid_35m:K",
+            "opioid_67f:K"
+          ]
+        }
+      ],
+      "decisions_it_would_inform": [
+        "canales_consciencia",
+        "C-D18"
+      ],
+      "decisions_it_would_not_inform": {
+        "C-D17": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D19": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D23": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-L1": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D1": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D2": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D3": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D4": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "M-3": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "M-4": "la fila del registro único nombra ella misma «las 18 trayectorias del opioide»: su alcance no se deduce de un rasgo",
+        "M-5": "la fila habla del «control más allá del minuto 20 del opioide», que es un límite medido de esa familia y de ninguna otra"
+      },
+      "file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "limitations": [
+        "UNTREATED_COURSE_ENDS_AT_MINUTE_20",
+        "NO_AUTHORITY_OWNS_ANY_VARIABLE_HERE",
+        "TWO_ENGINES_IN_ONE_ROOM",
+        "CONSCIOUSNESS_HAS_TWO_READINGS",
+        "THE_FAMILY_DECLARES_TWO_DEFINITIVE_ACTIONS",
+        "THE_CORE_LINEAGE_IS_A_CANDIDATE",
+        "A_CONDITIONAL_STEP_NEVER_OCCURRED",
+        "SCRIPTED_PATHS"
+      ],
+      "record_type": "PHASE4_OPIOID_REVIEW_SET",
+      "reviewable_today": true,
+      "set_id": "OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_SUCCESSOR_1",
+      "trajectories": 18,
+      "trajectory_ids": [
+        "opioid_35m:A",
+        "opioid_35m:B",
+        "opioid_35m:C",
+        "opioid_35m:D",
+        "opioid_35m:E",
+        "opioid_35m:F",
+        "opioid_35m:G",
+        "opioid_35m:H",
+        "opioid_35m:K",
+        "opioid_67f:A",
+        "opioid_67f:B",
+        "opioid_67f:C",
+        "opioid_67f:D",
+        "opioid_67f:E",
+        "opioid_67f:F",
+        "opioid_67f:G",
+        "opioid_67f:H",
+        "opioid_67f:K"
+      ]
+    },
+    {
+      "blockers": [
+        "A_ROUTE_EXISTS_FOR_THE_SET"
+      ],
+      "candidate": {
+        "candidate": "PHASE2_AMENDMENT_8",
+        "certification_at_lineage": "CERTIFIED",
+        "core_digest": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+        "how": "PROVENANCE_CORE_DIGEST",
+        "problem": null
+      },
+      "cannot_conclude": [
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "trajectories": [
+            "ACS",
+            "FR-F",
+            "PE",
+            "PULM-EDEMA",
+            "SYNTH"
+          ]
+        }
+      ],
+      "decisions_it_would_inform": [
+        "C-L1"
+      ],
+      "decisions_it_would_not_inform": {
+        "C-D17": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D18": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D19": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D23": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D1": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D2": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D3": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D4": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "M-3": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "M-4": "la fila del registro único nombra ella misma «las 18 trayectorias del opioide»: su alcance no se deduce de un rasgo",
+        "M-5": "la fila habla del «control más allá del minuto 20 del opioide», que es un límite medido de esa familia y de ninguna otra",
+        "canales_consciencia": "ninguna trayectoria de este grupo trae los rasgos que la fila pide"
+      },
+      "file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json",
+      "limitations": [
+        "COMMON_TONE_PUMP_DEPENDENCE_NOT_YET_VALIDATED",
+        "CONSCIOUSNESS_UNDER_TONE_UNRESOLVED",
+        "TITRATION_AND_STOP_NOT_SUPPORTED"
+      ],
+      "record_type": "PHASE3_COMMON_TONE_MULTIFAMILY_REVIEW_SET",
+      "reviewable_today": false,
+      "set_id": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW_SUCCESSOR_1",
+      "trajectories": 5,
+      "trajectory_ids": [
+        "FR-F",
+        "SYNTH",
+        "ACS",
+        "PULM-EDEMA",
+        "PE"
+      ]
+    },
+    {
+      "blockers": [
+        "A_ROUTE_EXISTS_FOR_THE_SET",
+        "THE_SET_DECLARES_ITS_PROVENANCE",
+        "THE_SET_DECLARES_ITS_CORE_CANDIDATE"
+      ],
+      "candidate": {
+        "candidate": null,
+        "certification_at_lineage": null,
+        "core_digest": null,
+        "how": "NOT_DECLARED",
+        "problem": "the record does not declare which core candidate produced it"
+      },
+      "cannot_conclude": [
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "trajectories": [
+            "CONJUNTO-1/FR-B",
+            "CONJUNTO-1/FR-C",
+            "CONJUNTO-1/FR-E",
+            "CONJUNTO-1/FR-G",
+            "CONJUNTO-2/FR-B",
+            "CONJUNTO-2/FR-C",
+            "CONJUNTO-2/FR-E",
+            "CONJUNTO-2/FR-G",
+            "CONJUNTO-3/FR-B",
+            "CONJUNTO-3/FR-C",
+            "CONJUNTO-3/FR-E",
+            "CONJUNTO-3/FR-G"
+          ]
+        }
+      ],
+      "decisions_it_would_inform": [],
+      "decisions_it_would_not_inform": {
+        "C-D17": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D18": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D19": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-D23": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "C-L1": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D1": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D2": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D3": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "GI-D4": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "M-3": "ninguna trayectoria de este grupo trae los rasgos que la fila pide",
+        "M-4": "la fila del registro único nombra ella misma «las 18 trayectorias del opioide»: su alcance no se deduce de un rasgo",
+        "M-5": "la fila habla del «control más allá del minuto 20 del opioide», que es un límite medido de esa familia y de ninguna otra",
+        "canales_consciencia": "ninguna trayectoria de este grupo trae los rasgos que la fila pide"
+      },
+      "file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+      "limitations": [],
+      "record_type": "JOINT_REGION_V1_CANDIDATE_REVIEW_SET",
+      "reviewable_today": false,
+      "set_id": "JOINT_REGION_V1_CANDIDATE",
+      "trajectories": 12,
+      "trajectory_ids": [
+        "CONJUNTO-1/FR-B",
+        "CONJUNTO-1/FR-C",
+        "CONJUNTO-1/FR-E",
+        "CONJUNTO-1/FR-G",
+        "CONJUNTO-2/FR-B",
+        "CONJUNTO-2/FR-C",
+        "CONJUNTO-2/FR-E",
+        "CONJUNTO-2/FR-G",
+        "CONJUNTO-3/FR-B",
+        "CONJUNTO-3/FR-C",
+        "CONJUNTO-3/FR-E",
+        "CONJUNTO-3/FR-G"
+      ]
+    }
+  ],
+  "human_verdicts_that_already_exist": [
+    {
+      "counts": {
+        "ACCEPT": 1,
+        "ACCEPT_WITH_LIMITATION": 5,
+        "RECALIBRATE": 1,
+        "REJECT": 0
+      },
+      "file": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json",
+      "not_verified": [],
+      "record": "PHASE3_FIRST_HUMAN_FACULTY_REVIEW.json",
+      "scenarios": [
+        "FR-B",
+        "FR-A",
+        "FR-E",
+        "FR-G",
+        "FR-F",
+        "FR-D",
+        "FR-C"
+      ],
+      "set_id": "UX-002",
+      "trajectories": 7
+    },
+    {
+      "counts": {
+        "ACCEPT": 1,
+        "ACCEPT_WITH_LIMITATION": 3,
+        "RECALIBRATE": 0,
+        "REJECT": 0
+      },
+      "file": "PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json",
+      "not_verified": [
+        "the answers Q1 to Q5 and the overall judgments against the persisted logs",
+        "the scenario order as persisted",
+        "the completion state as persisted",
+        "the lock and submit events and their order",
+        "free-text comments (none were reported)"
+      ],
+      "record": "PHASE3_HUMAN_FACULTY_REREVIEW.json",
+      "scenarios": [
+        "FR-B",
+        "FR-C",
+        "FR-E",
+        "FR-G"
+      ],
+      "set_id": "GI_JOINT_REGION_V1_FACULTY_REREVIEW",
+      "trajectories": 4
+    },
+    {
+      "counts": {
+        "ACCEPT": 0,
+        "ACCEPT_WITH_LIMITATION": 10,
+        "RECALIBRATE": 0,
+        "REJECT": 0
+      },
+      "file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+      "not_verified": [
+        "the answers Q1 to Q5 (not reported)",
+        "the management meaning Q6 per path (not reported)",
+        "the overall judgments against the persisted logs",
+        "the completion screen",
+        "the lock and submit events, their order and their timestamps",
+        "free-text comments (none were reported per path)",
+        "the reviewer's identity"
+      ],
+      "record": "PHASE3_HUMAN_GI_MANAGEMENT_TRACE_REVIEW.json",
+      "scenarios": [
+        "MT-A",
+        "MT-B",
+        "MT-C",
+        "MT-D",
+        "MT-E",
+        "MT-F",
+        "MT-G",
+        "MT-H",
+        "MT-I",
+        "MT-J"
+      ],
+      "set_id": "GI_MANAGEMENT_TRACE_V1_FACULTY_REVIEW",
+      "trajectories": 10
+    },
+    {
+      "counts": {
+        "ACCEPT": 5,
+        "ACCEPT_WITH_LIMITATION": 0,
+        "RECALIBRATE": 0,
+        "REJECT": 0
+      },
+      "file": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json",
+      "not_verified": [
+        "the answers Q1 to Q5 (not reported)",
+        "the overall judgments against the persisted logs",
+        "the scenario order as persisted",
+        "the completion screen",
+        "the lock and submit events, their order and their timestamps",
+        "free-text comments (none were reported)",
+        "the reviewer's identity"
+      ],
+      "record": "PHASE3_HUMAN_NOREPINEPHRINE_TITRATION_REVIEW.json",
+      "scenarios": [
+        "TIT-1",
+        "TIT-2",
+        "TIT-3",
+        "TIT-4",
+        "TIT-5"
+      ],
+      "set_id": "NOREPINEPHRINE_TITRATION_V1_FACULTY_REVIEW",
+      "trajectories": 5
+    }
+  ],
+  "limitations": [
+    {
+      "id": "NO_FACULTY_HAS_REVIEWED_ANY_OF_THESE",
+      "text": "Ninguna persona docente ha revisado ninguna de las trayectorias que este paquete reúne. El paquete las deja preparadas; no las valida, y nada de lo que contiene está validado clínicamente."
+    },
+    {
+      "id": "PACKAGING_IS_NOT_CERTIFYING",
+      "text": "Reunir trayectorias en un paquete no certifica ningún núcleo, no aprueba ninguna magnitud y no amplía ninguna autoridad: COMMON_CORE_RUNTIME_AUTHORITY sigue en False."
+    },
+    {
+      "id": "THE_BRIDGE_IS_PROPOSED_NOT_DECIDED",
+      "text": "Qué rasgo medible pide cada decisión es el único juicio que esta capa aporta, y está declarado como PROPOSED_NOT_DECIDED: ninguna persona docente lo ha confirmado."
+    },
+    {
+      "id": "THE_ORDER_IS_NOT_A_SCORE",
+      "text": "El orden de desbloqueo sale de una regla lexicográfica sobre cantidades medidas y mostradas una por una. No es un puntaje, no es un ranking de calidad clínica y no juzga ninguna trayectoria."
+    },
+    {
+      "id": "TONIGHTS_MEASUREMENTS_ARE_CITED_NOT_REMEASURED",
+      "text": "Las dos mediciones de esta jornada que el paquete cita las hizo otra línea de trabajo y esta capa no las volvió a medir: van con su fuente y con verified_by_this_layer en False."
+    }
+  ],
+  "measured_tonight_and_cited_not_remeasured": [
+    {
+      "id": "GI_D3_IS_NOT_A_MAGNITUDE_DECISION",
+      "source": "medición del 2026-12-30 sobre los 15 casos con adaptador registrado, línea de la hemorragia digestiva",
+      "verified_by_this_layer": false,
+      "what": "Las tres ganancias que la vía ácido-base del núcleo exige juntas valen LO MISMO en las 13 familias que las declaran —`deficit_to_acid_gain` 0,16166666666666665, `acid_clearance_tau_min` 120,0, `acid_to_drive_gain` 2,0— y coinciden dígito a dígito con el candidato que el núcleo validó por su cuenta. No hay región candidata que recorrer: la hemorragia digestiva es la única familia que no las declara.",
+      "what_it_changes": "`GI-D3` deja de ser una decisión de magnitud y pasa a ser una decisión clínica: si una hemorragia digestiva produce ácido por el mismo acoplamiento déficit→ácido que un infarto o una crisis asmática. El residuo de su fila, que pedía «la posición dentro de la región candidata», queda superado por medición."
+    },
+    {
+      "id": "ARRIVAL_BICARBONATE_AND_PACO2_WERE_NOT_CARRIED_TO_THE_TWO_GI_CASES",
+      "source": "medición del 2026-12-30 sobre los 15 casos con adaptador registrado, línea de la hemorragia digestiva",
+      "verified_by_this_layer": false,
+      "what": "El bicarbonato y la PaCO₂ de llegada los escribe el banco de casos. En 13 de 15 casos el ancla es exactamente el valor que el banco calcula de su propio gas; a los dos casos de la hemorragia digestiva no se les trasladaba, y tenían `None` mientras el banco sí declara el suyo (7,37/31 → HCO3 17,3 y 7,40/33 → HCO3 19,8), de modo que el núcleo les imponía la referencia universal 24,0/40,0.",
+      "what_it_changes": "Nada que decidir: es un hueco de TRASLADO, no una decisión clínica. Importa aquí porque explica en parte por qué la respiración y el lactato de estas trayectorias no se mueven, y por tanto por qué el expediente A pregunta primero qué mecanismo encender."
+    }
+  ],
+  "no_human_review_has_occurred": true,
+  "nothing_here_is_clinically_validated": true,
+  "order_is_not": [
+    "No es un puntaje: ninguna de las cantidades se suma, se pondera ni se convierte en un número único.",
+    "No es un ranking de calidad clínica: el orden dice qué trabajo destraba más, no qué trayectoria es mejor.",
+    "No es un juicio: las cinco cantidades van mostradas una por una para que cualquiera rehaga el orden con otro criterio."
+  ],
+  "order_rule": [
+    {
+      "direction": "desc",
+      "quantity": "revisable_hoy",
+      "why": "un grupo que hoy nadie puede abrir no desbloquea nada hasta que su bloqueo se levante"
+    },
+    {
+      "direction": "desc",
+      "quantity": "decisiones_que_informaria",
+      "why": "cuántas decisiones del registro único informaría una revisión de este grupo, medido trayectoria por trayectoria"
+    },
+    {
+      "direction": "desc",
+      "quantity": "compuertas_aguas_abajo",
+      "why": "cuántas compuertas nombradas del árbol quedan aguas abajo de esa revisión"
+    },
+    {
+      "direction": "desc",
+      "quantity": "trayectorias_sin_veredicto",
+      "why": "cuántas trayectorias del grupo esperan todavía un juicio humano"
+    },
+    {
+      "direction": "asc",
+      "quantity": "set_id",
+      "why": "a igualdad de todo lo anterior, por nombre: nunca por una cifra"
+    }
+  ],
+  "package_id": "HUMAN_REVIEW_PACKAGE_V4",
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2027-01-01",
+    "generating_code": {
+      "review_package/__init__.py": "234a8dd64bde8adc0a6af91f7b9ec524e84487af89d5739302444065c76cd67a",
+      "review_package/measure.py": "af23b6c81372b33ee316cfbaaab0ec9a373b3844662653a16706ec29a5eb1e27",
+      "review_package/render.py": "2e315592d526e2da0d994582e94c0a59c5ff54890b5b45264110abf9b8a37203",
+      "test_review_package.py::declarations": "666299f20455a058d0197ddce71329fed11c517f584bd6fb7f67736f37a2b73f"
+    },
+    "generating_code_fingerprint": "664da5ebc31f9ef1756f4163fe9c1d7524d23d2256655b2f069b3b26b1805226",
+    "grant_id": null,
+    "record_id": "HUMAN_REVIEW_PACKAGE_V4",
+    "record_schema_version": 1,
+    "source_data_digest": "ce48bfaaf6d1d8822cc20dcbbc94699f20bae2108ae749ae1fb73b2c76221d9a",
+    "source_snapshot_id": null,
+    "supersedes": {
+      "file_sha256": "ff3af44b5768378e699cf3ff496ab968cda23c20518bb64abf558229016a6ee2",
+      "record": "PHASE13_HUMAN_REVIEW_PACKAGE_V3.json"
+    }
+  },
+  "record_digest": "671afe547caa8dd1d02a3d790a51644b22f78c207b2fba1a7f5614e1a948cbbc",
+  "record_type": "PHASE13_HUMAN_REVIEW_PACKAGE",
+  "state": "PREPARED_FOR_HUMAN_REVIEW_NOT_REVIEWED",
+  "statement": "Paquete único de revisión clínica humana. Ninguna persona docente ha revisado ninguna de estas trayectorias: este documento las deja preparadas, no las valida. Nada de lo que contiene está validado clínicamente.",
+  "summary": {
+    "census": {
+      "candidates": [
+        "None",
+        "PHASE2_AMENDMENT_3",
+        "PHASE2_AMENDMENT_8"
+      ],
+      "digests_that_do_not_recompute": [],
+      "files": 12,
+      "live_files": 8,
+      "superseded_files": [
+        "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+        "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "PHASE4_OPIOID_REVIEW_SET.json"
+      ],
+      "trajectories_in_every_representation": 144,
+      "trajectories_live": 81,
+      "with_a_human_verdict": 26,
+      "with_a_route": 46,
+      "with_provenance": 58,
+      "without_a_human_verdict": 55,
+      "without_a_route": 35,
+      "without_provenance": 23
+    },
+    "groups_awaiting_review": 4,
+    "groups_reviewable_today": 2,
+    "groups_with_a_human_verdict": 4,
+    "human_records_whose_content_was_not_verified": [
+      "PHASE3_HUMAN_FACULTY_REREVIEW.json",
+      "PHASE3_HUMAN_GI_MANAGEMENT_TRACE_REVIEW.json",
+      "PHASE3_HUMAN_NOREPINEPHRINE_TITRATION_REVIEW.json"
+    ],
+    "trajectories_awaiting_review": 55,
+    "trajectories_reviewable_today": 38
+  },
+  "supersedes": {
+    "file_sha256": "ff3af44b5768378e699cf3ff496ab968cda23c20518bb64abf558229016a6ee2",
+    "record": "PHASE13_HUMAN_REVIEW_PACKAGE_V3.json",
+    "record_id": "HUMAN_REVIEW_PACKAGE_V3",
+    "the_antecedent_is_not_rewritten": "un registro generado es inmutable; esta representación es un sucesor",
+    "why": "la V3 fija el documento por su digesto, y el documento se regeneró después sin volver a sellar el registro: el `document_sha256` de la V3 describe un texto que ya no existe. Lo que lo movió fue la certificación técnica de `PHASE2_AMENDMENT_8` (apartado 4 del mandato del 2026-12-31, corrida 53053992665), que cambia lo que el paquete MUESTRA: la limitación `THE_CANDIDATE_IS_NOT_A_CERTIFIED_MEMBER_TODAY`, que acompañaba a las 18 trayectorias del opioide, desaparece porque el candidato del que salieron ya es un miembro certificado, y el estado del candidato en el linaje pasa de CANDIDATE a CERTIFIED. Lo que NO cambia, y sigue en las 18, es `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`: la sesión de sombra de esas trayectorias se abrió de verdad con la compuerta rechazando, y eso es un hecho de cómo corrieron que certificar después no borra. La V4 vuelve a fijar el documento de hoy y las cifras de hoy; el ORDEN de desbloqueo no cambia, ninguna cifra se escribe a mano y ninguna persona docente ha revisado nada."
+  },
+  "version": "P13-RP",
+  "what_it_is": "Un solo texto con las trayectorias que esperan revisión clínica humana, ordenadas por cuánta integración desbloquea revisarlas y con las ocho piezas que el mandato enumera. Empaquetar no es certificar y certificar no es validar clínicamente."
+}

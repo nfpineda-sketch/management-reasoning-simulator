@@ -10,4 +10,7 @@ que cambia esta línea.
 """
 from __future__ import annotations
 
-RECORD_DIGEST = "1b4b56f396da1dba2c807c43c77c64c0fef7d3ca3cd72211ff94ac75f5251755"
+#: *[2027-01-01, `TD-2556`]* Repinchado al sellarse la V3, que es la representación que guarda el estado del
+#: candidato en el linaje después de la certificación técnica de la octava enmienda. El valor anterior, el de la
+#: V2: 1b4b56f396da1dba2c807c43c77c64c0fef7d3ca3cd72211ff94ac75f5251755.
+RECORD_DIGEST = "59373520b6e6e339696f05924c60349ee93d0f12031e36ea3aeef92ec3d89900"

@@ -98,26 +98,62 @@ def marker_problems() -> list:
 # == 2 · que siguen mordiendo: la condición falseada ===============================================================
 
 class _ForcedCertified:
-    """La lectura del linaje FALSEADA: contesta `CERTIFIED` para el miembro activo.
+    """La lectura del linaje forzada a `CERTIFIED`.
 
     Deliberadamente **sin** el atributo `real`: así ni el fixture de la marca ni `real_core_lineage_reading()` pueden
     deshacerla, y el control positivo mide lo que dice medir --qué pasa si la condición que los trece afirman deja de
     ser cierta-- en vez de medir el fixture.
+
+    *[2027-01-01, `TD-2550`]* Mientras el núcleo activo estuvo `CANDIDATE`, **ésta** era la condición falseada. Desde
+    que el apartado 4 del mandato ordenó certificar la octava, forzar `CERTIFIED` ya no falsea nada --es lo que el
+    registro dice-- y la lectura que falsea lo que los trece afirman ahora es `_ForcedCandidate`. Esta clase se
+    conserva porque el falseado tiene que poder ir en las DOS direcciones: es la que `bites_towards_certified()` usa
+    para comprobar que forzar lo que ya es cierto **no** pone rojo a nadie, que es el control de que la inversión no
+    se apoya en el fixture.
+
+    *[2027-01-01, `TD-2550`]* Defecto reparado, visible sólo desde la certificación: el `if` forzaba `CERTIFIED` en
+    las **dos** ramas, de modo que la clase no forzaba al miembro activo sino a **todo** el linaje. Mientras las
+    pruebas no miraban más que al activo daba igual; en cuanto una inversión exige que la sexta y la séptima sigan
+    `CANDIDATE` --la prohibición literal del mandato--, forzarlas a `CERTIFIED` las ponía rojas y el control medía su
+    propio defecto. Ahora fuerza **sólo la condición bajo prueba**, el estado del miembro activo, y delega el resto
+    en la lectura real, que es lo que su nombre y su razón de ser dicen.
+    """
+
+    def __init__(self, active: str):
+        self.active = active
+        self.delegate = ev.successor_status
+
+    def __call__(self, entry):
+        return rs.CERTIFIED if entry.version_id == self.active else self.delegate(entry)
+
+
+class _ForcedCandidate:
+    """La lectura del linaje FALSEADA: contesta `CANDIDATE` para **todo** miembro del linaje.
+
+    *[2027-01-01, `TD-2550`]* Es el espejo exacto de `_ForcedCertified` y la que hoy falsea lo que los trece
+    afirman: desde la certificación de la octava, lo que cada control negativo fija es que el núcleo común activo
+    **sí** es un miembro certificado, así que la condición se falsea haciéndolo leer `CANDIDATE`. También va sin el
+    atributo `real`, por la misma razón: lo que se mide es la mordida del control, no el comportamiento del fixture.
     """
 
     def __init__(self, active: str):
         self.active = active
 
     def __call__(self, entry):
-        return rs.CERTIFIED if entry.version_id == self.active else rs.CERTIFIED
+        return rs.CANDIDATE
 
 
 def active_member() -> str:
     return rs.CORE_LINEAGE[-1].version_id
 
 
-def bites(node: str) -> dict:
-    """Si el control negativo `node` se pone rojo cuando su condición se falsea. Nunca deja la lectura cambiada."""
+def bites(node: str, reading=None) -> dict:
+    """Si el control negativo `node` se pone rojo cuando su condición se falsea. Nunca deja la lectura cambiada.
+
+    *[2027-01-01, `TD-2550`]* `reading` permite falsear en las dos direcciones y por omisión instala la que hoy
+    falsea lo que los trece afirman: `_ForcedCandidate`. Antes de que el apartado 4 del mandato ordenara certificar
+    la octava, la dirección que falseaba era la contraria, y el valor por omisión era `_ForcedCertified`.
+    """
     filename, name = node.split("::")
     module = importlib.import_module(filename[:-3])
     function = getattr(module, name)
@@ -125,7 +161,7 @@ def bites(node: str) -> dict:
         return {"node": node, "called": False,
                 "why": "needs a fixture; its bite is measured on the mechanism it depends on"}
     before = ev.successor_status
-    ev.successor_status = _ForcedCertified(active_member())
+    ev.successor_status = _ForcedCandidate(active_member()) if reading is None else reading
     try:
         function()
     except AssertionError as error:
@@ -140,17 +176,29 @@ def bites(node: str) -> dict:
         ev.successor_status = before
 
 
+def bites_towards_certified(node: str) -> dict:
+    """El mismo control, falseado en la dirección CONTRARIA: forzando `CERTIFIED`.
+
+    *[2027-01-01, `TD-2550`]* Es el control de la inversión. Forzar lo que el registro ya dice no falsea nada, así
+    que **ningún** control negativo debe ponerse rojo por ello. Si alguno se pusiera, su aserción no estaría midiendo
+    el estado del linaje sino el fixture que se lo instala, y la inversión sería una prueba que ya no mide nada.
+    """
+    return bites(node, reading=_ForcedCertified(active_member()))
+
+
 def ensemble_refusal_under_each_reading() -> dict:
     """La mordida del que no se puede invocar: el conjunto de testigos del que su laboratorio saca la falla.
 
-    `RegionEnsemble.open` falla cerrado sobre el linaje: con la lectura real **se niega** y nombra la razón, que es la
-    que el laboratorio publica como `CoreLineageNotCertified`; con la condición falseada **no se niega** y abre sus
-    testigos. Cuesta milisegundos: no avanza ningún minuto.
+    `RegionEnsemble.open` falla cerrado sobre el linaje. *[2027-01-01, `TD-2550`]* Desde que la octava quedó
+    certificada las dos caras se invirtieron: con la lectura REAL el conjunto **abre** sus tres testigos, y con la
+    condición falseada a `CANDIDATE` **se niega** y nombra la razón, que es la que el laboratorio publica como
+    `CoreLineageNotCertified`. Lo que esto mide no cambia --que el conjunto falla cerrado sobre el linaje y no sobre
+    otra cosa-- y cuesta milisegundos: no avanza ningún minuto.
     """
     import runtime_shadow_families as fam
     real = fam.RegionEnsemble.open("gi_bleed", "gi_bleed_57m")
     before = ev.successor_status
-    ev.successor_status = _ForcedCertified(active_member())
+    ev.successor_status = _ForcedCandidate(active_member())
     try:
         falsified = fam.RegionEnsemble.open("gi_bleed", "gi_bleed_57m")
     finally:
@@ -160,6 +208,7 @@ def ensemble_refusal_under_each_reading() -> dict:
         "real_reason": (real.refused or "")[:200] if real is not None else "",
         "real_witnesses": 0 if real is None else len(real.runners),
         "falsified_refuses": bool(falsified is not None and falsified.refused),
+        "falsified_reason": (falsified.refused or "")[:200] if falsified is not None else "",
         "falsified_witnesses": 0 if falsified is None else len(falsified.runners),
         "the_failure_it_publishes": "CoreLineageNotCertified",
     }
@@ -194,14 +243,19 @@ def cache_census() -> dict:
 
 
 def cache_keys_on_the_reading() -> dict:
-    """El control positivo de la caché: dos lecturas distintas, dos entradas distintas, y el valor NO se reusa."""
+    """El control positivo de la caché: dos lecturas distintas, dos entradas distintas, y el valor NO se reusa.
+
+    *[2027-01-01, `TD-2550`]* La segunda lectura es ahora `_ForcedCandidate`, por la misma razón que en `bites()`:
+    desde la certificación de la octava, forzar `CERTIFIED` no produce una lectura **distinta** y la caché no tendría
+    nada que distinguir. Lo que el control mide es idéntico: que la clave incluya la lectura.
+    """
     import test_integration_state_report_analysis as report
 
     report.report.cache_clear()
     first = report.report()["certifications_done_and_pending"]["active_status"]
     size_after_first = report.report.cache_info().currsize
     before = ev.successor_status
-    ev.successor_status = _ForcedCertified(active_member())
+    ev.successor_status = _ForcedCandidate(active_member())
     try:
         second = report.report()["certifications_done_and_pending"]["active_status"]
         size_after_second = report.report.cache_info().currsize

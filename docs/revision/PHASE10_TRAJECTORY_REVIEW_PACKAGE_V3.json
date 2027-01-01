@@ -1,0 +1,4168 @@
+{
+  "admission": {
+    "admitted": [
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:A",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:B",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:C",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:D",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:E",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:F",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:G",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:H",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:K",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:A",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:B",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:C",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:D",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:E",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:F",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:G",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:H",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:K"
+    ],
+    "candidate_derivation": {
+      "admitted_by_candidate": {
+        "PHASE2_AMENDMENT_3": 0,
+        "PHASE2_AMENDMENT_5": 0,
+        "PHASE2_AMENDMENT_8": 18
+      },
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidates_in_the_tree": [
+        "PHASE2_AMENDMENT_3",
+        "PHASE2_AMENDMENT_5",
+        "PHASE2_AMENDMENT_8"
+      ],
+      "eligible_candidates": [
+        "PHASE2_AMENDMENT_8"
+      ],
+      "why": "un solo candidato tiene trayectorias que pasan todas las reglas"
+    },
+    "problems_of_the_admitted_set": [],
+    "refused": [
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "ACS",
+        "set_file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json::ACS"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-F",
+        "set_file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json::FR-F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "PE",
+        "set_file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json::PE"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "PULM-EDEMA",
+        "set_file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json::PULM-EDEMA"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "SYNTH",
+        "set_file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json::SYNTH"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_8",
+        "reasons": [
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "ACS",
+        "set_file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json::ACS"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_8",
+        "reasons": [
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-F",
+        "set_file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json::FR-F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_8",
+        "reasons": [
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "PE",
+        "set_file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json::PE"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_8",
+        "reasons": [
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "PULM-EDEMA",
+        "set_file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json::PULM-EDEMA"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_8",
+        "reasons": [
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "SYNTH",
+        "set_file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json::SYNTH"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-A",
+        "set_file": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json::FR-A"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-B",
+        "set_file": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json::FR-B"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-C",
+        "set_file": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json::FR-C"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-D",
+        "set_file": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json::FR-D"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-E",
+        "set_file": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json::FR-E"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-F",
+        "set_file": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json::FR-F"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-G",
+        "set_file": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json::FR-G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "MT-A",
+        "set_file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json::MT-A"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "MT-B",
+        "set_file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json::MT-B"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "MT-C",
+        "set_file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json::MT-C"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "MT-D",
+        "set_file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json::MT-D"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "MT-E",
+        "set_file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json::MT-E"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "MT-F",
+        "set_file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json::MT-F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "MT-G",
+        "set_file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json::MT-G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "MT-H",
+        "set_file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json::MT-H"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "MT-I",
+        "set_file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json::MT-I"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "MT-J",
+        "set_file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json::MT-J"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-A",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-F-A"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-B",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-F-B"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-C",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-F-C"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-D",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-F-D"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-E",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-F-E"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-F",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-F-F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-G",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-F-G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-H",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-F-H"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-I",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-F-I"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-J",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-F-J"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-A",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-M-A"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-B",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-M-B"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-C",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-M-C"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-D",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-M-D"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-E",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-M-E"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-F",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-M-F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-G",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-M-G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-H",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-M-H"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-I",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-M-I"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-J",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET.json::3B-M-J"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-A",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-F-A"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-B",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-F-B"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-C",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-F-C"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-D",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-F-D"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-E",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-F-E"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-F",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-F-F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-G",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-F-G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-H",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-F-H"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-I",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-F-I"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-F-J",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-F-J"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-A",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-M-A"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-B",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-M-B"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-C",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-M-C"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-D",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-M-D"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-E",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-M-E"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-F",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-M-F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-G",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-M-G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-H",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-M-H"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-I",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-M-I"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE",
+          "A_SUPERSEDED_REPRESENTATION",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "3B-M-J",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json::3B-M-J"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-F-A",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-F-A"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-F-B",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-F-B"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-F-C",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-F-C"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-F-D",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-F-D"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-F-E",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-F-E"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-F-F",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-F-F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-F-G",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-F-G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-F-H",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-F-H"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-F-I",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-F-I"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-F-J",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-F-J"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-M-A",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-M-A"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-M-B",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-M-B"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-M-C",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-M-C"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-M-D",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-M-D"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-M-E",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-M-E"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-M-F",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-M-F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-M-G",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-M-G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-M-H",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-M-H"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-M-I",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-M-I"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_HAS_A_ROUTE"
+        ],
+        "scenario_id": "3B-M-J",
+        "set_file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "trajectory_id": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json::3B-M-J"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-B",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-B"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-B#4",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-B#4"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-B#8",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-B#8"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-C",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-C"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-C#5",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-C#5"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-C#9",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-C#9"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-E",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-E"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-E#10",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-E#10"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-E#6",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-E#6"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-G",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-G"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-G#11",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-G#11"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-G#7",
+        "set_file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json::FR-G#7"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-B",
+        "set_file": "PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json::FR-B"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-C",
+        "set_file": "PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json::FR-C"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-E",
+        "set_file": "PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json::FR-E"
+      },
+      {
+        "candidate": null,
+        "reasons": [
+          "NO_DECLARED_PROVENANCE",
+          "THE_CANDIDATE_IS_NOT_DECLARED",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "FR-G",
+        "set_file": "PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json",
+        "trajectory_id": "PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json::FR-G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "TIT-1",
+        "set_file": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json::TIT-1"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "TIT-2",
+        "set_file": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json::TIT-2"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "TIT-3",
+        "set_file": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json::TIT-3"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "TIT-4",
+        "set_file": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json::TIT-4"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_3",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "ALREADY_CARRIES_A_HUMAN_VERDICT",
+          "ALREADY_HAS_A_ROUTE",
+          "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+        ],
+        "scenario_id": "TIT-5",
+        "set_file": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json",
+        "trajectory_id": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json::TIT-5"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_35m:A",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_35m:A"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_35m:B",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_35m:B"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_35m:C",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_35m:C"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_35m:D",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_35m:D"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_35m:E",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_35m:E"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_35m:F",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_35m:F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_35m:G",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_35m:G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_35m:H",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_35m:H"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_35m:K",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_35m:K"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_67f:A",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_67f:A"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_67f:B",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_67f:B"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_67f:C",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_67f:C"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_67f:D",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_67f:D"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_67f:E",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_67f:E"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_67f:F",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_67f:F"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_67f:G",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_67f:G"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_67f:H",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_67f:H"
+      },
+      {
+        "candidate": "PHASE2_AMENDMENT_5",
+        "reasons": [
+          "ANOTHER_CANDIDATE",
+          "A_SUPERSEDED_REPRESENTATION"
+        ],
+        "scenario_id": "opioid_67f:K",
+        "set_file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "trajectory_id": "PHASE4_OPIOID_REVIEW_SET.json::opioid_67f:K"
+      }
+    ],
+    "rules": [
+      "NO_DECLARED_PROVENANCE",
+      "THE_CANDIDATE_IS_NOT_DECLARED",
+      "ANOTHER_CANDIDATE",
+      "ALREADY_CARRIES_A_HUMAN_VERDICT",
+      "ALREADY_HAS_A_ROUTE",
+      "A_SUPERSEDED_REPRESENTATION",
+      "THE_STORED_ITEM_IS_NOT_A_DRAWABLE_TRAJECTORY"
+    ]
+  },
+  "bridge_problems": [],
+  "census": {
+    "sets": [
+      {
+        "candidate": {
+          "candidate": "PHASE2_AMENDMENT_3",
+          "certification_at_lineage": "CERTIFIED",
+          "core_digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+          "how": "PROVENANCE_CORE_DIGEST",
+          "problem": null
+        },
+        "decision_reference": null,
+        "digest_recomputes": true,
+        "file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+        "human_review": [
+          {
+            "names_files": [
+              "PHASE3_COMMON_TONE_PROBES.json",
+              "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_CHECKPOINT.json",
+              "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+              "PHASE3_FIRST_HUMAN_FACULTY_REVIEW.json",
+              "PHASE3_FRF_TONE_V1_CANDIDATE.json",
+              "PHASE3_HUMAN_FACULTY_REREVIEW.json"
+            ],
+            "not_verified": [
+              "the answers Q1 to Q5 and the overall judgments against the persisted logs",
+              "the scenario order as persisted",
+              "the completion state as persisted",
+              "the lock and submit events and their order",
+              "free-text comments (none were reported)",
+              "whether the optional sensitivity check was opened"
+            ],
+            "overall_counts": {
+              "ACCEPT": 1,
+              "ACCEPT_WITH_LIMITATION": 3,
+              "RECALIBRATE": 0,
+              "REJECT": 1
+            },
+            "record": "PHASE3_HUMAN_COMMON_TONE_MULTIFAMILY_REVIEW.json",
+            "scenarios": [
+              "FR-F",
+              "SYNTH",
+              "ACS",
+              "PULM-EDEMA",
+              "PE"
+            ]
+          }
+        ],
+        "limitations": [
+          "COMMON_TONE_PUMP_DEPENDENCE_NOT_YET_VALIDATED",
+          "CONSCIOUSNESS_UNDER_TONE_UNRESOLVED",
+          "TITRATION_AND_STOP_NOT_SUPPORTED"
+        ],
+        "preview": {
+          "declared": null,
+          "lineage_refusals": [],
+          "ran_against_a_noncertified_core": false
+        },
+        "provenance_declared": true,
+        "record_digest": "22ed59069e441aca96939ccf359ceec00a8bd55ddc0b182ff7bbcfcdd6e91487",
+        "record_type": "PHASE3_COMMON_TONE_MULTIFAMILY_REVIEW_SET",
+        "route": {
+          "has_a_route": true,
+          "loaded_by": [
+            "faculty_tone_review.py"
+          ],
+          "owned_by": [
+            "faculty_tone_review.py"
+          ],
+          "page_in_app": [
+            "faculty_tone_review.py"
+          ]
+        },
+        "scenarios": [
+          "ACS",
+          "FR-F",
+          "PE",
+          "PULM-EDEMA",
+          "SYNTH"
+        ],
+        "set_id": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW",
+        "state": null,
+        "supersedes": null,
+        "trajectories": 5,
+        "version": "TONE-REVIEW-1"
+      },
+      {
+        "candidate": {
+          "candidate": "PHASE2_AMENDMENT_8",
+          "certification_at_lineage": "CERTIFIED",
+          "core_digest": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+          "how": "PROVENANCE_CORE_DIGEST",
+          "problem": null
+        },
+        "decision_reference": null,
+        "digest_recomputes": true,
+        "file": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET_SUCCESSOR.json",
+        "human_review": [],
+        "limitations": [
+          "COMMON_TONE_PUMP_DEPENDENCE_NOT_YET_VALIDATED",
+          "CONSCIOUSNESS_UNDER_TONE_UNRESOLVED",
+          "TITRATION_AND_STOP_NOT_SUPPORTED"
+        ],
+        "preview": {
+          "declared": null,
+          "lineage_refusals": [],
+          "ran_against_a_noncertified_core": false
+        },
+        "provenance_declared": true,
+        "record_digest": "7eb2d80a98fd50726cb695a16529f306e614a2e8968d695c1824edb391df79dc",
+        "record_type": "PHASE3_COMMON_TONE_MULTIFAMILY_REVIEW_SET",
+        "route": {
+          "has_a_route": false,
+          "loaded_by": [],
+          "owned_by": [],
+          "page_in_app": []
+        },
+        "scenarios": [
+          "ACS",
+          "FR-F",
+          "PE",
+          "PULM-EDEMA",
+          "SYNTH"
+        ],
+        "set_id": "COMMON_TONE_V1_MULTIFAMILY_FACULTY_REVIEW_SUCCESSOR_1",
+        "state": null,
+        "supersedes": {
+          "file_sha256": "b856a479e31f86454a7b0295ab30856cca318f4f95ce51d7630e4c30e5b53855",
+          "record": "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json"
+        },
+        "trajectories": 5,
+        "version": "TONE-REVIEW-1"
+      },
+      {
+        "candidate": {
+          "candidate": null,
+          "certification_at_lineage": null,
+          "core_digest": null,
+          "how": "NOT_DECLARED",
+          "problem": "the record does not declare which core candidate produced it"
+        },
+        "decision_reference": null,
+        "digest_recomputes": true,
+        "file": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json",
+        "human_review": [
+          {
+            "names_files": [
+              "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET.json",
+              "PHASE3_FRG_CRYSTALLOID_ANALYSIS.json"
+            ],
+            "not_verified": null,
+            "overall_counts": {
+              "ACCEPT": 1,
+              "ACCEPT_WITH_LIMITATION": 5,
+              "RECALIBRATE": 1,
+              "REJECT": 0
+            },
+            "record": "PHASE3_FIRST_HUMAN_FACULTY_REVIEW.json",
+            "scenarios": [
+              "FR-B",
+              "FR-A",
+              "FR-E",
+              "FR-G",
+              "FR-F",
+              "FR-D",
+              "FR-C"
+            ]
+          }
+        ],
+        "limitations": [],
+        "preview": {
+          "declared": null,
+          "lineage_refusals": [],
+          "ran_against_a_noncertified_core": false
+        },
+        "provenance_declared": false,
+        "record_digest": "f65d1127f3fb97926334d695aeab37b92f3a44236cec2ae025025eec90ba1649",
+        "record_type": "PHASE3_FACULTY_TRAJECTORY_REVIEW_SET",
+        "route": {
+          "has_a_route": true,
+          "loaded_by": [
+            "faculty_trajectory_rereview.py",
+            "faculty_trajectory_review.py"
+          ],
+          "owned_by": [
+            "faculty_trajectory_review.py"
+          ],
+          "page_in_app": [
+            "faculty_trajectory_review.py"
+          ]
+        },
+        "scenarios": [
+          "FR-A",
+          "FR-B",
+          "FR-C",
+          "FR-D",
+          "FR-E",
+          "FR-F",
+          "FR-G"
+        ],
+        "set_id": null,
+        "state": null,
+        "supersedes": null,
+        "trajectories": 7,
+        "version": "UX-002"
+      },
+      {
+        "candidate": {
+          "candidate": "PHASE2_AMENDMENT_3",
+          "certification_at_lineage": "CERTIFIED",
+          "core_digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+          "how": "PROVENANCE_CORE_DIGEST",
+          "problem": null
+        },
+        "decision_reference": null,
+        "digest_recomputes": true,
+        "file": "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json",
+        "human_review": [
+          {
+            "names_files": [
+              "PHASE3_GI_MANAGEMENT_TRACE_CHECKPOINT.json",
+              "PHASE3_GI_MANAGEMENT_TRACE_V1_REVIEW_SET.json"
+            ],
+            "not_verified": [
+              "the answers Q1 to Q5 (not reported)",
+              "the management meaning Q6 per path (not reported)",
+              "the overall judgments against the persisted logs",
+              "the completion screen",
+              "the lock and submit events, their order and their timestamps",
+              "free-text comments (none were reported per path)",
+              "the reviewer's identity"
+            ],
+            "overall_counts": {
+              "ACCEPT": 0,
+              "ACCEPT_WITH_LIMITATION": 10,
+              "RECALIBRATE": 0,
+              "REJECT": 0
+            },
+            "record": "PHASE3_HUMAN_GI_MANAGEMENT_TRACE_REVIEW.json",
+            "scenarios": [
+              "MT-A",
+              "MT-B",
+              "MT-C",
+              "MT-D",
+              "MT-E",
+              "MT-F",
+              "MT-G",
+              "MT-H",
+              "MT-I",
+              "MT-J"
+            ]
+          }
+        ],
+        "limitations": [
+          "BLEEDING_NOT_CONTROLLED",
+          "SOURCE_CONTROL_REACHABLE_IN_THE_LIVE_PAGE_NOT_REVIEWED",
+          "CONSCIOUSNESS_UNDER_TONE_UNRESOLVED",
+          "ONLY_THE_BLOOD_PRESSURE_IS_AUTHORITATIVE",
+          "RED_CELL_RESPONSE_AT_THE_LOW_END",
+          "TURN_TIMING",
+          "COMMON_TONE_PUMP_DEPENDENCE_NOT_YET_VALIDATED",
+          "SCRIPTED_PATHS"
+        ],
+        "preview": {
+          "declared": null,
+          "lineage_refusals": [],
+          "ran_against_a_noncertified_core": false
+        },
+        "provenance_declared": true,
+        "record_digest": "235b5a40443de28191166334d5ae46c6ccb7e498520235bb900901cae7230c8b",
+        "record_type": "PHASE3_GI_MANAGEMENT_TRACE_REVIEW_SET",
+        "route": {
+          "has_a_route": true,
+          "loaded_by": [
+            "faculty_management_review.py"
+          ],
+          "owned_by": [
+            "faculty_management_review.py"
+          ],
+          "page_in_app": [
+            "faculty_management_review.py"
+          ]
+        },
+        "scenarios": [
+          "MT-A",
+          "MT-B",
+          "MT-C",
+          "MT-D",
+          "MT-E",
+          "MT-F",
+          "MT-G",
+          "MT-H",
+          "MT-I",
+          "MT-J"
+        ],
+        "set_id": "GI_MANAGEMENT_TRACE_V1_FACULTY_REVIEW",
+        "state": null,
+        "supersedes": null,
+        "trajectories": 10,
+        "version": "MANAGEMENT-REVIEW-1"
+      },
+      {
+        "candidate": {
+          "candidate": "PHASE2_AMENDMENT_3",
+          "certification_at_lineage": "CERTIFIED",
+          "core_digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+          "how": "PROVENANCE_CORE_DIGEST",
+          "problem": null
+        },
+        "decision_reference": "FD-MANDATE-02 to FD-MANDATE-05",
+        "digest_recomputes": true,
+        "file": "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "human_review": [],
+        "limitations": [
+          "BLEEDING_NOT_CONTROLLED",
+          "ONLY_THE_BLOOD_PRESSURE_IS_AUTHORITATIVE",
+          "SOME_FINDINGS_DO_NOT_MOVE",
+          "TWO_ENGINES_IN_ONE_ROOM",
+          "CONSCIOUSNESS_HAS_TWO_READINGS",
+          "SOURCE_CONTROL_NOT_REPRESENTED",
+          "RED_CELL_RESPONSE_AT_THE_LOW_END",
+          "SCRIPTED_PATHS"
+        ],
+        "preview": {
+          "declared": null,
+          "lineage_refusals": [],
+          "ran_against_a_noncertified_core": false
+        },
+        "provenance_declared": true,
+        "record_digest": "929446bca5ea46661bc5b79e6560bdf3925a2bf7552f58e999df45a09d5368ae",
+        "record_type": "PHASE3_GI_STAGE_3B_REVIEW_SET",
+        "route": {
+          "has_a_route": true,
+          "loaded_by": [
+            "faculty_gi_review.py"
+          ],
+          "owned_by": [
+            "faculty_gi_review.py"
+          ],
+          "page_in_app": [
+            "faculty_gi_review.py"
+          ]
+        },
+        "scenarios": [
+          "3B-F-A",
+          "3B-F-B",
+          "3B-F-C",
+          "3B-F-D",
+          "3B-F-E",
+          "3B-F-F",
+          "3B-F-G",
+          "3B-F-H",
+          "3B-F-I",
+          "3B-F-J",
+          "3B-M-A",
+          "3B-M-B",
+          "3B-M-C",
+          "3B-M-D",
+          "3B-M-E",
+          "3B-M-F",
+          "3B-M-G",
+          "3B-M-H",
+          "3B-M-I",
+          "3B-M-J"
+        ],
+        "set_id": "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW",
+        "state": null,
+        "supersedes": null,
+        "trajectories": 20,
+        "version": "P3-558"
+      },
+      {
+        "candidate": {
+          "candidate": "PHASE2_AMENDMENT_3",
+          "certification_at_lineage": "CERTIFIED",
+          "core_digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+          "how": "PROVENANCE_CORE_DIGEST",
+          "problem": null
+        },
+        "decision_reference": "FD-MANDATE-02 to FD-MANDATE-05",
+        "digest_recomputes": true,
+        "file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "human_review": [],
+        "limitations": [
+          "BLEEDING_NOT_CONTROLLED",
+          "ONLY_THE_BLOOD_PRESSURE_IS_AUTHORITATIVE",
+          "SOME_FINDINGS_DO_NOT_MOVE",
+          "TWO_ENGINES_IN_ONE_ROOM",
+          "CONSCIOUSNESS_HAS_TWO_READINGS",
+          "SOURCE_CONTROL_NOT_REPRESENTED",
+          "RED_CELL_RESPONSE_AT_THE_LOW_END",
+          "SCRIPTED_PATHS"
+        ],
+        "preview": {
+          "declared": null,
+          "lineage_refusals": [],
+          "ran_against_a_noncertified_core": false
+        },
+        "provenance_declared": true,
+        "record_digest": "1ffeda1d0b3a7a03014129681f0210d5957c669c96b61d1b431ad8f5f36e7cdc",
+        "record_type": "PHASE3_GI_STAGE_3B_REVIEW_SET",
+        "route": {
+          "has_a_route": true,
+          "loaded_by": [
+            "faculty_gi_review.py"
+          ],
+          "owned_by": [
+            "faculty_gi_review.py"
+          ],
+          "page_in_app": [
+            "faculty_gi_review.py"
+          ]
+        },
+        "scenarios": [
+          "3B-F-A",
+          "3B-F-B",
+          "3B-F-C",
+          "3B-F-D",
+          "3B-F-E",
+          "3B-F-F",
+          "3B-F-G",
+          "3B-F-H",
+          "3B-F-I",
+          "3B-F-J",
+          "3B-M-A",
+          "3B-M-B",
+          "3B-M-C",
+          "3B-M-D",
+          "3B-M-E",
+          "3B-M-F",
+          "3B-M-G",
+          "3B-M-H",
+          "3B-M-I",
+          "3B-M-J"
+        ],
+        "set_id": "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_1",
+        "state": null,
+        "supersedes": {
+          "file_sha256": "27b72df8cdf0d872c15961047b078f1c897a5b18458cd0bfce4b692f210fc216",
+          "record": "PHASE3_GI_STAGE_3B_REVIEW_SET.json"
+        },
+        "trajectories": 20,
+        "version": "P3-558"
+      },
+      {
+        "candidate": {
+          "candidate": "PHASE2_AMENDMENT_3",
+          "certification_at_lineage": "CERTIFIED",
+          "core_digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+          "how": "PROVENANCE_CORE_DIGEST",
+          "problem": null
+        },
+        "decision_reference": "FD-MANDATE-02 to FD-MANDATE-05",
+        "digest_recomputes": true,
+        "file": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR_2.json",
+        "human_review": [],
+        "limitations": [
+          "BLEEDING_NOT_CONTROLLED",
+          "ONLY_THE_BLOOD_PRESSURE_IS_AUTHORITATIVE",
+          "SOME_FINDINGS_DO_NOT_MOVE",
+          "TWO_ENGINES_IN_ONE_ROOM",
+          "CONSCIOUSNESS_HAS_TWO_READINGS",
+          "SOURCE_CONTROL_NOT_REPRESENTED",
+          "RED_CELL_RESPONSE_AT_THE_LOW_END",
+          "SCRIPTED_PATHS"
+        ],
+        "preview": {
+          "declared": null,
+          "lineage_refusals": [],
+          "ran_against_a_noncertified_core": false
+        },
+        "provenance_declared": true,
+        "record_digest": "16059cb1276e1d1acd0574ad57dde71fe26a3a48116543bffcae5f6f14826cb9",
+        "record_type": "PHASE3_GI_STAGE_3B_REVIEW_SET",
+        "route": {
+          "has_a_route": true,
+          "loaded_by": [
+            "faculty_gi_review.py"
+          ],
+          "owned_by": [
+            "faculty_gi_review.py"
+          ],
+          "page_in_app": [
+            "faculty_gi_review.py"
+          ]
+        },
+        "scenarios": [
+          "3B-F-A",
+          "3B-F-B",
+          "3B-F-C",
+          "3B-F-D",
+          "3B-F-E",
+          "3B-F-F",
+          "3B-F-G",
+          "3B-F-H",
+          "3B-F-I",
+          "3B-F-J",
+          "3B-M-A",
+          "3B-M-B",
+          "3B-M-C",
+          "3B-M-D",
+          "3B-M-E",
+          "3B-M-F",
+          "3B-M-G",
+          "3B-M-H",
+          "3B-M-I",
+          "3B-M-J"
+        ],
+        "set_id": "GI_STAGE_3B_WHOLE_PICTURE_FACULTY_REVIEW_SUCCESSOR_2",
+        "state": null,
+        "supersedes": {
+          "file_sha256": "cff87a33a9b5a89bccf17947599cb44c4e94be7d5bdb80572d6f3ce343758684",
+          "record": "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json"
+        },
+        "trajectories": 20,
+        "version": "P3-564"
+      },
+      {
+        "candidate": {
+          "candidate": null,
+          "certification_at_lineage": null,
+          "core_digest": null,
+          "how": "NOT_DECLARED",
+          "problem": "the record does not declare which core candidate produced it"
+        },
+        "decision_reference": null,
+        "digest_recomputes": true,
+        "file": "PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json",
+        "human_review": [],
+        "limitations": [],
+        "preview": {
+          "declared": null,
+          "lineage_refusals": [],
+          "ran_against_a_noncertified_core": false
+        },
+        "provenance_declared": false,
+        "record_digest": "b6294655252ec22ea264537e80de2bbd5a905302f0235e07364e8f81976e2e76",
+        "record_type": "JOINT_REGION_V1_CANDIDATE_REVIEW_SET",
+        "route": {
+          "has_a_route": false,
+          "loaded_by": [
+            "faculty_trajectory_rereview.py"
+          ],
+          "owned_by": [],
+          "page_in_app": []
+        },
+        "scenarios": [
+          "FR-B",
+          "FR-B#4",
+          "FR-B#8",
+          "FR-C",
+          "FR-C#5",
+          "FR-C#9",
+          "FR-E",
+          "FR-E#10",
+          "FR-E#6",
+          "FR-G",
+          "FR-G#11",
+          "FR-G#7"
+        ],
+        "set_id": null,
+        "state": null,
+        "supersedes": null,
+        "trajectories": 12,
+        "version": "JOINT_REGION_V1_CANDIDATE"
+      },
+      {
+        "candidate": {
+          "candidate": null,
+          "certification_at_lineage": null,
+          "core_digest": null,
+          "how": "NOT_DECLARED",
+          "problem": "the record does not declare which core candidate produced it"
+        },
+        "decision_reference": null,
+        "digest_recomputes": true,
+        "file": "PHASE3_JOINT_REGION_V1_FACULTY_REREVIEW_SET.json",
+        "human_review": [
+          {
+            "names_files": [
+              "PHASE3_FIRST_HUMAN_FACULTY_REVIEW.json",
+              "PHASE3_GI_JOINT_REGION_V1.json"
+            ],
+            "not_verified": [
+              "the answers Q1 to Q5 and the overall judgments against the persisted logs",
+              "the scenario order as persisted",
+              "the completion state as persisted",
+              "the lock and submit events and their order",
+              "free-text comments (none were reported)"
+            ],
+            "overall_counts": {
+              "ACCEPT": 1,
+              "ACCEPT_WITH_LIMITATION": 3,
+              "RECALIBRATE": 0,
+              "REJECT": 0
+            },
+            "record": "PHASE3_HUMAN_FACULTY_REREVIEW.json",
+            "scenarios": [
+              "FR-B",
+              "FR-C",
+              "FR-E",
+              "FR-G"
+            ]
+          }
+        ],
+        "limitations": [],
+        "preview": {
+          "declared": null,
+          "lineage_refusals": [],
+          "ran_against_a_noncertified_core": false
+        },
+        "provenance_declared": false,
+        "record_digest": "c30ab7f1fae514ff7e7c4de50e1d11b60f08efc6021804e162b70100d52b344f",
+        "record_type": "PHASE3_FACULTY_TRAJECTORY_REREVIEW_SET",
+        "route": {
+          "has_a_route": true,
+          "loaded_by": [
+            "faculty_trajectory_rereview.py"
+          ],
+          "owned_by": [
+            "faculty_trajectory_rereview.py"
+          ],
+          "page_in_app": [
+            "faculty_trajectory_rereview.py"
+          ]
+        },
+        "scenarios": [
+          "FR-B",
+          "FR-C",
+          "FR-E",
+          "FR-G"
+        ],
+        "set_id": "GI_JOINT_REGION_V1_FACULTY_REREVIEW",
+        "state": null,
+        "supersedes": null,
+        "trajectories": 4,
+        "version": "REREVIEW-1"
+      },
+      {
+        "candidate": {
+          "candidate": "PHASE2_AMENDMENT_3",
+          "certification_at_lineage": "CERTIFIED",
+          "core_digest": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+          "how": "PROVENANCE_CORE_DIGEST",
+          "problem": null
+        },
+        "decision_reference": null,
+        "digest_recomputes": true,
+        "file": "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json",
+        "human_review": [
+          {
+            "names_files": [
+              "COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1.json",
+              "COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1_RATIFICATION.json",
+              "PHASE3_NOREPINEPHRINE_TITRATION_CHECKPOINT.json",
+              "PHASE3_NOREPINEPHRINE_TITRATION_PROBES.json",
+              "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_CHECKPOINT.json",
+              "PHASE3_NOREPINEPHRINE_TITRATION_V1_REVIEW_SET.json"
+            ],
+            "not_verified": [
+              "the answers Q1 to Q5 (not reported)",
+              "the overall judgments against the persisted logs",
+              "the scenario order as persisted",
+              "the completion screen",
+              "the lock and submit events, their order and their timestamps",
+              "free-text comments (none were reported)",
+              "the reviewer's identity"
+            ],
+            "overall_counts": {
+              "ACCEPT": 5,
+              "ACCEPT_WITH_LIMITATION": 0,
+              "RECALIBRATE": 0,
+              "REJECT": 0
+            },
+            "record": "PHASE3_HUMAN_NOREPINEPHRINE_TITRATION_REVIEW.json",
+            "scenarios": [
+              "TIT-1",
+              "TIT-2",
+              "TIT-3",
+              "TIT-4",
+              "TIT-5"
+            ]
+          }
+        ],
+        "limitations": [
+          "EXPLICIT_ABSOLUTE_MCG_MIN_ONLY",
+          "NO_WEIGHT_BASED_DOSING",
+          "NO_MAP_TARGET_TITRATION",
+          "MALFORMED_ORDER_CLOSES_THE_MODELLED_INFUSION",
+          "CONSCIOUSNESS_UNDER_TONE_UNRESOLVED",
+          "COMMON_TONE_PUMP_DEPENDENCE_NOT_YET_VALIDATED"
+        ],
+        "preview": {
+          "declared": null,
+          "lineage_refusals": [],
+          "ran_against_a_noncertified_core": false
+        },
+        "provenance_declared": true,
+        "record_digest": "576e11f2555012932c26ead757e932eeae15672bf9af05df724dec688fd2bb59",
+        "record_type": "PHASE3_NOREPINEPHRINE_TITRATION_REVIEW_SET",
+        "route": {
+          "has_a_route": true,
+          "loaded_by": [
+            "faculty_titration_review.py"
+          ],
+          "owned_by": [
+            "faculty_titration_review.py"
+          ],
+          "page_in_app": [
+            "faculty_titration_review.py"
+          ]
+        },
+        "scenarios": [
+          "TIT-1",
+          "TIT-2",
+          "TIT-3",
+          "TIT-4",
+          "TIT-5"
+        ],
+        "set_id": "NOREPINEPHRINE_TITRATION_V1_FACULTY_REVIEW",
+        "state": null,
+        "supersedes": null,
+        "trajectories": 5,
+        "version": "TITRATION-REVIEW-1"
+      },
+      {
+        "candidate": {
+          "candidate": "PHASE2_AMENDMENT_5",
+          "certification_at_lineage": "CERTIFIED",
+          "core_digest": "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
+          "how": "NAMED_IN_THE_RECORD",
+          "problem": null
+        },
+        "decision_reference": null,
+        "digest_recomputes": true,
+        "file": "PHASE4_OPIOID_REVIEW_SET.json",
+        "human_review": [],
+        "limitations": [
+          "UNTREATED_COURSE_ENDS_AT_MINUTE_20",
+          "NO_AUTHORITY_OWNS_ANY_VARIABLE_HERE",
+          "TWO_ENGINES_IN_ONE_ROOM",
+          "CONSCIOUSNESS_HAS_TWO_READINGS",
+          "THE_FAMILY_DECLARES_TWO_DEFINITIVE_ACTIONS",
+          "THE_CORE_LINEAGE_IS_A_CANDIDATE",
+          "A_CONDITIONAL_STEP_NEVER_OCCURRED",
+          "SCRIPTED_PATHS"
+        ],
+        "preview": {
+          "declared": {
+            "core_certification_preview_requested": null,
+            "the_lineage_gate_refused_the_active_core": true
+          },
+          "lineage_refusals": [
+            "ShadowFailure(minute=0, where='ensemble:lineage', exception='CoreLineageNotCertified', message='the live common core PHASE2_AMENDMENT_5 is not a certified member of the core lineage: CANDIDATE (active_core_certified)', classification='MAPPING_GAP')"
+          ],
+          "ran_against_a_noncertified_core": true
+        },
+        "provenance_declared": true,
+        "record_digest": "95925054b1ad930bc48b28e6845a26cc98ee15341bb77e70f0e457479fd6e3b0",
+        "record_type": "PHASE4_OPIOID_REVIEW_SET",
+        "route": {
+          "has_a_route": false,
+          "loaded_by": [],
+          "owned_by": [],
+          "page_in_app": []
+        },
+        "scenarios": [
+          "opioid_35m:A",
+          "opioid_35m:B",
+          "opioid_35m:C",
+          "opioid_35m:D",
+          "opioid_35m:E",
+          "opioid_35m:F",
+          "opioid_35m:G",
+          "opioid_35m:H",
+          "opioid_35m:K",
+          "opioid_67f:A",
+          "opioid_67f:B",
+          "opioid_67f:C",
+          "opioid_67f:D",
+          "opioid_67f:E",
+          "opioid_67f:F",
+          "opioid_67f:G",
+          "opioid_67f:H",
+          "opioid_67f:K"
+        ],
+        "set_id": "OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_V1",
+        "state": "PROPOSED_DEVELOPMENT_TRAJECTORIES_NOT_REVIEWED_BY_FACULTY",
+        "supersedes": null,
+        "trajectories": 18,
+        "version": null
+      },
+      {
+        "candidate": {
+          "candidate": "PHASE2_AMENDMENT_8",
+          "certification_at_lineage": "CERTIFIED",
+          "core_digest": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+          "how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+          "problem": null
+        },
+        "decision_reference": null,
+        "digest_recomputes": true,
+        "file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+        "human_review": [],
+        "limitations": [
+          "UNTREATED_COURSE_ENDS_AT_MINUTE_20",
+          "NO_AUTHORITY_OWNS_ANY_VARIABLE_HERE",
+          "TWO_ENGINES_IN_ONE_ROOM",
+          "CONSCIOUSNESS_HAS_TWO_READINGS",
+          "THE_FAMILY_DECLARES_TWO_DEFINITIVE_ACTIONS",
+          "THE_CORE_LINEAGE_IS_A_CANDIDATE",
+          "A_CONDITIONAL_STEP_NEVER_OCCURRED",
+          "SCRIPTED_PATHS"
+        ],
+        "preview": {
+          "declared": {
+            "core_certification_preview_requested": null,
+            "the_lineage_gate_refused_the_active_core": true
+          },
+          "lineage_refusals": [
+            "ShadowFailure(minute=0, where='ensemble:lineage', exception='CoreLineageNotCertified', message='the live common core PHASE2_AMENDMENT_8 is not a certified member of the core lineage: CANDIDATE (active_core_certified)', classification='MAPPING_GAP')"
+          ],
+          "ran_against_a_noncertified_core": true
+        },
+        "provenance_declared": true,
+        "record_digest": "15f2c455381b1a51bd9d000158586f1fc61b74d5c464487a70d105bc2dc7acc3",
+        "record_type": "PHASE4_OPIOID_REVIEW_SET",
+        "route": {
+          "has_a_route": false,
+          "loaded_by": [],
+          "owned_by": [],
+          "page_in_app": []
+        },
+        "scenarios": [
+          "opioid_35m:A",
+          "opioid_35m:B",
+          "opioid_35m:C",
+          "opioid_35m:D",
+          "opioid_35m:E",
+          "opioid_35m:F",
+          "opioid_35m:G",
+          "opioid_35m:H",
+          "opioid_35m:K",
+          "opioid_67f:A",
+          "opioid_67f:B",
+          "opioid_67f:C",
+          "opioid_67f:D",
+          "opioid_67f:E",
+          "opioid_67f:F",
+          "opioid_67f:G",
+          "opioid_67f:H",
+          "opioid_67f:K"
+        ],
+        "set_id": "OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_SUCCESSOR_1",
+        "state": "PROPOSED_DEVELOPMENT_TRAJECTORIES_NOT_REVIEWED_BY_FACULTY",
+        "supersedes": {
+          "file_sha256": "a1cefce0e4ec4ee480042653a43a5d5ae2f5a1d5e7673f896251fdff17a2e57c",
+          "record": "PHASE4_OPIOID_REVIEW_SET.json"
+        },
+        "trajectories": 18,
+        "version": null
+      }
+    ],
+    "summary": {
+      "candidates": [
+        "None",
+        "PHASE2_AMENDMENT_3",
+        "PHASE2_AMENDMENT_8"
+      ],
+      "digests_that_do_not_recompute": [],
+      "files": 12,
+      "live_files": 8,
+      "superseded_files": [
+        "PHASE3_COMMON_TONE_V1_MULTIFAMILY_REVIEW_SET.json",
+        "PHASE3_GI_STAGE_3B_REVIEW_SET.json",
+        "PHASE3_GI_STAGE_3B_REVIEW_SET_SUCCESSOR.json",
+        "PHASE4_OPIOID_REVIEW_SET.json"
+      ],
+      "trajectories_in_every_representation": 144,
+      "trajectories_live": 81,
+      "with_a_human_verdict": 26,
+      "with_a_route": 46,
+      "with_provenance": 58,
+      "without_a_human_verdict": 55,
+      "without_a_route": 35,
+      "without_provenance": 23
+    }
+  },
+  "decisions_that_ask_for_a_trajectory_review": [
+    {
+      "class": "PENDIENTE_DE_VALIDACION_EDUCATIVA",
+      "entry": "M-4",
+      "in_the_bridge": true,
+      "section": "4b. Lo que el ciclo del 2026-12-22 añadió"
+    },
+    {
+      "class": null,
+      "entry": "El aclaramiento del lactato no es observable dentro del encuentro (2026-12-28)",
+      "in_the_bridge": false,
+      "section": ""
+    },
+    {
+      "class": "AUTORIZADA_PARA_IMPLEMENTACION",
+      "entry": "TR-3",
+      "in_the_bridge": false,
+      "section": "Transferencia efectiva del relleno capilar (2026-12-29)"
+    },
+    {
+      "class": "RESUELTA_EXPLICITAMENTE",
+      "entry": "C-D12",
+      "in_the_bridge": false,
+      "section": "El balance intravascular efectivo (2026-12-29, `docs/PHASE9_INTRAVASCULAR_BALANCE.md`)"
+    },
+    {
+      "class": "RESUELTA_EXPLICITAMENTE",
+      "entry": "C-D13",
+      "in_the_bridge": false,
+      "section": "El balance intravascular efectivo (2026-12-29, `docs/PHASE9_INTRAVASCULAR_BALANCE.md`)"
+    },
+    {
+      "class": "RESUELTA_EXPLICITAMENTE",
+      "entry": "C-D14",
+      "in_the_bridge": false,
+      "section": "El balance intravascular efectivo (2026-12-29, `docs/PHASE9_INTRAVASCULAR_BALANCE.md`)"
+    },
+    {
+      "class": "AUTORIZADA_PARA_INTEGRACION_EXPERIMENTAL",
+      "entry": "GI-D3",
+      "in_the_bridge": false,
+      "section": "Las cinco decisiones que abre la secuencia de los nueve dominios de GI (2026-12-29)"
+    },
+    {
+      "class": "AUTORIZADA_PARA_IMPLEMENTACION",
+      "entry": "GI-D5",
+      "in_the_bridge": false,
+      "section": "Las cinco decisiones que abre la secuencia de los nueve dominios de GI (2026-12-29)"
+    },
+    {
+      "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+      "entry": "C-D15",
+      "in_the_bridge": false,
+      "section": "La cinética del sangrado y de la reposición (2026-12-29, `docs/PHASE10_BLEEDING_KINETICS.md`)"
+    },
+    {
+      "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+      "entry": "C-D17",
+      "in_the_bridge": true,
+      "section": "La cinética del sangrado y de la reposición (2026-12-29, `docs/PHASE10_BLEEDING_KINETICS.md`)"
+    },
+    {
+      "class": "PENDIENTE_DE_VALIDACION_EDUCATIVA",
+      "entry": "C-D18",
+      "in_the_bridge": true,
+      "section": "La cinética del sangrado y de la reposición (2026-12-29, `docs/PHASE10_BLEEDING_KINETICS.md`)"
+    },
+    {
+      "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+      "entry": "C-D19",
+      "in_the_bridge": true,
+      "section": "Las demás familias: la cadena de la conducción y las dos precedencias (2026-12-29, `docs/PHASE10_OTHER_FAMILIES.md`)"
+    },
+    {
+      "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+      "entry": "C-D23",
+      "in_the_bridge": true,
+      "section": "Las demás familias: la cadena de la conducción y las dos precedencias (2026-12-29, `docs/PHASE10_OTHER_FAMILIES.md`)"
+    },
+    {
+      "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+      "entry": "C-D25",
+      "in_the_bridge": false,
+      "section": "Las cinco direcciones clínicas del 2026-12-30 · lo que cerraron y lo que abrieron (`docs/PHASE11_CLINICAL_DIRECTIONS.md`)"
+    },
+    {
+      "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+      "entry": "C-D27",
+      "in_the_bridge": false,
+      "section": "Las cinco direcciones clínicas del 2026-12-30 · lo que cerraron y lo que abrieron (`docs/PHASE11_CLINICAL_DIRECTIONS.md`)"
+    },
+    {
+      "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+      "entry": "C-D34",
+      "in_the_bridge": false,
+      "section": "Lo que la Fase 14 sí abre: tres decisiones de la familia del trauma"
+    }
+  ],
+  "limitations": [
+    {
+      "id": "NO_FACULTY_PERSON_HAS_REVIEWED_ANY_OF_THESE",
+      "text": "Ninguna persona docente ha revisado ninguna de estas trayectorias. El paquete abre la ruta; no es la revisión."
+    },
+    {
+      "id": "PACKAGING_IS_NOT_VALIDATION",
+      "text": "Empaquetar no certifica, no valida clínica ni educativamente y no concede autoridad: `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`."
+    },
+    {
+      "id": "ONE_PACKAGE_IS_ONE_CANDIDATE",
+      "text": "El conjunto pertenece a un solo candidato del núcleo. Las trayectorias de otro candidato están en el índice y **no** en el conjunto: un veredicto no debe hablar de dos candidatos a la vez."
+    },
+    {
+      "id": "THE_INDEX_IS_NOT_A_REVIEW_OF_WHAT_IT_NAMES",
+      "text": "El índice nombra cada trayectoria sellada del árbol, incluidas las que ya tienen ruta o veredicto. Nombrarlas no las revisa, no las re-revisa y no transfiere ningún juicio anterior."
+    },
+    {
+      "id": "NOTHING_WAS_GENERATED_OR_REGENERATED",
+      "text": "Ninguna trayectoria se generó ni se volvió a generar aquí, y ningún digesto histórico se recalculó como propio: el paquete referencia los registros sellados por archivo, digesto y escenario."
+    },
+    {
+      "id": "THE_ROUTE_IS_OFF_BY_DEFAULT",
+      "text": "La ruta está detrás de una bandera que, ausente, no importa ni una línea de este paquete: con la bandera apagada el texto visible del encuentro es el del árbol base."
+    }
+  ],
+  "package": {
+    "candidate": "PHASE2_AMENDMENT_8",
+    "candidate_certification_at_lineage": "CERTIFIED",
+    "groups": [
+      {
+        "asks_for": [],
+        "class": "PENDIENTE_DE_VALIDACION_EDUCATIVA",
+        "decision": "M-4",
+        "link": "DECLARED_BY_THE_REGISTRY_ITSELF",
+        "ordered_by": "decision group, then case, then scenario -- names, never a score",
+        "trajectories": [
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:K",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:K"
+        ],
+        "trajectories_that_do_not_carry_it": [],
+        "what_a_review_decides": "si las dieciocho trayectorias del opioide son aceptables para desarrollo, y con qué limitación.",
+        "what_the_registry_asks": "revisar las 18 trayectorias del opioide y cablear el paquete"
+      },
+      {
+        "asks_for": [
+          "A_COURSE_BEYOND_MINUTE_20"
+        ],
+        "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+        "decision": "M-5",
+        "link": "PROPOSED_NOT_DECIDED",
+        "ordered_by": "decision group, then case, then scenario -- names, never a score",
+        "trajectories": [
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:K",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:K"
+        ],
+        "trajectories_that_do_not_carry_it": [
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:H"
+        ],
+        "what_a_review_decides": "si el desvanecimiento de la reversión se puede juzgar sin un curso sin tratar que llegue tan lejos como el tratado.",
+        "what_the_registry_asks": "control más allá del minuto 20 del opioide"
+      },
+      {
+        "asks_for": [
+          "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER"
+        ],
+        "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+        "decision": "canales_consciencia",
+        "link": "PROPOSED_NOT_DECIDED",
+        "ordered_by": "decision group, then case, then scenario -- names, never a score",
+        "trajectories": [
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:K",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:K"
+        ],
+        "trajectories_that_do_not_carry_it": [],
+        "what_a_review_decides": "cuál de las dos lecturas de la consciencia describe a este paciente, cuando no coinciden.",
+        "what_the_registry_asks": "cuántos canales hay es la pregunta, y de eso depende si una intervención puede revertir lo que causó"
+      },
+      {
+        "asks_for": [
+          "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES"
+        ],
+        "class": "PENDIENTE_DE_VALIDACION_EDUCATIVA",
+        "decision": "C-D18",
+        "link": "PROPOSED_NOT_DECIDED",
+        "ordered_by": "decision group, then case, then scenario -- names, never a score",
+        "trajectories": [
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:K",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:K"
+        ],
+        "trajectories_that_do_not_carry_it": [],
+        "what_a_review_decides": "si conceder la entrada de diferencia deliberada de la saturación, que hoy espera exactamente una revisión de trayectoria que la lleve.",
+        "what_the_registry_asks": "Una decisión docente por entrada, con la referencia de una revisión de trayectoria que la lleve"
+      },
+      {
+        "asks_for": [
+          "DEFINITIVE_SOURCE_CONTROL"
+        ],
+        "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+        "decision": "C-D17",
+        "link": "PROPOSED_NOT_DECIDED",
+        "ordered_by": "decision group, then case, then scenario -- names, never a score",
+        "trajectories": [],
+        "trajectories_that_do_not_carry_it": [
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:K",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:K"
+        ],
+        "what_a_review_decides": "si tras la hemostasia la pérdida debe poder detenerse del todo.",
+        "what_the_registry_asks": "Decisión clínica sobre qué consigue el procedimiento, con revisión docente de las trayectorias de control de la fuente"
+      },
+      {
+        "asks_for": [
+          "A_CONDUCTION_BLOCK"
+        ],
+        "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+        "decision": "C-D19",
+        "link": "PROPOSED_NOT_DECIDED",
+        "ordered_by": "decision group, then case, then scenario -- names, never a score",
+        "trajectories": [],
+        "trajectories_that_do_not_carry_it": [
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:K",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:K"
+        ],
+        "what_a_review_decides": "dónde cae el punto de la conducción por potasio, leído sobre un paciente y no sobre una constante.",
+        "what_the_registry_asks": "el punto de la conducción por potasio, dicho en dos potasios y no en milivoltios por milimol"
+      },
+      {
+        "asks_for": [
+          "A_CONDUCTION_BLOCK"
+        ],
+        "class": "PENDIENTE_DE_VALIDACION_CLINICA",
+        "decision": "C-D23",
+        "link": "PROPOSED_NOT_DECIDED",
+        "ordered_by": "decision group, then case, then scenario -- names, never a score",
+        "trajectories": [],
+        "trajectories_that_do_not_carry_it": [
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:K",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:A",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:B",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:C",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:D",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:E",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:F",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:G",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:H",
+          "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:K"
+        ],
+        "what_a_review_decides": "dónde está el límite inferior de autorregulación, que va delante de las reglas de reserva vasodilatadora.",
+        "what_the_registry_asks": "el limite inferior de autorregulacion"
+      }
+    ],
+    "order": [
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:A",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:B",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:C",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:D",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:E",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:F",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:G",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:H",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:K",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:A",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:B",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:C",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:D",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:E",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:F",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:G",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:H",
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:K"
+    ],
+    "sources": {
+      "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json": {
+        "file_sha256": "92d72a076161ecd7658b95d931413791a68a0d9ec5731a5a66b012f967baebd0",
+        "limitations": [
+          "UNTREATED_COURSE_ENDS_AT_MINUTE_20",
+          "NO_AUTHORITY_OWNS_ANY_VARIABLE_HERE",
+          "TWO_ENGINES_IN_ONE_ROOM",
+          "CONSCIOUSNESS_HAS_TWO_READINGS",
+          "THE_FAMILY_DECLARES_TWO_DEFINITIVE_ACTIONS",
+          "THE_CORE_LINEAGE_IS_A_CANDIDATE",
+          "A_CONDITIONAL_STEP_NEVER_OCCURRED",
+          "SCRIPTED_PATHS"
+        ],
+        "record_digest": "15f2c455381b1a51bd9d000158586f1fc61b74d5c464487a70d105bc2dc7acc3",
+        "set_id": "OPIOID_ALTERNATIVE_TRAJECTORY_FACULTY_REVIEW_SUCCESSOR_1",
+        "state": "PROPOSED_DEVELOPMENT_TRAJECTORIES_NOT_REVIEWED_BY_FACULTY"
+      }
+    }
+  },
+  "package_id": "TRAJECTORY_REVIEW_PACKAGE_V3",
+  "provenance": {
+    "contract": "P3-388_HISTORICAL_RECORD_VERSIONING",
+    "generated_on": "2026-12-31",
+    "generating_code": {
+      "test_trajectory_package.py::declarations": "7906ddf2a078424d8a5cc72b57809204a379f2f1d5e644dc6b70a1980a9457e1",
+      "trajectory_package/census.py": "dbcc61990ecd59e00ff465c684fd50622bcbde1ffb75923e61d5e5faed19edd9",
+      "trajectory_package/groups.py": "2836e3426a3114fa5fb2498883a6db41ec68b7eb729a69a914b2a73a16279b98",
+      "trajectory_package/index.py": "954ad65d3de5a7e02d9de97607859b7b360c155a9ebf0cd62a1c6cf5327fade1"
+    },
+    "generating_code_fingerprint": "c7a2e2e19203841aa623657c49854345f18921e80586a5767054e7a2f495afc4",
+    "grant_id": null,
+    "record_id": "TRAJECTORY_REVIEW_PACKAGE_V3",
+    "record_schema_version": 1,
+    "source_data_digest": "ec2be10bdb237832dd144f73cf44ba1eddde6e26af73422bb364291b693faaeb",
+    "source_snapshot_id": null,
+    "supersedes": {
+      "file_sha256": "c7ffd0689da559f3ca0000a490932744a6d08c26d8a07c40ca78b287d55ddd14",
+      "record": "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json"
+    }
+  },
+  "record_digest": "59373520b6e6e339696f05924c60349ee93d0f12031e36ea3aeef92ec3d89900",
+  "record_type": "PHASE10_TRAJECTORY_REVIEW_PACKAGE",
+  "statement": "Casos sintéticos de desarrollo. Un paquete de trayectorias ya almacenadas para que una persona docente las revise de una sentada: no es validación clínica, no es una certificación, no es una calibración, no es un puntaje y no concede ninguna autoridad.",
+  "supersedes": {
+    "file_sha256": "c7ffd0689da559f3ca0000a490932744a6d08c26d8a07c40ca78b287d55ddd14",
+    "no_human_review_travels": "ninguna de las representaciones que esta V2 nombra lleva veredicto humano, así que no hay nada que transferir y nada se fabrica",
+    "no_trajectory_is_regenerated_here": true,
+    "record": "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json",
+    "record_id": "TRAJECTORY_REVIEW_PACKAGE_V2",
+    "the_antecedent_is_not_rewritten": "un registro generado es inmutable; esta representación es un sucesor",
+    "why": "la V2 guarda en cada una de sus 23 trayectorias el estado del candidato en el linaje, y lo guardaba como CANDIDATE. La certificación técnica de `PHASE2_AMENDMENT_8` (apartado 4 del mandato del 2026-12-31, corrida 53053992665) lo pasó a CERTIFIED, de modo que la limitación `THE_CANDIDATE_IS_NOT_A_CERTIFIED_MEMBER_TODAY` deja de acompañar a esas trayectorias. La V3 guarda el estado de hoy. Lo que NO cambia: las mismas 23 trayectorias, las mismas representaciones vivas, ninguna trayectoria regenerada, ningún digesto histórico recalculado, ninguna autoridad ampliada y ninguna revisión humana registrada. La limitación `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST` se conserva, porque la sesión de sombra de esas trayectorias se abrió de verdad con la compuerta rechazando y certificar después no borra cómo corrieron."
+  },
+  "trajectories": [
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_35m",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_35m:A",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "35-year-old man · Reversión sola",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 35-year-old man · naloxona 0,4 mg y después sólo reevaluar",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:A"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_35m",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_35m:B",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "35-year-old man · Sólo ventilar",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 35-year-old man · ventilación con bolsa-mascarilla y después sólo reevaluar",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:B"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_35m",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_35m:C",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "35-year-old man · Ventilar y después revertir",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 35-year-old man · bolsa-mascarilla y, al minuto 10, naloxona 0,4 mg",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:C"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_35m",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_35m:D",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "35-year-old man · Dosis alta",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 35-year-old man · naloxona 2 mg y después sólo reevaluar",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:D"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_35m",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_35m:E",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "35-year-old man · Segunda dosis al desvanecerse",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 35-year-old man · naloxona 0,4 mg y una segunda dosis cuando la reversión se va",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:E"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_35m",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "hr",
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_35m:F",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "35-year-old man · Oxígeno solo",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 35-year-old man · oxígeno por cánula nasal y después sólo reevaluar",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:F"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_35m",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_35m:G",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "35-year-old man · CPAP sola",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 35-year-old man · presión positiva continua y después sólo reevaluar",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:G"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_35m",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_35m:H",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "35-year-old man · Sólo reevaluar",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 35-year-old man · ninguna intervención durante todo el encuentro",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:H"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "A_STEP_OF_THE_PLAN_NEVER_OCCURRED",
+          "text": "El plan de esta trayectoria declara un paso que el encuentro no dio, así que su título promete un manejo que el curso no contiene: {'condition': 'en la primera lectura desde el minuto 20 en que la saturación no sea mejor que la de llegada', 'n': 1, 'order': 'Give naloxone 0.4 mg IV.', 'why': 'El plan pedía esta orden en la primera lectura desde el minuto 20 en que la saturación no fuera mejor que la de llegada (80 %). En ningún punto de decisión dejó de serlo, así que la orden nunca se dio.'}."
+        },
+        {
+          "id": "THIS_SCREEN_REPEATS_ANOTHER_COURSE",
+          "text": "Esta pantalla repite el curso de opioid_35m:B: un juicio sobre ella es un juicio sobre esa otra, no sobre un manejo distinto."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_35m",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_35m:K",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "35-year-old man · Ventilar, y revertir sólo si no alcanza",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 35-year-old man · bolsa-mascarilla y naloxona sólo si la saturación no mejora",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_35m:K"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_67f",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_67f:A",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "67-year-old woman · Reversión sola",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 67-year-old woman · naloxona 0,4 mg y después sólo reevaluar",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:A"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_67f",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_67f:B",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "67-year-old woman · Sólo ventilar",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 67-year-old woman · ventilación con bolsa-mascarilla y después sólo reevaluar",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:B"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_67f",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_67f:C",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "67-year-old woman · Ventilar y después revertir",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 67-year-old woman · bolsa-mascarilla y, al minuto 10, naloxona 0,4 mg",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:C"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_67f",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_67f:D",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "67-year-old woman · Dosis alta",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 67-year-old woman · naloxona 2 mg y después sólo reevaluar",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:D"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_67f",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_67f:E",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "67-year-old woman · Segunda dosis al desvanecerse",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 67-year-old woman · naloxona 0,4 mg y una segunda dosis cuando la reversión se va",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:E"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_67f",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "hr",
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_67f:F",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "67-year-old woman · Oxígeno solo",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 67-year-old woman · oxígeno por cánula nasal y después sólo reevaluar",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:F"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_67f",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_67f:G",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "67-year-old woman · CPAP sola",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 67-year-old woman · presión positiva continua y después sólo reevaluar",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:G"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_67f",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_67f:H",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "67-year-old woman · Sólo reevaluar",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 67-year-old woman · ninguna intervención durante todo el encuentro",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:H"
+    },
+    {
+      "candidate": "PHASE2_AMENDMENT_8",
+      "candidate_certification_at_lineage": "CERTIFIED",
+      "candidate_how": "DECLARED_BY_THE_SUCCESSION_BLOCK",
+      "cannot_conclude": [
+        {
+          "id": "THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST",
+          "text": "La sesión de sombra de esta trayectoria se abrió con el núcleo activo declarado CANDIDATO por la compuerta del linaje. Un juicio sobre ella no dice que el linaje real la acepte: dice qué produjo ese candidato."
+        },
+        {
+          "id": "SOME_OBSERVABLES_NEVER_MOVE",
+          "text": "Estos observables mantienen un solo valor en toda la trayectoria y revisarlos no informa nada de su mecanismo: crt_s, dbp, hr, map, sbp, spo2."
+        },
+        {
+          "id": "A_STEP_OF_THE_PLAN_NEVER_OCCURRED",
+          "text": "El plan de esta trayectoria declara un paso que el encuentro no dio, así que su título promete un manejo que el curso no contiene: {'condition': 'en la primera lectura desde el minuto 20 en que la saturación no sea mejor que la de llegada', 'n': 1, 'order': 'Give naloxone 0.4 mg IV.', 'why': 'El plan pedía esta orden en la primera lectura desde el minuto 20 en que la saturación no fuera mejor que la de llegada (84 %). En ningún punto de decisión dejó de serlo, así que la orden nunca se dio.'}."
+        },
+        {
+          "id": "THIS_SCREEN_REPEATS_ANOTHER_COURSE",
+          "text": "Esta pantalla repite el curso de opioid_67f:B: un juicio sobre ella es un juicio sobre esa otra, no sobre un manejo distinto."
+        },
+        {
+          "id": "NO_AUTHORITY_OWNS_THESE_VALUES",
+          "text": "Ninguna autoridad posee las variables de esta familia: lo que un residente vería lo produce el motor heredado, y la lectura del mecanismo compartido va al lado sin autoridad."
+        },
+        {
+          "id": "NEITHER_ENGINE_IS_A_REFERENCE_STANDARD",
+          "text": "Al lado de cada lectura va lo que el motor heredado mostraba en el mismo minuto. Una diferencia no es un error y la cercanía no es un acierto: ninguno de los dos es patrón de referencia."
+        }
+      ],
+      "case_id": "opioid_67f",
+      "consciousness_readings": [
+        "room",
+        "shared_mechanism"
+      ],
+      "features": [
+        "AN_SPO2_DIFFERENCE_BETWEEN_THE_TWO_ENGINES",
+        "A_COURSE_BEYOND_MINUTE_20",
+        "A_PLAN_STEP_THAT_NEVER_OCCURRED",
+        "A_VARIABLE_THAT_NEVER_MOVES",
+        "TWO_CONSCIOUSNESS_READINGS_THAT_DIFFER",
+        "TWO_ENGINE_READINGS_OF_THE_SAME_VARIABLE"
+      ],
+      "features_absent": [
+        "A_CONDUCTION_BLOCK",
+        "DEFINITIVE_SOURCE_CONTROL"
+      ],
+      "observables_that_move": [
+        "respiratory_rate"
+      ],
+      "observables_that_never_move": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "sbp",
+        "spo2"
+      ],
+      "ran_against_a_noncertified_core": true,
+      "scenario_id": "opioid_67f:K",
+      "set_file": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json",
+      "short": "67-year-old woman · Ventilar, y revertir sólo si no alcanza",
+      "shown_from_the_common_core": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "shown_from_the_legacy_engine": [
+        "crt_s",
+        "dbp",
+        "hr",
+        "map",
+        "respiratory_rate",
+        "sbp",
+        "spo2"
+      ],
+      "title": "Opioid poisoning, 67-year-old woman · bolsa-mascarilla y naloxona sólo si la saturación no mejora",
+      "trajectory_id": "PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json::opioid_67f:K"
+    }
+  ],
+  "version": "P10-TP-2",
+  "what_it_is": "El índice de cada trayectoria sellada del árbol y el conjunto de las que hoy no tienen ninguna ruta por la que revisarlas, agrupadas por la decisión clínica que informan.",
+  "what_it_is_not": {
+    "authority": "PACKAGING_GRANTS_NO_AUTHORITY_AND_COMMON_CORE_RUNTIME_AUTHORITY_STAYS_FALSE",
+    "decisions": "NO_PENDING_CLINICAL_OR_EDUCATIONAL_DECISION_IS_DECIDED_HERE",
+    "digests": "NO_HISTORICAL_DIGEST_IS_RECOMPUTED_AS_THIS_PACKAGES_OWN",
+    "faculty_review": "NO_FACULTY_PERSON_HAS_REVIEWED_ANY_TRAJECTORY_OF_THIS_PACKAGE",
+    "physiology": "NO_TRAJECTORY_IS_GENERATED_OR_REGENERATED_HERE",
+    "scoring": "NO_TRAJECTORY_IS_ORDERED_BY_ANY_SCORE_RANKING_OR_LEAGUE_TABLE"
+  }
+}

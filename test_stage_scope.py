@@ -99,6 +99,33 @@ def open_lineage_records() -> set:
             if dict(entry).get("class") == hr.LINEAGE_RECORD_OPEN}
 
 
+def open_lineage_records_at(base: str, *, root: pathlib.Path | None = None) -> set:
+    """Los mismos, pero leídos del índice **tal como estaba en `base`**.
+
+    *[2027-01-01, `TD-2553`]* Sin esto la regla comparaba un diff que empieza en `base` con el índice de HOY, y ésa es
+    una mezcla que falla en cuanto una etapa se certifica: al certificarse, su registro pasa de
+    `LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED` a `LINEAGE_RECORD` en el mismo cambio que escribe su bloque de
+    certificación, así que al mirar el índice de hoy el registro ya no está abierto y sus bytes movidos se leen como
+    una **reescritura**. Lo eran según el índice de hoy y no lo son según el de `base`, que es el que regía cuando se
+    escribieron. Falla **abierto** a propósito en un solo sentido: si el índice de `base` no se puede leer, devuelve
+    el conjunto vacío, con lo que nada queda exento y la regla se comporta como antes de esta reparación.
+    """
+    import json
+    import subprocess
+
+    import historical_records as hr
+    done = subprocess.run(["git", "show", f"{base}:docs/revision/HISTORICAL_RECORD_INDEX.json"],
+                          capture_output=True, text=True, cwd=str(root or ROOT))
+    if done.returncode != 0:
+        return set()
+    try:
+        entries = json.loads(done.stdout)["records"]
+    except (ValueError, KeyError):
+        return set()
+    return {name for name, entry in entries.items()
+            if dict(entry).get("class") == hr.LINEAGE_RECORD_OPEN}
+
+
 def drift(base: str, *, extra_frozen: tuple = (), declared: set | None = None,
           records: set | None = None, root: pathlib.Path | None = None) -> dict:
     """Lo que se movió desde `base`, separado por la razón por la que se movió. Sólo lee; no escribe nada."""
@@ -111,8 +138,18 @@ def drift(base: str, *, extra_frozen: tuple = (), declared: set | None = None,
     gone = _filtered(base, "D", "docs/revision", root=root)
     added = _filtered(base, "A", "docs/revision", root=root)
 
+    open_now = open_lineage_records()
+    # *[2027-01-01, `TD-2553`]* Un registro que en `base` estaba ABIERTO hasta su certificación y hoy está cerrado no
+    # fue reescrito: fue **cerrado al certificarse**, que es para lo que esa clase existe. Se separa en su propia
+    # categoría, que no es una falla, y sólo cuenta como tal si hoy está efectivamente cerrado; si siguiera abierto
+    # cae donde siempre, en `open_lineage_records_that_moved`.
+    open_at_base = open_lineage_records_at(base, root=root)
+    closed_by_certification = {name for name in changed_revision
+                               if name.rsplit("/", 1)[-1] in open_at_base
+                               and name.rsplit("/", 1)[-1] not in open_now}
+
     def is_record(name):
-        return name.rsplit("/", 1)[-1] in records
+        return name.rsplit("/", 1)[-1] in records and name not in closed_by_certification
 
     return {"frozen_that_moved": sorted(_changed(base, *frozen_paths, root=root)),
             "core_paths_the_lineage_does_not_declare": sorted(set(core) - set(declared)),
@@ -120,11 +157,13 @@ def drift(base: str, *, extra_frozen: tuple = (), declared: set | None = None,
             "sealed_records_rewritten": sorted(name for name in changed_revision if is_record(name)),
             "sealed_records_deleted": sorted(gone),
             "sealed_records_added": sorted(name for name in added if is_record(name)),
+            "lineage_records_closed_by_certification": sorted(closed_by_certification),
             "open_lineage_records_that_moved": sorted(name for name in changed_revision
-                                                      if name.rsplit("/", 1)[-1] in open_lineage_records()),
+                                                      if name.rsplit("/", 1)[-1] in open_now),
             "revision_paths_that_are_not_sealed_records": sorted(
                 name for name in changed_revision
-                if not is_record(name) and name.rsplit("/", 1)[-1] not in open_lineage_records())}
+                if not is_record(name) and name.rsplit("/", 1)[-1] not in open_now
+                and name not in closed_by_certification)}
 
 
 def problems(base: str, **kwargs) -> list:
@@ -162,6 +201,43 @@ def test_a3_control_positivo_un_registro_sellado_reescrito_se_senala():
     assert not_records, "sin archivos no-registro movidos el control no mide nada"
     name = not_records[0].rsplit("/", 1)[-1]
     assert problems(_A_REAL_BASE, records=sealed_records() | {name}) == [not_records[0]]
+
+
+def test_a3b_cerrar_un_registro_de_linaje_al_certificarlo_no_es_reescribirlo_y_el_control_muerde():
+    """*[2027-01-01, `TD-2553`]* El control de la exención nueva, en sus tres direcciones y sobre el árbol real.
+
+    Qué exime: un registro que en `base` el índice declaraba ABIERTO hasta su certificación y que hoy está cerrado.
+    Eso es lo que pasa al certificarse una enmienda, y el índice tiene esa clase justamente para permitirlo.
+
+    Qué NO exime, que es lo que el control demuestra: (1) un registro que en `base` ya estaba cerrado sigue contando
+    como reescrito --se mide quitando el archivo del conjunto abierto en `base`, que es exactamente el caso de
+    «estaba cerrado»--; (2) un registro que sigue abierto hoy no entra en esta categoría, sino en la de siempre; y
+    (3) si el índice de `base` no se puede leer, la exención no exime nada.
+    """
+    import pytest
+    base = _A_REAL_BASE
+    found = drift(base)
+    cerrados = found["lineage_records_closed_by_certification"]
+    if not cerrados:
+        pytest.skip("en este rango no se certificó ninguna enmienda: no hay nada que eximir")
+    assert problems(base) == [], found
+    # (1) si ese archivo NO hubiera estado abierto en `base`, sería una reescritura y la regla lo nombraría.
+    nombre = cerrados[0].rsplit("/", 1)[-1]
+    sin_la_apertura = open_lineage_records_at(base) - {nombre}
+    import unittest.mock as mock
+    with mock.patch(f"{__name__}.open_lineage_records_at", lambda *a, **k: sin_la_apertura):
+        vuelto = drift(base)
+        assert cerrados[0] in vuelto["sealed_records_rewritten"], vuelto
+        assert cerrados[0] in problems(base)
+        assert vuelto["lineage_records_closed_by_certification"] == []
+    # (2) un registro que sigue ABIERTO hoy no cae aquí: cae donde siempre, y eso no es una falla.
+    for name in found["open_lineage_records_that_moved"]:
+        assert name not in cerrados
+    # (3) con el índice de `base` ilegible la exención no exime: la regla vuelve a lo de antes de la reparación.
+    with mock.patch(f"{__name__}.open_lineage_records_at", lambda *a, **k: set()):
+        crudo = drift(base)
+        assert crudo["lineage_records_closed_by_certification"] == []
+        assert cerrados[0] in crudo["sealed_records_rewritten"]
 
 
 def test_a4_la_regla_falla_cerrado_si_el_linaje_o_el_indice_estuvieran_vacios():

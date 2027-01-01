@@ -238,7 +238,16 @@ def test_e1_no_sealed_module_was_edited_and_no_record_was_emitted():
                              cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
     assert changed == [], changed
     assert scope.problems(BASE) == [], scope.drift(BASE)
-    added = subprocess.run(["git", "status", "--porcelain", "docs/revision"],
+    # *[2027-01-01, `TD-2554`: **quinta** vez que una guarda de «esta etapa no emitió ningún registro» envejece, y la
+    # primera de esta forma. `git status --porcelain docs/revision` no mide la etapa: mide el **árbol de trabajo de
+    # quien corre la prueba**, así que cualquier otra línea con un registro a medio sellar la pone roja, y la etapa
+    # que la escribió no tiene nada que ver. Hoy la pone roja la certificación de la octava enmienda, que cerró
+    # `PHASE2_AMENDMENT_8.json` y su entrada del índice con autorización expresa.
+    #
+    # Lo que la prueba afirma --que ESTA etapa no emitió ningún registro-- se mide donde se puede medir: en el rango
+    # propio e inmutable de la etapa, igual que la aserción de arriba. Muerde igual, y no caduca: si la etapa hubiera
+    # sellado un registro, ahí estaría.]*
+    added = subprocess.run(["git", "diff", "--name-only", "--diff-filter=A", BASE, STAGE_HEAD, "--", "docs/revision"],
                            cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
     assert added == [], added
 

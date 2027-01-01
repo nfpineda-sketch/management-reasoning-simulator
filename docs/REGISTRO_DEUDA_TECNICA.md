@@ -18940,3 +18940,140 @@ lee. Eso es lo que hace válida la comparación del texto.
 **Qué lo cerraría.** Que el arnés de página admita fijar la semilla y el identificador del encuentro, como ya fija
 el caso. No se hace aquí porque `test_phase3_pair_page` es el arnés de página compartido de varias líneas y
 cambiarle la firma es suyo; queda nombrado con la medición y con el método que sí sostiene la afirmación.
+## `TD-2550` · La certificación de la octava dejó rojas **trece** guardas, no catorce, y tres de las catorce nombradas pasaban
+
+**Estado: cerrada en lo ejecutable; queda la nota de proceso.**
+
+El apartado 4 del mandato del 2026-12-31 autorizó la certificación técnica de la octava enmienda (corrida
+`53053992665` sobre el candidato `27cb445e`: 22 046 pruebas, 0 fallas, 0 errores, 0 omisiones por configuración,
+56/56 regresiones). Certificar un miembro del linaje **invierte la premisa** de toda guarda que midiera el árbol
+mientras la octava era `CANDIDATE`, y eso es lo que pasó.
+
+Qué se midió, y en qué se apartó del diagnóstico de partida:
+
+* De las **catorce** pruebas que el encargo listaba como rojas, **once** lo estaban. Tres pasaban ya:
+  `test_clean_certification_run::test_g3`, `test_eighth_certification_requirements::test_g2` y `::test_i2`. Las tres
+  miran el índice de registros sellados, y el índice estaba consistente: `historical_records.index_problems()` daba
+  `[]` antes de tocar nada.
+* El radio real era **mayor** que las dos metapruebas: los **trece** controles negativos del linaje viven en **ocho**
+  archivos, y a ellos se sumaban `test_authority_halted_by_candidate_lineage::test_a3` y
+  `test_phase12_gi_matrix::test_h4`, que medían el documento publicado.
+* Ninguna de las trece se borró ni se desactivó. Cada una se **invirtió** para medir la conducta nueva y protege lo
+  mismo que protegía, y cada inversión recibió un **control** que la pone roja si la conducta nueva se falsifica.
+
+Lo que queda, y no es de código: una promoción de linaje es un cambio de premisa global, y hoy no hay ninguna lista
+derivada del árbol que diga qué guardas dependen de que un miembro sea `CANDIDATE`. Se encontraron buscando a mano
+(`core_lineage_ok`, `successor_status`, `CoreLineageNotCertified`, `ra.gate(`) sobre 65 archivos. Una pieza que
+derivara esa lista —como `test_clean_certification_run_analysis.NEGATIVE_CONTROLS` deriva los trece controles— haría
+la próxima promoción medible en vez de exploratoria. No se escribe aquí porque el encargo son las catorce rojas.
+
+### `TD-2551` · El integrador reescribió el índice entero y le quitó su propio `entries_digest`
+
+**Estado: cerrada.**
+
+El diff heredado de `docs/revision/HISTORICAL_RECORD_INDEX.json` reformateaba el archivo **entero** —de sangría de uno
+a sangría de dos, con las llaves reordenadas— y, por el camino, **eliminaba** el campo `entries_digest` del propio
+índice. Los digestos se computan sobre el JSON ya parseado, así que el reformateo no movía ninguna huella; lo que
+movía era la posibilidad de **revisar** el cambio: 1793 líneas tocadas para dos modificaciones reales.
+
+Reconstruido desde `27cb445e` conservando el formato y el orden, el diff queda en **9 líneas añadidas y 2 quitadas**,
+y son exactamente las tres cosas que pasaron: la entrada de la octava cierra de
+`LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED` a `LINEAGE_RECORD` con su `file_sha256`, entra el tercer sucesor del registro de
+requisitos, y el `entries_digest` del índice se recomputa (`b7cc11e8…` → `79888ae1…`). `legacy_entries_digest` no se
+movió e `index_problems()` sigue vacío.
+
+Defecto asociado, también cerrado: `test_phase3_historical_record_versioning.ALL_ENTRIES_DIGEST` seguía fijado en el
+valor de antes de la certificación, de modo que la prueba que compara el digesto fijado con el computado estaba roja
+**fuera** de las catorce listadas, igual que `test_phase5_measured.py`. El pin nuevo va con el censo de qué entró,
+entrada por entrada.
+
+### `TD-2552` · «3 / 17 gobernados» no es integración efectiva, y el generador no sabía decirlo
+
+**Estado: cerrada la presentación; la pregunta de fondo queda medida y declarada.**
+
+Al certificarse la octava, el generador de `docs/PHASE12_GI_EFFECTIVE_MATRIX.md` movió una cifra del mandato de
+**0 / 17** a **3 / 17** y escribió una frase que se contradice a sí misma —«La cifra honesta de la sala es **3 / 17**,
+no 3 / 17»— con la condición que faltaba como **cadena vacía**. Dos cosas distintas:
+
+1. **Defecto de presentación**, reparado: `the_authority_gate_today()` suponía que al menos una condición fallaría
+   siempre, y cuando no falla ninguna interpolaba `` en vez de decirlo. Ahora lo dice
+   (`_the_conditions_or_none` devuelve «**ninguna: las diez se cumplen**»), con su control —`test_d5`— que pone roja
+   la prueba si la lista vacía vuelve a interpolarse.
+2. **La cifra**, medida y no ajustada. El apartado 33 del mandato prohíbe actualizar las referencias históricas sin
+   evidencia de integración efectiva, así que se midió el encuentro campo por campo: **los 17 campos que el residente
+   ve vienen del motor heredado** (`LEGACY_ENGINE`, `LEGACY_FAMILY_ENGINE`) y **ninguno** del núcleo común. En el
+   proceso con que corre la aplicación la compuerta de autoridad **no concede**: le faltan `approved_snapshot`,
+   `authority_flag`, `environment` y `explicit_development_grant`, que son las cuatro banderas del entorno de
+   desarrollo, y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`. El 3 / 17 es el cómputo **hipotético** «si alguien
+   pusiera las diez banderas», y el documento lo dice con esas palabras, en la prosa y en la tabla, en una fila
+   aparte. La cifra efectiva sigue siendo **0 / 17**, y no se tocó ninguna bandera ni ninguna concesión para moverla.
+
+### `TD-2553` · Cerrar un registro de linaje al certificarlo se leía como **reescribirlo**
+
+**Estado: cerrada, con su control.**
+
+`test_stage_scope.drift()` comparaba un diff que empieza en una base con el índice de registros sellados **de hoy**.
+Mientras nadie certificara nada, las dos lecturas coincidían. Al certificarse la octava enmienda dejaron de coincidir:
+su registro pasa de `LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED` a `LINEAGE_RECORD` en el **mismo** cambio que escribe su
+bloque de certificación, de modo que el índice de hoy ya no lo declara abierto y sus bytes movidos se leían como
+`sealed_records_rewritten` —la categoría que sí es una falla—. La prohibición que eso afirmaba violar es justo la que
+esa clase del índice existe para permitir.
+
+Reparado leyendo también el índice **tal como estaba en la base** (`open_lineage_records_at`): un registro que allí
+estaba abierto y hoy está cerrado es un **cierre por certificación**, categoría propia y no una falla. No afloja nada:
+uno que ya estaba cerrado en la base sigue contando como reescrito, uno que sigue abierto cae donde siempre, y si el
+índice de la base no se puede leer la exención no exime nada. El control `test_stage_scope::test_a3b` demuestra las
+tres direcciones sobre el árbol real.
+
+Sin esto, dos guardas de «esta etapa no tocó nada sellado» señalaban como propia la certificación de otra línea
+(`test_transitional_retirement::test_e1`, `test_laboratory_write_site::test_e1`).
+
+### `TD-2554` · Quinta vez que una guarda de «esta línea no tocó X» envejece, y la primera sobre el árbol de trabajo
+
+**Estado: cerrada para esta guarda.**
+
+`test_laboratory_write_site::test_e1` medía `git status --porcelain docs/revision == []`. Eso no mide la etapa que la
+escribió: mide el **árbol de trabajo de quien corre la prueba**. Cualquier otra línea con un registro a medio sellar la
+pone roja, y hoy la ponía roja la certificación de la octava. Es la misma clase que `TD-764`, `TD-891`, `TD-1050` y
+`TD-2502`, con una variante nueva: las cuatro anteriores diffeaban contra el árbol de hoy; ésta no diffea, mira el
+estado sin commitear.
+
+Reparada con la forma del **rango propio** que la aserción de al lado ya usaba
+(`git diff --diff-filter=A BASE STAGE_HEAD -- docs/revision`): si la etapa hubiera sellado un registro, ahí estaría.
+Queda nombrado, como en `TD-2502`, que la pieza del rango propio sigue copiándose en cada arnés en vez de vivir en
+`test_stage_scope`.
+
+### `TD-2555` · El paquete de revisión clínica humana se regeneró **otra vez** sin volver a sellar su registro
+
+**Estado: cerrada con un sucesor (`V4`); la nota de proceso queda.**
+
+`docs/revision/PHASE13_HUMAN_REVIEW_PACKAGE_V3.json` fija el documento que describe por su `document_sha256`. Al
+certificarse la octava enmienda el documento se regeneró y el pin quedó describiendo un texto que ya no existe: es la
+**misma** causa que abrió la V3 (`TD-2406`), y es la segunda vez.
+
+El cambio **no es cosmético**: una clase entera de limitación, `THE_CANDIDATE_IS_NOT_A_CERTIFIED_MEMBER_TODAY`, que
+acompañaba a las 18 trayectorias del opioide, **desaparece** del paquete que una persona docente leería, y el estado
+del candidato en el linaje pasa de `CANDIDATE` a `CERTIFIED`. Lo que **no** cambia, y sigue en las 18, es
+`THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`: esas trayectorias se corrieron de verdad con la compuerta
+rechazando, y certificar después no borra cómo corrieron.
+
+Cerrado sellando la **V4**, que nombra a la V3, dice por qué y vuelve a fijar el documento de hoy; la V1, la V2 y la V3
+siguen donde están, byte por byte. Ninguna revisión humana se registró: sigue sin ocurrir ninguna.
+
+**Lo que queda, y no es de código:** nada obliga a que regenerar un documento re-selle el registro que lo fija. Las dos
+veces se detectó porque `test_i4` es roja, que es tarde pero funciona; lo que lo cerraría es que el escritor del
+documento y el del registro fueran un solo acto. No se hace aquí porque son dos capas con dueños distintos.
+
+### `TD-2556` · El paquete de trayectorias guardaba el estado del candidato y la certificación lo movió
+
+**Estado: cerrada con un sucesor (`V3`).**
+
+`docs/revision/PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json` guarda, por cada una de sus 23 trayectorias, el estado del
+candidato en el linaje (`candidate_certification_at_lineage`) y la limitación que de ahí sale. Al certificarse la
+octava, el constructor de hoy dejó de producir lo que la V2 guarda —con el **mismo** código generador, que es la rama
+estricta de su propia guarda—. El contrato lo llama sucesión y no corrección.
+
+Sellada la **V3** con el estado de hoy, con su `ANTECESOR_WHY` y con el digesto repinchado en `trajectory_package/pin.py`,
+que vive fuera de la huella del código generador justamente para esto. Las mismas 23 trayectorias, las mismas
+representaciones vivas, ninguna trayectoria regenerada, ningún digesto histórico recalculado y ninguna autoridad
+ampliada. La V1 y la V2 siguen donde están, byte por byte.

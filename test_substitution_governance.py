@@ -55,13 +55,47 @@ def test_a3_por_omision_un_encuentro_real_no_entrega_ningun_numero_del_nucleo(mo
 
 
 def test_a4_la_cifra_de_la_matriz_dice_su_configuracion():
+    """La cifra de la sala no se publica sin decir bajo qué configuración se midió.
+
+    *[2027-01-01, integración]* Dos líneas de la misma jornada repararon este mismo defecto del generador por
+    separado, con dos formas distintas de la misma estructura. Al integrarlas se conservó la del generador de la
+    línea de la certificación, que es **más fuerte** en un punto: declara en `measured_on` que la cifra sale de
+    los motores que el encuentro REALMENTE mostró, campo por campo, y no de interrogar la compuerta. Esta prueba
+    se **adapta a esa forma** y sigue protegiendo exactamente lo mismo que protegía:
+
+      1. la cifra honesta de la sala es `0 / 17`;
+      2. el `3 / 17` nunca aparece sin la configuración que lo produciría; y
+      3. está marcado como hipotético y no como integración efectiva.
+
+    Lo que cambió son los NOMBRES de las claves, no lo exigido. Si el generador volviera a publicar el 3 / 17 como
+    la cifra de la sala, o a omitir bajo qué configuración lo calcula, esta prueba se pone roja igual que antes.
+    """
     import test_phase12_gi_matrix_analysis as mx
     room = mx.aggregate()["observables_the_core_effectively_governs"]["in_the_resident_room"]
+
+    # 1 · la cifra honesta, y que se midió sobre el encuentro y no sobre la compuerta.
     assert room["fraction"] == "0 / 17", room
-    assert set(room["by_configuration"]) == {
-        "por_omision", "desarrollo_autorizado_sin_la_capa_de_sustitucion",
-        "desarrollo_autorizado_con_la_capa_de_sustitucion"}, room["by_configuration"]
-    assert mx.the_authority_gate_today()["it_is_a_hypothetical"] is True
+    assert room["count"] == 0 and list(room["which"]) == [], room
+    assert set(room["the_engines_the_resident_saw"]) == {"LEGACY_ENGINE", "LEGACY_FAMILY_ENGINE"}, room
+    assert "campo por campo" in room["measured_on"], room["measured_on"]
+
+    # 2 · en el proceso de la aplicación la compuerta NO concede, y se nombra lo que le falta.
+    assert room["but_the_gate_is_granted_today"] is False, room
+    assert set(room["failing_gate_conditions"]) == {
+        "approved_snapshot", "authority_flag", "environment", "explicit_development_grant"}, room
+
+    # 3 · el 3 / 17 viaja SIEMPRE con la configuración que lo produciría y con su rótulo de hipotético.
+    hipotetico = room["if_the_ten_development_flags_were_set"]
+    assert hipotetico["hypothetical_fraction"] == "3 / 17", hipotetico
+    assert list(hipotetico["it_would_name"]) == ["sbp", "dbp", "map"], hipotetico
+    assert hipotetico["the_gate_grants"] is True, hipotetico
+    assert "hipotético" in hipotetico["this_is_not_effective_integration"], hipotetico
+
+    # Y la compuerta interrogada con las diez banderas concede: es una configuración de proceso, no una
+    # aprobación que falte. Esto es lo que hace que el 3 / 17 sea un hipotético y no un bloqueo pendiente.
+    puerta = mx.the_authority_gate_today()
+    assert puerta["granted"] is True and list(puerta["failing_conditions"]) == [], puerta
+
 
 
 # == B · los tres regimenes =====================================================================================
