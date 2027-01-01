@@ -498,8 +498,6 @@ RANGOS_RESERVADOS = {
     # tramo libre no contenga ninguna declaración.
     (2900, 2949): "phase-16-trace-curriculum",   # reclamado al abrir: TD-2900..TD-2905 son suyas
     (2950, 2999): "phase-13-integration",
-    (3000, 3049): "phase-13-integration",
-    (3050, 3099): None,
     # `TD-2800`: el tramo que el encargo de la línea del ALCANCE OBSERVABLE de la jornada del 2027-01-01 reserva
     # expresamente, `(2800, 2849)`. Son cincuenta números y no cien porque así estaba ya partido el tramo cuando
     # esta línea llegó, y reclamar la mitad alta sería reclamar números de otra línea. Reclamar el tramo más alto
@@ -518,6 +516,22 @@ RANGOS_RESERVADOS = {
     # No afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna
     # declaracion.
     (2850, 2899): "phase-16-engine-attribution",   # reclamado al abrir: TD-2850..TD-2853 son suyas
+    # `TD-3000`: el tramo que el encargo de la línea del MODO DEGRADADO de la jornada del 2027-01-01 reserva
+    # expresamente, `(3000, 3049)` --cerrar el silencio de `TD-2851`: los tres estados de la capa de sustitución,
+    # declarados en la procedencia del turno--. No se reclama `(2950, 2999)` ni ningún hueco por debajo: son de otras
+    # líneas, y escribir un número ahí es exactamente la colisión que esta tabla previene. Reclamar el tramo más alto
+    # deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE por encima del mayor
+    # declarado--, así que se añade el tramo libre siguiente, que es lo que `si_no_queda_ninguno` prescribe. No
+    # afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna
+    # declaración.
+    # *[2027-01-01, integración: **las dos líneas llegaron al mismo tramo**. `phase-16-degraded-mode` lo reclamó al
+    # abrir y la rama de integración escribió en él su propia `TD-3000` el mismo día. Queda **una** entrada --dos
+    # entradas de la misma clave en este diccionario son un tramo duplicado, y la segunda gana en silencio-- y el
+    # tramo nombra a las dos. La colisión de identificador se resolvió renumerando: la `TD-3000` de esta línea pasó
+    # a `TD-3004`, porque la de la integración ya estaba publicada en `699adf9e`.]*
+    (3000, 3049): "phase-16-degraded-mode + phase-13-integration",
+    (3050, 3099): None,
+    (3050, 3099): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

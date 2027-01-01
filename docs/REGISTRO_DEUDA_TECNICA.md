@@ -20008,8 +20008,10 @@ decisión docente y de metodología. Aquí se mide y se deja dicho.
 
 ### `TD-2851` · La sustitución no tiene modo degradado, y sus dos modos de fallo son **silenciosos**
 
-**Estado: abierta · los dos modos medidos en los dos casos de GI; ninguno reparado, y repararlos toca la capa de
-sustitución y la semántica de la detención, que son decisiones de diseño.**
+**Estado: abierta · los dos modos siguen sin reparar y qué debe PASAR en cada uno sigue siendo decisión docente. Lo
+que el 2027-01-01 se cerró es el **silencio**: los tres estados están declarados, la procedencia del turno los lleva y
+un campo congelado ya no se atribuye al motor heredado (`docs/PHASE16_DEGRADED_MODE.md`, `TD-3000` a `TD-3002`). El
+encuentro sigue haciendo exactamente lo que hacía en los dos modos.**
 
 La capa de sustitución (`substitution_site/`) demuestra que el motor heredado dejó de gobernar la presión **mientras
 la autoridad de desarrollo está viva**. Medido con dos rompedores opuestos, lo que pasa cuando no lo está son dos
@@ -20017,8 +20019,10 @@ cosas distintas, y ninguna se dice en la pantalla:
 
 1. **La autoridad se detiene → el motor heredado vuelve a gobernar en medio del encuentro.** Basta **un** observable
    absurdo. Con `pulse_present = False` la autoridad se detiene, no compromete **ningún** minuto, y las escrituras
-   heredadas rechazadas caen de **138 a 60**: la capa deja de rechazar (`substitution_site.resolve` devuelve
-   `MODE_OFF` con `SITE_HALTED`). La presión que el residente lee al final pasa de **112/69 a 104/63** en
+   heredadas rechazadas caen de **138 a 6**: la capa deja de rechazar (`substitution_site.resolve` devuelve
+   `MODE_OFF` con `SITE_HALTED`). *[2027-01-01, `TD-3001`: esta línea decía **60**, y el 60 era un artefacto de la
+   medición —el informe de un solo turno contado diez veces, porque un turno sin capa no publicaba el suyo—. La
+   cifra real es 6 y el hallazgo no cambia.]* La presión que el residente lee al final pasa de **112/69 a 104/63** en
    `gi_bleed_57m`. El encuentro sigue mostrando una presión; lo que cambió, sin decirlo, es **quién la calcula**.
    Y no hace falta un rompedor para llegar ahí: una orden de norepinefrina en esta configuración detiene la
    autoridad igual (`TD-2852`).
@@ -20034,6 +20038,12 @@ de los tres estados está en curso —sustituyendo, devuelta al heredado por det
 la procedencia del valor lo lleve. Eso es una ampliación del contrato de la capa y de lo que el registro guarda del
 turno, y toca además qué significa una detención para un encuentro, que es una decisión docente ya abierta. El
 mandato de esta línea es **sólo medir**: se mide y se deja dicho.
+
+*[2027-01-01, `TD-3000`: la primera mitad de ese párrafo está hecha y medida. La capa declara
+`GOVERNING`, `STOPPED` y `NO_CORE_VALUE` —más `NO_MINUTE_DUE` y `NOT_INSTALLED_STATE`, que no son degradaciones— en
+cada turno, con su razón, y `physiology_view` los lee. La segunda mitad —qué significa una detención para un
+encuentro, y por tanto si el encuentro se detiene, si el residente ve un aviso o si hay un retroceso declarado al
+motor heredado— **sigue abierta y sin tocar**, con la medición al lado en `docs/PHASE16_DEGRADED_MODE.md` §7.]*
 
 ### `TD-2852` · En la configuración del experimento de presión, la norepinefrina detiene la autoridad y el encuentro no continúa
 
@@ -20146,3 +20156,92 @@ desde la integración del techo.
 
 **Criterio de retiro:** cerrada. Un literal escrito donde iba una lectura es la clase, y sigue abierta: `TD-2801`
 cerró el del generador de la matriz, éste el de su prueba, y nadie ha barrido el árbol buscando más.
+### `TD-3004` · El modo degradado está declarado; qué debe **pasar** en él sigue sin decidir
+
+*[2027-01-01, integración: abierta como `TD-3000` por `phase-16-degraded-mode` y **renumerada** al integrar, porque la rama de integración ya había publicado otra `TD-3000` en `699adf9e`. Dos líneas de la misma jornada llegaron al mismo tramo; el contenido no cambió.]*
+
+**Estado: abierta · la mitad observable de `TD-2851` está hecha y medida; la mitad de diseño no se tocó y es
+decisión docente.**
+
+Medido sobre encuentros reales con los rompedores que ya existían (`test_degraded_mode.py`, 37 pruebas,
+`docs/PHASE16_DEGRADED_MODE.md`): la capa de sustitución declara en cada turno cuál de los estados está en curso, la
+procedencia del turno lo lleva y un campo que nadie produjo deja de atribuirse al motor heredado. Con la autoridad
+sana el estado es `GOVERNING` en **10 / 10** turnos y **0** se declaran degradados; con el centinela del pulso,
+**9 de 10** declaran `STOPPED`; con el núcleo mudo, **9 de 10** declaran `NO_CORE_VALUE` y nombran `sbp`, `dbp` y
+`map` como campos que nadie produjo.
+
+**Lo que NO se decidió, y es lo que queda aquí:** si el encuentro debe detenerse cuando la autoridad se detiene
+—hoy **no** se detiene y la presión final pasa de 114/70 a 104/63—; si el residente debe ver algo —hoy **no** ve
+nada, y esta etapa no añade ninguna etiqueta—; si debe haber un retroceso **declarado** al motor heredado —hoy el
+retroceso ocurre de hecho y ahora queda declarado en el registro, que no es lo mismo que decidido—; y qué debe pasar
+cuando el núcleo no produce valor —hoy el campo se congela en el valor de la llegada durante 45 minutos—. Las cuatro
+dependen de una quinta: qué significa una detención para un encuentro.
+
+**Criterio de retiro:** una decisión docente que fije qué pasa en cada uno de los dos modos, registrada en el Decision
+File. Declarar el estado no la adelanta y no la sustituye.
+
+### `TD-3001` · La cifra «138 → 60» de `TD-2851` era el informe de un turno contado diez veces
+
+**Estado: cerrada el 2027-01-01 · reparada la causa y corregida la cifra en los dos sitios que la publicaban.**
+
+**Qué pasaba.** Cuando la autoridad se detiene, `substitution_site.resolve` deja de conceder el dominio y
+`runtime_authority.authority_turn` devolvía el turno de siempre, de modo que `substitution_site.publish` **no
+corría**. La página conservaba entonces el informe del último turno en el que la capa **sí** estaba instalada, y los
+diez turnos del brazo del centinela leían ese mismo informe: los diez decían `legacy_writes_refused = 6` —de ahí el
+60, que es `6 × 10`— y, peor, los diez seguían diciendo que el dominio estaba **en propiedad** cuando ya no lo
+estaba. El registro del turno no era sólo mudo: afirmaba lo contrario de lo que pasaba.
+
+**Reparado.** Un turno en el que la capa no se instala **porque la autoridad se detuvo** se publica ahora. Medido: la
+serie por turno es `[6, 0, 0, 0, 0, 0, 0, 0, 0, 0]`, el total es **6**, y la propiedad sólo se afirma mientras la capa
+está instalada. Con la bandera de la capa apagada no se publica nada y `authority_turn` devuelve el objeto que siempre
+devolvió, lo que se mide en las dos direcciones, con un almacén que revienta al consultarlo incluido.
+
+**Criterio de retiro:** cerrada. Las dos publicaciones de la cifra —`docs/PHASE16_ENGINE_ATTRIBUTION.md` §4.2 y el
+punto 1 de `TD-2851`— llevan la corrección con su razón, y la prueba que comprueba las cifras de cabecera de ese
+documento contra la medición sigue construyéndolas desde el resultado medido.
+
+### `TD-3002` · La detención **después** de gobernar no es alcanzable por la página, así que la rama que nombra el minuto no se mide en un encuentro
+
+**Estado: abierta · medida y declarada; no es un defecto de la capa sino de lo que esta configuración permite.**
+
+El estado `STOPPED` nombra el último minuto que la autoridad gobernó, leído del ancla de procedencia durable. Medido,
+en un encuentro real eso **no ocurre nunca hoy**: la única detención posterior a un compromiso real que esta
+configuración permite es la orden de norepinefrina que `TD-2852` ya midió como acción no soportada, y esa detención
+**termina el encuentro** —la página deja de ofrecer el área de texto de las órdenes—, de modo que no hay ningún turno
+posterior que pueda declarar `STOPPED`. La otra detención, la del centinela del pulso, ocurre **antes** del primer
+compromiso, así que su `STOPPED` dice que el encuentro no llegó a tener ningún minuto gobernado.
+
+La rama que nombra el minuto se ejercita con el ancla que el **escritor real**
+(`runtime_authority_session.advance_anchor`) produce sobre el punto y el minuto que la medición de la página dejó, y
+se dice que **eso no es un encuentro**. Medirla en uno exigiría una detención posterior a un compromiso que no
+terminase el encuentro, y hoy no existe ninguna: cuál debería existir —y si la de `TD-2852` debería terminar el
+encuentro— es parte de la decisión docente de `TD-3000`.
+
+**Criterio de retiro:** que exista una detención posterior a un compromiso real tras la cual el encuentro continúe, y
+que el brazo correspondiente la mida en la página.
+
+### `TD-3003` · **cerrada al integrar** · Una prueba de la gobernanza de la sustitución exige un motor que otra línea de la misma jornada **borró**
+
+*[2027-01-01, integración: **ya estaba reparada antes de este merge.** La rama de integración la halló por su cuenta leyendo la confirmación `53133556665` --era la única falla del fragmento 0-- y la cerró en `699adf9e` como su propia `TD-3000`, exigiendo **exactamente un** motor leído del módulo, con control negativo de que la cadena `"LEGACY_ENGINE"` no vuelva. Las dos líneas midieron lo mismo por separado y coincidieron: el nombre no es un motor. Queda registrada porque la medición independiente vale, no porque falte trabajo.]*
+
+**Estado: abierta · roja **anterior** a esta línea, reproducida en la cabeza base y declarada sin reparar, porque el
+archivo es de otra línea.**
+
+`test_substitution_governance.py::test_a4_la_cifra_de_la_matriz_dice_su_configuracion` exige que los motores que el
+residente vio sean `{"LEGACY_ENGINE", "LEGACY_FAMILY_ENGINE"}`, y hoy son `{"LEGACY_FAMILY_ENGINE"}` a secas. La
+razón está escrita en el propio generador: `TD-2801` quitó de `test_phase12_gi_matrix_analysis.what_the_user_sees`
+la tabla que contestaba `"LEGACY_ENGINE"` por los catorce campos que la vista no sabía atribuir —un nombre que **no
+es un motor de este repositorio**— y ahora se le pregunta a la vista por todos. El conjunto pasó de dos nombres, uno
+inexistente, a uno real. La prueba que los enumeraba quedó afirmando el estado anterior.
+
+**Medido, no supuesto.** La misma prueba falla igual en un árbol limpio de la cabeza base `db190b8c`, sin ninguno de
+los cambios de esta línea: `1 failed in 56.18s`, con el mismo `Extra items in the right set: 'LEGACY_ENGINE'`. Dos
+líneas de la misma jornada, integradas por separado: una reparó el generador y la otra enumeró su salida.
+
+**No se repara aquí, y por qué.** El archivo es de la línea de la gobernanza de la sustitución y la reparación es de
+una línea —quitar del conjunto el nombre que ya no existe—, pero cambiarlo desde esta rama sería editar la prueba de
+otra línea en una rama que no es la suya. Los tres puntos que su propia documentación dice proteger —la cifra honesta
+`0 / 17`, que el `3 / 17` no aparezca sin su configuración, y que esté marcado como hipotético— **no dependen** del
+nombre del motor y siguen verdes.
+
+**Criterio de retiro:** que la prueba exija `{"LEGACY_FAMILY_ENGINE"}`, que es lo que el generador reparado produce.

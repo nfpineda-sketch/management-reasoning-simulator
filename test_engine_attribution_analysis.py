@@ -292,13 +292,30 @@ def walk(monkeypatch: Any, store: Any, *, case: str = CASES[0], mode: str | None
 
 
 def _turn(at: Any, label: str, sub: Any) -> dict:
-    """Lo que el encuentro tiene al cerrar este turno: el observable entero, los laboratorios y el informe del turno."""
+    """Lo que el encuentro tiene al cerrar este turno: el observable entero, los laboratorios y el informe del turno.
+
+    P16-DEG (`TD-2851`): tambien el ESTADO DE GOBIERNO que la capa declara de ese turno, y el minuto hasta el que la
+    autoridad goberno, leidos del mismo informe. Se anotan aqui, en el unico sitio que ya abre los encuentros, para
+    que los cuatro rompedores de esta capa sirvan sin escribir otros: el modo degradado se mide con ellos.
+    """
+    import physiology_view as pv
     state = at.session_state["state"]
     report = sub.report_of(at.session_state)
     return {"step": label, "minute": int(state.get("sim_time", 0) or 0),
             "observable": _plain(state.get("observable")),
             "labs": _labs(state),
             "verdict": (report or {}).get("verdict"),
+            # P16-DEG: lo que la PROCEDENCIA contesta de cada campo del dominio en este punto, preguntado a la vista
+            # que un lector usa de verdad. Es donde se comprueba que un valor congelado deja de atribuirse al motor
+            # heredado: la vista lo lee del mismo informe, no de una etiqueta.
+            "view_verdict": {field: pv.governance_of(state, field, report=report)["verdict"] for field in DOMAIN},
+            "governance_state": (report or {}).get("governance_state"),
+            "governance_why": (report or {}).get("governance_why"),
+            "degraded": (report or {}).get("degraded"),
+            "governed_until": (report or {}).get("last_minute_the_authority_governed"),
+            "fields_no_engine_produced": tuple(
+                (report or {}).get("fields_no_engine_produced_in_this_minute") or ()),
+            "owned": bool(((report or {}).get("ownership") or {}).get("granted")),
             "legacy_writes_refused": (report or {}).get("legacy_writes_refused"),
             "refusal_sites": tuple(sorted({str(row.get("written_from", "")).rsplit(":", 1)[0]
                                            for row in ((report or {}).get("refused") or ())} - {""}))}

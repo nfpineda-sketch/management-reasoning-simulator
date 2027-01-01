@@ -115,6 +115,42 @@ LEGACY_LEAKED = "LEGACY_VALUE_LEAKED_INTO_A_TRANSFERRED_DOMAIN"
 NOT_INSTALLED = "NOT_INSTALLED"
 VERDICTS = (CORE_GOVERNED, CARRIED, WITHHELD_ABSENT, LEGACY_LEAKED, NOT_INSTALLED)
 
+# =================================================================================================================
+# 2.1 · P16-DEG (`TD-2851`): el MODO DEGRADADO declarado, que antes era un silencio
+# =================================================================================================================
+# POR QUE EXISTE. `docs/PHASE16_ENGINE_ATTRIBUTION.md` §4.2 midio, con dos rompedores opuestos, que esta capa tenia
+# dos modos de fallo y que ninguno se decia en ninguna parte:
+#
+# * la autoridad se DETIENE a mitad de encuentro y el motor heredado vuelve a gobernar el dominio, sin que nada lo
+#   diga --el encuentro sigue mostrando una presion, y lo que cambio es QUIEN la calcula--;
+# * el nucleo CALLA (no produce valor para el minuto) y la capa sigue rechazando la escritura heredada, de modo que
+#   el campo no desaparece ni vuelve al heredado: se queda QUIETO en el valor de la llegada, que se lee como un
+#   paciente estable.
+#
+# QUE HACE ESTA SECCION, Y QUE NO. Declara cual de los estados esta en curso en CADA turno y lo pone en la
+# procedencia del turno. **No decide que debe pasar** en ninguno de los dos: si el encuentro se detiene, si el
+# residente ve un aviso o si hay retroceso declarado al motor heredado es una decision docente que toca que
+# significa una detencion para un encuentro, y sigue abierta. Aqui no se elige ninguna magnitud, no se amplia
+# ninguna autoridad y no cambia nada de lo que el residente ve: el estado viaja en el REGISTRO.
+#
+#: La autoridad comprometio el dominio en este turno: el valor es el que ella escribio.
+GOVERNING = "THE_DEVELOPMENT_AUTHORITY_GOVERNS_THE_TRANSFERRED_DOMAIN"
+#: La autoridad se detuvo. El dominio vuelve a gobernarlo el motor heredado y el valor que se lee es el suyo.
+STOPPED = "THE_AUTHORITY_STOPPED_AND_THE_LEGACY_ENGINE_GOVERNS_THE_DOMAIN_AGAIN"
+#: El nucleo no produjo valor para este minuto y la capa siguio rechazando la escritura heredada: el campo no es una
+#: medicion de este minuto, es el valor que traia. No dice que el paciente este estable: dice que nadie lo produjo.
+NO_CORE_VALUE = "THE_CORE_PRODUCED_NO_VALUE_FOR_THIS_MINUTE_AND_THE_FIELD_IS_NOT_A_MEASUREMENT"
+#: Ningun minuto simulado paso en este turno, asi que no habia valor que producir. No es una degradacion.
+NO_MINUTE_DUE = "NO_SIMULATED_MINUTE_PASSED_IN_THIS_TURN_SO_NO_VALUE_WAS_DUE"
+#: La capa no esta instalada en este encuentro (la bandera no nombra un modo, o la autoridad nunca abrio). Es el
+#: comportamiento del cierre y de produccion, no una degradacion.
+NOT_INSTALLED_STATE = "THE_SUBSTITUTION_LAYER_IS_NOT_INSTALLED_IN_THIS_ENCOUNTER"
+#: El dominio cambio dentro del turno sin venir de la autoridad. El veredicto ya lo acusa; el estado no lo suaviza.
+LEAKED_STATE = LEGACY_LEAKED
+GOVERNANCE_STATES = (GOVERNING, STOPPED, NO_CORE_VALUE, NO_MINUTE_DUE, NOT_INSTALLED_STATE, LEAKED_STATE)
+#: Los dos estados que `TD-2851` midio como silenciosos. Son los unicos que cuentan como degradacion.
+DEGRADED_STATES = (STOPPED, NO_CORE_VALUE)
+
 #: Por que una resolucion no concedio la propiedad de ningun dominio. Nunca un silencio.
 NO_FLAG = "THE_SUBSTITUTION_FLAG_IS_NOT_SET_TO_A_MODE"
 NO_SITE = "NO_AUTHORITY_SITE_IN_THE_STORE"
@@ -130,6 +166,47 @@ def mode(environ: Mapping[str, str] | None = None) -> str:
     live = os.environ if environ is None else environ
     asked = str(live.get(FLAG, "") or "").strip().lower()
     return asked if asked in (MODE_SUBSTITUTE, MODE_WITHHELD) else MODE_OFF
+
+
+#: La clave del ANCLA de procedencia durable que un compromiso REAL de la autoridad escribe en el propio estado
+#: (`runtime_authority.PROVENANCE_ANCHOR_KEY`). Se lee POR CLAVE y no importando la capa: leer una clave de un
+#: diccionario no es un cruce, y es exactamente como la lee `physiology_view`. Es lo que permite distinguir «la
+#: autoridad DEJO de gobernar en el minuto N» de «la autoridad nunca goberno este encuentro», sin guardar ningun
+#: estado nuevo: el ancla ya es la evidencia durable que el propio encuentro dejo.
+PROVENANCE_ANCHOR_KEY = "phase3_authority_anchor"
+ANCHOR_TYPE = "phase3_authority_provenance_anchor"
+STATE_AUTHORITY_OCCURRED = "AUTHORITY_OCCURRED"
+
+
+def last_minute_the_authority_governed(state: Any) -> int | None:
+    """El ultimo minuto que un compromiso REAL de la autoridad dejo anclado en este estado, o `None`. Nunca lanza.
+
+    No verifica el digesto del ancla --eso lo hace la capa que la escribe, que esta no importa--: comprueba la
+    forma, el tipo y el estado. Cualquier otra cosa se lee como «no hay ancla», que es «no gobernó todavia».
+    """
+    try:
+        anchor = state.get(PROVENANCE_ANCHOR_KEY) if isinstance(state, Mapping) else None
+        if not isinstance(anchor, Mapping):
+            return None
+        if anchor.get("record_type") != ANCHOR_TYPE or anchor.get("authority_state") != STATE_AUTHORITY_OCCURRED:
+            return None
+        minute = anchor.get("last_authority_minute")
+        return None if isinstance(minute, bool) or not isinstance(minute, int) else int(minute)
+    except Exception:                                                # un ancla que ni siquiera se puede leer no lo es
+        return None
+
+
+def degraded_turn(turn: Any) -> bool:
+    """Si ESTE turno declara uno de los dos estados degradados de `TD-2851`. Nunca lanza.
+
+    Es la pregunta que `runtime_authority.authority_turn` hace para decidir si tiene que publicar la procedencia de
+    un turno en el que la capa no se instalo. Con la bandera apagada corta antes de tocar el almacen, de modo que la
+    ruta de produccion sigue costando lo que costaba: una consulta del entorno y el objeto de siempre.
+    """
+    try:
+        return bool(getattr(turn, "governance_state", "") in DEGRADED_STATES)
+    except Exception:                                                # pragma: no cover - una duda no publica nada
+        return False
 
 
 # =================================================================================================================
@@ -464,6 +541,13 @@ class SubstitutionTurn:
         self.withheld_at_close: tuple = ()
         self.committed_before: tuple = ()
         self._observable: OwnedObservable | None = None
+        #: P16-DEG: el reloj del encuentro al abrir y al cerrar. Es lo que distingue «el nucleo no produjo valor
+        #: mientras el tiempo pasaba» de «no habia valor que producir porque ningun minuto paso»: sin el, los dos
+        #: cierran con el mismo veredicto (`CARRIED`) y la degradacion queda indistinguible de un turno legitimo.
+        self.minute_at_open: int | None = None
+        self.minute_at_close: int | None = None
+        self.governance_state: str = NOT_INSTALLED_STATE
+        self.governance_why: str = ""
 
     # -- el estado vivo, releido cada vez (la pagina lo reemplaza a mitad de turno) -------------------------
     def _state(self) -> dict | None:
@@ -483,6 +567,11 @@ class SubstitutionTurn:
         observable = dict(state.get("observable") or {})
         return {name: (name in observable) for name in self.ownership.all_fields}
 
+    def _minute(self) -> int | None:
+        """El reloj simulado del encuentro, o `None`. Nunca lanza y nunca lo mueve."""
+        value = (self._state() or {}).get("sim_time")
+        return None if isinstance(value, bool) or not isinstance(value, (int, float)) else int(value)
+
     # -- entrar: la propiedad ya esta resuelta; aqui solo se instala ----------------------------------------
     def __enter__(self) -> "SubstitutionTurn":
         state = self._state()
@@ -495,6 +584,7 @@ class SubstitutionTurn:
         except Exception:
             self.committed_before = ()
         self.arrived_with = self._point()
+        self.minute_at_open = self._minute()
         observable = OwnedObservable(state.get("observable") or {}, self.ownership.all_fields,
                                      derive=self.derive)
         state["observable"] = observable
@@ -518,6 +608,8 @@ class SubstitutionTurn:
                                                        if item not in self.refused])
         self.withheld_at_close = self._withhold(state)
         self.verdict, self.detail = self._judge()
+        self.minute_at_close = self._minute()
+        self.governance_state, self.governance_why = self._governance_state()
         # Desinstalar SIEMPRE: la capa es reversible turno a turno y no deja nada instalado fuera de su ventana.
         if isinstance(state, dict) and isinstance(state.get("observable"), OwnedObservable):
             state["observable"] = dict(state["observable"])
@@ -575,6 +667,46 @@ class SubstitutionTurn:
         return (LEGACY_LEAKED,
                 f"el dominio cambio dentro del turno sin venir de la autoridad: {self.baseline} -> {point}"
                 + (f"; candidato escrito {written}" if written is not None else "; la autoridad no escribio"))
+
+    # -- P16-DEG (`TD-2851`): cual de los estados esta en curso, derivado de la evidencia del turno ----------
+    def _governance_state(self) -> tuple:
+        """El estado de gobierno del dominio en ESTE turno. Derivado del reloj y del registro de la autoridad.
+
+        No es una etiqueta: las tres entradas son evidencia que el turno dejo --el veredicto de cierre, que ya se
+        deriva del estado real; el reloj al abrir y al cerrar; y si la autoridad escribio un candidato en este
+        turno, leido de su propio registro--. Y no dice que hacer con el estado: sólo cual es.
+
+        POR QUE EL RELOJ ES NECESARIO Y NO UN ADORNO. `CARRIED` es un veredicto **admisible**: un turno que no mueve
+        el reloj (una via venosa) cierra con el dominio valiendo lo que valia, y eso es correcto. El nucleo mudo
+        cierra con el MISMO veredicto, y ahi no es correcto: el tiempo paso y nadie produjo un numero. Sin el reloj
+        los dos son indistinguibles, que es exactamente el silencio que `TD-2851` midio.
+        """
+        advanced = (self.minute_at_open is not None and self.minute_at_close is not None
+                    and self.minute_at_close > self.minute_at_open)
+        window = f"minutos {self.minute_at_open} -> {self.minute_at_close}"
+        if self.verdict == LEGACY_LEAKED:
+            return LEAKED_STATE, f"el veredicto del turno ya acusa la fuga ({window}): {self.detail}"
+        if self.verdict == CORE_GOVERNED:
+            return GOVERNING, f"la autoridad comprometio el dominio en este turno ({window})"
+        if not advanced:
+            return NO_MINUTE_DUE, (f"ningun minuto simulado paso en este turno ({window}): no habia valor que "
+                                   "producir y el dominio vale lo que valia al abrir")
+        frozen = sorted(name for name, presente in self._present().items() if presente)
+        return NO_CORE_VALUE, (
+            f"el reloj avanzo ({window}) y la autoridad no escribio ningun candidato, mientras la capa seguia "
+            f"rechazando la escritura heredada ({len(self.refused)} rechazos): lo que estos campos llevan no lo "
+            f"produjo ningun motor en este minuto, es lo que traian: {frozen or 'ningun campo presente'}")
+
+    def _fields_no_engine_produced(self) -> tuple:
+        """Los campos con dueno que, en este turno, no produjo ningun motor. Vacio fuera del estado `NO_CORE_VALUE`.
+
+        Es el punto 3 del encargo: que el valor congelado venga marcado como **no producido por nadie en ese
+        minuto**, en el registro. Un campo RETENIDO por el control negativo no esta aqui porque no esta: el informe
+        ya lo nombra en `withheld_at_close`.
+        """
+        if self.governance_state != NO_CORE_VALUE:
+            return ()
+        return tuple(sorted(name for name, presente in self._present().items() if presente))
 
     def _carried_with_its_own_derivation(self, point: Mapping) -> str | None:
         """Si lo unico que separa al punto de la base es la derivacion que ESTA CAPA escribio. Si no, `None`.
@@ -634,6 +766,14 @@ class SubstitutionTurn:
         return {"route": self.route, "ownership": self.ownership.to_dict(), "verdict": self.verdict,
                 "detail": self.detail, "baseline": dict(self.baseline), "closed_with": self._point(),
                 "arrived_with": dict(self.arrived_with),
+                # -- P16-DEG (`TD-2851`): el estado declarado del turno, en la procedencia y no en la pantalla ----
+                "governance_state": self.governance_state,
+                "governance_why": self.governance_why,
+                "degraded": self.governance_state in DEGRADED_STATES,
+                "minute_at_open": self.minute_at_open, "minute_at_close": self.minute_at_close,
+                "the_authority_committed_in_this_turn": self._written_this_turn() is not None,
+                "last_minute_the_authority_governed": last_minute_the_authority_governed(self._state()),
+                "fields_no_engine_produced_in_this_minute": list(self._fields_no_engine_produced()),
                 "display_derivations_written": [item["field"] for item in self.refused
                                                 if item.get("display_derivation_written_instead") is not None],
                 "guard_present_at_close": self.guard_present_at_close,
@@ -644,15 +784,52 @@ class SubstitutionTurn:
 
 
 class _NoSubstitution:
-    """Ningun dominio transferido en este turno: el encuentro corre exactamente como corria. Cuesta nada."""
+    """Ningun dominio transferido en este turno: el encuentro corre exactamente como corria. Cuesta nada.
+
+    P16-DEG (`TD-2851`). Este objeto es tambien el **modo (a)** que la medicion hallo: cuando la autoridad se
+    detiene a mitad de encuentro, `resolve` deja de conceder la propiedad y la capa desaparece, de modo que el motor
+    heredado vuelve a gobernar el dominio. Por eso declara su propio estado --`STOPPED` cuando la autoridad se
+    detuvo, `NOT_INSTALLED_STATE` cuando nunca hubo capa-- en vez de quedarse con un `NOT_INSTALLED` mudo que se lee
+    igual en los dos casos. Lo que el estado NO hace es decidir que pasa: el encuentro sigue exactamente como
+    seguia.
+    """
 
     verdict = NOT_INSTALLED
     refused: tuple = ()
     guard_present_at_close = None
 
-    def __init__(self, ownership: Ownership | None = None, route: str = "") -> None:
+    def __init__(self, ownership: Ownership | None = None, route: str = "", *,
+                 store: Any = None, port: AuthorityPort | None = None) -> None:
         self.ownership = ownership or Ownership(MODE_OFF, "", (), (), "", "", NO_FLAG)
         self.route = str(route or "")
+        self._store, self._port = store, port
+        self.governance_state, self.governance_why, self.governed_until = self._declare()
+
+    def _declare(self) -> tuple:
+        """El estado de un turno SIN capa, con su razon. Corta antes de tocar el almacen cuando no hay bandera."""
+        if self.ownership.reason in (NO_FLAG, ""):
+            # La ruta de produccion: la bandera no nombra un modo. Ni una consulta al almacen.
+            return NOT_INSTALLED_STATE, NO_FLAG, None
+        state, halted, halt_reason = None, False, ""
+        try:
+            state = self._store.get("state") if self._store is not None else None
+            site = self._store.get(self._port.site_key) if (
+                self._store is not None and self._port is not None) else None
+            halted = bool(getattr(site, "halted", False))
+            halt_reason = str(getattr(site, "halt_reason", "") or "") if halted else ""
+        except Exception:                                            # una duda no inventa un estado
+            state, halted, halt_reason = None, False, ""
+        governed_until = last_minute_the_authority_governed(state)
+        if halted or str(self.ownership.reason or "").startswith(SITE_HALTED) or governed_until is not None:
+            return STOPPED, (
+                f"{self.ownership.reason or SITE_HALTED}"
+                + (f"; la autoridad lo declara: {halt_reason}" if halt_reason else "")
+                + ("; el ancla de procedencia dice que la autoridad goberno hasta el minuto "
+                   f"{governed_until}, y desde aqui el dominio lo gobierna el motor heredado"
+                   if governed_until is not None
+                   else "; el encuentro no llego a tener ningun minuto gobernado por la autoridad, de modo que el "
+                        "dominio lo gobierna el motor heredado desde el principio")), governed_until
+        return NOT_INSTALLED_STATE, str(self.ownership.reason or NO_FLAG), governed_until
 
     def __enter__(self) -> "_NoSubstitution":
         return self
@@ -663,6 +840,12 @@ class _NoSubstitution:
     def report(self) -> dict:
         return {"route": self.route, "ownership": self.ownership.to_dict(), "verdict": NOT_INSTALLED,
                 "detail": self.ownership.reason, "legacy_writes_refused": 0, "refused": [],
+                "governance_state": self.governance_state, "governance_why": self.governance_why,
+                "degraded": self.governance_state in DEGRADED_STATES,
+                "minute_at_open": None, "minute_at_close": None,
+                "the_authority_committed_in_this_turn": False,
+                "last_minute_the_authority_governed": self.governed_until,
+                "fields_no_engine_produced_in_this_minute": [],
                 "contract": CONTRACT_V1}
 
 
@@ -679,7 +862,7 @@ def begin(store: Any, *, port: AuthorityPort | None = None, route: str = "",
     try:
         ownership = resolve(store, port=port, environ=environ)
         if not ownership.granted:
-            return _NoSubstitution(ownership, route)
+            return _NoSubstitution(ownership, route, store=store, port=port)
         return SubstitutionTurn(store, ownership, route, port=port)
     except Exception:                                                # pragma: no cover
         return _NoSubstitution(None, route)

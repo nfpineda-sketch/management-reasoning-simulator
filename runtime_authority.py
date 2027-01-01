@@ -3755,7 +3755,16 @@ def authority_turn(store: Any, *, route: str = "") -> Any:
     outer = substitution_site.begin(store, route=route, port=substitution_site.AuthorityPort(
         site_key=SITE_KEY, site_for=site_for, derived_map=derived_map, registered_domain=registered_domain))
     if isinstance(outer, substitution_site._NoSubstitution):
-        return inner                                                 # the object this function has always returned
+        # P16-DEG (TD-2851): a turn in which the layer is NOT installed because the authority STOPPED is the first
+        # of the two silent failure modes that `docs/PHASE16_DEGRADED_MODE.md` measured, and leaving it unpublished
+        # is what made it silent: `publish` never ran, so the page kept the report of the last turn in which the
+        # layer WAS installed -- a stale record that still claimed the domain was owned. Such a turn is wrapped only
+        # so that its provenance is published; it changes nothing clinical, nothing the resident sees and nothing
+        # the inner turn does. Every other encounter -- production, the pilot, the legacy path, the flag unset --
+        # still gets the inner turn itself, and pays one attribute read for it.
+        if not substitution_site.degraded_turn(outer):
+            return inner                                             # the object this function has always returned
+        return _SubstitutedTurn(inner, outer, store)
     return _SubstitutedTurn(inner, outer, store)
 
 

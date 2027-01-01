@@ -758,6 +758,36 @@ SUBSTITUTION_REPORT_KEY = "phase14_substitution_report"
 GOVERNED_BY_THE_LEGACY_ENGINE = "THE_VALUE_IN_THE_STATE_WAS_WRITTEN_BY_THE_LEGACY_FAMILY_ENGINE"
 #: Y lo que se dice de uno que una autoridad certificada comprometió.
 GOVERNED_BY_A_CERTIFIED_AUTHORITY = "THE_VALUE_IN_THE_STATE_IS_THE_ONE_A_CERTIFIED_AUTHORITY_COMMITTED"
+#: P16-DEG (`TD-2851`): y lo que se dice de un campo que **nadie** produjo en este minuto. No es un tercer motor: es
+#: la ausencia de los dos. El campo de un dominio transferido cuyo núcleo no produjo valor mientras el reloj avanzaba
+#: no lo escribió el motor heredado --la capa rechazó esa escritura-- ni lo comprometió ninguna autoridad: es el
+#: valor que el campo traía. Decirlo «heredado» es afirmar una escritura que la evidencia del turno niega, y decirlo
+#: con un silencio es justamente lo que hacía que un campo congelado se leyera como un paciente estable.
+PRODUCED_BY_NO_ENGINE = "NO_ENGINE_PRODUCED_THIS_VALUE_IN_THIS_MINUTE_IT_IS_THE_VALUE_THE_FIELD_CARRIED"
+#: Los dos estados degradados que la capa declara en la procedencia del turno (`substitution_site.DEGRADED_STATES`).
+#: Se leen del informe POR CLAVE y no importando la capa, como todo lo demás de esta sección.
+STATE_NO_CORE_VALUE = "THE_CORE_PRODUCED_NO_VALUE_FOR_THIS_MINUTE_AND_THE_FIELD_IS_NOT_A_MEASUREMENT"
+STATE_STOPPED = "THE_AUTHORITY_STOPPED_AND_THE_LEGACY_ENGINE_GOVERNS_THE_DOMAIN_AGAIN"
+
+
+def turn_governance_state(report: Any) -> dict:
+    """El estado de gobierno que la capa declaró en ESE turno, con su razón. `state` es `None` si el informe no lo trae.
+
+    Un informe sin el campo es uno de antes de `TD-2851`, y se lee como «no lo dice», nunca como «gobierna»: esta
+    vista no rellena un silencio con la respuesta buena. Nunca lanza.
+    """
+    body = report if isinstance(report, Mapping) else {}
+    state = body.get("governance_state")
+    minute = body.get("last_minute_the_authority_governed")
+    return {
+        "state": str(state) if isinstance(state, str) and state else None,
+        "why": str(body.get("governance_why") or "") or None,
+        "degraded": bool(body.get("degraded")) if "degraded" in body else None,
+        "last_minute_the_authority_governed": (
+            int(minute) if isinstance(minute, int) and not isinstance(minute, bool) else None),
+        "fields_no_engine_produced_in_this_minute": tuple(
+            str(name) for name in (body.get("fields_no_engine_produced_in_this_minute") or ())),
+    }
 
 
 def turn_report_of(store: Any) -> dict | None:
@@ -807,6 +837,13 @@ def governance_of(state: Any, field: str, *, report: Any = None) -> dict:
 
     `report` es el informe del turno de la capa de sustitución, si lo hay (`turn_report_of(store)`). Sin él la
     respuesta es la misma, con `the_legacy_write_was_refused` en `None`: no se afirma lo que no se puede comprobar.
+
+    P16-DEG (`TD-2851`). Cuando ese informe declara que el núcleo **no produjo valor** para este minuto y nombra este
+    campo, el veredicto es `PRODUCED_BY_NO_ENGINE` y no el del motor heredado: el valor que se lee es el que el campo
+    traía, y atribuírselo al motor heredado sería afirmar una escritura que la capa rechazó. El estado declarado del
+    turno viaja además tal cual, con su razón y con el último minuto que la autoridad gobernó, de modo que quien lee
+    un encuentro puede distinguir «el núcleo gobernó este minuto», «el núcleo dejó de gobernar y desde aquí lo que
+    ves es del heredado» y «nadie produjo este valor». Esta vista **no decide** qué hacer con ninguno de los tres.
     """
     name = str(field)
     problems = reach_problems(state, name)
@@ -814,12 +851,25 @@ def governance_of(state: Any, field: str, *, report: Any = None) -> dict:
     point = committed_point(state)
     owned = owned_in_the_turn(report)
     refused = legacy_writes_refused_for(report, name)
+    # P16-DEG (`TD-2851`): un campo que la capa tuvo en propiedad en un turno cuyo núcleo no produjo valor no lo
+    # escribió el motor heredado. La evidencia es del propio turno --la capa nombra los campos que nadie produjo-- y
+    # sólo en ese caso el veredicto deja de nombrar un motor. Sin informe, o con un informe de antes, no cambia nada.
+    turn_state = turn_governance_state(report)
+    produced_by_nobody = bool(
+        engine == LEGACY_ENGINE and turn_state["state"] == STATE_NO_CORE_VALUE
+        and name in turn_state["fields_no_engine_produced_in_this_minute"])
     return {
         "field": name,
         "engine": engine,
         "says": REACH_SAYS[engine],
-        "verdict": GOVERNED_BY_THE_LEGACY_ENGINE if engine == LEGACY_ENGINE
+        "verdict": PRODUCED_BY_NO_ENGINE if produced_by_nobody
+        else GOVERNED_BY_THE_LEGACY_ENGINE if engine == LEGACY_ENGINE
         else GOVERNED_BY_A_CERTIFIED_AUTHORITY,
+        "produced_by_no_engine_in_this_minute": produced_by_nobody,
+        "the_turns_governance_state": turn_state["state"],
+        "the_turns_governance_state_is_degraded": turn_state["degraded"],
+        "why_the_turn_says_so": turn_state["why"],
+        "last_minute_the_authority_governed": turn_state["last_minute_the_authority_governed"],
         "attributable": not problems,
         "why_not": tuple(problems),
         "in_this_views_own_domain": name in FIELDS,
@@ -830,8 +880,8 @@ def governance_of(state: Any, field: str, *, report: Any = None) -> dict:
         "the_legacy_write_was_refused": bool(refused) if report is not None else None,
         "legacy_write_sites": tuple(sorted({row["written_from"] for row in refused})),
         "provenance": ("`physiology_view.reach_problems` sobre el ancla de procedencia del estado y, cuando se "
-                       "pasa, el informe del turno de `substitution_site`: las dos son evidencia que el encuentro "
-                       "dejó, ninguna es una declaración"),
+                       "pasa, el informe del turno de `substitution_site` --su estado de gobierno declarado "
+                       "incluido--: las tres son evidencia que el encuentro dejó, ninguna es una declaración"),
     }
 
 

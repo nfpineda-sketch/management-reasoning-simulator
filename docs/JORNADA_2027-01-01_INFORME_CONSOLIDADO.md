@@ -156,12 +156,31 @@ los dos motores y **el litro de cristaloide mueve sólo la presión**. Y con un 
 intervención**, porque un delta de turno mezcla la orden con el tiempo—: de los 19 observables, **8 se mueven por lo
 que el residente hizo** y **11 son idénticos tratado o no**; `mental_status` no difiere en **ningún** minuto.
 
-**Dos hallazgos de seguridad, abiertos a decisión docente.** `TD-2851`: la sustitución **no tiene modo degradado, y
-sus dos modos de fallo son silenciosos**. Con `pulse_present = False` la autoridad se detiene, los rechazos caen de
-138 a 60 y **el motor heredado vuelve a gobernar la presión en medio del encuentro** (112/69 → 104/63), sin que nada
-en pantalla lo diga. Con el núcleo mudo la capa **no** deja de rechazar y el campo **se congela en la llegada**
-(88/54/65 durante 45 minutos): el control negativo esperaba que quedara *ausente*; medido, queda *quieto*, **que
-parece un paciente estable**. Y `TD-2852`: en esta configuración la norepinefrina detiene la autoridad y el encuentro
+**Dos hallazgos de seguridad, abiertos a decisión docente.** `TD-2851`: la sustitución **no tenía modo degradado, y
+sus dos modos de fallo eran silenciosos**. Con `pulse_present = False` la autoridad se detiene y **el motor heredado
+vuelve a gobernar la presión en medio del encuentro** (112/69 → 104/63), sin que nada en pantalla lo diga. Con el
+núcleo mudo la capa **no** deja de rechazar y el campo **se congela en la llegada** (88/54/65 durante 45 minutos): el
+control negativo esperaba que quedara *ausente*; medido, queda *quieto*, **que parece un paciente estable**.
+
+*[2027-01-01, `TD-3001`: **una cifra de este párrafo estaba mal, y era mía.** Yo publiqué aquí que «los rechazos caen
+de 138 a 60». La línea del modo degradado lo midió y la cifra no existe: al detenerse la autoridad, `publish` no
+corría, así que la página **conservaba el informe del último turno con capa instalada** --seis rechazos-- y se
+contaba diez veces. Peor que mudo: los diez turnos seguían afirmando que el dominio estaba **en propiedad** cuando ya
+no lo estaba. Reparado, la serie real es `[6, 0, 0, 0, 0, 0, 0, 0, 0, 0]` y el total es **6**. El hallazgo de fondo
+**no cambia**: la capa deja de rechazar y el heredado vuelve a gobernar.]*
+
+**Y el silencio quedó cerrado, sin decidir qué significa.** La capa **deriva** tres estados --gobierna, se detuvo, el
+núcleo no produjo valor-- del veredicto de cierre, del reloj y de si la autoridad escribió; la procedencia del turno
+los lleva, y un informe anterior se lee como «no lo dice», nunca como «gobierna». El valor congelado ya no se
+atribuye al motor heredado, que era **falso** --la capa rechazó esa escritura--, sino a **nadie**. Control negativo
+sobre diez encuentros reales: con la autoridad sana **10/10 gobierna y 0 degradados**; con el centinela, 9 de 10
+`STOPPED`; con el núcleo mudo, 9 de 10 `NO_CORE_VALUE` nombrando `sbp`, `dbp` y `map`; con la capa apagada, ninguno.
+**Un lector falso que siempre diga «gobierna» revienta la comprobación** y nombra los brazos que rompe. El reloj
+resultó imprescindible: un turno que no lo mueve y el núcleo mudo cierran con el **mismo** veredicto, y sin el reloj
+son indistinguibles --ése era el silencio exacto--. Qué debe **pasar** en cada estado sigue siendo decisión docente
+(`TD-3004`), y hoy el encuentro **no se detiene**: recorre los diez turnos y la presión final pasa de 114/70 a
+104/63. Medido además que la detención *después* de gobernar **no es alcanzable por la página** (`TD-3002`), así que
+«dejó de gobernar en el minuto 23» no ocurre hoy en ningún encuentro real. Y `TD-2852`: en esta configuración la norepinefrina detiene la autoridad y el encuentro
 no puede continuar, porque el experimento nombra la concesión de presión y la semántica de norepinefrina está
 promovida bajo **otra**.
 
