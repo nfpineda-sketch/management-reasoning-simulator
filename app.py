@@ -12347,6 +12347,49 @@ def _clinical_encounter_workspace():
                                                 save_session(ACCOUNT_CONTEXT)
                                             rerun_app()
 
+                    # Where the resident says whether NOT TREATING this turn was a decision, and what it is. It is
+                    # the third of the three gated capture boxes and the last one to reach the page; its module
+                    # (`NI-2`), its event key and its reader in the record (`clinical_trace._non_intervention`,
+                    # CT-5) already existed. It is off unless MRS_NON_INTERVENTION_CAPTURE=on: with the gate closed
+                    # nothing is drawn and nothing is written. The occasion is a fact of the record, never a
+                    # clinical judgement -- a turn whose only order is a wait, or one that ordered nothing and
+                    # obtained no information -- and a turn that obtained information is refused with its own
+                    # reason, because asking there would attribute a non-intervention to a resident who did act
+                    # (TD-2700). Nothing here is scored, nothing here holds an order, and an empty box records
+                    # nothing: the record says nothing about a box left blank.
+                    import non_intervention_capture as _non_intervention
+                    if _non_intervention.enabled() and not st.session_state.get("pending_reasoning"):
+                        _ni_index = _non_intervention.pending_for(
+                            st.session_state.get("management_trace") or [])
+                        if _ni_index is not None:
+                            with st.expander(_record_words(
+                                    "Say whether not treating this turn was a decision (optional, recorded as "
+                                    "written now)")):
+                                st.caption(_record_words(
+                                    "Leaving it blank is an answer too. Nothing here goes into any count and there "
+                                    "is no expected answer: the record keeps what you wrote and when."))
+                                with st.form(f"non_intervention_capture_{_ni_index}"):
+                                    _ni_text = st.text_area(
+                                        _lang.say(_non_intervention.QUESTION), height=78,
+                                        help=_lang.say(_non_intervention.HELP),
+                                        key=f"non_intervention_capture_{_ni_index}_text")
+                                    # No name of its own in the authority registry, for the same reason the
+                                    # retrospective box has none: the whole region already sits inside
+                                    # `not _authority_stopped`, so a stopped session never draws it.
+                                    if st.form_submit_button(_record_words("Save what you decided")):
+                                        try:
+                                            _non_intervention.record(
+                                                st.session_state.management_trace[_ni_index], _ni_text,
+                                                minute=st.session_state.state.get("sim_time"))
+                                        except _non_intervention.CaptureRefused:
+                                            # Nothing written is nothing recorded, and the record says nothing
+                                            # about it: an empty box is not an omission.
+                                            pass
+                                        else:
+                                            if ACCOUNT_CONTEXT:
+                                                save_session(ACCOUNT_CONTEXT)
+                                            rerun_app()
+
                     if not submitted:
                         # Phase 0 (0D): the text is written down by the Send callback before
                         # anything runs, runs once, and is never lost to a double click or a
