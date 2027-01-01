@@ -245,3 +245,26 @@ Queda el texto, para que lo añada quien corresponda:
 > autoridad, sin tocar `clinical_core/`, el lector, `family_engine.py`, `clinical_cases.py`, `validation/`, los
 > baselines, las concesiones, las instantáneas, ningún registro sellado, `demo-estable` ni el despliegue, y con el
 > piloto **pospuesto**; `docs/PHASE15_NON_INTERVENTION_OCCASION.md`]*
+
+---
+
+## Anexo · Nueve pruebas que ya fallaban en el árbol base, ajenas a esta línea
+
+Al correr los bloques que el selector pide para este diff, el bloque de documentos generados dio **9 fallas**. Se
+midieron **también sobre el árbol base `19b7425f`, sin ningún cambio de esta línea, y son exactamente las mismas 9**:
+
+`test_phase12_gi_matrix.py::test_d1`, `::test_d2`, `::test_d4`, `::test_h4`;
+`test_phase3_case_trajectories.py::test_d2`; `test_phase3_faculty_case_package.py::test_d3`;
+`test_phase3_physiology_provenance.py::test_e3`; `test_phase4_opioid_consolidation.py::test_a3`;
+`test_review_package.py::test_i4`.
+
+**Lo que dicen, leído y no supuesto.** Dos clases. (a) Huellas y digestos fijados de documentos y paquetes, que se
+separaron de lo que hoy reproduce su generador. (b) **La compuerta de autoridad**: una concesión que un arnés exige
+`granted is False` vale hoy `True`, y las condiciones que siguen sin cumplirse son `authority_flag`,
+`approved_snapshot`, `environment` y `explicit_development_grant` —**`phase2_digest` ya no está entre ellas**—. Es
+decir: **la autoridad sigue sin abrirse** y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`, pero la condición de
+linaje dejó de ser la que la cierra, porque la Enmienda 8 quedó certificada.
+
+**No se tocan aquí.** Son las pruebas afectadas por el cambio de estado que el mandato asigna a las otras líneas, y
+conservar sus controles negativos es parte de ese encargo. Queda medido que **este candidato no añade ni una sola
+falla**: el mismo bloque da el mismo conjunto de 9 antes y después.
