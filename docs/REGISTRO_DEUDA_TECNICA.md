@@ -19808,3 +19808,147 @@ expresamente y que se reclama en `RANGOS_RESERVADOS` en el mismo commit que abre
 y `(2850, 2899)` son de otras líneas de la misma tanda y no se tocaron. Ninguno de estos encabezados nombra una deuda
 de otra línea: `TD-281`, `TD-282`, `TD-284`, `TD-352`, `TD-365`, `TD-366`, `TD-745` y `TD-2352` se refinan **en la
 prosa**, que es donde corresponde, y ninguna se cierra aquí.
+## `TD-2800` · El techo de la atribución eran **dos líneas**, y el escritor del ancla ya era genérico
+
+**Estado: cerrada en la dirección de la lectura; el sitio de llamada del escritor queda declarado y NO se toca.**
+Rama `phase-16-observable-reach`, sobre `3510e29b`.
+
+`TD-2602` dejó dicho que para catorce de los diecisiete campos de la sala «no hay ancla de procedencia que los
+cubra», y de ahí que no se cerrara ampliando la vista. Medido, la primera mitad de esa frase es **falsa** y la
+segunda sigue siendo verdad, que no es lo mismo: el escritor del ancla,
+`runtime_authority_session.advance_anchor`, recibe el punto comprometido **como parámetro** y no impone ningún
+dominio. Llamándolo tal como está —sin editarlo, sin bandera, sin conceder nada— se obtiene un ancla de la
+frecuencia cardíaca, de la saturación o del relleno capilar que **verifica contra su propio verificador**
+(`anchor_problems() == []`, digesto recomputado).
+
+Con esa ancla delante, la vía de lectura seguía contestando el motor heredado. El techo no era la fisiología, ni la
+concesión, ni el registro de dominios: era **una lista blanca de tres campos** comprobada antes que la evidencia
+(`physiology_view.engine_of_state`: `if anchor is None or observable is None or name not in FIELDS`) y **una
+constante** en la otra vista (`perfusion_view.engine_of_state`: `return LEGACY_ENGINE`, cuyo propio docstring decía
+«el día que exista, esta función es el único sitio que cambia»).
+
+Cerrado así, **sin tocar ninguna autoridad**: la cobertura se deriva del punto que el ancla trae
+(`committed_point`, `covers`, `reach_problems`), `FIELDS` pasa a decidir **sólo la etiqueta** del motor, y el eje
+publicado de motores no se mueve —la etiqueta genérica vive en `REACH_ENGINES` / `REACH_SAYS` /
+`REACH_PROVENANCE_OF_ENGINE`, aparte, y **no añade ninguna procedencia** al eje—. Techo medido: **3 / 17 → 7 / 17**;
+observables efectivamente gobernados, **0 / 17 antes y después**.
+
+**Lo que queda declarado y no se repara aquí:** el **único sitio de llamada** del escritor le pasa siempre el punto
+de presión (`runtime_authority.py`, una línea: `pressure_point(prepared.get("observable"))`). Mientras eso valga,
+ningún encuentro real traerá un ancla de otro dominio, y por eso las siete atribuciones que la vía ya sabe expresar
+siguen dando el motor heredado en todo encuentro real —se mide—. Cambiarlo es cambiar **lo que la autoridad
+escribe**, no lo que la lectura puede leer, y pertenece al dominio que se promueva, con su concesión y su
+instantánea. No es trabajo de una línea de lectura.
+
+## `TD-2801` · La matriz publicaba un motor que **no existe en este repositorio**
+
+**Estado: cerrada.** Rama `phase-16-observable-reach`.
+
+`docs/PHASE12_GI_EFFECTIVE_MATRIX.md` decía, en su primer hallazgo: «los 17 que ve vienen de `LEGACY_ENGINE`,
+`LEGACY_FAMILY_ENGINE`, y del núcleo común vienen **0**». Dos motores, y uno de ellos no es ninguno: el del motor
+heredado es `LEGACY_FAMILY_ENGINE`, y `LEGACY_ENGINE` a secas no está en `test_physiology_provenance.ENGINES` ni en
+`physiology_view.ENGINES`.
+
+Salía de la **tabla** que contestaba por los catorce campos que la vista no sabía atribuir —`engines[name] =
+pv.engine_of_state(...) if name in pv.FIELDS else "LEGACY_ENGINE"`, `test_phase12_gi_matrix_analysis.py`—. Es la
+forma exacta de lo que el apartado 33 del mandato prohíbe, vista del otro lado: una etiqueta puesta a mano donde
+debía haber una lectura. Y el nombre inventado llegó al documento publicado porque `the_engines_the_resident_saw`
+lo enumeraba.
+
+Cerrado preguntándole a la vista por **todos** los campos, que es lo que desde `TD-2800` puede contestar. El
+documento se regeneró y el diff es **una sola línea**. **La cifra de la sala no se movió**: sigue siendo `0 / 17`, y
+el `3 / 17` sigue declarándose como el cómputo hipotético que es.
+
+## `TD-2802` · Dos observables de la clase (a) no se pueden atribuir porque el laboratorio **no está en el observable**
+
+**Estado: declarada y medida. No se repara: repararla sería cambiar lo que el residente ve y lo que se persiste.**
+
+De los nueve campos de la clase (a) —el núcleo publica **la misma** cantidad— siete ganaron vía de lectura y dos no:
+`hemoglobin_g_dl` y `lactate_mmol_l`. La razón **no es una decisión docente** y no es la lista de campos: medido
+sobre el observable de un encuentro real, su valor **no está en `state["observable"]`** —vale `None`—, porque el
+laboratorio vive en el historial de diagnósticos del encuentro y sólo aparece cuando alguien lo pide. El ancla de
+procedencia y las dos vistas leen el observable: no hay dónde leer ni qué comparar.
+
+Es la misma frontera que el techo de la transferencia ya publicaba —«una autoridad sólo sabe escribir en
+`state['observable']` y el laboratorio no está ahí»—, medida aquí desde el lado de la **lectura** y no de la
+escritura, y por eso se registra: las dos cuentas no son el mismo conjunto, y quien lea «el núcleo publica la
+hemoglobina» podría suponer que sólo falta la vía.
+
+**Qué haría falta, dicho sin proponerlo:** o que el valor del laboratorio viaje en el observable —que es cambiar lo
+que la pantalla lee y lo que el intento persiste—, o un ancla de procedencia para el historial de diagnósticos, que
+es otra estructura y otro nivel (`N3_PERSISTENCIA`). Las dos son decisiones de arquitectura, y ninguna es de una
+línea de lectura.
+
+## `TD-2803` · La regla del alcance está escrita **dos veces**, porque ninguna vista puede importar a la otra
+
+**Estado: declarada, con su control. No se unifica aquí, y no por comodidad.**
+
+`physiology_view.reach_problems` y `perfusion_view.reach_problems` son la misma regla conservadora, con las mismas
+siete razones y los mismos nombres, escritas por separado. La duplicación no es un descuido: las dos vistas declaran
+—y una guarda por AST comprueba— que **no importan nada del repositorio**, ni siquiera la una a la otra
+(`test_observable_transfer::test_b8`, `test_observable_reach::test_e2`). Es lo que impide que sean un cruce nuevo
+hacia el núcleo y lo que las mantiene fuera de la capa declarada cuyo digesto llevan los artefactos publicados. Ya
+estaban duplicados así `_named_in_secrets`, `mode`, los portadores y `compare`.
+
+**Lo que lo acota, y es nuevo:** que las dos copias digan lo mismo ya no se promete. `test_observable_reach::test_d4`
+les presenta los **mismos** estados —los diecisiete campos comprometidos, sus cuatro falsificaciones cada uno, un
+estado sin ancla, uno sin observable y un objeto que no es un estado— y exige que devuelvan la **misma lista de
+razones**. Una divergencia pone la prueba roja en vez de pasar inadvertida.
+
+**Lo que lo cerraría del todo:** un tercer paquete sin dependencias que las dos importen. Eso cambia el censo de
+paquetes y la forma en que las guardas de aislamiento los clasifican, y es una decisión de arquitectura.
+
+## `TD-2804` · `physiology_view` tiene ahora dos papeles y su nombre sólo dice uno
+
+**Estado: declarada. No es trabajo de código de esta línea.**
+
+El módulo era «la interfaz fisiológica explícita del dominio de presión». Desde `TD-2800` es además **el alcance
+genérico**: la pieza a la que se le pregunta por cualquier observable, con la etiqueta
+`CERTIFIED_DEVELOPMENT_DOMAIN_AUTHORITY` para los campos que no son suyos. Las dos cosas conviven sin ambigüedad
+—`FIELDS` separa una de otra y hay pruebas de las dos—, pero el nombre del paquete dice la primera y no la segunda,
+y quien lo lea por el nombre supondrá que sólo habla de la presión.
+
+Se deja nombrado, con su coste medido, porque la alternativa tiene el suyo: mover el alcance a un paquete propio
+añade un paquete al árbol, obliga a que las dos vistas lo importen —lo que `TD-2803` explica que hoy no pueden— y
+toca las guardas de aislamiento que clasifican los paquetes. **Es una decisión de arquitectura, no una limpieza.**
+
+## `TD-2805` · Seis rojas que sólo existen cuando se corren juntas, idénticas en el árbol base
+
+**Estado: declarada y medida en las dos direcciones. NO se repara: repararla sin saber cuál módulo contamina sería
+fabricar un resultado, y no es de esta línea.** Rama `phase-16-observable-reach`.
+
+El bloque de verificación que el selector pide para este diff —los 34 ficheros de `censo_y_grafo`,
+`curricular_y_trace`, `aislamiento`, `documentos_generados` y `lectores_en_sesion_real`— dio **4 fallas, 2 errores,
+1 omisión y 1 123 pasadas** sobre el candidato. Las seis rojas son:
+
+| prueba | forma |
+|---|---|
+| `test_real_session_integration::test_b1[gi_pressure_domain-sustitucion_efectiva]` | falla |
+| `test_real_session_integration::test_b2_no_hay_ningun_eslabon_roto_...` | falla |
+| `test_real_session_integration::test_f1_la_octava_se_exige_al_dominio_transferido_...` | falla |
+| `test_real_session_integration::test_f2_las_siete_condiciones_de_la_octava_...` | falla: faltan `the_overwrite_mechanism_stops_firing` y `the_value_on_the_screen_is_the_core_s_written_candidate` |
+| `test_phase3_site_isolation::test_k3_the_dormant_evaluation_...` | **error de fixture**: `pair.bind` → `CoreInvariantError: amendment_2 is None or an Amendment2Profile` |
+| `test_phase3_site_isolation::test_k4_the_candidate_word_may_differ_...` | el mismo error, el mismo fixture de módulo |
+
+**Medido en las dos direcciones, que es lo que las clasifica:**
+
+1. **Las seis pasan solas.** Corridas por su identificador, sin el resto del bloque: `6 passed` sobre el candidato
+   **y** `6 passed` sobre el árbol base `3510e29b`. No son una regresión de esta línea ni de ninguna otra: son una
+   **interacción con el resto de la sesión de pruebas**.
+2. **El árbol base falla igual, carácter por carácter.** Se corrió el **mismo** comando sobre un árbol limpio del
+   punto de bifurcación `3510e29b`, y la cadena de resultados de `pytest` coincide con la del candidato en los
+   **1 062** tests que llegó a correr antes de que se lo detuviera: mismo prefijo exacto, mismas posiciones de las
+   cuatro `F` (646, 647, 961, 1058, 1059 — las dos últimas son las dos del final), los dos `E` y la única `s`. En el
+   candidato no hay ninguna roja después de la posición 1 059, así que **todas las rojas del candidato están en una
+   posición donde el árbol base tiene la misma roja**.
+
+**Lo que la causa, hasta donde esta medición llega:** el error de `test_k3`/`test_k4` es del fixture de módulo
+`bound` de `test_phase3_clock_routes.py`, que construye un perfil del núcleo y revienta contra su invariante; pasa
+solo y revienta en sesión larga, lo que apunta a estado compartido entre módulos y no a la prueba. Las cuatro de
+`test_real_session_integration` son de la condición de **sustitución efectiva**, que depende de la capa de
+sustitución instalada en el turno; corridas solas la encuentran.
+
+**Por qué no se repara aquí:** la reparación exige identificar qué módulo del bloque deja el estado que rompe al
+siguiente, y eso es bisecar el orden de recolección de un bloque de 34 ficheros. Hacerlo «reordenando» o marcando
+las rojas sería exactamente lo que el mandato prohíbe. Se deja con su medición, sus dos direcciones y la forma
+exacta del error, para que quien la tome no empiece de cero. **Nada se marcó, nada se desactivó, nada se reordenó.**

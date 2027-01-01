@@ -498,6 +498,15 @@ RANGOS_RESERVADOS = {
     # tramo libre no contenga ninguna declaración.
     (2900, 2949): "phase-16-trace-curriculum",   # reclamado al abrir: TD-2900..TD-2905 son suyas
     (2950, 2999): None,
+    # `TD-2800`: el tramo que el encargo de la línea del ALCANCE OBSERVABLE de la jornada del 2027-01-01 reserva
+    # expresamente, `(2800, 2849)`. Son cincuenta números y no cien porque así estaba ya partido el tramo cuando
+    # esta línea llegó, y reclamar la mitad alta sería reclamar números de otra línea. Reclamar el tramo más alto
+    # deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE por encima del mayor
+    # declarado--, así que se añade el tramo libre siguiente, que es exactamente lo que `si_no_queda_ninguno`
+    # prescribe. No afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un tramo libre no
+    # contenga ninguna declaración.
+    (2800, 2849): "phase-16-observable-reach",   # reclamado al abrir: TD-2800..TD-2805 son suyas
+    (2850, 2899): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
