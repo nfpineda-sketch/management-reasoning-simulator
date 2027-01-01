@@ -19671,3 +19671,140 @@ es lo que sí aporta una segunda lectura.
 6. **El bloqueo que `TD-2605` declaraba era falso.** Decía que identificar qué medición se movió «exige bisecar
    `phase-13-integration`». No hizo falta: volver a medir con la lectura forzada a `CANDIDATE` lo dice en
    milisegundos y acota la diferencia a cinco claves de una sola compuerta.
+
+### `TD-2900` · La lista de los doce observables del apartado 28 sigue sin estar en el árbol, y esta medición se hizo sobre las ocho declaradas
+
+**ABIERTA (2027-01-01).** El encargo de esta línea pedía derivar del árbol «cuáles de los **doce** están
+efectivamente poblados». La premisa no se pudo verificar: el apartado 28 enumera doce cosas observables y **esa lista
+no está en el repositorio**. Lo que el árbol declara son las **ocho** piezas del mandato del 2026-12-30
+(`test_management_trace_eight_pieces_analysis.EIGHT_PIECES`) y las **siete** dimensiones del razonamiento
+(`test_reasoning_evidence.DIMENSIONS`). `TD-2352` ya lo había medido y dicho; esta entrada lo confirma desde otra
+pregunta y **no inventa doce nombres** para parecer completa.
+
+**Lo que se midió en su lugar**, que es una pregunta que ninguna capa anterior contestaba: de los campos que esas ocho
+piezas declaran, cuáles llevan algo en el material real y cuáles no. `pieces()` medía si **existe dónde ponerlo** y
+`pieces_that_reach_the_offered_reading()` medía cuáles llegan a la **lectura curricular**; ninguna medía la
+**ocupación**. Sobre los 3 encuentros y 6 pasos del material real: **108** celdas pieza×campo (**72** pares
+campo×paso distintos, porque las ocho piezas comparten campos), de las cuales **82** llevan un valor, **11** llevan
+`NOT_EXPRESSED`, **15** no registraron nada y **0** carecen de campo.
+
+**Criterio de retiro:** que la lista de los doce entre en el repositorio con su fuente, o que una decisión docente
+declare que las ocho declaradas son la enumeración vigente. `test_trace_population_analysis.py`,
+`test_trace_population.py`, `docs/PHASE16_TRACE_POPULATION.md`.
+
+### `TD-2901` · `NOT_EXPRESSED` significa dos cosas, y 9 de las 11 celdas del material real son la que **no** es el silencio del residente
+
+**ABIERTA (2027-01-01).** Hallazgo material de esta línea, medido en
+`test_trace_population.py::test_b6b_not_expressed_means_two_different_things_and_only_one_is_the_persons_silence`.
+
+El registro guarda `NOT_EXPRESSED` bajo la procedencia `RESIDENT_EXPRESSED`, lo que invita a leerlo como «el
+residente no lo expresó». Eso **sólo** es correcto si alguna de las cuatro casillas de pantalla se lo preguntó. De las
+**11** celdas `NOT_EXPRESSED` del material real, **2** están en un campo que una casilla pregunta
+(`expected_by_resident`) y **9** están en campos que **ninguna** casilla pregunta (`reasoning.rationale` ×6,
+`priority` ×3): esas nueve ranuras las **compone** la aplicación a partir del texto libre, y lo que no produjo nada
+fue la composición. Leerlas como silencio de una persona le atribuye un silencio que nadie le pidió romper, que es
+justo lo que el apartado 28 prohíbe.
+
+**Lo que se hizo:** separar los dos sentidos en la razón de cada celda vacía (`a_box_on_screen_asked_for_it`), dar a
+las nueve la clase `THE_CAPTURE_MECHANISM` que el repositorio ya declara, y escribir en la propia salida que no deben
+leerse como el silencio del residente. **Lo que no se hizo:** cambiar lo que `clinical_trace` guarda. El valor
+`NOT_EXPRESSED` viaja en registros de intentos ya guardados y el punto 9 del mandato prohíbe los rellenos
+retroactivos.
+
+**Criterio de retiro:** que el registro distinga en el **momento de escribirse** una ranura preguntada de una ranura
+compuesta —lo que cambia el contenido de los intentos nuevos y es decisión docente—, o que una casilla pregunte las
+dos ranuras que hoy sólo se componen, que es un cambio de pantalla y también decisión docente.
+
+### `TD-2902` · Tres campos de las ocho piezas no llevan nada en ningún paso del material real, cada uno por su razón
+
+**ABIERTA (2027-01-01).** Medido en `test_b5`. De los 18 campos que las ocho piezas declaran, **tres** están vacíos en
+los **seis** pasos:
+
+| campo | estado en los seis pasos | clase | ¿lo pregunta una casilla? |
+|---|---|---|---|
+| `observed.events` | no se registró nada | `THE_CAPTURE_MECHANISM` | no |
+| `reassessment.timing` | no se registró nada | `THE_CAPTURE_MECHANISM` | no |
+| `reasoning.rationale` | `NOT_EXPRESSED` | `THE_CAPTURE_MECHANISM` (ver `TD-2901`) | no |
+
+Consecuencia por pieza: «qué cree que está pasando» tiene **dos** campos y sólo uno se llena, en los **seis** pasos
+(`1 de 2`); «cuándo planea reevaluar» y «qué observa después» tienen tres y nunca los tres. Por eso la unidad de esta
+medición es el **campo** y no la pieza: decir que una pieza está «presente» o «ausente» sería falso en los tres casos.
+
+**Lo que esto no es:** una conducta ausente. Un campo sin valor no dice nada sobre el residente, y dos de los tres ni
+siquiera se le preguntan.
+
+**Criterio de retiro:** material de encuentros reales donde esos campos se llenen —lo que exige el piloto, **pospuesto**
+(`FD-MANDATE-01`)— o una decisión docente sobre si alguno debe tener casilla propia. Ninguna casilla se añadió aquí.
+
+### `TD-2903` · La evidencia de haber mirado atrás está condicionada a tres respuestas que miran adelante
+
+**ABIERTA (2027-01-01).** Consecuencia de `TD-281` que ni `TD-281` ni `TD-745` registraron, medida ejecutando los
+**dos** módulos de producción que leen la reflexión posterior (`test_g1`, `test_g2`).
+
+`objectives.evidence_items` y `curriculum.evidence_summary` exigen que las **cuatro** respuestas de
+`REVIEW_RESPONSE_FIELDS` lleven algo antes de listar la reflexión. Como de esas cuatro preguntas sólo **una** pregunta
+por lo que ya pasó (`working_model_update`), una reflexión que conteste **sólo** esa no aparece en ninguna de las dos
+salidas: medido, **0** elementos en `objectives` y **0** claves en `curriculum`, contra **1** y **1** con las cuatro
+llenas.
+
+**Lo que sí está bien y conviene decir:** ninguno de los dos la mezcla con la conducta. `objectives` la devuelve bajo
+`kind: "reflection"`, separada de `kind: "decision"`, y preserva expresamente la reflexión **anterior** a la
+comparación experta sin sustituirla por lo escrito después. Eso es lo que el apartado 28 pide.
+
+**Lo que no se hizo:** cambiar la condición. Cambiarla cambia lo que una persona docente ve listado, y eso es decisión
+docente. Tampoco se tocó la marca `retrospective: True` que `app.py` escribe sobre el bloque entero: `TD-745` ya midió
+que **ningún** módulo de la aplicación la lee, y el criterio de retiro de aquella entrada sigue siendo el suyo.
+
+**Criterio de retiro:** una decisión docente sobre si una reflexión parcial se lista, y con qué condición. Una
+ausencia **no** se lee como fracaso ni aquí ni allí.
+
+### `TD-2904` · Ocho de las quince filas del mapeo al revés no tienen hoy nada que leer en un encuentro real
+
+**ABIERTA (2027-01-01).** Medido en `test_h1` y `test_h3`, cruzando el mapeo al revés de Medicina Interna / Hospital
+Medicine (`FD-IM-02`, `test_curricular_internal_medicine_analysis.record_slots()`) con la ocupación real.
+
+De las **15** filas, **7** llevan algo en al menos un paso del material real y **8** están vacías en los seis:
+`context.handover.interpretation`, `context.recent_cases`, `framing_use.handover_impression.words`,
+`framing_use.recent_case_context.words`, `observed.events`, `reasoning.preservation_goal`, `reasoning.rationale` y
+`reassessment.timing`. De esas ocho, **cinco** son ranuras de **conducta** y no de contexto.
+
+**Por qué importa.** Una fila vacía no está esperando una competencia: está esperando **material**. Cuando llegue el
+documento verificado que hoy falta, esas ocho filas seguirán sin nada que leer, y quien rellene la tabla creyendo que
+cada fila es una observación disponible se equivocará en ocho de quince.
+
+**Lo que no se hizo:** asignar ninguna competencia (la columna sigue vacía en las quince), declarar verificado ningún
+documento (los de Interna y Hospital Medicine siguen **recopilados y ninguno verificado**, y
+`competencies_declarable_today` sigue devolviendo **0**), quitar ninguna fila, conceder ninguna etapa ni descargar nada:
+**no se tocó la red**.
+
+**Criterio de retiro:** encuentros reales que llenen esas ranuras, o una decisión docente sobre qué filas del mapeo
+tienen sentido para una especialidad cuyo documento nadie ha obtenido.
+
+### `TD-2905` · Las tres trayectorias del candidato sintético no pueden mostrar razonamiento, y su expectativa es de quien escribió la tabla
+
+**ABIERTA (2027-01-01).** Medido en `test_i1` e `test_i2`, antes de que nadie las revise (`TD-366`).
+
+Cada manejo declarado en `synthetic_case_generator.TRAJECTORIES` se compone de `orders`, `short`, `category` y
+`expected`, y **ninguna** de esas cuatro claves es una ranura de razonamiento (`reasoning_provenance.SLOTS`:
+intersección vacía). Un registro de esas trayectorias llevaría el libro de órdenes y el curso del motor, y **cero**
+campos con palabras del residente, frente a las **43** celdas escritas por una persona en el material real. Una
+revisión docente de esas tres puede juzgar el curso y la secuencia de órdenes; **no** puede ver razonamiento, y la
+razón no es que el residente no lo expresara: es que **no hubo residente**. Continúa la misma observación de `TD-284`
+sobre el material guionado, ahora sobre una familia más.
+
+**La trampa que se deja dicha antes de cablear nada:** la clave `expected` de esa tabla es la expectativa de **quien
+la escribió**. `run_trajectory` la devuelve bajo `expected_before_it_ran`, que es un nombre que lo dice, y se midió
+sobre el texto del generador que la cadena `expected_by_resident` **no aparece** en él. Presentarla como la
+expectativa del residente sería la atribución que el apartado 28 prohíbe.
+
+**Lo que no se hizo:** añadir ranuras a la tabla, registrar el caso en el banco, en los candidatos de revisión o en el
+banco de evaluación, o cablearlo a una pantalla. `TD-365` y `TD-366` siguen abiertas por su propia razón, que es una
+decisión docente y no una tarea de código.
+
+### Numeración de este ciclo
+
+Estas seis entradas tomaron `TD-2900` a `TD-2905`, del tramo `(2900, 2949)` que el encargo de esta línea reservó
+expresamente y que se reclama en `RANGOS_RESERVADOS` en el mismo commit que abre la primera. Los tramos `(2800, 2849)`
+y `(2850, 2899)` son de otras líneas de la misma tanda y no se tocaron. Ninguno de estos encabezados nombra una deuda
+de otra línea: `TD-281`, `TD-282`, `TD-284`, `TD-352`, `TD-365`, `TD-366`, `TD-745` y `TD-2352` se refinan **en la
+prosa**, que es donde corresponde, y ninguna se cierra aquí.

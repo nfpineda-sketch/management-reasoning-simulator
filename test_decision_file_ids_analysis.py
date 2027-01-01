@@ -486,6 +486,18 @@ RANGOS_RESERVADOS = {
     # `si_no_queda_ninguno` prescribe. No afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un
     # tramo libre no contenga ninguna declaración.
     (2800, 2849): None,
+    # `TD-2900`: el tramo que el encargo de la línea del Management Trace y el currículo de la jornada del
+    # 2027-01-01 reserva expresamente, `(2900, 2949)`, reclamado en el mismo commit que abre su primera deuda, como
+    # el encargo exige. No se reclama `(2800, 2849)` aunque esté libre y por debajo, ni se declara `(2850, 2899)`:
+    # los dos son de otras líneas de la misma tanda, y escribir un número ahí es exactamente la colisión que esta
+    # tabla previene. El hueco `(2850, 2899)` queda sin declarar a propósito, como el del 2000 al 2149, y
+    # `problemas_de_asignacion()` marca `DECLARACION_FUERA_DE_TODO_TRAMO` cualquier número que se escriba en él.
+    # Reclamar el tramo más alto deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE
+    # por encima del mayor declarado--, así que se añade el tramo libre siguiente, que es exactamente lo que
+    # `si_no_queda_ninguno` prescribe. No afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un
+    # tramo libre no contenga ninguna declaración.
+    (2900, 2949): "phase-16-trace-curriculum",   # reclamado al abrir: TD-2900..TD-2905 son suyas
+    (2950, 2999): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
