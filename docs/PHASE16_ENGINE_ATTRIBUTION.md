@@ -159,8 +159,17 @@ Los dos controles opuestos dan **dos** modos de fallo, distintos entre sí y nin
 
 **(a) Si la autoridad se detiene, el motor heredado vuelve a gobernar la presión en medio del encuentro.** Basta
 **un** observable absurdo: con `pulse_present = False` la autoridad se detiene, no compromete **ningún** minuto, y
-las escrituras rechazadas caen de 138 a **60** —la capa deja de rechazar—. La presión que el residente lee al final
-pasa de **112/69 a 104/63**, y nada en la pantalla dice que el motor cambió. Es el **único** de los 16 campos del
+las escrituras rechazadas caen de 138 a **6** —la capa deja de rechazar—. La presión que el residente lee al final
+pasa de **112/69 a 104/63**, y nada en la pantalla dice que el motor cambió.
+
+> **Corrección medida el 2027-01-01** (`docs/PHASE16_DEGRADED_MODE.md` §3.1). Esta línea decía **60**, y el 60 era un
+> artefacto de la propia medición: cuando la autoridad se detiene, la capa dejaba de publicar la procedencia del
+> turno, de modo que la página conservaba el informe del último turno en el que **sí** estaba instalada y los diez
+> turnos del brazo leían ese mismo informe —seis rechazos, contados diez veces, y los diez afirmando una propiedad
+> que ya no existía—. Con la procedencia del turno degradado publicada, la serie real por turno es
+> `[6, 0, 0, 0, 0, 0, 0, 0, 0, 0]` y el total es **6**. Lo que el hallazgo de (a) dice no cambia: la capa deja de
+> rechazar y el motor heredado vuelve a gobernar la presión. Lo que cambia es la cifra y, sobre todo, que el registro
+> ya no afirma lo contrario. Es el **único** de los 16 campos del
 motor heredado cuyo centinela cambia el encuentro entero. Y es el único, de los 19, cuyo centinela cambia **lo que
 otro campo deja** —y son exactamente los tres de la presión, porque la autoridad es quien lee el pulso—: los otros 18
 no mueven ningún campo ajeno ni ningún canal del laboratorio, que es lo que permite leer la tabla fila por fila

@@ -517,6 +517,16 @@ RANGOS_RESERVADOS = {
     # No afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna
     # declaracion.
     (2850, 2899): "phase-16-engine-attribution",   # reclamado al abrir: TD-2850..TD-2853 son suyas
+    # `TD-3000`: el tramo que el encargo de la línea del MODO DEGRADADO de la jornada del 2027-01-01 reserva
+    # expresamente, `(3000, 3049)` --cerrar el silencio de `TD-2851`: los tres estados de la capa de sustitución,
+    # declarados en la procedencia del turno--. No se reclama `(2950, 2999)` ni ningún hueco por debajo: son de otras
+    # líneas, y escribir un número ahí es exactamente la colisión que esta tabla previene. Reclamar el tramo más alto
+    # deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE por encima del mayor
+    # declarado--, así que se añade el tramo libre siguiente, que es lo que `si_no_queda_ninguno` prescribe. No
+    # afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna
+    # declaración.
+    (3000, 3049): "phase-16-degraded-mode",   # reclamado al abrir: TD-3000..TD-3003 son suyas
+    (3050, 3099): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
