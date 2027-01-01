@@ -860,8 +860,13 @@ def what_the_user_sees() -> dict:
         unseen = tuple(sorted(set(fields) - visible - diagnostics - observable))
         engines = {}
         for name in in_snapshot + on_request + in_state_only:
-            engines[name] = pv.engine_of_state(run_state_for(CASES[0]), name) if name in pv.FIELDS \
-                else "LEGACY_ENGINE"
+            # *[2027-01-01, `TD-2801`]* Aquí había `... if name in pv.FIELDS else "LEGACY_ENGINE"`: una **tabla**
+            # que contestaba por los catorce campos que la vista no sabía atribuir, y con un nombre —`LEGACY_ENGINE`—
+            # que **no es un motor de este repositorio** (el del motor heredado es `LEGACY_FAMILY_ENGINE`). El
+            # documento publicaba por eso «los 17 que ve vienen de `LEGACY_ENGINE`, `LEGACY_FAMILY_ENGINE`»: dos
+            # motores, uno inexistente. Ahora se le pregunta a la vista por todos, que desde `FD-REACH-01` deriva
+            # la atribución de la evidencia del encuentro en vez de cortocircuitar en una lista de campos.
+            engines[name] = pv.engine_of_state(run_state_for(CASES[0]), name)
         out[row["key"]] = {
             "in_the_decision_point_snapshot": in_snapshot,
             "only_when_the_resident_asks_for_it": on_request,

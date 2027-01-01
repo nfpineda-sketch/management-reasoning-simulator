@@ -254,18 +254,107 @@ def _observable(state: Any) -> Mapping | None:
     return observable if isinstance(observable, Mapping) else None
 
 
+#: FD-REACH-01: la clave y el tipo del ancla de procedencia durable que un compromiso REAL de una autoridad escribe
+#: en el propio estado (`runtime_authority.PROVENANCE_ANCHOR_KEY`, `runtime_authority_session.ANCHOR_TYPE`). Se leen
+#: POR CLAVE y no importando la capa: leer una clave de un diccionario no es un cruce. Son, literalmente, las de
+#: `physiology_view`, y una prueba falla si dejan de serlo.
+PROVENANCE_ANCHOR_KEY = "phase3_authority_anchor"
+ANCHOR_TYPE = "phase3_authority_provenance_anchor"
+STATE_AUTHORITY_OCCURRED = "AUTHORITY_OCCURRED"
+#: La clave con la que el ancla guarda el punto comprometido. El nombre es histórico —lo puso el dominio de
+#: presión, que fue el primero— y por eso esta vista lee su **CONTENIDO**: el escritor del ancla recibe el punto
+#: como parámetro y no impone un dominio, así que un ancla del relleno capilar traería `crt` aquí dentro.
+COMMITTED_POINT_KEY = "last_pressure"
+
+
+def anchor_of(state: Any) -> dict | None:
+    """El ancla del estado cuando tiene la forma de un ancla de este repositorio; si no, `None`. Nunca lanza.
+
+    LÍMITE DECLARADO, el mismo que el de `physiology_view.anchor_of`: esta vista **no** verifica el digesto del
+    ancla —eso lo hace la capa que la escribe, que esta vista no importa—. Comprueba la forma, el tipo y el estado.
+    """
+    try:
+        anchor = state.get(PROVENANCE_ANCHOR_KEY) if isinstance(state, Mapping) else None
+        if not isinstance(anchor, Mapping):
+            return None
+        if anchor.get("record_type") != ANCHOR_TYPE or anchor.get("authority_state") != STATE_AUTHORITY_OCCURRED:
+            return None
+        minute = anchor.get("last_authority_minute")
+        if isinstance(minute, bool) or not isinstance(minute, int):
+            return None
+        if not isinstance(anchor.get(COMMITTED_POINT_KEY), Mapping) or not str(anchor.get("grant_id") or ""):
+            return None
+        return dict(anchor)
+    except Exception:                        # un ancla que ni siquiera se puede leer no es un ancla
+        return None
+
+
+def committed_point(state: Any) -> dict:
+    """El punto que una autoridad comprometió en este encuentro, leído del ancla. Sólo las entradas numéricas."""
+    anchor = anchor_of(state)
+    point = None if anchor is None else anchor.get(COMMITTED_POINT_KEY)
+    if not isinstance(point, Mapping):
+        return {}
+    return {str(name): float(value) for name, value in point.items()
+            if not isinstance(value, bool) and isinstance(value, (int, float))}
+
+
+def reach_problems(state: Any, field: str = LEGACY_FIELD) -> list:
+    """Toda razón por la que este campo NO se puede atribuir a una autoridad en este estado (vacía: se puede).
+
+    Es, a propósito, la **misma** regla conservadora de `physiology_view.reach_problems`, con las mismas razones y
+    los mismos nombres; una prueba las compara sobre los mismos estados y falla si dejan de coincidir. No se importa
+    aquélla porque esta vista no importa nada del repositorio, y eso lo comprueba una guarda por AST.
+    """
+    name = str(field)
+    problems: list = []
+    anchor = anchor_of(state)
+    if anchor is None:
+        problems.append("THE_ENCOUNTER_CARRIES_NO_PROVENANCE_ANCHOR")
+    observable = _observable(state)
+    if observable is None:
+        problems.append("THE_STATE_CARRIES_NO_OBSERVABLE")
+    if problems:
+        return problems
+    if anchor["last_authority_minute"] != (state.get("sim_time") if isinstance(state, Mapping) else None):
+        problems.append("THE_ANCHOR_IS_OF_ANOTHER_MINUTE_THAN_THE_STATE")
+    point, raw = committed_point(state), anchor.get(COMMITTED_POINT_KEY)
+    if name not in point:
+        problems.append("THE_COMMITTED_VALUE_IS_NOT_A_NUMBER" if isinstance(raw, Mapping) and name in raw
+                        else "THE_COMMITTED_POINT_DOES_NOT_COVER_THIS_FIELD")
+        return problems
+    live = observable.get(name)
+    if isinstance(live, bool) or not isinstance(live, (int, float)):
+        problems.append("THE_LIVE_VALUE_IS_NOT_A_NUMBER")
+    elif float(live) != float(point[name]):
+        problems.append("THE_LIVE_VALUE_IS_NOT_THE_ONE_THE_AUTHORITY_COMMITTED")
+    return problems
+
+
 def engine_of_state(state: Any, field: str = LEGACY_FIELD) -> str:
     """De qué motor viene el valor que el estado guarda HOY en el relleno.
 
-    **Siempre el heredado**, y no por omisión perezosa: ninguna concesión nombra este dominio, de modo que no
-    existe ancla de procedencia que pudiera decir otra cosa. El día que exista, esta función es el único sitio que
-    cambia, y `no_authority_names_this_domain()` deja de ser verdad.
+    FD-REACH-01, lo que cambió y lo que no. Esta función **era una constante**: devolvía el motor heredado pase lo
+    que pase, con la razón de que ninguna concesión nombra este dominio y de que, por lo tanto, no existe ancla que
+    pudiera decir otra cosa. La primera mitad sigue siendo verdad y no se toca —`no_authority_names_this_domain()`
+    lo dice y `write_problems()` lo sigue impidiendo—; la segunda estaba **medida al revés**: el escritor del ancla
+    (`runtime_authority_session.advance_anchor`) recibe el punto comprometido como parámetro y acepta el de
+    cualquier dominio, así que un ancla válida del relleno capilar **se puede construir hoy** y esta función
+    respondía heredado igualmente. Eso no era conservadurismo: era no poder expresarlo.
+    Ahora se **deriva** de la evidencia, con la misma regla conservadora de la otra vista. Mientras ninguna
+    autoridad comprometa este dominio la respuesta es la misma de antes —el motor heredado— en todo encuentro real,
+    y eso se mide; lo que cambia es que ya no lo es por construcción.
     """
-    return LEGACY_ENGINE
+    return LEGACY_ENGINE if reach_problems(state, field) else CERTIFIED_AUTHORITY
 
 
 def no_authority_names_this_domain() -> bool:
-    """Que hoy ninguna concesión versionada nombra el relleno. Es la razón por la que `engine_of_state` es constante."""
+    """Que hoy ninguna concesión versionada nombra el relleno, de modo que ningún encuentro real trae un ancla suya.
+
+    Es la razón por la que `engine_of_state` responde el motor heredado en todo encuentro real; ya **no** es la
+    razón por la que sea una constante, porque no lo es: lo que hoy la hace responder el heredado es que no hay
+    evidencia, y `reach_problems()` dice exactamente cuál falta.
+    """
     return True
 
 

@@ -71,6 +71,15 @@ PROVENANCE_OF_ENGINE = MappingProxyType({
     COMMON_CORE_SHADOW: "COMMON_CORE_SHADOW_NO_AUTHORITY",
     CERTIFIED_AUTHORITY: "CERTIFIED_DEVELOPMENT_AUTHORITY_COMMITTED_MINUTE",
 })
+#: FD-REACH-02: el motor de un valor que una autoridad de desarrollo **certificada** comprometió en un campo que
+#: NO es del dominio de esta vista. Existe por una razón medida, no por simetría: `CERTIFIED_AUTHORITY` dice «de
+#: presión», y dárselo a la frecuencia cardíaca o al relleno capilar sería nombrar un motor que no es el suyo. El
+#: dominio lo nombra la **concesión que el ancla trae** (`grant_of_state`), y esta vista no la interpreta: para eso
+#: haría falta importar el registro de dominios, que es justo lo que no importa.
+#: Vive en `REACH_ENGINES`, `REACH_SAYS` y `REACH_PROVENANCE_OF_ENGINE`, **aparte** de `ENGINES`, `SAYS` y
+#: `PROVENANCE_OF_ENGINE`: esos tres son los motores de registro del eje publicado, una prueba los compara con
+#: `test_physiology_provenance` y esta etiqueta no se cuela ahí.
+CERTIFIED_DOMAIN_AUTHORITY = "CERTIFIED_DEVELOPMENT_DOMAIN_AUTHORITY"
 SAYS = MappingProxyType({
     LEGACY_ENGINE: ("la escribió el motor de familias heredado, que es y ha sido la única autoridad en tiempo de "
                     "ejecución (`COMMON_CORE_RUNTIME_AUTHORITY = False`)"),
@@ -78,6 +87,23 @@ SAYS = MappingProxyType({
                          "ve el residente y no entra en ninguna puntuación"),
     CERTIFIED_AUTHORITY: ("la escribió la autoridad viva de desarrollo de presión en un minuto que comprometió, "
                           "bajo la concesión que su ancla nombra"),
+})
+#: Los motores que el ALCANCE puede devolver: los tres del eje publicado y la etiqueta genérica. `carry`,
+#: `engine_of` y las compuertas de presentación validan contra esto, de modo que un valor de un campo de otro
+#: dominio puede llevar su procedencia dentro sin que ninguna de ellas tenga que conocer ese dominio.
+REACH_ENGINES = ENGINES + (CERTIFIED_DOMAIN_AUTHORITY,)
+#: La procedencia de la etiqueta genérica es **la que ya existe**: no se añade ninguna al eje. Un minuto
+#: comprometido por una autoridad certificada tiene la misma procedencia sea de presión o de otro dominio; lo que
+#: cambia es qué concesión la nombra, y eso no es una procedencia nueva.
+REACH_PROVENANCE_OF_ENGINE = MappingProxyType({
+    **dict(PROVENANCE_OF_ENGINE),
+    CERTIFIED_DOMAIN_AUTHORITY: "CERTIFIED_DEVELOPMENT_AUTHORITY_COMMITTED_MINUTE",
+})
+REACH_SAYS = MappingProxyType({
+    **dict(SAYS),
+    CERTIFIED_DOMAIN_AUTHORITY: ("lo escribió una autoridad viva de desarrollo certificada en un minuto que "
+                                 "comprometió, en un campo que no es del dominio de presión: el dominio lo nombra "
+                                 "la concesión que su ancla trae, y esta vista no la interpreta"),
 })
 
 # == 2 · el interruptor del operador, apagado por omisión =======================================================
@@ -219,11 +245,11 @@ class PressureInt(int):
 
     @property
     def provenance(self) -> str | None:
-        return PROVENANCE_OF_ENGINE.get(self.engine)
+        return REACH_PROVENANCE_OF_ENGINE.get(self.engine)
 
     @property
     def says(self) -> str:
-        return SAYS[self.engine]
+        return REACH_SAYS[self.engine]
 
 
 class PressureFloat(float):
@@ -235,11 +261,11 @@ class PressureFloat(float):
 
     @property
     def provenance(self) -> str | None:
-        return PROVENANCE_OF_ENGINE.get(self.engine)
+        return REACH_PROVENANCE_OF_ENGINE.get(self.engine)
 
     @property
     def says(self) -> str:
-        return SAYS[self.engine]
+        return REACH_SAYS[self.engine]
 
 
 def carry(value: Any, *, engine: str, field: str, reader: str) -> Any:
@@ -248,7 +274,7 @@ def carry(value: Any, *, engine: str, field: str, reader: str) -> Any:
     No miente por omisión: lo que no puede llevar su procedencia dentro se devuelve sin inventarle una, y
     `engine_of()` dice entonces que no la lleva.
     """
-    if str(engine) not in ENGINES:
+    if str(engine) not in REACH_ENGINES:
         raise PressureViewError(f"{field}: {engine!r} no es un motor de registro de este repositorio")
     if isinstance(value, bool) or isinstance(value, (PressureInt, PressureFloat)) or not isinstance(value, (int, float)):
         return value
@@ -260,19 +286,19 @@ def carry(value: Any, *, engine: str, field: str, reader: str) -> Any:
 def engine_of(value: Any) -> str | None:
     """El motor que escribió este valor, leído DEL VALOR. `None` cuando el valor no lo lleva dentro."""
     engine = getattr(value, "engine", None)
-    return str(engine) if isinstance(engine, str) and engine in ENGINES else None
+    return str(engine) if isinstance(engine, str) and engine in REACH_ENGINES else None
 
 
 def provenance_of(value: Any) -> str | None:
     """La procedencia del valor, cuando no es la heredada. La heredada la deriva `test_physiology_provenance`."""
     engine = engine_of(value)
-    return None if engine is None else PROVENANCE_OF_ENGINE.get(engine)
+    return None if engine is None else REACH_PROVENANCE_OF_ENGINE.get(engine)
 
 
 def says(value: Any) -> str | None:
     """Lo que hay que poder decir de este valor, en una frase."""
     engine = engine_of(value)
-    return None if engine is None else SAYS[engine]
+    return None if engine is None else REACH_SAYS[engine]
 
 
 # == 5 · de qué motor viene el valor que el estado guarda =======================================================
@@ -311,28 +337,106 @@ def anchor_of(state: Any) -> dict | None:
         return None
 
 
-def engine_of_state(state: Any, field: str) -> str:
-    """De qué motor viene el valor que el estado guarda HOY en ese campo.
+#: La clave con la que el ancla guarda el punto que la autoridad comprometió. El nombre es histórico —lo puso el
+#: primer dominio que existió, el de presión— y por eso el alcance lee su **CONTENIDO** y nunca esta lista de
+#: campos: el escritor del ancla (`runtime_authority_session.advance_anchor`) recibe el punto como parámetro y le
+#: da igual de qué dominio sea, de modo que un dominio nuevo no obliga a tocar nada de aquí.
+COMMITTED_POINT_KEY = "last_pressure"
+#: Por qué el alcance lee el contenido y no una lista. Viaja declarado porque es la diferencia entre poder atribuir
+#: un campo y no poder hacerlo, y porque el nombre de la clave invita a suponer lo contrario.
+COMMITTED_POINT_IS_READ_NOT_ASSUMED = (
+    "el punto comprometido se lee del ancla tal como el escritor lo dejó: sus claves son los campos que la "
+    "autoridad comprometió, sean del dominio de presión o de cualquier otro. `advance_anchor` recibe el punto "
+    "como parámetro y no impone un dominio; lo que hoy lo limita es su ÚNICO sitio de llamada, que le pasa el "
+    "punto de presión. Por eso el alcance no vuelve a decidir qué campos cubre un ancla: se lo pregunta a ella.")
 
-    Es conservadora y falla hacia el motor heredado, que es el único con autoridad en tiempo de ejecución: dice
-    `CERTIFIED_AUTHORITY` **sólo** si el ancla de este encuentro nombra el minuto del estado, cubre este campo y su
-    valor comprometido es el que el estado tiene. Cualquier duda —ancla ausente, mal formada, de otro minuto, o un
-    valor que no coincide— se lee como heredado.
+# -- las razones por las que un campo NO se puede atribuir, cada una con su nombre -------------------------------
+REACH_NO_ANCHOR = "THE_ENCOUNTER_CARRIES_NO_PROVENANCE_ANCHOR"
+REACH_NO_OBSERVABLE = "THE_STATE_CARRIES_NO_OBSERVABLE"
+REACH_ANOTHER_MINUTE = "THE_ANCHOR_IS_OF_ANOTHER_MINUTE_THAN_THE_STATE"
+REACH_NOT_COVERED = "THE_COMMITTED_POINT_DOES_NOT_COVER_THIS_FIELD"
+REACH_COMMITTED_NOT_A_NUMBER = "THE_COMMITTED_VALUE_IS_NOT_A_NUMBER"
+REACH_LIVE_NOT_A_NUMBER = "THE_LIVE_VALUE_IS_NOT_A_NUMBER"
+REACH_VALUE_DIFFERS = "THE_LIVE_VALUE_IS_NOT_THE_ONE_THE_AUTHORITY_COMMITTED"
+REACH_PROBLEMS = (REACH_NO_ANCHOR, REACH_NO_OBSERVABLE, REACH_ANOTHER_MINUTE, REACH_NOT_COVERED,
+                  REACH_COMMITTED_NOT_A_NUMBER, REACH_LIVE_NOT_A_NUMBER, REACH_VALUE_DIFFERS)
+
+
+def committed_point(state: Any) -> dict:
+    """El punto que la autoridad comprometió en ESTE encuentro, leído del ancla. `{}` cuando no hay ancla.
+
+    Sólo las entradas numéricas: una entrada que no es un número no dice qué valor se comprometió, y un campo sin
+    valor comprometido no se puede comparar con el vivo. `True`/`False` no son números aquí, por lo mismo que en el
+    resto de esta vista.
+    """
+    anchor = anchor_of(state)
+    if anchor is None:
+        return {}
+    point = anchor.get(COMMITTED_POINT_KEY)
+    if not isinstance(point, Mapping):
+        return {}
+    return {str(name): float(value) for name, value in point.items()
+            if not isinstance(value, bool) and isinstance(value, (int, float))}
+
+
+def covers(state: Any) -> frozenset:
+    """Los campos que la evidencia de este encuentro **puede** atribuir. Derivado del ancla, no de una lista."""
+    return frozenset(committed_point(state))
+
+
+def reach_problems(state: Any, field: str) -> list:
+    """Toda razón por la que este campo NO se puede atribuir a una autoridad en este estado (vacía: se puede).
+
+    No conoce ningún campo y no tiene lista blanca: vale igual para `sbp` que para la frecuencia cardíaca, el
+    lactato o la hemoglobina. Lo que decide es la **evidencia** que el encuentro dejó, y por eso un campo que el
+    motor heredado sigue gobernando sale con su razón y no con un silencio. Nunca lanza.
     """
     name = str(field)
+    problems: list = []
     anchor = anchor_of(state)
+    if anchor is None:
+        problems.append(REACH_NO_ANCHOR)
     observable = _observable(state)
-    if anchor is None or observable is None or name not in FIELDS:
-        return LEGACY_ENGINE
-    if anchor["last_authority_minute"] != state.get("sim_time"):
-        return LEGACY_ENGINE
-    committed = anchor["last_pressure"].get(name)
+    if observable is None:
+        problems.append(REACH_NO_OBSERVABLE)
+    if problems:
+        return problems
+    if anchor["last_authority_minute"] != (state.get("sim_time") if isinstance(state, Mapping) else None):
+        problems.append(REACH_ANOTHER_MINUTE)
+    point = committed_point(state)
+    raw = anchor.get(COMMITTED_POINT_KEY)
+    if name not in point:
+        problems.append(REACH_NOT_COVERED if not (isinstance(raw, Mapping) and name in raw)
+                        else REACH_COMMITTED_NOT_A_NUMBER)
+        return problems
     live = observable.get(name)
-    if committed is None or isinstance(committed, bool) or not isinstance(committed, (int, float)):
+    if isinstance(live, bool) or not isinstance(live, (int, float)):
+        problems.append(REACH_LIVE_NOT_A_NUMBER)
+    elif float(live) != float(point[name]):
+        problems.append(REACH_VALUE_DIFFERS)
+    return problems
+
+
+def engine_of_state(state: Any, field: str) -> str:
+    """De qué motor viene el valor que el estado guarda HOY en ese campo. **Para cualquier campo, no sólo los tres.**
+
+    Es conservadora y falla hacia el motor heredado, que es el único con autoridad en tiempo de ejecución: nombra
+    una autoridad **sólo** si el ancla de este encuentro nombra el minuto del estado, cubre este campo y su valor
+    comprometido es el que el estado tiene. Cualquier duda —ancla ausente, mal formada, de otro minuto, o un valor
+    que no coincide— se lee como heredado, y `reach_problems()` dice cuál de ellas fue.
+
+    FD-REACH-01, lo que cambió y lo que no. Antes esta función devolvía el motor heredado para cualquier campo
+    fuera de `FIELDS` **por construcción**: la lista blanca se comprobaba antes que la evidencia, de modo que un
+    ancla válida que comprometiera la frecuencia cardíaca o el relleno capilar no podía atribuirse ni siquiera en
+    principio. Ahora la cobertura se **deriva del punto comprometido** y la lista blanca sólo decide **qué etiqueta
+    de motor** sale: `CERTIFIED_AUTHORITY` para el dominio propio de esta vista, que dice «de presión»; la
+    genérica para cualquier otro campo, porque dar la de presión a un campo que no lo es sería nombrar un motor que
+    no es el suyo. Para los tres campos del dominio propio la respuesta es **la misma de antes**, valor por valor.
+    """
+    name = str(field)
+    if reach_problems(state, name):
         return LEGACY_ENGINE
-    if isinstance(live, bool) or not isinstance(live, (int, float)) or float(live) != float(committed):
-        return LEGACY_ENGINE
-    return CERTIFIED_AUTHORITY
+    return CERTIFIED_AUTHORITY if name in FIELDS else CERTIFIED_DOMAIN_AUTHORITY
 
 
 def grant_of_state(state: Any) -> str | None:
@@ -476,6 +580,9 @@ MARKS = MappingProxyType({
     CERTIFIED_AUTHORITY: MappingProxyType({
         "en": " · development pressure authority",
         "es": " · autoridad de presión de desarrollo"}),
+    CERTIFIED_DOMAIN_AUTHORITY: MappingProxyType({
+        "en": " · certified development authority of its domain",
+        "es": " · autoridad de desarrollo certificada de su dominio"}),
 })
 #: Lo único que este adaptador afirma siempre, lo marque o no: dos motores no son lo mismo.
 NOT_EQUIVALENT = ("Un valor heredado y uno calculado por el núcleo común no son equivalentes y este adaptador no "
@@ -510,7 +617,7 @@ def presentation_problems(values: Any, reader: Any, declares: Any = ()) -> list:
         else:
             engines.add(engine)
     declared = sorted({str(item) for item in declares})
-    unknown = [item for item in declared if item not in ENGINES]
+    unknown = [item for item in declared if item not in REACH_ENGINES]
     if unknown:
         problems.append(f"la presentación declara {unknown!r}, que no son motores de este repositorio")
     for engine in sorted(engines):
@@ -569,7 +676,7 @@ def present_pressure(values: Any, *, reader: str, language: str = "en",
         "marked": mark_mode(environ) == MARK_SHOWN,
         "mixed": len(engines) > 1,
         "declares": sorted({str(item) for item in declares}),
-        "says": {engine: SAYS[engine] for engine in engines},
+        "says": {engine: REACH_SAYS[engine] for engine in engines},
         "equivalent": False,
         "why_not_equivalent": NOT_EQUIVALENT,
     }
@@ -625,3 +732,128 @@ def pressure_from(mapping: Any, field: str, reader: str, *, state: Any = None, d
             or not isinstance(value, (int, float)) or float(here) != float(value):
         return value                         # el mapa no es el estado de ahora: no se afirma ninguna procedencia
     return carry(value, engine=engine_of_state(state, field), field=str(field), reader=str(reader))
+
+
+# == 10 · EL ALCANCE: una respuesta por campo, compuesta de la evidencia que el encuentro dejó ===================
+# FD-REACH-03. Las dos piezas anteriores contestan media pregunta cada una: `reach_problems()` dice si la evidencia
+# de la AUTORIDAD cubre un campo, y el informe de la capa de sustitución dice si la escritura del motor heredado
+# **aterrizó** en él. Ninguna de las dos sola distingue sustituir de sobrescribir —está medido y declarado—, así
+# que quien publique una cifra por campo necesita las dos a la vez y por el mismo sitio.
+#
+# POR QUÉ ES UNA COMPOSICIÓN Y NO UNA TABLA. Ninguna de las dos piezas se declara: el punto comprometido se lee del
+# ancla que un compromiso REAL escribió, y las escrituras rechazadas las anota la capa con el **marco de pila** que
+# las intentó. El único literal de aquí es la clave con que la capa deja su informe, que es dónde mirar y no qué
+# contestar. Un campo sin evidencia sale como heredado **con su razón**, nunca con un silencio ni con una etiqueta
+# puesta a mano.
+#
+# LO QUE NO HACE. No lee `COMMON_CORE_RUNTIME_AUTHORITY`, no abre ninguna compuerta, no concede nada, no importa
+# nada del repositorio y nunca devuelve el valor del núcleo común como el valor de un lector. Y **no dice que un
+# campo esté transferido**: dice qué motor escribió el valor que el estado tiene.
+
+#: Dónde la capa de sustitución deja la traza de su último turno (`substitution_site.REPORT_KEY`). Se lee POR
+#: CLAVE y no importando la capa: leer una clave de un diccionario no es un cruce.
+SUBSTITUTION_REPORT_KEY = "phase14_substitution_report"
+#: Lo que se dice de un campo cuyo motor de registro es el heredado porque ninguna evidencia lo cubre. No es un
+#: silencio ni un valor por omisión: es la lectura, y la razón viaja con ella.
+GOVERNED_BY_THE_LEGACY_ENGINE = "THE_VALUE_IN_THE_STATE_WAS_WRITTEN_BY_THE_LEGACY_FAMILY_ENGINE"
+#: Y lo que se dice de uno que una autoridad certificada comprometió.
+GOVERNED_BY_A_CERTIFIED_AUTHORITY = "THE_VALUE_IN_THE_STATE_IS_THE_ONE_A_CERTIFIED_AUTHORITY_COMMITTED"
+
+
+def turn_report_of(store: Any) -> dict | None:
+    """El informe del último turno de la capa de sustitución, si el almacén de la página trae uno. Nunca lanza."""
+    try:
+        found = store.get(SUBSTITUTION_REPORT_KEY) if store is not None else None
+    except Exception:                        # un almacén que ni siquiera se puede consultar no trae informe
+        return None
+    return dict(found) if isinstance(found, Mapping) else None
+
+
+def owned_in_the_turn(report: Any) -> frozenset:
+    """Los campos que un dominio tuvo en propiedad en ese turno —los suyos y los que la pantalla deriva—.
+
+    Se lee del informe y no de un registro de dominios: el informe lo escribió la capa con la propiedad que
+    **resolvió**, que es la que de verdad gobernó el turno. `frozenset()` cuando no hay informe o no concedió.
+    """
+    body = report if isinstance(report, Mapping) else {}
+    ownership = body.get("ownership")
+    if not isinstance(ownership, Mapping) or not ownership.get("granted"):
+        return frozenset()
+    names = list(ownership.get("fields") or ()) + list(ownership.get("derived") or ())
+    return frozenset(str(name) for name in names)
+
+
+def legacy_writes_refused_for(report: Any, field: str) -> tuple:
+    """Las escrituras heredadas de ESE campo que la capa rechazó en ese turno, con su sitio de llamada real.
+
+    Es la traza de ejecución, no una lectura de la fuente: cada fila trae el marco de pila que intentó escribir.
+    """
+    body = report if isinstance(report, Mapping) else {}
+    rows = body.get("refused")
+    name = str(field)
+    if not isinstance(rows, (list, tuple)):
+        return ()
+    return tuple({"how": str(row.get("how")), "written_from": str(row.get("written_from")),
+                  "value": row.get("value")}
+                 for row in rows if isinstance(row, Mapping) and str(row.get("field")) == name)
+
+
+def governance_of(state: Any, field: str, *, report: Any = None) -> dict:
+    """Quién escribió el valor que el estado guarda en ESE campo, con la razón y la evidencia. Nunca lanza.
+
+    Es el punto por el que un generador pregunta en vez de escribir `engine_of_state(...) if campo in FIELDS else
+    "el heredado"`: esa forma convierte la atribución de los campos que no son de este dominio en una **tabla**, y
+    con ella un campo que una autoridad certificada gobernara seguiría saliendo como heredado.
+
+    `report` es el informe del turno de la capa de sustitución, si lo hay (`turn_report_of(store)`). Sin él la
+    respuesta es la misma, con `the_legacy_write_was_refused` en `None`: no se afirma lo que no se puede comprobar.
+    """
+    name = str(field)
+    problems = reach_problems(state, name)
+    engine = engine_of_state(state, name)
+    point = committed_point(state)
+    owned = owned_in_the_turn(report)
+    refused = legacy_writes_refused_for(report, name)
+    return {
+        "field": name,
+        "engine": engine,
+        "says": REACH_SAYS[engine],
+        "verdict": GOVERNED_BY_THE_LEGACY_ENGINE if engine == LEGACY_ENGINE
+        else GOVERNED_BY_A_CERTIFIED_AUTHORITY,
+        "attributable": not problems,
+        "why_not": tuple(problems),
+        "in_this_views_own_domain": name in FIELDS,
+        "committed_value": point.get(name),
+        "committed_minute": (anchor_of(state) or {}).get("last_authority_minute"),
+        "grant_id": grant_of_state(state),
+        "the_field_was_owned_this_turn": name in owned if report is not None else None,
+        "the_legacy_write_was_refused": bool(refused) if report is not None else None,
+        "legacy_write_sites": tuple(sorted({row["written_from"] for row in refused})),
+        "provenance": ("`physiology_view.reach_problems` sobre el ancla de procedencia del estado y, cuando se "
+                       "pasa, el informe del turno de `substitution_site`: las dos son evidencia que el encuentro "
+                       "dejó, ninguna es una declaración"),
+    }
+
+
+def reach_of(state: Any, fields: Any) -> dict:
+    """El alcance sobre un conjunto de campos: cuáles puede atribuir esta evidencia y cuáles no, con su razón.
+
+    Lo que hace medible la frase «el techo de la cifra», que antes era el tamaño de `FIELDS` y ahora es lo que la
+    evidencia cubre: `covered` son los campos que el ancla de este encuentro comprometió, `attributable` los que
+    además coinciden con el valor vivo, y `ceiling_is_structural` dice si queda alguna lista blanca decidiéndolo.
+    """
+    names = tuple(str(name) for name in (fields or ()))
+    rows = {name: tuple(reach_problems(state, name)) for name in names}
+    return {
+        "asked": names,
+        "covered_by_the_committed_point": tuple(sorted(covers(state) & set(names))),
+        "attributable": tuple(sorted(name for name, problems in rows.items() if not problems)),
+        "why_not": {name: problems for name, problems in rows.items() if problems},
+        "the_engine_label_this_view_gives": {
+            name: (CERTIFIED_AUTHORITY if name in FIELDS else CERTIFIED_DOMAIN_AUTHORITY) for name in names},
+        "ceiling_is_structural": False,
+        "why": ("ninguna lista de campos decide ya si un campo se puede atribuir: lo decide el punto que el ancla "
+                "trae. `FIELDS` sólo elige la ETIQUETA del motor, y para un campo de otro dominio la etiqueta es "
+                "la genérica, que no nombra la presión"),
+        "what_is_read": COMMITTED_POINT_IS_READ_NOT_ASSUMED,
+    }
