@@ -161,6 +161,43 @@ def test_d1_el_cuarto_observable_tiene_cerrado_lo_tecnico_y_abierto_lo_humano():
     assert nxt["a_live_development_authority_exists"] is False
 
 
+def test_d1b_la_capa_ya_es_del_DOMINIO_y_no_de_la_presion_pero_le_falta_una_derivacion():
+    """Medido sobre el contrato, sin pagina y sin conceder nada: ¿serviria la capa para el dominio siguiente?
+
+    Las dos direcciones importan. La propiedad y el rechazo SI son del dominio: sobre el relleno capilar las tres
+    escrituras heredadas se rechazan igual. La derivacion de pantalla NO: conoce una sola, la media arterial, asi
+    que las dos etiquetas del relleno quedarian ausentes. Es el quinto requisito tecnico que la lista de ocho no
+    nombra, y ademas tampoco es una eleccion libre (`C-D4` sigue abierta).
+    """
+    import runtime_authority as ra
+    medido = gov.would_the_layer_serve_the_next_domain()
+    presion = medido["by_domain"][ra.PRESSURE_DOMAIN_ID]
+    perfusion = medido["by_domain"][ra.PERFUSION_DOMAIN_ID]
+    # Direccion 1: el rechazo funciona igual en los dos dominios.
+    assert presion["every_legacy_write_was_refused"] is True, presion
+    assert perfusion["every_legacy_write_was_refused"] is True, perfusion
+    assert perfusion["fields_refused"] == ("crt", "extremities", "peripheral_perfusion"), perfusion
+    # Direccion 2: la derivacion de pantalla solo cubre la presion.
+    assert presion["derived_fields_the_layer_wrote_instead"] == ("map",), presion
+    assert presion["derived_fields_left_absent"] == (), presion
+    assert presion["the_layer_serves_this_domain"] is True
+    assert perfusion["derived_fields_the_layer_wrote_instead"] == (), perfusion
+    assert perfusion["derived_fields_left_absent"] == ("extremities", "peripheral_perfusion"), perfusion
+    assert perfusion["the_layer_serves_this_domain"] is False
+    assert "C-D4" in medido["so_what_it_would_take"]
+
+
+def test_d1c_ejercitar_el_contrato_no_enciende_nada():
+    """El rompedor del control: la medicion anterior no toca el entorno ni abre ningun sitio."""
+    import os
+    import runtime_authority as ra
+    antes = {name: value for name, value in os.environ.items() if name.startswith("MRS_")}
+    gov.would_the_layer_serve_the_next_domain()
+    assert {name: value for name, value in os.environ.items() if name.startswith("MRS_")} == antes
+    assert not os.environ.get(ra.AUTHORITY_FLAG)
+    assert gov.the_next_observable()["permits_is_still_false"] is True
+
+
 def test_d2_los_once_campos_sin_dominio_registrado_dicen_que_les_falta():
     resto = gov.the_observables_with_no_domain_at_all()
     assert resto["how_many"] == 11, resto

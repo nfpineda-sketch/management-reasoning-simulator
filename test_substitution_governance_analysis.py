@@ -483,6 +483,64 @@ def the_next_observable() -> dict:
     }
 
 
+def would_the_layer_serve_the_next_domain() -> dict:
+    """**¿La capa de sustitucion sirve ya para el dominio siguiente, o habria que reescribirla?** Medido.
+
+    Se ejercita el contrato directamente --sin pagina, sin autoridad, sin conceder nada-- sobre los campos de cada
+    dominio registrado, con la llegada tal como el paciente la trae: el numero presente y los campos que la pantalla
+    DERIVA ausentes, que es lo que el motor heredado crea en su primera evolucion.
+
+    La pregunta concreta: cuando la escritura heredada de un campo derivado se rechaza, ¿escribe la capa la
+    derivacion declarada en su lugar, o deja el campo ausente? Porque un campo que la pantalla dibuja y que queda
+    ausente es una pantalla rota, no una sustitucion.
+    """
+    import runtime_authority as ra
+    import substitution_site as sub
+
+    def derive(field: str, observable: Mapping) -> Any:
+        return sub.display_derivation(field, observable, derived_map=ra.derived_map)
+
+    #: La llegada de cada dominio: los campos PROPIOS con un valor y los DERIVADOS ausentes.
+    arrivals = {ra.PRESSURE_DOMAIN_ID: {"sbp": 88, "dbp": 54},
+                ra.PERFUSION_DOMAIN_ID: {"crt": 5.0}}
+    #: Lo que el motor heredado intentaria escribir. Valores imposibles a proposito: lo que se mide es si aterrizan.
+    spikes = {ra.PRESSURE_DOMAIN_ID: {"sbp": 7, "dbp": 3, "map": 3},
+              ra.PERFUSION_DOMAIN_ID: {"crt": 9.9, "peripheral_perfusion": "Cool", "extremities": "Mottled"}}
+    out: dict = {}
+    for domain_id, spec in ra.AUTHORITY_DOMAINS.items():
+        owned = tuple(spec.fields) + tuple(spec.derived_in_display)
+        observable = sub.OwnedObservable(dict(arrivals[domain_id]), owned=owned, derive=derive)
+        observable.open_window()
+        for field, value in spikes[domain_id].items():
+            observable[field] = value
+        refused = {str(row["field"]): row["display_derivation_written_instead"] for row in observable.refused}
+        absent = tuple(sorted(field for field in spec.derived_in_display if field not in observable))
+        out[domain_id] = {
+            "owned_and_derived": owned,
+            "every_legacy_write_was_refused": len(refused) == len(spikes[domain_id]),
+            "fields_refused": tuple(sorted(refused)),
+            "derived_fields_the_layer_wrote_instead": tuple(
+                sorted(field for field, written in refused.items() if written is not None)),
+            "derived_fields_left_absent": absent,
+            "the_layer_serves_this_domain": not absent,
+        }
+    return {
+        "by_domain": out,
+        "what_is_domain_general": ("la propiedad y el rechazo: `Ownership` lleva `domain_id`, `fields` y `derived` "
+                                  "y no nombra la presion. Sobre el dominio del relleno capilar las tres "
+                                  "escrituras heredadas se rechazan igual, sin tocar nada"),
+        "what_is_not": ("`display_derivation` conoce **una** derivacion, la media arterial. Para el dominio del "
+                        "relleno capilar devuelve `None`, de modo que sus dos etiquetas "
+                        "(`peripheral_perfusion`, `extremities`) quedarian AUSENTES de la pantalla en vez de "
+                        "derivadas"),
+        "so_what_it_would_take": ("una derivacion inyectada mas, la de las dos palabras a partir de `crt`. Y no es "
+                                  "una eleccion libre: esa correspondencia palabra/numero es `C-D4`, una decision "
+                                  "docente **abierta**. No se elige aqui"),
+        "nothing_was_granted": ("se ejercita el contrato en memoria: ni pagina, ni sitio de autoridad, ni "
+                               "concesion, ni instantanea, ni `os.environ`"),
+    }
+
+
 def the_observables_with_no_domain_at_all() -> dict:
     """Los campos de la sala que ni siquiera tienen un dominio registrado, agrupados por que les falta."""
     import runtime_authority as ra

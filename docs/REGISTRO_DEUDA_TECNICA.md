@@ -18805,3 +18805,28 @@ exactamente lo que el mandato llama fabricar un resultado, y las cuatro fallan *
 la medición se movió antes de esta línea. Identificar cuál exige bisecar el historial de `phase-13-integration`, que
 es trabajo de la línea de triaje de la certificación y no de ésta. Se deja con su medición y su clasificación para
 que quien la tome no empiece de cero. **Ningún documento sellado se regeneró y ninguna huella se volvió a fijar.**
+
+## `TD-2606` · La capa de sustitución sirve al dominio siguiente salvo por una derivación, y ésa es `C-D4`
+
+**Estado: declarada y medida. No se repara aquí porque la reparación es una decisión docente.**
+
+Medido ejercitando el contrato `OBSERVABLE_WRITE_CONTRACT_V2` directamente —sin página, sin sitio de autoridad, sin
+concesión y sin tocar `os.environ`— sobre los campos de **los dos** dominios registrados, con la llegada tal como el
+paciente la trae (el número presente, los campos que la pantalla deriva **ausentes**):
+
+* la **propiedad y el rechazo ya son del DOMINIO**: `Ownership` lleva `domain_id`, `fields` y `derived` y no nombra
+  la presión; sobre `perfusion` las tres escrituras heredadas (`crt`, `peripheral_perfusion`, `extremities`) se
+  rechazan exactamente igual. La capa **no** habría que reescribirla para el observable siguiente;
+* la **derivación de pantalla no lo es**: `display_derivation` conoce una sola, la media arterial. Sobre `pressure`
+  rechaza el `map` heredado y escribe 65 en su lugar; sobre `perfusion` devuelve `None` para las dos etiquetas, que
+  quedarían **ausentes del observable** en vez de derivadas.
+
+Un campo que la pantalla dibuja y que queda ausente es una pantalla rota, no una sustitución. De modo que promover el
+relleno capilar necesita, **además de las cuatro decisiones docentes** que `TD-2604` nombra, un **quinto requisito
+técnico que la lista de ocho de la concesión no nombra**: una derivación inyectada de sus dos palabras a partir de
+`crt`.
+
+Y ese quinto requisito **desemboca en una quinta decisión humana**: la correspondencia palabra↔número es `C-D4`,
+abierta. Escribir la regla heredada la congelaría como si fuera la respuesta; escribir otra sería elegir una magnitud
+que nadie aprobó. Las dos cosas están prohibidas por el mandato. Queda declarado con su medición y su control
+(`test_substitution_governance::test_d1b`, `::test_d1c`).

@@ -262,6 +262,31 @@ aprobada**: elegirla aquí sería inventar una aprobación, que el mandato proh�
 —que sí delega constantes provisionales— no delega aprobaciones. Un observable cuya magnitud no está elegida **no
 se promueve por declaración**.
 
+### 4.2 · Un quinto requisito técnico que la lista de ocho no nombra
+
+Medido ejercitando el contrato de la capa directamente —sin página, sin sitio de autoridad, sin conceder nada y sin
+tocar `os.environ`—, con la llegada tal como el paciente la trae: el número presente y los campos que la pantalla
+deriva **ausentes**, que es lo que el motor heredado crea en su primera evolución.
+
+| dominio | campos con dueño | escrituras heredadas rechazadas | lo que la capa escribió en su lugar | campos derivados que quedan **ausentes** |
+|---|---|---|---|---|
+| `pressure` | `sbp`, `dbp`, `map` | las 3 | `map` = 65 (la derivación declarada) | **ninguno** |
+| `perfusion` | `crt`, `peripheral_perfusion`, `extremities` | las 3 | **ninguno** | `peripheral_perfusion`, `extremities` |
+
+**Las dos direcciones, y las dos importan:**
+
+* **La propiedad y el rechazo ya son del DOMINIO, no de la presión.** `Ownership` lleva `domain_id`, `fields` y
+  `derived`, y no nombra la presión en ninguna parte. Sobre el dominio del relleno capilar las tres escrituras
+  heredadas se rechazan exactamente igual, sin tocar nada. La capa no habría que reescribirla.
+* **La derivación de pantalla NO.** `display_derivation` conoce **una** derivación, la media arterial, y para el
+  relleno capilar devuelve `None`. Las dos etiquetas del dominio quedarían **ausentes de la pantalla** en vez de
+  derivadas, y una pantalla a la que le falta una palabra que dibuja no es una sustitución: es una pantalla rota.
+
+Así que promover el relleno capilar necesita, **además** de las cuatro decisiones docentes, una **derivación
+inyectada más**: la de sus dos palabras a partir de `crt`. Y tampoco es una elección libre —esa correspondencia
+palabra↔número es **`C-D4`**, una decisión docente abierta—, de modo que el quinto requisito técnico desemboca en
+una quinta decisión humana. **No se elige aquí.**
+
 ### 4.1 · Y los once campos que ni siquiera tienen dominio
 
 De los 17, tres son el dominio vivo y tres pertenecen al dominio `perfusion`. Los **once** restantes no tienen
