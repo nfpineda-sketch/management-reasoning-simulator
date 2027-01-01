@@ -44,6 +44,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+import source_control_outcomes as outcomes
+
 from . import bedside
 
 #: El grupo propio de las filas de la fuente. Los otros tres son los del panel y se reusan de `bedside`.
@@ -77,13 +79,20 @@ SOURCE_FIELDS = (
 FIELDS = tuple(bedside.FIELDS) + SOURCE_FIELDS
 FIELD_KEYS = tuple(field.key for field in FIELDS)
 
-#: LOS CINCO DESENLACES DEL PROCEDIMIENTO, por su nombre declarado. **No se escriben aquí**: son los cuatro de
-#: `test_gi_source_control_stages.OUTCOME_NAMES` más el quinto de `test_gi_source_control_closure.REPEAT`, y una
-#: prueba del arnés exige que esta copia sea exactamente ésa, para que no haya una segunda declaración que pueda
-#: desviarse. Se nombran porque el mandato pide decir cuál de ellos **no** tiene observable que mostrar; nombrarlos
-#: no los cablea, y este paquete no importa esos módulos ni nombra su compuerta.
-THE_FIVE_OUTCOMES = ("SUCCESSFUL_HAEMOSTASIS", "PARTIAL_HAEMOSTASIS", "FAILED_HAEMOSTASIS",
-                     "REBLEEDING_AFTER_HAEMOSTASIS", "REBLEEDING_THEN_REPEAT_HAEMOSTASIS")
+#: LOS CINCO DESENLACES DEL PROCEDIMIENTO, **leídos** y no copiados.
+#: *[2027-01-01, `TD-3201`: hasta hoy esta tupla era una **copia** de los nombres de dos arneses, con una prueba que
+#: exigía que la copia no se desviara, porque los arneses `test_*` no son importables desde un paquete de la
+#: aplicación. `source_control_outcomes` es la capa importable que `docs/PHASE13_GI_SOURCE_CONTROL_REACH.md` §6
+#: declaró como el siguiente entregable de esta línea, y no importa nada del repositorio, así que esto pasa a ser una
+#: lectura: los nombres, los calendarios y las clases de procedencia salen de un solo sitio. Leer el **calendario** no
+#: es correr el estudio: la compuerta sigue sin nombrarse aquí y ninguna celda del panel cambia.]*
+THE_FIVE_OUTCOMES = outcomes.OUTCOME_NAMES
+#: El calendario de cada desenlace, leído de la misma capa: `((minuto desde la hemostasia, fracción), ...)`. Es lo
+#: que vuelve decible la diferencia entre control completo, parcial, fallido y resangrado **sin** que este
+#: laboratorio elija ninguna magnitud: las fracciones vienen declaradas con su clase de procedencia.
+THE_SCHEDULE_OF_EACH = {name: outcomes.schedule_of(name) for name in THE_FIVE_OUTCOMES}
+#: Y la forma de cada uno, en una línea, de la misma capa.
+THE_SHAPE_OF_EACH = dict(outcomes.OUTCOME_SHAPE)
 #: El único que este laboratorio puede mostrar, y por qué: el módulo de enfermedad del núcleo certificado aplica la
 #: fracción residual que el caso declara, y en los dos casos de esta familia es **0,1**, que es exactamente la
 #: fracción del desenlace exitoso. **Medido**, no supuesto (`test_candidate_lab_source_effect.py`).
@@ -99,14 +108,18 @@ WHY_THE_OTHER_FOUR_HAVE_NO_OBSERVABLE = {
                           "procedure that never happened is not a procedure that failed",
     "REBLEEDING_AFTER_HAEMOSTASIS": "it needs the share to go back UP at a declared minute, and nothing in the "
                                     "certified module can raise it again: once controlled, controlled",
+    # *[2027-01-01, `TD-3201`: este motivo decía que el calendario «existe sólo en una capa de sólo desarrollo
+    # detrás de su propia compuerta, que este laboratorio no lee». La mitad de esa frase dejó de ser cierta: el
+    # calendario vive ahora en una capa **importable** y este laboratorio **sí** lo lee (`THE_SCHEDULE_OF_EACH`). Lo
+    # que sigue entero es el motivo estructural, y es el que se dice.]*
     "REBLEEDING_THEN_REPEAT_HAEMOSTASIS": "it needs TWO changes of the share, which is why it did not fit the "
-                                          "earlier shape at all. It exists only as a per-minute schedule in a "
-                                          "development-only layer behind its own gate, which this lab does not "
-                                          "read",
+                                          "earlier shape at all. The per-minute schedule is now readable here, and "
+                                          "reading it is not running it: the certified module still carries one "
+                                          "constant share, and wiring the schedule to a run is a faculty decision",
 }
-OUTCOMES_READ_FROM = ("test_gi_source_control_stages.OUTCOME_NAMES and test_gi_source_control_closure.REPEAT: the "
-                      "declared names, copied and pinned by the harness. This lab imports neither module and names "
-                      "neither gate")
+OUTCOMES_READ_FROM = ("source_control_outcomes.OUTCOME_NAMES, OUTCOME_SHAPE and schedule_of: the importable layer "
+                      "that declares the five once. This lab reads the declaration; it does not run the study and "
+                      "does not name its gate")
 #: Y lo que mostrar el desenlace exitoso **no** autoriza.
 SHOWING_ONE_OUTCOME_IS_NOT = (
     "that this lab runs the five outcomes, that the per-minute schedule is wired anywhere, or that the "
@@ -157,6 +170,13 @@ def the_five_outcomes() -> dict:
                                             in sorted(WHY_THE_OTHER_FOUR_HAVE_NO_OBSERVABLE.items())},
         "read_from": OUTCOMES_READ_FROM,
         "showing_one_is_not": SHOWING_ONE_OUTCOME_IS_NOT,
+        # Lo que la capa importable añade: la forma de cada desenlace y su calendario, que es lo que vuelve decible
+        # la diferencia entre control completo, parcial, fallido y resangrado sin elegir ninguna magnitud aquí.
+        "the_shape_of_each": dict(THE_SHAPE_OF_EACH),
+        "the_schedule_of_each": {name: [list(item) for item in plan]
+                                 for name, plan in sorted(THE_SCHEDULE_OF_EACH.items())},
+        "why_none_of_them_is_the_patients": list(outcomes.authority_problems()),
+        "an_outcome_is_not": list(outcomes.WHAT_AN_OUTCOME_IS_NOT),
     }
 
 

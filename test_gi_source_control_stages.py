@@ -36,6 +36,8 @@ import dataclasses
 from types import MappingProxyType
 from typing import Any, Mapping
 
+import source_control_outcomes as outcomes
+
 STUDY_ID = "GI_SOURCE_CONTROL_STAGES_V1"
 CLINICALLY_APPROVED = False
 READ_BY_ANY_REGISTERED_ADAPTER = False
@@ -141,16 +143,14 @@ FAILED = "FAILED_HAEMOSTASIS"
 REBLEEDING = "REBLEEDING_AFTER_HAEMOSTASIS"
 #: Qué le hace cada resultado a la pérdida: un multiplicador de la tasa, y nada más. La RECUPERACIÓN del paciente
 #: no está aquí a propósito: no es un resultado del procedimiento, es lo que la fisiología hace después.
+# *[2027-01-01, `TD-3201`: los cuatro desenlaces **ya no se declaran aquí**. Los cinco viven en
+# `source_control_outcomes`, la capa importable que `docs/PHASE13_GI_SOURCE_CONTROL_REACH.md` §6 declaró como el
+# siguiente entregable de esta línea, y esta tabla es una **vista restringida** de ella: los mismos cuatro nombres y
+# los mismos tres campos, leídos y no copiados. Ningún número cambió de valor al mudarse, y
+# `test_gi_source_control_outcomes.py` lo comprueba cifra por cifra contra lo que este módulo publicaba.]*
 OUTCOMES: Mapping[str, Mapping[str, Any]] = MappingProxyType({
-    SUCCESSFUL: MappingProxyType({"bleeding_after": 0.10, "rebleeds_after_min": None,
-                                  "means": "el sangrado baja a la fracción residual que la familia ya declara"}),
-    PARTIAL: MappingProxyType({"bleeding_after": 0.40, "rebleeds_after_min": None,
-                               "means": "se consiguió menos: sigue sangrando a una fracción mayor"}),
-    FAILED: MappingProxyType({"bleeding_after": 1.00, "rebleeds_after_min": None,
-                              "means": "no se consiguió nada: la tasa no cambia"}),
-    REBLEEDING: MappingProxyType({"bleeding_after": 0.10, "rebleeds_after_min": 45,
-                                  "means": "hemostasia conseguida y perdida: vuelve a la tasa completa a los 45 min"}),
-})
+    name: MappingProxyType(outcomes.stage_declaration(name))
+    for name in (SUCCESSFUL, PARTIAL, FAILED, REBLEEDING)})
 OUTCOME_NAMES = tuple(OUTCOMES)
 
 

@@ -401,17 +401,41 @@ def test_e1_the_package_names_neither_the_studys_gate_nor_its_modules():
         assert not (names & forbidden_imports), f"{path.name} imports {names & forbidden_imports}"
 
 
-def test_e2_the_presentation_module_imports_nothing_but_its_own_package():
-    """El mismo aislamiento del resto del paquete: no importa la capa de la Fase 3 ni el núcleo."""
-    text = (PACKAGE / "source_effect.py").read_text(encoding="utf-8")
+def _top_level_imports(text: str) -> set:
     names = set()
     for node in ast.walk(ast.parse(text)):
         if isinstance(node, ast.Import):
             names.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
             names.add((node.module or "").split(".")[0])
-    assert names <= {"typing", "__future__"}, names
+    return names
+
+
+#: Lo ÚNICO del repositorio que la capa de presentación puede importar, y el motivo es medido y no una concesión:
+#: *[2027-01-01, `TD-3201`: `source_control_outcomes` es la capa importable de los cinco desenlaces que
+#: `docs/PHASE13_GI_SOURCE_CONTROL_REACH.md` §6 declaró como entregable, y **no importa nada del repositorio**. Esa
+#: es la razón por la que se admite, y por eso la segunda aserción de esta prueba la **mide** en vez de suponerla:
+#: mientras lo admitido no importe nada, admitirlo no puede abrir ningún camino al núcleo ni a la capa de la Fase 3.
+#: Si algún día esa capa importara algo del repositorio, esta prueba falla antes de que el camino exista.]*
+THE_ONLY_REPOSITORY_IMPORT_ALLOWED = "source_control_outcomes"
+#: Lo que esa capa sí puede importar: nada del repositorio. `ast` y `pathlib` son de la biblioteca estándar y los
+#: usa dentro de su propia comprobación de que no hay ningún sorteo en su fuente.
+WHAT_THE_ALLOWED_LAYER_MAY_IMPORT = {"typing", "types", "__future__", "ast", "pathlib"}
+
+
+def test_e2_the_presentation_module_imports_nothing_but_its_own_package():
+    """El mismo aislamiento del resto del paquete: no importa la capa de la Fase 3 ni el núcleo.
+
+    Y la transitividad del único import del repositorio que se admite queda **medida**, no supuesta.
+    """
+    text = (PACKAGE / "source_effect.py").read_text(encoding="utf-8")
+    names = _top_level_imports(text)
+    assert names <= {"typing", "__future__", THE_ONLY_REPOSITORY_IMPORT_ALLOWED}, names
     assert "clinical_core" not in text and "runtime_shadow" not in text
+    allowed = Path(__file__).resolve().parent / THE_ONLY_REPOSITORY_IMPORT_ALLOWED / "__init__.py"
+    allowed_text = allowed.read_text(encoding="utf-8")
+    assert _top_level_imports(allowed_text) <= WHAT_THE_ALLOWED_LAYER_MAY_IMPORT, _top_level_imports(allowed_text)
+    assert "clinical_core" not in _top_level_imports(allowed_text)
 
 
 # == f · la frontera de desarrollo, literal y dentro del dato ======================================================

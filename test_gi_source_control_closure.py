@@ -42,6 +42,7 @@ from typing import Any, Mapping, Sequence
 import test_gi_arrival_severity_survey as survey
 import test_gi_consciousness_response as joint
 import test_gi_integral_regeneration as regen
+import source_control_outcomes as outcomes
 import test_gi_source_control_stages as stages
 
 STUDY_ID = "GI_SOURCE_CONTROL_CLOSURE_V1"
@@ -53,7 +54,7 @@ DECISION_REFERENCE = "mandato del 2026-12-22, C-D6 y la logística de la endosco
 
 #: LA COMPUERTA. Apagada por omisión y leída de una variable del operador, igual que el piloto. Mientras esté
 #: apagada, nada de este estudio puede alcanzar un encuentro: es la protección que la advertencia pide.
-GATE = "MRS_PHASE5_GI_SOURCE_CONTROL"
+GATE = outcomes.GATE
 
 
 def gate_is_on() -> bool:
@@ -70,85 +71,49 @@ PARTIAL = stages.PARTIAL
 FAILED = stages.FAILED
 REBLEEDING = stages.REBLEEDING
 #: El quinto: resangrado y **repetición** de la endoscopia, que es lo que la guía recomienda ante un resangrado.
-REPEAT = "REBLEEDING_THEN_REPEAT_HAEMOSTASIS"
+REPEAT = outcomes.REPEAT
 
 #: La evidencia que sostiene el quinto, con su clase. Igual que en la vía de etapas: `PUBLISHED` es un hallazgo
 #: publicado y `MODELLED` una decisión de modelado de este repositorio. Ningún número está calibrado.
-EVIDENCE: Mapping[str, Mapping[str, str]] = MappingProxyType({
-    "repeat_endoscopy_is_the_answer_to_rebleeding": MappingProxyType({
-        "class": stages.PUBLISHED,
-        "says": "ante evidencia clínica de resangrado tras una hemostasia endoscópica inicial exitosa se recomienda "
-                "repetir la endoscopia con hemostasia, antes que pasar a cirugía o a radiología intervencionista",
-        "source": "ESGE 2021 (Gralnek et al.); el ensayo de repetición endoscópica frente a cirugía de Lau et al."}),
-    "the_repeat_usually_works": MappingProxyType({
-        "class": stages.PUBLISHED,
-        "says": "la repetición endoscópica consigue el control en la mayoría de los pacientes que resangran, de "
-                "modo que un resangrado no es un desenlace terminal",
-        "source": "la misma literatura de repetición endoscópica"}),
-    "the_delay_to_the_repeat": MappingProxyType({
-        "class": stages.MODELLED,
-        "says": "el tiempo entre el resangrado y la repetición es una decisión de modelado de este repositorio: la "
-                "literatura describe la conducta, no un intervalo",
-        "source": "decisión de modelado declarada, no un dato"}),
-    "the_coupling_of_a_fraction_to_a_rate": MappingProxyType({
-        "class": stages.MODELLED,
-        "says": "cómo una fracción residual se traduce a pérdida por minuto no está publicado: es el acoplamiento "
-                "que el propio contribuidor del núcleo ya usa, aplicado por minuto",
-        "source": "decisión de modelado declarada, no un dato"}),
-})
+# *[2027-01-01, `TD-3201`: la evidencia del quinto desenlace y del acoplamiento **ya no se declara aquí**. Vive en
+# `source_control_outcomes.EVIDENCE`, la capa importable de `docs/PHASE13_GI_SOURCE_CONTROL_REACH.md` §6, y esto es
+# una lectura. La fila `rebleeding_happens_after_successful_haemostasis` NO se mudó: la publicó la vía de etapas y
+# allí sigue, para que cada cosa se declare una vez.]*
+EVIDENCE: Mapping[str, Mapping[str, str]] = outcomes.EVIDENCE
 
 #: Cada desenlace como un **calendario**: la fracción que rige desde cada minuto, contado desde la hemostasia.
-#: Los cuatro primeros se reconstruyen de la declaración que la vía de etapas ya publicó, para que no haya dos
-#: declaraciones de lo mismo; el quinto añade sus dos campos.
-REPEAT_AFTER_REBLEEDING_MIN = 20                 # MODELADO: del resangrado a la repetición
-FRACTION_AFTER_REPEAT = 0.10                     # la misma fracción residual que la familia ya declara
+#: *[2027-01-01, `TD-3201`: los cinco calendarios, sus cinco campos y los dos números del quinto **ya no se declaran
+#: aquí**. Viven en `source_control_outcomes`, que no importa nada del repositorio y que por eso un paquete de la
+#: aplicación **sí puede leer**; era justo la ubicación lo que impedía que el laboratorio mostrara cuatro de los
+#: cinco. Lo que sigue aquí son lecturas, y las negativas se traducen a la excepción que esta vía ya publicaba.]*
+REPEAT_AFTER_REBLEEDING_MIN = outcomes.OUTCOMES[REPEAT]["repeat_after_rebleeding_min"]
+FRACTION_AFTER_REPEAT = outcomes.OUTCOMES[REPEAT]["bleeding_after_repeat"]
 
 
 def declaration(outcome_name: str) -> dict:
-    """Los campos de un desenlace: los cuatro heredados tal cual, el quinto con sus dos campos propios."""
-    if outcome_name == REPEAT:
-        row = dict(stages.OUTCOMES[REBLEEDING])
-        row.update({"repeat_after_rebleeding_min": REPEAT_AFTER_REBLEEDING_MIN,
-                    "bleeding_after_repeat": FRACTION_AFTER_REPEAT,
-                    "means": "hemostasia conseguida, perdida y **recuperada**: la repetición endoscópica que la "
-                             "guía recomienda ante un resangrado"})
-        return row
-    if outcome_name not in stages.OUTCOMES:
-        raise stages.NotPartOfThisDesign(f"{outcome_name!r} is not one of the declared outcomes")
-    row = dict(stages.OUTCOMES[outcome_name])
-    row.update({"repeat_after_rebleeding_min": None, "bleeding_after_repeat": None})
-    return row
+    """Los campos de un desenlace, leídos de la capa. Falla cerrado con la excepción de esta vía."""
+    try:
+        return outcomes.declaration(outcome_name)
+    except outcomes.NotADeclaredOutcome as refusal:
+        raise stages.NotPartOfThisDesign(str(refusal)) from refusal
 
 
-OUTCOME_NAMES = tuple(stages.OUTCOME_NAMES) + (REPEAT,)
+OUTCOME_NAMES = outcomes.OUTCOME_NAMES
 
 
 def schedule_of(outcome_name: str) -> tuple:
-    """El calendario del desenlace: ``((minuto desde la hemostasia, fracción), ...)``, creciente y sin huecos.
-
-    Es la forma única de la que salen los cinco, y la que la declaración anterior no tenía: tres desenlaces eran
-    instancias con una fracción constante y uno una subclase con una condición, así que un quinto con dos cambios
-    de fracción no cabía en ninguna de las dos formas.
-    """
-    row = declaration(outcome_name)
-    out = [(0, float(row["bleeding_after"]))]
-    if row["rebleeds_after_min"] is not None:
-        out.append((int(row["rebleeds_after_min"]), 1.0))
-        if row["repeat_after_rebleeding_min"] is not None:
-            out.append((int(row["rebleeds_after_min"]) + int(row["repeat_after_rebleeding_min"]),
-                        float(row["bleeding_after_repeat"])))
-    return tuple(out)
+    """El calendario del desenlace, leído de la capa: ``((minuto desde la hemostasia, fracción), ...)``."""
+    declaration(outcome_name)
+    return outcomes.schedule_of(outcome_name)
 
 
 def fraction_at(outcome_name: str, since_hemostasis_min: int) -> float:
-    """La fracción que rige en un minuto contado desde la hemostasia. Antes de la hemostasia no rige ninguna."""
-    if since_hemostasis_min < 0:
-        raise stages.NotPartOfThisDesign("before the haemostasis there is no post-haemostasis fraction")
-    last = None
-    for at, fraction in schedule_of(outcome_name):
-        if since_hemostasis_min >= at:
-            last = fraction
-    return float(last)
+    """La fracción que rige en un minuto contado desde la hemostasia, leída de la capa."""
+    declaration(outcome_name)
+    try:
+        return outcomes.fraction_at(outcome_name, since_hemostasis_min)
+    except outcomes.NotADeclaredOutcome as refusal:
+        raise stages.NotPartOfThisDesign(str(refusal)) from refusal
 
 
 def scheduled_contributor(base, outcome_name: str):
