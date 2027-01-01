@@ -19457,3 +19457,217 @@ PaCO₂ **de llegada del propio caso**, que se reporta al lado—.
 techo —la naloxona es la misma orden— y la saturación pasa de 82,9 % a 97,4 %, de modo que lo que separa los dos
 desenlaces es el **coeficiente** y no la ventilación; y esa misma fracción arrastra al régimen sin tratar al 25,2 %,
 fuera de la banda docente. Si alguien declarase una fracción que cierre la brecha, `test_d3c` diría con qué precio.
+
+### `TD-2752` · La huella de las trayectorias de caso se movió, y lo único que se movió fue el estado del linaje
+
+**Estado: cerrada · la huella se volvió a fijar con la medición que lo justifica, no con el número nuevo.**
+
+`test_phase3_case_trajectories::test_d2` fijaba
+`ac5390d58a3338aa64ce9fce5c8e66466b644dc15eb297d979ecb1cd95538d62` y el mensaje de la propia prueba dice «mira cuál
+antes de volver a fijar la huella». `TD-2605` la dejó declarada y **sin reparar** porque identificarlo «exige bisecar
+`phase-13-integration`» y volver a fijarla a ciegas «sería fabricar un resultado». No hizo falta bisecar: la causa
+estaba **a la vista en el propio árbol** y se comprueba en milisegundos.
+
+**Qué medición se movió, medido campo por campo.** Volviendo a medir `test_case_trajectories.measured()` con la
+lectura del linaje forzada a `CANDIDATE` —el único estado que cambió el 2027-01-01, cuando la Enmienda 8 quedó
+certificada técnicamente— la huella vuelve **exactamente** al valor anterior, y las únicas claves que difieren entre
+las dos mediciones son las de la compuerta de la vía certificada de GI:
+
+| clave | con el linaje candidato | hoy |
+|---|---:|---:|
+| `certified_gates.gi_bleed_57m.conditions_that_hold` | 9 | 10 |
+| `certified_gates.gi_bleed_57m.opens` | `False` | `True` |
+| `certified_gates.gi_bleed_57m.the_ones_that_fail` | `["phase2_digest"]` | `[]` |
+| `…with_the_ordinary_configuration.conditions_that_hold` | 5 | 6 |
+| `…with_the_ordinary_configuration.the_ones_that_fail` | lleva `phase2_digest` | sin él |
+
+**Ninguna cifra clínica se movió**: ni un minuto de divergencia, ni un campo que diverge, ni una procedencia. Y el
+valor de hoy es el mismo que `TD-895` dejó escrito como «anterior» el 2026-12-31, cuando la **apertura** de la
+séptima lo sacó de ahí: la medición volvió al estado del que esa adaptación la había sacado, por la razón simétrica.
+
+**Lo que se hizo, y lo que no.** La huella se volvió a fijar **diciendo qué cambió**, el documento se regeneró con su
+propio escritor (`python3.11 test_case_trajectories.py`) y nunca a mano, y la explicación quedó **ejecutable** en
+`test_d2_control_el_unico_cambio_es_el_estado_del_linaje`, que vuelve a medir con la lectura falseada y exige que la
+diferencia siga acotada a la compuerta: si algún día se moviera una medición clínica de verdad, esa prueba se pone
+roja y la huella ya no se puede refijar con esta explicación. No se tocó ninguna trayectoria, ningún parámetro y
+ningún registro sellado.
+
+### `TD-2753` · La sexta intervención de GI ya no espera la certificación: espera una decisión docente de alcance
+
+**Estado: cerrada la afirmación caducada; la decisión docente sigue abierta en `TD-910` y `TD-1753`.**
+
+`test_gi_source_control_reach::test_b2` afirmaba que `runtime_tone_support.availability()` devolvía el motivo del
+linaje y que por eso la norepinefrina no llegaba al mecanismo del núcleo por ningún camino. La certificación técnica
+de la Enmienda 8 hizo que `availability()` devuelva `None`: **el lector del tono ya puede correr**.
+
+**Lo que NO cambió, medido:** las dos cuentas siguen donde estaban —**4 / 6** por el camino de la orden y **5 / 6**
+por el mecanismo—, las dos órdenes que el adaptador registrado no representa siguen siendo `hemostasia_endoscopica` y
+`norepinefrina_a_10_mcg_min`, y **ningún adaptador registrado declara el lector del tono**
+(`[a for a in ADAPTERS if a.tone_support_witness is not None] == []`). O sea que certificar **no movió el
+denominador ni el numerador**, y decir que la sexta «espera la certificación» habría pasado de ser cierto a ser falso
+sin que ninguna cifra se moviera.
+
+**Qué queda.** Lo que retiene a la sexta por la puerta registrada es el **alcance de la ratificación**, que es una
+decisión docente: la instantánea `COMMON_TONE_DEVELOPMENT_SNAPSHOT_V1` se ratificó para la autoridad viva de
+desarrollo sobre **dos** casos, y declararla en el adaptador **registrado** la extendería a la sombra de todos los
+encuentros de la familia. Ése es `TD-1753` y **no se toma aquí**.
+
+### `TD-2754` · La compuerta de la norepinefrina ya no falla por ninguna condición, y el documento lo decía al revés
+
+**Estado: cerrada · invertidas las dos pruebas y corregido el documento; ninguna autoridad se amplió.**
+
+`test_phase14_norepinephrine_mechanism::test_g1` fijaba `granted is False` con `phase2_digest` como única condición
+fallida, y `test_j3` exigía que `docs/PHASE14_NOREPINEPHRINE_MECHANISM.md` citara **palabra por palabra** el motivo
+del rechazo. Con la Enmienda 8 certificada las **diez** condiciones se cumplen con el entorno de desarrollo que el
+arnés construye, no hay motivo que citar, y el documento seguía publicando como estado de hoy un rechazo que ya no
+ocurre.
+
+**Que la compuerta conceda aquí no enciende nada, y se comprueba:** el entorno es un diccionario local que se pasa
+como argumento, `os.environ` no se toca y ninguna bandera queda encendida (`test_g3`), la clase de acción sigue fuera
+de `runtime_authority.SUPPORTED_ACTIONS` (`test_g2`) y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`.
+
+**Qué sigue protegiendo cada una.** `test_g1` exige ahora las diez condiciones cumplidas **y**, con la lectura del
+linaje falseada a `CANDIDATE`, que la compuerta vuelva a fallar en `phase2_digest` nombrando su motivo: la mordida
+original está entera, sólo que medida donde la condición falla. `test_j3` pasa de una dirección a **las dos**: si hay
+motivo tiene que estar citado entero y el documento no puede decir que concede; si no lo hay, el documento tiene que
+publicar el veredicto y el cero, y el texto del rechazo sólo puede aparecer rotulado como contrafactual. Su predicado
+es una función con **dos controles de no vacuidad** que lo ponen rojo si deja de mirar el veredicto o el motivo.
+
+**Hallazgo de paso, material:** de las dos cosas que `docs/PHASE14_NOREPINEPHRINE_MECHANISM.md` §4 declaraba
+pendientes para cerrar la conexión por la puerta registrada, la primera —el linaje— **queda resuelta** y la segunda
+—el alcance docente de la ratificación, `TD-1753`— es la única que queda. La cifra publicada **no se movió** por eso.
+
+### `TD-2750` · Qué guardas dependen del estado del linaje, **derivado del árbol** y no buscado a mano
+
+**Estado: cerrada en lo ejecutable · 67 guardas en 33 módulos, medidas; el cierre deja dicho lo que el método no
+alcanza.**
+
+Cierra la parte ejecutable de `TD-2550`, que quedó abierta en otra línea con estas palabras: «una promoción de linaje
+es un cambio de premisa global, y hoy no hay ninguna lista derivada del árbol que diga qué guardas dependen de que un
+miembro sea `CANDIDATE`. Se encontraron buscando a mano (`core_lineage_ok`, `successor_status`,
+`CoreLineageNotCertified`, `ra.gate(`) sobre 65 archivos. Una pieza que derivara esa lista —como
+`test_clean_certification_run_analysis.NEGATIVE_CONTROLS` deriva los trece controles— haría la próxima promoción
+medible en vez de exploratoria.»
+
+**Por qué la búsqueda a mano se queda corta, con su cifra.** La certificación de la octava dejó rojas, medidas sobre
+la cabeza de integración, **49 pruebas en 27 archivos**. La búsqueda manual había nombrado **13 controles en 8
+archivos**, y el informe de la línea que las reparó dice de sí mismo que encontró cuatro rojas que ningún `grep` del
+linaje alcanzaba y que no puede afirmar que fueran las últimas. El problema no es el cuidado de quien buscó: es que
+el predicado «menciona una palabra» no es el predicado «su resultado depende del estado».
+
+**Por qué tampoco sirve el alcance transitivo, con su cifra.** Medido antes de elegir el método: el cierre transitivo
+de importaciones de un módulo de prueba de la raíz tiene **195 módulos de media**, y con él **943 de 1011** módulos
+«alcanzan» una costura del linaje. Un predicado que señala al 93 % del árbol no es una lista: es el árbol.
+
+**El método, en dos capas** (`test_lineage_dependent_guards_analysis.py`, **sólo lectura**):
+
+1. **Candidatos, por referencia directa.** El módulo de prueba, o su hermano `_analysis`, nombra una de las costuras
+   por las que el estado del linaje se hace visible: siete atributos, siete textos y dos llamadas, todos declarados.
+   Es sólo AST, no importa nada, y es un **superconjunto** a propósito: señalar de más es correcto aquí porque la
+   segunda capa descarta. **236 de 1012** módulos de la raíz.
+2. **Dependencia, medida invocando.** Se llama a la función bajo la lectura real y bajo una lectura forzada a
+   `CANDIDATE` para el miembro **activo**, y se mira si el resultado **cambia**. Eso no es una heurística: es la
+   definición de «depende del estado del linaje».
+
+**El control que le da sentido.** `covers_the_hand_found_controls()` comprueba que la derivación contiene los
+**ocho** archivos de los trece controles negativos, con **cero** ausencias: si perdiera uno solo no sustituiría a la
+búsqueda que viene a sustituir. Y encuentra **228 módulos más** que esa búsqueda.
+
+**Lo medido, sobre el árbol entero** (barrida de 236 subprocesos, uno por módulo para que ninguno contamine a otro,
+3 261 s de cómputo):
+
+| | |
+|---|---|
+| módulos `test_*` en la raíz | 1 012 |
+| nombran una costura directamente | 236 |
+| no pueden alcanzar ninguna | 776 |
+| funciones de prueba medidas | 2 065 |
+| funciones declaradas no invocables sin su arnés | 1 550 |
+| **funciones cuyo resultado CAMBIA al falsear la lectura** | **67, en 33 módulos** |
+| módulos que la barrida no pudo completar, declarados | 9 |
+
+De las 67, medida la **dirección** del cambio: **47** pasan de verde a rojo al falsear la lectura, **19** de rojo a
+verde y **1** se mueve en rojo por las dos. Las 47 son las que la **próxima** promoción —abrir una novena enmienda
+como `CANDIDATE`, o certificar una— pondrá rojas: la promoción deja de ser exploratoria porque el número y los
+nombres se leen **antes** de promover. Las 19 son las que siguen rojas hoy por la **última**, y la barrida las
+encuentra sola, sin lista de partida.
+
+**El control de cobertura que decide si la lista sirve.** Los 28 archivos del encargo, corridos sobre la cabeza de
+integración, dejaron rojos **26** archivos. La derivación contiene los **26**, con **cero** ausencias. Es una
+comprobación más fuerte que la de los trece controles, porque esos 26 incluyen los cuatro que el informe de la otra
+línea dice que ningún `grep` del linaje alcanzaba.
+
+**Cómo se corre** (un subproceso por módulo, para que ninguno contamine a otro; `TD-2410` es exactamente ese
+defecto):
+
+```bash
+PYTHONPATH=$PWD python3.11 -c "import test_lineage_dependent_guards_analysis as g; print('\n'.join(sorted(m[:-3] for m in g.candidates())))" \
+  | xargs -P 4 -I{} python3.11 -c "
+import json, sys; sys.path.insert(0, '.')
+import test_lineage_dependent_guards_analysis as g
+print(json.dumps(g.sweep(['{}'])))"
+```
+
+**Tres hallazgos materiales de la medición.**
+
+* El módulo con más guardas dependientes, con diferencia, es `test_phase3_gi_preauthority_review` (**19**), que **no
+  estaba** en las 47 rojas ni en las 48 de la otra línea. Hoy pasa porque la certificación lo dejó del lado verde;
+  la próxima promoción lo rompe entero.
+* **Nueve módulos no se pueden ni recorrer** según el estado del linaje: su propio arnés llama a `skip` o a `fail`
+  al importarse o al primer paso, con mensajes como «el linaje acepta el núcleo vivo: no hay negativa que comprobar»
+  o «la autoridad viva de desarrollo exige un núcleo CERTIFICADO». Son la clase que ningún `grep` y ninguna barrida
+  de verde/rojo alcanza, porque no fallan: **desaparecen**. Quedan declarados, nunca contados como medidos.
+* La lista separa **1 550** funciones que no se pueden invocar sin su arnés. Se **declaran**, igual que
+  `NOT_CALLABLE_WITHOUT_ITS_HARNESS` en la corrida limpia, en vez de contarse como si se hubieran medido: una lista
+  derivada que se atribuyera cobertura que no tiene sería peor que la búsqueda a mano.
+
+**Lo que el método NO alcanza, dicho y no escondido.** La lectura falseada cambia la lectura **viva**. Una guarda que
+afirme un valor guardado en un **archivo** —un registro sellado, un documento generado— no se mueve al falsearla, y
+eso **no** quiere decir que no tenga mordida: tiene otra. Medido sobre las 41 inversiones invocables de la otra línea,
+**15** no se mueven, y al leerlas la mayoría son exactamente eso (leen el registro, el índice o el documento) o están
+escritas **en las dos direcciones** a propósito, que es la forma más fuerte y no la más débil. Por eso
+«no se mueve» se publica como dato y nunca como veredicto. Derivar la dependencia de un valor **almacenado** exige
+falsear el archivo, y eso no se hace aquí: reescribir un registro sellado para medir sería el defecto que toda esta
+etapa protege.
+
+**Qué queda, y no es de código.** Nada obliga todavía a que una guarda nueva que dependa del linaje se escriba en las
+dos direcciones. La lista dice cuáles hay; que escribirlas bidireccionales sea la norma es una decisión de
+metodología, no una prueba.
+
+### `TD-2751` · Dos líneas repararon el mismo cambio de estado: dónde divergen, medido
+
+**Estado: cerrada como registro · ninguna reparación duplicada se publicó.**
+
+`phase-14-eighth-certified` (`9c553fe7`) trató 48 nodos en 24 archivos del mismo cambio de estado. Medido sobre su
+árbol, los 28 archivos del encargo de esta línea dan **4 fallas y 818 pasadas**: esas cuatro son las que esta línea
+publica, y de los 24 archivos que esa rama dejó verdes **no se toca ninguno**. Lo que queda es la discrepancia, que
+es lo que sí aporta una segunda lectura.
+
+1. **Un hueco en su rama, no declarado en su informe.** Regeneró `docs/PHASE3_CASE_TRAJECTORIES.md` con la huella
+   nueva y dejó `PINNED_FINGERPRINT` con la vieja en `test_phase3_case_trajectories.py` —el archivo no está en su
+   diff de 46—, así que en su árbol `test_d2` queda rojo por partida doble. Aquí el documento ya era el correcto y
+   sólo se movió el pin, con su control.
+2. **`test_concurrent_mechanisms::test_d3` perdió su mordida del linaje.** Sustituyó
+   `veredicto["status"] == rs.CANDIDATE and veredicto["active_core_certified"] is False` por
+   `veredicto["status"] == ev.successor_status(rs.CORE_LINEAGE[-1])` y
+   `veredicto["active_core_certified"] is (veredicto["status"] == rs.CERTIFIED)`. Las dos **reenuncian la
+   implementación**: `core_lineage_verdict()` asigna `status = successor_status(entry)` literalmente y
+   `active_core_certified = status == rs.CERTIFIED`. **Medido** con la capa de `TD-2750` sobre su propio árbol:
+   `real=green falseado=green`, no se mueve. La prueba no queda vacía —su mitad de `COMMON_CORE_RUNTIME_AUTHORITY`
+   sigue entera—, pero su mitad del linaje ya no afirma ningún estado falsable.
+3. **Asimetría entre sus dos falseadores.** Reparó un defecto real en `_ForcedCertified`, que forzaba el linaje
+   entero en vez de sólo el miembro activo, y su `_ForcedCandidate` nuevo hace **exactamente eso mismo**: contesta
+   `CANDIDATE` para todos. Medido sobre su árbol con un falseador acotado al miembro activo, **12 de 12** controles
+   invocables siguen rojos y **0** pasan (el decimotercero no es invocable sin su arnés). El falseador ancho no hace
+   falta y debilita la evidencia: no distingue «roja porque se falseó el núcleo activo» de «roja porque se falseó un
+   antecesor». La capa de `TD-2750` acota el suyo al miembro activo por esta razón, y lo comprueba (`test_b3`).
+4. **Sus inversiones fijan el literal `"CERTIFIED"`** en varias pruebas, que es la forma que `TD-1000`, `TD-1050` y
+   `TD-1301` vinieron reparando: envejecen el día que una novena enmienda abra como `CANDIDATE`. A cambio fijan que
+   la sexta y la séptima siguen `CANDIDATE`, que es la prohibición literal del mandato, y eso **sí** es mordida.
+5. **`test_transitional_retirement::test_e1` se reparó dos veces y de dos maneras**, las dos en `test_stage_scope.py`:
+   `9c553fe7` por `TD-2553` y `phase-15-debts` (`422f05da`) por `TD-2502`. Las dos ramas tocan además
+   `test_decision_file_ids_analysis.py` y `test_clean_certification_run*.py`. Es riesgo de conflicto para quien
+   integre, y se deja dicho aquí porque ninguna de las dos lo ve desde dentro.
+6. **El bloqueo que `TD-2605` declaraba era falso.** Decía que identificar qué medición se movió «exige bisecar
+   `phase-13-integration`». No hizo falta: volver a medir con la lectura forzada a `CANDIDATE` lo dice en
+   milisegundos y acota la diferencia a cinco claves de una sola compuerta.

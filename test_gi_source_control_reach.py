@@ -87,13 +87,22 @@ def test_b1_el_camino_de_la_orden_esta_vacio_y_eso_es_la_representacion_correcta
 
 
 @pytest.mark.real_core_lineage
-def test_b2_contado_por_los_dos_caminos_son_cinco_de_seis_y_la_sexta_espera_la_certificacion():
+def test_b2_contado_por_los_dos_caminos_son_cinco_de_seis_y_la_sexta_ya_no_espera_la_certificacion():
     """El indicador del mandato, medido: la publicada dice 4 / 6 y por el mecanismo son 5 / 6.
 
-    Marcada `real_core_lineage` (P14-02): la prueba AFIRMA que `availability()` devuelve el motivo del linaje, así
-    que es un control del linaje real y la vista previa de certificación no debe previsualizarlo. Medido en
-    `d10a4249`, antes de esta línea: con la vista previa fallaba ya --`availability()` devuelve `None`-- y sin ella
-    pasaba.
+    *[2027-01-01, `TD-2753`: **INVERTIDA** la mitad del linaje, y SÓLO esa mitad.]* Esta prueba afirmaba que
+    `runtime_tone_support.availability()` devolvía el motivo del linaje --que el núcleo común activo no era un miembro
+    certificado-- y que por eso la norepinefrina no llegaba al mecanismo por ningún camino. La certificación técnica
+    de la Enmienda 8 (2027-01-01, corrida `53053992665`) volvió falsa esa premisa: `availability()` devuelve ahora
+    `None`, o sea que el lector del tono **ya puede correr**. Medido campo por campo, eso es lo ÚNICO que cambió: las
+    dos cuentas siguen exactamente donde estaban --4 / 6 por el camino de la orden y 5 / 6 por el mecanismo-- y las
+    dos órdenes que el adaptador registrado no representa siguen siendo las mismas. Lo que la prueba protege --que las
+    dos cuentas no se confundan y que la sexta no se cuente como alcanzada-- se conserva entero; lo que cambia es POR
+    QUÉ la sexta no llega, y ahora se afirma la razón real en vez de una caducada: **ningún adaptador registrado
+    declara el lector del tono**, que es una decisión docente de alcance (`TD-910`, `TD-1753`) y no una certificación
+    pendiente. El control positivo del linaje se conserva abajo, falseando la lectura en la dirección que hoy falsea.
+
+    Marcada `real_core_lineage` (P14-02): la prueba mide el estado REAL del linaje, nunca el previsualizado.
 
     **Lo que P14-02 añadió, y no cambia esta cuenta:** el laboratorio sí lleva la sexta al mecanismo del núcleo, por
     su propia lectura y sobre una copia del perfil que se descarta. Esta cuenta es la del **adaptador registrado** y
@@ -109,16 +118,29 @@ def test_b2_contado_por_los_dos_caminos_son_cinco_de_seis_y_la_sexta_espera_la_c
     # La hemostasia llega por la logística, probado arriba; la norepinefrina no llega por ningún camino hoy,
     # porque su lector del tono falla cerrado mientras el núcleo activo no sea un miembro certificado.
     import runtime_tone_support as tono
-    # `availability()` devuelve el MOTIVO como texto cuando el tono no puede correr, y no lanza: se fija el motivo
-    # exacto, que es la condición de linaje de la compuerta, para que esta cuenta se mueva sola al certificar.
-    motivo = tono.availability()
-    assert isinstance(motivo, str) and motivo, motivo
-    assert "certified member of the core lineage" in motivo, motivo
-    assert "active_core_certified" in motivo, motivo
+    # `availability()` devuelve el MOTIVO como texto cuando el tono no puede correr, y `None` cuando sí puede. Hoy
+    # puede: la condición del linaje se cumple. Eso NO mete a la norepinefrina en la cuenta, y la razón se afirma.
+    assert tono.availability() is None, tono.availability()
+    # El control positivo, en la dirección que hoy falsea lo afirmado: con el núcleo activo leído como `CANDIDATE` el
+    # lector del tono vuelve a fallar cerrado y a nombrar su condición. Sin esto, «availability() is None» sería una
+    # aserción que pasa pase lo que pase.
+    with pytest.MonkeyPatch.context() as parche:
+        import runtime_shadow as _rs
+        import runtime_shadow_evidence as _ev
+        _real, _activo = _ev.successor_status, _rs.CORE_LINEAGE[-1].version_id
+        parche.setattr(_ev, "successor_status",
+                       lambda entry: _rs.CANDIDATE if entry.version_id == _activo else _real(entry))
+        _ev.core_lineage_cache_clear()
+        _motivo = tono.availability()
+        assert isinstance(_motivo, str) and _motivo, _motivo
+        assert "certified member of the core lineage" in _motivo, _motivo
+        assert "active_core_certified" in _motivo, _motivo
+    _ev.core_lineage_cache_clear()
     alcanzan_el_mecanismo = por_la_orden | {"hemostasia_endoscopica"}
     assert len(alcanzan_el_mecanismo) == 5
     assert "norepinefrina_a_10_mcg_min" not in alcanzan_el_mecanismo
-    # Y el control que mantiene separadas las dos cuentas: ningún adaptador REGISTRADO declara el lector del tono.
+    # Y el control que mantiene separadas las dos cuentas, que desde la certificación es además la ÚNICA razón por la
+    # que la sexta no llega por la puerta registrada: ningún adaptador REGISTRADO declara el lector del tono.
     assert [nombre for nombre, adaptador in fam.ADAPTERS.items()
             if adaptador.tone_support_witness is not None] == []
 

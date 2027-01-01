@@ -224,14 +224,36 @@ def test_f2_esta_capa_no_elige_ninguna_magnitud():
 
 # == G · la compuerta: una sola condición ======================================================================
 @pytest.mark.real_core_lineage
-def test_g1_la_compuerta_de_la_autoridad_falla_hoy_por_una_sola_condicion():
-    """Marcada `real_core_lineage`: ve siempre el estado real y pasa en las dos direcciones."""
+def test_g1_la_compuerta_de_la_autoridad_ya_no_falla_por_el_linaje_y_sigue_nombrando_su_condicion():
+    """*[2027-01-01, `TD-2754`: **INVERTIDA**.]* Afirmaba `granted is False` con `phase2_digest` como única
+    condición fallida, y era cierto mientras el núcleo común activo fuera `CANDIDATE`. La certificación técnica de la
+    Enmienda 8 cerró esa condición, así que con el entorno de desarrollo que este arnés construye las **diez**
+    condiciones se cumplen y la compuerta concede. Eso **no enciende nada**: el diccionario del entorno es local, se
+    pasa como argumento, `os.environ` no se toca (`test_g3`) y la concesión no está en `SUPPORTED_ACTIONS`
+    (`test_g2`). Lo que la prueba protege --que la compuerta NOMBRE su condición fallida en vez de dejarla deducir, y
+    que el linaje sea la condición que la decide-- se conserva entero y se mide donde la condición falla: con la
+    lectura del linaje falseada a `CANDIDATE`. Marcada `real_core_lineage`: ve siempre el estado real.
+    """
     compuerta = ne.the_norepinephrine_gate()
-    assert compuerta["granted"] is False
-    assert compuerta["failing_conditions"] == ("phase2_digest",), compuerta["failing_conditions"]
-    assert any("not a certified member of the core lineage" in motivo for motivo in compuerta["reasons"])
-    assert any("CANDIDATE" in motivo for motivo in compuerta["reasons"])
+    assert compuerta["granted"] is True, compuerta["failing_conditions"]
+    assert compuerta["failing_conditions"] == (), compuerta["failing_conditions"]
+    assert compuerta["reasons"] == (), compuerta["reasons"]
     assert len(compuerta["conditions"]) == 10, sorted(compuerta["conditions"])
+    assert all(compuerta["conditions"].values()), compuerta["conditions"]
+    # El control positivo, en la dirección que hoy falsea lo afirmado.
+    with pytest.MonkeyPatch.context() as parche:
+        import runtime_shadow as _rs
+        import runtime_shadow_evidence as _ev
+        _real, _activo = _ev.successor_status, _rs.CORE_LINEAGE[-1].version_id
+        parche.setattr(_ev, "successor_status",
+                       lambda entry: _rs.CANDIDATE if entry.version_id == _activo else _real(entry))
+        _ev.core_lineage_cache_clear()
+        falseada = ne.the_norepinephrine_gate()
+        assert falseada["granted"] is False
+        assert falseada["failing_conditions"] == ("phase2_digest",), falseada["failing_conditions"]
+        assert any("not a certified member of the core lineage" in motivo for motivo in falseada["reasons"])
+        assert any("CANDIDATE" in motivo for motivo in falseada["reasons"])
+    _ev.core_lineage_cache_clear()
 
 
 @pytest.mark.real_core_lineage
@@ -346,11 +368,54 @@ def test_j2_el_documento_dice_que_nada_se_decidio_y_nombra_lo_que_no_toco():
 
 
 @pytest.mark.real_core_lineage
-def test_j3_el_documento_publica_el_motivo_del_linaje_palabra_por_palabra():
+def _lo_que_el_documento_dice_de_la_compuerta(texto: str, motivo) -> list:
+    """Los desacuerdos entre lo que el documento publica de la compuerta y lo que la medición dice. Sólo lee.
+
+    Es una función y no un `assert` suelto para que el control de no vacuidad pueda pasarle un texto con el veredicto
+    al revés y comprobar que el predicado MUERDE.
+    """
+    problemas = []
+    if motivo is None:
+        if "| concedida | **sí**" not in texto:
+            problemas.append("la compuerta concede y el documento no lo dice")
+        if "condiciones que fallan, de **diez** | **0**" not in texto:
+            problemas.append("la compuerta no falla en ninguna condición y el documento no publica el cero")
+        for linea in texto.splitlines():
+            if _RECHAZO in linea and "| **0** |" not in linea and not linea.startswith(">"):
+                # puede aparecer como CONTRAFACTUAL rotulado, nunca como el estado de hoy
+                if "con el linaje leído como `CANDIDATE`" not in texto or not linea.rstrip().endswith("|"):
+                    problemas.append(f"publica el rechazo como estado de hoy: {linea.strip()[:90]}")
+    else:
+        if motivo not in texto:
+            problemas.append("la compuerta rechaza y el documento no cita su motivo palabra por palabra")
+        if "| concedida | **sí**" in texto:
+            problemas.append("la compuerta rechaza y el documento dice que concede")
+    return problemas
+
+
+_RECHAZO = "is not a certified member of the core lineage"
+
+
+def test_j3_el_documento_dice_del_linaje_lo_que_la_medicion_dice_y_nada_mas():
+    """*[2027-01-01, `TD-2754`: **INVERTIDA**.]* Exigía que el documento citara palabra por palabra el motivo con que
+    la compuerta rechazaba por el linaje. La certificación técnica de la Enmienda 8 hizo que no haya motivo, y un
+    documento que siguiera publicando ese rechazo como el estado de hoy afirmaría algo falso. Lo que la prueba
+    protege --que el documento no se separe de la medición en lo que dice del linaje-- se conserva y queda en las DOS
+    direcciones, más estricto que antes: si hay motivo, tiene que estar citado entero y el documento no puede decir
+    que concede; si no lo hay, el documento tiene que publicar el veredicto y el cero, y el texto del rechazo sólo
+    puede aparecer rotulado como el contrafactual. El control de no vacuidad va al final.
+    """
     texto = _documento()
     motivo = ne._lineage()
-    assert motivo is not None, "esta prueba es un control del linaje REAL"
-    assert motivo in texto, motivo
+    assert _lo_que_el_documento_dice_de_la_compuerta(texto, motivo) == [], \
+        _lo_que_el_documento_dice_de_la_compuerta(texto, motivo)
+    # Control de no vacuidad, en las dos direcciones: el predicado muerde si el documento y la medición se separan.
+    al_reves = texto.replace("| concedida | **sí**", "| concedida | **no**")
+    assert _lo_que_el_documento_dice_de_la_compuerta(al_reves, motivo) != [], \
+        "el predicado no mira el veredicto del documento y no protege nada"
+    falso_motivo = f"the live common core X {_RECHAZO}: CANDIDATE (active_core_certified)"
+    assert _lo_que_el_documento_dice_de_la_compuerta(texto, falso_motivo) != [], \
+        "el predicado no mira el motivo de la medición y no protege nada"
 
 
 def test_j4_el_documento_no_promete_lo_que_la_corrida_no_mide():
