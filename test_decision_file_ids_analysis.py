@@ -508,6 +508,15 @@ RANGOS_RESERVADOS = {
     # contenga ninguna declaración.
     (2800, 2849): "phase-16-observable-reach",   # reclamado al abrir: TD-2800..TD-2805 son suyas
     (2850, 2899): None,
+    # `TD-2850`: el tramo que el encargo de la linea de la atribucion de motor de la jornada del 2027-01-01 reserva
+    # expresamente, `(2850, 2899)` --que motor determina cada observable, cada transicion y cada consecuencia,
+    # medido con el centinela--. No se reclama `(2800, 2849)` aunque este libre y por debajo: es de otra linea de la
+    # misma tanda, y escribir un numero ahi es exactamente la colision que esta tabla previene. Reclamar el tramo
+    # mas alto deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE por encima del
+    # mayor declarado--, asi que se anade el tramo libre siguiente, que es lo que `si_no_queda_ninguno` prescribe.
+    # No afloja ninguna guarda: `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna
+    # declaracion.
+    (2850, 2899): "phase-16-engine-attribution",   # reclamado al abrir: TD-2850..TD-2853 son suyas
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

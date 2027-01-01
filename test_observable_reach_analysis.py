@@ -408,6 +408,21 @@ def negative_controls() -> dict:
 # =================================================================================================================
 # 4 · que para el dominio de presión la respuesta es LA MISMA de antes, campo por campo
 # =================================================================================================================
+def _free_names(bodies) -> set:
+    """Los nombres globales que estas funciones usan y no definen ellas mismas. Por árbol sintáctico, no por texto."""
+    import ast
+
+    usados, ligados = set(), set()
+    for body in bodies:
+        ligados.add(body.name)
+        for nodo in ast.walk(body):
+            if isinstance(nodo, ast.Name):
+                (ligados if isinstance(nodo.ctx, ast.Store) else usados).add(nodo.id)
+            elif isinstance(nodo, ast.arg):
+                ligados.add(nodo.arg)
+    return usados - ligados
+
+
 def the_pressure_domain_is_unchanged(base: str = "origin/phase-13-integration") -> dict:
     """La vía de lectura ANTERIOR, compilada de su propia fuente en el commit base, contra la de hoy.
 
@@ -438,8 +453,20 @@ def the_pressure_domain_is_unchanged(base: str = "origin/phase-13-integration") 
                        "CERTIFIED_AUTHORITY": pv.CERTIFIED_AUTHORITY,
                        "PROVENANCE_ANCHOR_KEY": pv.PROVENANCE_ANCHOR_KEY, "ANCHOR_TYPE": pv.ANCHOR_TYPE,
                        "STATE_AUTHORITY_OCCURRED": pv.STATE_AUTHORITY_OCCURRED}
+    # `TD-2951` (2027-01-01): el espacio se rellena con lo que la fuente base **de verdad** nombre, resuelto contra el
+    # módulo de hoy, en vez de una lista fija de seis. Con la lista fija, esta comparación se rompía con un
+    # `NameError` en cuanto la rama se integraba: el antecesor común dejaba de ser el punto del que salió la rama y
+    # pasaba a ser el extremo ya integrado, cuya fuente llama a auxiliares que la lista no traía. Lo que se compara
+    # es la **lógica de decisión** de `engine_of_state`, no sus auxiliares.
+    for nombre in sorted(_free_names(bodies)):
+        if nombre not in namespace and hasattr(pv, nombre):
+            namespace[nombre] = getattr(pv, nombre)
     exec(compile(ast.Module(body=bodies, type_ignores=[]), "<base physiology_view>", "exec"), namespace)
     before = namespace["engine_of_state"]
+    # Y se DICE cuándo la comparación perdió su mordida: una vez integrada la rama, el antecesor común ya contiene el
+    # cambio y comparar «antes» con «hoy» es una tautología. Una tautología verde que se presenta como una
+    # comparación es peor que una comparación que declara que ya no compara nada.
+    sin_mordida = done.stdout == (root / "physiology_view" / "__init__.py").read_text(encoding="utf-8")
 
     states = []
     for key in per_observable():
@@ -464,6 +491,8 @@ def the_pressure_domain_is_unchanged(base: str = "origin/phase-13-integration") 
                                       "in_the_pressure_domain": field in pv.FIELDS})
     return {
         "compared": True, "base": punto, "base_ref": base,
+        # True = el antecesor común ya trae el cambio, así que la comparación no puede hallar ninguna diferencia.
+        "the_base_already_contains_todays_code": sin_mordida,
         "answers_compared": same + len(disagreements),
         "answers_that_agree": same,
         "disagreements": tuple(disagreements),

@@ -19980,3 +19980,114 @@ solo y con su razón medida.
 linaje en vez de leerlo puede existir en otro sitio, y la capa `test_lineage_dependent_guards_analysis.py` mide
 precisamente eso --67 guardas dependientes, 33 módulos--. Añadir los dos módulos reparados a esa lista es trabajo de
 la próxima barrida.
+### `TD-2850` · Los observables del encuentro son **24**, y toda cifra de progreso los cuenta sobre 17
+
+**Estado: abierta · medida, no reparada. Cambiar el denominador es una decisión de metodología, no una reparación.**
+
+Medido abriendo encuentros reales y mirando qué claves existen, no leyendo ninguna tabla
+(`test_engine_attribution_analysis.the_observables_the_bedside_seventeen_do_not_name()`):
+`state["observable"]` lleva **19** claves durante todo el encuentro de hemorragia digestiva, y el residente lee
+además **cinco canales de laboratorio** que no viajan por ahí —llegan por `state["diagnostics"]` cuando vuelve una
+muestra—. Son **24** observables, y los dos conjuntos **no** son uno subconjunto del otro:
+
+* **siete** están en el encuentro y en ningún campo de los 17: `discomfort`, `glucose_mg_dl`, `pain_score`,
+  `pulse_present`, `rhythm`, `temperature_c`, `visual`. El motor heredado los escribe **cada minuto** y ninguna
+  cifra los cuenta;
+* **cinco** están en los 17 y **nunca** en el observable: `ph`, `pco2_mm_hg`, `bicarbonate_mmol_l`,
+  `hemoglobin_g_dl`, `lactate_mmol_l`.
+
+Por qué importa y no es cosmético: `0 / 17` y el hipotético `3 / 17` se leen como «del encuentro», y no lo son. La
+cifra honesta de la configuración con la capa de sustitución es **3 de 24**. Y `pulse_present`, que ninguna cifra
+cuenta, es el único observable cuyo valor absurdo **detiene la autoridad** (`TD-2851`): el denominador equivocado
+esconde justamente el campo con más consecuencias.
+
+**Lo que esta línea no hace:** cambiar el denominador. Los 17 de `candidate_lab.bedside.FIELDS` son los campos que la
+sala del laboratorio **muestra**, elegidos por una decisión anterior; el conjunto de observables del **encuentro** es
+otra cosa. Cuál de los dos debe llevar la cifra de progreso —o si deben ser dos cifras con su nombre— es una
+decisión docente y de metodología. Aquí se mide y se deja dicho.
+
+### `TD-2851` · La sustitución no tiene modo degradado, y sus dos modos de fallo son **silenciosos**
+
+**Estado: abierta · los dos modos medidos en los dos casos de GI; ninguno reparado, y repararlos toca la capa de
+sustitución y la semántica de la detención, que son decisiones de diseño.**
+
+La capa de sustitución (`substitution_site/`) demuestra que el motor heredado dejó de gobernar la presión **mientras
+la autoridad de desarrollo está viva**. Medido con dos rompedores opuestos, lo que pasa cuando no lo está son dos
+cosas distintas, y ninguna se dice en la pantalla:
+
+1. **La autoridad se detiene → el motor heredado vuelve a gobernar en medio del encuentro.** Basta **un** observable
+   absurdo. Con `pulse_present = False` la autoridad se detiene, no compromete **ningún** minuto, y las escrituras
+   heredadas rechazadas caen de **138 a 60**: la capa deja de rechazar (`substitution_site.resolve` devuelve
+   `MODE_OFF` con `SITE_HALTED`). La presión que el residente lee al final pasa de **112/69 a 104/63** en
+   `gi_bleed_57m`. El encuentro sigue mostrando una presión; lo que cambió, sin decirlo, es **quién la calcula**.
+   Y no hace falta un rompedor para llegar ahí: una orden de norepinefrina en esta configuración detiene la
+   autoridad igual (`TD-2852`).
+2. **El núcleo no escribe → el campo se congela en la llegada.** Con `AuthoritySite.minute` devolviendo `None` la
+   capa **no** deja de rechazar —las mismas 138 escrituras se siguen rechazando— y el campo no desaparece ni vuelve
+   al heredado: se queda en **88/54/65**, el valor con el que el paciente llegó, durante los 45 minutos, con el
+   encuentro recorriendo los mismos minutos y sin detenerse. El control negativo anterior
+   (`docs/PHASE14_EFFECTIVE_SUBSTITUTION.md`) esperaba que el campo quedara **ausente**; con la capa puesta no queda
+   ausente: queda **quieto**, que es peor de leer porque parece un paciente estable.
+
+**Lo que haría falta, y por qué no se hace aquí.** Un modo degradado declarado: que la capa diga, al resolverse, cuál
+de los tres estados está en curso —sustituyendo, devuelta al heredado por detención, o sin número del núcleo— y que
+la procedencia del valor lo lleve. Eso es una ampliación del contrato de la capa y de lo que el registro guarda del
+turno, y toca además qué significa una detención para un encuentro, que es una decisión docente ya abierta. El
+mandato de esta línea es **sólo medir**: se mide y se deja dicho.
+
+### `TD-2852` · En la configuración del experimento de presión, la norepinefrina detiene la autoridad y el encuentro no continúa
+
+**Estado: abierta · medida; es una configuración, no un defecto de la semántica de norepinefrina.**
+
+El estado aprobado que la página del experimento nombra (`test_phase3_pair_page.AUTHORITY_SNAPSHOT_ID`) es
+`gi_pressure_committed`, el de la concesión de **presión**. La concesión de norepinefrina
+(`GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V1`) es otra y no está en esa configuración. Medido sin mover ninguna
+bandera ni conceder nada: la orden `Start norepinephrine at 10 mcg/min.` detiene la autoridad con
+`UNSUPPORTED_AUTHORITY_ACTION: ['norepinephrine']`, y el encuentro **no puede continuar** —la página deja de ofrecer
+el área de texto de las órdenes, de modo que el turno siguiente ni siquiera ocurre—.
+
+La semántica manual de tasa de norepinefrina está ratificada (`FD-NR-01`) y promovida a la autoridad viva de
+desarrollo bajo **su** concesión (`FD-AUTHNE-01` a `FD-AUTHNE-12`). Lo que esta medición dice es que **este**
+experimento no la nombra, de modo que toda medición hecha sobre esta página se detiene ante una de las órdenes de la
+familia. Qué estado aprobado debe nombrar este experimento —y si debe haber uno que cubra las dos concesiones— es
+una decisión docente. Aquí no se cambia ninguna.
+
+### `TD-2853` · Medir la atribución de motor cuesta 46 encuentros reales y 18 minutos
+
+**Estado: abierta · declarada, con la reducción ya aplicada y la que falta dicha.**
+
+`test_engine_attribution.py` abre **46 encuentros reales** por las pantallas de Streamlit y tarda unos 18 minutos. Lo
+que ya se hizo para que no sea peor: la medición corre **una** vez por sesión en una instalación de módulo y las 33
+pruebas leen el mismo resultado; el recorrido limpio se memoiza por (caso, modo, guion); y el segundo caso mide un
+subconjunto **declarado** de ocho campos en vez de los diecinueve.
+
+Lo que falta y no se hace aquí: el coste es de **un brazo por campo**, y un brazo es un encuentro entero. Un
+rompedor que marcara los 19 campos a la vez con valores distinguibles contestaría la pregunta del **valor** en un
+solo encuentro, pero no la de la **consecuencia** —con todo roto a la vez no se puede atribuir qué campo causó qué—,
+así que reduciría el coste sólo de la mitad barata de la medición. Medirlo sin pagarlo del todo exigiría un arnés
+que avance el encuentro sin levantar la página de Streamlit, que hoy no existe y que sería una pieza nueva de
+infraestructura de prueba, no una reparación.
+
+### `TD-2951` · **cerrada el mismo día**: una comparación contra «la base» que se rompía al integrarla
+
+**Qué pasaba.** `the_pressure_domain_is_unchanged` compara la vía de lectura de hoy con la del **punto del que salió
+la rama**, resuelto con `git merge-base HEAD origin/phase-13-integration`, y reconstruye la versión base ejecutando
+tres de sus funciones en un espacio de nombres con **seis** nombres inyectados a mano. Al integrar esa misma línea en
+`phase-13-integration`, el antecesor común dejó de ser el punto de bifurcación y pasó a ser el extremo ya integrado,
+cuya fuente llama a auxiliares que la lista fija no traía: `NameError: name 'reach_problems' is not defined`, dos
+pruebas rojas.
+
+**Lo que se reparó, y lo que se destapó.** El espacio se rellena ahora con los nombres que la fuente base **de
+verdad** nombra, recolectados del árbol sintáctico y resueltos contra el módulo de hoy: lo que se compara es la
+**lógica de decisión**, no los auxiliares. Pero repararlo deja a la vista algo más incómodo: una vez integrada la
+rama, **el antecesor común ya contiene el cambio**, así que comparar «antes» con «hoy» es una **tautología** --1 496
+respuestas comparadas, 1 496 de acuerdo, 0 discrepancias, porque es el mismo código consigo mismo--. Una tautología
+verde que se presenta como una comparación es peor que una comparación que declara que ya no compara nada, así que el
+resultado trae ahora `the_base_already_contains_todays_code`, hoy **`True`**.
+
+**Lo que NO se hizo:** no se fijó el punto de comparación a un SHA escrito a mano. Eso haría la prueba verde para
+siempre y dejaría de seguir a la rama; el costo de seguir a la rama es precisamente que la comparación se agota al
+integrarse, y eso es ahora legible en vez de silencioso.
+
+**Criterio de retiro:** mientras `the_base_already_contains_todays_code` sea `True`, esta comparación **no protege
+nada** y su verde no es evidencia. Recupera su mordida sola en la próxima rama que salga de aquí y cambie la vía.
