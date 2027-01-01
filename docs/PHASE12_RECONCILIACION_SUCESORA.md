@@ -22,10 +22,10 @@ autoridad, el lector, `clinical_core/`, `validation/`, los baselines ni ningún 
 
 ## El inventario, leído de los dos registros
 
-- entradas del registro único (`docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`): **123**, todas clasificadas por el antecesor
+- entradas del registro único (`docs/REGISTRO_UNICO_DECISIONES_PENDIENTES.md`): **127**, todas clasificadas por el antecesor
 - deudas que el mandato nombra y el antecesor no clasificaba: **6** (`TD-250`, `TD-531`, `TD-623`, `TD-690`, `TD-803`, `TD-821`)
 - **total de esta matriz: 129**
-- encabezados de deuda que el registro de deuda tiene hoy: 769; esta
+- encabezados de deuda que el registro de deuda tiene hoy: 776; esta
   matriz clasifica sólo los que el mandato nombra, y no duplica el contenido de ninguno
 
 Los encabezados de las seis se **leen** del registro de deuda, no se copian: si uno se renombra o
@@ -74,7 +74,7 @@ reconstruyen sin interpretación.
 | `PENDIENTE_DE_VALIDACION_CLINICA` | 40 | 40 |
 | `PENDIENTE_DE_VALIDACION_EDUCATIVA` | 18 | 16 |
 | `DIFERIDA_POR_DECISION_INSTITUCIONAL` | 7 | 7 |
-| **total** | **123** | **129** |
+| **total** | **127** | **129** |
 
 | Clase del mandato | Entradas |
 |---|---:|

@@ -1630,3 +1630,57 @@ suyo. Cada decisión dice en su propia fila lo que le toca.]*
 
 **Quién decide.** Clínica: `C-D32`, `C-D33`, `C-D34` (a) y (b). Arquitectónica: `C-D34` (c).
 **Estado:** las tres abiertas. **Revisión docente de estas tres: cero.**
+
+## La llegada, el balance intravascular y la hemoglobina sobre una sola base (2027-01-01, `docs/PHASE17_GI_ARRIVAL_AND_INTRAVASCULAR_BALANCE.md`)
+
+Las cuatro salen de resolver los apartados 9, 10 y 11 del mandato de continuidad nocturna sobre los dos pacientes de
+hemorragia digestiva, y **ninguna pide una magnitud aislada**. Tres **cierran** la forma de filas que ya existían
+—`C-D13`, `GI-D1` y `GI-D2`— sin aprobar ninguna cifra, y por eso van aquí con lo que ahora está medido en vez de
+reescribir aquellas filas. Deudas `TD-3050` a `TD-3056`. **Ninguna persona docente ha revisado nada de esto.**
+
+### C-D35 · Cuál de las tres cuentas de retención del cristaloide es la de esta familia, ahora que son tres
+
+| Campo | |
+|---|---|
+| **Problema** | `C-D15` preguntaba por **dos** núcleos de retención. **[MEDIDO]** son **tres**, y la tercera es la que gobierna lo que el residente lee: el motor heredado diluye la hemoglobina 0,0006 g/dL por mL sin volumen y sin fuga, lo que implica una retención **permanente** del **39,3443 %** de cada litro sobre la mezcla de llegada de estos casos —**7,87 veces** la del estudio en sombra (5,0000 % asintótico) y **11,19 veces** la del punto ratificado (3,5164 %)—. Y las dos del núcleo, con la cantidad y la evolución identificadas por separado como el apartado 10 manda, **se mueven en direcciones opuestas**: el punto ratificado retiene 1,705 veces más al principio, 0,703 veces al final, y tarda 2,021 veces más en soltarlo. |
+| **Alternativas** | (a) conservar las tres y exigir que todo estudio declare cuál ejecuta, que es lo que esta etapa hace; (b) alinear el estudio en sombra con el punto ratificado, que es la (b) de `C-D15`; (c) alinear **también** el heredado, que toca `family_engine.py`, un módulo sellado; (d) promediar. |
+| **Recomendada** | **(a)** hasta que haya revisión docente. **(d)** queda **descartada por medición**: promediar los tres números del núcleo da una retención asintótica de 4,7759 % contra un punto medio de 4,2582 %, es decir una **cuarta formulación** que no es ninguna de las dos ni el punto entre ellas, porque `e(1−s)` no es lineal en `(e, s)`. **(b)** sigue con la objeción que `C-D15` le puso: movería el 5,00 % publicado de todos los informes de la Fase 9 sin revisión humana. **(c)** exige una sucesión de módulo sellado. **[DECISIÓN DE MODELADO]** |
+| **Efecto** | Decide con qué cuenta se describe el volumen de esta familia. Hoy los **mismos dos pacientes** tienen dos retenciones a la vez según qué capa los mire, y ningún estudio puede traducir sus cifras a las del otro. |
+| **Sin resolverla** | Nada ejecutable: esta línea es de sólo lectura y el árbol sigue ejecutando las dos del núcleo donde ya las ejecutaba. |
+| **Requisito** | Revisión docente. La selección de trabajo de esta línea —el punto ratificado, porque es el único de los tres con evidencia publicada e identificada contra anclas docentes— es **provisional y de desarrollo**, y las otras dos quedan conservadas para sensibilidad. |
+
+### C-D36 · Si las once magnitudes de un punto de desarrollo deben viajar juntas o pueden aplicarse a medias
+
+| Campo | |
+|---|---|
+| **Problema** | `FD-RATE-17` dice que la tasa de sangrado «nunca es una coordenada independiente: es `c × escala` del punto ratificado, identificada JUNTO con la escala y el núcleo». **Nada en el repositorio lo hace cumplir**: `runtime_pressure_snapshot` expone `apply_profile`, `apply_writers` y `apply_interventions` como **tres** funciones separadas, y llamar a una sin las otras es silencioso. **[MEDIDO]** esta misma línea lo hizo sin darse cuenta —tasa del punto ratificado sobre la escala del punto comprometido— y obtuvo un paciente que se detiene en el minuto **74**; con la base entera llega al **291** y el horizonte publicado de 120 minutos es alcanzable. En crudo las dos tasas difieren **3,5883 veces**; normalizadas por su propia escala, **1,1087**. El error quedó conservado como control negativo (`rate_only=True`) en vez de borrado. |
+| **Alternativas** | (a) una guarda que exija las tres funciones o ninguna; (b) una función única que aplique el punto entero y deje las tres como privadas; (c) declararlo como disciplina y no como guarda, que es lo que hay hoy. |
+| **Recomendada** | **(b)**, y es **arquitectónica, no clínica**: no elige ninguna magnitud, no toca `clinical_core/` y no cambia ningún número de ningún paciente. **(c)** es lo que ya falló al menos una vez esta misma jornada, medido. |
+| **Efecto** | Ninguno sobre ningún paciente. Impide una clase entera de medición falsa: hoy cualquier estudio puede publicar cifras de «la base ratificada» habiendo aplicado media. |
+| **Sin resolverla** | Todo: la autoridad viva llama a las tres, siempre, y no está en duda. Lo que queda expuesto son los **estudios**. |
+| **Requisito** | Decisión arquitectónica. `TD-3053`. |
+
+### C-D37 · Si los dos casos de hemorragia digestiva declaran su propio volumen circulante
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** de las **siete** cantidades del apartado 10, los dos pacientes difieren hoy en **una sola**: la hemoglobina, y sólo porque sus concentraciones de llegada difieren. Sangre perdida (654,87 mL), relleno transcapilar (81,11 mL), contenido eritrocitario (0,837495) y volumen neto (−573,76 mL) salen **idénticos al mililitro**, porque la tasa y el núcleo son de familia y **ningún caso declara su propio volumen circulante** (`D0`, fila 3: «la referencia euvolémica no la declara ningún caso»). Un varón de 57 años y una mujer de 72 no tienen la misma volemia, y hoy el modelo dice que sí. |
+| **Alternativas** | (a) declarar el volumen circulante de cada caso; (b) declarar expresamente que la cuenta de volumen es de familia, como limitación nombrada; (c) derivarlo de peso y sexo, que el banco no declara. |
+| **Recomendada** | **(b)** por ahora. **(a)** es escribir una magnitud clínica sobre dos pacientes concretos y el repositorio no tiene ancla para ninguno; **(c)** exige dos campos que el banco no trae y una fórmula que nadie ha aprobado. Es la mitad gemela de la mitad abierta de `C-D24`. |
+| **Efecto** | Es el empate del criterio 4 del apartado 3: mientras no se resuelva, ninguna cuenta de volumen de esta familia es por paciente. |
+| **Sin resolverla** | Todo: la hemoglobina sí distingue a los dos, y es la cantidad que el residente lee. |
+| **Requisito** | Decisión clínica para **(a)** y **(c)**; docente para **(b)**. |
+
+### C-D38 · Extender o no la autoridad viva de desarrollo de GI al canal del laboratorio
+
+| Campo | |
+|---|---|
+| **Problema** | **[MEDIDO]** sobre la hemoglobina que el residente lee, **4 de las 6** pruebas causales del apartado 31 pasan: el núcleo la produce como concentración, sus entradas son el contenido y el volumen del estado compartido, sus consecuencias dependientes son coherentes y el sistema **falla explícitamente** cuando no puede producirla. Las dos que faltan son las dos que definen la sustitución —que sus lectores usen ese valor y que el heredado deje de gobernarlo— y las dos dependen de **una sola cosa que una medición no puede fabricar**. El destino paralelo **existe** (`laboratory_site`, `GI-D5` resuelta por (a)) y sigue sin escritor registrado y sin lector de la aplicación; la concesión viva nombra `sbp`, `dbp` y `map`, y sólo esos. |
+| **Alternativas** | (a) una concesión versionada que extienda la autoridad al canal del laboratorio, con su alcance explícito; (b) declarar el canal no transferible, que es la (c) de `GI-D5`; (c) dejarlo donde está y seguir midiendo en sombra. |
+| **Recomendada** | Ninguna todavía, **y la razón es que esta decisión no se puede tomar antes que `GI-D1` y `GI-D2`**: extender la autoridad pondría en la pantalla la caída de 0,10 g/dL en dos horas del núcleo en vez de la 1,08 del heredado, y eso cambia la gravedad que el residente lee del laboratorio. Lo que esta línea aporta es que la **forma** de las dos ya está resuelta —la respuesta por unidad emerge, y la caída del heredado no es alcanzable por el mecanismo del núcleo ni en el límite de la conservación— así que la decisión ya no espera a un ancla de magnitud para **empezar**. |
+| **Efecto** | Es la única puerta que queda para que la hemoglobina sea un dominio efectivamente transferido. Sin ella, las otras cuatro pruebas causales ya están medidas y no sirven de nada. |
+| **Sin resolverla** | Todo lo demás de esta línea está hecho: la cuenta, la selección, la descomposición y los controles negativos no dependen de ella. |
+| **Requisito** | Decisión docente, con el alcance explícito y la dirección comprometida de antemano. **Esta línea no se la concede a sí misma.** |
+
+**Quién decide.** Clínico/docente: `C-D35`, `C-D37`, `C-D38`. Arquitectónica: `C-D36`.
+**Estado:** las cuatro abiertas. **Revisión docente de estas cuatro: cero.**

@@ -541,7 +541,15 @@ RANGOS_RESERVADOS = {
     (3200, 3249): "phase-17-gi-source-control",   # laboratorio, control de la fuente y colapso
     (3250, 3299): "phase-17-degraded-semantics",  # la semántica del modo degradado que el mandato resuelve
     (3300, 3349): None,
-    (3050, 3099): None,
+    # *[2027-01-01, `phase-17-gi-arrival`: la entrada `(3050, 3099): None` que seguia aqui abajo se **retira**, y
+    # retirarla no es reclamar el tramo por segunda vez: el tramo ya lo reclama arriba el commit `bcf5922c`, y esta
+    # entrada era la **misma clave repetida**, de modo que la segunda ganaba en silencio y
+    # `RANGOS_RESERVADOS[(3050, 3099)]` devolvia `None` con el nombre escrito treinta lineas mas arriba. No es una
+    # hipotesis: `siguiente_tramo_libre()` ofrecia `(3050, 3099)` como tramo libre a la linea siguiente, que es
+    # exactamente la colision que esta tabla existe para prevenir. El tramo libre que `si_no_queda_ninguno` pide lo
+    # da `(3300, 3349)`, que queda. Las otras cinco claves repetidas del bloque --2550, 2650, 2750, 2800 y 2850--
+    # **no** tienen este defecto y se dejan como estan: en las cinco el nombre esta escrito DESPUES del `None`, asi
+    # que el nombre gana; se comprobo una por una.]*
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
