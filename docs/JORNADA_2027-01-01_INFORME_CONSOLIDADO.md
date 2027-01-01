@@ -227,8 +227,13 @@ registro sucesor.
 4. **El ciclo documento → registro → índice se rompe sólo en ese orden**, y se tropezó con él tres veces
    (`TD-2406`, `TD-2555`, y una tercera en esta integración). Que haya pasado tres veces es el argumento de
    `TD-2555`, no una excepción.
-5. **El despliegue de la demostración no se completó.** El enlace responde HTTP 303 y la huella de build no es
-   legible sin iniciar sesión; reapuntar la rama exige la consola de Streamlit Cloud, que esta sesión no tiene.
+5. **El despliegue de la demostración no se completó, y la causa NO es la aplicación.** Medido: el enlace responde
+   **HTTP 200 `ok`** en `/~/+/_stcore/health` —la aplicación está viva y sirviendo— y **HTTP 303** en la raíz, hacia
+   `share.streamlit.io/-/auth/app`, que es el muro de autenticación de **la plataforma**, no de la aplicación. La
+   aplicación **sí cumple FD-CT-20**: `app.py` dibuja `build_identity.label()` con `st.caption` antes de que nadie
+   inicie sesión, y este árbol publicaría `v0.24.13-clinical-encounter · build dd17529d65f6`. Lo que impide leerla es
+   que el muro de Streamlit Cloud está **delante** de esa leyenda. Reapuntar la rama exige la consola de Streamlit
+   Cloud, que esta sesión no tiene, y **no se pidieron credenciales para ella**.
 6. **La confirmación integral sin vista previa sobre la cabeza actual está en curso al cerrar este documento**
    (corrida `53133556665`, candidato `b67670a9`). Su resultado no se conoce y **no se anticipa aquí**. Lo que sí
    está medido es la tendencia de las tres anteriores: 47 → 4 → 1 fallas, con el manifiesto cerrado y exacto.
