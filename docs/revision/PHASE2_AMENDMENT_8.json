@@ -24,11 +24,84 @@
   },
   "authorized": "mandato docente del 2026-12-31: «La fisiología de GI debe incorporar EFECTIVAMENTE la entrega de oxigeno a la cadena causal que determina el metabolismo y la evolucion del lactato. Autorizo construir la enmienda necesaria.» La autorizacion incluye expresamente comprobar primero que cantidades son fundamentales y cuales derivables, y NO duplicar una cantidad que ya se calcula de forma canonica.",
   "certification": {
-    "candidate_commit": null,
-    "certified_core_digest": null,
-    "note": "CANDIDATE es el estado declarado de una etapa recien abierta, no un defecto: la compuerta de linaje LEE este estado y rechaza el nucleo activo mientras no diga CERTIFIED. Esta etapa ademas se apoya en una predecesora CANDIDATE (la septima), asi que no puede certificarse antes que ella.",
-    "run": null,
-    "status": "CANDIDATE"
+    "status": "CERTIFIED",
+    "certified_on": "2027-01-01",
+    "certified_core_digest": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
+    "candidate_head": "27cb445ea150af345eee75cde33cac6f3ff43533",
+    "ci_run": "53053992665",
+    "preview": "PHASE2_AMENDMENT_8",
+    "full_suite": {
+      "tests": 22046,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 67,
+      "skipped_by_configuration": 0,
+      "fragments": [
+        {
+          "fragment": "0 de 4",
+          "tests": 5545,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 3,
+          "skipped_by_configuration": 0
+        },
+        {
+          "fragment": "1 de 4",
+          "tests": 6798,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 60,
+          "skipped_by_configuration": 0
+        },
+        {
+          "fragment": "2 de 4",
+          "tests": 5090,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 2,
+          "skipped_by_configuration": 0
+        },
+        {
+          "fragment": "3 de 4",
+          "tests": 4613,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 2,
+          "skipped_by_configuration": 0
+        }
+      ],
+      "manifest": "closed: el job de conciliacion contra el manifiesto completo concluyo success"
+    },
+    "regressions": {
+      "passed": 56,
+      "failed": 0,
+      "retired_not_run": 10
+    },
+    "earlier_runs": [
+      {
+        "candidate_head": "3bc856ed",
+        "ci_run": "52978199332",
+        "failures": 23,
+        "outcome": "COMPLETE_AND_RED"
+      },
+      {
+        "candidate_head": "51736012",
+        "ci_run": "53011626726",
+        "failures": 11,
+        "outcome": "COMPLETE_AND_RED",
+        "why": "siete del paquete de trayectorias, una de la sucesion de concesiones y tres del paquete de revision"
+      },
+      {
+        "candidate_head": "01f1b54a",
+        "ci_run": "53038495025",
+        "failures": 6,
+        "outcome": "COMPLETE_AND_RED",
+        "why": "tres guardas de inmutabilidad cuyo alcance se rompio al integrar, dos listas blancas de un nombre, una cifra que el mandato ordeno crecer"
+      }
+    ],
+    "scope": "TECNICA. Dice que la suite entera y las regresiones pasan sobre este candidato con este nucleo. NO valida la fisiologia clinica, NO valida nada educativamente, NO aprueba ninguna de las magnitudes provisionales que las etapas eligieron, NO amplia ninguna autoridad y NO cambia lo que ve el residente. El arbol posterior a esta corrida no esta cubierto por ella.",
+    "predecessors_remain_candidate": "La sexta y la septima siguen CANDIDATE y NO se marcan retrospectivamente: sus propias certificaciones no ocurrieron. La compuerta de linaje lee el estado del nucleo ACTIVO, no el de cada antecesor, y la reconstruccion de cada predecesor desde este nucleo se prueba en cada verificacion.",
+    "note_superseded": "CANDIDATE es el estado declarado de una etapa recien abierta, no un defecto: la compuerta de linaje LEE este estado y rechaza el nucleo activo mientras no diga CERTIFIED. Esta etapa ademas se apoya en una predecesora CANDIDATE (la septima), asi que no puede certificarse antes que ella."
   },
   "declared_limits": [
     "a new quantity of the state: not one field is added to CoreState or AuxiliaryState",
