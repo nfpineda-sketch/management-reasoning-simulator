@@ -7,6 +7,7 @@ dos direcciones.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -80,13 +81,26 @@ def test_a3_a_regeneration_equals_the_current_representation_and_differs_from_th
         assert mecanismo["the_eighteen_trajectories_are_identical"] is True
         assert mecanismo["no_clinical_quantity_changed"] is True
     else:
+        # `TD-2410`, segunda causa: la bandera de la vista previa se **lee** de la regeneración, no se predice.
+        # La condición del linaje se alcanza de DOS maneras y el propio módulo lo dice (`PREVIEW_DEPENDENT_PATHS`,
+        # FD-A5-PROMO-03): pedir la vista previa, o que el núcleo activo esté CERTIFICADO de verdad. En la segunda la
+        # bandera vale `None` en el registro y en la regeneración, así que esa ruta **no** difiere. La forma anterior
+        # --`True if current_condition() is False else None`-- daba por hecha la primera, y desde que la Enmienda 8
+        # quedó certificada de verdad ponía este archivo rojo **él solo**, sin vista previa y sin compañía.
         flag = ".generated_under.core_certification_preview_requested"
+        built = ors.build()
+        # lo que la regeneración declara de sí misma es la condición real del proceso, no una predicción
+        assert (built["generated_under"]["core_certification_preview_requested"]
+                == (os.environ.get(ors.PREVIEW_FLAG) or None))
         same_flag = (record["generated_under"]["core_certification_preview_requested"]
-                     == (True if ors.current_condition() is False else None))
+                     == built["generated_under"]["core_certification_preview_requested"])
         esperado = [".provenance.source_data_digest", ".record_digest",
                     ".generated_under.the_lineage_gate_refused_the_active_core",
                     ".summary.shadow_failures"] + ([] if same_flag else [flag])
-        assert sorted(ors.regeneration_difference(record, ors.build())) == sorted(esperado)
+        diferencias = sorted(ors.regeneration_difference(record, built))
+        # y ninguna ruta fuera de las cinco que dependen de la condición: una diferencia clínica pondría esto rojo
+        assert set(diferencias) <= set(ors.PREVIEW_DEPENDENT_PATHS), diferencias
+        assert diferencias == sorted(esperado)
     # el antecesor sigue siendo lo que era, y el sucesor lo nombra por su digesto de archivo
     assert hr.record_problems(record) == [] and record["record_digest"] == ors.pinned_digest()
     assert successor["provenance"]["supersedes"] == {"record": ors.SET_PATH.name,
@@ -103,6 +117,26 @@ def test_a3b_the_preview_condition_is_declared_in_the_record(loaded):
     assert under["the_lineage_gate_refused_the_active_core"] is True
     assert under["core_certification_preview_requested"] is None
     assert "asked for twice" in loaded["record"]["preview_note"]
+
+
+def test_a3d_control_la_bandera_de_la_vista_previa_se_lee_del_entorno_y_no_se_predice(monkeypatch):
+    """`TD-2410`, control de la segunda causa: las DOS maneras de alcanzar la condición existen, y son distintas.
+
+    `test_a3` predecía la bandera con «si la compuerta no refusa ahora, es que alguien pidió la vista previa». El primer
+    bloque de abajo es exactamente el estado que esa predicción niega y que el árbol tiene desde que la Enmienda 8 quedó
+    certificada de verdad: la compuerta **no** refusa y **nadie** pidió la vista previa. Bajo la forma anterior este
+    estado ponía el archivo rojo él solo.
+    """
+    monkeypatch.delenv(ors.PREVIEW_FLAG, raising=False)
+    sin_preview = ors._generated_under({"shadow_failures": []})
+    assert sin_preview == {"core_certification_preview_requested": None,
+                           "the_lineage_gate_refused_the_active_core": False}
+    monkeypatch.setenv(ors.PREVIEW_FLAG, "PHASE2_AMENDMENT_8")
+    con_preview = ors._generated_under({"shadow_failures": ["ensemble:lineage CoreLineageNotCertified"]})
+    assert con_preview == {"core_certification_preview_requested": "PHASE2_AMENDMENT_8",
+                           "the_lineage_gate_refused_the_active_core": True}
+    # y las cinco rutas que dependen de la condición se dicen enteras, sin que ninguna otra entre
+    assert len(ors.PREVIEW_DEPENDENT_PATHS) == 5
 
 
 def test_a3c_control_the_difference_finder_finds_a_difference(loaded):

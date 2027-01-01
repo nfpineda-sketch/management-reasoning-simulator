@@ -420,14 +420,14 @@ def test_e5_las_dos_garantias_predecesoras_estan_byte_a_byte_como_estaban():
     «esta rama». El rango propio de la etapa (`BASE..STAGE_HEAD`) es inmutable y es exactamente lo que el título
     afirma; medido: vacío, las dos garantías no se tocaron en esta línea.]*
     """
-    import subprocess
+    # *[`TD-2502`, 2027-01-01: por la pieza compartida de `test_stage_scope`, que es donde esta forma vive ahora.]*
+    import test_stage_scope as scope
     base = "2d8292ca7e4887fbf602703f6639f6f53baf7353"
     for path in ("runtime_shadow.py", "intravascular/divergence.py"):
-        found = subprocess.run(["git", "diff", "--stat", base, STAGE_HEAD, "--", path], cwd=str(ROOT),
-                               capture_output=True, text=True)
-        if found.returncode != 0:
-            pytest.skip("sin git en este entorno")
-        assert found.stdout.strip() == "", (path, found.stdout)
+        found = scope.stage_range(base, STAGE_HEAD, path, root=ROOT)
+        if not found["available"]:
+            pytest.skip(found["why"])
+        assert found["touched"] == [], (path, found)
 
 
 def test_e6_el_residual_real_de_las_dos_variables_cae_dentro_de_su_piso():
@@ -598,17 +598,15 @@ def test_f8_esta_linea_no_toco_nada_de_lo_que_el_encargo_protege():
     --inmutable, vacío, medido-- y la regla de `test_stage_scope` sobre el árbol de hoy, que exige que nada congelado
     se mueva, que toda ruta del núcleo esté declarada por el linaje y que ningún registro sellado y cerrado se
     reescriba o se borre.]*"""
-    import subprocess
-
+    # *[`TD-2502`, 2027-01-01: la pieza del rango propio, que estaba copiada aquí, vive en `test_stage_scope`. La
+    # comparación pasa de prefijo de texto a ruta-o-directorio, que es más estricta: `app.py` ya no tapa a otra.]*
     import test_stage_scope as scope
     base = "2d8292ca7e4887fbf602703f6639f6f53baf7353"
-    found = subprocess.run(["git", "diff", "--name-only", base, STAGE_HEAD], cwd=str(ROOT),
-                           capture_output=True, text=True)
-    if found.returncode != 0:
-        pytest.skip("sin git en este entorno")
-    touched = [name for name in found.stdout.split() if name]
     forbidden = ("clinical_core/", "validation/", "docs/revision/", "family_parser.py", "active_order_context.py",
                  "clinical_cases.py", "runtime_pressure_snapshot.py", "runtime_authority_pair.py",
                  "runtime_shadow.py", "runtime_tone_support.py", "app.py")
-    assert [name for name in touched if name.startswith(forbidden)] == [], touched
+    found = scope.stage_range_touches(base, STAGE_HEAD, forbidden, root=ROOT)
+    if not found["available"]:
+        pytest.skip(found["why"])
+    assert found["forbidden_touched"] == [], found
     assert scope.problems(base) == [], scope.drift(base)

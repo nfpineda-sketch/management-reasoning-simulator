@@ -336,22 +336,16 @@ def test_e1_no_se_toco_el_nucleo_ni_el_lector_ni_ninguna_concesion():
     registro sellado se reescribió ni se borró-- más las concesiones y las instantáneas que esa regla no nombra. Lo
     único que pierde la protección sobre el árbol entero es `runtime_authority.py`, que es exactamente la ruta que otra
     línea cambió con autorización; sigue protegida sobre el rango propio.]*"""
-    import subprocess
-
+    # *[`TD-2502`, 2027-01-01: la pieza del rango propio vive ahora en `test_stage_scope`, con la comparación
+    # ruta-o-directorio y su control positivo. Era la cuarta copia; lo que esta prueba afirma no cambia.]*
     import test_stage_scope as scope
 
-    def tocadas(*rango):
-        hecho = subprocess.run(["git", "diff", "--name-only", *rango], capture_output=True, text=True, cwd=str(AQUI))
-        if hecho.returncode != 0:
-            pytest.skip(f"la cabeza {' '.join(rango)} no está en este clon: {hecho.stderr[:120]}")
-        return [linea for linea in hecho.stdout.split() if linea]
-
     # (1) el rango propio de la línea: inmutable, y es de lo único que el título puede responder
-    propias = tocadas(CABEZA_BASE, CABEZA_ETAPA)
-    assert propias, "el rango propio tiene que ver algo, o no está midiendo"
-    for ruta in propias:
-        for prohibido in PROHIBIDOS:
-            assert not (ruta == prohibido or ruta.startswith(prohibido.rstrip("/") + "/")), ruta
+    propio = scope.stage_range_touches(CABEZA_BASE, CABEZA_ETAPA, PROHIBIDOS, root=AQUI)
+    if not propio["available"]:
+        pytest.skip(propio["why"])
+    assert propio["touched"], "el rango propio tiene que ver algo, o no está midiendo"
+    assert propio["forbidden_touched"] == [], propio
 
     # (2) el árbol de hoy: la regla que no envejece con la etapa que otra línea abra, y las concesiones
     assert scope.problems(CABEZA_BASE, extra_frozen=CONGELADO_ADEMAS) == [], scope.drift(

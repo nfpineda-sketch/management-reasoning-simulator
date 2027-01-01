@@ -18633,6 +18633,54 @@ sobrevive al primer archivo es de **proceso**, no del árbol: nada en `docs/revi
 condición de la vista previa se lea en el momento de comparar y no se herede. Es la misma familia que `TD-1904` y que
 la nota de contaminación entre archivos de esta tanda: un rojo que depende de con quién se corre.
 
+**CERRADA (2027-01-01, rama `phase-15-debts`). Eran DOS causas, y la que ponía el archivo rojo hoy no era la de la
+contaminación.** Lo primero que se midió, antes de tocar nada, fue el estado real sobre la cabeza `19b7425f`, en las
+cuatro combinaciones del encargo:
+
+| | solo | con `test_next_family_opportunity.py` |
+|---|---|---|
+| **con** vista previa | verde | **verde** (el síntoma publicado ya no se reproduce) |
+| **sin** vista previa | **ROJO** | **ROJO** |
+
+Así que **el síntoma que la deuda describe dejó de reproducirse** y en su lugar hay un rojo que no necesita compañía
+ninguna. La razón es la misma en los dos casos y está medida: la Enmienda 8 quedó **certificada de verdad** el
+2026-12-31, de modo que `ors.current_condition()` vale `False` **sin** pedir la vista previa, y con `PHASE2_AMENDMENT_8`
+ya `CERTIFIED` la vista previa es inerte (sólo sube un `CANDIDATE`), así que las dos lecturas del linaje coinciden y la
+contaminación no tiene por dónde manifestarse.
+
+**Causa 1, la del rojo de hoy: la bandera de la vista previa se PREDECÍA en vez de leerse.** `test_a3` calculaba
+`same_flag = (… == (True if ors.current_condition() is False else None))`, es decir «si la compuerta no refusa ahora, es
+que alguien pidió la vista previa». Eso da por hecha **una** de las dos maneras de alcanzar la condición, y el propio
+`test_opioid_review_set.PREVIEW_DEPENDENT_PATHS` documenta que son **dos** desde `FD-A5-PROMO-03`: pedir la vista previa,
+o que el núcleo activo esté certificado de verdad. En la segunda la bandera vale `None` en el registro **y** en la
+regeneración, así que esa ruta **no** difiere y las que se mueven son cuatro, no cinco. Reparado leyéndola de la
+regeneración (`built["generated_under"]…`) en vez de predecirla, y **endurecido**: se añade que la regeneración declare
+la condición real del proceso (`os.environ.get(PREVIEW_FLAG) or None`) y que el conjunto de diferencias esté
+**contenido** en las cinco rutas dependientes de la condición, de modo que una diferencia clínica pondría la prueba roja
+igual. No se tocó `test_opioid_review_set.py`, ni `test_next_family_analysis.py`, ni ningún registro sellado: la
+herramienta de acoplamiento (`test_generating_code_coupling_analysis.py --diff`) mide **0** registros envejecidos.
+**Control:** `test_phase4_opioid_consolidation::test_a3d`, que construye los dos estados de `_generated_under` y fija en
+cinco el número de rutas dependientes de la condición; bajo la forma anterior el primero de los dos ponía el archivo
+rojo él solo. Verificado: **las cuatro combinaciones en verde, 28 pruebas y 0 omisiones**.
+
+**Causa 2, la del mecanismo, reproducida y NO reparada aquí — pasa a `TD-2650`.** El estado compartido existe, se
+encontró y se midió: `test_next_family_analysis.py` memoiza en **tres diccionarios de módulo** (`_RUNS`, `_PICTURES`,
+`_MEASURED`) cuya clave es `(caso, camino, semilla)` y **no incluye la lectura del linaje**, aunque lo que guardan son
+cuadros clínicos cuyos `shadow_failures` los decide la compuerta del linaje. `test_next_family_opportunity.py` los llena
+**al importarse** (`MEASURED = nf.measured()`), es decir antes de que el fixture de sesión de la vista previa exista, y
+cualquier archivo posterior del mismo proceso lee ese resultado. Reproducido con una lectura forzada: para la misma
+clave, la caché devuelve `shadow_failures == []` donde un recálculo devuelve `CoreLineageNotCertified`. Es exactamente
+la clase que `TD-1902` nombró al crear `lineage_sensitive_cache` («una caché cuyo resultado depende de un estado
+ambiental que puede cambiar dentro del proceso, y cuya clave no incluye ese estado, es una caché incorrecta»).
+
+La reparación —meter la lectura en las tres claves— **se escribió, se probó y se retiró**, porque su costo está medido y
+no es el que parece: `test_next_family_analysis.py` es **código generador** de dos registros sellados
+(`PHASE4_OPIOID_REVIEW_SET.json` y su sucesor), así que tocarlo los envejece, `hr.same_generating_code` deja de valer y
+`test_a3` —la prueba que esta deuda protege— pasa a **saltarse** por el contrato: verificado, 27 pasadas **y 1 omisión**.
+Cerrar la deuda apagando su propia prueba no es cerrarla, y sellar un sucesor más arrastra al registro V2 de
+`trajectory_package`, que nombra al sucesor del opioide y lo declararía superado (es la cascada de `TD-2403`). Queda
+declarada con su medición en `TD-2650`, **con el censo que la hace visible y un control positivo que la afirma**.
+
 ---
 
 ## `TD-2500` · Las seis rojas de la corrida `53038495025`: una por archivo, ninguna de contaminación
@@ -18693,3 +18741,79 @@ que no envejece; y el resto diffea contra `"HEAD"`, que mide ediciones sin commi
 **Lo que lo cerraría del todo**: que la pieza del rango propio viva también en `test_stage_scope` en vez de copiarse,
 como ya vive la del árbol de hoy. No se hace aquí porque son tres llamadas con tres bases distintas y el encargo de
 esta línea son las seis rojas; queda nombrado para quien toque la cuarta.
+
+**CERRADA (2027-01-01, rama `phase-15-debts`).** La pieza vive una vez, en `test_stage_scope`, y las tres copias
+llaman a ella: `stage_range(base, cabeza, *rutas)` dice qué movió la etapa en su rango propio, y
+`stage_range_touches(base, cabeza, prohibidas)` responde la afirmación entera. Las tres bases distintas no eran el
+obstáculo que se creía: son **argumentos**, y lo que estaba copiado era todo lo demás —el `subprocess.run`, el manejo de
+«ese commit no está en este clon» y la comparación contra la lista prohibida—. `test_laboratory_write_site::test_e1`,
+`test_phase10_bleeding_kinetics::test_e5` y `::test_f8` y `test_transitional_retirement::test_e1` pasan por ella y
+afirman lo mismo que antes, con dos cosas **más estrictas**: la comparación es por ruta o por directorio contenedor y no
+por prefijo de texto (`app.py` ya no tapaba a un hipotético `app_two.py`), y un rango ilegible se **declara** con su
+motivo en vez de resolverse a mano en cada copia.
+
+**Controles, los cuatro nuevos y en las dos direcciones** (`test_stage_scope`): `test_a6` construye un repositorio de
+prueba con base, cabeza de etapa y después el trabajo de **otra** línea tocando la ruta prohibida con todo derecho, y
+mide que el rango propio **no** la señala y que el diff contra el árbol de hoy **sí** —que es la deuda entera en
+miniatura—; `test_a7` fija la comparación ruta-o-directorio; `test_a8` fija que un rango ausente falla abierto diciendo
+por qué; y `test_a9` es el **censo**: mide por AST qué arneses afirman «esta etapa no tocó X» —por declarar una cabeza de
+etapa o por llamar a `git diff` con dos revisiones literales— y exige que **ninguno** lo haga por su cuenta. Una quinta
+copia se vería ahí en vez de descubrirse al integrar, que es como se descubrieron las cuatro.
+
+**Y un rojo previo que esta reparación destapó y cierra, de la misma familia que las seis de `TD-2500`.**
+`test_transitional_retirement::test_e1` estaba **roja sobre la cabeza `19b7425f` sin ninguna modificación** (verificado
+en un worktree aparte), y no por el rango propio sino por la segunda mitad: `scope.problems()` señalaba
+`docs/revision/PHASE2_AMENDMENT_8.json` como «registro sellado reescrito». Medido: el registro cambió el 2026-12-31 al
+**certificarse** la octava enmienda, y su única diferencia de primer nivel es el bloque `certification`, con `status` de
+`CANDIDATE` a `CERTIFIED`. `sealed_records()` ya sabía que un registro de linaje **candidato** puede mover sus bytes
+—el índice le pone la clase `LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED`—, pero le faltaba **el momento en que deja de serlo**:
+la promoción reescribe el registro y el índice le quita la clase abierta en el mismo acto, así que la reescritura
+legítima queda leyéndose como la prohibida. `promotions_to_certified()` lo **mide** y no lo declara: mismas claves de
+primer nivel, la única que difiere es `certification`, y el salto es exactamente `CANDIDATE` → `CERTIFIED`. **Controles:**
+`test_a5b` sobre el árbol real (una promoción, cero reescrituras) y `test_a5c`, que en un repositorio de prueba
+comprueba las cuatro direcciones —la promoción pura se reconoce; la promoción **más** otro campo, no; un salto de estado
+que no es la promoción, tampoco; y un registro que el índice no declara miembro del linaje no entra nunca por esa
+puerta—.
+
+---
+
+## `TD-2650` · Veinte memoizaciones de proceso cuya clave no incluye la lectura del linaje
+
+**Estado: abierta · medida, con censo y control positivo; la reparación de 4 de los 15 módulos exige sellar un
+sucesor.** Segunda causa de `TD-2410`, separada aquí porque es una clase y no un caso.
+
+**Qué es.** `TD-1902` ya nombró el problema y le dio solución para los **decoradores**: `lineage_sensitive_cache`
+memoiza igual que `functools.lru_cache` pero con la lectura del linaje dentro de la clave, porque «una caché cuyo
+resultado depende de un estado ambiental que puede cambiar dentro del proceso, y cuya clave no incluye ese estado, es
+una caché incorrecta». Lo que nadie había medido es que la forma más usada del árbol **no es un decorador**: es un
+diccionario de módulo (`_X: dict = {}`, `if clave in _X: return _X[clave]`, `_X[clave] = …`), y el censo de
+`cache_census()` —que mira decoradores— no la veía.
+
+**Medido** (`test_clean_certification_run_analysis.dict_cache_census`, por AST sobre los `test_*.py`, más el
+acoplamiento con los registros sellados leído de la herramienta que ya lo mide):
+
+* **15** módulos con **20** memoizaciones de diccionario; **0** tienen la lectura del linaje en la clave;
+* **4** de esos módulos son código generador de algún registro sellado, así que repararlos **envejece** ese registro y
+  el contrato pide un **sucesor**: `test_gi_consciousness_unification.py`, `test_gi_full_regeneration.py`,
+  `test_gi_source_control_closure.py` y `test_next_family_analysis.py`;
+* **11** se pueden reparar sin envejecer nada.
+
+**Reproducido, no supuesto** (`dict_cache_contamination`, control positivo en
+`test_clean_certification_run::test_c1c`): sobre `test_next_family_analysis.whole_picture("opioid_35m", "A")`, con la
+caché llena bajo la lectura instalada y una lectura distinta puesta después, la caché devuelve `shadow_failures == []`
+para una clave cuyo recálculo devuelve `CoreLineageNotCertified`. Ese control **afirma el defecto**: el día que las
+claves incluyan la lectura se pondrá rojo y dirá que la deuda se cerró, en vez de quedarse verde pase lo que pase.
+
+**Por qué no se repara aquí.** Para el único módulo donde la contaminación está *medida*, la reparación apaga la prueba
+que la protege: tocar `test_next_family_analysis.py` envejece `PHASE4_OPIOID_REVIEW_SET.json` y su sucesor, y entonces
+`test_phase4_opioid_consolidation::test_a3` se **salta** por el contrato de procedencia (verificado: 27 pasadas y 1
+omisión). Sellar un sucesor más arrastra además al registro V2 de `trajectory_package`, que nombra al sucesor del
+opioide (la cascada de `TD-2403`). Los 11 libres no se tocan aquí porque en ninguno de ellos la contaminación está
+medida y el encargo de esta línea es otro: cambiarlos a ciegas sería churn.
+
+**Lo que lo cerraría**: para los 11 libres, meter la lectura en la clave y comprobarlo con el censo; para los 4, una
+decisión de integración sobre si una reparación de fontanería que **no mueve ninguna cifra** justifica una cadena de
+sucesores, o si el acoplamiento del código generador debería medirse sobre algo más estrecho que el SHA del archivo
+entero (que hoy no distingue un comentario de una ecuación). Lo segundo es decisión arquitectónica y no se propone aquí.
+
+

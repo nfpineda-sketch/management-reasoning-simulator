@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import pathlib
 import subprocess
+from typing import Sequence
 
 ROOT = pathlib.Path(__file__).resolve().parent
 
@@ -53,6 +54,91 @@ def _filtered(base: str, kind: str, *paths: str, root: pathlib.Path | None = Non
     if done.returncode != 0:
         return []
     return [name for name in done.stdout.split() if name]
+
+
+# == 1b · el RANGO PROPIO de la etapa, que es la otra mitad y vivía copiada ========================================
+#: `TD-2502` (cuarta vez: `TD-764`, `TD-891`, `TD-1050`). La regla de arriba responde por el árbol de HOY; la
+#: afirmación «**esta** etapa no tocó X» responde por otra cosa, y sólo el rango `base..cabeza-de-la-etapa` la sostiene,
+#: porque es inmutable: una vez integrada la línea, `base..árbol-de-hoy` contiene el trabajo de todas las demás. Las dos
+#: piezas son necesarias y ninguna sustituye a la otra. La pieza del rango propio estaba **copiada** en tres arneses con
+#: tres bases distintas, cada copia con su propio manejo de «ese commit no está en este clon»; aquí vive una vez.
+def stage_range(base: str, head: str, *paths: str, root: pathlib.Path | None = None) -> dict:
+    """Qué movió la etapa en su rango PROPIO. Nunca decide: dice qué se tocó y si el rango se pudo leer.
+
+    `available` es `False` cuando este clon no tiene alguno de los dos commits --un clon superficial, un worktree de
+    otra rama--, con el motivo en `why`. Quien llama decide qué hacer con eso; esta capa no introduce ningún `skip`.
+    """
+    done = subprocess.run(["git", "diff", "--name-only", base, head, "--", *paths],
+                          cwd=str(root or ROOT), capture_output=True, text=True, check=False)
+    if done.returncode != 0:
+        return {"available": False, "why": f"{base}..{head} no se pudo leer en este clon: {done.stderr.strip()[:160]}",
+                "base": base, "head": head, "touched": [], "forbidden_touched": []}
+    return {"available": True, "why": "", "base": base, "head": head,
+            "touched": sorted(name for name in done.stdout.split() if name), "forbidden_touched": []}
+
+
+def _is_under(name: str, forbidden: str) -> bool:
+    """Si `name` ES esa ruta o está DENTRO de ella. Un prefijo de texto haría que `app.py` tape a `app_two.py`."""
+    clean = forbidden.rstrip("/")
+    return name == clean or name.startswith(clean + "/")
+
+
+def stage_range_touches(base: str, head: str, forbidden: Sequence[str], *, paths: Sequence[str] = (),
+                        root: pathlib.Path | None = None) -> dict:
+    """Las rutas PROHIBIDAS que el rango propio de la etapa tocó. `forbidden_touched == []` es la afirmación entera.
+
+    La comparación es por ruta o por directorio contenedor, no por prefijo de texto: `app.py` no tapa a `app_two.py`.
+    """
+    found = stage_range(base, head, *paths, root=root)
+    found["forbidden_touched"] = sorted(name for name in found["touched"]
+                                        for part in forbidden if _is_under(name, part))
+    return found
+
+
+#: Los nombres con que el árbol declara «la cabeza propia de esta etapa». Es la firma de la forma del rango propio.
+STAGE_HEAD_NAMES = ("STAGE_HEAD", "CABEZA_ETAPA")
+
+
+def harnesses_that_measure_their_own_range(root: pathlib.Path | None = None) -> dict:
+    """El censo de `TD-2502`: qué arneses afirman «esta etapa no tocó X» y si lo miden por la pieza compartida.
+
+    Se mide por AST sobre los `test_*.py`, con dos señales y ninguna lista de archivos escrita a mano: que el módulo
+    declare una **cabeza de etapa** (`STAGE_HEAD`, `CABEZA_ETAPA`), que es la firma de esta forma, o que llame a
+    `git diff` con **dos revisiones literales** (y no con `"HEAD"`, que mide ediciones sin commitear y no envejece).
+    Una quinta copia se vería aquí en vez de descubrirse al integrar, que es como se descubrieron las cuatro.
+    """
+    import ast
+    here = root or ROOT
+    shared, copied = [], []
+    for path in sorted(here.glob("test_*.py")):
+        if path.name == "test_stage_scope.py":
+            continue
+        source = path.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=path.name)
+        declares_head = any(
+            isinstance(node, (ast.Assign, ast.AnnAssign))
+            and any(target.id in STAGE_HEAD_NAMES
+                    for target in ([node.target] if isinstance(node, ast.AnnAssign) else node.targets)
+                    if isinstance(target, ast.Name))
+            for node in tree.body)
+        two_revisions = False
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.List)):
+                continue
+            if not ast.unparse(node.func).endswith("run"):
+                continue
+            parts = [ast.unparse(item) for item in node.args[0].elts]
+            if parts[:2] != ["'git'", "'diff'"]:
+                continue
+            tail = parts[2:]                               # lo que viene tras `git diff`, hasta el separador `--`
+            tail = tail[:tail.index("'--'")] if "'--'" in tail else tail
+            literals = [part for part in tail if part.startswith("'") and not part.startswith("'-")]
+            if len(literals) >= 2 and "'HEAD'" not in literals:
+                two_revisions = True
+        if not (declares_head or two_revisions):
+            continue
+        (shared if ("stage_range_touches" in source or "scope.stage_range" in source) else copied).append(path.name)
+    return {"through_the_shared_piece": tuple(shared), "with_their_own_copy": tuple(copied)}
 
 
 def declared_by_the_core_lineage() -> set:
@@ -99,6 +185,59 @@ def open_lineage_records() -> set:
             if dict(entry).get("class") == hr.LINEAGE_RECORD_OPEN}
 
 
+def lineage_records() -> set:
+    """Los registros que el índice declara miembros del linaje, abiertos o ya certificados."""
+    import historical_records as hr
+    entries = hr.load_index()["records"]
+    return {name for name, entry in entries.items()
+            if dict(entry).get("class") in (hr.LINEAGE_RECORD, hr.LINEAGE_RECORD_OPEN)}
+
+
+def _json_at(revision: str, path: str, root: pathlib.Path | None = None):
+    """El contenido JSON de un archivo en una revisión, o `None` si no se puede leer. No escribe nada."""
+    import json
+    done = subprocess.run(["git", "show", f"{revision}:{path}"],
+                          cwd=str(root or ROOT), capture_output=True, text=True, check=False)
+    if done.returncode != 0:
+        return None
+    try:
+        return json.loads(done.stdout)
+    except Exception:
+        return None
+
+
+def promotions_to_certified(base: str, names: Sequence[str], root: pathlib.Path | None = None,
+                            members: set | None = None) -> list:
+    """De los registros de linaje que se movieron desde `base`, los que SÓLO ganaron su certificación.
+
+    *[`TD-2502`, 2027-01-01]* `sealed_records()` ya sabía que un registro de linaje **candidato** puede mover sus bytes
+    con todo derecho, porque el índice lo declara `LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED`. Le faltaba el momento en que
+    deja de serlo: **la promoción misma**. Certificar una enmienda reescribe su registro --es donde vive el bloque
+    `certification`-- y en cuanto el índice le quita la clase abierta, esa reescritura legítima empieza a leerse como
+    «un registro sellado se reescribió». Le pasó a `PHASE2_AMENDMENT_8.json` el 2026-12-31 y puso roja una guarda de
+    otra línea sin que nadie hubiera tocado nada sellado.
+
+    No se declara: se **mide**. Un cambio cuenta como promoción sólo si el registro tiene las mismas claves de primer
+    nivel antes y después, la única que difiere es `certification`, y su `status` va de `CANDIDATE` a `CERTIFIED`.
+    Cualquier otra diferencia sigue siendo una reescritura y sigue siendo una falla.
+    """
+    members = lineage_records() if members is None else members
+    out = []
+    for name in names:
+        if name.rsplit("/", 1)[-1] not in members:
+            continue
+        before, after = _json_at(base, name, root=root), _json_at("HEAD", name, root=root)
+        if not (isinstance(before, dict) and isinstance(after, dict)) or set(before) != set(after):
+            continue
+        differ = [key for key in before if before[key] != after[key]]
+        if differ != ["certification"]:
+            continue
+        if (str((before["certification"] or {}).get("status")) == "CANDIDATE"
+                and str((after["certification"] or {}).get("status")) == "CERTIFIED"):
+            out.append(name)
+    return sorted(out)
+
+
 def drift(base: str, *, extra_frozen: tuple = (), declared: set | None = None,
           records: set | None = None, root: pathlib.Path | None = None) -> dict:
     """Lo que se movió desde `base`, separado por la razón por la que se movió. Sólo lee; no escribe nada."""
@@ -114,10 +253,13 @@ def drift(base: str, *, extra_frozen: tuple = (), declared: set | None = None,
     def is_record(name):
         return name.rsplit("/", 1)[-1] in records
 
+    promoted = promotions_to_certified(base, changed_revision, root=root)
     return {"frozen_that_moved": sorted(_changed(base, *frozen_paths, root=root)),
             "core_paths_the_lineage_does_not_declare": sorted(set(core) - set(declared)),
             "core_paths_the_lineage_declares": sorted(set(core) & set(declared)),
-            "sealed_records_rewritten": sorted(name for name in changed_revision if is_record(name)),
+            "sealed_records_rewritten": sorted(name for name in changed_revision
+                                               if is_record(name) and name not in promoted),
+            "lineage_records_promoted_to_certified": promoted,
             "sealed_records_deleted": sorted(gone),
             "sealed_records_added": sorted(name for name in added if is_record(name)),
             "open_lineage_records_that_moved": sorted(name for name in changed_revision
@@ -172,6 +314,143 @@ def test_a4_la_regla_falla_cerrado_si_el_linaje_o_el_indice_estuvieran_vacios():
         drift(_A_REAL_BASE, records=set())
 
 # == 2 · «nadie fabricó un candidato V2 de este escenario» =========================================================
+
+# -- los controles del rango propio (`TD-2502`) -----------------------------------------------------------------
+def _a_repo_with_a_stage(folder: pathlib.Path, forbidden_in_the_stage: bool) -> tuple:
+    """Un repositorio de prueba con una base, una cabeza de etapa y, después, el trabajo de OTRA línea.
+
+    Es el escenario entero de esta deuda en miniatura: la otra línea toca la ruta prohibida **con todo derecho**, así
+    que un diff contra el árbol de hoy la señalaría como si fuera de esta etapa, y el rango propio no.
+    """
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=str(folder), capture_output=True, text=True, check=True)
+
+    git("init", "-q")
+    git("config", "user.email", "x@example.invalid")
+    git("config", "user.name", "x")
+    (folder / "libre.py").write_text("base\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "base")
+    base = git("rev-parse", "HEAD").stdout.strip()
+    (folder / ("prohibida.py" if forbidden_in_the_stage else "otra.py")).write_text("etapa\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "la etapa")
+    head = git("rev-parse", "HEAD").stdout.strip()
+    (folder / "prohibida.py").write_text("otra linea\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "otra linea, con todo derecho")
+    return base, head
+
+
+def _a_repo_with_a_record(folder: pathlib.Path, after: dict) -> str:
+    """Un repositorio de prueba con un registro de linaje candidato y, en la cabeza, el contenido `after`."""
+    import json
+
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=str(folder), capture_output=True, text=True, check=True)
+
+    git("init", "-q")
+    git("config", "user.email", "x@example.invalid")
+    git("config", "user.name", "x")
+    target = folder / "docs" / "revision"
+    target.mkdir(parents=True)
+    before = {"amendment": "X", "certification": {"status": "CANDIDATE", "certified_on": None}}
+    (target / "UN_MIEMBRO.json").write_text(json.dumps(before, indent=2) + "\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "candidata")
+    base = git("rev-parse", "HEAD").stdout.strip()
+    (target / "UN_MIEMBRO.json").write_text(json.dumps(after, indent=2) + "\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "despues")
+    return base
+
+
+#: Una base POSTERIOR a la apertura de la octava enmienda y ANTERIOR a su certificación: desde `_A_REAL_BASE` el
+#: registro de la octava figura como **añadido**, no como modificado, así que desde ahí la promoción no se ve.
+_A_BASE_BEFORE_THE_PROMOTION = "d20bc296"
+
+
+def test_a5b_la_promocion_de_una_enmienda_no_es_reescribir_un_registro_sellado():
+    """*[`TD-2502`]* Medido sobre el árbol real: hoy hay **una** promoción y ninguna reescritura."""
+    found = drift(_A_BASE_BEFORE_THE_PROMOTION)
+    assert problems(_A_BASE_BEFORE_THE_PROMOTION) == [], found
+    assert found["lineage_records_promoted_to_certified"] == ["docs/revision/PHASE2_AMENDMENT_8.json"], found
+    assert found["sealed_records_rewritten"] == [], found
+    assert "PHASE2_AMENDMENT_8.json" in lineage_records() and "PHASE2_AMENDMENT_8.json" in sealed_records()
+
+
+def test_a5c_control_cualquier_otra_diferencia_del_registro_sigue_siendo_una_reescritura():
+    """La excepción se mide y muerde en las dos direcciones: sólo el bloque de certificación, y sólo ese salto."""
+    import tempfile
+    caso = "docs/revision/UN_MIEMBRO.json"
+    miembros = {"UN_MIEMBRO.json"}
+    # (1) la promoción pura: se reconoce
+    with tempfile.TemporaryDirectory() as carpeta:
+        folder = pathlib.Path(carpeta)
+        base = _a_repo_with_a_record(folder, {"amendment": "X", "certification": {"status": "CERTIFIED",
+                                                                                  "certified_on": "2027-01-01"}})
+        assert promotions_to_certified(base, [caso], root=folder, members=miembros) == [caso]
+    # (2) la promoción MÁS otra cosa: no se reconoce, y sigue siendo una reescritura
+    with tempfile.TemporaryDirectory() as carpeta:
+        folder = pathlib.Path(carpeta)
+        base = _a_repo_with_a_record(folder, {"amendment": "OTRA COSA",
+                                              "certification": {"status": "CERTIFIED", "certified_on": "2027-01-01"}})
+        assert promotions_to_certified(base, [caso], root=folder, members=miembros) == []
+    # (3) un salto de estado que no es la promoción: tampoco
+    with tempfile.TemporaryDirectory() as carpeta:
+        folder = pathlib.Path(carpeta)
+        base = _a_repo_with_a_record(folder, {"amendment": "X", "certification": {"status": "WITHDRAWN",
+                                                                                  "certified_on": None}})
+        assert promotions_to_certified(base, [caso], root=folder, members=miembros) == []
+    # (4) y un registro que el índice no declara miembro del linaje nunca entra por esta puerta
+    with tempfile.TemporaryDirectory() as carpeta:
+        folder = pathlib.Path(carpeta)
+        base = _a_repo_with_a_record(folder, {"amendment": "X", "certification": {"status": "CERTIFIED",
+                                                                                  "certified_on": "2027-01-01"}})
+        assert promotions_to_certified(base, [caso], root=folder, members=set()) == []
+
+
+def test_a6_el_rango_propio_muerde_en_las_dos_direcciones_y_no_confunde_lo_ajeno_con_lo_propio():
+    """*[`TD-2502`]* El control que la forma copiada nunca tuvo: que la pieza señale y que no señale."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as carpeta:
+        folder = pathlib.Path(carpeta)
+        base, head = _a_repo_with_a_stage(folder, forbidden_in_the_stage=True)
+        culpable = stage_range_touches(base, head, ("prohibida.py",), root=folder)
+        assert culpable["available"] is True and culpable["forbidden_touched"] == ["prohibida.py"], culpable
+    with tempfile.TemporaryDirectory() as carpeta:
+        folder = pathlib.Path(carpeta)
+        base, head = _a_repo_with_a_stage(folder, forbidden_in_the_stage=False)
+        limpio = stage_range_touches(base, head, ("prohibida.py",), root=folder)
+        assert limpio["touched"] == ["otra.py"] and limpio["forbidden_touched"] == [], limpio
+        # y la mitad que envejece: contra el árbol de HOY la misma afirmación señalaría el trabajo ajeno
+        hoy = stage_range_touches(base, "HEAD", ("prohibida.py",), root=folder)
+        assert hoy["forbidden_touched"] == ["prohibida.py"], hoy
+
+
+def test_a7_la_comparacion_es_por_ruta_o_directorio_y_no_por_prefijo_de_texto():
+    """`app.py` no puede tapar a `app_two.py`, que es lo que hacía `str.startswith` sobre la tupla entera."""
+    assert _is_under("app.py", "app.py") and _is_under("clinical_core/state.py", "clinical_core/")
+    assert _is_under("clinical_core/state.py", "clinical_core")
+    assert not _is_under("app_two.py", "app.py")
+    assert not _is_under("clinical_core_notes.md", "clinical_core/")
+
+
+def test_a8_un_rango_que_este_clon_no_tiene_se_declara_y_no_revienta():
+    """Falla abierto **diciendo por qué**, que es lo que cada copia resolvía a su manera."""
+    found = stage_range("0" * 40, "1" * 40)
+    assert found["available"] is False and found["touched"] == []
+    assert "no se pudo leer" in found["why"]
+
+
+def test_a9_el_censo_ve_quien_mide_su_rango_propio_y_por_donde_lo_mide():
+    """*[`TD-2502`, cuarta vez: `TD-764`, `TD-891`, `TD-1050`]* La pieza vive una vez y el censo lo comprueba."""
+    found = harnesses_that_measure_their_own_range()
+    assert found["with_their_own_copy"] == (), found
+    assert set(found["through_the_shared_piece"]) == {
+        "test_laboratory_write_site.py", "test_phase10_bleeding_kinetics.py",
+        "test_transitional_retirement.py"}, found
+
 
 def v2_records_that_are_a_candidate_of(scenario: str, revision=None) -> list:
     """Los registros sellados con `V2` en el nombre que SÍ serían un candidato de ese escenario.
