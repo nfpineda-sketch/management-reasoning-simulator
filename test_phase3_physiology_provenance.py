@@ -323,12 +323,21 @@ def test_e3_no_authority_is_opened_and_none_is_claimed():
     gate = MEASURED["certified_gate"]
     ordinary = gate["with_the_ordinary_configuration"]
     assert ordinary["opens"] is False and ordinary["conditions_that_hold"] < ordinary["conditions_in_all"], ordinary
-    # *[2026-12-29]* Con la Enmienda 5 promovida esta condición se cumplía y por eso no figuraba aquí. Hoy el
-    # linaje activo es `PHASE2_AMENDMENT_7`, **`CANDIDATE`**, y la compuerta exige un miembro **certificado**: por
-    # eso `phase2_digest` vuelve a estar entre las que fallan. Es el comportamiento declarado («abrir la enmienda
-    # detuvo la autoridad viva de desarrollo de presión de GI»), no un defecto, y **refuerza** lo que la línea
-    # protege: la capa no abre ninguna autoridad, y además el linaje candidato la retiene por sí solo.
-    assert "phase2_digest" in ordinary["the_ones_that_fail"], ordinary["the_ones_that_fail"]
+    # *[2026-12-29]* Con la Enmienda 5 promovida esta condición se cumplía y por eso no figuraba aquí. Cuando el
+    # linaje activo era un **`CANDIDATE`** la compuerta exigía un miembro certificado y `phase2_digest` volvía a
+    # estar entre las que fallan.
+    # *[2027-01-01, `TD-2600`]* La Enmienda 8 se certificó técnicamente y `phase2_digest` dejó de fallar. Fijar que
+    # falle afirmaba que el núcleo activo es un candidato, y ya no lo es. Lo que la línea protege se conserva
+    # **entero** y con las dos direcciones medidas, que es lo que hace que esto siga mordiendo:
+    #   * la compuerta ordinaria NO abre (se comprueba arriba), y
+    #   * lo único que la cierra son condiciones de CONFIGURACIÓN DE PROCESO, no el linaje: si el núcleo activo
+    #     volviera a `CANDIDATE`, `phase2_digest` reaparecería en la lista y esta prueba lo diría.
+    assert sorted(ordinary["the_ones_that_fail"]) == [
+        "approved_snapshot", "authority_flag", "environment", "explicit_development_grant"
+    ], ordinary["the_ones_that_fail"]
+    import runtime_authority as _ra
+    _verdict = dict(_ra.lineage_verdict())
+    assert _verdict.get("ok") is True and str(_verdict.get("status")) == "CERTIFIED", _verdict
     import runtime_shadow as _rs
     # ADAPTADO el 2026-12-31 (`TD-981`), por la misma razón y con la misma forma que en
     # `test_arrival_heart_rate_decomposition.py`: un pin al ÚLTIMO miembro del linaje envejece con cada etapa que

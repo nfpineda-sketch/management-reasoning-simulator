@@ -18783,3 +18783,25 @@ común, y a ninguna condición técnica.** Ninguna de las cuatro puede darla una
 las da. Se registra aquí porque la jornada pidió «avanzar de los tres observables a los restantes» y la respuesta
 medida es que el siguiente paso **no es técnico**: es el paquete de revisión docente del relleno capilar, que ya
 existe en parte y que nadie ha revisado.
+
+## `TD-2605` · Las cinco rojas del bloque de documentos generados, clasificadas contra el árbol base
+
+**Estado: una cerrada (la del linaje); cuatro declaradas y NO reparadas, porque repararlas sería fabricar un
+resultado.** Rama `phase-15-substitution`. El bloque `documentos_generados` dio **5 fallas y 458 pasadas** sobre el
+candidato. Las cinco se corrieron **también sobre el árbol base** `19b7425f`, una por una, y las cinco fallan igual
+ahí: **ninguna es una regresión de esta línea**.
+
+| prueba | causa raíz medida | clasificación |
+|---|---|---|
+| `test_phase3_physiology_provenance::test_e3_no_authority_is_opened_and_none_is_claimed` | fijaba `"phase2_digest" in the_ones_that_fail`, que afirma que el núcleo activo es un **candidato**. La certificación técnica de la Enmienda 8 lo volvió falso; lo que queda cerrando la compuerta ordinaria son las **cuatro de configuración de proceso** (`approved_snapshot`, `authority_flag`, `environment`, `explicit_development_grant`) | afectada por el cambio de estado → **reparada aquí**, conservando las dos direcciones |
+| `test_phase3_case_trajectories::test_d2` | huella de medición fijada que ya no coincide; la prueba misma dice «mira cuál antes de volver a fijar la huella». La huella cubre **valores clínicos** —minutos de divergencia, campos que divergen, procedencia—, no el commit | **no es de esta línea**; declarada |
+| `test_phase3_faculty_case_package::test_d3` | la misma forma, sobre la huella del paquete de revisión | ídem |
+| `test_review_package::test_i4` | el registro fija el digesto del documento que describe, y ya no coincide | ídem |
+| `test_phase4_opioid_consolidation::test_a3` | ya declarada por la línea de la sustitución efectiva en `TD-2055` como roja previa | ídem, ya declarada |
+
+**Por qué las cuatro no se reparan aquí y no se deben reparar «volviendo a fijar la huella»:** una huella de
+medición clínica que cambia es una **medición que se movió**. Volver a fijarla sin identificar cuál se movió es
+exactamente lo que el mandato llama fabricar un resultado, y las cuatro fallan **igual en el árbol base**, así que
+la medición se movió antes de esta línea. Identificar cuál exige bisecar el historial de `phase-13-integration`, que
+es trabajo de la línea de triaje de la certificación y no de ésta. Se deja con su medición y su clasificación para
+que quien la tome no empiece de cero. **Ningún documento sellado se regeneró y ninguna huella se volvió a fijar.**
